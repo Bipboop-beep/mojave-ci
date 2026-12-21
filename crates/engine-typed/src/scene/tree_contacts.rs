@@ -19,13 +19,7 @@ use engine_core::{args, typed_call, Engine};
 
 /// `hkpAllCdBodyPairCollector`'s constructor and destructor, what fills it from a phantom, and an
 /// element of its hits.
-const COLLECTOR_CONSTRUCT: u32 = 0x0062_d350;
-const COLLECTOR_DESTRUCT: u32 = 0x0062_d4b0;
-const HIT: u32 = 0x0062_e150;
 /// `bhkCharacterController::FindBSReference` (`cdecl(property, object)`).
-/// `hkpRootCdPoint`'s constructor and the collision sound record's.
-const CONTACT_CONSTRUCT: u32 = 0x0062_1c40;
-const SOUND_CONSTRUCT: u32 = 0x0062_40d0;
 /// `ImpactMixer::PlayCollisionSound` (`cdecl(record)`).
 const PLAY_COLLISION_SOUND: u32 = 0x0083_7550;
 /// Random numbers (`cdecl`): a float in [0, 1), a float in [-1, 1), and an integer between two bounds.
@@ -33,11 +27,9 @@ const RANDOM_FRACTION: u32 = 0x005c_5420;
 const RANDOM_SIGNED: u32 = 0x004d_fea0;
 /// `hkVector4`'s dot product of three lanes (`thiscall(this, out, other)`), squared length and length
 /// (`thiscall(this, out)`), and its copy. Each answers `out` but the copy.
-const VECTOR_DOT: u32 = 0x0062_b0a0;
 const VECTOR_LENGTH_SQUARED: u32 = 0x0063_0100;
 const VECTOR_LENGTH: u32 = 0x0063_0b40;
 const VECTOR_COPY: u32 = 0x004a_3f10;
-const SHAPE_MATERIAL: u32 = 0x0062_05a0;
 /// An `hkpRigidBody`'s transform, and its `bhkRigidBody` (`cdecl`).
 /// A collision object's world object.
 const COLLISION_WORLD_OBJECT: u32 = 0x006f_a820;
@@ -189,7 +181,11 @@ pub fn update(e: &mut Engine, this: Ptr<BSTreeNode>, time: f32) {
     let chance = throw_chance(e, this);
     e.with_stack(FRAME_SIZE, |e, frame| {
         let collector = frame.addr() + COLLECTOR;
-        e.call(COLLECTOR_CONSTRUCT, &args![collector]);
+        engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_d350,
+            crate::env::trap::construct_all_pairs(e, crate::word_as(collector))
+        );
         typed_call!(
             crate::havok::FAMILY,
             0x0062_3150,
@@ -215,7 +211,11 @@ pub fn update(e: &mut Engine, this: Ptr<BSTreeNode>, time: f32) {
             contact.handle(e, chance);
             index += 1;
         }
-        e.call(COLLECTOR_DESTRUCT, &args![collector]);
+        engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_d4b0,
+            crate::env::trap::destroy_all_pairs(e, crate::word_as(collector))
+        );
     });
 }
 
@@ -258,7 +258,15 @@ struct Contact {
 impl Contact {
     /// The collidable that is in the leaves.
     fn collidable(self, e: &mut Engine) -> u32 {
-        let hit = e.call(HIT, &args![self.hits, self.index]).u32();
+        let hit = engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_e150,
+            crate::env::trap::element_address(
+                e,
+                crate::word_as(self.hits),
+                crate::word_as(self.index)
+            )
+        );
         e.mem.u32(hit.wrapping_add(HIT_COLLIDABLE))
     }
 
@@ -309,7 +317,11 @@ impl Contact {
     fn touch_character(self, e: &mut Engine, phantom: u32, controller: u32) {
         let [contact, direction, position] =
             [CONTACT, DIRECTION, POSITION].map(|local| self.frame + local);
-        e.call(CONTACT_CONSTRUCT, &args![contact]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_1c40,
+            crate::havok::camera_caster::construct_contact(e, crate::word_as(contact))
+        );
         let [z, y, x] = [(); 3].map(|()| x87_store32(random_float(e, RANDOM_FRACTION)));
         construct_vector(e, direction, [x, y, z, 0]);
         typed_call!(FAMILY, 0x0066_c930, normalize(e, Ptr::new(direction)));
@@ -370,7 +382,11 @@ impl Contact {
     ) {
         let sound = self.frame + local;
         let point = sound + SOUND_POINT;
-        e.call(SOUND_CONSTRUCT, &args![sound]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_40d0,
+            crate::havok::collision_listener::construct_record(e, crate::word_as(sound))
+        );
         e.mem.set_u8(sound + SOUND_MATERIALS, MATERIAL_LEAVES);
         e.mem.set_f32(sound + SOUND_VOLUME, 1.0);
         e.mem
@@ -459,7 +475,11 @@ impl Contact {
             crate::cell_refs::methods::bgsdecalmanager_get(e, crate::word_as(shape))
         ) {
             0 => 0,
-            wrapper => e.call(SHAPE_MATERIAL, &args![wrapper]).u8(),
+            wrapper => engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_05a0,
+                crate::havok::zone_target::material_index(e, crate::word_as(wrapper))
+            ) as u8,
         }
     }
 }
@@ -480,7 +500,19 @@ fn set_sound_position(e: &mut Engine, sound: u32, point: u32, vector: u32) {
 
 /// What `measure` ([`VECTOR_LENGTH_SQUARED`] or [`VECTOR_LENGTH`]) makes of the vector, through `out`.
 fn measured(e: &mut Engine, measure: u32, vector: u32, out: u32) -> f64 {
-    let real = e.call(measure, &args![vector, out]).u32();
+    let real = if measure == VECTOR_LENGTH_SQUARED {
+        typed_call!(
+            crate::env::FAMILY,
+            0x0063_0100,
+            crate::env::water::squared_length(e, vector, out)
+        )
+    } else {
+        typed_call!(
+            crate::env::FAMILY,
+            0x0063_0b40,
+            crate::env::water::vector_length(e, vector, out)
+        )
+    };
     f64::from(typed_call!(
         crate::cell_refs::FAMILY,
         0x0045_86d0,
@@ -524,7 +556,17 @@ pub fn normalize(e: &mut Engine, this: Ptr) {
     e.with_stack(0x40, |e, frame| {
         let dot = frame.addr();
         let [estimate, real, lanes] = [0x10, 0x20, 0x30].map(|offset| dot + offset);
-        let squared = e.call(VECTOR_DOT, &args![this, dot, this]).u32();
+        let squared = engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_b0a0,
+            crate::env::vector::dot(
+                e,
+                crate::word_as(this),
+                crate::word_as(dot),
+                crate::word_as(this)
+            )
+        )
+        .addr();
         let mut root = load(e, squared);
         root[0] = rsqrt_estimate(root[0]);
         store(e, estimate, root);

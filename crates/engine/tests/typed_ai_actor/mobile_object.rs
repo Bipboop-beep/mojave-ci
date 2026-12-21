@@ -142,7 +142,7 @@ const PAGES: [u32; 18] = [
 ];
 
 /// The typed calls into families not named here: by address, to their translations or doubles.
-const BY_ADDRESS: [u32; 60] = [
+const BY_ADDRESS: [u32; 61] = [
     0x0045_cbc0,
     0x0056_4930,
     0x0056_7400,
@@ -203,6 +203,7 @@ const BY_ADDRESS: [u32; 60] = [
     0x0055_a2f0,
     0x005c_0860,
     0x0040_1460,
+    0x0065_8930,
 ];
 /// Typed calls the extra data family makes (its talking actor's removal) and the point
 /// difference.
@@ -784,6 +785,7 @@ impl InWorld for Diff {
             .family(&ANIMATION)
             .goes_by_address(&BY_ADDRESS)
             .goes_by_address(&BY_ADDRESS_BELOW)
+            .goes_by_address(&[0x0062_1ad0])
             .inputs(&inputs)
             .setup(move |e, case| {
                 let w = world(e, case.word(0));

@@ -17,7 +17,6 @@ const MOON_VTABLE: u32 = 0x0104_ed28;
 /// write (`00406f60`, `cdecl`); the `eh vector` iterators (`00ec782f`, `00ec5fce`).
 const BS_STRING_CONSTRUCTOR: u32 = 0x0040_37b0;
 const BS_STRING_DESTRUCTOR: u32 = 0x0040_37d0;
-const BS_STRING_FORMAT: u32 = 0x0040_6f60;
 const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x00ec_782f;
 /// The source file name the allocation scope opens with (`0104ece4`).
 const SOURCE_FILE: u32 = 0x0104_ece4;
@@ -141,10 +140,7 @@ pub fn moon_constructor(
             && e.site(0x0063_4b30, &[t]).is_some();
         if !jip_named {
             for (offset, phase) in PHASE_NAMES {
-                e.call(
-                    BS_STRING_FORMAT,
-                    &args![t + offset, TEXTURE_FORMAT, prefix, phase],
-                );
+                engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![t + offset, TEXTURE_FORMAT, prefix, phase]); words t + offset, TEXTURE_FORMAT, prefix, phase);
             }
         }
         let this_typed = this.cast::<Moon>();

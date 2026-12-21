@@ -97,12 +97,6 @@ const DEFAULT_TEXTURE_FORM: u32 = 0x15e;
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const RTTI_TES_FORM: u32 = 0x0118_3028;
 const RTTI_TEXTURE: u32 = 0x0118_629c;
-/// The sky's light calls (`thiscall`, by address): the block `(sky, block, texture, 1.0, &a, &b)`,
-/// the second `(sky, block, texture, 0, 4, &a, &b)`, the colour `(sky, destination, block, value)`;
-/// the sky's float (+0x100, `00644950` in place) and the scale setting (`011ccccc`).
-const SKY_BLOCK: u32 = 0x0063_b630;
-const SKY_SECOND: u32 = 0x0063_bab0;
-const SKY_COLOR: u32 = 0x0063_c690;
 const SKY_FLOAT: u32 = 0x100;
 const SKY_SCALE_SETTING: u32 = 0x011c_cccc;
 /// The sky's singleton, its make (`operator new(0x138)` and `00639d40`) under a memory scope
@@ -260,13 +254,23 @@ fn write_sky_color(e: &mut Engine, form: u32, destination: u32) {
         let block = frame.addr();
         let first = block + 0x20;
         let second = block + 0x24;
-        e.call(
-            SKY_BLOCK,
-            &args![sky, block, texture, 1.0f32, first, second],
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_b630,
+            crate::sky::colors::color_weights(
+                e,
+                sky,
+                block,
+                texture,
+                1.0f32.to_bits(),
+                first,
+                second
+            )
         );
-        e.call(
-            SKY_SECOND,
-            &args![sky, block, texture, 0u32, 4u32, first, second],
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_bab0,
+            crate::sky::colors::sky_colors(e, sky, block, texture, 0, 4, first, second)
         );
         let weather = x87_m32(e.mem.u32(sky.wrapping_add(SKY_FLOAT)));
         let setting = typed_call!(
@@ -275,7 +279,11 @@ fn write_sky_color(e: &mut Engine, form: u32, destination: u32) {
             readers::setting_float(e, SKY_SCALE_SETTING)
         );
         let value = x87_store32(x87_mul(x87_m32(e.mem.u32(setting)), weather));
-        e.call(SKY_COLOR, &args![sky, destination, block, value]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_c690,
+            crate::sky::colors::flash_color(e, sky, destination, block, f32::from_bits(value))
+        );
     });
 }
 

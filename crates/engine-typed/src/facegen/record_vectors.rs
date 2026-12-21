@@ -419,7 +419,7 @@ fn erase_range(
 
 /// The string elements' erase tail: the elements from `last` to the end assigned down to `first`
 /// (`mover`: first, last, destination), the ones left over destroyed as a range
-/// (`destroy_range`) and the last pointer the end of the moved block.
+/// (`destroy_span`) and the last pointer the end of the moved block.
 fn erase_strings_tail(
     e: &mut Engine,
     vector: u32,
@@ -436,7 +436,7 @@ fn erase_strings_tail(
 }
 
 /// The 0x34- and 0x38-byte elements' erase tail: as [`erase_strings_tail`], but each element left
-/// over is destroyed (`destruct`). The exe's free of each one is behind a mask its compiler folded
+/// over is destroyed (`drop_member`). The exe's free of each one is behind a mask its compiler folded
 /// to 0, so it never runs.
 fn erase_objects_tail(
     e: &mut Engine,

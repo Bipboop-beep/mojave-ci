@@ -72,10 +72,7 @@ pub fn calendar_get_date_string(e: &mut Engine, this: Ptr<Calendar>, result: Ptr
         crate::ai::middle_low_process::calendar_day(e, crate::word_as(this))
     ) as i8;
     let month = typed_call!(FAMILY, 0x0086_7d20, calendar_get_month(e, this));
-    e.call(
-        0x0040_6f60,
-        &args![text, DATE_FORMAT, month + 1, day as i32, year % 100],
-    );
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, DATE_FORMAT, month + 1, day as i32, year % 100]); words text, DATE_FORMAT, month + 1, day as i32, year % 100);
     typed_call!(
         crate::magic::FAMILY,
         0x0040_47f0,

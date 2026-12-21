@@ -6,7 +6,6 @@ use crate::{ai, scene};
 use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
 
-const EMPTY_MAP: u32 = 0x0043_8af0;
 /// The map's vtable (`0106c654`).
 const MAP_VTABLE: u32 = 0x0106_c654;
 
@@ -72,7 +71,11 @@ pub fn map_get(e: &mut Engine, this: Ptr, key: u32, value_out: Ptr) -> bool {
 /// freed (`00aa10f0`).
 pub fn map_drop(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), MAP_VTABLE);
-    e.call(EMPTY_MAP, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let block = e.mem.u32(this.addr() + 8);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,

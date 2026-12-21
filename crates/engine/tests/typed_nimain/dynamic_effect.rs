@@ -223,7 +223,7 @@ fn dynamic_effect_equality_streaming_and_viewer_strings() {
 
     Diff::new(entry!(0x00a6_9070, dynamic_effect::link_object(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[LOCK_TAKE, 0x0066_b0d0, 0x00a8_9af0])
+        .goes_by_address(&[LOCK_TAKE, 0x0043_a080, 0x0066_b0d0, 0x00a8_9af0])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0x0a00_010d, 0x0a00_010e])])
         .setup(|e, c| {

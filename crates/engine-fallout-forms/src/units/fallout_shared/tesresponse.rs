@@ -526,15 +526,17 @@ pub fn tes_response_get_audio_full_path(
         }
         let extension = e.call(SETTING_TEXT, &args![VOICE_EXTENSION_011CBE14]).u32();
         let name = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, filename));
-        fn_00616e20(
-            e,
-            this,
-            result,
-            TEXT_VOICE_FOLDER,
-            file_name,
-            voice_name,
-            name,
-            extension,
+        e.call(
+            0x0061_6e20,
+            &args![
+                this,
+                result,
+                TEXT_VOICE_FOLDER,
+                file_name,
+                voice_name,
+                name,
+                extension
+            ],
         );
         done(e, true)
     })

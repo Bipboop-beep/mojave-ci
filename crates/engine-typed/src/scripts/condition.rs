@@ -934,16 +934,20 @@ pub fn condition_item_save(e: &mut Engine, this: Ptr) {
             crate::extra_data::records::plane_center(e, crate::word_as(this))
         );
         e.mem.set_u32(copy.addr() + ITEM_SIZE, function);
-        let count = e.call(0x0068_2270, &args![function]).u32();
+        let count = typed_call!(
+            crate::forms::FAMILY,
+            0x0068_2270,
+            crate::forms::parameters::parameter_count(e, Ptr::new(function))
+        );
         e.mem.set_u32(copy.addr() + 0x20, count);
         let mut index: i32 = 0;
         while index < e.mem.u32(copy.addr() + 0x20) as i32 {
-            let is_form = e
-                .call(
-                    0x0068_22a0,
-                    &args![e.mem.u32(copy.addr() + ITEM_SIZE), index],
-                )
-                .u8();
+            let data = Ptr::new(e.mem.u32(copy.addr() + ITEM_SIZE));
+            let is_form = typed_call!(
+                crate::forms::FAMILY,
+                0x0068_22a0,
+                crate::forms::parameters::form_parameter(e, data, index.cast_unsigned())
+            );
             if is_form != 0 {
                 #[allow(clippy::cast_sign_loss)]
                 let at = index as u32;
@@ -1057,7 +1061,11 @@ pub fn condition_item_init_item(e: &mut Engine, this: Ptr, owner: u32) {
         0x0041_3f40,
         crate::extra_data::records::plane_center(e, crate::word_as(this))
     );
-    e.call(0x0068_1fb0, &args![owner, function]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0068_1fb0,
+        crate::forms::parameters::init_parameters(e, Ptr::new(owner), Ptr::new(function))
+    );
     let run_on = e.mem.u32(this.addr() + RUN_ON_REFERENCE);
     if run_on != 0 {
         e.with_stack(4, |e, id_slot| {

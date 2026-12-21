@@ -64,11 +64,8 @@ const TES_FORM_VTABLE: u32 = 0x0101_c794;
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 const FORM_LIST_CONSTRUCT: u32 = 0x0047_01d0;
-const FORM_LIST_CLEAR: u32 = 0x0086_3db0;
 const EDITOR_ID_MAP_CONSTRUCT: u32 = 0x0048_6ab0;
-const MAP_CLEAR: u32 = 0x0043_8af0;
 const BGS_ADD_CHANGE: u32 = 0x0084_a690;
-const COMPONENTS_INIT: u32 = 0x0047_c070;
 /// A `FormComponentCollection`, built on the stack: 0x26 pointers, zeroed by its constructor
 /// (`0047c050`, through `0047c540`'s `memset`).
 const COMPONENT_COLLECTION_SIZE: u32 = 0x98;
@@ -426,7 +423,15 @@ pub fn each_component_slot_0(e: &mut Engine, this: u32) {
     }
     e.with_stack(COMPONENT_COLLECTION_SIZE, |e, collection| {
         e.mem.zero(collection.addr(), COMPONENT_COLLECTION_SIZE);
-        e.call(COMPONENTS_INIT, &args![collection, this]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047c070,
+            crate::forms::forms_016::form_component_collection_init_form_component_array(
+                e,
+                crate::word_as(collection),
+                crate::word_as(this)
+            )
+        );
         typed_call!(
             FAMILY,
             0x0047_c560,
@@ -444,7 +449,15 @@ pub fn each_component_slot_1(e: &mut Engine, this: u32) {
     }
     e.with_stack(COMPONENT_COLLECTION_SIZE, |e, collection| {
         e.mem.zero(collection.addr(), COMPONENT_COLLECTION_SIZE);
-        e.call(COMPONENTS_INIT, &args![collection, this]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047c070,
+            crate::forms::forms_016::form_component_collection_init_form_component_array(
+                e,
+                crate::word_as(collection),
+                crate::word_as(this)
+            )
+        );
         typed_call!(
             FAMILY,
             0x0047_c5b0,
@@ -522,21 +535,21 @@ pub fn create_registries(e: &mut Engine) {
 /// The form map, the editor id map and the form array go: each cleared, then its scalar deleting
 /// destructor (slot 0 with 1), and its global nulled.
 pub fn destroy_registries(e: &mut Engine) {
-    for (global, clear) in [
-        (FORM_MAP, MAP_CLEAR),
-        (EDITOR_ID_MAP, MAP_CLEAR),
-        (FORM_LIST, FORM_LIST_CLEAR),
-    ] {
+    for global in [FORM_MAP, EDITOR_ID_MAP, FORM_LIST] {
         let object = e.mem.u32(global);
         if object != 0 {
-            if clear == FORM_LIST_CLEAR {
+            if global == FORM_LIST {
                 typed_call!(
                     FAMILY,
                     0x0086_3db0,
                     super::component_queries::tessaveloadgame_release(e, Ptr::new(object))
                 );
             } else {
-                e.call(clear, &args![object]);
+                typed_call!(
+                    FAMILY,
+                    0x0043_8af0,
+                    super::shared_queries::clear_buckets(e, Ptr::new(object))
+                );
             }
             let object = e.mem.u32(global);
             if object != 0 {
@@ -1236,8 +1249,24 @@ fn with_both_collections<R>(
         e.mem.zero(mine.addr(), COMPONENT_COLLECTION_SIZE);
         e.with_stack(COMPONENT_COLLECTION_SIZE, |e, theirs| {
             e.mem.zero(theirs.addr(), COMPONENT_COLLECTION_SIZE);
-            e.call(COMPONENTS_INIT, &args![mine, this]);
-            e.call(COMPONENTS_INIT, &args![theirs, other]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0047c070,
+                crate::forms::forms_016::form_component_collection_init_form_component_array(
+                    e,
+                    crate::word_as(mine),
+                    crate::word_as(this)
+                )
+            );
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0047c070,
+                crate::forms::forms_016::form_component_collection_init_form_component_array(
+                    e,
+                    crate::word_as(theirs),
+                    crate::word_as(other)
+                )
+            );
             f(e, mine.addr(), theirs.addr())
         })
     })
@@ -1704,7 +1733,6 @@ const ATTRIBUTES_LOAD: u32 = 0x0048_0130;
 const DEFAULT_NAME: u32 = 0x0101_1584;
 const SLOT_TAKE_NAME: u32 = 0x134;
 const SLOT_COPY_FROM: u32 = 0x108;
-const FORMAT_STRING: u32 = 0x0040_6f60;
 const MAP_BASE_DESTROY: u32 = 0x0048_6a60;
 const CHAR_KEY_MAP_BASE_DESTROY: u32 = 0x0048_6dc0;
 const NI_T_MAP_DESTROY: u32 = 0x0048_6d60;
@@ -2219,10 +2247,7 @@ pub fn detailed_string(e: &mut Engine, this: u32, buffer: u32) {
         None => DEFAULT_NAME,
     };
     let type_name = form_type_name(e, this);
-    e.call(
-        FORMAT_STRING,
-        &args![buffer, DETAILED_STRING_FORMAT, type_name, name, id],
-    );
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![buffer, DETAILED_STRING_FORMAT, type_name, name, id]); words buffer, DETAILED_STRING_FORMAT, type_name, name, id);
 }
 
 /// `destroy(this)`, then the release when bit 0 of `flags` is set; the object.
@@ -2280,7 +2305,11 @@ pub fn map_base_construct(e: &mut Engine, this: u32, buckets: u32) -> u32 {
 /// map base's destruction (`00486a60`).
 pub fn form_map_destructor(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, POINTER_MAP_VTABLE);
-    e.call(MAP_CLEAR, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(
         FAMILY,
         0x0048_6a60,

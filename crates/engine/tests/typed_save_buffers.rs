@@ -757,6 +757,7 @@ fn sub_buffer_00865840_tears_down_the_map() {
             vec![this]
         })
         .goes_by_address(&[0x00aa_10f0])
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -773,6 +774,7 @@ fn sub_buffer_008657e0_tears_down_twice() {
             vec![this]
         })
         .goes_by_address(&[0x00aa_10f0])
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -819,6 +821,7 @@ fn sub_buffer_00865390_walks_an_empty_map() {
         let this = e.mem.alloc(0x30);
         vec![this, c.word(0)]
     })
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -834,6 +837,7 @@ fn sub_buffer_00865360_loads_all_three_kinds() {
             let this = e.mem.alloc(0x30);
             vec![this]
         })
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -962,6 +966,7 @@ fn sub_buffer_00865220_destroys_the_queued_maps() {
             let this = e.mem.alloc(0x30);
             vec![this]
         })
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -1154,6 +1159,7 @@ fn sub_buffer_00865690_scalar_deleting_destructor() {
             vec![this, 1u32]
         })
         .goes_by_address(&[0x00aa_10f0])
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -1228,6 +1234,7 @@ fn sub_buffer_008658d0_scalar_deleting_destructor() {
             vec![this, 1u32]
         })
         .goes_by_address(&[0x00aa_10f0])
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }

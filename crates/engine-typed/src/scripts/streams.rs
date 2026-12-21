@@ -43,7 +43,11 @@ fn set_sky_mode(e: &mut Engine, mode: u32) {
         0x008d_8520,
         engine_core::typed::leaf::word_at_68(e, tes)
     );
-    e.call(0x0063_a3f0, &args![sky, mode]);
+    engine_core::typed_call!(
+        crate::sky::FAMILY,
+        0x0063_a3f0,
+        crate::sky::state::set_mode(e, sky, mode)
+    );
 }
 
 fn toggle_ai_flag(e: &mut Engine, flag: u32, message: u32) -> bool {

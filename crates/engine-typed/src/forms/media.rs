@@ -211,7 +211,11 @@ pub fn controller_update(e: &mut Engine, this: Ptr, flag: u8) -> u8 {
         0x0045_3a70,
         crate::game_update::readers::audio(e)
     );
-    let now = e.call(0x0063_d040, &args![audio]).u32();
+    let now = engine_core::typed_call!(
+        crate::sky::FAMILY,
+        0x0063_d040,
+        crate::sky::state::word_at_14(e, crate::word_as(audio))
+    );
     if e.mem.u8(base + 0x34) == 0 {
         drop_current(e, this);
     }

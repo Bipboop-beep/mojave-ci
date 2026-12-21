@@ -331,7 +331,7 @@ pub fn interfacemanager_construct_2(e: &mut Engine, this: Ptr, name: u32, id: u3
         0x0040_37b0,
         crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(text))
     );
-    e.call(0x0040_6f60, &args![text, SYSTEM_COLOR_NAME_FORMAT, name]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, SYSTEM_COLOR_NAME_FORMAT, name]); words text, SYSTEM_COLOR_NAME_FORMAT, name);
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_fad0,
@@ -1594,7 +1594,11 @@ pub fn racesexmenu_destruct(e: &mut Engine, this: Ptr) {
         e.vcall(tile, SLOT, &args![1u32]);
     }
     e.mem.set_u32(base + FIELD_14, 0);
-    e.call(0x007b_45b0, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x007b_45b0,
+        super::option_list::clear_options(e, this.addr())
+    );
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_1a30,
@@ -2358,7 +2362,11 @@ pub fn vats_menu_destruct(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, VATS_MENU_VTABLE);
     let fader = e.mem.u32(FADER_MANAGER);
-    e.call(0x0070_10e0, &args![fader, 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_10e0,
+        crate::interface::faders::remove(e, engine_core::Ptr::new(fader), 0, false)
+    );
     e.call(0x007f_6920, &args![]);
     let holder = e.mem.u32(STATIC);
     let object = engine_core::typed_call!(
@@ -2789,7 +2797,12 @@ pub fn forendered_menu_race_sex_on_idle(e: &mut Engine, this: Ptr) -> u8 {
             0.0f32
         )
     );
-    e.call(0x007f_af10, &args![me]).u8()
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x007f_af10,
+        super::rendered::on_idle(e, Ptr::new(me)); registers me
+    )
+    .u8()
 }
 
 // Typed from 007ffb80

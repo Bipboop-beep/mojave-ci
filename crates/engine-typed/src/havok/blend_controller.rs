@@ -46,9 +46,6 @@ const PHYSICS_OBJECT_RTTI: u32 = 0x0120_43f8;
 /// `NiNode::ms_RTTI`.
 const NODE_RTTI: u32 = 0x011f_4428;
 /// Called with the motion type flags of the world object (`00626cb0`).
-const SET_MOTION_FLAGS: u32 = 0x0062_6cb0;
-
-const RIGID_BODY_APPLY_FORCE: u32 = 0x0063_1100;
 const IDENTITY_TRANSFORM: u32 = 0x0126_7e30;
 /// Gain tables indexed by a five-bit class number (each entry two floats unless noted).
 const HIT_GAINS: u32 = 0x011b_0f90;
@@ -851,7 +848,15 @@ pub fn fn_00c9b470(e: &mut Engine, object: Ptr, key_time: f32) {
                 }
             }
             flags = (flags & 0xffff_ff88) | 8;
-            e.call(SET_MOTION_FLAGS, &args![world_object, flags]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_6cb0,
+                crate::havok::melee_casters::apply_filter(
+                    e,
+                    crate::word_as(world_object),
+                    crate::word_as(flags)
+                )
+            );
         }
         let class = (flags >> 8) & 0x1f;
         let gain = load_float(e, GET_UP_GAINS + class * 4);
@@ -1126,7 +1131,7 @@ fn push_by_position(e: &mut Engine, object: Ptr, position: Ptr, rigid_body: Opti
             Some(body) => {
                 let time = load_float(e, PASS_OUT_TIME);
                 let rigid = e.mem.u32(body + 8);
-                e.call(RIGID_BODY_APPLY_FORCE, &args![rigid, time, vector]);
+                engine_core::typed_call!(crate::env::FAMILY, 0x0063_1100, crate::env::water::apply_force(e, rigid, time, vector));
             }
         }
     });

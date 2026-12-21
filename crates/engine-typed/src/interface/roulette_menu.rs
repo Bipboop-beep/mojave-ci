@@ -10,6 +10,7 @@
 use super::blackjack_menu::load_model;
 use crate::interface::interface_cpp::in_place as cpp_in_place;
 use crate::interface::interface_ranges::in_place;
+use engine_core::args;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 use engine_core::Ptr;
@@ -169,8 +170,6 @@ const CURSOR_MAX_Y_SET: u32 = 0x0107_62d0;
 const PAYOUT_STEP: u32 = 0x0102_90b0;
 const GET_PICK_UP_SOUND_NAME: u32 = 0x008a_dcf0;
 const SHOW_MESSAGE_FN: u32 = 0x0070_52f0;
-/// The `BSString` helpers: destroy (`004037d0`) and format (`00406f60`, `cdecl`).
-const STRING_FORMAT: u32 = 0x0040_6f60;
 /// The message box's icon (`01049638`) and the float it is given (`010162c0`).
 const MESSAGE_ICON: u32 = 0x0104_9638;
 const MESSAGE_VALUE: u32 = 0x0101_62c0;
@@ -1918,17 +1917,7 @@ fn idle_closing(e: &mut Engine, this: Ptr) {
                 crate::forms::methods::tes_full_name_get_full_name(e, crate::word_as(item))
             )
             .addr();
-            e.call(
-                STRING_FORMAT,
-                &[
-                    text.addr(),
-                    LOST_FORMAT,
-                    difference.wrapping_neg() as u32,
-                    name,
-                    middle,
-                    last,
-                ],
-            );
+            engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text.addr(), LOST_FORMAT, difference.wrapping_neg() as u32, name, middle, last]); words text.addr(), LOST_FORMAT, difference.wrapping_neg() as u32, name, middle, last);
             let casino = e.global::<u32>(CASINO);
             let item = typed_call!(
                 crate::interface::FAMILY,
@@ -1992,18 +1981,7 @@ fn idle_closing(e: &mut Engine, this: Ptr) {
                         crate::forms::methods::tes_full_name_get_full_name(e, crate::word_as(item))
                     )
                     .addr();
-                    e.call(
-                        STRING_FORMAT,
-                        &[
-                            text.addr(),
-                            WON_FORMAT,
-                            difference as u32,
-                            name,
-                            third,
-                            fourth,
-                            last,
-                        ],
-                    );
+                    engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text.addr(), WON_FORMAT, difference as u32, name, third, fourth, last]); words text.addr(), WON_FORMAT, difference as u32, name, third, fourth, last);
                     let casino = e.global::<u32>(CASINO);
                     let item = typed_call!(
                         crate::interface::FAMILY,

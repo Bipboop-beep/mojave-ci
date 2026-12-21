@@ -642,7 +642,15 @@ pub fn initialize(e: &mut Engine, this: Ptr, result: Ptr) -> Ptr {
             );
             e.mem.set_u8(target, 0);
         }
-        e.call(0x0040_39c0, &args![temp, count]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_39c0,
+            crate::magic::records::set_string_length(
+                e,
+                crate::word_as(temp),
+                crate::word_as(count)
+            )
+        );
         engine_core::typed_call!(
             crate::magic::FAMILY,
             0x0040_47f0,

@@ -734,7 +734,7 @@ fn stage_change_1_swaps_the_effect_and_messages_the_player() {
     ))
     .family(&AI)
     .goes_by_address(&[0x0040_3df0, 0x0044_1110, 0x0082_3c40, 0x0082_4400])
-    .goes_by_address(&[0x0040_8da0])
+    .goes_by_address(&[0x0040_8da0, 0x0040_18b0])
     .inputs(&[
         Input::Of(&STAGE_OLD),
         Input::Of(&STAGE_DELTA),
@@ -764,6 +764,7 @@ fn stage_change_2_swaps_the_effect_and_messages_the_player() {
     .family(&AI)
     .goes_by_address(&[0x0040_3df0, 0x0044_1110, 0x0082_3c40, 0x0082_4400])
     .goes_by_address(&[0x0040_8da0])
+    .goes_by_address(&[0x0040_2030])
     .inputs(&[
         Input::Of(&STAGE_OLD),
         Input::Of(&STAGE_DELTA),
@@ -793,6 +794,7 @@ fn stage_change_3_swaps_the_effect_and_messages_the_player() {
     .family(&AI)
     .goes_by_address(&[0x0040_3df0, 0x0044_1110, 0x0082_3c40, 0x0082_4400])
     .goes_by_address(&[0x0040_8da0])
+    .goes_by_address(&[0x0040_2760])
     .inputs(&[
         Input::Of(&STAGE_OLD),
         Input::Of(&STAGE_DELTA),
@@ -1675,6 +1677,7 @@ fn base_constructor_sets_the_vtable_and_starts_the_member() {
 #[test]
 fn flag_filler_passes_whether_the_word_is_set() {
     Diff::new(entry!(0x008c_fff0, run_008cfbc0::fill_flag(Ptr, Ptr) -> Ptr))
+        .goes_by_address(&[0x0062_2570])
         .family(&AI)
         .inputs(&[Input::Of(&[0, 0x55]), Input::Word])
         .setup(|e, case| {
@@ -1690,6 +1693,7 @@ fn flag_filler_passes_whether_the_word_is_set() {
 #[test]
 fn object_byte_reads_the_objects_byte_between_two_empty_calls() {
     Diff::new(entry!(0x008c_ffa0, run_008cfbc0::object_byte(Ptr) -> u8))
+        .goes_by_address(&[0x0062_2570])
         .family(&AI)
         .goes_by_address(&[0x0062_0b80, 0x00a2_9680])
         .goes_by_address(&[0x0056_09f0])
@@ -1764,6 +1768,7 @@ fn ray_walks_the_node_tree_and_scales_the_distance() {
             u32::from(variant & 1 != 0),
         ]
     })
+    .goes_by_address(&[0x0063_2b40, 0x0063_2ca0, 0x0063_2c30, 0x0063_2c60])
     .run()
     .assert_same();
 }
@@ -1776,6 +1781,7 @@ fn push_scales_the_speed_and_marks_the_arrow() {
     ))
     .family(&AI)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0062_aea0])
     .goes_by_address(&[
         0x0040_3e20,
         0x0043_b4d0,
@@ -1843,9 +1849,9 @@ fn push_scales_the_speed_and_marks_the_arrow() {
             st0: if variant == 7 { 5.0 } else { 1.0 },
             ..Ret::default()
         });
+        e.register_double(0x0062_aea0, |_, _| Ret::default());
         for address in [
             0x004a_3e00,
-            0x0062_aea0,
             0x005d_bf20,
             0x0062_7920,
             0x0048_3710,
@@ -2210,6 +2216,7 @@ const DESTRUCTOR_VARIANTS: [u32; 8] = [0, 1, 3, 0xb, 0x1b, 0x13, 0x23, 0x33];
 #[test]
 fn arrow_destructor_releases_the_list_force_and_record() {
     Diff::new(entry!(0x008c_ac60, run_008caa70::destroy(Ptr)))
+        .goes_by_address(&[0x0062_ab60])
         .family(&AI)
         .family(&leaf::LEAVES)
         .goes_by_address(&[
@@ -2278,7 +2285,7 @@ fn arrow_destructor_releases_the_list_force_and_record() {
                 eax: body,
                 ..Ret::default()
             });
-            e.register(0x0062_ab60, |_, _| Ret::default());
+            e.register_double(0x0062_ab60, |_, _| Ret::default());
             e.register(0x0057_02e0, |_, _| Ret::default());
             e.register_double(0x0042_26e0, move |_, _| Ret {
                 eax: variant >> 5 & 1,
@@ -2455,6 +2462,7 @@ const BONE_SLOTS: u32 = 0x7500_0000;
 #[test]
 fn hit_actor_attaches_the_arrow_to_the_bone() {
     Diff::new(entry!(0x008c_d390, run_008caa70::hit_actor(Ptr, Ptr) -> bool))
+        .goes_by_address(&[0x0062_bc10])
         .family(&AI)
         .family(&leaf::LEAVES)
         .goes_by_address(&[
@@ -2493,7 +2501,7 @@ fn hit_actor_attaches_the_arrow_to_the_bone() {
                 e.mem.set_u32(record + RECORD_CLOSEST, bone);
             }
             e.register(0x00c6_9ee0, |_, _| Ret::default());
-            e.register(0x0062_bc10, |_, _| Ret::default());
+            e.register_double(0x0062_bc10, |_, _| Ret::default());
             e.register(0x0044_0460, |_, _| Ret::default());
             e.register(0x0043_fa80, |_, _| Ret::default());
             e.register(0x0044_0490, |_, _| Ret::default());
@@ -2523,6 +2531,7 @@ fn hit_reference_sticks_into_a_reference() {
     .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&AI)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0062_ab20])
     .goes_by_address(&[
         0x0043_b4d0,
         0x0043_b4f0,
@@ -2532,6 +2541,7 @@ fn hit_reference_sticks_into_a_reference() {
     ])
     .goes_by_address(&[0x004a_39f0, 0x004a_3a20])
     .inputs(&[Input::Of(&[0, 1, 2])])
+    .goes_by_address(&[0x0062_6cb0])
     .setup(|e, case| {
         map_arrow_data(e);
         let variant = case.word(0);
@@ -2590,7 +2600,7 @@ fn hit_reference_sticks_into_a_reference() {
             st0: if variant == 1 { 2.0 } else { 0.0 },
             ..Ret::default()
         });
-        e.register(0x0062_a7e0, |_, _| Ret::default());
+        e.register_double(0x0062_a7e0, |_, _| Ret::default());
         let body = slots_object(e, 0x20, OTHER_SLOTS);
         e.register(OTHER_SLOTS + 0xf0, |_, _| Ret::default());
         vec![this, body]
@@ -2612,6 +2622,7 @@ fn hit_ground_sets_the_filter() {
     .goes_by_address(&[0x0043_b4f0, 0x0044_0460, 0x0062_2290, 0x0081_0f90])
     .goes_by_address(&[0x004a_39f0])
     .inputs(&[Input::Of(&[0])])
+    .goes_by_address(&[0x0062_6cb0])
     .setup(|e, _| {
         map_arrow_data(e);
         e.mem.set_u32(0x011d_fc9c, 0x42);
@@ -2664,6 +2675,7 @@ fn apply_collision_dispatches_by_type() {
     ])
     .goes_by_address(&[0x004a_39f0])
     .inputs(&[Input::Of(&[0, 1, 2, 7])])
+    .goes_by_address(&[0x0062_6cb0])
     .setup(|e, case| {
         map_arrow_data(e);
         e.mem.set_u32(0x011d_fc9c, 0x42);
@@ -2736,6 +2748,7 @@ fn hit_bounce_sends_the_bounce_off() {
         0x00a5_9c60,
     ])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .goes_by_address(&[0x0062_6cb0])
     .setup(|e, case| {
         map_arrow_data(e);
         let variant = case.word(0);
@@ -2792,7 +2805,7 @@ fn hit_bounce_sends_the_bounce_off() {
             st0: f64::from(f32::from_bits(a[0]).abs()),
             ..Ret::default()
         });
-        e.register(0x0063_1070, |_, a| Ret {
+        e.register_double(0x0063_1070, |_, a| Ret {
             st0: if f32::from_bits(a[0]) < 0.0 {
                 -1.0
             } else {
@@ -2824,6 +2837,7 @@ fn hit_bounce_sends_the_bounce_off() {
     })
     .goes_by_address(&[0x004b_5260, 0x0052_5340])
     .goes_by_address(&[0x00c6_a350])
+    .goes_by_address(&[0x0063_1070])
     .run()
     .assert_same();
 }
@@ -2840,6 +2854,7 @@ fn hit_fall_takes_the_actor_controller_group() {
     .goes_by_address(&[0x0057_3ed0])
     .goes_by_address(&[0x004b_5a20])
     .inputs(&[Input::Of(&[0, 1])])
+    .goes_by_address(&[0x0062_6cb0])
     .setup(|e, case| {
         map_arrow_data(e);
         let variant = case.word(0);
@@ -3010,6 +3025,7 @@ fn place_controller_builds_or_places_the_controller() {
     .goes_by_address(&[0x004a_3a20, 0x0057_b1d0])
     .goes_by_address(&[0x0055_3300, 0x0056_e950])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1]), Input::F32])
+    .goes_by_address(&[0x0062_1ad0])
     .setup(|e, case| {
         map_controller_data(e);
         let variant = case.word(0);
@@ -3412,6 +3428,9 @@ fn hit_target_records_lodges_or_drops_the_arrow() {
         0x008c_ba30,
         run_008caa70::hit_target(Ptr, Ptr, Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0062_b660])
+    .goes_by_address(&[0x0062_40d0])
+    .goes_by_address(&[0x0062_05a0])
     .family(&AI)
     .family(&leaf::LEAVES)
     // The native looking getter (00931d70) does in its body what the
@@ -3451,6 +3470,7 @@ fn hit_target_records_lodges_or_drops_the_arrow() {
     ])
     .goes_by_address(&[0x0056_09f0, 0x005d_43c0])
     .goes_by_address(&[0x004a_3d20, 0x004b_5a20])
+    .goes_by_address(&[0x0062_40b0])
     .inputs(&[Input::Of(&HIT_VARIANTS)])
     .max_cases(32)
     .setup(|e, case| {
@@ -3483,6 +3503,7 @@ fn hit_target_records_lodges_or_drops_the_arrow() {
             eax: if variant & 2 != 0 { ray_node } else { 0 },
             ..Ret::default()
         });
+        e.register_double(0x0063_2ca0, |_, _| Ret::default());
         for address in [
             0x005d_43c0,
             0x005a_c750,
@@ -3499,7 +3520,6 @@ fn hit_target_records_lodges_or_drops_the_arrow() {
             0x004a_3e00,
             0x0062_40d0,
             0x00c7_f690,
-            0x0063_2ca0,
             0x004a_3d20,
             0x0056_ded0,
         ] {
@@ -3634,11 +3654,11 @@ fn hit_target_records_lodges_or_drops_the_arrow() {
             eax: u32::from(variant & 4 != 0),
             ..Ret::default()
         });
-        e.register(0x0063_2c60, |_, _| Ret {
+        e.register_double(0x0063_2c60, |_, _| Ret {
             eax: 0x2c60,
             ..Ret::default()
         });
-        e.register(0x0063_2c30, |_, _| Ret::default());
+        e.register_double(0x0063_2c30, |_, _| Ret::default());
         e.register(0x0043_b300, |_, _| Ret::default());
         e.register(0x0043_b480, |_, _| Ret::default());
         let shooter = if variant & 0x100 != 0 {
@@ -3666,11 +3686,11 @@ fn hit_target_records_lodges_or_drops_the_arrow() {
             eax: setting,
             ..Ret::default()
         });
+        e.register_double(0x0062_b660, |_, _| Ret::default());
         for address in [
             0x0064_66e0,
             0x00cb_9650,
             0x004a_0c10,
-            0x0062_b660,
             0x00c6_a350,
             0x0043_d410,
             0x00a5_9c60,
@@ -3689,6 +3709,7 @@ fn hit_target_records_lodges_or_drops_the_arrow() {
     .goes_by_address(&[0x00c8_06b0, 0x0052_4c40, 0x00c6_a350])
     .goes_by_address(&[0x0043_9f50, 0x0064_66e0])
     .goes_by_address(&[0x004b_5260, 0x0052_4ac0, 0x0052_5340])
+    .goes_by_address(&[0x0063_2b40, 0x0063_2ca0, 0x0063_2c30, 0x0063_2c60])
     .run()
     .assert_same();
 }
@@ -3833,7 +3854,7 @@ fn move_to_high_replaces_the_process() {
     Diff::new(entry!(0x008c_f7a0, run_008ce180::move_to_high(Ptr) -> bool))
         .family(&AI)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_1000, 0x0096_aaf0])
+        .goes_by_address(&[0x0040_1000, 0x0096_a970, 0x0096_aaf0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             let this = process_world(e, case.word(0));
@@ -3859,7 +3880,7 @@ fn move_to_middle_high_replaces_the_process() {
     ))
     .family(&AI)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_1000, 0x0096_aaf0])
+    .goes_by_address(&[0x0040_1000, 0x0096_a970, 0x0096_aaf0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         let this = process_world(e, case.word(0));
@@ -3917,7 +3938,7 @@ fn init_load_game_resolves_the_saved_ids() {
     ))
     .family(&AI)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0048_39c0, 0x0096_aaf0, 0x00ec_43fb])
+    .goes_by_address(&[0x0048_39c0, 0x0096_a970, 0x0096_aaf0, 0x00ec_43fb])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Word, Input::Word])
     .max_cases(16)
     .setup(|e, case| {

@@ -64,7 +64,6 @@ pub fn is_kind_of(e: &mut Engine, type_descriptor: u32, object: Ptr) -> bool {
 /// no words).
 const FREE_HEAD: u32 = 0x011c_5f58;
 const LOCK: u32 = 0x011c_5f80;
-const REFILL: u32 = 0x0043_a080;
 
 // Typed from 0043a010
 /// The list node pool's allocation (`thiscall`, the receiver unread, no stack words): under the pool's
@@ -79,7 +78,11 @@ pub fn allocate_node(e: &mut Engine, _this: Ptr) -> Ptr {
         dispatch::refs::lock(e, lock, 0u32)
     );
     if e.mem.u32(FREE_HEAD) == 0 {
-        e.call(REFILL, &args![]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0043a080,
+            crate::forms::forms_016::refill(e)
+        );
     }
     let node = e.mem.u32(FREE_HEAD);
     let next = e.mem.u32(node);

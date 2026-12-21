@@ -146,7 +146,7 @@ fn back_to_front_accumulator_lifecycle_and_registration() {
         back_to_front_accumulator::register_object_array(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[POOL_LOCK_FN])
+    .goes_by_address(&[POOL_LOCK_FN, 0x0043_a080])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 3])])
     .setup(|e, c| {

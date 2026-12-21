@@ -430,7 +430,11 @@ pub fn tesscriptfunctions_construct_9(
     block_count: u32,
     _unused_1: u32,
 ) -> Ptr {
-    e.call(0x0062_40d0, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_40d0,
+        crate::havok::collision_listener::construct_record(e, crate::word_as(this))
+    );
     let block = engine_core::typed_call!(
         crate::scripts::FAMILY,
         0x005e_0aa0,

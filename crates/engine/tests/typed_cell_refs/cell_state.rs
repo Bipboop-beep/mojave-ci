@@ -555,6 +555,12 @@ const WORLD_SPACE_GET_CELL: u32 = 0x0058_75a0;
 const WORLD_SPACE_RELEASE_CELL: u32 = 0x0058_7760;
 const WORLD_SPACE_WATER_HEIGHT: u32 = 0x0045_36e0;
 const STATE_CALLS: &[u32] = &[
+    WATER_LISTENER_GET,
+    WATER_CONSTRUCT,
+    BROAD_PHASE_CONSTRUCT,
+    COLLISION_WORLD_CONSTRUCT,
+    LISTENER_OBJECT_CONSTRUCT,
+    LISTENER_CONSTRUCT,
     PORTAL_GRAPH_CONSTRUCT,
     PORTAL_ALWAYS_RENDER_ADD,
     PORTAL_ALWAYS_RENDER_REMOVE,
@@ -7230,7 +7236,13 @@ fn state_tes_object_cell_init_item() {
         0x0054_2d40,
         cell_state::tes_object_cell_init_item(Ptr<TESObjectCELL>)
     ))
-    .goes_by_address(&[0x0046_23f0, 0x0046_e8a0, 0x0085_8730])
+    .goes_by_address(&[
+        0x0046_23f0,
+        0x0046_e8a0,
+        0x0085_8730,
+        GAME_FINISH_A,
+        GAME_FINISH_B,
+    ])
     .goes_by_address(STATE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])

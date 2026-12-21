@@ -1783,7 +1783,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
             0x0071_3d80,
             crate::ai::actor_update::thread_table(e)
         );
-        e.call(0x008c_73a0, &args![manager]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x008c_73a0,
+            crate::ai::package_data::release_task_threads(e, crate::word_as(manager))
+        );
     }
     typed_call!(
         crate::dispatch::FAMILY,
@@ -1853,8 +1857,16 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         0x0049_ff80,
         crate::cell_refs::operations::initialize_globals_2(e)
     );
-    e.call(0x0062_2bc0, &args![]);
-    e.call(0x0062_6f10, &args![]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_2bc0,
+        crate::havok::decal_caster::clear_cached_casters(e)
+    );
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_6f10,
+        crate::havok::melee_casters::clear(e)
+    );
     if setting_byte(e, 0x011d_73e4) != 0 {
         let obstacles = typed_call!(
             crate::pathing::FAMILY,
@@ -2298,7 +2310,11 @@ pub fn fn_0086bda0(e: &mut Engine, this: Ptr) {
 // Typed from 0086bdd0
 /// Calls `00438af0` on the object at `011dd948`.
 pub fn fn_0086bdd0(e: &mut Engine) {
-    e.call(0x0043_8af0, &args![0x011d_d948u32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(0x011d_d948u32))
+    );
 }
 
 // Typed from 0086bde0
@@ -3145,7 +3161,7 @@ fn refresh_interface_flags(e: &mut Engine) {
     );
     e.set_global(IN_DIALOG_FLAG, in_dialog);
     let fader = e.global::<u32>(FADER_MANAGER);
-    let fader_one = e.call(0x0070_1450, &args![fader, 1u32]).u8();
+    let fader_one = engine_core::typed_call!(crate::interface::FAMILY,0x0070_1450,crate::interface::faders::opaque(e,engine_core::Ptr::new(fader),1i32); registers fader, 1u32).u8();
     e.set_global(FADER_ONE_FLAG, fader_one);
     let console = u8::from(typed_call!(
         crate::interface::FAMILY,
@@ -4812,7 +4828,11 @@ pub fn fn_0086e650(e: &mut Engine, this: Ptr) {
         main_on_idle_handle_menu_background(e, this)
     );
     let fader = e.global::<u32>(FADER_MANAGER);
-    e.call(0x0070_11d0, &args![fader, 1u32]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_11d0,
+        crate::interface::faders::update(e, engine_core::Ptr::new(fader), 1)
+    );
     if !byte_flag(e, IN_MENU_FLAG) && !main_flag(e, this, MAIN_FREEZE_TIME) {
         engine_core::typed_call!(
             crate::scene::FAMILY,
@@ -5733,7 +5753,7 @@ pub fn main_on_idle_handle_menu_background(e: &mut Engine, this: Ptr) {
         return;
     }
     let fader = e.global::<u32>(FADER_MANAGER);
-    if e.call(0x0070_14a0, &args![fader, 1u32]).u8() != 0 {
+    if engine_core::typed_call!(crate::interface::FAMILY,0x0070_14a0,crate::interface::faders::is_active(e,engine_core::Ptr::new(fader),1i32); registers fader, 1u32).u8() != 0 {
         return;
     }
     for menu_id in COVERING_MENUS {
@@ -6111,8 +6131,8 @@ pub fn fn_0086ff70(e: &mut Engine, this: Ptr) {
         e.call(0x004d_cef0, &args![]);
     }
     let fader = e.global::<u32>(FADER_MANAGER);
-    if e.call(0x0070_1450, &args![fader, 1u32]).u8() != 0
-        || e.call(0x0070_1450, &args![fader, 2u32]).u8() != 0
+    if engine_core::typed_call!(crate::interface::FAMILY,0x0070_1450,crate::interface::faders::opaque(e,engine_core::Ptr::new(fader),1i32); registers fader, 1u32).u8() != 0
+        || engine_core::typed_call!(crate::interface::FAMILY,0x0070_1450,crate::interface::faders::opaque(e,engine_core::Ptr::new(fader),2i32); registers fader, 2u32).u8() != 0
     {
         if e.global::<u32>(0x011d_ef04) == 0 {
             let tes = e.global::<u32>(TES_OBJECT);
@@ -6141,8 +6161,8 @@ pub fn fn_0086ff70(e: &mut Engine, this: Ptr) {
         e.set_global(0x011d_ef04, frames);
         if f64::from(elapsed) >= e.global::<f64>(0x0101_2070) && frames as i32 >= 10 {
             let fader = e.global::<u32>(FADER_MANAGER);
-            e.call(0x0070_10e0, &args![fader, 1u32, 0u32]);
-            e.call(0x0070_10e0, &args![fader, 2u32, 0u32]);
+            engine_core::typed_call!(crate::interface::FAMILY,0x0070_10e0,crate::interface::faders::remove(e,engine_core::Ptr::new(fader),1,false));
+            engine_core::typed_call!(crate::interface::FAMILY,0x0070_10e0,crate::interface::faders::remove(e,engine_core::Ptr::new(fader),2,false));
             let object = e.global::<u32>(0x011d_e45c);
             typed_call!(
                 crate::dispatch::FAMILY,
@@ -6187,7 +6207,7 @@ pub fn fn_0086ff70(e: &mut Engine, this: Ptr) {
     if !byte_flag(e, SCENE_FLAG_29)
         && engine_core::typed_call!(crate::dispatch::FAMILY, 0x0070_edf0, crate::dispatch::xui::xui_up(e); registers).u8() == 0
         && e.vcall(player, 0x1d0, &args![]).u32() != 0
-        && e.call(0x0070_1400, &args![fader, 1u32]).u8() == 0
+        && engine_core::typed_call!(crate::interface::FAMILY,0x0070_1400,crate::interface::faders::fading_in(e,engine_core::Ptr::new(fader),1i32); registers fader, 1u32).u8() == 0
     {
         if typed_call!(
             crate::ai::FAMILY,

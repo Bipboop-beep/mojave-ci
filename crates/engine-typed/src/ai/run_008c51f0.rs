@@ -172,7 +172,7 @@ pub fn dispel_summon_effects(e: &mut Engine, this: Ptr) -> bool {
 struct StageMessages {
     /// `cdecl` (one `float`): the first stage record whose threshold the value reaches, 0 for
     /// none.
-    stage_of: u32,
+    stage_of: fn(&mut Engine, u32) -> u32,
     /// Shown when `delta` is above 0 (with the in-pain icon).
     rise: u32,
     /// Shown otherwise (with the very-happy icon).
@@ -206,12 +206,8 @@ fn stage_changed(
     }
     let value = e.vcall(actor + 0xa4, 0xc, &args![actor_value]).f64();
     let value_bits = x87_store32(value);
-    let old_stage = e
-        .call(messages.stage_of, &args![x87_quiet_bits(old.to_bits())])
-        .u32();
-    let new_stage = e
-        .call(messages.stage_of, &args![x87_quiet_bits(value_bits)])
-        .u32();
+    let old_stage = (messages.stage_of)(e, x87_quiet_bits(old.to_bits()));
+    let new_stage = (messages.stage_of)(e, x87_quiet_bits(value_bits));
     if old_stage == new_stage {
         return;
     }
@@ -319,7 +315,14 @@ fn stage_changed(
 /// `011d2f40` (rise), `011d4b7c` (fall) and `011d4fd8` (no stage).
 pub fn stage_change_1(e: &mut Engine, owner: u32, actor_value: u32, old: f32, delta: f32) {
     let messages = StageMessages {
-        stage_of: 0x0040_18b0,
+        stage_of: |e, bits| {
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0040_18b0,
+                crate::forms::fallout_shared::dehydration_for_value(e, f32::from_bits(bits))
+            )
+            .addr()
+        },
         rise: 0x011d_2f40,
         fall: 0x011d_4b7c,
         no_stage: 0x011d_4fd8,
@@ -332,7 +335,9 @@ pub fn stage_change_1(e: &mut Engine, owner: u32, actor_value: u32, old: f32, de
 /// `011d1fd4` (rise), `011d4c6c` (fall) and `011d3a14` (no stage).
 pub fn stage_change_2(e: &mut Engine, owner: u32, actor_value: u32, old: f32, delta: f32) {
     let messages = StageMessages {
-        stage_of: 0x0040_2030,
+        stage_of: |e, bits| {
+            typed_call!(crate::forms::FAMILY, 0x0040_2030, crate::forms::unplaced_a_001::hunger_stage_for_value(e, bits))
+        },
         rise: 0x011d_1fd4,
         fall: 0x011d_4c6c,
         no_stage: 0x011d_3a14,
@@ -345,7 +350,9 @@ pub fn stage_change_2(e: &mut Engine, owner: u32, actor_value: u32, old: f32, de
 /// `011d2fac` (rise), `011d33b4` (fall) and `011d40d8` (no stage).
 pub fn stage_change_3(e: &mut Engine, owner: u32, actor_value: u32, old: f32, delta: f32) {
     let messages = StageMessages {
-        stage_of: 0x0040_2760,
+        stage_of: |e, bits| {
+            typed_call!(crate::forms::FAMILY, 0x0040_2760, crate::forms::unplaced_a_001::sleep_stage_for_value(e, bits))
+        },
         rise: 0x011d_2fac,
         fall: 0x011d_33b4,
         no_stage: 0x011d_40d8,

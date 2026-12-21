@@ -44,12 +44,6 @@ const SET_AV_OBJECT_ARGUMENT: u32 = 0x011f_4a20;
 /// Heightfield cinfo helpers: the constructor of the 0x10-byte object `Init` takes, and the
 /// routine that works out the minimum and maximum height of the extents object.
 const SHAPE_CINFO_CONSTRUCT: u32 = 0x0062_2490;
-/// `00622470`: nonzero when the array at `this + 8` has entries.
-const HAS_ENTRIES: u32 = 0x0062_2470;
-/// Destructor of the array object at +8.
-const LIST_DESTRUCT: u32 = 0x0062_2780;
-/// Array insert used by `fn_006227b0`.
-const LIST_SET_AT: u32 = 0x0062_28e0;
 // Typed from 00621d90
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x0062_1dc0, destructor_body(e, this));
@@ -84,7 +78,7 @@ pub fn destructor_body(e: &mut Engine, this: Ptr) {
 /// Runs the destructor of the array object at +8 (`00622780`: it sets vtable `0104dc94` and
 /// frees the buffer at +4).
 pub fn list_destructor(e: &mut Engine, this: Ptr) {
-    e.call(LIST_DESTRUCT, &args![this]);
+    typed_call!(FAMILY, 0x0062_2780, release_list(e, this));
 }
 
 // Typed from 00621e60
@@ -185,7 +179,7 @@ pub fn cell_mopp_create(
     count: u32,
     scale: f32,
 ) -> bool {
-    if e.call(HAS_ENTRIES, &args![this]).bool() {
+    if typed_call!(FAMILY, 0x0062_2470, has_entries(e, this)) {
         return false;
     }
     if av_objects == 0 {
@@ -237,7 +231,11 @@ pub fn cell_mopp_create(
             if object == 0 {
                 continue;
             }
-            e.call(SHAPE_CINFO_CONSTRUCT, &args![shape_cinfo]);
+            typed_call!(
+                FAMILY,
+                0x0062_2490,
+                construct_shape_info(e, crate::word_as(shape_cinfo))
+            );
             e.mem.set_u32(ebp.wrapping_sub(0x13c), 0x11);
             e.mem.set_u32(ebp.wrapping_sub(0x140), 0x11);
             let base = x87_quiet_bits(e.mem.u32(EXTENT_BASE));
@@ -484,5 +482,351 @@ pub fn tri_sampled_height_field_bv_tree_shape_scalar_deleting_destructor(
 // Typed from 006227b0
 pub fn list_push(e: &mut Engine, this: Ptr, value: u32) -> u32 {
     let index = u32::from(e.mem.u16(this.addr().wrapping_add(0xa)));
-    e.call(LIST_SET_AT, &args![this, index, value]).u32()
+    typed_call!(FAMILY, 0x0062_28e0, set_at(e, this, index, value))
+}
+
+// Typed from 00622470
+pub fn has_entries(e: &mut Engine, this: Ptr) -> bool {
+    let entries = Ptr::new(this.addr().wrapping_add(8));
+    typed_call!(
+        dispatch::FAMILY,
+        0x0099_38b0,
+        dispatch::scene::esize(e, entries)
+    ) != 0
+}
+
+// Typed from 00622490
+pub fn construct_shape_info(e: &mut Engine, this: Ptr) -> Ptr {
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0053_7bb0,
+        crate::cell_refs::tesland::fn_00537bb0(e, this.addr())
+    );
+    typed_call!(
+        FAMILY,
+        0x0062_24c0,
+        construct_height_info(e, Ptr::new(this.addr().wrapping_add(0x10)))
+    );
+    this
+}
+
+// Typed from 006224c0
+pub fn construct_height_info(e: &mut Engine, this: Ptr) -> Ptr {
+    typed_call!(FAMILY, 0x0062_24f0, initialize_extents(e, this));
+    e.mem.set_u32(this.addr().wrapping_add(0x30), 0);
+    e.mem.set_f32(this.addr().wrapping_add(0x34), 0.0);
+    this
+}
+
+// Typed from 006224f0
+pub fn initialize_extents(e: &mut Engine, this: Ptr) -> Ptr {
+    let base = this.addr();
+    let flag = base.wrapping_add(0x20);
+    typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, base));
+    typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, flag));
+    e.call(SET_VECTOR4, &args![this, 1f32, 1f32, 1f32, 0f32]);
+    e.mem.set_u32(base.wrapping_add(0x10), 2);
+    e.mem.set_u32(base.wrapping_add(0x14), 2);
+    e.mem.set_f32(base.wrapping_add(0x18), 0.0);
+    let scale = x87_quiet_bits(e.mem.u32(0x0101_2054));
+    e.mem.set_u32(base.wrapping_add(0x1c), scale);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_2570,
+        crate::havok::cell_mopp::construct_bool(e, crate::word_as(flag), crate::word_as(0u32))
+    );
+    this
+}
+
+// Typed from 00622730
+pub fn set_rotation(e: &mut Engine, this: Ptr, angle: f32) {
+    use engine_core::x87::{x87_mul, x87_quiet, x87_store32};
+    let half = e.global::<f64>(0x0101_1588);
+    let scaled = f32::from_bits(x87_store32(x87_mul(f64::from(x87_quiet(angle)), half)));
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_69a0,
+        crate::extra_data::records::sincos(e, scaled, this.addr().wrapping_add(4), this.addr())
+    );
+    e.mem.set_f32(this.addr().wrapping_add(12), 0.0);
+    e.mem.set_f32(this.addr().wrapping_add(8), 0.0);
+}
+
+const POINTER_LIST_BASE: u32 = 0x0104_dc94;
+
+// Typed from 00622780
+pub fn release_list(e: &mut Engine, this: Ptr) {
+    e.mem.set_u32(this.addr(), POINTER_LIST_BASE);
+    let held = e.mem.u32(this.addr().wrapping_add(4));
+    typed_call!(
+        crate::garbage::FAMILY,
+        0x004b_0220,
+        crate::garbage::collector::fn_004b0220(e, Ptr::new(held))
+    );
+}
+
+// Typed from 006227e0
+pub fn construct_list(e: &mut Engine, this: Ptr, capacity: u32, grow_by: u32) -> Ptr {
+    typed_call!(FAMILY,0x0062_2870,construct_list_base(e, this, crate::word_as(capacity), crate::word_as(grow_by)); words this, capacity, grow_by);
+    e.mem.set_u32(this.addr(), 0x0104_dc9c);
+    this
+}
+
+// Typed from 00622810
+pub fn delete_list_base(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+    typed_call!(FAMILY, 0x0062_2780, release_list(e, this));
+    if flags & 1 != 0 {
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
+    }
+    this
+}
+
+// Typed from 00622840
+pub fn delete_list(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+    typed_call!(FAMILY, 0x0062_1e40, list_destructor(e, this));
+    if flags & 1 != 0 {
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
+    }
+    this
+}
+
+// Typed from 00622870
+pub fn construct_list_base(e: &mut Engine, this: Ptr, capacity: u16, grow_by: u16) -> Ptr {
+    let base = this.addr();
+    e.mem.set_u32(base, POINTER_LIST_BASE);
+    e.mem.set_u16(base.wrapping_add(8), capacity);
+    e.mem.set_u16(base.wrapping_add(14), grow_by);
+    e.mem.set_u16(base.wrapping_add(10), 0);
+    e.mem.set_u16(base.wrapping_add(12), 0);
+    let stored = e.mem.u16(base.wrapping_add(8));
+    let block = if stored == 0 {
+        0
+    } else {
+        e.call(0x005e_0ba0, &args![u32::from(stored)]).u32()
+    };
+    e.mem.set_u32(base.wrapping_add(4), block);
+    this
+}
+
+// Typed from 006228e0
+pub fn set_at(e: &mut Engine, this: Ptr, index: u32, value: u32) -> u32 {
+    let base = this.addr();
+    if index >= u32::from(e.mem.u16(base.wrapping_add(8))) {
+        let size = index.wrapping_add(u32::from(e.mem.u16(base.wrapping_add(14))));
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x0060_bef0,
+            crate::scripts::quest::fn_0060bef0(e, this.cast(), size)
+        );
+    }
+    typed_call!(FAMILY, 0x0062_2920, assign_slot(e, this, index, value));
+    index
+}
+
+// Typed from 00622920
+pub fn assign_slot(e: &mut Engine, this: Ptr, index: u32, value: u32) {
+    const EMPTY: u32 = 0x011c_c1f4;
+    const GUARD: u32 = 0x011c_c1f8;
+    let guard = e.mem.u32(GUARD);
+    if guard & 1 == 0 {
+        e.mem.set_u32(GUARD, guard | 1);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0063_3c90,
+            crate::animation::queued::pointer_init(e, Ptr::new(EMPTY), Ptr::NULL)
+        );
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_658f,
+            crate::crt::runtime::atexit(e, Ptr::new(0x00fc_b910))
+        );
+    }
+    let base = this.addr();
+    let end = base.wrapping_add(10);
+    let count = base.wrapping_add(12);
+    let slot = |e: &Engine| {
+        e.mem
+            .u32(base.wrapping_add(4))
+            .wrapping_add(index.wrapping_mul(4))
+    };
+    let occupied = |e: &mut Engine, ptr: u32| {
+        engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0063_1820,
+            crate::env::water_listener::first_words_differ(e, Ptr::new(ptr), Ptr::new(EMPTY))
+        ) & 0xff
+            != 0
+    };
+    let delta = if index < u32::from(e.mem.u16(end)) {
+        if occupied(e, value) {
+            let previous = Ptr::new(slot(e));
+            u16::from(typed_call!(
+                crate::scene::FAMILY,
+                0x004b_0460,
+                crate::scene::containers::pointer_equals(e, previous, Ptr::new(EMPTY))
+            ))
+        } else {
+            let previous = slot(e);
+            if occupied(e, previous) {
+                u16::MAX
+            } else {
+                0
+            }
+        }
+    } else {
+        e.mem
+            .set_u16(end, crate::crt::low_half(index.wrapping_add(1)));
+        u16::from(occupied(e, value))
+    };
+    if delta != 0 {
+        let updated = e.mem.u16(count).wrapping_add(delta);
+        e.mem.set_u16(count, updated);
+    }
+    let destination = Ptr::new(slot(e));
+    typed_call!(
+        crate::ai::FAMILY,
+        0x006e_5cc0,
+        crate::ai::movement::ni_pointer_assign(e, destination, Ptr::new(value))
+    );
+}
+
+// Typed from 00621d10
+pub fn construct_cell_mopp(e: &mut Engine, this: Ptr) -> Ptr {
+    typed_call!(
+        dispatch::FAMILY,
+        0x0049_68b0,
+        dispatch::refs::ref_object_new(e, this.cast())
+    );
+    e.mem.set_u32(this.addr(), CELL_MOPP_VTABLE);
+    typed_call!(
+        FAMILY,
+        0x0062_27e0,
+        construct_list(e, Ptr::new(this.addr().wrapping_add(8)), 0, 1)
+    );
+    let count = e.mem.u32(CELL_MOPP_COUNT);
+    e.mem.set_u32(CELL_MOPP_COUNT, count.wrapping_add(1));
+    this
+}
+
+// Typed from 00621370
+pub fn set_caster_world(e: &mut Engine, this: Ptr, world: u32) {
+    for pointer in [this.addr(), this.addr() + 4] {
+        if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer)) == 0 {
+            continue;
+        }
+        let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
+        e.vcall(object, 0x9c, &args![world]);
+        if world != 0 {
+            let color = typed_call!(
+                FAMILY,
+                0x00ca_bb00,
+                super::components::hk_color_rgb_from_chars(e, 0xff, 0x2e, 0x2e, 0x19)
+            );
+            let current = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
+            typed_call!(
+                FAMILY,
+                0x00c6_8e30,
+                super::components::bhk_world_set_debug_object_color(
+                    e,
+                    Ptr::new(world),
+                    Ptr::new(current),
+                    color
+                )
+            );
+        }
+    }
+}
+
+fn grid_object(e: &mut Engine, array: u32, index: u32) -> u32 {
+    let element = typed_call!(
+        leaf::FAMILY,
+        0x0087_7a30,
+        leaf::array_element(e, array, index)
+    );
+    typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, element))
+}
+
+// Typed from 00622590
+pub fn place_grid(e: &mut Engine, this: Ptr, world: u32, position: Ptr, _flags: u32) -> bool {
+    use engine_core::x87::{x87_add, x87_load32, x87_m32, x87_store32};
+    if world == 0 || !typed_call!(FAMILY, 0x0062_2470, has_entries(e, this)) {
+        return false;
+    }
+    let array = this.addr().wrapping_add(8);
+    e.with_stack(0x20,|e,frame|{
+ let point=frame.addr();
+ let rotation=point.wrapping_add(0x10);
+ typed_call!(leaf::FAMILY,0x0068_15c0,leaf::same_word(e,rotation));
+ let angle=f32::from_bits(x87_quiet_bits(e.mem.u32(0x0101_ff38)));
+ typed_call!(FAMILY,0x0062_2730,set_rotation(e,Ptr::new(rotation),angle));
+ let step=e.global::<f64>(0x0101_6968);
+ let mut dy=0u32;
+ for row in 0..2 {
+ let mut dx=x87_quiet_bits(e.mem.u32(0x0104_dc8c));
+ for column in 0..2{
+ let object=grid_object(e,array,2*row+column);
+ let x=e.mem.u32(position.addr());
+ let y=e.mem.u32(position.addr().wrapping_add(4));
+ let z=e.mem.u32(position.addr().wrapping_add(8));
+ let px=x87_store32(x87_add(x87_load32(x),x87_m32(dx)));
+ let py=x87_store32(x87_add(x87_load32(y),x87_m32(dy)));
+ e.mem.set_u32(point,px);
+ e.mem.set_u32(point.wrapping_add(4),py);
+ e.mem.set_u32(point.wrapping_add(8),z);
+ e.call(0x0056_10f0,&args![object,point]);
+ typed_call!(crate::cell_refs::FAMILY,0x0056_1150,crate::cell_refs::reference_lifecycle::ni_quaternion_invoke_quaternion_construct(e,Ptr::new(object),Ptr::new(rotation)));
+ dx=x87_store32(x87_add(x87_load32(dx),step));
+ }
+ dy=x87_store32(x87_add(x87_load32(dy),step));
+ }
+ });
+    if typed_call!(FAMILY, 0x0062_1ef0, owner_of_bodies(e, this)) == 0 {
+        let mut index = 0;
+        while index
+            < u32::from(typed_call!(
+                dispatch::FAMILY,
+                0x0099_38b0,
+                dispatch::scene::esize(e, Ptr::new(array))
+            ))
+        {
+            let object = Ptr::new(grid_object(e, array, index));
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_d2c0,
+                crate::cell_refs::havok_members::world_add(e, Ptr::new(world), object)
+            );
+            let color = typed_call!(
+                FAMILY,
+                0x00ca_bb00,
+                super::components::hk_color_rgb_from_chars(e, 0xdc, 0x96, 0x28, 0xff)
+            );
+            typed_call!(
+                FAMILY,
+                0x00c6_8e30,
+                super::components::bhk_world_set_debug_object_color(
+                    e,
+                    Ptr::new(world),
+                    object,
+                    color
+                )
+            );
+            index = index.wrapping_add(1);
+        }
+    }
+    false
+}
+
+// Typed from 00622570
+/// Preserve the whole argument byte, including noncanonical true values.
+pub fn construct_bool(e: &mut Engine, this: Ptr, value: u8) -> Ptr {
+    e.mem.set_u8(this.addr(), value);
+    this
 }

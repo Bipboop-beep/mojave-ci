@@ -107,7 +107,7 @@ pub fn tes_model_list_load_model_list_chunk(e: &mut Engine, this: Ptr, owner: u3
     }
     match e.call(0x0047_26b0, &args![file]).u32() {
         CHUNK_NIFT => {
-            fn_0048a0d0(e, Ptr::new(this.addr() + 0xc), owner, file);
+            e.call(0x0048_a0d0, &args![this.addr() + 0xc, owner, file]);
         }
         CHUNK_NIFZ => {
             let size = e.call(0x0040_1660, &args![file]).u32();

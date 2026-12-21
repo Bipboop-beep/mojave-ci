@@ -200,7 +200,12 @@ pub fn may_play_random_idle(e: &mut Engine, this: Ptr) -> bool {
         0x00ec_43fb,
         crt::rtti::rt_dyn_cast(e, base, 0, 0x0118_46e8, 0x0118_3a00, 0)
     );
-    let humanoid = creature != 0 && e.call(0x005f_bf20, &args![creature]).bool();
+    let humanoid = creature != 0
+        && engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_bf20,
+            crate::forms::creature::is_humanoid(e, crate::word_as(creature))
+        );
     if humanoid || e.vcall(actor, 0x218, &[]).bool() {
         let setting = typed_call!(
             game_update::FAMILY,
@@ -952,9 +957,15 @@ pub fn disposition_score(e: &mut Engine, this: Ptr, other: Ptr, cached: Ptr) -> 
         if target_form != 0 && other_base != 0 {
             let mut reaction = 0;
             if e.vcall(other, 0x218, &[]).bool() {
-                reaction = e
-                    .call(0x0048_bf50, &args![cached_37c.wrapping_add(0x40), own_37c])
-                    .u32();
+                reaction = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_bf50,
+                    crate::forms::reactions::modifier(
+                        e,
+                        Ptr::new(cached_37c.wrapping_add(0x40)),
+                        own_37c
+                    )
+                );
             }
             let (outcome, first) = relationship(e, actor, other);
             let mut hostile = 0;
@@ -1034,9 +1045,15 @@ pub fn disposition_score(e: &mut Engine, this: Ptr, other: Ptr, cached: Ptr) -> 
         if base_form(e, other) != 0 && base != 0 {
             let mut reaction = 0;
             if cached_37c != 0 && own_37c != 0 {
-                reaction = e
-                    .call(0x0048_bf50, &args![cached_37c.wrapping_add(0x40), own_37c])
-                    .u32();
+                reaction = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_bf50,
+                    crate::forms::reactions::modifier(
+                        e,
+                        Ptr::new(cached_37c.wrapping_add(0x40)),
+                        own_37c
+                    )
+                );
             }
             let (outcome, first) = relationship(e, actor, other);
             let weapon_drawn = u32::from(typed_call!(
@@ -1263,7 +1280,17 @@ pub fn difficulty_adjust_health_modifier(
         0x005b_e4d0,
         crate::scripts::fields::tesscriptfunctions_read_u32_at_7b8(e, crate::word_as(player))
     );
-    let factor = e.call(0x0064_8cb0, &args![difficulty, 0x10u32, flag]).f64();
+    let factor = f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x00648cb0,
+        crate::forms::forms_016::fn_00648cb0(
+            e,
+            crate::word_as(difficulty),
+            crate::word_as(0x10u32),
+            crate::word_as(flag)
+        )
+    ; words difficulty, 0x10u32, flag
+    ));
     f32::from_bits(x87_mul_store32(modifier, x87_store32(factor)))
 }
 

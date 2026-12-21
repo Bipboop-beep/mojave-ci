@@ -51,7 +51,11 @@ pub fn playercharacter_start_aim(e: &mut Engine, this: Ptr) {
 pub fn ni_t_map_base_destruct(e: &mut Engine, this: Ptr) {
     const FORM_DATA_MAP_VTABLE: u32 = 0x0107_eba8;
     e.mem.set_u32(this.addr(), FORM_DATA_MAP_VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         super::FAMILY,
         0x0084_44d0,
@@ -63,7 +67,11 @@ pub fn ni_t_map_base_destruct(e: &mut Engine, this: Ptr) {
 pub fn ni_t_map_base_destruct_2(e: &mut Engine, this: Ptr) {
     const FORMS_MAP_MAP_VTABLE: u32 = 0x0107_ebc8;
     e.mem.set_u32(this.addr(), FORMS_MAP_MAP_VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         super::FAMILY,
         0x0084_4660,
@@ -2655,7 +2663,11 @@ pub fn ni_t_map_base_construct(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr
 pub fn ni_t_map_base_destruct_3(e: &mut Engine, this: Ptr) {
     const NI_TMAP_VTABLE: u32 = 0x0108_d104;
     e.mem.set_u32(this.addr(), NI_TMAP_VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         super::FAMILY,
         0x0098_3880,
@@ -2682,11 +2694,7 @@ pub fn combat_dialogue_manager_start_dialogue(
         0x0097_ae90,
         super::fields::combatactions_read_u32_at_bc(e, crate::word_as(controller))
     );
-    e.call(
-        0x0098_39b0,
-        &args![this, actor, word, dialogue_type, subtype, flag, controller],
-    )
-    .bool()
+    engine_core::typed_call!(super::FAMILY,0x0098_39b0,super::dialogue::start_line(e,crate::word_as(this),crate::word_as(actor),crate::word_as(word),crate::word_as(dialogue_type),crate::word_as(subtype),crate::word_as(flag),crate::word_as(controller)); words this, actor, word, dialogue_type, subtype, flag, controller)
 }
 
 // Typed from 009865b0
@@ -3240,7 +3248,11 @@ pub fn combat_group_strategy_ambush_can_execute(
 // Typed from 00990ff0
 pub fn destruct(e: &mut Engine) {
     const COMBAT_MANAGER: u32 = 0x011f_1958;
-    e.call(0x0097_aa40, &args![]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0097_aa40,
+        super::combat_actions::release_actions(e)
+    );
     engine_core::typed_call!(
         crate::ai::FAMILY,
         0x0098_4a90,
@@ -3430,7 +3442,11 @@ pub fn ni_t_array_construct(e: &mut Engine, this: Ptr, max_size: u16, grow_by: u
 pub fn combatmanager_destruct(e: &mut Engine, this: Ptr) {
     const ACTOR_MAP_VTABLE: u32 = 0x0108_db2c;
     e.mem.set_u32(this.addr(), ACTOR_MAP_VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         super::FAMILY,
         0x0099_3bc0,
@@ -3705,7 +3721,15 @@ pub fn combatstate_invoke_controller_group(e: &mut Engine, this: Ptr, reference:
             0x004f_b070,
             crate::forms::bgs_explosion::word_at_80(e, crate::word_as(controller))
         );
-        e.call(0x0098_bd70, &args![group, reference]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x0098_bd70,
+            super::group::visit_search_locations(
+                e,
+                crate::word_as(group),
+                crate::word_as(reference)
+            )
+        );
     }
     if e.mem.u32(this.byte_add(P_COMBAT_LOCATION).addr()) != 0 {
         let location = e.mem.u32(this.byte_add(P_COMBAT_LOCATION).addr());
@@ -4224,7 +4248,11 @@ pub fn muzzleflash_call_member_projectile_light(e: &mut Engine, this: Ptr) {
         0x004f_d3a0,
         crate::forms::fields::read_u32_at_74(e, crate::word_as(projectile))
     );
-    let light = e.call(0x0050_d810, &args![form, 0u32, node, 1u32]).u32();
+    let light = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_d810,
+        crate::forms::lights::generate(e, Ptr::new(form), 0u32, node, true)
+    );
     engine_core::typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,
@@ -4435,7 +4463,11 @@ pub fn handle_attack(e: &mut Engine, this: Ptr) {
                 crate::word_as(ARGUMENT_2)
             )
         );
-        e.call(0x009c_c510, &args![this]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x009c_c510,
+            super::melee::decide_combat(e, this)
+        );
     }
     let controller = (Ptr::<()>::new(e.mem.u32(this.byte_add(P_COMBAT_CONTROLLER).addr()))).addr();
     let weapon = engine_core::typed_call!(
@@ -4540,7 +4572,11 @@ pub fn combatprocedureattackmelee_invoke_set_move_mode(e: &mut Engine, this: Ptr
             crate::word_as(three)
         )
     );
-    e.call(0x009c_e1d0, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009c_e1d0,
+        super::melee::update_advance(e, this)
+    );
 }
 
 // Typed from 009cf660

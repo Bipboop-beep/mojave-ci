@@ -1280,7 +1280,16 @@ pub fn dialog_menu_service_end(e: &mut Engine, topic: u32) {
     if topic != 0 {
         let player = e.mem.u32(PLAYER);
         let speaker = component_open_menu_speaker(e);
-        let info = e.call(0x0061_a720, &args![topic, speaker, player]).u32();
+        let info = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_a720,
+            crate::forms::operations::matching_info(
+                e,
+                crate::word_as(topic),
+                crate::word_as(speaker),
+                crate::word_as(player)
+            )
+        );
         let block = engine_core::typed_call!(
             crate::crt::FAMILY,
             0x0040_1000,
@@ -1543,7 +1552,7 @@ pub fn hacking_menu_make_guess_block(e: &mut Engine, this: Ptr) {
             0x0070_0300,
             crate::interface::interface_ranges::fn_00700300(e, crate::word_as(tile))
         );
-        e.call(0x0040_6f60, &args![text, GUESS_BLOCK_FORMAT, value, count]);
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, GUESS_BLOCK_FORMAT, value, count]); words text, GUESS_BLOCK_FORMAT, value, count);
         let characters = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
             0x0055_9450,
@@ -2508,10 +2517,7 @@ pub fn race_sex_menu_validate_hair_option_list(e: &mut Engine, this: Ptr) {
                 0x0040_3df0,
                 crate::game_update::readers::setting_string(e, crate::word_as(SETTING_23A0))
             );
-            e.call(
-                0x0040_6f60,
-                &args![text, CAPTION_FORMAT, caption, ARGUMENT_2],
-            );
+            engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, CAPTION_FORMAT, caption, ARGUMENT_2]); words text, CAPTION_FORMAT, caption, ARGUMENT_2);
             let name = engine_core::typed_call!(
                 engine_core::typed::leaf::FAMILY,
                 0x0055_9450,
@@ -2539,7 +2545,11 @@ pub fn race_sex_menu_validate_hair_option_list(e: &mut Engine, this: Ptr) {
     } else {
         if has_entry && (!male) {
             let list = e.mem.u32(base + FIELD_34);
-            e.call(0x007b_3dd0, &args![list, ARGUMENT]);
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x007b_3dd0,
+                super::option_list::remove_option(e, list, ARGUMENT)
+            );
         }
     }
 }
@@ -2585,7 +2595,11 @@ pub fn racesexmenu_invoke_player_node_getter(e: &mut Engine, _this: Ptr) {
             0x0070_7af0,
             crate::interface::interface_cpp_p2::fn_00707af0(e, crate::word_as(interface))
         );
-        e.call(0x007f_d660, &args![rendered, 1.0f32]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x007f_d660,
+            super::rendered::scale_player(e, crate::word_as(rendered), 1.0f32)
+        );
     }
 }
 
@@ -2625,9 +2639,11 @@ pub fn menu_option_list_insert_menu_option(
         );
         index = index.wrapping_sub(1);
     }
-    e.inline_helper()
-        .call(0x007b_4650, &args![this, caption, template, id, node])
-        .ptr::<()>()
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x007b_4650,
+        super::option_list::add_option(e, this, caption, template, id, node)
+    )
 }
 
 // Typed from 007b5180
@@ -2915,12 +2931,18 @@ pub fn start_menu_prep_save_load(e: &mut Engine, this: Ptr) {
     ))
     .bool()
     {
-        let item = e
-            .call(
-                0x007d_7da0,
-                &args![list, 0u32, 0u32, 0u32, NEW_SAVE_TEMPLATE],
+        let item = engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x007d_7da0,
+            crate::interface::menu_lists::file_entry_add_item(
+                e,
+                crate::word_as(list),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(NEW_SAVE_TEMPLATE)
             )
-            .ptr::<()>();
+        );
         let text = component_setting_text(e, SETTING);
         component_set_string(e, item, TRAIT_0FC4, text, true);
         let enabled_trait = e.mem.u32(this.byte_add(ENABLED_TRAIT).addr());
@@ -2940,7 +2962,11 @@ pub fn start_menu_prep_save_load(e: &mut Engine, this: Ptr) {
         component_set_int_2(e, back_button, TRAIT_0FAF, 0);
         component_set_flag_2(e, this, FLAG_LOADING_SAVEGAMES, true);
     } else {
-        e.call(0x007d_8450, &args![list, 0u32]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x007d_8450,
+            crate::interface::menu_lists::filter_files(e, crate::word_as(list), 0u32)
+        );
         e.inline_helper().call(0x007d_3c70, &args![this]);
     }
 }
@@ -3175,7 +3201,7 @@ pub fn start_menu_initialize_save_load_list_item(e: &mut Engine, tile: Ptr, entr
                             crate::word_as(entry)
                         )
                     );
-                    e.call(0x0040_6f60, &args![text_object, FORMAT_SAVE_NUMBER, number]);
+                    engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text_object, FORMAT_SAVE_NUMBER, number]); words text_object, FORMAT_SAVE_NUMBER, number);
                     let characters = engine_core::typed_call!(
                         engine_core::typed::leaf::FAMILY,
                         0x0055_9450,
@@ -3544,7 +3570,7 @@ pub fn fo_pipboy_manager_reset_colors(e: &mut Engine, this: Ptr) {
                 .call(0x007f_7fe0, &args![this, color.addr()]);
             e.inline_helper()
                 .call(0x007f_7fb0, &args![this, color.addr()]);
-            e.inline_helper().call(0x007f_9840, &args![this]);
+            engine_core::typed_call!(super::FAMILY, 0x007f_9840, super::pipboy::init_light(e, this); inline);
         }
     });
 }

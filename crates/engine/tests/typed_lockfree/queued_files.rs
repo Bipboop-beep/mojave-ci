@@ -15,6 +15,7 @@ const CHILDREN: u32 = TASK + 0x600;
 const NAME: u32 = TASK + 0x700;
 
 const TASK_CALLS: &[u32] = &[
+    0x0044_ac40,
     0x0044_0540,
     0x0044_dd60,
     0x0042_fb60,

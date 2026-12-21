@@ -108,7 +108,6 @@ const FOOT_TIME_SCALE: u32 = 0x0101_7b70;
 const FOOT_TIME_TOTAL: u32 = 0x0126_7c1c;
 const FORMAT_TEXT: u32 = 0x0040_6d00;
 const FRICTION_NAME: u32 = 0x010c_61f8;
-const GET_DYNAMIC_MASS: u32 = 0x0062_ab20;
 const HAVOK_ERROR_OBJECT: u32 = 0x0126_8360;
 const HAVOK_ERROR_SLOT_MESSAGE: u32 = 0xc;
 const HAVOK_SOURCE_FILE: u32 = 0x010c_60dc;
@@ -5665,7 +5664,11 @@ pub fn accumulate_mass_centre(e: &mut Engine, node: Ptr, centre: Ptr, total: Ptr
     if body == 0 {
         return;
     }
-    let mass = e.call(GET_DYNAMIC_MASS, &args![body]).f32();
+    let mass = engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_ab20,
+        crate::env::shape::dynamic_mass(e, crate::word_as(body))
+    ) as f32;
     e.with_stack(0x10, |e, world_centre| {
         e.vcall(
             body,
@@ -5717,7 +5720,14 @@ pub fn load_binary(e: &mut Engine, this: Ptr<BhkRigidBody>, stream: u32) {
     if e.mem.f32(cinfo + 0xc8) as f64 > e.global::<f64>(MAX_LINEAR_VELOCITY_FLOOR) {
         copy_float(e, cinfo + 0xc8, DEFAULT_MAX_LINEAR_VELOCITY);
     }
-    if e.mem.f32(cinfo + 0xb0) == 0.0 && e.call(GET_DYNAMIC_MASS, &args![this]).f32() == 0.0 {
+    if e.mem.f32(cinfo + 0xb0) == 0.0
+        && engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_ab20,
+            crate::env::shape::dynamic_mass(e, crate::word_as(this))
+        ) as f32
+            == 0.0
+    {
         let layer = e.mem.u32(cinfo) & 0x7f;
         if layer != 2 && layer != 0x1c {
             e.mem.set_u8(cinfo + 0xd4, 5);

@@ -16,8 +16,6 @@ const SLOT_REGISTER_STREAMABLES: u32 = 0x54;
 const SLOT_ADD_VIEWER_STRINGS: u32 = 0x64;
 const STREAM_SLOT_SAVE_LINK_ID: u32 = 0x30;
 
-const AV_OBJECT_SET_COLLISION_OBJECT: u32 = 0x0062_bc90;
-
 fn bind_scene_object(e: &mut Engine, this: Ptr, object: Ptr) {
     e.mem
         .set_u32(this.addr().wrapping_add(FIELD_SCENE_OBJECT), object.addr());
@@ -26,7 +24,11 @@ fn bind_scene_object(e: &mut Engine, this: Ptr, object: Ptr) {
             .u32(object.addr().wrapping_add(AV_OBJECT_COLLISION_SLOT))
             != this.addr()
     {
-        e.call(AV_OBJECT_SET_COLLISION_OBJECT, &args![object, this]);
+        engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_bc90,
+            crate::env::collision::set_collision(e, crate::word_as(object), crate::word_as(this))
+        );
     }
 }
 

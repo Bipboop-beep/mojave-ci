@@ -88,6 +88,7 @@ pub mod summon_creature_effect;
 pub mod sun_damage_effect;
 pub mod telekinesis;
 pub mod telekinesis_effect;
+pub mod temp_effects;
 pub mod turn_undead_effect;
 pub mod value_modifier_effect;
 
@@ -162,6 +163,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(shield_effect::funcs());
     all.extend(summon_creature_effect::funcs());
     all.extend(sun_damage_effect::funcs());
+    all.extend(temp_effects::funcs());
     all.extend(telekinesis::funcs());
     all.extend(telekinesis_effect::funcs());
     all.extend(turn_undead_effect::funcs());

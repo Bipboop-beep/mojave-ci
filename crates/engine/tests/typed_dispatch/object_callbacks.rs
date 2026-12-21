@@ -329,6 +329,7 @@ fn tes_data_handler_test_get_sound_paths() {
 fn initialize_paths() {
     Diff::new(entry!(0x0083_d8b0, object_callbacks::initialize(Ptr, Ptr) -> Ptr))
         .family(&LEAVES)
+        .goes_by_address(&[0x0040_39c0])
         .with_paths(
             &[
                 &[
@@ -4293,6 +4294,7 @@ fn update_strcpy_s_paths() {
         0x00af_4070,
         object_callbacks::update_strcpy_s(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x00ec_825b])
     .with_paths(
         &[
             &[
@@ -4460,6 +4462,53 @@ fn read_packed_word_range_paths() {
             ],
             false,
         )
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn try_range() {
+    Diff::new(entry!(0x00ec_3f12,object_callbacks::try_range(Ptr,i32,i32,Ptr,Ptr)->u32))
+        .family(&DISPATCH)
+        .goes_by_address(&[0x00ed_1500])
+        .inputs(&[
+            Input::Of(&[u32::MAX, 0, 1, 2]),
+            Input::Of(&[0, 1, 2, 3]),
+            Input::Of(&[0, 1, 3]),
+        ])
+        .setup(|e, c| {
+            let info = e.mem.alloc(20);
+            let map = e.mem.alloc(80) + 20;
+            e.mem.set_u32(info + 12, c.word(2));
+            e.mem.set_u32(info + 16, map);
+            for i in 0..3 {
+                e.mem.set_u32(map + 20 * i + 4, i);
+                e.mem.set_u32(map + 20 * i + 8, 4);
+            }
+            e.register(0x00ed_1500, |_, _| panic!("inconsistent exception nesting"));
+            vec![info, c.word(0), c.word(1), e.mem.alloc(4), e.mem.alloc(4)]
+        })
+        .expect_stops(|c| c.word(0) > c.word(1).min(c.word(2)))
+        .run()
+        .assert_same();
+}
+#[test]
+fn translator_guard() {
+    Diff::new(entry!(0x00ec_3e73,object_callbacks::translator_guard(Ptr,Ptr,Ptr,u32)->u32))
+        .goes_by_address(&[0x00ec_408c, 0x00ec_eeb8, 0x00ec_3cdf, 0x00ec_3d9c])
+        .inputs(&[Input::Of(&[0, 1, 2, 4, 0x20, 0x40]), Input::Of(&[0, 1])])
+        .setup(|e, c| {
+            let record = e.mem.alloc(8);
+            let guard = e.mem.alloc(40);
+            e.mem.set_u32(record + 4, c.word(0));
+            e.mem.set_u32(guard + 8, guard ^ 0x1234);
+            e.mem.set_u32(guard + 0x24, c.word(1));
+            for addr in [0x00ec_408c, 0x00ec_eeb8, 0x00ec_3cdf] {
+                e.register(addr, |_, _| Ret::default());
+            }
+            vec![record, guard, 0x9821, 0]
+        })
+        .expect_stops(|c| c.word(0) & 0x66 == 0)
         .run()
         .assert_same();
 }

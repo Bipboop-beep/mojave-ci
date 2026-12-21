@@ -15,9 +15,6 @@ use engine_core::{args, typed_call, Engine};
 /// `NiTMapBase` one (`0049c100` and `0049c570` set it).
 const VTABLE_ANIM_SEQUENCE_MAP: u32 = 0x0101_ded0;
 const VTABLE_MAP_BASE: u32 = 0x0101_def0;
-/// `operator delete` (`00401030`, the draw family's).
-/// `NiTMapBase::RemoveAll` (`00438af0`).
-const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 
 // Typed from 0049c050
 /// The constructor of `NiTPointerMap<unsigned short, AnimSequenceBase*>` (`pAnimSequenceMap`'s
@@ -213,7 +210,11 @@ pub fn set_value(e: &mut Engine, _this: Ptr, node: Ptr, key: u16, value: u32) {
 /// destructor (`0049c570`). The unwinding frame the compiler emitted around it is left out.
 pub fn map_destruct(e: &mut Engine, this: Ptr<NiTPointerMap>) {
     e.mem.set_u32(this.addr(), VTABLE_ANIM_SEQUENCE_MAP);
-    e.call(MAP_REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x0049_c570, map_base_destruct(e, this));
 }
 
@@ -222,7 +223,11 @@ pub fn map_destruct(e: &mut Engine, this: Ptr<NiTPointerMap>) {
 /// clears every entry via `RemoveAll` (`00438af0`), and frees the bucket array.
 pub fn map_base_destruct(e: &mut Engine, this: Ptr<NiTPointerMap>) {
     e.mem.set_u32(this.addr(), VTABLE_MAP_BASE);
-    e.call(MAP_REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let table = e.get(this, NiTPointerMap::m_ppkHashTable);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,

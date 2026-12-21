@@ -41,7 +41,6 @@ const ON_FLAG_VERSION: u32 = 0x0a01_0066;
 const SLOT_SAVE_LINK_ID: u32 = 0x30;
 
 /// Callees not yet native and viewer-string format addresses.
-const NODE_POOL_REFILL: u32 = 0x0043_a080;
 const FORMAT_AFFECTED_NODE: u32 = 0x0109_c264;
 const FORMAT_UNAFFECTED_NODE: u32 = 0x0109_c250;
 const VIEWER_BUFFER_SIZE: u32 = 0x40;
@@ -69,7 +68,11 @@ fn prepend_pooled_node(e: &mut Engine, list: u32, item: u32) {
     enter_spin_lock(e, POOL_LOCK);
     let mut node = e.global::<u32>(POOL_FREE_LIST);
     if node == 0 {
-        e.call(NODE_POOL_REFILL, &args![]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0043a080,
+            crate::forms::forms_016::refill(e)
+        );
         node = e.global::<u32>(POOL_FREE_LIST);
     }
     let next_free = e.mem.u32(node);

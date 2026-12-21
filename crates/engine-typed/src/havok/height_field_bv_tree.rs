@@ -15,8 +15,6 @@ use engine_core::x87::{
 };
 use engine_core::{args, Engine};
 
-/// The construction info constructor (`00622490`, `ECX` = the block).
-const CINFO_CONSTRUCT: u32 = 0x0062_2490;
 /// `hkReferencedObject::removeReference` (`00c905b0`).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// The base constructor the object constructor starts with (`00c87c30`).
@@ -443,7 +441,12 @@ pub fn create_cinfo(e: &mut Engine, this: Ptr, created: Ptr) -> u32 {
         let heap = allocator(e);
         let block = e.vcall(heap, 4, &args![0x50u32]).u32();
         let cinfo = if block != 0 {
-            e.call(CINFO_CONSTRUCT, &args![block]).u32()
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x0062_2490,
+                super::cell_mopp::construct_shape_info(e, crate::word_as(block))
+            )
+            .addr()
         } else {
             0
         };

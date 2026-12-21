@@ -263,16 +263,20 @@ pub fn fn_00647f00(
     seventh_flag: u8,
 ) -> f32 {
     let zero = x87_store32(0.0);
-    let value = fn_00647d10(
-        e,
-        actor,
-        second,
-        third,
-        sixth_flag,
-        fourth_flag,
-        fifth_flag,
-        seventh_flag,
-    );
+    let value = e
+        .call(
+            0x0064_7d10,
+            &args![
+                actor,
+                second,
+                third,
+                sixth_flag,
+                fourth_flag,
+                fifth_flag,
+                seventh_flag
+            ],
+        )
+        .f32();
     let sum = x87_store32(x87_add(f64::from(value), x87_m32(zero)));
     let result = scale_by_setting(e, sum, SETTING_011D0898);
     f32::from_bits(x87_quiet_bits(result))
@@ -320,11 +324,11 @@ pub fn fn_006479a0(e: &mut Engine, first: f32, second: f32, third: f32) -> f32 {
     if !(value <= one || value.is_nan()) {
         return 0.0;
     }
-    fn_00647960(
-        e,
-        f32::from_bits(x87_quiet_bits(first.to_bits())),
-        f32::from_bits(x87_quiet_bits(t)),
+    e.call(
+        0x0064_7960,
+        &args![x87_quiet_bits(first.to_bits()), x87_quiet_bits(t)],
     )
+    .f32()
 }
 
 // Translated from 00647a30 (decompiled, FalloutNV.exe 1.4.0.525)

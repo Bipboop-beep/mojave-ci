@@ -79,7 +79,6 @@ const HIT_RAY_REACH: u32 = 0x0102_31a0;
 const HIT_RECORD_FLOAT: u32 = 0x0101_e574;
 
 const SOUND_SET_ENTRY: u32 = 0x0058_e9d0;
-const PICK_CREATURE_SOUND: u32 = 0x005f_92d0;
 const AUDIO_GET_SOUND_HANDLE_BY_FILENAME: u32 = 0x00ad_7480;
 const SOUND_HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
 /// Callees by address of the hit effects: the player's statistic, the combatant count, the
@@ -91,11 +90,6 @@ const RANDOM_ANGLE: u32 = 0x004a_4240;
 const RANDOM_FLOAT: u32 = 0x0047_6b70;
 const DECAL_SCALE_MIN: u32 = 0x004a_40a0;
 const DECAL_SCALE_MAX: u32 = 0x004a_40c0;
-const DECAL_CREATE: u32 = 0x0062_2a70;
-const DECAL_SET_FLAG: u32 = 0x0062_33c0;
-const COLLECTOR_CONSTRUCT: u32 = 0x0062_d350;
-const COLLECTOR_DESTROY: u32 = 0x0062_d4b0;
-const LIST_ENTRY: u32 = 0x0062_e150;
 const HIT_RECORD_CONSTRUCT: u32 = 0x004a_37b0;
 
 const PICK_CONSTRUCT: u32 = 0x004a_3c20;
@@ -703,8 +697,16 @@ fn run_hit_effects(e: &mut Engine, frame_pointer: u32, this: Ptr, damage: f32, h
     {
         decal_made = true;
         let scale = random_decal_scale(e, entry);
-        let decal = e.call(DECAL_CREATE, &args![scale, 1u32]).u32();
-        e.call(DECAL_SET_FLAG, &args![decal, 1u32]);
+        let decal = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_2a70,
+            crate::havok::decal_caster::cached_caster(e, scale, 1u8)
+        );
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_33c0,
+            crate::havok::decal_caster::choose_layers(e, crate::word_as(decal), 1)
+        );
         let cell = parent_cell(e, actor);
         let cell_object = cell_object(e, cell);
         if cell_object != 0 {
@@ -718,7 +720,11 @@ fn run_hit_effects(e: &mut Engine, frame_pointer: u32, this: Ptr, damage: f32, h
                 )
             );
             let collector = f.at(0x208);
-            e.call(COLLECTOR_CONSTRUCT, &args![collector]);
+            engine_core::typed_call!(
+                crate::env::FAMILY,
+                0x0062_d350,
+                crate::env::trap::construct_all_pairs(e, crate::word_as(collector))
+            );
             typed_call!(
                 crate::havok::FAMILY,
                 0x0062_3090,
@@ -745,7 +751,15 @@ fn run_hit_effects(e: &mut Engine, frame_pointer: u32, this: Ptr, damage: f32, h
                 e.mem.set_u32(record + 0x30, hit_sound);
                 for index in 0..count {
                     let list = collector_list(e, collector);
-                    let list_entry = e.call(LIST_ENTRY, &args![list, index]).u32();
+                    let list_entry = engine_core::typed_call!(
+                        crate::env::FAMILY,
+                        0x0062_e150,
+                        crate::env::trap::element_address(
+                            e,
+                            crate::word_as(list),
+                            crate::word_as(index)
+                        )
+                    );
                     let collidable = e.mem.u32(list_entry.wrapping_add(8));
                     if collidable == 0 {
                         continue;
@@ -769,7 +783,11 @@ fn run_hit_effects(e: &mut Engine, frame_pointer: u32, this: Ptr, damage: f32, h
                 let cell = parent_cell(e, actor);
                 typed_call!(crate::cell_refs::FAMILY, 0x004a_3fe0, crate::cell_refs::methods::bgs_decal_emitter_update_decal_manager_instance(e, crate::word_as(cell), crate::word_as(record), crate::word_as(FIRST_DECAL_HIT_KIND), crate::word_as(u32::from(creature))); words cell, record, FIRST_DECAL_HIT_KIND, u32::from(creature));
             }
-            e.call(COLLECTOR_DESTROY, &args![collector]);
+            engine_core::typed_call!(
+                crate::env::FAMILY,
+                0x0062_d4b0,
+                crate::env::trap::destroy_all_pairs(e, crate::word_as(collector))
+            );
         }
     }
     let spurt = entry != 0 && blood_spurt(e, &f, this, hit, entry, direction_a, point);
@@ -989,8 +1007,16 @@ fn second_hit_decal(
         return;
     }
     let decal_scale: f32 = e.global(HIT_SECOND_DECAL_SCALE);
-    let second_decal = e.call(DECAL_CREATE, &args![decal_scale, 1u32]).u32();
-    e.call(DECAL_SET_FLAG, &args![second_decal, 0u32]);
+    let second_decal = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_2a70,
+        crate::havok::decal_caster::cached_caster(e, decal_scale, 1u8)
+    );
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_33c0,
+        crate::havok::decal_caster::choose_layers(e, crate::word_as(second_decal), 0)
+    );
     let cell = parent_cell(e, actor);
     let cell_object = cell_object(e, cell);
     if cell_object == 0 {

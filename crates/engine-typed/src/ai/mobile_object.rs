@@ -666,7 +666,11 @@ fn warp_to_navmesh(
     }
     e.mem.set_f32(at(0x128) + 8, height);
     if controller != 0
-        && e.call(0x0062_1ad0, &args![controller]).u32() != 0
+        && engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_1ad0,
+            crate::havok::camera_caster::controller_world(e, crate::word_as(controller))
+        ) != 0
         && !controller_flags(e, controller, 0x40000)
         && (controller_flags(e, controller, 0x0200_0000) || controller_flags(e, controller, 1))
     {
@@ -703,7 +707,11 @@ fn warp_to_navmesh(
             crate::havok::character_controller::fn_00c70060(e, crate::word_as(controller))
         );
         let pitch = quiet(e.mem.f32(object.wrapping_add(0x2c)));
-        e.call(0x0062_40d0, &args![at(0x1e0)]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_40d0,
+            crate::havok::collision_listener::construct_record(e, crate::word_as(at(0x1e0)))
+        );
         e.call(
             0x00cb_2450,
             &args![at(0x1e0), controller.wrapping_add(0x4c0), -pitch],
@@ -1833,7 +1841,7 @@ pub fn sync_controller_world(e: &mut Engine, this: Ptr, _unused: u32) {
             ) == 2;
         let cell = parent_cell(e, object);
         let world = if cell == 0 { 0 } else { havok_world(e, cell) };
-        let old_world = e.call(0x0062_1ad0, &args![controller]).u32();
+        let old_world = engine_core::typed_call!(crate::havok::FAMILY,0x0062_1ad0,crate::havok::camera_caster::controller_world(e,crate::word_as(controller)));
         if world != old_world {
             typed_call!(
                 crate::dispatch::FAMILY,

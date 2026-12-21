@@ -31,7 +31,6 @@ const KEEP_POSITIONS_AND_INDICES: u8 = 0x11;
 const COMPRESS_FLAGS: u8 = 1;
 const NORMALS_WITH_TANGENTS: u32 = 0x1000;
 
-const SET_ROCK_SCALE: u32 = 0x0062_1b20;
 /// The `TESObjectTREE` slots of the rock and rustle speeds, and the leaf property's slots that set its
 /// texture and make the additional data of its vertices.
 const TREE_ROCK_SPEED: u32 = 0x1c4;
@@ -42,7 +41,6 @@ const PROPERTY_ADDITIONAL_DATA: u32 = 0xf4;
 /// `TESObjectTREE::CreateBillboardGeomData(0, &data)`, `NiAVObject::AttachProperty` and the lighting
 /// property: its constructor, `LoadTextureSet(name, set)` with `"STBB"`, `SetFlag(flag, on)`, the texture
 /// its slot +0x100 gets and its slot +0xe4.
-const CREATE_BILLBOARD_DATA: u32 = 0x0051_c490;
 pub(super) const ATTACH_PROPERTY: u32 = 0x0043_9410;
 const BILLBOARD_SET_NAME: u32 = 0x0102_bf34;
 const PROPERTY_SLOT_100: u32 = 0x100;
@@ -883,7 +881,11 @@ fn new_leaf_shader_data(e: &mut Engine, this: Ptr<BSTreeModel>, form: Ptr) {
         crate::forms::media::level_float(e, crate::word_as(wind))
     )));
     let data = pointer(e, held);
-    e.call(SET_ROCK_SCALE, &args![data, scale]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_1b20,
+        crate::havok::decal_caster::set_float_at_10(e, crate::word_as(data), crate::word_as(scale))
+    );
     let wind = wind_engine(e, this);
     let scale = x87_store32(typed_call!(
         crate::interface::FAMILY,
@@ -1123,7 +1125,11 @@ pub fn create_billboard(e: &mut Engine, this: Ptr<BSTreeModel>, form: Ptr) {
 /// The billboard's `NiTriShape`, its data in the counted pointer at `data`.
 fn billboard_shape(e: &mut Engine, this: Ptr<BSTreeModel>, form: Ptr, data: u32) {
     hold(e, data, 0);
-    e.call(CREATE_BILLBOARD_DATA, &args![form, 0u32, data]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0051_c490,
+        crate::forms::distant_trees::billboard_data(e, form, 0u8, data)
+    );
     set_static(e, |e| pointer(e, data));
     let shape = new_object(e, 0xc4, |e, block| {
         let data = pointer(e, data);

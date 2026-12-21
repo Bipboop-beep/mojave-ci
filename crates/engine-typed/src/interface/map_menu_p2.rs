@@ -52,6 +52,7 @@ use super::narrow;
 use crate::forms;
 use crate::scene;
 use crate::{cell_refs, dispatch, hud, multibound, pathing};
+use engine_core::args;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 use engine_core::x87::{
@@ -296,15 +297,12 @@ const CALENDAR_GET_DATE_STRING: u32 = 0x0086_7970;
 const PRINT_WARNING: u32 = 0x005b_5e40;
 const INITIALIZE_TABLINE: u32 = 0x0070_7be0;
 const AUDIO: u32 = 0x011f_6d98;
-const STRING_FORMAT: u32 = 0x0040_6f60;
 const BUFFER_FORMAT: u32 = 0x0040_6d00;
-const SET_TAB_KNOB_POSITION: u32 = 0x007f_a0f0;
 const SET_CURRENT_FOCUS_TARGET: u32 = 0x0071_5860;
 const MANAGER_STATE_TEST: u32 = 0x004b_71d0;
 const ARRAY_MOVE: u32 = 0x0069_2480;
 const OBJECTIVE_SHOWN: u32 = 0x005a_5e70;
 const STATION_NAME: u32 = 0x0055_d520;
-const GET_RADIO_STATIONS_IN_RANGE: u32 = 0x004f_f1a0;
 const CLOCK: u32 = 0x0045_7fe0;
 
 // ---- Helpers --------------------------------------------------------------------------------
@@ -867,10 +865,7 @@ pub fn map_menu_update_menu(e: &mut Engine) {
             .call(CALENDAR_GET_DATE_STRING, &args![CALENDAR, date])
             .u32();
         let date_text = e.mem.u32(date_string);
-        e.call(
-            STRING_FORMAT,
-            &args![text, DATE_TIME_FORMAT, date_text, hours, minutes],
-        );
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, DATE_TIME_FORMAT, date_text, hours, minutes]); words text, DATE_TIME_FORMAT, date_text, hours, minutes);
         typed_call!(
             crate::magic::FAMILY,
             0x0040_37d0,
@@ -1102,7 +1097,11 @@ pub fn fn_0079c340(e: &mut Engine, flag: u8) {
     let page = e.mem.u32(menu.wrapping_add(PAGE)).wrapping_sub(0x20);
     let manager = in_place::manager(e);
     let pipboy = in_place::pipboy(e, manager);
-    e.call(SET_TAB_KNOB_POSITION, &args![pipboy, page, u32::from(flag)]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007f_a0f0,
+        crate::interface::pipboy::set_tab_knob_position(e, crate::word_as(pipboy), page, flag)
+    );
 }
 
 // Typed from 007a1400
@@ -2031,7 +2030,16 @@ pub fn map_menu_update_radio_list(e: &mut Engine, this: Ptr) {
         let in_range = in_range.addr();
         empty_list(e, in_range);
         let player = e.mem.u32(PLAYER);
-        e.call(GET_RADIO_STATIONS_IN_RANGE, &args![player, in_range, 0u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004ff1a0,
+            crate::forms::forms_016::bgs_talking_activator_get_radio_stations_in_range_of_ref(
+                e,
+                crate::word_as(player),
+                crate::word_as(in_range),
+                crate::word_as(0u32)
+            )
+        );
         e.vcall(radio, REMOVE_ALL_SLOT, &args![]);
         let mut node = typed_call!(super::FAMILY, 0x0079_c080, fn_0079c080(e));
         while node != 0 && e.mem.u32(node) != 0 {

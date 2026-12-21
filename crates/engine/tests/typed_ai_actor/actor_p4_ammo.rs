@@ -231,6 +231,11 @@ fn animation_stand_ins(e: &mut Engine) {
 
 /// The stand-ins (tags answer their word; slots log 0x8000 | slot) and the exe's pages.
 fn stand_ins(e: &mut Engine) {
+    // Let the combat dialogue manager run with speech disabled.
+    if !e.mem.is_mapped(0x011f_1768) {
+        e.map(0x011f_1000, 0x1000);
+    }
+    e.mem.set_u8(0x011f_1768, 1);
     e.map(LOG, 0x8000);
     e.map(0, 0x1000);
     for page in [
@@ -263,7 +268,7 @@ fn stand_ins(e: &mut Engine) {
         0x0067_aa50 => 0x05, 0x0067_aad0 => 0x06, 0x0067_ab50 => 0x07, 0x0067_abd0 => 0x08,
         0x0067_ac50 => 0x09, 0x0060_8d80 => 0x0a, 0x0087_b7c0 => 0x0b, 0x005d_2860 => 0x0c,
         0x0052_99a0 => 0x0d, 0x0070_2360 => 0x0e, 0x0087_7720 => 0x0f, 0x00a2_55b0 => 0x11,
-        0x0098_39b0 => 0x12, 0x005d_43c0 => 0x13, 0x0042_ea20 => 0x14, 0x0067_33e0 => 0x15,
+        0x005d_43c0 => 0x13, 0x0042_ea20 => 0x14, 0x0067_33e0 => 0x15,
         0x0041_81e0 => 0x16, 0x0042_ea50 => 0x17, 0x0067_0b90 => 0x19,
         0x0082_6b90 => 0x1a, 0x0067_77b0 => 0x1b, 0x008a_8150 => 0x1e, 0x0043_fcd0 => 0x1f,
         0x004a_ae30 => 0x20, 0x0045_bb80 => 0x21, 0x0049_38c0 => 0x23, 0x0052_5980 => 0x24,
@@ -961,6 +966,7 @@ fn actor_p4_ammo_pain_and_ground() {
         actor_ammo::trigger_pain(Ptr<_>, u8, u8)
     ))
     .check(pain_check())
+    .goes_by_address(&[0x0040_8d60])
     .goes_by_address(&[0x0052_99a0])
     .goes_by_address(&[0x00a2_55b0])
     .run()

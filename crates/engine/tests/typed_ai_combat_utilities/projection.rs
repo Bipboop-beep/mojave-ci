@@ -1265,3 +1265,78 @@ fn projected_point_for_target_ov4() {
     .run()
     .assert_same();
 }
+
+#[test]
+fn ranged_diagnostics() {
+    Diff::new(entry!(
+        0x009d_1e80,
+        engine_typed::ai::ranged_debug::display(Ptr, u32, u32, u32)
+    ))
+    .proj()
+    .goes_by_address(&[0x00ec_6cde])
+    .goes_by_address(&[
+        0x004b_54c0,
+        0x004b_1480,
+        0x004b_15e0,
+        0x0040_8840,
+        0x0043_9090,
+        0x0043_5dd0,
+        0x0043_5e00,
+        0x006b_9130,
+    ])
+    .inputs(&[
+        Input::Of(&[0, 1, 2, 3, 4]),
+        Input::Of(&[0, 1, 2, 3, 4]),
+        Input::Flag,
+    ])
+    .setup(|e, c| {
+        base_world(e);
+        if !e.mem.is_mapped(0x0102_f000) {
+            e.map(0x0102_f000, 0x1000);
+        }
+        e.mem.set_f64(0x0102_f248, 180. / std::f64::consts::PI);
+        e.mem.set_f32(0x0101_ff50, std::f32::consts::TAU);
+        e.mem.set_f32(0x011c_fb88, 1.25);
+        e.mem.set_f32(0x011f_1bf0, 10.);
+        let p = e.mem.alloc(0x60);
+        let vt = e.mem.alloc(0x20);
+        let controller = e.mem.alloc(0x200);
+        let printer = e.mem.alloc(4);
+        let weapon = e.mem.alloc(0x180);
+        let source = new_ref(e, false, [0., 0., 0.], 0x42c8_0000, 0);
+        let actor = e.mem.alloc(0x200);
+        for off in (0..0x80).step_by(4) {
+            let word = e.mem.u32(source + off);
+            e.mem.set_u32(actor + off, word);
+        }
+        e.mem.set_f32(actor + 0x14, 0.75);
+        let mover = e.mem.alloc(0x90);
+        e.mem.set_u32(actor + 0x190, mover);
+        e.mem.set_u8(mover + 0x71, u8::from(c.word(1) == 3));
+        e.mem.set_u8(mover + 0x74, 1);
+        e.mem.set_u32(printer, vt);
+        e.mem.set_u32(vt + 0x14, 0xdead_1100);
+        e.register_double(0xdead_1100, |_, _| 0u32.into_ret());
+        e.mem.set_u32(p + 4, controller);
+        e.mem.set_u32(controller + 0xbc, actor);
+        e.mem.set_u32(p + 16, c.word(0));
+        if c.word(1) != 0 {
+            e.mem.set_f32(p + 0x18, 10.);
+        }
+        if c.word(1) >= 2 {
+            e.mem.set_u32(controller + 4, weapon);
+        }
+        if c.word(1) >= 3 {
+            e.mem.set_f32(weapon + 0x158, 40.);
+        }
+        if c.word(2) != 0 {
+            e.mem.set_u32(controller + 0xc0, source);
+            for off in [0x24, 0x2c, 0x34, 0x3c, 0x44] {
+                e.mem.set_f32(p + off, 15.);
+            }
+        }
+        vec![p, printer, 23, 39]
+    })
+    .run()
+    .assert_same();
+}

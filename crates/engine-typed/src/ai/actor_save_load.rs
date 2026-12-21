@@ -108,7 +108,6 @@ const MOBILE_PROCESS_LEVEL: u32 = 0x0093_34b0;
 /// The form list's count, its add, its head's removal and the removal after a node.
 const LIST_COUNT: u32 = 0x005a_e380;
 const NPC_WORN_ITEMS: u32 = 0x0060_47c0;
-const CREATURE_WORN_ITEMS: u32 = 0x005f_9e00;
 /// The life state's resets: the dead actor's and the ragdoll's.
 const NEW_PROCESS_SIZE: u32 = 0xb4;
 
@@ -823,9 +822,17 @@ fn set_up_worn_items(e: &mut Engine, this: Ptr) {
     if npc != 0 {
         e.call(NPC_WORN_ITEMS, &args![npc, this, 1u32, keeps, 0u32, 1u32]);
     } else if creature != 0 {
-        e.call(
-            CREATURE_WORN_ITEMS,
-            &args![creature, this, 1u32, keeps, 1u32],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_9e00,
+            crate::forms::creature::init_default_worn(
+                e,
+                crate::word_as(creature),
+                crate::word_as(this),
+                crate::word_as(1u32),
+                crate::word_as(keeps),
+                crate::word_as(1u32)
+            )
         );
     }
 }

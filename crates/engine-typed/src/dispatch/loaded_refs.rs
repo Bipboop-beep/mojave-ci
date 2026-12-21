@@ -62,7 +62,6 @@ const REFERENCE_SLOT_160: u32 = 0x160;
 const FORM_SLOT_94: u32 = 0x94;
 const REFERENCE_SLOT_22C: u32 = 0x22c;
 const TABLE_ALLOCATE: u32 = 0x00aa_1070;
-const MAP_CLEAR: u32 = 0x0043_8af0;
 const NEXT_INVENTORY_ITEM: u32 = 0x004d_4830;
 const CONTAINER_CAN_ACTIVATE: u32 = 0x0051_6cd0;
 
@@ -213,7 +212,11 @@ pub fn map_scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u32) -> 
 /// `NiTMap` destructor body.
 pub fn map_destruct(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, LOADED_REFERENCE_MAP_VTABLE);
-    e.call(MAP_CLEAR, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x0052_7840, ni_t_map_destruct(e, this));
 }
 
@@ -906,7 +909,11 @@ pub fn ni_t_map_base_construct(e: &mut Engine, this: u32, hash_size: u32) -> u32
 /// cleared and the `NiTMapBase` destructor body.
 pub fn ni_t_map_destruct(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, NI_T_MAP_VTABLE);
-    e.call(MAP_CLEAR, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x0052_78a0, ni_t_map_base_destruct(e, this));
 }
 
@@ -915,7 +922,11 @@ pub fn ni_t_map_destruct(e: &mut Engine, this: u32) {
 /// vtable, the map cleared and the hash table freed.
 pub fn ni_t_map_base_destruct(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, NI_T_MAP_BASE_VTABLE);
-    e.call(MAP_CLEAR, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let table = e.mem.u32(at(this, MAP_TABLE));
     engine_core::typed_call!(
         crate::dispatch::FAMILY,

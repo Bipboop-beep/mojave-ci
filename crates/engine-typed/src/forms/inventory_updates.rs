@@ -1324,12 +1324,15 @@ pub fn item_change_get_item_value(e: &mut Engine, this: Ptr) -> f32 {
         0x0048_e8a0,
         crate::forms::inventory_updates::tes_value_form_get_form_value(e, crate::word_as(form))
     );
-    let mut price = e
-        .call(
-            0x0064_7c00,
-            &args![crate::native::to_float(f64::from(value)), health],
+    let mut price = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_7c00,
+        crate::forms::scales::scaled_magnitude(
+            e,
+            crate::native::to_float(f64::from(value)),
+            health
         )
-        .f32();
+    );
     let form = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0044_ddc0,
@@ -1988,7 +1991,11 @@ pub fn bgstalkingactivator_invoke_start_form(e: &mut Engine, this: Ptr) {
             crate::word_as(CHUNK_MODS)
         )
     );
-    e.call(0x0048_cca0, &args![base + SCRIPTABLE]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cca0,
+        crate::forms::record_loaders::save_script(e, crate::word_as(base + SCRIPTABLE))
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0047_7f20,
@@ -2629,7 +2636,7 @@ pub fn tes_object_book_read(e: &mut Engine, this: Ptr, reader: u32) -> bool {
             0x0040_3df0,
             crate::game_update::readers::setting_string(e, crate::word_as(SKILL_MESSAGE_SETTING))
         );
-        e.call(0x0040_6f60, &args![message, format, name, whole]);
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![message, format, name, whole]); words message, format, name, whole);
         let text = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
             0x0055_9450,
@@ -3107,9 +3114,15 @@ pub fn tesclimate_invoke_form_copy_all_components(e: &mut Engine, this: Ptr, oth
         0x0048_51b0,
         crate::forms::tesform::copy_all_components(e, crate::word_as(this), crate::word_as(source))
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
         0x0058_25a0,
-        &args![base + FIELD_30, source + FIELD_30, 0u32],
+        crate::forms::weather_lists::copy_list(
+            e,
+            crate::word_as(base + FIELD_30),
+            source + FIELD_30,
+            0u8
+        )
     );
     for index in 0..COUNT {
         let offset = VALUE + index * STEP;
@@ -3167,10 +3180,11 @@ pub fn tesclimate_test_form_compare_all_components(e: &mut Engine, this: Ptr, ot
     {
         return true;
     }
-    if e.call(0x0058_2690, &args![base + FIELD_30, source + FIELD_30])
-        .u8()
-        != 0
-    {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0058_2690,
+        crate::forms::weather_lists::differs(e, crate::word_as(base + FIELD_30), source + FIELD_30)
+    ) {
         return true;
     }
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(

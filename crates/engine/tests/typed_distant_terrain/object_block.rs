@@ -1082,6 +1082,7 @@ fn queues_a_high_priority_load_and_preserves_existing_stinger_task() {
         0x006f_74f0,
         0x0043_cc60,
         0x0044_36c0,
+        TASK_MANAGER_CANCEL_TASK,
         0x00c3_ce60,
         0x00c3_cee0,
         0x00c3_cf60,
@@ -1118,6 +1119,7 @@ fn reloads_a_regular_block_and_cancels_both_existing_tasks() {
     .setup(move |e, case| reload_case(e, case, true, false, &seen))
     .expect_stops(|case| case.word(2) != 0)
     .goes_by_address(&[0x006f_74f0])
+    .goes_by_address(&[TASK_MANAGER_CANCEL_TASK])
     .run();
     report.assert_same();
     assert_eq!(queued.get(), 3 * (report.runs - report.stopped));
@@ -1145,6 +1147,7 @@ fn reloads_a_high_priority_block_and_cancels_both_existing_tasks() {
         0x006f_74f0,
         0x0043_cc60,
         0x0044_36c0,
+        TASK_MANAGER_CANCEL_TASK,
         0x00c3_ce60,
         0x00c3_cee0,
         0x00c3_cf60,

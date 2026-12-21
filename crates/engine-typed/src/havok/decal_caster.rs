@@ -28,7 +28,6 @@ const COLOR_FROM_BYTES: u32 = 0x00ca_bb00;
 /// `00621b20` (unnamed in the engine map): `thiscall`, `RET 4`; takes a `float`.
 const OWNER_SET_VALUE: u32 = 0x0062_1b20;
 /// `006233c0` (`run_00623370.rs`): `thiscall`, `RET 4`.
-const CASTER_RESET: u32 = 0x0062_33c0;
 
 // Typed from 00622d60
 /// `DecalCaster::Init` (engine map name). `thiscall`, `RET 8` (a `float` and a word), the stack
@@ -215,7 +214,7 @@ pub fn cast_target(e: &mut Engine, this: Ptr, first: u32, second: u32, value: f3
         if f64::from(x87_quiet(value)) != zero {
             typed_call!(FAMILY, 0x0062_3310, owner_set_value(e, this, value));
         }
-        e.call(CASTER_RESET, &args![this, 0u32]);
+        typed_call!(FAMILY, 0x0062_33c0, choose_layers(e, this, 0));
         e.vcall(this.addr(), 8, &args![]);
         let holder = this.addr().wrapping_add(PHANTOM_OFFSET);
         if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder)) != 0 {
@@ -380,7 +379,219 @@ pub fn owner_set_value(e: &mut Engine, this: Ptr, value: f32) {
                 0x004a_3e90,
                 crate::dispatch::math::havok_scale(e, crate::word_as(x87_quiet(value)))
             ));
-            e.call(OWNER_SET_VALUE, &args![owner, x87_store32(converted)]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_1b20,
+                crate::havok::decal_caster::set_float_at_10(
+                    e,
+                    crate::word_as(owner),
+                    crate::word_as(x87_store32(converted))
+                )
+            );
         }
     }
+}
+
+const SMALL_SLOT: u32 = 0x011c_c1fc;
+const LARGE_SLOT: u32 = 0x011c_c200;
+
+// Typed from 00622ba0
+pub fn small_radius(e: &mut Engine) -> f64 {
+    engine_core::x87::x87_load32(e.mem.u32(0x0101_e340))
+}
+
+// Typed from 00622bb0
+pub fn large_radius(e: &mut Engine) -> f64 {
+    engine_core::x87::x87_load32(e.mem.u32(0x0103_2adc))
+}
+
+// Typed from 00622c80
+pub fn construct_caster(e: &mut Engine, caster: Ptr, radius: f32, source: u32) -> Ptr {
+    typed_call!(
+        FAMILY,
+        0x0062_0ff0,
+        camera_caster::all_cd_point_collector_construct(e, caster.addr())
+    );
+    let phantom = Ptr::new(caster.addr().wrapping_add(PHANTOM_OFFSET));
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0063_3c90,
+        crate::animation::queued::pointer_init(e, phantom, Ptr::NULL)
+    );
+    let radius = x87_quiet(radius);
+    typed_call!(
+        FAMILY,
+        0x0062_2d60,
+        decal_caster_init(e, caster, radius, source)
+    );
+    caster
+}
+
+fn new_caster(e: &mut Engine, large: bool) -> u32 {
+    let storage = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_3300,
+        crate::cell_refs::operations::tesobjectcell_query_argument_1(e, 944)
+    );
+    if storage == 0 {
+        return 0;
+    }
+    let source = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_be10,
+        crate::scripts::methods::tesscriptfunctions_initialize_globals_counter(e)
+    );
+    // The source query can change the radius, so read it again after allocation.
+    let radius = if large {
+        typed_call!(FAMILY, 0x0062_2bb0, large_radius(e))
+    } else {
+        typed_call!(FAMILY, 0x0062_2ba0, small_radius(e))
+    };
+    let size = f32::from_bits(x87_store32(radius));
+    typed_call!(
+        FAMILY,
+        0x0062_2c80,
+        construct_caster(e, Ptr::new(storage), size, source)
+    )
+    .addr()
+}
+
+// Typed from 00622a70
+pub fn cached_caster(e: &mut Engine, size: f32, create: u8) -> u32 {
+    let threshold = typed_call!(FAMILY, 0x0062_2ba0, small_radius(e));
+    let large = f64::from(x87_quiet(size)) > threshold;
+    let slot = if large { LARGE_SLOT } else { SMALL_SLOT };
+    let previous = e.mem.u32(slot);
+    if previous != 0 || create == 0 {
+        return previous;
+    }
+    let fresh = new_caster(e, large);
+    e.mem.set_u32(slot, fresh);
+    fresh
+}
+
+// Typed from 00622d00
+pub fn destroy_caster(e: &mut Engine, caster: Ptr) {
+    let phantom = Ptr::new(caster.addr().wrapping_add(PHANTOM_OFFSET));
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_cec0,
+        crate::dispatch::refs::release_held(e, phantom)
+    );
+    typed_call!(
+        FAMILY,
+        0x0062_11b0,
+        camera_caster::all_cd_point_collector_destructor(e, caster.addr())
+    );
+}
+
+// Typed from 00622c50
+pub fn delete_caster(e: &mut Engine, caster: Ptr, flags: u32) -> Ptr {
+    typed_call!(FAMILY, 0x0062_2d00, destroy_caster(e, caster));
+    if flags & 1 != 0 {
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0087_e9b0,
+            crate::ai::actor_core::free_block(e, caster)
+        );
+    }
+    caster
+}
+
+// Typed from 00622bc0
+pub fn clear_cached_casters(e: &mut Engine) {
+    for slot in [LARGE_SLOT, SMALL_SLOT] {
+        let cached = Ptr::new(e.mem.u32(slot));
+        if !cached.is_null() {
+            typed_call!(FAMILY, 0x0062_2c50, delete_caster(e, cached, 1));
+        }
+        e.mem.set_u32(slot, 0);
+    }
+}
+
+// Typed from 006232f0
+pub fn hit_record(e: &mut Engine, caster: Ptr, index: u32) -> u32 {
+    let array = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0046_0140,
+        crate::dispatch::refs::at_10(e, caster)
+    );
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0080_7770,
+        crate::magic::telekinesis::element_at(e, array, index)
+    )
+}
+
+// Typed from 00623290
+pub fn hit_object(e: &mut Engine, caster: Ptr, index: u32) -> u32 {
+    let record = typed_call!(FAMILY, 0x0062_32f0, hit_record(e, caster, index));
+    let body = Ptr::new(e.mem.u32(record + 72));
+    if body.is_null() {
+        return 0;
+    }
+    let owner = typed_call!(
+        crate::forms::FAMILY,
+        0x004b_59d0,
+        crate::forms::methods::globalfunc_get_step_2(e, body)
+    );
+    let property = typed_call!(
+        crate::forms::FAMILY,
+        0x004b_5a50,
+        crate::forms::file_records::globalfunc_query_world_object_get_property(e, Ptr::new(owner))
+    );
+    match property {
+        0 => 0,
+        address => typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, address)),
+    }
+}
+
+// Typed from 00623370
+pub fn copy_hit_vectors(e: &mut Engine, caster: Ptr, index: u32, position: u32, normal: u32) {
+    let record = typed_call!(FAMILY, 0x0062_32f0, hit_record(e, caster, index));
+    let point = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, record));
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_8620,
+        crate::cell_refs::tes_p2::fn_00458620(e, Ptr::new(position), Ptr::new(point))
+    );
+    let direction = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0046_0140,
+        crate::dispatch::refs::at_10(e, Ptr::new(record))
+    );
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_8620,
+        crate::cell_refs::tes_p2::fn_00458620(e, Ptr::new(normal), direction)
+    );
+}
+
+// Typed from 006233c0
+pub fn choose_layers(e: &mut Engine, _caster: Ptr, kind: u32) {
+    let layers = match kind {
+        0 => 0x26636,
+        1 => 0x20000100,
+        _ => return,
+    };
+    typed_call!(
+        FAMILY,
+        0x00c8_2870,
+        super::collision_filter::bhk_collision_filter_set_multi_layer_collision(e, 39, layers, 0)
+    );
+}
+
+// Typed from 00621b00
+/// Load the shared float field, quieting a signaling NaN as the x87 load does.
+pub fn float_at_10(e: &mut Engine, this: Ptr) -> f32 {
+    engine_core::x87::x87_quiet(e.mem.f32(this.addr().wrapping_add(0x10)))
+}
+
+// Typed from 00621b20
+/// Store a float through the x87 register, preserving signed zero and the NaN payload.
+pub fn set_float_at_10(e: &mut Engine, this: Ptr, value: f32) {
+    e.mem.set_f32(
+        this.addr().wrapping_add(0x10),
+        engine_core::x87::x87_quiet(value),
+    );
 }

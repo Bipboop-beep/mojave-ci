@@ -655,6 +655,7 @@ fn magic_load() {
             Input::Flag,
             Input::Of(&[0, 1, 2, 3, 4, 5, 6]),
         ])
+        .goes_by_address(&[0x0048_92d0])
         .setup(|e, c| {
             world(e);
             let this = effect(e, 0x0001_2345, 3);
@@ -669,6 +670,7 @@ fn magic_load() {
             vec![this, file]
         })
         .goes_by_address(&[0x0047_2890])
+        .goes_by_address(&[0x0048_e3d0])
         .run()
         .assert_same();
 }

@@ -14,8 +14,7 @@
 //! and setters (`00559450`/`00537e90` +0, `0044ddc0`/`00403550` +8, `0084e3a0`/`0041fd00` +0xc)
 //! and the byte swaps (`00401080` and `00407a90`, over the runtime's `_byteswap_ulong` and
 //! `_byteswap_ushort`). A new script is marked temporary with this family's typed call. What stays
-//! a call by address: the load buffer's read, the allocator and its release, the loaded object's
-//! own load, the script's constructor and copy; the script's deleting destructor is called through
+//! a call by address: the load buffer's read, the allocator and its release, the script's constructor and copy; the script's deleting destructor is called through
 //! its slot.
 //!
 //! The dialogue data's distance (+4) starts at 100.0 and its float at +0x14 at 0.0, the follow
@@ -27,8 +26,6 @@ use engine_core::{args, typed_call, Engine};
 
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
-/// The loaded object's own load (`0067fbe0`, `ECX` = the object: the buffer).
-const LOADED_OBJECT_LOAD: u32 = 0x0067_fbe0;
 const LOADED_OBJECT_SIZE: u32 = 0xc;
 const SCRIPT_SIZE: u32 = 0x54;
 /// A form's deleting destructor slot.
@@ -112,7 +109,11 @@ fn load_object(e: &mut Engine, this: u32, buffer: u32) {
         e.mem.set_u32(at(object, 8), 0);
     }
     e.mem.set_u32(at(this, 4), object);
-    e.call(LOADED_OBJECT_LOAD, &args![object, buffer]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0067_fbe0,
+        crate::forms::location_save::load_game(e, object, buffer)
+    );
 }
 
 // Typed from 0067b050

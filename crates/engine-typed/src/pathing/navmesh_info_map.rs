@@ -25,10 +25,6 @@ const SET_FORM_TYPE: u32 = 0x004f_15a0;
 const NAV_MESH_INFO_MAP_VTABLE: u32 = 0x0106_bb8c;
 /// The vtable of `NiTPointerMap<unsigned int, NavMeshInfo*>` (RTTI).
 const INFO_MAP_VTABLE: u32 = 0x0106_c134;
-/// `NiTMapBase<..>` constructor under the info map (`006b7eb0`; `thiscall`, `RET 4`).
-/// Constructor of the `NiTMap` of worldspace ids to cell maps (`006b7dc0`; `RET 4`).
-/// `00438af0` (unnamed in the engine map): empties a map (`RemoveAll`).
-const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 /// `MemoryManager` allocation (`00401000`, cdecl, the size).
 const ALLOCATE: u32 = 0x0040_1000;
 /// `MemoryManager` deallocation (`00401030`, cdecl, the block).
@@ -171,7 +167,6 @@ const WORLD_MAP_BASE_VTABLE: u32 = 0x0106_c1b4;
 const CELL_MAP_BASE_VTABLE: u32 = 0x0106_c1d4;
 
 const MEMSET: u32 = 0x0040_3d30;
-const REMOVE_ALL: u32 = 0x0043_8af0;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 const ITEM_ARRAY_CONSTRUCT: u32 = 0x006e_1070;
 const ITEM_INIT: u32 = 0x006d_f200;
@@ -500,7 +495,11 @@ pub fn clear(e: &mut Engine, this: Ptr) {
                 );
             }
         }
-        e.call(MAP_REMOVE_ALL, &args![info_map]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0043_8af0,
+            crate::forms::shared_queries::clear_buckets(e, crate::word_as(info_map))
+        );
         let first = e.call(MAP_FIRST, &args![world_map]).u32();
         e.mem.set_u32(it, first);
         while e.mem.u32(it) != 0 {
@@ -535,7 +534,11 @@ pub fn clear(e: &mut Engine, this: Ptr) {
                 e.vcall(inner, 0, &args![1u32]);
             }
         }
-        e.call(MAP_REMOVE_ALL, &args![world_map]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0043_8af0,
+            crate::forms::shared_queries::clear_buckets(e, crate::word_as(world_map))
+        );
     });
     e.vcall(this.addr(), SLOT_MAP_FINISH, &args![1u32]);
 }
@@ -1546,7 +1549,11 @@ fn map_base_ctor(e: &mut Engine, this: Ptr, hash_size: u32, vtable: u32) -> Ptr 
 /// (`00438af0`) and frees the bucket array (`00aa10f0`).
 fn map_base_dtor(e: &mut Engine, this: Ptr, vtable: u32) {
     e.mem.set_u32(this.addr(), vtable);
-    e.call(REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let buckets = e.mem.u32(this.addr() + 8);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -1656,7 +1663,11 @@ pub fn cell_map_base_dtor(e: &mut Engine, this: Ptr) {
 /// empties the map (`00438af0`), then the base destructor (`006b8030`).
 pub fn info_map_dtor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), INFO_MAP_VTABLE);
-    e.call(REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x006b_8030, info_map_base_dtor(e, this));
 }
 
@@ -1665,7 +1676,11 @@ pub fn info_map_dtor(e: &mut Engine, this: Ptr) {
 /// then the base destructor `006b8130`.
 pub fn world_map_dtor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), WORLD_MAP_VTABLE);
-    e.call(REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x006b_8130, world_map_base_dtor(e, this));
 }
 
@@ -1674,7 +1689,11 @@ pub fn world_map_dtor(e: &mut Engine, this: Ptr) {
 /// the base destructor `006b8250`.
 pub fn cell_map_dtor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), CELL_MAP_VTABLE);
-    e.call(REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x006b_8250, cell_map_base_dtor(e, this));
 }
 

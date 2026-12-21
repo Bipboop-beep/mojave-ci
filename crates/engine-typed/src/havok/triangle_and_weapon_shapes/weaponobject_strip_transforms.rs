@@ -10,8 +10,6 @@ const RTTI_BLEND_COLLISION: u32 = 0x0126_7e64;
 
 const RTTI_CONTROLLER: u32 = 0x0126_81f0;
 
-const SET_COLLISION_OBJECT: u32 = 0x0062_bc90;
-
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
 // Typed from 00c892c0
@@ -61,7 +59,11 @@ pub fn weapon_object_init(
         )
     );
     let node = e.mem.u32(collision + 8);
-    e.call(SET_COLLISION_OBJECT, &args![node, this]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_bc90,
+        crate::env::collision::set_collision(e, crate::word_as(node), crate::word_as(this))
+    );
     typed_call!(
         FAMILY,
         0x00c6_b980,

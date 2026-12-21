@@ -1281,7 +1281,15 @@ pub fn actor_value_info_load(e: &mut Engine, this: u32, file: u32) -> bool {
                 }
             }
             CHUNK_ICON => {
-                e.call(0x0048_e3d0, &args![component(ICON), file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_e3d0,
+                    crate::forms::record_loaders::load_texture(
+                        e,
+                        crate::word_as(component(ICON)),
+                        crate::word_as(file)
+                    )
+                );
             }
             _ => {}
         }

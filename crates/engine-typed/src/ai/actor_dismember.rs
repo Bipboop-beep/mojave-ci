@@ -128,7 +128,12 @@ fn blocked(e: &mut Engine, actor: u32) -> bool {
         0x00ec_43fb,
         crt::rtti::rt_dyn_cast(e, form, 0, CAST_SOURCE, CAST_TARGET, 0)
     );
-    let humanoid = cast != 0 && e.call(0x005f_bf20, &args![cast]).bool();
+    let humanoid = cast != 0
+        && engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_bf20,
+            crate::forms::creature::is_humanoid(e, crate::word_as(cast))
+        );
     (humanoid || e.vcall(actor, 0x218, &[]).bool()) && setting_byte(e, BLOCK_SETTING) != 0
 }
 
@@ -228,7 +233,7 @@ pub fn ray_hit_value(
         )
         .addr();
         if found == 0 {
-            e.call(0x0062_40d0, &args![query]);
+            engine_core::typed_call!(crate::havok::FAMILY,0x0062_40d0,crate::havok::collision_listener::construct_record(e,crate::word_as(query)));
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, point_copy));
             typed_call!(
                 dispatch::FAMILY,

@@ -187,6 +187,7 @@ fn queued_tree_use_distant_3d_paths() {
         reference_streams::queued_tree_use_distant_3d(Ptr)
     ))
     .family(&LEAVES)
+    .goes_by_address(&[0x0051_cba0])
     .with_paths(
         &[
             &[

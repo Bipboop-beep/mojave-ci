@@ -104,7 +104,6 @@ const TES_WORLD_SPACE: u32 = 0x88;
 const TES_INTERIOR: u32 = 0x34;
 const TES_68: u32 = 0x68;
 const TERRAIN_MANAGER: u32 = 0x0058_6170;
-const CELL_DISTANCE: u32 = 0x0054_4bd0;
 
 #[inline(always)]
 fn word(e: &Engine, at: u32) -> u32 {
@@ -488,7 +487,11 @@ fn interior_distance(e: &mut Engine, tes: u32) -> Option<f32> {
         return None;
     }
     let cell = word(e, tes + TES_INTERIOR);
-    Some(e.call(CELL_DISTANCE, &args![cell]).f32())
+    Some(typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_4bd0,
+        crate::cell_refs::cell_lighting::clip_distance(e, cell)
+    ))
 }
 
 /// A setting's value as the exe copies it.

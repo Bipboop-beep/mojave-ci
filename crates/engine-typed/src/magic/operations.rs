@@ -18,8 +18,16 @@ pub fn alchemy_item_data_invoke_step(e: &mut Engine, this: Ptr) {
 // Typed from 00403970
 pub fn update_in_order(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0);
-    e.call(0x0040_39c0, &args![this, 0u32]);
-    e.call(0x0040_3a00, &args![this, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_39c0,
+        crate::magic::records::set_string_length(e, crate::word_as(this), crate::word_as(0u32))
+    );
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_3a00,
+        crate::magic::records::set_string_capacity(e, crate::word_as(this), crate::word_as(0u32))
+    );
 }
 
 // Typed from 00403b30
@@ -317,7 +325,15 @@ pub fn bs_string_append(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
                 crate::word_as(length.wrapping_add(1))
             )
         );
-        e.call(0x0040_39c0, &args![this, new_length]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_39c0,
+            crate::magic::records::set_string_length(
+                e,
+                crate::word_as(this),
+                crate::word_as(new_length)
+            )
+        );
     }
     this
 }
@@ -412,7 +428,11 @@ pub fn effectitem_destruct_2(e: &mut Engine, this: Ptr) {
     const RECORD: u32 = 0x0101_215c;
     const FIELD_10C: u32 = 0x10c;
     e.mem.set_u32(this.addr(), RECORD);
-    e.call(0x0043_8af0, &args![this.byte_add(FIELD_10C)]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this.byte_add(FIELD_10C)))
+    );
     engine_core::typed_call!(
         crate::magic::FAMILY,
         0x0040_4da0,
@@ -448,7 +468,11 @@ pub fn effectitem_invoke(e: &mut Engine, this: Ptr) {
 pub fn effectitem_destruct_4(e: &mut Engine, this: Ptr) {
     const RECORD: u32 = 0x0101_2258;
     e.mem.set_u32(this.addr(), RECORD);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::magic::FAMILY,
         0x0040_5370,
@@ -806,7 +830,11 @@ pub fn bstempeffectdebris_update_offset(e: &mut Engine, this: Ptr, position: Ptr
     if node == e.mem.u32(base + FIELD_4) {
         let next = e.mem.u32(node);
         e.mem.set_u32(position.addr(), next);
-        return e.call(0x0062_e0a0, &args![base]).u32();
+        return engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_e0a0,
+            crate::env::trap::remove_front(e, crate::word_as(base))
+        );
     }
     if node == e.mem.u32(base + FIELD_8) {
         e.mem.set_u32(position.addr(), 0);

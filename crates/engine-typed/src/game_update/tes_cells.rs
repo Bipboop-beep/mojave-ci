@@ -21,7 +21,6 @@ const GRID_LOADING: u32 = 0x10;
 const EXTERIOR_LOADER: u32 = 0x011c_9618;
 const LISTENER: u32 = 0x011c_c224;
 const LISTENER_SIZE: u32 = 0xc;
-const CONSTRUCT_LISTENER: u32 = 0x0062_3430;
 const CELL_MARKER: u32 = 0x58;
 const WORLD_MARKER: u32 = 0xe0;
 const LIST_COUNT: u32 = 0x005a_e380;
@@ -31,7 +30,6 @@ const NO_EXTRA_SCALE: u32 = 0x011f_9427;
 const CELL_FLAGS: u32 = 0x24;
 const SHOW_SKY: u8 = 0x80;
 const TERRAIN_ROOT: u32 = 4;
-const SET_SKY_MODE: u32 = 0x0063_a3f0;
 const INTERIOR: u32 = 1;
 const INTERIOR_SKY: u32 = 2;
 const EXTERIOR: u32 = 3;
@@ -189,7 +187,12 @@ pub fn collision_listener(e: &mut Engine) -> u32 {
     if block.is_null() {
         return 0;
     }
-    e.call(CONSTRUCT_LISTENER, &args![block]).u32()
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_3430,
+        crate::havok::collision_listener::construct_listener(e, crate::word_as(block))
+    )
+    .addr()
 }
 
 // Typed from 004543a0
@@ -263,7 +266,11 @@ pub fn set_sky_mode(e: &mut Engine, tes: u32, cell: u32) {
         INTERIOR
     };
     let sky = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, tes));
-    e.call(SET_SKY_MODE, &args![sky, mode]);
+    engine_core::typed_call!(
+        crate::sky::FAMILY,
+        0x0063_a3f0,
+        crate::sky::state::set_mode(e, sky, mode)
+    );
 }
 
 // Typed from 004567b0

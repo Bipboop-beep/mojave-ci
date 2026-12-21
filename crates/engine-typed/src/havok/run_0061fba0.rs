@@ -9,12 +9,10 @@
 
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 use super::{zone_target, FAMILY};
 
-/// `00620720` (`run_00620230.rs`): the list node constructor the entries embed (two words).
-const ENTRY_NODE_CONSTRUCT: u32 = 0x0062_0720;
 /// `TargetEntry`'s vtable (RTTI `.?AVTargetEntry@@`).
 const TARGET_ENTRY_VTABLE: u32 = 0x0104_d9c4;
 /// `ZoneEntry`'s vtable (RTTI `.?AVZoneEntry@@`).
@@ -27,9 +25,10 @@ const ZONE_ENTRY_VTABLE: u32 = 0x0104_d9cc;
 /// `RET 8`; answers `this`.
 pub fn target_entry_construct(e: &mut Engine, this: Ptr, first: u32, second: u32) -> Ptr {
     let base = this.addr();
-    e.call(
-        ENTRY_NODE_CONSTRUCT,
-        &args![base.wrapping_add(0x10), first, second],
+    typed_call!(
+        FAMILY,
+        0x0062_0720,
+        zone_target::initialize_link(e, Ptr::new(base.wrapping_add(0x10)), first, second)
     );
     e.mem.set_u32(base, TARGET_ENTRY_VTABLE);
     typed_call!(
@@ -62,9 +61,10 @@ pub fn target_entry_construct(e: &mut Engine, this: Ptr, first: u32, second: u32
 /// answers `this`.
 pub fn zone_entry_construct(e: &mut Engine, this: Ptr, first: u32, second: u32) -> Ptr {
     let base = this.addr();
-    e.call(
-        ENTRY_NODE_CONSTRUCT,
-        &args![base.wrapping_add(4), first, second],
+    typed_call!(
+        FAMILY,
+        0x0062_0720,
+        zone_target::initialize_link(e, Ptr::new(base.wrapping_add(4)), first, second)
     );
     e.mem.set_u32(base, ZONE_ENTRY_VTABLE);
     e.mem.set_u32(base.wrapping_add(0x14), 0);

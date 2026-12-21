@@ -797,8 +797,11 @@ pub fn tes_reaction_form_clear_data_component(e: &mut Engine, this: Ptr) {
 
 // Typed from 0048d0d0
 pub fn tes_spell_list_clear_data_component(e: &mut Engine, this: Ptr) {
-    const TES_SPELL_LIST_CLEAR_DATA_COMPONENT_TARGET: u32 = 0x0048_d0f0;
-    e.call(TES_SPELL_LIST_CLEAR_DATA_COMPONENT_TARGET, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_d0f0,
+        crate::forms::spell_lists::clear(e, this)
+    );
 }
 
 // Typed from 0049ed90
@@ -1229,12 +1232,11 @@ pub fn forward_to_member_member_set(e: &mut Engine, this: Ptr, value: u32) {
 // Typed from 004f10b0
 pub fn tesweatherlist_forward_to_member(e: &mut Engine, this: Ptr) -> u32 {
     const OFFSET: u32 = 8;
-    const TESWEATHERLIST_FORWARD_TO_MEMBER_TARGET: u32 = 0x0058_27d0;
-    e.call(
-        TESWEATHERLIST_FORWARD_TO_MEMBER_TARGET,
-        &args![this.byte_add(OFFSET)],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0058_27d0,
+        crate::forms::weather_lists::choose_weather(e, this.byte_add(OFFSET))
     )
-    .u32()
 }
 
 // Typed from 004f93a0
@@ -3357,12 +3359,11 @@ pub fn forward_9(e: &mut Engine, this: Ptr) {
 // Typed from 005fd3b0
 pub fn tesfaction_forward_to_member(e: &mut Engine, this: Ptr, form: u32) -> u32 {
     const OFFSET: u32 = 0x24;
-    const TESFACTION_FORWARD_TO_MEMBER_TARGET: u32 = 0x0048_bf50;
-    e.call(
-        TESFACTION_FORWARD_TO_MEMBER_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), form],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_bf50,
+        crate::forms::reactions::modifier(e, this.byte_add(OFFSET), form)
     )
-    .u32()
 }
 
 // Typed from 005fe030
@@ -3943,8 +3944,11 @@ pub fn ni_pointer_forward_to_member_pointer_assign(e: &mut Engine, this: Ptr, ob
 
 // Typed from 007fa200
 pub fn fopipboymanager_forward(e: &mut Engine, this: Ptr) {
-    const FOPIPBOYMANAGER_FORWARD_TARGET: u32 = 0x007f_9840;
-    e.call(FOPIPBOYMANAGER_FORWARD_TARGET, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007f_9840,
+        crate::interface::pipboy::init_light(e, this)
+    );
 }
 
 // Typed from 007fc2b0
@@ -3970,16 +3974,20 @@ pub fn forenderedmenuracesex_forward(e: &mut Engine, this: Ptr, argument: u32) {
 
 // Typed from 007fe930
 pub fn forenderedmenuracesex_forward_2(e: &mut Engine, this: Ptr) -> u32 {
-    const FORENDEREDMENURACESEX_FORWARD_2_TARGET: u32 = 0x0063_d040;
-    e.call(FORENDEREDMENURACESEX_FORWARD_2_TARGET, &args![this])
-        .u32()
+    engine_core::typed_call!(
+        crate::sky::FAMILY,
+        0x0063_d040,
+        crate::sky::state::word_at_14(e, crate::word_as(this))
+    )
 }
 
 // Typed from 007ff8c0
 pub fn forenderedterminal_forward(e: &mut Engine, this: Ptr) -> bool {
-    const FORENDEREDTERMINAL_FORWARD_TARGET: u32 = 0x007f_f8e0;
-    e.call(FORENDEREDTERMINAL_FORWARD_TARGET, &args![this])
-        .bool()
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007f_f8e0,
+        crate::interface::rendered::has_flag_4000(e, crate::word_as(this))
+    )
 }
 
 // Typed from 007ffad0
@@ -4605,8 +4613,11 @@ pub fn playercharacter_forward(e: &mut Engine) -> u8 {
 
 // Typed from 0094c380
 pub fn playercharacter_forward_2(e: &mut Engine, this: Ptr) {
-    const PLAYERCHARACTER_FORWARD_2_TARGET: u32 = 0x0062_1370;
-    e.call(PLAYERCHARACTER_FORWARD_2_TARGET, &args![this, 0u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_1370,
+        crate::havok::cell_mopp::set_caster_world(e, this, 0)
+    );
 }
 
 // Typed from 0094c640

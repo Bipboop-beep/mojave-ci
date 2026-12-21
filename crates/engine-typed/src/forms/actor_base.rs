@@ -113,11 +113,6 @@ const TEXT_OVERRUN_PLAIN: u32 = 0x0101_54a0;
 const TEXT_UNDERRUN_PLAIN: u32 = 0x0101_5440;
 const EMPTY_STRING: u32 = 0x0101_1584;
 const NAME_BUFFER_SIZE: u32 = 0x104;
-/// The components' save functions the actor base's call by address.
-const SPELLS_SAVE_TO_BUFFER: u32 = 0x0048_e040;
-const SPELLS_SAVE_SIZE: u32 = 0x0048_d8f0;
-const SPELLS_SAVE_GAME: u32 = 0x0048_da20;
-const SPELLS_LOAD_GAME: u32 = 0x0048_dca0;
 const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_TES_AMMO: u32 = 0x0118_40c4;
 const TYPE_TES_OBJECT_WEAP: u32 = 0x0118_3998;
@@ -711,7 +706,15 @@ pub fn save_to_buffer(e: &mut Engine, this: u32, buffer: u32) {
         0x0047_ea30,
         actor_data_factions::save_to_buffer(e, at(this, ACTOR_BASE_DATA), buffer)
     );
-    e.call(SPELLS_SAVE_TO_BUFFER, &args![at(this, SPELL_LIST), buffer]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_e040,
+        crate::forms::spell_lists::save_buffer(
+            e,
+            engine_core::prelude::Ptr::new(at(this, SPELL_LIST)),
+            buffer
+        )
+    );
     typed_call!(
         FAMILY,
         0x0048_0270,
@@ -788,10 +791,15 @@ pub fn save_size(e: &mut Engine, this: u32, flags: u32) -> u16 {
         0x0047_e380,
         actor_base_data::save_size(e, at(this, ACTOR_BASE_DATA), flags)
     ));
-    size = size.wrapping_add(
-        e.call(SPELLS_SAVE_SIZE, &args![at(this, SPELL_LIST), flags])
-            .u16(),
-    );
+    size = size.wrapping_add(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_d8f0,
+        crate::forms::spell_lists::old_size(
+            e,
+            engine_core::prelude::Ptr::new(at(this, SPELL_LIST)),
+            flags
+        )
+    ));
     size = size.wrapping_add(typed_call!(
         FAMILY,
         0x0047_f7e0,
@@ -874,7 +882,15 @@ pub fn save_game(e: &mut Engine, this: u32, flags: u32) {
             0x0047_e4a0,
             actor_base_data::save_game(e, at(this, ACTOR_BASE_DATA), flags)
         );
-        e.call(SPELLS_SAVE_GAME, &args![at(this, SPELL_LIST), flags]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_da20,
+            crate::forms::spell_lists::save_old(
+                e,
+                engine_core::prelude::Ptr::new(at(this, SPELL_LIST)),
+                flags
+            )
+        );
         typed_call!(
             FAMILY,
             0x0047_f840,
@@ -1028,9 +1044,15 @@ pub fn load_game(e: &mut Engine, this: u32, flags: u32, second: u32) {
             0x0047_e6f0,
             actor_base_data::load_game(e, at(this, ACTOR_BASE_DATA), flags, second)
         );
-        e.call(
-            SPELLS_LOAD_GAME,
-            &args![at(this, SPELL_LIST), flags, second],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_dca0,
+            crate::forms::spell_lists::load_old(
+                e,
+                engine_core::prelude::Ptr::new(at(this, SPELL_LIST)),
+                flags,
+                second
+            )
         );
         typed_call!(
             FAMILY,

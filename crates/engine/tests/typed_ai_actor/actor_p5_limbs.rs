@@ -219,6 +219,7 @@ const ANGLES: [f32; 5] = [90.0, -45.0, 30.0, 0.0, 12.5];
 /// `memset`, the scene's transform inverse, which runs as its translation, and the dispatch
 /// family's store a missing controller asks).
 const BY_ADDRESS: &[u32] = &[
+    0x0062_b8d0,
     0x00c8_ec60,
     0x0040_7840,
     0x0046_1130,
@@ -690,7 +691,7 @@ fn actor_p5_limbs_piece() {
     .goes_by_address(&[0x004a_af30])
     .goes_by_address(&[0x00c6_bd00, 0x004b_5260])
     .goes_by_address(&[0x00a5_9540, 0x00a5_b950, 0x00a5_d2c0])
-    .goes_by_address(&[0x00ca_2ad0])
+    .goes_by_address(&[0x005f_bf20, 0x00ca_2ad0])
     .run()
     .assert_same();
 }

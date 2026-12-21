@@ -143,7 +143,6 @@ fn stand_ins(e: &mut Engine) {
     stand_in!(e, 0x00ec_3fda, 0x3fda, |_e, _a| 0);
     stand_in!(e, 0x00ec_3fb3, 0x3fb3, |e, _a| e.mem.u32(CTRL + 0xc));
     stand_in!(e, 0x00ec_402c, 0x402c, |e, _a| e.mem.u32(CTRL + 8));
-    stand_in!(e, 0x00ec_3cd8, 0x3cd8, |_e, _a| 0);
     stand_in!(e, 0x00ec_3cdf, 0x3cdf, |_e, _a| 0);
     stand_in!(e, 0x00ec_3ca6, 0x3ca6, |_e, _a| 0);
     stand_in!(e, 0x00ec_3d9c, 0x3d9c, |e, _a| e.mem.u32(CTRL + 0x10));

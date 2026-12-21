@@ -181,6 +181,11 @@ fn build(e: &mut Engine, seed: u32, at: u32, args: &[Arg]) -> Vec<u32> {
     e.mem
         .set_u32(PLAYER, pick(seed, &[OBJECTS[0], OBJECTS[1], 0]));
     e.map(CONTROL, 0x1000);
+    // Let the combat dialogue manager run with speech disabled.
+    if !e.mem.is_mapped(0x011f_1768) {
+        e.map(0x011f_1000, 0x1000);
+    }
+    e.mem.set_u8(0x011f_1768, 1);
     e.mem.set_u32(CONTROL, seed);
     let pointers = [0, 1, 2].iter().chain(&OBJECTS).chain(&FLOATS);
     for callee in CALLEES.iter().chain(pointers) {
@@ -1061,7 +1066,6 @@ const CALLEES: &[u32] = &[
     0x0097_e4b0,
     0x004f_ebd0,
     0x0054_07b0,
-    0x0098_39b0,
     0x009a_60e0,
     0x009a_b9a0,
     0x009a_c9c0,

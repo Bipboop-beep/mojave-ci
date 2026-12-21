@@ -245,6 +245,7 @@ const BY_ADDRESS: &[u32] = &[
     0x0041_8800,
     0x0041_9ed0,
     0x0041_9f80,
+    0x0040_ea20,
     0x0056_b2d0,
     0x0050_ea90,
     0x00a5_bdd0,
@@ -947,6 +948,7 @@ fn actor_core_default_inventory() {
         .max_cases(16)
         .integer_only()
         .goes_by_address(&[0x004d_1960])
+        .goes_by_address(&[0x0048_72e0])
         .run()
         .assert_same();
 }

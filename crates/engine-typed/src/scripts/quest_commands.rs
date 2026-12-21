@@ -1,10 +1,12 @@
 //! Commands for actor state, object placement and quest progression.
+
 use super::command_queries::ni_pointer_get;
 use super::commands::{
     call_condition, console_print, echo_enabled, parse, parse_into, parse_params, player,
     ScriptArgs,
 };
 use super::conditions::set_result;
+use engine_core::args;
 use engine_core::prelude::*;
 use engine_core::x87::{x87_add, x87_load32, x87_mul, x87_quiet_bits, x87_store32, x87_sub};
 enum CombatOption {
@@ -32,7 +34,6 @@ const ARRAY_AT_4: u32 = 0x0071_7e50;
 const AWARDS_DISABLED: u32 = 0x011d_8ce4;
 const BS_FILE_OPEN: u32 = 0x00af_f300;
 const BS_FILE_SIZE: u32 = 0x160;
-const BS_STRING_FORMAT: u32 = 0x0040_6f60;
 const CATEGORY_ACTOR: u32 = 0x0103_95c8;
 const CATEGORY_EFFECTS: u32 = 0x0103_9590;
 const CATEGORY_LOD: u32 = 0x0103_9578;
@@ -234,7 +235,6 @@ const COMBAT_TEXT_SIZE_MINIMUM: u32 = 0x0103_c7c8;
 const COMBAT_TEXT_SIZE_STEP: u32 = 0x0101_ffa0;
 const COORD_BLOCK_CONSTRUCT: u32 = 0x0044_9610;
 const COORD_BLOCK_DESTRUCT: u32 = 0x0044_9680;
-const CREATURE_INIT_DEFAULT_WORN: u32 = 0x005f_9e00;
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 const DECAL_DEBUG_FLAGS: u32 = 0x011c_57f4;
 const DECAL_OWNER: u32 = 0x011d_ea0c;
@@ -269,17 +269,14 @@ const FORM_SLOT_48: u32 = 0x48;
 const FORM_STRING_OFFSET: u32 = 0x18;
 const FORM_TYPE_0X16: u32 = 0x16;
 const FORM_TYPE_CHECKED: u32 = 0x16;
-const FORM_TYPE_CHECKED_METHOD: u32 = 0x004f_f0e0;
 const FORM_TYPE_NAMES: u32 = 0x0118_7004;
 const FORM_TYPE_WITH_EQUIP_TEXT: u32 = 0x28;
 const FORM_TYPE_WITH_HEALTH: u32 = 0x18;
 const FOV_DEFAULT: u32 = 0x0102_f0f8;
 const FOV_LIMIT: u32 = 0x0103_b1a4;
-const PUSH_ACTOR_AWAY: u32 = 0x005f_5950;
 const GENERAL_RTTI_ACTOR: u32 = 0x0118_46d4;
 const GENERAL_RTTI_TES_OBJECT_REFR: u32 = 0x0118_41cc;
 const GET_DEFAULT_OPEN_CONDITION: u32 = 0x005a_27e0;
-const GET_FORM_AS_HEALTH_FORM: u32 = 0x0048_72e0;
 const GET_INVENTORY_ITEM: u32 = 0x004d_0650;
 const GET_KNOCKBACK_SPEED: u32 = 0x0064_6580;
 const GET_NAME_GUARDED: u32 = 0x0047_4cb0;
@@ -1016,10 +1013,7 @@ fn show_item_message(e: &mut Engine, item: u32, text_global: u32) {
             crate::forms::methods::tes_full_name_get_full_name(e, crate::word_as(item))
         )
         .addr();
-        e.call(
-            BS_STRING_FORMAT,
-            &args![text, ITEM_MESSAGE_FORMAT, name, suffix],
-        );
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, ITEM_MESSAGE_FORMAT, name, suffix]); words text, ITEM_MESSAGE_FORMAT, name, suffix);
         let shown = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, text));
         let duration: f32 = e.global(MESSAGE_DURATION);
         e.call(
@@ -1877,7 +1871,7 @@ pub fn place_at_reference(
         if !e.vcall(form_addr, 0xe4, &args![]).bool() {
             return placed;
         }
-        let health_form = e.call(GET_FORM_AS_HEALTH_FORM, &args![form_addr]).u32();
+        let health_form = engine_core::typed_call!(crate::forms::FAMILY,0x0048_72e0,crate::forms::record_loaders::health_component(e,crate::word_as(form_addr)));
         let tes = e.global::<u32>(TES);
         let own_position = e.vcall(this_addr, 0x1f4, &args![]).u32();
         let far = !engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0045_1110, crate::cell_refs::components::tes_test_get_interior_cell(e, crate::word_as(tes), crate::word_as(own_position)));
@@ -2735,10 +2729,7 @@ pub fn change_actor_sex(e: &mut Engine, a: ScriptArgs) -> bool {
             let sex_name = e.global::<u32>(SEX_NAMES + 4 * female);
             let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, actor));
             let name = e.call(WORLD_GET_REFERENCE_NAME, &args![actor]).u32();
-            e.call(
-                BS_STRING_FORMAT,
-                &args![text, FORMAT_SEX_CHANGED, name, id, sex_name],
-            );
+            engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, FORMAT_SEX_CHANGED, name, id, sex_name]); words text, FORMAT_SEX_CHANGED, name, id, sex_name);
             let message = ni_pointer_get(e, text.addr());
             console_print(e, &args![message]);
             engine_core::typed_call!(
@@ -3869,9 +3860,17 @@ pub fn set_actor_levels(e: &mut Engine, a: ScriptArgs) -> bool {
                 &args![npc, actor, 1u32, 1u32, 0u32, 1u32],
             );
         } else if creature != 0 {
-            e.call(
-                CREATURE_INIT_DEFAULT_WORN,
-                &args![creature, actor, 1u32, 1u32, 1u32],
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005f_9e00,
+                crate::forms::creature::init_default_worn(
+                    e,
+                    crate::word_as(creature),
+                    crate::word_as(actor),
+                    crate::word_as(1u32),
+                    crate::word_as(1u32),
+                    crate::word_as(1u32)
+                )
             );
         }
     }
@@ -4391,7 +4390,15 @@ pub fn update_base_form(e: &mut Engine, a: ScriptArgs) -> bool {
             == FORM_TYPE_CHECKED
         {
             let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, a.this_obj));
-            e.call(FORM_TYPE_CHECKED_METHOD, &args![form, value]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004ff0e0,
+                crate::forms::forms_016::fn_004ff0e0(
+                    e,
+                    crate::word_as(form),
+                    crate::word_as(value)
+                )
+            );
         }
     }
     true
@@ -4795,9 +4802,19 @@ pub fn script_push_actor_away_function(e: &mut Engine, a: ScriptArgs) -> bool {
             };
 
             let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, actor));
-            e.call(
-                PUSH_ACTOR_AWAY,
-                &args![3u32, 1u32, form, count, 0xffffu32, 2u32, 0u32],
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005f_5950,
+                crate::forms::challenge::count_event(
+                    e,
+                    crate::word_as(3u32),
+                    crate::word_as(1u32),
+                    crate::word_as(form),
+                    crate::word_as(count),
+                    crate::word_as(0xffffu32),
+                    crate::word_as(2u32),
+                    crate::word_as(0u32)
+                )
             );
         }
 
@@ -5505,7 +5522,7 @@ pub fn place_picked_form(e: &mut Engine, args: ScriptArgs) -> bool {
         }
         let form = e.mem.u32(at(8));
         e.mem.set_u32(at(0x184), form);
-        let health = e.call(GET_FORM_AS_HEALTH_FORM, &args![form]).u32();
+        let health = engine_core::typed_call!(crate::forms::FAMILY,0x0048_72e0,crate::forms::record_loaders::health_component(e,crate::word_as(form)));
         e.mem.set_u32(at(0x188), health);
         let tes = e.global::<u32>(N045_TES);
         if !engine_core::typed_call!(

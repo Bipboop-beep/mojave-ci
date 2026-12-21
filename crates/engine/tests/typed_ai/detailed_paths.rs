@@ -3346,6 +3346,7 @@ fn path_needs_avoidance() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(PATH_CALLS)
+    .goes_by_address(&[PROCESS_FLAG_4000])
     .translation_calls_plainly(&[0x009e_6870])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])

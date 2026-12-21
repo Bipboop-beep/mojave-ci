@@ -41,7 +41,7 @@ mod bhkforcecontroller_agent {
             eax: e.mem.u32(0x0900_1000),
             ..Ret::default()
         });
-        e.register(GET_MAGNITUDE, |_, _| Ret {
+        e.register_double(GET_MAGNITUDE, |_, _| Ret {
             st0: 4.0,
             ..Ret::default()
         });
@@ -115,7 +115,8 @@ mod bhkforcecontroller_agent {
     #[test]
     fn first_add_force_creates_a_controller_and_stores_the_scaled_vector() {
         Diff::new(entry!(0x00cb_9320, bhkforcecontroller_agent::first_add_force_creates_a_controller_and_stores_the_scaled_vector(u32, u32, u32)))
-    .goes_by_address(&[0x0065_3290, 0x00a6_d220]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+    .goes_by_address(&[0x0062_ab20])
+.goes_by_address(&[0x0065_3290, 0x00a6_d220]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
 
@@ -134,7 +135,8 @@ args![node, vector, 0u32].to_vec()
     #[test]
     fn second_add_force_uses_the_other_lane_formula_and_the_limit_argument() {
         Diff::new(entry!(0x00cb_94a0, bhkforcecontroller_agent::second_add_force_uses_the_other_lane_formula_and_the_limit_argument(u32, u32, f32)))
-    .goes_by_address(&[0x0065_3290, 0x00a5_c570, 0x00a6_d220]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+    .goes_by_address(&[0x0062_ab20])
+.goes_by_address(&[0x0065_3290, 0x00a5_c570, 0x00a6_d220]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
 

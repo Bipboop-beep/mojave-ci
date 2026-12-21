@@ -1684,6 +1684,7 @@ fn bhk_force_controller_apply_force_paths() {
         ],
         true,
     )
+    .goes_by_address(&[0x0063_1100])
     .run()
     .assert_same();
 }

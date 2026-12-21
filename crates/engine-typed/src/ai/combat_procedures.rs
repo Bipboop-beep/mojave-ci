@@ -6,6 +6,54 @@ use super::components::{
 use crate::native::Real;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
+pub(super) fn controller(e: &Engine, procedure: Ptr) -> Ptr {
+    Ptr::new(e.mem.u32(procedure.addr() + 4))
+}
+
+pub(super) fn position(e: &mut Engine, actor: Ptr) -> Ptr {
+    Ptr::new(e.vcall(actor.addr(), 0x1f4, &[]).u32())
+}
+
+pub(super) fn combat_state(e: &mut Engine, p: Ptr) -> Ptr {
+    let owner = controller(e, p);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0058_6150,
+        crate::cell_refs::records::get_tes_world_space_p_music_type(e, owner)
+    )
+}
+
+pub(super) fn fail(e: &mut Engine, p: Ptr, reason: u32) {
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009c_aac0,
+        super::lifecycle::combatprocedureactivateobject_initialize_field_c(e, p, reason)
+    );
+}
+
+pub(super) fn move_mode(e: &mut Engine, p: Ptr, mode: u32) {
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0099_6e20,
+        super::operations::combat_procedure_set_move_mode(e, p, mode)
+    );
+}
+
+pub(super) fn timer_start_time(e: &mut Engine, at: Ptr) -> f64 {
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006a_7f50,
+        crate::pathing::search::first_float(e, at.cast())
+    )
+}
+pub(super) fn timer_duration(e: &mut Engine, at: Ptr) -> f64 {
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006b_9130,
+        crate::pathing::search::second_float(e, at.cast())
+    )
+}
+
 pub(super) fn component_time_stamp_age(e: &mut Engine, stamp: Ptr) -> f32 {
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
@@ -236,7 +284,15 @@ pub fn combatgroup_query_distance_squared(e: &mut Engine, this: Ptr, location: P
         super::FAMILY,
         0x0098_5bb0,
         combatgroup_query_time_stamp_age(e, crate::word_as(this)); inline);
-    let distance = e.call(0x0052_7a40, &args![location, this]).f32();
+    let distance = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x00527a40,
+        crate::forms::forms_016::bgs_world_location_get_distance_squared(
+            e,
+            crate::word_as(location),
+            crate::word_as(this)
+        )
+    );
     let cap = e.mem.f32(GLOBAL);
     let distance = engine_core::typed_call!(
         crate::draw_f::FAMILY,
@@ -1491,7 +1547,15 @@ pub fn combat_state_boost_confidence(e: &mut Engine, this: Ptr, reset_flee: u8) 
             let target_location =
                 ((Ptr::<()>::new(e.mem.u32(this.byte_add(P_LOCATION_TARGET).addr()))).addr())
                     + FIELD_8;
-            e.call(0x0052_7a40, &args![target_location, location]).f64()
+            f64::from(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x00527a40,
+                crate::forms::forms_016::bgs_world_location_get_distance_squared(
+                    e,
+                    crate::word_as(target_location),
+                    crate::word_as(location)
+                )
+            ))
         });
         let limit = e.mem.f64(FOUR_THOUSAND_NINETY_SIX_DOUBLE);
         if squared < limit {
@@ -2586,7 +2650,7 @@ pub fn combatprocedureattackmelee_invoke_word_at_10(e: &mut Engine, this: Ptr) {
                 0x009c_f570,
                 combatprocedureattackmelee_invoke_get_target(e, crate::word_as(this)); inline);
         }
-        e.inline_helper().call(0x009c_d5e0, &args![this]);
+        engine_core::typed_call!(super::FAMILY,0x009c_d5e0,super::melee::choose_maneuver(e,this); inline);
     }
 }
 
@@ -2706,7 +2770,7 @@ pub fn combatprocedureattackmelee_invoke_get_target(e: &mut Engine, this: Ptr) {
             );
         }
         1 => {
-            e.inline_helper().call(0x009c_cfb0, &args![this]);
+            engine_core::typed_call!(super::FAMILY, 0x009c_cfb0, super::melee::update_block(e, this); inline);
         }
         CASE => {
             engine_core::typed_call!(
@@ -2747,7 +2811,7 @@ pub fn combatprocedureattackmelee_invoke_get_target(e: &mut Engine, this: Ptr) {
             if (target != 0) && e.vcall(target, SLOT_2, &args![0u32]).bool() {
                 return;
             }
-            e.inline_helper().call(0x009c_c510, &args![this]);
+            engine_core::typed_call!(super::FAMILY,0x009c_c510,super::melee::decide_combat(e,this); inline);
         }
         _ => {}
     };

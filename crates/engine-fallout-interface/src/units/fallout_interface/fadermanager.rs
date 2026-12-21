@@ -367,7 +367,8 @@ pub fn fader_manager_create_fader(
                 e.call(SCOPE_DESTROY, &args![guard]);
                 return;
             }
-            fader_manager_remove_fader(e, this, index, true);
+            e.inline_helper()
+                .call(0x0070_10e0, &args![this, index, 1u32]);
         }
 
         let vertices = new_element_array(e, 0xc);

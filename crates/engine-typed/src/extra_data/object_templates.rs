@@ -15,16 +15,6 @@
 use super::FAMILY;
 use engine_core::{args, typed_call, Engine};
 
-/// The map's node release (`00438af0`, another unit's helper), its bucket allocation
-/// (`00aa1070`) and free (`00aa10f0`).
-const BUCKETS_RELEASE: u32 = 0x0043_8af0;
-
-/// `BSStringT<char>`'s members: its constructor from a pointer (`004037f0`), length
-/// (`004048e0`), capacity (`004039a0`), set capacity (`00403a00`) and set length
-/// (`004039c0`).
-const STRING_SET_CAPACITY: u32 = 0x0040_3a00;
-const STRING_SET_LENGTH: u32 = 0x0040_39c0;
-
 const BS_EXTRA_DATA_TYPE: u32 = 0x0118_3b2c;
 const EXTRA_SPECIAL_RENDER_FLAGS_TYPE: u32 = 0x0118_4078;
 
@@ -225,7 +215,15 @@ pub fn bs_string_t_set(e: &mut Engine, this: u32, other: u32) -> bool {
                 crate::draw_f::memory::operator_delete(e, crate::word_as(old))
             );
         }
-        e.call(STRING_SET_CAPACITY, &args![this, length]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_3a00,
+            crate::magic::records::set_string_capacity(
+                e,
+                crate::word_as(this),
+                crate::word_as(length)
+            )
+        );
     } else if length == 0 {
         let buffer = e.mem.u32(this);
         if buffer != 0 {
@@ -237,7 +235,15 @@ pub fn bs_string_t_set(e: &mut Engine, this: u32, other: u32) -> bool {
         }
         e.mem.set_u32(this, 0);
         length = 0;
-        e.call(STRING_SET_CAPACITY, &args![this, 0u32]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_3a00,
+            crate::magic::records::set_string_capacity(
+                e,
+                crate::word_as(this),
+                crate::word_as(0u32)
+            )
+        );
     } else {
         let text = typed_call!(
             engine_core::typed::leaf::FAMILY,
@@ -256,7 +262,11 @@ pub fn bs_string_t_set(e: &mut Engine, this: u32, other: u32) -> bool {
             )
         );
     }
-    e.call(STRING_SET_LENGTH, &args![this, length]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_39c0,
+        crate::magic::records::set_string_length(e, crate::word_as(this), crate::word_as(length))
+    );
     length != 0
 }
 
@@ -386,14 +396,22 @@ pub fn fn_004386b0(e: &mut Engine, this: u32, hash_size: u32) -> u32 {
 /// base destructor (`00438780`). The exception-unwinding frame is not translated.
 pub fn fn_00438720(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, WATER_ZONE_MAP_VTABLE);
-    e.call(BUCKETS_RELEASE, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x0043_8780, fn_00438780(e, this));
 }
 
 // Typed from 00438780
 pub fn fn_00438780(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, NI_T_MAP_BASE_VTABLE);
-    e.call(BUCKETS_RELEASE, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let buckets = e.mem.u32(this + MAP_BUCKETS);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -471,7 +489,11 @@ pub fn fn_00438820(e: &mut Engine, this: u32, hash_size: u32) -> u32 {
 /// runs the base destructor (`00438900`). The exception-unwinding frame is not translated.
 pub fn fn_004388a0(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, FACTION_MAP_VTABLE);
-    e.call(BUCKETS_RELEASE, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x0043_8900, fn_00438900(e, this));
 }
 

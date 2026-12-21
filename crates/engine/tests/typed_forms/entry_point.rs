@@ -7,15 +7,17 @@ pub(super) const FUNCTION_TABLE: u32 = 0x0119_7390;
 pub(super) fn actor(
     e: &mut Engine,
     number: u32,
-    filter: u32,
+    filter: impl Into<Option<u32>>,
     conditions: bool,
     handler: fn(&mut Engine, &[u32]) -> Ret,
 ) -> u32 {
+    let filter = filter.into();
     const ENTRY_SIZE: u32 = 0x10;
     let entry = ENTRY_POINT_TABLE + number * ENTRY_SIZE;
     e.map(entry, ENTRY_SIZE);
     e.mem.set_u32(entry, 0x0105_0000);
-    e.mem.set_u8(entry + 4, 2);
+    let filters = if filter.is_some() { 2u8 } else { 1 };
+    e.mem.set_u8(entry + 4, filters);
     e.mem.set_u8(entry + 0xc, 1);
     e.map(FUNCTION_ARGUMENT_COUNTS, 0x10);
     e.mem.set_u8(FUNCTION_ARGUMENT_COUNTS + 4, 1);
@@ -28,8 +30,10 @@ pub(super) fn actor(
         e.mem.set_u32(perk_vtable + slot, target);
     }
     e.register_double(0x0650_0100, move |e, a| {
-        assert_eq!(a[1], 2);
-        assert_eq!(e.mem.u32(a[2] + 4), filter);
+        assert_eq!(a[1], u32::from(filters));
+        if let Some(filter) = filter {
+            assert_eq!(e.mem.u32(a[2] + 4), filter);
+        }
         conditions.into_ret()
     });
     e.register(0x0650_0104, |_, _| 2u32.into_ret());

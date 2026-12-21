@@ -263,7 +263,16 @@ fn add_limb_velocity(e: &mut Engine, bound_owner: u32, node: u32, locals: [u32; 
         0x0045_bb20,
         dispatch::math::times(e, Ptr::new(direction), Ptr::new(velocity), factor)
     );
-    e.call(0x0062_b8d0, &args![node, velocity, 0u32]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_b8d0,
+        crate::env::velocity::change_linear(
+            e,
+            crate::word_as(node),
+            crate::word_as(velocity),
+            false
+        )
+    );
 }
 
 /// The flags of [`limb_piece`]: hide only (the model of the body part instead of a clone), the
@@ -345,7 +354,12 @@ fn piece_in_frame(
         0x00ec_43fb,
         crt::rtti::rt_dyn_cast(e, form, 0, CAST_SOURCE, CAST_TARGET, 0)
     );
-    let humanoid = cast != 0 && e.call(0x005f_bf20, &args![cast]).bool();
+    let humanoid = cast != 0
+        && engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_bf20,
+            crate::forms::creature::is_humanoid(e, crate::word_as(cast))
+        );
     if humanoid || e.vcall(this, 0x218, &args![]).bool() {
         let setting = typed_call!(
             game_update::FAMILY,

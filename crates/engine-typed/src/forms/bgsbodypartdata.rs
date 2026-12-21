@@ -100,9 +100,6 @@ const FORM_SET_EDITOR_ID_SLOT: u32 = 0x134;
 const FORM_LOAD_OBJECT_BOUND_SLOT: u32 = 0xe0;
 const FORM_SLOT_128: u32 = 0x128;
 const FORM_SET_ALTERED_SLOT: u32 = 0xc8;
-/// `TESFile::GetChunkData_ov3` (Xbox PDB): `thiscall` (file, buffer, size).
-/// `TESModel::LoadModelChunk` (Xbox PDB), `cdecl` (model, file).
-const MODEL_LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 /// The `index`-th child getters of the limb functions (`thiscall` (container, index), `0043b4a0`
 /// for hiding, `0045bc00` for showing) and the child count (`thiscall`, `0043b480`).
 const CHILD_AT_FOR_HIDE: u32 = 0x0043_b4a0;
@@ -459,7 +456,15 @@ pub fn bgs_body_part_data_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             CHUNK_MODL | CHUNK_MODT => {
                 let model = component(object, MODEL);
-                e.call(MODEL_LOAD_MODEL_CHUNK, &args![model, file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_92d0,
+                    crate::forms::models::load_model(
+                        e,
+                        crate::word_as(model),
+                        crate::word_as(file)
+                    )
+                );
             }
             _ => {}
         }

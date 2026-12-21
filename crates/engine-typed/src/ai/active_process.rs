@@ -1,4 +1,5 @@
 //! Runtime AI packages, perception and state transitions for active actors.
+
 use super::actor_magic::node_value as list_item;
 use super::actor_magic::node_value as node_item;
 use super::actor_p3::copy_vector as copy_point;
@@ -473,14 +474,9 @@ const CALL_FOR_HELP_RADIUS_SETTING: u32 = 0x011c_dbec;
 const CHECK_TO_TALK_FIRST_SETTING: u32 = 0x011c_d328;
 const CHECK_TO_TALK_SECOND_SETTING: u32 = 0x011c_d038;
 const CLEAR_TALK_TO_LIST_SETTING: u32 = 0x011c_dcd8;
-const COLLECTOR_CONSTRUCTOR: u32 = 0x0062_d350;
-const COLLECTOR_DESTRUCTOR: u32 = 0x0062_d4b0;
-const COLLECTOR_ENTRY: u32 = 0x0062_e150;
-const COLLECTOR_RESET: u32 = 0x0062_d310;
 const COMBAT_MANAGER_POINTER: u32 = 0x011f_1958;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
 const COVER_REQUEST_FLOAT: u32 = 0x0102_36e0;
-const CREATURE_INIT_DEFAULT_WORN: u32 = 0x005f_9e00;
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 const DATA_HANDLER_GLOBAL: u32 = 0x011c_3f2c;
 const DATA_HANDLER_POINTER: u32 = 0x011c_3f2c;
@@ -491,7 +487,6 @@ const DEFAULT_POINT: u32 = 0x011f_426c;
 const DEFAULT_TALK_DISTANCE: u32 = 0x0102_226c;
 const DEGREES_SETTING: u32 = 0x011c_da1c;
 const DEGREES_TO_RADIANS: u32 = 0x0102_3128;
-const DELETE_ATTACHED_ARROWS: u32 = 0x008c_ddd0;
 const DETECTED_ACTOR_LIST: u32 = 0x25c;
 const DETECTION_CHECK_DEAD_TALK: u32 = 0x2c6;
 const DETECTION_CLOSE_DISTANCE: u32 = 0x0101_1590;
@@ -555,7 +550,6 @@ const EXTRA_GET_CONTAINER_CHANGES: u32 = 0x0041_8520;
 const EXTRA_GET_PLAYER_CRIME_LIST: u32 = 0x0041_cf00;
 const FACE_DATA_SLOT_0XD4: u32 = 0xd4;
 const FACE_DATA_SLOT_0XD8: u32 = 0xd8;
-const FADER_GET_ALPHA: u32 = 0x0070_14e0;
 const FADER_MANAGER: u32 = 0x011d_8804;
 const FADE_CLOCK: u32 = 0x011f_6394;
 const FIND_SPECIAL_IDLE_TO_PLAY: u32 = 0x008f_f0b0;
@@ -778,7 +772,6 @@ const PROCESS_PURSUE_TIMER: u32 = 0xd8;
 const PROCESS_REFRESH_FLAG_18A: u32 = 0x0080_ced0;
 const PROCESS_RUN_ONCE_PACKAGE: u32 = 0xe4;
 const PROCESS_SAVED_ACQUIRE_OBJECT: u32 = 0x68;
-const PROCESS_SCRIPT_START_HOUR: u32 = 0x0062_1b00;
 const PROCESS_SHOTS_FIRED: u32 = 0x2c0;
 const PROCESS_SHOTS_TO_FIRE: u32 = 0x2c2;
 const PROCESS_SHOULD_RUN_COMBAT_DETECTION: u32 = 0x008f_fd10;
@@ -1664,9 +1657,17 @@ fn acquire_take_next_object(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, 
     } else if e.vcall(a, ACTOR_SLOT_0X21C, &args![]).bool() {
         let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, actor));
         if form != 0 {
-            e.call(
-                CREATURE_INIT_DEFAULT_WORN,
-                &args![form, actor, first_flag, second_flag, 1u32],
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005f_9e00,
+                crate::forms::creature::init_default_worn(
+                    e,
+                    crate::word_as(form),
+                    crate::word_as(actor),
+                    crate::word_as(first_flag),
+                    crate::word_as(second_flag),
+                    crate::word_as(1u32)
+                )
             );
         }
     }
@@ -4596,8 +4597,8 @@ fn door_search(e: &mut Engine, actor: Ptr, slot: u32) -> u32 {
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x0062_c250, crate::dispatch::math::compose(e, crate::word_as(transform), crate::word_as(composed), crate::word_as(rotation)));
         let phantom = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_df20, crate::cell_refs::reference_streams::bhk_shape_phantom_set_transform(e, crate::word_as(phantom), crate::word_as(composed)));
-        e.call(COLLECTOR_CONSTRUCTOR, &args![collector]);
-        e.call(COLLECTOR_RESET, &args![collector]);
+        engine_core::typed_call!(crate::env::FAMILY, 0x0062_d350, crate::env::trap::construct_all_pairs(e, crate::word_as(collector)));
+        engine_core::typed_call!(crate::env::FAMILY, 0x0062_d310, crate::env::trap::reset_all_pairs(e, crate::word_as(collector)));
         let phantom = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
         engine_core::typed_call!(crate::havok::FAMILY, 0x0062_3150, crate::havok::decal_caster::target_pointer_slot(e, crate::word_as(phantom), crate::word_as(collector)));
         let array = engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_3f40, crate::extra_data::records::plane_center(e, crate::word_as(collector)));
@@ -4607,7 +4608,7 @@ fn door_search(e: &mut Engine, actor: Ptr, slot: u32) -> u32 {
         let mut index = 0;
         while index < count {
             let array = engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_3f40, crate::extra_data::records::plane_center(e, crate::word_as(collector)));
-            let entry = e.call(COLLECTOR_ENTRY, &args![array, index as u32]).u32();
+            let entry = engine_core::typed_call!(crate::env::FAMILY, 0x0062_e150, crate::env::trap::element_address(e, crate::word_as(array), crate::word_as(index as u32)));
             let body = e.mem.u32(entry + 8);
             let object = engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_fa90, crate::havok::world::scene_object_of(e, crate::word_as(body)));
             let reference = engine_core::typed_call!(crate::scene::FAMILY, 0x0056_f930, crate::scene::helpers::reference_for_3d(e, crate::word_as(object)));
@@ -4621,7 +4622,7 @@ fn door_search(e: &mut Engine, actor: Ptr, slot: u32) -> u32 {
             }
             index += 1;
         }
-        e.call(COLLECTOR_DESTRUCTOR, &args![collector]);
+        engine_core::typed_call!(crate::env::FAMILY, 0x0062_d4b0, crate::env::trap::destroy_all_pairs(e, crate::word_as(collector)));
         door
     })
 }
@@ -5966,15 +5967,17 @@ fn escort_run(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, wait_flag: u32
                         let form =
                             typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, actor));
                         if form != 0 {
-                            e.call(
-                                CREATURE_INIT_DEFAULT_WORN,
-                                &args![
-                                    form,
-                                    actor,
-                                    u32::from(first_flag),
-                                    u32::from(second_flag),
-                                    1u32
-                                ],
+                            engine_core::typed_call!(
+                                crate::forms::FAMILY,
+                                0x005f_9e00,
+                                crate::forms::creature::init_default_worn(
+                                    e,
+                                    crate::word_as(form),
+                                    crate::word_as(actor),
+                                    crate::word_as(u32::from(first_flag)),
+                                    crate::word_as(u32::from(second_flag)),
+                                    crate::word_as(1u32)
+                                )
                             );
                         }
                     }
@@ -13853,7 +13856,11 @@ pub fn process_create_follow(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr)
         process + 4
     };
     let hour = engine_core::typed_call!(crate::save::FAMILY, 0x0086_7da0, crate::save::calendar::calendar_get_hour(e, engine_core::Ptr::new(0x011d_e7b8)); registers 0x011d_e7b8u32).f64();
-    let package_hour = e.call(0x0062_1b00, &args![package_slot]).f64();
+    let package_hour = f64::from(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_1b00,
+        crate::havok::decal_caster::float_at_10(e, crate::word_as(package_slot))
+    ));
     let difference = crate::native::to_float(hour - package_hour);
     let wrapped = engine_core::typed_call!(
         crate::pathing::FAMILY,
@@ -14993,7 +15000,7 @@ pub fn run_detection(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, delta: 
         crate::scene::containers::list_clear(e, crate::word_as(process + DETECTION_LIST_B))
     );
     let fader = e.global::<u32>(FADER_MANAGER);
-    let alpha = e.call(FADER_GET_ALPHA, &args![fader, 1u32]).f64();
+    let alpha = engine_core::typed_call!(crate::interface::FAMILY,0x0070_14e0,crate::interface::faders::alpha(e,engine_core::Ptr::new(fader),1i32); registers fader, 1u32).f64();
 
     if alpha > e.global::<f64>(ZERO_DOUBLE) {
         return;
@@ -16424,7 +16431,11 @@ pub fn process_travel(
             }
         }
         if e.mem.i16(process + PROCESS_SHOTS_FIRED) != 0 {
-            e.call(DELETE_ATTACHED_ARROWS, &args![location_ref, 1u32]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x008c_ddd0,
+                crate::ai::attached_arrows::delete_attached(e, crate::word_as(location_ref), true)
+            );
             e.mem.set_i16(process + PROCESS_SHOTS_FIRED, 0);
             e.mem.set_i16(process + PROCESS_SHOTS_TO_FIRE, -1);
         }
@@ -17294,7 +17305,7 @@ pub fn process_activate(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, flag
     let a = actor.addr();
     let flag = flag != 0;
     let fader = e.global::<u32>(FADER_MANAGER);
-    if e.call(FADER_GET_ALPHA, &args![fader, 1u32]).f64() > 0.0 {
+    if engine_core::typed_call!(crate::interface::FAMILY,0x0070_14e0,crate::interface::faders::alpha(e,engine_core::Ptr::new(fader),1i32); registers fader, 1u32).f64() > 0.0 {
         return false;
     }
     if e.vcall(process, SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() != 4
@@ -19557,7 +19568,11 @@ pub fn update(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
             0x0086_7da0,
             crate::save::calendar::calendar_get_hour(e, crate::word_as(CALENDAR_INSTANCE))
         );
-        let start = e.call(PROCESS_SCRIPT_START_HOUR, &args![process + 4]).f32();
+        let start = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_1b00,
+            crate::havok::decal_caster::float_at_10(e, crate::word_as(process + 4))
+        );
         let elapsed = crate::native::to_float(engine_core::typed_call!(crate::pathing::FAMILY, 0x0040_8840, crate::pathing::point::abs(e, crate::word_as(hour - start)); registers hour - start).f64());
         let elapsed =
             crate::native::to_float(f64::from(elapsed) * e.global::<f64>(SCRIPT_END_TIME_SCALE));
@@ -20514,9 +20529,17 @@ pub fn escort_one_hour(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, _unus
                         let form =
                             typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, actor));
                         if form != 0 {
-                            e.call(
-                                CREATURE_INIT_DEFAULT_WORN,
-                                &args![form, actor, 1u32, second_flag, 1u32],
+                            engine_core::typed_call!(
+                                crate::forms::FAMILY,
+                                0x005f_9e00,
+                                crate::forms::creature::init_default_worn(
+                                    e,
+                                    crate::word_as(form),
+                                    crate::word_as(actor),
+                                    crate::word_as(1u32),
+                                    crate::word_as(second_flag),
+                                    crate::word_as(1u32)
+                                )
                             );
                         }
                     }
@@ -21353,7 +21376,11 @@ pub fn update_process(e: &mut Engine, this: Ptr, actor: Ptr, delta: f32) {
                 0x0086_7da0,
                 crate::save::calendar::calendar_get_hour(e, crate::word_as(ACTIONS_CALENDAR))
             );
-            let processed = e.call(0x0062_1b00, &args![base + 4]).f32();
+            let processed = engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_1b00,
+                crate::havok::decal_caster::float_at_10(e, crate::word_as(base + 4))
+            );
             let difference = crate::native::to_float(f64::from(hour) - f64::from(processed));
             let wrapped = engine_core::typed_call!(
                 crate::pathing::FAMILY,
@@ -26129,7 +26156,11 @@ pub fn process_guard_wait_to_attack(e: &mut Engine, this: Ptr, actor: u32, state
     let mut attack = inner;
     let mut warn = false;
     if !inner {
-        let elapsed = e.call(0x0062_1b00, &args![state]).f64();
+        let elapsed = f64::from(engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_1b00,
+            crate::havok::decal_caster::float_at_10(e, crate::word_as(state))
+        ));
         if f64::from(setting_float(e, 0x011c_d5fc)) <= elapsed {
             let package = e.vcall(base, 0x27c, &args![]).u32();
             let warnings = if package != 0 {

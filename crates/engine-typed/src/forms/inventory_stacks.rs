@@ -1,3 +1,4 @@
+use engine_core::args;
 use engine_core::prelude::*;
 use engine_core::types::NiTMap;
 
@@ -18,12 +19,10 @@ crate::image! {
         0x10 count_dirty: bool,
     }
 }
-const BIPED_FILLS_SLOT: u32 = 0x0048_0af0;
 const BUFFER_WORD_20_SET: u32 = 0x0050_f9c0;
 const BUFFER_WORD_24_SET: u32 = 0x0070_37c0;
 const CALC_ARMOR_RATING: u32 = 0x0064_6360;
 const CONTAINER_HAS_FORM: u32 = 0x0048_1eb0;
-const CONTAINER_OBJECT_ATTACH_EXTRA: u32 = 0x0040_ea20;
 const CONTAINER_OBJECT_LIST: u32 = 0x0071_7e50;
 const CONTAINER_SCALE_COUNTS: u32 = 0x0048_2090;
 const DEFAULT_ROTATION: u32 = 0x011f_426c;
@@ -36,14 +35,11 @@ const FORMAT_BUFFER: u32 = 0x0040_6d00;
 const FORMAT_COUNT_NAME: u32 = 0x0101_c178;
 const FORMAT_NAME: u32 = 0x0101_2058;
 const FORMAT_PATH: u32 = 0x0101_dcc4;
-const FORMAT_STRING: u32 = 0x0040_6f60;
 const FORM_EXCLUDED_SLOT: u32 = 0x94;
 const FORM_NAME_SLOT: u32 = 0x130;
 const FORM_TYPE_LEVELED_ITEM: u32 = 0x34;
 const FORM_TYPE_WEAPON: u32 = 0x28;
 const GAME_DATA_MANAGER_GLOBAL: u32 = 0x011c_3f2c;
-const GET_FORM_AS_BIPED_MODEL: u32 = 0x0048_0db0;
-const GET_FORM_AS_HEALTH_FORM: u32 = 0x0048_72e0;
 const HALF_DOUBLE: u32 = 0x0101_1588;
 const ICON_DIRECTORY: u32 = 0x0102_07c0;
 const INVENTORY_CHANGES_GET_OBJECT_IN_LIST: u32 = 0x004b_fba0;
@@ -105,10 +101,7 @@ fn announce_removed_item(e: &mut Engine, form: u32, extra: u32) {
                 crate::forms::methods::tes_full_name_get_full_name(e, crate::word_as(form))
             )
             .addr();
-            e.call(
-                FORMAT_STRING,
-                &args![text_object, FORMAT_COUNT_NAME, count, name, suffix, plural],
-            );
+            engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text_object, FORMAT_COUNT_NAME, count, name, suffix, plural]); words text_object, FORMAT_COUNT_NAME, count, name, suffix, plural);
         } else {
             let plural = e
                 .call(STRING_OBJECT_TO_CHARS, &args![MESSAGE_WORD_ONE])
@@ -119,10 +112,7 @@ fn announce_removed_item(e: &mut Engine, form: u32, extra: u32) {
                 crate::forms::methods::tes_full_name_get_full_name(e, crate::word_as(form))
             )
             .addr();
-            e.call(
-                FORMAT_STRING,
-                &args![text_object, FORMAT_NAME, name, plural],
-            );
+            engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text_object, FORMAT_NAME, name, plural]); words text_object, FORMAT_NAME, name, plural);
         }
         let player = e.global::<u32>(PLAYER_GLOBAL);
         let icon = engine_core::typed_call!(
@@ -699,7 +689,12 @@ fn skipped_by_item_filter(e: &mut Engine, form: u32) -> bool {
     if e.vcall(form, FORM_EXCLUDED_SLOT, &args![]).bool() {
         return true;
     }
-    let biped = e.call(GET_FORM_AS_BIPED_MODEL, &args![form]).u32();
+    let biped = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_0db0,
+        crate::forms::biped::model_of(e, crate::word_as(form))
+    )
+    .addr();
     if biped != 0
         && !engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -2202,11 +2197,25 @@ pub fn worn_item_at_slot(
                         } else {
                             let form =
                                 typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
-                            let biped = e.call(GET_FORM_AS_BIPED_MODEL, &args![form]).u32();
+                            let biped = engine_core::typed_call!(
+                                crate::forms::FAMILY,
+                                0x0048_0db0,
+                                crate::forms::biped::model_of(e, crate::word_as(form))
+                            )
+                            .addr();
                             if slot < 0 || (slot > 1 && slot != 10) {
                                 if biped != 0
-                                    && e.call(BIPED_FILLS_SLOT, &args![biped, slot, 0u32, 0u32])
-                                        .bool()
+                                    && engine_core::typed_call!(
+                                        crate::forms::FAMILY,
+                                        0x0048_0af0,
+                                        crate::forms::biped::fills_slot(
+                                            e,
+                                            crate::word_as(biped),
+                                            crate::word_as(slot),
+                                            crate::word_as(0u32),
+                                            crate::word_as(0u32)
+                                        )
+                                    )
                                 {
                                     found = true;
                                 }
@@ -2218,8 +2227,17 @@ pub fn worn_item_at_slot(
                                 );
                                 let list = engine_core::typed_call!(crate::forms::FAMILY, 0x0047_5020, crate::forms::bgsbipedmodellist::bgs_biped_model_list_get_form_as_biped_model_list(e, crate::word_as(form))).addr();
                                 if biped != 0
-                                    && e.call(BIPED_FILLS_SLOT, &args![biped, slot, 0u32, list])
-                                        .bool()
+                                    && engine_core::typed_call!(
+                                        crate::forms::FAMILY,
+                                        0x0048_0af0,
+                                        crate::forms::biped::fills_slot(
+                                            e,
+                                            crate::word_as(biped),
+                                            crate::word_as(slot),
+                                            crate::word_as(0u32),
+                                            crate::word_as(list)
+                                        )
+                                    )
                                 {
                                     found = true;
                                 }
@@ -3129,11 +3147,16 @@ pub fn convert_container_objects(e: &mut Engine, this: Ptr<InventoryChanges>) {
             let extra = new_extra_list(e);
             let count = e.mem.u16(object) as u32;
             engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(extra), crate::word_as(count)); words extra, count);
-            let health_form = e.call(GET_FORM_AS_HEALTH_FORM, &args![form]).u32();
+            let health_form = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_72e0,
+                crate::forms::record_loaders::health_component(e, crate::word_as(form))
+            );
             let third = e.mem.u32(object + 8);
-            e.call(
-                CONTAINER_OBJECT_ATTACH_EXTRA,
-                &args![third, extra, health_form],
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0040_ea20,
+                crate::forms::shared_queries::apply_item_extra(e, third, extra, health_form)
             );
             let item = new_item_change(e, form, 0);
             let list = e.mem.u32(item);

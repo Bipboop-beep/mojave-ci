@@ -192,6 +192,7 @@ fn branch_setup(e: &mut Engine, case: u32) -> (u32, u32) {
 fn geometry_create_branches() {
     Diff::new(entry!(0x0066_7470, tree_geometry::create_branches(Ptr<_>)))
         .trees()
+        .goes_by_address(&[0x005c_a4f0])
         .goes_by_address(&[0x0096_a610, 0x0096_ae90])
         .goes_by_address(&[0x00bb_33c0, 0x00bb_3070])
         .goes_by_address(&[0x00a7_5dc0])
@@ -253,6 +254,7 @@ fn geometry_create_branches_reaches_its_branches() {
 fn geometry_create_branches_floats() {
     Diff::new(entry!(0x0066_7470, tree_geometry::create_branches(Ptr<_>)))
         .trees()
+        .goes_by_address(&[0x005c_a4f0])
         .goes_by_address(&[0x0096_a610, 0x0096_ae90])
         .goes_by_address(&[0x00bb_33c0, 0x00bb_3070])
         .goes_by_address(&[0x00a7_5dc0])
@@ -623,15 +625,11 @@ pub fn billboard_callees(e: &mut Engine, case: u32, kind: u32) {
     if case == NO_ALPHA {
         stand_in(e, 0x0043_91c0, 1, |_, _| Ret::default());
     }
-    if case != NO_BILLBOARD_DATA {
-        stand_in(e, CREATE_BILLBOARD_DATA, 2, |e, a| {
-            let data = object(e, 0x50, 1);
-            e.mem.set_u32(a[2], data);
-            Ret::default()
-        });
-    } else {
+    if case == NO_BILLBOARD_DATA {
         e.map(0, 0x1000);
-        stand_in(e, CREATE_BILLBOARD_DATA, 2, |_, _| Ret::default());
+        stand_in(e, SHAPE_DATA_CONSTRUCT, 10, |_, _| Ret::default());
+    } else {
+        constructor(e, SHAPE_DATA_CONSTRUCT, 10, 0x58);
     }
     for (at, logged) in [
         (0x0043_9410, 2),
@@ -694,7 +692,7 @@ fn geometry_create_billboard() {
     .goes_by_address(&[0x00aa_13e0])
     .expect_stops(|case| case.word(0) == NO_ALPHA)
     .goes_by_address(&[0x0043_9410, 0x0044_1130, 0x00e7_4120])
-    .goes_by_address(&[0x00a7_4480])
+    .goes_by_address(&[0x00a7_4480, 0x00a7_b630, 0x006e_5cc0])
     .run()
     .assert_same();
 }

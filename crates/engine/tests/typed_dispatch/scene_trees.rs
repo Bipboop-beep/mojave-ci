@@ -1395,6 +1395,7 @@ fn trees_model_map_base_drop() {
             e.mem.set_u32(map + 8, table);
             vec![map]
         })
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }

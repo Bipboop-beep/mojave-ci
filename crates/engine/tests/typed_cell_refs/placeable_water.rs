@@ -126,7 +126,6 @@ const TLS_GET_VALUE: u32 = 0x00fd_f044;
 const BASE_IS_CELL_WATER: u32 = 0x0045_2440;
 const COPY_VECTOR4: u32 = 0x004a_3f10;
 
-const QUATERNION_NEW: u32 = 0x0062_40d0;
 const QUATERNION_FROM_NODE: u32 = 0x0056_1500;
 const QUATERNION_FROM_ROTATION: u32 = 0x00a6_df40;
 const UNSET_WATER: u32 = 0x0102_31b0;
@@ -320,9 +319,7 @@ fn stand_ins(e: &mut Engine) {
         nothing,
     );
     e.register(BASE_IS_CELL_WATER, |e, _| ret(e.mem.u32(IS_CELL_WATER)));
-    for addr in [QUATERNION_NEW, BSX_FLAGS_NEW] {
-        e.register(addr, construct);
-    }
+    e.register(BSX_FLAGS_NEW, construct);
     e.register(WORLD_OBJECT_BASE_NEW, |e, a| {
         e.mem.set_u32(a[0], WORLD_OBJECT_BASE_NEW);
         ret(a[0])

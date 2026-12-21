@@ -1,11 +1,12 @@
 //! Impact sets, destructible stages, weather and race records.
+
 use super::inventory_stacks::float_to_int;
 use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::types::{NiPoint3, NiTMap};
 use engine_core::x87::{fistp_chop, fistp_chop64};
 
-fn truncate_low_word(value: f64) -> u32 {
+pub(super) fn truncate_low_word(value: f64) -> u32 {
     let [lo, mid_low, mid_high, hi, ..] = fistp_chop64(value).to_le_bytes();
     u32::from_le_bytes([lo, mid_low, mid_high, hi])
 }
@@ -425,7 +426,6 @@ const HUNDRED: u32 = 0x0101_7a40;
 const HUNDRED_DOUBLE: u32 = 0x0101_7a40;
 const HUNDRED_FLOAT: u32 = 0x0101_6410;
 const ICON: u32 = 0x5C;
-const IMPACT_MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 const INIT_ITEM_REFERENCES: [(u32, u32, u32); 6] = [
     // Male and female voice types (`.?AVBGSVoiceType@@`).
     (0x4fc, 0x0118_6318, 0x0104_b818),
@@ -492,7 +492,6 @@ const MINUS_ONE: u32 = 0x0101_2054;
 const MODEL: u32 = 0x3C;
 const MODEL_GET_MODEL_SLOT: u32 = 0x14;
 const MODEL_LOADER: u32 = 0x011c_3b3c;
-const MODEL_TEXTURE_SWAP_INIT_ITEM: u32 = 0x0048aa80;
 const MORPHER_CONTROLLER_CLASS: u32 = 0x011f_3728;
 const NAME_LENGTH: u32 = 0x0047_4cb0;
 const NOTIFIED_OBJECT: u32 = 0x011e_0e80;
@@ -588,7 +587,6 @@ const SAVED_MOD_MODELS: [(u32, [u8; 4], [u8; 4]); 7] = [
 const SCABBARD_NAME: u32 = 0x0101_fa04;
 const SCOPE_MODEL: u32 = 0x1E8;
 const SCRIPTABLE_FORM: u32 = 0x68;
-const SCRIPTABLE_FORM_SAVE: u32 = 0x0048_cca0;
 const SETTING_ARROW_GRAVITY_BASE: u32 = 0x011c_f044;
 const SETTING_ARROW_GRAVITY_MULT: u32 = 0x011c_ec88;
 const SETTING_ARROW_WEAK_GRAVITY: u32 = 0x011c_fdf0;
@@ -622,7 +620,6 @@ const SETTING_UNAIMED_SPREAD_PENALTY: u32 = 0x011c_edd0;
 const SETTING_WALKING_SPREAD_PENALTY: u32 = 0x011c_f654;
 const SETTING_WEAP_STRENGTH_REQ_PENALTY: u32 = 0x011c_e534;
 const SETTING_WOBBLE_TO_SKILL_CONVERSION: u32 = 0x011c_f7f8;
-const SET_FLOAT_AT_0X10: u32 = 0x0062_1b20;
 const SHELL_CASING_MODEL: u32 = 0x1D0;
 const SHELL_CASING_NODE_NAME: u32 = 0x0102_cb00;
 const SLOTS: u32 = 0x1c;
@@ -685,8 +682,6 @@ const WEATHER_CHUNK_ONAM: u32 = 0x4d41_4e4f;
 const WEATHER_CHUNK_PNAM: u32 = 0x4d41_4e50;
 const WEATHER_CHUNK_SNAM: u32 = 0x4d41_4e53;
 const WEATHER_LIST_COUNT: u32 = 0x005a_e380;
-const WEATHER_LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
-const WEATHER_LOAD_TEXTURE_CHUNK: u32 = 0x0048_e3d0;
 const WEATHER_LOG: u32 = 0x005b_5e40;
 const WEATHER_TYPE_TES_FORM: u32 = 0x0118_3028;
 const WORLD_MODEL: u32 = 0x200;
@@ -1646,7 +1641,17 @@ fn load_stage_chunk(e: &mut Engine, file: Ptr, data: Ptr<DestructibleObjectData>
                     let version = engine_core::typed_call!(crate::magic::FAMILY, 0x0040_3570, crate::magic::alchemy_item::form_version(e, crate::word_as(file)); registers file).u32() & 0xffff;
                     let stage = stage_at(e, data, index as u32);
                     let model = e.get(stage, DestructibleObjectStage::pReplacementModel);
-                    e.call(0x0048_a7b0, &args![model, buffer, size, version]);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_a7b0,
+                        crate::forms::texture_swaps::unpack(
+                            e,
+                            crate::word_as(model),
+                            crate::word_as(buffer),
+                            crate::word_as(size),
+                            crate::word_as(version)
+                        )
+                    );
                 }
                 _ => {}
             }
@@ -4243,7 +4248,15 @@ pub fn bgs_destructible_object_form_init_item(
         let stage = stage_at(e, data, index);
         let model = e.get(stage, DestructibleObjectStage::pReplacementModel);
         if !model.is_null() {
-            e.call(0x0048_aa80, &args![model, owner]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_aa80,
+                crate::forms::texture_swaps::resolve(
+                    e,
+                    crate::word_as(model),
+                    crate::word_as(owner)
+                )
+            );
         }
         index += 1;
     }
@@ -5326,7 +5339,15 @@ pub fn set_item_values(e: &mut Engine, object: Ptr, value: f32) {
     )
     .addr();
     while item != 0 {
-        e.call(SET_FLOAT_AT_0X10, &args![item, value]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_1b20,
+            crate::havok::decal_caster::set_float_at_10(
+                e,
+                crate::word_as(item),
+                crate::word_as(value)
+            )
+        );
         item = engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x004a_8a90,
@@ -5598,7 +5619,11 @@ pub fn tes_object_weap_init_item(e: &mut Engine, this: Ptr<TesObjectWeap>) {
             Ptr::new(weapon)
         )
     );
-    e.call(MODEL_TEXTURE_SWAP_INIT_ITEM, &args![weapon + MODEL, weapon]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_aa80,
+        super::texture_swaps::resolve(e, Ptr::new(weapon + MODEL), Ptr::new(weapon))
+    );
     {
         let arg0 = weapon + REPAIR_ITEM_LIST;
         let arg1 = weapon;
@@ -5804,7 +5829,11 @@ pub fn tes_object_weap_save(e: &mut Engine, this: Ptr<TesObjectWeap>) {
             crate::word_as(tag(b"MICO"))
         )
     );
-    e.call(SCRIPTABLE_FORM_SAVE, &args![weapon + SCRIPTABLE_FORM]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cca0,
+        crate::forms::record_loaders::save_script(e, crate::word_as(weapon + SCRIPTABLE_FORM))
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0047_bd70,
@@ -6303,7 +6332,7 @@ pub fn tes_weather_load(e: &mut Engine, this: Ptr<TESWeather>, file: Ptr) -> boo
             }
             match chunk {
                 CHUNK_ANAM => {
-                    e.call(WEATHER_LOAD_TEXTURE_CHUNK, &args![base + 0x4c, file]);
+                    engine_core::typed_call!(crate::forms::FAMILY,0x0048_e3d0,crate::forms::record_loaders::load_texture(e,crate::word_as(base + 0x4c),crate::word_as(file)));
                 }
                 CHUNK_IAD_0..=0x4441_4906 => {
                     load_modifier(e, base, file, chunk - CHUNK_IAD_0, word);
@@ -6363,19 +6392,19 @@ pub fn tes_weather_load(e: &mut Engine, this: Ptr<TESWeather>, file: Ptr) -> boo
                     e.vcall(base, 0xe0, &args![file]);
                 }
                 WEATHER_CHUNK_MODL => {
-                    e.call(WEATHER_LOAD_MODEL_CHUNK, &args![base + 0xc8, file]);
+                    engine_core::typed_call!(crate::forms::FAMILY,0x0048_92d0,crate::forms::models::load_model(e,crate::word_as(base + 0xc8),crate::word_as(file)));
                 }
                 CHUNK_BNAM => {
-                    e.call(WEATHER_LOAD_TEXTURE_CHUNK, &args![base + 0x58, file]);
+                    engine_core::typed_call!(crate::forms::FAMILY,0x0048_e3d0,crate::forms::record_loaders::load_texture(e,crate::word_as(base + 0x58),crate::word_as(file)));
                 }
                 WEATHER_CHUNK_CNAM => {
-                    e.call(WEATHER_LOAD_TEXTURE_CHUNK, &args![base + 0x40, file]);
+                    engine_core::typed_call!(crate::forms::FAMILY,0x0048_e3d0,crate::forms::record_loaders::load_texture(e,crate::word_as(base + 0x40),crate::word_as(file)));
                 }
                 WEATHER_CHUNK_DNAM => {
-                    e.call(WEATHER_LOAD_TEXTURE_CHUNK, &args![base + 0x34, file]);
+                    engine_core::typed_call!(crate::forms::FAMILY,0x0048_e3d0,crate::forms::record_loaders::load_texture(e,crate::word_as(base + 0x34),crate::word_as(file)));
                 }
                 WEATHER_CHUNK_ENAM => {
-                    e.call(WEATHER_LOAD_TEXTURE_CHUNK, &args![base + 0x64, file]);
+                    engine_core::typed_call!(crate::forms::FAMILY,0x0048_e3d0,crate::forms::record_loaders::load_texture(e,crate::word_as(base + 0x64),crate::word_as(file)));
                 }
                 WEATHER_CHUNK_FNAM => {
                     let mut count = 6u32;
@@ -6537,10 +6566,11 @@ pub fn tes_weather_save(e: &mut Engine, this: Ptr<TESWeather>) {
         0x0048_55a0,
         crate::forms::tesform::start_form(e, crate::word_as(this))
     );
-    {
-        let parameters = args![Ptr::<()>::new(base.wrapping_add(0x18))];
-        e.inline_helper().call(0x0058_2040, &parameters);
-    };
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0058_2040,
+        crate::forms::image_modifier::save_weather_modifiers(e, Ptr::new(base.wrapping_add(0x18)))
+    );
     let tags = [
         WEATHER_CHUNK_DNAM,
         WEATHER_CHUNK_CNAM,
@@ -7601,7 +7631,11 @@ pub fn impact_swap_init_item(e: &mut Engine, this: Ptr, form: u32) {
                 index = index.wrapping_add(1);
             }
         });
-        e.call(IMPACT_MAP_REMOVE_ALL, &args![map]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0043_8af0,
+            crate::forms::shared_queries::clear_buckets(e, crate::word_as(map))
+        );
         for index in 0..count {
             let entry = block.wrapping_add(index.wrapping_mul(12));
             let old = resolve_impact_data(e, form, entry + 4, MESSAGE_NO_OLD_DATA);
@@ -7813,8 +7847,16 @@ pub fn tes_race_init_item(e: &mut Engine, this: Ptr) {
             }
         });
     }
-    e.call(0x0048_d400, &args![base + 0x2c, this]);
-    e.call(0x0048_bc30, &args![base + 0x40, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_d400,
+        crate::forms::spell_lists::resolve(e, crate::word_as(base + 0x2c), crate::word_as(this))
+    );
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_bc30,
+        crate::forms::reactions::resolve(e, Ptr::new(base + 0x40), this)
+    );
     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
 }
 

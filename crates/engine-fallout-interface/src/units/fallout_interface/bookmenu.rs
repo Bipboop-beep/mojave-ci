@@ -269,7 +269,7 @@ pub fn book_menu_attach_tile_by_id(e: &mut Engine, this: Ptr<BookMenu>, id: i32,
 
 /// `0073b020` on the interface manager: the low word of what it leaves (`EAX`).
 fn interface_offset(e: &mut Engine, interface: u32) -> i32 {
-    fn_0073b020(e, Ptr::new(interface)) as u32 as i32
+    e.inline_helper().call(0x0073_b020, &args![interface]).i32()
 }
 
 // Translated from 0073afd0 (decompiled, FalloutNV.exe 1.4.0.525)

@@ -726,6 +726,7 @@ fn slots_from_008019d0() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00fb_33f0, components::initialize_globals_2()))
+        .goes_by_address(&[0x0044_f570])
         .family(&DISPATCH)
         .with_paths(
             &[&[

@@ -1504,6 +1504,7 @@ fn tes_response_get_audio_filename_paths() {
         actor_forms::tes_response_get_audio_filename(Ptr, u32, u32, u32, Ptr)
     ))
     .family(&LEAVES)
+    .goes_by_address(&[0x0040_6f60])
     .with_paths(
         &[
             &[Arguments(&[Sample(0), Zero, Bits(1), Bits(1), Sample(4)])],
@@ -1694,14 +1695,19 @@ fn tes_use_item_package_data_save_game_paths() {
         0x0067_b000,
         actor_forms::tes_use_item_package_data_save_game(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0067_fb60])
     .with_paths(
         &[
             &[
                 Arguments(&[At(0), Sample(1)]),
                 Region(0, 8),
-                Set32(Member(0, 4), Bits(1)),
-                Answer(0x0086_5e50, &[Sample(3)]),
-                Answer(0x0067_fb60, &[Sample(4)]),
+                Region(2, 12),
+                Set32(Member(0, 4), At(2)),
+                Answer(
+                    0x0086_5e50,
+                    &[Sample(3), Sample(21), Sample(22), Sample(23)],
+                ),
+                Set32(Member(2, 0), Bits(5)),
             ],
             &[
                 Arguments(&[At(0), Sample(1)]),
@@ -1931,14 +1937,19 @@ fn tes_follow_package_data_save_game_paths() {
         0x0067_bf40,
         actor_forms::tes_follow_package_data_save_game(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0067_fb60])
     .with_paths(
         &[
             &[
                 Arguments(&[At(0), Sample(1)]),
                 Region(0, 8),
-                Set32(Member(0, 4), Bits(1)),
-                Answer(0x0086_5e50, &[Sample(2), Sample(4)]),
-                Answer(0x0067_fb60, &[Sample(5)]),
+                Region(2, 12),
+                Set32(Member(0, 4), At(2)),
+                Answer(
+                    0x0086_5e50,
+                    &[Sample(2), Sample(4), Sample(21), Sample(22), Sample(23)],
+                ),
+                Set32(Member(2, 0), Bits(5)),
             ],
             &[
                 Arguments(&[At(0), Sample(1)]),

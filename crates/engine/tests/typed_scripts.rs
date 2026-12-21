@@ -2444,6 +2444,7 @@ fn script_commands_p4_show_quest_targets() {
         e.mem.set_u32(player + 8, head);
         c4_args(e, 0x40)
     })
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }
@@ -2655,7 +2656,7 @@ fn script_commands_p4_null_condition_commands() {
 #[test]
 fn script_commands_p4_quest_log_commands() {
     Diff::new(entry!(0x005c_bbb0, commands::c::fn_005cbbb0(commands::ScriptArgs) -> bool))
-        .goes_by_address(&[0x0068_15c0, 0x0072_6070, 0x008d_8520])
+        .goes_by_address(&[0x0060_d8f0, 0x0068_15c0, 0x0072_6070, 0x008d_8520])
         .goes_by_address(&[
             0x0040_3d30,
             0x0040_3df0,
@@ -2725,7 +2726,7 @@ fn script_commands_p4_quest_log_commands() {
         .assert_same();
     // The walk ends at a node without data.
     Diff::new(entry!(0x005c_bdb0, commands::c::fn_005cbdb0(commands::ScriptArgs) -> bool))
-        .goes_by_address(&[0x0068_15c0, 0x0072_6070, 0x008d_8520])
+        .goes_by_address(&[0x0060_d8f0, 0x0068_15c0, 0x0072_6070, 0x008d_8520])
         .goes_by_address(&[0x0046_ffb0, 0x0096_a2d0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
@@ -3694,6 +3695,7 @@ fn script_commands_p4_worn_items() {
             c4_parse(e, case.word(2) != 0, &[9]);
             c4_args(e, actor)
         })
+        .goes_by_address(&[0x005f_9e00])
         .run()
         .assert_same();
 }
@@ -3862,7 +3864,7 @@ fn scripts_script_variable_swaps_its_words() {
         run_manager::swap_script_variable(Ptr<_>)
     ))
     .family(&scripts::SCRIPTS)
-    .goes_by_address(&[0x0040_1080])
+    .goes_by_address(&[0x0040_1080, 0x0047_17f0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         swap_doubles(e);
@@ -3883,7 +3885,7 @@ fn scripts_script_variable_load_reads_slsd() {
         run_manager::script_variable_load(Ptr<_>, Ptr<_>)
     ))
     .family(&scripts::SCRIPTS)
-    .goes_by_address(&[0x0040_1080])
+    .goes_by_address(&[0x0040_1080, 0x0047_17f0])
     .goes_by_address(&[0x0040_1680])
     .goes_by_address(&[0x0047_26b0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -4614,6 +4616,7 @@ fn condition_nodes(e: &mut Engine, items: &[u32]) -> u32 {
 fn scripts_condition_saves_every_item() {
     Diff::new(entry!(0x00680910, condition::condition_save(Ptr<_>)))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x0068_2270])
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_1460, 0x0041_3f40, 0x0048_5990])
         .goes_by_address(&[0x0040_1500])
@@ -4786,6 +4789,7 @@ fn scripts_condition_initializes_every_item() {
         condition::condition_init_item(Ptr<_>, u32)
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x0068_1fb0])
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0041_3f40])
     .goes_by_address(&[0x005e_b680])
@@ -5059,6 +5063,7 @@ fn scripts_condition_is_true_ov2_groups_and_filters() {
 fn scripts_condition_item_saves_a_swapped_copy() {
     Diff::new(entry!(0x00681840, condition::condition_item_save(Ptr<_>)))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x0068_2270, 0x0068_22a0])
         .family(&leaf::LEAVES)
         .goes_by_address(&[
             0x0040_1080,
@@ -5162,6 +5167,7 @@ fn scripts_condition_item_resolves_its_reference_and_global() {
         condition::condition_item_init_item(Ptr<_>, u32)
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x0068_1fb0])
     .family(&leaf::LEAVES)
     .goes_by_address(&[
         0x0040_1170,
@@ -5347,6 +5353,7 @@ fn scripts_stage_item_load_reads_each_chunk_kind() {
         0x0040_1020,
         0x0040_1030,
         0x0040_1080,
+        0x0047_17f0,
         0x0040_1460,
         0x0040_3d30,
         0x0041_4220,
@@ -5725,6 +5732,7 @@ fn scripts_quest_data_bit_4() {
 #[test]
 fn scripts_quest_saves_its_components_and_lists() {
     Diff::new(entry!(0x0060cd60, quest_state::tes_quest_save(Ptr<_>)))
+        .goes_by_address(&[0x0048_cca0])
         .family(&scripts::SCRIPTS)
         .family(&leaf::LEAVES)
         .goes_by_address(&[
@@ -5836,7 +5844,8 @@ fn scripts_quest_load_reads_each_chunk_kind() {
         script_form_tables(e);
         let quest = quest_world(e, 0x7400_0048);
         let chunks: Vec<(u32, Vec<u8>)> = match case.word(0) {
-            0 => vec![(0x1111, vec![])],
+            0 => vec![(0x1111, vec![]),
+    ],
             1 => vec![(0x4449_4445, vec![1, 2, 3]), (0x1111, vec![])],
             2 => vec![(0x444e_424f, vec![]), (0x1111, vec![])],
             3 => vec![(0x4952_4353, vec![1, 2, 3, 4]), (0x1111, vec![])],

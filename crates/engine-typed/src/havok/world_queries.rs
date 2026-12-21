@@ -1,4 +1,5 @@
 //! World update queues, collision queries and character proxy motion.
+
 use super::agents::profile_record;
 use super::blend_controller::leave_scope;
 use super::components::component_memory_router as memory_router;
@@ -300,7 +301,6 @@ const ROOT_CD_POINT_SIZE: u32 = 0x70;
 const ROUTER_NAME: u32 = 0x010c_53c4;
 const SAME_POINT_DISTANCE: u32 = 0x0101_e2bc;
 const SCOPE_WORD: u32 = 0x2b4;
-const SET_FILTER_INFO: u32 = 0x0062_6cb0;
 const SLOT_GET_HK_WORLD: u32 = 0x94;
 const SOLVER_TIME_STEP: u32 = 0x010c_42e8;
 const STEP_CARRY: u32 = 0x0126_77b0;
@@ -4606,7 +4606,15 @@ pub fn set_filter_layer(e: &mut Engine, object: Ptr, value: u32) {
                     0
                 };
                 let word = ((current ^ value) & 0x7f) ^ current;
-                e.call(SET_FILTER_INFO, &args![wrapper, word]);
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x0062_6cb0,
+                    crate::havok::melee_casters::apply_filter(
+                        e,
+                        crate::word_as(wrapper),
+                        crate::word_as(word)
+                    )
+                );
             }
         }
     }

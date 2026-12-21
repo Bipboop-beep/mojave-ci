@@ -793,7 +793,6 @@ const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// `ActorValueOwner::GetClampedActorValue` (`0066ef20`, `RET 4`) and
 /// `GamePlayFormulas::GetBarterMultipliers` (`00649050`, cdecl, three words).
 const GET_CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
-const GET_BARTER_MULTIPLIERS: u32 = 0x0064_9050;
 /// `InterfaceManager::PlayMenuSound` (`00717280`, cdecl) and `Interface::PlayMenuSound`
 /// (`00706f30`, cdecl).
 const MANAGER_PLAY_MENU_SOUND: u32 = 0x0071_7280;
@@ -1310,7 +1309,16 @@ fn finish_barter_create(
             &args![player.wrapping_add(0xa4), 0x20u32],
         )
         .u32();
-    e.call(GET_BARTER_MULTIPLIERS, &args![value, me + 0x94, me + 0x98]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x00649050,
+        crate::forms::forms_016::game_play_formulas_get_barter_multipliers(
+            e,
+            crate::word_as(value),
+            crate::word_as(me + 0x94),
+            crate::word_as(me + 0x98)
+        )
+    );
     e.call(MANAGER_PLAY_MENU_SOUND, &args![0x24u32]);
     let me = barter_menu(e).addr();
     engine_core::typed_call!(
@@ -2156,7 +2164,12 @@ pub fn barter_menu_do_leave(e: &mut Engine, this: Ptr<BarterMenu>, _unused_1: u3
 /// 0x29 their tests (`0047bcf0`, `004c94d0`). Returns the object, the biped form, the
 /// cast form and the two typed objects in the exe's order of evaluation.
 fn first_pass_inputs(e: &mut Engine, item: u32, object: u32) -> (u32, u32, u32, u32) {
-    let biped = e.call(AS_BIPED_MODEL, &args![object]).u32();
+    let biped = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_0db0,
+        crate::forms::biped::model_of(e, crate::word_as(object))
+    )
+    .addr();
     let cast = e
         .call(
             RT_DYNAMIC_CAST,

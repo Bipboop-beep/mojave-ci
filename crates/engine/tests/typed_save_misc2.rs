@@ -261,6 +261,7 @@ fn misc_small_00846be0_destroys_the_registry() {
             let this = e.mem.alloc(0x24);
             vec![this]
         })
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -603,6 +604,7 @@ fn calendar_00867970_formats_the_date_string() {
         let result = e.mem.alloc(8);
         vec![calendar, result]
     })
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }
@@ -626,6 +628,7 @@ fn calendar_00867970_defaults_without_globals() {
         let result = e.mem.alloc(8);
         vec![calendar, result]
     })
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }
@@ -2659,6 +2662,7 @@ fn initial_0084f330_loads_the_initial_data() {
         0x0084f330,
         initial_data::bgs_save_load_initial_data_load_initial_data(Ptr, Ptr, u32) -> u32
     ))
+    .goes_by_address(&[0x0063_ef00])
     .goes_by_address(&[
         0x0084_e700,
         0x0084_f860,

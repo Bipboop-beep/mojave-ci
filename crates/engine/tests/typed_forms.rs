@@ -223,15 +223,13 @@ const HANDLER_NO_IDS: u32 = 0x620;
 const HANDLER_NEXT_ID: u32 = 0x208;
 
 /// Every callee answered by a word of its own.
-const ANSWERED: [u32; 68] = [
+const ANSWERED: [u32; 66] = [
     0x0047_0470, // the source file list's destructor
     0x0046_ffb0, // and its wrapper
     0x0048_6b80, // the form array's remove
     0x0047_0140, // its add
-    0x0043_8af0, // a map's clear
     0x0040_5430, // a map's remove
     0x0084_4700, // a map's set
-    0x0085_5220, // remove a change by form ID
     0x0084_a7c0, // BGSSaveLoadGame's change removal
     0x0084_a690, // its add-change
     0x0084_a780, // and that one's sibling
@@ -314,29 +312,36 @@ fn register_answer(e: &mut Engine, address: u32) {
     e.register_double(address, move |e, _| ret(e.mem.u32(source)));
 }
 
-/// The component the collection's fill (`0047c070`) puts in slot 0 and its vtable's stand-ins:
-/// `InitializeDataComponent`, `ClearDataComponent` and `CopyComponent` answer 0,
-/// `CompareComponent` the word set for [`COMPONENTS_COMPARE`].
-const FILL_COMPONENT: u32 = 0x0300_5000;
-const FILL_COMPONENT_VTABLE: u32 = 0x0300_5010;
-const FILL_COMPONENT_SLOTS: u32 = 0x00ff_5000;
+/// The base component's vtable stand-ins: `InitializeDataComponent`, `ClearDataComponent` and
+/// `CopyComponent` answer 0, `CompareComponent` the word set for [`COMPONENTS_COMPARE`].
+const COMPONENT_SLOTS: u32 = 0x00ff_5000;
 
-/// The collection's fill: the one component in slot 0 (the walks over the collection are native,
-/// so they reach it through its vtable), answering the fill's word.
-fn fill_with_component(e: &mut Engine) {
-    let slots: Vec<u32> = (0..4).map(|i| FILL_COMPONENT_SLOTS + 0x10 * i).collect();
-    for (i, slot) in slots.iter().enumerate() {
-        e.mem.set_u32(FILL_COMPONENT_VTABLE + 4 * i as u32, *slot);
+/// Registers the base-component methods the real collection fill reaches and returns their slots.
+fn component_methods(e: &mut Engine) -> [u32; 4] {
+    let slots = [
+        COMPONENT_SLOTS,
+        COMPONENT_SLOTS + 0x10,
+        COMPONENT_SLOTS + 0x20,
+        COMPONENT_SLOTS + 0x30,
+    ];
+    e.map(ANSWERS, 0x1000);
+    for slot in &slots {
         e.register(*slot, |_, _| ret(0));
     }
     e.register(slots[3], |e, _| {
         ret(e.mem.u32(answer_at(COMPONENTS_COMPARE)))
     });
-    e.mem.set_u32(FILL_COMPONENT, FILL_COMPONENT_VTABLE);
-    e.register(0x0047_c070, |e, a| {
-        e.mem.set_u32(a[0], FILL_COMPONENT);
-        ret(e.mem.u32(answer_at(0x0047_c070)))
-    });
+    slots
+}
+
+/// A vtable of just those methods, for a test whose cast double does not read RTTI.
+fn component_vtable(e: &mut Engine) -> u32 {
+    let slots = component_methods(e);
+    let table = e.mem.alloc(0x10);
+    for (i, slot) in slots.into_iter().enumerate() {
+        e.mem.set_u32(table + 4 * i as u32, slot);
+    }
+    table
 }
 
 fn set_answer(e: &mut Engine, addr: u32, value: u32) {
@@ -459,10 +464,8 @@ fn world(e: &mut Engine) {
         0x0046_ffb0,
         0x0048_6b80,
         0x0047_0140,
-        0x0043_8af0,
         0x0040_5430,
         0x0084_4700,
-        0x0085_5220,
         0x0084_a7c0,
         0x0084_a690,
         0x0084_a780,
@@ -485,7 +488,9 @@ fn world(e: &mut Engine) {
     ] {
         register_answer(e, address);
     }
-    fill_with_component(e);
+    let component_slots = component_methods(e);
+    e.mem.set_u32(VTABLE + 4, component_slots[1]);
+    e.mem.set_u32(VTABLE + 0xc, component_slots[3]);
     e.register(ALLOCATE, |e, a| {
         if e.mem.u32(NEW_FAILS) != 0 {
             ret(0)
@@ -495,6 +500,7 @@ fn world(e: &mut Engine) {
     });
     e.register(OPERATOR_DELETE, |_, _| ret(0));
     Rtti::name_types(e, CAST_TYPES);
+    Rtti::name_types(e, FILL_CAST_TYPES);
     let mut records = Rtti::new(e, RECORDS, 0x100);
     let nothing = records.class(e, &[], &[]);
     Rtti::give(e, VTABLE, nothing);
@@ -627,6 +633,47 @@ const CAST_TYPES: &[u32] = &[
     ITEM_TYPES[1],
     ITEM_TYPES[2],
     ITEM_TYPES[3],
+];
+
+/// The target descriptors of the real component fill's 37 casts (`0047c070`).
+const FILL_CAST_TYPES: &[u32] = &[
+    0x0118_6cd4,
+    0x0118_6cb4,
+    0x0118_6c90,
+    0x0118_6c74,
+    0x0118_3978,
+    0x0118_6c58,
+    0x0118_38f8,
+    0x0118_39b4,
+    0x0118_3158,
+    0x0118_6c3c,
+    0x0118_3218,
+    0x0118_6c1c,
+    0x0118_31e8,
+    0x0118_6bfc,
+    0x0118_6bdc,
+    0x0118_6bc0,
+    0x0118_3254,
+    0x0118_6ba4,
+    0x0118_6b88,
+    0x0118_6b6c,
+    0x0118_3274,
+    0x0118_6b50,
+    0x0118_6b30,
+    0x0118_584c,
+    0x0118_6b14,
+    0x0118_68d4,
+    0x0118_6890,
+    0x0118_69f8,
+    0x0118_32ac,
+    0x0118_6a64,
+    0x0118_3290,
+    0x0118_68b0,
+    0x0118_6ae8,
+    0x0118_6ab0,
+    0x0118_3234,
+    0x0118_6a8c,
+    0x0118_32d4,
 ];
 
 /// The bytes of a vtable [`give_casts`] copies: the slots every test vtable has.
@@ -925,9 +972,9 @@ fn save_load_buffer(e: &mut Engine, first: u32) {
 
 fn registries(e: &mut Engine, map: bool, listed: u32, handler: bool, save_games: bool, form: u32) {
     if map {
-        let m = self::form(e, 0x7f, 0, 0);
+        let m = empty_form_map(e);
         e.mem.set_u32(FORM_MAP, m);
-        let names = self::form(e, 0x7f, 0, 0);
+        let names = empty_form_map(e);
         e.mem.set_u32(EDITOR_ID_MAP, names);
     }
     match listed {
@@ -988,6 +1035,8 @@ fn forms_cases(d: Diff) -> Diff {
         .family(&CRT)
         .goes_by_address(&[
             0x0085_3130,
+            0x0047_c540, // The collection clear is dispatch's; its own tests run it.
+            0x0047_c850, // Save availability is supplied by the form world.
             0x0084_4700,
             0x0040_5430,
             0x0040_2c40,
@@ -1189,7 +1238,7 @@ fn destroy_registries() {
             world(e);
             for (i, global) in [FORM_MAP, EDITOR_ID_MAP].into_iter().enumerate() {
                 if case.word(i) != 0 {
-                    let object = form(e, 0x7f, 0, i as u32);
+                    let object = empty_form_map(e);
                     e.mem.set_u32(global, object);
                 }
             }
@@ -2769,8 +2818,18 @@ fn detailed_string() {
             let buffer = e.mem.alloc(0x40);
             vec![form(e, 0x28, 0, 0x0100_0abc), buffer]
         })
+        .goes_by_address(&[0x0040_6f60])
         .run()
         .assert_same();
+}
+
+fn empty_form_map(e: &mut Engine) -> u32 {
+    let map = e.mem.alloc(0x10);
+    let buckets = e.mem.alloc(12);
+    e.mem.set_u32(map, VTABLE);
+    e.mem.set_u32(map + 4, 3);
+    e.mem.set_u32(map + 8, buckets);
+    map
 }
 
 /// A map destructor's cases: the release bit and others in `flags`.
@@ -2779,8 +2838,7 @@ fn map_object_cases(d: Diff) -> Diff {
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             world(e);
-            let m = form(e, 0x7f, 0, 0);
-            vec![m, case.word(0)]
+            vec![empty_form_map(e), case.word(0)]
         })
 }
 
@@ -2835,7 +2893,7 @@ fn form_map_destructor() {
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             world(e);
-            vec![form(e, 0x7f, 0, 0)]
+            vec![empty_form_map(e)]
         })
         .goes_by_address(&[0x00aa_10f0])
         .run()
@@ -2876,7 +2934,7 @@ fn string_map_destructor() {
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             world(e);
-            vec![form(e, 0x7f, 0, 0)]
+            vec![empty_form_map(e)]
         })
         .goes_by_address(NATIVES_BY_ADDRESS)
         .run()
@@ -3578,6 +3636,7 @@ fn abd_apply_template() {
         apply_template_world(e, [case.word(0), case.word(1), case.word(2), case.word(3)])
     })
     .goes_by_address(&[0x0046_2480])
+    .goes_by_address(&[0x0065_d3a0, 0x0065_e000, 0x0065_ded0, 0x0065_dfd0])
     .goes_by_address(&[0x00aa_5140])
     .run()
     .assert_same();
@@ -3806,6 +3865,7 @@ fn abd_create_template_actor_base() {
         vec![form(e, 0x2a, 0, 0x600), 0x4321]
     })
     .goes_by_address(&[0x0046_2480])
+    .goes_by_address(&[0x0065_d3a0, 0x0065_e000, 0x0065_ded0, 0x0065_dfd0])
     .run()
     .assert_same();
 }
@@ -4642,7 +4702,7 @@ fn float_answer<const I: u32>(e: &mut Engine, _: &[u32]) -> Ret {
     }
 }
 
-/// The actor base data world plus what the actor base reaches: the AI form's and spell list's
+/// The actor base data world plus what the actor base reaches: the AI form's
 /// functions, the save/load game's change tests, the combat formulas, the iterator's walk, the
 /// name's setter and the biped model form's members, all doubles; slots 0x22c and 0x468.
 fn ab_world(e: &mut Engine) {
@@ -4654,11 +4714,6 @@ fn ab_world(e: &mut Engine) {
     for address in [
         0x0084_a620,
         0x0084_a740,
-        0x0048_72e0,
-        0x0048_e040,
-        0x0048_d8f0,
-        0x0048_da20,
-        0x0048_dca0,
         0x0086_5e70,
         0x0096_bbc0,
         0x00ec_782f,
@@ -4739,6 +4794,15 @@ fn ab_cases(d: Diff) -> Diff {
         .ignore_calls(ABD_IN_PLACE)
         .goes_by_address(&[0x008d_f040])
         .ignore_calls(AB_IN_PLACE)
+        .goes_by_address(&[0x0082_5c00, 0x0040_8d60, 0x004f_d3e0])
+        .goes_by_address(&[
+            0x0048_d150,
+            0x0086_2110,
+            0x0047_0470,
+            0x0086_5f20,
+            0x0086_5ff0,
+            0x0086_5df0,
+        ])
         .goes_by_address(&[0x0056_5730, 0x0041_8520, 0x0041_21b0])
 }
 
@@ -4801,7 +4865,6 @@ fn ab_save_setup(e: &mut Engine, case: &engine_core::typed::diff::Case, named: b
     };
     e.mem.set_u8(save_load + SL_VERSION, version);
     e.mem.set_u32(save_load + SL_POSITION, STREAM);
-    set_answer(e, 0x0048_d8f0, 0x0011);
     a
 }
 
@@ -4871,6 +4934,9 @@ impl AbCases for Diff {
             .setup(|e, case| {
                 ab_world(e);
                 let a = actor_base_form(e, 0x2b, 0x1234_5678, 0x14, 0x11, case.word(1) != 0);
+                // Let the save buffer write both spell counts and their separators.
+                let mode = e.mem.alloc(16);
+                e.mem.set_u32(0x011d_e134, mode);
                 let buffer = e.mem.alloc(0x20);
                 e.mem.set_u32(buffer + SAVE_KIND_AT, case.word(0));
                 // `BGSLoadGameBuffer`'s data (+4), size (+8) and position (+0xc): the spell
@@ -5346,9 +5412,11 @@ fn ab_get_desirability() {
                 &[TYPE_TES_FORM],
                 &ITEM_TYPES.map(|target| (target, found)),
             );
-            const GET_HEALTH: u32 = 0x0048_72e0;
+            // The component is embedded at a different offset in each supported form.
+            for offset in [0x68, 0x94, 0xb0] {
+                e.mem.set_u32(item + offset, VTABLE);
+            }
             const READ_HEALTH: u32 = 0x10;
-            set_answer(e, GET_HEALTH, found);
             e.mem.set_u32(SLOT_ANSWERS + READ_HEALTH, case.word(2));
             e.mem.set_u32(0x0101_6410, 0x7fa0_0001);
             let this = [a, 0, a][case.word(3) as usize];
@@ -5394,6 +5462,7 @@ fn ab_save_to_buffer() {
         .goes_by_address(LOCKFREE_HELPERS)
         .ab_buffer()
         .goes_by_address(&[0x0086_5e50, 0x0086_5e70])
+        .goes_by_address(&[0x0042_8110, 0x0042_80f0])
         .run()
         .assert_same();
 }
@@ -5468,13 +5537,16 @@ fn ab_save_game_block_too_big() {
         .setup(|e, case| {
             let a = ab_save_setup(e, case, false);
             let past = case.word(4);
-            e.register_double(0x0048_da20, move |e, _| {
+            // Move the cursor just before the real numeric ID write advances it by four.
+            let spell = form(e, 0x14, 0, 0x1234);
+            e.mem.set_u32(a + 0x80, spell);
+            e.register_double(0x0057_4900, move |e, _| {
                 let save_load = e.mem.u32(SAVE_LOAD_GAME);
-                e.mem.set_u32(save_load + SL_POSITION, STREAM + 4 + past);
+                e.mem.set_u32(save_load + SL_POSITION, STREAM + past);
                 ret(0)
             });
-            e.map(STREAM + 0x1_0000, 0x1000);
-            vec![a, 0]
+            e.map(STREAM + 0xf000, 0x2000);
+            vec![a, 0x10]
         })
         .run()
         .assert_same();
@@ -6299,6 +6371,14 @@ fn ai_mark_changed() {
         .ai()
         // `TESActorBase::AddChange` and `TESForm::AddChange` run in some cases: their in-place bodies.
         .ignore_calls(AB_IN_PLACE)
+        .goes_by_address(&[
+            0x0048_d150,
+            0x0086_2110,
+            0x0047_0470,
+            0x0086_5f20,
+            0x0086_5ff0,
+            0x0086_5df0,
+        ])
         .ignore_calls(ABD_IN_PLACE)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[8, 0xffff_ffff])])
         .setup(|e, case| {
@@ -7013,6 +7093,14 @@ fn ai_mark_changed_goes_direct() {
         .goes_by_address(LOCKFREE_HELPERS)
         .ai()
         .ignore_calls(AB_IN_PLACE)
+        .goes_by_address(&[
+            0x0048_d150,
+            0x0086_2110,
+            0x0047_0470,
+            0x0086_5f20,
+            0x0086_5ff0,
+            0x0086_5df0,
+        ])
         .ignore_calls(ABD_IN_PLACE)
         .inputs(&[Input::Of(&[4, 5]), Input::Of(&[8, 0xffff_ffff])])
         .setup(|e, case| {
@@ -8207,7 +8295,7 @@ fn ob_clone_3d() {
     Diff::new(entry!(0x0050_ee50, object::bound_object_clone_3d(u32, u32, u8) -> u32))
         .goes_by_address(LOCKFREE_HELPERS)
         .ob()
-        .goes_by_address(&[0x00a5_c570, 0x0043_b480])
+        .goes_by_address(&[0x00a5_c570, 0x0043_b480, 0x0062_c3c0])
         .goes_by_address(&[0x0045_7ba0, 0x0057_15d0])
         .goes_by_address(&[0x0044_31f0, 0x0044_72a0, 0x0044_8a80, 0x009c_dae0])
         .goes_by_address(&[0x0044_4ed0, 0x0044_aed0])
@@ -9125,7 +9213,6 @@ fn package_world(e: &mut Engine) {
         0x005a_c750,
         0x0042_2690,
         0x0070_3c00,
-        0x0067_fbe0,
         0x005a_a420,
         0x007b_3fa0,
     ] {
@@ -10005,11 +10092,17 @@ fn pk_data_destruct() {
 /// A save game load's cases: the byte read (0: no object; 1 and 0x101: one; 0x100: none, its low
 /// byte clear) and whether the allocation fails.
 fn pk_load_cases(d: Diff) -> Diff {
+    // When allocation fails both versions still attempt to read into the null location.
     d.pk()
+        .expect_stops(|case| case.word(0) & 1 != 0 && case.word(1) != 0)
         .inputs(&[Input::Of(&[0, 1, 0x100, 0x101]), Input::Flag])
         .setup(|e, case| {
             package_world(e);
             e.mem.set_u32(READ_WORD, case.word(0));
+            e.register(0x0086_48e0, |e, a| {
+                e.mem.set_u32(a[1], 0x12345678);
+                ret(1)
+            });
             e.mem.set_u32(NEW_FAILS, case.word(1));
             vec![pk_block(e, 0x10, 2), 0x0101_0e00]
         })
@@ -10023,7 +10116,7 @@ fn pk_dialogue_load_game() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .pk_load()
-    .goes_by_address(&[0x0086_4980])
+    .goes_by_address(&[0x0086_48e0, 0x0086_4980])
     .run()
     .assert_same();
 }
@@ -10085,7 +10178,7 @@ fn pk_patrol_load_game() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .pk_load()
-    .goes_by_address(&[0x0086_4980])
+    .goes_by_address(&[0x0086_48e0, 0x0086_4980])
     .run()
     .assert_same();
 }
@@ -10767,6 +10860,7 @@ fn wv_vector_construct() {
             wv_world(e);
             vec![ob_garbage(e, 0x18)]
         })
+        .goes_by_address(&[0x0065_d3a0])
         .run()
         .assert_same();
 }
@@ -10776,6 +10870,7 @@ fn wv_vector_destruct() {
     Diff::new(entry!(0x0044_a040, word_vector::word_vector_destruct(u32)))
         .goes_by_address(LOCKFREE_HELPERS)
         .wv_vector()
+        .goes_by_address(&[0x0065_cfb0])
         .run()
         .assert_same();
 }
@@ -10785,6 +10880,7 @@ fn wv_vector_clear() {
     Diff::new(entry!(0x0044_a0a0, word_vector::word_vector_clear(u32) -> u32))
         .goes_by_address(LOCKFREE_HELPERS)
         .wv_vector()
+        .goes_by_address(&[0x0065_e000, 0x0065_ded0, 0x0065_dfd0])
         .run()
         .assert_same();
 }
@@ -10800,6 +10896,7 @@ fn wv_vector_begin() {
             let v = wv_vector(e, case.word(0));
             vec![v, ob_garbage(e, 8)]
         })
+        .goes_by_address(&[0x0065_e000])
         .run()
         .assert_same();
 }
@@ -10827,6 +10924,7 @@ fn wv_vector_erase() {
         let last = storage + 4 * case.word(2).min(count).max(case.word(1).min(count));
         vec![v, ob_garbage(e, 8), v, first, v, last]
     })
+    .goes_by_address(&[0x0065_ded0, 0x0065_dfd0])
     .run()
     .assert_same();
 }
@@ -11098,13 +11196,6 @@ fn pf_doubles(e: &mut Engine) {
     e.mem.set_u32(PF_DATA_VTABLE, PF_FN);
     e.register(PF_FN, |e, a| {
         e.mem.set_u32(a[0], 0x0dea_d000 | a[1]);
-        ret(a[0])
-    });
-    e.register(0x0067_f4d0, |e, a| {
-        for k in 0..3 {
-            let w = e.mem.u32(a[1] + 4 * k);
-            e.mem.set_u32(a[0] + 4 * k, w ^ a[2] ^ 0x0101);
-        }
         ret(a[0])
     });
     e.register(0x007b_3fa0, |e, a| {
@@ -12066,6 +12157,8 @@ fn pf_set_location() {
         .goes_by_address(LOCKFREE_HELPERS)
         .pf()
         .pf_packages_and_location()
+        .translation_calls_plainly(&[0x0067_f390])
+        .goes_by_address(&[0x0067_f390])
         .run()
         .assert_same();
 }
@@ -12076,6 +12169,8 @@ fn pf_set_second_location() {
         .goes_by_address(LOCKFREE_HELPERS)
         .pf_reads(&[0x0041_ca90])
         .pf_packages_and_location()
+        .translation_calls_plainly(&[0x0067_f390])
+        .goes_by_address(&[0x0067_f390])
         .run()
         .assert_same();
 }
@@ -12149,13 +12244,25 @@ fn pf_acquire_radius() {
     Diff::new(entry!(0x0067_28a0, package::acquire_radius(u32, u32, u32) -> bool))
         .goes_by_address(LOCKFREE_HELPERS)
         .pf_packages_and(PF_ARGUMENTS)
+        .goes_by_address(&[0x0067_f390])
         .ignore_calls(PL_IN_PLACE)
         .setup(|e, case| {
             pf_world(e);
             let p = pf_package(e, case.word(0), case.word(1));
             let radius = e.mem.alloc(4);
             e.mem.set_u32(radius, 0xcccc_cccc);
-            vec![p, case.word(2), radius]
+            // Type 3 resolves to the actor. Supply a real reference and base form.
+            let actor = if case.word(2) == 0 {
+                0
+            } else {
+                let actor = e.mem.alloc(0x24);
+                let base = e.mem.alloc(0x40);
+                e.mem
+                    .set_u8(base + 4, if case.word(2) == 1 { 0x15 } else { 0x2a });
+                e.mem.set_u32(actor + 0x20, base);
+                actor
+            };
+            vec![p, actor, radius]
         })
         .run()
         .assert_same();
@@ -12257,6 +12364,8 @@ fn pf_set_target() {
         .goes_by_address(LOCKFREE_HELPERS)
         .pf()
         .pf_packages_and_location()
+        .translation_calls_plainly(&[0x0067_f390])
+        .goes_by_address(&[0x0067_f390])
         .goes_by_address(&[0x007b_3fa0])
         .run()
         .assert_same();
@@ -12695,12 +12804,6 @@ fn pl_doubles(e: &mut Engine) {
     });
     e.register(0x0054_4c30, |e, a| ret(pl_word(e, a[0] + 0x34)));
     e.register(0x0054_4c60, |e, a| ret(pl_word(e, a[0] + 0x38)));
-    e.register(0x0067_f2a0, |e, a| {
-        ret(match e.mem.u8(a[0]) {
-            0 | 3 | 6 => pl_word(e, a[0] + 8),
-            _ => 0,
-        })
-    });
     e.register(0x0057_1600, |e, a| pl_float(pl_word(e, a[0] + 0x80)));
     const TELEPORT_LINK: u32 = 0x0041_8460;
     const HAS_LINK: u32 = 0x4d;
@@ -13090,6 +13193,18 @@ fn pl_case_actor(e: &mut Engine, kind: u32, seed: u32, some: bool) -> (PlPool, u
     } else {
         actor
     };
+    // Object and object-type locations acquire a reference through process slot 0x514.
+    let data = e.mem.u32(package + 0x28);
+    let second = if data == 0 { 0 } else { e.mem.u32(data + 4) };
+    if actor != 0
+        && second != 0
+        && matches!(e.mem.u8(second), 4 | 5)
+        && e.mem.u32(actor + 0x68) == 0
+    {
+        let process = e.mem.alloc(0x40);
+        e.mem.set_u32(process, PL_PROC_VT);
+        e.mem.set_u32(actor + 0x68, process);
+    }
     // The actors' processes run this package now and then.
     for r in [pool.refs[0], pool.refs[1], pool.refs[2]] {
         let process = e.mem.u32(r + 0x68);
@@ -13120,6 +13235,7 @@ impl PlCases for Diff {
             .family(&CELL_REFS)
             .ignore_calls(PL_IN_PLACE)
             .goes_by_address(PL_BY_ADDRESS)
+            .goes_by_address(&[0x0067_f390])
     }
     fn pl_caller(self) -> Diff {
         self.pl().ignore_calls(PL_OWN_IN_PLACE)
@@ -13437,7 +13553,7 @@ fn pl_subject_at_second_location() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .pl_caller()
-    .goes_by_address(&[0x0057_1600])
+    .goes_by_address(&[0x0057_1600, 0x0062_ddb0])
     .goes_by_address(&[0x0040_1170])
     .max_cases(4096)
     .inputs(&[
@@ -13517,7 +13633,7 @@ fn pl_target_at_location() {
     Diff::new(entry!(0x0067_73a0, package_place::target_at_location(u32, u32, i32) -> bool))
         .goes_by_address(LOCKFREE_HELPERS)
         .pl_actor_word(&[0, 15, 0xffff_ff00])
-        .goes_by_address(&[0x0057_1600])
+        .goes_by_address(&[0x0057_1600, 0x0062_ddb0])
         .goes_by_address(&[0x0040_1170])
         .run()
         .assert_same();
@@ -14068,12 +14184,6 @@ fn ps_world(e: &mut Engine, seed: u32) {
         e.mem.set_u32(a[0] + 4, p.wrapping_add(a[2]));
         ret(0)
     });
-    e.register(0x0067_fa00, ps_part::<0>);
-    e.register(0x0067_faa0, ps_part::<1>);
-    e.register(0x0067_fb20, ps_part::<2>);
-    e.register(0x0067_fb60, ps_part::<3>);
-    e.register(0x0067_fbe0, ps_part::<4>);
-    e.register(0x0067_fc50, ps_part::<5>);
     e.register(0x0086_5df0, |e, a| {
         e.mem.set_u32(a[0] + 4, e.mem.u32(a[0] + 4).wrapping_add(4));
         e.mem.set_u32(a[0] + 0xc, e.mem.u32(a[0] + 0xc) ^ a[1]);
@@ -14085,23 +14195,12 @@ fn ps_world(e: &mut Engine, seed: u32) {
         e.mem.set_u32(a[0] + 4, p.wrapping_add(4));
         ret(0)
     });
-    e.register(0x0067_f990, |e, a| ret(u32::from(e.mem.u8(a[0])) + 9));
     for slot in [0x14u32, 0x18, 0x1c] {
         e.mem.set_u32(PS_DATA_VT + slot, PS_FN + slot);
     }
     e.register(PS_FN + 0x14, ps_slot::<0x14>);
     e.register(PS_FN + 0x18, ps_slot::<0x18>);
     e.register(PS_FN + 0x1c, ps_slot::<0x1c>);
-}
-
-/// The location's `K`th save function: a mark in the object, the stream moved on.
-fn ps_part<const K: u32>(e: &mut Engine, a: &[u32]) -> Ret {
-    let buffer = a.get(1).copied().unwrap_or(0);
-    e.mem
-        .set_u32(a[0] + 8, 0x5a00_0000 | K << 8 | (buffer & 0xff));
-    let p = e.mem.u32(PS_SAVE + 0x14);
-    e.mem.set_u32(PS_SAVE + 0x14, p.wrapping_add(4));
-    ret(0)
 }
 
 /// The data object's slot `S`: a mark in the object.
@@ -14271,7 +14370,7 @@ fn ps_load_game() {
     Diff::new(entry!(0x0067_98c0, package_save::load_game(u32, u32)))
         .goes_by_address(LOCKFREE_HELPERS)
         .ps_buffer()
-        .goes_by_address(&[0x0086_4980])
+        .goes_by_address(&[0x0086_48e0, 0x0086_4980])
         .run()
         .assert_same();
 }
@@ -15014,7 +15113,7 @@ fn pr_copy() {
         .goes_by_address(LOCKFREE_HELPERS)
         .pr()
         .ignore_calls(PF_OWN_IN_PLACE)
-        .goes_by_address(&[0x0068_0a70])
+        .goes_by_address(&[0x0067_f390, 0x0068_0a70])
         .goes_by_address(&[0x007b_3fa0])
         .max_cases(2048)
         .inputs(&[
@@ -15551,7 +15650,6 @@ fn av_callees(e: &mut Engine) {
         0x0040_2c20,
         0x0040_1290,
         0x0043_8390,
-        0x0048_e3d0,
     ] {
         e.register(address, |_, _| Ret::default());
     }
@@ -16859,17 +16957,28 @@ fn caravan_deck_copy() {
     Diff::new(entry!(0x0059_bd50, caravan::deck_copy(Ptr, u32)))
         .family_with_doubles(&FORMS)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_1170, 0x0063_f7b0, 0x0072_6c60, 0x00ec_43fb])
+        .goes_by_address(&[
+            0x0040_1170,
+            0x0063_f7b0,
+            0x0072_6c60,
+            0x0047_c540,
+            0x00ec_43fb,
+        ])
         .inputs(&[Input::Of(&[0])])
         .ignore_calls(&[0x0047_c050])
         .setup(|e, _| {
             let this = caravan_deck(e);
             let source = caravan_deck(e);
+            let vtable = component_vtable(e);
+            e.mem.set_u32(this, vtable);
+            e.mem.set_u32(source, vtable);
             let list = caravan_list_block(e, 2);
             e.mem.set_u32(this + 0x24, list);
             let head = caravan_chain(e, &[0x11, 0x22]);
             e.mem.set_u32(source + 0x40, head);
-            e.register(0x00ec_43fb, |_, a| ret(a[0]));
+            e.register(0x00ec_43fb, |_, a| {
+                ret(if a[3] == 0x0118_643c { a[0] } else { 0 })
+            });
             e.register(0x0059_bb30, |e, a| ret(e.mem.u32(a[0] + 0x40)));
             // The insert fills the emptied list, so the next item takes the add branch.
             e.register(0x0072_6c60, |e, a| {
@@ -16879,7 +16988,6 @@ fn caravan_deck_copy() {
             e.register(0x005a_e3d0, |_, _| Ret::default());
             e.register(0x0040_1170, |_, _| ret(0x99));
             e.register(0x004f_15a0, |_, _| Ret::default());
-            e.register_double(0x0047_c070, |_, _| Ret::default());
             vec![this, source]
         })
         .run()
@@ -16891,7 +16999,7 @@ fn caravan_deck_compare() {
     Diff::new(entry!(0x0059_be50, caravan::deck_differs(Ptr, u32) -> bool))
         .family_with_doubles(&FORMS)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x00ec_43fb, 0x00ec_4835])
+        .goes_by_address(&[0x0047_c540, 0x00ec_43fb, 0x00ec_4835])
         .inputs(&[
             Input::Flag,
             Input::Of(&[2, 1]),
@@ -16910,6 +17018,9 @@ fn caravan_deck_compare() {
             ];
             let this = caravan_deck(e);
             let other = caravan_deck(e);
+            let vtable = component_vtable(e);
+            e.mem.set_u32(this, vtable);
+            e.mem.set_u32(other, vtable);
             // The third word decides whether the other deck's cards are in this one (`005f65d0`).
             let cards: &[u32] = if words[2] != 0 {
                 &[0x11, 0x22]
@@ -16921,11 +17032,14 @@ fn caravan_deck_compare() {
             let theirs = caravan_chain(e, &[0x11, 0x22]);
             e.mem.set_u32(other + 0x40, theirs);
             e.register_double(0x00ec_43fb, move |_, a| {
-                ret(if words[0] != 0 { 0 } else { a[0] })
+                ret(if words[0] != 0 || a[3] != 0x0118_643c {
+                    0
+                } else {
+                    a[0]
+                })
             });
             e.register(0x0059_bb30, |e, a| ret(e.mem.u32(a[0] + 0x40)));
             e.register_double(0x005a_e380, move |_, _| ret(words[1]));
-            e.register_double(0x0047_c070, |_, _| Ret::default());
             vec![this, other]
         })
         .run()
@@ -16933,9 +17047,9 @@ fn caravan_deck_compare() {
 }
 
 /// What the money's destructor (0059afc0) and its member and base destructors reach outside the
-/// forms family: the component base destructor, the string member's destructor, the swap list's
-/// clear and the model's forward.
-const CARAVAN_MONEY_LEAVES: [u32; 4] = [0x0048_3710, 0x0040_2c40, 0x0048_ade0, 0x0048_90e0];
+/// forms family: the component base destructor, the string member's destructor, and
+/// the model's forward.
+const CARAVAN_MONEY_LEAVES: [u32; 3] = [0x0048_3710, 0x0040_2c40, 0x0048_90e0];
 
 #[test]
 fn caravan_thunk_to_base_deleting_destructor() {
@@ -17444,7 +17558,13 @@ fn media_controller_update() {
         .family(&PATHING)
         .goes_by_address(NATIVES_BY_ADDRESS)
         .translation_calls_plainly(&[0x0059_5c80])
-        .goes_by_address(&[0x0040_13e0, 0x0045_3a70, 0x008b_8e90, 0x0096_9930])
+        .goes_by_address(&[
+            0x0040_13e0,
+            0x0045_3a70,
+            0x0063_d040,
+            0x008b_8e90,
+            0x0096_9930,
+        ])
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Of(&[0, 1]),
@@ -18067,7 +18187,6 @@ fn media_controller_copy() {
             );
             e.register(0x0047_0470, |_, _| Ret::default());
             e.register(0x005a_e3d0, |_, _| Ret::default());
-            e.register_double(0x0047_c070, |_, _| Ret::default());
             vec![this, other]
         })
         .run()
@@ -18433,12 +18552,12 @@ fn media_media_set_copy() {
             }
             e.mem.set_u32(other + 0x44, 7);
             e.mem.set_u32(other + 0xac, 2.0f32.to_bits());
+            e.mem.set_u32(this, VTABLE);
             e.mem.set_u32(other, VTABLE);
             give_casts(e, other, &[0x0118_3028], &[(0x0118_6168, other)]);
             e.register(0x0040_47f0, |_, _| Ret::default());
             e.register(0x0040_37f0, |_, _| Ret::default());
             e.register(0x007d_9ec0, |_, _| Ret::default());
-            e.register_double(0x0047_c070, |_, _| Ret::default());
             vec![this, other]
         })
         .run()
@@ -18511,6 +18630,7 @@ fn media_media_set_differs() {
                 .set_u32(other + 0xb0, 0.25f32.to_bits() ^ (case.word(1) << 31));
             e.mem.set_u8(other + 0xa8, case.word(2) as u8);
             e.mem.set_u32(this + 0xa8, 0);
+            e.mem.set_u32(this, VTABLE);
             e.mem.set_u32(other, VTABLE);
             give_casts(e, other, &[0x0118_3028], &[(0x0118_6168, other)]);
             e.register(0x0040_47f0, |_, _| Ret::default());
@@ -18700,7 +18820,6 @@ fn media_ammo_effect_copy_and_compare() {
                 &[0x0118_3028],
                 &[(0x0118_6474, if case.word(0) != 0 { 0 } else { source })],
             );
-            e.register_double(0x0047_c070, |_, _| Ret::default());
             vec![this, source]
         })
         .run()
@@ -18938,7 +19057,8 @@ fn ls_copy_and_compare() {
                 e,
                 source,
                 &[0x0118_3028],
-                &[(0x0118_6110, if case.word(0) != 0 { 0 } else { source })],
+                &[(0x0118_6110, if case.word(0) != 0 { 0 } else { source }),
+    ],
             );
             e.register_double(0x0047_c070, |_, _| Ret::default());
             vec![this, source]
@@ -19155,7 +19275,8 @@ fn ls_category_load_save_copy_compare() {
                 e,
                 source,
                 &[0x0118_3028],
-                &[(0x0118_6490, if case.word(0) != 0 { 0 } else { source })],
+                &[(0x0118_6490, if case.word(0) != 0 { 0 } else { source }),
+    ],
             );
             e.register_double(0x0047_c070, |_, _| Ret::default());
             vec![this, source]
@@ -19263,6 +19384,155 @@ mod plugin_loading;
 mod record_streams;
 #[path = "typed_forms/record_values.rs"]
 mod record_values;
+
+#[test]
+fn alchemy_item_forwards_list_membership() {
+    use engine_typed::forms::fallout_shared;
+    Diff::new(entry!(
+        0x0040_2990,
+        fallout_shared::set_item_listed(u32, u8)
+    ))
+    .forms()
+    .goes_by_address(LOCKFREE_HELPERS)
+    .goes_by_address(NATIVES_BY_ADDRESS)
+    .inputs(&[
+        Input::Of(&[0, 1, 255]),
+        Input::Of(&[0, 2, 0x4000]),
+        Input::Of(&[0, 1, 2]),
+    ])
+    .setup(|e, c| {
+        world(e);
+        let record = form(e, 0xc0, c.word(1), 0x14);
+        registries(e, false, c.word(2), false, false, record);
+        vec![record, c.word(0)]
+    })
+    .run()
+    .assert_same();
+}
+
+use engine_typed::forms::location_save;
+trait LocationCases {
+    fn location_cases(self) -> Diff;
+}
+impl LocationCases for Diff {
+    fn location_cases(self) -> Diff {
+        self.forms()
+            .goes_by_address(LOCKFREE_HELPERS)
+            .goes_by_address(&[0x0086_5e50, 0x0086_5df0, 0x0086_4980, 0x0086_48e0])
+            .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 0xff]), Input::Flag])
+            .max_cases(18)
+            .setup(|e, c| {
+                let kind = c.word(0);
+                ps_world(e, kind);
+                let location = e.mem.alloc(12);
+                let buffer = e.mem.alloc(0x40);
+                e.mem.set_u8(location, kind as u8);
+                e.mem.set_u32(location + 4, 0x80000001);
+                if c.word(1) != 0 {
+                    e.mem.set_u32(location + 8, e.mem.u32(LOOKUP_VALUE));
+                }
+                let stream = e.mem.u32(PS_SAVE + 0x14);
+                e.mem.set_u8(stream, kind as u8);
+                e.mem.set_u32(buffer + 4, kind);
+                e.register(0x0086_4980, |e, a| {
+                    let pos = e.mem.u32(a[0] + 4);
+                    if a[2] == 1 {
+                        e.mem.set_u8(a[1], pos as u8);
+                    } else {
+                        e.mem.set_u32(a[1], 0x81928374 ^ pos);
+                    }
+                    e.mem.set_u32(a[0] + 4, pos + a[2]);
+                    ret(0)
+                });
+                e.mem.set_u8(PL_STATE + 0x50, 0xff);
+                vec![location, buffer]
+            })
+    }
+}
+
+#[test]
+fn location_save_size() {
+    Diff::new(entry!(0x0067_f990,location_save::save_size(u32) -> u16))
+        .location_cases()
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn location_save_old() {
+    Diff::new(entry!(0x0067_fa00, location_save::save_old(u32)))
+        .location_cases()
+        .local_at(0x0085_7a10, 1, 4)
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn location_load_old() {
+    Diff::new(entry!(0x0067_faa0, location_save::load_old(u32)))
+        .location_cases()
+        .local_at(0x0085_7aa0, 1, 4)
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn location_after_load() {
+    Diff::new(entry!(0x0067_fb20, location_save::after_load(u32)))
+        .location_cases()
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn location_save_game() {
+    Diff::new(entry!(0x0067_fb60, location_save::save_game(u32, u32)))
+        .location_cases()
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn location_load_game() {
+    Diff::new(entry!(0x0067_fbe0, location_save::load_game(u32, u32)))
+        .location_cases()
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn location_init_load_game() {
+    Diff::new(entry!(
+        0x0067_fc50,
+        location_save::init_load_game(u32, engine_core::abi::Unread)
+    ))
+    .location_cases()
+    .run()
+    .assert_same();
+}
+
+#[path = "typed_forms/dialogue_selection.rs"]
+mod dialogue_selection;
+#[path = "typed_forms/reactions.rs"]
+mod reactions;
+#[path = "typed_forms/spell_lists.rs"]
+mod spell_lists;
+#[path = "typed_forms/topic_conversation.rs"]
+mod topic_conversation;
+#[path = "typed_forms/weather_lists.rs"]
+mod weather_lists;
+
+#[path = "typed_forms/recipe.rs"]
+mod recipe;
+
+#[path = "typed_forms/voice_paths.rs"]
+mod voice_paths;
+
+#[path = "typed_forms/save_manager.rs"]
+mod save_manager;
+
+#[path = "typed_forms/forms_016.rs"]
+mod forms_016;
 #[path = "typed_forms/unplaced_a_001.rs"]
 mod unplaced_a_001;
 #[path = "typed_forms/unplaced_a_006.rs"]

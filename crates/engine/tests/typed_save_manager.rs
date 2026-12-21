@@ -1079,6 +1079,7 @@ fn save_00850c20() {
 #[test]
 fn save_00850d60() {
     Diff::new(entry!(0x00850d60, save::manager_ops::fn_00850d60(Ptr)))
+        .goes_by_address(&[0x0070_0960])
         .goes_by_address(&[0x005f_5880])
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0044_8620])
@@ -1531,7 +1532,7 @@ fn save_008509f0() {
 fn save_00850a40() {
     Diff::new(entry!(0x00850a40, save::manager_ops::fn_00850a40(Ptr)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0045_3850])
+        .goes_by_address(&[SKY_UPDATE, 0x0045_3850])
         .setup(|e, _| {
             let manager = save_world(e);
             e.mem.set_u8(manager + 0x0f, 1);
@@ -1547,7 +1548,7 @@ fn save_00850a40() {
 fn save_00850a90() {
     Diff::new(entry!(0x00850a90, save::manager_ops::fn_00850a90(Ptr)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0045_3850, 0x0040_37f0])
+        .goes_by_address(&[SKY_UPDATE, 0x0045_3850, 0x0040_37f0])
         .goes_by_address(&[0x0040_48e0])
         .setup(|e, _| {
             let manager = save_world(e);
@@ -1925,7 +1926,7 @@ fn save_00851d90() {
         save::manager_ops::bgssaveloadmanager_update_queued_saves(Ptr)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0070_5ea0])
+    .goes_by_address(&[0x0070_1450, 0x0070_5ea0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         let manager = save_world(e);

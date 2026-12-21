@@ -723,6 +723,7 @@ const RECORD_CALLS: &[u32] = &[
     0x0047_0ca0,
     0x0047_1110,
     0x0047_1130,
+    0x0047_1400,
     0x0047_1840,
     0x0047_1850,
     0x0047_1870,
@@ -6088,6 +6089,7 @@ fn record_check_models() {
         0x0046_ddb0,
         plugin_loading::check_models(Ptr<TESDataHandler>, u8)
     ))
+    .goes_by_address(&[INSPECT_HAVOK_OBJECTS])
     .goes_by_address(RECORD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
@@ -6671,6 +6673,7 @@ fn record_generate_default_objects() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x0058_ea10, 0x005e_3600, 0x0090_5330])
+    .goes_by_address(&[CLIMATE_MAKE_DEFAULT, IMAGE_SPACE_MODIFIER_CONSTRUCT])
     .goes_by_address(RECORD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -6703,6 +6706,151 @@ fn record_remove_item_barter_container() {
         5 => prepare_barter_container_is_rebuilt_once_when_the_lists_run_out(e, 0),
         6 => prepare_barter_container_is_rebuilt_once_when_the_lists_run_out(e, 1),
         _ => unreachable!(),
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn master_size_stores_both_halves_returned_by_swap() {
+    Diff::new(entry!(
+        0x0047_17f0,
+        plugin_loading::swap_master_size(Ptr, u32)
+    ))
+    .inputs(&[Input::Word, Input::Word, Input::Flag])
+    .setup(|e, c| {
+        let at = e.mem.alloc(8);
+        e.mem.set_u32(at, c.word(0));
+        e.mem.set_u32(at + 4, c.word(1));
+        e.register_double(0x00ec_3bf0, |_, a| Ret {
+            eax: a[1].swap_bytes(),
+            edx: a[0].swap_bytes(),
+            ..Ret::default()
+        });
+        vec![at, c.word(2)]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn plugin_header_opens_rewinds_reads_masters_and_records_group_status() {
+    Diff::new(entry!(
+        0x0047_1400,
+        plugin_loading::load_plugin_header(Ptr<TESFile>) -> u32
+    ))
+    .goes_by_address(&[
+        0x0047_0bc0,
+        0x0047_0ca0,
+        0x0047_1f80,
+        0x0047_2890,
+        0x0040_1660,
+        0x0040_1680,
+        0x0047_26f0,
+        0x0047_31c0,
+        0x0047_2660,
+        0x0047_2150,
+        0x0046_4df0,
+        0x0047_0b90,
+        0x0090_5820,
+        0x0040_1000,
+        0x0040_37f0,
+        0x005a_6b10,
+        0x0047_17f0,
+        0x0047_1820,
+    ])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Flag])
+    .setup(|e, c| {
+        let mode = c.word(0);
+        let swap = c.word(1);
+        let file = e.mem.alloc(0x42c);
+        let stream = e.mem.alloc(4);
+        let table = e.mem.alloc(0x2c);
+        e.mem.set_u32(stream, table);
+        e.mem.set_u32(table + 0x28, 0x00ff_a000);
+        if mode == 2 {
+            e.mem.set_u32(file + 0x10, stream);
+        }
+        e.map(0x0118_7014, 4);
+        let tag = u32::from_le_bytes(*b"TES4");
+        e.mem.set_u32(0x0118_7014, tag);
+        if mode != 1 {
+            e.mem.set_u32(file + 0x240, tag);
+        }
+        e.mem.set_u32(file + 0x248, 0x81);
+        e.mem.set_u32(file + 0x3e8, 0x3e00_0012);
+        e.mem.set_u8(file + 0x40c, 7);
+        e.mem.set_u32(file + 0x258, u32::from_le_bytes(*b"HEDR"));
+        e.register_double(0x0047_0ca0, move |e, a| {
+            if mode != 0 {
+                e.mem.set_u32(a[0] + 0x10, stream);
+            }
+            ret(u32::from(mode != 0))
+        });
+        e.register_double(0x00ff_a000, |_, _| ret(0x1234));
+        for address in [
+            0x0047_0bc0,
+            0x0047_1f80,
+            0x0040_37f0,
+            0x005a_6b10,
+            0x0047_2150,
+        ] {
+            e.register_double(address, |_, _| Ret::default());
+        }
+        e.register_double(0x0047_2890, move |e, a| {
+            if a[2] == 12 {
+                e.mem
+                    .set_u32(a[1] + 8, if mode == 3 { 0x1234_5678 } else { 0x42 });
+            } else {
+                e.mem.set_u64(a[1], 0x0102_0304_0506_0708);
+            }
+            ret(1)
+        });
+        e.register_double(0x0040_1660, |_, _| ret(16));
+        e.register_double(0x0040_1680, move |_, _| ret(swap));
+        e.register_double(0x0040_1000, |e, a| ret(e.mem.alloc(a[0])));
+        e.register_double(0x0046_4df0, |_, a| ret(a[0] + 0x3ec));
+        e.register_double(0x0047_0b90, |_, a| ret(a[0] + 0x3f4));
+        e.register_double(0x0090_5820, |e, a| {
+            e.mem.set_u32(a[0], e.mem.u32(a[1]));
+            Ret::default()
+        });
+        e.register_double(0x0047_17f0, |e, a| {
+            e.mem.set_u64(a[0], e.mem.u64(a[0]).swap_bytes());
+            Ret::default()
+        });
+        let mut tags = [*b"CNAM", *b"SNAM", *b"MAST", *b"DATA", *b"XXXX"].into_iter();
+        e.register_double(0x0047_26f0, move |e, a| {
+            if let Some(tag) = tags.next() {
+                e.mem.set_u32(a[0] + 0x258, u32::from_le_bytes(tag));
+                ret(1)
+            } else {
+                ret(0)
+            }
+        });
+        e.register_double(0x0047_31c0, |e, a| {
+            e.mem.set_u8(a[0] + 0x40c, a[1] as u8);
+            Ret::default()
+        });
+        let mut kinds = [
+            1,
+            1,
+            3,
+            if mode == 4 {
+                0x102
+            } else if mode == 5 {
+                0
+            } else {
+                3
+            },
+        ]
+        .into_iter();
+        e.register_double(0x0047_2660, move |_, _| ret(kinds.next().unwrap()));
+        e.register_double(0x0047_1820, |e, a| {
+            e.mem.set_u8(a[0] + 0x298, a[1] as u8);
+            Ret::default()
+        });
+        vec![file]
     })
     .run()
     .assert_same();

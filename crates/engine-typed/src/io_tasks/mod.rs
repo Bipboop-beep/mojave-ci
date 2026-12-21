@@ -1050,7 +1050,16 @@ pub fn fn_00c3fce0(e: &mut Engine, this: Ptr) {
                 ))
                 .bool();
                 if found {
-                    e.call(0x0044_ac40, &args![this, e.mem.u32(task_out), 0u32]);
+                    engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0044_ac40,
+                        crate::cell_refs::queue::cancel_task(
+                            e,
+                            crate::word_as(this),
+                            crate::word_as(e.mem.u32(task_out)),
+                            crate::word_as(0u32)
+                        )
+                    );
                     found_any = true;
                 }
                 let task = e.mem.u32(task_out);

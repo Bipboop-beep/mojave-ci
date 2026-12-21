@@ -315,6 +315,7 @@ fn copy_float_vector() {
             };
             vec![target, source]
         })
+        .goes_by_address(&[0x0065_dc90])
         .run()
         .assert_same();
 }

@@ -297,12 +297,9 @@ fn callbacks_from_004a2cf0() {
     .assert_same();
     Diff::new(entry!(0x004a_4730, lifecycle::bgsdecalmanager_construct(Ptr, u32) -> Ptr))
         .family(&CELL_REFS)
-        .with_method(
-            &[Object(0x14), Word],
-            &[],
-            &[0x0062_e230, 0x0040_1050],
-            false,
-        )
+        .family(&engine_typed::env::ENV)
+        .family(&engine_typed::forms::FORMS)
+        .with_method(&[Object(0x14), Word], &[], &[0x0040_1050], false)
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -457,6 +454,7 @@ fn callbacks_from_004edc90() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0054_6890, lifecycle::tesobjectcell_construct(Ptr, u32, u32) -> Ptr))
+        .goes_by_address(&[0x0062_40d0])
         .family(&CELL_REFS)
         .with_method(&[Word, Word, Word], &[], &[0x0062_40d0], false)
         .run()

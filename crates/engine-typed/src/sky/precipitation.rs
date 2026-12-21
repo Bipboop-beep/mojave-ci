@@ -22,7 +22,7 @@ const PRECIPITATION_VTABLE: u32 = 0x0104_ed98;
 /// and the two tables of 512 `float`s (`011f52e0`, `011f4ae0`).
 const ANGLE_TABLE_DIVISOR: u32 = 0x011c_cb34;
 const ANGLE_TABLE_NUMERATOR: u32 = 0x0102_8338;
-const ANGLE_TABLE_FIRST: u32 = 0x011f_52e0;
+pub(super) const ANGLE_TABLE_FIRST: u32 = 0x011f_52e0;
 const ANGLE_TABLE_SECOND: u32 = 0x011f_4ae0;
 /// The `NiObject` base constructor (`00a5d3a0`) and the `NiAdditionalGeometryData` vtable.
 const ADDITIONAL_GEOMETRY_DATA_VTABLE: u32 = 0x0102_e274;
@@ -147,19 +147,23 @@ pub fn precipitation_flush_all(e: &mut Engine, this: Ptr<Precipitation>) {
     detach_root(e, this, 4);
 }
 
+pub(super) fn angle_index(e: &mut Engine, angle: f32, divisor_address: u32) -> u32 {
+    let divisor = x87_load32(e.global::<u32>(divisor_address));
+    let numerator: f64 = e.global(ANGLE_TABLE_NUMERATOR);
+    let scaled = x87_mul(x87_div(numerator, divisor), x87_m32(angle.to_bits()));
+    crt::low_word(typed_call!(
+        crt::FAMILY,
+        0x00ec_62c0,
+        crt::math::ftol2_sse(e, scaled)
+    )) & 0x1ff
+}
+
 // Typed from 00639730
 /// A table lookup of an angle. The index is `_ftol2(([01028338] / [011ccb34]) * angle) & 0x1ff`;
 /// the first out pointer gets the index's entry of the table at `011f52e0`, the second that of
 /// the table at `011f4ae0`.
 pub fn angle_tables(e: &mut Engine, angle: f32, first: Ptr, second: Ptr) {
-    let divisor = x87_load32(e.global::<u32>(ANGLE_TABLE_DIVISOR));
-    let numerator: f64 = e.global(ANGLE_TABLE_NUMERATOR);
-    let scaled = x87_mul(x87_div(numerator, divisor), x87_m32(angle.to_bits()));
-    let index = crt::low_word(typed_call!(
-        crt::FAMILY,
-        0x00ec_62c0,
-        crt::math::ftol2_sse(e, scaled)
-    )) & 0x1ff;
+    let index = angle_index(e, angle, ANGLE_TABLE_DIVISOR);
     let a = x87_quiet_bits(e.global::<u32>(ANGLE_TABLE_FIRST + 4 * index));
     e.mem.set_u32(first.addr(), a);
     let b = x87_quiet_bits(e.global::<u32>(ANGLE_TABLE_SECOND + 4 * index));

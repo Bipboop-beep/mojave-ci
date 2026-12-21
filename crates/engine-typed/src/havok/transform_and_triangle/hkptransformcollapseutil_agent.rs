@@ -555,7 +555,7 @@ impl Recursion {
         )
     }
 
-    /// The case of a shape with one child: the child collapses; when it changed, `rebuild`
+    /// The case of a shape with one child: the child collapses; when it changed, `rebuild_parent`
     /// `(collapsed child, shape)` makes the new shape that becomes the replacement. Either way
     /// the shape (new or old) then goes through `collapseTransformShape` and the reference
     /// taken for it goes again.
@@ -564,7 +564,7 @@ impl Recursion {
         e: &mut Engine,
         shape: u32,
         child: u32,
-        rebuild: fn(&mut Engine, u32, u32) -> u32,
+        rebuild_parent: fn(&mut Engine, u32, u32) -> u32,
     ) -> u32 {
         let collapsed = self.collapse(e, child);
         let current = if collapsed == child {
@@ -572,7 +572,7 @@ impl Recursion {
             add_reference(e, shape);
             shape
         } else {
-            let replacement = rebuild(e, collapsed, shape);
+            let replacement = rebuild_parent(e, collapsed, shape);
             remove_reference(e, collapsed);
             set_replacement(e, self.shared, shape, replacement);
             replacement

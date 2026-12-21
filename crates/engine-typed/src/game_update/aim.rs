@@ -74,7 +74,6 @@ const LISTS: u32 = 0x0071_7e50;
 const COUNT: u32 = 0x005b_e5c0;
 const PROCESS_TYPE: u32 = 0x0093_1850;
 const PICK_DATA_NEW: u32 = 0x004a_3c20;
-const FILTER_NEW: u32 = 0x0062_a190;
 const Z_ROTATION: u32 = 0x004a_0c90;
 const LOOKING: u32 = 0x0093_1d70;
 const PICK_FROM: u32 = 0x004a_3da0;
@@ -408,7 +407,16 @@ fn in_frame(e: &mut Engine, f: Frame, this: u32) {
         e.site(JIP_SET_PC_TARGET, &[this]);
     }
     e.call(PICK_DATA_NEW, &args![f.at(0xffff_fea0)]);
-    e.call(FILTER_NEW, &args![f.at(0xffff_fe20), 0x25u32, best]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_a190,
+        crate::havok::ray_collector::construct_query(
+            e,
+            crate::word_as(f.at(0xffff_fe20)),
+            0x25u32,
+            crate::word_as(best)
+        )
+    );
     if best != 0 {
         typed_call!(
             crate::scripts::FAMILY,

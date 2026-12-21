@@ -134,6 +134,7 @@ const BATCH_NATIVES: &[u32] = &[
 /// The game update family's functions these tests reach through `typed_call!`: their own tests run
 /// them, so here they go by address.
 const NATIVES_BY_ADDRESS: &[u32] = &[
+    0x0062_c3c0,
     0x0045_ce40,
     0x0057_0f70,
     0x0057_10c0,
@@ -1178,6 +1179,7 @@ fn tes_object_refr_load_3d() {
             Input::Of(&[0, 1, 0x100]),
         ])
         .max_cases(LOAD_SEEDS.len() * 3)
+        .goes_by_address(&[0x0048_afe0])
         .setup(|e, case| vec![load_world(e, case.word(0)), case.word(1)])
         .goes_by_address(NATIVES_BY_ADDRESS)
         .goes_by_address(&[0x0047_7780, 0x008d_a1a0, 0x00c6_a040, 0x0047_6f50])

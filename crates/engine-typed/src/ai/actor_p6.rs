@@ -335,7 +335,11 @@ fn contact_event(e: &mut Engine, actor: u32, contact: u32) {
         0x004b_5400,
         crate::forms::methods::globalfunc_query_body_of_object(e, crate::word_as(inner))
     );
-    let damage = e.call(0x0062_be90, &args![second, first]).f32();
+    let damage = typed_call!(
+        crate::env::FAMILY,
+        0x0062_be90,
+        crate::env::impact::contact_damage(e, second, first)
+    );
     let positive = f64::from(damage) > double_at(e, ZERO_DOUBLE);
     if !positive {
         return;

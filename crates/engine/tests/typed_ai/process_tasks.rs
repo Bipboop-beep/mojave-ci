@@ -852,6 +852,7 @@ fn lip_sync_background_manager_cancel_lip_file_paths() {
         0x0090_6050,
         process_tasks::lip_sync_background_manager_cancel_lip_file(Ptr, u32)
     ))
+    .goes_by_address(&[0x0044_ac40])
     .family(&AI)
     .family(&LEAVES)
     .with_paths(
@@ -3069,6 +3070,7 @@ fn ni_pointer_update_iterator_at_end_paths() {
         0x0090_5e50,
         process_tasks::ni_pointer_update_iterator_at_end(Ptr)
     ))
+    .goes_by_address(&[0x0044_ac40])
     .family(&LEAVES)
     .with_paths(
         &[
@@ -4038,7 +4040,40 @@ fn combatcovermap_test_array_at_2_paths() {
 
 #[test]
 fn combatcovermap_test_lock_for_read_paths() {
-    Diff::new(entry!(0x0098_35d0, process_tasks::combatcovermap_test_lock_for_read(Ptr, u32, u32, u32, f32, u32, u8, u8) -> bool)).family(&AI).with_paths(&[&[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5), Sample(6), Sample(7)]), Answer(0x00aa_5ff0, &[Sample(8)]), Answer(0x0085_3130, &[Bits(1)]), Region(9, 4), Set32(Member(9, 0), Sample(3)), Answer(0x0044_ddc0, &[Bits(1)]), Answer(0x0084_4160, &[At(9)]), Answer(0x00aa_62c0, &[Sample(12)])], &[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5), Sample(6), Sample(7)]), Answer(0x00aa_5ff0, &[Sample(8)]), Answer(0x0085_3130, &[Zero]), Answer(0x0098_27c0, &[Sample(11)]), Answer(0x00aa_62c0, &[Sample(12)])], &[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5), Sample(6), Sample(7)]), Answer(0x00aa_5ff0, &[Sample(8)]), Answer(0x0085_3130, &[Bits(1)]), Answer(0x0044_ddc0, &[Zero]), Answer(0x0098_27c0, &[Sample(11)]), Answer(0x00aa_62c0, &[Sample(12)])]], true).run().assert_same();
+    Diff::new(entry!(0x0098_35d0, process_tasks::combatcovermap_test_lock_for_read(Ptr, u32, u32, u32, f32, u32, u8, u8) -> bool))
+    .family(&AI)
+    .family(&LEAVES)
+    .family(&engine_typed::main_unit::MAIN)
+    .family(&engine_typed::pathing::PATHING)
+    .family(&engine_typed::facegen::FACEGEN)
+    .inputs(&[Input::Of(&[0,1,2])])
+    .setup(|e,c|{
+       let map=e.mem.alloc(0x30);
+       let node=e.mem.alloc(0x50);
+       let search=e.mem.alloc(8);
+       let location=e.mem.alloc(0x20);
+       let data=e.mem.alloc(8);
+       let case=c.word(0);
+       e.map(0x0101_6000,0x1000);
+       e.mem.set_f64(0x0101_6ff0,1.5);
+       e.mem.set_u32(location+4,data);
+       e.mem.set_u32(location+8,u32::from(case==1));
+       e.mem.set_u32(data,42);
+       e.mem.set_u8(location+0x14,1);
+       e.mem.set_u8(location+0x15,6);
+       e.mem.set_u8(search+2,2);
+       e.register_double(0x0085_3130,move|e,a|{
+           if case!=0{e.mem.set_u32(a[2],location);}
+           Ret{eax:u32::from(case!=0),..Ret::default()}
+       });
+       for addr in [0x00aa_5ff0,0x00aa_62c0,0x0098_2630]{
+           e.register_double(addr,|_,_|Ret::default());
+       }
+       vec![map,99,node,42,1.0f32.to_bits(),search,0,0]
+    })
+    .goes_by_address(&[0x0085_3130])
+    .goes_by_address(&[0x00aa_5ff0, 0x00aa_62c0])
+.run().assert_same();
 }
 
 #[test]

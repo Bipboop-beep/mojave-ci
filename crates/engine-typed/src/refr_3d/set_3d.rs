@@ -279,7 +279,11 @@ pub fn tes_object_refr_set_3d(e: &mut Engine, this: Ptr, new_node: u32, log_unlo
                 );
                 let count = typed_call!(super::FAMILY, 0x0057_0f60, fn_00570f60(e));
                 if (count as i32) > 0 {
-                    e.call(0x008c_ddd0, &args![me, 1u32]);
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x008c_ddd0,
+                        crate::ai::attached_arrows::delete_attached(e, crate::word_as(me), true)
+                    );
                 }
             }
             if actor == 0 || actor == e.global::<u32>(GLOBAL_PLAYER) {
@@ -1305,7 +1309,12 @@ pub fn tes_object_refr_get_tes_model(e: &mut Engine, this: Ptr) -> u32 {
     }
     if model == 0 {
         let base = base_form(e, me);
-        let biped_form = e.call(0x0048_0db0, &args![base]).u32();
+        let biped_form = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_0db0,
+            crate::forms::biped::model_of(e, crate::word_as(base))
+        )
+        .addr();
         if biped_form != 0 {
             let mut sex = 0u32;
             let owner = typed_call!(

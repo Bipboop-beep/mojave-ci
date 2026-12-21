@@ -35,7 +35,6 @@ const TRIANGLE_HAS_NEIGHBOUR: u32 = 0x0068_f200;
 /// The triangle reference assignment (`0069a690`).
 const TRIANGLE_REFERENCE_ASSIGN: u32 = 0x0069_a690;
 /// Whether the first words of two holders differ (`00631820`).
-const HOLDER_DIFFERS: u32 = 0x0063_1820;
 /// The reference counter release (`00401970`).
 const REFERENCE_RELEASE: u32 = 0x0040_1970;
 /// The reference counter add (`0040f6e0`).
@@ -168,7 +167,12 @@ pub fn open_edge_count(e: &mut Engine, this: Ptr, triangle: u16) -> u8 {
 // Typed from 006d7a20
 /// Whether the first words of two `NiPointer` holders differ: `00631820` with `other`.
 pub fn holder_differs(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    e.call(HOLDER_DIFFERS, &args![this, other]).bool()
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0063_1820,
+        crate::env::water_listener::first_words_differ(e, Ptr::new(this.addr()), other)
+    ) & 0xff
+        != 0
 }
 
 // Typed from 006d4ce0

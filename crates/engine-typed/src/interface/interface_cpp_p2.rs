@@ -472,7 +472,11 @@ pub fn interface_create_level_up_menu(e: &mut Engine) {
 /// When the manager is ready: `CharGenMenu::Create(a, b, c, d)`.
 pub fn fn_007062a0(e: &mut Engine, a: u32, b: u32, c: u8, d: u8) {
     if ready_manager(e).is_some() {
-        e.call(0x0075_3420, &args![a, b, c as u32, d as u32]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0075_3420,
+            crate::interface::skills::create(e, a.cast_signed(), b.cast_signed(), c, d)
+        );
     }
 }
 
@@ -2045,8 +2049,6 @@ const PLAYER: u32 = 0x011d_ea3c;
 const ITEM_GET_MOD_SLOTS: u32 = 0x004b_d820;
 const ITEM_HAS_MOD_EFFECT: u32 = 0x004b_da70;
 const ITEM_FORM_GET_MOD: u32 = 0x004b_d570;
-/// `TESWeightForm::GetFormWeight` (Xbox PDB), `cdecl`: form, flag.
-const GET_FORM_WEIGHT: u32 = 0x0048_ebc0;
 /// `00406d00`: `sprintf`-style (destination, size, format, ...), and the
 /// strlen `0044a670`.
 const FORMAT_TEXT: u32 = 0x0040_6d00;
@@ -2687,7 +2689,12 @@ fn populate_item_stats(e: &mut Engine, frame: u32, item: u32, display: u32) {
     // `004d1360`: the player's word at `+0x7bc` is 1.
     let weight_flag = u8::from(e.mem.u32(player.wrapping_add(0x7bc)) == 1);
     let form = item_form(e, item);
-    let mut weight = e.call(GET_FORM_WEIGHT, &args![form, weight_flag]).f32();
+    let mut weight = engine_core::typed_call!(
+        crate::forms::FAMILY, 0x0048_ebc0,
+        crate::forms::record_values::form_weight(e, crate::word_as(form), crate::word_as(weight_flag));
+        registers form, weight_flag
+    )
+    .f32();
     if item == 0 || display == 0 {
         return;
     }

@@ -3089,6 +3089,7 @@ fn lock_map() {
         .assert_same();
     Diff::new(entry!(0x0091_3880, low_process::lock_map_destructor(Ptr)))
         .in_world(&FEW, |w| vec![w.objects[9]])
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -3096,6 +3097,7 @@ fn lock_map() {
         low_process::lock_map_base_destructor(Ptr)
     ))
     .in_world(&FEW, |w| vec![w.objects[9]])
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
     let flags = |w: &mut World| {
@@ -3107,6 +3109,7 @@ fn lock_map() {
         low_process::lock_map_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .in_world(&MANY, flags)
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3114,6 +3117,7 @@ fn lock_map() {
         low_process::lock_map_base_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .in_world(&MANY, flags)
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3504,6 +3508,7 @@ fn targets_greetings_and_schedules() {
         0x0097_ede0,
     ])
     .goes_by_address(&[0x0042_5fd0])
+    .goes_by_address(&[0x0067_d920, 0x005e_04c0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3674,6 +3679,7 @@ fn acquire_lists_procedures_and_loads() {
         words.push(advance);
         words
     })
+    .goes_by_address(&[0x005f_9e00])
     .run()
     .assert_same();
     Diff::new(entry!(0x0091_1f00, low_process::process_sandbox(Ptr, Ptr)))
@@ -3731,6 +3737,7 @@ fn acquire_lists_procedures_and_loads() {
     .ignore_calls(&[0x0055_9450])
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x007b_3fa0])
+    .goes_by_address(&[0x0067_d920, 0x005e_04c0])
     .run()
     .assert_same();
 }

@@ -31,7 +31,6 @@ const ALLOCATE: u32 = 0x0040_1000;
 const TASK_CTOR: u32 = 0x006f_9360;
 const SET_TASK: u32 = 0x006f_74f0;
 const CLEAR_GROUPS: u32 = 0x006f_86e0;
-const CANCEL_TASK: u32 = 0x0044_ac40;
 const ARRAY_CLEAR: u32 = 0x0084_54f0;
 
 const HELD_AT_2C: u32 = 0x0056_c7f0;
@@ -126,7 +125,6 @@ fn tree_block_dtor_covers_with_and_without_held_task() {
             for addr in [
                 CLEAR_GROUPS,
                 ARRAY_CLEAR,
-                CANCEL_TASK,
                 SET_TASK,
                 MEMBER_34_DTOR,
                 MEMBER_24_DTOR,
@@ -142,8 +140,11 @@ fn tree_block_dtor_covers_with_and_without_held_task() {
             e.mem.set_u32(TASK_MANAGER, 0x0444_0000);
             let this = e.mem.alloc(0x50);
             e.mem.write(this, &[0x6b; 0x50]);
+            let task = e.mem.alloc(16);
+            e.mem.set_u32(task + 12, 6);
+            e.mem.set_u8(0x0120_2df0, 1);
             e.mem
-                .set_u32(this, if case.word(0) == 1 { 0x0600_1234 } else { 0 });
+                .set_u32(this, if case.word(0) == 1 { task } else { 0 });
             vec![this]
         })
         .run()

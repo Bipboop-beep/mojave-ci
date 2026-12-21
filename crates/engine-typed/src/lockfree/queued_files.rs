@@ -399,7 +399,7 @@ pub fn cancel(e: &mut Engine, this: u32, state: u32, parent: u32) {
     } else {
         visit_children(e, this, |e, child| {
             let manager = e.mem.u32(IO_MANAGER);
-            e.call(0x0044_ac40, &args![manager, child, this]);
+            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_ac40, crate::cell_refs::queue::cancel_task(e, crate::word_as(manager), crate::word_as(child), crate::word_as(this)); words manager, child, this);
         });
     }
     release(e, this);

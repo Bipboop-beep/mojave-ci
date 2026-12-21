@@ -95,6 +95,7 @@ fn check(diff: Diff) -> Diff {
         .family_with_doubles(&engine_typed::nimain::NIMAIN)
         .family_with_doubles(&engine_typed::process::PROCESS)
         .family_with_doubles(&engine_typed::scene::SCENE)
+        .goes_by_address(&[NODE_POOL_REFILL])
 }
 #[test]
 fn passes() {

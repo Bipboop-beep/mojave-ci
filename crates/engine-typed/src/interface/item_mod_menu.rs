@@ -47,7 +47,6 @@ const ITEM_GET_MOD_SLOTS: u32 = 0x004b_d820;
 const WEAPON_MOD: u32 = 0x004b_d570;
 const LIST_ADD_ITEM: u32 = 0x0071_a320;
 const GET_ITEM_MOD_GROUP: u32 = 0x004d_4ca0;
-const MOVE_KNOB: u32 = 0x007f_8610;
 const KNOB_STEP_SETTING: u32 = 0x011d_b2f0;
 const KNOB_TIME_SETTING: u32 = 0x011d_b358;
 /// `DoEnter`'s static: the last highlighted row.
@@ -674,7 +673,18 @@ pub fn item_mod_menu_do_enter(e: &mut Engine, this: Ptr, id: i32, _unused_2: u32
             0x0070_4370,
             crate::interface::interface_ranges::fn_00704370(e, crate::word_as(manager))
         );
-        e.call(MOVE_KNOB, &args![pipboy, 0u32, step, time, 1u32]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x007f_8610,
+            crate::interface::pipboy::move_knob(
+                e,
+                crate::word_as(pipboy),
+                0u32,
+                crate::word_as(step),
+                crate::word_as(time),
+                1u8
+            )
+        );
         e.set_global(LAST_ROW, row);
     }
     let description = e.mem.u32(base + 0x5c);

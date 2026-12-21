@@ -59,10 +59,7 @@ const PRINT_MESSAGE: u32 = 0x005b_5e40;
 const LIST_BOX_CURRENT_ITEM: u32 = 0x007a_1910;
 const HAS_MOD_EFFECT_ACTIVE: u32 = 0x004b_da70;
 const EXTRA_COMPARE_FOR_CONTAINER: u32 = 0x0041_26c0;
-const GET_REPAIR_COST: u32 = 0x0064_8230;
 const GET_CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
-const GET_FORM_AS_BIPED_MODEL: u32 = 0x0048_0db0;
-const GET_FORM_AS_HEALTH_FORM: u32 = 0x0048_72e0;
 const WEAPON_GET_FORM_HEALTH: u32 = 0x004b_cf00;
 const CALC_ARMOR_RATING: u32 = 0x0064_6360;
 const CALC_WEAPON_DAMAGE_FOR_DISPLAY: u32 = 0x0064_50f0;
@@ -584,7 +581,16 @@ pub fn repair_services_menu_init_func(e: &mut Engine, tile: u32, item: u32) {
         )
     )));
     let skill = services_tile(e, VENDOR_REPAIR_SKILL);
-    let cost = e.call(GET_REPAIR_COST, &args![skill, health, price]).i32();
+    let cost = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x00648230,
+        crate::forms::forms_016::game_play_formulas_get_repair_cost(
+            e,
+            crate::word_as(skill),
+            crate::word_as(health),
+            crate::word_as(price)
+        )
+    );
     let player = e.mem.u32(PLAYER);
     let affordable = cost > 0
         && cost
@@ -722,7 +728,12 @@ pub fn repair_services_menu_init_func(e: &mut Engine, tile: u32, item: u32) {
 // Typed from 007b7b40
 pub fn repair_services_menu_filter_func(e: &mut Engine, item: u32) -> bool {
     let form = e.mem.u32(item.wrapping_add(8));
-    let biped = e.call(GET_FORM_AS_BIPED_MODEL, &args![form]).u32();
+    let biped = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_0db0,
+        crate::forms::biped::model_of(e, crate::word_as(form))
+    )
+    .addr();
     if form == 0 {
         return true;
     }
@@ -745,7 +756,12 @@ pub fn repair_services_menu_filter_func(e: &mut Engine, item: u32) -> bool {
     if e.vcall(form, 0x94, &args![]).bool() {
         return true;
     }
-    if e.call(GET_FORM_AS_HEALTH_FORM, &args![form]).u32() == 0 {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_72e0,
+        crate::forms::record_loaders::health_component(e, crate::word_as(form))
+    ) == 0
+    {
         return true;
     }
     let health = f64::from(engine_core::typed_call!(

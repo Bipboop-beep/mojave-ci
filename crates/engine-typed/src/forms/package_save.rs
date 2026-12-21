@@ -10,13 +10,9 @@
 //! being loaded or saved (`004fd3c0` +0x84, `004fd3e0` +0x88), its version byte (`008df040`), the
 //! save size logging flag (`00408d60` on its fixed object: the byte at +4), the created-id test
 //! (`00469860`), the form's id (`0084e3a0`) and the form's empty flag clear (`004534f0`). `TESForm`'s
-//! old save and load of a buffer, its `LoadGame`, its lookup by id and the target's save, load,
-//! save size and after-load functions (`package_target`) are typed calls; the
-//! save buffer's save kind and flags reads (`00428110`, `0042ce30`) and their test (`004280f0`) are
-//! done in place. What stays a call by address: the allocator, the save/load object's
-//! raw save and load, the save buffer's write and read, the location's save, load, save size and
-//! after-load functions, the logger (which YUP and xNVSE may replace); the data
-//! object's save, load and init-load go through its slots and the form's name through its slot.
+//! legacy save and load, form lookup, and the target and location serialization routines
+//! use typed calls. The package data object's save, load and initialization go through
+//! its slots. The logger remains replaceable by YUP and xNVSE.
 //! No floats.
 
 use super::{package_target, tesform, FAMILY};
@@ -42,15 +38,6 @@ const SAVING_FORM: u32 = 0x88;
 /// The save size logging flag's object (its byte at +4).
 const SAVE_SIZE_LOG: u32 = 0x011d_e4e8;
 const LOG: u32 = 0x005b_5e40;
-/// `PackageLocation`'s save size, old save, old load, after-load step, buffered save, load and
-/// init-load.
-const LOCATION_SAVE_SIZE: u32 = 0x0067_f990;
-const LOCATION_SAVE_OLD: u32 = 0x0067_fa00;
-const LOCATION_LOAD_OLD: u32 = 0x0067_faa0;
-const LOCATION_AFTER_LOAD: u32 = 0x0067_fb20;
-const LOCATION_SAVE: u32 = 0x0067_fb60;
-const LOCATION_LOAD: u32 = 0x0067_fbe0;
-const LOCATION_INIT_LOAD: u32 = 0x0067_fc50;
 /// The data object's slots: `SaveGame`, `LoadGame`, `InitLoadGame` (each the buffer); the form's
 /// name slot.
 const SLOT_DATA_SAVE: u32 = 0x14;
@@ -124,7 +111,11 @@ pub fn save_size(e: &mut Engine, this: u32) -> u16 {
     size = size.wrapping_add(0xd);
     let location = e.mem.u32(at(this, LOCATION));
     if location != 0 {
-        size = size.wrapping_add(e.call(LOCATION_SAVE_SIZE, &args![location]).u16());
+        size = size.wrapping_add(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_f990,
+            crate::forms::location_save::save_size(e, location)
+        ));
     }
     let target = e.mem.u32(at(this, TARGET));
     if target != 0 {
@@ -206,7 +197,11 @@ pub fn save_old(e: &mut Engine, this: u32) {
         );
         let location = e.mem.u32(at(this, LOCATION));
         if location != 0 {
-            e.call(LOCATION_SAVE_OLD, &args![location]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0067_fa00,
+                crate::forms::location_save::save_old(e, location)
+            );
         }
         let target = e.mem.u32(at(this, TARGET));
         if target != 0 {
@@ -346,7 +341,11 @@ pub fn load_old(e: &mut Engine, this: u32) {
         if flags & 1 != 0 {
             let made = super::package::new_location(e);
             e.mem.set_u32(at(this, LOCATION), made);
-            e.call(LOCATION_LOAD_OLD, &args![made]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0067_faa0,
+                crate::forms::location_save::load_old(e, made)
+            );
         }
         if flags & 2 != 0 {
             let made = super::package::new_target(e);
@@ -384,7 +383,11 @@ pub fn load_old(e: &mut Engine, this: u32) {
 pub fn after_load(e: &mut Engine, this: u32) {
     let location = e.mem.u32(at(this, LOCATION));
     if location != 0 {
-        e.call(LOCATION_AFTER_LOAD, &args![location]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_fb20,
+            crate::forms::location_save::after_load(e, location)
+        );
     }
     let target = e.mem.u32(at(this, TARGET));
     if target != 0 {
@@ -466,7 +469,11 @@ pub fn save_game(e: &mut Engine, this: u32, buffer: u32) {
     });
     let location = e.mem.u32(at(this, LOCATION));
     if location != 0 {
-        e.call(LOCATION_SAVE, &args![location, buffer]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_fb60,
+            crate::forms::location_save::save_game(e, location, buffer)
+        );
     }
     let target = e.mem.u32(at(this, TARGET));
     if target != 0 {
@@ -550,7 +557,11 @@ pub fn load_game(e: &mut Engine, this: u32, buffer: u32) {
     if parts & 1 != 0 {
         let made = super::package::new_location(e);
         e.mem.set_u32(at(this, LOCATION), made);
-        e.call(LOCATION_LOAD, &args![made, buffer]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_fbe0,
+            crate::forms::location_save::load_game(e, made, buffer)
+        );
     }
     if parts & 2 != 0 {
         let made = super::package::new_target(e);
@@ -586,7 +597,15 @@ pub fn init_load_game(e: &mut Engine, this: u32, buffer: u32) {
     }
     let location = e.mem.u32(at(this, LOCATION));
     if location != 0 {
-        e.call(LOCATION_INIT_LOAD, &args![location, buffer]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_fc50,
+            crate::forms::location_save::init_load_game(
+                e,
+                location,
+                engine_core::abi::Unread(buffer)
+            )
+        );
     }
     let target = e.mem.u32(at(this, TARGET));
     if target != 0 {

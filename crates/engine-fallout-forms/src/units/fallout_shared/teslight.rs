@@ -484,7 +484,7 @@ pub fn tes_object_ligh_clone_3d(e: &mut Engine, this: Ptr, reference: u32) -> u3
                     0
                 };
             }
-            tes_object_ligh_gen_dynamic(e, this, reference, node, false);
+            e.call(0x0050_d810, &args![this, reference, node, false]);
             e.call(0x00a5_a040, &args![node]);
             e.call(0x004a_d270, &args![process_at]);
             e.call(POINTER_RELEASE, &args![model_at]);
@@ -564,7 +564,7 @@ pub fn fn_0050d6d0(e: &mut Engine, node: u32) -> u32 {
                 if e.vcall(object, 0xc, &args![]).u32() != 0 {
                     let object =
                         typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
-                    found = fn_0050d6d0(e, object);
+                    found = e.call(0x0050_d6d0, &args![object]).u32();
                     if found != 0 {
                         result = Some(found);
                     }
@@ -712,7 +712,7 @@ pub fn tes_object_ligh_gen_dynamic(
         if parent == 0 {
             parent = node;
         }
-        let mut light = fn_0050d6d0(e, parent);
+        let mut light = e.call(0x0050_d6d0, &args![parent]).u32();
         if light == 0 {
             let light_name = e.vcall(base, 0x130, &args![]).u32();
             e.call(
@@ -781,7 +781,7 @@ pub fn tes_object_ligh_gen_dynamic(
             let whole = crate::units::fallout_shared::bgsterminal::fistp_truncated_qword(
                 x87_load32(radius),
             );
-            fn_0050c350(e, light, whole as u32);
+            e.call(0x0050_c350, &args![light, whole as u32]);
             let extra = copy_float(e, base + 0xb4);
             e.call(0x0050_dd20, &args![light, extra]);
         }
@@ -975,7 +975,7 @@ pub fn tes_object_ligh_stop_particles_recursive(e: &mut Engine, node: u32) {
         let child = e.call(CHILD_AT, &args![node, index]).u32();
         if child != 0 {
             if e.vcall(child, 0xc, &[]).u32() != 0 {
-                tes_object_ligh_stop_particles_recursive(e, child);
+                e.call(0x0050_d640, &args![child]);
             } else {
                 let property = e.call(GET_PROPERTY, &args![child, 2u32]).u32();
                 if property != 0 {
@@ -2053,7 +2053,7 @@ mod save_copy_tests {
             ]
         );
         assert_eq!(only(&log, GET_PROPERTY).len(), 3);
-        assert_eq!(only(&log, 0x0050_d640).len(), 1);
+        assert_eq!(only(&log, 0x0050_d640), vec![vec![root], vec![inner]]);
     }
 
     #[test]

@@ -232,17 +232,29 @@ pub fn faction_relation(
                     continue;
                 }
                 let pair = if faction_a == faction_b {
-                    let value = e
-                        .call(0x0048_bf50, &args![faction_a.wrapping_add(0x24), faction_a])
-                        .i32();
+                    let value = engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_bf50,
+                        crate::forms::reactions::modifier(
+                            e,
+                            Ptr::new(faction_a.wrapping_add(0x24)),
+                            faction_a
+                        )
+                    ) as i32;
                     (value > best).then(|| {
                         best = value;
                         value
                     })
                 } else if best == NO_BEST {
-                    let value = e
-                        .call(0x0048_bf50, &args![faction_a.wrapping_add(0x24), faction_b])
-                        .i32();
+                    let value = engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_bf50,
+                        crate::forms::reactions::modifier(
+                            e,
+                            Ptr::new(faction_a.wrapping_add(0x24)),
+                            faction_b
+                        )
+                    ) as i32;
                     (value < lowest).then(|| {
                         lowest = value;
                         value

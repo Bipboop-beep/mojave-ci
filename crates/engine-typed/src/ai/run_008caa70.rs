@@ -152,8 +152,6 @@ const HIGH_PROCESS_CONSTRUCT: u32 = 0x008d_7510;
 /// The process lists object (`011e0e80`) and the list `004610f0` gives on it.
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 /// `004b5260`: the first collision object of a node.
-/// `0062ab60`: applies a force to a body.
-const APPLY_FORCE: u32 = 0x0062_ab60;
 /// `TESObjectREFR::Set3D` (`005702e0`): `(this, node, flag)`.
 const SET_3D: u32 = 0x0057_02e0;
 /// The data handler word (`011c3f2c`).
@@ -246,7 +244,15 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
                     e.vcall(body, 0xf0, &args![point]);
                     let record = e.mem.u32(at + COLLISION);
                     let closest = e.mem.u32(record + COLLISION_CLOSEST_OBJECT);
-                    e.call(APPLY_FORCE, &args![point, closest]);
+                    engine_core::typed_call!(
+                        crate::env::FAMILY,
+                        0x0062_ab60,
+                        crate::env::balance::dislodge(
+                            e,
+                            crate::word_as(point),
+                            crate::word_as(closest)
+                        )
+                    );
                 });
             }
         }
@@ -585,7 +591,6 @@ const FLOAT_TWO: u32 = 0x0101_62c0;
 /// `mobileObject_RemoveHavokFromWorld`-style helpers the handler calls: `0062bc10` on the node,
 /// `00450b80(0)` (the shadow scene node), `00b5b1c0` and `00b5eeb0` (attach and detach),
 /// `00573ed0` (wake a collision object).
-const REMOVE_FROM_WORLD: u32 = 0x0062_bc10;
 /// `005b5e40`: prints the message whose address it gets.
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// The messages at `01085c5c`, `01085c90` and `01085cf0`.
@@ -593,17 +598,11 @@ const MESSAGE_NO_COLLISION_DATA: u32 = 0x0108_5c5c;
 const MESSAGE_NO_ACTOR: u32 = 0x0108_5c90;
 const MESSAGE_NO_REFERENCE: u32 = 0x0108_5cf0;
 
-const BODY_SET_FILTER: u32 = 0x0062_6cb0;
-/// `0062ab20`: a rigid body's dynamic mass.
-const DYNAMIC_MASS: u32 = 0x0062_ab20;
-/// `0062a7e0`: applies a velocity to a bone.
-const APPLY_VELOCITY: u32 = 0x0062_a7e0;
-
 /// `00575830`: sets a reference's location.
 const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
 
 const SET_LINEAR_VELOCITY: u32 = 0x0056_15d0;
-const SIGN: u32 = 0x0063_1070;
+
 const SET_ANGULAR_VELOCITY: u32 = 0x0056_1630;
 
 /// `__RTDynamicCast` and the descriptors of `TESObjectREFR` and `Actor`.
@@ -701,7 +700,11 @@ pub fn hit_actor(e: &mut Engine, this: Ptr, _body: Ptr) -> bool {
             crate::word_as(0u32)
         )
     );
-    e.call(REMOVE_FROM_WORLD, &args![node]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_bc10,
+        crate::env::collision::remove_havok(e, crate::word_as(node))
+    );
     let point = e.mem.u32(at + COLLISION) + COLLISION_POINT;
     typed_call!(
         crate::animation::FAMILY,
@@ -859,7 +862,15 @@ pub fn hit_reference(e: &mut Engine, this: Ptr, body: Ptr) -> bool {
             );
         }
         let word = e.mem.u32(filter);
-        e.call(BODY_SET_FILTER, &args![body, word]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_6cb0,
+            crate::havok::melee_casters::apply_filter(
+                e,
+                crate::word_as(body),
+                crate::word_as(word)
+            )
+        );
         let list = typed_call!(
             crate::forms::FAMILY,
             0x0046_10f0,
@@ -871,7 +882,11 @@ pub fn hit_reference(e: &mut Engine, this: Ptr, body: Ptr) -> bool {
             crate::forms::unplaced_a_005::prepend(e, list, item);
         }
         if !body.is_null() {
-            let mass = e.call(DYNAMIC_MASS, &args![hit_body]).f64();
+            let mass = engine_core::typed_call!(
+                crate::env::FAMILY,
+                0x0062_ab20,
+                crate::env::shape::dynamic_mass(e, crate::word_as(hit_body))
+            );
             if mass > e.mem.f64(DOUBLE_ZERO) {
                 let velocity = local(0x40);
                 typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, velocity));
@@ -879,7 +894,11 @@ pub fn hit_reference(e: &mut Engine, this: Ptr, body: Ptr) -> bool {
                 let bone = e
                     .mem
                     .u32(e.mem.u32(at + COLLISION) + COLLISION_CLOSEST_OBJECT);
-                e.call(APPLY_VELOCITY, &args![velocity, bone]);
+                engine_core::typed_call!(
+                    crate::env::FAMILY,
+                    0x0062_a7e0,
+                    crate::env::balance::lodge(e, crate::word_as(velocity), crate::word_as(bone))
+                );
             }
         }
     });
@@ -921,7 +940,15 @@ pub fn hit_ground(e: &mut Engine, this: Ptr, body: Ptr) -> bool {
             crate::magic::magic_ball_projectile::fn_00810f90(e, crate::word_as(filter), 0u8)
         );
         let word = e.mem.u32(filter);
-        e.call(BODY_SET_FILTER, &args![body, word]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_6cb0,
+            crate::havok::melee_casters::apply_filter(
+                e,
+                crate::word_as(body),
+                crate::word_as(word)
+            )
+        );
         let group = typed_call!(FAMILY, 0x008c_ddb0, cached_layer(e));
         let made = typed_call!(
             crate::havok::FAMILY,
@@ -936,7 +963,15 @@ pub fn hit_ground(e: &mut Engine, this: Ptr, body: Ptr) -> bool {
         )
         .addr();
         let word = e.mem.u32(made);
-        e.call(BODY_SET_FILTER, &args![body, word]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_6cb0,
+            crate::havok::melee_casters::apply_filter(
+                e,
+                crate::word_as(body),
+                crate::word_as(word)
+            )
+        );
     });
     true
 }
@@ -1016,7 +1051,7 @@ pub fn hit_bounce(e: &mut Engine, this: Ptr, body: Ptr) -> bool {
         )
         .addr();
         let word = e.mem.u32(made);
-        e.call(BODY_SET_FILTER, &args![body, word]);
+        engine_core::typed_call!(crate::havok::FAMILY,0x0062_6cb0,crate::havok::melee_casters::apply_filter(e,crate::word_as(body),crate::word_as(word)));
         let save_load_game = e.mem.u32(SAVE_LOAD_GAME);
         if typed_call!(
             crate::draw::FAMILY,
@@ -1148,7 +1183,8 @@ pub fn hit_bounce(e: &mut Engine, this: Ptr, body: Ptr) -> bool {
                 0x0040_8820,
                 crate::animation::bone::abs_of(e, crate::word_as(x87_quiet_bits(e.mem.u32(y))))
             ));
-            let sign = e.call(SIGN, &args![x87_quiet_bits(e.mem.u32(z))]).f64();
+            let bits = x87_quiet_bits(e.mem.u32(z));
+            let sign = engine_core::typed_call!(crate::env::FAMILY, 0x0063_1070, crate::env::water::water_sign(e, crate::word_as(bits)); registers bits).f64();
             e.mem.set_u32(z, x87_store32(x87_mul(sign, side)));
         }
         e.mem.set_u32(y, 0.0f32.to_bits());
@@ -1270,7 +1306,15 @@ pub fn hit_fall(e: &mut Engine, this: Ptr, body: Ptr) -> bool {
             )
             .addr();
             let word = e.mem.u32(made);
-            e.call(BODY_SET_FILTER, &args![body, word]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_6cb0,
+                crate::havok::melee_casters::apply_filter(
+                    e,
+                    crate::word_as(body),
+                    crate::word_as(word)
+                )
+            );
         } else {
             let group = typed_call!(FAMILY, 0x008c_ddb0, cached_layer(e));
             let made = typed_call!(
@@ -1286,7 +1330,15 @@ pub fn hit_fall(e: &mut Engine, this: Ptr, body: Ptr) -> bool {
             )
             .addr();
             let word = e.mem.u32(made);
-            e.call(BODY_SET_FILTER, &args![body, word]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_6cb0,
+                crate::havok::melee_casters::apply_filter(
+                    e,
+                    crate::word_as(body),
+                    crate::word_as(word)
+                )
+            );
         }
     });
     let velocity = e.mem.u32(at + COLLISION) + COLLISION_VELOCITY;
@@ -1405,7 +1457,6 @@ pub fn process_level_move(e: &mut Engine, this: Ptr) -> bool {
     }
 }
 
-const CONTROLLER_WORLD: u32 = 0x0062_1ad0;
 const SET_CONTROLLER_POSITION: u32 = 0x0056_20e0;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
 
@@ -1682,7 +1733,11 @@ pub fn place_controller(e: &mut Engine, this: Ptr, shooter: Ptr, value: f32) {
             )
         );
     }
-    let old_world = e.call(CONTROLLER_WORLD, &args![controller]).u32();
+    let old_world = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_1ad0,
+        crate::havok::camera_caster::controller_world(e, crate::word_as(controller))
+    );
     typed_call!(
         crate::havok::FAMILY,
         0x00c7_0c90,
@@ -2331,11 +2386,6 @@ const SETTING_KEEP_CHANCE: u32 = 0x011c_f510;
 const HIT_ACTOR: u32 = 0x005a_c750;
 const ANGLE_SET: u32 = 0x004a_0c90;
 const MATRIX_PRODUCT: u32 = 0x0043_f8d0;
-const PICK_CONSTRUCT: u32 = 0x0062_40d0;
-
-const MATERIAL_KIND_OF: u32 = 0x0062_05a0;
-
-const PUSH_BODY: u32 = 0x0062_b660;
 
 // Typed from 008cba30
 /// The arrow hits `target` at `point` (surface `normal`): a new collision record of type 0
@@ -2644,7 +2694,11 @@ fn actor_hit(
     if !found || blocked {
         let pick = local(0x240);
         let from = local(0x250);
-        e.call(PICK_CONSTRUCT, &args![pick]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_40d0,
+            crate::havok::collision_listener::construct_record(e, crate::word_as(pick))
+        );
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, from));
         typed_call!(
             crate::dispatch::FAMILY,
@@ -2800,7 +2854,11 @@ fn actor_hit(
             )
         };
         if material != 0 {
-            let kind = e.call(MATERIAL_KIND_OF, &args![material]).u32();
+            let kind = engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_05a0,
+                crate::havok::zone_target::material_index(e, crate::word_as(material))
+            );
             if takes_bounce_path(kind) {
                 typed_call!(FAMILY, 0x008c_cce0, bounce(e, this, point, normal));
                 return;
@@ -3051,8 +3109,15 @@ fn push_target(e: &mut Engine, this: Ptr, node: u32, target_node: u32, local: &d
         0x004a_3e00,
         crate::dispatch::math::havok_vector(e, crate::word_as(origin), crate::word_as(forward))
     );
-    e.call(
-        PUSH_BODY,
-        &args![target_node, origin, x87_quiet_bits(impulse), 0u32],
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_b660,
+        crate::env::collision::explosion(
+            e,
+            crate::word_as(target_node),
+            crate::word_as(origin),
+            f32::from_bits(x87_quiet_bits(impulse)),
+            Ptr::NULL
+        )
     );
 }

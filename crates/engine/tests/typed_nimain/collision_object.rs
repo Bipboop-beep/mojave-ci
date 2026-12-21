@@ -27,7 +27,7 @@ fn setup_world(e: &mut Engine) {
         e.mem.set_u32(a[1], 0);
         a[2].into_ret()
     });
-    e.register(AV_SET_COLLISION, |_, _| Ret::default());
+    e.register_double(AV_SET_COLLISION, |_, _| Ret::default());
     e.register(NOTHING_STUB, |_, _| Ret::default());
     e.register(FAKE_REG_STREAM, |_, _| 1u32.into_ret());
     e.register(FAKE_SAVE_LINK, |_, _| Ret::default());
@@ -45,6 +45,7 @@ fn collision_object_rtti_construct_and_scene_binding() {
         0x00a8_10b0,
         collision_object::set_scene_graph_object(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0062_bc90])
     .family(&NIMAIN)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -67,6 +68,7 @@ fn collision_object_rtti_construct_and_scene_binding() {
         0x00a8_10d0,
         collision_object::construct(Ptr, Ptr) -> Ptr
     ))
+    .goes_by_address(&[0x0062_bc90])
     .family(&NIMAIN)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {

@@ -6,8 +6,6 @@ use engine_core::typed::leaf;
 use engine_core::x87::{x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
-const SET_FLAG: u32 = 0x0062_2570;
-
 /// `bPostForce` of `ArrowProjectile` (Xbox PDB +0xD3, PC +0xC3).
 const POST_FORCE: u32 = 0xc3;
 /// `psCollisionData` (PC +0x88) and its record's `pCollidee` (+0x28).
@@ -15,7 +13,6 @@ const COLLISION: u32 = 0x88;
 const COLLISION_COLLIDEE: u32 = 0x28;
 /// The three-float vector at `011f426c` (zero in the file's data).
 const ZERO_POINT: u32 = 0x011f_426c;
-const FILTER_PART: u32 = 0x0062_40b0;
 
 // Typed from 008d0270
 /// Base constructor of the object `00906dc0` builds: stores the vtable `01085e2c`, runs
@@ -33,10 +30,13 @@ pub fn construct_base(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Typed from 008cfff0
-/// `00622570` on `result` with whether the word at `this + 8` is non-zero; answers `result`.
 pub fn fill_flag(e: &mut Engine, this: Ptr, result: Ptr) -> Ptr {
     let set = u32::from(e.mem.u32(this.addr() + 8) != 0);
-    e.call(SET_FLAG, &args![result, set]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_2570,
+        crate::havok::cell_mopp::construct_bool(e, crate::word_as(result), crate::word_as(set))
+    );
     result
 }
 
@@ -161,7 +161,12 @@ pub fn ray(
             crate::dispatch::scene::loaded_3d(e, crate::word_as(body), crate::word_as(local(0x20)))
         )
         .addr();
-        if e.call(FILTER_PART, &args![filter]).u32() == 0x12 {
+        if typed_call!(
+            crate::havok::FAMILY,
+            0x0062_40b0,
+            crate::havok::collision_listener::filter_kind(e, crate::word_as(filter))
+        ) == 0x12
+        {
             return false;
         }
         let filter = typed_call!(
@@ -170,7 +175,12 @@ pub fn ray(
             crate::dispatch::scene::loaded_3d(e, crate::word_as(body), crate::word_as(local(0x24)))
         )
         .addr();
-        if e.call(FILTER_PART, &args![filter]).u32() == 0x13 {
+        if typed_call!(
+            crate::havok::FAMILY,
+            0x0062_40b0,
+            crate::havok::collision_listener::filter_kind(e, crate::word_as(filter))
+        ) == 0x13
+        {
             return false;
         }
         if skip_1 {
@@ -184,7 +194,12 @@ pub fn ray(
                 )
             )
             .addr();
-            if e.call(FILTER_PART, &args![filter]).u32() == 1 {
+            if typed_call!(
+                crate::havok::FAMILY,
+                0x0062_40b0,
+                crate::havok::collision_listener::filter_kind(e, crate::word_as(filter))
+            ) == 1
+            {
                 return false;
             }
         }
@@ -212,7 +227,11 @@ pub fn ray(
         let input = local(0xa0);
         let output = local(0xf0);
         let transform = local(0x130);
-        e.call(0x0063_2ca0, &args![input]);
+        engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0063_2ca0,
+            crate::env::cast::initialize_ray(e, crate::word_as(input))
+        );
         typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_3d20,
@@ -259,7 +278,15 @@ pub fn ray(
                     let local_transform = local(0x180);
                     let product = local(0x1c0);
                     e.call(0x0056_ded0, &args![local_transform]);
-                    e.call(0x0063_2b40, &args![product, transform]);
+                    engine_core::typed_call!(
+                        crate::env::FAMILY,
+                        0x0063_2b40,
+                        crate::env::view::copy_transform(
+                            e,
+                            crate::word_as(product),
+                            crate::word_as(transform)
+                        )
+                    );
                     let position = typed_call!(
                         crate::dispatch::FAMILY,
                         0x0043_6aa0,
@@ -322,8 +349,23 @@ pub fn ray(
             0x004a_e750,
             crate::dispatch::scene::character_proxy(e, crate::word_as(shape))
         );
-        e.call(0x0063_2c30, &args![cast, local(0x1c1), input, output]);
-        let result = e.call(0x0063_2c60, &args![output, local(0x1c2)]).u32();
+        engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0063_2c30,
+            crate::env::cast::cast_ray(
+                e,
+                crate::word_as(cast),
+                crate::word_as(local(0x1c1)),
+                crate::word_as(input),
+                crate::word_as(output)
+            )
+        );
+        let result = engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0063_2c60,
+            crate::env::cast::ray_hit(e, crate::word_as(output), crate::word_as(local(0x1c2)))
+        )
+        .addr();
         if !typed_call!(
             crate::cell_refs::FAMILY,
             0x0056_09f0,
@@ -503,7 +545,7 @@ pub fn push(
                 0x004a_3e00,
                 crate::dispatch::math::havok_vector(e, crate::word_as(at), crate::word_as(point))
             );
-            e.call(0x0062_aea0, &args![along]);
+            engine_core::typed_call!(crate::env::FAMILY,0x0062_aea0,crate::env::vector::normalize(e,crate::word_as(along)));
             let impulse = local(0x50);
             typed_call!(crate::scripts::FAMILY, 0x005d_bf20, crate::scripts::command_queries::axis_vector(e, crate::word_as(impulse), crate::word_as(x87_quiet_bits(speed))));
             typed_call!(

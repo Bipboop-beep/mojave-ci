@@ -73,11 +73,11 @@ pub fn fn_0062a160(e: &mut Engine, this: Ptr, block: u32, count: u32) {
 /// `+0` through `allocator` (`0062a160`, with the reserved count `0062a100` answers). Then
 /// clears `+0` and sets the word at `+8` to `0x80000000`.
 pub fn fn_0062a0b0(e: &mut Engine, this: Ptr, allocator: Ptr) {
-    fn_0062a120(e, this);
+    e.call(0x0062_a120, &args![this]);
     if e.mem.u32(this.addr().wrapping_add(8)) & 0x8000_0000 == 0 {
-        let reserved = fn_0062a100(e, this);
+        let reserved = e.call(0x0062_a100, &args![this]).u32();
         let block = e.mem.u32(this.addr());
-        fn_0062a160(e, allocator, block, reserved);
+        e.call(0x0062_a160, &args![allocator, block, reserved]);
     }
     e.mem.set_u32(this.addr(), 0);
     e.mem.set_u32(this.addr().wrapping_add(8), 0x8000_0000);
@@ -94,14 +94,14 @@ pub fn fn_0062a2d0(e: &mut Engine, this: Ptr) {
 /// Unnamed in the engine map. `fastcall`: clears the word at `+0x50`, then `0062a2d0`.
 pub fn fn_0062a2b0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr().wrapping_add(0x50), 0);
-    fn_0062a2d0(e, this);
+    e.call(0x0062_a2d0, &args![this]);
 }
 
 // Translated from 0062a290 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Unnamed in the engine map. `fastcall`: `0062a2b0` on the member at `+0x10`, then `004a3b50`
 /// on `this`.
 pub fn fn_0062a290(e: &mut Engine, this: Ptr) {
-    fn_0062a2b0(e, Ptr::new(this.addr().wrapping_add(0x10)));
+    e.call(0x0062_a2b0, &args![this.addr().wrapping_add(0x10)]);
     e.call(BASE_RESET, &args![this]);
 }
 
@@ -114,7 +114,7 @@ pub fn fn_0062a220(e: &mut Engine, this: Ptr) -> Ptr {
     e.call(BASE_CONSTRUCT, &args![this]);
     e.mem.set_u32(this.addr(), BASE_VTABLE);
     e.call(MEMBER_CONSTRUCT, &args![this.addr().wrapping_add(0x10)]);
-    fn_0062a290(e, this);
+    e.call(0x0062_a290, &args![this]);
     this
 }
 
@@ -124,7 +124,7 @@ pub fn fn_0062a220(e: &mut Engine, this: Ptr) -> Ptr {
 /// `0104e1dc`, the member at `+0x70` from 0 (`008c71b0`); with a `source`, has it fill a stack
 /// word (`00931ed0`) and hands `first` and that word's address to `0062a3b0`. Answers `this`.
 pub fn fn_0062a190(e: &mut Engine, this: Ptr, first: u32, source: u32) -> Ptr {
-    fn_0062a220(e, this);
+    e.call(0x0062_a220, &args![this]);
     e.mem.set_u32(this.addr(), COLLECTOR_VTABLE);
     e.call(
         MEMBER_FROM_WORD,
@@ -288,6 +288,8 @@ mod tests {
             order(&e),
             vec![
                 0x0062_a290,
+                0x0062_a2b0,
+                0x0062_a2d0,
                 MEMBER_RESET_FIRST,
                 MEMBER_RESET_SECOND,
                 BASE_RESET
@@ -324,6 +326,9 @@ mod tests {
                 0x0062_a220,
                 BASE_CONSTRUCT,
                 MEMBER_CONSTRUCT,
+                0x0062_a290,
+                0x0062_a2b0,
+                0x0062_a2d0,
                 MEMBER_RESET_FIRST,
                 MEMBER_RESET_SECOND,
                 BASE_RESET

@@ -4692,6 +4692,7 @@ fn effects_value_modifier_effect_continue() {
     .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
+    .goes_by_address(&[0x0040_29d0])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_continue_keeps_the_alchemy_stats_for_the_player(e))
@@ -4819,7 +4820,7 @@ fn effects_value_modifier_effect_update() {
 #[test]
 fn effects_bs_temp_effect_debris_update() {
     Diff::new(entry!(0x0068_30a0, effect_updates::bs_temp_effect_debris_update(Ptr, f32) -> u8))
-        .goes_by_address(&[0x00b6_bb30])
+        .goes_by_address(&[0x0062_1b00, 0x00b6_bb30])
         .goes_by_address(EFFECTS_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
@@ -4885,6 +4886,7 @@ fn effects_bstempeffectsimpledecal_update() {
         0x0068_c8e0,
         effect_updates::bstempeffectsimpledecal_update(Ptr<Decal>, f32) -> bool
     ))
+    .goes_by_address(&[0x0062_1b00])
     .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
@@ -5189,6 +5191,7 @@ fn effects_place_debris_node() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00a5_d2c0])
+    .goes_by_address(&[0x0062_b8d0, 0x0062_ba80])
     .run()
     .assert_same();
 }
@@ -5334,6 +5337,7 @@ fn effects_bstempeffectsimpledecal_create_debug_box() {
         0x0068_dea0,
         effect_updates::bstempeffectsimpledecal_create_debug_box(Ptr<Decal>, Ptr, bool)
     ))
+    .goes_by_address(&[0x0062_bc10])
     .goes_by_address(&[0x00c3_a8a0, 0x00b5_7e30])
     .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
@@ -5388,6 +5392,7 @@ fn effects_bstempeffectsimpledecal_finalize_geometry() {
         0x0068_be90,
         effect_updates::bstempeffectsimpledecal_finalize_geometry(Ptr<Decal>) -> bool
     ))
+    .goes_by_address(&[0x0062_bc10])
     .goes_by_address(EFFECTS_CALLS)
     .goes_by_address(&[MATERIAL_SET_SPECULAR])
     .control_words(ROUNDING_BY_THREAD)

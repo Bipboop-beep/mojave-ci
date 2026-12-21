@@ -160,7 +160,7 @@ pub fn fn_00471400(e: &mut Engine, this: Ptr<TESFile>) -> u32 {
                 let block = e.call(ALLOCATE, &args![8u32]).u32();
                 e.call(FILE_READ_CHUNK, &args![this, block, 8u32]);
                 if e.call(FILE_IS_BIG_ENDIAN, &args![this]).bool() {
-                    fn_004717f0(e, Ptr::new(block), 0);
+                    e.call(0x0047_17f0, &args![block, 0u32]);
                 }
                 append_block(e, this, MASTERS_DATA_LIST, block);
             }

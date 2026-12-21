@@ -6,10 +6,6 @@ use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 
-const FIX_LAYER: u32 = 0x0062_6cb0;
-
-const GET_DYNAMIC_MASS: u32 = 0x0062_ab20;
-
 const VSLOT_SET_HAVOK_ASSERT_STATE: u32 = 0xfc;
 
 pub(in crate::havok) fn construct_rigid_body(e: &mut Engine) -> u32 {
@@ -66,7 +62,7 @@ pub fn bhk_rigid_body_set_motion_type(
         let new_layer = if dynamic { 0x1d } else { 8 };
         let new_flags = (flags & !0x7f) | new_layer;
         if motion == current {
-            e.call(FIX_LAYER, &args![this, new_flags]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x0062_6cb0, crate::havok::melee_casters::apply_filter(e, crate::word_as(this), crate::word_as(new_flags)); registers this, new_flags);
         } else {
             lock(e, this);
             e.mem.set_u32(word, new_flags);
@@ -98,7 +94,11 @@ pub fn bhk_rigid_body_set_motion_type(
             )
         });
         if dynamic {
-            let mass = e.call(GET_DYNAMIC_MASS, &args![this]).f32();
+            let mass = engine_core::typed_call!(
+                crate::env::FAMILY,
+                0x0062_ab20,
+                crate::env::shape::dynamic_mass(e, crate::word_as(this))
+            ) as f32;
             if mass == 0.0 {
                 return false;
             }

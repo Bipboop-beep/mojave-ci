@@ -77,6 +77,7 @@ const NATIVES_BY_ADDRESS: &[u32] = &[
     0x0040_4010,
     0x0040_8d60,
     0x0041_81e0,
+    0x0043_8af0,
     0x0043_9e90,
     0x0043_9ef0,
     0x0045_34f0,
@@ -1224,6 +1225,7 @@ fn filtering_and_adding_threats() {
         e.mem.set_f32(reference + 0xe4, dur);
         vec![new_custom_map(e, 2, &[]), reference]
     })
+    .goes_by_address(&[0x0047_7900, 0x0064_79a0])
     .goes_by_address(&[0x0047_7900])
     .goes_by_address(&[0x00aa_6060, 0x00aa_62e0])
     .run()
@@ -1261,6 +1263,7 @@ fn filtering_and_adding_threats() {
         };
         vec![map, reference, 0x4444, c.word(1)]
     })
+    .goes_by_address(&[0x0047_7900, 0x0064_79a0])
     .goes_by_address(&[0x0047_7900])
     .goes_by_address(&[0x00aa_6060, 0x00aa_62e0])
     .run()

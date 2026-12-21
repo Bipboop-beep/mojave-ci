@@ -2053,7 +2053,16 @@ pub fn ni_pointer_update_iterator_at_end(e: &mut Engine, this: Ptr) {
                             engine_core::typed::leaf::word_at_0(e, task)
                         );
                         let manager = e.mem.u32(TASK_MANAGER_POINTER);
-                        e.call(0x0044_ac40, &args![manager, raw, 0u32]);
+                        engine_core::typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x0044_ac40,
+                            crate::cell_refs::queue::cancel_task(
+                                e,
+                                crate::word_as(manager),
+                                crate::word_as(raw),
+                                0
+                            )
+                        );
                     }
                     engine_core::typed_call!(
                         crate::cell_refs::FAMILY,
@@ -2143,7 +2152,16 @@ pub fn lip_sync_background_manager_cancel_lip_file(e: &mut Engine, this: Ptr, mo
                 engine_core::typed::leaf::word_at_0(e, task)
             );
             let manager = e.mem.u32(TASK_MANAGER_POINTER);
-            e.call(0x0044_ac40, &args![manager, raw, 0u32]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_ac40,
+                crate::cell_refs::queue::cancel_task(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(raw),
+                    0
+                )
+            );
         }
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
@@ -3564,9 +3582,19 @@ pub fn playercharacter_initialize_globals(e: &mut Engine) {
         if weapon != 0 {
             for code in [FIELD_5, FIELD_9] {
                 let value = e.mem.u32(player.byte_add(P_PENDING_POISON).addr());
-                e.call(
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
                     0x005f_5950,
-                    &args![code, 1u32, value, 0u32, 0u32, 0u32, 0u32],
+                    crate::forms::challenge::count_event(
+                        e,
+                        crate::word_as(code),
+                        crate::word_as(1u32),
+                        crate::word_as(value),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32)
+                    )
                 );
             }
             let value = e.mem.u32(player.byte_add(P_PENDING_POISON).addr());
@@ -4482,21 +4510,7 @@ pub fn combatcovermap_test_lock_for_read(
         }
         if result {
             let location = e.mem.u32(out.addr());
-            result = e
-                .inline_helper()
-                .call(
-                    0x0098_27c0,
-                    &args![
-                        Ptr::<()>::new(search),
-                        word,
-                        owner,
-                        engine_core::x87::x87_quiet(width),
-                        location,
-                        a,
-                        b
-                    ],
-                )
-                .bool();
+            result = engine_core::typed_call!(super::FAMILY,0x0098_27c0,super::cover::find_slots(e,Ptr::new(search),word,owner,engine_core::x87::x87_quiet(width),location,a,b); inline);
         }
         result
     });
@@ -4514,7 +4528,12 @@ pub fn initialize_globals(e: &mut Engine) {
     const GOALS: u32 = 0x011f_17a0;
     const VALUE: u32 = 4;
     for kind in 0..COUNT {
-        let goal = e.call(0x0098_4490, &args![kind]).u32();
+        let goal = engine_core::typed_call!(
+            super::FAMILY,
+            0x0098_4490,
+            super::factories::create_goal(e, kind)
+        )
+        .addr();
         e.mem.set_u32(GOALS + VALUE * kind, goal);
     }
 }

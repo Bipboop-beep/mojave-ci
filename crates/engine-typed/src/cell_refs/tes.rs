@@ -146,7 +146,6 @@ const SCENE_POINT: u32 = 0x011a_9478;
 // Callees of the grid code, by address.
 const DATA_HANDLER_GET_CELL: u32 = 0x0046_1c20;
 
-const FADER_CREATE_FADER: u32 = 0x0070_0960;
 const PLAYER_SLOT_POSITION: u32 = 0x1f4;
 const PLAYER_SLOT_FADE_OBJECT: u32 = 0x1d0;
 
@@ -926,7 +925,11 @@ pub fn tes_update_current_grid_cell(e: &mut Engine, this: Ptr<TES>, pos: Ptr, fl
             crate::game_update::tes_cells::clean_up_unused_textures(e, this.addr(), 0)
         );
     }
-    e.call(0x0062_f460, &args![]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_f460,
+        crate::env::water::refresh_levels(e)
+    );
     let terrain_timed = Timed::main(Hitch::GridTerrainNs);
     if typed_call!(
         crate::ai::FAMILY,
@@ -1153,7 +1156,7 @@ pub fn tes_grid_array_load(e: &mut Engine, this: Ptr<TES>) {
                 0x0045_34f0,
                 crate::dispatch::refs::nothing_2(e, crate::word_as(save_load), 1u32)
             );
-            e.call(0x0085_8af0, &args![save_load, 0u32, 0u32, 0u32]);
+            typed_call!(crate::forms::FAMILY,0x0085_8af0,crate::forms::load_queue::finish_load(e,Ptr::new(save_load),Ptr::<()>::NULL,Ptr::<()>::NULL,false));
             typed_call!(crate::forms::FAMILY, 0x0085_f850, crate::forms::components::tessaveloadgame_invoke_process_lists_fn(e, crate::word_as(save_load), false); words save_load, 0u32);
             typed_call!(
                 crate::dispatch::FAMILY,
@@ -1401,7 +1404,11 @@ pub fn fn_00453550(e: &mut Engine, this: Ptr<TES>, delta: f32) {
             seconds = setting_float(e, SETTING_ANIMATION_MULT) as f64 * frame_time;
         }
         let sky = e.get(this, TES::pSky);
-        e.call(0x0063_ac70, &args![sky, native::to_float(seconds)]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_ac70,
+            crate::sky::frame::update(e, sky.addr(), native::to_float(seconds))
+        );
     }
     if setting_uint(e, SETTING_NUM_HW_THREADS) as i32 == 1 {
         typed_call!(FAMILY, 0x0045_37c0, tes_update_cell_main_thread(e, this));
@@ -1449,7 +1456,11 @@ pub fn tes_update_cell_main_thread(e: &mut Engine, this: Ptr<TES>) {
         ))
     };
     let sky = e.get(this, TES::pSky);
-    e.call(0x0063_ac70, &args![sky, native::to_float(seconds)]);
+    typed_call!(
+        crate::sky::FAMILY,
+        0x0063_ac70,
+        crate::sky::frame::update(e, sky.addr(), native::to_float(seconds))
+    );
     e.with_stack(12, |e, update| {
         let time: f32 = e.global(TIME_ACCUMULATOR);
         typed_call!(
@@ -1885,9 +1896,16 @@ pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
             let player: u32 = e.global(PLAYER_CHARACTER);
             if e.vcall(player, PLAYER_SLOT_FADE_OBJECT, &args![]).u32() != 0 {
                 let fader_manager: u32 = e.global(FADER_MANAGER);
-                e.call(
-                    FADER_CREATE_FADER,
-                    &args![fader_manager, 1u32, 0.0f32, 0u32],
+                engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0070_0960,
+                    crate::interface::faders::create(
+                        e,
+                        engine_core::Ptr::new(fader_manager),
+                        1,
+                        0.0f32,
+                        false
+                    )
                 );
             }
         }
@@ -2543,9 +2561,16 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
     {
         let seconds = setting_float(e, SETTING_FADE_TO_BLACK_FADE_SECONDS);
         let fader_manager: u32 = e.global(FADER_MANAGER);
-        e.call(
-            FADER_CREATE_FADER,
-            &args![fader_manager, 1u32, seconds, 1u32],
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_0960,
+            crate::interface::faders::create(
+                e,
+                engine_core::Ptr::new(fader_manager),
+                1,
+                seconds,
+                true
+            )
         );
     }
     if !script_running {
@@ -2586,7 +2611,11 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
             0x0044_edb0,
             crate::facegen::keyframe::word_at_10(e, crate::word_as(sky))
         );
-        e.call(0x0063_ddb0, &args![sky, first]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_ddb0,
+            crate::sky::state::add_sounds(e, sky, crate::word_as(first))
+        );
         let sky = e.get(this, TES::pSky).addr();
         let second = typed_call!(
             crate::scene::FAMILY,
@@ -2594,7 +2623,11 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
             crate::scene::frame::word_at_14(e, crate::word_as(sky))
         );
         let sky = e.get(this, TES::pSky).addr();
-        e.call(0x0063_ddb0, &args![sky, second]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_ddb0,
+            crate::sky::state::add_sounds(e, sky, crate::word_as(second))
+        );
     }
     typed_call!(
         crate::cell_refs::FAMILY,
@@ -2770,7 +2803,6 @@ const TIME_OBJECT_ADVANCE: u32 = 0x0086_7a40;
 const PLAYER_HANDLE_POSITION_REQUEST: u32 = 0x0093_bea0;
 const SCENE_INFO_TOTALS: u32 = 0x004a_8bb0;
 const SCENE_INFO_BUILD_M_NUMBER: u32 = 0x004a_9120;
-const SAVE_LOAD_GAME_TEST_ALL_CELLS: u32 = 0x0086_1f20;
 
 /// `_ftol2` of a world-space bound shifted down to cell units.
 pub(super) fn world_space_bound_in_cells(e: &mut Engine, getter: u32, world_space: u32) -> i32 {
@@ -3324,7 +3356,11 @@ fn test_visit_cell(e: &mut Engine, this: Ptr<TES>, cell: u32, started: u32) {
     if mode == 4 || mode == 5 {
         let save_load: u32 = e.global(SAVE_LOAD_GAME);
         let mode: u32 = e.global(TEST_MODE);
-        e.call(SAVE_LOAD_GAME_TEST_ALL_CELLS, &args![save_load, mode]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0086_1f20,
+            crate::forms::save_diagnostics::test_all_cells(e, Ptr::new(save_load), mode)
+        );
     }
     e.mem.free(position);
 }

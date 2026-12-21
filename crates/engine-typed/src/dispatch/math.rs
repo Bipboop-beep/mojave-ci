@@ -435,7 +435,10 @@ pub fn lane(_e: &mut Engine, this: Ptr, index: u32) -> Ptr {
 // Typed from 004a3c90
 /// `hkVector4::operator=` (`thiscall(this, source)`): the 16 bytes copied.
 pub fn copy_16(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
-    copy_words(e, source.addr(), this.addr(), 4);
+    // The vector load completes before the store, including for overlapping ranges.
+    let mut vector = [0; 16];
+    e.mem.read(source.addr(), &mut vector);
+    e.mem.write(this.addr(), &vector);
     this
 }
 

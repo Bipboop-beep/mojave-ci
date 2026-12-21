@@ -21,7 +21,6 @@ const ARRAY_CLEAR: u32 = 0x0084_54f0;
 const ARRAY_IS_EMPTY: u32 = 0x0076_b610;
 const LIST_IS_EMPTY_ADDR: u32 = 0x004a_4460;
 const UPDATE_LIST_CLEAR_ADDR: u32 = 0x004e_e920;
-const MAP_CLEAR: u32 = 0x0043_8af0;
 const MAP_FIRST_ITEM: u32 = 0x004b_9ba0;
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const NAVMESH_ARRAY_CTOR: u32 = 0x006c_6c60;
@@ -893,7 +892,11 @@ pub fn clear_all_obstacles(e: &mut Engine, this: Ptr) {
             CLOSED_DOOR_MAP,
             RIGID_BODY_TO_OBSTACLE_MAP,
         ] {
-            e.call(MAP_CLEAR, &args![base + field]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0043_8af0,
+                crate::forms::shared_queries::clear_buckets(e, crate::word_as(base + field))
+            );
         }
         for field in [
             QUEUED_DOORS_TO_ADD,
@@ -1390,7 +1393,11 @@ pub fn hand_tasks_on(e: &mut Engine, this: Ptr) {
             }
         }
     });
-    e.call(MAP_CLEAR, &args![map]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(map))
+    );
 }
 
 // Typed from 006c4f70

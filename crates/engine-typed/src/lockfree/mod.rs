@@ -266,6 +266,8 @@ fn funcs() -> Vec<(u32, AbiFn)> {
             0x0090_6160,
             map::construct_lip_task_map(Ptr<LockFreeMap>, u32, u32, u32) -> Ptr
         ),
+        entry!(0x0044_b350,queue::clone_queue(Ptr,u32,u32)->Ptr),
+        entry!(0x0044_b500,queue::attachment_queue(Ptr,u32,u32)->Ptr),
         entry!(
             0x0044_b660,
             queue::allocate_interface(Ptr<LockFreeQueue>, u32) -> u32

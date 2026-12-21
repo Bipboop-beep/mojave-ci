@@ -281,15 +281,24 @@ pub fn save_form_id(e: &mut Engine, this: Ptr, form: Ptr, _unused: u32) {
     append_index(e, this, id);
 }
 
-/// `00438af0`: empties a hash map (`thiscall` on the map).
-const CLEAR_MAP: u32 = 0x0043_8af0;
 /// The global pointer to the object `00846de0` is called on.
 const LOAD_ORDER_TABLE: u32 = 0x011d_df38;
 
 // Typed from 00846c50
 pub fn clear_form_id_map(e: &mut Engine, this: Ptr) {
-    e.call(CLEAR_MAP, &args![this]);
-    e.call(CLEAR_MAP, &args![this.addr().wrapping_add(0x10)]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(
+            e,
+            crate::word_as(this.addr().wrapping_add(0x10))
+        )
+    );
     e.mem.set_u32(this.addr().wrapping_add(0x20), 0);
     typed_call!(
         crate::save::FAMILY,

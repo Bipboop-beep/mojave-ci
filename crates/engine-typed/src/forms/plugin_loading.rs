@@ -393,7 +393,6 @@ const ACTOR_VTABLE_SLOT_290: u32 = 0x290;
 const ACTOR_VTABLE_SLOT_46C: u32 = 0x46c;
 const ALIGNED_FORM_TYPES: [u8; 2] = [0x04, 0x43];
 const ALIGNED_NEW: u32 = 0x00aa_13e0;
-const ALL_FORMS_CLEAR: u32 = 0x0043_8af0;
 const ALL_FORMS_MAP: u32 = 0x011c_54c0;
 const BAD_FORMS_FLAG: u32 = 0x011c_54b9;
 const BAD_FORM_LIST_FIND: u32 = 0x0049_c680;
@@ -800,12 +799,10 @@ const EXTRA_LIST_VTABLE_DELETE: u32 = 0;
 const FACTION_FORM_ID: u32 = 0x13;
 const FACTION_GLOBAL: u32 = 0x011c_b550;
 const FACTION_LIST_ACCESSOR: u32 = 0x0087_1a30;
-const FACTION_SET_RANK_NAME_STEP: u32 = 0x0048_bfc0;
 const FACTION_TYPE_DESCRIPTOR_FOR_DEFAULTS: u32 = 0x0118_4704;
 const FALLBACK_HEADER_VERSION: u32 = 0x0101_9de0;
 const FILE_FLAGS_SEQUENTIAL_SCAN: u32 = 0x0800_0001;
 const FILE_INDEX_BYTES: u32 = 0x3fc;
-const FILE_OPEN_HEADER: u32 = 0x0047_1400;
 const FIND_CLOSE: u32 = 0x00fd_f064;
 const FIND_DATA_FILE_NAME: u32 = 0x2c;
 const FIND_DATA_LAST_WRITE_TIME: u32 = 0x14;
@@ -1074,7 +1071,6 @@ const IMAGE_SPACE_MODIFIER_LIST_ACCESSOR: u32 = 0x0046_10d0;
 const IMAGE_SPACE_MODIFIER_STEP: u32 = 0x0053_30a0;
 const INFLATE_INIT: u32 = 0x00b4_3fe0;
 const INFLATE_STATE_SIZE: u32 = 7084;
-const INSPECT_HAVOK_OBJECTS: u32 = 0x0062_bd00;
 const INVALID_FORMS_MESSAGE: u32 = 0x0101_88b0;
 const INVALID_HANDLE: u32 = 0xffff_ffff;
 const INVENTORY_CHANGES_CONSTRUCT: u32 = 0x004b_efb0;
@@ -1101,7 +1097,7 @@ const LSTRCAT: u32 = 0x00fd_f074;
 const LSTRCAT_A: u32 = 0x00fd_f074;
 const LSTRCPY: u32 = 0x00fd_f078;
 const LSTRCPY_A: u32 = 0x00fd_f078;
-const MAGIC_SYSTEM_GENERATE_DEFAULT_OBJECTS: u32 = 0x0040_ca50;
+
 const MASTER_PATH_FORMAT: u32 = 0x0101_9f08;
 const MENU_ICON_MISSING_FORMAT: u32 = 0x0101_98b8;
 const MENU_STEP_86FF70: u32 = 0x0086_ff70;
@@ -1186,7 +1182,6 @@ const PLAY_CREDITS_GLOBAL: u32 = 0x011c_3f3c;
 const RAW_IMAGE_DATA_FORMAT: u32 = 0x0101_9998;
 const RAW_IMAGE_DATA_TAG: &[u8; 14] = b"NiRawImageData";
 const READ_FILE: u32 = 0x00fd_f080;
-const READ_HEADER_STATUS: u32 = 0x0047_1400;
 const RECORD_FLAG_DELETED: u32 = 0x20;
 const RECORD_FLAG_PARTIAL: u32 = 0x4000;
 const FIRST_HEADER_TAG: u32 = 0x0118_7014;
@@ -1243,7 +1238,6 @@ const SETTING_PRINT_COLLISION_INFO: u32 = 0x011c_4080;
 const SETTING_SKIP_ICON_CHECK: u32 = 0x011c_3f98;
 const SETTING_SKIP_MODEL_CHECK: u32 = 0x011c_408c;
 const SKILL_TYPE_DESCRIPTOR: u32 = 0x0118_6518;
-const SKY_SET_CURRENT_CLIMATE: u32 = 0x0063_c8f0;
 const SNPRINTF: u32 = 0x0040_6d00;
 const SOURCE_FILE: u32 = 0x0101_86b8;
 const SOURCE_FILE_NAME: u32 = 0x0101_a2e0;
@@ -1266,10 +1260,8 @@ const TES_FILE_SIZE: u32 = 0x42c;
 const TES_SINGLETON: u32 = 0x011d_ea10;
 const TEXTURE_FILE_MISSING_FORMAT: u32 = 0x0101_98e0;
 const TEXTURE_MISSING_FORMAT: u32 = 0x0101_991c;
-const TEXTURE_SET_CREATE_NULL: u32 = 0x0059_3140;
 const TEXTURE_TYPE_DESCRIPTOR: u32 = 0x0118_3218;
 const TEXTURING_PROPERTY_RTTI: u32 = 0x011f_49a4;
-const THREAD_FILE_MAP_CLEAR: u32 = 0x0043_8af0;
 const TIME_SCALE_VALUE: u32 = 0x0101_8f5c;
 const TOPIC_INFO_CONSTRUCT: u32 = 0x0061_ccd0;
 const TWO_STRINGS_FORMAT: u32 = 0x0101_996c;
@@ -1964,6 +1956,13 @@ fn construct_reference(e: &mut Engine, size: u32, construct: u32) -> u32 {
     .addr();
     if memory == 0 {
         0
+    } else if construct == IMAGE_SPACE_MODIFIER_CONSTRUCT {
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0052_b8f0,
+            super::image_modifier::construct(e, Ptr::new(memory))
+        )
+        .addr()
     } else {
         e.call(construct, &args![memory]).u32()
     }
@@ -3982,9 +3981,10 @@ fn make_default_faction(e: &mut Engine, this: Ptr<TESDataHandler>) {
     e.set_global(FACTION_GLOBAL, form);
     name_new_form(e, form, FACTION_FORM_ID, 0x0101_9304);
     add_form_to_list(e, this, FACTION_LIST_ACCESSOR, form, FACTION_GLOBAL);
-    e.call(
-        FACTION_SET_RANK_NAME_STEP,
-        &args![form + 0x24, form, 0x64u32],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_bfc0,
+        crate::forms::reactions::set_modifier(e, Ptr::new(form + 0x24), form, 0x64u32)
     );
     typed_call!(
         crate::forms::FAMILY,
@@ -4126,7 +4126,13 @@ fn make_simple_form(
     }
     let form = construct_reference(e, size, constructor);
     name_new_form(e, form, id, editor_id);
-    if let Some(step) = step {
+    if step == Some(CLIMATE_MAKE_DEFAULT) {
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0052_b0f0,
+            super::climate_flora::default_climate(e, Ptr::new(form))
+        );
+    } else if let Some(step) = step {
         e.call(step, &args![form]);
     }
     add_form_to_list(e, this, accessor, form, 0);
@@ -4686,7 +4692,16 @@ fn print_collision_info(e: &mut Engine, check: &ModelCheck, model: u32, referenc
     let scene = e
         .vcall(reference, REFERENCE_VTABLE_SLOT_1D0, &args![])
         .u32();
-    e.call(INSPECT_HAVOK_OBJECTS, &args![scene, convex, triangles]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_bd00,
+        crate::env::collision::inspect_havok(
+            e,
+            crate::word_as(scene),
+            crate::word_as(convex),
+            crate::word_as(triangles)
+        )
+    );
     let size = e
         .call(BOUND_OBJECT_GET_BOUND_SIZE, &args![check.bound])
         .f32();
@@ -5133,7 +5148,12 @@ fn scan_data_directory(e: &mut Engine, this: Ptr<TESDataHandler>, directory: Ptr
     while node != 0 {
         let file = handler_list_item(e, node);
         if file != 0 {
-            if e.call(FILE_OPEN_HEADER, &args![file]).u32() != 0 {
+            if typed_call!(
+                super::FAMILY,
+                0x0047_1400,
+                load_plugin_header(e, Ptr::new(file))
+            ) != 0
+            {
                 engine_core::typed_call!(
                     crate::sky::FAMILY,
                     0x0063_f7b0,
@@ -6005,7 +6025,11 @@ pub fn destroy_handler(e: &mut Engine, this: Ptr<TESDataHandler>) {
     e.set_global(CAMERA_PATH_MANAGER, 0u32);
     let all_forms: u32 = e.global(ALL_FORMS_MAP);
     if all_forms != 0 {
-        e.call(ALL_FORMS_CLEAR, &args![all_forms]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0043_8af0,
+            crate::forms::shared_queries::clear_buckets(e, crate::word_as(all_forms))
+        );
     }
     engine_core::typed_call!(
         crate::scene::FAMILY,
@@ -6394,7 +6418,18 @@ pub fn create_form_of_type(e: &mut Engine, form_type: u8) -> Ptr {
                 )
                 .addr()
             } else {
-                e.call(construct, &args![memory]).u32()
+                match construct {
+                    IMAGE_SPACE_MODIFIER_CONSTRUCT => engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0052_b8f0,
+                        super::image_modifier::construct(e, Ptr::new(memory))
+                    )
+                    .addr(),
+                    0x0040_1a10 => engine_core::typed_call!(crate::forms::FAMILY, 0x0040_1a10, crate::forms::unplaced_a_001::hunger_stage_construct(e, crate::word_as(memory))).into_ret().u32(),
+                    0x0040_20f0 => engine_core::typed_call!(crate::forms::FAMILY, 0x0040_20f0, crate::forms::unplaced_a_001::sleep_stage_construct(e, crate::word_as(memory))).into_ret().u32(),
+                    0x0040_2820 => engine_core::typed_call!(crate::forms::FAMILY, 0x0040_2820, crate::forms::unplaced_a_001::alchemy_item_construct(e, crate::word_as(memory))).into_ret().u32(),
+                    _ => e.call(construct, &args![memory]).u32(),
+                }
             };
             form = match form_type {
                 0x22 if object != 0 => object + 0x14,
@@ -6983,7 +7018,11 @@ pub fn generate_default_objects(e: &mut Engine, this: Ptr<TESDataHandler>) {
         0x0046_dd00,
         crate::game_update::cell_frame::sky_instance(e)
     );
-    e.call(SKY_SET_CURRENT_CLIMATE, &args![sky, 0u32, 1u32]);
+    engine_core::typed_call!(
+        crate::sky::FAMILY,
+        0x0063_c8f0,
+        crate::sky::state::set_climate(e, crate::word_as(sky), crate::word_as(0u32), true)
+    );
     make_simple_form(
         e,
         this,
@@ -7042,7 +7081,11 @@ pub fn generate_default_objects(e: &mut Engine, this: Ptr<TESDataHandler>) {
             IMAGE_SPACE_MODIFIER_LIST_ACCESSOR,
         );
     }
-    e.call(MAGIC_SYSTEM_GENERATE_DEFAULT_OBJECTS, &args![]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_ca50,
+        crate::magic::methods::generate_magic_defaults(e)
+    );
     if engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0048_39c0,
@@ -7082,7 +7125,11 @@ pub fn generate_default_objects(e: &mut Engine, this: Ptr<TESDataHandler>) {
         0x005e_53a0,
         crate::forms::bgsbodypartdata::bgs_body_part_data_generate_default_body_part_data(e)
     );
-    e.call(TEXTURE_SET_CREATE_NULL, &args![]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x00593140,
+        crate::forms::forms_016::bgs_texture_set_create_null_texture_set(e)
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0052_6340,
@@ -7900,7 +7947,8 @@ pub fn tes_file(
         let info = this.at(TESFile::m_FileInfo);
         let size_high = e.get(info, Win32FindData::nFileSizeHigh);
         let size_low = e.get(info, Win32FindData::nFileSizeLow);
-        if (size_high != 0 || size_low != 0) && e.call(READ_HEADER_STATUS, &args![this]).i32() != 0
+        if (size_high != 0 || size_low != 0)
+            && typed_call!(super::FAMILY, 0x0047_1400, load_plugin_header(e, this)) != 0
         {
             log(e, &args![MESSAGE_NOT_VALID_TES_FILE, file_name]);
         }
@@ -9018,7 +9066,11 @@ pub fn destroy_thread_files(e: &mut Engine, this: Ptr<TESFile>) {
             }
         }
     });
-    e.call(THREAD_FILE_MAP_CLEAR, &args![map]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(map))
+    );
     let map = e.get(this, TESFile::pThreadSafeFileMap);
     if !map.is_null() {
         e.vcall(map.addr(), 0, &args![1u32]);
@@ -9173,7 +9225,11 @@ pub fn unregister_file(e: &mut Engine, this: Ptr<TESFile>) {
     e.set_global(GLOBAL_FILE_MAP_USERS, users);
     if users == 0 {
         let map: u32 = e.global(GLOBAL_FILE_MAP);
-        e.call(THREAD_FILE_MAP_CLEAR, &args![map]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0043_8af0,
+            crate::forms::shared_queries::clear_buckets(e, crate::word_as(map))
+        );
         let map: u32 = e.global(GLOBAL_FILE_MAP);
         if map != 0 {
             e.vcall(map, 0, &args![1u32]);
@@ -9324,8 +9380,188 @@ pub fn decompress_current_form(e: &mut Engine, this: Ptr<TESFile>) {
     });
 }
 
+// Typed from 004717f0
+pub fn swap_master_size(e: &mut Engine, value: Ptr, _unused: u32) {
+    let low = e.mem.u32(value.addr());
+    let high = e.mem.u32(value.addr() + 4);
+    let result = e.call(0x00ec_3bf0, &args![low, high]);
+    e.mem.set_u32(value.addr(), result.eax);
+    e.mem.set_u32(value.addr() + 4, result.edx);
+}
+
+fn header_text(e: &mut Engine, file: Ptr<TESFile>, destination: Ptr) {
+    let size = super::record_loaders::size_of_chunk(e, file.cast());
+    e.with_stack(size, |e, buf| {
+        super::record_loaders::read_sized(e, file.cast(), buf, 0x200);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37f0,
+            crate::magic::effect_processing::bs_string_set(e, destination, buf, 0u32)
+        );
+    });
+}
+fn read_master(e: &mut Engine, file: Ptr<TESFile>, data: bool) {
+    let size = if data {
+        8
+    } else {
+        super::record_loaders::size_of_chunk(e, file.cast())
+    };
+    let block = super::models::allocate(e, size);
+    super::record_loaders::read_sized(e, file.cast(), Ptr::new(block), if data { 8 } else { 0 });
+    if data && super::record_loaders::convert_endian(e, file.cast()) {
+        typed_call!(
+            super::FAMILY,
+            0x0047_17f0,
+            swap_master_size(e, Ptr::new(block), 0u32)
+        );
+    }
+    e.with_stack(4, |e, slot| {
+        e.mem.set_u32(slot.addr(), block);
+        let list = if data {
+            typed_call!(
+                super::FAMILY,
+                0x0047_0b90,
+                super::lifecycle::tesfile_address_of_list_masters_data(e, file.cast())
+            )
+        } else {
+            typed_call!(
+                super::FAMILY,
+                0x0046_4df0,
+                super::fields::tesdatahandler_member_address_at_3ec(e, file.cast())
+            )
+        };
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5820,
+            crate::ai::actor_state::highprocess_update_operator_new(e, list, slot)
+        );
+    });
+    if !data {
+        let count = e.get(file, TESFile::iMasterCount);
+        e.set(file, TESFile::iMasterCount, count.wrapping_add(1));
+    }
+}
+fn header_chunks(e: &mut Engine, file: Ptr<TESFile>) {
+    loop {
+        match &e.get(file, TESFile::m_currentchunkID).to_le_bytes() {
+            b"HEDR" => {
+                let header = file.at(TESFile::fileHeaderInfo);
+                super::record_loaders::read_sized(e, file.cast(), header.cast(), 12);
+                if super::record_loaders::convert_endian(e, file.cast()) {
+                    typed_call!(
+                        super::FAMILY,
+                        0x005a_6b10,
+                        super::actor_forms::tesloadscreen_call_member_swap_word_in_place(
+                            e,
+                            header.cast()
+                        )
+                    );
+                }
+                let next = e.get(header, FileHeader::iNextFormID);
+                if next < 0x800 {
+                    e.set(header, FileHeader::iNextFormID, 0x800);
+                }
+                let index = e.get(file, TESFile::cCompileIndex);
+                let next = e.get(header, FileHeader::iNextFormID);
+                e.set(
+                    header,
+                    FileHeader::iNextFormID,
+                    (u32::from(index) << 24) | (next & 0x00ff_ffff),
+                );
+            }
+            b"CNAM" => header_text(e, file, file.at(TESFile::cCreatedBy).cast()),
+            b"SNAM" => header_text(e, file, file.at(TESFile::cSummary).cast()),
+            b"MAST" => read_master(e, file, false),
+            b"DATA" => read_master(e, file, true),
+            _ => {}
+        }
+        if !typed_call!(
+            super::FAMILY,
+            0x0047_26f0,
+            super::components::tes_file_next_chunk(e, file.cast())
+        ) {
+            break;
+        }
+    }
+}
+
+fn rewind_header(e: &mut Engine, file: Ptr<TESFile>) {
+    typed_call!(
+        super::FAMILY,
+        0x0047_1f80,
+        super::components::tes_file_tes_rewind(e, file.cast(), 1u8)
+    );
+}
+
+// Typed from 00471400
+pub fn load_plugin_header(e: &mut Engine, file: Ptr<TESFile>) -> u32 {
+    typed_call!(
+        super::FAMILY,
+        0x0047_0bc0,
+        super::inventory_updates::tesfile_update_list_remove_head(e, file.cast())
+    );
+    if e.get(file, TESFile::m_pFile).is_null() {
+        let directory = file.at(TESFile::m_Path).cast();
+        let name = file.at(TESFile::m_Filename).cast();
+        if !typed_call!(
+            super::FAMILY,
+            0x0047_0ca0,
+            open_tes_file(e, file, directory, name, 0u32, 0u8)
+        ) {
+            return 2;
+        }
+    } else {
+        rewind_header(e, file);
+    }
+    let stream = e.get(file, TESFile::m_pFile);
+    let size = e.vcall(stream.addr(), 0x28, &[]).u32();
+    e.set(file, TESFile::m_filesize, size);
+    let record = file.at(TESFile::m_currentform);
+    if e.mem.u32(record.addr()) != e.global::<u32>(FIRST_HEADER_TAG) {
+        return 0xb;
+    }
+    header_chunks(e, file);
+    let source = e.mem.u32(record.addr() + 8);
+    for bit in [1u32, 0x10, 0x80] {
+        let flags = e.get(file, TESFile::m_Flags);
+        e.set(file, TESFile::m_Flags, (flags & !bit) | (source & bit));
+    }
+    let index = e.get(file, TESFile::m_Flags) >> 24;
+    typed_call!(
+        super::FAMILY,
+        0x0047_31c0,
+        super::methods::tesfile_set_m_flags(e, file.cast(), index)
+    );
+    while typed_call!(
+        super::FAMILY,
+        0x0047_2660,
+        super::operations::tes_file_get_tes_form(e, file.cast())
+    ) == 1
+    {
+        typed_call!(
+            super::FAMILY,
+            0x0047_2150,
+            super::component_queries::tes_file_next_form(e, file.cast(), 1u8)
+        );
+    }
+    let kind = super::object_records::record_kind(e, file.cast());
+    typed_call!(
+        super::FAMILY,
+        0x0047_1820,
+        super::lifecycle::tes_file_set_b_has_groups(
+            e,
+            file.cast(),
+            u8::from(matches!(kind, 0 | 2))
+        )
+    );
+    rewind_header(e, file);
+    0
+}
+
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0047_1400, load_plugin_header(Ptr<TESFile>) -> u32),
+        entry!(0x0047_17f0, swap_master_size(Ptr, u32)),
         entry!(
             0x0045_d270,
             tes_data_handler(Ptr<TESDataHandler>) -> Ptr<TESDataHandler>

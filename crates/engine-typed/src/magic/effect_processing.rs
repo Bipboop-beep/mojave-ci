@@ -2325,7 +2325,11 @@ pub fn bs_string_set(e: &mut Engine, this: Ptr, text: Ptr, min_capacity: u32) ->
                 crate::draw_f::memory::operator_delete(e, crate::word_as(old))
             );
         }
-        string_set_capacity(e, this, wanted);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_3a00,
+            crate::magic::records::set_string_capacity(e, this, wanted)
+        );
     } else {
         if wanted == 0 {
             let old = e.mem.u32(this.addr());
@@ -2337,7 +2341,11 @@ pub fn bs_string_set(e: &mut Engine, this: Ptr, text: Ptr, min_capacity: u32) ->
                 );
             }
             e.mem.set_u32(this.addr(), 0);
-            string_set_capacity(e, this, 0);
+            engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0040_3a00,
+                crate::magic::records::set_string_capacity(e, this, 0)
+            );
         } else {
             if text.addr() != 0 {
                 let buffer = e.mem.u32(this.addr());
@@ -2357,31 +2365,12 @@ pub fn bs_string_set(e: &mut Engine, this: Ptr, text: Ptr, min_capacity: u32) ->
             }
         }
     }
-    string_set_length(e, this, length);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_39c0,
+        crate::magic::records::set_string_length(e, this, length)
+    );
     length != 0
-}
-
-/// A `BSStringT`'s 16-bit length and capacity, and the most either holds.
-const STRING_LENGTH: u32 = 4;
-const STRING_CAPACITY: u32 = 6;
-const STRING_SIZE_LIMIT: u32 = u16::MAX as u32;
-
-/// `004039c0`: the length, held to 16 bits. A plain helper, as the translation of `004037f0`
-/// calls it.
-fn string_set_length(e: &mut Engine, this: Ptr, value: u32) {
-    e.mem.set_u16(
-        this.addr() + STRING_LENGTH,
-        value.min(STRING_SIZE_LIMIT) as u16,
-    );
-}
-
-/// `00403a00`: the capacity, held to 16 bits. A plain helper, as the translation of `004037f0`
-/// calls it.
-fn string_set_capacity(e: &mut Engine, this: Ptr, value: u32) {
-    e.mem.set_u16(
-        this.addr() + STRING_CAPACITY,
-        value.min(STRING_SIZE_LIMIT) as u16,
-    );
 }
 
 // Typed from 00404090

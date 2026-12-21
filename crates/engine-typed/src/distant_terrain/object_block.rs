@@ -10,7 +10,7 @@ use super::calls::{
     LOD_PATH_HOOK_SITE, LOD_SHAPES_PREPARED_SITE, NI_ALPHA_PROPERTY_CONSTRUCT,
     NI_AV_OBJECT_ATTACH_PROPERTY, NI_AV_OBJECT_REMOVE_PROPERTY, NI_POINTER_DIFFERS, PRINT_WARNING,
     RENDERER, SHADER_ID, SHADER_PROPERTY_TYPE, SPRINTF_S, STREAM_CONSTRUCT,
-    TASK_MANAGER_CANCEL_TASK, WORLD_GET_CELL_FROM_WORLD_COORD,
+    WORLD_GET_CELL_FROM_WORLD_COORD,
 };
 use super::layout::*;
 use super::{call_loaded_list, init_update_data, world_names};
@@ -552,7 +552,16 @@ fn reload_block(
             if held(e, Ptr::new(holder)) != 0 {
                 let task = held(e, Ptr::new(holder));
                 let manager: u32 = e.global(TASK_MANAGER);
-                e.call(TASK_MANAGER_CANCEL_TASK, &args![manager, task, 0u32]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0044_ac40,
+                    crate::cell_refs::queue::cancel_task(
+                        e,
+                        Ptr::new(manager),
+                        crate::word_as(task),
+                        0
+                    )
+                );
                 assign_task(e, holder, 0);
             }
         }

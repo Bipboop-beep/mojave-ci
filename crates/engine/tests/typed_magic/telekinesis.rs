@@ -108,6 +108,7 @@ fn telekinesis_listener_constructs() {
         telekinesis::telekinesis_listener_construct(Ptr, u32, u32, u32) -> Ptr
     ))
     .family(&magic::MAGIC)
+    .goes_by_address(&[0x0062_34b0])
     .goes_by_address(&[
         0x004a_e750,
         0x006c_0100,
@@ -157,6 +158,7 @@ fn listener_delete() {
         telekinesis::listener_delete(Ptr, u32) -> Ptr
     ))
     .family(&magic::MAGIC)
+    .goes_by_address(&[0x0062_34d0])
     .goes_by_address(&[0x0040_1030, 0x006c_0150])
     .goes_by_address(&[0x0055_4650])
     .inputs(&[Input::Flag, Input::Flag])
@@ -174,6 +176,7 @@ fn listener_destruct_entry() {
         0x0080_7910,
         telekinesis::listener_destruct_entry(Ptr)
     ))
+    .goes_by_address(&[0x0062_34d0])
     .goes_by_address(&[0x006c_0150])
     .goes_by_address(&[0x0055_4650])
     .inputs(&[Input::Flag])
@@ -937,6 +940,7 @@ fn create_spring_with_and_without_an_object() {
     Diff::new(entry!(0x0082_a6a0, tk::tk_create_spring(Ptr)))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0062_34b0])
         .goes_by_address(&[
             0x0040_1000,
             0x0040_1170,

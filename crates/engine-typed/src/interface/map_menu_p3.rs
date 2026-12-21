@@ -265,7 +265,6 @@ const TEXT_SLOT: u32 = 0x10;
 /// The by-address callees.
 const AUDIO_SOUND_BY_NAME: u32 = 0x00ad_7550;
 const AUDIO: u32 = 0x011f_6d98;
-const PIPBOY_MOVE_KNOB: u32 = 0x007f_8610;
 const MANAGER_STATE_TEST: u32 = 0x004b_71d0;
 const NOTE_SET_READ: u32 = 0x005e_9300;
 const LIST_BOX_GET_TILE_FOR: u32 = 0x007a_22d0;
@@ -292,7 +291,6 @@ const TARGET_TYPE: u32 = 0x0118_3fd0;
 const TILE_SET_COUNT: u32 = 0x0071_5c60;
 const REFR_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 const WORLD_GET_PARENT_OFFSET: u32 = 0x70;
-const REPUTATION_GET_TITLE: u32 = 0x0061_6710;
 const LOCAL_MAP_READY: u32 = 0x0076_b610;
 const VALUE_CALCULATE: u32 = 0x00a0_9410;
 const TELEPORT_PATH_CONSTRUCT: u32 = 0x006f_48b0;
@@ -533,7 +531,7 @@ fn get_string(e: &mut Engine, tile: u32, id: i32) -> u32 {
 
 /// `Tile::IsTrue` (the dispatch family's).
 #[inline]
-fn is_true(e: &mut Engine, tile: u32, id: i32) -> bool {
+pub(super) fn is_true(e: &mut Engine, tile: u32, id: i32) -> bool {
     typed_call!(
         dispatch::FAMILY,
         0x00a0_1230,
@@ -612,7 +610,18 @@ fn play_named_sound(e: &mut Engine, name: u32) {
 fn move_knob(e: &mut Engine, step: u32, time: u32) {
     let manager = in_place::manager(e);
     let pipboy = in_place::pipboy(e, manager);
-    e.call(PIPBOY_MOVE_KNOB, &args![pipboy, 0u32, step, time, 1u32]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007f_8610,
+        crate::interface::pipboy::move_knob(
+            e,
+            crate::word_as(pipboy),
+            0u32,
+            crate::word_as(step),
+            crate::word_as(time),
+            1u8
+        )
+    );
 }
 
 /// `FCOMP; TEST AH,0x41; JNZ` not taken: `a` strictly above `b` (ordered).
@@ -2552,7 +2561,11 @@ fn add_world_map_marker(e: &mut Engine, at: u32, marker: u32) {
     let data = marker_data(e, marker);
     let reputation = e.mem.u32(data.wrapping_add(0x10));
     if reputation != 0 {
-        let title = e.call(REPUTATION_GET_TITLE, &args![reputation]).u32();
+        let title = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_6710,
+            crate::forms::record_loaders::reputation_title(e, crate::word_as(reputation))
+        );
         let name = marker_name(e, marker);
         e.with_stack(0x100, |e, text| {
             e.call(

@@ -94,7 +94,6 @@ const WATER_LOG: u32 = 0x0101_9f08;
 
 const LOADED_FLAG_PRIMITIVE: u32 = 4;
 const LOADED_FLAG_ADDON: u32 = 2;
-const TEXTURE_SWAP_APPLY: u32 = 0x0048_afe0;
 const CREATURE_NODE_FLAG: u32 = 0x008d_4ab0;
 const ADDON_STEP_FALSE: u32 = 0x0057_7e20;
 const ADDON_STEP_TRUE: u32 = 0x0057_8300;
@@ -102,7 +101,6 @@ const ORIENTATION_OF: u32 = 0x0056_fa00;
 const CREATURE_STEP: u32 = 0x008d_4b60;
 const ANIMATION_GROUP_TEST: u32 = 0x0049_4710;
 const ROTATION_ABOUT_Z: u32 = 0x004a_0c90;
-const NAVMESH_OBSTACLE_TEST: u32 = 0x0062_c3c0;
 const AFTER_ANIMATION: u32 = 0x0056_a4a0;
 const FORMAT: u32 = 0x0040_6d00;
 /// Overridable: called by address.
@@ -492,7 +490,11 @@ fn load_body(e: &mut Engine, this: u32, flag: u8, loading: bool, frame: Ptr, ent
     if swap != 0 && held(e, slot) != 0 {
         let node = held(e, slot);
         let node = as_node(e, node);
-        e.call(TEXTURE_SWAP_APPLY, &args![swap, node]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_afe0,
+            crate::forms::texture_swaps::apply(e, crate::word_as(swap), crate::word_as(node))
+        );
     }
     if base_form(e, this) != 0 {
         let base = base_form(e, this);
@@ -785,7 +787,11 @@ fn set_up_3d(e: &mut Engine, this: u32, addon: u8, loading: bool, frame: Ptr, en
         set_up_actor(e, this, creature, loading, frame);
     }
     let node = held(e, slot);
-    if e.call(NAVMESH_OBSTACLE_TEST, &args![this, node]).bool() {
+    if engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_c3c0,
+        crate::env::cast::should_ragdoll(e, crate::word_as(this), crate::word_as(node))
+    ) {
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0057_7330,

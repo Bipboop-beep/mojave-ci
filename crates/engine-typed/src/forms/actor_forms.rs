@@ -235,7 +235,11 @@ pub fn ni_form_array_query_offset(e: &mut Engine, this: Ptr, first: u32, second:
                 )
             );
             if form != 0 {
-                found = e.call(0x0058_b510, &args![form, first, second]).u32();
+                found = engine_core::typed_call!(
+                    super::FAMILY,
+                    0x0058_b510,
+                    super::shared_queries::camera_path(e, Ptr::new(form), first, second)
+                );
             }
             if found != 0 {
                 break;
@@ -1625,7 +1629,11 @@ pub fn tes_faction_init_item(e: &mut Engine, this: Ptr) {
         return;
     }
     let base = this.addr();
-    e.call(0x0048_bc30, &args![base + FIELD_24, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_bc30,
+        crate::forms::reactions::resolve(e, Ptr::new(base + FIELD_24), this)
+    );
     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, true);
     if e.mem.u32(base + FIELD_38) == 0 {
         return;
@@ -2532,17 +2540,13 @@ pub fn tes_response_get_audio_filename(
         return;
     }
     e.with_stack(FRAME_BYTES, |e, buffer| {
-        e.inline_helper()
-            .call(0x0061_72c0, &args![quest, topic, buffer, PATH_SIZE]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0061_72c0, crate::forms::voice_paths::quest_topic(e, quest, topic, buffer, PATH_SIZE); inline);
         let id = (engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
             0x0084_e3a0,
             engine_core::typed::leaf::word_at_c(e, info)
         )) & MASK;
-        e.call(
-            0x0040_6f60,
-            &args![result, FORMAT_AUDIO_FILENAME, buffer, id, number],
-        );
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![result, FORMAT_AUDIO_FILENAME, buffer, id, number]); words result, FORMAT_AUDIO_FILENAME, buffer, id, number);
     });
 }
 
@@ -2729,7 +2733,15 @@ pub fn tes_use_item_package_data_save_game(e: &mut Engine, this: Ptr, buffer: Pt
     });
     if flag != 0 {
         let location = Ptr::<()>::new(e.mem.u32(this.byte_add(P_SEARCH_LOCATION).addr()));
-        e.call(0x0067_fb60, &args![location, buffer]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_fb60,
+            crate::forms::location_save::save_game(
+                e,
+                crate::word_as(location),
+                crate::word_as(buffer)
+            )
+        );
     }
 }
 
@@ -3065,7 +3077,15 @@ pub fn tes_follow_package_data_save_game(e: &mut Engine, this: Ptr, buffer: Ptr)
     });
     if flag != 0 {
         let location = Ptr::<()>::new(e.mem.u32(this.byte_add(P_START_LOCATION).addr()));
-        e.call(0x0067_fb60, &args![location, buffer]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_fb60,
+            crate::forms::location_save::save_game(
+                e,
+                crate::word_as(location),
+                crate::word_as(buffer)
+            )
+        );
     }
 }
 
@@ -3558,6 +3578,8 @@ pub fn bgsworldlocation_initialize_count(e: &mut Engine, this: Ptr) -> Ptr {
 
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0058_dda0, impact_differs(Ptr,u32)->bool),
+        entry!(0x0058_dea0, load_impact(Ptr,Ptr)->bool),
         entry!(
             0x0058_06e0,
             bgs_save_game_buffer_invoke_change_flags_2(Ptr, u32)
@@ -3682,4 +3704,256 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0086_1610, tessaveloadgame_get_offset(Ptr, u32, u32) -> u32),
         entry!(0x0097_ede0, bgsworldlocation_initialize_count(Ptr) -> Ptr),
     ]
+}
+
+// Typed from 0058dda0
+/// Impact records without decals ignore differences in their decal payload.
+pub fn impact_differs(e: &mut Engine, this: Ptr, form: u32) -> bool {
+    let other = component_cast_to_impact_data(e, form);
+    let base = this.addr();
+    if other == 0
+        || engine_core::typed_call!(
+            super::FAMILY,
+            0x0048_5270,
+            super::tesform::compare_all_components(e, base, other)
+        ) != 0
+    {
+        return true;
+    }
+    if engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_4835,
+        crate::crt::mem::memcmp(e, base + 0x30, other.wrapping_add(0x30), 0x18u32)
+    ) != 0
+    {
+        return true;
+    }
+    if !engine_core::typed_call!(
+        super::FAMILY,
+        0x0058_de80,
+        super::fields::test_bit_0_at_44_2(e, this)
+    ) && engine_core::typed_call!(
+        super::FAMILY,
+        0x0059_32e0,
+        super::methods::test_memcmp(e, this.byte_add(0x54), other.wrapping_add(0x54))
+    ) {
+        return true;
+    }
+    [0x48, 0x4c, 0x50]
+        .into_iter()
+        .any(|offset| e.mem.u32(base + offset) != e.mem.u32(other.wrapping_add(offset)))
+}
+
+fn swap_impact(e: &mut Engine, this: Ptr, file: Ptr) {
+    if engine_core::typed_call!(
+        super::FAMILY,
+        0x0040_1680,
+        super::lifecycle::tes_file_get_b_must_endian_convert(e, file)
+    ) != 0
+    {
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x0058_e3a0,
+            invoke_swap_word(e, this.byte_add(0x30))
+        );
+    }
+}
+
+fn read_impact_block(e: &mut Engine, this: Ptr, file: Ptr, out: Ptr, size: u16) {
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x0040_3d30,
+        crate::crt::mem::memset_wrapper(e, out, 0i32, u32::from(size))
+    );
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0048_61f0,
+        super::tesform::load_data(e, this.addr(), file.addr(), out.addr(), size)
+    );
+}
+
+fn legacy_impact(e: &mut Engine, this: Ptr, file: Ptr) {
+    let bytes = e.with_stack(0x38, |e, record| {
+        read_impact_block(e, this, file, record, 0x38);
+        if engine_core::typed_call!(
+            super::FAMILY,
+            0x0040_1680,
+            super::lifecycle::tes_file_get_b_must_endian_convert(e, file)
+        ) != 0
+        {
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x0058_e250,
+                super::entry_conditions::record_words_0058_e250_invoke_swap_word(e, record)
+            );
+        }
+        e.mem.bytes(record.addr(), 0x38)
+    });
+    let word = |i: usize| u32::from_le_bytes([bytes[i], bytes[i + 1], bytes[i + 2], bytes[i + 3]]);
+    let float = |i| engine_core::x87::x87_quiet_bits(word(i));
+    let data = this.byte_add(0x30);
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x0040_3d30,
+        crate::crt::mem::memset_wrapper(e, data, 0i32, 0x18u32)
+    );
+    let base = data.addr();
+    e.mem.set_u32(base, float(4));
+    e.mem.set_u32(base + 4, word(12));
+    e.mem.set_u32(base + 8, float(0x28));
+    e.mem.set_u32(base + 12, float(0x2c));
+    e.mem.set_u32(base + 16, word(0x34));
+    let decal = this.addr() + 0x54;
+    for (field, source) in [0, 0x14, 0x1c, 0x20, 0x18, 0x24, 8].into_iter().enumerate() {
+        let dst = engine_core::typed_call!(
+            engine_core::typed::leaf::FAMILY,
+            0x0068_15c0,
+            engine_core::typed::leaf::same_word(e, decal)
+        );
+        e.mem.set_u32(dst + 4 * field as u32, float(source));
+    }
+    let dst = engine_core::typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x0068_15c0,
+        engine_core::typed::leaf::same_word(e, decal)
+    );
+    e.mem.set_u8(dst + 0x1c, bytes[0x11]);
+    let dst = engine_core::typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x0068_15c0,
+        engine_core::typed::leaf::same_word(e, decal)
+    );
+    e.mem.set_u8(dst + 0x1d, bytes[0x10]);
+    let dst = engine_core::typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x0068_15c0,
+        engine_core::typed::leaf::same_word(e, decal)
+    );
+    e.mem.set_u32(dst + 0x20, word(0x30));
+}
+
+// Typed from 0058dea0
+/// Versions before 10 combine impact and decal fields in a single DATA block.
+pub fn load_impact(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
+    use super::{
+        components, fields, methods, operations, plugin_loading, records, tesform, FAMILY,
+    };
+    use engine_core::typed_call;
+    if typed_call!(
+        FAMILY,
+        0x0047_2660,
+        operations::tes_file_get_tes_form(e, file)
+    ) != 0x5e
+    {
+        return false;
+    }
+    typed_call!(
+        FAMILY,
+        0x0048_5110,
+        tesform::load_form(e, this.addr(), file.addr())
+    );
+    swap_impact(e, this, file);
+    loop {
+        let tag = typed_call!(
+            FAMILY,
+            0x0047_26b0,
+            operations::tes_file_get_tes_chunk(e, file)
+        );
+        if tag == 0 {
+            break;
+        }
+        match &tag.to_le_bytes() {
+            b"MODL" | b"MODT" => {
+                let model = if this.is_null() {
+                    0
+                } else {
+                    this.addr() + 0x18
+                };
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_92d0,
+                    crate::forms::models::load_model(
+                        e,
+                        crate::word_as(model),
+                        crate::word_as(file)
+                    )
+                );
+            }
+            b"EDID" => {
+                let size = typed_call!(
+                    FAMILY,
+                    0x0040_1660,
+                    records::get_tes_file_m_actual_chunk_size(e, file)
+                );
+                e.with_stack((size.wrapping_add(15) & !15).max(16), |e, text| {
+                    typed_call!(
+                        FAMILY,
+                        0x0047_2890,
+                        plugin_loading::read_sized_chunk(e, file.cast(), text, 0x200u32)
+                    );
+                    e.vcall(this.addr(), 0x134, &args![text]);
+                });
+            }
+            b"OBND" => {
+                e.vcall(this.addr(), 0xe0, &args![file]);
+            }
+            b"DATA" => {
+                let version = typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_3570,
+                    crate::magic::alchemy_item::form_version(e, file.cast())
+                );
+                if version < 10 {
+                    legacy_impact(e, this, file);
+                } else {
+                    read_impact_block(e, this, file, this.byte_add(0x30), 0x18);
+                    swap_impact(e, this, file);
+                }
+            }
+            b"DODT" => {
+                typed_call!(
+                    FAMILY,
+                    0x0059_3450,
+                    methods::tes_file_invoke_tes_file_get_chunk_data(e, this.byte_add(0x54), file)
+                );
+            }
+            b"DNAM" | b"SNAM" | b"NAM1" => {
+                let id = e.with_stack(4, |e, slot| {
+                    e.mem.set_u32(slot.addr(), 0);
+                    typed_call!(
+                        FAMILY,
+                        0x0047_27f0,
+                        operations::tes_file_get_chunk_data(e, file, slot)
+                    );
+                    e.mem.u32(slot.addr())
+                });
+                match &tag.to_le_bytes() {
+                    b"DNAM" => typed_call!(
+                        crate::ai::FAMILY,
+                        0x0067_3400,
+                        crate::ai::fields::low_process_set_second_generic_location(
+                            e,
+                            this,
+                            Ptr::new(id)
+                        )
+                    ),
+                    b"SNAM" => typed_call!(
+                        FAMILY,
+                        0x0058_9f50,
+                        records::set_bgs_acoustic_space_e_env_type(e, this, id)
+                    ),
+                    _ => typed_call!(FAMILY, 0x0058_e430, fields::write_u32_at_50(e, this, id)),
+                }
+            }
+            _ => {}
+        }
+        if !typed_call!(
+            FAMILY,
+            0x0047_26f0,
+            components::tes_file_next_chunk(e, file)
+        ) {
+            break;
+        }
+    }
+    true
 }

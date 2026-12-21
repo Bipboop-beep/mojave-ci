@@ -149,7 +149,15 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         match chunk {
             CHUNK_MODL | CHUNK_MODT => {
                 let model = if this.is_null() { 0 } else { base + MODEL };
-                e.call(0x0048_92d0, &args![model, file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_92d0,
+                    crate::forms::models::load_model(
+                        e,
+                        crate::word_as(model),
+                        crate::word_as(file)
+                    )
+                );
             }
             CHUNK_DATA => {
                 if typed_call!(

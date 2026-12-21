@@ -351,6 +351,10 @@ fn delete_item(e: &mut Engine, this: Ptr, read_entry: impl Fn(&mut Engine) -> u3
             e.vcall(tile, DELETE, &args![1u32]);
         }
     }
+    release_item(e, this, read_entry);
+}
+
+fn release_item(e: &mut Engine, this: Ptr, read_entry: impl Fn(&mut Engine) -> u32) {
     if engine_core::typed_call!(
         crate::interface::FAMILY,
         0x0072_42c0,
@@ -379,6 +383,13 @@ fn delete_item(e: &mut Engine, this: Ptr, read_entry: impl Fn(&mut Engine) -> u3
 }
 
 fn list_box_remove_all(e: &mut Engine, this: Ptr, kind: RecipeListBox) {
+    clear_list_items(e, this);
+    (kind.set_total_list_height)(e, this);
+    e.mem.set_u32(this.byte_add(HIGHLIGHT).addr(), 0);
+    (kind.update_highlight_box_pos)(e, this);
+}
+
+fn clear_list_items(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     loop {
         let second = e.mem.u32(base.wrapping_add(SECOND));
@@ -429,9 +440,6 @@ fn list_box_remove_all(e: &mut Engine, this: Ptr, kind: RecipeListBox) {
         let container = Ptr::<()>::new(e.mem.u32(this.byte_add(CONTAINER).addr()));
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(container), crate::word_as(num_filtered), crate::word_as(0.0f32.to_bits()), 1u8); words container, num_filtered, 0.0f32.to_bits(), 1u32);
     }
-    (kind.set_total_list_height)(e, this);
-    e.mem.set_u32(this.byte_add(HIGHLIGHT).addr(), 0);
-    (kind.update_highlight_box_pos)(e, this);
 }
 
 fn list_box_sort(e: &mut Engine, this: Ptr, kind: RecipeListBox, compare: u32) {
@@ -590,6 +598,12 @@ fn list_box_get_highlight_target(
 }
 
 fn list_box_synchronize(e: &mut Engine, this: Ptr, kind: RecipeListBox) {
+    renumber_visible(e, this);
+    (kind.set_total_list_height)(e, this);
+    (kind.update_highlight_box_pos)(e, this);
+}
+
+fn renumber_visible(e: &mut Engine, this: Ptr) {
     e.mem.set_u16(this.byte_add(NEXT_INDEX).addr(), 0);
     e.mem.set_f32(this.byte_add(TOTAL_HEIGHT).addr(), 0.0);
     let mut node = lists::first_node(this.addr());
@@ -625,8 +639,6 @@ fn list_box_synchronize(e: &mut Engine, this: Ptr, kind: RecipeListBox) {
         }
         node = node_next(e, node);
     }
-    (kind.set_total_list_height)(e, this);
-    (kind.update_highlight_box_pos)(e, this);
 }
 
 fn list_box_is_enabled(e: &mut Engine, this: Ptr, kind: RecipeListBox) -> bool {
@@ -1644,9 +1656,572 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x007d_89c0, file_entry_get_highlight_target(Ptr, u32) -> u32),
         entry!(0x007d_8da0, file_entry_deselect_all(Ptr, u8)),
         entry!(0x007d_9000, select_option(Ptr, Ptr, u32) -> bool),
+        entry!(0x007d_7aa0,option_selected(Ptr,Ptr)->bool),
+        entry!(0x007d_87b0,file_visible_rows(Ptr)->i32),
+        entry!(0x007d_8f10, option_synchronize(Ptr)),
+        entry!(0x007d_9460, option_height(Ptr)),
+        entry!(0x007d_9590, file_entry_synchronize(Ptr)),
+        entry!(0x007d_9d50, file_entry_height(Ptr)),
+        entry!(0x007d_7290, option_remove_all(Ptr)),
+        entry!(0x007d_81f0, file_entry_remove_all(Ptr)),
+        entry!(0x007d_8040,remove_file_tile(Ptr,u32)->bool),
+        entry!(0x007d_80f0,remove_file_at(Ptr,u32,u8)->bool),
+        entry!(0x007d_9ac0,remove_file_node(Ptr,u32,u32)->bool),
+        entry!(0x007d_8450, filter_files(Ptr, u32)),
+        entry!(0x007d_6ff0,option_add_item(Ptr,u32,u32,u32,u32)->Ptr),
+        entry!(0x007d_7da0,file_entry_add_item(Ptr,u32,u32,u32,u32)->Ptr),
         entry!(0x007d_9140, option_update_highlight_box_pos(Ptr)),
         entry!(0x007d_9660, select_file_entry(Ptr, Ptr, u32) -> bool),
         entry!(0x007d_97a0, file_entry_update_highlight_box_pos(Ptr)),
         entry!(0x007d_9ee0, option_num_unfiltered(Ptr) -> i32),
     ]
+}
+
+// Typed from 007d7aa0
+/// Resolve the selected trait even when the highlighted tile is absent.
+pub fn option_selected(e: &mut Engine, _list: Ptr, tile: Ptr) -> bool {
+    const SELECTED: StaticTrait = static_trait_of(0x011d_ac80, 1, 0x011d_ac7c, TRAIT_NAME_SELECTED);
+    let id = static_trait(e, SELECTED);
+    if id == 0 || tile.is_null() {
+        return false;
+    }
+    tile_is_true(e, tile, id)
+}
+
+// Typed from 007d87b0
+/// Read the save list's visible row limit with the guest's truncating conversion.
+pub fn file_visible_rows(e: &mut Engine, list: Ptr) -> i32 {
+    let container = Ptr::<()>::new(e.mem.u32(list.addr() + CONTAINER));
+    if container.is_null() {
+        return 0;
+    }
+    let id = user_trait(e, 0x0106_f860);
+    let rows=typed_call!(crate::dispatch::FAMILY,0x00a0_11b0,crate::dispatch::tile::get_float(e,crate::word_as(container),crate::word_as(id));registers container,id).f64();
+    super::low_dword_signed(x87_fistp64_chop(X87Ext::from(rows)))
+}
+
+/// Keep the original container and height across the count and trait callbacks.
+fn start_scroll_steps(e: &mut Engine, list: Ptr, count: ListBoxCount) {
+    let container = Ptr::<()>::new(e.mem.u32(list.addr() + CONTAINER));
+    if container.is_null() {
+        return;
+    }
+    let visible=typed_call!(crate::dispatch::FAMILY,0x00a0_11b0,crate::dispatch::tile::get_float(e,crate::word_as(container),crate::word_as(LIST_HEIGHT));registers container,LIST_HEIGHT).f64() as f32;
+    let total = f64::from(e.mem.f32(list.addr() + TOTAL_HEIGHT));
+    let zero: f64 = e.global(ZERO_DOUBLE);
+    let visible = f64::from(visible);
+    let mut steps = 1i32;
+    if total > zero && visible > zero && visible < total {
+        let n = crate::word_as::<u32>(count(e, list));
+        let ratio = (f64::from(n) * (total - visible) / total) as f32;
+        let bits = ratio.to_bits();
+        let rounded=typed_call!(crate::cell_refs::FAMILY,0x004e_4430,crate::cell_refs::operations::teswater_query(e,crate::word_as(bits));registers bits).f32();
+        let whole = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_62c0,
+            crate::crt::math::ftol2_sse(e, f64::from(rounded))
+        ))
+        .i32();
+        steps = e
+            .call(0x0064_7b70, &args![whole.wrapping_add(1), 2i32])
+            .i32();
+        if steps > 1 {
+            let delta = ((total - visible) / f64::from(steps - 1)) as f32;
+            let id = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1860, crate::dispatch::text_traits::lookup(e, crate::word_as(SCROLL_DELTA_TEXT)); registers SCROLL_DELTA_TEXT).u32();
+            typed_call!(crate::dispatch::FAMILY,0x00a0_12d0,crate::dispatch::tile::set_float(e,crate::word_as(container),crate::word_as(id),crate::word_as(delta),1u8);words container,id,delta,1u32);
+        }
+    }
+    let bar = e.mem.u32(list.addr() + SCROLLBAR);
+    if bar != 0 {
+        let id = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1860, crate::dispatch::text_traits::lookup(e, crate::word_as(NUMBER_OF_ITEMS_TEXT)); registers NUMBER_OF_ITEMS_TEXT).u32();
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0070_0320,
+            crate::dispatch::tile::set_int(
+                e,
+                crate::word_as(bar),
+                crate::word_as(id),
+                crate::word_as(steps)
+            )
+        );
+    }
+}
+
+// Typed from 007d8f10
+pub fn option_synchronize(e: &mut Engine, list: Ptr) {
+    renumber_visible(e, list);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x007d_9460,
+        option_height(e, list)
+    );
+    typed_call!(
+        crate::interface::FAMILY,
+        0x007d_9140,
+        option_update_highlight_box_pos(e, list)
+    );
+}
+
+// Typed from 007d9460
+pub fn option_height(e: &mut Engine, list: Ptr) {
+    start_scroll_steps(e, list, |e, list| {
+        typed_call!(
+            crate::interface::FAMILY,
+            0x007d_9ee0,
+            option_num_unfiltered(e, list)
+        )
+    });
+}
+
+// Typed from 007d9590
+pub fn file_entry_synchronize(e: &mut Engine, list: Ptr) {
+    renumber_visible(e, list);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x007d_9d50,
+        file_entry_height(e, list)
+    );
+    typed_call!(
+        crate::interface::FAMILY,
+        0x007d_97a0,
+        file_entry_update_highlight_box_pos(e, list)
+    );
+}
+
+// Typed from 007d9d50
+pub fn file_entry_height(e: &mut Engine, list: Ptr) {
+    start_scroll_steps(e, list, |e, list| {
+        typed_call!(
+            crate::interface::FAMILY,
+            0x007d_8700,
+            file_entry_count_unfiltered(e, list)
+        )
+    });
+}
+
+// Typed from 007d7290
+pub fn option_remove_all(e: &mut Engine, list: Ptr) {
+    clear_list_items(e, list);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x007d_9460,
+        option_height(e, list)
+    );
+    e.mem.set_u32(list.addr() + HIGHLIGHT, 0);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x007d_9140,
+        option_update_highlight_box_pos(e, list)
+    );
+}
+
+// Typed from 007d81f0
+pub fn file_entry_remove_all(e: &mut Engine, list: Ptr) {
+    clear_list_items(e, list);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x007d_9d50,
+        file_entry_height(e, list)
+    );
+    e.mem.set_u32(list.addr() + HIGHLIGHT, 0);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x007d_97a0,
+        file_entry_update_highlight_box_pos(e, list)
+    );
+}
+fn find_file_node(
+    e: &mut Engine,
+    list: Ptr,
+    mut matches: impl FnMut(&mut Engine, u32, u32) -> bool,
+) -> bool {
+    if typed_call!(
+        leaf::FAMILY,
+        0x0082_56d0,
+        leaf::both_words_zero(e, list.byte_add(FIRST))
+    ) {
+        return false;
+    }
+    let mut node = list.addr() + FIRST;
+    let mut previous = node;
+    let mut index = 0u32;
+    while node != 0 && !matches(e, node, index) {
+        previous = node;
+        node = node_next(e, node);
+        index = index.wrapping_add(1);
+    }
+    typed_call!(
+        crate::interface::FAMILY,
+        0x007d_9ac0,
+        remove_file_node(e, list, node, previous)
+    )
+}
+
+// Typed from 007d8040
+/// Locate the save row by tile identity.
+pub fn remove_file_tile(e: &mut Engine, list: Ptr, tile: u32) -> bool {
+    tile != 0 && find_file_node(e, list, |e, node, _| node_tile(e, node) == tile)
+}
+
+// Typed from 007d80f0
+/// Select by physical position or by the displayed index after filtering.
+pub fn remove_file_at(e: &mut Engine, list: Ptr, key: u32, position: u8) -> bool {
+    find_file_node(e, list, |e, node, index| {
+        if position != 0 {
+            return key == index;
+        }
+        let tile = node_tile(e, node);
+        tile_value(e, Ptr::new(tile), LIST_INDEX) == f64::from(key)
+    })
+}
+
+fn set_next(e: &mut Engine, node: u32, next: u32) {
+    typed_call!(
+        crate::ai::FAMILY,
+        0x006e_cd40,
+        crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(e, crate::word_as(node), next)
+    );
+}
+
+// Typed from 007d9ac0
+/// Transfer focus before destroying the row. The embedded head stays in the
+/// list and inherits its successor's contents when the first row is removed.
+pub fn remove_file_node(e: &mut Engine, list: Ptr, node: u32, previous: u32) -> bool {
+    if node == 0 {
+        return false;
+    }
+    let focus = list.addr() + HIGHLIGHT;
+    if node_tile(e, node) == e.mem.u32(focus) {
+        let selected = if node_next(e, node) != 0 {
+            let next = node_next(e, node);
+            node_tile(e, next)
+        } else if previous != 0 && previous != node {
+            node_tile(e, previous)
+        } else {
+            0
+        };
+        e.mem.set_u32(focus, selected);
+        if selected != 0 {
+            let manager = typed_call!(
+                crate::game_update::FAMILY,
+                0x004b_7210,
+                crate::game_update::readers::platform_swap_word(e)
+            );
+            e.call(0x0071_5860, &args![manager, selected, 0xfc3u32, 1u32]);
+        }
+    }
+    if e.mem.u32(list.addr() + CONTAINER) != 0 {
+        let item = node_item(e, node);
+        if e.mem.u8(item + ITEM_FILTERED) != 0 {
+            let container = Ptr::<()>::new(e.mem.u32(list.addr() + CONTAINER));
+            let id = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1860, crate::dispatch::text_traits::lookup(e, crate::word_as(NUM_FILTERED_TEXT)); registers NUM_FILTERED_TEXT).u32();
+            let value = tile_value(e, container, id);
+            let lowered = (value - e.global::<f64>(0x0101_2070)) as f32;
+            let id = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1860, crate::dispatch::text_traits::lookup(e, crate::word_as(NUM_FILTERED_TEXT)); registers NUM_FILTERED_TEXT).u32();
+            typed_call!(crate::dispatch::FAMILY,0x00a0_12d0,crate::dispatch::tile::set_float(e,crate::word_as(container),crate::word_as(id),lowered,1u8);words container,id,lowered,1u32);
+        }
+    }
+    let tile = node_tile(e, node);
+    if tile != 0 {
+        e.vcall(tile, DELETE, &args![1u32]);
+    }
+    release_item(e, list, |e| node_item(e, node));
+    let detached = if node == list.addr() + FIRST {
+        let second = e.mem.u32(list.addr() + SECOND);
+        if second != 0 {
+            let tail = node_next(e, second);
+            e.mem.set_u32(list.addr() + SECOND, tail);
+            let entry = node_item(e, second);
+            e.mem.set_u32(node, entry);
+        } else {
+            e.mem.set_u32(node, 0);
+        }
+        second
+    } else {
+        let next = node_next(e, node);
+        set_next(e, previous, next);
+        node
+    };
+    if detached != 0 {
+        set_next(e, detached, 0);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0047_02f0,
+            crate::scene::containers::list_delete(e, crate::word_as(detached), 1u32)
+        );
+    }
+    if typed_call!(
+        crate::interface::FAMILY,
+        0x0072_42c0,
+        crate::interface::menu_manager_p2::fn_007242c0(e, crate::word_as(list), 0u32)
+    ) {
+        typed_call!(
+            crate::interface::FAMILY,
+            0x007d_9590,
+            file_entry_synchronize(e, list)
+        );
+    }
+    true
+}
+
+// Typed from 007d8450
+/// Reindex visible saves. If the selected save disappears, prefer the row
+/// taking its index, then the last available row.
+pub fn filter_files(e: &mut Engine, list: Ptr, predicate: u32) {
+    let id = static_trait(
+        e,
+        static_trait_of(0x011d_ac90, 1, 0x011d_ac8c, NUM_FILTERED_TEXT),
+    );
+    let focus = list.addr() + HIGHLIGHT;
+    let counter = list.addr() + NEXT_INDEX;
+    e.mem.set_u16(counter, 0);
+    e.mem.set_f32(list.addr() + TOTAL_HEIGHT, 0.);
+    let mut target = -1;
+    let mut hidden = 0i32;
+    let mut node = list.addr() + FIRST;
+    while node != 0 && node_item(e, node) != 0 {
+        let skip = predicate != 0 && {
+            let item = node_item(e, node);
+            let value = e.mem.u32(item + 4);
+            e.call(predicate, &args![value]).bool()
+        };
+        let item = node_item(e, node);
+        e.mem.set_u8(item + ITEM_FILTERED, u8::from(skip));
+        let current = node_item(e, node);
+        if e.mem.u8(current + ITEM_FILTERED) != 0 {
+            if node_tile(e, node) == e.mem.u32(focus) {
+                let tile = node_tile(e, node);
+                let value = tile_value(e, Ptr::new(tile), LIST_INDEX);
+                target = float_to_int(e, value);
+                e.mem.set_u32(focus, 0);
+            }
+            let tile = node_tile(e, node);
+            set_int(e, Ptr::new(tile), LIST_INDEX, -1);
+            hidden += 1;
+        } else {
+            if target >= 0 && target == i32::from(e.mem.u16(counter)) {
+                let tile = node_tile(e, node);
+                e.mem.set_u32(focus, tile);
+            }
+            let index = e.mem.u16(counter);
+            e.mem.set_u16(counter, index.wrapping_add(1));
+            let tile = node_tile(e, node);
+            set_int(e, Ptr::new(tile), LIST_INDEX, i32::from(index));
+            let tile = node_tile(e, node);
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0072_69d0,
+                crate::interface::menu_selection::list_box_init_tile_position(
+                    e,
+                    crate::word_as(list),
+                    crate::word_as(tile)
+                )
+            );
+        }
+        node = node_next(e, node);
+    }
+    let container = e.mem.u32(list.addr() + CONTAINER);
+    e.call(0x0071_5c60, &args![container, id, hidden]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x007d_9d50,
+        file_entry_height(e, list)
+    );
+    if e.mem.u32(focus) == 0 && target >= 0 {
+        let tile = list_tile_at(e, list, target);
+        e.mem.set_u32(focus, tile);
+    }
+    if e.mem.u32(focus) == 0 && target >= 0 {
+        let last = typed_call!(
+            crate::interface::FAMILY,
+            0x007d_8ee0,
+            crate::interface::components::startmenu_query(e, list)
+        );
+        e.mem.set_u32(focus, last);
+    }
+    typed_call!(
+        crate::interface::FAMILY,
+        0x007d_97a0,
+        file_entry_update_highlight_box_pos(e, list)
+    );
+}
+/// On the first row the container's height becomes an expression of the
+/// rendered tile's height and the requested number of visible rows.
+fn bind_row_height(e: &mut Engine, container: Ptr, tile: Ptr) {
+    let id = user_trait(e, 0x0106_f860);
+    let rows = tile_value(e, container, id);
+    if above(rows, e.global::<f64>(ZERO_DOUBLE)) {
+        let value = typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_0e90,
+            crate::dispatch::tile::get_value_q(e, container, 0xfb0i32)
+        );
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_9200,
+            crate::dispatch::tile::clear_actions(e, value)
+        );
+        engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_9130, crate::dispatch::tile_graph::add_reference_action(e, crate::word_as(value), crate::word_as(0x7d0u32), crate::word_as(tile), crate::word_as(LIST_HEIGHT)); words value, 0x7d0u32, tile, LIST_HEIGHT);
+        let id = user_trait(e, 0x0106_f860);
+        let amount = tile_value(e, container, id) as f32;
+        engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_9080, crate::dispatch::tile_graph::value_add_action(e, crate::word_as(value), crate::word_as(0x7d3u32), crate::word_as(amount)); words value, 0x7d3u32, amount);
+        e.call(0x00a0_9410, &args![value, 0u32]);
+    }
+}
+
+fn add_start_row(
+    e: &mut Engine,
+    list: Ptr,
+    data: u32,
+    text: u32,
+    position: u32,
+    template: u32,
+    refresh: ListBoxMethod,
+) -> Ptr {
+    let container = Ptr::<()>::new(e.mem.u32(list.addr() + CONTAINER));
+    if container.is_null() {
+        return Ptr::NULL;
+    }
+    let fallback = e.mem.u32(list.addr() + TEMPLATE);
+    let name = if template == 0 { fallback } else { template };
+    if name == 0 {
+        return Ptr::NULL;
+    }
+    let menu = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_3c90, crate::dispatch::tile_graph::get_menu(e, crate::word_as(container)); registers container).u32();
+    let tile = e
+        .call(0x00a1_ddb0, &args![menu, container, name, 0u32])
+        .ptr::<()>();
+    let id = typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_0f30,
+        crate::dispatch::tile::get_value(e, tile, 0xfaai32)
+    );
+    if id.is_null() {
+        set_int(e, tile, 0xfaa, -1);
+    }
+    if text != 0 {
+        super::framed::component_set_string(e, tile, 0xfc4, text, true);
+    }
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 12u32)
+    );
+    let row = if block.is_null() {
+        0
+    } else {
+        e.with_stack(4, |e, slot| {
+            e.mem.set_u32(slot.addr(), data);
+            typed_call!(
+                crate::interface::FAMILY,
+                0x007a_62e0,
+                crate::interface::map_menu::fn_007a62e0(e, block, tile.addr(), slot.addr())
+            )
+            .addr()
+        })
+    };
+    let head = list.byte_add(FIRST);
+    if position == 0 {
+        e.with_stack(4, |e, slot| {
+            e.mem.set_u32(slot.addr(), row);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5820,
+                crate::ai::actor_state::highprocess_update_operator_new(e, head, slot)
+            );
+        });
+    } else {
+        typed_call!(
+            crate::magic::FAMILY,
+            0x007a_7eb0,
+            crate::magic::active_effect::bs_simple_list_active_effect_insert(
+                e, head, row, position
+            )
+        );
+    }
+    if typed_call!(
+        crate::interface::FAMILY,
+        0x0072_42c0,
+        crate::interface::menu_manager_p2::fn_007242c0(e, list, 0u32)
+    ) {
+        if position == 0 {
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0072_69d0,
+                crate::interface::menu_selection::list_box_init_tile_position(
+                    e,
+                    crate::word_as(list),
+                    tile
+                )
+            );
+        }
+        refresh(e, list);
+    }
+    if position == 0 {
+        let index = e.mem.u16(list.addr() + NEXT_INDEX);
+        e.mem
+            .set_u16(list.addr() + NEXT_INDEX, index.wrapping_add(1));
+        set_int(e, tile, LIST_INDEX, i32::from(index));
+    }
+    if typed_call!(
+        crate::interface::FAMILY,
+        0x0072_6c40,
+        crate::interface::small_units::fn_00726c40(e, list)
+    ) == 1
+    {
+        bind_row_height(e, container, tile);
+    }
+    tile
+}
+
+// Typed from 007d6ff0
+pub fn option_add_item(
+    e: &mut Engine,
+    list: Ptr,
+    data: u32,
+    text: u32,
+    position: u32,
+    template: u32,
+) -> Ptr {
+    let refresh: ListBoxMethod = if position == 0 {
+        |e, l| typed_call!(crate::interface::FAMILY, 0x007d_9460, option_height(e, l))
+    } else {
+        |e, l| {
+            typed_call!(
+                crate::interface::FAMILY,
+                0x007d_8f10,
+                option_synchronize(e, l)
+            )
+        }
+    };
+    add_start_row(e, list, data, text, position, template, refresh)
+}
+
+// Typed from 007d7da0
+pub fn file_entry_add_item(
+    e: &mut Engine,
+    list: Ptr,
+    data: u32,
+    text: u32,
+    position: u32,
+    template: u32,
+) -> Ptr {
+    let refresh: ListBoxMethod = if position == 0 {
+        |e, l| {
+            typed_call!(
+                crate::interface::FAMILY,
+                0x007d_9d50,
+                file_entry_height(e, l)
+            )
+        }
+    } else {
+        |e, l| {
+            typed_call!(
+                crate::interface::FAMILY,
+                0x007d_9590,
+                file_entry_synchronize(e, l)
+            )
+        }
+    };
+    add_start_row(e, list, data, text, position, template, refresh)
 }

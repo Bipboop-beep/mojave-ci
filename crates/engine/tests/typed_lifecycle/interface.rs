@@ -230,6 +230,7 @@ fn callbacks_from_0078d8b0() {
         0x007d_74c0,
         lifecycle::list_box_option_sort(Ptr, u32)
     ))
+    .goes_by_address(&[0x007d_8f10])
     .with_method(&[Object(8), Word], &[], &[0x0083_fd60, 0x007d_8f10], false)
     .run()
     .assert_same();

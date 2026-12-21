@@ -106,7 +106,6 @@ const FACTIONS: u32 = 0x30;
 const REACTION_DATA: u32 = 0x90;
 const SPREAD_CAP: u32 = 0x0101_712c;
 const FADER_MANAGER: u32 = 0x011d_8804;
-const FADER_ALPHA: u32 = 0x0070_14e0;
 const REACTION_TEST: u32 = 0x0070_5cf0;
 const CLOSE_SETTING: u32 = 0x011c_cf94;
 const REPORT_SETTING: u32 = 0x011d_13c8;
@@ -879,7 +878,7 @@ fn perceive(e: &mut Engine, actor: u32, index: u32, spread: u32) {
         && !e.vcall(actor, SLOT_22C, &args![0u32]).bool()
     {
         let fader = e.mem.u32(FADER_MANAGER);
-        let alpha = e.call(FADER_ALPHA, &args![fader, 1u32]).f64();
+        let alpha = engine_core::typed_call!(crate::interface::FAMILY,0x0070_14e0,crate::interface::faders::alpha(e,engine_core::Ptr::new(fader),1i32); registers fader, 1u32).f64();
         if alpha > 0.0 || alpha.is_nan() {
             return;
         }
@@ -1787,7 +1786,6 @@ pub fn player_flag(e: &mut Engine, this: Ptr) -> u8 {
 /// The embedded members the constructor and destructor set up: the process array, the effect and
 /// list members, the task manager, the lock, the lip manager and the movement semaphore.
 const PROCESS_ARRAY_CONSTRUCT: u32 = 0x0096_a850;
-const ARRAY_ADD_ACTOR: u32 = 0x0096_a970;
 const QUERY_PERFORMANCE_FREQUENCY: u32 = 0x00fd_f0a4;
 const PERFORMANCE_FREQUENCY: u32 = 0x011e_0e20;
 /// `ProcessLists` members by offset (Xbox PDB names in the translation's layout).
@@ -2149,9 +2147,15 @@ pub fn add_reference(
     _unused_3: u32,
     _unused_4: u32,
 ) {
-    e.call(
-        ARRAY_ADD_ACTOR,
-        &args![this.addr().wrapping_add(4), actor, level],
+    typed_call!(
+        crate::process::FAMILY,
+        0x0096_a970,
+        crate::process::array::process_array_add_actor(
+            e,
+            crate::word_as(this.addr().wrapping_add(4)),
+            crate::word_as(actor),
+            crate::word_as(level)
+        )
     );
 }
 
@@ -3379,7 +3383,11 @@ pub fn send_actors_yell_alarm(e: &mut Engine, this: Ptr, reference: u32, nodes: 
             crate::word_as(target)
         )
     );
-    e.call(0x0063_2d20, &args![reference, 1u32]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0063_2d20,
+        crate::env::cast::set_pick_mode(e, crate::word_as(reference), crate::word_as(1u32))
+    );
     if target == 0 {
         return list;
     }
@@ -4673,7 +4681,16 @@ fn handle_temp_change_actor(e: &mut Engine, this: Ptr, high: u32) -> TempStep {
             e.vcall(process, 0x364, &args![0u32]);
             let process = process_of(e, current);
             let level = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, process));
-            e.call(ARRAY_ADD_ACTOR, &args![array, current, level]);
+            typed_call!(
+                crate::process::FAMILY,
+                0x0096_a970,
+                crate::process::array::process_array_add_actor(
+                    e,
+                    crate::word_as(array),
+                    crate::word_as(current),
+                    crate::word_as(level)
+                )
+            );
         }
     } else {
         e.vcall(current, 0x260, &[]);
@@ -6170,7 +6187,11 @@ pub fn fn_00974cb0(e: &mut Engine, this: Ptr, worldspace: u32) -> u32 {
     let mut best_value: f32 = e.global(LARGEST_FLOAT);
     for_each_effect_of_type(e, list, EFFECT_CLASS_MAGIC_SHADER, |e, effect| {
         if effect_worldspace(e, effect) == worldspace {
-            let value = e.call(0x0062_1b00, &args![effect]).f32();
+            let value = engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_1b00,
+                crate::havok::decal_caster::float_at_10(e, crate::word_as(effect))
+            );
             if value < best_value
                 && typed_call!(
                     FAMILY,
@@ -6179,7 +6200,11 @@ pub fn fn_00974cb0(e: &mut Engine, this: Ptr, worldspace: u32) -> u32 {
                 ) == 0
             {
                 best = effect;
-                best_value = e.call(0x0062_1b00, &args![effect]).f32();
+                best_value = engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x0062_1b00,
+                    crate::havok::decal_caster::float_at_10(e, crate::word_as(effect))
+                );
             }
         }
     });
@@ -6265,7 +6290,11 @@ pub fn fn_00974e90(e: &mut Engine, this: Ptr, kind: u32, test: u32) -> bool {
                         && typed_call!(crate::interface::FAMILY, 0x0070_43c0, crate::interface::interface_ranges::fn_007043c0(e); words test)
                     {
                         best = effect;
-                        best_value = e.call(0x0062_1b00, &args![effect]).f32();
+                        best_value = engine_core::typed_call!(
+                            crate::havok::FAMILY,
+                            0x0062_1b00,
+                            crate::havok::decal_caster::float_at_10(e, crate::word_as(effect))
+                        );
                     }
                 }
             }
@@ -7397,7 +7426,16 @@ pub fn fn_009777a0(e: &mut Engine, this: Ptr) {
                             1u8
                         )
                     );
-                    let amount = e.call(0x0064_8e50, &args![inner, radius, distance]).f32();
+                    let amount = engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x00648e50,
+                        crate::forms::forms_016::fn_00648e50(
+                            e,
+                            crate::word_as(inner),
+                            crate::word_as(radius),
+                            crate::word_as(distance)
+                        )
+                    );
                     let resistance = typed_call!(
                         FAMILY,
                         0x008c_4330,
@@ -7493,7 +7531,16 @@ pub fn fn_009777a0(e: &mut Engine, this: Ptr) {
                         1u8
                     )
                 );
-                let mut amount = e.call(0x0064_8e50, &args![inner, radius, distance]).f32();
+                let mut amount = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x00648e50,
+                    crate::forms::forms_016::fn_00648e50(
+                        e,
+                        crate::word_as(inner),
+                        crate::word_as(radius),
+                        crate::word_as(distance)
+                    )
+                );
                 if amount > 0.0 {
                     let resistance = typed_call!(
                         FAMILY,

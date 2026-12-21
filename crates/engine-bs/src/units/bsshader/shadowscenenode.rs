@@ -4596,52 +4596,10 @@ pub fn shadow_scene_node_find_and_cull_light(
 /// with their bound centre and radius and their lighting property's light count +0x68).
 /// Lines start "light check:" (at most 400). Read-only.
 pub mod light_check {
-    use super::{item_element, item_next, FALLBACK_SCENE_NODE_011F91C8, LIGHT_SP_LIGHT};
+    use super::{item_element, item_next, FALLBACK_SCENE_NODE_011F91C8};
     use crate::prelude::*;
-    use std::sync::atomic::{AtomicU32, Ordering};
-    use std::sync::OnceLock;
-
-    pub fn on() -> bool {
-        static ON: OnceLock<bool> = OnceLock::new();
-        *ON.get_or_init(|| std::env::var_os("NV_LIGHT_CHECK").is_some())
-    }
-
-    /// Prints one line while under the cap.
-    pub fn say(text: &str) {
-        static LINES: AtomicU32 = AtomicU32::new(0);
-        if LINES.fetch_add(1, Ordering::Relaxed) < 400 {
-            println!("light check: {text}");
-        }
-    }
-
-    fn word(e: &Engine, a: u32) -> Option<u32> {
-        e.mem.is_mapped(a).then(|| e.mem.u32(a))
-    }
-
-    fn float(e: &Engine, a: u32) -> String {
-        word(e, a).map_or("?".into(), |w| format!("{}", f32::from_bits(w)))
-    }
-
-    /// A light's `NiLight` in words.
-    pub fn light_text(e: &Engine, light: u32) -> String {
-        let Some(ni) = word(e, light.wrapping_add(LIGHT_SP_LIGHT)) else {
-            return format!("light {light:08x} (unmapped)");
-        };
-        if ni == 0 || !e.mem.is_mapped(ni) {
-            return format!("light {light:08x} NiLight {ni:08x}");
-        }
-        format!(
-            "light {light:08x} NiLight {ni:08x} culled {} dimmer {} radius {} at ({}, {}, {}) shadow {}",
-            e.mem.u32(ni + 0x30) & 1,
-            float(e, ni + 0xc4),
-            float(e, ni + 0xe0),
-            float(e, ni + 0x8c),
-            float(e, ni + 0x90),
-            float(e, ni + 0x94),
-            e.mem.u8(light.wrapping_add(0xec)),
-        )
-    }
-
+    use engine_core::light_check::{float, word};
+    pub use engine_core::light_check::{light_text, on, say};
     fn is_main(e: &Engine, node: u32) -> bool {
         node == e.global::<u32>(FALLBACK_SCENE_NODE_011F91C8)
     }
@@ -4755,7 +4713,7 @@ pub mod light_check {
             let mut e = Engine::new();
             let light = e.mem.alloc(0x100);
             let ni = e.mem.alloc(0x100);
-            e.mem.set_u32(light + LIGHT_SP_LIGHT, ni);
+            e.mem.set_u32(light + super::super::LIGHT_SP_LIGHT, ni);
             e.mem.set_u32(ni + 0x30, 1);
             e.mem.set_f32(ni + 0xc4, 0.5);
             e.mem.set_f32(ni + 0xe0, 96.0);

@@ -6,13 +6,14 @@
 //! globals and rumbles the controller.
 //!
 //! x87: comparisons follow the flag tests of the disassembly (strict `<`
-//! and `>`, a NaN fails them); `float` stores round once, the rest is
-//! formed in `f64`. A float copied through `FLD`/`FSTP` goes through
+//! and `>`, a NaN fails them). Arithmetic uses the current thread’s precision
+//! and stores round to single precision. A float copied through `FLD`/`FSTP` goes through
 //! [`x87_quiet`]; floats pushed as arguments are passed as their bit
 //! pattern.
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::{x87_add, x87_div, x87_mul, x87_store32, x87_sub};
 
 /// The loaded camera-shake model (0 when there is none).
 const SHAKE_MODEL: u32 = 0x011d_fecc;
@@ -145,21 +146,33 @@ pub fn shake_camera(e: &mut Engine, mut strength: f32, source: u32) {
         let distance = e.call(0x0045_7990, &args![vector]).f32();
 
         let fade_start = setting(e, CAMERA_SHAKE_DIST_FADE_START);
-        let mut radius = (fade_start as f64 * strength as f64) as f32;
+        let mut radius = f32::from_bits(x87_store32(x87_mul(
+            f64::from(fade_start),
+            f64::from(strength),
+        )));
         let fade_delta = setting(e, CAMERA_SHAKE_DIST_FADE_DELTA);
-        let fade = (fade_delta as f64 * strength as f64) as f32;
+        let fade = f32::from_bits(x87_store32(x87_mul(
+            f64::from(fade_delta),
+            f64::from(strength),
+        )));
         let minimum = setting(e, CAMERA_SHAKE_DIST_MIN);
         if minimum > radius {
             radius = x87_quiet(setting(e, CAMERA_SHAKE_DIST_MIN));
         }
         // `TEST AH,0x5` / `JP`: only a strict `<` goes on (a NaN does not).
-        let in_range = (distance as f64) < radius as f64 + fade as f64;
+        let in_range = (distance as f64) < x87_add(f64::from(radius), f64::from(fade));
         if !in_range {
             return;
         }
         if radius < distance {
-            let faded = 1.0 - (distance as f64 - radius as f64) / fade as f64;
-            strength = (faded * strength as f64) as f32;
+            let faded = x87_sub(
+                1.0,
+                x87_div(
+                    x87_sub(f64::from(distance), f64::from(radius)),
+                    f64::from(fade),
+                ),
+            );
+            strength = f32::from_bits(x87_store32(x87_mul(faded, f64::from(strength))));
         }
         let one: f64 = e.global(ONE);
         if strength as f64 > one {
@@ -182,15 +195,23 @@ pub fn shake_camera(e: &mut Engine, mut strength: f32, source: u32) {
         let controls = e.call(0x0087_7720, &args![main]).u32();
         let time: f32 = e.global(SHAKE_TIME);
         let thousand: f64 = e.global(THOUSAND);
-        let milliseconds = time as f64 * thousand;
+        let milliseconds = x87_mul(f64::from(time), thousand);
         let time_mult = setting(e, RUMBLE_SHAKE_TIME_MULT);
-        let duration = e.call(FTOL, &args![time_mult as f64 * milliseconds]).u32();
+        let duration = e
+            .call(FTOL, &args![x87_mul(f64::from(time_mult), milliseconds)])
+            .u32();
         let radius_mult = setting(e, RUMBLE_SHAKE_RADIUS_MULT);
         let shake: f32 = e.global(SHAKE_STRENGTH);
-        let first_strength = (shake as f64 * radius_mult as f64) as f32;
+        let first_strength = f32::from_bits(x87_store32(x87_mul(
+            f64::from(shake),
+            f64::from(radius_mult),
+        )));
         let radius_mult = setting(e, RUMBLE_SHAKE_RADIUS_MULT);
         let shake: f32 = e.global(SHAKE_STRENGTH);
-        let second_strength = (shake as f64 * radius_mult as f64) as f32;
+        let second_strength = f32::from_bits(x87_store32(x87_mul(
+            f64::from(shake),
+            f64::from(radius_mult),
+        )));
         // `Controls::Rumble` (Xbox PDB).
         e.call(
             0x00a2_55b0,

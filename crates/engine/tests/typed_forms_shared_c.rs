@@ -72,7 +72,7 @@ const BUFFER_RESIZE: u32 = 0x0042_f5d0;
 const SAVE_BUFFER_WRITE: u32 = 0x0086_5e50;
 const LOAD_BUFFER_READ: u32 = 0x0086_4980;
 /// The components' `InitializeDataComponent` and `ClearDataComponent` bodies.
-const COMPONENT_BODIES: &[u32] = &[0x0048_9b40, 0x0048_a470, 0x0048_baf0, 0x0048_d0d0];
+const COMPONENT_BODIES: &[u32] = &[0x0048_a470, 0x0048_baf0, 0x0048_d0d0];
 
 /// The seeds; the scalar deleting destructors' flags (bit 0 clear and set, other bits around it);
 /// the words a call answers in `AL` (0, 1, a high word whose low byte is 0, one whose is 1).
@@ -219,8 +219,24 @@ fn model_list_destruct() {
         0x0048_9ae0,
         component_parts::model_list_destruct(u32)
     ))
-    .one_component()
-    .goes_by_address(&[LIST_DESTRUCT])
+    .components()
+    .family(&engine_core::typed::leaf::LEAVES)
+    .goes_by_address(&[LIST_DESTRUCT, LIST_REMOVE_HEAD, 0x0040_1030])
+    .inputs(&[Input::Of(SEEDS)])
+    .setup(|e, case| {
+        let seed = case.word(0);
+        world(e, seed);
+        let object = e.mem.alloc(0x14);
+        if seed != 0 {
+            let name = e.mem.alloc(8);
+            e.mem.set_u32(object + 4, name);
+        }
+        e.register_double(LIST_REMOVE_HEAD, |e, a| {
+            e.mem.set_u32(a[0], 0);
+            Ret::default()
+        });
+        vec![object]
+    })
     .run()
     .assert_same();
 }

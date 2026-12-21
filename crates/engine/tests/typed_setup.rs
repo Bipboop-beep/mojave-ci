@@ -476,6 +476,7 @@ trait Common {
 impl Common for Diff {
     fn common(self) -> Diff {
         self.family(&setup::SETUP)
+            .goes_by_address(&[0x0080_0f30])
             .goes_by_address(crate::SCENE_HELPERS)
             .goes_by_address(&[0x00b8_03b0, 0x00b8_b390, 0x00b8_b1e0])
             .goes_by_address(&[

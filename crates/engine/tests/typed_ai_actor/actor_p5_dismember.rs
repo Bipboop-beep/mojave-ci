@@ -670,6 +670,7 @@ fn actor_p5_dismember_ray_and_node() {
         0x008b_3d70,
         actor_dismember::ray_hit_value(Ptr, f32, f32, f32, f32, f32, f32) -> u32
     ))
+    .goes_by_address(&[0x0062_40d0])
     .goes_by_address(ray::CALLEES)
     .on_world(&[], |e, w, case| {
         let variant = if answer_of(e, REFERENCE_3D) == 0 {
@@ -690,6 +691,7 @@ fn actor_p5_dismember_ray_and_node() {
     .goes_by_address(&[0x00c8_06b0])
     .goes_by_address(&[0x0052_5340])
     .goes_by_address(&[0x00c7_f690])
+    .goes_by_address(&[0x0063_2ca0, 0x0063_2c30, 0x0063_2c60])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -769,6 +771,7 @@ fn actor_p5_dismember_dismember() {
         ]
     })
     .control_words(&[OTHER_THREADS])
+    .goes_by_address(&[0x005f_bf20])
     .run()
     .assert_same();
 }
@@ -784,6 +787,7 @@ fn actor_p5_dismember_pick_and_script() {
         vec![w.actor, hit, 0xaa, 0xbb]
     })
     .control_words(&[OTHER_THREADS])
+    .goes_by_address(&[0x005f_bf20])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -793,6 +797,7 @@ fn actor_p5_dismember_pick_and_script() {
     .on_world(&[Input::Of(&[0, 1, 3, 0x10])], |_, w, case| {
         vec![w.actor, 0x77, case.word(1), 0x66]
     })
+    .goes_by_address(&[0x005f_bf20])
     .run()
     .assert_same();
 }

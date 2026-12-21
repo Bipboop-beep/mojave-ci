@@ -414,7 +414,7 @@ fn pick(
         let max = x87_quiet_bits(e.mem.u32(FLOAT_MAX));
         e.mem.set_u32(out_distance, max);
         e.call(PICK_CONSTRUCT, &args![picker, 0u32, 8u32]);
-        fn_00632d20(e, Ptr::new(picker), 0);
+        e.inline_helper().call(0x0063_2d20, &args![picker, 0u32]);
         e.call(PICK_SET_FLAG, &args![picker, 1u32]);
         e.set_global(STEP_NUMBER, 0xdadu32);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, origin4));
@@ -428,7 +428,7 @@ fn pick(
         let radius = x87_quiet_bits(e.mem.u32(CAST_RADIUS));
         e.mem.set_u32(at(0x450), radius);
         e.call(CAST_INPUT_SET_END, &args![cast_input, target4]);
-        fn_00632df0(e, Ptr::new(this));
+        e.inline_helper().call(0x0063_2df0, &args![this]);
         let phantom = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, this));
         e.call(
             PHANTOM_CAST,
@@ -474,7 +474,7 @@ fn pick(
                 e.set_global(STEP_NUMBER, 0xdafu32);
                 let hits = e.call(HITS_ARRAY, &args![collector]).u32();
                 let entry = e.call(ARRAY_AT, &args![hits, index as u32]).u32();
-                fn_00632d40(e, Ptr::new(hit), Ptr::new(entry));
+                e.inline_helper().call(0x0063_2d40, &args![hit, entry]);
                 'body: {
                     let collidable = e.mem.u32(hit + HIT_COLLIDABLE);
                     if collidable == 0 {
@@ -530,7 +530,7 @@ fn pick(
                         let limit = e.call(LIMIT_ADDRESS, &args![LIMIT_OBJECT_GROUP]).u32();
                         if group_count < e.mem.i32(limit) {
                             group_count += 1;
-                            fn_00632ca0(e, Ptr::new(ray_start));
+                            e.inline_helper().call(0x0063_2ca0, &args![ray_start]);
                             let holder =
                                 typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, this));
                             let word = e.call(WRITE_FILTER_WORD, &args![holder, at(0x574)]).u32();
@@ -538,7 +538,8 @@ fn pick(
                                 typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, word));
                             e.mem.set_u32(at(0x550), filter_word);
                             let body_transform = e.call(BODY_TRANSFORM, &args![group]).u32();
-                            fn_00632b40(e, Ptr::new(transform), Ptr::new(body_transform));
+                            e.inline_helper()
+                                .call(0x0063_2b40, &args![transform, body_transform]);
                             e.call(
                                 VECTOR_SET_TRANSFORMED_INVERSE_POS,
                                 &args![ray_start, transform, origin4],
@@ -554,14 +555,15 @@ fn pick(
                                 0x0055_9450,
                                 leaf::word_at_0(e, collidable)
                             );
-                            fn_00632c30(
-                                e,
-                                Ptr::new(shape),
-                                Ptr::new(shape_flag),
-                                Ptr::new(ray_start),
-                                Ptr::new(ray_result),
+                            e.inline_helper().call(
+                                0x0063_2c30,
+                                &args![shape, shape_flag, ray_start, ray_result],
                             );
-                            let flag = fn_00632c60(e, Ptr::new(ray_result), Ptr::new(ray_hit_flag));
+                            let flag = Ptr::<()>::new(
+                                e.inline_helper()
+                                    .call(0x0063_2c60, &args![ray_result, ray_hit_flag])
+                                    .u32(),
+                            );
                             if e.call(BYTE_IS_SET, &args![flag]).bool() {
                                 let hit_distance = e.mem.f32(ray_result + 0x10);
                                 if best_distance > hit_distance {
@@ -617,7 +619,10 @@ fn pick(
                                         e.call(CHAR_CONTROLLER, &args![current_reference]).u32();
                                     if process != 0
                                         && controller != 0
-                                        && fn_00632d00(e, Ptr::new(controller)) == 1
+                                        && e.inline_helper()
+                                            .call(0x0063_2d00, &args![controller])
+                                            .u32()
+                                            == 1
                                     {
                                         let state =
                                             e.vcall(process, ACTOR_SLOT_4BC, &args![]).u32();
@@ -684,7 +689,8 @@ fn pick(
                                 e.call(RAY_COLLECTOR_CONSTRUCT, &args![ray_collector]);
                                 e.call(RAY_INPUT_SET_COLLECTOR, &args![ray_input, ray_collector]);
                                 e.vcall(world, WORLD_CAST_RAY_SLOT, &args![ray_input]);
-                                if fn_00632ce0(e, Ptr::new(ray_input)) == 0 {
+                                if e.inline_helper().call(0x0063_2ce0, &args![ray_input]).u8() == 0
+                                {
                                     let hits = e.call(HITS_ARRAY, &args![ray_collector]).u32();
                                     let ray_hits = typed_call!(
                                         leaf::FAMILY,
@@ -906,7 +912,7 @@ pub fn fn_00632d20(e: &mut Engine, this: Ptr, value: u8) {
 /// through `fn_00632dc0`, then the words at `+0x20`, `+0x24`, the eight at
 /// `+0x28`, `+0x48`, `+0x4c` and the eight at `+0x50`. Returns `this`.
 pub fn fn_00632d40(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
-    fn_00632dc0(e, this, other);
+    e.inline_helper().call(0x0063_2dc0, &args![this, other]);
     for offset in (0x20..0x70).step_by(4) {
         let word = e.mem.u32(other.addr() + offset);
         e.mem.set_u32(this.addr() + offset, word);
@@ -939,7 +945,7 @@ pub fn fn_00632df0(e: &mut Engine, _this: Ptr) -> u32 {
 /// The blend-settings collection singleton: creates it when needed
 /// (`fn_00632e30`) and returns the global.
 pub fn fn_00632e20(e: &mut Engine) -> u32 {
-    fn_00632e30(e);
+    e.inline_helper().call(0x0063_2e30, &[]);
     e.global(0x011c_c694)
 }
 
@@ -957,7 +963,7 @@ pub fn fn_00632e30(e: &mut Engine) {
     let collection = if memory == 0 {
         0
     } else {
-        fn_00632ec0(e, Ptr::new(memory)).addr()
+        e.inline_helper().call(0x0063_2ec0, &args![memory]).u32()
     };
     e.set_global(0x011c_c694, collection);
 }
@@ -984,7 +990,7 @@ pub fn fn_00632ee0(e: &mut Engine, this: Ptr, name: u32, value: f32) -> Ptr {
         &args![this, name, x87_quiet_bits(value.to_bits())],
     );
     e.mem.set_u32(this.addr(), 0x0104_e6e8);
-    let collection = fn_00632e20(e);
+    let collection = e.inline_helper().call(0x0063_2e20, &[]).u32();
     e.vcall(collection, 4, &args![this]);
     this
 }
@@ -1441,6 +1447,7 @@ mod tests {
         assert_eq!(
             e.call_log.as_ref().unwrap()[1..],
             [
+                (0x0063_2dc0, vec![target, source]),
                 (0x004a_3c90, vec![target, source]),
                 (0x004a_3c90, vec![target + 0x10, source + 0x10])
             ]

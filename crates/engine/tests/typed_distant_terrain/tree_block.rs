@@ -31,7 +31,7 @@ use crate::world::{
 };
 use engine_typed::distant_terrain::calls::{
     ADDITIONAL_DATA_SET_BLOCK, ADDITIONAL_DATA_SET_BLOCK_COUNT, ADDITIONAL_DATA_SET_STREAM,
-    BOUND_CONSTRUCT, BS_FILE_READ, DESTROY_ELEMENTS, DISTANT_TREE_CONSTRUCT, FILE_FINDER_GET_FILE,
+    BS_FILE_READ, DESTROY_ELEMENTS, DISTANT_TREE_CONSTRUCT, FILE_FINDER_GET_FILE,
     FILE_FINDER_GET_FILE_OV2, GEOMETRY_DATA_SET_SHARED, NI_TRI_SHAPE_DATA_CONSTRUCT, PRINT_WARNING,
     QUEUED_FILE_CANCEL, QUEUED_FILE_CHECK_FINISHED, QUEUED_FILE_DONE, QUEUED_FILE_ENTRY_CONSTRUCT,
     QUEUED_FILE_ENTRY_DESTRUCT, QUEUED_FILE_ENTRY_FIND_FILE_ENTRY, QUEUED_FILE_ENTRY_SET_FILE_NAME,
@@ -692,6 +692,7 @@ fn map_destructor_fixture(
     seen: Rc<Cell<[u32; 3]>>,
 ) -> Diff {
     diff.family(&DISTANT_TERRAIN)
+        .family(&engine_typed::forms::FORMS)
         .family(&draw_f::DRAW_F)
         .family(&dispatch::DISPATCH)
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2, 3])])
@@ -1112,7 +1113,7 @@ fn instance_initialization_fixture(diff: Diff, init: bool, reached: Rc<Cell<[u32
             }
             let reached = reached.clone();
             let next = Cell::new(0);
-            e.register_double(BOUND_CONSTRUCT, move |e, a| {
+            e.register_double(0x0062_40d0, move |e, a| {
                 let start = if init {
                     e.get(this, SimpleArray::data)
                 } else {
@@ -1140,6 +1141,7 @@ fn construct_instances_matches_translation() {
         0x006f_9e10,
         tree_block::construct_instances(Ptr<SimpleArray>, u32, u32)
     ))
+    .goes_by_address(&[0x0062_40d0])
     .with_fixture(|diff| instance_initialization_fixture(diff, false, reached))
     .run()
     .assert_same();
@@ -1157,6 +1159,7 @@ fn init_instance_array_matches_translation() {
         tree_block::init_instance_array(Ptr<SimpleArray>, u32, u32)
     ))
     .with_fixture(|diff| instance_initialization_fixture(diff, true, reached))
+    .goes_by_address(&[0x0062_40d0])
     .run()
     .assert_same();
     let [empty, one, many] = seen.get();
@@ -1246,6 +1249,7 @@ fn appends_the_whole_instance_to_empty_full_and_partial_arrays() {
         }
         vec![this.addr(), item]
     })
+    .goes_by_address(&[0x0062_40d0])
     .run()
     .assert_same();
 }
@@ -2035,6 +2039,7 @@ fn reads_empty_single_and_multitype_files_with_split_groups() {
         0x006f_8b40,
         tree_block::read_tree_block(Ptr<BGSDistantTreeBlock>, u32)
     ))
+    .goes_by_address(&[0x0062_40d0])
     .with_fixture(tree_reader_diff)
     .goes_by_address(&[0x0072_6bf0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -2122,6 +2127,7 @@ fn adds_to_available_groups_or_creates_groups_at_capacity() {
         }
         vec![this.addr(), kind, instance]
     })
+    .goes_by_address(&[0x0062_40d0])
     .run()
     .assert_same();
     assert!(warnings.get() > 0);
@@ -2172,6 +2178,7 @@ fn runs_tree_load_task_when_the_file_exists_and_task_is_live() {
         });
         vec![this.addr()]
     })
+    .goes_by_address(&[0x0062_40d0])
     .run()
     .assert_same();
     assert!(completed.get() > 0);
@@ -2613,6 +2620,7 @@ fn computes_full_group_bounds_from_asymmetric_instance_positions() {
             Ptr<TreeGroup>,
         ) -> Ptr<NiBound>
     ))
+    .goes_by_address(&[0x0062_40d0])
     .with_fixture(bound_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Flag])
     .setup(move |e, case| {
@@ -2874,6 +2882,7 @@ fn attaches_tree_geometry_and_shader_buffers_once_then_hides_queued_ids() {
     })
     .family_with_doubles(&engine_typed::shader::SHADER)
     .goes_by_address(&[0x0049_fa20])
+    .goes_by_address(&[0x0062_40d0])
     .run()
     .assert_same();
     assert!(computed.get() > 0);

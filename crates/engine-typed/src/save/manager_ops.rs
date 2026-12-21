@@ -115,8 +115,6 @@ const LIST_COUNT: u32 = 0x005a_e380;
 const SHOW_NOTICE: u32 = 0x0070_52f0;
 const SHOW_MESSAGE_BOX: u32 = 0x0070_3e80;
 const PLAYER_NAME: u32 = 0x0055_d520;
-const SKY_UPDATE: u32 = 0x0063_ac70;
-const FADER_ACTIVE: u32 = 0x0070_1450;
 const COPY_DONE_CALLBACK: u32 = 0x0085_2740;
 const DEBUG_PRINT: u32 = 0x0084_cbd0;
 const COPY_GUARD_OBJECT: u32 = 0x011d_e308;
@@ -204,11 +202,11 @@ fn show_error_box(e: &mut Engine, text: u32) {
 /// True while the fader (kinds 1 and 2) or the in-game loading menu stops a queued save.
 fn queued_save_blocked(e: &mut Engine) -> bool {
     let faders = e.global::<u32>(FADER_MANAGER);
-    if e.call(FADER_ACTIVE, &args![faders, 1u32]).bool() {
+    if engine_core::typed_call!(crate::interface::FAMILY,0x0070_1450,crate::interface::faders::opaque(e,engine_core::Ptr::new(faders),1i32); registers faders, 1u32).bool() {
         return true;
     }
     let faders = e.global::<u32>(FADER_MANAGER);
-    if e.call(FADER_ACTIVE, &args![faders, 2u32]).bool() {
+    if engine_core::typed_call!(crate::interface::FAMILY,0x0070_1450,crate::interface::faders::opaque(e,engine_core::Ptr::new(faders),2i32); registers faders, 2u32).bool() {
         return true;
     }
     typed_call!(
@@ -228,7 +226,11 @@ fn update_sky_for_save(e: &mut Engine) {
     );
     let world = e.global::<u32>(WORLD);
     let owner = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, world));
-    e.call(SKY_UPDATE, &args![owner, seconds]);
+    typed_call!(
+        crate::sky::FAMILY,
+        0x0063_ac70,
+        crate::sky::frame::update(e, owner, seconds)
+    );
 }
 
 // Typed from 008467e0
@@ -1207,7 +1209,11 @@ pub fn fn_00850d60(e: &mut Engine, _unused_this: Ptr) {
     );
     let fade_seconds = e.mem.f32(fade);
     let faders = e.global::<u32>(FADER_MANAGER);
-    e.call(0x0070_0960, &args![faders, 1u32, fade_seconds, 1u32]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_0960,
+        crate::interface::faders::create(e, engine_core::Ptr::new(faders), 1, fade_seconds, true)
+    );
     typed_call!(
         crate::interface::FAMILY,
         0x0078_cfc0,

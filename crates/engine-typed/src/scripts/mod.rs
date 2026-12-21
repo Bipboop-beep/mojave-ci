@@ -73,6 +73,7 @@ pub mod reference_commands;
 pub mod run;
 pub mod run_manager;
 pub mod script_args;
+pub mod script_commands_p7;
 pub mod streams;
 pub mod tesscript;
 pub mod tesscriptcompiler;
@@ -215,6 +216,23 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x005c_d870, commands::c::fn_005cd870(commands::ScriptArgs) -> bool),
         entry!(0x005c_d8f0, commands::c::fn_005cd8f0(Ptr, u8)),
         entry!(0x005c_d910, commands::c::fn_005cd910(commands::ScriptArgs) -> bool),
+        entry!(0x005d_7d30, script_commands_p7::set_objective_displayed(commands::ScriptArgs) -> bool),
+        entry!(0x005d_7e30, script_commands_p7::objective_completed(commands::ScriptArgs) -> bool),
+        entry!(0x005d_7ef0, script_commands_p7::objective_displayed(commands::ScriptArgs) -> bool),
+        entry!(0x005d_7fb0, script_commands_p7::pipboy_radio(commands::ScriptArgs) -> bool),
+        entry!(0x005d_81b0, script_commands_p7::broadcast_state(commands::ScriptArgs) -> bool),
+        entry!(0x005d_8420, script_commands_p7::cell_point(commands::ScriptArgs) -> bool),
+        entry!(0x005d_88a0, script_commands_p7::text_and_byte(commands::ScriptArgs) -> bool),
+        entry!(0x005d_8bf0, script_commands_p7::format_command(commands::ScriptArgs) -> bool),
+        entry!(0x005d_8cf0, script_commands_p7::trigger_enter(commands::ScriptArgs) -> bool),
+        entry!(0x005d_8e20, script_commands_p7::update_reference(commands::ScriptArgs) -> bool),
+        entry!(0x005d_8e80, script_commands_p7::give_items(commands::ScriptArgs) -> bool),
+        entry!(0x005d_90a0, script_commands_p7::place_with_health(commands::ScriptArgs) -> bool),
+        entry!(0x005d_9160, script_commands_p7::emergency_close(commands::ScriptArgs) -> bool),
+        entry!(0x005d_9170, script_commands_p7::set_console_output(commands::ScriptArgs) -> bool),
+        entry!(0x005d_9350, script_commands_p7::open_character_menu(commands::ScriptArgs) -> bool),
+        entry!(0x005d_9430, script_commands_p7::queue_actor_menu(commands::ScriptArgs) -> bool),
+        entry!(0x005d_9730, script_commands_p7::grabbed_reference(commands::ScriptArgs) -> bool),
         entry!(0x005e_1140, run_manager::profiler_add_seconds(Ptr, f32)),
         entry!(0x005e_23f0, run_manager::console_echo() -> u8),
         entry!(

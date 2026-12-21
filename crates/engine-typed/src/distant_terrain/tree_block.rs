@@ -8,12 +8,12 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine, Layout, Ptr};
 
 use super::calls::{
     ADDITIONAL_DATA_SET_BLOCK, ADDITIONAL_DATA_SET_BLOCK_COUNT, ADDITIONAL_DATA_SET_STREAM,
-    ALPHA_SET_TEST_FUNCTION, ARRAY_APPEND_WORD, BOUND_CONSTRUCT, BS_FILE_READ, DESTROY_ELEMENTS,
+    ALPHA_SET_TEST_FUNCTION, ARRAY_APPEND_WORD, BS_FILE_READ, DESTROY_ELEMENTS,
     FILE_FINDER_GET_FILE, FILE_FINDER_GET_FILE_OV2, GEOMETRY_DATA_SET_SHARED, LOD_TREES_OBJECT,
-    MAP_REMOVE_ALL, NI_ALPHA_PROPERTY_CONSTRUCT, NI_AV_OBJECT_ATTACH_PROPERTY,
-    NI_TRI_SHAPE_DATA_CONSTRUCT, PRINT_WARNING, QUEUED_FILE_DONE, RESIZABLE_TRI_SHAPE_CONSTRUCT,
-    SAME_WORD, SECURITY_CHECK_COOKIE, SET_DATA_STREAM_COUNT, SET_TREE_SHADER_INSTANCE,
-    SHADER_PROPERTY_TYPE, SPRINTF_S, TWO_SIDED_PROPERTY_CONSTRUCT,
+    NI_ALPHA_PROPERTY_CONSTRUCT, NI_AV_OBJECT_ATTACH_PROPERTY, NI_TRI_SHAPE_DATA_CONSTRUCT,
+    PRINT_WARNING, QUEUED_FILE_DONE, RESIZABLE_TRI_SHAPE_CONSTRUCT, SAME_WORD,
+    SECURITY_CHECK_COOKIE, SET_DATA_STREAM_COUNT, SET_TREE_SHADER_INSTANCE, SHADER_PROPERTY_TYPE,
+    SPRINTF_S, TWO_SIDED_PROPERTY_CONSTRUCT,
 };
 use super::layout::*;
 use super::FAMILY;
@@ -420,14 +420,22 @@ pub fn destroy_group_map_base(e: &mut Engine, this: Ptr<TreeMap>) {
 // Typed from 006f9940
 pub fn destroy_instance_map(e: &mut Engine, this: Ptr<TreeMap>) {
     e.set(this, TreeMap::vtable, TREE_INSTANCE_MAP_VTABLE);
-    e.call(MAP_REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x006f_99a0, destroy_instance_map_base(e, this));
 }
 
 // Typed from 006f9b80
 pub fn destroy_group_map(e: &mut Engine, this: Ptr<TreeMap>) {
     e.set(this, TreeMap::vtable, TREE_GROUP_MAP_VTABLE);
-    e.call(MAP_REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x006f_9be0, destroy_group_map_base(e, this));
 }
 
@@ -566,7 +574,11 @@ pub fn construct_instances(e: &mut Engine, _this: Ptr<SimpleArray>, buffer: u32,
             pathing::placement_new::placement_new(e, TreeInstance::SIZE, at)
         );
         if place != 0 {
-            e.call(BOUND_CONSTRUCT, &args![place]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_40d0,
+                crate::havok::collision_listener::construct_record(e, crate::word_as(place))
+            );
         }
     }
 }
@@ -1047,7 +1059,14 @@ pub fn read_tree_block(e: &mut Engine, this: Ptr<BGSDistantTreeBlock>, file: u32
                 e.call(BS_FILE_READ, &args![file, instance_count, WORD_SIZE]);
                 let mut index = 0;
                 while index < e.mem.u32(instance_count) {
-                    e.call(BOUND_CONSTRUCT, &args![instance]);
+                    engine_core::typed_call!(
+                        crate::havok::FAMILY,
+                        0x0062_40d0,
+                        crate::havok::collision_listener::construct_record(
+                            e,
+                            crate::word_as(instance)
+                        )
+                    );
                     e.call(BS_FILE_READ, &args![file, instance, TreeInstance::SIZE]);
                     let id = e.mem.u32(tree_type);
                     typed_call!(FAMILY, 0x006f_8470, add_tree(e, this, id, instance));
@@ -1508,7 +1527,11 @@ pub fn group_bound(
         let minimum = frame.byte_add(MIN_INSTANCE_OFFSET).cast();
         let maximum = frame.byte_add(MAX_INSTANCE_OFFSET).cast();
         let center = frame.byte_add(BOUND_CENTER_OFFSET).cast();
-        e.call(BOUND_CONSTRUCT, &args![bound]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_40d0,
+            crate::havok::collision_listener::construct_record(e, crate::word_as(bound))
+        );
         let limit = e.global::<f32>(FLOAT_MAX);
         typed_call!(
             leaf::FAMILY,

@@ -692,7 +692,8 @@ fn grenade_impact() {
         e.mem.set_u32(owner_table + 8, 0x7008);
         e.mem.set_u32(player + 0xa4, owner_table);
         e.mem.set_u32(PLAYER, player);
-        let this = object(e, &[(0x1d0, 0x71d0)]);
+        let this = object(e, &[(0x1d0, 0x71d0),
+    ]);
         let target = object(e, &[(0x100, 0x7100)]);
         e.mem.set_u32(target + 0x10, 1);
         e.register(0x71d0, |_, _| ret(0x0d00));
@@ -753,6 +754,7 @@ fn bounce_grenade() {
             e.register(SHOOTER, |_, _| ret(0x55));
             e.register(SHOOTER_VALUE_A, |_, _| st0(3.0));
             e.register(SHOOTER_VALUE_B, |_, _| st0(2.0));
+            e.register_double(0x0062_b8d0, |_, _| Ret::default());
             stub(
                 e,
                 &[
@@ -763,7 +765,6 @@ fn bounce_grenade() {
                     0x0043_9f50,
                     0x0043_9180,
                     0x0052_5340,
-                    0x0062_b8d0,
                 ],
             );
             let this = object(e, &[(0x1d0, 0x71d0)]);
@@ -775,6 +776,7 @@ fn bounce_grenade() {
         .goes_by_address(&[0x0052_5340])
         .goes_by_address(&[0x00c6_9f50])
         .goes_by_address(&[0x0043_9f50])
+        .goes_by_address(&[0x0062_b8d0])
         .run()
         .assert_same();
 }
@@ -798,6 +800,7 @@ fn contact_callback() {
     .goes_by_address(&[ARRAY_COUNT, NODE_ITEM, NODE_NEXT])
     .goes_by_address(&[0x0043_9180, 0x0045_8620, 0x0046_0140, 0x0056_f930])
     .goes_by_address(&[0x004b_59f0, 0x004b_5a20])
+    .goes_by_address(&[0x0062_4020])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         constants(e);
@@ -851,6 +854,7 @@ fn contact_report() {
     ))
     .goes_by_address(&[0x0046_0140, 0x0056_f930, 0x0081_0660])
     .inputs(&[Input::Of(&[0, 1])])
+    .goes_by_address(&[0x0062_1a90])
     .setup(|e, case| {
         let argument = case.word(0);
         e.register(CONTACT_NODE, |_, a| ret(a[0] + 1));
@@ -990,7 +994,8 @@ fn ray_test() {
                     0x0050_0a20,
                 ],
             );
-            let this = object(e, &[(0x2bc, 0x7100), (0x1f4, 0x71f4)]);
+            let this = object(e, &[(0x2bc, 0x7100), (0x1f4, 0x71f4),
+    ]);
             for (i, v) in [1.0f32, 2.0, 3.0].iter().enumerate() {
                 e.mem.set_f32(this + 0x40 + 4 * i as u32, *v);
             }

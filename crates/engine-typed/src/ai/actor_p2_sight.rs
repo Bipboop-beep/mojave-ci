@@ -85,8 +85,6 @@ const DISTANCE_FROM_REFERENCE: u32 = 0x0057_23b0;
 const PICK_CONSTRUCT: u32 = 0x004a_3c20;
 const PICK_SET_START: u32 = 0x004a_3da0;
 const PICK_SET_END: u32 = 0x004a_3eb0;
-const PICK_BLOCKED: u32 = 0x0063_2ce0;
-const QUERY_CONSTRUCT: u32 = 0x0062_a190;
 
 /// A double constant of the exe (a memory operand of an x87 instruction).
 fn double_at(e: &Engine, at: u32) -> f64 {
@@ -464,7 +462,16 @@ fn rays(e: &mut Engine, sight: &Sight, eye_level: u8) -> bool {
     } else {
         0
     };
-    e.call(QUERY_CONSTRUCT, &args![query, RAY_LAYER, ignored]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_a190,
+        crate::havok::ray_collector::construct_query(
+            e,
+            crate::word_as(query),
+            RAY_LAYER,
+            crate::word_as(ignored)
+        )
+    );
     typed_call!(
         crate::scripts::FAMILY,
         0x0059_ceb0,
@@ -718,7 +725,13 @@ fn rays(e: &mut Engine, sight: &Sight, eye_level: u8) -> bool {
         } else {
             0
         };
-        if e.call(PICK_BLOCKED, &args![pick]).u8() == 0 && (hit == 0 || hit_reference == target) {
+        if engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0063_2ce0,
+            crate::env::cast::pick_result(e, crate::word_as(pick))
+        ) == 0
+            && (hit == 0 || hit_reference == target)
+        {
             seen = true;
             if sight.result_code != 0 {
                 e.mem.set_u32(sight.result_code, RAY_RESULTS[ray]);
@@ -781,7 +794,16 @@ pub fn point_in_sight(
             return false;
         }
         e.call(PICK_CONSTRUCT, &args![pick]);
-        e.call(QUERY_CONSTRUCT, &args![query, RAY_LAYER, actor]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x0062_a190,
+            crate::havok::ray_collector::construct_query(
+                e,
+                crate::word_as(query),
+                RAY_LAYER,
+                crate::word_as(actor)
+            )
+        );
         typed_call!(
             crate::scripts::FAMILY,
             0x0059_ceb0,

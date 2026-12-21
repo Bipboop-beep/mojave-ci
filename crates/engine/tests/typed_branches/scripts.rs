@@ -668,6 +668,7 @@ fn queries_from_005ba2d0() {
     .run()
     .assert_same();
     Diff::new(entry!(0x005c_53f0, methods::tesscriptfunctions_query_store_byte(Ptr, u32) -> u32))
+        .goes_by_address(&[0x0062_2570])
         .family(&SCRIPTS)
         .with_paths(
             &[&[

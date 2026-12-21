@@ -84,6 +84,7 @@ const GEOMETRY_DATA_MARK_AS_CHANGED: u32 = 0x00a6_7090;
 const ITERATOR_STRIDE_WORD: u32 = 0x0071_7e50;
 /// `0.0` (`double`).
 const ZERO: u32 = 0x0101_2060;
+/// The iterator's constructor step (`0065db40`, what `0065cf90` calls).
 /// The coordinates' texture morph count (`009611e0`), the "texture coordinates" message and its
 /// printer, `fr2Assert` and the model's source file name.
 const COORD_TEXTURE_COUNT: u32 = 0x0096_11e0;

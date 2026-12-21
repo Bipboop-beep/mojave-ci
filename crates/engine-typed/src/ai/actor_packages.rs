@@ -925,7 +925,17 @@ pub fn start_back_up_package(e: &mut Engine, this: Ptr) {
     if back_up != 0 {
         let player = e.mem.u32(PLAYER);
         let cell = parent_cell(e, actor);
-        e.call(0x009e_d0d0, &args![back_up, actor, cell, player]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x009e_d0d0,
+            super::back_up::initialize(
+                e,
+                crate::word_as(back_up),
+                crate::word_as(actor),
+                crate::word_as(cell),
+                crate::word_as(player)
+            )
+        );
     }
     install_package(e, actor, package, 0x30);
 }

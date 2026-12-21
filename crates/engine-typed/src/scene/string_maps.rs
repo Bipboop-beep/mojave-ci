@@ -27,7 +27,6 @@ const SLOT_HASH: u32 = 0x4;
 const SLOT_EQUAL: u32 = 0x8;
 const SLOT_SET_VALUE: u32 = 0xc;
 const HASH_STEP: u32 = 0x0065_9210;
-const REMOVE_ALL: u32 = 0x0043_8af0;
 /// The vtables (RTTI): `NiTStringTemplateMap<NiTMap<const char*,TESForm*>,TESForm*>`,
 /// `NiTMap<const char*,TESForm*>`, its `NiTMapBase`, `NiTMap<NiTexture*,TEX_USER_DATA*>`, its
 /// `NiTMapBase`, and `NiTMapBase<DFALL<NiTMapItem<TESObjectCELL*,bool>>,...>`.
@@ -49,7 +48,11 @@ fn bucket_head(e: &Engine, map: u32, bucket: u32) -> u32 {
 /// array freed.
 fn map_base_destruct(e: &mut Engine, this: Ptr, vtable: u32) {
     e.mem.set_u32(this.addr(), vtable);
-    e.call(REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let buckets = e.mem.u32(this.addr() + BUCKETS);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -177,7 +180,11 @@ pub(crate) fn free_owned_keys(e: &mut Engine, map: u32) {
 /// (`00438af0`), then the base's (`00486dc0`).
 pub fn form_map_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), FORM_MAP_VTABLE);
-    e.call(REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x0048_6dc0, form_map_base_destruct(e, this));
 }
 
@@ -192,7 +199,11 @@ pub fn form_map_base_destruct(e: &mut Engine, this: Ptr) {
 /// removed (`00438af0`), then the base's (`004a98b0`).
 pub fn texture_map_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), TEXTURE_MAP_VTABLE);
-    e.call(REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x004a_98b0, texture_map_base_destruct(e, this));
 }
 

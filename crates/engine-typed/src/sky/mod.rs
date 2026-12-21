@@ -14,9 +14,16 @@ use engine_core::{typed_call, AbiFn, Engine, Ptr};
 use crate::{animation, scene};
 
 pub mod atmosphere;
+pub mod climate;
 pub mod clouds;
+pub mod colors;
+pub mod fog;
+pub mod frame;
+pub mod hdr;
+pub mod initialize;
 pub mod layout;
 pub mod moon;
+pub mod palette;
 pub mod precipitation;
 pub mod run_006368f0;
 pub mod run_00639ce0;
@@ -25,7 +32,12 @@ pub mod runs;
 pub mod skyobject;
 pub mod skytexturemanager;
 pub mod stars;
+pub mod state;
 pub mod sun;
+pub mod transition;
+pub mod weather_audio;
+pub mod weather_fields;
+pub mod wind;
 pub mod unplaced_a_006;
 pub mod unplaced_a_009;
 
@@ -48,6 +60,8 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(skyobject::funcs());
     all.extend(skytexturemanager::funcs());
     all.extend(clouds::funcs());
+    all.extend(colors::funcs());
+    all.extend(wind::funcs());
     all.extend(atmosphere::funcs());
     all.extend(moon::funcs());
     all.extend(precipitation::funcs());
@@ -79,4 +93,11 @@ pub(crate) fn pointer_make(e: &mut Engine, slot: u32) -> Ptr {
         0x0063_3c90,
         animation::queued::pointer_init(e, Ptr::new(slot), Ptr::new(0))
     )
+}
+
+fn delete_component(e: &mut Engine, slot: u32) {
+    let part = e.mem.u32(slot);
+    if part != 0 {
+        e.vcall(part, 0, &engine_core::args![1u32]);
+    }
 }

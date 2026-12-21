@@ -47,8 +47,6 @@ const EXTRA_WORN_LEFT_INIT: u32 = 0x0043_2320;
 const EXTRA_CAN_NOT_WEAR_INIT: u32 = 0x0043_2350;
 const EXTRA_SEED_INIT: u32 = 0x0043_25b0;
 const EXTRA_STARTING_WORLD_OR_CELL_INIT: u32 = 0x0043_08c0;
-const EXTRA_SOUND_INIT: u32 = 0x0043_60c0;
-const EXTRA_ACTIVATE_LOOP_SOUND_INIT: u32 = 0x0043_6660;
 /// The log (`overridable.tsv`) and the message it is given for a reference with no cell to save in,
 /// and the reference's virtual whose result the message prints for `%s`.
 const LOG_MESSAGE: u32 = 0x005b_5e40;
@@ -135,7 +133,13 @@ pub fn set_activate_loop_sound(e: &mut Engine, this: u32, sound: u32) {
         e,
         this,
         KIND_ACTIVATE_LOOP_SOUND,
-        EXTRA_ACTIVATE_LOOP_SOUND_INIT,
+        |e, block, id, success, state| {
+            typed_call!(
+                FAMILY,
+                0x0043_6660,
+                access::new_activate_loop_sound_extra(e, block, id, success, state)
+            )
+        },
         sound,
     );
 }
@@ -144,7 +148,19 @@ pub fn set_activate_loop_sound(e: &mut Engine, this: u32, sound: u32) {
 /// `ExtraDataList::SetSound` (Xbox PDB): as [`set_activate_loop_sound`] for type 0x4f (built by
 /// `004360c0`).
 pub fn set_sound(e: &mut Engine, this: u32, sound: u32) {
-    access::sound_setter(e, this, KIND_SOUND, EXTRA_SOUND_INIT, sound);
+    access::sound_setter(
+        e,
+        this,
+        KIND_SOUND,
+        |e, block, id, success, state| {
+            typed_call!(
+                FAMILY,
+                0x0043_60c0,
+                access::new_sound_extra(e, block, id, success, state)
+            )
+        },
+        sound,
+    );
 }
 
 // Typed from 0041a960

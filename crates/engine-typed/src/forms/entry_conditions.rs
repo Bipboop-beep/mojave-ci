@@ -67,8 +67,7 @@ fn component_swap_saved_data(e: &mut Engine, base: u32) {
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
-        e.inline_helper()
-            .call(0x0061_80a0, &args![Ptr::<()>::new(base.wrapping_add(STEP))]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0061_80a0, crate::forms::record_loaders::swap_skill(e, Ptr::new(base.wrapping_add(STEP))); inline);
     }
 }
 
@@ -632,8 +631,16 @@ pub fn media_location_controller_init_item(e: &mut Engine, this: Ptr) {
         return;
     }
     for offset in [FIELD_88, FIELD_90, FIELD_98, FIELD_A0, FIELD_A8, FIELD_B0] {
-        e.inline_helper()
-            .call(0x0059_6190, &args![this, this.addr() + offset]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0059_6190,
+            crate::forms::forms_016::media_location_controller_init_item_list(
+                e,
+                crate::word_as(this),
+                crate::word_as(this.addr() + offset)
+            );
+            inline
+        );
     }
     if e.mem.u32(this.byte_add(P_FACTION).addr()) != 0 {
         e.with_stack(FRAME_BYTES, |e, form_id| {
@@ -1196,7 +1203,11 @@ pub fn tes_challenge_save(e: &mut Engine, this: Ptr) {
             crate::word_as(CHUNK_MICO)
         )
     );
-    e.call(0x0048_cca0, &args![at + FIELD_2C]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cca0,
+        crate::forms::record_loaders::save_script(e, crate::word_as(at + FIELD_2C))
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0048_2cb0,
@@ -1709,14 +1720,11 @@ pub fn tes_attack_damage_form_query_argument(e: &mut Engine, this: Ptr, index: u
             crate::word_as(ARGUMENT)
         )
     ) {
-        return u32::from(
-            e.inline_helper()
-                .call(
-                    0x005f_8f70,
-                    &args![Ptr::<()>::new(this.addr().wrapping_sub(STEP))],
-                )
-                .u8(),
-        );
+        return u32::from(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_8f70,
+            crate::forms::creature::combat_skill(e, Ptr::new(this.addr().wrapping_sub(STEP)))
+        ));
     }
     if index == LIMIT {
         return u32::from(e.vcall(this.addr() + FIELD_C, SLOT, &args![]).u16());
@@ -3165,21 +3173,20 @@ pub fn query_setting(
 ) -> f32 {
     const SETTING: u32 = 0x011d_0898;
     let zero = crate::native::to_float(0.0f64).to_bits();
-    let value = e
-        .inline_helper()
-        .call(
-            0x0064_7d10,
-            &args![
-                actor,
-                second,
-                third,
-                sixth_flag,
-                fourth_flag,
-                fifth_flag,
-                seventh_flag
-            ],
+    let value = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_7d10,
+        crate::forms::scales::walk_speed(
+            e,
+            actor,
+            second,
+            third,
+            sixth_flag,
+            fourth_flag,
+            fifth_flag,
+            seventh_flag
         )
-        .f32();
+    );
     let sum = crate::native::to_float(
         (crate::native::Main24::narrow(f64::from(value))
             + crate::native::Main24::narrow(engine_core::x87::x87_m32(zero)))
@@ -3381,10 +3388,7 @@ pub fn gameplayformulas_query_hour_seconds(e: &mut Engine, value: f32, flag: boo
 pub fn gameplayformulas_query_argument_2(e: &mut Engine, value: f32, kind: u32) -> f32 {
     const ARGUMENT_2: u32 = 0x18;
     let value = engine_core::x87::x87_quiet_bits(value.to_bits());
-    let mult = e
-        .inline_helper()
-        .call(0x0064_8cb0, &args![kind, ARGUMENT_2, true])
-        .f32()
+    let mult = engine_core::typed_call!(crate::forms::FAMILY, 0x00648cb0, crate::forms::forms_016::fn_00648cb0(e, crate::word_as(kind), crate::word_as(ARGUMENT_2), crate::word_as(true)); inline)
         .to_bits();
     let product = crate::native::to_float(
         (crate::native::Main24::narrow(f64::from(f32::from_bits(
@@ -3586,7 +3590,15 @@ pub fn tes_dialogue_package_data_save_game(e: &mut Engine, this: Ptr, buffer: Pt
         );
     });
     if has_location {
-        e.call(0x0067_fb60, &args![location, buffer]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_fb60,
+            crate::forms::location_save::save_game(
+                e,
+                crate::word_as(location),
+                crate::word_as(buffer)
+            )
+        );
     }
 }
 
@@ -3817,7 +3829,15 @@ pub fn tes_use_weapon_package_data_save_game(e: &mut Engine, this: Ptr, buffer: 
         );
         if e.mem.u8(has_location) != 0 {
             let location = e.mem.u32(this.byte_add(P_TARGET_LOCATION).addr());
-            e.call(0x0067_fb60, &args![location, buffer]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0067_fb60,
+                crate::forms::location_save::save_game(
+                    e,
+                    crate::word_as(location),
+                    crate::word_as(buffer)
+                )
+            );
         }
     });
 }

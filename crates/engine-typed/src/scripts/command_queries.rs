@@ -1,9 +1,11 @@
 //! Script commands for inventory, scene inspection, actor state and numeric queries.
+
 use super::commands::{
     cast_to_actor, console_print, echo_enabled, on_off, parse, player, ScriptArgs,
 };
 use super::run::{list_is_empty, list_item as node_item};
 use crate::native::to_float;
+use engine_core::args;
 use engine_core::prelude::*;
 struct LocalMapFrame {
     node: u32,
@@ -25,12 +27,10 @@ const ACTIVATE_DEPTH_LIMIT: u32 = 5;
 const ACTOR_AI_FLAG: u32 = 0xbc;
 const ACTOR_SET_REFRACTION_SLOT: u32 = 0x384;
 const ADD_ITEM_FLOAT: u32 = 0x0102_31e0;
-const ADD_VELOCITY: u32 = 0x0062_b8d0;
 const ALL_AI_FLAG: u32 = 0x011f_1220;
 const BLOCK_LIMIT: u32 = 0x28;
 const BS_FILE_OPEN: u32 = 0x00af_f300;
 const BS_FILE_SIZE: u32 = 0x160;
-const BS_STRING_FORMAT: u32 = 0x0040_6f60;
 const CATEGORY_ACTOR: u32 = 0x0103_95c8;
 const CATEGORY_EFFECTS: u32 = 0x0103_9590;
 const CATEGORY_LOD: u32 = 0x0103_9578;
@@ -83,7 +83,6 @@ const FLOAT_MINUS_ONE: u32 = 0x0101_2054;
 const CONTAINER_SET_HEALTH: u32 = 0x0048_2090;
 const LOADED_AREA_TEXTURE_BYTES: u32 = 0x004a_8bb0;
 const NPC_UPDATE_BIPED: u32 = 0x0060_6540;
-const SKY_ACCELERATE_WEATHER_BLEND: u32 = 0x0063_e860;
 const PLAYER_SET_MODE: u32 = 0x0096_1e30;
 const FORMAT_BYTES: u32 = 0x0103_96d8;
 const FORMAT_IS_CODE_REDEEMED: u32 = 0x0103_d0e0;
@@ -237,9 +236,7 @@ const SETTING_LOD_DISTANCE_NEAR: u32 = 0x011d_8724;
 const SET_ACTION: u32 = 0x0057_2d50;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const SKY_DEFAULT_WEATHER: u32 = 0x18;
-const SKY_FORCE_WEATHER: u32 = 0x0063_d0e0;
 const SKY_OVERRIDE_WEATHER: u32 = 0x1c;
-const SKY_SET_CURRENT_CLIMATE: u32 = 0x0063_c8f0;
 const SPRINTF_S: u32 = 0x0040_6d00;
 const START_VECTOR: u32 = 0x011f_426c;
 const STRICMP: u32 = 0x0040_4dc0;
@@ -250,7 +247,6 @@ const TEXTURE_SLOTS: u32 = 0x800;
 const TEXTURE_USE_MAP_ADD_NODE: u32 = 0x004a_a3d0;
 const TEXTURE_USE_MAP_ADD_SCENE: u32 = 0x004a_abb0;
 const TEXTURE_USE_MAP_TOTAL_SIZE: u32 = 0x004a_a890;
-const TEXTURE_USE_MAP_WRITE_TO_FILE: u32 = 0x004a_a900;
 const TEXT_ALL: u32 = 0x0103_9efc;
 const TEXT_BUILDINGS: u32 = 0x0103_9e94;
 const TEXT_CLOSE_PAREN: u32 = 0x0103_d078;
@@ -1049,10 +1045,7 @@ fn player_removed_message(e: &mut Engine, item: u32, count: i32, silent: u32) {
             crate::forms::methods::tes_full_name_get_full_name(e, crate::word_as(item))
         )
         .addr();
-        e.call(
-            BS_STRING_FORMAT,
-            &args![text, FORMAT_ITEM_COUNT_MESSAGE, count, name, part_b, part_a],
-        );
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, FORMAT_ITEM_COUNT_MESSAGE, count, name, part_b, part_a]); words text, FORMAT_ITEM_COUNT_MESSAGE, count, name, part_b, part_a);
     } else {
         let part_a = engine_core::typed_call!(
             crate::game_update::FAMILY,
@@ -1065,10 +1058,7 @@ fn player_removed_message(e: &mut Engine, item: u32, count: i32, silent: u32) {
             crate::forms::methods::tes_full_name_get_full_name(e, crate::word_as(item))
         )
         .addr();
-        e.call(
-            BS_STRING_FORMAT,
-            &args![text, FORMAT_ITEM_MESSAGE, name, part_a],
-        );
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, FORMAT_ITEM_MESSAGE, name, part_a]); words text, FORMAT_ITEM_MESSAGE, name, part_a);
     }
 
     if matches!(
@@ -2368,9 +2358,15 @@ pub fn script_output_texture_use_map(e: &mut Engine, a: ScriptArgs) -> bool {
     } else {
         e.call(TEXTURE_USE_MAP_ADD_SCENE, &args![map, 1u32]);
     }
-    if e.call(TEXTURE_USE_MAP_WRITE_TO_FILE, &args![map, path])
-        .bool()
-    {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004aa900,
+        crate::forms::forms_016::bgs_texture_use_map_write_to_file(
+            e,
+            crate::word_as(map),
+            crate::word_as(path)
+        )
+    ) {
         console_print(e, &args![MSG_MAP_WRITTEN, path]);
     } else {
         console_print(e, &args![MSG_MAP_WRITE_FAILED, path]);
@@ -2384,12 +2380,12 @@ pub fn script_output_texture_use_map(e: &mut Engine, a: ScriptArgs) -> bool {
     let mut size = e.call(TEXTURE_USE_MAP_TOTAL_SIZE, &args![map]).u32();
     if size > 0x10_0000 {
         size >>= 20;
-        e.call(BS_STRING_FORMAT, &args![text, FORMAT_MB, size]);
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, FORMAT_MB, size]); words text, FORMAT_MB, size);
     } else if size > 0x400 {
         size >>= 10;
-        e.call(BS_STRING_FORMAT, &args![text, FORMAT_KB, size]);
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, FORMAT_KB, size]); words text, FORMAT_KB, size);
     } else {
-        e.call(BS_STRING_FORMAT, &args![text, FORMAT_BYTES, size]);
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, FORMAT_BYTES, size]); words text, FORMAT_BYTES, size);
     }
     engine_core::typed_call!(
         crate::magic::FAMILY,
@@ -2706,7 +2702,11 @@ pub fn script_reload_current_climate(e: &mut Engine) -> bool {
             0x0046_dd00,
             crate::game_update::cell_frame::sky_instance(e)
         );
-        e.call(SKY_SET_CURRENT_CLIMATE, &args![sky, climate, 1u32]);
+        engine_core::typed_call!(
+            crate::sky::FAMILY,
+            0x0063_c8f0,
+            crate::sky::state::set_climate(e, crate::word_as(sky), crate::word_as(climate), true)
+        );
     }
     true
 }
@@ -2759,10 +2759,18 @@ pub fn set_weather(e: &mut Engine, a: ScriptArgs) -> bool {
             );
         }
         if !echo_enabled(e) {
-            e.call(SKY_ACCELERATE_WEATHER_BLEND, &args![sky, 1u32]);
+            engine_core::typed_call!(
+                crate::sky::FAMILY,
+                0x0063_e860,
+                crate::sky::state::accelerate(e, sky, true)
+            );
         }
     } else {
-        e.call(SKY_FORCE_WEATHER, &args![sky, weather, override_flag != 0]);
+        engine_core::typed_call!(
+            crate::sky::FAMILY,
+            0x0063_d0e0,
+            crate::sky::state::force_weather(e, sky, weather, override_flag != 0)
+        );
     }
     true
 }
@@ -3411,7 +3419,16 @@ pub fn script_set_vel_function(e: &mut Engine, a: ScriptArgs) -> bool {
             let target = e
                 .vcall(a.this_obj.addr(), REFR_GET_TARGET_SLOT, &args![])
                 .u32();
-            e.call(ADD_VELOCITY, &args![target, vector, 1u32]);
+            engine_core::typed_call!(
+                crate::env::FAMILY,
+                0x0062_b8d0,
+                crate::env::velocity::change_linear(
+                    e,
+                    crate::word_as(target),
+                    crate::word_as(vector),
+                    true
+                )
+            );
         });
     }
     true

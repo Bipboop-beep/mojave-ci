@@ -451,6 +451,7 @@ fn system_desc_packers_formats_and_rt_helpers() {
         MEMSET,
         MAP_SET_AT,
         LOCK_ACQUIRE,
+        POOL_REFILL,
         CELL_FREE,
     ])
     .inputs(&[Input::Flag])
@@ -488,6 +489,7 @@ fn system_desc_packers_formats_and_rt_helpers() {
         MEMSET,
         MAP_SET_AT,
         LOCK_ACQUIRE,
+        POOL_REFILL,
         ARRAY_SET_SIZE,
         CELL_FREE,
     ])
@@ -560,6 +562,7 @@ fn system_desc_packers_formats_and_rt_helpers() {
         MEMSET,
         MAP_SET_AT,
         LOCK_ACQUIRE,
+        POOL_REFILL,
         ARRAY_SET_SIZE,
     ])
     .inputs(&[Input::Of(&[0, 1])])

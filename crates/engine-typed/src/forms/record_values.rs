@@ -199,7 +199,7 @@ fn component_save_entry(e: &mut Engine, entry: u32) {
     }
 }
 
-fn component_cast_land_texture(e: &mut Engine, other: Ptr) -> u32 {
+pub(super) fn component_cast_land_texture(e: &mut Engine, other: Ptr) -> u32 {
     const TYPE_TES_FORM: u32 = 0x0118_3028;
     const TYPE_LAND_TEXTURE: u32 = 0x0118_6350;
     engine_core::typed_call!(
@@ -257,6 +257,70 @@ fn component_remove_at(e: &mut Engine, array: u32, index: u32) {
         crate::scene::containers::words_remove_at(e, crate::word_as(array), crate::word_as(index))
     );
     engine_core::typed_call!(crate::forms::FAMILY, 0x0061_bdc0, crate::forms::unplaced_a_006::large_array_compact(e, crate::word_as(array)); registers array);
+}
+
+fn with_setting_context<R>(e: &mut Engine, line: u32, work: impl FnOnce(&mut Engine) -> R) -> R {
+    e.with_stack(4,|e,guard|{
+        engine_core::typed_call!(crate::scene::FAMILY,0x0040_4eb0,crate::scene::helpers::scope_enter(e,guard,9,1,0x0101_608c,line); words guard,9u32,1u32,0x0101_608cu32,line);
+        let result=work(e);
+        engine_core::typed_call!(crate::scene::FAMILY,0x0040_4ee0,crate::scene::helpers::scope_leave(e,guard));
+        result
+    })
+}
+
+// Typed from 0044f770
+/// Reject a duplicate key before inserting the pointer at the head of the collection.
+pub fn add_setting(e: &mut Engine, this: Ptr, setting: u32) {
+    use engine_core::{typed::leaf, typed_call};
+    with_setting_context(e, 0x2fd, |e| {
+        let head = this.addr().wrapping_add(0x10c);
+        if !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, head)) {
+            let mut cursor = head;
+            while cursor != 0 {
+                let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, cursor));
+                let item = e.mem.u32(slot);
+                let key = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, setting));
+                let prior = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
+                if e.call(0x0040_4dc0, &args![prior, key]).i32() == 0 {
+                    let duplicate =
+                        typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, setting));
+                    e.call(0x00c3_35a0, &args![0x0101_7780u32, duplicate]);
+                    return;
+                }
+                cursor = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, cursor));
+            }
+        }
+        e.with_stack(4, |e, value| {
+            e.mem.set_u32(value.addr(), setting);
+            e.call(0x005a_e3d0, &args![head, value]);
+        });
+    });
+}
+
+// Typed from 0044f890
+/// Send the viewer argument to each setting, counting the visited nodes.
+pub fn setting_viewer_strings(e: &mut Engine, this: Ptr, argument: u32) -> i32 {
+    use engine_core::{typed::leaf, typed_call};
+    with_setting_context(e, 0x326, |e| {
+        let mut cursor = typed_call!(
+            crate::forms::FAMILY,
+            0x0044_faa0,
+            super::fields::member_address_at_10c(e, this)
+        );
+        let mut visited = 0;
+        while cursor != 0 {
+            let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, cursor));
+            let item = e.mem.u32(slot);
+            engine_core::typed_call!(crate::dispatch::FAMILY, 0x00c3_3280, crate::dispatch::settings::setting_strings(e, crate::word_as(item), crate::word_as(argument)); words item, argument);
+            visited += 1;
+            cursor = typed_call!(
+                crate::forms::FAMILY,
+                0x0044_fac0,
+                super::methods::object_get(e, this, cursor)
+            );
+        }
+        visited
+    })
 }
 
 // Typed from 0044f950
@@ -859,7 +923,11 @@ pub fn tescontainer_query_absolute_value(e: &mut Engine, this: Ptr, flag: u8) ->
             crate::dispatch::methods::object_get_2(e, crate::word_as(count))
         );
         let object = e.mem.u32(item + FIELD_4);
-        let weight = e.call(0x0048_ebc0, &args![object, u32::from(flag)]).f64();
+        let weight = engine_core::typed_call!(
+            crate::forms::FAMILY, 0x0048_ebc0,
+            crate::forms::record_values::form_weight(e, crate::word_as(object), crate::word_as(u32::from(flag)));
+            registers object, u32::from(flag)
+        ).f64();
         let count = i32::from_ne_bytes(count.to_ne_bytes());
         total = if float_precision() {
             add_weighted_count::<Main24>(total, weight, count)
@@ -1005,10 +1073,7 @@ pub fn tes_model_list_copy_component(e: &mut Engine, this: Ptr, other: u32) {
         crate::animation::transform::rotate_of(e, crate::word_as(source))
     )
     .addr();
-    e.inline_helper().call(
-        0x0048_a2c0,
-        &args![Ptr::<()>::new(this.addr() + FIELD_C), textures],
-    );
+    engine_core::typed_call!(crate::forms::FAMILY,0x0048_a2c0,crate::forms::models::copy_texture_array(e,this.byte_add(FIELD_C),textures); inline);
 }
 
 // Typed from 00489e40
@@ -1083,7 +1148,7 @@ pub fn tes_model_texture_swap_copy_component(e: &mut Engine, this: Ptr, other: u
     if source == 0 {
         return;
     }
-    e.inline_helper().call(0x0048_ade0, &args![this]);
+    engine_core::typed_call!(crate::forms::FAMILY,0x0048_ade0,crate::forms::texture_swaps::clear(e,crate::word_as(this)); inline);
     let mut node = engine_core::typed_call!(
         crate::scripts::FAMILY,
         0x0050_0940,
@@ -1104,10 +1169,7 @@ pub fn tes_model_texture_swap_copy_component(e: &mut Engine, this: Ptr, other: u
         let entry = e.mem.u32(data);
         let texture_set = e.mem.u32(entry);
         let index = e.mem.i32(entry + FIELD_4);
-        e.inline_helper().call(
-            0x0048_ae30,
-            &args![this, entry + FIELD_8, index, texture_set],
-        );
+        engine_core::typed_call!(crate::forms::FAMILY,0x0048_ae30,crate::forms::texture_swaps::add(e,crate::word_as(this),crate::word_as(entry + FIELD_8),crate::word_as(index),crate::word_as(texture_set)); inline);
         node = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
             0x0072_6070,
@@ -1120,7 +1182,11 @@ pub fn tes_model_texture_swap_copy_component(e: &mut Engine, this: Ptr, other: u
 pub fn tes_model_texture_swap_compare_component(e: &mut Engine, this: Ptr, other: u32) -> bool {
     const FIELD_4: u32 = 4;
     const FIELD_8: u32 = 8;
-    if (e.call(0x0048_9480, &args![this, other]).u32().to_le_bytes()[0]) != 0 {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_9480,
+        crate::forms::models::different_model(e, this, other)
+    ) {
         return true;
     }
     let source = component_as_texture_swap(e, other);
@@ -1672,20 +1738,19 @@ pub fn misc_stat_manager_mod_val(e: &mut Engine, id: i32, amount: i32) {
             ),
         );
         e.mem.set_i32(stat.byte_add(I_VAL).addr(), value);
-        e.call(
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
             0x005f_5950,
-            &args![
-                ARGUMENT,
-                amount,
-                0u32,
-                0u32,
-                u32::from(u16::from_le_bytes([
-                    id.to_le_bytes()[0],
-                    id.to_le_bytes()[1]
-                ])),
-                0u32,
-                0u32
-            ],
+            crate::forms::challenge::count_event(
+                e,
+                crate::word_as(ARGUMENT),
+                crate::word_as(amount),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(u32::from(id as u16)),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
         );
         let class = engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -2399,7 +2464,11 @@ pub fn tes_ammo_build_menu_string(e: &mut Engine, this: Ptr, out: u32, size: u32
                 engine_core::typed::leaf::same_word(e, node)
             );
             let effect = e.mem.u32(data);
-            e.call(0x0059_a1e0, &args![effect, text, ARGUMENT]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0059_a1e0,
+                crate::forms::ammunition::effect_text(e, Ptr::new(effect), text.addr(), ARGUMENT)
+            );
             let data = engine_core::typed_call!(
                 engine_core::typed::leaf::FAMILY,
                 0x0068_15c0,
@@ -2411,7 +2480,11 @@ pub fn tes_ammo_build_menu_string(e: &mut Engine, this: Ptr, out: u32, size: u32
                 0x0072_6070,
                 engine_core::typed::leaf::word_at_4(e, node)
             );
-            e.call(0x0059_a1e0, &args![effect, text, ARGUMENT]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0059_a1e0,
+                crate::forms::ammunition::effect_text(e, Ptr::new(effect), text.addr(), ARGUMENT)
+            );
             if engine_core::typed_call!(
                 crate::forms::FAMILY,
                 0x0044_a670,
@@ -4849,10 +4922,7 @@ pub fn tessaveloadgame_invoke_file_delete(e: &mut Engine, this: Ptr, file: Ptr, 
     if file.is_null() {
         return;
     }
-    let mut stream = e
-        .inline_helper()
-        .call(0x0085_7370, &args![this, file, name, ARGUMENT_4])
-        .ptr::<()>();
+    let mut stream = engine_core::typed_call!(super::FAMILY,0x0085_7370,super::save_files::open_save(e,this,file,name,ARGUMENT_4);inline);
     if stream.is_null() {
         stream = file;
     }
@@ -4931,6 +5001,9 @@ pub fn tessaveloadgame_get_slot(e: &mut Engine, this: Ptr, key: u8, value_out: P
 
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0048_ebc0,form_weight(Ptr,u8)->f32),
+        entry!(0x0044_f770, add_setting(Ptr, u32)),
+        entry!(0x0044_f890, setting_viewer_strings(Ptr,u32)->i32),
         entry!(0x0044_f950, query_object_check(Ptr) -> u8),
         entry!(0x0044_f9c0, query_context_guard_enter(Ptr) -> u8),
         entry!(0x0046_0360, tesdatahandler_close_tes(Ptr)),
@@ -5026,4 +5099,44 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0086_3a60, tessaveloadgame_initialize_slot(Ptr, u8, u32)),
         entry!(0x0086_3b40, tessaveloadgame_get_slot(Ptr, u8, Ptr) -> bool),
     ]
+}
+
+// Typed from 0048ebc0
+/// Weight components occupy different offsets by form type. Ammo has a separate
+/// base weight, used only when requested and nonzero.
+pub fn form_weight(e: &mut Engine, form: Ptr, use_ammo: u8) -> f32 {
+    use engine_core::x87::{x87_load32, x87_quiet, x87_store32};
+    let kind = if form.is_null() {
+        0
+    } else {
+        engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_1170,
+            crate::dispatch::form_words::byte_at_4(e, form); registers form)
+        .u32()
+    };
+    let mut base = 0.0f32;
+    let field = match kind {
+        0x18 | 0x1a => form.byte_add(0x60),
+        0x19 | 0x28 => form.byte_add(0x8c),
+        0x1b => form.byte_add(0x74),
+        0x1d | 0x1e => form.byte_add(0x84),
+        0x1f | 0x2e | 0x32 | 0x67 => form.byte_add(0x7c),
+        0x2f => form.byte_add(0x94),
+        _ => {
+            if kind == 0x29 && use_ammo != 0 {
+                let value = engine_core::typed_call!(crate::forms::FAMILY, 0x0048_ee50,
+                    super::component_parts::float_at_b8(e, form.addr()); registers form.addr());
+                base = f32::from_bits(x87_store32(value.f64()));
+            }
+            Ptr::new(0)
+        }
+    };
+    if x87_load32(base.to_bits()) != e.global::<f64>(0x0101_2060) {
+        return x87_quiet(base);
+    }
+    if field.is_null() {
+        return x87_quiet(e.global::<f32>(0x0101_2054));
+    }
+    engine_core::typed_call!(crate::pathing::FAMILY, 0x006b_9130,
+        crate::pathing::search::second_float(e, crate::word_as(field)); registers field)
+    .f32()
 }

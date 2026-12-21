@@ -173,8 +173,6 @@ const QUAD_NORMAL: u32 = 0x011f_426c;
 /// (`0051cf00`, `0051d000`) and `NiDirectionalLight`'s constructor (`00a75c20`).
 /// The `NiColor` the light's colours start as (`011a9b7c`).
 const LIGHT_COLOR: u32 = 0x011a_9b7c;
-/// The setter `Initialize` calls with 1 (`00632d20`).
-const PICK_SET_C: u32 = 0x0063_2d20;
 /// The element constructors the arrays are given (`006815c0` points and texture
 /// coordinates, `004a7800` colours) and the `NiColorA` one.
 const ELEMENT_CONSTRUCT_POINT: u32 = 0x0068_15c0;
@@ -545,7 +543,11 @@ pub fn sun_initialize(e: &mut Engine, this: Ptr, parent: u32) {
         crate::cell_refs::extra_list::set_next(e, crate::word_as(pick), 1u32)
     );
     let pick = e.mem.u32(base + 0x18);
-    e.call(PICK_SET_C, &args![pick, 1u32]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0063_2d20,
+        crate::env::cast::set_pick_mode(e, crate::word_as(pick), crate::word_as(1u32))
+    );
     let pick = e.mem.u32(base + 0x18);
     typed_call!(
         crate::cell_refs::FAMILY,

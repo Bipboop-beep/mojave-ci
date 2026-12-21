@@ -667,7 +667,7 @@ const GET_MODIFIER: u32 = 0x0058_22a0;
 pub fn tes_weather_save(e: &mut Engine, this: Ptr<TESWeather>) {
     let base = this.addr();
     e.call(START_FORM, &args![this]);
-    tes_image_space_modifiable_count_form_save(e, Ptr::new(base.wrapping_add(0x18)));
+    e.call(0x0058_2040, &args![base.wrapping_add(0x18)]);
     let tags = [
         CHUNK_DNAM,
         CHUNK_CNAM,

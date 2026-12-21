@@ -1467,6 +1467,9 @@ const CHARACTER_CALLS: &[u32] = &[
     0x0063_3c90,
     0x0064_04b0,
     0x0064_7b70,
+    WOUND_FORMULA,
+    GET_PAIN_CAUSED_BY_WOUND,
+    GET_SURGERY_AUTO_ATTEMPT_PERCENTAGES,
     0x0065_1b30,
     0x0065_21b0,
     0x0065_2230,
@@ -5462,6 +5465,7 @@ fn character_is_surgery_window_open() {
             2 => prepare_window_test_and_tool_placement(e, 2),
             _ => unreachable!(),
         })
+        .goes_by_address(&[CURSOR_Y])
         .run()
         .assert_same();
 }
@@ -5946,6 +5950,7 @@ fn character_surgery_menu_update_tool_location() {
         3 => prepare_tool_location_follows_the_cursor_or_the_burn(e, 3),
         _ => unreachable!(),
     })
+    .goes_by_address(&[CURSOR_Y])
     .run()
     .assert_same();
 }

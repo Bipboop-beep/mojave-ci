@@ -32,7 +32,7 @@ pub fn fn_006241c0(e: &mut Engine, this: Ptr) -> Ptr {
 /// `0061f580` on `this + 4`, then the vtables `0104de00` at `+0` and `0104dde4` at `+4`.
 /// Answers `this`.
 pub fn fn_00624150(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_006241c0(e, this);
+    e.call(0x0062_41c0, &args![this]);
     e.call(SECOND_BASE_CONSTRUCT, &args![this.addr().wrapping_add(4)]);
     e.mem.set_u32(this.addr(), VTABLE);
     e.mem.set_u32(this.addr().wrapping_add(4), SECOND_VTABLE);

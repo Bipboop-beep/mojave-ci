@@ -982,6 +982,7 @@ fn spline_assignment_copies_each_vector() {
             }
             vec![target, source]
         })
+        .goes_by_address(&[0x0065_e000, 0x0065_ded0, 0x0065_dfd0])
         .goes_by_address(&[0x00aa_7830])
         .goes_by_address(&[0x0065_e000, 0x0065_ded0, 0x0065_dfd0])
         .run()

@@ -256,7 +256,11 @@ pub fn effectitem_destruct_2(e: &mut Engine, this: Ptr) {
     const VTABLE: u32 = 0x0101_2278;
     const OFFSET_8: u32 = 8;
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let table = e.mem.u32(this.addr() + OFFSET_8);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -691,7 +695,11 @@ pub fn bstempeffectdebris_construct_2(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn bstempeffectdebris_destruct(e: &mut Engine, this: Ptr) {
     const VTABLE_POINTER_LIST: u32 = 0x0106_9958;
     e.mem.set_u32(this.addr(), VTABLE_POINTER_LIST);
-    e.call(0x0062_e290, &args![this]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_e290,
+        crate::env::trap::clear_queue(e, this)
+    );
     engine_core::typed_call!(
         crate::magic::FAMILY,
         0x0068_3850,

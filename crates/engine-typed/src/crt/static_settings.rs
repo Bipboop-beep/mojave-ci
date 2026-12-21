@@ -25,7 +25,15 @@ pub(super) const PREFS: Collection = Collection {
 impl Collection {
     pub(super) fn visit(self, e: &mut Engine, setting: u32, slot: u32) {
         e.mem.set_u32(setting, self.vtable);
-        e.call(self.ensure, &[]);
+        if self.ensure == INI.ensure {
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_f570,
+                crate::cell_refs::operations::ensure_ini_collection(e)
+            );
+        } else {
+            e.call(self.ensure, &[]);
+        }
         let instance = e.mem.u32(self.singleton);
         e.vcall(instance, slot, &args![setting]);
     }

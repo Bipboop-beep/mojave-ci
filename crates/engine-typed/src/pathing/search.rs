@@ -104,9 +104,6 @@ const SL_POINT_SEARCH_VTABLE: u32 = 0x0106_b96c;
 /// (`006e2080`) and array constructor (`0042f800`).
 const LOS_MAP_VTABLE: u32 = 0x0106_cf5c;
 const PLACEMENT_NEW: u32 = 0x006e_6da0;
-const SMOOTHER_EDGE_NEW: u32 = 0x006a_eb70;
-/// The hash table clean-up (`00438af0`) and the block release (`00aa10f0`).
-const TABLE_CLEAN_UP: u32 = 0x0043_8af0;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 const EDGE_ASSIGN: u32 = 0x006d_bbb0;
 const SOLUTION_NODE: u32 = 0x006e_8f40;
@@ -574,7 +571,11 @@ pub fn allocate_entries(e: &mut Engine, _this: Ptr<SimpleArray>, count: u32) -> 
 
 fn drop_render_map(e: &mut Engine, map: Ptr<Counter>, vtable: u32) {
     e.set(map, Counter::vtable, vtable);
-    e.call(0x0043_8af0, &args![map]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(map))
+    );
     let buckets = e.get(map, Counter::bucket_array);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -743,7 +744,11 @@ pub fn cell_array_base_new(e: &mut Engine, this: Ptr<SimpleArray>) -> Ptr<Simple
 /// (`00438af0`), then the block at +8 released (`00aa10f0`).
 pub fn array_dtor_body(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), ARRAY_DTOR_BODY_VTABLE);
-    e.call(TABLE_CLEAN_UP, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let block = e.mem.u32(this.addr() + 8);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -757,7 +762,11 @@ pub fn array_dtor_body(e: &mut Engine, this: Ptr) {
 /// (`00438af0`), then the destructor body [`array_dtor_body`] (`00691a00`).
 pub fn array_dtor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), ARRAY_DTOR_VTABLE);
-    e.call(TABLE_CLEAN_UP, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x0069_1a00, array_dtor_body(e, this));
 }
 
@@ -787,13 +796,13 @@ pub(crate) fn construct_elements(
     elements: u32,
     count: u32,
     stride: u32,
-    constructor: u32,
+    init_placed: impl Fn(&mut Engine, u32),
 ) {
     for index in 0..count {
         let at = elements.wrapping_add(index.wrapping_mul(stride));
         let placed = e.call(PLACEMENT_NEW, &args![stride, at]).u32();
         if placed != 0 {
-            e.call(constructor, &args![placed]);
+            init_placed(e, placed);
         }
     }
 }
@@ -819,7 +828,13 @@ pub fn construct_16s(e: &mut Engine, _this: Ptr, first: u32, count: u32) {
 /// Constructs `count` 0x20-byte path-smoother edges (`thiscall(array, elements, count)`): each
 /// placement that isn't null runs the constructor `006aeb70`.
 pub fn construct_32s(e: &mut Engine, _this: Ptr, elements: u32, count: u32) {
-    construct_elements(e, elements, count, 0x20, SMOOTHER_EDGE_NEW);
+    construct_elements(e, elements, count, 0x20, |e, placed| {
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006a_eb70,
+            super::smoother_pov::edge_vert_ctor(e, Ptr::new(placed))
+        );
+    });
 }
 
 // Typed from 006e95d0
@@ -1358,7 +1373,11 @@ pub fn construct_elements_10(e: &mut Engine, _unused: Ptr, first: u32, count: u3
             )
             .u32();
         if place != 0 {
-            e.call(0x0062_40d0, &args![place]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_40d0,
+                crate::havok::collision_listener::construct_record(e, crate::word_as(place))
+            );
         }
     }
 }

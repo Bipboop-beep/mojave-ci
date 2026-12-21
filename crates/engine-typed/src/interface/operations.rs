@@ -381,7 +381,11 @@ pub fn interface_manager_is_current_rendered_menu_topmost(e: &mut Engine) -> boo
     }
     let manager = Ptr::<()>::new(e.mem.u32(MANAGER_GLOBAL));
     let rendered = Ptr::<()>::new(e.mem.u32(manager.byte_add(P_CURRENT_RENDERED_MENU).addr()));
-    let rendered_node = e.call(0x0063_d040, &args![rendered]).u32();
+    let rendered_node = engine_core::typed_call!(
+        crate::sky::FAMILY,
+        0x0063_d040,
+        crate::sky::state::word_at_14(e, crate::word_as(rendered))
+    );
     node == rendered_node
 }
 
@@ -949,7 +953,11 @@ pub fn char_gen_menu_do_gamepad_up_event(
 // Typed from 00754930
 pub fn chargenmenu_invoke_argument_3(e: &mut Engine, this: Ptr, tile: u32) {
     const ARGUMENT_3: i32 = 2;
-    e.call(0x0075_4a00, &args![this, tile, ARGUMENT_3]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0075_4a00,
+        crate::interface::skills::select_skill(e, this, tile, ARGUMENT_3)
+    );
 }
 
 // Typed from 00758350
@@ -1621,7 +1629,11 @@ pub fn hacking_menu_close(e: &mut Engine) {
     if e.mem.u32(HACKING_MENU) == 0 {
         return;
     }
-    e.call(0x007f_fe40, &args![]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x007f_fe40,
+        super::rendered::play_shutdown_sound(e)
+    );
     let fade = e.mem.u32(CLOSE_FADE);
     let tile = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
@@ -1642,7 +1654,11 @@ pub fn hacking_menu_close(e: &mut Engine) {
             0x0070_7af0,
             crate::interface::interface_cpp_p2::fn_00707af0(e, crate::word_as(manager))
         );
-        let left = e.call(0x0063_d040, &args![reference]).u32();
+        let left = engine_core::typed_call!(
+            crate::sky::FAMILY,
+            0x0063_d040,
+            crate::sky::state::word_at_14(e, crate::word_as(reference))
+        );
         let tile = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
             0x0072_6070,
@@ -1880,7 +1896,11 @@ pub fn inventorymenu_invoke_interface_singleton(e: &mut Engine, flag: u8) {
         0x0070_4370,
         crate::interface::interface_ranges::fn_00704370(e, crate::word_as(manager))
     );
-    e.call(0x007f_a0f0, &args![pipboy, tab, u32::from(flag)]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007f_a0f0,
+        crate::interface::pipboy::set_tab_knob_position(e, crate::word_as(pipboy), tab, flag)
+    );
 }
 
 // Typed from 007824b0
@@ -2588,11 +2608,11 @@ pub fn racesexmenu_query_list_item_template(
     id: u32,
 ) -> Ptr {
     const LIST_ITEM_TEMPLATE: u32 = 0x0107_5b10;
-    e.call(
+    engine_core::typed_call!(
+        super::FAMILY,
         0x007b_4650,
-        &args![this, caption, LIST_ITEM_TEMPLATE, id, 0u32],
+        super::option_list::add_option(e, this, caption, LIST_ITEM_TEMPLATE, id, 0)
     )
-    .ptr::<()>()
 }
 
 // Typed from 007c01b0
@@ -2623,7 +2643,11 @@ pub fn sleep_wait_menu_close(e: &mut Engine) {
     }
     if (e.mem.u8(e.mem.u32(OPEN_MENU) + SLEEPING_IN_BED)) != 0 {
         let faders = e.mem.u32(FADER_MANAGER);
-        e.call(0x0070_10e0, &args![faders, 0u32, 0u32]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_10e0,
+            crate::interface::faders::remove(e, engine_core::Ptr::new(faders), 0, false)
+        );
     }
     let menu = e.mem.u32(OPEN_MENU);
     let tile = engine_core::typed_call!(
@@ -2884,7 +2908,11 @@ pub fn list_box_option_ptr_destruct(e: &mut Engine, this: Ptr) {
     const OPTION_LIST_BOX_VTABLE: u32 = 0x0107_706c;
     const FIELD_4: u32 = 4;
     e.mem.set_u32(this.addr(), OPTION_LIST_BOX_VTABLE);
-    e.call(0x007d_7290, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007d_7290,
+        crate::interface::menu_lists::option_remove_all(e, this)
+    );
     engine_core::typed_call!(
         crate::interface::FAMILY,
         0x0072_11c0,
@@ -2911,7 +2939,11 @@ pub fn list_box_file_entry_destruct(e: &mut Engine, this: Ptr) {
     const FILE_ENTRY_LIST_BOX_VTABLE: u32 = 0x0107_7094;
     const FIELD_4: u32 = 4;
     e.mem.set_u32(this.addr(), FILE_ENTRY_LIST_BOX_VTABLE);
-    e.call(0x007d_81f0, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007d_81f0,
+        crate::interface::menu_lists::file_entry_remove_all(e, this)
+    );
     engine_core::typed_call!(
         crate::interface::FAMILY,
         0x0072_11c0,
@@ -3418,7 +3450,11 @@ pub fn ni_pointer_get_offset(e: &mut Engine, this: Ptr) -> u32 {
 // Typed from 007ffd50
 pub fn forenderedterminal_invoke_menu_object(e: &mut Engine, this: Ptr) {
     const SLOT: u32 = 0;
-    e.call(0x007f_fe40, &[]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x007f_fe40,
+        super::rendered::play_shutdown_sound(e)
+    );
     let object = engine_core::typed_call!(
         crate::ai::FAMILY,
         0x0096_11e0,

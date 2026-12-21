@@ -30,10 +30,6 @@ const CHANGE_QUEST_STAGES: u32 = 0x8000_0000;
 const CHANGE_SCRIPT_LOCALS: u32 = 0x4000_0000;
 /// `0077a480`: `HUDMainMenu::ShowQuestName` (cdecl, one stack word).
 const SHOW_QUEST_NAME: u32 = 0x0077_a480;
-/// The scriptable form (+0x18): save (`0048cca0`), InitItem (`0048cd90`), the script setter
-/// (`006ecd40`).
-const SCRIPTABLE_SAVE: u32 = 0x0048_cca0;
-const ICON_LOAD_CHUNK: u32 = 0x0048_e3d0;
 /// The INI setting object (`011cb81c`) read through `00408d60` (its +4, a bool).
 const SETTING_OBJECT: u32 = 0x011c_b81c;
 /// The stage item list of a stage (`00717e50`), the item's script (`0048d150`) and the script's
@@ -273,7 +269,11 @@ pub fn tes_quest_save(e: &mut Engine, this: Ptr) {
         0x0048_55a0,
         crate::forms::tesform::start_form(e, crate::word_as(this))
     );
-    e.call(SCRIPTABLE_SAVE, &args![base + 0x18]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cca0,
+        crate::forms::record_loaders::save_script(e, crate::word_as(base + 0x18))
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0048_7010,
@@ -511,7 +511,15 @@ pub fn quest_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             CHUNK_ICON => {
                 let component = if base == 0 { 0 } else { base + 0x24 };
-                e.call(ICON_LOAD_CHUNK, &args![component, file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_e3d0,
+                    crate::forms::record_loaders::load_texture(
+                        e,
+                        crate::word_as(component),
+                        crate::word_as(file)
+                    )
+                );
             }
             CHUNK_DATA => {
                 typed_call!(

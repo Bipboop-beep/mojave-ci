@@ -2143,7 +2143,7 @@ pub fn credits_menu_do_gamepad(e: &mut Engine, _this: Ptr, button: i32, _unused_
     {
         return false;
     }
-    e.inline_helper().call(0x0075_f750, &[]);
+    engine_core::typed_call!(super::FAMILY,0x0075_f750,super::credits::close(e); inline);
     true
 }
 
@@ -4918,10 +4918,7 @@ pub fn startmenu_invoke_option_list_set_enabled(
             )
         ) {
             let data = component_array_item(e, OPTIONS_ARRAY, index);
-            let item = e
-                .inline_helper()
-                .call(0x007d_6ff0, &args![confirm, data, 0u32, 0u32, 0u32])
-                .ptr::<()>();
+            let item = engine_core::typed_call!(crate::interface::FAMILY,0x007d_6ff0,crate::interface::menu_lists::option_add_item(e,crate::word_as(confirm),crate::word_as(data),crate::word_as(0u32),crate::word_as(0u32),crate::word_as(0u32)); inline);
             let text_option = Ptr::<()>::new(component_array_item(e, OPTIONS_ARRAY, index));
             let text = e.mem.u32(text_option.byte_add(P_DISPLAY_TEXT).addr());
             super::framed::component_set_string(e, item, TRAIT_0FC4, text, true);
@@ -6855,7 +6852,11 @@ pub fn forenderedterminal_invoke_menu_root(
     _unused_3: u32,
 ) {
     const FIELD_D8: u32 = 0xd8;
-    let root = e.call(0x0063_d040, &args![this]).u32();
+    let root = engine_core::typed_call!(
+        crate::sky::FAMILY,
+        0x0063_d040,
+        crate::sky::state::word_at_14(e, crate::word_as(this))
+    );
     if root != 0 {
         engine_core::typed_call!(
             crate::animation::FAMILY,
@@ -6868,13 +6869,21 @@ pub fn forenderedterminal_invoke_menu_root(
         );
         component_update_object(e, root);
     }
-    e.call(0x007f_ba00, &args![this, texture, 1u32, 0u32]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x007f_ba00,
+        super::menu_draw::draw_menu(e, crate::word_as(this), crate::word_as(texture), 1u32, 0u32)
+    );
 }
 
 // Typed from 007ff900
 pub fn forenderedterminal_invoke_menu_root_2(e: &mut Engine, this: Ptr) {
     const ROOT_OFFSET: u32 = 0x0107_8bb0;
-    let root = e.call(0x0063_d040, &args![this]).u32();
+    let root = engine_core::typed_call!(
+        crate::sky::FAMILY,
+        0x0063_d040,
+        crate::sky::state::word_at_14(e, crate::word_as(this))
+    );
     if root == 0 {
         return;
     }
@@ -6894,7 +6903,11 @@ pub fn forenderedterminal_invoke_menu_root_2(e: &mut Engine, this: Ptr) {
 // Typed from 007ffdb0
 pub fn forenderedterminal_invoke_menu_root_3(e: &mut Engine, this: Ptr) {
     const FIELD_D8: u32 = 0xd8;
-    let root = e.call(0x0063_d040, &args![this]).u32();
+    let root = engine_core::typed_call!(
+        crate::sky::FAMILY,
+        0x0063_d040,
+        crate::sky::state::word_at_14(e, crate::word_as(this))
+    );
     if root == 0 {
         return;
     }

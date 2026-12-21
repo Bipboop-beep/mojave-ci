@@ -61,6 +61,7 @@ fn form_id_map_00846c50() {
             let map = block(e, 0x24, &[0xa5; 9]);
             vec![map]
         })
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -516,6 +517,7 @@ fn changes_map_00845610() {
             });
             vec![map]
         })
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -775,6 +777,7 @@ fn changes_map_00845c00() {
             changes_world(e);
             vec![changes_map(e)]
         })
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -787,6 +790,7 @@ fn changes_map_00845c60() {
             vec![changes_map(e)]
         })
         .goes_by_address(&[0x00aa_10f0])
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -1647,6 +1651,7 @@ const DISPATCH_HANDLERS: &[u32] = &[
 #[test]
 fn global_data_0084bcd0() {
     Diff::new(entry!(0x0084bcd0, global_data::bgs_save_load_global_data_save_global_data(u32, u32) -> bool))
+        .goes_by_address(&[0x0063_eb70])
         .goes_by_address(&[0x0045_34f0, 0x0045_9490, 0x0046_dd00, 0x0066_e6d0, 0x0070_66d0, 0x0083_66e0, 0x0097_5840])
         .goes_by_address(&[0x0082_ec40])
         .goes_by_address(&[0x0099_32d0])
@@ -1882,7 +1887,7 @@ fn global_data_0084c270() {
 #[test]
 fn global_data_0084be40() {
     Diff::new(entry!(0x0084be40, global_data::bgs_save_load_global_data_load_global_data(u32, u32) -> bool))
-        .goes_by_address(&[0x0045_34f0, 0x0045_95e0, 0x0046_dd00, 0x0066_e750, 0x0070_6860, 0x0083_68b0, 0x0097_5930])
+        .goes_by_address(&[0x0045_34f0, 0x0045_95e0, 0x0046_dd00, 0x0063_ecb0, 0x0066_e750, 0x0070_6860, 0x0083_68b0, 0x0097_5930])
         .goes_by_address(&[0x0082_ec60])
         .inputs(&[Input::Of(&[0, 2, 4, 5, 6, 8, 9, 10, 11, 12, 1000])])
         .setup(|e, c| {
@@ -2455,6 +2460,7 @@ fn global_data_0084d3f0() {
             quiet(e, &[0x0043_8af0, 0x00aa_10f0]);
             vec![block(e, 0x10, &[0x0107_f714, 4, 0x7000, 0])]
         })
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -2468,6 +2474,7 @@ fn global_data_0084d450() {
             vec![block(e, 0x10, &[0x0107_f734, 4, 0x7000, 0])]
         })
         .goes_by_address(&[0x00aa_10f0])
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }

@@ -144,6 +144,7 @@ fn queue_without_a_current_idle_builds_and_queues_one() {
         e.mem.set_u32(animation + 4, actor);
         vec![animation, form, case.word(0)]
     })
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }
@@ -176,6 +177,7 @@ fn queue_gives_up_on_a_just_started_idle() {
         e.mem.set_u32(animation + 0xe4, sequence);
         vec![animation, form, case.word(0)]
     })
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }
@@ -207,6 +209,7 @@ fn queue_blends_the_current_idle_out_and_parks_it() {
         e.mem.set_u32(animation + 0xe4, sequence);
         vec![animation, form, case.word(0)]
     })
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }
@@ -229,6 +232,7 @@ fn queue_for_process_hands_the_form_to_the_process() {
         e.mem.set_u32(animation + 4, actor);
         vec![animation, form, actor, case.word(0), case.word(1)]
     })
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }
@@ -252,6 +256,7 @@ fn replace_builds_the_queued_idle_by_the_flag() {
         e.mem.set_u32(animation + 4, actor);
         vec![animation, form, actor, 3]
     })
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }

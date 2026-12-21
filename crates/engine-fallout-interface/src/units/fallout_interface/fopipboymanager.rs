@@ -331,9 +331,9 @@ pub fn fo_pipboy_manager_initialize(e: &mut Engine, this: Ptr<FOPipboyManager>) 
         e.call(RENDERED_MENU_PREPARE_GEOMETRY, &args![this, third_screen]);
         e.call(0x007f_9010, &engine_core::args![this, screen]);
     }
-    fo_pipboy_manager_init_buttons(e, this);
-    fo_pipboy_manager_init_knobs(e, this);
-    fo_pipboy_manager_init_light(e, this);
+    e.inline_helper().call(0x007f_9070, &args![this]);
+    e.inline_helper().call(0x007f_99d0, &args![this]);
+    e.inline_helper().call(0x007f_9840, &args![this]);
     for slot in [PIPBOY_ROOT, THIRD_PERSON_ROOT] {
         if pointer(e, this.addr() + slot) != 0 {
             e.with_stack(0xc, |e, update| {
@@ -365,8 +365,10 @@ pub fn fo_pipboy_manager_initialize(e: &mut Engine, this: Ptr<FOPipboyManager>) 
     let scale = setting_float_bits(e, SETTING_SCANLINES);
     e.call(0x007f_9050, &engine_core::args![this, 1u8, scale]);
     e.call(SET_FLAG_00810530, &args![this, 1u32]);
-    fo_pipboy_manager_show_pipboy_light_effect(e, this, 0, 0, 1);
-    fo_pipboy_manager_show_pipboy_light_effect(e, this, 1, 0, 1);
+    e.inline_helper()
+        .call(0x007f_a310, &args![this, 0u32, 0u32, 1u32]);
+    e.inline_helper()
+        .call(0x007f_a310, &args![this, 1u32, 0u32, 1u32]);
 }
 
 // Translated from 007f9010 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2130,8 +2132,10 @@ pub fn fo_pipboy_manager_update_light_effect(e: &mut Engine, this: Ptr<FOPipboyM
     if e.mem.u8(base + LIGHT_EFFECT_ON) == 0 {
         return;
     }
-    fo_pipboy_manager_fade_light(e, this, f32::from_bits(x87_quiet_bits(now.to_bits())));
-    fo_pipboy_manager_show_pipboy_light_effect(e, this, 0, 1, 0);
+    e.inline_helper()
+        .call(0x007f_a810, &args![this, x87_quiet_bits(now.to_bits())]);
+    e.inline_helper()
+        .call(0x007f_a310, &args![this, 0u32, 1u32, 0u32]);
     let root = pointer(e, base + PIPBOY_ROOT);
     let value = fade_value(e, this, now, SETTING_LIGHT_EFFECT);
     let mut light = find_under(e, root, LIGHT_NAME_ONE);
@@ -2163,7 +2167,8 @@ pub fn fo_pipboy_manager_update_light_effect(e: &mut Engine, this: Ptr<FOPipboyM
     if fld(e, base + LIGHT_EFFECT_END) == x87_load32(value) {
         e.mem.set_u8(base + LIGHT_EFFECT_ON, 0);
         if fld(e, base + LIGHT_EFFECT_END) == zero_double(e) {
-            fo_pipboy_manager_show_pipboy_light_effect(e, this, 0, 0, 0);
+            e.inline_helper()
+                .call(0x007f_a310, &args![this, 0u32, 0u32, 0u32]);
         }
     }
 }

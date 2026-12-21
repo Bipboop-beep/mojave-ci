@@ -10,7 +10,11 @@ pub fn interface_manager_scalar_deleting_destructor(e: &mut Engine, this: Ptr, f
 
 // Typed from 0070ad80
 pub fn interfacemanager_scalar_deleting_destructor_1(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0063_1a50, &args![this]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0063_1a50,
+        crate::env::view::destroy(e, this)
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

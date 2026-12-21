@@ -61,8 +61,6 @@ const PROCEDURE_COUNTS: u32 = 0x011a_3fbc;
 /// The package type names, one string pointer per type.
 const PACKAGE_TYPE_NAMES: u32 = 0x0119_bcb0;
 
-/// `ActorPackageData::CreateActorPackageData` (`cdecl`, the package type).
-const CREATE_ACTOR_PACKAGE_DATA: u32 = 0x008c_6ca0;
 /// `TESPackage::CalculateProcedureType` (`thiscall`, one word).
 const CALCULATE_PROCEDURE_TYPE: u32 = 0x0067_77b0;
 /// The save/load game's `SaveNumericID`, byte writer, `LoadNumericID` (a byte answer) and byte
@@ -291,7 +289,12 @@ pub fn init_from_package(e: &mut Engine, this: Ptr, package: Ptr, target: u32) {
     set_word(e, this, START_TIME, x87_store32(hour));
     set_word(e, this, PACKAGE, package.addr());
     let kind = package_type(e, package.addr());
-    let data = e.call(CREATE_ACTOR_PACKAGE_DATA, &args![kind]).u32();
+    let data = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008c_6ca0,
+        crate::ai::package_data::create_package_data(e, crate::word_as(kind))
+    )
+    .addr();
     set_word(e, this, DATA, data);
     set_word(e, this, PROCEDURE_INDEX, 0);
     set_word(e, this, TARGET, target);
@@ -657,9 +660,15 @@ pub fn load_game_buffer(e: &mut Engine, this: Ptr, buffer: Ptr) {
         );
         let data_kind = e.mem.i8(data_kind_at);
         if data_kind != -1 {
-            let data = e
-                .call(CREATE_ACTOR_PACKAGE_DATA, &args![i32::from(data_kind)])
-                .u32();
+            let data = engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x008c_6ca0,
+                crate::ai::package_data::create_package_data(
+                    e,
+                    crate::word_as(i32::from(data_kind))
+                )
+            )
+            .addr();
             set_word(e, this, DATA, data);
             e.vcall(data, 0x10, &args![buffer]);
         } else {
@@ -815,7 +824,12 @@ pub fn finish_load_game(e: &mut Engine, this: Ptr, buffer: Ptr) {
     delete(e, data, 0);
     let package = word(e, this, PACKAGE);
     let kind = package_type(e, package);
-    let data = e.call(CREATE_ACTOR_PACKAGE_DATA, &args![kind]).u32();
+    let data = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008c_6ca0,
+        crate::ai::package_data::create_package_data(e, crate::word_as(kind))
+    )
+    .addr();
     set_word(e, this, DATA, data);
 }
 

@@ -180,7 +180,7 @@ pub fn weapon_hit_effects(e: &mut Engine, this: Ptr, damage: f32, hit: Ptr, atta
             0x00ec_43fb,
             crt::rtti::rt_dyn_cast(e, base, 0, CREATURE_CAST_SOURCE, CREATURE_CAST_TARGET, 0)
         );
-        let guarded = (creature != 0 && e.call(0x005f_bf20, &args![creature]).bool())
+        let guarded = (creature != 0 && engine_core::typed_call!(crate::forms::FAMILY,0x005f_bf20,crate::forms::creature::is_humanoid(e,crate::word_as(creature))))
             || e.vcall(actor, 0x218, &args![]).bool();
         if guarded {
             let setting = typed_call!(
@@ -646,7 +646,11 @@ fn assign(e: &mut Engine, this: u32, source: u32) {
 
 /// The length of the vector's root (`00630b40` into `out`, then `004586d0`), as `ST0`.
 fn root_length(e: &mut Engine, vector: u32, out: u32) -> f64 {
-    let root = e.call(0x0063_0b40, &args![vector, out]).u32();
+    let root = engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0063_0b40,
+        crate::env::water::vector_length(e, vector, out)
+    );
     f64::from(typed_call!(
         crate::cell_refs::FAMILY,
         0x0045_86d0,
@@ -973,7 +977,7 @@ pub fn do_trap(e: &mut Engine, this: Ptr, trap: Ptr, trap_data: Ptr) {
                 set_vector_words(e, at(0x19c), reach);
                 let number = typed_call!(crate::forms::FAMILY, 0x004b_5a80, crate::forms::operations::globalfunc_query_3(e, crate::word_as(body)));
                 let record = at(0x1c4);
-                e.call(0x0062_40d0, &args![record]);
+                engine_core::typed_call!(crate::havok::FAMILY,0x0062_40d0,crate::havok::collision_listener::construct_record(e,crate::word_as(record)));
                 e.mem
                     .set_u32(record + 0x10, x87_quiet_bits(e.mem.u32(FIXED_FLOAT)));
                 e.mem.set_u32(record + 0x1c, 0);
@@ -985,7 +989,7 @@ pub fn do_trap(e: &mut Engine, this: Ptr, trap: Ptr, trap_data: Ptr) {
                 set_vector_words(e, record, reach);
                 let scalar = quiet(e.mem.u32(SPEED_SCALAR));
                 let scalar = typed_call!(crate::scripts::FAMILY, 0x005d_bf20, crate::scripts::command_queries::axis_vector(e, crate::word_as(at(0x1e0)), crate::word_as(scalar))).addr();
-                let root = e.call(0x0063_0b40, &args![velocity, at(0x1f0)]).u32();
+                let root = engine_core::typed_call!(crate::env::FAMILY, 0x0063_0b40, crate::env::water::vector_length(e, velocity, at(0x1f0)));
                 let scaled = typed_call!(
                     FAMILY,
                     0x0089_1060,
@@ -1018,7 +1022,7 @@ pub fn do_trap(e: &mut Engine, this: Ptr, trap: Ptr, trap_data: Ptr) {
                 typed_call!(crate::havok::FAMILY, 0x00c6_a350, crate::havok::display_streams::bhk_world_set_motion(e, crate::word_as(root), crate::word_as(1u32), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(1u32)));
                 let root = e.vcall(actor, 0x1d0, &args![]).u32();
                 engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_9650, crate::havok::constraints_and_entities::bhkforcecontroller_link::bhk_force_controller_remove_force(e, crate::word_as(root)); words root);
-                e.call(0x0062_aea0, &args![velocity]);
+                engine_core::typed_call!(crate::env::FAMILY,0x0062_aea0,crate::env::vector::normalize(e,crate::word_as(velocity)));
                 let spread = quiet(e.mem.u32(SPREAD));
                 typed_call!(crate::scripts::FAMILY, 0x005d_bf20, crate::scripts::command_queries::axis_vector(e, crate::word_as(at(0x220)), crate::word_as(spread)));
                 typed_call!(
@@ -1032,7 +1036,7 @@ pub fn do_trap(e: &mut Engine, this: Ptr, trap: Ptr, trap_data: Ptr) {
                     )
                 );
                 let root = e.vcall(actor, 0x1d0, &args![]).u32();
-                e.call(0x0062_b660, &args![root, position, quiet(impulse), 0u32]);
+                engine_core::typed_call!(crate::env::FAMILY,0x0062_b660,crate::env::collision::explosion(e,crate::word_as(root),crate::word_as(position),quiet(impulse),Ptr::NULL));
             } else if controller != 0 {
                 if x87_load32(push) > double_at(e, PUSH_LIMIT) {
                     push = x87_quiet_bits(e.mem.u32(CAPPED_PUSH));

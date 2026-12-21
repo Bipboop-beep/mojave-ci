@@ -67,9 +67,7 @@ const PLAYER: u32 = 0x011d_ea3c;
 const OBJECT_MANAGER: u32 = 0x011d_df38;
 const PAIR_LOOKUP_OBJECT: u32 = 0x011e_0e80;
 const TELEPORT_NEW: u32 = 0x0043_a160;
-const SELF_DAMAGE_STAGE: u32 = 0x0047_7bc0;
 const PAIR_LOOKUP: u32 = 0x0097_24e0;
-const OBJECT_OF_KIND: u32 = 0x008c_6ca0;
 const PACKAGE_NEW: u32 = 0x0067_0b90;
 const REGISTER_OBJECT: u32 = 0x0084_aa30;
 const CREATURE_ACTOR_NEW: u32 = 0x0060_1170;
@@ -1106,7 +1104,11 @@ fn load_payload(
             let extra = marked_or_new(e, this, marks, kind);
             load(e, buffer, extra.wrapping_add(0x0c), 4);
             let health = f32::from_bits(x87_quiet_bits(word_at(e, extra, 0x0c)));
-            let stage = e.call(SELF_DAMAGE_STAGE, &args![reference, health]).u32();
+            let stage = typed_call!(
+                crate::forms::FAMILY,
+                0x0047_7bc0,
+                crate::forms::shared_queries::damage_stage(e, reference, health.to_bits())
+            );
             if stage != 0 {
                 typed_call!(
                     crate::forms::FAMILY,
@@ -1255,7 +1257,12 @@ fn load_payload(
             });
             if object_kind != 0xff {
                 let signed = object_kind as i8 as i32 as u32;
-                let object = e.call(OBJECT_OF_KIND, &args![signed]).u32();
+                let object = engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x008c_6ca0,
+                    crate::ai::package_data::create_package_data(e, crate::word_as(signed))
+                )
+                .addr();
                 e.mem.set_u32(extra.wrapping_add(0x0c), object);
                 e.vcall(object, 0x10, &args![buffer]);
             }

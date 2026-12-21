@@ -21,8 +21,6 @@ use engine_core::{args, typed_call, Engine};
 /// The getter `009b3100` reads through (`00560d30`): given the member at `this + 0x10` and an
 /// index, it returns the address of a `float`.
 const FLOAT_SLOT_GETTER: u32 = 0x0056_0d30;
-/// `00622570`: called with the result object and a `bool` (one stack word).
-const RESULT_FROM_BOOL: u32 = 0x0062_2570;
 /// The `FlameProjectile` vtables (RTTI `.?AVFlameProjectile@@`): at `+0` and at `+0x18`.
 const FLAME_VTABLE: u32 = 0x0108_f2f4;
 const FLAME_SECOND_VTABLE: u32 = 0x0108_f2e8;
@@ -38,13 +36,20 @@ const EXTENT_SCALE: u32 = 0x0106_b9e8;
 
 // Typed from 009b30b0
 /// Compares the values [`slot_3`] reads from `this` and from `other`: sets up `result` through
-/// `00622570` with `other's > this's` (false when either is a NaN: `FCOMP`, then
 /// `TEST AH,0x41`), and returns `result`. Two stack words (`result`, `other`), `RET 8`.
 pub fn compare_slot_3(e: &mut Engine, this: Ptr, result: Ptr, other: Ptr) -> Ptr {
     let mine = f64::from(typed_call!(FAMILY, 0x009b_3100, slot_3(e, this)));
     let theirs = f64::from(typed_call!(FAMILY, 0x009b_3100, slot_3(e, other)));
     let greater = theirs > mine;
-    e.call(RESULT_FROM_BOOL, &args![result, u32::from(greater)]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_2570,
+        crate::havok::cell_mopp::construct_bool(
+            e,
+            crate::word_as(result),
+            crate::word_as(u32::from(greater))
+        )
+    );
     result
 }
 

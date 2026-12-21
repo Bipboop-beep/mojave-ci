@@ -818,6 +818,7 @@ mod references_map_tests {
                 .family(&engine_typed::game_update::GAME_UPDATE)
                 .family(&engine_typed::interface::INTERFACE)
                 .family(&engine_typed::scene::SCENE)
+                .goes_by_address(&[0x0043_8af0])
                 .ignore_calls(&IN_PLACE)
         }
 
@@ -2164,6 +2165,7 @@ fn global_data_0084be40_load_global_data() {
         0x0097_5930,
     ])
     .goes_by_address(&[0x0082_ec60])
+    .goes_by_address(&[0x0063_ecb0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 1000, 99])])
     .setup(|e, case| {
         global_data_world(e);
@@ -2270,6 +2272,7 @@ fn global_data_0084bcd0_save_global_data() {
     ])
     .goes_by_address(&[0x0082_ec40])
     .goes_by_address(&[0x0099_32d0])
+    .goes_by_address(&[0x0063_eb70])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 1000, 99])])
     .setup(|e, case| {
         global_data_world(e);

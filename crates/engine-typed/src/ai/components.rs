@@ -4,7 +4,11 @@ use engine_core::{args, entry, AbiFn, Engine, Ptr};
 fn component_destroy_map_base(e: &mut Engine, this: Ptr, vtable: u32) {
     const M_PPK_HASH_TABLE: u32 = 8;
     e.mem.set_u32(this.addr(), vtable);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let table = e.mem.u32(this.byte_add(M_PPK_HASH_TABLE).addr());
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -2157,7 +2161,11 @@ pub fn query_resolve_value(e: &mut Engine, this: Ptr, value: i32, fallback: i32)
         value = fallback;
     }
     if e.call(0x0099_4830, &args![value]).bool() {
-        value = e.call(0x0098_4470, &args![this, value]).i32();
+        value = engine_core::typed_call!(
+            super::FAMILY,
+            0x0098_4470,
+            super::factories::indexed_state(e, this, value as u32)
+        ) as i32;
     }
     value
 }
@@ -2672,7 +2680,11 @@ pub fn combat_cover_map_unreserve_cover_location(e: &mut Engine, this: Ptr, seco
     }
     let owner = e.mem.u32(this.addr() + FIELD_1C4);
     let map = component_cover_map(e);
-    e.call(0x0098_3520, &args![map, owner, second]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0098_3520,
+        super::cover::release_slots(e, map, owner, second)
+    );
 }
 
 // Typed from 009a0a80

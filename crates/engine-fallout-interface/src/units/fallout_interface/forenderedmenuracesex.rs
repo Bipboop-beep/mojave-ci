@@ -464,7 +464,7 @@ pub fn forendered_menu_race_sex_initialize(e: &mut Engine, this: Ptr<FORenderedM
             e.call(SET_TRANSLATE_POINT, &args![light, point]);
             let graph = e.call(SCENE_NODE_GETTER, &args![1u32]).u32();
             e.call(0x00b5_c940, &args![graph, light, 0u32]);
-            forendered_menu_race_sex_init_light(e, this);
+            e.call(0x007f_e560, &args![this]);
         }
         e.call(0x007f_c150, &args![me]);
     });
@@ -601,7 +601,9 @@ pub fn forendered_menu_race_sex_on_menu_open(e: &mut Engine, this: Ptr<FORendere
         let light_node = e.vcall(lights, 0xc, &args![]).u32();
         let graph = e.call(SCENE_NODE_GETTER, &args![3u32]).u32();
         let found = e.call(0x00b5_ca70, &args![graph, light_node, radius]).u32();
-        race_menu_light_check(e, me, lights, light_node, graph, found, radius);
+        engine_core::light_check::race_menu_light_check(
+            e, me, lights, light_node, graph, found, radius,
+        );
         let parent = pointer_value(e, me + 0x100);
         let angle: f32 = e.global(0x0102_b3c8);
         e.call(0x0064_04b0, &args![parent, angle, 0.0f32, 0.0f32, 1.0f32]);
@@ -675,63 +677,6 @@ pub fn forendered_menu_race_sex_on_menu_open(e: &mut Engine, this: Ptr<FORendere
         e.inline_helper()
             .call(0x007f_e950, &engine_core::args![this, value]);
     });
-}
-
-/// Diagnostic only, not exe behaviour (`NV_LIGHT_CHECK`, see
-/// `engine_bs::units::bsshader::shadowscenenode::light_check`): after `OnMenuOpen` added the
-/// face lights to scene node 3, prints the loaded model and its node, how many lights
-/// `AddAllLightsFromNode_Recurse` found, the radius it gave them (3 x the player's bound
-/// radius), the player's bound, and each light in node 3's light list (+0xb4) and add queue (+0xe4).
-fn race_menu_light_check(
-    e: &Engine,
-    me: u32,
-    model: u32,
-    light_node: u32,
-    graph: u32,
-    found: u32,
-    radius: f32,
-) {
-    use crate::units::bsshader::shadowscenenode::light_check;
-    if !light_check::on() {
-        return;
-    }
-    let player = e.mem.u32(me + 0xfc);
-    let bound = if player != 0 {
-        e.mem.u32(player + 0x20)
-    } else {
-        0
-    };
-    let bound_text = if bound != 0 && e.mem.is_mapped(bound) {
-        format!(
-            "({}, {}, {}) r {}",
-            e.mem.f32(bound),
-            e.mem.f32(bound + 4),
-            e.mem.f32(bound + 8),
-            e.mem.f32(bound + 0xc)
-        )
-    } else {
-        format!("{bound:08x}")
-    };
-    light_check::say(&format!(
-        "race menu open: face-light model {model:08x} node {light_node:08x}, scene node 3 \
-         {graph:08x}: {found} lights found, radius {radius}; player {player:08x} bound {bound_text}"
-    ));
-    if graph == 0 {
-        return;
-    }
-    for (list, label) in [(0xb4u32, "light list"), (0xe4, "queued to add")] {
-        let mut item = e.mem.u32(graph + list);
-        while item != 0 && e.mem.is_mapped(item) {
-            let light = e.mem.u32(item + 8);
-            item = e.mem.u32(item);
-            if light != 0 {
-                light_check::say(&format!(
-                    "  node 3 {label}: {}",
-                    light_check::light_text(e, light)
-                ));
-            }
-        }
-    }
 }
 
 // Translated from 007fdf10 (decompiled, FalloutNV.exe 1.4.0.525)

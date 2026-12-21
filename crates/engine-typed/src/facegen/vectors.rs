@@ -14,8 +14,7 @@
 //! (`0065e9a0`) calls only the empty `0040fbe0`, so here nothing is called for an element that
 //! goes; the range destructor (`0065ff00`), when it is called itself, still calls it for each.
 //!
-//! What stays by address: every callee outside this module (the checked iterators' constructors
-//! and compare, `operator new` and `delete`, the face-gen memory manager's free, the CRT's vector
+//! What stays by address: every callee outside this module (`operator new` and `delete`, the face-gen memory manager's free, the CRT's vector
 //! constructor and destructor iterators, `memmove_s`, the throws), with the words the exe passes.
 //! The reallocation of the 6-byte `_Insert_n` walks the old elements with an empty loop; here it
 //! is left out (the walk ends only on whole elements, as the vector holds). The byte vector's
@@ -29,7 +28,7 @@ use engine_core::abi::Arg;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::x87_quiet_bits;
-use engine_core::{args, entry, typed_call, Engine};
+use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 /// A vector's checked-iterator proxy, allocator, first, last and end-of-storage pointers.
 const PROXY: u32 = 0;
@@ -46,7 +45,6 @@ const INVALID_PARAMETER: u32 = 0x00ec_7c56;
 /// `operator new` (`cdecl`: the size), `std::bad_alloc`'s constructor (`0044d6c0`, `thiscall`:
 /// the message), `_CxxThrowException` (`00ec7894`: the object and its throw information) and
 /// `std::bad_alloc`'s throw information.
-const OPERATOR_NEW: u32 = 0x0040_1000;
 const BAD_ALLOC_THROW_INFO: u32 = 0x0114_0ef8;
 /// The string from a C string (`0044a4c0`, `thiscall`), `std::length_error`'s constructor
 /// (`0044a2e0`, `thiscall`: the string), the text `vector<T> too long` and `std::length_error`'s
@@ -86,6 +84,8 @@ const ADVANCE_1C: u32 = 0x00ad_35e0;
 const FILL_BYTES: u32 = 0x00ac_3300;
 const FILL_BYTES_TAIL: u32 = 0x00ad_1740;
 const COPY_BYTES_TAIL: u32 = 0x00ad_5e20;
+/// The 0x58-byte morph vector's allocation (`0065e700`), element destructor (`0065eb50`,
+/// `cdecl`), element assignment (`0065eb90`, `thiscall`: the source) and erase (`0065d8e0`).
 /// An EGT morph's three byte vectors: from +0x10, 0x18 bytes each.
 const PLANES: u32 = 0x10;
 const PLANE_SIZE: u32 = 0x18;
@@ -620,7 +620,11 @@ pub fn destroy_range_b(e: &mut Engine, first: u32, last: u32, allocator: u32) {
 /// message 0) is made and thrown (which does not come back in the game); then `operator new` of
 /// `count * 6` bytes.
 pub fn allocate_six_elements(e: &mut Engine, count: u32, _hint: u32) -> u32 {
-    if count != 0 && u32::MAX / count < 6 {
+    allocate_elements(e, count, 6)
+}
+
+fn allocate_elements(e: &mut Engine, count: u32, stride: u32) -> u32 {
+    if count != 0 && u32::MAX / count < stride {
         e.with_stack(0xc, |e, exception| {
             let _: Ptr = typed_call!(
                 crate::lockfree::FAMILY,
@@ -638,7 +642,13 @@ pub fn allocate_six_elements(e: &mut Engine, count: u32, _hint: u32) -> u32 {
             );
         });
     }
-    e.call(OPERATOR_NEW, &args![count.wrapping_mul(6)]).u32()
+    let bytes = count.wrapping_mul(stride);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, bytes)
+    )
+    .addr()
 }
 
 // Typed from 0065fa80
@@ -2659,6 +2669,223 @@ pub fn fill_texture_morphs(
     }
 }
 
+/// Empty all three pointers before consulting the allocator. A zero request
+/// is the only false return, even if a test double lets the length error return.
+fn reserve_empty(
+    e: &mut Engine,
+    this: Ptr,
+    count: u32,
+    stride: u32,
+    limit: impl FnOnce(&mut Engine, Ptr) -> u32,
+    allocate_block: impl FnOnce(&mut Engine, Ptr, u32) -> u32,
+) -> bool {
+    let base = this.addr();
+    clear_pointers(e, base);
+    if count == 0 {
+        return false;
+    }
+    if count > limit(e, this) {
+        typed_call!(super::FAMILY, 0x0065_f640, length_error(e));
+    } else {
+        let block = allocate_block(e, Ptr::new(base + ALLOCATOR), count);
+        e.mem.set_u32(base + FIRST, block);
+        e.mem.set_u32(base + LAST, block);
+        e.mem
+            .set_u32(base + END, block.wrapping_add(count.wrapping_mul(stride)));
+    }
+    true
+}
+
+/// Dispatch each destruction in address order, including spans crossing the
+/// end of the guest address space. The category byte is unused by this path.
+fn walk_elements(
+    e: &mut Engine,
+    mut first: u32,
+    last: u32,
+    allocator: u32,
+    stride: u32,
+    destroy_one: fn(&mut Engine, Ptr, u32),
+) {
+    while first != last {
+        destroy_one(e, Ptr::new(allocator), first);
+        first = first.wrapping_add(stride);
+    }
+}
+
+/// Scalar deleting destructors always return the original element address.
+/// Only the low flag bit permits freeing the storage after destruction.
+fn delete_after(e: &mut Engine, this: Ptr, flags: u32, teardown: fn(&mut Engine, Ptr)) -> Ptr {
+    teardown(e, this);
+    if flags & 1 != 0 {
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, this)
+        );
+    }
+    this
+}
+
+/// Destruction may update the vector, so reload the allocation boundaries
+/// before freeing the entire capacity. A shift rounds negative spans down.
+fn release_storage(
+    e: &mut Engine,
+    this: Ptr,
+    stride: u32,
+    drop_range: fn(&mut Engine, Ptr, u32, u32),
+) {
+    let base = this.addr();
+    let first = e.mem.u32(base + FIRST);
+    if first != 0 {
+        let last = e.mem.u32(base + LAST);
+        drop_range(e, this, first, last);
+        let bytes = e.mem.u32(base + END).wrapping_sub(e.mem.u32(base + FIRST));
+        let capacity = if stride.is_power_of_two() {
+            ((bytes as i32) >> stride.trailing_zeros()) as u32
+        } else {
+            elements(bytes, stride)
+        };
+        let current = e.mem.u32(base + FIRST);
+        let allocator = Ptr::new(base + ALLOCATOR);
+        typed_call!(
+            super::FAMILY,
+            0x0064_df10,
+            super::colours::deallocate(e, allocator, current, capacity)
+        );
+    }
+    clear_pointers(e, base);
+}
+
+fn release_string(e: &mut Engine, member: u32) {
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0044_a540,
+        crate::forms::debug_string::destruct(e, member)
+    );
+}
+
+/// The EGM and EGT vectors share the assignment algorithm but use different allocator
+/// and iterator specializations. Each operation still dispatches to its own address.
+#[derive(Clone, Copy)]
+enum MorphStorage {
+    Deltas,
+    Plane,
+}
+
+impl MorphStorage {
+    fn len(self, e: &mut Engine, v: Ptr) -> u32 {
+        match self {
+            Self::Deltas => typed_call!(super::FAMILY, 0x0065_7bc0, size_six(e, v)) as u32,
+            Self::Plane => e.call(BYTE_VECTOR_SIZE, &args![v]).u32(),
+        }
+    }
+    fn overwrite(self, e: &mut Engine, first: u32, last: u32, out: u32) -> u32 {
+        match self {
+            Self::Deltas => typed_call!(super::FAMILY, 0x0065_f820, copy_b(e, first, last, out)),
+            Self::Plane => typed_call!(super::FAMILY, 0x0065_f8c0, copy_a(e, first, last, out)),
+        }
+    }
+    fn append(self, e: &mut Engine, v: Ptr, first: u32, last: u32, out: u32) {
+        let end = match self {
+            Self::Deltas => {
+                typed_call!(super::FAMILY, 0x0065_f890, ucopy_a(e, v, first, last, out))
+            }
+            Self::Plane => typed_call!(super::FAMILY, 0x0065_f930, ucopy_b(e, v, first, last, out)),
+        };
+        e.mem.set_u32(v.addr() + LAST, end);
+    }
+    fn discard(self, e: &mut Engine, v: Ptr, first: u32, last: u32) {
+        match self {
+            Self::Deltas => typed_call!(super::FAMILY, 0x0065_f400, destroy_b(e, v, first, last)),
+            Self::Plane => typed_call!(super::FAMILY, 0x0065_f2b0, destroy_a(e, v, first, last)),
+        }
+    }
+    fn assign(self, e: &mut Engine, dst: Ptr, src: Ptr) -> Ptr {
+        if dst == src {
+            return dst;
+        }
+        let stride = match self {
+            Self::Deltas => 6,
+            Self::Plane => 1,
+        };
+        let first = |e: &Engine, v: Ptr| e.mem.u32(v.addr() + FIRST);
+        let last = |e: &Engine, v: Ptr| e.mem.u32(v.addr() + LAST);
+        if self.len(e, src) == 0 {
+            match self {
+                Self::Deltas => typed_call!(super::FAMILY, 0x0065_f320, clear_b(e, dst)),
+                Self::Plane => typed_call!(super::FAMILY, 0x0065_f4f0, clear_a(e, dst)),
+            }
+            return dst;
+        }
+        if self.len(e, src) <= self.len(e, dst) {
+            let tail = self.overwrite(e, first(e, src), last(e, src), first(e, dst));
+            self.discard(e, dst, tail, last(e, dst));
+            let bytes = self.len(e, src).wrapping_mul(stride);
+            e.mem
+                .set_u32(dst.addr() + LAST, first(e, dst).wrapping_add(bytes));
+            return dst;
+        }
+        let needed = self.len(e, src);
+        let capacity = match self {
+            Self::Deltas => typed_call!(super::FAMILY, 0x0065_f2e0, capacity_six(e, dst)),
+            Self::Plane => typed_call!(super::FAMILY, 0x0065_f4b0, capacity_bytes(e, dst)),
+        };
+        if needed <= capacity {
+            let prefix = self.len(e, dst).wrapping_mul(stride);
+            let split = first(e, src).wrapping_add(prefix);
+            self.overwrite(e, first(e, src), split, first(e, dst));
+            self.append(e, dst, split, last(e, src), last(e, dst));
+            return dst;
+        }
+        if first(e, dst) != 0 {
+            self.discard(e, dst, first(e, dst), last(e, dst));
+            let bytes = e.mem.u32(dst.addr() + END).wrapping_sub(first(e, dst));
+            let count = (bytes as i32 / stride as i32) as u32;
+            let old = first(e, dst);
+            let allocator = dst.byte_add(ALLOCATOR);
+            typed_call!(
+                super::FAMILY,
+                0x0064_df10,
+                super::colours::deallocate(e, allocator, old, count)
+            );
+        }
+        let count = self.len(e, src);
+        let acquired = match self {
+            Self::Deltas => typed_call!(super::FAMILY, 0x0065_f380, buy_six(e, dst, count)),
+            Self::Plane => {
+                typed_call!(super::FAMILY, 0x0065_7ee0, reserve_bytes(e, dst, count)) != 0
+            }
+        };
+        if acquired {
+            self.append(e, dst, first(e, src), last(e, src), first(e, dst));
+        }
+        dst
+    }
+}
+
+/// The record specialization places the destination above the two saved frame words.
+/// The dispatch tag at frame + 1 is read without first being initialized.
+fn copy_record_range(
+    e: &mut Engine,
+    first: u32,
+    last: u32,
+    destination: u32,
+    stride: u32,
+    assign_records: CopyStep,
+) -> u32 {
+    let bytes = elements(last.wrapping_sub(first), stride).wrapping_mul(stride);
+    e.with_stack(0x1c, |e, frame| {
+        let slot = frame.addr() + 0x18;
+        e.mem.set_u32(slot, destination);
+        e.mem.set_u8(frame.addr() + 3, 0);
+        e.mem.set_u8(frame.addr() + 2, 0);
+        let tag = u32::from(e.mem.u8(frame.addr() + 1));
+        let out = typed_call!(super::FAMILY, 0x0065_fe40, unwrap(e, slot));
+        assign_records(e, first, last, out, tag, 0, 0);
+    });
+    destination.wrapping_add(bytes)
+}
+
 /// This module's functions, by exe address.
 #[rustfmt::skip]
 pub(super) fn funcs() -> Vec<(u32, engine_core::AbiFn)> {
@@ -2752,6 +2979,9 @@ pub(super) fn funcs() -> Vec<(u32, engine_core::AbiFn)> {
         entry!(0x00ab_43d0, advance_bytes(Ptr, u32) -> Ptr),
         entry!(0x00ab_4490, move_back_bytes(u32, u32, u32) -> u32),
         entry!(0x00ab_4520, copy_back_texture_morphs(u32, u32, u32, u32, u32, u32) -> u32),
-        entry!(0x00ab_45f0, fill_texture_morphs(u32, u32, u32, u32, u32, u32)),
+        entry!(
+            0x00ab_45f0,
+            fill_texture_morphs(u32, u32, u32, u32, u32, u32)
+        ),
     ]
 }

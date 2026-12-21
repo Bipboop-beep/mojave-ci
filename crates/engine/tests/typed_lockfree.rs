@@ -3093,6 +3093,7 @@ fn queue_interface_stand_ins(e: &mut Engine) {
 #[test]
 fn queue_push() {
     Diff::new(entry!(0x0044_9240, queue::push(Ptr<_>, u32)))
+        .goes_by_address(&[0x0044_cd40])
         .locked_case()
         .inputs(&[Input::Of(&[0, 0x1234_5678]), Input::Flag])
         .setup(|e, case| {
@@ -3107,6 +3108,7 @@ fn queue_push() {
 #[test]
 fn queue_pop() {
     Diff::new(entry!(0x0044_9280, queue::pop(Ptr<_>, u32) -> u8))
+        .goes_by_address(&[0x0044_cec0])
         .locked_case()
         .inputs(&[Input::Of(&[0, 0x1234_5678]), Input::Flag])
         .setup(|e, case| {
@@ -3125,6 +3127,7 @@ fn queue_pop() {
 #[test]
 fn queue_push_at() {
     Diff::new(entry!(0x0044_9210, queue::push_at(u32, u32, u32)))
+        .goes_by_address(&[0x0044_cd40])
         .locked_case()
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 0x1234_5678])])
         .setup(|e, case| {
@@ -4164,6 +4167,7 @@ fn library_traits_copy_s() {
             let (to, from) = buffers(e);
             vec![to, case.word(0), from, case.word(1)]
         })
+        .goes_by_address(&[0x0065_e750])
         .run()
         .assert_same();
 }
@@ -4467,15 +4471,59 @@ fn library_construct_float_ini_setting() {
         let collection = filled(e, 8);
         e.mem.set_u32(collection, vt);
         const SETTINGS_INSTANCE: u32 = 0x011f_96a0;
-        const ENSURE_COLLECTION: u32 = 0x0044_f570;
         e.map(SETTINGS_INSTANCE & !0xfff, 0x1000);
-        e.register_double(ENSURE_COLLECTION, move |e, _| {
-            e.mem.set_u32(SETTINGS_INSTANCE, collection);
-            ret(0)
-        });
+        e.mem.set_u32(SETTINGS_INSTANCE, collection);
         let this = filled(e, 0xc);
         vec![this, case.word(0), case.words()[1]]
     })
     .run()
     .assert_same();
+}
+
+trait LoaderQueueCase {
+    fn loader_queue(self) -> Diff;
+}
+impl LoaderQueueCase for Diff {
+    fn loader_queue(self) -> Diff {
+        self.family(&lockfree::LOCKFREE)
+            .family(&leaf::LEAVES)
+            .goes_by_address(OTHER_FAMILIES)
+            .goes_by_address(&[
+                0x0044_d7f0,
+                0x0096_a2d0,
+                0x0040_4eb0,
+                0x0040_4ee0,
+                0x0040_1000,
+                0x0052_8cb0,
+            ])
+            .inputs(&[Input::Of(&[0, 1, 5]), Input::Of(&[0, 1, 2, 3])])
+            .setup(|e, c| {
+                register_map_functions(e);
+                let fail = c.word(1);
+                let mut n = 0;
+                e.register_double(0x0040_1000, move |e, a| {
+                    n += 1;
+                    if n == fail {
+                        0u32
+                    } else {
+                        e.mem.alloc(a[0].max(4))
+                    }
+                    .into_ret()
+                });
+                let queue = e.mem.alloc(0x40);
+                e.mem.write(queue, &[0xab; 0x40]);
+                vec![queue, c.word(0), 0x4567]
+            })
+    }
+}
+#[test]
+fn construct_loader_queues() {
+    Diff::new(entry!(0x0044_b350, queue::clone_queue(Ptr, u32, u32) -> Ptr))
+        .loader_queue()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0044_b500, queue::attachment_queue(Ptr, u32, u32) -> Ptr))
+        .loader_queue()
+        .run()
+        .assert_same();
 }

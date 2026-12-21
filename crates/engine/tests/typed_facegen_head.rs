@@ -562,11 +562,6 @@ fn tint_stand_ins(e: &mut Engine) {
     // The EGT data's loader: the case's data.
     e.register(0x0065_9780, |e, _| ret(e.mem.u32(LOADED_DATA)));
     // The iterator's start: two zero words.
-    e.register(0x0065_db40, |e, a| {
-        e.mem.set_u32(a[0], 0);
-        e.mem.set_u32(a[0] + 4, 0);
-        ret(a[0])
-    });
     e.register(0x0060_45f0, |_, _| ret(0x0700_0010));
     e.register(0x0096_11e0, |e, a| ret(e.mem.u32(a[0] + 0x18)));
     // The image: made (0x2c bytes), its width and height, its colour vector at +0xc, the resize to

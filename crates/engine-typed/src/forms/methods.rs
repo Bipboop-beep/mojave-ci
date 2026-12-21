@@ -1466,7 +1466,11 @@ pub fn tes_health_form_compare_component(e: &mut Engine, this: Ptr, other: Ptr) 
 // Typed from 004873d0
 pub fn tes_health_form_get_form_health(e: &mut Engine, form: Ptr) -> u32 {
     const SLOT: u32 = 0x10;
-    let part = e.call(0x0048_72e0, &args![form]).u32();
+    let part = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_72e0,
+        crate::forms::record_loaders::health_component(e, crate::word_as(form))
+    );
     if part == 0 {
         0
     } else {
@@ -2591,9 +2595,15 @@ pub fn query_slot(e: &mut Engine, this: Ptr) -> u32 {
 // Typed from 004d8610
 pub fn query_offset(e: &mut Engine, this: Ptr, index: u32) -> u32 {
     const FIELD_18: u32 = 0x18;
-    let slot = e
-        .call(0x0062_e150, &args![this.addr() + FIELD_18, index])
-        .u32();
+    let slot = engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_e150,
+        crate::env::trap::element_address(
+            e,
+            crate::word_as(this.addr() + FIELD_18),
+            crate::word_as(index)
+        )
+    );
     e.mem.u32(slot)
 }
 
@@ -3316,7 +3326,15 @@ pub fn init_item_invoke_offset(e: &mut Engine, this: Ptr) {
     ) {
         return;
     }
-    e.call(0x0048_aa80, &args![this.addr() + FIELD_30, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_aa80,
+        crate::forms::texture_swaps::resolve(
+            e,
+            crate::word_as(this.addr() + FIELD_30),
+            crate::word_as(this)
+        )
+    );
     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, true);
 }
 
@@ -3544,7 +3562,15 @@ pub fn tes_casino_chips_init_item(e: &mut Engine, this: Ptr) {
         let arg1 = this;
         engine_core::typed_call!(crate::forms::FAMILY, 0x0047_8be0, crate::forms::impact_records::bgs_destructible_object_form_init_item(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
     };
-    e.call(0x0048_aa80, &args![base + FIELD_3C, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_aa80,
+        crate::forms::texture_swaps::resolve(
+            e,
+            crate::word_as(base + FIELD_3C),
+            crate::word_as(this)
+        )
+    );
     e.call(0x0047_b6a0, &args![base + FIELD_88, this]);
     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
 }
@@ -3944,8 +3970,20 @@ pub fn tes_lev_creature_init_item(e: &mut Engine, this: Ptr) {
     ) {
         return;
     }
-    e.call(0x0048_8570, &args![this.addr() + FIELD_30, this]);
-    e.call(0x0048_aa80, &args![this.addr() + FIELD_4C, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_8570,
+        super::land_records::resolve_leveled(e, Ptr::new(this.addr() + FIELD_30), this)
+    );
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_aa80,
+        crate::forms::texture_swaps::resolve(
+            e,
+            crate::word_as(this.addr() + FIELD_4C),
+            crate::word_as(this)
+        )
+    );
     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
 }
 
@@ -3959,7 +3997,11 @@ pub fn init_item_invoke_form_skips_init(e: &mut Engine, this: Ptr) {
     ) {
         return;
     }
-    e.call(0x0048_8570, &args![this.addr().wrapping_add(STEP), this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_8570,
+        super::land_records::resolve_leveled(e, Ptr::new(this.addr().wrapping_add(STEP)), this)
+    );
     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
 }
 
@@ -4188,7 +4230,11 @@ pub fn tes_object_arma_save(e: &mut Engine, this: Ptr) {
         0x0048_7010,
         crate::forms::methods::tes_full_name_save(e, crate::word_as(base + FIELD_30))
     );
-    e.call(0x0048_0610, &args![base + FIELD_70]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_0610,
+        crate::forms::biped::save_biped(e, crate::word_as(base + FIELD_70))
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0047_9350,
@@ -4629,7 +4675,11 @@ pub fn tes_object_imod_init_item(e: &mut Engine, this: Ptr) {
         let arg1 = this;
         engine_core::typed_call!(crate::forms::FAMILY, 0x0047_8be0, crate::forms::impact_records::bgs_destructible_object_form_init_item(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
     };
-    e.call(0x0048_aa80, &args![base + MODEL, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_aa80,
+        crate::forms::texture_swaps::resolve(e, crate::word_as(base + MODEL), crate::word_as(this))
+    );
     e.call(0x0047_b6a0, &args![base + SOUNDS, this]);
     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
 }
@@ -5813,7 +5863,15 @@ pub fn tes_caravan_card_init_item(e: &mut Engine, this: Ptr) {
         return;
     }
     let base = this.addr();
-    e.call(0x0048_aa80, &args![base + FIELD_3C, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_aa80,
+        crate::forms::texture_swaps::resolve(
+            e,
+            crate::word_as(base + FIELD_3C),
+            crate::word_as(this)
+        )
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0048_cd90,
@@ -5839,7 +5897,15 @@ pub fn tes_caravan_money_init_item(e: &mut Engine, this: Ptr) {
         return;
     }
     let base = this.addr();
-    e.call(0x0048_aa80, &args![base + FIELD_3C, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_aa80,
+        crate::forms::texture_swaps::resolve(
+            e,
+            crate::word_as(base + FIELD_3C),
+            crate::word_as(this)
+        )
+    );
     e.call(0x0047_b6a0, &args![base + FIELD_80, this]);
     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
 }
@@ -6708,7 +6774,11 @@ pub fn tesfaction_invoke_reaction(e: &mut Engine, this: Ptr, form: u32, value: u
     const FIELD_24: u32 = 0x24;
     const SLOT: u32 = 0x48;
     const ARGUMENT: u32 = 4;
-    e.call(0x0048_bfc0, &args![this.addr() + FIELD_24, form, value]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_bfc0,
+        crate::forms::reactions::set_modifier(e, Ptr::new(this.addr() + FIELD_24), form, value)
+    );
     e.vcall(this.addr(), SLOT, &args![ARGUMENT]);
 }
 
@@ -6717,7 +6787,11 @@ pub fn tesfaction_invoke_reaction_2(e: &mut Engine, this: Ptr, form: u32, value:
     const FIELD_24: u32 = 0x24;
     const SLOT: u32 = 0x48;
     const ARGUMENT: u32 = 4;
-    e.call(0x0048_c0b0, &args![this.addr() + FIELD_24, form, value]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_c0b0,
+        crate::forms::reactions::adjust(e, Ptr::new(this.addr() + FIELD_24), form, value)
+    );
     e.vcall(this.addr(), SLOT, &args![ARGUMENT]);
 }
 
@@ -6726,7 +6800,11 @@ pub fn tesfaction_invoke_offset(e: &mut Engine, this: Ptr, form: u32, reaction: 
     const FIELD_24: u32 = 0x24;
     const SLOT: u32 = 0x48;
     const ARGUMENT: u32 = 4;
-    e.call(0x0048_c220, &args![this.addr() + FIELD_24, form, reaction]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_c220,
+        crate::forms::reactions::set_kind(e, Ptr::new(this.addr() + FIELD_24), form, reaction)
+    );
     e.vcall(this.addr(), SLOT, &args![ARGUMENT]);
 }
 
@@ -6741,7 +6819,11 @@ pub fn tesfaction_invoke_form_save_game(e: &mut Engine, this: Ptr, flags: u32) {
         0x0048_4c20,
         crate::forms::tesform::save_flags(e, crate::word_as(this), crate::word_as(flags))
     );
-    e.call(0x0048_c400, &args![this.addr() + FIELD_24, flags]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_c400,
+        crate::forms::reaction_io::save_game(e, Ptr::new(this.addr() + FIELD_24), flags)
+    );
     if (flags & MASK) != 0 {
         engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -6772,7 +6854,11 @@ pub fn tesfaction_invoke_form_load_game(e: &mut Engine, this: Ptr, flags: u32, s
             crate::word_as(second)
         )
     );
-    e.call(0x0048_c640, &args![this.addr() + FIELD_24, flags, second]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_c640,
+        crate::forms::reaction_io::load_game(e, Ptr::new(this.addr() + FIELD_24), flags, second)
+    );
     if (flags & MASK) != 0 {
         engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -7908,7 +7994,11 @@ pub fn invoke_setting_value(e: &mut Engine, this: Ptr, large: u8) {
         crate::game_update::readers::setting_float(e, crate::word_as(setting))
     );
     let amount = engine_core::x87::x87_quiet_bits(e.mem.u32(at));
-    e.call(0x0061_5730, &args![this, 0u32, amount]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_5730,
+        super::reputation::raise_points(e, this, 0i32, f32::from_bits(amount))
+    );
 }
 
 // Typed from 00616de0
@@ -8169,7 +8259,11 @@ pub fn tes_package_destruct(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(base + FIELD_7C, count.wrapping_sub(1));
     }
     engine_core::typed_call!(crate::forms::FAMILY, 0x0067_4d70, crate::forms::package::set_is_created(e, crate::word_as(base), 0u8); words base, 0u32);
-    e.call(0x0067_0a50, &args![base]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0067_0a50,
+        super::destroy::release_package_members(e, Ptr::new(base))
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0067_da80,
@@ -8271,7 +8365,15 @@ pub fn tes_dialogue_package_data_init_load_game(e: &mut Engine, this: Ptr, argum
     const P_TARGET_LOCATION: u32 = 0xc;
     let location = Ptr::<()>::new(e.mem.u32(this.byte_add(P_TARGET_LOCATION).addr()));
     if !location.is_null() {
-        e.call(0x0067_fc50, &args![location, argument]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_fc50,
+            crate::forms::location_save::init_load_game(
+                e,
+                crate::word_as(location),
+                engine_core::abi::Unread(argument)
+            )
+        );
     }
 }
 
@@ -8344,7 +8446,15 @@ pub fn tes_use_item_package_data_init_load_game(e: &mut Engine, this: Ptr, argum
     const P_SEARCH_LOCATION: u32 = 4;
     let location = Ptr::<()>::new(e.mem.u32(this.byte_add(P_SEARCH_LOCATION).addr()));
     if !location.is_null() {
-        e.call(0x0067_fc50, &args![location, argument]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_fc50,
+            crate::forms::location_save::init_load_game(
+                e,
+                crate::word_as(location),
+                engine_core::abi::Unread(argument)
+            )
+        );
     }
 }
 
@@ -8562,7 +8672,15 @@ pub fn tes_use_weapon_package_data_init_load_game(e: &mut Engine, this: Ptr, buf
     }
     let location = e.mem.u32(this.byte_add(P_TARGET_LOCATION).addr());
     if location != 0 {
-        e.call(0x0067_fc50, &args![location, buffer]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_fc50,
+            crate::forms::location_save::init_load_game(
+                e,
+                crate::word_as(location),
+                engine_core::abi::Unread(buffer)
+            )
+        );
     }
 }
 

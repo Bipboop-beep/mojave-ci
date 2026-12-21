@@ -22,8 +22,6 @@ const RESERVE_VERTICES: u32 = 0x0069_4890;
 const RESERVE_TRIANGLES: u32 = 0x0069_49d0;
 /// `00697b70(navmesh, point, limit, height_delta, z_out)`: the z the navmesh gives the point.
 const MESH_HEIGHT: u32 = 0x0069_7b70;
-/// `006240d0(record)`: constructs the vertex record.
-const RECORD_CONSTRUCT: u32 = 0x0062_40d0;
 /// `006bf3c0(this, vertex_index, 1, 0, 0)`: makes a cutter vertex from its scrap heap.
 const CUTTER_VERTEX: u32 = 0x006b_f3c0;
 /// `006bf4d0(this, from, to, 1)`: makes a kind-1 cutter edge.
@@ -216,7 +214,14 @@ pub fn cutter_add_obstacle(e: &mut Engine, this: Ptr) {
 
         for index in 0..4u32 {
             // `00690fe0` on a `006240d0` record (EBP-0xa0) holding a copy of the corner.
-            e.call(RECORD_CONSTRUCT, &args![Ptr::<()>::new(record)]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_40d0,
+                crate::havok::collision_listener::construct_record(
+                    e,
+                    crate::word_as(Ptr::<()>::new(record))
+                )
+            );
             copy_point(e, projected + index * 12, record);
             let navmesh = e.mem.u32(this.addr());
             let vertex_index = u32::from(crate::geometry::low_half(typed_call!(
@@ -1407,7 +1412,14 @@ pub fn collect_outer_portals(e: &mut Engine, this: Ptr, list: Ptr) {
             if e.mem.u32(edge + 0x10) == 4 {
                 let edge = array_word(e, edges, index);
                 if e.mem.u16(edge + 8) != 0xffff {
-                    e.call(0x0062_40d0, &args![entry]);
+                    engine_core::typed_call!(
+                        crate::havok::FAMILY,
+                        0x0062_40d0,
+                        crate::havok::collision_listener::construct_record(
+                            e,
+                            crate::word_as(entry)
+                        )
+                    );
                     e.mem.set_u32(entry, 0);
                     let edge = array_word(e, edges, index);
                     let own = e.mem.u16(edge + 8);
@@ -1770,7 +1782,7 @@ pub fn split_edges(e: &mut Engine, this: Ptr) {
                 } else if near(e, own_second_position) {
                     (own_second, false, true)
                 } else {
-                    e.call(0x0062_40d0, &args![record]);
+                    engine_core::typed_call!(crate::havok::FAMILY,0x0062_40d0,crate::havok::collision_listener::construct_record(e,crate::word_as(record)));
                     for word in 0..3u32 {
                         let value = e.mem.u32(point + 4 * word);
                         e.mem.set_u32(record + 4 * word, value);

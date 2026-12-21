@@ -91,7 +91,7 @@ pub fn fn_006224f0(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(base.wrapping_add(0x18), 0.0f32.to_bits());
     let scale = x87_quiet_bits(e.mem.u32(INITIAL_SCALE));
     e.mem.set_u32(base.wrapping_add(0x1c), scale);
-    fn_00622570(e, Ptr::new(base.wrapping_add(0x20)), 0);
+    e.call(0x0062_2570, &args![base.wrapping_add(0x20), 0u32]);
     this
 }
 
@@ -99,7 +99,7 @@ pub fn fn_006224f0(e: &mut Engine, this: Ptr) -> Ptr {
 /// Unnamed in the engine map. `fastcall`, plain `RET`. Runs `006224f0` on `this`, then clears
 /// the word at `+0x30` and the `float` at `+0x34`. Answers `this`.
 pub fn fn_006224c0(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_006224f0(e, this);
+    e.call(0x0062_24f0, &args![this]);
     e.mem.set_u32(this.addr().wrapping_add(0x30), 0);
     e.mem
         .set_u32(this.addr().wrapping_add(0x34), 0.0f32.to_bits());
@@ -111,7 +111,7 @@ pub fn fn_006224c0(e: &mut Engine, this: Ptr) -> Ptr {
 /// on `this + 0x10`. Answers `this`.
 pub fn fn_00622490(e: &mut Engine, this: Ptr) -> Ptr {
     e.call(BASE_CONSTRUCT, &args![this]);
-    fn_006224c0(e, Ptr::new(this.addr().wrapping_add(0x10)));
+    e.call(0x0062_24c0, &args![this.addr().wrapping_add(0x10)]);
     this
 }
 
@@ -148,7 +148,7 @@ pub fn fn_00622730(e: &mut Engine, this: Ptr, angle: f32) {
 /// every element's object to `world` (`0056d2c0`) and gives it the debug colour
 /// `rgbFromChars(0xdc, 0x96, 0x28, 0xff)` (`SetDebugObjectColor`). Always answers 0.
 pub fn fn_00622590(e: &mut Engine, this: Ptr, world: u32, position: Ptr, _unused_3: u32) -> bool {
-    if world == 0 || !fn_00622470(e, this) {
+    if world == 0 || !e.call(0x0062_2470, &args![this]).bool() {
         return false;
     }
     let array = this.addr().wrapping_add(8);
@@ -158,7 +158,7 @@ pub fn fn_00622590(e: &mut Engine, this: Ptr, world: u32, position: Ptr, _unused
         let record = frame.addr().wrapping_add(0x10);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, record));
         let angle = f32::from_bits(x87_quiet_bits(e.mem.u32(QUARTER_TURN)));
-        fn_00622730(e, Ptr::new(record), angle);
+        e.call(0x0062_2730, &args![record, angle]);
         let step: f64 = e.global(GRID_STEP);
         let mut row_offset = 0.0f32.to_bits();
         let mut index = 0u32;

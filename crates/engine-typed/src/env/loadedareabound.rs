@@ -25,7 +25,6 @@ const SIMPLE_ARRAY_VTABLE: u32 = 0x0104_e190;
 /// The `TES` singleton `FindWarpLocation` looks a cell up through.
 const TES_SINGLETON: u32 = 0x011d_ea10;
 
-const INTERFACE_RELEASE: u32 = 0x0043_8af0;
 /// The element destructor (`0045cec0`) and the vector destructor iterator (`00ec5fce`: first
 /// element, element size, count, destructor) that tears the six phantom slots down.
 const ELEMENT_DESTRUCTOR: u32 = 0x0045_cec0;
@@ -41,7 +40,14 @@ const TES_FIND_AT: u32 = 0x0045_19d0;
 /// the map item's free (`006b8310`: the map's item manager, the item), the simple array's
 /// init and release (`006b3eb0`, `008454f0`) and the array release body (`0062a0b0`).
 const ARRAY_CAPACITY: u32 = 0x0062_a100;
-const ARRAY_RELEASE_BODY: u32 = 0x0062_a0b0;
+
+// The container allocator accessor (`004a4840`: a one-byte temporary, the container), the
+// `hkArray` grow (`00c90940`: allocator, array, element size), its capacity (`0062a100`), its
+// reserve (`00c908c0`: allocator, array, capacity, element size), the element copy
+// (`00559a00`: destination, count, source, flag), the bucket allocation and clear
+// (`00aa1070`, `00403d30`: the table, the fill word, bytes), the bucket free (`00aa10f0`),
+// the map item's free (`006b8310`: the map's item manager, the item), the simple array's
+// init and release (`006b3eb0`, `008454f0`) and the array release body (`0062a0b0`).
 
 image! {
     /// `LoadedAreaBound` (Xbox PDB), 0x44 bytes.
@@ -101,7 +107,11 @@ pub fn fn_006270f0(e: &mut Engine, this: Ptr<LoadedAreaBound>) {
             )
         );
     }
-    e.call(INTERFACE_RELEASE, &args![this.addr() + 0x24]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this.addr() + 0x24))
+    );
     typed_call!(FAMILY, 0x0062_9e50, fn_00629e50(e, this.byte_add(0x24)));
     typed_call!(
         crate::crt::FAMILY,
@@ -470,7 +480,11 @@ pub fn fn_00629ab0(e: &mut Engine, this: Ptr, index: i32) -> Ptr {
 // Typed from 00629ad0
 /// Grows an `hkArray` if full, copies one pointer in and increments its count.
 pub fn fn_00629ad0(e: &mut Engine, this: Ptr, allocator: Ptr, value: Ptr) {
-    let capacity = e.call(ARRAY_CAPACITY, &args![this]).u32();
+    let capacity = typed_call!(
+        crate::havok::FAMILY,
+        0x0062_a100,
+        crate::havok::arrays::word_capacity(e, crate::word_as(this))
+    );
     let count = e.mem.u32(this.addr() + 4);
     if count == capacity {
         typed_call!(
@@ -620,7 +634,11 @@ pub fn ni_t_map_base_set_value(e: &mut Engine, _this: Ptr, item: Ptr, key: Ptr, 
 /// exception cleanup of `00629e50` is not modeled, as in its translation.
 pub fn fn_00629e50(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), HIT_MAP_VTABLE);
-    e.call(INTERFACE_RELEASE, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x0062_9eb0, fn_00629eb0(e, this));
 }
 
@@ -628,7 +646,11 @@ pub fn fn_00629e50(e: &mut Engine, this: Ptr) {
 /// Destroys a map base: its vtable, the interface release and the bucket table's free.
 pub fn fn_00629eb0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), MAP_BASE_VTABLE);
-    e.call(INTERFACE_RELEASE, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x00aa_10f0,
@@ -676,7 +698,11 @@ pub fn fn_00629f10(e: &mut Engine, this: Ptr, needle: Ptr, start: i32, end: i32)
 // Typed from 00629f70
 /// Reserves at least `required` elements: doubles the capacity when that is larger.
 pub fn fn_00629f70(e: &mut Engine, this: Ptr, allocator: Ptr, required: i32) {
-    let capacity = e.call(ARRAY_CAPACITY, &args![this]).i32();
+    let capacity = typed_call!(
+        crate::havok::FAMILY,
+        0x0062_a100,
+        crate::havok::arrays::word_capacity(e, crate::word_as(this))
+    ) as i32;
     if capacity < required {
         let doubled = capacity.wrapping_shl(1);
         let target = if doubled > required {
@@ -762,7 +788,11 @@ pub fn fn_0062a080(e: &mut Engine, this: Ptr) {
                 crate::word_as(this)
             )
         );
-        e.call(ARRAY_RELEASE_BODY, &args![this, allocator]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x0062_a0b0,
+            crate::havok::arrays::release_words(e, crate::word_as(this), crate::word_as(allocator))
+        );
     });
 }
 
@@ -791,6 +821,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0062_9930, fn_00629930(Ptr, Ptr) -> u32),
         entry!(0x0062_99a0, fn_006299a0(Ptr) -> Ptr),
         entry!(0x0062_99c0, fn_006299c0(Ptr, Ptr)),
+        entry!(0x0062_6fd0, construct_bound(Ptr, f32, f32, f32, f32) -> Ptr),
         entry!(0x0062_99f0, fn_006299f0(Ptr, u32) -> Ptr),
         entry!(0x0062_9a20, fn_00629a20(Ptr, i32)),
         entry!(0x0062_9a50, ni_t_map_scalar_deleting_destructor(Ptr, u32) -> Ptr),
@@ -820,4 +851,41 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         ),
         entry!(0x0062_a080, fn_0062a080(Ptr)),
     ]
+}
+
+// Typed from 00626fd0
+pub fn construct_bound(e: &mut Engine, this: Ptr, a: f32, b: f32, c: f32, d: f32) -> Ptr {
+    let base = this.addr();
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0049_68b0,
+        crate::dispatch::refs::ref_object_new(e, this.cast())
+    );
+    e.mem.set_u32(base, 0x0104_e130);
+    let pointers = base.wrapping_add(8);
+    e.call(
+        0x00ec_782f,
+        &args![pointers, 4u32, 6u32, 0x0066_94e0u32, 0x0045_cec0u32],
+    );
+    e.mem.set_u32(base.wrapping_add(0x20), 0);
+    typed_call!(
+        crate::env::FAMILY,
+        0x0062_99f0,
+        fn_006299f0(e, Ptr::new(base.wrapping_add(0x24)), 0x25)
+    );
+    for (offset, value) in [(0x34, a), (0x38, b), (0x3c, c), (0x40, d)] {
+        e.mem.set_u32(
+            base.wrapping_add(offset),
+            engine_core::x87::x87_quiet_bits(value.to_bits()),
+        );
+    }
+    for index in 0..6 {
+        let pointer = Ptr::new(pointers.wrapping_add(index * 4));
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0066_b0d0,
+            crate::scene::helpers::pointer_assign(e, pointer, Ptr::NULL)
+        );
+    }
+    this
 }

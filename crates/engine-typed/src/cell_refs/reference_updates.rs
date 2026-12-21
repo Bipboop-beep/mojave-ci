@@ -829,7 +829,7 @@ pub fn test_string_copy_into(e: &mut Engine, path: Ptr) -> bool {
             return false;
         }
         e.mem.set_u8(dot, 0);
-        e.call(0x0040_6f60, &args![path, FORMAT_LIP, buffer]);
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![path, FORMAT_LIP, buffer]); words path, FORMAT_LIP, buffer);
         true
     })
 }
@@ -3387,7 +3387,11 @@ pub fn tes_object_refr_clean_up_traps(e: &mut Engine, this: Ptr) {
                     crate::word_as(me)
                 )
             );
-            e.call(0x0062_de90, &args![listener, me]);
+            engine_core::typed_call!(
+                crate::env::FAMILY,
+                0x0062_de90,
+                crate::env::trap::clear_current(e, crate::word_as(listener), crate::word_as(me))
+            );
         }
     }
 }

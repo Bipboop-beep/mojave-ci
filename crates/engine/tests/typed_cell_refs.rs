@@ -4985,14 +4985,7 @@ fn xd_stand_ins_with(e: &mut Engine, map_step: bool) {
         });
     }
     e.register(XD_COMPARE_FN, xd_compare);
-    macro_rules! constructors {
-        ($($addr:expr => $kind:expr),* $(,)?) => { $( e.register($addr, built::<$kind>); )* };
-    }
-    constructors! {
-        0x0043_61e0 => 0x7d, 0x0043_6300 => 0x8a,
-        0x0043_6420 => 0x83, 0x0043_6540 => 0x86,
-        0x0043_60c0 => 0x4f, 0x0043_6660 => 0x87, 0x0040_ec00 => 0x02,
-    }
+    e.register(0x0040_ec00, built::<0x02>);
     xe_stand_ins(e);
     xp_stand_ins(e);
     xq_stand_ins(e);
@@ -11802,6 +11795,7 @@ fn xp_master_room() {
         .goes_by_address(BATCH_NATIVES)
         .xp_master()
         .goes_by_address(&[0x0084_d310])
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -11825,6 +11819,7 @@ fn xp_set_portal_word() {
     .goes_by_address(BATCH_NATIVES)
     .xp_portal_word()
     .goes_by_address(&[0x0084_d310])
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -13988,6 +13983,7 @@ const XS_CELL_MOVE_CALLS: &[u32] = &[
 /// The forms, save and magic families' functions the save and load functions call as typed calls, which
 /// stand in here (so by address).
 const XS_TYPED_STAND_INS: &[u32] = &[
+    0x0047_7bc0,
     0x0048_39c0,
     0x0044_a670,
     0x004f_d3e0,
@@ -14577,6 +14573,7 @@ fn xs_load_game_buffered() {
         0x004d_1960,
     ])
     .goes_by_address(&[LIST_REMOVE_ITEM])
+    .goes_by_address(&[0x008c_6ca0])
     .run()
     .assert_same();
 }
@@ -14796,6 +14793,7 @@ fn xs_load_game_buffered_jip_arm() {
         0x004d_1960,
     ])
     .goes_by_address(&[LIST_REMOVE_ITEM])
+    .goes_by_address(&[0x008c_6ca0])
     .run()
     .assert_same();
 }
@@ -15092,6 +15090,7 @@ fn xs_load_game_buffered_leveled_creature() {
         0x004d_1960,
     ])
     .goes_by_address(&[LIST_REMOVE_ITEM])
+    .goes_by_address(&[0x008c_6ca0])
     .run()
     .assert_same();
 }
@@ -16804,6 +16803,7 @@ fn xt_refr_map_delete() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xt_map(0x0042_f540, true)
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -17164,6 +17164,7 @@ fn xt_refr_map_drop() {
     Diff::new(entry!(0x0042_fe80, extra_data::arrays::refr_map_drop(u32)))
         .goes_by_address(BATCH_NATIVES)
         .xt_map(0x0042_fe80, false)
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -17176,6 +17177,7 @@ fn xt_refr_map_base_drop() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xt_map(0x0042_fee0, false)
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -17250,6 +17252,7 @@ fn xt_refr_map_base_delete() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xt_map(0x0042_ffd0, true)
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -20259,6 +20262,7 @@ fn xr_activate_ref_copy() {
     .xr_lists_copy(0x0043_3b70, 0x53, 8)
     .goes_by_address(&[0x0040_1030, 0x0063_f7b0])
     .goes_by_address(&[0x0040_48e0])
+    .goes_by_address(&[0x0040_3a00, 0x0040_39c0])
     .run()
     .assert_same();
 }
@@ -21902,7 +21906,7 @@ fn p3_map_destructors() {
     .family(&EXTRA_DATA)
     .inputs(&[Input::Flag])
     .setup(p3_map_drop_setup)
-    .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[P3_BUCKETS_RELEASE, 0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -21913,7 +21917,7 @@ fn p3_map_destructors() {
     .translation_calls_plainly(&[])
     .inputs(&[Input::Flag])
     .setup(p3_map_drop_setup)
-    .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[P3_BUCKETS_RELEASE, 0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -21924,7 +21928,7 @@ fn p3_map_destructors() {
     .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(p3_map_drop_setup)
-    .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[P3_BUCKETS_RELEASE, 0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -21936,7 +21940,7 @@ fn p3_map_destructors() {
     .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(p3_map_drop_setup)
-    .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[P3_BUCKETS_RELEASE, 0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -21951,7 +21955,7 @@ fn p3_map_scalar_deleting_destructors() {
     .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(p3_delete_setup)
-    .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[P3_BUCKETS_RELEASE, 0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -21962,7 +21966,7 @@ fn p3_map_scalar_deleting_destructors() {
     .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(p3_delete_setup)
-    .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[P3_BUCKETS_RELEASE, 0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -21973,7 +21977,7 @@ fn p3_map_scalar_deleting_destructors() {
     .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(p3_delete_setup)
-    .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[P3_BUCKETS_RELEASE, 0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -21984,7 +21988,7 @@ fn p3_map_scalar_deleting_destructors() {
     .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(p3_delete_setup)
-    .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[P3_BUCKETS_RELEASE, 0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -22255,6 +22259,7 @@ fn p3_string_set() {
         });
         vec![this, other]
     })
+    .goes_by_address(&[0x0040_39c0, 0x0040_3a00])
     .run()
     .assert_same();
 }
@@ -22347,3 +22352,134 @@ mod reference_updates;
 mod scene_effects;
 #[path = "typed_cell_refs/world_terrain.rs"]
 mod world_terrain;
+
+mod sound_extras {
+    use super::*;
+    use engine_typed::{
+        cell_refs, dispatch,
+        extra_data::{self, access},
+    };
+
+    fn sound_case(diff: Diff) -> Diff {
+        diff.family(&extra_data::EXTRA_DATA)
+            .family(&dispatch::DISPATCH)
+            .family(&cell_refs::CELL_REFS)
+    }
+
+    trait Cases {
+        fn construct(self) -> Diff;
+        fn destroy(self) -> Diff;
+    }
+    impl Cases for Diff {
+        fn construct(self) -> Diff {
+            sound_case(self)
+                .inputs(&[
+                    Input::Of(&[0, 1, u32::MAX]),
+                    Input::Of(&[0, 1, 0x1234_ab80, 0xffff_ff00]),
+                    Input::Of(&[0, 0x8765_4321]),
+                ])
+                .max_cases(24)
+                .setup(|e, c| vec![junk(e, 0x18), c.word(0), c.word(1), c.word(2)])
+        }
+        fn destroy(self) -> Diff {
+            sound_case(self).setup(|e, _| vec![junk(e, 0x18)])
+        }
+    }
+    #[test]
+    fn new_sound_extra() {
+        Diff::new(entry!(0x0043_60c0, access::new_sound_extra(u32,u32,u32,u32) -> u32))
+            .construct()
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn drop_sound_extra() {
+        Diff::new(entry!(0x0043_6180, access::drop_sound_extra(u32)))
+            .destroy()
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn new_creature_awake_sound_extra() {
+        Diff::new(
+            entry!(0x0043_61e0, access::new_creature_awake_sound_extra(u32,u32,u32,u32) -> u32),
+        )
+        .construct()
+        .run()
+        .assert_same();
+    }
+    #[test]
+    fn drop_creature_awake_sound_extra() {
+        Diff::new(entry!(
+            0x0043_62a0,
+            access::drop_creature_awake_sound_extra(u32)
+        ))
+        .destroy()
+        .run()
+        .assert_same();
+    }
+    #[test]
+    fn new_creature_movement_sound_extra() {
+        Diff::new(
+            entry!(0x0043_6300, access::new_creature_movement_sound_extra(u32,u32,u32,u32) -> u32),
+        )
+        .construct()
+        .run()
+        .assert_same();
+    }
+    #[test]
+    fn drop_creature_movement_sound_extra() {
+        Diff::new(entry!(
+            0x0043_63c0,
+            access::drop_creature_movement_sound_extra(u32)
+        ))
+        .destroy()
+        .run()
+        .assert_same();
+    }
+    #[test]
+    fn new_weapon_idle_sound_extra() {
+        Diff::new(entry!(0x0043_6420, access::new_weapon_idle_sound_extra(u32,u32,u32,u32) -> u32))
+            .construct()
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn drop_weapon_idle_sound_extra() {
+        Diff::new(entry!(
+            0x0043_64e0,
+            access::drop_weapon_idle_sound_extra(u32)
+        ))
+        .destroy()
+        .run()
+        .assert_same();
+    }
+    #[test]
+    fn new_weapon_attack_sound_extra() {
+        Diff::new(
+            entry!(0x0043_6540, access::new_weapon_attack_sound_extra(u32,u32,u32,u32) -> u32),
+        )
+        .construct()
+        .run()
+        .assert_same();
+    }
+    #[test]
+    fn drop_weapon_attack_sound_extra() {
+        Diff::new(entry!(
+            0x0043_6600,
+            access::drop_weapon_attack_sound_extra(u32)
+        ))
+        .destroy()
+        .run()
+        .assert_same();
+    }
+    #[test]
+    fn new_activate_loop_sound_extra() {
+        Diff::new(
+            entry!(0x0043_6660, access::new_activate_loop_sound_extra(u32,u32,u32,u32) -> u32),
+        )
+        .construct()
+        .run()
+        .assert_same();
+    }
+}

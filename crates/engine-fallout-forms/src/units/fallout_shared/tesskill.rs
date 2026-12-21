@@ -53,7 +53,8 @@ const NEXT_CHUNK: u32 = 0x0047_26f0;
 /// When saved data is byte-swapped (`00401500`): `006180a0` on the skill data (+0x2C).
 fn swap_saved_data(e: &mut Engine, base: u32) {
     if e.call(SWAPS_BYTE_ORDER, &[]).bool() {
-        fn_006180a0(e, Ptr::new(base.wrapping_add(0x2c)));
+        e.inline_helper()
+            .call(0x0061_80a0, &args![Ptr::<()>::new(base.wrapping_add(0x2c))]);
     }
 }
 
@@ -174,7 +175,8 @@ pub fn tes_skill_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             _ => {}
         }
         if chunk == CHUNK_DATA && e.call(FILE_NEEDS_SWAP, &args![file]).bool() {
-            fn_006180a0(e, Ptr::new(base.wrapping_add(0x2c)));
+            e.inline_helper()
+                .call(0x0061_80a0, &args![Ptr::<()>::new(base.wrapping_add(0x2c))]);
         }
         if !e.call(NEXT_CHUNK, &args![file]).bool() {
             break;

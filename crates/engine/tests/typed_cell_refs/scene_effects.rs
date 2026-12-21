@@ -464,6 +464,9 @@ const ZONE_MAP_LOOKUP: u32 = 0x0085_3130;
 const ZONE_MAP_NEXT: u32 = 0x006b_7f20;
 const ZONE_MAP_SET_AT: u32 = 0x0084_4700;
 const SCENE_CALLS: &[u32] = &[
+    0x0062_b8d0,
+    0x0062_c3c0,
+    0x0043_8af0,
     0x00c4_f460,
     0x00c5_b140,
     0x00c5_aef0,
@@ -8263,6 +8266,7 @@ fn scene_randomize_addons() {
         0x0057_84f0,
         scene_effects::randomize_addons(u32, f32)
     ))
+    .goes_by_address(&[0x0062_1b20])
     .goes_by_address(SCENE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -8476,6 +8480,7 @@ fn scene_play_door_sound() {
             16 => prepare_play_door_sound_stops_by_fading_out(e, 4),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x005f_92d0])
         .goes_by_address(&[
             0x00ad_8ce0,
             0x00ad_88f0,
@@ -9005,6 +9010,7 @@ fn scene_bgs_primitive_plane_set_radii() {
         0x004a_55a0,
         scene_effects::bgs_primitive_plane_set_radii(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0062_40d0])
     .goes_by_address(SCENE_CALLS)
     .translation_calls_plainly(&[0x004a_51d0])
     .control_words(ROUNDING_BY_THREAD)
@@ -9025,6 +9031,7 @@ fn scene_build_box_geometry() {
         0x004a_6640,
         scene_effects::build_box_geometry(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0062_40d0])
     .goes_by_address(SCENE_CALLS)
     .translation_calls_plainly(&[0x004a_51d0])
     .control_words(ROUNDING_BY_THREAD)

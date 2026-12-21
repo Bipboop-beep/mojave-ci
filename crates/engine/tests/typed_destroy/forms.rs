@@ -189,7 +189,6 @@ fn destroy_from_004b0f40() {
 #[test]
 fn destroy_from_00502850() {
     Diff::new(entry!(0x0050_2850, destroy::tes_ammo_scalar_deleting_destructor(Ptr, u32) -> Ptr))
-        .family(&FORMS)
         .with_destroy(0x0050_2880)
         .run()
         .assert_same();
@@ -316,7 +315,7 @@ fn destroy_from_0051a810() {
     .with_destroy(0x0052_b3b0)
     .run()
     .assert_same();
-    Diff::new(entry!(0x0052_baa0, destroy::tesimagespacemodifier_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&FORMS).with_destroy(0x0052_bbd0).run().assert_same();
+    Diff::new(entry!(0x0052_baa0, destroy::tesimagespacemodifier_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0052_bbd0).run().assert_same();
     Diff::new(
         entry!(0x0054_0ce0, destroy::teslandtexture_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
@@ -334,7 +333,6 @@ fn destroy_from_0051a810() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0058_2e00, destroy::scalar_deleting_destructor_48(Ptr, u32) -> Ptr))
-        .family(&FORMS)
         .with_destroy(0x0058_2e30)
         .run()
         .assert_same();
@@ -450,7 +448,6 @@ fn destroy_from_005a67b0() {
         .run()
         .assert_same();
     Diff::new(entry!(0x005f_e130, destroy::scalar_deleting_destructor_61(Ptr, u32) -> Ptr))
-        .family(&FORMS)
         .with_destroy(0x005f_e180)
         .run()
         .assert_same();
@@ -485,7 +482,6 @@ fn destroy_from_0060bcf0() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0061_86a0, destroy::run_scalar_deleting_destructor_5(Ptr, u32) -> Ptr))
-        .family(&FORMS)
         .with_destroy(0x0061_86d0)
         .run()
         .assert_same();

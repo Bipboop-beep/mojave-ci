@@ -48,6 +48,7 @@ fn finish_restores_the_filter_and_the_fade_node() {
     .family(&magic::MAGIC)
     .goes_by_address(&REMOVE_LISTENERS)
     .inputs(&[Input::Flag])
+    .goes_by_address(&[0x0062_6cb0])
     .setup(|e, case| {
         let reference = {
             let vtable = e.mem.alloc(0x200);
@@ -79,6 +80,7 @@ fn remove_finishes_each_listener_and_restarts_at_one() {
     .family(&magic::MAGIC)
     .goes_by_address(&REMOVE_LISTENERS)
     .goes_by_address(&[0x004a_e750, 0x0062_9ab0, 0x0096_a350])
+    .goes_by_address(&[0x0062_6cb0])
     .setup(|e, _| {
         let owner = e.mem.alloc(0x220);
         let array = e.mem.alloc(0x10);

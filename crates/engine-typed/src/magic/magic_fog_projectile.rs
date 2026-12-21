@@ -64,7 +64,6 @@ const PLAYER: u32 = 0x011d_ea3c;
 /// `00810570`, `00810610`, `008105e0`, `00810640`, `00810660`.
 const RUNNING_TOTAL_ADD: u32 = 0x0080_fae0;
 const RUNNING_TOTAL_TAKE: u32 = 0x0080_fc90;
-const CONTROLLER_WORLD: u32 = 0x0062_1ad0;
 const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
 const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
@@ -78,8 +77,6 @@ const SPAWNER_KIND: u32 = 0x0120_2540;
 /// reference flag `00440d80`.
 const POINT_DIFFERENCE: u32 = 0x0043_9ef0;
 const MAGIC_LIGHT_UPDATE: u32 = 0x0081_c320;
-const MAGIC_LIGHT_GET_FLOAT: u32 = 0x0062_1b00;
-const MAGIC_LIGHT_SET_FLOAT: u32 = 0x0062_1b20;
 const SAVE_LOAD_MANAGER: u32 = 0x011d_e45c;
 const EFFECT_ITEM_INDEX: u32 = 0x0040_6e70;
 const EFFECT_ITEM_AT: u32 = 0x0040_6ee0;
@@ -711,7 +708,11 @@ pub fn fn_00819ca0(e: &mut Engine, this: Ptr) {
             )
         );
     }
-    let old_world = e.call(CONTROLLER_WORLD, &args![controller]).u32();
+    let old_world = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_1ad0,
+        crate::havok::camera_caster::controller_world(e, crate::word_as(controller))
+    );
     typed_call!(
         crate::havok::FAMILY,
         0x00c7_0c90,
@@ -1322,7 +1323,11 @@ pub fn magic_fog_projectile_save_game(e: &mut Engine, this: Ptr, buffer: u32) {
             e.mem.set_u32(value, 0.0f32.to_bits());
             let light = e.mem.u32(base.wrapping_add(0xcc));
             if light != 0 {
-                let saved = x87_store32(e.call(MAGIC_LIGHT_GET_FLOAT, &args![light]).f64());
+                let saved = x87_store32(f64::from(engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x0062_1b00,
+                    crate::havok::decal_caster::float_at_10(e, crate::word_as(light))
+                )));
                 e.mem.set_u32(value, saved);
             }
             typed_call!(
@@ -1686,7 +1691,7 @@ pub fn magic_fog_projectile_init_load_game(e: &mut Engine, this: Ptr, buffer: u3
         typed_call!(crate::magic::FAMILY, 0x0081_c470, crate::magic::methods::magic_light_fade(e, crate::word_as(light), 0u8, crate::word_as(lifetime)); words light, 0u32, lifetime);
         let value = x87_quiet_bits(e.mem.u32(saved.addr()));
         let light = e.mem.u32(base.wrapping_add(0xcc));
-        e.call(MAGIC_LIGHT_SET_FLOAT, &args![light, value]);
+        engine_core::typed_call!(crate::havok::FAMILY,0x0062_1b20,crate::havok::decal_caster::set_float_at_10(e,crate::word_as(light), crate::word_as(value)));
     });
     let manager = e.mem.u32(SAVE_LOAD_MANAGER);
     if typed_call!(

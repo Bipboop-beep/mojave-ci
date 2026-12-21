@@ -246,8 +246,6 @@ fn low_byte(word: u32) -> u8 {
     word as u8
 }
 
-const GEN_DYNAMIC: u32 = 0x0050_d810;
-
 // Typed from 009c3d90
 pub fn fn_009c3d90(e: &mut Engine, this: Ptr<Projectile>) {
     if e.vcall(this.addr(), 0x1d0, &args![]).u32() == 0 {
@@ -283,9 +281,11 @@ pub fn fn_009c3d90(e: &mut Engine, this: Ptr<Projectile>) {
         crate::cell_refs::records::tes_world_space_get_parent_world_simple(e, crate::word_as(base))
     )
     .addr();
-    let dynamic = e
-        .call(GEN_DYNAMIC, &args![light, this, light_base, 0u32])
-        .u32();
+    let dynamic = typed_call!(
+        crate::forms::FAMILY,
+        0x0050_d810,
+        crate::forms::lights::generate(e, Ptr::new(light), this.addr(), light_base, false)
+    );
     typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,
@@ -2131,7 +2131,12 @@ fn cast_node(e: &mut Engine, pick: u32, node: u32, phantoms_only: u8, ebp: u32) 
             )
         )
         .addr();
-        if e.call(0x0062_40b0, &args![world]).u32() == 1 {
+        if typed_call!(
+            crate::havok::FAMILY,
+            0x0062_40b0,
+            crate::havok::collision_listener::filter_kind(e, crate::word_as(world))
+        ) == 1
+        {
             return false;
         }
     }
@@ -2175,7 +2180,15 @@ fn cast_node(e: &mut Engine, pick: u32, node: u32, phantoms_only: u8, ebp: u32) 
                 let motion = ebp - 0xb0;
                 let copy = ebp - 0xf0;
                 e.call(0x0056_ded0, &args![motion]);
-                e.call(0x0063_2b40, &args![copy, transform]);
+                engine_core::typed_call!(
+                    crate::env::FAMILY,
+                    0x0063_2b40,
+                    crate::env::view::copy_transform(
+                        e,
+                        crate::word_as(copy),
+                        crate::word_as(transform)
+                    )
+                );
                 let position = typed_call!(
                     crate::dispatch::FAMILY,
                     0x0043_6aa0,
@@ -2216,7 +2229,11 @@ fn cast_node(e: &mut Engine, pick: u32, node: u32, phantoms_only: u8, ebp: u32) 
     }
     let ray = ebp - 0x120;
     let output = ebp - 0x170;
-    e.call(0x0063_2ca0, &args![ray]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0063_2ca0,
+        crate::env::cast::initialize_ray(e, crate::word_as(ray))
+    );
     typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_3d20,
@@ -2257,8 +2274,23 @@ fn cast_node(e: &mut Engine, pick: u32, node: u32, phantoms_only: u8, ebp: u32) 
         0x004a_e750,
         crate::dispatch::scene::character_proxy(e, crate::word_as(shape))
     );
-    e.call(0x0063_2c30, &args![cast, ebp - 0x171, ray, output]);
-    let result = e.call(0x0063_2c60, &args![output, ebp - 0x172]).u32();
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0063_2c30,
+        crate::env::cast::cast_ray(
+            e,
+            crate::word_as(cast),
+            crate::word_as(ebp - 0x171),
+            crate::word_as(ray),
+            crate::word_as(output)
+        )
+    );
+    let result = engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0063_2c60,
+        crate::env::cast::ray_hit(e, crate::word_as(output), crate::word_as(ebp - 0x172))
+    )
+    .addr();
     if !typed_call!(
         crate::cell_refs::FAMILY,
         0x0056_09f0,
@@ -2466,7 +2498,11 @@ pub fn fn_009c6160(e: &mut Engine, this: Ptr<Projectile>, _unused_0: u32) {
     };
     let current;
     if controller != 0 {
-        current = e.call(0x0062_1ad0, &args![controller]).u32();
+        current = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_1ad0,
+            crate::havok::camera_caster::controller_world(e, crate::word_as(controller))
+        );
         if cell_world != current {
             typed_call!(
                 crate::dispatch::FAMILY,
@@ -3175,7 +3211,11 @@ pub fn fn_009bbef0(
                         crate::game_update::readers::weight_mode_one(e, crate::word_as(player))
                     ));
                     let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
-                    let weight = to_float(e.call(0x0048_ebc0, &args![form, u32::from(flag)]).f64());
+                    let weight = to_float(engine_core::typed_call!(
+                        crate::forms::FAMILY, 0x0048_ebc0,
+                        crate::forms::record_values::form_weight(e, crate::word_as(form), crate::word_as(u32::from(flag)));
+                        registers form, u32::from(flag)
+                    ).f64());
                     let limit = setting_float(e, SETTING_ROCKIT_WEIGHT);
                     let clamped = f64::from(typed_call!(
                         crate::draw_f::FAMILY,
@@ -3915,7 +3955,16 @@ pub fn fn_009beb00(e: &mut Engine, this: Ptr<Projectile>) {
             0x0043_9180,
             crate::pathing::point::scale_by(e, crate::word_as(velocity), crate::word_as(speed))
         );
-        e.call(0x0062_b8d0, &args![root, velocity, 1u32]);
+        engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_b8d0,
+            crate::env::velocity::change_linear(
+                e,
+                crate::word_as(root),
+                crate::word_as(velocity),
+                true
+            )
+        );
     });
     e.vcall(this.addr(), 0x48, &args![4u32]);
 }
@@ -6154,7 +6203,11 @@ fn add_character_controller(
             )
         );
     }
-    let old_world = e.call(0x0062_1ad0, &args![controller]).u32();
+    let old_world = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_1ad0,
+        crate::havok::camera_caster::controller_world(e, crate::word_as(controller))
+    );
     typed_call!(
         crate::havok::FAMILY,
         0x00c7_0c90,
@@ -6833,7 +6886,7 @@ fn apply_update_force(e: &mut Engine, this: Ptr<Projectile>, time: f32) {
             0x0062_7920,
             crate::havok::area_bound::scale_by(e, crate::word_as(force), crate::word_as(factor))
         );
-        e.call(0x0063_1100, &args![havok_body, x87_quiet(time), force]);
+        engine_core::typed_call!(crate::env::FAMILY, 0x0063_1100, crate::env::water::apply_force(e, havok_body, x87_quiet(time), force));
     });
 }
 
@@ -7150,7 +7203,15 @@ pub fn fn_009c0090(e: &mut Engine, this: Ptr<Projectile>) -> bool {
                     .into_ret()
                     .i32()
         {
-            let hit = e.call(0x0062_6660, &args![collector, index]).u32();
+            let hit = typed_call!(
+                crate::havok::FAMILY,
+                0x0062_6660,
+                crate::havok::report_entries::element(
+                    e,
+                    crate::word_as(collector),
+                    crate::word_as(index)
+                )
+            );
             let object = e.mem.u32(hit + 4);
             let collidable = typed_call!(
                 super::FAMILY,
@@ -7769,7 +7830,7 @@ pub fn projectile_run_target_pick(e: &mut Engine, this: Ptr<Projectile>) -> bool
             hit = u8::from(processed != 0);
         }
         if bool_setting(e, SETTING_DEBUG_IMPACTS) {
-            let rgba = if e.call(0x0063_2ce0, &args![pick]).bool() {
+            let rgba = if engine_core::typed_call!(crate::env::FAMILY,0x0063_2ce0,crate::env::cast::pick_result(e,crate::word_as(pick))) != 0 {
                 [1.0, 0.0, 0.0, 1.0]
             } else {
                 [1.0, 1.0, 0.0, 1.0]
@@ -7800,7 +7861,7 @@ pub fn projectile_run_target_pick(e: &mut Engine, this: Ptr<Projectile>) -> bool
                 )
             );
         }
-        if e.call(0x0063_2ce0, &args![pick]).bool() {
+        if engine_core::typed_call!(crate::env::FAMILY,0x0063_2ce0,crate::env::cast::pick_result(e,crate::word_as(pick))) != 0 {
             typed_call!(FAMILY, 0x009b_c8f0, fn_009bc8f0(e, this));
         }
         typed_call!(
@@ -9343,8 +9404,16 @@ fn add_impact_decals(
         e.set(this, Projectile::fDecalSize, size);
     }
     let size = x87_quiet(e.get(this, Projectile::fDecalSize));
-    let caster = e.call(0x0062_2a70, &args![size, 1u32]).u32();
-    e.call(0x0062_33c0, &args![caster, 0u32]);
+    let caster = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_2a70,
+        crate::havok::decal_caster::cached_caster(e, size, 1u8)
+    );
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_33c0,
+        crate::havok::decal_caster::choose_layers(e, crate::word_as(caster), 0)
+    );
     typed_call!(
         crate::dispatch::FAMILY,
         0x004a_1a10,
@@ -9392,7 +9461,11 @@ fn add_impact_decals(
         )
     );
     let collector = at(0x184);
-    e.call(0x0062_d350, &args![collector]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_d350,
+        crate::env::trap::construct_all_pairs(e, crate::word_as(collector))
+    );
     typed_call!(
         crate::havok::FAMILY,
         0x0062_3090,
@@ -9432,7 +9505,11 @@ fn add_impact_decals(
             0x0041_3f40,
             crate::extra_data::records::plane_center(e, crate::word_as(collector))
         );
-        let pair = e.call(0x0062_e150, &args![bodies, index]).u32();
+        let pair = engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_e150,
+            crate::env::trap::element_address(e, crate::word_as(bodies), crate::word_as(index))
+        );
         let body = e.mem.u32(pair + 8);
         if body == 0 {
             continue;
@@ -9443,7 +9520,11 @@ fn add_impact_decals(
             0x0041_3f40,
             crate::extra_data::records::plane_center(e, crate::word_as(collector))
         );
-        let pair = e.call(0x0062_e150, &args![bodies, index]).u32();
+        let pair = engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_e150,
+            crate::env::trap::element_address(e, crate::word_as(bodies), crate::word_as(index))
+        );
         let key = e.mem.u32(pair + 0xC);
         let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, body));
         let shape = typed_call!(
@@ -9460,7 +9541,11 @@ fn add_impact_decals(
                 body_material = e.vcall(container, 0xE0, &args![key]).u32();
             }
         } else {
-            body_material = e.call(0x0062_05a0, &args![shape]).u32();
+            body_material = engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_05a0,
+                crate::havok::zone_target::material_index(e, crate::word_as(shape))
+            );
         }
         if body_material != material || body == previous {
             continue;
@@ -9603,7 +9688,11 @@ fn add_impact_decals(
     if count > 0 {
         e.set(this, Projectile::fDecalSize, 0.0);
     }
-    e.call(0x0062_d4b0, &args![collector]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_d4b0,
+        crate::env::trap::destroy_all_pairs(e, crate::word_as(collector))
+    );
 }
 
 /// The impact-effect part of `009c20e0`.
@@ -9937,8 +10026,12 @@ pub fn fn_009c2e80(
         crate::forms::fields::combatformulas_read_f32_at_94(e, crate::word_as(base))
     )));
     let impulse = to_float(
-        e.call(0x0062_b520, &args![x87_quiet(impulse), entity, 1u32])
-            .f64(),
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_b520,
+            crate::env::impact::scale_impulse(e, x87_quiet(impulse), crate::word_as(entity), true)
+        ))
+        .f64(),
     );
     if impulse as f64 == 0.0 {
         return;
@@ -9967,14 +10060,22 @@ pub fn fn_009c2e80(
             0x004a_3e00,
             crate::dispatch::math::havok_vector(e, crate::word_as(point), crate::word_as(location))
         );
-        let squared = e.call(0x0063_0b40, &args![push, length]).u32();
+        let squared = engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0063_0b40,
+            crate::env::water::vector_length(e, push, length)
+        );
         if f64::from(typed_call!(
             crate::cell_refs::FAMILY,
             0x0045_86d0,
             crate::cell_refs::tes_p2::fn_004586d0(e, crate::word_as(squared))
         )) > 0.0
         {
-            e.call(0x0062_aea0, &args![push]);
+            engine_core::typed_call!(
+                crate::env::FAMILY,
+                0x0062_aea0,
+                crate::env::vector::normalize(e, crate::word_as(push))
+            );
         }
         typed_call!(
             crate::scripts::FAMILY,

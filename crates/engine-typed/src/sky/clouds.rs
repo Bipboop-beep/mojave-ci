@@ -41,7 +41,7 @@ const ONE_OVER_255: u32 = 0x0102_31e8;
 const EMPTY_FIXED_STRING_OBJECT: u32 = 0x011f_49e0;
 
 /// The address of `spClouds[layer]`.
-fn cloud_slot(this: u32, layer: i32) -> u32 {
+pub(super) fn cloud_slot(this: u32, layer: i32) -> u32 {
     this.wrapping_add((layer as u32).wrapping_mul(4))
         .wrapping_add(8)
 }
@@ -726,6 +726,10 @@ pub fn clouds_get_num_layers(e: &mut Engine, this: Ptr) -> u32 {
 // Typed from 00634850
 /// The address of `pColors[layer]`.
 pub fn clouds_get_color(_e: &mut Engine, this: Ptr, layer: i32) -> u32 {
+    color_slot(this, layer)
+}
+
+pub(super) fn color_slot(this: Ptr, layer: i32) -> u32 {
     this.addr()
         .wrapping_add((layer as u32).wrapping_mul(0xc))
         .wrapping_add(0x28)

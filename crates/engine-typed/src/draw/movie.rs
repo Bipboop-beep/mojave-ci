@@ -38,7 +38,6 @@ const LOCK_RENDERER: u32 = 0x20;
 const LOG: u32 = 0x005b_5e40;
 const MAIN_THREAD_ID: u32 = 0x3c;
 const MAP_BASE_VTABLE: u32 = 0x010f_1cc4;
-const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 const MAP_ROOT_VTABLE: u32 = 0x010f_1ca4;
 const MAP_VTABLE: u32 = 0x010f_1d04;
 const MOVIE_CONTEXT: u32 = 0x14;
@@ -87,10 +86,10 @@ fn destroy_buckets(e: &mut Engine, this: Ptr, derived: bool) {
     let map = this.addr();
     if derived {
         e.mem.set_u32(map, MAP_BASE_VTABLE);
-        e.call(MAP_REMOVE_ALL, &args![map]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0043_8af0, crate::forms::shared_queries::clear_buckets(e, crate::word_as(map)); registers map);
     }
     e.mem.set_u32(map, MAP_ROOT_VTABLE);
-    e.call(MAP_REMOVE_ALL, &args![map]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0043_8af0, crate::forms::shared_queries::clear_buckets(e, crate::word_as(map)); registers map);
     let buckets = e.mem.u32(map + 8);
     ni_free_bytes(e, buckets);
 }
@@ -203,7 +202,7 @@ pub fn free_paths(e: &mut Engine, this: Ptr) {
             deallocate(e, value);
         }
     });
-    e.call(MAP_REMOVE_ALL, &args![map]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0043_8af0, crate::forms::shared_queries::clear_buckets(e, crate::word_as(map)); registers map);
 }
 
 // Typed from 00ec2d80

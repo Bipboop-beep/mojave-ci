@@ -1,4 +1,5 @@
 //! Decal geometry, animated effects and spell values.
+
 use super::active_effect::ActiveEffect;
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleArray, NiPlane, NiPoint3};
@@ -228,7 +229,6 @@ const DECAL_NODE_RTTI: u32 = 0x011c_7d34;
 const DEGREES_TO_RADIANS: u32 = 0x0102_3128;
 const DIAGNOSTICS_SETTING: u32 = 0x011c_5904;
 const DIFFICULTY_ADJUST: u32 = 0x0088_08a0;
-const EFFECT_AGE: u32 = 0x0062_1b00;
 
 const EFFECT_SETTING_ASSOCIATED_FORM: u32 = 0x005f_5f80;
 const EFFECT_SETTING_IS_EFFECT_LOADED: u32 = 0x0040_8a00;
@@ -324,7 +324,6 @@ const PRINT: u32 = 0x005b_5e40;
 const PRINT_LINE: u32 = 0x005b_5e40;
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 const RADIATION: u32 = 0x36;
-const REMOVE_HAVOK: u32 = 0x0062_bc10;
 const BOUND_OBJECT_RTTI: u32 = 0x0118_3108;
 const WEAPON_FORM_RTTI: u32 = 0x0118_3998;
 const REFERENCE_RTTI: u32 = 0x0118_41cc;
@@ -2721,9 +2720,27 @@ pub fn place_debris_node(
         engine_core::typed_call!(crate::scene::FAMILY, 0x00a5_9c60, crate::scene::walk::update(e, crate::word_as(node), crate::word_as(point)));
     });
     let node = debris_node(e, this);
-    e.call(0x0062_b8d0, &args![node, debris_velocity, 1u32]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_b8d0,
+        crate::env::velocity::change_linear(
+            e,
+            crate::word_as(node),
+            crate::word_as(debris_velocity),
+            true
+        )
+    );
     let node = debris_node(e, this);
-    e.call(0x0062_ba80, &args![node, secondary_velocity, 1u32]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_ba80,
+        crate::env::velocity::change_angular(
+            e,
+            crate::word_as(node),
+            crate::word_as(secondary_velocity),
+            true
+        )
+    );
     engine_core::typed_call!(
         crate::ai::FAMILY,
         0x0097_3fd0,
@@ -2762,7 +2779,11 @@ pub fn bs_temp_effect_debris_update(e: &mut Engine, this: Ptr, elapsed: f32) -> 
         0x0048_8d50,
         crate::facegen::keyframe::get_time(e, crate::word_as(base))
     );
-    let start = e.call(0x0062_1b00, &args![base]).f64();
+    let start = f64::from(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_1b00,
+        crate::havok::decal_caster::float_at_10(e, crate::word_as(base))
+    ));
     let remaining = x87_store32(x87_sub(now, start));
     let value = x87_load32(remaining);
     let lower = e.global::<f64>(0x0101_2060);
@@ -4069,7 +4090,11 @@ pub fn bstempeffectsimpledecal_finalize_geometry(e: &mut Engine, this: Ptr<Decal
     let shape = ni_pointer_get(e, t + Decal::sp3D.off);
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(shape), crate::word_as(name)); registers shape, name);
     let shape = ni_pointer_get(e, t + Decal::sp3D.off);
-    e.call(REMOVE_HAVOK, &args![shape]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_bc10,
+        crate::env::collision::remove_havok(e, crate::word_as(shape))
+    );
     let shape = ni_pointer_get(e, t + Decal::sp3D.off);
     engine_core::typed_call!(
         crate::shader::FAMILY,
@@ -4271,7 +4296,11 @@ pub fn bstempeffectsimpledecal_update(e: &mut Engine, this: Ptr<Decal>, delta: f
     if shape.is_null() {
         return alive;
     }
-    let age = e.call(EFFECT_AGE, &args![this]).f64();
+    let age = f64::from(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_1b00,
+        crate::havok::decal_caster::float_at_10(e, crate::word_as(this))
+    ));
     let lifetime = engine_core::typed_call!(
         crate::facegen::FAMILY,
         0x0048_8d50,
@@ -4838,7 +4867,11 @@ pub fn bstempeffectsimpledecal_create_debug_box(
         0x0043_81b0,
         crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(name))
     );
-    e.call(REMOVE_HAVOK, &args![root]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_bc10,
+        crate::env::collision::remove_havok(e, crate::word_as(root))
+    );
     let vertices = engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0049_ec60,

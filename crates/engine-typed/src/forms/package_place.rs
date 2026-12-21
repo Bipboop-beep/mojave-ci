@@ -83,7 +83,6 @@ const PROCESS_WORD_28: u32 = 0x28;
 
 const CELL_GRID_X: u32 = 0x0054_4c30;
 const CELL_GRID_Y: u32 = 0x0054_4c60;
-const LOCATION_RESOLVE_REFERENCE: u32 = 0x0067_f2a0;
 const LOCATION_TEST_SUBJECT: u32 = 0x0067_f220;
 /// The loader's warning (a fix may replace it), `sprintf`, the actor's eye level, the data
 /// handler's walk of the references near a point, the follower calls, the reference-of-form test,
@@ -833,9 +832,16 @@ pub fn location_radius_for(e: &mut Engine, this: u32, actor: u32) -> i32 {
     if location == 0 {
         return 0;
     }
-    let reference = e
-        .call(LOCATION_RESOLVE_REFERENCE, &args![location, actor])
-        .u32();
+    let reference = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0067_f2a0,
+        crate::forms::package_location::resolve_reference(
+            e,
+            crate::word_as(location),
+            crate::word_as(actor)
+        )
+    )
+    .addr();
     if reference != 0 {
         let base = base_form(e, reference);
         if form_type(e, base) == 0x15 && location_radius(e, location) == 0 {
@@ -1537,9 +1543,16 @@ pub fn radius_actor_to_location(e: &mut Engine, this: u32, actor: u32, second: u
     }
     let mut radius = i32::from_ne_bytes(location_radius(e, location).to_ne_bytes());
     if radius == 0 {
-        let reference = e
-            .call(LOCATION_RESOLVE_REFERENCE, &args![location, actor])
-            .u32();
+        let reference = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_f2a0,
+            crate::forms::package_location::resolve_reference(
+                e,
+                crate::word_as(location),
+                crate::word_as(actor)
+            )
+        )
+        .addr();
         if reference != 0 {
             radius = if is_furniture(e, reference) {
                 10

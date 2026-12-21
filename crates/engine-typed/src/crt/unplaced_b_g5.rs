@@ -1567,11 +1567,6 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00ec_7d50, clock() -> u32),
         entry!(0x00ec_7d95, inittime() -> u32),
         entry!(0x00ec_7dce, strnicmp_l(Ptr, Ptr, u32, u32) -> i32),
-        entry!(0x00ec_811d, mbscmp_l(Ptr, Ptr, u32) -> i32),
-        entry!(0x00ec_825b, makepath_s(Ptr, u32, Ptr, Ptr, Ptr, Ptr) -> u32),
-        entry!(0x00ec_8364, mbsicmp_l(Ptr, Ptr, u32) -> i32),
-        entry!(0x00ec_bf60, wcsicmp_l(Ptr, Ptr, u32) -> i32),
-        entry!(0x00ec_c071, wcsicmp(Ptr, Ptr) -> i32),
         entry!(0x00ee_62bb, mbsnbicoll_l(Ptr, Ptr, u32, u32) -> i32),
         entry!(0x00ee_63c3, wtomb_environ() -> i32),
         entry!(

@@ -282,7 +282,7 @@ fn stand_ins(e: &mut Engine) {
     // The weapon node: its collision word, the casts by the object's kind, the add-rotation
     // object's constructor, the Euler angles and the matrix product.
     e.register(0x0068_38b0, |e, a| ret(e.mem.u32(a[0] + COLLISION)));
-    e.register(0x0062_bc90, |e, a| {
+    e.register_double(0x0062_bc90, |e, a| {
         e.mem.set_u32(a[0] + COLLISION, a[1]);
         Ret::default()
     });
@@ -528,6 +528,7 @@ const BY_ADDRESS: &[u32] = &[
     0x005d_43c0,
     0x004a_ae30,
     0x0067_f030,
+    0x0067_f4d0,
     0x0067_f3c0,
     0x0044_6390,
     0x0067_f110,
@@ -675,6 +676,7 @@ fn actor_p5_dialogue_anim_group() {
 #[test]
 fn actor_p5_dialogue_weapon_node_scale() {
     Diff::new(entry!(0x008b_2c30, actor_dialogue::scale_weapon_node(Ptr)))
+        .goes_by_address(&[0x0062_bc90])
         .on_world(&SEEDS, Floats::Computed, |w, _| vec![w.actor])
         .goes_by_address(&[0x00a5_92c0, 0x00a5_9540])
         .run()

@@ -324,12 +324,8 @@ const TWO_FLOAT: u32 = 0x0101_62c0;
 const POINT_SUBTRACT: u32 = 0x0043_9ef0;
 const SETTING_BOUNCE: u32 = 0x011c_e1dc;
 const SETTING_IMPALE: u32 = 0x011c_e1e8;
-/// `TESHavokUtilities::AddVelocity` (`0062b8d0`, Xbox PDB) and `0062ba80` (unnamed, the
-/// same unit): `cdecl`, three words.
-const ADD_VELOCITY: u32 = 0x0062_b8d0;
-const ADD_ANGULAR_VELOCITY: u32 = 0x0062_ba80;
 /// `00631070` (unnamed, `teswaterlistener`): `cdecl`, one float; a float in `ST0`.
-const FLOAT_SQUARE_ROOT: u32 = 0x0063_1070;
+
 /// `Projectile` limb-cut state (`cut_limb`): the function-local `static float` at
 /// `0x011f2018` and its guard bit (bit 0 of `0x011f201c`).
 const STATIC_FLOAT: u32 = 0x011f_2018;
@@ -381,7 +377,6 @@ const TRANSFORM_FROM: u32 = 0x0063_2b40;
 
 /// `00553fc0` (unnamed): `cdecl` (vector, point); `0062aea0` (unnamed): `thiscall`,
 /// normalizes the vector.
-const VECTOR_NORMALIZE: u32 = 0x0062_aea0;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
 const DEBUG_TIME_SETTING: u32 = 0x011f_210c;
 const TES: u32 = 0x011d_ea10;
@@ -637,7 +632,7 @@ fn reflect_velocity(e: &mut Engine, this: Ptr, node: u32, impact: u32) {
                 crate::word_as(x87_quiet_bits(factor))
             )
         );
-        e.call(ADD_VELOCITY, &args![node, velocity, 1u32]);
+        engine_core::typed_call!(crate::env::FAMILY, 0x0062_b8d0, crate::env::velocity::change_linear(e,crate::word_as(node),crate::word_as(velocity),true));
     });
 }
 
@@ -818,7 +813,7 @@ pub fn bounce(e: &mut Engine, this: Ptr) -> bool {
                 crate::animation::bone::abs_of(e, crate::word_as(y))
             ));
             let z = x87_quiet_bits(e.mem.u32(local + 8));
-            let water = e.call(FLOAT_SQUARE_ROOT, &args![z]).f64();
+            let water = engine_core::typed_call!(crate::env::FAMILY, 0x0063_1070, crate::env::water::water_sign(e, crate::word_as(z)); registers z).f64();
             e.mem.set_u32(local + 8, x87_store32(x87_mul(water, again)));
         }
         e.mem.set_u32(local + 4, 0.0f32.to_bits());
@@ -859,7 +854,7 @@ pub fn bounce(e: &mut Engine, this: Ptr) -> bool {
             0x0043_9180,
             crate::pathing::point::scale_by(e, crate::word_as(spin), crate::word_as(factor))
         );
-        e.call(ADD_ANGULAR_VELOCITY, &args![node, spin, 1u32]);
+        engine_core::typed_call!(crate::env::FAMILY, 0x0062_ba80, crate::env::velocity::change_angular(e,crate::word_as(node),crate::word_as(spin),true));
     });
     true
 }
@@ -1157,7 +1152,7 @@ fn cut_limb_body(e: &mut Engine, this: Ptr, in_vats: bool) -> CutEnd {
             let direction = engine_core::typed_call!(super::FAMILY, 0x009b_7010, super::combat_groups::hitdata_initialize_count(e, crate::word_as(this), crate::word_as(at(0xce8)))).addr();
             let scaled = typed_call!(crate::dispatch::FAMILY, 0x0045_bb20, crate::dispatch::math::times(e, crate::word_as(direction), crate::word_as(at(0xcdc)), crate::word_as(speed))).addr();
             typed_call!(crate::dispatch::FAMILY, 0x0053_d280, crate::dispatch::math::divided(e, crate::word_as(scaled), crate::word_as(at(0xcd0)), crate::word_as(two)));
-            e.call(ADD_VELOCITY, &args![children, at(0xcd0), 1u32]);
+            engine_core::typed_call!(crate::env::FAMILY, 0x0062_b8d0, crate::env::velocity::change_linear(e,crate::word_as(children),crate::word_as(at(0xcd0)),true));
             if typed_call!(
                 leaf::FAMILY,
                 0x007a_f430,
@@ -1419,7 +1414,11 @@ fn hinge_and_test(
             crate::word_as(column)
         )
     );
-    e.call(VECTOR_NORMALIZE, &args![axis]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_aea0,
+        crate::env::vector::normalize(e, crate::word_as(axis))
+    );
     let node_transform = at(0x724);
     let own_node = e.vcall(p, 0x1d0, &[]).u32();
     let transform = typed_call!(

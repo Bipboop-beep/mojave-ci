@@ -7,7 +7,7 @@ use super::{
     parent_cell, with_frame, CONVERT_ROTATION, CONVERT_VECTOR, GET_PRIMITIVE,
     GLOBAL_LOADING_OBJECT, GLOBAL_TES, HAVOK_ALLOCATE, MATRIX_CONSTRUCTOR, NI_OPERATOR_DELETE,
     NI_OPERATOR_NEW, NODE_ADD_EXTRA_DATA, NODE_UPDATE, OBJECT_PROCESS_LISTS,
-    QUATERNION_CONSTRUCTOR, UPDATE_DATA_CONSTRUCTOR,
+    UPDATE_DATA_CONSTRUCTOR,
 };
 
 // Typed from 0056ea40
@@ -244,7 +244,11 @@ pub fn fn_0056eab0(e: &mut Engine, this: Ptr) {
             0
         };
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, f.at(-0x250)));
-        e.call(QUATERNION_CONSTRUCTOR, &args![f.at(-0x260)]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_40d0,
+            crate::havok::collision_listener::construct_record(e, crate::word_as(f.at(-0x260)))
+        );
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, f.at(-0x270)));
         let node = node_of(e, me);
         typed_call!(
@@ -438,7 +442,11 @@ pub fn fn_0056f140(e: &mut Engine, this: Ptr) {
         );
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, f.at(-0x210)));
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, f.at(-0x220)));
-        e.call(QUATERNION_CONSTRUCTOR, &args![f.at(-0x230)]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_40d0,
+            crate::havok::collision_listener::construct_record(e, crate::word_as(f.at(-0x230)))
+        );
         let node = node_of(e, me);
         typed_call!(
             crate::cell_refs::FAMILY,

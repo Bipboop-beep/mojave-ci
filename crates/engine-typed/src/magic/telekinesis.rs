@@ -20,8 +20,6 @@ const TYPE_MAGIC_PROJECTILE: u32 = 0x011a_0e88;
 /// The player (`011dea3c`) and `0089f4e0` on it (`thiscall`: its word +0x638).
 const PLAYER: u32 = 0x011d_ea3c;
 const DRAW_SPELL_CONTACT: u32 = 0x011d_baa4;
-/// `00632d40` (`thiscall`, one word): copies the contact into a local.
-const COPY_CONTACT: u32 = 0x0063_2d40;
 /// `00414430` (`thiscall`, four floats): fills a local with the floats.
 const SET_FOUR: u32 = 0x0041_4430;
 /// `00624b10` (`cdecl`, two words: copies three rows), `00458620` (`cdecl`, two words: copies a
@@ -40,10 +38,6 @@ const ZERO_BITS: u32 = 0;
 const TELEKINESIS_LISTENER_VTABLE: u32 = 0x0107_9744;
 const TELEKINESIS_LISTENER_VTABLE_4: u32 = 0x0107_9728;
 const TELEKINESIS_LISTENER_VTABLE_8: u32 = 0x0107_9718;
-/// The base and member constructors `006234b0`, `0061f580`, `006c0100` and `008c71b0`
-/// (`thiscall`, one word), and the destructors `006234d0`, `00554650`, `006c0150`.
-const BASE_CONSTRUCT: u32 = 0x0062_34b0;
-const BASE_DESTRUCT: u32 = 0x0062_34d0;
 
 // Typed from 00807770
 /// Unnamed (`thiscall`, `RET 4`: an index): the address of element `index` of an array of
@@ -262,7 +256,7 @@ pub fn contact(e: &mut Engine, this: Ptr, contact: u32) {
         );
         if e.mem.u8(draw) != 0 {
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, local(0x40)));
-            e.call(COPY_CONTACT, &args![local(0xb0), contact]);
+            engine_core::typed_call!(crate::env::FAMILY,0x0063_2d40,crate::env::cast::copy_contact(e,crate::word_as(local(0xb0)), crate::word_as(contact)));
             draw_contact_side(e, local(0x90), local(0xd0), local(0xf4), local(0x100));
             draw_contact_side(e, local(0x68), local(0x120), local(0x144), local(0x150));
         }
@@ -456,7 +450,11 @@ fn listener_destruct(e: &mut Engine, this: Ptr) {
             crate::word_as(base.wrapping_add(4))
         )
     );
-    e.call(BASE_DESTRUCT, &args![base]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_34d0,
+        crate::havok::collision_listener::destroy_listener_base(e, crate::word_as(base))
+    );
 }
 
 // Typed from 00807910

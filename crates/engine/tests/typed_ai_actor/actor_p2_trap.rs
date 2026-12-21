@@ -442,6 +442,7 @@ fn actor_p2_trap_weapon_hit_decals() {
         vec![w[0], damage.to_bits(), w[1], w[2]]
     })
     .goes_by_address(&[0x004a_b230])
+    .goes_by_address(&[0x005f_bf20])
     .run()
     .assert_same();
 }
@@ -696,8 +697,8 @@ fn trap_world(e: &mut Engine, scenario: u32) -> Vec<u32> {
     e.register(0x008a_7d50, nothing);
     e.register(0x00c6_a350, nothing);
     e.register(0x00cb_9650, nothing);
-    e.register(0x0062_aea0, nothing);
-    e.register(0x0062_b660, nothing);
+    e.register_double(0x0062_aea0, nothing);
+    e.register_double(0x0062_b660, nothing);
     e.register(0x004a_0c10, nothing);
     e.register(0x0043_9180, vec_scale);
     e.register(0x00c6_d4d0, nothing);
@@ -710,6 +711,7 @@ fn actor_p2_trap_do_trap() {
         0x0089_0610,
         actor_p2_trap::do_trap(Ptr<_>, Ptr<_>, Ptr<_>)
     ))
+    .goes_by_address(&[0x0062_40d0, 0x0062_aea0, 0x0062_b660, 0x0063_0b40])
     .goes_by_address(&[
         0x0045_86d0,
         0x0080_7080,

@@ -274,7 +274,7 @@ pub fn registry_strings(e: &mut Engine, this: Ptr<RegSettingCollection>, list: u
     e.with_stack(8, |e, locals| {
         let title = viewer_class_name(e, Ptr::new(REG_SETTINGS_TEXT));
         append_slot_viewer_text(e, Ptr::new(list), locals.addr() + 4, title);
-        let count = e.call(0x0044_f890, &args![this, list]).u32();
+        let count = engine_core::typed_call!(crate::forms::FAMILY, 0x0044_f890, crate::forms::record_values::setting_viewer_strings(e, crate::word_as(this), crate::word_as(list)); registers this, list).u32();
         let total = viewer_u32(e, 0x010c_2f84, count);
         append_slot_viewer_text(e, Ptr::new(list), locals.addr(), total);
         count
@@ -285,7 +285,7 @@ pub fn registry_strings(e: &mut Engine, this: Ptr<RegSettingCollection>, list: u
 pub fn ini_strings(e: &mut Engine, this: Ptr, strings: Ptr) -> u32 {
     let title = viewer_class_name(e, Ptr::new(0x010c_1a84));
     append_viewer_text(e, strings, title);
-    let count = e.call(0x0044_f890, &args![this, strings]).u32();
+    let count = engine_core::typed_call!(crate::forms::FAMILY, 0x0044_f890, crate::forms::record_values::setting_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings).u32();
     let total = viewer_u32(e, 0x010c_1a70, count);
     append_viewer_text(e, strings, total);
     count

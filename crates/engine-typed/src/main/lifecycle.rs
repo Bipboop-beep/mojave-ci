@@ -13,7 +13,11 @@ pub fn ni_t_map_base_destruct(e: &mut Engine, this: Ptr) {
     const NI_T_MAP_BASE_VTABLE: u32 = 0x0107_9190;
     const OFFSET_8: u32 = 8;
     e.mem.set_u32(this.addr(), NI_T_MAP_BASE_VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let block = e.mem.u32(this.addr() + OFFSET_8);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -27,7 +31,11 @@ pub fn falloutaudio_destruct(e: &mut Engine, this: Ptr) {
     const SOUND_HANDLE_MAP_BASE_VTABLE: u32 = 0x0107_ca64;
     const M_PPK_HASH_TABLE: u32 = 8;
     e.mem.set_u32(this.addr(), SOUND_HANDLE_MAP_BASE_VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let table = e.mem.u32(this.addr() + M_PPK_HASH_TABLE);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -160,7 +168,11 @@ pub fn impactmixer_destruct(e: &mut Engine, this: Ptr) {
     const MAP_BASE_VTABLE: u32 = 0x0107_d9e4;
     const OFFSET_8: u32 = 8;
     e.mem.set_u32(this.addr(), MAP_BASE_VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let buckets = e.mem.u32(this.addr() + OFFSET_8);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -173,7 +185,11 @@ pub fn impactmixer_destruct(e: &mut Engine, this: Ptr) {
 pub fn bgs_reconstruct_forms_map_destruct(e: &mut Engine, this: Ptr) {
     const FORMS_MAP_VTABLE: u32 = 0x0107_e930;
     e.mem.set_u32(this.addr(), FORMS_MAP_VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::ai::FAMILY,
         0x0084_4470,
@@ -229,7 +245,11 @@ pub fn bgsreconstructformsinallfilesmap_query_array_element(
 pub fn bgsreconstructformsinallfilesmap_destruct(e: &mut Engine, this: Ptr) {
     const CELLS_MAP_NITMAP_VTABLE: u32 = 0x0107_ebe8;
     e.mem.set_u32(this.addr(), CELLS_MAP_NITMAP_VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0084_4840,
@@ -241,7 +261,11 @@ pub fn bgsreconstructformsinallfilesmap_destruct(e: &mut Engine, this: Ptr) {
 pub fn bgsreconstructformsinallfilesmap_destruct_2(e: &mut Engine, this: Ptr) {
     const SUB_BLOCKS_MAP_NITMAP_VTABLE: u32 = 0x0107_ec08;
     e.mem.set_u32(this.addr(), SUB_BLOCKS_MAP_NITMAP_VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0084_4940,
@@ -253,7 +277,11 @@ pub fn bgsreconstructformsinallfilesmap_destruct_2(e: &mut Engine, this: Ptr) {
 pub fn bgsreconstructformsinallfilesmap_destruct_3(e: &mut Engine, this: Ptr) {
     const CELL_BLOCKS_MAP_NITMAP_VTABLE: u32 = 0x0107_ec28;
     e.mem.set_u32(this.addr(), CELL_BLOCKS_MAP_NITMAP_VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0084_4a40,
@@ -284,7 +312,11 @@ pub fn bs_simple_array_destruct(e: &mut Engine, this: Ptr) {
 pub fn bgsreconstructformsinallfilesmap_destruct_4(e: &mut Engine, this: Ptr) {
     const FILE_MAP_VTABLE: u32 = 0x0107_ec48;
     e.mem.set_u32(this.addr(), FILE_MAP_VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0084_4e80,

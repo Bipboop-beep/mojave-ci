@@ -60,8 +60,6 @@ const NODE_POOL_LOCK_COUNT: u32 = 0x011c_5f84;
 
 const NODE_POOL_FREE_LIST: u32 = 0x011c_5f58;
 
-const NODE_POOL_REFILL: u32 = 0x0043_a080;
-
 fn new_geometry_group(e: &mut Engine, word: u32) -> u32 {
     let block = e.call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0x24]).u32();
     if block != 0 {
@@ -110,7 +108,11 @@ fn pool_node(e: &mut Engine) -> u32 {
     );
     let mut node = e.mem.u32(NODE_POOL_FREE_LIST);
     if node == 0 {
-        e.call(NODE_POOL_REFILL, &args![]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0043a080,
+            crate::forms::forms_016::refill(e)
+        );
         node = e.mem.u32(NODE_POOL_FREE_LIST);
     }
     let next = e.mem.u32(node);

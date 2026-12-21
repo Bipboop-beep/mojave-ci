@@ -591,7 +591,7 @@ fn fn_00457d70_runs_the_loading_menu_paths() {
         tes_p2::fn_00457d70(Ptr<TES>, u8, Ptr, u8) -> bool
     ))
     .family(&CELL_REFS)
-    .goes_by_address(&[0x0070_5e30, 0x0070_5e80])
+    .goes_by_address(&[0x0070_5e30, 0x0070_5e80, 0x0063_e010])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 1]),
@@ -1325,6 +1325,7 @@ fn tes_init_models_to_load_walks_the_grid() {
         0x004f_d3e0,
         0x0070_5e00,
         0x0070_5e80,
+        0x0063_e010,
         0x00ad_8780,
         0x00af_f100,
         0x0085_3130,
@@ -3238,6 +3239,7 @@ fn tes_test_cell_logs_and_loads() {
         0x0096_d810,
         0x0096_eb40,
     ])
+    .goes_by_address(&[0x0086_1f20])
     .goes_by_address(&[0x0040_8da0, 0x0055_9450])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {

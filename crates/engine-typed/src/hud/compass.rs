@@ -113,7 +113,6 @@ const REFERENCE_RADIUS: u32 = 0x0056_8cb0;
 const SETTING_STRING: u32 = 0x0040_3df0;
 const DISCOVERED_TITLE: u32 = 0x011d_2208;
 const DISCOVERED_SOUND: u32 = 0x0106_f370;
-const EVENT: u32 = 0x005f_5950;
 const CLAMP: u32 = 0x0040_ebd0;
 const ACTOR_MODE: u32 = 0x0042_5fd0;
 const LIST_COUNT: u32 = 0x005a_e380;
@@ -680,9 +679,19 @@ pub fn update_compass(
                     )
                 );
                 let reference = e.mem.u32(record + 4);
-                e.call(
-                    EVENT,
-                    &args![4u32, 1u32, reference, reference, 0u32, 0u32, 0u32],
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x005f_5950,
+                    crate::forms::challenge::count_event(
+                        e,
+                        crate::word_as(4u32),
+                        crate::word_as(1u32),
+                        crate::word_as(reference),
+                        crate::word_as(reference),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32)
+                    )
                 );
                 typed_call!(
                     crate::forms::FAMILY,

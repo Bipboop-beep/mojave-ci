@@ -16,7 +16,7 @@ use engine_core::typed::leaf;
 use engine_core::x87::{
     x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32, x87_sub,
 };
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 /// The frame timer.
 const TIMER: u32 = 0x011f_6394;
@@ -36,8 +36,6 @@ const FREQUENCIES: u32 = 0x0119_b8cc;
 const WIND_MATRICES: u32 = 4;
 /// The wind matrix whose angles the leaves follow.
 const LEAF_MATRIX: u32 = 2;
-/// The two table lookups the wind matrix's angles go through (`cdecl(angle)`, `ST0`).
-const SWAY_FIRST: u32 = 0x0063_c600;
 
 /// `fLeafRockAmountSwayInfluence`, `fLeafRustleAmountSwayInfluence`, `fLeafRockSpeedSwayInfluence` and
 /// `fLeafRustleSpeedSwayInfluence`.
@@ -300,7 +298,12 @@ fn matrix_angles(e: &mut Engine, wind: u32, matrix: u32) -> [u32; 2] {
         );
         let angle = x87_store32(x87_mul(product, operand(e, phase)));
         if frequency == 0 {
-            x87_store32(e.call(SWAY_FIRST, &args![angle]).f64())
+            typed_call!(
+                crate::sky::FAMILY,
+                0x0063_c600,
+                crate::sky::wind::wind_sample(e, f32::from_bits(angle))
+            )
+            .to_bits()
         } else {
             typed_call!(
                 crate::forms::FAMILY,

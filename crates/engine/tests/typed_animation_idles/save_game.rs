@@ -203,6 +203,7 @@ fn saved_controller_writes_presence_and_light() {
         0x0049_9b90,
         save_game::animation_save_game(Ptr<Animation>, Ptr)
     ))
+    .goes_by_address(&[FLOAT_AT_10])
     .inputs(&[
         Input::Of(LOOKUPS),
         Input::Of(&[FLAG_VERSION - 1, FLAG_VERSION]),
@@ -330,6 +331,7 @@ fn save_game_of_an_empty_animation() {
         0x0049_9b90,
         save_game::animation_save_game(Ptr<Animation>, Ptr)
     ))
+    .goes_by_address(&[0x0062_1b00])
     .save_runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
@@ -352,6 +354,7 @@ fn save_game_of_a_full_animation_in_a_block() {
         0x0049_9b90,
         save_game::animation_save_game(Ptr<Animation>, Ptr)
     ))
+    .goes_by_address(&[0x0062_1b00])
     .save_runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
@@ -394,6 +397,7 @@ fn load_game_of_a_block() {
         0x0049_a1c0,
         save_game::fn_0049a1c0(Ptr<Animation>, Ptr)
     ))
+    .goes_by_address(&[0x0062_1b20])
     .save_runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
@@ -439,6 +443,7 @@ fn load_game_of_a_slot_that_comes_back() {
         0x0049_a1c0,
         save_game::fn_0049a1c0(Ptr<Animation>, Ptr)
     ))
+    .goes_by_address(&[0x0062_1b20])
     .save_runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {

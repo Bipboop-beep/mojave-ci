@@ -749,7 +749,11 @@ fn component_map_base_construct_2(e: &mut Engine, this: Ptr, buckets: u32, vtabl
 fn component_map_base_destroy(e: &mut Engine, this: Ptr, vtable: u32) {
     const M_PPK_HASH_TABLE: u32 = 8;
     e.mem.set_u32(this.addr(), vtable);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let table = e.mem.u32(this.byte_add(M_PPK_HASH_TABLE).addr());
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -1269,35 +1273,55 @@ pub fn extradataobjects_construct_14(e: &mut Engine, this: Ptr, no_rumors: u8) -
 
 // Typed from 00436150
 pub fn extradataobjects_destruct_4(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0043_6180, &args![this]);
+    engine_core::typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_6180,
+        crate::extra_data::access::drop_sound_extra(e, this.addr())
+    );
     component_delete_when_asked(e, this, flags);
     this
 }
 
 // Typed from 00436270
 pub fn extradataobjects_destruct_5(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0043_62a0, &args![this]);
+    engine_core::typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_62a0,
+        crate::extra_data::access::drop_creature_awake_sound_extra(e, this.addr())
+    );
     component_delete_when_asked(e, this, flags);
     this
 }
 
 // Typed from 00436390
 pub fn extradataobjects_destruct_6(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0043_63c0, &args![this]);
+    engine_core::typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_63c0,
+        crate::extra_data::access::drop_creature_movement_sound_extra(e, this.addr())
+    );
     component_delete_when_asked(e, this, flags);
     this
 }
 
 // Typed from 004364b0
 pub fn extradataobjects_destruct_7(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0043_64e0, &args![this]);
+    engine_core::typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_64e0,
+        crate::extra_data::access::drop_weapon_idle_sound_extra(e, this.addr())
+    );
     component_delete_when_asked(e, this, flags);
     this
 }
 
 // Typed from 004365d0
 pub fn extradataobjects_destruct_8(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0043_6600, &args![this]);
+    engine_core::typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_6600,
+        crate::extra_data::access::drop_weapon_attack_sound_extra(e, this.addr())
+    );
     component_delete_when_asked(e, this, flags);
     this
 }
@@ -3717,7 +3741,11 @@ pub fn tesobjectcell_destruct_13(e: &mut Engine, this: Ptr) {
     {
         e.mem
             .set_u32(this.addr(), NI_T_MAP_REFERENCE_REFERENCE_VTABLE);
-        e.call(0x0043_8af0, &args![this]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0043_8af0,
+            crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+        );
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0055_9df0,

@@ -30,10 +30,6 @@ const DEFAULT_MASS: u32 = 0x0102_2958;
 const PLAYER_DAMAGE: u32 = 0x0102_918c;
 /// The player character (`PlayerCharacter *`).
 const PLAYER: u32 = 0x011d_ea3c;
-/// The destructor bodies of the `hkpContactListener` base (`006234f0`) and
-/// of the next base (`006234d0`), not this task's.
-const CONTACT_LISTENER_DESTRUCTOR: u32 = 0x0062_34f0;
-const LISTENER_BASE_DESTRUCTOR: u32 = 0x0062_34d0;
 /// `FOCollisionListener`'s vtable (RTTI `.?AVFOCollisionListener@@`).
 const LISTENER_VTABLE: u32 = 0x0104_dd38;
 /// The word the destructor clears (`011cc224`).
@@ -45,7 +41,11 @@ pub fn hkp_contact_listener_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(CONTACT_LISTENER_DESTRUCTOR, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_34f0,
+        crate::havok::collision_listener::destroy_contact(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         typed_call!(
             crate::draw_f::FAMILY,
@@ -58,7 +58,11 @@ pub fn hkp_contact_listener_scalar_deleting_destructor(
 
 // Typed from 00623540
 pub fn listener_base_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(LISTENER_BASE_DESTRUCTOR, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_34d0,
+        crate::havok::collision_listener::destroy_listener_base(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         typed_call!(
             crate::draw_f::FAMILY,
@@ -114,7 +118,11 @@ pub fn fo_collision_listener_destructor(e: &mut Engine, this: Ptr) {
         0x0046_ffb0,
         crate::scene::containers::list_destruct(e, crate::word_as(this.addr().wrapping_add(4)))
     );
-    e.call(LISTENER_BASE_DESTRUCTOR, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_34d0,
+        crate::havok::collision_listener::destroy_listener_base(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00623640
@@ -329,13 +337,16 @@ fn queue_damage(
     if x87_load32(mass) == e.global::<f64>(ZERO) {
         mass = x87_quiet_bits(e.mem.u32(DEFAULT_MASS));
     }
-    let amount = x87_store32(
-        e.call(
-            0x0062_be90,
-            &args![x87_quiet_bits(mass), x87_quiet_bits(speed)],
+    let amount = typed_call!(
+        crate::env::FAMILY,
+        0x0062_be90,
+        crate::env::impact::contact_damage(
+            e,
+            f32::from_bits(x87_quiet_bits(mass)),
+            f32::from_bits(x87_quiet_bits(speed))
         )
-        .st0,
-    );
+    )
+    .to_bits();
     if x87_load32(amount) <= e.global::<f64>(ZERO) || x87_load32(amount).is_nan() {
         return;
     }
@@ -546,7 +557,11 @@ pub fn contact_point_added(e: &mut Engine, this: Ptr, event: Ptr) {
     e.with_stack(0x24, |e, sound| {
         // The 0x24 bytes at [EBP-0x24]: the sound record.
         let sound = sound.addr();
-        e.call(0x0062_40d0, &args![sound]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_40d0,
+            crate::havok::collision_listener::construct_record(e, crate::word_as(sound))
+        );
         let approach = x87_quiet_bits(e.mem.u32(event.wrapping_add(0x1c)));
         let scaled = x87_store32(
             engine_core::abi::RetVal::into_ret(typed_call!(
@@ -566,9 +581,17 @@ pub fn contact_point_added(e: &mut Engine, this: Ptr, event: Ptr) {
         );
         e.mem.set_u32(sound.wrapping_add(0xc), speed);
         let first_entity = e.mem.u32(event);
-        let first_root = e.call(0x0062_4020, &args![first_entity]).u32();
+        let first_root = typed_call!(
+            crate::havok::FAMILY,
+            0x0062_4020,
+            crate::havok::collision_listener::collidable_root(e, crate::word_as(first_entity))
+        );
         let second_entity = e.mem.u32(event.wrapping_add(4));
-        let second_root = e.call(0x0062_4020, &args![second_entity]).u32();
+        let second_root = typed_call!(
+            crate::havok::FAMILY,
+            0x0062_4020,
+            crate::havok::collision_listener::collidable_root(e, crate::word_as(second_entity))
+        );
         let minimum = typed_call!(
             crate::cell_refs::FAMILY,
             0x0045_0410,
@@ -639,14 +662,28 @@ pub fn contact_point_added(e: &mut Engine, this: Ptr, event: Ptr) {
                     crate::havok::filter::biped_layer(e, crate::word_as(first_flags))
                 )) != 0
                 {
-                    e.call(0x0062_40b0, &args![first_flags]).u32() != 0x11
+                    typed_call!(
+                        crate::havok::FAMILY,
+                        0x0062_40b0,
+                        crate::havok::collision_listener::filter_kind(
+                            e,
+                            crate::word_as(first_flags)
+                        )
+                    ) != 0x11
                 } else if u8::from(typed_call!(
                     crate::havok::FAMILY,
                     0x0062_4070,
                     crate::havok::filter::biped_layer(e, crate::word_as(second_flags))
                 )) != 0
                 {
-                    e.call(0x0062_40b0, &args![second_flags]).u32() != 0x11
+                    typed_call!(
+                        crate::havok::FAMILY,
+                        0x0062_40b0,
+                        crate::havok::collision_listener::filter_kind(
+                            e,
+                            crate::word_as(second_flags)
+                        )
+                    ) != 0x11
                 } else {
                     true
                 }
@@ -682,10 +719,18 @@ pub fn contact_point_added(e: &mut Engine, this: Ptr, event: Ptr) {
             e.mem
                 .set_u32(sound.wrapping_add(0x10), x87_quiet_bits(level));
             let first_entity = e.mem.u32(event);
-            let first_material = e.call(0x0062_b150, &args![first_entity, sound]).u8();
+            let first_material = engine_core::typed_call!(
+                crate::env::FAMILY,
+                0x0062_b150,
+                crate::env::material::contact_material(e, Ptr::new(first_entity), Ptr::new(sound))
+            ) as u8;
             e.mem.set_u8(sound.wrapping_add(0x14), first_material);
             let second_entity = e.mem.u32(event.wrapping_add(4));
-            let second_material = e.call(0x0062_b150, &args![second_entity, sound]).u8();
+            let second_material = engine_core::typed_call!(
+                crate::env::FAMILY,
+                0x0062_b150,
+                crate::env::material::contact_material(e, Ptr::new(second_entity), Ptr::new(sound))
+            ) as u8;
             e.mem.set_u8(sound.wrapping_add(0x15), second_material);
             e.mem.set_u32(sound.wrapping_add(0x1c), 0);
             e.mem.set_u32(sound.wrapping_add(0x20), 0);
@@ -780,4 +825,97 @@ pub fn offer_contact(e: &mut Engine, _this: Ptr, reference: u32, event: Ptr) {
             )
         );
     }
+}
+
+const LISTENER_BASE_VTABLE: u32 = 0x0104_dd5c;
+
+// Typed from 00623430
+pub fn construct_listener(e: &mut Engine, this: Ptr) -> Ptr {
+    typed_call!(FAMILY, 0x0062_34b0, construct_listener_base(e, this));
+    e.mem.set_u32(this.addr(), LISTENER_VTABLE);
+    let member = Ptr::new(this.addr().wrapping_add(4));
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(e, member)
+    );
+    e.mem.set_u32(LISTENER_WORD, this.addr());
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0047_0470,
+        crate::scene::containers::list_clear(e, member)
+    );
+    this
+}
+// Typed from 006234b0
+pub fn construct_listener_base(e: &mut Engine, this: Ptr) -> Ptr {
+    typed_call!(FAMILY, 0x0062_3570, contact_listener_construct(e, this));
+    e.mem.set_u32(this.addr(), LISTENER_BASE_VTABLE);
+    this
+}
+// Typed from 006234d0
+pub fn destroy_listener_base(e: &mut Engine, this: Ptr) {
+    e.mem.set_u32(this.addr(), LISTENER_BASE_VTABLE);
+    typed_call!(FAMILY, 0x0062_34f0, destroy_contact(e, this));
+}
+// Typed from 006234f0
+pub fn destroy_contact(e: &mut Engine, this: Ptr) {
+    e.mem.set_u32(this.addr(), CONTACT_LISTENER_VTABLE);
+}
+// Typed from 00624150
+pub fn construct_cell_listener(e: &mut Engine, this: Ptr) -> Ptr {
+    typed_call!(FAMILY, 0x0062_41c0, construct_cell_listener_base(e, this));
+    let second = this.addr().wrapping_add(4);
+    e.call(0x0061_f580, &args![second]);
+    e.mem.set_u32(this.addr(), 0x0104_de00);
+    e.mem.set_u32(second, 0x0104_dde4);
+    this
+}
+// Typed from 00624190
+pub fn delete_cell_listener(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+    e.call(0x0062_4230, &args![this]);
+    if flags & 1 != 0 {
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
+    }
+    this
+}
+// Typed from 006241c0
+pub fn construct_cell_listener_base(e: &mut Engine, this: Ptr) -> Ptr {
+    e.mem.set_u32(this.addr(), 0x0104_de10);
+    this
+}
+
+// Typed from 00624020
+pub fn collidable_root(e: &mut Engine, mut object: u32) -> u32 {
+    loop {
+        let parent = e.mem.u32(object + 0xc);
+        if parent == 0 {
+            return object;
+        }
+        object = parent;
+    }
+}
+
+// Typed from 006240b0
+pub fn filter_kind(e: &mut Engine, this: Ptr) -> u32 {
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_9da0,
+        crate::cell_refs::methods::ragdolldata_get_shift(e, this)
+    )
+}
+
+// Typed from 006240d0
+/// Construct the shared record base without initializing its payload.
+pub fn construct_record(e: &mut Engine, this: Ptr) -> Ptr {
+    engine_core::typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x0068_15c0,
+        engine_core::typed::leaf::same_word(e, this)
+    );
+    this
 }

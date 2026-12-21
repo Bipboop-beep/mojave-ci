@@ -1,4 +1,5 @@
 //! BSShader: beam.
+
 use super::FAMILY;
 use engine_core::prelude::*;
 

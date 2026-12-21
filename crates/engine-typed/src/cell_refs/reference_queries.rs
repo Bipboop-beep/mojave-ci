@@ -122,7 +122,16 @@ fn component_cancel_mapped_task(e: &mut Engine, map: Ptr, key: u32) {
                 engine_core::typed::leaf::word_at_0(e, guard_cell)
             );
             let manager = e.mem.u32(TASK_QUEUE);
-            e.call(0x0044_ac40, &args![manager, task, 0u32]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_ac40,
+                crate::cell_refs::queue::cancel_task(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(task),
+                    0
+                )
+            );
         }
     });
 }
@@ -140,7 +149,7 @@ super::queue::with_task_pointer(e, 0, |e, task| {
 if engine_core::typed_call!(crate::lockfree::FAMILY, 0x0090_6570, crate::lockfree::map::iterate_lip_task_map(e, crate::word_as(map), crate::word_as(iterator), crate::word_as(key), crate::word_as(task), 1u8); words map, iterator, key, task, 1u32) {
 let manager = e.mem.u32(TASK_MANAGER);
 let queued = engine_core::typed_call!(engine_core::typed::leaf::FAMILY, 0x0055_9450, engine_core::typed::leaf::word_at_0(e, task));
-e.call(0x0044_ac40, &args![manager, queued, 0u32]);
+engine_core::typed_call!(crate::cell_refs::FAMILY,0x0044_ac40,crate::cell_refs::queue::cancel_task(e,crate::word_as(manager),crate::word_as(queued),0));
 }
 });
 });
@@ -1012,7 +1021,18 @@ pub fn queued_creature_queue_models(e: &mut Engine, this: Ptr) {
             );
         } else {
             let reference = Ptr::<()>::new(e.mem.u32(this.byte_add(P_REF).addr()));
-            e.call(0x005f_9e00, &args![base_form, reference, 1u32, flag, 0u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005f_9e00,
+                crate::forms::creature::init_default_worn(
+                    e,
+                    crate::word_as(base_form),
+                    crate::word_as(reference),
+                    crate::word_as(1u32),
+                    crate::word_as(flag),
+                    crate::word_as(0u32)
+                )
+            );
         }
         let animation_data = if base_form != 0 {
             base_form + FIELD_DC
@@ -1261,7 +1281,16 @@ pub fn model_loader_cancel_reference(e: &mut Engine, this: Ptr, reference: Ptr) 
                 engine_core::typed::leaf::word_at_0(e, holder)
             );
             let manager = e.mem.u32(TASK_QUEUE);
-            e.call(0x0044_ac40, &args![manager, task, 0u32]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_ac40,
+                crate::cell_refs::queue::cancel_task(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(task),
+                    0
+                )
+            );
             let later_map =
                 Ptr::<()>::new(e.mem.u32(this.byte_add(P_REFERENCES_TO_QUEUE_MAP).addr()));
             e.vcall(later_map.addr(), SLOT, &args![reference]);
@@ -3045,7 +3074,7 @@ let half = e.mem.f64(HALF_CELL_SIZE);
 e.mem.set_f32(at + FIELD_24, crate::native::to_float(f64::from(cell_x << SHIFT) + half));
 e.mem.set_f32(at + FIELD_28, crate::native::to_float(f64::from(cell_y << SHIFT) + half));
 e.mem.set_f32(at + FIELD_2C, 0.0f32);
-e.call(0x0062_2590, &args![collision, world, at + FIELD_24, TERRAIN_FLAGS]);
+engine_core::typed_call!(crate::havok::FAMILY,0x0062_2590,crate::havok::cell_mopp::place_grid(e,crate::word_as(collision),crate::word_as(world),crate::word_as(at+FIELD_24),crate::word_as(TERRAIN_FLAGS)));
 });
 engine_core::typed_call!(crate::scene::FAMILY, 0x0040_4ee0, crate::scene::helpers::scope_leave(e, crate::word_as(guard_cell)));
 });
@@ -3683,7 +3712,7 @@ engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_4c90, crate::cell_refs
 engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0058_7670, crate::cell_refs::world_terrain::add_cell(e, crate::word_as(this), crate::word_as(cell)));
 let world_id = engine_core::typed_call!(engine_core::typed::leaf::FAMILY, 0x0084_e3a0, engine_core::typed::leaf::word_at_c(e, this));
 let save_load = e.mem.u32(SAVE_LOAD_GAME);
-let created_id = e.call(0x0086_1640, &args![save_load, world_id, x, y]).u32();
+let created_id = engine_core::typed_call!(crate::forms::FAMILY,0x0086_1640,crate::forms::save_records::take_exterior_id(e,Ptr::new(save_load),world_id,x,y));
 if created_id != 0 {
 e.vcall(cell, SLOT, &args![created_id, 1u32]);
 }

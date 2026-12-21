@@ -516,6 +516,7 @@ fn common(diff: Diff, extra: &[Input], words: Words, crt: bool, ai: bool) -> Dif
     inputs.extend_from_slice(extra);
     diff.family(&leaf::LEAVES)
         .goes_by_address(BY_ADDRESS)
+        .goes_by_address(&[0x0048_bf50])
         .goes_by_address(&[0x0047_02f0])
         .max_calls(2000)
         .inputs(&inputs)
@@ -576,6 +577,7 @@ fn actor_core_base_form_tests() {
     ))
     .on_world(&[], actor_only)
     .integer_only()
+    .goes_by_address(&[0x005f_bf20])
     .run()
     .assert_same();
     Diff::new(entry!(0x0087_f390, values::base_flag_20(Ptr<_>) -> bool))
@@ -875,6 +877,7 @@ fn actor_core_value_getters_and_setters() {
     .on_world(&[Input::Of(&AMOUNTS)], |w, case| {
         vec![w.actor, case.word(1), 0x0bad_ba5e]
     })
+    .goes_by_address(&[0x0064_8cb0])
     .run()
     .assert_same();
     Diff::new(entry!(

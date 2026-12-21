@@ -215,6 +215,7 @@ fn misc_arrays_array_operations() {
     .goes_by_address(&[
         0x004b_0460,
         0x0060_bef0,
+        0x0063_1820,
         0x0063_3c90,
         0x006e_5cc0,
         0x00ec_658f,
@@ -269,7 +270,13 @@ fn misc_arrays_array_operations() {
         misc_arrays::arrays::fn_00869870(Ptr<NiTArray>, u32, Ptr)
     ))
     .family(&misc_arrays::MISC_ARRAYS)
-    .goes_by_address(&[0x004b_0460, 0x0063_3c90, 0x006e_5cc0, 0x00ec_658f])
+    .goes_by_address(&[
+        0x004b_0460,
+        0x0063_1820,
+        0x0063_3c90,
+        0x006e_5cc0,
+        0x00ec_658f,
+    ])
     .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         world(e);

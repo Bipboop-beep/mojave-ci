@@ -981,6 +981,7 @@ fn cancel_releases_the_task_left_by_the_callback_and_scans_again() {
             });
             args![manager].to_vec()
         })
+        .goes_by_address(&[0x0044_ac40])
         .run()
         .assert_same();
     assert!(rescanned.get());

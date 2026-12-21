@@ -2734,13 +2734,11 @@ pub fn menu_option_list_add_slider_option(
     if (f64::from(fraction)) > one {
         fraction = 1.0f32;
     }
-    let option = e
-        .inline_helper()
-        .call(
-            0x007b_4650,
-            &args![this, caption, SLIDER_TEMPLATE, id, 0u32],
-        )
-        .ptr::<()>();
+    let option = engine_core::typed_call!(
+        super::FAMILY,
+        0x007b_4650,
+        super::option_list::add_option(e, this, caption, SLIDER_TEMPLATE, id, 0)
+    );
     engine_core::typed_call!(
         crate::interface::FAMILY,
         0x007b_3890,
@@ -3319,7 +3317,11 @@ pub fn start_menu_waiting_for_control_remap_button_press(e: &mut Engine, this: P
     }
     let list = this.byte_add(FIELD_114);
     let highlighted = e.vcall(list.addr(), SLOT, &args![]).u32();
-    e.call(0x007d_7aa0, &args![list, highlighted]).bool()
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007d_7aa0,
+        crate::interface::menu_lists::option_selected(e, list, Ptr::new(highlighted))
+    )
 }
 
 // Typed from 007cf7e0
@@ -3384,7 +3386,7 @@ pub fn start_menu_do_enter(e: &mut Engine, this: Ptr, _unused_1: u32, tile: Ptr)
                 0x004b_7210,
                 crate::game_update::readers::platform_swap_word(e)
             );
-            let rows = e.call(0x0073_b020, &args![manager]).i32();
+            let rows = engine_core::typed_call!(crate::interface::FAMILY,0x0073_b020,crate::interface::book::cursor_y(e,crate::word_as(manager)); registers manager).i32();
             let list_tile = e.mem.u32(this.addr() + FIELD_40);
             let position = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1440, crate::dispatch::tile::absolute_y(e, crate::word_as(list_tile)); registers list_tile).f64();
             position <= f64::from(rows)
@@ -4281,13 +4283,22 @@ pub fn update_offset(e: &mut Engine, this: Ptr, duration: f32, amplitude: f32, f
 
 // Typed from 007f7ee0
 pub fn fo_rendered_menu_on_idle(e: &mut Engine, this: Ptr) -> bool {
-    if !e.call(0x007f_af10, &args![this]).bool() {
+    if !engine_core::typed_call!(
+        super::FAMILY,
+        0x007f_af10,
+        super::rendered::on_idle(e, Ptr::new(this.addr()))
+    ) {
         return false;
     }
     let now = component_milliseconds_as_float(e);
-    e.call(
+    engine_core::typed_call!(
+        super::FAMILY,
         0x007f_8320,
-        &args![this, engine_core::x87::x87_quiet_bits(now)],
+        super::pipboy::update_knobs(
+            e,
+            this,
+            f32::from_bits(engine_core::x87::x87_quiet_bits(now))
+        )
     );
     engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -5025,7 +5036,11 @@ pub fn fo_rendered_terminal_on_idle(e: &mut Engine, this: Ptr) -> bool {
             crate::native::to_float(fade).to_bits(),
         );
     }
-    e.call(0x007f_af10, &args![this]).bool()
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x007f_af10,
+        super::rendered::on_idle(e, Ptr::new(this.addr()))
+    )
 }
 
 // Typed from 007ffaf0

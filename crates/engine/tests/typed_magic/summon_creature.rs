@@ -363,7 +363,7 @@ fn start_places_the_summon_effect() {
     // Bits: 1 the target is set (the body runs), 2 the summoned creature is set, 4 cached.
     let words: &'static [u32] = &[0, 1, 2, 3, 4, 5, 6, 7];
     Diff::new(entry!(0x0082_87e0, summon::summon_start(Ptr)))
-        .family(&magic::MAGIC)
+        .family_with_doubles(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .goes_by_address(&[
             0x0043_0830,

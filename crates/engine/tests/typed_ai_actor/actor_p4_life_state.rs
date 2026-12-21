@@ -976,6 +976,8 @@ fn actor_p4_life_state_collision_sound() {
         0x008a_cff0,
         actor_life_state::play_collision_sound(Ptr<_>, u32, u32, u32, Ptr<_>, u32, u32)
     ))
+    .goes_by_address(&[0x0062_40d0])
+    .goes_by_address(&[0x0062_05a0])
     .goes_by_address(&[0x0083_7520])
     .on_world(
         &[1, 3, 5, 13],

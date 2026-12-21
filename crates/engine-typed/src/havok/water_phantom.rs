@@ -12,9 +12,6 @@ const SCOPE_WORD: u32 = 0x2b4;
 /// The shape-type value (at `+0xC` of the first word of the list entry) that
 /// `castRayWithCollector` accepts.
 const ACCEPTED_SHAPE_KIND: u32 = 0x1b;
-/// Reads the hit flag out of the ray-cast result buffer (`00632c60`, `this` = the 0x4C-byte
-/// result block, one argument: the address of the byte the cast wrote).
-const RESULT_FLAG_ADDRESS: u32 = 0x0063_2c60;
 /// Size of the ray-cast result block `castRayWithCollector` builds.
 const RAY_RESULT_SIZE: u32 = 0x4c;
 
@@ -84,7 +81,16 @@ pub fn cast_ray_with_collector(e: &mut Engine, _this: u32, first: u32, other: u3
                         e.mem.set_u32(block.addr() + 0x20, 0xffff_ffff);
                         e.mem.set_u32(block.addr() + 0x40, 0);
                         e.vcall(shape, 0x20, &args![flag, first, block]);
-                        let hit = e.call(RESULT_FLAG_ADDRESS, &args![block, flag]).u32();
+                        let hit = engine_core::typed_call!(
+                            crate::env::FAMILY,
+                            0x0063_2c60,
+                            crate::env::cast::ray_hit(
+                                e,
+                                crate::word_as(block),
+                                crate::word_as(flag)
+                            )
+                        )
+                        .addr();
                         if e.mem.u8(hit) != 0 {
                             e.vcall(collector, 0, &args![other, block]);
                         }

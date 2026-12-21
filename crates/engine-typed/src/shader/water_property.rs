@@ -36,7 +36,6 @@ const NODE_POOL_LOCK_COUNT: u32 = 0x011c_5f84;
 
 const NODE_POOL_FREE_LIST: u32 = 0x011c_5f58;
 
-const NODE_POOL_REFILL: u32 = 0x0043_a080;
 #[allow(clippy::too_many_arguments)]
 fn pass_for(w: u8, f: bool, d: u8, l: u8, g: u8, a: u8, b: u8, c: u8) -> u32 {
     let z = u32::from(c == 0);
@@ -398,7 +397,11 @@ pub fn copy_members(e: &mut Engine, this: Ptr, clone: u32, process: u32) {
         );
         let mut node = e.mem.u32(NODE_POOL_FREE_LIST);
         if node == 0 {
-            e.call(NODE_POOL_REFILL, &args![]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0043a080,
+                crate::forms::forms_016::refill(e)
+            );
             node = e.mem.u32(NODE_POOL_FREE_LIST);
         }
         let next = e.mem.u32(node);

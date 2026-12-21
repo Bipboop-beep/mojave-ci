@@ -51,7 +51,7 @@ pub fn fn_0062a3b0(e: &mut Engine, this: Ptr, layer: i32, source: Ptr) {
     let shift = e.call(SHIFT_OF, &args![base.wrapping_add(0x70)]).u32();
     let bit = e.call(SHIFT_LEFT_64, &args![1u64, shift]).u64();
     let mask = bit | u64::from(BASE_MASK);
-    fn_0062a430(e, layer, mask as u32, (mask >> 32) as u32);
+    e.call(0x0062_a430, &args![layer, mask as u32, (mask >> 32) as u32]);
 }
 
 // Translated from 0062a480 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -67,7 +67,7 @@ pub fn fn_0062a480(e: &mut Engine, this: Ptr) -> Ptr {
 /// Unnamed in the engine map. `fastcall`: `0062a480`, then the vtable `0104e228`. Answers
 /// `this`.
 pub fn fn_0062a460(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_0062a480(e, this);
+    e.call(0x0062_a480, &args![this]);
     e.mem.set_u32(this.addr(), DERIVED_VTABLE);
     this
 }

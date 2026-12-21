@@ -53,8 +53,6 @@ const MODEL_MAP_VTABLE: u32 = 0x0106_6434;
 const MODEL_MAP_BASE_VTABLE: u32 = 0x0106_64c4;
 /// The bucket count of the model map and of the background-loaded tree map.
 const BUCKETS: u32 = 0x25;
-/// `NiTMapBase::RemoveAll` and `RemoveAt`, and the Ni allocator the bucket table comes from.
-const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 
 /// A `LockFreeMap`'s slots.
 const SLOT_FIND: u32 = 0x08;
@@ -560,7 +558,11 @@ pub fn clear_models(e: &mut Engine, only_unreferenced: u8) {
             }
         }
         let map = model_map(e);
-        e.call(MAP_REMOVE_ALL, &args![map]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0043_8af0,
+            crate::forms::shared_queries::clear_buckets(e, crate::word_as(map))
+        );
         let map = model_map(e);
         if !map.is_null() {
             e.vcall(map.addr(), 0, &args![1u32]);
@@ -919,7 +921,11 @@ pub fn construct_model_map_base(
 /// The model map's destructor (`thiscall(this)`).
 pub fn destruct_model_map(e: &mut Engine, this: Ptr<ModelMap>) {
     e.set(this, ModelMap::vtable, MODEL_MAP_VTABLE);
-    e.call(MAP_REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(
         FAMILY,
         0x0066_6020,

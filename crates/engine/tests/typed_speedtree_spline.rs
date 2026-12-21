@@ -1206,6 +1206,7 @@ fn spline_cache_constructs_copies_and_drops_objects() {
         args![e.mem.alloc(0x84), text].to_vec()
     })
     .max_calls(20000)
+    .goes_by_address(&[0x0065_d3a0])
     .goes_by_address(&[0x00aa_7830])
     .goes_by_address(&[0x0065_d3a0])
     .run()

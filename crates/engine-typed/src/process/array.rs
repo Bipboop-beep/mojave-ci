@@ -7,6 +7,7 @@
 
 use super::FAMILY;
 use engine_core::ptr::Ptr;
+use engine_core::typed::leaf;
 use engine_core::{typed_call, Engine};
 
 /// The three tables of four words: the levels' heads, tails and update cursors.
@@ -191,4 +192,52 @@ pub fn correct_cursors(e: &mut Engine, this: Ptr) {
 pub fn remove_actor(e: &mut Engine, this: Ptr, actor: u32, level: i32) {
     let index = find(e, this, actor, level);
     remove_at(e, this, index);
+}
+
+// Typed from 0096a970
+/// Appends an actor to a process level, moving the next level's first element when space is needed.
+pub fn process_array_add_actor(e: &mut Engine, this: Ptr, actor: u32, level: i32) {
+    if level != -1 {
+        let next = level.wrapping_add(1);
+        if level < 3 {
+            let end_plus_one = tail(e, this.addr(), level).wrapping_add(1);
+            let next_head = head(e, this.addr(), next);
+            if end_plus_one > next_head {
+                let element = typed_call!(
+                    leaf::FAMILY,
+                    0x0087_7a30,
+                    leaf::array_element(e, this, next_head)
+                );
+                let moved = e.mem.u32(element);
+                typed_call!(
+                    FAMILY,
+                    0x0096_a970,
+                    process_array_add_actor(e, this, moved, next)
+                );
+                let new_head = tail(e, this.addr(), level).wrapping_add(1);
+                e.mem.set_u32(slot(this.addr(), HEADS, next), new_head);
+            }
+        }
+        let end = tail(e, this.addr(), level);
+        e.with_stack(4, |e, value| {
+            e.mem.set_u32(value.addr(), actor);
+            typed_call!(FAMILY, 0x0096_ae90, set_element(e, this, end, value));
+        });
+        let end = tail(e, this.addr(), level).wrapping_add(1);
+        e.mem.set_u32(slot(this.addr(), TAILS, level), end);
+        let count = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0065_8930,
+            crate::dispatch::scene::array_size(e, this); registers this
+        )
+        .u32();
+        if tail(e, this.addr(), level) >= count {
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0096_aca0,
+                crate::ai::process_tasks::processarray_invoke_element_count(e, this, 100i32); inline
+            );
+        }
+    }
+    correct_cursors(e, this);
 }

@@ -330,7 +330,8 @@ fn a_body_gets_the_explosions_impulse() {
         let _ = VECTOR_MULTIPLY;
         e.register_double(VECTOR_MULTIPLY, ok);
         e.register_double(HKP_ENTITY_ACTIVATE, ok);
-        let motion = object(e, &[(0x4c, 0x0300_004c)]);
+        let motion = object(e, &[(0x4c, 0x0300_004c),
+    ]);
         e.register_double(HKP_ENTITY_MOTION, move |_, _| ret(motion));
         e.register_double(0x0300_004c, ok);
         let body = object(e, &[]);

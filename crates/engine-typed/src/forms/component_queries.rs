@@ -921,7 +921,7 @@ fn component_clear_stage_items(e: &mut Engine, this: Ptr) {
     }
 }
 
-fn component_change_flags_have(e: &mut Engine, buffer: Ptr, mask: u32) -> bool {
+pub(super) fn component_change_flags_have(e: &mut Engine, buffer: Ptr, mask: u32) -> bool {
     const FRAME_BYTES: u32 = 4;
     const MASK: u32 = 0xff;
     e.with_stack(FRAME_BYTES, |e, local| {
@@ -1883,7 +1883,7 @@ pub fn tes_spell_list_copy_component(e: &mut Engine, this: Ptr, other: u32) {
     if source == 0 {
         return;
     }
-    e.inline_helper().call(0x0048_d0f0, &args![this]);
+    engine_core::typed_call!(crate::forms::FAMILY,0x0048_d0f0,crate::forms::spell_lists::clear(e,crate::word_as(this)); inline);
     let from = e.call(0x0071_7e50, &args![source]).u32();
     let to = e.call(0x0071_7e50, &args![this]).u32();
     component_copy_items(e, from, to);
@@ -2146,7 +2146,11 @@ pub fn item_change_get_item_health(e: &mut Engine, this: Ptr, as_percent: bool) 
     const HUNDRED_FLOAT: u32 = 0x0101_6410;
     const HUNDRED_DOUBLE: u32 = 0x0101_7a40;
     let form = (Ptr::<()>::new(e.mem.u32(this.byte_add(P_CONTAINER_OBJ).addr()))).addr();
-    let health_form = e.call(0x0048_72e0, &args![form]).u32();
+    let health_form = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_72e0,
+        crate::forms::record_loaders::health_component(e, crate::word_as(form))
+    );
     if health_form == 0 {
         return e.mem.f32(MINUS_ONE_FLOAT);
     }
@@ -2851,7 +2855,11 @@ pub fn tes_ammo_save(e: &mut Engine, this: Ptr) {
             crate::word_as(RECORD_5)
         )
     );
-    e.call(0x0048_cca0, &args![base + FIELD_9C]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cca0,
+        crate::forms::record_loaders::save_script(e, crate::word_as(base + FIELD_9C))
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0047_7f20,
@@ -3373,7 +3381,15 @@ pub fn tes_object_acti_init_item(e: &mut Engine, this: Ptr) {
             crate::word_as(this)
         )
     );
-    e.call(0x0048_aa80, &args![base + FIELD_3C, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_aa80,
+        crate::forms::texture_swaps::resolve(
+            e,
+            crate::word_as(base + FIELD_3C),
+            crate::word_as(this)
+        )
+    );
     e.with_stack(FRAME_BYTES, |e, id_at| {
         for (offset, target, message) in [
             (FIELD_74, TARGET, MESSAGE),
@@ -3747,7 +3763,15 @@ pub fn tes_object_book_init_item(e: &mut Engine, this: Ptr) {
                 crate::word_as(this)
             )
         );
-        e.call(0x0048_aa80, &args![base + FIELD_3C, this]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_aa80,
+            crate::forms::texture_swaps::resolve(
+                e,
+                crate::word_as(base + FIELD_3C),
+                crate::word_as(this)
+            )
+        );
         e.call(0x0047_b6a0, &args![base + FIELD_B4, this]);
     };
     if e.mem.i8(base + FIELD_C1) != (-1) {
@@ -3819,7 +3843,11 @@ pub fn tes_object_book_save(e: &mut Engine, this: Ptr) {
         )
     );
     {
-        e.call(0x0048_cca0, &args![base + FIELD_68]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_cca0,
+            crate::forms::record_loaders::save_script(e, crate::word_as(base + FIELD_68))
+        );
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0047_bd70,
@@ -4026,13 +4054,21 @@ pub fn tes_object_clot_save(e: &mut Engine, this: Ptr) {
             0x0048_7010,
             crate::forms::methods::tes_full_name_save(e, crate::word_as(base + FIELD_30))
         );
-        e.call(0x0048_cca0, &args![base + FIELD_3C]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_cca0,
+            crate::forms::record_loaders::save_script(e, crate::word_as(base + FIELD_3C))
+        );
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0047_bd70,
             crate::forms::methods::tes_enchantable_form_save(e, crate::word_as(base + FIELD_48))
         );
-        e.call(0x0048_0610, &args![base + FIELD_68]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_0610,
+            crate::forms::biped::save_biped(e, crate::word_as(base + FIELD_68))
+        );
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0047_7f20,
@@ -4105,7 +4141,15 @@ pub fn tes_object_cont_init_item(e: &mut Engine, this: Ptr) {
             crate::word_as(this)
         )
     );
-    e.call(0x0048_aa80, &args![base + FIELD_48, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_aa80,
+        crate::forms::texture_swaps::resolve(
+            e,
+            crate::word_as(base + FIELD_48),
+            crate::word_as(this)
+        )
+    );
     component_resolve_sound(e, this, ARGUMENT, MISSING_OPEN_SOUND);
     component_resolve_sound(e, this, ARGUMENT_2, MISSING_OPEN_SOUND);
     component_resolve_sound(e, this, ARGUMENT_3, MISSING_LOOPING_SOUND);
@@ -5656,7 +5700,11 @@ pub fn tes_form_invoke_rank_list(e: &mut Engine, this: Ptr) {
         0x0048_7010,
         crate::forms::methods::tes_full_name_save(e, crate::word_as(base + FIELD_18))
     );
-    e.call(0x0048_bb70, &args![base + FIELD_24]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_bb70,
+        crate::forms::reactions::save_records(e, Ptr::new(base + FIELD_24))
+    );
     if (engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0040_1500,
@@ -7349,7 +7397,11 @@ pub fn tessaveloadgame_test_section_enter(e: &mut Engine, this: Ptr, form: Ptr) 
         crate::dispatch::refs::nothing_2(e, crate::word_as(this), 1u32)
     );
     engine_core::typed_call!(crate::forms::FAMILY, 0x0046_a010, crate::forms::methods::tesdatahandler_clear_offset(e, crate::word_as(form), 1u8); words form, 1u32);
-    e.call(0x0085_ac30, &args![this, form, flags]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0085_ac30,
+        super::initial_data::load_initial(e, this, form, flags)
+    );
     e.vcall(form.addr(), SLOT, &args![flags, 0u32]);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -7435,8 +7487,7 @@ pub fn tessaveloadgame_test_section_enter(e: &mut Engine, this: Ptr, form: Ptr) 
     let queued = e.mem.u32(this.byte_add(M_I_QUEUED_REMOVE_CHANGES).addr());
     if queued != 0 {
         let changes = Ptr::<()>::new(e.mem.u32(this.addr()));
-        e.inline_helper()
-            .call(0x0085_5150, &args![changes, form, queued]);
+        engine_core::typed_call!(super::FAMILY,0x0085_5150,super::save_maps::clear_flags(e,changes, form, queued);inline);
         e.mem
             .set_u32(this.byte_add(M_I_QUEUED_REMOVE_CHANGES).addr(), 0);
     }

@@ -258,7 +258,7 @@ fn tree_families_but_havok(d: Diff) -> Diff {
         .family(&facegen::FACEGEN)
         .family(&magic::MAGIC)
         .family(&draw_f::DRAW_F)
-        .goes_by_address(&[0x0063_3ba0])
+        .goes_by_address(&[0x0063_1820, 0x0063_3ba0])
         .goes_by_address(&[0x00ec_6da0, 0x0043_b1d0])
         .family(&leaf::LEAVES)
         // The cast inside `NiDynamicCast`. (`atan2`'s translation calls its dispatcher, `00ed60eb`, by

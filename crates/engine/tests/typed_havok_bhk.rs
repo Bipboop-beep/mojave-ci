@@ -3660,7 +3660,6 @@ mod blend_controller_area {
     const FORCE_CONTROLLER_RTTI: u32 = 0x0126_83f4;
     const PHYSICS_OBJECT_RTTI: u32 = 0x0120_43f8;
     const NODE_RTTI: u32 = 0x011f_4428;
-    const SET_MOTION_FLAGS: u32 = 0x0062_6cb0;
     const READ_OBJECT_FLAGS: u32 = 0x0043_b4f0;
     const POINT_SCALE: u32 = 0x0045_bb20;
     const VECTOR_FROM_POINT: u32 = 0x004a_3e00;
@@ -4366,6 +4365,9 @@ mod blend_controller_area {
         e.mem.set_u32(object + 0x1c, collision);
         e.mem.set_u32(collision, COLLISION_VTABLE);
         e.mem.set_u32(collision + 0x10, world);
+        let world_vtable = e.mem.alloc(0xc8);
+        e.mem.set_u32(world_vtable + 0xc4, 0x7000_00c4);
+        e.mem.set_u32(world, world_vtable);
         e.mem.set_u32(world + 8, body);
         e.mem.set_u32(body + 0x2c, class << 8);
         e.mem.set_f32(collision + 0x18, 0.5);
@@ -4428,6 +4430,7 @@ mod blend_controller_area {
     #[test]
     fn get_up_keys_two_gains_and_starts_the_controller() {
         Diff::new(entry!(0x00c9_b470, blend_controller::fn_00c9b470(Ptr, f32)))
+            .goes_by_address(&[0x004a_e700])
             .hk()
             .goes_by_address(&[0x0040_1050])
             .inputs(&[Input::Of(&[0, 1])])
@@ -4437,7 +4440,8 @@ mod blend_controller_area {
                 heap_doubles(e);
                 e.register(VECTOR_CONSTRUCTOR_ITERATOR, nothing);
                 let scene = blend_scene(e, 3);
-                e.register(SET_MOTION_FLAGS, nothing);
+                e.register(0x004a_e700, nothing);
+                e.register(0x7000_00c4, nothing);
                 let mut gains = vec![0.0f32; 8];
                 gains[3] = if c.word(0) == 0 { 0.75 } else { -0.5 };
                 put_floats(e, GET_UP_GAINS, &gains);
@@ -4492,6 +4496,7 @@ mod blend_controller_area {
     #[test]
     fn node_get_up_refreshes_the_body_under_the_first_grandchild() {
         Diff::new(entry!(0x00c9_bdf0, blend_controller::fn_00c9bdf0(Ptr, f32)))
+            .goes_by_address(&[0x004a_e700])
             .hk()
             .goes_by_address(&[0x004a_e750, 0x0044_ddc0])
             .goes_by_address(&[0x0043_b4f0])
@@ -4501,7 +4506,8 @@ mod blend_controller_area {
                     e.mem.set_u32(a[1], 5);
                     a[1].into_ret()
                 });
-                e.register(SET_MOTION_FLAGS, nothing);
+                e.register(0x004a_e700, nothing);
+                e.register(0x7000_00c4, nothing);
                 e.register(NODE_RTTI_GETTER, |_, _| NODE_RTTI.into_ret());
                 e.register(NODE_IS, |_, a| a[0].into_ret());
                 e.register(BODY_SLOT_E4, nothing);
@@ -4514,7 +4520,11 @@ mod blend_controller_area {
                     .into_ret()
                 });
                 put_vtable_at(e, NODE_VTABLE, &[(0x8, NODE_RTTI_GETTER), (0xc, NODE_IS)]);
-                put_vtable_at(e, PHYSICS_BODY_VTABLE, &[(0xe4, BODY_SLOT_E4)]);
+                put_vtable_at(
+                    e,
+                    PHYSICS_BODY_VTABLE,
+                    &[(0xe4, BODY_SLOT_E4), (0xc4, 0x7000_00c4)],
+                );
                 e.map(PHYSICS_OBJECT, 0x20);
                 let body = e.mem.alloc(0x40);
                 e.mem.set_u32(body, PHYSICS_BODY_VTABLE);

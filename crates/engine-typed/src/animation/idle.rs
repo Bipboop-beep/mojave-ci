@@ -18,11 +18,6 @@ use engine_core::{args, typed_call, Engine};
 /// The idle's vtable and the `NiRefObject` count its constructor and destructor keep, the
 /// pointer helpers of the KF model and the vector of add-on objects, and the two-byte strings.
 const VTABLE_ANIM_IDLE: u32 = 0x0101_dcd8;
-/// `NiPointer`'s constructor from a pointer (`00633c90`, this family's) and set (`0066b0d0`,
-/// the scene family's).
-/// `BSFixedString`'s constructor, destructor and format (`004037b0`, `004037d0`, `00406f60`),
-/// the `"Meshes\\%s"` format and the folder name.
-const STRING_FORMAT: u32 = 0x0040_6f60;
 const STRING_LOCAL_SIZE: u32 = 8;
 const PATH_FORMAT: u32 = 0x0101_dcc4;
 const MESHES_FOLDER: u32 = 0x0101_dccc;
@@ -138,10 +133,7 @@ pub fn anim_idle_constructor(
                 &args![],
             )
             .u32();
-        e.call(
-            STRING_FORMAT,
-            &args![path, PATH_FORMAT, MESHES_FOLDER, name],
-        );
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![path, PATH_FORMAT, MESHES_FOLDER, name]); words path, PATH_FORMAT, MESHES_FOLDER, name);
         let loader = e.global::<u32>(0x011c_3b3c);
         let text = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, path.addr()));
         if load_kf == 0 {

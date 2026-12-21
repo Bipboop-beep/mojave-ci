@@ -13,10 +13,6 @@ use engine_core::{args, typed_call, Engine};
 
 /// Size of the stack buffer the editor ID commands parse their text into.
 const TEXT_BUFFER_SIZE: u32 = 0x200;
-/// `cdecl` (unnamed; `list head, quest, flag, 0, 0`): fills the list head
-/// with the entries of the player's quest log; `quest` (0 for all quests)
-/// restricts them to one quest.
-const QUEST_LOG_FILL_LIST: u32 = 0x0060_d8f0;
 /// `thiscall` (unnamed): the first result of `004b1190` applied to the word
 /// at `+0` of a date, an index into the table of string objects at
 /// [`MONTH_TABLE`].
@@ -95,7 +91,6 @@ const GET_OPEN_STATE_CONDITION: u32 = 0x005a_1c30;
 const PLAYER_SELECT_BOOK: u32 = 0x0094_c950;
 /// `TESCreature::InitDefaultWorn` (Xbox PDB), `thiscall` on the creature
 /// form (`actor, 1, 1, 1`).
-const INIT_DEFAULT_WORN: u32 = 0x005f_9e00;
 /// `thiscall` on the NPC form (unnamed, the unit; `actor, value, 1`).
 const NPC_REFRESH_WORN: u32 = 0x0060_6540;
 
@@ -166,7 +161,7 @@ const MATRIX_SIZE: u32 = 0x24;
 const POSITION_REQUEST_SIZE: u32 = 0x34;
 
 /// What the two quest log commands do once their arguments are parsed:
-/// fills a list head with `QUEST_LOG_FILL_LIST(list, quest, flag, 0, 0)`
+/// fills a list head with `fill_quest_log(list, quest, flag, 0, 0)`
 /// and prints, for each entry, a separator line, the entry's date ("%d of
 /// %s, %d"), the name at `+0x30` of the dword at `+0x6c` of the entry and
 /// the entry's text (copied into a 0x104-byte buffer, at most 0x103 bytes).
@@ -178,7 +173,18 @@ fn print_quest_log(e: &mut Engine, quest: u32, flag: u32) {
                 0x0096_a2d0,
                 crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(list))
             );
-            e.call(QUEST_LOG_FILL_LIST, &args![list, quest, flag, 0u32, 0u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0060_d8f0,
+                crate::forms::quest_log::fill_quest_log(
+                    e,
+                    list,
+                    quest,
+                    crate::word_as(flag),
+                    0u8,
+                    0u8
+                )
+            );
             let mut node = list.addr();
             while node != 0 {
                 let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
@@ -1570,7 +1576,18 @@ pub fn fn_005cd650(e: &mut Engine, a: ScriptArgs) -> bool {
     }
     if e.vcall(actor, 0x21c, &args![]).bool() {
         let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, actor));
-        e.call(INIT_DEFAULT_WORN, &args![form, actor, 1u32, 1u32, 1u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_9e00,
+            crate::forms::creature::init_default_worn(
+                e,
+                crate::word_as(form),
+                crate::word_as(actor),
+                crate::word_as(1u32),
+                crate::word_as(1u32),
+                crate::word_as(1u32)
+            )
+        );
     } else {
         let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, actor));
         let value = e.vcall(actor, 0x1e8, &args![]).u32();

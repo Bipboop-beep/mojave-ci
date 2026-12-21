@@ -13,7 +13,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 const MAP_GET_AT: u32 = 0x00a5_3c30;
 const LIST_REMOVE_ALL: u32 = 0x004e_d900;
-const POOL_REFILL: u32 = 0x0043_a080;
 
 const OUTER_TABLE_GLOBAL: u32 = 0x0126_f550;
 const DEPTH_FORMATS_GLOBAL: u32 = 0x011b_f140;
@@ -120,7 +119,11 @@ fn take_list_item(e: &mut Engine) -> u32 {
     );
     let mut item = e.mem.u32(NODE_POOL_FREE_LIST);
     if item == 0 {
-        e.call(POOL_REFILL, &args![]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0043a080,
+            crate::forms::forms_016::refill(e)
+        );
         item = e.mem.u32(NODE_POOL_FREE_LIST);
     }
     let next = e.mem.u32(item);

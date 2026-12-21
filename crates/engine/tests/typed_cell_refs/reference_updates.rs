@@ -1726,6 +1726,7 @@ fn test_string_copy_into_paths() {
     Diff::new(entry!(0x004d_5ad0, reference_updates::test_string_copy_into(Ptr) -> bool))
         .family(&CELL_REFS)
         .family(&LEAVES)
+        .goes_by_address(&[0x0040_6f60])
         .with_paths(
             &[
                 &[

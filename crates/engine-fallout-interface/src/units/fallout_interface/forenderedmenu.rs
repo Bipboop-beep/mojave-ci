@@ -898,7 +898,7 @@ fn menu_draw_in(e: &mut Engine, this: Ptr<FORenderedMenu>, first: u32, second: u
             let root = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x14));
             e.call(SET_APP_CULLED_00450F90, &args![root, 0u32]);
         }
-        fn_007fc790(e, this);
+        e.inline_helper().call(0x007f_c790, &args![this]);
         e.call(CULLER_00C4F270, &args![culler, 1u32]);
         let root = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x14));
         let scene_camera = e.call(GETTER_006629F0, &args![scene]).u32();
@@ -914,7 +914,7 @@ fn menu_draw_in(e: &mut Engine, this: Ptr<FORenderedMenu>, first: u32, second: u
         let scene_camera = e.call(GETTER_006629F0, &args![scene]).u32();
         e.call(RENDER_00B6C0D0, &args![scene_camera, accumulator, 0u32]);
         e.call(CULLER_00C4F2D0, &args![culler]);
-        fn_007fc8d0(e, this);
+        e.inline_helper().call(0x007f_c8d0, &args![this]);
         e.call(CULLER_SET_ACCUMULATOR_004A0FD0, &args![culler, 0u32]);
         if base != e.call(INTERFACE_GET_PIPBOY, &[]).u32() {
             let root = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x14));

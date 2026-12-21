@@ -28,6 +28,16 @@ use engine_typed::facegen::{self, model};
 /// Natives outside this module this file's typed code reaches with `typed_call!`; their own
 /// differential tests run them.
 const BATCH_NATIVES: &[u32] = &[
+    0x0065_d660,
+    0x0065_d560,
+    0x0065_d460,
+    0x0065_d330,
+    0x0065_d240,
+    0x0065_d1c0,
+    0x0065_d2b0,
+    0x0065_d3e0,
+    0x0065_d4e0,
+    0x0065_d5e0,
     0x00a6_7050,
     0x00a7_b440,
     0x0040_6ce0,
@@ -343,11 +353,6 @@ fn world(e: &mut Engine) {
     mark!(e, 0x0065_c750, 0, 0x0c75_0000);
     mark!(e, 0x0065_c6a0, 0, 0);
     mark!(e, 0x0065_c7c0, 0, 1);
-    e.register(0x0065_d3a0, |e, a| {
-        put(e, a[0].wrapping_add(4), a[1]);
-        ret(a[0])
-    });
-    mark!(e, 0x0065_cfb0, 4, 0);
     mark!(e, 0x0065_d1c0, 8, 0x0065_d1c0);
     mark!(e, 0x0065_d2b0, 8, 0x0065_d2b0);
     mark!(e, 0x0065_d3e0, 8, 0x0065_d3e0);
@@ -443,16 +448,6 @@ fn world(e: &mut Engine) {
     e.register(0x0045_34f0, |e, a| {
         e.mem.set_u32(STRIDED_CHECKED, a[1]);
         ret(0)
-    });
-    e.register(0x0065_dae0, |e, a| {
-        let at = get(e, a[0]);
-        put(e, a[0], at.wrapping_add(6));
-        ret(a[0])
-    });
-    e.register(0x0065_db40, |e, a| {
-        let at = get(e, a[0]);
-        put(e, a[0], at.wrapping_add(0x18));
-        ret(a[0])
     });
     e.register(0x0065_a970, |e, a| {
         put(e, a[2].wrapping_add(0x60), a[1]);
@@ -1294,7 +1289,11 @@ fn facegen_model_strided_and_iterators() {
     .setup(|e, case: &Case| {
         world(e);
         let this = block(e, 8);
-        e.mem.set_u32(this, 0x0300_0400);
+        let proxy = block(e, 4);
+        let owner = block(e, 0x18);
+        e.mem.set_u32(owner + 0x10, 0x61);
+        e.mem.set_u32(proxy, owner);
+        e.mem.set_u32(this, proxy);
         e.mem.set_u32(this + 4, 0x55);
         let result = if case.word(0) == 1 { this } else { block(e, 8) };
         vec![this, result, case.word(1)]

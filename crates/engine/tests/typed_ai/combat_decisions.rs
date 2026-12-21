@@ -4664,6 +4664,7 @@ fn decision_load_combat_procedure() {
         0x0098_23c0,
         combat_decisions::load_combat_procedure(Ptr, Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0099_6f10])
     .goes_by_address(DECISION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5091,6 +5092,7 @@ fn decision_combat_manager_init_load_game() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_init_load_game_moves_resolved_keys_into_a_new_map(e))
+    .goes_by_address(&[0x0043_8af0, 0x0098_e990])
     .run()
     .assert_same();
 }
@@ -5159,7 +5161,7 @@ fn decision_check_explosion() {
     Diff::new(
         entry!(0x0099_2720, combat_decisions::check_explosion(Ptr, Ptr, Ptr, Ptr, f32) -> bool),
     )
-    .goes_by_address(&[0x0047_7900])
+    .goes_by_address(&[0x0047_7900, 0x0064_79a0])
     .goes_by_address(DECISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])

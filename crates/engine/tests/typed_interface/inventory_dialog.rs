@@ -742,6 +742,7 @@ const ZERO: u32 = 0x0101_2060;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const ZOOM_PERCENT: u32 = 0x011a_008c;
 const INTERACTION_CALLS: &[u32] = &[
+    STRING_FORMAT,
     TEXT_DATA_CONSTRUCT,
     TOPIC_CONSTRUCT,
     LIST_ITEM_TILE,
@@ -4657,6 +4658,7 @@ fn interaction_container_menu_play_reactivity_bark() {
         2 => prepare_a_reactivity_bark_with_a_voice_file_takes_the_actor_sound(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0061_a720])
     .run()
     .assert_same();
 }
@@ -4867,6 +4869,7 @@ fn interaction_computers_menu_animating_text_manager_update() {
         1 => prepare_update_spreads_the_typing_sounds_of_a_prompt_line(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[ANIMATING_TEXT_UPDATE])
     .goes_by_address(&[0x00ad_8830, 0x00ae_5680, 0x00ad_8870])
     .run()
     .assert_same();
@@ -4917,7 +4920,7 @@ fn interaction_dialog_menu_load_next_screen() {
         0x0076_2ff0,
         inventory_dialog::dialog_menu_load_next_screen(Ptr<DialogMenu>, u8) -> u32
     ))
-    .goes_by_address(&[0x0090_5820])
+    .goes_by_address(&[0x0090_5820, NEXT_DIALOG_INFO])
     .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])

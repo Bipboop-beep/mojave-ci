@@ -642,7 +642,7 @@ pub fn bgs_talking_activator_get_radio_stations_in_range_of_ref(
                     if in_range {
                         e.call(LIST_ADD, &args![stations, station_slot]);
                         if !distances.is_null() {
-                            fn_004ff980(e, distances, distance);
+                            e.call(0x004f_f980, &args![distances, distance]);
                         }
                     }
                 }

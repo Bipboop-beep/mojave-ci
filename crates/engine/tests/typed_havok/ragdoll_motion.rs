@@ -5898,6 +5898,7 @@ fn motion_tree_mass_centre() {
         0x00c8_e940,
         ragdoll_motion::tree_mass_centre(Ptr, Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0062_ab20])
     .goes_by_address(MOTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -6430,6 +6431,7 @@ fn motion_load_binary() {
         0x00c8_ea30,
         ragdoll_motion::load_binary(Ptr<BhkRigidBody>, u32)
     ))
+    .goes_by_address(&[0x0062_ab20])
     .goes_by_address(&[0x00c9_d4f0])
     .goes_by_address(MOTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
@@ -6510,6 +6512,7 @@ fn motion_accumulate_mass_centre() {
         0x00c8_e800,
         ragdoll_motion::accumulate_mass_centre(Ptr, Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0062_ab20])
     .goes_by_address(MOTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])

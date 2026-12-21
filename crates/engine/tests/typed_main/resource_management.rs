@@ -268,6 +268,8 @@ const WEATHER_BYTE: u32 = 0x0063_dd50;
 const WORD_GETTER_0044EDB0: u32 = 0x0044_edb0;
 const WORLD_GET_TERRAIN_MANAGER: u32 = 0x0058_6170;
 pub(super) const RESOURCES_CALLS: &[u32] = &[
+    AUDIO_ELAPSED_TIME,
+    WEATHER_BYTE,
     0x0040_1000,
     0x0040_1020,
     0x0040_1170,
@@ -4301,6 +4303,7 @@ fn resources_delete_file_maps() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_deleting_the_file_maps_and_the_destructor(e))
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -4569,6 +4572,7 @@ fn resources_finish_form_entry() {
         4 => prepare_finishing_an_entry(e, 4),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x005f_9e00])
     .run()
     .assert_same();
 }

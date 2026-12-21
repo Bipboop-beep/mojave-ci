@@ -2658,6 +2658,7 @@ mod weaponobject_strip_transforms {
             0x00c8_92c0,
             weaponobject_strip_transforms::weapon_object_init(u32, u32, u32, u32, u32, u32)
         ))
+        .goes_by_address(&[0x0062_bc90])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])

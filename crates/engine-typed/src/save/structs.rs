@@ -230,14 +230,22 @@ pub fn fn_00854ce0(e: &mut Engine, this: Ptr, count: u32) -> Ptr {
 // Typed from 00854d50
 pub fn fn_00854d50(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), FORM_MAP_VTABLE);
-    e.call(0x00438af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x0085_4db0, fn_00854db0(e, this));
 }
 
 // Typed from 00854db0
 pub fn fn_00854db0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), FORM_MAP_BASE_VTABLE);
-    e.call(0x00438af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let buckets = e.mem.u32(this.addr().wrapping_add(8));
     engine_core::typed_call!(
         crate::dispatch::FAMILY,

@@ -2959,7 +2959,7 @@ fn follow_world(
     returning(e, ACTOR_IS_PATHING_COMPLETE, 0);
     stub(e, &[0x009f_0a20]);
     returning_float(e, 0x0086_7da0, 10.0);
-    returning_float(e, 0x0062_1b00, 9.9);
+    returning_float(e, 0x0062_1b00, f64::from(9.9_f32));
     returning_float(e, 0x0040_8840, 0.1);
     global_f64(e, 0x0107_0c80, 0.15);
     global_word(e, PLAYER_POINTER, 0x0aaa_0000);
@@ -11850,6 +11850,7 @@ fn actor_process_escort() {
         35 => prepare_test_high_process_process_escort_waits_for_the_special_idle_to_finish(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x005f_9e00])
     .run()
     .assert_same();
 }
@@ -12315,6 +12316,7 @@ fn actor_check_for_closed_door() {
         3 => prepare_test_fn_008e51b0_door_search_keeps_its_locals_in_the_frame(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0062_d350, 0x0062_d310, 0x0062_d4b0])
     .run()
     .assert_same();
 }
@@ -12639,6 +12641,7 @@ fn actor_process_acquire() {
         }
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x005f_9e00])
     .run()
     .assert_same();
 }
@@ -12773,6 +12776,7 @@ fn actor_process_create_follow() {
         0x008d_b4f0,
         active_process::process_create_follow(Ptr<HighProcess>, Ptr)
     ))
+    .goes_by_address(&[0x0062_1b00])
     .goes_by_address(&[0x009f_0a20])
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
@@ -13082,6 +13086,7 @@ fn actor_process_guard_wait_to_attack() {
         0x0090_2c80,
         active_process::process_guard_wait_to_attack(Ptr, u32, u32)
     ))
+    .goes_by_address(&[0x0062_1b00])
     .goes_by_address(&[0x0090_3160])
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
@@ -13504,6 +13509,7 @@ fn actor_update_process() {
         0x008f_4020,
         active_process::update_process(Ptr, Ptr, f32)
     ))
+    .goes_by_address(&[0x0062_1b00])
     .goes_by_address(&[0x0090_1550])
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)

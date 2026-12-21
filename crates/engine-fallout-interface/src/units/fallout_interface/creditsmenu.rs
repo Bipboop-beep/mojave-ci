@@ -525,7 +525,7 @@ pub fn credits_menu_create(e: &mut Engine) -> bool {
         }
         let flag = e.call(INTERFACE_FLAG_007023A0, &args![interface]).u8();
         e.call(TILE_SET_INT, &args![tile, TRAIT_0X1004, u32::from(flag)]);
-        credits_menu_init_credits_root(e, this);
+        e.inline_helper().call(0x0075_fb90, &args![this]);
         let backgrounds = credits.wrapping_add(BACKGROUNDS);
         if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, backgrounds)) != 0 {
             let total = f64::from(e.get(this, CreditsMenu::uiCreditsTotalHeight));
@@ -762,7 +762,7 @@ pub fn credits_menu_do_idle(e: &mut Engine, this: Ptr<CreditsMenu>) {
     }
     if e.global::<u8>(PAUSED_011D94FC) != 0 {
         e.set_global(PAUSED_011D94FC, 0u8);
-        credits_menu_close(e);
+        e.inline_helper().call(0x0075_f750, &[]);
     }
     if e.call(INPUT_TEST_00A23A50, &args![input, 0u32, 1u32]).u32() != 0
         || e.call(INPUT_TEST_00A24660, &args![input, 0x1cu32, 1u32])
@@ -770,7 +770,7 @@ pub fn credits_menu_do_idle(e: &mut Engine, this: Ptr<CreditsMenu>) {
             != 0
         || e.call(CHECK_MENU_BUTTON, &args![9u32, 1u32]).u32() == 2
     {
-        credits_menu_close(e);
+        e.inline_helper().call(0x0075_f750, &[]);
     }
     if scroll_root(e, this) == 0 {
         return;
@@ -828,7 +828,7 @@ pub fn credits_menu_do_idle(e: &mut Engine, this: Ptr<CreditsMenu>) {
     let reach = x87_store32(x87_add(radius, radius));
     // `FCOMPP; TEST AH,5; JP`: closes only when `reach < height`.
     if x87_m32(reach) < x87_m32(point[2]) {
-        credits_menu_close(e);
+        e.inline_helper().call(0x0075_f750, &[]);
     }
 }
 
@@ -953,14 +953,13 @@ fn credits_tag(e: &mut Engine, this: Ptr<CreditsMenu>, text: u32, font: &mut u32
             let alpha = byte_fraction(e, alpha);
             advance(e, this, 0x10);
             e.inline_helper().call(0x0076_0bd0, &args![this, text]);
-            let image = credits_menu_create_image(
-                e,
-                this,
-                text,
-                width,
-                height,
-                f32::from_bits(x87_quiet_bits(alpha)),
-            );
+            let image = e
+                .inline_helper()
+                .call(
+                    0x0076_0cf0,
+                    &args![this, text, width, height, x87_quiet_bits(alpha)],
+                )
+                .u32();
             let root = scroll_root(e, this);
             e.vcall(root, NODE_ATTACH_SLOT, &args![image, 1u32]);
             let y = e.get(this, CreditsMenu::iY).wrapping_sub(height);

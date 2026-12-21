@@ -916,9 +916,19 @@ pub fn world_pass(
         if overlay != 0 {
             e.call(0x00b9_8380, &args![0u32, 1u32]);
             let interface = e.call(0x0070_5910, &args![]).u32();
-            e.call(
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
                 0x0080_0f30,
-                &args![interface, 0u32, 2u32, 1u32, 0u32, 0u32, 0u32],
+                crate::interface::vats_effects::draw_target_to_texture(
+                    e,
+                    crate::word_as(interface),
+                    0u32,
+                    2i32,
+                    1u8,
+                    0u32,
+                    0u32,
+                    0u8
+                )
             );
             e.call(0x004e_ced0, &args![1u32]);
         }

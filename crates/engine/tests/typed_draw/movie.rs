@@ -137,7 +137,7 @@ fn text(e: &mut Engine, s: &[u8]) -> u32 {
 fn file_maps() {
     Diff::new(entry!(0x00ec_1a90, movie::destroy_strings(Ptr)))
         .family(&DRAW)
-        .goes_by_address(&[0x00aa_10f0])
+        .goes_by_address(&[0x0043_8af0, 0x00aa_10f0])
         .inputs(&[Input::Flag])
         .setup(|e, c| vec![names(e, c.word(0) != 0) + 64])
         .run()
@@ -145,7 +145,7 @@ fn file_maps() {
 
     Diff::new(entry!(0x00ec_1b80, movie::destroy_root(Ptr)))
         .family(&DRAW)
-        .goes_by_address(&[0x00aa_10f0])
+        .goes_by_address(&[0x0043_8af0, 0x00aa_10f0])
         .inputs(&[Input::Flag])
         .setup(|e, c| vec![names(e, c.word(0) != 0) + 64])
         .run()
@@ -153,7 +153,7 @@ fn file_maps() {
 
     Diff::new(entry!(0x00ec_1bb0, movie::destroy_map(Ptr)))
         .family(&DRAW)
-        .goes_by_address(&[0x00aa_10f0])
+        .goes_by_address(&[0x0043_8af0, 0x00aa_10f0])
         .inputs(&[Input::Flag])
         .setup(|e, c| vec![names(e, c.word(0) != 0) + 64])
         .run()
@@ -161,7 +161,7 @@ fn file_maps() {
 
     Diff::new(entry!(0x00ec_1d30, movie::destroy_name_map(Ptr)))
         .family(&DRAW)
-        .goes_by_address(&[0x00aa_10f0])
+        .goes_by_address(&[0x0043_8af0, 0x00aa_10f0])
         .inputs(&[Input::Flag])
         .setup(|e, c| vec![names(e, c.word(0) != 0) + 64])
         .run()
@@ -169,7 +169,7 @@ fn file_maps() {
 
     Diff::new(entry!(0x00ec_1df0, movie::delete_root(Ptr, u32) -> Ptr))
         .family(&DRAW)
-        .goes_by_address(&[0x00aa_10f0])
+        .goes_by_address(&[0x0043_8af0, 0x00aa_10f0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| vec![names(e, c.word(0) != 0) + 64, 2 | c.word(1)])
         .run()
@@ -177,7 +177,7 @@ fn file_maps() {
 
     Diff::new(entry!(0x00ec_1e40, movie::delete_map(Ptr, u32) -> Ptr))
         .family(&DRAW)
-        .goes_by_address(&[0x00aa_10f0])
+        .goes_by_address(&[0x0043_8af0, 0x00aa_10f0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| vec![names(e, c.word(0) != 0) + 64, 2 | c.word(1)])
         .run()
@@ -185,7 +185,7 @@ fn file_maps() {
 
     Diff::new(entry!(0x00ec_1ee0, movie::delete_names(Ptr, u32) -> Ptr))
         .family(&DRAW)
-        .goes_by_address(&[0x00aa_10f0])
+        .goes_by_address(&[0x0043_8af0, 0x00aa_10f0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| vec![names(e, c.word(0) != 0) + 64, 2 | c.word(1)])
         .run()
@@ -193,7 +193,7 @@ fn file_maps() {
 
     Diff::new(entry!(0x00ec_2e50, movie::free_paths(Ptr)))
         .family(&DRAW)
-        .goes_by_address(&[0x006b_7f20])
+        .goes_by_address(&[0x0043_8af0, 0x006b_7f20])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let p = names(e, true);
@@ -220,7 +220,13 @@ fn file_maps() {
 
     Diff::new(entry!(0x00ec_15e0, movie::destroy_player(Ptr)))
         .family(&DRAW)
-        .goes_by_address(&[0x006b_7f20, 0x00aa_10f0, 0x00ec_1f40, 0x00ec_1fd0])
+        .goes_by_address(&[
+            0x0043_8af0,
+            0x006b_7f20,
+            0x00aa_10f0,
+            0x00ec_1f40,
+            0x00ec_1fd0,
+        ])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| {
             let p = names(e, true);

@@ -52,6 +52,10 @@ const BATCH_NATIVES: &[u32] = &[
     0x0082_f1f0,
     0x008c_71b0,
     0x00a5_ff10,
+    0x0044_abd0,
+    0x0048_3710,
+    0x006e_6da0,
+    0x008c_71b0,
 ];
 
 trait FaceGenCase {
@@ -867,6 +871,7 @@ fn manager_model_map() {
         vec![map, output]
     })
     .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1313,6 +1318,7 @@ fn manager_part_vector() {
             other_units(e);
             vec![part_vector(e, case.word(0), case.word(0))]
         })
+        .goes_by_address(&[0x0065_cfb0])
         .run()
         .assert_same();
     Diff::new(entry!(

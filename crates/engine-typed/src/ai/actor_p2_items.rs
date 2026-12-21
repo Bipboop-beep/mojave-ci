@@ -71,9 +71,6 @@ const FORM_TYPE_WEAPON: u32 = 0x28;
 const FORM_TYPE_ARMOR: u32 = 0x18;
 const OBJECT_TYPE_NO_DAMAGE_A: i32 = 8;
 const OBJECT_TYPE_NO_DAMAGE_B: i32 = 0x10;
-/// The callees by address.
-const FLAG_WORD_SET_OR_CLEAR: u32 = 0x0062_0760;
-const FORM_WEIGHT: u32 = 0x0048_ebc0;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const WEAPON_AMMO_FOR_ACTOR: u32 = 0x0052_5a90;
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
@@ -225,10 +222,8 @@ pub fn subtract_spread_product(e: &mut Engine, this: Ptr, x: Ptr, y: Ptr) {
 // Typed from 00891130
 /// Bit 0 of the flag word at +0x10 set (`flag` not 0) or cleared (`00620760`; `RET 4`).
 pub fn set_flag_1(e: &mut Engine, this: Ptr, flag: u8) {
-    e.call(
-        FLAG_WORD_SET_OR_CLEAR,
-        &args![this.addr() + 0x10, 1u32, flag],
-    );
+    let link = Ptr::new(this.addr() + 0x10);
+    engine_core::typed_call!(crate::havok::FAMILY,0x0062_0760,crate::havok::zone_target::update_link_flags(e, link, 1u32, crate::word_as(flag)); words link, 1u32, flag);
 }
 
 // Typed from 00891150
@@ -858,7 +853,11 @@ pub fn item_weight(e: &mut Engine, this: Ptr, item: Ptr) -> u32 {
         game_update::readers::weight_mode_one(e, player)
     );
     let form = form_of(e, item.addr());
-    let weight = e.call(FORM_WEIGHT, &args![form, u32::from(flag)]).f64();
+    let weight = engine_core::typed_call!(
+        crate::forms::FAMILY, 0x0048_ebc0,
+        crate::forms::record_values::form_weight(e, crate::word_as(form), crate::word_as(u32::from(flag)));
+        registers form, u32::from(flag)
+    ).f64();
     middle_low_process::truncate(e, weight)
 }
 

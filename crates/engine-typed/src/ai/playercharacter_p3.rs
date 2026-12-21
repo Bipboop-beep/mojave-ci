@@ -172,13 +172,7 @@ const PERK_ENTRY_COMPARE: u32 = 0x005e_b550;
 
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 
-const PICKER_SET_BYTE_10: u32 = 0x0063_2d20;
-
 const PERK_RANK_CHANGED: u32 = 0x005e_b6a0;
-
-const PERK_ENTRY_TYPE: u32 = 0x0062_f2f0;
-
-const NODE_SET_COLLISION_OBJECT: u32 = 0x0062_bc90;
 
 // Typed from 009627f0
 pub fn fn_009627f0(e: &mut Engine, this: Ptr<PlayerCharacter>) {
@@ -364,7 +358,11 @@ pub fn fn_00962950(e: &mut Engine, this: Ptr<PlayerCharacter>, target: u32) -> b
     }
     if e.global::<u32>(PICKER_POINTER) == 0 {
         e.set_global(PICKER_POINTER, PICKER_OBJECT);
-        e.call(PICKER_SET_BYTE_10, &args![PICKER_OBJECT, 0u32]);
+        engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0063_2d20,
+            crate::env::cast::set_pick_mode(e, crate::word_as(PICKER_OBJECT), crate::word_as(0u32))
+        );
         typed_call!(
             FAMILY,
             0x00962cb0,
@@ -523,7 +521,11 @@ fn attach_blend_collision_object(e: &mut Engine, wobble: u32, copy_from: u32) {
             )
         );
     }
-    e.call(NODE_SET_COLLISION_OBJECT, &args![wobble, object]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_bc90,
+        crate::env::collision::set_collision(e, crate::word_as(wobble), crate::word_as(object))
+    );
 }
 
 // Typed from 00962de0
@@ -1120,7 +1122,11 @@ fn perk_entry_type(e: &mut Engine, form: Ptr) -> Option<u8> {
     if form.addr() == 0 || e.vcall(form.addr(), 0x10, &args![]).u32() != 2 {
         return None;
     }
-    let kind = e.call(PERK_ENTRY_TYPE, &args![form]).u8();
+    let kind = engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_f2f0,
+        crate::env::water::listener_enabled(e, form)
+    );
     (kind < PERK_ENTRY_LIST_COUNT).then_some(kind)
 }
 
@@ -1328,8 +1334,6 @@ const IRON_SIGHTS_ACTIVE: u32 = 0x011f_9423;
 const ANIMATION_HOLDER_GET_GROUP: u32 = 0x0043_01b0;
 
 const LOG_WARNING: u32 = 0x005b_5e40;
-
-const STRING_FORMAT: u32 = 0x0040_6f60;
 
 const SHOW_HUD_MESSAGE: u32 = 0x0070_3c00;
 
@@ -1580,7 +1584,7 @@ pub fn player_character_add_note(e: &mut Engine, this: Ptr<PlayerCharacter>, not
                         crate::word_as(NOTE_FORMAT_SETTING)
                     )
                 );
-                e.call(STRING_FORMAT, &args![string, format, name]);
+                engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![string, format, name]); words string, format, name);
                 if show != 0 {
                     let text = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, string));
                     e.call(SHOW_HUD_MESSAGE, &args![text]);
@@ -2228,8 +2232,6 @@ const MENU_BUTTON_HOLD_SETTING: u32 = 0x011c_d098;
 
 const MENU_MODE_BUTTON_FIRED: u32 = 0x011e_0d70;
 
-const PIPBOY_SHOW_LIGHT_EFFECT: u32 = 0x007f_a310;
-
 const PLAYER_HAS_CONTROL_BITS: u32 = 0x005a_03f0;
 
 const PIPBOY_LIGHT_ON_SOUND: u32 = 0x0108_b444;
@@ -2503,13 +2505,17 @@ fn play_ui_sound(e: &mut Engine, name: u32) {
     });
 }
 
-fn show_pipboy_light_effect(e: &mut Engine, a: u32, b: u32, c: u32) {
+fn show_pipboy_light_effect(e: &mut Engine, third_person: u8, on: u8, store: u8) {
     let pipboy = typed_call!(
         crate::interface::FAMILY,
         0x0070_5990,
         crate::interface::interface_cpp::interface_get_pipboy(e)
     );
-    e.call(PIPBOY_SHOW_LIGHT_EFFECT, &args![pipboy, a, b, c]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007f_a310,
+        crate::interface::pipboy::show_light(e, crate::word_as(pipboy), third_person, on, store)
+    );
 }
 
 fn light_target(e: &mut Engine) -> u32 {
@@ -2700,8 +2706,6 @@ fn copy_words(e: &mut Engine, source: u32, destination: u32, words: u32) {
 }
 
 const ZERO_VECTOR: u32 = 0x011f_426c;
-
-const NODE_GET_POSITION: u32 = 0x0062_bfb0;
 
 const MATRIX_INVERSE: u32 = 0x004b_45b0;
 
@@ -3056,9 +3060,16 @@ fn aim_offsets_in_frame(
                     crate::dispatch::form_words::byte_at_4(e, crate::word_as(actor))
                 )) != 0x3e
             {
-                let point = e
-                    .call(NODE_GET_POSITION, &args![f.at(0xffff_fec8), node])
-                    .u32();
+                let point = engine_core::typed_call!(
+                    crate::env::FAMILY,
+                    0x0062_bfb0,
+                    crate::env::collision::local_point(
+                        e,
+                        crate::word_as(f.at(0xffff_fec8)),
+                        crate::word_as(node)
+                    )
+                )
+                .addr();
                 copy_words(e, point, vec_z, 3);
             }
             if actor != 0

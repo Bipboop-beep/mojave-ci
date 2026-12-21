@@ -828,8 +828,15 @@ impl ReferenceDiff for Diff {
             .family(&engine_typed::pathing::PATHING)
             .translation_calls_plainly(&[0x0040_19d0])
             // The cell references' biped weapon removal, queued reference test and animation set.
-            .goes_by_address(&[0x004a_b5b0, 0x0044_5750, 0x0057_2e50])
-            .goes_by_address(&[0x00c5_b060, 0x00c5_aec0, 0x00c5_b190])
+            .goes_by_address(&[
+                0x0062_40d0,
+                0x004a_b5b0,
+                0x0044_5750,
+                0x0057_2e50,
+                0x00c5_b060,
+                0x00c5_aec0,
+                0x00c5_b190,
+            ])
             .goes_by_address(&[
                 0x0040_ab30,
                 0x004a_ae30,
@@ -1498,6 +1505,7 @@ fn set_3d_tes_object_refr_set_3d() {
     .goes_by_address(&[0x0043_fa80])
     .goes_by_address(&[0x004a_4c50])
     .goes_by_address(&[0x0056_8e50])
+    .goes_by_address(&[0x008c_ddd0])
     .run()
     .assert_same();
 }
@@ -1633,6 +1641,7 @@ fn set_3d_tes_object_refr_get_model() {
     .in_world()
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| vec![world(e, case.word(0))])
+    .goes_by_address(&[0x0048_0db0])
     .run()
     .assert_same();
 }
@@ -1659,6 +1668,7 @@ fn set_3d_tes_object_refr_get_tes_model() {
     .in_world()
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| vec![world(e, case.word(0))])
+    .goes_by_address(&[0x0048_0db0])
     .run()
     .assert_same();
 }

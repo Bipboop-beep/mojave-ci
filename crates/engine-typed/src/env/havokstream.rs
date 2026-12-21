@@ -49,19 +49,6 @@ const VTABLE_STREAM_READER_BASE: u32 = 0x0104_dfb4;
 const VTABLE_STREAM_WRITER_BASE: u32 = 0x0104_dfe8;
 const VTABLE_FILE_READER: u32 = 0x0104_e014;
 const VTABLE_FILE_WRITER: u32 = 0x0104_e054;
-
-/// `hkBool::hkBool` (`00622570`, `this` = the byte, one stack word) and the `hkBool` getter
-/// (`005609f0`, `this` = the byte).
-const HK_BOOL_CONSTRUCT: u32 = 0x0062_2570;
-/// Helpers of the `hkArray<hkFileLine>` and `hkMap` templates, in other units: element address
-/// `(index)` (`00626660`), constructor, destructor, append (`this`, allocator, element), element
-/// destructor and element copy; the map's constructor, insert, lookup, clear and
-/// clear-and-deallocate.
-const ARRAY_ELEMENT: u32 = 0x0062_6660;
-const ARRAY_APPEND: u32 = 0x0062_66f0;
-const ARRAY_ELEMENT_COPY: u32 = 0x0062_67c0;
-const MAP_CONSTRUCT: u32 = 0x0062_6560;
-const MAP_INSERT: u32 = 0x0062_65c0;
 /// Release of a Havok singleton's reference (`00c903b0`).
 const REMOVE_REFERENCE: u32 = 0x00c9_03b0;
 /// `TESFile` read and write (`00462d80`, `00473180`: `this`, buffer, size), its tell
@@ -187,7 +174,15 @@ image! {
 /// An `hkBool` stack word made by the game's constructor.
 fn hk_bool_word(e: &mut Engine, value: bool) -> u32 {
     e.with_stack(4, |e, temp| {
-        e.call(HK_BOOL_CONSTRUCT, &args![temp, value as u32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_2570,
+            crate::havok::cell_mopp::construct_bool(
+                e,
+                crate::word_as(temp),
+                crate::word_as(value as u32)
+            )
+        );
         e.mem.u32(temp.addr())
     })
 }
@@ -450,7 +445,15 @@ pub fn havok_error_set_enabled(e: &mut Engine, this: Ptr<HavokError>, id: u32, e
 pub fn havok_error_is_enabled(e: &mut Engine, this: Ptr<HavokError>, result: Ptr, id: u32) -> Ptr {
     let map = this.byte_add(HavokError::m_disabledAssertIds.off);
     let value = typed_call!(FAMILY, 0x0062_6490, fn_00626490(e, map, id, 0));
-    e.call(HK_BOOL_CONSTRUCT, &args![result, (value == 0) as u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_2570,
+        crate::havok::cell_mopp::construct_bool(
+            e,
+            crate::word_as(result),
+            crate::word_as((value == 0) as u32)
+        )
+    );
     result
 }
 
@@ -785,9 +788,11 @@ pub fn fn_00625bf0(e: &mut Engine, _this: Ptr, array: Ptr) {
             .into_ret()
             .i32()
     {
-        let element = e
-            .call(ARRAY_ELEMENT, &args![array, index])
-            .ptr::<HkFileLine>();
+        let element = Ptr::<HkFileLine>::new(typed_call!(
+            crate::havok::FAMILY,
+            0x0062_6660,
+            crate::havok::report_entries::element(e, crate::word_as(array), index as u32)
+        ));
         let file = e.get(element, HkFileLine::m_file);
         typed_call!(FAMILY, 0x0062_6760, fn_00626760(e, file));
         index += 1;
@@ -814,9 +819,11 @@ pub fn havok_error_is_report_enabled(
                 .into_ret()
                 .i32()
         {
-            let element = e
-                .call(ARRAY_ELEMENT, &args![reports, index])
-                .ptr::<HkFileLine>();
+            let element = Ptr::<HkFileLine>::new(typed_call!(
+                crate::havok::FAMILY,
+                0x0062_6660,
+                crate::havok::report_entries::element(e, crate::word_as(reports), index as u32)
+            ));
             let report_file = e.get(element, HkFileLine::m_file);
             let report_line = e.get(element, HkFileLine::m_line);
             let same_file = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fe0, crate::havok::streams_and_strings::hkstring_sdk::hk_string_str_casecmp(e,crate::word_as(name),crate::word_as(report_file)); registers name, report_file).i32() == 0;
@@ -841,9 +848,11 @@ pub fn havok_error_enable_report(e: &mut Engine, this: Ptr<HavokError>, file: Pt
                 .into_ret()
                 .i32()
         {
-            let element = e
-                .call(ARRAY_ELEMENT, &args![reports, index])
-                .ptr::<HkFileLine>();
+            let element = Ptr::<HkFileLine>::new(typed_call!(
+                crate::havok::FAMILY,
+                0x0062_6660,
+                crate::havok::report_entries::element(e, crate::word_as(reports), index as u32)
+            ));
             let report_file = e.get(element, HkFileLine::m_file);
             let report_line = e.get(element, HkFileLine::m_line);
             let same_file = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fe0, crate::havok::streams_and_strings::hkstring_sdk::hk_string_str_casecmp(e,crate::word_as(name),crate::word_as(report_file)); registers name, report_file).i32() == 0;
@@ -1036,7 +1045,15 @@ pub fn havok_file_streambuf_reader_is_ok(
             crate::ai::actor_p2_trap::byte_at_2c(e, crate::word_as(file))
         )
     };
-    e.call(HK_BOOL_CONSTRUCT, &args![result, ok as u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_2570,
+        crate::havok::cell_mopp::construct_bool(
+            e,
+            crate::word_as(result),
+            crate::word_as(ok as u32)
+        )
+    );
     result
 }
 
@@ -1192,18 +1209,30 @@ pub fn fn_00626420(e: &mut Engine, this: Ptr, value: u32) {
             )
         )
     });
-    e.call(ARRAY_APPEND, &args![this, allocator, value]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_66f0,
+        crate::havok::report_entries::append(e, this, allocator, value)
+    );
 }
 
 // Typed from 00626450
 pub fn fn_00626450(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(MAP_CONSTRUCT, &args![this, 0u32]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_6560,
+        crate::havok::report_entries::construct_map(e, this, 0u32)
+    );
     this
 }
 
 // Typed from 00626470
 pub fn fn_00626470(e: &mut Engine, this: Ptr, key: u32, value: u32) {
-    e.call(MAP_INSERT, &args![this, key, value]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_65c0,
+        crate::havok::report_entries::insert(e, this, key, value)
+    );
 }
 
 // Typed from 00626490
@@ -1253,12 +1282,14 @@ pub fn fn_00626680(e: &mut Engine, this: Ptr, index: u32) {
     e.mem.set_u32(this.addr() + 4, size);
     if size != index {
         let data = e.mem.u32(this.addr());
-        e.call(
-            ARRAY_ELEMENT_COPY,
-            &args![
+        typed_call!(
+            crate::havok::FAMILY,
+            0x0062_67c0,
+            crate::havok::report_entries::copy_entry(
+                e,
                 data.wrapping_add(index.wrapping_mul(8)),
                 data.wrapping_add(size.wrapping_mul(8))
-            ],
+            )
         );
     }
 }

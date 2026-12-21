@@ -60,6 +60,8 @@ mod branch;
 mod bs_shader;
 #[path = "typed_shader/constant_map.rs"]
 mod constant_map;
+#[path = "typed_shader/controllers.rs"]
+mod controllers;
 #[path = "typed_shader/creators.rs"]
 mod creators;
 #[path = "typed_shader/cube_camera.rs"]

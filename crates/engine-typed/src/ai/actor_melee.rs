@@ -579,10 +579,7 @@ pub fn explosion_push(e: &mut Engine, this: Ptr, data: Ptr) {
         );
         same_word(e, impulse);
         havok_vector(e, impulse, direction);
-        e.call(
-            0x0062_b660,
-            &args![body, impulse, f32::from_bits(strength), data],
-        );
+        engine_core::typed_call!(crate::env::FAMILY,0x0062_b660,crate::env::collision::explosion(e,crate::word_as(body),crate::word_as(impulse),f32::from_bits(strength),crate::word_as(data)));
     });
 }
 
@@ -672,7 +669,11 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
     let mut hit_anything = false;
     let cell = parent_cell(e, actor);
     let physics_cell = if cell == 0 { 0 } else { havok_world(e, cell) };
-    let hit_caster = e.call(0x0062_6dd0, &args![0u32, 1u32]).u32();
+    let hit_caster = typed_call!(
+        crate::havok::FAMILY,
+        0x0062_6dd0,
+        crate::havok::melee_casters::lookup(e, 0, 1)
+    );
     let held = if process(e, actor) == 0 {
         0
     } else {
@@ -766,19 +767,9 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
         );
         let wanted = typed_call!(crate::cell_refs::FAMILY, 0x004a_3a20, crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(controller)));
         if typed_call!(FAMILY, 0x008a_fef0, word_3a8(e, Ptr::new(hit_caster))) != wanted {
-            e.call(0x0062_6c50, &args![hit_caster, wanted]);
+            typed_call!(crate::havok::FAMILY,0x0062_6c50,crate::havok::melee_casters::update_filter(e,Ptr::new(hit_caster),wanted));
         }
-        if !e
-            .call(
-                0x0062_6b30,
-                &args![
-                    hit_caster,
-                    eye_position,
-                    eye_direction,
-                    f32::from_bits(range)
-                ],
-            )
-            .bool()
+        if !typed_call!(crate::havok::FAMILY,0x0062_6b30,crate::havok::melee_casters::cast(e,Ptr::new(hit_caster),eye_position,eye_direction,f32::from_bits(range)))
         {
             return;
         }
@@ -993,7 +984,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                     crate::scene::containers::proxy_list_count(e, crate::word_as(body_ref))
                 );
                 if shape != 0 {
-                    material = e.call(0x0062_05a0, &args![shape]).u32();
+                    material = engine_core::typed_call!(crate::havok::FAMILY,0x0062_05a0,crate::havok::zone_target::material_index(e,crate::word_as(shape)));
                     if slot != 0xffff_ffff {
                         let sub = e.vcall(shape, 0xcc, &[]).u32();
                         if sub != 0 {
@@ -1132,8 +1123,8 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                 let high = stored(typed_call!(crate::cell_refs::FAMILY, 0x004a_40c0, crate::cell_refs::operations::query_offset_2(e, crate::word_as(impact)); registers impact).f64());
                 let low = stored(typed_call!(crate::cell_refs::FAMILY, 0x004a_40a0, crate::cell_refs::operations::query_offset(e, crate::word_as(impact)); registers impact).f64());
                 let size = stored(typed_call!(crate::forms::FAMILY, 0x0047_6b70, crate::forms::operations::random_float(e, crate::word_as(low), crate::word_as(high)); registers low, high).f64());
-                let decal = e.call(0x0062_2a70, &args![size, 1u32]).u32();
-                e.call(0x0062_33c0, &args![decal, 0u32]);
+                let decal = engine_core::typed_call!(crate::havok::FAMILY,0x0062_2a70,crate::havok::decal_caster::cached_caster(e,size,1u8));
+                engine_core::typed_call!(crate::havok::FAMILY,0x0062_33c0,crate::havok::decal_caster::choose_layers(e,crate::word_as(decal),0));
                 typed_call!(
                     crate::dispatch::FAMILY,
                     0x004a_1a10,
@@ -1192,14 +1183,14 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                     let variant = crt::low_word(whole).to_le_bytes()[0];
                     for index in 0..count {
                         let list = collector_list(e, collector);
-                        let item = e.call(0x0062_e150, &args![list, index]).u32();
+                        let item = engine_core::typed_call!(crate::env::FAMILY, 0x0062_e150, crate::env::trap::element_address(e, crate::word_as(list), crate::word_as(index)));
                         let object = e.mem.u32(item + 8);
                         if object == 0 {
                             continue;
                         }
                         let mut found_material = 0x24u32;
                         let list = collector_list(e, collector);
-                        let item = e.call(0x0062_e150, &args![list, index]).u32();
+                        let item = engine_core::typed_call!(crate::env::FAMILY, 0x0062_e150, crate::env::trap::element_address(e, crate::word_as(list), crate::word_as(index)));
                         let item_slot = e.mem.u32(item + 0xc);
                         let node =
                             typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, object));
@@ -1208,7 +1199,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                             continue;
                         }
                         if item_slot == 0xffff_ffff {
-                            found_material = e.call(0x0062_05a0, &args![part]).u32();
+                            found_material = engine_core::typed_call!(crate::havok::FAMILY,0x0062_05a0,crate::havok::zone_target::material_index(e,crate::word_as(part)));
                         } else {
                             let sub = e.vcall(part, 0xcc, &[]).u32();
                             if sub != 0 {
@@ -1331,7 +1322,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                     0x00ec_43fb,
                     crt::rtti::rt_dyn_cast(e, base_form, 0, TYPE_BASE_FORM, TYPE_CREATURE, 0)
                 );
-                if (creature != 0 && e.call(0x005f_bf20, &args![creature]).bool())
+                if (creature != 0 && engine_core::typed_call!(crate::forms::FAMILY,0x005f_bf20,crate::forms::creature::is_humanoid(e,crate::word_as(creature))))
                     || e.vcall(actor, 0x218, &[]).bool()
                 {
                     let setting = typed_call!(
@@ -1524,7 +1515,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                         0x0070_3350,
                         crate::interface::interface_cpp::fn_00703350(e)
                     )
-                && e.call(0x0062_dee0, &args![hit_form, hit_ref]).bool()
+                && engine_core::typed_call!(crate::env::FAMILY, 0x0062_dee0, crate::env::trap::has_trigger(e, crate::word_as(hit_form), crate::word_as(hit_ref)))
             {
                 let list = typed_call!(
                     crate::scripts::FAMILY,
@@ -1569,15 +1560,22 @@ pub fn word_3a8(e: &mut Engine, this: Ptr) -> u32 {
 /// `00621b00` of the impact record's member at +0x54, its `ST0` as it is (the swing stores it as
 /// the decal's float +0x40).
 pub fn impact_value_54(e: &mut Engine, this: Ptr) -> f64 {
-    e.call(0x0062_1b00, &args![this.addr().wrapping_add(0x54)])
-        .f64()
+    f64::from(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_1b00,
+        crate::havok::decal_caster::float_at_10(e, crate::word_as(this.addr().wrapping_add(0x54)))
+    ))
 }
 
 // Typed from 008aff30
 /// `bhkFilteredCdBodyCollector`'s constructor: the base's (`0062d350`), then its vtable
 /// (`01084e54`). Answers `this`.
 pub fn collector_new(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x0062_d350, &args![this]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_d350,
+        crate::env::trap::construct_all_pairs(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), COLLECTOR_VTABLE);
     this
 }
@@ -1592,7 +1590,11 @@ pub fn collector_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
         crate::havok::lifecycle::destruct_3(e, crate::word_as(this))
     );
     if flags & 1 != 0 {
-        e.call(0x0062_d470, &args![this]);
+        engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_d470,
+            crate::env::trap::free_all_pairs(e, crate::word_as(this))
+        );
     }
     this
 }

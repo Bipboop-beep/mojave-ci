@@ -1262,6 +1262,7 @@ fn writes_from_0061cf40() {
         0x0085_4f00,
         operations::ni_t_pointer_map_destruct(Ptr)
     ))
+    .goes_by_address(&[0x0085_4f60])
     .with_paths(
         &[&[
             Arguments(&[At(0)]),
@@ -1969,6 +1970,7 @@ fn queries_from_00505db0() {
         0x0051_d000,
         operations::tesobjecttree_invoke_argument_3(Ptr, u16)
     ))
+    .goes_by_address(&[0x0051_d020])
     .with_paths(
         &[&[
             Arguments(&[Sample(0), Sample(1)]),
@@ -2272,6 +2274,7 @@ fn queries_from_006174d0() {
         .assert_same();
     Diff::new(entry!(0x0085_51f0, operations::tessaveloadgame_test(Ptr, Ptr, u8) -> bool))
         .family(&LEAVES)
+        .goes_by_address(&[0x0085_5220])
         .with_paths(
             &[&[
                 Arguments(&[Sample(0), At(1), Sample(2)]),
@@ -2341,6 +2344,7 @@ fn queries_from_006174d0() {
         operations::tessaveloadgame_invoke_m_p_attached_animation_map(Ptr, Ptr, u16)
     ))
     .family(&LEAVES)
+    .goes_by_address(&[0x0085_efc0])
     .with_paths(
         &[&[
             Arguments(&[At(0), At(1), Sample(2)]),
@@ -2357,6 +2361,7 @@ fn queries_from_006174d0() {
         operations::tessaveloadgame_invoke_m_p_char_controller_map(Ptr, Ptr, u16)
     ))
     .family(&LEAVES)
+    .goes_by_address(&[0x0085_efc0])
     .with_paths(
         &[&[
             Arguments(&[At(0), At(1), Sample(2)]),
@@ -2377,6 +2382,7 @@ fn queries_from_0085f5a0() {
         operations::tessaveloadgame_invoke_m_p_havok_data_map(Ptr, Ptr, u16)
     ))
     .family(&LEAVES)
+    .goes_by_address(&[0x0085_efc0])
     .with_paths(
         &[&[
             Arguments(&[At(0), At(1), Sample(2)]),
@@ -2776,6 +2782,7 @@ fn conditions_from_00460110() {
         .assert_same();
     Diff::new(entry!(0x004a_4990, operations::clear(Ptr, u32)))
         .family(&FORMS)
+        .goes_by_address(&[0x0062_a100])
         .with_paths(
             &[
                 &[
@@ -3889,7 +3896,7 @@ fn conditions_from_005e9270() {
 
 #[test]
 fn conditions_from_0067f220() {
-    Diff::new(entry!(0x0067_f220, operations::packagelocation_test_form_type_byte(Ptr, Ptr, u32, Ptr) -> bool)).family(&LEAVES).with_paths(&[&[Arguments(&[Sample(0), Sample(1), Sample(2), At(3)]), Region(3,1), Answer(0x0067_f2a0, &[Zero])], &[Arguments(&[Sample(0), Sample(1), Sample(2), At(3)]), Region(3,1), Region(5,0x24), Answer(0x0067_f2a0, &[At(5)]), Answer(0x0040_1170, &[Zero])], &[Arguments(&[Sample(0), Sample(1), Sample(2), At(3)]), Region(3,1), Region(5,0x24), Answer(0x0067_f2a0, &[At(5)]), Answer(0x0040_1170, &[Bits(0x15)]), Answer(0x0062_ddb0, &[Zero])], &[Arguments(&[Sample(0), Sample(1), Sample(2), At(3)]), Region(3,1), Region(5,0x24), Answer(0x0067_f2a0, &[At(5)]), Answer(0x0040_1170, &[Bits(0x15)]), Answer(0x0062_ddb0, &[Bits(1)]), Answer(0x0062_df20, &[Sample(9)])]], false).run().assert_same();
+    Diff::new(entry!(0x0067_f220, operations::packagelocation_test_form_type_byte(Ptr, Ptr, u32, Ptr) -> bool)).family(&LEAVES).goes_by_address(&[0x0067_f2a0]).with_paths(&[&[Arguments(&[At(0), Sample(1), Sample(2), At(3)]), Region(0,12), Set32(Member(0,0), Zero), Region(3,1), Set32(Member(0,8), Zero)], &[Arguments(&[At(0), Sample(1), Sample(2), At(3)]), Region(0,12), Set32(Member(0,0), Zero), Region(3,1), Region(5,0x24), Set32(Member(0,8), At(5)), Answer(0x0040_1170, &[Zero])], &[Arguments(&[At(0), Sample(1), Sample(2), At(3)]), Region(0,12), Set32(Member(0,0), Zero), Region(3,1), Region(5,0x24), Set32(Member(0,8), At(5)), Answer(0x0040_1170, &[Bits(0x15)]), Answer(0x0062_ddb0, &[Zero])], &[Arguments(&[At(0), Sample(1), Sample(2), At(3)]), Region(0,12), Set32(Member(0,0), Zero), Region(3,1), Region(5,0x24), Set32(Member(0,8), At(5)), Answer(0x0040_1170, &[Bits(0x15)]), Answer(0x0062_ddb0, &[Bits(1)]), Answer(0x0062_df20, &[Sample(9)])]], false).run().assert_same();
     Diff::new(entry!(
         0x0085_6c70,
         operations::tes_save_load_game_remove_changes(Ptr, Ptr, u8)
@@ -3939,6 +3946,7 @@ fn conditions_from_0067f220() {
         0x0085_a290,
         operations::tessaveloadgame_invoke_lookup_form(Ptr, u32)
     ))
+    .goes_by_address(&[0x0085_5220])
     .with_paths(
         &[
             &[
@@ -3960,6 +3968,7 @@ fn conditions_from_0067f220() {
     Diff::new(
         entry!(0x0086_2370, operations::tessaveloadgame_query_m_i_next_save_number(Ptr) -> u32),
     )
+    .goes_by_address(&[0x0086_22a0])
     .with_paths(
         &[
             &[

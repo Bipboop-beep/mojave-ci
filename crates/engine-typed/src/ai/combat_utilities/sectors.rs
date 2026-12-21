@@ -20,7 +20,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 /// Overridable by JIP (`crates/engine-core/data/overridable.tsv`): stays `e.call`.
 const WEAPON_PROJECTILE: u32 = 0x0052_5a90;
-const EXPLOSION_DANGER_REACH: u32 = 0x0064_79a0;
 const ENTRY_CONSTRUCT: u32 = 0x006d_5320;
 
 /// Exe float/double constants, globals, and `Setting` addresses.
@@ -524,17 +523,16 @@ pub fn combat_utilities_is_dangerous_explosion(e: &mut Engine, explosion: Ptr) -
         e,
         SETTING_DANGEROUS_PROJECTILE_EXPLOSION_DAMAGE,
     ));
-    let reach_bits = x87_store32(
-        e.call(
-            EXPLOSION_DANGER_REACH,
-            &args![
-                f32::from_bits(radius_bits),
-                f32::from_bits(damage_bits),
-                f32::from_bits(setting_bits)
-            ],
+    let reach_bits = x87_store32(f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_79a0,
+        crate::forms::scales::danger_radius(
+            e,
+            f32::from_bits(radius_bits),
+            f32::from_bits(damage_bits),
+            f32::from_bits(setting_bits)
         )
-        .f64(),
-    );
+    )));
     let min_radius_bits = setting_f32_bits(e, SETTING_DANGEROUS_PROJECTILE_EXPLOSION_RADIUS);
     super::fcom(x87_load32(min_radius_bits), x87_load32(reach_bits)) & 0x41 != 0
 }

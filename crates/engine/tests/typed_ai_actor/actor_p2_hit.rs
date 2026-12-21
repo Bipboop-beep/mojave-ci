@@ -358,6 +358,7 @@ fn actor_p2_hit_impact_sounds_match_the_translation() {
         .goes_by_address(&[0x005f_9b30])
         .setup(impact_world)
         .goes_by_address(&[0x004e_75d0])
+        .goes_by_address(&[0x005f_92d0])
         .goes_by_address(&[0x00ad_8830])
         .run()
         .assert_same();
@@ -650,7 +651,14 @@ fn actor_p2_hit_hit_effects_and_the_g120_seam_match_the_translation() {
         0x008b_3ef0,
         0x008b_a470,
     ])
-    .goes_by_address(&[0x0045_1010, 0x0062_3090, 0x0062_31a0, 0x008c_dd90])
+    .goes_by_address(&[
+        0x0062_33c0,
+        0x0062_2a70,
+        0x0045_1010,
+        0x0062_3090,
+        0x0062_31a0,
+        0x008c_dd90,
+    ])
     .goes_by_address(&[0x004f_d400, 0x0052_5420, 0x005c_02f0, 0x008d_8ac0])
     .goes_by_address(&[
         0x004a_39f0,

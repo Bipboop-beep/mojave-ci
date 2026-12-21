@@ -11,8 +11,6 @@ use engine_core::{args, typed_call, Engine};
 
 /// `006e1280(array, first, count)`: builds `count` bytes of the byte array in place.
 const CONSTRUCT_BYTES: u32 = 0x006e_1280;
-/// `006240d0(entry)`: the 12-byte entry's constructor.
-const CONSTRUCT_ENTRY: u32 = 0x0062_40d0;
 /// `00868790(element)`: `GarbageCollector::Add_ov6` (engine map).
 const GARBAGE_COLLECTOR_ADD: u32 = 0x0086_8790;
 
@@ -36,7 +34,13 @@ pub fn byte_array_init(e: &mut Engine, this: Ptr<SimpleArray>, reserve: u32, siz
 /// Builds `count` 12-byte entries from `first` on (`thiscall(array, first, count)`): each placement
 /// that isn't null runs the entry constructor `006240d0`.
 pub fn construct_entries(e: &mut Engine, _this: Ptr, first: u32, count: u32) {
-    search::construct_elements(e, first, count, 0xc, CONSTRUCT_ENTRY);
+    search::construct_elements(e, first, count, 0xc, |e, placed| {
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_40d0,
+            crate::havok::collision_listener::construct_record(e, crate::word_as(placed))
+        );
+    });
 }
 
 // Typed from 0069ba70

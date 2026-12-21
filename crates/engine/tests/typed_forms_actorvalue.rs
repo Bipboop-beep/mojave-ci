@@ -914,6 +914,7 @@ fn av_0067_01a0_info_load() {
         chunks::stream(e, file, form_type, stream);
         vec![this, file]
     })
+    .goes_by_address(&[0x0048_e3d0])
     .run()
     .assert_same();
 }

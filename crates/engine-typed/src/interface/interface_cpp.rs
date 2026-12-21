@@ -17,6 +17,7 @@
 
 use crate::scene;
 use crate::{crt, dispatch};
+use engine_core::args;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 use engine_core::Ptr;
@@ -297,7 +298,6 @@ const MESSAGE_CREATE: u32 = 0x007a_8e60;
 const MESSAGE_RESULT: u32 = 0x0119_f349;
 /// `FaderManager::RemoveFader` (Xbox PDB) and the global holding the fader
 /// manager.
-const REMOVE_FADER: u32 = 0x0070_10e0;
 const FADER_MANAGER_GLOBAL: u32 = 0x011d_8804;
 /// `InterfaceManager::PopFromEnterStack` and `AddToEnterStack` (Xbox PDB),
 /// both on the manager.
@@ -974,7 +974,7 @@ pub fn fn_007031e0(e: &mut Engine, reference: u32) {
         if reference != 0 {
             let form_id = e.mem.u32(reference.wrapping_add(0xc));
             let name = e.call(0x0055_d520, &args![reference]).u32();
-            e.call(0x0040_6f60, &args![text, 0x0103_a1c8u32, name, form_id]);
+            engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, 0x0103_a1c8u32, name, form_id]); words text, 0x0103_a1c8u32, name, form_id);
             let y = e.mem.i32(DEBUG_TEXT_Y);
             let characters = e.mem.u32(text.addr());
             let x: f32 = e.global(0x0103_a1c4);
@@ -1889,7 +1889,11 @@ pub fn show_message_and_wait(
 ) -> u8 {
     e.mem.set_u8(MESSAGE_RESULT, 0xff);
     let fader_manager = e.global::<u32>(FADER_MANAGER_GLOBAL);
-    e.call(REMOVE_FADER, &args![fader_manager, 1u32, 1u32]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_10e0,
+        crate::interface::faders::remove(e, engine_core::Ptr::new(fader_manager), 1, true)
+    );
     let created = ready_manager(e).is_some()
         && with_va_list_cell(e, va, |e, list| {
             e.call(

@@ -73,8 +73,6 @@ use engine_core::{args, typed_call, Engine};
 /// The lock map's vtables: `NiTMap<LowProcess*, LP_LOCK_DATA>` and its base `NiTMapBase`.
 const LOCK_MAP_VTABLE: u32 = 0x0108_8fd4;
 const LOCK_MAP_BASE_VTABLE: u32 = 0x0108_8ff4;
-/// `NiTMapBase::RemoveAll` (each item through the map's own slots).
-const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 /// The map allocator's item free (`thiscall` on the map's allocator at +0xc, one word).
 const MAP_ALLOCATOR_DEALLOCATE: u32 = 0x006b_8310;
 /// The free (`cdecl`, one word).
@@ -176,7 +174,11 @@ pub fn lock_map_base_construct(e: &mut Engine, this: Ptr, buckets: u32) -> Ptr {
 /// base's ([`lock_map_base_destructor`]).
 pub fn lock_map_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), LOCK_MAP_VTABLE);
-    e.call(MAP_REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x0091_38e0, lock_map_base_destructor(e, this));
 }
 
@@ -184,7 +186,11 @@ pub fn lock_map_destructor(e: &mut Engine, this: Ptr) {
 /// The `NiTMapBase` destructor: its vtable, every item removed, the bucket table freed (`NiFree`).
 pub fn lock_map_base_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), LOCK_MAP_BASE_VTABLE);
-    e.call(MAP_REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let table = e.mem.u32(this.addr().wrapping_add(8));
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -1924,7 +1930,6 @@ const TYPE_NPC: u32 = 0x0118_3a1c;
 const TYPE_CREATURE: u32 = 0x0118_3a00;
 
 const NPC_INIT_DEFAULT_WORN: u32 = 0x0060_6540;
-const CREATURE_INIT_DEFAULT_WORN: u32 = 0x005f_9e00;
 const REFERENCE_MOVE_TO_NEW_SPACE: u32 = 0x0057_3800;
 const PACKAGE_LOCATION_WORLD_SPACE: u32 = 0x0067_5a50;
 const PACKAGE_LOCATION_CELL: u32 = 0x0067_5c20;
@@ -2266,9 +2271,17 @@ pub fn process_remove_worn(e: &mut Engine, this: Ptr, actor: u32, advance: u8) {
         let worn = e.vcall(actor, 0x1e8, &[]).u32();
         e.call(NPC_INIT_DEFAULT_WORN, &args![npc, actor, worn, 1u32]);
     } else if creature != 0 {
-        e.call(
-            CREATURE_INIT_DEFAULT_WORN,
-            &args![creature, actor, u32::from(first), u32::from(second), 1u32],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_9e00,
+            crate::forms::creature::init_default_worn(
+                e,
+                crate::word_as(creature),
+                crate::word_as(actor),
+                crate::word_as(u32::from(first)),
+                crate::word_as(u32::from(second)),
+                crate::word_as(1u32)
+            )
         );
     }
     if advance != 0 {

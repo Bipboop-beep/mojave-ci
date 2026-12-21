@@ -140,7 +140,7 @@ const VTABLE: u32 = 0x0e80_0000;
 
 const SLOTS: u32 = 0x0e81_0000;
 
-fn engine(e: &mut Engine) {
+pub(super) fn engine(e: &mut Engine) {
     rig(e);
     e.map(0x011f_4000, 0x7000);
     e.map(0x0101_2000, 0x1000);
@@ -310,7 +310,7 @@ fn strings(e: &mut Engine) -> u32 {
     this
 }
 
-fn check(diff: Diff) -> Diff {
+pub(super) fn check(diff: Diff) -> Diff {
     diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::ai::AI)

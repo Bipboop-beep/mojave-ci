@@ -47,7 +47,7 @@ pub fn fn_006232f0(e: &mut Engine, this: Ptr, index: u32) -> u32 {
 /// `+8` of what that gives (`0044ddc0`). 0 when the entry has no collidable
 /// or `004b5a50` gives 0.
 pub fn fn_00623290(e: &mut Engine, this: Ptr, index: u32) -> u32 {
-    let entry = fn_006232f0(e, this, index);
+    let entry = e.call(0x0062_32f0, &args![this, index]).u32();
     let collidable = e.mem.u32(entry + ENTRY_COLLIDABLE);
     if collidable == 0 {
         return 0;

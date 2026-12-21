@@ -827,7 +827,11 @@ pub fn racesexmenu_invoke_option_list_clear(e: &mut Engine, this: Ptr) {
     const ARGUMENT_2: i32 = 2;
     let base = this.addr();
     let list = e.mem.u32(base + FIELD_3C);
-    e.call(0x007b_45b0, &args![list]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x007b_45b0,
+        super::option_list::clear_options(e, list)
+    );
     let mut selected = 0u32;
     let owner = e.mem.u32(MARKER_OWNER);
     let mut node = engine_core::typed_call!(
@@ -876,7 +880,7 @@ pub fn racesexmenu_invoke_option_list_clear(e: &mut Engine, this: Ptr) {
                 );
                 let item = e.mem.u32(slot);
                 engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0040_3550, crate::cell_refs::extra_list::set_next(e, crate::word_as(option), crate::word_as(item)));
-                if (selected == 0) && e.inline_helper().call(0x007a_d860, &args![option]).bool() {
+                if (selected == 0) && engine_core::typed_call!(crate::interface::FAMILY,0x007a_d860,selected_hair(e,option)) {
                     selected = option;
                 }
             }
@@ -899,12 +903,20 @@ pub fn racesexmenu_invoke_option_list_clear(e: &mut Engine, this: Ptr) {
             break;
         }
         let list = e.mem.u32(base + FIELD_3C);
-        if e.call(0x007b_4260, &args![list, ARGUMENT_2]).u8() == 0 {
+        if !engine_core::typed_call!(
+            super::FAMILY,
+            0x007b_4260,
+            super::option_list::navigate(e, list, ARGUMENT_2)
+        ) {
             break;
         }
     }
     let list = e.mem.u32(base + FIELD_3C);
-    e.call(0x007b_40d0, &args![list]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x007b_40d0,
+        super::option_list::refresh_selection(e, list)
+    );
     engine_core::typed_call!(crate::interface::FAMILY, 0x007a_dc60, crate::interface::methods::race_sex_menu_set_flag(e, crate::word_as(this), 0u32, false); words this, 0u32, false);
 }
 
@@ -917,7 +929,11 @@ pub fn racesexmenu_invoke_option_list_clear_2(e: &mut Engine, this: Ptr) {
     const ARGUMENT: u32 = 0x21;
     let base = this.addr();
     let list = e.mem.u32(base + FIELD_48);
-    e.call(0x007b_45b0, &args![list]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x007b_45b0,
+        super::option_list::clear_options(e, list)
+    );
     let owner = e.mem.u32(MARKER_OWNER);
     let mut node = engine_core::typed_call!(
         crate::cell_refs::FAMILY,
@@ -970,7 +986,11 @@ pub fn racesexmenu_invoke_option_list_clear_2(e: &mut Engine, this: Ptr) {
         node = component_word_at_four(e, node);
     }
     let list = e.mem.u32(base + FIELD_48);
-    e.call(0x007b_40d0, &args![list]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x007b_40d0,
+        super::option_list::refresh_selection(e, list)
+    );
     engine_core::typed_call!(crate::interface::FAMILY, 0x007a_dc60, crate::interface::methods::race_sex_menu_set_flag(e, crate::word_as(this), 1u32, false); words this, 1u32, false);
 }
 
@@ -1141,7 +1161,7 @@ pub fn racesexmenu_update_gamepad_in_use(e: &mut Engine, this: Ptr) {
             if position == 0 {
                 break;
             }
-            e.inline_helper().call(0x007b_4530, &args![this, position.wrapping_neg()]);
+            engine_core::typed_call!(super::FAMILY,0x007b_4530,super::option_list::scroll_options(e,this.addr(),position.wrapping_neg()));
         }
         engine_core::typed_call!(crate::magic::FAMILY, 0x0040_37d0, crate::magic::lifecycle::destruct(e, crate::word_as(text)));
     });
@@ -1371,9 +1391,17 @@ pub fn start_menu_populate_save_load_list_box(e: &mut Engine, this: Ptr) {
             engine_core::typed::leaf::same_word(e, node)
         );
         let entry = e.mem.u32(slot);
-        e.call(
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
             0x007d_7da0,
-            &args![this.byte_add(LIST_SAVE_LOAD), entry, 0u32, 0u32, 0u32],
+            crate::interface::menu_lists::file_entry_add_item(
+                e,
+                crate::word_as(this.byte_add(LIST_SAVE_LOAD)),
+                crate::word_as(entry),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
         );
         node = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
@@ -1486,10 +1514,7 @@ pub fn tutorial_menu_set_page(e: &mut Engine, this: Ptr, mut page: u32) {
             crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(text))
         );
         e.mem.set_u32(this.byte_add(I_CURRENT_PAGE).addr(), page);
-        e.call(
-            0x0040_6f60,
-            &args![text, PAGE_FORMAT, page.wrapping_add(1), page_count],
-        );
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, PAGE_FORMAT, page.wrapping_add(1), page_count]); words text, PAGE_FORMAT, page.wrapping_add(1), page_count);
         let c_str = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
             0x0055_9450,
@@ -1690,8 +1715,67 @@ pub fn dialogmenu_get_step(e: &mut Engine, this: Ptr) -> bool {
     (node != 0) && (component_node_item(e, node) != 0)
 }
 
+fn selected_object(
+    e: &mut Engine,
+    option: u32,
+    read_selection: fn(&mut Engine, Ptr) -> u32,
+) -> bool {
+    use engine_core::typed::leaf;
+    if option == 0
+        || engine_core::typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, option)) == 0
+    {
+        return false;
+    }
+    let menu = e.mem.u32(0x011d_a634);
+    if menu == 0 {
+        return false;
+    }
+    let npc = e.mem.u32(menu + 0xd8);
+    if npc == 0 {
+        return false;
+    }
+    let selected = read_selection(e, Ptr::new(npc));
+    selected == engine_core::typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, option))
+}
+
+// Typed from 007ad7f0
+pub fn selected_race(e: &mut Engine, option: u32) -> bool {
+    selected_object(e, option, |e, npc| {
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_c110,
+            crate::cell_refs::methods::tes_race_address_of_offset(e, npc)
+        )
+    })
+}
+
+// Typed from 007ad860
+pub fn selected_hair(e: &mut Engine, option: u32) -> bool {
+    selected_object(e, option, |e, npc| {
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0060_3b50,
+            crate::forms::components::tesnpc_query_get_sex(e, npc)
+        )
+        .addr()
+    })
+}
+
+// Typed from 007ad8d0
+pub fn selected_eyes(e: &mut Engine, option: u32) -> bool {
+    selected_object(e, option, |e, npc| {
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0060_2150,
+            crate::ai::actor_frame::process_animation(e, npc)
+        )
+    })
+}
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x007a_d7f0,selected_race(u32)->bool),
+        entry!(0x007a_d860,selected_hair(u32)->bool),
+        entry!(0x007a_d8d0,selected_eyes(u32)->bool),
         entry!(0x0071_5ec0, interface_manager_toggle_safe_zone(Ptr, i32)),
         entry!(0x0071_6450, interfacemanager_clear(Ptr)),
         entry!(0x0071_65d0, interface_manager_clear_timer(u32)),

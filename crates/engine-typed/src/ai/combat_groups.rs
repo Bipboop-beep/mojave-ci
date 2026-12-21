@@ -2350,7 +2350,11 @@ pub fn explosion_release(e: &mut Engine, this: Ptr) {
         0x005e_0b60,
         crate::forms::run_005e::hand_block_to_router(e, crate::word_as(allocation))
     );
-    e.call(0x0062_1b60, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_1b60,
+        crate::havok::camera_caster::destroy_hit_container(e, this)
+    );
 }
 
 // Typed from 009b2e90
@@ -2725,8 +2729,7 @@ pub fn combatprocedureattackmelee_invoke_get_attacker(e: &mut Engine, this: Ptr)
                 crate::word_as(reach)
             )
         );
-        e.inline_helper()
-            .call(0x009c_e5b0, &args![this, location.addr()]);
+        engine_core::typed_call!(super::FAMILY,0x009c_e5b0,super::melee::path_to_melee_point(e,this,location.addr()); inline);
     });
     e.inline_helper().call(0x009c_df80, &args![this]);
 }
@@ -2821,10 +2824,7 @@ pub fn combat_movement_restrictions_update_timer_expired(
             0x0097_ae90,
             super::fields::combatactions_read_u32_at_bc(e, crate::word_as(controller))
         );
-        let step = e
-            .inline_helper()
-            .call(0x009c_ff90, &args![this, actor, direction])
-            .u32();
+        let step = engine_core::typed_call!(super::FAMILY, 0x009c_ff90, super::melee::probe_movement(e, this, actor, direction); inline);
         let current = e.mem.u32(this.byte_add(C_CURRENT_UPDATE).addr());
         e.mem.set_u32(
             this.byte_add(C_CURRENT_UPDATE).addr(),
@@ -3370,12 +3370,8 @@ pub fn create_path(e: &mut Engine, this: Ptr) -> bool {
             0x006b_37b0,
             crate::pathing::smoother_pov::holder_new(e, crate::word_as(avoid.addr()), 0u32)
         );
-        e.inline_helper()
-            .call(0x009d_82e0, &args![this, avoid.addr()]);
-        let result = e
-            .inline_helper()
-            .call(0x009d_7d00, &args![this, avoid.addr()])
-            .bool();
+        engine_core::typed_call!(super::FAMILY,0x009d_82e0,super::move_ai::build_avoidance(e,this,avoid); inline);
+        let result=engine_core::typed_call!(super::FAMILY,0x009d_7d00,super::move_ai::request_path(e,this,avoid); inline);
         engine_core::typed_call!(
             crate::pathing::FAMILY,
             0x006b_37e0,

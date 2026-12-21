@@ -996,6 +996,7 @@ fn actor_p7_steal_alarm_paths() {
     })
     .control_words(&[MAIN_THREAD, OTHER_THREADS])
     .goes_by_address(&[0x0061_a2d0])
+    .goes_by_address(&[0x0048_ebc0])
     .run()
     .assert_same();
 }
@@ -1419,6 +1420,8 @@ fn actor_p7_fake_weapon_hit_sound() {
         0x008c_fad0,
         actor_p7::fake_weapon_hit_sound(Ptr<_>, f32, u32, u32, u32, u32, u8)
     ))
+    .goes_by_address(&[0x0062_40d0])
+    .goes_by_address(&[0x0062_05a0])
     .on_world(SIX, |e, w, case| {
         if case >= 1 {
             answer(e, w.actor, 0x1d0, w.package);

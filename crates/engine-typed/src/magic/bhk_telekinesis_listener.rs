@@ -37,7 +37,6 @@ const HKP_ENTITY_ACTIVATION_LISTENER_TYPE: u32 = 0x0119_d900;
 /// `bhkTelekinesisListener`'s RTTI type descriptor (`.?AVbhkTelekinesisListener@@`).
 const BHK_TELEKINESIS_LISTENER_TYPE: u32 = 0x011a_0eac;
 /// `00626cb0` (thiscall on the body: the filter word; unnamed).
-const BODY_SET_FILTER: u32 = 0x0062_6cb0;
 
 // Typed from 00807a10
 pub fn bhk_telekinesis_listener_finish(
@@ -65,7 +64,11 @@ pub fn bhk_telekinesis_listener_finish(
     }
     let filter = e.get(this, BhkTelekinesisListener::DefaultFilter);
     let body = e.get(this, BhkTelekinesisListener::pBody);
-    e.call(BODY_SET_FILTER, &args![body, filter]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_6cb0,
+        crate::havok::melee_casters::apply_filter(e, crate::word_as(body), crate::word_as(filter))
+    );
     typed_call!(
         crate::magic::FAMILY,
         0x0080_7cb0,

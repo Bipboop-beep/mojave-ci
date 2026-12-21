@@ -2265,6 +2265,9 @@ fn streambuf_codecvt_length_is_the_smaller() {
 }
 
 const STREAM_CALLS: &[u32] = &[
+    0x00ec_36a6,
+    0x00ec_379c,
+    0x00ec_3909,
     0x00ec_3246,
     0x00ec_3260,
     0x00ec_32e3,

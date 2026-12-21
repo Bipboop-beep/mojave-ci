@@ -10,6 +10,7 @@ pub(super) const CALLEES: &[u32] = &[
     0x004a_3e00,
     0x004a_e6a0,
     0x004a_e750,
+    0x0062_40b0,
     0x006f_a820,
 ];
 
@@ -91,14 +92,9 @@ pub(super) fn ray_tree(e: &mut Engine, variant: u32) -> u32 {
         eax: a[1],
         ..Ret::default()
     });
-    for address in [
-        0x004a_3e00,
-        0x0063_2ca0,
-        0x004a_3d20,
-        0x0056_ded0,
-        0x00c7_f690,
-        0x0063_2c30,
-    ] {
+    e.register_double(0x0063_2ca0, |_, _| Ret::default());
+    e.register_double(0x0063_2c30, |_, _| Ret::default());
+    for address in [0x004a_3e00, 0x004a_3d20, 0x0056_ded0, 0x00c7_f690] {
         e.register(address, |_, _| Ret::default());
     }
     e.register(0x7300_00f4, |_, _| Ret::default());
@@ -113,13 +109,8 @@ pub(super) fn ray_tree(e: &mut Engine, variant: u32) -> u32 {
         eax: 0x7070,
         ..Ret::default()
     });
-    for address in [
-        0x0056_df80,
-        0x0063_2b40,
-        0x00cb_2d90,
-        0x004a_3f10,
-        0x00cb_2240,
-    ] {
+    e.register_double(0x0063_2b40, |_, _| Ret::default());
+    for address in [0x0056_df80, 0x00cb_2d90, 0x004a_3f10, 0x00cb_2240] {
         e.register(address, |_, _| Ret::default());
     }
     e.register(0x0043_6aa0, |_, _| Ret {
@@ -134,7 +125,7 @@ pub(super) fn ray_tree(e: &mut Engine, variant: u32) -> u32 {
         eax: 0x5a01,
         ..Ret::default()
     });
-    e.register(0x0063_2c60, |e, a| {
+    e.register_double(0x0063_2c60, |e, a| {
         e.mem.set_f32(a[0] + 0x10, 0.25);
         Ret {
             eax: a[0],

@@ -12,8 +12,7 @@ use super::calls::{
     MULTI_BOUND_SET_DATA, MULTI_BOUND_SET_SHAPE, NI_OBJECT_NET_SET_NAME, PRINT_WARNING,
     QUEUED_FILE_DONE, REMOVE_DISTANT_WATER, RENDERER, ROOT_SET_LOCAL_TRANSLATE,
     SHADER_PROPERTY_TYPE, SHAPE_ENABLE_ALL_SEGMENTS, SPRINTF, SPRINTF_S, STREAM_CONSTRUCT,
-    STREAM_ROOT_COUNT, TASK_MANAGER_CANCEL_TASK, TASK_POINTER_CONSTRUCT,
-    TEXTURE_PALETTE_PURGE_UNUSED,
+    STREAM_ROOT_COUNT, TASK_POINTER_CONSTRUCT, TEXTURE_PALETTE_PURGE_UNUSED,
 };
 use super::layout::*;
 use super::{call_loaded_list, init_update_data, world_names};
@@ -457,7 +456,11 @@ pub fn chunk_drop(e: &mut Engine, this: Ptr<BGSTerrainChunk>) {
     } else if held(e, task_slot) != 0 {
         let task = held(e, task_slot);
         let manager = e.global::<u32>(TASK_MANAGER);
-        e.call(TASK_MANAGER_CANCEL_TASK, &args![manager, task, 0u32]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_ac40,
+            crate::cell_refs::queue::cancel_task(e, Ptr::new(manager), crate::word_as(task), 0)
+        );
     }
     typed_call!(FAMILY, 0x006f_b3d0, detach_water(e, this, 0));
     for field in [

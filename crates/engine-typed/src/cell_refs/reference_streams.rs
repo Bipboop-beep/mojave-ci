@@ -194,7 +194,11 @@ pub fn queued_tree_use_distant_3d(e: &mut Engine, this: Ptr) {
         0x007a_f430,
         engine_core::typed::leaf::word_at_20(e, reference)
     );
-    let node = e.call(0x0051_cba0, &args![form, 0u32]).u32();
+    let node = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_cba0,
+        crate::forms::distant_trees::build_distant_tree(e, Ptr::new(form), 0u8)
+    );
     if node == 0 {
         return;
     }
@@ -686,7 +690,15 @@ pub fn biped_anim_clone_helmet(
         if !part.is_null() {
             let swap = e.vcall(part.addr(), SLOT, &args![]).u32();
             if swap != 0 {
-                e.call(0x0048_afe0, &args![swap, copy]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_afe0,
+                    crate::forms::texture_swaps::apply(
+                        e,
+                        crate::word_as(swap),
+                        crate::word_as(copy)
+                    )
+                );
             }
         }
         let form = Ptr::<()>::new(e.mem.u32(current.addr()));
@@ -877,7 +889,12 @@ pub fn bipedanim_update_ni_pointer_differs(e: &mut Engine, this: Ptr) {
         let last = base.wrapping_add(size * STEP_2).wrapping_sub(STEP_2);
         let null_handle = Ptr::<()>::new(e.mem.alloc(ARGUMENT));
         component_ni_pointer_new(e, null_handle, Ptr::<()>::new(0));
-        let present = e.call(0x0063_1820, &args![last, null_handle]).bool();
+        let present = engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0063_1820,
+            crate::env::water_listener::first_words_differ(e, Ptr::new(last), null_handle)
+        ) & 0xff
+            != 0;
         component_ni_pointer_release(e, null_handle);
         e.mem.free(null_handle.addr());
         if present {

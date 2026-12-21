@@ -449,7 +449,7 @@ fn fn_00453720_finds_or_makes_the_collision_listener() {
         entry!(0x0045_3720, engine_typed::game_update::tes_cells::collision_listener() -> u32),
     )
     .family(&CELL_REFS)
-    .goes_by_address(&[0x0040_1000])
+    .goes_by_address(&[0x0040_1000, 0x0062_3430])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         map_common(e);
@@ -924,7 +924,7 @@ fn fn_00455400_chooses_the_sky_mode() {
         engine_typed::game_update::tes_cells::set_sky_mode(u32, u32)
     ))
     .family(&CELL_REFS)
-    .goes_by_address(&[0x008d_8520])
+    .goes_by_address(&[0x0063_a3f0, 0x008d_8520])
     .goes_by_address(&[0x0042_5fd0, 0x0045_4b10, 0x0047_6c90])
     .inputs(&[Input::Of(&[0, 0x1000, 0x2000])])
     .setup(|e, case| {
@@ -1046,6 +1046,11 @@ fn grid_world(e: &mut Engine) -> u32 {
 }
 
 /// The doubles a grid function's work is handed to.
+fn install_grid_doubles(e: &mut Engine) {
+    silence(e, GRID_DOUBLES);
+    e.register_double(0x0062_f460, nothing);
+}
+
 const GRID_DOUBLES: &[u32] = &[
     0x0047_0470,
     0x0045_c840,
@@ -1099,7 +1104,6 @@ const GRID_DOUBLES: &[u32] = &[
     0x00c6_b540,
     0x00c6_8f00,
     0x0068_a830,
-    0x0062_f460,
     0x006f_ca90,
     0x0058_6170,
     0x004f_d3e0,
@@ -1152,11 +1156,11 @@ fn fn_00452580_follows_the_position_across_the_grid() {
         0x0062_71b0,
     ])
     .goes_by_address(&[0x00ec_7d40])
-    .goes_by_address(&[0x004f_d3e0])
+    .goes_by_address(&[0x004f_d3e0, 0x0062_f460])
     .inputs(&[Input::Of(&[0, 2])])
     .setup(|e, case| {
         let this = grid_world(e);
-        silence(e, GRID_DOUBLES);
+        install_grid_doubles(e);
         e.map(0x7000_0000, 0x1000);
         e.map(0x7400_0000, 0x1000);
         e.register(0x004f_d3e0, |_, _| ret(0));
@@ -1243,7 +1247,7 @@ fn fn_00452ff0_loads_the_grid_array() {
         .setup(|e, case| {
             let this = grid_world(e);
             put_setting(e, 0x011c_63cc, 0);
-            silence(e, GRID_DOUBLES);
+            install_grid_doubles(e);
             e.mem.set_u32(0x011c_3f2c, 0x7000_0000);
             let handler = e.mem.alloc(0x20);
             e.set_global(0x011c_3f2c, handler);
@@ -1270,7 +1274,7 @@ fn the_grid_loader_checks_the_game_update_cell_buffer() {
     e.typed_apply_for_test(&engine_core::typed::all_families(), "cell_refs,game_update");
     let this = grid_world(&mut e);
     put_setting(&mut e, 0x011c_63cc, 1);
-    silence(&mut e, GRID_DOUBLES);
+    install_grid_doubles(&mut e);
     e.register(0x0045_1a50, nothing);
     let handler = e.mem.alloc(0x20);
     e.set_global(0x011c_3f2c, handler);
@@ -1298,6 +1302,7 @@ fn fn_00453550_updates_the_world() {
             0x0045_3860,
             0x004b_a9a0,
             0x005f_36f0,
+            0x0063_ac70,
             0x0070_50d0,
             0x0084_d030,
             0x0096_11e0,
@@ -1367,6 +1372,7 @@ fn tes_update_cell_main_thread_updates_the_sky_and_temp_nodes() {
         0x0040_3e20,
         0x0043_d410,
         0x0045_3850,
+        0x0063_ac70,
         0x0070_50d0,
         0x0084_d030,
         0x0096_11e0,
@@ -1911,6 +1917,7 @@ fn fn_00453dc0_switches_the_loaded_cell() {
         tes::fn_00453dc0(Ptr<tes::TES>, Ptr, Ptr)
     ))
     .family(&CELL_REFS)
+    .goes_by_address(&[0x0070_0960])
     .goes_by_address(loaded_scene::CALLS)
     .goes_by_address(&[0x0055_9450, 0x00a5_fd70, 0x00ec_17c0])
     .translation_calls_plainly(&[0x0045_15a0, 0x0045_23c0, 0x0045_0b80, 0x0045_0dd0])
@@ -1952,7 +1959,7 @@ fn fn_00453dc0_switches_the_loaded_cell() {
         const NODE: u32 = 0x18;
         let root = e.mem.alloc(NODE + 4);
         e.mem.set_u32(this + LAND_ROOT, root);
-        silence(e, GRID_DOUBLES);
+        install_grid_doubles(e);
         e.map(0x7000_0000, 0x1000);
         e.map(CONTROL, 0x1000);
         e.register(0x004f_d3e0, |_, _| ret(0x7200_0000));
@@ -1978,6 +1985,7 @@ fn fn_00453dc0_switches_the_loaded_cell() {
 fn fn_00454450_leaves_the_interior() {
     Diff::new(entry!(0x0045_4450, tes::fn_00454450(Ptr<tes::TES>, Ptr)))
         .family(&CELL_REFS)
+        .goes_by_address(&[0x0070_0960])
         .goes_by_address(&[0x0085_3130, 0x00a5_fd70, 0x00a6_9e00, 0x00a6_aa40])
         .goes_by_address(loaded_scene::CALLS)
         .goes_by_address(&[0x00b5_ddb0])
@@ -2042,13 +2050,14 @@ fn fn_00454450_leaves_the_interior() {
         .goes_by_address(&[0x0052_d3b0])
         .goes_by_address(&[0x00c6_6300, 0x00ec_7d40])
         .inputs(&[Input::Flag])
+        .goes_by_address(&[0x0063_ddb0])
         .setup(|e, _| {
             const SPACE: u32 = 0x7200_0000;
             const EXTENT: u32 = 0x100;
             e.map(SPACE, EXTENT);
 
             let this = grid_world(e);
-            silence(e, GRID_DOUBLES);
+            install_grid_doubles(e);
             e.map(0x7000_0000, 0x1000);
             e.register(0x004f_d3e0, |_, _| ret(0x7200_0000));
             e.register(0x004ba490, |_, _| ret(0x7500_0000));

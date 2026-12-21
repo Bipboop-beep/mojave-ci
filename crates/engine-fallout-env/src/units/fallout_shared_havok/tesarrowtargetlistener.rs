@@ -182,7 +182,7 @@ fn release_arrows_of(e: &mut Engine, entity: u32, check_flag: bool) {
             && (!check_flag
                 || typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, element)) & 0x20 == 0)
         {
-            let target = fn_0062a670(e, Ptr::new(element));
+            let target = e.inline_helper().call(0x0062_a670, &args![element]).u32();
             if e.mem.u32(target.wrapping_add(0x1c)) == entity
                 && e.call(STATE_OF, &args![element]).u32() == 4
             {
@@ -309,7 +309,7 @@ pub fn fn_0062a7e0(e: &mut Engine, source: u32, object: u32) {
             e.mem.set_u32(record_word, record);
             e.mem.set_u32(record, body);
             e.mem.set_u32(record.wrapping_add(4), object);
-            let mass = bhk_rigid_body_get_dynamic_mass(e, Ptr::new(body));
+            let mass = e.inline_helper().call(0x0062_ab20, &args![body]).f64();
             e.mem.set_u32(record.wrapping_add(8), x87_store32(mass));
             e.mem.set_u32(record.wrapping_add(0xc), 0);
             e.call(LIST_ADD, &args![RECORD_LIST, record_word]);
@@ -328,8 +328,9 @@ pub fn fn_0062a7e0(e: &mut Engine, source: u32, object: u32) {
         let scale_vector = at(0x1a0);
         e.call(TRANSFORM_CONSTRUCT, &args![body_transform]);
         e.call(TRANSFORM_CONSTRUCT, &args![inverse]);
-        let rotation = fn_0062aad0(e);
-        fn_0062aae0(e, Ptr::new(source_transform), rotation, source);
+        let rotation = e.inline_helper().call(0x0062_aad0, &args![]).u32();
+        e.inline_helper()
+            .call(0x0062_aae0, &args![source_transform, rotation, source]);
         e.call(TRANSFORM_CONSTRUCT, &args![relative]);
         e.vcall(body, BODY_TRANSFORM_SLOT, &args![body_transform]);
         e.call(TRANSFORM_SET_INVERSE, &args![inverse, body_transform]);

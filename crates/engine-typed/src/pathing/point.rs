@@ -2,8 +2,8 @@
 //! the square root and absolute value wrappers under them.
 //!
 //! Native float maths (ADR-0014's float rule, [`super`]'s floats): a helper whose every result is one
-//! operation on two floats, stored, computes in plain `f32` on every thread (the same float either
-//! way); the squared lengths, sums of products, run in [`Real`] at the thread's precision.
+//! operation on two floats can use plain `f32` for finite operands rounded to nearest. Point sums
+//! and differences use x87 for directed rounding and NaNs. Squared lengths use [`Real`].
 
 use super::layout::Point2;
 use super::{float, FAMILY};

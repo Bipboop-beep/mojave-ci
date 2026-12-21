@@ -276,7 +276,6 @@ const AUDIO_SPAWN_AT: u32 = 0x00ad_7620;
 const BASE_PREFIX: u32 = 0x0103_0f08;
 const BASE_VTABLE: u32 = 0x0102_d1cc;
 const BLEND_FORMAT: u32 = 0x0102_d28c;
-const CONSTRUCT_MULTI_BOUND: u32 = 0x0062_40d0;
 const BS_EXTRA_DATA_TYPE: u32 = 0x0118_3b2c;
 const CANOPY_DISABLED_FLAG: u32 = 0x011c_a090;
 const CANOPY_RANDOM_RANGE: u32 = 0x0102_edc0;
@@ -406,7 +405,6 @@ const PROCESS_LISTS: u32 = 0x011e_0e80;
 const PUSH_VELOCITY: u32 = 0x0101_2054;
 const QUARTER_TURN_THRESHOLD: u32 = 0x0101_dae8;
 const QUEUED_ATTACH_MAP: u32 = 0x011c_a0f4;
-const QUEUED_ATTACH_MAP_CLEAR: u32 = 0x0043_8af0;
 const RANDOM_DIVISOR: u32 = 0x0101_7a40;
 const RB_FORMAT: u32 = 0x0102_d408;
 const RB_VTABLE: u32 = 0x0102_d36c;
@@ -1895,7 +1893,16 @@ fn handle_loaded_model(e: &mut Engine, this: Ptr<TESObjectREFR>, model: u32) {
                             crate::word_as(down)
                         )
                     );
-                    e.call(0x0062_b8d0, &args![model, velocity, 0u32]);
+                    engine_core::typed_call!(
+                        crate::env::FAMILY,
+                        0x0062_b8d0,
+                        crate::env::velocity::change_linear(
+                            e,
+                            crate::word_as(model),
+                            crate::word_as(velocity),
+                            false
+                        )
+                    );
                     e.mem.free(velocity);
                 }
             }
@@ -3760,7 +3767,11 @@ fn sound_for_base_form(e: &mut Engine, this: u32, form_type: u32) -> SoundChoice
         }
         0x2b if is_actor_ref(e, this) && e.vcall(this, 0x21c, &args![]).bool() => {
             let base = base_form_of(e, this);
-            choice.sound = e.call(0x005f_92d0, &args![base, 0x15u32]).u32();
+            choice.sound = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005f_92d0,
+                crate::forms::creature::pick_sound(e, crate::word_as(base), 0x15u32)
+            );
         }
         _ => {}
     }
@@ -4736,7 +4747,7 @@ pub fn bgs_primitive_plane_set_radii(e: &mut Engine, this: Ptr, size: Ptr) {
         {
             radius = reloaded(e.mem.u32(s + 8));
         }
-        e.call(CONSTRUCT_MULTI_BOUND, &args![bound]);
+        engine_core::typed_call!(crate::havok::FAMILY,0x0062_40d0,crate::havok::collision_listener::construct_record(e,crate::word_as(bound)));
         typed_call!(crate::culling::FAMILY,0x004a_51d0,crate::culling::update::set_center_and_radius(e,
             Ptr::new(bound),
             Ptr::new(WORLD_ORIGIN),
@@ -4950,7 +4961,7 @@ pub fn build_box_geometry(e: &mut Engine, this: Ptr, size: Ptr) {
         {
             radius = x87_quiet_bits(e.mem.u32(s + 8));
         }
-        e.call(CONSTRUCT_MULTI_BOUND, &args![bound]);
+        engine_core::typed_call!(crate::havok::FAMILY,0x0062_40d0,crate::havok::collision_listener::construct_record(e,crate::word_as(bound)));
         typed_call!(crate::culling::FAMILY,0x004a_51d0,crate::culling::update::set_center_and_radius(e,
             Ptr::new(bound),
             Ptr::new(WORLD_ORIGIN),
@@ -6815,7 +6826,11 @@ pub fn tes_object_cell_perform_queued_child_attaches(e: &mut Engine) {
             });
         }
     });
-    e.call(QUEUED_ATTACH_MAP_CLEAR, &args![QUEUED_ATTACH_MAP]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(QUEUED_ATTACH_MAP))
+    );
 }
 
 // Typed from 0054afb0
@@ -7545,7 +7560,11 @@ pub fn tes_object_refr_trans_change_callback(e: &mut Engine, node: Ptr, flags: u
     }
     let model = e.vcall(refr, SLOT_GET_3D, &args![]).u32();
 
-    e.call(0x0062_c3c0, &args![refr, model]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_c3c0,
+        crate::env::cast::should_ragdoll(e, crate::word_as(refr), crate::word_as(model))
+    );
     let scratch = e.mem.alloc(0x100);
     if flags & 1 != 0 {
         position_changed(e, node, node_owner, refr, scratch);
@@ -7894,7 +7913,15 @@ pub fn randomize_addons(e: &mut Engine, node: u32, value: f32) {
     )
     .addr();
     while entry != 0 {
-        e.call(0x0062_1b20, &args![entry, value]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_1b20,
+            crate::havok::decal_caster::set_float_at_10(
+                e,
+                crate::word_as(entry),
+                crate::word_as(value)
+            )
+        );
         entry = engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x004a_8a90,
@@ -7917,7 +7944,15 @@ pub fn randomize_addons(e: &mut Engine, node: u32, value: f32) {
         0
     };
     while entry != 0 {
-        e.call(0x0062_1b20, &args![entry, value]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_1b20,
+            crate::havok::decal_caster::set_float_at_10(
+                e,
+                crate::word_as(entry),
+                crate::word_as(value)
+            )
+        );
         entry = engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x004a_8a90,
@@ -8635,7 +8670,11 @@ pub fn clear_reference_sounds(e: &mut Engine) {
             )
         );
     }
-    e.call(0x0043_8af0, &args![OBJECT_REFERENCE_MAP]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(OBJECT_REFERENCE_MAP))
+    );
     e.mem.free(cursor);
 }
 

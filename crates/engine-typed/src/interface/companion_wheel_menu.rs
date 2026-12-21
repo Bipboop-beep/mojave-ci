@@ -112,7 +112,6 @@ const FORMAT_STRING: u32 = 0x0040_6d00;
 /// (`0061eb60`, one word), `00500940` (the script's data), the companion's extra list
 /// (`005d43c0`), `ExtraDataList::GetScriptLocals` (`00418830`) and `Script::Run`
 /// (`005ac1e0`, four words).
-const TOPIC_GET_MATCHING_INFO: u32 = 0x0061_a720;
 const INFO_GET_RESULT_SCRIPT: u32 = 0x0061_eb60;
 const SCRIPT_RUN: u32 = 0x005a_c1e0;
 const DIALOGUE_ITEM_GET_CURRENT_RESPONSE: u32 = 0x0083_c820;
@@ -1296,8 +1295,16 @@ pub fn companion_wheel_menu_play_reactivity_bark(
     let player: u32 = e.global(PLAYER);
     let companion = e.mem.u32(base + 0x68);
     let info = if topic != 0 {
-        e.call(TOPIC_GET_MATCHING_INFO, &args![topic, companion, player])
-            .u32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_a720,
+            crate::forms::operations::matching_info(
+                e,
+                crate::word_as(topic),
+                crate::word_as(companion),
+                crate::word_as(player)
+            )
+        )
     } else {
         0
     };
@@ -1415,8 +1422,16 @@ pub fn companion_wheel_menu_run_follower_command_script(
     let player: u32 = e.global(PLAYER);
     let companion = e.mem.u32(base + 0x68);
     let info = if topic != 0 {
-        e.call(TOPIC_GET_MATCHING_INFO, &args![topic, companion, player])
-            .u32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_a720,
+            crate::forms::operations::matching_info(
+                e,
+                crate::word_as(topic),
+                crate::word_as(companion),
+                crate::word_as(player)
+            )
+        )
     } else {
         0
     };

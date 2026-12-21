@@ -175,6 +175,7 @@ fn ini_keys() {
 }
 fn viewer(diff: Diff) -> Diff {
     check(diff).goes_by_address(&[
+        0x0044_f890,
         0x00a7_d330,
         0x00a7_d370,
         0x00a7_d3d0,

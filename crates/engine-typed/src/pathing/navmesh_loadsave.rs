@@ -156,8 +156,6 @@ const POV_ITEM_VALUE: u32 = 0x6;
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// Debug print (cdecl, format, ...).
 const PRINT: u32 = 0x005b_5e40;
-/// `BSStringT` constructor, destructor, `sprintf`.
-const STRING_PRINTF: u32 = 0x0040_6f60;
 /// `NavMesh`: `pNavMeshInfo` is at +0x104; `NavMesh::GetParentSpace` (engine map).
 const MESH_GET_PARENT_SPACE: u32 = 0x0068_ef70;
 /// `NavMesh::CheckNavMesh` (engine map).
@@ -1246,10 +1244,7 @@ pub fn get_form_detailed_string(e: &mut Engine, this: Ptr<NavMesh>, result: Ptr)
         let chars = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, text));
         let triangles = array_size(e, mesh + MESH_TRIANGLES);
         let id = form_id(e, mesh);
-        e.call(
-            STRING_PRINTF,
-            &args![result, DETAILED_STRING_FORMAT, id, triangles, chars],
-        );
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![result, DETAILED_STRING_FORMAT, id, triangles, chars]); words result, DETAILED_STRING_FORMAT, id, triangles, chars);
         typed_call!(
             crate::magic::FAMILY,
             0x0040_37d0,

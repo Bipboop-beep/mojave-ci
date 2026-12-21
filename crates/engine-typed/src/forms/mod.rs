@@ -158,6 +158,7 @@ use engine_core::{entry, AbiFn};
 use bgs_entry_point::handle_entry_point_words;
 use engine_core::ptr::Ptr;
 use run_005e::{CreatureSound, CreatureSounds};
+pub mod acoustic;
 pub mod actionpoints;
 pub mod actor_base;
 pub mod actor_base_data;
@@ -168,6 +169,7 @@ pub mod actorcause;
 pub mod actorvalue;
 pub mod ai_form;
 pub mod aiformulas;
+pub mod ammunition;
 pub mod animation;
 pub mod attributes;
 pub mod bgs_camera_shot;
@@ -190,7 +192,12 @@ pub mod bgsbodypart;
 pub mod bgsbodypartdata;
 pub mod bgscamerapath;
 pub mod bgscamerapathmanager;
+pub mod biped;
 pub mod caravan;
+pub mod caravan_load;
+pub mod challenge;
+pub mod climate_flora;
+pub mod combat_style;
 pub mod component_collection;
 pub mod component_members;
 pub mod component_parts;
@@ -198,49 +205,119 @@ pub mod component_queries;
 pub mod components;
 pub mod conditions;
 pub mod container_item_extra;
+pub mod creature;
+pub mod creature_activation;
+pub mod creature_load;
+pub mod creature_template;
 pub mod debug_string;
 pub mod decal_data;
 pub mod destroy;
+pub mod dialogue_selection;
+pub mod distant_trees;
+pub mod door_records;
+pub mod door_travel;
 pub mod entry_conditions;
+pub mod factions;
 pub mod fallout_shared;
 pub mod fields;
 pub mod file_records;
+pub mod forms_016;
+pub use forms_016::{
+    bgstalkingactivator, bgstextureset, bgstextureusemap, bgstouchspellform, bgsworldlocation,
+    creaturesounds, experiencepoints, form_map_support, formcomponentcollection, gameplayformulas,
+    medialocationcontroller, mediaset,
+};
 pub mod form_components;
+pub mod furniture_use;
 pub mod globals;
+pub mod idle;
+pub mod idle_order;
+pub mod image_modifier;
 pub mod impact_records;
+pub mod initial_data;
 pub mod inventory_stacks;
 pub mod inventory_updates;
+pub mod land_records;
 pub mod leveled_list;
 pub mod lifecycle;
+pub mod lights;
+pub mod load_location;
+pub mod load_queue;
 pub mod load_screen;
+pub mod location_save;
 pub mod media;
 pub mod methods;
+pub mod models;
+pub mod movable;
 pub mod object;
+pub mod object_activation;
+pub mod object_records;
+mod old_save;
 pub mod operations;
 pub mod package;
 pub mod package_data;
 pub mod package_flags;
 pub mod package_list;
+pub mod package_location;
 pub mod package_place;
 pub mod package_record;
 pub mod package_save;
 pub mod package_target;
+pub mod parameters;
 pub mod plugin_loading;
+pub mod prune_changes;
+pub mod quest_log;
 pub mod queued_maps;
+pub mod ragdoll;
+pub mod reaction_io;
+pub mod reactions;
+pub mod recipe;
+pub mod record_loaders;
 pub mod record_streams;
 pub mod record_values;
 pub mod records;
 pub mod region;
+pub mod reputation;
 pub mod run_005e;
+pub mod save_arrays;
+pub mod save_blocks;
+pub mod save_catalog;
+pub mod save_cells;
+pub mod save_changes;
+pub mod save_created;
+pub mod save_diagnostics;
+pub mod save_files;
+pub mod save_header;
+pub mod save_history;
+pub mod save_manager;
+pub mod save_maps;
+pub mod save_names;
+pub mod save_output;
+pub mod save_records;
+pub mod save_report;
+pub mod save_sections;
+pub mod save_writer;
+pub mod saved_references;
+pub mod scales;
 pub mod schedule;
+pub mod shared_queries;
+pub mod skill_topic;
+pub mod sound_records;
+pub mod spell_lists;
 pub mod std_exceptions;
+pub mod tes_sounds;
 pub mod tesform;
+pub mod texture_swaps;
+pub mod topic_conversation;
+pub mod tree_records;
 pub mod unplaced_a_001;
 pub mod unplaced_a_004;
 pub mod unplaced_a_005;
 pub mod unplaced_a_006;
 pub mod unplaced_a_009;
 pub mod unplaced_members;
+pub mod voice_paths;
+pub mod weather_lists;
 pub mod word_vector;
 
 /// This family's bit: what each `typed_call!` of it names. Id 45: past the families in main
@@ -1410,6 +1487,18 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0048_eaf0, component_parts::weight_form_destruct(u32)),
         entry!(0x0048_ee50, component_parts::float_at_b8(u32) -> f32),
         entry!(0x0048_ef40, component_parts::anim_sequence_base_construct(u32) -> u32),
+        entry!(0x004f_bfe0, movable::copy_movable_static(Ptr,Ptr)),
+        entry!(0x004f_c080, movable::movable_static_differs(Ptr,Ptr)-> bool),
+        entry!(0x004f_d440, movable::register_reference_model(Ptr,u32)),
+        entry!(0x0050_4cc0, sound_records::copy_sound_record(Ptr,u32)),
+        entry!(0x0050_4e80, sound_records::sound_record_differs(Ptr,u32)->bool),
+        entry!(0x0050_5180, combat_style::load_style(Ptr,Ptr)->bool),
+        entry!(0x0050_53c0, combat_style::save_style(Ptr)),
+        entry!(0x0050_54b0, combat_style::copy_style(Ptr,u32)),
+        entry!(0x0050_5550, combat_style::style_differs(Ptr,u32)->bool),
+        entry!(0x0050_5610, combat_style::swap_cssd(Ptr)),
+        entry!(0x0050_57a0, combat_style::swap_csad(Ptr)),
+        entry!(0x0050_59c0, combat_style::swap_cstd(Ptr)),
     ];
     all.extend(actionpoints::funcs());
     all.extend(actor_inventory::funcs());
@@ -1447,6 +1536,74 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(unplaced_a_005::funcs());
     all.extend(unplaced_a_006::funcs());
     all.extend(unplaced_a_009::funcs());
+    all.extend(acoustic::funcs());
+    all.extend(challenge::funcs());
+    all.extend(idle::funcs());
+    all.extend(quest_log::funcs());
+    all.extend(reputation::funcs());
+    all.extend(ammunition::funcs());
+    all.extend(biped::funcs());
+    all.extend(caravan_load::funcs());
+    all.extend(creature::funcs());
+    all.push(entry!(0x005f_a330, creature_activation::activate(Ptr, u32, u32, u32, u32, u32) -> bool));
+    all.push(entry!(0x005f_7ec0, creature_load::load(Ptr, Ptr) -> bool));
+    all.push(entry!(0x005f_b450, creature_template::apply(Ptr, u32)));
+    all.extend(reaction_io::funcs());
+    all.extend(spell_lists::funcs());
+    all.extend(weather_lists::funcs());
+    all.extend(recipe::funcs());
+    all.extend(voice_paths::funcs());
+    all.extend(tes_sounds::funcs());
+    all.extend(reactions::funcs());
+    all.extend(record_loaders::funcs());
+    all.extend(scales::funcs());
+    all.extend(shared_queries::funcs());
+    all.extend(skill_topic::funcs());
+    all.extend(dialogue_selection::funcs());
+    all.extend(topic_conversation::funcs());
+    all.extend(location_save::funcs());
+    all.extend(package_location::funcs());
+    all.extend(ragdoll::funcs());
+    all.extend(factions::funcs());
+    all.extend(idle_order::funcs());
+    all.extend(land_records::funcs());
+    all.extend(lights::funcs());
+    all.extend(models::funcs());
+    all.extend(object_records::funcs());
+    all.extend(parameters::funcs());
+    all.extend(load_location::funcs());
+    all.extend(save_blocks::funcs());
+    all.extend(save_catalog::funcs());
+    all.extend(save_files::funcs());
+    all.extend(save_report::funcs());
+    all.extend(save_writer::funcs());
+    all.extend(save_maps::funcs());
+    all.extend(save_records::funcs());
+    all.extend(save_header::funcs());
+    all.extend(save_names::funcs());
+    all.extend(save_cells::funcs());
+    all.extend(save_arrays::funcs());
+    all.extend(save_created::funcs());
+    all.extend(prune_changes::funcs());
+    all.extend(save_diagnostics::funcs());
+    all.extend(save_history::funcs());
+    all.extend(save_manager::funcs());
+    all.extend(load_queue::funcs());
+    all.extend(save_output::funcs());
+    all.extend(save_changes::funcs());
+    all.extend(saved_references::funcs());
+    all.extend(initial_data::funcs());
+    all.extend(save_sections::funcs());
+    all.extend(object_activation::funcs());
+    all.extend(tree_records::funcs());
+    all.extend(door_records::funcs());
+    all.extend(distant_trees::funcs());
+    all.extend(door_travel::funcs());
+    all.extend(texture_swaps::funcs());
+    all.extend(furniture_use::funcs());
+    all.extend(image_modifier::funcs());
+    all.extend(climate_flora::funcs());
+    all.extend(forms_016::funcs());
     all
 }
 

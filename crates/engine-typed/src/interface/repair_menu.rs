@@ -58,7 +58,6 @@ const TRAIT_DEPTH: i32 = 0xfad;
 
 const PLAYER: u32 = 0x011d_ea3c;
 const GET_CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
-const GET_REPAIRED_CONDITION: u32 = 0x0064_8090;
 /// The `double`s `0.0`, `0.6`, `100.0` and `255.0`.
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const SIX_TENTHS_DOUBLE: u32 = 0x0102_90b8;
@@ -86,7 +85,6 @@ const FORMAT: u32 = 0x0040_6d00;
 const CALC_WEAPON_DAMAGE_FOR_DISPLAY: u32 = 0x0064_50f0;
 const ROUND_FLOAT: u32 = 0x004b_d510;
 const CALC_ARMOR_RATING: u32 = 0x0064_6360;
-const PIPBOY_MOVE_KNOB: u32 = 0x007f_8610;
 const KNOB_INDEX: u32 = 0x011d_a7d8;
 const GET_REPAIR_ITEM_GROUP: u32 = 0x004d_4bd0;
 const VALUE_CALCULATE: u32 = 0x00a0_9410;
@@ -608,12 +606,17 @@ fn repaired_limit(e: &mut Engine, health: u32, broken_health: u32) -> f64 {
         let skill = e
             .call(GET_CLAMPED_ACTOR_VALUE, &args![player + 0xa4, 0x27u32])
             .u32();
-        let condition = e
-            .call(
-                GET_REPAIRED_CONDITION,
-                &args![skill, broken_health, health, extra],
+        let condition = f64::from(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0064_8090,
+            crate::forms::forms_016::game_play_formulas_get_repaired_condition(
+                e,
+                crate::word_as(skill),
+                crate::word_as(broken_health),
+                crate::word_as(health),
+                crate::word_as(extra)
             )
-            .f64();
+        ));
         let hundred: f64 = e.global(HUNDRED_DOUBLE);
         x87_store32(x87_div(condition, hundred))
     });
@@ -903,12 +906,17 @@ fn repaired_fraction(e: &mut Engine, item: u32, extra: u32) -> u32 {
     let skill = e
         .call(GET_CLAMPED_ACTOR_VALUE, &args![player + 0xa4, 0x27u32])
         .u32();
-    let condition = e
-        .call(
-            GET_REPAIRED_CONDITION,
-            &args![skill, broken_health, item_health, extra],
+    let condition = f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_8090,
+        crate::forms::forms_016::game_play_formulas_get_repaired_condition(
+            e,
+            crate::word_as(skill),
+            crate::word_as(broken_health),
+            crate::word_as(item_health),
+            crate::word_as(extra)
         )
-        .f64();
+    ));
     let hundred: f64 = e.global(HUNDRED_DOUBLE);
     let fraction = x87_store32(x87_div(condition, hundred));
     let limited = float_min(x87_quiet_bits(fraction), 1.0f32.to_bits());
@@ -1174,7 +1182,18 @@ pub fn repair_menu_do_enter(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
         let speed = x87_quiet_bits(e.mem.u32(value));
         let interface = in_place::manager(e);
         let pipboy = e.mem.u32(interface.wrapping_add(0x174));
-        e.call(PIPBOY_MOVE_KNOB, &args![pipboy, 0u32, step, speed, 1u32]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x007f_8610,
+            crate::interface::pipboy::move_knob(
+                e,
+                crate::word_as(pipboy),
+                0u32,
+                crate::word_as(step),
+                crate::word_as(speed),
+                1u8
+            )
+        );
         e.set_global(KNOB_INDEX, index);
     }
     if current == 0 || broken_item(e) == 0 {

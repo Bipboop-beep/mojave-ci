@@ -63,6 +63,7 @@
 
 pub mod attach;
 pub mod cell_file;
+pub mod cell_lighting;
 pub mod cell_members;
 pub mod cell_state;
 pub mod cell_walks;
@@ -129,6 +130,10 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0044_24c0, queue::wait_first(u32) -> u32),
         entry!(0x0044_2510, queue::wait_second(u32) -> u32),
         entry!(0x0044_2530, queue::release_second(u32) -> u32),
+        entry!(0x0044_ac40, queue::cancel_task(Ptr,Ptr,u32)),
+        entry!(0x0044_cd40,queue::enqueue_task(Ptr,u32)),
+        entry!(0x0044_cec0,queue::dequeue_task(Ptr,Ptr)->bool),
+        entry!(0x0044_adb0, queue::wake_workers(Ptr)),
         entry!(0x0044_2600, queue::release_first_when_clear(u32)),
         entry!(0x005a_c190, init_action_list(u32, u32)),
         entry!(0x0044_4850, queue::queue_reference(u32, u32, u32, u8)),
@@ -458,6 +463,7 @@ entry!(0x008d_0360, answers_true(u32) -> bool),
     all.extend(cell_walks::funcs());
     all.extend(local_map::funcs());
     all.extend(cell_file::funcs());
+    all.extend(cell_lighting::funcs());
     all.extend(cell_members::funcs());
     all.extend(cell_state::funcs());
     all.extend(refr_lifecycle::funcs());

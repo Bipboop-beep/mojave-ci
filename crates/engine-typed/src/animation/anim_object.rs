@@ -3670,7 +3670,6 @@ pub fn animation_construct(e: &mut Engine, this: Ptr) -> Ptr {
 
 const RTTI_CONTROLLER_FIRST: u32 = 0x011f_36bc;
 const RTTI_CONTROLLER_SECOND: u32 = 0x011f_36e4;
-const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 const SEQUENCE_ACTIVATE: u32 = 0x00a3_4f20;
 
 // Typed from 0048fb50
@@ -3817,7 +3816,11 @@ pub fn animation_destruct(e: &mut Engine, this: Ptr) {
         crate::scene::containers::list_clear(e, crate::word_as(a + 0x104))
     );
     let map = e.mem.u32(a + Animation::p_anim_sequence_map.off);
-    e.call(MAP_REMOVE_ALL, &args![map]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(map))
+    );
     let map = e.mem.u32(a + Animation::p_anim_sequence_map.off);
     if map != 0 {
         e.vcall(map, 0, &args![1u32]);

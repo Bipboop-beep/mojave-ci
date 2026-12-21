@@ -43,14 +43,6 @@ const EFFECT_LIST_IS_HOSTILE: u32 = 0x0040_5d80;
 const FOUR: u32 = 0x0101_e570;
 const ADJUST_HEALTH_MODIFIER: u32 = 0x0088_08a0;
 
-/// `006310c0` (`thiscall`): a body's position; `00458620` (`cdecl`): a point copy;
-/// `NiPoint3::UnitizeGetLength` (`00457910`, `ST0`); `004a51b0` (`RET 4`): a component's
-/// address; `0045bb20` (`RET 8`): a scaled point into an out point; `004b4ea0` (`ST0`): the
-/// body's mass; `005dbf20` (`RET 4`) and `00627920` (`RET 4`): the impulse scaled by it;
-/// `hkpEntity::activate` (`00c9c1d0`); the settings `011d1884` (the force limit) and
-/// `011d1b8c` (the force scale).
-const BODY_POSITION: u32 = 0x0063_10c0;
-
 const CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
 const PUSH_THRESHOLD_SETTING: u32 = 0x011d_180c;
 const ACTOR_NAME: u32 = 0x0055_d520;
@@ -600,7 +592,11 @@ pub fn fn_00818150(
         let position = at(0x14);
         let direction = at(0x20);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, position));
-        let source = e.call(BODY_POSITION, &args![body]).u32();
+        let source = typed_call!(
+            crate::env::FAMILY,
+            0x0063_10c0,
+            crate::env::water::body_position(e, body)
+        );
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0045_8620,

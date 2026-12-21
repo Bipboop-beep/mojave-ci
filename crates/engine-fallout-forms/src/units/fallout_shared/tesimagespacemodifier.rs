@@ -265,7 +265,7 @@ pub fn fn_0052bb70(e: &mut Engine, this: Ptr) {
 pub fn tes_image_space_modifier_destruct(e: &mut Engine, this: Ptr) {
     let at = this.addr();
     e.mem.set_u32(at, IMAGE_SPACE_MODIFIER_VTABLE);
-    fn_0052d260(e, this);
+    e.call(0x0052_d260, &args![this]);
     for offset in &FLOAT_MEMBERS_REVERSED[..9] {
         e.call(
             0x0052_bb10,
@@ -948,16 +948,16 @@ fn save_track(e: &mut Engine, this: u32, count_at: u32, keys_at: u32, chunk: u32
 pub fn tes_image_space_modifier_save(e: &mut Engine, this: Ptr) {
     let at = this.addr();
     e.call(FORM_START, &args![this]);
-    tes_image_space_modifier_flush_data(e, this);
+    e.call(0x0052_ed90, &args![this]);
     if e.call(SAVE_SWAPS, &args![]).u8() != 0 {
-        image_space_modifier_data_endian(e, Ptr::new(at + 0x20));
+        e.call(0x0053_1490, &args![at + 0x20]);
     }
     e.call(
         FORM_ADD_CHUNK_DATA,
         &args![0x4d41_4e44u32, at + 0x20, 0xf4u32],
     );
     if e.call(SAVE_SWAPS, &args![]).u8() != 0 {
-        image_space_modifier_data_endian(e, Ptr::new(at + 0x20));
+        e.call(0x0053_1490, &args![at + 0x20]);
     }
     for (count, keys, _, chunk, color) in KEYED_TRACKS {
         let size = if color { 0x14 } else { 8 };
@@ -1048,7 +1048,7 @@ pub fn tes_image_space_modifier_copy(e: &mut Engine, this: Ptr, other: Ptr) {
         return;
     }
     let at = this.addr();
-    tes_image_space_modifier_flush_data(e, Ptr::new(source));
+    e.call(0x0052_ed90, &args![source]);
     e.call(FORM_COPY_ALL_COMPONENTS, &args![this, source]);
     e.vcall(at, 0x18, &args![]);
     let intro = e.mem.u32(source + 0x1c);
@@ -1090,8 +1090,8 @@ pub fn tes_image_space_modifier_compare(e: &mut Engine, this: Ptr, other: Ptr) -
         return true;
     }
     let at = this.addr();
-    tes_image_space_modifier_flush_data(e, this);
-    tes_image_space_modifier_flush_data(e, Ptr::new(source));
+    e.call(0x0052_ed90, &args![this]);
+    e.call(0x0052_ed90, &args![source]);
     if e.mem.u32(at + 0x1c) != e.mem.u32(source + 0x1c) {
         return true;
     }

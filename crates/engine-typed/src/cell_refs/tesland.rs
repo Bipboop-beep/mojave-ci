@@ -118,7 +118,6 @@ const DATA_HANDLER_ADD_TEXTURE_SET: u32 = 0x0051_0130;
 const SETTING_GET_FLOAT_ADDRESS: u32 = 0x0040_3e20;
 const PROPERTY_SET_MODE: u32 = 0x0043_9360;
 const FORM_SET_FORM_TYPE: u32 = 0x004f_15a0;
-const CELL_QUADRANT_TEST: u32 = 0x0054_4590;
 const OWNER_CAN_LOCK_SLOT: u32 = 0x8c;
 const NODE_ATTACH_CHILD_SLOT: u32 = 0xf8;
 const ROOT_SET_WORLD_TRANSLATE_SLOT: u32 = 0xb8;
@@ -126,7 +125,6 @@ const RENDERER_QUEUE_SLOT: u32 = 0xec;
 const GRASS_MAP_DESTRUCT: u32 = 0x0054_09b0;
 const HAVOK_REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const HAVOK_ADD_REFERENCE: u32 = 0x00c9_0510;
-const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 const QUEUE_PRIORITY: u32 = 5;
 
 // ---- Second session: save and Havok data -----------------------------------
@@ -146,7 +144,6 @@ const MEMBER_CONSTRUCT_AGAIN: u32 = 0x005e_03d0;
 const HAVOK_BASE_OBJECT_VTABLE: u32 = 0x0102_e388;
 const HAVOK_REFERENCED_OBJECT_VTABLE: u32 = 0x0102_e378;
 const HAVOK_MOPP_CODE_VTABLE: u32 = 0x0102_e368;
-const MOPP_MEMBER_CONSTRUCT_A: u32 = 0x0062_40d0;
 
 const NODE_DETACH_SLOT: u32 = 0xf0;
 const BORDER_OWNER_SLOT: u32 = 0xe8;
@@ -2496,7 +2493,11 @@ pub fn tes_object_land_un_load_vertices(e: &mut Engine, this: u32) -> bool {
                         }
                     }
                 }
-                e.call(MAP_REMOVE_ALL, &args![map]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0043_8af0,
+                    crate::forms::shared_queries::clear_buckets(e, crate::word_as(map))
+                );
             }
         });
         for field in [
@@ -3064,7 +3065,11 @@ pub fn fn_005374f0(e: &mut Engine, this: u32) {
             true
         } else {
             let cell = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this));
-            e.call(CELL_QUADRANT_TEST, &args![cell, quadrant]).bool()
+            typed_call!(
+                super::FAMILY,
+                0x0054_4590,
+                super::cell_lighting::hides_land(e, cell, quadrant)
+            )
         };
         let node = element(e, meshes, quadrant);
         typed_call!(
@@ -3804,7 +3809,14 @@ pub fn fn_00538c00(e: &mut Engine, _unused_0: u32, data: u32, size: u32, out: u3
 pub fn fn_00538d70(e: &mut Engine, this: u32) -> u32 {
     typed_call!(FAMILY, 0x0053_8ef0, fn_00538ef0(e, this));
     e.mem.set_u32(this, HAVOK_MOPP_CODE_VTABLE);
-    e.call(MOPP_MEMBER_CONSTRUCT_A, &args![this.wrapping_add(0x10)]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_40d0,
+        crate::havok::collision_listener::construct_record(
+            e,
+            crate::word_as(this.wrapping_add(0x10))
+        )
+    );
     typed_call!(
         crate::env::FAMILY,
         0x0062_99a0,

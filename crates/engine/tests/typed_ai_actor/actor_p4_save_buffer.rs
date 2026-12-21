@@ -183,6 +183,7 @@ fn stand_ins(e: &mut Engine) {
         0x478 0x54c 0x568 0xd8 0xf4);
     slots!(ACTOR_FN; 0x1d0 0x1e8 0x214 0x21c 0x2a0 0x2e8 0x360);
     e.register(ACTOR_FN + 0x22c, actor_slot_22c);
+    e.register_double(0x0062_c3c0, answered::<T_SHOULD_RAGDOLL>);
     macro_rules! answered_at {
         ($($a:literal => $t:expr),* $(,)?) => { $( e.register($a, answered::<{ $t }>); )* };
     }
@@ -198,7 +199,7 @@ fn stand_ins(e: &mut Engine) {
         0x004b_f220 => T_CHANGES, 0x0055_d520 => T_NAME, 0x00ec_7750 => T_LILY,
         0x0049_4710 => T_GROUP_LOADED, 0x004a_3a20 => T_VALUE,
         0x0041_d6d0 => T_RAGDOLL_DATA, 0x0043_7bd0 => T_TALKING,
-        0x005f_0b00 => T_HEALTH, 0x0062_c3c0 => T_SHOULD_RAGDOLL,
+        0x005f_0b00 => T_HEALTH,
         0x0067_8610 => T_INTERRUPT, 0x0041_cb10 => T_EXTRA_PACKAGE,
         0x005d_8a70 => T_FACTIONS, 0x0042_e800 => T_FACTION_CHANGES,
     );

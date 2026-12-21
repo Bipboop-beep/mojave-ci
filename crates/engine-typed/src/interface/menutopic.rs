@@ -72,8 +72,6 @@ const REFERENCE_NAME: u32 = 0x0055_d520;
 /// `005b5e40`: reports a message; the format at `0107dce4`.
 const REPORT_MESSAGE: u32 = 0x005b_5e40;
 const NO_GREETING_FORMAT: u32 = 0x0107_dce4;
-/// `0062f2f0`: a byte of a menu topic.
-const MENU_TOPIC_FLAG: u32 = 0x0062_f2f0;
 /// The player (`PlayerCharacter *`, `011dea3c`).
 const PLAYER: u32 = 0x011d_ea3c;
 const CAST_SOURCE_TYPE: u32 = 0x0118_41cc;
@@ -95,8 +93,6 @@ const CHALLENGE_DIFFICULTY_SETTING: u32 = 0x011d_0a24;
 /// `0061f2b0` (the challenge's word), `0066ef50` (the player's clamped actor value) and
 /// `00648ea0` (the success chance).
 const CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef50;
-const CHALLENGE_CHANCE: u32 = 0x0064_8ea0;
-const EXPERIENCE_POINTS: u32 = 0x0067_05b0;
 /// The no-failure-info message (`0107dd28`), `0061f220`, `0061aef0` and `00935920`.
 const NO_FAILURE_INFO_MESSAGE: u32 = 0x0107_dd28;
 
@@ -783,7 +779,11 @@ pub fn menu_topic_manager_load_next_topic_list(e: &mut Engine, this: Ptr<MenuTop
     }
     if e.get(this, MenuTopicManager::bSpeechChallengeLoss) != 0
         && topic != 0
-        && e.call(MENU_TOPIC_FLAG, &args![topic]).u8() == 0
+        && engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_f2f0,
+            crate::env::water::listener_enabled(e, Ptr::new(topic))
+        ) == 0
     {
         typed_call!(
             super::FAMILY,
@@ -796,7 +796,11 @@ pub fn menu_topic_manager_load_next_topic_list(e: &mut Engine, this: Ptr<MenuTop
     if topic == 0 || e.mem.u8(topic + 0x24) != 0 {
         return;
     }
-    let from_info = e.call(MENU_TOPIC_FLAG, &args![topic]).u8();
+    let from_info = engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_f2f0,
+        crate::env::water::listener_enabled(e, Ptr::new(topic))
+    );
     let list = if from_info != 0 {
         let info = word_at_18(e, topic);
         let object = typed_call!(
@@ -1165,12 +1169,16 @@ pub fn menu_topic_manager_do_speech_challenge_check(
             &args![player.wrapping_add(0xa4), 0x2bu32],
         )
         .f64();
-    let chance = e
-        .call(
-            CHALLENGE_CHANCE,
-            &args![x87_store32(speech), difficulty, challenge],
+    let chance = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_8ea0,
+        crate::forms::forms_016::fn_00648ea0(
+            e,
+            crate::word_as(x87_store32(speech)),
+            crate::word_as(difficulty),
+            crate::word_as(challenge)
         )
-        .i32();
+    );
     let roll = typed_call!(
         crate::forms::FAMILY,
         0x0048_7f50,
@@ -1183,9 +1191,15 @@ pub fn menu_topic_manager_do_speech_challenge_check(
             0x0080_41a0,
             crate::ai::actor_frame::generic_location(e, crate::word_as(info))
         );
-        let points = e
-            .call(EXPERIENCE_POINTS, &args![4u32, level.wrapping_sub(1)])
-            .u32();
+        let points = (engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x006705b0,
+            crate::forms::forms_016::experience_points_get_experience_points(
+                e,
+                crate::word_as(4u32),
+                crate::word_as(level.wrapping_sub(1))
+            )
+        )) as u32;
         e.mem.set_u32(base + 0x14, points);
         return e.get(this, MenuTopicManager::bSpeechChallengeLoss);
     }

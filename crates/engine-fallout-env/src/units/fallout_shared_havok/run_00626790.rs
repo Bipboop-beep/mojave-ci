@@ -52,7 +52,7 @@ pub fn fn_00626cb0(e: &mut Engine, this: Ptr, held: u32) {
             e.mem.set_u32(word.addr(), held);
             typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, word))
         });
-        fn_00626d00(e, Ptr::new(proxy_field), value);
+        e.call(0x0062_6d00, &args![proxy_field, value]);
     }
     e.vcall(this.addr(), SLOT_C4, &args![]);
 }
@@ -229,7 +229,7 @@ pub fn fn_006268b0(e: &mut Engine, this: Ptr, radius: f32, filter: u32) -> Ptr {
         POINTER_CONSTRUCT,
         &args![this.addr().wrapping_add(POINTER_OFFSET), 0u32],
     );
-    fn_006269a0(e, this, x87_quiet(radius), filter);
+    e.call(0x0062_69a0, &args![this, x87_quiet(radius), filter]);
     this
 }
 
@@ -307,7 +307,7 @@ pub fn fn_00626c50(e: &mut Engine, this: Ptr, filter: u32) {
         e.mem.set_u32(this.addr().wrapping_add(0x3a8), filter);
         let word = e.mem.u32(record.addr());
         let phantom = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
-        fn_00626cb0(e, Ptr::new(phantom), word);
+        e.call(0x0062_6cb0, &args![phantom, word]);
     });
 }
 

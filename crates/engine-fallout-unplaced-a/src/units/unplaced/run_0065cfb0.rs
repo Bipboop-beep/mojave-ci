@@ -503,7 +503,7 @@ fn vector_destroy(e: &mut Engine, this: Ptr, first: u32, last: u32, destroy_rang
 }
 
 // Translated from 0065db60 (decompiled, FalloutNV.exe 1.4.0.525)
-/// `std::vector<T>::_Destroy` for 0xc-byte elements (`0065e2d0`); see [`vector_destroy`].
+/// `std::vector<T>::_Destroy` for 0xc-byte elements (`0065e2d0`); see the range helper.
 pub fn fn_0065db60(e: &mut Engine, this: Ptr, first: u32, last: u32) {
     vector_destroy(e, this, first, last, 0x0065_e2d0);
 }
@@ -1159,7 +1159,7 @@ pub fn fn_0065db90(e: &mut Engine, this: Ptr) -> u32 {
 
 // Translated from 0065dbb0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// The allocator's `allocate` for 0xc-byte elements (`0065e310`); see
-/// [`allocator_allocate`].
+/// the allocation helper.
 pub fn fn_0065dbb0(e: &mut Engine, _this: Ptr, count: u32) -> u32 {
     allocator_allocate(e, count, 0x0065_e310)
 }
@@ -1183,7 +1183,7 @@ pub fn fn_0065dc40(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Translated from 0065dc60 (decompiled, FalloutNV.exe 1.4.0.525)
-/// `std::vector<T>::_Destroy` for 0x20-byte elements (`0065e3f0`); see [`vector_destroy`].
+/// `std::vector<T>::_Destroy` for 0x20-byte elements (`0065e3f0`); see the range helper.
 pub fn fn_0065dc60(e: &mut Engine, this: Ptr, first: u32, last: u32) {
     vector_destroy(e, this, first, last, 0x0065_e3f0);
 }

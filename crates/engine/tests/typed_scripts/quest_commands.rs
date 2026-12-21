@@ -8261,6 +8261,7 @@ fn execute_set_actor_options() {
 fn execute_update_base_form() {
     Diff::new(entry!(0x005d_4cc0, quest_commands::update_base_form(ScriptArgs) -> bool))
         .goes_by_address(EXECUTE_CALLS)
+        .goes_by_address(&[FORM_TYPE_CHECKED_METHOD])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8993,6 +8994,7 @@ fn execute_script_push_actor_away_function() {
         entry!(0x005d_6b60, quest_commands::script_push_actor_away_function(ScriptArgs) -> bool),
     )
     .goes_by_address(EXECUTE_CALLS)
+    .goes_by_address(&[0x005f_5950])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -9051,6 +9053,7 @@ fn execute_script_equip_item_function() {
             9 => prepare_equip_item_reports_a_missing_item_and_bad_parameters(e, 3),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0040_6f60])
         .run()
         .assert_same();
 }
@@ -9097,6 +9100,7 @@ fn execute_change_actor_sex() {
             12 => prepare_sex_change_falls_back_to_the_player_and_does_nothing_without_one(e, 3),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0040_6f60])
         .run()
         .assert_same();
 }
@@ -9126,6 +9130,7 @@ fn execute_unequip_worn_item() {
             12 => prepare_unequip_worn_item_without_an_item_marks_the_first_extra_list(e, 4),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0040_6f60])
         .run()
         .assert_same();
 }
@@ -9166,6 +9171,7 @@ fn execute_set_actor_levels() {
             0x004d_1440,
             0x004d_17a0,
         ])
+        .goes_by_address(&[0x005f_9e00])
         .run()
         .assert_same();
 }
@@ -9192,6 +9198,7 @@ fn execute_place_picked_form() {
             0x0056_8bd0,
             0x0057_5d70,
         ])
+        .goes_by_address(&[0x0048_72e0])
         .run()
         .assert_same();
 }

@@ -45,6 +45,8 @@ const BATCH_NATIVES: &[u32] = &[
     0x0065_cfb0,
     0x0065_d3a0,
     0x00ec_7894,
+    0x0065_cfb0,
+    0x0065_d3a0,
 ];
 
 /// The test's words: counters, what the doubles saw, the file found on which look-up, the age.
@@ -670,6 +672,7 @@ fn facegen_model_files_low_lod_file() {
             vec![result_string(e), name(case.word(0))]
         })
         .goes_by_address(&[0x0040_37f0])
+        .goes_by_address(&[0x0040_6f60])
         .run()
         .assert_same();
 }
@@ -701,6 +704,7 @@ fn facegen_model_files_nearest_detail_file() {
         ]
     })
     .goes_by_address(&[0x0040_37f0])
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }
@@ -1046,16 +1050,6 @@ fn facegen_model_files_queue_face() {
 /// (noted) and `_invalid_parameter_noinfo` (counted).
 fn vector_doubles(e: &mut Engine) {
     e.map(TEST, 0x1000);
-    e.register(0x0065_d3a0, |e, a| {
-        e.mem.set_u32(a[0], 0x0b0b_0b0b);
-        e.mem.set_u32(a[0] + 4, a[1]);
-        ret(a[0])
-    });
-    e.register(0x0065_cfb0, |e, a| {
-        e.mem.set_u32(a[0], 0);
-        seen(e, 0, a[0]);
-        Ret::default()
-    });
     e.register(0x0065_f640, |e, _| {
         counted(e, CALLS);
         Ret::default()
@@ -1063,10 +1057,6 @@ fn vector_doubles(e: &mut Engine) {
     e.register(0x0064_df10, |e, a| {
         seen(e, 1, a[0] ^ a[1] ^ a[2].rotate_left(16));
         Ret::default()
-    });
-    e.register(0x0065_e750, |e, a| {
-        seen(e, 2, a[0] ^ a[1] ^ a[2]);
-        ret(0x15a)
     });
     e.register(0x0040_1000, |e, a| {
         let block = e.mem.alloc(a[0].max(4));
@@ -1334,6 +1324,7 @@ fn facegen_model_files_destroy_range() {
         let (first, last) = (e.mem.u32(this + 0xc), e.mem.u32(this + 0x10));
         vec![first, last, this + 8]
     })
+    .goes_by_address(&[0x0065_e750])
     .run()
     .assert_same();
 }

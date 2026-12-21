@@ -25,8 +25,6 @@ layout! {
 /// `pCurrentItem` (Xbox PDB).
 const CURRENT_ITEM: u32 = 0x8;
 
-/// `TESTopic::CreateConversation` (engine map), cdecl (four words).
-const TOPIC_CREATE_CONVERSATION: u32 = 0x0061_b440;
 /// cdecl (text): prints a message.
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// The message `GetDialogueItemIndex` prints when the item is not in the list.
@@ -215,9 +213,10 @@ pub fn conversation_conversation_ov2(
     let base = this.addr();
     list_construct(e, base);
     e.set(this, Conversation::pCurrentItem, 0);
-    e.call(
-        TOPIC_CREATE_CONVERSATION,
-        &args![topic, speaker, base, third],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0061_b440,
+        crate::forms::topic_conversation::create_conversation(e, topic, speaker, base, third)
     );
     this
 }

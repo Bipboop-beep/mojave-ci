@@ -2481,7 +2481,11 @@ pub fn player_character_add_actor_to_player_combat_list(e: &mut Engine, this: Pt
         e.mem
             .set_u32(this.byte_add(P_COMBAT_GROUP).addr(), group.addr());
         let group = Ptr::<()>::new(e.mem.u32(this.byte_add(P_COMBAT_GROUP).addr()));
-        e.call(0x0098_67d0, &args![group, this]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x0098_67d0,
+            super::group::add_member(e, crate::word_as(group), crate::word_as(this))
+        );
     }
     let group = Ptr::<()>::new(e.mem.u32(this.byte_add(P_COMBAT_GROUP).addr()));
     engine_core::typed_call!(
@@ -2828,16 +2832,26 @@ pub fn player_character_get_current_target_list(e: &mut Engine, this: Ptr) -> u3
     }
     let dirty = e.mem.u8(player + FIELD_206) != 0;
     if dirty
-        || (!e
-            .call(
-                0x0060_efd0,
-                &args![quest, player + FIELD_6C4, player + FIELD_6BC],
+        || !engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0060_efd0,
+            crate::forms::quest_log::targets_match(
+                e,
+                Ptr::new(quest),
+                player + FIELD_6C4,
+                player + FIELD_6BC
             )
-            .bool())
+        )
     {
-        e.call(
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
             0x0060_f110,
-            &args![quest, player + FIELD_6C4, player + FIELD_6BC],
+            crate::forms::quest_log::set_quest_targets(
+                e,
+                Ptr::new(quest),
+                player + FIELD_6C4,
+                player + FIELD_6BC
+            )
         );
         e.mem.set_u8(player + FIELD_206, 0);
     }
@@ -2957,7 +2971,11 @@ pub fn player_character_setup_3rd_person_camera_caster(e: &mut Engine, this: Ptr
     {
         return;
     }
-    let current = e.call(0x0062_1440, &args![caster]).u32();
+    let current = engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_1440,
+        crate::env::cast::caster_world(e, crate::word_as(caster))
+    );
     let object = engine_core::typed_call!(
         crate::ai_queries::FAMILY,
         0x008d_6f30,
@@ -2980,7 +2998,11 @@ pub fn player_character_setup_3rd_person_camera_caster(e: &mut Engine, this: Ptr
             crate::game_update::cell_frame::cell_havok_world(e, crate::word_as(object))
         );
         let caster = Ptr::<()>::new(e.mem.u32(this.byte_add(P_CAMERA_CASTER).addr()));
-        e.call(0x0062_1370, &args![caster, wanted]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_1370,
+            crate::havok::cell_mopp::set_caster_world(e, caster, crate::word_as(wanted))
+        );
     }
 }
 
@@ -3859,7 +3881,11 @@ pub fn combat_group_data_get_members_targets_intersecting(e: &mut Engine, this: 
     let field = this.addr() + DATA_TARGETS_INTERSECTING;
     if e.mem.u32(field) == u32::MAX {
         let group = Ptr::<()>::new(e.mem.u32(this.addr()));
-        let intersecting = e.call(0x0098_99a0, &args![group]).bool();
+        let intersecting = engine_core::typed_call!(
+            super::FAMILY,
+            0x0098_99a0,
+            super::group::intersect(e, group)
+        );
         e.mem.set_u32(field, u32::from(intersecting));
     }
     e.mem.u32(field) == 1
@@ -4502,7 +4528,15 @@ pub fn explosion_query_offset(e: &mut Engine, this: Ptr, value: u32) -> u32 {
         crate::cell_refs::tes_p2::fn_00458b50(e, crate::word_as(this.addr() + FIELD_14))
     ))
     .i32();
-    e.call(0x0062_2570, &args![value, u32::from(count > 0)]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_2570,
+        crate::havok::cell_mopp::construct_bool(
+            e,
+            crate::word_as(value),
+            crate::word_as(u32::from(count > 0))
+        )
+    );
     value
 }
 
@@ -4576,7 +4610,11 @@ pub fn explosion_attach_light(e: &mut Engine, this: Ptr) {
         0x004f_b070,
         crate::forms::bgs_explosion::word_at_80(e, crate::word_as(base))
     );
-    let light = e.call(0x0050_d810, &args![form, this, node, 0u32]).u32();
+    let light = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_d810,
+        crate::forms::lights::generate(e, Ptr::new(form), this.addr(), node, false)
+    );
     engine_core::typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,
@@ -4642,7 +4680,11 @@ pub fn explosion_get_offset_2(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn explosion_query_offset_2(e: &mut Engine, this: Ptr, result: Ptr) -> Ptr {
     const FIELD_C: u32 = 0xc;
     let changed = (e.mem.u32(this.addr() + FIELD_C)) != e.mem.u32(this.addr());
-    e.call(0x0062_2570, &args![result, changed]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_2570,
+        crate::havok::cell_mopp::construct_bool(e, crate::word_as(result), crate::word_as(changed))
+    );
     result
 }
 

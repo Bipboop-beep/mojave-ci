@@ -137,6 +137,7 @@ fn bsninode_build_from_source() {
         0x00c5_f680,
         bsninode::build_from_source(Ptr<NiNode>, Ptr, bool) -> Ptr
     ))
+    .goes_by_address(&[0x0062_bc90])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let variant = case.word(0);
@@ -183,7 +184,7 @@ fn bsninode_build_from_source() {
         e.register(0x00c5_f5a0, |_, _| Ret::default());
         e.register(0x00a5_e2d0, |_, _| Ret::default());
         e.register(0x00a6_d450, |_, _| Ret::default());
-        e.register(0x0062_bc90, |_, _| Ret::default());
+        e.register_double(0x0062_bc90, |_, _| Ret::default());
         e.register(0x0043_9410, |_, _| Ret::default());
         e.register(0x0065_4640, |e, a| {
             let list = a[0] + 0x24;
@@ -481,6 +482,7 @@ fn value_node_lifetime() {
 fn value_node_billboard_rotation() {
     Diff::new(entry!(0x00c4_36a0, value_node::from_source(Ptr, Ptr) -> Ptr))
         .family(&SCENE)
+        .goes_by_address(&[0x0062_bc90])
         .goes_by_address(&[
             0x00a5_c200,
             0x004a_ff00,
@@ -494,11 +496,11 @@ fn value_node_billboard_rotation() {
             if c.word(0) == 0 {
                 e.map(0, 0x1000);
             }
+            e.register_double(0x0062_bc90, |_, _| Ret::default());
             for body in [
                 0x00a5_b950,
                 0x00a5_bba0,
                 0x00a5_e2d0,
-                0x0062_bc90,
                 0x00fd_f05c,
                 0x00fd_f100,
             ] {

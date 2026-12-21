@@ -930,6 +930,7 @@ const XUI_IS_UP: u32 = 0x0070_edf0;
 const Y_OFFSET_SMALL_SCREEN: u32 = 0x0104_f2f0;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const SELECTION_CALLS: &[u32] = &[
+    STRING_FORMAT,
     ANIMATING_TEXT_CONNECT,
     START_MENU_CLASS_GETTER,
     BIND_CONTROL,
@@ -1196,9 +1197,14 @@ const SELECTION_CALLS: &[u32] = &[
     0x007d_62e0,
     0x007d_6550,
     0x007d_6d70,
+    0x007d_6ff0,
     0x007d_7630,
     0x007d_7a80,
+    0x007d_7aa0,
+    0x007d_8040,
+    0x007d_80f0,
     0x007d_86c0,
+    0x007d_87b0,
     0x007d_8d60,
     0x007d_c0a0,
     0x007e_1110,
@@ -6935,6 +6941,7 @@ fn selection_terminal_do_idle() {
         7 => prepare_n054_menu_idle_when_finished_waits_for_the_access_time(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[ANIMATING_TEXT_UPDATE])
     .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
@@ -7105,6 +7112,7 @@ fn selection_start_do_idle() {
         15 => prepare_idle_opens_the_marketplace_once_the_message_menu_has_faded_in(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[CREDITS_MENU_CREATE])
     .run()
     .assert_same();
 }
@@ -7301,4 +7309,291 @@ fn selection_highlight_hovered_word() {
     .goes_by_address(&[0x00ad_8d10, 0x00ae_5680, 0x00ad_8870, 0x00ad_8830])
     .run()
     .assert_same();
+}
+
+mod option_callbacks {
+    use super::*;
+    use engine_typed::interface::INTERFACE;
+
+    fn select(e: &mut Engine, c: &Case) -> Vec<u32> {
+        e.map(0x011d_a000, 0x1000);
+        e.mem.set_u32(0x011d_ac70, c.word(0) & 1);
+        e.mem.set_u32(0x011d_ac6c, 4200);
+        e.register(0x00a0_0940, |_, _| 4200u32.into_ret());
+        e.register(0x0070_0320, |_, _| Ret::default());
+        e.register(0x007d_42b0, |_, _| Ret::default());
+        if c.word(0) != 0 {
+            let menu = e.mem.alloc(0x240);
+            e.mem.set_u32(menu + 0x50, 0x1234);
+            e.mem.set_u32(menu + 0x64, 0x5678);
+            e.mem.set_u32(START_MENU, menu);
+        }
+        vec![]
+    }
+
+    fn slider(e: &mut Engine, c: &Case) -> Vec<u32> {
+        for page in [
+            0x011d_a000,
+            0x011c_7000,
+            0x011f_9000,
+            0x011f_6000,
+            0x0101_1000,
+            0x0102_9000,
+        ] {
+            e.map(page, 0x1000);
+        }
+        e.mem.set_f64(0x0101_1588, 0.5);
+        e.mem.set_f64(0x0102_90b8, 0.6);
+        for address in [0x011c_7294, 0x011c_72ac, 0x011c_7440] {
+            e.mem.set_f32(address + 4, -2.5);
+        }
+        for address in [0x011c_71b8, 0x011c_74ec, 0x011c_71d0] {
+            e.mem.set_f32(address + 4, 7.5);
+        }
+        for address in [0x011c_7568, 0x011c_7740, 0x011c_7598] {
+            e.mem.set_f32(address + 4, 2.5);
+        }
+        for address in [0x011c_7278, 0x011c_744c, 0x011c_7494] {
+            e.mem.set_f32(address + 4, 5.0);
+        }
+        for address in [0x011c_7400, 0x011c_76b4, 0x011c_7634] {
+            e.mem.set_f32(address + 4, 0.75);
+        }
+        if c.word(0) != 0 {
+            let menu = e.mem.alloc(0x200);
+            e.mem.set_u32(START_MENU, menu);
+            if c.word(0) == 2 {
+                e.mem.set_u32(menu + 0x1a8, 0x20);
+            }
+        }
+        e.register(MENU_FLAGS_TEST, |e, a| {
+            ((e.mem.u32(a[0] + 0x1a8) & a[1]) != 0).into_ret()
+        });
+        e.register(FLOAT_SLOT, |_, a| (a[0] + 4).into_ret());
+        e.register(SLIDER_STEP, |_, a| f32::from_bits(a[0]).round().into_ret());
+        e.register(FLOAT_TO_INT, |_, a| {
+            (f64::from_bits(u64::from(a[0]) | (u64::from(a[1]) << 32)) as i32).into_ret()
+        });
+        e.register(0x0045_3a70, |_, _| 0x9000u32.into_ret());
+        e.register(0x004e_d780, |e, a| {
+            e.mem.set_u32(a[0] + 4, a[1]);
+            a[0].into_ret()
+        });
+        e.register(FLOAT_AT_OBJECT, |e, a| e.mem.f32(a[0] + 4).into_ret());
+        for i in 0..6 {
+            e.mem.set_f32(0x011f_6e18 + i * 12, 0.375);
+            e.register(0x00ad_79f0 + i * 0x30, |_, _| 0.625f32.into_ret());
+            e.register(0x00ad_7b10 + i * 0x30, |_, _| Ret::default());
+        }
+        if c.word(0) == 3 {
+            return vec![0];
+        }
+        let option = e.mem.alloc(0x24);
+        e.mem.set_u32(option + 0x14, c.word(1));
+        e.mem.set_u32(option + 0x20, 9);
+        vec![option]
+    }
+    #[test]
+    fn options_mode_08() {
+        Diff::new(entry!(0x007d_0d40, menu_selection::options_mode_08()))
+            .family(&INTERFACE)
+            .goes_by_address(&[0x0070_0320])
+            .inputs(&[Input::Of(&[0, 1, 2])])
+            .setup(select)
+            .goes_by_address(&[0x00a0_0940])
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn options_mode_10() {
+        Diff::new(entry!(0x007d_0d70, menu_selection::options_mode_10()))
+            .family(&INTERFACE)
+            .goes_by_address(&[0x0070_0320])
+            .inputs(&[Input::Of(&[0, 1, 2])])
+            .setup(select)
+            .goes_by_address(&[0x00a0_0940])
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn options_mode_20() {
+        Diff::new(entry!(0x007d_0dc0, menu_selection::options_mode_20()))
+            .family(&INTERFACE)
+            .goes_by_address(&[0x0070_0320])
+            .inputs(&[Input::Of(&[0, 1, 2])])
+            .setup(select)
+            .goes_by_address(&[0x00a0_0940])
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn options_mode_40() {
+        Diff::new(entry!(0x007d_0df0, menu_selection::options_mode_40()))
+            .family(&INTERFACE)
+            .goes_by_address(&[0x0070_0320])
+            .inputs(&[Input::Of(&[0, 1, 2])])
+            .setup(select)
+            .goes_by_address(&[0x00a0_0940])
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn range_7568() {
+        Diff::new(entry!(0x007d_20f0, menu_selection::range_7568(Ptr)))
+            .family(&INTERFACE)
+            .goes_by_address(&[MENU_FLAGS_TEST, FLOAT_SLOT, SLIDER_STEP, FLOAT_TO_INT])
+            .control_words(ROUNDING_BY_THREAD)
+            .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 3, 8, u32::MAX])])
+            .setup(slider)
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn range_7740() {
+        Diff::new(entry!(0x007d_2250, menu_selection::range_7740(Ptr)))
+            .family(&INTERFACE)
+            .goes_by_address(&[MENU_FLAGS_TEST, FLOAT_SLOT, SLIDER_STEP, FLOAT_TO_INT])
+            .control_words(ROUNDING_BY_THREAD)
+            .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 3, 8, u32::MAX])])
+            .setup(slider)
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn range_7598() {
+        Diff::new(entry!(0x007d_23b0, menu_selection::range_7598(Ptr)))
+            .family(&INTERFACE)
+            .goes_by_address(&[MENU_FLAGS_TEST, FLOAT_SLOT, SLIDER_STEP, FLOAT_TO_INT])
+            .control_words(ROUNDING_BY_THREAD)
+            .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 3, 8, u32::MAX])])
+            .setup(slider)
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn volume_6e14() {
+        Diff::new(entry!(0x007d_2790, menu_selection::volume_6e14(Ptr)))
+            .family(&INTERFACE)
+            .goes_by_address(&[
+                MENU_FLAGS_TEST,
+                FLOAT_SLOT,
+                SLIDER_STEP,
+                FLOAT_TO_INT,
+                0x0045_3a70,
+                0x004e_d780,
+                FLOAT_AT_OBJECT,
+                0x00ad_79f0,
+                0x00ad_7b10,
+            ])
+            .control_words(ROUNDING_BY_THREAD)
+            .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 3, 8, u32::MAX])])
+            .setup(slider)
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn volume_6e20() {
+        Diff::new(entry!(0x007d_28b0, menu_selection::volume_6e20(Ptr)))
+            .family(&INTERFACE)
+            .goes_by_address(&[
+                MENU_FLAGS_TEST,
+                FLOAT_SLOT,
+                SLIDER_STEP,
+                FLOAT_TO_INT,
+                0x0045_3a70,
+                0x004e_d780,
+                FLOAT_AT_OBJECT,
+                0x00ad_7a20,
+                0x00ad_7b40,
+            ])
+            .control_words(ROUNDING_BY_THREAD)
+            .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 3, 8, u32::MAX])])
+            .setup(slider)
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn volume_6e44() {
+        Diff::new(entry!(0x007d_29d0, menu_selection::volume_6e44(Ptr)))
+            .family(&INTERFACE)
+            .goes_by_address(&[
+                MENU_FLAGS_TEST,
+                FLOAT_SLOT,
+                SLIDER_STEP,
+                FLOAT_TO_INT,
+                0x0045_3a70,
+                0x004e_d780,
+                FLOAT_AT_OBJECT,
+                0x00ad_7ab0,
+                0x00ad_7bd0,
+            ])
+            .control_words(ROUNDING_BY_THREAD)
+            .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 3, 8, u32::MAX])])
+            .setup(slider)
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn volume_6e2c() {
+        Diff::new(entry!(0x007d_2af0, menu_selection::volume_6e2c(Ptr)))
+            .family(&INTERFACE)
+            .goes_by_address(&[
+                MENU_FLAGS_TEST,
+                FLOAT_SLOT,
+                SLIDER_STEP,
+                FLOAT_TO_INT,
+                0x0045_3a70,
+                0x004e_d780,
+                FLOAT_AT_OBJECT,
+                0x00ad_7a50,
+                0x00ad_7b70,
+            ])
+            .control_words(ROUNDING_BY_THREAD)
+            .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 3, 8, u32::MAX])])
+            .setup(slider)
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn volume_6e38() {
+        Diff::new(entry!(0x007d_2c10, menu_selection::volume_6e38(Ptr)))
+            .family(&INTERFACE)
+            .goes_by_address(&[
+                MENU_FLAGS_TEST,
+                FLOAT_SLOT,
+                SLIDER_STEP,
+                FLOAT_TO_INT,
+                0x0045_3a70,
+                0x004e_d780,
+                FLOAT_AT_OBJECT,
+                0x00ad_7a80,
+                0x00ad_7ba0,
+            ])
+            .control_words(ROUNDING_BY_THREAD)
+            .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 3, 8, u32::MAX])])
+            .setup(slider)
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn radio_volume() {
+        Diff::new(entry!(0x007d_2d30, menu_selection::radio_volume(Ptr)))
+            .family(&INTERFACE)
+            .goes_by_address(&[
+                MENU_FLAGS_TEST,
+                FLOAT_SLOT,
+                SLIDER_STEP,
+                FLOAT_TO_INT,
+                0x0045_3a70,
+                0x004e_d780,
+                FLOAT_AT_OBJECT,
+                0x00ad_7ae0,
+                0x00ad_7c00,
+            ])
+            .control_words(ROUNDING_BY_THREAD)
+            .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 3, 8, u32::MAX])])
+            .setup(slider)
+            .run()
+            .assert_same();
+    }
 }

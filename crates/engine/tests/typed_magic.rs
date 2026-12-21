@@ -370,3 +370,9 @@ mod summon_creature;
 mod effect_processing;
 #[path = "typed_magic/effect_updates.rs"]
 mod effect_updates;
+
+#[path = "typed_magic/item_owner.rs"]
+mod item_owner;
+
+#[path = "typed_magic/temp_effects.rs"]
+mod temp_effects;

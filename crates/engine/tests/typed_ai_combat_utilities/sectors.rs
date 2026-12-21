@@ -634,6 +634,7 @@ fn is_dangerous_explosion() {
     ))
     .family(&AI)
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[EXPLOSION_DANGER_REACH])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {

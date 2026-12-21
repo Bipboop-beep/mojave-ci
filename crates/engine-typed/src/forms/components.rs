@@ -284,7 +284,11 @@ pub(super) fn component_setting_value(e: &mut Engine, setting: u32) -> u32 {
 pub(super) fn component_destroy_map_base(e: &mut Engine, this: Ptr, vtable: u32) {
     const M_PPK_HASH_TABLE: u32 = 8;
     e.mem.set_u32(this.addr(), vtable);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let table = e.mem.u32(this.byte_add(M_PPK_HASH_TABLE).addr());
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -426,7 +430,7 @@ fn component_component(this: u32, offset: u32) -> u32 {
     }
 }
 
-fn component_cast_flora(e: &mut Engine, other: Ptr) -> u32 {
+pub(super) fn component_cast_flora(e: &mut Engine, other: Ptr) -> u32 {
     const TYPE_FORM: u32 = 0x0118_3028;
     const TYPE_FLORA: u32 = 0x0118_9f7c;
     engine_core::typed_call!(
@@ -2092,7 +2096,11 @@ pub fn tes_description_get_description(e: &mut Engine, this: Ptr, form: Ptr, chu
             ))
             .ptr::<()>();
         }
-        e.call(0x0048_2f40, &args![this, source, chunk]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_2f40,
+            crate::forms::record_loaders::load_description(e, this, source, chunk)
+        );
     }
     if (engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
@@ -2229,9 +2237,10 @@ pub fn tes_model_load_model_texture_chunk(e: &mut Engine, model: u32, file: u32)
     }
     let name = component_model_name(e, model);
     let form = component_checked_cast(e, model, TES_MODEL_TYPE, TES_FORM_TYPE);
-    e.call(
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
         0x0048_9940,
-        &args![Ptr::<()>::new(model + FIELD_C), file, form, name],
+        crate::forms::models::load_textures(e, Ptr::new(model + FIELD_C), file, form, name)
     );
 }
 
@@ -4360,9 +4369,11 @@ pub fn tesfaction_query_form_changed_size(e: &mut Engine, this: Ptr, flags: u32)
         0x0048_4bf0,
         crate::forms::tesform::flags_save_size(e, crate::word_as(this), crate::word_as(flags))
     );
-    let reactions = e
-        .call(0x0048_c2e0, &args![this.addr() + FIELD_24, flags])
-        .u16();
+    let reactions = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_c2e0,
+        crate::forms::reaction_io::save_size(e, Ptr::new(this.addr() + FIELD_24), flags)
+    );
     size = size.wrapping_add(reactions);
     if (flags & MASK) != 0 {
         size = size.wrapping_add(STEP);
@@ -4810,11 +4821,20 @@ pub fn testopic_get_matching_info(
     about: u32,
     exclude: u32,
 ) -> u32 {
-    e.call(
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
         0x0061_a7d0,
-        &args![this, said, speaker, target, random_only, about, exclude],
+        super::dialogue_selection::pick_topic_info(
+            e,
+            this,
+            said,
+            speaker,
+            target,
+            random_only,
+            about,
+            exclude
+        )
     )
-    .u32()
 }
 
 // Typed from 0061d6a0
@@ -5203,7 +5223,12 @@ pub fn script_for_parameter(e: &mut Engine, index: u32, data: Ptr) -> Ptr {
     const TYPE_TES_FORM: u32 = 0x0118_3028;
     const TYPE_TES_SCRIPTABLE_FORM: u32 = 0x0118_3254;
     const TYPE_TES_OBJECT_REFR: u32 = 0x0118_41cc;
-    if e.call(0x0068_22a0, &args![data, index]).u8() == 0 {
+    if engine_core::typed_call!(
+        super::FAMILY,
+        0x0068_22a0,
+        super::parameters::form_parameter(e, data, index)
+    ) == 0
+    {
         return Ptr::<()>::NULL;
     }
     let param = e.mem.u32(
@@ -5299,7 +5324,11 @@ pub fn interior_cell_new_references_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0085_5310, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0085_5310,
+        super::save_maps::destroy_interior(e, this)
+    );
     if (flags & 1) != 0 {
         component_delete(e, this.addr());
     }
@@ -5312,7 +5341,11 @@ pub fn exterior_cell_new_references_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0085_5440, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0085_5440,
+        super::save_maps::destroy_exterior(e, this)
+    );
     if (flags & 1) != 0 {
         component_delete(e, this.addr());
     }
@@ -5325,7 +5358,11 @@ pub fn numeric_id_buffer_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0085_55b0, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0085_55b0,
+        super::save_maps::destroy_buffers(e, this)
+    );
     if (flags & 1) != 0 {
         component_delete(e, this.addr());
     }
@@ -5334,7 +5371,11 @@ pub fn numeric_id_buffer_map_scalar_deleting_destructor(
 
 // Typed from 00857250
 pub fn tessaveloadgame_destruct_3(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0085_5730, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0085_5730,
+        super::save_maps::destroy_stats(e, this)
+    );
     if (flags & 1) != 0 {
         component_delete(e, this.addr());
     }
@@ -5459,9 +5500,21 @@ pub fn tessaveloadgame_invoke_process_lists_fn(e: &mut Engine, this: Ptr, settle
     if !component_game_unavailable(e, this) {
         return;
     }
-    e.call(0x0085_f070, &args![this]);
-    e.call(0x0085_f2e0, &args![this]);
-    e.call(0x0085_f450, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0085_f070,
+        super::save_blocks::load_animations(e, this)
+    );
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0085_f2e0,
+        super::save_blocks::load_attached(e, this)
+    );
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0085_f450,
+        super::save_blocks::load_controllers(e, this)
+    );
     if settle {
         engine_core::typed_call!(
             crate::ai::FAMILY,
@@ -5498,7 +5551,11 @@ pub fn tessaveloadgame_invoke_process_lists_fn(e: &mut Engine, this: Ptr, settle
             }
         }
     }
-    e.call(0x0085_f5d0, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0085_f5d0,
+        super::save_blocks::load_havok(e, this)
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0085_f750,

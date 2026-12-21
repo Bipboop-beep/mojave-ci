@@ -959,7 +959,7 @@ pub fn tes_object_tree_build_distant_3d(e: &mut Engine, this: Ptr, upright: u8) 
             &args![guard, SCOPE_GUARD_TAG, 1u32, TREE_SOURCE_FILE, 0x1d6u32],
         );
         e.call(POINTER_CONSTRUCT, &args![geometry, 0u32]);
-        tes_object_tree_create_billboard_geom_data(e, this, upright, geometry);
+        e.call(0x0051_c490, &args![this, upright, geometry]);
         let block = e.call(NI_NEW, &args![0xc4u32]).u32();
         let shape = if block != 0 {
             let data = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, geometry));
@@ -978,7 +978,7 @@ pub fn tes_object_tree_build_distant_3d(e: &mut Engine, this: Ptr, upright: u8) 
             0
         };
         e.call(ATTACH_PROPERTY, &args![shape, property]);
-        tes_object_tree_get_billboard_texture_filename(e, this, Ptr::new(name));
+        e.call(0x0051_c3b0, &args![this, name]);
         let block = e.call(NI_NEW, &args![0x38u32]).u32();
         let set = if block != 0 {
             e.call(0x0051_d0d0, &engine_core::args![Ptr::<()>::new(block)])
@@ -1152,25 +1152,18 @@ pub fn tes_object_tree_create_distant_3d(
         let mut node = 0u32;
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
         if e.call(DISTANT_FORM_CHECK, &args![id]).u32() as u8 == 0 {
-            tes_object_tree_get_billboard_texture_filename(e, this, Ptr::new(name));
+            e.call(0x0051_c3b0, &args![this, name]);
             e.call(TEXTURE_PATH, &args![name, path, 0x104u32]);
             e.call(POINTER_CONSTRUCT, &args![texture, 0u32]);
             e.call(GET_TEXTURE, &args![path, texture]);
             if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, texture)) == 0 {
                 let block = e.call(ALLOCATE, &args![0x1cu32]).u32();
                 let queued = if block != 0 {
-                    fn_0051d2c0(
-                        e,
-                        Ptr::new(block),
-                        this.addr(),
-                        fifth,
-                        sixth,
-                        seventh,
-                        count,
-                        points,
-                        words,
+                    e.call(
+                        0x0051_d2c0,
+                        &args![block, this, fifth, sixth, seventh, count, points, words],
                     )
-                    .addr()
+                    .u32()
                 } else {
                     0
                 };
@@ -1180,7 +1173,7 @@ pub fn tes_object_tree_create_distant_3d(
                 e.call(SCOPE_GUARD_DESTRUCT, &args![guard]);
                 return;
             }
-            node = tes_object_tree_build_distant_3d(e, this, 1);
+            node = e.call(0x0051_cba0, &args![this, 1u32]).u32();
             if node == 0 {
                 e.call(POINTER_RELEASE, &args![texture]);
                 e.call(SCOPE_GUARD_DESTRUCT, &args![guard]);

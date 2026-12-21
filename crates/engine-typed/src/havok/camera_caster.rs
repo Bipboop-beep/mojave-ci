@@ -102,7 +102,7 @@ pub fn camera_caster_release(e: &mut Engine, this: Ptr) {
 /// `info + 0`, the sphere's `004ae750` at `info + 4`, `0056e120` on `info + 0x20`), allocates
 /// 0x18 bytes, builds the phantom (null when the allocation failed) and assigns it to the
 /// `NiPointer` at `slot`.
-fn make_phantom(e: &mut Engine, filter_info: u32, sphere: u32, info: u32, slot: u32) {
+pub(super) fn make_phantom(e: &mut Engine, filter_info: u32, sphere: u32, info: u32, slot: u32) {
     let shape_filter = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, filter_info));
     e.mem.set_u32(info, shape_filter);
     // `bhkCharacterProxy::operatorP` (Xbox PDB name of `004ae750`).
@@ -154,17 +154,7 @@ fn make_phantom(e: &mut Engine, filter_info: u32, sphere: u32, info: u32, slot: 
 /// `0056ea90`; the filter words with `008c71b0(0)`, `004a39f0(0x23)` and `0059ce80`. The FS:[0]
 /// exception frame is not modelled.
 pub fn make_camera_phantoms(e: &mut Engine, this: Ptr, radius: f32, filter: u32) {
-    let block = typed_call!(
-        crate::crt::FAMILY,
-        0x00aa_13e0,
-        crate::crt::ni_file::allocate(e, 0x14u32)
-    );
-    let sphere = if block == 0 {
-        0
-    } else {
-        // `bhkSphereShape::bhkSphereShape` (Xbox PDB).
-        typed_call!(crate::cell_refs::FAMILY, 0x0056_e950, crate::cell_refs::components::bhk_sphere_shape_bhk_sphere_shape(e, crate::word_as(block), crate::word_as(x87_quiet_bits(radius.to_bits())), 1u8); words block, x87_quiet_bits(radius.to_bits()), 1u32).addr()
-    };
+    let sphere = allocate_sphere(e, radius);
     e.with_stack(0xc8, |e, frame| {
         let player_info = frame.addr();
         let horse_info = frame.addr().wrapping_add(0x60);
@@ -630,7 +620,15 @@ pub fn has_hits(e: &mut Engine, this: u32, result: u32) -> u32 {
         0x0072_6070,
         leaf::word_at_4(e, this.wrapping_add(0x10))
     ) as i32;
-    e.call(0x0062_2570, &args![result, (count > 0) as u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_2570,
+        crate::havok::cell_mopp::construct_bool(
+            e,
+            crate::word_as(result),
+            crate::word_as((count > 0) as u32)
+        )
+    );
     result
 }
 
@@ -695,7 +693,11 @@ pub fn character_proxy_hk_position(e: &mut Engine, this: u32) -> u32 {
 // Typed from 00621b40
 /// The hit array's destructor: `00621b60`.
 pub fn hit_array_destructor(e: &mut Engine, this: u32) {
-    e.call(0x0062_1b60, &args![this]);
+    typed_call!(
+        FAMILY,
+        0x0062_1b60,
+        destroy_hit_container(e, Ptr::new(this))
+    );
 }
 
 // Typed from 00621bc0
@@ -704,9 +706,16 @@ pub fn hit_array_destructor(e: &mut Engine, this: u32) {
 /// with `00621c40` (`00401050`, the vector constructor iterator). Returns `this`. The FS:[0]
 /// exception frame is not modelled.
 pub fn hit_array_construct(e: &mut Engine, this: u32, value: u32) -> u32 {
-    e.call(
+    engine_core::typed_call!(
+        crate::env::FAMILY,
         0x0062_e230,
-        &args![this, this.wrapping_add(0x10), value, 8u32],
+        crate::env::trap::borrow_hit_storage(
+            e,
+            Ptr::new(this),
+            this.wrapping_add(0x10),
+            value,
+            8u32
+        )
     );
     typed_call!(
         crate::dispatch::FAMILY,
@@ -746,4 +755,108 @@ pub fn world_linear_cast(
     e.vcall(world, 0x38, &args![start, input, collector, extra]);
     typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words this);
     e.call(LEAVE_CRITICAL_SECTION, &args![WORLD_LOCK]);
+}
+
+// Typed from 00621ce0
+pub fn free_hit_storage(e: &mut Engine, allocator: Ptr, storage: u32, capacity: u32) {
+    let bytes = capacity.wrapping_mul(112);
+    e.vcall(allocator.addr(), 16, &args![storage, bytes]);
+}
+
+// Typed from 00621c90
+pub fn release_hit_array(e: &mut Engine, array: Ptr, allocator: Ptr) {
+    const BORROWED: u32 = 1 << 31;
+    typed_call!(FAMILY, 0x0062_6870, bodies::clear_count(e, array));
+    let flags = array.addr().wrapping_add(8);
+    if e.mem.u32(flags) & BORROWED == 0 {
+        let capacity = typed_call!(
+            crate::havok::FAMILY,
+            0x0062_a100,
+            crate::havok::arrays::word_capacity(e, crate::word_as(array))
+        );
+        let storage = e.mem.u32(array.addr());
+        typed_call!(
+            FAMILY,
+            0x0062_1ce0,
+            free_hit_storage(e, allocator, storage, capacity)
+        );
+    }
+    e.mem.set_u32(array.addr(), 0);
+    e.mem.set_u32(flags, BORROWED);
+}
+
+// Typed from 00621c60
+pub fn destroy_hit_array(e: &mut Engine, array: Ptr) {
+    e.with_stack(8, |e, scratch| {
+        let marker = Ptr::new(scratch.addr() + 7);
+        e.mem.set_u8(marker.addr(), 0);
+        let router = typed_call!(
+            crate::forms::FAMILY,
+            0x004a_4840,
+            crate::forms::lifecycle::query_thread_memory_router(e, marker, array.addr())
+        );
+        typed_call!(
+            FAMILY,
+            0x0062_1c90,
+            release_hit_array(e, array, Ptr::new(router))
+        );
+    });
+}
+
+// Typed from 00621b60
+pub fn destroy_hit_container(e: &mut Engine, array: Ptr) {
+    typed_call!(FAMILY, 0x0062_1c60, destroy_hit_array(e, array));
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0048_3710,
+        crate::dispatch::refs::nothing_1(e, array.addr())
+    );
+}
+
+pub(super) fn allocate_sphere(e: &mut Engine, radius: f32) -> u32 {
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x14u32)
+    );
+    if block == 0 {
+        0
+    } else {
+        // `bhkSphereShape::bhkSphereShape` (Xbox PDB).
+        typed_call!(crate::cell_refs::FAMILY, 0x0056_e950, crate::cell_refs::components::bhk_sphere_shape_bhk_sphere_shape(e, crate::word_as(block), crate::word_as(x87_quiet_bits(radius.to_bits())), 1u8); words block, x87_quiet_bits(radius.to_bits()), 1u32).addr()
+    }
+}
+
+// Typed from 00621a90
+pub fn contact_shape(e: &mut Engine, this: Ptr) -> u32 {
+    let proxy = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0062_0b80,
+        crate::dispatch::scene::word_8(e, this.addr())
+    );
+    if proxy == 0 {
+        return 0;
+    }
+    typed_call!(
+        FAMILY,
+        0x00ca_c980,
+        super::bodies::proxy_phantom(e, Ptr::new(proxy))
+    )
+}
+
+// Typed from 00621ad0
+pub fn controller_world(e: &mut Engine, this: Ptr) -> u32 {
+    let shape = typed_call!(FAMILY, 0x0062_1a90, contact_shape(e, this));
+    let world = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, shape));
+    e.call(0x0062_1480, &args![world]).u32()
+}
+
+// Typed from 00621c40
+pub fn construct_contact(e: &mut Engine, this: Ptr) -> Ptr {
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_7c10,
+        crate::cell_refs::methods::extradataobjects_construct_2(e, this)
+    );
+    this
 }

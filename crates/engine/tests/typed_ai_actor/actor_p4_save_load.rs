@@ -118,6 +118,7 @@ const BY_ADDRESS: &[u32] = &[
     0x008d_6f30,
     0x0093_44a0,
     0x0095_0a60,
+    0x0096_a970,
     0x00ec_43fb,
     0x0049_4710,
     0x0086_7da0,
@@ -681,6 +682,7 @@ fn actor_p4_save_load_load() {
     )
     .goes_by_address(&[0x0057_7330, 0x004f_5d90, 0x0066_e920])
     .goes_by_address(&[0x0085_7aa0])
+    .goes_by_address(&[0x005f_9e00])
     .run()
     .assert_same();
     // A base that does not start dead, the life state saved only in the extra flags: the life

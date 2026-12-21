@@ -232,6 +232,7 @@ impl Common for Diff {
         self.family(&AI)
             .family(&leaf::LEAVES)
             .goes_by_address(&[
+                0x0048_bf50,
                 0x005d_43c0,
                 0x005a_2270,
                 0x0047_eb90,

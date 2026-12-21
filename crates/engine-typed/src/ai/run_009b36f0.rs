@@ -134,9 +134,6 @@ const MINUS_ONE: u32 = 0x0101_2054;
 const TWO_FLOAT: u32 = 0x0101_62c0;
 /// `00525340` (unnamed, `tesobjectweap`): `cdecl`, one word; normalizes the point.
 /// `00621a90` (unnamed) then `00460140` (`thiscall`, returns `this + 0x10`).
-const CONTACT_SHAPE: u32 = 0x0062_1a90;
-/// `00624020` (unnamed): `thiscall`; a collidable's word.
-const COLLIDABLE_WORD: u32 = 0x0062_4020;
 
 /// `004a3c20` (unnamed): constructs the ray-cast input local (`ECX` only).
 const RAY_CONSTRUCT: u32 = 0x004a_3c20;
@@ -159,8 +156,6 @@ const RAY_HIT_TEST: u32 = 0x009c_0d80;
 const FLOAT_MAX: u32 = 0x0101_6970;
 /// The `Setting` at `0x011f20ec` whose byte (`00408d60`) turns the debug lines on.
 const DEBUG_SETTING: u32 = 0x011f_20ec;
-/// `00632ce0` (unnamed): `thiscall`; whether the ray hit.
-const RAY_HIT: u32 = 0x0063_2ce0;
 /// The `Setting` at `0x011f210c` (the line's time) and `TES::AddTempDebugObject`
 /// (`00458e20`, Xbox PDB, `RET 8`) on the object at `0x011dea10`.
 const DEBUG_TIME_SETTING: u32 = 0x011f_210c;
@@ -481,7 +476,7 @@ pub fn ray_test(e: &mut Engine, this: Ptr) -> bool {
             if e.mem.u8(enabled) != 0 {
                 let one = 1.0f32.to_bits();
                 let zero = 0.0f32.to_bits();
-                let color = if e.call(RAY_HIT, &args![ray]).u8() != 0 {
+                let color = if engine_core::typed_call!(crate::env::FAMILY,0x0063_2ce0,crate::env::cast::pick_result(e,crate::word_as(ray))) != 0 {
                     typed_call!(
                         crate::extra_data::FAMILY,
                         0x0041_4430,
@@ -1256,7 +1251,16 @@ pub fn grenade_impact(
     }
     if target != 0 && e.vcall(target, 0x100, &[]).u8() != 0 {
         let node = e.vcall(p, 0x1d0, &[]).u32();
-        e.call(ADD_VELOCITY, &args![node, ZERO_POINT, 1u32]);
+        engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_b8d0,
+            crate::env::velocity::change_linear(
+                e,
+                crate::word_as(node),
+                crate::word_as(ZERO_POINT),
+                true
+            )
+        );
     } else {
         let zero = f64::from_bits(e.mem.u64(ZERO));
         // `TEST AH,0x44; JP`: on only when C3 alone is set (equal to 0.0).
@@ -1513,7 +1517,7 @@ pub fn bounce(e: &mut Engine, this: Ptr) -> bool {
                 crate::pathing::point::scale_by(e, crate::word_as(velocity), crate::word_as(extra))
             );
         }
-        e.call(ADD_VELOCITY, &args![node, velocity, 1u32]);
+        engine_core::typed_call!(crate::env::FAMILY, 0x0062_b8d0, crate::env::velocity::change_linear(e,crate::word_as(node),crate::word_as(velocity),true));
     });
     true
 }
@@ -1532,7 +1536,11 @@ fn by_value_points(e: &mut Engine, words: [u32; 6], f: impl FnOnce(&mut Engine, 
 // Typed from 009b4950
 pub fn contact_callback(e: &mut Engine, this: Ptr, contact: u32) {
     let reference_of = |e: &mut Engine, collidable: u32| -> (u32, u32) {
-        let word = e.call(COLLIDABLE_WORD, &args![collidable]).u32();
+        let word = typed_call!(
+            crate::havok::FAMILY,
+            0x0062_4020,
+            crate::havok::collision_listener::collidable_root(e, crate::word_as(collidable))
+        );
         let object = typed_call!(
             crate::forms::FAMILY,
             0x004b_59f0,
@@ -1606,7 +1614,11 @@ pub fn contact_callback(e: &mut Engine, this: Ptr, contact: u32) {
                 crate::pathing::point::scale_by(e, crate::word_as(two), crate::word_as(minus_one))
             );
             let collidable = e.mem.u32(contact + 0x4);
-            word_a = e.call(COLLIDABLE_WORD, &args![collidable]).u32();
+            word_a = typed_call!(
+                crate::havok::FAMILY,
+                0x0062_4020,
+                crate::havok::collision_listener::collidable_root(e, crate::word_as(collidable))
+            );
             let collidable = e.mem.u32(contact + 0x4);
             word_b = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, collidable));
         } else if second_reference != 0 && e.vcall(second_reference, 0x224, &[]).u8() != 0 {
@@ -1636,7 +1648,11 @@ pub fn contact_callback(e: &mut Engine, this: Ptr, contact: u32) {
                 crate::cell_refs::tes_p2::fn_00458620(e, crate::word_as(two), crate::word_as(from))
             );
             let collidable = e.mem.u32(contact);
-            word_a = e.call(COLLIDABLE_WORD, &args![collidable]).u32();
+            word_a = typed_call!(
+                crate::havok::FAMILY,
+                0x0062_4020,
+                crate::havok::collision_listener::collidable_root(e, crate::word_as(collidable))
+            );
             let collidable = e.mem.u32(contact);
             word_b = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, collidable));
         }
@@ -1684,7 +1700,11 @@ pub fn contact_report(
         0x0056_f930,
         crate::scene::helpers::reference_for_3d(e, crate::word_as(node))
     );
-    let shape = e.call(CONTACT_SHAPE, &args![object]).u32();
+    let shape = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_1a90,
+        crate::havok::camera_caster::contact_shape(e, crate::word_as(object))
+    );
     let word = typed_call!(
         crate::dispatch::FAMILY,
         0x0046_0140,

@@ -87,10 +87,6 @@ const EXTRA_SCRIPT_INIT: u32 = 0x0043_2000;
 const EXTRA_SCALE_INIT: u32 = 0x0043_2220;
 const EXTRA_POISON_INIT: u32 = 0x0043_5150;
 const EXTRA_ITEM_DROPPER_INIT: u32 = 0x0043_5ec0;
-const EXTRA_CREATURE_AWAKE_SOUND_INIT: u32 = 0x0043_61e0;
-const EXTRA_CREATURE_MOVEMENT_SOUND_INIT: u32 = 0x0043_6300;
-const EXTRA_WEAPON_IDLE_SOUND_INIT: u32 = 0x0043_6420;
-const EXTRA_WEAPON_ATTACK_SOUND_INIT: u32 = 0x0043_6540;
 /// `ExtraLight`'s constructor (`thiscall(block, light)`) and the store of an extra data's type
 /// (`004f15a0`, `thiscall(extra, type)`).
 const EXTRA_LIGHT_INIT: u32 = 0x0043_08f0;
@@ -255,7 +251,13 @@ fn set_owned_pointer(
 /// its success byte zero-extended as the exe's zeroed stack copy holds it, its state), and adds it.
 /// The exe's empty handles on the stack and their compares (`0041a250`, `0041a1f0`, `0041a220`, the
 /// empty destructor `00483710`) and the handle's copy (`00418900`) are done in place.
-pub(super) fn sound_setter(e: &mut Engine, list: u32, kind: u8, construct: u32, sound: u32) {
+pub(super) fn sound_setter(
+    e: &mut Engine,
+    list: u32,
+    kind: u8,
+    build_record: impl FnOnce(&mut Engine, u32, u32, u32, u32) -> u32,
+    sound: u32,
+) {
     let extra = first_of_kind(e, list, kind);
     let empty = read_word(e, sound) == NO_SOUND;
     if extra != 0 {
@@ -276,8 +278,7 @@ pub(super) fn sound_setter(e: &mut Engine, list: u32, kind: u8, construct: u32, 
         let id = e.mem.u32(sound);
         let assume_success = u32::from(e.mem.u8(sound.wrapping_add(4)));
         let state = e.mem.u32(sound.wrapping_add(8));
-        e.call(construct, &args![block, id, assume_success, state])
-            .u32()
+        build_record(e, block, id, assume_success, state)
     };
     list_add(e, list, created);
 }
@@ -1051,7 +1052,13 @@ pub fn set_creature_awake_sound(e: &mut Engine, this: u32, sound: u32) {
         e,
         this,
         KIND_CREATURE_AWAKE_SOUND,
-        EXTRA_CREATURE_AWAKE_SOUND_INIT,
+        |e, block, id, success, state| {
+            typed_call!(
+                FAMILY,
+                0x0043_61e0,
+                new_creature_awake_sound_extra(e, block, id, success, state)
+            )
+        },
         sound,
     );
 }
@@ -1085,7 +1092,13 @@ pub fn set_creature_movement_sound(e: &mut Engine, this: u32, sound: u32) {
         e,
         this,
         KIND_CREATURE_MOVEMENT_SOUND,
-        EXTRA_CREATURE_MOVEMENT_SOUND_INIT,
+        |e, block, id, success, state| {
+            typed_call!(
+                FAMILY,
+                0x0043_6300,
+                new_creature_movement_sound_extra(e, block, id, success, state)
+            )
+        },
         sound,
     );
 }
@@ -1098,7 +1111,13 @@ pub fn set_weapon_idle_sound(e: &mut Engine, this: u32, sound: u32) {
         e,
         this,
         KIND_WEAPON_IDLE_SOUND,
-        EXTRA_WEAPON_IDLE_SOUND_INIT,
+        |e, block, id, success, state| {
+            typed_call!(
+                FAMILY,
+                0x0043_6420,
+                new_weapon_idle_sound_extra(e, block, id, success, state)
+            )
+        },
         sound,
     );
 }
@@ -1111,7 +1130,181 @@ pub fn set_weapon_attack_sound(e: &mut Engine, this: u32, sound: u32) {
         e,
         this,
         KIND_WEAPON_ATTACK_SOUND,
-        EXTRA_WEAPON_ATTACK_SOUND_INIT,
+        |e, block, id, success, state| {
+            typed_call!(
+                FAMILY,
+                0x0043_6540,
+                new_weapon_attack_sound_extra(e, block, id, success, state)
+            )
+        },
         sound,
     );
+}
+
+// Sound extra data own a handle at +0xc. Assignment reads the flag byte only,
+// but the temporary on the stack holds all three argument words.
+fn construct_holder(e: &mut Engine, this: u32, kind: u8, table: u32, words: [u32; 3]) -> u32 {
+    typed_call!(
+        cell_refs::FAMILY,
+        0x0040_ec80,
+        cell_refs::extra_list::extra_data_new(e, this, kind)
+    );
+    e.mem.set_u32(this, table);
+    let handle = this.wrapping_add(EXTRA_PAYLOAD);
+    typed_call!(FAMILY, 0x0041_a250, sound_handle_init(e, handle));
+    e.with_stack(12, |e, copy| {
+        let at = copy.addr();
+        e.mem.set_u32(at, words[0]);
+        e.mem.set_u32(at + 4, words[1]);
+        e.mem.set_u32(at + 8, words[2]);
+        typed_call!(FAMILY, 0x0041_8900, sound_handle_copy(e, handle, at));
+        typed_call!(
+            dispatch::FAMILY,
+            0x0048_3710,
+            dispatch::refs::nothing_1(e, at)
+        );
+    });
+    this
+}
+
+fn destroy_holder(e: &mut Engine, this: u32, table: Option<u32>) {
+    if let Some(vtable) = table {
+        e.mem.set_u32(this, vtable);
+    }
+    typed_call!(
+        dispatch::FAMILY,
+        0x0048_3710,
+        dispatch::refs::nothing_1(e, this.wrapping_add(EXTRA_PAYLOAD))
+    );
+    typed_call!(
+        cell_refs::FAMILY,
+        0x0040_ecb0,
+        cell_refs::extra_list::extra_data_drop(e, this)
+    );
+}
+
+// Typed from 004360c0
+/// Install the sound record and copy its handle.
+pub fn new_sound_extra(e: &mut Engine, this: u32, id: u32, success: u32, state: u32) -> u32 {
+    construct_holder(e, this, KIND_SOUND, 0x0101_5edc, [id, success, state])
+}
+
+// Typed from 00436180
+/// Release the sound handle before the base record.
+pub fn drop_sound_extra(e: &mut Engine, this: u32) {
+    destroy_holder(e, this, Some(0x0101_5edc));
+}
+
+// Typed from 004361e0
+/// Install the creature awake sound record and copy its handle.
+pub fn new_creature_awake_sound_extra(
+    e: &mut Engine,
+    this: u32,
+    id: u32,
+    success: u32,
+    state: u32,
+) -> u32 {
+    construct_holder(
+        e,
+        this,
+        KIND_CREATURE_AWAKE_SOUND,
+        0x0101_5ee8,
+        [id, success, state],
+    )
+}
+
+// Typed from 004362a0
+/// Release the creature awake sound handle before the base record.
+pub fn drop_creature_awake_sound_extra(e: &mut Engine, this: u32) {
+    destroy_holder(e, this, Some(0x0101_5ee8));
+}
+
+// Typed from 00436300
+/// Install the creature movement sound record and copy its handle.
+pub fn new_creature_movement_sound_extra(
+    e: &mut Engine,
+    this: u32,
+    id: u32,
+    success: u32,
+    state: u32,
+) -> u32 {
+    construct_holder(
+        e,
+        this,
+        KIND_CREATURE_MOVEMENT_SOUND,
+        0x0101_5ef4,
+        [id, success, state],
+    )
+}
+
+// Typed from 004363c0
+/// Release the creature movement sound handle before the base record.
+pub fn drop_creature_movement_sound_extra(e: &mut Engine, this: u32) {
+    destroy_holder(e, this, None);
+}
+
+// Typed from 00436420
+/// Install the weapon idle sound record and copy its handle.
+pub fn new_weapon_idle_sound_extra(
+    e: &mut Engine,
+    this: u32,
+    id: u32,
+    success: u32,
+    state: u32,
+) -> u32 {
+    construct_holder(
+        e,
+        this,
+        KIND_WEAPON_IDLE_SOUND,
+        0x0101_5f00,
+        [id, success, state],
+    )
+}
+
+// Typed from 004364e0
+/// Release the weapon idle sound handle before the base record.
+pub fn drop_weapon_idle_sound_extra(e: &mut Engine, this: u32) {
+    destroy_holder(e, this, Some(0x0101_5f00));
+}
+
+// Typed from 00436540
+/// Install the weapon attack sound record and copy its handle.
+pub fn new_weapon_attack_sound_extra(
+    e: &mut Engine,
+    this: u32,
+    id: u32,
+    success: u32,
+    state: u32,
+) -> u32 {
+    construct_holder(
+        e,
+        this,
+        KIND_WEAPON_ATTACK_SOUND,
+        0x0101_5f0c,
+        [id, success, state],
+    )
+}
+
+// Typed from 00436600
+/// Release the weapon attack sound handle before the base record.
+pub fn drop_weapon_attack_sound_extra(e: &mut Engine, this: u32) {
+    destroy_holder(e, this, Some(0x0101_5f0c));
+}
+
+// Typed from 00436660
+/// Install the activate loop sound record and copy its handle.
+pub fn new_activate_loop_sound_extra(
+    e: &mut Engine,
+    this: u32,
+    id: u32,
+    success: u32,
+    state: u32,
+) -> u32 {
+    construct_holder(
+        e,
+        this,
+        KIND_ACTIVATE_LOOP_SOUND,
+        0x0101_5f18,
+        [id, success, state],
+    )
 }

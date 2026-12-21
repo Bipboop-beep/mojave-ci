@@ -1077,7 +1077,7 @@ fn controller_setup_runs_the_steps_in_the_bolt_order() {
         .goes_by_address(&[0x004a_3a20])
         .goes_by_address(&[0x0055_3300])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
-        .goes_by_address(&[SET_WIREFRAME])
+        .goes_by_address(&[0x0062_1ad0, SET_WIREFRAME])
         .setup(|e, case| {
             let has_world = case.word(0) != 0;
             let has_controller = case.word(1) != 0;

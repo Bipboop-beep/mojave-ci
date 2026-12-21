@@ -12,7 +12,6 @@ const NI_POINTER_SET: u32 = 0x0066_b0d0;
 const NI_POINTER_RELEASE: u32 = 0x0045_cec0;
 const FIRST_WORD_EQUALS: u32 = 0x0082_2510;
 const LIST_IS_EMPTY: u32 = 0x004a_4460;
-const LIST_NODE_DIFFERS: u32 = 0x0063_1820;
 const MAP_FREE_ITEM: u32 = 0x0065_9080;
 
 /// The `NiTMapItem` field offsets: `m_pkNext`, `m_key`, `m_val`.
@@ -81,7 +80,14 @@ pub fn obstacle_list_remove(e: &mut Engine, this: Ptr, item: Ptr) {
     let head = this.addr();
     let mut previous = head;
     let mut node = head;
-    while node != 0 && e.call(LIST_NODE_DIFFERS, &args![node, item]).bool() {
+    while node != 0
+        && engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0063_1820,
+            crate::env::water_listener::first_words_differ(e, Ptr::new(node), item)
+        ) & 0xff
+            != 0
+    {
         previous = node;
         node = e.mem.u32(node + NODE_NEXT);
     }

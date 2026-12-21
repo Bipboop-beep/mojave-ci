@@ -36,7 +36,6 @@ const EDGE_RECORD_SET: u32 = 0x0069_a660;
 const NAVMESH_EDGE_VERTICES: u32 = 0x0068_f040;
 const NAVMESH_MATCHING_EDGE: u32 = 0x0068_f340;
 const NAVMESH_EDGE_EXTRA_INFO: u32 = 0x0068_f230;
-const MATCHING_EDGE_DEFAULT: u32 = 0x0062_40d0;
 const RECORD_ARRAY_AT: u32 = 0x006a_1440;
 const RECORD_ARRAY_REMOVE: u32 = 0x0069_1c90;
 const RECORD_COPY: u32 = 0x006c_4350;
@@ -764,7 +763,11 @@ fn reconnect_portal(
         let partner_edge = at(0x8c);
         e.call(RECORD_COPY, &args![partner_edge, entry]);
         let matching = at(0x98);
-        e.call(MATCHING_EDGE_DEFAULT, &args![matching]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_40d0,
+            crate::havok::collision_listener::construct_record(e, crate::word_as(matching))
+        );
         let source_mesh = pointer_get(e, task + TASK_SOURCE_MESH);
         let has_match = e
             .call(

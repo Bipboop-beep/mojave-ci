@@ -698,7 +698,18 @@ pub fn finish_init_load(e: &mut Engine, this: Ptr, buffer: u32) {
     if default_items {
         if e.vcall(this.addr(), 0x21c, &args![]).bool() {
             let base = base_form(e, this);
-            e.call(0x005f_9e00, &args![base, this, 1u32, 1u32, 1u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005f_9e00,
+                crate::forms::creature::init_default_worn(
+                    e,
+                    crate::word_as(base),
+                    crate::word_as(this),
+                    crate::word_as(1u32),
+                    crate::word_as(1u32),
+                    crate::word_as(1u32)
+                )
+            );
         } else {
             let base = base_form(e, this);
             e.call(0x0060_47c0, &args![base, this, 1u32, 1u32, 0u32, 1u32]);
@@ -1037,7 +1048,11 @@ pub fn revert(e: &mut Engine, this: Ptr, buffer: u32) {
     e.mem.set_u32(field(this, CRITICAL_STAGE), 0);
     if e.vcall(this.addr(), 0x1d0, &args![]).u32() != 0 {
         let node = e.vcall(this.addr(), 0x1d0, &args![]).u32();
-        if e.call(0x0062_c3c0, &args![this, node]).bool() {
+        if engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_c3c0,
+            crate::env::cast::should_ragdoll(e, crate::word_as(this), crate::word_as(node))
+        ) {
             engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0057_7330,

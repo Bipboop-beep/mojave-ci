@@ -121,7 +121,6 @@ const PLAYER_UPDATE_0X952290: u32 = 0x0095_2290;
 const SET_VELOCITY_MODIFIER: u32 = 0x00c6_d4d0;
 const ANIMATION_FIELD_0X70F490: u32 = 0x0070_f490;
 const WEAPON_SOUND_ITEM: u32 = 0x004e_75d0;
-const PICK_CREATURE_SOUND: u32 = 0x005f_92d0;
 const AUDIO_GET_SOUND_HANDLE_BY_FILENAME: u32 = 0x00ad_7480;
 const AUDIO_GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
 const SOUND_HANDLE_SET_0X4F15A0: u32 = 0x004f_15a0;
@@ -130,7 +129,6 @@ const SOUND_HANDLE_SET_VOLUME: u32 = 0x00ad_89e0;
 const CLAMP_MIN_4DD150: u32 = 0x004d_d150;
 const MATRIX_MAKE_ROTATION: u32 = 0x004a_0c90;
 const CREATE_SPLASH_EFFECT: u32 = 0x0068_9210;
-const PLAY_SPLASH_EFFECTS: u32 = 0x0062_eb50;
 
 /// Actor slots: the update hook (0x44c), the 3D object (0x1d0), the animation (0x1e4), the
 /// position (0x1f4), the follow object (0x20c), the creature test (0x21c), the state test (0x22c),
@@ -1329,7 +1327,11 @@ fn creature_sound_step(e: &mut Engine, f: &Frame) -> bool {
     );
     let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, f.this));
     let sounds = if form != 0 {
-        e.call(PICK_CREATURE_SOUND, &args![form, 0xbu32]).u32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_92d0,
+            crate::forms::creature::pick_sound(e, crate::word_as(form), 0xbu32)
+        )
     } else {
         0
     };
@@ -1851,7 +1853,17 @@ fn splash_particles(e: &mut Engine, f: &Frame, at: [u32; 3]) {
         crate::task_queue::interface::fn_0087ce50(e, crate::word_as(object))
     ))
     .f32();
-    e.call(PLAY_SPLASH_EFFECTS, &args![size, at[0], at[1], at[2]]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_eb50,
+        crate::env::water_listener::play_splash_effects(
+            e,
+            size,
+            f32::from_bits(at[0]),
+            f32::from_bits(at[1]),
+            f32::from_bits(at[2])
+        )
+    );
 }
 
 /// The water's effects: the player's process slot 0x760 cleared; out of the water or for a

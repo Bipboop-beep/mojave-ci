@@ -39,7 +39,6 @@ const ENTER_STACK_TOP: u32 = 0x0071_4f00;
 const RECURSIVE_FADE: u32 = 0x0071_2450;
 
 const MEMBER_OBJECT_GETTER: u32 = 0x0071_7e50;
-const MENU_PACKER_DUMP: u32 = 0x0070_0350;
 
 const LOG_FILE_NAME_OFFSET: u32 = 0x810;
 const LOG_FILE_NAME_SIZE: u32 = 0x104;
@@ -647,7 +646,7 @@ pub fn menu_packer_dump_forward(e: &mut Engine, this: Ptr) -> Ret {
     let object = e
         .call(MEMBER_OBJECT_GETTER, &args![this.addr() + 0x178])
         .u32();
-    e.call(MENU_PACKER_DUMP, &args![object])
+    typed_call!(FAMILY, 0x0070_0350, super::packing::dump_info(e, Ptr::new(object)); registers object)
 }
 
 // Typed from 0071dd50

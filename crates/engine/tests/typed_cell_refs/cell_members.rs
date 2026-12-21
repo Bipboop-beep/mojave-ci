@@ -685,6 +685,7 @@ fn form_detailed_string() {
         e.mem.set_u32(c + CELL_WORD_C0, world);
         vec![c, block(e, 8)]
     })
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }
@@ -1252,4 +1253,161 @@ fn set_lowest_process_to_middle_low_seeds_reach_every_branch() {
         "removed {removed}, counted {counted}"
     );
     assert!(most > 1, "no walk puts two actors on the list");
+}
+
+mod cell_lighting {
+    use super::*;
+    use engine_typed::{ai, ai_queries, cell_refs::cell_lighting as lighting, forms, pathing};
+
+    trait Cases {
+        fn lighting_case(self, rgb: bool) -> Diff;
+    }
+    impl Cases for Diff {
+        fn lighting_case(self, rgb: bool) -> Diff {
+            self.family(&CELL_REFS)
+                .family(&game_update::GAME_UPDATE)
+                .family(&leaf::LEAVES)
+                .family(&ai::AI)
+                .family(&ai_queries::AI_QUERIES)
+                .family(&forms::FORMS)
+                .family(&pathing::PATHING)
+                .inputs(&[
+                    Input::Of(&[0, 1, 2, 3, 4]),
+                    Input::Of(&[0, 1, 2, 4, 8, 16, 32, 128, 256, 0xffff_ffff]),
+                ])
+                .max_cases(50)
+                .setup(move |e, case| {
+                    let c = block(e, 0xe0);
+                    let data = block(e, 0x40);
+                    let template = block(e, 0x40);
+                    for offset in (0..0x40).step_by(4) {
+                        e.mem.set_u32(data + offset, 0x3f01_80ff + offset * 0x10203);
+                        e.mem
+                            .set_u32(template + offset, 0x4002_ff00 + offset * 0x30102);
+                    }
+                    let mode = case.word(0);
+                    e.mem.set_u8(c + CELL_FLAGS, u8::from(mode != 0));
+                    e.mem.set_u32(c + 0x48, if mode == 1 { 0 } else { data });
+                    e.mem
+                        .set_u32(c + 0xd8, if mode == 2 { 0 } else { template });
+                    e.mem.set_u32(c + 0xdc, case.word(1));
+                    if rgb {
+                        e.map(0x0101_e000, 0x1000);
+                        e.set_global(0x0101_e568, 255.0f64);
+                        vec![c, if mode == 4 { data } else { block(e, 16) }]
+                    } else {
+                        vec![c]
+                    }
+                })
+        }
+    }
+    #[test]
+    fn hides_land() {
+        Diff::new(entry!(0x0054_4590,lighting::hides_land(u32,u32)->bool))
+            .family(&CELL_REFS)
+            .family(&game_update::GAME_UPDATE)
+            // Native cell_exterior_data tests the interior flag inline.
+            .ignore_calls(&[0x0042_5fd0])
+            .inputs(&[
+                Input::Of(&[0, 1, 2, 0x80, 0xff, 256, 257]),
+                Input::Of(&[0, 1, 7, 8, 31, 32, 33, u32::MAX]),
+            ])
+            .max_cases(56)
+            .setup(|e, case| {
+                let c = block(e, 0xe0);
+                let data = block(e, 12);
+                let value = case.word(0);
+                e.mem.set_u8(c + CELL_FLAGS, u8::from(value == 257));
+                e.mem.set_u32(c + 0x48, if value == 256 { 0 } else { data });
+                e.mem.set_u8(data + 8, value as u8);
+                vec![c, case.word(1)]
+            })
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn ambient() {
+        Diff::new(entry!(0x0054_4750, lighting::ambient(u32) -> u32))
+            .lighting_case(false)
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn ambient_rgb() {
+        Diff::new(entry!(0x0054_47b0, lighting::ambient_rgb(u32, u32)))
+            .lighting_case(true)
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn directional() {
+        Diff::new(entry!(0x0054_4830, lighting::directional(u32) -> u32))
+            .lighting_case(false)
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn directional_rgb() {
+        Diff::new(entry!(0x0054_4890, lighting::directional_rgb(u32, u32)))
+            .lighting_case(true)
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn direction_xy() {
+        Diff::new(entry!(0x0054_4910, lighting::direction_xy(u32) -> u32))
+            .lighting_case(false)
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn direction_z() {
+        Diff::new(entry!(0x0054_4970, lighting::direction_z(u32) -> u32))
+            .lighting_case(false)
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn fog() {
+        Diff::new(entry!(0x0054_49d0, lighting::fog(u32) -> u32))
+            .lighting_case(false)
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn fog_rgb() {
+        Diff::new(entry!(0x0054_4a30, lighting::fog_rgb(u32, u32)))
+            .lighting_case(true)
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn fog_near() {
+        Diff::new(entry!(0x0054_4ab0, lighting::fog_near(u32) -> f32))
+            .lighting_case(false)
+            .goes_by_address(&[0x0052_6ac0])
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn fog_far() {
+        Diff::new(entry!(0x0054_4b10, lighting::fog_far(u32) -> f32))
+            .lighting_case(false)
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn fog_power() {
+        Diff::new(entry!(0x0054_4b70, lighting::fog_power(u32) -> f32))
+            .lighting_case(false)
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn clip_distance() {
+        Diff::new(entry!(0x0054_4bd0, lighting::clip_distance(u32) -> f32))
+            .lighting_case(false)
+            .run()
+            .assert_same();
+    }
 }

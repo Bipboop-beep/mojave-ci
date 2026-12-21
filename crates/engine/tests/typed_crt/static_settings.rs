@@ -27,7 +27,7 @@ impl SettingDiff for Diff {
     fn with_setting(self, global: u32, source: Option<u32>) -> Self {
         let diff = self
             .common()
-            .goes_by_address(&[0x0040_e130, 0x0044_f560])
+            .goes_by_address(&[0x0040_e130, 0x0044_f560, 0x0044_f570])
             .family(&game_update::GAME_UPDATE)
             .family(&lockfree::LOCKFREE);
         let diff = if source.is_some() {

@@ -592,7 +592,11 @@ pub fn hkp_limited_hinge_constraint_data_get_runtime_info(
 pub fn destruct_3(e: &mut Engine, this: u32) {
     const COLLECTOR_VTABLE: u32 = 0x0108_4e54;
     e.mem.set_u32(this, COLLECTOR_VTABLE);
-    e.call(0x0062_d4b0, &args![this]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_d4b0,
+        crate::env::trap::destroy_all_pairs(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00cbaf20

@@ -104,7 +104,11 @@ pub fn ni_t_string_template_map_scalar_deleting_destructor(
 
 // Typed from 00407200
 pub fn scalar_deleting_destructor_3(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0040_7230, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_7230,
+        super::methods::destroy_effect_setting(e, this)
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

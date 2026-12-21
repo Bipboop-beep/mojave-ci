@@ -410,13 +410,7 @@ pub fn tes_model_texture_swap_unpack_texture_swap_chunk_data(
                 index = e.mem.u32(at);
             }
             if e.mem.i8(name.addr()) != 0 && texture_set != 0 {
-                tes_model_texture_swap_add_tex_swap(
-                    e,
-                    this,
-                    name.addr(),
-                    index as i32,
-                    texture_set,
-                );
+                e.call(0x0048_ae30, &args![this, name.addr(), index, texture_set]);
             }
         }
         true
@@ -444,13 +438,7 @@ pub fn tes_model_texture_swap_load_model_texture_swap_chunk(e: &mut Engine, mode
             e.with_stack(reserved, |e, buffer| {
                 e.call(0x0047_2890, &args![file, buffer, size]);
                 let word = e.call(0x0040_3570, &args![file]).u16();
-                tes_model_texture_swap_unpack_texture_swap_chunk_data(
-                    e,
-                    model,
-                    buffer.addr(),
-                    size,
-                    u32::from(word),
-                );
+                e.call(0x0048_a7b0, &args![model, buffer, size, u32::from(word)]);
             });
         }
         _ => {
@@ -509,7 +497,8 @@ pub fn tes_model_texture_swap_swap_textures_recurse(
         for i in 0..count {
             let child = e.call(0x0043_b4a0, &args![children, i]).u32();
             if child != 0
-                && tes_model_texture_swap_swap_textures_recurse(e, child, swaps, shape_index)
+                && e.call(0x0048_b130, &args![child, swaps, shape_index])
+                    .bool()
             {
                 return true;
             }
@@ -593,12 +582,7 @@ pub fn tes_model_texture_swap_swap_textures(e: &mut Engine, this: Ptr, node: u32
         }
         if typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, map)) != 0 {
             e.with_stack(4, |e, shape_index| {
-                tes_model_texture_swap_swap_textures_recurse(
-                    e,
-                    node,
-                    map.addr(),
-                    shape_index.addr(),
-                );
+                e.call(0x0048_b130, &args![node, map, shape_index]);
             });
             if typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, map)) != 0 {
                 e.call(PRINT_ERROR, &args![0x0101_d20cu32]);

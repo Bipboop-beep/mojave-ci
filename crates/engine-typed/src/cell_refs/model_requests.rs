@@ -395,15 +395,12 @@ const ADDON_NODE_TYPE: u32 = 0x0120_2de8;
 const ADD_ROOT_IDLE_ARRAY: u32 = 0x0060_0170;
 const ANIMATION_TYPE: u32 = 0x0118_584c;
 const ANIM_IDLE_MAP_CONSTRUCT: u32 = 0x0044_ba10;
-const ATTACH_TASK_QUEUE_CONSTRUCT: u32 = 0x0044_b500;
 const BACKGROUND_CLONE_SOURCE_LINE: u32 = 0x7ea;
 const BACKSLASH: u32 = 0x5c;
 const BIPED_ANIM_ATTACH_HELMET: u32 = 0x004a_eb20;
 const BIPED_ANIM_CLONE_HELMET: u32 = 0x004a_e910;
 const BIPED_ANIM_LOAD_FACE_GEN_MODEL: u32 = 0x004a_e790;
 const BIP_PATTERN: u32 = 0x0101_666c;
-
-const BUILD_DISTANT_3D: u32 = 0x0051_cba0;
 const CELL_COUNT_SETTING: u32 = 0x011c_63cc;
 const CHILD_IDLE_DIRECTORY: u32 = 0x0101_6f58;
 const CREATE_TEXTURE_FROM_FILE: u32 = 0x00a5_fe30;
@@ -417,7 +414,6 @@ const FACE_COORD_CONSTRUCT: u32 = 0x0044_9610;
 const FACE_COORD_DESTRUCT: u32 = 0x0044_9680;
 const FADE_RANGE_SCALE_SETTING: u32 = 0x011c_3bb8;
 const FEMALE_IDLE_DIRECTORY: u32 = 0x0101_6f38;
-const FILE_ENTRY_GET_SIZE: u32 = 0x0062_a100;
 const FILE_ENTRY_OFFSET: u32 = 0x0043_c3b0;
 const FILE_LOAD_ERROR_FORMAT: u32 = 0x0101_6df4;
 const FILE_LOAD_RUN_SOURCE_LINE: u32 = 0x976;
@@ -449,7 +445,6 @@ const HOLSTER_PREFIX_TABLE: u32 = 0x0119_77a4;
 const HURT_DIRECTORY: u32 = 0x0101_70f8;
 const IDLE_ANIMS_WORD: u32 = 0x0101_70ec;
 const IDLE_MANAGER: u32 = 0x011c_b6a0;
-const IO_MANAGER_WAKE: u32 = 0x0044_adb0;
 const JOB_MODEL_LOADER_SOURCE: u32 = 0x0101_6840;
 const JOB_TASK_QUEUE: u32 = 0x0120_2d98;
 const JOB_TES_GLOBAL: u32 = 0x011d_ea10;
@@ -2305,7 +2300,11 @@ pub(crate) fn queued_texture_run_in_context(e: &mut Engine, this: Ptr<QueuedText
         };
     } else if queued_file_entry(e, this) != 0 {
         let file_entry = queued_file_entry(e, this);
-        let size = e.call(FILE_ENTRY_GET_SIZE, &args![file_entry]).u32();
+        let size = typed_call!(
+            crate::havok::FAMILY,
+            0x0062_a100,
+            crate::havok::arrays::word_capacity(e, crate::word_as(file_entry))
+        );
         let file_entry = queued_file_entry(e, this);
         let offset = e.call(FILE_ENTRY_OFFSET, &args![file_entry]).u32();
         e.call(
@@ -3047,7 +3046,11 @@ pub fn queue_post_process(e: &mut Engine, this: Ptr, task: Ptr<IOTask>) {
 pub fn queued_tree_billboard_create_billboard(e: &mut Engine, this: Ptr<QueuedTreeBillboard>) {
     let data: Ptr<TreeBillboardData> = e.get(this, QueuedTreeBillboard::pBillboardData).cast();
     let tree = e.get(data, TreeBillboardData::pTree);
-    let node = e.call(BUILD_DISTANT_3D, &args![tree, 1u32]).u32();
+    let node = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_cba0,
+        crate::forms::distant_trees::build_distant_tree(e, tree, 1u8)
+    );
     if node == 0 {
         return;
     }
@@ -4016,7 +4019,20 @@ pub fn model_loader_model_loader(e: &mut Engine, this: Ptr<ModelLoader>) -> Ptr<
     e.set(this, ModelLoader::pQueuedReplacementKFListMap, map);
     let map = new_loader_member(e, 0x40, HELMET_MAP_CONSTRUCT, &[10, 0xfb, 0xc]);
     e.set(this, ModelLoader::pQueuedHelmetMap, map);
-    let queue = new_loader_member(e, 0x40, ATTACH_TASK_QUEUE_CONSTRUCT, &[10, 8]);
+    let block = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x40)
+    );
+    let queue = if block.is_null() {
+        Ptr::NULL
+    } else {
+        engine_core::typed_call!(
+            crate::lockfree::FAMILY,
+            0x0044_b500,
+            crate::lockfree::queue::attachment_queue(e, block, 10, 8)
+        )
+    };
     e.set(this, ModelLoader::pAttachDistant3DTaskQueue, queue);
     let map = new_loader_member(e, 0x40, TEXTURE_MAP_CONSTRUCT, &[10, 0x3f1, 0xc]);
     e.set(this, ModelLoader::pQueuedTextureMap, map);
@@ -4324,7 +4340,11 @@ pub fn take_over_task(
             e.vcall(task, 0x1c, &args![priority]);
         } else {
             let manager = e.global::<u32>(JOB_TASK_QUEUE);
-            e.call(IO_MANAGER_WAKE, &args![manager]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_adb0,
+                crate::cell_refs::queue::wake_workers(e, Ptr::new(manager))
+            );
         }
         true
     })

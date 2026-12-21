@@ -308,6 +308,7 @@ impl Items for Diff {
             .family(&scripts::SCRIPTS)
             .family(&scene::SCENE)
             .goes_by_address(&FORMS_BY_ADDRESS)
+            .goes_by_address(&[0x0048_cca0])
             .goes_by_address(FORM_FLAG_TEST)
             .goes_by_address(&super::ITEM_COST_CALLS)
     }
@@ -491,6 +492,7 @@ fn magic_alchemy_item_init_item() {
         Input::Of(&[0, 1, 2, 3]),
         Input::Flag,
     ])
+    .goes_by_address(&[0x0048_aa80])
     .setup(|e, c| {
         world(e);
         let object = alchemy(
@@ -524,6 +526,8 @@ fn magic_alchemy_item_load_chunk() {
     .goes_by_address(&[0x0047_a290])
     .goes_by_address(&[0x0047_27f0])
     .inputs(&[Input::Of(TAGS), Input::Of(&[0, 0x21, 0x40])])
+    .goes_by_address(&[0x0048_92d0])
+    .goes_by_address(&[0x0048_a7b0])
     .setup(|e, c| {
         world(e);
         e.mem.set_u32(CHUNK_WORD, 0x0100_0042);
@@ -533,6 +537,7 @@ fn magic_alchemy_item_load_chunk() {
     })
     .goes_by_address(&[0x0047_2890, 0x0047_81e0])
     .goes_by_address(&[0x0048_cd90])
+    .goes_by_address(&[0x0048_e3d0])
     .run()
     .assert_same();
 }
@@ -560,12 +565,15 @@ fn magic_alchemy_item_load_chunk_of_a_null_object() {
     .goes_by_address(&[super::CHUNK_SIZE])
     .goes_by_address(&[0x0047_a290])
     .inputs(&[Input::Of(COMPONENT_TAGS)])
+    .goes_by_address(&[0x0048_92d0])
+    .goes_by_address(&[0x0048_a7b0])
     .setup(|e, c| {
         world(e);
         let file = file(e, 0xbeef, 3);
         vec![0x30, file, c.word(0)]
     })
     .goes_by_address(&[0x0047_2890, 0x0047_81e0])
+    .goes_by_address(&[0x0048_e3d0])
     .run()
     .assert_same();
 }
@@ -748,6 +756,7 @@ fn magic_ingredient_item_init_item() {
         .goes_by_address(&[0x0048_4ab0])
         .goes_by_address(&[0x0048_4ab0])
         .inputs(&[Input::Flag])
+        .goes_by_address(&[0x0048_aa80])
         .setup(|e, c| {
             world(e);
             let object = ingredient(e);

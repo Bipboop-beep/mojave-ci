@@ -813,6 +813,7 @@ impl Common for Diff {
                 0x0082_5c00,
                 0x0084_54f0,
                 0x0086_c6a0,
+                0x0096_a970,
                 0x0096_aaf0,
                 0x009a_3910,
                 0x0040_8d60,
@@ -926,7 +927,7 @@ fn process_lists_update_high() {
     .family_with_doubles(&engine_typed::forms::FORMS)
     .level_0(&SEEDS, 256)
     .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x00b4_e030])
+    .goes_by_address(&[0x0064_8050, 0x00b4_e030])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -936,7 +937,7 @@ fn process_lists_update_high() {
     .family_with_doubles(&engine_typed::forms::FORMS)
     .level_0(&SEEDS[..16], 48)
     .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x00b4_e030])
+    .goes_by_address(&[0x0064_8050, 0x00b4_e030])
     .run()
     .assert_same();
 }
@@ -1227,6 +1228,7 @@ impl DetectionDiff for Diff {
     fn detection(self) -> Self {
         // The frame time, spread minimum, base data test and crouch byte are inlined.
         self.common()
+            .goes_by_address(&[0x0070_14e0])
             .goes_by_address(&[
                 0x0040_fbf0,
                 0x0040_fba0,
@@ -2910,7 +2912,7 @@ fn p2_more(e: &mut Engine) {
         log_words(e, 0xc0, a);
         ret(if a[0] == 0 { 0 } else { e.mem.u32(a[0] + 0x70) })
     });
-    e.register(0x0063_2d20, logged::<0xc1>);
+    e.register_double(0x0063_2d20, logged::<0xc1>);
     e.register(0x0083_fd60, logged::<0xc2>);
     e.register(0x0041_8460, |e, a| {
         log_words(e, 0xc5, a);
@@ -3051,6 +3053,7 @@ fn process_lists_p2_alarms_and_packages() {
         }
         vec![lists, reference, nodes]
     })
+    .goes_by_address(&[0x0063_2d20])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3881,6 +3884,7 @@ fn process_lists_p3_shader_hit_effect_sweeps() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0097_4cb0, process_lists::fn_00974cb0(Ptr, u32) -> u32))
+        .goes_by_address(&[0x0062_1b00])
         .common()
         .goes_by_address(SWEEP_CALLEES)
         .inputs(&[Input::Of(&SEEDS[..8]), Input::Of(&[0, 1, 2])])
@@ -5095,7 +5099,7 @@ fn process_lists_p3_radiation() {
     Diff::new(entry!(0x0097_77a0, process_lists::fn_009777a0(Ptr)))
         .common()
         .goes_by_address(&[0x0042_2320, 0x0042_2450, 0x004b_9ba0, 0x006b_7f20])
-        .goes_by_address(&[0x005d_43c0])
+        .goes_by_address(&[0x005d_43c0, 0x0064_8e50])
         .inputs(&[Input::Of(&SEEDS[..8]), Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let lists = world(e, case.word(0));

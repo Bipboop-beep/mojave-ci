@@ -90,7 +90,6 @@ const FACTION_LIST_OF: u32 = 0x005d_8a70;
 /// `TESObjectREFR::GetOwner`, `IsAnOwner` and `GetRefPersists` (Xbox PDB), the reference's name (`0055d520`) and its word +0x70's setter
 /// (`0057bd60`), `TESTopic::GetTopic` (`cdecl`) and `TESWeightForm::GetFormWeight` (`cdecl`).
 const REFERENCE_NAME: u32 = 0x0055_d520;
-const GET_FORM_WEIGHT: u32 = 0x0048_ebc0;
 /// `PlayerCharacter::RewardKarma` and `GetPlayerAction` (Xbox PDB), the player's byte +0x7c4
 /// (`008a08c0`) and word +0x230 (`005224e0`), and its counter bumps for the packages of type 0x23
 /// (`00966e50`) and 0x22 (`00966e00`).
@@ -118,8 +117,6 @@ const SIMPLE_ARRAY_VTABLE: u32 = 0x0108_4fec;
 const COMBAT_CONTROLLER_GET_FLAG: u32 = 0x0098_1420;
 /// `Actor::FakeWeaponHitSound`'s callees: the first collision object under a node (`cdecl`), the
 /// sound request's constructor, the target's object and its kind, and the impact mixer's play.
-const HIT_SOUND_REQUEST_CONSTRUCTOR: u32 = 0x0062_40d0;
-const OBJECT_GET_KIND: u32 = 0x0062_05a0;
 const IMPACT_MIXER_PLAY_COLLISION_SOUND: u32 = 0x0083_7550;
 
 /// The type descriptors of the casts: a reference to `Actor`, a form or a reference to `NPC_`, a
@@ -1029,8 +1026,11 @@ pub fn steal_alarm(
         0x004d_1360,
         game_update::readers::weight_mode_one(e, player)
     );
-    let weight = e
-        .call(GET_FORM_WEIGHT, &args![item, u8::from(weight_mode)])
+    let weight = engine_core::typed_call!(
+        crate::forms::FAMILY, 0x0048_ebc0,
+        crate::forms::record_values::form_weight(e, crate::word_as(item), crate::word_as(u8::from(weight_mode)));
+        registers item, u8::from(weight_mode)
+    )
         .f32();
     let zero = f64::from_bits(e.mem.u64(DOUBLE_ZERO));
     if x87_load32(weight.to_bits()) > zero {
@@ -2425,7 +2425,11 @@ pub fn fake_weapon_hit_sound(
     }
     e.with_stack(0x24, |e, request| {
         let at = request.addr();
-        e.call(HIT_SOUND_REQUEST_CONSTRUCTOR, &args![at]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_40d0,
+            crate::havok::collision_listener::construct_record(e, crate::word_as(at))
+        );
         let half = x87_quiet_bits(e.mem.u32(HALF_FLOAT));
         e.mem.set_u32(at.wrapping_add(0x10), half);
         e.mem.set_u32(at.wrapping_add(0x1c), target);
@@ -2435,7 +2439,11 @@ pub fn fake_weapon_hit_sound(
             0x004a_e6a0,
             crate::scene::containers::proxy_list_count(e, crate::word_as(target))
         );
-        let kind = e.call(OBJECT_GET_KIND, &args![object]).u8();
+        let kind = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_05a0,
+            crate::havok::zone_target::material_index(e, crate::word_as(object))
+        ) as u8;
         e.mem.set_u8(at.wrapping_add(0x14), kind);
         e.mem.set_u8(at.wrapping_add(0x15), flag);
         e.mem.set_u32(at, x);

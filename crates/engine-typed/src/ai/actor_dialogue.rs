@@ -54,11 +54,9 @@ const BLEND_COLLISION: u32 = 0x0126_7e64;
 const ADD_ROTATION: u32 = 0x0126_81cc;
 
 const CONVERSATION_CONSTRUCTOR: u32 = 0x0083_b850;
-const PACKAGE_LOCATION_COPY: u32 = 0x0067_f4d0;
 const PICK_BEST_ANIMATION: u32 = 0x0049_5740;
 const PLAY_GROUP: u32 = 0x0049_4740;
 const WEAPON_NODE_NAME: u32 = 0x008d_6970;
-const SET_COLLISION_OBJECT: u32 = 0x0062_bc90;
 
 /// A slot of the actor's process, the process fetched through `008d8520` first.
 fn process_slot(e: &mut Engine, actor: u32, slot: u32, words: &[u32]) -> u32 {
@@ -658,7 +656,16 @@ pub fn start_scripted_conversation(
             crate::forms::lifecycle::package_location_package_location(e, crate::word_as(first))
         );
         if !location.is_null() {
-            e.call(PACKAGE_LOCATION_COPY, &args![first, location, 1u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0067_f4d0,
+                crate::forms::package_location::copy_location(
+                    e,
+                    crate::word_as(first),
+                    crate::word_as(location),
+                    true
+                )
+            );
         }
         typed_call!(
             crate::forms::FAMILY,
@@ -680,7 +687,16 @@ pub fn start_scripted_conversation(
             crate::forms::lifecycle::package_location_package_location(e, crate::word_as(second))
         );
         if !second_location.is_null() {
-            e.call(PACKAGE_LOCATION_COPY, &args![second, second_location, 1u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0067_f4d0,
+                crate::forms::package_location::copy_location(
+                    e,
+                    crate::word_as(second),
+                    crate::word_as(second_location),
+                    true
+                )
+            );
         }
         let result = scripted_package_run(
             e, actor, partner, package, second, option_a, option_b, option_c, option_d,
@@ -1123,7 +1139,7 @@ pub fn scale_weapon_node(e: &mut Engine, this: Ptr) {
         );
         if collision == 0 {
             let created = new_add_rotation(e);
-            e.call(SET_COLLISION_OBJECT, &args![node, created]);
+            engine_core::typed_call!(crate::env::FAMILY,0x0062_bc90,crate::env::collision::set_collision(e,crate::word_as(node),crate::word_as(created)));
         } else {
             let collision = typed_call!(
                 dispatch::FAMILY,
@@ -1152,7 +1168,7 @@ pub fn scale_weapon_node(e: &mut Engine, this: Ptr) {
                         crate::word_as(source)
                     )
                 );
-                e.call(SET_COLLISION_OBJECT, &args![node, created]);
+                engine_core::typed_call!(crate::env::FAMILY,0x0062_bc90,crate::env::collision::set_collision(e,crate::word_as(node),crate::word_as(created)));
             }
         }
         let collision = typed_call!(

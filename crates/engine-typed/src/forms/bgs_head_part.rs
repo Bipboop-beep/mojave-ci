@@ -10,11 +10,6 @@
 use super::{tesform, FAMILY};
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine, Ptr};
-
-/// `TESModel::LoadModelChunk`.
-const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
-/// `TESModelTextureSwap::UnpackTextureSwapChunkData`.
-const UNPACK_TEXTURE_SWAP: u32 = 0x0048_a7b0;
 /// The form type of a head part record.
 const FORM_TYPE_HEAD_PART: u32 = 9;
 
@@ -112,7 +107,15 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             CHUNK_MODL | CHUNK_MODD | CHUNK_MOSD | CHUNK_MODT => {
                 let model = if part == 0 { 0 } else { part + 0x24 };
-                e.call(LOAD_MODEL_CHUNK, &args![model, file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_92d0,
+                    crate::forms::models::load_model(
+                        e,
+                        crate::word_as(model),
+                        crate::word_as(file)
+                    )
+                );
             }
             CHUNK_MODS => {
                 let size = typed_call!(
@@ -131,10 +134,7 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         0x0040_3570,
                         crate::magic::alchemy_item::form_version(e, crate::word_as(file))
                     );
-                    e.call(
-                        UNPACK_TEXTURE_SWAP,
-                        &args![part + 0x24, buffer, size, u32::from(word)],
-                    );
+                    engine_core::typed_call!(crate::forms::FAMILY,0x0048_a7b0,crate::forms::texture_swaps::unpack(e,crate::word_as(part + 0x24),crate::word_as(buffer),crate::word_as(size),crate::word_as(u32::from(word))));
                 });
             }
             CHUNK_DATA => {

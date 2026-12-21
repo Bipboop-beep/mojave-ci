@@ -48,7 +48,6 @@ const GET_COSTLIEST_EFFECT: u32 = 0x0040_64d0;
 const GET_ASSOCIATED_SKILL: u32 = 0x0040_65e0;
 const IS_VALID_EFFECT_FOR_ENCHANTMENT: u32 = 0x0040_9720;
 const DISTANCE_BETWEEN_FACING_ACTORS: u32 = 0x009a_64d0;
-const DURATION_ONLY: u32 = 0x0064_8810;
 const ALCHEMY_MAGNITUDE_SCALE: u32 = 0x008b_ebb0;
 const ALCHEMY_DURATION_SCALE: u32 = 0x008b_ec80;
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
@@ -666,13 +665,7 @@ pub fn magic_caster_find_targets(
                                         break 'computed;
                                     }
                                     if has(e, 0x80) && !has(e, 0x100) {
-                                        e.call(
-                                            DURATION_ONLY,
-                                            &args![
-                                                first, duration, value, 6u32, 0u32, 0u32, 0u32,
-                                                0u32, 0u32
-                                            ],
-                                        );
+                                        engine_core::typed_call!(crate::forms::FAMILY, 0x00648810, crate::forms::forms_016::fn_00648810(e, crate::word_as(first), crate::word_as(duration), crate::word_as(value), crate::word_as(6u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32)));
                                     }
                                 }
                                 let one = 1.0f32.to_bits();

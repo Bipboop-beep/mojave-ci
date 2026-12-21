@@ -97,7 +97,7 @@ impl ExitDiff for Diff {
     fn with_setting(self, global: u32, getter: u32, singleton: u32) -> Self {
         self.common()
             .inputs(&[])
-            .goes_by_address(&[0x0040_4950])
+            .goes_by_address(&[0x0040_4950, 0x0044_f570])
             .setup(move |e, _| {
                 const SLOT: u32 = 0x0400_1000;
                 const LOADER: u32 = SLOT + 4;

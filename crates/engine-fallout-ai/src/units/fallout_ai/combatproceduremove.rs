@@ -711,7 +711,9 @@ pub fn create_path_ov2(e: &mut Engine, this: Ptr<CombatProcedureMove>, avoid: u3
         let kind = e.get(this, CombatProcedureMove::iLocation);
         let chosen = if e.mem.u8(COVER_MODE_BYTE) != 0
             && kind_flag(e, KIND_TABLE, kind) != 0
-            && fn_009d7bd0(e, combat_state, 1)
+            && e.inline_helper()
+                .call(0x009d_7bd0, &args![combat_state, 1u32])
+                .bool()
             && e.call(GET_PROCESS_TYPE, &args![attacker]).u32() == 0
         {
             e.call(
@@ -1504,7 +1506,7 @@ fn update_cover_search(e: &mut Engine, f: &MoveFrame) -> bool {
             e.mem.set_u32(current + i * 4, word);
         }
         if !avoid_created {
-            create_avoid_node_array(e, f.this, avoid);
+            e.inline_helper().call(0x009d_82e0, &args![f.this, avoid]);
         }
         avoid_created = true;
         e.call(SEARCH_CONSTRUCT, &args![search]);
@@ -1658,7 +1660,9 @@ fn update_moving(e: &mut Engine, f: &MoveFrame) {
         && !e.call(IS_WAITING_ON_PATH, &args![f.attacker]).bool()
         && f.process_type == 0
         && kind_flag(e, KIND_TABLE, kind) != 0
-        && fn_009d7bd0(e, f.combat_state, 1)
+        && e.inline_helper()
+            .call(0x009d_7bd0, &args![f.combat_state, 1u32])
+            .bool()
         && update_cover_search(e, f)
     {
         return;

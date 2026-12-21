@@ -151,7 +151,7 @@ fn as_float(value: f64) -> f32 {
 }
 
 /// Three words copied from `from` to `to`, in order.
-fn copy_three_words(e: &mut Engine, from: u32, to: u32) {
+pub(super) fn copy_three_words(e: &mut Engine, from: u32, to: u32) {
     for offset in [0u32, 4, 8] {
         let word = e.mem.u32(at(from, offset));
         e.mem.set_u32(at(to, offset), word);
@@ -567,7 +567,7 @@ fn shares_model(e: &mut Engine, this: u32, reference: u32, source: u32, flag: &m
         }
         0x23 | 0x28 | 0x29 | 0x2a | 0x33 | 0x51 => {}
         _ => {
-            shareable = e.call(0x0062_c3c0, &args![reference, source]).u32() & 0xff == 0;
+            shareable = !engine_core::typed_call!(crate::env::FAMILY,0x0062_c3c0,crate::env::cast::should_ragdoll(e,crate::word_as(reference),crate::word_as(source)));
         }
     }
     if shareable {

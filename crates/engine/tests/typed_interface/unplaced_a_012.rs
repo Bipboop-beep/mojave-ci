@@ -66,7 +66,6 @@ const DOOMED_DTOR_FN: u32 = 0x0360_1000;
 
 const ENTRY_FOR_INDEX: u32 = 0x004e_bbc0;
 const MEMBER_OBJECT_GETTER: u32 = 0x0071_7e50;
-const MENU_PACKER_DUMP: u32 = 0x0070_0350;
 
 const BS_FILE_CTOR: u32 = 0x00b0_0260;
 const BS_FILE_OPEN: u32 = 0x00af_f300;
@@ -909,17 +908,25 @@ fn menu_packer_dump_forward_preserves_full_ret() {
         0x0071_7e30,
         unplaced_a_012::menu_packer_dump_forward(Ptr) -> Ret
     ))
-    .family(&INTERFACE)
+    .family_with_doubles(&INTERFACE)
+    .family(&dispatch::DISPATCH)
+    .family(&leaf::LEAVES)
+    .family(&scene::SCENE)
+    .family(&cell_refs::CELL_REFS)
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0])])
-    .setup(|e, _| {
-        e.register(MEMBER_OBJECT_GETTER, |_, a| ret(a[0] + 0x10));
-        e.register(MENU_PACKER_DUMP, |_, a| Ret {
+    .inputs(&[Input::Of(&[0, 1])])
+    .setup(|e, c| {
+        let this = e.mem.alloc(0x180);
+        let packer = super::packing::packer_fixture(e, c.word(0) as u16);
+        e.register_double(MEMBER_OBJECT_GETTER, move |_, a| {
+            assert_eq!(a[0], this + 0x178);
+            ret(packer)
+        });
+        e.register_double(0x0070_3c00, |_, a| Ret {
             eax: a[0] ^ 0x55aa,
             edx: 0x1234_5678,
             st0: 3.125,
         });
-        let this = e.mem.alloc(0x180);
         vec![this]
     })
     .run()

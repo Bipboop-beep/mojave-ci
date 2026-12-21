@@ -1038,7 +1038,7 @@ pub fn fn_0044cec0(e: &mut Engine, this: Ptr, out: Ptr) -> bool {
         if next == 0 {
             let published_head = e.mem.u32(this.addr() + 4);
             e.mem.set_u32(published_head, 0);
-            ni_pointer_queued_file_assign(e, out, Ptr::NULL);
+            e.call(0x006f_74f0, &args![out, 0u32]);
             return false;
         }
         let queue = e.mem.u32(this.addr());
@@ -1051,7 +1051,7 @@ pub fn fn_0044cec0(e: &mut Engine, this: Ptr, out: Ptr) -> bool {
             .bool()
         {
             e.vcall(queue, 0xc, &args![]);
-            ni_pointer_queued_file_assign(e, Ptr::new(next + 4), Ptr::NULL);
+            e.call(0x006f_74f0, &args![next + 4, 0u32]);
             break;
         }
     }

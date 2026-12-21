@@ -39,11 +39,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 
 /// The memory manager's allocation (`00aa3e40`, thiscall on [`MEMORY_MANAGER`], size).
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
-/// `NiNode::CopyMembers(this, target, cloneProcess)` (`00a5dc80`).
-/// `NiFixedString` assignment into the node's name (`00a5b950`).
-/// `NiTimeController::SetTarget` (`00a6d450`).
-/// `NiAVObject::SetCollisionObject` (`0062bc90`).
-const NI_AV_OBJECT_SET_COLLISION_OBJECT: u32 = 0x0062_bc90;
 /// `NiObjectNET::SetExtraDataSize` (`00a5bba0`), `AddExtraData_ov2` (`00a5bca0`) and the
 /// removal at an index (`00a5bf50`).
 /// Imported `EnterCriticalSection`, `LeaveCriticalSection` and `InterlockedDecrement`.
@@ -222,8 +217,20 @@ pub fn build_from_source(e: &mut Engine, this: Node, source: Ptr, check_animated
 
         // Collision object.
         let collision = e.mem.u32(source.addr().wrapping_add(COLLISION_OBJECT));
-        e.call(NI_AV_OBJECT_SET_COLLISION_OBJECT, &args![this, collision]);
-        e.call(NI_AV_OBJECT_SET_COLLISION_OBJECT, &args![source, 0u32]);
+        engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_bc90,
+            crate::env::collision::set_collision(
+                e,
+                crate::word_as(this),
+                crate::word_as(collision)
+            )
+        );
+        engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_bc90,
+            crate::env::collision::set_collision(e, crate::word_as(source), crate::word_as(0u32))
+        );
 
         // Children.
         let mut index = 0;

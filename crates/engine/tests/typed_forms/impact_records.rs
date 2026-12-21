@@ -8176,6 +8176,7 @@ fn records_set_item_values() {
         0x004b_70f0,
         impact_records::set_item_values(Ptr, f32)
     ))
+    .goes_by_address(&[0x0062_1b20])
     .goes_by_address(RECORDS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -8777,6 +8778,7 @@ fn records_swap_platform_language_textures() {
 #[test]
 fn records_tes_race_init_item() {
     Diff::new(entry!(0x0061_28c0, impact_records::tes_race_init_item(Ptr)))
+        .goes_by_address(&[0x0048_bc30])
         .goes_by_address(RECORDS_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -8785,6 +8787,7 @@ fn records_tes_race_init_item() {
             1 => prepare_init_item_does_nothing_when_told_so(e),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0048_d400])
         .run()
         .assert_same();
 }
@@ -8917,6 +8920,7 @@ fn records_impact_swap_init_item() {
         impact_records::impact_swap_init_item(Ptr, u32)
     ))
     .goes_by_address(RECORDS_CALLS)
+    .goes_by_address(&[MAP_REMOVE_ALL])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_swap_init_item_resolves_the_pairs_and_drops_empty_maps(e))
@@ -8953,6 +8957,7 @@ fn records_bgs_destructible_object_form_init_item() {
     .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
+    .goes_by_address(&[0x0048_aa80])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_init_item_resolves_the_ids_and_logs_what_it_cannot_find(e),
         1 => {
@@ -9012,6 +9017,7 @@ fn records_bgs_destructible_object_form_load_chunk() {
     .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
+    .goes_by_address(&[0x0048_a7b0])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_a_stage_record_fills_its_stage_and_the_model_chunks_follow(e),
         1 => prepare_a_stage_record_beyond_the_stage_count_is_ignored(e),
@@ -9261,7 +9267,7 @@ fn records_tes_weather_save() {
     ))
     .goes_by_address(&[0x00b8_ad00])
     .goes_by_address(RECORDS_CALLS)
-    .translation_calls_plainly(&[0x0058_2040])
+    .goes_by_address(&[0x0058_2040])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -9429,6 +9435,7 @@ fn records_tes_weather_load() {
     .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
+    .goes_by_address(&[0x0048_92d0])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_mesh_refuses_other_records(e),
         1 => prepare_mesh_reads_modifiers_textures_and_objects(e),
@@ -9437,6 +9444,7 @@ fn records_tes_weather_load() {
         4 => prepare_mesh_with_a_failed_sound_allocation_reads_into_null(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0048_e3d0])
     .run()
     .assert_same();
 }

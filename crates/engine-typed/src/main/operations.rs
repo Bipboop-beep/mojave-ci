@@ -6,7 +6,11 @@ use engine_core::{args, entry, AbiFn, Engine, Ptr};
 pub fn debugtextmanager_destruct(e: &mut Engine, this: Ptr) {
     const NI_T_MAP_VTABLE: u32 = 0x0107_9170;
     e.mem.set_u32(this.addr(), NI_T_MAP_VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::main_unit::FAMILY,
         0x0080_2c50,
@@ -34,7 +38,11 @@ pub fn falloutaudio_construct(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr 
 pub fn falloutaudio_destruct(e: &mut Engine, this: Ptr) {
     const SOUND_HANDLE_MAP_VTABLE: u32 = 0x0107_ca44;
     e.mem.set_u32(this.addr(), SOUND_HANDLE_MAP_VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::main_unit::FAMILY,
         0x0082_efb0,
@@ -118,7 +126,11 @@ pub fn query_step_3(e: &mut Engine, interface: Ptr) -> u32 {
 pub fn impactmixer_destruct(e: &mut Engine, this: Ptr) {
     const VTABLE: u32 = 0x0107_d9c4;
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::main_unit::FAMILY,
         0x0083_b710,

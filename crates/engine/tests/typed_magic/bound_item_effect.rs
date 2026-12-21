@@ -528,6 +528,7 @@ fn summon_remembers_the_worn_items_an_armor_displaces() {
         vec![this]
     })
     .goes_by_address(&[0x004b_c650])
+    .goes_by_address(&[0x0048_0af0])
     .run()
     .assert_same();
 }
@@ -644,6 +645,7 @@ fn finish_releases_armor_slots_and_makes_the_hit_effect() {
     })
     .goes_by_address(&[0x004b_c780])
     .goes_by_address(&[0x0044_5300])
+    .goes_by_address(&[0x0048_0af0])
     .run()
     .assert_same();
 }
@@ -878,6 +880,7 @@ fn fn_0080a700_hands_the_item_to_another_bound_armor() {
         vec![actor, shirt, effect]
     })
     .goes_by_address(&[0x004b_c650])
+    .goes_by_address(&[0x0048_0af0])
     .run()
     .assert_same();
 }

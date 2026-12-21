@@ -565,7 +565,7 @@ pub fn tes_creature_pick_creature_sound(e: &mut Engine, this: Ptr, kind: u32) ->
     } else {
         let other = e.call(0x005f_9100, &engine_core::args![this]).u32();
         if other != 0 {
-            return tes_creature_pick_creature_sound(e, Ptr::new(other), kind);
+            return e.call(0x005f_92d0, &args![other, kind]).u32();
         }
     }
     0
@@ -637,7 +637,10 @@ pub fn tes_creature_init_worn(e: &mut Engine, _this: Ptr, reference: u32) {
 /// 16-bit); anything else the actor base's (`005f0fb0`).
 pub fn fn_005fa180(e: &mut Engine, this: Ptr, index: u32) -> u32 {
     if e.call(0x0040_6d70, &args![index, 0x400u32]).bool() {
-        return u32::from(fn_005f8f70(e, Ptr::new(this.addr().wrapping_sub(0x100))));
+        return u32::from(
+            e.call(0x005f_8f70, &args![this.addr().wrapping_sub(0x100)])
+                .u8(),
+        );
     }
     if index == 0x38 {
         return u32::from(e.vcall(this.addr() + 0xc, 0x10, &[]).u16());
@@ -1517,7 +1520,7 @@ pub fn fn_005fb450(e: &mut Engine, this: Ptr, given: u32) {
             e.call(0x0047_e270, &args![this, value]);
             let value = u32::from(e.vcall(template + 0x30, 0x60, &[]).u16());
             e.call(0x0047_e010, &args![this, value]);
-            let skill = fn_005f8f70(e, t);
+            let skill = e.call(0x005f_8f70, &args![t]).u8();
             e.call(0x005f_a2c0, &engine_core::args![creature, skill]);
             let value = u32::from(e.call(0x005f_9ad0, &args![template]).u8());
             e.call(0x005f_9af0, &args![creature, value]);

@@ -989,6 +989,7 @@ fn trade_closes_and_runs_its_command() {
     ))
     .goes_by_address(&[0x00a1_d910])
     .in_wheel(&[Arg::Menu], &[0, 1, 2, 3])
+    .goes_by_address(&[0x0061_a720])
     .goes_by_address(&[0x00ad_8da0])
     .goes_by_address(&[0x0061_f440])
     .run()
@@ -1063,6 +1064,7 @@ fn follower_command_runs_both_result_scripts() {
     ))
     .in_wheel(&[Arg::Menu, Arg::Word], &[0, 1, 2, 3])
     .goes_by_address(&[0x0050_0940])
+    .goes_by_address(&[0x0061_a720])
     .run()
     .assert_same();
 }

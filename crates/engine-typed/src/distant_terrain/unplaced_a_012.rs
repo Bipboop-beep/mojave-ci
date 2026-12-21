@@ -17,8 +17,6 @@ const TASK_MANAGER: u32 = 0x0120_2d98;
 const TASK_SIZE: u32 = 0x48;
 const TASK_SLOT_QUEUE: u32 = 0x20;
 
-const CANCEL_TASK: u32 = 0x0044_ac40;
-
 // Typed from 006f7540
 /// Constructs a `BGSDistantTreeBlock`, queues its load task, and invokes virtual slot `+0x20`.
 pub fn tree_block_ctor(e: &mut Engine, this: Ptr, first: u32, second: u32, x: i16, y: i16) -> Ptr {
@@ -114,7 +112,11 @@ pub fn tree_block_dtor(e: &mut Engine, this: Ptr) {
     if held(e, this) != 0 {
         let task = held(e, this);
         let manager = e.global::<u32>(TASK_MANAGER);
-        e.call(CANCEL_TASK, &args![manager, task, 0u32]);
+        typed_call!(
+            cell_refs::FAMILY,
+            0x0044_ac40,
+            cell_refs::queue::cancel_task(e, Ptr::new(manager), Ptr::new(task), 0)
+        );
     }
     typed_call!(
         cell_refs::FAMILY,

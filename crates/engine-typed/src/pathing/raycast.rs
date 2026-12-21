@@ -116,9 +116,6 @@ const EDGE_COPY: u32 = 0x006c_b900;
 const RAY_CAST_STEP: u32 = 0x006e_6f90;
 const PLACEMENT: u32 = 0x006e_6da0;
 const PICK_DATA_CONSTRUCT: u32 = 0x004a_3c20;
-const COLLECTOR_CONSTRUCT: u32 = 0x0062_a220;
-const PICK_RESULT_RESET: u32 = 0x0062_a2b0;
-const COLLECTOR_RESET: u32 = 0x0062_a290;
 const PICK_DATA_SET_FROM: u32 = 0x004a_3da0;
 const PICK_DATA_SET_TO: u32 = 0x004a_3eb0;
 
@@ -850,7 +847,7 @@ pub fn init_ray_casts(e: &mut Engine, this: Ptr<PathingSearchRayCast>) -> bool {
         let block = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00553320, crate::cell_refs::cell_state::allocate_aligned(e, crate::word_as(0x10u32), crate::word_as(0x70u32)); registers 0x10u32, 0x70u32).u32();
         let place = e.call(PLACEMENT, &args![0x70u32, block]).u32();
         let collector = if place != 0 {
-            e.call(COLLECTOR_CONSTRUCT, &args![place]).u32()
+            typed_call!(crate::havok::FAMILY,0x0062_a220,crate::havok::ray_collector::construct_collector(e,crate::word_as(place))).addr()
         } else {
             0
         };
@@ -1014,9 +1011,17 @@ pub fn stepped_cast(e: &mut Engine, this: Ptr<PathingSearchRayCast>, start: Ptr,
 /// no hit. `RET 8`.
 pub fn single_cast(e: &mut Engine, this: Ptr<PathingSearchRayCast>, start: Ptr, end: Ptr) -> bool {
     let pick = e.get(this, PathingSearchRayCast::pick_data);
-    e.call(PICK_RESULT_RESET, &args![pick.addr() + 0x30]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_a2b0,
+        crate::havok::ray_collector::reset_pick(e, crate::word_as(pick.addr() + 0x30))
+    );
     let collector = e.get(this, PathingSearchRayCast::collector);
-    e.call(COLLECTOR_RESET, &args![collector]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_a290,
+        crate::havok::ray_collector::reset_collector(e, crate::word_as(collector))
+    );
     let count = e.get(this, PathingSearchRayCast::ray_cast_count);
     e.set(
         this,

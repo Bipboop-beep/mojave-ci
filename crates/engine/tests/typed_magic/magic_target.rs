@@ -533,6 +533,7 @@ impl TargetFamilies for Diff {
             // The allocator and the form lookup: their families' own tests run them.
             .goes_by_address(&[0x0040_1000, 0x0040_1030, 0x0048_39c0, 0x004f_5d90])
             .goes_by_address(&[CONDITIONS_DIFFER])
+            .goes_by_address(&[0x00ec_8364])
             // The float conversion an effect item's cost floors through.
             .goes_by_address(&[FLOAT_TO_INTEGER])
     }
