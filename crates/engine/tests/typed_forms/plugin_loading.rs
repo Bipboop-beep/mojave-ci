@@ -5722,6 +5722,7 @@ fn record_append_master_file() {
         6 => prepare_scan_moves_the_masters_of_a_master_up_the_list(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ec_7f1e])
     .run()
     .assert_same();
 }

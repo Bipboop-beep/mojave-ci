@@ -20592,6 +20592,7 @@ fn havok_triangle_shape_copy_cinfo() {
             let cinfo = e.mem.alloc(0x60);
             vec![this, cinfo]
         })
+        .goes_by_address(&[0x004b_4db0])
         .run()
         .assert_same();
 }
@@ -20751,6 +20752,7 @@ fn havok_triangle_shape_create_cinfo() {
         let created = block(e, 8, &[0xeeee_eeee, 0]);
         vec![this, created]
     })
+    .goes_by_address(&[0x004b_4db0])
     .run()
     .assert_same();
 }
@@ -22092,6 +22094,7 @@ fn havok_transform_shape_matrix3_renormalize() {
         }
         vec![this]
     })
+    .goes_by_address(&[0x004b_4db0])
     .run()
     .assert_same();
 }
@@ -22199,6 +22202,7 @@ fn havok_transform_shape_load_binary() {
             vec![this, stream]
         })
         .goes_by_address(&[0x00a6_45b0])
+        .goes_by_address(&[0x004b_4db0])
         .run()
         .assert_same();
 }
@@ -22308,6 +22312,7 @@ fn havok_transform_shape_copy_cinfo() {
             let cinfo = e.mem.alloc(0x60);
             vec![this, cinfo]
         })
+        .goes_by_address(&[0x004b_4db0])
         .run()
         .assert_same();
 }
@@ -22486,6 +22491,7 @@ fn havok_transform_shape_create_cinfo() {
             let created = block(e, 4, &[0xeeee_eeee]);
             vec![this, created]
         })
+        .goes_by_address(&[0x004b_4db0])
         .run()
         .assert_same();
 }
@@ -24144,6 +24150,7 @@ fn havok_env_cell_mopp_create() {
         vec![this, objects, 2, c.f32(1).to_bits()]
     })
     .goes_by_address(&[0x00a5_d3a0])
+    .goes_by_address(&[0x0050_7610, 0x0050_76c0, 0x004b_4d50])
     .run()
     .assert_same();
 }
@@ -24412,6 +24419,7 @@ fn havok_env_decal_caster_init() {
         e.register(0x0056_e2d0, |_, a| a[0].wrapping_add(3).into_ret());
         vec![this, c.f32(0).to_bits(), c.word(1)]
     })
+    .goes_by_address(&[0x00ec_7810])
     .run()
     .assert_same();
 }
@@ -24965,6 +24973,7 @@ fn havok_env_contact_damage() {
         let second = if c.word(2) == 0 { 0 } else { other };
         vec![this, c.f32(0).to_bits(), 0x100, 0x200, first, second]
     })
+    .goes_by_address(&[0x004b_4ea0])
     .run()
     .assert_same();
 }

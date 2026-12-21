@@ -6509,6 +6509,7 @@ fn inventory_tesnpc_init_item() {
         2 => prepare_init_item_keeps_a_valid_combat_style_and_a_set_height(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0040_4040])
     .run()
     .assert_same();
 }
@@ -6901,6 +6902,7 @@ fn inventory_copy_template() {
         4 => prepare_template_copy_builds_a_default_source_for_a_leveled_template(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x006e_5cc0, 0x0065_21e0, 0x0065_29a0])
     .run()
     .assert_same();
 }
@@ -7072,6 +7074,7 @@ fn inventory_copy_container_objects() {
 _=>unreachable!(),
 }
     })
+    .goes_by_address(&[0x0041_8630])
     .run()
     .assert_same();
 }
@@ -7107,6 +7110,7 @@ fn inventory_remove_items() {
         1 => prepare_dropping_a_referenced_list_of_the_entry_returns_what_was_placed(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
 }

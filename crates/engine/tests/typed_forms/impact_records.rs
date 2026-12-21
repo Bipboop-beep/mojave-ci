@@ -9021,6 +9021,7 @@ fn records_bgs_destructible_object_form_load_chunk() {
         5 => prepare_loading_needs_a_form_and_a_file(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0050_3210])
     .run()
     .assert_same();
 }
@@ -9413,6 +9414,7 @@ fn records_bgs_destructible_object_form_save() {
         2 => prepare_saving_nothing_without_data(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0050_3210])
     .run()
     .assert_same();
 }
@@ -9561,6 +9563,7 @@ fn records_tes_race_get_face_gen_data() {
         2 => prepare_the_players_own_face_keeps_the_race_hair_and_no_parts(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0062_4700])
     .run()
     .assert_same();
 }

@@ -3347,6 +3347,7 @@ fn inventory_item_change_set_item_health() {
         5 => prepare_set_item_health_at_or_above_the_base_removes_the_extra(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0041_86f0])
     .run()
     .assert_same();
 }
@@ -3632,6 +3633,7 @@ fn inventory_inventory_changes_set_hot_key_item() {
         8 => prepare_set_hot_key_item_adds_a_change_when_the_form_has_none(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x006a_7ad0])
     .run()
     .assert_same();
 }
@@ -3792,6 +3794,7 @@ fn inventory_worn_item_at_slot() {
         3 => prepare_worn_item_of_a_slot_is_a_new_change_with_the_worn_list(e, 3),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0041_8750])
     .run()
     .assert_same();
 }
