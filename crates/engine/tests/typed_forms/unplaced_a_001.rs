@@ -642,9 +642,20 @@ fn alchemy_item_constructor_and_flags() {
         0x0040_2990,
         unplaced_a_001::form_set_listed_flag_wrapper(Ptr, u8)
     ))
-    .family(&forms::FORMS)
-    .inputs(&[Input::Of(&[0, 1, 2, 0xff])])
-    .setup(|e, c| vec![alloc_filled(e, 0x20), c.word(0)])
+    .goes_by_address(super::LOCKFREE_HELPERS)
+    .with(super::forms_cases)
+    .inputs(&[
+        Input::Of(&[0, 1, 2, 0xff]),
+        Input::Of(&[0, 2, 0x4000, 0x4002]),
+        Input::Of(&[0, 1, 2]),
+    ])
+    .setup(|e, c| {
+        super::world(e);
+        let form = super::form(e, 0x20, c.word(1), 0x14);
+        super::registries(e, false, c.word(2), false, false, form);
+        vec![form, c.word(0)]
+    })
+    .goes_by_address(super::NATIVES_BY_ADDRESS)
     .run()
     .assert_same();
 
