@@ -7485,8 +7485,144 @@ pub fn ledge_hides_point(
     })
 }
 
+fn outside_cover_heading(e: &mut Engine, actor: u32, difference: u32, direction: u32) -> bool {
+    let angle = typed_call!(
+        crate::forms::FAMILY,
+        0x004b_13c0,
+        crate::forms::operations::get_z_angle_from_vector(e, Ptr::new(difference))
+    );
+    let heading = x87_store32(e.vcall(actor, 0x2bc, &args![0u32]).f64());
+    let turn = typed_call!(
+        crate::forms::FAMILY,
+        0x004b_15e0,
+        crate::forms::component_queries::globalfunc_get_half_turn(
+            e,
+            f32::from_bits(heading),
+            x87_quiet(angle),
+            Ptr::new(direction)
+        )
+    );
+    let turn = x87_quiet_bits(turn.to_bits());
+    let magnitude = typed_call!(
+        crate::pathing::FAMILY,
+        0x0040_8840,
+        crate::pathing::point::abs(e, crate::word_as(turn));
+        registers turn
+    )
+    .f64();
+    magnitude > e.global::<f64>(0x0103_b100)
+}
+
+// Typed from 0099ccd0
+/// Check distance and heading before testing melee reach or visibility from cover.
+pub fn cover_safe(
+    e: &mut Engine,
+    state: Ptr<CombatState>,
+    cover: u32,
+    point: u32,
+    actor: u32,
+    check_heading: u8,
+) -> bool {
+    e.with_stack(0x68, |e, frame| {
+        let position = frame.addr() + 0x40;
+        let source = e.vcall(actor, 0x1f4, &args![]).u32();
+        for offset in [0, 4, 8] {
+            let word = e.mem.u32(source + offset);
+            e.mem.set_u32(position + offset, word);
+        }
+        let difference = frame.addr() + 0x50;
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x0043_9ef0,
+            crate::pathing::point::subtract(
+                e,
+                Ptr::new(point),
+                Ptr::new(difference),
+                Ptr::new(position)
+            )
+        );
+        let squared = typed_call!(
+            crate::pathing::FAMILY,
+            0x004a_7290,
+            crate::pathing::point::length_squared(e, Ptr::new(difference))
+        );
+        let squared = x87_quiet_bits(squared.to_bits());
+        e.mem.set_u32(frame.addr() + 0x4c, squared);
+        if x87_load32(squared) < e.global::<f64>(0x0106_cd60) {
+            return false;
+        }
+        if check_heading != 0 && outside_cover_heading(e, actor, difference, frame.addr() + 0x38) {
+            return true;
+        }
+        if typed_call!(
+            super::FAMILY,
+            0x009a_9630,
+            super::combat_utilities::sectors::combat_utilities_is_actor_using_melee(
+                e,
+                Ptr::new(actor)
+            )
+        ) {
+            let weapon = typed_call!(
+                super::FAMILY,
+                0x008a_1710,
+                super::actor_update::current_weapon(e, Ptr::new(actor))
+            );
+            let reach = typed_call!(
+                super::FAMILY,
+                0x009a_69c0,
+                super::combat_utilities::facing::get_weapon_reach(e, Ptr::new(actor), Ptr::new(weapon));
+                registers actor, weapon
+            ).f64();
+            let range = x87_store32(x87_mul(reach, e.global::<f64>(0x0101_6ff0)));
+            let range_squared = x87_mul(x87_load32(range), x87_m32(range));
+            return x87_load32(squared).partial_cmp(&range_squared)
+                != Some(std::cmp::Ordering::Less);
+        }
+        let location = frame.addr() + 8;
+        e.call(0x006d_ce10, &args![location, point, actor]);
+        let visible = typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_7490,
+            crate::pathing::pathfind_misc::check_line_of_sight(
+                e,
+                Ptr::new(location),
+                Ptr::new(position),
+                Ptr::new(0),
+                Ptr::new(0)
+            )
+        );
+        let safe = if visible {
+            false
+        } else if typed_call!(
+            crate::pathing::FAMILY,
+            0x006e_4820,
+            crate::pathing::cover_request::cover_height_is_2(e, Ptr::new(cover))
+        ) {
+            let current = e.vcall(actor, 0x1f4, &args![]).u32();
+            typed_call!(
+                super::FAMILY,
+                0x0099_cec0,
+                ledge_hides_point(e, state, cover, point, current, actor);
+                inline
+            )
+        } else {
+            true
+        };
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_f7e0,
+            crate::forms::fields::write_save_game_vtable(e, Ptr::new(location))
+        );
+        safe
+    })
+}
+
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(
+            0x0099_ccd0,
+            cover_safe(Ptr<CombatState>, u32, u32, u32, u8) -> bool
+        ),
         entry!(
             0x0099_cec0,
             ledge_hides_point(Ptr<CombatState>, u32, u32, u32, u32) -> bool

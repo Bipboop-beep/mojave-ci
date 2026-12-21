@@ -5819,3 +5819,71 @@ fn ledge_hides_point() {
     .run()
     .assert_same();
 }
+
+#[test]
+fn cover_safe() {
+    Diff::new(entry!(
+        0x0099_ccd0,
+        combat_decisions::cover_safe(Ptr<CombatState>, u32, u32, u32, u8) -> bool
+    ))
+    .family(&engine_core::typed::leaf::LEAVES)
+    .goes_by_address(&[
+        0x0043_9ef0,
+        0x004a_7290,
+        0x004b_13c0,
+        0x004b_15e0,
+        0x0040_8840,
+        0x009a_9630,
+        0x008a_1710,
+        0x009a_69c0,
+        0x006d_7490,
+        0x006e_4820,
+        0x0099_cec0,
+        0x004f_f7e0,
+        0x0040_ebd0,
+    ])
+    .inputs(&[
+        Input::Of(&[0, 1, 2, 3, 4, 5]),
+        Input::Of(&[0, 1, 0x100]),
+        Input::Of(&[127, 128, 150, 151]),
+    ])
+    .setup(|e, c| {
+        e.map(0x0106_c000, 4096);
+        e.map(0x0103_b000, 4096);
+        e.map(0x0101_6000, 4096);
+        e.mem.set_f64(0x0106_cd60, 16384.0);
+        e.mem.set_f64(0x0103_b100, std::f64::consts::FRAC_PI_4);
+        e.mem.set_f64(0x0101_6ff0, 1.5);
+        let mode = c.word(0);
+        let state = e.mem.alloc(0x22c);
+        let cover = e.mem.alloc(0x54);
+        let actor = e.mem.alloc(4);
+        let vt = e.mem.alloc(0x2c0);
+        let position = e.mem.alloc(12);
+        let point = e.mem.alloc(12);
+        e.mem.set_u32(actor, vt);
+        e.mem.set_u32(vt + 0x1f4, 0x7710_0000);
+        e.mem.set_u32(vt + 0x2bc, 0x7710_0004);
+        e.mem.set_f32(point, f32::from(c.word(2).to_le_bytes()[0]));
+        if mode == 5 {
+            e.mem.set_u8(cover + 0x4c, 2);
+        }
+        e.register_double(0x7710_0000, move |_, _| position.into_ret());
+        e.register_double(0x7710_0004, |_, _| 0.0f32.into_ret());
+        e.register_double(0x004b_13c0, |_, _| 0.5f32.into_ret());
+        e.register_double(0x004b_15e0, move |_, _| {
+            if mode == 1 { -1.0f32 } else { 0.5f32 }.into_ret()
+        });
+        e.register_double(0x0040_8840, |_, a| f32::from_bits(a[0]).abs().into_ret());
+        e.register_double(0x009a_9630, move |_, _| (mode == 2 || mode == 3).into_ret());
+        e.register_double(0x008a_1710, |_, _| 0x3400u32.into_ret());
+        e.register_double(0x009a_69c0, move |_, _| {
+            if mode == 2 { 100f32 } else { f32::NAN }.into_ret()
+        });
+        e.register_double(0x006d_ce10, |_, a| a[0].into_ret());
+        e.register_double(0x006d_7490, move |_, _| (mode == 4).into_ret());
+        vec![state, cover, point, actor, c.word(1)]
+    })
+    .run()
+    .assert_same();
+}

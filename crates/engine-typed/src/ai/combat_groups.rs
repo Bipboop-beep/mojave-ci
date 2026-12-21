@@ -1328,11 +1328,18 @@ pub fn combatstate_invoke_p_cover_location(e: &mut Engine, this: Ptr) {
             .ptr::<()>()
             .addr();
             let cover = e.mem.u32(this.byte_add(P_COVER_LOCATION).addr());
-            e.call(
+            engine_core::typed_call!(
+                super::FAMILY,
                 0x0099_ccd0,
-                &args![this, cover + FIELD_14, point, target, 0u32],
+                super::combat_decisions::cover_safe(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(cover + FIELD_14),
+                    crate::word_as(point),
+                    crate::word_as(target),
+                    0
+                )
             )
-            .bool()
         });
         if !(safe
             && (engine_core::typed_call!(

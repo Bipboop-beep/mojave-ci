@@ -853,13 +853,7 @@ fn move_update_states() {
         .family(&scene::SCENE)
         .family(&scripts::SCRIPTS)
         .family(&engine_typed::sky::SKY)
-        .goes_by_address(&[
-            0x0042_ea20,
-            0x006d_d220,
-            0x0097_ee90,
-            0x0099_ccd0,
-            0x00fd_f1c0,
-        ])
+        .goes_by_address(&[0x0042_ea20, 0x006d_d220, 0x0097_ee90, 0x00fd_f1c0])
         .ignore_calls(&[0x005a_4320, 0x0055_9450, 0x0076_b610, 0x006b_05d0])
         .inputs(&[
             // eState: 1 moving, 2 moving using cover, 3 hiding
@@ -876,6 +870,7 @@ fn move_update_states() {
                 0x0101_d000,
                 0x0104_e000,
                 0x0106_b000,
+                0x0106_c000,
                 0x0109_1000,
                 0x0119_e000,
                 0x011a_0000,
@@ -891,6 +886,7 @@ fn move_update_states() {
             }
             e.mem.set_f32(0x011f_1bf0, 10.0);
             e.mem.set_f64(0x0101_db88, 30.0);
+            e.mem.set_f64(0x0106_cd60, 16384.0);
 
             let p = e.mem.alloc(0x100);
             let controller = e.mem.alloc(0x200);
@@ -947,7 +943,6 @@ fn move_update_states() {
             e.register_double(0x006d_d220, move |_, _| loc_buf.into_ret());
             e.register_double(0x00fd_f1c0, |_, _| 0u32.into_ret());
             e.register_double(0x0097_ee90, |_, _| 0u32.into_ret());
-            e.register_double(0x0099_ccd0, |_, _| 1u32.into_ret());
 
             vec![p]
         })
