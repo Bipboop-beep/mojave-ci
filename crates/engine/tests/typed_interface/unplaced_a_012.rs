@@ -68,7 +68,6 @@ const ENTRY_FOR_INDEX: u32 = 0x004e_bbc0;
 const MEMBER_OBJECT_GETTER: u32 = 0x0071_7e50;
 const MENU_PACKER_DUMP: u32 = 0x0070_0350;
 
-const STRCPY_S: u32 = 0x0040_6d30;
 const BS_FILE_CTOR: u32 = 0x00b0_0260;
 const BS_FILE_OPEN: u32 = 0x00af_f300;
 const BS_FILE_SEEK: u32 = 0x00b0_0590;
@@ -630,14 +629,13 @@ fn interface_manager_update_fades_covers_all_kinds_water_and_settle_paths() {
     .family_with_doubles(&dispatch::DISPATCH)
     .family_with_doubles(&pathing::PATHING)
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
     .setup(move |e, case| {
         let scenario = case.word(0);
         for addr in [
             SCOPE_ENTER,
             SCOPE_LEAVE,
             RECOMPUTE_PACKING,
-            TILE_SET_INT,
             CLEAR_KEYSTROKES,
             SET_APP_CULLED,
             UPDATE_TILE,
@@ -645,8 +643,21 @@ fn interface_manager_update_fades_covers_all_kinds_water_and_settle_paths() {
         ] {
             e.register(addr, nothing);
         }
+        let saved = e.mem.alloc(4);
+        e.mem.set_u32(saved, 0);
+        e.register_double(TILE_SET_INT, move |e, _| {
+            if scenario == 12 {
+                e.mem.set_u16(saved, engine_core::x87::control_word());
+                engine_core::x87::set_control_word(0x047f);
+            }
+            Ret::default()
+        });
         let fc = fade_calls_setup.clone();
-        e.register_double(RECURSIVE_FADE, move |_, _| {
+        e.register_double(RECURSIVE_FADE, move |e, a| {
+            if scenario == 12 {
+                engine_core::x87::set_control_word(e.mem.u16(saved));
+                assert_eq!(a[2], 1.0f32.to_bits() - 1);
+            }
             fc.fetch_add(1, Ordering::Relaxed);
             Ret::default()
         });
@@ -667,7 +678,10 @@ fn interface_manager_update_fades_covers_all_kinds_water_and_settle_paths() {
         e.mem.set_u32(FADE_STATE_GLOBAL, 0);
 
         e.register(MAIN_CONTROLS, |_, _| ret(0x0361_0000));
-        e.register_double(IMAGE_SPACE_MGR, move |_, _| ret(img_mgr));
+        e.register_double(IMAGE_SPACE_MGR, move |_, _| {
+            assert_ne!(scenario, 12);
+            ret(img_mgr)
+        });
         e.register(ENTRY_FOR_INDEX, |e, a| ret(e.mem.u32(a[0] + 4 * a[1])));
         e.register(TILE_NODE, |_, a| ret(a[0] + 0x10));
         e.register(MENU_FADE_VALUE, |e, a| Ret {
@@ -701,6 +715,8 @@ fn interface_manager_update_fades_covers_all_kinds_water_and_settle_paths() {
             8 => (0, 0x3ee, 0x3ef),
             9 => (0x3ef, 0, 0),
             10 => (0x3ee, 0x3ef, 0x3ee),
+            // Nonempty first entry, empty second, and no water menu.
+            12 => (0x3ee, 0x3ef, 0),
             _ => (0x3ee, 0x3ef, 0x3f0),
         };
         e.register_double(ENTER_STACK_TOP, move |_, _| ret(top));
@@ -764,6 +780,7 @@ fn interface_manager_update_fades_covers_all_kinds_water_and_settle_paths() {
             6 => add_item(e, 0.731, 2, 0, true),
             8 => add_item(e, -0.4375, 8, 0, true),
             10 => add_item(e, 0.6875, 8, 0, true),
+            12 => add_item(e, 1.0e-8, 2, 0, true),
             11 => {} // Empty list still settles the cursor.
             _ => add_item(e, 1.0, 2, 0, true),
         }
@@ -915,10 +932,9 @@ fn log_set_file_name_copies_or_clears() {
         unplaced_a_012::log_set_file_name(Ptr, Ptr)
     ))
     .family(&INTERFACE)
-    .family_with_doubles(&crt::CRT)
+    .family(&crt::CRT)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
-        e.register(STRCPY_S, nothing);
         let this = e.mem.alloc(0x920);
         e.mem.write(this, &[0x6b; 0x920]);
         let name = if case.word(0) == 1 {
@@ -1000,16 +1016,30 @@ fn setup_string_list_engine(e: &mut Engine, alloc_ok: bool) {
             ret(0)
         }
     });
-    for addr in [
-        OPERATOR_DELETE,
-        STRING_CTOR,
-        STRING_DTOR,
-        STRING_SET,
-        STRING_CLEAR_OR_SET,
-        NOTHING_1,
-    ] {
-        e.register(addr, nothing);
-    }
+    e.register(OPERATOR_DELETE, |e, a| {
+        e.mem.write(a[0], &[0xdd; 0x10]);
+        Ret::default()
+    });
+    e.register(STRING_CTOR, |e, a| {
+        e.mem.set_u64(a[0], 0);
+        ret(a[0])
+    });
+    e.register(STRING_DTOR, |e, a| {
+        e.mem.set_u64(a[0], 0);
+        Ret::default()
+    });
+    e.register(STRING_SET, |e, a| {
+        let length = if e.mem.u8(a[1]) == b'f' { 5 } else { 4 };
+        e.mem.set_u32(a[0], a[1]);
+        e.mem.set_u16(a[0] + 4, length);
+        e.mem.set_u16(a[0] + 6, length + 1);
+        ret(a[0])
+    });
+    e.register(STRING_CLEAR_OR_SET, |e, a| {
+        e.mem.set_u64(a[0], 0);
+        Ret::default()
+    });
+    e.register(NOTHING_1, nothing);
     e.register(STRING_COPY_FROM, |e, a| {
         let data = e.mem.u64(a[1]);
         e.mem.set_u64(a[0], data);
@@ -1075,7 +1105,8 @@ fn string_list_dtor_and_clear_free_multi_node_lists() {
     .setup(move |e, case| {
         setup_string_list_engine(e, true);
         let fc = free_calls_setup.clone();
-        e.register_double(OPERATOR_DELETE, move |_, _| {
+        e.register_double(OPERATOR_DELETE, move |e, a| {
+            e.mem.write(a[0], &[0xdd; 0x10]);
             fc.fetch_add(1, Ordering::Relaxed);
             Ret::default()
         });
@@ -1142,6 +1173,12 @@ fn string_list_pop_head_covers_single_and_multi_node() {
     .setup(|e, case| {
         setup_string_list_engine(e, true);
         let list = make_string_list(e, case.word(0) as usize);
+        e.register_double(OPERATOR_DELETE, move |e, a| {
+            // Invalidate the text and change the count before the caller decrements it.
+            e.mem.write(a[0], &[0xdd; 0x10]);
+            e.mem.set_u32(list + 8, 17);
+            Ret::default()
+        });
         let out = e.mem.alloc(8);
         e.mem.write(out, &[0x6b; 8]);
         vec![list, out]

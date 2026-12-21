@@ -156,6 +156,18 @@ fn steam_scalar_delete_covers_both_delete_flags() {
     .assert_same();
 }
 
+// Only the second getter result has a valid vtable. Reusing the non-null
+// presence check as the interface pointer must fail.
+fn install_interface_getter(e: &mut Engine, address: u32, object: u32) {
+    let calls = e.mem.alloc(4);
+    e.mem.set_u32(calls, 0);
+    e.register_double(address, move |e, _| {
+        let n = e.mem.u32(calls);
+        e.mem.set_u32(calls, n + 1);
+        ret(if n == 0 { 1 } else { object })
+    });
+}
+
 #[test]
 fn steam_ctor_covers_uninit_logged_out_and_logged_in_paths() {
     Diff::new(entry!(
@@ -193,17 +205,17 @@ fn steam_ctor_covers_uninit_logged_out_and_logged_in_paths() {
             2 => {
                 // Init succeeds, utils present, user present but not logged on.
                 e.register(STEAM_API_INIT, |_, _| ret(1));
-                e.register_double(STEAM_UTILS, move |_, _| ret(utils));
-                e.register_double(STEAM_USER, move |_, _| ret(user));
+                install_interface_getter(e, STEAM_UTILS, utils);
+                install_interface_getter(e, STEAM_USER, user);
                 e.register(USER_LOGGED_ON_FN, |_, _| ret(0));
             }
             _ => {
                 // Logged on, with and without a stats interface.
                 e.register(STEAM_API_INIT, |_, _| ret(1));
-                e.register_double(STEAM_UTILS, move |_, _| ret(utils));
-                e.register_double(STEAM_USER, move |_, _| ret(user));
+                install_interface_getter(e, STEAM_UTILS, utils);
+                install_interface_getter(e, STEAM_USER, user);
                 if mode == 3 {
-                    e.register_double(STEAM_USER_STATS, move |_, _| ret(stats));
+                    install_interface_getter(e, STEAM_USER_STATS, stats);
                 }
                 e.register(USER_LOGGED_ON_FN, |_, _| ret(1));
             }

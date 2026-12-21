@@ -385,6 +385,18 @@ fn setup_location_array_engine(e: &mut Engine, grow_or_shrink: bool) -> u32 {
     arr
 }
 
+// Reallocation can change both inputs to the trailing move. Keep the old buffer
+// mapped with different contents so a stale read shows up in the comparison.
+fn replace_location_buffer_on(e: &mut Engine, address: u32) {
+    let replacement = e.mem.alloc(8 * 0x28);
+    e.mem.write(replacement, &[0x35; 8 * 0x28]);
+    e.register_double(address, move |e, a| {
+        e.mem.set_u32(a[0] + 4, replacement);
+        e.mem.set_u32(a[0] + 8, 4);
+        Ret::default()
+    });
+}
+
 #[test]
 fn location_array_insert_covers_append_in_place_and_grow() {
     Diff::new(entry!(
@@ -394,10 +406,13 @@ fn location_array_insert_covers_append_in_place_and_grow() {
     .family_with_doubles(&pathing::PATHING)
     .family_with_doubles(&scene::SCENE)
     .family(&crt::CRT)
-    .inputs(&[Input::Of(&[0, 1, 2])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let mode = case.word(0);
-        let arr = setup_location_array_engine(e, mode == 2);
+        let arr = setup_location_array_engine(e, mode >= 2);
+        if mode == 3 {
+            replace_location_buffer_on(e, CONSTRUCT_ELEMENTS);
+        }
         let item = e.mem.alloc(0x28);
         e.mem.write(item, &[0x5a; 0x28]);
         let index = match mode {
@@ -420,11 +435,14 @@ fn location_array_remove_covers_clear_in_place_and_shrink() {
     .family_with_doubles(&pathing::PATHING)
     .family_with_doubles(&misc_arrays::MISC_ARRAYS)
     .family(&crt::CRT)
-    .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         let mode = case.word(0);
-        let should_shrink = mode == 3;
+        let should_shrink = mode >= 3;
         let arr = setup_location_array_engine(e, should_shrink);
+        if mode == 4 {
+            replace_location_buffer_on(e, DESTROY_ELEMENTS);
+        }
         let (index, count, shrink) = match mode {
             0 => (0, 5, 1), // count >= size -> clear
             1 => (1, 2, 0), // shrink == 0 -> in-place

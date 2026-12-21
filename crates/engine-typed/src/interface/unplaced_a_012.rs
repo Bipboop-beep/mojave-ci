@@ -101,13 +101,22 @@ fn one_minus_f32_bits(bits: u32) -> u32 {
     x87_quiet_bits(x87_store32(x87_sub(1.0, x87_load32(bits))))
 }
 
-fn fade_menu_node(e: &mut Engine, this: u32, menu: u32, flag: i32, first: u32, second: u32) {
+fn fade_menu_node(
+    e: &mut Engine,
+    this: u32,
+    menu: u32,
+    flag: i32,
+    first: impl FnOnce() -> u32,
+    second: u32,
+) {
     let tile = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, menu));
     typed_call!(
         dispatch::FAMILY,
         0x0070_0320,
         dispatch::tile::set_int(e, Ptr::new(tile), 0xfa3, flag)
     );
+    // The setter can change the rounding mode used for the unfinished fade.
+    let first = first();
     let tile = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, menu));
     let node = typed_call!(
         scene::FAMILY,
@@ -431,7 +440,7 @@ pub fn interface_manager_update_fades(e: &mut Engine, this: Ptr) {
                         e.mem.set_u32(iterator.addr(), 0);
                     } else {
                         let zero = 0.0f32.to_bits();
-                        fade_menu_node(e, at, menu, 0, zero, zero);
+                        fade_menu_node(e, at, menu, 0, || zero, zero);
                         if water {
                             let object = typed_call!(
                                 game_update::FAMILY,
@@ -457,8 +466,14 @@ pub fn interface_manager_update_fades(e: &mut Engine, this: Ptr) {
                     }
                 } else {
                     e.mem.set_u8(at + 0x11, 1);
-                    let fade = one_minus_f32_bits(value);
-                    fade_menu_node(e, at, menu, 1, fade, 0.0f32.to_bits());
+                    fade_menu_node(
+                        e,
+                        at,
+                        menu,
+                        1,
+                        || one_minus_f32_bits(value),
+                        0.0f32.to_bits(),
+                    );
                     if water {
                         let fade = one_minus_f32_bits(value);
                         let object = typed_call!(
@@ -478,7 +493,7 @@ pub fn interface_manager_update_fades(e: &mut Engine, this: Ptr) {
                     || (second != 0 && second == top && first == 0x3e9);
                 if finished {
                     let one = 1.0f32.to_bits();
-                    fade_menu_node(e, at, menu, 1, one, 0.0f32.to_bits());
+                    fade_menu_node(e, at, menu, 1, || one, 0.0f32.to_bits());
                     typed_call!(
                         dispatch::FAMILY,
                         0x0070_37c0,
@@ -508,7 +523,7 @@ pub fn interface_manager_update_fades(e: &mut Engine, this: Ptr) {
                     }
                 } else {
                     e.mem.set_u8(at + 0x11, 1);
-                    fade_menu_node(e, at, menu, 1, value, 0.0f32.to_bits());
+                    fade_menu_node(e, at, menu, 1, || value, 0.0f32.to_bits());
                     if water {
                         let object = typed_call!(
                             game_update::FAMILY,
