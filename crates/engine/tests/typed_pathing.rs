@@ -53527,6 +53527,7 @@ fn b28_angle_of() {
                 e.mem.set_u32(this + 4, bits(case, 1));
                 vec![this]
             })
+            .goes_by_address(&[0x004b_5570])
             .run()
             .assert_same();
     }

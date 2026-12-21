@@ -368,6 +368,7 @@ fn hud_list_and_menu_constructors() {
         e.mem.set_u32(0x011f_6d98, 0x0a0d);
         vec![alloc_filled(e, 0x1d8)]
     })
+    .goes_by_address(&[0x0047_0440])
     .run()
     .assert_same();
 }

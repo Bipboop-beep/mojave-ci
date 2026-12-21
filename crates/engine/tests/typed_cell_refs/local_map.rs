@@ -1196,6 +1196,7 @@ fn far_plane_rounds_by_thread() {
             vec![cell, interior.grid[0], interior.grid[1], out]
         })
         .goes_by_address(&[0x00a5_9540])
+        .goes_by_address(&[0x005f_9ad0, 0x005f_9af0])
         .run()
         .assert_same();
     }

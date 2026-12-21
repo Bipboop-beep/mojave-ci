@@ -3593,6 +3593,7 @@ fn patrols_copies_and_clears() {
     Diff::new(entry!(0x0090_7510, low_process::copy_level(Ptr, Ptr)))
         .goes_by_address(&[0x0066_e920])
         .in_world(&MANY, |w| vec![w.process(), w.objects[5]])
+        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -5205,6 +5206,7 @@ fn escort_activate_acquire_and_missed_packages() {
     })
     .goes_by_address(&[0x004b_ddd0])
     .goes_by_address(&[0x004b_c5f0, 0x004f_8960])
+    .goes_by_address(&[0x0047_0470, 0x0047_02f0])
     .run()
     .assert_same();
     // `MOST`, as its reach row: the levelled base asked.
