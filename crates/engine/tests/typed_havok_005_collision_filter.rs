@@ -55,6 +55,7 @@ mod collision_filter {
     fn pair_collision_sets_or_clears_both_masks() {
         Diff::new(entry!(0x00c8_27f0, cf::fn_00c827f0(u32, u32, u8)))
             .family(&engine_typed::havok::HAVOK)
+            .goes_by_address(&[SHIFT_LEFT_64])
             .inputs(&[
                 Input::Of(&[1u32, 2, 3]),
                 Input::Of(&[2u32, 3]),
@@ -79,6 +80,7 @@ mod collision_filter {
             cf::bhk_collision_filter_set_multi_layer_collision(u32, u32, u32)
         ))
         .family(&engine_typed::havok::HAVOK)
+        .goes_by_address(&[SHIFT_LEFT_64])
         .inputs(&[
             Input::Of(&[0u32, 1, 2]),
             Input::Of(&[0u32, 0x0000_0004]),
@@ -100,7 +102,7 @@ mod collision_filter {
     fn init_flags_fills_the_tables_and_clears_the_pairs() {
         Diff::new(entry!(0x00c8_28f0, cf::bhk_collision_filter_init_flags()))
             .family(&engine_typed::havok::HAVOK)
-            .goes_by_address(&[0x00ec_61c0])
+            .goes_by_address(&[0x00ec_61c0, SHIFT_LEFT_64])
             .max_calls(4000)
             .setup(|e, _| {
                 shift_left(e);

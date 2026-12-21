@@ -264,8 +264,6 @@ const VIEWPORT_HALF_HEIGHT: u32 = 0x011f_9600;
 
 const SECOND_ACCUMULATOR: u32 = 0x011f_95f0;
 
-const STRRCHR: u32 = 0x00ec_6e30;
-
 const DATA_PREFIX: u32 = 0x010a_9470;
 
 const DATA_FORMAT: u32 = 0x010a_9464;
@@ -816,9 +814,9 @@ pub fn modified_texture_filename(
         typed_call!(crate::crt::FAMILY, 0x00ec_65a6, crate::crt::string_b::strcpy_s(e, crate::word_as(name), 0x104, crate::word_as(source)));
         e.mem.set_u32(base, suffix);
         e.mem.set_u8(destination, 0);
-        let dot = e.call(STRRCHR, &args![name, 0x2eu32]).u32();
-        let slash = e.call(STRRCHR, &args![name, 0x5cu32]).u32();
-        let mut underscore = e.call(STRRCHR, &args![name, 0x5fu32]).u32();
+        let dot = (engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6e30, crate::crt::unplaced_b_g5::strrchr(e, crate::word_as(name), crate::word_as(0x2eu32)))).addr();
+        let slash = (engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6e30, crate::crt::unplaced_b_g5::strrchr(e, crate::word_as(name), crate::word_as(0x5cu32)))).addr();
+        let mut underscore = (engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6e30, crate::crt::unplaced_b_g5::strrchr(e, crate::word_as(name), crate::word_as(0x5fu32)))).addr();
         if slash != 0 && underscore != 0 && underscore < slash {
             underscore = 0;
         }

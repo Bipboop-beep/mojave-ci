@@ -31,6 +31,7 @@ use engine_typed::{scene, scripts};
 const BATCH_NATIVES: &[u32] = &[
     0x0040_1000,
     0x0040_1030,
+    0x00ec_7ce3,
     0x0040_6ce0,
     0x0040_6d30,
     0x0040_6d50,

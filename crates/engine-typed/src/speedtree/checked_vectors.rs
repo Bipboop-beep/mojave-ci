@@ -6,8 +6,6 @@ use super::{leaf_reduction, FAMILY};
 use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
 
-/// `memmove_s(dest, dest_size, source, count)` (`00ec7ce3`, `cdecl`).
-const MEMMOVE_S: u32 = 0x00ec_7ce3;
 /// `std::exception::exception(const char *const &)` (`00ec78f1`, `thiscall`), the base of
 /// `std::bad_alloc`, its vtable (`010176f8`) and its throw info (`01140ef8`).
 const EXCEPTION_FROM_MESSAGE: u32 = 0x00ec_78f1;
@@ -215,7 +213,17 @@ pub fn move_words(e: &mut Engine, first: u32, last: u32, dest: u32) -> u32 {
     let words = (last.wrapping_sub(first)) as i32 >> 2;
     if words > 0 {
         let bytes = (words as u32).wrapping_shl(2);
-        e.call(MEMMOVE_S, &args![dest, bytes, first, bytes]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7ce3,
+            crate::crt::unplaced_b_g5::checked_move(
+                e,
+                crate::word_as(dest),
+                crate::word_as(bytes),
+                crate::word_as(first),
+                crate::word_as(bytes)
+            )
+        );
     }
     dest.wrapping_add((words as u32).wrapping_mul(4))
 }

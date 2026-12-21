@@ -22,9 +22,6 @@ const SDM_EXIT_HANDLER_ARGUMENT: u32 = 0x00e9_9260;
 const NI_COLLISION_DATA_CLASS_NAME: u32 = 0x0109_b0e8;
 const NI_COLLISION_DATA_CREATE: u32 = 0x00ea_d090;
 
-/// Pool and array helpers for `NiPick::Results`.
-const ELEMENT_SET: u32 = 0x00e9_8aa0;
-
 /// Pick RTTI records, flags and float constants.
 const PICK_TRISTRIPS_CLASS_FLAG: u32 = 0x0126_fa65;
 const PICK_TRISHAPE_CLASS_FLAG: u32 = 0x0126_fa64;
@@ -255,7 +252,15 @@ pub fn pick_record_add(e: &mut Engine, this: u32, value: u32) -> u32 {
     if handed_out < length {
         let array = e.mem.u32(this + 0x4);
         let element = e.mem.u32(array.wrapping_add(handed_out.wrapping_mul(4)));
-        e.call(ELEMENT_SET, &args![element, value]);
+        engine_core::typed_call!(
+            crate::collision::FAMILY,
+            0x00e9_8aa0,
+            crate::collision::unplaced_b_g5::pick_record_set_primary(
+                e,
+                crate::word_as(element),
+                crate::word_as(value)
+            )
+        );
         let count = e.mem.u32(this + 0x10);
         e.mem.set_u32(this + 0x10, count.wrapping_add(1));
         return element;
@@ -269,7 +274,15 @@ pub fn pick_record_add(e: &mut Engine, this: u32, value: u32) -> u32 {
         for offset in [0x34, 0x38, 0x3c, 0x40] {
             e.mem.set_u32(element + offset, 0);
         }
-        e.call(ELEMENT_SET, &args![element, value]);
+        engine_core::typed_call!(
+            crate::collision::FAMILY,
+            0x00e9_8aa0,
+            crate::collision::unplaced_b_g5::pick_record_set_primary(
+                e,
+                crate::word_as(element),
+                crate::word_as(value)
+            )
+        );
     }
     let capacity = u32::from(e.mem.u16(this + 0x8));
     let length = u32::from(e.mem.u16(this + 0xa));

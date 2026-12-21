@@ -100,11 +100,6 @@ fn allocators(e: &mut Engine) {
         panic!("vector length error");
     });
     e.register_double(0x0044_d670, |e, _| ret(e.mem.alloc(8)));
-    e.register_double(0x00ec_7ce3, |e, a| {
-        let data = e.mem.bytes(a[2], a[3]);
-        e.mem.write(a[0], &data);
-        Ret::default()
-    });
 }
 
 fn vector(e: &mut Engine, address: u32, stride: u32, values: &[u32], spare: u32) -> u32 {

@@ -1261,6 +1261,7 @@ const TREE_CALLS: &[u32] = &[
     0x00ec_61c0,
     0x00ec_6130,
     0x00ec_65a6,
+    0x00ec_7750,
     0x00ec_c5f8,
     0x00ec_6da0,
     0x00ec_a6d3,

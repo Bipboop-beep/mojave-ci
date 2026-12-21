@@ -17,6 +17,7 @@ use engine_typed::{crt, forms};
 /// The lock-free family's helpers this file's typed code reaches with `typed_call!`; their own
 /// differential tests are in `typed_lockfree.rs`.
 const LOCKFREE_HELPERS: &[u32] = &[
+    MEMMOVE_S,
     0x0044_ccd0,
     0x0044_cd00,
     0x0044_d580,

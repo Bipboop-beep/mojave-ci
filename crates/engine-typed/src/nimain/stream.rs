@@ -60,7 +60,6 @@ const NIF_MAX_USER_VERSION: u32 = 0x011a_9b10;
 const NIF_MIN_USER_VERSION: u32 = 0x011f_478c;
 /// `00a5b690`: the pooled string handle of a C string (null for null).
 const FIXED_STRING_FROM_CSTRING: u32 = 0x00a5_b690;
-const STRSTR: u32 = 0x00ec_7750;
 /// `strcpy_s` as a forwarding function (`00404d80`), used for some error
 /// messages.
 const STRCPY_S_FORWARD: u32 = 0x0040_4d80;
@@ -2217,7 +2216,12 @@ pub fn load_header(e: &mut Engine, this: Ptr<NiStream>) -> bool {
             0x00aa_1f10,
             crate::crt::ni_system::read_line(e, Ptr::new(stream), line, 0x80u32)
         );
-        let found = e.call(STRSTR, &args![line, TEXT_FILE_FORMAT]).u32();
+        let found = engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7750,
+            crate::crt::unplaced_b_g5::strstr(e, line, Ptr::new(TEXT_FILE_FORMAT))
+        )
+        .addr();
         if found == 0 {
             set_error(e, this, ERROR_NOT_A_NIF_FILE, STRCPY_S, TEXT_NOT_A_NIF_FILE);
             return false;

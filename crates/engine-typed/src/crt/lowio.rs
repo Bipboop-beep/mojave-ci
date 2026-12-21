@@ -21,8 +21,6 @@ const NHANDLE: u32 = 0x0127_094c;
 const APP_TYPE: u32 = 0x011c_19b0;
 const UMASK: u32 = 0x0126_fdb8;
 
-/// `__invoke_watson` (`00ec7b08`, five words).
-const INVOKE_WATSON: u32 = 0x00ec_7b08;
 /// `__calloc_crt` (`00ed0d24`, cdecl: count, size).
 const CALLOC_CRT: u32 = 0x00ed_0d24;
 
@@ -896,7 +894,18 @@ fn tsopen_body(
             crate::dispatch::methods::get_fmode(e, crate::word_as(word))
         ) != 0
         {
-            e.call(INVOKE_WATSON, &args![0u32, 0u32, 0u32, 0u32, 0u32]);
+            engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_7b08,
+                crate::crt::unplaced_b_g5::invoke_watson(
+                    e,
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32)
+                )
+            );
         }
         e.mem.u32(word.addr())
     });

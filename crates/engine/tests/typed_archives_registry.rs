@@ -22,6 +22,7 @@ use engine_typed::archives::{self, find_file, invalidation, records, registry};
 /// The CRT functions the typed code calls with `typed_call!` (the CRT family is not named here,
 /// so they go by address to their translations or the stand-ins).
 const CRT_BY_ADDRESS: &[u32] = &[
+    0x00ec_7750,
     0x00ec_65a6,
     0x00ec_68e4,
     0x00ec_6130,

@@ -312,7 +312,7 @@ fn fn_00624d70_keeps_the_part_before_tes4() {
         env::havokstream::fn_00624d70(Ptr<env::havokstream::HavokError>, Ptr)
     ))
     .family(&env::ENV)
-    .goes_by_address(&[0x004a_dd50])
+    .goes_by_address(&[0x004a_dd50, STRSTR])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         world(e);
@@ -676,7 +676,7 @@ fn assert_message_shows_the_file_under_the_root_directory() {
         )
     ))
     .family(&env::ENV)
-    .goes_by_address(&[0x0040_6d30, 0x0040_6d50])
+    .goes_by_address(&[0x0040_6d30, 0x0040_6d50, STRSTR])
     .goes_by_address(&[0x0043_bd00])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 8, 16, 48, 80])])
     .setup(|e, c| {

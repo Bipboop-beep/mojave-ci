@@ -938,14 +938,35 @@ mod support_matrix {
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
         .setup(|e, case| {
-            let log: Log = Rc::new(RefCell::new(Vec::new()));
-            let sink = Rc::clone(&log);
-            e.register_double(0x00e6_79d0, move |e, a| {
-                sink.borrow_mut()
-                    .push((0x00e6_79d0, vec![a[0], e.mem.u32(a[0] + 8)]));
-                Ret::default()
-            });
-            let this = alloc_ptr(e, 0x120);
+            for page in [0x0101_1000u32, 0x0101_6000, 0x0101_7000, 0x010e_d000] {
+                if !e.mem.is_mapped(page) {
+                    e.map(page, 0x1000);
+                }
+            }
+            e.mem.set_f32(0x0101_1d78, 0.0);
+            e.mem.set_f32(0x0101_6248, 0.5);
+            e.mem.set_f32(0x0101_7718, 3.0);
+            const TETRA_TABLE: [(u32, u32, u32); 12] = [
+                (0x00, 0xa0, 0x20),
+                (0x80, 0xf0, 0x00),
+                (0x40, 0x50, 0x00),
+                (0x00, 0x00, 0x20),
+                (0x40, 0xf0, 0x20),
+                (0xc0, 0xa0, 0x00),
+                (0x00, 0x50, 0x20),
+                (0xc0, 0xf0, 0x10),
+                (0x80, 0x00, 0x00),
+                (0x40, 0x00, 0x10),
+                (0x80, 0xa0, 0x10),
+                (0xc0, 0x50, 0x10),
+            ];
+            for (i, &(v, f, ed)) in TETRA_TABLE.iter().enumerate() {
+                let base = 0x010e_d0f0 + 12 * i as u32;
+                e.mem.set_u32(base, v);
+                e.mem.set_u32(base + 4, f);
+                e.mem.set_u32(base + 8, ed);
+            }
+            let this = alloc_ptr(e, 0x1200);
             let t = this.addr();
             e.mem.set_u32(t + 0xc, 0xdead);
             e.mem.set_u32(t + 0x50, 0xdead);
@@ -2175,6 +2196,7 @@ mod primitive_indices {
     #[test]
     fn primitive_indices_triangle_count() {
         Diff::new(entry!(0x00e6_13f0,primitive_indices::triangle_count(Ptr) ->i32))
+            .goes_by_address(&[0x00e6_73f0])
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
             .setup(|e, case| {
@@ -2197,6 +2219,7 @@ mod primitive_indices {
             0x00e6_1420,
             primitive_indices::triangle(Ptr, u32, u32, u32, u32)
         ))
+        .goes_by_address(&[0x00e6_73f0, 0x00e6_7420])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[1, 3, 4, 6])])
         .setup(|e, case| {

@@ -4063,20 +4063,13 @@ pub fn update_movie_manager(
     const FIELD_20: u32 = 0x20;
     let base = this.addr();
     if (e.mem.u32(base) == 0)
-        && (e
-            .inline_helper()
-            .call(
-                0x00ec_0ac0,
-                &args![
-                    this,
-                    name,
-                    u32::from(quiet.to_le_bytes()[0]),
-                    u32::from(check_size.to_le_bytes()[0]),
-                    0u32
-                ],
-            )
-            .u8()
-            == 0)
+        && engine_core::typed_call!(
+            crate::draw::FAMILY,
+            0x00ec_0ac0,
+            crate::draw::unplaced_b_g5::open_bink_movie(
+                e, this, name, quiet & 0xff, check_size & 0xff, 0
+            ); inline
+        ) == 0
     {
         return 0;
     }
@@ -4120,12 +4113,13 @@ pub fn update_movie_manager(
     let width = e.mem.u32(movie);
     let height = e.mem.u32(movie.wrapping_add(STEP));
     let device = e.mem.u32(base + FIELD_4);
-    let textures = e
-        .call(
-            0x00eb_f8e0,
-            &args![device, width, height, ARGUMENT, ARGUMENT_2, ARGUMENT_3],
+    let textures = engine_core::typed_call!(
+        crate::draw::FAMILY,
+        0x00eb_f8e0,
+        crate::draw::unplaced_b_g5::create_bink_texture_set(
+            e, device, width, height, ARGUMENT, ARGUMENT_2, ARGUMENT_3
         )
-        .u32();
+    );
     e.mem.set_u32(base + FIELD_8, textures);
     if e.mem.u32(base + FIELD_8) == 0 {
         if (quiet.to_le_bytes()[0]) == 0 {

@@ -18,8 +18,6 @@ use engine_core::{args, typed_call, Engine};
 const ALLOCATE: u32 = 0x00aa_3e40;
 const DEALLOCATE: u32 = 0x00aa_4060;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
-/// `memmove_s` (`00ec7ce3`) and the checked-iterator invalid-parameter handler (`00ec7c56`).
-const MEMMOVE_S: u32 = 0x00ec_7ce3;
 const INVALID_PARAMETER: u32 = 0x00ec_7c56;
 /// `std::exception` constructor from message pointer (`00ec78f1`), `std::bad_alloc` vtable and
 /// throw info.
@@ -142,7 +140,17 @@ fn deallocate(e: &mut Engine, block: u32) {
 
 /// Calls `memmove_s(dest, count, source, count)`.
 fn memmove(e: &mut Engine, dest: u32, source: u32, count: u32) {
-    e.call(MEMMOVE_S, &args![dest, count, source, count]);
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_7ce3,
+        crate::crt::unplaced_b_g5::checked_move(
+            e,
+            crate::word_as(dest),
+            crate::word_as(count),
+            crate::word_as(source),
+            crate::word_as(count)
+        )
+    );
 }
 
 /// Copies one 0x1C-byte element (seven 32-bit words).

@@ -13,8 +13,6 @@ use super::{
 };
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
-/// `strrchr` (`00ec6e30`).
-const STRRCHR: u32 = 0x00ec_6e30;
 /// The import slots of KERNEL32 `WideCharToMultiByte` and `GetLastError`.
 const WIDE_CHAR_TO_MULTI_BYTE: u32 = 0x00fd_f170;
 const GET_LAST_ERROR: u32 = 0x00fd_f094;
@@ -306,7 +304,16 @@ pub fn cftoa_l(
             at = at.wrapping_add(1);
             e.mem.set_u8(at, small_x);
             at = at.wrapping_add(1);
-            let mark = e.call(STRRCHR, &args![at, u32::from(b'e')]).u32();
+            let mark = (engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_6e30,
+                crate::crt::unplaced_b_g5::strrchr(
+                    e,
+                    crate::word_as(at),
+                    crate::word_as(u32::from(b'e'))
+                )
+            ))
+            .addr();
             if mark != 0 {
                 e.mem.set_u8(mark, small_p);
                 e.mem.set_u8(mark.wrapping_add(3), 0);

@@ -23,7 +23,7 @@ use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::leaf;
 use engine_core::{entry, Engine};
 use engine_typed::render::{self, draw, pass, passes, stage, stream};
-use engine_typed::{crt, culling, dispatch, pathing, shader};
+use engine_typed::{crt, culling, dispatch, nimain, pathing, shader};
 
 // The texture palette's maps and members.
 #[path = "typed_render/texture_palette.rs"]
@@ -34,15 +34,15 @@ mod buffer_2d;
 // DX9 2D / depth-stencil buffer data and texture stage helpers (`gamebryo-059`).
 #[path = "typed_render/dx9_buffer_data.rs"]
 mod dx9_buffer_data;
+#[path = "typed_render/unplaced_b_g5.rs"]
+mod unplaced_b_g5;
 
 /// The stand-in virtual functions, one per slot, and the table of what each answers.
 const VT_FN: u32 = 0x00ff_2000;
 const RETS: u32 = 0x0300_0000;
 const MAX_CALLS: usize = 5_000;
 
-/// What the stand-in of the renderer data maker (`00e68ef0`) answers, and the stand-ins of the shader
-/// family's functions.
-const MADE_ANSWER: u32 = RETS + 0x404;
+/// What the stand-ins of the shader family's functions answer.
 const APPLY_STATES_ANSWER: u32 = RETS + 0x408;
 const CACHED_ANSWER: u32 = RETS + 0x40c;
 const TEXTURE_ANSWER: u32 = RETS + 0x410;
@@ -138,7 +138,16 @@ fn stand_ins(e: &mut Engine, real_shader: bool) {
         0xcc, 0xdc, 0xe0, 0xe4, 0x104, 0x10c, 0x114, 0x15c, 0x170, 0x1ac, 0x1c, 0x8c, 0x90, 0x118, 0x190, 0x1a0);
     e.register(0x00fd_f05c, |_, _| ret(0));
     e.register(0x00fd_f100, |_, _| ret(0));
-    e.register(0x00e6_8ef0, |e, _| ret(e.mem.u32(MADE_ANSWER)));
+    e.register(0x00fd_f1c0, |e, a| {
+        let v = e.mem.u32(a[0]).wrapping_add(1);
+        set(e, a[0], v);
+        ret(v)
+    });
+    e.register(0x00fd_f1c4, |e, a| {
+        let v = e.mem.u32(a[0]).wrapping_sub(1);
+        set(e, a[0], v);
+        ret(v)
+    });
     if !real_shader {
         // The stage cache's apply answers from the table; its cached value writes the out words.
         e.register(0x00e8_9410, |e, _| ret(e.mem.u32(APPLY_STATES_ANSWER)));
@@ -171,13 +180,37 @@ fn stand_ins(e: &mut Engine, real_shader: bool) {
     }
     for (addr, len) in [
         (0x0101_0000, 0x10000),
+        (0x010e_d000, 0x1000),
         (0x011a_9000, 0x1000),
         (0x011b_f000, 0x1000),
         (0x011f_4000, 0xc000),
+        (0x0126_e000, 0x1000),
         (0x0126_f000, 0x1000),
     ] {
         e.map(addr, len);
     }
+    // NiAllocator (`011f6080`) for native `ni_file::allocate` (`00aa13e0`), called by `00e68ef0`.
+    e.register(0x00ff_2f00, |e, a| {
+        let n = e.mem.u32(a[1]).max(4);
+        ret(e.mem.alloc(n))
+    });
+    e.register(0x00ff_2f04, |_, _| ret(0));
+    let ni_alloc_vt = e.mem.alloc(0x10);
+    set(e, ni_alloc_vt + 4, 0x00ff_2f00);
+    set(e, ni_alloc_vt + 8, 0x00ff_2f04);
+    let ni_alloc = obj(e, 0x10, ni_alloc_vt);
+    let ni_alloc_ptr = e.mem.alloc(4);
+    set(e, ni_alloc_ptr, ni_alloc);
+    set(e, 0x011f_6080, ni_alloc_ptr);
+    // Populate `NiDX9SourceTextureData` static vtable (`010ed37c`) for native `00e68ef0` objects.
+    for slot in (0..0x200).step_by(4) {
+        set(e, 0x010e_d37c + slot, VT_FN + slot);
+    }
+    set(e, 0x010e_d37c + 0x98, 0x00e6_87f0);
+    set(e, 0x010e_d37c + 0x9c, 0x00e6_8800);
+    set(e, 0x010e_d37c + 0xa4, 0x00e7_cd40);
+    set(e, 0x010e_d37c + 0xa8, 0x00e6_8810);
+    set(e, 0x010e_d37c + 0xac, 0x00e7_cd40);
 }
 
 /// The world: with `real_shader` the render state cache's vtable holds the shader family's setters.
@@ -325,6 +358,7 @@ impl Common for Diff {
             .ignore_calls(&[0x00ec_6054])
             .family(&culling::CULLING)
             .family(&crt::CRT)
+            .family(&nimain::NIMAIN)
             // The draw family's skinned packer and strip lists, which the packing calls: stood in here, run
             // in the draw family's tests below; its D3DX thunks, which the shader and dispatch families call.
             .goes_by_address(&[
@@ -371,7 +405,7 @@ fn bind() {
             Input::Of(TWO_WAYS),
             Input::Of(&[0, 6]),
         ])
-        .translation_calls_plainly(&[0x00e7_ea00, 0x00e7_e940, 0x00e7_df90])
+        .translation_calls_plainly(&[0x00e7_ea00, 0x00e7_e940])
         .setup(|e, c| {
             let w = world(e, false);
             // The texture last bound to the stage: this one or another.
@@ -397,7 +431,7 @@ fn apply() {
                 Input::Of(&[0, 6]),
                 Input::Of(&[0, 1, 0x101]),
             ])
-            .translation_calls_plainly(&[0x00e7_e940, 0x00e7_df90])
+            .translation_calls_plainly(&[0x00e7_e940])
             .setup(move |e, c| {
                 let w = world(e, real_shader);
                 set(e, w.stage + 4, c.word(0));
@@ -431,7 +465,6 @@ fn send_transform() {
             Input::Of(&[0, 0x1000_0000, 0x2000_0000, 0x3000_0000]),
             Input::Of(&[0, 1, 2]),
         ])
-        .translation_calls_plainly(&[0x00e7_df90])
         .setup(|e, c| {
             let w = world(e, true);
             set(e, w.stage + 4, c.word(0));
@@ -486,19 +519,102 @@ fn texture_data() {
         let data = [w.data, w.rendered, w.stand_in_data, 0][c.word(0) as usize];
         set(e, w.texture + 0x24, data);
         // Without data: no source (no RTTI from the texture's slot 8), or a source of the class
-        // `011f444c` the maker turns into texture data.
+        // `011f444c` that native `source_texture_create_data` (`00e68ef0`) turns into texture data.
         set(e, RETS + 0x08, if c.word(1) == 0 { 0 } else { 0x011f_444c });
-        set(
-            e,
-            MADE_ANSWER,
-            if c.word(1) == 2 { w.rendered } else { w.data },
-        );
+        let (width, height) = [(0x100, 0x40), (0x30, 0x40), (0x100, 0x30)][c.word(2) as usize];
         for d in [w.data, w.rendered, w.stand_in_data] {
             // Width and height: both powers of two, the width not, the height not.
-            let (width, height) = [(0x100, 0x40), (0x30, 0x40), (0x100, 0x30)][c.word(2) as usize];
             set(e, d + 0xc, width);
             set(e, d + 0x10, height);
         }
+        // Wire backing objects so native `00e68ef0` runs cleanly when `data == 0`.
+        let make_pd = |e: &mut Engine, pw: u32, ph: u32| {
+            let pd = e.mem.alloc(0x80);
+            let widths = e.mem.alloc(8);
+            let heights = e.mem.alloc(8);
+            let offsets = e.mem.alloc(8);
+            set(e, widths, pw);
+            set(e, heights, ph);
+            set(e, offsets, 0);
+            set(e, offsets + 4, 16);
+            let pixels = e.mem.alloc(0x40);
+            set(e, pd + 0x0c, 0);
+            set(e, pd + 0x10, 0);
+            set(e, pd + 0x14, 0);
+            set(e, pd + 0x18, 21);
+            set(e, pd + 0x50, pixels);
+            set(e, pd + 0x54, widths);
+            set(e, pd + 0x58, heights);
+            set(e, pd + 0x5c, offsets);
+            set(e, pd + 0x60, 1);
+            set(e, pd + 0x64, 4);
+            set(e, pd + 0x68, 1);
+            set(e, pd + 0x6c, 1);
+            set(e, pd + 4, 2);
+            pd
+        };
+        let pd = make_pd(e, width, height);
+        let repl_pd = make_pd(e, 4, 4);
+        set(e, w.texture + 0x3c, if c.word(1) == 2 { 0 } else { pd });
+        e.register(0x00ff_2f10, move |_, _| ret(repl_pd));
+        set(e, 0x011a_9600, 0x00ff_2f10);
+        let fmt_slot = e.mem.alloc(0x44);
+        set(e, fmt_slot + 0xc, 21);
+        set(e, w.renderer + 0x700, fmt_slot);
+        set(e, w.renderer + 0x708, fmt_slot);
+        set(e, 0x011f_4748, w.renderer);
+        e.register(0x00ff_2f14, |_, _| ret(1)); // converter CanConvert (+0x10)
+        e.register(0x00ff_2f18, move |_, _| ret(pd)); // converter Convert (+0x14)
+        let conv_vt = vtable(e, &[(0x10, 0x00ff_2f14), (0x14, 0x00ff_2f18)]);
+        let conv = obj(e, 0x20, conv_vt);
+        set(e, 0x011f_4a7c, conv);
+        let d3d_vt = vtable(e, &[(0x28, 0x00ff_2f04)]);
+        let d3d = obj(e, 0x20, d3d_vt);
+        set(e, 0x0126_f0d8, d3d);
+        let surf_bits = e.mem.alloc(0x800);
+        e.register(0x00ff_2f20, move |e, a| {
+            set(e, a[1], 21);
+            set(e, a[1] + 0x18, width);
+            set(e, a[1] + 0x1c, 1);
+            ret(0)
+        });
+        e.register(0x00ff_2f24, move |e, a| {
+            set(e, a[1], 0x400);
+            set(e, a[1] + 4, surf_bits);
+            ret(0)
+        });
+        let surf_vt = vtable(
+            e,
+            &[
+                (0x08, 0x00ff_2f04),
+                (0x30, 0x00ff_2f20),
+                (0x34, 0x00ff_2f24),
+                (0x38, 0x00ff_2f04),
+            ],
+        );
+        let surf = obj(e, 0x20, surf_vt);
+        e.register(0x00ff_2f28, |_, _| ret(3));
+        e.register(0x00ff_2f2c, move |e, a| {
+            set(e, a[2], surf);
+            ret(0)
+        });
+        let d3d_tex_vt = vtable(
+            e,
+            &[
+                (0x08, 0x00ff_2f04),
+                (0x28, 0x00ff_2f28),
+                (0x48, 0x00ff_2f2c),
+            ],
+        );
+        let d3d_tex = obj(e, 0x40, d3d_tex_vt);
+        e.register(0x00ff_2f30, move |e, a| {
+            set(e, a[7], d3d_tex);
+            ret(0)
+        });
+        let dev_vt = vtable(e, &[(0x5c, 0x00ff_2f30)]);
+        let dev = obj(e, 0x20, dev_vt);
+        set(e, w.renderer + 0x288, dev);
+        set(e, RETS + 0xa0, 0x8);
         e.mem.set_u8(w.texture + 0x40, c.word(3) as u8);
         // What the stand-in slots answer.
         set(e, RETS + 0xa4, [0, w.rendered, 0][c.word(4) as usize]);
@@ -576,7 +692,7 @@ fn bind_pass_stages() {
             Input::Of(TWO_WAYS),
             Input::Of(TWO_WAYS),
         ])
-        .translation_calls_plainly(&[0x00e7_ea00, 0x00e7_e940, 0x00e7_df90])
+        .translation_calls_plainly(&[0x00e7_ea00, 0x00e7_e940])
         .setup(|e, c| {
             let w = world(e, false);
             set(e, w.pass_object + 0x18, c.word(0));
@@ -607,7 +723,6 @@ fn geometry_pass() {
         .translation_calls_plainly(&[
             0x00e7_ea00,
             0x00e7_e940,
-            0x00e7_df90,
             // The 4x4 inverse's translation reaches the matrix row and column helpers plainly.
             0x0047_6930,
             0x0047_6980,

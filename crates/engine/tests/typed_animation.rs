@@ -3839,7 +3839,13 @@ fn animation_sequence_multiple_corresponding() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0041_3f40, 0x0063_17a0, 0x007b_52d0, 0x00ec_6380])
+    .goes_by_address(&[
+        0x0041_3f40,
+        0x0063_17a0,
+        0x007b_52d0,
+        0x00ec_6380,
+        0x00ec_6e30,
+    ])
     .goes_by_address(&[0x0040_46f0, 0x0043_b1b0, 0x0043_b9d0])
     .inputs(&[Input::Of(&[0, 5, 6])])
     .setup(|e, case| {

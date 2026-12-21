@@ -899,7 +899,6 @@ const CENTER_ON_CELL: u32 = 0x0093_db60;
 const BORDER_OBJECT: u32 = 0x011e_08e0;
 const HANDLER_CELL_AT: u32 = 0x0046_1c20;
 const STRING_TEXT: u32 = 0x0040_8da0;
-const STRSTR: u32 = 0x00ec_7750;
 const QUEST_DEBUG_FORMAT: u32 = 0x0107_f6e4;
 const PATCH_DEBUG_TEXT: u32 = 0x0107_f6d4;
 const PLAYER_QUEST_WORD: u32 = 0xe4c;
@@ -1277,7 +1276,7 @@ pub fn fn_0084c5a0(e: &mut Engine, buffer: u32) {
                     let text = e
                         .call(STRING_TEXT, &args![e.mem.u32(slot).wrapping_add(0x30)])
                         .u32();
-                    if e.call(STRSTR, &args![text, PATCH_DEBUG_TEXT]).u32() != 0 {
+                    if (engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_7750, crate::crt::unplaced_b_g5::strstr(e, crate::word_as(text), crate::word_as(PATCH_DEBUG_TEXT)))).addr() != 0 {
                         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
                         let player: u32 = e.global(PLAYER);
                         let quest = e.mem.u32(slot);

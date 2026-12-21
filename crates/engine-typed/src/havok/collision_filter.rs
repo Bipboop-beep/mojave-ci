@@ -39,7 +39,6 @@ const LAYER_NAMES: u32 = 0x011b_0810;
 const PART_NAMES: u32 = 0x011b_08c0;
 /// The debug color (three words) of a layer outside the table (`011a9b7c`).
 const DEFAULT_DEBUG_COLOR: u32 = 0x011a_9b7c;
-const SHIFT_LEFT_64: u32 = 0x00ec_7810;
 /// The layer table (`01267f20`, 0x158 bytes), the part table (`01268078`, 0x80 bytes) and the
 /// layer group table (`01267e70`, 0xac bytes).
 const LAYER_FLAGS: u32 = 0x0126_7f20;
@@ -199,8 +198,11 @@ fn layer_entry(layer: u32) -> u32 {
 /// The 64-bit mask with the bit of `layer`, through `__allshl` (`1 << layer`, the shift count
 /// being the low byte of the layer).
 fn layer_bit(e: &mut Engine, layer: u32) -> u64 {
-    e.call(SHIFT_LEFT_64, &args![1u64, crate::crt::low_byte(layer)])
-        .u64()
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_7810,
+        crate::crt::unplaced_b_g5::allshl(e, 1u64, crate::word_as(crate::crt::low_byte(layer)))
+    )
 }
 
 /// Sets (`enable`) or clears the bits `bits` in the mask of `layer` in the layer table.

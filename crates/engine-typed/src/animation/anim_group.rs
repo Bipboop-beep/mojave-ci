@@ -70,7 +70,6 @@ const NONE: u16 = 0xff;
 
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
-const STRRCHR: u32 = 0x00ec_6e30;
 /// The game's log of invalid actions (xNVSE and YUP replace it: by address).
 const LOG: u32 = 0x005b_5e40;
 const LOG_INDEX_LOW: u32 = 0x0104_8578;
@@ -677,7 +676,12 @@ fn starts_with(e: &mut Engine, text: u32, table: u32, index: u32) -> bool {
 /// address); after the last one, the power armour prefix (skipped when there), then the first
 /// movement name (1-3) it starts with (skipped too), then the first weapon name (1-11).
 pub fn parse_file_name(e: &mut Engine, name: Ptr, movement: Ptr, weapon: Ptr, prefixed: Ptr) {
-    let slash = e.call(STRRCHR, &args![name, 0x5cu32]).u32();
+    let slash = (engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_6e30,
+        crate::crt::unplaced_b_g5::strrchr(e, crate::word_as(name), crate::word_as(0x5cu32))
+    ))
+    .addr();
     e.mem.set_u8(prefixed.addr(), 0);
     e.mem.set_u32(movement.addr(), 0);
     e.mem.set_u32(weapon.addr(), 0);

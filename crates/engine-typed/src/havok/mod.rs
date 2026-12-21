@@ -262,6 +262,7 @@ pub mod triangle_and_weapon_shapes;
 pub mod triangle_shape;
 pub mod unary_action;
 pub mod unplaced_a_006;
+pub mod unplaced_b_g5;
 pub mod vector_geometry;
 pub mod vehicle_controls;
 pub mod vehicle_instance;
@@ -1766,5 +1767,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(symmetric_agents::funcs());
     all.extend(vector_geometry::funcs());
     all.extend(unplaced_a_006::funcs());
+    all.extend(unplaced_b_g5::funcs());
     all
 }

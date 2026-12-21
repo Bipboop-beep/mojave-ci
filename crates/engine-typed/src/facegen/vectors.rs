@@ -60,8 +60,6 @@ const LENGTH_ERROR_THROW_INFO: u32 = 0x0114_0cb0;
 /// byte), `begin()` (`0044a170`, `thiscall`: the result; answers it), and the checked iterator's
 /// constructors `0065e000` and `0065da80` (`thiscall` on the iterator: the pointer, the vector).
 const BEGIN: u32 = 0x0044_a170;
-/// `memmove_s` (`cdecl`: destination, size, source, count).
-const MEMMOVE_S: u32 = 0x00ec_7ce3;
 /// Placement `operator new` (`cdecl`: the size, the place; answers the place).
 const PLACEMENT_NEW: u32 = 0x006e_6da0;
 /// The CRT's `eh vector copy constructor iterator` (`00ecaebb`: destination, source, size, count,
@@ -933,7 +931,17 @@ pub fn move_a(
 ) -> u32 {
     let bytes = last.wrapping_sub(first);
     if (bytes as i32) > 0 {
-        e.call(MEMMOVE_S, &args![destination, bytes, first, bytes]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7ce3,
+            crate::crt::unplaced_b_g5::checked_move(
+                e,
+                crate::word_as(destination),
+                crate::word_as(bytes),
+                crate::word_as(first),
+                crate::word_as(bytes)
+            )
+        );
     }
     destination.wrapping_add(bytes)
 }
@@ -1284,7 +1292,17 @@ pub fn move_bytes(
 ) -> u32 {
     let bytes = last.wrapping_sub(first);
     if bytes != 0 {
-        e.call(MEMMOVE_S, &args![destination, bytes, first, bytes]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7ce3,
+            crate::crt::unplaced_b_g5::checked_move(
+                e,
+                crate::word_as(destination),
+                crate::word_as(bytes),
+                crate::word_as(first),
+                crate::word_as(bytes)
+            )
+        );
     }
     destination.wrapping_add(bytes)
 }
@@ -2572,7 +2590,17 @@ pub fn move_back_bytes(e: &mut Engine, first: u32, last: u32, end: u32) -> u32 {
     let count = last.wrapping_sub(first);
     let start = end.wrapping_sub(count);
     if (count as i32) > 0 {
-        e.call(MEMMOVE_S, &args![start, count, first, count]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7ce3,
+            crate::crt::unplaced_b_g5::checked_move(
+                e,
+                crate::word_as(start),
+                crate::word_as(count),
+                crate::word_as(first),
+                crate::word_as(count)
+            )
+        );
     }
     start
 }

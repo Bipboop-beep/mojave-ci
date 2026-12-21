@@ -3063,7 +3063,11 @@ pub fn test_device_check(e: &mut Engine, this: Ptr) -> bool {
     const RECREATE_COUNT: u32 = 0x908;
     const FIELD_8: u32 = 8;
     const RECREATE_LIST: u32 = 0x900;
-    if !e.call(0x00e7_4c00, &args![this]).bool() {
+    if !engine_core::typed_call!(
+        crate::render::FAMILY,
+        0x00e7_4c00,
+        crate::render::unplaced_b_g5::renderer_check_device_status(e, crate::word_as(this))
+    ) {
         return true;
     }
     engine_core::typed_call!(
@@ -3606,9 +3610,18 @@ pub fn update_strcpy_s(e: &mut Engine, destination: Ptr, source: Ptr) {
         if (e.mem.u32(OPTIONS) & MASK_4) == 0 {
             e.mem.set_u8(extension, 0);
         }
-        e.call(
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
             0x00ec_825b,
-            &args![destination, NAME_SIZE, drive, directory, name, extension],
+            crate::crt::unplaced_b_g5::makepath_s(
+                e,
+                crate::word_as(destination),
+                crate::word_as(NAME_SIZE),
+                crate::word_as(drive),
+                crate::word_as(directory),
+                crate::word_as(name),
+                crate::word_as(extension)
+            )
         );
     });
 }

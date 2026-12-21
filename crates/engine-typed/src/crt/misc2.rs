@@ -23,7 +23,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 const FREE: u32 = 0x00ec_d291;
 /// `__calloc_crt` (`00ed0d24`, overridable) and `__invoke_watson` (`00ec7b08`).
 const CALLOC_CRT: u32 = 0x00ed_0d24;
-const INVOKE_WATSON: u32 = 0x00ec_7b08;
 /// The import slots of KERNEL32 `FlushFileBuffers` and `GetLastError`.
 const FLUSH_FILE_BUFFERS: u32 = 0x00fd_f138;
 const GET_LAST_ERROR: u32 = 0x00fd_f094;
@@ -334,7 +333,18 @@ pub fn strerror(e: &mut Engine, number: u32) -> u32 {
         super::string_b::strcpy_s(e, Ptr::new(buffer), STRERROR_BUFFER, Ptr::new(message))
     );
     if refused != 0 {
-        e.call(INVOKE_WATSON, &args![0u32, 0u32, 0u32, 0u32, 0u32]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7b08,
+            crate::crt::unplaced_b_g5::invoke_watson(
+                e,
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
+        );
     }
     buffer
 }

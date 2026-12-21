@@ -1092,7 +1092,14 @@ fn start_iks(e: &mut Engine, actor: u32, node: u32, frame: u32) {
         }
     }
     let node_name = e.vcall(node, 0x130, &[]).u32();
-    if e.call(0x00ec_7750, &args![node_name, PRIME_NAME]).u32() != 0 {
+    if (engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_7750,
+        crate::crt::unplaced_b_g5::strstr(e, crate::word_as(node_name), crate::word_as(PRIME_NAME))
+    ))
+    .addr()
+        != 0
+    {
         let controller = ragdoll(e, actor);
         typed_call!(
             crate::scripts::FAMILY,

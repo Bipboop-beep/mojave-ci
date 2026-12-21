@@ -634,6 +634,7 @@ fn members_message_icon_has_name() {
 fn members_find_substring() {
     Diff::new(entry!(0x0048_12f0, component_members::find_substring(u32, u32) -> u32))
         .b()
+        .goes_by_address(&[0x00ec_7750])
         .inputs(&[Input::Of(&[0x1234, 0x0300_0010]), Input::Of(&[0, 0x5678])])
         .setup(|e, case| {
             world(e);

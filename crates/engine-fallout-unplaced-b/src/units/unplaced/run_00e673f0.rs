@@ -721,12 +721,14 @@ pub fn fn_00e68870(e: &mut Engine, this: Ptr<NiDX9SourceTextureData>, pixel_data
             }
             let surface = e.mem.u32(slot);
             let skipped = e.get(this, NiDX9SourceTextureData::m_uiLevelsSkipped);
-            fn_00e68150(
-                e,
-                pixel_data,
-                skipped.wrapping_add(level),
-                Ptr::new(surface),
-                0,
+            e.call(
+                0x00e6_8150,
+                &args![
+                    pixel_data,
+                    skipped.wrapping_add(level),
+                    Ptr::<()>::new(surface),
+                    0u32
+                ],
             );
             let surface = e.mem.u32(slot);
             engine_core::native_draw::release(e, surface);
@@ -1080,14 +1082,18 @@ pub fn fn_00e68ef0(e: &mut Engine, texture: Ptr, renderer: Ptr) -> Ptr {
                     && renderer != 0
                 {
                     let source_file = e.mem.u32(texture + SOURCE_FILE);
-                    let loaded = fn_00e68a80(
-                        e,
-                        Ptr::new(data),
-                        Ptr::new(name),
-                        Ptr::new(renderer),
-                        Ptr::new(prefs),
-                        Ptr::new(source_file),
-                    );
+                    let loaded = e
+                        .call(
+                            0x00e6_8a80,
+                            &args![
+                                Ptr::<()>::new(data),
+                                Ptr::<()>::new(name),
+                                Ptr::<()>::new(renderer),
+                                Ptr::<()>::new(prefs),
+                                Ptr::<()>::new(source_file)
+                            ],
+                        )
+                        .bool();
                     if loaded {
                         let owner = e.get(this, NiDX9SourceTextureData::m_pkTexture);
                         e.mem.set_u32(owner + TEXTURE_RENDERER_DATA, data);
@@ -1300,11 +1306,11 @@ pub fn fn_00e68ef0(e: &mut Engine, texture: Ptr, renderer: Ptr) -> Ptr {
             };
             let mut copy = true;
             if e.get(this, NiDX9SourceTextureData::m_pkD3DTexture) == 0 {
-                fn_00e68010(e, this, Ptr::new(converted));
+                e.call(0x00e6_8010, &args![this, Ptr::<()>::new(converted)]);
                 copy = e.get(this, NiDX9SourceTextureData::m_pkD3DTexture) != 0;
             }
             if copy {
-                fn_00e68870(e, this, Ptr::new(converted));
+                e.call(0x00e6_8870, &args![this, Ptr::<()>::new(converted)]);
             }
             let levels = e.mem.u32(converted + PIXEL_DATA_LEVELS);
             e.set(this, NiDX9SourceTextureData::m_uiLevels, levels);
@@ -1565,7 +1571,12 @@ pub fn fn_00e67660(e: &mut Engine, this: Ptr, face: Ptr, point: Ptr, count: Ptr,
                 .u32();
             e.mem.set_u32(other + FACE_MARK, mark);
             if mark == 1 {
-                result = fn_00e67660(e, this, Ptr::new(other), point, count, edge);
+                result = e
+                    .call(
+                        0x00e6_7660,
+                        &args![this, Ptr::<()>::new(other), point, count, edge],
+                    )
+                    .u32();
                 if result == 2 {
                     break;
                 }
@@ -1742,7 +1753,7 @@ pub fn fn_00e679d0(e: &mut Engine, this: Ptr) {
         }
     }
     let last = hull + 0x1060;
-    fn_00e67570(e, Ptr::new(last));
+    e.call(0x00e6_7570, &args![Ptr::<()>::new(last)]);
     let v1 = hull_load(e, hull + 0x60);
     let v0 = hull_load(e, hull + 0x20);
     let normal = hull_load(e, last);
@@ -1757,7 +1768,10 @@ pub fn fn_00e679d0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(hull + 0xfa0, second);
     }
     for face_index in 0..4u32 {
-        fn_00e67570(e, Ptr::new(hull + HULL_FACES + 0x50 * face_index));
+        e.call(
+            0x00e6_7570,
+            &args![Ptr::<()>::new(hull + HULL_FACES + 0x50 * face_index)],
+        );
     }
 }
 
@@ -2170,12 +2184,14 @@ pub fn fn_00e68920(e: &mut Engine, this: Ptr<NiDX9SourceTextureData>, persistent
             }
             let surface = e.mem.u32(slot);
             let skipped = e.get(this, NiDX9SourceTextureData::m_uiLevelsSkipped);
-            fn_00e683d0(
-                e,
-                persistent,
-                skipped.wrapping_add(level),
-                Ptr::new(surface),
-                0,
+            e.call(
+                0x00e6_83d0,
+                &args![
+                    persistent,
+                    skipped.wrapping_add(level),
+                    Ptr::<()>::new(surface),
+                    0u32
+                ],
             );
             let surface = e.mem.u32(slot);
             engine_core::native_draw::release(e, surface);
@@ -2241,7 +2257,7 @@ pub fn fn_00e689d0(e: &mut Engine, this: Ptr<NiDX9SourceTextureData>) {
     let revision = e.mem.u32(pixel_data + PIXEL_DATA_REVISION);
     e.set(this, NiDX9SourceTextureData::m_uiSourceRevID, revision);
     if texture_set {
-        fn_00e68870(e, this, Ptr::new(converted));
+        e.call(0x00e6_8870, &args![this, Ptr::<()>::new(converted)]);
     }
     if converted != 0 {
         e.call(INTERLOCKED_INCREMENT, &args![converted + REF_COUNT]);
@@ -2263,7 +2279,7 @@ pub fn fn_00e689d0(e: &mut Engine, this: Ptr<NiDX9SourceTextureData>) {
 /// Direct3D texture's creation and the texture taking its data.
 pub mod read_first {
     use super::*;
-    use std::cell::RefCell;
+    pub use engine_core::native_draw::read_first::{take, Read};
 
     /// The renderer's source-data lock (`m_kSourceDataCriticalSection`, +0x180), the
     /// `EnterCriticalSection` / `LeaveCriticalSection` import slots, and `00e68ef0` (the
@@ -2273,30 +2289,7 @@ pub mod read_first {
     const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
     const MAKE_DATA: u32 = 0x00e6_8ef0;
 
-    /// What reading the file gave, as [`fn_00e68a80`] would have met it.
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum Read {
-        /// `NiFile::GetFile` answered no file.
-        NoFile,
-        /// The file was not good (it was deleted).
-        NotGood,
-        /// The file was empty (it was deleted).
-        Empty,
-        /// `size` bytes in `buffer` (`00aa1070`), the file deleted.
-        Bytes { buffer: u32, size: u32 },
-    }
-
-    /// A file read ahead for the texture whose platform file name is `name` (and, when it came
-    /// with one, its file object `file`).
-    #[derive(Debug, Clone, Copy)]
-    struct Ahead {
-        name: u32,
-        file: u32,
-        read: Read,
-    }
-
     thread_local! {
-        static AHEAD: RefCell<Option<Ahead>> = const { RefCell::new(None) };
         /// The file object handed to this thread's running `00a5fe30` (0 outside one): the
         /// texture that holds it is the one that call is making, which no other thread has yet.
         static OWN_FILE: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
@@ -2357,22 +2350,8 @@ pub mod read_first {
         )
     }
 
-    /// The read kept for (`name`, `file`) on this thread, taken.
-    pub fn take(name: u32, file: u32) -> Option<Read> {
-        AHEAD.with(|a| {
-            let mut a = a.borrow_mut();
-            match *a {
-                Some(ahead) if ahead.name == name && ahead.file == file => {
-                    *a = None;
-                    Some(ahead.read)
-                }
-                _ => None,
-            }
-        })
-    }
-
-    fn keep(ahead: Option<Ahead>) {
-        AHEAD.with(|a| *a.borrow_mut() = ahead);
+    fn keep(name: u32, file: u32, read: Read) {
+        engine_core::native_draw::read_first::put(name, file, read);
     }
 
     /// Whether [`fn_00e68ef0`] on (`texture`, `renderer`) would reach [`fn_00e68a80`]'s file read,
@@ -2446,7 +2425,7 @@ pub mod read_first {
 
     impl Drop for Kept {
         fn drop(&mut self) {
-            AHEAD.with(|a| *a.borrow_mut() = None);
+            engine_core::native_draw::read_first::clear();
         }
     }
 
@@ -2467,7 +2446,7 @@ pub mod read_first {
         let file = e.mem.u32(texture.wrapping_add(SOURCE_FILE));
         if e.mem.u32(texture.wrapping_add(TEXTURE_RENDERER_DATA)) == 0
             && (file == 0 || file == own_file())
-            && AHEAD.with(|a| a.borrow().is_none())
+            && engine_core::native_draw::read_first::is_empty()
             && reaches_the_read(e, texture, renderer)
         {
             let name = e.mem.u32(texture + SOURCE_PLATFORM_FILENAME);
@@ -2477,7 +2456,7 @@ pub mod read_first {
                     let device = e.mem.u32(renderer + RENDERER_DEVICE);
                     engine_core::texture_ahead::prepare(e, buffer, size, device);
                 }
-                keep(Some(Ahead { name, file, read }));
+                keep(name, file, read);
                 kept = Some(Kept);
             }
         }
@@ -2489,7 +2468,7 @@ pub mod read_first {
         }
         e.call(LEAVE_CRITICAL_SECTION, &args![lock]);
         if kept.is_some() {
-            if let Some(ahead) = AHEAD.with(|a| a.borrow_mut().take()) {
+            if let Some(ahead) = engine_core::native_draw::read_first::take_any() {
                 if let Read::Bytes { buffer, .. } = ahead.read {
                     e.call(FREE, &args![buffer]);
                 }

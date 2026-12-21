@@ -158,6 +158,7 @@ fn misc_small_008661e0_forwards_the_move() {
         0x008661e0,
         misc_small::checked_move_bytes(Ptr, u32, Ptr, u32)
     ))
+    .goes_by_address(&[0x00ec_7ce3])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, c| {
         let log: Log = Default::default();

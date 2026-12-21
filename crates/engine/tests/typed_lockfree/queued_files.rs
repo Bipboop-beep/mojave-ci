@@ -659,6 +659,7 @@ fn task_queue_allocation() {
 fn priority_and_sequence_on_collision() {
     Diff::new(entry!(0x00c3_de80,queued_files::enqueue_io_task(Ptr,Ptr) -> bool))
         .family(&LOCKFREE)
+        .goes_by_address(&[0x00ec_77e0, 0x00ec_7810])
         .inputs(&[Input::Of(&[3, 4, 6, u32::MAX]), Input::Of(&[0, 2])])
         .setup(|e, c| {
             world(e);

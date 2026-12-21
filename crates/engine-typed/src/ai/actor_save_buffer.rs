@@ -608,7 +608,14 @@ fn check_equipment(e: &mut Engine, this: Ptr) {
         && typed_call!(FAMILY, 0x0056_6950, movement::force_next_update(e, this)) != 0
     {
         let name = e.call(0x0055_d520, &args![this]).u32();
-        if e.call(0x00ec_7750, &args![name, NAME_LILY]).u32() != 0 {
+        if (engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7750,
+            crate::crt::unplaced_b_g5::strstr(e, crate::word_as(name), crate::word_as(NAME_LILY))
+        ))
+        .addr()
+            != 0
+        {
             let worn = engine_core::typed_call!(crate::forms::FAMILY, 0x004c_8c10, crate::forms::inventory_stacks::worn_item_at_slot(e, crate::word_as(changes), crate::word_as(5u32), 0u8); words changes, 5u32, 0u32);
             let worn_form = entry_form(e, worn);
             if process_call(e, this, 0x148, &args![]).u32() != 0 {

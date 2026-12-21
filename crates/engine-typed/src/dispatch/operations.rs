@@ -2471,9 +2471,18 @@ pub fn destruct_6(e: &mut Engine, block: Ptr, argument: u32) {
 
 // Typed from 00d5a4c0
 pub fn invoke(e: &mut Engine, this: Ptr, allocator: Ptr, index: u32, source: Ptr, count: u32) {
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00d5_a410,
-        &args![this, allocator, index, 0u32, source, count],
+        crate::havok::unplaced_b_g5::splice_vector_array(
+            e,
+            crate::word_as(this),
+            crate::word_as(allocator),
+            crate::word_as(index),
+            crate::word_as(0u32),
+            crate::word_as(source),
+            crate::word_as(count)
+        )
     );
 }
 
@@ -2567,24 +2576,59 @@ pub fn catch_guard_handler(
 
 // Typed from 00ec8244
 pub fn mbscmp(e: &mut Engine, first: Ptr, second: Ptr) -> i32 {
-    e.call(0x00ec_811d, &args![first, second, 0u32]).i32()
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_811d,
+        crate::crt::unplaced_b_g5::mbscmp_l(
+            e,
+            crate::word_as(first),
+            crate::word_as(second),
+            crate::word_as(0u32)
+        )
+    )
 }
 
 // Typed from 00ec858a
 pub fn mbsicmp(e: &mut Engine, first: Ptr, second: Ptr) -> i32 {
-    e.call(0x00ec_8364, &args![first, second, 0u32]).i32()
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_8364,
+        crate::crt::unplaced_b_g5::mbsicmp_l(
+            e,
+            crate::word_as(first),
+            crate::word_as(second),
+            crate::word_as(0u32)
+        )
+    )
 }
 
 // Typed from 00ee63a9
 pub fn mbsnbicoll(e: &mut Engine, first: Ptr, second: Ptr, count: u32) -> i32 {
-    e.call(0x00ee_62bb, &args![first, second, count, 0u32])
-        .i32()
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ee_62bb,
+        crate::crt::unplaced_b_g5::mbsnbicoll_l(
+            e,
+            crate::word_as(first),
+            crate::word_as(second),
+            crate::word_as(count),
+            crate::word_as(0u32)
+        )
+    )
 }
 
 // Typed from 00ee6d2c
 pub fn mbschr(e: &mut Engine, string: Ptr, character: u32) -> Ptr {
-    e.call(0x00ee_6c70, &args![string, character, 0u32])
-        .ptr::<()>()
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ee_6c70,
+        crate::crt::unplaced_b_g5::mbschr_l(
+            e,
+            crate::word_as(string),
+            crate::word_as(character),
+            crate::word_as(0u32)
+        )
+    )
 }
 
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {

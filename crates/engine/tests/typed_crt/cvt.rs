@@ -258,6 +258,7 @@ fn fltout2() {
         cvt::fltout2(u32, u32, Ptr, Ptr, u32) -> Ptr
     ))
     .common()
+    .expect_stops(|case| case.word(1) == 4)
     .inputs(&[Input::F64, Input::Of(&[0x16, 4])])
     .float_sweep(FLOAT_SWEEP)
     .setup(|e, case| {

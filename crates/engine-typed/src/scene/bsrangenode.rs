@@ -137,7 +137,6 @@ const MAX_LABEL: u32 = 0x010c_1c3c;
 const CURRENT_LABEL: u32 = 0x010c_1c34;
 const ENABLED_LABEL: u32 = 0x0109_c7d8;
 const DASH: u32 = 0x0103_45e0;
-const STRSTR: u32 = 0x00ec_7750;
 
 // Typed from 00c45120
 // Translation incomplete: 00c45120 - the C++ exception-unwinding frame (FS:[0] chain, handler at 00f2e512, state variable) is not translated
@@ -278,7 +277,12 @@ pub fn bs_range_node_parse_name_for_ranges(e: &mut Engine, this: Ptr<BSRangeNode
     let mut rest = name.wrapping_add(length.wrapping_sub(back)).wrapping_add(1);
     let mut low = 0i32;
     let mut high = 0xffi32;
-    let dash = e.call(STRSTR, &args![rest, DASH]).u32();
+    let dash = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_7750,
+        crate::crt::unplaced_b_g5::strstr(e, Ptr::new(rest), Ptr::new(DASH))
+    )
+    .addr();
     if dash != 0 {
         if dash != rest {
             low = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_a6d3, crate::crt::str2::atol(e,crate::word_as(rest)); registers rest).i32();

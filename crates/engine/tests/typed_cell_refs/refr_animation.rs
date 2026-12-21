@@ -205,6 +205,8 @@ const CALLEES: &[(u32, Kind)] = &[
 
 /// The `typed_call!`s into families these Diffs do not name: here they go to their stand-ins.
 const BY_ADDRESS: &[u32] = &[
+    0x00ec_6e30,
+    0x00ec_7750,
     0x0040_4eb0,
     0x0040_4ee0,
     0x005d_43c0,

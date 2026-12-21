@@ -121,9 +121,6 @@ const NI_POINTER_NOT_EQUAL: u32 = 0x0063_1820;
 /// the engine map names it `NiTNewInterface<NiPointer<NiAVObject>>::Allocate`).
 const NI_POINTER_ARRAY_ALLOCATE: u32 = 0x005e_0ba0;
 
-/// CRT `memmove_s` (`00ec7ce3`, `cdecl`: destination, its size, source,
-/// count).
-const MEMMOVE_S: u32 = 0x00ec_7ce3;
 
 /// Runs `body` with a stack `NiPointer` temporary built from null
 /// (`00633c90` with 0), passing the address `00633c90` answered, then
@@ -351,7 +348,17 @@ pub fn fn_0060c3c0(
     let end = destination.wrapping_add(count.wrapping_mul(4));
     if count != 0 {
         let bytes = count.wrapping_shl(2);
-        e.call(MEMMOVE_S, &args![destination, bytes, first, bytes]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7ce3,
+            crate::crt::unplaced_b_g5::checked_move(
+                e,
+                crate::word_as(destination),
+                crate::word_as(bytes),
+                crate::word_as(first),
+                crate::word_as(bytes)
+            )
+        );
     }
     end
 }
@@ -799,7 +806,17 @@ pub fn fn_0060c290(e: &mut Engine, first: u32, last: u32, destination: u32) -> u
     let bytes = (count as u32).wrapping_shl(2);
     let start = destination.wrapping_sub(bytes);
     if count > 0 {
-        e.call(0x00ec_7ce3, &args![start, bytes, first, bytes]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7ce3,
+            crate::crt::unplaced_b_g5::checked_move(
+                e,
+                crate::word_as(start),
+                crate::word_as(bytes),
+                crate::word_as(first),
+                crate::word_as(bytes)
+            )
+        );
     }
     start
 }

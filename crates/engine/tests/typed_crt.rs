@@ -77,6 +77,10 @@ mod files;
 mod fpinit;
 #[path = "typed_crt/io2.rs"]
 mod io2;
+#[path = "typed_crt/unplaced_b_g5.rs"]
+mod unplaced_b_g5;
+#[path = "typed_crt/unplaced_b_g5_static.rs"]
+mod unplaced_b_g5_static;
 
 // Batch core-010: the formatted input and the text-to-float conversion.
 #[path = "typed_crt/scanf.rs"]
@@ -289,14 +293,25 @@ fn world(e: &mut Engine) {
         }
         ret(0)
     });
-    // `__invoke_watson`, which the invalid-parameter report ends in without a handler (it ends the
-    // process): logged instead.
-    e.register(0x00ec_7b08, |e, a| {
-        log(e, 0x7b08, a[0]);
+    // Leaf Win32 imports reached by native `__invoke_watson` (`00ec7b08`) when no invalid-parameter
+    // handler is installed, plus a default logging handler at `0126fd9c` so normal invalid-parameter
+    // tests continue to return their error code rather than terminating the process.
+    const DEFAULT_INV_HANDLER: u32 = 0x0e7e_0000;
+    e.mem.set_u32(0x0126_fd9c, DEFAULT_INV_HANDLER);
+    e.register(DEFAULT_INV_HANDLER, |e, a| {
+        log(e, 0x7c30, a[0]);
         ret(0)
     });
-    // `__strnicmp_l`: logs its first word and answers a mix of two.
-    e.register(0x00ec_7dce, |e, a| locale_stand_in(e, 0x7dce, a));
+    e.register(0x00fd_f0f0, |_, _| ret(0)); // IsDebuggerPresent
+    e.register(0x00fd_f180, |_, _| ret(0)); // SetUnhandledExceptionFilter
+    e.register(0x00fd_f17c, |_, _| ret(0)); // UnhandledExceptionFilter
+    e.register(0x00fd_f110, |_, _| ret(0xffff_ffff)); // GetCurrentProcess
+    e.register(0x00fd_f178, |e, a| {
+        log(e, 0x7b08, a[1]);
+        ret(0)
+    }); // TerminateProcess
+        // Default C locale for native `__strnicmp_l` (`00ec7dce`) and other locale-aware CRT functions.
+    c_locale(e);
     // The pointer-encoding chain's imports: with a thread block (whose cached pointers are 0) the
     // value passes unchanged; without one, `__encode_pointer` and `__decode_pointer` fall through
     // to `KERNEL32.DLL`'s, answered as the identity.

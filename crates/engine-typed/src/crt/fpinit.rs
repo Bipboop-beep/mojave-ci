@@ -19,8 +19,6 @@ use engine_core::units::crt::{set_x87_control_word, x87_control_word};
 use engine_core::x87::{x87_div, x87_load64, x87_mul, x87_set_precision_flag, x87_sub};
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
-/// `__invoke_watson` (`00ec7b08`, five words).
-const INVOKE_WATSON: u32 = 0x00ec_7b08;
 /// Where `_fpmath` keeps the `FDIV` test's answer (`_adjust_fdiv`, `0126fd94`).
 const FDIV_RESULT: u32 = 0x0126_fd94;
 /// `GetModuleHandleA` and `GetProcAddress` (import slots), and the strings `"KERNEL32"` and
@@ -101,7 +99,18 @@ pub fn setdefaultprecision(e: &mut Engine) {
         controlfp_s(e, 0u32, 0x1_0000u32, 0x3_0000u32)
     );
     if failed != 0 {
-        e.call(INVOKE_WATSON, &args![0u32, 0u32, 0u32, 0u32, 0u32]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7b08,
+            crate::crt::unplaced_b_g5::invoke_watson(
+                e,
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
+        );
     }
 }
 

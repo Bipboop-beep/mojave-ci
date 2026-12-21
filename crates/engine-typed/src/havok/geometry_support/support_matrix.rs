@@ -240,6 +240,10 @@ pub fn copies_the_three_blocks_and_starts_the_machine(
         store_vec4(e, t + 0x20 + base, vector);
         e.mem.set_u32(t + 0x50 + base, 0);
     }
-    e.call(0x00e6_79d0, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e6_79d0,
+        crate::havok::unplaced_b_g5::hull_init_tetrahedron(e, crate::word_as(this))
+    );
     e.mem.set_u32(t + 0xc, 0);
 }

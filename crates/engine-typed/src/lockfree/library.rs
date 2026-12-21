@@ -315,9 +315,6 @@ pub fn stream_write(
     done
 }
 
-/// `memmove_s` (`cdecl(dest, destsize, src, count)`).
-const MEMMOVE_S: u32 = 0x00ec_7ce3;
-
 // Typed from 0044e420
 /// `_Traits_helper::copy_s` with the secure tag (`cdecl`, five words, the tag unread):
 /// `char_traits::_Copy_s` (`0044e440`).
@@ -386,9 +383,16 @@ pub fn move_s(
     source: u32,
     count: u32,
 ) -> u32 {
-    e.call(
-        MEMMOVE_S,
-        &args![destination, destination_size, source, count],
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_7ce3,
+        crate::crt::unplaced_b_g5::checked_move(
+            e,
+            crate::word_as(destination),
+            crate::word_as(destination_size),
+            crate::word_as(source),
+            crate::word_as(count)
+        )
     );
     destination
 }
@@ -410,7 +414,17 @@ pub fn move_elements(
     let bytes = u32::from_ne_bytes(count.to_ne_bytes()) << 2;
     let end = destination.wrapping_add(bytes);
     if count > 0 {
-        e.call(MEMMOVE_S, &args![destination, bytes, first, bytes]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7ce3,
+            crate::crt::unplaced_b_g5::checked_move(
+                e,
+                crate::word_as(destination),
+                crate::word_as(bytes),
+                crate::word_as(first),
+                crate::word_as(bytes)
+            )
+        );
     }
     end
 }

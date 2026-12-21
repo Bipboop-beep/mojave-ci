@@ -106,6 +106,7 @@ mod bhkmoppbvtreeshape_dispatch {
             0x00cc_a360,
             bhkmoppbvtreeshape_dispatch::builds_the_code_and_runs_init_with_a_stack_cinfo(Ptr, u32)
         ))
+        .goes_by_address(&[MOPP_BUILD_CODE, MOPP_CONFIG_INIT])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -598,7 +599,7 @@ mod bhkmoppbvtreeshape_object {
             0x00cc_a6f0,
             bhkmoppbvtreeshape_object::bhk_mopp_bv_tree_shape_init(Ptr, u32)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00cc_9d00])
+        .goes_by_address(&[0x00c8_5750, 0x00cc_9d00, MOPP_BUILD_CODE, MOPP_CONFIG_INIT])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)

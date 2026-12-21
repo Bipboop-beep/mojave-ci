@@ -87,8 +87,6 @@ const SLOT_AS_NODE: u32 = 0xc;
 /// `InitAnimation`'s calls by address: `SetAnimation`, the model path, the log line, `strrchr`,
 /// `Animation::Update`, `operator new` and the `Animation` constructor.
 const LOG_MESSAGE: u32 = 0x005b_5e40;
-const STRRCHR: u32 = 0x00ec_6e30;
-const STRSTR: u32 = 0x00ec_7750;
 const SPRINTF: u32 = 0x00ec_623a;
 const ANIMATION_SIZE: u32 = 0x13c;
 /// The reference's slots: its biped (0x1e8), the two actor tests of the weapon step (0x218, 0x21c),
@@ -583,7 +581,12 @@ pub fn init_animation(e: &mut Engine, this: u32) {
             0x0057_15d0,
             crate::refr_3d::set_3d::tes_object_refr_get_model(e, crate::word_as(this))
         );
-        let slash = e.call(STRRCHR, &args![model, BACKSLASH]).u32();
+        let slash = (engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_6e30,
+            crate::crt::unplaced_b_g5::strrchr(e, crate::word_as(model), crate::word_as(BACKSLASH))
+        ))
+        .addr();
         if slash != 0
             && typed_call!(
                 crt::FAMILY,
@@ -1096,7 +1099,17 @@ fn actor_state(e: &mut Engine, this: u32, actor: u32, biped: u32, animation: u32
         let named = if is_actor(e, this) { this } else { 0 };
         let lily = if is_actor(e, this) && force_next_update(e, named) {
             let text = e.call(ACTOR_NAME_TEXT, &args![named]).u32();
-            e.call(STRSTR, &args![text, LILY_NAME]).u32() != 0
+            (engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_7750,
+                crate::crt::unplaced_b_g5::strstr(
+                    e,
+                    crate::word_as(text),
+                    crate::word_as(LILY_NAME)
+                )
+            ))
+            .addr()
+                != 0
         } else {
             false
         };

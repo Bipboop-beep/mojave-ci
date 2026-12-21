@@ -286,15 +286,17 @@ pub fn fn_00ec0550(e: &mut Engine, frame: Ptr, x: u32, y: u32, width: u32, heigh
     let advance = |value: u32, step: u32| x87_store32(x87_add(x87_load32(value), x87_m32(step)));
     let quad = |e: &mut Engine, at_x: u32, at_y: u32, columns: u32, rows: u32| {
         let device = e.mem.u32(frame);
-        fn_00ec0720(
-            e,
-            device,
-            x87_quiet_bits(at_x),
-            x87_quiet_bits(at_y),
-            x87_quiet_bits(width),
-            x87_quiet_bits(height),
-            columns as i32,
-            rows as i32,
+        e.call(
+            0x00ec_0720,
+            &args![
+                device,
+                x87_quiet_bits(at_x),
+                x87_quiet_bits(at_y),
+                x87_quiet_bits(width),
+                x87_quiet_bits(height),
+                columns,
+                rows
+            ],
         );
     };
     let mut row_y = x87_quiet_bits(y);

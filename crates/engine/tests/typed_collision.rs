@@ -49,6 +49,8 @@ mod pick_query;
 mod pointer_map;
 #[path = "typed_collision/union_bv.rs"]
 mod union_bv;
+#[path = "typed_collision/unplaced_b_g5.rs"]
+mod unplaced_b_g5;
 
 const VT_FN: u32 = 0x00ff_2000;
 const VT_SLOTS: u32 = 0x200;

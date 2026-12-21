@@ -236,6 +236,7 @@ fn scripts_quest_thunks() {
 fn scripts_quest_copy_templates() {
     Diff::new(entry!(0x0060_c3c0, quest::fn_0060c3c0(u32, u32, u32, u32, u32, u32) -> u32))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x00ec_7ce3])
         .inputs(&[
             Input::Of(&[0x100, 0x108, 0x110, 0x0, 0x104, 0x200]),
             Input::Of(&[0x100, 0x0, 0x10c, 0x104, 0x200]),
@@ -259,6 +260,7 @@ fn scripts_quest_copy_templates() {
         .assert_same();
     Diff::new(entry!(0x0060_c290, quest::fn_0060c290(u32, u32, u32) -> u32))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x00ec_7ce3])
         .inputs(&[
             Input::Of(&[0x1000, 0x1008, 0x1004, 0x0]),
             Input::Of(&[0x100c, 0x1000, 0x0]),
@@ -332,7 +334,7 @@ fn scripts_quest_fill_templates() {
 fn scripts_quest_copy_entries() {
     Diff::new(entry!(0x0060_c320, quest::fn_0060c320(u32, u32, u32, u32) -> u32))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[0x0065_e750, 0x0065_fe40])
+        .goes_by_address(&[0x0065_e750, 0x0065_fe40, 0x00ec_7ce3])
         .inputs(&[
             Input::Of(&[0x100, 0x108, 0x110, 0x104]),
             Input::Of(&[0x100, 0x0, 0x10c]),
@@ -349,7 +351,7 @@ fn scripts_quest_copy_entries() {
         .assert_same();
     Diff::new(entry!(0x0060_c270, quest::fn_0060c270(u32, u32, u32, u32, u32, u32) -> u32))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[0x0065_e750, 0x0065_fe40])
+        .goes_by_address(&[0x0065_e750, 0x0065_fe40, 0x00ec_7ce3])
         .inputs(&[
             Input::Of(&[0x100, 0x108, 0x110, 0x104]),
             Input::Of(&[0x100, 0x0, 0x10c]),

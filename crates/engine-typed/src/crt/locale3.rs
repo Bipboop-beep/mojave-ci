@@ -20,8 +20,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 const FREE: u32 = 0x00ec_d291;
 const MALLOC_CRT: u32 = 0x00ed_0cdf;
 const CALLOC_CRT: u32 = 0x00ed_0d24;
-/// `__invoke_watson` (`00ec7b08`, five words), cdecl.
-const INVOKE_WATSON: u32 = 0x00ec_7b08;
 /// Import slots: `GetCPInfo`, `IsValidCodePage`, `GetOEMCP`, `GetACP`, `GetLocaleInfoW`,
 /// `GetLastError`, `InterlockedDecrement` and `InterlockedIncrement`.
 const GET_CP_INFO: u32 = 0x00fd_f1d8;
@@ -515,7 +513,18 @@ fn string_field(e: &mut Engine, locale: u32, lcid: u32, field: u32, out: u32) ->
             string::strncpy_s(e, copy, size, buffer, size.wrapping_sub(1))
         );
         if failed != 0 {
-            e.call(INVOKE_WATSON, &args![0u32, 0u32, 0u32, 0u32, 0u32]);
+            engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_7b08,
+                crate::crt::unplaced_b_g5::invoke_watson(
+                    e,
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32)
+                )
+            );
         }
         if allocated {
             e.call(FREE, &args![buffer]);

@@ -27,9 +27,6 @@ use super::{locale, low_byte, low_half, mem, signed, string, text, thread_data, 
 use engine_core::x87::x87_load64;
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
-/// `__invoke_watson` (`00ec7b08`, five words; it ends the process).
-const INVOKE_WATSON: u32 = 0x00ec_7b08;
-
 /// The power-of-ten tables [`multtenpow12`] walks, `_pow10pos` (`011c2cb0`) and `_pow10neg`
 /// (`011c2e10`): twelve-byte entries, seven to a group (10^1..10^7, 10^8..10^56 by 8, 10^64..10^448
 /// by 64, 10^512..10^3584 by 512), then 10^4096; and their reciprocals. The walk starts 0x60 bytes
@@ -63,7 +60,18 @@ const ERANGE: u32 = 0x22;
 /// `__invoke_watson(0, 0, 0, 0, 0)` when a `strcpy_s` answered nonzero.
 fn watson_unless_zero(e: &mut Engine, result: u32) {
     if result != 0 {
-        e.call(INVOKE_WATSON, &args![0u32, 0u32, 0u32, 0u32, 0u32]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7b08,
+            crate::crt::unplaced_b_g5::invoke_watson(
+                e,
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
+        );
     }
 }
 

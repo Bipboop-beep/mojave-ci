@@ -49,7 +49,6 @@ const AENVPTR: u32 = 0x0126_fdac;
 const ENVIRON: u32 = 0x0126_fdc8;
 const ENV_INITIALIZED: u32 = 0x0127_1a84;
 const CALLOC_CRT: u32 = 0x00ed_0d24;
-const INVOKE_WATSON: u32 = 0x00ec_7b08;
 const FREE: u32 = 0x00ec_d291;
 
 /// `errno` set to `code`, then the invalid-parameter report with five zeros.
@@ -689,7 +688,18 @@ pub fn setenvp(e: &mut Engine) -> i32 {
                 super::string_b::strcpy_s(e, Ptr::new(copy), size, Ptr::new(p))
             );
             if copied != 0 {
-                e.call(INVOKE_WATSON, &args![0u32, 0u32, 0u32, 0u32, 0u32]);
+                engine_core::typed_call!(
+                    crate::crt::FAMILY,
+                    0x00ec_7b08,
+                    crate::crt::unplaced_b_g5::invoke_watson(
+                        e,
+                        crate::word_as(0u32),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32)
+                    )
+                );
             }
             slot = slot.wrapping_add(4);
         }

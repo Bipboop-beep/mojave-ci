@@ -1187,7 +1187,7 @@ mod edges {
             });
             vec![s]
         })
-        .goes_by_address(&[0x00ec_6130, 0x00ec_a6d3])
+        .goes_by_address(&[0x00ec_6130, 0x00ec_7750, 0x00ec_a6d3])
         .run()
         .assert_same();
     }

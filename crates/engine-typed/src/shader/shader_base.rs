@@ -2,8 +2,6 @@
 use super::FAMILY;
 use engine_core::prelude::*;
 
-const MAKEPATH_S: u32 = 0x00ec_825b;
-
 const SHADER_ROOT: u32 = 0x011f_9308;
 
 const BS_SHADER_VTABLE: u32 = 0x010b_c618;
@@ -112,9 +110,18 @@ pub fn make_path(e: &mut Engine, file: Ptr, path: Ptr) {
                 crate::word_as(file_folder)
             )
         );
-        e.call(
-            MAKEPATH_S,
-            &args![path, 0x104u32, drive, root_folder, name, extension],
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_825b,
+            crate::crt::unplaced_b_g5::makepath_s(
+                e,
+                crate::word_as(path),
+                crate::word_as(0x104u32),
+                crate::word_as(drive),
+                crate::word_as(root_folder),
+                crate::word_as(name),
+                crate::word_as(extension)
+            )
         );
     });
 }

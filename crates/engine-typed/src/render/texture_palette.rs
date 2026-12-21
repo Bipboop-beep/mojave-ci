@@ -149,7 +149,7 @@ fn release(e: &mut Engine, object: u32) {
     }
 }
 
-fn add_reference(e: &mut Engine, object: u32) {
+pub(crate) fn add_reference(e: &mut Engine, object: u32) {
     e.call(
         INTERLOCKED_INCREMENT,
         &args![object.wrapping_add(REF_COUNT)],

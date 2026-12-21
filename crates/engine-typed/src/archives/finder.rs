@@ -10,9 +10,6 @@ use crate::crt;
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// The CRT's `strstr` and `strrchr` (cdecl).
-const STRSTR: u32 = 0x00ec_7750;
-const STRRCHR: u32 = 0x00ec_6e30;
 /// `NiFilename::Splitpath` (`_splitpath_s` order: path, drive, size, directory, size, name, size,
 /// extension, size).
 const SPLITPATH: u32 = 0x00ec_7f1e;
@@ -318,8 +315,24 @@ pub fn build_file_list(e: &mut Engine, pattern: Ptr, second: u32, types: u32, li
     if pattern.is_null() || second == 0 {
         return 0;
     }
-    if e.call(STRSTR, &args![pattern, PATTERN_STAR]).u32() == 0
-        && e.call(STRSTR, &args![pattern, PATTERN_QUESTION]).u32() == 0
+    if (engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_7750,
+        crate::crt::unplaced_b_g5::strstr(e, crate::word_as(pattern), crate::word_as(PATTERN_STAR))
+    ))
+    .addr()
+        == 0
+        && (engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7750,
+            crate::crt::unplaced_b_g5::strstr(
+                e,
+                crate::word_as(pattern),
+                crate::word_as(PATTERN_QUESTION)
+            )
+        ))
+        .addr()
+            == 0
     {
         return typed_call!(
             FAMILY,
@@ -355,8 +368,26 @@ pub fn plain_file_list(e: &mut Engine, pattern: u32, second: u32, types: u32, li
         || archive_has(e, Ptr::new(pattern), types);
     if found {
         let length = typed_call!(crt::FAMILY, 0x00ec_6130, crt::string::strlen(e, second));
-        let second_slash = e.call(STRRCHR, &args![second, BACKSLASH]).u32();
-        let pattern_slash = e.call(STRRCHR, &args![pattern, BACKSLASH]).u32();
+        let second_slash = (engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_6e30,
+            crate::crt::unplaced_b_g5::strrchr(
+                e,
+                crate::word_as(second),
+                crate::word_as(BACKSLASH)
+            )
+        ))
+        .addr();
+        let pattern_slash = (engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_6e30,
+            crate::crt::unplaced_b_g5::strrchr(
+                e,
+                crate::word_as(pattern),
+                crate::word_as(BACKSLASH)
+            )
+        ))
+        .addr();
         if second_slash != 0 && pattern_slash != 0 {
             let tail = typed_call!(
                 crt::FAMILY,

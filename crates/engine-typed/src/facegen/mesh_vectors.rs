@@ -55,8 +55,6 @@ const ALLOCATE_QUADS: u32 = 0x0064_e430;
 const WORDS_BASE: u32 = 0x00ad_33c0;
 /// The length error of the triples, pairs and quads (no words; it throws in the game).
 const LENGTH_ERROR: u32 = 0x0065_f640;
-/// `memmove_s` (`cdecl`: the destination, its size, the source, the count).
-const MEMMOVE_S: u32 = 0x00ec_7ce3;
 /// `std::bad_alloc` for a words count whose bytes overflow: the exception base's constructor
 /// (`thiscall`: the address of the message pointer), the vtable it then gets and the throw
 /// information; `_CxxThrowException` (the object and the throw information).
@@ -252,7 +250,17 @@ fn memmove_words(e: &mut Engine, first: u32, last: u32, destination: u32, positi
     let count = (last.wrapping_sub(first) as i32) >> 2;
     if (positive && count > 0) || (!positive && count != 0) {
         let bytes = (count as u32) << 2;
-        e.call(MEMMOVE_S, &args![destination, bytes, first, bytes]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7ce3,
+            crate::crt::unplaced_b_g5::checked_move(
+                e,
+                crate::word_as(destination),
+                crate::word_as(bytes),
+                crate::word_as(first),
+                crate::word_as(bytes)
+            )
+        );
     }
     count
 }

@@ -563,7 +563,6 @@ pub(super) fn setup_bv(e: &mut Engine) {
     e.mem.set_u32(loaders + 4, 1);
     e.mem.set_u32(loaders + 8, loader_buckets);
     e.mem.set_u32(0x011f_4784, loaders);
-    e.register(0x00e9_8aa0, logged::<0x2f>);
     e.register(0x00a8_1020, logged::<0x24>);
     e.register(0x00a8_1050, logged::<0x26>);
     e.register(0x00ff_5020, logged::<0x2a>);

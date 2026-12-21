@@ -59,6 +59,8 @@ use std::cell::Cell;
 mod callbacks;
 #[path = "typed_havok/deletion.rs"]
 mod deletion;
+#[path = "typed_havok/unplaced_b_g5.rs"]
+mod unplaced_b_g5;
 
 const VT_FN: u32 = 0x00ff_2000;
 

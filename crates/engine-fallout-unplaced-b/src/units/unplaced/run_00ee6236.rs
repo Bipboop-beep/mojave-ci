@@ -387,7 +387,8 @@ pub fn mbsnbicoll_l(e: &mut Engine, first: Ptr, second: Ptr, count: u32, locale:
         }
         let mbcinfo = e.mem.u32(update + LOCALE_UPDATE_MBCINFO);
         let result = if e.mem.u32(mbcinfo + 8) == 0 {
-            strnicoll_l(e, first, second, count, locale)
+            e.call(0x00ee_682a, &args![first, second, count, locale])
+                .i32()
         } else {
             let name = e.mem.u32(mbcinfo + 0xc);
             let code_page = e.mem.u32(mbcinfo + 4);
@@ -862,9 +863,21 @@ pub fn crt_compare_string_a(
 ) -> i32 {
     e.with_stack(LOCALE_UPDATE_SIZE, |e, update| {
         e.call(LOCALE_UPDATE, &args![update, locale_info]);
-        let result = crt_compare_string_a_stat(
-            e, update, string1, locale, flags, count1, string2, count2, code_page,
-        );
+        let result = e
+            .call(
+                0x00ee_6478,
+                &args![
+                    update,
+                    string1,
+                    locale,
+                    flags,
+                    count1 as u32,
+                    string2,
+                    count2 as u32,
+                    code_page
+                ],
+            )
+            .i32();
         end_locale_update(e, update.addr());
         result
     })
@@ -985,7 +998,7 @@ pub fn wtomb_environ(e: &mut Engine) -> i32 {
                 e.call(FREE, &args![block]);
                 return -1;
             }
-            if crtsetenv(e, entry, 0) < 0 && e.mem.u32(entry.addr()) != 0 {
+            if e.call(0x00ee_69d0, &args![entry, 0u32]).i32() < 0 && e.mem.u32(entry.addr()) != 0 {
                 let block = e.mem.u32(entry.addr());
                 e.call(FREE, &args![block]);
                 e.mem.set_u32(entry.addr(), 0);
@@ -1039,12 +1052,14 @@ pub fn crtsetenv(e: &mut Engine, option: Ptr, primary: u32) -> i32 {
     let remove = e.mem.u8(equal.wrapping_add(1)) == 0;
     let mut environment = e.mem.u32(ENVIRON);
     if environment == e.mem.u32(INITIAL_ENVIRON) {
-        environment = copy_environ(e, Ptr::new(environment)).addr();
+        environment = e
+            .call(0x00ee_6976, &args![Ptr::<()>::new(environment)])
+            .u32();
         e.mem.set_u32(ENVIRON, environment);
     }
     if environment == 0 {
         if primary != 0 && e.mem.u32(WIDE_ENVIRON) != 0 {
-            if wtomb_environ(e) != 0 {
+            if e.call(0x00ee_63c3, &args![]).i32() != 0 {
                 return setenv_invalid(e);
             }
         } else {
@@ -1071,7 +1086,12 @@ pub fn crtsetenv(e: &mut Engine, option: Ptr, primary: u32) -> i32 {
     if environment == 0 {
         return -1;
     }
-    let mut index = findenv(e, equal.wrapping_sub(string), Ptr::new(string));
+    let mut index = e
+        .call(
+            0x00ee_6924,
+            &args![equal.wrapping_sub(string), Ptr::<()>::new(string)],
+        )
+        .i32();
     if index >= 0 && e.mem.u32(environment) != 0 {
         let mut slot = environment.wrapping_add((index as u32).wrapping_mul(4));
         let old = e.mem.u32(slot);

@@ -68,8 +68,6 @@ const FILE_WRITE_FUNCTION: u32 = 0x0c;
 const FILE_OPENED: u32 = 0x2c;
 const FILE_SLOT_REWIND: u32 = 0x20;
 const FILE_SLOT_SIZE: u32 = 0x28;
-const STRRCHR: u32 = 0x00ec_6e30;
-const STRSTR: u32 = 0x00ec_7750;
 const MASTER_MENU_FILE: u32 = 0x0109_54e4;
 const FILE_SEPARATOR: u32 = 0x0109_54dc;
 const XML_EXTENSION: u32 = 0x0109_54d4;
@@ -500,7 +498,12 @@ pub fn clear(e: &mut Engine) {
 
 // Typed from 00a1c970
 pub fn strip_file_name(e: &mut Engine, path: Ptr) -> Ptr {
-    let slash = e.call(STRRCHR, &args![path, 0x5cu32]).u32();
+    let slash = (engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_6e30,
+        crate::crt::unplaced_b_g5::strrchr(e, crate::word_as(path), crate::word_as(0x5cu32))
+    ))
+    .addr();
     if slash != 0 {
         Ptr::new(slash + 1)
     } else {
@@ -593,7 +596,12 @@ pub fn read_master(e: &mut Engine) -> i32 {
     let read = file_transfer(e, file, FILE_READ_FUNCTION, buffer, size);
     delete_file(e, file);
     let mut text = buffer;
-    let mut separator = e.call(STRSTR, &args![text, FILE_SEPARATOR]).u32();
+    let mut separator = (engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_7750,
+        crate::crt::unplaced_b_g5::strstr(e, crate::word_as(text), crate::word_as(FILE_SEPARATOR))
+    ))
+    .addr();
     let name_size = 0x100u32;
     while separator != 0 {
         e.with_stack(name_size, |e, name| {
@@ -602,7 +610,16 @@ pub fn read_master(e: &mut Engine) -> i32 {
                 0x00ec_61c0,
                 crate::crt::mem::memset(e, crate::word_as(name), 0, crate::word_as(name_size))
             );
-            let mut start = e.call(STRSTR, &args![text, XML_EXTENSION]).u32();
+            let mut start = (engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_7750,
+                crate::crt::unplaced_b_g5::strstr(
+                    e,
+                    crate::word_as(text),
+                    crate::word_as(XML_EXTENSION)
+                )
+            ))
+            .addr();
             let end = start.wrapping_add(4);
             loop {
                 start = start.wrapping_sub(1);
@@ -647,7 +664,16 @@ pub fn read_master(e: &mut Engine) -> i32 {
         if (i32::from_ne_bytes(text.wrapping_sub(buffer).to_ne_bytes()))
             < i32::from_ne_bytes(read.to_ne_bytes())
         {
-            separator = e.call(STRSTR, &args![text, FILE_SEPARATOR]).u32();
+            separator = (engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_7750,
+                crate::crt::unplaced_b_g5::strstr(
+                    e,
+                    crate::word_as(text),
+                    crate::word_as(FILE_SEPARATOR)
+                )
+            ))
+            .addr();
         }
     }
     super::tile::deallocate(e, buffer);

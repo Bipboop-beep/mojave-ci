@@ -85,7 +85,6 @@ const FSEEK: u32 = 0x00ec_b65a;
 const STRLEN: u32 = 0x00ec_6130;
 const MEMCPY: u32 = 0x00ec_44d0;
 const MEMSET: u32 = 0x00ec_61c0;
-const MEMMOVE_S: u32 = 0x00ec_7ce3;
 const STRCHR: u32 = 0x00ec_7690;
 const SPRINTF: u32 = 0x00ec_623a;
 const FTOL2: u32 = 0x00ec_62c0;
@@ -1021,7 +1020,17 @@ pub fn fn_00ac61c0(
 ) -> u32 {
     let count = last.wrapping_sub(first);
     if count != 0 {
-        e.call(MEMMOVE_S, &args![destination, count, first, count]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7ce3,
+            crate::crt::unplaced_b_g5::checked_move(
+                e,
+                crate::word_as(destination),
+                crate::word_as(count),
+                crate::word_as(first),
+                crate::word_as(count)
+            )
+        );
     }
     destination.wrapping_add(count)
 }

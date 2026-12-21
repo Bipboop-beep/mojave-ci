@@ -7,6 +7,7 @@ use engine_typed::nimain::{bs_stream, NIMAIN};
 use engine_typed::havok::blend_controller::NiTLargeArray;
 fn stream(diff: Diff) -> Diff {
     diff.family_with_doubles(&NIMAIN).goes_by_address(&[
+        0x00ec_6e30,
         0x0040_5430,
         0x0065_32c0,
         0x0066_b0d0,

@@ -636,8 +636,15 @@ pub fn refresh_locomotion(e: &mut Engine, this: Ptr, force: u8) {
             0x0043_b1b0,
             crate::dispatch::forward::modelloader_forward(e, crate::word_as(holder))
         );
-        let contains =
-            |e: &mut Engine, piece: u32| e.call(0x00ec_7750, &args![name, piece]).u32() != 0;
+        let contains = |e: &mut Engine, piece: u32| {
+            (engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_7750,
+                crate::crt::unplaced_b_g5::strstr(e, crate::word_as(name), crate::word_as(piece))
+            ))
+            .addr()
+                != 0
+        };
         has_hurt |= contains(e, HURT);
         has_toddler |= contains(e, TODDLER);
         has_child |= contains(e, CHILD);

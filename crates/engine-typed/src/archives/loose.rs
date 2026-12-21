@@ -129,7 +129,12 @@ pub fn add_loose_files(e: &mut Engine, pattern: u32, path: u32, list: u32) {
             return;
         }
         let mut prefix = strlen(e, path);
-        let last = e.call(0x00ec_6e30, &args![path, 0x5cu32]).u32();
+        let last = (engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_6e30,
+            crate::crt::unplaced_b_g5::strrchr(e, crate::word_as(path), crate::word_as(0x5cu32))
+        ))
+        .addr();
         if last != 0 {
             prefix = prefix.wrapping_sub(strlen(e, last.wrapping_add(1)));
         }
@@ -143,7 +148,16 @@ pub fn add_loose_files(e: &mut Engine, pattern: u32, path: u32, list: u32) {
                 crt::mem::memcpy(e, block, path, prefix)
             );
             e.mem.set_u8(block.wrapping_add(prefix), 0);
-            let slash = e.call(0x00ec_6e30, &args![block, 0x5cu32]).u32();
+            let slash = (engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_6e30,
+                crate::crt::unplaced_b_g5::strrchr(
+                    e,
+                    crate::word_as(block),
+                    crate::word_as(0x5cu32)
+                )
+            ))
+            .addr();
             if slash != 0 {
                 let after = slash.wrapping_add(1);
                 strcpy_s(e, after, size.wrapping_sub(after.wrapping_sub(block)), name);

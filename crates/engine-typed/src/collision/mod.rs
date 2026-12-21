@@ -59,6 +59,7 @@ pub mod primitives;
 mod query_helpers;
 pub mod sphere_bv;
 pub mod union_bv;
+pub mod unplaced_b_g5;
 
 /// This family's bit: what each `typed_call!` of it names.
 pub const FAMILY: FamilyId = FamilyId::new(21);
@@ -109,5 +110,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     out.extend(obb_box::funcs());
     out.extend(obb_node::funcs());
     out.extend(obb_leaf::funcs());
+    out.extend(unplaced_b_g5::funcs());
     out
 }

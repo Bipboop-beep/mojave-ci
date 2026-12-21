@@ -190,10 +190,6 @@ const FRAME_BELOW_EBP: u32 = 0x2114;
 
 const NAME_BUFFER_SIZE: u32 = 0x104;
 
-const STRSTR: u32 = 0x00ec_7750;
-
-const STRRCHR: u32 = 0x00ec_6e30;
-
 const TLS_CURRENT_LINE: u32 = 0x2b4;
 
 const XENON_NAME: u32 = 0x0106_f490;
@@ -3833,7 +3829,12 @@ pub fn parse_file(e: &mut Engine, path: Ptr, buffer: Ptr, length: u32) -> Ptr<Bu
 // Typed from 00a02d40
 pub fn insert_included_files(e: &mut Engine, xml: Ptr<XmlStorage>) -> bool {
     let old_text = e.get(xml, XmlStorage::pXMLData).addr();
-    let mut include = e.call(STRSTR, &args![old_text, INCLUDE_TAG]).u32();
+    let mut include = (engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_7750,
+        crate::crt::unplaced_b_g5::strstr(e, crate::word_as(old_text), crate::word_as(INCLUDE_TAG))
+    ))
+    .addr();
     if include == 0 {
         return false;
     }
@@ -3863,7 +3864,7 @@ pub fn insert_included_files(e: &mut Engine, xml: Ptr<XmlStorage>) -> bool {
                     super::tile::deallocate(e, prefab.addr());
                 }
                 let after_tag = include + tag_length;
-                let next = e.call(STRSTR, &args![after_tag, INCLUDE_TAG]).u32();
+                let next = (engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_7750, crate::crt::unplaced_b_g5::strstr(e, crate::word_as(after_tag), crate::word_as(INCLUDE_TAG)))).addr();
                 typed_call!(crate::crt::FAMILY, 0x00ec_61c0, crate::crt::mem::memset(e, crate::word_as(buffer), 0, crate::word_as(size)));
                 if next != 0 {
                     let between = next - after_tag;
@@ -4743,7 +4744,16 @@ pub fn get_texture_atlas_info(
         {
             return;
         }
-        let last_slash = e.call(STRRCHR, &args![subtexture, 0x5cu32]).u32();
+        let last_slash = (engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_6e30,
+            crate::crt::unplaced_b_g5::strrchr(
+                e,
+                crate::word_as(subtexture),
+                crate::word_as(0x5cu32)
+            )
+        ))
+        .addr();
         let mut found_subtexture = false;
         let mut found_atlas = false;
         typed_call!(

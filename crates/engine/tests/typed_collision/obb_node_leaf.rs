@@ -20,7 +20,6 @@ const FAKE_CB_A: u32 = 0x00fa_5020;
 const FAKE_CB_B: u32 = 0x00fa_5024;
 const MATRIX_EIGEN: u32 = 0x00a5_9980;
 const RAY_HITS_TRIANGLE: u32 = 0x00ea_db90;
-const SET_RECORD: u32 = 0x00e9_8aa0;
 
 fn make_owner(e: &mut Engine) -> u32 {
     let owner = e.mem.alloc(0xa0);
@@ -730,9 +729,15 @@ fn obb_leaf_triangle_contacts_and_queries() {
             1u32.into_ret()
         });
         let record = e.mem.alloc(0x44);
-        e.register(SET_RECORD, |e, a| {
-            e.mem.set_u32(a[0], a[1]);
-            Ret::default()
+        e.register(0x00fd_f1c0, |e, a| {
+            let v = e.mem.u32(a[0]).wrapping_add(1);
+            e.mem.set_u32(a[0], v);
+            v.into_ret()
+        });
+        e.register(0x00fd_f1c4, |e, a| {
+            let v = e.mem.u32(a[0]).wrapping_sub(1);
+            e.mem.set_u32(a[0], v);
+            v.into_ret()
         });
         let own = make_owner(e);
         let leaf = make_node(e, FAKE_IS_LEAF, [0.0; 3], [0.0; 3]);

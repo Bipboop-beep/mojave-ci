@@ -24,9 +24,6 @@ const FILE_TIME_TO_LOCAL_FILE_TIME: u32 = 0x00fd_f09c;
 const FILE_TIME_TO_SYSTEM_TIME: u32 = 0x00fd_f098;
 const GET_CURRENT_DIRECTORY_A: u32 = 0x00fd_f0c0;
 const GET_LAST_ERROR: u32 = 0x00fd_f094;
-/// `strpbrk` (`00ecbf20`), `strrchr` (`00ec6e30`), `_mbsicmp` (`00ec858a`), `__calloc_crt`
-/// (`00ed0d24`) and `free` (`00ecd291`, overridable), cdecl.
-const STRRCHR: u32 = 0x00ec_6e30;
 const CALLOC_CRT: u32 = 0x00ed_0d24;
 const FREE: u32 = 0x00ec_d291;
 /// `"?*"`, `"./\"` and the four extensions `__dtoxmode` marks executable (`.exe`, `.cmd`, `.bat`,
@@ -353,7 +350,12 @@ pub fn mbsrchr_l(e: &mut Engine, string: Ptr, c: u32, locale: u32) -> Ptr {
         }
         let mbc = mbcinfo(e, update);
         if e.mem.u32(mbc.wrapping_add(MBC_IS_MULTIBYTE)) == 0 {
-            let found = e.call(STRRCHR, &args![at, c]).u32();
+            let found = (engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_6e30,
+                crate::crt::unplaced_b_g5::strrchr(e, crate::word_as(at), crate::word_as(c))
+            ))
+            .addr();
             release(e, update);
             return Ptr::new(found);
         }

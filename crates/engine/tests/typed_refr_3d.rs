@@ -935,6 +935,7 @@ impl ReferenceDiff for Diff {
                 0x00a5_bdd0,
                 0x00b5_b1c0,
                 0x00ec_6054,
+                0x00ec_7750,
             ])
     }
 }

@@ -28,10 +28,6 @@ const MATRIX_RESULT: u32 = 0x0126_f6d0;
 const STAGE_COUNT: u32 = 0x011b_f558;
 /// The maximum anisotropy an anisotropic stage sets (`011a9608`).
 const MAX_ANISOTROPY: u32 = 0x011a_9608;
-/// `00e7df90` (unnamed; `thiscall`-less, two words: the mode and the matrix; a bool): builds the
-/// texture matrix of a transform mode into [`MATRIX_RESULT`]. Called by address: the exe calls it from
-/// [`send_transform`] only for a stage with a transform mode.
-const BUILD_MATRIX: u32 = 0x00e7_df90;
 /// The texture manager (renderer +0x8c4) and its lookup (slot 0xc, [`texture_data`]).
 const SLOT_TEXTURE_LOOKUP: u32 = 0xc;
 const TEXTURE_DATA: u32 = 0x00e9_0b10;
@@ -43,7 +39,6 @@ const SLOT_RENDERER_FLAGS: u32 = 0xa0;
 /// the manager's renderer).
 const TEXTURE_RENDERER: u32 = 0x011f_4748;
 const SOURCE_KIND: u32 = 0x011f_444c;
-const MAKE_RENDERER_DATA: u32 = 0x00e6_8ef0;
 /// The texture data's slots: the levels (0x98), the Direct3D texture (0x9c), the render target or
 /// other surface (0xa4, else 0xac), the source texture data (0xa8) and its reload (0xb4).
 const SLOT_LEVELS: u32 = 0x98;
@@ -239,7 +234,15 @@ pub fn send_transform(e: &mut Engine, this: Ptr<TextureStage>) {
         }
         _ => return,
     };
-    if e.call(BUILD_MATRIX, &args![mode, matrix]).bool() {
+    if engine_core::typed_call!(
+        crate::render::FAMILY,
+        0x00e7_df90,
+        crate::render::unplaced_b_g5::build_texture_transform_matrix(
+            e,
+            crate::word_as(mode),
+            crate::word_as(matrix)
+        )
+    ) {
         set_transform(e, stage, MATRIX_RESULT);
     }
 }
@@ -294,7 +297,16 @@ fn renderer_data(e: &mut Engine, this: Ptr, texture: u32, made: u32) -> u32 {
             return 0;
         }
         let renderer = e.mem.u32(this.addr().wrapping_add(0xc));
-        data = e.call(MAKE_RENDERER_DATA, &args![source, renderer]).u32();
+        data = (engine_core::typed_call!(
+            crate::render::FAMILY,
+            0x00e6_8ef0,
+            crate::render::unplaced_b_g5::source_texture_create_data(
+                e,
+                crate::word_as(source),
+                crate::word_as(renderer)
+            )
+        ))
+        .addr();
         e.mem.set_u8(made, 1);
     }
     engine_core::sync_direct::leave_critical_section(e, lock);

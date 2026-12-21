@@ -4958,7 +4958,6 @@ pub fn create_skeleton_pose(e: &mut Engine, this: Ptr) {
 pub fn initialize_controller(e: &mut Engine, this: Ptr, node: u32, name: u32) {
     const COLLISION_CAST_TYPE: u32 = 0x0126_83c8;
     const HEAD_BONE_NAME: u32 = 0x0101_f604;
-    const STRING_SEARCH: u32 = 0x00ec_7750;
     let base = this.addr();
 
     let previous = e.mem.u32(base + 0x2a0);
@@ -5095,8 +5094,7 @@ pub fn initialize_controller(e: &mut Engine, this: Ptr, node: u32, name: u32) {
                     let bones = e.mem.u32(skeleton + 0x18);
                     let bone_name =
                         e.mem.u32(bones.wrapping_add(index.wrapping_mul(8))) & 0xffff_fffe;
-                    if e.call(STRING_SEARCH, &args![bone_name, HEAD_BONE_NAME])
-                        .u32()
+                    if (engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_7750, crate::crt::unplaced_b_g5::strstr(e, crate::word_as(bone_name), crate::word_as(HEAD_BONE_NAME)))).addr()
                         != 0
                     {
                         e.mem.set_u32(base + 0x2b8, index);

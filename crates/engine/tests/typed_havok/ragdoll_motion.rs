@@ -384,6 +384,7 @@ const MOTION_CALLS: &[u32] = &[
     0x00ec_61c0,
     0x00ec_62f6,
     0x00ec_7230,
+    0x00ec_7750,
 ];
 
 fn ragdoll_handler(e: &mut Engine, a: &[u32]) -> Option<u32> {

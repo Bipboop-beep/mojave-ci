@@ -57,7 +57,6 @@ const VTABLE_BASE: u32 = 0x0101_d8e8;
 const VTABLE_MULTIPLE: u32 = 0x0101_d908;
 
 const NI_POINTER_RELEASE: u32 = 0x0045_cec0;
-const STRRCHR: u32 = 0x00ec_6e30;
 const STRICMP: u32 = 0x0040_4dc0;
 const MODEL_LOADER: u32 = 0x011c_3b3c;
 const SUFFIX_KIND_5: u32 = 0x0101_d92c;
@@ -486,7 +485,12 @@ pub fn multiple_corresponding_sequence(e: &mut Engine, this: Ptr, sequence: Ptr,
     let list = e.mem.u32(this.addr() + HELD);
     let mut position = ni_pointer_get(e, list);
     let full_name = object_name(e, sequence.addr());
-    let file_name = e.call(STRRCHR, &args![full_name, 0x5cu32]).u32();
+    let file_name = (engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_6e30,
+        crate::crt::unplaced_b_g5::strrchr(e, crate::word_as(full_name), crate::word_as(0x5cu32))
+    ))
+    .addr();
     if file_name == 0 {
         return Ptr::NULL;
     }
@@ -563,7 +567,16 @@ pub fn multiple_corresponding_sequence(e: &mut Engine, this: Ptr, sequence: Ptr,
             );
             let candidate = e.mem.u32(item);
             let candidate_path = object_name(e, candidate);
-            let candidate_name = e.call(STRRCHR, &args![candidate_path, 0x5cu32]).u32();
+            let candidate_name = (engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_6e30,
+                crate::crt::unplaced_b_g5::strrchr(
+                    e,
+                    crate::word_as(candidate_path),
+                    crate::word_as(0x5cu32)
+                )
+            ))
+            .addr();
             if candidate_name != 0 && e.call(STRICMP, &args![candidate_name, wanted]).i32() == 0 {
                 return Ptr::new(candidate);
             }

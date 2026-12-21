@@ -28,7 +28,14 @@ pub fn fn_00571760(e: &mut Engine, this: Ptr, item: u32) {
         return;
     }
     let name = e.call(0x0055_d520, &args![me]).u32();
-    if e.call(0x00ec_7750, &args![name, 0x0102_fdc8u32]).u32() != 0 {
+    if (engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_7750,
+        crate::crt::unplaced_b_g5::strstr(e, crate::word_as(name), crate::word_as(0x0102_fdc8u32))
+    ))
+    .addr()
+        != 0
+    {
         e.call(0x005b_5e40, &args![0x0103_0e38u32]);
     }
     let mut has_effect = false;

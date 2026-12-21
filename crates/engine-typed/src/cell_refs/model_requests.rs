@@ -523,7 +523,6 @@ const SOURCE_TYPE: u32 = 0x0118_31e8;
 const SPECIAL_ANIMS_DIRECTORY: u32 = 0x0101_6f0c;
 const SPECIAL_REFERENCE: u32 = 0x011d_ea3c;
 
-const STRSTR: u32 = 0x00ec_7750;
 const TASKS_DATA_HANDLER: u32 = 0x011c_3f2c;
 const TASKS_LOADER: u32 = 0x011c_3b3c;
 const TASKS_MODEL_LOADER_SOURCE: u32 = 0x0101_6840;
@@ -2237,7 +2236,18 @@ pub(crate) fn queued_texture_run_in_context(e: &mut Engine, this: Ptr<QueuedText
                 e.inline_helper().call(0x0043_c3f0, &parameters);
             };
         }
-        if e.call(STRSTR, &args![name, ENVIRONMENT_MAP_SUFFIX]).u32() != 0 {
+        if (engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7750,
+            crate::crt::unplaced_b_g5::strstr(
+                e,
+                crate::word_as(name),
+                crate::word_as(ENVIRONMENT_MAP_SUFFIX)
+            )
+        ))
+        .addr()
+            != 0
+        {
             let setting = engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0043_c4b0,

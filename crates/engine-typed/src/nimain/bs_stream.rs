@@ -35,7 +35,6 @@ const BS_NODE_REFERENCES_SIZE: u32 = 0x18;
 const NODE_REFERENCES_ARRAY_VTABLE: u32 = 0x0106_9d84;
 const NODE_REFERENCES_ARRAY_BASE_VTABLE: u32 = 0x0106_9d7c;
 const LOADER_MAP: u32 = 0x011f_4784;
-const STRRCHR: u32 = 0x00ec_6e30;
 const GET_PRIVATE_PROFILE_STRING: u32 = 0x00fd_f164;
 const BACKSLASH_STRING: u32 = 0x0101_3444;
 const LOADERS_INI: u32 = 0x010c_1488;
@@ -828,9 +827,36 @@ pub fn texture_path(e: &mut Engine, out: u32, path: u32, suffix: u32) {
             crt::string_b::strcpy_s(e, Ptr::new(copy), 0x104, Ptr::new(path))
         );
         e.mem.set_u8(out, 0);
-        let dot = e.call(STRRCHR, &args![copy, u32::from(b'.')]).u32();
-        let slash = e.call(STRRCHR, &args![copy, u32::from(b'\\')]).u32();
-        let mut underscore = e.call(STRRCHR, &args![copy, u32::from(b'_')]).u32();
+        let dot = (engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_6e30,
+            crate::crt::unplaced_b_g5::strrchr(
+                e,
+                crate::word_as(copy),
+                crate::word_as(u32::from(b'.'))
+            )
+        ))
+        .addr();
+        let slash = (engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_6e30,
+            crate::crt::unplaced_b_g5::strrchr(
+                e,
+                crate::word_as(copy),
+                crate::word_as(u32::from(b'\\'))
+            )
+        ))
+        .addr();
+        let mut underscore = (engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_6e30,
+            crate::crt::unplaced_b_g5::strrchr(
+                e,
+                crate::word_as(copy),
+                crate::word_as(u32::from(b'_'))
+            )
+        ))
+        .addr();
         if slash != 0 && underscore != 0 && underscore < slash {
             underscore = 0;
         }

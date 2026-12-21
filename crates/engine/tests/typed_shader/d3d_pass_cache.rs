@@ -755,6 +755,7 @@ fn d3d_program_cache_containers_and_io() {
     .goes_by_address(&[
         0x00ee_8d20,
         0x00ec_65a6,
+        0x00ec_6e30,
         0x00aa_2a00,
         0x00aa_1ab0,
         0x00aa_1a20,

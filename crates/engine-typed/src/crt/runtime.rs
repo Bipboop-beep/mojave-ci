@@ -32,7 +32,6 @@ const ONEXIT_END: u32 = 0x0127_1a88;
 /// The encoded handler `_set_invalid_parameter_handler` stores and `__invoke_watson`
 /// (`00ec7b08`, it ends the process).
 const INVALID_PARAMETER_HANDLER: u32 = 0x0126_fd9c;
-const INVOKE_WATSON: u32 = 0x00ec_7b08;
 
 /// The static `_doserrno` for a thread without a CRT data block, and the `errtable` of (Windows
 /// error, `errno`) pairs (45 of them).
@@ -189,9 +188,17 @@ pub fn fn_00ec7c30(
         return;
     }
     typed_call!(FAMILY, 0x00ed_5bae, super::glue::clear_watson_word(e, 2u32));
-    e.call(
-        INVOKE_WATSON,
-        &args![expression, function, file, line, reserved],
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_7b08,
+        crate::crt::unplaced_b_g5::invoke_watson(
+            e,
+            crate::word_as(expression),
+            crate::word_as(function),
+            crate::word_as(file),
+            crate::word_as(line),
+            crate::word_as(reserved)
+        )
     );
 }
 
