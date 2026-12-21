@@ -327,18 +327,18 @@ fn reference_form_id(e: &mut Engine, reference: u32) -> u32 {
 /// `n` (`u16`), 12 bytes each if `0049ec60` is non-zero, 16 if `004a8050`,
 /// 12 if `004a8030`, 8 if `004a8070`.
 fn geometry_memory_estimate(e: &mut Engine, data: Ptr) -> u32 {
-    let count = e.call(0x004a_8090, &engine_core::args![data]).u32() & 0xffff;
+    let count = e.call(0x004a_8090, &args![data]).u32() & 0xffff;
     let mut total = 0u32;
     if e.call(0x0049_ec60, &args![data]).u32() != 0 {
         total = total.wrapping_add(count.wrapping_mul(12));
     }
-    if e.call(0x004a_8050, &engine_core::args![data]).u32() != 0 {
+    if e.call(0x004a_8050, &args![data]).u32() != 0 {
         total = total.wrapping_add(count << 4);
     }
-    if e.call(0x004a_8030, &engine_core::args![data]).u32() != 0 {
+    if e.call(0x004a_8030, &args![data]).u32() != 0 {
         total = total.wrapping_add(count.wrapping_mul(12));
     }
-    if e.call(0x004a_8070, &engine_core::args![data]).u32() != 0 {
+    if e.call(0x004a_8070, &args![data]).u32() != 0 {
         total = total.wrapping_add(count.wrapping_mul(8));
     }
     total
@@ -390,7 +390,7 @@ pub fn bgs_scene_info_scalar_deleting_destructor(
     this: Ptr<BGSSceneInfo>,
     flags: u32,
 ) -> Ptr<BGSSceneInfo> {
-    e.call(0x004a_7cd0, &engine_core::args![this]);
+    e.call(0x004a_7cd0, &args![this]);
     delete_if_flagged(e, this.cast(), flags);
     this
 }
@@ -434,40 +434,44 @@ pub fn fn_004a7d20(e: &mut Engine, this: Ptr<BGSSceneInfo>, cell: u32) {
     let holder = e.call(0x0070_ec90, &args![tes]).u32();
     let cell_list = e.call(0x005a_8080, &args![holder]).u32();
 
-    let cell_map = Ptr::<NiTMap>::new(e.mem.alloc(0x10));
-    e.call(
-        0x004a_9600,
-        &engine_core::args![cell_map, TEMPORARY_MAP_BUCKETS],
-    );
-    let reference_map = e.mem.alloc(0x10);
-    e.call(
-        REFERENCE_FLAG_MAP_CONSTRUCT,
-        &args![reference_map, TEMPORARY_MAP_BUCKETS],
-    );
-    let flag = e.mem.alloc(4);
+    // The exe's frame from `ebp-0x48`: the found flag at `ebp-0x45`, the
+    // cell map at `ebp-0x38`, the reference map at `ebp-0x20`.
+    e.with_stack(0x38, |e, frame| {
+        let flag = frame.addr() + 3;
+        let cell_map = Ptr::<NiTMap>::new(frame.addr() + 0x10);
+        e.call(0x004a_9600, &args![cell_map, TEMPORARY_MAP_BUCKETS]);
+        let reference_map = frame.addr() + 0x28;
+        e.call(
+            REFERENCE_FLAG_MAP_CONSTRUCT,
+            &args![reference_map, TEMPORARY_MAP_BUCKETS],
+        );
 
-    let mut node = pointer_in_slot(e, Ptr::new(cell_list));
-    while node != 0 {
-        let next = e.call(LIST_NEXT_NODE, &args![cell_list, node]).u32();
-        let slot = e.call(LIST_ELEMENT_SLOT, &args![cell_list, node]).u32();
-        let owner = e.mem.u32(slot);
-        if owner != 0 {
-            let owner_list = owner + 0x24;
-            let mut inner = pointer_in_slot(e, Ptr::new(owner_list));
-            while inner != 0 {
-                let inner_next = e.call(LIST_NEXT_NODE, &args![owner_list, inner]).u32();
-                let slot = e.call(LIST_ELEMENT_SLOT, &args![owner_list, inner]).u32();
-                let reference = e.mem.u32(slot);
+        let mut node = pointer_in_slot(e, Ptr::new(cell_list));
+        while node != 0 {
+            let next = e.call(LIST_NEXT_NODE, &args![cell_list, node]).u32();
+            let slot = e.call(LIST_ELEMENT_SLOT, &args![cell_list, node]).u32();
+            let owner = e.mem.u32(slot);
+            if owner != 0 {
+                let owner_list = owner + 0x24;
+                let mut inner = pointer_in_slot(e, Ptr::new(owner_list));
+                while inner != 0 {
+                    let inner_next = e.call(LIST_NEXT_NODE, &args![owner_list, inner]).u32();
+                    let slot = e.call(LIST_ELEMENT_SLOT, &args![owner_list, inner]).u32();
+                    let reference = e.mem.u32(slot);
 
-                let parent = e.call(0x008d_6f30, &args![reference]).u32();
-                e.call(MAP_GET_AT, &args![cell_map, parent, flag]);
-                let seen = e
-                    .call(MAP_GET_AT, &args![reference_map, reference, flag])
-                    .bool();
-                if !seen && e.call(0x008d_6f30, &args![reference]).u32() == cell {
-                    let count = e.mem.u32(this.addr() + 0x24).wrapping_add(1);
-                    e.mem.set_u32(this.addr() + 0x24, count);
-                    e.call(MAP_SET_AT, &args![reference_map, reference, 1u32]);
+                    let parent = e.call(0x008d_6f30, &args![reference]).u32();
+                    e.call(MAP_GET_AT, &args![cell_map, parent, flag]);
+                    let seen = e
+                        .call(MAP_GET_AT, &args![reference_map, reference, flag])
+                        .bool();
+                    if !seen && e.call(0x008d_6f30, &args![reference]).u32() == cell {
+                        let count = e.mem.u32(this.addr() + 0x24).wrapping_add(1);
+                        e.mem.set_u32(this.addr() + 0x24, count);
+                        e.call(MAP_SET_AT, &args![reference_map, reference, 1u32]);
+                    }
+                    let parent = e.call(0x008d_6f30, &args![reference]).u32();
+                    e.call(MAP_SET_AT, &args![cell_map, parent, 1u32]);
+                    inner = inner_next;
                 }
                 e.call(MAP_GET_AT, &args![cell_map, cell, flag]);
             }
@@ -495,12 +499,10 @@ pub fn fn_004a7d20(e: &mut Engine, this: Ptr<BGSSceneInfo>, cell: u32) {
             object_node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, object_node));
         }
 
-    e.call(MAP_REMOVE_ALL, &args![reference_map]);
-    e.call(REFERENCE_FLAG_MAP_DESTROY, &args![reference_map]);
-    e.call(0x004a_9970, &engine_core::args![cell_map]);
-    e.mem.free(flag);
-    e.mem.free(reference_map);
-    e.mem.free(cell_map.addr());
+        e.call(MAP_REMOVE_ALL, &args![reference_map]);
+        e.call(REFERENCE_FLAG_MAP_DESTROY, &args![reference_map]);
+        e.call(0x004a_9970, &args![cell_map]);
+    });
 }
 
 // Translated from 004a8030 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -548,51 +550,23 @@ pub fn fn_004a8090(e: &mut Engine, this: Ptr) -> u32 {
 pub fn bgs_scene_info_collect_scene_data_from_addon_nodes(e: &mut Engine, this: Ptr<BGSSceneInfo>) {
     let handler = e.global::<u32>(DATA_HANDLER);
     let count = e.call(0x0045_a120, &args![handler]).u32();
-    for index in 0..count {
-        let entry = e.mem.alloc(SCENE_DATA_SIZE);
-        e.call(SCENE_DATA_CLEAR, &args![entry]);
-        fn_004a9690(e, SCENE_DATA_ADDON_NODES, index, Ptr::new(entry));
-        e.mem.free(entry);
+    // The exe's frame from `ebp-0x160`: the path, then the entry at
+    // `ebp-0x48`.
+    e.with_stack(0x158, |e, frame| {
+        let path = frame.addr();
+        let entry = frame.addr() + 0x118;
+        for index in 0..count {
+            e.call(SCENE_DATA_CLEAR, &args![entry]);
+            e.call(0x004a_9690, &args![SCENE_DATA_ADDON_NODES, index, entry]);
 
-        let handler = e.global::<u32>(DATA_HANDLER);
-        let addon = e.call(0x0046_17e0, &args![handler, index]).u32();
-        if addon == 0 {
-            continue;
-        }
-        let name_holder = addon + 0x30;
-        if e.call(0x0048_cee0, &args![name_holder]).u32() == 0 {
-            continue;
-        }
-        let path = e.mem.alloc(0x104);
-        e.call(STRING_COPY, &args![path, 0x104u32, MESHES_PREFIX]);
-        let file_name = e.vcall(name_holder, 0x14, &[]).u32();
-        e.call(STRING_APPEND, &args![path, 0x104u32, file_name]);
-        let loader = e.global::<u32>(MODEL_LOADER);
-        let model = e
-            .call(
-                0x0044_7080,
-                &args![loader, path, 0u32, 1u32, 0u32, 0u32, 0u32],
-            )
-            .u32();
-        if model != 0 {
-            if !e.call(0x00c5_11f0, &args![model]).bool() {
-                let element: Ptr = e
-                    .call(
-                        0x004a_95b0,
-                        &engine_core::args![SCENE_DATA_ADDON_NODES, index],
-                    )
-                    .ptr();
-                let root = e
-                    .call(0x0065_3270, &args![TYPE_ADDON_MODEL_ROOT, model])
-                    .u32();
-                bgs_scene_info_collect_scene_data_recursive(
-                    e,
-                    this,
-                    Ptr::new(root),
-                    element.cast(),
-                    false,
-                    Ptr::NULL,
-                );
+            let handler = e.global::<u32>(DATA_HANDLER);
+            let addon = e.call(0x0046_17e0, &args![handler, index]).u32();
+            if addon == 0 {
+                continue;
+            }
+            let name_holder = addon + 0x30;
+            if e.call(0x0048_cee0, &args![name_holder]).u32() == 0 {
+                continue;
             }
             e.call(STRING_COPY, &args![path, 0x104u32, MESHES_PREFIX]);
             let file_name = e.vcall(name_holder, 0x14, &[]).u32();
@@ -651,15 +625,8 @@ pub fn bgs_scene_info_collect_scene_data_from_node(
     }
     let data = this.byte_add(4);
     e.call(MEMSET, &args![data, 0u32, SCENE_DATA_SIZE]);
-    bgs_scene_info_collect_scene_data_recursive(
-        e,
-        this,
-        node,
-        data.cast(),
-        descend_anyway,
-        Ptr::NULL,
-    );
-    if e.call(0x004a_82c0, &[]).bool() {
+    e.call(0x004a_82d0, &args![this, node, data, descend_anyway, 0u32]);
+    if e.call(0x004a_82c0, &args![]).bool() {
         e.call(MAP_REMOVE_ALL, &args![TEXTURE_TRACKER]);
     }
 }
@@ -750,13 +717,10 @@ pub fn bgs_scene_info_collect_scene_data_recursive(
                 {
                     for slot in 0..16u32 {
                         if slot > 3 {
-                            let element: Ptr = e
-                                .call(
-                                    0x004a_95b0,
-                                    &engine_core::args![SCENE_DATA_ADDON_NODES, index as u32],
-                                )
-                                .ptr();
-                            let added = e.mem.u32(element.addr() + slot * 4);
+                            let element = e
+                                .call(0x004a_95b0, &args![SCENE_DATA_ADDON_NODES, index as u32])
+                                .u32();
+                            let added = e.mem.u32(element + slot * 4);
                             let total = e.mem.u32(data.addr() + slot * 4).wrapping_add(added);
                             e.mem.set_u32(data.addr() + slot * 4, total);
                         }
@@ -856,13 +820,7 @@ pub fn bgs_scene_info_collect_scene_data_recursive(
             let actor_object = e.call(0x0065_3270, &args![TYPE_ACTOR_OBJECT, node]).u32();
             if actor_object != 0 {
                 bump(e, data, SceneInfoDataStruct::counter_14, 1);
-                let value = u32::from(
-                    e.call(
-                        0x004a_8ab0,
-                        &engine_core::args![Ptr::<()>::new(actor_object)],
-                    )
-                    .u16(),
-                );
+                let value = u32::from(e.call(0x004a_8ab0, &args![actor_object]).u16());
                 bump(e, data, SceneInfoDataStruct::counter_10, value);
             }
         }
@@ -1024,9 +982,9 @@ pub fn bgs_scene_info_build_m_number_string(
     actor_budget: bool,
 ) {
     let budget = if actor_budget {
-        e.call(0x004a_9100, &[]).u32()
+        e.call(0x004a_9100, &args![]).u32()
     } else {
-        e.inline_helper().call(0x004a_9050, &args![]).u32()
+        e.call(0x004a_9050, &args![]).i32() as u32
     };
     // `FILD` of the budget zero-extended to 64 bits, stored as a `float`.
     let budget_bytes = x87_store32(f64::from(budget));
@@ -1116,7 +1074,7 @@ pub fn fn_004a95b0(e: &mut Engine, this: Ptr<BSSimpleArray>, index: u32) -> Ptr 
 /// Constructor of `NiTMap<NiTexture *, TEX_USER_DATA *>`: the base
 /// constructor [`fn_004a97e0`], then the vtable `0101ecec`. Returns `this`.
 pub fn fn_004a95d0(e: &mut Engine, this: Ptr<NiTMap>, buckets: u32) -> Ptr<NiTMap> {
-    e.call(0x004a_97e0, &engine_core::args![this, buckets]);
+    e.call(0x004a_97e0, &args![this, buckets]);
     e.mem.set_u32(this.addr(), TEXTURE_USER_DATA_MAP_VTABLE);
     this
 }
@@ -1125,7 +1083,7 @@ pub fn fn_004a95d0(e: &mut Engine, this: Ptr<NiTMap>, buckets: u32) -> Ptr<NiTMa
 /// Constructor of `NiTMap<TESObjectCELL *, bool>`: the base constructor
 /// [`fn_004a98e0`], then the vtable `0101ed0c`. Returns `this`.
 pub fn fn_004a9600(e: &mut Engine, this: Ptr<NiTMap>, buckets: u32) -> Ptr<NiTMap> {
-    e.call(0x004a_98e0, &engine_core::args![this, buckets]);
+    e.call(0x004a_98e0, &args![this, buckets]);
     e.mem.set_u32(this.addr(), CELL_FLAG_MAP_VTABLE);
     this
 }
@@ -1153,7 +1111,7 @@ pub fn ni_t_map_tes_object_cell_p_bool_scalar_deleting_destructor(
     this: Ptr<NiTMap>,
     flags: u32,
 ) -> Ptr<NiTMap> {
-    e.call(0x004a_9970, &engine_core::args![this]);
+    e.call(0x004a_9970, &args![this]);
     delete_if_flagged(e, this.cast(), flags);
     this
 }
@@ -1177,10 +1135,10 @@ pub fn fn_004a9690(e: &mut Engine, this: Ptr<BSSimpleArray>, index: u32, element
             .vcall(this.addr(), SLOT_ARRAY_ALLOCATE, &args![capacity])
             .u32();
         let old_buffer = e.get(this, BSSimpleArray::pBuffer);
-        fn_004a9b50(e, this, new_buffer, old_buffer, index);
-        e.inline_helper().call(
+        e.call(0x004a_9b50, &args![this, new_buffer, old_buffer, index]);
+        e.call(
             0x004a_9ab0,
-            &engine_core::args![this, element_address(new_buffer, index), 1u32],
+            &args![this, element_address(new_buffer, index), 1u32],
         );
         let size = e.get(this, BSSimpleArray::iSize);
         let old_buffer = e.get(this, BSSimpleArray::pBuffer);
@@ -1209,9 +1167,9 @@ pub fn fn_004a9690(e: &mut Engine, this: Ptr<BSSimpleArray>, index: u32, element
             ],
         );
         let buffer = e.get(this, BSSimpleArray::pBuffer);
-        e.inline_helper().call(
+        e.call(
             0x004a_9ab0,
-            &engine_core::args![this, element_address(buffer, index), 1u32],
+            &args![this, element_address(buffer, index), 1u32],
         );
     }
     let size = e.get(this, BSSimpleArray::iSize).wrapping_add(1);
@@ -1286,9 +1244,9 @@ pub fn ni_t_map_base_tes_object_cell_p_bool_scalar_deleting_destructor(
 pub fn fn_004a9a60(e: &mut Engine, this: Ptr<BSSimpleArray>, element: Ptr) -> u32 {
     let index = e.call(ARRAY_APPEND_SLOT, &args![this]).u32();
     let buffer = e.get(this, BSSimpleArray::pBuffer);
-    e.inline_helper().call(
+    e.call(
         0x004a_9ab0,
-        &engine_core::args![this, element_address(buffer, index), 1u32],
+        &args![this, element_address(buffer, index), 1u32],
     );
     let buffer = e.get(this, BSSimpleArray::pBuffer);
     let bytes = e.mem.bytes(element.addr(), SCENE_DATA_SIZE);
@@ -1358,7 +1316,7 @@ pub fn fn_004a9b50(
 /// Constructor of `NiTMap<NiTexture *, bool>`: the base constructor
 /// [`fn_004a9c50`], then the vtable `0101ed6c`. Returns `this`.
 pub fn fn_004a9bf0(e: &mut Engine, this: Ptr<NiTMap>, buckets: u32) -> Ptr<NiTMap> {
-    e.call(0x004a_9c50, &engine_core::args![this, buckets]);
+    e.call(0x004a_9c50, &args![this, buckets]);
     e.mem.set_u32(this.addr(), TEXTURE_FLAG_MAP_VTABLE);
     this
 }
@@ -1372,7 +1330,7 @@ pub fn ni_t_map_ni_texture_p_bool_scalar_deleting_destructor(
     this: Ptr<NiTMap>,
     flags: u32,
 ) -> Ptr<NiTMap> {
-    e.call(0x004a_9cc0, &engine_core::args![this]);
+    e.call(0x004a_9cc0, &args![this]);
     delete_if_flagged(e, this.cast(), flags);
     this
 }
@@ -1392,7 +1350,7 @@ pub fn fn_004a9c50(e: &mut Engine, this: Ptr<NiTMap>, buckets: u32) -> Ptr<NiTMa
 pub fn fn_004a9cc0(e: &mut Engine, this: Ptr<NiTMap>) {
     e.mem.set_u32(this.addr(), TEXTURE_FLAG_MAP_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![this]);
-    e.call(0x004a_9d20, &engine_core::args![this]);
+    e.call(0x004a_9d20, &args![this]);
 }
 
 // Translated from 004a9d20 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1416,7 +1374,7 @@ pub fn ni_t_map_base_ni_texture_p_bool_scalar_deleting_destructor(
     this: Ptr<NiTMap>,
     flags: u32,
 ) -> Ptr<NiTMap> {
-    e.call(0x004a_9d20, &engine_core::args![this]);
+    e.call(0x004a_9d20, &args![this]);
     delete_if_flagged(e, this.cast(), flags);
     this
 }
@@ -1440,7 +1398,7 @@ pub fn bs_simple_array_scene_info_data_struct_scalar_deleting_destructor(
     this: Ptr<BSSimpleArray>,
     flags: u32,
 ) -> Ptr<BSSimpleArray> {
-    e.call(0x004a_9de0, &engine_core::args![this]);
+    e.call(0x004a_9de0, &args![this]);
     delete_if_flagged(e, this.cast(), flags);
     this
 }
@@ -1474,7 +1432,7 @@ pub fn fn_004a9e00(e: &mut Engine, this: Ptr<BSSimpleArray>, reserve: u32, size:
     }
     if size != 0 {
         let buffer = e.get(this, BSSimpleArray::pBuffer);
-        e.call(0x004a_9ab0, &engine_core::args![this, buffer, size]);
+        e.call(0x004a_9ab0, &args![this, buffer, size]);
         e.set(this, BSSimpleArray::iSize, size);
     }
 }
@@ -1483,7 +1441,7 @@ pub fn fn_004a9e00(e: &mut Engine, this: Ptr<BSSimpleArray>, reserve: u32, size:
 /// Constructor of `NiTMap<TESActorBase *, bool>`: the base constructor
 /// [`fn_004a9ef0`], then the vtable `0101edc0`. Returns `this`.
 pub fn fn_004a9e90(e: &mut Engine, this: Ptr<NiTMap>, buckets: u32) -> Ptr<NiTMap> {
-    e.call(0x004a_9ef0, &engine_core::args![this, buckets]);
+    e.call(0x004a_9ef0, &args![this, buckets]);
     e.mem.set_u32(this.addr(), ACTOR_FLAG_MAP_VTABLE);
     this
 }
@@ -1497,7 +1455,7 @@ pub fn ni_t_map_tes_actor_base_p_bool_scalar_deleting_destructor(
     this: Ptr<NiTMap>,
     flags: u32,
 ) -> Ptr<NiTMap> {
-    e.call(0x004a_9f60, &engine_core::args![this]);
+    e.call(0x004a_9f60, &args![this]);
     delete_if_flagged(e, this.cast(), flags);
     this
 }
@@ -1518,7 +1476,7 @@ pub fn fn_004a9ef0(e: &mut Engine, this: Ptr<NiTMap>, buckets: u32) -> Ptr<NiTMa
 pub fn fn_004a9f60(e: &mut Engine, this: Ptr<NiTMap>) {
     e.mem.set_u32(this.addr(), ACTOR_FLAG_MAP_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![this]);
-    e.call(0x004a_9fc0, &engine_core::args![this]);
+    e.call(0x004a_9fc0, &args![this]);
 }
 
 // Translated from 004a9fc0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1538,7 +1496,7 @@ pub fn ni_t_map_base_tes_actor_base_p_bool_scalar_deleting_destructor(
     this: Ptr<NiTMap>,
     flags: u32,
 ) -> Ptr<NiTMap> {
-    e.call(0x004a_9fc0, &engine_core::args![this]);
+    e.call(0x004a_9fc0, &args![this]);
     delete_if_flagged(e, this.cast(), flags);
     this
 }
@@ -1547,7 +1505,7 @@ pub fn ni_t_map_base_tes_actor_base_p_bool_scalar_deleting_destructor(
 /// Constructor of `NiTMap<int, int>`: the base constructor
 /// [`fn_004aa080`], then the vtable `0101ee00`. Returns `this`.
 pub fn fn_004aa020(e: &mut Engine, this: Ptr<NiTMap>, buckets: u32) -> Ptr<NiTMap> {
-    e.call(0x004a_a080, &engine_core::args![this, buckets]);
+    e.call(0x004a_a080, &args![this, buckets]);
     e.mem.set_u32(this.addr(), INT_MAP_VTABLE);
     this
 }
@@ -1561,7 +1519,7 @@ pub fn ni_t_map_int_int_scalar_deleting_destructor(
     this: Ptr<NiTMap>,
     flags: u32,
 ) -> Ptr<NiTMap> {
-    e.call(0x004a_a0f0, &engine_core::args![this]);
+    e.call(0x004a_a0f0, &args![this]);
     delete_if_flagged(e, this.cast(), flags);
     this
 }
@@ -1582,7 +1540,7 @@ pub fn fn_004aa080(e: &mut Engine, this: Ptr<NiTMap>, buckets: u32) -> Ptr<NiTMa
 pub fn fn_004aa0f0(e: &mut Engine, this: Ptr<NiTMap>) {
     e.mem.set_u32(this.addr(), INT_MAP_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![this]);
-    e.call(0x004a_a150, &engine_core::args![this]);
+    e.call(0x004a_a150, &args![this]);
 }
 
 // Translated from 004aa150 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1602,7 +1560,7 @@ pub fn ni_t_map_base_int_int_scalar_deleting_destructor(
     this: Ptr<NiTMap>,
     flags: u32,
 ) -> Ptr<NiTMap> {
-    e.call(0x004a_a150, &engine_core::args![this]);
+    e.call(0x004a_a150, &args![this]);
     delete_if_flagged(e, this.cast(), flags);
     this
 }
@@ -1611,7 +1569,7 @@ pub fn ni_t_map_base_int_int_scalar_deleting_destructor(
 /// Constructor of `NiTMap<ShadowSceneLight *, int>`: the base constructor
 /// [`fn_004aa210`], then the vtable `0101ee40`. Returns `this`.
 pub fn fn_004aa1b0(e: &mut Engine, this: Ptr<NiTMap>, buckets: u32) -> Ptr<NiTMap> {
-    e.call(0x004a_a210, &engine_core::args![this, buckets]);
+    e.call(0x004a_a210, &args![this, buckets]);
     e.mem.set_u32(this.addr(), LIGHT_INT_MAP_VTABLE);
     this
 }
@@ -1625,7 +1583,7 @@ pub fn ni_t_map_shadow_scene_light_p_int_scalar_deleting_destructor(
     this: Ptr<NiTMap>,
     flags: u32,
 ) -> Ptr<NiTMap> {
-    e.call(0x004a_a280, &engine_core::args![this]);
+    e.call(0x004a_a280, &args![this]);
     delete_if_flagged(e, this.cast(), flags);
     this
 }
@@ -1646,7 +1604,7 @@ pub fn fn_004aa210(e: &mut Engine, this: Ptr<NiTMap>, buckets: u32) -> Ptr<NiTMa
 pub fn fn_004aa280(e: &mut Engine, this: Ptr<NiTMap>) {
     e.mem.set_u32(this.addr(), LIGHT_INT_MAP_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![this]);
-    e.call(0x004a_a2e0, &engine_core::args![this]);
+    e.call(0x004a_a2e0, &args![this]);
 }
 
 // Translated from 004aa2e0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1666,7 +1624,7 @@ pub fn ni_t_map_base_shadow_scene_light_p_int_scalar_deleting_destructor(
     this: Ptr<NiTMap>,
     flags: u32,
 ) -> Ptr<NiTMap> {
-    e.call(0x004a_a2e0, &engine_core::args![this]);
+    e.call(0x004a_a2e0, &args![this]);
     delete_if_flagged(e, this.cast(), flags);
     this
 }

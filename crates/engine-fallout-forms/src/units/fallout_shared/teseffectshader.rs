@@ -175,7 +175,7 @@ pub fn fn_005064d0(e: &mut Engine, this: Ptr) -> Ptr {
         0x0068_15c0,
         leaf::same_word(e, this.addr() + 0xa0)
     );
-    e.call(0x0050_6510, &engine_core::args![this]);
+    e.call(0x0050_6510, &args![this]);
     this
 }
 
@@ -185,7 +185,7 @@ pub fn fn_005064d0(e: &mut Engine, this: Ptr) -> Ptr {
 /// answers.
 pub fn fn_00505db0(e: &mut Engine, this: Ptr) {
     let data = e.call(DATA_00500940, &args![this]).u32();
-    e.call(0x0050_6510, &engine_core::args![Ptr::<()>::new(data)]);
+    e.call(0x0050_6510, &args![data]);
 }
 
 // Translated from 00506390 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -521,17 +521,11 @@ pub fn fn_005062a0(e: &mut Engine, this: Ptr, other: Ptr) {
     let from = e.call(DATA_00500940, &args![source]).u32();
     let to = e.call(DATA_00500940, &args![this]).u32();
     e.call(COPY_BYTES, &args![to, from, SHADER_DATA_SIZE]);
-    let texture = e
-        .call(0x0050_6370, &engine_core::args![Ptr::<()>::new(source)])
-        .u32();
+    let texture = e.call(0x0050_6370, &args![source]).u32();
     e.vcall(base + 0x14c, 8, &args![texture]);
-    let texture = e
-        .call(0x0050_6390, &engine_core::args![Ptr::<()>::new(source)])
-        .u32();
+    let texture = e.call(0x0050_6390, &args![source]).u32();
     e.vcall(base + 0x158, 8, &args![texture]);
-    let texture = e
-        .call(0x0050_63b0, &engine_core::args![Ptr::<()>::new(source)])
-        .u32();
+    let texture = e.call(0x0050_63b0, &args![source]).u32();
     e.vcall(base + 0x164, 8, &args![texture]);
 }
 
@@ -567,21 +561,15 @@ pub fn fn_005063d0(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     {
         return true;
     }
-    let texture = e
-        .call(0x0050_6370, &engine_core::args![Ptr::<()>::new(source)])
-        .u32();
+    let texture = e.call(0x0050_6370, &args![source]).u32();
     if e.vcall(base + 0x14c, 0xc, &args![texture]).u8() != 0 {
         return true;
     }
-    let texture = e
-        .call(0x0050_6390, &engine_core::args![Ptr::<()>::new(source)])
-        .u32();
+    let texture = e.call(0x0050_6390, &args![source]).u32();
     if e.vcall(base + 0x158, 0xc, &args![texture]).u8() != 0 {
         return true;
     }
-    let texture = e
-        .call(0x0050_63b0, &engine_core::args![Ptr::<()>::new(source)])
-        .u32();
+    let texture = e.call(0x0050_63b0, &args![source]).u32();
     if e.vcall(base + 0x164, 0xc, &args![texture]).u8() != 0 {
         return true;
     }
@@ -642,17 +630,11 @@ fn color_from_bytes(e: &mut Engine, color: u32, scratch: u32, out: u32) -> u32 {
 pub fn tes_effect_shader_setup_particle_shader(e: &mut Engine, this: Ptr, target: Ptr, flag: u32) {
     let base = this.addr();
     let target = target.addr();
-    e.call(
-        0x0050_7550,
-        &engine_core::args![Ptr::<()>::new(target), flag],
-    );
+    e.call(0x0050_7550, &args![target, flag]);
     let value = float_copy(e, base + 0x9c);
     e.call(TARGET_00584150, &args![target, value]);
     let value = float_copy(e, base + 0xa0);
-    e.call(
-        0x0050_7570,
-        &engine_core::args![Ptr::<()>::new(target), value],
-    );
+    e.call(0x0050_7570, &args![target, value]);
     let value = float_copy(e, base + 0xa4);
     e.call(TARGET_0051B8C0, &args![target, value]);
     let value = float_copy(e, base + 0xa8);
@@ -664,19 +646,13 @@ pub fn tes_effect_shader_setup_particle_shader(e: &mut Engine, this: Ptr, target
         e.mem.u32(base + 0xb0),
         e.mem.u32(base + 0xb4),
     );
-    e.call(
-        0x0050_7590,
-        &engine_core::args![Ptr::<()>::new(target), x, y, z],
-    );
+    e.call(0x0050_7590, &args![target, x, y, z]);
     let (x, y, z) = (
         e.mem.u32(base + 0xb8),
         e.mem.u32(base + 0xbc),
         e.mem.u32(base + 0xc0),
     );
-    e.call(
-        0x0050_75c0,
-        &engine_core::args![Ptr::<()>::new(target), x, y, z],
-    );
+    e.call(0x0050_75c0, &args![target, x, y, z]);
     let value = float_copy(e, base + 0xfc);
     e.call(TARGET_005075F0, &args![target, value]);
     let value = float_copy(e, base + 0x100);
@@ -727,33 +703,21 @@ pub fn tes_effect_shader_setup_particle_shader(e: &mut Engine, this: Ptr, target
     let value = float_copy(e, base + 0xf4);
     e.call(TARGET_005076C0, &args![target, value]);
     let value = float_copy(e, base + 0xc4);
-    e.call(
-        0x0050_76e0,
-        &engine_core::args![Ptr::<()>::new(target), value],
-    );
+    e.call(0x0050_76e0, &args![target, value]);
     let value = float_copy(e, base + 0xc8);
     e.call(TARGET_00733FD0, &args![target, value]);
     let value = float_copy(e, base + 0xcc);
     e.call(TARGET_00507700, &args![target, value]);
     let value = float_copy(e, base + 0xd0);
-    e.call(
-        0x0050_7720,
-        &engine_core::args![Ptr::<()>::new(target), value],
-    );
+    e.call(0x0050_7720, &args![target, value]);
     let value = e.mem.u32(base + 0x78);
     e.call(TARGET_006D30E0, &args![target, value]);
     let value = e.mem.u32(base + 0x84);
     e.call(TARGET_00505E50, &args![target, value]);
     let value = e.mem.u32(base + 0x7c);
-    e.call(
-        0x0050_7740,
-        &engine_core::args![Ptr::<()>::new(target), value],
-    );
+    e.call(0x0050_7740, &args![target, value]);
     let value = e.mem.u32(base + 0x80);
-    e.call(
-        0x0050_7760,
-        &engine_core::args![Ptr::<()>::new(target), value],
-    );
+    e.call(0x0050_7760, &args![target, value]);
 }
 
 // Translated from 005074e0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -878,10 +842,7 @@ pub fn tes_effect_shader_start_particle_shader(
         return 0;
     }
     let shader = e.call(PARTICLE_SHADER_START, &args![first, second]).u32();
-    e.call(
-        0x0050_7060,
-        &engine_core::args![this, Ptr::<()>::new(shader), flag],
-    );
+    e.call(0x0050_7060, &args![this, shader, flag]);
     e.call(PARTICLE_INIT_DATA, &args![shader, x87_quiet_bits(time)]);
     shader
 }
@@ -938,10 +899,7 @@ pub fn fn_00507830(e: &mut Engine, this: Ptr, node: u32, first: u32, second: u32
     });
     e.mem.set_u32(data.wrapping_add(0x4c), 0);
     e.mem.set_u32(data.wrapping_add(0x50), 0);
-    let value = e
-        .call(0x0050_7b00, &engine_core::args![this])
-        .f32()
-        .to_bits();
+    let value = e.call(0x0050_7b00, &args![this]).f32().to_bits();
     e.mem.set_u32(data.wrapping_add(0x54), value);
     let bound = typed_call!(leaf::FAMILY, 0x0043_d450, leaf::world_bound(e, node));
     let radius = e.call(BOUND_RADIUS_0084D030, &args![bound]).f64();
@@ -959,12 +917,10 @@ pub fn fn_00507830(e: &mut Engine, this: Ptr, node: u32, first: u32, second: u32
     e.mem.set_u32(data.wrapping_add(0x68), value);
     e.call(SET_POINTER, &args![data.wrapping_add(8), first]);
     e.call(SET_POINTER, &args![data.wrapping_add(0x6c), second]);
-    let value = e.call(0x0050_7b20, &engine_core::args![this]).f32();
-    let whole = x87_fistp64_chop(X87Ext::from(f64::from(value))) as u32;
+    let value = e.call(0x0050_7b20, &args![this]).f64();
+    let whole = x87_fistp64_chop(X87Ext::from(value)) as u32;
     e.mem.set_u32(data.wrapping_add(0x70), whole);
-    if e.call(0x0050_7040, &engine_core::args![this, 0x10u32])
-        .bool()
-    {
+    if e.call(0x0050_7040, &args![this, 0x10u32]).bool() {
         let minus_one = e.global::<f64>(DOUBLE_MINUS_ONE);
         for offset in [0x3cu32, 0x40, 0x44] {
             let at = data.wrapping_add(offset);
@@ -1009,9 +965,7 @@ pub fn tes_effect_shader_start_texture_shader(e: &mut Engine, this: Ptr, node: u
             return;
         }
         let mut apply = true;
-        if e.call(0x0050_7040, &engine_core::args![this, 0x20u32])
-            .bool()
-        {
+        if e.call(0x0050_7040, &args![this, 0x20u32]).bool() {
             let other = e.call(NODE_GET_PROPERTY, &args![node, 2u32]).u32();
             let holder = e.call(PROPERTY_00413F40, &args![other]).u32();
             if e.call(PROPERTY_NAME_0043B1B0, &args![holder]).u32() == 0 {

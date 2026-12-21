@@ -199,7 +199,7 @@ pub fn fn_005e5d20(
 /// activate-choice data (0x60 bytes, `005e6540`); null for any other
 /// type or when the allocation fails.
 pub fn fn_005e6280(e: &mut Engine, data_type: u32) -> Ptr {
-    let (size, construct): (u32, u32) = match data_type.wrapping_sub(1) {
+    let (size, construct) = match data_type.wrapping_sub(1) {
         0 => (8, 0x005e_63f0),
         1 => (0xc, 0x005e_64b0),
         2 => (8, 0x005e_6510),
@@ -218,7 +218,7 @@ pub fn fn_005e6280(e: &mut Engine, data_type: u32) -> Ptr {
 /// by RTTI): the base ([`fn_005e6420`]), the vtable, the value +0x4 = 0.0
 /// (`FLDZ`). Returns `this`.
 pub fn fn_005e63f0(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x005e_6420, &engine_core::args![this]);
+    e.call(0x005e_6420, &args![this]);
     e.mem.set_u32(this.addr(), ONE_VALUE_VTABLE);
     e.mem.set_f32(this.addr() + 4, 0.0);
     this
@@ -242,7 +242,7 @@ pub fn fn_005e6470(e: &mut Engine, this: Ptr) {
 /// Destructor body that only runs the `BGSEntryPointFunctionData` one
 /// ([`fn_005e6470`]).
 pub fn fn_005e6490(e: &mut Engine, this: Ptr) {
-    e.call(0x005e_6470, &engine_core::args![this]);
+    e.call(0x005e_6470, &args![this]);
 }
 
 // Translated from 005e6510 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -250,7 +250,7 @@ pub fn fn_005e6490(e: &mut Engine, this: Ptr) {
 /// `01046320`, by RTTI): the base, the vtable, the list +0x4 = null.
 /// Returns `this`.
 pub fn fn_005e6510(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x005e_6420, &engine_core::args![this]);
+    e.call(0x005e_6420, &args![this]);
     e.mem.set_u32(this.addr(), LEVELED_LIST_VTABLE);
     e.mem.set_u32(this.addr() + 4, 0);
     this
@@ -263,12 +263,12 @@ pub fn fn_005e6510(e: &mut Engine, this: Ptr) -> Ptr {
 /// result script at +0x8 (`Script::Script`, `005aa0f0`), the word +0x5C =
 /// 0, then [`fn_005e6c30`]. Returns `this`.
 pub fn fn_005e6540(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x005e_6420, &engine_core::args![this]);
+    e.call(0x005e_6420, &args![this]);
     e.mem.set_u32(this.addr(), ACTIVATE_CHOICE_VTABLE);
     e.mem.set_u32(this.addr() + 4, 0);
     e.call(0x005a_a0f0, &args![this.addr() + 8]);
     e.mem.set_u16(this.addr() + 0x5c, 0);
-    e.call(0x005e_6c30, &engine_core::args![this]);
+    e.call(0x005e_6c30, &args![this]);
     this
 }
 
@@ -280,9 +280,9 @@ pub fn fn_005e6540(e: &mut Engine, this: Ptr) -> Ptr {
 /// one ([`fn_005e6470`]).
 pub fn fn_005e6600(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), ACTIVATE_CHOICE_VTABLE);
-    e.call(0x005e_6c60, &engine_core::args![this, Ptr::<()>::NULL]);
+    e.call(0x005e_6c60, &args![this, 0u32]);
     e.call(0x005a_a1a0, &args![this.addr() + 8]);
-    e.call(0x005e_6470, &engine_core::args![this]);
+    e.call(0x005e_6470, &args![this]);
 }
 
 // Translated from 005e6790 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -481,7 +481,7 @@ pub fn bgs_entry_point_function_data_activate_choice_load(
             let reserved = size.wrapping_add(15) & !15;
             e.with_stack(reserved, |e, buffer| {
                 e.call(GET_CHUNK_DATA, &args![file, buffer, 0u32]);
-                e.call(0x005e_6c60, &engine_core::args![this, buffer]);
+                e.call(0x005e_6c60, &args![this, buffer]);
             });
         }
         CHUNK_EPF3 => {
@@ -942,7 +942,7 @@ pub fn fn_005e6250(e: &mut Engine, this: Ptr) {
 /// by RTTI): the base ([`fn_005e6420`]), the vtable, both values (+0x4,
 /// +0x8) = 0.0 (`FLDZ`). Returns `this`.
 pub fn fn_005e64b0(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x005e_6420, &engine_core::args![this]);
+    e.call(0x005e_6420, &args![this]);
     e.mem.set_u32(this.addr(), TWO_VALUE_VTABLE);
     e.mem.set_f32(this.addr() + 4, 0.0);
     e.mem.set_f32(this.addr() + 8, 0.0);
@@ -960,8 +960,7 @@ pub fn bgs_entry_point_function_data_one_value_duplicate(e: &mut Engine, this: P
     let copy = if block == 0 {
         Ptr::NULL
     } else {
-        e.call(0x005e_63f0, &engine_core::args![Ptr::<()>::new(block)])
-            .ptr()
+        e.call(0x005e_63f0, &args![block]).ptr()
     };
     let value = x87_quiet_bits(e.mem.u32(this.addr() + 4));
     e.mem.set_u32(copy.addr().wrapping_add(4), value);
@@ -997,7 +996,7 @@ pub fn bgs_entry_point_function_data_one_value_compare(
 /// ([`fn_005e6250`]), then the value (+0x4) as chunk `EPFD` (`00485910`,
 /// the float pushed through `FLD`/`FSTP`).
 pub fn bgs_entry_point_function_data_one_value_save(e: &mut Engine, this: Ptr) {
-    e.call(0x005e_6250, &engine_core::args![this]);
+    e.call(0x005e_6250, &args![this]);
     let value = x87_quiet_bits(e.mem.u32(this.addr() + 4));
     e.call(ADD_WORD_CHUNK, &args![CHUNK_EPFD, value]);
 }
@@ -1013,8 +1012,7 @@ pub fn bgs_entry_point_function_data_two_value_duplicate(e: &mut Engine, this: P
     let copy = if block == 0 {
         Ptr::NULL
     } else {
-        e.call(0x005e_64b0, &engine_core::args![Ptr::<()>::new(block)])
-            .ptr()
+        e.call(0x005e_64b0, &args![block]).ptr()
     };
     let first = x87_quiet_bits(e.mem.u32(this.addr() + 4));
     e.mem.set_u32(copy.addr().wrapping_add(4), first);
@@ -1057,7 +1055,7 @@ pub fn bgs_entry_point_function_data_two_value_compare(
 /// (`FLD`/`FSTP`), swapped by `00462230` when `00401500` is true, added as
 /// chunk `EPFD` (`00485990`, 8 bytes), and swapped back the same way.
 pub fn bgs_entry_point_function_data_two_value_save(e: &mut Engine, this: Ptr) {
-    e.call(0x005e_6250, &engine_core::args![this]);
+    e.call(0x005e_6250, &args![this]);
     e.with_stack(8, |e, buffer| {
         let first = x87_quiet_bits(e.mem.u32(this.addr() + 4));
         e.mem.set_u32(buffer.addr(), first);
@@ -1106,8 +1104,7 @@ pub fn bgs_entry_point_function_data_leveled_list_duplicate(e: &mut Engine, this
     let copy = if block == 0 {
         Ptr::NULL
     } else {
-        e.call(0x005e_6510, &engine_core::args![Ptr::<()>::new(block)])
-            .ptr()
+        e.call(0x005e_6510, &args![block]).ptr()
     };
     let list = e.mem.u32(this.addr() + 4);
     e.mem.set_u32(copy.addr().wrapping_add(4), list);
@@ -1139,7 +1136,7 @@ pub fn bgs_entry_point_function_data_leveled_list_compare(
 /// ([`fn_005e6250`]), then, when there is a list (+0x4), its form id
 /// (`0084e3a0`) as chunk `EPFD` (`00485910`).
 pub fn bgs_entry_point_function_data_leveled_list_save(e: &mut Engine, this: Ptr) {
-    e.call(0x005e_6250, &engine_core::args![this]);
+    e.call(0x005e_6250, &args![this]);
     let list = e.mem.u32(this.addr() + 4);
     if list != 0 {
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, list));
@@ -1160,11 +1157,10 @@ pub fn bgs_entry_point_function_data_activate_choice_duplicate(e: &mut Engine, t
     let copy = if block == 0 {
         Ptr::NULL
     } else {
-        e.call(0x005e_6540, &engine_core::args![Ptr::<()>::new(block)])
-            .ptr()
+        e.call(0x005e_6540, &args![block]).ptr()
     };
-    let label: Ptr = Ptr::new(e.mem.u32(this.addr() + 4));
-    e.call(0x005e_6c60, &engine_core::args![copy, label]);
+    let label = e.mem.u32(this.addr() + 4);
+    e.call(0x005e_6c60, &args![copy, label]);
     let source = e.call(RESULT_SCRIPT_OF, &args![this]).u32();
     let destination = e.call(RESULT_SCRIPT_OF, &args![copy]).u32();
     e.call(0x005a_a420, &args![destination, source]);
@@ -1217,7 +1213,7 @@ pub fn bgs_entry_point_function_data_activate_choice_compare(
 /// `EPF3` (`00485950`); then the result script's save (`005abe00` on
 /// `00413f40`).
 pub fn bgs_entry_point_function_data_activate_choice_save(e: &mut Engine, this: Ptr) {
-    e.call(0x005e_6250, &engine_core::args![this]);
+    e.call(0x005e_6250, &args![this]);
     let label = e.mem.u32(this.addr() + 4);
     if label != 0 && e.call(0x00ec_6130, &args![label]).u32() != 0 {
         let label = e.mem.u32(this.addr() + 4);
@@ -1545,7 +1541,7 @@ mod b028_tests {
                 (0x005e_6c60, vec![this, 0]),
                 (OPERATOR_DELETE, vec![0x7000]),
                 (0x005a_a1a0, vec![this + 8]),
-                (0x005e_6470, vec![this])
+                (0x005e_6470, vec![this]),
             ]
         );
     }

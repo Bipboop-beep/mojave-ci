@@ -344,8 +344,7 @@ fn load_referenced_object(
 ) {
     let block = e.call(ALLOCATE, &args![0x10u32]).u32();
     let object = if block != 0 {
-        e.call(0x0050_0910, &engine_core::args![Ptr::<()>::new(block)])
-            .u32()
+        e.call(0x0050_0910, &args![block]).u32()
     } else {
         0
     };
@@ -489,7 +488,7 @@ pub fn fn_00500000(e: &mut Engine, this: Ptr<BGSTerminal>, file: Ptr) -> bool {
                 }
                 SIG_PNAM => {
                     let note = read_word(e, file, word_at);
-                    e.call(0x0050_0a20, &engine_core::args![this, note]);
+                    e.call(0x0050_0a20, &args![this, note]);
                 }
                 SIG_INAM => {
                     if item != 0 {
@@ -539,8 +538,7 @@ pub fn fn_00500000(e: &mut Engine, this: Ptr<BGSTerminal>, file: Ptr) -> bool {
                         e.call(0x0047_2890, &args![file, buffer, 0u32]);
                         let block = e.call(ALLOCATE, &args![0x78u32]).u32();
                         let new_item = if block != 0 {
-                            e.call(0x0050_0960, &engine_core::args![Ptr::<()>::new(block)])
-                                .u32()
+                            e.call(0x0050_0960, &args![block]).u32()
                         } else {
                             0
                         };
@@ -603,7 +601,7 @@ pub fn fn_00501050(e: &mut Engine, this: Ptr<BGSTerminal>) {
         let item = e.mem.u32(item_at);
         e.call(LIST_REMOVE_FIRST, &args![list]);
         if item != 0 {
-            e.call(0x0050_10c0, &engine_core::args![Ptr::<()>::new(item), 1u32]);
+            e.call(0x0050_10c0, &args![item, 1u32]);
         }
     }
 }
@@ -646,10 +644,8 @@ pub fn bgs_terminal_get_hack_difficulty_lock_level(
     this: Ptr<BGSTerminal>,
     reference: u32,
 ) -> u32 {
-    let mut level = e
-        .call(0x0050_1a30, &engine_core::args![this, reference])
-        .i32() as u32;
-    if e.call(0x0050_1250, &engine_core::args![this]).bool() {
+    let mut level = e.call(0x0050_1a30, &args![this, reference]).u32();
+    if e.call(0x0050_1250, &args![this]).bool() {
         let actor_level = if reference != 0 {
             e.call(0x0056_7e10, &args![reference, 0u32]).u32()
         } else {
@@ -793,7 +789,7 @@ pub fn bgs_terminal_get_raw_difficulty(
 /// data) of -2 makes it true, any level but -1 false, -1 keeps it;
 /// `RET 4`.
 pub fn bgs_terminal_is_unlocked(e: &mut Engine, this: Ptr<BGSTerminal>, reference: u32) -> bool {
-    let mut unlocked = e.call(0x0050_15d0, &engine_core::args![this]).bool();
+    let mut unlocked = e.call(0x0050_15d0, &args![this]).bool();
     if reference != 0 {
         let extra = e.call(EXTRA_DATA, &args![reference]).u32();
         let level = e.call(EXTRA_LOCK_LEVEL, &args![extra]).u8() as i8;
@@ -1098,7 +1094,7 @@ pub fn fn_00500cb0(e: &mut Engine, this: Ptr<BGSTerminal>, other: Ptr) {
     }
     let base = this.addr();
     let password = e.call(GET_PASSWORD, &args![source]).u32();
-    e.call(0x0050_0a20, &engine_core::args![this, password]);
+    e.call(0x0050_0a20, &args![this, password]);
     e.call(COPY_BYTES, &args![base + 0xa4, source + 0xa4, 4u32]);
     e.call(0x0050_1050, &args![this]);
     let mut node = e.call(MENU_ITEMS, &args![source]).u32();
@@ -1110,8 +1106,7 @@ pub fn fn_00500cb0(e: &mut Engine, this: Ptr<BGSTerminal>, other: Ptr) {
         let mine = if memory == 0 {
             0
         } else {
-            e.call(0x0050_0960, &engine_core::args![Ptr::<()>::new(memory)])
-                .u32()
+            e.call(0x0050_0960, &args![memory]).u32()
         };
         e.call(STRING_COPY, &args![mine, theirs]);
         e.call(STRING_COPY, &args![mine.wrapping_add(8), theirs + 8]);
@@ -1203,9 +1198,7 @@ pub fn bgs_terminal_get_hack_mini_game_value(
     this: Ptr<BGSTerminal>,
     reference: u32,
 ) -> i32 {
-    let level = e
-        .call(0x0050_11a0, &engine_core::args![this, reference])
-        .u32();
+    let level = e.call(0x0050_11a0, &args![this, reference]).u32();
     let doubled = level << 1;
     let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
     let value = ((id & 1).wrapping_add(doubled)).wrapping_add(4) as i32;
@@ -1273,8 +1266,7 @@ pub fn bgs_terminal_activate(
             return true;
         }
     }
-    if activator == e.mem.u32(PLAYER) && e.call(0x0050_12c0, &engine_core::args![reference]).bool()
-    {
+    if activator == e.mem.u32(PLAYER) && e.call(0x0050_12c0, &args![reference]).bool() {
         let word = e.call(WORD_AT_4, &args![OBJECT_011D4810]).u32();
         let value = x87_quiet_bits(e.mem.u32(MESSAGE_VALUE_010162C0));
         e.call(
@@ -1287,7 +1279,7 @@ pub fn bgs_terminal_activate(
         && !e
             .call(IS_AN_OWNER, &args![reference, activator, 1u32])
             .bool()
-        && !e.call(0x0050_15d0, &engine_core::args![this]).bool()
+        && !e.call(0x0050_15d0, &args![this]).bool()
     {
         let mut reward = false;
         let owner = e.call(GET_OWNER, &args![reference]).u32();
@@ -1429,7 +1421,7 @@ pub fn fn_00501a80(e: &mut Engine, this: Ptr<BGSTerminal>, reference: u32, level
         return;
     }
     let difficulty = u32::from(e.get(this, BGSTerminal::cDifficulty));
-    let value = if level == difficulty && !e.call(0x0050_15d0, &engine_core::args![this]).bool() {
+    let value = if level == difficulty && !e.call(0x0050_15d0, &args![this]).bool() {
         u32::MAX
     } else {
         level & 0xff

@@ -480,11 +480,11 @@ pub fn fn_00644580(
     attacking: bool,
 ) -> f32 {
     let hundred: f64 = e.global(HUNDRED_DOUBLE);
-    let skill_fraction = (skill as f64 / hundred) as f32;
-    let block_chance = e.call(0x0064_4640, &engine_core::args![style]).u8() as i8;
+    let skill_fraction = x87_div(skill as f64, hundred) as f32;
+    let block_chance = e.call(0x0064_4640, &args![style]).u8() as i8;
     let block_chance_double = block_chance as f64;
-    let skill_base = e.call(0x0064_4660, &engine_core::args![style]).f32();
-    let base_and_chance = skill_base as f64 + block_chance_double;
+    let skill_base = e.call(0x0064_4660, &args![style]).f32();
+    let base_and_chance = x87_add(skill_base as f64, block_chance_double);
     let skill_mult = e.call(COMBAT_STYLE_BLOCK_SKILL_MULT, &args![style]).f64();
     let mut score = x87_add(x87_mul(skill_mult, skill_fraction as f64), base_and_chance) as f32;
     let situation_mult = if attacking {
@@ -546,12 +546,12 @@ pub fn fn_00644680(
     let hundred: f64 = e.global(HUNDRED_DOUBLE);
     let skill_fraction = x87_div(skill as f64, hundred) as f32;
     let recoil_stagger_bonus = if recoil_stagger {
-        x87_quiet(e.call(0x0064_4790, &engine_core::args![style]).f32())
+        x87_quiet(e.call(0x0064_4790, &args![style]).f32())
     } else {
         0.0
     };
     let unconscious_bonus = if unconscious {
-        x87_quiet(e.call(0x0064_47b0, &engine_core::args![style]).f32())
+        x87_quiet(e.call(0x0064_47b0, &args![style]).f32())
     } else {
         0.0
     };
@@ -575,14 +575,14 @@ pub fn fn_00644680(
         skill_term as f64,
     ) as f32;
     let situation_mult = if attacking {
-        e.call(0x0064_47d0, &engine_core::args![style]).f32()
+        e.call(0x0064_47d0, &args![style]).f32()
     } else {
         e.call(COMBAT_STYLE_ATTACK_NO_ATTACK_MULT, &args![style])
             .f32()
     };
     score = x87_mul(score as f64, x87_quiet(situation_mult) as f64) as f32;
     let blocking_mult = if blocking {
-        x87_quiet(e.call(0x0064_47f0, &engine_core::args![style]).f32())
+        x87_quiet(e.call(0x0064_47f0, &args![style]).f32())
     } else {
         1.0
     };
@@ -657,16 +657,21 @@ pub fn fn_00644810(
         0.0
     };
     let unconscious_bonus = if unconscious {
-        x87_quiet(e.call(0x0064_4930, &engine_core::args![style]).f32())
+        x87_quiet(e.call(0x0064_4930, &args![style]).f32())
     } else {
         0.0
     };
-    let fatigue_base = e.call(0x0064_4950, &engine_core::args![style]).f32() as f64;
-    let one_minus_fatigue = 1.0 - fatigue as f64;
-    let fatigue_mult = e.call(0x0064_4970, &engine_core::args![style]).f32() as f64;
-    let fatigue_term = (fatigue_mult * one_minus_fatigue + fatigue_base) as f32;
-    chance = (((recoil_stagger_bonus as f64 + unconscious_bonus as f64) + fatigue_term as f64)
-        + chance as f64) as f32;
+    let fatigue_base = e.call(0x0064_4950, &args![style]).f32() as f64;
+    let one_minus_fatigue = x87_sub(1.0, fatigue as f64);
+    let fatigue_mult = e.call(0x0064_4970, &args![style]).f32() as f64;
+    let fatigue_term = x87_add(x87_mul(fatigue_mult, one_minus_fatigue), fatigue_base) as f32;
+    chance = x87_add(
+        x87_add(
+            x87_add(recoil_stagger_bonus as f64, unconscious_bonus as f64),
+            fatigue_term as f64,
+        ),
+        chance as f64,
+    ) as f32;
     let roll = (random(e) % 100) as f64 as f32;
     x87_compare(chance as f64, roll as f64) & 0x01 == 0
 }
@@ -707,11 +712,14 @@ pub fn fn_00644990(e: &mut Engine, style: Ptr, skill: i32, fatigue: f32, attacki
     let fatigue_mult = e.call(COMBAT_STYLE_DODGE_FATIGUE_MULT, &args![style]).f64();
     let fatigue_term = x87_mul(fatigue_mult, one_minus_fatigue);
     let fatigue_base = e.call(COMBAT_STYLE_DODGE_FATIGUE_BASE, &args![style]).f64();
-    let fatigue_part = (fatigue_base + fatigue_term) as f32;
-    let dodge_chance = e.call(0x0064_4a30, &engine_core::args![style]).u8() as i8;
-    let mut score = ((dodge_chance as f64 + speed as f64) + fatigue_part as f64) as f32;
+    let fatigue_part = x87_add(fatigue_base, fatigue_term) as f32;
+    let dodge_chance = e.call(0x0064_4a30, &args![style]).u8() as i8;
+    let mut score = x87_add(
+        x87_add(dodge_chance as f64, speed as f64),
+        fatigue_part as f64,
+    ) as f32;
     let situation_mult = if attacking {
-        e.call(0x0064_4a50, &engine_core::args![style]).f32()
+        e.call(0x0064_4a50, &args![style]).f32()
     } else {
         e.call(COMBAT_STYLE_DODGE_NO_ATTACK_MULT, &args![style])
             .f32()
@@ -828,7 +836,7 @@ pub fn fn_00644a70(
     }
     // 00644c28: the random section.
     let roll_a = (random(e) % 100) as f64 as f32;
-    let dodge_left_right_chance = e.call(0x0064_4cc0, &engine_core::args![style]).u8() as i8;
+    let dodge_left_right_chance = e.call(0x0064_4cc0, &args![style]).u8() as i8;
     if parity_even(x87_compare(roll_a as f64, dodge_left_right_chance as f64) & 0x41) {
         return result;
     }
@@ -915,10 +923,7 @@ pub fn combat_formulas_calc_weapon_damage(
         } else {
             weapon_type(e, weapon)
         };
-        let arms = e
-            .inline_helper()
-            .call(0x0064_6880, &args![owner, kind])
-            .f32();
+        let arms = e.call(0x0064_6880, &args![owner, kind]).f32();
         let mult = setting(e, SETTING_DAMAGE_ARM_CONDITION_MULT);
         let base = setting(e, SETTING_DAMAGE_ARM_CONDITION_BASE);
         arm_factor = x87_add(base as f64, x87_mul(mult as f64, arms as f64)) as f32;
@@ -946,13 +951,9 @@ pub fn combat_formulas_calc_weapon_damage(
     let mut ammo_bonus = 0.0f32;
     if !flag_1c && !weapon.is_null() {
         let holder = if owner_is_actor { owner } else { Ptr::NULL };
-        let first: Ptr = e
-            .call(0x0052_5ae0, &engine_core::args![weapon, holder])
-            .ptr();
+        let first: Ptr = e.call(0x0052_5ae0, &args![weapon, holder]).ptr();
         if !first.is_null() {
-            let second: Ptr = e
-                .call(0x0052_5ae0, &engine_core::args![weapon, holder])
-                .ptr();
+            let second: Ptr = e.call(0x0052_5ae0, &args![weapon, holder]).ptr();
             let second_value = e.call(AMMO_GET_VALUE_FROM_OBJECT, &args![second]).u32();
             if second_value != 0 {
                 let actor = if owner_is_actor {
@@ -969,9 +970,7 @@ pub fn combat_formulas_calc_weapon_damage(
                     )
                     .u8()
                 };
-                let third: Ptr = e
-                    .call(0x0052_5ae0, &engine_core::args![weapon, holder])
-                    .ptr();
+                let third: Ptr = e.call(0x0052_5ae0, &args![weapon, holder]).ptr();
                 let third_value = e.call(AMMO_GET_VALUE_FROM_OBJECT, &args![third]).u32();
                 let factor = e.call(FUNCTION_006479E0, &args![third_value]).f64();
                 let projectiles = e
@@ -1068,26 +1067,28 @@ pub fn combat_formulas_calc_weapon_damage_for_display(
         && e.call(WEAPON_FLAG_TEST, &args![weapon]).bool()
         && e.call(0x0064_50c0, &args![weapon]).bool()
     {
-        e.call(0x0064_5320, &engine_core::args![weapon, false]);
+        e.call(0x0064_5320, &args![weapon, false]);
         let holder = actor_value_owner(player(e));
-        let damage = <f32 as engine_core::abi::RetVal>::from_ret(e.call(
-            0x0064_4ce0,
-            &args![
-                holder,
-                weapon,
-                condition_copy,
-                1.0f32,
-                ammo_word,
-                false,
-                item_change,
-                !ammo.is_null()
-            ],
-        ));
-        e.call(0x0064_5320, &engine_core::args![weapon, true]);
+        let damage = e
+            .call(
+                0x0064_4ce0,
+                &args![
+                    holder,
+                    weapon,
+                    condition_copy,
+                    1.0f32,
+                    ammo_word,
+                    false,
+                    item_change,
+                    !ammo.is_null()
+                ],
+            )
+            .f32();
+        e.call(0x0064_5320, &args![weapon, true]);
         damage
     } else {
         let holder = actor_value_owner(player(e));
-        <f32 as engine_core::abi::RetVal>::from_ret(e.call(
+        e.call(
             0x0064_4ce0,
             &args![
                 holder,
@@ -1099,7 +1100,8 @@ pub fn combat_formulas_calc_weapon_damage_for_display(
                 item_change,
                 !ammo.is_null()
             ],
-        ))
+        )
+        .f32()
     };
 
     let mut ammo_form = Ptr::NULL;
@@ -1174,9 +1176,8 @@ pub fn combat_formulas_get_weapon_rate_of_fire(
         e.call(FUNCTION_004E4620, &args![weapon]).f32()
     } else {
         let reference = dynamic_cast(e, owner, TYPE_ACTOR_VALUE_OWNER, TYPE_TES_OBJECT_REFR);
-        <f32 as engine_core::abi::RetVal>::from_ret(
-            e.call(0x0064_5dc0, &args![reference, weapon, true, item_change]),
-        )
+        e.call(0x0064_5dc0, &args![reference, weapon, true, item_change])
+            .f32()
     };
     let mod_active = if item_change.is_null() {
         0
@@ -1269,11 +1270,8 @@ pub fn combat_formulas_get_weapon_shots_per_second(
     let is_melee_like = e.call(WEAPON_FLAG_TEST, &args![weapon]).bool();
     if is_melee_like || animations.is_null() {
         let rate = e.call(FUNCTION_00821640, &args![weapon]).f64();
-        let attack_speed = e
-            .inline_helper()
-            .call(0x0064_6020, &args![weapon, mod_flag_8 != 0])
-            .f32();
-        shots_per_second = (attack_speed as f64 * rate) as f32;
+        let attack_speed = e.call(0x0064_6020, &args![weapon, mod_flag_8 != 0]).f32();
+        shots_per_second = x87_mul(attack_speed as f64, rate) as f32;
     } else if !animations.is_null() {
         let mut group = e.call(WEAPON_GET_ATTACK_ANIM_GROUP_2, &args![weapon]).u32();
         if group == 0xff {
@@ -1318,12 +1316,9 @@ pub fn combat_formulas_get_weapon_shots_per_second(
         }
     }
     let speed = e.call(FUNCTION_004E4620, &args![weapon]).f64();
-    let scaled = speed * shots_per_second as f64;
-    let attack_speed = e
-        .inline_helper()
-        .call(0x0064_6020, &args![weapon, mod_flag_8 != 0])
-        .f32();
-    (attack_speed as f64 * scaled) as f32
+    let scaled = x87_mul(speed, shots_per_second as f64);
+    let attack_speed = e.call(0x0064_6020, &args![weapon, mod_flag_8 != 0]).f32();
+    x87_mul(attack_speed as f64, scaled) as f32
 }
 
 // Translated from 00646020 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1362,7 +1357,7 @@ pub fn fn_00646060(
     inventory_entry: Ptr,
     ammo_override: Ptr,
 ) -> f32 {
-    if !weapon.is_null() && e.call(0x0064_6230, &engine_core::args![weapon]).bool() {
+    if !weapon.is_null() && e.call(0x0064_6230, &args![weapon]).bool() {
         return 0.0;
     }
     let health_copy = x87_quiet(health_ratio);
@@ -1492,19 +1487,21 @@ pub fn combat_formulas_calc_hand_to_hand_damage(
     damage: Ptr,
     second_damage: Ptr,
 ) {
-    let value = <f32 as engine_core::abi::RetVal>::from_ret(e.call(
-        0x0064_4ce0,
-        &args![
-            owner,
-            Ptr::<()>::NULL,
-            1.0f32,
-            1.0f32,
-            0,
-            false,
-            Ptr::<()>::NULL,
-            false
-        ],
-    ));
+    let value = e
+        .call(
+            0x0064_4ce0,
+            &args![
+                owner,
+                Ptr::<()>::NULL,
+                1.0f32,
+                1.0f32,
+                0u32,
+                false,
+                Ptr::<()>::NULL,
+                false
+            ],
+        )
+        .f32();
     e.mem.set_f32(damage.addr(), value);
     if !skip_second {
         let half: f64 = e.global(HALF_DOUBLE);
@@ -1518,9 +1515,8 @@ pub fn combat_formulas_calc_hand_to_hand_damage(
 /// `CombatFormulas::CalcArmorRating` (Xbox PDB, `cdecl`): `rating` times the condition factor
 /// of `fn_00646d40(condition)`.
 pub fn combat_formulas_calc_armor_rating(e: &mut Engine, rating: u16, condition: f32) -> f32 {
-    let factor =
-        <f32 as engine_core::abi::RetVal>::from_ret(e.call(0x0064_6d40, &args![condition]));
-    (rating as f64 * factor as f64) as f32
+    let factor = e.call(0x0064_6d40, &args![condition]).f32();
+    x87_mul(rating as f64, factor as f64) as f32
 }
 
 // Translated from 006463a0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1756,21 +1752,12 @@ pub fn combat_formulas_get_body_part_condition(
 pub fn fn_00646880(e: &mut Engine, owner: Ptr, kind: i32) -> f32 {
     match kind as u32 {
         0 | 2 | 5..=9 => {
-            let first = e
-                .inline_helper()
-                .call(0x0064_6800, &args![owner, 0x1bu32, false])
-                .f32();
-            let second = e
-                .inline_helper()
-                .call(0x0064_6800, &args![owner, 0x1cu32, false])
-                .f32();
+            let first = e.call(0x0064_6800, &args![owner, 0x1bu32, false]).f32();
+            let second = e.call(0x0064_6800, &args![owner, 0x1cu32, false]).f32();
             let two: f64 = e.global(TWO_DOUBLE);
             x87_div(x87_add(second as f64, first as f64), two) as f32
         }
-        _ => e
-            .inline_helper()
-            .call(0x0064_6800, &args![owner, 0x1cu32, false])
-            .f32(),
+        _ => e.call(0x0064_6800, &args![owner, 0x1cu32, false]).f32(),
     }
 }
 
@@ -1832,20 +1819,12 @@ pub fn fn_00646910(
         spread = x87_add(spread as f64, unaimed as f64) as f32;
     }
     let owner = actor_value_owner(actor);
-    let first_arm = e
-        .inline_helper()
-        .call(0x0064_6800, &args![owner, 0x1bu32, false])
-        .f32();
+    let first_arm = e.call(0x0064_6800, &args![owner, 0x1bu32, false]).f32();
     let owner = actor_value_owner(actor);
-    let second_arm = e
-        .inline_helper()
-        .call(0x0064_6800, &args![owner, 0x1cu32, false])
-        .f32();
+    let second_arm = e.call(0x0064_6800, &args![owner, 0x1cu32, false]).f32();
     let owner = actor_value_owner(actor);
     // The result for limb 0x19 is stored but never read.
-    e.inline_helper()
-        .call(0x0064_6800, &args![owner, 0x19u32, false])
-        .f32();
+    e.call(0x0064_6800, &args![owner, 0x19u32, false]).f32();
     let zero: f64 = e.global(ZERO_DOUBLE);
     let is_zero = |value: f32| !parity_even(x87_compare(value as f64, zero) & 0x44);
     let owner_pointer = actor.addr().wrapping_add(ACTOR_VALUE_OWNER);
@@ -1883,10 +1862,10 @@ pub fn fn_00646910(
     });
     let perk_term = x87_truncate_to_u32_via_i64(perk_value as f64);
     let weapon_value = e.call(WEAPON_GET_FIELD_19C, &args![weapon]).u32();
-    let strength_penalty = <f32 as engine_core::abi::RetVal>::from_ret(
-        e.call(0x0064_7810, &args![weapon_value, strength, perk_term]),
-    );
-    spread = (spread as f64 + strength_penalty as f64) as f32;
+    let strength_penalty = e
+        .call(0x0064_7810, &args![weapon_value, strength, perk_term])
+        .f32();
+    spread = x87_add(spread as f64, strength_penalty as f64) as f32;
     let skill = if weapon.is_null() {
         0x2d
     } else {
@@ -1901,11 +1880,13 @@ pub fn fn_00646910(
     let skill_float = skill_level as f32;
     let skill_truncated = x87_truncate_to_u32_via_i64(skill_float as f64);
     let weapon_skill_requirement = e.call(WEAPON_GET_FIELD_8D8160, &args![weapon]).u32();
-    let skill_penalty = <f32 as engine_core::abi::RetVal>::from_ret(e.call(
-        0x0064_7870,
-        &args![weapon_skill_requirement, skill_truncated, 0],
-    ));
-    spread = (spread as f64 + skill_penalty as f64) as f32;
+    let skill_penalty = e
+        .call(
+            0x0064_7870,
+            &args![weapon_skill_requirement, skill_truncated, 0u32],
+        )
+        .f32();
+    spread = x87_add(spread as f64, skill_penalty as f64) as f32;
     let wobble = setting(e, SETTING_WOBBLE_TO_SKILL_CONVERSION);
     let hundredth: f64 = e.global(ONE_HUNDREDTH_DOUBLE);
     let wobble_term = x87_mul(x87_mul(skill_float as f64, wobble as f64), hundredth);
@@ -2099,8 +2080,7 @@ pub fn combat_formulas_get_vats_chance_to_hit(
     let mut base_value = if !projectile.is_null() {
         e.call(FUNCTION_005DC980, &args![projectile]).u8() as f32
     } else if !ammo_object.is_null() {
-        <u8 as engine_core::abi::RetVal>::from_ret(e.call(0x0064_7730, &args![ammo_object, false]))
-            as f32
+        e.call(0x0064_7730, &args![ammo_object, false]).u8() as f32
     } else {
         1.0
     };
@@ -2141,13 +2121,9 @@ pub fn combat_formulas_get_vats_chance_to_hit(
     ) as f32;
 
     if !weapon.is_null() && !e.call(0x0064_50c0, &args![weapon]).bool() {
-        let ammo_object_first: Ptr = e
-            .call(0x0052_5ae0, &engine_core::args![weapon, shooter])
-            .ptr();
+        let ammo_object_first: Ptr = e.call(0x0052_5ae0, &args![weapon, shooter]).ptr();
         if !ammo_object_first.is_null() {
-            let ammo_object_again: Ptr = e
-                .call(0x0052_5ae0, &engine_core::args![weapon, shooter])
-                .ptr();
+            let ammo_object_again: Ptr = e.call(0x0052_5ae0, &args![weapon, shooter]).ptr();
             let fuse = e
                 .call(WEAPON_GET_PROJECTILE_FLOAT, &args![ammo_object_again])
                 .f64();
@@ -2163,7 +2139,7 @@ pub fn combat_formulas_get_vats_chance_to_hit(
             }
         }
         if e.call(WEAPON_IS_THROWN_TYPE, &args![weapon]).bool() {
-            let range = e.call(0x0064_6f50, &engine_core::args![weapon]).f32();
+            let range = e.call(0x0064_6f50, &args![weapon]).f32();
             let thrown_mult = setting(e, SETTING_VATS_THROWN_WEAPON_RANGE_MULT);
             let max_range = x87_mul(range as f64, thrown_mult as f64);
             if x87_compare(distance as f64, max_range) & 0x41 == 0 {
@@ -2188,10 +2164,7 @@ pub fn combat_formulas_get_vats_chance_to_hit(
             let range_odds = x87_sub(1.0, x87_div(beyond_clamped, range_gap as f64)) as f32;
             // The exe tests the weapon again here (it is not null in this branch).
             let weapon_kind = weapon_type(e, weapon);
-            let arms = e
-                .inline_helper()
-                .call(0x0064_6880, &args![shooter, weapon_kind])
-                .f32();
+            let arms = e.call(0x0064_6880, &args![shooter, weapon_kind]).f32();
             let arm_condition = if parity_even(x87_compare(arms as f64, zero) & 0x41) {
                 1.0f32
             } else {
@@ -2240,9 +2213,9 @@ pub fn combat_formulas_get_vats_chance_to_hit(
             }
         } else {
             if e.call(WEAPON_IS_GUN_TYPE_3_TO_9, &args![weapon]).bool()
-                && e.call(0x0064_7790, &engine_core::args![weapon]).bool()
+                && e.call(0x0064_7790, &args![weapon]).bool()
             {
-                let range = e.call(0x0064_6f50, &engine_core::args![weapon]).f32();
+                let range = e.call(0x0064_6f50, &args![weapon]).f32();
                 if x87_compare(distance as f64, range as f64) & 0x41 == 0 {
                     return 0.0;
                 }
