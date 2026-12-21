@@ -318,7 +318,14 @@ fn effect_motion_blur_update_params() {
         );
 
         let target_obj = e.mem.alloc(0x20);
-        e.register_double(TARGET_GET_WIDTH, move |_, _| width.into_ret());
+        let this = make_effect(e, 1, 1);
+        e.register_double(TARGET_GET_WIDTH, move |e, args| {
+            assert_eq!(args, &[target_obj, 0]);
+            // The numerator was loaded before this call, the third component after it.
+            e.mem.set_u32(this + 0x5c, (-3.375f32).to_bits());
+            e.mem.set_u32(this + 0x60, 0.713f32.to_bits());
+            width.into_ret()
+        });
         let mut t_slots = vec![0u32; 0x94 / 4];
         t_slots[0x90 / 4] = TARGET_GET_WIDTH;
         e.put_vtable(TARGET_VTABLE, &t_slots);
@@ -346,7 +353,6 @@ fn effect_motion_blur_update_params() {
         e.mem.set_u32(0x0120_04f4, 0xbfa3_d70a); // -1.28
         e.mem.set_u32(0x0120_04f8, 0x3f6e_147b); // 0.93
 
-        let this = make_effect(e, 1, 1);
         e.mem.set_u32(this + 0x58, strength);
         e.mem.set_u32(this + 0x5c, 0x418d_999a); // 17.7
         e.mem.set_u32(this + 0x60, 0x3e6b_851f); // 0.23
@@ -383,8 +389,8 @@ fn effect_cinematic_build_constants() {
     .with(check)
     .inputs(&[
         Input::Of(&[0, 1]),
-        Input::Of(&[0x3ebd_70a4, 0x3f57_0a3d, 0x7f80_0001]),
-        Input::Of(&[0x3f23_d70a, 0x3ebd_70a4, 0x7fc0_0001]),
+        Input::Of(&[0x3ebd_70a4, 0x3f57_0a3d, 0x7f80_0001, 0x8000_0000]),
+        Input::Of(&[0x3f23_d70a, 0x3ebd_70a4, 0x7fc0_0001, 0]),
     ])
     .setup(|e, c| {
         let this = e.mem.alloc(0xd0);

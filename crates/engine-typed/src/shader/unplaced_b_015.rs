@@ -253,16 +253,16 @@ pub fn effect_motion_blur_setup(e: &mut Engine, this: Ptr, manager: Ptr, _unused
 /// `+0x60`, `1.0`) and 1 (view-space camera velocity dot products) through x87 arithmetic.
 pub fn effect_motion_blur_update_params(e: &mut Engine, this: Ptr, _unused: u32) -> bool {
     let base = this.addr();
+    let enabled = e.mem.u8(0x0120_2498) != 0;
     let param = first_param(e, base);
-    let a = if e.mem.u8(0x0120_2498) != 0 {
+    let use_strength = enabled || {
+        let limit = x87_quiet_bits(e.mem.u32(0x011f_9418));
+        0.0 < x87_m32(limit)
+    };
+    let a = if use_strength {
         x87_load32(e.mem.u32(base.wrapping_add(0x58)))
     } else {
-        let limit = x87_quiet_bits(e.mem.u32(0x011f_9418));
-        if 0.0 < x87_m32(limit) {
-            x87_load32(e.mem.u32(base.wrapping_add(0x58)))
-        } else {
-            0.0
-        }
+        0.0
     };
     let first = x87_store32(a);
     let renderer = e.mem.u32(RENDERER_GLOBAL);
@@ -282,21 +282,19 @@ pub fn effect_motion_blur_update_params(e: &mut Engine, this: Ptr, _unused: u32)
     let cam = e.mem.u32(0x011f_917c);
     let read = |e: &Engine, off: u32| x87_quiet_bits(e.mem.u32(cam.wrapping_add(off)));
     let row_x = read(e, 0x6c);
+    let point_y = e.mem.u32(0x0120_04f4);
+    let point_x = e.mem.u32(0x0120_04f0);
     let row_y = read(e, 0x78);
     let row_z = read(e, 0x84);
-    let pt = [
-        e.mem.u32(0x0120_04f0),
-        e.mem.u32(0x0120_04f4),
-        e.mem.u32(0x0120_04f8),
-    ];
     let col_x = read(e, 0x70);
     let col_y = read(e, 0x7c);
     let col_z = read(e, 0x88);
+    let point_z = e.mem.u32(0x0120_04f8);
     let neg = |bits: u32| x87_store32(-x87_load32(bits));
     let (neg_x, neg_y, neg_z) = (neg(row_x), neg(row_y), neg(row_z));
-    let g0 = x87_load32(pt[0]);
-    let g1 = x87_load32(pt[1]);
-    let g2 = x87_load32(pt[2]);
+    let g0 = x87_load32(point_x);
+    let g1 = x87_load32(point_y);
+    let g2 = x87_load32(point_z);
     let y1 = x87_mul(g1, x87_m32(neg_y));
     let x1 = x87_mul(x87_m32(neg_x), g0);
     let s1 = x87_add(x1, y1);
@@ -341,6 +339,7 @@ pub fn effect_cinematic_destroy(e: &mut Engine, this: Ptr) {
 /// effect and returns `this + 0x88`.
 pub fn effect_cinematic_build_constants(e: &mut Engine, this: Ptr) -> u32 {
     let base = this.addr();
+    let use_override = e.mem.u8(base.wrapping_add(0x58)) != 0;
     let mut local = [0u32; 14];
     local[7] = e.mem.u32(base.wrapping_add(0x6c));
     local[6] = e.mem.u32(base.wrapping_add(0x68));
@@ -348,7 +347,7 @@ pub fn effect_cinematic_build_constants(e: &mut Engine, this: Ptr) -> u32 {
     local[8] = e.mem.u32(base.wrapping_add(0x70));
     let data = e.mem.u32(base.wrapping_add(0x60));
     let one = 1.0f32.to_bits();
-    if e.mem.u8(base.wrapping_add(0x58)) != 0 {
+    if use_override {
         let other = e.mem.u32(base.wrapping_add(0x5c));
         let first = x87_quiet_bits(e.mem.u32(other.wrapping_add(0xc)));
         let second = x87_quiet_bits(e.mem.u32(data.wrapping_add(0xc)));
@@ -417,8 +416,8 @@ pub fn effect_refraction_update_params(e: &mut Engine, this: Ptr, _unused: u32) 
     let base = this.addr();
     let param = first_param(e, base);
     let zero = 0.0f32.to_bits();
-    let obj = e.mem.u32(base.wrapping_add(0x58));
-    let (y, z) = if obj != 0 {
+    let (y, z) = if e.mem.u32(base.wrapping_add(0x58)) != 0 {
+        let obj = e.mem.u32(base.wrapping_add(0x58));
         let z = x87_quiet_bits(e.mem.u32(obj.wrapping_add(8)));
         (x87_quiet_bits(e.mem.u32(obj.wrapping_add(4))), z)
     } else {
@@ -453,8 +452,8 @@ pub fn effect_refraction_setup(e: &mut Engine, this: Ptr, manager: Ptr, _unused:
     );
     let first = new_shader_param(e, 1);
     let zero = 0.0f32.to_bits();
-    let low = x87_quiet_bits(e.mem.u32(0x011a_e6c8));
     let high = x87_quiet_bits(e.mem.u32(0x011a_e6cc));
+    let low = x87_quiet_bits(e.mem.u32(0x011a_e6c8));
     set_pixel_constant(e, first, 0, [zero, low, high, zero]);
     set_effect_param(e, base, 0, first);
     typed_call!(
@@ -517,9 +516,12 @@ pub fn effect_volumetric_fog_destroy(e: &mut Engine, this: Ptr) {
 /// constant 0 and returns false.
 pub fn effect_volumetric_fog_update_params(e: &mut Engine, this: Ptr, _unused: u32) -> bool {
     let base = this.addr();
-    let param = first_param(e, base);
-    let vals = [0x58u32, 0x5c, 0x60].map(|off| x87_quiet_bits(e.mem.u32(base.wrapping_add(off))));
-    set_pixel_constant(e, param, 0, [vals[0], vals[1], vals[2], 1.0f32.to_bits()]);
+    let list = e.mem.u32(base.wrapping_add(0x1c));
+    let z = x87_quiet_bits(e.mem.u32(base.wrapping_add(0x60)));
+    let y = x87_quiet_bits(e.mem.u32(base.wrapping_add(0x5c)));
+    let x = x87_quiet_bits(e.mem.u32(base.wrapping_add(0x58)));
+    let param = e.mem.u32(list);
+    set_pixel_constant(e, param, 0, [x, y, z, 1.0f32.to_bits()]);
     false
 }
 

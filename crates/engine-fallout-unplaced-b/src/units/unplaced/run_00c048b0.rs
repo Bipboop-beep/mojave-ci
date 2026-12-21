@@ -350,6 +350,7 @@ pub fn fn_00c04d60(e: &mut Engine, this: Ptr) -> bool {
 /// at 00c04fef, left in `EAX`): its caller copies the constants from it (00bae5dd).
 pub fn fn_00c04f50(e: &mut Engine, this: Ptr) -> u32 {
     let base = this.addr();
+    let use_override = e.mem.u8(base + 0x58) != 0;
     // The locals +0 to +0x34 of the exe's frame, by index.
     let mut local = [0u32; 14];
     local[7] = e.mem.u32(base + 0x6c);
@@ -358,7 +359,7 @@ pub fn fn_00c04f50(e: &mut Engine, this: Ptr) -> u32 {
     local[8] = e.mem.u32(base + 0x70);
     let data = e.mem.u32(base + 0x60);
     let one = 1.0f32.to_bits();
-    if e.mem.u8(base + 0x58) != 0 {
+    if use_override {
         let other = e.mem.u32(base + 0x5c);
         let first = x87_quiet_bits(e.mem.u32(other + 0xc));
         let second = x87_quiet_bits(e.mem.u32(data.wrapping_add(0xc)));
@@ -491,8 +492,8 @@ pub fn fn_00c054c0(e: &mut Engine, this: Ptr, manager: Ptr, _unused_2: u32) {
     );
     let first = new_shader_param(e, 1);
     let zero = 0.0f32.to_bits();
-    let low = x87_quiet_bits(e.mem.u32(0x011a_e6c8));
     let high = x87_quiet_bits(e.mem.u32(0x011a_e6cc));
+    let low = x87_quiet_bits(e.mem.u32(0x011a_e6c8));
     set_pixel_constant(e, first, [zero, low, high, zero]);
     set_effect_param(e, base, 0, first);
     e.call(EFFECT_STEP_00BA3B10, &args![this, 0u32, 1u32, 1u32]);
@@ -5536,17 +5537,16 @@ pub fn fn_00c04960(e: &mut Engine, this: Ptr) -> u32 {
 /// through the FPU in the exe's order). Answers true.
 pub fn fn_00c04b90(e: &mut Engine, this: Ptr, _unused_1: u32) -> bool {
     let base = this.addr();
+    let enabled = e.mem.u8(0x0120_2498) != 0;
     let param = first_param(e, base);
-    let a = if e.mem.u8(0x0120_2498) != 0 {
+    let use_strength = enabled || {
+        let limit = x87_quiet_bits(e.mem.u32(0x011f_9418));
+        0.0 < x87_m32(limit)
+    };
+    let a = if use_strength {
         x87_load32(e.mem.u32(base + 0x58))
     } else {
-        // FLDZ; FCOM against the stored global: C0 (0.0 below it), ordered, takes +0x58.
-        let limit = x87_quiet_bits(e.mem.u32(0x011f_9418));
-        if 0.0 < x87_m32(limit) {
-            x87_load32(e.mem.u32(base + 0x58))
-        } else {
-            0.0
-        }
+        0.0
     };
     let first = x87_store32(a);
     let renderer = e.mem.u32(RENDERER_011F9508);
@@ -5574,21 +5574,19 @@ pub fn fn_00c04b90(e: &mut Engine, this: Ptr, _unused_1: u32) -> bool {
     let object = e.mem.u32(0x011f_917c);
     let read = |e: &Engine, offset: u32| x87_quiet_bits(e.mem.u32(object.wrapping_add(offset)));
     let row_x = read(e, 0x6c);
+    let point_y = e.mem.u32(0x0120_04f4);
+    let point_x = e.mem.u32(0x0120_04f0);
     let row_y = read(e, 0x78);
     let row_z = read(e, 0x84);
-    let point = [
-        e.mem.u32(0x0120_04f0),
-        e.mem.u32(0x0120_04f4),
-        e.mem.u32(0x0120_04f8),
-    ];
     let col_x = read(e, 0x70);
     let col_y = read(e, 0x7c);
     let col_z = read(e, 0x88);
+    let point_z = e.mem.u32(0x0120_04f8);
     let negate = |bits: u32| x87_store32(-x87_load32(bits));
     let (neg_x, neg_y, neg_z) = (negate(row_x), negate(row_y), negate(row_z));
-    let g0 = x87_load32(point[0]);
-    let g1 = x87_load32(point[1]);
-    let g2 = x87_load32(point[2]);
+    let g0 = x87_load32(point_x);
+    let g1 = x87_load32(point_y);
+    let g2 = x87_load32(point_z);
     // ST1 = g1 * -y; ST2 = -x * g0 (FMULP ST2); the sum, then + g2 * -z (FADDP ST2).
     let y_term = x87_mul(g1, x87_m32(neg_y));
     let x_term = x87_mul(x87_m32(neg_x), g0);
@@ -5738,8 +5736,8 @@ pub fn fn_00c053c0(e: &mut Engine, this: Ptr, _unused_1: u32) -> bool {
     let base = this.addr();
     let param = first_param(e, base);
     let zero = 0.0f32.to_bits();
-    let object = e.mem.u32(base + 0x58);
-    let (y, z) = if object != 0 {
+    let (y, z) = if e.mem.u32(base + 0x58) != 0 {
+        let object = e.mem.u32(base + 0x58);
         let z = x87_quiet_bits(e.mem.u32(object + 8));
         (x87_quiet_bits(e.mem.u32(object + 4)), z)
     } else {
@@ -5762,18 +5760,14 @@ pub fn fn_00c053c0(e: &mut Engine, this: Ptr, _unused_1: u32) -> bool {
 /// the FPU, quieted). Answers false.
 pub fn fn_00c05730(e: &mut Engine, this: Ptr, _unused_1: u32) -> bool {
     let base = this.addr();
-    let param = first_param(e, base);
-    let values = [0x58u32, 0x5c, 0x60].map(|offset| x87_quiet_bits(e.mem.u32(base + offset)));
+    let list = e.mem.u32(base + 0x1c);
+    let z = x87_quiet_bits(e.mem.u32(base + 0x60));
+    let y = x87_quiet_bits(e.mem.u32(base + 0x5c));
+    let x = x87_quiet_bits(e.mem.u32(base + 0x58));
+    let param = e.mem.u32(list);
     e.call(
         SHADER_PARAM_SET_PIXEL_CONSTANT,
-        &args![
-            param,
-            0u32,
-            values[0],
-            values[1],
-            values[2],
-            1.0f32.to_bits()
-        ],
+        &args![param, 0u32, x, y, z, 1.0f32.to_bits()],
     );
     false
 }
