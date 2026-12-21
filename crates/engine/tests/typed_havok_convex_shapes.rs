@@ -695,6 +695,7 @@ mod cylinder_shape {
             }
             vec![this, e.mem.alloc(0x50)]
         })
+        .goes_by_address(&[0x004b_4db0])
         .run()
         .assert_same();
     }
@@ -830,6 +831,7 @@ mod cylinder_shape {
             }
             vec![this, e.mem.alloc(8)]
         })
+        .goes_by_address(&[0x004b_4db0])
         .run()
         .assert_same();
     }
@@ -909,6 +911,7 @@ mod cylinder_shape {
             e.register(0x0900_00dc, nothing);
             vec![this, c.word(1), c.word(2)]
         })
+        .goes_by_address(&[0x004b_4db0])
         .run()
         .assert_same();
     }
@@ -994,6 +997,7 @@ mod cylinder_shape {
         })
         .goes_by_address(&[0x004a_3970])
         .goes_by_address(&[0x00a7_d330, 0x00a7_d4d0, 0x00a7_d550])
+        .goes_by_address(&[0x004b_4db0])
         .run()
         .assert_same();
     }

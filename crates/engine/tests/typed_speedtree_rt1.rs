@@ -1457,6 +1457,7 @@ fn clear_branch_wind() {
     .local_at(0x0065_ded0, 1, 8)
     .local_at(0x0065_dfd0, 0, 8)
     .local_at(0x0065_dfd0, 1, 8)
+    .goes_by_address(&[0x0065_e000, 0x0065_ded0, 0x0065_dfd0])
     .run()
     .assert_same();
 }
@@ -1497,6 +1498,7 @@ fn delete_transient_geometry() {
     .local_at(0x0065_ded0, 1, 8)
     .local_at(0x0065_dfd0, 0, 8)
     .local_at(0x0065_dfd0, 1, 8)
+    .goes_by_address(&[0x0065_e000, 0x0065_ded0, 0x0065_dfd0])
     .run()
     .assert_same();
 }

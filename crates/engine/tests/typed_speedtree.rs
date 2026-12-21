@@ -942,6 +942,7 @@ fn speedtree_collect_branches() {
             int_vector(e, list, &[7], c.word(1));
             vec![root, list]
         })
+        .goes_by_address(&[0x00ec_7ce3])
         .run()
         .assert_same();
 }
@@ -976,6 +977,7 @@ fn speedtree_int_ranges() {
                 .collect();
             vec![keyed_list(e, &keys)]
         })
+        .goes_by_address(&[0x00ec_7ce3])
         .run()
         .assert_same();
     // The two proxies alike, one of them zero, or different; the flag.
@@ -1138,6 +1140,7 @@ fn speedtree_int_vector_code() {
             let value = block(e, 4, &[0x1234_5678]);
             vec![v, value]
         })
+        .goes_by_address(&[0x00ec_7ce3])
         .run()
         .assert_same();
     // `clear`, of an empty vector and of a full one.
@@ -1213,6 +1216,7 @@ fn speedtree_parse_branch_parameter() {
             );
             vec![file]
         })
+        .goes_by_address(&[0x0065_d3a0, 0x0065_e000, 0x0065_ded0, 0x0065_dfd0])
         .run()
         .assert_same();
 }
@@ -1307,6 +1311,7 @@ fn speedtree_build_blossom_vectors() {
             int_vector(e, NON_BLOSSOM_INDICES, held, 0);
             vec![0x1234]
         })
+        .goes_by_address(&[0x00ec_7ce3])
         .run()
         .assert_same();
 }
@@ -1551,6 +1556,7 @@ fn speedtree_make_leaf() {
             leaves,
         ]
     })
+    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
 }
@@ -2515,6 +2521,7 @@ fn compute_case(k: usize) {
     .setup(|e, c| grow_world(e, &grow_case(c.word(0))))
     .goes_by_address(&[0x0060_b410])
     .goes_by_address(&[0x00aa_7830])
+    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
 }
@@ -2532,6 +2539,7 @@ fn speedtree_compute_trunk() {
     .max_calls(1_000_000)
     .setup(|e, c| grow_world(e, &grow_case(c.word(0))))
     .goes_by_address(&[0x0060_b410])
+    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
 }
@@ -2884,6 +2892,7 @@ fn speedtree_add_tex_coords() {
         vec![g, block(e, 8, &[c.word(4), 0x3f2a_aaab]), c.word(1)]
     })
     .goes_by_address(&[0x0060_b410])
+    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
 }

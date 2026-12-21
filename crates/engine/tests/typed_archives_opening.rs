@@ -673,6 +673,7 @@ fn open_archive() {
             let name = text(e, NAMES[case.word(0) as usize]);
             vec![name, case.word(3), case.word(4) * 0x41]
         })
+        .goes_by_address(&[0x00ec_7750])
         .run()
         .assert_same();
 }
@@ -789,6 +790,7 @@ fn open_master_archives() {
             }
             vec![]
         })
+        .goes_by_address(&[0x00ec_7750])
         .run()
         .assert_same();
 }

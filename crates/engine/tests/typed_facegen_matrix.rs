@@ -388,6 +388,7 @@ fn facegen_matrix_new() {
             }
             vec![at]
         })
+        .goes_by_address(&[0x005c_a4f0, 0x004b_0460])
         .run()
         .assert_same();
 }
@@ -538,6 +539,7 @@ fn facegen_matrix_push_back() {
             vec![vector, float_cell(e, case.word(1))]
         })
         .goes_by_address(&[0x0060_b4d0, 0x0060_b820])
+        .goes_by_address(&[0x00ec_7ce3])
         .run()
         .assert_same();
 }
@@ -571,6 +573,7 @@ fn facegen_matrix_insert() {
         ]
     })
     .goes_by_address(&[0x0060_b4d0, 0x0060_b820])
+    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
 }
@@ -686,6 +689,7 @@ fn facegen_matrix_assign() {
         };
         vec![this, source]
     })
+    .goes_by_address(&[0x00ec_7ce3, 0x004b_0460])
     .run()
     .assert_same();
 }
@@ -720,6 +724,7 @@ fn facegen_matrix_times() {
     // some mixed; the floats elementwise do not depend on the shape.
     .max_cases(48)
     .float_sweep(32)
+    .goes_by_address(&[0x004b_0460])
     .run()
     .assert_same();
 }
@@ -746,6 +751,7 @@ fn facegen_matrix_add() {
             };
             vec![a, result, b]
         })
+        .goes_by_address(&[0x004b_0460])
         .run()
         .assert_same();
 }
@@ -767,6 +773,7 @@ fn facegen_matrix_scale_assign() {
     // Every float on the first shape and every shape and pattern on 1.0, and some mixed.
     .max_cases(40)
     .float_sweep(32)
+    .goes_by_address(&[0x004b_0460])
     .run()
     .assert_same();
 }
@@ -969,6 +976,7 @@ fn facegen_matrix_divide() {
         // Every float on the first shape and every shape on 1.0, and some mixed.
         .max_cases(36)
         .float_sweep(32)
+        .goes_by_address(&[0x004b_0460])
         .run()
         .assert_same();
 }
@@ -999,6 +1007,7 @@ fn facegen_matrix_subtract() {
         vec![a, result, b]
     })
     .goes_by_address(&[0x0060_b410])
+    .goes_by_address(&[0x004b_0460])
     .run()
     .assert_same();
 }
@@ -1018,6 +1027,7 @@ fn facegen_matrix_subtract_assign() {
         let (a, b) = pair(e, case.word(0), 2, case.word(1));
         vec![a, b]
     })
+    .goes_by_address(&[0x004b_0460])
     .run()
     .assert_same();
 }

@@ -1451,6 +1451,7 @@ fn detach_uses_the_current_cell_for_water_cleanup() {
             e.register(0x0062_fe80, |_, _| ret(0));
             vec![r]
         })
+        .goes_by_address(&[0x0059_bb30])
         .run()
         .assert_same();
 }

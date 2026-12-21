@@ -2156,6 +2156,7 @@ fn fn_0045b020_calls_the_setup_routines() {
             );
             vec![]
         })
+        .goes_by_address(&[0x004e_0050])
         .run()
         .assert_same();
 }
@@ -2180,6 +2181,7 @@ fn fn_0045b050_calls_the_teardown_routines() {
             );
             vec![]
         })
+        .goes_by_address(&[0x004e_00d0])
         .run()
         .assert_same();
 }
@@ -3216,6 +3218,7 @@ fn fn_00459750_finishes_the_buffered_cells() {
                 .set_u32(this + 0xc0, if case.word(0) != 0 { 0x1234 } else { 0 });
             vec![this]
         })
+        .goes_by_address(&[0x0062_8da0])
         .run()
         .assert_same();
 }

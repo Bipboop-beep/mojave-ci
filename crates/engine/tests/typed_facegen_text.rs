@@ -1024,6 +1024,7 @@ fn facegen_text_chars_push_back() {
         .family(&facegen::FACEGEN)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0, 2])])
         .setup(|e, case: &Case| push_back_case(e, case, Kind::Chars))
+        .goes_by_address(&[0x00ec_7ce3])
         .run()
         .assert_same();
 }
@@ -1057,6 +1058,7 @@ fn facegen_text_chars_insert() {
         Input::Of(&[0, 2]),
     ])
     .setup(|e, case: &Case| insert_case(e, case, Kind::Chars))
+    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
 }
@@ -1071,6 +1073,7 @@ fn facegen_text_chars_erase() {
     .family(&facegen::FACEGEN)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case: &Case| erase_case(e, case, Kind::Chars))
+    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
 }
@@ -1091,6 +1094,7 @@ fn facegen_text_chars_insert_n() {
         Input::Of(&[0, 2]),
     ])
     .setup(|e, case: &Case| insert_n_case(e, case, Kind::Chars))
+    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
 }
@@ -1167,6 +1171,7 @@ fn facegen_text_chars_copy() {
             };
             vec![first, first.wrapping_add(case.word(0)), destination]
         })
+        .goes_by_address(&[0x00ec_7ce3])
         .run()
         .assert_same();
 }
@@ -1181,6 +1186,7 @@ fn facegen_text_chars_uninitialized_copy() {
     .family(&facegen::FACEGEN)
     .inputs(&[Input::Of(&[0, 1, 4])])
     .setup(|e, case: &Case| uninitialized_copy_case(e, case, Kind::Chars))
+    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
 }
@@ -2219,6 +2225,7 @@ fn facegen_text_buffer_pair_parser() {
         let map = tree(e, case.word(2));
         vec![buffer, header, map]
     })
+    .goes_by_address(&[0x00ec_36a6])
     .run()
     .assert_same();
 }
@@ -2331,6 +2338,7 @@ fn facegen_text_file_pair_parser() {
             let map = tree(e, case.word(2));
             file_parser_case(e, case, map)
         })
+        .goes_by_address(&[0x00ec_36a6])
         .run()
         .assert_same();
 }
@@ -2353,6 +2361,7 @@ fn facegen_text_file_pair_parser_to_vector() {
         let pairs = vector(e, Kind::Pairs, case.word(2));
         file_parser_case(e, case, pairs)
     })
+    .goes_by_address(&[0x00ec_36a6])
     .run()
     .assert_same();
 }
@@ -2381,6 +2390,7 @@ fn facegen_text_read_csv_file() {
             let table = vector(e, Kind::Table, case.word(2));
             vec![path, table]
         })
+        .goes_by_address(&[0x00ec_36a6])
         .run()
         .assert_same();
 }
@@ -2406,6 +2416,7 @@ fn facegen_text_save_csv_file() {
             let table = vector(e, Kind::Table, case.word(0));
             vec![path, table]
         })
+        .goes_by_address(&[0x00ec_36a6])
         .run()
         .assert_same();
 }
