@@ -9246,7 +9246,15 @@ pub fn fn_009c20e0(
         }
         let weapon = e.get(this, Projectile::pWeaponSource);
         let data = if weapon != 0 {
-            engine_core::typed_call!(crate::forms::FAMILY, 0x0052_2ba0, crate::forms::unplaced_a_005::weapons::weapon_impact_for_material(e, crate::word_as(weapon), crate::word_as(material)))
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0052_2ba0,
+                crate::forms::unplaced_a_005::weapons::weapon_impact_for_material(
+                    e,
+                    crate::word_as(weapon),
+                    crate::word_as(material)
+                )
+            )
         } else {
             0
         };

@@ -593,7 +593,6 @@ const MESSAGE_NO_COLLISION_DATA: u32 = 0x0108_5c5c;
 const MESSAGE_NO_ACTOR: u32 = 0x0108_5c90;
 const MESSAGE_NO_REFERENCE: u32 = 0x0108_5cf0;
 
-
 const BODY_SET_FILTER: u32 = 0x0062_6cb0;
 /// `0062ab20`: a rigid body's dynamic mass.
 const DYNAMIC_MASS: u32 = 0x0062_ab20;

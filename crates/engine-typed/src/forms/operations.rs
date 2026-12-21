@@ -4534,7 +4534,14 @@ pub fn construct_6(e: &mut Engine, this: Ptr) -> Ptr {
             crate::word_as(this.addr() + FIELD_4)
         )
     );
-    engine_core::typed_call!(crate::forms::FAMILY, 0x005e_ee30, crate::forms::unplaced_a_005::recipes_ragdoll::short_array_construct(e, crate::word_as(this.addr() + FIELD_40)));
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005e_ee30,
+        crate::forms::unplaced_a_005::recipes_ragdoll::short_array_construct(
+            e,
+            crate::word_as(this.addr() + FIELD_40)
+        )
+    );
     this
 }
 
@@ -4552,8 +4559,22 @@ pub fn construct_7(e: &mut Engine, this: Ptr) -> Ptr {
             crate::word_as(Ptr::<()>::new(this.addr() + FIELD_4))
         )
     );
-    engine_core::typed_call!(crate::forms::FAMILY, 0x005e_ede0, crate::forms::unplaced_a_005::recipes_ragdoll::string_array_construct(e, crate::word_as(this.addr() + FIELD_20)));
-    engine_core::typed_call!(crate::forms::FAMILY, 0x005e_efc0, crate::forms::unplaced_a_005::recipes_ragdoll::leg_array_construct(e, crate::word_as(this.addr() + FIELD_30)));
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005e_ede0,
+        crate::forms::unplaced_a_005::recipes_ragdoll::string_array_construct(
+            e,
+            crate::word_as(this.addr() + FIELD_20)
+        )
+    );
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005e_efc0,
+        crate::forms::unplaced_a_005::recipes_ragdoll::leg_array_construct(
+            e,
+            crate::word_as(this.addr() + FIELD_30)
+        )
+    );
     this
 }
 

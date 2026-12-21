@@ -685,7 +685,11 @@ fn update_weapon_sound(e: &mut Engine, f: &Frame) {
         0x008d_85e0,
         actor_steps::word_15c(e, Ptr::new(weapon))
     ) == 0x2d
-        && engine_core::typed_call!(crate::forms::FAMILY, 0x0051_f5f0, crate::forms::unplaced_a_005::weapons::byte_at_11d(e, crate::word_as(weapon))) != 0x50
+        && engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0051_f5f0,
+            crate::forms::unplaced_a_005::weapons::byte_at_11d(e, crate::word_as(weapon))
+        ) != 0x50
     {
         return;
     }

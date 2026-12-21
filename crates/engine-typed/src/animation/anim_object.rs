@@ -6041,6 +6041,17 @@ fn play_slot_notes(
         && scaled_before != current
     {
         let group = typed_call!(FAMILY, 0x0048_f7f0, sequence_group(e, Ptr::new(sequence)));
-        engine_core::typed_call!(crate::forms::FAMILY, 0x005f_2b60, crate::forms::unplaced_a_005::creature_notes_misc::anim_group_play_notes(e, crate::word_as(group), crate::word_as(actor), crate::word_as(scaled_before), crate::word_as(current), crate::word_as(sequence)));
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_2b60,
+            crate::forms::unplaced_a_005::creature_notes_misc::anim_group_play_notes(
+                e,
+                crate::word_as(group),
+                crate::word_as(actor),
+                crate::word_as(scaled_before),
+                crate::word_as(current),
+                crate::word_as(sequence)
+            )
+        );
     }
 }

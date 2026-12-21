@@ -4024,7 +4024,14 @@ pub fn middle_high_process_get_weapon_condition(e: &mut Engine, this: Ptr, objec
             crate::forms::fields::tesdatahandler_test_bit_5_at_100(e, crate::word_as(form))
         )
     {
-        let attribute = engine_core::typed_call!(crate::forms::FAMILY, 0x0052_2c30, crate::forms::unplaced_a_005::weapons::weapon_reload_anim_index(e, crate::word_as(form)));
+        let attribute = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0052_2c30,
+            crate::forms::unplaced_a_005::weapons::weapon_reload_anim_index(
+                e,
+                crate::word_as(form)
+            )
+        );
         let base = engine_core::typed_call!(
             crate::extra_data::FAMILY,
             0x0041_81e0,

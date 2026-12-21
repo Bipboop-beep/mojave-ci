@@ -696,7 +696,11 @@ pub fn load_game_old(e: &mut Engine, this: Ptr, flags: u32, extra_flags: u32) {
                 let id = e.mem.u32(id_at);
                 e.mem.set_u32(entry.wrapping_add(4), id);
                 load_data(e, this, entry, 4);
-                crate::forms::unplaced_a_005::prepend(e, this.addr().wrapping_add(WORD_LIST), entry_at);
+                crate::forms::unplaced_a_005::prepend(
+                    e,
+                    this.addr().wrapping_add(WORD_LIST),
+                    entry_at,
+                );
                 index += 1;
             }
         }
@@ -709,7 +713,11 @@ pub fn load_game_old(e: &mut Engine, this: Ptr, flags: u32, extra_flags: u32) {
                 let id = e.mem.u32(id_at);
                 e.mem.set_u32(entry, id);
                 load_data(e, this, entry.wrapping_add(4), 4);
-                crate::forms::unplaced_a_005::prepend(e, this.addr().wrapping_add(FORM_LIST), entry_at);
+                crate::forms::unplaced_a_005::prepend(
+                    e,
+                    this.addr().wrapping_add(FORM_LIST),
+                    entry_at,
+                );
                 index += 1;
             }
         }

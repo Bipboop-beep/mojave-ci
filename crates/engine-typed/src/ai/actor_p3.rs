@@ -364,7 +364,6 @@ pub fn actor_get_health_percentage(e: &mut Engine, this: Ptr<Actor>) -> f32 {
     actor_value_percentage(e, this, 0x10)
 }
 
-
 /// `Actor` slots `0x1e4` and `0x1e8` give the two objects the process needs
 /// to force the weapon drawn (`drawn` 1) or sheathed (0); the process is read
 /// after those calls.
@@ -884,7 +883,17 @@ pub fn fn_00892520(e: &mut Engine, this: Ptr<Actor>, item: Ptr, extra: Ptr, arg_
         }
     }
 
-    engine_core::typed_call!(crate::forms::FAMILY, 0x0057_4fa0, crate::forms::unplaced_a_005::inventory::ref_add_item(e, crate::word_as(this), crate::word_as(item), crate::word_as(extra), crate::word_as(arg_3)));
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0057_4fa0,
+        crate::forms::unplaced_a_005::inventory::ref_add_item(
+            e,
+            crate::word_as(this),
+            crate::word_as(item),
+            crate::word_as(extra),
+            crate::word_as(arg_3)
+        )
+    );
 
     // A non-player actor equips a weapon it was given.
     if e.vcall(this.addr(), ACTOR_SLOT_218, &args![]).bool()
@@ -1131,7 +1140,18 @@ pub fn fn_008929a0(
                 crate::animation::anim_object::sequence_group(e, crate::word_as(sequence))
             ))
             .ptr::<()>();
-            engine_core::typed_call!(crate::forms::FAMILY, 0x005f_2b60, crate::forms::unplaced_a_005::creature_notes_misc::anim_group_play_notes(e, crate::word_as(transform), crate::word_as(this), crate::word_as(scaled_time), crate::word_as(end), crate::word_as(sequence)));
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005f_2b60,
+                crate::forms::unplaced_a_005::creature_notes_misc::anim_group_play_notes(
+                    e,
+                    crate::word_as(transform),
+                    crate::word_as(this),
+                    crate::word_as(scaled_time),
+                    crate::word_as(end),
+                    crate::word_as(sequence)
+                )
+            );
         }
     }
 
@@ -3788,8 +3808,16 @@ fn play_dry_fire_sound(e: &mut Engine, this: Ptr<Actor>, weapon_form: Ptr, playe
                 (0x20_0101u32, false)
             };
             let temp = Ptr::<()>::new(frame + if with_position { 0x6c } else { 0x60 });
-            let sound_set = engine_core::typed_call!(crate::forms::FAMILY, 0x0052_24c0, crate::forms::unplaced_a_005::weapons::word_at_22c(e, crate::word_as(weapon_form)));
-            let sound_set_again = engine_core::Ptr::<()>::new(engine_core::typed_call!(crate::forms::FAMILY, 0x0052_24c0, crate::forms::unplaced_a_005::weapons::word_at_22c(e, crate::word_as(weapon_form))));
+            let sound_set = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0052_24c0,
+                crate::forms::unplaced_a_005::weapons::word_at_22c(e, crate::word_as(weapon_form))
+            );
+            let sound_set_again = engine_core::Ptr::<()>::new(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0052_24c0,
+                crate::forms::unplaced_a_005::weapons::word_at_22c(e, crate::word_as(weapon_form))
+            ));
             let file_name = engine_core::typed_call!(
                 crate::dispatch::FAMILY,
                 0x0051_1840,
@@ -3997,7 +4025,12 @@ pub fn actor_start_attack(e: &mut Engine, this: Ptr<Actor>, anim_group: u32) -> 
             )
             .into_ret()
             .u32();
-            if engine_core::typed_call!(crate::forms::FAMILY, 0x0052_24c0, crate::forms::unplaced_a_005::weapons::word_at_22c(e, crate::word_as(weapon_form))) != 0 {
+            if engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0052_24c0,
+                crate::forms::unplaced_a_005::weapons::word_at_22c(e, crate::word_as(weapon_form))
+            ) != 0
+            {
                 let is_player = this == player;
                 if is_player
                     && typed_call!(
@@ -4226,7 +4259,11 @@ pub fn actor_start_attack(e: &mut Engine, this: Ptr<Actor>, anim_group: u32) -> 
     {
         let mut is_ranged_skill = false;
         if !weapon_form.is_null() {
-            let skill = engine_core::typed_call!(crate::forms::FAMILY, 0x0051_f5f0, crate::forms::unplaced_a_005::weapons::byte_at_11d(e, crate::word_as(weapon_form)));
+            let skill = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0051_f5f0,
+                crate::forms::unplaced_a_005::weapons::byte_at_11d(e, crate::word_as(weapon_form))
+            );
             if (0x4a..=0x5b).contains(&skill) {
                 is_ranged_skill = true;
             }
@@ -5743,7 +5780,10 @@ pub fn actor_pick_animations(e: &mut Engine, this: Ptr<Actor>, arg_2: f32, arg_3
                                     crate::word_as(animation)
                                 )
                             );
-                            let landing_sound = crate::forms::unplaced_a_005::read_word_24(e, controller.byte_add(CONTROLLER_LAND_SOUND_OFFSET));
+                            let landing_sound = crate::forms::unplaced_a_005::read_word_24(
+                                e,
+                                controller.byte_add(CONTROLLER_LAND_SOUND_OFFSET),
+                            );
                             e.call(IMPACT_MIXER_PLAY_JUMP_LAND, &args![this, landing_sound]);
                         }
                     }
@@ -6361,7 +6401,6 @@ pub fn actor_pick_animations(e: &mut Engine, this: Ptr<Actor>, arg_2: f32, arg_3
         }
     }
 }
-
 
 /// Releases the spell the actor is casting (`MagicCaster::ReleaseCast` on the
 /// caster at `+0x88`) when its virtual slot `0x34` says it is casting.
@@ -9654,7 +9693,11 @@ pub fn fn_00899200(e: &mut Engine, this: Ptr<Actor>, flag_a: u8, flag_b: u8) {
         );
     } else {
         let sound_set = if weapon_form != 0 {
-            engine_core::typed_call!(crate::forms::FAMILY, 0x0052_24c0, crate::forms::unplaced_a_005::weapons::word_at_22c(e, crate::word_as(weapon_form)))
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0052_24c0,
+                crate::forms::unplaced_a_005::weapons::word_at_22c(e, crate::word_as(weapon_form))
+            )
         } else {
             0
         };

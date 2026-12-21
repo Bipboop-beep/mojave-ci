@@ -1574,7 +1574,8 @@ pub fn collect_navmeshes(
                         );
                         if listed == -1 {
                             let navmesh = held(e, found);
-                            let navmesh_cell = crate::forms::unplaced_a_005::read_word_24(e, navmesh);
+                            let navmesh_cell =
+                                crate::forms::unplaced_a_005::read_word_24(e, navmesh);
                             if navmesh_cell != 0 {
                                 let same_place = if e.call(CELL_IS_INTERIOR, &args![cell]).bool() {
                                     navmesh_cell == cell

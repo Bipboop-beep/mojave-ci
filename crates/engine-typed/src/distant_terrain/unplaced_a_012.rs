@@ -19,7 +19,6 @@ const TASK_SLOT_QUEUE: u32 = 0x20;
 
 const CANCEL_TASK: u32 = 0x0044_ac40;
 
-
 // Typed from 006f7540
 /// Constructs a `BGSDistantTreeBlock`, queues its load task, and invokes virtual slot `+0x20`.
 pub fn tree_block_ctor(e: &mut Engine, this: Ptr, first: u32, second: u32, x: i16, y: i16) -> Ptr {

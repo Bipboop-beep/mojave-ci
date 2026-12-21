@@ -8,7 +8,8 @@ use engine_core::typed::leaf;
 use engine_typed::forms::unplaced_a_005::recipes_ragdoll;
 use engine_typed::forms::FORMS;
 use engine_typed::{
-    ai, crt, dispatch, extra_data, havok, interface, io_tasks, multibound, pathing, save, scene, scripts, sky,
+    ai, crt, dispatch, extra_data, havok, interface, io_tasks, multibound, pathing, save, scene,
+    scripts, sky,
 };
 
 fn build_recipe(e: &mut Engine, inputs: &[(u32, u32)], outputs: &[(u32, u32)]) -> u32 {
@@ -73,7 +74,11 @@ fn recipe_clear_and_load() {
     .family(&save::SAVE)
     .family(&scene::SCENE)
     .family(&ai::AI)
-    .inputs(&[Input::Of(&[0x69, 0x6a]), Input::Of(&[0, 1]), Input::Of(&[0, 1, 2, 3])])
+    .inputs(&[
+        Input::Of(&[0x69, 0x6a]),
+        Input::Of(&[0, 1]),
+        Input::Of(&[0, 1, 2, 3]),
+    ])
     .setup(|e, case| {
         let form_type = case.word(0);
         let swap = case.word(1);
@@ -93,7 +98,12 @@ fn recipe_clear_and_load() {
         e.register_double(0x0048_5110, |_, _| Ret::default());
         e.register_double(0x0048_4ab0, |_, _| Ret::default());
         e.register_double(0x0040_1000, move |e, a| {
-            if mode == 2 { 0u32 } else { alloc_filled(e, a[0]) }.into_ret()
+            if mode == 2 {
+                0u32
+            } else {
+                alloc_filled(e, a[0])
+            }
+            .into_ret()
         });
         e.register_double(0x0048_4e60, |_, _| 0x0590_0001u32.into_ret());
         e.register_double(0x0048_5d50, |e, a| {
@@ -118,19 +128,25 @@ fn recipe_clear_and_load() {
         e.register_double(0x0048_7050, |_, _| Ret::default());
 
         let chunks: &'static [u32] = match mode {
-            1 => &[], // no chunks
+            1 => &[],                         // no chunks
             2 => &[0x4c49_4352, 0x444f_4352], // allocation failure, no following quantities
-            3 => &[0x5858_5858, 0x4c49_4352, 0x5951_4352, 0x4c49_4352, 0x5951_4352],
+            3 => &[
+                0x5858_5858,
+                0x4c49_4352,
+                0x5951_4352,
+                0x4c49_4352,
+                0x5951_4352,
+            ],
             _ => &[
-            0x4449_4445u32, // EDID
-            0x444e_424f,    // OBND
-            0x4c4c_5546,    // FULL
-            0x4154_4144,    // DATA
-            0x4144_5443,    // CTDA
-            0x4c49_4352,    // RCIL
-            0x5951_4352,    // RCQY
-            0x444f_4352,    // RCOD
-            0x5951_4352,    // RCQY
+                0x4449_4445u32, // EDID
+                0x444e_424f,    // OBND
+                0x4c4c_5546,    // FULL
+                0x4154_4144,    // DATA
+                0x4144_5443,    // CTDA
+                0x4c49_4352,    // RCIL
+                0x5951_4352,    // RCQY
+                0x444f_4352,    // RCOD
+                0x5951_4352,    // RCQY
             ],
         };
         let chunk_count = chunks.len();
@@ -171,7 +187,11 @@ fn recipe_save_copy_and_compare() {
         .setup(|e, case| {
             let swap = case.word(0);
             let has_cats = case.word(1) != 0;
-            let this = if case.word(2) == 0 { build_recipe(e, &[], &[]) } else { build_recipe(e, &[(2, 0x101), (3, 0x102)], &[(1, 0x201)]) };
+            let this = if case.word(2) == 0 {
+                build_recipe(e, &[], &[])
+            } else {
+                build_recipe(e, &[(2, 0x101), (3, 0x102)], &[(1, 0x201)])
+            };
             let cat_form = alloc_filled(e, 0x10);
             e.mem.set_u32(cat_form + 0xc, 0x00aa_0001);
             let subcat_form = alloc_filled(e, 0x10);
@@ -179,8 +199,12 @@ fn recipe_save_copy_and_compare() {
             e.register_double(0x0048_55a0, |_, _| Ret::default());
             e.register_double(0x0048_7010, |_, _| Ret::default());
             e.register_double(0x0068_0910, |_, _| Ret::default());
-            e.register_double(0x006a_1b60, move |_, _| if has_cats { cat_form } else { 0 }.into_ret());
-            e.register_double(0x0062_86d0, move |_, _| if has_cats { subcat_form } else { 0 }.into_ret());
+            e.register_double(0x006a_1b60, move |_, _| {
+                if has_cats { cat_form } else { 0 }.into_ret()
+            });
+            e.register_double(0x0062_86d0, move |_, _| {
+                if has_cats { subcat_form } else { 0 }.into_ret()
+            });
             e.register_double(0x0043_0830, |_, a| (a[0] + 0x24).into_ret());
             e.register_double(0x0040_1500, move |_, _| swap.into_ret());
             e.register_double(0x0041_4220, |_, _| Ret::default());
@@ -212,7 +236,9 @@ fn recipe_save_copy_and_compare() {
             let src = build_recipe(e, &[(2, 0x111), (3, 0x222)], &[(1, 0x333)]);
             e.mem.set_u32(src + 0x24, 0x1234);
             e.mem.set_u32(src + 0x28, 0x5678);
-            e.register_double(0x00ec_43fb, move |_, a| if ok { a[0] } else { 0 }.into_ret());
+            e.register_double(0x00ec_43fb, move |_, a| {
+                if ok { a[0] } else { 0 }.into_ret()
+            });
             e.register_double(0x0068_0a70, |_, _| Ret::default());
             e.register_double(0x0048_51b0, |_, _| Ret::default());
             e.register_double(0x0040_1000, |e, a| alloc_filled(e, a[0]).into_ret());
@@ -250,8 +276,12 @@ fn recipe_save_copy_and_compare() {
         e.register_double(0x00ec_43fb, move |_, args| {
             if mode == 1 { 0 } else { args[0] }.into_ret()
         });
-        e.register_double(0x006a_1b60, move |_, args| (7 + u32::from(mode == 8 && args[0] == b)).into_ret());
-        e.register_double(0x0062_86d0, move |_, args| (8 + u32::from(mode == 9 && args[0] == b)).into_ret());
+        e.register_double(0x006a_1b60, move |_, args| {
+            (7 + u32::from(mode == 8 && args[0] == b)).into_ret()
+        });
+        e.register_double(0x0062_86d0, move |_, args| {
+            (8 + u32::from(mode == 9 && args[0] == b)).into_ret()
+        });
         e.register_double(0x0048_5270, move |_, _| u32::from(mode == 4).into_ret());
         e.register_double(0x0068_0b70, move |_, _| u32::from(mode == 5).into_ret());
         e.register_double(0x005a_e380, |e, args| {
@@ -286,9 +316,17 @@ fn ragdoll_copy_compare_and_simple_arrays() {
             e.mem.set_u32(src + 0x13c, 11);
             e.mem.set_u32(src + 0x140, 22);
             e.mem.set_u32(src + 0x144, 33);
-            e.register_double(0x00ec_43fb, move |_, a| if ok { a[0] } else { 0 }.into_ret());
+            e.register_double(0x00ec_43fb, move |_, a| {
+                if ok { a[0] } else { 0 }.into_ret()
+            });
             e.register_double(0x0048_51b0, |_, _| Ret::default());
-            for callee in [0x00c7_a790u32, 0x005e_cb30, 0x005e_cfd0, 0x005e_d360, 0x005e_d5f0] {
+            for callee in [
+                0x00c7_a790u32,
+                0x005e_cb30,
+                0x005e_cfd0,
+                0x005e_d360,
+                0x005e_d5f0,
+            ] {
                 e.register_double(callee, |_, _| Ret::default());
             }
             vec![dst, src]

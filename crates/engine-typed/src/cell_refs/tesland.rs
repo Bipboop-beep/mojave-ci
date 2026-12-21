@@ -3277,7 +3277,15 @@ pub fn fn_00537eb0(e: &mut Engine, this: u32) {
             )
         {
             let body = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, body_slot));
-            engine_core::typed_call!(crate::forms::FAMILY, 0x0053_80d0, crate::forms::unplaced_a_005::creature_notes_misc::vcall_slot_a0_or_zero(e, crate::word_as(physics), crate::word_as(body)));
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0053_80d0,
+                crate::forms::unplaced_a_005::creature_notes_misc::vcall_slot_a0_or_zero(
+                    e,
+                    crate::word_as(physics),
+                    crate::word_as(body)
+                )
+            );
         }
         typed_call!(
             crate::scene::FAMILY,

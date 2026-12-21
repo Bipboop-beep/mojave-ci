@@ -1286,7 +1286,11 @@ pub fn alarm_crime_1(e: &mut Engine, this: Ptr, victim: Ptr, first: u32, second:
     if actor != player {
         return;
     }
-    engine_core::typed_call!(crate::forms::FAMILY, 0x0052_24e0, crate::forms::unplaced_a_005::weapons::word_at_230(e, crate::word_as(player)));
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0052_24e0,
+        crate::forms::unplaced_a_005::weapons::word_at_230(e, crate::word_as(player))
+    );
     setting_int(e, SETTING_ATTACK_ALARM_LIMIT);
     let victim_actor = cast_to_actor(e, victim);
     if e.vcall(victim_actor, 0x320, &[]).bool() || e.vcall(victim_actor, 0x448, &[]).bool() {

@@ -73,7 +73,6 @@ const TYPE_TES_FORM: u32 = 0x0118_3108;
 
 const ITEM_CHANGE_HAS_MOD: u32 = 0x004b_da70;
 
-
 const MAGIC_CASTER_OFFSET: u32 = 0x88;
 
 const MAGIC_TARGET_OFFSET: u32 = 0x94;

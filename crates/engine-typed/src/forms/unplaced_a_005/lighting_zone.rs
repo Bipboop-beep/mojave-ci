@@ -4,7 +4,9 @@
 //! **Floats.** `lighting_data_init` stores exact constants `0.0` and `1.0` via `FLDZ`/`FLD1` +
 //! `FSTP dword`; no float arithmetic is performed.
 
-use super::super::{components, fields, lifecycle, operations, plugin_loading, records, tesform, FAMILY};
+use super::super::{
+    components, fields, lifecycle, operations, plugin_loading, records, tesform, FAMILY,
+};
 use crate::{crt, dispatch, draw_f, extra_data, save};
 use engine_core::x87::x87_store32;
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
@@ -200,7 +202,11 @@ pub fn lighting_data_init(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn lighting_template_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x0052_66f0, lighting_template_destruct(e, this));
     if flags & 1 != 0 {
-        typed_call!(draw_f::FAMILY, 0x0040_1030, draw_f::memory::operator_delete(e, this));
+        typed_call!(
+            draw_f::FAMILY,
+            0x0040_1030,
+            draw_f::memory::operator_delete(e, this)
+        );
     }
     this
 }
@@ -249,7 +255,11 @@ pub fn lighting_data_byte_swap(e: &mut Engine, this: Ptr) {
         typed_call!(
             crt::FAMILY,
             0x0040_1080,
-            crt::game_wrappers::swap_word_in_place(e, Ptr::new(this.addr().wrapping_add(word * 4)), 0)
+            crt::game_wrappers::swap_word_in_place(
+                e,
+                Ptr::new(this.addr().wrapping_add(word * 4)),
+                0
+            )
         );
     }
 }
@@ -259,8 +269,11 @@ pub fn lighting_data_byte_swap(e: &mut Engine, this: Ptr) {
 /// `EDID`, and `OBND` chunks, and byte-swaps `+0x18` when the file requires endian conversion.
 pub fn lighting_template_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     let object = this.addr();
-    if typed_call!(FAMILY, 0x0047_2660, operations::tes_file_get_tes_form(e, file))
-        != LIGHTING_TEMPLATE_TYPE
+    if typed_call!(
+        FAMILY,
+        0x0047_2660,
+        operations::tes_file_get_tes_form(e, file)
+    ) != LIGHTING_TEMPLATE_TYPE
     {
         return false;
     }
@@ -270,7 +283,11 @@ pub fn lighting_template_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         tesform::load_form(e, object, file.addr())
     );
     loop {
-        let chunk = typed_call!(FAMILY, 0x0047_26b0, operations::tes_file_get_tes_chunk(e, file));
+        let chunk = typed_call!(
+            FAMILY,
+            0x0047_26b0,
+            operations::tes_file_get_tes_chunk(e, file)
+        );
         if chunk == 0 {
             break;
         }
@@ -308,7 +325,11 @@ pub fn lighting_template_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             _ => {}
         }
-        if !typed_call!(FAMILY, 0x0047_26f0, components::tes_file_next_chunk(e, file)) {
+        if !typed_call!(
+            FAMILY,
+            0x0047_26f0,
+            components::tes_file_next_chunk(e, file)
+        ) {
             break;
         }
     }
@@ -357,7 +378,14 @@ pub fn lighting_template_copy(e: &mut Engine, this: Ptr, source: Ptr) {
     let template = typed_call!(
         crt::FAMILY,
         0x00ec_43fb,
-        crt::rtti::rt_dyn_cast(e, source.addr(), 0, RTTI_TES_FORM, RTTI_LIGHTING_TEMPLATE, 0)
+        crt::rtti::rt_dyn_cast(
+            e,
+            source.addr(),
+            0,
+            RTTI_TES_FORM,
+            RTTI_LIGHTING_TEMPLATE,
+            0
+        )
     );
     if template == 0 {
         return;

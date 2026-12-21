@@ -128,7 +128,15 @@ pub fn remove_bodies(e: &mut Engine, this: Ptr) {
         );
         let body = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, entry));
         if body != 0 {
-            engine_core::typed_call!(crate::forms::FAMILY, 0x0053_80d0, crate::forms::unplaced_a_005::creature_notes_misc::vcall_slot_a0_or_zero(e, crate::word_as(owner), crate::word_as(body)));
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0053_80d0,
+                crate::forms::unplaced_a_005::creature_notes_misc::vcall_slot_a0_or_zero(
+                    e,
+                    crate::word_as(owner),
+                    crate::word_as(body)
+                )
+            );
         }
         index += 1;
     }

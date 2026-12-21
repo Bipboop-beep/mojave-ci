@@ -540,7 +540,11 @@ pub fn pending_actions(e: &mut Engine, this: Ptr) {
             0x008a_1710,
             super::actor_update::current_weapon(e, Ptr::new(actor))
         );
-        let kind = engine_core::typed_call!(crate::forms::FAMILY, 0x0051_f610, crate::forms::unplaced_a_005::weapons::byte_at_101(e, crate::word_as(weapon)));
+        let kind = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0051_f610,
+            crate::forms::unplaced_a_005::weapons::byte_at_101(e, crate::word_as(weapon))
+        );
         let process = process_of(e, actor);
         let entry = weapon_entry(e, process);
         let group = anim_group(e, actor, [kind, entry, 0, animation]);

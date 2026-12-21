@@ -233,7 +233,9 @@ fn ref_equip_unequip_and_add_item() {
         e.map(PLAYER_GLOBAL & !0xfff, 0x1000);
         e.set_global(PLAYER_GLOBAL, if mode == 2 { this } else { this + 0x200 });
         e.register_double(0x0055_d310, move |_, _| u32::from(mode != 0).into_ret());
-        e.register_double(0x008d_6f30, move |_, _| if mode == 4 { 0 } else { 0x0550_0000 }.into_ret());
+        e.register_double(0x008d_6f30, move |_, _| {
+            if mode == 4 { 0 } else { 0x0550_0000 }.into_ret()
+        });
         e.register_double(0x0048_26d0, |_, _| 0x0550_0100u32.into_ret());
         e.register_double(0x0056_56d0, |_, _| 0u32.into_ret());
         e.register_double(0x0054_5560, |_, _| Ret::default());
@@ -249,78 +251,77 @@ fn ref_equip_unequip_and_add_item() {
 
 #[test]
 fn ref_reset_inventory_exercises_all_branches_and_dropped_loop() {
-    Diff::new(entry!(
-        0x0057_4920,
-        inventory::ref_reset_inventory(Ptr, u8)
-    ))
-    .family_with_doubles(&FORMS)
-    .family(&leaf::LEAVES)
-    .family_with_doubles(&cell_refs::CELL_REFS)
-    .family(&scripts::SCRIPTS)
-    .family_with_doubles(&extra_data::EXTRA_DATA)
-    .family_with_doubles(&ai::AI)
-    .family_with_doubles(&refr_3d::REFR_3D)
-    .family_with_doubles(&sky::SKY)
-    .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1, 2, 3, 4])])
-    .setup(|e, case| {
-        let keep = case.word(0);
-        let mode = case.word(1);
-        let this = alloc_filled(e, 0x80);
-        let vt = e.mem.alloc(0x180);
-        e.mem.set_u32(this, vt);
-        e.mem.set_u32(vt + 0x100, 0x0077_4100);
-        e.register_double(0x0077_4100, move |_, _| u32::from(mode != 4).into_ret());
-        e.map(GLOBAL_011DDF38 & !0xfff, 0x1000);
-        e.set_global(GLOBAL_011DDF38, 0x0560_0000u32);
-        e.register_double(0x0042_ce10, move |_, _| u32::from(mode == 1).into_ret());
-        e.register_double(0x0057_7de0, move |_, _| u32::from(mode == 2).into_ret());
-        e.register_double(0x0055_d310, move |_, _| u32::from(mode != 0).into_ret());
-        e.register_double(0x004b_f220, |_, _| 0x0560_0100u32.into_ret());
-        e.register_double(0x004d_17a0, |_, _| Ret::default());
-        e.register_double(0x0041_aeb0, |_, _| Ret::default());
-        e.register_double(0x008a_dc50, |_, _| Ret::default());
-        e.register_double(0x004d_1440, |_, _| Ret::default());
-        e.register_double(0x004d_1610, |_, _| Ret::default());
-        e.register_double(0x004d_1960, |_, _| Ret::default());
-        e.register_double(0x0042_cde0, move |_, _| u32::from(mode == 3).into_ret());
+    Diff::new(entry!(0x0057_4920, inventory::ref_reset_inventory(Ptr, u8)))
+        .family_with_doubles(&FORMS)
+        .family(&leaf::LEAVES)
+        .family_with_doubles(&cell_refs::CELL_REFS)
+        .family(&scripts::SCRIPTS)
+        .family_with_doubles(&extra_data::EXTRA_DATA)
+        .family_with_doubles(&ai::AI)
+        .family_with_doubles(&refr_3d::REFR_3D)
+        .family_with_doubles(&sky::SKY)
+        .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1, 2, 3, 4])])
+        .setup(|e, case| {
+            let keep = case.word(0);
+            let mode = case.word(1);
+            let this = alloc_filled(e, 0x80);
+            let vt = e.mem.alloc(0x180);
+            e.mem.set_u32(this, vt);
+            e.mem.set_u32(vt + 0x100, 0x0077_4100);
+            e.register_double(0x0077_4100, move |_, _| u32::from(mode != 4).into_ret());
+            e.map(GLOBAL_011DDF38 & !0xfff, 0x1000);
+            e.set_global(GLOBAL_011DDF38, 0x0560_0000u32);
+            e.register_double(0x0042_ce10, move |_, _| u32::from(mode == 1).into_ret());
+            e.register_double(0x0057_7de0, move |_, _| u32::from(mode == 2).into_ret());
+            e.register_double(0x0055_d310, move |_, _| u32::from(mode != 0).into_ret());
+            e.register_double(0x004b_f220, |_, _| 0x0560_0100u32.into_ret());
+            e.register_double(0x004d_17a0, |_, _| Ret::default());
+            e.register_double(0x0041_aeb0, |_, _| Ret::default());
+            e.register_double(0x008a_dc50, |_, _| Ret::default());
+            e.register_double(0x004d_1440, |_, _| Ret::default());
+            e.register_double(0x004d_1610, |_, _| Ret::default());
+            e.register_double(0x004d_1960, |_, _| Ret::default());
+            e.register_double(0x0042_cde0, move |_, _| u32::from(mode == 3).into_ret());
 
-        // Non-empty 2-item dropped list so the loop executes twice!
-        let item_vt = e.mem.alloc(0x180);
-        e.mem.set_u32(item_vt + 0x160, 0x0077_4160);
-        let item1 = alloc_filled(e, 0x60);
-        let item2 = alloc_filled(e, 0x60);
-        e.mem.set_u32(item1, item_vt);
-        e.mem.set_u32(item2, item_vt);
-        e.register_double(0x0077_4160, move |_, a| u32::from(a[0] == item2).into_ret());
+            // Non-empty 2-item dropped list so the loop executes twice!
+            let item_vt = e.mem.alloc(0x180);
+            e.mem.set_u32(item_vt + 0x160, 0x0077_4160);
+            let item1 = alloc_filled(e, 0x60);
+            let item2 = alloc_filled(e, 0x60);
+            e.mem.set_u32(item1, item_vt);
+            e.mem.set_u32(item2, item_vt);
+            e.register_double(0x0077_4160, move |_, a| u32::from(a[0] == item2).into_ret());
 
-        let node2 = alloc_filled(e, 8);
-        e.mem.set_u32(node2, item2);
-        e.mem.set_u32(node2 + 4, 0);
-        let head = alloc_filled(e, 8);
-        e.mem.set_u32(head, item1);
-        e.mem.set_u32(head + 4, node2);
+            let node2 = alloc_filled(e, 8);
+            e.mem.set_u32(node2, item2);
+            e.mem.set_u32(node2 + 4, 0);
+            let head = alloc_filled(e, 8);
+            e.mem.set_u32(head, item1);
+            e.mem.set_u32(head + 4, node2);
 
-        e.register_double(0x0041_df90, move |_, _| if mode == 1 { 0 } else { head }.into_ret());
-        e.register_double(0x0041_de40, |_, _| Ret::default());
-        e.register_double(0x0057_2270, |_, _| Ret::default());
-        // Pop first node mutates list head in place so the loop terminates cleanly.
-        e.register_double(0x0063_f7b0, |e, a| {
-            let next = e.mem.u32(a[0] + 4);
-            if next != 0 {
-                let next_item = e.mem.u32(next);
-                let next_next = e.mem.u32(next + 4);
-                e.mem.set_u32(a[0], next_item);
-                e.mem.set_u32(a[0] + 4, next_next);
-            } else {
-                e.mem.set_u32(a[0], 0);
-                e.mem.set_u32(a[0] + 4, 0);
-            }
-            Ret::default()
-        });
-        vec![this, keep]
-    })
-    .run()
-    .assert_same();
+            e.register_double(0x0041_df90, move |_, _| {
+                if mode == 1 { 0 } else { head }.into_ret()
+            });
+            e.register_double(0x0041_de40, |_, _| Ret::default());
+            e.register_double(0x0057_2270, |_, _| Ret::default());
+            // Pop first node mutates list head in place so the loop terminates cleanly.
+            e.register_double(0x0063_f7b0, |e, a| {
+                let next = e.mem.u32(a[0] + 4);
+                if next != 0 {
+                    let next_item = e.mem.u32(next);
+                    let next_next = e.mem.u32(next + 4);
+                    e.mem.set_u32(a[0], next_item);
+                    e.mem.set_u32(a[0] + 4, next_next);
+                } else {
+                    e.mem.set_u32(a[0], 0);
+                    e.mem.set_u32(a[0] + 4, 0);
+                }
+                Ret::default()
+            });
+            vec![this, keep]
+        })
+        .run()
+        .assert_same();
 }
 
 #[test]
@@ -338,12 +339,14 @@ fn ref_pick_up_item_exercises_plain_merge_and_scripted_ammo_paths() {
     .family_with_doubles(&crt::CRT)
     .family_with_doubles(&scene::SCENE)
     .family_with_doubles(&extra_data::EXTRA_DATA)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14])])
+    .inputs(&[Input::Of(&[
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
+    ])])
     .setup(|e, case| {
         let scenario = case.word(0);
         let mode = match scenario {
-            6..=8 => 2, // missing change, node, or node value
-            9..=11 => 4, // missing list, temporary reference, or script already present
+            6..=8 => 2,   // missing change, node, or node value
+            9..=11 => 4,  // missing list, temporary reference, or script already present
             12..=14 => 5, // no weapon, no ammo, or empty ammo part
             _ => scenario,
         };
@@ -379,14 +382,18 @@ fn ref_pick_up_item_exercises_plain_merge_and_scripted_ammo_paths() {
 
         // Mode 2: merge item-change branch
         let change_node = alloc_filled(e, 8);
-        e.mem.set_u32(change_node, if scenario == 8 { 0 } else { 0x0570_0030 });
-        e.register_double(0x009d_9f00, move |_, _| if mode == 2 { 0x0570_0040 } else { 0 }.into_ret());
+        e.mem
+            .set_u32(change_node, if scenario == 8 { 0 } else { 0x0570_0030 });
+        e.register_double(0x009d_9f00, move |_, _| {
+            if mode == 2 { 0x0570_0040 } else { 0 }.into_ret()
+        });
         e.register_double(0x0040_1000, move |e, a| {
             let fail = matches!((scenario, a[0]), (6, 0xc) | (9, 0x20) | (10, 0x68));
             if fail { 0u32 } else { alloc_filled(e, a[0]) }.into_ret()
         });
         e.register_double(0x004b_c650, move |e, a| {
-            e.mem.set_u32(a[0], if scenario == 7 { 0 } else { change_node });
+            e.mem
+                .set_u32(a[0], if scenario == 7 { 0 } else { change_node });
             a[0].into_ret()
         });
         e.register_double(0x004c_3380, |_, _| Ret::default());
@@ -394,15 +401,31 @@ fn ref_pick_up_item_exercises_plain_merge_and_scripted_ammo_paths() {
         // Modes 3, 4, 5: weapon/ammo extraction branches
         let weapon = alloc_filled(e, 0x100);
         let part = alloc_filled(e, 0xc0);
-        e.mem.set_u32(part + 0xa0, if scenario == 14 { 0 } else { 0x0570_0050 });
-        e.register_double(0x0047_6c90, move |_, _| if mode >= 3 && scenario != 12 { weapon } else { 0 }.into_ret());
-        e.register_double(0x0052_5a90, move |_, _| if mode == 3 || scenario == 14 { part } else { 0 }.into_ret());
+        e.mem
+            .set_u32(part + 0xa0, if scenario == 14 { 0 } else { 0x0570_0050 });
+        e.register_double(0x0047_6c90, move |_, _| {
+            if mode >= 3 && scenario != 12 {
+                weapon
+            } else {
+                0
+            }
+            .into_ret()
+        });
+        e.register_double(0x0052_5a90, move |_, _| {
+            if mode == 3 || scenario == 14 { part } else { 0 }.into_ret()
+        });
         e.register_double(0x004c_0bf0, move |_, _| u32::from(mode == 3).into_ret());
-        e.register_double(0x0052_5980, move |_, _| if scenario == 13 { 0u32 } else { 0x0570_0060 }.into_ret());
-        e.register_double(0x0048_26d0, move |_, _| if mode == 4 { 0x0570_0070 } else { 0 }.into_ret());
+        e.register_double(0x0052_5980, move |_, _| {
+            if scenario == 13 { 0u32 } else { 0x0570_0060 }.into_ret()
+        });
+        e.register_double(0x0048_26d0, move |_, _| {
+            if mode == 4 { 0x0570_0070 } else { 0 }.into_ret()
+        });
         e.register_double(0x0041_0360, |_, a| a[0].into_ret());
         e.register_double(0x0041_9ad0, |_, _| Ret::default());
-        e.register_double(0x0041_8800, move |_, _| u32::from(scenario == 11).into_ret());
+        e.register_double(0x0041_8800, move |_, _| {
+            u32::from(scenario == 11).into_ret()
+        });
         e.register_double(0x0041_9ed0, |_, _| Ret::default());
         e.register_double(0x005a_bf60, |_, _| 0x0570_0080u32.into_ret());
         e.register_double(0x0041_9f80, |_, _| Ret::default());
@@ -415,7 +438,9 @@ fn ref_pick_up_item_exercises_plain_merge_and_scripted_ammo_paths() {
         e.register_double(0x005a_c1e0, |_, _| Ret::default());
         e.register_double(0x004c_29a0, |_, _| Ret::default());
         e.register_double(0x004c_1c90, |_, _| Ret::default());
-        e.register_double(0x0056_53d0, move |_, _| u32::from(mode == 1 || mode == 5).into_ret());
+        e.register_double(0x0056_53d0, move |_, _| {
+            u32::from(mode == 1 || mode == 5).into_ret()
+        });
         e.register_double(0x0041_c7f0, |_, _| Ret::default());
         vec![this, item, 3, 1, 0]
     })
@@ -436,7 +461,9 @@ fn ref_remove_item_exercises_seam_rockit_reequip_and_cell_remove() {
     .family(&dispatch::DISPATCH)
     .family_with_doubles(&ai::AI)
     .family_with_doubles(&interface::INTERFACE)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17])])
+    .inputs(&[Input::Of(&[
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
+    ])])
     .setup(|e, case| {
         let mode = case.word(0);
         let this = alloc_filled(e, 0x80);
@@ -455,23 +482,30 @@ fn ref_remove_item_exercises_seam_rockit_reequip_and_cell_remove() {
         let proc_vt = e.mem.alloc(0x1a0);
         e.mem.set_u32(proc_obj, proc_vt);
         e.mem.set_u32(proc_vt + 0x17c, 0x0077_617c);
-        e.mem.set_u32(this + 0x68, if mode == 6 { 0 } else { proc_obj });
+        e.mem
+            .set_u32(this + 0x68, if mode == 6 { 0 } else { proc_obj });
 
         let equip_entry = alloc_filled(e, 0x10);
         e.mem.set_u32(equip_entry + 8, 0x0580_0055);
 
         let is_actor = (3..=15).contains(&mode);
         e.register_double(0x0077_6100, move |_, _| u32::from(is_actor).into_ret());
-        e.register_double(0x0077_6360, move |_, _| u32::from(matches!(mode, 3 | 5 | 7 | 8)).into_ret());
+        e.register_double(0x0077_6360, move |_, _| {
+            u32::from(matches!(mode, 3 | 5 | 7 | 8)).into_ret()
+        });
         e.register_double(0x0077_622c, move |_, _| u32::from(mode == 9).into_ret());
-        e.register_double(0x0077_63bc, move |_, _| if mode == 10 { 0 } else { equip_entry }.into_ret());
+        e.register_double(0x0077_63bc, move |_, _| {
+            if mode == 10 { 0 } else { equip_entry }.into_ret()
+        });
         e.register_double(0x0077_617c, |_, _| Ret::default());
 
         e.map(PLAYER_GLOBAL & !0xfff, 0x1000);
         e.set_global(PLAYER_GLOBAL, if mode == 11 { this } else { this + 0x400 });
 
         e.register_double(0x0055_d310, move |_, _| u32::from(mode != 1).into_ret());
-        e.register_double(0x008d_6f30, move |_, _| if mode == 16 { 0u32 } else { 0x0580_0010 }.into_ret());
+        e.register_double(0x008d_6f30, move |_, _| {
+            if mode == 16 { 0u32 } else { 0x0580_0010 }.into_ret()
+        });
         let first_check = std::rc::Rc::new(std::cell::Cell::new(true));
         e.register_double(0x0056_56d0, move |_, _| {
             let v = first_check.get();
@@ -487,7 +521,9 @@ fn ref_remove_item_exercises_seam_rockit_reequip_and_cell_remove() {
         e.register_double(0x0070_5020, move |_, _| u32::from(mode == 12).into_ret());
         e.register_double(0x0070_5000, move |_, _| u32::from(mode == 13).into_ret());
         e.register_double(0x0049_3bb0, move |_, _| u32::from(mode == 14).into_ret());
-        e.register_double(0x0070_2360, move |_, _| u32::from(matches!(mode, 4 | 15)).into_ret());
+        e.register_double(0x0070_2360, move |_, _| {
+            u32::from(matches!(mode, 4 | 15)).into_ret()
+        });
         e.register_double(0x0056_6950, move |_, _| u32::from(mode == 4).into_ret());
         e.register_double(0x0088_c830, |_, _| Ret::default());
         e.register_double(0x0088_c650, |_, _| Ret::default());

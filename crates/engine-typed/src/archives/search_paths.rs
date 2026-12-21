@@ -211,7 +211,14 @@ pub fn search_list_destruct(e: &mut Engine, this: Ptr) {
     if e.mem.u32(GLOBAL_LIST) == this {
         e.mem.set_u32(GLOBAL_LIST, 0);
     }
-    engine_core::typed_call!(crate::forms::FAMILY, 0x005e_ee10, crate::forms::unplaced_a_005::recipes_ragdoll::string_array_destruct(e, crate::word_as(this)));
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005e_ee10,
+        crate::forms::unplaced_a_005::recipes_ragdoll::string_array_destruct(
+            e,
+            crate::word_as(this)
+        )
+    );
 }
 
 // Typed from 00afdda0
