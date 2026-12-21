@@ -802,10 +802,6 @@ const SHOW_MESSAGE_BOX: u32 = 0x0070_3e80;
 /// cdecl, three words).
 const FORMAT_TEXT: u32 = 0x0040_6d00;
 const GET_ITEM_GROUP: u32 = 0x004d_4b00;
-/// `007d6e90` (`thiscall`): the list's highlighted tile.
-/// `TESBipedModelForm::GetFormAsBipedModel` (`00480db0`, cdecl) and `GetPlayable`
-/// (`00480d90`).
-const AS_BIPED_MODEL: u32 = 0x0048_0db0;
 /// `__RTDynamicCast` (`00ec43fb`, cdecl, five words) and its two type descriptors.
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const CAST_SOURCE_TYPE: u32 = 0x0118_3108;

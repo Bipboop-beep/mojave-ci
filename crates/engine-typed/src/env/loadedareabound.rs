@@ -32,14 +32,6 @@ const ELEMENT_DESTRUCTOR: u32 = 0x0045_cec0;
 /// `TES`'s find at a point (`004519d0`: the TES singleton, x, y and z) and the object type
 /// (`00450fd0`: a cell is 5, the test here asks for 6).
 const TES_FIND_AT: u32 = 0x0045_19d0;
-/// The container allocator accessor (`004a4840`: a one-byte temporary, the container), the
-/// `hkArray` grow (`00c90940`: allocator, array, element size), its capacity (`0062a100`), its
-/// reserve (`00c908c0`: allocator, array, capacity, element size), the element copy
-/// (`00559a00`: destination, count, source, flag), the bucket allocation and clear
-/// (`00aa1070`, `00403d30`: the table, the fill word, bytes), the bucket free (`00aa10f0`),
-/// the map item's free (`006b8310`: the map's item manager, the item), the simple array's
-/// init and release (`006b3eb0`, `008454f0`) and the array release body (`0062a0b0`).
-const ARRAY_CAPACITY: u32 = 0x0062_a100;
 
 // The container allocator accessor (`004a4840`: a one-byte temporary, the container), the
 // `hkArray` grow (`00c90940`: allocator, array, element size), its capacity (`0062a100`), its

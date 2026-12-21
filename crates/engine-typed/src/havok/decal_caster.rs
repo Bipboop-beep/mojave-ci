@@ -24,9 +24,6 @@ const ZERO: u32 = 0x0101_2060;
 /// `006219f0` (unnamed in the engine map): `thiscall`, `RET 4`.
 /// `00cabb00` (Ghidra names it `hkColor::rgbFromChars`, unconfirmed): cdecl, four words.
 const COLOR_FROM_BYTES: u32 = 0x00ca_bb00;
-/// `00621480` (unnamed in the engine map): cdecl, one word.
-/// `00621b20` (unnamed in the engine map): `thiscall`, `RET 4`; takes a `float`.
-const OWNER_SET_VALUE: u32 = 0x0062_1b20;
 /// `006233c0` (`run_00623370.rs`): `thiscall`, `RET 4`.
 
 // Typed from 00622d60

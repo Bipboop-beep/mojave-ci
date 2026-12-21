@@ -40,10 +40,6 @@ const SETTING_OBJECT: u32 = 0x011c_c1d8;
 const EXTENT_BASE: u32 = 0x0101_e704;
 /// The word `Create` passes as the second argument of `SetAVObject`.
 const SET_AV_OBJECT_ARGUMENT: u32 = 0x011f_4a20;
-/// Stores four `float`s at `this[0..4]`; the arguments are in memory order.
-/// Heightfield cinfo helpers: the constructor of the 0x10-byte object `Init` takes, and the
-/// routine that works out the minimum and maximum height of the extents object.
-const SHAPE_CINFO_CONSTRUCT: u32 = 0x0062_2490;
 // Typed from 00621d90
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x0062_1dc0, destructor_body(e, this));

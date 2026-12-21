@@ -113,9 +113,6 @@ const COUNTED_ARRAY: u32 = 0x011f_2250;
 const SCALE_FLOAT: u32 = 0x0101_77e8;
 const HUNDRED: u32 = 0x0101_7a40;
 const TENTH: u32 = 0x0101_ffa0;
-/// `004b4d50` (unnamed): `thiscall`, four floats (`RET 0x10`); sets a 16-byte vector.
-/// `TESHavokUtilities::AddVelocity` (`0062b8d0`, Xbox PDB): `cdecl`, three words.
-const ADD_VELOCITY: u32 = 0x0062_b8d0;
 /// The point `0x011f426c` (three words) the code copies as a zero point.
 const ZERO_POINT: u32 = 0x011f_426c;
 /// `TESObjectREFR::SetLight` (`005726e0`, engine map; `RET 8`).

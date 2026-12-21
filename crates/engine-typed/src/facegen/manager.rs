@@ -64,10 +64,6 @@ const POINTER_ASSIGN_POINTER: u32 = 0x006e_5cc0;
 /// The model map's virtual table and its entry's.
 const MODEL_MAP_VTABLE: u32 = 0x0106_5678;
 const MODEL_MAP_ENTRY_VTABLE: u32 = 0x0106_569c;
-/// The model map's own map (+4, `thiscall`): constructor (bucket count, flag), clean-up,
-/// `RemoveAt` (the key), look-up (the key, an `NiPointer` slot), the first position and `GetNext`
-/// (position, key and `NiPointer` out).
-const MAP_CLEAN_UP: u32 = 0x0043_8af0;
 const MAP_LOOKUP: u32 = 0x006c_62d0;
 const MAP_FIRST_POSITION: u32 = 0x004b_9ba0;
 const MAP_GET_NEXT: u32 = 0x0055_9120;
