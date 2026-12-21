@@ -17,6 +17,7 @@ pub mod calls;
 pub mod layout;
 pub mod object_block;
 pub mod runs;
+pub mod streaming;
 pub mod terrain_chunk;
 pub mod terrain_manager;
 pub mod terrain_node;
@@ -37,6 +38,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     let mut all = object_block::funcs();
     all.extend(tree_block::funcs());
     all.extend(terrain_node::funcs());
+    all.extend(streaming::funcs());
     all.extend(terrain_chunk::funcs());
     all.extend(terrain_manager::funcs());
     all.extend(runs::funcs());

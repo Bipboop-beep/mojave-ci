@@ -3132,7 +3132,12 @@ pub fn trait_select_menu_do_wheel_move(e: &mut Engine, this: Ptr, _unused_1: u32
         0x004b_7210,
         crate::game_update::readers::platform_swap_word(e)
     );
-    if e.call(0x0070_ec70, &args![manager]).i32() < 0 {
+    if engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_ec70,
+        crate::interface::input_state::wheel(e, crate::word_as(manager))
+    ) < 0
+    {
         let step = engine_core::x87::x87_quiet_bits(e.mem.u32(SCROLL_UP_STEP));
         engine_core::typed_call!(
             crate::interface::FAMILY,
@@ -3149,7 +3154,12 @@ pub fn trait_select_menu_do_wheel_move(e: &mut Engine, this: Ptr, _unused_1: u32
         0x004b_7210,
         crate::game_update::readers::platform_swap_word(e)
     );
-    if e.call(0x0070_ec70, &args![manager]).i32() > 0 {
+    if engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_ec70,
+        crate::interface::input_state::wheel(e, crate::word_as(manager))
+    ) > 0
+    {
         let step = engine_core::x87::x87_quiet_bits(e.mem.u32(SCROLL_DOWN_STEP));
         engine_core::typed_call!(
             crate::interface::FAMILY,

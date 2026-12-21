@@ -283,7 +283,6 @@ const BUFFER_FORMAT: u32 = 0x0040_6d00;
 const TEXT_COMPARE: u32 = 0x00ec_7750;
 const POINT2_SCALE: u32 = 0x006a_d180;
 const POINT2_SUBTRACT: u32 = 0x004e_8880;
-const WHEEL_DELTA: u32 = 0x0070_ec70;
 const CELL_INTERIOR_TEST: u32 = 0x005f_36f0;
 const NODE_SET_SCALE: u32 = 0x0044_0490;
 const NODE_SET_TRANSLATE: u32 = 0x004b_c1f0;
@@ -2089,7 +2088,11 @@ pub fn map_menu_do_wheel_move(e: &mut Engine, this: Ptr, _x: u32, _y: u32) {
         return;
     }
     let manager = in_place::manager(e);
-    let delta = e.call(WHEEL_DELTA, &args![manager]).i32();
+    let delta = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_ec70,
+        crate::interface::input_state::wheel(e, crate::word_as(manager))
+    );
     let zero: f64 = e.global(ZERO_DOUBLE);
     let zoom_in = above(f64::from(delta.wrapping_div(0x78)), zero);
     let factor = float_constant(e, WHEEL_ZOOM_FLOAT);

@@ -171,6 +171,7 @@ fn wheel_pulses_page_or_scroll_traits_and_only_acts_on_change() {
             }
             vec![menu, 0x1234, 0x5678]
         })
+        .goes_by_address(&[0x0070_ec70])
         .run()
         .assert_same();
 }

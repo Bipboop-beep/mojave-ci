@@ -4066,7 +4066,8 @@ fn combatcovermap_test_lock_for_read_paths() {
        vec![map,99,node,42,1.0f32.to_bits(),search,0,0]
     })
     .goes_by_address(&[0x0085_3130])
-    .run().assert_same();
+    .goes_by_address(&[0x00aa_5ff0, 0x00aa_62c0])
+.run().assert_same();
 }
 
 #[test]

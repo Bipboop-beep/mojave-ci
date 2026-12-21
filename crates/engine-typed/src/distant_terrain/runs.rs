@@ -3,9 +3,7 @@ use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Layout, Ptr};
 
 use super::call_loaded_list;
-use super::calls::{
-    ATTACH_OBJECTS_AT_BLOCK_LEVEL, BYTE_AT_29, CULLING_PROCESS_SET_CAMERA, LIST_REMOVE_ITEM,
-};
+use super::calls::{BYTE_AT_29, CULLING_PROCESS_SET_CAMERA, LIST_REMOVE_ITEM};
 use super::layout::*;
 use super::FAMILY;
 use super::{terrain_chunk, terrain_manager, tree_block};
@@ -99,7 +97,11 @@ pub fn show_tree(e: &mut Engine, this: Ptr<BGSTerrainManager>, object: Ptr) {
 // Typed from 006fd060
 pub fn visit_root_payloads(e: &mut Engine, this: Ptr<BGSTerrainManager>) {
     let root = e.get(this, BGSTerrainManager::root);
-    e.call(ATTACH_OBJECTS_AT_BLOCK_LEVEL, &args![root]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x006f_f4c0,
+        super::streaming::queue_objects(e, root.cast())
+    );
 }
 
 // Typed from 006fd150

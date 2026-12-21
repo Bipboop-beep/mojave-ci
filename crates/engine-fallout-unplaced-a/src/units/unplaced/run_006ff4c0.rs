@@ -128,7 +128,7 @@ pub fn fn_006ff4c0(e: &mut Engine, this: Ptr) {
             for index in 0..4u32 {
                 let child = e.mem.u32(node + 0x20 + index * 4);
                 if child != 0 {
-                    fn_006ff4c0(e, Ptr::new(child));
+                    e.inline_helper().call(0x006f_f4c0, &args![child]);
                 }
             }
         }

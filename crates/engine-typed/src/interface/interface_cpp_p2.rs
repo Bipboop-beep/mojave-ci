@@ -222,20 +222,35 @@ pub fn fn_00705b70(e: &mut Engine, first: u8, second: u8, third: u8, _menu_id: i
     if ready_manager(e).is_none() {
         return;
     }
-    for (setter, byte) in [
-        (0x0070_b790, first),
-        (0x0070_b810, second),
-        (0x0070_b870, third),
-    ] {
+    let page = |e: &mut Engine, byte: u8| {
         let clamped = typed_call!(
             super::FAMILY,
             0x0070_5c40,
             fn_00705c40(e, 0, i8::from_le_bytes([byte]))
         );
-        let value = smaller(4, clamped);
-        let current = manager(e);
-        e.call(setter, &args![current, value]);
-    }
+        smaller(4, clamped) as u8
+    };
+    let stats = page(e, first);
+    let current = Ptr::new(manager(e));
+    typed_call!(
+        super::FAMILY,
+        0x0070_b790,
+        super::page_selection::select_stats(e, current, stats)
+    );
+    let inventory = page(e, second);
+    let current = Ptr::new(manager(e));
+    typed_call!(
+        super::FAMILY,
+        0x0070_b810,
+        super::page_selection::select_inventory(e, current, inventory)
+    );
+    let map = page(e, third);
+    let current = Ptr::new(manager(e));
+    typed_call!(
+        super::FAMILY,
+        0x0070_b870,
+        super::page_selection::select_map(e, current, map)
+    );
 }
 
 // Typed from 00705c40

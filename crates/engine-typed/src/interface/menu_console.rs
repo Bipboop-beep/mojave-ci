@@ -822,7 +822,11 @@ pub fn menu_console_toggle_visible(e: &mut Engine, this: Ptr<MenuConsole>) -> u8
     }
     if state == 1 {
         let interface = in_place::manager(e);
-        if e.call(0x0070_ecf0, &args![interface]).bool() {
+        if engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_ecf0,
+            crate::interface::input_state::console_flag(e, crate::word_as(interface))
+        ) {
             let interface = in_place::manager(e);
             // `00714f70` (in place): the enter stack's entry.
             if in_place::enter_stack(e, interface, 0) == 3 {

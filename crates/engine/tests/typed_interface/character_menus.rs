@@ -5916,6 +5916,7 @@ fn character_race_sex_menu_do_idle() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00ad_88b0, 0x00ad_8830, 0x00ad_8930])
+    .goes_by_address(&[0x0070_ec70])
     .run()
     .assert_same();
 }
@@ -5939,6 +5940,7 @@ fn character_surgery_menu_update_tool_location() {
         _ => unreachable!(),
     })
     .goes_by_address(&[CURSOR_Y])
+    .goes_by_address(&[0x0070_ecb0])
     .run()
     .assert_same();
 }

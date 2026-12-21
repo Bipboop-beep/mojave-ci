@@ -78,7 +78,13 @@ fn release_array(e: &mut Engine, array: u32) {
 /// A scalar deleting destructor: the body `body` on `this`, then the block freed (`00401030`)
 /// when bit 0 of `flags` is set. Returns `this`.
 fn scalar_delete(e: &mut Engine, this: Ptr, flags: u32, body: u32) -> Ptr {
-    if body == 0x006f_2e00 {
+    if body == LOCATION_SCRAP_DTOR_BODY {
+        typed_call!(
+            FAMILY,
+            0x006f_2bb0,
+            super::locations::destroy_scratch(e, this.cast())
+        );
+    } else if body == 0x006f_2e00 {
         typed_call!(FAMILY, 0x006f_2e00, avoid_array_dtor_2e00(e, this));
     } else if body == 0x006f_2e40 {
         typed_call!(FAMILY, 0x006f_2e40, avoid_scrap_array_dtor_2e40(e, this));
@@ -177,7 +183,11 @@ pub fn smoother_dtor_d220(e: &mut Engine, this: Ptr) {
     release_array(e, base + 0x7c);
     release_elements(e, base, 0x90, false);
     release_array(e, base + 0x90);
-    e.call(LOCATION_SCRAP_DTOR_BODY, &args![base + 0xa4]);
+    typed_call!(
+        FAMILY,
+        0x006f_2bb0,
+        super::locations::destroy_scratch(e, Ptr::new(base + 0xa4))
+    );
     typed_call!(
         crate::ai::FAMILY,
         0x006f_25d0,

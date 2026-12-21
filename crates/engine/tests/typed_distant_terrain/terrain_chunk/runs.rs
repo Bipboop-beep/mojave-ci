@@ -8,7 +8,7 @@ use engine_typed::{ai, culling, dispatch, draw, forms, game_update, multibound, 
 
 use super::{storage, World};
 use crate::world::SLOT_TEST_FRUSTUM;
-use engine_typed::distant_terrain::calls::{ATTACH_OBJECTS_AT_BLOCK_LEVEL, BYTE_AT_24};
+use engine_typed::distant_terrain::calls::{BYTE_AT_24, WORD_AT_24};
 
 const TEST_FRUSTUM: u32 = 0x0301_3010;
 
@@ -470,18 +470,21 @@ fn visits_the_payloads_of_the_managers_root() {
         runs::visit_root_payloads(Ptr<BGSTerrainManager>)
     ))
     .family(&DISTANT_TERRAIN)
+    .family(&leaf::LEAVES)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let w = World::new(e);
         if case.word(0) == 0 {
             e.set(w.manager, BGSTerrainManager::root, Ptr::NULL);
         }
-        e.register(ATTACH_OBJECTS_AT_BLOCK_LEVEL, |e, a| {
+        e.register_double(WORD_AT_24, move |e, a| {
+            assert_eq!(a[0], w.manager.addr());
             e.set_global(ACTIVE_MANAGER, a[0]);
-            Ret::default()
+            32u32.into_ret()
         });
         vec![w.manager.addr()]
     })
+    .expect_stops(|case| case.word(0) == 0)
     .run()
     .assert_same();
 }

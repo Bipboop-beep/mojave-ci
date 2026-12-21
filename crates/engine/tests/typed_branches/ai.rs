@@ -2886,7 +2886,7 @@ fn conditions_from_008e5670() {
             ],
             false,
         )
-        .goes_by_address(&[0x00a6_d2d0])
+        .goes_by_address(&[0x00a6_d2d0, 0x006e_cd60])
         .run()
         .assert_same();
     Diff::new(entry!(0x0090_5b00, methods::construct_2(Ptr, u32)))

@@ -631,7 +631,11 @@ pub fn fn_00702810(e: &mut Engine) {
 /// When the manager is ready: calls `00711ea0` on it.
 pub fn fn_00702840(e: &mut Engine) {
     if let Some(manager) = ready_manager(e) {
-        e.call(0x0071_1ea0, &args![manager]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x0071_1ea0,
+            super::menu_fade::advance_fades(e, crate::word_as(manager))
+        );
     }
 }
 
@@ -2442,7 +2446,6 @@ const PENDING_RACE_SEX: u32 = 5;
 /// The counter `0043d4d0` finds on `011c3ea4`: its `+4`.
 const MENU_COUNTER: u32 = 0x011c_3ea8;
 const MANAGER_CALL_A: u32 = 0x0071_33f0;
-const MANAGER_CALL_B: u32 = 0x0071_7e30;
 
 /// The menu of class `menu_id` cast to `target_type`: `GetMenuByClass`,
 /// `Tile::GetMenu` and `__RTDynamicCast`. 0 when there is no such menu or
@@ -3111,7 +3114,11 @@ pub fn interface_is_in_pipboy_menu(e: &mut Engine) -> u8 {
 /// `00717e30` on the manager when it is ready.
 pub fn fn_00705a60(e: &mut Engine) {
     if let Some(manager) = ready_manager(e) {
-        e.call(MANAGER_CALL_B, &args![manager]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0071_7e30,
+            crate::interface::records::dump_texture_packer(e, crate::word_as(manager))
+        );
     }
 }
 

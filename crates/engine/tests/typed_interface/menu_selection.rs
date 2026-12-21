@@ -5948,6 +5948,7 @@ fn selection_start_create_inner() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x0052_6ac0])
+    .goes_by_address(&[0x0070_ede0])
     .run()
     .assert_same();
 }
@@ -6149,6 +6150,7 @@ fn selection_terminal_make_password_file() {
         1 => prepare_n054_menu_password_file_without_words_stops_after_the_header(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x006f_fe80])
     .run()
     .assert_same();
 }
@@ -6788,6 +6790,7 @@ fn selection_start_choose_help() {
             7 => prepare_help_entry_one_picks_the_first_visible_of_four_menus(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0070_ede0])
         .run()
         .assert_same();
 }
@@ -6850,7 +6853,8 @@ fn selection_construct_terminal_io() {
 2=>prepare_terminal_line_without_a_prompt_or_a_menu(e, 1),
 _=>unreachable!(),
 })
-       .run().assert_same();
+       .goes_by_address(&[0x006f_fe80])
+.run().assert_same();
 }
 
 #[test]

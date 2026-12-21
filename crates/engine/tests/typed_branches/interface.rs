@@ -1738,20 +1738,23 @@ fn slots_from_007148c0() {
         methods::container_menu_do_wheel_move(Ptr, i32, u32)
     ))
     .family(&INTERFACE)
+    .family(&engine_typed::crt::CRT)
     .with_paths(
         &[
             &[
                 Arguments(&[At(0), Bits(6), Sample(2)]),
                 Region(0, 4),
-                Answer(0x004b_7210, &[Sample(3)]),
-                Answer(0x0070_ec70, &[Zero]),
+                Region(1, 0x48),
+                Answer(0x004b_7210, &[At(1)]),
+                Set32(Member(1, 0x44), Zero),
                 Slot(0, 0xc, &[Sample(5)]),
             ],
             &[
                 Arguments(&[At(0), Bits(1), Sample(2)]),
                 Region(0, 4),
-                Answer(0x004b_7210, &[Sample(3)]),
-                Answer(0x0070_ec70, &[Zero]),
+                Region(1, 0x48),
+                Answer(0x004b_7210, &[At(1)]),
+                Set32(Member(1, 0x44), Zero),
                 Slot(0, 0xc, &[Sample(5)]),
             ],
             &[Arguments(&[
@@ -1762,8 +1765,9 @@ fn slots_from_007148c0() {
             &[
                 Arguments(&[At(0), Bits(1), Sample(2)]),
                 Region(0, 4),
-                Answer(0x004b_7210, &[Sample(3)]),
-                Answer(0x0070_ec70, &[Bits(0x8000_0000)]),
+                Region(1, 0x48),
+                Answer(0x004b_7210, &[At(1)]),
+                Set32(Member(1, 0x44), Bits(0xcf00_0000)),
                 Slot(0, 0xc, &[Sample(5)]),
             ],
         ],

@@ -4729,6 +4729,7 @@ fn interaction_show_note_page() {
         1 => prepare_a_text_note_shows_a_page_and_moves_on(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0075_9330])
     .run()
     .assert_same();
 }

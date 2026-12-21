@@ -107,7 +107,11 @@ fn turn_page(e: &mut Engine, book: Ptr<BookMenu>, interface: u32) {
     let tile = root(e, book);
     let page = value(e, tile, 0x100d);
     let before = truncate(e, page);
-    let wheel = e.call(0x0070_ec70, &args![interface]).i32();
+    let wheel = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_ec70,
+        crate::interface::input_state::wheel(e, crate::word_as(interface))
+    );
     let step = if wheel > 0 { -2 } else { 2 };
     for delta in [step, 0] {
         let tile = root(e, book);
@@ -140,7 +144,11 @@ pub fn wheel(e: &mut Engine, book: Ptr<BookMenu>, first: u32, second: u32) {
     let text = e.get(book, BookMenu::text);
     let line = value(e, text, 0x100b);
     let before = truncate(e, line);
-    let wheel = e.call(0x0070_ec70, &args![interface]).i32();
+    let wheel = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_ec70,
+        crate::interface::input_state::wheel(e, crate::word_as(interface))
+    );
     for delta in [-(wheel / 120), 0] {
         let scroll = e.get(book, BookMenu::scroll);
         set(e, scroll.addr(), 0x100d, delta);

@@ -1133,7 +1133,12 @@ pub fn fn_00871d10(e: &mut Engine, this: Ptr, x: i32, y: i32) -> bool {
         0x007f_df30,
         crate::interface::fields::controls_get_instance(e)
     );
-    if e.call(0x0071_1e00, &args![controls]).u32() == 0 {
+    if engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_1e00,
+        crate::interface::records::controls_bit_three(e, crate::word_as(controls))
+    ) == 0
+    {
         return false;
     }
     if !(typed_call!(

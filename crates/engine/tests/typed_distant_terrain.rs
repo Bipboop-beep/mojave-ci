@@ -4,6 +4,8 @@ use engine as _;
 
 #[path = "typed_distant_terrain/object_block.rs"]
 mod object_block;
+#[path = "typed_distant_terrain/streaming.rs"]
+mod streaming;
 #[path = "typed_distant_terrain/terrain_chunk.rs"]
 mod terrain_chunk;
 #[path = "typed_distant_terrain/terrain_node.rs"]

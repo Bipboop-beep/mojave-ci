@@ -34,8 +34,6 @@ fn low8(word: u32) -> u8 {
 pub(crate) const FREE_OBJECT: u32 = 0x0040_1030;
 /// Allocates a heap block (cdecl, size).
 pub(crate) const ALLOCATE_OBJECT: u32 = 0x0040_1000;
-/// Called on the helper: non-zero when bit 3 of the word at +4 is set.
-pub(crate) const HELPER_HAS_FLAG: u32 = 0x0071_1e00;
 /// Called on the helper with one argument (`1`).
 pub(crate) const HELPER_SET_FLAG: u32 = 0x00a2_3c00;
 /// Opens the warning menu: text, two zero words, the result callback, a word, the context, two
@@ -215,7 +213,12 @@ fn show_windows_message_box(e: &mut Engine, text: u32, caption: u32, flags: u32)
                 0x0087_7720,
                 crate::game_update::readers::controls(e, crate::word_as(main_object))
             );
-            if e.call(HELPER_HAS_FLAG, &args![helper]).u32() == 0 {
+            if engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0071_1e00,
+                crate::interface::records::controls_bit_three(e, crate::word_as(helper))
+            ) == 0
+            {
                 let helper = typed_call!(
                     crate::game_update::FAMILY,
                     0x0087_7720,
@@ -5224,8 +5227,17 @@ pub fn fn_0086e650(e: &mut Engine, this: Ptr) {
         crate::main_unit::main_p2::fn_00870610(e, crate::word_as(this))
     );
     tail_mark(TailMark::PostThreads);
-    if e.call(0x0070_ed10, &args![]).u8() != 0 {
-        e.call(0x0070_ed20, &args![0u32]);
+    if engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_ed10,
+        crate::interface::input_state::pending_flag(e)
+    ) != 0
+    {
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_ed20,
+            crate::interface::input_state::set_pending_flag(e, crate::word_as(0u32))
+        );
         typed_call!(
             crate::interface::FAMILY,
             0x0070_3e10,

@@ -904,6 +904,7 @@ fn fn_00702840_diff() {
         interface::interface_cpp::fn_00702840()
     ))
     .in_arena(&[], CALLEES, &[])
+    .goes_by_address(&[0x0071_2380])
     .run()
     .assert_same();
 }
@@ -1642,6 +1643,7 @@ fn fn_00704010_diff() {
             put_message_entries,
         )
         .goes_by_address(&[0x00a2_3010])
+        .goes_by_address(&[0x0071_2380, 0x0040_8840])
         .run()
         .assert_same();
 }
@@ -2203,7 +2205,41 @@ fn fn_00705a60_diff() {
         0x0070_5a60,
         interface::interface_cpp::fn_00705a60()
     ))
-    .in_arena(&[], CALLEES, &[])
+    .in_arena_and(&[], CALLEES, &[], &[0, 1, 2], |e, count| {
+        console_world(e, 0);
+        // The manager now walks its embedded texture packer. Give each slot
+        // a real tile and parent instead of treating arena bits as a length.
+        let manager = e.mem.u32(0x011d_8a80);
+        if manager == 0 || e.mem.u8(manager) == 0 {
+            return;
+        }
+        let packer = manager + 0x17c;
+        let slots = e.mem.alloc(8);
+        e.mem.set_u32(packer + 4, slots);
+        e.mem.set_u16(packer + 10, count as u16);
+        for i in 0..count {
+            let item = e.mem.alloc(28);
+            let tile = e.mem.alloc(48);
+            let parent = e.mem.alloc(36);
+            let node = e.mem.alloc(100);
+            e.mem.set_u32(slots + 4 * i, item);
+            e.mem.set_u32(item + 24, tile);
+            e.mem.set_u32(tile + 40, parent);
+            e.mem.set_u32(tile + 44, node);
+            e.mem.set_u32(tile + 32, 0x5100 + i);
+            e.mem.set_u32(parent + 32, 0x6200 + i);
+        }
+    })
+    // Each entry emits multiple formatted lines through the real console.
+    .max_calls(10000)
+    .goes_by_address(&[
+        0x0040_37d0,
+        0x0040_48e0,
+        0x0040_6f90,
+        0x0040_37b0,
+        0x0050_1c10,
+    ])
+    .goes_by_address(&[0x0065_8930, 0x0040_47f0, 0x0043_c490])
     .run()
     .assert_same();
 }
@@ -2461,6 +2497,7 @@ fn fn_00705b70_diff() {
         CALLEES,
         &[0x0070_5c40],
     )
+    .goes_by_address(&[0x0066_e9f0, 0x0066_e9b0, 0x0066_ea20])
     .run()
     .assert_same();
 }
@@ -18086,14 +18123,22 @@ mod preview_scene;
 mod character_preview;
 #[path = "typed_interface/console_history.rs"]
 mod console_history;
+#[path = "typed_interface/input_state.rs"]
+mod input_state;
 #[path = "typed_interface/menu_draw.rs"]
 mod menu_draw;
 #[path = "typed_interface/menu_effect.rs"]
 mod menu_effect;
+#[path = "typed_interface/menu_fade.rs"]
+mod menu_fade;
 #[path = "typed_interface/menu_lighting.rs"]
 mod menu_lighting;
 #[path = "typed_interface/mouse.rs"]
 mod mouse;
+#[path = "typed_interface/page_selection.rs"]
+mod page_selection;
+#[path = "typed_interface/record_setup.rs"]
+mod record_setup;
 #[path = "typed_interface/rendered.rs"]
 mod rendered;
 #[path = "typed_interface/terminal.rs"]

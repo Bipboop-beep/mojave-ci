@@ -676,7 +676,6 @@ const LIST_COUNT: u32 = 0x005a_e380;
 const LIST_REMOVE: u32 = 0x0090_5330;
 const LOADED_REFERENCES: u32 = 0x011c_95c8;
 const LOCATION: u32 = 0x10;
-const LOCATION_ARRAY_DESTRUCT: u32 = 0x006f_2bb0;
 const LOCATION_TARGET_DISTANCE_SETTING: u32 = 0x011c_f0d8;
 const LOS_LOCATION_FRAME: u32 = 0x68;
 const LOS_SEARCH_LIMIT: u32 = 0x0108_e060;
@@ -1762,7 +1761,7 @@ fn feed_members_to_grid(e: &mut Engine, this: Ptr<CombatGroup>) {
             }
             engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_b740, crate::pathing::path_arrays::scrap_float_array_drop(e, crate::word_as(angles)));
         });
-        e.call(LOCATION_ARRAY_DESTRUCT, &args![locations]);
+        engine_core::typed_call!(crate::pathing::FAMILY, 0x006f_2bb0, crate::pathing::locations::destroy_scratch(e, locations.cast()));
     });
 }
 

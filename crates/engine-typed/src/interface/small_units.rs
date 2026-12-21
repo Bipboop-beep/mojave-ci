@@ -23,9 +23,8 @@ pub const IN_PLACE: &[u32] = &[
     0x005a_e380, // a list's count of non-null items
 ];
 
-/// The setup after the string (`006ffe10`, thiscall), the allocator's free (cdecl) and `BSString`'s
+/// The allocator's free (cdecl) and `BSString`'s
 /// destructor (thiscall).
-const SETUP: u32 = 0x006f_fe10;
 const FREE: u32 = 0x0040_1030;
 /// `Tile::Value::SetFloat` (thiscall: the float, a flag; an `overridable.tsv` row).
 const VALUE_SET_FLOAT: u32 = 0x00a0_a270;
@@ -105,7 +104,11 @@ pub fn fn_00726c60(e: &mut Engine, this: Ptr, source: u32) {
 /// (`006ffe10`). `this`.
 pub fn fn_00726c90(e: &mut Engine, this: Ptr) -> Ptr {
     in_place::empty_string(e, this.addr());
-    e.call(SETUP, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x006f_fe10,
+        crate::interface::records::reset_animation(e, crate::word_as(this))
+    );
     this
 }
 

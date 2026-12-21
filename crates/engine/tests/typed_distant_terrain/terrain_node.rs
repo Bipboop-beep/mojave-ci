@@ -23,8 +23,8 @@ use crate::world::{
 };
 use engine_typed::distant_terrain::calls::BYTE_AT_29;
 use engine_typed::distant_terrain::calls::{
-    BYTE_AT_20, BYTE_AT_6, CLEAR_TREES_QUEUED_TO_HIDE, DESTROY_ELEMENTS, FILE_FINDER_GET_FILE,
-    MODEL_LOADER_QUEUE_TEXTURE, PRINT_WARNING, TASK_MANAGER_CANCEL_TASK, WORLD_GET_CELL,
+    BYTE_AT_20, BYTE_AT_6, DESTROY_ELEMENTS, FILE_FINDER_GET_FILE, MODEL_LOADER_QUEUE_TEXTURE,
+    PRINT_WARNING, TASK_MANAGER_CANCEL_TASK, WORLD_GET_CELL,
 };
 
 /// The file finder (`011f81dc`).
@@ -106,7 +106,14 @@ trait TerrainNodeDiff: Sized {
 impl TerrainNodeDiff for Diff {
     fn with_node_services(self) -> Diff {
         self.family(&DISTANT_TERRAIN)
-            .goes_by_address(&[BYTE_AT_6, DESTROY_ELEMENTS])
+            .goes_by_address(&[
+                BYTE_AT_6,
+                DESTROY_ELEMENTS,
+                0x0043_8690,
+                0x0043_8660,
+                0x006f_74f0,
+                0x0044_cbf0,
+            ])
             .family(&engine_typed::draw_f::DRAW_F)
             .family(&leaf::LEAVES)
             .family(&scene::SCENE)
@@ -1989,6 +1996,7 @@ fn update_trees_uses_the_block_installed_during_attach() {
         terrain_node::update_trees(Ptr<BGSTerrainNode>, Ptr<NiPoint3>)
     ))
     .with_node_services()
+    .family(&engine_typed::interface::INTERFACE)
     .ignore_calls(&[0x00ec_6054])
     .setup(move |e, _| {
         let args = update_trees_seed(e, 0);
@@ -1999,8 +2007,16 @@ fn update_trees_uses_the_block_installed_during_attach() {
         let replacement = Ptr::new(storage(e, BGSDistantTreeBlock::SIZE));
         cold_trees(e, replacement);
         let count = Rc::clone(&count);
-        e.register_double(CLEAR_TREES_QUEUED_TO_HIDE, move |e, words| {
-            assert_eq!(words, &[old.addr()]);
+        // Replace the block while the real queue clear releases its backing store.
+        let queue = old.at(BGSDistantTreeBlock::trees_queued_to_hide);
+        let buffer = storage(e, 4);
+        e.set(queue, SimpleArray::data, buffer);
+        let table = storage(e, 12);
+        e.set(queue, SimpleArray::vtable, table);
+        e.mem.set_u32(table + 8, 0x0301_30f0);
+        e.register_double(0x0301_30f0, move |e, words| {
+            assert_eq!(words, &[queue.addr(), buffer]);
+            assert_eq!(e.get(queue, SimpleArray::data), buffer);
             e.set(node, BGSTerrainNode::tree_block, replacement);
             count.set(count.get() + 1);
             Ret::default()

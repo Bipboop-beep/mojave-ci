@@ -49,7 +49,6 @@ const CURSOR_SHOWN: u32 = 0x011a_3014;
 /// `00a23c00` (`thiscall`, `RET 4`).
 const ACTIVATE_TARGET: u32 = 0x00a2_3c00;
 /// `0070ec00` (plain `RET`, no stack words): tested on deactivation.
-const MENU_IS_OPEN: u32 = 0x0070_ec00;
 const HUD_SYSTEM: u32 = 0x011d_eb30;
 /// `00871d10` (`thiscall` on `Main`, `RET 8`): the mouse
 /// position (x, y) of `WM_MOUSEMOVE`; true when it handled it.
@@ -996,7 +995,7 @@ fn deactivate(e: &mut Engine) {
         0x004f_1540,
         crate::dispatch::refs::extra_kind(e, crate::word_as(main))
     ) != 0)
-        && !e.call(MENU_IS_OPEN, &args![]).bool()
+        && !engine_core::typed_call!(crate::interface::FAMILY,0x0070_ec00,crate::interface::input_state::menu_open(e); registers).bool()
         && engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_9030,

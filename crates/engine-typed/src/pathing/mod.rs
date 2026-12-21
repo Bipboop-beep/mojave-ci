@@ -76,6 +76,7 @@ pub mod info_search;
 pub mod layout;
 pub mod loadsave;
 pub mod location;
+pub mod locations;
 pub mod lock_free_queue;
 pub mod los;
 pub mod los_grid;
@@ -90,6 +91,7 @@ pub mod manager_state;
 pub mod mark_set;
 pub mod max_cost;
 pub mod mesh_util;
+pub mod message_pool;
 pub mod message_queue;
 pub mod navmesh;
 pub mod navmesh_arrays;
@@ -2508,6 +2510,8 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x006a_6b70, navmesh_search::run_search(Ptr<navmesh_search::NavMeshSearch>, Ptr, Ptr, Ptr, Ptr, Ptr, Ptr) -> bool),
     ];
     entries.extend(path_messages::funcs());
+    entries.extend(message_pool::funcs());
+    entries.extend(locations::funcs());
     entries
 }
 

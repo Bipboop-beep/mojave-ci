@@ -462,7 +462,6 @@ const TERMINAL_TRAIT_DEPTH: u32 = 0xfad;
 const TERMINAL_TRAIT_STACKING_TYPE: u32 = 0xfa7;
 const TERMINAL_TRAIT_STRING: u32 = 0xfc4;
 const TERMINAL_TRAIT_VISIBLE: u32 = 0xfa3;
-const TEXT_DATA_CONSTRUCT: u32 = 0x0075_9330;
 const TEXT_LIST_REMOVE_HEAD: u32 = 0x007b_5390;
 const TEXT_NUM_FILTERED: u32 = 0x0106_f8d0;
 const TEXT_SCROLL_DELTA: u32 = 0x0106_f90c;
@@ -3871,9 +3870,18 @@ pub fn show_note_page(e: &mut Engine, this: Ptr, note: u32) {
     ))
     .u32();
     e.with_stack(0x28, |e, text_data| {
-        e.call(
-            TEXT_DATA_CONSTRUCT,
-            &args![text_data, page_width, 0u32, 0u32, lines, 10u32],
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0075_9330,
+            crate::interface::records::construct_text_data(
+                e,
+                crate::word_as(text_data),
+                crate::word_as(page_width),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(lines),
+                crate::word_as(10u32)
+            )
         );
         let text = word(e, this, 0xbc);
         let page = word(e, this, 0x60);
