@@ -3320,7 +3320,8 @@ pub fn internal_inertia_tensor_computer_comp_volume_integrals(
                     } else {
                         load(e, t + 0x3c)
                     };
-                    accumulate(e, t + 0x64, f64::from(unit[0]) * selected);
+                    accumulate(
+ e, t + 0x64, (x87_step(f64::from(unit[0])) * selected).value());
                     let lanes = [axis_a, axis_b, axis_c];
                     for (group, base) in [0x68u32, 0x74, 0x80].into_iter().enumerate() {
                         for (position, lane) in lanes.into_iter().enumerate() {
@@ -3973,7 +3974,7 @@ pub fn plate_mass(
         };
         let weights = e.mem.u32(areas);
         let mut total = 0.0f32;
-        for face in 0..count as u32 {
+        for face in 0..count.max(0) as u32 {
             let pivot = vertex(e, face, 1);
             let first_edge = sub(vertex(e, face, 2), pivot);
             let second_edge = sub(vertex(e, face, 0), pivot);
@@ -3991,7 +3992,7 @@ pub fn plate_mass(
             total = to_float(f64::from(weight) + f64::from(total));
         }
         let mass_q = x87_quiet(mass);
-        for face in 0..count as u32 {
+        for face in 0..count.max(0) as u32 {
             for word in 0..3 {
                 let corner = vertex(e, face, word);
                 store4(e, corners + 0x10 * word, corner);

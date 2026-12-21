@@ -78,7 +78,6 @@ pub fn more_than_four_points_end_the_round_with_status_three(
     e.with_stack(0x140, |e, frame| {
         let base = frame.addr();
         let mut stage = -1i32;
-        let epsilon = e.mem.f32(t + 0x50);
         loop {
             let points = e.mem.u32(t + 0x68);
             match step {
@@ -96,7 +95,7 @@ pub fn more_than_four_points_end_the_round_with_status_three(
                     let side = sum3(zip_with(zip_with(v3, v0, |x, y| x - y), normal, |x, y| {
                         x * y
                     }));
-                    let bound = crate::native::to_float(epsilon as f64 * norm_squared as f64);
+                    let bound = crate::native::to_float(e.mem.f32(t + 0x50) as f64 * norm_squared as f64);
                     let accepted = bound as f64 >= (x87_step(side as f64) * side as f64).value();
                     if !accepted {
                         e.mem.set_u32(status.addr(), 0);
@@ -202,7 +201,7 @@ pub fn more_than_four_points_end_the_round_with_status_three(
                     let v1 = load_vec(e, points + 0x10);
                     let edge = zip_with(v0, v1, |x, y| x - y);
                     let length_squared = sum3(zip_with(edge, edge, |x, y| x * y));
-                    if epsilon >= length_squared {
+                    if e.mem.f32(t + 0x50) >= length_squared {
                         if stage >= 1 {
                             e.mem.set_u32(status.addr(), 3);
                             return true;
@@ -248,7 +247,7 @@ pub fn more_than_four_points_end_the_round_with_status_three(
                 Step::Point => {
                     let v0 = load_vec(e, points);
                     let length_squared = sum3(zip_with(v0, v0, |x, y| x * y));
-                    if epsilon >= length_squared {
+                    if e.mem.f32(t + 0x50) >= length_squared {
                         if stage >= 0 {
                             e.mem.set_u32(status.addr(), 3);
                             return true;
@@ -267,7 +266,7 @@ pub fn more_than_four_points_end_the_round_with_status_three(
                     let first_difference = zip_with(first_w, v0, |x, y| x - y);
                     let first_distance =
                         sum3(zip_with(first_difference, first_difference, |x, y| x * y));
-                    let backwards = negated(e, load_vec(e, e.mem.u32(t + 0x68)));
+                    let backwards = negated(e, load_vec(e, points));
                     store_vec(e, base + 0xe0, backwards);
                     typed_call!(FAMILY,0x00df_9b50, crate::havok::sweep_record_helpers::support_102_the_support_point_of_the_difference_uses_both_shapes_vector::the_support_point_of_the_difference_uses_both_shapes(e, this, Ptr::new(base + 0xe0), Ptr::new(base + 0x90)));
                     let v0_again = load_vec(e, e.mem.u32(t + 0x68));
@@ -287,14 +286,14 @@ pub fn more_than_four_points_end_the_round_with_status_three(
                     let length_squared = sum3(zip_with(direction, direction, |x, y| x * y));
                     let backwards = negated(e, direction);
                     store_vec(e, base + 0x80, backwards);
-                    if epsilon >= length_squared {
+                    if e.mem.f32(t + 0x50) >= length_squared {
                         copy_vec(e, ZERO_VECTOR, base + 0x80);
                     }
                     typed_call!(FAMILY,0x00df_9b50, crate::havok::sweep_record_helpers::support_102_the_support_point_of_the_difference_uses_both_shapes_vector::the_support_point_of_the_difference_uses_both_shapes(e, this, Ptr::new(base + 0x80), Ptr::new(base + 0x90)));
                     engine_core::typed_call!(crate::havok::FAMILY, 0x00df_9c40, crate::havok::sweep_record_helpers::support_102_appending_a_point_fills_the_three_arrays_callback::appending_a_point_fills_the_three_arrays(e,crate::word_as(this),crate::word_as(base + 0x90)));
                     let v0 = load_vec(e, e.mem.u32(t + 0x68));
                     let origin_distance = sum3(zip_with(v0, v0, |x, y| x * y));
-                    if epsilon >= origin_distance {
+                    if e.mem.f32(t + 0x50) >= origin_distance {
                         // dfa660: `SQRTSS` in the function itself, then `FLD`/`FSTP`.
                         let root = origin_distance.sqrt();
                         e.mem.set_f32(out.addr() + 0x20, x87_quiet(root));

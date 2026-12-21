@@ -55,7 +55,8 @@ pub fn near_unit_coordinate(e: &mut Engine, vector: u32, epsilon: f32) -> bool {
     // An unordered comparison keeps the left operand, as does a tie.
     let xy = if y < x { x } else { y };
     let largest = if xy < z { z } else { xy };
-    let difference = x87_to_float(largest - e.mem.f64(ONE_AS_DOUBLE));
+    let difference =
+        x87_to_float((engine_core::x87::x87_step(largest) - e.mem.f64(ONE_AS_DOUBLE)).value());
     float_to_x87(epsilon) > float_to_x87(difference).abs()
 }
 

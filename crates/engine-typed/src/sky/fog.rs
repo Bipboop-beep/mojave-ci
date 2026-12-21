@@ -239,8 +239,8 @@ fn outside(e: &mut Engine, sky: u32, weather: u32) {
         e.mem.set_f32(sky + offset, to_float(value * pct));
         let rest = (x87_step(1.0) - f64::from(e.mem.f32(sky + 0xf4))).value();
         let old = mix(e, previous, day, night);
-        let combined = old * rest + f64::from(e.mem.f32(sky + offset));
-        e.mem.set_f32(sky + offset, to_float(combined));
+        let combined = (x87_step(old) * rest + f64::from(e.mem.f32(sky + offset))).single();
+        e.mem.set_f32(sky + offset, combined);
     }
 }
 

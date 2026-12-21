@@ -15750,7 +15750,7 @@ fn update_case_target_package_walk(
             .u32();
         let step = e.mem.f32(step);
         let stamp = e.get(this, HighProcess::fDetectListTimer);
-        if hour >= step + stamp {
+        if f64::from(hour) >= (x87_step(f64::from(step)) + f64::from(stamp)).value() {
             e.set(this, HighProcess::fDetectListTimer, hour);
             e.vcall(
                 process,

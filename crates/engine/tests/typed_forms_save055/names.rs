@@ -68,7 +68,10 @@ fn standard_filename_parses_number_label_and_playtime_independently() {
             0x0040_6d00,
             0x0040_6d30,
         ])
-        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1, 2, 4, 7])])
+        .inputs(&[
+            Input::Of(&[0, 1, 2, 3, 4, 5, 6]),
+            Input::Of(&[0, 1, 2, 4, 7]),
+        ])
         .setup(|e, c| {
             let text: &[u8] = match c.word(0) {
                 0 => br"dir\Save 12 - Courier, Mojave, Level 17, Playing Time 01.02.03.ess",
@@ -76,6 +79,8 @@ fn standard_filename_parses_number_label_and_playtime_independently() {
                 2 => br"dir\Save 31 - no time.ess",
                 3 => br"dir\Custom - Playing Time 10.11.12",
                 4 => br"dir\Save 44 Playing Time 12.13.14",
+                // Two commas in a row: the label ends before it starts.
+                5 => br"dir\Save 66 - Courier,, Playing Time 12.15.16",
                 _ => br"dir\Save 55 - Actor, Level 1, Playing Time 12.14.16",
             };
             let file = file_with_name(e, text);
@@ -83,9 +88,13 @@ fn standard_filename_parses_number_label_and_playtime_independently() {
                 u32::from(!e.mem.cstr(a[0]).starts_with(b"Save ")).into_ret()
             });
             e.register_double(0x004a_dd50, |e, a| {
+                // It refuses a destination of `a[2] + 1 == 0` bytes.
+                if a[2] == u32::MAX {
+                    return 22u32.into_ret();
+                }
                 let bytes = e.mem.bytes(a[1], a[2]);
                 e.mem.write(a[0], &bytes);
-                a[0].into_ret()
+                0u32.into_ret()
             });
             e.register_double(0x00ec_a6d3, |e, a| {
                 String::from_utf8(e.mem.cstr(a[0]))

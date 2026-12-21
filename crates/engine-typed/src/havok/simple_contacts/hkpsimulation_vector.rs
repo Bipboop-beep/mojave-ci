@@ -95,7 +95,7 @@ fn sweep_time_of_impact(e: &mut Engine, pass: AgentPass, body: u32, frame: u32) 
         let target = if target > 0.0 { target } else { 0.0 };
         let first_angle = crate::native::to_float(engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_0c40, crate::havok::runtime_helpers::support_90_small_magnitudes_call_the_library_and_large_ones_clamp_object::small_magnitudes_call_the_library_and_large_ones_clamp(e, crate::word_as(cosine)); registers cosine).st0);
         let second_angle = engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_0c40, crate::havok::runtime_helpers::support_90_small_magnitudes_call_the_library_and_large_ones_clamp_object::small_magnitudes_call_the_library_and_large_ones_clamp(e, crate::word_as(target)); registers target).st0;
-        let angle = crate::native::to_float(f64::from(first_angle) - second_angle);
+        let angle = (x87_step(f64::from(first_angle)) - second_angle).single();
         let axis = splat(crate::native::to_float(1.0 / f64::from(axis_length)));
         let axis = mul(axis, swept_axis);
         store_vec(e, frame + 0xb0, axis);

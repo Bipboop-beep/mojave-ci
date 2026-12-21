@@ -543,6 +543,11 @@ pub fn tes_furniture_activate(
             ],
         )
         .bool();
+    if !found {
+        e.mem.free(description);
+        e.mem.free(found_marker);
+        return false;
+    }
     let marker_type = e
         .call(
             0x0050_94b0,
@@ -551,9 +556,6 @@ pub fn tes_furniture_activate(
         .u8() as u32;
     e.mem.free(description);
     e.mem.free(found_marker);
-    if !found {
-        return false;
-    }
     if !e.call(0x0050_94f0, &engine_core::args![marker_type]).bool() {
         e.call(FORCE_TEMP_THIRD_PERSON, &args![player_character, 1u32]);
         e.call(

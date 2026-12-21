@@ -1726,8 +1726,8 @@ fn fog_from_weather(e: &mut Engine, this: Ptr<Sky>, weather: Ptr) {
             e.set(this, field, scaled);
             let rest = (x87_step(1.0) - e.get(this, Sky::fCurrentWeatherPct) as f64).value();
             let last_value = mix(e, last_weather, day, night);
-            let result = last_value * rest + e.get(this, field) as f64;
-            e.set(this, field, result as f32);
+            let result = (x87_step(last_value) * rest + e.get(this, field) as f64).single();
+            e.set(this, field, result);
         }
     }
 }
@@ -1823,8 +1823,8 @@ pub fn fn_0063c490(e: &mut Engine, this: Ptr<Sky>) {
                 )
                 .f64(),
         };
-        let mixed = last_speed * rest + scaled as f64;
-        e.set(this, Sky::fWindSpeed, mixed as f32);
+        let mixed = (x87_step(last_speed) * rest + scaled as f64).single();
+        e.set(this, Sky::fWindSpeed, mixed);
     }
     let (first, second): (u32, u32) = (e.global(0x011a_9b50), e.global(0x011a_9b54));
     e.call(0x0063_c640, &args![first, second]);
@@ -2346,7 +2346,7 @@ fn hours_since_last_update(e: &mut Engine, this: Ptr<Sky>) -> f64 {
     let hour = e.get(this, Sky::fCurrentGameHour);
     let last = e.get(this, Sky::fLastWeatherUpdate);
     let wrap = if last > hour { 24.0 } else { 0.0 };
-    (wrap + hour as f64) - last as f64
+    ((x87_step(wrap) + hour as f64) - last as f64).value()
 }
 
 // Translated from 0063d1d0 (decompiled, FalloutNV.exe 1.4.0.525)

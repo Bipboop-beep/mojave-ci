@@ -3778,6 +3778,7 @@ pub fn animation_destruct(e: &mut Engine, this: Ptr) {
         e.with_stack(12, |e, cells| {
             let (position_cell, key_cell, value_cell) =
                 (cells.addr(), cells.addr() + 4, cells.addr() + 8);
+            let map = e.mem.u32(a + Animation::p_anim_sequence_map.off);
             e.mem.set_u32(position_cell, position);
             e.mem.set_u32(value_cell, 0);
             typed_call!(

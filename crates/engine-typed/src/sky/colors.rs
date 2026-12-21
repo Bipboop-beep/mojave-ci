@@ -129,7 +129,8 @@ pub fn sky_colors(
 }
 
 // Typed from 0063bb70
-/// Gather the matching four colours for one cloud layer.
+/// Gather the matching four colours for one cloud layer; between two weathers a black one is the
+/// other weather's.
 #[allow(clippy::too_many_arguments)]
 pub fn cloud_colors(
     e: &mut Engine,
@@ -148,6 +149,15 @@ pub fn cloud_colors(
         [first, second],
         |e, weather, time| typed_call!(FAMILY, 0x0063_bc60, cloud_sample(e, weather, layer, time)),
     );
+    if current == 0 || previous == 0 {
+        return;
+    }
+    for (target, other) in [(0, 8), (4, 0xc), (8, 0), (0xc, 4)] {
+        if e.mem.u32(out + target) == 0 {
+            let color = e.mem.u32(out + other);
+            e.mem.set_u32(out + target, color);
+        }
+    }
 }
 
 // Typed from 0063c690
@@ -303,8 +313,10 @@ pub fn color_weights(
         (28, (x87_step(1.0) - current).value()),
     ] {
         let weight = e.mem.f32(sample + offset);
-        e.mem
-            .set_f32(sample + offset, to_float(ratio * f64::from(weight)));
+        e.mem.set_f32(
+            sample + offset,
+            (x87_step(ratio) * f64::from(weight)).single(),
+        );
     }
 }
 

@@ -1731,7 +1731,7 @@ pub(crate) fn constant_bits(e: &Engine, addr: u32) -> u32 {
     x87_quiet_bits(e.global::<u32>(addr))
 }
 
-fn detect_against_player(e: &mut Engine, actor: Ptr, player: Ptr, distance: f32, delay: f32) {
+fn detect_against_player(e: &mut Engine, actor: Ptr, distance: f32, delay: f32) {
     e.vcall(actor.addr(), 0x2b0, &args![delay]);
     let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
     if !e.vcall(process, 0x70, &args![actor]).bool() {
@@ -1745,6 +1745,7 @@ fn detect_against_player(e: &mut Engine, actor: Ptr, player: Ptr, distance: f32,
         e.mem.set_u8(flag_a, 0);
         let sneaking = engine_core::typed_call!(crate::ai_queries::FAMILY, 0x0049_3bb0, crate::ai_queries::queries::byte_at_104(e, crate::word_as(actor)));
         e.mem.set_u8(flag_b, 0);
+        let player = player_character(e);
         let level = e
             .call(
                 0x008a_0d10,
@@ -1754,8 +1755,12 @@ fn detect_against_player(e: &mut Engine, actor: Ptr, player: Ptr, distance: f32,
         let mut hostile = false;
         e.mem.set_u32(attack_state, 0);
 
+        let player = player_character(e);
         if engine_core::typed_call!(crate::ai::FAMILY,0x008b_06d0,crate::ai::actor_reactions::should_attack_actor(e,crate::word_as(actor),crate::word_as(player),false,crate::word_as(attack_state),false))
-            || engine_core::typed_call!(super::FAMILY, 0x008b_c700, super::actor_p6b::in_combat_with_actor(e, crate::word_as(actor), crate::word_as(player)))
+            || {
+                let player = player_character(e);
+                engine_core::typed_call!(super::FAMILY, 0x008b_c700, super::actor_p6b::in_combat_with_actor(e, crate::word_as(actor), crate::word_as(player)))
+            }
         {
             hostile = true;
         } else if e.mem.u32(attack_state) <= 1 {
@@ -1772,6 +1777,7 @@ fn detect_against_player(e: &mut Engine, actor: Ptr, player: Ptr, distance: f32,
             engine_core::typed_call!(super::FAMILY, 0x0096_e3c0, super::process_lists::insert_close_to_player(e, crate::word_as(TASKS_PROCESS_LISTS), crate::word_as(actor)));
         }
         let level_setting = engine_core::typed_call!(crate::game_update::FAMILY, 0x0040_3e20, crate::game_update::readers::setting_float(e, crate::word_as(DETECTION_LEVEL_SETTING)));
+        let player = player_character(e);
         if e.mem.f32(level_setting) as f64 <= level as f64 {
             engine_core::typed_call!(super::FAMILY, 0x0096_6f20, super::playercharacter_p3::fn_00966f20(e, crate::word_as(player), crate::word_as(actor), crate::word_as(hostile), 0u8); words player, actor, hostile, 0u32);
         } else if e.mem.u8(flag_b) != 0 || e.mem.u8(flag_a) != 0 {
@@ -3194,7 +3200,6 @@ pub fn detection_task_data_handle_mob_message(
         return;
     }
     let actor = mob;
-    let player = player_character(e);
     if e.mem.u8(actor.addr() + ACTOR_PROCESS_ME) != 0 {
         let extra_data = engine_core::typed_call!(
             crate::extra_data::FAMILY,
@@ -3202,9 +3207,10 @@ pub fn detection_task_data_handle_mob_message(
             crate::extra_data::access::save_form(e, crate::word_as(actor))
         ) + 0x30;
         if !e.vcall(extra_data, 0x20, &[]).bool() {
+            let player = player_character(e);
             let distance = engine_core::typed_call!(crate::refr_3d::FAMILY, 0x0057_23b0, crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(e, crate::word_as(actor), crate::word_as(player), 0u8, 0u8); words actor, player, 0u32, 0u32);
             let task_controller = e.global::<u32>(TASKS_OBJECT);
-            if actor != player
+            if actor != player_character(e)
                 && !engine_core::typed_call!(
                     crate::draw::FAMILY,
                     0x0047_c850,
@@ -3227,6 +3233,7 @@ pub fn detection_task_data_handle_mob_message(
                 idle = idle || e.vcall(actor.addr(), 0x22c, &args![0u32]).bool();
                 if idle {
                     if e.vcall(actor.addr(), 0x2b4, &[]).f64() < zero {
+                        let player = player_character(e);
                         engine_core::typed_call!(
                             super::FAMILY,
                             0x0096_7350,
@@ -3242,7 +3249,7 @@ pub fn detection_task_data_handle_mob_message(
                     let fader = e.global::<u32>(FADER_MANAGER);
                     let alpha = engine_core::typed_call!(crate::interface::FAMILY,0x0070_14e0,crate::interface::faders::alpha(e,engine_core::Ptr::new(fader),1i32); registers fader, 1u32).f64();
                     if alpha <= zero {
-                        detect_against_player(e, actor, player, distance, delay);
+                        detect_against_player(e, actor, distance, delay);
                     }
                 }
             }
@@ -4536,6 +4543,7 @@ pub fn combat_group_find_search_door(
                     continue;
                 }
             }
+            let reference = e.mem.u32(door);
             engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_5650, crate::cell_refs::operations::tes_object_refr_get_world_location(e, crate::word_as(reference), crate::word_as(door_location)));
             if process != 0 {
                 let state = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0058_6150, crate::cell_refs::records::get_tes_world_space_p_music_type(e, crate::word_as(process))).addr();
@@ -4551,7 +4559,7 @@ pub fn combat_group_find_search_door(
             }
             let squared = engine_core::typed_call!(crate::forms::FAMILY, 0x00527a40, crate::forms::forms_016::bgs_world_location_get_distance_squared(e, crate::word_as(actor_location), crate::word_as(door_location)));
             if best > squared {
-                found = reference;
+                found = e.mem.u32(door);
                 best = squared;
             }
         }
@@ -4703,7 +4711,10 @@ pub fn drop_invalid_targets(e: &mut Engine, this: Ptr<CombatGroup>) {
                         )
                     );
                 }
-                if !speaker.is_null() && !e.vcall(actor.addr(), 0x22c, &args![0u32]).bool() {
+                if !speaker.is_null() && {
+                    let actor = e.get(target, CombatTarget::pActor);
+                    !e.vcall(actor.addr(), 0x22c, &args![0u32]).bool()
+                } {
                     let stamp = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                         crate::pathing::FAMILY,
                         0x006a_7f50,
@@ -4720,6 +4731,7 @@ pub fn drop_invalid_targets(e: &mut Engine, this: Ptr<CombatGroup>) {
                     } else {
                         8u32
                     };
+                    let actor = e.get(target, CombatTarget::pActor);
                     let manager = e.global::<u32>(DIALOGUE_MANAGER);
                     engine_core::typed_call!(super::FAMILY,0x0098_39b0,super::dialogue::start_line(e,crate::word_as(manager),crate::word_as(speaker),crate::word_as(actor),crate::word_as(4u32),crate::word_as(kind),crate::word_as(1u32),crate::word_as(0u32)); words manager, speaker, actor, 4u32, kind, 1u32, 0u32);
                 }

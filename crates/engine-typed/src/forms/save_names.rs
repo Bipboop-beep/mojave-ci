@@ -50,7 +50,11 @@ fn copy_field(e: &mut Engine, work: Ptr, start: u32, end: u32) {
         0x004a_dd50,
         dispatch::forward::bipedanim_forward_to_member_strncpy_s(e, work, Ptr::new(start), count)
     );
-    e.mem.set_u8(work.addr() + count, 0);
+    // Two commas in a row leave less than nothing; the exe's zero then lands outside its buffer,
+    // where nothing reads it.
+    if count as i32 >= 0 {
+        e.mem.set_u8(work.addr() + count, 0);
+    }
 }
 fn last_commas(e: &mut Engine, leaf: u32) -> Option<(u32, u32)> {
     let mut pair = (0, 0);

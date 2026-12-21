@@ -288,6 +288,7 @@ pub mod formcomponentcollection {
 // Addresses: 00527a40, 00527a80, 00527ac0
 // =====================================================================
 pub mod bgsworldlocation {
+    use engine_core::x87::x87_step;
     use engine_core::x87::{x87_quiet, x87_store32};
     use engine_core::{entry, typed_call, AbiFn, Engine, Ptr};
 

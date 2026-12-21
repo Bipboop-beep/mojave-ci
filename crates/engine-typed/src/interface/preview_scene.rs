@@ -697,12 +697,14 @@ fn menu_camera(e: &mut Engine, menu: Ptr, frame: u32) {
             tangent
         };
         let side = if offset >= 8 {
-            signed * f64::from(aspect)
+            (x87_step(signed) * f64::from(aspect)).value()
         } else {
             signed
         };
-        e.mem
-            .set_f32(frustum + offset, (side * f64::from(scale)) as f32);
+        e.mem.set_f32(
+            frustum + offset,
+            (x87_step(side) * f64::from(scale)).single(),
+        );
     }
     e.mem.set_u8(frustum + 24, 0);
     typed_call!(

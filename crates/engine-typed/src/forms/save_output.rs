@@ -3,7 +3,7 @@ use super::{
     door_travel::parent,
     save_files::{exists, folder, path_copy, prefix},
     save_maps::temporary,
-    save_names::{find_text, label_length},
+    save_names::label_length,
     save_writer::{measuring, position, stats_ptr, write_bytes},
     FAMILY,
 };
@@ -268,11 +268,19 @@ fn write_signature(e: &mut Engine, game: Ptr, file: Ptr) {
     write_bytes(e, game, file, game.byte_add(0x98), 16);
     write_bytes(e, game, file, game.byte_add(0xa8), 4);
 }
+/// `strstr`, called here without the wrapper the name parser goes through.
+fn contains(e: &mut Engine, text: u32, pattern: u32) -> bool {
+    !typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_7750,
+        crate::crt::unplaced_b_g5::strstr(e, Ptr::new(text), Ptr::new(pattern))
+    )
+    .is_null()
+}
 fn write_number(e: &mut Engine, game: Ptr, file: Ptr, name: Ptr, out: Ptr) {
     let numbered = !measuring(e, game)
         && (name.is_null()
-            || (find_text(e, name.addr(), 0x0107_fad4) == 0
-                && find_text(e, name.addr(), 0x0107_fae0) == 0));
+            || (!contains(e, name.addr(), 0x0107_fad4) && !contains(e, name.addr(), 0x0107_fae0)));
     let number = if numbered { next_number(e, game) } else { 0 };
     e.mem.set_u32(out.addr(), number);
     write_bytes(e, game, file, out, 4);
@@ -291,7 +299,7 @@ fn date_fields(e: &mut Engine, frame: Ptr) {
     let hours = e.mem.f64(0x0103_56d8);
     e.mem.set_u32(
         frame.addr() + 12,
-        x87_store32(hour / hours + f64::from(day)),
+        (x87_step(hour) / hours + f64::from(day)).single().to_bits(),
     );
     e.call(0x00fd_f0d8, &args![frame.byte_add(20)]);
 }

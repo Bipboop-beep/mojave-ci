@@ -612,6 +612,7 @@ pub(crate) const STRNICMP: u32 = 0x00ec_7ec0;
 /// `strstr(text, pattern)` through the game's wrapper (`004812f0`, the CRT
 /// function at `00ec7750`): the match, or null.
 pub(crate) const STRING_FIND: u32 = 0x0048_12f0;
+const STRSTR: u32 = 0x00ec_7750;
 /// `_sprintf(buffer, format, ...)`.
 pub(crate) const SPRINTF: u32 = 0x00ec_623a;
 /// `Error(format, ...)` (`0040fbe0`) and the logging call `005b5e40(format,
@@ -6322,7 +6323,10 @@ pub fn fn_008607e0(
             }
             let count = last.wrapping_sub(start);
             e.call(COPY_COUNTED, &args![work, start, count]);
-            e.mem.set_u8(work + count, 0);
+            // Negative after two commas in a row: the exe's zero lands outside its buffer.
+            if count as i32 >= 0 {
+                e.mem.set_u8(work + count, 0);
+            }
             let word = e
                 .call(PATH_OBJECT_GET, &args![SAVE_NUMBER_PREFIX_TEXT])
                 .u32();
@@ -6749,8 +6753,8 @@ pub fn tes_save_load_game_save_header(
 
     let numbered = !game_unavailable(e, this)
         && (name.is_null()
-            || (e.call(STRING_FIND, &args![name, QUICKSAVE_NAME]).u32() == 0
-                && e.call(STRING_FIND, &args![name, AUTOSAVE_NAME]).u32() == 0));
+            || (e.call(STRSTR, &args![name, QUICKSAVE_NAME]).u32() == 0
+                && e.call(STRSTR, &args![name, AUTOSAVE_NAME]).u32() == 0));
     if numbered {
         let number = e.call(NEXT_SAVE_NUMBER, &args![this]).u32();
         e.mem.set_u32(frame + SAVE_NUMBER, number);

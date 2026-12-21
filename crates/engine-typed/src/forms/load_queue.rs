@@ -254,6 +254,7 @@ impl Pending {
             let form = e.mem.u32(item);
             init_hook(e, form, Ptr::new(item), if begin { 0x68 } else { 0x6c });
             if begin && self.supplied {
+                let form = e.mem.u32(item);
                 let actor = cast_form(e, form, 0x0118_46d4);
                 e.mem.set_u32(self.slot.addr(), actor);
                 if actor != 0 && unplaced(e, actor) {

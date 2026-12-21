@@ -4608,6 +4608,46 @@ mod sky_colors {
         .run()
         .assert_same();
     }
+    #[test]
+    fn black_cloud_colors_come_from_the_other_weather() {
+        Diff::new(entry!(
+            0x0063_bb70,
+            colors::cloud_colors(u32, u32, u32, u32, i32, u32, u32)
+        ))
+        .family(&SKY)
+        .inputs(&[
+            Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]),
+            Input::Of(&[1, 2, 3]),
+        ])
+        .max_cases(48)
+        .setup(|e, c| {
+            let weathers = [(0x1100_0000, 1), (0x2200_0000, 4)].map(|(seed, black)| {
+                let record = weather(e, 2, seed);
+                for (time, bit) in [(1, black), (2, black << 1)] {
+                    if c.word(0) & bit != 0 {
+                        e.mem.set_u32(record + 0x68 + 0x18 + 4 * time, 0);
+                    }
+                }
+                record
+            });
+            let [current, previous] = [0, 1].map(|i| {
+                if c.word(1) & (1 << i) != 0 {
+                    weathers[i]
+                } else {
+                    0
+                }
+            });
+            let out = e.mem.alloc(24);
+            for i in 0..4 {
+                e.mem.set_u32(out + 4 * i, 0xaaaa_aaaa);
+            }
+            e.mem.set_u32(out + 16, 1);
+            e.mem.set_u32(out + 20, 2);
+            vec![0, out, current, previous, 1, out + 16, out + 20]
+        })
+        .run()
+        .assert_same();
+    }
 }
 
 mod wind_and_flash {

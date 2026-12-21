@@ -347,7 +347,7 @@ fn cast_ray_against_capsule(
             0x00ec_6040,
             crate::crt::math::ci_sqrt(e, f64::from(quotient))
         ));
-        to_float(parameter - f64::from(root))
+        (x87_step(parameter) - f64::from(root)).single()
     };
     // A hit has to be nearer than the one already in the output.
     if e.mem.f32(out + OUT_HIT_FRACTION) <= entry {

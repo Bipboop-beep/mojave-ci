@@ -55,7 +55,7 @@ fn start_timer(e: &mut Engine, timer: u32, delay: f32) {
 }
 
 fn kind_flag(e: &Engine, table: u32, kind: i32) -> u8 {
-    e.mem.u8(table.wrapping_add(crate::word_as(kind)))
+    e.mem.u8(table.wrapping_add((kind as u32).wrapping_mul(8)))
 }
 
 struct MoveFrame {

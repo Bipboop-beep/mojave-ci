@@ -40,7 +40,7 @@
 
 use crate::culling::layout::NiPoint3;
 use crate::dispatch;
-use crate::native::{float_precision, to_float};
+use crate::native::float_precision;
 use crate::pathing::layout::{MeshEdge, NavMesh, Point2, SimpleArray};
 use crate::pathing::{
     self, double_global, float_global, navmesh, navmesh_misc, navmesh_util_doors,

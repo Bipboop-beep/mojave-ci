@@ -709,7 +709,7 @@ pub fn fn_007e4540(e: &mut Engine, this: Ptr) -> bool {
         e.mem.set_u32(cursor + 4, x87_store32(f64::from(y)));
         let distance = e.call(POINT_LENGTH_00589850, &args![cursor]).f64();
         // FCOMPP of the radius against the distance; TEST AH,1: outside when below.
-        !(f64::from(radius) < distance)
+        f64::from(radius) >= distance
     })
 }
 

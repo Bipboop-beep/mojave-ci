@@ -47,14 +47,16 @@ fn marker(e: &mut Engine, target: Ptr, activator: Ptr) -> Option<u32> {
             &args![target, source, 1u32, 1u32, description, marker, 1u32],
         )
         .bool();
-    let kind = typed_call!(
-        FAMILY,
-        0x0050_94b0,
-        fields::tesfurniture_read_u8_at_e(e, Ptr::new(description))
-    );
+    let kind = found.then(|| {
+        u32::from(typed_call!(
+            FAMILY,
+            0x0050_94b0,
+            fields::tesfurniture_read_u8_at_e(e, Ptr::new(description))
+        ))
+    });
     e.mem.free(description);
     e.mem.free(marker);
-    found.then_some(u32::from(kind))
+    kind
 }
 fn sleep(e: &mut Engine, target: Ptr, actor: Ptr) -> bool {
     // The shipped xNVSE check reads a byte before testing bit 12, so it never blocks the bed.

@@ -29,6 +29,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 // ---- addresses outside this unit ---------------------------------------------------------------
 

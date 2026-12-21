@@ -756,7 +756,10 @@ fn engage_target_update_states() {
             Input::Flag,
             // controller byte d5 (can engage)
             Input::Flag,
+            // the two hold bytes, +31 and +32
+            Input::Of(&[0, 1, 2, 3]),
         ])
+        .max_cases(144)
         .setup(|e, c| {
             for page in [
                 0x0101_1000,
@@ -819,6 +822,8 @@ fn engage_target_update_states() {
 
             e.mem.set_u32(p + 4, controller);
             e.mem.set_u32(p + 0x10, c.word(0));
+            e.mem.set_u8(p + 0x31, (c.word(3) & 1) as u8);
+            e.mem.set_u8(p + 0x32, (c.word(3) >> 1) as u8);
             e.mem.set_u32(state + 0x1c4, controller);
             e.mem.set_u32(controller + 0x9c, state);
             e.mem.set_u32(controller + 0xbc, attacker);
@@ -860,8 +865,8 @@ fn move_update_states() {
             Input::Of(&[1, 2, 3]),
             // target present (1) or null (0)
             Input::Flag,
-            // iLocation: 0, 1, 0xf
-            Input::Of(&[0, 1, 0xf]),
+            // iLocation: 0, 1, 0xf, and 2, the one that searches for cover on the way
+            Input::Of(&[0, 1, 0xf, 2]),
         ])
         .setup(|e, c| {
             for page in [
@@ -928,6 +933,10 @@ fn move_update_states() {
             e.mem.set_u32(p + 4, controller);
             e.mem.set_u32(p + 0x10, c.word(0));
             e.mem.set_u32(p + 0x3c, c.word(2));
+            // Eight bytes a location; the third says whether it searches for cover.
+            e.mem.set_u8(0x011a_5652 + 2 * 8, 1);
+            e.mem
+                .set_u32(state + 0x90, if c.word(2) == 2 { 2 } else { 0 });
             e.mem.set_i32(p + 0x60, -1);
             let style = e.mem.alloc(0x100);
             e.mem.set_u32(controller + 0x80, group);
