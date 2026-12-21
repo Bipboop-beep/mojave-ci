@@ -11,28 +11,21 @@ use engine_typed::{
     dispatch::{self, unplaced_a_011},
     extra_data, forms, game_update, interface, pathing, scene,
 };
-use std::cell::Cell;
-use std::rc::Rc;
 use support::{alloc_filled, CallCount};
 
 const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 
-const OPERATOR_NEW: u32 = 0x0040_1000;
+const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 const TICKS: u32 = 0x0045_7fe0;
 const FREE_LIST_NODE: u32 = 0x004a_49e0;
 const POINTER_INIT: u32 = 0x0063_3c90;
 const BS_AUDIO_QUEUE: u32 = 0x00ad_8510;
 const UPPERCASE_BUFFER: u32 = 0x0073_0490;
-const DIALOG_MENU_CTOR: u32 = 0x0076_42f0;
 const HACKING_CHECK: u32 = 0x0076_a3b0;
-const START_LIST_BOX_CTOR: u32 = 0x007c_b540;
-const LIST_BOX_ENTRY_CTOR: u32 = 0x007d_7c60;
 const RACE_SEX_DTOR: u32 = 0x007f_ed10;
-const TIMER_READ: u32 = 0x0082_5c00;
-const HUD_LIST_ADD: u32 = 0x0090_5820;
 const TEXT_TABLE: u32 = 0x011f_32f4;
-const GLOBAL_FLAG_011A0294: u32 = 0x011a_0294;
+const INITIAL_LOAD_FLAG: u32 = 0x011a_0294;
 
 #[test]
 fn hacking_chain_node_methods() {
@@ -160,13 +153,15 @@ fn hacking_chain_node_methods() {
     .family(&dispatch::DISPATCH)
     .family(&leaf::LEAVES)
     .family_with_doubles(&interface::INTERFACE)
-    .family_with_doubles(&crt::CRT)
+    .family(&crt::CRT)
     .family(&extra_data::EXTRA_DATA)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let mode = c.word(0);
         let do_push = mode == 2;
-        e.register_double(OPERATOR_NEW, |e, a| alloc_filled(e, a[0]).into_ret());
+        e.register_double(MEMORY_MANAGER_ALLOCATE, |e, a| {
+            alloc_filled(e, a[1]).into_ret()
+        });
         e.register_double(HACKING_CHECK, move |_, _| do_push.into_ret());
         let this = alloc_filled(e, 0x10);
         let other = alloc_filled(e, 0x10);
@@ -188,7 +183,7 @@ fn hud_list_and_menu_constructors() {
     .family(&dispatch::DISPATCH)
     .family(&forms::FORMS)
     .family(&scene::SCENE)
-    .family_with_doubles(&crt::CRT)
+    .family(&crt::CRT)
     .family_with_doubles(&engine_typed::draw_f::DRAW_F)
     .family(&interface::INTERFACE)
     .inputs(&[Input::Of(&[0x1234, 0x5678]), Input::Flag])
@@ -203,7 +198,7 @@ fn hud_list_and_menu_constructors() {
             e.mem.set_u32(list, old);
         }
         e.register(OPERATOR_DELETE, |_, _| Ret::default());
-        e.register_double(OPERATOR_NEW, |e, a| alloc_filled(e, a[0]).into_ret());
+        e.register_double(MEMORY_MANAGER_ALLOCATE, |e, a| alloc_filled(e, a[1]).into_ret());
         e.register(0x005a_e380, |e, a| {
             let n = 1u32 + u32::from(e.mem.u32(a[0] + 4) != 0);
             n.into_ret()
@@ -218,21 +213,29 @@ fn hud_list_and_menu_constructors() {
         unplaced_a_011::hud_list_insert_and_sort(u32)
     ))
     .family(&dispatch::DISPATCH)
+    .family(&ai::AI)
     .family(&scene::SCENE)
-    .family_with_doubles(&ai::AI)
+    .family(&crt::CRT)
+    .family_with_doubles(&engine_typed::draw_f::DRAW_F)
     .family(&interface::INTERFACE)
-    .inputs(&[Input::Of(&[0x4321, 0x9876])])
+    .inputs(&[Input::Of(&[0x4321, 0x9876]), Input::Flag])
     .setup(|e, c| {
-        let capture = alloc_filled(e, 0x10);
-        e.register_double(HUD_LIST_ADD, move |e, a| {
-            let v = e.mem.u32(a[1]);
-            e.mem.set_u32(capture, v);
-            e.mem.set_u32(a[0], v);
-            Ret::default()
-        });
+        let list = 0x011d_970c;
         e.map(0x011d_9000, 0x1000);
-        e.register(0x005a_e380, |_, _| 1u32.into_ret());
-        vec![c.word(0)]
+        let item = alloc_filled(e, 0x218);
+        e.mem.set_u32(item + 0x214, c.word(0));
+        if c.word(1) != 0 {
+            let old = alloc_filled(e, 0x218);
+            e.mem.set_u32(old + 0x214, 0x3000);
+            e.mem.set_u32(list, old);
+        }
+        e.register(OPERATOR_DELETE, |_, _| Ret::default());
+        e.register_double(MEMORY_MANAGER_ALLOCATE, |e, a| alloc_filled(e, a[1]).into_ret());
+        e.register(0x005a_e380, |e, a| {
+            let n = 1u32 + u32::from(e.mem.u32(a[0] + 4) != 0);
+            n.into_ret()
+        });
+        vec![item]
     })
     .run()
     .assert_same();
@@ -287,7 +290,7 @@ fn hud_list_and_menu_constructors() {
     .family(&pathing::PATHING)
     .family(&interface::INTERFACE)
     .family(&extra_data::EXTRA_DATA)
-    .family_with_doubles(&scene::SCENE)
+    .family(&scene::SCENE)
     .family(&cell_refs::CELL_REFS)
     .family_with_doubles(&game_update::GAME_UPDATE)
     .family(&bs_core::BS_CORE)
@@ -297,12 +300,8 @@ fn hud_list_and_menu_constructors() {
         e.map(0x011d_8000, 0x1000);
         e.mem.set_u32(0x011d_8a3c, c.word(0));
         e.register_double(TICKS, |_, _| 0x4242u32.into_ret());
-        let counter = Rc::new(Cell::new(1000u32));
-        e.register_double(TIMER_READ, move |_, _| {
-            let v = counter.get() + 7;
-            counter.set(v);
-            v.into_ret()
-        });
+        e.map(0x011f_6000, 0x1000);
+        e.mem.set_u32(0x011f_6394 + 0x14, 1007);
         vec![alloc_filled(e, 0x280)]
     })
     .run()
@@ -316,7 +315,8 @@ fn hud_list_and_menu_constructors() {
     .family(&dispatch::DISPATCH)
     .family(&crt::CRT)
     .family_with_doubles(&audio::AUDIO)
-    .family_with_doubles(&interface::INTERFACE)
+    .family(&interface::INTERFACE)
+    .family(&ai::AI)
     .family_with_doubles(&animation::ANIMATION)
     .family_with_doubles(&game_update::GAME_UPDATE)
     .inputs(&[Input::Of(&[0x0abc, 0x1234])])
@@ -350,13 +350,7 @@ fn hud_list_and_menu_constructors() {
         e.mem.set_u32(TEXT_TABLE, map_vt);
         e.mem.set_u32(TEXT_TABLE + 4, 1);
         e.mem.set_u32(TEXT_TABLE + 8, buckets);
-        for addr in [
-            START_LIST_BOX_CTOR,
-            DIALOG_MENU_CTOR,
-            LIST_BOX_ENTRY_CTOR,
-            POINTER_INIT,
-            BS_AUDIO_QUEUE,
-        ] {
+        for addr in [POINTER_INIT, BS_AUDIO_QUEUE] {
             e.register_double(addr, |_, a| a[0].into_ret());
         }
         e.map(0x011f_6000, 0x1000);
@@ -478,14 +472,14 @@ fn small_misc_unplaced_a_011_functions() {
 
     Diff::new(entry!(
         0x007d_6e60,
-        unplaced_a_011::global_flag_011a0294() -> u8
+        unplaced_a_011::initial_load_flag() -> u8
     ))
     .family(&dispatch::DISPATCH)
     .inputs(&[Input::Of(&[0x00, 0x5a, 0xff])])
     .setup(|e, c| {
-        e.map(GLOBAL_FLAG_011A0294, 4);
-        e.set_global::<u8>(GLOBAL_FLAG_011A0294, c.word(0) as u8);
-        e.set_global::<u8>(GLOBAL_FLAG_011A0294 + 1, 0x6b);
+        e.map(INITIAL_LOAD_FLAG, 4);
+        e.set_global::<u8>(INITIAL_LOAD_FLAG, c.word(0) as u8);
+        e.set_global::<u8>(INITIAL_LOAD_FLAG + 1, 0x6b);
         vec![]
     })
     .run()

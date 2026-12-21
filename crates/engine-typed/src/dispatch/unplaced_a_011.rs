@@ -18,11 +18,11 @@ const HUD_COMPARE: u32 = 0x0076_bb00;
 const HUD_MAIN_MENU_VTABLE: u32 = 0x0107_2df4;
 const HUD_TIMER_OBJECT: u32 = 0x011f_6394;
 const HUD_START_SAMPLE: u32 = 0x011d_96ac;
-const TES_SINGLETON_011D8A38: u32 = 0x011d_8a38;
+const HUD_VISIBILITY_SETTING: u32 = 0x011d_8a38;
 const START_MENU_VTABLE: u32 = 0x0107_6d1c;
 const ENABLED_TRAIT_STR: u32 = 0x0107_0244;
 const START_MENU_GLOBAL: u32 = 0x011d_aab4;
-const GLOBAL_FLAG_011A0294: u32 = 0x011a_0294;
+const INITIAL_LOAD_FLAG: u32 = 0x011a_0294;
 
 // Typed from 0076b6a0
 /// Pushes a copy of `this` onto the linked chain at `+0x0c` before assigning `other` (`thiscall`),
@@ -281,7 +281,7 @@ pub fn hud_main_menu_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let extra = typed_call!(
         cell_refs::FAMILY,
         0x0045_4af0,
-        cell_refs::tes::fn_00454af0(e, TES_SINGLETON_011D8A38)
+        cell_refs::tes::fn_00454af0(e, HUD_VISIBILITY_SETTING)
     );
     let mask = if extra != 0 { 0x40 } else { 0 } | 0x0001_ffbf;
     e.mem.set_u32(base.wrapping_add(0x1c0), mask);
@@ -469,9 +469,9 @@ pub fn start_menu_construct(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Typed from 007d6e60
-/// Reads the global flag byte at `011a0294` (`cdecl`).
-pub fn global_flag_011a0294(e: &mut Engine) -> u8 {
-    e.global(GLOBAL_FLAG_011A0294)
+/// Reads the initial load flag byte (`cdecl`).
+pub fn initial_load_flag(e: &mut Engine) -> u8 {
+    e.global(INITIAL_LOAD_FLAG)
 }
 
 // Typed from 007d6e90
@@ -502,7 +502,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x007b_5370, list_tail_item_ptr(Ptr) -> u32),
         entry!(0x007b_5390, list_pop_head(Ptr) -> u32),
         entry!(0x007c_b330, start_menu_construct(Ptr) -> Ptr),
-        entry!(0x007d_6e60, global_flag_011a0294() -> u8),
+        entry!(0x007d_6e60, initial_load_flag() -> u8),
         entry!(0x007d_6e90, vcall_slot_14_zero_zero(Ptr) -> u32),
     ]
 }

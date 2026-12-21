@@ -1,6 +1,10 @@
 //! Differential tests for the 40 `PathSmoother` functions of batch `unplaced-a-011`
 //! (`engine_typed::pathing::unplaced_a_011`).
 
+#[path = "../gamebryo/configure.rs"]
+mod configure;
+use configure::Configure;
+
 #[path = "../bs_test_support/unplaced.rs"]
 mod support;
 use engine_core::prelude::*;
@@ -595,24 +599,23 @@ fn smoother_solution_appends() {
 
 #[test]
 fn smoother_corridor_building() {
-    with_all_smoother_families(Diff::new(entry!(
-        0x006e_dbc0,
-        unplaced_a_011::add_start_vertex(Ptr)
-    )))
-    .inputs(&[Input::Of(&[0, 1])])
-    .setup(|e, _| {
-        init_smoother_world(e);
-        let this = make_smoother(e);
-        add_search_rec(e, this, TRIANGLES, 0x300, 2, 0);
-        vec![this]
-    })
-    .run()
-    .assert_same();
+    Diff::new(entry!(0x006e_dbc0, unplaced_a_011::add_start_vertex(Ptr)))
+        .with(with_all_smoother_families)
+        .inputs(&[Input::Of(&[0, 1])])
+        .setup(|e, _| {
+            init_smoother_world(e);
+            let this = make_smoother(e);
+            add_search_rec(e, this, TRIANGLES, 0x300, 2, 0);
+            vec![this]
+        })
+        .run()
+        .assert_same();
 
-    with_all_smoother_families(Diff::new(entry!(
+    Diff::new(entry!(
         0x006e_dd30,
         unplaced_a_011::add_first_edge(Ptr, u32, u32)
-    )))
+    ))
+    .with(with_all_smoother_families)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         init_smoother_world(e);
@@ -646,11 +649,8 @@ fn smoother_corridor_building() {
     .run()
     .assert_same();
 
-    for side_entry in [
-        entry!(0x006e_e150, unplaced_a_011::add_left_vertex(Ptr, u32, u32)),
-        entry!(0x006e_e390, unplaced_a_011::add_right_vertex(Ptr, u32, u32)),
-    ] {
-        with_all_smoother_families(Diff::new(side_entry))
+    let side_case = |d: Diff| {
+        with_all_smoother_families(d)
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 init_smoother_world(e);
@@ -658,28 +658,39 @@ fn smoother_corridor_building() {
                 build_corridor_fixture(e, this);
                 vec![this, make_pt(e, POINTS[6]), c.word(0) + 1]
             })
-            .run()
-            .assert_same();
-    }
-
-    with_all_smoother_families(Diff::new(entry!(
-        0x006e_e5d0,
-        unplaced_a_011::add_goal_vertex(Ptr)
-    )))
-    .inputs(&[Input::Of(&[0, 1])])
-    .setup(|e, _| {
-        init_smoother_world(e);
-        let this = make_smoother(e);
-        build_corridor_fixture(e, this);
-        vec![this]
-    })
+    };
+    Diff::new(entry!(
+        0x006e_e150,
+        unplaced_a_011::add_left_vertex(Ptr, u32, u32)
+    ))
+    .with(side_case)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x006e_e390,
+        unplaced_a_011::add_right_vertex(Ptr, u32, u32)
+    ))
+    .with(side_case)
     .run()
     .assert_same();
 
-    with_all_smoother_families(Diff::new(entry!(
+    Diff::new(entry!(0x006e_e5d0, unplaced_a_011::add_goal_vertex(Ptr)))
+        .with(with_all_smoother_families)
+        .inputs(&[Input::Of(&[0, 1])])
+        .setup(|e, _| {
+            init_smoother_world(e);
+            let this = make_smoother(e);
+            build_corridor_fixture(e, this);
+            vec![this]
+        })
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(
         0x006e_d850,
         unplaced_a_011::build_corridor_lists(Ptr)
-    )))
+    ))
+    .with(with_all_smoother_families)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         init_smoother_world(e);
@@ -728,10 +739,11 @@ fn smoother_corridor_building() {
 
 #[test]
 fn smoother_splits_and_inserts() {
-    with_all_smoother_families(Diff::new(entry!(
+    Diff::new(entry!(
         0x006e_ec00,
         unplaced_a_011::insert_bounds_edge(Ptr, u32, u32, u8)
-    )))
+    ))
+    .with(with_all_smoother_families)
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         init_smoother_world(e);
@@ -743,10 +755,11 @@ fn smoother_splits_and_inserts() {
     .run()
     .assert_same();
 
-    with_all_smoother_families(Diff::new(entry!(
+    Diff::new(entry!(
         0x006e_ecc0,
         unplaced_a_011::insert_path_edge(Ptr, u32, u32)
-    )))
+    ))
+    .with(with_all_smoother_families)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         init_smoother_world(e);
@@ -758,10 +771,11 @@ fn smoother_splits_and_inserts() {
     .run()
     .assert_same();
 
-    with_all_smoother_families(Diff::new(entry!(
+    Diff::new(entry!(
         0x006e_e740,
         unplaced_a_011::split_corridor_vertex(Ptr, u32, u8, Ptr, Ptr) -> u32
-    )))
+    ))
+    .with(with_all_smoother_families)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
         init_smoother_world(e);
@@ -779,10 +793,11 @@ fn smoother_splits_and_inserts() {
     .run()
     .assert_same();
 
-    with_all_smoother_families(Diff::new(entry!(
+    Diff::new(entry!(
         0x006e_ed30,
         unplaced_a_011::split_bounds_edge(Ptr, u32, u8) -> u32
-    )))
+    ))
+    .with(with_all_smoother_families)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         init_smoother_world(e);
@@ -800,10 +815,11 @@ fn smoother_splits_and_inserts() {
 
 #[test]
 fn smoother_shrinking_and_validation() {
-    with_all_smoother_families(Diff::new(entry!(
+    Diff::new(entry!(
         0x006f_0050,
         unplaced_a_011::place_open_shrunk_vertex(Ptr, Ptr, Ptr, u32, u32, Ptr, Ptr, Ptr) -> u8
-    )))
+    ))
+    .with(with_all_smoother_families)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         init_smoother_world(e);
@@ -837,10 +853,11 @@ fn smoother_shrinking_and_validation() {
     .run()
     .assert_same();
 
-    with_all_smoother_families(Diff::new(entry!(
+    Diff::new(entry!(
         0x006e_f0c0,
         unplaced_a_011::shrink_vertex(Ptr, u32, f32, u8) -> u32
-    )))
+    ))
+    .with(with_all_smoother_families)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, c| {
         init_smoother_world(e);
@@ -906,10 +923,11 @@ fn smoother_shrinking_and_validation() {
     .run()
     .assert_same();
 
-    with_all_smoother_families(Diff::new(entry!(
+    Diff::new(entry!(
         0x006e_ef80,
         unplaced_a_011::shrink_all_vertices(Ptr)
-    )))
+    ))
+    .with(with_all_smoother_families)
     .inputs(&[Input::Of(&[0.375f32.to_bits(), 0.73125f32.to_bits()])])
     .setup(|e, c| {
         init_smoother_world(e);
@@ -926,10 +944,11 @@ fn smoother_shrinking_and_validation() {
     .run()
     .assert_same();
 
-    with_all_smoother_families(Diff::new(entry!(
+    Diff::new(entry!(
         0x006e_fd80,
         unplaced_a_011::check_bounds_edge_clearance(Ptr, u32, u32, u8) -> u8
-    )))
+    ))
+    .with(with_all_smoother_families)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
         init_smoother_world(e);
@@ -966,10 +985,11 @@ fn smoother_shrinking_and_validation() {
     .run()
     .assert_same();
 
-    with_all_smoother_families(Diff::new(entry!(
+    Diff::new(entry!(
         0x006e_f920,
         unplaced_a_011::validate_shrunk_corridor(Ptr) -> u8
-    )))
+    ))
+    .with(with_all_smoother_families)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         init_smoother_world(e);
@@ -1020,10 +1040,11 @@ fn smoother_shrinking_and_validation() {
 
 #[test]
 fn smoother_edge_points_water_straighten_and_avoidance() {
-    with_all_smoother_families(Diff::new(entry!(
+    Diff::new(entry!(
         0x006f_02e0,
         unplaced_a_011::sync_path_edge_shrunk_points(Ptr)
-    )))
+    ))
+    .with(with_all_smoother_families)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, _| {
         init_smoother_world(e);
@@ -1034,10 +1055,11 @@ fn smoother_edge_points_water_straighten_and_avoidance() {
     .run()
     .assert_same();
 
-    with_all_smoother_families(Diff::new(entry!(
+    Diff::new(entry!(
         0x006f_03a0,
         unplaced_a_011::compute_path_edge_centers(Ptr)
-    )))
+    ))
+    .with(with_all_smoother_families)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, _| {
         init_smoother_world(e);
@@ -1048,10 +1070,11 @@ fn smoother_edge_points_water_straighten_and_avoidance() {
     .run()
     .assert_same();
 
-    with_all_smoother_families(Diff::new(entry!(
+    Diff::new(entry!(
         0x006f_0450,
         unplaced_a_011::compute_best_edge_points(Ptr)
-    )))
+    ))
+    .with(with_all_smoother_families)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
         init_smoother_world(e);
@@ -1104,10 +1127,11 @@ fn smoother_edge_points_water_straighten_and_avoidance() {
     .run()
     .assert_same();
 
-    with_all_smoother_families(Diff::new(entry!(
+    Diff::new(entry!(
         0x006f_0d20,
         unplaced_a_011::mark_and_interpolate_water(Ptr)
-    )))
+    ))
+    .with(with_all_smoother_families)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         init_smoother_world(e);
@@ -1163,10 +1187,11 @@ fn smoother_edge_points_water_straighten_and_avoidance() {
 
     let crossings = CallCount::default();
     let counts = crossings.clone();
-    with_all_smoother_families(Diff::new(entry!(
+    Diff::new(entry!(
         0x006e_d7d0,
         unplaced_a_011::segment_crosses_edge_range(Ptr, u32, u32, u32, u32) -> u8
-    )))
+    ))
+    .with(with_all_smoother_families)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(move |e, c| {
         init_smoother_world(e);
@@ -1193,10 +1218,11 @@ fn smoother_edge_points_water_straighten_and_avoidance() {
     .assert_same();
     crossings.assert_complete();
 
-    with_all_smoother_families(Diff::new(entry!(
+    Diff::new(entry!(
         0x006f_10d0,
         unplaced_a_011::straighten_corridor_path(Ptr)
-    )))
+    ))
+    .with(with_all_smoother_families)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         init_smoother_world(e);
@@ -1241,10 +1267,11 @@ fn smoother_edge_points_water_straighten_and_avoidance() {
 
 #[test]
 fn smoother_avoidance_corridor_and_top_level() {
-    with_all_smoother_families(Diff::new(entry!(
+    Diff::new(entry!(
         0x006f_1bc0,
         unplaced_a_011::point_inside_avoid_circle(Ptr, u32) -> u8
-    )))
+    ))
+    .with(with_all_smoother_families)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         init_smoother_world(e);
@@ -1262,10 +1289,11 @@ fn smoother_avoidance_corridor_and_top_level() {
     .run()
     .assert_same();
 
-    with_all_smoother_families(Diff::new(entry!(
+    Diff::new(entry!(
         0x006f_1c10,
         unplaced_a_011::append_straightened_to_solution(Ptr, u8, u8)
-    )))
+    ))
+    .with(with_all_smoother_families)
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         init_smoother_world(e);
@@ -1286,10 +1314,11 @@ fn smoother_avoidance_corridor_and_top_level() {
 
     let fetches = CallCount::default();
     let visits = fetches.clone();
-    with_all_smoother_families(Diff::new(entry!(
+    Diff::new(entry!(
         0x006f_1d30,
         unplaced_a_011::compute_solution_tangents(Ptr)
-    )))
+    ))
+    .with(with_all_smoother_families)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(move |e, c| {
         init_smoother_world(e);
@@ -1321,10 +1350,11 @@ fn smoother_avoidance_corridor_and_top_level() {
     .assert_same();
     fetches.assert_complete();
 
-    with_all_smoother_families(Diff::new(entry!(
+    Diff::new(entry!(
         0x006f_1ed0,
         unplaced_a_011::segment_clears_bounds(Ptr, u32, u32) -> u8
-    )))
+    ))
+    .with(with_all_smoother_families)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         init_smoother_world(e);
@@ -1347,10 +1377,11 @@ fn smoother_avoidance_corridor_and_top_level() {
     .run()
     .assert_same();
 
-    with_all_smoother_families(Diff::new(entry!(
+    Diff::new(entry!(
         0x006f_1fc0,
         unplaced_a_011::point_in_corridor(Ptr, u32) -> u8
-    )))
+    ))
+    .with(with_all_smoother_families)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, c| {
         init_smoother_world(e);
@@ -1382,10 +1413,11 @@ fn smoother_avoidance_corridor_and_top_level() {
     .run()
     .assert_same();
 
-    with_all_smoother_families(Diff::new(entry!(
+    Diff::new(entry!(
         0x006f_1e90,
         unplaced_a_011::segment_fits_corridor(Ptr, u32, u32) -> u8
-    )))
+    ))
+    .with(with_all_smoother_families)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         init_smoother_world(e);
@@ -1399,10 +1431,11 @@ fn smoother_avoidance_corridor_and_top_level() {
     .run()
     .assert_same();
 
-    with_all_smoother_families(Diff::new(entry!(
+    Diff::new(entry!(
         0x006f_1440,
         unplaced_a_011::apply_obstacle_avoidance(Ptr)
-    )))
+    ))
+    .with(with_all_smoother_families)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, c| {
         init_smoother_world(e);
@@ -1509,10 +1542,11 @@ fn smoother_avoidance_corridor_and_top_level() {
     .run()
     .assert_same();
 
-    with_all_smoother_families(Diff::new(entry!(
+    Diff::new(entry!(
         0x006e_d530,
         unplaced_a_011::smooth_path(Ptr, u32, u32, u32, Ptr, Ptr, u32, u32, u8) -> u8
-    )))
+    ))
+    .with(with_all_smoother_families)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         init_smoother_world(e);

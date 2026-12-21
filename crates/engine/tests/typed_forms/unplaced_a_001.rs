@@ -2,6 +2,10 @@
 //! `BGSHungerStage`, `BGSSleepDeprevationStage`, their global stage tables, and `AlchemyItem`
 //! constructor and flag helpers.
 
+#[path = "../gamebryo/configure.rs"]
+mod configure;
+use configure::Configure;
+
 #[path = "../bs_test_support/unplaced.rs"]
 mod support;
 use engine_core::prelude::*;
@@ -112,12 +116,8 @@ fn stage_data_construct_and_initialize_data() {
 
 #[test]
 fn stage_constructors() {
-    for entry_fn in [
-        entry!(0x0040_1a10, unplaced_a_001::hunger_stage_construct(Ptr) -> Ptr),
-        entry!(0x0040_20f0, unplaced_a_001::sleep_stage_construct(Ptr) -> Ptr),
-    ] {
-        Diff::new(entry_fn)
-            .family_with_doubles(&forms::FORMS)
+    let construct = |d: Diff| {
+        d.family_with_doubles(&forms::FORMS)
             .family(&scripts::SCRIPTS)
             .family(&main_unit::MAIN)
             .inputs(&[Input::Of(&[0, 1])])
@@ -126,31 +126,21 @@ fn stage_constructors() {
                 e.register_double(SET_FORM_TYPE, |_, _| Ret::default());
                 vec![alloc_filled(e, 0x20)]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(0x0040_1a10, unplaced_a_001::hunger_stage_construct(Ptr) -> Ptr))
+        .with(construct)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0040_20f0, unplaced_a_001::sleep_stage_construct(Ptr) -> Ptr))
+        .with(construct)
+        .run()
+        .assert_same();
 }
 
 #[test]
 fn stage_destructors_and_clear_data() {
-    for (del_entry, dtor_entry, clear_entry, count_addr, array_addr) in [
-        (
-            entry!(0x0040_1a90, unplaced_a_001::hunger_stage_deleting_destructor(Ptr, u32) -> Ptr),
-            entry!(0x0040_1ac0, unplaced_a_001::hunger_stage_destruct(Ptr)),
-            entry!(0x0040_1b40, unplaced_a_001::hunger_stage_clear_data(Ptr)),
-            HUNGER_COUNT,
-            HUNGER_ARRAY,
-        ),
-        (
-            entry!(0x0040_2170, unplaced_a_001::sleep_stage_deleting_destructor(Ptr, u32) -> Ptr),
-            entry!(0x0040_21a0, unplaced_a_001::sleep_stage_destruct(Ptr)),
-            entry!(0x0040_2200, unplaced_a_001::sleep_stage_clear_data(Ptr)),
-            SLEEP_COUNT,
-            SLEEP_ARRAY,
-        ),
-    ] {
-        Diff::new(del_entry)
-            .family(&forms::FORMS)
+    let delete = |d: Diff, count_addr: u32, array_addr: u32| {
+        d.family(&forms::FORMS)
             .family(&scene::SCENE)
             .family_with_doubles(&crt::CRT)
             .goes_by_address(&[OPERATOR_DELETE])
@@ -163,11 +153,21 @@ fn stage_destructors_and_clear_data() {
                 write_table(e, count_addr, array_addr, &[a, b]);
                 vec![a, c.word(0)]
             })
-            .run()
-            .assert_same();
-
-        Diff::new(dtor_entry)
-            .family(&forms::FORMS)
+    };
+    Diff::new(
+        entry!(0x0040_1a90, unplaced_a_001::hunger_stage_deleting_destructor(Ptr, u32) -> Ptr),
+    )
+    .with(|d| delete(d, HUNGER_COUNT, HUNGER_ARRAY))
+    .run()
+    .assert_same();
+    Diff::new(
+        entry!(0x0040_2170, unplaced_a_001::sleep_stage_deleting_destructor(Ptr, u32) -> Ptr),
+    )
+    .with(|d| delete(d, SLEEP_COUNT, SLEEP_ARRAY))
+    .run()
+    .assert_same();
+    let destruct = |d: Diff, count_addr: u32, array_addr: u32| {
+        d.family(&forms::FORMS)
             .family(&scene::SCENE)
             .family_with_doubles(&crt::CRT)
             .goes_by_address(&[OPERATOR_DELETE])
@@ -184,11 +184,23 @@ fn stage_destructors_and_clear_data() {
                 }
                 vec![a]
             })
-            .run()
-            .assert_same();
-
-        Diff::new(clear_entry)
-            .family(&forms::FORMS)
+    };
+    Diff::new(entry!(
+        0x0040_1ac0,
+        unplaced_a_001::hunger_stage_destruct(Ptr)
+    ))
+    .with(|d| destruct(d, HUNGER_COUNT, HUNGER_ARRAY))
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x0040_21a0,
+        unplaced_a_001::sleep_stage_destruct(Ptr)
+    ))
+    .with(|d| destruct(d, SLEEP_COUNT, SLEEP_ARRAY))
+    .run()
+    .assert_same();
+    let clear_data = |d: Diff, count_addr: u32, array_addr: u32| {
+        d.family(&forms::FORMS)
             .family_with_doubles(&crt::CRT)
             .goes_by_address(&[OPERATOR_DELETE])
             .inputs(&[Input::Of(&[0, 1])])
@@ -203,27 +215,27 @@ fn stage_destructors_and_clear_data() {
                 }
                 vec![a]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(
+        0x0040_1b40,
+        unplaced_a_001::hunger_stage_clear_data(Ptr)
+    ))
+    .with(|d| clear_data(d, HUNGER_COUNT, HUNGER_ARRAY))
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x0040_2200,
+        unplaced_a_001::sleep_stage_clear_data(Ptr)
+    ))
+    .with(|d| clear_data(d, SLEEP_COUNT, SLEEP_ARRAY))
+    .run()
+    .assert_same();
 }
 
 #[test]
 fn stage_init_item() {
-    for (init_entry, count_addr, array_addr) in [
-        (
-            entry!(0x0040_1b60, unplaced_a_001::hunger_stage_init_item(Ptr)),
-            HUNGER_COUNT,
-            HUNGER_ARRAY,
-        ),
-        (
-            entry!(0x0040_2220, unplaced_a_001::sleep_stage_init_item(Ptr)),
-            SLEEP_COUNT,
-            SLEEP_ARRAY,
-        ),
-    ] {
-        Diff::new(init_entry)
-            .family_with_doubles(&forms::FORMS)
+    let initialize = |d: Diff, count_addr: u32, array_addr: u32| {
+        d.family_with_doubles(&forms::FORMS)
             .family(&dispatch::DISPATCH)
             .family(&pathing::PATHING)
             .family(&scripts::SCRIPTS)
@@ -251,25 +263,27 @@ fn stage_init_item() {
                 e.mem.set_u32(stage + 0x08, flags);
                 vec![stage]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(
+        0x0040_1b60,
+        unplaced_a_001::hunger_stage_init_item(Ptr)
+    ))
+    .with(|d| initialize(d, HUNGER_COUNT, HUNGER_ARRAY))
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x0040_2220,
+        unplaced_a_001::sleep_stage_init_item(Ptr)
+    ))
+    .with(|d| initialize(d, SLEEP_COUNT, SLEEP_ARRAY))
+    .run()
+    .assert_same();
 }
 
 #[test]
 fn stage_copy_and_compare() {
-    for (copy_entry, cmp_entry) in [
-        (
-            entry!(0x0040_1bf0, unplaced_a_001::hunger_stage_copy(Ptr, Ptr)),
-            entry!(0x0040_1c50, unplaced_a_001::hunger_stage_compare(Ptr, Ptr) -> bool),
-        ),
-        (
-            entry!(0x0040_22b0, unplaced_a_001::sleep_stage_copy(Ptr, Ptr)),
-            entry!(0x0040_2310, unplaced_a_001::sleep_stage_compare(Ptr, Ptr) -> bool),
-        ),
-    ] {
-        Diff::new(copy_entry)
-            .family_with_doubles(&forms::FORMS)
+    let copy_stage = |d: Diff| {
+        d.family_with_doubles(&forms::FORMS)
             .family(&scripts::SCRIPTS)
             .family_with_doubles(&crt::CRT)
             .inputs(&[Input::Of(&[0, 1])])
@@ -283,11 +297,23 @@ fn stage_copy_and_compare() {
                 let src = make_stage(e, 0x1234_5678, 0x9abc_def0);
                 vec![dst, src]
             })
-            .run()
-            .assert_same();
-
-        Diff::new(cmp_entry)
-            .family_with_doubles(&forms::FORMS)
+    };
+    Diff::new(entry!(
+        0x0040_1bf0,
+        unplaced_a_001::hunger_stage_copy(Ptr, Ptr)
+    ))
+    .with(copy_stage)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x0040_22b0,
+        unplaced_a_001::sleep_stage_copy(Ptr, Ptr)
+    ))
+    .with(copy_stage)
+    .run()
+    .assert_same();
+    let compare_stages = |d: Diff| {
+        d.family_with_doubles(&forms::FORMS)
             .family(&scripts::SCRIPTS)
             .family_with_doubles(&crt::CRT)
             .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -307,27 +333,21 @@ fn stage_copy_and_compare() {
                 };
                 vec![lhs, rhs]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(0x0040_1c50, unplaced_a_001::hunger_stage_compare(Ptr, Ptr) -> bool))
+        .with(compare_stages)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0040_2310, unplaced_a_001::sleep_stage_compare(Ptr, Ptr) -> bool))
+        .with(compare_stages)
+        .run()
+        .assert_same();
 }
 
 #[test]
 fn stage_load() {
-    for (load_entry, expected_type) in [
-        (
-            entry!(0x0040_1cd0, unplaced_a_001::hunger_stage_load(Ptr, Ptr) -> bool),
-            0x77u32,
-        ),
-        (
-            entry!(0x0040_2390, unplaced_a_001::sleep_stage_load(Ptr, Ptr) -> bool),
-            0x78u32,
-        ),
-    ] {
-        let reads = CallCount::default();
-        let count = reads.clone();
-        Diff::new(load_entry)
-            .family_with_doubles(&forms::FORMS)
+    let load_stage = |d: Diff, expected_type: u32, count: CallCount| {
+        d.family_with_doubles(&forms::FORMS)
             .family(&scripts::SCRIPTS)
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(move |e, c| {
@@ -399,10 +419,19 @@ fn stage_load() {
                 let file = alloc_filled(e, 0x40);
                 vec![this, file]
             })
-            .run()
-            .assert_same();
-        reads.assert_complete();
-    }
+    };
+    let reads = CallCount::default();
+    Diff::new(entry!(0x0040_1cd0, unplaced_a_001::hunger_stage_load(Ptr, Ptr) -> bool))
+        .with(|d| load_stage(d, 0x77, reads.clone()))
+        .run()
+        .assert_same();
+    reads.assert_complete();
+    let reads = CallCount::default();
+    Diff::new(entry!(0x0040_2390, unplaced_a_001::sleep_stage_load(Ptr, Ptr) -> bool))
+        .with(|d| load_stage(d, 0x78, reads.clone()))
+        .run()
+        .assert_same();
+    reads.assert_complete();
 }
 
 #[test]
@@ -421,24 +450,8 @@ fn stage_table_insert_remove_at_and_alloc() {
     .run()
     .assert_same();
 
-    for (ins_entry, rem_entry, at_entry, count_addr, array_addr) in [
-        (
-            entry!(0x0040_1e20, unplaced_a_001::hunger_stage_insert(Ptr)),
-            entry!(0x0040_1f20, unplaced_a_001::hunger_stage_remove(Ptr)),
-            entry!(0x0040_20b0, unplaced_a_001::hunger_stage_at(u32) -> u32),
-            HUNGER_COUNT,
-            HUNGER_ARRAY,
-        ),
-        (
-            entry!(0x0040_2550, unplaced_a_001::sleep_stage_insert(Ptr)),
-            entry!(0x0040_2650, unplaced_a_001::sleep_stage_remove(Ptr)),
-            entry!(0x0040_27e0, unplaced_a_001::sleep_stage_at(u32) -> u32),
-            SLEEP_COUNT,
-            SLEEP_ARRAY,
-        ),
-    ] {
-        Diff::new(ins_entry)
-            .family(&forms::FORMS)
+    let insert_stage = |d: Diff, count_addr: u32, array_addr: u32| {
+        d.family(&forms::FORMS)
             .family(&scripts::SCRIPTS)
             .family_with_doubles(&crt::CRT)
             .goes_by_address(&[OPERATOR_DELETE])
@@ -463,11 +476,20 @@ fn stage_table_insert_remove_at_and_alloc() {
                 let stage = make_stage(e, new_threshold, 0);
                 vec![stage]
             })
-            .run()
-            .assert_same();
-
-        Diff::new(rem_entry)
-            .family(&forms::FORMS)
+    };
+    Diff::new(entry!(
+        0x0040_1e20,
+        unplaced_a_001::hunger_stage_insert(Ptr)
+    ))
+    .with(|d| insert_stage(d, HUNGER_COUNT, HUNGER_ARRAY))
+    .run()
+    .assert_same();
+    Diff::new(entry!(0x0040_2550, unplaced_a_001::sleep_stage_insert(Ptr)))
+        .with(|d| insert_stage(d, SLEEP_COUNT, SLEEP_ARRAY))
+        .run()
+        .assert_same();
+    let remove_stage = |d: Diff, count_addr: u32, array_addr: u32| {
+        d.family(&forms::FORMS)
             .family_with_doubles(&crt::CRT)
             .goes_by_address(&[OPERATOR_DELETE])
             .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -497,20 +519,35 @@ fn stage_table_insert_remove_at_and_alloc() {
                 };
                 vec![target]
             })
-            .run()
-            .assert_same();
-
-        Diff::new(at_entry)
-            .family(&forms::FORMS)
+    };
+    Diff::new(entry!(
+        0x0040_1f20,
+        unplaced_a_001::hunger_stage_remove(Ptr)
+    ))
+    .with(|d| remove_stage(d, HUNGER_COUNT, HUNGER_ARRAY))
+    .run()
+    .assert_same();
+    Diff::new(entry!(0x0040_2650, unplaced_a_001::sleep_stage_remove(Ptr)))
+        .with(|d| remove_stage(d, SLEEP_COUNT, SLEEP_ARRAY))
+        .run()
+        .assert_same();
+    let lookup_stage = |d: Diff, count_addr: u32, array_addr: u32| {
+        d.family(&forms::FORMS)
             .inputs(&[Input::Of(&[0, 1, 2, 3, u32::MAX])])
             .setup(move |e, c| {
                 setup_stage_globals(e);
                 write_table(e, count_addr, array_addr, &[0x1111, 0x2222, 0x3333]);
                 vec![c.word(0)]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(0x0040_20b0, unplaced_a_001::hunger_stage_at(u32) -> u32))
+        .with(|d| lookup_stage(d, HUNGER_COUNT, HUNGER_ARRAY))
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0040_27e0, unplaced_a_001::sleep_stage_at(u32) -> u32))
+        .with(|d| lookup_stage(d, SLEEP_COUNT, SLEEP_ARRAY))
+        .run()
+        .assert_same();
 }
 
 #[test]
@@ -533,20 +570,8 @@ fn stage_for_value() {
         f32::NEG_INFINITY.to_bits(),
     ];
 
-    for (for_entry, count_addr, array_addr) in [
-        (
-            entry!(0x0040_2030, unplaced_a_001::hunger_stage_for_value(u32) -> u32),
-            HUNGER_COUNT,
-            HUNGER_ARRAY,
-        ),
-        (
-            entry!(0x0040_2760, unplaced_a_001::sleep_stage_for_value(u32) -> u32),
-            SLEEP_COUNT,
-            SLEEP_ARRAY,
-        ),
-    ] {
-        Diff::new(for_entry)
-            .family(&forms::FORMS)
+    let select_stage = |d: Diff, count_addr: u32, array_addr: u32| {
+        d.family(&forms::FORMS)
             .family(&ai::AI)
             .control_words(ROUNDING_BY_THREAD)
             .inputs(&[Input::Of(VALUES), Input::Of(&[0, 1, 2])])
@@ -564,9 +589,15 @@ fn stage_for_value() {
                 );
                 vec![c.word(0)]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(0x0040_2030, unplaced_a_001::hunger_stage_for_value(u32) -> u32))
+        .with(|d| select_stage(d, HUNGER_COUNT, HUNGER_ARRAY))
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0040_2760, unplaced_a_001::sleep_stage_for_value(u32) -> u32))
+        .with(|d| select_stage(d, SLEEP_COUNT, SLEEP_ARRAY))
+        .run()
+        .assert_same();
 }
 
 #[test]
