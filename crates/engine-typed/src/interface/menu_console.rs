@@ -616,10 +616,6 @@ pub fn print_line_entry(e: &mut Engine, words: &[u32]) -> Ret {
 }
 
 /// `BSStringT::Format(format, va_list)` (`this`, format, list).
-/// `0071dd90` (the console's text set), `NiTList::AddTail` and its remove-into-a-temp.
-const CONSOLE_TEXT_SET: u32 = 0x0071_dd90;
-const STRING_LIST_ADD_TAIL: u32 = 0x0071_df60;
-const STRING_LIST_REMOVE: u32 = 0x0071_dfa0;
 /// `iConsoleHistorySize:Menu`.
 const CONSOLE_HISTORY_SIZE: u32 = 0x011d_8cf0;
 
@@ -672,7 +668,7 @@ pub fn fn_0071d0a0(e: &mut Engine, this: Ptr<MenuConsole>, format: u32, argument
             )
         );
         let c_text = e.mem.u32(text);
-        e.call(CONSOLE_TEXT_SET, &args![this, c_text]);
+        engine_core::typed_call!(crate::interface::FAMILY,0x0071_dd90,crate::interface::console_history::append_line(e,crate::word_as(this),crate::word_as(c_text)));
         let size = frame.addr() + 0x2c;
         e.mem.set_u32(size, 0x4b0);
         let in_out_word = frame.addr() + 0x844;
@@ -725,7 +721,7 @@ pub fn fn_0071d0a0(e: &mut Engine, this: Ptr<MenuConsole>, format: u32, argument
                 )
             );
             // Appends the line to the list.
-            e.call(STRING_LIST_ADD_TAIL, &args![strings, line]);
+            engine_core::typed_call!(crate::interface::FAMILY,0x0071_df60,crate::interface::console_history::push_back(e,crate::word_as(strings),crate::word_as(line)));
             if was_last {
                 let count = e.mem.u32(strings.wrapping_add(8)) as i32;
                 e.set(this, MenuConsole::iLastString, count);
@@ -738,7 +734,7 @@ pub fn fn_0071d0a0(e: &mut Engine, this: Ptr<MenuConsole>, format: u32, argument
                 }
                 // Removes the first line into a temporary string.
                 let removed = frame.addr() + 0xc;
-                e.call(STRING_LIST_REMOVE, &args![strings, removed]);
+                engine_core::typed_call!(crate::interface::FAMILY,0x0071_dfa0,crate::interface::console_history::pop_front(e,crate::word_as(strings),crate::word_as(removed)));
                 engine_core::typed_call!(
                     crate::magic::FAMILY,
                     0x0040_37d0,

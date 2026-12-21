@@ -43,7 +43,7 @@ fn echo(e: &mut Engine, enabled: u32) {
 #[test]
 fn set_console_output() {
     Diff::new(entry!(0x005d_9170,commands::set_console_output(ScriptArgs)->bool))
-        .goes_by_address(&[0x0071_b160])
+        .goes_by_address(&[0x0071_b160, 0x0071_dd50])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             echo(e, c.word(1));
@@ -67,7 +67,7 @@ fn set_console_output() {
                 eax: 0x1234,
                 ..Ret::default()
             });
-            e.register(0x0071_dd50, |_, _| Ret::default());
+            e.register_double(0x0071_dd50, |_, _| Ret::default());
             words(e)
         })
         .run()

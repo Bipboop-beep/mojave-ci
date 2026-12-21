@@ -744,7 +744,7 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         0x0040_4f70,
         crate::scene::helpers::scope_restore(e, crate::word_as(scope))
     );
-    e.call(0x006f_f610, &args![]);
+    typed_call!(super::FAMILY, 0x006f_f610, super::steam::initialized(e));
 
     // The command line: `-nocloud` switches two settings off.
     e.mem.set_u32(at(LOCAL_ARG_COUNT), 0);
@@ -771,8 +771,13 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
                 );
                 if matched == 0 {
                     // `PUSH 0; CALL 006ff580; MOV ECX,EAX; CALL 006ff880`
-                    let object = e.call(0x006f_f580, &args![]).u32();
-                    e.call(0x006f_f880, &args![object, 0u32]);
+                    let object =
+                        typed_call!(super::FAMILY, 0x006f_f580, super::steam::singleton(e));
+                    typed_call!(
+                        super::FAMILY,
+                        0x006f_f880,
+                        super::steam::set_flag(e, object, 0u8)
+                    );
                 }
             }
             index += 1;
@@ -1667,7 +1672,7 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
     // Shutdown.
     let main_object = e.global::<u32>(MAIN_OBJECT);
     e.call(0x004f_15a0, &args![main_object, 0u32]);
-    e.call(0x006f_f620, &args![]);
+    typed_call!(super::FAMILY, 0x006f_f620, super::steam::release(e));
     typed_call!(
         crate::interface::FAMILY,
         0x0070_3610,
@@ -4608,8 +4613,8 @@ pub fn fn_0086e650(e: &mut Engine, this: Ptr) {
         0x0086_f940,
         crate::game_update::frame::update_player(e, crate::word_as(this))
     );
-    let helper = e.call(0x006f_f580, &args![]).u32();
-    e.call(0x006f_f860, &args![helper]);
+    let helper = typed_call!(super::FAMILY, 0x006f_f580, super::steam::singleton(e));
+    typed_call!(super::FAMILY, 0x006f_f860, super::steam::pump(e, helper));
     let running = !byte_flag(e, IN_MENU_FLAG) && !main_flag(e, this, MAIN_FREEZE_TIME);
     typed_call!(
         crate::game_update::FAMILY,

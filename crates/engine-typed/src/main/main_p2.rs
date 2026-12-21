@@ -2920,13 +2920,21 @@ pub fn main_kill_menu_bg_texture(e: &mut Engine, _this: Ptr) {
             0x004e_3270,
             crate::game_update::image_space::image_space_manager(e)
         );
-        e.call(0x0071_23f0, &args![object, 0.0f32]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0071_23f0,
+            crate::interface::menu_effect::update(e, Ptr::new(object), 0.0f32)
+        );
         let object = typed_call!(
             crate::game_update::FAMILY,
             0x004e_3270,
             crate::game_update::image_space::image_space_manager(e)
         );
-        e.call(0x0071_23a0, &args![object, 0u32]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0071_23a0,
+            crate::interface::menu_effect::enable(e, Ptr::new(object), 0u8)
+        );
     }
     e.mem.set_u8(0x011d_ea29, 0);
 }

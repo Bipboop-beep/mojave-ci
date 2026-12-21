@@ -774,6 +774,7 @@ fn fn_00702330_diff() {
         },
     )
     .goes_by_address(&[0x0048_3710, 0x0071_8c70, 0x007f_7770])
+    .goes_by_address(&[0x0040_37d0])
     .run()
     .assert_same();
 }
@@ -1369,6 +1370,7 @@ fn fn_00703c00_diff() {
             console_world,
         )
         .goes_by_address(&[0x0040_37d0, 0x0040_48e0, 0x0040_6f90])
+        .goes_by_address(&[0x0040_37b0, 0x0050_1c10])
         .run()
         .assert_same();
 }
@@ -1386,7 +1388,13 @@ fn interface_print_line_diff() {
         &[0],
         console_world,
     )
-    .goes_by_address(&[0x0040_37d0, 0x0040_48e0, 0x0040_6f90])
+    .goes_by_address(&[
+        0x0040_37d0,
+        0x0040_48e0,
+        0x0040_6f90,
+        0x0040_37b0,
+        0x0050_1c10,
+    ])
     .run()
     .assert_same();
 }
@@ -8295,6 +8303,7 @@ fn small_units_fn_0071b020_diff() {
         interface::small_units::fn_0071b020(Ptr)
     ))
     .in_arena(&[Arg::Ptr], CALLEES, &[])
+    .goes_by_address(&[0x0040_37d0])
     .run()
     .assert_same();
 }
@@ -8307,6 +8316,7 @@ fn small_units_fn_0071b040_diff() {
     ))
     .in_arena(&[Arg::Ptr], CALLEES, &[])
     .goes_by_address(&[0x0048_3710])
+    .goes_by_address(&[0x0040_37d0])
     .run()
     .assert_same();
 }
@@ -17835,6 +17845,7 @@ fn menu_console_print_line_diff() {
         console_world,
     )
     .goes_by_address(&[0x0040_37d0, 0x0040_48e0, 0x0040_6f90])
+    .goes_by_address(&[0x0040_37b0, 0x0050_1c10])
     .run()
     .assert_same();
 }
@@ -17869,6 +17880,7 @@ fn menu_console_fn_0071d0a0_diff() {
     )
     .goes_by_address(&[0x0040_37d0, 0x0040_48e0, 0x0040_6f90])
     .max_cases(32)
+    .goes_by_address(&[0x0040_37b0, 0x0050_1c10])
     .run()
     .assert_same();
 }
@@ -17899,6 +17911,7 @@ fn menu_console_dump_textures_diff() {
     .goes_by_address(&[0x0040_37d0, 0x0040_48e0, 0x0040_6f90])
     .max_calls(20_000)
     .goes_by_address(&[0x0047_3180])
+    .goes_by_address(&[0x0040_37b0, 0x0050_1c10])
     .run()
     .assert_same();
 }
@@ -17990,8 +18003,12 @@ mod preview_scene;
 
 #[path = "typed_interface/character_preview.rs"]
 mod character_preview;
+#[path = "typed_interface/console_history.rs"]
+mod console_history;
 #[path = "typed_interface/menu_draw.rs"]
 mod menu_draw;
+#[path = "typed_interface/menu_effect.rs"]
+mod menu_effect;
 #[path = "typed_interface/menu_lighting.rs"]
 mod menu_lighting;
 #[path = "typed_interface/mouse.rs"]

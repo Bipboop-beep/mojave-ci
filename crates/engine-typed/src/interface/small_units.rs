@@ -23,8 +23,6 @@ pub const IN_PLACE: &[u32] = &[
     0x005a_e380, // a list's count of non-null items
 ];
 
-/// The string lists' destructor (thiscall).
-const STRING_LIST_DESTRUCT: u32 = 0x0071_dec0;
 /// The setup after the string (`006ffe10`, thiscall), the allocator's free (cdecl) and `BSString`'s
 /// destructor (thiscall).
 const SETUP: u32 = 0x006f_fe10;
@@ -39,7 +37,11 @@ const FLAGS: u32 = 0x28;
 // Typed from 0071b020
 /// A forwarder: the string list at `this` destroyed (`0071dec0`).
 pub fn fn_0071b020(e: &mut Engine, this: Ptr) {
-    e.call(STRING_LIST_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_dec0,
+        crate::interface::console_history::destroy_list(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0071b040
