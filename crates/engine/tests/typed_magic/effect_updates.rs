@@ -5380,6 +5380,7 @@ fn effects_bstempeffectsimpledecal_finalize_geometry() {
         effect_updates::bstempeffectsimpledecal_finalize_geometry(Ptr<Decal>) -> bool
     ))
     .goes_by_address(EFFECTS_CALLS)
+    .goes_by_address(&[MATERIAL_SET_SPECULAR])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
     .max_calls(4096)

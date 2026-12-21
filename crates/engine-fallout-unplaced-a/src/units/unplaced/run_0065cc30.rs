@@ -64,7 +64,7 @@ pub fn fn_0065cc30(e: &mut Engine, this: Ptr) -> i32 {
 /// Unnamed in the engine map (`thiscall`, `RET 4`): the address of byte `index` of the
 /// vector; an index not below [`fn_0065cc50`] first reports the failure (`00ec7c56`).
 pub fn fn_0065cc70(e: &mut Engine, this: Ptr, index: u32) -> u32 {
-    if index >= fn_0065cc50(e, this) {
+    if index >= e.call(0x0065_cc50, &args![this]).u32() {
         e.call(INDEX_FAILURE, &args![]);
     }
     e.mem.u32(this.addr() + 0xc).wrapping_add(index)
@@ -83,7 +83,7 @@ pub fn fn_0065cea0(e: &mut Engine, this: Ptr) -> i32 {
 /// bytes each); an index not below [`fn_0065cea0`] (unsigned compare) first reports the
 /// failure (`00ec7c56`).
 pub fn fn_0065cec0(e: &mut Engine, this: Ptr, index: u32) -> u32 {
-    if index >= fn_0065cea0(e, this) as u32 {
+    if index >= e.call(0x0065_cea0, &args![this]).u32() {
         e.call(INDEX_FAILURE, &args![]);
     }
     index

@@ -531,7 +531,17 @@ fn limb_message(e: &mut Engine, actor: u32, index: i32) {
                     );
                 }
             }
-            e.call(0x0064_95d0, &args![index, name, limb_text, 200u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0064_95d0,
+                crate::forms::unplaced_a_009::format_limb_condition_string(
+                    e,
+                    crate::word_as(index),
+                    crate::word_as(name),
+                    crate::word_as(limb_text),
+                    200u32
+                )
+            );
             let actor_name = e.call(0x0055_d520, &args![actor]).u32();
             e.call(
                 0x0040_6d00,
@@ -745,7 +755,14 @@ fn computing_owner(this: Ptr) -> u32 {
 /// `CachedValuesOwner` slot: the medicine effectiveness (`00649530` of the owner), stored by
 /// [`set_cached_medicine`] when the process holds cached values; returned.
 pub fn cached_medicine(e: &mut Engine, this: Ptr) -> f32 {
-    let value = e.call(0x0064_9530, &args![computing_owner(this)]).f32();
+    let value = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_9530,
+        crate::forms::unplaced_a_009::calculate_medicine_effectiveness(
+            e,
+            crate::word_as(computing_owner(this))
+        )
+    );
     let process = cached_process(e, this.addr());
     if process != 0 {
         typed_call!(
@@ -767,7 +784,14 @@ pub fn set_cached_medicine(e: &mut Engine, this: Ptr, value: f32) {
 /// `CachedValuesOwner` slot: the survival effectiveness (`00649580` of the owner), stored by
 /// [`set_cached_survival`]; returned.
 pub fn cached_survival(e: &mut Engine, this: Ptr) -> f32 {
-    let value = e.call(0x0064_9580, &args![computing_owner(this)]).f32();
+    let value = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_9580,
+        crate::forms::unplaced_a_009::calculate_survival_effectiveness(
+            e,
+            crate::word_as(computing_owner(this))
+        )
+    );
     let process = cached_process(e, this.addr());
     if process != 0 {
         typed_call!(
@@ -926,7 +950,11 @@ pub fn endurance_modified(e: &mut Engine, owner: Ptr, _unused: u32, previous: f3
         return;
     }
     let sum = to_float(f64::from(previous) + f64::from(change));
-    let adjustment = e.call(0x0064_36c0, &args![owner, sum]).f32();
+    let adjustment = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_36c0,
+        crate::forms::unplaced_a_009::calculate_actor_health_value(e, crate::word_as(owner), sum)
+    );
     let base = typed_call!(
         extra_data::FAMILY,
         0x0041_81e0,

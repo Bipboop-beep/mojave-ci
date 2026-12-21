@@ -279,8 +279,6 @@ pub fn fn_00878200(e: &mut Engine, scope: Ptr<FreeScope>) {
 
 /// The player pointer.
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
-/// A call on the object with one word.
-const OBJECT_ACTION: u32 = 0x0065_0a30;
 /// The vtable the file object installs.
 const FILE_VTABLE: u32 = 0x0108_3ae8;
 /// The range at most this long is small.
@@ -338,7 +336,16 @@ pub fn fn_008782b0(e: &mut Engine) {
                     0x0065_2110,
                     crate::facegen::manager::get_model_cache(e)
                 );
-                e.call(OBJECT_ACTION, &args![object, 0u32]);
+                typed_call!(
+                    crate::facegen::FAMILY,
+                    0x0065_0a30,
+                    crate::facegen::unplaced_a_009::model_map_cleanup(
+                        e,
+                        crate::word_as(object),
+                        0u8
+                    );
+                    words object, 0u32
+                );
             }
         }
         typed_call!(

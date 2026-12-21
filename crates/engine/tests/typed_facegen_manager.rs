@@ -30,6 +30,7 @@ use engine_typed::facegen::{self, manager};
 /// Natives of other families this file's typed code reaches with `typed_call!`; their own
 /// differential tests run them.
 const BATCH_NATIVES: &[u32] = &[
+    0x0040_5430,
     0x0040_6ce0,
     0x0040_6d30,
     0x0040_6d50,
@@ -41,6 +42,10 @@ const BATCH_NATIVES: &[u32] = &[
     0x0040_4d80,
     0x0043_8170,
     0x0044_b130,
+    0x0045_ceb0,
+    0x0045_cec0,
+    0x004b_9ba0,
+    0x0055_9120,
     0x0082_f1f0,
     0x00a5_ff10,
 ];
@@ -55,6 +60,8 @@ impl FaceGenCase for Diff {
     fn face_gen(self) -> Diff {
         self.goes_by_address(BATCH_NATIVES)
             .family(&facegen::FACEGEN)
+            .family_with_doubles(&engine_typed::animation::ANIMATION)
+            .family_with_doubles(&engine_typed::scene::SCENE)
             .goes_by_address(MATRIX_VECTOR)
     }
 }
@@ -290,12 +297,7 @@ fn world(e: &mut Engine) {
             ret(a[0])
         });
     }
-    // The model map's map: constructor, clean-up, removal, look-up, first position, `GetNext`.
-    e.register(0x0065_8aa0, |e, a| {
-        e.mem.set_u32(a[0] + 4, a[1]);
-        e.mem.set_u8(a[0] + 0x10, a[2] as u8);
-        ret(a[0])
-    });
+    // The model map's map: clean-up, removal, look-up, first position, `GetNext`.
     e.register(0x006c_62d0, |e, a| {
         let n = e.mem.u32(LOOKUPS);
         e.mem.set_u32(LOOKUPS, n + 1);
@@ -317,9 +319,6 @@ fn world(e: &mut Engine) {
         ret(0)
     });
     e.register(0x0045_7fe0, |_, _| ret(0x1234));
-    // The name source's names.
-    e.register(0x0065_05d0, |e, a| ret(e.mem.u32(a[0])));
-    e.register(0x0065_0600, |e, a| ret(e.mem.u32(a[0] + 4)));
     // The allocations.
     e.register(0x00aa_13e0, allocate);
     e.register(0x0040_1000, allocate);
@@ -386,28 +385,23 @@ fn world(e: &mut Engine) {
     for at in [
         0x0043_8af0u32, // the map's clean-up
         0x0040_5430,    // its RemoveAt
-        0x0065_0ba0,    // the model map's touch
-        0x0065_bf80,    // a model's attachments and walk step
-        0x0065_c2c0,
-        0x0065_c3a0,
-        0x00aa_1460, // the sized free
-        0x0040_1030, // operator delete
-        0x00aa_10f0, // the map's free
-        0x0049_6910, // an entry's base destructor
-        0x00ec_782f, // the vector constructor iterator
-        0x00ec_5fce, // the vector destructor iterator
-        0x0040_4ee0, // the scope's close
-        0x0044_a540, // the string's destructor
-        0x005b_5e40, // the message printer
-        0x0043_81b0, // the fixed string's destructor
-        0x0065_f060, // the byte vector's destructor
-        0x0065_cfb0, // the vector of parts' base destructor
-        0x0065_d3a0, // the vector's allocator
-        0x0044_d6c0, // std::bad_alloc
-        0x00ec_7894, // _CxxThrowException
-        0x0065_0a30, // the model map's teardown
-        0x0065_03b0, // its debug update
-        0x0040_37d0, // the dump's string destructor
+        0x00aa_1460,    // the sized free
+        0x0040_1030,    // operator delete
+        0x00aa_10f0,    // the map's free
+        0x0049_6910,    // an entry's base destructor
+        0x00ec_782f,    // the vector constructor iterator
+        0x00ec_5fce,    // the vector destructor iterator
+        0x0040_4ee0,    // the scope's close
+        0x0044_a540,    // the string's destructor
+        0x005b_5e40,    // the message printer
+        0x0043_81b0,    // the fixed string's destructor
+        0x0065_f060,    // the byte vector's destructor
+        0x0065_cfb0,    // the vector of parts' base destructor
+        0x0065_d3a0,    // the vector's allocator
+        0x0044_d6c0,    // std::bad_alloc
+        0x00ec_7894,    // _CxxThrowException
+        0x0065_03b0,    // its debug update
+        0x0040_37d0,    // the dump's string destructor
         OUTPUT_LINE,
         MODEL_MAP_DELETE,
     ] {
@@ -501,6 +495,22 @@ fn entry(e: &mut Engine, with_model: bool) -> u32 {
     entry
 }
 
+/// The model stores pointers to two name holders, each containing a string pointer.
+fn name_source(e: &mut Engine, first: u32, second: u32) -> u32 {
+    let source = junk(e, 0x10);
+    for (offset, name) in [(8, first), (0xc, second)] {
+        let holder = if name == 0 {
+            0
+        } else {
+            let at = e.mem.alloc(4);
+            e.mem.set_u32(at, name);
+            at
+        };
+        e.mem.set_u32(source + offset, holder);
+    }
+    source
+}
+
 /// The map's walk: `count` nodes (next, key, entry), the entries by `kinds` (bit `2i`: no entry,
 /// bit `2i + 1`: an entry without a model), from the first position.
 fn nodes(e: &mut Engine, count: u32, kinds: u32) {
@@ -527,6 +537,8 @@ fn model_map(e: &mut Engine, buckets: u32, copy_keys: u32, keys: &[&[u8]]) -> u3
     let map = junk(e, 0x24);
     e.mem.set_u32(map, MODEL_MAP_VTABLE);
     string_map_at(e, map + 4, buckets, copy_keys, keys);
+    e.mem.set_u32(map + 0x18, 0x1000_0000);
+    e.mem.set_u32(map + 0x1c, 0x1000_0000);
     map
 }
 
@@ -669,7 +681,13 @@ fn manager_lock_paths_of_the_model_map() {
             let key = text(e, [b"hEAD".as_slice(), b"Hair"][case.word(1) as usize]);
             let model = match case.word(0) {
                 0 => 0,
-                _ => junk(e, 0x20),
+                _ => {
+                    let model = junk(e, 0x20);
+                    // The newly inserted model has no mesh or texture data yet.
+                    e.mem.set_u32(model + 8, 0);
+                    e.mem.set_u32(model + 0xc, 0);
+                    model
+                }
             };
             e.mem.set_u32(LOCK_DEPTH, case.word(4));
             vec![map, key, model]
@@ -677,19 +695,31 @@ fn manager_lock_paths_of_the_model_map() {
         .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
-    // The look-up: found or not, the entry's model present or not.
+    // A hit requires a live model. Exercise both missing and already loaded attachments.
     Diff::new(entry!(
         0x0065_0200,
         manager::find_model(Ptr<_>, u32, u32) -> bool
     ))
     .face_gen()
     .family(&leaf::LEAVES)
+    // The EGM and EGT size walks read the two vector counts in place.
+    .ignore_calls(&[0x0065_7c00, 0x0065_cea0])
     .inputs(&[Input::Of(&[1, 0]), Input::Flag])
     .setup(|e, case: &Case| {
         world(e);
         let map = model_map(e, 1, 0, &[]);
         e.mem.set_u32(FOUND, case.word(0));
-        let entry = entry(e, case.word(1) == 1);
+        let entry = entry(e, true);
+        if case.word(1) != 0 {
+            let model = e.mem.u32(entry + 8);
+            for offset in [8, 0xc] {
+                let holder = junk(e, 0xc);
+                let data = e.mem.alloc(0x34);
+                e.mem.zero(data, 0x34);
+                e.mem.set_u32(holder + 8, data);
+                e.mem.set_u32(model + offset, holder);
+            }
+        }
         e.mem.set_u32(ENTRY, entry);
         let key = text(e, b"Head");
         let slot = junk(e, 4);
@@ -710,7 +740,6 @@ fn manager_lock_paths_of_the_model_map() {
         let source = match case.word(0) {
             0 => 0,
             kind => {
-                let source = junk(e, 8);
                 let first = match kind {
                     1 => 0,
                     2 => text(e, b""),
@@ -726,9 +755,7 @@ fn manager_lock_paths_of_the_model_map() {
                 } else {
                     (first, second)
                 };
-                e.mem.set_u32(source, first);
-                e.mem.set_u32(source + 4, second);
-                source
+                name_source(e, first, second)
             }
         };
         vec![map, source]
@@ -784,7 +811,7 @@ fn manager_model_map() {
         world(e);
         vec![junk(e, 0x24)]
     })
-    .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1102,10 +1129,8 @@ fn manager_singleton() {
             e.mem.set_u32(FOUND, case.word(1));
             let entry = entry(e, true);
             e.mem.set_u32(ENTRY, entry);
-            let source = junk(e, 8);
             let (first, second) = (text(e, b"Head"), text(e, b"Hat"));
-            e.mem.set_u32(source, first);
-            e.mem.set_u32(source + 4, second);
+            let source = name_source(e, first, second);
             vec![if case.word(2) == 1 { source } else { 0 }]
         })
         .run()
@@ -1121,10 +1146,8 @@ fn manager_singleton() {
             e.mem.set_u32(FOUND, case.word(1));
             let entry = entry(e, true);
             e.mem.set_u32(ENTRY, entry);
-            let source = junk(e, 8);
             let (first, second) = (text(e, b"Head"), text(e, b"Hat"));
-            e.mem.set_u32(source, first);
-            e.mem.set_u32(source + 4, second);
+            let source = name_source(e, first, second);
             vec![if case.word(2) == 1 { source } else { 0 }]
         })
         .run()

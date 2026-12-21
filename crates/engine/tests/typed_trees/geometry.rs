@@ -681,7 +681,7 @@ fn geometry_create_billboard() {
         tree_geometry::create_billboard(Ptr<_>, Ptr)
     ))
     .trees_crt_by_address()
-    .goes_by_address(&[0x0043_c4b0, 0x0094_db80])
+    .goes_by_address(&[0x0043_c4b0, 0x0065_6db0, 0x0094_db80])
     .goes_by_address(&[0x0043_91c0, 0x0043_93e0])
     .inputs(&[Input::Of(BILLBOARD_CASES), Input::Of(SHADER_TYPES)])
     .setup(|e, case| {

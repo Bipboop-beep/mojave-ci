@@ -439,7 +439,6 @@ const EXTRA_SLIDERS: [(u32, usize); 12] = [
     (6, 69),
     (3, 66),
 ];
-const FACE_BUILD: u32 = 0x0065_5320;
 const FACE_COORD_CONSTRUCT: u32 = 0x0044_9610;
 const FACE_COORD_DESTRUCT: u32 = 0x0044_9680;
 const FACE_GEN_ACCESSORY: u32 = 0x0106_57e4;
@@ -5141,7 +5140,18 @@ pub fn recolor_hair(e: &mut Engine, this: Ptr<RaceSexMenu>, rebuild: bool) -> bo
                         e.vcall(first, 0xe8, &args![found]);
                     }
                 }
-                e.call(FACE_BUILD, &args![first_slot, second_slot, face_data, 0u32]);
+                engine_core::typed_call!(
+                    crate::facegen::FAMILY,
+                    0x0065_5320,
+                    crate::facegen::unplaced_a_009::attach_hair_parts(
+                        e,
+                        crate::word_as(first_slot),
+                        crate::word_as(second_slot),
+                        crate::word_as(face_data),
+                        0u8
+                    );
+                    words first_slot, second_slot, face_data, 0u32
+                );
                 let first = e.mem.u32(first_slot);
                 let animation = engine_core::typed_call!(crate::game_update::FAMILY, 0x0095_0a60, crate::game_update::player_steps::animation(e, crate::word_as(player), 0u8); words player, 0u32);
                 let held = engine_core::typed_call!(crate::animation::FAMILY, 0x0049_6940, crate::animation::helpers::manager_of(e, crate::word_as(animation)));

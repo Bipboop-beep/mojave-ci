@@ -10,6 +10,8 @@
 
 #[path = "typed_lockfree/queued_files.rs"]
 mod queued_files;
+#[path = "typed_lockfree/unplaced_a_009.rs"]
+mod unplaced_a_009;
 
 use engine as _;
 use engine_core::prelude::*;

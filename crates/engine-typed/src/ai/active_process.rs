@@ -495,7 +495,6 @@ const DEFAULT_POINT: u32 = 0x011f_426c;
 const DEFAULT_TALK_DISTANCE: u32 = 0x0102_226c;
 const DEGREES_SETTING: u32 = 0x011c_da1c;
 const DEGREES_TO_RADIANS: u32 = 0x0102_3128;
-const DELAY_FROM_FATIGUE: u32 = 0x0064_34f0;
 const DELETE_ATTACHED_ARROWS: u32 = 0x008c_ddd0;
 const DETECTED_ACTOR_LIST: u32 = 0x25c;
 const DETECTION_CHECK_DEAD_TALK: u32 = 0x2c6;
@@ -18840,7 +18839,16 @@ pub fn process_wander(
             } else {
                 let fatigue = engine_core::typed_call!(super::FAMILY, 0x0089_3530, super::actor_p3::actor_get_fatigue_percentage(e, crate::word_as(actor)));
                 let base = engine_core::typed_call!(super::FAMILY, 0x0087_f990, super::actor_core_values::base_byte_90(e, crate::word_as(actor)));
-                let delay = e.call(DELAY_FROM_FATIGUE, &args![base, fatigue]).f32();
+                let delay = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0064_34f0,
+                    crate::forms::unplaced_a_009::calculate_level_scaled_half(
+                        e,
+                        crate::word_as(base),
+                        crate::word_as(fatigue)
+                    );
+                    words base, fatigue
+                );
                 e.mem.set_f32(process + PROCESS_DELAY_TIMER, delay);
             }
             if print_target && engine_core::typed_call!(crate::interface::FAMILY, 0x0070_3180, crate::interface::interface_cpp::interface_get_target_refr(e)) == a {

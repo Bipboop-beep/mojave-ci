@@ -7747,6 +7747,7 @@ fn coordination_select_next_activity() {
     ))
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
+    .goes_by_address(&[ACTIVITY_TIMES])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)

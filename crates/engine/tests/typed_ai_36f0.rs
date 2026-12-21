@@ -905,6 +905,7 @@ fn ray_test() {
     Diff::new(entry!(0x009b_36f0, run_009b36f0::ray_test(Ptr) -> bool))
         .goes_by_address(&[
             NODE_ITEM,
+            OWN_VALUE,
             ARRAY_COUNT,
             RAY_SET_END,
             0x0055_9450,

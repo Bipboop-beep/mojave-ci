@@ -1584,7 +1584,6 @@ pub fn egm_header_done(_e: &mut Engine, _this: Ptr) {}
 /// The morph vector's clear (`0065cd70`), its resize (`00ab0a30`: the count) and the 6-byte
 /// element vector's resize with a value (`00ab0b60`: the count and the value's two words), all
 /// `thiscall`. A morph is 0x1c bytes: its float scale (+0) and its vector of 6-byte elements (+4).
-const MORPH_VECTOR_CLEAR: u32 = 0x0065_cd70;
 const MORPH_VECTOR_RESIZE: u32 = 0x00ab_0a30;
 const SIX_VECTOR_RESIZE: u32 = 0x00ab_0b60;
 const MORPH_SIZE: u32 = 0x1c;
@@ -1657,8 +1656,16 @@ pub fn fff_read_egm_file(
         typed_call!(FAMILY, 0x00aa_fbd0, egm_header_done(e, Ptr::new(header)));
         let word = e.mem.u32(header + 0xc);
         e.mem.set_u32(out, word);
-        e.call(MORPH_VECTOR_CLEAR, &args![symmetric]);
-        e.call(MORPH_VECTOR_CLEAR, &args![asymmetric]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x0065_cd70,
+            super::unplaced_a_009::vector_small_clear(e, crate::word_as(symmetric))
+        );
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x0065_cd70,
+            super::unplaced_a_009::vector_small_clear(e, crate::word_as(asymmetric))
+        );
         let count = e.mem.u32(header + 4);
         e.call(MORPH_VECTOR_RESIZE, &args![symmetric, count]);
         let count = e.mem.u32(header + 8);
@@ -1726,10 +1733,8 @@ pub fn egt_header_done(_e: &mut Engine, _this: Ptr) {}
 /// byte vector's resize with a value (`00ab2f50`: count, value) and its checked element address
 /// (`0065cc70`: the index), all `thiscall`. A texture morph (0x58 bytes): its scale word, the row
 /// width, the row count and the row padding, then three byte vectors (0x18 bytes each) from +0x10.
-const TEXTURE_MORPH_VECTOR_CLEAR: u32 = 0x0065_cef0;
 const TEXTURE_MORPH_CONSTRUCT: u32 = 0x00ab_2e40;
 const BYTE_VECTOR_RESIZE: u32 = 0x00ab_2f50;
-const BYTE_ADDRESS: u32 = 0x0065_cc70;
 const TEXTURE_MORPH_SIZE: u32 = 0x58;
 const TEXTURE_MORPH_PLANES: u32 = 0x10;
 const PLANE_SIZE: u32 = 0x18;
@@ -1782,7 +1787,11 @@ fn read_texture_morphs(
                 check(e, offset < vector_bytes(e, bytes));
                 e.mem.u32(bytes + VECTOR_FIRST).wrapping_add(offset)
             } else {
-                e.call(BYTE_ADDRESS, &args![bytes, offset]).u32()
+                engine_core::typed_call!(
+                    super::FAMILY,
+                    0x0065_cc70,
+                    super::unplaced_a_009::vector_byte_at(e, crate::word_as(bytes), offset)
+                )
             };
             let mut line = 0u32;
             while line < e.mem.u32(header) {
@@ -1834,8 +1843,16 @@ pub fn fff_read_egt_file(
         typed_call!(FAMILY, 0x00ab_2630, egt_header_done(e, Ptr::new(header)));
         let word = e.mem.u32(header + 0x10);
         e.mem.set_u32(out, word);
-        e.call(TEXTURE_MORPH_VECTOR_CLEAR, &args![symmetric]);
-        e.call(TEXTURE_MORPH_VECTOR_CLEAR, &args![asymmetric]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x0065_cef0,
+            super::unplaced_a_009::vector_large_clear(e, crate::word_as(symmetric))
+        );
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x0065_cef0,
+            super::unplaced_a_009::vector_large_clear(e, crate::word_as(asymmetric))
+        );
         let width = e.mem.u32(header + 4);
         let padding = (width.wrapping_add(7) & 0xffff_fff8).wrapping_sub(e.mem.u32(header + 4));
         let stride = e.mem.u32(header + 4).wrapping_add(padding);
@@ -1925,7 +1942,14 @@ pub fn construct_weighted(e: &mut Engine, this: Ptr) -> Ptr {
 /// `0065c630` constructs its 12-byte vector (+0x1c). Returns `this`.
 pub fn construct_named_34(e: &mut Engine, this: Ptr) -> Ptr {
     e.call(STRING_TIDY, &args![this, 0u32, 0u32]);
-    e.call(0x0065_c630, &args![this.addr().wrapping_add(0x1c)]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0065_c630,
+        super::unplaced_a_009::vector_a_construct(
+            e,
+            crate::word_as(this.addr().wrapping_add(0x1c))
+        )
+    );
     this
 }
 

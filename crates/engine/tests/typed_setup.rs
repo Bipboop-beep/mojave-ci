@@ -1481,7 +1481,7 @@ fn setup_world_pass() {
         0x00b6_bfc0,
     ])
     .goes_by_address(&[0x004f_b0b0, 0x008c_80e0, 0x009b_4440])
-    .goes_by_address(&[0x004a_0eb0, 0x009d_9f20])
+    .goes_by_address(&[0x004a_0eb0, 0x009d_9f20, 0x0064_26a0, 0x0064_2860])
     .goes_by_address(&[0x004a_1a30, 0x004e_bbc0, 0x005b_ac50])
     .inputs(&[
         Input::Flag,

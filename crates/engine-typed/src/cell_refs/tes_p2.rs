@@ -3186,7 +3186,11 @@ pub fn fn_0045b020(e: &mut Engine) {
         0x0064_9e40,
         crate::facegen::animation::init_sdm(e)
     );
-    e.call(0x0065_c570, &[]);
+    typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_c570,
+        crate::facegen::unplaced_a_009::model_extra_data_init_sdm(e)
+    );
     typed_call!(
         crate::facegen::FAMILY,
         0x0066_2760,
@@ -3212,7 +3216,11 @@ pub fn fn_0045b050(e: &mut Engine) {
         0x0064_9ec0,
         crate::facegen::animation::kill_sdm(e)
     );
-    e.call(0x0065_c5f0, &[]);
+    typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_c5f0,
+        crate::facegen::unplaced_a_009::model_extra_data_exit_sdm(e)
+    );
     typed_call!(
         crate::facegen::FAMILY,
         0x0066_27e0,

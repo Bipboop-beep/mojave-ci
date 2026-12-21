@@ -221,8 +221,6 @@ const LABEL_60: u32 = 0x010b_90ec;
 const LABEL_REFERENCE: u32 = 0x010a_e79c;
 const LABEL_FLAG: u32 = 0x010a_e344;
 const LABEL_98: u32 = 0x010b_90dc;
-/// `00654640` and `RenderPassArray::Add` (`00ba9ee0`).
-const GEOMETRY_CALL: u32 = 0x0065_4640;
 
 /// Adds `text` at the end of the viewer-string array, grown first when full.
 pub(super) fn add_viewer_string(e: &mut Engine, strings: u32, text: u32) {
@@ -392,7 +390,15 @@ pub fn take_texture(e: &mut Engine, this: Ptr, geometry: u32) -> bool {
         3
     };
     e.vcall(base, 0xd0, &args![mode]);
-    e.call(GEOMETRY_CALL, &args![geometry, object]);
+    typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_4640,
+        crate::facegen::unplaced_a_009::replace_property_holder(
+            e,
+            crate::word_as(geometry),
+            crate::word_as(object)
+        )
+    );
     true
 }
 

@@ -209,10 +209,13 @@ pub fn fn_00642940(e: &mut Engine, this: Ptr) {
 pub fn fn_006429e0(e: &mut Engine, from: f32, to: f32) -> f32 {
     let start = x87_load32(from.to_bits());
     let end = x87_load32(to.to_bits());
-    let day: f64 = e.global(HOURS_PER_DAY);
     // FCOMPP of `to` against `from`, TEST AH,5 / JP: the add runs only for
     // `to < from` (unordered jumps).
-    let end = if end < start { x87_add(end, day) } else { end };
+    let end = if end < start {
+        x87_add(end, e.global(HOURS_PER_DAY))
+    } else {
+        end
+    };
     let end_bits = x87_store32(end);
     let random = e
         .call(
@@ -221,7 +224,7 @@ pub fn fn_006429e0(e: &mut Engine, from: f32, to: f32) -> f32 {
         )
         .f64();
     let random = round_float(random);
-    let wrapped = round_float(x87_sub(random, day));
+    let wrapped = round_float(x87_sub(random, e.global(HOURS_PER_DAY)));
     let zero: f64 = e.global(DOUBLE_ZERO);
     // FCOMP with the `double` 0, TEST AH,1 / JNZ: below zero or unordered
     // keeps the random value.
@@ -536,11 +539,10 @@ pub fn fn_00642ed0(
     let sum = x87_add(sum, x87_m32(third_bits));
     let value = x87_load32(x87_store32(sum));
     let one: f64 = e.global(DOUBLE_ONE);
-    let zero: f64 = e.global(DOUBLE_ZERO);
     // FCOMP with 1.0, TEST AH,5 / JP: below one goes on; FCOMP with 0.0,
     // TEST AH,0x41 / JNZ: above zero answers 1. Everything else (NaN
     // included) is truncated.
-    if value < one && value > zero {
+    if value < one && value > e.global::<f64>(DOUBLE_ZERO) {
         1
     } else {
         ftol(e, value)
@@ -578,8 +580,8 @@ pub fn fn_00643540(e: &mut Engine, index: i32, hour: Ptr, value: Ptr) {
     let from_setting = e.mem.u32(row);
     let from = setting(e, from_setting);
     let from = float_result(e.mem.u32(from));
-    let picked = fn_006429e0(e, from, to);
-    e.mem.set_u32(hour.addr(), x87_store32(f64::from(picked)));
+    let picked = e.call(0x0064_29e0, &args![from, to]).f64();
+    e.mem.set_u32(hour.addr(), x87_store32(picked));
     let high_setting = e.mem.u32(row + 0xc);
     let high = setting(e, high_setting);
     let high = x87_quiet_bits(e.mem.u32(high));
@@ -640,7 +642,7 @@ pub fn fn_00643670(e: &mut Engine, owner: u32, _unused_2: u32) -> f32 {
         .call(CLAMP_ACTOR_VALUE, &args![7u32, x87_quiet_bits(value)])
         .f64();
     let clamped = float_result(x87_store32(clamped));
-    fn_006436c0(e, owner, clamped)
+    e.call(0x0064_36c0, &args![owner, clamped]).f32()
 }
 
 /// The actor of an actor value owner at +0xA4 (null stays null).
@@ -704,7 +706,7 @@ pub fn fn_00643820(e: &mut Engine, owner: u32, _unused_2: u32) -> f32 {
         .call(CLAMP_ACTOR_VALUE, &args![7u32, x87_quiet_bits(value)])
         .f64();
     let clamped = float_result(x87_store32(clamped));
-    fn_00643870(e, owner, clamped)
+    e.call(0x0064_3870, &args![owner, clamped]).f32()
 }
 
 // Translated from 00643870 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -971,10 +973,9 @@ pub fn fn_00642bc0(
     let sum = x87_add(sum, x87_m32(second_bits));
     let value = x87_load32(x87_store32(sum));
     let one: f64 = e.global(DOUBLE_ONE);
-    let zero: f64 = e.global(DOUBLE_ZERO);
     // FCOMP with 1.0, TEST AH,5 / JP: below one goes on; FCOMP with 0.0, TEST AH,0x41 /
     // JNZ: above zero answers 1. Everything else (NaN included) is truncated.
-    if value < one && value > zero {
+    if value < one && value > e.global::<f64>(DOUBLE_ZERO) {
         1
     } else {
         ftol(e, value)
@@ -1276,6 +1277,17 @@ mod tests {
         // Without wrapping the value less 24 is negative: kept as is.
         let r = e.call(0x0064_29e0, &args![1.0f32, 5.0f32]).f32();
         assert_eq!(r, 5.0);
+    }
+
+    #[test]
+    fn hour_wrap_reads_the_day_length_again_after_sampling() {
+        let mut e = engine();
+        e.register(RANDOM_FLOAT, |e, a| {
+            assert_eq!(arg_f32(a, 1), 26.375);
+            e.set_global(HOURS_PER_DAY, 23.5f64);
+            st0(25.125)
+        });
+        assert_eq!(e.call(0x0064_29e0, &args![22.75f32, 2.375f32]).f32(), 1.625);
     }
 
     fn set_00642a60(e: &mut Engine) {

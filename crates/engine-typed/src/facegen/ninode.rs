@@ -96,7 +96,6 @@ const FRAME_TIME: u32 = 0x0084_d030;
 /// (`008d8660`, folded) and the distance switch (`00653e50`).
 const POINT_DIFFERENCE: u32 = 0x0043_9ef0;
 const POINT_LENGTH: u32 = 0x0045_7990;
-const DISTANCE_SWITCH: u32 = 0x0065_3e50;
 /// The 10.0 the limits are widened by (float, `01017b78`) and the 0.0 the frame time is compared
 /// with (double, `01012060`).
 const TEN: u32 = 0x0101_7b78;
@@ -404,7 +403,11 @@ pub fn distance_switch(e: &mut Engine, this: Ptr, mode: u32) {
             ) == 0)
             || mode == 0
         {
-            e.call(DISTANCE_SWITCH, &args![this, 0u32]);
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x0065_3e50,
+                super::unplaced_a_009::swap_face_lod(e, crate::word_as(this), 0u32)
+            );
             return;
         }
         let far = typed_call!(FAMILY, 0x0066_33d0, far_distance(e));
@@ -417,7 +420,11 @@ pub fn distance_switch(e: &mut Engine, this: Ptr, mode: u32) {
             ) != 0)
             || mode == 1
         {
-            e.call(DISTANCE_SWITCH, &args![this, 1u32]);
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x0065_3e50,
+                super::unplaced_a_009::swap_face_lod(e, crate::word_as(this), 1u32)
+            );
         }
     });
 }

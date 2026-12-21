@@ -401,7 +401,7 @@ fn af_00643c90_av_derive_skill() {
         vec![owner, w1, w2]
     })
     .max_cases(24)
-    .goes_by_address(&[0x0064_3c20])
+    .goes_by_address(&[0x0064_3c20, ENTRY_00643BF0])
     .run()
     .assert_same();
 }

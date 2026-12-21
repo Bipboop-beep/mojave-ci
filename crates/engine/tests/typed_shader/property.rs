@@ -389,7 +389,7 @@ fn property_take_texture_12e0() {
     ))
     .common()
     .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
-    .goes_by_address(&[0x00a5_a040])
+    .goes_by_address(&[0x00a5_a040, 0x0065_4640])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         stand_ins(e);

@@ -278,7 +278,6 @@ const LOOKUP_ARGUMENT: u32 = 0x011f_36ac;
 const LOWER_ALPHA: u32 = 0x0106_682c;
 const MAGIC_SHADER_HIT_EFFECT_VTABLE: u32 = 0x0107_b70c;
 const MATERIAL_PROPERTY_CONSTRUCT: u32 = 0x00a7_5650;
-const MATERIAL_SET_SPECULAR: u32 = 0x0065_4700;
 const MATRIX: u32 = 0x004a_0c90;
 const MATRIX_MAKE_Z_ROTATION: u32 = 0x004a_0c90;
 const MATRIX_TRANSFORM_POINT: u32 = 0x004b_4500;
@@ -3825,7 +3824,15 @@ pub fn bstempeffectsimpledecal_finalize_geometry(e: &mut Engine, this: Ptr<Decal
 
     let material = new_object(e, 0x4c, MATERIAL_PROPERTY_CONSTRUCT, &[]);
     let specular = e.get(this, Decal::fSpecular);
-    e.call(MATERIAL_SET_SPECULAR, &args![material, specular]);
+    engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_4700,
+        crate::facegen::unplaced_a_009::set_alpha_property_value(
+            e,
+            crate::word_as(material),
+            specular
+        )
+    );
     let shape = ni_pointer_get(e, t + Decal::sp3D.off);
     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00439410, crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(e, crate::word_as(shape), crate::word_as(material)); registers shape, material);
 

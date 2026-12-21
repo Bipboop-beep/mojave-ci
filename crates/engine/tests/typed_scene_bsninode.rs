@@ -270,7 +270,7 @@ fn bsninode_build_from_source() {
         0x00ec_6cde,
     ])
     .local_at(SLOT_DETACH, 2, 4)
-    .goes_by_address(&[0x0043_9410])
+    .goes_by_address(&[0x0043_9410, 0x0065_4640])
     .goes_by_address(&[0x00a5_b950, 0x00a5_bba0, 0x00a5_bca0, 0x00a5_bf50])
     .goes_by_address(&[0x00a6_d450])
     .run()

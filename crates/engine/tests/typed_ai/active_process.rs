@@ -13545,7 +13545,7 @@ fn actor_process_wander() {
         0x008e_d420,
         active_process::process_wander(Ptr<HighProcess>, Ptr, Ptr, f32)
     ))
-    .goes_by_address(&[0x0057_5d70])
+    .goes_by_address(&[0x0057_5d70, DELAY_FROM_FATIGUE])
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])

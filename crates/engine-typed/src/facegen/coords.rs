@@ -59,7 +59,6 @@ const VECTOR_INSERT: u32 = 0x0065_7c50;
 const INVALID_PARAMETER: u32 = 0x00ec_7c56;
 /// The limit's steps: the matrix's length (`thiscall`, `ST0`), the square root (cdecl: a float,
 /// `ST0`), the matrix's scale (`thiscall`: a float); the `double` 0.0 the limit is compared with.
-const MATRIX_LENGTH: u32 = 0x0065_88a0;
 const SQUARE_ROOT: u32 = 0x0040_19b0;
 const MATRIX_SCALE: u32 = 0x0065_8650;
 const ZERO: u32 = 0x0101_2060;
@@ -394,7 +393,11 @@ fn limit_matrix(e: &mut Engine, matrix: u32, rows: u32, limit: u32) {
     if !(x87_load32(limit) > zero) {
         return;
     }
-    let length = e.call(MATRIX_LENGTH, &args![matrix]).f64();
+    let length = typed_call!(
+        super::FAMILY,
+        0x0065_88a0,
+        super::unplaced_a_009::matrix_sum_squares(e, crate::word_as(matrix))
+    );
     let quotient = x87_store32(x87_div(length, f64::from(rows)));
     let root = e.call(SQUARE_ROOT, &args![quotient]).f64();
     let root = x87_store32(root);
@@ -416,9 +419,7 @@ const CONTROLS_STEP: u32 = 0x00aa_d6b0;
 /// The matrices' operations: the statistic's matrix of an entry (`thiscall`: the result), the
 /// product with a float (`thiscall`: the result, the float), the sum into (`thiscall`: the other),
 /// whether two differ (`thiscall`: the other), the constructor and destructor.
-const STATISTIC_MATRIX: u32 = 0x0065_87a0;
 const MATRIX_TIMES: u32 = 0x0065_8260;
-const MATRIX_ADD: u32 = 0x0065_86c0;
 const MATRICES_DIFFER: u32 = 0x0065_7880;
 const MATRIX_CONSTRUCT: u32 = 0x0044_9610;
 const MATRIX_DESTRUCT: u32 = 0x0044_9680;
@@ -553,14 +554,31 @@ pub fn set_statistic(e: &mut Engine, block: u32, row: u32, column: u32, index: u
             0x0065_7a50,
             super::model_files::statistic_at(e, entries, index)
         );
-        let made = e.call(STATISTIC_MATRIX, &args![entry, statistic]).u32();
+        let made = typed_call!(
+            super::FAMILY,
+            0x0065_87a0,
+            super::unplaced_a_009::matrix_transpose(
+                e,
+                crate::word_as(entry),
+                crate::word_as(statistic)
+            )
+        )
+        .addr();
         let scaled = e
             .call(
                 MATRIX_TIMES,
                 &args![made, product, x87_quiet_bits(difference)],
             )
             .u32();
-        e.call(MATRIX_ADD, &args![matrix_of(block, row, column), scaled]);
+        typed_call!(
+            super::FAMILY,
+            0x0065_86c0,
+            super::unplaced_a_009::matrix_add_assign(
+                e,
+                crate::word_as(matrix_of(block, row, column)),
+                crate::word_as(scaled)
+            )
+        );
         typed_call!(
             super::FAMILY,
             0x0044_9680,

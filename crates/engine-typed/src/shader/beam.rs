@@ -83,8 +83,6 @@ const FLAG_LABELS: [(u32, u32); 3] = [
     (0x200, 0x010b_ad14),
 ];
 
-const USE_PROPERTY: u32 = 0x0065_4640;
-
 use super::shader_inline::{compile_source, set_up_sources, ShaderBuffers, ShaderSource};
 
 use super::shader_inline::ShaderCompile;
@@ -225,7 +223,15 @@ pub fn setup_geometry(e: &mut Engine, this: Ptr, geometry: u32) -> bool {
         )
     );
     if property != 0 {
-        e.call(USE_PROPERTY, &args![geometry, property]);
+        engine_core::typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_4640,
+            crate::facegen::unplaced_a_009::replace_property_holder(
+                e,
+                crate::word_as(geometry),
+                crate::word_as(property)
+            )
+        );
     }
     result
 }

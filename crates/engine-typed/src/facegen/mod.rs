@@ -85,6 +85,7 @@ pub mod sdk_files;
 pub mod sizes;
 pub mod streambuf;
 pub mod text;
+pub mod unplaced_a_009;
 pub mod vectors;
 
 /// This family's bit: what each `typed_call!` of it names.
@@ -165,6 +166,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(sdk_files::funcs());
     all.extend(streambuf::funcs());
     all.extend(text::funcs());
+    all.extend(unplaced_a_009::funcs());
     all.extend(vectors::funcs());
     all
 }

@@ -2138,7 +2138,7 @@ fn fn_0045aee0_stores_the_purge_flag() {
 fn fn_0045b020_calls_the_setup_routines() {
     Diff::new(entry!(0x0045_b020, tes_p2::fn_0045b020()))
         .family(&CELL_REFS)
-        .goes_by_address(&[0x0064_9e40, 0x0066_2760])
+        .goes_by_address(&[0x0064_9e40, 0x0065_c570, 0x0066_2760])
         .goes_by_address(&[0x004d_e580, 0x004f_92e0])
         .inputs(&[Input::Flag])
         .setup(|e, _| {
@@ -2163,7 +2163,7 @@ fn fn_0045b020_calls_the_setup_routines() {
 fn fn_0045b050_calls_the_teardown_routines() {
     Diff::new(entry!(0x0045_b050, tes_p2::fn_0045b050()))
         .family(&CELL_REFS)
-        .goes_by_address(&[0x0064_9ec0, 0x0066_27e0])
+        .goes_by_address(&[0x0064_9ec0, 0x0065_c5f0, 0x0066_27e0])
         .goes_by_address(&[0x004f_9360])
         .inputs(&[Input::Flag])
         .setup(|e, _| {

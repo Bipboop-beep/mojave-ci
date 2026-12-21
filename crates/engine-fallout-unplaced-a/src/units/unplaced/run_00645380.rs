@@ -87,12 +87,6 @@ const CRITICAL_CHANCE: u32 = 0x008d_1eb0; // thiscall weapon, ST0
 const CLAMP: u32 = 0x0053_30e0; // cdecl (address, low, high)
 const HEALTH_FACTOR_CURVE: u32 = 0x0064_6d00; // cdecl (float), ST0
 
-/// The float the setting at `setting` holds, as an `x87_m32` operand.
-fn setting_m32(e: &mut Engine, setting: u32) -> f64 {
-    let value = e.call(FLOAT_SETTING_VALUE, &args![setting]).u32();
-    x87_m32(e.mem.u32(value))
-}
-
 /// The float the setting at `setting` holds, loaded with `FLD`.
 fn setting_load(e: &mut Engine, setting: u32) -> f64 {
     let value = e.call(FLOAT_SETTING_VALUE, &args![setting]).u32();
@@ -224,9 +218,9 @@ pub fn fn_00645380(
     }
 
     if weapon != 0 {
-        let damage_setting = setting_m32(e, DAMAGE_SETTING);
+        let damage_setting = e.call(FLOAT_SETTING_VALUE, &args![DAMAGE_SETTING]).u32();
         let base = e.vcall(weapon.wrapping_add(0x9c), 0x10, &[]).u16();
-        damage = x87_store32(x87_mul(f64::from(base), damage_setting));
+        damage = x87_store32(x87_mul(f64::from(base), x87_m32(e.mem.u32(damage_setting))));
         damage = x87_store32(x87_add(x87_load32(damage), x87_m32(mod_damage)));
         if mod_flag_damage != 0 {
             damage = x87_store32(x87_mul(
@@ -267,10 +261,13 @@ pub fn fn_00645380(
             0xffff_ffff | 0 | 1 | 2 | 13 => {}
             10 | 11 => {
                 if has_projectile_data(e, weapon) {
-                    let damage_setting = setting_m32(e, DAMAGE_SETTING);
+                    let damage_setting = e.call(FLOAT_SETTING_VALUE, &args![DAMAGE_SETTING]).u32();
                     let data = projectile_data(e, weapon);
                     let projectile_damage = e.call(PROJECTILE_DAMAGE, &args![data]).f64();
-                    damage = x87_store32(x87_mul(projectile_damage, damage_setting));
+                    damage = x87_store32(x87_mul(
+                        projectile_damage,
+                        x87_m32(e.mem.u32(damage_setting)),
+                    ));
                 }
                 // The code also sets its copy of `health` to 1.0 here; nothing
                 // reads that copy afterwards.
@@ -290,15 +287,19 @@ pub fn fn_00645380(
             } else {
                 1.0
             };
-            let base = setting_m32(e, SKILL_BASE_SETTING);
+            let base = e
+                .call(FLOAT_SETTING_VALUE, &args![SKILL_BASE_SETTING])
+                .u32();
             let scale = setting_load(e, SKILL_SCALE_SETTING);
-            let factor = x87_add(x87_mul(scale, skill), base);
+            let factor = x87_add(x87_mul(scale, skill), x87_m32(e.mem.u32(base)));
             damage = x87_store32(x87_mul(factor, x87_m32(damage)));
         } else {
             let skill = x87_store32(x87_div(f64::from(skill_override), e.global::<f64>(PERCENT)));
-            let base = setting_m32(e, SKILL_BASE_SETTING);
+            let base = e
+                .call(FLOAT_SETTING_VALUE, &args![SKILL_BASE_SETTING])
+                .u32();
             let scale = setting_load(e, SKILL_SCALE_SETTING);
-            let factor = x87_add(x87_mul(scale, x87_m32(skill)), base);
+            let factor = x87_add(x87_mul(scale, x87_m32(skill)), x87_m32(e.mem.u32(base)));
             damage = x87_store32(x87_mul(factor, x87_m32(damage)));
         }
         // JIP LN's O18 (`uNPCPerks`: `SafeWrite32(0x64570F, 0x401F0F)`, the test and jump
@@ -361,16 +362,16 @@ pub fn fn_00645380(
             let adjusted = e.call(WEAPON_TEST_B, &args![weapon]).bool()
                 || e.call(WEAPON_TEST_C, &args![weapon]).bool();
             if adjusted {
-                let first = setting_load(e, ATTACK_SETTING_A);
-                let second = setting_m32(e, ATTACK_SETTING_B);
-                let sum = x87_add(first, second);
+                let first = e.call(FLOAT_SETTING_VALUE, &args![ATTACK_SETTING_A]).u32();
+                let second = e.call(FLOAT_SETTING_VALUE, &args![ATTACK_SETTING_B]).u32();
+                let sum = x87_add(x87_load32(e.mem.u32(first)), x87_m32(e.mem.u32(second)));
                 let divisor = setting_load(e, ATTACK_SETTING_B);
                 rate = x87_store32(x87_mul(x87_div(sum, divisor), x87_m32(rate)));
             }
         }
         let mut chance = 0f32.to_bits();
         let crit_loaded = x87_load32(crit_chance.to_bits());
-        if crit_loaded != zero {
+        if crit_loaded != e.global::<f64>(ZERO) {
             chance = x87_store32(x87_mul(crit_loaded, e.global::<f64>(PERCENT)));
         }
         let chance = if owner != 0 {
@@ -391,7 +392,9 @@ pub fn fn_00645380(
             x87_load32(critical),
             e.global::<f64>(CRITICAL_FACTOR),
         ));
-        if weapon != 0 && e.call(WEAPON_TEST_B, &args![weapon]).bool() && x87_load32(shots) != zero
+        if weapon != 0
+            && e.call(WEAPON_TEST_B, &args![weapon]).bool()
+            && x87_load32(shots) != e.global::<f64>(ZERO)
         {
             critical = x87_store32(x87_div(x87_load32(critical), x87_m32(shots)));
         }
@@ -434,13 +437,15 @@ pub fn fn_00645380(
     );
     damage = x87_store32(x87_mul(x87_load32(damage), x87_m32(factor)));
     let critical_damage = if weapon != 0 {
-        let value = fn_00645c20(e, Ptr::new(weapon));
+        let value = e.call(0x0064_5c20, &args![weapon]).u16();
         x87_store32(f64::from(value))
     } else {
         0f32.to_bits()
     };
     let mut critical_damage = x87_quiet_bits(critical_damage);
-    if x87_load32(crit_damage_mult.to_bits()) != zero && x87_load32(critical_damage) != zero {
+    if x87_load32(crit_damage_mult.to_bits()) != e.global::<f64>(ZERO)
+        && x87_load32(critical_damage) != e.global::<f64>(ZERO)
+    {
         critical_damage = x87_store32(x87_mul(
             x87_load32(critical_damage),
             x87_m32(crit_damage_mult.to_bits()),
@@ -462,7 +467,7 @@ pub fn fn_00645380(
     );
     let flags = x87_mul(x87_load32(factor_a), x87_m32(factor_b));
     let total = x87_store32(x87_mul(f64::from(clip_rounds), x87_mul(sum, flags)));
-    if x87_load32(rate) != zero {
+    if x87_load32(rate) != e.global::<f64>(ZERO) {
         result = x87_store32(x87_div(x87_load32(total), x87_m32(rate)));
     }
     f32::from_bits(x87_quiet_bits(result))
@@ -619,6 +624,24 @@ mod tests {
             Ret::default()
         });
         weapon
+    }
+
+    #[test]
+    fn damage_and_skill_settings_are_read_after_intervening_calls() {
+        let (mut e, actor) = engine(false);
+        let weapon = weapon(&mut e);
+        e.register(0x0310_1000, |e, _| {
+            e.set_global(DAMAGE_SETTING, 1.25f32);
+            word(20)
+        });
+        e.register(FLOAT_SETTING_VALUE, |e, a| {
+            if a[0] == SKILL_SCALE_SETTING {
+                e.set_global(SKILL_BASE_SETTING, 0.75f32);
+            }
+            word(a[0])
+        });
+        // (20 * 1.25 * (0.75 + 0.5) + 1.5) * 10 / 2.5
+        assert_eq!(call(&mut e, actor + 0xa4, weapon, 1.0, 50), 131.0);
     }
 
     #[test]
