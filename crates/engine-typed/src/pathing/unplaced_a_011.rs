@@ -34,7 +34,6 @@ const STRAIGHTENED_PATH: u32 = 0xa4;
 
 /// Translated-only and overridable callees kept as `e.call`.
 const POINT_EQUAL: u32 = 0x0043_90c0;
-const ATAN2_004B5570: u32 = 0x004b_5570;
 const HANDLE_CONSTRUCT: u32 = 0x0062_40d0;
 const LOCATION_FROM_POINT_AND_LOCATION: u32 = 0x006d_d0d0;
 const SCRAP_ARRAY_CONSTRUCT: u32 = 0x006f_2510;
@@ -1423,12 +1422,15 @@ pub fn shrink_vertex(e: &mut Engine, this: Ptr, index: u32, radius: f32, left: u
         e.mem.set_u32(at(0xc), across);
         let along = x87_store32(point_dot_st0(e, before, after));
         e.mem.set_u32(at(0x8), along);
-        let angle = e
-            .call(
-                ATAN2_004B5570,
-                &args![x87_quiet_bits(across), x87_quiet_bits(along)],
+        let angle = f64::from(typed_call!(
+            scene::FAMILY,
+            0x004b_5570,
+            scene::unplaced_a_004::atan2f_outer(
+                e,
+                f32::from_bits(x87_quiet_bits(across)),
+                f32::from_bits(x87_quiet_bits(along))
             )
-            .st0;
+        ));
         let offset_angle = x87_sub(e.global::<f64>(ANGLE_OFFSET), angle);
         let half = x87_store32(x87_mul(offset_angle, e.global::<f64>(ANGLE_FACTOR)));
         e.mem.set_u32(at(0x4), half);

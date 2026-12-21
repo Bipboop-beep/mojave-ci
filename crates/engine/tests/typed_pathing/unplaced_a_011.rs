@@ -222,11 +222,6 @@ fn init_smoother_world(e: &mut Engine) {
     e.register_double(0x006b_7770, |_, a| (a[0] + 0x20).into_ret());
     e.register_double(0x006d_7350, |_, _| true.into_ret());
     e.register_double(0x006d_7490, |_, _| true.into_ret());
-    e.register_double(0x004b_5570, |_, a| {
-        let y = f64::from(f32::from_bits(a[0]));
-        let x = f64::from(f32::from_bits(a[1]));
-        f64::from(y.atan2(x) as f32).into_ret()
-    });
     e.register_double(0x0057_dd70, |_, a| {
         let v = f64::from(f32::from_bits(a[0]));
         f64::from(v.tan() as f32).into_ret()

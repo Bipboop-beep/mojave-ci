@@ -888,7 +888,6 @@ pub fn controls_construct(e: &mut Engine, this: u32, instance: u32) -> u32 {
     const SETTING_011F35D0: u32 = 0x011f_35d0;
     const SETTING_011F35DC: u32 = 0x011f_35dc;
     const SETTING_011F35E8: u32 = 0x011f_35e8;
-    const OBJECT_1B80_METHOD: u32 = 0x00a2_6310;
     const HKEY_CURRENT_USER: u32 = 0x8000_0001;
     const KEY_ALL_ACCESS: u32 = 0x000f_003f;
     const MOUSE_KEY_NAME: u32 = 0x0109_5880;
@@ -1093,10 +1092,18 @@ pub fn controls_construct(e: &mut Engine, this: u32, instance: u32) -> u32 {
         e.mem.set_u32(block.wrapping_add(0x1c), 0);
         let block = e.mem.u32(this.wrapping_add(0x1b84));
         let object = e.mem.u32(this.wrapping_add(0x1b80));
-        e.call(OBJECT_1B80_METHOD, &[object, 1, block]);
+        typed_call!(
+            FAMILY,
+            0x00a2_6310,
+            super::unplaced_b_g1::input_rumble::rumble_attach_channel(e, object, 1u32, block)
+        );
         let block = e.mem.u32(this.wrapping_add(0x1b84));
         let object = e.mem.u32(this.wrapping_add(0x1b80));
-        e.call(OBJECT_1B80_METHOD, &[object, 0, block]);
+        typed_call!(
+            FAMILY,
+            0x00a2_6310,
+            super::unplaced_b_g1::input_rumble::rumble_attach_channel(e, object, 0u32, block)
+        );
         e.mem.set_u8(this.wrapping_add(0x1b88), 1);
         typed_call!(
             FAMILY,

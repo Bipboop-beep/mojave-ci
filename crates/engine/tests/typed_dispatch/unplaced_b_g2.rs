@@ -558,7 +558,9 @@ fn controls_construct() {
     ))
     .family(&DISPATCH)
     .family(&engine_typed::crt::CRT)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
+    // The constructor uses both allocations unconditionally, including after device failure.
+    .expect_stops(|c| matches!(c.word(0), 4 | 6 | 7))
     .setup(|e, c| {
         thread_data(e, 0);
         for page in [0x011f_3000, 0x0110_0000, 0x0109_5000] {
@@ -606,7 +608,7 @@ fn controls_construct() {
             ret(0)
         });
         e.register_double(0x0330_0200, move |e, a| {
-            if mode == 4 {
+            if matches!(mode, 4 | 5) {
                 return ret(0x8000_4005);
             }
             let dev = if a[1] == 0x0110_0f84 { kb } else { mouse };
@@ -642,12 +644,11 @@ fn controls_construct() {
         e.register(0x00fd_f2c4, |_, _| ret(1));
         e.register(0x00fd_f2c0, |_, _| ret(500));
         e.register_double(0x00aa_3e40, move |e, a| {
-            if mode == 4 && a[1] == 0x40 {
+            if matches!((mode, a[1]), (4 | 6, 0x40) | (7, 0x24)) {
                 return ret(0);
             }
             ret(alloc_sentinel(e, a[1]))
         });
-        e.register(0x00a2_6310, |_, _| ret(0));
         vec![this, 0x0040_0000]
     })
     .run()
