@@ -64,7 +64,6 @@ const RADIATION_DAMAGE: u32 = 0x188;
 const HEALTH_RESTORATION: u32 = 0x18c;
 /// The shader data's size.
 const SHADER_DATA_SIZE: u32 = 0xc4;
-const SHADER_DATA_DEFAULTS: u32 = 0x0057_e9c0;
 
 /// The exe's float constants the defaults are moved from: 0.5, 2.0, 100.0 and 0.25 (the
 /// constructor's at `01016248` and `010162c0`; `Load`'s at `01016410`, `01016248` and
@@ -73,23 +72,9 @@ const FLOAT_HALF: u32 = 0x0101_6248;
 const FLOAT_HUNDRED: u32 = 0x0101_6410;
 const FLOAT_QUARTER: u32 = 0x0101_622c;
 const ALPHA_DIVISOR: u32 = 0x0101_7a40;
-
-// The record reader's file calls.
-const FILE_GET_FORM_TYPE: u32 = 0x0047_2660;
-const FILE_GET_CHUNK: u32 = 0x0047_26b0;
-const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
-const FILE_GET_CHUNK_DATA: u32 = 0x0047_27f0;
-const FILE_GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 /// A file's current chunk size (`00401660`) and whether it swaps what it reads (`00401680`).
 const FILE_CHUNK_SIZE_AT: u32 = 0x25c;
 const FILE_SWAPPED_AT: u32 = 0x299;
-const FULL_NAME_LOAD: u32 = 0x0048_7050;
-const TEXTURE_LOAD_CHUNK: u32 = 0x0048_e3d0;
-/// `004037f0` (`ECX` a `BSStringT`, the text, a word): sets the string.
-const STRING_SET: u32 = 0x0040_37f0;
-/// `004febd0` (`ECX` the form, a word): the `SNAM` word's store; `00407840` its getter.
-const SNAM_STORE: u32 = 0x004f_ebd0;
-const SNAM_GET: u32 = 0x0040_7840;
 const RECORD_WATR: u32 = 0x4e;
 const SIG_EDID: u32 = 0x4449_4445;
 const SIG_OBND: u32 = 0x444e_424f;
@@ -107,22 +92,11 @@ const SIG_XNAM: u32 = 0x4d41_4e58;
 const SLOT_LOAD_BOUND: u32 = 0xe0;
 const SLOT_NAME: u32 = 0x130;
 const SLOT_SET_EDITOR_ID: u32 = 0x134;
-
-// `InitItem`'s calls.
-const FLAG_8_SET: u32 = 0x0040_13e0;
 /// `005b5e40` (cdecl, format, ...): the log, which YUP and xNVSE may replace.
 const PRINT: u32 = 0x005b_5e40;
 const MISSING_SOUND: u32 = 0x0103_15d8;
 const MISSING_SPELL: u32 = 0x0103_1590;
 const MISSING_WATER_FORM: u32 = 0x0103_1548;
-/// An effect item's effect code (`00403ea0`), its setting's flag test (`00403e60`) and its
-/// magnitude (`EffectItem::GetMagnitude`, `00404390`).
-const EFFECT_CODE: u32 = 0x0040_3ea0;
-const SETTING_FLAG: u32 = 0x0040_3e60;
-const EFFECT_MAGNITUDE: u32 = 0x0040_4390;
-
-// The save's calls.
-const FULL_NAME_SAVE: u32 = 0x0048_7010;
 /// The noise texture's name length (`0048cee0`) and text, `""` when it has none (`00408da0`).
 const TEXTURE_NAME_LENGTH: u32 = 0x0048_cee0;
 const STRING_TEXT_OR_EMPTY: u32 = 0x0040_8da0;
@@ -130,21 +104,9 @@ const STRING_TEXT_OR_EMPTY: u32 = 0x0040_8da0;
 const STRING_LENGTH: u32 = 0x0040_48e0;
 /// Whether the record writer swaps what it saves (`00401500`'s byte).
 const BIG_ENDIAN: u32 = 0x011c_54ba;
-/// The word swap (`00401080`, cdecl: the word's address, a byte the body never reads).
-const SWAP_WORD: u32 = 0x0040_1080;
-/// The attack damage's setter (`0047ff50`, `ECX` the component, a `u16`).
-const ATTACK_DAMAGE_SET: u32 = 0x0047_ff50;
 
 // The placeable waters' calls.
 const PLACEABLE_SIZE: u32 = 0x50;
-const PLACEABLE_CONSTRUCT: u32 = 0x004f_c1b0;
-const PLACEABLE_SET_C360: u32 = 0x004f_c360;
-const PLACEABLE_SET_C380: u32 = 0x004f_c380;
-const PLACEABLE_SET_C3A0: u32 = 0x004f_c3a0;
-const PLACEABLE_SET_C3C0: u32 = 0x004f_c3c0;
-const PLACEABLE_SET_C3E0: u32 = 0x004f_c3e0;
-const PLACEABLE_SET_C450: u32 = 0x004f_c450;
-const PLACEABLE_SET_WATER: u32 = 0x0058_9f50;
 /// `strcpy_s` (cdecl: destination, size, source).
 const STRING_COPY: u32 = 0x0040_6d00;
 const PLACEABLE_LOD_NAME: u32 = 0x0103_1630;

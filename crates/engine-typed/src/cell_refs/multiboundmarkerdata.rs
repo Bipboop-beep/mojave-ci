@@ -1,5 +1,5 @@
 use engine_core::prelude::*;
-use engine_core::types::{NiPoint3, NiTPointerList};
+use engine_core::types::NiPoint3;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -18,9 +18,6 @@ layout! {
         0x00 HalfExtents: Inline<NiPoint3>,
     }
 }
-
-const ALLOCATE: u32 = 0x00aa_13e0;
-const VECTOR_MULTIBOUND_INTERSECT: u32 = 0x004b_1e80;
 
 fn read_vector(e: &Engine, p: Ptr<()>) -> [f32; 3] {
     [

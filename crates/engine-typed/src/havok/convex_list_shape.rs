@@ -42,8 +42,6 @@ const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// `NiGetViewerString` overloads (cdecl) and `sprintf_s` (`00406d00`).
 const VIEWER_STRING_INT: u32 = 0x00a7_d4d0;
 const FORMAT_TEXT: u32 = 0x0040_6d00;
-/// The string array's grow (`0096ad30`) and store (`0096ae90`).
-const STRINGS_GROW: u32 = 0x0096_ad30;
 /// The vtables of the classes the constructor passes through (RTTI-confirmed).
 const VTABLE_SHAPE: u32 = 0x0103_0bf4;
 const VTABLE_SPHERE_REP_SHAPE: u32 = 0x0103_0b0c;

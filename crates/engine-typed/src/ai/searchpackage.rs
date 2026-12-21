@@ -2,61 +2,17 @@ use crate::ai::combatstate::copy_words;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-/// `PathingLocation::PathingLocation_ov7` (`006dcee0`, engine map;
-/// `thiscall`, `RET 0xC`: the address of a point, the cell, the worldspace).
-const PATHING_LOCATION_CONSTRUCT: u32 = 0x006d_cee0;
-/// `004ff7e0` (`ECX` only): the `PathingLocation` destructor body.
-const PATHING_LOCATION_DESTRUCT_004FF7E0: u32 = 0x004f_f7e0;
-/// `006d3ac0` (`thiscall` on the cover request, `RET 4`): sets its start
-/// location.
-const REQUEST_SET_START_006D3AC0: u32 = 0x006d_3ac0;
-/// `006dad40` (`thiscall` on the cover request, `RET 4`: the address of a
-/// point): sets the point the cover is searched around.
-const REQUEST_SET_POINT_006DAD40: u32 = 0x006d_ad40;
-/// `006d3b00` (`thiscall` on the cover request, `RET 4`: a `float`): sets
-/// the search distance.
-const REQUEST_SET_DISTANCE_006D3B00: u32 = 0x006d_3b00;
-/// `006d62e0` (cdecl: the cover request, the cover location array): runs
-/// the search into the array.
-const FIND_COVER_006D62E0: u32 = 0x006d_62e0;
 /// `1000.0` (`float`).
 const THOUSAND: u32 = 0x0101_3974;
 /// `800.0` (`float`).
 const EIGHT_HUNDRED: u32 = 0x0102_2454;
 /// `300.0` (`float`).
 const THREE_HUNDRED: u32 = 0x0101_3dc0;
-/// `004390c0` (`thiscall`, `RET 4`): whether two points are equal.
-const POINT_EQUALS_004390C0: u32 = 0x0043_90c0;
 /// The point at `011f426c` the stored point is compared with.
 const POINT_011F426C: u32 = 0x011f_426c;
 /// The actor's virtual slot (byte offset) that returns the address of its
 /// position.
 const SLOT_POSITION: u32 = 0x1f4;
-/// `008e3dc0` (cdecl, seven words: the result, a point by value, two
-/// `float`s and a word; `highprocess.cpp`): a point near the given one;
-/// returns the result's address.
-const POINT_NEAR_008E3DC0: u32 = 0x008e_3dc0;
-/// `008d6f30` (`ECX` only): a reference's cell.
-const REFERENCE_CELL_008D6F30: u32 = 0x008d_6f30;
-/// `TESObjectREFR::GetWorldSpace` (`00575d70`, engine map; `ECX` only).
-const REFERENCE_GET_WORLD_SPACE: u32 = 0x0057_5d70;
-/// `Pathing::FindPointOnNavMesh` (`006d7110`, engine map; cdecl: the
-/// worldspace, the cell, the address of a point, a `float` and the address
-/// of the result).
-const FIND_POINT_ON_NAV_MESH: u32 = 0x006d_7110;
-/// `0076b610` (`ECX` only): whether an array's size (+8) is zero.
-const ARRAY_IS_EMPTY_0076B610: u32 = 0x0076_b610;
-/// `009a3280` (`thiscall`, `RET 4`): the address of a cover location by index.
-const COVER_AT_009A3280: u32 = 0x009a_3280;
-/// `PathingCoverLocation::PathingCoverLocation` (`0099aa80`, engine map;
-/// `thiscall`, `RET 4`: the one copied).
-const COVER_LOCATION_COPY: u32 = 0x0099_aa80;
-/// `005c3420` (`thiscall`, `RET 4`: the result): the cover location's point;
-/// returns the result's address.
-const COVER_LOCATION_POINT_005C3420: u32 = 0x005c_3420;
-/// `006d32c0` (`ECX` only): the cover location's destructor body.
-const COVER_LOCATION_DESTRUCT_006D32C0: u32 = 0x006d_32c0;
 
 /// `SearchPackage` (Xbox PDB names where known; PC offsets as the code uses
 /// them): the search point (three `float`s) at +0x94, the word at +0xA0,

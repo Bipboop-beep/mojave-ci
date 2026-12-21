@@ -47,10 +47,6 @@ const TES: u32 = 0x011d_ea10;
 const WATER_VALUE: u32 = 0x004e_d230;
 /// The reference's vtable slot +0x1F4 (no stack words): the address of its position.
 const SLOT_POSITION: u32 = 0x1f4;
-
-/// The `MagicShaderHitEffect` constructor (`0081f580`; thiscall, three words: reference,
-/// shader, float) and the float it gets (`01012054`).
-const SHADER_HIT_EFFECT_CONSTRUCTOR: u32 = 0x0081_f580;
 const HIT_EFFECT_FLOAT: u32 = 0x0101_2054;
 /// The hit effect's vtable slots +0xC4 (no stack words: whether it can be added) and +0 (one
 /// word: the deleting destructor).

@@ -12,22 +12,6 @@ use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 const F64_2048: u32 = 0x0101_6968;
 
-/// Constructors of the vector types: `NiPoint3(x, y, z)`, `NiPoint2(x, y)`,
-/// `NiColorA(r, g, b, a)`, each returning its `this`, and the default
-/// constructors the vector constructor iterator calls.
-const NI_POINT3_CONSTRUCT: u32 = 0x0041_6870;
-
-/// Runs a constructor of a vector type on a temporary of `size` bytes and
-/// returns the words of the value it returns a pointer to.
-fn construct_words(e: &mut Engine, construct: u32, size: u32, arguments: &[u32]) -> Vec<u32> {
-    e.with_stack(size, |e, temporary| {
-        let mut words = vec![temporary.addr()];
-        words.extend_from_slice(arguments);
-        let result = e.call(construct, &words).u32();
-        read_words(e, result, size / 4)
-    })
-}
-
 // ---- Vertex, normal and colour readers --------------------------------------
 
 /// The default `NiPoint3` of a reader written to `out`.
@@ -70,7 +54,6 @@ fn cell_centre_vector(e: &mut Engine, this: Ptr<TESObjectLAND>) -> Vec<u32> {
         .single();
     ni_point3(e, x, y, 0.0)
 }
-const HK_ARRAY_CAPACITY: u32 = 0x0062_a100;
 
 /// What `fn_0053e290` accumulates for one vertex: the position the
 /// neighbours are asked about, the normal a neighbour gave, the running sum

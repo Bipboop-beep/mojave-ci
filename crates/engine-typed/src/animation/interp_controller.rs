@@ -31,7 +31,6 @@ const RTTI: u32 = 0x011f_36b4;
 const TEXT_IS_MANAGER_CONTROLLED: u32 = 0x0109_6414;
 /// The functions this file calls by address.
 const NI_GET_VIEWER_STRING_BOOL: u32 = 0x00a7_d370;
-const VIEWER_STRINGS_GROW: u32 = 0x0096_ad30;
 const VIEWER_STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 // Typed from 00a2f8f0

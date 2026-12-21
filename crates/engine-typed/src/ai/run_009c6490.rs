@@ -18,9 +18,6 @@ use engine_core::x87::{x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
 use super::FAMILY;
-
-/// `009c6ba0` (`thiscall`, no stack word; engine map `VATS::ClearData`).
-const CLEAR_DATA: u32 = 0x009c_6ba0;
 /// A global word the constructor clears (`.data`).
 const VATS_GLOBAL: u32 = 0x011f_21b8;
 
@@ -30,11 +27,7 @@ const SET_ACTION_FLAG: u32 = 0x005a_c750;
 /// class. The `NiRTTI` at `0x01268444` (`bhkCollisionBox` by its static initializer's name).
 const IS_KIND_OF: u32 = 0x0043_b300;
 const RTTI_BHK_COLLISION_BOX: u32 = 0x0126_8444;
-/// The ray helpers (see `run_009b36f0`).
-const RAY_CONSTRUCT: u32 = 0x004a_3c20;
-const MATRIX_ROTATION: u32 = 0x004a_0c90;
 const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
-const RAY_SET_START: u32 = 0x004a_3da0;
 /// `1000.0` (`float`, `0x01013974`): the ray's length.
 const RAY_LENGTH: u32 = 0x0101_3974;
 

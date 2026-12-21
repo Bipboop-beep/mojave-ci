@@ -38,15 +38,8 @@ const RTTI_TES_OBJECT: u32 = 0x0118_3128;
 /// RTTI type descriptor of `TESValueForm` (`.?AVTESValueForm@@`).
 const RTTI_TES_VALUE_FORM: u32 = 0x0118_6b6c;
 
-/// `thiscall` on a reference: the name of the reference (the full name of its base form).
-const GET_REFERENCE_NAME: u32 = 0x0055_d520;
-
 /// `cdecl` (`p, q, r, s, v`), result in `ST0`: `((v - r) / (s - r)) * (q - p) + p`.
 const LERP: u32 = 0x004b_3ab0;
-
-/// `ImageSpaceModifierInstanceForm::Trigger` (Xbox PDB), `cdecl` (`modifier, strength, 0`).
-/// `thiscall` on a reference, no arguments (`0055f970`): unloads its 3D.
-const REFERENCE_UNLOAD_3D: u32 = 0x0055_f970;
 /// `cdecl` (`owner, 0x1156, reference, double`).
 const SEND_REFERENCE_EVENT: u32 = 0x0087_a8b0;
 

@@ -67,7 +67,6 @@ const PROCESS_SLOT_LEVEL_STATE: u32 = 0x610;
 /// reference's disable, whether the reference persists, the delete test, the save game's form
 /// unload and the two globals those take.
 const DESIRED_PROCESS_LEVEL: u32 = 0x0093_34b0;
-const REFERENCE_DISABLE: u32 = 0x0057_4400;
 const MANAGER: u32 = 0x011d_e45c;
 const SAVE_LOAD_GAME: u32 = 0x011d_df38;
 
@@ -76,7 +75,6 @@ const ANIMATION_SIZE: u32 = 0x13c;
 const INIT_ANIMATION: u32 = 0x0048_ffd0;
 const LOG_MESSAGE: u32 = 0x005b_5e40;
 const BAD_INIT_ANIMATION_FORMAT: u32 = 0x0108_4840;
-const FOLDER_OF: u32 = 0x0071_7e50;
 
 /// The pick count override's byte.
 const PICK_COUNT_OVERRIDE: u32 = 0x0126_77a3;
@@ -86,11 +84,9 @@ const PICK_COUNT_OVERRIDE: u32 = 0x0126_77a3;
 /// the extra data list, the cell's reference update, the collision object search and the rigid
 /// body's activity test.
 const SKIP_SET_POSITION: u32 = 0x011e_0550;
-const MAKE_ROTATION: u32 = 0x004a_0c90;
 const MAKE_X_ROTATION: u32 = 0x0052_4ac0;
 const MAKE_Y_ROTATION: u32 = 0x0043_f850;
 const MULTIPLY_BY_RACE: u32 = 0x0056_fac0;
-const CELL_UPDATE_REFERENCE: u32 = 0x0054_a070;
 
 /// The actor's destructor (slot 0x10 with 1), after the exe's test of the pointer.
 fn destroy(e: &mut Engine, actor: u32) {

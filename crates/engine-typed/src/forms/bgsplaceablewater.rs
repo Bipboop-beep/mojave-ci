@@ -2,36 +2,6 @@ use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
-/// `00484ab0` (`TESForm`, thiscall, `RET 4`): sets or clears a form flag bit.
-const FORM_SET_FLAG: u32 = 0x0048_4ab0;
-/// `TESFile::GetTESForm` (Xbox PDB, `00472660`): the current record's form type.
-const FILE_GET_FORM_TYPE: u32 = 0x0047_2660;
-/// `TESForm::LoadForm` (Xbox PDB, `00485110`, thiscall, `RET 4`).
-const FORM_LOAD_FORM: u32 = 0x0048_5110;
-/// `TESFile::GetTESChunk` (Xbox PDB, `004726b0`): the current chunk's tag, 0 at the end.
-const FILE_GET_CHUNK: u32 = 0x0047_26b0;
-/// `004726f0` (thiscall): steps to the next chunk; false at the end.
-const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
-/// `00401660` (thiscall): the file's word at +0x25C, the current chunk's size.
-const FILE_CHUNK_SIZE: u32 = 0x0040_1660;
-/// `TESFile::GetChunkData_ov3` (Xbox PDB, `00472890`, thiscall, `RET 8`).
-const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
-/// `00401680` (thiscall): the file's byte at +0x299 (the data is byte-swapped).
-const FILE_SWAPS: u32 = 0x0040_1680;
-/// `00403570` (thiscall): the file's 16-bit word at +0x254 (the record's version).
-const FILE_VERSION: u32 = 0x0040_3570;
-/// `TESModel::LoadModelChunk` (Xbox PDB, `004892d0`, cdecl: model, file).
-const MODEL_LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
-/// `004fc790` (thiscall): clears the 8-byte `DATA` block (a 16-bit word at +0,
-/// a word at +4).
-const DATA_BLOCK_INIT: u32 = 0x004f_c790;
-/// `TESForm::LoadData` (Xbox PDB, `004861f0`, thiscall, `RET 0xC`: file, buffer, size).
-const FORM_LOAD_DATA: u32 = 0x0048_61f0;
-/// `00535aa0` (thiscall): byte-swaps the 8-byte `DATA` block.
-const DATA_BLOCK_SWAP: u32 = 0x0053_5aa0;
-/// `00462230` (thiscall): byte-swaps the two words of the `DNAM` block.
-const DNAM_SWAP: u32 = 0x0046_2230;
-
 /// The vtable slot the load calls first (byte offset 0x18, no arguments).
 const SLOT_CLEAR: u32 = 0x18;
 /// The vtable slot `EDID` passes the editor id to (byte offset 0x134).

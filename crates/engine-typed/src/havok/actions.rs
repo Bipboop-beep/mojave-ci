@@ -154,9 +154,6 @@ pub fn bhk_action_remove(e: &mut Engine, this: Ptr) -> u8 {
     e.mem.set_u32(word, saved);
     removed
 }
-
-/// `NiGetViewerString` and the two array helpers of the viewer-string array.
-const STRINGS_GROW: u32 = 0x0096_ad30;
 /// The word the `bhkAction` class passes to `NiGetViewerString`.
 const ACTION_CLASS_NAME_POINTER: u32 = 0x0126_8158;
 

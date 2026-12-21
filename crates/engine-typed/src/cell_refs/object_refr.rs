@@ -151,12 +151,6 @@ layout! {
 /// `TESObjectREFR`'s vtable (`0102f55c`) and `TESChildCell`'s (`0102f550`).
 pub(crate) const REFR_VTABLE: u32 = 0x0102_f55c;
 pub(crate) const CHILD_CELL_VTABLE: u32 = 0x0102_f550;
-
-/// `this + 0x44`: the reference's embedded `ExtraDataList` (also called on
-/// other references and on list nodes; the game never inlines it).
-pub(crate) const GET_EXTRA_LIST: u32 = 0x005d_43c0;
-/// `__RTDynamicCast(object, 0, from, to, 0)` (cdecl).
-pub(crate) const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// RTTI type descriptors the casts use (`.?AVTESForm@@` and so on).
 pub(crate) const TYPE_TES_FORM: u32 = 0x0118_3028;
 pub(crate) const TYPE_TES_OBJECT_REFR: u32 = 0x0118_41cc;
@@ -171,53 +165,14 @@ pub(crate) const TYPE_EXTRA_ACTIVATE_REF: u32 = 0x0118_4e84;
 pub(crate) const TYPE_EXTRA_DECAL_REFS: u32 = 0x0118_4ea4;
 pub(crate) const TYPE_EXTRA_MERCHANT_CONTAINER: u32 = 0x0118_4ec4;
 pub(crate) const TYPE_EXTRA_MULTI_BOUND_REF: u32 = 0x0118_4f50;
-
-/// `BaseExtraList` methods (the receiver is the list, `this + 0x44` of a
-/// reference).
-pub(crate) const EXTRA_GET_DATA: u32 = 0x0041_0220; // GetExtraData(type) -> BSExtraData*
-pub(crate) const EXTRA_REMOVE: u32 = 0x0041_0020; // RemoveExtra(extra, free)
-pub(crate) const EXTRA_ADD: u32 = 0x0040_ff60; // AddExtra(extra)
-pub(crate) const EXTRA_REMOVE_ALL: u32 = 0x0040_fae0; // RemoveAll(keep_defaults)
-pub(crate) const EXTRA_REMOVE_TYPE: u32 = 0x0041_0140; // RemoveExtra_ov2(type)
-pub(crate) const EXTRA_GET_PERSISTENT_CELL: u32 = 0x0041_d460;
-pub(crate) const EXTRA_SET_PERSISTENT_CELL: u32 = 0x0041_d390;
-/// `TESObjectCELL::RemoveReference(cell, ref)`.
-pub(crate) const CELL_REMOVE_REFERENCE: u32 = 0x0054_ca90;
 /// `BSSimpleList` helpers: the node's item slot (identity on the node), the
 /// next node, whether a node is empty.
 pub(crate) const LIST_ITEM_SLOT: u32 = 0x0068_15c0;
-/// Removes the item at a pointer from a `BSSimpleList` (`list`, `&item`).
-pub(crate) const LIST_REMOVE: u32 = 0x0090_5330;
-/// `TESForm` accessors.
-pub(crate) const FORM_TYPE: u32 = 0x0040_1170; // cFormType (byte at +4)
-/// The reference's parent cell (`pParentCell`, +0x40).
-pub(crate) const GET_PARENT_CELL: u32 = 0x008d_6f30;
-/// `&this->data` (`OBJ_REFR`, +0x20).
-pub(crate) const GET_DATA: u32 = 0x0089_1170;
-/// Constructor/destructor of the 8-byte `BSStringT` the game keeps on its
-/// stack, and `BSStringT::Format(fmt, ...)`.
-pub(crate) const STRING_CONSTRUCT: u32 = 0x0040_37b0;
-pub(crate) const STRING_DESTRUCT: u32 = 0x0040_37d0;
 pub(crate) const STRING_FORMAT: u32 = 0x0040_6f60;
 /// The CRT (called by address): `sprintf`, `memcmp`, `memset` (via the
 /// wrapper at `00403d30`), `_finite` and `_isnan` (which take a `double`).
 pub(crate) const SPRINTF: u32 = 0x00ec_623a;
-pub(crate) const MEMSET: u32 = 0x0040_3d30;
-pub(crate) const CRT_FINITE: u32 = 0x00ec_7595;
-pub(crate) const CRT_ISNAN: u32 = 0x00ec_75b1;
 pub(crate) const MESSAGE: u32 = 0x005b_5e40;
-/// `TESObjectREFR::GetRefPersists` (translated later in this unit).
-pub(crate) const GET_REF_PERSISTS: u32 = 0x0056_53d0;
-/// Whether the current thread's loading flag (TLS +0x294 bit 2) is set; the
-/// game calls it on `011ddf38`'s object (it does not use `this`).
-pub(crate) const LOADING_FLAG: u32 = 0x0041_21b0;
-
-/// Writers of the save record (`TESForm::AddChunk (value)` and
-/// `__AddChunkData`), whether the build swaps endianness on save, and the
-/// double `1.0`.
-pub(crate) const ADD_CHUNK_VALUE: u32 = 0x0048_5910;
-pub(crate) const ADD_CHUNK_DATA: u32 = 0x0048_5990;
-pub(crate) const ENDIAN_SWAP_ON_SAVE: u32 = 0x0040_1500;
 pub(crate) const CONSTANT_ONE: u32 = 0x0101_2070;
 
 /// Globals the code reads.
@@ -5134,105 +5089,7 @@ pub(crate) const MIN_STEP_FLOAT: u32 = 0x0102_fc64;
 pub(crate) const HALF: u32 = 0x0101_6248;
 pub(crate) const THREE: u32 = 0x0101_7718;
 pub(crate) const ZERO_FLOAT: u32 = 0x0101_1d78;
-
-/// The game's `TESSaveLoadGame` stream (`this` is the object at
-/// [`GLOBAL_SAVE_LOAD`]): write `size` bytes from a buffer
-/// (`008579b0`), read `size` bytes into one (`008579e0`), skip `size`
-/// bytes (`00857bd0`), the current position, a pointer into the buffer
-/// (`00825c00`), and the current save version byte (`008df040`).
-pub(crate) const SAVE_WRITE: u32 = 0x0085_79b0;
-pub(crate) const SAVE_READ: u32 = 0x0085_79e0;
-pub(crate) const SAVE_SKIP: u32 = 0x0085_7bd0;
-pub(crate) const SAVE_POSITION: u32 = 0x0082_5c00;
-pub(crate) const SAVE_VERSION: u32 = 0x008d_f040;
-/// `TESSaveLoadGame::UseSaveGameBlocks` (Xbox PDB).
-pub(crate) const USE_SAVE_GAME_BLOCKS: u32 = 0x0086_2110;
-/// Returns false in this build (`XOR AL,AL`); the code asks it before
-/// anything it keeps only for the Xbox.
-pub(crate) const SAVE_LOAD_UNAVAILABLE: u32 = 0x0047_c850;
-/// The form header of the form being saved (`[this + 0x88]`,
-/// `m_pCurrentlySavingFormHeader`) and being loaded (`[this + 0x84]`,
-/// `m_pCurrentlyLoadingFormHeader`); the header holds the form ID at +0,
-/// the flags at +5 and the version byte at +9.
-pub(crate) const SAVING_FORM_HEADER: u32 = 0x004f_d3e0;
-pub(crate) const LOADING_FORM_HEADER: u32 = 0x004f_d3c0;
-/// `TESForm::SaveGameDataOLD(buffer, size)` and
-/// `TESForm::LoadGameDataOLD(buffer, size)` (Xbox PDB): write or read
-/// through the game's stream.
-pub(crate) const FORM_SAVE_DATA: u32 = 0x0048_4ce0;
-pub(crate) const FORM_LOAD_DATA: u32 = 0x0048_4d00;
-/// The form-level step `SaveGame` starts with (`0048xxx` counterpart of
-/// `TESForm::LoadGame`, `00484c50`).
-pub(crate) const FORM_SAVE_GAME: u32 = 0x0048_4c20;
-pub(crate) const FORM_LOAD_GAME: u32 = 0x0048_4c50;
-/// `TESForm::SetEmpty(empty)` and `TESForm::SetDisabled(disabled)`
-/// (Xbox PDB).
-pub(crate) const FORM_SET_EMPTY: u32 = 0x0048_4580;
-pub(crate) const FORM_SET_DISABLED: u32 = 0x0048_4af0;
-/// `ExtraDataList::SaveGame(flags, reference)` (`004235e0`) and
-/// `ExtraDataList::LoadGame(flags, flags2, reference)` (`00424960`).
-pub(crate) const EXTRA_SAVE_GAME: u32 = 0x0042_35e0;
-pub(crate) const EXTRA_LOAD_GAME: u32 = 0x0042_4960;
-/// `ExtraDataList::GetContainerChanges` (Xbox PDB), the save of those
-/// changes (`004d3ab0`), and `InventoryChanges::GetInventoryChanges`
-/// (Xbox PDB, cdecl: the reference).
-pub(crate) const EXTRA_GET_CONTAINER_CHANGES: u32 = 0x0041_8520;
-pub(crate) const CONTAINER_CHANGES_SAVE: u32 = 0x004d_3ab0;
-pub(crate) const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
-/// `InventoryChanges::LoadGame` (Xbox PDB).
-pub(crate) const INVENTORY_CHANGES_LOAD: u32 = 0x004d_3cc0;
-/// `BaseExtraList` flag test for `type` (`0041b3a0`, returns whether the
-/// list has any of the bits), set (`0041b470`) and clear (`0041b440`).
-pub(crate) const EXTRA_FLAG_TEST: u32 = 0x0041_b3a0;
-pub(crate) const EXTRA_FLAG_SET: u32 = 0x0041_b470;
-pub(crate) const EXTRA_FLAG_CLEAR: u32 = 0x0041_b440;
-/// `ExtraDataList::RemoveLastFinishedSequence` (Xbox PDB) and
-/// `ExtraDataList::GetLastFinishedSequence` (Xbox PDB).
-pub(crate) const EXTRA_REMOVE_LAST_SEQUENCE: u32 = 0x0042_2920;
-pub(crate) const EXTRA_GET_LAST_SEQUENCE: u32 = 0x0042_28f0;
-/// `TESObjectREFR::RemoveWeapon` (Xbox PDB), and two helpers `LoadGame`
-/// calls after it on the same reference.
-pub(crate) const REMOVE_WEAPON: u32 = 0x0057_1b50;
-pub(crate) const FORM_PREPARE: u32 = 0x0045_34f0;
-pub(crate) const FORM_STEP: u32 = 0x0048_3710;
-/// The functions of the reference's enable-state parent: `list`'s parent
-/// (`0056a9f0`, a form or null) and whether this reference follows its
-/// parent's state (`0056aa70`).
-pub(crate) const ENABLE_PARENT: u32 = 0x0056_a9f0;
-pub(crate) const FOLLOWS_ENABLE_PARENT: u32 = 0x0056_aa70;
-/// `ProcessLists::PrintLists` is the name the map gives `008d0600`; the
-/// body is `LoadGame`'s/`FinishInitLoadGame`'s first step (called with the
-/// two flag words).
-pub(crate) const LOAD_FIRST_STEP: u32 = 0x008d_0600;
-/// `TESForm::...` flag tests: `IsDisabled`-like (`iFormFlags & 0x800`) is
-/// [`FORM_IS_DISABLED`]; the deleted test is [`FORM_IS_DELETED`].
-/// The Havok reference's loaded 3D: `0043fcd0(reference)` returns the
-/// `NiAVObject` (the thread's cached one when it is the one being loaded,
-/// else `pLoadedData->m_spData3D`).
-pub(crate) const GET_LOADED_3D: u32 = 0x0043_fcd0;
-/// `[this + 0xc]` of a 3D object (its first controller).
-pub(crate) const GET_CONTROLLER: u32 = 0x0043_b230;
-/// A checked cast: `(type record, object)`, cdecl, null for a null object.
-/// With the record at [`MANAGER_TYPE`] it turns a controller into its
-/// controller manager, with [`RIGID_BODY_TYPE`] a collision body reference
-/// into its rigid body.
-pub(crate) const CHECKED_CAST: u32 = 0x0065_3270;
 pub(crate) const MANAGER_TYPE: u32 = 0x011f_36ac;
-/// `NiControllerManager` methods (the map names two): `GetSequenceAt(i)`
-/// (`00495d20`), the count (`00495d00`), `DeactivateAll(time)`
-/// (`0048fef0`), `0047aa40(flag)`, `0047aab0(sequence, ...)`, "has
-/// sequences to save" (`004f05a0`), and the lookup by `NiFixedString`
-/// (`0047a520`).
-pub(crate) const MANAGER_SEQUENCE_AT: u32 = 0x0049_5d20;
-pub(crate) const MANAGER_SEQUENCE_COUNT: u32 = 0x0049_5d00;
-pub(crate) const MANAGER_DEACTIVATE_ALL: u32 = 0x0048_fef0;
-pub(crate) const MANAGER_SET_FLAG: u32 = 0x0047_aa40;
-pub(crate) const MANAGER_ACTIVATE: u32 = 0x0047_aab0;
-pub(crate) const MANAGER_FIND_SEQUENCE: u32 = 0x0047_a520;
-/// `NiFixedString` constructor from a C string (`00438170`, `this`, the
-/// text) and destructor (`004381b0`).
-pub(crate) const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
-pub(crate) const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 /// Pointers the exe keeps to the names of three sequences: "Unequip"
 /// (`01197b5c`) and the entries 0 (`011977d8`) and 2 (`01197820`) of the
 /// same table (stride 0x24, a name pointer first).
@@ -5241,121 +5098,17 @@ pub(crate) const NAME_SEQUENCE_A: u32 = 0x0119_77d8;
 pub(crate) const NAME_SEQUENCE_B: u32 = 0x0119_7820;
 /// The table itself (`011977d8`, stride 0x24).
 pub(crate) const NAME_TABLE: u32 = 0x0119_77d8;
-/// A sequence's methods: its name holder (`00413f40` = `this + 8`),
-/// the C string of a name holder (`0043b1b0`), `0044a670` (string
-/// length, cdecl), whether it is a generic-location one (`008041a0`,
-/// the map's `LowProcess::GetGenericLocation`), `004efb10` (bytes the
-/// sequence's data takes), `004efb20(blend)` (saves it), `004efbc0(blend)`
-/// (loads it), `004efaa0()` (the size of an empty record) and the time
-/// offset (`00759450`, `[this + 0x2c]`, in ST0), `00639aa0` (`[this +
-/// 0x48]`, in ST0), `0098adb0(offset)` (sets `[this + 0x48]`).
-pub(crate) const SEQUENCE_NAME_HOLDER: u32 = 0x0041_3f40;
-pub(crate) const NAME_TEXT: u32 = 0x0043_b1b0;
-pub(crate) const SEQUENCE_IS_GENERIC: u32 = 0x0080_41a0;
-pub(crate) const SEQUENCE_LOAD: u32 = 0x004e_fbc0;
-pub(crate) const EMPTY_SEQUENCE_SIZE: u32 = 0x004e_faa0;
 pub(crate) const SEQUENCE_OFFSET_TIME: u32 = 0x0075_9450;
 pub(crate) const SEQUENCE_DURATION: u32 = 0x0063_9aa0;
-pub(crate) const SEQUENCE_SET_OFFSET: u32 = 0x0098_adb0;
-/// `strcmp`-like compare of two C strings (`00408b20`, cdecl, 0 when equal)
-/// and `"Arrow"`.
-pub(crate) const STRING_COMPARE: u32 = 0x0040_8b20;
 pub(crate) const ARROW: u32 = 0x0102_031c;
-/// `0043d410(this, value, a, b)`: the 9-byte record `00a59c60` and
-/// `00a59c90` take (a `float` and two bytes), and the two functions that
-/// take it on a 3D object.
-pub(crate) const MAKE_VELOCITY: u32 = 0x0043_d410;
-pub(crate) const SET_3D_VELOCITY: u32 = 0x00a5_9c60;
-pub(crate) const ADD_3D_VELOCITY: u32 = 0x00a5_9c90;
-/// `NiAVObject`-side functions of the Havok walk: the collision root of a
-/// 3D (`004a8b00`), the walker over a node's collision objects
-/// (`00c68900(node, visitor, callback)`), and `00c6a350(node, a, b, c, d)`
-/// (the map's `bhkWorld::SetMotion`-like call), `00c8f210(node, a, b)`
-/// and `00c9b670(node, vector, a, time, b)` (the knock-down), and
-/// `00c7c150(controller, 1)` (disable a ragdoll animation).
-pub(crate) const COLLISION_ROOT: u32 = 0x004a_8b00;
-pub(crate) const WALK_COLLISION: u32 = 0x00c6_8900;
-pub(crate) const SET_MOTION: u32 = 0x00c6_a350;
-pub(crate) const SET_FIXED: u32 = 0x00c8_f210;
-pub(crate) const KNOCK_DOWN: u32 = 0x00c9_b670;
-pub(crate) const DISABLE_RAGDOLL_ANIM: u32 = 0x00c7_c150;
-pub(crate) const SET_HAVOK_WEAPON: u32 = 0x008a_5f20;
-pub(crate) const NODE_BODY_REF: u32 = 0x006f_a820;
 pub(crate) const RIGID_BODY_TYPE: u32 = 0x0126_81c0;
-/// `0043b300(type record, object)`: whether `object` is of that type
-/// (cdecl); the two records the Havok callbacks test.
-pub(crate) const IS_OF_TYPE: u32 = 0x0043_b300;
 pub(crate) const WEAPON_NODE_TYPE: u32 = 0x0126_817c;
 pub(crate) const SKIPPED_NODE_TYPE: u32 = 0x011f_9140;
 /// The default constructors the compiler calls on a stack `NiPoint3` or
 /// `hkVector4` (`006815c0`, which just returns `this`) and on a quaternion
 /// (`006240d0`).
 pub(crate) const VECTOR_CONSTRUCT: u32 = LIST_ITEM_SLOT;
-/// `hkVector4` to `NiPoint3` (`00458620(dest, source)`, cdecl),
-/// `NiPoint3` to `hkVector4` (`004a3e00(dest, source)`, cdecl),
-/// `hkVector4` to `NiPoint3` for velocities (`004a3970(dest, source)`),
-/// `NiQuaternion` to `hkQuaternion` (`00561500(dest, source)`, cdecl)
-/// and the 16-byte copy (`004a3c90(dest, source)`).
-pub(crate) const VECTOR_TO_NI: u32 = 0x0045_8620;
-pub(crate) const NI_TO_VECTOR: u32 = 0x004a_3e00;
-pub(crate) const COPY_16_BYTES: u32 = 0x004a_3c90;
-/// The rigid-body functions the Havok callbacks use (a flag setter and two
-/// vector setters; the save writes the two vectors in the order the load
-/// reads them back):
-/// `00561580(body, flag)`, `005615d0(body, vector)`, `00561630(body,
-/// vector)`, the load handler for older saves (`00561860`) and
-/// `00496080(x, 0x14, time)` / `004964d0(x)` (the animation group clear).
-pub(crate) const BODY_FLAG_SETTER: u32 = 0x0056_1580;
-pub(crate) const BODY_SET_FIRST_VECTOR: u32 = 0x0056_15d0;
-pub(crate) const BODY_SET_SECOND_VECTOR: u32 = 0x0056_1630;
-pub(crate) const LOAD_OLD_HAVOK: u32 = 0x0056_1860;
-pub(crate) const CLEAR_ANIM_GROUP: u32 = 0x0049_6080;
-pub(crate) const ANIM_FINISH: u32 = 0x0049_64d0;
-/// `NiQuaternion::FromRotation(matrix)` (`00a6df40`, `this` the
-/// quaternion) and `TESObjectREFR::GetOrientation(matrix)` (`0056fa00`).
-pub(crate) const QUATERNION_FROM_ROTATION: u32 = 0x00a6_df40;
-pub(crate) const GET_ORIENTATION: u32 = 0x0056_fa00;
-/// The reference's location accessor, set functions of the 3D
-/// (`00440460(node, location)`, `0043fa80(node, orientation)`),
-/// `bhkWorld::UpdatePosition(node, a, b)` (`00c69f50`, cdecl) and
-/// `0046a010(reference, flag)`.
-pub(crate) const SET_3D_LOCATION: u32 = 0x0044_0460;
-pub(crate) const SET_3D_ORIENTATION: u32 = 0x0043_fa80;
-pub(crate) const UPDATE_POSITION: u32 = 0x00c6_9f50;
-pub(crate) const FINISH_INIT_LAST: u32 = 0x0046_a010;
-/// `TESObjectREFR` handlers `fn_0055f240` calls: `00574920(this, flag)`,
-/// `BGSOpenCloseForm::IsOpenCloseForm(form)` (`0047a490`, cdecl),
-/// `BGSOpenCloseForm::SetOpenState(reference, state, flag)`
-/// (`0047aec0`, cdecl), the open-state getter (`00572d30(this, 8)`),
-/// the "was in the middle of a transition" test (`00632ce0`),
-/// `TESObjectREFR::RestoreRagDollData` (`00577330`), `00579ac0`, `00477ba0`.
-pub(crate) const RESET_STATE: u32 = 0x0057_4920;
-pub(crate) const IS_OPEN_CLOSE_FORM: u32 = 0x0047_a490;
-pub(crate) const SET_OPEN_STATE: u32 = 0x0047_aec0;
-pub(crate) const GET_OPEN_STATE: u32 = 0x0057_2d30;
-pub(crate) const SAVE_LOAD_TEST_632CE0: u32 = 0x0063_2ce0;
-pub(crate) const RESTORE_RAGDOLL_DATA: u32 = 0x0057_7330;
-pub(crate) const REFR_DISABLE_FIX: u32 = 0x0057_9ac0;
-pub(crate) const FORM_IS_KIND_477BA0: u32 = 0x0047_7ba0;
-/// `0055f970`'s other callees: the head-controller test `004b5bf0`
-/// (`HasMorpherController`, cdecl), `0040_4dc0(sequence name, "Unequip")`
-/// (cdecl compare) and `004b5c80(object)` (cdecl, bool).
-pub(crate) const HAS_MORPHER_CONTROLLER: u32 = 0x004b_5bf0;
 pub(crate) const SEQUENCE_NAME_COMPARE: u32 = 0x0040_4dc0;
-pub(crate) const IS_ACTOR_3D: u32 = 0x004b_5c80;
-/// `0042_6020(list, flags, flags2, reference, base)`: the extra-data
-/// handler `fn_0055f5f0` ends with.
-pub(crate) const EXTRA_AFTER_LOAD: u32 = 0x0042_6020;
-/// `InventoryChanges` handlers `fn_0055f5f0` and `FinishInitLoadGame`
-/// call on the changes.
-pub(crate) const INVENTORY_CHANGES_STEP_A: u32 = 0x004d_4030;
-pub(crate) const INVENTORY_CHANGES_STEP_B: u32 = 0x004d_1960;
-/// `00567490(reference, scale)`: the scale setter `LoadGame` calls.
-pub(crate) const SET_SCALE: u32 = 0x0056_7490;
-/// `0085f2b0(game, reference, size)` and `0085f5a0(game, reference,
-/// size)`: the loaders of the older `0x10000000` and `4` records.
-pub(crate) const LOAD_OLD_RECORD_A: u32 = 0x0085_f2b0;
-pub(crate) const LOAD_OLD_RECORD_B: u32 = 0x0085_f5a0;
 
 /// The tag the save game writes ahead of a reference's block: the constant
 /// `0x424c4f4b` ("BLOK" read as a big-endian constant), which the file holds
@@ -7731,152 +7484,31 @@ pub fn fn_005612a0(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
     });
     out
 }
-/// `NiPoint3` to `hkVector4` for the angular velocity
-/// (`00553fc0(dest, source)`, cdecl): copies three floats and zeroes the
-/// fourth lane.
-pub(crate) const NI_POINT_TO_VECTOR_ZERO_W: u32 = 0x0055_3fc0;
 /// The four component getters `fn_00561500` calls on the `NiQuaternion`
 /// (each returns a `float` in `ST0`: the values at +4, +8, +0xc and +0, in
 /// the order the `hkQuaternion` takes them).
 pub(crate) const QUATERNION_COMPONENTS: [u32; 4] =
     [0x006b_9130, 0x0048_8d50, 0x0084_d030, 0x006a_7f50];
-/// `bhkCharacterController::SetPosition_ov2` (`00c6e390`, takes an
-/// `hkVector4`) and `MobileObject::GetCharController` (`009306d0`).
-pub(crate) const CONTROLLER_SET_POSITION: u32 = 0x00c6_e390;
-pub(crate) const GET_WORLD_SPACE: u32 = 0x0057_5d70;
-pub(crate) const CELL_TEST: u32 = 0x0042_5fd0;
 /// The `TES` singleton and `TES::IsCellLoaded(TES; cell, flag)`
 /// (`004511e0`).
 pub(crate) const GLOBAL_TES: u32 = 0x011d_ea10;
-pub(crate) const TES_IS_CELL_LOADED: u32 = 0x0045_11e0;
-/// `GetLocationCellOrWorld(form, &cell, &world)` (`00846190`, cdecl),
-/// `TESWorldSpace::GetCellFromWorldCoord(world; position)` (`00587550`),
-/// `TESObjectREFR::SetLocationOnReference(this; position)` (`00575830`), the
-/// rotation setter (`00575700`, three `float`s by value) and
-/// `TESObjectREFR::MoveRefToNewSpace(this, cell, world)` (`00573800`, cdecl).
-pub(crate) const GET_LOCATION_CELL_OR_WORLD: u32 = 0x0084_6190;
-pub(crate) const WORLD_CELL_FROM_COORD: u32 = 0x0058_7550;
-pub(crate) const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
-pub(crate) const SET_ROTATION: u32 = 0x0057_5700;
-pub(crate) const MOVE_REF_TO_NEW_SPACE: u32 = 0x0057_3800;
 /// The `BGSSaveLoadGame` singleton (`iGlobalFlags` at +0x244, Xbox PDB) and
 /// `BGSSaveLoadGame::GetChange(this; reference, change flags)`
 /// (`0084a6d0`), with the change flags built by `008c71b0(cell; value)`.
 pub(crate) const GLOBAL_SAVE_LOAD_GAME: u32 = 0x011d_df38;
-pub(crate) const CHANGE_FLAGS_CONSTRUCT: u32 = 0x008c_71b0;
 /// `BGSLoadFormBuffer::Header.iChangeFlags` (`00428110(buffer; out)`
 /// copies the `BGSChangeFlags` at +0x17) and `iOldChangeFlags`
 /// (`0042ce30(buffer; out)` copies the one at +0x2c); both return `out`.
 /// `004280f0(flags; mask)` tells whether any bit of `mask` is set.
 pub(crate) const BUFFER_CHANGE_FLAGS: u32 = 0x0042_8110;
 pub(crate) const BUFFER_OLD_CHANGE_FLAGS: u32 = 0x0042_ce30;
-pub(crate) const CHANGE_FLAGS_TEST: u32 = 0x0042_80f0;
-/// The steps `SaveGame` and `LoadGame` of this unit start with:
-/// `TESForm::SaveGame(buffer)` (`00484d60`), `TESForm::LoadGame(buffer)`
-/// (`00484da0`) and the empty step `004534f0(this; buffer)`.
-pub(crate) const FORM_SAVE_GAME_BUFFER: u32 = 0x0048_4d60;
-pub(crate) const FORM_LOAD_GAME_BUFFER: u32 = 0x0048_4da0;
-pub(crate) const EMPTY_BUFFER_STEP: u32 = 0x0045_34f0;
-/// Buffer functions: `BGSSaveGameBuffer::SaveData(buffer; source, size, 0)`
-/// (`00865e50`), `BGSLoadGameBuffer::LoadData(buffer; dest, size)`
-/// (`00864980`), `BGSSaveGameBuffer::SaveString(buffer; text, 0)`
-/// (`00865e70`), `BGSLoadGameBuffer::LoadString(buffer; dest)` (`008649a0`),
-/// `StartVariableSizedValue` (`00865f20`), `SaveVariableSizedValue(buffer;
-/// value)` (`00865f60`), `SaveVariableSizedValue_ov2(buffer; size, token)`
-/// (`00865ff0`), `LoadVariableSizedValue` (`00864a60`) and
-/// `BGSLoadGameSubBuffer::SaveGame(sub buffer; buffer)` (`00865510`).
-pub(crate) const BUFFER_SAVE_DATA: u32 = 0x0086_5e50;
-pub(crate) const BUFFER_LOAD_DATA: u32 = 0x0086_4980;
-pub(crate) const BUFFER_START_VARIABLE: u32 = 0x0086_5f20;
-pub(crate) const BUFFER_SAVE_VARIABLE_OV2: u32 = 0x0086_5ff0;
-pub(crate) const BUFFER_LOAD_VARIABLE: u32 = 0x0086_4a60;
-pub(crate) const SUB_BUFFER_SAVE_GAME: u32 = 0x0086_5510;
 /// `SaveGameWarning(format, ...)` (`00845cc0`, cdecl): the buffer-based
 /// loaders report with it where the older ones use [`MESSAGE`].
 pub(crate) const SAVE_GAME_WARNING: u32 = 0x0084_5cc0;
-/// `BGSSaveLoadGame::QueueSubBuffer(this; 0, buffer, 0)` (`0084a810`).
-pub(crate) const QUEUE_SUB_BUFFER: u32 = 0x0084_a810;
-/// `ExtraDataList` handlers: `SaveGame_ov2(list; buffer)` (`00426a30`),
-/// `LoadGame_ov2(list; buffer)` (`00428150`), `0042ceb0(list; buffer, base)`,
-/// `FinishLoadGame(list; buffer)` (`0042d9e0`), `0042dae0(list; buffer)`,
-/// `0042dd90(list; buffer)`, `0041aeb0(list)`, `GetSavedAnimation(list)`
-/// (`00422a10`) and `00422850(list; name)`, which stores the name of the last
-/// finished sequence.
-pub(crate) const EXTRA_SAVE_GAME_OV2: u32 = 0x0042_6a30;
-pub(crate) const EXTRA_LOAD_GAME_OV2: u32 = 0x0042_8150;
-pub(crate) const EXTRA_LOAD_GAME_WITH_BASE: u32 = 0x0042_ceb0;
-pub(crate) const EXTRA_FINISH_LOAD_GAME: u32 = 0x0042_d9e0;
-pub(crate) const EXTRA_LOAD_STEP: u32 = 0x0042_dae0;
-pub(crate) const EXTRA_LOAD_LAST_STEP: u32 = 0x0042_dd90;
-pub(crate) const EXTRA_STEP_BEFORE_CHANGES: u32 = 0x0041_aeb0;
-pub(crate) const EXTRA_GET_SAVED_ANIMATION: u32 = 0x0042_2a10;
-/// `InventoryChanges` handlers taking the buffer (`this` is the result of
-/// [`GET_INVENTORY_CHANGES`]): `SaveGame` (`004d4090`), `LoadGame`
-/// (`004d4160`) and `004d42f0`.
-pub(crate) const INVENTORY_CHANGES_SAVE_GAME: u32 = 0x004d_4090;
-pub(crate) const INVENTORY_CHANGES_LOAD_GAME: u32 = 0x004d_4160;
-pub(crate) const INVENTORY_CHANGES_FINISH: u32 = 0x004d_42f0;
-/// `00452370(this)`, the test the load handlers apply to a reference before
-/// the destruction stage.
-pub(crate) const REFR_HEALTH_GATE: u32 = 0x0045_2370;
-/// `ExtraDataList::GetObjectHealth` (`0041b6b0`, `float` in `ST0`),
-/// `BGSDestructibleObjectForm::GetDestructionForm(base)` (`00475400`,
-/// cdecl), `UpdateCurrentDamageStage(form; reference, flag)` (`00476f50`)
-/// and `TESObjectREFR::UpdateAddonNodeSounds(this, flag)` (`0057a3c0`).
-pub(crate) const EXTRA_GET_OBJECT_HEALTH: u32 = 0x0041_b6b0;
-pub(crate) const GET_DESTRUCTION_FORM: u32 = 0x0047_5400;
-pub(crate) const UPDATE_DAMAGE_STAGE: u32 = 0x0047_6f50;
-pub(crate) const UPDATE_ADDON_NODE_SOUNDS: u32 = 0x0057_a3c0;
-/// `TESHavokUtilities::Should3DRagDoll(reference, 3D)` (`0062c3c0`, cdecl).
-pub(crate) const SHOULD_3D_RAGDOLL: u32 = 0x0062_c3c0;
-/// `TESObjectCELL::AddActivatingRef(cell; reference)` (`005455c0`),
-/// `00545670(cell; reference)` and `TESObjectCELL::AttachReference3D(cell;
-/// reference, flag)` (`00548880`).
-pub(crate) const CELL_ADD_ACTIVATING_REF: u32 = 0x0054_55c0;
-pub(crate) const CELL_REFERENCE_STEP: u32 = 0x0054_5670;
-pub(crate) const CELL_ATTACH_REFERENCE_3D: u32 = 0x0054_8880;
-/// `TESObjectREFR::ClearAction(this, 4)` (`00572db0`), `00572d50(this, 4)`,
-/// `BGSOpenCloseForm::SnapHavokTo3D(reference)` (`0047b360`, cdecl) and the
-/// navmesh obstacle manager (`006c0720` returns it; `OnDoorClose`
-/// `006c0f10` and `006c0dc0` take the reference).
-pub(crate) const REFR_CLEAR_ACTION: u32 = 0x0057_2db0;
-pub(crate) const REFR_SET_ACTION: u32 = 0x0057_2d50;
-pub(crate) const SNAP_HAVOK_TO_3D: u32 = 0x0047_b360;
-pub(crate) const GET_OBSTACLE_MANAGER: u32 = 0x006c_0720;
-pub(crate) const OBSTACLE_ON_DOOR_CLOSE: u32 = 0x006c_0f10;
-pub(crate) const OBSTACLE_ON_DOOR_OPEN: u32 = 0x006c_0dc0;
-/// `0042ce10(BGSSaveLoadGame)`, `00437b90(reference)`, `00450ff0(cell)`,
-/// `TES::GetCellPriority(TES; cell, 0)` (`00458be0`) and
-/// `ModelLoader::QueueReference(loader; reference, priority, 1)`
-/// (`00444850`, loader at `011c3b3c`).
-pub(crate) const SAVE_LOAD_GAME_TEST: u32 = 0x0042_ce10;
-pub(crate) const REFR_3D_TEST: u32 = 0x0043_7b90;
-pub(crate) const CELL_PRIORITY_TEST: u32 = 0x0045_0ff0;
-pub(crate) const TES_GET_CELL_PRIORITY: u32 = 0x0045_8be0;
 pub(crate) const GLOBAL_MODEL_LOADER: u32 = 0x011c_3b3c;
-pub(crate) const MODEL_LOADER_QUEUE_REFERENCE: u32 = 0x0044_4850;
-/// `00549580(base)`, `TESWorldSpace::GetTerrainManager(world)` (`00586170`)
-/// and `BGSTerrainManager::HideTree(manager; reference, 1)` (`006fcfa0`).
-pub(crate) const BASE_FORM_TEST: u32 = 0x0054_9580;
-pub(crate) const WORLD_GET_TERRAIN_MANAGER: u32 = 0x0058_6170;
-pub(crate) const TERRAIN_HIDE_TREE: u32 = 0x006f_cfa0;
-/// `00517630(body)` is compared with 4 (the Xbox name of the counter it
-/// feeds, `iKeyFramedBoneCount`, suggests the keyframed motion type);
-/// `004d9fa0(node, 0)` is the step all three loading callbacks take first;
-/// `00437bd0(reference)` is the first of four tests `LoadHavokData` makes
-/// of an actor.
-pub(crate) const BODY_MOTION_KIND: u32 = 0x0051_7630;
-pub(crate) const RAGDOLL_NODE_STEP: u32 = 0x004d_9fa0;
-pub(crate) const REFR_STATE_TEST: u32 = 0x0043_7bd0;
 /// A `bhkRigidBody` virtual (`+0xe4`) that `fn_00563380` calls with 4 when
 /// bit 2 of a body's saved kind byte is set.
 pub(crate) const BODY_SLOT_SET_KIND: u32 = 0xe4;
-/// `0047ab40(reference, sequence)` (cdecl), the shadow-scene getter
-/// `00450b80(0)` and `ShadowSceneNode::AddObject(scene; object)`
-/// (`00b5eeb0`).
-pub(crate) const GENERIC_SEQUENCE_STEP: u32 = 0x0047_ab40;
-pub(crate) const SCENE_GETTER: u32 = 0x0045_0b80;
-pub(crate) const SCENE_ADD_OBJECT: u32 = 0x00b5_eeb0;
 /// The address of `LOADED_REF_DATA::m_spData3D` inside the loaded data, which
 /// `00559450` dereferences.
 pub(crate) const LOADED_DATA_3D_OFFSET: u32 = 0x14;

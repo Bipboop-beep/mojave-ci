@@ -283,7 +283,6 @@ const PACK_ANIM_GROUP: u32 = 0x005f_2370;
 const PICK_BEST_ANIMATION: u32 = 0x0049_5740;
 const ANIM_GROUP_GET_TYPE: u32 = 0x005f_2440;
 const IDLE_POINTER_CONSTRUCTOR: u32 = 0x0063_3c90;
-const WEAPON_FORM_PREPARE: u32 = 0x0052_3150;
 const WEAPON_FORM_STATE: u32 = 0x0052_5620;
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
 
@@ -977,7 +976,6 @@ fn equip_weapon(e: &mut Engine, actor: u32, animation: u32, equipped: u32, form:
 
 const RELOAD_GUARD: u32 = 0x011c_5cb4;
 const FIRST_PERSON: u32 = 0x004e_af60;
-const SET_SCALE_VALUE: u32 = 0x0056_7490;
 
 /// The process's 3D update flags (slot 0x478): the byte at +0x18c for `008d87e0`, false for
 /// `0047c850`.
@@ -1685,7 +1683,6 @@ fn point_length(e: &mut Engine, point: u32) -> f32 {
 const OBJECT_GROUP_TABLE: u32 = 0x0118_a838;
 const GROUP_LOADED: u32 = 0x0049_4710;
 const MODEL_LOADER: u32 = 0x011c_3b3c;
-const REPARENT_WEAPON: u32 = 0x0092_3960;
 
 // Typed from 00923020
 /// `MiddleHighProcess::UpdateReparentWeapon` (Xbox PDB; `thiscall(process, actor)`, the process's
@@ -1830,7 +1827,6 @@ const FLASH_REFERENCE: u32 = 0x1c;
 /// (`00716440`: the float at `011ac3a0`), the projectile's flash duration (`00507e10`) and the
 /// enable timer's reset (the float at `0101e2bc`).
 const SET_HIDDEN: u32 = 0x0045_0f90;
-const UPDATE_LIGHT: u32 = 0x009b_b8a0;
 const VATS_STATE: u32 = 0x011f_2250;
 const TIMER_RATE: u32 = 0x011a_c3a0;
 const ENABLE_TIMER_RESET: u32 = 0x0101_e2bc;
@@ -2398,9 +2394,7 @@ const FADE_REFERENCE: u32 = 0x3f0;
 const FADE_MOVE: u32 = 0x3f4;
 const FADE_PLAYER_SETTING: u32 = 0x011c_d7c8;
 const FADE_ACTOR_SETTING: u32 = 0x011c_dab8;
-const REFERENCE_ACTIVATE: u32 = 0x0057_3170;
 const DESIRED_PROCESS_LEVEL: u32 = 0x0093_34b0;
-const REFERENCE_DISABLE: u32 = 0x0057_4400;
 
 /// The fade's alpha (as a float field) and its store.
 fn alpha_at(e: &Engine, process: u32) -> f32 {

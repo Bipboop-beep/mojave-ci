@@ -8,73 +8,11 @@ const GET_3D_SLOT: u32 = 0x1d0;
 const POSITION_SLOT: u32 = 0x1f4;
 /// The double constant the update compares with (`01012060`, 0.0 in the exe).
 const ZERO_DOUBLE: u32 = 0x0101_2060;
-/// Callees of `MissileProjectile::UpdateProjectile`, by address (`thiscall`
-/// on the projectile unless said otherwise; stack words in brackets).
-const UPDATE_DETACHED_3D: u32 = 0x009b_abe0;
-const FIELD_110_GETTER: u32 = 0x0050_8070;
-const FIELD_D4_GETTER: u32 = 0x0097_9260;
-const END_FLIGHT: u32 = 0x009b_c8f0;
-/// `00444d00` [mask]: whether the word at +0xc8 has any bit of the mask.
-const FLAGS_C8_HAVE: u32 = 0x0044_4d00;
-/// `00460140` (on a collidable's holder) and `GetAVObjectForCollidable`
-/// (`004b5820`, `cdecl`).
-const HOLDER_COLLIDABLE: u32 = 0x0046_0140;
-const AV_OBJECT_FOR_COLLIDABLE: u32 = 0x004b_5820;
-/// `00461130` (on an `NiAVObject`): its `+0x68`; `0062c250` [out, other]
-/// on that: a 3x3 matrix product into `out`.
-const WORLD_ROTATE_ADDRESS: u32 = 0x0046_1130;
-const MATRIX_COMBINE: u32 = 0x0062_c250;
-/// `0043fa80` [matrix] on a node: sets its rotation.
-const NODE_SET_ROTATE: u32 = 0x0043_fa80;
-/// `Projectile::SetProjectileOrientation` (`009c6330`) [matrix].
-const SET_PROJECTILE_ORIENTATION: u32 = 0x009c_6330;
-/// `00440460` [out] on a node: its translation.
-const NODE_TRANSLATE: u32 = 0x0044_0460;
-/// `TESObjectREFR::SetLocationOnReference` (`00575830`) [point].
-const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
-/// `Projectile::Sync3DWithReference` (`009bf470`) [two flags].
-const SYNC_3D_WITH_REFERENCE: u32 = 0x009b_f470;
-/// `00508070`, `00979260` and `00885bd0`: the floats at +0x110, +0xd4 and
-/// +0xd8 (x87 `ST0`).
-const FIELD_D8_GETTER: u32 = 0x0088_5bd0;
-/// `008d8b80` (no stack words): an object the projectile aims at, or null
-/// (folded body; the engine map's name is another class's).
-const AIM_TARGET: u32 = 0x008d_8b80;
-/// `009c5f30` [out] on that object: a point into `out`, answers its address.
-const AIM_TARGET_POINT: u32 = 0x009c_5f30;
-/// `Projectile::AimAtPoint` (`009c6030`) [x, y, z].
-const AIM_AT_POINT: u32 = 0x009c_6030;
-/// `00439ef0` [out, other] on a point: `this - other` into `out`.
-const POINT_SUBTRACT: u32 = 0x0043_9ef0;
-/// `00457990` on a point: its length (x87).
-const POINT_LENGTH: u32 = 0x0045_7990;
-/// The settings `00403e20` (a float's address) and `00408d60` (a byte's
-/// address) read, the `Setting`s `fProjectileReorientTracerMin` (`011cff34`),
-/// `bProjectileDebug:Combat` (`011f20ec`), `fProjectileDebugDuration:Combat`
-/// (`011f210c`) and `fArrowAgeMax` (`011ce684`), by their initializers.
-/// `009bc8f0` is the call that ends the projectile.s flight (not
-/// checked further here).
-const SETTING_FLOAT: u32 = 0x0040_3e20;
-const SETTING_BOOL: u32 = 0x0040_8d60;
 const REORIENT_TRACER_MIN_SETTING: u32 = 0x011c_ff34;
 const PROJECTILE_DEBUG_SETTING: u32 = 0x011f_20ec;
 const DEBUG_DURATION_SETTING: u32 = 0x011f_210c;
 const ARROW_AGE_MAX_SETTING: u32 = 0x011c_e684;
-/// `009bf300` [time]: the projectile's movement step.
-const MOVE_STEP: u32 = 0x009b_f300;
-/// `00414430` [r, g, b, a] on a colour; `004b3890` (`cdecl`: from, colour,
-/// to, colour, 1): a debug line; `TES::AddTempDebugObject` (`00458e20`)
-/// [object, time] on the `TES` at `011dea10`.
-const COLOR_SET: u32 = 0x0041_4430;
-const MAKE_DEBUG_LINE: u32 = 0x004b_3890;
-const ADD_TEMP_DEBUG_OBJECT: u32 = 0x0045_8e20;
 const TES_SINGLETON: u32 = 0x011d_ea10;
-/// `00a68bf0` on the 3D node.
-const NODE_UPDATE: u32 = 0x00a6_8bf0;
-/// `004181e0` (the projectile's base form) and `009b88e0` on it (whether it
-/// spins); the spin rates `00812870`, `009b88a0`, `009b88c0` (x87) on it.
-const BASE_FORM: u32 = 0x0041_81e0;
-const BASE_SPINS: u32 = 0x009b_88e0;
 const SPIN_RATE_X: u32 = 0x0081_2870;
 const SPIN_RATE_Y: u32 = 0x009b_88a0;
 const SPIN_RATE_Z: u32 = 0x009b_88c0;
@@ -83,20 +21,8 @@ const SPIN_RATE_Z: u32 = 0x009b_88c0;
 const MAKE_X_ROTATION: u32 = 0x0052_4ac0;
 const MAKE_Y_ROTATION: u32 = 0x0043_f850;
 const MAKE_Z_ROTATION: u32 = 0x004a_0c90;
-/// `006a9540` on a node: the address of its local rotation (`+0x34`).
-const NODE_ROTATE_ADDRESS: u32 = 0x006a_9540;
-/// `NiMatrix3::operator*` (`0043f8d0`) [out, other].
-const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
-/// `0055d520`: the projectile's name; `005b5e40` (`cdecl`, variable) prints
-/// "---> Get3D() has failed in MissileProjectile::UpdateProjectile for
-/// projectile: %s!" (`0108fd78`) with level 0xb.
-const NAME: u32 = 0x0055_d520;
 const PRINT: u32 = 0x005b_5e40;
 const GET_3D_FAILED_FORMAT: u32 = 0x0108_fd78;
-/// `Projectile::CheckExplosion` (`009c3190`) [time].
-const CHECK_EXPLOSION: u32 = 0x009c_3190;
-/// `00450f90` [1] on the 3D node.
-const NODE_DETACH: u32 = 0x0045_0f90;
 
 /// The projectile's 3D node (vtable `+0x1d0`).
 fn node_3d(e: &mut Engine, this: Ptr) -> u32 {

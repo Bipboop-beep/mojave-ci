@@ -83,8 +83,6 @@ const SUB_SEGMENTS: u32 = 0x011a_e61c;
 const COLOUR: u32 = 0x011a_9be0;
 
 const POINT: u32 = 0x011f_426c;
-
-const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 fn segment(e: &Engine, this: Ptr<BoltShaderProperty>, index: i32) -> u32 {
     e.get(this, BoltShaderProperty::pSegmentData)
         .wrapping_add((u32::from_ne_bytes(index.to_ne_bytes())).wrapping_mul(0x10))

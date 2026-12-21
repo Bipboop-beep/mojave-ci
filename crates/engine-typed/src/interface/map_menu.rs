@@ -48,14 +48,9 @@ use engine_core::x87::x87_step;
 const TRAIT_ID: i32 = 0xfaa;
 /// The container's trait `007a5a30` sets.
 const TRAIT_FA3: i32 = 0xfa3;
-/// `Tile::SetIntegerValue`-style setter (`00715c60`, thiscall: trait, count) `Filter` gives the
-/// container's `"_num_filtered"` with.
-const TILE_SET_COUNT: u32 = 0x0071_5c60;
 /// `"_current_value"` (the scroll bar's) and `"_SetInCode"`.
 const CURRENT_VALUE_TEXT: u32 = 0x0107_02d8;
 const SET_IN_CODE_TEXT: u32 = 0x0107_0250;
-/// `InterfaceManager::SetCurrentFocusTarget` (thiscall: tile, trait, word) and the trait it takes.
-const SET_FOCUS_TARGET: u32 = 0x0071_5860;
 const TRAIT_FOCUS: u32 = 0xfc3;
 /// The manager's state test the restore leaves early on (cdecl, `AL`).
 const MANAGER_STATE_TEST: u32 = 0x004b_71d0;

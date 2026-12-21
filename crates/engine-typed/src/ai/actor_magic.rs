@@ -120,8 +120,6 @@ const TYPE_ACTOR: u32 = 0x0118_46d4;
 const DRINK_POTION: u32 = 0x008c_1f80;
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
 const HUD_MESSAGE: u32 = 0x0070_52f0;
-const ADD_EAT_DRINK_ITEM: u32 = 0x0095_d0b0;
-const FIRST_NODE: u32 = 0x0071_7e50;
 
 /// A double constant of the exe (a memory operand of an x87 instruction).
 fn double_at(e: &Engine, at: u32) -> f64 {

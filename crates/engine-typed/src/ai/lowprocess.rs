@@ -27,14 +27,6 @@ const ACQUIRE_OBJECT: u32 = 0x64;
 /// Vtable slot `+0x12c`, `SetTarget` (Xbox PDB name; PC slot used by this copy).
 const SET_TARGET_SLOT: u32 = 0x12c;
 
-/// `007b3fa0` (`thiscall`, `RET 4`): a scalar deleting destructor whose destructor is empty
-/// (identical-code folding: many classes share the body); frees the object when bit 0 of
-/// its argument is set.
-const DELETE_EMPTY_DESTRUCTOR: u32 = 0x007b_3fa0;
-/// `00905330` (`thiscall`, `RET 4`): removes from a `BSSimpleList` the item held in the word
-/// its argument points to.
-const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
-
 /// `pGenericLocation` (Xbox PDB), `+0x44`.
 const GENERIC_LOCATION: u32 = 0x44;
 /// `ObjectList` (Xbox PDB `BSSimpleList<ObjectstoAcquire *>`), `+0x5c`.
@@ -49,23 +41,7 @@ const SET_LOCATION_FOR_PACKAGE_SLOT: u32 = 0x90;
 const GET_CURRENT_PACKAGE_SLOT: u32 = 0x22c;
 /// `+0x284` `SetProcedureIndexRunning` (index).
 const SET_PROCEDURE_INDEX_RUNNING_SLOT: u32 = 0x284;
-/// `Calendar::GetHour` (engine map, `00867da0`, ST0) on the calendar
-/// singleton `011de7b8`.
-const CALENDAR_GET_HOUR: u32 = 0x0086_7da0;
 const CALENDAR: u32 = 0x011d_e7b8;
-/// `0041ca90` (`thiscall` on a package, plain `RET`): its procedure type.
-const PACKAGE_GET_TYPE: u32 = 0x0041_ca90;
-/// `__RTDynamicCast` (`00ec43fb`, `cdecl`, 5 words) and the type
-/// descriptors `Update_ov2` casts between (`MobileObject` to `Actor`).
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
-/// `0055b980` (`thiscall`, plain `RET`): read by `SetLocationForPackage`
-/// and `ChangePackage` (its value is only stored or tested).
-const GET_0055B980: u32 = 0x0055_b980;
-/// `_ftol2` (`00ec62c0`): ST0 to an integer.
-const FTOL: u32 = 0x00ec_62c0;
-/// `005d43c0` (`thiscall` on a reference, plain `RET`): its extra data list
-/// (by its use with `ExtraDataList::GetScriptLocals`).
-const REFERENCE_GET_EXTRA_LIST: u32 = 0x005d_43c0;
 /// `+0x118` `SetCurrentActionComplete` (flag).
 const SET_CURRENT_ACTION_COMPLETE_SLOT: u32 = 0x118;
 /// `+0x230` `SetCurrentPackage` (package, actor).
@@ -88,17 +64,6 @@ const SET_PACKAGE_DONE_ONCE_SLOT: u32 = 0x5a8;
 /// with -1.0 (`01012054`).
 const PACKAGE_SLOT_13C: u32 = 0x13c;
 const MINUS_ONE: u32 = 0x0101_2054;
-/// `0067efd0` (`thiscall` on a package, plain `RET`): tested by
-/// `ProcessUseItemAt`.
-const PACKAGE_TEST_0067EFD0: u32 = 0x0067_efd0;
-/// `PackageTarget::GetTargReference` (engine map, `00680020`).
-const PACKAGE_TARGET_GET_REFERENCE: u32 = 0x0068_0020;
-/// `TESObjectREFR::GetDistanceFromReference` (engine map, `005723b0`,
-/// `RET 0xc`; ST0).
-const REFERENCE_GET_DISTANCE: u32 = 0x0057_23b0;
-/// `009611e0` (`thiscall` on a package, plain `RET`): its type (the word
-/// at `+0x18`).
-const PACKAGE_GET_PROCEDURE_TYPE: u32 = 0x0096_11e0;
 /// The per-type procedure lists (`011a3ff0`, a pointer per type to an array
 /// of procedure numbers) and the number `AddToProcedureIndexRunning` treats
 /// as the end of the package (0x36).
@@ -107,50 +72,21 @@ const PROCEDURE_DONE: u32 = 0x36;
 /// `Script::SetActionFlag` (engine map, `005ac750`, `cdecl`, three words:
 /// the package, the actor's extra data list, 0x400).
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
-/// `PackageLocation::GetLocType` (engine map, `00678ca0`).
-const PACKAGE_LOCATION_GET_TYPE: u32 = 0x0067_8ca0;
-/// `00430830` (`thiscall` on the actor, plain `RET`): the object whose
-/// `float` at `+8` is the start location's angle argument.
-const ACTOR_GET_00430830: u32 = 0x0043_0830;
 /// The actor's vtable slot `+0x1f4` (`Actor::GetLocationOnReference` in the
 /// `Character` table) and its combat controller getter `+0x428` (`008a02d0`).
 const ACTOR_GET_LOCATION_SLOT: u32 = 0x1f4;
-/// `008d6f30` (`thiscall`, plain `RET`) and `TESObjectREFR::GetWorldSpace`
-/// (`00575d70`).
-const ACTOR_GET_008D6F30: u32 = 0x008d_6f30;
-const REFERENCE_GET_WORLD_SPACE: u32 = 0x0057_5d70;
-/// `TESObjectREFR::SetPackageStartLocation` (engine map, `0056ae10`, `RET
-/// 0x10`).
-const REFERENCE_SET_PACKAGE_START_LOCATION: u32 = 0x0056_ae10;
 
 /// The actor's vtable slot `+0x22c` (`008844f0` in the `Character` table,
 /// one word; its `AL` tested), slot `+0x214` (`008d8800`, no words; its
 /// `EAX` tested) and slot `+0x418` (`008a75a0`, no words).
 const ACTOR_SLOT_22C: u32 = 0x22c;
-const FORM_GET_TYPE: u32 = 0x0040_1170;
-/// `00425fd0` (`thiscall`, plain `RET`): tested on `008d6f30`'s object.
-const TEST_00425FD0: u32 = 0x0042_5fd0;
-/// `008d0430` (`thiscall` on the process, plain `RET`; the
-/// `GetInstanceDataThatIsRunning` slot's function): the running package's
-/// instance data.
-const PROCESS_GET_INSTANCE_DATA: u32 = 0x008d_0430;
 /// `0.0` (`double`).
 const ZERO: u32 = 0x0101_2060;
-/// `PatrolActorPackageData::GetCurrentReference` (engine map, `009f3390`)
-/// and `SetNextReferenceForPatrol` (`009f2ea0`, `RET 4`).
-const PATROL_GET_CURRENT_REFERENCE: u32 = 0x009f_3390;
-/// `TESPackage::SetNeverRun` (engine map, `00674e70`, `RET 8`).
-const PACKAGE_SET_NEVER_RUN: u32 = 0x0067_4e70;
 
 /// The player (`011dea3c`, `PlayerCharacter*`) and
 /// `PlayerCharacter::IsSleepingorResting` (engine map, `0094df60`).
 const PLAYER: u32 = 0x011d_ea3c;
-const PLAYER_IS_SLEEPING_OR_RESTING: u32 = 0x0094_df60;
 const ANGLED_FORM: u32 = 0x011c_a248;
-/// `008b3b90` and `Actor::IsPathingComplete` (`008b3bb0`): `thiscall` on
-/// the actor, plain `RET`.
-const ACTOR_TEST_008B3B90: u32 = 0x008b_3b90;
-const ACTOR_IS_PATHING_COMPLETE: u32 = 0x008b_3bb0;
 
 /// More process vtable slots (Xbox PDB `BaseProcess` names).
 /// `+0x11c` `GetCurrentActionComplete`, `+0x234` `ClearCurrentPackage`,
@@ -159,64 +95,23 @@ const GET_CURRENT_ACTION_COMPLETE_SLOT: u32 = 0x11c;
 const CLEAR_CURRENT_PACKAGE_SLOT: u32 = 0x234;
 const CLEAR_CURRENT_DATA_SLOT: u32 = 0x524;
 const ACTOR_SLOT_100: u32 = 0x100;
-/// `TESPackage::GetIsCreated` (engine map, `00674d40`).
-const PACKAGE_GET_IS_CREATED: u32 = 0x0067_4d40;
 
 /// More process vtable slots (Xbox PDB `BaseProcess` names; `+0x7f8` is
 /// PC-only, `LowProcess::ProcessGuardStartTravelToLocation` in the
 /// `LowProcess` table).
 const CHECK_FOR_NEW_PACKAGE_SLOT: u32 = 0x24;
 const GET_RUN_ONCE_PACKAGE_SLOT: u32 = 0x20c;
-/// `008a6290` (`thiscall` on a package, plain `RET`): bit 0x10000 of its
-/// flags word at `+0x1c`.
-const PACKAGE_TEST_008A6290: u32 = 0x008a_6290;
-/// `00962720` (`thiscall` on the player, `RET 4`: the actor) and
-/// `00962620` (on the player, plain `RET`): tested by `ProcessFollow`.
-const PLAYER_TEST_00962720: u32 = 0x0096_2720;
-const PLAYER_COUNT_00962620: u32 = 0x0096_2620;
-/// `0043d4d0` (`thiscall`, plain `RET`) on the object at `011cdad0`: the
-/// address of its value (`+4`; a shared zero word when the object is null).
-const SETTING_VALUE_0043D4D0: u32 = 0x0043_d4d0;
 const FOLLOW_LIMIT_SETTING: u32 = 0x011c_dad0;
-/// `00674f30` (`thiscall` on a package, `RET 4`).
-const PACKAGE_SET_00674F30: u32 = 0x0067_4f30;
-/// `Actor::SetPathfindingGoal_ov2` (engine map, `008b3690`, `RET 0x14`) and
-/// `_ov3` (`008b36f0`, `RET 0xc`).
-const ACTOR_SET_PATHFINDING_GOAL_TO_LOCATION: u32 = 0x008b_3690;
-const EXTRA_GET_REFERENCE_POINTER: u32 = 0x0041_c8d0;
 
 /// `+0x280` `GetProcedureIndexRunning` (Xbox PDB `BaseProcess` name).
 const GET_PROCEDURE_INDEX_RUNNING_SLOT: u32 = 0x280;
-/// `00672dd0` (`thiscall` on a package, plain `RET`): its second location.
-const PACKAGE_GET_SECOND_LOCATION: u32 = 0x0067_2dd0;
-/// `00569b80` (`thiscall` on the actor, plain `RET`): its location for a
-/// package location of type 6.
-const ACTOR_GET_00569B80: u32 = 0x0056_9b80;
 const FORM_TYPE_FOR_LOCATION: u32 = 0x8c;
-/// `TESPackage::GetAcquireRadius` (engine map, `006728a0`, `RET 8`: actor,
-/// the address of a `float`; its `AL`).
-const PACKAGE_GET_ACQUIRE_RADIUS: u32 = 0x0067_28a0;
-/// `00403e20` (`thiscall`, plain `RET`) on the setting at `011cdebc`: the
-/// address of its `float` value (the radius without an acquire radius).
-const SETTING_VALUE_00403E20: u32 = 0x0040_3e20;
 const ACQUIRE_RADIUS_SETTING: u32 = 0x011c_debc;
 /// The data handler (`011c3f2c`) and
 /// `TESDataHandler::EnumReferencesCloseToPoint` (engine map, `0046f280`,
 /// `RET 0x1c`) with the callback `0090e660` (this unit) that fills
 /// `TempLocList`.
 const DATA_HANDLER: u32 = 0x011c_3f2c;
-const ENUM_REFERENCES_CLOSE_TO_POINT: u32 = 0x0046_f280;
-/// `005ae3d0` (`thiscall` on a list, `RET 4`: the address of the item):
-/// adds an item.
-const LIST_ADD_ITEM: u32 = 0x005a_e3d0;
-/// `TESPackage::GetLocationCell` / `GetLocationWorld` (engine map,
-/// `00675c20`, `00675a50`, `RET 4`: the actor) and `GetLocationCoord`
-/// (`00675de0`, `RET 8`: the address of a result point, the actor).
-const PACKAGE_GET_LOCATION_CELL: u32 = 0x0067_5c20;
-const PACKAGE_GET_LOCATION_WORLD: u32 = 0x0067_5a50;
-const PACKAGE_GET_LOCATION_COORD: u32 = 0x0067_5de0;
-/// `TESPackage::IsInterruptPackage` (engine map, `00678610`).
-const PACKAGE_IS_INTERRUPT: u32 = 0x0067_8610;
 
 /// The procedure number the running package is at: its type's procedure
 /// list (`011a3ff0`) at the running procedure index (vtable `+0x280`).
@@ -247,36 +142,11 @@ fn copy_point(e: &mut Engine, to: u32, from: u32) {
 const PROCESS_ESCORT_SLOT: u32 = 0x7b4;
 const PROCESS_ACTIVATE_SLOT: u32 = 0x7c8;
 const EVALUATE_ORDER_ACQUIRE_LIST_SLOT: u32 = 0x818;
-/// `TESPackage::GetInitialTargetCount` (engine map, `00672930`).
-const PACKAGE_GET_INITIAL_TARGET_COUNT: u32 = 0x0067_2930;
-/// `MobileObject::GetCurrentProcessType` (engine map, `00931850`).
-const MOBILE_GET_PROCESS_TYPE: u32 = 0x0093_1850;
-/// `PackageTarget::GetTargType` / `GetTargObject` / `GetTargObjectType`
-/// (engine map, `00519b00`, `00680050`, `00680080`).
-const PACKAGE_TARGET_GET_TYPE: u32 = 0x0051_9b00;
-const PACKAGE_TARGET_GET_OBJECT: u32 = 0x0068_0050;
-const PACKAGE_TARGET_GET_OBJECT_TYPE: u32 = 0x0068_0080;
-/// `TESPackage::IsTargetAnActor` (engine map, `00678ec0`, `RET 4`) and
-/// `006780e0` (`RET 8`: actor, 0).
-const PACKAGE_IS_TARGET_AN_ACTOR: u32 = 0x0067_8ec0;
-const PACKAGE_GET_ACTOR_TARGET: u32 = 0x0067_80e0;
-/// `PatrolActorPackageData::GetInitialReferenceForSetup` (engine map,
-/// `009f2d40`, `cdecl`: actor, package).
-const PATROL_INITIAL_REFERENCE: u32 = 0x009f_2d40;
 /// `pTargetFormList` (Xbox PDB) +0x4c, `sFormListNumb` +0x50,
 /// `pObjecttoAcquire` +0x84, `pFactiontoAquire` +0x90.
 const TARGET_FORM_LIST: u32 = 0x4c;
 const FORM_LIST_NUMBER: u32 = 0x50;
 const FACTION_TO_ACQUIRE: u32 = 0x90;
-/// `00500940` (`thiscall` on a form list, plain `RET`): its list (`+0x18`).
-const FORM_LIST_GET_LIST: u32 = 0x0050_0940;
-/// `TESPackage::GetPackageSearchLocation`, `GetSearchLocationRadius`,
-/// `GetSearchLocationCell`, `GetSearchLocationCoord` (engine map,
-/// `00672f20`, `006758a0`, `006757e0`, `00675830`).
-const PACKAGE_GET_SEARCH_LOCATION: u32 = 0x0067_2f20;
-const PACKAGE_GET_SEARCH_RADIUS: u32 = 0x0067_58a0;
-const PACKAGE_GET_SEARCH_CELL: u32 = 0x0067_57e0;
-const PACKAGE_GET_SEARCH_COORD: u32 = 0x0067_5830;
 /// `FLT_MAX` (`float`, `01016970`): the search radius in cells where
 /// `00425fd0` holds.
 const SEARCH_RADIUS_MAX: u32 = 0x0101_6970;
@@ -288,9 +158,7 @@ const COLLECT_TARGET_CALLBACK: u32 = 0x0090_dd80;
 /// (`011e0e80`) and `ProcessLists::GetActorRefInHigh` (`00970a20`, `RET 8`).
 const FORM_TYPE: u32 = 0x0118_3028;
 const NPC_TYPE: u32 = 0x0118_3a1c;
-const REFERENCE_GET_OWNER: u32 = 0x0056_7790;
 const PROCESS_LISTS: u32 = 0x011e_0e80;
-const PROCESS_LISTS_ACTOR_IN_HIGH: u32 = 0x0097_0a20;
 
 /// The reference pointer of a reference's extra data (`0041c8d0`), taking
 /// its place when `00440d80` holds for the reference and it has one.
@@ -993,42 +861,11 @@ const PROCESS_GUARD_SLOT: u32 = 0x7f4;
 const ACTOR_SLOT_26C: u32 = 0x26c;
 const ACTOR_SLOT_28C: u32 = 0x28c;
 const ACTOR_SLOT_2C8: u32 = 0x2c8;
-/// `00401000` (`cdecl`, one word): allocates; `0096a2d0` (`thiscall`,
-/// plain `RET`) constructs the 8-byte package list `GetMissedPacks` fills;
-/// `00470470` empties it and `004702f0` (`RET 4`, flag 1) deletes it.
-const ALLOCATE: u32 = 0x0040_1000;
-/// `Actor::UnlockLockDoorsProcedure` (engine map, `008a6a40`).
-const ACTOR_UNLOCK_LOCK_DOORS: u32 = 0x008a_6a40;
-/// `TESPackage::GetOncePerDay` (`00670f90`), `00670ef0`, `00670f10`,
-/// `00670ed0` and `005394a0` (package flag tests; their `AL`),
-/// `TESPackage::IsScriptPackage` (`00674dd0`), `008b1ff0` (`thiscall` on a
-/// package; its `AL`).
-const PACKAGE_GET_ONCE_PER_DAY: u32 = 0x0067_0f90;
-const PACKAGE_TEST_00670EF0: u32 = 0x0067_0ef0;
-const PACKAGE_TEST_00670F10: u32 = 0x0067_0f10;
-const PACKAGE_TEST_00670ED0: u32 = 0x0067_0ed0;
-const PACKAGE_TEST_005394A0: u32 = 0x0053_94a0;
-const PACKAGE_IS_SCRIPT: u32 = 0x0067_4dd0;
-const PACKAGE_TEST_008B1FF0: u32 = 0x008b_1ff0;
-/// `Calendar::GetDay` (engine map, `00867d60`; its `AL`).
-const CALENDAR_GET_DAY: u32 = 0x0086_7d60;
 /// `5000.0` (`01030020`, a `float`): the door search radius; and the door
 /// callbacks `0090d480` (lock) and `0090d570` (unlock) of this unit.
 const DOOR_SEARCH_RADIUS: u32 = 0x0103_0020;
 const LOCK_DOORS_CALLBACK: u32 = 0x0090_d480;
 const UNLOCK_DOORS_CALLBACK: u32 = 0x0090_d570;
-/// `Actor::IsAlarmed` (engine map, `008a61b0`), `00493bb0` (`thiscall` on
-/// the actor; its `AL`), `Actor::EndInterruptPackage` (`00881680`, `RET 4`)
-/// and `008840f0` (`thiscall` on a package; its `AL`).
-const ACTOR_IS_ALARMED: u32 = 0x008a_61b0;
-const ACTOR_TEST_00493BB0: u32 = 0x0049_3bb0;
-const ACTOR_END_INTERRUPT_PACKAGE: u32 = 0x0088_1680;
-const PACKAGE_TEST_008840F0: u32 = 0x0088_40f0;
-/// `0041d8a0` (`thiscall` on a package, plain `RET`): its schedule
-/// (`+0x38`), whose hour byte `0086a460` reads (signed; -1 for any hour)
-/// and whose duration is the word at `+4` (`00726070`).
-const PACKAGE_GET_SCHEDULE: u32 = 0x0041_d8a0;
-const SCHEDULE_GET_HOUR: u32 = 0x0086_a460;
 /// `00621b00` (`thiscall` on the `ActorPackage`; ST0): the `float` at
 /// `+0x10` (its start hour by its use).
 const ACTOR_PACKAGE_GET_START_HOUR: u32 = 0x0062_1b00;
@@ -1737,33 +1574,12 @@ const ACTOR_SLOT_274: u32 = 0x274;
 const ACTOR_STOP_COMBAT_SLOT: u32 = 0x434;
 const ACTOR_SLOT_16C: u32 = 0x16c;
 const ACTOR_SET_ANGLE_SLOT: u32 = 0x2c4;
-/// `00483710` (`thiscall`, plain `RET`): an empty function.
-const EMPTY_00483710: u32 = 0x0048_3710;
 /// The object `Update` calls the empty `00483710` on at its start
 /// and end.
 const UPDATE_MARKER: u32 = 0x011e_0361;
-/// `008a8f60` (`thiscall` on the actor, plain `RET`): run after a new
-/// package.
-const ACTOR_AFTER_CHECK_008A8F60: u32 = 0x008a_8f60;
-/// `00670f40` / `00670f60` (`thiscall` on a package; their `AL`): its
-/// lock / unlock door flags at a location.
-const PACKAGE_TEST_00670F40: u32 = 0x0067_0f40;
-const PACKAGE_TEST_00670F60: u32 = 0x0067_0f60;
-/// `Actor::IsWaitingOnPath` (engine map, `008b3bf0`).
-const ACTOR_IS_WAITING_ON_PATH: u32 = 0x008b_3bf0;
 /// `bSkippedTimeStampForPathing` (Xbox PDB) +0xb0.
 const SKIPPED_TIME_STAMP: u32 = 0xb0;
-/// The debug messages for the console target: `Interface::GetTargetREFR`
-/// (`00703180`), the procedure-type name table (`0119bcb0`) through
-/// `00464f30` (`cdecl`, two words), the reference's name (`0055d520`),
-/// `sprintf` (`00ec623a`) into a stack buffer, and the console print
-/// `00703c00` (`cdecl`); the formats "%s is sleeping with %s"
-/// (`01088f2c`), "%s is eating with %s" (`01088f14`) and "%s is done with
-/// %s" (`01088f00`).
-const INTERFACE_GET_TARGET: u32 = 0x0070_3180;
 const PROCEDURE_TYPE_NAMES: u32 = 0x0119_bcb0;
-const NAME_00464F30: u32 = 0x0046_4f30;
-const REFERENCE_GET_NAME: u32 = 0x0055_d520;
 const SPRINTF: u32 = 0x00ec_623a;
 const CONSOLE_PRINT: u32 = 0x0070_3c00;
 const SLEEPING_FORMAT: u32 = 0x0108_8f2c;
@@ -2669,9 +2485,6 @@ const SAVE_DEBUG_PRINT: u32 = 0x005b_5e40;
 const ACQUIRE_REFERENCE: u32 = 0x0;
 const ACQUIRE_FORM: u32 = 0x4;
 const ACQUIRE_STATE: u32 = 0x18;
-const ITEM_DELETE: u32 = 0x0044_59e0;
-const REFERENCE_HAS_CONTAINER: u32 = 0x0055_d310;
-const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 /// The `ObjectstoAcquire` entry's count (`+0xc`) and extra list (`+0x14`).
 const ACQUIRE_COUNT: u32 = 0xc;
 
@@ -2695,14 +2508,6 @@ fn new_acquire_entry(e: &mut Engine) -> u32 {
         0
     }
 }
-
-/// The inventory changes' item count (`004c8fd0`, one stack word) and the item at an index
-/// (`004c94f0`, one stack word), the weapon tests `006450c0` (`combatformulas.cpp`) and
-/// `004c0c30` (`inventorychanges.cpp`) (unnamed; `thiscall`).
-const CHANGES_ITEM_COUNT: u32 = 0x004c_8fd0;
-const CHANGES_ITEM_AT: u32 = 0x004c_94f0;
-const WEAPON_TEST_006450C0: u32 = 0x0064_50c0;
-const WEAPON_TEST_004C0C30: u32 = 0x004c_0c30;
 /// `__RTDynamicCast`'s type descriptors of `TESObjectARMO` (`01183a34`), `TESObjectWEAP`
 /// (`01183998`), `TESAmmo` (`011840c4`) and `TESObjectCLOT` (`01186fcc`).
 const ARMOR_DESCRIPTOR: u32 = 0x0118_3a34;

@@ -20,8 +20,6 @@ const VSLOT_GET_WORLD: u32 = 0x94;
 
 const CLASS_RTTI: u32 = 0x0126_8230;
 
-const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
-
 // Typed from 00c9efa0
 pub fn bhk_simple_shape_phantom_create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
     let scope = enter_scope(e);

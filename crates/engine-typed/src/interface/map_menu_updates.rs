@@ -120,11 +120,6 @@ const HALF_FLOAT: u32 = 0x0101_6248;
 /// The two floats `DoClick` reads through `00403e20` for the tab burst.
 const BURST_SETTING_A: u32 = 0x011d_b37c;
 const BURST_SETTING_B: u32 = 0x011d_b458;
-
-/// `Interface::IsTopMenuID` (engine map), cdecl (menu id): `AL`.
-const IS_TOP_MENU_ID: u32 = 0x0070_2450;
-/// `Interface::GetPipboy` (engine map), cdecl: an object.
-const GET_PIPBOY: u32 = 0x0070_5990;
 /// `Tile::Value::CalculateValue` (engine map), thiscall (word), `RET 4`.
 const VALUE_CALCULATE: u32 = 0x00a0_9410;
 /// Cdecl (buffer, size, format, ...): formats into a character buffer.
@@ -138,14 +133,8 @@ const AUDIO_SOUND_BY_ID: u32 = 0x00ad_73b0;
 /// `BSAudio::GetSoundHandleByFilename` (engine map), thiscall (result, name,
 /// flags, word), `RET 0x10`.
 const AUDIO_SOUND_BY_FILENAME: u32 = 0x00ad_7480;
-/// `BSAudio::EnterDialogue` (engine map), thiscall.
-const AUDIO_ENTER_DIALOGUE: u32 = 0x00ad_85a0;
 /// `BSSoundHandle::SetVolume` (engine map), thiscall (float), `RET 4`.
 const SOUND_SET_VOLUME: u32 = 0x00ad_89e0;
-/// Thiscall on a note (word), `RET 4` (`bgsnote.cpp`).
-const NOTE_SET_READ_005E9300: u32 = 0x005e_9300;
-/// `Interface::PlayMenuSound` (engine map), cdecl (sound).
-const PLAY_MENU_SOUND: u32 = 0x0070_6f30;
 /// The radio list filter callback the code passes (`0079be80`).
 const RADIO_FILTER_CALLBACK: u32 = 0x0079_be80;
 const NOTE_FILTER_CALLBACK: u32 = 0x0079_b390;
@@ -157,12 +146,8 @@ const SHOW_MESSAGE_BOX: u32 = 0x0070_3e80;
 /// fast travel one).
 const SET_PLAYER_MARKER_CALLBACK: u32 = 0x0079_8840;
 const FAST_TRAVEL_CALLBACK: u32 = 0x0079_8710;
-/// Thiscall on the player: `AL` (`playercharacter.cpp`).
-const PLAYER_FLAG_0093D660: u32 = 0x0093_d660;
 /// Cdecl (text, word, word, word, float, word) (`interface.cpp`).
 const SHOW_MESSAGE_007052F0: u32 = 0x0070_52f0;
-/// Cdecl: `AL` (`interface.cpp`).
-const FLAG_00709D40: u32 = 0x0070_9d40;
 
 /// The tile pointer `index` of the menu at `menu` (`pTiles`, +0x28).
 pub(crate) fn map_tile(e: &Engine, menu: u32, index: u32) -> u32 {
@@ -2070,12 +2055,6 @@ const ZOOM_STEP_FLOAT: u32 = 0x0101_8204;
 /// and the setting whose float (`00403e20`) is the repeat delay.
 const SCROLL_TIME_011DA404: u32 = 0x011d_a404;
 const SCROLL_DELAY_SETTING: u32 = 0x011d_8b88;
-/// `InterfaceManager::PlayMenuSound` (engine map), cdecl (sound).
-const INTERFACE_PLAY_MENU_SOUND: u32 = 0x0071_7280;
-/// `Interface::SetInventoryMenuVisible` (cdecl, three words) and
-/// `Interface::SetStatsMenuVisible` (cdecl, two words) (engine map).
-const SET_INVENTORY_MENU_VISIBLE: u32 = 0x0070_48f0;
-const SET_STATS_MENU_VISIBLE: u32 = 0x0070_4c10;
 
 /// `FILD`, `FSTP float [ESP]`, `00408820`: whether the result is above
 /// `limit` or unordered (`FCOMP; TEST AH,0x41; JP` taken).
@@ -2582,10 +2561,6 @@ pub fn map_menu_do_gamepad(
 /// The `double` 128.0 (`0102e430`) the challenge sort compares the text
 /// alpha with (besides `FULL_ALPHA_DOUBLE`).
 const HALF_ALPHA_DOUBLE: u32 = 0x0102_e430;
-/// Thiscall on a radio station: its name (`0055d520`).
-const STATION_NAME_0055D520: u32 = 0x0055_d520;
-/// Thiscall on a tile (text), `RET 4` (`00707e10`).
-const TILE_TEXT_SETTER_00707E10: u32 = 0x0070_7e10;
 /// `PathingLocation::PathingLocation_ov3` (engine map), thiscall
 /// (reference), `RET 4`.
 const PATHING_LOCATION_OF_REFERENCE: u32 = 0x006d_cd70;

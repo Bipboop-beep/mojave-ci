@@ -46,7 +46,6 @@ const EDITOR_WARNING: u32 = 0x005b_5e40;
 const TEXT_NO_LIGHT: u32 = 0x0107_a328;
 /// `255.0` (`float`, `01023cd8`).
 const COLOR_SCALE: u32 = 0x0102_3cd8;
-const LIGHT_SET_TRANSLATE: u32 = 0x004b_c1f0;
 /// The player (`011dea3c`) and the player's node getter `00950bb0` (`thiscall`, `RET 4`).
 const PLAYER: u32 = 0x011d_ea3c;
 

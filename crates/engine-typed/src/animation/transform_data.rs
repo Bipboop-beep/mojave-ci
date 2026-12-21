@@ -82,7 +82,6 @@ const BINARY_WRITE: u32 = 0xc;
 /// `NiGetViewerString` (`cdecl`, the text) and its `(name, unsigned short)` overload, and the
 /// viewer-string array's grow (`thiscall`, the new size) and set (`thiscall`, (index, &text)).
 const NI_GET_VIEWER_STRING_USHORT: u32 = 0x00a7_d490;
-const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// The viewer-string names `"m_usNumRotKeys"` (`01099164`), `"m_usNumPosKeys"` (`01099154`) and
 /// `"m_usNumScaleKeys"` (`01099140`).

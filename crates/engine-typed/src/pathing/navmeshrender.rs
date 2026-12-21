@@ -105,7 +105,6 @@ const NI_POINT3_CONSTRUCT: u32 = 0x0068_15c0;
 const NI_COLOR_A_DEFAULT_CONSTRUCT: u32 = 0x004a_7800;
 /// `NiColorA(r, g, b, a)`.
 const NI_COLOR_A_CONSTRUCT: u32 = 0x0041_4430;
-const NI_MATERIAL_SET_AMBIENT: u32 = 0x004b_c450;
 /// The slot of `NiNode::AttachChild(child, firstAvailable)` and of `DetachChild(child)`.
 const SLOT_ATTACH_CHILD: u32 = 0xdc;
 const SLOT_DETACH_CHILD: u32 = 0xe8;

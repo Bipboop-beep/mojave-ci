@@ -210,13 +210,6 @@ layout! {
         0x459 bIsDoingSayTo: u8,
     }
 }
-
-/// `HighProcess` constructor callees.
-/// The base constructor (`MiddleHighProcess`, `00913fe0`), the list
-/// constructor `BSSimpleList::BSSimpleList` (`0096a2d0`, returns its
-/// object), `operator new(size)` (`00401000`) and `NiPoint3`'s default
-/// constructor (`006815c0`).
-const BASE_CONSTRUCTOR: u32 = 0x0091_3fe0;
 /// `__ehvec_ctor(array, element size, count, constructor, destructor)`
 /// (`00ec782f`, cdecl).
 const VECTOR_CONSTRUCT: u32 = 0x00ec_782f;

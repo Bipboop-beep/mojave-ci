@@ -70,15 +70,9 @@ const MODE_ACTOR: u32 = 0x011f_21cc;
 const VIEW_RAY_FLAG: u32 = 0x011e_07b8;
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 const TES: u32 = 0x011d_ea10;
-
-const LISTS: u32 = 0x0071_7e50;
 const COUNT: u32 = 0x005b_e5c0;
 const PROCESS_TYPE: u32 = 0x0093_1850;
-const PICK_DATA_NEW: u32 = 0x004a_3c20;
-const Z_ROTATION: u32 = 0x004a_0c90;
 const LOOKING: u32 = 0x0093_1d70;
-const PICK_FROM: u32 = 0x004a_3da0;
-const PICK_TO: u32 = 0x004a_3eb0;
 const LAYER_OF: u32 = 0x0093_1ed0;
 const REFERENCE_FOR_3D: u32 = 0x0056_f930;
 const ASSIGN: u32 = 0x0066_b0d0;

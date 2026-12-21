@@ -1,63 +1,22 @@
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-/// The model path of an object for a reference (`0050fd90`,
-/// thiscall(reference)).
-const OBJECT_MODEL_PATH: u32 = 0x0050_fd90;
-/// `00444ed0` (thiscall on the reference, bool).
-const REFERENCE_TEST_444ED0: u32 = 0x0044_4ed0;
 /// The reference's base form (`007af430`, the engine map's
 /// `BGSSaveFormBuffer::GetForm` on folded code); also a list node's next
 /// node in the list functions below.
 const GET_7AF430: u32 = 0x007a_f430;
-/// The form type (`00401170`, thiscall).
-const FORM_TYPE: u32 = 0x0040_1170;
 /// The form type for which the model is not loaded but faded in (0x1E).
 const FADE_FORM_TYPE: u32 = 0x1e;
-/// `NiPointer` construction from a raw pointer (`00633c90`,
-/// thiscall(raw)), its pointer (`00559450`) and destructor (`0040c110`).
-const NI_POINTER_CONSTRUCT: u32 = 0x0063_3c90;
-const NI_POINTER_DESTRUCT: u32 = 0x0040_c110;
 /// The model loader singleton (a pointer global).
 const MODEL_LOADER: u32 = 0x011c_3b3c;
-/// `ModelLoader::FindModel` (engine map; thiscall(path, `NiPointer` out)).
-const MODEL_LOADER_FIND_MODEL: u32 = 0x0044_72a0;
-/// `ModelLoader::LoadFile` (engine map; thiscall(path, LOD multiplier, 1, 0,
-/// 0, 0)).
-const MODEL_LOADER_LOAD_FILE: u32 = 0x0044_7080;
-/// `0092c870` (thiscall on the found model).
-const MODEL_CALL_92C870: u32 = 0x0092_c870;
-/// `0043b230` (thiscall on the found model): the node it gives.
-const MODEL_NODE_43B230: u32 = 0x0043_b230;
 /// The counter `0050fe50` increments for each scaled model it finds.
 const SCALED_MODEL_COUNT: u32 = 0x011c_90ac;
-/// The allocator `00aa13e0` (cdecl(size)) and `BSFadeNode::BSFadeNode`
-/// (engine map) on its 0xE4-byte block.
-const ALLOCATE_AA13E0: u32 = 0x00aa_13e0;
-const BS_FADE_NODE_CONSTRUCT: u32 = 0x00b4_e150;
 const BS_FADE_NODE_SIZE: u32 = 0xe4;
-/// `TES::GetLODMult` (engine map; cdecl(object)).
-const TES_GET_LOD_MULT: u32 = 0x0045_c6b0;
-/// `TESObjectREFR::GetScale` (engine map; ST0).
-const REFERENCE_GET_SCALE: u32 = 0x0056_7400;
 /// `1.0` (`double`).
 const ONE: u32 = 0x0101_2070;
-/// `TESObject::GetScaledModelFileName` (engine map; thiscall(reference,
-/// buffer)).
-const GET_SCALED_MODEL_FILE_NAME: u32 = 0x0050_fdf0;
 /// The scaled file name buffer on the stack.
 const FILE_NAME_SIZE: u32 = 0x108;
-
-/// List node calls (thiscall on a node): the previous node (`00441110`, the
-/// engine map's `PathingLocation::GetWorldspace` on folded code), the next
-/// node (`007af430`), setting the previous (`0050f9a0`) and the next
-/// (`0050f9c0`) node, and setting the node's list (`00984f60`).
-const NODE_PREVIOUS: u32 = 0x0044_1110;
 const NODE_NEXT: u32 = GET_7AF430;
-const NODE_SET_PREVIOUS: u32 = 0x0050_f9a0;
-const NODE_SET_NEXT: u32 = 0x0050_f9c0;
-const NODE_SET_LIST: u32 = 0x0098_4f60;
 /// The list compared against in `005101e0` (`00726070` on the object at
 /// `011c3f2c`).
 const LIST_HOLDER: u32 = 0x011c_3f2c;

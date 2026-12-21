@@ -27,17 +27,6 @@ layout! {
 
 /// The save/load game object and its version byte `(object)`.
 const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
-const SAVE_VERSION: u32 = 0x008d_f040;
-/// `TESPackage`'s form-style save `(this)`, load `(this)` and form id
-/// resolution `(this)`.
-const TES_PACKAGE_FORM_SAVE: u32 = 0x0067_9120;
-const TES_PACKAGE_FORM_LOAD: u32 = 0x0067_9340;
-/// `TESForm::SaveGameDataOLD`, `LoadGameDataOLD`, `SaveNumericID`,
-/// `LoadNumericID` (Xbox PDB) `(this, data, size)`.
-const SAVE_DATA_OLD: u32 = 0x0048_4ce0;
-const LOAD_DATA_OLD: u32 = 0x0048_4d00;
-const SAVE_NUMERIC_ID: u32 = 0x0048_4d20;
-const LOAD_NUMERIC_ID: u32 = 0x0048_4d40;
 
 /// The fields the saves write as raw words, in order (the last two only
 /// from save version 0x6C on in the form-style save).

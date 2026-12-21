@@ -19,10 +19,6 @@ layout! {
 /// The `BSStringT` that receives the accepted text (its `c_str` getter is
 /// `007ab810`).
 const ENTERED_TEXT: u32 = 0x011d_aed8;
-/// The editor's text (its `BSStringT` at +0 returns the characters).
-const EDITOR_TEXT: u32 = 0x0045_8b50;
-/// Sets a `BSStringT` from characters (string object, characters, length).
-const STRING_ASSIGN: u32 = 0x0040_37f0;
 
 /// Offset of the embedded text editor.
 const EDITOR: u32 = 0x34;

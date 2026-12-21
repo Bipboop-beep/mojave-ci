@@ -43,8 +43,6 @@ const ZERO: u32 = 0x0101_1d78;
 const THREE: u32 = 0x0101_7718;
 const ONE_HALF: u32 = 0x0101_6248;
 const SIGNS: u32 = 0x010c_44d0;
-
-const TELEPORT_NOTICE: u32 = 0x0056_10f0;
 const GUARD_PREPARE: u32 = 0x0040_fbf0;
 
 /// The body's slots: `GetPosition` and `GetRotation` (`_ov2`), `SetPosRot`, the local and world

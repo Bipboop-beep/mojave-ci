@@ -13,17 +13,6 @@ layout! {
         0x08 pPutdownSound: u32,
     }
 }
-
-/// `TESForm::GetFile` (Xbox PDB name of `00484e60`; `ECX` = form, the index).
-const TES_FORM_GET_FILE: u32 = 0x0048_4e60;
-/// `TESForm::AddCompileIndex` (Xbox PDB name of `00485d50`; `cdecl`: address
-/// of a form id, file).
-const TES_FORM_ADD_COMPILE_INDEX: u32 = 0x0048_5d50;
-/// `004839c0` (`cdecl`, a form id): the loaded form with that id, or 0.
-const FORM_BY_ID: u32 = 0x0048_39c0;
-/// `__RTDynamicCast` (`00ec43fb`, `cdecl`: object, vfptr offset, source type,
-/// target type, is-reference).
-const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// `00474cb0` (`ECX` = form): the length of the name from the form's
 /// virtual slot `0x130`, or 0.
 const FORM_NAME_LENGTH: u32 = 0x0047_4cb0;

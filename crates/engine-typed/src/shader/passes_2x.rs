@@ -12,8 +12,6 @@ use engine_core::x87;
 /// `pDepthMapRenderPassList` +0x40.
 const PASSES: u32 = 0x3c;
 const DEPTH_PASSES: u32 = 0x40;
-/// The RGB equality test.
-const COLOUR_COMPARE: u32 = 0x0043_90c0;
 /// The black colour (`011f4998`: three `float`s) the light colours are
 /// compared with, and the byte at `011ad80d` that enables the material
 /// variants.

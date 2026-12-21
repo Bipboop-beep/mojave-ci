@@ -203,9 +203,6 @@ const NI_POINTER_RELEASE: u32 = 0x0045_cec0;
 /// The null `NiPointer` constructor (`0042fb00`) and its destructor (`0042fa40`).
 const NI_POINTER_CONSTRUCT: u32 = 0x0042_fb00;
 const NI_POINTER_DESTRUCT: u32 = 0x0042_fa40;
-/// `NiMaterialProperty::NiMaterialProperty` (engine map), 0x4C bytes.
-/// `004bc450` (`thiscall`, `RET 4`): the material's colour from an `NiColor`.
-const MATERIAL_SET_COLOR: u32 = 0x004b_c450;
 /// `0068c9f0` (`thiscall`, `RET 4`): the material's alpha.
 /// `00414430` (`thiscall`, `RET 0x10`): an `NiColorA` from four floats.
 const COLOR_A_CONSTRUCT: u32 = 0x0041_4430;
@@ -214,8 +211,6 @@ const COLOR_A_CONSTRUCT: u32 = 0x0041_4430;
 const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x0040_1050;
 /// `006815c0`: the `NiPoint3` constructor the iterator runs.
 const POINT_CONSTRUCT: u32 = 0x0068_15c0;
-/// `004bc1f0` (`thiscall`, `RET 0xC`): an object's translation from x, y, z.
-const SET_TRANSLATE_XYZ: u32 = 0x004b_c1f0;
 /// `00440460` (`thiscall`, `RET 4`): an object's translation from a point.
 const SET_TRANSLATE: u32 = 0x0044_0460;
 /// `NiAVObject::UpdateProperties` (engine map), `thiscall`.

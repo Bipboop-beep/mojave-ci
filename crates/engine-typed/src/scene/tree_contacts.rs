@@ -16,12 +16,6 @@ use engine_core::x87::{
     rsqrt_estimate, x87_add, x87_div, x87_load32, x87_mul, x87_quiet_bits, x87_store32, x87_sub,
 };
 use engine_core::{args, typed_call, Engine};
-
-/// `hkpAllCdBodyPairCollector`'s constructor and destructor, what fills it from a phantom, and an
-/// element of its hits.
-/// `bhkCharacterController::FindBSReference` (`cdecl(property, object)`).
-/// `ImpactMixer::PlayCollisionSound` (`cdecl(record)`).
-const PLAY_COLLISION_SOUND: u32 = 0x0083_7550;
 /// Random numbers (`cdecl`): a float in [0, 1), a float in [-1, 1), and an integer between two bounds.
 const RANDOM_FRACTION: u32 = 0x005c_5420;
 const RANDOM_SIGNED: u32 = 0x004d_fea0;
@@ -29,7 +23,6 @@ const RANDOM_SIGNED: u32 = 0x004d_fea0;
 /// (`thiscall(this, out)`), and its copy. Each answers `out` but the copy.
 const VECTOR_LENGTH_SQUARED: u32 = 0x0063_0100;
 const VECTOR_LENGTH: u32 = 0x0063_0b40;
-const VECTOR_COPY: u32 = 0x004a_3f10;
 /// An `hkpRigidBody`'s transform, and its `bhkRigidBody` (`cdecl`).
 /// A collision object's world object.
 const COLLISION_WORLD_OBJECT: u32 = 0x006f_a820;

@@ -7,8 +7,6 @@ use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine};
 
 const CURRENT_SCRIPT_VARIABLE: u32 = 0x011c_b8ec;
-/// `00717e50`: the item's condition list (`this + 4`).
-const CONDITIONS_OF: u32 = 0x0071_7e50;
 /// The item's fields: the result script (+0xc), the conditions (+4), the record offset
 /// (+0x60), the index (+0x64), the has-log-entry byte (+0x65), the log date (+0x68), the owner
 /// (+0x6c) and the next quest (+0x70).
@@ -29,7 +27,6 @@ const CHUNK_QSDT: u32 = 0x5444_5351;
 const CHUNK_SCRV: u32 = 0x5652_4353;
 const CHUNK_NAM0: u32 = 0x304d_414e;
 const CHUNK_CNAM: u32 = 0x4d41_4e43;
-const SET_ERROR_COUNT: u32 = 0x004f_ffe0;
 /// The warning printer (`005b5e40`) and its formats.
 const WARNING: u32 = 0x005b_5e40;
 const MSG_INIT_ITEM_ERRORS: u32 = 0x0104_ae98;

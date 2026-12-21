@@ -16,12 +16,6 @@ pub(crate) fn setting_float(e: &mut Engine, setting: u32) -> f32 {
 const PROCESS_SLOT_GET_RUN_ONCE_PACKAGE: u32 = 0x20c;
 const PROCESS_SLOT_GET_CURRENT_PACKAGE: u32 = 0x22c;
 const PROCESS_SLOT_0X848: u32 = 0x848;
-
-// ---- Combat entry, actor values, followers, spells, head tracking --------------------------
-
-/// `MiddleHighProcess::EnterCombat` (`00916880`, 13 stack words, the byte
-/// parameters passed zero-extended).
-const MIDDLE_HIGH_ENTER_COMBAT: u32 = 0x0091_6880;
 /// Process slots: `0x324` `GetFinishingCombatPackage`, `0x848` the armour
 /// re-equip call (`(actor, 0, 0)`), `0x33c` `EnterCombat`, `0x7cc` and
 /// `0x298` (`ProcessFollow`) the summon-defend fallbacks.

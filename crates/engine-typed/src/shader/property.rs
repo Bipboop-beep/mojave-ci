@@ -210,12 +210,6 @@ pub fn copy_into(e: &mut Engine, this: Ptr, target: u32, word: u32) {
     let value = e.mem.u32(base + ShaderProperty::word_94.off);
     e.mem.set_u32(target + ShaderProperty::word_94.off, value);
 }
-
-/// `BSShaderProperty::GetViewerStrings` (`00ba9890`) and the viewer-string makers: `00a7d330`
-/// (a name), `00a7d4d0` (a label and an int), `00a7d550` (a float), `00a7d5a0` (a pointer),
-/// `00a7d5e0` (a text), `00a7d370` (a label and a flag) and `00a7db60` (a label and a word);
-/// the array's grow (`0096ad30`) and set (`0096ae90`); the texture name (`00c4bb40`).
-const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 /// The labels: the word at +0x60's, the reference's, the flag's and the +0x98's.
 const LABEL_60: u32 = 0x010b_90ec;
 const LABEL_REFERENCE: u32 = 0x010a_e79c;

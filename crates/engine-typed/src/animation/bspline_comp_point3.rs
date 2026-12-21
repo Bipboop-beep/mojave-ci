@@ -38,7 +38,6 @@ const POINT3_INTERPOLATOR_GET_VIEWER_STRINGS: u32 = 0x00a5_0960;
 /// `NiGetViewerString` (`00a7d330`) and the viewer-string array's grow (`0096ad30`) and store
 /// (`0096ae90`).
 const RTTI: u32 = 0x011f_4014;
-const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// The interpolator's fields.
 const LAST_TIME: u32 = 8;

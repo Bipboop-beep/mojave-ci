@@ -13,7 +13,7 @@ use crate::{
     pathing, scene,
 };
 use engine_core::x87::{x87_load32, x87_m32, x87_store32, x87_sub};
-use engine_core::{args, typed_call, Engine, Ptr};
+use engine_core::{typed_call, Engine, Ptr};
 
 const WIND: u32 = 0x0120_2e68;
 const STRENGTH: u32 = 0x18;

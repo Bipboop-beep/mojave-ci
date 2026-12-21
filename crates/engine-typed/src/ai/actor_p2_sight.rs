@@ -82,9 +82,6 @@ const VALUE_OWNER: u32 = 0xa4;
 /// lock, its counted object's word, the pick's entries' release, `TES::Pick`, the pick's blocked
 /// byte and hit point, and the angle helpers.
 const DISTANCE_FROM_REFERENCE: u32 = 0x0057_23b0;
-const PICK_CONSTRUCT: u32 = 0x004a_3c20;
-const PICK_SET_START: u32 = 0x004a_3da0;
-const PICK_SET_END: u32 = 0x004a_3eb0;
 
 /// A double constant of the exe (a memory operand of an x87 instruction).
 fn double_at(e: &Engine, at: u32) -> f64 {

@@ -24,9 +24,6 @@ const ARRAY_VTABLE_REFERENCES: u32 = 0x0108_27f0;
 const ARRAY_VTABLE_BIPED_ANIMS: u32 = 0x0108_2800;
 const ARRAY_VTABLE_ANIMATIONS: u32 = 0x0108_2810;
 const ARRAY_VTABLE_TEMP_EFFECTS: u32 = 0x0108_2820;
-/// `NiTNewInterface<NiPointer<NiAVObject>>::Allocate` (engine map,
-/// `005e0ba0`, `cdecl`, one word: the count; the `NiPointer` arrays share it).
-const POINTER_ARRAY_ALLOCATE: u32 = 0x005e_0ba0;
 /// The function-local `static` empty element `00869870` compares with
 /// (`011de95c`, 4 bytes) and the guard word whose bit 0 says it is made.
 const EMPTY_ELEMENT: u32 = 0x011d_e95c;

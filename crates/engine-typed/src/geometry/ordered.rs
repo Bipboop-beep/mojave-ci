@@ -3,8 +3,6 @@ use super::FAMILY;
 use crate::shader::layout::NiTArray;
 use engine_core::prelude::*;
 
-const STRINGS_SET_SIZE: u32 = 0x0096_ad30;
-
 fn viewer_strings_add(e: &mut Engine, strings: u32, string: u32) {
     let array = Ptr::<NiTArray>::new(strings);
     let index = u32::from(e.get(array, NiTArray::m_usSize));

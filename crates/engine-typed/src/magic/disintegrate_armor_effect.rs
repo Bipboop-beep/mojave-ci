@@ -36,9 +36,6 @@ image! {
 const DISINTEGRATE_ARMOR_EFFECT_VTABLE: u32 = 0x0107_9f2c;
 /// `Actor::GetRandomWornArmor` (`0089d8b0`, thiscall: one word).
 const ACTOR_GET_RANDOM_WORN_ARMOR: u32 = 0x0089_d8b0;
-/// `0055d520` (thiscall on the actor, no stack words; unnamed, the reference unit): its
-/// name.
-const ACTOR_NAME: u32 = 0x0055_d520;
 /// `00703c00` (cdecl, variable arguments, a format first; unnamed, the interface unit).
 const MESSAGE: u32 = 0x0070_3c00;
 /// `"%s's %s takes %0.2f disintegrate armor damage!"` (`01079f88`).

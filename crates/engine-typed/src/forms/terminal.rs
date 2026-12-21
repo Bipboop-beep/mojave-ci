@@ -66,34 +66,12 @@ const SLOT_LOAD_BOUND: u32 = 0xe0;
 const SLOT_SET_EDITOR_ID: u32 = 0x134;
 /// The thread word `004fffe0` sets (+0x2b8 of the TLS block).
 const THREAD_WORD: u32 = 0x2b8;
-
-// ---- the strings and lists ----
-/// The string's constructor, destructor and set from a C string (`thiscall(string, text, 0)`).
-const STRING_CONSTRUCT: u32 = 0x0040_37b0;
-const STRING_DESTRUCT: u32 = 0x0040_37d0;
-const STRING_SET: u32 = 0x0040_37f0;
-/// A string copied from another (`00501c10`) and compared with another (`00501c30`, true when
-/// different).
-const STRING_COPY: u32 = 0x0050_1c10;
-const STRING_DIFFERS: u32 = 0x0050_1c30;
-/// A list's first node removed (`0063f7b0`), an item appended through a pointer to it
-/// (`00905820`), the item count (`005ae380`).
-const LIST_REMOVE_FIRST: u32 = 0x0063_f7b0;
-const LIST_ADD_TAIL: u32 = 0x0090_5820;
-const LIST_COUNT: u32 = 0x005a_e380;
-
-// ---- `InitItem` ----
-/// Form flag 0x8's test and `TESObjectACTI::InitItem`.
-const FLAG_8_TEST: u32 = 0x0040_13e0;
-const ACTIVATOR_INIT_ITEM: u32 = 0x0051_0770;
 /// The type descriptors the casts name: `TESForm`, the note and the terminal.
 const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_NOTE: u32 = 0x0118_640c;
 const TYPE_TERMINAL: u32 = 0x0118_9ebc;
 /// The warning log (YUP and xNVSE may replace it), the warning count and the warnings' disable.
 const LOG_WARNING: u32 = 0x005b_5e40;
-const WARNING_COUNT: u32 = 0x0046_e8a0;
-const DISABLE_WARNINGS: u32 = 0x0043_b2b0;
 /// The warnings: a missing password, display note and submenu, the result script's and the
 /// conditions' errors.
 const FORMAT_NO_PASSWORD: u32 = 0x0102_5c80;
@@ -104,37 +82,12 @@ const FORMAT_CONDITION_ERRORS: u32 = 0x0102_5a98;
 /// The result script's and the conditions' `InitItem`.
 const SCRIPT_INIT_ITEM: u32 = 0x005a_b400;
 const CONDITIONS_INIT_ITEM: u32 = 0x0068_0a20;
-
-// ---- `Load` ----
-/// The file: the chunk's tag, the next chunk, a chunk word, chunk data of at most a size, the
-/// chunk's size and whether its data needs swapping.
-const GET_TES_CHUNK: u32 = 0x0047_26b0;
-const NEXT_CHUNK: u32 = 0x0047_26f0;
-const GET_CHUNK_WORD: u32 = 0x0047_27f0;
-const GET_CHUNK_DATA: u32 = 0x0047_2890;
-const CHUNK_SIZE: u32 = 0x0040_1660;
-const FILE_NEEDS_SWAP: u32 = 0x0040_1680;
 /// The editor id and a variable's name read at most this many bytes.
 const NAME_MAX: u32 = 0x200;
-/// The components' loads: the full name, the model's chunks, the texture swaps, the script's form
-/// and its `InitItem`, the destructible data, the description, the sound.
-const FULL_NAME_LOAD: u32 = 0x0048_7050;
-const MODEL_LOAD: u32 = 0x0048_92d0;
-const TEXTURE_SWAPS_LOAD: u32 = 0x0048_a7b0;
-const SCRIPT_SET: u32 = 0x006e_cd40;
-const SCRIPTABLE_INIT_ITEM: u32 = 0x0048_cd90;
-const DESTRUCTIBLE_LOAD: u32 = 0x0047_81e0;
-const DESCRIPTION_LOAD: u32 = 0x0048_2d50;
-const SET_SOUND: u32 = 0x004f_ebb0;
-/// A menu item's chunks: the conditions' load, the result script's compile data.
-const CONDITIONS_LOAD: u32 = 0x0068_0960;
-const SET_COMPILE_DATA: u32 = 0x005a_ae70;
 /// The script variable being loaded (a global), its size, constructor and load, and the result
 /// script's variable list; the result script's referenced objects.
 const CURRENT_VARIABLE: u32 = 0x011c_83d4;
 const VARIABLE_SIZE: u32 = 0x20;
-const VARIABLE_CONSTRUCT: u32 = 0x005e_28b0;
-const VARIABLE_LOAD: u32 = 0x005e_2a20;
 const VARIABLE_LIST: u32 = 0x005d_43e0;
 /// A script's referenced objects (+0x44, `005d43c0` in place).
 const REFERENCED_OBJECTS: u32 = 0x44;
@@ -167,36 +120,13 @@ const SIG_SCVR: u32 = 0x5256_4353;
 const SIG_SLSD: u32 = 0x4453_4c53;
 const SIG_SNAM: u32 = 0x4d41_4e53;
 const SIG_TNAM: u32 = 0x4d41_4e54;
-
-// ---- the save, copy and compare ----
-/// The components' saves: the full name, the model (three tags), the script, the destructible
-/// data, the description; the result script's and the conditions'.
-const FULL_NAME_SAVE: u32 = 0x0048_7010;
-const MODEL_SAVE: u32 = 0x0048_a520;
-const SCRIPTABLE_SAVE: u32 = 0x0048_cca0;
-const DESTRUCTIBLE_SAVE: u32 = 0x0047_7f20;
-const DESCRIPTION_SAVE: u32 = 0x0048_2cb0;
-const RESULT_SCRIPT_SAVE: u32 = 0x005a_be00;
-const CONDITIONS_SAVE: u32 = 0x0068_0910;
-/// The password's getter (the word at +0xa0) and the record writer's big-endian byte (`00401500`
-/// in place).
-const GET_PASSWORD: u32 = 0x004f_d400;
 const BIG_ENDIAN: u32 = 0x011c_54ba;
-/// The result script's and the conditions' copy (the conditions' with 0) and compare; the
-/// activator part's copy and compare.
-const RESULT_SCRIPT_COPY: u32 = 0x005a_a420;
-const RESULT_SCRIPTS_DIFFER: u32 = 0x005a_b240;
-const CONDITIONS_COPY: u32 = 0x0068_0a70;
-const CONDITIONS_DIFFER: u32 = 0x0068_0b70;
-const ACTIVATOR_COPY: u32 = 0x0051_1120;
-const ACTIVATOR_DIFFERS: u32 = 0x0051_11e0;
 
 // ---- the hacking ----
 /// A reference's extra data list (+0x44, `005d43c0` in place).
 const EXTRA_LIST: u32 = 0x44;
 /// The player (a global) and its level (a word).
 const PLAYER: u32 = 0x011d_ea3c;
-const PLAYER_LEVEL: u32 = 0x0087_f9f0;
 /// `fHackLevelMult`; `fHackingMinSkillVeryEasy` to `VeryHard` by lock level; the `float` past
 /// them.
 const HACK_LEVEL_MULT: u32 = 0x011c_83c4;
@@ -222,22 +152,10 @@ const LOCK_NONE: i8 = -1;
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
 const ENTRY_POINT_HACKING: u32 = 0x14;
 const LOCKOUT_COMPARE: u32 = 0x0101_2060;
-
-// ---- `Activate` and `HandleOpenFinish` ----
-/// `BGSOpenCloseForm::GetOpenState` and `HandleActivate` (cdecl: reference, activator, 0).
-const GET_OPEN_STATE: u32 = 0x0047_b250;
-const HANDLE_ACTIVATE: u32 = 0x0047_a560;
-/// `PlayerCharacter::GetTerminalAccess` and the access that is too low a skill.
-const GET_TERMINAL_ACCESS: u32 = 0x0096_6c60;
 const ACCESS_SKILL_TOO_LOW: u32 = 4;
 /// The open state that hands the activation to the open/close form.
 const OPEN: u32 = 1;
-/// The skill message: `004bd510` (cdecl, two floats), the actor value's name (`0066e950`) of 0x28,
-/// the format setting's text (`004c69f0` on `011c8394`), the string's formatter.
-const SKILL_ROUND: u32 = 0x004b_d510;
-const ACTOR_VALUE_NAME: u32 = 0x0066_e950;
 const ACTOR_VALUE_SCIENCE: u32 = 0x28;
-const SETTING_TEXT: u32 = 0x004c_69f0;
 const SKILL_MESSAGE_SETTING: u32 = 0x011c_8394;
 const STRING_FORMAT: u32 = 0x0040_6f60;
 /// The message (cdecl: text, 0, icon, 0, a float, 0), its `float`, the two icons, the text of the
@@ -250,14 +168,8 @@ const IN_USE_TEXT: u32 = 0x011d_4810;
 /// The pop-up sound: the handle by name (`thiscall(audio, handle, name, flags)`), its play (0),
 /// its release; `"UIPopUpMessageGeneral"` and its flags.
 const SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
-const SOUND_PLAY: u32 = 0x00ad_8830;
 const POPUP_SOUND: u32 = 0x0102_5cc4;
 const POPUP_SOUND_FLAGS: u32 = 0x121;
-/// The owner: whether the activator is one (`thiscall(reference, activator, 1)`), the form type
-/// (`00401170`) of a faction (8), the karma's actor value (0x17) read through the owner's +0x100
-/// slot 0xc, the alignments that give no reward (evil 2, very evil 4), the karma setting and the
-/// player's reward.
-const IS_AN_OWNER: u32 = 0x0057_85e0;
 /// A form's type byte (+4, `00401170` in place).
 const FORM_TYPE: u32 = 4;
 const FORM_TYPE_FACTION: u32 = 8;
@@ -267,7 +179,6 @@ const ACTOR_VALUE_KARMA: u32 = 0x17;
 const ALIGNMENT_EVIL: i32 = 2;
 const ALIGNMENT_VERY_EVIL: i32 = 4;
 const KARMA_SETTING: u32 = 0x011c_de20;
-const REWARD_KARMA: u32 = 0x0094_fd30;
 /// `Interface::QueueMenuCreate`'s menus (`00709470`, cdecl; the exe pushes a sixth word, 0, past
 /// the five it reads): computers (3) and hacking (2).
 const MENU_COMPUTERS: u32 = 3;

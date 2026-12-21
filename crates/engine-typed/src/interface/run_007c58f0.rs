@@ -2,14 +2,6 @@ use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
-/// `abs` (`00ec7d40`, cdecl), the random index (`00944460`, cdecl: low and high),
-/// the reels' spin (`007c56e0`, `thiscall`) and `SlotMachineMenu::InterpretSpin`
-/// (`007c5760`, `thiscall`).
-const ABS: u32 = 0x00ec_7d40;
-const RANDOM_INDEX: u32 = 0x0094_4460;
-const SPIN_007C56E0: u32 = 0x007c_56e0;
-const INTERPRET_SPIN: u32 = 0x007c_5760;
-
 /// The three reels' symbols at +0xe8, +0xec and +0xf0.
 const REELS: u32 = 0xe8;
 

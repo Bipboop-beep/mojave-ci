@@ -6,7 +6,7 @@
 //! height copy words, and the rest are pointers and integers. Every call outside the group goes by
 //! address, as the translations do.
 
-use crate::pathing::builder_build::{with_frame, Frame};
+use crate::pathing::builder_build::with_frame;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine};

@@ -70,8 +70,6 @@ const KEY_BASED_CONSTRUCT: u32 = 0x00a3_ca10;
 const KEY_BASED_GET_VIEWER_STRINGS: u32 = 0x00a3_cbf0;
 const VIEWER_STRING_POINTER: u32 = 0x00a7_d5a0;
 const QUATERNION_GET_VIEWER_STRING: u32 = 0x00a6_e190;
-const STRINGS_GROW: u32 = 0x0096_ad30;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 /// Releases a counted object (count at +4): its delete slot (4) runs when the count reaches 0.
 fn release(e: &mut Engine, object: u32) {

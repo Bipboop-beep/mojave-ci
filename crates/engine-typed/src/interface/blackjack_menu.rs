@@ -55,8 +55,6 @@ const MANAGER_SINGLETON: u32 = 0x011d_8a80;
 /// `255.0` (`01023cd8`) and `-5.0` (`0102caf8`), `float`s.
 const FULL_ALPHA: u32 = 0x0102_3cd8;
 const MINUS_FIVE: u32 = 0x0102_caf8;
-/// The light's three-float set (`004bc1f0`, `RET 0xc`).
-const SET_FLOATS: u32 = 0x004b_c1f0;
 const FORMAT_TEXT: u32 = 0x0040_6d00;
 /// `"Hand1_Arrow:0"`, `"Hand1_Arrow:0@#2..."` (`01070e58`, `01070e44`), `"%s %s%i"`
 /// (`01070e80`), `"%s %s"` (`01012058`) and `"%s%i"` (`01029ca8`).
@@ -2081,7 +2079,6 @@ pub fn black_jack_menu_set_bet_chips(e: &mut Engine, this: Ptr) {
 const CAMERA_OBJECT_NAME: u32 = 0x0107_0ba0;
 const DECK_OBJECT_NAME: u32 = 0x0107_0a3c;
 const CONTROLLER_RTTI: u32 = 0x011f_36ac;
-const SEQUENCE: u32 = 0x0047_a520;
 const THREE: u32 = 0x0102_1928;
 
 /// One model's animation sequences: the model's offset, where its controller is kept,

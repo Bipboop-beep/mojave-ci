@@ -1,30 +1,10 @@
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-/// `__RTDynamicCast` (`00ec43fb`, `cdecl`, five words) and the type
-/// descriptors the casts use: `011a0ef8` (`MagicTarget`), `0118444c`
-/// (`NonActorMagicTarget`), `01183108` (`TESBoundObject`), `01186530`
-/// (`TESObjectDOOR`) and `0118a674` (`TESObjectCONT`).
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_MAGIC_TARGET: u32 = 0x011a_0ef8;
 const TYPE_NON_ACTOR_MAGIC_TARGET: u32 = 0x0118_444c;
 /// The non-actor magic target's +0xC, whose slot +4 answers its reference.
 const TARGET_REFERENCE_BASE: u32 = 0xc;
-/// `0059bb30` (`thiscall`): the effect's magic target.
-const EFFECT_TARGET_0059BB30: u32 = 0x0059_bb30;
-/// `TESObjectREFR::GetLock` (engine map, `00569160`),
-/// `TESObjectREFR::GetLockLevel` (`005691b0`) and `TESObjectREFR::UnLock`
-/// (`005692a0`), all `thiscall` on the reference.
-const GET_LOCK: u32 = 0x0056_9160;
-const GET_LOCK_LEVEL: u32 = 0x0056_91b0;
-const UNLOCK: u32 = 0x0056_92a0;
-/// `00495460` (`thiscall`: the float at +0x1C, the effect's magnitude, in
-/// `ST0`), `_ftol2` (`00ec62c0`) and `REFR_LOCK::NumericValueToEnum`
-/// (engine map, `00430b40`, `cdecl`, one word).
-const MAGNITUDE_00495460: u32 = 0x0049_5460;
-const FTOL: u32 = 0x00ec_62c0;
-const LOCK_LEVEL_FROM_VALUE: u32 = 0x0043_0b40;
 
 /// The reference of a non-actor magic target (its +0xC's slot +4).
 fn target_reference(e: &mut Engine, target: u32) -> u32 {

@@ -173,8 +173,6 @@ const PERK_ENTRY_COMPARE: u32 = 0x005e_b550;
 
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 
-const PERK_RANK_CHANGED: u32 = 0x005e_b6a0;
-
 // Typed from 009627f0
 pub fn fn_009627f0(e: &mut Engine, this: Ptr<PlayerCharacter>) {
     e.set(this, PlayerCharacter::bInsufficientChargeMessageShown, 0);
@@ -1336,8 +1334,6 @@ const VATS_TARGET_POINTER: u32 = 0x011f_21cc;
 
 const NOTES_LIST_OFFSET: u32 = 0x5e4;
 
-const LIST_COUNT: u32 = 0x005a_e380;
-
 const IMAGE_SPACE_DOF_TRIGGER: u32 = 0x0052_a150;
 
 const IRON_SIGHTS_ACTIVE: u32 = 0x011f_9423;
@@ -1355,12 +1351,6 @@ const NULL_NOTE_WARNING: u32 = 0x0108_b400;
 const NOTE_ADDED_SOUND: u32 = 0x0108_4dd4;
 
 const TYPE_BGS_TERMINAL: u32 = 0x0118_9ebc;
-
-const TERMINAL_IS_UNLOCKED: u32 = 0x0050_1ae0;
-
-const TERMINAL_IS_LOCKED_OUT: u32 = 0x0050_1990;
-
-const TERMINAL_IS_HACK_ELIGIBLE: u32 = 0x0050_1760;
 
 const ACTOR_VALUE_GET_CLAMPED: u32 = 0x0066_ef50;
 

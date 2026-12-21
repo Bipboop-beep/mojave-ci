@@ -4,24 +4,6 @@ use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
-/// `operator new` (`00401000`, `cdecl`, one word: the size).
-const OPERATOR_NEW: u32 = 0x0040_1000;
-/// `operator delete` (`00401030`, `cdecl`, one word: the block).
-const OPERATOR_DELETE: u32 = 0x0040_1030;
-/// `00401460` (unnamed, `cdecl`: destination, source, size): forwards to `00ec44d0`.
-const MOVE_BYTES: u32 = 0x0040_1460;
-/// `00994270` (`CombatPlan::GetIndexForStep`, Xbox PDB): `thiscall`, one word (`RET 4`).
-const GET_INDEX_FOR_STEP: u32 = 0x0099_4270;
-/// `007d6bb0` (unnamed): `thiscall`, returns `this + 0x14` (an action's first list node).
-const LIST_AT_0X14: u32 = 0x007d_6bb0;
-/// `0048d150` (unnamed): `thiscall`, an action's second list (its first node).
-const SECOND_LIST: u32 = 0x0048_d150;
-/// `0062d990` (unnamed): `thiscall`, the next list node.
-const NODE_NEXT: u32 = 0x0062_d990;
-/// `00994250` (unnamed, `run_00993d60`): `thiscall`, one word (`RET 4`); whether an
-/// action's word at `+0x28` has a bit of the mask.
-const ACTION_HAS_FLAG: u32 = 0x0099_4250;
-
 /// The address of the plan's step slot `index` (`&pPlanSteps[index]`).
 fn slot(e: &Engine, this: Ptr, index: u32) -> u32 {
     e.mem.u32(this.addr()).wrapping_add(index.wrapping_mul(4))

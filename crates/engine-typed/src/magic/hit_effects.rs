@@ -28,9 +28,6 @@ const SLOT_22C: u32 = 0x22c;
 /// written to the out point, whose address it returns; `004a7290` (`thiscall` on a point): its
 /// length in `ST0`.
 const POINT_DIFFERENCE: u32 = 0x0043_9ef0;
-/// The `MagicShaderHitEffect` constructor `0081f580` (`thiscall`, three words: target,
-/// shader word, float).
-const SHADER_HIT_EFFECT_CONSTRUCTOR: u32 = 0x0081_f580;
 /// The float pushed to that constructor (`01012054`).
 const HIT_EFFECT_FLOAT: u32 = 0x0101_2054;
 /// The new effect's vtable slot +0xC4: a byte saying it can be added.

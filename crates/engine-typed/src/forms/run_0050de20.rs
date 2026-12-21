@@ -7,47 +7,12 @@ use engine_core::{args, entry, layout, typed_call, AbiFn};
 /// form on the PC).
 const LIGHT_FLAGS: u32 = 0xa8;
 const LIGHT_FADE: u32 = 0xb4;
-const POINTER_DESTRUCT: u32 = 0x0045_cec0;
 /// The frame timer object and its seconds-passed getter (`0084d030`,
 /// `thiscall`, answer in ST0).
 const TIMER: u32 = 0x011f_6394;
-const SECONDS_PASSED: u32 = 0x0084_d030;
-/// The game's random number (`00487f50`, no arguments).
-const RANDOM: u32 = 0x0048_7f50;
-/// The light node's getters (answers in ST0) and setters (one `float`) of
-/// its three phases, `0050c630`/`0050c660`/`0050c690` the setters.
-const PHASE_ONE_GET: u32 = 0x004e_4600;
-const PHASE_TWO_GET: u32 = 0x0064_47d0;
-const PHASE_THREE_GET: u32 = 0x004e_4620;
-const PHASE_ONE_SET: u32 = 0x0050_c630;
-const PHASE_TWO_SET: u32 = 0x0050_c660;
-const PHASE_THREE_SET: u32 = 0x0050_c690;
-/// The sine-like function of one `float` (`004e44b0`, cdecl, ST0).
-const WAVE: u32 = 0x004e_44b0;
 /// The float setting at `011c8fcc` and its value-pointer getter
 /// (`00403e20`).
 const FLICKER_SETTING: u32 = 0x011c_8fcc;
-const FLOAT_SETTING_VALUE: u32 = 0x0040_3e20;
-/// The node's colour setter (`004bc1f0`, three floats).
-const SET_COLOR: u32 = 0x004b_c1f0;
-/// The test whether lights are updated through the manager (`008c7aa0`),
-/// the manager (`004537b0`) and its update for a node (`0087ad50`).
-const MANAGED: u32 = 0x008c_7aa0;
-const MANAGER: u32 = 0x0045_37b0;
-const MANAGER_UPDATE: u32 = 0x0087_ad50;
-/// The 12-byte point constructor (`0043d410`, three words) and the node's
-/// set-point (`00a59c60`).
-const POINT_CONSTRUCT: u32 = 0x0043_d410;
-const SET_POINT: u32 = 0x00a5_9c60;
-/// Clamps (`0040ebd0(limit, value)` and `00404010(limit, value)`, cdecl,
-/// answers in ST0).
-const CLAMP_HIGH: u32 = 0x0040_ebd0;
-const CLAMP_LOW: u32 = 0x0040_4010;
-/// The node's dimmer getter (`00644a50`, ST0) and setter (`0050dd20`, one
-/// `float`), and `fabs`-like `00408840` (cdecl, ST0).
-const DIMMER_GET: u32 = 0x0064_4a50;
-const DIMMER_SET: u32 = 0x0050_dd20;
-const ABSOLUTE: u32 = 0x0040_8840;
 /// `double` constants: 2.0, 2^31 / 6 (357913952), 1.1, 1.2, 2^31 / 9
 /// (238609296), 1.3, 2π (as stored), 1.7, 0.5, 0.3, 2.6, 0.0, 3.0, 5.0,
 /// 1.0, 0.4, 0.6, 0.01, 0.25 (as the exe stores them).
@@ -570,12 +535,6 @@ const LIGHT_MODE_BITS: u32 = 0x011c_8fa0;
 const MODE_SETTING_ONE: u32 = 0x011c_9060;
 const MODE_SETTING_TWO: u32 = 0x011c_8ff0;
 const MODE_SETTING_FOUR: u32 = 0x011c_9028;
-/// Integer settings (`0043d4d0` gives the value's address, `0045ce80` sets
-/// it) and float settings (`00403e20` gives the value's address,
-/// `004ed780` sets it) that `0050e6c0` repairs.
-const INT_SETTING_VALUE: u32 = 0x0043_d4d0;
-const INT_SETTING_SET: u32 = 0x0045_ce80;
-const FLOAT_SETTING_SET: u32 = 0x004e_d780;
 const INT_SETTING_A: u32 = 0x011c_9054;
 const INT_SETTING_B: u32 = 0x011c_907c;
 const FLOAT_SETTING_A: u32 = 0x011c_8fb0;

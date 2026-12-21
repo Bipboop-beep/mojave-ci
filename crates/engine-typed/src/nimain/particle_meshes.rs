@@ -40,9 +40,6 @@ const SLOT_ON_VISIBLE: u32 = 0xd4;
 const SLOT_PURGE_RENDERER_DATA: u32 = 0xd8;
 /// The RTTI record whose class name the viewer strings add (`011f5f64`).
 const VIEWER_NAME_RTTI: u32 = 0x011f_5f64;
-/// `NiGetViewerString` (`00a7d330`), and the `NiTArray<char *>` resize (`0096ad30`) and
-/// `SetAt` (`0096ae90`).
-const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 
 /// The object the meshes forward to (model data +0xb8, then its +0x70).
 fn mesh_data(e: &Engine, this: Ptr<NiParticleMeshes>) -> u32 {

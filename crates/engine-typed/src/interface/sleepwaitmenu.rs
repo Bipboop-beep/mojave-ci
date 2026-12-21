@@ -8,8 +8,6 @@ use engine_core::{args, entry, layout, typed_call, AbiFn};
 /// object, and the controls' state query (`00a24660`, thiscall, two words: control and mode;
 /// mode 2 "went up", 1 "went down").
 const CONTROLS_HOLDER: u32 = 0x011d_ea0c;
-const CONTROLS_OF: u32 = 0x0087_7720;
-const CONTROL_STATE: u32 = 0x00a2_4660;
 /// The control both queries ask about (0xF).
 const CONTROL_0F: u32 = 0xf;
 /// The player (`PlayerCharacter *`, `011dea3c`), `PlayerCharacter::IsSleepingorResting`
@@ -17,32 +15,16 @@ const CONTROL_0F: u32 = 0xf;
 /// UpdateHardcoreMode` (engine map, `00969c30`), `0094df80` and `005cde20` (thiscall: a
 /// word); none takes stack words.
 const PLAYER: u32 = 0x011d_ea3c;
-const PLAYER_IS_SLEEPING_OR_RESTING: u32 = 0x0094_df60;
-const PLAYER_TEST_004D1360: u32 = 0x004d_1360;
-const PLAYER_UPDATE_HARDCORE_MODE: u32 = 0x0096_9c30;
-const PLAYER_STEP_0094DF80: u32 = 0x0094_df80;
-const PLAYER_VALUE_005CDE20: u32 = 0x005c_de20;
-/// `Interface::IsConsoleVisible` (engine map, `00703d50`; no arguments).
-const IS_CONSOLE_VISIBLE: u32 = 0x0070_3d50;
 /// The frame timer (`011f6394`) and its elapsed seconds (`0084d030`, thiscall, `ST0`).
 const FRAME_TIMER: u32 = 0x011f_6394;
-const ELAPSED_SECONDS: u32 = 0x0084_d030;
 /// `1.0` (`double`).
 const ONE: u32 = 0x0101_2070;
 /// The object in `011dea10` and its `00455490` (thiscall, no stack words).
 const OBJECT_011DEA10: u32 = 0x011d_ea10;
 const OBJECT_STEP_00455490: u32 = 0x0045_5490;
-/// `Tile::TextToTrait` (engine map, `00a01860`; cdecl, one word), the trait setter from an
-/// integer (`00700320`, thiscall on a tile: trait, value) and `Tile::Poke` (engine map,
-/// `00a01290`, thiscall on a tile: trait, `float`).
-const TEXT_TO_TRAIT: u32 = 0x00a0_1860;
-const SET_TRAIT_FROM_INT: u32 = 0x0070_0320;
-const TILE_POKE: u32 = 0x00a0_1290;
 /// `"_current_value"` and `"_SetInCode"`.
 const CURRENT_VALUE_TEXT: u32 = 0x0107_02d8;
 const SET_IN_CODE_TEXT: u32 = 0x0107_0250;
-/// `SleepWaitMenu::SetTimeText` (engine map, `007c0000`; thiscall, no stack words).
-const SET_TIME_TEXT: u32 = 0x007c_0000;
 /// `pTiles[1]`, `fElapsedSecs`, `bRestingActive` and `bButtonReleased` (Xbox PDB offsets,
 /// matching the PC code).
 const TILE_1: u32 = 0x2c;
@@ -211,47 +193,10 @@ pub fn sleep_wait_menu_update_sleeping(e: &mut Engine, this: Ptr) -> bool {
 const OPEN_MENU: u32 = 0x011d_a920;
 /// `bSleepingInBed` and `fPrevQuantity` (Xbox PDB offsets, matching the PC code).
 const SLEEPING_IN_BED: u32 = 0x45;
-/// The interface manager (`004b7210`) and its root tile (`00586150`); `00705770` (no
-/// arguments: the menu class the code compares with).
-const INTERFACE_MANAGER: u32 = 0x004b_7210;
-const MANAGER_ROOT_00586150: u32 = 0x0058_6150;
-const MENU_CLASS_00705770: u32 = 0x0070_5770;
-/// `Tile::GetMenuByClass` (`00a09030`, `cdecl`), `Tile::ReadFile` (`00a01b00`),
-/// `Tile::GetMenu` (`00a03c90`), `Menu::SetMenuTile` (`00a1dc70`),
-/// `Menu::PrepForVisibility` (`00a1dc20`), `Menu::StartFadeOut` (`00a1d910`),
-/// `Tile::GetMaximumDepth` (`00a01530`, `ST0`), `Tile::GetChildByName` (`00a03da0`) and the
-/// menu's tile (`00726070`).
-const GET_MENU_BY_CLASS: u32 = 0x00a0_9030;
-const TILE_READ_FILE: u32 = 0x00a0_1b00;
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
-const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
-const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
-const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
-const TILE_GET_CHILD_BY_NAME: u32 = 0x00a0_3da0;
-/// `007abdb0` (`thiscall` on the menu, a byte: whether its tiles are there).
-const MENU_CHECK_007ABDB0: u32 = 0x007a_bdb0;
-/// The tile trait calls: string (`00a01350`), `float` set (`00a012d0`) and get (`00a011b0`,
-/// `ST0`), `Tile::IsTrue` (`00a01230`, a byte).
-const TILE_SET_STRING: u32 = 0x00a0_1350;
-const TILE_SET_FLOAT: u32 = 0x00a0_12d0;
-const TILE_GET_FLOAT: u32 = 0x00a0_11b0;
 /// The debug message printer (`005b5e40`, `cdecl`).
 const DEBUG_MESSAGE: u32 = 0x005b_5e40;
-/// `BSAudio::QInstance` (`00453a70`), `GetSoundHandleByName` (`00ad7550`, three words),
-/// `BSSoundHandle::Play` (`00ad8830`, one word) and the handle's destructor (`00483710`).
-const AUDIO_INSTANCE: u32 = 0x0045_3a70;
 const AUDIO_GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
-const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
-const SOUND_HANDLE_DESTROY: u32 = 0x0048_3710;
-/// A game setting's string (`00403df0`) and the address of its value (`00403e20`).
-const SETTING_STRING: u32 = 0x0040_3df0;
-const SETTING_VALUE: u32 = 0x0040_3e20;
-/// The bounded string copy (`00406d30`, `cdecl`: buffer, size, text), the bounded formatter
-/// (`00406d00`, `cdecl`), `toupper` (`00eca7f4`, `cdecl`), the `float` to integer helper
-/// (`00406d90`, `cdecl`, one `float`) and `_ftol2` (`00ec62c0`, `ST0`).
-const COPY_00406D30: u32 = 0x0040_6d30;
 const FORMAT_00406D00: u32 = 0x0040_6d00;
-const TOUPPER: u32 = 0x00ec_a7f4;
 
 /// `"Data\Menus\sleep_wait_menu.xml"`, the creation failure message,
 /// `"UIPopUpMessageGeneral"`, `"%s %s?"`, `"1 %s"`, `"SWM_Background"`,

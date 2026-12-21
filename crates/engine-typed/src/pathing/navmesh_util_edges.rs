@@ -14,10 +14,6 @@ use crate::native::to_float;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine};
-
-/// Callees.
-/// `NiPoint3::operator==` (`this`, `other`).
-const POINT3_EQUALS: u32 = 0x0043_90c0;
 /// The `_vector_constructor_iterator_` (cdecl: array, element size, count, constructor).
 const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x0040_1050;
 /// Constructor of the 16-byte element of the two-element array `006985c0` builds.

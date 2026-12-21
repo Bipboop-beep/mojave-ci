@@ -21,9 +21,6 @@ const RTTI_TES_FORM: u32 = 0x0118_3028;
 const RTTI_TES_RECIPE: u32 = 0x0118_64b0;
 const RTTI_BGS_RAGDOLL: u32 = 0x0118_614c;
 
-/// Non-native callees kept as `e.call`.
-const LIST_COUNT: u32 = 0x005a_e380;
-
 /// Recipe record tags.
 const TAG_EDID: u32 = 0x4449_4445;
 const TAG_OBND: u32 = 0x444e_424f;

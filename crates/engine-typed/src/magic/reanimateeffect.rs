@@ -25,58 +25,10 @@ const START_POS: u32 = 0x54;
 const START_ROT: u32 = 0x60;
 /// `ReanimateEffect`'s vtable (`0107c06c`).
 const REANIMATE_EFFECT_VTABLE: u32 = 0x0107_c06c;
-/// `ActiveEffect`'s constructor body (`00803d30`, `thiscall`, three words).
-const ACTIVE_EFFECT_CONSTRUCT: u32 = 0x0080_3d30;
 /// The four words of the identity rotation the constructor copies
 /// (`011a9ea4`).
 const IDENTITY_ROTATION: u32 = 0x011a_9ea4;
-/// `operator new` (`00401000`, `cdecl`: the size).
-const OPERATOR_NEW: u32 = 0x0040_1000;
-const GET_CASTER_AS_ACTOR: u32 = 0x0081_5410;
-/// `ActiveEffect::Dispel` (engine map, `00804210`, `thiscall`, one word).
-const DISPEL: u32 = 0x0080_4210;
-/// `0059bb30` (`thiscall`): the effect's magic target;
-/// `MagicTarget::GetTargetAsActor` (engine map, `00822b40`).
-const EFFECT_TARGET_0059BB30: u32 = 0x0059_bb30;
-const GET_TARGET_AS_ACTOR: u32 = 0x0082_2b40;
-/// `Actor::SetLifeState` (engine map, `008a1800`, one word),
-/// `Actor::SetGhost` (`008acf10`, one word), `00493bb0` (returns a byte),
-/// `MiddleHighProcess::GetSavedAcquireObject` (`008d8520`: the process),
-/// `0045bb80` (the 3D's position), `TESObjectREFR::SetLocationOnReference`
-/// (`00575830`, one word), `008a6840` (one word),
-/// `TESObjectREFR::InitAnimation` (`005659f0`),
-/// `Actor::InitLightingPropertyPtr` (`008b0bd0`, one word), all `thiscall`
-/// on the actor.
-const SET_LIFE_STATE: u32 = 0x008a_1800;
-const SET_GHOST: u32 = 0x008a_cf10;
-const ACTOR_TEST_00493BB0: u32 = 0x0049_3bb0;
-const POSITION_0045BB80: u32 = 0x0045_bb80;
-const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
-const ACTOR_00826941_008A6840: u32 = 0x008a_6840;
-const INIT_ANIMATION: u32 = 0x0056_59f0;
-const INIT_LIGHTING_PROPERTY_PTR: u32 = 0x008b_0bd0;
-/// `TESPackage::CreatePackage` (engine map, `00670b90`, `cdecl`, one word),
-/// `TESPackage::SetPackType` (`00670fc0`, `thiscall`, one word), `00984f60`
-/// and `0067a3a0` (`thiscall`, one word).
-const CREATE_PACKAGE: u32 = 0x0067_0b90;
-const SET_PACK_TYPE: u32 = 0x0067_0fc0;
-const PACKAGE_SET_00984F60: u32 = 0x0098_4f60;
-const PACKAGE_SET_0067A3A0: u32 = 0x0067_a3a0;
-/// `bhkWorld::SetMotion` (engine map, `00c6a350`, `cdecl`, five words).
-const SET_MOTION: u32 = 0x00c6_a350;
-/// The fixed string constructor `00438170` (`thiscall`, one word) and
-/// destructor `004381b0`, and the bone name `"Bip01 Spine2"` (`0101f618`).
-const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
-const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 const SPINE_BONE: u32 = 0x0101_f618;
-/// `bhkCollisionObject::GetbhkCollisionObject` (engine map, `0043b610`,
-/// `cdecl`) and `006fa820` (`thiscall`: the collision object's body).
-const GET_COLLISION_OBJECT: u32 = 0x0043_b610;
-const COLLISION_BODY_006FA820: u32 = 0x006f_a820;
-/// `bhkRigidBody::GetPosition` / `GetRotation` (engine map, `00560bc0` /
-/// `00560c20`, `thiscall`, one word: where to write).
-const GET_POSITION: u32 = 0x0056_0bc0;
-const GET_ROTATION: u32 = 0x0056_0c20;
 /// `005b5e40` (`cdecl`, one word: a message) and the two messages
 /// (`0107c0c8` from `Start`, `0107c110` from `FinishInitLoadGame`).
 const PRINT_005B5E40: u32 = 0x005b_5e40;
@@ -92,63 +44,10 @@ const ONE_DOUBLE: u32 = 0x0101_2070;
 const RISE_HEIGHT: u32 = 0x0101_6410;
 const HALF: u32 = 0x0101_6248;
 const ANGLE_011DCB54: u32 = 0x011d_cb54;
-/// `0040ebd0` (`cdecl`, two floats: the smaller), `004a3e00` (`cdecl`, two
-/// words: copies a point), `00560d30` (`thiscall`, one word: the address of
-/// a coordinate), `004a3e90` (`cdecl`, one float), `005dbf20` (`thiscall`,
-/// one float) and `005dbf70` (`thiscall`, three words): the rise's
-/// interpolation.
-const MIN_0040EBD0: u32 = 0x0040_ebd0;
-const COPY_POINT_004A3E00: u32 = 0x004a_3e00;
-const COORDINATE_00560D30: u32 = 0x0056_0d30;
-const SCALE_004A3E90: u32 = 0x004a_3e90;
-const SET_FRACTION_005DBF20: u32 = 0x005d_bf20;
-const LERP_005DBF70: u32 = 0x005d_bf70;
-/// `00439ef0` (`thiscall`, two words: the difference of two points) and
-/// `atan2` (`004b5550`, `cdecl`, two floats).
-const SUBTRACT_00439EF0: u32 = 0x0043_9ef0;
-const ATAN2: u32 = 0x004b_5550;
-/// `NiMatrix3::FromEulerAnglesZYX` (engine map, `00a59780`, `thiscall`,
-/// three floats), `0056df00` and `006240d0` (`thiscall`: construct),
-/// `0056dff0` and `00561500` (`cdecl`, two words: convert),
-/// `hkQuaternion::set` (`00cb26e0`, `thiscall`, one word),
-/// `hkQuaternion::setSlerp` (`00cb2850`, `thiscall`, three words) and
-/// `00c8de20` (`thiscall` on the body, four words).
-const FROM_EULER_ANGLES_ZYX: u32 = 0x00a5_9780;
-const CONSTRUCT_0056DF00: u32 = 0x0056_df00;
-const CONVERT_0056DFF0: u32 = 0x0056_dff0;
-const QUATERNION_CONSTRUCT_006240D0: u32 = 0x0062_40d0;
-const CONVERT_00561500: u32 = 0x0056_1500;
-const QUATERNION_SET_SLERP: u32 = 0x00cb_2850;
-const BODY_MOVE_00C8DE20: u32 = 0x00c8_de20;
-/// `Actor::ReloadTargets` (engine map, `008b0b00`, one word),
-/// `Animation::PlayGroup` (`00494740`, four words), `00c9bdf0` (`cdecl`,
-/// two words), `005d43c0` (`thiscall`: the actor's extra data list) and
-/// `ExtraDataList::SetRagDollData` (`0041d490`, one word).
-const RELOAD_TARGETS: u32 = 0x008b_0b00;
-const PLAY_GROUP: u32 = 0x0049_4740;
-const RAGDOLL_00C9BDF0: u32 = 0x00c9_bdf0;
-const EXTRA_LIST_005D43C0: u32 = 0x005d_43c0;
-const SET_RAGDOLL_DATA: u32 = 0x0041_d490;
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_TES_BOUND_OBJECT: u32 = 0x0118_3108;
 const TYPE_TES_NPC: u32 = 0x0118_3a1c;
-/// `TESNPC::SwapEyes` (engine map, `0060a950`, one word) with the word at
-/// `011cb600`, and `Actor::GetFaceAnimationData` (`008adcb0`).
-const SWAP_EYES: u32 = 0x0060_a950;
 const EYES_011CB600: u32 = 0x011c_b600;
-const GET_FACE_ANIMATION_DATA: u32 = 0x008a_dcb0;
-/// `CommandEffect::InitCommandedActor` (engine map, `0080b850`, `cdecl`),
-/// `0080b8f0` (`cdecl`) and `CommandEffect::CleanupCommandedActor`
-/// (`0080b9e0`, `cdecl`, three words).
-const INIT_COMMANDED_ACTOR: u32 = 0x0080_b850;
-const COMMANDED_UPDATE_0080B8F0: u32 = 0x0080_b8f0;
-const CLEANUP_COMMANDED_ACTOR: u32 = 0x0080_b9e0;
-/// `004226e0` (`thiscall`, returns a byte) on the object at `011c3f2c`.
-const GAME_TEST_004226E0: u32 = 0x0042_26e0;
 const GAME_011C3F2C: u32 = 0x011c_3f2c;
-/// `Actor::Kill` (engine map, `0089d900`, `thiscall`, two words).
-const KILL: u32 = 0x0089_d900;
-const ACTIVE_EFFECT_FINISH_INIT_LOAD_GAME: u32 = 0x0080_5760;
 /// The states `iState` steps through.
 const STATE_START: i32 = 0;
 const STATE_RISING: i32 = 10;

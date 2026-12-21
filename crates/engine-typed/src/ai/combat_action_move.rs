@@ -3,7 +3,6 @@ use engine_core::prelude::*;
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 const SET_MOVEMENT_PROCEDURE: u32 = 0x0098_01b0;
 const PROCEDURE_009D5AD0: u32 = 0x009d_5ad0;
-const PROCEDURE_009D69F0: u32 = 0x009d_69f0;
 
 /// A procedure: `size` bytes from `operator new`, then `construct` with the
 /// block and `words` (null when the allocation fails, and the constructor

@@ -75,9 +75,6 @@ const ARCHETYPE_FLAGS: u32 = 0x7c;
 const EFFECT_ITEM_SIZE: u32 = 0x24;
 /// The size of `BuildMenuString`'s line buffer as its formatting calls give it.
 const LINE_SIZE: u32 = 0x80;
-
-/// Thiscall on a list: the number of its nodes holding an item.
-const LIST_COUNT: u32 = 0x005a_e380;
 /// The `MagicItem` base constructor (thiscall).
 /// The effect item's destructor body (thiscall).
 /// The allocator and `operator delete` (cdecl).

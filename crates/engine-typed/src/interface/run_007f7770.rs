@@ -4,25 +4,13 @@ use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 /// `FOPipboyManager`'s vtable (`010780ac`).
 const FO_PIPBOY_MANAGER_VTABLE: u32 = 0x0107_80ac;
-/// `FORenderedMenu`'s constructor (`007faa20`), destructor (`007fad10`)
-/// and clean-up (`007fadf0`) (unit run_007fa8d0).
-const RENDERED_MENU_CONSTRUCTOR: u32 = 0x007f_aa20;
-/// The `NiPointer` constructor (`00633c90`, thiscall: the pointer),
-/// assignment (`0066b0d0`), destructor (`0045cec0`) and the array element
-/// constructor (`006694e0`).
-const NI_POINTER_CONSTRUCT: u32 = 0x0063_3c90;
-const NI_POINTER_ASSIGN: u32 = 0x0066_b0d0;
 const NI_POINTER_DESTRUCT: u32 = 0x0045_cec0;
 const NI_POINTER_ELEMENT_CONSTRUCT: u32 = 0x0066_94e0;
 /// `` `eh vector constructor iterator' `` (`00ec782f`) and `` `eh vector
 /// destructor iterator' `` (`00ec5fce`) (stdcall).
 const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x00ec_782f;
-/// The `BSSoundHandle` constructor (`0041a250`) and destructor
-/// (`00483710`).
-const SOUND_HANDLE_CONSTRUCTOR: u32 = 0x0041_a250;
 /// The game time in milliseconds (`00825c00`, thiscall on `011f6394`).
 const TIME_GLOBALS: u32 = 0x011f_6394;
-const GET_MILLISECONDS: u32 = 0x0082_5c00;
 
 /// The Pip-Boy's three button, glow and knob pointer arrays.
 const BUTTONS: u32 = 0xe8;
@@ -115,7 +103,6 @@ pub fn fn_007f7a70(e: &mut Engine, this: Ptr) -> Ptr {
     this
 }
 const PAIR_011F4980: u32 = 0x011f_4980;
-const WAVE_004E44D0: u32 = 0x004e_44d0;
 
 /// The game time in milliseconds as a `float` (`FILD qword` of the zero-extended word,
 /// `FSTP dword`).

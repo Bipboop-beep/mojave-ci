@@ -68,9 +68,6 @@ const TWO_FIFTY_FIVE_DOUBLE: u32 = 0x0101_e568;
 const FULL_ALPHA_FLOAT: u32 = 0x0102_3cd8;
 const SIXTY_FOUR_FLOAT: u32 = 0x0101_e6ec;
 const TWO_FLOAT: u32 = 0x0101_62c0;
-
-// Callees and data of the clicked, repaired and entered menu.
-const PLAY_MENU_SOUND: u32 = 0x0071_7280;
 /// The audio object (`BSAudio::GetInstance`), the sound lookup and play.
 const AUDIO_OBJECT: u32 = 0x011f_6d98;
 const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
@@ -86,7 +83,6 @@ const CALC_WEAPON_DAMAGE_FOR_DISPLAY: u32 = 0x0064_50f0;
 const ROUND_FLOAT: u32 = 0x004b_d510;
 const CALC_ARMOR_RATING: u32 = 0x0064_6360;
 const KNOB_INDEX: u32 = 0x011d_a7d8;
-const GET_REPAIR_ITEM_GROUP: u32 = 0x004d_4bd0;
 const VALUE_CALCULATE: u32 = 0x00a0_9410;
 const TILE_GET_CHILD_BY_NAME: u32 = 0x00a0_3da0;
 const ENGLISH_TEXT: u32 = 0x0101_8348;
@@ -1835,7 +1831,6 @@ fn show_armor_ratings(e: &mut Engine, damaged: u32, base: u32, buffer: u32) {
 
 const INIT_FUNC: u32 = 0x007b_57f0;
 const COMPARE_ITEMS: u32 = 0x007b_5950;
-const SET_CURRENT_FOCUS_TARGET: u32 = 0x0071_5860;
 
 // Typed from 007b6aa0
 /// `RepairMenu::Update` (Xbox PDB, no arguments): with a broken item, takes the player's items

@@ -54,10 +54,6 @@ const ENTRY_TABLE: u32 = 0x0120_2548;
 const AS_NODE_SLOT: u32 = 0xc;
 /// The cell node slot `00689f80` attaches the particle object to.
 const SLOT_ATTACH_CHILD: u32 = 0xdc;
-/// `0047a520` (the controller manager's sequence of a name): not converted.
-const MANAGER_SEQUENCE: u32 = 0x0047_a520;
-/// `0055ffa0` (the controller manager's state load): not converted.
-const MANAGER_LOAD: u32 = 0x0055_ffa0;
 
 // ---------------------------------------------------------------------------
 // Shared helpers, typed from the `pub(crate)` helpers of

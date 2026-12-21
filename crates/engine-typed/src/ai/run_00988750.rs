@@ -1,8 +1,7 @@
 use crate::ai::high_process_state::setting_float as setting;
 use crate::ai::player_character::truncate as ftol;
 use engine_core::prelude::*;
-use engine_core::types::BSSimpleArray;
-use engine_core::units::crt::glue::alloca16_esp;
+
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -118,80 +117,22 @@ layout! {
         0x20 iDetectedEventLevel: u32,
     }
 }
-
-/// `0098ebc0` (engine map: `combatgroup.cpp`): the address of element `i`
-/// of `SearchLocations`.
-const SEARCH_LOCATION_AT: u32 = 0x0098_ebc0;
-/// `006dad90` (engine map: `pathfind.cpp`): the address of element `i` of
-/// `MemberArray`.
-const MEMBER_AT: u32 = 0x006d_ad90;
-
-/// `00435de0`: stores a `float` argument into the word at `this` (a
-/// `CombatTimeStamp` built in a local).
-const STORE_FLOAT: u32 = 0x0043_5de0;
-/// `00435dd0`: the combat clock (`float` at `011f1bf0`, in ST0).
-const COMBAT_TIME: u32 = 0x0043_5dd0;
-/// `00435e00`: the combat clock minus the time stamp at `this` (ST0).
-const TIME_SINCE: u32 = 0x0043_5e00;
-/// `006a7f50`: the `float` at `this` (ST0).
-const LOAD_FLOAT: u32 = 0x006a_7f50;
-/// `009865d0` (engine map: `combatgroup.cpp`): the group's `CombatTarget`
-/// for an actor, or null.
-const TARGET_FOR: u32 = 0x0098_65d0;
-/// `0097ede0` (engine map: `BGSWorldLocation::CheckSpace`): run on each
-/// fresh 16-byte location local before use.
-const LOCATION_INIT: u32 = 0x0097_ede0;
-/// `00990890` (engine map: `combatgroupstrategy.cpp`): the member count.
-const MEMBER_COUNT: u32 = 0x0099_0890;
-/// `00903600` (engine map: `highprocess.cpp`): member `i`'s actor.
-const MEMBER_ACTOR: u32 = 0x0090_3600;
 /// Process slot +0x504: the `DetectionState` about an actor (two words:
 /// the actor, 0), or null.
 const SLOT_DETECTION_STATE: u32 = 0x504;
 /// Process slot +0xF8: a detection event about an actor, or null.
 const SLOT_DETECTION_EVENT: u32 = 0xf8;
-/// `0066e590` (engine map name `BSSimpleList<DetectionState_P>::AddHead`,
-/// folded code): initializes the local `DetectionState`.
-const DETECTION_STATE_INIT: u32 = 0x0066_e590;
-/// `00931850`: `MobileObject::GetCurrentProcessType` (engine map).
-const PROCESS_TYPE: u32 = 0x0093_1850;
-/// `00575650`: `TESObjectREFR::GetWorldLocation` (engine map), into a
-/// 16-byte local.
-const GET_WORLD_LOCATION: u32 = 0x0057_5650;
 /// `00527a40`: `BGSWorldLocation::GetDistanceSquared` (engine map).
 const DISTANCE_SQUARED: u32 = 0x0052_7a40;
-/// `00403e20`: the address of a `Setting`'s float value.
-const SETTING_VALUE: u32 = 0x0040_3e20;
-/// `00ec62c0`: `_ftol2` (the value is passed as an `f64`).
-const FTOL: u32 = 0x00ec_62c0;
 /// Actor slot +0x428: the actor's combat controller (or null); slot
 /// +0x42C (no arguments) is what `Script::SetActionFlag` gets.
 const SLOT_COMBAT_CONTROLLER: u32 = 0x428;
 const SLOT_ACTION_TARGET: u32 = 0x42c;
-/// `004030b0`: the controller's target.
-const CONTROLLER_TARGET: u32 = 0x0040_30b0;
-/// `00586150`: the controller's combat state (thiscall, no arguments).
-const CONTROLLER_STATE: u32 = 0x0058_6150;
-/// `0099a360` (engine map: `combatstate.cpp`): asked with (actor, target).
-const STATE_CHECK: u32 = 0x0099_a360;
-/// `00575ca0`: `TESObjectREFR::GetSpace` (engine map).
-const GET_SPACE: u32 = 0x0057_5ca0;
-/// `00989010`: `BGSWorldLocation::SetLocation` (engine map): point, space.
-const SET_LOCATION: u32 = 0x0098_9010;
-/// `0097ef30`: whether `iSearchCount` is non-zero.
-const IS_SEARCHING: u32 = 0x0097_ef30;
 /// The `CombatDialogueManager` (`011f1708`) and `StartDialogue_ov2`
 /// (`009839b0`, engine map).
 const DIALOGUE_MANAGER: u32 = 0x011f_1708;
-const START_DIALOGUE: u32 = 0x0098_39b0;
-/// `005d43c0`: the actor's address + 0x44.
-const ACTOR_PLUS_44: u32 = 0x005d_43c0;
 /// `005ac750`: `Script::SetActionFlag` (engine map), cdecl.
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
-/// `0040ebd0`: the larger of two floats (cdecl, ST0).
-const FLOAT_MAX: u32 = 0x0040_ebd0;
-/// `0098bfb0` (engine map: `combatgroup.cpp`): (location, radius, 0).
-const ADD_SEARCH_LOCATION: u32 = 0x0098_bfb0;
 /// `011dea3c`: the player character.
 const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
 

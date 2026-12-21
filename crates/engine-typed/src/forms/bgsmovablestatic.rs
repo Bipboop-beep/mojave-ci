@@ -2,45 +2,6 @@ use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
-/// `TESFile::GetTESForm` (Xbox PDB name of `00472660`; `ECX` = file): the
-/// form type of the record (the result is not used here).
-const GET_TES_FORM: u32 = 0x0047_2660;
-/// `TESForm::LoadForm` (Xbox PDB name of `00485110`; `ECX` = form, the file).
-const TES_FORM_LOAD_FORM: u32 = 0x0048_5110;
-/// `TESFile::GetTESChunk` (Xbox PDB name of `004726b0`; `ECX` = file): the id
-/// of the current chunk, 0 at the end.
-const GET_TES_CHUNK: u32 = 0x0047_26b0;
-/// `004726f0` (`ECX` = file): moves to the next chunk; true when there is one.
-const NEXT_CHUNK: u32 = 0x0047_26f0;
-/// The current chunk size (`00401660`, `TESFile` `+0x25C`).
-const CHUNK_SIZE: u32 = 0x0040_1660;
-/// `TESFile::GetChunkData` (Xbox PDB overload `_ov3`, `00472890`): `thiscall`
-/// (file; buffer, size).
-const GET_CHUNK_DATA: u32 = 0x0047_2890;
-/// `TESFile::GetChunkData` (Xbox PDB name of `004727f0`; `ECX` = file, the
-/// address of a word): reads the chunk into the word.
-const GET_CHUNK_WORD: u32 = 0x0047_27f0;
-/// `00403570` (`ECX` = file): a 16-bit value (the result is in `AX`) that the
-/// texture swap unpacking takes as its last argument.
-const FILE_WORD: u32 = 0x0040_3570;
-/// The component loader `00487050` (`cdecl`: component, file).
-const LOAD_FULL_NAME: u32 = 0x0048_7050;
-/// `TESModel::LoadModelChunk` (Xbox PDB name of `004892d0`; `cdecl`: model,
-/// file).
-const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
-/// `TESModelTextureSwap::UnpackTextureSwapChunkData` (Xbox PDB name of
-/// `0048a7b0`; `ECX` = the model at `+0x30`, buffer, size, a 16-bit value).
-const UNPACK_TEXTURE_SWAP: u32 = 0x0048_a7b0;
-/// `BGSDestructibleObjectForm::LoadChunk` (Xbox PDB name of `004781e0`;
-/// `cdecl`: destructible component, file).
-const LOAD_DESTRUCTIBLE_CHUNK: u32 = 0x0047_81e0;
-/// `TESForm::LoadData` (Xbox PDB name of `004861f0`; `ECX` = form, file,
-/// destination, a flag).
-const TES_FORM_LOAD_DATA: u32 = 0x0048_61f0;
-/// `004fbf00` (`ECX` = the object at `this - 0x14`, one word): takes the
-/// `SNAM` value.
-const SET_SOUND: u32 = 0x004f_bf00;
-
 /// Chunk ids, as the little-endian words of their four letters.
 const CHUNK_MODL: u32 = 0x4c44_4f4d;
 const CHUNK_MODD: u32 = 0x4444_4f4d;
@@ -263,22 +224,6 @@ pub fn bgs_movable_static_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     }
     true
 }
-
-/// `004013e0` (thiscall, bool): when true, `InitItem` does nothing.
-const FORM_TEST_4013E0: u32 = 0x0040_13e0;
-/// `BGSDestructibleObjectForm::InitItem` (Xbox PDB; thiscall(form)).
-const DESTRUCTIBLE_INIT_ITEM: u32 = 0x0047_8be0;
-/// `TESModelTextureSwap::InitItem` (Xbox PDB; thiscall(form)).
-const TEXTURE_SWAP_INIT_ITEM: u32 = 0x0048_aa80;
-/// `TESForm::GetFile` (Xbox PDB; thiscall(index)).
-const TES_FORM_GET_FILE: u32 = 0x0048_4e60;
-/// `TESForm::AddCompileIndex` (Xbox PDB; cdecl(form id address, file)).
-const TES_FORM_ADD_COMPILE_INDEX: u32 = 0x0048_5d50;
-/// The form lookup by id (`004839c0`, cdecl(id)).
-const LOOKUP_FORM_BY_ID: u32 = 0x0048_39c0;
-/// `__RTDynamicCast` (cdecl(object, offset, source type, target type, is
-/// reference)) and its two type descriptors here (not read here).
-const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const CAST_SOURCE_TYPE: u32 = 0x0118_3028;
 const CAST_TARGET_TYPE: u32 = 0x0118_32fc;
 /// The form's virtual slot giving its editor id (no words).
@@ -288,8 +233,6 @@ const WARNING: u32 = 0x005b_5e40;
 /// `"MASTERFILE: Could not find looping sound (%08X) for movable static
 /// '%s' (%08X)."`.
 const LOOPING_SOUND_WARNING: u32 = 0x0102_4e98;
-/// `00484ab0` (`tesform.cpp`, thiscall(flag)).
-const TES_FORM_SET_FLAG_484AB0: u32 = 0x0048_4ab0;
 /// The looping sound's form id, then the sound, at `this + 0x58`.
 const LOOPING_SOUND: u32 = 0x58;
 

@@ -1,24 +1,8 @@
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-/// `__RTDynamicCast(object, vfDelta, sourceType, targetType, isReference)`
-/// (`cdecl`, five words) and the RTTI type descriptors of `TESPackageData`
-/// and `TESEscortPackageData` (`.?AV<Class>@@` at +8, read from the exe).
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TES_PACKAGE_DATA_TYPE: u32 = 0x0119_bdec;
 const TES_ESCORT_PACKAGE_DATA_TYPE: u32 = 0x0119_be60;
-/// `operator new` (`00401000`, `cdecl`).
-const OPERATOR_NEW: u32 = 0x0040_1000;
-/// `PackageLocation::PackageLocation` (engine map, `0067f030`, `thiscall`),
-/// `PackageLocation::Copy` (`0067f4d0`, `RET 8`: the other, a word),
-/// `PackageLocation::Compare` (`0067f600`, `RET 4`) and
-/// `PackageLocation::Save` (`0067f6c0`, `RET 4`: the chunk type).
-const LOCATION_CONSTRUCT: u32 = 0x0067_f030;
-const LOCATION_COPY: u32 = 0x0067_f4d0;
-/// `00670b30` (`thiscall`, `RET 4`; engine map `PackageLocation::~PackageLocation`):
-/// run with 1 on a location to delete it.
-const LOCATION_DELETE: u32 = 0x0067_0b30;
 
 // Typed from 0067bd30
 /// `TESEscortPackageData::Copy`: nothing unless `other` is a `TESEscortPackageData`.

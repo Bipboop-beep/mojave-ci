@@ -4,7 +4,7 @@ use crate::forms::actor_inventory::reference_base_form;
 use crate::forms::actor_inventory::with_item_slot;
 use crate::forms::inventory_changes::delete_item_change;
 use engine_core::prelude::*;
-use engine_core::types::NiTMap;
+
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -38,35 +38,9 @@ layout! {
         0x08 pContainerObj: Ptr,
     }
 }
-
-/// `operator new(size)` (`platform`).
-pub(crate) const OPERATOR_NEW: u32 = 0x0040_1000;
-/// `__RTDynamicCast(object, vfDelta, srcType, targetType, isReference)`.
-pub(crate) const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
-/// The byte at +4 of a form (`00401170`): its form type.
-pub(crate) const FORM_TYPE: u32 = 0x0040_1170;
 /// `BSSimpleList<T>::AddHead/Append(&item)` (`005ae3d0`): stores `*item` in
 /// the head node when it is empty, else in a new node after the head.
 pub(crate) const LIST_ADD: u32 = 0x005a_e3d0;
-/// `BSSimpleList` clear (`00470470`) and the deleting destructor
-/// (`004702f0(list, flags)`).
-pub(crate) const LIST_CLEAR: u32 = 0x0047_0470;
-pub(crate) const LIST_DESTROY: u32 = 0x0047_02f0;
-/// `ExtraDataList::ExtraDataList` (Xbox PDB).
-pub(crate) const EXTRA_DATA_LIST_CONSTRUCT: u32 = 0x0041_0360;
-/// `BaseExtraList::ItemsInList` (Xbox PDB).
-pub(crate) const EXTRA_ITEMS_IN_LIST: u32 = 0x0040_fe20;
-pub(crate) const EXTRA_GET_COUNT: u32 = 0x0041_8770;
-/// `00418660` (the "ownership" extra), `004187a0` (a float extra, `-1.0`
-/// when absent), `004187d0` (`ExtraDataList::GetPoison`), `0041af30` (removes
-/// it), `00419d10` (`ExtraDataList::SetRank`), `00419700` (copies another
-/// list's extras into this one).
-pub(crate) const EXTRA_GET_OWNERSHIP: u32 = 0x0041_8660;
-/// `ExtraDataList::HasWeaponMods`, `GetWeaponModFlags`,
-/// `GetWeaponModSlotActive(slot)`, `SetIsModding(bool)`, `RemoveIsModding`.
-pub(crate) const EXTRA_HAS_WEAPON_MODS: u32 = 0x0041_8ba0;
-pub(crate) const EXTRA_GET_WEAPON_MOD_SLOT_ACTIVE: u32 = 0x0041_8c00;
-pub(crate) const GET_FORM_VALUE: u32 = 0x0048_e8a0;
 
 /// RTTI type descriptors the casts use (names from the `.?AV...@@` strings).
 pub(crate) const TYPE_TES_BOUND_OBJECT: u32 = 0x0118_3108;
@@ -77,73 +51,21 @@ pub(crate) const MINUS_ONE_DOUBLE: u32 = 0x0101_a6b0;
 pub(crate) const PLAYER_GLOBAL: u32 = 0x011d_ea3c;
 /// `0.0` as a double (the comparison constant of `fn_004be0b0`).
 pub(crate) const ZERO_DOUBLE: u32 = 0x0101_2060;
-/// `delete item` of an `ItemChange` (`004459e0(item, flags)`, a scalar
-/// deleting destructor).
-pub(crate) const ITEM_CHANGE_DELETE: u32 = 0x0044_59e0;
-/// `005f65d0(list, &item)` (`__thiscall`): true when the list holds the item.
-pub(crate) const LIST_CONTAINS: u32 = 0x005f_65d0;
-pub(crate) const EXTRA_SET_COUNT: u32 = 0x0041_9ad0;
-/// Callees of `004bffe0` and the other equip/hot key functions.
-pub(crate) const GET_FORM_AS_BIPED_MODEL: u32 = 0x0048_0db0;
-pub(crate) const CONTAINER_COUNT: u32 = 0x0048_2a90;
-pub(crate) const REFR_EXTRA_LIST: u32 = 0x005d_43c0;
 pub(crate) const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
-pub(crate) const STRING_OBJECT_TO_CHARS: u32 = 0x0040_3df0;
-pub(crate) const EXTRA_REMOVE_OWNERSHIP: u32 = 0x0041_aed0;
-/// `InventoryChanges` item-number setter (`006ecd40`, stores the argument at
-/// +4), the number of non-null items of a `BSSimpleList` (`005ae380`, the
-/// map names it `VATS::GetCount`) and two key state tests (`00705020` and
-/// `00705000`, each asks `00a09030` about one key).
-pub(crate) const ITEM_SET_NUMBER: u32 = 0x006e_cd40;
-pub(crate) const LIST_COUNT_NONNULL: u32 = 0x005a_e380;
-pub(crate) const EXTRA_SET_OWNER: u32 = 0x0041_9700;
-/// `ExtraDataList::GetLevCreaOriginalBase` (Xbox PDB), `TESObjectREFR::GetOwner`
-/// (Xbox PDB), `TESContainer::IsGold` (Xbox PDB, `__cdecl`).
-pub(crate) const EXTRA_GET_ORIGINAL_BASE: u32 = 0x0042_16f0;
-pub(crate) const REFERENCE_GET_OWNER: u32 = 0x0056_7790;
-pub(crate) const IS_GOLD: u32 = 0x0048_1f10;
 pub(crate) const MESSAGE_DURATION: u32 = 0x0101_62c0;
 pub(crate) const SHOW_MESSAGE: u32 = 0x0070_52f0;
-/// The container's own object list (`00717e50`, the address +4 of the
-/// container), `TESContainer` form test (`00481eb0`, true when the container
-/// lists the form), and `TESPackage::GetObjectTypeFromForm` (Xbox PDB,
-/// `__cdecl`).
-pub(crate) const CONTAINER_OBJECT_LIST: u32 = 0x0071_7e50;
-pub(crate) const CONTAINER_HAS_FORM: u32 = 0x0048_1eb0;
-pub(crate) const PACKAGE_OBJECT_TYPE_FROM_FORM: u32 = 0x0067_9ba0;
-pub(crate) const FORM_LIST_HEAD: u32 = 0x0050_0940;
 
 /// More type descriptors and getters used by the third session:
 /// `TESObjectARMO`, `TESLevItem`, the weapon form test `0047bcf0` (flag bit
 /// 7 at +0x100 clear) and `TESBipedModelForm::GetPlayable` (Xbox PDB).
 pub(crate) const TYPE_TES_OBJECT_ARMO: u32 = 0x0118_3a34;
 pub(crate) const TYPE_TES_LEV_ITEM: u32 = 0x0118_6f7c;
-pub(crate) const BIPED_PLAYABLE: u32 = 0x0048_0d90;
-pub(crate) const STRING_CONSTRUCT: u32 = 0x0040_37b0;
-pub(crate) const STRING_DESTRUCT: u32 = 0x0040_37d0;
 pub(crate) const FORMAT_STRING: u32 = 0x0040_6f60;
-pub(crate) const FULL_NAME_OF_FORM: u32 = 0x0048_2720;
-pub(crate) const PICK_UP_SOUND_NAME: u32 = 0x008a_dcf0;
 pub(crate) const MESSAGE_WORD_TWO: u32 = 0x011d_3114;
 pub(crate) const FORMAT_COUNT_NAME: u32 = 0x0101_c178;
 pub(crate) const FORMAT_NAME: u32 = 0x0101_2058;
 pub(crate) const STOLEN_ITEM_ICON: u32 = 0x0102_08e0;
-/// `InventoryChanges` item form setter (`00403550(item, form)`, stores the
-/// word at +8) and the copy of a container's object list (`00482b00`).
-pub(crate) const ITEM_SET_FORM: u32 = 0x0040_3550;
-
-/// Script and list helpers of `fn_004cbbc0`: `BSSimpleList` pop head
-/// (`0063f7b0`), the script event list maker (`005abf60`, called on the
-/// script), `ExtraDataList::SetScript(list, script)` (Xbox PDB) and the
-/// event list setter (`00419f80(list, events)`), `Script::Run(script,
-/// reference, locals, 0, 0)` (Xbox PDB), `TESScriptableForm::GetFormScript`
-/// (Xbox PDB, `__cdecl`), the unnamed `InventoryChanges` routine
-/// `004d1960`, the type byte of a `BSExtraData` (`004f1540`) and
-/// `BaseExtraList::AddExtra` (Xbox PDB).
-pub(crate) const LIST_POP_HEAD: u32 = 0x0063_f7b0;
-pub(crate) const PACKAGE_FORM_MATCHES: u32 = 0x0067_9e00;
 pub(crate) const MESSAGE_WORD_THREE: u32 = 0x011d_4e7c;
-pub(crate) const AFTER_TRANSFER_REFRESH: u32 = 0x0070_4af0;
 
 /// The form type byte of `form` (`00401170`).
 fn form_type_of(e: &mut Engine, form: u32) -> u32 {
@@ -1588,12 +1510,6 @@ pub fn fn_004ce380(
     }
     total
 }
-
-// Constants of the fourth session (functions 004d0650 to 0076b630).
-
-/// `00403e20` (`__thiscall`) on a game setting object: the address of the
-/// setting's float value (the same accessor `KARMA_REWARD_OBJECT` names).
-pub(crate) const SETTING_FLOAT_ADDRESS: u32 = 0x0040_3e20;
 /// The setting objects `fn_004d0900` reads: the multiplier applied to light
 /// items and the weight limit under which it applies.
 pub(crate) const LIGHT_WEIGHT_FACTOR_SETTING: u32 = 0x011c_64a8;
@@ -1607,10 +1523,6 @@ pub(crate) const WEIGHT_FORM_GET_WEIGHT: u32 = 0x0048_ebc0;
 /// 0x37 switches the light item factor on, 0x49 modifies a weapon's weight.
 pub(crate) const ENTRY_POINT_LIGHT_ITEMS: u32 = 0x37;
 pub(crate) const ENTRY_POINT_WEAPON_WEIGHT: u32 = 0x49;
-/// `008ba2f0(object, 0x2e, previous, current, 0)` (`__cdecl`, floats passed
-/// as one word each): called on the sub-object at +0xa4 of the owner actor
-/// with the old weight and the change.
-pub(crate) const ACTOR_WEIGHT_CHANGED: u32 = 0x008b_a2f0;
 /// Virtual slot 0x94 of a form (a bool the weight code tests to skip it).
 pub(crate) const FORM_EXCLUDED_SLOT: u32 = 0x94;
 /// Form type bytes the weight code compares: weapon (0x28) and 0x18.
@@ -1996,13 +1908,6 @@ pub fn fn_004d1180(e: &mut Engine, this: Ptr<InventoryChanges>, actor: u32) -> f
     }
     total
 }
-
-/// `0046e8c0` (`__thiscall` on a weapon form): a test the inventory item
-/// filters use on weapons; the map has no name for it.
-pub(crate) const WEAPON_FILTER_TEST: u32 = 0x0046_e8c0;
-/// `0047bb50(itemForm, form)` (`__cdecl`): the test `GetRepairItemGroup`
-/// asks about each item's form.
-pub(crate) const REPAIR_ITEM_TEST: u32 = 0x0047_bb50;
 /// The form type byte of a mod object (0x67).
 pub(crate) const FORM_TYPE_WEAPON_MOD: u32 = 0x67;
 

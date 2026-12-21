@@ -35,13 +35,6 @@ const GET_CURRENT_AI_PACKAGE_CONDITION: u32 = 0x005a_0b60;
 const IS_WAITING_CONDITION: u32 = 0x005a_0e80;
 /// `Script::IsIdlePlayingConditionFunction` (Xbox PDB), same arguments.
 const IS_IDLE_PLAYING_CONDITION: u32 = 0x005a_0f10;
-
-/// `VATS::GetCount` (the engine map's name; the body walks a node list and
-/// counts the nodes whose data pointer is non-null).
-const LIST_COUNT_NON_EMPTY: u32 = 0x005a_e380;
-/// `TESIdleManager::GetIdleToPlay` (Xbox PDB), `thiscall` on the idle
-/// manager (`actor, word`).
-const GET_IDLE_TO_PLAY: u32 = 0x0060_0950;
 /// `TESForm::GetFormByEditorID` (Xbox PDB), `cdecl` (`text`).
 const GET_FORM_BY_EDITOR_ID: u32 = 0x0048_3a00;
 

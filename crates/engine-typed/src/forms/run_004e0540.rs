@@ -1,35 +1,12 @@
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-/// The scope guard's constructor (`00404eb0`, `thiscall(value, mode, source
-/// file, line)`) and destructor (`00404ee0`).
-const SCOPE_GUARD_CONSTRUCT: u32 = 0x0040_4eb0;
-const SCOPE_GUARD_DESTRUCT: u32 = 0x0040_4ee0;
 /// `"D:\_Fallout3\Platforms\Common\Code\Fallout Shared\ScreenSplatter.cpp"`.
 const SCREEN_SPLATTER_FILE: u32 = 0x0102_2ab8;
 /// `"D:\_Fallout3\...\Fallout Shared\TESWater.cpp"`.
 const TES_WATER_FILE: u32 = 0x0102_301c;
 /// `"WATER"`.
 const WATER_NAME: u32 = 0x0102_3014;
-
-/// Returns the address of a setting's value (`00408d60`, `thiscall`).
-const SETTING_VALUE: u32 = 0x0040_8d60;
-/// `NiPointer<T>` assign (`0066b0d0`, `thiscall(object)`).
-const POINTER_SET: u32 = 0x0066_b0d0;
-/// The game's allocators: `00aa13e0` (`cdecl(size)`) and `operator new`
-/// (`00401000`, `cdecl(size)`).
-const ALLOCATE: u32 = 0x00aa_13e0;
-const OPERATOR_NEW: u32 = 0x0040_1000;
-/// A four-float constructor (`00414430`, `thiscall(r, g, b, a)`).
-const COLOR_CONSTRUCT: u32 = 0x0041_4430;
-/// The 12-byte value constructor `004e0540` passes to `00a59c60`
-/// (`0043d410`, `thiscall(float, word, word)`).
-const VALUE_CONSTRUCT: u32 = 0x0043_d410;
-/// `_ftol2_sse` (`00ec62c0`): truncates ST0 (here an `f64` argument).
-const FTOL: u32 = 0x00ec_62c0;
-/// An empty `thiscall` body (`00483710`).
-const EMPTY_BODY: u32 = 0x0048_3710;
 
 /// The screen splatter's enable setting (`011c784c`) and its copy
 /// (`011c7834`).
@@ -1244,15 +1221,6 @@ pub fn fn_004e2080(_e: &mut Engine, a: f32, b: f64) -> f64 {
         first
     }
 }
-
-/// `00403e20` (`thiscall`): the address of a setting's value.
-const SETTING_ADDRESS: u32 = 0x0040_3e20;
-/// `RandomFloat` (Xbox PDB, `00476b70`, cdecl: low, high).
-const RANDOM_FLOAT: u32 = 0x0047_6b70;
-/// `004dfea0` (no arguments): a random float in `ST0`.
-const RANDOM_UNIT: u32 = 0x004d_fea0;
-/// The two-float constructor (`00452dc0`, `thiscall(x, y)`).
-const POINT2_CONSTRUCT: u32 = 0x0045_2dc0;
 
 /// An `operator new` block of `count` entries of `size` bytes (a size of `0xFFFFFFFF` when the
 /// multiplication overflows) with each entry built by `006815c0` (the vector constructor

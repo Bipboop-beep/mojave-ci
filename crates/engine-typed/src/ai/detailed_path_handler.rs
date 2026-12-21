@@ -7,7 +7,7 @@ use crate::ai::detailed_paths::mover_of;
 use crate::ai::detailed_paths::path_of;
 use crate::ai::detailed_paths::request_of;
 use engine_core::prelude::*;
-use engine_core::types::{BSSimpleList, NiPoint3};
+use engine_core::types::NiPoint3;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -74,17 +74,10 @@ layout! {
 
 /// Short name for the handler in this file.
 type H = DetailedActorPathHandler;
-
-// Data the code reads from the exe.
-/// A global `NiPoint3` the code copies word by word as the "no point" value
-/// (three words at `011f426c`; its name is not confirmed).
-pub(crate) const NO_POINT: u32 = 0x011f_426c;
 /// `double` 0.0 (`01012060`).
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 /// `double` 100.0 (`01017a40`).
 const HUNDRED: u32 = 0x0101_7a40;
-/// `this + 4` (`00717e50`).
-const PLUS_4: u32 = 0x0071_7e50;
 const LOCATION_FROM_REFERENCE: u32 = 0x006d_cd70;
 const LOCATION_RESOLVE_NAVMESH: u32 = 0x006d_d6f0;
 /// The reference's name source: `00474cb0` (0 while the guard byte
@@ -93,7 +86,6 @@ const LOCATION_RESOLVE_NAVMESH: u32 = 0x006d_d6f0;
 /// `TESObjectREFR`'s name (`0055d520`).
 const HAS_NAME: u32 = 0x0047_4cb0;
 const ACTOR_SLOT_NAME: u32 = 0x130;
-const REFERENCE_NAME: u32 = 0x0055_d520;
 /// The game's log line (`005b5e40`, cdecl, printf arguments).
 const LOG_MESSAGE: u32 = 0x005b_5e40;
 /// "PATHFINDING: Actor %s failed pathing due to goal Z difference %f,
@@ -110,9 +102,6 @@ const WARP_MIN_DISTANCE: u32 = 0x0101_e6ec;
 const WARP_TETHER_DISTANCE: u32 = 0x0101_e704;
 /// `double` 0.6000000238418579 (`010290b8`).
 const WARP_END_FACTOR: u32 = 0x0102_90b8;
-
-// Actor virtual slots.
-const ACTOR_SLOT_LOCATION: u32 = 0x1f4;
 
 /// `float` from memory loaded and stored again through the FPU.
 fn fld(e: &Engine, addr: u32) -> f32 {

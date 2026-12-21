@@ -1,5 +1,5 @@
 use crate::ai::high_process_state::setting_float;
-use crate::ai::player_character::at;
+
 use crate::ai::playercharacter_p3::copy_vector as copy_vector3;
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleArray, BSSimpleList, NiPoint3};
@@ -402,8 +402,6 @@ layout! {
 
 /// `PlayerCharacter::pSingleton`: the global holding the player's pointer.
 const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
-/// `__RTDynamicCast` (cdecl): `(object, vfdelta, source type, target type, is reference)`.
-const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// The `TESForm` type descriptor.
 const TYPE_TES_FORM: u32 = 0x0118_3108;
 /// The `MagicItem` type descriptor (`MagicItem` cast target of the queued
@@ -411,76 +409,12 @@ const TYPE_TES_FORM: u32 = 0x0118_3108;
 const TYPE_MAGIC_ITEM: u32 = 0x0118_39b4;
 /// The type descriptor the equip code casts to (`0x1183998`).
 const TYPE_EQUIPPABLE: u32 = 0x0118_3998;
-/// Value pointer of a setting object (`Setting` at `ECX`): a pointer to its
-/// `char*`/`float` value.
-const SETTING_STRING: u32 = 0x0040_3df0;
-const SETTING_FLOAT: u32 = 0x0040_3e20;
-/// Deleting destructor `(object, 1)` of a list/object (`operator delete` included).
-const SCALAR_DELETE: u32 = 0x0044_59e0;
-const LIST_DELETE: u32 = 0x0047_02f0;
-/// `BSSimpleList::Clear`-style `(list)`: frees the items of the list.
-const LIST_CLEAR_ITEMS: u32 = 0x0047_0470;
-/// `ItemChange::ItemChange` `(this, object, count)` (Xbox PDB).
-const ITEM_CHANGE_NEW: u32 = 0x004b_c550;
-/// `operator new` `(size)`, cdecl.
-const OPERATOR_NEW: u32 = 0x0040_1000;
-/// `ItemChange::GetHotKey` (Xbox PDB): the hot key index, -1 if none.
-const ITEM_CHANGE_GET_HOT_KEY: u32 = 0x004b_d7a0;
 /// `ItemChange::HasModEffectActive_ov2` (Xbox PDB) `(this, mod index)`.
 const ITEM_CHANGE_HAS_MOD: u32 = 0x004b_da70;
-/// `InventoryChanges::GetInventoryChanges` (Xbox PDB), cdecl `(actor)`.
-const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
-/// `InventoryChanges::GetObjectCount` (Xbox PDB) `(changes, object)`.
-const INVENTORY_GET_OBJECT_COUNT: u32 = 0x004c_8f30;
-/// `InventoryChanges::GetInventoryItem` (Xbox PDB) `(changes, object, flag)`.
-const INVENTORY_GET_ITEM: u32 = 0x004d_0650;
-/// Looks up the object bound to a hot key: `(table, hot key)`.
-const HOT_KEY_TO_OBJECT: u32 = 0x004b_fb30;
 /// `TESObjectWEAP::GetCurrentAmmo` (Xbox PDB) `(weapon, player)`.
 const WEAPON_GET_CURRENT_AMMO: u32 = 0x0052_5980;
-/// `TESObjectWEAP::GetFormClipRounds` (Xbox PDB) `(weapon, flag)`.
-const WEAPON_GET_CLIP_ROUNDS: u32 = 0x004f_e160;
-/// `(weapon, flag)`: the animation group index of the weapon's attack.
-const WEAPON_GET_ATTACK_ANIM_BASE: u32 = 0x0051_e2a0;
 /// The player's table of hot keys (`ECX` of [`HOT_KEY_TO_OBJECT`]).
 const HOT_KEY_TABLE: u32 = 0x011d_ea3c;
-/// `min`-like helper `(a, b)`, cdecl (returns the smaller).
-const MIN_COUNT: u32 = 0x004a_8f20;
-/// `Actor::QueueEquipObject` (Xbox PDB) `(actor, object, count, 0, 1, 0, 0)`.
-const ACTOR_QUEUE_EQUIP_OBJECT: u32 = 0x0088_c650;
-/// `Actor::GetAnimGroup` (Xbox PDB) `(actor, index, 0, 0, animation)`.
-const ACTOR_GET_ANIM_GROUP: u32 = 0x0089_7910;
-/// `TESAnimGroup::GetType` (Xbox PDB), cdecl `(group)`.
-const ANIM_GROUP_GET_TYPE: u32 = 0x005f_2440;
-/// `Actor::SetAnimAction` (Xbox PDB) `(actor, action, value)`.
-const ACTOR_SET_ANIM_ACTION: u32 = 0x008a_73e0;
-/// `Actor::PlayAnimGroup`-style `(actor, group)` used after an equip.
-const ACTOR_RELEASE_ANIM_GROUP: u32 = 0x008a_8820;
-/// `PlayerCharacter::GetAnimation` (Xbox PDB) `(player, first person)`.
-const PLAYER_GET_ANIMATION: u32 = 0x0095_0a60;
-/// `Animation::PlayGroup` (Xbox PDB) `(animation, group, 1, -1, -1)`.
-const ANIMATION_PLAY_GROUP: u32 = 0x0049_4740;
-/// `Animation::BlendOut` (Xbox PDB) `(animation, group, flag)`.
-const ANIMATION_BLEND_OUT: u32 = 0x0049_94f0;
-/// `(animation, 4)`: the animation's current action value.
-const ANIMATION_GET_ACTION: u32 = 0x0049_1040;
-/// `CombatProcedureAttackMelee::Initialize` (Xbox PDB) name on the folded
-/// body `(item change, 0)`: installs the item change as the process's
-/// equipped item.
-const PROCESS_SET_EQUIPPED_FOLLOWUP: u32 = 0x006e_cd40;
-/// `MagicTarget` helpers (`this` is the `MagicTarget` subobject at +0x94).
-const MAGIC_TARGET_ADD_EFFECT_ITEM: u32 = 0x0082_4110;
-const MAGIC_TARGET_REFRESH: u32 = 0x0082_55a0;
-/// `MagicTarget::UpdateTarget` (Xbox PDB) `(target, float)`.
-const MAGIC_TARGET_UPDATE_TARGET: u32 = 0x0082_3c40;
-/// `Actor::CastAlchemy` (Xbox PDB) `(actor, item, flag)`.
-const ACTOR_CAST_ALCHEMY: u32 = 0x008c_2090;
-/// `VATS::GetCount` (Xbox PDB) `(item)` on the item's +0x10 member.
-const ITEM_GET_STACK_LIMIT: u32 = 0x005a_e380;
-/// Appends an item to a list `(list, &item)`.
-const LIST_APPEND: u32 = 0x005a_e3d0;
-/// `(list, &item)`: true when the list contains the item.
-const LIST_CONTAINS: u32 = 0x005f_65d0;
 /// The float the eat/drink code passes to `UpdateTarget`.
 const UPDATE_TARGET_VALUE: u32 = 0x0101_3ea4;
 
@@ -3332,18 +3266,8 @@ fn create_mouse_spring_in_frame(
     );
     e.set(this, PlayerCharacter::fGrabObjectWeight, weight);
 }
-/// `(extra list)`: the extra data object whose `+0xc` list the walkers read.
-const FUNCTION_00422700: u32 = 0x0042_2700;
-/// `(actor)`: its current package (`MobileObject::GetCurrentPackage`).
-const FUNCTION_009344A0: u32 = 0x0093_44a0;
-/// `(package)`: package type.
-const FUNCTION_0041CA90: u32 = 0x0041_ca90;
 /// `(float, 3D)` cdecl: image space modifier for a hit distance.
 const FUNCTION_005D2860: u32 = 0x005d_2860;
-/// `(modifier)` cdecl: triggers an image space modifier.
-const FUNCTION_005299A0: u32 = 0x0052_99a0;
-/// `(float)` cdecl: the distance returned by `00648a80`.
-const FLOAT_FUNCTION_00648A80: u32 = 0x0064_8a80;
 
 // Typed from 00962290
 /// `PlayerCharacter::PlayImpactBasedHitShader`.
@@ -3528,12 +3452,6 @@ pub fn fn_00962720(e: &mut Engine, _this: Ptr<PlayerCharacter>, item: u32) -> bo
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
     false
-}
-
-/// `(value as f32) * scale` rounded to `f32` the way the stores of the x87
-/// code do.
-fn scaled(value: f32, scale: f32) -> f32 {
-    (f64::from(value) * f64::from(scale)) as f32
 }
 
 /// Size of the emulated frame of [`fn_009614b0`] (its locals reach down to
@@ -4208,20 +4126,6 @@ fn drop_position_in_frame(
     }
     found
 }
-/// `Actor::GetAnimAction` (Xbox PDB).
-const ACTOR_GET_ANIM_ACTION: u32 = 0x008a_7570;
-/// `Actor::GetEyeVector` (Xbox PDB) `(actor, position out, direction out, flag)`.
-const ACTOR_GET_EYE_VECTOR: u32 = 0x008a_ff80;
-/// `Actor::GetIronSights` (Xbox PDB).
-const ACTOR_GET_IRON_SIGHTS: u32 = 0x008b_bc10;
-/// `Actor::SetIronSights` (Xbox PDB) `(actor, flag, flag, flag)`.
-const ACTOR_SET_IRON_SIGHTS: u32 = 0x008b_b650;
-/// Returns `this + 0x44` (the embedded extra data list of a reference).
-const ADD_44_TO_ADDRESS: u32 = 0x005d_43c0;
-/// Returns `this + 0x8c`.
-const ADD_8C_TO_ADDRESS: u32 = 0x0045_bb80;
-/// Copies the 16 bytes at the argument into `this + 0x100`.
-const COPY_16_BYTES_TO_OFFSET_100: u32 = 0x0071_2e60;
 /// `30.0` (`double`).
 const DOUBLE_30: u32 = 0x0101_db88;
 /// `5.0` (`double`).
@@ -4234,100 +4138,22 @@ const DOUBLE_ONE: u32 = 0x0101_2070;
 const DOUBLE_TWO: u32 = 0x0101_1590;
 /// `2 * pi` (`double`).
 const DOUBLE_TWO_PI: u32 = 0x0101_ff48;
-/// `TESObjectREFR::FindReferenceFor3D` (Xbox PDB), cdecl `(3D)`.
-const FIND_REFERENCE_FOR_3D: u32 = 0x0056_f930;
 /// Function-local static: the first of the two state objects of [`fn_0095de30`].
 const FIRST_STATE_OBJECT_SLOT: u32 = 0x011e_0d54;
 /// Function-local static: the second of the two state objects of [`fn_0095de30`].
 const SECOND_STATE_OBJECT_SLOT: u32 = 0x011e_0d50;
-/// Reads the byte at +4 (the form type of a `TESForm`).
-const FORM_GET_TYPE: u32 = 0x0040_1170;
 /// Byte flag written by the field-of-view update ([`fn_0095de30`]).
 const FOV_MOVING_FLAG: u32 = 0x011a_3b31;
-/// Reads the signed byte at +0xf4.
-const GET_BYTE_AT_F4: u32 = 0x0044_6390;
-/// `MobileObject::GetCharController` (Xbox PDB).
-const GET_CHAR_CONTROLLER: u32 = 0x0093_06d0;
-/// `Interface::IsInMenuMode` (Xbox PDB).
-const INTERFACE_IS_IN_MENU_MODE: u32 = 0x0070_2360;
-/// `ItemChange::GetPoison` (Xbox PDB).
-const ITEM_CHANGE_GET_POISON: u32 = 0x004b_dcc0;
-/// `ItemChange::HasModEffectActive` (Xbox PDB) `(change, mod, float out)`.
-const ITEM_CHANGE_HAS_MOD_EFFECT: u32 = 0x004b_d8d0;
-/// Removes an item from a `BSSimpleList` `(list, &item)`.
-const LIST_REMOVE: u32 = 0x0090_5330;
-/// `MagicTarget::IsSpellTarget` (Xbox PDB) `(target, item, flag)`.
-const MAGIC_TARGET_IS_SPELL_TARGET: u32 = 0x0082_2b90;
-/// `bhkMouseSpringAction::bhkMouseSpringAction` (Xbox PDB) `(block, parameters)`.
-const MOUSE_SPRING_ACTION_NEW: u32 = 0x004b_5040;
-/// `TESObjectREFR::GetScale` (Xbox PDB).
-const OBJECT_GET_SCALE: u32 = 0x0056_7400;
-/// `bhkPhantom::Remove` (Xbox PDB).
-const PHANTOM_REMOVE: u32 = 0x00c9_f420;
-/// `PlayerCharacter::IsDemigodMode` (Xbox PDB).
-const PLAYER_IS_DEMIGOD_MODE: u32 = 0x0095_26f0;
-/// `PlayerCharacter::IsGodMode` (Xbox PDB).
-const PLAYER_IS_GOD_MODE: u32 = 0x0095_26b0;
-/// `PlayerCharacter::IsPipboyActive` (Xbox PDB).
-const PLAYER_IS_PIPBOY_ACTIVE: u32 = 0x0096_7ae0;
-/// Reads the dword at +0x15c.
-const READ_DWORD_AT_15C: u32 = 0x008d_85e0;
-/// Reads the dword at +0x40.
-const READ_DWORD_AT_40: u32 = 0x008d_6f30;
-/// Reads the dword at +0xac.
-const READ_DWORD_AT_AC: u32 = 0x0066_29f0;
-/// Reads the float at +0x110, returned in ST0.
-const READ_FLOAT_AT_110: u32 = 0x0050_8070;
-/// Reads the float at +0xbc, returned in ST0.
-const READ_FLOAT_AT_BC: u32 = 0x0099_e040;
-/// Reads the float at +0xc, returned in ST0.
-const READ_FLOAT_AT_C: u32 = 0x0084_d030;
 /// `Script::SetActionFlag` (Xbox PDB), cdecl `(0, extra data list, flag)`.
 const SCRIPT_SET_ACTION_FLAG: u32 = 0x005a_c750;
-/// Pointer to the value of a boolean setting object.
-const SETTING_BOOL_POINTER: u32 = 0x0040_8d60;
-/// The float value of a setting object, in ST0.
-const SETTING_FLOAT_VALUE: u32 = 0x0045_0410;
 /// Stores its byte argument at +4.
 const SET_BYTE_AT_4: u32 = 0x004f_15a0;
-/// `NiPointer` assignment `(slot, new)`: releases the old, takes the new.
-const SMART_POINTER_ASSIGN: u32 = 0x0066_b0d0;
-/// `bhkSphereShape::bhkSphereShape` (Xbox PDB) `(block, radius, flag)`.
-const SPHERE_SHAPE_NEW: u32 = 0x0056_e950;
 /// `sprintf` (cdecl).
 const SPRINTF: u32 = 0x00ec_623a;
-/// Function of the state object `(object, float)`.
-const STATE_OBJECT_ADVANCE: u32 = 0x0094_6140;
-/// Function of the state object, answers a flag.
-const STATE_OBJECT_CHECK: u32 = 0x0094_6280;
-/// Function of the state object, answers a float in ST0.
-const STATE_OBJECT_GET: u32 = 0x0094_6190;
 /// Function-local statics' init guard of [`fn_0095de30`] (bit 0 and bit 1).
 const STATE_OBJECT_GUARD: u32 = 0x011e_0d58;
-/// Constructor of the 0x1a0-byte state object.
-const STATE_OBJECT_NEW: u32 = 0x0093_9880;
-/// Function of the state object `(object, float, float, float)`.
-const STATE_OBJECT_SET: u32 = 0x0094_6020;
-/// Tests bit 1 of the dword at +0x244.
-const TEST_BIT_2_AT_244: u32 = 0x0042_ce10;
-/// Tests bit 1 of the byte at +0x100.
-const TEST_BIT_2_BYTE_AT_100: u32 = 0x0052_4b40;
-/// Tests whether the dword at +8 is not zero.
-const TEST_DWORD_AT_8: u32 = 0x0052_5430;
-/// Length of the `NiPoint3` at `this`, in ST0.
-const VECTOR_LENGTH: u32 = 0x0045_7990;
-/// `NiPoint3` subtraction `(this, out, other)`.
-const VECTOR_SUBTRACT: u32 = 0x0043_9ef0;
-/// `bhkWorldObject::Add` (Xbox PDB).
-const WORLD_OBJECT_ADD: u32 = 0x00c8_5810;
 /// `0.0` (`double`).
 const ZERO_DOUBLE: u32 = 0x0101_2060;
-/// The function at `008a89a0` (called as its callers do).
-const ACTOR_FUNCTION_008A89A0: u32 = 0x008a_89a0;
-/// The function at `00aa13e0` (called as its callers do).
-const ALLOCATE_00AA13E0: u32 = 0x00aa_13e0;
-/// The function at `004ae750` (called as its callers do).
-const BODY_LOOKUP_004AE750: u32 = 0x004a_e750;
 /// The `float` constant at `01016264`.
 const DEFAULT_VALUE_01016264: u32 = 0x0101_6264;
 /// The `double` constant at `01018a90`.
@@ -4340,172 +4166,16 @@ const FLAG_011E07B8: u32 = 0x011e_07b8;
 const F32_CONSTANT_01017868: u32 = 0x0101_7868;
 /// The `float` constant at `0101e6ec`.
 const F32_CONSTANT_0101E6EC: u32 = 0x0101_e6ec;
-/// The `float` constant at `00408840`.
-const FLOAT_FUNCTION_00408840: u32 = 0x0040_8840;
-/// The `float` constant at `005dc330`.
-const FLOAT_FUNCTION_005DC330: u32 = 0x005d_c330;
 /// The string at `0108b3b4`.
 const FORMAT_0108B3B4: u32 = 0x0108_b3b4;
-/// The function at `00404010` (called as its callers do).
-const FUNCTION_00404010: u32 = 0x0040_4010;
-/// The function at `0040ebd0` (called as its callers do).
-const FUNCTION_0040EBD0: u32 = 0x0040_ebd0;
-/// The function at `00413f40` (called as its callers do).
-const FUNCTION_00413F40: u32 = 0x0041_3f40;
-/// The function at `00436aa0` (called as its callers do).
-const FUNCTION_00436AA0: u32 = 0x0043_6aa0;
-/// The function at `00439180` (called as its callers do).
-const FUNCTION_00439180: u32 = 0x0043_9180;
-/// The function at `00439e90` (called as its callers do).
-const FUNCTION_00439E90: u32 = 0x0043_9e90;
-/// The function at `00439ef0` (called as its callers do).
-const FUNCTION_00439EF0: u32 = 0x0043_9ef0;
-/// The function at `0043b4d0` (called as its callers do).
-const FUNCTION_0043B4D0: u32 = 0x0043_b4d0;
-/// The function at `0043b4f0` (called as its callers do).
-const FUNCTION_0043B4F0: u32 = 0x0043_b4f0;
-/// The function at `00444d00` (called as its callers do).
-const FUNCTION_00444D00: u32 = 0x0044_4d00;
-/// The function at `00457990` (called as its callers do).
-const FUNCTION_00457990: u32 = 0x0045_7990;
-/// The function at `00458620` (called as its callers do).
-const FUNCTION_00458620: u32 = 0x0045_8620;
-/// The function at `004587d0` (called as its callers do).
-const FUNCTION_004587D0: u32 = 0x0045_87d0;
-/// The function at `0045bb20` (called as its callers do).
-const FUNCTION_0045BB20: u32 = 0x0045_bb20;
-/// The function at `0045cec0` (called as its callers do).
-const FUNCTION_0045CEC0: u32 = 0x0045_cec0;
-/// The function at `00461130` (called as its callers do).
-const FUNCTION_00461130: u32 = 0x0046_1130;
-/// The function at `004a0c10` (called as its callers do).
-const FUNCTION_004A0C10: u32 = 0x004a_0c10;
-/// The function at `004a0c90` (called as its callers do).
-const FUNCTION_004A0C90: u32 = 0x004a_0c90;
-/// The function at `004a39f0` (called as its callers do).
-const FUNCTION_004A39F0: u32 = 0x004a_39f0;
-/// The function at `004a3a20` (called as its callers do).
-const FUNCTION_004A3A20: u32 = 0x004a_3a20;
-/// The function at `004a3c20` (called as its callers do).
-const FUNCTION_004A3C20: u32 = 0x004a_3c20;
-/// The function at `004a3da0` (called as its callers do).
-const FUNCTION_004A3DA0: u32 = 0x004a_3da0;
-/// The function at `004a3e00` (called as its callers do).
-const FUNCTION_004A3E00: u32 = 0x004a_3e00;
-/// The function at `004a3f70` (called as its callers do).
-const FUNCTION_004A3F70: u32 = 0x004a_3f70;
-/// The function at `004a3fb0` (called as its callers do).
-const FUNCTION_004A3FB0: u32 = 0x004a_3fb0;
-/// The function at `004b3ab0` (called as its callers do).
-const FUNCTION_004B3AB0: u32 = 0x004b_3ab0;
-/// The function at `004b4500` (called as its callers do).
-const FUNCTION_004B4500: u32 = 0x004b_4500;
-/// The function at `004b4ab0` (called as its callers do).
-const FUNCTION_004B4AB0: u32 = 0x004b_4ab0;
-/// The function at `004b4d10` (called as its callers do).
-const FUNCTION_004B4D10: u32 = 0x004b_4d10;
-/// The function at `004b4db0` (called as its callers do).
-const FUNCTION_004B4DB0: u32 = 0x004b_4db0;
-/// The function at `004b4e50` (called as its callers do).
-const FUNCTION_004B4E50: u32 = 0x004b_4e50;
-/// The function at `004b4ec0` (called as its callers do).
-const FUNCTION_004B4EC0: u32 = 0x004b_4ec0;
-/// The function at `004b4f00` (called as its callers do).
-const FUNCTION_004B4F00: u32 = 0x004b_4f00;
-/// The function at `004b52f0` (called as its callers do).
-const FUNCTION_004B52F0: u32 = 0x004b_52f0;
-/// The function at `004b5510` (called as its callers do).
-const FUNCTION_004B5510: u32 = 0x004b_5510;
-/// The function at `004b5a20` (called as its callers do).
-const FUNCTION_004B5A20: u32 = 0x004b_5a20;
-/// The function at `004b5a80` (called as its callers do).
-const FUNCTION_004B5A80: u32 = 0x004b_5a80;
-/// The function at `00517670` (called as its callers do).
-const FUNCTION_00517670: u32 = 0x0051_7670;
-/// The function at `00553f70` (called as its callers do).
-const FUNCTION_00553F70: u32 = 0x0055_3f70;
-/// The function at `00553fc0` (called as its callers do).
-const FUNCTION_00553FC0: u32 = 0x0055_3fc0;
-/// The function at `0056e090` (called as its callers do).
-const FUNCTION_0056E090: u32 = 0x0056_e090;
-/// The function at `0056e120` (called as its callers do).
-const FUNCTION_0056E120: u32 = 0x0056_e120;
-/// The function at `0056e2d0` (called as its callers do).
-const FUNCTION_0056E2D0: u32 = 0x0056_e2d0;
-/// The function at `0056ea90` (called as its callers do).
-const FUNCTION_0056EA90: u32 = 0x0056_ea90;
-/// The function at `0059ce80` (called as its callers do).
-const FUNCTION_0059CE80: u32 = 0x0059_ce80;
-/// The function at `00622290` (called as its callers do).
-const FUNCTION_00622290: u32 = 0x0062_2290;
-/// The function at `00623150` (called as its callers do).
-const FUNCTION_00623150: u32 = 0x0062_3150;
-/// The function at `00624b70` (called as its callers do).
-const FUNCTION_00624B70: u32 = 0x0062_4b70;
-/// The function at `0062c300` (called as its callers do).
-const FUNCTION_0062C300: u32 = 0x0062_c300;
-/// The function at `0062d310` (called as its callers do).
-const FUNCTION_0062D310: u32 = 0x0062_d310;
-/// The function at `0062d350` (called as its callers do).
-const FUNCTION_0062D350: u32 = 0x0062_d350;
-/// The function at `0062d4b0` (called as its callers do).
-const FUNCTION_0062D4B0: u32 = 0x0062_d4b0;
-/// The function at `007033d0` (called as its callers do).
-const FUNCTION_007033D0: u32 = 0x0070_33d0;
-/// The function at `00703430` (called as its callers do).
-const FUNCTION_00703430: u32 = 0x0070_3430;
 /// The function at `00703e80` (called as its callers do).
 const FUNCTION_00703E80: u32 = 0x0070_3e80;
-/// The function at `007f3bd0` (called as its callers do).
-const FUNCTION_007F3BD0: u32 = 0x007f_3bd0;
-/// The function at `007f68a0` (called as its callers do).
-const FUNCTION_007F68A0: u32 = 0x007f_68a0;
-/// The function at `00822f70` (called as its callers do).
-const FUNCTION_00822F70: u32 = 0x0082_2f70;
-/// The function at `008248e0` (called as its callers do).
-const FUNCTION_008248E0: u32 = 0x0082_48e0;
-/// The function at `008c71b0` (called as its callers do).
-const FUNCTION_008C71B0: u32 = 0x008c_71b0;
-/// The function at `00931ed0` (called as its callers do).
-const FUNCTION_00931ED0: u32 = 0x0093_1ed0;
-/// The function at `00950610` (called as its callers do).
-const FUNCTION_00950610: u32 = 0x0095_0610;
-/// The function at `00963eb0` (called as its callers do).
-const FUNCTION_00963EB0: u32 = 0x0096_3eb0;
-/// The function at `0096a350` (called as its callers do).
-const FUNCTION_0096A350: u32 = 0x0096_a350;
-/// The function at `0096a370` (called as its callers do).
-const FUNCTION_0096A370: u32 = 0x0096_a370;
-/// The function at `00c66fd0` (called as its callers do).
-const FUNCTION_00C66FD0: u32 = 0x00c6_6fd0;
-/// The function at `00c6e280` (called as its callers do).
-const FUNCTION_00C6E280: u32 = 0x00c6_e280;
-/// The function at `00c8e940` (called as its callers do).
-const FUNCTION_00C8E940: u32 = 0x00c8_e940;
-/// The function at `0050ebf0` (called as its callers do).
-const GET_BOUND_SIZE_0050EBF0: u32 = 0x0050_ebf0;
-/// The function at `004a3bc0` (called as its callers do).
-const HIT_COLLECTOR_DELETE_004A3BC0: u32 = 0x004a_3bc0;
-/// The function at `004a46b0` (called as its callers do).
-const HIT_COLLECTOR_GET_004A46B0: u32 = 0x004a_46b0;
-/// The function at `004a3a70` (called as its callers do).
-const HIT_COLLECTOR_NEW_004A3A70: u32 = 0x004a_3a70;
-/// The function at `00460140` (called as its callers do).
-const IDENTITY_00460140: u32 = 0x0046_0140;
 /// The data at `011e0d4c`.
 const LAST_OBJECT_011E0D4C: u32 = 0x011e_0d4c;
 /// The data at `011f2250`.
 const OBJECT_011F2250: u32 = 0x011f_2250;
 /// The data at `011f6394`.
 const OBJECT_011F6394: u32 = 0x011f_6394;
-/// The data at `004543c0`.
-const OBJECT_FUNCTION_004543C0: u32 = 0x0045_43c0;
-/// The data at `005533c0`.
-const OBJECT_FUNCTION_005533C0: u32 = 0x0055_33c0;
-/// The function at `004b4f40` (called as its callers do).
-const PARAMS_NEW_004B4F40: u32 = 0x004b_4f40;
-/// The function at `00c9eec0` (called as its callers do).
-const PHANTOM_DELETE_00C9EEC0: u32 = 0x00c9_eec0;
 /// The global at `011ddf38`, holding a pointer.
 const POINTER_011DDF38: u32 = 0x011d_df38;
 /// The global at `011e07d0`, holding a pointer.
@@ -4588,16 +4258,10 @@ const SETTING_0120315C: u32 = 0x0120_315c;
 const SETTING_01203168: u32 = 0x0120_3168;
 /// The setting object at `01203174`.
 const SETTING_01203174: u32 = 0x0120_3174;
-/// The function at `00633c90` (called as its callers do).
-const SMART_POINTER_ASSIGN_00633C90: u32 = 0x0063_3c90;
 /// The data at `011ad840`.
 const SOURCE_011AD840: u32 = 0x011a_d840;
-/// The function at `00408da0` (called as its callers do).
-const STRING_OR_EMPTY_00408DA0: u32 = 0x0040_8da0;
 /// The data at `011a9484`.
 const UP_VECTOR_011A9484: u32 = 0x011a_9484;
-/// The holder of the player's camera (`ECX` of [`READ_DWORD_AT_AC`]).
-const GET_CAMERA_HOLDER: u32 = 0x0045_c670;
 
 impl Frame {
     fn at(self, offset: u32) -> u32 {

@@ -26,21 +26,6 @@ layout! {
         0x1C eTriggerType: u32,
     }
 }
-
-/// `operator new` (cdecl, size).
-const OPERATOR_NEW: u32 = 0x0040_1000;
-/// `__RTDynamicCast(object, 0, source type, target type, 0)`.
-const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
-/// `PackageLocation::PackageLocation` (Xbox PDB), thiscall.
-const PACKAGE_LOCATION_CONSTRUCT: u32 = 0x0067_f030;
-/// `PackageLocation::LoadGame` (Xbox PDB): `this`, load buffer.
-const PACKAGE_LOCATION_LOAD_GAME: u32 = 0x0067_fbe0;
-/// The form lookup by ID used before `dynamic_cast` (cdecl, form ID).
-const LOOKUP_FORM: u32 = 0x0048_39c0;
-/// `BGSLoadGameBuffer` raw read: `this`, destination, size.
-const LOAD_RAW: u32 = 0x0086_4980;
-/// `BGSLoadGameBuffer::LoadFormID` (Xbox PDB): the form ID read.
-const LOAD_FORM_ID: u32 = 0x0086_48a0;
 /// The type descriptors for the topic lookup (source `TESForm`, target the
 /// topic class).
 const TYPE_FORM: u32 = 0x0118_3028;

@@ -133,10 +133,6 @@ image! {
     }
 }
 
-// ---- Callees, by exe address ---------------------------------------------------------------
-
-const LIST_COUNT: u32 = 0x005a_e380;
-
 // ---- Logging, saving and loading --------------------------------------------------------------
 
 const SCRIPT_LOG: u32 = 0x005b_5e40;
@@ -1384,13 +1380,6 @@ pub fn script_copy_result_script(e: &mut Engine, this: Ptr<Script>, other: Ptr<S
         crate::forms::tesform::set_flag_8(e, crate::word_as(this), crate::word_as(flag))
     );
 }
-
-// ---- The four pending-reference lists ---------------------------------------------------------
-
-/// `TESObjectREFR` methods the delayed actions run: enable (`00573f40`) and disable
-/// (`TESObjectREFR::Disable`, `00574400`).
-const REFERENCE_ENABLE: u32 = 0x0057_3f40;
-const REFERENCE_DISABLE: u32 = 0x0057_4400;
 /// Byte that is non-zero while the fade-out of a disabled reference counts.
 const FADE_ENABLED_BYTE: u32 = 0x011a_d7b4;
 /// `0.0` as a double.

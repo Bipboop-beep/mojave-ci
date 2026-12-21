@@ -51,8 +51,6 @@ const DISTANCE_BETWEEN_FACING_ACTORS: u32 = 0x009a_64d0;
 const ALCHEMY_MAGNITUDE_SCALE: u32 = 0x008b_ebb0;
 const ALCHEMY_DURATION_SCALE: u32 = 0x008b_ec80;
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
-
-const SET_IDLE: u32 = 0x0068_9920;
 /// The player reference pointer.
 const PLAYER: u32 = 0x011d_ea3c;
 /// Game settings `fMagicDefaultTouchDistance`, `fMagicAreaScale`,
@@ -65,7 +63,6 @@ const AREA_SCALE_MIN: u32 = 0x011d_15a4;
 
 /// `FindTargets`' other callees and data.
 const PROCESS_LISTS: u32 = 0x011e_0e80;
-const HIGH_ACTORS: u32 = 0x0071_7e50;
 const FLOAT_MAX: u32 = 0x0101_6970;
 const DEFAULT_TOUCH_SETTING: u32 = 0x011c_f84c;
 const AREA_FACTOR: u32 = 0x011d_15e0;

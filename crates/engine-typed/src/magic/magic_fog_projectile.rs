@@ -30,14 +30,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 /// `MagicFogProjectile`'s two vtables (`0107ad84` at +0, `0107ad78` at +0x18).
 const MAGIC_FOG_PROJECTILE_VTABLE: u32 = 0x0107_ad84;
 const MAGIC_FOG_PROJECTILE_SECOND_VTABLE: u32 = 0x0107_ad78;
-/// `MagicProjectile::MagicProjectile` (`0081dd00`, `RET 0x28`), `~MagicProjectile`
-/// (`0081de70`), `CheckShotBehindWall` (`0081eba0`), `SaveGame` (`0081e8c0`), the load body
-/// (`0081e980`), `InitLoadGame` (`0081ea40`); `MobileObject::FinishInitLoadGame`
-/// (`00932520`).
-const MAGIC_PROJECTILE_CONSTRUCTOR: u32 = 0x0081_dd00;
-const CHECK_SHOT_BEHIND_WALL: u32 = 0x0081_eba0;
-/// `0081e570` / `00570f70`: the constructor's two alternatives for its eleventh word.
-const PROJECTILE_WITHOUT_LOCATION: u32 = 0x0081_e570;
 const SOUND_HANDLE_SET_VOLUME: u32 = 0x00ad_89e0;
 const MAKE_SOUND_HANDLE: u32 = 0x0093_3150;
 const EFFECT_ITEM_GET_DURATION: u32 = 0x0040_44d0;
@@ -64,7 +56,6 @@ const PLAYER: u32 = 0x011d_ea3c;
 /// `00810570`, `00810610`, `008105e0`, `00810640`, `00810660`.
 const RUNNING_TOTAL_ADD: u32 = 0x0080_fae0;
 const RUNNING_TOTAL_TAKE: u32 = 0x0080_fc90;
-const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
 const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 /// `"SpecialIdle_Projectile"` and `"AreaEffect"`.
@@ -76,7 +67,6 @@ const SPAWNER_KIND: u32 = 0x0120_2540;
 /// Point helpers (`00416870`, `00439ef0`, `00457990`, `005532a0`), `004587d0` and the
 /// reference flag `00440d80`.
 const POINT_DIFFERENCE: u32 = 0x0043_9ef0;
-const MAGIC_LIGHT_UPDATE: u32 = 0x0081_c320;
 const SAVE_LOAD_MANAGER: u32 = 0x011d_e45c;
 const EFFECT_ITEM_INDEX: u32 = 0x0040_6e70;
 const EFFECT_ITEM_AT: u32 = 0x0040_6ee0;

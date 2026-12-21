@@ -98,9 +98,6 @@ pub(super) const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 pub(super) const NI_SPRINTF: u32 = 0x00a3_05b0;
 pub(super) const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 
-/// `NiTArray<char*>::SetSize`-shaped grow (`0096ad30`).
-pub(super) const VIEWER_STRINGS_GROW: u32 = 0x0096_ad30;
-
 /// Shared static data constants in the executable image.
 pub(super) const ZERO_POINT: u32 = 0x011f_426c;
 pub(super) const DEFAULT_AXIS_X: u32 = 0x011a_946c;

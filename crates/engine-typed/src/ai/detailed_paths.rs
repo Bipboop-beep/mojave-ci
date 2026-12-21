@@ -141,7 +141,6 @@ const BLOCK_TIME: u32 = 0x0101_6ff0;
 const CALENDAR: u32 = 0x011d_e7b8;
 const CANDIDATES: u32 = 0x011f_2bf8;
 const CANDIDATES_SIZE: u32 = 0x011f_2aa0;
-const CHECK_GOAL_REACHED: u32 = 0x009e_8000;
 const DEGREES_TO_RADIANS: u32 = 0x0102_3128;
 const DOOR_SLOT_F0: u32 = 0xf0;
 const EIGHTH: u32 = 0x0109_24a8;
@@ -179,8 +178,6 @@ const ONE_DOUBLE: u32 = 0x0101_2070;
 const ONE_TENTH_FLOAT: u32 = 0x0101_e2bc;
 const PI_FLOAT: u32 = 0x0102_b3c8;
 const PLAYER: u32 = 0x011d_ea3c;
-const PLUS_2C: u32 = 0x005d_8a70;
-const PLUS_4: u32 = 0x0071_7e50;
 const POINT_ADD: u32 = 0x0043_9e90;
 const POINT_TIMES_MATRIX: u32 = 0x004b_3ae0;
 const PRINTER_SLOT_PRINT: u32 = 0x14;
@@ -188,9 +185,7 @@ const PROCESS_SLOT_278: u32 = 0x278;
 const QUARTER: u32 = 0x0102_90b0;
 const RADIANS_TO_DEGREES: u32 = 0x0102_f248;
 const RADIUS_LIMIT: u32 = 0x0102_e430;
-const REFERENCE_ACTIVATE: u32 = 0x0057_3170;
 const REFERENCE_SLOT_100: u32 = 0x100;
-const RESET_MOVE_DELTA: u32 = 0x009e_8790;
 const SAVED_FIELDS: [(u32, u32); 43] = [
     (0x1c, 0xc),
     (0x28, 0xc),

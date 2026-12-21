@@ -3,11 +3,6 @@ use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
-/// `00401000` (`cdecl`, one word): allocates a block.
-const ALLOCATE: u32 = 0x0040_1000;
-/// `0044a670` (`cdecl`): the length of a C string.
-const STRING_LENGTH: u32 = 0x0044_a670;
-
 // Typed from 004fa500
 /// Adds an entry: nothing for a null or empty `name` or a zero `priority`.
 pub fn fn_004fa500(e: &mut Engine, this: Ptr, priority: i8, name: u32, flag: u8) -> u32 {
@@ -64,9 +59,6 @@ pub fn fn_004fa500(e: &mut Engine, this: Ptr, priority: i8, name: u32, flag: u8)
     );
     entry
 }
-
-/// `00409140` (`thiscall`): the first node of the entry list.
-const FIRST_NODE: u32 = 0x0040_9140;
 
 // Typed from 004fa6f0
 /// Spawns the debris: for each entry with a model name and a non-zero percentage, `percentage *

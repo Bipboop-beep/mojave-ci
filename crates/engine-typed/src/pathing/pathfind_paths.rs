@@ -70,8 +70,6 @@ const LOCATION_NAVMESH_INFO_FIELD: u32 = 0x0044_edb0;
 const INFO_VALUE_B: u32 = 0x006b_77b0;
 /// `ECX` = reference: the object whose position `0071_7e50` returns.
 const REFERENCE_GET_POSITION_OWNER: u32 = 0x0056_8e50;
-/// `ECX` = pathing node: the address of its location (+4).
-const NODE_LOCATION: u32 = 0x0071_7e50;
 /// `ECX` = path's first array, stack (step): appends a 12-byte step (`flag`, value A, value B).
 const PATH_STEP_ADD: u32 = 0x006c_f4c0;
 /// `ECX` = path + 0x10, stack (door entry): appends a 0x10-byte entry.
@@ -80,8 +78,6 @@ const PATH_DOOR_ADD: u32 = 0x006d_ae00;
 const POINT3_TIMES_SCALAR: u32 = 0x0045_bb20;
 /// `ECX` = point: normalizes it in place (`004a0c10`).
 const POINT3_NORMALIZE: u32 = 0x004a_0c10;
-/// `ECX` = point, stack (other): `NiPoint3::operator==` (exact `float` comparison, `0043_90c0`).
-const POINT3_EQUALS: u32 = 0x0043_90c0;
 /// `ECX` = request: the address of its `Origin` location (+0x0C).
 const REQUEST_ORIGIN: u32 = 0x0048_d150;
 /// `cdecl (navmesh list)`: fills the list.

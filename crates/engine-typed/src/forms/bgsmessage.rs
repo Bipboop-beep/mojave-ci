@@ -2,17 +2,6 @@ use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
-const FORM_SET_FLAG: u32 = 0x0048_4ab0;
-const ICON_SET: u32 = 0x0086_cf00;
-
-/// `TESFile` chunk reading (see `bgsaddonnode.rs`).
-const FILE_FORM_TYPE: u32 = 0x0047_2660;
-const FILE_CHUNK_TYPE: u32 = 0x0047_26b0;
-const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
-const FILE_CHUNK_SIZE: u32 = 0x0040_1660;
-const FILE_CHUNK_DATA: u32 = 0x0047_27f0;
-const FILE_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
-
 const CHUNK_EDID: u32 = 0x4449_4445;
 const CHUNK_OBND: u32 = 0x444e_424f;
 const CHUNK_FULL: u32 = 0x4c4c_5546;

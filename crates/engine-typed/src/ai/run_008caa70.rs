@@ -15,7 +15,6 @@ use engine_core::{args, typed_call, Engine};
 
 /// The word [`cached_layer`] caches the layer in.
 const CACHED_LAYER_WORD: u32 = 0x011d_fc9c;
-const FORWARD_SECOND: u32 = 0x004a_3f10;
 
 // Typed from 008caa70
 /// Copies the three words at `source` to `this` (a 12-byte copy constructor). Returns `this`.
@@ -154,8 +153,6 @@ const ARROW_COUNT: u32 = 0x011d_fc98;
 const COLLISION_TYPE: u32 = 0x00;
 const COLLISION_COLLIDEE: u32 = 0x28;
 const COLLISION_CLOSEST_OBJECT: u32 = 0x2c;
-
-const HIGH_PROCESS_CONSTRUCT: u32 = 0x008d_7510;
 
 /// The process lists object (`011e0e80`) and the list `004610f0` gives on it.
 const PROCESS_LISTS: u32 = 0x011e_0e80;
@@ -610,13 +607,6 @@ const PRINT_MESSAGE: u32 = 0x005b_5e40;
 const MESSAGE_NO_COLLISION_DATA: u32 = 0x0108_5c5c;
 const MESSAGE_NO_ACTOR: u32 = 0x0108_5c90;
 const MESSAGE_NO_REFERENCE: u32 = 0x0108_5cf0;
-
-/// `00575830`: sets a reference's location.
-const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
-
-const SET_LINEAR_VELOCITY: u32 = 0x0056_15d0;
-
-const SET_ANGULAR_VELOCITY: u32 = 0x0056_1630;
 
 /// `__RTDynamicCast` and the descriptors of `TESObjectREFR` and `Actor`.
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -1485,8 +1475,6 @@ pub fn process_level_move(e: &mut Engine, this: Ptr) -> bool {
         }
     }
 }
-
-const SET_CONTROLLER_POSITION: u32 = 0x0056_20e0;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
 
 /// `float` 50.0 at `0101b268`, 0.1 at `0101e2bc`, the lowest at `01015f5c`; `double` 8.0 at
@@ -2429,7 +2417,6 @@ const FLOAT_MINUS_1024: u32 = 0x0108_5c58;
 const SETTING_IMPULSE: u32 = 0x011c_f624;
 const SETTING_KEEP_CHANCE: u32 = 0x011c_f510;
 const HIT_ACTOR: u32 = 0x005a_c750;
-const ANGLE_SET: u32 = 0x004a_0c90;
 const MATRIX_PRODUCT: u32 = 0x0043_f8d0;
 
 // Typed from 008cba30

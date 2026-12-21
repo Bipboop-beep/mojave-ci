@@ -66,7 +66,6 @@ const NAME_SLOT: u32 = 0x130;
 const PLAYER: u32 = 0x011d_ea3c;
 const OBJECT_MANAGER: u32 = 0x011d_df38;
 const PAIR_LOOKUP_OBJECT: u32 = 0x011e_0e80;
-const TELEPORT_NEW: u32 = 0x0043_a160;
 const PAIR_LOOKUP: u32 = 0x0097_24e0;
 const PACKAGE_NEW: u32 = 0x0067_0b90;
 const REGISTER_OBJECT: u32 = 0x0084_aa30;

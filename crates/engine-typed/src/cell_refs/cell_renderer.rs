@@ -15,10 +15,6 @@ const IMPORT_GET_SYSTEM_METRICS: u32 = 0x00fd_f2b0;
 const IMPORT_LOAD_LIBRARY: u32 = 0x00fd_f0b0;
 const IMPORT_GET_PROC_ADDRESS: u32 = 0x00fd_f0ac;
 const IMPORT_FREE_LIBRARY: u32 = 0x00fd_f0a8;
-const INTERFACE_SHUTDOWN: u32 = 0x0070_2330;
-const INTERFACE_INIT: u32 = 0x0070_2250;
-const AFTER_RESIZE_F: u32 = 0x0070_22c0;
-const AFTER_RESIZE_G: u32 = 0x0070_53f0;
 /// `0.75` (`double`): the 4:3 height-to-width ratio.
 const FOUR_BY_THREE: u32 = 0x0101_de30;
 /// `"Failed to Recreate Gamebryo Render in desired dimensions."`.
@@ -317,8 +313,6 @@ pub fn fn_004dc360(e: &mut Engine) {
 /// Eyefinity flags (`004de070` returns the first, `004de080` both).
 const EYEFINITY_FLAG: u32 = 0x011c_70ed;
 const EYEFINITY_SECOND_FLAG: u32 = 0x011c_70ee;
-/// `00446e10`: the `bFull Screen:Display` byte (through `00408d60`).
-const FULL_SCREEN_MODE: u32 = 0x0044_6e10;
 /// `0.01` (the `float` widened to `double`), `1.25` and `1.3333334` (the
 /// `float` widened), all `double`.
 const ASPECT_TOLERANCE: u32 = 0x0101_6408;

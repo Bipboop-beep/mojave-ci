@@ -18,11 +18,6 @@ const MISC_STAT_TABLE: u32 = 0x011c_6d50;
 const MISC_STAT_NAMES: u32 = 0x0118_9280;
 /// Number of entries in both tables.
 const MISC_STAT_COUNT: u32 = 0x2b;
-/// `operator new` (`00401000`, one word).
-const OPERATOR_NEW: u32 = 0x0040_1000;
-/// `MiscStat::MiscStat` (Xbox PDB, `004d5b60`): `this` plus name, index and a third word
-/// (`RET 0xc`).
-const MISC_STAT_CONSTRUCTOR: u32 = 0x004d_5b60;
 
 // Typed from 004d5c80
 /// Unnamed in the engine map: builds the table of `MiscStat` objects once.
@@ -59,15 +54,10 @@ pub fn fn_004d5c80(e: &mut Engine, this: Ptr) -> Ptr {
     }
     this
 }
-/// Fills bytes (`00403d30(dest, value, count)`).
-const FILL_BYTES: u32 = 0x0040_3d30;
 /// The log call (`005b5e40`, cdecl with a format; does nothing in this
 /// build) and `ModVal`'s message ("MENUS: Unable to modify miscellaneous
 /// st...").
 const LOG: u32 = 0x005b_5e40;
-/// The save buffer's write (`00865e50(data, size, 0)`, `thiscall` on the
-/// buffer; `bgssavegamebuffer.cpp` by the map).
-const SAVE_WRITE: u32 = 0x0086_5e50;
 
 /// The stat at `index` of the table (any `i32`: the code indexes without a
 /// lower bound).
@@ -149,14 +139,8 @@ pub fn fn_004d5fa0(e: &mut Engine, buffer: Ptr) {
 
 /// `00404dc0` (`cdecl`, two strings): 0 when they match.
 const STRING_COMPARE: u32 = 0x0040_4dc0;
-/// `007dc0a0` (`cdecl`, the address of a stat index; unit `statsmenu.cpp`
-/// by the engine map): steps the index.
-const NEXT_STAT: u32 = 0x007d_c0a0;
 /// `"MENUS: Miscellaneous stat %s could not be found.  Returning MS_COUNT."`.
 const STAT_NOT_FOUND: u32 = 0x0102_0da8;
-/// The load buffer's read (`00864980`, `thiscall`: destination, size;
-/// `bgsloadgamebuffer.cpp` by the engine map).
-const LOAD_READ: u32 = 0x0086_4980;
 
 // Typed from 004d5eb0
 /// `MiscStatManager::GetIDByName`.

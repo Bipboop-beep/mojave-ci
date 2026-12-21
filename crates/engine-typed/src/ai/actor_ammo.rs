@@ -63,7 +63,6 @@ const SHOULD_USE_AMMO: u32 = 0x008a_8dd0;
 /// `ItemChange::HasModEffectActive_ov2` (`004bda70`, overridable) and
 /// `TESObjectWEAP::GetFormClipRounds` (`004fe160`).
 const HAS_MOD: u32 = 0x004b_da70;
-const CLIP_ROUNDS: u32 = 0x004f_e160;
 /// The `GameSetting`s: the pain timer's delay, the get-hit effect's strength, the rumble's
 /// duration and its two motors' strength.
 const SETTING_PAIN_DELAY: u32 = 0x011d_0694;

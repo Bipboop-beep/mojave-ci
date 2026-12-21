@@ -32,10 +32,6 @@ const CHANGE_SCRIPT_LOCALS: u32 = 0x4000_0000;
 const SHOW_QUEST_NAME: u32 = 0x0077_a480;
 /// The INI setting object (`011cb81c`) read through `00408d60` (its +4, a bool).
 const SETTING_OBJECT: u32 = 0x011c_b81c;
-/// The stage item list of a stage (`00717e50`), the item's script (`0048d150`) and the script's
-/// header (`00500940`, `this + 0x18`).
-const STAGE_ITEM_LIST: u32 = 0x0071_7e50;
-const OBJECTIVE_LOAD: u32 = 0x005e_c370;
 /// `TESForm::iFormFlags` bit 3 test (`004013e0`) - the same as `FORM_FLAG_TEST_BIT_3`.
 /// The form type of a quest record (`QUST`).
 const FORM_TYPE_QUEST: u8 = 0x47;

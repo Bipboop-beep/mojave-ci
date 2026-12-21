@@ -41,7 +41,6 @@ const SLOT_RELEASE: u32 = 4;
 const SLOT_INIT: u32 = 0;
 const TESFORM_TYPE: u32 = 0x0118_3028;
 const CARAVAN_DECK_TYPE: u32 = 0x0118_643c;
-const LIST_COUNT: u32 = 0x005a_e380;
 
 // Typed from 0059a370
 /// `TESCaravanCard`'s constructor: the base and member constructors by address, the vtables, the

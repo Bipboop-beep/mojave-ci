@@ -3,7 +3,7 @@ use crate::pathing::builder_build::{with_frame, Frame};
 use crate::pathing::builder_detail::float_constant_bits;
 use engine_core::prelude::*;
 use engine_core::types::BSSimpleArray;
-use engine_core::types::NiPoint3;
+
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -116,9 +116,6 @@ const HOLDER_EQUALS_0042FF10: u32 = 0x0042_ff10;
 /// +0xA8 and the `NiPointer` at +0x94 (`spAvoidNodeArray`).
 const REQUEST_ORIGIN: u32 = 0x0048_d150;
 const REQUEST_DESTINATION: u32 = 0x006a_9540;
-const REQUEST_ACTOR_RADIUS: u32 = 0x0069_ef80;
-const REQUEST_TARGET_RADIUS: u32 = 0x009b_0bd0;
-const REQUEST_FLOAT_8C: u32 = 0x0050_7e10;
 const REQUEST_BYTE_99: u32 = 0x0050_5c00;
 const REQUEST_BYTE_9B: u32 = 0x006a_9560;
 const REQUEST_BYTE_A2: u32 = 0x006a_7980;
@@ -140,27 +137,12 @@ const SOLUTION_FIRST_LOADED: u32 = 0x0096_11e0;
 const WORD_AT_1C: u32 = 0x0044_1110;
 const SOLUTION_LAST_CURRENT_NODE: u32 = 0x006b_05a0;
 const SOLUTION_INCOMPLETE: u32 = 0x006b_05d0;
-/// Thiscall on the solution: stores -1 in +0x18 and +0x1C after clearing
-/// the current nodes.
-const SOLUTION_RESET: u32 = 0x006c_93a0;
-/// Thiscall (location, point): appends a current node.
-const SOLUTION_ADD_CURRENT_NODE: u32 = 0x0069_f920;
-/// Thiscall: removes the last current node.
-const SOLUTION_REMOVE_LAST_CURRENT_NODE: u32 = 0x006c_9350;
 
 /// Node accessors: the node's `Location` (+4), `pDoorRef` of a virtual node
 /// (+0x2C), and the node position setter (copies a point to +0x2C).
 const NODE_LOCATION: u32 = 0x0071_7e50;
 const VIRTUAL_NODE_DOOR: u32 = 0x0055_b980;
-const NODE_SET_POSITION: u32 = 0x006b_0570;
-
-/// `PathingLocation` functions (`pathinglocation.cpp`).
-const LOCATION_CONSTRUCT: u32 = 0x006d_cbb0;
-const LOCATION_COPY_CONSTRUCT: u32 = 0x006d_cc40;
-const LOCATION_ASSIGN: u32 = 0x006d_cce0;
-const LOCATION_DESTRUCT: u32 = 0x004f_f7e0;
 const LOCATION_CONSTRUCT_FROM_MESH_POINT: u32 = 0x006d_d010;
-const LOCATION_CONSTRUCT_FROM_POINT_AND_INFO: u32 = 0x006d_cf20;
 const LOCATION_COPY_POSITION: u32 = 0x005c_3420;
 const LOCATION_GET_BEST_NAVMESH_INFO: u32 = 0x006d_d540;
 const LOCATION_GET_NAVMESH: u32 = 0x006d_d610;
@@ -174,12 +156,6 @@ const LOCATION_RESOLVE: u32 = 0x006d_e250;
 const POINT3_ADD: u32 = 0x0043_9e90;
 const POINT3_SUBTRACT: u32 = 0x0043_9ef0;
 const POINT3_TIMES_SCALAR: u32 = 0x0045_bb20;
-const POINT3_LENGTH_SQUARED: u32 = 0x004a_7290;
-const POINT3_LENGTH: u32 = 0x0045_7990;
-const POINT2_LENGTH_SQUARED: u32 = 0x0059_5c80;
-const POINT2_LENGTH: u32 = 0x0058_9850;
-/// cdecl (float): the absolute value (`00408860` on its argument).
-const FLOAT_ABSOLUTE_VALUE: u32 = 0x0040_8840;
 
 /// Array helpers. `ARRAY_SIZE` returns the word at +8; `ARRAY_IS_EMPTY`
 /// whether it is zero. The element accessors return the address of
@@ -192,69 +168,26 @@ const SPACE_ELEMENT: u32 = 0x006a_1440;
 const TRIANGLE_HANDLE_ELEMENT: u32 = 0x006b_3160;
 const LAST_TRIANGLE_HANDLE: u32 = 0x006b_31a0;
 const LOCATION_ELEMENT: u32 = 0x0069_1750;
-/// Thiscall (value pointer, start, compare): index of the first match from
-/// `start`, or -1.
-const ARRAY_FIND: u32 = 0x0071_9b20;
 const BOOL_ARRAY_FIND: u32 = 0x006c_f700;
-/// Thiscall (word pointer): appends a word.
-const ARRAY_PUSH_WORD: u32 = 0x007c_b2e0;
-/// Thiscall (flag): clears an array (`DetailedPathInfos`, the segment list).
-const ARRAY_CLEAR_008454F0: u32 = 0x0084_54f0;
-const BOOL_SCRAP_ARRAY_CONSTRUCT: u32 = 0x006c_f570;
-const BOOL_SCRAP_ARRAY_ADD: u32 = 0x006c_f520;
-const BOOL_SCRAP_ARRAY_DESTRUCT: u32 = 0x006c_f610;
-const SEGMENT_SCRAP_ARRAY_CONSTRUCT: u32 = 0x006c_f780;
-const SEGMENT_SCRAP_ARRAY_DESTRUCT: u32 = 0x006c_f840;
-const SEGMENT_ARRAY_ADD: u32 = 0x006c_f4c0;
-const EDGE_ARRAY_CONSTRUCT: u32 = 0x006c_f200;
-const EDGE_ARRAY_DESTRUCT: u32 = 0x006c_f230;
-const EDGE_ARRAY_COPY_TO: u32 = 0x006c_f8a0;
-const LOCATION_ARRAY_DESTRUCT: u32 = 0x006a_bfc0;
-const LOCATION_ARRAY_COPY_TO: u32 = 0x006c_f940;
-const TRIANGLE_ARRAY_A_CONSTRUCT: u32 = 0x006c_f9a0;
-const TRIANGLE_ARRAY_A_DESTRUCT: u32 = 0x006a_bdc0;
-const TRIANGLE_ARRAY_C_CONSTRUCT: u32 = 0x006c_f9d0;
-const TRIANGLE_ARRAY_C_DESTRUCT: u32 = 0x006a_bc30;
-const PORTAL_ARRAY_CONSTRUCT: u32 = 0x006c_fb20;
-const PORTAL_ARRAY_DESTRUCT: u32 = 0x006c_fbc0;
-const NAVMESH_LIST_CONSTRUCT: u32 = 0x0042_f800;
-const NAVMESH_LIST_DESTRUCT: u32 = 0x0042_f830;
-/// cdecl (list): fills the list with navmeshes (`pathfind.cpp`).
-const NEARBY_NAVMESHES_FILL: u32 = 0x006d_91d0;
-
-/// `NiPointer`-style holders of a navmesh (`NavMeshPtr`).
-const NAV_HOLDER_CONSTRUCT: u32 = 0x0042_fb00;
-const NAV_HOLDER_RELEASE: u32 = 0x0042_fa40;
 const NI_POINTER_GET: u32 = 0x0055_9450;
-const NAVMESH_HOLDER_ARRAY_ADD: u32 = 0x0042_f850;
-const NAVMESH_HOLDER_ARRAY_CLEAR: u32 = 0x0042_f9c0;
 
 /// Navmesh functions (`navmesh.cpp`, `navmesh_util.cpp`, `tesobjectcell.cpp`).
 const NAVMESH_INFO_LOAD_HOLDER: u32 = 0x0069_ad00;
 const NAVMESH_GET_INFO: u32 = 0x0068_efb0;
 const NAVMESH_GET_CENTER: u32 = 0x0055_8220;
 const NAVMESH_GET_TRIANGLE: u32 = 0x0055_82f0;
-const NAVMESH_EDGE_POINTS: u32 = 0x0068_f0c0;
 const NAVMESH_FIND_EDGE: u32 = 0x0069_7010;
-const NAVMESH_FIND_PORTAL_TRIANGLES: u32 = 0x0069_7590;
 const NAVMESH_CELL: u32 = 0x0059_bb30;
 const TRIANGLE_HAS_FLAG_0X10: u32 = 0x0069_3b90;
 const TRIANGLE_HANDLE_CENTER: u32 = 0x006a_6eb0;
 /// cdecl helpers of `pathfind.cpp` and others.
 const FIND_EDGES: u32 = 0x006d_4120;
 const CHECK_LINE_OF_SIGHT: u32 = 0x006d_7350;
-const BUILD_FIRST_TANGENT: u32 = 0x006d_99a0;
-const BUILD_LAST_TANGENT: u32 = 0x006d_a420;
-const CLAMP_INTEGER: u32 = 0x0064_7ba0;
-/// `TES` ground height, thiscall (point, cell): `ST0`.
-const TES_GROUND_HEIGHT: u32 = 0x0045_cbc0;
 
 /// Settings: the address of a bool or float setting's value.
 const SETTING_BOOL_ADDRESS: u32 = 0x0040_8d60;
 const SETTING_FLOAT_ADDRESS: u32 = 0x0040_3e20;
-const RAY_CAST_SEARCH_CONSTRUCT: u32 = 0x006e_61a0;
 const RAY_CAST_SEARCH_BUILD_PATH: u32 = 0x006e_6320;
-const RAY_CAST_SEARCH_DESTRUCT: u32 = 0x006e_62b0;
 /// The tasklet manager (`BSTaskletManager::QInstance`) and its virtual
 /// slot 0xC (thread id), the import the game asks the thread id from
 /// (`0040fc90`), the path manager (`PathManager::QInstance`) and its

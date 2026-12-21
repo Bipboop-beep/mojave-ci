@@ -76,9 +76,6 @@ const WEAPON_AMMO_FOR_ACTOR: u32 = 0x0052_5a90;
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
 const PRINT_LINE: u32 = 0x0070_3c00;
 const ARMOR_LOCATION_NAME: u32 = 0x0040_8da0;
-const REFERENCE_FULL_NAME: u32 = 0x0055_d520;
-const LAUNCH_PROJECTILE: u32 = 0x009a_c9c0;
-const TRIGGER_FOLLOWER_BARK: u32 = 0x008d_5cb0;
 
 /// The actor's slots: its 3D (0x1d0), the weight source test (0x21c), the player test (0x360), the
 /// step after an equipment change (0x3c4), the biped (0x1e8), the position (0x1f4), the item's

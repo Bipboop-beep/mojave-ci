@@ -73,9 +73,6 @@ const TEXT_KEY_LOAD_BINARY: u32 = 0x00a5_78d0;
 const NI_GET_VIEWER_STRING_COUNT: u32 = 0x00a7_d510;
 const NI_GET_VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 const NI_GET_VIEWER_STRING_TEXT: u32 = 0x00a7_d5e0;
-/// The viewer-string array's `SetSize` (`0096ad30`) and `SetAt` (`0096ae90`, (index, address of
-/// the string)).
-const STRINGS_SET_SIZE: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// `NiSprintf` (`cdecl`: buffer, size, format, ...), the `char` allocation (`00aa1070`,
 /// `cdecl`, size) and its free (`00aa10f0`, `cdecl`, pointer).

@@ -3,63 +3,6 @@ use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
-/// `operator new` (cdecl, size).
-const OPERATOR_NEW: u32 = 0x0040_1000;
-/// `BGSSceneInfo` constructor (`ECX` = block of 0x48 bytes): returns `this`.
-const SCENE_INFO_CONSTRUCT: u32 = 0x004a_7c40;
-/// Stores its argument in `BGSSceneInfo::pAssociatedForm` (+0x44); the map
-/// names this body `LowProcess::SetGenericLocation`, a folded name.
-const SCENE_INFO_SET_ASSOCIATED_FORM: u32 = 0x008d_8040;
-/// `BGSSceneInfo::CollectSceneDataFromNode` (Xbox PDB): `this`, node,
-/// `with_addons`, `descend_anyway`.
-const COLLECT_SCENE_DATA_FROM_NODE: u32 = 0x004a_8230;
-/// Counter `index` of the scene data (`this`, index); the totals use 9 for
-/// the total size.
-const SCENE_INFO_COUNTER: u32 = 0x004a_7cf0;
-/// Completes the scene info for a cell (`this`, cell); the Xbox PDB map has
-/// no name for it.
-const SCENE_INFO_FINISH: u32 = 0x004a_7d20;
-/// `TESObjectCELL::Get3D` (Xbox PDB): the cell's 3D node (`ECX` = cell, no
-/// stack arguments).
-const CELL_GET_3D: u32 = 0x0054_5cb0;
-/// Collects the textures used below a node (`this` = the texture use map,
-/// node, default user, flag).
-const TEXTURE_USE_COLLECT: u32 = 0x004a_a3a0;
-/// The total of the texture sizes of the texture use map in `ECX`.
-const TEXTURE_USE_TOTAL_SIZE: u32 = 0x004a_a890;
-/// Destructor body of the texture use map in `ECX`.
-const TEXTURE_USE_DESTRUCT: u32 = 0x004a_a340;
-/// Removes every entry of the map in `ECX`.
-const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
-/// Lookup in the hash table in `ECX`: key, byte out-parameter; true when
-/// the key is there.
-const TABLE_LOOKUP: u32 = 0x0057_c850;
-/// Called on the same table with the key and 1 once a walked object has been
-/// counted (its body is `bgssaveloadglobaldata.cpp` code in the map; the
-/// role is not identified).
-const TABLE_MARK: u32 = 0x0084_d310;
-/// Constructor of the two-word list head (`ECX` = list).
-const LIST_CONSTRUCT: u32 = 0x0096_a2d0;
-/// Appends the value whose address is passed to the list in `ECX`.
-const LIST_ADD: u32 = 0x005a_e3d0;
-/// Removes the first node of the list in `ECX`.
-const LIST_POP_FRONT: u32 = 0x0063_f7b0;
-/// The list destructor (`ECX` = list).
-const LIST_DESTRUCT: u32 = 0x0046_ffb0;
-/// Returns the pointer at +0x34 of the object in `ECX` (the map names it
-/// `ActorMover::GetPreferredMoveMode`, a folded name; on the object in
-/// `011dea10` the Xbox PDB's `TES` class has `pInteriorCell` at +0x34).
-const INTERIOR_CELL_GETTER: u32 = 0x005f_36f0;
-/// Returns the address of the word at +4 of the object in `ECX`, or of a
-/// static zero when there is none (the setting value of the grid size).
-const WORD_AT_FOUR_ADDRESS: u32 = 0x0043_d4d0;
-/// Returns the address of the cell pointer of the grid cell (x, y) of the
-/// grid at +8 of the object in `ECX`.
-const GRID_CELL_SLOT: u32 = 0x0045_7050;
-/// Returns a singleton (the object whose virtual slot `0x14` the table's first
-/// two words go to).
-const TABLE_WORDS_RECEIVER: u32 = 0x0044_f560;
-
 /// The global pointer of the object whose +0x34 is the interior cell and
 /// whose +8 is the grid of exterior cells (`011dea10`).
 const CELL_OWNER: u32 = 0x011d_ea10;

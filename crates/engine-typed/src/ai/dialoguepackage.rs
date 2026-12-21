@@ -28,48 +28,11 @@ const DO_NOT_CONTROL_TARGET_MOVEMENT: u32 = 0xc1;
 const EMOTION: u32 = 0xc4;
 const EMOTION_VALUE: u32 = 0xc8;
 const SOUND_FILE: u32 = 0xcc;
-/// `Conversation::FirstItem` (`0083b9a0`, `thiscall`).
-const CONVERSATION_FIRST_ITEM: u32 = 0x0083_b9a0;
 /// The player (`011dea3c`) and `PlayerCharacter::CheckForClosesConversation`
 /// (`00967730`, `thiscall (player, actor, target, package)`).
 const PLAYER: u32 = 0x011d_ea3c;
-
-/// `Conversation::FirstItem`/`NextItem` (`0083b9a0`/`0083b9f0`),
-/// `DialogueItem::FirstResponse`/`NextResponse`/`GetCurrentResponse`
-/// (`0083c7b0`/`0083c7e0`/`0083c820`; `GetCurrentResponse` also answers a
-/// conversation's current item) and `DialogueItem::RunResult` (`0083c850`,
-/// thiscall(byte)).
-const CONVERSATION_NEXT_ITEM: u32 = 0x0083_b9f0;
-const ITEM_FIRST_RESPONSE: u32 = 0x0083_c7b0;
-const ITEM_NEXT_RESPONSE: u32 = 0x0083_c7e0;
-const GET_CURRENT: u32 = 0x0083_c820;
-const ITEM_RUN_RESULT: u32 = 0x0083_c850;
-/// `MobileObject::StopCurrentDialogue` (`00934250`, engine map).
-const STOP_CURRENT_DIALOGUE: u32 = 0x0093_4250;
-/// The response's speaker (`009611e0`, thiscall on the dialogue item).
-const ITEM_SPEAKER: u32 = 0x0096_11e0;
-/// `TESPackage::GetDialogueDoNotControlTarget` (`006727b0`, engine map).
-const DO_NOT_CONTROL_TARGET: u32 = 0x0067_27b0;
-/// `BSAudioManager::QInstance` (`00ad9060`) and its
-/// `SetCompletionCallback` (`00adbfd0`, thiscall(handle id, callback,
-/// form id)); the two callbacks the package uses (`00935cc0`, `00936ac0`).
-const AUDIO_MANAGER: u32 = 0x00ad_9060;
-const SET_COMPLETION_CALLBACK: u32 = 0x00ad_bfd0;
 const LIP_FILE_CALLBACK: u32 = 0x0093_5cc0;
 const DIALOGUE_DONE_CALLBACK: u32 = 0x0093_6ac0;
-/// `BSStringT<char>` constructor (`004037b0`), constructor from a C string
-/// (`004047f0`), `Set` (`00438470`) and destructor (`004037d0`).
-const STRING_CONSTRUCT: u32 = 0x0040_37b0;
-const STRING_FROM: u32 = 0x0040_47f0;
-const STRING_SET: u32 = 0x0043_8470;
-const STRING_DESTRUCT: u32 = 0x0040_37d0;
-/// `00460140` (thiscall): the response's text (a string object; its
-/// pointer through `00559450`).
-const RESPONSE_TEXT: u32 = 0x0046_0140;
-/// The sound handle's assignment (`00418900`, thiscall(source)) and
-/// release (`00483710`).
-const HANDLE_ASSIGN: u32 = 0x0041_8900;
-const HANDLE_RELEASE: u32 = 0x0048_3710;
 /// The `bool` settings `Speak` reads (`00408d60`): `011e05ec` (lip sync),
 /// `011d8928` (subtitles for everyone).
 const LIP_SYNC_SETTING: u32 = 0x011e_05ec;

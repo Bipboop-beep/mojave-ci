@@ -19,57 +19,11 @@ layout! {
 const BONE_SIZE: u32 = 0x1c;
 /// The point `Bip01Rot` starts at (`011f426c`, three floats).
 const ORIGIN: u32 = 0x011f_426c;
-/// `00401000` (cdecl: size): allocates.
-const ALLOCATE: u32 = 0x0040_1000;
-/// `00401030` (cdecl: block): frees it.
-const FREE: u32 = 0x0040_1030;
-/// `00401050` (stdcall: array, element size, count, constructor): runs the
-/// constructor on each element.
-const CONSTRUCT_ARRAY: u32 = 0x0040_1050;
 /// `0055a400`, the per-bone constructor `00401050` is given.
 const BONE_CONSTRUCT: u32 = 0x0055_a400;
-/// `TESFile::GetTESChunk` (Xbox PDB name of `004726b0`; `ECX` = file).
-const GET_TES_CHUNK: u32 = 0x0047_26b0;
-/// `00401660` (`ECX` = file): the current chunk's size.
-const CHUNK_SIZE: u32 = 0x0040_1660;
-/// `TESFile::GetChunkData` (Xbox PDB overload `_ov3`, `00472890`; `ECX` =
-/// file; buffer, size).
-const GET_CHUNK_DATA: u32 = 0x0047_2890;
-/// `00401680` (`ECX` = file): whether the data read needs its byte order
-/// swapped.
-const FILE_NEEDS_SWAP: u32 = 0x0040_1680;
-/// `004d9280` (`ECX` = bone): the bone's byte swap.
-const BONE_SWAP: u32 = 0x004d_9280;
-/// `00401080` (cdecl: the float, a byte): a float's byte swap.
-const FLOAT_SWAP: u32 = 0x0040_1080;
 /// The chunk tags.
 const CHUNK_XRGD: u32 = 0x4447_5258;
 const CHUNK_XRGB: u32 = 0x4247_5258;
-/// `0043c490` (`ECX` = node).
-const NODE_43C490: u32 = 0x0043_c490;
-/// `00439090` (`ECX` = `0043c490`'s result, a word; `RET 4`): a byte.
-const COMPARE_439090: u32 = 0x0043_9090;
-/// `006a9540` (`ECX` = node): its rotation matrix.
-const NODE_ROTATION: u32 = 0x006a_9540;
-/// `00440460` (`ECX` = node, a point; `RET 4`).
-const NODE_SET_TRANSLATE: u32 = 0x0044_0460;
-/// `0043fa80` (`ECX` = node, a matrix; `RET 4`).
-const NODE_SET_ROTATE: u32 = 0x0043_fa80;
-/// `0043d410` (`ECX` = update data; a float, two words; `RET 0xc`).
-const UPDATE_DATA_CONSTRUCT: u32 = 0x0043_d410;
-/// `004a8b00` (cdecl: node).
-const NODE_4A8B00: u32 = 0x004a_8b00;
-/// `006fa820` (`ECX` = `004a8b00`'s result).
-const OBJECT_6FA820: u32 = 0x006f_a820;
-/// `0043b4f0` (`ECX` = `006fa820`'s result, a word; `RET 4`).
-const OBJECT_43B4F0: u32 = 0x0043_b4f0;
-/// `NiMatrix3::FromEulerAnglesXYZ` (Xbox PDB name of `00a59540`; `ECX` =
-/// matrix; three floats; `RET 0xc`).
-const FROM_EULER: u32 = 0x00a5_9540;
-/// `0043b480` (`ECX` = node): its child count.
-const CHILD_COUNT: u32 = 0x0043_b480;
-/// `0043b4a0` (`ECX` = node, an index; `RET 4`): a child.
-const CHILD_AT: u32 = 0x0043_b4a0;
 
 // Typed from 004d94a0
 /// Reads the current chunk: - `XRGD`.
@@ -368,20 +322,6 @@ pub fn fn_004d9dc0(e: &mut Engine, this: Ptr<RagDollData>, node: Ptr, placed: Pt
     }
     result
 }
-
-/// `00401500` (no parameters): whether saved data is byte-swapped (`AL`).
-const NEEDS_SWAP: u32 = 0x0040_1500;
-/// `TESForm::__AddChunkData` (engine map, `00485990`, `cdecl`: type, data,
-/// size).
-const ADD_CHUNK_DATA: u32 = 0x0048_5990;
-/// `TESForm::AddChunkArray_ov2` (engine map, `00485710`, `cdecl`: type,
-/// floats, count).
-const ADD_CHUNK_FLOATS: u32 = 0x0048_5710;
-/// `00401460` (`cdecl`: destination, source, size): copies bytes.
-const COPY_BYTES: u32 = 0x0040_1460;
-/// `NiMatrix3::ToEulerAnglesXYZ` (engine map, `00a592c0`; `ECX` = matrix;
-/// the addresses of the three angles; `RET 0xc`).
-const TO_EULER: u32 = 0x00a5_92c0;
 /// The log call (`005b5e40`, `cdecl` with a format).
 const LOG: u32 = 0x005b_5e40;
 /// `"HAVOK: Failed to initialize RagDollData."`.

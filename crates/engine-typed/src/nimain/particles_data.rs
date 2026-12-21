@@ -135,9 +135,6 @@ fn load_elements(
 
 /// `NiParticlesData`'s vtable (its RTTI names `NiParticlesData`).
 const NI_PARTICLES_DATA_VTABLE: u32 = 0x010a_05e4;
-/// `0096ad30` (`thiscall`, new capacity) and `0096ae90` (`thiscall`, index, pointer to the
-/// element): the viewer-string array's set-size and set-at.
-const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 /// The field names the viewer strings use.
 const NAME_RADII: u32 = 0x010a_0724;
 const NAME_ACTIVE: u32 = 0x010a_0718;

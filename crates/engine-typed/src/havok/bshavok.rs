@@ -6,10 +6,6 @@ pub(super) use super::bhk_constraint::enter_scope;
 pub(super) use super::bhk_constraint::leave_scope;
 pub(super) use super::convex_transform_shape::copy_bytes;
 use engine_core::{args, Engine};
-
-/// The `NiTArray` growth (`0096ad30`, one stack word) and store (`0096ae90`,
-/// `(index, &value)`) the viewer-string list uses.
-const ARRAY_GROW: u32 = 0x0096_ad30;
 /// A transfer through a stream's reader or writer object: the cdecl function pointer in the
 /// object's `slot` (`+8` reads, `+0xC` writes) is called as `(object, buffer, size, length, flag)`
 /// where `length` is a stack cell holding `initial` (or the null pointer) and `flag` the last

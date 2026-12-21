@@ -91,9 +91,6 @@ const DATA_GET_SEQUENCE_DATA: u32 = 0x00a4_e410;
 const DATA_SET_ROTATION_KEYS: u32 = 0x00a4_e2e0;
 const DATA_SET_POSITION_KEYS: u32 = 0x00a4_e350;
 const DATA_SET_SCALE_KEYS: u32 = 0x00a4_e3b0;
-/// `NiGetViewerString` (`00a7d330`, `cdecl`, the text) and the viewer-string array's grow
-/// (`0096ad30`, `thiscall`, the new size) and set (`0096ae90`, `thiscall`, (index, &text)).
-const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// The interpolator's virtual slot the posed test asks first (`thiscall`, the channel word; a
 /// non-zero answer means the channel is not posed).

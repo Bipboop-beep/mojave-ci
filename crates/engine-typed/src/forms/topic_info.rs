@@ -23,7 +23,7 @@ use crate::forms::ragdoll::name_slot as array_element;
 use crate::forms::terminal::cast;
 use crate::forms::tesform::is_temporary as form_temporary;
 use crate::{ai, crt, dispatch, extra_data, interface, magic, multibound, scene, scripts};
-use engine_core::typed::{leaf, shared};
+use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine, Ptr};
 
 /// The offset of the record in its file (+0x4c).
@@ -35,31 +35,7 @@ const SHARED_RESPONSES_INFO: u32 = 0x011c_bf3c;
 /// `Load`, `InitItem` and `GetResponseText`.
 const RESPONSE_SIZE: u32 = 0x2c;
 const RESPONSE_NEXT: u32 = 0x28;
-const RESPONSE_CONSTRUCT: u32 = 0x0061_6ce0;
-const RESPONSE_COPY: u32 = 0x0061_74d0;
-const RESPONSE_LOAD: u32 = 0x0061_7530;
-const RESPONSE_INIT_ITEM: u32 = 0x0061_7580;
-const GET_RESPONSE_TEXT: u32 = 0x0061_6de0;
-/// The string's append, set, constructor and destructor; `" | "`; the empty string.
-const STRING_APPEND: u32 = 0x0040_4820;
-const STRING_SET: u32 = 0x0040_37f0;
-const STRING_CONSTRUCT: u32 = 0x0040_37b0;
-const STRING_DESTRUCT: u32 = 0x0040_37d0;
 const RESPONSE_SEPARATOR: u32 = 0x0104_d7c8;
-/// The file: `GetThreadSafeFile`, `SetOffset`, the record's form type, the chunk's tag, the next
-/// chunk, the chunk's size, a chunk word, chunk data, `GetOptimizedFile`, the record's offset and
-/// whether its data needs swapping.
-const GET_THREAD_SAFE_FILE: u32 = 0x0047_39b0;
-const SET_OFFSET: u32 = 0x0047_23a0;
-const GET_TES_FORM: u32 = 0x0047_2660;
-const GET_TES_CHUNK: u32 = 0x0047_26b0;
-const NEXT_CHUNK: u32 = 0x0047_26f0;
-const CHUNK_SIZE: u32 = 0x0040_1660;
-const GET_CHUNK_WORD: u32 = 0x0047_27f0;
-const GET_CHUNK_DATA: u32 = 0x0047_2890;
-const GET_OPTIMIZED_FILE: u32 = 0x0047_1ca0;
-const RECORD_OFFSET: u32 = 0x0046_7bb0;
-const FILE_NEEDS_SWAP: u32 = 0x0040_1680;
 /// The form types: an info (0x46), a topic (0x45), an idle (0x48), and the two `0061e330` hands
 /// to `0087ce80` (0x56, 0x59).
 const INFO_FORM_TYPE: u8 = 0x46;
@@ -124,50 +100,8 @@ const NO_INDEX: u16 = 0xffff;
 /// `TESTopicInfo`'s vtable; the conversation data's size and its lists (+0, +8, +0x10).
 const TOPIC_INFO_VTABLE: u32 = 0x0104_d5b4;
 const CONVERSATION_SIZE: u32 = 0x18;
-/// `0061c330` (the conversation data's empties), the form type setter (JIP LN may replace it) and
-/// the info's setters `0087ce80` and `0061f340`.
-const CONVERSATION_EMPTY: u32 = 0x0061_c330;
-const SET_LINKED_FORM: u32 = 0x0087_ce80;
-const SET_INFO_INDEX: u32 = 0x0061_f340;
-/// `LowProcess::SetGenericLocation` (engine map name; sets the difficulty) and
-/// `SetSecondGenericLocation`.
-const SET_DIFFICULTY: u32 = 0x008d_8040;
-const SET_SECOND_GENERIC_LOCATION: u32 = 0x0067_3400;
-/// The info's index getter and the tests `00619b20`, `00619b40`; `TESTopic::GetOwnerTopic` and the
-/// topic's quest, holder and their arrays.
-const INFO_INDEX: u32 = 0x0061_9a70;
-const INFO_FLAG_BIT_2: u32 = 0x0061_9b20;
-const INFO_BYTE_TEST: u32 = 0x0061_9b40;
 const GET_OWNER_TOPIC: u32 = 0x0061_a310;
-const TOPIC_QUEST: u32 = 0x0061_9d00;
-const TOPIC_INFO_HOLDER: u32 = 0x0061_9c50;
-const HOLDER_INFOS: u32 = 0x0071_7e50;
-const INFOS_AFTER_REMOVE: u32 = 0x0061_bdc0;
-const INFOS_SETTLE: u32 = 0x0061_9fe0;
-/// The list nodes' removal (`0063f7b0`), removal after a node (`00905330`) and append
-/// (`00905820`).
-const NODE_REMOVE: u32 = 0x0063_f7b0;
-const NODE_REMOVE_AFTER: u32 = 0x0090_5330;
-const LIST_APPEND: u32 = 0x0090_5820;
-/// The conditions: `Load`, `InitItem`, `IsTrue_ov2`, a second object's conditions, the copy.
-const CONDITION_LOAD: u32 = 0x0068_0960;
-const CONDITION_INIT_ITEM: u32 = 0x0068_0a20;
-const CONDITION_IS_TRUE: u32 = 0x0068_0c60;
-const SECOND_CONDITIONS: u32 = 0x005f_5760;
-const CONDITIONS_COPY: u32 = 0x0068_0a70;
-/// The scripts: constructor, `CopyResultScript`, destructor, `SetCompileData`, `InitItem`, a
-/// variable's constructor, a variable's `Load`, the variables (`this + 0x4c`), the referenced
-/// objects (`this + 0x44`), `GetProcessScripts`, `Script::Run`.
-const SCRIPT_CONSTRUCT: u32 = 0x005a_a0f0;
-const SCRIPT_COPY: u32 = 0x005a_a420;
 const SCRIPT_DESTRUCT: u32 = 0x005a_a1a0;
-const SET_COMPILE_DATA: u32 = 0x005a_ae70;
-const SCRIPT_INIT_ITEM: u32 = 0x005a_b400;
-const VARIABLE_CONSTRUCT: u32 = 0x005e_28b0;
-const VARIABLE_LOAD: u32 = 0x005e_2a20;
-const AT_0X4C: u32 = 0x005d_43e0;
-const AT_0X44: u32 = 0x005d_43c0;
-const PROCESS_SCRIPTS: u32 = 0x005a_c740;
 const SCRIPT_RUN: u32 = 0x005a_c1e0;
 /// The stack script's size, the shared result scripts (0x54 bytes each), the info they hold, the
 /// variable being loaded and the most of its name read.
@@ -182,17 +116,6 @@ const CURRENT_TOPIC: u32 = 0x011c_beb0;
 const INSERT_INFO: u32 = 0x0061_9820;
 /// The actor value holder and its limit; the player and its topic list call.
 const VALUE_HOLDER: u32 = 0x011d_0dc8;
-/// `00508d70` (whether the info has result scripts), the speaker getter, the conversation data
-/// getter, `0061f220`, `0061aef0` and the reference's `00935920`.
-const HAS_RESULT_SCRIPTS: u32 = 0x0050_8d70;
-const SPEAKER: u32 = 0x0063_9b40;
-const CONVERSATION_DATA: u32 = 0x009e_32d0;
-const RESULT_PREPARE: u32 = 0x0061_f220;
-const RESULT_TEST: u32 = 0x0061_aef0;
-const REFERENCE_RUN_INFO: u32 = 0x0093_5920;
-/// The RTTI type descriptors: `TESForm`, `TESTopic`, `TESTopicInfo`, the speaker's and the two
-/// classes the word at +0x40 may be.
-const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_TES_TOPIC: u32 = 0x0118_4720;
 const TYPE_TES_TOPIC_INFO: u32 = 0x0118_4738;
 const TYPE_TES_ACTOR_BASE: u32 = 0x0118_46e8;
@@ -200,12 +123,8 @@ const TYPE_BGS_PERK: u32 = 0x0118_61dc;
 const TYPE_ACTOR_VALUE_INFO: u32 = 0x0119_a554;
 /// The condition words `0061d820` and `0061d8c0` compare with.
 const CONDITION_VTABLE_WORD: u32 = 0x0118_7020;
-/// `GetFormDetailedString`'s getters: the type name (`00440e30`).
-const FORM_TEXT_AT_440E30: u32 = 0x0044_0e30;
 /// The save buffer flag that marks the info said (bit 31).
 const SAID_FLAG: u32 = 0x8000_0000;
-/// A form's temporary flag (bit 14 of the word at +8) and a save buffer's save kind (+0x17).
-const FLAG_TEMPORARY: u32 = 0x4000;
 const SAVE_KIND_AT: u32 = 0x17;
 /// The topic's slots: the name (0x130), the quest's name (0x138), the topic's info test (0x3c),
 /// its flag setter (0xc8) and condition answer (0x110); the reference's (0xfc), the speaker's

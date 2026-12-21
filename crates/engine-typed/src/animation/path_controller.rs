@@ -76,9 +76,6 @@ const CI_FMOD: u32 = 0x00ec_913a;
 /// `InterlockedIncrement` and `InterlockedDecrement` (import slots).
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-/// `NiGetViewerString` (`cdecl`, the text) and the viewer-string array's `SetSize`
-/// (`0096ad30`) and `SetAt` (`0096ae90`, (index, address of the string)).
-const STRINGS_SET_SIZE: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// `NiPathController`'s `NiRTTI` record (`011f3f80`).
 const RTTI: u32 = 0x011f_3f80;

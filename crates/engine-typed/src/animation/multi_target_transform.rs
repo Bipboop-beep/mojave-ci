@@ -70,7 +70,6 @@ const QUATERNION_FROM_ROTATION: u32 = 0x00a6_df40;
 /// `NiGetViewerString` and `NiGetViewerString_ov6`, the viewer-string array's growth and store,
 /// and the `"m_usNumInterps"` text.
 const GET_VIEWER_STRING_OV6: u32 = 0x00a7_d490;
-const VIEWER_STRINGS_GROW: u32 = 0x0096_ad30;
 const VIEWER_STRINGS_SET_AT: u32 = 0x0096_ae90;
 const TEXT_NUM_INTERPS: u32 = 0x0109_652c;
 /// The class's `NiRTTI` record.

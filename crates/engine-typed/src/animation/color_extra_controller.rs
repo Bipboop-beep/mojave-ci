@@ -47,9 +47,6 @@ const NI_COLOR_INTERPOLATOR_RTTI: u32 = 0x011f_3730;
 /// `InterlockedIncrement` / `InterlockedDecrement` (import slots).
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-/// `NiGetViewerString` (`00a7d330`, `cdecl`: the class name) and the viewer-string array's grow
-/// (`0096ad30`) and store (`0096ae90`).
-const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// Virtual slots (Xbox PDB names): `NiRefObject::DeleteThis` +0x04, the interpolator's
 /// `IsColorAValueSupported` +0xB4, `Collapse` +0xBC, `AlwaysUpdate` +0xD4 and colour `Update`

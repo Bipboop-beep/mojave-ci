@@ -35,9 +35,6 @@ const SOURCE_FILE: u32 = 0x0106_6398;
 const FORCE_FULL_LOD: u32 = 0x011d_5d00;
 const CANOPY_SHADOW_SCALE: u32 = 0x011d_5d98;
 
-/// The constructors of `NiMaterialProperty` and `BSXFlags`, and `NiMaterialProperty::SetEmittance`.
-pub(super) const SET_EMITTANCE: u32 = 0x004b_c450;
-
 /// The shader's copy of the canopy shadow texture, an `NiPointer<NiTexture>`.
 const SHADER_CANOPY_SHADOW: u32 = 0x011f_95e4;
 /// The path of the canopy shadow's texture, and the name of the white texture made without it.
@@ -60,8 +57,6 @@ const SLOT_INSERT: u32 = 0x10;
 const SLOT_REMOVE: u32 = 0x14;
 /// `BSTreeModel::CreateArt`'s slot.
 const SLOT_CREATE_ART: u32 = 0x0c;
-/// Whether a tree form's `TESModel` has a model, and a reference's tree seed and scale.
-const REFERENCE_TREE_SEED: u32 = 0x0056_92d0;
 
 image! {
     /// `BSTreeManager` (Xbox PDB).

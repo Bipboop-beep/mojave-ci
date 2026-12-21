@@ -48,23 +48,6 @@ layout! {
 /// The CRT (called by address): `sprintf`, `memcmp`, `memset` (via the
 /// wrapper at `00403d30`), `_finite` and `_isnan` (which take a `double`).
 pub(crate) const SPRINTF: u32 = 0x00ec_623a;
-/// `TESObjectREFR::GetRefPersists` (translated later in this unit).
-pub(crate) const GET_REF_PERSISTS: u32 = 0x0056_53d0;
-
-/// `ExtraDataList` of a reference: `this + 0x44` (`005d43c0`).
-const GET_EXTRA_LIST: u32 = 0x005d_43c0;
-/// `cFormType`, the byte at `+4` of a form (`00401170`).
-const FORM_TYPE: u32 = 0x0040_1170;
-/// Parent cell of a reference, the word at `+0x40` (`008d6f30`).
-const GET_PARENT_CELL: u32 = 0x008d_6f30;
-/// Update of a node with an `NiUpdateData` (`00a59c60`): the node's virtual
-/// at `+0xa4` with the data and 0, then the virtual at `+0xfc` of its parent
-/// (`+0x18`) when it has one.
-const NODE_UPDATE: u32 = 0x00a5_9c60;
-/// `NiUpdateData` constructor (`0043d410`; 0xC bytes in the Xbox PDB):
-/// `fTime`, then `bUpdateControllers` and `bParallelUpdate`; the other flags
-/// are cleared.
-const UPDATE_DATA_CONSTRUCTOR: u32 = 0x0043_d410;
 /// The model loader pointer (`ModelLoader::` methods take it as `this`).
 const GLOBAL_MODEL_LOADER: u32 = 0x011c_3b3c;
 /// `PlayerCharacter *`.

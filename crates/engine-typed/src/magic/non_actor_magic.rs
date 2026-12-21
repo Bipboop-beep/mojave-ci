@@ -29,9 +29,6 @@ const TARGET_OBJECT: u32 = 0x1c;
 const ACTIVE_EFFECT_LIST: u32 = 0x20;
 
 const DESTRUCTOR_FLAG_OBJECT: u32 = 0x011c_3f2c;
-/// `TESObjectREFR::CleanUpTraps` (engine map, thiscall).
-/// `00717e50` (thiscall on `011e0e80`): the object whose lists are walked.
-const LISTS_OBJECT: u32 = 0x0071_7e50;
 const LISTS_OWNER: u32 = 0x011e_0e80;
 /// The RTTI type descriptors of `MobileObject` and `MagicProjectile`.
 const MOBILE_OBJECT_TYPE: u32 = 0x0118_4920;

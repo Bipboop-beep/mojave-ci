@@ -1,4 +1,4 @@
-use super::impact_records::{ObjWeap, ObjWeapCritical, ObjWeapVatsSpecial, TesObjectWeap};
+use super::impact_records::{ObjWeap, TesObjectWeap};
 use crate::forms::impact_records::weapon_data;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
@@ -82,13 +82,6 @@ const REFERENCE_GET_3D_SLOT: u32 = 0x1d0;
 fn current_ammo(e: &mut Engine, this: Ptr<TesObjectWeap>, actor: Ptr) -> u32 {
     e.call(0x0052_5980, &args![this, actor]).u32()
 }
-/// `TESModel::LoadModelChunk` (Xbox PDB), `cdecl` (model, file).
-const MODEL_LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
-/// `TESModelTextureSwap::UnpackTextureSwapChunkData` (Xbox PDB), `thiscall`
-/// (data, size, version).
-const UNPACK_TEXTURE_SWAP: u32 = 0x0048_a7b0;
-/// `TESTexture::LoadTextureChunk` (Xbox PDB), `cdecl` (texture, file).
-const TEXTURE_LOAD_CHUNK: u32 = 0x0048_e3d0;
 /// Stores a form id in a component (`thiscall`, one word, at `this + 4`;
 /// the engine map names the folded body
 /// `CombatProcedureAttackMelee::Initialize`).
@@ -976,8 +969,6 @@ fn hand_held_block_skipped(e: &mut Engine) -> bool {
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
 /// The entry point the ammo effect chance goes through.
 const ENTRY_POINT_AMMO_EFFECT_CHANCE: u32 = 0x39;
-/// A random 32-bit number (`cdecl`, no arguments).
-const RANDOM_INTEGER: u32 = 0x0048_7f50;
 /// Virtual slot `0xe4` of the ammo's effect: whether it can be applied.
 const EFFECT_CAN_APPLY_SLOT: u32 = 0xE4;
 /// Virtual slot `0x190` of the player: applies a form (form, `0`, `1`).
@@ -1011,7 +1002,6 @@ const VATS_OBJECT: u32 = 0x011f_2250;
 const VATS_ACTOR_A: u32 = 0x011f_21e8;
 const VATS_ACTOR_B: u32 = 0x011f_21ec;
 const VATS_ACTOR: u32 = 0x011f_21f0;
-const VATS_FINISH_ATTACK: u32 = 0x009c_8c40;
 /// A function-local static vector `(0, -5, 0)` (`011c950c`), its guard word
 /// (`011c9518`, bit 0) and the `float` `-5.0` (`0102caf8`).
 const SIGHT_OFFSET_VECTOR: u32 = 0x011c_950c;
@@ -1045,7 +1035,6 @@ const HALF: u32 = 0x0101_6248;
 /// `Rumble` (`thiscall`: two `float`s, a duration, four zeros) and
 /// `IsInMenuMode`.
 const CONTROLS_MANAGER_POINTER: u32 = 0x011d_ea0c;
-const IS_IN_MENU_MODE: u32 = 0x0070_2360;
 /// Virtual slots of the actor's process: `0x440` (shots per trigger pull,
 /// `AL`), `0x448` (one word), `0x42c` (recoil, `ST0`), `0x274` (the target
 /// handle), `0x27c` (the package location).
@@ -1064,8 +1053,6 @@ const ACTOR_SET_HELD_SLOT: u32 = 0x3c8;
 const ACTOR_CURRENT_ANIMATION_SLOT: u32 = 0x1e4;
 /// The projectile creation (`009bca60`, `cdecl`, 16 words).
 const CREATE_PROJECTILE: u32 = 0x009b_ca60;
-/// `cdecl` (weapon, shooter, node, is player): muzzle effects (`0083ac30`).
-const FIRE_EFFECTS: u32 = 0x0083_ac30;
 /// `cdecl` (actor): a `float` of the actor in `ST0` (`00646260`).
 const ACTOR_GET_FIRE_FLOAT: u32 = 0x0064_6260;
 /// Virtual slots of a scene node for the debug lines: find a child by name

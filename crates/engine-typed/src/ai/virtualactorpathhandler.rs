@@ -48,79 +48,11 @@ const DOOR_ARRIVAL_TOLERANCE: u32 = 0x0102_f078;
 const DOOR_WARNING: u32 = 0x0109_2a80;
 /// The text used for a door without a cell.
 const NO_CELL_TEXT: u32 = 0x0101_1584;
-/// `005a4320` (`thiscall`): the path's node count.
-const PATH_NODE_COUNT: u32 = 0x005a_4320;
-/// `006e78b0` (`thiscall`, `RET 4`): the path node at an index.
-const PATH_NODE: u32 = 0x006e_78b0;
-/// `006e7800` (`thiscall`): the path's length, in `ST0`.
-const PATH_LENGTH: u32 = 0x006e_7800;
-/// `PlayerCharacter::IsSleepingorResting` (engine map).
-const IS_SLEEPING_OR_RESTING: u32 = 0x0094_df60;
-/// `Actor::IsFollowing_ov2` (engine map), `RET 4`.
-const IS_FOLLOWING: u32 = 0x008b_c7f0;
-/// `00493bb0` (`thiscall` on the actor): a test that keeps the given time
-/// step (`AL`).
-const KEEPS_TIME_STEP: u32 = 0x0049_3bb0;
-/// `Calendar::GetTimeScale` (engine map), in `ST0`.
-const GET_TIME_SCALE: u32 = 0x0086_7950;
-/// `007df1f0` (`thiscall`): a value of the acquire object, in `ST0`.
-const ACQUIRE_VALUE: u32 = 0x007d_f1f0;
-/// `Actor::GetCurrentSpeed` (engine map), in `ST0`.
-const CURRENT_SPEED: u32 = 0x008a_0b10;
-/// `BaseProcess::GetActorPackageThatIsRunning` (engine map), on a node.
-const NODE_PART: u32 = 0x0071_7e50;
-/// `005c3420` (`thiscall`, `RET 4`): the node's point, into a local.
-const NODE_POINT: u32 = 0x005c_3420;
-/// `00439ef0` (`thiscall`, `RET 8`): `(point, result, other)`, the
-/// difference of two points.
-const POINT_SUBTRACT: u32 = 0x0043_9ef0;
-/// `00589850` (`thiscall`): a point's length, in `ST0`.
-const POINT_LENGTH: u32 = 0x0058_9850;
-/// `GetZAngleFromVector` (engine map), `cdecl`: the point; in `ST0`.
-const Z_ANGLE: u32 = 0x004b_13c0;
-/// `006ca0c0` (`thiscall`): whether the node is a door (`AL`).
-const NODE_IS_DOOR: u32 = 0x006c_a0c0;
-/// `TESObjectREFR::GetWorldSpace` (engine map), on the actor.
-const GET_WORLD_SPACE: u32 = 0x0057_5d70;
-/// `008d6f30` (`thiscall`): the reference's parent cell.
-const PARENT_CELL: u32 = 0x008d_6f30;
-/// `008ad1c0` (`thiscall`, `RET 0x18`): moves the actor
-/// (point, angle, cell, world space, 1, 0).
-const MOVE_ACTOR: u32 = 0x008a_d1c0;
 /// `MobileObject::GetDesiredProcessLevel` (engine map).
 const DESIRED_PROCESS_LEVEL: u32 = 0x0093_34b0;
-/// `00439180` (`thiscall`, `RET 4`): scales a point.
-const POINT_SCALE: u32 = 0x0043_9180;
-/// `0063c8a0` (`thiscall`, `RET 4`): `point += other`.
-const POINT_ADD: u32 = 0x0063_c8a0;
-/// `009b0bd0` (`thiscall`): the request's target radius, in `ST0`.
-const TARGET_RADIUS: u32 = 0x009b_0bd0;
-/// `008c7aa0` (no parameters): whether doors are taken through the
-/// teleport path (`AL`).
-const DOORS_TELEPORT: u32 = 0x008c_7aa0;
-/// `004537b0` (no parameters): the object the two door calls run on.
-const DOOR_MANAGER: u32 = 0x0045_37b0;
-/// `0087b650` (`thiscall`, `RET 8`): (actor, point).
-const DOOR_MOVE: u32 = 0x0087_b650;
-/// `0087b190` (`thiscall`, `RET 4`): (actor).
-const DOOR_FINISH: u32 = 0x0087_b190;
-/// `TESObjectREFR::SetLocationOnReference` (engine map), `RET 4`.
-const SET_LOCATION: u32 = 0x0057_5830;
-/// `0055b980` (`thiscall`): the node's door reference.
-const NODE_DOOR: u32 = 0x0055_b980;
-/// `TESObjectREFR::Activate` (engine map), `RET 0x10`.
-const ACTIVATE: u32 = 0x0057_3170;
-/// `00595c80` (`thiscall`): a point's length, in `ST0`.
-const POINT_LENGTH_2: u32 = 0x0059_5c80;
-/// `00439090` (`thiscall`, `RET 4`): whether two points differ (`AL`).
-const POINTS_DIFFER: u32 = 0x0043_9090;
 /// `00474cb0` (`thiscall`): a test on a cell or reference, choosing how its
 /// name is read.
 const NAME_TEST: u32 = 0x0047_4cb0;
-/// `MapMarkerData::GetLocationName` (engine map).
-const LOCATION_NAME: u32 = 0x0040_8da0;
-/// `0055d520` (`thiscall`): a reference's name.
-const REFERENCE_NAME: u32 = 0x0055_d520;
 /// `005b5e40` (`cdecl`, varargs): the debug print.
 const DEBUG_PRINT: u32 = 0x005b_5e40;
 

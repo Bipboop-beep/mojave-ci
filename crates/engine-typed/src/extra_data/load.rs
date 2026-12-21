@@ -38,10 +38,6 @@ const MAP_MARKER_DATA_INIT: u32 = 0x0043_8bb0;
 const AUDIO_MARKER_DATA_INIT: u32 = 0x0058_9450;
 const AUDIO_BUOY_MARKER_DATA_INIT: u32 = 0x0068_0890;
 const NAVMESH_PORTAL_INIT: u32 = 0x0069_2870;
-/// Other units' loaders and the objects' own calls.
-const MAP_MARKER_DATA_LOAD: u32 = 0x0043_8ca0;
-const RAGDOLL_DATA_LOAD: u32 = 0x004d_94a0;
-const PACKAGE_EVENT_ACTION_LOAD: u32 = 0x0067_dd20;
 
 /// A chunk's four letters as the word the file holds.
 const fn tag(name: &[u8; 4]) -> u32 {

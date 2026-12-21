@@ -29,19 +29,8 @@ const PLAYER: u32 = 0x011d_ea3c;
 /// The global `0074a270` hands to `00877720` (whose result's
 /// `Controls::ClearUserActions` it calls).
 const CONTROLS_OWNER: u32 = 0x011d_ea0c;
-/// `InterfaceManager::GetScreenWidth` (no arguments; result in ST0).
-const SCREEN_WIDTH: u32 = 0x0071_5d40;
-/// Sets an object's local translation (`this`, x, y, z): `004bc1f0`.
-const SET_LOCAL_TRANSLATE: u32 = 0x004b_c1f0;
-/// `Interface::IsTopMenuID` (cdecl, one word).
-const IS_TOP_MENU_ID: u32 = 0x0070_2450;
-
-/// Offsets in `CaravanMenu` (Xbox PDB names; the PC code uses the PDB's
-/// offsets up to +0xe7c).
-const TILES: u32 = 0x30;
 const TRACK_GEOMETRY: u32 = 0x198;
 const DECK_ARRAY: u32 = 0xa6c;
-const CARD_TRACKS: u32 = 0xb44;
 const CURSORS: u32 = 0xe6c;
 /// The word at +0xe80 `DoKey` stores a key in (PC only; the Xbox PDB has
 /// `bClickedScrollbar` there).
@@ -118,8 +107,6 @@ fn update_object(e: &mut Engine, object: u32) {
 const HUNDRED_DOUBLE: u32 = 0x0101_7a40;
 /// `NiControllerManager`'s RTTI record (`011f36ac`).
 const CONTROLLER_MANAGER_RTTI: u32 = 0x011f_36ac;
-/// The controller manager's sequence by name (`this`, name slot): `0047a520`.
-const GET_SEQUENCE: u32 = 0x0047_a520;
 /// The node pointer the coins and bills are attached to (`011d91e4`, read
 /// through `00559450`).
 const MONEY_ROOT: u32 = 0x011d_91e4;
@@ -139,7 +126,6 @@ const PLAYER_DECK: u32 = 0xb04;
 const NPC_DECK: u32 = 0xb14;
 const PLAYER_HAND: u32 = 0xb24;
 const NPC_HAND: u32 = 0xb34;
-const TRACK_INFO: u32 = 0xde4;
 const SELECTED_CARD: u32 = 0xe48;
 const SELECTED_OBJECT: u32 = 0xe4c;
 const SELECTED_SHADOW: u32 = 0xe50;
@@ -259,9 +245,6 @@ const SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
 const INFO_RECT_GROWTH: u32 = 0x0106_c948;
 /// The won/lost games format (`%i/%i`).
 const GAMES_FORMAT: u32 = 0x0107_14ec;
-/// Sets a float trait from an unsigned integer (`this`, trait, value):
-/// `00715c60`.
-const SET_TRAIT_FROM_UNSIGNED: u32 = 0x0071_5c60;
 /// The trait the meter is poked with (`_SetInCode`).
 const SET_IN_CODE_TRAIT_NAME: u32 = 0x0107_0250;
 /// A byte global `Create` clears (`011d9184`).
@@ -272,8 +255,6 @@ const CREATE_BYTE: u32 = 0x011d_9184;
 const FORM_BY_EDITOR_ID: u32 = 0x0048_3a00;
 const CAST_SOURCE_TYPE: u32 = 0x0118_3028;
 const CAST_TARGET_TYPE: u32 = 0x0118_6130;
-/// `TutorialMenu::Create` (cdecl, message, 0).
-const TUTORIAL_MENU_CREATE: u32 = 0x007e_8890;
 /// The money model paths (format, folder) of `PrepareAnteMenu`.
 const MONEY_FOLDER: u32 = 0x0107_12b4;
 
@@ -406,10 +387,6 @@ const TOGGLE_TRACK_SOUND: u32 = 0x0107_1728;
 
 /// More `CaravanMenu` offsets (Xbox PDB names).
 const TRACK_GRIDS: u32 = 0xe54;
-/// The constructor and destructor of the `BSSimpleArray<int,1024>`
-/// instance (`intlistbills`, `intlistcoins`, `jokerLocations`).
-const INT_ARRAY_CONSTRUCT: u32 = 0x0069_4de0;
-const INT_ARRAY_DESTRUCT: u32 = 0x0069_4e10;
 const GAME_MENU_FOLDER_MODELS: [u32; 4] = [0x0107_113c, 0x0107_1124, 0x0107_1114, 0x0107_1100];
 /// The track models (folder, track + 1, row + 1) of the player's and the
 /// opponent's tracks.

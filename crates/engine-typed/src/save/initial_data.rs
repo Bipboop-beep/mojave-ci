@@ -39,14 +39,10 @@ const BUFFER_START_VARIABLE_SIZED_VALUE: u32 = 0x0086_5f20;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const CAST_SOURCE_TYPE: u32 = 0x0118_3028;
 const CAST_TARGET_TYPE: u32 = 0x0118_3108;
-/// Sets a reference's location and angle.
-const REFERENCE_SET_LOCATION: u32 = 0x0057_5830;
 /// Places a created reference.
 /// A bound object's name.
 /// `"UNKNOWN"`.
 const UNKNOWN_TEXT: u32 = 0x0101_5890;
-/// `TESObjectREFR::MoveRefToNewSpace(reference, cell, world)`.
-const REFERENCE_MOVE_TO_NEW_SPACE: u32 = 0x0057_3800;
 /// Creates a reference and sets its object and persistence.
 const REFERENCE_CREATE: u32 = 0x0056_4480;
 

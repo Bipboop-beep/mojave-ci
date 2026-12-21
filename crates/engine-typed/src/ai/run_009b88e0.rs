@@ -22,7 +22,6 @@ use engine_core::{args, typed_call, Engine};
 const IMPACT_ALLOWED: u32 = 0x009c_2c80;
 const PROJECTILE_ADD_IMPACT: u32 = 0x009b_f5a0;
 const PROJECTILE_HOLDER: u32 = 0x011f_2250;
-const HOLDER_SET_SECOND: u32 = 0x009c_8c40;
 const STATE_1_UPDATE: u32 = 0x009b_c8f0;
 const STATE_2_UPDATE: u32 = 0x009b_8c90;
 const STATE_3_UPDATE: u32 = 0x009b_90b0;
@@ -358,30 +357,13 @@ const HALF: u32 = 0x0101_6248;
 /// `index` (`RET 4`).
 /// The table of limb node names (`0x01196d6c`, one word per part).
 const LIMB_NAMES: u32 = 0x0119_6d6c;
-/// `NiObject::Clone` (`00a5d2c0`, Xbox PDB): `thiscall`, one word (`RET 4`).
-const ATTACH_TO_SKELETON: u32 = 0x004a_de40;
 /// The identity rotation (`0x011a9448`) and the pivot point (`0x011a9478`) the code uses.
 const IDENTITY_ROTATION: u32 = 0x011a_9448;
 const PIVOT_POINT: u32 = 0x011a_9478;
-/// `TESObjectREFR::SetLocationOnReference` (`00575830`, Xbox PDB, `RET 4`) and
-/// `Projectile::Sync3DWithReference` (`009bf470`, Xbox PDB, `RET 8`).
-const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
 /// `0062c250` (unnamed, `teshavokutilities`): `thiscall`, two words (`RET 8`): an out
 /// transform and another; the product.
 const TRANSFORM_MULTIPLY: u32 = 0x0062_c250;
-/// `00a5b950` (unnamed, `niobjectnet`): `thiscall`, one word (`RET 4`).
-/// The ray-cast helpers (see `run_009b36f0`): input constructor `004a3c20`, no-op
-/// constructor `006815c0`, rotation `004a0c90`, `MobileObject::GetLooking` `00931d70`,
-/// `NiMatrix3::MakeXRotation` `00524ac0`, `NiMatrix3::operator*` `0043f8d0`, column
-/// `00439f50`, normalize `004a0c10`, the ray's start `004a3da0`, end `007f68a0`, filter
-/// `004a3f70`, collector `004a3fb0`, `hkpAllRayHitCollector` `004a3a70` / `004a3bc0`.
-const RAY_CONSTRUCT: u32 = 0x004a_3c20;
-const MATRIX_ROTATION: u32 = 0x004a_0c90;
 const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
-const RAY_SET_START: u32 = 0x004a_3da0;
-/// `004b4f00` (unnamed): `thiscall`; the body's transform; `00632b40` (`RET 4`) copies it
-/// into a 0x40-byte local; `hkRotation::renormalize` (`00cb2fc0`, engine map).
-const TRANSFORM_FROM: u32 = 0x0063_2b40;
 
 /// `00553fc0` (unnamed): `cdecl` (vector, point); `0062aea0` (unnamed): `thiscall`,
 /// normalizes the vector.

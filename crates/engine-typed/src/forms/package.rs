@@ -159,7 +159,6 @@ const WARNING: u32 = 0x005b_5e40;
 const TEXT_NO_COMBAT_STYLE: u32 = 0x0106_8688;
 const TEXT_WARNINGS_GENERATED: u32 = 0x0106_8620;
 const SLOT_FORM_NAME: u32 = 0x130;
-const EVENT_ACTION_INIT_ITEM: u32 = 0x0067_e190;
 /// The location type `InitItem` gives the types that decide their location as they run.
 const LOCATION_TYPE_SIX: u32 = 6;
 /// The form's flags (+8) and their bit 8 (initialised); the flags' never-to-run and script bits;

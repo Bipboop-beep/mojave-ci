@@ -21,9 +21,6 @@ const VTABLE: u32 = 0x010b_9c40;
 const NO_LIGHTING_RTTI: u32 = 0x011f_a05c;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
-/// `GetViewerStrings` (`00ba9890`), `NiGetViewerString` (`00a7d330`) and the string array's
-/// grow (`0096ad30`) and set (`0096ae90`).
-const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 
 /// `BSShaderProperty`'s fields this file reads: `fFadeAlpha` +0x2c, `iLastRenderPassState`
 /// +0x38, `pRenderPassList` +0x3c, `pSilhouettePassList` +0x54.

@@ -126,7 +126,6 @@ const NI_GEOM_MORPHER_CONTROLLER_RTTI: u32 = 0x011f_3728;
 /// array's resize and `SetAt`, `sprintf` (`00ec623a`), the allocation (`00aa1070`) and `strcpy_s`
 /// (`00ec65a6`).
 const NI_GET_VIEWER_STRING_UNSIGNED: u32 = 0x00a7_d510;
-const VIEWER_STRINGS_GROW: u32 = 0x0096_ad30;
 const VIEWER_STRINGS_SET_AT: u32 = 0x0096_ae90;
 const SPRINTF: u32 = 0x00ec_623a;
 const STRCPY_S: u32 = 0x00ec_65a6;

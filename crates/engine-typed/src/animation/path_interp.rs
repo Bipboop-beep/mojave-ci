@@ -101,7 +101,6 @@ const INTERPOLATOR_GET_SEQUENCE: u32 = 0x00a5_7050;
 const FLOAT_DATA_GUARANTEE_KEYS: u32 = 0x00a3_cc40;
 const FLOAT_DATA_GET_SEQUENCE_DATA: u32 = 0x00a3_ce20;
 const MEMCPY: u32 = 0x00ec_44d0;
-const STRINGS_SET_SIZE: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// The import slots of `InterlockedIncrement` and `InterlockedDecrement`.
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;

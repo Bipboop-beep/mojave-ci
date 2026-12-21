@@ -47,11 +47,6 @@ const COLOR_A_CONSTRUCTOR: u32 = 0x0041_4430;
 const MINUS_ONE: u32 = 0x0101_a6b0;
 /// The shadow moon texture's name (`0104ed3c`).
 const MOON_SHADOW_TEXTURE: u32 = 0x0104_ed3c;
-/// `NiMatrix3::MakeXRotation` (`00524ac0`), the second rotation (`004a0c90`), the
-/// translation (`004bc1f0`, three floats), the rotation set (`0043fa80`) and the matrix
-/// product (`0043f8d0`).
-const MAKE_SECOND_ROTATION: u32 = 0x004a_0c90;
-const SET_TRANSLATE: u32 = 0x004b_c1f0;
 /// The initial rotation (`01016b78`, `-pi/2`) and height (`010231a0`, 512) of the meshes.
 const INITIAL_ROTATION: u32 = 0x0101_6b78;
 const MESH_HEIGHT: u32 = 0x0102_31a0;

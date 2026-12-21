@@ -45,14 +45,9 @@ const ADJUST_HEALTH_MODIFIER: u32 = 0x0088_08a0;
 
 const CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
 const PUSH_THRESHOLD_SETTING: u32 = 0x011d_180c;
-const ACTOR_NAME: u32 = 0x0055_d520;
 const CONSOLE_PRINT: u32 = 0x0070_3c00;
 const TEXT_EXPLOSION: u32 = 0x0107_ad0c;
 const EXPLOSION_OFFSET: u32 = 0x011a_9478;
-
-const PICK_CONSTRUCT: u32 = 0x004a_3c20;
-const PICK_SET_FROM: u32 = 0x004a_3da0;
-const PICK_SET_TO: u32 = 0x004a_3eb0;
 
 fn ftol(e: &mut Engine, value: f64) -> u32 {
     engine_core::abi::RetVal::into_ret(typed_call!(

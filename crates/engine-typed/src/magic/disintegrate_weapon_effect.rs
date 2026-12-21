@@ -14,10 +14,6 @@ use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::x87_store32;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
-
-/// `0055d520` (thiscall on the actor, no stack words; unnamed, the reference unit): its
-/// name.
-const ACTOR_NAME: u32 = 0x0055_d520;
 /// `00703c00` (cdecl, variable arguments, a format first; unnamed, the interface unit).
 const MESSAGE: u32 = 0x0070_3c00;
 /// `"%s's %s takes %0.2f disintegrate weapon damage!"` (`0107a058`).

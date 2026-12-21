@@ -4,31 +4,11 @@ use engine_core::prelude::*;
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 const TRAIT_SELECT_MENU_CLASS: u32 = 0x434;
-/// `pTiles` (+0x28), 18 of them; the selected (+0x78) and checked (+0x7c) indices.
-const TILES: u32 = 0x28;
 const SELECTED: u32 = 0x78;
 const CHECKED: u32 = 0x7c;
-const INTERFACE_MANAGER: u32 = 0x004b_7210;
-const GET_MENU_BY_CLASS: u32 = 0x00a0_9030;
-/// The tile's float trait (`00a011b0`, `RET 4`, `ST0`) and setter (`00a012d0`, `RET
-/// 0xc`), the integer setter (`00700320`, `RET 8`), `Tile::Poke` (`00a01290`, `RET 8`),
-/// `Tile::TextToTrait` (`00a01860`, cdecl) of `"_current_value"` (`010702d8`) and
-/// `"_SetInCode"` (`01070250`), `Tile::GetMaximumDepth` (`00a01530`), the depth traits
-/// 6006.0 (`010704f0`) and 102.0 (`010704e8`).
-const TILE_GET_FLOAT: u32 = 0x00a0_11b0;
-const TILE_SET_FLOAT: u32 = 0x00a0_12d0;
-const TILE_SET_INT: u32 = 0x0070_0320;
-const TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 const CURRENT_VALUE_NAME: u32 = 0x0107_02d8;
-/// The clock (`00457fe0`), whether a gamepad is in use (`004b71d0`, no words) and the
-/// manager's `00755680` (`thiscall`), the manager's wheel delta (`0070ec70`), the left
-/// stick's axes (`011d8a5e`, `011d8a62`, 16-bit) and `abs` (`00ec7d40`, cdecl).
-const CLOCK: u32 = 0x0045_7fe0;
-const GAMEPAD_IN_USE_004B71D0: u32 = 0x004b_71d0;
-const MANAGER_00755680: u32 = 0x0075_5680;
 const STICK_X_011D8A5E: u32 = 0x011d_8a5e;
 const STICK_Y_011D8A62: u32 = 0x011d_8a62;
-const ABS: u32 = 0x00ec_7d40;
 /// Constants: 10.0 (`01020758`), 0.1 (`0101ffa0`), 0.001 (`01016978`), 1.0
 /// (`01012070`), 0.0 (`01012060`) and 8.0 (`010240b0`) as `double`s; 48.0 (`0101e340`),
 /// 64.0 (`0101e6ec`), 0.05 (`010181bc`) and -0.05 (`01050e24`) as `float`s.

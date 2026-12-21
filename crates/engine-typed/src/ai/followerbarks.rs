@@ -23,56 +23,16 @@ const ENTRY_LIST: u32 = 0x011e_0098;
 const PLAYER: u32 = 0x011d_ea3c;
 /// `float`: the value written to the speaker's `+0x78` field (`-1.0`).
 const MINUS_ONE: u32 = 0x0101_2054;
-/// The tick count (a wrapper of an imported function).
-const TICK_COUNT: u32 = 0x0045_7fe0;
-/// `(this = node)`: removes the node from the list.
-const NODE_REMOVE: u32 = 0x0063_f7b0;
-/// `(this = list, pointer to the item)`: adds an item to the list.
-const LIST_ADD: u32 = 0x005a_e3d0;
-/// `operator new` (`size`).
-const ALLOCATE: u32 = 0x0040_1000;
-/// `memset` (`block, value, size`).
-const MEMSET: u32 = 0x00ec_61c0;
-/// `__RTDynamicCast` (cdecl: object, vfptr delta, source type, target type,
-/// is-reference).
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// The type descriptors of the cast of the player-side object.
 const PLAYER_SOURCE_TYPE: u32 = 0x0118_a23c;
 const PLAYER_TARGET_TYPE: u32 = 0x0118_3108;
 
 /// `TESTopic::GetMatchingInfo` (Xbox PDB name): `(this = topic, speaker, other)`.
 const GET_MATCHING_INFO: u32 = 0x0061_a720;
-/// `(this = speaker) -> int`: the process type (-1 without a process; the
-/// engine map calls it `MobileObject::GetCurrentProcessType`).
-const GET_PROCESS_TYPE: u32 = 0x0093_1850;
-/// `TESObjectREFR::SetSayToTopic` (Xbox PDB name): `(this, topic)`.
-const SET_SAY_TO_TOPIC: u32 = 0x0057_ad20;
-/// `TESObjectREFR::SetSayToTopicInfo` (Xbox PDB name): `(this, info)`.
-const SET_SAY_TO_TOPIC_INFO: u32 = 0x0057_ace0;
-/// `TESTopic::CreateDialogueItem` (Xbox PDB name): `(this = topic, speaker, 0, 0, 0, flag)`.
-const CREATE_DIALOGUE_ITEM: u32 = 0x0061_b320;
-/// `BSSoundHandle::SetCompletionCallback` (Xbox PDB name): `(this = handle, callback, data)`.
-const SET_COMPLETION_CALLBACK: u32 = 0x00ad_8e60;
 /// The completion callback handed to it.
 const COMPLETION_CALLBACK: u32 = 0x0057_90f0;
-/// The sound handle's destructor.
-const SOUND_HANDLE_DESTRUCT: u32 = 0x0048_3710;
-/// `PlayerCharacter::IsSleepingorResting` (Xbox PDB name): `(this = player) -> bool`.
-const IS_SLEEPING_OR_RESTING: u32 = 0x0094_df60;
-/// `Actor::GetEssential` (Xbox PDB name): `(this = actor) -> bool`.
-const GET_ESSENTIAL: u32 = 0x0087_f3d0;
-/// `(this = actor) -> word at +0x108`.
-const ACTOR_STATE: u32 = 0x004f_8960;
-/// `DialogueItem::FirstResponse`, `GetCurrentResponse` and `RunResult` (Xbox PDB names).
-const FIRST_RESPONSE: u32 = 0x0083_c7b0;
-const GET_CURRENT_RESPONSE: u32 = 0x0083_c820;
-const RUN_RESULT: u32 = 0x0083_c850;
-/// `(this = actor) -> this + 0x44`.
-const ACTION_FLAG_ADDRESS: u32 = 0x005d_43c0;
 /// `Script::SetActionFlag` (Xbox PDB name), cdecl: `(topic, address, mask)`.
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
-/// `(this = dialogue item, 1)`.
-const FINISH_DIALOGUE_ITEM: u32 = 0x005c_90d0;
 
 /// The first word of a list node's item pointer: the entry the node holds.
 fn node_entry(e: &mut Engine, node: u32) -> u32 {

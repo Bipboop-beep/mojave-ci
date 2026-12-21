@@ -26,7 +26,6 @@ const MATERIAL_PROPERTY_RTTI: u32 = 0x011f_4a5c;
 /// The viewer-string calls: the parent class's `GetViewerStrings`, `NiGetViewerString`, and the
 /// string array's grow and set-at.
 const PARENT_GET_VIEWER_STRINGS: u32 = 0x00a5_76c0;
-const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 // Typed from 00a569f0

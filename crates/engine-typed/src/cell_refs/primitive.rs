@@ -81,7 +81,6 @@ pub fn fn_004a5040(e: &mut Engine, size: Ptr, word: u32) -> u32 {
     e.mem.set_u32(shape.wrapping_add(4), 1);
     shape
 }
-const BOUND_CONSTRUCT_006240D0: u32 = 0x0062_40d0;
 /// The 0x70 unit-sphere vertices (three `double`s each, 0x18 bytes apart,
 /// from `01187ac8`).
 const SPHERE_POINTS: u32 = 0x0118_7ac8;

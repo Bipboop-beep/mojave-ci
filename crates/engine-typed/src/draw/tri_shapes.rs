@@ -82,7 +82,6 @@ const WRITE: Side = (STREAM_OUTPUT, BINARY_WRITE);
 const STRINGS_CAPACITY: u32 = 8;
 const STRINGS_COUNT: u32 = 0xa;
 const STRINGS_GROWTH: u32 = 0xe;
-const STRINGS_SET_SIZE: u32 = 0x0096_ad30;
 /// `"Num Active Primitives"`, `"Num Segments"`, `"Enabled Segment"`, `"Disabled Segment"`,
 /// `"Empty Segments"`.
 const TEXT_NUM_ACTIVE_PRIMITIVES: u32 = 0x0109_e800;

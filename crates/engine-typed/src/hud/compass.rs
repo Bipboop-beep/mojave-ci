@@ -109,14 +109,12 @@ const ANGLE_SCALE: u32 = 0x0107_34f8;
 
 /// The callees by address.
 const PROCESS_OF: u32 = 0x008d_6f30;
-const PLAYER_MARKERS: u32 = 0x0094_8030;
 const REFERENCE_RADIUS: u32 = 0x0056_8cb0;
 const SETTING_STRING: u32 = 0x0040_3df0;
 const DISCOVERED_TITLE: u32 = 0x011d_2208;
 const DISCOVERED_SOUND: u32 = 0x0106_f370;
 const CLAMP: u32 = 0x0040_ebd0;
 const ACTOR_MODE: u32 = 0x0042_5fd0;
-const LIST_COUNT: u32 = 0x005a_e380;
 const COMPASS_ORDER: u32 = 0x0077_b300;
 const PROCESS_ACTIVE: u32 = 0x0045_0ff0;
 const ENTRY_POINT: u32 = 0x005e_58f0;

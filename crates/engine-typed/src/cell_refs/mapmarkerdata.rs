@@ -17,23 +17,6 @@ layout! {
     }
 }
 
-/// `TESFile::GetTESChunk` (Xbox PDB, `004726b0`).
-const GET_TES_CHUNK: u32 = 0x0047_26b0;
-/// Moves to the next chunk (`004726f0`, `bool`).
-const NEXT_CHUNK: u32 = 0x0047_26f0;
-/// `TESFile::GetChunkData_ov3` (Xbox PDB, `00472890`): buffer and size.
-const GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
-/// `TESFile::GetChunkData_ov2` (Xbox PDB, `00472840`).
-const GET_CHUNK_DATA_OV2: u32 = 0x0047_2840;
-/// `TESFile::GetChunkData` (Xbox PDB, `004727f0`): one word.
-const GET_CHUNK_DATA: u32 = 0x0047_27f0;
-/// The file's current chunk offset (`004724c0`).
-const CHUNK_OFFSET: u32 = 0x0047_24c0;
-/// `TESFile::SetOffsetChunk` (Xbox PDB, `004724f0`, `RET 4`).
-const SET_OFFSET_CHUNK: u32 = 0x0047_24f0;
-/// Loads a `TESFullName` from the file's `FULL` chunk (`00487050`, cdecl).
-const FULL_NAME_LOAD: u32 = 0x0048_7050;
-
 /// Chunk signatures, as the words the exe compares.
 const SIG_XMRK: u32 = 0x4b52_4d58;
 const SIG_FNAM: u32 = 0x4d41_4e46;

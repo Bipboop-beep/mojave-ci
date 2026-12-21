@@ -23,15 +23,7 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 /// RTTI type descriptors for `TESForm` and `TESCreature`.
 const RTTI_TES_FORM: u32 = 0x0118_3028;
 const RTTI_TES_CREATURE: u32 = 0x0118_3a00;
-
-/// Unconverted callees retained as address calls.
-const PLUS_FOUR: u32 = 0x0071_7e50;
-const NPC_CLEAN_UP: u32 = 0x0060_1750;
-const TOPIC_QUEST_LIST: u32 = 0x005d_8a70;
 const ENTRY_INFO: u32 = 0x0061_9f20;
-const DATA_HANDLER_TOPICS: u32 = 0x0046_12e0;
-const LIST_COUNT: u32 = 0x005a_e380;
-const CLEAR_RESPONSES: u32 = 0x0061_cad0;
 
 /// Globals read by topic, form and NPC helpers.
 const DATA_HANDLER_GLOBAL: u32 = 0x011c_3f2c;

@@ -1,8 +1,8 @@
 use super::combat_coordination::{
-    CombatCoverSearchInfo, CombatLocation, CombatLocationTarget, CombatState, CombatTimer,
+    CombatCoverSearchInfo, CombatLocation, CombatLocationTarget, CombatState,
 };
 use crate::ai::combat_coordination::constant_bits;
-use crate::ai::combat_coordination::location_target;
+
 use crate::ai::combat_coordination::location_target as current_location_target;
 use crate::ai::combat_coordination::member;
 use crate::ai::combat_coordination::setting_bits;
@@ -10,7 +10,7 @@ use crate::ai::combat_coordination::setting_value;
 use crate::ai::combat_coordination::state_controller;
 use crate::ai::combat_decisions::negative_max_bits;
 use engine_core::prelude::*;
-use engine_core::types::{BSSimpleArray, NiPoint3};
+
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -64,40 +64,6 @@ const LOCATION_TARGET_FIRST_DISTANCE: u32 = 0x011a_5310;
 /// The 8-byte entries per combat location type that `0099ac20` reads: a byte
 /// at +0, a byte at +1 and a float at +4.
 const LOCATION_TYPE_TABLE: u32 = 0x011a_5650;
-
-/// `Setting` value address (`00403e20`): +4 of the setting, or a zeroed
-/// scratch float for a null setting.
-const SETTING_VALUE: u32 = 0x0040_3e20;
-/// The game time in ST0 (`00435dd0`).
-const GAME_TIME: u32 = 0x0043_5dd0;
-/// Stores its float argument into a `CombatTimeStamp` (`00435de0`).
-const TIME_STAMP_SET: u32 = 0x0043_5de0;
-/// The time since a `CombatTimeStamp`, in ST0 (`00435e00`).
-const TIME_STAMP_ELAPSED: u32 = 0x0043_5e00;
-/// `CombatTimer`: start with a delay (`008d7f40`).
-const TIMER_START: u32 = 0x008d_7f40;
-/// `CombatTimer`: the delay has passed (`008d7f80`).
-const TIMER_EXPIRED: u32 = 0x008d_7f80;
-/// `CombatTimer`: the delay is not zero (`0097fa50`).
-const TIMER_RUNNING: u32 = 0x0097_fa50;
-/// `CombatTimer`: clears the delay (`00910b10`).
-const TIMER_STOP: u32 = 0x0091_0b10;
-/// `CombatController` +0xbc (`0097ae90`).
-const CONTROLLER_ATTACKER: u32 = 0x0097_ae90;
-/// `CombatController` +0xc0 (`004030b0`).
-const CONTROLLER_TARGET: u32 = 0x0040_30b0;
-/// `CombatController` +0x80 (`004fb070`).
-const CONTROLLER_GROUP: u32 = 0x004f_b070;
-/// `RandomFloat` (Xbox PDB, `00476b70`): cdecl, two floats.
-const RANDOM_FLOAT: u32 = 0x0047_6b70;
-/// `TESObjectREFR::GetWorldLocation` (Xbox PDB, `00575650`).
-const GET_WORLD_LOCATION: u32 = 0x0057_5650;
-/// `TESObjectREFR::GetSpace` (Xbox PDB, `00575ca0`).
-const GET_SPACE: u32 = 0x0057_5ca0;
-/// `memset`-shaped cdecl helper (`00403d30`): address, byte, size.
-const FILL_BYTES: u32 = 0x0040_3d30;
-/// `CombatState::ClearCoverLocation` (Xbox PDB, `009a03d0`).
-const CLEAR_COVER_LOCATION: u32 = 0x009a_03d0;
 
 /// The address of a `Setting`'s value (`00403e20`).
 fn setting_value_address(e: &mut Engine, setting: u32) -> u32 {

@@ -236,8 +236,6 @@ const SLOT_SET_LAST_GREETED: u32 = 0x488;
 const SLOT_SET_DOING_SAY_TO: u32 = 0x88;
 /// Returns the actor's `Animation` (a null result: no animation yet).
 const ACTOR_SLOT_ANIMATION: u32 = 0x1e4;
-/// Returns a small state number; the idle and package code accept 0, 4 and 9.
-const ACTOR_SLOT_STATE: u32 = 0x214;
 const ACTOR_SLOT_IS_ACTOR: u32 = 0x100;
 const ACTOR_SLOT_IS_MOBILE_OBJECT: u32 = 0xfc;
 const ACTOR_SLOT_POSITION: u32 = 0x1f4;

@@ -71,15 +71,9 @@ const OVERREAD_SHORT_FORMAT: u32 = 0x0101_54a0;
 const UNDERREAD_SHORT_FORMAT: u32 = 0x0101_5440;
 /// A form's name slot.
 const NAME_SLOT: u32 = 0x130;
-/// Other units: the list count, the teleport data's and the info general topic's sizes, savers,
-/// loaders and constructors, the cell's and world space's calls, the reference's.
-const LIST_COUNT: u32 = 0x005a_e380;
-const TELEPORT_SAVE_SIZE: u32 = 0x0043_a8f0;
-const TELEPORT_NEW: u32 = 0x0043_a160;
 const TOPIC_CHECK: u32 = 0x0096_11e0;
 const CELL_IS_INTERIOR: u32 = 0x0042_5fd0;
 const WORLD_PERSISTENT_CELL: u32 = 0x005f_36f0;
-const REFERENCE_SET_SCALE: u32 = 0x0056_7490;
 /// The sequence names of save versions 0x15 and 0x16 (0x24 bytes each, 0xf5 of them).
 const SEQUENCE_NAMES: u32 = 0x0119_77d8;
 /// The local the last finished sequence's name is read into.

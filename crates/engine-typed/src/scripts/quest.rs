@@ -114,12 +114,6 @@ const STATIC_NULL_POINTER: u32 = 0x011c_b7dc;
 const STATIC_GUARD: u32 = 0x011c_b7e0;
 const STATIC_NULL_DESTRUCT: u32 = 0x00fc_b330;
 
-/// `00631820`: `NiPointer` "not equal" (`thiscall`, `RET 4`, the other
-/// `NiPointer`'s address); answers a `bool` in `AL`.
-/// `005e0ba0`: allocates an array of `n` `NiPointer`s (`cdecl`, one word;
-/// the engine map names it `NiTNewInterface<NiPointer<NiAVObject>>::Allocate`).
-const NI_POINTER_ARRAY_ALLOCATE: u32 = 0x005e_0ba0;
-
 /// Runs `body` with a stack `NiPointer` temporary built from null
 /// (`00633c90` with 0), passing the address `00633c90` answered, then
 /// destroys the temporary (`0045cec0`), as the exe does for each of its three

@@ -51,8 +51,6 @@ const VSLOT_IS_MOBILE_OBJECT: u32 = 0xfc;
 const FORM_TYPE_SPEAKER_SOURCE: u32 = 0x16;
 /// The form type `GetArmorRatingUpper` requires of the worn item's form.
 const FORM_TYPE_ARMOR: u32 = 0x18;
-/// The name of a reference (`this` the reference).
-const REF_GET_NAME: u32 = 0x0055_d520;
 
 /// The table of pointers `fn_005a3370` indexes; the value is at `+4` of the entry.
 const MISC_STAT_TABLE: u32 = 0x011c_6d50;

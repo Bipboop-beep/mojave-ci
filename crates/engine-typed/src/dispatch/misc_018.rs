@@ -162,9 +162,6 @@ pub fn fn_00867f10(e: &mut Engine, this: Ptr<Calendar>) -> u32 {
     }
 }
 
-/// The array's set-size (thiscall, the new size).
-const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
-
 // Typed from 00470000
 /// `NiTArray<char *, NiTMallocInterface<char *>>::SetAtGrow`: grows the array when the index is
 /// past its 16-bit size (to index plus the 16-bit growth step), then stores the element. Answers
@@ -477,9 +474,6 @@ const FLOAT_MAX: u32 = 0x0101_6970;
 const SEEN_DISTANCE_SETTING: u32 = 0x011c_a094;
 /// The setting whose value is the number of seen pieces that makes a section fully seen.
 const SEEN_COUNT_SETTING: u32 = 0x011d_f198;
-/// `MakeRectangle` (cdecl: size float, colour, 1).
-/// Places the rectangle (x, y, z).
-const PLACE_RECTANGLE: u32 = 0x004b_c1f0;
 /// The `double` the square size is halved with.
 const TWO_DOUBLE: u32 = 0x0101_1590;
 

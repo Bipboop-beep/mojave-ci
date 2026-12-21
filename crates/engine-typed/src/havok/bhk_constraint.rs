@@ -40,9 +40,6 @@ const VIEWER_STRING_INT: u32 = 0x00a7_d4d0;
 const VIEWER_STRING_TEXT: u32 = 0x00a7_d5e0;
 /// `sprintf_s` (`00406d00`, cdecl `(buffer, size, format, ...)`).
 const FORMAT_TEXT: u32 = 0x0040_6d00;
-/// The `NiTArray` growth (`0096ad30`, one stack word) and store (`0096ae90`,
-/// `(index, &value)`) the viewer-string list uses.
-const ARRAY_GROW: u32 = 0x0096_ad30;
 /// The count of live `bhkConstraint` objects (decremented by the destructor).
 const CONSTRAINT_COUNT: u32 = 0x0126_8188;
 /// The vtable of `bhkConstraint` (RTTI-confirmed: `.?AVbhkConstraint@@`).

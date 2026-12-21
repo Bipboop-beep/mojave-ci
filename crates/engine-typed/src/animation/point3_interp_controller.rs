@@ -28,8 +28,6 @@ const OBJECT_CAST: u32 = 0x0065_3290;
 /// The class's `NiRTTI` record, `NiGetViewerString` (`00a7d330`) and the viewer-string array's
 /// grow (`0096ad30`) and store (`0096ae90`).
 const RTTI: u32 = 0x011f_4238;
-const STRINGS_GROW: u32 = 0x0096_ad30;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 // Typed from 00a57c20
 /// `NiPoint3InterpController::CreatePoseInterpolator` (Xbox PDB; `thiscall`, the index it does

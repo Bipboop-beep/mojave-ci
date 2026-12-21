@@ -1,8 +1,6 @@
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-/// `TESModel::LoadModelChunk` (Xbox PDB, `004892d0`, cdecl: model, file).
-const MODEL_LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 
 /// The vtable slot `EDID` passes the editor id to (byte offset 0x134).
 const SLOT_SET_EDITOR_ID: u32 = 0x134;

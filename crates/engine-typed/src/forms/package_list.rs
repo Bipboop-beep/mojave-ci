@@ -64,7 +64,6 @@ const TEXT_PICKED_PACKAGE: u32 = 0x0106_8cd8;
 const SPRINTF: u32 = 0x00ec_623a;
 const LINE_SIZE: u32 = 0x134;
 const CONSOLE_PRINT: u32 = 0x0070_3c00;
-const REFERENCE_NAME: u32 = 0x0055_d520;
 const PACKAGE_TYPE_NAMES: u32 = 0x0119_bcb0;
 /// The package's vtable slots: whether it may run for a reference (one word), its name.
 const SLOT_MAY_RUN: u32 = 0x138;

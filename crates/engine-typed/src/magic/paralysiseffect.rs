@@ -2,17 +2,6 @@ use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
-const VALUE_MODIFIER_START: u32 = 0x0082_c000;
-const VALUE_MODIFIER_UPDATE: u32 = 0x0082_c660;
-/// `0059bb30` (`thiscall`): the effect's magic target;
-/// `MagicTarget::GetTargetAsActor` (engine map, `00822b40`).
-const EFFECT_TARGET_0059BB30: u32 = 0x0059_bb30;
-const GET_TARGET_AS_ACTOR: u32 = 0x0082_2b40;
-/// `MobileObject::StopCurrentDialogue` (engine map, `00934250`, `thiscall`).
-const STOP_CURRENT_DIALOGUE: u32 = 0x0093_4250;
-/// `ActiveEffect::Dispel` (engine map, `00804210`, `thiscall`, one word).
-const DISPEL: u32 = 0x0080_4210;
-
 /// The effect's target as an actor (`0059bb30`, then
 /// `MagicTarget::GetTargetAsActor`), or 0.
 fn target_actor(e: &mut Engine, this: Ptr) -> u32 {

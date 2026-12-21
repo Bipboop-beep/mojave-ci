@@ -1,20 +1,8 @@
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-/// `TESPackage::InitLoadGame` (`00679a90`, engine map): `thiscall`, one word (`RET 4`).
-const PACKAGE_INIT_LOAD_GAME: u32 = 0x0067_9a90;
-/// `004839c0` (unnamed, `tesform.cpp`): `cdecl`, one word (a form id); the form.
-const FORM_FOR_ID: u32 = 0x0048_39c0;
-/// `__RTDynamicCast` (`00ec43fb`, engine map): `cdecl` (object, 0, source type, target
-/// type, 0); the RTTI type descriptors of `TESForm` (`0x01183028`) and `TESObjectREFR`
-/// (`0x011841cc`).
-const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_TES_OBJECT_REFR: u32 = 0x0118_41cc;
-const NODE_SET_ITEM: u32 = 0x0072_6c60;
-const REMOVE_AFTER: u32 = 0x0090_5330;
-const REMOVE_FIRST: u32 = 0x0063_f7b0;
 
 /// A saved form id replaced by its `TESObjectREFR` (`004839c0`, `__RTDynamicCast` from
 /// `TESForm`); 0 stays 0.

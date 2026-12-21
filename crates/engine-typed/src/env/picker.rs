@@ -2,7 +2,6 @@
 //! The translation omits the exception frame and stack cookie.
 use engine_core::{prelude::*, typed::leaf};
 const VIEW_CASTER_FILE: u32 = 0x0104_e588;
-const CAST_INPUT_SET_END: u32 = 0x004a_3f10;
 const SWITCH_OBJECT: u32 = 0x011c_c628;
 const LIMIT_OBJECT_GROUP: u32 = 0x011c_c61c;
 const LIMIT_OBJECT_REFERENCE: u32 = 0x011c_c644;
@@ -12,8 +11,6 @@ const COMPARED_FORM: u32 = 0x011c_a240;
 const ACTOR_SLOT_100: u32 = 0x100;
 const ACTOR_SLOT_1D0: u32 = 0x1d0;
 const ACTOR_SLOT_4BC: u32 = 0x4bc;
-const BODY_TRANSFORM: u32 = 0x004b_4f00;
-const RAY_INPUT_CONSTRUCT: u32 = 0x004a_3c20;
 const WORLD_CAST_RAY_SLOT: u32 = 0xc8;
 const LAST_GROUND_VALUE: u32 = 0x011c_c5ec;
 const STEP_NUMBER: u32 = 0x011d_8a90;

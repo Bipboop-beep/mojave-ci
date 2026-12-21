@@ -1783,10 +1783,6 @@ pub fn set_player_flag(e: &mut Engine, this: Ptr, value: u8) {
 pub fn player_flag(e: &mut Engine, this: Ptr) -> u8 {
     e.mem.u8(this.addr().wrapping_add(PLAYER_FLAG))
 }
-
-/// The embedded members the constructor and destructor set up: the process array, the effect and
-/// list members, the task manager, the lock, the lip manager and the movement semaphore.
-const PROCESS_ARRAY_CONSTRUCT: u32 = 0x0096_a850;
 const QUERY_PERFORMANCE_FREQUENCY: u32 = 0x00fd_f0a4;
 const PERFORMANCE_FREQUENCY: u32 = 0x011e_0e20;
 /// `ProcessLists` members by offset (Xbox PDB names in the translation's layout).
@@ -4778,7 +4774,6 @@ fn delete_dead_actor(e: &mut Engine, head: u32, high: u32) {
 }
 
 const GLOBAL_OBJECT: u32 = 0x011d_df38;
-const LIST_COUNT: u32 = 0x005a_e380;
 
 // Typed from 00970810
 /// For every object of process level 3 (from the head of level 0 to the tail of level 3) that is
@@ -5175,7 +5170,6 @@ pub fn highest_notice_value(e: &mut Engine, this: Ptr, reference: u32, skip_foll
 }
 
 const PUT_ACTOR_IN: u32 = 0x0088_d2f0;
-const SET_POSITION: u32 = 0x0057_5830;
 const PLACEMENT_MANAGER: u32 = 0x0120_2d98;
 const MANAGER_CALL: u32 = 0x00c3_dfa0;
 

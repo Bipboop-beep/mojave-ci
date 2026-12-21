@@ -24,10 +24,6 @@ const QUAT_TRANSFORM_LOAD_BINARY: u32 = 0x00a3_8bb0;
 /// no longer stores the blend's transform.
 const STREAM_VERSION: u32 = 0xd8;
 const VERSION_WITHOUT_TRANSFORM: u32 = 0x0a01_006e;
-/// `NiGetViewerString` (`00a7d330`, `cdecl (text)`); the viewer-string array's grow
-/// (`0096ad30`, `thiscall (array; new capacity)`) and store
-/// (`0096ae90`, `thiscall (array; index, &string)`).
-const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// The fresh transform's translation (`011a8400`) and rotation (`011f3704`), and the invalid scale
 /// (`01096b8c`): read where they are (`NiQuatTransform`: rotation +0xC, scale +0x1C).

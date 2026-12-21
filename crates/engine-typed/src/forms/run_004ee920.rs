@@ -2,16 +2,6 @@ use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
-/// The node's scalar deleting destructor (`004ee360`; `thiscall`: flags).
-const NODE_DELETING_DESTRUCTOR: u32 = 0x004e_e360;
-/// The `NiPointer` temporary's constructor (`00633c90`; `thiscall`: object) and destructor
-/// (`0045cec0`; `thiscall`).
-const POINTER_CONSTRUCTOR: u32 = 0x0063_3c90;
-const POINTER_DESTRUCTOR: u32 = 0x0045_cec0;
-/// The assignment `004ee920` ends with (`006e5cc0`; `thiscall` on `this`: the temporary's
-/// address as the constructor answers it).
-const POINTER_STORE: u32 = 0x006e_5cc0;
-
 // Typed from 004ee920
 /// Unnamed in the engine map.
 pub fn fn_004ee920(e: &mut Engine, this: Ptr) {

@@ -92,7 +92,6 @@ const WORD_AT_8: u32 = 0x0044_ddc0;
 const ARRAY_ELEMENT: u32 = 0x0087_7a30;
 const LOCK_CAN_UNLOCK: u32 = 0x0050_2450;
 const WORD_AT_20: u32 = 0x007a_f430;
-const LINK_POSITION: u32 = 0x0071_7e50;
 const FREE_BLOCK: u32 = 0x0040_1030;
 
 /// The `double` 0.0 (`01012060`).

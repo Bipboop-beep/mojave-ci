@@ -3,8 +3,6 @@ use crate::cell_refs::scene_effects::is_actor_ref;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-/// `IsActor` (virtual at +0x100).
-const SLOT_IS_ACTOR: u32 = 0x100;
 /// The player character (global `011dea3c`).
 const GLOBAL_PLAYER: u32 = 0x011d_ea3c;
 

@@ -2870,8 +2870,6 @@ pub fn script_compiler_replace_variables_and_functions(
 /// may be a variable (references allowed when reading it), +1 whether it names an object.
 const PARAMETER_TYPES: u32 = 0x0118_cdd4;
 const MAP_MARKER_FORM: u32 = 0x011c_a224;
-/// `MiscStatManager::GetIDByName` (`004d5eb0`): 0x2B for none.
-const MISC_STAT_BY_NAME: u32 = 0x004d_5eb0;
 /// The name tables `StandardCompile` searches: animation groups (`011977d8`, 0xF5 entries of
 /// 0x24 bytes, the name first), the sexes, the form type names (`0118a2d8`, 0x57) with their
 /// type bytes (`0118a598`), alignments, equip types and critical stages.

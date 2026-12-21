@@ -56,22 +56,7 @@ const PLAYER_011DEA3C: u32 = 0x011d_ea3c;
 const MODEL_LOADER_011C3B3C: u32 = 0x011c_3b3c;
 /// The menu's vtable (`010764dc`).
 const SLOT_MENU_VTABLE: u32 = 0x0107_64dc;
-/// The helpers the roulette menu uses too (see `roulettemenu.rs`): the player's
-/// `00969b20`, the casino's models (`00504e00`, `RET 4`) and textures (`00504e20`, `RET 4`),
-/// `ModelLoader::LoadFile` (`00447080`), the loader's `0045a5e0`, the scene node
-/// (`00450b80`), `00b5d180`, `00572160`, `NiPointer` assignment (`0066b0d0`), `00559450`
-/// (the word at +0), the `NiPointer` destructor (`0045cec0`), the vector destructor
-/// (`00ec5fce`), the menu base destructor (`00a1c520`).
-const PLAYER_00969B20: u32 = 0x0096_9b20;
-const CASINO_MODEL_00504E00: u32 = 0x0050_4e00;
-const MODEL_LOADER_0045A5E0: u32 = 0x0045_a5e0;
-const SCENE_00450B80: u32 = 0x0045_0b80;
-const SCENE_00B5D180: u32 = 0x00b5_d180;
-const NODE_00572160: u32 = 0x0057_2160;
-const NI_POINTER_ASSIGN: u32 = 0x0066_b0d0;
 const NI_POINTER_DESTROY: u32 = 0x0045_cec0;
-const VECTOR_DESTRUCT: u32 = 0x00ec_5fce;
-const MENU_DESTRUCT: u32 = 0x00a1_c520;
 
 /// Paths, names, formats and texts (`.rdata`).
 const REEL_MODEL_PATH_0107659C: u32 = 0x0107_659c;

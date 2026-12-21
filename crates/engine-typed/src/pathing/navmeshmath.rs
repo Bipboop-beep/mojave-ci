@@ -11,13 +11,7 @@ use crate::native::{float_precision, to_float, Real};
 use engine_core::ptr::{Field, Ptr};
 use engine_core::typed::leaf;
 use engine_core::x87::x87_step;
-use engine_core::{args, typed_call, Engine};
-
-/// The 2D point helpers: `004e8880` subtracts (`thiscall`: out, other), `00532fd0` scales
-/// (`cdecl`: out, scale, vector), `004dfe30` adds (`thiscall`: out, other). No typed family
-/// holds them, so they stay calls by address.
-/// `004390c0`: whether two points are equal (`thiscall`, one word).
-const POINT_EQUALS: u32 = 0x0043_90c0;
+use engine_core::{typed_call, Engine};
 
 /// `FLD p; FMUL q; FCOMP 0.0; TEST AH,0x41; JNZ`: whether the product of two floats is above
 /// zero (false for a NaN). As the side tests, the product of two floats is exact in a `double`,

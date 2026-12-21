@@ -5,8 +5,6 @@
 use super::{world, FAMILY};
 use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
-
-const ELEMENT_CONSTRUCT: u32 = 0x004a_3f10;
 /// The capacity word's flag bit 31: the array does not own its buffer.
 const DONT_DEALLOCATE: u32 = 0x8000_0000;
 const ELEMENT_SIZE: u32 = 0x10;

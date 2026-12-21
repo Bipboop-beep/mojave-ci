@@ -4,21 +4,8 @@ use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 /// The `TES` singleton pointer (`ECX` of `005f36f0` and `00457050`).
 const TES_POINTER: u32 = 0x011d_ea10;
-/// `005f36f0` (`thiscall`, no stack word; the engine map's
-/// `ActorMover::GetPreferredMoveMode` is folded code): `TES`'s interior
-/// cell, or null.
-const INTERIOR_CELL: u32 = 0x005f_36f0;
 /// The object `0043d4d0` is asked on (its answer points at the grid size).
 const GRID_SETTING: u32 = 0x011c_63cc;
-/// `0043d4d0` (`thiscall`, no stack word).
-const GRID_SIZE: u32 = 0x0043_d4d0;
-/// `00457050` (`thiscall`, `RET 8`: x, y): the address of the loaded cell
-/// slot at grid position (x, y).
-const CELL_AT: u32 = 0x0045_7050;
-/// `TESObjectCELL::Get3D` (engine map, `00545cb0`, `thiscall`).
-const CELL_3D: u32 = 0x0054_5cb0;
-/// `004aa3a0` (`thiscall`, `RET 0xc`: the cell's 3D, the cell, the flag).
-const PROCESS_CELL: u32 = 0x004a_a3a0;
 
 // Typed from 004aabb0
 /// Runs `004aa3a0` on the loaded cells: with the cell's 3D, the cell and the zero-extended flag.

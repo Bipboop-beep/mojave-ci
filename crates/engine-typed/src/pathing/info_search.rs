@@ -79,7 +79,6 @@ const TASKLET_SLOT: u32 = 0xc;
 const CLAMP: u32 = 0x0053_30e0;
 const DOOR_LOCK_CAN_UNLOCK: u32 = 0x0050_2450;
 const INFO_TEST: u32 = 0x0068_f320;
-const PLUS_4: u32 = 0x0071_7e50;
 const DEALLOCATE: u32 = 0x0040_1030;
 
 /// `1.0f32` as `FSTP dword` stores it.

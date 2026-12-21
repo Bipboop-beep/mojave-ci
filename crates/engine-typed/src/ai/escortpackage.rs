@@ -20,26 +20,6 @@ layout! {
         0x14 EscortedActorsNext: u32,
     }
 }
-
-const LIST_REMOVE: u32 = 0x0090_5330;
-/// `(node, &item)`: stores the item in the node.
-const LIST_NODE_SET_ITEM: u32 = 0x0072_6c60;
-/// `(node)`: removes the head node's item (the next one moves up).
-const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
-/// `Actor::CouldBeFollowing` (Xbox PDB) `(this, actor)`.
-const ACTOR_COULD_BE_FOLLOWING: u32 = 0x008b_c860;
-/// `(reference, form)`: whether the reference matches the form.
-const REFERENCE_MATCHES_FORM: u32 = 0x0055_d3b0;
-/// `BGSSaveGameBuffer::SaveFormID_ov2` (Xbox PDB) `(this, form, 0)`.
-const SAVE_FORM_ID: u32 = 0x0086_5df0;
-/// `BGSSaveGameBuffer::StartVariableSizedValue` (Xbox PDB) `(this)`.
-const START_VARIABLE_SIZED_VALUE: u32 = 0x0086_5f20;
-/// `BGSSaveGameBuffer::SaveVariableSizedValue_ov2` (Xbox PDB) `(this, value, start)`.
-const SAVE_VARIABLE_SIZED_VALUE: u32 = 0x0086_5ff0;
-/// cdecl `(form id)`: the form with that id.
-const LOOKUP_FORM: u32 = 0x0048_39c0;
-/// `__RTDynamicCast` `(object, 0, source type, target type, 0)`.
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// RTTI type descriptors `TESForm`, `TESPackage`, `Actor` (names confirmed).
 const TES_FORM_TYPE: u32 = 0x0118_3028;
 const ACTOR_TYPE: u32 = 0x0118_46d4;

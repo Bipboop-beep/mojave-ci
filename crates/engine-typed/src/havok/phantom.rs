@@ -24,8 +24,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 const HKP_AABB_PHANTOM_CONSTRUCT: u32 = 0x00cf_2cb0;
 /// `hkReferencedObject` release (`00c905b0`, `this` only).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-/// `NiGetViewerString` and the two array helpers of the viewer-string array.
-const STRINGS_GROW: u32 = 0x0096_ad30;
 /// The word the class passes to `NiGetViewerString`.
 const CLASS_NAME_POINTER: u32 = 0x0126_8248;
 

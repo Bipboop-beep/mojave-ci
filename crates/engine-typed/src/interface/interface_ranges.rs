@@ -367,9 +367,6 @@ pub fn fn_00700650(e: &mut Engine, _unused_this: Ptr) {
 
 /// The object at `011dea3c` whose inventory `00701520` walks.
 const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
-/// `004bf4b0` (`thiscall` on the inventory: the hot key): a new copy of the item change with
-/// that hot key, or 0.
-const ITEM_WITH_HOT_KEY: u32 = 0x004b_f4b0;
 /// `__RTDynamicCast`'s type descriptors `.?AVTESBoundObject@@` (`01183108`) and
 /// `.?AVTESModelTextureSwap@@` (`011831c4`).
 const TYPE_TES_BOUND_OBJECT: u32 = 0x0118_3108;
@@ -1287,7 +1284,6 @@ const NI_POINTER_ELEMENT_CONSTRUCT: u32 = 0x0066_94e0;
 /// The object whose slot `+0xB4` receives the colour (`0043c4b0`, no words).
 const COLOR_OWNER_SLOT: u32 = 0xb4;
 const FLAG_ZERO_SOURCE: u32 = 0x011a_0294;
-const CALC_LOAD_SCREEN_TYPE_TEXT_WINDOW_FACES: u32 = 0x0078_b9b0;
 
 // Typed from 00788390
 pub fn fn_00788390(e: &mut Engine, this: Ptr) {

@@ -33,29 +33,8 @@ use crate::{ai, crt, draw_f, game_update, pathing};
 use engine_core::x87::{x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_store32, x87_sub};
 use engine_core::{args, typed_call, Engine, Ptr};
 use std::cmp::Ordering::{Equal, Less};
-
-// ---- callees by address ----
-/// `rand()`'s wrapper.
-const RANDOM: u32 = 0x0048_7f50;
 /// `BGSEntryPoint::HandleEntryPoint` (`cdecl`: the entry point, its forms, the float it updates).
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
-const WEAPON_SPREAD: u32 = 0x0052_4b80;
-/// The weapon's type (signed byte +0xf4).
-const WEAPON_TYPE: u32 = 0x0044_6390;
-const WEAPON_IS_GUN_3_TO_9: u32 = 0x004c_0c60;
-const WEAPON_IS_THROWN: u32 = 0x004c_0bf0;
-const PROJECTILE_BYTE: u32 = 0x005d_c980;
-const DISMEMBER_OVERRIDE: u32 = 0x008a_16b0;
-const REFERENCE_FLAG_TEST: u32 = 0x0045_2370;
-const TANGENT: u32 = 0x0057_dd70;
-/// An actor value (`thiscall(owner, index)`, a float in `ST0`; `0066ef20` an integer).
-const ACTOR_VALUE: u32 = 0x0066_ef50;
-/// The combat style's getters of other classes' units (folded bodies, one field each).
-const STYLE_POWER_ATTACK_CHANCE: u32 = 0x0055_24b0;
-const STYLE_DODGE_BACK_DURING_ATTACK_MULT: u32 = 0x0045_36e0;
-const STYLE_DODGE_BACK_NO_ATTACK_MULT: u32 = 0x0045_3700;
-const STYLE_DODGE_FORWARD_ATTACKING_MULT: u32 = 0x0097_9260;
-const STYLE_DODGE_FORWARD_NOT_ATTACKING_MULT: u32 = 0x0088_5bd0;
 
 // ---- globals ----
 /// The player.

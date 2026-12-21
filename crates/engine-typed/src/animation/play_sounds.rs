@@ -28,10 +28,8 @@ const FLOAT_MAX: u32 = 0x0102_3850;
 const PLAYER: u32 = 0x011d_ea3c;
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 const DEFAULT_POSITION: u32 = 0x011f_426c;
-const KEY_TEXT: u32 = 0x0071_7e50;
 const SOUND_BY_NAME: u32 = 0x0046_16c0;
 const ACTOR_NODE: u32 = 0x1d0;
-const PLAY_HIT_SHADER: u32 = 0x0096_2290;
 const HANDLE_BY_ID: u32 = 0x00ad_73b0;
 const HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
 

@@ -266,9 +266,6 @@ const DOUBLE_ZERO: u32 = 0x0101_2060;
 const SET_NODE_FLAG: u32 = 0x0045_0f90;
 /// Offset of that sub-object in the manager.
 const MANAGER_SUBOBJECT: u32 = 0x4c4;
-
-/// `InterfaceManager::Initialize` (Xbox PDB), `cdecl`: two words.
-const MANAGER_INITIALIZE: u32 = 0x0070_9fd0;
 /// Scope guard constructor (`00404eb0`, `thiscall`: 0xd, 1, file, line) and
 /// destructor (`00404ee0`); the guard is a 4-byte local.
 const SCOPE_GUARD_CTOR: u32 = 0x0040_4eb0;
@@ -288,21 +285,12 @@ const MENU_STATE_HIDDEN: u32 = 4;
 /// tabs last made visible (`0x1771`); the visibility functions write the id
 /// they show.
 const TRAIT_CURRENT_MENU: i32 = 0x1771;
-/// Takes the object and a tab number.
-/// `BSString::dtor` (`004037d0`) of the 8-byte string local.
-/// Message creation of the message menu (`007a8e60`): fifteen words, the
-/// seventh a `va_list`.
-const MESSAGE_CREATE: u32 = 0x007a_8e60;
 /// The byte the message-box loop of `00704010` waits on (`-1` until the
 /// callback `00704130` stores the button).
 const MESSAGE_RESULT: u32 = 0x0119_f349;
 /// `FaderManager::RemoveFader` (Xbox PDB) and the global holding the fader
 /// manager.
 const FADER_MANAGER_GLOBAL: u32 = 0x011d_8804;
-/// `InterfaceManager::PopFromEnterStack` and `AddToEnterStack` (Xbox PDB),
-/// both on the manager.
-const POP_FROM_ENTER_STACK: u32 = 0x0071_4fd0;
-const ADD_TO_ENTER_STACK: u32 = 0x0071_4d90;
 const SPRINTF: u32 = 0x00ec_623a;
 /// `Controls::Poll` (Xbox PDB), on the controls object.
 /// Imports of the message pump: `PeekMessageA`, `TranslateMessage`,
@@ -2511,25 +2499,15 @@ const CONTAINER_MENU_FIELD: u32 = 0x80;
 const OWNER_GLOBAL: u32 = 0x011d_ea3c;
 /// Slot `0x100` of a reference (a getter answering a byte).
 const REFR_SLOT_100: u32 = 0x100;
-const RECIPE_MENU_CREATE: u32 = 0x0072_6ff0;
 /// `BSTimer::SetGlobalTimeMultiplier` (Xbox PDB) on the timer at
 /// `011f6394`: a float and a flag.
 const GLOBAL_TIMER: u32 = 0x011f_6394;
 /// The byte set while a dialog is open (`011d9514`).
 const IN_DIALOG_FLAG: u32 = 0x011d_9514;
-/// `HUDMainMenu::ShowSubtitle` (Xbox PDB) and `00775920`, on the HUD main menu.
-const HUD_SHOW_SUBTITLE: u32 = 0x0077_4fd0;
 /// `HUDMainMenu::SetRegionText` (Xbox PDB, `cdecl`): a pointer to a
 /// 0x10c-byte request (a word, a 260-byte text, a flag byte at `+0x108`).
 /// `StartMenu::Create(first, second)` (Xbox PDB, `cdecl`).
 const START_MENU_CREATE: u32 = 0x007c_b7d0;
-/// `SleepWaitMenu::Create` (`cdecl`, one word), `SleepWaitMenu::
-/// UpdateSleeping` (on the menu) and `SleepWaitMenu::Close` (Xbox PDB).
-const SLEEP_MENU_CREATE: u32 = 0x007b_fc30;
-const SLEEP_UPDATE_SLEEPING: u32 = 0x007c_0580;
-/// `VATSMenu::Create` and `VATSMenu::Close` (Xbox PDB).
-const VATS_MENU_CREATE: u32 = 0x007e_9200;
-const VATS_MENU_CLOSE: u32 = 0x007e_bd50;
 /// The pending menu kind (`011d8950`) and its argument (`011d8960`).
 const PENDING_MENU_KIND: u32 = 0x011d_8950;
 const PENDING_MENU_ARGUMENT: u32 = 0x011d_8960;
@@ -2537,7 +2515,6 @@ const PENDING_MENU_ARGUMENT: u32 = 0x011d_8960;
 const PENDING_RACE_SEX: u32 = 5;
 /// The counter `0043d4d0` finds on `011c3ea4`: its `+4`.
 const MENU_COUNTER: u32 = 0x011c_3ea8;
-const MANAGER_CALL_A: u32 = 0x0071_33f0;
 
 /// The menu of class `menu_id` cast to `target_type`: `GetMenuByClass`,
 /// `Tile::GetMenu` and `__RTDynamicCast`. 0 when there is no such menu or
@@ -3311,8 +3288,6 @@ pub fn fn_007052f0(
 
 /// The interface unit's source path string, which the scope guard is given.
 const INTERFACE_UNIT_PATH: u32 = 0x0106_eb78;
-/// `HUDMainMenu::ShowSubtitleTimed` (cdecl: the HUD, four words, the time's bits, a flag).
-const HUD_SHOW_SUBTITLE_TIMED: u32 = 0x0077_5380;
 
 /// This file's typed functions, by exe address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {

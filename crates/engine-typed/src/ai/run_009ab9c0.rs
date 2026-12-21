@@ -32,8 +32,6 @@ const ZERO_POINT: u32 = 0x011f_426c;
 
 /// `0.0` (`double`, `0x01012060`).
 const ZERO: u32 = 0x0101_2060;
-/// `00979840` (unnamed): `thiscall`, one word (`RET 4`); a float in `ST0`.
-const GEOMETRY_SIZE: u32 = 0x0097_9840;
 
 /// `*address *= factor` as `FLD dword; FMUL dword; FSTP dword`.
 fn scale_float(e: &mut Engine, address: u32, factor: f32) {

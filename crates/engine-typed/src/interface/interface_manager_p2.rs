@@ -1,7 +1,7 @@
 use crate::interface::inventory_dialog::terminal_node_item as list_item_word;
 use crate::interface::menu_lists::node_next as list_next;
 use engine_core::prelude::*;
-use engine_core::types::BSSimpleArray;
+
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -52,53 +52,15 @@ layout! {
         0x16C pCurrentRenderedMenu: Ptr,
     }
 }
-
-/// `004b7210`: the interface manager object (the word at `011d8a80`).
-const GET_MANAGER: u32 = 0x004b_7210;
 /// The manager pointer itself.
 const MANAGER_GLOBAL: u32 = 0x011d_8a80;
-/// `004b71d0`: true when the manager exists and its helper object reports
-/// ready (`bool`).
-const MANAGER_READY: u32 = 0x004b_71d0;
-/// `004a4040`: `bool` (tests a global object with 1).
-const IS_IN_SPECIAL_MODE: u32 = 0x004a_4040;
-/// `0070ec00`: true when the word at `011d8950` is not zero.
-const IS_FLAG_011D8950_SET: u32 = 0x0070_ec00;
-/// `005d4a40`: returns true.
-const ALWAYS_TRUE: u32 = 0x005d_4a40;
-/// Tile trait setter (`00700320`): tile, trait id, value.
-const TILE_SET_VALUE: u32 = 0x0070_0320;
-/// Tile trait getter (`00a011b0`, value in ST0): tile, trait id.
-const TILE_GET_VALUE: u32 = 0x00a0_11b0;
 /// Trait id the pre-load and the rendered menu entry set to 0 (`0xfa3`).
 const TRAIT_ENABLED: u32 = 0xfa3;
-/// `00702680`, `cdecl`: menu id, second flag; returns `bool` (the menu is
-/// visible).
-const IS_MENU_ID_VISIBLE: u32 = 0x0070_2680;
-/// `00702450`, `cdecl`: true when the menu id is the top one.
-const IS_TOP_MENU_ID: u32 = 0x0070_2450;
-/// `007024e0`: true when the top menu is faded in.
-const IS_TOP_MENU_FADED_IN: u32 = 0x0070_24e0;
-/// `InterfaceManager::GetEnterStackTop` (Xbox PDB), on the manager.
-const GET_ENTER_STACK_TOP: u32 = 0x0071_4f00;
-/// `0071b160`, `cdecl`: an object (called with 1) whose signed byte at
-/// `+0x38` `004a4020` tests.
-const GET_STATE_OBJECT: u32 = 0x0071_b160;
-/// `004a4020`: true when the signed byte at `+0x38` of the object is
-/// positive.
-const STATE_OBJECT_FLAG: u32 = 0x004a_4020;
 /// The head node of the global list of input handlers (a static object).
 const HANDLER_LIST: u32 = 0x011d_8b54;
-/// `004839c0`, `cdecl`: the form with the given form id (0 when unknown).
-const LOOKUP_FORM_BY_ID: u32 = 0x0048_39c0;
-/// `__RTDynamicCast` (`00ec43fb`, `cdecl`): pointer, 0, source type
-/// descriptor, target type descriptor, 0.
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// The type descriptors the tutorial message casts use.
 const CAST_SOURCE_TYPE: u32 = 0x0118_3028;
 const CAST_TARGET_TYPE: u32 = 0x0118_6130;
-/// `00457fe0`: the current time in milliseconds (`u32`).
-const GET_TIME: u32 = 0x0045_7fe0;
 
 /// The pointer stored at `011dea3c` (its `+0x66d` byte has a flag bit 4;
 /// `0095f530` and `00967ae0` work on it).
@@ -976,28 +938,6 @@ pub fn fn_007189c0(_e: &mut Engine, button: i32) -> i32 {
         _ => -1,
     }
 }
-/// `Tile::TextToTrait` (Xbox PDB), `cdecl`: the trait id of a name.
-const TEXT_TO_TRAIT: u32 = 0x00a0_1860;
-/// `009ff8a0`, `cdecl`: text and an integer (the constructor passes the
-/// color's id, the menu refresh a ready flag).
-const SET_NAMED_VALUE: u32 = 0x009f_f8a0;
-/// `005330e0`, `cdecl`: clamps the `float` at the address to `[min, max]`.
-const CLAMP_FLOAT: u32 = 0x0053_30e0;
-/// `Tile` value setter with a `float` (`00a012d0`): trait id, value, flag.
-const TILE_SET_FLOAT: u32 = 0x00a0_12d0;
-/// `Tile::SetNeedsUpdate` (Xbox PDB): update flags.
-const TILE_SET_NEEDS_UPDATE: u32 = 0x00a0_74d0;
-/// `00700300`: the name string of a tile (the word at `+0x20`).
-const TILE_NAME: u32 = 0x0070_0300;
-/// `00408b20`, `cdecl`: compares two strings, 0 when equal.
-const COMPARE_STRINGS: u32 = 0x0040_8b20;
-/// `Tile::GetMenu` (Xbox PDB): the menu a tile belongs to.
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
-/// `007d6c30`: refreshes the start menu after the manager changed.
-const REFRESH_START_MENU: u32 = 0x007d_6c30;
-/// `004bd510`: rounds the first `float` up to a multiple of the second
-/// (result in `ST0`).
-const ROUND_UP_TO_MULTIPLE: u32 = 0x004b_d510;
 /// The `float` multiplier `SystemColor::GetColor` scales each byte with
 /// (`0102f0e4`) and the `double` `SystemColor::SetColor` scales each channel
 /// with before rounding it up (`0101e568`, also used by the fade).
@@ -1028,23 +968,9 @@ const INVERSE_THRESHOLD: u32 = 0x0102_e430;
 const TRAIT_FADE: u32 = 0xfa9;
 /// The clock object `00719790` reads the time from.
 const CLOCK_OBJECT: u32 = 0x011f_6394;
-/// `00401170`: the type byte at `+0x04` of an object; `0x28` is what
-/// `00719790` requires of the object it reads a count from.
-const GET_TYPE_BYTE: u32 = 0x0040_1170;
 const EXPECTED_TYPE: u32 = 0x28;
-/// `ActorValueOwner::GetClampedActorFloatValue` (Xbox PDB) on the owner at
-/// `+0xA4` of the object at `011dea3c`.
-const GET_CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef50;
 /// `BGSEntryPoint::HandleEntryPoint` (Xbox PDB), `cdecl`.
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
-/// `00663b60` and `MiddleHighProcess::GetDesiredTarget` (`008d8160`): the
-/// integer the fade compares its value with.
-const GET_COUNT_FROM_TYPE: u32 = 0x0066_3b60;
-const GET_DESIRED_TARGET: u32 = 0x008d_8160;
-/// `MiddleHighProcess::GetLastBoundWeapon` (Xbox PDB).
-const GET_LAST_BOUND_WEAPON: u32 = 0x008d_85e0;
-/// `00825c00`: the current time (the word at `+0x14` of the object).
-const GET_CLOCK_TIME: u32 = 0x0082_5c00;
 
 /// Clamps `value` to `[min, max]` through `005330e0`, which works on a
 /// `float` in memory.

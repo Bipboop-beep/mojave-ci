@@ -4,7 +4,7 @@ use crate::interface::loading_menu::setting_string as setting_text;
 use crate::interface::menu_selection::option_in as array_item;
 use engine_core::abi::TailWords;
 use engine_core::prelude::*;
-use engine_core::types::BSSimpleArray;
+
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -255,133 +255,12 @@ const SETTING_011D2F7C: u32 = 0x011d_2f7c;
 const SETTING_011D4420: u32 = 0x011d_4420;
 /// Table of four game-setting pointers indexed by `field_1c8`.
 const REMAP_PROMPT_TABLE: u32 = 0x011d_5730;
-/// `StartMenu::Close(flag)` (cdecl, name from the engine map).
-const START_MENU_CLOSE: u32 = 0x007c_e7a0;
-/// `StartMenu::WaitingForControlRemapButtonPress` (name from the engine map).
-const WAITING_FOR_REMAP_PRESS: u32 = 0x007c_e8f0;
-/// Unnamed startmenu.cpp function called by `007d52a0` (no arguments but
-/// `this`).
-const FN_007D01B0: u32 = 0x007d_01b0;
-/// `StartMenu::IdleTimer` singleton accessor (`007cb710`).
-const IDLE_TIMER_GET: u32 = 0x007c_b710;
-/// Resets a `StartMenu::IdleTimer` (`007cf5c0`).
-const IDLE_TIMER_RESET: u32 = 0x007c_f5c0;
-/// `StartMenu::Option::Option(this, text, choose function, modes)`
-/// (`007ce620`).
-const OPTION_CONSTRUCT: u32 = 0x007c_e620;
-/// `(option, modes) -> bool`: `option.iModes & modes != 0` (`007cc5d0`).
-const OPTION_MATCHES_MODES: u32 = 0x007c_c5d0;
-
-// ListBox<StartMenu::Option*> and ListBox<BGSSaveLoadFileEntry*> functions.
-const OPTION_LIST_SET_ENABLED: u32 = 0x007d_74f0;
-const OPTION_LIST_DESELECT_ALL: u32 = 0x007d_7b50;
-const SAVE_LOAD_LIST_SET_ENABLED: u32 = 0x007d_8810;
-const SAVE_LOAD_LIST_IS_ENABLED: u32 = 0x007d_88a0;
-const SAVE_LOAD_LIST_DESELECT_ALL: u32 = 0x007d_8da0;
-const SAVE_LOAD_LIST_SET_SELECTION: u32 = 0x007d_8d60;
-const SAVE_LOAD_LIST_FILTER: u32 = 0x007d_8450;
-/// `(list, index, 0) -> data` (`007d86c0`).
-const LIST_DATA_AT: u32 = 0x007d_86c0;
-/// `(list, index, 0)` (`007d80f0`).
-const LIST_REMOVE_AT: u32 = 0x007d_80f0;
-/// `(list) -> item count` (`007d87b0`).
-const LIST_ITEM_COUNT: u32 = 0x007d_87b0;
-/// `(list)`: `GetTileAt(0, 0)` through the vtable (`007d6e90`).
-const LIST_FIRST_TILE: u32 = 0x007d_6e90;
-/// `(list) -> count` of the embedded list (`00726c40`).
-const LIST_COUNT: u32 = 0x0072_6c40;
-/// `(list) -> bool`: the list has a container tile that passes `00a040a0`
-/// (`007d7630`).
-const LIST_CONTAINER_VALID: u32 = 0x007d_7630;
-/// `(list) -> pScrollBar` (`00825c00`).
-const LIST_SCROLL_BAR: u32 = 0x0082_5c00;
-/// `(list) -> data of the highlighted item` (`007a1910`).
-const LIST_SELECTED_DATA: u32 = 0x007a_1910;
-/// `(list, function, start, end)`: runs `function` over the items from
-/// `start` to `end` (`007314c0`).
-const LIST_FOR_RANGE: u32 = 0x0073_14c0;
-/// `(list, node) -> node ? [node] : 0` (`007b52d0`).
-const LIST_NEXT_NODE: u32 = 0x007b_52d0;
-/// `(list, node) -> &item` (`006317a0`, node + 8).
-const LIST_NODE_ITEM_SLOT: u32 = 0x0063_17a0;
-/// `(list) -> [list] + 8` (`0073ac90`).
-const LIST_HEAD_ITEM_SLOT: u32 = 0x0073_ac90;
-
-// Tiles.
-/// `Tile::GetChildByID(tile, id)` (name from the engine map).
-const TILE_GET_CHILD_BY_ID: u32 = 0x00a0_3eb0;
 /// `Tile::Value::SetFloat(value, float, notify)` (name from the engine map).
 const TILE_VALUE_SET_FLOAT: u32 = 0x00a0_a270;
-/// `BGSSaveLoadFileEntry::IsAutosave` (name from the engine map).
-const FILE_ENTRY_IS_AUTOSAVE: u32 = 0x0084_6af0;
-/// `(entry) -> bool`: asks the save/load manager about the entry's file name
-/// (`00851b00`); unnamed.
-const FILE_ENTRY_NAME_TEST_B10: u32 = 0x0084_6b10;
-/// `BGSSaveLoadFileEntry::IsCorrupt` (name from the engine map).
-const FILE_ENTRY_IS_CORRUPT: u32 = 0x0084_6b30;
-/// `BGSSaveLoadFileEntry::SaveGame` (name from the engine map).
-const FILE_ENTRY_SAVE_GAME: u32 = 0x0084_6710;
-/// Loads the entry's data, returns `pPlayerName` (+0x0C, `0075f8c0`).
-const FILE_ENTRY_PLAYER_NAME: u32 = 0x0075_f8c0;
-/// Returns the address `entry + 0x3C` (`pcLanguage`, `005a8080`).
-const FILE_ENTRY_LANGUAGE: u32 = 0x005a_8080;
-/// `BGSSaveLoadManager::SaveGame` (name from the engine map).
-const SAVE_LOAD_MANAGER_SAVE_GAME: u32 = 0x0085_03b0;
-
-// Controls (roles read from the decompiled bodies; unconfirmed).
-/// Keyboard key state query `(controls, key, mode)` (`00a24180`).
-const KEY_STATE: u32 = 0x00a2_4180;
-/// Binds an input to an action `(controls, action, device, input) -> bool`
-/// (`00a24fc0`).
-const BIND_INPUT: u32 = 0x00a2_4fc0;
-/// Clears an action's binding `(controls, action, device, 0xFF)`
-/// (`00a25180`).
-const CLEAR_BINDING: u32 = 0x00a2_5180;
-/// "Cancel" query `(controls, 0x1C, 1)` (`00a24660`).
-const BINDING_CANCEL: u32 = 0x00a2_4660;
-/// Mouse button count (`00a23a30`).
-const MOUSE_BUTTON_COUNT: u32 = 0x00a2_3a30;
-/// Mouse button state `(controls, button, mode)` (`00a23a50`).
-const MOUSE_BUTTON_STATE: u32 = 0x00a2_3a50;
-/// Gamepad button count `(controls, pad)` (`00a236b0`).
-const GAMEPAD_BUTTON_COUNT: u32 = 0x00a2_36b0;
-/// Gamepad button state `(controls, pad, button, mode)` (`00a234c0`).
-const GAMEPAD_BUTTON_STATE: u32 = 0x00a2_34c0;
-/// Gamepad axis count `(controls, pad)` (`00a236d0`).
-const GAMEPAD_AXIS_COUNT: u32 = 0x00a2_36d0;
-/// Gamepad axis source `(controls, pad, axis)` (`00a235f0`).
-const GAMEPAD_AXIS_SOURCE: u32 = 0x00a2_35f0;
-/// Gamepad axis value `(controls, pad, axis)` (`00a23390`).
-const GAMEPAD_AXIS_VALUE: u32 = 0x00a2_3390;
-/// `abs`-like wrapper (`0072fa60`, cdecl): calls `00ec7d40`.
-const ABSOLUTE_VALUE: u32 = 0x0072_fa60;
 /// Windows import thunk `009f996e` (jumps through the import slot
 /// `00fdf394`); called with `(0, &16-byte buffer)` and 0 means success. The
 /// shape matches `XInputGetState`; unconfirmed.
 const CONTROLLER_STATE_IMPORT: u32 = 0x009f_996e;
-/// `(object, mask) -> bool`: `byte [object + 0x680] & mask` (`005a03f0`).
-const OBJECT_FLAG_BYTE_TEST: u32 = 0x005a_03f0;
-/// `(tile menu) -> state` (`0059bb30`).
-const DLC_ENUMERATION_STATE: u32 = 0x0059_bb30;
-const DLC_FINISH: u32 = 0x00af_59f0;
-const DATA_HANDLER_COUNT: u32 = 0x0046_fe10;
-/// Returns a pointer to the int cell of the object it is called on
-/// (`0043d4d0`).
-const SEED_CELL: u32 = 0x0043_d4d0;
-/// `max(a, b)` of two ints (`00647b70`, cdecl).
-const MAX_INT: u32 = 0x0064_7b70;
-/// `min(a, b)` of two ints (`004a8f20`, cdecl).
-const MIN_INT: u32 = 0x004a_8f20;
-/// `max(a, b)` of two floats, result in `ST0` (`00404010`, cdecl).
-const FLOAT_MAX: u32 = 0x0040_4010;
-/// `(object) -> bool`: a flags byte test (`00454af0`).
-const FLAG_SETTING_BYTE: u32 = 0x0045_4af0;
-/// `(loading menu)` (`0078aa90`).
-const LOADING_MENU_FN_078AA90: u32 = 0x0078_aa90;
-/// `(flag)` (cdecl, `0078d2d0`).
-const FN_0078D2D0: u32 = 0x0078_d2d0;
-/// `XUserInterface::XUIIsUp` (name from the engine map).
-const XUI_IS_UP: u32 = 0x0070_edf0;
 
 /// The save/load list box inside the start menu (`lbSaveLoad`).
 const LIST_SAVE_LOAD: u32 = 0x174;
@@ -429,101 +308,14 @@ const FLAG_LOADING_SAVEGAMES: u32 = 0x10_0000;
 const FLAG_DLC_CORRUPT_MESSAGE: u32 = 0x100_0000;
 const FLAG_MEM_CARD_REMOVED: u32 = 0x800_0000;
 const FLAG_SAVE_SAVING: u32 = 0x1000_0000;
-
-// ---- callees ------------------------------------------------------------------
-
-/// `(menu, mask) -> bool`: `uiFlags & mask != 0` (`[+0x1A8]`, decompiled).
-const MENU_GET_FLAG: u32 = 0x004a_4080;
-/// `(menu, mask, on)`: sets or clears the `mask` bits of `uiFlags`.
-const MENU_SET_FLAG: u32 = 0x0075_f6f0;
-/// `(tile, trait, text, notify)`: sets a string value under the tile lock
-/// (calls `Tile::Value::SetString`, decompiled).
-const TILE_SET_STRING: u32 = 0x00a0_1350;
-/// `(tile, trait, value, notify)`: sets a float value under the tile lock
-/// (calls `Tile::Value::SetFloat`, decompiled).
-const TILE_SET_FLOAT: u32 = 0x00a0_12d0;
-/// `(tile, trait, int)`: the same with `(float) int` and notify set.
-const TILE_SET_INT: u32 = 0x0070_0320;
-/// `(tile, trait) -> float` in `ST0`: the tile's value for the trait, 0
-/// when it has none (`Tile::GetValue` then `[value + 8]`, decompiled).
-const TILE_GET_FLOAT: u32 = 0x00a0_11b0;
-/// `Tile::Poke(tile, trait, value)` (name from the engine map).
-const TILE_POKE: u32 = 0x00a0_1290;
-/// `Tile::AddUserTrait(name, id) -> trait id` (name from the engine map).
-const TILE_ADD_USER_TRAIT: u32 = 0x00a0_0940;
-/// `Tile::GetValue(tile, trait)` (name from the engine map): the value
-/// record or null.
-const TILE_GET_VALUE: u32 = 0x00a0_0f30;
-/// `Tile::GetValueQ(tile, trait)` (name from the engine map).
-const TILE_GET_VALUE_Q: u32 = 0x00a0_0e90;
-/// `Tile::Value::ClearActions(value)` (name from the engine map).
-const TILE_VALUE_CLEAR_ACTIONS: u32 = 0x00a0_9200;
-/// `Tile::GetMenu(tile)` (name from the engine map).
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
-/// `Tile::AddNeedsUpdate(tile, flags)` (name from the engine map).
-const TILE_ADD_NEEDS_UPDATE: u32 = 0x00a0_7530;
-/// `Tile::UpdateTile(tile, flag)` (name from the engine map).
-const TILE_UPDATE_TILE: u32 = 0x00a0_4640;
-/// `Tile::HasFadeControl(tile, trait) -> bool` (name from the engine map).
-const TILE_HAS_FADE_CONTROL: u32 = 0x00a0_7ed0;
-/// `Tile::GetFadeFinished(tile, trait) -> bool` (name from the engine map).
-const TILE_GET_FADE_FINISHED: u32 = 0x00a0_7fc0;
-/// `Tile::GetMenuByClass(class) -> Menu*` (cdecl, name from the engine map).
-const TILE_GET_MENU_BY_CLASS: u32 = 0x00a0_9030;
-/// `(tile, trait, int)` (`fallout/interface/interfacemanager.cpp`): sets a
-/// whole-number value.
-const TILE_SET_INTEGER_VALUE: u32 = 0x0071_5c60;
-/// `(tile, string)` (`fallout/interface/interface.cpp`).
-const TILE_SET_TEXT_SOURCE: u32 = 0x0070_7e10;
-/// `(tile)`: the sum of trait 0xFA1 over the tile and the chain of next
-/// siblings that have trait 0xFA8 set (`00a013d0`, decompiled).
-const TILE_CHAIN_SUM_FA1: u32 = 0x00a0_13d0;
-/// Same for trait 0xFA2 (`00a01440`, decompiled).
-const TILE_CHAIN_SUM_FA2: u32 = 0x00a0_1440;
-/// `InterfaceManager::SetCurrentFocusTarget(manager, tile, trait, flag)`
-/// (name from the engine map).
-const SET_CURRENT_FOCUS_TARGET: u32 = 0x0071_5860;
-/// Returns the interface manager singleton (`[011d8a80]`).
-const INTERFACE_MANAGER: u32 = 0x004b_7210;
-/// `bool` (`004b71d0`): a byte flag is set and `004b9930` holds on the
-/// object at `011d8c4c`.
-const INTERFACE_ACTIVE: u32 = 0x004b_71d0;
 /// The interface's message box (`fallout/interface/interface.cpp`): cdecl,
 /// the first word is the text, the number of words varies with the call.
 const SHOW_MESSAGE: u32 = 0x0070_3e80;
-/// `Interface::IsConsoleVisible` (name from the engine map).
-const IS_CONSOLE_VISIBLE: u32 = 0x0070_3d50;
-/// `InterfaceManager::PlayMenuSound(id)` (cdecl, name from the engine map).
-const PLAY_MENU_SOUND: u32 = 0x0071_7280;
-/// Static, no arguments: returns a float in `ST0` (`007177c0`).
-const INTERFACE_UNIT_SIZE: u32 = 0x0071_77c0;
-/// `(setting) -> text`: 0 for null, else `[setting + 4]` (`00403df0`,
-/// decompiled). The settings the menu passes are game-setting objects.
-const SETTING_STRING: u32 = 0x0040_3df0;
-/// Same body as [`SETTING_STRING`] (`004c69f0`).
-const SETTING_STRING_ALT: u32 = 0x004c_69f0;
-/// String constructor on an 8-byte object (`004037b0`).
-const STRING_CONSTRUCT: u32 = 0x0040_37b0;
-/// String destructor (`004037d0`).
-const STRING_DESTRUCT: u32 = 0x0040_37d0;
 /// `(string object, format, ...)` (`00406f60`, cdecl): formats into the
 /// string object.
 const STRING_FORMAT: u32 = 0x0040_6f60;
 /// `sprintf_s(buffer, size, format, ...)` (`00406d00`, cdecl).
 const SPRINTF_S: u32 = 0x0040_6d00;
-/// `(a, b) -> int` string comparison (`00408b20`, cdecl).
-const STRING_COMPARE: u32 = 0x0040_8b20;
-/// `operator new(size)` (`00401000`, cdecl).
-const OPERATOR_NEW: u32 = 0x0040_1000;
-/// `_ftol2_sse` (`00ec62c0`): the `f64` is the `ST0` value.
-const FTOL: u32 = 0x00ec_62c0;
-/// `TESGlobal` value getter (`00526ac0`, returns the `float` in `ST0`).
-const TES_GLOBAL_GET_VALUE: u32 = 0x0052_6ac0;
-/// `GetTickCount` wrapper (`00457fe0`).
-const TICK_COUNT: u32 = 0x0045_7fe0;
-/// Called on `[011dea0c]` it returns the controls object (`00877720`, named
-/// `Controls::GetInstance` by the decompiler).
-const CONTROLS_GET: u32 = 0x0087_7720;
 
 // ---- small helpers over the game's calls ---------------------------------------
 

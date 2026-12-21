@@ -31,11 +31,6 @@ const COLLISION_HK_TO_NI: u32 = 0x00c6_5a80;
 const RECIPROCAL_SOURCE: u32 = 0x011a_fe64;
 const POSITION_SCALE: u32 = 0x0126_7e6c;
 const ONES_VECTOR: u32 = 0x010e_c7f0;
-/// The blend's callees, all by address: the transform's rotation into a Havok rotation (`0056dff0`),
-/// a quaternion from it (`00cb26e0`), the slerp (`00cb2850`), the quaternion's normalisation
-/// (`005611c0`), a record from a quaternion (`00cb2d90`), a transform from the record (`00624b10`),
-/// a vector to floats (`00458620`) and the body's update from the blend (`00c8de20`).
-const TRANSFORM_ROTATION_OUT: u32 = 0x0056_dff0;
 const QUATERNION_STEP: u32 = 0x0056_11c0;
 const RECORD_FROM_QUATERNION: u32 = 0x00cb_2d90;
 

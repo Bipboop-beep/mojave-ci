@@ -26,27 +26,13 @@ layout! {
         0x38 LoadedDataSubBuffer: u32,
     }
 }
-
-const SUB_BUFFER_DESTRUCTOR: u32 = 0x0043_5b20;
 /// The model loader (`ModelLoader *`, `011c3b3c`).
 const MODEL_LOADER: u32 = 0x011c_3b3c;
-/// The free `00401030` (`cdecl`, one word).
-const FREE: u32 = 0x0040_1030;
 /// The player (`PlayerCharacter *`, `011dea3c`) and `004eaf60` on it (a byte).
 const PLAYER: u32 = 0x011d_ea3c;
-const PLAYER_FLAG_004EAF60: u32 = 0x004e_af60;
-/// `0043b230` (`thiscall`) and `00653270` (`cdecl`, two words) on `011f36ac`: the
-/// controller manager of a model.
-const MODEL_ROOT_0043B230: u32 = 0x0043_b230;
-const CONTROLLER_MANAGER_00653270: u32 = 0x0065_3270;
 const LOOKUP_ARGUMENT_011F36AC: u32 = 0x011f_36ac;
-/// The string constructor `00438170` (`thiscall`, one word) and destructor `004381b0`.
-const STRING_CONSTRUCTOR: u32 = 0x0043_8170;
-const STRING_DESTRUCTOR: u32 = 0x0043_81b0;
 /// `"SpecialIdle_HitEffect"`.
 const HIT_EFFECT_IDLE: u32 = 0x0103_bdb8;
-/// `0047a520` (`thiscall`, one word: the name): the controller sequence of that name.
-const GET_SEQUENCE_0047A520: u32 = 0x0047_a520;
 
 /// The controller sequence named `"SpecialIdle_HitEffect"` of the controller manager
 /// `manager` (`0047a520`, given a string the code builds and destroys on the stack).
@@ -93,92 +79,14 @@ const MINUS_ONE: u32 = 0x0101_2054;
 /// The `double` 2.0 (`01011590`) and 64.0 (`010240c0`).
 const TWO_DOUBLE: u32 = 0x0101_1590;
 const SIXTY_FOUR: u32 = 0x0102_40c0;
-/// `MagicHitEffect::Update` (engine map, `0081b860`, `thiscall`, one
-/// `float`), `GetSaveSize`, `SaveGame`, `LoadGame` (`0081bd30`,
-/// `0081bd80`, `0081bde0`, two words each), `SaveGame_ov2`,
-/// `LoadGame_ov2` (`0081be80`, `0081bed0`, one word) and `0081bc70`
-/// (`thiscall`, one word).
-const MAGIC_HIT_EFFECT_UPDATE: u32 = 0x0081_b860;
-const MAGIC_HIT_EFFECT_GET_SAVE_SIZE: u32 = 0x0081_bd30;
-const MAGIC_HIT_EFFECT_SAVE_GAME: u32 = 0x0081_bd80;
-const MAGIC_HIT_EFFECT_LOAD_GAME: u32 = 0x0081_bde0;
-const MAGIC_HIT_EFFECT_SAVE_GAME_OV2: u32 = 0x0081_be80;
-const MAGIC_HIT_EFFECT_LOAD_GAME_OV2: u32 = 0x0081_bed0;
-const MAGIC_HIT_EFFECT_0081BC70: u32 = 0x0081_bc70;
-/// `00508120` and `00508100` (`thiscall` on the sequence: two times in
-/// `ST0`), `008041a0` and `0059bb30` (`thiscall` on the sequence: its
-/// words the code tests).
-const SEQUENCE_END_00508120: u32 = 0x0050_8120;
-const SEQUENCE_TIME_00508100: u32 = 0x0050_8100;
-const SEQUENCE_TEST_008041A0: u32 = 0x0080_41a0;
-const SEQUENCE_STATE_0059BB30: u32 = 0x0059_bb30;
-/// `00950bb0` (`thiscall` on the player, one word: its 3D for a view),
-/// `BGSSaveFormBuffer::GetForm` (the engine map's name for `007af430`: the
-/// reference's base form), `00401170` (the form's type), the world bound
-/// (`NiAVObject::GetWorldBound`, `0043d450`), `006815c0` (answers `this`),
-/// `0045bb80` (the node's position), `006a9540` (the node's rotation),
-/// `00440460` / `0043fa80` (`thiscall`, one word: set a translation /
-/// rotation).
-const PLAYER_NODE_00950BB0: u32 = 0x0095_0bb0;
-const FORM_TYPE_00401170: u32 = 0x0040_1170;
-const POSITION_0045BB80: u32 = 0x0045_bb80;
-const ROTATION_006A9540: u32 = 0x006a_9540;
-const SET_TRANSLATE_00440460: u32 = 0x0044_0460;
-const SET_ROTATE_0043FA80: u32 = 0x0043_fa80;
-/// `0043b480` (`thiscall`: a node's child count), `0043b4a0` (`thiscall`,
-/// one word: a child), `0043c490` (`thiscall`) and `00439090` (`thiscall`,
-/// one word) with `011f426c`: the test of the third level of children.
-const CHILD_COUNT_0043B480: u32 = 0x0043_b480;
-const CHILD_AT_0043B4A0: u32 = 0x0043_b4a0;
-const NODE_DATA_0043C490: u32 = 0x0043_c490;
-const COMPARE_00439090: u32 = 0x0043_9090;
 const COMPARE_ARGUMENT_011F426C: u32 = 0x011f_426c;
-/// `0055fdb0` (`cdecl`, the controller manager: its save size),
-/// `0055fe70` / `0055ffa0` / `TESObjectREFR::SaveControllerManager`
-/// (`00563f30`) / `00564010` (`cdecl`: save and load a controller
-/// manager's state).
-const CONTROLLER_SAVE_SIZE: u32 = 0x0055_fdb0;
-const CONTROLLER_SAVE: u32 = 0x0055_fe70;
-const CONTROLLER_LOAD: u32 = 0x0055_ffa0;
-const SAVE_CONTROLLER_MANAGER: u32 = 0x0056_3f30;
-const CONTROLLER_LOAD_BUFFER: u32 = 0x0056_4010;
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_BASE_PROCESS: u32 = 0x0118_a6b8;
 const TYPE_MIDDLE_HIGH_PROCESS: u32 = 0x0118_c64c;
-const ANIMATION_TIME_00453700: u32 = 0x0045_3700;
 /// The save/load game object (`011de45c`): its write and read (`008579b0`,
 /// `008579e0`), `TESSaveLoadGame::SaveNumericID` / `LoadNumericID`
 /// (`00857a10`, `00857aa0`), its position (`00825c00`) and position set
 /// (`00600ab0`).
 const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
-const SAVE_WRITE: u32 = 0x0085_79b0;
-const LOAD_READ: u32 = 0x0085_79e0;
-const WORD_14_00825C00: u32 = 0x0082_5c00;
-const SET_POSITION_00600AB0: u32 = 0x0060_0ab0;
-const QUEUE_MODEL: u32 = 0x0044_4040;
-/// `operator new` (`00401000`), `00401460` (`cdecl`: copy), `00403d30`
-/// (`cdecl`: fill) and the string length `0044a670` (`cdecl`).
-const OPERATOR_NEW: u32 = 0x0040_1000;
-const COPY_00401460: u32 = 0x0040_1460;
-const STRING_LENGTH: u32 = 0x0044_a670;
-/// `BGSSaveGameBuffer::SaveString` (engine map, `00865e70`, two words),
-/// `StartVariableSizedValue` (`00865f20`), `SaveVariableSizedValue_ov2`
-/// (`00865ff0`, two words), `BGSLoadGameBuffer::LoadString` (`008649a0`,
-/// one word), `BGSLoadGameSubBuffer::LoadGame` (`008655a0`, one word) and
-/// `CreateLoadFormBuffer` (`00864e20`, one word).
-const SAVE_STRING: u32 = 0x0086_5e70;
-const START_VARIABLE_SIZED_VALUE: u32 = 0x0086_5f20;
-const SAVE_VARIABLE_SIZED_VALUE: u32 = 0x0086_5ff0;
-const LOAD_STRING: u32 = 0x0086_49a0;
-const SUB_BUFFER_LOAD_GAME: u32 = 0x0086_55a0;
-const CREATE_LOAD_FORM_BUFFER: u32 = 0x0086_4e20;
-/// `008d05e0` (`thiscall`, three words; the base's `FinishInitLoadGame`
-/// as this class calls it), `009dace0` (`thiscall`, one word; the base's
-/// `FinishLoadGame` as this class calls it) and `0081db60` (`thiscall`,
-/// one word) on the load form buffer.
-const BASE_FINISH_INIT_LOAD_GAME: u32 = 0x008d_05e0;
-const BASE_FINISH_LOAD_GAME: u32 = 0x009d_ace0;
-const LOAD_FORM_BUFFER_0081DB60: u32 = 0x0081_db60;
 
 /// The controller manager of `spObject` (`0043b230`, `00653270` with
 /// `011f36ac`), or 0 without an object.

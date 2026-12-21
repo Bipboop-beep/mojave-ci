@@ -2298,8 +2298,6 @@ const SAVED_LISTS: [(u32, u32); 6] = [
 const FILE_CHUNK_SIZE: u32 = 0x25c;
 const FILE_SWAPPED: u32 = 0x299;
 const BIG_ENDIAN: u32 = 0x011c_54ba;
-/// The list count (`005ae380`).
-const LIST_COUNT: u32 = 0x005a_e380;
 
 // Typed from 00596790
 /// `MediaLocationController`'s record writer: `StartForm`, `TESFullName::Save` on +0x18, then

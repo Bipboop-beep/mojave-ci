@@ -38,8 +38,6 @@ const SPECIAL_IDLE_SUMMON_EFFECT: u32 = 0x0107_c308;
 const HIT: u32 = 0x0103_275c;
 /// The float the direction is scaled by (`0101e6ec`; also the smallest bound size).
 const SMALLEST_BOUND_SCALE: u32 = 0x0101_e6ec;
-
-const PARTICLE_SET_NAME: u32 = 0x0068_9920;
 /// The creature's vtable slots: +0x22C (one word, here 0: a byte), +0xC4 (one word, here 1),
 /// +0x100 (no stack words: whether it is an actor), +0x1FC (one word, here 0), +0x260 (no
 /// stack words).
@@ -60,10 +58,6 @@ const NEAR_DISTANCE: u32 = 0x0101_b2d0;
 const FAR_DISTANCE: u32 = 0x0101_3d84;
 /// Nine words at `011a9448` (a 3x3 matrix) that `00828dc0` copies.
 const REFERENCE_MATRIX: u32 = 0x011a_9448;
-/// `004a0c90` (thiscall on a matrix, one float), `NiMatrix3::Inverse` (engine map,
-/// `004b45b0`; one word: the out matrix), `004b3ae0` (cdecl, three words: out point, point,
-/// matrix), `004a0c10` (thiscall on a point).
-const MATRIX_FROM_ANGLE: u32 = 0x004a_0c90;
 /// The `double` constant `00828dc0` and `00828f00` scale by (`01011588`).
 const SCALE_FACTOR: u32 = 0x0101_1588;
 /// `__RTDynamicCast` (engine map, `00ec43fb`; cdecl, five words) and the type descriptors used
@@ -76,20 +70,11 @@ const TYPE_ACTOR: u32 = 0x0118_46d4;
 const MINIMUM_BOUND: u32 = 0x0102_40c0;
 const QUERY_LIFT: u32 = 0x0102_0758;
 const COLLECTOR_RESULT: u32 = 0x0062_1210;
-/// The pick helpers (thiscall): constructor (`004a3c20`), `008c71b0` (one word),
-/// `004a39f0` (one word), `004a3f70` (one word), the two ends (`004a3da0`, `004a3eb0`, one
-/// word each), `TES::Pick` (engine map, `00458420`, one word, on the object at `011dea10`),
-/// `005c53f0` (one word).
-const PICK_CONSTRUCT: u32 = 0x004a_3c20;
-const PICK_FROM: u32 = 0x004a_3da0;
-const PICK_TO: u32 = 0x004a_3eb0;
 const TES: u32 = 0x011d_ea10;
 const PICK_RESULT: u32 = 0x005c_53f0;
 /// The data handler (`011c3f2c`) and `004698a0` (thiscall, eight words):
 /// places a new reference.
 const DATA_HANDLER: u32 = 0x011c_3f2c;
-const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
-const REFERENCE_NAME: u32 = 0x0055_d520;
 const PRINT: u32 = 0x005b_5e40;
 /// The save game object (`011de45c`), `TESSaveLoadGame::SaveNumericID` and `::LoadNumericID`
 /// (engine map, `00857a10`, `00857aa0`), its raw write (`008579b0`) and read (`008579e0`).

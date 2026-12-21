@@ -81,13 +81,9 @@ layout! {
 /// `printf`-style diagnostic output.
 const DEBUG_PRINT: u32 = 0x005b_5e40;
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
-/// `TESObjectREFR` virtual slots used here.
-const REFERENCE_SLOT_IS_ACTOR: u32 = 0x100;
 const REFERENCE_SLOT_GET_3D: u32 = 0x1d0;
 const TASK_MANAGER_POINTER: u32 = 0x0120_2d98;
 const TASK_MANAGER_SLOT_QUEUE: u32 = 0x48;
-const REFERENCE_CHECKS_ROOM_DATA: u32 = 0x0056_95a0;
-const REFERENCE_SLOT_POSITION: u32 = 0x1f4;
 /// `TESObjectCELL` virtual slot `+0x130`: the cell's name.
 const CELL_SLOT_GET_NAME: u32 = 0x130;
 const NODE_SLOT_ATTACH_CHILD: u32 = 0xdc;
@@ -126,9 +122,6 @@ const POSITION_LIMIT: u32 = 0x0102_efb8;
 const MESSAGE_RETURN_TO_START: u32 = 0x0102_ef68;
 const MESSAGE_MOVE_TO_SAFE_PLACE: u32 = 0x0102_ef18;
 const MESSAGE_INTERIOR_TOO_LARGE: u32 = 0x0102_ee68;
-/// The call that puts a reference at a position `(reference, position)`
-/// (the decompiler names it `SetLocationOnReference`).
-const REFERENCE_SET_LOCATION: u32 = 0x0057_5830;
 const REFERENCE_SLOT_170: u32 = 0x170;
 
 fn form_type(e: &mut Engine, form: Ptr) -> u32 {

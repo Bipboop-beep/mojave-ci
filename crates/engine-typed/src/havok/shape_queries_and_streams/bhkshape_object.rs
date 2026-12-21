@@ -38,8 +38,6 @@ pub(in crate::havok) fn store_text(e: &mut Engine, array: u32, text: u32) {
     });
 }
 
-const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
-
 // Typed from 00c851c0
 pub fn bhk_shape_get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     let scope = enter_scope(e);

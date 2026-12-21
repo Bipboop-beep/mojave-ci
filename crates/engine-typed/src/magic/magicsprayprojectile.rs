@@ -1,11 +1,6 @@
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-/// `MagicProjectile::MagicProjectile` (engine map, `0081dd00`, `thiscall`,
-/// ten words) and `MobileObject::InitHavok` (`00930c70`, `thiscall`).
-const MAGIC_PROJECTILE_CONSTRUCT: u32 = 0x0081_dd00;
-const INIT_HAVOK: u32 = 0x0093_0c70;
 /// `MagicSprayProjectile`'s two vtables (`0107b8c4` at +0, `0107b8b8` at
 /// +0x18).
 const MAGIC_SPRAY_PROJECTILE_VTABLE: u32 = 0x0107_b8c4;

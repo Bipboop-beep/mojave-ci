@@ -171,23 +171,6 @@ const IDENTITY_MATRIX: u32 = 0x011a_9448;
 /// `thiscall`, `(name)`); a model's node (`00413f40`) and a node's name (`0043b1b0`), both
 /// `thiscall` without arguments; the heap free `00401030` (`cdecl`, `(block)`).
 const MODEL_LOADER: u32 = 0x011c_3b3c;
-const MODEL_RELEASE: u32 = 0x0045_a5e0;
-const MODEL_NODE: u32 = 0x0041_3f40;
-const NODE_NAME: u32 = 0x0043_b1b0;
-const HEAP_FREE: u32 = 0x0040_1030;
-/// Callees of `fn_008d6970`: `0043b230` (`thiscall` on the model, no arguments),
-/// `0047c860` (`thiscall`, a float in ST0; the map names it `TESActorBaseData::GetKarma`, possibly a folded name), `0043d410`
-/// (`thiscall` on a 12-byte local, `(float, 1, 0)`), `fn_00a59c60` (`thiscall` on the model,
-/// `(&local)`), `006a9540` (`thiscall` on the model, answers a matrix), `NiMatrix3::Inverse`
-/// (`thiscall`, `(&result)`, answers it) and `NiMatrix3::operator*` (`thiscall`,
-/// `(&result, &matrix)`, answers it).
-const MODEL_OBJECT_0043B230: u32 = 0x0043_b230;
-const MODEL_VALUE_0047C860: u32 = 0x0047_c860;
-const LOCAL_FROM_VALUE_0043D410: u32 = 0x0043_d410;
-const MODEL_APPLY_00A59C60: u32 = 0x00a5_9c60;
-const MODEL_MATRIX_006A9540: u32 = 0x006a_9540;
-const MATRIX_INVERSE: u32 = 0x004b_45b0;
-const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
 
 /// Copies the nine words of a matrix.
 fn copy_matrix(e: &mut Engine, destination: u32, source: u32) {

@@ -50,8 +50,6 @@ const SLOT_INTERPOLATOR_COLLAPSE: u32 = 0xbc;
 /// `NiFloatInterpController`'s constructor body and member copy, and its `GetViewerStrings`
 /// with `NiGetViewerString`.
 const PARENT_GET_VIEWER_STRINGS: u32 = 0x00a5_76c0;
-/// `NiTArray`'s size slot and element setter, which append a viewer string.
-const STRINGS_SET_SIZE: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 /// The inline `NiPointer` release: `InterlockedDecrement` of the count at +4 and, when it reaches

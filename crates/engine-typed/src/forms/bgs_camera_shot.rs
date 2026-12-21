@@ -55,7 +55,6 @@ const CAMERA_OUT_SOUND: u32 = 0x0103_2988;
 /// The byte that says the VATS camera sound is due and the list whose count must be 0.
 const CAMERA_OUT_PENDING: u32 = 0x011c_a729;
 const CAMERA_OUT_LIST: u32 = 0x011f_2250;
-const LIST_COUNT: u32 = 0x005a_e380;
 /// `"UIVATSCameraIn"`.
 const CAMERA_IN_SOUND: u32 = 0x0103_2998;
 /// `__RTDynamicCast` and the type descriptors of `TESForm` and `BGSCameraShot`.
@@ -754,8 +753,6 @@ const CAMERA_WORLD: u32 = 0x011e_0808;
 const PLAYER: u32 = 0x011d_ea3c;
 /// `1.0` (`double`).
 const ONE_DOUBLE: u32 = 0x0101_2070;
-/// Whether a point equals the one at its argument.
-const POINT_EQUALS: u32 = 0x0043_90c0;
 /// `NiMatrix3::TransformVertices` (cdecl, five words) and `TESObjectREFR::GetOrientation`.
 const POINT_SCALE: u32 = 0x0045_bb20;
 const POINT_ADD: u32 = 0x0043_9e90;

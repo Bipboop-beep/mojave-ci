@@ -131,9 +131,6 @@ fn copy_words(e: &mut Engine, dest: u32, source: u32, words: u32) {
         e.mem.set_u32(dest + 4 * i, word);
     }
 }
-/// Constructor of a `DecalVertex` (0x10 bytes): only calls the empty
-/// constructor of its point.
-const DECAL_VERTEX_CONSTRUCT: u32 = 0x0062_40d0;
 
 // Typed from 0068cb60
 /// Adds one clipped polygon to the decal.

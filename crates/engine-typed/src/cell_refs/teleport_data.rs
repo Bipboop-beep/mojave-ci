@@ -40,10 +40,6 @@ const FORMAT_BAD_ROTATION: u32 = 0x0101_6458;
 const DOOR_FORM_TYPE: u32 = 0x1c;
 /// The form type names, three words per type (`01187004` + 12 * type).
 const FORM_TYPE_NAMES: u32 = 0x0118_7004;
-/// `_finite` (`00ec7595`, cdecl: a double).
-const FINITE: u32 = 0x00ec_7595;
-/// `_isnan` (`00ec75b1`, cdecl: a double).
-const IS_NAN: u32 = 0x00ec_75b1;
 /// The point a bad position or rotation is reset to (`011f426c`, three
 /// floats).
 const ORIGIN: u32 = 0x011f_426c;

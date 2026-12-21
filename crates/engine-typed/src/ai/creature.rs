@@ -1,35 +1,17 @@
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-/// `004181e0` (`thiscall`): the reference's base object.
-const GET_BASE_OBJECT: u32 = 0x0041_81e0;
-/// `00403e20` (`thiscall` on a setting): the address of its value.
-const SETTING_VALUE: u32 = 0x0040_3e20;
-/// `004a8b00` (`cdecl`, a form; no Xbox PDB name).
-const FORM_TEST_004A8B00: u32 = 0x004a_8b00;
 /// The recursion depth counter of [`fn_008d4ab0`].
 const DEPTH_011DFFE4: u32 = 0x011d_ffe4;
-/// `0045bc00` (`thiscall`, one word; no Xbox PDB name).
-const NEXT_FORM_0045BC00: u32 = 0x0045_bc00;
-/// `__RTDynamicCast` (`00ec43fb`, `cdecl`, five words).
-const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// RTTI type descriptor `.?AVTESActorBase@@`.
 const TYPE_TES_ACTOR_BASE: u32 = 0x0118_46e8;
 /// RTTI type descriptor `.?AVTESCreature@@`.
 const TYPE_TES_CREATURE: u32 = 0x0118_3a00;
-/// `00496940` (`thiscall`; no Xbox PDB name).
-const HOLDER_00496940: u32 = 0x0049_6940;
-/// `00537bd0` (`thiscall`; no Xbox PDB name).
-const NODE_00537BD0: u32 = 0x0053_7bd0;
 /// The three name getters [`creature_check_missing_limbs`] uses: the words
 /// at `011c6250`, `011c6258` and `011c61ac`.
 const NAME_008D4CA0: u32 = 0x008d_4ca0;
 const NAME_008D4CB0: u32 = 0x008d_4cb0;
 const NAME_008A30F0: u32 = 0x008a_30f0;
-/// `TESHavokUtilities::RemoveHavokFromSceneGraph` (`0062bc10`, engine map;
-/// `cdecl`).
-const REMOVE_HAVOK_FROM_SCENE_GRAPH: u32 = 0x0062_bc10;
 
 // Typed from 008d4ab0
 /// Whether a form or one it leads to passes `004a8b00`.
@@ -160,14 +142,6 @@ pub fn creature_check_missing_limbs(e: &mut Engine, this: Ptr) {
         }
     }
 }
-
-/// `0088b850` (`thiscall` on the actor; a `float` in ST0; no Xbox PDB name).
-const ACTOR_NUMBER_0088B850: u32 = 0x0088_b850;
-/// `005f9ad0` (`thiscall` on the `TESCreature`; a byte; no Xbox PDB name).
-const CREATURE_NUMBER_005F9AD0: u32 = 0x005f_9ad0;
-/// `0059f3a0` (`thiscall` on the `TESCreature`; a byte compared as signed
-/// with 7; no Xbox PDB name).
-const CREATURE_KIND_0059F3A0: u32 = 0x0059_f3a0;
 /// The setting whose `float` value multiplies [`fn_008d4750`]'s result for
 /// a creature whose `0059f3a0` byte is 7.
 const SETTING_011CE484: u32 = 0x011c_e484;

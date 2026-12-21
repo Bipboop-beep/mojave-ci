@@ -1,8 +1,7 @@
 use crate::ai::actor_limbs::copy_words;
 use crate::ai::actor_update::list_next;
 use crate::ai::mobile_object_dialogue::item_of as list_item_slot;
-use crate::ai::player_character::at;
-use crate::ai::player_character::local;
+
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleArray, BSSimpleList, NiPoint3};
 use engine_core::x87::x87_step;
@@ -403,11 +402,6 @@ layout! {
     }
 }
 
-/// `_ftol2_sse` (`00ec62c0`): truncates the float in ST0 to an integer in
-/// EAX; the uniform form passes it as a leading `f64` argument.
-pub(crate) const FTOL: u32 = 0x00ec_62c0;
-const UPDATE_FRAME_LOCALS: u32 = 0x560;
-
 // ---------------------------------------------------------------------
 // Globals
 // ---------------------------------------------------------------------
@@ -535,47 +529,11 @@ const FORMAT_MISSING_CAMERA_3RD: u32 = 0x0108_b0b8;
 const TODDLER_SUFFIX: u32 = 0x0108_b0d8;
 const FEMALE_SUFFIX: u32 = 0x0101_6f38;
 const MALE_SUFFIX: u32 = 0x0101_6f1c;
-/// `008c45e0`: `ECX` = the actor, two words, the address of an out word and a
-/// flag byte; returns a bool.
-const SPELL_CHECK: u32 = 0x008c_45e0;
-/// `PlayerCharacter::IsGodMode` (Xbox PDB).
-const IS_GOD_MODE: u32 = 0x0095_26b0;
 /// `005b5e40` (`cdecl`): logs one message.
 const LOG_MESSAGE: u32 = 0x005b_5e40;
-const DELETE_ANIMATION: u32 = 0x0041_8d20;
-/// `NiPointer` assignment (`0066b0d0`): `ECX` = the pointer slot, the new
-/// object.
-const SMART_POINTER_ASSIGN: u32 = 0x0066_b0d0;
-/// Reads the word at `+4` of the object in `ECX` (0 for a null `ECX`):
-/// `00403df0`, used on settings to get their text.
-const SETTING_TEXT: u32 = 0x0040_3df0;
-/// Returns its first stack word (`00464f30`).
-const IDENTITY: u32 = 0x0046_4f30;
-/// `00483710` (11 bytes): called on the player by `00950030` and on sound
-/// handles by `RewardKarma`.
-const RELEASE_HANDLE: u32 = 0x0048_3710;
 /// `sprintf` (`00406d00`, `cdecl`) and the `BSString` append `BSStringT<char>::operator+=`
 /// (Xbox PDB name of `00404820`).
 const SPRINTF: u32 = 0x0040_6d00;
-const STRING_APPEND: u32 = 0x0040_4820;
-const LIST_CLEAR: u32 = 0x0047_0470;
-/// `MobileObject::GetCurrentParentCell`-style getter `008d6f30`: the player's
-/// parent cell.
-const PARENT_CELL_OF: u32 = 0x008d_6f30;
-/// The extra data list of a reference (`005d43c0`).
-const EXTRA_LIST_OF: u32 = 0x005d_43c0;
-/// `BaseExtraList::GetExtraData` (Xbox PDB name of `00410220`).
-const GET_EXTRA_DATA: u32 = 0x0041_0220;
-/// The base form of a reference (`004181e0`).
-const BASE_FORM_OF: u32 = 0x0041_81e0;
-/// The form type byte of a form (`00401170`).
-const FORM_TYPE_OF: u32 = 0x0040_1170;
-/// `operator new(size)` (`cdecl`).
-const OPERATOR_NEW: u32 = 0x0040_1000;
-/// The setting getters: `00403e20` (float pointer) and `0043d4d0` (int
-/// pointer); `ECX` = the setting.
-const SETTING_FLOAT_POINTER: u32 = 0x0040_3e20;
-const SETTING_INT_POINTER: u32 = 0x0043_d4d0;
 
 // Constants of the functions from `00952b30` on.
 /// `Bip01 Speaker`, the node `FocusOnActor` looks for when there is no head.
@@ -639,13 +597,8 @@ const FORMAT_BLOCK_TOO_BIG: u32 = 0x0101_5318;
 /// Form pointers the save writes as ids (globals).
 const SAVED_FORM_011E0784: u32 = 0x011e_0784;
 const SAVED_FORM_011E078C: u32 = 0x011e_078c;
-/// `__RTDynamicCast` and the two type descriptors the selected spell is cast
-/// between.
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const RTTI_CAST_SOURCE: u32 = 0x0118_3140;
 const RTTI_CAST_TARGET: u32 = 0x0118_3060;
-/// The element count of a `BSSimpleList` (`005ae380`, `ECX` = the list).
-const LIST_COUNT: u32 = 0x005a_e380;
 /// Type descriptors the load casts forms to (source `01183028`, a `TESForm`).
 const RTTI_LOAD_SOURCE: u32 = 0x0118_3028;
 const RTTI_LOAD_REGION: u32 = 0x0118_99b4;

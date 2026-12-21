@@ -119,11 +119,6 @@ const ITEM_CHANGE_LIST_BOX_VTABLE: u32 = 0x0107_0890;
 /// `004459e0` (`thiscall`, `RET 4`): the item data's deleting call, given 1.
 /// The byte that keeps item tiles alive when set (`011d8909`).
 const KEEP_ITEM_TILES: u32 = 0x011d_8909;
-/// `00715c60` (`thiscall`, `RET 8`): sets an integer value of a tile (the interface manager's).
-const TILE_SET_INTEGER_VALUE: u32 = 0x0071_5c60;
-/// `00715860` (`thiscall`, `RET 0xc`): the current focus target; `004b71d0` (no
-/// arguments, a `bool`).
-const SET_CURRENT_FOCUS_TARGET: u32 = 0x0071_5860;
 /// `"_num_filtered"`, `"_current_value"`, `"_SetInCode"`, `"_enabled"`.
 const NUM_FILTERED_TEXT: u32 = 0x0106_f8d0;
 const CURRENT_VALUE_TEXT: u32 = 0x0107_02d8;
@@ -806,20 +801,15 @@ const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// `ActorValueOwner::GetClampedActorValue` (`0066ef20`, `RET 4`) and
 /// `GamePlayFormulas::GetBarterMultipliers` (`00649050`, cdecl, three words).
 const GET_CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
-/// `InterfaceManager::PlayMenuSound` (`00717280`, cdecl) and `Interface::PlayMenuSound`
-/// (`00706f30`, cdecl).
-const MANAGER_PLAY_MENU_SOUND: u32 = 0x0071_7280;
 const CONSOLE_PRINT: u32 = 0x0070_3c00;
 const SHOW_MESSAGE_BOX: u32 = 0x0070_3e80;
 /// `_snprintf`-like formatter (`00406d00`, cdecl, variadic) and copier (`00406d30`,
 /// cdecl, three words).
 const FORMAT_TEXT: u32 = 0x0040_6d00;
-const GET_ITEM_GROUP: u32 = 0x004d_4b00;
 /// `__RTDynamicCast` (`00ec43fb`, cdecl, five words) and its two type descriptors.
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const CAST_SOURCE_TYPE: u32 = 0x0118_3108;
 const CAST_TARGET_TYPE: u32 = 0x0118_3158;
-const REFERENCE_DESTRUCT: u32 = 0x0055_a430;
 /// `BGSEntryPoint::HandleEntryPoint` (`005e58f0`, cdecl, variadic).
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
 const ROUND_PAIR: u32 = 0x004b_d510;
@@ -849,13 +839,9 @@ const CAPS_DOWN_SOUND: u32 = 0x0107_0868;
 /// `00408b20` (cdecl, two strings).
 const LANGUAGE_SETTING: u32 = 0x011c_3cb4;
 const ENGLISH_TEXT: u32 = 0x0101_8348;
-/// The display name of a reference (`0055d520`, `thiscall`).
-const REFERENCE_NAME: u32 = 0x0055_d520;
 /// The byte that asks `DoIdle` for a list refresh (`011d8fc0`; its name is not
 /// confirmed).
 const REFRESH_REQUESTED: u32 = 0x011d_8fc0;
-/// `00719790` (cdecl, five words, the interface manager's): the item stats display.
-const SHOW_ITEM_STATS: u32 = 0x0071_9790;
 const STAT_DT: u32 = 0x004b_e180;
 const STAT_DR: u32 = 0x004b_e060;
 

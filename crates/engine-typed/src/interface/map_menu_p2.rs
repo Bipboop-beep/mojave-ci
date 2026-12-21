@@ -298,11 +298,9 @@ const PRINT_WARNING: u32 = 0x005b_5e40;
 const INITIALIZE_TABLINE: u32 = 0x0070_7be0;
 const AUDIO: u32 = 0x011f_6d98;
 const BUFFER_FORMAT: u32 = 0x0040_6d00;
-const SET_CURRENT_FOCUS_TARGET: u32 = 0x0071_5860;
 const MANAGER_STATE_TEST: u32 = 0x004b_71d0;
 const ARRAY_MOVE: u32 = 0x0069_2480;
 const OBJECTIVE_SHOWN: u32 = 0x005a_5e70;
-const STATION_NAME: u32 = 0x0055_d520;
 const CLOCK: u32 = 0x0045_7fe0;
 
 // ---- Helpers --------------------------------------------------------------------------------

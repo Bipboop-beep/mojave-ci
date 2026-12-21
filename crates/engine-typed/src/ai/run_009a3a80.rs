@@ -2,9 +2,6 @@ use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
-/// `memmove` (`00ec7230`, `cdecl`: destination, source, size).
-const MEMMOVE: u32 = 0x00ec_7230;
-
 // Typed from 009a3b20
 /// Unnamed in the engine map.
 pub fn fn_009a3b20(e: &mut Engine, _this: Ptr, destination: u32, source: u32, count: u32) {

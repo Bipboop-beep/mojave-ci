@@ -35,8 +35,6 @@ fn add_viewer_string(e: &mut Engine, list: u32, text: u32) {
     });
 }
 
-const ARRAY_GROW: u32 = 0x0096_ad30;
-
 // Typed from 00cc3e50
 pub fn bhk_dashpot_action_create_cinfo(e: &mut Engine, this: Ptr, created: Ptr) -> u32 {
     let old = enter_scope(e);

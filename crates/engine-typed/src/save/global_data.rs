@@ -28,19 +28,10 @@ const PROCESS_LISTS: u32 = 0x011e_0e80;
 const COMBAT_MANAGER: u32 = 0x011f_1958;
 /// The `BGSSaveLoadGame` singleton pointer.
 const SAVE_LOAD_GAME: u32 = 0x011d_df38;
-
-/// The data-type save handlers of `0084bcd0`.
-const MISC_STATS_SAVE: u32 = 0x004d_5fa0;
-// `0078d6b0` (`cdecl`, the buffer; loading-menu unit).
-// `TESGlobal`'s value getter (`00526ac0`; result in ST0).
-
-// ---- The load side's handlers ----------------------------------------------
-const MISC_STATS_LOAD_GAME: u32 = 0x004d_6020;
 const UNKNOWN_LOAD_TYPE: u32 = 0x0107_f5e0;
 const UNKNOWN_INIT_TYPE: u32 = 0x0107_f61c;
 const UNKNOWN_FINISH_TYPE: u32 = 0x0107_f658;
 const UNKNOWN_REVERT_TYPE: u32 = 0x0107_f698;
-const MISC_STATS_REVERT: u32 = 0x004d_60c0;
 /// `__RTDynamicCast` (`00ec43fb`, `cdecl`: object, offset, source type, target type, by
 /// reference) and its type descriptors.
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -908,7 +899,6 @@ pub fn fn_0084c330(e: &mut Engine, kind: u32, buffer: u32, flag: u8) -> bool {
 
 /// `0084c5a0`'s remaining callees.
 const POSITION_PLAYER: u32 = 0x0093_c200;
-const CENTER_ON_CELL: u32 = 0x0093_db60;
 const BORDER_OBJECT: u32 = 0x011e_08e0;
 const HANDLER_CELL_AT: u32 = 0x0046_1c20;
 const STRING_TEXT: u32 = 0x0040_8da0;

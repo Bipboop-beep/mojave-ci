@@ -93,8 +93,6 @@ const WEATHER_INTERPOLATE: u32 = 0x004e_d230;
 
 /// `Actor::LineOfSight`: `this` and (0, target, 1, 0, 0), byte result.
 const ACTOR_LINE_OF_SIGHT: u32 = 0x0088_b880;
-/// The name of a reference, used by `GetLOS`'s debug line.
-const REF_GET_NAME: u32 = 0x0055_d520;
 
 /// Virtual on `Actor` (vtable `+0x214`): the sit / sleep state, 0 for none.
 const VSLOT_SIT_SLEEP_STATE: u32 = 0x214;

@@ -27,14 +27,6 @@ const MANAGER_LOADED_IDLE_ARRAY: u32 = 0x18;
 const BUILDING_ROOT_FLAG: u32 = 0x011c_b71c;
 const MODEL_LOADER: u32 = 0x011c_3b3c;
 const IDLE_ANIMS_TEXT: u32 = 0x0101_70ec;
-/// The string copy (cdecl(destination, size, source)), `strrchr` (cdecl), the append
-/// (cdecl(destination, size, source)) and the substring search (cdecl(text, part)).
-const STRING_COPY: u32 = 0x0040_6d30;
-const STRRCHR: u32 = 0x0040_ab30;
-const STRING_APPEND: u32 = 0x0040_6d50;
-const STRING_FIND: u32 = 0x0048_12f0;
-/// The C runtime's `strrchr` the file name list's walk calls.
-const STRRCHR_CRT: u32 = 0x00ec_6e30;
 const BACKSLASH: u32 = 0x5c;
 /// The path buffers: 0x80 bytes (in a heap block of 0x90) and 0x104 bytes on the stack.
 const KEY_SIZE: u32 = 0x80;
@@ -44,37 +36,18 @@ const MODEL_PATH_FRAME: u32 = 0x108;
 /// The `ModelLoader`'s list copy and its animation file list.
 const MODEL_LOADER_COPY_FILENAME_LIST: u32 = 0x0044_7850;
 const MODEL_LOADER_BUILD_KF_FILE_LIST: u32 = 0x0044_7330;
-const FORM_ARRAY_CLEAR: u32 = 0x0086_3db0;
 /// The left-hand file names that move from weapon type 4 to type 0.
 const LEFT_HAND_NAMES: [u32; 4] = [0x0104_a030, 0x0104_a020, 0x0104_a014, 0x0104_a004];
 const LEFT_HAND_WEAPON: u32 = 4;
 /// A file list: an 8-byte `BSSimpleList`, its construction, add and head removal.
 const LIST_SIZE: u32 = 8;
-const LIST_CONSTRUCT: u32 = 0x0096_a2d0;
-const LIST_ADD: u32 = 0x005a_e3d0;
-const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 const STRING_TEMPLATE_MAP_VTABLE: u32 = 0x0104_a070;
-/// The map's `RemoveAll` and the free of its blocks; its count of buckets (+4), its table (+8)
-/// and its key-copy byte (+0x10); a chain item's next (+0) and key (+4).
-const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
-const MAP_FREE: u32 = 0x00aa_10f0;
 const MAP_BUCKETS: u32 = 4;
 const MAP_TABLE: u32 = 8;
 const MAP_COPIES_KEYS: u32 = 0x10;
 const ITEM_KEY: u32 = 4;
-const IDLE_ARRAY_COMPACT: u32 = 0x0060_0bc0;
 const IDLE_ARRAY_REMOVE_ALL: u32 = 0x005e_03d0;
-const IDLE_ARRAY_ADD: u32 = 0x0096_a610;
-/// The idle forms' tests: `004013e0`, `TESIdleForm::InitParents`, `005ff1d0`,
-/// `TESIdleForm::CheckIdleFile`, and the pick of `GetIdleToPlay`.
-const FORM_TEST_4013E0: u32 = 0x0040_13e0;
-const IDLE_FORM_INIT_PARENTS: u32 = 0x005f_edb0;
-const IDLE_FORM_TEST_5FF1D0: u32 = 0x005f_f1d0;
-const IDLE_FORM_CHECK_IDLE_FILE: u32 = 0x005f_f280;
 const IDLE_FORM_PICK: u32 = 0x005f_f2e0;
-/// `TESModel::GetModel` and `TESObjectREFR::GetModel`.
-const MODEL_GET_MODEL: u32 = 0x0048_95b0;
-const REFERENCE_GET_MODEL: u32 = 0x0057_15d0;
 /// The virtual slots: a form's scalar deleting destructor, an idle's init, an actor's process.
 const SLOT_DELETE: u32 = 0x10;
 const SLOT_IDLE_INIT: u32 = 0x88;

@@ -1,24 +1,8 @@
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-/// `009ca680` (unnamed): the base constructor (`ECX` only).
-const BASE_CONSTRUCT_009CA680: u32 = 0x009c_a680;
 /// The vtable `01091bb4` (RTTI `.?AVCombatProcedureMove@@`).
 const MOVE_VTABLE: u32 = 0x0109_1bb4;
-/// `0097ede0` (named `BGSWorldLocation::CheckSpace` in the engine map; a folded body): the
-/// constructor of the 0x10-byte world locations at `+0x14` and `+0x24` (`ECX` only).
-const LOCATION_CONSTRUCT: u32 = 0x0097_ede0;
-/// `00906f60` (unnamed): stores 0.0 in the two floats at `this` (`ECX` only; the
-/// timers).
-const CLEAR_TWO_FLOATS: u32 = 0x0090_6f60;
-/// `00633c90` (unnamed): `thiscall`, one word (`RET 4`); constructs the pointer at `+0x58`.
-const POINTER_CONSTRUCT: u32 = 0x0063_3c90;
-/// `0044edb0` (named `BaseProcess::GetCurrentProcedureIndex` in the engine map; a folded
-/// getter): `thiscall`; the location's word.
-const LOCATION_WORD: u32 = 0x0044_edb0;
-/// `0097be60` (unnamed, `combatactions.cpp`): `thiscall`, one word (`RET 4`); a `bool`.
-const LOCATION_TEST: u32 = 0x0097_be60;
 
 // Typed from 009d69f0
 /// Unnamed in the engine map.

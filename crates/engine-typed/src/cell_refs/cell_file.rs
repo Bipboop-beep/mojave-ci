@@ -75,12 +75,9 @@ const FORM_TYPE_LAND: u32 = 0x42;
 /// `cdecl(form id, file)`: whether the file asks for the form.
 /// `TESWorldSpace::FindCellInFile` (Xbox PDB) `(world space, file, x, y)`: overridable.
 const WORLD_SPACE_FIND_CELL_IN_FILE: u32 = 0x0058_54f0;
-const CELL_CHILD_TYPE_TEST: u32 = 0x0055_48a0;
 const CELL_SLOT_AFTER_TEMP_DATA: u32 = 0x88;
 /// The cell's state from which a file that cannot be read does not fail the load.
 const CELL_STATE_LOADED: i32 = 2;
-/// The count of a list's non-null items (`(list)`).
-const LIST_COUNT_NON_NULL: u32 = 0x005a_e380;
 /// The data handler (a global), the cell whose temp data it loads (a global), its byte at +0x61a,
 /// and its load of a form `(handler, file, 0, form, 0)`.
 const DATA_HANDLER_POINTER: u32 = 0x011c_3f2c;

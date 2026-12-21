@@ -145,226 +145,22 @@ const UNNAMED_BONE_FORMAT: u32 = 0x0101_f738;
 const NULL_TEXT: u32 = 0x0101_f7a8;
 const PIPBOY_OFF_PREFIX: u32 = 0x0101_f7bc;
 const PIPBOY_ON_PREFIX: u32 = 0x0101_f7b0;
-
-// ---- Callees outside this unit --------------------------------------------------
-
-/// `memset(destination, value, size)` (`00403d30`, cdecl).
-const MEMSET: u32 = 0x0040_3d30;
-/// `operator new(size)` (`00401000`).
-const OPERATOR_NEW: u32 = 0x0040_1000;
-/// `NiMemObject::operator new(size)` (`00aa13e0`).
-const NI_OPERATOR_NEW: u32 = 0x00aa_13e0;
-/// `__RTDynamicCast(object, 0, source type, target type, 0)`.
-const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// `__ehvec_ctor` and `__ehvec_dtor` (`00ec782f`, `00ec5fce`).
 const VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
-const VECTOR_DESTRUCT: u32 = 0x00ec_5fce;
-/// `_strnicmp`-style `(a, b, count)` compare (`00ec7ec0`), and the string
-/// compare `(a, b)` (`00404dc0`).
-const COMPARE_PREFIX: u32 = 0x00ec_7ec0;
 const COMPARE_TEXT: u32 = 0x0040_4dc0;
-/// `strlen` (`0044a670`, cdecl).
-const TEXT_LENGTH: u32 = 0x0044_a670;
 /// The log function `(format, ...)` (`005b5e40`, cdecl) and `sprintf` into a
 /// `BSString` (`00406f60`: `(string, format, ...)`).
 const LOG: u32 = 0x005b_5e40;
 const SPRINTF: u32 = 0x0040_6f60;
-/// `BSString` (8 bytes) constructor and destructor.
-const STRING_INIT: u32 = 0x0040_37b0;
-const STRING_FREE: u32 = 0x0040_37d0;
-/// `BSString::BSString(const char *)` (`0040c0e0`).
-const STRING_FROM_TEXT: u32 = 0x0040_c0e0;
-/// `NiFixedString` constructor from `const char *` (`00438170`, returns the
-/// fixed string) and destructor (`004381b0`).
-const FIXED_STRING_INIT: u32 = 0x0043_8170;
-const FIXED_STRING_FREE: u32 = 0x0043_81b0;
-/// `NiObjectNET::SetName(const NiFixedString &)` (`00a5b950`).
-const SET_NAME: u32 = 0x00a5_b950;
-/// `NiPointer` operations: init from a pointer, assign, release, and the
-/// folded getter `00559450`.
-const NI_POINTER_INIT: u32 = 0x0063_3c90;
-const NI_POINTER_SET: u32 = 0x0066_b0d0;
 const NI_POINTER_RELEASE: u32 = 0x0045_cec0;
-/// `NiNode` child accessors: the count of the child array (`0043b480`) and
-/// the child at an index (`0043b4a0`).
-const CHILD_COUNT: u32 = 0x0043_b480;
-const CHILD_AT: u32 = 0x0043_b4a0;
-/// `00413f40(node)` gives the address of the node's name field (`this+8`)
-/// and `0043b1b0` turns it into the name text.
-const NAME_FIELD: u32 = 0x0041_3f40;
-const NAME_TEXT: u32 = 0x0043_b1b0;
-/// `0043fad0(node)`: the `NiPointer` at `+0xbc` of a geometry node (its
-/// skin or property data); `0043b230(data)` and `005495f0(node)` read
-/// further fields of such objects.
-const NODE_DATA_POINTER: u32 = 0x0043_fad0;
-const NODE_DATA_FIELD: u32 = 0x0043_b230;
-const NODE_SKIN_DATA: u32 = 0x0054_95f0;
-/// `NiObjectNET::GetExtraData(key)`, `AddExtraData(key, data)`,
-/// `RemoveExtraData(key)`.
-const GET_EXTRA_DATA: u32 = 0x00a5_bdd0;
-const ADD_EXTRA_DATA: u32 = 0x00a5_bc40;
-const REMOVE_EXTRA_DATA: u32 = 0x00a5_be90;
-/// `NiObject::Clone(cloning process)`, `Clone_ov2` and
-/// `CreateDeepCopy(out NiPointer)`.
-const NI_OBJECT_CLONE: u32 = 0x00a5_d2c0;
-const NI_OBJECT_CLONE_OV2: u32 = 0x00a5_d680;
-const NI_OBJECT_DEEP_COPY: u32 = 0x00a5_d510;
-/// `TES::CreateDeepCopySameTextures(model, cloning process)`.
-const DEEP_COPY_SAME_TEXTURES: u32 = 0x0045_7ba0;
-/// `HasMorpherController(model)`.
-const HAS_MORPHER_CONTROLLER: u32 = 0x004b_5bf0;
-/// `NiAVObject::UpdateProperties` (`00a5a040`), the `NiNode` constructor
-/// `(this, 0)` (`00a5ecb0`) and `BSFadeNode::SetLODMultType` (`00b4dec0`).
-const UPDATE_PROPERTIES: u32 = 0x00a5_a040;
-const NI_NODE_INIT: u32 = 0x00a5_ecb0;
-const SET_LOD_MULT_TYPE: u32 = 0x00b4_dec0;
-/// The form type getter (`TESForm::cFormType`, `00401170`) and the form id
-/// getter (`0084e3a0`, `this+0xc`).
-const FORM_TYPE: u32 = 0x0040_1170;
-/// `TESBipedModelForm::GetFormAsBipedModel` (`00480db0`, cdecl),
-/// `FillsBipedSlot(slot, flag, flag)` (`00480af0`) and the model path getter
-/// `(this)` `00480ce0`.
-const GET_FORM_AS_BIPED_MODEL: u32 = 0x0048_0db0;
-const FILLS_BIPED_SLOT: u32 = 0x0048_0af0;
-const BIPED_MODEL_PATH: u32 = 0x0048_0ce0;
-/// `TESModelTextureSwap::SwapTextures(node)` and
-/// `SwapPlatformLanguageTextures(node)`.
-const SWAP_TEXTURES: u32 = 0x0048_afe0;
-const SWAP_PLATFORM_TEXTURES: u32 = 0x004b_7660;
-/// `0048cee0(model)`: whether a model has a path.
-const MODEL_HAS_PATH: u32 = 0x0048_cee0;
-/// The model loader methods: `LoadFile(path, 3, 1, 0, flag, 0)`,
-/// `QueueTexture(path, a, b)`, the two `QueueModel(path, a, b, 3, 1, 0, 0)`
-/// overloads and `0045a5e0(path)` (releases a queued model).
-const LOAD_FILE: u32 = 0x0044_7080;
-const QUEUE_TEXTURE: u32 = 0x0044_36c0;
-const QUEUE_MODEL_FORM: u32 = 0x0044_3d30;
-const QUEUE_MODEL: u32 = 0x0044_4040;
-/// `BSShaderManager::GetModifiedTextureFilename(out, in, suffix, 1)`.
-const MODIFIED_TEXTURE_FILENAME: u32 = 0x00b4_f5e0;
-const SKIN_TEXTURE_PATH: u32 = 0x0061_4640;
 /// `006151f0(form; arg, slot)`: the item a form gives for a slot.
 const FORM_SLOT_ITEM: u32 = 0x0061_51f0;
-/// The player: `GetBiped(first)` (`00950b00`), `Is1stPersonBiped(biped)`
-/// (`00950b30`), `GetNode(first)` (`00950bb0`) and
-/// `GetAnimation(first)` (`00950a60`).
-const GET_BIPED: u32 = 0x0095_0b00;
-const IS_FIRST_PERSON_BIPED: u32 = 0x0095_0b30;
-const PLAYER_NODE: u32 = 0x0095_0bb0;
-const PLAYER_ANIMATION: u32 = 0x0095_0a60;
-const ACTOR_ANIMATION: u32 = 0x008b_70d0;
-const IS_WEAPON_DRAWN: u32 = 0x008a_16d0;
-const RELOAD_TARGETS: u32 = 0x008b_0b00;
-/// `Animation::BlendOut(4, 0)` (`004994f0`) and `FindSkinnedNode(node)`
-/// (`004910d0`).
-const BLEND_OUT: u32 = 0x0049_94f0;
-const FIND_SKINNED_NODE: u32 = 0x0049_10d0;
-/// Tiny flag getters of other units: the data handler's flag (`004226e0`),
-/// the save-load object's (`0047c850`), `0042ce10` of the flags object and
-/// `0043faf0`/`00408d60` of the settings.
-const DATA_HANDLER_FLAG: u32 = 0x0042_26e0;
-const SAVE_LOAD_FLAG: u32 = 0x0047_c850;
-const FLAGS_OBJECT_FLAG: u32 = 0x0042_ce10;
-const SETTING_BYTE_VALUE: u32 = 0x0043_faf0;
-const SETTING_BYTE_POINTER: u32 = 0x0040_8d60;
-/// The weapon helper `00450f90(node, flag)`.
-const SET_WEAPON_FLAG: u32 = 0x0045_0f90;
 /// `ItemChange::GetModSlots` (`004bd820`) and `HasModEffectActive`
 /// (`004bd8d0`).
 const GET_MOD_SLOTS: u32 = 0x004b_d820;
-const HAS_MOD_EFFECT_ACTIVE: u32 = 0x004b_d8d0;
-/// `00504e60(form)` and `00709c20(value)` (cdecl).
-const WEAPON_MODEL_VALUE: u32 = 0x0050_4e60;
-const SHOW_WEAPON: u32 = 0x0070_9c20;
-/// `00571760(actor; form)`.
-const ACTOR_SET_WEAPON: u32 = 0x0057_1760;
-/// The dismemberment: `005d43c0(actor)` gives the extra data list,
-/// `GetDismembermentExtra` (`0042e8c0`), `Dismembered(limb)` (`004303e0`)
-/// and `BGSBodyPart::HideLimb(limb, node)` (`005e4730`).
-const ACTOR_EXTRA_LIST: u32 = 0x005d_43c0;
-const GET_DISMEMBERMENT_EXTRA: u32 = 0x0042_e8c0;
-const LIMB_DISMEMBERED: u32 = 0x0043_03e0;
-const HIDE_LIMB: u32 = 0x005e_4730;
-/// `0055d520(actor)`: the text naming the actor in a log line.
-const ACTOR_LOG_NAME: u32 = 0x0055_d520;
-/// `0043fcd0(actor)`: the actor's 3D root, `00440460(node, translation)`,
-/// `0043fa80(node, rotation)`.
-const ACTOR_ROOT: u32 = 0x0043_fcd0;
-const SET_TRANSLATION: u32 = 0x0044_0460;
-const SET_ROTATION: u32 = 0x0043_fa80;
-/// `NiMatrix3::MakeYRotation(angle)` (`0043f850`), `NiMatrix3::operator*`
-/// (`0043f8d0`: `this` is the left matrix, then the result and the right
-/// matrix), `006a9540(node)`, the address of the node's rotation, and the
-/// matrix constructor `006815c0`.
-const MAKE_Y_ROTATION: u32 = 0x0043_f850;
-const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
-const NODE_ROTATION: u32 = 0x006a_9540;
-/// `TESNPC::GetFaceCoord(out)` (`00603ad0`) and the FaceGen model method
-/// `0065a970(coords, node, 0)`.
-const GET_FACE_COORD: u32 = 0x0060_3ad0;
-const APPLY_FACE_COORDS: u32 = 0x0065_a970;
-/// `BSFaceGenManager::ClearBodyTexturesFromPalette(form)`.
-const CLEAR_BODY_PALETTE: u32 = 0x0065_70e0;
 /// Constructor and destructor of one FaceGen coordinate (0x20 bytes).
 const FACE_COORD_INIT: u32 = 0x0044_9610;
 const FACE_COORD_FREE: u32 = 0x0044_9680;
-/// `00653270(class, node)`.
-const CAST_TO_CLASS: u32 = 0x0065_3270;
-/// The shadow scene node table getter `00450b80(index)`, `RemoveObject`
-/// (`00b5b1c0`), the node's parent (`009611e0`) and
-/// `bhkWorld::RemoveObjects(node, 1, 0)` (`00c69ee0`).
-const SHADOW_SCENE_NODE: u32 = 0x0045_0b80;
-const NODE_PARENT: u32 = 0x0096_11e0;
-/// `0049c680(list, &key, 0)` and `004700d0(list, &item)` (the weapon bone's
-/// extra data list).
-const FIND_IN_LIST: u32 = 0x0049_c680;
-const ADD_TO_LIST: u32 = 0x0047_00d0;
-/// `00528cb0(this, 0)` and `0044cbf0(this)` (a four-byte object built and
-/// destroyed by `004abd30`), `0092c820(arg; object)`, `00437730(data; arg)`.
-const QUEUE_OBJECT_INIT: u32 = 0x0052_8cb0;
-const QUEUE_OBJECT_FREE: u32 = 0x0044_cbf0;
-const QUEUE_OBJECT_USE: u32 = 0x0092_c820;
-const SET_PARENT_OBJECT: u32 = 0x0043_7730;
-/// The body part lights of a geometry's data: `005585e0(data)`,
-/// `008041a0(owner)` (count) and `00825c00(data)` (array of items).
-const BODY_PART_OWNER: u32 = 0x0055_85e0;
-const BODY_PART_COUNT: u32 = 0x0080_41a0;
-const BODY_PART_ARRAY: u32 = 0x0082_5c00;
-/// Functions of this unit that session 1 called by address because they were
-/// not translated yet. Session 2 translated them (`004add50` to `004afc50`),
-/// but these call sites keep the address: session 1's tests stand in for the
-/// functions. Session 2's own calls between functions of this file are direct.
-const FN_004ADDA0: u32 = 0x004a_dda0;
-const FN_004ADDC0: u32 = 0x004a_ddc0;
-const FN_004ADDE0: u32 = 0x004a_dde0;
-const FN_004ADE00: u32 = 0x004a_de00;
-const FN_004ADE20: u32 = 0x004a_de20;
-const FN_004ADD50: u32 = 0x004a_dd50;
-const FN_004ADD70: u32 = 0x004a_dd70;
-const FN_004AE250: u32 = 0x004a_e250;
-const FN_004AE790: u32 = 0x004a_e790;
-const FN_004AE8A0: u32 = 0x004a_e8a0;
-const FN_004AEDE0: u32 = 0x004a_ede0;
-const FN_004AEE60: u32 = 0x004a_ee60;
-const FN_004AEED0: u32 = 0x004a_eed0;
-const FN_004AF240: u32 = 0x004a_f240;
-const FN_004AF490: u32 = 0x004a_f490;
-const FN_004AF950: u32 = 0x004a_f950;
-const FN_004AFA20: u32 = 0x004a_fa20;
-const FN_004AFA50: u32 = 0x004a_fa50;
-const FN_004AFAD0: u32 = 0x004a_fad0;
-const FN_004AFC50: u32 = 0x004a_fc50;
-const FN_004AFF00: u32 = 0x004a_ff00;
-const FN_004B0220: u32 = 0x004b_0220;
-/// Session 3: the callees of the array and map members below.
-/// `NiPointer::operator!=` on two handles (`00631820(this, other)`: whether
-/// the pointers differ), `NiPointer::operator=(NiPointer &)`
-/// (`006e5cc0(this, other)`), the `NiPointer` constructor `__ehvec_ctor`
-/// runs on each element (`006694e0`), `NiMemObject` allocation (`00aa1070`,
-/// cdecl, size), `NiTMapBase::RemoveAll` (`00438af0`) and the two base map
-/// destructors (`004b0000` for the clone map, `004b0100` for the process map).
-const NI_POINTER_DIFFERS: u32 = 0x0063_1820;
-const NI_POINTER_COPY: u32 = 0x006e_5cc0;
 const NI_POINTER_ELEMENT_INIT: u32 = 0x0066_94e0;
 /// Class arguments of `00653270`: the string extra data class (the log text
 /// says `NiStringExtraData`) and the texture class `AdjustSkinComplexion`
@@ -403,61 +199,11 @@ const NO_SHAPE_FORMAT: u32 = 0x0101_f9c4;
 const ADD_ON_SKINNED_FORMAT: u32 = 0x0101_fac0;
 const BAD_SKIN_NAME_FORMAT: u32 = 0x0101_fb04;
 const MISSING_RACE_TEXTURE_FORMAT: u32 = 0x0101_fb38;
-/// `0043b300(class, node)`: whether the node is of the class (a `bool`).
-const IS_KIND_OF: u32 = 0x0043_b300;
-/// `00453470(node)`: a test on the object at `+0x9c` of a node (which test
-/// has not been confirmed).
-const NODE_CHECK_9C: u32 = 0x0045_3470;
-/// `0048d150(extra)`: the address of the text field (`+0xc`) of a string
-/// extra data.
-const STRING_EXTRA_TEXT: u32 = 0x0048_d150;
-/// `0056f930(root)`: the reference whose 3D is under `root` (the Xbox name is
-/// `TESObjectREFR::FindReferenceFor3D`), `004b5b20(node)`: `RemoveScabard`.
-const FIND_REFERENCE_FOR_3D: u32 = 0x0056_f930;
-const REMOVE_SCABBARD: u32 = 0x004b_5b20;
-/// `009cdae0(node)`: the float at `+0x64` of a node (its scale), and
-/// `00440490(node, scale)`: sets it.
-const NODE_SCALE: u32 = 0x009c_dae0;
-const SET_NODE_SCALE: u32 = 0x0044_0490;
-/// `0043d410(record, float, byte, byte)`: builds the 9-byte record
-/// `AttachToParent` passes to virtual slot 0xa4 of the part.
-const BUILD_RECORD: u32 = 0x0043_d410;
-/// `ShadowSceneNode::AddObject(object)` (`00b5eeb0`).
-const SHADOW_ADD_OBJECT: u32 = 0x00b5_eeb0;
-/// `00c6c0e0(parent, 1)` (called after attaching the scabbard node).
-const NOTIFY_ATTACHED: u32 = 0x00c6_c0e0;
-/// `bhkWorld::KillHavok(node, 1, 1)` (`00c6a2e0`) and
-/// `bhkWorld::SetMotion(node, 4, 1, 1, 1)` (`00c6a350`).
-const KILL_HAVOK: u32 = 0x00c6_a2e0;
-const SET_MOTION: u32 = 0x00c6_a350;
-/// The weapon's collision: `bhkCollisionObject::GetbhkCollisionObject(node)`
-/// (`0043b610`), `006fa820(collision)` (the word at `+0x10`),
-/// `004ae6a0(body)` (the shape), `0043b4f0(body, out)` (writes the layer
-/// object and returns it) and `0043b4d0(layer)` (the layer: its low seven
-/// bits).
-const GET_COLLISION_OBJECT: u32 = 0x0043_b610;
-const COLLISION_BODY: u32 = 0x006f_a820;
-const BODY_SHAPE: u32 = 0x004a_e6a0;
-const COPY_LAYER: u32 = 0x0043_b4f0;
-const LAYER_OF: u32 = 0x0043_b4d0;
-/// `NiObjectNET::RemoveAllExtraData` (`00a5bfa0`, named by its body) and
-/// `TESObjectREFR::AddMasterParticleAddonNodes(node)` (`00578060`).
-const REMOVE_ALL_EXTRA_DATA: u32 = 0x00a5_bfa0;
-const ADD_MASTER_PARTICLE_ADDON_NODES: u32 = 0x0057_8060;
-const PROPERTY_FLAG: u32 = 0x004a_2020;
-const SET_SHADER_FLAG: u32 = 0x0044_1130;
 /// The race body textures: `TESRace::GetBodyTexture(race; out, out, npc, slot,
 /// first person)` (`006149b0`), the race name text `00408da0(race + 0x18)`,
 /// `TESActorBase::GetSex` (`005f0cc0`), `00464f30(x, _)` (returns `x`) and
 /// `BSShaderManager::GetTexture(path, flag, out, 1, 0)` (`00b55840`).
 const GET_BODY_TEXTURE: u32 = 0x0061_49b0;
-const RACE_NAME_TEXT: u32 = 0x0040_8da0;
-const ACTOR_BASE_SEX: u32 = 0x005f_0cc0;
-const IDENTITY_TEXT: u32 = 0x0046_4f30;
-const GET_TEXTURE: u32 = 0x00b5_5840;
-/// `006a9540(object)`: the address of the field at `+0x34` (the path of a
-/// texture; the same body is the node's rotation, [`NODE_ROTATION`]).
-const TEXTURE_PATH_FIELD: u32 = 0x006a_9540;
 
 // ---- Small helpers --------------------------------------------------------------
 

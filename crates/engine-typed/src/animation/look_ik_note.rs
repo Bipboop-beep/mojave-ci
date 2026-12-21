@@ -196,9 +196,6 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 const GAIN_NAME: u32 = 0x0109_7d24;
 const STATE_NAME: u32 = 0x0104_4a7c;
 const NONE_TEXT: u32 = 0x0102_909c;
-/// `NiTArray`'s size slot and element setter.
-const STRINGS_SET_SIZE: u32 = 0x0096_ad30;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 // Typed from 00a441f0
 /// `BSLookIKNote::GetViewerStrings`: `BSAnimNote`'s strings, `"Gain"` with the gain, then the

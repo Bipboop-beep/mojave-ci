@@ -1,10 +1,6 @@
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-/// `008454f0` (unnamed in the engine map; `thiscall`, `RET 4`): the
-/// arrays' release with its byte (free the buffer when set).
-const ARRAY_RELEASE_008454F0: u32 = 0x0084_54f0;
 /// The virtual slot (byte offset) of the arrays' buffer allocation (the
 /// `005ef330` / `005ef510` overrides).
 const SLOT_ALLOCATE: u32 = 0x04;
@@ -20,9 +16,6 @@ const GRAB_IK_CONSTRUCT_005EFBC0: u32 = 0x005e_fbc0;
 /// `005efc90` (unnamed in the engine map; `thiscall`, `RET 8`: capacity,
 /// count): moves the `GrabIK_Arm_DATA` buffer to a new capacity.
 const GRAB_IK_RESERVE_005EFC90: u32 = 0x005e_fc90;
-/// `0072ba80` (unnamed in the engine map; `thiscall`, `RET 8`: first,
-/// count): the step run on the elements dropped by a shrink.
-const ARRAY_DROP_0072BA80: u32 = 0x0072_ba80;
 
 /// One `BSSimpleArray` instance's element size and its two element helpers.
 struct ArrayKind {
@@ -157,50 +150,10 @@ pub fn fn_005ef1f0(e: &mut Engine, this: Ptr, size: u32, free_extra: u8) {
 pub fn fn_005ef3d0(e: &mut Engine, this: Ptr, size: u32, free_extra: u8) {
     array_set_size(e, this, size, free_extra, &GRAB_IK);
 }
-
-/// `TESFile::GetTESForm` (`00472660`, engine map): the current record's type.
-const GET_TES_FORM: u32 = 0x0047_2660;
-/// `TESForm::LoadForm` (`00485110`, engine map; `thiscall`, `RET 4`).
-const TES_FORM_LOAD_FORM: u32 = 0x0048_5110;
-/// `TESFile::GetTESChunk` (`004726b0`, Xbox PDB).
-const GET_TES_CHUNK: u32 = 0x0047_26b0;
-/// `00401660` (unnamed in the engine map): the file's current chunk size.
-const CHUNK_SIZE_00401660: u32 = 0x0040_1660;
-/// `TESFile::GetChunkData_ov3` (`00472890`, Xbox PDB; buffer and size).
-const GET_CHUNK_DATA: u32 = 0x0047_2890;
-/// `TESFile::GetChunkData` (`004727f0`, engine map; `thiscall`, `RET 4`).
-const GET_CHUNK_DATA_WORD: u32 = 0x0047_27f0;
-/// `004726f0` (unnamed in the engine map): moves to the next chunk (false at the end).
-const ADVANCE_004726F0: u32 = 0x0047_26f0;
-/// `00401680` (unnamed in the engine map): the file's byte at +0x299.
-const FILE_FLAG_00401680: u32 = 0x0040_1680;
 /// The form's virtual slot (byte offset) given the editor id.
 const SLOT_SET_EDITOR_ID: u32 = 0x134;
 /// The form's virtual slot (byte offset) that reads the bounds chunk.
 const SLOT_LOAD_BOUNDS: u32 = 0xe0;
-/// `TESModel::LoadModelChunk` (`004892d0`, engine map; cdecl, the model and the file).
-const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
-/// `005ee510` (unnamed in the engine map): fixes up the `DATA` record read
-/// when the file's byte is set.
-const FIX_DATA_005EE510: u32 = 0x005e_e510;
-/// `BSSimpleArray<unsigned short,1024>::SetSize` (`005eee80`, engine map; `RET 8`).
-const SHORT_ARRAY_SET_SIZE: u32 = 0x005e_ee80;
-/// `005ef010` (unnamed in the engine map; `thiscall`, `RET 8`): the
-/// `SetSize` of the array at +0xC0.
-const ARRAY_SET_SIZE_005EF010: u32 = 0x005e_f010;
-/// `005ee380` (unnamed in the engine map): fixes up the `RAFD` block.
-const FIX_FEEDBACK_005EE380: u32 = 0x005e_e380;
-/// `005ee580` (unnamed in the engine map): fixes up the `RAPS` block.
-const FIX_POSE_005EE580: u32 = 0x005e_e580;
-/// `005eeda0` (unnamed in the engine map; `thiscall`, `RET 4`): the address
-/// of an element of the array at +0x80.
-const SHORT_ARRAY_AT_005EEDA0: u32 = 0x005e_eda0;
-/// `00407a90` (unnamed in the engine map; cdecl, an address and a byte):
-/// fixes up one 16-bit element.
-const FIX_SHORT_00407A90: u32 = 0x0040_7a90;
-/// `004037f0` (unnamed in the engine map; `thiscall`, `RET 8`): sets a
-/// string from a C string and a length.
-const STRING_SET: u32 = 0x0040_37f0;
 
 // Typed from 005ee640
 pub fn bgs_ragdoll_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
@@ -562,25 +515,6 @@ pub fn bgs_ragdoll_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     }
     true
 }
-
-/// `TESForm::StartForm`, `TESForm::CloseForm` (Xbox PDB, `004855a0`,
-/// `00485680`).
-const START_FORM: u32 = 0x0048_55a0;
-const CLOSE_FORM: u32 = 0x0048_5680;
-/// `TESModel::Save` (Xbox PDB, `004891d0`; `RET 8`: two signatures).
-const MODEL_SAVE: u32 = 0x0048_91d0;
-/// Chunk writers (cdecl): a word (`00485910`), data
-/// (`TESForm::__AddChunkData`, `00485990`: signature, data, size), 16-bit
-/// values (`00485730`: signature, data, count), bytes
-/// (`TESForm::AddChunkArray`, `004856f0`: signature, data, size).
-const ADD_CHUNK_WORD: u32 = 0x0048_5910;
-const ADD_CHUNK_DATA: u32 = 0x0048_5990;
-const ADD_CHUNK_SHORTS: u32 = 0x0048_5730;
-const ADD_CHUNK_ARRAY: u32 = 0x0048_56f0;
-/// Whether the data written needs byte swapping (`00401500`, no arguments).
-const SAVE_SWAPS: u32 = 0x0040_1500;
-/// A `BSStringT`'s length (`004048e0`) and characters (`00559450`).
-const STRING_LENGTH: u32 = 0x0040_48e0;
 /// The chunk signatures as the words the exe pushes: `MODL`, `MODT`, `NVER`,
 /// `DATA`, `XNAM`, `TNAM`, `RAFD`, `RAFB`, `RAPS`, `ANAM`.
 const SIG_MODL: u32 = 0x4c44_4f4d;

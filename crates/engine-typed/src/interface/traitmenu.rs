@@ -27,108 +27,16 @@ const MAX_POINTS: u32 = 0x50;
 const PERKS_LIST: u32 = 0x54;
 /// `AvailablePerks` (Xbox PDB): `BSSimpleList<BGSPerk *>` (item at +0, next at +4).
 const AVAILABLE_PERKS: u32 = 0x84;
-/// thiscall on a game setting: its string value.
-const SETTING_STRING: u32 = 0x0040_3df0;
 /// cdecl (buffer, size, format, ...): formatted print into the buffer.
 const PRINT_FORMATTED: u32 = 0x0040_6d00;
-/// cdecl (buffer, size, text): string copy into the buffer.
-const COPY_STRING: u32 = 0x0040_6d30;
-/// thiscall on a setting object: the address of its value.
-const SETTING_VALUE: u32 = 0x0040_8d60;
-/// cdecl (left, right): string compare.
-const COMPARE_STRINGS: u32 = 0x0040_8b20;
-/// thiscall (no words): the text of a string member (`MapMarkerData::GetLocationName` in the engine map; folded code).
-const STRING_C_STR: u32 = 0x0040_8da0;
-/// `EffectItemData` (0x14 bytes) constructor, thiscall.
-const EFFECT_ITEM_DATA_CONSTRUCT: u32 = 0x0040_3ba0;
-/// thiscall on an `EffectItem`: its effect code (-1 for none).
-const EFFECT_ITEM_CODE: u32 = 0x0040_3ea0;
-/// `EffectItem::GetMagnitude` (engine map), thiscall.
-const EFFECT_ITEM_GET_MAGNITUDE: u32 = 0x0040_4390;
-/// thiscall (setting object): a pointer to the trait-point count.
-const TRAIT_POINTS_VALUE: u32 = 0x0043_d4d0;
 /// The setting object `0043d4d0` reads.
 const TRAIT_POINTS_OBJECT: u32 = 0x011d_2f94;
-/// cdecl (text): the string's length.
-const STRING_LENGTH: u32 = 0x0044_a670;
-/// thiscall on the object at `011c3f2c`: its list at +0x178.
-const LIST_AT_178: u32 = 0x0046_0fb0;
 /// The global whose word `00460fb0` is called on.
 const LIST_OWNER_011C3F2C: u32 = 0x011c_3f2c;
-/// cdecl (), the object at `011d8a80`.
-const INTERFACE_OBJECT: u32 = 0x004b_7210;
-/// thiscall (no words): the tile reader at +0x9c of that object.
-const TILE_READER: u32 = 0x0058_6150;
 /// cdecl (text): prints a message.
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
-/// thiscall on a perk: its number of ranks (byte).
-const PERK_NUM_RANKS: u32 = 0x005d_4ee0;
-/// thiscall on a perk: a check of the list filter.
-const PERK_CHECK_5EB5E0: u32 = 0x005e_b5e0;
-/// thiscall on a perk: a check of the list filter.
-const PERK_CHECK_7A9280: u32 = 0x007a_9280;
-/// thiscall (perk, rank): the perk's entry for that rank.
-const PERK_ENTRY_FOR_RANK: u32 = 0x005e_b900;
-/// `BGSPerk::IsPerkAttainable` (engine map), thiscall (perk, player).
-const PERK_IS_ATTAINABLE: u32 = 0x005e_ba00;
-/// `BGSPerk::BuildDescriptionString` (engine map), thiscall (perk, buffer, size).
-const PERK_BUILD_DESCRIPTION: u32 = 0x005e_bac0;
-/// thiscall on a perk: its level (signed byte).
-const PERK_LEVEL: u32 = 0x006a_abf0;
-/// thiscall (tile, trait, value): sets an integer trait value.
-const TILE_SET_VALUE: u32 = 0x0070_0320;
-/// `Interface::PlayMenuSound` (engine map), cdecl (sound).
-const PLAY_MENU_SOUND: u32 = 0x0070_6f30;
-/// thiscall (list box, callback, 0, 0x7fffffff): runs the callback over the items.
-const LIST_BOX_FOR_EACH: u32 = 0x0073_14c0;
-/// `ListBox<unsigned int>::Initialize` (engine map, folded), thiscall (list box, tile, name).
-const LIST_BOX_INITIALIZE: u32 = 0x0075_a0d0;
-/// thiscall (perk, player): whether the perk's requirements are met.
-const PERK_REQUIREMENTS_MET: u32 = 0x0078_5150;
-/// `ListBox<BGSPerk *>::AddItem` (engine map), thiscall (list box, perk, text, 0, 0): the item's tile.
-const LIST_BOX_ADD_ITEM: u32 = 0x0078_6cf0;
-/// thiscall (owner, code).
-const EFFECT_CODE_CHECK: u32 = 0x0078_69e0;
-/// `ListBox<BGSPerk *>::RestoreListState` (engine map), thiscall (list box, 1).
-const LIST_BOX_RESTORE_STATE: u32 = 0x0078_7600;
-/// thiscall (array, item): appends an `EffectItemData` copy.
-const EFFECT_ARRAY_ADD: u32 = 0x0078_7950;
-/// thiscall (list box, tile): the item (perk) of a tile.
-const LIST_BOX_ITEM_OF_TILE: u32 = 0x007e_1110;
-/// thiscall: the word at +0x14 of an effect item.
-const EFFECT_ITEM_FIELD_14: u32 = 0x0082_5c00;
-/// thiscall (array, flag): empties the effect array.
-const EFFECT_ARRAY_CLEAR: u32 = 0x0084_54f0;
 /// `TraitMenu::PerkEffectList` (Xbox PDB static, `BSSimpleArray<EffectItemData,1024>`).
 const PERK_EFFECT_LIST: u32 = 0x011d_aff0;
-/// thiscall on the player: its level (16 bits).
-const PLAYER_LEVEL: u32 = 0x0087_f9f0;
-/// thiscall (list, &item): adds the item to a `BSSimpleList`.
-const SIMPLE_LIST_ADD: u32 = 0x0090_5820;
-/// thiscall (tile, trait): the trait's float value in ST0.
-const TILE_GET_FLOAT: u32 = 0x00a0_11b0;
-/// `Tile::GetString` (engine map), thiscall (tile, trait).
-const TILE_GET_STRING: u32 = 0x00a0_11f0;
-/// `Tile::IsTrue` (engine map), thiscall (tile, trait).
-const TILE_IS_TRUE: u32 = 0x00a0_1230;
-/// `Tile::Poke` (engine map), thiscall (tile, trait, float).
-const TILE_POKE: u32 = 0x00a0_1290;
-/// thiscall (tile, trait, float, flag): sets a float trait value.
-const TILE_SET_FLOAT: u32 = 0x00a0_12d0;
-/// thiscall (tile, trait, text, flag): sets a string trait value.
-const TILE_SET_STRING: u32 = 0x00a0_1350;
-/// `Tile::GetMaximumDepth` (engine map), cdecl: a float in ST0.
-const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
-/// `Tile::TextToTrait` (engine map), cdecl (name).
-const TILE_TEXT_TO_TRAIT: u32 = 0x00a0_1860;
-/// `Tile::ReadFile` (engine map), thiscall (reader, path): the root tile.
-const TILE_READ_FILE: u32 = 0x00a0_1b00;
-/// `Tile::GetMenu` (engine map), thiscall.
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
-/// `Tile::GetMenuByClass` (engine map), cdecl (class).
-const TILE_GET_MENU_BY_CLASS: u32 = 0x00a0_9030;
-/// `Menu::SetMenuTile` (engine map), thiscall (menu, tile, 0).
-const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
 
 // Data.
 /// `"Data\Menus\trait_menu.xml"`.
@@ -1184,22 +1092,9 @@ fn subtract_previous(e: &mut Engine, previous_spell: u32, data: u32) {
         other = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, other));
     }
 }
-
-/// `Tile::PlayTileSound` (`00a0b110`, `RET 4`), `00709d40` (no words; whether the
-/// gamepad is in use, by its use here), the input object (`011dea0c`) with its device
-/// (`00877720`) and that device's axis (`00a23390`, `RET 8`: 0 and 0xa), the magnitude
-/// (`00408820`, cdecl, a `float`, `ST0`) and its dead zone (`010745f8`, a `double`),
-/// the clock (`00457fe0`) and the next repeat time (`011db004`), `_ftol2` (`00ec62c0`).
-const TILE_PLAY_TILE_SOUND: u32 = 0x00a0_b110;
-const GAMEPAD_IN_USE_00709D40: u32 = 0x0070_9d40;
 const INPUT_011DEA0C: u32 = 0x011d_ea0c;
-const INPUT_DEVICE_00877720: u32 = 0x0087_7720;
-const DEVICE_AXIS_00A23390: u32 = 0x00a2_3390;
-const MAGNITUDE_00408820: u32 = 0x0040_8820;
 const AXIS_DEAD_ZONE: u32 = 0x0107_45f8;
-const CLOCK_00457FE0: u32 = 0x0045_7fe0;
 const NEXT_REPEAT_011DB004: u32 = 0x011d_b004;
-const FTOL2: u32 = 0x00ec_62c0;
 
 // Typed from 007e73f0
 /// `TraitMenu::DoGamepad`.

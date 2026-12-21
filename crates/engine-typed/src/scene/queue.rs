@@ -20,7 +20,6 @@ const PENDING_LOCK: u32 = 0x011c_a1a0;
 /// (`0054a070`, `thiscall(cell, reference, 1, 0)`); the smart pointer's copy (`00559a40`) and
 /// `TESObjectREFR::FindReferenceFor3D` (`0056f930`) are [`helpers`].
 const PARENT_CELL: u32 = 0x008d_6f30;
-const CELL_UPDATE_FOR_REFERENCE: u32 = 0x0054_a070;
 /// An object's flag bits set or cleared (`0043b370`, `thiscall(object, set, mask)`).
 const SET_FLAG_BITS: u32 = 0x0043_b370;
 /// The flag of a node whose reference waits for its cell's update.

@@ -53,13 +53,8 @@ const CONTROLS_OWNER: u32 = 0x011d_ea0c;
 /// The two formats `Print_WhatIsHeThinking` prints with (with and without the card's name).
 const THINKING_WITH_CARD_FORMAT: u32 = 0x0107_1040;
 const THINKING_FORMAT: u32 = 0x0107_1004;
-/// `InterfaceManager::GetScreenWidth` (no arguments; result in ST0).
-const SCREEN_WIDTH: u32 = 0x0071_5d40;
 /// `double` 2.0 (`01011590`).
 const TWO_DOUBLE: u32 = 0x0101_1590;
-/// `Controls::ClearUserActions` (`this` only).
-/// Sets an object's local translation (`this`, x, y, z): `004bc1f0`.
-const SET_LOCAL_TRANSLATE: u32 = 0x004b_c1f0;
 /// The lift of a selected track's cards (`float` 3.0 at `01017718`).
 const TRACK_RAISE: u32 = 0x0101_7718;
 /// The height the track cursors are moved to when deselected (`float` at `01024100`).
@@ -72,10 +67,6 @@ const DATA_HANDLER: u32 = 0x011c_3f2c;
 /// A random integer in `[low, high)` (cdecl: low, high): `00944460`.
 /// `NiControllerManager`'s RTTI record (`011f36ac`).
 const CONTROLLER_MANAGER_RTTI: u32 = 0x011f_36ac;
-/// Makes an `NiFixedString` in a stack slot (`this` = slot, text): `00438170`.
-/// Releases an `NiFixedString` stack slot (`this` = slot): `004381b0`.
-/// The controller manager's sequence by name (`this`, name slot): `0047a520`.
-const GET_SEQUENCE: u32 = 0x0047_a520;
 /// Activates a sequence (`this` = manager, sequence, 0, 0, 1.0, 0.0, 0): `0047aab0`.
 /// `NiTimeController::StartAnimations` (cdecl, one word).
 /// `BSSimpleArray::AddUninitialized`-like append (`this`, address of the element): `007cb2e0`.
@@ -100,8 +91,6 @@ const RESULTS_INFO_RECT: u32 = 0x0107_1684;
 const INFO_RECT_GROWTH: u32 = 0x0106_c948;
 /// The games-won/lost format (`%i / %i` at `010714ec`).
 const GAMES_FORMAT: u32 = 0x0107_14ec;
-/// Sets an unsigned integer trait of a tile (cdecl: tile, trait, value).
-const SET_TRAIT_FROM_UNSIGNED: u32 = 0x0071_5c60;
 /// The settings of the result caption and of the four caption lines (`011d4b58` won,
 /// `011d1e6c` lost).
 const RESULT_WON_SETTING: u32 = 0x011d_4b58;
@@ -1259,9 +1248,6 @@ pub fn fn_007531e0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     }
     this
 }
-
-/// `005ae380` (`this` only): the number of entries of a card list.
-const CARD_LIST_COUNT: u32 = 0x005a_e380;
 /// `BSSimpleArray::AddUninitialized`-like append (`this`, address of the element): `007cb2e0`.
 /// Sorts a `BSSimpleArray` with `qsort` (`this`, compare function): `00729970`.
 /// The compare function the deck is sorted with.
@@ -4745,14 +4731,8 @@ const TOGGLE_TRACK_SOUND: u32 = 0x0107_1728;
 const INVALID_STACK_SOUND: u32 = 0x0107_1a84;
 const CURSOR_AWAY_HEIGHT: u32 = 0x0104_f7c4;
 const QUARTER_TURN: u32 = 0x0101_ff38;
-const MATRIX_Z_ROTATION: u32 = 0x004a_0c90;
 const CURSOR_ADD_NAME: u32 = 0x0107_1aa4;
 const CURSOR_REMOVE_NAME: u32 = 0x0107_1a78;
-
-/// The ante menu's calls: the challenger's full name (`0055d520`) and its length
-/// (`0044a670`), the child by name (`00a08b20`), the model load of a file (`00447080`), and the
-/// ante info rectangle and the challenger's bet value tile name.
-const FULL_NAME: u32 = 0x0055_d520;
 const TILE_CHILD_NAMED: u32 = 0x00a0_8b20;
 const ANTE_INFO_RECT: u32 = 0x0107_1338;
 const NPC_BET_VALUE_NAME: u32 = 0x0107_1348;
@@ -4792,7 +4772,6 @@ const HELP_EDITOR_ID: u32 = 0x0101_8dec;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const CAST_SOURCE_TYPE: u32 = 0x0118_3028;
 const CAST_TARGET_TYPE: u32 = 0x0118_6130;
-const TUTORIAL_MENU_CREATE: u32 = 0x007e_8890;
 /// `e7c` `iTutorialIndex` (Xbox PDB).
 const TUTORIAL_INDEX: u32 = 0xe7c;
 

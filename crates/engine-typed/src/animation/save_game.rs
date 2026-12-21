@@ -39,11 +39,6 @@ const LOG_LOAD_LONG_FORM: u32 = 0x0101_5588;
 const LOG_LOAD_SHORT_FORM: u32 = 0x0101_5500;
 const LOG_LOAD_LONG: u32 = 0x0101_54a0;
 const LOG_LOAD_SHORT: u32 = 0x0101_5440;
-/// The sequence lookup (`0047a520`), save size (`004efb10`), save (`004efb20`), load
-/// (`004efbc0`), base save size (`004efaa0`), save into a load buffer's length
-/// (`004efc90`), load from one (`004efd10`), destruct (`004eeb00`), begin time
-/// (`00759450`), end time (`00508100`) and the animation group's sequence (`0048f7f0`).
-const SEQUENCE_LOOKUP: u32 = 0x0047_a520;
 const DOUBLE_THREE_QUARTERS: u32 = 0x0101_de30;
 /// The actor's sub object (+0x88) and its check (slot 0x34), the process test (slot 0x100),
 /// the actor flag slot 0x22c and the form type name (slot 0x130).

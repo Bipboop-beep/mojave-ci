@@ -5,9 +5,6 @@ use super::FAMILY;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine};
-
-/// The item list of a stage (`00717e50`, `this + 4`).
-const STAGE_ITEM_LIST: u32 = 0x0071_7e50;
 /// The quest stage item's destructor fields: the log date (+0x68), the result script (+0xc) and
 /// the conditions (+4).
 const LOG_DATE: u32 = 0x68;
@@ -195,8 +192,6 @@ const SLOT_EDITOR_ID: u32 = 0x130;
 const WARNING: u32 = 0x005b_5e40;
 const MSG_REFERENCE_NOT_FOUND: u32 = 0x0104_aff0;
 const MSG_NO_REFERENCE: u32 = 0x0104_afb4;
-/// `00717e50`: the target's condition list; `00680a20`: `TESCondition::InitItem`.
-const CONDITIONS_OF: u32 = 0x0071_7e50;
 
 // Typed from 00610040
 pub fn quest_target_init_item(e: &mut Engine, this: Ptr, quest: Ptr) {

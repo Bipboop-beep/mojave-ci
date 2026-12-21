@@ -1,6 +1,6 @@
 //! Scalar deleting destructors.
 use crate::draw_f::memory::{release_after_destruction, Storage};
-use engine_core::{args, entry, AbiFn, Engine, Ptr};
+use engine_core::{entry, AbiFn, Engine, Ptr};
 
 // Typed from 0070a100
 pub fn interface_manager_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {

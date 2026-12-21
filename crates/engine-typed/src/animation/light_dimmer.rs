@@ -39,9 +39,6 @@ const SLOT_DELETE_THIS: u32 = 0x04;
 /// The interpolator's slots `0xd4` (always update) and `0x9c` (float update).
 const SLOT_ALWAYS_UPDATE: u32 = 0xd4;
 const SLOT_UPDATE_FLOAT: u32 = 0x9c;
-/// `NiGetViewerString` (`00a7d330`, cdecl) and the viewer-string array's resize
-/// (`0096ad30`) and `SetAt` (`0096ae90`).
-const VIEWER_STRINGS_GROW: u32 = 0x0096_ad30;
 const VIEWER_STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// The class's `NiRTTI` record (`011f3fa0`), its vtable and the size its destructor frees.
 const NI_LIGHT_DIMMER_CONTROLLER_RTTI: u32 = 0x011f_3fa0;

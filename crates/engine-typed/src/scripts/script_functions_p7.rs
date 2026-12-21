@@ -1,34 +1,13 @@
 use super::script_args::ScriptArgs;
-use crate::scripts::script_functions_p2::form_type;
+
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-// ---- Callees outside the unit (by exe address) -----------------------------
-
-/// `Script::ParseParameters` (Xbox PDB), `cdecl`, varargs.
-pub(crate) const PARSE_PARAMETERS: u32 = 0x005a_ccb0;
 /// RTTI type descriptor of `TESObjectREFR` (`.?AVTESObjectREFR@@`).
 pub(crate) const RTTI_TES_OBJECT_REFR: u32 = 0x0118_41cc;
 /// RTTI type descriptor of `Actor` (`.?AVActor@@`).
 pub(crate) const RTTI_ACTOR: u32 = 0x0118_46d4;
-
-/// Form type byte (`this + 4`, `movzx`).
-pub(crate) const FORM_TYPE: u32 = 0x0040_1170;
-/// `ExtraDataList::GetContainerChanges` (Xbox PDB).
-pub(crate) const GET_CONTAINER_CHANGES: u32 = 0x0041_8520;
-/// `Interface::GetPipboy` (Xbox PDB), `cdecl`, no arguments.
-pub(crate) const INTERFACE_GET_PIPBOY: u32 = 0x0070_5990;
-/// `__RTDynamicCast` (`object, 0, source type, target type, 0`).
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
-/// `Script::PutNumericIDInDouble` (Xbox PDB), `cdecl` (`address of the id,
-/// double* result`).
-const PUT_NUMERIC_ID_IN_DOUBLE: u32 = 0x005a_cc70;
-/// `this + 0x44`: the extra data list of a reference (`thiscall`).
-const EXTRA_DATA_LIST: u32 = 0x005d_43c0;
-/// `Interface::CloseConsole` (Xbox PDB).
-const CLOSE_CONSOLE: u32 = 0x0070_3da0;
 
 // ---- Globals and constants ---------------------------------------------------
 
@@ -41,71 +20,17 @@ const LIST_OWNER: u32 = 0x011c_3f2c;
 
 /// Virtual slot `0x100` of a reference: a test returning `AL`.
 const REFERENCE_TEST_SLOT: u32 = 0x100;
-/// `Interface::QueueMenuCreate` (Xbox PDB), `cdecl` (`menu, reference, 0, 0,
-/// flag, 0`).
-const QUEUE_MENU_CREATE: u32 = 0x0070_9470;
-/// `TutorialMenu::Create` (Xbox PDB), `cdecl` (`value, 0`).
-const TUTORIAL_MENU_CREATE: u32 = 0x007e_8890;
-/// `cdecl`, no arguments: always 1 (`tesscriptfunctions.cpp`).
-const ALWAYS_TRUE: u32 = 0x005d_4a40;
-
-/// Operator `new` (`size`).
-const OPERATOR_NEW: u32 = 0x0040_1000;
 /// `Character::Character` (Xbox PDB), `thiscall` on the new block.
 const CHARACTER_CONSTRUCT: u32 = 0x008d_1d30;
 /// `Creature::Creature` (Xbox PDB), `thiscall` on the new block.
 const CREATURE_CONSTRUCT: u32 = 0x008d_43a0;
-/// `TESObjectREFR::SetEncounterZone` (Xbox PDB), `thiscall` (`zone`).
-const REFERENCE_SET_ENCOUNTER_ZONE: u32 = 0x0056_7dd0;
-/// `thiscall` on an extra data list (`count`): sets the count extra
-/// (type `0x1e`), `extradatalist.cpp`.
-const EXTRA_LIST_SET_COUNT: u32 = 0x0042_1540;
-/// `thiscall` on a reference: `*(this + 0x40)`, its parent cell (the same
-/// body as [`PLAYER_GET_PARENT_CELL`]).
-const REFERENCE_PARENT_CELL: u32 = 0x008d_6f30;
-/// `TESObjectREFR::SetObjectReference` (Xbox PDB), `thiscall` (`base form`).
-const REFERENCE_SET_OBJECT_REFERENCE: u32 = 0x0057_5690;
-/// `thiscall` on `form + 0x30` (`tesactorbasedata.cpp`): a test returning
-/// `AL`.
-const ACTOR_BASE_DATA_TEST: u32 = 0x0047_cdb0;
-/// `thiscall` on `form + 0x30` (`reference`), `tesactorbasedata.cpp`.
-const ACTOR_BASE_DATA_APPLY: u32 = 0x0047_ce10;
-/// `thiscall` on a cell: bit 0 of the byte at `this + 0x24`.
-const CELL_FLAG_BIT_0: u32 = 0x0042_5fd0;
-/// `TESObjectREFR::GetWorldSpace` (Xbox PDB), `thiscall`.
-const REFERENCE_GET_WORLD_SPACE: u32 = 0x0057_5d70;
-/// `thiscall` on a reference: `this + 0x24`, the address of a field
-/// (`extradataobjects.cpp`).
-const REFERENCE_FIELD_24_ADDRESS: u32 = 0x0043_0830;
-/// `thiscall` on the data handler at [`LIST_OWNER`] (`tesdatahandler.cpp`):
-/// eight words (`word, word, word, cell, world space, new reference, 0, 0`).
-const DATA_HANDLER_FN_004698A0: u32 = 0x0046_98a0;
-/// `thiscall` (`flag`) on the new reference, `tesdatahandler.cpp`.
-const DATA_HANDLER_FN_0046A010: u32 = 0x0046_a010;
-
-/// `thiscall` on the object at [`GAME_MODE_OBJECT`] (`modelloader.cpp`): its
-/// `this + 4` address.
-const FN_0043D4D0: u32 = 0x0043_d4d0;
 /// The object [`FN_0043D4D0`] is called on.
 const GAME_MODE_OBJECT: u32 = 0x011c_3ea4;
-/// The task queue interface getter (loads global `011df1a8`); no argument.
-const TASK_QUEUE_INTERFACE: u32 = 0x0045_37b0;
 /// `cdecl` (`queue, message, three words`), `fallout/misc`: sends a message
 /// to the task queue.
 const TASK_QUEUE_SEND: u32 = 0x0087_a8b0;
 /// The message `005d9b20` sends instead of running `005d9bc0` directly.
 const TASK_MESSAGE_11DF: u32 = 0x11df;
-
-/// `Actor::AttackAlarm` (Xbox PDB), `thiscall` (`player, 0, 1`).
-const ACTOR_ATTACK_ALARM: u32 = 0x008c_0460;
-/// `thiscall` on the process lists (`fallout/ai/processlists.cpp`): the
-/// actor reference for an id (`id, flag, 1`).
-const PROCESS_LISTS_FIND: u32 = 0x0097_0b30;
-/// `ProcessLists::GetActorRefInHigh` (Xbox PDB), `thiscall` (`reference,
-/// 0`).
-const PROCESS_LISTS_GET_ACTOR_REF_IN_HIGH: u32 = 0x0097_0a20;
-/// `TESObjectREFR::GetOwner` (Xbox PDB), `thiscall`.
-const REFERENCE_GET_OWNER: u32 = 0x0056_7790;
 /// Virtual slot `0x21c` of a reference: a test returning `AL`.
 const REFERENCE_SLOT_21C: u32 = 0x21c;
 /// Virtual slot `0x33c` of the process, 13 words (`MiddleHighProcess::
@@ -120,8 +45,6 @@ const FORM_SLOT_48: u32 = 0x48;
 const REFERENCE_SLOT_1F4: u32 = 0x1f4;
 /// Virtual slot `0x228` of a new actor (`cell`).
 const ACTOR_SLOT_228: u32 = 0x228;
-/// `Character::Reset3D` (Xbox PDB), `thiscall`.
-const CHARACTER_RESET_3D: u32 = 0x008d_3fa0;
 /// The `double` 100.0 `005d9bc0` divides the percentage by.
 const HUNDRED: u32 = 0x0101_7a40;
 
@@ -138,50 +61,11 @@ const REFERENCE_LOWER_ITEM_HEALTH_SLOT: u32 = 0x3c8;
 const PROCESS_EQUIPPED_ITEM_SLOT: u32 = 0x148;
 /// Virtual slot `0xfc` of a process (`reference, x, y, z`).
 const PROCESS_SLOT_FC: u32 = 0xfc;
-
-/// `thiscall` on the base form of an actor, two words (`node, reference or
-/// 0`), `tesnpc.cpp`: selects the list node `node` of the list at
-/// `base + 0x10c`.
-const NPC_SELECT_LIST_NODE: u32 = 0x0060_b240;
-/// `BSFaceGenManager::ClearBodyTexturesFromPalette` (Xbox PDB), `cdecl`
-/// (`base form`).
-const CLEAR_BODY_TEXTURES_FROM_PALETTE: u32 = 0x0065_70e0;
-
-/// `ItemChange::GetItemHealth` (Xbox PDB), `thiscall` on an item change
-/// (`flag`): the health in `ST0`.
-const ITEM_GET_ITEM_HEALTH: u32 = 0x004b_cdb0;
-/// `ItemChange::SetItemHealth` (Xbox PDB), `thiscall` on an item change
-/// (`health float, container changes, extra data list, 1`).
-const ITEM_SET_ITEM_HEALTH: u32 = 0x004b_d030;
 /// `ItemChange::HasModEffectActive_ov2` (Xbox PDB), `thiscall` (`effect`),
 /// `AL`.
 const ITEM_HAS_MOD_EFFECT_ACTIVE: u32 = 0x004b_da70;
-/// `TESObjectWEAP::GetFormHealth` (Xbox PDB), `thiscall` on the form
-/// (`has mod effect`): its maximum health.
-const WEAPON_GET_FORM_HEALTH: u32 = 0x004b_cf00;
-/// `TESHealthForm::GetFormHealth` (Xbox PDB), `cdecl` (`form`): its maximum
-/// health.
-const HEALTH_FORM_GET_FORM_HEALTH: u32 = 0x0048_73d0;
-/// `cdecl` (`a, b`, floats): `b` when `b <= a` (or unordered), else `a`.
-const FLOAT_MIN: u32 = 0x0040_ebd0;
-
-/// `TES::GetWorldSpace` (Xbox PDB), `thiscall` on the `TES` singleton.
-const TES_GET_WORLD_SPACE: u32 = 0x004f_d3e0;
-/// `TESWorldSpace::GetTerrainManager` (Xbox PDB), `thiscall`.
-const WORLD_SPACE_GET_TERRAIN_MANAGER: u32 = 0x0058_6170;
-/// `thiscall` on the terrain manager (`distant terrain system`).
-const TERRAIN_MANAGER_FN_006FD060: u32 = 0x006f_d060;
 /// The `TES` singleton pointer.
 const TES_SINGLETON: u32 = 0x011d_ea10;
-
-/// `Actor::FadeSkins` (Xbox PDB), `thiscall` on an actor (`node, float`).
-const ACTOR_FADE_SKINS: u32 = 0x008b_d630;
-/// `thiscall` on an actor (`modelloader.cpp`): the node `005db290` hands to
-/// [`ACTOR_FADE_SKINS`].
-const ACTOR_FN_0043FCD0: u32 = 0x0043_fcd0;
-/// `thiscall` on the object at `actor + 0xac` (`bhkragdollcontroller.obj`;
-/// three flags).
-const RAGDOLL_FN_00C79D60: u32 = 0x00c7_9d60;
 /// The float `005db290` passes to [`ACTOR_FADE_SKINS`] when any flag is set
 /// (0.5 in the exe).
 const FADE_SKINS_STRENGTH: u32 = 0x0101_6248;

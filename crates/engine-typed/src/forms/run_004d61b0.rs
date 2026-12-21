@@ -33,25 +33,10 @@ const TVM_GETNEXTITEM: u32 = 0x110a;
 const TVM_SELECTITEM: u32 = 0x110b;
 const TVM_GETITEMA: u32 = 0x110c;
 const TVI_LAST: u32 = 0xffff_0002;
-
-/// `00464f30` (cdecl, two words pushed): the string the tree items show.
-const ITEM_TEXT: u32 = 0x0046_4f30;
-/// `00401000` (cdecl): the game's `operator new`.
-const OPERATOR_NEW: u32 = 0x0040_1000;
-/// `00658930` (thiscall): the number of strings in a string list.
-const STRING_COUNT: u32 = 0x0065_8930;
 /// `005e03d0` (thiscall): empties a string list.
 const STRING_CLEAR: u32 = 0x005e_03d0;
-/// `004add50` (cdecl: destination, source, count): copies a name.
-const COPY_NAME: u32 = 0x004a_dd50;
-/// `00653270` (cdecl: type record, object): the object when it is of that type, else null.
-const IS_KIND_OF: u32 = 0x0065_3270;
-/// `0057cbe0` (thiscall, `RET 4`): steps a list position, returns the node it passed.
-const LIST_NEXT: u32 = 0x0057_cbe0;
 /// `00406d00` (cdecl, variable): `sprintf_s`.
 const SPRINTF_S: u32 = 0x0040_6d00;
-/// `00406d50` (cdecl: destination, size, source): appends a string.
-const STRCAT_S: u32 = 0x0040_6d50;
 /// The window procedure's callback (a function pointer the tree's user installs).
 const TREE_CALLBACK: u32 = 0x011c_6f18;
 /// The two words the tree window clears on close and shifts when it lists a controller

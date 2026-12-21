@@ -79,11 +79,6 @@ const OBJECT_LINK_OBJECT: u32 = 0x00a8_9af0;
 const STREAM_INPUT: u32 = 0x24c;
 const STREAM_POSITION: u32 = 0x04;
 const STREAM_READ: u32 = 0x08;
-/// The names array's `SetSize` (`0096ad30`) and `SetAt` (`0096ae90`, (index, address of the
-/// element)); the controllers array's `SetSize` (`00a47770`), its element getter (`00a47540`,
-/// `thiscall`, (address of the result pointer, index); answers the element's address) and
-/// its `delete[]` of the pointers (`00a47600`, `cdecl`).
-const NAMES_SET_SIZE: u32 = 0x0096_ad30;
 const NAMES_SET_AT: u32 = 0x0096_ae90;
 const CONTROLLERS_SET_SIZE: u32 = 0x00a4_7770;
 /// `DeleteThis`, the virtual slot a released object's last reference calls.

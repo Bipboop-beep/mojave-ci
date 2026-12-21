@@ -91,7 +91,6 @@ const AUDIO_GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
 /// `Interface::IsTopMenuID` (`00702450`, `cdecl`, one word) and
 /// `InterfaceManager::PlayMenuSound` (`00717280`, `cdecl`, one word).
 const IS_TOP_MENU_ID: u32 = 0x0070_2450;
-const PLAY_MENU_SOUND: u32 = 0x0071_7280;
 /// The object at `011ddf38` and its test (`0042ce10`, `thiscall`, a byte), and
 /// `ProcessLists::Update3DAfterResting` (`00975d10`) on the process lists (`011e0e80`).
 const FLAGGED_OBJECT: u32 = 0x011d_df38;
@@ -108,11 +107,6 @@ const TYPE_TESTOPIC: u32 = 0x0118_4720;
 const DO_USE_STIM: u32 = 0x0075_6490;
 /// The bounded formatter (`00406d00`, `cdecl`: buffer, size, format, ...).
 const FORMAT_STRING: u32 = 0x0040_6d00;
-/// `TESTopic::GetMatchingInfo` (`0061a720`, two words), `TESTopicInfo::GetResultScript`
-/// (`0061eb60`, one word), `00500940` (the script's data), the companion's extra list
-/// (`005d43c0`), `ExtraDataList::GetScriptLocals` (`00418830`) and `Script::Run`
-/// (`005ac1e0`, four words).
-const INFO_GET_RESULT_SCRIPT: u32 = 0x0061_eb60;
 const SCRIPT_RUN: u32 = 0x005a_c1e0;
 const DIALOGUE_ITEM_GET_CURRENT_RESPONSE: u32 = 0x0083_c820;
 const ACTOR_SPEECH_HANDLE: u32 = 0x0093_3150;
@@ -1582,11 +1576,6 @@ pub fn companion_wheel_menu_display_companion_wheel_subtitle(
 /// `VATS::QuitVATSPlayback` (`009c8950`, two words, on `011f2250`) and
 /// `Interface::QueueMenuCreate` (`00709470`, `cdecl`, six words).
 const VATS: u32 = 0x011f_2250;
-const VATS_QUIT_PLAYBACK: u32 = 0x009c_8950;
-/// The item's `0084e3a0` object and its `00619df0` (a byte), `DialogueItem::NextResponse`
-/// (`0083c7e0`), the speaker's `0057b7c0` (three words) and the item's deleting destructor
-/// (`005c90d0`, one word).
-const REFERENCE_NAME: u32 = 0x0055_d520;
 const SPRINTF: u32 = 0x00ec_623a;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const MESSAGE_SETTING: u32 = 0x011c_f594;

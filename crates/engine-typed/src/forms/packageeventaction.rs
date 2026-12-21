@@ -13,58 +13,10 @@ layout! {
         0x08 pTopic: u32,
     }
 }
-
-/// `00401000` (cdecl: size): allocates.
-const ALLOCATE: u32 = 0x0040_1000;
-/// `Script::Script` (Xbox PDB name of `005aa0f0`; `ECX` = memory).
-const SCRIPT_CONSTRUCT: u32 = 0x005a_a0f0;
 /// The size of a `Script` (0x54).
 const SCRIPT_SIZE: u32 = 0x54;
-/// `TESFile::GetTESChunk` (Xbox PDB name of `004726b0`; `ECX` = file).
-const GET_TES_CHUNK: u32 = 0x0047_26b0;
-/// `004726f0` (`ECX` = file): moves to the next chunk.
-const NEXT_CHUNK: u32 = 0x0047_26f0;
-/// `TESFile::GetChunkData` (Xbox PDB name of `004727f0`; `ECX` = file, the
-/// address of a word).
-const GET_CHUNK_WORD: u32 = 0x0047_27f0;
-/// `TESFile::GetChunkData` (Xbox PDB overload `_ov3`, `00472890`; `ECX` =
-/// file; buffer, size).
-const GET_CHUNK_DATA: u32 = 0x0047_2890;
-/// `00401660` (`ECX` = file): the current chunk's size.
-const CHUNK_SIZE: u32 = 0x0040_1660;
-/// `00401680` (`ECX` = file): whether the data read needs its byte order
-/// swapped.
-const FILE_NEEDS_SWAP: u32 = 0x0040_1680;
-/// `00403d30` (cdecl: destination, byte, count): fills memory.
-const FILL_MEMORY: u32 = 0x0040_3d30;
-/// `BSSimpleList<SCRIPT_REFERENCED_OBJECT_P>::AddTail` (Xbox PDB name of
-/// `00500910`; `ECX` = memory): constructs a referenced-object entry there.
-const REFERENCED_OBJECT_CONSTRUCT: u32 = 0x0050_0910;
-/// `005d43c0` (`ECX` = script): its referenced-object list.
-const SCRIPT_REFERENCED_OBJECTS: u32 = 0x005d_43c0;
-/// `005d43e0` (`ECX` = script): its variable list.
-const SCRIPT_VARIABLES: u32 = 0x005d_43e0;
-/// `00905820` (`ECX` = list, the address of the entry; `RET 4`): appends.
-const LIST_APPEND: u32 = 0x0090_5820;
-/// `005e28b0` (`ECX` = memory): constructs a 0x20-byte script variable.
-const VARIABLE_CONSTRUCT: u32 = 0x005e_28b0;
-/// `ScriptVariable::Load` (Xbox PDB name of `005e2a20`; `ECX` = variable,
-/// the file; `RET 4`).
-const VARIABLE_LOAD: u32 = 0x005e_2a20;
 /// The variable being loaded (`011d66ac`, a pointer global).
 const CURRENT_VARIABLE: u32 = 0x011d_66ac;
-/// `004037f0` (`ECX` = string; characters, a word; `RET 8`): sets the
-/// string.
-const STRING_SET: u32 = 0x0040_37f0;
-/// `00500940` (`ECX` = script): its script data header.
-const SCRIPT_HEADER: u32 = 0x0050_0940;
-/// `00414220` (`ECX` = header): its byte swap.
-const HEADER_SWAP: u32 = 0x0041_4220;
-/// `Script::SetCompileData` (Xbox PDB name of `005aae70`; `ECX` = script;
-/// size, data; `RET 8`).
-const SET_COMPILE_DATA: u32 = 0x005a_ae70;
-/// `00484ab0` (`ECX` = form, a word; `RET 4`).
-const FORM_SET_484AB0: u32 = 0x0048_4ab0;
 /// The chunk tags.
 const CHUNK_SCRO: u32 = 0x4f52_4353;
 const CHUNK_INAM: u32 = 0x4d41_4e49;
@@ -76,15 +28,6 @@ const CHUNK_SCVR: u32 = 0x5256_4353;
 const CHUNK_SCRV: u32 = 0x5652_4353;
 /// The most a variable name (`SCVR` without `SLSD`) is read (0x200 bytes).
 const NAME_MAXIMUM: u32 = 0x200;
-/// `TESForm::GetFile` (Xbox PDB name of `00484e60`; `ECX` = form, an index).
-const GET_FILE: u32 = 0x0048_4e60;
-/// `TESForm::AddCompileIndex` (Xbox PDB name of `00485d50`; cdecl: address
-/// of a form id, file).
-const ADD_COMPILE_INDEX: u32 = 0x0048_5d50;
-/// `004839c0` (cdecl: form id): the form with that id.
-const LOOKUP_FORM: u32 = 0x0048_39c0;
-/// `__RTDynamicCast` (`00ec43fb`, cdecl, five words).
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// The `TESForm` type descriptor (`01183028`).
 const TYPE_TES_FORM: u32 = 0x0118_3028;
 /// The `TESIdleForm` type descriptor (`01186a18`).
@@ -104,18 +47,6 @@ const FORMAT_NO_TOPIC: u32 = 0x0106_8b58;
 /// `"MASTERFILE: Errors were encountered during InitItem for result script
 /// on eventaction for package '%s' (%08X)..."` (`01068ac0`).
 const FORMAT_SCRIPT_ERRORS: u32 = 0x0106_8ac0;
-/// `0046e8a0` (no arguments): the count of warnings so far.
-const WARNING_COUNT: u32 = 0x0046_e8a0;
-/// `MessageHandler::IncDisableWarningCount` (Xbox PDB name of `0043b2b0`;
-/// cdecl, a word).
-const DISABLE_WARNINGS: u32 = 0x0043_b2b0;
-/// `004fffe0` (cdecl, a word): sets the count of warnings.
-const SET_WARNING_COUNT: u32 = 0x004f_ffe0;
-/// `TESForm::SetTemporary` (Xbox PDB name of `00484490`; `ECX` = form).
-const SET_TEMPORARY: u32 = 0x0048_4490;
-/// `Script::InitItem` (Xbox PDB name of `005ab400`; `ECX` = script, the
-/// owner; `RET 4`).
-const SCRIPT_INIT_ITEM: u32 = 0x005a_b400;
 
 /// `_alloca_probe_16`: a stack buffer of `size` rounded up to 16 bytes.
 fn alloca_size(size: u32) -> u32 {

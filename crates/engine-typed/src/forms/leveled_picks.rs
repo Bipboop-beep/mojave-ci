@@ -6,10 +6,6 @@ use engine_core::{args, entry, layout, typed_call, AbiFn};
 /// chunk gives its extra (one per class: `TESLevCreature`, `TESLevItem`).
 const LAST_LEV_CREATURE_OBJECT: u32 = 0x011c_8eec;
 const LAST_LEV_ITEM_OBJECT: u32 = 0x011c_8f1c;
-/// `TESModel::LoadModelChunk` (`004892d0`, `cdecl`: the model, the file).
-const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
-/// `TESModelTextureSwap::UnpackTextureSwapChunkData` (`0048a7b0`, `RET 0xc`).
-const UNPACK_TEXTURE_SWAP: u32 = 0x0048_a7b0;
 /// The form vtable slots (byte offsets) the loads call: `0x134` with the
 /// editor id read, `0xe0` with the file for `OBND`.
 const SET_EDITOR_ID_SLOT: u32 = 0x134;
@@ -415,9 +411,6 @@ pub fn fn_0050b560(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
 /// The `LEVELED_OBJECT` the last `LVLO` chunk of a type-0x4C record added (`011c8f98`), which
 /// a following `COED` chunk gives its extra.
 const LAST_TYPE_4C_OBJECT: u32 = 0x011c_8f98;
-/// The list walk: `00717e50` (the leveled list's first node), `006815c0` (the node, whose
-/// word +0 is its entry) and `00726070` (the next node).
-const LIST_HEAD: u32 = 0x0071_7e50;
 
 /// A new form list (`operator new(8)`, `0096a2d0`), or null when the allocation fails.
 fn new_form_list(e: &mut Engine) -> u32 {

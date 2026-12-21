@@ -75,7 +75,6 @@ const BINARY_STREAM_WRITE: u32 = 0xc;
 /// `NiGetViewerString` (`00a7d330`), `NiGetViewerString_ov8` (`00a7d510`) and the
 /// viewer-string array's grow (`0096ad30`) and store (`0096ae90`).
 const NI_GET_VIEWER_STRING_VALUE: u32 = 0x00a7_d510;
-const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// The class's `NiRTTI` record (`011f3fe4`, its first word the name pointer) and the labels
 /// `"m_kTransCPHandle"` (`010996bc`), `"m_kRotCPHandle"` (`010996ac`) and `"m_kScaleCPHandle"`

@@ -22,9 +22,6 @@ use super::FAMILY;
 /// Velocity setters/getters of the Havok object and of the body wrapper.
 const SET_LINEAR_VELOCITY_OBJECT: u32 = 0x0056_16d0;
 const SET_ANGULAR_VELOCITY_OBJECT: u32 = 0x0056_1800;
-/// The body's rotation as a quaternion (`00560c20`), translation (`00560bc0`), the quaternion
-/// to matrix conversion (`004f0180`) and `NiQuaternion::FromRotation` (`00a6df40`).
-const BODY_GET_TRANSLATION: u32 = 0x0056_0bc0;
 const BODY_RTTI: u32 = 0x0126_81c0;
 /// The recursive lock (`01267b80`) and its acquire (`0040fbf0`).
 const LOCK: u32 = 0x0126_7b80;

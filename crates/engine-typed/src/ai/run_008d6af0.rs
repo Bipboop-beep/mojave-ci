@@ -1,29 +1,9 @@
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-/// The `NiPointer` assignment (`0066b0d0`, `thiscall (pointer, object)`),
-/// the `NiPointer` destructor (`0045cec0`, `thiscall`), the pointer getter
-/// (`00559450`, `thiscall`, answers the word at `this`) and the member
-/// destructor of +8 (`00872f30`, `thiscall`).
-const POINTER_ASSIGN: u32 = 0x0066_b0d0;
-/// `operator new` (`00aa13e0`, `cdecl (size)`) and the constructors of
-/// the three objects `008d6bb0` makes: `BSMultiBoundSphere` (`00c4fb10`),
-/// `BSMultiBound` (`00c35e00`) and `BSMultiBoundNode` (`00c46970`), all
-/// `thiscall`.
-const OPERATOR_NEW: u32 = 0x00aa_13e0;
 const MULTI_BOUND_SPHERE_CONSTRUCTOR: u32 = 0x00c4_fb10;
 const MULTI_BOUND_CONSTRUCTOR: u32 = 0x00c3_5e00;
 const MULTI_BOUND_NODE_CONSTRUCTOR: u32 = 0x00c4_6970;
-/// The member at +8's two setters (`0041fd00` and `00a694a0`, `thiscall
-/// (member, value)`), the value read from the object (`0045bbe0`,
-/// `thiscall`), and the two links between the new objects (`004addc0` and
-/// `00439920`, `thiscall (object, other)`).
-const FIRST_SETTER: u32 = 0x0041_fd00;
-const OBJECT_VALUE: u32 = 0x0045_bbe0;
-const SECOND_SETTER: u32 = 0x00a6_94a0;
-const LINK_SHAPE: u32 = 0x004a_ddc0;
-const LINK_BOUND: u32 = 0x0043_9920;
 /// The three `NiPointer`s: the sphere (+0xA0), the bound (+0x9C) and the
 /// node (+0x98).
 const SPHERE: u32 = 0xa0;

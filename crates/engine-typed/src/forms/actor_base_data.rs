@@ -42,7 +42,6 @@ use engine_core::{args, typed_call, Engine, Ptr};
 
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
-const FLOATS_NEAR: u32 = 0x0040_eb10;
 /// The game's printf-style log (YUP and xNVSE may replace it).
 const MESSAGE_LOG: u32 = 0x005b_5e40;
 const EXTRA_LIST_CLEAR_A: u32 = 0x0041_aeb0;
@@ -50,7 +49,6 @@ const EXTRA_LIST_CLEAR_B: u32 = 0x0041_af50;
 const TES_CONTAINER_SIZE: u32 = 0x0c;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const ATEXIT: u32 = 0x00ec_658f;
-const LIST_COUNT_ITEMS: u32 = 0x005a_e380;
 const SAVE_LOAD_GAME_GLOBAL: u32 = 0x011d_e45c;
 const SAVE_DEBUG_SWITCH: u32 = 0x011d_e4e8;
 const SOURCE_FILE_PATH: u32 = 0x0101_b210;

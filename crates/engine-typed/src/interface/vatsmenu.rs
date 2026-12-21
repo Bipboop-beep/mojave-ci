@@ -155,180 +155,14 @@ const SETTING_UNARMED_TWO: u32 = 0x011d_46d8;
 /// `BGSEntryPoint::HandleEntryPoint` (engine map), cdecl, variable
 /// arguments (entry point, actor, ...).
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
-/// thiscall on a setting: the address of its value (`+4`, or a zeroed
-/// word at `01202800` for none).
-const SETTING_VALUE_ADDRESS: u32 = 0x0040_3e20;
-/// thiscall on a setting: the word at `+4` (its string), 0 for none.
-const SETTING_STRING: u32 = 0x0040_3df0;
-/// thiscall on a form: the word at `+0x368` (through `00559450`).
-const FORM_WORD_368: u32 = 0x0052_2be0;
-/// thiscall on a tile: (trait id, string, 1): sets a string trait.
-const TILE_SET_STRING: u32 = 0x00a0_1350;
-/// thiscall on a tile: (trait id, integer): sets a trait to the integer as
-/// a float (through `00a012d0`).
-const TILE_SET_INT: u32 = 0x0070_0320;
-/// thiscall on a form: the word at `+0x15c` (the engine map's name,
-/// `MiddleHighProcess::GetLastBoundWeapon`, is a folded body).
-const WORD_AT_15C: u32 = 0x008d_85e0;
-/// thiscall on a form: the float at `+0x378` in ST0 (folded body named
-/// `HighProcess::GetPackageEndTimerValue` in the engine map).
-const FLOAT_AT_378: u32 = 0x008d_9140;
-/// thiscall on a reference: whether the word `004f8960` answers is 3.
-const STATE_IS_THREE: u32 = 0x0043_7bd0;
-/// cdecl (tile, path): the tile a path names from it.
-const TILE_FROM_PATH: u32 = 0x00a0_8b20;
-
-/// thiscall on a menu: the word at `+0x24` (the folded body the engine map
-/// names `D3DTexture_LockRect`).
-const MENU_FADE_STATE: u32 = 0x0059_bb30;
-/// `BSAudio::QInstance` (engine map).
-const AUDIO_INSTANCE: u32 = 0x0045_3a70;
-/// `Tile::GetMenuByClass` (engine map), cdecl (class): the menu tile.
-const GET_MENU_BY_CLASS: u32 = 0x00a0_9030;
-/// `VATS::SetMode` (engine map): (mode, 0).
-const VATS_SET_MODE: u32 = 0x009c_6c30;
-/// `VATS::GetCount` (engine map).
-const VATS_GET_COUNT: u32 = 0x005a_e380;
-/// thiscall on the VATS object: (command): queues a `VATS_COMMAND`.
-const VATS_QUEUE_COMMAND: u32 = 0x009c_71a0;
-/// thiscall on a `VATS_COMMAND` block: constructs it (through `009ca500`),
-/// returns it.
-const VATS_COMMAND_CONSTRUCT: u32 = 0x009c_a4a0;
-/// thiscall on a `BSSimpleList`: removes every node.
-const LIST_CLEAR: u32 = 0x0047_0470;
-/// returns an object (`004b7210`).
-const OBJECT_004B7210: u32 = 0x004b_7210;
 /// thiscall on `004b7210`'s object.
 const UPDATE_0070BC20: u32 = 0x0070_bc20;
-/// `BSAudio::EndAllSoundsOfType` (engine map): (type).
-const END_ALL_SOUNDS_OF_TYPE: u32 = 0x00ad_8780;
-/// thiscall: whether bit 2 of the word at `+0x244` is set.
-const FLAG_244_BIT_2: u32 = 0x0042_ce10;
-/// `BSAudioManager::QInstance` (engine map).
-const AUDIO_MANAGER_INSTANCE: u32 = 0x00ad_9060;
 /// `BSAudioManager::GetSoundHandleByName` (engine map): (out, name, flags).
 const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ae_5680;
 /// `BSAudio::GetSoundHandleByName` (engine map): (out, name, flags).
 const GET_SOUND_HANDLE_BY_NAME_ON_AUDIO: u32 = 0x00ad_7550;
-/// constructor of a `BSSoundHandle` (0xC bytes): id -1, flags cleared.
-const SOUND_HANDLE_CONSTRUCT: u32 = 0x0041_a250;
-/// `BSSoundHandle` assignment: (source).
-const SOUND_HANDLE_ASSIGN: u32 = 0x0041_8900;
-/// an empty member function (the sound handle's destructor).
-const EMPTY_MEMBER: u32 = 0x0048_3710;
-/// `BSSoundHandle::Play` (engine map): (flag).
-const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
-/// `Menu::StartFadeOut` (engine map).
-const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
-/// `BGSDefaultObjectManager::GetDefaultObject` (engine map), cdecl (index).
-const GET_DEFAULT_OBJECT: u32 = 0x0058_db10;
-/// `Actor::IsInFaction` (engine map): (faction).
-const ACTOR_IS_IN_FACTION: u32 = 0x008b_8e90;
-/// `Actor::GetEssential` (engine map).
-const ACTOR_GET_ESSENTIAL: u32 = 0x0087_f3d0;
-/// `RandomFloat` (engine map), cdecl (low, high) as float bits; ST0.
-const RANDOM_FLOAT: u32 = 0x0047_6b70;
-/// the allocator, cdecl (size).
-const ALLOCATE: u32 = 0x0040_1000;
-/// returns an object (`00705910`, through `004b7210`) or 0.
-const OBJECT_00705910: u32 = 0x0070_5910;
-/// thiscall on `00705910`'s object: three words.
-const SET_00800AC0: u32 = 0x0080_0ac0;
-/// thiscall on `00705910`'s object: one word.
-const SET_00800D10: u32 = 0x0080_0d10;
-/// thiscall on `00705910`'s object.
-const UPDATE_00800ED0: u32 = 0x0080_0ed0;
-/// thiscall on a form: a check (`006450c0`).
-const CHECK_006450C0: u32 = 0x0064_50c0;
-/// `Interface::IsTopMenuID` (engine map), cdecl (menu id).
-const IS_TOP_MENU_ID: u32 = 0x0070_2450;
-/// `Interface::IsConsoleVisible` (engine map).
-const IS_CONSOLE_VISIBLE: u32 = 0x0070_3d50;
-/// `Interface::CloseVATSMenu` (engine map).
-const CLOSE_VATS_MENU: u32 = 0x0070_5780;
-/// `Tile::RemoveFadeControl` (engine map): (flags).
-const REMOVE_FADE_CONTROL: u32 = 0x00a0_7dc0;
-/// `Tile::IsVisible` (engine map).
-const TILE_IS_VISIBLE: u32 = 0x00a0_40a0;
-/// `Tile::AddUserTrait` (engine map), cdecl (name, id): the trait id.
-const ADD_USER_TRAIT: u32 = 0x00a0_0940;
-/// thiscall on a list head: the address of the first node's data (`*this
-/// + 8`).
-const FIRST_CHILD_DATA: u32 = 0x0073_ac90;
-/// `VATSMenu::BuildMetersForTarget` (engine map; this unit, not translated
-/// yet): (target).
-const BUILD_METERS_FOR_TARGET: u32 = 0x007f_6e50;
-/// thiscall on the menu: a check of this unit not translated yet
-/// (`007f6af0`).
-const VATS_MENU_007F6AF0: u32 = 0x007f_6af0;
-/// thiscall on the holder at `011dea0c`: the controls object.
-const CONTROLS: u32 = 0x0087_7720;
-/// thiscall on the controls: (0, axis): an axis value.
-const AXIS_VALUE: u32 = 0x00a2_3390;
-/// thiscall on the controls: (control): a packed key word.
-const CONTROL_KEY: u32 = 0x00a2_4f10;
-/// thiscall on the controls: (control, state).
-const CONTROL_STATE: u32 = 0x00a2_4660;
-/// thiscall on the controls: (control, state).
-const CONTROL_PRESSED: u32 = 0x00a2_4180;
-/// thiscall on the controls: (button, state).
-const BUTTON_STATE: u32 = 0x00a2_3a50;
-/// `InterfaceManager::CheckMenuButton` (engine map), cdecl (button, 1).
-const CHECK_MENU_BUTTON: u32 = 0x0071_7a40;
-/// whether the gamepad interface is in use (`004b71d0`).
-const GAMEPAD_IN_USE: u32 = 0x004b_71d0;
-/// a check (`00709d40`).
-const OBJECT_00709D40: u32 = 0x0070_9d40;
-/// thiscall on the timer object: the word at `+0x14` (milliseconds).
-const TIMER_MILLISECONDS: u32 = 0x0082_5c00;
-/// thiscall on the timer object: the float at `+0xC` in ST0.
-const TIMER_FLOAT_C: u32 = 0x0084_d030;
-/// cdecl (value): the absolute value.
-const ABS: u32 = 0x00ec_7d40;
-/// cdecl (a, b): the larger integer (`b` unless `a` is above it).
-const INT_MAX: u32 = 0x0064_7b70;
-/// cdecl (a, b): `b` when `a <= b`, else `a`, as floats; ST0.
-const FLOAT_MAX: u32 = 0x0040_4010;
-/// `_ftol2`: truncates ST0 (passed as an `f64`).
-const FTOL: u32 = 0x00ec_62c0;
 /// `sprintf` (engine map), cdecl, variable arguments.
 const SPRINTF: u32 = 0x00ec_623a;
-/// `HUDMainMenu::UpdateMeter_ov2` (engine map), cdecl (meter, ghost,
-/// ghost value, value, two flags).
-const HUD_UPDATE_METER_GHOST: u32 = 0x0077_4b00;
-/// `HUDMainMenu::UpdateMeter` (engine map), cdecl (meter, value, 0, 0, 0).
-const HUD_UPDATE_METER: u32 = 0x0077_48b0;
-/// `HUDMainMenu::UpdateCompass` (engine map), cdecl (four tiles).
-const HUD_UPDATE_COMPASS: u32 = 0x0077_9070;
-/// thiscall on the HUD menu: (text, 2, 0, 0, time, 0): shows a message.
-const HUD_SHOW_MESSAGE: u32 = 0x0077_5380;
-/// thiscall on a reference: its full name (through `00891170` and
-/// `TESFullName::GetFullName`).
-const REFERENCE_NAME: u32 = 0x0055_d520;
-/// cdecl (player, reference): a float (printed after
-/// `sInventoryDamageThreshold`).
-const DAMAGE_THRESHOLD: u32 = 0x0077_00f0;
-/// `PlayerCharacter::IsActorPerceived` (engine map): (actor): an entry
-/// whose `+4` byte is tested.
-const IS_ACTOR_PERCEIVED: u32 = 0x0096_7090;
-/// thiscall on the player: (frame float, 0, 0, 0).
-const PLAYER_UPDATE_945B0: u32 = 0x0094_45b0;
-/// thiscall on the player: (frame float).
-const CHARACTER_UPDATE_8D3550: u32 = 0x008d_3550;
-/// `Actor::UpdateAnimationMovement` (engine map): (value, float).
-const UPDATE_ANIMATION_MOVEMENT: u32 = 0x0088_85e0;
-/// `PlayerCharacter::UpdateCamera` (engine map): (0, 0).
-const UPDATE_CAMERA: u32 = 0x0094_ae40;
-/// `PlayerCharacter::UpdateFirstPersonZoom` (engine map).
-const UPDATE_FIRST_PERSON_ZOOM: u32 = 0x0095_0290;
-/// `PlayerCharacter::UpdateAutoAimActor` (engine map).
-const UPDATE_AUTO_AIM_ACTOR: u32 = 0x0096_4260;
-/// `PlayerCharacter::IsGodMode` (engine map).
-const IS_GOD_MODE: u32 = 0x0095_26b0;
-/// thiscall on `004b7210`'s object (`00747d00`, result not used).
-const OBJECT_00747D00: u32 = 0x0074_7d00;
-/// thiscall on `004b7210`'s object (`0073b020`, result not used).
-const OBJECT_0073B020: u32 = 0x0073_b020;
 /// `InterfaceManager::GetScreenWidth` (engine map): ST0.
 const SCREEN_WIDTH: u32 = 0x0071_5d40;
 /// an `InterfaceManager` size in ST0 (`00715da0`).
@@ -340,93 +174,11 @@ const SIZE_00717820: u32 = 0x0071_7820;
 /// `TESObjectWEAP::GetCurrentAmmo` (engine
 /// map): (actor).
 const GET_CURRENT_AMMO: u32 = 0x0052_5980;
-/// `TESObjectWEAP::GetFormClipRounds` (engine map): (0).
-const GET_FORM_CLIP_ROUNDS: u32 = 0x004f_e160;
-/// thiscall on a weapon: the byte at `+0x102`.
-const WEAPON_102_524B60: u32 = 0x0052_4b60;
-/// thiscall on a weapon: the signed byte at `+0xF4` (its kind).
-const WEAPON_KIND: u32 = 0x0044_6390;
-/// `BGSAmmoForm::IsRockItLauncher` (engine map), on the weapon's `+0xA4`.
-const IS_ROCK_IT_LAUNCHER: u32 = 0x0047_4a80;
-/// `ActionPoints::GetAttackAction` (engine map), cdecl (weapon kind).
-const GET_ATTACK_ACTION: u32 = 0x0066_dba0;
 /// `ActionPoints::GetWeaponAttackActionPoints` (engine map), cdecl (weapon,
 /// 1, 0): ST0.
 const GET_WEAPON_ATTACK_ACTION_POINTS: u32 = 0x0066_dce0;
 /// cdecl (action, 1, float, 0): an action point cost in ST0.
 const ACTION_POINTS_COST: u32 = 0x0066_dca0;
-/// `VATS::IsMeleeCommand` (engine map): (command).
-const VATS_IS_MELEE_COMMAND: u32 = 0x009c_9f60;
-/// thiscall on a reference: a form (through `BGSSaveFormBuffer::GetForm`,
-/// engine map name of a folded body).
-const BASE_FORM_OF: u32 = 0x0041_81e0;
-/// `BGSBodyPartData::GetBodyPart_ov2` (engine map): (index).
-const GET_BODY_PART: u32 = 0x005e_5130;
-/// thiscall on body part data: its part array (15 words).
-const BODY_PART_ARRAY: u32 = 0x006a_9540;
-/// thiscall on a body part: the byte at `+0x63`.
-const BODY_PART_VALUE: u32 = 0x005e_5190;
-/// thiscall on an integer setting: the address of its value.
-const SETTING_INT_ADDRESS: u32 = 0x0043_d4d0;
-/// thiscall on a bool setting: the address of its value.
-const SETTING_BOOL_ADDRESS: u32 = 0x0040_8d60;
-/// cdecl (chance as float bits): the roll's result in `AL`.
-const ROLL_CHANCE: u32 = 0x004d_ff00;
-
-/// thiscall on `004b7210`'s object: the mouse wheel value.
-const WHEEL_VALUE: u32 = 0x0070_ec70;
-/// thiscall on the VATS object: a word (`005d8710`).
-const VATS_005D8710: u32 = 0x005d_8710;
-/// thiscall on the VATS object: (reference) (`009c9ae0`).
-const VATS_009C9AE0: u32 = 0x009c_9ae0;
-/// thiscall on the VATS object: its last command, or 0.
-const VATS_LAST_COMMAND: u32 = 0x009c_71f0;
-/// thiscall on the VATS object: (action out, flag out): drops the last
-/// command.
-const VATS_REMOVE_LAST_COMMAND: u32 = 0x009c_88a0;
-/// `ListBox<unsigned_int>::GetLastItem` (engine map; this unit, not
-/// translated yet).
-const LIST_BOX_GET_LAST_ITEM: u32 = 0x007f_6fb0;
-/// `ListBox<unsigned_int>::AddItem` (engine map; this unit, not translated
-/// yet): (id, 0, 0, 0): the item's tile.
-const LIST_BOX_ADD_ITEM: u32 = 0x007f_6fe0;
-/// thiscall on the list box (this unit, not translated yet): (index, 0).
-const LIST_BOX_007F7280: u32 = 0x007f_7280;
-/// thiscall on a list: its count (`VATS::GetCount` on it).
-const LIST_COUNT: u32 = 0x0072_6c40;
-/// `Tile::GetString` (engine map): (trait id).
-const TILE_GET_STRING: u32 = 0x00a0_11f0;
-/// cdecl (action): the action's name.
-const ACTION_NAME: u32 = 0x0066_ddc0;
-/// `ActionPoints::IsAttackAction` (engine map), cdecl (action).
-const IS_ATTACK_ACTION: u32 = 0x0066_dde0;
-/// cdecl (a, b): `strcmp`.
-const STRCMP: u32 = 0x0040_8b20;
-/// cdecl (buffer, size, text): `strcpy_s`.
-const STRCPY_S: u32 = 0x0040_6d30;
-/// cdecl (buffer, size, text): `strcat_s`.
-const STRCAT_S: u32 = 0x0040_6d50;
-/// thiscall on a body part: its name, or 0.
-const BODY_PART_NAME: u32 = 0x0068_38b0;
-/// thiscall on an entry: an object (`00413f40`).
-const ENTRY_OBJECT_413F40: u32 = 0x0041_3f40;
-/// thiscall on that object: a check (`0043b1b0`).
-const OBJECT_CHECK_43B1B0: u32 = 0x0043_b1b0;
-
-/// `HUDMainMenu::HeadingBetweenLocations` (engine map), cdecl (from, to):
-/// ST0.
-const HEADING_BETWEEN_LOCATIONS: u32 = 0x0077_2840;
-/// cdecl (value as float bits): its absolute value as a float (`00408860`,
-/// `_fabs`); ST0.
-const FLOAT_ABS: u32 = 0x0040_8840;
-/// returns the object at `011deb7c` (through `00559450`).
-const CAMERA_HOLDER: u32 = 0x0045_c670;
-/// thiscall: the word at `+0` (the folded body the engine map names
-/// `BSFaceGenNiNode::GetAnimationData`): the camera.
-const CAMERA_OF: u32 = 0x0066_29f0;
-/// `NiCamera::WorldPtToScreenPt` (engine map): (point, x out, y out,
-/// epsilon).
-const WORLD_PT_TO_SCREEN_PT: u32 = 0x00a6_fc50;
 /// the double `57.2957763671875` (degrees per radian) at `0102f248`.
 const DOUBLE_DEGREES: u32 = 0x0102_f248;
 /// the double 180.0 at `0104ed58`.
@@ -437,19 +189,6 @@ const DOUBLE_360: u32 = 0x0103_c348;
 const DOUBLE_ONE: u32 = 0x0101_2070;
 /// the float epsilon passed to `WorldPtToScreenPt` (`010718c0`).
 const SCREEN_EPSILON: u32 = 0x0107_18c0;
-
-/// thiscall on a tile: (trait id): the trait's float in ST0.
-const GET_FLOAT_TRAIT: u32 = 0x00a0_11b0;
-/// thiscall on a tile: (trait id, float, 1): sets a float trait.
-const SET_FLOAT_TRAIT: u32 = 0x00a0_12d0;
-/// `Tile::AddFadeControl` (engine map): (trait id, from, to, time, flag).
-const ADD_FADE_CONTROL: u32 = 0x00a0_7c60;
-/// `Tile::GetFadeEndFor` (engine map): (trait id): ST0.
-const GET_FADE_END_FOR: u32 = 0x00a0_7f30;
-/// `Tile::GetFadeFinished` (engine map): (trait id).
-const GET_FADE_FINISHED: u32 = 0x00a0_7fc0;
-/// `Tile::GetFadeType` (engine map): (trait id).
-const GET_FADE_TYPE: u32 = 0x00a0_8070;
 
 /// the guard bits of `UpdateChanceToHit`'s function-local statics.
 const STATIC_TRAIT_GUARD: u32 = 0x011d_b1ac;
@@ -465,8 +204,6 @@ const STATIC_BRIGHTNESS_TRAIT_2: u32 = 0x011d_b19c;
 const FLAG_011DB0CE: u32 = 0x011d_b0ce;
 /// the timer's milliseconds when the recalculation mode started.
 const RECALCULATION_TIME: u32 = 0x011d_b0dc;
-/// The scan of the target's parts ([`fn_007f3e00`]), called by address.
-const SCAN_UPDATE: u32 = 0x007f_3e00;
 /// the text `_MeterPercent`.
 const TEXT_METER_PERCENT: u32 = 0x0107_7df4;
 /// the text `_LimbName`.
@@ -484,84 +221,19 @@ const DOUBLE_255: u32 = 0x0101_e568;
 
 /// cdecl (buffer, size, format, value): `sprintf_s` with one value.
 const SPRINTF_S: u32 = 0x0040_6d00;
-/// cdecl (a, b): the smaller integer (`a` when below `b`).
-const INT_MIN: u32 = 0x004a_8f20;
-/// `Actor::GetCurrentWeapon` (engine map).
-const GET_CURRENT_WEAPON: u32 = 0x008a_1710;
 /// the text `%i%%`.
 const TEXT_PERCENT_FORMAT: u32 = 0x0107_7674;
-
-/// `ItemChange::GetItemHealth` (engine map): (1): ST0.
-const GET_ITEM_HEALTH: u32 = 0x004b_cdb0;
-/// `BGSBodyPartData::GetBodyPart` (engine map): (limb).
-const GET_BODY_PART_BY_LIMB: u32 = 0x005e_50f0;
-/// `TESBoundObject::GetBoundSize` (engine map): ST0.
-const GET_BOUND_SIZE: u32 = 0x0050_ebf0;
-/// `TESObjectREFR::GetModelBoundSize` (engine map): ST0.
-const GET_MODEL_BOUND_SIZE: u32 = 0x0057_1600;
-/// thiscall on the player: (3): a float in ST0 (`008b0dd0`).
-const PLAYER_FACTOR_8B0DD0: u32 = 0x008b_0dd0;
-/// `CombatUtilities::GetDistanceBetweenFacingActors` (engine map), cdecl
-/// (actor, actor, flag): ST0.
-const GET_DISTANCE_BETWEEN_FACING_ACTORS: u32 = 0x009a_64d0;
-/// `CombatUtilities::GetWeaponReach` (engine map), cdecl (actor, weapon):
-/// ST0.
-const GET_WEAPON_REACH: u32 = 0x009a_69c0;
 /// `CombatFormulas::GetVATSChanceToHit` (engine map), cdecl, twelve words:
 /// ST0.
 const GET_VATS_CHANCE_TO_HIT: u32 = 0x0064_6f70;
 /// `PathingLocation::PathingLocation_ov3` (engine map): (reference).
 const PATHING_LOCATION_CONSTRUCT: u32 = 0x006d_cd70;
-/// thiscall on a `PathingLocation`: its destructor (`004ff7e0`).
-const PATHING_LOCATION_DESTRUCT: u32 = 0x004f_f7e0;
-/// cdecl (from, to, 0, length out, 0): whether a path was found.
-const PATH_LENGTH: u32 = 0x006d_5490;
-/// thiscall on a point: (out, other): `this - other` into `out`.
-const POINT_SUBTRACT: u32 = 0x0043_9ef0;
-/// thiscall on a point: its length in ST0.
-const POINT_LENGTH: u32 = 0x0045_7990;
-/// thiscall on a `VATS_COMMAND`: initializes it (`009ca500`).
-const VATS_COMMAND_INITIALIZE: u32 = 0x009c_a500;
-/// thiscall: (mask, set): sets or clears `mask` in the word at `+0x58`.
-const FLAGS_SET_00407E00: u32 = 0x0040_7e00;
-/// `HitData::InitializeHitData` (engine map), cdecl (hit data, command).
-const INITIALIZE_HIT_DATA: u32 = 0x009b_5050;
 /// the float 128.0 at `0101e704`.
 const FLOAT_128: u32 = 0x0101_e704;
 /// the float `FLT_MAX` at `01016970`.
 const FLOAT_LARGEST: u32 = 0x0101_6970;
 /// the double 2.0 at `01011590`.
 const DOUBLE_TWO: u32 = 0x0101_1590;
-
-/// cdecl (a, b): `b` when `b <= a` or unordered, else `a`, as floats; ST0.
-const FLOAT_MIN: u32 = 0x0040_ebd0;
-/// thiscall on a body part: its first word (the node name).
-const BODY_PART_NODE_NAME: u32 = 0x0043_b230;
-/// cdecl (root, name): the node of that name (through `00c4b310`).
-const FIND_NODE: u32 = 0x004a_ae30;
-/// thiscall on a scene object: the address of its world position (`+0x8C`).
-const OBJECT_WORLD_POSITION: u32 = 0x0045_bb80;
-/// thiscall on a 3x3 matrix: (out, point): `matrix * point` into `out`.
-const MATRIX_TIMES_POINT: u32 = 0x004b_4500;
-/// thiscall on a reference: its health in ST0 (`00568ad0`).
-const REFERENCE_HEALTH: u32 = 0x0056_8ad0;
-/// thiscall on a form's full name (`+0x30`): the text (folded body named
-/// `MapMarkerData::GetLocationName` in the engine map).
-const FORM_FULL_NAME: u32 = 0x0040_8da0;
-/// `TESHealthForm::GetFormHealth` (engine map), cdecl (form).
-const GET_FORM_HEALTH: u32 = 0x0048_73d0;
-/// thiscall on an `NiPoint2`: (out, other): `this - other`.
-const POINT2_SUBTRACT: u32 = 0x004e_8880;
-/// thiscall on an `NiPoint2`: normalises it, its former length in ST0.
-const POINT2_NORMALIZE: u32 = 0x004e_7560;
-/// thiscall on an `NiPoint2`: its length in ST0.
-const POINT2_LENGTH: u32 = 0x0058_9850;
-/// thiscall on an `NiPoint2`: (out, factor): `this * factor`.
-const POINT2_SCALE: u32 = 0x004a_4f40;
-/// thiscall on an `NiPoint2`: (out, other): `this + other`.
-const POINT2_ADD: u32 = 0x004d_fe30;
-/// thiscall on an `NiPoint2`: (other): whether both components are equal.
-const POINT2_EQUALS: u32 = 0x0045_2df0;
 
 /// the guard bits of `007f1840`'s function-local statics.
 const LAYOUT_GUARD: u32 = 0x011d_b1c8;
@@ -581,113 +253,24 @@ const LAYOUT_BOTTOM: u32 = 0x011d_b1b0;
 const DOUBLE_FIFTY: u32 = 0x0101_e2c0;
 /// the float 150.0 at `010231d0`.
 const FLOAT_150: u32 = 0x0102_31d0;
-
-/// `PlayerCharacter::GetNumRockItAmmo` (engine map).
-const GET_NUM_ROCK_IT_AMMO: u32 = 0x0096_9040;
-/// `InventoryChanges::GetInventoryChanges` (engine map), cdecl (actor).
-const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
-/// `InventoryChanges::GetObjectCount` (engine map): (form).
-const GET_OBJECT_COUNT: u32 = 0x004c_8f30;
 /// `ItemChange::HasModEffectActive_ov2` (engine map): (effect): `AL`.
 const HAS_MOD_EFFECT: u32 = 0x004b_da70;
-/// `TESObjectWEAP::GetAmmoRegenRate` (engine map): (flag): ST0.
-const GET_AMMO_REGEN_RATE: u32 = 0x0070_9430;
 /// the text `%i/%i`.
 const TEXT_AMMO_FORMAT: u32 = 0x0107_14ec;
-
-/// thiscall on the camera: the address of its rotation (`+0x68`).
-const CAMERA_ROTATION: u32 = 0x0046_1130;
-/// thiscall on an `NiPoint3`: normalises it.
-const POINT3_NORMALIZE: u32 = 0x004a_0c10;
-/// cdecl (float bits): a float in ST0 (`004f6e40`, which Ghidra's library
-/// matching names `_logf`).
-const FLOAT_FUNCTION_4F6E40: u32 = 0x004f_6e40;
-/// `Tile::IsTrue` (engine map): (trait id).
-const TILE_IS_TRUE: u32 = 0x00a0_1230;
 /// the float 180.0 at `0106b158`.
 const FLOAT_180: u32 = 0x0106_b158;
 /// the double 45.0 at `010357e8`.
 const DOUBLE_45: u32 = 0x0103_57e8;
-
-/// thiscall on `00705910`'s object: (flag address).
-const SCENE_0044AC20: u32 = 0x0044_ac20;
-/// thiscall on `00705910`'s object: (reference).
-const SET_00800D50: u32 = 0x0080_0d50;
-/// thiscall on `00705910`'s object: (reference).
-const SET_00800E50: u32 = 0x0080_0e50;
-/// thiscall on `00705910`'s object.
-const SET_00800700: u32 = 0x0080_0700;
-/// thiscall on `00705910`'s object.
-const SET_008009D0: u32 = 0x0080_09d0;
-/// thiscall on `00705910`'s object.
-const SET_00800A90: u32 = 0x0080_0a90;
-/// thiscall on `00705910`'s object: (limb, float out): whether it answered.
-const SCREEN_PERCENT_00800A00: u32 = 0x0080_0a00;
-/// thiscall on an `NiPoint3`: (other): whether the points are equal.
-const POINT3_EQUALS: u32 = 0x0043_90c0;
-/// `Interface::EmergencyCloseAllMenusAndBreakStuff` (engine map).
-const EMERGENCY_CLOSE_ALL_MENUS: u32 = 0x0070_37e0;
-/// `Menu::RenderTemplate` (engine map): (parent tile, template name, 0).
-const MENU_RENDER_TEMPLATE: u32 = 0x00a1_ddb0;
 /// the zero point at `011f426c`.
 const POINT_ZERO: u32 = 0x011f_426c;
 /// the double 300.0 at `01077e08`.
 const DOUBLE_300: u32 = 0x0107_7e08;
 /// the target item the limb was last picked for (`011db1cc`).
 const LAST_SCANNED_TARGET: u32 = 0x011d_b1cc;
-
-/// cdecl (command): the command's damage in ST0 (`009b4fe0`).
-const COMMAND_DAMAGE: u32 = 0x009b_4fe0;
-/// `Actor::DifficultyLevelAdjustHealthModifier` (engine map): (value,
-/// attacker): ST0.
-const DIFFICULTY_ADJUST_HEALTH_MODIFIER: u32 = 0x0088_08a0;
-/// thiscall on a `VATS_COMMAND`: its destructor (`009ca4c0`).
-const VATS_COMMAND_DESTRUCT: u32 = 0x009c_a4c0;
-
-/// thiscall on a weapon: whether bit 2 of its `+0x100` byte is set.
-const WEAPON_FLAG_100_BIT_2: u32 = 0x0052_4b40;
-/// thiscall on a weapon: a float in ST0 (`00821640`).
-const WEAPON_VALUE_821640: u32 = 0x0082_1640;
-/// `TESObjectWEAP::GetAttackSpeed` (engine map): (flag): ST0.
-const GET_ATTACK_SPEED: u32 = 0x0064_6020;
-/// thiscall on the camera: (out): its direction (`0045bba0`).
-const CAMERA_DIRECTION: u32 = 0x0045_bba0;
-/// thiscall on a 3x3 matrix: (row, three floats address): sets the row.
-const MATRIX_SET_ROW: u32 = 0x005d_f510;
 /// `fVATSShotLongBurstTime` (setting, initializer `00f60510`).
 const SETTING_SHOT_LONG_BURST_TIME: u32 = 0x011c_f108;
 /// `fVATSShotBurstTime` (setting, initializer `00f604e0`).
 const SETTING_SHOT_BURST_TIME: u32 = 0x011c_f63c;
-
-/// `NiCamera::WorldToCameraMatrix` (engine map).
-const WORLD_TO_CAMERA_MATRIX: u32 = 0x00a7_0ba0;
-/// thiscall on the player: the head node of a list of entries (a
-/// reference first, a byte at `+4`) (`00595d10`).
-const PLAYER_TARGET_LIST: u32 = 0x0059_5d10;
-/// thiscall on an actor: its cell (`008d6f30`).
-const PARENT_CELL_8D6F30: u32 = 0x008d_6f30;
-/// thiscall on a cell: a flag (`00425fd0`).
-const CELL_FLAG_425FD0: u32 = 0x0042_5fd0;
-/// thiscall on a cell: the object whose slot `0xC8` casts (`004543c0`).
-const CELL_WORLD_4543C0: u32 = 0x0045_43c0;
-/// `BGSDestructibleObjectForm::GetDestructionForm` (engine map), cdecl
-/// (form).
-const GET_DESTRUCTION_FORM: u32 = 0x0047_5400;
-/// `BGSDestructibleObjectForm::IsDestructible` (engine map), cdecl (form).
-const IS_DESTRUCTIBLE: u32 = 0x0047_53d0;
-/// thiscall on a reference: a check (`00576070`).
-const IS_DESTRUCTIBLE_576070: u32 = 0x0057_6070;
-/// `MobileObject::GetCurrentProcessType` (engine map).
-const GET_CURRENT_PROCESS_TYPE: u32 = 0x0093_1850;
-/// `TESObjectREFR::GetDistanceFromReference` (engine map): (reference, 0,
-/// 0): ST0.
-const GET_DISTANCE_FROM_REFERENCE: u32 = 0x0057_23b0;
-/// `Actor::LineOfSight` (engine map): (1, reference, 1, 0, 1).
-const LINE_OF_SIGHT: u32 = 0x0088_b880;
-/// thiscall on a weapon: a check (`0046e8c0`).
-const WEAPON_CHECK_46E8C0: u32 = 0x0046_e8c0;
-/// `TESObjectREFR::GetWorldSpace` (engine map).
-const REFERENCE_GET_WORLDSPACE: u32 = 0x0057_5d70;
 /// thiscall on a worldspace: (position, radius, position, radius,
 /// callback, actor): calls the callback for the references around.
 const WORLDSPACE_GATHER: u32 = 0x0058_85f0;
@@ -695,51 +278,6 @@ const WORLDSPACE_GATHER: u32 = 0x0058_85f0;
 const CELL_GATHER: u32 = 0x0054_da20;
 /// the callback passed to the gather calls (`007f4f30`, this unit).
 const GATHER_CALLBACK: u32 = 0x007f_4f30;
-/// thiscall on a reference: a check (`00477ba0`).
-const CHECK_477BA0: u32 = 0x0047_7ba0;
-/// thiscall on a reference: an actor compared with the player
-/// (`00874480`).
-const OWNER_874480: u32 = 0x0087_4480;
-/// thiscall on a list: (address of the pointer to add) (`005ae3d0`).
-const LIST_APPEND: u32 = 0x005a_e3d0;
-/// thiscall: constructs the query object of the casts (`004a3c20`).
-const QUERY_CONSTRUCT_4A3C20: u32 = 0x004a_3c20;
-/// the one-word store translated in `fallout_misc/bgschangeflags.rs`.
-const STORE_8C71B0: u32 = 0x008c_71b0;
-/// thiscall on the filter word: (`0x25`) (`004a39f0`).
-const FILTER_4A39F0: u32 = 0x004a_39f0;
-/// thiscall on the player: (out): an object (`00931ed0`).
-const COLLISION_OBJECT_931ED0: u32 = 0x0093_1ed0;
-/// thiscall on that object: a word (`004a3a20`).
-const GROUP_4A3A20: u32 = 0x004a_3a20;
-/// thiscall on the filter word: (word) (`0059ce80`).
-const FILTER_59CE80: u32 = 0x0059_ce80;
-/// thiscall on the query: (filter word) (`004a3f70`).
-const QUERY_4A3F70: u32 = 0x004a_3f70;
-/// thiscall on the query: (collector) (`004a3fb0`).
-const QUERY_4A3FB0: u32 = 0x004a_3fb0;
-/// thiscall on the query: (point) (`004a3da0`).
-const QUERY_4A3DA0: u32 = 0x004a_3da0;
-/// thiscall on the query: (point) (`004a3eb0`).
-const QUERY_4A3EB0: u32 = 0x004a_3eb0;
-/// thiscall on the query: its results (`008cdd90`), 0 for none.
-const QUERY_8CDD90: u32 = 0x008c_dd90;
-/// thiscall on the results: their array (`00460140`).
-const ARRAY_460140: u32 = 0x0046_0140;
-/// thiscall on the array: (index): the entry (`004a46b0`).
-const ARRAY_AT_4A46B0: u32 = 0x004a_46b0;
-/// thiscall on a local: (entry): copies the entry into it (`00696c30`).
-const COPY_696C30: u32 = 0x0069_6c30;
-/// `hkpAllRayHitCollector::hkpAllRayHitCollector` (engine map).
-const RAY_COLLECTOR_CONSTRUCT: u32 = 0x004a_3a70;
-/// `hkpAllRayHitCollector::~hkpAllRayHitCollector` (engine map).
-const RAY_COLLECTOR_DESTRUCT: u32 = 0x004a_3bc0;
-/// `GetAVObjectForCollidable` (engine map), cdecl (collidable).
-const GET_AV_OBJECT_FOR_COLLIDABLE: u32 = 0x004b_5820;
-/// `TESObjectREFR::FindReferenceFor3D` (engine map), cdecl (object).
-const FIND_REFERENCE_FOR_3D: u32 = 0x0056_f930;
-/// thiscall on an `NiPoint3`: (out, factor): `this * factor`.
-const POINT3_SCALE: u32 = 0x0045_bb20;
 /// `fVATSMaxEngageDistance` (setting, initializer `00f75ab0`).
 const SETTING_VATS_MAX_ENGAGE_DISTANCE: u32 = 0x011d_45b8;
 /// `fSneakMaxDistance` (setting, initializer `00f59450`).
@@ -748,33 +286,6 @@ const SETTING_SNEAK_MAX_DISTANCE: u32 = 0x011c_d7d8;
 const SETTING_SNEAK_EXTERIOR_MULT: u32 = 0x011c_dcbc;
 /// the double 128.0 at `0102e430`.
 const DOUBLE_128: u32 = 0x0102_e430;
-
-/// the deallocator, cdecl (pointer).
-const FREE: u32 = 0x0040_1030;
-/// thiscall on a list, run after its first item is freed (`0063f7b0`).
-const LIST_0063F7B0: u32 = 0x0063_f7b0;
-
-/// `Tile::GetMenu` (engine map).
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
-/// `Tile::GetMaximumDepth` (engine map): ST0.
-const GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
-/// thiscall on `004b7210`'s object: an object for `Tile::ReadFile`
-/// (`00586150`).
-const MENU_PATH_586150: u32 = 0x0058_6150;
-/// `Tile::ReadFile` (engine map): (path): the tile.
-const TILE_READ_FILE: u32 = 0x00a0_1b00;
-/// `Tile::UpdateAll` (engine map), cdecl (0).
-const TILE_UPDATE_ALL: u32 = 0x00a0_4200;
-/// `Tile::GetChildByName` (engine map): (name).
-const TILE_GET_CHILD_BY_NAME: u32 = 0x00a0_3da0;
-/// `Tile::TextToTrait` (engine map), cdecl (name).
-const TILE_TEXT_TO_TRAIT: u32 = 0x00a0_1860;
-/// `Menu::SetMenuTile` (engine map): (tile, 0).
-const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
-/// `Menu::PrepForVisibility` (engine map): (0).
-const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
-/// `__RTDynamicCast` (engine map), cdecl (object, 0, from, to, 0).
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// the RTTI type descriptor of `Tile` (`.?AVTile@@`).
 const TYPE_TILE: u32 = 0x0119_f4cc;
 /// the RTTI type descriptor of `TileMenu` (`.?AVTileMenu@@`).
@@ -783,77 +294,10 @@ const TYPE_TILE_MENU: u32 = 0x0119_f49c;
 const TYPE_MENU: u32 = 0x0119_f34c;
 /// the RTTI type descriptor of `VATSMenu` (`.?AVVATSMenu@@`).
 const TYPE_VATS_MENU: u32 = 0x0119_f3e8;
-/// cdecl (form id): the form (`004839c0`).
-const LOOKUP_FORM: u32 = 0x0048_39c0;
-/// thiscall on a form: an object for `005f65d0` (`00500940`).
-const FORM_LIST_500940: u32 = 0x0050_0940;
-/// thiscall on that object: (address of a form): whether it holds it.
-const LIST_CONTAINS_5F65D0: u32 = 0x005f_65d0;
-/// thiscall on a reference: a level compared with 3 and 4 (`00472380`).
-const REFERENCE_472380: u32 = 0x0047_2380;
-/// thiscall on an actor: a check (`005a2030`).
-const ACTOR_CHECK_5A2030: u32 = 0x005a_2030;
-/// thiscall on a list (or its node): (item): removes it (`00905330`).
-const LIST_REMOVE_905330: u32 = 0x0090_5330;
-/// thiscall on a list: (compare function): sorts it (`0083fd60`).
-const LIST_SORT: u32 = 0x0083_fd60;
 /// `007f0380` of this unit (the facing comparator).
 const FN_ORDER_BY_FACING: u32 = 0x007f_0380;
 /// `007f0500` of this unit (the heading comparator).
 const FN_ORDER_BY_HEADING: u32 = 0x007f_0500;
-/// `PlayerCharacter::SetFirstPerson` (engine map): (flag).
-const SET_FIRST_PERSON: u32 = 0x0095_0110;
-/// `Actor::SetIronSights` (engine map): (0, 0, 0).
-const SET_IRON_SIGHTS: u32 = 0x008b_b650;
-/// `HighProcess::SkipFadeIn` (engine map): (actor).
-const SKIP_FADE_IN: u32 = 0x008f_f030;
-/// `Actor::SetAlphaMult` (engine map): (float).
-const SET_ALPHA_MULT: u32 = 0x008c_4890;
-/// thiscall on an actor: (1) (`008a6840`).
-const ACTOR_8A6840: u32 = 0x008a_6840;
-/// thiscall on a scene object: the address of a position (`0043c490`).
-const NODE_POSITION_43C490: u32 = 0x0043_c490;
-/// thiscall on a 3x3 matrix: (column, 1): an entry in ST0 (`004b55c0`).
-const MATRIX_ENTRY_4B55C0: u32 = 0x004b_55c0;
-/// thiscall on an `NiPoint3`: (factor): scales it (`00439180`).
-const POINT3_SCALE_IN_PLACE: u32 = 0x0043_9180;
-/// thiscall on an `NiPoint3`: (other): adds it (`004578c0`).
-const POINT3_ADD_IN_PLACE: u32 = 0x0045_78c0;
-/// `TES::GetWorldSpace` (engine map).
-const TES_GET_WORLDSPACE: u32 = 0x004f_d3e0;
-/// thiscall on the TES object: a cell (the folded body the engine map names
-/// `ActorMover::GetPreferredMoveMode`).
-const TES_CELL_5F36F0: u32 = 0x005f_36f0;
-/// thiscall on `*011c3f2c`: (form, position, rotation, cell, worldspace,
-/// 0, 0, 0): a new reference (`004698a0`).
-const PLACE_REFERENCE_4698A0: u32 = 0x0046_98a0;
-/// `HUDMainMenu::SetBrightness` (engine map), cdecl (tile, value).
-const HUD_SET_BRIGHTNESS: u32 = 0x0077_4800;
-/// thiscall: constructs an `NiPointer` (0) (`00633c90`).
-const NI_POINTER_CONSTRUCT_633C90: u32 = 0x0063_3c90;
-/// thiscall on an `NiPointer`: (object): assigns it (`0066b0d0`).
-const NI_POINTER_ASSIGN_66B0D0: u32 = 0x0066_b0d0;
-/// thiscall on an `NiPointer`: its destructor (`0045cec0`).
-const NI_POINTER_DESTRUCT_45CEC0: u32 = 0x0045_cec0;
-/// `NiFixedString` constructor from a C string (this, text); returns this.
-const FIXED_STRING_FROM: u32 = 0x0043_8170;
-/// `NiFixedString` destructor.
-const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
-/// `NiSourceTexture::Create` (engine map), cdecl (name, prefs, 1, 0).
-const SOURCE_TEXTURE_CREATE: u32 = 0x00a5_fd70;
-/// thiscall on the compass window's node: (texture) (`007700b0`).
-const COMPASS_SET_TEXTURE_7700B0: u32 = 0x0077_00b0;
-/// thiscall on the compass window's node: (1) (`007700d0`).
-const COMPASS_SET_7700D0: u32 = 0x0077_00d0;
-/// thiscall: constructs a string (`004037b0`).
-const STRING_CONSTRUCT_4037B0: u32 = 0x0040_37b0;
-/// thiscall: destroys that string (`004037d0`).
-const STRING_DESTRUCT_4037D0: u32 = 0x0040_37d0;
-/// `Calendar::GetHour` (engine map): ST0.
-const CALENDAR_GET_HOUR: u32 = 0x0086_7da0;
-/// `InterfaceManager::TutorialManager::ShowMessage` (engine map): (message,
-/// menu, flags).
-const TUTORIAL_SHOW_MESSAGE: u32 = 0x0071_8630;
 
 /// the calendar (`011de7b8`).
 const CALENDAR: u32 = 0x011d_e7b8;
@@ -1088,56 +532,10 @@ const TEXT_UI_VATS_EXIT: u32 = 0x0107_7d78;
 const TEXT_UI_VATS_READY: u32 = 0x0107_7d6c;
 /// the text `UIVATSSelectTargetPart`.
 const TEXT_UI_VATS_SELECT_TARGET_PART: u32 = 0x0107_7d94;
-
-/// `bhkCollisionFilter::SetMultiLayerCollision` (engine map), cdecl
-/// (layer, value, 0).
-const SET_MULTI_LAYER_COLLISION: u32 = 0x00c8_2870;
-/// thiscall on a camera: (first, second, origin, direction, 0), five words
-/// (`RET 0x14`), the two integers from `00792760`/`009a9350` (`00a71080`,
-/// unnamed in the engine map).
-const CAMERA_RAY_A71080: u32 = 0x00a7_1080;
-/// thiscall on `004b7210`'s object: the float at `+0x40` in ST0
-/// (`00792760`).
-const FLOAT_AT_40: u32 = 0x0079_2760;
-/// thiscall on `004b7210`'s object: the float at `+0x38` in ST0
-/// (`009a9350`).
-const FLOAT_AT_38: u32 = 0x009a_9350;
 /// the float the cast direction is scaled by (`011a0b74`).
 const FLOAT_CAST_LENGTH: u32 = 0x011a_0b74;
-/// `Tile::GetValue` (engine map): (trait).
-const TILE_GET_VALUE: u32 = 0x00a0_0f30;
-/// `Tile::GetValueQ` (engine map): (trait).
-const TILE_GET_VALUE_Q: u32 = 0x00a0_0e90;
-/// `Tile::Value::ClearActions` (engine map).
-const TILE_VALUE_CLEAR_ACTIONS: u32 = 0x00a0_9200;
-/// `Tile::Value::AddAction_ov2` (engine map): (action, tile, trait).
-const TILE_VALUE_ADD_ACTION_TILE: u32 = 0x00a0_9130;
-/// `Tile::Value::AddAction` (engine map): (action, float).
-const TILE_VALUE_ADD_ACTION_FLOAT: u32 = 0x00a0_9080;
 /// `Tile::Value::CalculateValue` (engine map): (0).
 const TILE_VALUE_CALCULATE: u32 = 0x00a0_9410;
-/// thiscall: constructs a list box item (tile, address of the data);
-/// returns it (`007a62e0`).
-const LIST_ITEM_CONSTRUCT: u32 = 0x007a_62e0;
-/// thiscall on the list box's list: (item, position): inserts the item
-/// (`007a7eb0`, named `BSSimpleList<ActiveEffect_P>::Insert` by the engine
-/// map on a folded body).
-const LIST_INSERT: u32 = 0x007a_7eb0;
-/// thiscall on the list box's list: (address of the item): adds it
-/// (`00905820`).
-const LIST_ADD_TAIL: u32 = 0x0090_5820;
-/// thiscall on the list box: (0): a flag test (`007242c0`).
-const LIST_BOX_FLAG_TEST: u32 = 0x0072_42c0;
-/// `ListBox<unsigned_int>::Synchronize` (engine map).
-const LIST_BOX_SYNCHRONIZE: u32 = 0x0072_6090;
-/// `ListBox<StartMenu::Option_P>::InitTilePosition` (engine map name on a
-/// shared body): (tile).
-const LIST_BOX_INIT_TILE_POSITION: u32 = 0x0072_69d0;
-/// `ListBox<unsigned_int>::SetTotalListHeight` (engine map).
-const LIST_BOX_SET_TOTAL_LIST_HEIGHT: u32 = 0x0072_6530;
-/// thiscall on the list box: (node, node before it): removes the item
-/// (`007f7380`, not in this unit's queue); answers a bool.
-const LIST_BOX_REMOVE_7F7380: u32 = 0x007f_7380;
 /// the text `_number_of_visible_items`.
 const TEXT_NUMBER_OF_VISIBLE_ITEMS: u32 = 0x0106_f860;
 /// the text `body_part_percent`.

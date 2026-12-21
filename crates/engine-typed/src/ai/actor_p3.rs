@@ -59,8 +59,6 @@ const PROCESS_LISTS: u32 = 0x011e_0e80;
 /// Form type byte accessor: `*(u8 *)(form + 4)`.
 /// `InventoryChanges::GetGoldAmount`.
 const INVENTORY_CHANGES_GET_GOLD_AMOUNT: u32 = 0x004c_b320;
-/// `InventoryChanges::ContainerHasObjects`.
-const CONTAINER_HAS_OBJECTS: u32 = 0x004c_ffe0;
 /// `InventoryChanges::GetInventoryItem`.
 const GET_INVENTORY_ITEM: u32 = 0x004d_0650;
 /// `GarbageCollector::Add` (cdecl).
@@ -1734,8 +1732,6 @@ const PROCESS_SLOT_24: u32 = 0x24;
 const GLOBAL_11DEA0C: u32 = 0x011d_ea0c;
 /// `TESPackage` virtual slot `0x13c` (4 words: the actor, 0, a `float`, 0).
 const PACKAGE_SLOT_13C: u32 = 0x13c;
-/// `TESObjectREFR::MoveRefToNewSpace` (cdecl: reference, cell, world).
-const MOVE_REF_TO_NEW_SPACE: u32 = 0x0057_3800;
 /// `-1.0` (`float`).
 const MINUS_ONE: u32 = 0x0101_2054;
 
@@ -1903,8 +1899,6 @@ const PROCESS_SLOT_6DC: u32 = 0x6dc;
 /// `004dff00` (cdecl, one `float`): a chance roll, true when it succeeds.
 /// Form test used to choose between name sources (`00474cb0`).
 const FORM_HAS_EDITOR_NAME: u32 = 0x0047_4cb0;
-/// Reference name accessor (`0055d520`).
-const REFR_GET_NAME: u32 = 0x0055_d520;
 /// Debug message printer (cdecl, format and arguments).
 const DEBUG_PRINT: u32 = 0x005b_5e40;
 /// Table of animation group descriptions, `0x24` bytes each, the first word
@@ -2216,9 +2210,6 @@ pub fn actor_queue_attack(e: &mut Engine, this: Ptr<Actor>, anim_group: u32) -> 
 
 /// `Actor` virtual slot `0x4b0` (group id, flag).
 const ACTOR_SLOT_4B0: u32 = 0x4b0;
-/// `009818e0`: combat controller call taking the blocked flag.
-/// Animation call (slot): the slot's blend state (`0x0070f490`).
-const ANIMATION_SLOT_STATE: u32 = 0x0070_f490;
 /// Game setting object whose `float` is the default blend time.
 const BLEND_SETTING: u32 = 0x011c_56fc;
 /// `30.0` (`double`).
@@ -4837,8 +4828,6 @@ const ACTOR_SLOT_RUNNING: u32 = 0x390;
 const PLAYER_SLOT_358: u32 = 0x358;
 /// `ProcessLists::FindAndCleanupWeaponShaderHitEffect` (actor, effect).
 const FIND_AND_CLEANUP_WEAPON_SHADER_HIT_EFFECT: u32 = 0x0097_4db0;
-/// `MagicShaderHitEffect::ResetAlphaTimer`.
-const RESET_ALPHA_TIMER: u32 = 0x0082_16c0;
 /// `"WPNBlade1HandEquipEnchanted"`.
 const ENCHANTED_EQUIP_SOUND_NAME: u32 = 0x0108_4afc;
 /// The game setting object compared against the fall time.
@@ -4846,8 +4835,6 @@ const FALL_TIME_SETTING: u32 = 0x011d_f72c;
 /// `Animation` call without arguments (`004974a0`).
 /// Offset of the object `0059bb30` is called on in the char controller.
 const CONTROLLER_LAND_SOUND_OFFSET: u32 = 0x410;
-/// `ImpactMixer::PlayJumpLand` (cdecl: actor, sound).
-const IMPACT_MIXER_PLAY_JUMP_LAND: u32 = 0x0083_91b0;
 /// `Animation::SpecialIdleDonePlaying`.
 /// `Animation::SpecialIdlePlaying`.
 /// `Animation::SpecialIdleFree` (two flags).
@@ -7270,10 +7257,6 @@ fn play_picked_group(
         }
     }
 }
-
-/// `FollowerBarks::TriggerFollowerBark` (Xbox PDB), cdecl: the actor and the
-/// bark number.
-const TRIGGER_FOLLOWER_BARK: u32 = 0x008d_5cb0;
 /// The cdecl `printf`-style function that prints a debug line (`00703c00`).
 const PRINT_DEBUG_LINE: u32 = 0x0070_3c00;
 /// `"%.20s blocks %.0f%% of %.20s's blow!"`.
@@ -7299,9 +7282,6 @@ const ACTOR_SLOT_DROP_OBJECT: u32 = 0x3cc;
 /// Process virtual slot `0x534`: the item the actor has equipped in the
 /// other hand (compared with the weapon entry's form).
 const PROCESS_SLOT_534: u32 = 0x534;
-/// `TESObjectREFR::GetScale` (Xbox PDB): ST0.
-/// `009a60e0`: cdecl, takes the actor and a `float` distance.
-const ACTOR_REACH_WORKER: u32 = 0x009a_60e0;
 /// The setting object the reach is multiplied by for a special idle of kind 4
 /// (the address `SETTING_GET_VALUE_POINTER` is called on).
 const REACH_MULTIPLIER_SETTING: u32 = 0x011c_e194;
@@ -7981,9 +7961,6 @@ const PROCESS_SLOT_2C8: u32 = 0x2c8;
 /// taking a fader number; the result is in ST0.
 /// `Actor` virtual slot `0x2e8`.
 const ACTOR_SLOT_2E8: u32 = 0x2e8;
-/// How many combat entries the player's combat list holds for the actor
-/// (`008a8230`: the player and the actor).
-const PLAYER_COMBAT_LIST_COUNT: u32 = 0x008a_8230;
 /// Process virtual slot `0x64c`.
 const PROCESS_SLOT_64C: u32 = 0x64c;
 /// Process virtual slot `0x630` (takes the target).
@@ -8926,9 +8903,6 @@ pub fn fn_008a0680(e: &mut Engine, this: Ptr<Actor>, first: u32, second: u32) {
 /// manager with the speaker, the target and four numbers.
 /// The `CombatDialogueManager` singleton pointer.
 const COMBAT_DIALOGUE_MANAGER: u32 = 0x011f_1708;
-/// Returns the object at `this + 0x30` of a base form (`005d8a70` is called
-/// with it); the result goes to `008256d0`.
-const FORM_SUB_OBJECT_ACCESSOR: u32 = 0x005d_8a70;
 /// Process virtual slot `0x504` (target, flag): returns the detection record
 /// of the target, or 0.
 const PROCESS_SLOT_504: u32 = 0x504;
@@ -10229,9 +10203,6 @@ fn cast_weapon_spell(e: &mut Engine, this: Ptr<Actor>, caster: u32) {
 }
 /// `TESObjectWEAP::GetNumProjectiles` (Xbox PDB): thiscall, a byte result.
 const WEAPON_GET_NUM_PROJECTILES: u32 = 0x0052_5b20;
-/// `ImpactMixer::PlayWeaponBlock` (Xbox PDB), cdecl: the weapon type, the
-/// weapon form, two positions of 3 words and a flag.
-const IMPACT_MIXER_PLAY_WEAPON_BLOCK: u32 = 0x0083_97f0;
 /// The pointer read as the second word of the block sound call when the
 /// target holds no weapon.
 const IMPACT_BLOCK_DEFAULT_SOUND: u32 = 0x011c_a278;
@@ -10862,9 +10833,6 @@ const LOW_LEVEL_HEALTH_SETTING: u32 = 0x011d_0144;
 /// The `float` setting passed to process slot `0xe8` for an essential
 /// actor.
 const ESSENTIAL_DOWN_TIMER_SETTING: u32 = 0x011d_0700;
-/// `TESObjectREFR::SetMarkerUsed` (Xbox PDB): thiscall on the marker with
-/// the index and a flag.
-const REFR_SET_MARKER_USED: u32 = 0x0056_8020;
 /// The CRT's `sprintf` (`00ec623a`), cdecl.
 const SPRINTF: u32 = 0x00ec_623a;
 /// `"%s %s"`.
@@ -10874,10 +10842,6 @@ const MESSAGE_ICON_SURPRISED: u32 = 0x0104_9638;
 /// The setting object whose string follows the actor's name in the message
 /// shown for an essential actor that goes down.
 const DOWN_MESSAGE_SETTING: u32 = 0x011d_1e24;
-/// `TESObjectREFR::IsPartofEvilFaction` (Xbox PDB).
-/// `PlayerCharacter::SetIsAMurderer` (Xbox PDB).
-/// `PlayerCharacter::RewardKarma` (Xbox PDB): thiscall on the player.
-const PLAYER_REWARD_KARMA: u32 = 0x0094_fd30;
 /// `float` settings of the karma reward: the default, the one for
 /// creatures and the ones per alignment (indexed by the alignment number;
 /// entry 1 is the default).
@@ -10929,12 +10893,6 @@ const PROCESS_SLOT_660: u32 = 0x660;
 const PROCESS_SLOT_6A0: u32 = 0x6a0;
 const PROCESS_SLOT_4B4: u32 = 0x4b4;
 const PROCESS_SLOT_40C: u32 = 0x40c;
-/// `VATS::QuitVATSPlayback` (Xbox PDB): thiscall on `VATS`, two flags.
-const VATS_QUIT_PLAYBACK: u32 = 0x009c_8950;
-/// `SurgeryMenu::Close` (Xbox PDB).
-const SURGERY_MENU_CLOSE: u32 = 0x007e_1980;
-/// `009ca1f0`: thiscall on `VATS`.
-const VATS_WORKER_9CA1F0: u32 = 0x009c_a1f0;
 /// `0080ced0`: cdecl, the actor and a number; returns a byte.
 const ACTOR_GETTER_80CED0: u32 = 0x0080_ced0;
 const TIME_STAMP_OBJECT: u32 = 0x011d_e7b8;
@@ -10942,10 +10900,6 @@ const TIME_STAMP_OBJECT: u32 = 0x011d_e7b8;
 const GREETING_TIMER_SETTING: u32 = 0x011c_cf7c;
 /// The three `float`s at `0x11f426c`: the default impulse direction.
 const DEFAULT_DIRECTION: u32 = 0x011f_426c;
-/// `00630b40`: thiscall on a vector, taking an output; returns an object.
-
-/// `004a0c90`: thiscall on a vector, taking a `float`.
-const VECTOR_ROTATE_4A0C90: u32 = 0x004a_0c90;
 /// A constant vector at `0x11a9478`.
 const UNIT_VECTOR: u32 = 0x011a_9478;
 /// The scalar setting multiplying the impulse (`0x11cf724`).
@@ -10968,8 +10922,6 @@ const DIED_WITH_NO_ATTACKER_FORMAT: u32 = 0x0108_4ca0;
 /// `"%.20s is dead!"`.
 const IS_DEAD_FORMAT: u32 = 0x0108_4cf0;
 const EXPORT_SETTING: u32 = 0x011e_0a30;
-/// `PlayerCharacter::ExportProgressData` (Xbox PDB).
-const PLAYER_EXPORT_PROGRESS_DATA: u32 = 0x0094_ed40;
 const SLOW_MO_SETTING: u32 = 0x011d_00fc;
 /// The pointer that is the `this` of `fn_0089f4e0`.
 const MAGIC_SHADER_HOLDER: u32 = 0x011c_3f2c;
@@ -12430,9 +12382,6 @@ const RESTORE_AMOUNT: u32 = 0x0101_3974;
 const ACTOR_SLOT_30C: u32 = 0x30c;
 /// Actor slot `0x310` (returns a `float`; `-1.0` means not yet computed).
 const ACTOR_SLOT_310: u32 = 0x310;
-/// `InventoryChanges` method `004d1180` (thiscall, takes the actor): returns
-/// a `float` in ST0.
-const CHANGES_VALUE_4D1180: u32 = 0x004d_1180;
 
 /// The killing part of `Actor::Kill` (the actor is not essential): clears
 /// the actor out of the process lists, settles who gets the blame
@@ -14248,10 +14197,6 @@ fn count_player_disintegration(e: &mut Engine, this: Ptr<Actor>) {
         }
     }
 }
-/// `TESTopicInfo::AddTopicList` (Xbox PDB).
-/// `TESTopicInfo::RunResult` (Xbox PDB): thiscall on the info, taking a flag
-/// and the speaker.
-const TOPIC_INFO_RUN_RESULT: u32 = 0x0061_f170;
 /// `DialogueItem::GetCurrentResponse` (Xbox PDB).
 const DIALOGUE_ITEM_GET_CURRENT_RESPONSE: u32 = 0x0083_c820;
 /// The completion callback the manager is given (`00935cc0`).
@@ -14754,9 +14699,6 @@ const ACTOR_SLOT_FC: u32 = 0xfc;
 /// Form type byte the head tracking leaves alone (`0x1c`; its name is not
 /// confirmed).
 const FORM_TYPE_NUMBER_1C: u32 = 0x1c;
-/// `00717e50`: the process lists' process array getter (no stack
-/// arguments).
-const PROCESS_LISTS_GET_ARRAY: u32 = 0x0071_7e50;
 /// Face animation data slot `0xb4`.
 const FACE_ANIMATION_SLOT_B4: u32 = 0xb4;
 /// Face animation data slot `0x114` (takes a number and a `float`).
@@ -16666,8 +16608,6 @@ const LIP_SYNC_FRAME_RATE: u32 = 0x0101_db88;
 /// `BSSoundHandle::SetMinMax` (Xbox PDB): the two distances.
 /// `200.0` (`double`), added to the height of the sound position.
 const SOUND_HEIGHT_OFFSET: u32 = 0x0101_79e0;
-/// `LipSynchAnim` method `004d5a90`: the animation's length (`float`).
-const LIP_SYNC_LENGTH: u32 = 0x004d_5a90;
 /// `BSSoundHandle::PlayAfter` (Xbox PDB): thiscall on the handle, takes a
 /// delay in milliseconds and a flag.
 /// Settings object whose `float` is the seconds per unit of the line
@@ -17455,8 +17395,6 @@ const REFERENCE_SLOT_168: u32 = 0x168;
 const FORM_ID_1768D7: u32 = 0x0017_68d7;
 /// Setting byte that suppresses the critical effect cast (`0x011df7f8`).
 const SETTING_SKIP_CRITICAL_EFFECT: u32 = 0x011d_f7f8;
-/// `009ac9c0`: cdecl, creates a reference (sixteen words).
-const CREATE_REFERENCE_AT: u32 = 0x009a_c9c0;
 /// Setting (`0x011d0334`) multiplying the targeted limb damage when the kind
 /// is 2.
 const SETTING_KIND_TWO_SCALE: u32 = 0x011d_0334;
@@ -17471,8 +17409,6 @@ const BODY_PART_DATA_GET_BODY_PART: u32 = 0x005e_50f0;
 const ONE_HUNDREDTH: u32 = 0x0101_6408;
 /// Actor base form slot `0x180`: the body part data.
 const BASE_FORM_SLOT_BODY_PART_DATA: u32 = 0x180;
-/// `00646cb0`: thiscall test on a form.
-const EQUIPMENT_TEST_646CB0: u32 = 0x0064_6cb0;
 /// Setting byte (`0x011df760`) that enables the crippled-limb idle.
 const SETTING_CRIPPLE_IDLE: u32 = 0x011d_f760;
 /// The idle manager pointer (`0x011cb6a0`).
@@ -17526,8 +17462,6 @@ const SETTING_VELOCITY_MODIFIER: u32 = 0x011c_fbd8;
 /// `bhkCharacterController::SetVelocityModifier` (Xbox PDB): a vector and a
 /// `float`.
 const CHARACTER_SET_VELOCITY_MODIFIER: u32 = 0x00c6_d4d0;
-/// `004a3c20`: thiscall, constructs a structure.
-const OBJECT_CONSTRUCT_4A3C20: u32 = 0x004a_3c20;
 /// Slot `0xc8` of the ragdoll controller's pick object.
 const PICK_SLOT_C8: u32 = 0xc8;
 /// `bhkPickData::GethkRigidBody` (Xbox PDB).

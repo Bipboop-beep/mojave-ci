@@ -209,11 +209,6 @@ const SOURCE_FILE: u32 = 0x0101_86b8;
 const STRING_COMPARE: u32 = 0x0040_4dc0;
 /// `sprintf_s(destination, size, format, ...)` (cdecl wrapper).
 const FORMAT_S: u32 = 0x0040_6d00;
-/// The sort key the cell sort compares (`this` is a cell).
-const CELL_SORT_KEY: u32 = 0x0045_1cb0;
-/// Opens the file's header and answers a status: 0 when it worked, else a
-/// code (2 when the file cannot be opened). No name in the map.
-const FILE_OPEN_HEADER: u32 = 0x0047_1400;
 const FIND_FIRST_FILE_A: u32 = 0x00fd_f070;
 const FIND_NEXT_FILE_A: u32 = 0x00fd_f068;
 const FIND_CLOSE: u32 = 0x00fd_f064;
@@ -246,8 +241,6 @@ const BSA_SEARCH_FORMAT: u32 = 0x0101_8834;
 const BSA_PATH_FORMAT: u32 = 0x0101_882c;
 /// Slot `0x88` of the forms in the lists of `fn_00463070`.
 const VTABLE_SLOT_88: u32 = 0x88;
-/// `TESFaction::CheckFactionReactions()` (Xbox PDB).
-const FACTION_CHECK_REACTIONS: u32 = 0x005f_d850;
 const STEP_61A5A0: u32 = 0x0061_a5a0;
 const ARCHIVE_BASE_NAME: u32 = 0x000;
 const ARCHIVE_SEARCH: u32 = 0x104;
@@ -1448,12 +1441,6 @@ fn archive_override_seam(e: &mut Engine, path: u32) -> Option<u32> {
     }
     None
 }
-
-// Callees and data of the placement of projectiles and explosions.
-/// `009bca60`: creates a projectile (cdecl, 16 words) and `009ac9c0`: creates
-/// an explosion (cdecl, 16 words).
-const PROJECTILE_CREATE: u32 = 0x009b_ca60;
-const EXPLOSION_CREATE: u32 = 0x009a_c9c0;
 /// `"CELLS: Trying to create an explosion in an unloaded cell: %i, %i."`.
 const UNLOADED_CELL_FORMAT: u32 = 0x0101_8c08;
 /// Form ids of the base forms for which an explosion is created with the

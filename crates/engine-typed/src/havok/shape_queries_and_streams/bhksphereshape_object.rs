@@ -29,8 +29,6 @@ const VSLOT_SET_HK_OBJECT: u32 = 0x8c;
 
 const CLASS_RTTI: u32 = 0x0126_8288;
 
-const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
-
 // Typed from 00ca0780
 pub fn bhk_sphere_shape_create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
     let scope = enter_scope(e);

@@ -2,13 +2,6 @@ use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-/// Allocator used for the 0x1c byte extra data (`NiAlloc`-style, size).
-const ALLOCATE: u32 = 0x00aa_13e0;
-/// `NiFixedString(const char*)` constructor.
-const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
-/// `NiFixedString` destructor.
-const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 /// `ScreenCustomSplatter::uiCount` (Xbox PDB static).
 const SPLATTER_COUNT: u32 = 0x011c_77dc;
 /// `ScreenCustomSplatter::bEnabled` (Xbox PDB static, one byte).
@@ -24,8 +17,6 @@ const SPLATTER_ROOT_NAME: u32 = 0x0102_28a8;
 /// The global time object whose float at `+0xc` is the frame time
 /// (`0084d030` reads it).
 const FRAME_TIME_OBJECT: u32 = 0x011f_6394;
-/// `+0xc` getter of the frame time object, in `ST0`.
-const FRAME_TIME_GET: u32 = 0x0084_d030;
 /// The game setting `fBloodSplatterDuration` (value at `+4`).
 const SETTING_DURATION: u32 = 0x011c_fd4c;
 /// The game setting `fBloodSplatterFadeStart`.
@@ -34,43 +25,12 @@ const SETTING_FADE_START: u32 = 0x011c_fc2c;
 const SETTING_FLARE_OFFSET_SCALE: u32 = 0x011c_eeb4;
 /// The game setting `fBloodSplatterFlareMult`.
 const SETTING_FLARE_MULT: u32 = 0x011c_f6a8;
-/// Setting value pointer getter (`Setting*` to the value at `+4`; null gives
-/// a scratch zero).
-const SETTING_VALUE: u32 = 0x0040_3e20;
 /// `0.0` (`double`).
 const ZERO: u32 = 0x0101_2060;
 /// `1.0` (`double`).
 const ONE: u32 = 0x0101_2070;
 /// `0.4` (`double`): the length in seconds of the flare fade in.
 const FLARE_FADE_IN_SECONDS: u32 = 0x0102_28a0;
-/// Child count of a `NiNode` (the 16-bit count of its child array).
-const NODE_CHILD_COUNT: u32 = 0x0043_b480;
-/// Child `index` of a `NiNode` (`this`, index).
-const NODE_CHILD_AT: u32 = 0x0043_b4a0;
-/// `NiObjectNET::GetExtraData(NiFixedString*)`.
-const GET_EXTRA_DATA: u32 = 0x00a5_bdd0;
-/// `+0xc` of the extra data: the `BSCustomSplatterData`.
-const EXTRA_DATA_SPLATTER_DATA: u32 = 0x0048_d150;
-/// `lerp(a, b, t0, t1, t)` as `fn_004b3ab0`.
-const LERP: u32 = 0x004b_3ab0;
-/// `NiUpdateData(time, bool, bool)` constructor (`this`, float, byte, byte).
-const UPDATE_DATA_CONSTRUCT: u32 = 0x0043_d410;
-/// `NiAVObject::Update(NiUpdateData&)` (the virtual at `+0xa4` with
-/// `(data, 0)`, then the parent's at `+0xfc`).
-const UPDATE: u32 = 0x00a5_9c60;
-/// `min(a, b)` of two floats, in `ST0`.
-const MIN: u32 = 0x0040_ebd0;
-/// Creates the splatter node (`count`, two floats), returns the node.
-const CREATE_SPLATTER_NODE: u32 = 0x004d_f040;
-/// `NiObjectNET::AddExtraData(NiExtraData*)`.
-const ADD_EXTRA_DATA: u32 = 0x00a5_bca0;
-/// `NiObjectNET::SetName(NiFixedString&)`.
-const SET_NAME: u32 = 0x00a5_b950;
-/// `+0x14` of the extra data: the `fAlpha` of its `BSCustomSplatterData`.
-const EXTRA_DATA_ALPHA: u32 = 0x007d_6bb0;
-/// Hands the alpha pointer to the blood splatter shader property of every
-/// geometry below the node.
-const SET_ALPHA_POINTER: u32 = 0x00b8_1420;
 
 /// Virtual slot (byte offset) of `NiNode::AttachChild(child, firstAvailable)`.
 const NODE_ATTACH_CHILD_SLOT: u32 = 0xdc;

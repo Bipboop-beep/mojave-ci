@@ -558,14 +558,6 @@ const PLAYER_SLOT_2A8: u32 = 0x2a8;
 const PLAYER_SLOT_250: u32 = 0x250;
 /// The player's position getter slot `0x1f4`.
 const PLAYER_SLOT_1F4: u32 = 0x1f4;
-/// `TESObjectREFR::GetScale` (`00567400`) — kept as e.call: the typed form returns f32 but the
-/// original reads the full f64 from ST0.
-const GET_SCALE_X87: u32 = 0x0056_7400;
-/// `004e4470` (cosine) — kept as e.call: the typed form takes f32 but the original passes the
-/// float's bits as a word and reads f64 from ST0.
-const COSINE_X87: u32 = 0x004e_4470;
-/// `00408840` (float abs) — kept as e.call: same x87 word/f64 mismatch.
-const FLOAT_ABS_X87: u32 = 0x0040_8840;
 
 /// Copies three words (an `NiPoint3` copied through integer registers).
 fn copy_point_words(e: &mut Engine, from: u32, to: u32) {
@@ -1068,9 +1060,6 @@ pub fn fn_00844690(e: &mut Engine, this: Ptr, buckets: u32) -> Ptr {
 const ACTOR_CAST_SLOT: u32 = 0x17c;
 /// The player (`PlayerCharacter*` global, `011dea3c`).
 const PLAYER_GLOBAL: u32 = 0x011d_ea3c;
-/// `0094c950` (unnamed, engine map unit playercharacter, `thiscall`, one stack word) —
-/// not converted.
-const PLAYER_NOTIFY: u32 = 0x0094_c950;
 
 // Typed from 008c1d20
 /// Casts a spell item through the actor's magic caster when the item is valid.

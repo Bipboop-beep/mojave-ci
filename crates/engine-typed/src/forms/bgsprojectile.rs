@@ -114,12 +114,6 @@ const DATA_HANDLER: u32 = 0x011c_3f2c;
 const CLONE_GATE_OBJECT: u32 = 0x011d_df38;
 /// `100.0` (`double`, `01017a40`): the tracer roll multiplies the chance by it.
 const TRACER_CHANCE_SCALE: u32 = 0x0101_7a40;
-/// `Data.iFlags & 0x1F0000`, `thiscall` (`004fd4f0`).
-const PROJECTILE_TYPE: u32 = 0x004f_d4f0;
-/// `Data.iFlags & argument != 0` (`AL`), `thiscall`, `RET 4` (`004fd420`).
-const FLAGS_TEST: u32 = 0x004f_d420;
-/// `Data.iFlags & 2 != 0` (`AL`), `thiscall` (`004fd360`).
-const FLAG_0X2_TEST: u32 = 0x004f_d360;
 /// Getters of the form pointers in the data block, `thiscall`: `pLight`
 /// (`+0x70`), `pMuzzleFlashLight` (`+0x74`), `pExplosionType` (`+0x84`),
 /// `pActiveSoundLoop` (`+0x88`), `pCountdownSound` (`+0x98`),
@@ -139,122 +133,13 @@ const SET_ACTIVE_SOUND_LOOP: u32 = 0x0085_7230;
 const SET_COUNTDOWN_SOUND: u32 = 0x0040_78a0;
 const SET_DEACTIVATE_SOUND: u32 = 0x0081_0570;
 const SET_DEFAULT_WEAPON_SOURCE: u32 = 0x0050_0a20;
-/// `BGSDestructibleObjectForm::InitItem` (Xbox PDB), `thiscall` (component,
-/// form).
-const DESTRUCTIBLE_INIT_ITEM: u32 = 0x0047_8be0;
-/// `BGSDestructibleObjectForm::Save` (Xbox PDB), `thiscall` (component).
-const DESTRUCTIBLE_SAVE: u32 = 0x0047_7f20;
-/// `BGSDestructibleObjectForm::LoadChunk` (Xbox PDB), `cdecl` (component,
-/// file).
-const DESTRUCTIBLE_LOAD_CHUNK: u32 = 0x0047_81e0;
-/// `TESFullName::Save` (Xbox PDB), `thiscall` (component).
-const FULL_NAME_SAVE: u32 = 0x0048_7010;
-/// The `TESFullName` loader (`cdecl`, component, file; `00487050`).
-const FULL_NAME_LOAD: u32 = 0x0048_7050;
-/// `TESModel::Save` (Xbox PDB), `thiscall` (model, model chunk, texture
-/// chunk).
-const MODEL_SAVE: u32 = 0x0048_91d0;
-/// `TESModel::LoadModelChunk` (Xbox PDB), `cdecl` (model, file).
-const MODEL_LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
-/// `TESModel::LoadModelTextureChunk` (Xbox PDB), `cdecl` (model, file).
-const MODEL_LOAD_TEXTURE_CHUNK: u32 = 0x0048_93e0;
-/// The length of a model's path (`thiscall` on the `TESModel`; the string at
-/// `+4`).
-const MODEL_PATH_LENGTH: u32 = 0x0048_cee0;
 const MODEL_GET_PATH_SLOT: u32 = 0x14;
 const MODEL_SET_PATH_SLOT: u32 = 0x18;
-/// `TESForm::LoadForm` (Xbox PDB), `thiscall` (form, file).
-const FORM_LOAD_FORM: u32 = 0x0048_5110;
-/// `TESForm::LoadData` (Xbox PDB), `thiscall` (form, file, buffer, size).
-const FORM_LOAD_DATA: u32 = 0x0048_61f0;
-/// `TESForm::__SaveData` (Xbox PDB), `thiscall` (form, buffer, size).
-const FORM_SAVE_DATA: u32 = 0x0048_5e20;
-/// `TESForm::StartForm` and `TESForm::CloseForm` (Xbox PDB), `thiscall`.
-const FORM_START_FORM: u32 = 0x0048_55a0;
-const FORM_CLOSE_FORM: u32 = 0x0048_5680;
-/// A chunk holding one word (`cdecl`, chunk, value), and
-/// `TESForm::AddChunkArray` (`cdecl`, chunk, data, size).
-const ADD_CHUNK_WORD: u32 = 0x0048_5910;
-const ADD_CHUNK_ARRAY: u32 = 0x0048_56f0;
-/// Save-side byte-swap switch (`cdecl`, no arguments, `AL`).
-const SWAP_ON_SAVE: u32 = 0x0040_1500;
-/// `TESForm` "initialized" bit setter (bit 3 of `iFormFlags`), `thiscall`
-/// (form, value), and its test (`AL`).
-const FORM_SET_FLAG_8: u32 = 0x0048_4ab0;
-const FORM_FLAG_8_TEST: u32 = 0x0040_13e0;
-/// `TESForm::GetFile` (Xbox PDB), `thiscall` (form, `-1`).
-const FORM_GET_FILE: u32 = 0x0048_4e60;
-/// `TESForm::AddCompileIndex` (Xbox PDB), `cdecl` (pointer to the form id,
-/// file).
-const FORM_ADD_COMPILE_INDEX: u32 = 0x0048_5d50;
-/// Form lookup by id (`cdecl`, one word).
-const LOOKUP_FORM: u32 = 0x0048_39c0;
-/// `__RTDynamicCast(object, 0, source type, target type, 0)`.
-const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
-/// `TESFile::GetTESForm` (Xbox PDB): the form type of the record being read.
-const FILE_GET_FORM_TYPE: u32 = 0x0047_2660;
-/// `TESFile::GetTESChunk` (Xbox PDB): the current chunk's code, 0 at the end.
-const FILE_GET_CHUNK: u32 = 0x0047_26b0;
-/// Moves to the next chunk (`AL`: true while there is one), `thiscall`.
-const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
-/// `TESFile::GetChunkData_ov3` (Xbox PDB): `thiscall` (file, buffer, size).
-const FILE_GET_CHUNK_BYTES: u32 = 0x0047_2890;
-/// `TESFile::GetChunkData` (Xbox PDB): `thiscall` (file, pointer to a word).
-const FILE_GET_CHUNK_WORD: u32 = 0x0047_27f0;
-/// The size of the current chunk, `thiscall` (file; `+0x25C`).
-const FILE_CHUNK_SIZE: u32 = 0x0040_1660;
-/// Whether the file's data are byte-swapped (`AL`, `thiscall`; `+0x299`).
-const FILE_SWAPS: u32 = 0x0040_1680;
-/// `TESBoundObject::Clone3D` (Xbox PDB), `thiscall` (object, reference,
-/// flag).
-const BOUND_OBJECT_CLONE3D: u32 = 0x0050_ee50;
-/// A reference's word at `+0x144` (`009d9f00`) and the word at `+8` of an
-/// object (`0044ddc0`), both `thiscall`.
-const GET_WORD_144: u32 = 0x009d_9f00;
-/// `NiCloningProcess` constructor (`thiscall`, process, scale; `004ad050`)
-/// and `NiCloningProcess::~NiCloningProcess` (Xbox PDB), and
-/// `NiObject::Clone` (Xbox PDB, `thiscall`, object, process).
-const CLONING_PROCESS_CONSTRUCTOR: u32 = 0x004a_d050;
-const CLONING_PROCESS_DESTRUCTOR: u32 = 0x004a_d270;
-const NI_OBJECT_CLONE: u32 = 0x00a5_d2c0;
 /// `NiCloningProcess` is 0x1C bytes on the stack of `Clone3D`.
 const CLONING_PROCESS_SIZE: u32 = 0x1c;
-/// `thiscall` on the data handler (`00469860`): true when the form id is
-/// `0xFF000000` or above.
-const ID_AT_OR_ABOVE_DYNAMIC: u32 = 0x0046_9860;
-/// `thiscall` on `CLONE_GATE_OBJECT`: its flag word `+0x244` bit 1.
-const CLONE_GATE_TEST: u32 = 0x0042_ce10;
-/// Returns the singleton at `011c5f40`, creating it first when the byte
-/// argument is set (`cdecl`, `004b0e20`); and the lookup in it (`thiscall`
-/// on the singleton, `RET 4`: the object; `004b0ba0`).
-const CLONE_POOL_GET: u32 = 0x004b_0e20;
-const CLONE_POOL_LOOKUP: u32 = 0x004b_0ba0;
-/// `thiscall` (object, reference): undoes what `Clone3D` set up on the
-/// object when the pooled copy was not used (`0050fbf0`).
-const CLONE_FALLBACK_CLEANUP: u32 = 0x0050_fbf0;
-/// `thiscall`, `RET 4` (node, flag; `0049ee60`).
-const NODE_SET_FLAG: u32 = 0x0049_ee60;
-/// The float a weapon holds at `+0x134` (`ST0`, `thiscall`; `00821640`).
-const WEAPON_FLOAT_134: u32 = 0x0082_1640;
-/// `_ftol2_sse` (`00ec62c0`): truncates the float in ST0 to an integer in
-/// EAX; the value is passed as an `f64` argument.
-const FTOL: u32 = 0x00ec_62c0;
 /// `TESObjectWEAP::GetNumProjectiles` (Xbox PDB), `thiscall` (weapon,
 /// with-mod, skip-ammo, actor).
 const WEAPON_GET_NUM_PROJECTILES: u32 = 0x0052_5b20;
-/// `min(a, b)` of two signed integers (`cdecl`; `004a8f20`).
-const MIN_INT: u32 = 0x004a_8f20;
-/// `TESObjectWEAP::GetModEffectValue` (Xbox PDB), `thiscall` (mod effect, 0),
-/// result in `ST0`.
-const WEAPON_GET_MOD_EFFECT_VALUE: u32 = 0x004b_cf60;
-/// `BGSClipRoundsForm::cClipRounds` getter (`thiscall`, the byte at `+4`).
-const CLIP_ROUNDS_GET: u32 = 0x0040_1170;
-/// The explosion's float at `+0x78` (`ST0`, `thiscall`; `006a78f0`; the
-/// engine map names a navmesh function because the code is shared); for a
-/// projectile it is `fTracerChance` (data `+0x18`).
-const GET_FLOAT_78: u32 = 0x006a_78f0;
-/// Returns a random number (`cdecl`, no arguments; `00487f50`).
-const RANDOM: u32 = 0x0048_7f50;
 
 /// Virtual slot `0x134` of a form: the editor id setter `Load` calls for the
 /// `EDID` chunk.

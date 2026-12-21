@@ -1305,9 +1305,6 @@ const NOTE_ICON_VTABLE: u32 = 0x0104_681c;
 const NOTE_SOUNDS_VTABLE: u32 = 0x0104_6808;
 /// The form vtable slot that answers the name the note's node takes.
 const NAME_SLOT: u32 = 0x130;
-/// The note's own members the load calls by address: the type, the data as a file, as a
-/// description, and the sound, speaker and topic setters.
-const NOTE_SET_TYPE: u32 = 0x005e_8f90;
 /// The note's chunk tags.
 const CHUNK_FULL: u32 = 0x4c4c_5546;
 const CHUNK_MODL: u32 = 0x4c44_4f4d;

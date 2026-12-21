@@ -116,19 +116,13 @@ const MOVER: u32 = 0x190;
 const SIT_SLEEP_STATE: u32 = 0x1ac;
 
 const ACTOR_SET_MOVE_MODE: u32 = 0x008b_39f0;
-const TRIGGER_FOLLOWER_BARK: u32 = 0x008d_5cb0;
-const PLAYER_UPDATE_0X952290: u32 = 0x0095_2290;
 const SET_VELOCITY_MODIFIER: u32 = 0x00c6_d4d0;
-const ANIMATION_FIELD_0X70F490: u32 = 0x0070_f490;
 const WEAPON_SOUND_ITEM: u32 = 0x004e_75d0;
 const AUDIO_GET_SOUND_HANDLE_BY_FILENAME: u32 = 0x00ad_7480;
 const AUDIO_GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
 const SOUND_HANDLE_SET_0X4F15A0: u32 = 0x004f_15a0;
 const SOUND_HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
 const SOUND_HANDLE_SET_VOLUME: u32 = 0x00ad_89e0;
-const CLAMP_MIN_4DD150: u32 = 0x004d_d150;
-const MATRIX_MAKE_ROTATION: u32 = 0x004a_0c90;
-const CREATE_SPLASH_EFFECT: u32 = 0x0068_9210;
 
 /// Actor slots: the update hook (0x44c), the 3D object (0x1d0), the animation (0x1e4), the
 /// position (0x1f4), the follow object (0x20c), the creature test (0x21c), the state test (0x22c),

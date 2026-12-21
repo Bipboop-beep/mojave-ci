@@ -139,8 +139,6 @@ pub fn flag_test(e: &mut Engine, this: Ptr) -> u32 {
 
 /// The object `0044ddc0` is called on (`011f2250`).
 const STATE_OWNER: u32 = 0x011f_2250;
-/// `004fdf60` (`thiscall`, no stack word; unit `fallout shared/bgsprojectile`).
-const FIRST_TEST: u32 = 0x004f_df60;
 /// `0.0` (`double`) the amount is compared with.
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 

@@ -195,8 +195,6 @@ const GLOBAL_BODY_ZERO_ARGUMENT: u32 = 0x0126_83b0;
 
 const GLOBAL_QUATERNION_BIAS: u32 = 0x010c_71e0;
 
-const NI_TO_HK_TRANSFORM: u32 = 0x0056_df80;
-
 fn read_vector(e: &mut Engine, address: u32) -> [f32; 4] {
     [
         e.mem.f32(address),

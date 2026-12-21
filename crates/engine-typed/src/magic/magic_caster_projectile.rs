@@ -24,12 +24,9 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 const DEFAULT_POINT: u32 = 0x011f_426c;
 /// The player reference pointer.
 const PLAYER: u32 = 0x011d_ea3c;
-/// `MagicLight`'s update (`0081c320`, `RET 4`).
-const MAGIC_LIGHT_UPDATE: u32 = 0x0081_c320;
 
 const ANGLE_TO_TARGET: u32 = 0x009a_86e0;
 const ANGLE_TO_TARGET_OV2: u32 = 0x009a_87f0;
-const PROJECTILE_LAUNCH: u32 = 0x0081_e040;
 const SPEED_SETTING: u32 = 0x011d_16f8;
 /// The costliest effect of an effect list (`004064d0`, three words).
 const GET_COSTLIEST_EFFECT: u32 = 0x0040_64d0;

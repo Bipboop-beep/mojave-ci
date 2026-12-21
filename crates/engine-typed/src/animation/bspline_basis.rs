@@ -39,7 +39,6 @@ const CLASS_NAME_POINTER: u32 = 0x011f_403c;
 const STRINGS_SIZE: u32 = 0xa;
 const STRINGS_CAPACITY: u32 = 8;
 const STRINGS_STEP: u32 = 0xe;
-const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 /// A new basis, built as the factory builds it: 0x28 bytes from the allocator (null when the

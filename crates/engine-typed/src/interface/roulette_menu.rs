@@ -111,9 +111,6 @@ const WHEEL_STEP: u32 = 0x0107_6360;
 const WHEEL_SCALE: u32 = 0x0102_3128;
 const IDENTITY_MATRIX: u32 = 0x011a_9448;
 const WHEEL_NODE_NAME: u32 = 0x0107_6348;
-/// `004a0c90` (`RET 4`: a rotation by an angle), `0043fa80` (`RET 4`: the rotation set) and
-/// `004aae30` (`cdecl`: a child by name).
-const ROTATION: u32 = 0x004a_0c90;
 const CAMERA_VALUE: u32 = 0x0103_0ff4;
 /// `BSAudio` (`00453a70`), `GetSoundHandleByName` (`00ad7550`, `RET 0xc`) and
 /// `BSSoundHandle::Play` (`00ad8830`, `RET 4`).
@@ -144,7 +141,6 @@ const LAST_STATE: u32 = 0x011a_081c;
 const SPIN_TIME: u32 = 0x011d_a904;
 const INVALID_SOUND_PLAYED: u32 = 0x011d_a900;
 const MOUSE: u32 = 0x00a2_39e0;
-const SCREEN_WIDTH: u32 = 0x0071_5d40;
 /// The idle's `double`s and `float`s: 1000.0 (`01017b70`), the stick dead zone
 /// (`010718f0`), the stick and mouse scales (`01029790`, `01020758`), 2.0 (`01011590`), the
 /// cursor speed (`01021f44`), the cursor limits (`010762f8`/`010762f0`,
@@ -207,14 +203,6 @@ const CONTROLLER_RTTI: u32 = 0x011f_36ac;
 const SEQUENCE_NAME_A: u32 = 0x0107_603c;
 const SEQUENCE_NAME_B: u32 = 0x0107_6034;
 const SEQUENCE_NAME_C: u32 = 0x0107_602c;
-/// `ModelLoader::LoadFile` (`00447080`, `RET 0x18`), `NiObject::Clone` (`00a5d680`), the
-/// Gamebryo allocation (`00aa13e0`, `cdecl`), the node constructor (`00a5ecb0`, `RET 4`),
-/// `NiObjectNET::GetController` (`00a5c570`, `RET 4`), the bound's radius (`0084d030`,
-/// `ST0`), `NiControllerManager::GetSequenceByName`-like `0047a520` (`RET 4`),
-/// `NiControllerManager::DeactivateAll` (`0048fef0`, `RET 4`), `NiTimeController::StartAnimations`
-/// (`00a6d2d0`, `cdecl`), `ShadowSceneNode::AddAllLightsFromNode_Recurse` (`00b5ca70`,
-/// `RET 8`) and the slot machine's camera maker (`007c2180`, `thiscall`).
-const SEQUENCE_BY_NAME: u32 = 0x0047_a520;
 
 /// The raised geometry height (`0101e2bc`) and the light radius scale (`0101db80`).
 const RAISED_HEIGHT: u32 = 0x0101_e2bc;
@@ -275,9 +263,6 @@ const SOUND_SPIN: u32 = 0x0107_6310;
 const SOUND_WIN: u32 = 0x0107_6300;
 const SOUND_INVALID: u32 = 0x0107_62ac;
 const SOUND_REFUSE: u32 = 0x0102_5cc4;
-/// `004bc1f0` (`RET 0xc`, three floats: a node's local translation) and `00a59c60` (`RET 4`:
-/// the translation from a point).
-const SET_TRANSLATE: u32 = 0x004b_c1f0;
 /// Paths (`.rdata`): the grid and cursor models and the shadow suffix.
 const GRID_MODEL_PATH: u32 = 0x0107_5fc4;
 const CURSOR_MODEL_PATH: u32 = 0x0107_5ff8;

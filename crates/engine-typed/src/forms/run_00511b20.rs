@@ -1,31 +1,6 @@
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-/// `TESFile::GetTESForm` (`00472660`, engine map): the current record's
-/// form type byte.
-const GET_TES_FORM: u32 = 0x0047_2660;
-/// `TESForm::LoadForm` (`00485110`, engine map).
-const TES_FORM_LOAD_FORM: u32 = 0x0048_5110;
-/// `TESFile::GetTESChunk` (`004726b0`, engine map): 0 at the end.
-const GET_TES_CHUNK: u32 = 0x0047_26b0;
-/// `004726f0`: moves to the next chunk; false when there is none.
-const NEXT_CHUNK: u32 = 0x0047_26f0;
-/// `TESFile::GetChunkData` (`004727f0`, engine map): one word.
-const GET_CHUNK_WORD: u32 = 0x0047_27f0;
-/// `TESFile::GetChunkData_ov3` (`00472890`, engine map): buffer and size.
-const GET_CHUNK_DATA: u32 = 0x0047_2890;
-/// `00401660`: the current chunk's size.
-const CHUNK_SIZE: u32 = 0x0040_1660;
-/// `00403570`: the word `UnpackTextureSwapChunkData` takes (`ECX` = the
-/// file, `AX`).
-const FILE_WORD: u32 = 0x0040_3570;
-/// `TESModel::LoadModelChunk` (`004892d0`, engine map): cdecl, model and
-/// file.
-const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
-/// `TESModelTextureSwap::UnpackTextureSwapChunkData` (`0048a7b0`, engine
-/// map).
-const UNPACK_TEXTURE_SWAP: u32 = 0x0048_a7b0;
 /// The record type `fn_00511b20` accepts.
 const FORM_TYPE_ARMA_RECORD: u32 = 0x4d;
 

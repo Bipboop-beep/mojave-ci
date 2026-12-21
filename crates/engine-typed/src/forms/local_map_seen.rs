@@ -16,8 +16,6 @@ const JIP_SEEN_BITS_RET: u32 = 0x0055_5c20;
 const FLOAT_MAX: u32 = 0x0101_6970;
 /// `4096.0` (`double`): one exterior cell.
 const CELL_SIZE: u32 = 0x0101_7a10;
-/// The float setting whose value (`00403e20`) is the seen distance.
-const SEEN_DISTANCE_SETTING: u32 = 0x011c_a094;
 
 /// `00406d90` of the float word `bits` (pushed after `FLD`).
 fn float_to_int(e: &mut Engine, bits: u32) -> i32 {
@@ -33,19 +31,6 @@ fn float_to_int(e: &mut Engine, bits: u32) -> i32 {
 /// `FILD dword`, `FSTP dword`: an integer as a float word.
 fn int_to_float(value: i32) -> u32 {
     x87_store32(f64::from(value))
-}
-
-/// The seen distance (the float setting at `011ca094`) as an `x87_m32`
-/// operand.
-fn seen_distance(e: &mut Engine) -> f64 {
-    let value = typed_call!(
-        crate::game_update::FAMILY,
-        0x0040_3e20,
-        crate::game_update::readers::setting_float(e, crate::word_as(SEEN_DISTANCE_SETTING))
-    )
-    .into_ret()
-    .u32();
-    x87_m32(e.mem.u32(value))
 }
 
 // Typed from 00555c20

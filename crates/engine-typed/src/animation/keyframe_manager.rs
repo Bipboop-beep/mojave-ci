@@ -66,9 +66,6 @@ const STREAM_VERSION: u32 = 0xd8;
 const STREAM_INPUT: u32 = 0x24c;
 const BINARY_STREAM_POSITION: u32 = 0x4;
 const BINARY_STREAM_READ: u32 = 0x8;
-/// The viewer-string array's resize (`0096ad30`) and `SetAt` (`0096ae90`), thiscall; the
-/// old link table uses them on its arrays.
-const ARRAY_GROW: u32 = 0x0096_ad30;
 const ARRAY_SET_AT: u32 = 0x0096_ae90;
 
 /// The inline `NiPointer` release: `InterlockedDecrement` of the count at +4 and, when it

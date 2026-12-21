@@ -1,39 +1,12 @@
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-/// `004030b0` (unnamed, `alchemyitem.cpp` per the engine map): `thiscall` on the object
-/// slot `+0x428` gives; a reference (or null).
-const SLOT_OBJECT_REFERENCE: u32 = 0x0040_30b0;
-/// `009a6ae0` (unnamed, `combatutilities.cpp`): `cdecl`, three words (the actor, the
-/// candidate, a float out pointer or null); a `bool`.
-const CAN_REACH: u32 = 0x009a_6ae0;
-/// `CombatUtilities::GetDistanceBetweenFacingActors` (`009a64d0`, Xbox PDB): `cdecl`,
-/// three words; a float in `ST0`.
-const DISTANCE_BETWEEN_FACING_ACTORS: u32 = 0x009a_64d0;
 /// `0x011e0e80`: the object `00717e50` is called on.
 const PROCESS_OWNER: u32 = 0x011e_0e80;
-/// `00717e50` (named `BaseProcess::GetActorPackageThatIsRunning` in the engine map; a
-/// folded body): `thiscall`, no stack words; the list the loop walks.
-const ACTOR_LIST: u32 = 0x0071_7e50;
-/// `005be5c0` (unnamed): `thiscall`, one word (`RET 4`, given 0); the list's count.
-const LIST_COUNT: u32 = 0x005b_e5c0;
-/// `00968670` (unnamed, `playercharacter.cpp`): `thiscall`, one word (`RET 4`); element
-/// `index` of the list.
-const LIST_ELEMENT: u32 = 0x0096_8670;
 /// `0x011f2250`: the array whose count (`0044ddc0`) is compared with 4.
 const COUNTED_ARRAY: u32 = 0x011f_2250;
 /// The player character pointer (`0x011dea3c`).
 const PLAYER: u32 = 0x011d_ea3c;
-/// `005d43c0` (unnamed): `thiscall`; the candidate's extra-data list.
-const EXTRA_LIST: u32 = 0x005d_43c0;
-/// `00422700` (unnamed, `extradatalist.cpp`): `thiscall` on that list; an extra-data
-/// object whose `+0xc` is the first node of a list of references.
-const FOLLOWER_EXTRA: u32 = 0x0042_2700;
-/// `MobileObject::GetCurrentProcessType` (`00931850`, Xbox PDB): `thiscall`, a word.
-const GET_CURRENT_PROCESS_TYPE: u32 = 0x0093_1850;
-/// `Actor::LineOfSight` (`0088b880`, Xbox PDB): `thiscall`, five words (`RET 0x14`).
-const LINE_OF_SIGHT: u32 = 0x0088_b880;
 /// The float `FLT_MAX` (`0x01016970`) each distance starts from.
 const FLOAT_MAX: u32 = 0x0101_6970;
 

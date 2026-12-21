@@ -266,14 +266,10 @@ const TEXT_SLOT: u32 = 0x10;
 const AUDIO_SOUND_BY_NAME: u32 = 0x00ad_7550;
 const AUDIO: u32 = 0x011f_6d98;
 const MANAGER_STATE_TEST: u32 = 0x004b_71d0;
-const NOTE_SET_READ: u32 = 0x005e_9300;
 const LIST_BOX_GET_TILE_FOR: u32 = 0x007a_22d0;
-const CURSOR_X: u32 = 0x0076_97f0;
 const CONTROLS_TEST_A: u32 = 0x00a2_3a50;
 const CONTROLS_TEST_B: u32 = 0x00a2_4660;
-const SET_PLAYER_MAP_MARKER: u32 = 0x0095_2e60;
 const ALLOCATE: u32 = 0x0040_1000;
-const ADJUST_MAP_MARKER_COORD: u32 = 0x0058_8e40;
 const QUEST_TARGET_GET_REFERENCE: u32 = 0x0061_01b0;
 const OBJECTIVE_TARGETS: u32 = 0x007d_6bb0;
 const BUFFER_FORMAT: u32 = 0x0040_6d00;
@@ -281,21 +277,18 @@ const POINT2_SCALE: u32 = 0x006a_d180;
 const POINT2_SUBTRACT: u32 = 0x004e_8880;
 const CELL_INTERIOR_TEST: u32 = 0x005f_36f0;
 const NODE_SET_SCALE: u32 = 0x0044_0490;
-const NODE_SET_TRANSLATE: u32 = 0x004b_c1f0;
 /// `NiUpdateData`'s constructor (a float at +0, bytes at +4 and +5, +6 to +8 cleared): the update
 /// data the nodes' update takes.
 const UPDATE_DATA_NEW: u32 = 0x0043_d410;
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const SOURCE_TYPE: u32 = 0x0118_3028;
 const TARGET_TYPE: u32 = 0x0118_3fd0;
-const TILE_SET_COUNT: u32 = 0x0071_5c60;
 const REFR_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 const WORLD_GET_PARENT_OFFSET: u32 = 0x70;
 const LOCAL_MAP_READY: u32 = 0x0076_b610;
 const VALUE_CALCULATE: u32 = 0x00a0_9410;
 const TELEPORT_PATH_CONSTRUCT: u32 = 0x006f_48b0;
 const TELEPORT_PATH_DESTRUCT: u32 = 0x006f_4930;
-const STATION_NAME: u32 = 0x0055_d520;
 const TEXT_COMPARE_NAMES: u32 = 0x0040_4dc0;
 const SPRINTF: u32 = 0x00ec_623a;
 const ATAN2: u32 = 0x004b_5550;
@@ -2548,9 +2541,6 @@ pub fn map_menu_update_world_map(e: &mut Engine, this: Ptr) {
     );
 }
 
-/// `MapMenu::AddMapIcons` (translated: extenders hook it).
-const ADD_MAP_ICONS: u32 = 0x0079_dbb0;
-
 /// A marker's map marker data (`TESObjectREFR::GetMapMarkerData`, by address).
 #[inline]
 fn marker_data(e: &mut Engine, marker: u32) -> u32 {
@@ -3998,8 +3988,6 @@ const COLOR_CONSTRUCTOR: u32 = 0x004a_7800;
 const ALLOCATE_GEOMETRY: u32 = 0x00aa_1070;
 const FOG_ALPHA_FLOAT: u32 = 0x0101_e570;
 const FULL_ALPHA_DOUBLE: u32 = 0x0101_e568;
-const SCREEN_WIDTH: u32 = 0x0071_5d40;
-const SCREEN_HEIGHT: u32 = 0x0071_5da0;
 const TEXTURE_POINTER_SET: u32 = 0x0066_b0d0;
 const AV_OBJECT_UPDATE_PROPERTIES: u32 = 0x00a5_a040;
 const ALPHA_BLEND_MODE: u16 = 6;

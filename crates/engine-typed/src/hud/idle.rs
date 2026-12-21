@@ -75,33 +75,11 @@ const HOLD_TRAIT_NAME: u32 = 0x0107_3474;
 /// The callees by address.
 const PROCESS_OF: u32 = 0x008d_6f30;
 const UPDATE_COMPASS: u32 = 0x0077_9070;
-const HUD_TILES_UPDATE: u32 = 0x0077_da60;
-const WEAPON_UPDATE: u32 = 0x0077_21c0;
-const BARS_UPDATE: u32 = 0x0077_e750;
-const LATE_UPDATE: u32 = 0x0077_f700;
-const SCREEN_WIDTH: u32 = 0x0071_5da0;
-const SCREEN_RIGHT: u32 = 0x0071_5d40;
-const COMPASS_WIDTH: u32 = 0x0071_77c0;
-const SET_TRAIT_TIME: u32 = 0x0071_5c60;
 const SNEAKING: u32 = 0x0049_97b0;
-const UPDATE_SNEAK: u32 = 0x0077_32d0;
-const AMMO_UPDATE: u32 = 0x0077_a650;
-const HOTKEYS_UPDATE: u32 = 0x0077_c4e0;
-const RADIATION_UPDATE: u32 = 0x0077_4090;
 const STATUS_MODE: u32 = 0x004d_1360;
-const STATUS_MODE_UI: u32 = 0x0077_39f0;
-const HEADING_BETWEEN: u32 = 0x0077_2840;
-const SET_ENEMY_ACTOR: u32 = 0x0077_3190;
-const SET_INFO_FOR_REF: u32 = 0x0077_5a00;
 const SHOWS_HEALTH: u32 = 0x0049_3bb0;
-const UPDATE_ENEMY_HEALTH: u32 = 0x0077_01e0;
-const OBJECTIVES_DONE: u32 = 0x0077_f500;
-const KILL_OBJECTIVES: u32 = 0x0077_f5e0;
 const LIST_EMPTY: u32 = 0x0076_b610;
 const FREE: u32 = 0x0040_1030;
-const NEXT_SUBTITLE: u32 = 0x0077_5230;
-const LIST_COUNT: u32 = 0x005a_e380;
-const HIDE_MESSAGE: u32 = 0x0077_56e0;
 
 /// JIP LN NVSE's places in the update: H21 at the HUD tiles' update (`0x7704AE`, a fix row), O14
 /// at the sneak test (`0x770B0E`, `bSneakBoundingBoxFix`) and G10 at the corner message's display

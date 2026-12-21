@@ -4420,7 +4420,6 @@ pub fn word_source(e: &mut Engine) -> u32 {
 // ---------------------------------------------------------------------------
 
 const MSG_CONDITIONS_DIFFER: u32 = 0x0068_0b70;
-const LIST_COUNT: u32 = 0x005a_e380;
 
 /// The music type's formatter calls: `sprintf_s` (`00406d00`, `cdecl`), the path format at
 /// `0101dcc4`, the music folder at `01033acc`, `".mp3"` (`01033ad8`), the concatenation format

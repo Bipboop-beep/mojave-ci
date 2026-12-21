@@ -92,7 +92,6 @@ const MODEL_LOADER: u32 = 0x011c_3b3c;
 /// `0048e6c0`, cdecl: name, buffer).
 const TEXTURES_FOLDER: u32 = 0x0101_d7fc;
 const DEFAULT_EYES: u32 = 0x0106_5804;
-const HEAD_PART_TEXTURE: u32 = 0x0060_4310;
 /// The vector's base constructor (`thiscall`: the allocator word) and destructor; the length
 /// error (none); the allocator's deallocation (`thiscall`: block, count); the iterator category
 /// (`thiscall` on the first word: the two words); `_invalid_parameter_noinfo`.

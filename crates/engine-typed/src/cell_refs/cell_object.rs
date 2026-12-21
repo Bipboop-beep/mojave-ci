@@ -1,8 +1,8 @@
-use super::cell_state::{LoadedCellData, NiTMap, TESObjectCELL};
+use super::cell_state::{LoadedCellData, TESObjectCELL};
 use crate::cell_refs::cell_state::loaded_data;
 use crate::cell_refs::cell_state::loaded_part;
 use engine_core::prelude::*;
-use engine_core::types::BSSimpleList;
+
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 

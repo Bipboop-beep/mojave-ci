@@ -59,9 +59,6 @@ const SCALED_TIME_RESET: u32 = 0x0109_6324;
 const FORMAT_DECIMAL: u32 = 0x0102_0764;
 
 const NI_SPRINTF: u32 = 0x00a3_05b0;
-/// `005e0ba0` (`cdecl`: count): a pointer array of that many elements; `004b0220` (`cdecl`: the
-/// elements): deletes one.
-const POINTER_ARRAY_ALLOCATE: u32 = 0x005e_0ba0;
 /// Base-class functions this class calls (`thiscall`): the constructor, the member copy
 /// (destination, cloning process), `IsEqual`, `RegisterStreamables`, `SaveBinary`, `LinkObject`
 /// and the base destructor.

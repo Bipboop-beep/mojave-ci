@@ -137,13 +137,11 @@ const FLOAT_MAX: u32 = 0x0102_f510;
 /// idle names (pointers in `.data`), the fixed string and the manager's and sequences' calls.
 const MANAGER_TYPE: u32 = 0x011f_36ac;
 const CHANGED_ANIMATION: u32 = 0x1000_0000;
-const OPEN_CLOSE_TEST: u32 = 0x0047_a490;
 const ACTION_OPEN: u32 = 8;
 const CHANGE_FLAG_OPEN: u32 = 0x80_0000;
 const SET_OPEN_STATE: u32 = 0x0047_aec0;
 const NAME_IDLE_A: u32 = 0x0119_77d8;
 const NAME_IDLE_B: u32 = 0x0119_7820;
-const MANAGER_FIND_SEQUENCE: u32 = 0x0047_a520;
 const VELOCITY_SIZE: u32 = 0xc;
 /// The cumulative byte of a controller manager (+0x68) and the controller flag `00566930` sets.
 const MANAGER_CUMULATIVE: u32 = 0x68;
@@ -155,7 +153,6 @@ const CONTROLLER_FLAG_40: u16 = 0x40;
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
 const LOADING_POINTER: u32 = 0x011d_df38;
 const WORN_SLOT: u32 = 5;
-const ACTOR_NAME_TEXT: u32 = 0x0055_d520;
 const CONTROLLER_RECORD: u32 = 0x011f_36bc;
 
 /// `BuildKFFileList`'s model loader (a global) and its list builders, the idle manager (a global)

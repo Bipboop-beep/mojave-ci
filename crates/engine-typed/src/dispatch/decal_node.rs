@@ -31,7 +31,6 @@ const LIST_NODE_SIZE: u32 = 8;
 /// The node's fields.
 const DECAL_LIST: u32 = 0xac;
 const SKINNED: u32 = 0xb0;
-const LIST_CLEAR: u32 = 0x004e_e920;
 /// The slot a child answers its node with.
 const SLOT_CHILD_NODE: u32 = 0x98;
 

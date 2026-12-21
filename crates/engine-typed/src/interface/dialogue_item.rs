@@ -32,9 +32,6 @@ layout! {
         0x18 pSpeaker: u32,
     }
 }
-
-/// The `BSStringT<char>` destructor `004037d0` (`thiscall`).
-const RUN_RESULT: u32 = 0x0061_f170;
 /// `005b5e40` (`cdecl`, one word: a message) with the messages at `0107dba8` and
 /// `0107dc20`.
 const REPORT_MESSAGE: u32 = 0x005b_5e40;

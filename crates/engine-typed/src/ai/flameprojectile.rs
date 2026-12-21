@@ -9,16 +9,6 @@ const ZERO: u32 = 0x0101_2060;
 const ADDON_AGE: u32 = 0x0102_90d0;
 /// `1.0` (`double`): the age after which the flame may end.
 const END_AGE: u32 = 0x0101_2070;
-/// `00874480` (thiscall): the projectile's shooter.
-const GET_SHOOTER: u32 = 0x0087_4480;
-/// `00461130` (thiscall): a node's transform (the matrix at its start).
-const TRANSFORM: u32 = 0x0046_1130;
-/// `NiMatrix3::operator*` (`0043f8d0`, thiscall(out, other)).
-const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
-/// `0045bb80` (thiscall): a node's world point.
-const NODE_POINT: u32 = 0x0045_bb80;
-/// `00450f90` (thiscall(byte) on the projectile's 3D).
-const SET_3D_BYTE: u32 = 0x0045_0f90;
 
 // Typed from 009b34c0
 /// `FlameProjectile::UpdateProjectile`.

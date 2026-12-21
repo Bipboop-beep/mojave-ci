@@ -71,8 +71,6 @@ const CAST_SOURCE_TYPE: u32 = 0x0119_f34c;
 const SPECIAL_BOOK_MENU_TYPE: u32 = 0x0119_f47c;
 /// Target type descriptor of the cast for menu id `0x432`.
 const MENU_432_TYPE: u32 = 0x0119_f45c;
-/// `007917a0`, no arguments: the close function for menu id `0x432`.
-const MENU_432_CLOSE: u32 = 0x0079_17a0;
 /// Byte set to 1 while `CloseAllSupportMenus` runs.
 const CLOSING_SUPPORT_MENUS: u32 = 0x011d_8909;
 /// The loading menu object (0 when none).
@@ -82,8 +80,6 @@ const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
 /// The manager's sub-object at `+0x4d4`: `007187a0` writes a string into a
 /// buffer, `00718890` takes one.
 const MANAGER_SUBOBJECT: u32 = 0x4d4;
-const SUBOBJECT_GET_STRING: u32 = 0x0071_87a0;
-const SUBOBJECT_SET_STRING: u32 = 0x0071_8890;
 /// Size of the string buffer saved and loaded with the menu state.
 const STATE_STRING_SIZE: u32 = 100;
 /// Pointer to the object whose `+0x80` the byte `00706830` reads.
@@ -2066,9 +2062,6 @@ pub fn interface_copy_or_deep_copy_node(e: &mut Engine, node: u32) -> u32 {
         copy
     })
 }
-
-/// `InterfaceManager::IsInPipboyMenu` (Xbox PDB), static, returns a byte.
-const MANAGER_IS_IN_PIPBOY_MENU: u32 = 0x0071_78a0;
 /// Trait ids of a menu tile that `Interface::IsRenderedMenu` reads
 /// (truncated to integers): the first is compared with `0x70`, the second
 /// with `0x421`, `0x41f` and `0x40c`.
@@ -2096,10 +2089,6 @@ const NAME_ENTRY_MENU_FINISH: u32 = 0x0040_9480;
 const NAME_ENTRY_MENU_NAME: u32 = 0x0106_ed28;
 /// `StartMenu::Create` (Xbox PDB), `cdecl`: two words.
 const START_MENU_CREATE: u32 = 0x007c_b7d0;
-/// `HUDMainMenu::SetMenuMode` (Xbox PDB), `cdecl`: the mode.
-const HUD_SET_MENU_MODE: u32 = 0x0077_1700;
-/// `MessageMenu::Create` (Xbox PDB), no arguments.
-const MESSAGE_MENU_CREATE: u32 = 0x007a_8ba0;
 /// Source and target type descriptors of the cast made for queued menu
 /// kind 8.
 const COMPANION_CAST_SOURCE: u32 = 0x0118_41cc;
@@ -2136,8 +2125,6 @@ const OPERATOR_DELETE: u32 = 0x0040_1030;
 const TILE_MEMBER_AT_2C_SECOND: u32 = 0x0066_b0d0;
 /// The `float` at `01016264`, returned by `00709ac0`.
 const RETURNED_SCALE: u32 = 0x0101_6264;
-/// Static menu functions `00709ae0` .. `00709b40` forward to.
-const HUD_MAIN_MENU_FN: u32 = 0x0077_f0d0;
 
 /// Item stats display (`00707e30`): the exe's strings and constants, and the
 /// scratch frame the game keeps on the stack (the `float` the entry-point

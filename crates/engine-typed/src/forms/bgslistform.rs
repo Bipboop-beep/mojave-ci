@@ -15,27 +15,6 @@ layout! {
         0x20 iScriptAddedFormCount: u32,
     }
 }
-
-/// The list at `this + 0x18` (`00500940`, plain `RET`).
-const LIST_OF_FORMS: u32 = 0x0050_0940;
-/// Appends the item a pointer points at to a list (`00905820`, `RET 4`).
-const LIST_ADD_TAIL: u32 = 0x0090_5820;
-/// Tests form flag 0x8 (`004013e0`: `iFormFlags & 8`).
-const FORM_FLAG_8_SET: u32 = 0x0040_13e0;
-/// Sets (`true`) or clears form flag 0x8 (`00484ab0`, `RET 4`).
-const SET_FORM_FLAG_8: u32 = 0x0048_4ab0;
-/// `TESForm::LoadForm` (Xbox PDB, `00485110`).
-const LOAD_FORM: u32 = 0x0048_5110;
-/// `TESFile::GetTESChunk` (Xbox PDB, `004726b0`).
-const GET_TES_CHUNK: u32 = 0x0047_26b0;
-/// The size of the current chunk (`00401660`).
-const CHUNK_SIZE: u32 = 0x0040_1660;
-/// `TESFile::GetChunkData_ov3` (Xbox PDB, `00472890`): buffer and size.
-const GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
-/// `TESFile::GetChunkData` (Xbox PDB, `004727f0`): one word.
-const GET_CHUNK_DATA: u32 = 0x0047_27f0;
-/// Moves to the next chunk (`004726f0`, `bool`).
-const NEXT_CHUNK: u32 = 0x0047_26f0;
 /// "MASTERFILE: Unable to find form (%08X) on list form %s (%08X)."
 const MISSING_FORM_MESSAGE: u32 = 0x0103_35ec;
 

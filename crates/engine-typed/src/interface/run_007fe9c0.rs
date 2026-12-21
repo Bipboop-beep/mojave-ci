@@ -1,22 +1,11 @@
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-/// `00507e10` (`thiscall`): the float at +0x8c, in ST0.
-const FLOAT_8C_00507E10: u32 = 0x0050_7e10;
-/// `00403e20` (`thiscall`): the address of a `Setting`'s value.
-const SETTING_VALUE: u32 = 0x0040_3e20;
 /// The `Setting`s at `011db520`, `011db464` and `011db5b4`.
 const SETTING_011DB520: u32 = 0x011d_b520;
 const SETTING_011DB464: u32 = 0x011d_b464;
 const SETTING_011DB5B4: u32 = 0x011d_b5b4;
-/// `0043d4d0` (`thiscall`) on the `Setting` at `011db4f8`: the address of its integer.
-const SETTING_INT_0043D4D0: u32 = 0x0043_d4d0;
 const SETTING_011DB4F8: u32 = 0x011d_b4f8;
-/// `007feb40` (`thiscall`, one word: the result): a colour of the menu (four words).
-const COLOR_007FEB40: u32 = 0x007f_eb40;
-/// `00414430` (`thiscall`, four `float`s): builds a colour, answers its address.
-const MAKE_COLOR_00414430: u32 = 0x0041_4430;
 /// The shader constants written: three floats and a colour, and three more floats.
 const CONSTANT_011AE600: u32 = 0x011a_e600;
 const CONSTANT_0120081C: u32 = 0x0120_081c;
@@ -31,14 +20,6 @@ const CONSTANT_01200828: u32 = 0x0120_0828;
 const MINUS_ONE: u32 = 0x0101_2054;
 const THOUSANDTH: u32 = 0x0101_6978;
 const ONE: u32 = 0x0101_2070;
-/// `0043c4b0` and `004e3270` (no words): two singletons (the second the image-space
-/// manager `00b97550` runs on).
-const OBJECT_0043C4B0: u32 = 0x0043_c4b0;
-const IMAGE_SPACE_MANAGER_004E3270: u32 = 0x004e_3270;
-/// `00b97550` (`imagespacemanager.cpp`, `thiscall`, six words).
-const RENDER_EFFECT_00B97550: u32 = 0x00b9_7550;
-/// `_rand` (`00ecadb8`).
-const RAND: u32 = 0x00ec_adb8;
 
 /// The value of a `Setting` as an `FLD`/`FSTP` copy leaves it.
 fn setting_bits(e: &mut Engine, setting: u32) -> u32 {

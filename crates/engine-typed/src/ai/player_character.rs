@@ -593,22 +593,9 @@ layout! {
         0x30 fast_travel_target: Ptr,
     }
 }
-
-/// `operator new` (cdecl, size).
-pub(crate) const OPERATOR_NEW: u32 = 0x0040_1000;
-/// `operator delete` (cdecl, block).
-pub(crate) const OPERATOR_DELETE: u32 = 0x0040_1030;
-/// `_ftol2_sse` (`00ec62c0`): truncates the float in ST0 to an integer in
-/// EAX; the uniform form passes it as a leading `f64` argument.
-pub(crate) const FTOL: u32 = 0x00ec_62c0;
 /// `_eh_vector_constructor_iterator_` (stdcall: array, element size, count,
 /// constructor, destructor).
 const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x00ec_782f;
-/// `_eh_vector_destructor_iterator_` (stdcall: array, element size, count,
-/// destructor).
-const VECTOR_DESTRUCTOR_ITERATOR: u32 = 0x00ec_5fce;
-/// `memset` (cdecl: destination, byte, count).
-const MEMSET: u32 = 0x0040_3d30;
 
 /// `ProcessLists` instance (the `this` of `0096d470`).
 const PROCESS_LISTS: u32 = 0x011e_0e80;
@@ -629,32 +616,14 @@ const ZERO_VECTOR: u32 = 0x011f_426c;
 /// Table the achievement entries read a flag byte from (stride 0x28).
 const ACHIEVEMENT_TABLE: u32 = 0x011a_3ad4;
 
-/// The getter (`00403e20`, returns a pointer to its `float` value) of the
-/// game settings the constructor reads.
-const SETTING_FLOAT_GETTER: u32 = 0x0040_3e20;
-/// The setting getter that returns a pointer to a byte value.
-const SETTING_BYTE_GETTER: u32 = 0x0040_8d60;
-/// The setting getter that returns a pointer to a word value.
-const SETTING_INT_GETTER: u32 = 0x0043_d4d0;
-
 /// `BSSoundHandle` constructor (returns the handle), assignment from another
 /// handle, destructor, validity test and stop.
 const SOUND_HANDLE_CONSTRUCT: u32 = 0x0041_a250;
-const SOUND_HANDLE_ASSIGN: u32 = 0x0041_8900;
 const SOUND_HANDLE_DESTRUCT: u32 = 0x0048_3710;
-const SOUND_HANDLE_IS_VALID: u32 = 0x00ad_8ce0;
-const SOUND_HANDLE_STOP: u32 = 0x00ad_88f0;
 /// `BSSimpleList<T>` constructor, destructor, "clear", and the deleting
 /// destructor of a heap list (`this`, flags).
 const LIST_CONSTRUCT: u32 = 0x0096_a2d0;
 const LIST_DESTRUCT: u32 = 0x0046_ffb0;
-const LIST_CLEAR: u32 = 0x0047_0470;
-const LIST_DELETING_DESTRUCT: u32 = 0x0047_02f0;
-const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
-/// `NiPointer<T>` constructor (with the pointer), destructor, and assignment.
-const NI_POINTER_CONSTRUCT: u32 = 0x0063_3c90;
-const NI_POINTER_DESTRUCT: u32 = 0x0045_cec0;
-const NI_POINTER_ASSIGN: u32 = 0x0066_b0d0;
 /// Offset in the `Actor` base of `pCurrentProcess` (`BaseProcess *`).
 const ACTOR_CURRENT_PROCESS: u32 = 0x68;
 /// Offset in the `Actor` base of `pContinuousBeamPersistant`.
@@ -868,24 +837,13 @@ const TES_SINGLETON: u32 = 0x011d_ea10;
 /// clamped, and the radius it is clamped to (a `float`).
 const WATER_RADIUS_LIMIT: u32 = 0x0101_6968;
 const WATER_RADIUS_CLAMPED: u32 = 0x0101_8bfc;
-/// The cell tests: `00425fd0` is bit 0 of the cell flag byte at +0x24 (what
-/// `TESObjectREFR::GetInterior` returns for the parent cell, so the
-/// interior-cell test), `004518e0` bit 1 (value 2) of the same byte.
-const CELL_IS_INTERIOR: u32 = 0x0042_5fd0;
-const CELL_FLAG_2_TEST: u32 = 0x0045_18e0;
 /// The width of a grid cell as a `double` (4096.0).
 const CELL_SIZE: u32 = 0x0101_7a10;
 /// The setting objects (read through `00403e20`) the heartbeat sound of the
 /// health meter compares the health fraction with.
 const HEARTBEAT_SETTING_LOW: u32 = 0x011d_00b4;
 const HEARTBEAT_SETTING_HIGH: u32 = 0x011d_04a8;
-/// `BSAudio::QInstance` (`00453a70`) returns the audio singleton; its
-/// `GetSoundHandleByName` (`00ad7550`) fills a handle from a sound name.
-const AUDIO_INSTANCE: u32 = 0x0045_3a70;
 const AUDIO_GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
-const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
-const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
-const SOUND_HANDLE_FADE_OUT_AND_RELEASE: u32 = 0x00ad_8da0;
 /// The sound names the health heartbeat switches between.
 const HEARTBEAT_SOUND_ALP: u32 = 0x0108_af40;
 const HEARTBEAT_SOUND_BLP: u32 = 0x0108_af28;
@@ -4517,14 +4475,6 @@ pub fn fn_0093df50(e: &mut Engine, this: Ptr<PlayerCharacter>) {
             );
         }
     });
-}
-const UPDATE_FRAME_LOCALS: u32 = 0x560;
-
-/// The address of the local at the (negative) frame offset `offset`.
-pub(crate) fn local(frame: u32, offset: i32) -> u32 {
-    frame
-        .wrapping_add(UPDATE_FRAME_LOCALS)
-        .wrapping_add(offset as u32)
 }
 const UPDATE_GUARD_FILE: u32 = 0x0108_a8e0;
 

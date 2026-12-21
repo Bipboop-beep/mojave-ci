@@ -53,25 +53,15 @@ const CONDITION_SIZE: u32 = 8;
 const SLOT_ENTRY_COPY: u32 = 0x20;
 const SLOT_DATA_CLONE: u32 = 8;
 const SLOT_DATA_LOAD: u32 = 0x14;
-const SWAP_QUEST_DATA: u32 = 0x0050_3210;
 /// A form's slots: its editor id (+0x130); whether it is a base form (+0xe4) or a reference
 /// (+0xf0).
 const SLOT_EDITOR_ID: u32 = 0x130;
 const SLOT_IS_BASE_FORM: u32 = 0xe4;
 const SLOT_IS_REFERENCE: u32 = 0xf0;
-/// The stack reference `CheckConditionFilters` builds: its constructor, `SetObjectReference` and
-/// destructor.
-const REFERENCE_CONSTRUCT: u32 = 0x0055_a2f0;
-const SET_OBJECT_REFERENCE: u32 = 0x0057_5690;
-const REFERENCE_DESTRUCT: u32 = 0x0055_a430;
 /// The condition's calls: `IsTrue` (`ECX` = the condition: the subject, 0, the out byte, 0),
 /// `InitItem`, `Load`, `Save`, the copy (`RET 8`: the source, 0), the compare, the condition item
 /// getter (`RET 4`: the index).
 const CONDITION_IS_TRUE: u32 = 0x0068_0c60;
-const CONDITION_LOAD: u32 = 0x0068_0960;
-const CONDITIONS_COPY: u32 = 0x0068_0a70;
-const CONDITIONS_DIFFER: u32 = 0x0068_0b70;
-const GET_CONDITION_ITEM: u32 = 0x0068_0f70;
 /// The condition's constructor and destructor, as the vector iterators are handed them.
 const CONDITION_CONSTRUCT: u32 = 0x0068_0890;
 const CONDITION_DESTRUCT: u32 = 0x0068_08b0;
@@ -94,11 +84,6 @@ const PERK_CONDITIONS: u32 = 0x40;
 const ENTRIES: u32 = 0x48;
 /// The perk's form type.
 const PERK_FORM_TYPE: u32 = 0x56;
-/// The components' `Load`s (cdecl: the component, null for a null perk, then the file) and
-/// `Save`s (`ECX`; the icon's `RET 4`: the tag).
-const FULL_NAME_LOAD: u32 = 0x0048_7050;
-const DESCRIPTION_LOAD: u32 = 0x0048_2d50;
-const ICON_LOAD: u32 = 0x0048_e3d0;
 /// The perk's slots: the editor id's setter (+0x134), `OBND`'s load (+0xe0), the clear before a
 /// copy (+0x18); an entry's delete (+0xc), `InitItem` (+0x18), duplicate (+0x1c), compare (+0x24),
 /// save (+0x28), `Load` (+0x2c), remove (+0x30), apply (+0x34) and kind (+0x10); the description's
@@ -111,11 +96,9 @@ const SLOT_ENTRY_REMOVE: u32 = 0x30;
 const SLOT_ENTRY_APPLY: u32 = 0x34;
 const SLOT_ENTRY_KIND: u32 = 0x10;
 const SLOT_DESCRIPTION_TEXT: u32 = 0x10;
-const LIST_COUNT: u32 = 0x005a_e380;
 /// The player, the count `apply_ranks` and `apply_entries` need positive (`ECX` = the player) and
 /// the condition item's test against the player (`ECX` = the item: the player, 0, the out byte).
 const PLAYER: u32 = 0x011d_ea3c;
-const PLAYER_COUNT: u32 = 0x005a_4910;
 const CONDITION_ITEM_TEST: u32 = 0x0068_1600;
 /// An entry's kind that goes to the player, not the teammate.
 const PLAYER_KIND: u32 = 2;
@@ -131,7 +114,6 @@ const FUNCTION_LOCATION: u32 = 0x1c1;
 /// The format and append calls (cdecl: the buffer, its size, the format or text, ...) and the
 /// text of a string (`ECX`).
 const FORMAT: u32 = 0x0040_6d00;
-const APPEND: u32 = 0x0040_6d50;
 const STRING_TEXT: u32 = 0x0040_8da0;
 /// The work buffer's size.
 const WORK_SIZE: u32 = 0x80;
@@ -158,12 +140,6 @@ const PARAGRAPH: u32 = 0x0101_2648;
 const LEVEL_LINE: u32 = 0x0104_6ffc;
 const COMPARISON: u32 = 0x0102_0770;
 const COMPARISON_LESS: u32 = 0x0104_7034;
-/// The condition item's comparison operator (`005ec060`), its "or" flag (`005ec040`), its
-/// comparison value (`00681490`, in `ST0`) and the actor value's abbreviation (`0066eb00`, cdecl).
-const CONDITION_OPERATOR: u32 = 0x005e_c060;
-const CONDITION_OR: u32 = 0x005e_c040;
-const CONDITION_VALUE: u32 = 0x0068_1490;
-const ACTOR_VALUE_ABBREVIATION: u32 = 0x0066_eb00;
 /// The actor value the description leaves out.
 const SKIPPED_ACTOR_VALUE: u32 = 0x17;
 /// A location's name (+0x18).
@@ -188,17 +164,6 @@ const CHUNK_DESC: u32 = 0x4353_4544;
 const CHUNK_EDID: u32 = 0x4449_4445;
 const CHUNK_FULL: u32 = 0x4c4c_5546;
 const CHUNK_ICON: u32 = 0x4e4f_4349;
-/// The file: the record's type, the chunk's tag, the next chunk, chunk data of at most a size (0:
-/// the whole chunk). Done in place: the chunk's size (`00401660`, +0x25c) and whether its data
-/// needs swapping (`00401680`, the byte at +0x299).
-const GET_RECORD_TYPE: u32 = 0x0047_2660;
-const GET_TES_CHUNK: u32 = 0x0047_26b0;
-const NEXT_CHUNK: u32 = 0x0047_26f0;
-const GET_CHUNK_DATA: u32 = 0x0047_2890;
-const FILE_CHUNK_SIZE_AT: u32 = 0x25c;
-const FILE_SWAPPED_AT: u32 = 0x299;
-/// The word swap (cdecl: the word's address, a byte the body never reads).
-const SWAP_WORD: u32 = 0x0040_1080;
 /// The editor id reads at most this many bytes.
 const EDITOR_ID_MAX: u32 = 0x200;
 

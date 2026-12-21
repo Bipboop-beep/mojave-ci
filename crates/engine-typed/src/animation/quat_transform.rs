@@ -39,9 +39,6 @@ const VERSION_WITHOUT_FLAGS: u32 = 0x0a01_006e;
 const NI_GET_VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 const POINT3_GET_VIEWER_STRING: u32 = 0x00a5_9af0;
 const QUATERNION_GET_VIEWER_STRING: u32 = 0x00a6_e190;
-/// The viewer-string array's `SetSize` (`thiscall`, the new size) and `SetAt` (`thiscall`,
-/// (index, address of the string)).
-const STRINGS_SET_SIZE: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// `"NiQuatTransform"`, `"m_kTranslate"`, `"m_kRotate"` and `"m_fScale"`.
 const CLASS_NAME_TEXT: u32 = 0x0109_6bbc;

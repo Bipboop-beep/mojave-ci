@@ -71,8 +71,6 @@ const OVERRIDE_SWITCH: u32 = 0x004f_15a0;
 const OVERRIDE_REPORT: u32 = 0x005b_5e40;
 const OVERRIDE_SET_BODY_PART_ENABLED: u32 = 0x005e_4810;
 const OVERRIDE_TOPIC_GET_OWNER: u32 = 0x0061_a310;
-const UNTYPED_LIST_COUNT: u32 = 0x005a_e380;
-const UNTYPED_TOPIC_GET_MATCHING_INFO: u32 = 0x0061_a720;
 const UNTYPED_FILTER_GET: u32 = 0x0070_c440;
 
 fn vats_setting_bits(e: &mut Engine, setting: u32) -> u32 {

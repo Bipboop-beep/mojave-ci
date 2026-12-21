@@ -4,20 +4,8 @@ use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 /// `FORenderedMenu`'s vtable (`0107841c`).
 const FO_RENDERED_MENU_VTABLE: u32 = 0x0107_841c;
-/// The `NiPointer` constructor (`00633c90`, thiscall: the pointer),
-/// assignment (`0066b0d0`) and destructor (`0045cec0`).
-const NI_POINTER_CONSTRUCT: u32 = 0x0063_3c90;
-const NI_POINTER_ASSIGN: u32 = 0x0066_b0d0;
-const COLOR_A_CONSTRUCTOR: u32 = 0x0041_4430;
 /// The game time in milliseconds (`00825c00`, thiscall on `011f6394`).
 const TIME_GLOBALS: u32 = 0x011f_6394;
-const GET_MILLISECONDS: u32 = 0x0082_5c00;
-/// `rand` (`00ecadb8`).
-const RAND: u32 = 0x00ec_adb8;
-/// An integer setting's value (`0043d4d0`) and a float setting's value
-/// (`00403e20`) (thiscall on the setting: a pointer to the value).
-const SETTING_INT_VALUE: u32 = 0x0043_d4d0;
-const SETTING_FLOAT_VALUE: u32 = 0x0040_3e20;
 /// The settings: the random part of the next distortion time
 /// (`011db4f8`) and the distortion duration (`011db4d0`).
 const DISTORT_INTERVAL_SETTING: u32 = 0x011d_b4f8;

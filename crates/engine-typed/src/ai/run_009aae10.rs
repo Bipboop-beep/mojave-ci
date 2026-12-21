@@ -5,44 +5,14 @@ use engine_core::{args, entry, layout, typed_call, AbiFn};
 /// The table of 8-byte state entries (`0x011a55b0`); the byte at `+4` of entry `kind`
 /// (`0x011a55b4`) says the state's value is a set of bits.
 const STATE_IS_BITS: u32 = 0x011a_55b4;
-/// `005bd5c0` (unnamed): `thiscall` on the world-state array, one word (`RET 4`): the value
-/// of state `kind`.
-const STATE_VALUE: u32 = 0x005b_d5c0;
-/// `009aa140` (unnamed, `run_009aa120`): `cdecl`, the name of state `kind`.
-const STATE_NAME: u32 = 0x009a_a140;
-/// `009aa1b0` (unnamed, `run_009aa120`): `cdecl`, the name of a value of state `kind`.
-const VALUE_NAME: u32 = 0x009a_a1b0;
 /// `00406d00` (unnamed): `cdecl` formatter (buffer, size, format, ...).
 const FORMAT_INTO: u32 = 0x0040_6d00;
-/// `0044a670` (unnamed, `tesobject.cpp` per the engine map): `cdecl`, one word; the
-/// string's length.
-const STRING_LENGTH: u32 = 0x0044_a670;
-/// `00406d50` (unnamed): `cdecl` (buffer, room, text); appends the text.
-const APPEND_STRING: u32 = 0x0040_6d50;
 /// `"%s: %s"` (`0x01012600`), `", %s"` (`0x0108ea18`) and `"%s: None"` (`0x0108ea0c`).
 const NAME_VALUE_FORMAT: u32 = 0x0101_2600;
 const NEXT_VALUE_FORMAT: u32 = 0x0108_ea18;
 const NO_VALUE_FORMAT: u32 = 0x0108_ea0c;
-
-/// `00979260` (unnamed): `thiscall`, a float in `ST0`.
-const BEAM_LENGTH: u32 = 0x0097_9260;
 /// `1.0` (`double`, `0x01012070`).
 const ONE: u32 = 0x0101_2070;
-/// `009abd00` (unnamed, `run_009ab9c0`): `thiscall`, three words (`RET 0xc`).
-const UPDATE_BEAM: u32 = 0x009a_bd00;
-/// `00874480` (unnamed, `main.cpp` per the engine map): `thiscall`, a word.
-const SOURCE_OBJECT: u32 = 0x0087_4480;
-/// `0043d410` (unnamed, `modelloader.cpp`): `thiscall`, three words (`RET 0xc`); constructs
-/// a point.
-const POINT_CONSTRUCT: u32 = 0x0043_d410;
-/// `00461130` (unnamed): `thiscall`, returns `this + 0x68` (the node's world rotation).
-const WORLD_ROTATE: u32 = 0x0046_1130;
-/// `NiMatrix3::Inverse` (`004b45b0`, Xbox PDB): `thiscall`, one word (`RET 4`): the out
-/// matrix; returns it.
-const MATRIX_INVERSE: u32 = 0x004b_45b0;
-/// `NiMatrix3::operator*` (`0043f8d0`, engine map `NiMatrix3::operatorP`): `thiscall`, two
-/// words (`RET 8`): the out matrix and the other; returns the out matrix.
-const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
 
 // Typed from 009aae70
 /// Unnamed in the engine map: writes state `kind` and its value into `buffer`.

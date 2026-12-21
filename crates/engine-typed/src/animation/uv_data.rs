@@ -22,7 +22,6 @@ const FLOAT_KEY_SAVE: u32 = 0x011f_3a50;
 const FLOAT_KEY_SIZE: u32 = 0x011f_3758;
 /// Viewer-string builders and array grow helper (`NiGetViewerString`, `NiTPrimitiveArray::SetSize`).
 pub(crate) const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
-pub(crate) const STRINGS_GROW: u32 = 0x0096_ad30;
 /// Viewer-string labels for the four UV key counts.
 const NAME_U_OFFSET_KEYS: u32 = 0x0109_804c;
 const NAME_U_TILING_KEYS: u32 = 0x0109_8038;

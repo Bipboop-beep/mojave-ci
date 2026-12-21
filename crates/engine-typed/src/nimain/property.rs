@@ -18,9 +18,6 @@ const BINARY_STREAM_READ: u32 = 0x8;
 const FLAGS_IN_SUBCLASS_VERSION: u32 = 0x0a00_0102;
 /// `NiProperty::ms_RTTI` (the class's `NiRTTI` record).
 const NI_PROPERTY_RTTI: u32 = 0x011f_4420;
-/// `NiGetViewerString` (`00a7d330`) and the viewer-string array's grow (`0096ad30`) and set-at
-/// (`0096ae90`).
-const STRINGS_GROW: u32 = 0x0096_ad30;
 
 // Typed from 00a5d7f0
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {

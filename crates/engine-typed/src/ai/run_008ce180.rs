@@ -28,10 +28,6 @@ const COLLISION: u32 = 0x88;
 /// `ProcessLists` (`011e0e80`) and the save/load game object (`011de45c`).
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
-
-/// The process list object (`00717e50`), its length (`005be5c0`) and its reference at an index
-/// (`00968670`).
-const PROCESS_LIST_OBJECT: u32 = 0x0071_7e50;
 const MOBILE_OBJECT_TYPE: u32 = 0x0118_4920;
 const ARROW_PROJECTILE_TYPE: u32 = 0x011a_28e0;
 

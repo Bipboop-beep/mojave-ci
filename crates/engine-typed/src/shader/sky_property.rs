@@ -31,7 +31,6 @@ const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 /// (`00406d00`) and `_ftol2_sse` (`00ec62c0`).
 const VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 const VIEWER_STRING_TEXT: u32 = 0x00a7_d5e0;
-const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 const FORMAT: u32 = 0x0040_6d00;
 /// The viewer-string labels and the `double` 255 the colour channels are scaled by.
 const SO_TYPE_LABEL: u32 = 0x010b_8de8;

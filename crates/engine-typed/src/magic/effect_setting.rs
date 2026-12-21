@@ -107,7 +107,6 @@ const RTTI_SOUND: u32 = 0x0118_32fc;
 const RTTI_EFFECT_SHADER: u32 = 0x0118_3918;
 /// The formatted warning (`cdecl`, variadic; an extender may replace it).
 const WARNING: u32 = 0x005b_5e40;
-const LIST_COUNT: u32 = 0x005a_e380;
 /// Whether any bit of `mask` is set in `data.iFlags` (+0x58): `0058cba0(effect, mask)`.
 pub(super) const TEST_DATA_FLAGS: u32 = 0x0058_cba0;
 const COMPARE_NO_CASE: u32 = 0x0040_4dc0;

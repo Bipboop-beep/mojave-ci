@@ -1,38 +1,7 @@
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-/// The callees of `HighActorCuller::Operate`, all `thiscall` unless noted:
-/// the object's node (`0043fcd0`), the actor test (`00552470`, `bool` in
-/// `AL`), `NiAVObject::GetWorldBound` (`0043d450`, answers the 4-word
-/// bound), the bound's centre (`006815c0`, answers `this`) and radius
-/// (`0084d030`, the `float` at +0xC in ST0), the pointer getter
-/// (`00559450`), the sphere's radius setter (`00819a50`, one `float`), the
-/// game's interior cell (`005f36f0` on the global at `011dea10`) and its
-/// list (`009d9f20`), the worldspace (`004fd3e0`) and its list
-/// (`006698d0`), the list's first node (`00413f40`), the iterator step
-/// (`0057cbe0`, `thiscall (list, &node)`, answers the address of the
-/// node's item and moves to the next node), the item's word at +0x40
-/// (`008d6f30`), the culling member's camera (`0084e3a0`) and its position
-/// (`0045bb80`, answers 3 words), the occlusion test
-/// (`BSMultiBoundNode::VisibleAgainstActiveOccluders`, `00c47150`, five
-/// words: the position by value, the culling member, the item; `bool` in
-/// `AL`) and the cull (`008d6f10`, with 1).
-const OBJECT_NODE: u32 = 0x0043_fcd0;
-const IS_SKIPPED: u32 = 0x0055_2470;
-const BOUND_RADIUS: u32 = 0x0084_d030;
-const SET_SPHERE_RADIUS: u32 = 0x0081_9a50;
 const GAME: u32 = 0x011d_ea10;
-const INTERIOR_CELL: u32 = 0x005f_36f0;
-const CELL_LIST: u32 = 0x009d_9f20;
-const WORLDSPACE: u32 = 0x004f_d3e0;
-const WORLDSPACE_LIST: u32 = 0x0066_98d0;
-const LIST_FIRST: u32 = 0x0041_3f40;
-const ITERATOR_STEP: u32 = 0x0057_cbe0;
-const ITEM_KIND: u32 = 0x008d_6f30;
-const CAMERA_POSITION: u32 = 0x0045_bb80;
-const VISIBLE_AGAINST_OCCLUDERS: u32 = 0x00c4_7150;
-const CULL: u32 = 0x008d_6f10;
 
 // Typed from 008d6d40
 /// `HighActorCuller::Operate`.

@@ -256,8 +256,6 @@ pub fn magic_fog_projectile_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr
     this
 }
 
-const HIGH_PROCESS_CONSTRUCT: u32 = 0x008d_7510;
-
 /// The `BGSLoadGameBuffer` destructor body on `this`.
 fn load_game_buffer_destruct(e: &mut Engine, this: Ptr) {
     engine_core::typed_call!(

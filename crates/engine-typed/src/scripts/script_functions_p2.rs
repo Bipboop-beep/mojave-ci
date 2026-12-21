@@ -6,199 +6,23 @@ use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
-// ---- Callees outside the unit (by exe address) -----------------------------
-
-/// `Script::ParseParameters` (Xbox PDB), `cdecl`, varargs.
-pub(crate) const PARSE_PARAMETERS: u32 = 0x005a_ccb0;
-
-/// Form type byte (`this + 4`, `movzx`).
-pub(crate) const FORM_TYPE: u32 = 0x0040_1170;
-
 // ---- Globals ---------------------------------------------------------------
 
 /// The `PlayerCharacter` singleton pointer.
 pub(crate) const PLAYER: u32 = 0x011d_ea3c;
-
-pub(crate) fn form_type(e: &mut Engine, form: u32) -> u32 {
-    typed_call!(
-        crate::dispatch::FAMILY,
-        0x0040_1170,
-        crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
-    )
-    .into_ret()
-    .u32()
-}
-
-pub(crate) fn player(e: &Engine) -> u32 {
-    e.global::<u32>(PLAYER)
-}
 /// The console print: format address first, then the arguments (`cdecl`);
 /// a `double` argument takes two words.
 const CONSOLE_PRINT: u32 = 0x0070_3c00;
-/// `__RTDynamicCast` (`object, 0, source type, target type, 0`).
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// RTTI type descriptor of `TESObjectREFR` (`.?AVTESObjectREFR@@`).
 const RTTI_TES_OBJECT_REFR: u32 = 0x0118_41cc;
 /// RTTI type descriptor of `Actor` (`.?AVActor@@`).
 const RTTI_ACTOR: u32 = 0x0118_46d4;
-/// `_ftol2_sse`: the `double` in `ST0` (a leading `f64` argument) truncated
-/// into `EAX`.
-const FTOL: u32 = 0x00ec_62c0;
 /// `sscanf` (`text, format, ...`).
 const SSCANF: u32 = 0x00ec_a4a6;
-/// `strlen` through the game's wrapper (`text`).
-const STRLEN: u32 = 0x0044_a670;
-/// `strcpy_s(destination, size, source)`.
-const STRING_COPY: u32 = 0x0040_6d30;
-/// `BSstristr(haystack, needle)` (Xbox PDB): case-insensitive search,
-/// non-zero when found.
-const STRISTR: u32 = 0x004b_75a0;
-/// `MemoryManager` deallocation, `cdecl(block)`.
-const MEMORY_FREE: u32 = 0x0040_1030;
-/// `MemoryManager` allocation, `cdecl(size) -> block`.
-const MEMORY_ALLOC: u32 = 0x0040_1000;
-/// `BSStringT` constructor (an 8-byte object).
-const BS_STRING_CONSTRUCT: u32 = 0x0040_37b0;
-/// `BSStringT` destructor.
-const BS_STRING_DESTRUCT: u32 = 0x0040_37d0;
 /// `BSStringT` format (`string, format, ...`).
 const BS_STRING_FORMAT: u32 = 0x0040_6f60;
-/// Constructor of the 12-byte object the speak-sound call fills in (it
-/// stores `-1`, `0`, `0`).
-const SPEAK_RESULT_CONSTRUCT: u32 = 0x0041_a250;
-/// Its (empty) destructor.
-const SPEAK_RESULT_DESTRUCT: u32 = 0x0048_3710;
-/// `MobileObject::GetCurrentProcessType` (Xbox PDB), `thiscall` on the
-/// actor.
-const CURRENT_PROCESS_TYPE: u32 = 0x0093_1850;
-/// `thiscall` on a setting object: the address of its value (`this + 4`, or
-/// a static zero for a null `this`).
-const SETTING_VALUE_ADDRESS: u32 = 0x0043_d4d0;
-/// `ActorValue::GetActorValueScriptName` (Xbox PDB), `cdecl(actor value)`.
-const ACTOR_VALUE_SCRIPT_NAME: u32 = 0x0066_eac0;
-/// `cdecl(actor value, mask)`: whether the actor value's table entry has a
-/// flag of `mask` set (`table[value]->flags & mask`).
-const ACTOR_VALUE_HAS_FLAG: u32 = 0x0040_6d70;
-/// `cdecl(owner, actor value, float*)` (`fallout shared/actorvalue.cpp`):
-/// the derived value; `AL` says whether there is one.
-const ACTOR_VALUE_DERIVED: u32 = 0x0066_ed60;
-/// `thiscall` on a reference: its name (`fallout shared/tesobjectrefr.cpp`).
-const OBJECT_NAME: u32 = 0x0055_d520;
-/// `thiscall` on an actor: the object whose `+0x100` part is the actor's
-/// base-value `ActorValueOwner` (`extradatalist.cpp`).
-const REFERENCE_BASE_OWNER: u32 = 0x0041_81e0;
-/// `thiscall` on an actor: whether its values are auto-calculated
-/// (`fallout/ai/actor.cpp`).
-const ACTOR_IS_AUTO_CALCULATED: u32 = 0x0087_f4e0;
-
-// Navigation mesh drawing.
-/// Getter of the `NavMeshRender` singleton (loads global `011d6e2c`).
-const NAV_MESH_RENDER: u32 = 0x0055_2ba0;
-/// `thiscall` on the render object: byte at `+0x210`, "drawing".
-const NAV_MESH_RENDER_IS_DRAWING: u32 = 0x0055_2bb0;
-/// `NavMeshRender::SetDraw` (Xbox PDB), `thiscall(bool)`.
-const NAV_MESH_RENDER_SET_DRAW: u32 = 0x006a_36e0;
-/// `NavMeshRender::SetTransparentOverLayMode` (Xbox PDB), `thiscall(bool)`.
-const NAV_MESH_RENDER_SET_TRANSPARENT: u32 = 0x006a_5ee0;
-/// `NavMeshRender::AddDrawOnlyNavMeshes` (Xbox PDB), `thiscall(cell, 0)`.
-const NAV_MESH_RENDER_ADD_CELL: u32 = 0x006a_37a0;
-/// `TES::GetCurrentCell` (Xbox PDB), `thiscall` on the `TES` singleton.
-const GET_CURRENT_CELL: u32 = 0x0045_7070;
-/// `thiscall` on a cell: whether it is an interior (bit 0 of `+0x24`).
-const CELL_IS_INTERIOR: u32 = 0x0042_5fd0;
-/// `TESObjectCELL::GetDataX` (Xbox PDB).
-const CELL_GET_DATA_X: u32 = 0x0054_4c30;
-/// `TESObjectCELL::GetDataY` (Xbox PDB).
-const CELL_GET_DATA_Y: u32 = 0x0054_4c60;
-/// `TESObjectCELL::GetWorldSpace` (Xbox PDB), no argument.
-const CELL_GET_WORLD_SPACE: u32 = 0x0054_ddd0;
-/// `TESWorldSpace::GetCellFromCellCoord` (Xbox PDB), `thiscall(x, y)`.
-const WORLD_SPACE_GET_CELL: u32 = 0x0058_75a0;
-/// `TESWorldSpace::LoadCell` (Xbox PDB), `thiscall(x, y)`.
-const WORLD_SPACE_LOAD_CELL: u32 = 0x0058_5b30;
-/// `TESDataHandler::NewCell` (Xbox PDB), `thiscall(0, x, y, world space)`.
-const DATA_HANDLER_NEW_CELL: u32 = 0x0046_1330;
-/// `TES::GetWorldSpace` (Xbox PDB), `thiscall` on the `TES` singleton.
-const TES_GET_WORLD_SPACE: u32 = 0x004f_d3e0;
-/// `this + 0x10` of the data handler: the world space list.
-const DATA_HANDLER_WORLD_SPACES: u32 = 0x0046_0140;
-/// `ExteriorCellLoader::CancelAllCellLoads` (Xbox PDB), `thiscall`.
-const CANCEL_ALL_CELL_LOADS: u32 = 0x0052_8540;
-/// `Interface::CloseConsole` (Xbox PDB), `cdecl`.
-const CLOSE_CONSOLE: u32 = 0x0070_3da0;
-/// `PlayerCharacter::CenterOnCell` (Xbox PDB), `thiscall(cell name, cell)`.
-const CENTER_ON_CELL: u32 = 0x0093_db60;
-/// `DebugText::Instance` (Xbox PDB), `cdecl(1)`.
-const DEBUG_TEXT_INSTANCE: u32 = 0x00a0_d9e0;
-/// `DebugText::Print` (Xbox PDB), `thiscall(text, x, y, 2, -1, float, 0, 0)`.
-const DEBUG_TEXT_PRINT: u32 = 0x00a0_f8b0;
-/// `cdecl(reference)`: the console's "picked reference" update.
-const PICK_REFERENCE: u32 = 0x0070_31e0;
-
-// Forms and the navigation mesh obstacle manager.
-/// `TESForm::GetFile` (Xbox PDB), `thiscall(index)`.
-const FORM_GET_FILE: u32 = 0x0048_4e60;
-/// `TESForm::AddCompileIndex` (Xbox PDB), `cdecl(form id*, file)`.
-const ADD_COMPILE_INDEX: u32 = 0x0048_5d50;
-/// The obstacle manager (`006c0720`, no word: plain RET, no stack read).
-const OBSTACLE_ENTRY: u32 = 0x006c_0720;
-/// `thiscall` on the manager, RET 4: the form id (`navmeshobstaclemanager.cpp`).
-const OBSTACLE_ENTRY_ACTION_A: u32 = 0x006c_1150;
-/// `thiscall` on the manager, RET 4: the form id (`navmeshobstaclemanager.cpp`).
-const OBSTACLE_ENTRY_ACTION_B: u32 = 0x006c_1130;
-/// `Script::IsLimbGoneConditionFunction` (Xbox PDB).
-const IS_LIMB_GONE_CONDITION: u32 = 0x005a_3db0;
-
-// Collections and settings (help command).
-/// `thiscall` on a name collection: the number of names.
-const COLLECTION_COUNT: u32 = 0x0099_38b0;
-/// Constructor of a name collection (0x10 bytes, `thiscall(0, 1)`).
-const COLLECTION_CONSTRUCT: u32 = 0x004d_9100;
-/// Its destructor.
-const COLLECTION_DESTRUCT: u32 = 0x004d_9190;
-/// Getter of the game setting collection; takes no argument.
-const GAME_SETTINGS: u32 = 0x0040_4a70;
-/// Getter of the INI setting collection (loads global `011f96a0`); takes no
-/// argument.
-const INI_SETTINGS: u32 = 0x0044_f560;
-
-// Actors.
-/// `Actor::RestoreActorValue` (Xbox PDB), `thiscall(actor value, amount)`.
-const ACTOR_RESTORE_ACTOR_VALUE: u32 = 0x0088_b740;
-/// `cdecl(float)` -> float in `ST0`: the magnitude used by the damage and
-/// restore commands (`fallout shared/magic/effectsetting.cpp`).
-const ABSOLUTE_VALUE: u32 = 0x0040_8840;
-/// `cdecl`: whether kills are queued (`fallout/ai`), result in `AL`.
-const KILLS_ARE_QUEUED: u32 = 0x008c_7aa0;
-/// `thiscall` on the actor: its level (`u16` result).
-const ACTOR_LEVEL: u32 = 0x0087_f9f0;
 /// `ExperiencePoints::GetExperiencePoints` (Xbox PDB), `cdecl(flag, level)`.
 const GET_EXPERIENCE_POINTS: u32 = 0x0067_05b0;
-/// `cdecl(float, value)` -> float in `ST0` (`gameplayformulas.cpp`).
-const GAMEPLAY_FORMULA: u32 = 0x0064_8c80;
-/// `cdecl(float)` -> float in `ST0`: rounds the experience.
-const ROUND_EXPERIENCE: u32 = 0x0040_6ce0;
-/// `thiscall` on the actor (`xgamesetting.cpp`): the life state.
-const ACTOR_LIFE_STATE: u32 = 0x004f_8960;
-/// `Actor::SetLifeState` (Xbox PDB), `thiscall(0)`.
-const ACTOR_SET_LIFE_STATE: u32 = 0x008a_1800;
-/// `Actor::Kill` (Xbox PDB), `thiscall(killer, float)`.
-const ACTOR_KILL: u32 = 0x0089_d900;
-/// `Actor::ScriptDismember` (Xbox PDB), `thiscall(detail, part, killer)`.
-const ACTOR_SCRIPT_DISMEMBER: u32 = 0x008b_51b0;
-/// Getter of the task queue interface (loads global `011df1a8`); takes no
-/// argument.
-const TASK_QUEUE_INTERFACE: u32 = 0x0045_37b0;
-/// `TaskQueueInterface::QueueActorKill` (Xbox PDB), `thiscall(actor, float*,
-/// dismember data)`.
-const QUEUE_ACTOR_KILL: u32 = 0x0087_aff0;
-/// `thiscall(index)` on the process lists' array: the actor at the index.
-const PROCESS_LISTS_ACTOR: u32 = 0x0096_8670;
-/// `this + 4` of the process lists singleton (the engine map calls it
-/// `BaseProcess::GetActorPackageThatIsRunning`).
-const PROCESS_LISTS_ARRAY: u32 = 0x0071_7e50;
-/// `TESObjectREFR::GetDismembered` (`thiscall(limb)`).
-const REFERENCE_IS_LIMB_DISMEMBERED: u32 = 0x0057_3090;
 /// Pointer to the data handler singleton.
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 /// Pointer to the `TES` singleton.
@@ -226,8 +50,6 @@ const FUNCTION_TABLE: u32 = 0x0119_0910;
 const HELP_COMMAND_COUNT: u32 = 0xcd;
 const HELP_FUNCTION_COUNT: u32 = 0x280;
 const HELP_ENTRY_SIZE: u32 = 0x28;
-/// Byte at `+0x268` of the TLS block: commands echo to the console when set.
-const TLS_ECHO: u32 = 0x268;
 
 /// Size of the text parameters `ParseParameters` writes.
 const TEXT_PARAMETER_SIZE: u32 = 0x204;
@@ -1824,45 +1646,6 @@ pub fn fn_005be870(e: &mut Engine, a: ScriptArgs) -> bool {
     }
     true
 }
-
-// ==== Second batch: `005be900` up to `005c0bf0` ===================================
-//
-// Constants first (callees outside this part by exe address, globals,
-// strings), then the helpers, then the bodies in address order.
-
-// ---- Settings (game settings and INI settings) -------------------------------
-/// `thiscall(name)` on the game setting collection ([`GAME_SETTINGS`]): the
-/// setting of that name, or 0.
-const GAME_SETTING_FIND: u32 = 0x004f_8a30;
-/// `thiscall(name)` on an INI setting collection (`fallout shared/
-/// tesscriptfunctions.cpp`): the setting of that name, or 0.
-const INI_SETTING_FIND: u32 = 0x005e_02b0;
-/// Getter of the second INI setting collection (loads global `011f35a0`);
-/// takes no argument.
-const INI_SETTINGS_FALLBACK: u32 = 0x004d_e490;
-/// `thiscall` on a setting: its type code, derived from the first letter of
-/// its name (`00c33090`). The commands handle 3, 5 and 6 (and 0 for INI
-/// settings).
-const SETTING_TYPE: u32 = 0x004f_8940;
-/// `thiscall` on a setting: the address of its float value (`this + 4`, or
-/// a static zero for a null `this`).
-const SETTING_FLOAT_ADDRESS: u32 = 0x0040_3e20;
-/// `thiscall` on a setting: the address of its byte value (`this + 4`, or a
-/// static zero for a null `this`).
-const SETTING_BOOL_ADDRESS: u32 = 0x0040_8d60;
-/// `thiscall` on a setting: its string value, `*(this + 4)` (0 for a null
-/// `this`).
-const SETTING_STRING_VALUE: u32 = 0x0040_3df0;
-/// `thiscall(int)` on a setting: sets its integer value.
-const SETTING_SET_INT: u32 = 0x0045_ce80;
-/// `thiscall(float)` on a setting: sets its float value.
-const SETTING_SET_FLOAT: u32 = 0x004e_d780;
-/// `thiscall(text)` on a setting: sets its string value.
-const SETTING_SET_STRING: u32 = 0x005e_0190;
-/// CRT `atol(text)`.
-const ATOL: u32 = 0x00ec_a6d3;
-/// CRT `atof(text)`: the value in `ST0`.
-const ATOF: u32 = 0x00ec_a573;
 /// `"GameSetting %s >> NOT FOUND"`
 const MSG_GAME_NOT_FOUND: u32 = 0x0103_a350;
 /// `"GameSetting %s >> UNKNOWN TYPE"`
@@ -1883,44 +1666,6 @@ const MSG_INI_STRING: u32 = 0x0103_a410;
 const MSG_INI_FLOAT: u32 = 0x0103_a428;
 /// `"INISetting %s >> %i"`
 const MSG_INI_INT: u32 = 0x0103_a440;
-
-// ---- Render options command and its helpers ----------------------------------
-/// `_strnicmp(first, second, count)` (`cdecl`): 0 when equal.
-const STRING_COMPARE_N_NO_CASE: u32 = 0x00ec_7ec0;
-/// `cdecl() -> u32`: the render flags word `011f91d8`.
-const RENDER_FLAGS_GET: u32 = 0x004b_c3e0;
-/// `cdecl(flags)`: stores the render flags word `011f91d8`.
-const RENDER_FLAGS_SET: u32 = 0x004b_c3d0;
-/// `cdecl(selector) -> int` (`fallout shared/renderer.cpp`): the word
-/// `011f91bc` for a non-zero selector, `011f91c0` for 0.
-const RENDER_SETTING: u32 = 0x004d_c060;
-/// `cdecl(index)` (`BSShader/bsshadermanager.cpp`): selects the shader table
-/// entries of that index.
-const SHADER_SET_MODE: u32 = 0x00b4_f450;
-/// `cdecl()` (`BSShader/bsshadermanager.cpp`): runs a virtual call (slot
-/// `0x120`) on each shader of the table at `011f9548`.
-const SHADER_REFRESH: u32 = 0x00b5_57d0;
-/// `cdecl(a, b)`: the smaller of two signed numbers.
-const MIN_I32: u32 = 0x004a_8f20;
-/// `cdecl(a, b)`: the larger of two signed numbers.
-const MAX_I32: u32 = 0x0064_7b70;
-/// `thiscall`, no argument (`fallout shared`, 4812 bytes), called on the
-/// word at `+8` of the `TES` singleton by the `psh` option.
-const PSH_ENABLE: u32 = 0x004b_af10;
-/// `cdecl(value)` (`fallout shared/tes.cpp`): calls `0066b0d0` on the object
-/// `011f95e8` with the value.
-const PSH_DISABLE: u32 = 0x0045_1570;
-/// `cdecl(index) -> list`: the pointer stored at `011f91c8 + index * 4`
-/// (`fallout shared/tes.cpp`).
-const SHADOW_LIST_GET: u32 = 0x0045_0b80;
-/// `thiscall` on that list (`BSShader/shadowscenenode.cpp`): its first
-/// usable node, or 0.
-const SHADOW_LIST_FIRST: u32 = 0x00b5_afc0;
-/// `thiscall` on that list: the next usable node, or 0.
-const SHADOW_LIST_NEXT: u32 = 0x00b5_b010;
-/// `thiscall` on a node: its byte at `+0x124` (the field `005bf800` sets;
-/// the engine map names the body `MiddleHighProcess::IsCurrentWeaponGrenade`).
-const NODE_FLAG: u32 = 0x008d_8220;
 /// The word the `sh` option sets (a number from 0 to 3).
 const GLOBAL_011F91B0: u32 = 0x011f_91b0;
 /// The byte the `sc` option toggles.
@@ -1939,86 +1684,16 @@ const OPTION_PSH: u32 = 0x0103_a464;
 const OPTION_DSH: u32 = 0x0103_a460;
 const OPTION_OPT: u32 = 0x0103_a45c;
 const OPTION_ALPHA: u32 = 0x0103_a454;
-
-// ---- Camera, tree and decal commands --------------------------------------------
-/// `cdecl()`: the word stored at `011deb7c` (an object holding the camera).
-const CAMERA_HOLDER: u32 = 0x0045_c670;
-/// `thiscall`: the word at `this + 0xac` (the camera of the holder; the
-/// engine map names the body `BSFaceGenNiNode::GetAnimationData`).
-const WORD_AT_0XAC: u32 = 0x0066_29f0;
-/// `thiscall`: the word at `this + 0xc` (`fallout shared/modelloader.cpp`).
-const WORD_AT_0XC: u32 = 0x0043_b230;
-/// `thiscall`: `this + 0xdc`, the camera's view frustum (7 words).
-const CAMERA_FRUSTUM: u32 = 0x0045_bbe0;
-/// `thiscall(float)`: stores the float at `this + 0xfc` (the camera's
-/// far-to-near ratio).
-const CAMERA_SET_RATIO: u32 = 0x0050_7700;
-/// `NiCamera::SetViewFrustum` (Xbox PDB), `thiscall(frustum)`.
-const CAMERA_SET_VIEW_FRUSTUM: u32 = 0x00a6_faf0;
-/// `thiscall` (`fallout shared/modelloader.cpp`): the word at `this + 0xbc`.
-const WORD_AT_0XBC: u32 = 0x0043_fad0;
-/// `thiscall`: `this + 0x8c`, the camera's position (3 floats).
-const CAMERA_POSITION: u32 = 0x0045_bb80;
-/// `thiscall(out)`: writes the camera's direction (3 floats) into `out` and
-/// returns `out`.
-const CAMERA_DIRECTION: u32 = 0x0045_bba0;
-/// `thiscall(out)` on a vector: writes the negated vector into `out` and
-/// returns it.
-const VECTOR_NEGATE: u32 = 0x004a_0bd0;
-/// `thiscall` (`fallout shared/bgsdecalmanager.cpp`) on the 0x74-byte request
-/// `005bfe90` fills in: its constructor.
-const DECAL_REQUEST_CONSTRUCT: u32 = 0x004a_37b0;
-/// `thiscall(request, mode, flag)` (`004a3fe0`) on the world object.
-const DECAL_REQUEST_SUBMIT: u32 = 0x004a_3fe0;
-/// `cdecl() -> float` in `ST0`.
-const DECAL_FLOAT: u32 = 0x004a_4240;
-/// `thiscall` -> float in `ST0`: the smaller bound of a range.
-const RANGE_LOW: u32 = 0x004a_40a0;
-/// `thiscall` -> float in `ST0`: the larger bound of a range.
-const RANGE_HIGH: u32 = 0x004a_40c0;
-/// `RandomFloat` (Xbox PDB), `cdecl(low, high)` -> float in `ST0`.
-const RANDOM_FLOAT: u32 = 0x0047_6b70;
-/// `cdecl(float)` -> float in `ST0`: wraps `00406ce0` ([`ROUND_EXPERIENCE`]).
-const ROUND_FLOAT: u32 = 0x0040_6cc0;
-/// `Actor::GetCurrentWeapon` (Xbox PDB), `thiscall`.
-const ACTOR_GET_CURRENT_WEAPON: u32 = 0x008a_1710;
-/// `thiscall` on an actor (`fallout/ai/actor.cpp`): asks the word at `+0x68`
-/// (slot `0x6ec`), 0 without one.
-const ACTOR_FN_008BA410: u32 = 0x008b_a410;
-/// `thiscall` on an actor: its `+0x30` part's owner (`extradatalist.cpp`).
-const ACTOR_OWNER_PART: u32 = 0x0041_81e0;
-/// `MiddleHighProcess::GetFaceSkinnedNode` (Xbox PDB), `thiscall`: the word
-/// at `this + 0x24c`.
-const WEAPON_NODE: u32 = 0x008d_8ac0;
 /// `thiscall(index)` (`fallout shared/bgsimpactdataset.cpp`).
 const NODE_LOOKUP_BY_SLOT: u32 = 0x0058_e9d0;
-/// `thiscall(0)` on a weapon (`00522ba0`).
-const WEAPON_LOOKUP: u32 = 0x0052_2ba0;
-/// `thiscall(index)` (`fallout shared/bgsexplosion.cpp`).
-const EXPLOSION_LOOKUP: u32 = 0x004f_b7a0;
-/// `LowProcess::GetSecondGenericLocation` (Xbox PDB), `thiscall`.
-const SECOND_GENERIC_LOCATION: u32 = 0x0067_33e0;
-/// `thiscall` on a reference: the word at `this + 0x40`.
-const WORD_AT_0X40: u32 = 0x008d_6f30;
-/// `ActorMover::GetPreferredMoveMode` (Xbox PDB), `thiscall` on the `TES`
-/// singleton: the word at `this + 0x34`.
-const WORD_AT_0X34: u32 = 0x005f_36f0;
 /// The setting objects `005bfaf0` reads the defaults of its three numbers
 /// from.
 const SETTING_011DB200: u32 = 0x011d_b200;
 const SETTING_011DB238: u32 = 0x011d_b238;
 const SETTING_011DB25C: u32 = 0x011d_b25c;
-/// `fallout/interface/interface.cpp`: the object `00460fb0` finds for the
-/// interface manager, or 0 without one; takes no argument. `005bfaf0`
-/// stores its three numbers into it.
-const INTERFACE_OBJECT: u32 = 0x0070_5950;
-/// `thiscall(float)` on that object (`fallout shared/bgsdecalnode.cpp`).
-const INTERFACE_OBJECT_FN_004EE4B0: u32 = 0x004e_e4b0;
 /// `Interface::PrintLine` (Xbox PDB), `cdecl(BSStringT by value)`: the
 /// 8-byte string is two stack words and the function destroys it.
 const PRINT_LINE: u32 = 0x0070_3c80;
-/// `BSStringT` copy constructor (`thiscall(source)`, `004047f0`).
-const BS_STRING_COPY: u32 = 0x0040_47f0;
 /// `"Old values:   [ Local Trees: %f | LOD Trees: %f ]"`
 const MSG_OLD_VALUES: u32 = 0x0103_a4bc;
 /// `"New values:   [ Local Trees: %f | LOD Trees: %f ]"`
@@ -2039,15 +1714,6 @@ const FLOAT_ROUND_RANGE: u32 = 0x0101_e570;
 const FLOAT_DECAL_1000: u32 = 0x0101_3974;
 /// `float` `90.0`.
 const FLOAT_DECAL_90: u32 = 0x0102_49d8;
-
-// ---- Files, positions and angles ----------------------------------------------------
-/// `TESDataHandler::GetListFile` (Xbox PDB), `thiscall(name)`.
-const DATA_HANDLER_GET_LIST_FILE: u32 = 0x0046_2f40;
-/// `thiscall(byte)` on the data handler (`fallout shared/tes.cpp`): stores
-/// the byte at `this + 0x61d`.
-const DATA_HANDLER_SET_BYTE: u32 = 0x0045_0b40;
-/// `TESFile::CloseTES` (Xbox PDB), `thiscall`.
-const FILE_CLOSE: u32 = 0x0047_1130;
 /// `"ERR: No Filename."`
 const MSG_NO_FILENAME: u32 = 0x0103_a4f0;
 /// `"ERR: Could not find file '%s'."`
@@ -2061,11 +1727,6 @@ const MSG_SCRIPT_MOVE_LOG: u32 = 0x0103_a538;
 const MSG_CANNOT_BE_MOVED: u32 = 0x0103_a598;
 /// The logging function of the scripts (`005b5e40`, `cdecl`, format first).
 const SCRIPT_LOG: u32 = 0x005b_5e40;
-/// `thiscall` on a reference (`fallout shared/tesobjectrefr.cpp`): whether it
-/// can be moved.
-const REFERENCE_CAN_BE_MOVED: u32 = 0x0057_2c80;
-/// `thiscall(form id)` on the data handler: true for ids from `0xff000000`.
-const IS_DYNAMIC_FORM_ID: u32 = 0x0046_9860;
 /// `cdecl(task, reference, axis, amount: double)` after the queue: the task
 /// queue entry point (`fallout/misc`).
 const QUEUE_TASK: u32 = 0x0087_a8b0;
@@ -2084,37 +1745,12 @@ const GET_STARTING_POS_CONDITION: u32 = 0x0059_c230;
 const GET_ANGLE_CONDITION: u32 = 0x0059_c170;
 /// `GetStartingAngleConditionFunction` (Xbox PDB), same arguments.
 const GET_STARTING_ANGLE_CONDITION: u32 = 0x0059_c2d0;
-/// `thiscall` on a reference: `this + 0x24`, its rotation (3 floats).
-const REFERENCE_ROTATION: u32 = 0x0043_0830;
 /// `double`: the radians in one degree.
 const DOUBLE_RADIANS_PER_DEGREE: u32 = 0x0102_3128;
 /// `double` `6.2831855` (`2 * pi` as a float).
 const DOUBLE_TWO_PI: u32 = 0x0101_ff48;
 /// The object whose float at `+0xc` `0084d030` returns.
 const FRAME_DATA: u32 = 0x011f_6394;
-/// `thiscall`: the float at `this + 0xc` (`ST0`).
-const FRAME_DATA_FLOAT: u32 = 0x0084_d030;
-/// `TESObjectREFR::SetAngleOnReferenceX`, `thiscall(float)`: stores the float
-/// at `this + 0x24` and calls slot `0x48(2)`.
-const REFERENCE_SET_ANGLE_X: u32 = 0x0057_5770;
-/// `TESObjectREFR::SetAngleOnReferenceY` (Xbox PDB), `thiscall(float)`.
-const REFERENCE_SET_ANGLE_Y: u32 = 0x0057_57a0;
-/// `TESObjectREFR::SetAngleOnReferenceZ`, `thiscall(float)`.
-const REFERENCE_SET_ANGLE_Z: u32 = 0x0057_57d0;
-/// `TESObjectREFR::GetOrientation` (Xbox PDB), `thiscall(out)`: writes the
-/// 9-float orientation into `out` and returns it.
-const REFERENCE_GET_ORIENTATION: u32 = 0x0056_fa00;
-/// `thiscall(matrix)` on a node: copies the 9 floats to `this + 0x34`
-/// (`fallout shared/modelloader.cpp`).
-const NODE_SET_ORIENTATION: u32 = 0x0043_fa80;
-/// `thiscall(vector)` on a node: copies the 3 floats to `this + 0x58`.
-const NODE_SET_POSITION: u32 = 0x0044_0460;
-/// Constructor `thiscall(float, byte, byte)` of the 12-byte update data.
-const UPDATE_DATA_CONSTRUCT: u32 = 0x0043_d410;
-/// `thiscall(update data)` on a node: updates it.
-const NODE_UPDATE: u32 = 0x00a5_9c60;
-/// Constructor of a four-float colour: `thiscall(r, g, b, a)`, returns `this`.
-const COLOR_CONSTRUCT: u32 = 0x0041_4430;
 /// The colour (4 floats) `005c0300` sets.
 const GLOBAL_COLOR: u32 = 0x011f_a090;
 /// `double` `256.0`.
@@ -2130,8 +1766,6 @@ const MATRIX_MAKE_Y_ROTATION: u32 = 0x0043_f850;
 /// `thiscall(angle)` (`fallout shared/bgsdecalmanager.cpp`): the rotation
 /// about Z.
 const MATRIX_MAKE_Z_ROTATION: u32 = 0x004a_0c90;
-/// `NiMatrix3::operator*` (Xbox PDB), `thiscall(out, right)`: returns `out`.
-const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
 
 // ---- Helpers ------------------------------------------------------------------------------
 
@@ -4042,37 +3676,9 @@ pub fn script_set_at_start_function(e: &mut Engine, a: ScriptArgs) -> bool {
     e.mem.free(rotation);
     true
 }
-
-// Animation groups and sequences.
-/// `Actor::GetAnimGroup` (Xbox PDB), `thiscall(group, 0, 0, 0)`: the
-/// animation group number for the actor, in `AX`.
-const ACTOR_GET_ANIM_GROUP: u32 = 0x0089_7910;
-/// `Actor::SetAnimAction` (Xbox PDB), `thiscall(action, value)`.
-const ACTOR_SET_ANIM_ACTION: u32 = 0x008a_73e0;
-/// `Actor::GetAnimAction` (Xbox PDB), `thiscall`.
-const ACTOR_GET_ANIM_ACTION: u32 = 0x008a_7570;
-/// `Animation::PlayGroup` (Xbox PDB), `thiscall(group, value, -1, -1)` on
-/// the reference's animation object (slot `0x1e4`).
-const ANIMATION_PLAY_GROUP: u32 = 0x0049_4740;
-/// `thiscall(index)` on the animation object: the word at `this + 0xe0 +
-/// 4 * index` (the indexes `0x14` and `0x15` stand for 1 and 4).
-const ANIMATION_SLOT_OBJECT: u32 = 0x0049_1040;
-/// `thiscall(index)` on the animation object: the 16-bit word at `this +
-/// 0x4c + 2 * index` (same index remapping); the debug dump hands it to
-/// `TESAnimGroup::GetType` and its relatives.
-const ANIMATION_SLOT_GROUP: u32 = 0x0043_01b0;
-/// `fastcall` on the animation object: the length of the list of nodes
-/// that starts at `this + 0x104` (the "anims loading" count).
-const ANIMATION_LOADING_COUNT: u32 = 0x0049_bd30;
 /// Interface message with icon (`cdecl(text, 0, icon path, sound, float,
 /// 0)`, `fallout/interface/interface.cpp`).
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
-/// `TESAnimGroup::GetType` (Xbox PDB), `cdecl(group)`.
-const ANIM_GROUP_GET_TYPE: u32 = 0x005f_2440;
-/// `TESAnimGroup::GetWeapon` (Xbox PDB), `cdecl(group)`.
-const ANIM_GROUP_GET_WEAPON: u32 = 0x005f_2400;
-/// `TESAnimGroup::GetMove_ov2` (Xbox PDB), `cdecl(group)`.
-const ANIM_GROUP_GET_MOVE: u32 = 0x005f_23c0;
 /// Table of animation group names: entries of `0x24` bytes whose first
 /// word is the name text (the entry of the type, see
 /// [`ANIM_GROUP_GET_TYPE`]); entry 0 is the idle group the commands keep
@@ -4101,111 +3707,17 @@ const KNOCK_STATE_NAMES: u32 = 0x0118_c6d4;
 /// is `NiControllerManager::GetSequenceAt` (Xbox PDB); the module
 /// `modelloader` does not identify the class either).
 const TYPE_DESCRIPTOR_011F36AC: u32 = 0x011f_36ac;
-/// `cdecl(type, object)`: the object when it is of that type, else 0 (0
-/// for a null object).
-const CAST_TO_TYPE: u32 = 0x0065_3270;
-/// `cdecl(type, object)`: whether the object is of that type (false for a
-/// null object).
-const IS_KIND_OF: u32 = 0x0043_b300;
-/// `fastcall`: `*this`.
-const DEREFERENCE: u32 = 0x0043_b230;
-/// `fastcall`: `*this` (same body as [`DEREFERENCE`], another instance).
-const DEREFERENCE_LINK: u32 = 0x004a_8a90;
-/// `thiscall(index)`: the element at the index of the array at `this`,
-/// without a range check, dereferenced.
-const ARRAY_ELEMENT: u32 = 0x0043_b4a0;
-/// `thiscall(index)`: as [`ARRAY_ELEMENT`] but 0 when the index is not
-/// below the array's count.
-const ARRAY_ELEMENT_CHECKED: u32 = 0x0045_bc00;
-/// `NiFixedString` constructor, `thiscall(text)`: stores the interned text
-/// (a default string for a null text) in the one-word object; returns
-/// `this`.
-const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
-/// Its destructor, `fastcall`.
-const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
-/// `fastcall` on a `NiFixedString`: the text it holds.
-const FIXED_STRING_TEXT: u32 = 0x0043_b1b0;
-/// `thiscall(name object)` on the sequence holder: looks the name up in the
-/// table at `this + 0x50`; the sequence or 0.
-const CONTROLLER_MANAGER_FIND_SEQUENCE: u32 = 0x0047_a520;
-/// `fastcall` on the sequence holder: the number of sequences.
-const CONTROLLER_MANAGER_SEQUENCE_COUNT: u32 = 0x0049_5d00;
-/// `NiControllerManager::GetSequenceAt` (Xbox PDB), `thiscall(index)`.
-const CONTROLLER_MANAGER_GET_SEQUENCE_AT: u32 = 0x0049_5d20;
-/// `fastcall` on a sequence: the address of its name (`this + 8`).
-const SEQUENCE_NAME_FIELD: u32 = 0x0041_3f40;
 /// `cdecl(a, b)`: `_stricmp`.
 const STRING_COMPARE_NO_CASE: u32 = 0x0040_4dc0;
-/// `thiscall(sequence, float)` on the sequence holder: calls the sequence's
-/// slot `0x8c` with `(float, 0, holder)`.
-const CONTROLLER_MANAGER_DEACTIVATE: u32 = 0x0047_b220;
-/// `thiscall(sequence, byte, byte, float, float, word)` on the sequence
-/// holder.
-const CONTROLLER_MANAGER_ACTIVATE: u32 = 0x0047_aab0;
-/// `thiscall(float)` on a sequence: stores the float at `this + 0x48`.
-const SEQUENCE_SET_FLOAT_48: u32 = 0x0098_adb0;
-/// `thiscall(byte)` on the sequence holder (calls `0047aa60(byte, 8)`).
-const CONTROLLER_MANAGER_FINISH: u32 = 0x0047_aa40;
-/// `fastcall` on a sequence: the word at `this + 0x44` (the map names this
-/// folded body `LowProcess::GetGenericLocation`).
-const SEQUENCE_ACTIVE_WORD: u32 = 0x0080_41a0;
-/// `fastcall`: the word at `this + 0x2c`; `ShowAnim` applies it to the entry at
-/// `+0x124`/`+0x128`, and slot `0x130` of the result is the name (the map gives no name).
-const IDLE_FORM: u32 = 0x0055_b980;
-
-// Actors, magic and combat.
-/// `fastcall` on an actor: the byte at `this + 0x104`.
-const ACTOR_FLAG_104: u32 = 0x0049_3bb0;
-/// `Actor::GetCurrentPackageTarget` (Xbox PDB), `thiscall`.
-const ACTOR_CURRENT_PACKAGE_TARGET: u32 = 0x0088_1650;
-/// `MobileObject::IsinDialogue` (Xbox PDB), `thiscall` on the actor.
-const IS_IN_DIALOGUE: u32 = 0x0093_36c0;
-/// `PlayerCharacter::IsSleepingorResting` (Xbox PDB), `thiscall` on the
-/// player.
-const PLAYER_IS_SLEEPING_OR_RESTING: u32 = 0x0094_df60;
-/// `ProcessLists::RemoveActorFromTempChangeList` (Xbox PDB), `thiscall(actor)`
-/// on the process lists singleton.
-const REMOVE_ACTOR_FROM_TEMP_CHANGE_LIST: u32 = 0x0096_f400;
-/// `CombatController::IsActoraCombatTarget` (Xbox PDB), `thiscall(actor)`.
-const COMBAT_CONTROLLER_IS_TARGET: u32 = 0x0097_fa10;
-/// `MagicCaster::InterruptCast` (Xbox PDB), `thiscall` on the caster.
-const MAGIC_CASTER_INTERRUPT_CAST: u32 = 0x0081_5b00;
-/// `MagicCaster::CastSpell` (Xbox PDB), `thiscall(spell, target, 0)`.
-const MAGIC_CASTER_CAST_SPELL: u32 = 0x0081_5480;
-/// `TES::IsCellLoaded` (Xbox PDB), `thiscall(cell, flag)` on the `TES`
-/// singleton.
-const TES_IS_CELL_LOADED: u32 = 0x0045_11e0;
-/// `fastcall` on a reference: the word at `this + 0x40` (its cell).
-const REFERENCE_CELL: u32 = 0x008d_6f30;
-/// `thiscall` on a name field: its text, or `""` for none (the map names
-/// the folded body `MapMarkerData::GetLocationName`).
-const NAME_FIELD_TEXT: u32 = 0x0040_8da0;
 /// The setting whose string value is the "effect added" message prefix.
 const SETTING_ADDED_EFFECT_PREFIX: u32 = 0x011d_3654;
-/// `TESObjectREFR::GetScale` (Xbox PDB), `thiscall`: the scale in `ST0`.
-const REFERENCE_GET_SCALE: u32 = 0x0056_7400;
-/// `TESObjectREFR::SetScale` (Xbox PDB), `cdecl(reference, float)`.
-const REFERENCE_SET_SCALE: u32 = 0x005c_1c10;
 /// Task number the queue gets for a scale change.
 const TASK_SET_SCALE: u32 = 0x113c;
-
-// Sound handles (`BSAudio`).
-/// Getter of the audio singleton (loads global `011f6d98`); no argument.
-const AUDIO_SINGLETON: u32 = 0x0045_3a70;
 /// `BSAudio::GetSoundHandleByNumericID` (Xbox PDB), `thiscall(handle out,
 /// form id, flags)` on the audio singleton.
 const AUDIO_SOUND_HANDLE_BY_ID: u32 = 0x00ad_73b0;
-/// `thiscall(source handle)`: copies the 12-byte handle.
-const SOUND_HANDLE_ASSIGN: u32 = 0x0041_8900;
-/// `BSSoundHandle::Play` (Xbox PDB), `thiscall(flag)`.
-const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 /// `BSSoundHandle::SetPosition` (Xbox PDB), `thiscall(x, y, z)`.
 const SOUND_HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
-/// `BSSoundHandle::SetObjectToFollow` (Xbox PDB), `thiscall(object)`.
-const SOUND_HANDLE_FOLLOW_OBJECT: u32 = 0x00ad_8f20;
-/// `BSAudio::MuteType` (Xbox PDB), `thiscall(type, milliseconds, 6000)` on
-/// the audio singleton.
-const AUDIO_MUTE_TYPE: u32 = 0x00ad_8480;
 
 // String literals of these commands.
 /// `"SCRIPT: '%s' (PlayGroup Error) No 3d or controllers found for '%s' (%08X)."`
@@ -4297,51 +3809,6 @@ const MSG_ANIMATION_SLOT: u32 = 0x0103_ac64;
 const MSG_IDLE_ANIM: u32 = 0x0103_ac54;
 /// `"IdleAnim Queued: %s"`
 const MSG_IDLE_ANIM_QUEUED: u32 = 0x0103_ac40;
-
-// Script variables and quests.
-/// `TESObjectREFR::GetScriptPointer` (Xbox PDB), `thiscall`.
-const REFERENCE_SCRIPT: u32 = 0x0056_73c0;
-/// `TESObjectREFR::GetScriptVariables` (Xbox PDB), `thiscall`: the locals.
-const REFERENCE_SCRIPT_LOCALS: u32 = 0x0056_73e0;
-/// `fastcall` on a script: the address of its variable list (`this +
-/// 0x4c`).
-const SCRIPT_VARIABLE_LIST: u32 = 0x005d_43e0;
-/// `thiscall(variable index)` on the locals: whether the variable at that
-/// index is a reference variable.
-const LOCALS_IS_REFERENCE: u32 = 0x005a_9480;
-/// `ScriptLocals::GetVariable` (Xbox PDB), `thiscall(index, 0)`: the value
-/// in `ST0`.
-const LOCALS_GET_VARIABLE: u32 = 0x005a_9140;
-/// `cdecl(destination, source)`: copies four bytes.
-const COPY_FOUR_BYTES: u32 = 0x005a_cc90;
-/// `TESObjectREFR::HasContainer` (Xbox PDB), `thiscall`: the container
-/// part or 0.
-const REFERENCE_CONTAINER: u32 = 0x0055_d310;
-/// `InventoryChanges::GetInventoryChanges` (Xbox PDB), `cdecl(reference)`.
-const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
-/// `thiscall(flag)` on the inventory changes (`inventorychanges.cpp`): the
-/// number of items.
-const INVENTORY_CHANGES_COUNT: u32 = 0x004c_8fd0;
-/// `thiscall(index)` on the inventory changes: the item change.
-const INVENTORY_CHANGES_ITEM: u32 = 0x004c_94f0;
-/// `ItemChange::GetScript` (Xbox PDB), `thiscall`.
-const ITEM_CHANGE_SCRIPT: u32 = 0x004b_de40;
-/// `ItemChange::GetScriptLocals` (Xbox PDB), `thiscall`.
-const ITEM_CHANGE_SCRIPT_LOCALS: u32 = 0x004b_dea0;
-/// `fastcall` on the data handler: the address of its global variable list
-/// (`this + 0xe8`).
-const DATA_HANDLER_GLOBALS: u32 = 0x0046_1190;
-/// `fastcall` on a global variable: its type letter (`this + 0x20`).
-const GLOBAL_TYPE: u32 = 0x0052_9ea0;
-/// `fastcall` on a global variable: its value in `ST0` (the map names the
-/// body `BSMultiBoundCapsule::QMultiBoundRadius`, a folded body).
-const GLOBAL_VALUE: u32 = 0x0052_6ac0;
-/// `fastcall` on a quest: its locals (`this + 0x5c`).
-const QUEST_LOCALS: u32 = 0x0059_e300;
-/// `fastcall` on a quest: bit 0 of the flags word.
-const QUEST_IS_RUNNING: u32 = 0x0045_5620;
-/// `TESQuest::GetCurrentStage` (Xbox PDB), `thiscall`.
-const QUEST_CURRENT_STAGE: u32 = 0x0060_d700;
 
 // Constants read from the exe's data.
 /// `double` `0.1f`: the fade time per unit of the `PlayGroup` number.
@@ -6270,98 +5737,13 @@ fn show_animation_state(e: &mut Engine, animation: u32) {
         }
     }
 }
-
-// ---- CalcLowPathToPoint (005c25f0) ---------------------------------------------
-
-// Path building and the navigation mesh search.
-/// `TeleportPath::TeleportPath` (Xbox PDB), `fastcall` on a `0x38`-byte
-/// object.
-const TELEPORT_PATH_CONSTRUCT: u32 = 0x006f_48b0;
-/// `TeleportPath::~TeleportPath` (Xbox PDB), `fastcall`.
-const TELEPORT_PATH_DESTRUCT: u32 = 0x006f_4930;
-/// `TeleportPath::ComputeLength` (Xbox PDB), `fastcall`: the length in
-/// `ST0`.
-const TELEPORT_PATH_COMPUTE_LENGTH: u32 = 0x006f_49c0;
-/// `thiscall(index)` on the path: the entry `*(this + 4) + 0xc * index`
-/// (a byte at `+0`, words at `+4` and `+8`: the world space or the cell of
-/// the entry).
-const TELEPORT_PATH_ENTRY: u32 = 0x006a_1440;
-/// `thiscall(index)` on the door array (the path at `+0x10`): the element
-/// `*(this + 4) + 0x10 * index`, whose first word is the door reference and
-/// whose position starts at `+4`.
-const PATH_DOOR_ELEMENT: u32 = 0x0055_8dd0;
-/// `fastcall`: whether the word at `this + 8` (the count) is 0.
-const COUNT_IS_ZERO: u32 = 0x0076_b610;
-/// `ActorLockData::ActorLockData` (Xbox PDB), `thiscall(actor)` on a
-/// `0xc`-byte object.
-const ACTOR_LOCK_DATA_CONSTRUCT: u32 = 0x0050_2670;
 /// `PathingLocation::PathingLocation_ov3` (Xbox PDB), `thiscall(reference)`
 /// on a `0x28`-byte object; returns `this`.
 const PATHING_LOCATION_FROM_REFERENCE: u32 = 0x006d_cd70;
-/// `PathingLocation::PathingLocation_ov7` (Xbox PDB), `thiscall(position,
-/// entry word +8, entry word +4)`; returns `this`.
-const PATHING_LOCATION_FROM_PARTS: u32 = 0x006d_cee0;
-/// `PathingLocation::PathingLocation_ov2` (Xbox PDB), `thiscall(source)`:
-/// copies a location; returns `this`.
-const PATHING_LOCATION_COPY: u32 = 0x006d_cc40;
 /// `PathingLocation::ResolveNavMeshInfo` (Xbox PDB), `thiscall(flag)`.
 const PATHING_LOCATION_RESOLVE: u32 = 0x006d_d6f0;
 /// `PathingLocation::GetBestNavMeshInfo` (Xbox PDB), `fastcall`.
 const PATHING_LOCATION_BEST: u32 = 0x006d_d540;
-/// `fastcall`: the destructor of a location (it only stores the vtable).
-const PATHING_LOCATION_DESTRUCT: u32 = 0x004f_f7e0;
-/// `Pathing::BuildLowPath` (Xbox PDB), `cdecl(start, goal, path, lock data,
-/// flag)`.
-const BUILD_LOW_PATH: u32 = 0x006d_4f70;
-/// `fastcall`: constructor of the navigation mesh search object (about
-/// `0x2100` bytes).
-const NAV_SEARCH_CONSTRUCT: u32 = 0x006b_8340;
-/// Its destructor, `fastcall`.
-const NAV_SEARCH_DESTRUCT: u32 = 0x006b_8420;
-/// `thiscall(lock data, start position, start info, goal position, goal
-/// info, output a, output b, flag)` on the search object: whether a path
-/// was found.
-const NAV_SEARCH_RUN: u32 = 0x006b_8c50;
-/// `fastcall` constructor of the first output object of the search (`0x10`
-/// bytes).
-const SEARCH_OUTPUT_A_CONSTRUCT: u32 = 0x005e_0510;
-/// Its destructor.
-const SEARCH_OUTPUT_A_DESTRUCT: u32 = 0x005e_0540;
-/// `fastcall` constructor of the second output object (`0x10` bytes; the
-/// word at `+8` is its count and `+4` its array).
-const SEARCH_OUTPUT_B_CONSTRUCT: u32 = 0x005e_04c0;
-/// Its destructor.
-const SEARCH_OUTPUT_B_DESTRUCT: u32 = 0x005e_04f0;
-/// `TESObjectREFR::GetLinkedDoorTeleportPosition` (Xbox PDB), `fastcall`:
-/// the address of a position.
-const DOOR_LINKED_POSITION: u32 = 0x0056_8fa0;
-/// `fastcall` on a reference: a pointer read from its extra data list
-/// (`00568e50`).
-const REFERENCE_LINKED_ITEM: u32 = 0x0056_8e50;
-/// `TESObjectREFR::GetLock` (Xbox PDB), `fastcall`.
-const REFERENCE_LOCK: u32 = 0x0056_9160;
-/// `fastcall` on a lock: bit 0 of the byte at `this + 8`.
-const LOCK_IS_LOCKED: u32 = 0x0050_21a0;
-/// `BSStringT<char>::operator=` (Xbox PDB), `thiscall(text)`: appends
-/// the text to the string.
-const BS_STRING_ASSIGN: u32 = 0x0040_4820;
-/// `TESObjectDOOR::IsMinimalUse` (Xbox PDB), `fastcall`.
-const DOOR_IS_MINIMAL_USE: u32 = 0x0051_8000;
-/// `thiscall(out, other)`: stores `this - other` (three floats) in `out`;
-/// returns `out`.
-const VECTOR_DIFFERENCE: u32 = 0x0043_9ef0;
-/// `fastcall`: the length of a vector, in `ST0`.
-const VECTOR_LENGTH: u32 = 0x0045_7990;
-/// `cdecl(index)`: the object of game value `index`, or 0.
-const GAME_VALUE_OBJECT: u32 = 0x0048_39c0;
-/// `Actor::GetCurrentSpeed` (Xbox PDB), `thiscall`: the speed in `ST0`.
-const ACTOR_GET_CURRENT_SPEED: u32 = 0x008a_0b10;
-/// `cdecl(second position, color, first position, color, 1)`: builds a
-/// debug line object and returns it.
-const DEBUG_LINE_OBJECT: u32 = 0x004b_3890;
-/// `TES::AddTempDebugObject` (Xbox PDB), `thiscall(object, seconds)` on the
-/// `TES` singleton.
-const ADD_TEMP_DEBUG_OBJECT: u32 = 0x0045_8e20;
 /// The game value index `CalcLowPathToPoint` asks [`GAME_VALUE_OBJECT`] for.
 const GAME_VALUE_TRAVEL_FACTOR: u32 = 0x3a;
 /// `3600.0` (`double`): the divisor of the travel time.

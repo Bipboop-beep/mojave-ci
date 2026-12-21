@@ -26,47 +26,6 @@ layout! {
     }
 }
 
-/// `operator new` (cdecl, size).
-const OPERATOR_NEW: u32 = 0x0040_1000;
-/// Address of the first entry of the map in `ECX`, or 0 when it is empty.
-const MAP_FIRST_POSITION: u32 = 0x004b_9ba0;
-/// `NiTMapBase::GetNext` (`ECX` = map): `pos` (in/out), `key` (out), value
-/// (out), each by address.
-const MAP_GET_NEXT: u32 = 0x006b_7f20;
-/// Looks a key up in the map in `ECX`: key, value (out); true when found.
-const MAP_LOOKUP: u32 = 0x0085_3130;
-/// `NiTMapBase::SetAt` (`ECX` = map): key, value.
-const MAP_SET_AT: u32 = 0x0084_4700;
-/// Removes every entry of the map in `ECX`.
-const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
-/// `NiPointer` assignment (`ECX` = slot; one argument, the object).
-const NI_POINTER_ASSIGN: u32 = 0x0066_b0d0;
-/// Whether the list in `ECX` holds the value whose address is passed.
-const LIST_CONTAINS: u32 = 0x005f_65d0;
-/// Adds the value whose address is passed to the list in `ECX`.
-const LIST_ADD: u32 = 0x005a_e3d0;
-/// Tests flag bit 0 of the object in `ECX`; true when the flag is set.
-const OBJECT_FLAG_SET: u32 = 0x0045_6610;
-/// Returns the dword at `this + 0xCC` of a fade node (the code treats it as
-/// the reference whose model the node is).
-const FADE_NODE_REFERENCE: u32 = 0x009a_d610;
-/// Lookup in the hash table in `ECX`: key, byte out-parameter; true when
-/// the key is there.
-const FORM_TABLE_LOOKUP: u32 = 0x0057_c850;
-/// Returns the byte at `this + 4`: `TESForm::cFormType`.
-const FORM_TYPE: u32 = 0x0040_1170;
-/// A test on a reference (`ECX`); true skips the reference.
-const REFERENCE_IS_SKIPPED: u32 = 0x0044_4ed0;
-/// Number of children of a node (`this + 0x9C` array's size, `ECX` = node).
-const NODE_CHILD_COUNT: u32 = 0x0043_b480;
-/// A child of a node by index (`ECX` = node, one argument).
-const NODE_CHILD_AT: u32 = 0x0043_b4a0;
-/// `NiAVObject::GetProperty` (Xbox PDB): `this`, property type.
-const GET_PROPERTY: u32 = 0x00a5_9d30;
-/// Returns the dword at `this + 0x1C` (the engine map's folded name is
-/// `PathingLocation::GetWorldspace`).
-const PROPERTY_FIELD_1C: u32 = 0x0044_1110;
-
 /// Global: the hash table the filter lookup `FORM_TABLE_LOOKUP` runs on
 /// (its role is not identified); 0 when there is none.
 const FORM_FILTER_TABLE: u32 = 0x011c_5948;

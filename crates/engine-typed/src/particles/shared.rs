@@ -12,8 +12,6 @@ const STREAM_OUTPUT: u32 = 0x250;
 const BINARY_STREAM_POSITION: u32 = 0x04;
 const BINARY_STREAM_READ: u32 = 0x08;
 const BINARY_STREAM_WRITE: u32 = 0x0c;
-/// The viewer-string array's grow (`0096ad30`) and store (`0096ae90`).
-const STRINGS_GROW: u32 = 0x0096_ad30;
 
 /// Appends `text` to the viewer-string array (the inlined `Add`): grown to size plus step when the
 /// 16-bit size (+0xa) has reached the capacity (+8), then stored at the old size through a stack

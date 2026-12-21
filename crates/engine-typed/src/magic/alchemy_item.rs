@@ -93,7 +93,6 @@ const SLOT_CHUNK_ID: u32 = 0x24;
 const SLOT_DATA: u32 = 0x28;
 /// The form's slot of its editor id.
 const SLOT_EDITOR_ID: u32 = 0x130;
-const SOUNDS_INIT: u32 = 0x0047_b6a0;
 /// `__RTDynamicCast` (cdecl: object, offset, from, to, is a reference) and the type descriptors it
 /// is given: `TESForm`, `SpellItem`, `TESSound`, `MagicItem`, `AlchemyItem`.
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;

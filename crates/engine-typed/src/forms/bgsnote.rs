@@ -19,32 +19,10 @@ layout! {
         0x7D bHasBeenRead: u8,
     }
 }
-
-/// `00401000` / `00401030`: allocate / free (`cdecl`).
-const ALLOCATE: u32 = 0x0040_1000;
-const FREE: u32 = 0x0040_1030;
-/// `004f29c0` (`thiscall`, `RET 4`): the deleting destructor of a type-2
-/// note's data.
-const NOTE_DATA_DELETE: u32 = 0x004f_29c0;
 /// The constructors of a type-1 note's data (`00482c50`, 8 bytes) and a
 /// type-2 note's (`0048e270`, 12 bytes).
 const DESCRIPTION_CONSTRUCT: u32 = 0x0048_2c50;
 const TEXTURE_CONSTRUCT: u32 = 0x0048_e270;
-/// `004013e0` (`thiscall`): a `bool` that makes `InitItem` do nothing.
-const FORM_SKIPS_INIT: u32 = 0x0040_13e0;
-/// `00484ab0` (`thiscall`, `RET 4`).
-const FORM_SET_FLAG: u32 = 0x0048_4ab0;
-/// `TESForm::GetFile` (`00484e60`, `RET 4`).
-const GET_FILE: u32 = 0x0048_4e60;
-/// `TESForm::AddCompileIndex` (`00485d50`, `cdecl`: the id's address, the
-/// file).
-const ADD_COMPILE_INDEX: u32 = 0x0048_5d50;
-/// `004839c0` (`cdecl`, one word): the form of a form id.
-const LOOKUP_FORM: u32 = 0x0048_39c0;
-/// `__RTDynamicCast` (`00ec43fb`, `cdecl`, five words), its source type
-/// descriptor and the targets `InitItem` casts to (quest, sound, topic,
-/// actor base by the warnings that follow each).
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const CAST_SOURCE_TYPE: u32 = 0x0118_3028;
 const CAST_QUEST_TYPE: u32 = 0x0118_6500;
 const CAST_SOUND_TYPE: u32 = 0x0118_32fc;
@@ -62,13 +40,6 @@ const MISSING_QUEST_FORMAT: u32 = 0x0104_6ac0;
 const MISSING_SOUND_FORMAT: u32 = 0x0104_6a7c;
 const MISSING_TOPIC_FORMAT: u32 = 0x0104_6a3c;
 const MISSING_ACTOR_BASE_FORMAT: u32 = 0x0104_69f8;
-const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
-const NODE_SET_ITEM: u32 = 0x0072_6c60;
-const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
-/// `005e9130` (`RET 4`): sets a type-0 note's sound.
-const NOTE_SET_SOUND: u32 = 0x005e_9130;
-/// `BGSPickupPutdownSounds::InitItem` (`0047b6a0`, `RET 4`).
-const SOUNDS_INIT_ITEM: u32 = 0x0047_b6a0;
 
 // Typed from 005e8f90
 /// Unnamed in the engine map: sets the note's type.
@@ -350,8 +321,6 @@ pub fn bgs_note_init_item(e: &mut Engine, this: Ptr<BGSNote>) {
 /// `BGSNote`'s RTTI type descriptor (`.?AVBGSNote@@`), the target of the
 /// `CopyFrom`/`Compare` casts (source: `TESForm`, [`CAST_SOURCE_TYPE`]).
 const TYPE_NOTE: u32 = 0x0118_640c;
-/// `004fadc0`: the address of a note's owner-quest list (`ECX` = the note).
-const OWNER_QUESTS_OF: u32 = 0x004f_adc0;
 /// The player (`PlayerCharacter *`, `011dea3c`).
 const PLAYER: u32 = 0x011d_ea3c;
 

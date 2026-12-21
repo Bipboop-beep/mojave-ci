@@ -57,7 +57,6 @@ const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// (name, count)); the viewer-string array's `SetSize` (`0096ad30`) and `SetAt`
 /// (`0096ae90`, (index, address of the string)); `"m_uiNumKeys"`.
 const NI_GET_VIEWER_STRING_COUNT: u32 = 0x00a7_d510;
-const STRINGS_SET_SIZE: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 const NUM_KEYS_NAME_TEXT: u32 = 0x0109_7164;
 

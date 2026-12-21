@@ -57,7 +57,6 @@ const EVP_BUFFERED: u32 = 0x145;
 const RESET_AI: u32 = 0x146;
 /// The VATS state (its mode at +8, `0044ddc0`) and its playback's end (`009c8950`).
 const VATS_STATE: u32 = 0x011f_2250;
-const VATS_END_PLAYBACK: u32 = 0x009c_8950;
 /// The calendar and its hour (`00867da0`, in ST0); the exe's 1.0 (a double), -1.0 (a float) and
 /// the doors' search radius (a float).
 const CALENDAR: u32 = 0x011d_e7b8;

@@ -2,28 +2,6 @@ use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
-/// `TESForm::LoadForm` (Xbox PDB name of `00485110`; `ECX` = form, the file).
-const TES_FORM_LOAD_FORM: u32 = 0x0048_5110;
-/// `TESFile::GetTESChunk` (Xbox PDB name of `004726b0`; `ECX` = file): the id
-/// of the current chunk, 0 at the end.
-const GET_TES_CHUNK: u32 = 0x0047_26b0;
-/// `004726f0` (`ECX` = file): moves to the next chunk; true when there is one.
-const NEXT_CHUNK: u32 = 0x0047_26f0;
-/// The current chunk size (`00401660`, `TESFile` `+0x25C`).
-const CHUNK_SIZE: u32 = 0x0040_1660;
-/// `TESFile::GetChunkData` (Xbox PDB overload `_ov3`, `00472890`): `thiscall`
-/// (file; buffer, size).
-const GET_CHUNK_DATA: u32 = 0x0047_2890;
-/// `00403570` (`ECX` = file): a 16-bit value (the result is in `AX`) that the
-/// texture swap unpacking takes as its last argument.
-const FILE_WORD: u32 = 0x0040_3570;
-/// `TESModel::LoadModelChunk` (Xbox PDB name of `004892d0`; `cdecl`: model,
-/// file).
-const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
-/// `TESModelTextureSwap::UnpackTextureSwapChunkData` (Xbox PDB name of
-/// `0048a7b0`; `ECX` = the model at `+0x30`, buffer, size, a 16-bit value).
-const UNPACK_TEXTURE_SWAP: u32 = 0x0048_a7b0;
-
 /// Chunk ids, as the little-endian words of their four letters.
 const CHUNK_MODL: u32 = 0x4c44_4f4d;
 const CHUNK_MODD: u32 = 0x4444_4f4d;

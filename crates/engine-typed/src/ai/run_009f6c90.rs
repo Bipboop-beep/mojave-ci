@@ -1,19 +1,10 @@
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-/// `00457fe0` (unnamed, `tes.cpp`): no words; the import at `0x00fdf060`'s answer (a time).
-const CURRENT_TICKS: u32 = 0x0045_7fe0;
-/// `0x428` slot object, then `007031c0` (unnamed, `interface.cpp`) and `00446390`
-/// (unnamed, `modelloader.cpp`): `thiscall`; the kind the switch picks from.
-const SLOT_OBJECT_007031C0: u32 = 0x0070_31c0;
-const KIND_00446390: u32 = 0x0044_6390;
 /// `512.0` (`0x010231a0`), `256.0` (`0x01032adc`) and `128.0` (`0x0101e704`), `float`s.
 const DISTANCE_512: u32 = 0x0102_31a0;
 const DISTANCE_256: u32 = 0x0103_2adc;
 const DISTANCE_128: u32 = 0x0101_e704;
-/// `00647b70` (unnamed): `cdecl` (a word, the level); the new word at `+8`.
-const UPDATE_00647B70: u32 = 0x0064_7b70;
 
 // Typed from 009f6d50
 /// Unnamed in the engine map: refreshes the record.

@@ -6,12 +6,10 @@ use super::FAMILY;
 use crate::{animation, dispatch};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 /// The source file name the scope timer is given.
 const CLONE_POOL_SOURCE_FILE_NAME: u32 = 0x0101_fca0;
-/// The pool member's clear (`004ee920`).
-const POOL_MEMBER_CLEAR: u32 = 0x004e_e920;
 /// The pool's size and the frame's offsets (below EBP): the smart pointer, the cloning process,
 /// the found pool and the timer.
 const POOL_SIZE: u32 = 0xc;

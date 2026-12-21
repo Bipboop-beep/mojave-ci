@@ -4,20 +4,6 @@ use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 /// The player character pointer.
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
-/// `00874480` (thiscall): the projectile's shooter.
-const GET_SHOOTER: u32 = 0x0087_4480;
-/// `009bc8f0` (thiscall): ends the projectile.
-const KILL: u32 = 0x009b_c8f0;
-/// `00979260` (thiscall, ST0) and `00644660` (thiscall, ST0): two
-/// `float`s of the projectile handed to its +0x150 object.
-const PROJECTILE_VALUE_00979260: u32 = 0x0097_9260;
-const PROJECTILE_VALUE_00644660: u32 = 0x0064_4660;
-/// `005bfbd0` (thiscall(`float`)) and `0051b840` (thiscall(`float`)) on the
-/// projectile's +0x150 object.
-const SET_VALUE_005BFBD0: u32 = 0x005b_fbd0;
-const SET_VALUE_0051B840: u32 = 0x0051_b840;
-/// `00444d00` (thiscall(mask), bool): whether a projectile flag is set.
-const HAS_FLAG: u32 = 0x0044_4d00;
 /// `0.01` (`double`).
 const MIN_LIFE: u32 = 0x0103_1148;
 /// `pi / 180` (`double`, the `float` widened).
@@ -35,17 +21,6 @@ const SPREAD_SETTING: u32 = 0x011c_e23c;
 /// offset) and the guard word whose bit 0 says it has been built.
 const IRON_SIGHTS_OFFSET: u32 = 0x011f_1db0;
 const IRON_SIGHTS_OFFSET_BUILT: u32 = 0x011f_1dbc;
-/// `RandomFloat` (`00476b70`, cdecl(min, max), ST0).
-const RANDOM_FLOAT: u32 = 0x0047_6b70;
-/// `00476c90` (thiscall): the projectile's weapon data.
-const WEAPON_DATA: u32 = 0x0047_6c90;
-/// `00461130` (thiscall): an object's transform (the matrix at its
-/// start).
-const TRANSFORM: u32 = 0x0046_1130;
-/// `008b0dd0` (thiscall(which), ST0): one of the shooter's spread values.
-const SHOOTER_SPREAD: u32 = 0x008b_0dd0;
-/// `TESObjectREFR::SetLocationOnReference` (`00575830`, thiscall(point)).
-const SET_LOCATION: u32 = 0x0057_5830;
 
 // Typed from 009ab390
 /// The beam's per-frame update.

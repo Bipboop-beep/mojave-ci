@@ -51,9 +51,6 @@ const STREAM_OLD_FLAGS: u32 = 0x286;
 const BINARY_STREAM_POSITION: u32 = 0x4;
 const BINARY_STREAM_READ: u32 = 0x8;
 const BINARY_STREAM_WRITE: u32 = 0xc;
-/// `NiGetViewerString` (`00a7d330`, cdecl) and the viewer-string array's resize (`0096ad30`)
-/// and `SetAt` (`0096ae90`).
-const VIEWER_STRINGS_GROW: u32 = 0x0096_ad30;
 const VIEWER_STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// `Update`'s constants: the smallest squared distance that turns the target (`01017d00`),
 /// the bounds of a direction's z near +1 (`01098c00` float, `01098bf8` double), the up

@@ -121,8 +121,6 @@ const NI_ALLOCATE: u32 = 0x00aa_13e0;
 const NI_FREE: u32 = 0x00aa_1460;
 /// `00653dc0` (cdecl `(values, count, flag)`): fills a float array.
 const FILL_VALUES: u32 = 0x0065_3dc0;
-/// The points' equality (`004390c0`) and inequality (`00439090`).
-const POINT_EQUAL: u32 = 0x0043_90c0;
 
 /// The class's vtable, its tag (`pTag`) and the tag's text, the eye-tracking switch, the quaternion
 /// the rotation is compared with, the head-track rest point.

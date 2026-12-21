@@ -48,9 +48,6 @@ const NI_PARTICLE_MESHES_DATA_VTABLE: u32 = 0x010a_09bc;
 /// The import slots of `InterlockedIncrement` and `InterlockedDecrement`.
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-/// `NiGetViewerString` (Xbox PDB, `cdecl`, one word); the viewer-string array's set-size
-/// (`0096ad30`) and set-at (`0096ae90`).
-const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 
 /// `value`'s low 16 bits, as the exe keeps an index.
 fn low16(value: u32) -> u32 {

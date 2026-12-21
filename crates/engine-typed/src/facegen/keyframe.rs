@@ -66,8 +66,6 @@ const OWN_IS_VALID_QUANTITY: u32 = 0x0064_fb90;
 /// both are `f32::MAX`), the merge's tolerance 0.001 (float, `01017d00`). The exe's 0.0 and 1.0
 /// doubles (`01012060`, `01012070`) are the literals.
 const TOLERANCE: u32 = 0x0101_7d00;
-/// The nearly-equal test (`0040eb10`, cdecl, three floats), by address.
-const NEARLY_EQUAL: u32 = 0x0040_eb10;
 /// `operator new` and `operator delete` (cdecl).
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;

@@ -19,10 +19,6 @@ layout! {
 
 /// The `uGridsToLoad:General` setting (`Setting` object).
 const SETTING_GRIDS_TO_LOAD: u32 = 0x011c_63cc;
-/// Returns a pointer to the unsigned value of a `Setting` in `ECX`.
-const SETTING_VALUE_UINT: u32 = 0x0043_d4d0;
-/// Sets the unsigned value of a `Setting` in `ECX` (one argument).
-const SETTING_SET_UINT: u32 = 0x0045_ce80;
 
 // Typed from 004bc450
 /// Copies the three dwords at `source` to `this + 0x28` and bumps the counter.

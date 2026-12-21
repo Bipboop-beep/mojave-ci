@@ -71,8 +71,6 @@ const BINARY_STREAM_WRITE: u32 = 0xc;
 /// address of the string).
 const NI_FLOAT_DATA_RTTI: u32 = 0x011f_3748;
 const NI_GET_VIEWER_STRING_VALUE: u32 = 0x00a7_d510;
-const STRINGS_GROW: u32 = 0x0096_ad30;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// `"m_uiNumKeys"`.
 const LABEL_NUM_KEYS: u32 = 0x0109_7164;
 

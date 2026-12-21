@@ -1,21 +1,6 @@
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-/// `TESFile::GetTESForm` (engine map): the current record's form type.
-const GET_TES_FORM: u32 = 0x0047_2660;
-/// `TESForm::LoadForm` (engine map): `__thiscall` on the form, the file.
-const TES_FORM_LOAD_FORM: u32 = 0x0048_5110;
-/// `TESFile::GetTESChunk` (engine map): the current chunk's signature.
-const GET_TES_CHUNK: u32 = 0x0047_26b0;
-/// The current chunk's size (the word at `file + 0x25c`).
-const CHUNK_SIZE: u32 = 0x0040_1660;
-/// `TESFile::GetChunkData_ov3` (engine map): destination, byte count.
-const GET_CHUNK_DATA: u32 = 0x0047_2890;
-/// Moves to the next chunk; false at the end of the record.
-const NEXT_CHUNK: u32 = 0x0047_26f0;
-/// `TESTexture::LoadTextureChunk` (engine map), cdecl: texture, file.
-const LOAD_TEXTURE_CHUNK: u32 = 0x0048_e3d0;
 /// The form type `GetTESForm` must answer for this record.
 const FORM_TYPE_MENU_ICON: u8 = 5;
 const CHUNK_EDID: u32 = 0x4449_4445;

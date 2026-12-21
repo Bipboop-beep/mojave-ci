@@ -40,8 +40,6 @@ const DESTRUCTOR_BODY: u32 = 0x00a3_7170;
 /// `NiGetViewerString` (`00a7d330`) and its byte form (`00a7d410`); the viewer-string array's
 /// grow (`0096ad30`) and store (`0096ae90`).
 const VIEWER_STRING_BYTE: u32 = 0x00a7_d410;
-const STRINGS_GROW: u32 = 0x0096_ad30;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// The stream's input (+0x24c) and output (+0x250), and their position and function words.
 const STREAM_INPUT: u32 = 0x24c;
 const STREAM_OUTPUT: u32 = 0x250;

@@ -34,11 +34,6 @@ const INFO_LAST_UPDATE: u32 = 0x14;
 const VTABLE: u32 = 0x010b_e604;
 const RTTI: u32 = 0x0120_2688;
 const POINT_ZERO: u32 = 0x011f_426c;
-/// `NiPoint3::UnitCross` (`0053d1a0`), the point equality (`004390c0`), `NiTransform::Invert`
-/// (`004b4880`), the transform product (`0062c250`), the matrix-times-point (`004b4500`),
-/// `NiPoint3::Unitize` (`004a0c10`), `NiPoint3::Length` (`00457990`), `NiPoint3::operator*=`
-/// (`00439180`) and `NiPoint3::operator+=` (`0063c8a0`).
-const POINT_EQUALS: u32 = 0x0043_90c0;
 /// The square-root helper (`00ec6040`) and `_CIpow` (`00ec9b00`).
 const SQRT: u32 = 0x00ec_6040;
 const CI_POW: u32 = 0x00ec_9b00;

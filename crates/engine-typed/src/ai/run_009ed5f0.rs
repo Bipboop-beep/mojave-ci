@@ -4,29 +4,11 @@ use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 /// The save-load object (`0x011de45c`) the package save code asks.
 const SAVE_LOAD: u32 = 0x011d_e45c;
-/// `TESSaveLoadGame::UseSaveGameBlocks` (`00862110`, Xbox PDB): `thiscall`; a `bool`.
-const USE_SAVE_GAME_BLOCKS: u32 = 0x0086_2110;
-/// `00825c00` (unnamed): `thiscall`; the save buffer's current position.
-const SAVE_POSITION: u32 = 0x0082_5c00;
-/// `008579b0` / `008579e0` (unnamed, `tessaveloadgame.cpp`): `thiscall`, two words
-/// (`RET 8`): write and read (data, size).
-const SAVE_WRITE: u32 = 0x0085_79b0;
-const SAVE_READ: u32 = 0x0085_79e0;
 /// The block tag `0x424c4f4b` written before and checked after a package's data.
 const BLOCK_TAG: u32 = 0x424c_4f4b;
 /// The `Setting` (`0x011de4e8`) whose byte (`00408d60`) turns the size reports on.
 const SIZE_REPORT_SETTING: u32 = 0x011d_e4e8;
-const SETTING_BYTE: u32 = 0x0040_8d60;
-/// `004fd3e0` / `004fd3c0` (the first named `TES::GetWorldSpace` in the engine map;
-/// folded getters): `thiscall` on the save-load object; the form being saved or loaded.
-const SAVED_FORM: u32 = 0x004f_d3e0;
-const LOADED_FORM: u32 = 0x004f_d3c0;
-/// `004839c0` (unnamed, `tesform.cpp`): `cdecl`, one word (a form id); a form whose slot
-/// `+0x130` gives its name.
-const FORM_FOR_ID: u32 = 0x0048_39c0;
 const REPORT: u32 = 0x005b_5e40;
-/// `008df040` (unnamed, `highprocess.cpp`): `thiscall`; a byte for the report.
-const FORM_TYPE_008DF040: u32 = 0x008d_f040;
 /// The report texts: `"GetSaveSize(): %-5i for form %08X %s with flags ..."`
 /// (`0x01012cb0`), `"GetSaveSize(): %-5i ending at line %i in file %s"` (`0x01012c78`),
 /// the same two for `SaveGame()` (`0x010153a0`, `0x0101536c`), the save block overflow
@@ -44,16 +26,6 @@ const LOAD_UNDER_FORM: u32 = 0x0101_5500;
 const LOAD_OVER: u32 = 0x0101_54a0;
 const LOAD_UNDER: u32 = 0x0101_5440;
 const SOURCE_FILE: u32 = 0x0109_2ee8;
-/// `00678fd0` (unnamed, `package.cpp`): `thiscall`; the base package's save size (16-bit).
-const PACKAGE_SAVE_SIZE: u32 = 0x0067_8fd0;
-/// `00679120` (unnamed, `package.cpp`): `thiscall`; the base package's save.
-const PACKAGE_SAVE: u32 = 0x0067_9120;
-/// `TESPackage::LoadGame` (`00679340`, engine map): `thiscall`.
-const PACKAGE_LOAD: u32 = 0x0067_9340;
-/// `TESForm::SaveGameDataOLD` (`00484ce0`) and `TESForm::LoadGameDataOLD` (`00484d00`),
-/// engine map: `thiscall`, two words (`RET 8`).
-const SAVE_GAME_DATA_OLD: u32 = 0x0048_4ce0;
-const LOAD_GAME_DATA_OLD: u32 = 0x0048_4d00;
 
 /// The form `004839c0` finds for the id at `form`, its name (slot `+0x130`), and the
 /// words the reports pass: the id (`+0`), the byte at `+9` and the word at `+5`

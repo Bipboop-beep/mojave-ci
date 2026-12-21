@@ -16,9 +16,6 @@ layout! {
 /// `CombatWorldStateArray::IsTrue`'s table of world-state kinds (8 bytes
 /// per state; the byte at +0 says whether the state's value is a bit mask).
 const STATE_IS_MASK_TABLE: u32 = 0x011a_55b4;
-/// The array's value getter (`005bd5c0`, thiscall(state): the word at
-/// `this + state * 4`).
-const GET_VALUE: u32 = 0x005b_d5c0;
 
 // Typed from 009aad20
 /// Sets a specified variable.
@@ -90,15 +87,6 @@ const DETECTION_TIME_SETTING: u32 = 0x011c_e528;
 const HEALTH_PERCENT_SETTING: u32 = 0x011c_e0b4;
 /// `"COMBAT: Unsupported target ref type %i in world state update"`.
 const UNSUPPORTED_TARGET_MESSAGE: u32 = 0x0108_e9cc;
-/// A `float` setting's value address (`00403e20`, thiscall).
-const SETTING_VALUE: u32 = 0x0040_3e20;
-/// An integer setting's value address (`0043d4d0`, thiscall).
-const INT_SETTING_VALUE: u32 = 0x0043_d4d0;
-/// `TESObjectREFR::GetWorldLocation` (`00575650`, thiscall(out)): fills a
-/// 16-byte world location and returns its address.
-const GET_WORLD_LOCATION: u32 = 0x0057_5650;
-/// The procedure's state test `[+8] == 1` (`0097e310`, thiscall, byte).
-const PROCEDURE_STATE_IS_1: u32 = 0x0097_e310;
 
 /// Sets bit `bit` (mod 32) of `flags`.
 fn with_bit(flags: u32, bit: u32) -> u32 {

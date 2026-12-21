@@ -42,37 +42,10 @@ layout! {
         0x18 LocationZ: f32,
     }
 }
-
-/// `this + 0x44`: the reference's embedded `ExtraDataList` (also called on
-/// other references and on list nodes; the game never inlines it).
-pub(crate) const GET_EXTRA_LIST: u32 = 0x005d_43c0;
-
-/// `BaseExtraList` methods (the receiver is the list, `this + 0x44` of a
-/// reference).
-pub(crate) const EXTRA_GET_DATA: u32 = 0x0041_0220; // GetExtraData(type) -> BSExtraData*
-pub(crate) const EXTRA_REMOVE: u32 = 0x0041_0020; // RemoveExtra(extra, free)
-pub(crate) const EXTRA_ADD: u32 = 0x0040_ff60; // AddExtra(extra)
-/// The reference's parent cell (`pParentCell`, +0x40).
-pub(crate) const GET_PARENT_CELL: u32 = 0x008d_6f30;
 /// The zero vector (three dwords) at `011f426c`.
 pub(crate) const ZERO_VECTOR: u32 = 0x011f_426c;
-/// `TESForm::cFormType` (`00401170`, the byte at +4), `iFormID`
-/// (`0084e3a0`, +0x0c), `iFormFlags` getter (`0044ddc0`, +8) and setter
-/// (`00403550`).
-const FORM_TYPE: u32 = 0x0040_1170;
-/// `operator new(size)` and the scope guard the allocation tag is set by.
-const OPERATOR_NEW: u32 = 0x0040_1000;
 /// The error log (`005b5e40`, cdecl: format, then its arguments).
 const LOG_MESSAGE: u32 = 0x005b_5e40;
-const GET_CONTROLLER: u32 = 0x0043_b230;
-const CHECKED_CAST: u32 = 0x0065_3270;
-const MAKE_VELOCITY: u32 = 0x0043_d410;
-const SET_3D_VELOCITY: u32 = 0x00a5_9c60;
-/// `NiFixedString` constructor from a C string (`00438170`) and destructor
-/// (`004381b0`); the C string pointers of the two idle sequence names and of
-/// "Unequip" are kept in the exe's data.
-const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
-const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 
 // ---------------------------------------------------------------------------
@@ -130,41 +103,9 @@ pub(crate) fn set_velocity(e: &mut Engine, node: u32, value: f32, a: u32, b: u32
 /// form's own (see `fn_00568ad0`).
 const EXTRA_KIND_USED_MARKERS: u32 = 0x12;
 const EXTRA_KIND_RESERVED_MARKERS: u32 = 0x82;
-/// `ExtraUsedMarkers` methods (Xbox PDB `GetMarkerUsed`, `SetMarkerUsed`) and
-/// the two constructors (0x10 bytes each) of the used and the reserved
-/// extra.
-const MARKERS_GET_USED: u32 = 0x0043_2f80;
-const MARKERS_SET_USED: u32 = 0x0043_2fc0;
 const USED_MARKERS_CONSTRUCT: u32 = 0x0043_2f00;
 const MARKERS_EXTRA_SIZE: u32 = 0x10;
-/// Furniture form: `TESFurniture::GetMarkerEnabled` (`00509450`), the
-/// marker count (`00509490`) and entry at index (`005094d0`) of its marker
-/// table, an entry's kind (`005094b0`, the byte at +0xe) and the kind tests
-/// `TESFurniture::IsSitMarker` (`00509510`) and `IsSleepMarker`
-/// (`005094f0`), both cdecl.
-const FURNITURE_MARKER_ENABLED: u32 = 0x0050_9450;
-const FURNITURE_MARKER_COUNT: u32 = 0x0050_9490;
-const FURNITURE_MARKER_AT: u32 = 0x0050_94d0;
-const FURNITURE_MARKER_KIND: u32 = 0x0050_94b0;
-const IS_SIT_MARKER: u32 = 0x0050_9510;
-const IS_SLEEP_MARKER: u32 = 0x0050_94f0;
 const FURNITURE_MARKER_LIMIT: u32 = 0x1e;
-/// `BSFurnitureMarker::Find` (`00c54400`, cdecl, from a 3D object),
-/// `FurnitureMark::SetHeading` (`00c54550`, `this` and a float), the mark's
-/// kind setter (`00568ab0`, in this file), its position copy (`0098ddd0`),
-/// `TESObjectREFR::GetOrientation` (`0056fa00`, a 0x24-byte matrix),
-/// `NiMatrix3::TransformVertices` (`00a582f0`, cdecl: matrix, translation,
-/// count, source, destination), the vector difference (`00439ef0`), the
-/// vector length (`00457990`) and the identity getter of a list node's item
-/// (`006815c0`), and the reference's rotation (`00430830`, `this + 0x24`).
-const FURNITURE_FIND: u32 = 0x00c5_4400;
-const MARK_SET_HEADING: u32 = 0x00c5_4550;
-const MARK_SET_POSITION: u32 = 0x0098_ddd0;
-const GET_ORIENTATION: u32 = 0x0056_fa00;
-const TRANSFORM_VERTICES: u32 = 0x00a5_82f0;
-const VECTOR_DIFFERENCE: u32 = 0x0043_9ef0;
-const VECTOR_LENGTH: u32 = 0x0045_7990;
-const ROTATION_OF: u32 = 0x0043_0830;
 const FLOAT_MAX_COPY: u32 = 0x0101_6970;
 
 /// `BaseExtraList::GetExtraData(kind)` on the reference's list.
@@ -951,26 +892,9 @@ pub fn tes_object_refr_get_closest_free_marker(
     }
     found
 }
-const EXTRA_OF_REFERENCE: u32 = 0x0052_7080;
 const EXTRA_KIND_LOCK: u32 = 0x2a;
-/// The byte of the list that `fn_005692d0` and `fn_00569350` pass on to the
-/// base form (`00418b40`, set by `0041ac30`); the form type those two
-/// functions require in the base form is `0x25`.
-const EXTRA_GET_BYTE: u32 = 0x0041_8b40;
-const EXTRA_SET_BYTE: u32 = 0x0041_ac30;
 const BASE_FORM_TYPE_WITH_BYTE: u32 = 0x25;
-/// The emittance helpers: the property type the search asks for
-/// (`00438220`, no arguments), `NiAVObject::GetProperty(node, type)`
-/// (`00a59d30`), the property kind test (`004a2020(property, kind)`, kind
-/// `0x1d`), a node's child count (`0043b480`) and child at an index
-/// (`0043b4a0`), the list's emittance flag (`00421d20`) and the message
-/// format the check logs (`01030028`).
-const EMITTANCE_PROPERTY_TYPE: u32 = 0x0043_8220;
-const NODE_GET_PROPERTY: u32 = 0x00a5_9d30;
-const PROPERTY_IS_KIND: u32 = 0x004a_2020;
 const EMITTANCE_PROPERTY_KIND: u32 = 0x1d;
-const NODE_CHILD_COUNT: u32 = 0x0043_b480;
-const NODE_CHILD_AT: u32 = 0x0043_b4a0;
 const EMITTANCE_MESSAGE: u32 = 0x0103_0028;
 /// Virtual slots of the reference and of 3D objects: `Get3D` (`+0x1d0`),
 /// the node cast of a 3D object (`+0xc`, null when it is not a node), a name
@@ -982,116 +906,22 @@ const SLOT_NAME: u32 = 0x130;
 const SLOT_POSITION: u32 = 0x1f4;
 /// The base form type of the emittance check (`0x1e`).
 const EMITTANCE_FORM_TYPE: u32 = 0x1e;
-/// `fn_005695a0`: a test of a 3D object (`004b2960`), its world bound
-/// (`0043d450`) and the controller slot (`+0x98`) that must answer 2.
-const NODE_IS_VALID: u32 = 0x004b_2960;
 const SLOT_BOUND_TEST: u32 = 0x98;
 const BOUND_TEST_INSIDE: u32 = 2;
-/// `fn_00569670`: the "is kind of" test (`0045bad0(record, object)`, cdecl,
-/// with the record at `011c7d34`), the two casts' records (`011f4acc`,
-/// `011f4428`; the cast is `CHECKED_CAST`), and the object `005495f0` gives
-/// for the first kind, with its range functions: the cursor constructor
-/// (`00534550`), `a67360(range, 1)`, the fill (`00a67410(range, cursor)`),
-/// the release (`00a673d0`), the point count (`00456650`, a word), the
-/// point reader (`00534570(cursor, index, out)`) and the point transform
-/// (`00461130`, then `00524c40(this, out, point)`), the child count of the
-/// second kind (`00453470`).
-const KIND_TEST: u32 = 0x0045_bad0;
 const KIND_RECORD_TEST: u32 = 0x011c_7d34;
 const CAST_RECORD_POINTS: u32 = 0x011f_4acc;
 const CAST_RECORD_GROUP: u32 = 0x011f_4428;
-const POINTS_RANGE_OF: u32 = 0x0054_95f0;
-const CURSOR_CONSTRUCT: u32 = 0x0053_4550;
-const RANGE_BEGIN: u32 = 0x00a6_7360;
-const RANGE_FILL: u32 = 0x00a6_7410;
-const RANGE_END: u32 = 0x00a6_73d0;
-const POINTS_COUNT: u32 = 0x0045_6650;
-const CURSOR_READ_POINT: u32 = 0x0053_4570;
-const POINTS_TRANSFORM_OF: u32 = 0x0046_1130;
-const TRANSFORM_POINT: u32 = 0x0052_4c40;
-const GROUP_CHILD_COUNT: u32 = 0x0045_3470;
 const SLOT_VISIT_POINT: u32 = 0x8c;
-const EXTRA_GET_LINKED_CHILDREN: u32 = 0x0041_e500;
-const EXTRA_GET_ACTIVATE_PARENTS: u32 = 0x0041_e780;
-const EXTRA_GET_ACTIVATE_CHILDREN: u32 = 0x0041_eda0;
-const EXTRA_GET_CHILD_TIMER: u32 = 0x0041_e9e0;
-const EXTRA_GET_DECALS: u32 = 0x0041_f050;
-/// The link drawing: the visited set (`0057c440(set, 0x25)` constructor,
-/// `0057c850(set, reference, out byte)` find, `005594e0(set, reference,
-/// byte)` insert, `00438af0` remove all, `0057c780` destructor; 0x10
-/// bytes), the node names (`"LinkLine"` at `01030088`, `"ActivateLine"` at
-/// `01030094`), `NiFixedString` is `FIXED_STRING_CONSTRUCT` /
-/// `FIXED_STRING_DESTRUCT`, a node's child by name (virtual `+0x9c`),
-/// remove child (`+0xe8`), attach child (`+0xdc(child, flag)`).
-const VISITED_CONSTRUCT: u32 = 0x0057_c440;
-const VISITED_FIND: u32 = 0x0057_c850;
-const VISITED_INSERT: u32 = 0x0055_94e0;
-const VISITED_REMOVE_ALL: u32 = 0x0043_8af0;
-const VISITED_DESTRUCT: u32 = 0x0057_c780;
 const VISITED_SIZE: u32 = 0x10;
 const VISITED_BUCKETS: u32 = 0x25;
 const ACTIVATE_LINE_NAME: u32 = 0x0103_0094;
 const SLOT_FIND_CHILD: u32 = 0x9c;
 const SLOT_REMOVE_CHILD: u32 = 0xe8;
 const SLOT_ATTACH_CHILD: u32 = 0xdc;
-/// The activate line: the line's temp effects removal (`004def90`), the
-/// vector maths of `NiMatrix3` (`Inverse` is `004b45b0(matrix, out)`; the
-/// product with a vector is `004b4500(matrix, out, vector)`), the vector
-/// scale (`0045bb20(vector, out, factor)`), the colour constructor
-/// (`00414430(colour, r, g, b, a)`), the line maker (`004b3890`, cdecl:
-/// start, end colour, end, start colour, 1), the `NiNode`-sized allocation
-/// (`00aa13e0(0xac)`, cdecl), its constructor (`00a5ecb0(object, 0)`), the
-/// name setter (`00a5b950(object, name)`) and `NiAVObject::UpdateProperties`
-/// (`00a5a040`).
-const REMOVE_ALL_EFFECTS: u32 = 0x004d_ef90;
-const MATRIX_INVERSE: u32 = 0x004b_45b0;
-const MATRIX_TIMES_VECTOR: u32 = 0x004b_4500;
-const VECTOR_SCALE: u32 = 0x0045_bb20;
-const COLOUR_CONSTRUCT: u32 = 0x0041_4430;
-const MAKE_LINE: u32 = 0x004b_3890;
-const NI_ALLOCATE: u32 = 0x00aa_13e0;
 const LINE_NODE_SIZE: u32 = 0xac;
-const LINE_NODE_CONSTRUCT: u32 = 0x00a5_ecb0;
-const SET_NODE_NAME: u32 = 0x00a5_b950;
-const UPDATE_PROPERTIES: u32 = 0x00a5_a040;
-/// `TESObjectREFR::Activate(reference, activator, 0, 0, 1)` (`00573170`) and
-/// `TESObjectCELL::AddActivatingRef(cell, reference)` (`005455c0`), the two
-/// forms in globals `fn_0056a290` compares the base form with, and the form
-/// flag bit `fn_0056a380` clears through `+0x4c`.
-const ACTIVATE_REFERENCE: u32 = 0x0057_3170;
-const CELL_ADD_ACTIVATING_REF: u32 = 0x0054_55c0;
 const GLOBAL_ACTIVATOR_FORM_A: u32 = 0x011c_a27c;
 const GLOBAL_ACTIVATOR_FORM_B: u32 = 0x011c_a280;
-/// The decals: `fn_0056a8d0` (refresh), the decal data constructor
-/// (`004a37b0`, a 0x80 byte record), the smart pointer functions
-/// (`00633c90(pointer, 0)` constructor, `0045cec0` destructor), the
-/// "is this a worn kind" test (`0056a860`) and the helper that gives the
-/// holder object (`0056a880`), the random float (`00476b70(a, b)`, cdecl),
-/// the holder's float getters (`006b9130`, `006a7f50`, `00488d50`,
-/// `00621b00`, `0047c860`), its flag getters (`004a41a0`, `004a4160`,
-/// `004a4120`, `004a4200`) and distance (`004a7bd0`), the colour maker
-/// (`00416870(out, r, g, b)`) and the decal manager entry (`004a3fe0(cell,
-/// data, 4, 0)`).
-const DECAL_REFRESH: u32 = 0x0056_a8d0;
-const DECAL_DATA_CONSTRUCT: u32 = 0x004a_37b0;
 const DECAL_DATA_SIZE: u32 = 0x80;
-const SMART_POINTER_CONSTRUCT: u32 = 0x0063_3c90;
-const SMART_POINTER_DESTRUCT: u32 = 0x0045_cec0;
-const DECAL_HAS_HOLDER: u32 = 0x0056_a860;
-const DECAL_HOLDER: u32 = 0x0056_a880;
-const RANDOM_FLOAT: u32 = 0x0047_6b70;
-const HOLDER_FLOAT_A: u32 = 0x006b_9130;
-const HOLDER_FLOAT_B: u32 = 0x006a_7f50;
-const HOLDER_FLOAT_C: u32 = 0x0048_8d50;
-const HOLDER_FLOAT_D: u32 = 0x0062_1b00;
-const HOLDER_FLOAT_E: u32 = 0x0047_c860;
-const HOLDER_FLOAT_F: u32 = 0x0084_d030;
-const HOLDER_FLAG_A: u32 = 0x004a_41a0;
-const HOLDER_FLAG_B: u32 = 0x004a_4160;
-const HOLDER_FLAG_C: u32 = 0x004a_4120;
-const HOLDER_FLAG_D: u32 = 0x004a_4200;
-const HOLDER_DISTANCE: u32 = 0x004a_7bd0;
-const DECAL_MANAGER_ADD: u32 = 0x004a_3fe0;
 const BYTE_DIVISOR: u32 = 0x0101_e568;
 const DECAL_FLOAT_40_DEFAULT: u32 = 0x0101_e574;
 const DECAL_FLOAT_58_SOURCE: u32 = 0x0102_49d8;

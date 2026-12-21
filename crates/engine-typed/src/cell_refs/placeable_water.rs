@@ -59,9 +59,6 @@ const CINFO_SHAPE: u32 = 4;
 const MOTION_FIXED: u32 = 5;
 /// The collision filter info every placeable-water body gets: layer 0xb in the group bits 0x50000.
 const WATER_FILTER_INFO: u32 = 0x0005_0000 | 0xb;
-/// A quaternion's constructor (`thiscall(this)`) and one from a node's quaternion (`cdecl(out,
-/// quaternion)`).
-const QUATERNION_FROM_NODE: u32 = 0x0056_1500;
 /// The cell's water height (`thiscall(cell)`, `ST0`).
 /// The box's half extents: 2048 across (`01018bfc`) and 500 high (`01013d84`), both in `.rdata`,
 /// so the `FLD`/`FSTP dword` that pushes each passes it unchanged; the radius (`011b153c`, in

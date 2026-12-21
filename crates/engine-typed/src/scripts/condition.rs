@@ -801,7 +801,6 @@ const LOG_WARNING: u32 = 0x005b_5e40;
 /// `TESTopicInfo::GetInfoDisplayText` (`0061e2b0`), `sprintf` (`00ec623a`) and `_snprintf`
 /// (`00eca38d`).
 const GET_OWNER_TOPIC: u32 = 0x0061_a310;
-const GET_INFO_DISPLAY_TEXT: u32 = 0x0061_e2b0;
 const SPRINTF: u32 = 0x00ec_623a;
 const SNPRINTF: u32 = 0x00ec_a38d;
 /// The topic-info owner type and the description buffer size.

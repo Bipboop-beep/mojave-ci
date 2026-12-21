@@ -20,52 +20,20 @@ layout! {
         0x24 bFinished: u8,
     }
 }
-
-/// `0059bb30` (`thiscall`): the active effect's magic target (the engine map's name for
-/// the folded body, `D3DTexture_LockRect`, does not fit).
-const GET_MAGIC_TARGET_0059BB30: u32 = 0x0059_bb30;
-/// `MagicTarget::GetTargetAsActor` (engine map, `00822b40`, `thiscall`).
-const GET_TARGET_AS_ACTOR: u32 = 0x0082_2b40;
-/// `004181e0` (`thiscall`): the reference's base object.
-const BASE_OBJECT_004181E0: u32 = 0x0041_81e0;
-/// `__RTDynamicCast` (`00ec43fb`, `cdecl`, five words).
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// The type descriptors of the two casts: from `011846e8` to `01183a00`, and from
 /// `011846d4` to `011a0f14` (class names not read here).
 const CAST_SOURCE_011846E8: u32 = 0x0118_46e8;
 const CAST_TARGET_01183A00: u32 = 0x0118_3a00;
 const CAST_SOURCE_011846D4: u32 = 0x0118_46d4;
 const CAST_TARGET_011A0F14: u32 = 0x011a_0f14;
-/// `TESCreature::IsHumanoidCreature` (engine map, `005fbf20`, `thiscall`).
-const IS_HUMANOID_CREATURE: u32 = 0x005f_bf20;
-/// `007df1d0` (`thiscall`): an object of the active effect `00403e60` is asked about.
-const EFFECT_OBJECT_007DF1D0: u32 = 0x007d_f1d0;
-/// `00403e60` (`thiscall`, one word: a flag mask).
-const HAS_FLAGS_00403E60: u32 = 0x0040_3e60;
-/// `00408d60` (`thiscall`) on the object at `011df7f8`: answers the address of a byte.
-const BYTE_ADDRESS_00408D60: u32 = 0x0040_8d60;
 const OBJECT_011DF7F8: u32 = 0x011d_f7f8;
-/// `00804b80` (`thiscall`, one word).
-const ACTIVE_EFFECT_TEST_00804B80: u32 = 0x0080_4b80;
-/// `00525420` (no words): a byte.
-const TEST_00525420: u32 = 0x0052_5420;
-/// The allocators `00aa13e0` and `00401000` (`cdecl`, one word: the size).
-const ALLOCATE_00AA13E0: u32 = 0x00aa_13e0;
-const ALLOCATE_00401000: u32 = 0x0040_1000;
 /// `MagicModelHitEffect::MagicModelHitEffect` (engine map, `0081c630`, `thiscall`, two
 /// words: the target reference and the active effect).
 const MODEL_HIT_EFFECT_CONSTRUCTOR: u32 = 0x0081_c630;
 /// The 0x6c-byte hit effect constructor `0081f350` (`magicshaderhiteffect.cpp`,
 /// `thiscall`, two words: the target reference and the active effect).
 const SHADER_HIT_EFFECT_CONSTRUCTOR_0081F350: u32 = 0x0081_f350;
-/// `ProcessLists::AddTempEffect` (engine map, `00973fd0`, `thiscall`, one word) on the
-/// process lists at `011e0e80`.
-const ADD_TEMP_EFFECT: u32 = 0x0097_3fd0;
 const PROCESS_LISTS: u32 = 0x011e_0e80;
-/// `00470440` (`thiscall`, one word: the address of the item): makes a one-item list node.
-const LIST_NODE_CONSTRUCTOR_00470440: u32 = 0x0047_0440;
-/// `005ae3d0` (`thiscall`, one word: the address of the item): adds an item to a list.
-const LIST_ADD_005AE3D0: u32 = 0x005a_e3d0;
 
 /// Makes one hit effect: `size` bytes from `00aa13e0`, constructed by `constructor` with
 /// the target reference (the magic target's slot +4) and `effect`; null when the

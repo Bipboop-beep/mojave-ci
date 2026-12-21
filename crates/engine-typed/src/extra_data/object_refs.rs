@@ -128,10 +128,6 @@ const TYPE_LAST_FINISHED_SEQUENCE: u32 = 0x0118_4408;
 /// What the `InitItem`s cast a looked-up form from and to (`TESForm`, `TESObjectREFR`).
 const TYPE_FORM: u32 = 0x0118_3028;
 const TYPE_REFERENCE: u32 = 0x0118_41cc;
-
-// ---- What the functions call ----------------------------------------------------------------
-
-const LIST_COUNT: u32 = 0x005a_e380;
 /// `BSStringT<char>`'s constructor, `Set(text, length)`, clear, `Set(other)` and length.
 /// The empty C string `ExtraActivateRef`'s constructor sets its text to.
 const EMPTY_STRING: u32 = 0x0101_1584;

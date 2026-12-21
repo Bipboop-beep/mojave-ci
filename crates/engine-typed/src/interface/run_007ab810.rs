@@ -1,13 +1,6 @@
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-/// `Font::ConvertCharacter` (`00a122b0`, `cdecl`, one word: the character's address).
-const CONVERT_CHARACTER: u32 = 0x00a1_22b0;
-/// `005bd5b0` (no words): the font manager; `005bd5c0` (`thiscall`, one word): its font of
-/// that index.
-const FONT_MANAGER_005BD5B0: u32 = 0x005b_d5b0;
-const GET_FONT_005BD5C0: u32 = 0x005b_d5c0;
 /// `0.0` (`double`, `01012060`).
 const ZERO: u32 = 0x0101_2060;
 

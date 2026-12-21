@@ -77,7 +77,6 @@ const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// `"m_iLOD"` (`0109a394`) and `"m_uiNumLODs"` (`0109a388`).
 const NI_GET_VIEWER_STRING_SIGNED: u32 = 0x00a7_d4d0;
 const NI_GET_VIEWER_STRING_UNSIGNED: u32 = 0x00a7_d510;
-const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 const NAME_LOD: u32 = 0x0109_a394;
 const NAME_NUM_LODS: u32 = 0x0109_a388;

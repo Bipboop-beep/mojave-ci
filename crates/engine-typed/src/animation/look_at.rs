@@ -93,8 +93,6 @@ const BINARY_STREAM_WRITE: u32 = 0xc;
 /// Viewer strings: `NiGetViewerString` (`00a7d330`) and its pointer form (`00a7d5a0`), cdecl;
 /// the array's resize (`0096ad30`) and `SetAt` (`0096ae90`); the label `"m_pkLookAt"`.
 const NI_GET_VIEWER_STRING_POINTER: u32 = 0x00a7_d5a0;
-const VIEWER_STRINGS_GROW: u32 = 0x0096_ad30;
-const VIEWER_STRINGS_SET_AT: u32 = 0x0096_ae90;
 const TEXT_LOOK_AT: u32 = 0x0109_8c04;
 /// `00aa13e0` (cdecl, one word): allocates from the Ni allocator; `00a5b690` (cdecl): the
 /// fixed-string handle for a C string.
@@ -110,7 +108,6 @@ const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const MATRIX_TIMES_POINT: u32 = 0x004b_4500;
 const POINT_UNITIZE: u32 = 0x004a_0c10;
 const MATRIX_TRANSPOSE_TIMES: u32 = 0x00a5_88a0;
-const MATRIX_MAKE_Z_ROTATION: u32 = 0x004a_0c90;
 const MATRIX_TIMES_MATRIX: u32 = 0x0043_f8d0;
 const QUATERNION_FROM_ROTATION: u32 = 0x00a6_df40;
 /// Virtual slots: `DeleteThis` (`0x04`), `IsEqual` (`0x5c`), `RegisterStreamables` (`0x54`),

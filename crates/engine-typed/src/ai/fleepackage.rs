@@ -6,7 +6,6 @@ use engine_core::{args, entry, layout, typed_call, AbiFn};
 /// the door found (`011f2f10`).
 const DOOR_SEARCH_ACTOR: u32 = 0x011f_2f1c;
 const DOOR_FOUND: u32 = 0x011f_2f10;
-const DISTANCE_TO: u32 = 0x0057_23b0;
 
 // Typed from 009f1600
 /// The teleport-door search's callback.

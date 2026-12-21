@@ -8,9 +8,6 @@ const DOUBLE_256: u32 = 0x0102_31d8;
 const DOUBLE_8: u32 = 0x0102_40b0;
 const DOUBLE_32: u32 = 0x0102_f070;
 const DOUBLE_255: u32 = 0x0101_e568;
-/// `00404040` (cdecl, one float; a float in ST0), whose result the first
-/// function truncates (`FISTP` under round-toward-zero).
-const ROUND_HELPER: u32 = 0x0040_4040;
 
 /// `00404040` on `value`, truncated to its low byte (`FNSTCW`, `OR 0xC00`,
 /// `FLDCW`, `FISTP`, `FLDCW`).

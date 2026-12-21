@@ -70,7 +70,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 /// `NiGetViewerString` and its integer overload; the string array's resize and store.
 const GET_VIEWER_STRING_INT: u32 = 0x00a7_d510;
-const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 
 layout! {
     /// `bhkBlendController` (Xbox PDB), 0x5c bytes: an `NiTimeController` (0x34 bytes) followed

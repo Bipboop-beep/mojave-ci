@@ -442,9 +442,6 @@ pub fn tes_race_get_body_texture(
     result
 }
 const TES_FORM_TYPE: u32 = 0x0118_3028;
-const IS_MODEL_CHUNK: u32 = 0x0048_9280;
-const LOAD_TEXTURE_CHUNK: u32 = 0x0048_e3d0;
-const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 /// Default model paths (pointer tables in `.data`): head parts by sex
 /// (8 each), head part textures (8 each), body parts by sex (3 each) and
 /// the body models by sex.
@@ -1388,12 +1385,6 @@ pub fn tes_race_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     }
     true
 }
-const REACTION_SAVE: u32 = 0x0048_bb70;
-/// `00401500`: the byte at `011c54ba` (whether saved words are byte-swapped).
-const SAVE_SWAPS_BYTES: u32 = 0x0040_1500;
-/// `005ae380` (`thiscall` on a list): the number of nodes with an item;
-/// `009611e0` (`thiscall` on a face-geometry vector): its size (+0x18).
-const LIST_COUNT: u32 = 0x005a_e380;
 /// The model and texture chunk tags.
 const CHUNK_MODL: u32 = u32::from_le_bytes(*b"MODL");
 const CHUNK_MODT: u32 = u32::from_le_bytes(*b"MODT");

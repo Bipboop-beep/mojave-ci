@@ -1,9 +1,6 @@
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-/// `memmove` (`00ec7230`, engine map; cdecl: destination, source, size).
-const MEMMOVE: u32 = 0x00ec_7230;
 /// The size of a `SpectatorThreatInfo` (Xbox PDB, 0x34 bytes).
 const THREAT_SIZE: u32 = 0x34;
 

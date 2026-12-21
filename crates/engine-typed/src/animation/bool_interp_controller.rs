@@ -26,9 +26,6 @@ const DYNAMIC_CAST: u32 = 0x0065_3290;
 /// the animation family's.
 const BOOL_INTERPOLATOR_CONSTRUCT: u32 = 0x00a5_32d0;
 const BOOL_INTERPOLATOR_SET_POSE_VALUE: u32 = 0x00a5_31a0;
-/// `NiGetViewerString` (`00a7d330`, cdecl, one word) and the viewer-string array's grow
-/// (`0096ad30`) and store (`0096ae90`).
-const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// The fields read here.
 const TARGET_VALUE_SLOT: u32 = 0xec;

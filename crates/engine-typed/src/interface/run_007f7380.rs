@@ -1,27 +1,8 @@
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-const NODE_SET_NEXT: u32 = 0x006e_cd40;
-const NODE_DELETE: u32 = 0x0047_02f0;
-/// The interface manager (`004b7210`) and `InterfaceManager::SetCurrentFocusTarget`
-/// (`00715860`, `RET 0xc`), `Tile::TextToTrait` (`00a01860`, cdecl) of `"_num_filtered"`
-/// (`0106f8d0`), the tile's float trait (`00a011b0`, `RET 4`, `ST0`) and its setter
-/// (`00a012d0`, `RET 0xc`), 1.0 (`01012070`, `double`).
-const INTERFACE_MANAGER: u32 = 0x004b_7210;
-const SET_CURRENT_FOCUS_TARGET: u32 = 0x0071_5860;
-const TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 const NUM_FILTERED_NAME: u32 = 0x0106_f8d0;
-const TILE_GET_FLOAT: u32 = 0x00a0_11b0;
-const TILE_SET_FLOAT: u32 = 0x00a0_12d0;
 const ONE_DOUBLE: u32 = 0x0101_2070;
-/// The list box's flag test (`007242c0`, `RET 4`), its synchronisation
-/// (`ListBox<unsigned int>::Synchronize`, `00726090`), the tile's release (`004459e0`,
-/// `RET 4`) and `MemoryManager` free (`00401030`, cdecl).
-const LIST_BOX_FLAG_007242C0: u32 = 0x0072_42c0;
-const LIST_BOX_SYNCHRONIZE: u32 = 0x0072_6090;
-const TILE_RELEASE_004459E0: u32 = 0x0044_59e0;
-const FREE: u32 = 0x0040_1030;
 
 // Typed from 007f7380
 /// Unnamed: false without a node.

@@ -28,7 +28,6 @@ const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// `NiGetViewerString` with a float and with a bool; the string array's resize and store.
 const GET_VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 const GET_VIEWER_STRING_BOOL: u32 = 0x00a7_d370;
-const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 /// `"Threshold"` and `"RemIfBroke"`.
 const THRESHOLD_LABEL: u32 = 0x010c_9a04;
 const REMOVE_IF_BROKEN_LABEL: u32 = 0x010c_99f8;

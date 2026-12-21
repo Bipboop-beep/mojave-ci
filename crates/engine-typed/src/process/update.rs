@@ -393,7 +393,6 @@ pub fn update_crimes(e: &mut Engine, this: Ptr) {
 /// (`00566950`) and the free (`00401030`).
 const BARK_LIST: u32 = 0x011e_0098;
 const TICK_COUNT: u32 = 0x0045_7fe0;
-const BARK_SAY: u32 = 0x008d_6050;
 const SPEAKER_FLAG: u32 = 0x0056_6950;
 const FREE: u32 = 0x0040_1030;
 

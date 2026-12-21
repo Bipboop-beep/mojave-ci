@@ -49,7 +49,6 @@ const SCALED_TIME_RESET: u32 = 0x0109_6324;
 /// viewer-string array's grow (`0096ad30`) and store (`0096ae90`).
 const PARENT_GET_VIEWER_STRINGS: u32 = 0x00a5_7420;
 const CLASS_NAME_POINTER: u32 = 0x011f_3e6c;
-const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 // Typed from 00a41240

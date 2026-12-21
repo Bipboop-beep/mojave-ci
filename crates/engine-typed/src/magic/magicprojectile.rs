@@ -31,40 +31,14 @@ layout! {
 /// `MagicProjectile`'s two vtables (`0107b394` at +0, `0107b388` at +0x18).
 const MAGIC_PROJECTILE_VTABLE: u32 = 0x0107_b394;
 const MAGIC_PROJECTILE_VTABLE_18: u32 = 0x0107_b388;
-/// `MobileObject::MobileObject` (engine map, `0092eb50`) and
-/// `MobileObject::~MobileObject` (`0092ec40`), `thiscall`.
-const MOBILE_OBJECT_CONSTRUCT: u32 = 0x0092_eb50;
 /// `ProcessLists` (`011e0e80`): `GetSystemTimeClock` (engine map,
 /// `0096d490`, the time in `ST0`), `AddReference` (`0096d450`, five words)
 /// and `RemoveReference` (`0096d470`, two words).
 const PROCESS_LISTS: u32 = 0x011e_0e80;
-const GET_SYSTEM_TIME_CLOCK: u32 = 0x0096_d490;
-const ADD_REFERENCE: u32 = 0x0096_d450;
-/// `operator new` (`00401000`) and `HighProcess::HighProcess` (engine map,
-/// `008d7510`).
-const OPERATOR_NEW: u32 = 0x0040_1000;
-const HIGH_PROCESS_CONSTRUCT: u32 = 0x008d_7510;
-/// `TESObjectREFR::SetLocationOnReference` (engine map, `00575830`, one
-/// word: the position's address), `00575700` (`thiscall`, three words: the
-/// rotation), `TESObjectREFR::SetObjectReference` (`00575690`, one word),
-/// `00930700` (`thiscall`, one word: the cell) and `008d6f30` (`thiscall`:
-/// a reference's cell).
-const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
-const SET_ROTATION_00575700: u32 = 0x0057_5700;
-const SET_OBJECT_REFERENCE: u32 = 0x0057_5690;
-const SET_CELL_00930700: u32 = 0x0093_0700;
-const REFERENCE_CELL_008D6F30: u32 = 0x008d_6f30;
 const GAME_011C3F2C: u32 = 0x011c_3f2c;
-/// `FaderManager::GetFaderAlpha` (engine map, `007014e0`, one word, `ST0`)
-/// on `011d8804`, and the `double`s 0.0 (`01012060`) and 0.3 (`010290d0`).
-const GET_FADER_ALPHA: u32 = 0x0070_14e0;
 const FADER_MANAGER: u32 = 0x011d_8804;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const LONGEST_STEP: u32 = 0x0102_90d0;
-/// `00825c00` (`thiscall`: the effect item's effect setting) and `004086a0`
-/// (`thiscall` on the effect setting: its projectile kind).
-const EFFECT_SETTING_00825C00: u32 = 0x0082_5c00;
-const PROJECTILE_KIND_004086A0: u32 = 0x0040_86a0;
 /// The four projectile constructors and their sizes:
 /// `MagicBallProjectile::MagicBallProjectile` (`0080f810`, 0xC4 bytes, 12
 /// words), `MagicBoltProjectile` (`00811980`, 0xD8, 10 words),
@@ -80,68 +54,9 @@ const FOG_PROJECTILE_CONSTRUCT: u32 = 0x0081_9360;
 /// `TESDataHandler::AddFormToDataHandler` (`004603b0`, one word) on the
 /// data handler (`011c3f2c`).
 const DUMMY_OBJECT_REFERENCE: u32 = 0x011d_c774;
-const AMMO_CONSTRUCT: u32 = 0x0050_26b0;
 const MARKER_ERROR_NIF: u32 = 0x0107_b6b4;
-const ADD_FORM_TO_DATA_HANDLER: u32 = 0x0046_03b0;
-const SET_SCALE_00440490: u32 = 0x0044_0490;
-const SET_ROTATE_0043FA80: u32 = 0x0043_fa80;
-const SET_TRANSLATE_00440460: u32 = 0x0044_0460;
-const EFFECT_SETTING_004FD400: u32 = 0x004f_d400;
-const FORM_TEST_0050D4A0: u32 = 0x0050_d4a0;
-const SET_00693EF0: u32 = 0x0069_3ef0;
-const SET_3D_00570F70: u32 = 0x0057_0f70;
-const GET_ORIENTATION: u32 = 0x0056_fa00;
-const RESET_SIM: u32 = 0x00c6_bd00;
-const EXTRA_DATA_NAME_00448A80: u32 = 0x0044_8a80;
-const GET_EXTRA_DATA: u32 = 0x00a5_bdd0;
-const EXTRA_TEST_00448A40: u32 = 0x0044_8a40;
-const REFERENCE_TEST_00448A20: u32 = 0x0044_8a20;
-const ADD_ADDON_NODES: u32 = 0x0057_7e20;
-const SET_0056C7D0: u32 = 0x0056_c7d0;
-const INIT_ANIMATION: u32 = 0x0056_59f0;
-const GET_SCALE: u32 = 0x0056_7400;
-/// `MobileObject::GetCharController` (engine map, `009306d0`),
-/// `00810660` (`thiscall`: the controller's display geometry),
-/// `BSShaderUtil::RecursiveSetPropertyWireframe` (`00b6b910`, `cdecl`, two
-/// words) and `bhkCharacterController::KillDisplayGeometry` (`00c6ffc0`).
-const GET_CHAR_CONTROLLER: u32 = 0x0093_06d0;
-/// `CheckShotBehindWall` (`0081eba0`): `009185e0` (the caster's word +0x94),
-/// the player (`011dea3c`), `0070c3b0` (a height, `ST0`), `00439ef0`
-/// (`thiscall`, two words: a difference), `00439e90` (`thiscall`, two
-/// words: a sum), `0045bb20` (`thiscall`, two words: a scaled point),
-/// `0070c440` / `00931ed0` (`thiscall`, one word: a collision filter),
-/// `008c71b0` (`thiscall`, one word), the ray query's constructor
-/// `004a3c20`, `004a3f70` (filter), `004a3da0` (from), `004a3eb0` (to),
-/// `004a3fb0` (collector), `hkpAllRayHitCollector` (`004a3a70`,
-/// `004a3bc0`), `00460140` (its hits), `00726070` (their count),
-/// `004a46b0` (one hit), `00696c30` (copy a hit), the cell's world
-/// (`004543c0`), `GetAVObjectForCollidable` (`004b5820`, `cdecl`),
-/// `004b59f0` / `004b5a80` (`cdecl`) and
-/// `TESObjectREFR::FindReferenceFor3D` (`0056f930`, `cdecl`).
-const CASTER_KEY_009185E0: u32 = 0x0091_85e0;
 const PLAYER: u32 = 0x011d_ea3c;
-const HEIGHT_0070C3B0: u32 = 0x0070_c3b0;
-const POINT_SUBTRACT_00439EF0: u32 = 0x0043_9ef0;
-const POINT_ADD_00439E90: u32 = 0x0043_9e90;
-const POINT_SCALE_0045BB20: u32 = 0x0045_bb20;
 const CONTROLLER_FILTER_0070C440: u32 = 0x0070_c440;
-const PLAYER_FILTER_00931ED0: u32 = 0x0093_1ed0;
-const WORD_CONSTRUCT_008C71B0: u32 = 0x008c_71b0;
-const RAY_QUERY_CONSTRUCT: u32 = 0x004a_3c20;
-const RAY_SET_FILTER: u32 = 0x004a_3f70;
-const RAY_SET_FROM: u32 = 0x004a_3da0;
-const RAY_SET_TO: u32 = 0x004a_3eb0;
-const RAY_SET_COLLECTOR: u32 = 0x004a_3fb0;
-const ALL_HIT_COLLECTOR_CONSTRUCT: u32 = 0x004a_3a70;
-const ALL_HIT_COLLECTOR_DESTRUCT: u32 = 0x004a_3bc0;
-const COLLECTOR_HITS_00460140: u32 = 0x0046_0140;
-const HIT_AT_004A46B0: u32 = 0x004a_46b0;
-const COPY_HIT_00696C30: u32 = 0x0069_6c30;
-const CELL_WORLD_004543C0: u32 = 0x0045_43c0;
-const GET_AV_OBJECT_FOR_COLLIDABLE: u32 = 0x004b_5820;
-const CONTACT_OBJECT_004B59F0: u32 = 0x004b_59f0;
-const CONTACT_OBJECT_004B5A80: u32 = 0x004b_5a80;
-const FIND_REFERENCE_FOR_3D: u32 = 0x0056_f930;
 
 /// Copies three words.
 fn copy_point(e: &mut Engine, to: u32, from: u32) {

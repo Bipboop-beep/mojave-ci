@@ -28,8 +28,6 @@ const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// `NiObject::RegisterStreamables` (`00a81fe0`).
 /// `NiGetViewerString` (`00a7d330`, cdecl) and `NiPoint3::GetViewerString` (`00a59af0`).
 const NI_POINT3_GET_VIEWER_STRING: u32 = 0x00a5_9af0;
-/// The viewer-string array's grow (`0096ad30`) and set-at (`0096ae90`) methods.
-const STRINGS_GROW: u32 = 0x0096_ad30;
 /// The `NiRTTI` global whose viewer string heads the proxy's list, the three name
 /// strings and the default vector used when there is no Havok proxy.
 const PROXY_RTTI: u32 = 0x0126_8344;

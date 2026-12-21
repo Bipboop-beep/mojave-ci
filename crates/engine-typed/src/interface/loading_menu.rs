@@ -218,177 +218,30 @@ const SEQUENCE_INTRO: u32 = 0x0104_8444;
 /// Address the destructor and `_Create` pass to the decal manager's vtable
 /// slot `0xac`.
 const DECAL_TARGET: u32 = 0x011a_9bd0;
-
-// ----- callees outside this file, by exe address -----
-
-/// Tests / sets bit `bit` of the 16-bit word at `this + 0x222`.
-const FLAG_TEST: u32 = 0x0045_8110;
-const FLAG_SET: u32 = 0x0045_8080;
-/// Milliseconds (`timeGetTime` wrapper).
-const TICK_COUNT: u32 = 0x0045_7fe0;
-const OPERATOR_NEW: u32 = 0x0040_1000;
-/// `__ehvec_dtor` (`00ec5fce`): array, element size, count, destructor.
-const VECTOR_DESTRUCT: u32 = 0x00ec_5fce;
-const NI_POINTER_SET: u32 = 0x0066_b0d0;
 const NI_POINTER_DESTRUCTOR: u32 = 0x0045_cec0;
-const NI_POINTER_NEW: u32 = 0x0063_3c90;
-/// `BSTexturePalette::RemoveTexture` (Xbox PDB).
-const REMOVE_TEXTURE: u32 = 0x00a6_1f30;
-/// Getters of the globals at `0x011d8a80`, `0x011f4748` and `0x011f6d98`.
-const PLAYER_GETTER: u32 = 0x004b_7210;
-const DECAL_MANAGER_GETTER: u32 = 0x0043_c4b0;
-const AUDIO_GETTER: u32 = 0x0045_3a70;
 /// Decal manager calls that bracket the tile changes.
 const DECAL_BEGIN: u32 = 0x004a_0370;
 const DECAL_END: u32 = 0x004a_03c0;
-/// `BSSoundHandle` calls.
-const SOUND_STOP: u32 = 0x00ad_88f0;
-const SOUND_RELEASE: u32 = 0x00ad_8d10;
-const SOUND_DESTRUCTOR: u32 = 0x0048_3710;
-/// Destructors: `BSSimpleList`, `NiTPointerList`, `BSStringT`, and the
-/// `Menu` base body.
-const SIMPLE_LIST_DESTRUCTOR: u32 = 0x0046_ffb0;
-const POINTER_LIST_DESTRUCTOR: u32 = 0x004a_1a30;
-const STRING_DESTRUCTOR: u32 = 0x0040_37d0;
-const MENU_BASE_DESTRUCTOR: u32 = 0x00a1_c520;
 /// `NiTPointerList`: remove all, and add (the item is passed by address).
 const POINTER_LIST_CLEAR: u32 = 0x004e_d900;
-const POINTER_LIST_ADD: u32 = 0x004e_d8c0;
-const POINTER_LIST_STEP: u32 = 0x0057_cbe0;
-const LIST_COUNT: u32 = 0x005a_e380;
 const LIST_PUSH: u32 = 0x005a_e3d0;
 const LIST_ADD: u32 = 0x0090_5820;
-const LIST_FREE_NODES: u32 = 0x0047_0470;
-/// Tile calls: value getter (`float` in ST0), value setter, string setter,
-/// `IsTrue`, `IsVisible`, `UpdateAll`, `GetMaximumDepth`, `GetMenuByClass`,
-/// `GetMenu`, `ReadFile`, `Menu::SetMenuTile`.
-const TILE_GET_VALUE: u32 = 0x00a0_11b0;
-const TILE_SET_VALUE: u32 = 0x00a0_12d0;
-const TILE_SET_STRING: u32 = 0x00a0_1350;
-const TILE_IS_TRUE: u32 = 0x00a0_1230;
-const TILE_IS_VISIBLE: u32 = 0x00a0_40a0;
-const TILE_UPDATE_ALL: u32 = 0x00a0_4200;
-const TILE_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
-const TILE_GET_MENU_BY_CLASS: u32 = 0x00a0_9030;
-/// Sets a tile value from an integer (`float(value)`, flag 1).
-const TILE_SET_INT: u32 = 0x0070_0320;
-/// `Tile3D` calls: play a sequence by name, show frame, and the update of a
-/// model node; the tile's model (the word at `+0x2c`).
-const TILE_PLAY_SEQUENCE: u32 = 0x00a2_0cc0;
-const NODE_UPDATE: u32 = 0x00a5_9c60;
-const TILE_MODEL: u32 = 0x0056_c7f0;
-/// `NiUpdateData` constructor (time, two bytes), 12 bytes.
-const UPDATE_DATA_NEW: u32 = 0x0043_d410;
-/// Sets tile value `id` (second argument) from a word (interface manager
-/// helper that forwards to `TILE_SET_VALUE`).
-const TILE_SET_ID_VALUE: u32 = 0x0071_5c60;
-/// Setting value getters: address of the value (`00403e20`), string
-/// (`00403df0`), `float` in ST0 (`00450410`), address of an unsigned value
-/// (`0043d4d0`).
-const SETTING_VALUE_POINTER: u32 = 0x0040_3e20;
-const SETTING_STRING: u32 = 0x0040_3df0;
-const SETTING_FLOAT: u32 = 0x0045_0410;
-const SETTING_INT_POINTER: u32 = 0x0043_d4d0;
-/// String length, `memset`, `snprintf`, and the `BSStringT` formatter.
-const STRING_LENGTH: u32 = 0x0044_a670;
-const MEMSET: u32 = 0x0040_3d30;
 const SNPRINTF: u32 = 0x0040_6d00;
 const STRING_FORMAT: u32 = 0x0040_6f60;
-/// CRT character conversion used by the name hash.
-const CHAR_CONVERT: u32 = 0x00ec_67aa;
-/// `_ftol2_sse`: truncates the `f64` in the first two words.
-const FLOAT_TO_INT: u32 = 0x00ec_62c0;
-/// Works on the `float` at the pointer; called with the bounds 0.0 and 1.0.
-const CLAMP_FLOAT: u32 = 0x0053_30e0;
-/// Form calls: type byte, name of the object at `+0x18`, name comparison,
-/// set path, set temporary, flags word, "is temporary" test.
-const FORM_TYPE: u32 = 0x0040_1170;
-const FORM_NAME: u32 = 0x0040_8da0;
-const SET_PATH: u32 = 0x0048_9100;
-const SET_TEMPORARY: u32 = 0x0048_4490;
-const IS_TEMPORARY: u32 = 0x0040_77c0;
 /// Load screen calls: constructor, type, match for a location, generic
 /// test, random index, minimum.
 /// Bytes of a `TESLoadScreen` (`operator new` argument).
 const LOAD_SCREEN_SIZE: u32 = 0x40;
-const LOAD_SCREEN_NEW: u32 = 0x005a_66e0;
-const LOAD_SCREEN_TYPE: u32 = 0x005a_7130;
-/// Temporary candidate `BSSimpleArray` (0x10 bytes, vtable `0107410c`):
-/// constructor and destructor (in this unit, after
-/// `0078b3f0`).
-const CANDIDATE_LIST_NEW: u32 = 0x0078_d880;
 /// `LoadingMenu::BuildCandidateList` (`0078ac60`), called by address: JIP LN's
 /// `bLoadScreenFix` (O16, step 3.9) wraps it (overridable.tsv).
 const BUILD_CANDIDATES: u32 = 0x0078_ac60;
 /// JIP LN's O16 seam (`PickLoadScreenHook`, step 3.9) in place of the list
 /// lock test (`call 0078a930`) before the second pass without the location.
 const PICK_LOAD_SCREEN_SITE: u32 = 0x0078_a79b;
-const CANDIDATE_LIST_DESTRUCTOR: u32 = 0x0078_d8b0;
-/// Misc state queries and actions.
-const XUI_IS_UP: u32 = 0x0070_edf0;
-const OVERLAY_TEST: u32 = 0x0067_8ce0;
-const SKIP_TEST: u32 = 0x0042_ce10;
-const SET_MENU_MODE: u32 = 0x0077_1700;
-const SET_INFO_FOR_REF: u32 = 0x0077_5a00;
-const SET_CROSSHAIR_TARGET_TYPE: u32 = 0x0070_3860;
-const SET_CURRENT_SPELL: u32 = 0x0041_fd00;
-const PLAYER_BYTE: u32 = 0x0042_4940;
-const PLAYING_SEQUENCE: u32 = 0x00ec_17c0;
-const STOP_MOVIE: u32 = 0x00ec_25e0;
-const START_SEQUENCE: u32 = 0x00ec_16d0;
-const MOVIE_RELEASE: u32 = 0x0060_c9c0;
-const MENU_SHOW_CHANGES: u32 = 0x0078_d080;
-const LOCATION_FLAG: u32 = 0x0042_5fd0;
-const REFR_GET_INTERIOR: u32 = 0x0057_5d10;
-const TEXTURE_LOAD: u32 = 0x0045_68c0;
-const TEXTURE_APPLY: u32 = 0x00bb_7a10;
-const PROFILE_GUARD_NEW: u32 = 0x0040_4eb0;
-const PROFILE_GUARD_DESTRUCTOR: u32 = 0x0040_4ee0;
 /// Vtable slots: `GetObjectByName` and the node cast.
 const OBJECT_BY_NAME_SLOT: u32 = 0x9c;
 const AS_NODE_SLOT: u32 = 0x0c;
-const NODE_CHILD: u32 = 0x0045_bc00;
-const NODE_PROPERTY: u32 = 0x00a5_9d30;
-const PROPERTY_ID: u32 = 0x0043_8220;
-const FIXED_STRING_NEW: u32 = 0x0043_8170;
-const FIXED_STRING_DESTRUCTOR: u32 = 0x0043_81b0;
-const MODEL_SET_SCALE: u32 = 0x0044_0490;
-const MODEL_SET_ROTATION: u32 = 0x0064_04b0;
-const MODEL_SHOW: u32 = 0x0045_0f90;
 const LOG_LINE: u32 = 0x005b_5e40;
-const REAL_SCREEN_WIDTH: u32 = 0x0070_6e40;
-const REAL_SCREEN_HEIGHT: u32 = 0x0070_6e10;
-const AUDIO_IS_ACTIVE: u32 = 0x004f_1540;
-const AUDIO_IS_MULTI_THREADED: u32 = 0x005b_b4d0;
-const AUDIO_SET_MULTI_THREADED: u32 = 0x00ad_7230;
-const AUDIO_FLUSH: u32 = 0x00ad_7740;
-const AUDIO_MUTE_TYPE: u32 = 0x00ad_8480;
-const AUDIO_FADE: u32 = 0x005d_1740;
-const MUSIC_FADE_OUT: u32 = 0x0083_0680;
-const MUSIC_PLAY: u32 = 0x0083_00c0;
-const MUSIC_UPDATE: u32 = 0x0083_0660;
-const MUSIC_REFRESH: u32 = 0x0082_fb70;
-const CREDITS_SET_FLAG: u32 = 0x0076_1460;
-const SLEEP_TICK: u32 = 0x0040_fca0;
-/// `QMultiBoundRadius`-named getter (`00526ac0`, `float` in ST0).
-const VALUE_GETTER: u32 = 0x0052_6ac0;
-/// Getters on the model tile: the word at `+0x3c`, the word at `+0x38`, and
-/// the call that takes them.
-const TILE_SEQUENCE: u32 = 0x0063_9b40;
-const TILE_TARGET: u32 = 0x009e_32d0;
-const TILE_SEQUENCE_CALL: u32 = 0x0047_b220;
-
-// Calls into this unit's later functions (translated by a later session).
-const HIDE_ALL_BUT: u32 = 0x0078_cbd0;
-const FADE_STEP: u32 = 0x0078_cc50;
-const SET_TILE_FADE: u32 = 0x0078_ce10;
-const SUSPEND_BACKGROUND_THREAD: u32 = 0x0078_cfc0;
-const GROUP_VISIBLE_0078B6A0: u32 = 0x0078_b6a0;
-const GROUP_VISIBLE_0078B650: u32 = 0x0078_b650;
-const GROUP_VISIBLE_0078B6F0: u32 = 0x0078_b6f0;
-const GROUP_VISIBLE_0078B7C0: u32 = 0x0078_b7c0;
-const CALC_FACES: u32 = 0x0078_bb40;
-const ANNOUNCE_SCREEN: u32 = 0x0078_bb60;
 
 // ----- the second half of the unit: tile slots, thread layout, callees -----
 
@@ -440,59 +293,14 @@ const DESIGN_HEIGHT: u32 = 0x0106_e7f8;
 const TWO: u32 = 0x0101_1590;
 /// Type number of the tile kind `0078ce10` fades through its model.
 const MODEL_TILE_TYPE: u32 = 0x388;
-
-// Callees outside this file used by the second half.
-/// Step of the children list of a tile (the list object is at `tile + 4`; its
-/// first node is the word `00726070` returns): returns the address of the
-/// item and advances the iterator at the pointer (item at `+8`, next at `+4`).
-const CHILD_STEP: u32 = 0x0068_3520;
-/// `Tile::AddNeedsUpdate` (Xbox PDB) and `Tile::RecursiveRotationUpdate`.
-const TILE_ADD_NEEDS_UPDATE: u32 = 0x00a0_7530;
-const TILE_ROTATION_UPDATE: u32 = 0x00a0_b520;
-/// `float` in ST0: screen width (`InterfaceManager::GetScreenWidth`, Xbox
-/// PDB) and height, and the two insets subtracted from them (each reads one
-/// of two INI integers by a mode test).
-const SCREEN_WIDTH: u32 = 0x0071_5d40;
-const SCREEN_HEIGHT: u32 = 0x0071_5da0;
-const INSET_X: u32 = 0x0071_77c0;
-const INSET_Y: u32 = 0x0071_7820;
-/// `float` max and min of two `float` stack arguments (cdecl).
-const FLOAT_MAX: u32 = 0x0040_4010;
-const FLOAT_MIN: u32 = 0x0040_ebd0;
-/// Font manager: the global getter (`0x011f33f8`), the `float` at `+0x2c` of
-/// a font, and `FontManager::CalculateStringDimensions` (Xbox PDB; writes a
-/// size of three floats into its first argument and returns it).
-const FONT_MANAGER: u32 = 0x005b_d5b0;
-const FONT_VALUE: u32 = 0x0075_9450;
-const STRING_DIMENSIONS: u32 = 0x00a1_b020;
-const IMAGE_SET_SOURCE_TEXTURE: u32 = 0x00a2_0610;
-/// Passes a fade `float` to the shader property of a model object.
-const MODEL_FADE: u32 = 0x0082_1600;
-/// The number of children of a node and the child at an index.
-const NODE_CHILD_COUNT: u32 = 0x0043_b480;
-const NODE_CHILD_AT: u32 = 0x0043_b4a0;
 /// Slot of the type number in a tile's vtable, and the slot of the cast that
 /// answers non-null for objects that carry the shader property.
 const TILE_TYPE_SLOT: u32 = 0x0c;
 const HAS_PROPERTY_SLOT: u32 = 0x18;
-const BS_THREAD_SET_PRIORITY: u32 = 0x00aa_6560;
 /// `BSSemaphore` calls: release (`ReleaseSemaphore`), wait
 /// (`WaitForSingleObject`) and the destructor body.
 const SEMAPHORE_RELEASE: u32 = 0x0044_2550;
 const SEMAPHORE_WAIT: u32 = 0x0044_24e0;
-/// `ShowChanges` callees: the getter of the section `0044b130` (try to
-/// lock) and `0082f1f0` (unlock) work on, the redraw flush, the render
-/// system getter and its calls.
-const REDRAW_SECTION_GETTER: u32 = 0x0071_3d70;
-const SECTION_TRY_LOCK: u32 = 0x0044_b130;
-const SECTION_UNLOCK: u32 = 0x0082_f1f0;
-const REDRAW_FLUSH: u32 = 0x0045_2530;
-const RENDER_SYSTEM: u32 = 0x004e_a970;
-const RENDER_BEGIN: u32 = 0x00ba_2f30;
-const RENDER_END: u32 = 0x00ba_2fa0;
-const RENDER_STAGE_A: u32 = 0x00ba_30f0;
-const RENDER_STAGE_B: u32 = 0x00ba_3130;
-const RENDER_SCENE: u32 = 0x0071_3fb0;
 
 // ----- small helpers -----
 

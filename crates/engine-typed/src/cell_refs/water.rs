@@ -283,518 +283,51 @@ layout! {
         0x18 fLastPositionZ: f32,
     }
 }
-
-/// `NiTPointerListBase::GetNextPos(this, position)`: the node's `next`.
-const LIST_NEXT_POSITION: u32 = 0x007b_52d0;
-/// `NiTPointerListBase::GetAt(this, position)`: the address of the node's
-/// item (node + 8).
-const LIST_ITEM_SLOT: u32 = 0x0063_17a0;
-/// Whether a `NiTPointerList` is empty (its count at +8 is zero).
-const LIST_IS_EMPTY: u32 = 0x0076_b610;
 /// `NiTPointerListBase::RemoveAll` (the engine map's name for the body).
 const LIST_REMOVE_ALL: u32 = 0x004e_d900;
-/// `NiTMapBase::RemoveAll`.
-const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
-/// `NiPointer<T>::operator=(T*)`: `this` is the slot, the argument the new
-/// pointer (releases the old object, references the new one).
-const NI_POINTER_ASSIGN: u32 = 0x0066_b0d0;
-/// `NiPointer<T>::operator=(const NiPointer&)` (the engine map names the
-/// instance `NiPointer<PathingDebugGeometryData>::operator_`): `this` is the
-/// slot, the argument the address of the slot to copy from.
-const NI_POINTER_ASSIGN_FROM: u32 = 0x006e_5cc0;
-/// `SettingT<INISettingCollection>::GetValue`: the address of the setting's
-/// value (setting + 4).
-const SETTING_VALUE: u32 = 0x0040_8d60;
-/// `TES::pInteriorCell` read through the `TES` object (`TES + 0x34`).
-const TES_GET_INTERIOR_CELL: u32 = 0x005f_36f0;
-/// `TESObjectREFR::pParentCell` (+0x40 on the PC).
-const REFERENCE_PARENT_CELL: u32 = 0x008d_6f30;
-/// `ExtraDataList` of a reference (`TESObjectREFR + 0x44`).
-const REFERENCE_EXTRA_DATA_LIST: u32 = 0x005d_43c0;
-/// `ExtraDataList::GetReflectedRefs` (Xbox PDB name).
-const EXTRA_DATA_LIST_GET_REFLECTED_REFS: u32 = 0x0041_f140;
-/// `true` when the cell's byte at +0x26 is 6 (`00450fd0` reads the byte).
-const CELL_BYTE_IS_SIX: u32 = 0x0045_0ff0;
 /// `TESObjectREFR` virtual at +0x1d0 (the Xbox PDB's `Get3D` is at +0x1cc):
 /// the reference's 3D node (`NiAVObject*`), null when it has none.
 const REFERENCE_GET_3D: u32 = 0x1d0;
-/// `true` when `NiAVObject::m_uFlags & 1` (the node is culled).
-const NODE_IS_CULLED: u32 = 0x0045_6610;
-/// `NiAVObject::m_kWorld.m_Translate` (`this + 0x8c`).
-const NODE_WORLD_TRANSLATE: u32 = 0x0045_bb80;
-/// `NiAVObject::m_kWorld.m_Rotate` (`this + 0x68`, a 3x3 matrix).
-const NODE_WORLD_ROTATE: u32 = 0x0046_1130;
-/// `NiAVObject::GetProperty(this, type)` (Xbox PDB name).
-const NODE_GET_PROPERTY: u32 = 0x00a5_9d30;
-/// `[this + 0xc0]` of a water reference's 3D object, and the type id
-/// (`+0x68`) of that object.
-const NODE_OWNER: u32 = 0x0040_30b0;
 /// The owner type id the shader-property updates apply to.
 const WATER_OWNER_TYPE: u32 = 0x0d;
-/// `NiPoint4::NiPoint4(this, x, y, z, w)` (returns `this`).
-const NI_POINT4_CONSTRUCT: u32 = 0x0041_4430;
-/// The same with the mask `0x40000000`.
-const FORM_FLAG_TEST_40000000: u32 = 0x0045_2440;
-
-/// `TESWaterSystem` and water-group helpers of this unit. Those after
-/// `004e4730` are translated below; the earlier call sites reach
-/// `REFERENCE_IS_IN_RANGE`, `RELEASE_GROUP`, `FINISH_GROUP` and
-/// `ADD_PLACEABLE_WATER_OV2` by address (see the module notes).
-/// `this`, reference: the reference's 3D object used for its water shader
-/// property, or null.
-const WATER_REFERENCE_3D: u32 = 0x004e_8030;
-/// `this`, reference, viewer: the range test `UpdatePlaceableWater` and
-/// `UpdateLODWater` apply to a reference and the viewer node.
-const REFERENCE_IS_IN_RANGE: u32 = 0x004e_62e0;
-/// `this`, group, 0, 0: called for a group that is not rendered (and by the
-/// LOD update while water is skipped).
-const RELEASE_GROUP: u32 = 0x004e_58a0;
-/// `this`, group: called for a rendered group once its passes were
-/// scheduled.
-const FINISH_GROUP: u32 = 0x004e_56c0;
-/// `this`, group: called before `FINISH_GROUP` for a rendered group with
-/// reflections when the player is in an interior.
-const FINISH_GROUP_INTERIOR: u32 = 0x004e_b220;
-/// `this`, viewer, group, flag: called for a group with reflections (the
-/// flag is 0 for high detail or in an interior, else 1).
-const SETUP_GROUP_REFLECTIONS: u32 = 0x004e_9d40;
-/// `this`, viewer, group: called for a group that wants depth.
-const SETUP_GROUP_DEPTH: u32 = 0x004e_bef0;
-/// `this`, viewer: called when the world / sky reflections are on.
-const SETUP_WORLD_REFLECTIONS: u32 = 0x004e_aa00;
-const SETUP_SKY_REFLECTIONS: u32 = 0x004e_af80;
-/// `this`: called when the world / sky reflections are on, after the groups
-/// were scheduled.
-const FINISH_WORLD_REFLECTIONS: u32 = 0x004e_b540;
-const FINISH_SKY_REFLECTIONS: u32 = 0x004e_bbe0;
-/// `this`, camera, group, first, stencil mask: called for every group whose
-/// depth is rendered.
-const RENDER_GROUP_DEPTH: u32 = 0x004e_cb60;
-/// `this`, group, stencil mask: what follows a group's depth render.
-const AFTER_GROUP_DEPTH: u32 = 0x004e_c800;
-/// Returns the byte at `0x011c7a59`; the water code skips its passes while it
-/// is set.
-const WATER_SKIPPED_FLAG: u32 = 0x004e_2180;
-
-/// Renderer calls the passes make.
-/// The `NiRenderer*` (`[0x011f9508]`) and its virtuals the depth pass uses.
-const RENDERER: u32 = 0x004a_0e90;
 const RENDERER_GET_CLEAR_COLOR: u32 = 0xb4;
 const RENDERER_SET_CLEAR_COLOR: u32 = 0xac;
-/// The `BSTextureManager*` (`[0x011f91a8]`) and
-/// `BSTextureManager::ReturnRenderedTexture(this, texture)` (Xbox PDB name).
-const TEXTURE_MANAGER: u32 = 0x004a_0ea0;
-const RETURN_RENDERED_TEXTURE: u32 = 0x00b6_da10;
-/// `BSRenderedTexture::StopOffscreen` (engine map name): `this` is the
-/// texture; its result goes to `00b6b8d0(mode, result)`.
-const RENDERED_TEXTURE_STOP: u32 = 0x00b6_b260;
-const RENDER_TARGET_SET: u32 = 0x00b6_b8d0;
-/// No arguments: runs after a group's depth effect.
-const RENDER_TARGET_RESET: u32 = 0x00b6_b790;
-/// `BSBatchRenderer::EndPass` (Xbox PDB name; static).
-const BATCH_RENDERER_END_PASS: u32 = 0x00b9_88e0;
-/// `cdecl(2, 0xff, stencil mask, 0)`.
-const SET_STENCIL_STATE: u32 = 0x00b9_8180;
 /// `ImageSpaceShaderParam` (0x8c bytes on the stack): constructor,
 /// `InitConstantMap(this, 0, 1)`, `SetPixelConstant(this, index, x, y, z, w)`
 /// and destructor.
 const SHADER_PARAM_SIZE: u32 = 0x8c;
-const SHADER_PARAM_CONSTRUCT: u32 = 0x00b8_a9e0;
-const SHADER_PARAM_INIT_CONSTANT_MAP: u32 = 0x00b8_ab10;
-const SHADER_PARAM_SET_PIXEL_CONSTANT: u32 = 0x00b8_a790;
-const SHADER_PARAM_DESTRUCT: u32 = 0x00b8_a8e0;
-/// `ImageSpaceManager::RenderEffect(this, effect, renderer, texture, param, 0)`.
-const IMAGE_SPACE_RENDER_EFFECT: u32 = 0x00b8_c730;
-/// `this`, 0x21, renderer, texture, noise map, 0, 1.
-const IMAGE_SPACE_RENDER_NOISE: u32 = 0x00b9_75f0;
-/// `this` (texture manager), renderer, 0x13, 0, 0, 0: creates the rendered
-/// texture the water noise map is drawn into.
-const CREATE_RENDERED_TEXTURE: u32 = 0x00b6_e110;
-/// `this` (the flush object): runs when its `+0x2b8` byte is clear.
-const FLUSH_OBJECT_FLUSH: u32 = 0x00b9_b7f0;
-/// `this`, name, slot, 1, 0 (`TES::CreateTextureImage`, Xbox PDB name).
-const CREATE_TEXTURE_IMAGE: u32 = 0x0045_68c0;
-/// `TESWaterSystem::AddPlaceableWater_ov2` (Xbox PDB name): `this`,
-/// reference, position, rotation matrix.
-const ADD_PLACEABLE_WATER_OV2: u32 = 0x004e_4730;
-
-/// `TESWaterForm` helpers.
-/// Whether the form's `NoiseTexture` (`TESTexture` at +0x64, Xbox +0x74) has
-/// a name (`0048cee0` on its string).
-const WATER_FORM_HAS_NOISE_TEXTURE: u32 = 0x0058_0080;
-/// The name of the form's noise texture (`00408da0` on `this + 0x64`).
-const WATER_FORM_NOISE_NAME: u32 = 0x0058_00a0;
-/// `this`, slot: `*slot = this->spNoiseTexture` (the form's `NiPointer` at
-/// +0x17c, Xbox +0x18c), through `NI_POINTER_ASSIGN_FROM`.
-const WATER_FORM_COPY_NOISE_TEXTURE: u32 = 0x0058_00e0;
-/// `NiPointer<T>::NiPointer(this, pointer)` (stores the pointer and
-/// references it) and `NiPointer<T>::~NiPointer`, for a temporary of 4 bytes.
-const POINTER_TEMP_CONSTRUCT: u32 = 0x0063_3c90;
-const POINTER_TEMP_DESTRUCT: u32 = 0x0045_cec0;
-/// `NiTMapBase<TESWaterForm *, bool>::GetAt(this, key, bool *result)` and
-/// `SetAt(this, key, value)` (the map is `WaterTypeUpdateMap`).
-const WATER_TYPE_MAP_FIND: u32 = 0x0057_c850;
-const WATER_TYPE_MAP_SET: u32 = 0x0084_d310;
-/// `max(a, b)` of two floats (cdecl): `b < a ? a : b`.
-const FLOAT_MAX: u32 = 0x0040_4010;
-/// `cdecl(byte)`: the float at `0x011f940c + 4 * (byte != 0)`.
-const FLOAT_TABLE_ENTRY: u32 = 0x0045_2e70;
-/// `PlaneConstant`: the `float` at `this + 0xc` (ST0).
-const PLANE_CONSTANT: u32 = 0x0084_d030;
 /// `sprintf_s(buffer, size, format, ...)` and the message logger
 /// `(format, ...)`.
 const FORMATTED_PRINT: u32 = 0x0040_6d00;
 const LOG_MESSAGE: u32 = 0x005b_5e40;
-/// `NiPlane::NiPlane_ov3(this, normal, point)` (Xbox PDB name): a plane
-/// through `point` with the given `normal` (the constant is their dot
-/// product). Returns `this`.
-const NI_PLANE_CONSTRUCT: u32 = 0x00a6_9990;
-/// `NiMatrix3 * NiPoint3` (`this` is the matrix; then the output point and
-/// the input point). Returns the output.
-const MATRIX_TIMES_POINT: u32 = 0x004b_4500;
-/// Scales an `NiPoint3` (`this`) to length one, or to zero when its length
-/// is at most `1e-6`.
-const POINT3_UNITIZE: u32 = 0x004a_0c10;
-/// `cdecl(a, b, tolerance)`: whether every component of the `NiPoint3` at
-/// `a` is within `tolerance` of the one at `b`.
-const POINTS_NEAR: u32 = 0x0049_e2f0;
-/// `cdecl(a, b, tolerance)`: `|a - b| <= tolerance` on floats.
-const FLOATS_NEAR: u32 = 0x0049_e390;
 /// Returns `this` (used on a `NiPlane` to take the address of its normal).
 const ADDRESS_OF_THIS: u32 = 0x0068_15c0;
-/// `float` `SettingT::GetValue`: the address of the value (`setting + 4`).
-const SETTING_FLOAT_VALUE: u32 = 0x0040_3e20;
-/// Integer `SettingT::GetValue`: the address of the value (`setting + 4`).
-const SETTING_INT_VALUE: u32 = 0x0043_d4d0;
-/// `TES::GetWorldSpace(this)` (Xbox PDB name): the current `TESWorldSpace*`.
-const TES_GET_WORLD_SPACE: u32 = 0x004f_d3e0;
-/// `TES::GetCurrentCell(this)` (Xbox PDB name).
-const TES_GET_CURRENT_CELL: u32 = 0x0045_7070;
-/// `TES::AddTempDebugObject(this, node, seconds)` (Xbox PDB name).
-const TES_ADD_TEMP_DEBUG_OBJECT: u32 = 0x0045_8e20;
-/// `this`, position (`NiPoint3*`), out height (`float*`): reads the land
-/// height at the position; false when there is none.
-const TES_GET_LAND_HEIGHT: u32 = 0x0045_72e0;
-/// `TESWorldSpace` byte at `+0x4c`, bit `0x10`.
-const WORLD_SPACE_FLAG_10: u32 = 0x0058_62c0;
-/// `TESWorldSpace` water height (`float` at `+0x7c`).
-const WORLD_SPACE_WATER_HEIGHT: u32 = 0x0045_cd80;
-/// The water form of a world space (`[this + 0x78]`, or the default form at
-/// `0x011ca53c`; a world space with a parent asks the parent first).
-const WORLD_SPACE_WATER_TYPE: u32 = 0x0058_60c0;
-/// `TESWorldSpace::GetCellFromWorldCoord(this, position)` (Xbox PDB name).
-const WORLD_SPACE_GET_CELL: u32 = 0x0058_7550;
-/// `TESWaterForm::GetPlaceableLODWater(this)` (Xbox PDB name).
-const GET_PLACEABLE_LOD_WATER: u32 = 0x0058_0330;
-/// `TESObjectCELL::GetWaterHeight(this)` (Xbox PDB name; the result is `float`).
-const CELL_GET_WATER_HEIGHT: u32 = 0x0054_71e0;
-/// `TESObjectCELL::GetWaterType(this)` (Xbox PDB name).
-const CELL_GET_WATER_TYPE: u32 = 0x0054_7770;
-/// Sets the cell's water height (`float` at `+0x50`) from the argument.
-const CELL_SET_WATER_HEIGHT: u32 = 0x0054_7440;
-/// Whether the cell contains the `NiPoint3*` argument (an interior never does).
-const CELL_CONTAINS_POINT: u32 = 0x0055_0200;
-/// Cell byte `+0x24`, bit 1: interior.
-const CELL_IS_INTERIOR: u32 = 0x0042_5fd0;
-/// Cell byte `+0x24`, bit 2: the cell has water.
-const CELL_HAS_WATER: u32 = 0x0045_18e0;
-/// The water type's sound (`+0x7c` of the water type).
-const WATER_TYPE_SOUND: u32 = 0x0040_7840;
-/// `NiObjectNET::GetName` (`this + 8`, the address of the name slot) and
-/// `NiFixedString` to `const char*`.
-const NODE_NAME_SLOT: u32 = 0x0041_3f40;
-const FIXED_STRING_TEXT: u32 = 0x0043_b1b0;
-/// `cdecl(flags)`: maps the sound's flag word to a flag word of the sound
-/// system (`0x10`, `0x2000000`, `0x4000000` or zero).
-const SOUND_FLAGS_TO_AUDIO_FLAGS: u32 = 0x005e_39b0;
-/// `TESObjectREFR::SetObjectReference(this, form)` (Xbox PDB name).
-const REFERENCE_SET_OBJECT_REFERENCE: u32 = 0x0057_5690;
-/// `TESObjectREFR::SetLocationOnReference(this, position)` (Xbox PDB name).
-const REFERENCE_SET_LOCATION: u32 = 0x0057_5830;
-/// `TESObjectREFR::TESObjectREFR(this)` (Xbox PDB name); the object is 0x68
-/// bytes.
-const REFERENCE_CONSTRUCT: u32 = 0x0055_a2f0;
-/// `TESForm::SetTemporary(this)` (Xbox PDB name).
-const FORM_SET_TEMPORARY: u32 = 0x0048_4490;
-/// Reference `+0x64` member has a positive count (`[member + 4] > 0`).
-const REFERENCE_HAS_PENDING_NODES: u32 = 0x0057_b200;
-/// `this`, 0: removes one of those (called until the test above is false).
-const REFERENCE_REMOVE_PENDING_NODE: u32 = 0x0057_b240;
-/// `ExtraDataList::QWaterZoneMap(this)` (Xbox PDB name): the map of the
-/// extra data entry `0x7e`, or null.
-const EXTRA_DATA_LIST_WATER_ZONE_MAP: u32 = 0x0042_f1d0;
-/// Map iteration: `this` is the map; first occupied item or null.
-const ZONE_MAP_FIRST: u32 = 0x004b_9ba0;
-/// `this` (map), `&position`, `&key`, `&value`: reads the item at the
-/// position into the key and value, and advances the position.
-const ZONE_MAP_GET_NEXT: u32 = 0x006b_7f20;
-/// `NiTMapBase<TESObjectREFR *, WadingWaterData *>::GetAt(this, key, &value)`.
-const WADING_MAP_GET: u32 = 0x0085_3130;
-/// `NiTMapBase::RemoveAt(this, key)` (the engine map names the body after a
-/// combat map instance).
-const WADING_MAP_REMOVE: u32 = 0x0040_5430;
-/// `NiTPointerListBase::AddHead(this, &item)`.
-const LIST_ADD_HEAD: u32 = 0x0076_b660;
-/// `NiTPointerListBase::AddTail(this, &item)` (no name in the engine map).
-const LIST_ADD_TAIL: u32 = 0x004e_d8c0;
-/// `NiTPointerListBase::InsertBefore(this, position, &item)`.
-const LIST_INSERT_BEFORE: u32 = 0x007b_5330;
-/// `this`, `&position`: removes the node at the position and moves the
-/// position to the next node.
-const LIST_REMOVE_POSITION: u32 = 0x0049_f590;
-/// `this`, `&position`: the address of the item at the position, moving the
-/// position to the next node.
-const LIST_NEXT_ITEM: u32 = 0x0057_cbe0;
-/// `PlaceableWaterGroup::PlaceableWaterGroup(this)` (Xbox PDB name).
-const GROUP_CONSTRUCT: u32 = 0x004e_d5f0;
-/// `cdecl(size)` and `cdecl(pointer)`: the game's `operator new` /
-/// `operator delete`.
-const OPERATOR_NEW: u32 = 0x0040_1000;
-const OPERATOR_DELETE: u32 = 0x0040_1030;
-/// `cdecl(size)` allocations of the scene-graph classes (`NiAlloc`-style) and
-/// of arrays of `short`s.
-const NI_ALLOC: u32 = 0x00aa_13e0;
-const NI_ALLOC_ARRAY: u32 = 0x00aa_1070;
-/// `_vector_constructor_iterator_(array, element size, count, constructor)`
-/// (cdecl).
-const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x0040_1050;
-/// The scope guard `00404eb0(this, 0x1d, 1, file name, line)` /
-/// `00404ee0(this)` the scene-graph allocations are bracketed by.
-const ALLOCATION_SCOPE_CONSTRUCT: u32 = 0x0040_4eb0;
-const ALLOCATION_SCOPE_DESTRUCT: u32 = 0x0040_4ee0;
 /// `"D:\_Fallout3\Platforms\Common\Code\Fallout Shared\TESWater.cpp"`.
 const TESWATER_SOURCE_PATH: u32 = 0x0102_301c;
-/// `NiUpdateData::NiUpdateData(this, time, updateControllers, parallel)`.
-const UPDATE_DATA_CONSTRUCT: u32 = 0x0043_d410;
 /// `NiAVObject` virtuals: `NiNode::AttachChild(child, firstAvailable)` at
 /// `+0xdc` (Xbox PDB), `DetachChild` at `+0xe8`, `UpdateWorldData` at
 /// `+0xb8`.
 const NODE_ATTACH_CHILD: u32 = 0xdc;
 const NODE_DETACH_CHILD: u32 = 0xe8;
 const NODE_UPDATE_WORLD_DATA: u32 = 0xb8;
-/// `NiAVObject::m_kLocal.m_Translate = *position` (`this + 0x58`).
-const NODE_SET_LOCAL_TRANSLATE: u32 = 0x0044_0460;
-/// `this`, `&NiUpdateData`: updates the node (calls its virtual `+0xa4` with
-/// the data and 0).
-const NODE_UPDATE: u32 = 0x00a5_9c60;
-/// `NiAVObject::RemoveProperty_ov2(this, type)`, `AttachProperty(this,
-/// property)` and `UpdateProperties(this)` (Xbox PDB names).
-const NODE_REMOVE_PROPERTY: u32 = 0x00a5_b230;
-const NODE_ATTACH_PROPERTY: u32 = 0x0043_9410;
-const NODE_UPDATE_PROPERTIES: u32 = 0x00a5_a040;
-/// Return the property type numbers (`3` and `4`).
-const WATER_PROPERTY_TYPE: u32 = 0x0043_8220;
-const AUTO_WATER_PROPERTY_TYPE: u32 = 0x005d_9660;
-/// `NiAVObject` flag bit 1 (+0x30) setter: `this`, value.
-const NODE_SET_CULLED: u32 = 0x0045_0f90;
-/// `BSShaderManager::PrepareObject(node, 0, 0)` (Xbox PDB name; cdecl).
-const SHADER_MANAGER_PREPARE_OBJECT: u32 = 0x00b5_7e30;
-/// `WaterShaderProperty::WaterShaderProperty(this)` (Xbox PDB name; 0x150
-/// bytes on the PC).
-const WATER_SHADER_PROPERTY_CONSTRUCT: u32 = 0x00b6_abb0;
-/// The 0x24-byte property the LOD water gets next to its water shader
-/// property (constructor, then a call with 3).
-const AUTO_WATER_PROPERTY_CONSTRUCT: u32 = 0x0049_ec80;
-const AUTO_WATER_PROPERTY_SET: u32 = 0x0049_ee30;
-/// `BSFadeNode::BSFadeNode(this)` (Xbox PDB name; 0xe4 bytes).
-const FADE_NODE_CONSTRUCT: u32 = 0x00b4_e150;
-/// `NiTriShapeData::NiTriShapeData(this, vertexCount, vertices, normals,
-/// colors, uvs, textureSets, consistency, 2, triangles)` (Xbox PDB name;
-/// 0x58 bytes).
-const TRI_SHAPE_DATA_CONSTRUCT: u32 = 0x00a7_b630;
-/// `NiPoint2::NiPoint2(this, x, y)` and `NiColorA::NiColorA(this, r, g, b,
-/// a)` (both return `this`).
-const NI_POINT2_CONSTRUCT: u32 = 0x0045_2dc0;
-const NI_COLOR_CONSTRUCT: u32 = 0x0041_4430;
 /// The default constructor `_vector_constructor_iterator_` runs on
 /// `NiColorA` elements.
 const NI_COLOR_DEFAULT_CONSTRUCT: u32 = 0x004a_7800;
-/// The `float` setting `fAlpha:Water`: constructor `(this, name, default)`,
-/// the exit-time destructor and the setter `(this, value)`.
-const FLOAT_SETTING_CONSTRUCT: u32 = 0x0044_f440;
 const WATER_ALPHA_SETTING_DESTRUCT: u32 = 0x00fc_a030;
-const FLOAT_SETTING_SET: u32 = 0x004e_d780;
-/// `float` value of a float setting (`this` is the setting).
-const FLOAT_SETTING_GET: u32 = 0x0045_0410;
-/// The CRT `atexit(function)`.
-const ATEXIT: u32 = 0x00ec_658f;
-/// `PlayerCharacter::GetWaterCell(this, radius)` (Xbox PDB name).
-const PLAYER_GET_WATER_CELL: u32 = 0x0093_bba0;
-/// The position of the player (`NiPoint3`, `this + 0x30`).
-const PLAYER_POSITION: u32 = 0x0043_6aa0;
 /// `PlayerCharacter` virtual `GetLocationOnReference` (Xbox PDB `+0x1f0`).
 const REFERENCE_GET_LOCATION_VIRTUAL: u32 = 0x1f4;
-/// `fabsf`: `cdecl(float)`, result in `ST0`.
-const FLOAT_ABS: u32 = 0x0040_8840;
-/// `NiPoint2::Length(this)`.
-const POINT2_LENGTH: u32 = 0x0058_9850;
-/// `NiPoint2::operator*(this, out, scalar)` (returns `out`).
-const POINT2_SCALE: u32 = 0x004a_4f40;
-/// `MakeTriPoint(size, &color, 1)` (Xbox PDB name; cdecl): a debug marker
-/// node. `004b3890(&from, &fromColor, &to, &toColor, 1)` (cdecl) builds a
-/// debug line.
-const MAKE_TRI_POINT: u32 = 0x004b_29b0;
-const MAKE_DEBUG_LINE: u32 = 0x004b_3890;
-/// `BSAudio::QInstance` (Xbox PDB name): the `BSAudio*` global; then
-/// `BSAudio::GetSoundHandleByNumericID(this, &out, sound, id)`.
-const AUDIO_INSTANCE: u32 = 0x0045_3a70;
 const AUDIO_GET_SOUND_HANDLE: u32 = 0x00ad_73b0;
-/// `BSSoundHandle` methods (Xbox PDB names): `IsValid`, `Release`, `Stop`,
-/// `Play(this, 1)`, `IsPlaying` and `SetPosition(this, x, y, z)`; and the
-/// copy assignment (`this`, `&source`) and the empty destructor.
-const SOUND_HANDLE_IS_VALID: u32 = 0x00ad_8ce0;
-const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
-const SOUND_HANDLE_STOP: u32 = 0x00ad_88f0;
-const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
-const SOUND_HANDLE_IS_PLAYING: u32 = 0x00ad_8930;
 const SOUND_HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
-const SOUND_HANDLE_ASSIGN: u32 = 0x0041_8900;
-const SOUND_HANDLE_DESTRUCT: u32 = 0x0048_3710;
-/// `ImageSpaceEffectWaterFFT::FreeUpTextureMemory(this)` (Xbox PDB name).
-const WATER_FFT_FREE_TEXTURE_MEMORY: u32 = 0x00ba_1250;
-/// A virtual no-op (one byte, `RET`) `fn_004e6620` calls on the object
-/// `fn_004e6a60` returns.
-const WATER_OBJECT_EMPTY_CALL: u32 = 0x00a2_9680;
-/// `IsKindOf`: `cdecl(rtti, object)`; false for a null object.
-const IS_KIND_OF: u32 = 0x0045_bad0;
 /// The `NiRTTI` the shader property of a water reference is tested with,
 /// and the one of the `BSFaceGenNiNode` check.
 const WATER_SHADER_PROPERTY_RTTI: u32 = 0x011f_a018;
-/// `[this] + 8`: the address of the first item of an `NiTPointerList` (the
-/// engine map has no name).
-const LIST_FIRST_ITEM_SLOT: u32 = 0x0073_ac90;
-/// A `WaterShaderProperty` method (`this`, the new property); the engine map
-/// has no name.
-const WATER_PROPERTY_METHOD_00B6AB20: u32 = 0x00b6_ab20;
-/// `BSRenderedTexture::GetTexture(this, index)` (Xbox PDB name).
-const RENDERED_TEXTURE_GET_TEXTURE: u32 = 0x004b_c320;
-/// `NiPoint3::operator-(this, out, other)`: `out = this - other` (returns
-/// `out`; it builds the result with `NiPoint3::NiPoint3`).
-const POINT3_SUBTRACT: u32 = 0x0043_9ef0;
-/// `NiPoint3::Length(this)` (ST0).
-const POINT3_LENGTH: u32 = 0x0045_7990;
-/// Appends the eight-byte element `*element` (an `NiPoint2`) to the array
-/// at `this` (`this`, `&element`; the engine map has no name).
-const POINT2_ARRAY_APPEND: u32 = 0x006d_b840;
-/// `cdecl(a, b, c, d, value)`: `(b - a) * ((value - c) / (d - c)) + a`, the
-/// linear map of `value` from the range `c..d` onto `a..b` (ST0).
-const LINEAR_MAP: u32 = 0x004b_3ab0;
-/// `TESWaterSystem::InitializeGreyTexture(this)` (Xbox PDB name; next
-/// session): returns the rendered texture the wading height map starts as.
-const INITIALIZE_GREY_TEXTURE: u32 = 0x004e_d290;
-/// `NiTMapBase<TESObjectREFR *, ...>::SetAt(this, key, value)` (the engine
-/// map names the body after a combat-threat map instance).
-const MAP_SET_AT: u32 = 0x0084_4700;
 /// `TESObjectREFR`-derived actor virtual at +0x22c, called with 0 (a
 /// `bool` result): the wading-water code skips the actors it answers true
 /// for.
 const ACTOR_SKIP_VIRTUAL: u32 = 0x22c;
-/// `cdecl(value)`: the float wrapper (`0x00406cc0`) around the CRT function
-/// at `0x00ec6940`, which rounds down.
-const FLOAT_FLOOR: u32 = 0x0040_6cc0;
-/// `cdecl(index)`: the word at `0x011f91c8 + 4 * index`.
-const RENDER_TABLE_ENTRY: u32 = 0x0045_0b80;
-/// `cdecl(index)`: `[0x011f91c0]` for 0, `[0x011f91bc]` otherwise.
-const RENDER_SETTING_ENTRY: u32 = 0x004d_c060;
-/// Returns the word at `0x011f4748` (`cdecl`, no arguments): the object the
-/// camera data are handed to.
-const RENDER_GLOBAL_OBJECT: u32 = 0x0043_c4b0;
-/// `(this, camera data)`: asks `004a0e10` about the string at `0x0101e2c8`,
-/// then calls the object's virtual at +0x190 with the argument.
-const RENDER_OBJECT_SET_CAMERA_DATA: u32 = 0x004a_0dd0;
-/// `NiCamera::NiCamera(this)` (the camera object is 0x114 bytes).
-const CAMERA_CONSTRUCT: u32 = 0x00a7_12f0;
-/// `NiCamera::~NiCamera(this)`.
-const CAMERA_DESTRUCT: u32 = 0x00a6_fae0;
-/// `NiCamera::SetViewFrustum(this, &frustum)` (Xbox PDB name).
-const CAMERA_SET_VIEW_FRUSTUM: u32 = 0x00a6_faf0;
-/// `NiCamera::LookAtWorldPoint(this, &point, &up)` (Xbox PDB name).
-const CAMERA_LOOK_AT_WORLD_POINT: u32 = 0x00a7_01b0;
-/// `this + 0x100` of the camera (the view frustum) and `this + 0xdc` (the
-/// world-to-camera data `NiCullingProcess` takes).
-const CAMERA_FRUSTUM_ADDRESS: u32 = 0x004a_0d10;
-const CAMERA_PLANES_ADDRESS: u32 = 0x0045_bbe0;
-/// `NiFrustum::NiFrustum(this, ortho)` (Xbox PDB name; 0x1c bytes).
-const FRUSTUM_CONSTRUCT: u32 = 0x00a7_1b70;
-/// `BSCullingProcess::BSCullingProcess(this, 0)` and
-/// `BSCullingProcess::~BSCullingProcess(this)` (Xbox PDB name); the object
-/// is at most 0xcc bytes on the stack.
-const CULLING_PROCESS_CONSTRUCT: u32 = 0x004a_0eb0;
-const CULLING_PROCESS_DESTRUCT: u32 = 0x004a_0f60;
 const CULLING_PROCESS_SIZE: u32 = 0xd0;
-/// Stores its argument (a camera) at `this + 0xc` (the engine map's name,
-/// `NonActorMagicCaster::SetCurrentSpell`, belongs to a folded copy).
-const CULLING_PROCESS_SET_CAMERA: u32 = 0x0041_fd00;
-/// `(this, camera planes)`: `nicullingprocess.cpp`; ends by setting the
-/// word at +0x8c to `0x3f`.
-const CULLING_PROCESS_SET_PLANES: u32 = 0x00a6_94a0;
-/// `BSShaderAccumulator::BSShaderAccumulator(this, 99, 1, 0x2f7)` (Xbox PDB
-/// name; 0x280 bytes).
-const ACCUMULATOR_CONSTRUCT: u32 = 0x00b6_60d0;
-/// Stores its argument at `this + 0x194` and `this + 0x19c` of the
-/// accumulator.
-const ACCUMULATOR_SET_WORD_194: u32 = 0x004a_1020;
-const ACCUMULATOR_SET_WORD_19C: u32 = 0x004a_1040;
-/// Stores its byte argument at `this + 0x84` of the accumulator
-/// (`bAccumulate`, Xbox PDB).
-const ACCUMULATOR_SET_ACCUMULATE: u32 = 0x004b_c4a0;
 /// The accumulator's virtual at +0x8c, called with the camera.
 const ACCUMULATOR_SET_CAMERA_VIRTUAL: u32 = 0x8c;
-/// `BSUtilities::ReflectCameraAboutArbitraryPlane(camera, &plane,
-/// reflected camera)` (Xbox PDB name; cdecl).
-const REFLECT_CAMERA_ABOUT_PLANE: u32 = 0x00c4_bf40;
-/// `MTRenderingSystem::AddAccumTask(this, camera, 0, 0, static objects,
-/// dynamic objects, accumulator, 4, stage, 0)` (Xbox PDB name),
-/// `MTRenderingSystem::SetThreadStage(this, 0, stage)` (Xbox PDB name) and
-/// the engine map's unnamed `(this, 1, stage)` between them.
-const MT_ADD_ACCUM_TASK: u32 = 0x00ba_3390;
-const MT_SET_THREAD_STAGE: u32 = 0x00ba_30f0;
-const MT_SET_THREAD_STAGE_ONE: u32 = 0x00ba_3130;
-/// The `NiPointer` member at +4 (read through `00559450`), here of the sky
-/// (`TES + 0x68`, `pSky`, Xbox PDB).
-const SKY_OBJECT_POINTER: u32 = 0x007f_a950;
-/// `this + 0x20` (the address of three floats).
-const COLOR_FACTOR_ADDRESS: u32 = 0x0089_1170;
-/// `NiPointer` read at `0x011deb7c`.
-const POINTER_STATIC_011DEB7C: u32 = 0x0045_c670;
-/// `TESWorldSpace::GetTerrainManager(this)` (Xbox PDB name).
-const WORLD_SPACE_GET_TERRAIN_MANAGER: u32 = 0x0058_6170;
-/// Whether the current world space has a terrain manager that answers
-/// `00759d80` (byte result).
-const TERRAIN_READY: u32 = 0x006f_d150;
-/// Terrain helpers the reflection passes call around their object lists:
-/// they call `006fb5d0()`, `006fb640()`, `006fd1d0(1)` and `006fd1d0(0)`
-/// (no engine-map names).
-const TERRAIN_STEP_FIRST: u32 = 0x006f_d1a0;
-const TERRAIN_STEP_SECOND: u32 = 0x006f_d1b0;
-const TERRAIN_TOGGLE_ONE: u32 = 0x006f_d1c0;
-const TERRAIN_TOGGLE_ZERO: u32 = 0x006f_d1e0;
-/// `(this = TES, x, y)`: the address of the grid cell slot (`0` when out of
-/// range).
-const TES_GRID_CELL_SLOT: u32 = 0x0045_7050;
-/// `(this = cell, index)`: child `index` of the cell's 3D node of kind 2.
-const CELL_NODE_CHILD: u32 = 0x0045_c9a0;
-/// `bool` test on the reference (`564e60`, folded; flag `0x8000` of the
-/// form or of its base form's `564e40` test): the reflection passes skip the
-/// references it answers true for outside interiors.
-const REFERENCE_IS_EXCLUDED: u32 = 0x0056_4e60;
-/// `(camera, accumulator, 0)` (cdecl): draws the accumulated scene into the
-/// current target.
-const RENDER_ACCUMULATED_SCENE: u32 = 0x00b6_c0d0;
-/// `(7 words, cdecl)`: a render state call; the water code passes `(1, 0
-/// x 6)` and `(0 x 7)`.
-const RENDER_STATE_SET: u32 = 0x00b9_8280;
-/// `ImageSpaceManager::RenderEffect`-like call: `this`, 0x20, renderer,
-/// texture, texture, 0, 1 (the engine map names only the unit).
-const IMAGE_SPACE_RENDER_DISPLACEMENT: u32 = 0x00b9_7550;
-/// `BSBatchRenderer::RenderPassImmediately(pass, count, 0, 0, 0)` (Xbox PDB
-/// name; cdecl) and the property method that returns a geometry's render
-/// pass (`this` is the property, then the geometry).
-const RENDER_PASS_IMMEDIATELY: u32 = 0x00b9_94f0;
-const PROPERTY_RENDER_PASS: u32 = 0x00b6_9f30;
-/// `TESWaterSystem` method of the next session; `this`, a plane as four words
-/// (normal, then minus the constant), 0.
-const REFLECTION_PLANE_SETUP: u32 = 0x004e_cef0;
 
 /// Settings the third session reads.
 /// `bUseWaterDisplacements:Water`, `bUseBulletWaterDisplacements:Water`,
@@ -872,21 +405,8 @@ const REFLECTION_SCOPE_LINE_GROUP: u32 = 0xefb;
 const REFLECTION_SCOPE_LINE_WORLD: u32 = 0xfe3;
 const REFLECTION_SCOPE_LINE_SKY: u32 = 0x1054;
 const REFLECTION_SCOPE_LINE_FINISH: u32 = 0x1082;
-
-/// The camera's local translate (`this + 0x58`, an address) and the rotation
-/// accessors: `00439f50(this = matrix, column, &out)` copies a column of a
-/// `NiMatrix3`, `0045bba0(this = camera, &out)` copies column 0 of the
-/// camera's rotation.
-const NODE_LOCAL_TRANSLATE_ADDRESS: u32 = 0x0043_c490;
 /// The 16-bit flag word `fn_004e9ce0` edits.
 const BIT_FLAGS_011F941C: u32 = 0x011f_941c;
-/// Returns the byte of `bUseWaterShader:Water` (no engine-map name).
-const WATER_SHADER_ENABLED: u32 = 0x004e_2160;
-/// `(this = actor, &location, cell, 1.0)`: whether the actor passes the
-/// water test at that location (`actor.cpp`, no name), and `(this = actor)`:
-/// `(0x008846e0(this) & 0xf) != 0`.
-const ACTOR_IN_WATER_TEST: u32 = 0x0088_5520;
-const ACTOR_STATE_TEST: u32 = 0x0049_38e0;
 
 // ---------------------------------------------------------------------------
 // Callees and globals of the functions from `004eb540` on (fourth session).
@@ -912,57 +432,17 @@ const WATER_BLUR_FACTOR: u32 = 0x0120_03c4;
 /// blur's rendered texture.
 const BLUR_EFFECT_BASE_INDEX: u32 = 0x10;
 const BLUR_EFFECT_TEXTURE_SLOT: u32 = 2;
-/// `ImageSpaceTexture::SetTexture(this, texture)` and
-/// `ImageSpaceTexture::~ImageSpaceTexture` (Xbox PDB names): the 0x10-byte
-/// holder `fn_004ebb70` constructs.
-const IMAGE_SPACE_TEXTURE_SET: u32 = 0x00ba_37a0;
-const IMAGE_SPACE_TEXTURE_DESTRUCT: u32 = 0x00ba_3a00;
-/// `ImageSpaceEffect::SetTexture(this, slot, texture holder, 0)` (Xbox PDB
-/// name).
-const IMAGE_SPACE_EFFECT_SET_TEXTURE: u32 = 0x00ba_3cb0;
 const IMAGE_SPACE_EFFECT_PARAM_SIZE: u32 = 0x24;
-/// `TES + 0x64` (`pWaterSystem` by use: `fn_004ed3e0` gives the group to the
-/// system it returns).
-const TES_GET_WATER_SYSTEM: u32 = 0x0070_ec90;
-const LIST_DESTRUCT: u32 = 0x004a_1a30;
-const D3DX_MATRIX_INVERSE: u32 = 0x00ee_6dda;
-const D3DX_MATRIX_TRANSPOSE: u32 = 0x00ee_6dd4;
-const D3DX_PLANE_NORMALIZE: u32 = 0x00ee_6dce;
-const D3DX_PLANE_TRANSFORM: u32 = 0x00ee_6dc8;
 /// The renderer device's virtual at `+0x68`, called as `(state, value, 0,
 /// 0)` (`00b98070` and `00b98380` call it with the states `0x34` and
 /// `0xa8`).
 const DEVICE_SET_STATE_VIRTUAL: u32 = 0x68;
 /// The state the depth pass resets once it has drawn.
 const DEPTH_PASS_RESET_STATE: u32 = 0x98;
-/// `cdecl(value, count)`: sets state `0x34` of the device when its counter
-/// is clear, then adds `count` to the counter; the same for state `0xa8`.
-const COUNTED_STATE_34: u32 = 0x00b9_8070;
-const COUNTED_STATE_A8: u32 = 0x00b9_8380;
-/// `cdecl(0, 0, 0, 1)` and `cdecl(0, 1)`: render-state calls of the depth
-/// pass (`bsrenderstate_xenon.cpp`; no engine-map names).
-const RENDER_STATE_980C0: u32 = 0x00b9_80c0;
-const RENDER_STATE_98230: u32 = 0x00b9_8230;
 /// Four floats (the group's reflect plane) and two floats (a `NiPoint2`)
 /// the depth pass publishes for the shaders.
 const DEPTH_PLANE_SHADER_CONSTANT: u32 = 0x011f_9604;
 const DEPTH_RANGE_SHADER_CONSTANT: u32 = 0x011f_9614;
-/// Camera accessors the depth cameras are copied from the viewer with (no
-/// engine-map names): `(this, &matrix)` copies nine words to `this + 0x34`;
-/// `(this, scale)` stores the scale at `this + 0x64`; `NODE_SCALE_SOURCE`
-/// is the `float` at `+0x98` of the viewer; the `float` at `+0xfc` is read
-/// from the viewer and stored into the camera (a camera member next to the
-/// frustum).
-const NODE_SET_LOCAL_ROTATE: u32 = 0x0043_fa80;
-const NODE_SET_LOCAL_SCALE: u32 = 0x0044_0490;
-const NODE_SCALE_SOURCE: u32 = 0x008d_01e0;
-const CAMERA_FLOAT_FC_READ: u32 = 0x0064_47f0;
-const CAMERA_FLOAT_FC_WRITE: u32 = 0x0050_7700;
-/// The `float`s at `+0xa8` and `+0xa4` of a water form (no engine-map
-/// names: folded getters), which `fn_004ec800` publishes as a `NiPoint2`
-/// (the one at `+0xa4` first).
-const WATER_FORM_FLOAT_A8: u32 = 0x009b_88a0;
-const WATER_FORM_FLOAT_A4: u32 = 0x0081_2870;
 /// The reference value of the depth pass's stencil state.
 const DEPTH_STENCIL_REFERENCE: u32 = 0xff;
 

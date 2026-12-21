@@ -56,8 +56,6 @@ const INTERP_CONTROLLER_RESET_TIME_EXTREMA: u32 = 0x00a2_f8f0;
 const INTERP_CONTROLLER_REGISTER_STREAMABLES: u32 = 0x00a2_f8b0;
 const INTERP_CONTROLLER_IS_EQUAL: u32 = 0x00c2_83f0;
 const INTERP_CONTROLLER_GET_VIEWER_STRINGS: u32 = 0x00a2_f980;
-const VIEWER_STRINGS_GROW: u32 = 0x0096_ad30;
-const VIEWER_STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 /// Releases a reference-counted object: `InterlockedDecrement` of its count at `+4` and, when it
 /// reaches zero, its `DeleteThis` (slot +4).

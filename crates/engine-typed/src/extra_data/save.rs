@@ -16,11 +16,6 @@ use engine_core::{args, typed_call, Engine, Ptr};
 
 /// The save writer's "target is big-endian" byte (`00401500`'s `MOV AL,[0x011c54ba]`).
 const BIG_ENDIAN: u32 = 0x011c_54ba;
-/// The byte swaps of other units: a word, the word at +4, two words.
-/// `BSSimpleList::Count`.
-const LIST_COUNT: u32 = 0x005a_e380;
-/// Other units' savers, constructors and string calls.
-const RAGDOLL_DATA_SAVE: u32 = 0x004d_93c0;
 const PLANE_HALF_EXTENTS: u32 = 0x007d_6bb0;
 
 /// A chunk's four letters as the word the exe pushes.

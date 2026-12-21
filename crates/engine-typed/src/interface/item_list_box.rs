@@ -79,8 +79,6 @@ const TRAIT_FOCUS: u32 = 0xfc3;
 const ACTION_MULTIPLY: u32 = 0x7d3;
 /// The allocator (cdecl: size).
 const ALLOCATE: u32 = 0x0040_1000;
-/// `InterfaceManager::SetCurrentFocusTarget` (thiscall: tile, trait, 1).
-const SET_FOCUS_TARGET: u32 = 0x0071_5860;
 
 const ITERATOR_DELETE: u32 = 0x004b_f630;
 const ITEM_HAS_MODS: u32 = 0x004b_d820;

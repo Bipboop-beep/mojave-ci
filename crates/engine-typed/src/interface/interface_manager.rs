@@ -264,67 +264,8 @@ const CURSOR_DIRECTION_Y: u32 = 0x0101_2054;
 const XINPUT_GET_STATE: u32 = 0x009f_996e;
 /// `operator new(size)` and `operator delete(block)`.
 const OPERATOR_NEW: u32 = 0x0040_1000;
-const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// `NiAlloc(size)` (the Gamebryo allocator, `cdecl`).
 const NI_ALLOC: u32 = 0x00aa_13e0;
-/// Scope guard constructor `(guard, 0xd, 1, source file, line)` and
-/// destructor.
-const SCOPE_GUARD_BEGIN: u32 = 0x0040_4eb0;
-const SCOPE_GUARD_END: u32 = 0x0040_4ee0;
-/// `NiPointer<T>` members, called on the embedded pointer: constructor from
-/// a pointer (adds a reference), assignment (releases the old pointer),
-/// `get` and destructor.
-const NI_POINTER_CONSTRUCT: u32 = 0x0063_3c90;
-const NI_POINTER_ASSIGN: u32 = 0x0066_b0d0;
-const NI_POINTER_DESTROY: u32 = 0x0045_cec0;
-/// Constructor / destructor of an embedded `BSSimpleList`.
-const SIMPLE_LIST_CONSTRUCT: u32 = 0x0096_a2d0;
-const SIMPLE_LIST_DESTROY: u32 = 0x0046_ffb0;
-/// Constructor of the struct the node update takes: `(this, float, byte,
-/// byte)` stores the float and the two bytes and zeroes the rest (the
-/// Gamebryo update data).
-const NI_UPDATE_DATA_CONSTRUCT: u32 = 0x0043_d410;
-/// Updates a node from that struct (`(node, &data)`).
-const NODE_UPDATE: u32 = 0x00a5_9c60;
-/// `NiAVObject::UpdateProperties` (Xbox PDB).
-const NODE_UPDATE_PROPERTIES: u32 = 0x00a5_a040;
-/// `(node, bool)`: forwards to `0043b370(node, flag, 1)`; the cursor and
-/// debug text roots are given 0 and 1 here.
-const NODE_SET_FLAG: u32 = 0x0045_0f90;
-/// `FOHUDEffectManager` constructor (Xbox PDB) and destructor.
-const HUD_EFFECT_MANAGER_CONSTRUCT: u32 = 0x007f_7610;
-const HUD_EFFECT_MANAGER_DESTROY: u32 = 0x007f_7790;
-/// `FOVATSEffectManager` constructor (Xbox PDB) and destructor.
-const VATS_EFFECT_MANAGER_CONSTRUCT: u32 = 0x007f_fec0;
-const VATS_EFFECT_MANAGER_DESTROY: u32 = 0x0080_01b0;
-/// `FOPipboyManager` constructor.
-const PIPBOY_MANAGER_CONSTRUCT: u32 = 0x007f_7a70;
-/// Tile trait setters, called on a tile: `(trait id, int)` (converted to
-/// float and forwarded to [`TILE_SET_FLOAT`]), `(trait id, float, bool)` and
-/// `(trait id, string, bool)`.
-const TILE_SET_INT: u32 = 0x0070_0320;
-const TILE_SET_FLOAT: u32 = 0x00a0_12d0;
-const TILE_SET_STRING: u32 = 0x00a0_1350;
-/// `Tile::UpdateTile(bool)` (Xbox PDB).
-const TILE_UPDATE_TILE: u32 = 0x00a0_4640;
-/// `Tile::TextToTrait(name)` (Xbox PDB, `cdecl`): the trait id of a name.
-const TILE_TEXT_TO_TRAIT: u32 = 0x00a0_1860;
-/// `Tile::AddDirtyTile(tile)` (Xbox PDB, `cdecl`).
-const TILE_ADD_DIRTY_TILE: u32 = 0x00a0_7690;
-/// `Tile::UpdateAll(bool)` (Xbox PDB, `cdecl`).
-const TILE_UPDATE_ALL: u32 = 0x00a0_4200;
-/// `Tile::ReadFile(path)` (Xbox PDB).
-const TILE_READ_FILE: u32 = 0x00a0_1b00;
-/// `Tile::SetParent(parent, bool)` (Xbox PDB).
-const TILE_SET_PARENT: u32 = 0x00a0_87d0;
-/// `Tile::LoadTextTable` (Xbox PDB).
-const TILE_LOAD_TEXT_TABLE: u32 = 0x009f_f970;
-/// `Tile::FreeTraitList` (Xbox PDB).
-const TILE_FREE_TRAIT_LIST: u32 = 0x00a0_0a30;
-/// `Menu::RemoveFromXMLArchive(path, bool)` and `Menu::FreeXMLArchive`
-/// (Xbox PDB).
-const MENU_REMOVE_FROM_XML_ARCHIVE: u32 = 0x00a1_ca20;
-const MENU_FREE_XML_ARCHIVE: u32 = 0x00a1_c800;
 /// `InterfaceManager::GetScreenWidth` (Xbox PDB, `float` in `ST0`), and the
 /// getters used next to it by `Init`.
 const GET_SCREEN_WIDTH: u32 = 0x0071_5d40;
@@ -332,65 +273,12 @@ const GET_SCREEN_HEIGHT: u32 = 0x0071_5da0;
 const GET_INTERFACE_MARGIN_A: u32 = 0x0071_77c0;
 const GET_INTERFACE_MARGIN_B: u32 = 0x0071_7820;
 const GET_INTERFACE_SCALE: u32 = 0x0070_7b60;
-/// `InterfaceManager::CreateSceneGraph(parent, name, flag)` (Xbox PDB).
-const CREATE_SCENE_GRAPH: u32 = 0x0071_2e90;
-/// The root pointers `5bac70` and `5bac60` read (the parent each scene
-/// graph is created under).
-const SCENE_GRAPH_PARENT_3D: u32 = 0x005b_ac70;
-const SCENE_GRAPH_PARENT: u32 = 0x005b_ac60;
-/// `MenuManager::Instance(create)` (Xbox PDB, `cdecl`).
-const MENU_MANAGER_INSTANCE: u32 = 0x0071_e290;
-/// `NiAlphaProperty` constructor and the setters it is given: bit `0x1` of
-/// the flag word, bit `0x2000`, the mask `0x1e` (source mode) and the mask
-/// `0x1e0` (destination mode).
-const ALPHA_PROPERTY_CONSTRUCT: u32 = 0x0043_91c0;
 const ALPHA_PROPERTY_SET_BLEND: u32 = 0x0049_ed90;
 const ALPHA_PROPERTY_SET_NO_SORTER: u32 = 0x0063_6000;
 const ALPHA_PROPERTY_SET_SOURCE_MODE: u32 = 0x0043_9340;
 const ALPHA_PROPERTY_SET_DESTINATION_MODE: u32 = 0x0043_9390;
-/// `BSShaderAccumulator::BSShaderAccumulator(this, 100 or 99, 1, 0x2f7)`
-/// (Xbox PDB) and its two single-word setters (`+0x194`, `+0x19c`).
-const SHADER_ACCUMULATOR_CONSTRUCT: u32 = 0x00b6_60d0;
-const SHADER_ACCUMULATOR_SET_194: u32 = 0x004a_1020;
-const SHADER_ACCUMULATOR_SET_19C: u32 = 0x004a_1040;
-/// `ShadowSceneNode::ShadowSceneNode` (Xbox PDB) and
-/// `BSShaderManager::SetShadowSceneNode(this, slot)` (Xbox PDB).
-const SHADOW_SCENE_NODE_CONSTRUCT: u32 = 0x00b5_e0f0;
-const SET_SHADOW_SCENE_NODE: u32 = 0x0070_b760;
-/// Constructors of the objects the manager owns: the 0xc-byte view caster
-/// and the 0x3c-byte root tile.
-const VIEW_CASTER_CONSTRUCT: u32 = 0x0063_19e0;
-const MENU_ROOT_TILE_CONSTRUCT: u32 = 0x0070_9840;
-/// Reads the word at `+0x14` of the object at `011f6394` (the tick count
-/// the fade code compares with).
-const FADE_CLOCK_READ: u32 = 0x0082_5c00;
 const FADE_CLOCK: u32 = 0x011f_6394;
-/// `cdecl(float) -> ST0` wrappers of the two functions the one-to-one
-/// distance is computed from.
-const ANGLE_FUNCTION_A: u32 = 0x004e_44b0;
-const ANGLE_FUNCTION_B: u32 = 0x004e_4470;
-/// Setters of the pointer `5585e0` / `703060` and the font manager.
-const FONT_MANAGER_INIT: u32 = 0x00a1_67c0;
-const SYSTEM_COLOR_MANAGER_GET_INSTANCE: u32 = 0x0071_8b60;
-const NI_NODE_CONSTRUCT: u32 = 0x00a5_ecb0;
-const NODE_SET_NAME: u32 = 0x00a5_b950;
-const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
-const FIXED_STRING_DESTROY: u32 = 0x0043_81b0;
-const FOG_PROPERTY_CONSTRUCT: u32 = 0x00bb_8180;
-const TILE_IMAGE_NODE: u32 = 0x0056_c7f0;
-const NODE_SET_TRANSLATE: u32 = 0x004b_c1f0;
-const GET_FRAME_SCENE_NODE: u32 = 0x007f_a950;
-const GET_SECOND_SCENE_NODE: u32 = 0x0055_85e0;
-const SET_DEBUG_TEXT_VISIBLE: u32 = 0x0070_3060;
-const GET_DESKTOP_WIDTH: u32 = 0x0070_6e50;
-const GET_DESKTOP_HEIGHT: u32 = 0x0070_6e20;
-const STRING_LIST_SET_LIMIT: u32 = 0x0045_ce80;
-const LOADING_MENU_CREATE: u32 = 0x0070_5e00;
-const HAS_360_CONTROLLER_GETTER: u32 = 0x004b_71d0;
-const FLOAT_HOLDER_GET: u32 = 0x0040_3e20;
-const STRING_HOLDER_GET: u32 = 0x0040_3df0;
 const HUD_MAIN_MENU_CREATE: u32 = 0x0076_bfe0;
-const HUD_MAIN_MENU_SET_MENU_MODE: u32 = 0x0077_1700;
 
 /// Runs `body` between the scope guard's constructor and destructor. The
 /// guard is a 4-byte local that the game builds with the source file and
@@ -476,46 +364,16 @@ pub(crate) fn tile_set_float(e: &mut Engine, tile: u32, trait_id: u32, value: f3
 fn ni_pointer_get(e: &mut Engine, member: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, member))
 }
-
-// Addresses used by the functions of this file (see each function).
-const DEBUG_TEXT_SHUTDOWN: u32 = 0x00a0_dae0;
-const FONT_MANAGER_SHUTDOWN: u32 = 0x00a1_6850;
-/// A member function whose body only stores `this` (it does nothing).
-const EMPTY_MEMBER_FUNCTION: u32 = 0x0048_3710;
 /// Byte set while the root tiles are deleted.
 const TILE_DELETING: u32 = 0x011d_8909;
-const MENU_MANAGER_SHUTDOWN: u32 = 0x0071_e360;
-const FREE_TIMERS: u32 = 0x0071_6450;
-const LIST_CLEAR: u32 = 0x0047_0470;
 const LIST_AT_011D8B54: u32 = 0x011d_8b54;
-const STATIC_OBJECT_SHUTDOWN_A: u32 = 0x0071_8bf0;
-const MESSAGE_MENU_SHUTDOWN: u32 = 0x007a_a480;
-const CLEAR_TEMP_MODEL: u32 = 0x0070_7820;
-const START_MENU_SHUTDOWN: u32 = 0x007c_e6b0;
-const STATIC_OBJECT_SHUTDOWN_B: u32 = 0x0071_3c00;
 const FLOAT_HOLDER_BACKGROUND: u32 = 0x011d_3174;
 const STRING_HOLDER_A: u32 = 0x011d_475c;
 const STRING_HOLDER_B: u32 = 0x011f_3368;
 const STRING_LIST_A: u32 = 0x011d_eec0;
 const STRING_LIST_B: u32 = 0x011d_8d44;
-/// `BSFogProperty` setter of two floats (`+0x2c`, `+0x30`).
-const SET_FOG_RANGE: u32 = 0x005b_f9a0;
 /// The global the `Controls` object is found from, and the getter.
 const CONTROLS_OWNER: u32 = 0x011d_ea0c;
-const CONTROLS_GET: u32 = 0x0087_7720;
-/// `Controls::ClearKeystrokes` (Xbox PDB).
-const CLEAR_KEYSTROKES: u32 = 0x00a2_37b0;
-/// `MenuConsole::Instance(create)` (Xbox PDB, `cdecl`) and
-/// `MenuConsole::OnEnterMenuMode` (Xbox PDB).
-const MENU_CONSOLE_INSTANCE: u32 = 0x0071_b160;
-/// The manager object itself (`004b7210`, the word at `011d8a80`).
-const GET_MANAGER: u32 = 0x004b_7210;
-/// `BSAudio::QInstance` (Xbox PDB) and the pause functions called on it.
-const AUDIO_INSTANCE: u32 = 0x0045_3a70;
-const AUDIO_UNPAUSE_TYPE_6: u32 = 0x0070_bc00;
-const AUDIO_UNPAUSE_TYPE_4000_0000: u32 = 0x0070_bbc0;
-/// True when the manager's mode word is not 1 (`007023a0`).
-const MENU_MODE_IS_NOT_ONE: u32 = 0x0070_23a0;
 
 // Globals, objects and callees used by `Idle` and the gamepad/pick code.
 const PLAYER_SINGLETON: u32 = 0x011d_ea3c;
@@ -527,332 +385,91 @@ const MESSAGE_TITLE_HOLDER: u32 = 0x011d_38b8;
 const TEXT_HOLDER_CONTROLLER_WAS_SET: u32 = 0x011d_49b4;
 const TEXT_HOLDER_CONTROLLER_WAS_CLEAR: u32 = 0x011d_2760;
 const SHOW_MESSAGE_BOX: u32 = 0x0070_3e80;
-const CONTROLLER_CHANGED: u32 = 0x0071_9630;
-const PRELOAD_MAIN_MENUS: u32 = 0x0071_7660;
 /// Controls object queries (see each use for the arguments).
 const CONTROLS_QUERY_00A239E0: u32 = 0x00a2_39e0;
-const CONTROLS_QUERY_00A23A50: u32 = 0x00a2_3a50;
-const CONTROLS_QUERY_00A24660: u32 = 0x00a2_4660;
-const CONTROLS_QUERY_00A24180: u32 = 0x00a2_4180;
-const CONTROLS_QUERY_00A238A0: u32 = 0x00a2_38a0;
-const CONTROLS_AXIS_00A23390: u32 = 0x00a2_3390;
-const CONTROLS_NEXT_EVENT: u32 = 0x00a2_3820;
-const CONTROLS_CLEAR_USER_ACTIONS: u32 = 0x00a2_53d0;
-const GET_PIPBOY: u32 = 0x0070_4370;
-const PIPBOY_UPDATE_LIGHT_EFFECT: u32 = 0x007f_a540;
-const HUD_EFFECTS_UPDATE: u32 = 0x007f_7830;
-const VATS_EFFECTS_UPDATE: u32 = 0x0080_0370;
-const GAME_STATE_ID: u32 = 0x0045_8030;
-const CONDITION_CHECK_005A03F0: u32 = 0x005a_03f0;
-const PLAYER_FLAG_00950090: u32 = 0x0095_0090;
-const ACTOR_GET_IRON_SIGHTS: u32 = 0x008b_bc10;
 const WEAPON_STATE_OBJECT: u32 = 0x011f_2250;
-const HUD_SET_MENU_MODE: u32 = 0x0077_1700;
-const GET_ENTER_STACK_TOP: u32 = 0x0071_4f00;
-const QUERY_00719AE0: u32 = 0x0071_9ae0;
-const ACTION_00718930: u32 = 0x0071_8930;
-const IS_TOP_MENU_ID: u32 = 0x0070_2450;
-const IS_TOP_MENU_FADED_IN: u32 = 0x0070_24e0;
-/// Takes no `this`: none of its 8 exe callers (0070c72c ...) sets ECX for it.
-const IS_PIPBOY_MENU_TOPMOST: u32 = 0x0071_7920;
-const OBJECT_FLAG_0070ED80: u32 = 0x0070_ed80;
-const PIPBOY_MENU_CLASS: u32 = 0x0070_ede0;
-const TILE_GET_MENU_BY_CLASS: u32 = 0x00a0_9030;
-const IS_CONSOLE_VISIBLE: u32 = 0x0070_3d50;
-const IS_IN_GAME_LOADING_MENU_OPEN: u32 = 0x0070_5ea0;
-const XUI_IS_UP: u32 = 0x0070_edf0;
-const GET_MOUSE_OVER_TARGET: u32 = 0x0097_ae90;
-const TILE_IS_VISIBLE: u32 = 0x00a0_40a0;
-const TILE_IS_TRUE: u32 = 0x00a0_1230;
-const GET_DEFAULT_FOCUS: u32 = 0x0071_5ca0;
-const CONSOLE_PRIMARY_DOWN: u32 = 0x004a_4020;
-const FRAME_TIME_GETTER: u32 = 0x0084_d030;
-const GET_SCREEN_SCALE: u32 = 0x0070_ecb0;
-const NI_POINT2_CONSTRUCT: u32 = 0x0045_2dc0;
-const GET_MENU_HEIGHT: u32 = 0x0071_7860;
 const PIPBOY_MARGIN: u32 = 0x0106_f070;
-const TILE_GET_VALUE: u32 = 0x00a0_11b0;
-const TILE_GET_VALUE_Q: u32 = 0x00a0_0e90;
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
-const PICK_TILE: u32 = 0x0071_26c0;
-const DO_LEAVE: u32 = 0x0071_7ef0;
-const DO_ENTER: u32 = 0x0071_7e70;
-const DO_WHEEL_MOVE: u32 = 0x0071_8080;
-const SET_CURSOR_OFFSET_X: u32 = 0x009e_3360;
-const SET_CURSOR_OFFSET_Y: u32 = 0x008d_8500;
-const GET_CURSOR_OFFSET_X: u32 = 0x005f_5f80;
-const GET_CURSOR_OFFSET_Y: u32 = 0x0070_ec90;
-const TILE_GET_POSITION_X: u32 = 0x00a0_13d0;
-const TILE_GET_POSITION_Y: u32 = 0x00a0_1440;
-const TILE_PLAY_TILE_SOUND: u32 = 0x00a0_b110;
-const TILE_CHILD_LIST_FIND: u32 = 0x0049_c680;
-const CLEAR_MOUSE_OVER_TARGET: u32 = 0x0070_6cb0;
-const GET_WHEEL_STEPS: u32 = 0x0070_ec70;
-const PICK_LIST_COUNT: u32 = 0x005a_e380;
-const MENU_STATE: u32 = 0x0059_bb30;
-const FTOL: u32 = 0x00ec_62c0;
-const RENDERED_MENU_OR_PIPBOY: u32 = 0x0070_7af0;
-const MENU_FLAG_QUERY_004A4040: u32 = 0x004a_4040;
-const SOUND_HANDLE_CONSTRUCT: u32 = 0x0041_a250;
-const SOUND_HANDLE_ASSIGN: u32 = 0x0041_8900;
 const AUDIO_GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
 const UI_MENU_MODE_SOUND: u32 = 0x0106_f060;
-const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
-const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
-const SET_STATS_MENU_VISIBLE: u32 = 0x0070_4c10;
-const SET_INVENTORY_MENU_VISIBLE: u32 = 0x0070_48f0;
-const SET_MAP_MENU_VISIBLE: u32 = 0x0070_4170;
-const MENU_CONSOLE_IDLE: u32 = 0x0071_b210;
-const KEY_REPEAT_RESET: u32 = 0x0071_66f0;
-const TRANSLATE_KEY_EVENT: u32 = 0x0071_54b0;
-const KEY_REPEAT_00716730: u32 = 0x0071_6730;
-const MODIFIER_FOUR_DOWN: u32 = 0x0070_ecf0;
-const GET_FRONTMOST_MENU: u32 = 0x0072_0e60;
 const FORMAT_STRING: u32 = 0x0040_6d00;
 const FORMAT_PC_BUTTON: u32 = 0x0106_f04c;
 const PC_BUTTON_PREFIX: u32 = 0x0106_f054;
-const TILE_GET_STRING: u32 = 0x00a0_11f0;
-const TILE_GET_CHILD_BY_NAME: u32 = 0x00a0_3da0;
-const PLAY_MENU_SOUND: u32 = 0x0071_7280;
 const SHOW_ICON_MESSAGE: u32 = 0x0070_52f0;
 const MESSAGE_HOLDER_19: u32 = 0x011d_4cb4;
 const MESSAGE_HOLDER_1A: u32 = 0x011d_3fd0;
 const MESSAGE_ICON_SIZE: u32 = 0x0101_62c0;
 const MESSAGE_ICON_PATH: u32 = 0x0102_08a0;
-const CONSOLE_KEY_FLAG_GET: u32 = 0x0070_ed10;
-const CONSOLE_KEY_FLAG_SET: u32 = 0x0070_ed20;
-const MENU_CONSOLE_TOGGLE_VISIBLE: u32 = 0x0071_d580;
-const ADD_TO_ENTER_STACK: u32 = 0x0071_4d90;
-const POP_FROM_ENTER_STACK: u32 = 0x0071_4fd0;
-const MENU_MANAGER_IS_MENU_OPEN: u32 = 0x0072_0f90;
 const START_MENU_ALLOWED: u32 = 0x0119_f348;
-const START_MENU_CLOSE: u32 = 0x007c_e7a0;
 const START_MENU_CREATE: u32 = 0x007c_b7d0;
 const START_MENU_SETTING: u32 = 0x011c_3ea4;
-const QUEUE_PENDING_00070EC00: u32 = 0x0070_ec00;
-const QUEUE_MENU_CREATE: u32 = 0x0070_9470;
-const DEBUG_TEXT_UPDATE: u32 = 0x00a0_df80;
 const MENU_LOOP_ABORT: u32 = 0x011d_8a85;
-const LIST_NEXT_ELEMENT: u32 = 0x0057_cbe0;
-const CHECK_MENU_BUTTON: u32 = 0x0071_7a40;
-const CLEAR_MENU_BUTTON: u32 = 0x0071_7de0;
-const TUTORIAL_MANAGER_UPDATE: u32 = 0x0071_82e0;
-const GET_MENUS_ROOT: u32 = 0x0058_6150;
-const LEVEL_UP_MENU_CREATE: u32 = 0x0078_4c80;
 const CURSOR_STRING_PENDING: u32 = 0x011d_8904;
 const LEVEL_UP_MENU_PENDING: u32 = 0x011d_8905;
-const PLAYER_CAST_EAT_DRINK_ITEMS: u32 = 0x0095_d090;
-const PLAYER_CAST_QUEUED_ENCHANTMENTS: u32 = 0x0095_ec40;
-// `UpdatePipboy`.
-const CONTAINER_MENU_CLOSE: u32 = 0x0075_b750;
-const RENDERED_MENU_CLOSE: u32 = 0x007f_fd50;
-const ACTOR_GET_ANIM_ACTION: u32 = 0x008a_7570;
-const PLAYER_GET_ANIMATION: u32 = 0x0095_0a60;
-const ANIMATION_CLEAR_GROUP: u32 = 0x0049_6080;
-const PLAYER_FORCE_TEMP_1ST_PERSON: u32 = 0x0095_0460;
-const ANIMATION_PLAY_GROUP: u32 = 0x0049_4740;
-const GET_PIPBOY_STATIC: u32 = 0x0070_5990;
-const PIPBOY_FADE_LIGHT_EFFECT: u32 = 0x007f_a7a0;
 const PIPBOY_ACCESS_UP_SOUND: u32 = 0x0106_f0c4;
 const IMAGE_SPACE_GET_HIT: u32 = 0x005d_2860;
-const IMAGE_SPACE_STOP: u32 = 0x0052_9c90;
-const PLAYER_STATE_00962590: u32 = 0x0096_2590;
-const INTERFACE_SHOW_MENUS: u32 = 0x0070_3500;
-const ANIMATION_GET_SEQUENCE: u32 = 0x0049_1040;
-const MAP_MENU_NEEDS_TIDY: u32 = 0x007a_1750;
-const MAP_MENU_TIDY: u32 = 0x0079_ffb0;
-const PLAYER_IS_PIPBOY_ACTIVE: u32 = 0x0096_7ae0;
-const ANIMATION_GROUP_ID: u32 = 0x0043_01b0;
-const MAP_MENU_CLEAR_MAP_MEMORY: u32 = 0x007a_1490;
-const RELOAD_DYNAMIC_IDLE_ON_1ST_PERSON: u32 = 0x0092_1250;
-const ACTOR_IS_WEAPON_DRAWN: u32 = 0x008a_16d0;
-const WEAPON_TYPE_INDEX: u32 = 0x0044_6390;
 const WEAPON_TABLE: u32 = 0x0118_a838;
-const CLEAR_GUN_WOBBLE: u32 = 0x008d_6a80;
-const ANIMATION_NODE: u32 = 0x0055_85e0;
-const SEQUENCE_END_TIME: u32 = 0x0063_9aa0;
-const ANIMATION_ZERO_GLOBAL_TRANSFORM: u32 = 0x0048_f7f0;
-const ANIM_GROUP_GET_TIME: u32 = 0x005f_3780;
-const ANIMATION_UPDATE: u32 = 0x0049_1180;
-const ANIMATION_UPDATE_BIP_ONLY: u32 = 0x0049_bca0;
-const ANIMATION_UPDATE_SCENE_GRAPH_NO_CONTROLLER: u32 = 0x0049_3bd0;
 const IDLE_MANAGER_BUSY: u32 = 0x011c_ab24;
 const LOG_WARNING: u32 = 0x005b_5e40;
 const MISSING_DYNAMIC_IDLE_MESSAGE: u32 = 0x0106_f078;
-const PIPBOY_MANAGER_UPDATE: u32 = 0x007f_8a80;
-const ENTER_RENDERED_MENU: u32 = 0x0071_81d0;
-const PLAYER_QUERY_005737E0: u32 = 0x0057_37e0;
-const PLAYER_QUERY_004EAF60: u32 = 0x004e_af60;
-const PLAYER_QUERY_0093A740: u32 = 0x0093_a740;
-const PLAYER_QUERY_005721E0: u32 = 0x0057_21e0;
 const HOT_KEYS_OWNER: u32 = 0x011d_96c0;
-const TILE_IS_ACCEPTING_EVENTS: u32 = 0x0071_6910;
 const PLAYER_BUSY_FLAG: u32 = 0x011e_0780;
-const WEAPON_STATE_FLOAT: u32 = 0x008d_1cf0;
 const FLAGS_OWNER_8804: u32 = 0x011d_8804;
-const FLAGS_QUERY_00701450: u32 = 0x0070_1450;
 // `GetTopGamepadButton` and `DoGamepadEvent`.
 const REPEAT_DELAY_HOLDER_FAST: u32 = 0x011d_8aa4;
 const REPEAT_DELAY_HOLDER_FIRST: u32 = 0x011d_8b38;
-const DO_GAMEPAD: u32 = 0x0071_7f80;
-const KEY_REPEAT_00705B10: u32 = 0x0070_5b10;
-const LIST_PREVIOUS_ELEMENT: u32 = 0x0068_3520;
-const SCAN_FOR_MAX_FOCUS: u32 = 0x0071_60f0;
-const SET_CURRENT_FOCUS_TARGET: u32 = 0x0071_5860;
-const TILE_GET_FIRST_REF_COPY: u32 = 0x00a0_3f70;
-const LIST_PUSH_FRONT_005AE3D0: u32 = 0x005a_e3d0;
-const LIST_CONTAINS: u32 = 0x005f_65d0;
-// `00710880`.
-const NI_PICK_CONSTRUCT: u32 = 0x00e9_8f20;
-const NI_PICK_DESTRUCT: u32 = 0x00e9_8fa0;
-const NI_PICK_SET_FLAG: u32 = 0x0045_8b30;
 const PICK_ROOT_OWNER: u32 = 0x011d_ea10;
-const NI_PICK_SET_ROOT: u32 = 0x0070_5fc0;
-const NI_PICK_SET_MODE: u32 = 0x006e_cd40;
-const GET_SCENE_GRAPH: u32 = 0x0045_c670;
-const SCENE_GRAPH_SET_CAMERA_FOV: u32 = 0x00c5_2020;
-const SCENE_GRAPH_GET_CAMERA: u32 = 0x0066_29f0;
-const CAMERA_BUILD_PICK_RAY: u32 = 0x00a7_1080;
-const NI_PICK_PICK_OBJECTS: u32 = 0x00e9_8e20;
-const NI_PICK_GET_RESULTS: u32 = 0x0050_0940;
-const RESULTS_COUNT: u32 = 0x0044_edb0;
-const RESULTS_GET: u32 = 0x0096_8670;
-const RESULT_OBJECT: u32 = 0x0045_8b50;
-const FIND_REFERENCE_FOR_3D: u32 = 0x0056_f930;
-const LIST_ADD: u32 = 0x0090_5820;
-// `DisplayCurrentPickRef`.
-const GET_SETTING_VALUE: u32 = 0x0043_d4d0;
 const DEBUG_TEXT_TOP_SETTING: u32 = 0x011d_ebac;
 const FONT_LEVEL_SETTING: u32 = 0x011f_33c8;
-const FONT_MANAGER_GET: u32 = 0x005b_d5b0;
-const FONT_MANAGER_GET_FONT: u32 = 0x005b_d5c0;
-const FONT_HEIGHT: u32 = 0x005b_d580;
-const SET_PICK_REF_DISPLAY: u32 = 0x0071_4d70;
-const REFR_NAME: u32 = 0x0055_d520;
 const FORMAT_INTO_STRING: u32 = 0x0040_6f60;
 const FORMAT_NAME_AND_ID: u32 = 0x0103_a1c8;
 const DEBUG_TEXT_X: u32 = 0x0103_a1c4;
-const DEBUG_TEXT_INSTANCE: u32 = 0x00a0_d9e0;
-const DEBUG_TEXT_PRINT: u32 = 0x00a0_f8b0;
 const EMPTY_TEXT: u32 = 0x0101_1584;
 const DEBUG_TEXT_BOTTOM: u32 = 0x011d_8c78;
-const STRING_CONSTRUCT: u32 = 0x0040_37b0;
-const STRING_DESTROY: u32 = 0x0040_37d0;
-const REFR_EXTRA_DATA_LIST: u32 = 0x005d_43c0;
-const EXTRA_GET_SCRIPT: u32 = 0x0041_8800;
 const SCRIPT_NAME_FORMAT: u32 = 0x0106_f274;
 const FURNITURE_FORMAT: u32 = 0x0106_f254;
-const REFR_GET_OWNER: u32 = 0x0056_7790;
 const OWNER_FORMAT: u32 = 0x0106_f23c;
-const EXTRA_GET_COUNT: u32 = 0x0041_8770;
 const COUNT_FORMAT: u32 = 0x0106_f230;
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const FROM_TYPE: u32 = 0x0118_41cc;
 const ACTOR_TYPE: u32 = 0x0118_46d4;
 const ACTOR_PACKAGE_FORMAT: u32 = 0x0106_f208;
 const ACTOR_FURNITURE_FORMAT: u32 = 0x0106_f1e8;
-const REFR_IS_FURNITURE: u32 = 0x0056_8680;
-const REFR_GET_ROTATION: u32 = 0x0043_0830;
 const RADIANS_TO_DEGREES: u32 = 0x0102_f248;
 const HEADING_FORMAT: u32 = 0x0106_f1d4;
-const MARKER_CONSTRUCT: u32 = 0x0050_9890;
-const REFR_GET_MARKER_AT_INDEX: u32 = 0x0056_8500;
-const MARKER_KIND: u32 = 0x0050_94b0;
 const FURNITURE_GET_MARKER_ENABLED: u32 = 0x0050_9450;
-const FURNITURE_IS_SIT_MARKER: u32 = 0x0050_9510;
 const SIT_TEXT: u32 = 0x0106_4acc;
 const SLEEP_TEXT: u32 = 0x0106_37d4;
 const DISABLED_MARKER_FORMAT: u32 = 0x0106_f178;
-const REFR_GET_SCALE: u32 = 0x0056_7400;
-const FURNITURE_GET_MARKER_TARGET_OFFSET: u32 = 0x0050_9920;
-const REFR_GET_MARKER_USED: u32 = 0x0056_7f80;
 const USED_TEXT: u32 = 0x0106_f1cc;
 const UNUSED_TEXT: u32 = 0x0106_f1c4;
-const FURNITURE_GET_MARKER_ANGLE: u32 = 0x0050_99c0;
 const MARKER_FORMAT: u32 = 0x0106_f190;
-const REFR_GET_LOCK: u32 = 0x0056_9160;
-const LOCK_IS_LOCKED: u32 = 0x0050_21a0;
 const LOCKED_TEXT: u32 = 0x0106_0314;
 const UNLOCKED_TEXT: u32 = 0x0106_f16c;
-const LOCK_GET_LEVEL: u32 = 0x0043_09e0;
 const LOCK_LEVEL_TABLE: u32 = 0x0118_4a98;
 const LOCK_FORMAT: u32 = 0x0106_f15c;
-const MAP_MARKER_GET_LOCATION_NAME: u32 = 0x0040_8da0;
 const KEY_FORMAT: u32 = 0x0106_f150;
-const REFR_GET_TELEPORT_DATA: u32 = 0x0056_8e50;
-const DOOR_TELEPORT_GET_CELL: u32 = 0x0043_a2b0;
 const UNKNOWN_TEXT: u32 = 0x0106_f148;
 const PERSISTENT_TEXT: u32 = 0x0106_f13c;
-const EXTRA_IS_PERSISTENT: u32 = 0x0041_d460;
 const TELEPORT_FORMAT: u32 = 0x0106_f11c;
-const REFR_FLAGS: u32 = 0x0057_2d10;
-const STRING_COPY: u32 = 0x0040_6d30;
 const FLAGS_PREFIX: u32 = 0x0106_f10c;
-const STRING_APPEND: u32 = 0x0040_6d50;
 const FLAG_TEXT_1: u32 = 0x0106_f100;
 const FLAG_TEXT_2: u32 = 0x0106_f0f4;
 const FLAG_TEXT_4: u32 = 0x0106_f0ec;
 const FLAG_TEXT_8: u32 = 0x0106_f0d8;
-const TRIM_TEXT: u32 = 0x0046_4f30;
-// `007118d0`.
-const CONTROLS_FLAG_00711E00: u32 = 0x0071_1e00;
 const STICK_SCALE_HOLDER: u32 = 0x011d_8c5c;
-const MOUSE_SETTING_00711DA0: u32 = 0x0071_1da0;
-const MOUSE_SETTING_00711D80: u32 = 0x0071_1d80;
-const MOUSE_LEVEL_00711D60: u32 = 0x0071_1d60;
-const MOUSE_SETTING_00711DC0: u32 = 0x0071_1dc0;
-const MOUSE_SETTING_00711DE0: u32 = 0x0071_1de0;
-const NODE_TRANSLATION: u32 = 0x0043_c490;
 const EDGE_RIGHT: u32 = 0x0071_1e40;
 const EDGE_LEFT: u32 = 0x0071_1e20;
 const EDGE_TOP: u32 = 0x0071_1e80;
 const EDGE_BOTTOM: u32 = 0x0071_1e60;
 const CURSOR_TILT_SCALE: u32 = 0x0106_f290;
-const NODE_SET_TRANSLATE_VECTOR: u32 = 0x0044_0460;
-const FLOAT_MIN: u32 = 0x0040_ebd0;
-const FLOAT_MAX: u32 = 0x0040_4010;
-const ABS: u32 = 0x00ec_7d40;
 const MOUSE_LEVEL_DIVISOR: u32 = 0x0102_fc70;
 const CURSOR_HORIZONTAL_SCALE: u32 = 0x0106_e960;
 const CURSOR_VERTICAL_SCALE: u32 = 0x0106_e7f8;
 const ONE_DOUBLE: u32 = 0x0101_2070;
-
-// Callees and data of `00712450` .. `00714c20`.
-/// `Tile::GetTileFromNode(node)` (Xbox PDB, `cdecl`): the tile a scene
-/// graph node belongs to, or null.
-const TILE_FROM_NODE: u32 = 0x00a0_1630;
-/// The word at `+0x18` of a scene graph object: its parent.
-const NODE_PARENT: u32 = 0x0096_11e0;
-/// `cdecl(float) -> ST0`: a float wrapper of a CRT function (`00408860`
-/// calls `00ec6cde` on a `double`); the fade code compares its result with
-/// `1.0` and `0.0001`.
-const FLOAT_WRAPPER_00408840: u32 = 0x0040_8840;
-/// `NiAVObject::GetProperty(this, type)` (Xbox PDB).
-const NODE_GET_PROPERTY: u32 = 0x00a5_9d30;
-/// Returns the constant 3: the property type the fade and pick code ask
-/// for.
-const PROPERTY_TYPE_THREE: u32 = 0x0043_8220;
-/// `(property, float)`: stores the faded value in the property.
-const PROPERTY_SET_FADE: u32 = 0x0082_1600;
-/// The number of children of a node, and the child at an index
-/// (`(node, index)`).
-const NODE_CHILD_COUNT: u32 = 0x0043_b480;
-const NODE_CHILD_AT: u32 = 0x0043_b4a0;
-/// `(node, index)`: the pointer held in the node's child array at `index`,
-/// or null past the end.
-const NODE_CHILD_POINTER: u32 = 0x0045_bc00;
 /// `9000.0` (`double`): the fade value of a tile whose children are not
 /// faded; `0.0001` (`double` of a `float`): the smallest fade that is not
 /// zero.
 const FADE_STOP_VALUE: u32 = 0x0106_f298;
 const FADE_MINIMUM: u32 = 0x0103_2980;
-/// The word at `+0x84` of the manager: `pCursorRoot`.
-const CURSOR_ROOT_GETTER: u32 = 0x004f_d3c0;
-/// `NiPick` byte setter `(pick, value)`: stores a byte at `+0x10`.
-const NI_PICK_SET_BYTE_10: u32 = 0x0063_2d20;
-/// `00408d60(holder)`: a pointer to the byte a setting holder keeps (the
-/// address of a static zero when `holder` is null).
-const SETTING_BYTE: u32 = 0x0040_8d60;
 /// The setting holders the interface code reads.
 const SETTING_HOLDER_011DB2CC: u32 = 0x011d_b2cc;
 const SETTING_HOLDER_011D8BA0: u32 = 0x011d_8ba0;
@@ -862,46 +479,9 @@ const SETTING_HOLDER_011D8AB0: u32 = 0x011d_8ab0;
 /// default).
 const VIEWPORT_RECT_ENABLED: u32 = 0x011f_9426;
 const VIEWPORT_RECT: u32 = 0x011a_d840;
-/// `NiRect<float>` constructor `(rect, left, right, top, bottom)`, returns
-/// the rectangle.
-const RECT_CONSTRUCT: u32 = 0x0041_4430;
-/// `InterfaceManager::IsInPipboyMenu` (Xbox PDB) and
-/// `InterfaceManager::IsCurrentRenderedMenuTopmost` (Xbox PDB).
-const IS_IN_PIPBOY_MENU: u32 = 0x0071_78a0;
-const IS_CURRENT_RENDERED_MENU_TOPMOST: u32 = 0x0071_7990;
-/// `Interface::GetRealScreenWidth` (Xbox PDB, `ST0`), and the `float`
-/// constant `00706e80` returns in `ST0`.
-const REAL_SCREEN_WIDTH: u32 = 0x0070_6e40;
-const SCREEN_WIDTH_CONSTANT: u32 = 0x0070_6e80;
-/// The address `+0x9c` of a property (a rectangle of four `int`s).
-const PROPERTY_RECT: u32 = 0x0050_d100;
-/// Called on a node with no arguments (works on the node's array at
-/// `+0x9c`); the result is not used.
-const NODE_SIBLING_UPDATE: u32 = 0x004a_dd70;
-/// The 16-bit word at `+0x18` of the pick result object.
-const PICK_RESULT_HIT_WORD: u32 = 0x0047_d3d0;
-/// `(node) -> bool`: calls `00456630(node, 1)`.
-const NODE_FLAG_TEST_00456610: u32 = 0x0045_6610;
 /// `112.0` (`double`): the value of the tile trait `0xfaa` of the menu tile
 /// that makes the pick position scale by the manager's `+0x4d0`.
 const PICK_SCALED_TILE_VALUE: u32 = 0x0106_ebd0;
-
-// `CreateSceneGraph`.
-/// Identity function (returns its first argument), called with `(name, 0)`.
-const PASS_THROUGH: u32 = 0x0046_4f30;
-/// `SceneGraph::SceneGraph(this, name, 0, 0)` (Xbox PDB).
-const SCENE_GRAPH_CONSTRUCT: u32 = 0x0087_8610;
-/// The renderer singleton (the word at `011f4748`).
-const RENDERER_GET: u32 = 0x0043_c4b0;
-/// `(camera, &matrix)`: sets the camera rotation from a 3x3 matrix.
-const CAMERA_SET_ROTATION: u32 = 0x0043_fa80;
-/// Width and height of the renderer (`ECX` is the renderer).
-const RENDERER_WIDTH: u32 = 0x004d_ee10;
-const RENDERER_HEIGHT: u32 = 0x004d_ee70;
-/// `NiFrustum::NiFrustum(this, ortho)` (Xbox PDB) and
-/// `NiCamera::SetViewFrustum(camera, &frustum)` (Xbox PDB).
-const FRUSTUM_CONSTRUCT: u32 = 0x00a7_1b70;
-const CAMERA_SET_FRUSTUM: u32 = 0x00a6_faf0;
 /// The `FaderManager` object (the word at `011d8804`) and
 /// `FaderManager::AddRoot(manager, graph, distance, flag)` (Xbox PDB).
 const FADER_MANAGER: u32 = 0x011d_8804;
@@ -918,66 +498,11 @@ const FOV_3D: u32 = 0x0104_ef40;
 /// `"InterfaceManager: Main Root"` and `"InterfaceManager: Cursor Root"`.
 const MAIN_ROOT_NAME: u32 = 0x0106_f2c0;
 const CURSOR_ROOT_NAME: u32 = 0x0106_f2a0;
-
-// The render pass (`007134d0`, `00713fb0`).
-/// `(process, word)` and `(process)`: push and pop of a culling
-/// process's stack of accumulators (`+0x90`, `+0xbc`, `+0x94`).
-const CULLING_PUSH: u32 = 0x00c4_f270;
-const CULLING_POP: u32 = 0x00c4_f2d0;
-/// The multithreaded rendering system (a constant address), its
-/// `SetThreadStage(stage, 0x17)` (Xbox PDB), the wait `(stage, 0x17)`
-/// and `AddAccumTask` (Xbox PDB, nine words).
-const RENDERING_SYSTEM: u32 = 0x004e_a970;
-const RENDERING_WAIT_STAGE: u32 = 0x00ba_3130;
-const RENDERING_SET_STAGE: u32 = 0x00ba_30f0;
-/// `BSCullingProcess::BSCullingProcess(this, word)` (Xbox PDB), its
-/// destructor, and the setter `(process, accumulator)`.
-const CULLING_PROCESS_CONSTRUCT: u32 = 0x004a_0eb0;
-const CULLING_PROCESS_DESTRUCT: u32 = 0x004a_0f60;
-const CULLING_SET_ACCUMULATOR: u32 = 0x004a_0fd0;
-/// `BSShaderUtil::AccumulateScene(camera, scene, process)` (Xbox PDB,
-/// `cdecl`) and the finishing `cdecl(camera, accumulator, 0)`.
-const ACCUMULATE_SCENE: u32 = 0x00b6_bee0;
-const ACCUMULATE_FINISH: u32 = 0x00b6_c0d0;
-/// `Interface::IsolateMenuElements(a, b)` (Xbox PDB, `cdecl`) and
-/// `Interface::RestoreMenuElements` (Xbox PDB, `cdecl`).
-const ISOLATE_MENU_ELEMENTS: u32 = 0x0070_2c80;
-const RESTORE_MENU_ELEMENTS: u32 = 0x0070_2dd0;
-/// `(manager) -> bool` of the interface unit.
-const MENU_PREDICATE_007079F0: u32 = 0x0070_79f0;
-/// `(renderer, camera)`.
-const RENDERER_SET_CAMERA: u32 = 0x004e_9bb0;
-const TILE_UPDATE_CHILDREN: u32 = 0x00a0_4620;
-/// The device getter (`ECX` is the renderer; the device is a COM object,
-/// so its methods get the device again as their first word) and the
-/// renderer's state object getter.
-const DEVICE_GET: u32 = 0x004d_c020;
-const RENDERER_STATE_OBJECT: u32 = 0x004e_caf0;
-/// `cdecl()` and `cdecl(7, 0)` of the renderer state code.
-const RENDER_PASS_RESET: u32 = 0x00b6_b730;
-const RENDER_PASS_SET_MODE: u32 = 0x00b6_b890;
-/// `byte` getters of the renderer: is the pass active, is the clear
-/// enabled.
-const RENDER_PASS_ACTIVE: u32 = 0x004e_9510;
-const RENDER_CLEAR_ENABLED: u32 = 0x004d_e080;
 /// The clear colour object passed to the renderer's slot `0xac`.
 const CLEAR_COLOR: u32 = 0x011a_9bd0;
 /// `float`s of the two clear rectangles.
 const CLEAR_RECT_ONE_TOP: u32 = 0x0102_6994;
 const CLEAR_RECT_TWO_LEFT: u32 = 0x0103_40a4;
-/// `(scene) -> object`: the object `DialoguePackage::GetTargetOfConversation`
-/// (Xbox PDB name by identical-code folding) returns, here the source of
-/// the culling process's word.
-const CULLING_SOURCE_GET: u32 = 0x008d_80e0;
-/// `() -> object`: the word at `011f5b04` (`WORKER_OBJECT`), and an
-/// unnamed `cdecl()` that works on that object's queues; the render pass
-/// calls it when the object's byte at `+0x1b0` is set.
-const WORKER_GET: u32 = 0x0068_3a60;
-const WORKER_FLUSH: u32 = 0x00a8_1a80;
-const RENDER_STATE_004ECED0: u32 = 0x004e_ced0;
-const RENDER_STATE_004ECB40: u32 = 0x004e_cb40;
-const RENDER_STATE_004EB510: u32 = 0x004e_b510;
-const RENDER_STATE_00714C40: u32 = 0x0071_4c40;
 
 // Typed from 00709fd0
 /// `InterfaceManager::Initialize`.
@@ -10821,24 +10346,12 @@ fn render_menus_in(e: &mut Engine, this: Ptr<InterfaceManager>) {
         });
     });
 }
-/// `Interface::CloseLoadingMenu` (Xbox PDB, `cdecl`) and
-/// `Interface::HideMenus` (Xbox PDB, `cdecl`).
-const CLOSE_LOADING_MENU: u32 = 0x0070_5e30;
-const HIDE_MENUS: u32 = 0x0070_3610;
 /// The class number of the loading menu.
 const LOADING_MENU_CLASS: u32 = 0x3ef;
 /// The class number of the console in the menu stack.
 const CONSOLE_STACK_ENTRY: u32 = 3;
-/// `() -> object`: the word at `011f91ac`, the object the menu stack tells
-/// when its first or second entry is set, and `(object, byte)`, the call
-/// that tells it.
-const STACK_NOTIFY_OWNER_GET: u32 = 0x004e_3270;
-const STACK_NOTIFY: u32 = 0x0071_23a0;
 /// The text `AddToEnterStack` logs when the stack is full.
 const STACK_FULL_MESSAGE: u32 = 0x0106_f2f0;
-/// The renderer's width and height getters (`int` in `EAX`).
-const RENDER_TARGET_WIDTH: u32 = 0x004d_c1f0;
-const RENDER_TARGET_HEIGHT: u32 = 0x004d_c200;
 /// `1280.0` and `960.0` as `float`s, the same as `double`s: the base
 /// resolution of the interface.
 const BASE_WIDTH_FLOAT: u32 = 0x0106_ec38;
@@ -10853,27 +10366,10 @@ const CURSOR_X_OFFSET: u32 = 0x0102_1928;
 /// and the guard byte word that tells whether its constructor has run.
 const LAST_CURSOR_POINT: u32 = 0x011d_8c7c;
 const LAST_CURSOR_POINT_GUARD: u32 = 0x011d_8c88;
-/// Whether two points differ (`!(a == b)`, `004390c0` underneath):
-/// `(point, other) -> bool`.
-const POINT_NOT_EQUAL: u32 = 0x0043_9090;
-/// The byte at `+0xc` of the manager (`cMenuMode`), read through a getter.
-const MENU_MODE_BYTE_GETTER: u32 = 0x0042_4940;
-/// `Tile::GetValue`-style lookup that returns the entry of a trait (or 0);
-/// the entry's `float` at `+8` is read through `00488d50`.
-const TILE_GET_TRAIT_ENTRY: u32 = 0x00a0_0f30;
-const TRAIT_ENTRY_VALUE: u32 = 0x0048_8d50;
 /// The second repeat delay holder (`REPEAT_DELAY_HOLDER_FIRST` is the first).
 const REPEAT_DELAY_HOLDER_NEXT: u32 = 0x011d_8b88;
 /// The string (`01020770`) the shown copy of an empty text falls back to.
 const DISPLAY_FALLBACK_STRING: u32 = 0x0102_0770;
-/// `BSStringT::GetLength` (the length, computed when not cached), `strcpy`
-/// (`cdecl(dest, source)`) and `BSStringT::Set` (`(this, text)`).
-const STRING_LENGTH: u32 = 0x0040_48e0;
-const TEXT_COPY: u32 = 0x0040_46f0;
-const STRING_SET: u32 = 0x0043_8390;
-/// `(text_entry, text) -> bool`: whether the edited text may grow to that
-/// text (`fn_00717230`, in another part of this unit).
-const TEXT_ENTRY_ACCEPTS_TEXT: u32 = 0x0071_7230;
 
 /// The word `index` of the menu stack (`iEnterStack`, ten words).
 fn enter_stack_word(e: &Engine, this: Ptr<InterfaceManager>, index: u32) -> u32 {

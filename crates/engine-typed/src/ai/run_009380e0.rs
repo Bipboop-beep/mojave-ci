@@ -1,11 +1,6 @@
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-/// `0043b480` (unnamed in the engine map): `thiscall`; the number of children of a container.
-const CONTAINER_COUNT: u32 = 0x0043_b480;
-/// `0043b4a0` (unnamed in the engine map): `thiscall`, `RET 4`; the child at an index.
-const CONTAINER_ITEM: u32 = 0x0043_b4a0;
 /// The virtual slot (byte offset) that answers the object's container, or null.
 const SLOT_CONTAINER: u32 = 0x0c;
 

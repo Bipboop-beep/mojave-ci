@@ -50,8 +50,6 @@ const STREAM_OUTPUT: u32 = 0x250;
 /// `NiGetViewerString` (`00a7d330`) and its count overload (`00a7d510`), the viewer-string
 /// array's `SetSize` (`0096ad30`) and `SetAt` (`0096ae90`), and `"m_uiNumKeys"`.
 const NI_GET_VIEWER_STRING_COUNT: u32 = 0x00a7_d510;
-const STRINGS_SET_SIZE: u32 = 0x0096_ad30;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 const NUM_KEYS_NAME_TEXT: u32 = 0x0109_7164;
 
 /// The function of a per-key-type table for `key_type`.

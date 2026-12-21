@@ -45,8 +45,6 @@ const BOOL_DATA_GET_SEQUENCE_DATA: u32 = 0x00a5_3910;
 /// overloads; the viewer-string array's grow (`0096ad30`) and store (`0096ae90`).
 const NI_GET_VIEWER_STRING_BOOL: u32 = 0x00a7_d410;
 const NI_GET_VIEWER_STRING_POINTER: u32 = 0x00a7_d5a0;
-const STRINGS_GROW: u32 = 0x0096_ad30;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// The vtable slot that deletes a released object, and the data's `IsEqual` and
 /// `RegisterStreamables` slots.
 const DELETE_SLOT: u32 = 4;

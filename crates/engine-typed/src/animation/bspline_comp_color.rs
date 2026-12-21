@@ -28,10 +28,6 @@ const RTTI: u32 = 0x011f_4024;
 const VTABLE: u32 = 0x0109_9c34;
 const OBJECT_SIZE: u32 = 0x3c;
 const DEFAULT_SCALAR: u32 = 0x0109_9c2c;
-/// `NiGetViewerString` (`00a7d330`); the viewer-string array's grow (`0096ad30`) and store
-/// (`0096ae90`).
-const STRINGS_GROW: u32 = 0x0096_ad30;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// The interpolator's fields.
 const LAST_TIME: u32 = 0x8;
 const START_TIME: u32 = 0xc;

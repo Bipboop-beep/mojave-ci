@@ -4,8 +4,6 @@ use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 /// The double 0.0 the armour values are compared with (`.rdata`).
 const ZERO_DOUBLE: u32 = 0x0101_2060;
-/// `0087d880` (`thiscall`, no stack words, no engine-map name): the base value (`ST0`).
-const BASE_VALUE: u32 = 0x0087_d880;
 /// The object at `this` +0xA4 with its own vtable (by its use, the actor-value interface);
 /// its slots +0xC, +0x10, +0x14 and +0x18 take an index and answer `ST0`.
 const VALUES: u32 = 0xa4;

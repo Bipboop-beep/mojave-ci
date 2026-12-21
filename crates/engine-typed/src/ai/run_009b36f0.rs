@@ -101,9 +101,6 @@ const SETTING_LIMIT_B: u32 = 0x011c_f534;
 /// `0084e3a0` (unnamed): `thiscall`; a word.
 /// The object (`0x011c3f2c`) whose `00469860` (`thiscall`, `RET 4`) is asked.
 const DATA_HANDLER: u32 = 0x011c_3f2c;
-/// `TESObjectREFR::SetLocationOnReference` (`00575830`, Xbox PDB): `thiscall`, one word
-/// (`RET 4`).
-const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
 /// The player character pointer (`0x011dea3c`).
 const PLAYER: u32 = 0x011d_ea3c;
 /// The array (`0x011f2250`) whose count (`0044ddc0`) is compared with 4.
@@ -129,14 +126,6 @@ const POINT_SUBTRACT: u32 = 0x0043_9ef0;
 /// `-1.0` (`float`, `0x01012054`) and `2.0` (`float`, `0x010162c0`).
 const MINUS_ONE: u32 = 0x0101_2054;
 const TWO_FLOAT: u32 = 0x0101_62c0;
-/// `00525340` (unnamed, `tesobjectweap`): `cdecl`, one word; normalizes the point.
-/// `00621a90` (unnamed) then `00460140` (`thiscall`, returns `this + 0x10`).
-
-/// `004a3c20` (unnamed): constructs the ray-cast input local (`ECX` only).
-const RAY_CONSTRUCT: u32 = 0x004a_3c20;
-/// `004a0c90` (unnamed, `bgsdecalmanager`): `thiscall`, one float (`RET 4`); makes
-/// a rotation matrix.
-const MATRIX_ROTATION: u32 = 0x004a_0c90;
 /// `NiMatrix3::MakeXRotation` (`00524ac0`, Xbox PDB): `thiscall`, one float (`RET 4`).
 /// `NiMatrix3::operator*` (`0043f8d0`, engine map `NiMatrix3::operatorP`): `thiscall`,
 /// two words (`RET 8`).
@@ -144,9 +133,6 @@ const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
 /// `0070c440` (unnamed): `thiscall`, one word (`RET 4`); the controller's filter word
 /// (returns its address).
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
-/// `004a3f70`, `004a3da0`, `007f68a0`, `004a3fb0` (unnamed): `thiscall`, one word each
-/// (`RET 4`); set the ray's filter, start, end and collector.
-const RAY_SET_START: u32 = 0x004a_3da0;
 /// `009c0d80` (unnamed, `projectile`): `cdecl`, six words; a word.
 const RAY_HIT_TEST: u32 = 0x009c_0d80;
 /// The float `FLT_MAX` (`0x01016970`).

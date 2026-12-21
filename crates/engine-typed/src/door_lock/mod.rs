@@ -55,8 +55,6 @@ const GET_FACTION_RANK: u32 = 0x0047_d680;
 /// The value of a `TESGlobal` (`00526ac0`) and the `double` it is compared with (`01012060`,
 /// 0.0).
 const ZERO: u32 = 0x0101_2060;
-/// `InventoryChanges::ContainerHasObjects` (`004cffe0`, six words).
-const CONTAINER_HAS_OBJECTS: u32 = 0x004c_ffe0;
 /// The form `CanActorUnlockDoorLock` looks for in the inventory when the key is missing
 /// (`011ca268`).
 const UNLOCK_ITEM: u32 = 0x011c_a268;

@@ -22,56 +22,10 @@ layout! {
 
 /// `TutorialMenu::pMe` (Xbox PDB static): the menu singleton.
 const TUTORIAL_MENU: u32 = 0x011d_b088;
-/// Sets a float trait from an integer: `FILD`, then `00a012d0` with the
-/// flag set. Arguments: tile, trait id, integer.
-const SET_TRAIT_FROM_INT: u32 = 0x0070_0320;
-/// Sets a float trait (tile, trait id, float, flag).
-const SET_FLOAT_TRAIT: u32 = 0x00a0_12d0;
-/// Sets a string trait (tile, trait id, string, flag).
-const SET_STRING_TRAIT: u32 = 0x00a0_1350;
-/// The float of a trait, in `ST0` (tile, trait id).
-const GET_FLOAT_TRAIT: u32 = 0x00a0_11b0;
-/// `Tile::GetMaximumDepth` (engine map), the float in `ST0`.
-const GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
-/// `Menu::SetMenuTile` (engine map): the `TileMenu *` and a flag.
-const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
-/// `Menu::PrepForVisibility` (engine map), one flag argument.
-const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
-/// The getter of the word at `011d8a80` (the interface singleton).
-const INTERFACE_SINGLETON: u32 = 0x004b_7210;
-/// Reads the word at +0x9c of the interface singleton (the tile reader).
-const TILE_READER: u32 = 0x0058_6150;
-/// `Tile::ReadFile` (engine map): reader, path; returns the tile root.
-const TILE_READ_FILE: u32 = 0x00a0_1b00;
-/// `Tile::GetMenu` (engine map).
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
-/// `Tile::GetMenuByClass` (engine map), cdecl, one class id.
-const TILE_GET_MENU_BY_CLASS: u32 = 0x00a0_9030;
-/// Returns the constant 0x423, the class id of this menu: `Create` looks
-/// the menu up by it and compares it with the new menu's `GetClass` slot.
-const MENU_CLASS: u32 = 0x007c_c6d0;
-/// Whether the gamepad interface is in use (a byte flag and a further
-/// check, `004b71d0`).
-const GAMEPAD_IN_USE: u32 = 0x004b_71d0;
-/// The form with the given id (cdecl, one id), or null.
-const LOOKUP_FORM: u32 = 0x0048_39c0;
-/// The embedded list of a form list (`this + 0x18`).
-const FORM_LIST_OF: u32 = 0x0050_0940;
-/// An empty member function (`RET`).
-const EMPTY_MEMBER: u32 = 0x0048_3710;
-/// Returns the word at +4 of the object at its `this`, 0 for a null object
-/// (the value of a game setting in the calls below).
-const SETTING_VALUE: u32 = 0x0040_3df0;
-/// Constructs an 8-byte `BSStringT<char>` in place.
-const STRING_CONSTRUCT: u32 = 0x0040_37b0;
-/// Destroys an 8-byte `BSStringT<char>`.
-const STRING_DESTROY: u32 = 0x0040_37d0;
 /// `sprintf` into a `BSStringT` (string, format, arguments...), cdecl.
 const STRING_FORMAT: u32 = 0x0040_6f60;
 /// Prints a message (level, format, arguments...), cdecl.
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
-/// `__RTDynamicCast`.
-const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 
 /// The doubles 6006.0 and 102.0 the tile root's trait `0xfa7` is compared with.
 const KIND_ONE_DOUBLE: u32 = 0x0107_04f0;

@@ -56,8 +56,6 @@ const LOCALS_CHANGED_FLAG: u32 = 0x8000_0000;
 const ACTIVATING_CHANGED_FLAG: u32 = 0x0400_0000;
 /// The frame timer whose float at +0xc is the frame time (`0084d030`, the scripts family's).
 const FRAME_TIMER: u32 = 0x011f_6394;
-/// `TESObjectREFR::Activate` (`thiscall(reference, activator, item, count, flag)`).
-const ACTIVATE: u32 = 0x0057_3170;
 /// The inventory's run: its lock, the scratch reference, the memory context's entry
 /// (`thiscall(scope, context 0x15, 1, the inventory unit's source name, line 0x264b)`) and exit,
 /// the scratch reference's cell, owner word, extra list and form setters, and the script object's

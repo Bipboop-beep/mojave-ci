@@ -4,24 +4,6 @@ use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 /// The player character pointer.
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
-/// `0087f9f0` (`thiscall` on the player): the player's level (`AX`).
-const PLAYER_LEVEL: u32 = 0x0087_f9f0;
-/// `GamePlayFormulas::GetRequiredExperiencePoints` (engine map), `cdecl`:
-/// level.
-const REQUIRED_EXPERIENCE: u32 = 0x0064_8b50;
-
-/// `004181e0` (`thiscall`): the reference's base object.
-const GET_BASE_OBJECT: u32 = 0x0041_81e0;
-/// `0047dfe0` (`thiscall` on the base object's +0x30 component, one word:
-/// a level; no Xbox PDB name).
-const BASE_DATA_SET_LEVEL_0047DFE0: u32 = 0x0047_dfe0;
-/// `00464e10` (`thiscall` on the player; no Xbox PDB name): the object
-/// whose `00559450` word is the progression data.
-const PLAYER_PROGRESSION_00464E10: u32 = 0x0046_4e10;
-/// `StatsMenu::UpdatePlayerName` and `StatsMenu::UpdatePlayerTitle`
-/// (engine map; no stack words).
-const UPDATE_PLAYER_NAME: u32 = 0x007d_f4e0;
-const UPDATE_PLAYER_TITLE: u32 = 0x007d_f5d0;
 
 // Typed from 008d5300
 /// `CharacterProgression::ForceLevel`: nothing when `level` is the player's level.

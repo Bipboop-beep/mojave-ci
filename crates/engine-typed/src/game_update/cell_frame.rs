@@ -112,7 +112,6 @@ const SKY_HEADER_LINE: u32 = 0x118;
 /// (`00586340`, by address) and the terrain manager's flag (+0x28).
 const WORLD_PARENT: u32 = 0x70;
 const WORLD_TERRAIN_MANAGER: u32 = 0x3c;
-const WORLD_USES_PARENT: u32 = 0x0058_6340;
 const TERRAIN_FLAG: u32 = 0x28;
 /// The pending list `005524f0` appends to under its lock, and its add (by address).
 const PENDING_LOCK: u32 = 0x011c_a1a0;
@@ -745,7 +744,6 @@ const KIND_ANIMATED_FIRST: u32 = 0x2a;
 const KIND_ANIMATED_LAST: u32 = 0x2b;
 const KIND_WEAPON: u32 = 0x15;
 const KIND_DOOR: u32 = 0x1c;
-const DOOR_OPEN_CLOSE: u32 = 0x0047_ac70;
 const NAME_COMPARE: u32 = 0x0040_4dc0;
 /// The name "Unequip" (the pointer at `01197b5c`), the VATS object (its mode at +8, `0044ddc0`) and
 /// the reference VATS targets (`011f21cc`), the update's -1.0 (`01012054`).

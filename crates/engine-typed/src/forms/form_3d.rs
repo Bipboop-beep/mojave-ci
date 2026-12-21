@@ -1,19 +1,12 @@
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-/// `00453a70` `BSAudio::QInstance` (Xbox PDB name in the engine map).
-const BS_AUDIO_INSTANCE: u32 = 0x0045_3a70;
-/// `00ad8100` `BSAudio::Precache_ov3` (Xbox PDB name in the engine map;
-/// thiscall: name, flags, sound).
-const BS_AUDIO_PRECACHE: u32 = 0x00ad_8100;
 /// The RTTI record `NiObjectNET::GetController` is asked for.
 const CONTROLLER_RTTI: u32 = 0x011d_feac;
 /// The setting whose value (+4) the new controller gets (`00403e20` on it).
 const CONTROLLER_RATE_HOLDER: u32 = 0x011c_93c4;
 /// The callback `0040e500` receives (`00518f80`).
 const CONTROLLER_CALLBACK: u32 = 0x0051_8f80;
-/// `00448a80`: the word at `01202ddc` (the BSX extra data's name).
-const BSX_NAME: u32 = 0x0044_8a80;
 
 // Typed from 00519040
 /// Unnamed in the engine map: makes the object's 3D for `reference` and returns it.

@@ -126,7 +126,6 @@ const BLOCKED_TIME_LIMIT: u32 = 0x0101_ffa0;
 const CHECK_CLAMP_DAMAGE_MODIFIER: u32 = 0x0066_eea0;
 const GET_LOCATION_COORD: u32 = 0x0067_5de0;
 const PATROL_DATA_INIT: u32 = 0x009f_2ba0;
-const PATROL_SET_NEXT_REFERENCE: u32 = 0x009f_2ea0;
 const EXTRA_SET_PACKAGE_TARGET: u32 = 0x0041_cab0;
 const EXTRA_SCRIPT_LOCALS: u32 = 0x0041_8830;
 const SCRIPT_RUN: u32 = 0x005a_c1e0;
@@ -1945,9 +1944,6 @@ const TYPE_BOUND_OBJECT: u32 = 0x0118_3108;
 const TYPE_REFERENCE: u32 = 0x0118_41cc;
 const TYPE_NPC: u32 = 0x0118_3a1c;
 const TYPE_CREATURE: u32 = 0x0118_3a00;
-
-const NPC_INIT_DEFAULT_WORN: u32 = 0x0060_6540;
-const REFERENCE_MOVE_TO_NEW_SPACE: u32 = 0x0057_3800;
 const PACKAGE_LOCATION_WORLD_SPACE: u32 = 0x0067_5a50;
 const PACKAGE_LOCATION_CELL: u32 = 0x0067_5c20;
 
@@ -4573,14 +4569,6 @@ fn pursue_slot(e: &mut Engine, process: u32, actor: u32, words: [u32; 3]) {
         e.vcall(process, 0x29c, &args![actor, words[0], words[1], words[2]]);
     }
 }
-
-/// The player's follower tests (`00962720`, one stack word: the actor; its `AL`) and count
-/// (`00962620`), the followers' limit (the integer setting `011cdad0`, its value at +4 through
-/// `0043d4d0`), the package's follow flag (0x10000 of its flags, `008a6290`) and its clear
-/// (`00674f30(0)`) and `CheckforNewPackage` (the process's slot 0x24, `0090a1a0` on the low
-/// processes).
-const PLAYER_FOLLOWER_TEST: u32 = 0x0096_2720;
-const PLAYER_FOLLOWER_COUNT: u32 = 0x0096_2620;
 const FOLLOW_LIMIT_SETTING: u32 = 0x011c_dad0;
 const PACKAGE_FOLLOW_FLAG: u32 = 0x0001_0000;
 const PACKAGE_SET_FOLLOW_FLAG: u32 = 0x0067_4f30;
@@ -5449,7 +5437,6 @@ const ACTIVATE_DONE_FORM: u32 = 0x011c_a244;
 /// The wait the activate package's slot 0x13c gets (`float` 300.0) and `TESObjectREFR::Activate`
 /// (`00573170`, four stack words: the activator, a byte, the amount and the count; `RET 0x10`).
 const ACTIVATE_WAIT: u32 = 0x0101_3dc0;
-const REFERENCE_ACTIVATE: u32 = 0x0057_3170;
 /// The furniture form type.
 const FURNITURE_FORM_TYPE: u8 = 0x27;
 /// `pFactiontoAcquire` (+0x90), the acquire record's count (+0xc) and extra list (+0x14).
@@ -5461,7 +5448,6 @@ const CHANGES_INVENTORY_ITEM: u32 = 0x004d_0650;
 const BOOK_FORM_TYPE: u8 = 0x19;
 const LIGHT_FORM_TYPE: u8 = 0x1e;
 const VALUED_FORM_TYPE: u8 = 0x28;
-const REFERENCE_SET_LOCATION: u32 = 0x0057_5830;
 /// The door search radius and `FLT_MAX` as a `float` (the angle a placed actor gets), the door
 /// callbacks ([`lock_doors_callback`], [`unlock_doors_callback`]) and the calendar.
 const DOOR_SEARCH_RADIUS: u32 = 0x0103_0020;

@@ -547,7 +547,6 @@ const LOG_MESSAGE: u32 = 0x005b_5e40;
 /// The container item `CNTO` created and `COED` is waiting to extend
 /// (exe global `011cb7d8`).
 const CONTAINER_ITEM_BEING_LOADED: u32 = 0x011c_b7d8;
-const MODEL_LOAD_CHUNK: u32 = 0x0048_92d0;
 /// The `TESForm` virtual slots `Load` calls: `LoadObjectBound(file)`
 /// (`0xe0`) and the editor id setter (`0x134`, `const char *`).
 const VSLOT_LOAD_OBJECT_BOUND: u32 = 0xe0;
@@ -1883,8 +1882,6 @@ pub fn fn_00606540(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr, biped: Ptr, fo
 const OVERLOAD_TAG: u32 = 0x0065_e750;
 /// Returns its first argument (`0065fd70`).
 const RETURN_FIRST_ARGUMENT: u32 = 0x0065_fd70;
-/// `_Copy_backward(first, last, destinationEnd, ...)` (`0060c290`).
-const COPY_BACKWARD: u32 = 0x0060_c290;
 
 /// Runs `body` with `words` stored one after the other in game memory (the
 /// exe's wrappers take the address of their own arguments); `extra` more

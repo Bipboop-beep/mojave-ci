@@ -1,5 +1,5 @@
 use engine_core::prelude::*;
-use engine_core::types::BSSimpleArray;
+
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -52,14 +52,6 @@ layout! {
 const HIT_LOCATION: u32 = 0x38;
 /// `HitData::kHitDirection` (Xbox PDB), an `NiPoint3` at `+0x44`.
 const HIT_DIRECTION: u32 = 0x44;
-/// `00407e00` (unnamed in the engine map): `thiscall`, `RET 8`; sets (`value` non-zero) or
-/// clears the bits `mask` of `uiFlags`.
-const SET_FLAG: u32 = 0x0040_7e00;
-/// `0058cba0` (unnamed in the engine map): `thiscall`, `RET 4`; whether any bit of `mask` is set.
-const IS_FLAG_SET: u32 = 0x0058_cba0;
-/// `00403e20` (unnamed in the engine map, `effectitem.cpp`): on a game setting, the address of
-/// its value.
-const SETTING_VALUE: u32 = 0x0040_3e20;
 /// `BGSEntryPoint::HandleEntryPoint` (`005e58f0`, `cdecl`, five words here).
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
 /// The default weapon (the unarmed weapon form) at `011ca278`.
@@ -74,8 +66,6 @@ const ONE_01012070: u32 = 0x0101_2070;
 const TEN_01020758: u32 = 0x0102_0758;
 /// `0.05` (`double`, the `float` 0.05 widened).
 const FIVE_HUNDREDTHS_0103C7C8: u32 = 0x0103_c7c8;
-/// `_ftol2` (`00ec62c0`): the value in `ST0` (an `f64` argument) truncated, in `EAX`.
-const FTOL: u32 = 0x00ec_62c0;
 
 /// The x87 condition bits `FCOM` leaves in `AH` (after `FNSTSW AX`) for `st0` compared with
 /// `st1`: C0 (0x01) for less, C3 (0x40) for equal, C3|C2|C0 (0x45) unordered, none for greater.
@@ -708,41 +698,10 @@ fn outcome_body_part(e: &mut Engine, this: Ptr<HitData>) -> Option<(u32, u8)> {
     }
     Some((chance, explodes))
 }
-
-/// `0066de30` (`ActionPoints::IsMeleeAttackAction`, engine map; cdecl(action)).
-const IS_MELEE_ATTACK_ACTION: u32 = 0x0066_de30;
-/// `00476c90` (thiscall): a projectile's weapon.
-const PROJECTILE_WEAPON: u32 = 0x0047_6c90;
-/// `ItemChange::GetItemHealth` (`004bcdb0`, thiscall(byte), ST0).
-const GET_ITEM_HEALTH: u32 = 0x004b_cdb0;
-/// `00598040` (thiscall on the aggressor, ST0): the aggressor's damage
-/// factor.
-const AGGRESSOR_DAMAGE_FACTOR: u32 = 0x0059_8040;
-/// `GetClampedActorValue` (`0066ef20`, thiscall on an `ActorValueOwner`).
-const GET_CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
-/// `CombatFormulas::GetPowerAttackDamageMultiplier` (`00644520`, cdecl(value,
-/// animation type), ST0).
-const POWER_ATTACK_MULTIPLIER: u32 = 0x0064_4520;
-/// `004997b0` (thiscall on the aggressor, byte; no Xbox PDB name).
-const AGGRESSOR_TEST_004997B0: u32 = 0x0049_97b0;
-/// `006450c0` (thiscall on the weapon, byte; no Xbox PDB name).
-const WEAPON_TEST_006450C0: u32 = 0x0064_50c0;
-/// The body-part data's part for a limb (`005e50f0`, thiscall(limb)).
-const GET_BODY_PART: u32 = 0x005e_50f0;
-/// A body part's limb (`005e5300`, thiscall).
-const BODY_PART_LIMB: u32 = 0x005e_5300;
-/// The target's limb for a node (`008b3ef0`, thiscall(node)).
-const LIMB_FOR_NODE: u32 = 0x008b_3ef0;
-/// `NiMatrix`-free point copy (`00458620`, cdecl(dest, source)).
-const POINT_COPY: u32 = 0x0045_8620;
 /// `200.0` (`float`): the limb ray's length.
 const LIMB_RAY_LENGTH: u32 = 0x0102_226c;
 /// `6.0` (`float`): the divisor of the fallback hit location's offset.
 const LIMB_FALLBACK_SCALE: u32 = 0x0105_0c48;
-/// `Actor::GetWeaponPosition` (`008a5340`, thiscall(out, byte)).
-const GET_WEAPON_POSITION: u32 = 0x008a_5340;
-/// `NiPoint3` difference (`00439ef0`, thiscall(out, other): `this - other`).
-const POINT_SUBTRACT: u32 = 0x0043_9ef0;
 
 // Typed from 009b5170
 /// `HitData::InitializeHitData_ov3`: the melee and unarmed hit.

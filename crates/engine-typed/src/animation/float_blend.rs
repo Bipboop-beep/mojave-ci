@@ -34,9 +34,6 @@ const BASE_GET_VIEWER_STRINGS: u32 = 0x00a3_8080;
 const SIZE: u32 = 0x34;
 /// `NiInterpolator::IsFloatValueSupported` (vtable +0xa8).
 const SLOT_IS_FLOAT_VALUE_SUPPORTED: u32 = 0xa8;
-/// `NiTArray`'s size slot and element setter, for the viewer strings.
-const STRINGS_SET_SIZE: u32 = 0x0096_ad30;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 /// The class's vtable and invalid float value, after a constructor: the value read where it lives
 /// and stored quiet (an x87 load quieting a signalling NaN).

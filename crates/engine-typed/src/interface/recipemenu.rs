@@ -38,61 +38,7 @@ layout! {
 pub fn fn_007273f0(e: &mut Engine, this: Ptr) -> bool {
     (0..0xe).all(|i| e.mem.u32(this.addr().wrapping_add(0x28 + 4 * i)) != 0)
 }
-/// `MemoryManager` allocate (`00401000`) and free (`00401030`), `cdecl`.
-const ALLOCATE: u32 = 0x0040_1000;
-const NODE_SET_NEXT: u32 = 0x006e_cd40;
-/// `004459e0` (`thiscall`, `RET 4`): the item data's deleting call, given 1.
-const ITEM_DATA_DELETE: u32 = 0x0044_59e0;
-/// `007242c0` (`thiscall`, `RET 4`): whether the list box has a flag (by bit number);
-/// `007242f0` (`thiscall`, `RET 4`): whether a tile is one of the list's items.
-const LIST_BOX_HAS_FLAG: u32 = 0x0072_42c0;
-/// Tile functions: `Tile::AddUserTrait` (`cdecl`), `Tile::TextToTrait` (`cdecl`), the float
-/// setter `00a012d0` (`RET 0xc`), `Tile::Poke` (`00a01290`, `RET 8`), the float getter
-/// `00a011b0` (`RET 4`, `ST0`), `Tile::IsTrue` (`00a01230`, `RET 4`), the integer setter
-/// `00700320` (`RET 8`), the string setter `00a01350` (`RET 0xc`), `Tile::GetValue`
-/// (`00a00f30`, `RET 4`), `Tile::GetValueQ` (`00a00e90`, `RET 4`), the named descendant
-/// look-up `00a08b20` (`cdecl`), `Tile::GetChildByName` (`00a03da0`, `RET 4`),
-/// `Tile::AddNeedsUpdate` (`00a07530`, `RET 4`), the byte getter `0071aa80` and setter
-/// `0071aa60` (`RET 4`), `Tile::GetMenu` (`00a03c90`), `Tile::GetMenuTile` (`00a03d40`).
-const ADD_USER_TRAIT: u32 = 0x00a0_0940;
-const TEXT_TO_TRAIT: u32 = 0x00a0_1860;
-const TILE_SET_FLOAT: u32 = 0x00a0_12d0;
-const TILE_POKE: u32 = 0x00a0_1290;
-const TILE_GET_FLOAT: u32 = 0x00a0_11b0;
-const TILE_SET_INT: u32 = 0x0070_0320;
-const TILE_SET_STRING: u32 = 0x00a0_1350;
-const TILE_GET_VALUE: u32 = 0x00a0_0f30;
-const TILE_GET_VALUE_Q: u32 = 0x00a0_0e90;
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
-const TILE_GET_MENU_TILE: u32 = 0x00a0_3d40;
-/// `00715c60` (`thiscall`, `RET 8`): sets an integer value of a tile.
-const TILE_SET_INTEGER_VALUE: u32 = 0x0071_5c60;
-/// `Menu::RenderTemplate` (`00a1ddb0`, `RET 0xc`).
-const MENU_RENDER_TEMPLATE: u32 = 0x00a1_ddb0;
-/// The item constructor (`007a62e0`, `RET 8`), the sorted insert (`007a7eb0`, `RET 8`),
-/// the append (`00905820`, `RET 4`), `InitTilePosition` (`007269d0`, `RET 4`), the item
-/// count (`00726c40`), the embedded list's sort (`0083fd60`, `RET 4`).
-const ITEM_CONSTRUCT: u32 = 0x007a_62e0;
-const LIST_INSERT_SORTED: u32 = 0x007a_7eb0;
-const LIST_APPEND: u32 = 0x0090_5820;
-const INIT_TILE_POSITION: u32 = 0x0072_69d0;
-const LIST_BOX_COUNT_00726C40: u32 = 0x0072_6c40;
-/// The tile value's actions (`00a09200`, `00a09130`, `00a09080`, `00a09410`).
-const VALUE_CLEAR_ACTIONS: u32 = 0x00a0_9200;
-const VALUE_ADD_ACTION_TILE: u32 = 0x00a0_9130;
-const VALUE_ADD_ACTION_FLOAT: u32 = 0x00a0_9080;
 const VALUE_CALCULATE: u32 = 0x00a0_9410;
-/// `_ftol2_sse` (`00ec62c0`), `004e4430` (`cdecl`, a `float`, `ST0`), `00647b70` (`cdecl`,
-/// two `int`s), `004bd510` (`cdecl`, two `float`s, `ST0`), `0040ebd0` (`cdecl`, two
-/// `float`s, `ST0`).
-const FTOL2: u32 = 0x00ec_62c0;
-const SCROLL_ROUND_004BD510: u32 = 0x004b_d510;
-const FLOAT_PAIR_0040EBD0: u32 = 0x0040_ebd0;
-/// `004b7210` (the interface manager), its `00715860` (`thiscall`, `RET 0xc`: the current
-/// focus target) and `004b71d0` (no arguments, a `bool`).
-const INTERFACE_MANAGER: u32 = 0x004b_7210;
-const SET_CURRENT_FOCUS_TARGET: u32 = 0x0071_5860;
-const FLAG_004B71D0: u32 = 0x004b_71d0;
 /// `"_number_of_visible_items"`, `"_num_filtered"`, `"_enabled"`, `"_highlight_y"`,
 /// `"_selected_height"`, `"lb_highlight_box"`, `"top"`, `"bottom"`, `"left"`, `"right"`,
 /// `"_scroll_delta"`, `"_number_of_items"`, `"_current_value"`, `"_SetInCode"`.
@@ -942,38 +888,14 @@ const TUTORIAL: u32 = 0x100;
 /// `0046fb20` (`thiscall` on the word at `011c3f2c`), `008454f0` (`thiscall`, `RET 4`: on
 /// the category array, with 1).
 const OWNER_011C3F2C: u32 = 0x011c_3f2c;
-/// `Tile::GetMenuByClass` (`cdecl`), the tile reader of the interface manager (`00586150`),
-/// `Tile::ReadFile` (`RET 4`), `Menu::SetMenuTile` (`RET 8`), `Tile::GetMaximumDepth` (no
-/// arguments, `ST0`), `Menu::PrepForVisibility` (`RET 4`), `Menu::StartFadeOut`.
-const TILE_GET_MENU_BY_CLASS: u32 = 0x00a0_9030;
-const TILE_READER_00586150: u32 = 0x0058_6150;
-const TILE_READ_FILE: u32 = 0x00a0_1b00;
-const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
-const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
-const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
 /// The print function the menu reports problems with (`cdecl`, variable).
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
-/// `DialogMenu::ServiceStart` (`cdecl`, none) and `DialogMenu::ServiceEnd` (`cdecl`, one
-/// word).
-const SERVICE_START: u32 = 0x0076_3ff0;
-/// `ListBox<unsigned int>::Initialize` (`RET 8`: container, template).
-const LIST_BOX_INITIALIZE: u32 = 0x0075_a0d0;
-/// `00403df0` (`thiscall` on a game setting): the setting's string.
-const SETTING_STRING: u32 = 0x0040_3df0;
-/// `InterfaceManager::PlayMenuSound` (`cdecl`, one word), `Interface::PlayMenuSound`
-/// (`00706f30`, `cdecl`, one word), `Interface::IsTopMenuID` (`cdecl`, one word).
-const INTERFACE_MANAGER_PLAY_MENU_SOUND: u32 = 0x0071_7280;
-const INTERFACE_PLAY_MENU_SOUND: u32 = 0x0070_6f30;
 /// The tutorial manager at +0x4d4 of the interface manager: `00718840` (`RET 4`, a `bool`:
 /// the tutorial was shown) and `007185e0` (`RET 4`).
 const TUTORIAL_MANAGER_OFFSET: u32 = 0x4d4;
-const TUTORIAL_SHOWN_00718840: u32 = 0x0071_8840;
-const TUTORIAL_MARK_007185E0: u32 = 0x0071_85e0;
 /// `TESForm::GetFormByEditorID` (`cdecl`, one word), `__RTDynamicCast` (`cdecl`, five
 /// words), `TutorialMenu::Create` (`cdecl`, two words, `AL`).
 const GET_FORM_BY_EDITOR_ID: u32 = 0x0048_3a00;
-const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
-const TUTORIAL_MENU_CREATE: u32 = 0x007e_8890;
 /// The RTTI descriptors the casts use: the source (`01183028`) and the targets.
 const RTTI_SOURCE: u32 = 0x0118_3028;
 const RTTI_01186130: u32 = 0x0118_6130;
@@ -981,67 +903,18 @@ const RTTI_01183108: u32 = 0x0118_3108;
 const RTTI_01183158: u32 = 0x0118_3158;
 const RTTI_01183200: u32 = 0x0118_3200;
 const RTTI_01183A34: u32 = 0x0118_3a34;
-/// `QuantityMenu::Create` (`cdecl`: count, callback, maximum).
-const QUANTITY_MENU_CREATE: u32 = 0x007a_ba00;
 /// The player (`011dea3c`), `MiddleHighProcess::GetSavedAcquireObject`-named `008d8520`
 /// (the reference's process), `PlayerCharacter::UpdatePlayer3d` (`00950030`).
 const PLAYER: u32 = 0x011d_ea3c;
-const ARRAY_AT: u32 = 0x006a_7ad0;
-const ARRAY_FIND_00719B20: u32 = 0x0071_9b20;
-const ARRAY_APPEND_007CB2E0: u32 = 0x007c_b2e0;
 /// The compare function `00719b20` is given (`009a3830`).
 const COMPARE_009A3830: u32 = 0x009a_3830;
-/// A string object's text (`00408da0`, `thiscall`), the word at +0 (`00559450`).
-const STRING_TEXT: u32 = 0x0040_8da0;
 /// The string functions (`cdecl`): `00406d00` (format: buffer, size, format, words),
 /// `00406d30` (copy: buffer, size, source), `00469880` (compare two strings),
 /// `0044a670` (length), `00406f60` (format into a `BSString`).
 const FORMAT: u32 = 0x0040_6d00;
-const COPY: u32 = 0x0040_6d30;
-const COMPARE_STRINGS: u32 = 0x0046_9880;
-const STRING_LENGTH: u32 = 0x0044_a670;
 const FORMAT_STRING_OBJECT: u32 = 0x0040_6f60;
-/// The `BSString` constructor and destructor (`004037b0`, `004037d0`).
-const STRING_OBJECT_CONSTRUCT: u32 = 0x0040_37b0;
-const STRING_OBJECT_DESTRUCT: u32 = 0x0040_37d0;
-/// The recipe's methods (`thiscall`): the head of the recipe list of the object
-/// (`004077e0` on the word at `011c3f2c`), the node's end test (`008256d0`, a `bool`),
-/// `006a1b60` (a form the code compares with `pCategory`), `006286d0` (a form the code
-/// keeps in the category array and names through its +0x18), `006a9540` (the conditions
-/// given to `TESCondition::IsTrue`, `00680c30`, `RET 8`), `005d43c0` and `005a8080` (the
-/// lists the code treats as outputs and inputs), `0059bb30` (an actor value, -1 for none),
-/// `0045cd60` (the level that actor value needs),
-/// `VATS::GetCount`-named `005ae380` (a list's count).
-const RECIPE_LIST_HEAD_004077E0: u32 = 0x0040_77e0;
-const RECIPE_CATEGORY_006A1B60: u32 = 0x006a_1b60;
-const RECIPE_CATEGORY_KEY_006286D0: u32 = 0x0062_86d0;
-const RECIPE_CONDITIONS_006A9540: u32 = 0x006a_9540;
-const CONDITION_IS_TRUE: u32 = 0x0068_0c30;
-const RECIPE_OUTPUTS_005D43C0: u32 = 0x005d_43c0;
-const RECIPE_INPUTS_005A8080: u32 = 0x005a_8080;
-const RECIPE_SKILL_0059BB30: u32 = 0x0059_bb30;
-const LIST_COUNT_005AE380: u32 = 0x005a_e380;
-/// `ActorValueOwner::GetClampedActorValue` (`RET 4`, on +0xa4 of an actor),
-/// `ActorValue::GetActorValueName` (`cdecl`).
-const GET_CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
-const GET_ACTOR_VALUE_NAME: u32 = 0x0066_e950;
-/// `TESObjectREFR::GetInventoryItem` (`RET 8`).
-const GET_INVENTORY_ITEM: u32 = 0x0057_6260;
-/// `007b5370` (`thiscall`, in `repairmenu.cpp`): the item's tile slot.
-const ITEM_TILE_007B5370: u32 = 0x007b_5370;
-/// `ListBox<StartMenu::Option_P>::GetTileFor` (`007a22d0`, `RET 4`), the list box's current
-/// item (`007a1910`), `ListBox<BGSNote_P>::SaveListState` (`007312e0`; template code).
-const LIST_BOX_GET_TILE_FOR: u32 = 0x007a_22d0;
-const LIST_BOX_CURRENT_ITEM: u32 = 0x007a_1910;
-const LIST_BOX_SAVE_LIST_STATE: u32 = 0x0073_12e0;
 /// `00464f30` (`cdecl`, two words): the error item's data.
 const ERROR_ITEM_00464F30: u32 = 0x0046_4f30;
-/// `0048cee0` (`thiscall`), `00480f80` (`cdecl`, two words), `0087f4c0` (`thiscall` on the
-/// player), `00481280` (`RET 4`): the item text of a selected recipe's output.
-const FORM_0048CEE0: u32 = 0x0048_cee0;
-const FORM_00480F80: u32 = 0x0048_0f80;
-const PLAYER_0087F4C0: u32 = 0x0087_f4c0;
-const FORM_00481280: u32 = 0x0048_1280;
 
 /// `"Recipe menu called with NULL vendor!  Oh, noes!"`, the menu file, the creation
 /// failure message, `"CM_list_template"`, `"HelpCrafting"`, the missing category text,
@@ -2705,32 +2578,8 @@ fn show_recipe(e: &mut Engine, this: Ptr, crafter: u32, selected: &mut u32) {
         )
     );
 }
-
-/// `MiscStatManager::ModVal` (`cdecl`, two words), `005f5950` (`cdecl`, seven words), the
-/// form type (`00401170`), `Actor::GetCurrentWeapon` (`008a1710`),
-/// `TESObjectWEAP::GetCurrentAmmo` (`00525980`, `RET 4`),
-/// `Actor::GetItemCountinContainer` (`00575610`, `RET 4`), `Actor::UnEquipObject`
-/// (`0088d7d0`, `RET 0x18`), `006ecd40` (`RET 4`), `004c0bf0` (`thiscall`, a `bool`),
-/// `TESContainer::TESContainer` (`00481610`), its destructor (`00481680`), `004818e0`
-/// (`RET 0xc`), `00482090` (`RET 4`, a `float`), `004821a0` (`RET 8`), `00574fa0`
-/// (`RET 0xc`), `TESFullName::GetFullName` (`00482720`, `cdecl`), `Actor::GetPickUpSoundName`
-/// (`008adcf0`, `RET 0xc`), `007052f0` (`cdecl`, six words: the message).
-const MISC_STAT_MOD_VAL: u32 = 0x004d_5e10;
-const RECIPE_EVENT_005F5950: u32 = 0x005f_5950;
-const FORM_TYPE: u32 = 0x0040_1170;
-const GET_CURRENT_WEAPON: u32 = 0x008a_1710;
 const GET_CURRENT_AMMO: u32 = 0x0052_5980;
-const GET_ITEM_COUNT_IN_CONTAINER: u32 = 0x0057_5610;
-const UNEQUIP_OBJECT: u32 = 0x0088_d7d0;
-const FORM_004C0BF0: u32 = 0x004c_0bf0;
-const CONTAINER_CONSTRUCT: u32 = 0x0048_1610;
-const CONTAINER_DESTRUCT: u32 = 0x0048_1680;
-const CONTAINER_ADD_004818E0: u32 = 0x0048_18e0;
 const CONTAINER_SCALE_00482090: u32 = 0x0048_2090;
-const CONTAINER_GIVE_004821A0: u32 = 0x0048_21a0;
-const ADD_ITEM_00574FA0: u32 = 0x0057_4fa0;
-const GET_FULL_NAME: u32 = 0x0048_2720;
-const GET_PICK_UP_SOUND_NAME: u32 = 0x008a_dcf0;
 const SHOW_MESSAGE_007052F0: u32 = 0x0070_52f0;
 /// The `float`s `01030ff0` (given to `00482090`) and `010162c0` (the message's
 /// time), the settings `011d4e7c` and `011d3114`, the formats `"%i %s%s %s"` and
@@ -3170,12 +3019,8 @@ fn crafted_message(e: &mut Engine, chosen: u32, total: i32) {
         );
     });
 }
-
-/// `005330e0` (`cdecl`: a `float` pointer and two `float`s): keeps the value between them.
-const CLAMP_005330E0: u32 = 0x0053_30e0;
 /// `00825c00` (`thiscall` on `011f6394`): the current time.
 const TIMER_011F6394: u32 = 0x011f_6394;
-const TIMER_NOW_00825C00: u32 = 0x0082_5c00;
 /// `DoIdle`'s `float`s: the fade's upper (`0106f49c`) and lower (`0106f498`) limits, its
 /// rate (`0101622c`), the clamp limit `01023cd8`, and the `double` `0101e568`.
 const FADE_UPPER: u32 = 0x0106_f49c;
@@ -3364,41 +3209,9 @@ pub fn fn_00728c10(e: &mut Engine, first: u32, second: u32) -> i32 {
         .i32()
     }
 }
-/// `TESValueForm::GetFormValue` (`0048e8a0`, `cdecl`, one word), `00647c00` (`cdecl`: a
-/// `float` and `1.0`, `ST0`), `004d1360` (`thiscall` on the player, `AL`),
-/// `TESWeightForm::GetFormWeight` (`0048ebc0`, `cdecl`, two words, `ST0`), the tile array
-/// iterator `00683520` (`RET 4`), `00663b60` (`thiscall`), `00645380` (`cdecl`, thirteen
-/// words, `ST0`), `CombatFormulas::CalcWeaponDamageForDisplay` (`006450f0`, `cdecl`, four
-/// words, `ST0`), `TESObjectWEAP::GetNumProjectiles` (`00525b20`, `RET 0xc`, `AL`),
-/// `00663b40` (`thiscall`), `InventoryChanges::GetInventoryChanges` (`004bf220`, `cdecl`),
-/// `InventoryChanges::GetObjectCount` (`004c8f30`, `RET 4`),
-/// `TESObjectWEAP::GetAmmoRegenRate` (`00709430`, `RET 4`, `ST0`), `004be060` (`thiscall`,
-/// `ST0`), `CombatFormulas::CalcArmorRating` (`00646360`, `cdecl`: a word and a `float`,
-/// `ST0`), `00476b20` (`cdecl`, a `float`, `ST0`), `TESEnchantableForm::GetFormEnchanting`
-/// (`004be330`, `cdecl`), `0040e210` (`RET 4`, a `bool`),
-/// `EffectItemList::BuildMenuString` (`00406620`, `RET 8`).
-const GET_FORM_VALUE: u32 = 0x0048_e8a0;
 const VALUE_00647C00: u32 = 0x0064_7c00;
-const PLAYER_004D1360: u32 = 0x004d_1360;
-const GET_FORM_WEIGHT: u32 = 0x0048_ebc0;
-const TILE_ARRAY_STEP_00683520: u32 = 0x0068_3520;
-const WEAPON_00663B60: u32 = 0x0066_3b60;
-const WEAPON_DAMAGE_00645380: u32 = 0x0064_5380;
-const CALC_WEAPON_DAMAGE_FOR_DISPLAY: u32 = 0x0064_50f0;
 const GET_NUM_PROJECTILES: u32 = 0x0052_5b20;
-const AMMO_NAME_00663B40: u32 = 0x0066_3b40;
-const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
-const GET_OBJECT_COUNT: u32 = 0x004c_8f30;
-const GET_AMMO_REGEN_RATE: u32 = 0x0070_9430;
-const ARMOR_004BE060: u32 = 0x004b_e060;
 const CALC_ARMOR_RATING: u32 = 0x0064_6360;
-const ROUND_00476B20: u32 = 0x0047_6b20;
-const GET_FORM_ENCHANTING: u32 = 0x004b_e330;
-const FORM_FLAG_0040E210: u32 = 0x0040_e210;
-const BUILD_MENU_STRING: u32 = 0x0040_6620;
-/// `00503a70` (`thiscall` on an ammo form, `RET 8`: a buffer and its size): the ammo's effects
-/// text, called only through JIP LN NVSE's G68.
-const AMMO_MENU_STRING: u32 = 0x0050_3a70;
 /// `"%d"`, `"%.1f"`, `"%.0f"`, `"%.1fx%d"`, `"%s (%i/%i)"`, `"--"`.
 const INT_FORMAT: u32 = 0x0102_0764;
 const ONE_DECIMAL_FORMAT: u32 = 0x0102_0768;

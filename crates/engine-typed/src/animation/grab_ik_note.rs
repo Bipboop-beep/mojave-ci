@@ -228,9 +228,6 @@ const LEFT_TEXT: u32 = 0x0104_8444;
 const RIGHT_TEXT: u32 = 0x0104_843c;
 const EMPTY_TEXT: u32 = 0x0101_1584;
 const NONE_TEXT: u32 = 0x0102_909c;
-/// `NiTArray`'s size slot and element setter.
-const STRINGS_SET_SIZE: u32 = 0x0096_ad30;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 // Typed from 00a44650
 /// `BSGrabIKNote::GetViewerStrings`: `BSAnimNote`'s strings, then the arm as the compiled

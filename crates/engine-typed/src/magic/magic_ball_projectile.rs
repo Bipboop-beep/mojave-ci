@@ -20,17 +20,10 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 /// `MagicBallProjectile`'s two vtables (`0107a554` at +0, `0107a548` at +0x18).
 const MAGIC_BALL_PROJECTILE_VTABLE: u32 = 0x0107_a554;
 const MAGIC_BALL_PROJECTILE_SECOND_VTABLE: u32 = 0x0107_a548;
-/// `MagicProjectile::MagicProjectile` (engine map, `0081dd00`, `thiscall`, `RET 0x28`).
-const MAGIC_PROJECTILE_CONSTRUCTOR: u32 = 0x0081_dd00;
-/// `MagicProjectile::CheckShotBehindWall` (engine map, `0081eba0`, `thiscall`).
-const CHECK_SHOT_BEHIND_WALL: u32 = 0x0081_eba0;
 /// `MagicProjectile::SaveGame` (engine map, `0081e8c0`, `RET 4`), the load body `0081e980`
 /// (`RET 8`), `MagicProjectile::InitLoadGame` (`0081ea40`, `RET 8`) and the save size body
 /// `0081e830` (`RET 4`, a 16-bit size).
 const MAGIC_PROJECTILE_SAVE_SIZE: u32 = 0x0081_e830;
-/// `0081e570` (`thiscall`, `RET 4`) and `00570f70` (`thiscall`, `RET 4`): the constructor's
-/// two alternatives for its eleventh word (zero or not).
-const PROJECTILE_WITHOUT_LOCATION: u32 = 0x0081_e570;
 const SOUND_HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
 /// `00933150` (`thiscall`, `RET 0x14`): makes a sound handle for the reference (the handle
 /// to fill, the form id, 1, flags, 1); answers the handle.
@@ -56,7 +49,6 @@ const PLAYER: u32 = 0x011d_ea3c;
 /// (`008579b0`, `RET 8`) and load (`008579e0`, `RET 8`), and a `bool` (`0047c850`).
 const SAVE_LOAD_MANAGER: u32 = 0x011d_e45c;
 const CONTROLLER_MANAGERS: u32 = 0x011f_36ac;
-const FIND_SEQUENCE: u32 = 0x0047_a520;
 /// `"SpecialIdle_Projectile"`, `"SpecialIdle_AreaEffect"` and `"AreaEffect"`.
 const TEXT_SPECIAL_IDLE_PROJECTILE: u32 = 0x0107_a874;
 const TEXT_SPECIAL_IDLE_AREA_EFFECT: u32 = 0x0102_054c;
@@ -73,18 +65,11 @@ const SIXTY: u32 = 0x0101_2638;
 const ZERO: u32 = 0x0101_2060;
 const EIGHT: u32 = 0x0102_40b0;
 const LOWEST_FLOAT: u32 = 0x0101_5f5c;
-const MAGIC_LIGHT_UPDATE: u32 = 0x0081_c320;
-/// The controller's `0057b1d0` (`RET 4`, a `float`), `00621ad0` (its world),
-/// `bhkCharacterController::SetWorld` (`00c70c90`, `RET 4`), `SetNiObject` (`00c6d7a0`,
-/// `RET 4`), `SetPosition` (`005620e0`, `RET 4`), `0070c440` (`RET 4`, fills a word).
-const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
 /// `00626cb0` (`RET 4`): sets the collision filter word on the controller's object.
 /// The point helpers `00439ef0` (`RET 8`: a difference into an out point) and `00457990`
 /// (the length, `ST0`).
 const POINT_DIFFERENCE: u32 = 0x0043_9ef0;
-/// `TESObjectREFR::SetLocationOnReference` (`00575830`, `RET 4`, a point's address).
-const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
 const TRANSFORM_APPLY: u32 = 0x004b_4500;
 const EXPLOSION_OFFSET: u32 = 0x011a_9478;
 

@@ -18,8 +18,6 @@ use engine_core::{args, Engine};
 
 /// `NiGetViewerString` for a text (`00a7d330`) and for a float under a name (`00a7d550`).
 const VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
-/// The string array's grow (`0096ad30`) and store (`0096ae90`).
-const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 /// The vtable the destructor writes, the live-object count it lowers, the global holding the
 /// class text and the float constants of the radius string.
 const CONVEX_SHAPE_VTABLE: u32 = 0x0103_0a24;

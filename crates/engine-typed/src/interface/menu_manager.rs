@@ -76,7 +76,6 @@ const MENU_VTABLE: u32 = 0x0109_5484;
 /// (`0096ad30`).
 const MENU_MANAGER: u32 = 0x011d_8d54;
 const MENU_TABLE: u32 = 0x011f_3508;
-const MENU_TABLE_GROW: u32 = 0x0096_ad30;
 const MENU_TABLE_COUNT: u32 = 0x54;
 
 /// The vtables (the class from the RTTI type descriptor before each).
@@ -120,8 +119,6 @@ const CONTAINER_MENU_TYPE: u32 = 0x0119_f758;
 const BOOK_MENU_TYPE: u32 = 0x0119_f400;
 const BOUND_OBJECT_TYPE: u32 = 0x0118_3108;
 const BOOK_TYPE: u32 = 0x0118_a650;
-/// `InterfaceManager::NewTimer` (cdecl: menu, float).
-const NEW_TIMER: u32 = 0x0071_64c0;
 /// The menus' creators `ReloadMenu` calls that no family types.
 const HUD_MAIN_MENU_CREATE: u32 = 0x0076_bfe0;
 const START_MENU_CREATE: u32 = 0x007c_b7d0;

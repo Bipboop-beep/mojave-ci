@@ -16,21 +16,9 @@ layout! {
         0x0C ppModifiers: u32,
     }
 }
-
-/// The game's allocator (`00401000`, `cdecl`, size).
-const ALLOCATE: u32 = 0x0040_1000;
-/// The game's `operator delete` (`00401030`, `cdecl`).
-const OPERATOR_DELETE: u32 = 0x0040_1030;
-/// `memset` (`00403d30`, `cdecl`: destination, value, count).
-const MEMSET: u32 = 0x0040_3d30;
-/// `00462d80`: reads bytes from a file (`thiscall`: buffer, count); the
-/// count read.
-const FILE_READ: u32 = 0x0046_2d80;
 /// The word passed with 1 to the file's slot `0x14` (a seek) when the data
 /// is unpacked a second time.
 const SEEK_ARGUMENT_010A2480: u32 = 0x010a_2480;
-/// `00403e20`: the address of a setting's value (`thiscall`).
-const SETTING_VALUE: u32 = 0x0040_3e20;
 /// The three settings that scale modifiers 14, 15 and 16.
 const SETTING_011C6528: u32 = 0x011c_6528;
 const SETTING_011C6534: u32 = 0x011c_6534;

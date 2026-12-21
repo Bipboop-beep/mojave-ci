@@ -14,8 +14,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 /// A virtual thunk (`00c89720`, `this`): jumps through vtable slot 0x94; the engine map names
 /// it `bhkCharacterProxy::UnMarkRead`.
 const THUNK_SLOT_94: u32 = 0x00c8_9720;
-/// `004a3f10` (thiscall, one word; unnamed).
-const SET_VALUE: u32 = 0x004a_3f10;
 /// The player pointer (`011dea3c`).
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
 

@@ -1,114 +1,31 @@
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-/// The form type getter (`00401170`, `thiscall`).
-const GET_FORM_TYPE: u32 = 0x0040_1170;
 /// The form type that the activation, open state and sequence code treat as
 /// a door (0x1C, compared with `00401170`'s answer; also the type
 /// `TESObjectDOOR::IsSlidingDoor` is asked about).
 const DOOR_FORM_TYPE: u32 = 0x1c;
-/// `0043b1b0` (`thiscall`, `modelloader.cpp`): a name's string (used both
-/// for the key `0047a520` looks up and for a sequence's name).
-const NAME_STRING: u32 = 0x0043_b1b0;
-/// `00853130` (`thiscall`: key, out value): the map lookup at +0x50.
-const MAP_GET_AT: u32 = 0x0085_3130;
 /// `-FLT_MAX` source: `FLT_MAX` at `0101ab70`, negated with `FCHS`.
 const FLT_MAX_GLOBAL: u32 = 0x0101_ab70;
-/// `0098adb0` (`thiscall` on a sequence, one float).
-const SEQUENCE_SET_TIME: u32 = 0x0098_adb0;
-/// The scene graph's node lookup (`0043b230`, `thiscall` on a node) and the
-/// controller manager lookup (`00653270`, `cdecl`: `011f36ac`, the node).
-const NODE_ROOT_0043B230: u32 = 0x0043_b230;
-const CONTROLLER_MANAGER_LOOKUP: u32 = 0x0065_3270;
 const CONTROLLER_MANAGER_TABLE: u32 = 0x011f_36ac;
-/// `LowProcess::GetGenericLocation` (`008041a0`, engine map; `thiscall` on
-/// a sequence): the sequence state (1 while it runs, by its use here).
-const SEQUENCE_STATE: u32 = 0x0080_41a0;
-/// `TESObjectREFR` action flags: `00572d30` (test), `00572d50` (set) and
-/// `TESObjectREFR::ClearAction` (`00572db0`), all `thiscall` with one word.
-const TEST_ACTION: u32 = 0x0057_2d30;
 const SET_ACTION: u32 = 0x0057_2d50;
 const CLEAR_ACTION: u32 = 0x0057_2db0;
-/// `__RTDynamicCast` (`00ec43fb`, `cdecl`) and its type descriptors.
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const CAST_SOURCE_TYPE: u32 = 0x0118_6a3c;
 const CAST_TARGET_TYPE: u32 = 0x0118_6530;
-/// The open and close sounds of the cast source (`00407820`, `00407840`,
-/// `thiscall`).
-const OPEN_SOUND: u32 = 0x0040_7820;
-const CLOSE_SOUND: u32 = 0x0040_7840;
-/// The boolean setting accessor (`00408d60`, `thiscall` on the setting:
-/// the address of its byte) and the two settings read here (`011c4c64`,
-/// `011d7188`; names not confirmed).
-const SETTING_BYTE: u32 = 0x0040_8d60;
 const SETTING_011C4C64: u32 = 0x011c_4c64;
 const SETTING_011D7188: u32 = 0x011d_7188;
 /// The player pointer.
 const PLAYER: u32 = 0x011d_ea3c;
-/// `TESObjectDOOR::IsSlidingDoor` (`00518080`, engine map; `thiscall`).
-const IS_SLIDING_DOOR: u32 = 0x0051_8080;
-/// `008c7aa0` (no arguments): whether work goes through the task queue
-/// (`004537b0`, no arguments) instead of running here.
-const USE_TASK_QUEUE: u32 = 0x008c_7aa0;
-const TASK_QUEUE: u32 = 0x0045_37b0;
-/// `TaskQueueInterface::QueueHavokRemove` (`0087b140`), `QueueSetOpenState`
-/// (`0087b600`), and `0087b0f0`, `0087b540`, `0087b580` (all `thiscall` on
-/// the queue).
-const QUEUE_HAVOK_REMOVE: u32 = 0x0087_b140;
-const QUEUE_SET_OPEN_STATE: u32 = 0x0087_b600;
 const QUEUE_0087B540: u32 = 0x0087_b540;
 const QUEUE_0087B580: u32 = 0x0087_b580;
-/// `bhkWorld::Activate` (`00c6a270`, `cdecl`, four words),
-/// `bhkWorld::RemoveObjects` (`00c69ee0`, `cdecl`, three words) and
-/// `bhkNiCollisionObject::ResetSim` (`00c6bd00`, `cdecl`, two words).
-const HAVOK_ACTIVATE: u32 = 0x00c6_a270;
-const HAVOK_REMOVE_OBJECTS: u32 = 0x00c6_9ee0;
-const HAVOK_RESET_SIM: u32 = 0x00c6_bd00;
-/// The sound handle constructor (`0041a250`), its assignment (`00418900`,
-/// one word), an empty function (`00483710`, it returns at once),
-/// `BSAudio::QInstance` (`00453a70`), `BSAudio::GetSoundHandleByNumericID`
-/// (`00ad73b0`, `thiscall`: out handle, id, flags), `BSSoundHandle::
-/// SetPosition` (`00ad8b60`) and `Play` (`00ad8830`); the sound's numeric id
-/// (`0084e3a0`, `thiscall`).
-const SOUND_HANDLE_CONSTRUCT: u32 = 0x0041_a250;
-const SOUND_HANDLE_ASSIGN: u32 = 0x0041_8900;
-const EMPTY_00483710: u32 = 0x0048_3710;
-const AUDIO_INSTANCE: u32 = 0x0045_3a70;
 const GET_SOUND_HANDLE_BY_NUMERIC_ID: u32 = 0x00ad_73b0;
 const SOUND_SET_POSITION: u32 = 0x00ad_8b60;
-const SOUND_PLAY: u32 = 0x00ad_8830;
-/// The reference's extra data list (`005d43c0`, `thiscall`) with
-/// `ExtraDataList::SetOpenCloseActivateRef` (`0041e690`), its getter
-/// (`0041e660`) and `ExtraDataList::SetRagDollData` (`0041d490`).
-const EXTRA_DATA_LIST: u32 = 0x005d_43c0;
-const SET_OPEN_CLOSE_ACTIVATE_REF: u32 = 0x0041_e690;
-const GET_OPEN_CLOSE_ACTIVATE_REF: u32 = 0x0041_e660;
-const SET_RAG_DOLL_DATA: u32 = 0x0041_d490;
 /// `Script::SetActionFlag` (`005ac750`, `cdecl`: reference, list, flag).
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
-/// The sequence's name holder (`00413f40`, `thiscall`) and `strcmp`
-/// (`00ec6da0`); `"Open"` (`01011f30`) and `"Close"` (`0101abac`).
-const SEQUENCE_NAME: u32 = 0x0041_3f40;
-const STRCMP: u32 = 0x00ec_6da0;
 const OPEN_TEXT: u32 = 0x0101_1f30;
 const CLOSE_TEXT: u32 = 0x0101_abac;
-/// The navmesh obstacle manager (`006c0720`, no arguments) with its door
-/// opened (`006c0dc0`) and `NavMeshObstacleManager::OnDoorClose`
-/// (`006c0f10`), both one word.
-const OBSTACLE_MANAGER: u32 = 0x006c_0720;
 const OBSTACLE_DOOR_OPEN: u32 = 0x006c_0dc0;
 const OBSTACLE_DOOR_CLOSE: u32 = 0x006c_0f10;
-/// `00568e50` (`thiscall` on the reference).
-const REFERENCE_00568E50: u32 = 0x0056_8e50;
-/// `TESObjectREFR::SetLastFinishedSequence` (`00578a30`, one word).
-const SET_LAST_FINISHED_SEQUENCE: u32 = 0x0057_8a30;
-/// `00759450` (`thiscall` on a sequence, ST0), `0043d410` (`thiscall` on a
-/// 12-byte local: a float and two words) and `00a59c60` (`thiscall` on the
-/// 3D, the local).
-const SEQUENCE_00759450: u32 = 0x0075_9450;
-const UPDATE_DATA_0043D410: u32 = 0x0043_d410;
-const NODE_UPDATE_00A59C60: u32 = 0x00a5_9c60;
 
 /// The boolean setting at `setting`, through its accessor.
 fn setting_on(e: &mut Engine, setting: u32) -> bool {
@@ -1074,25 +991,6 @@ pub fn bgs_open_close_form_set_open_state(
     }
     done
 }
-
-/// `00633c90` (`ECX` = smart pointer, `RET 4`): `NiPointer` construction from an object
-/// (takes a reference when non-null).
-const SMART_POINTER_CONSTRUCT: u32 = 0x0063_3c90;
-/// `0045cec0` (`ECX` = smart pointer): `NiPointer` destruction (drops the reference).
-const SMART_POINTER_DESTRUCT: u32 = 0x0045_cec0;
-/// `bhkUtilFunctions::FindNextCollisionObject` (`00c802d0`, `cdecl`, a node).
-const FIND_NEXT_COLLISION_OBJECT: u32 = 0x00c8_02d0;
-/// `0047b470` (`ECX` = collision object, `AL`): true when bit 0x20 of the word at +0xC is
-/// set and `0047b4b0` answers false.
-const COLLISION_OBJECT_USES_VELOCITY: u32 = 0x0047_b470;
-/// `bhkUtilFunctions::SetCOUseVel` (`00c80330`, `cdecl`: flag, node).
-const SET_CO_USE_VEL: u32 = 0x00c8_0330;
-/// `0043d410` (`ECX` = 12-byte update record, `RET 0xc`: a `float` time and two bytes):
-/// fills the record (the remaining three bytes cleared).
-const UPDATE_RECORD_CONSTRUCT: u32 = 0x0043_d410;
-/// `00a59c60` (`ECX` = node, `RET 4`: the update record): runs the node's update (its
-/// virtual slot 0xA4, then slot 0xFC of the object at +0x18 when there is one).
-const NODE_UPDATE: u32 = 0x00a5_9c60;
 /// The reference's virtual slot returning its 3D root node.
 const SLOT_GET_3D: u32 = 0x1d0;
 

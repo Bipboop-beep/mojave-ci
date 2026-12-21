@@ -5,12 +5,6 @@ use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 /// `CombatGoal`'s vtable (`0108d440`, named by its RTTI locator).
 const COMBAT_GOAL_VTABLE: u32 = 0x0108_d440;
-/// Removes the head of a list (`0063f7b0`, `thiscall`).
-const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
-/// The list destructor (`007b9000`, `thiscall`).
-const LIST_DESTRUCT: u32 = 0x007b_9000;
-/// `operator delete` (`00401030`, `cdecl(block)`).
-const OPERATOR_DELETE: u32 = 0x0040_1030;
 
 // Typed from 00984290
 /// `CombatGoal` destructor body: frees every entry of the lists at +0x04 and +0x0C, then destroys

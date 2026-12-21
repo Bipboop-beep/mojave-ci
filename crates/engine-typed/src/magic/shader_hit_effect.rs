@@ -112,7 +112,6 @@ fn load_model(e: &mut Engine, loader: u32, name: u32) {
         )
     );
 }
-const PARTICLE_STEP_00BA52D0: u32 = 0x00ba_52d0;
 const NODE_ARGUMENT_011A9448: u32 = 0x011a_9448;
 const ALPHA_LIMIT_0106D508: u32 = 0x0106_d508;
 const LOWER_ALPHA_0106682C: u32 = 0x0106_682c;
@@ -121,10 +120,7 @@ const HIT_EFFECT_UPDATE: u32 = 0x0081_b860;
 /// The largest finite `float` (`01016970`) the second constructor stores for
 /// a negative lifetime.
 const LONGEST_LIFETIME: u32 = 0x0101_6970;
-/// `0080d0d0` (no arguments): the effect shader the alpha code skips.
-const SKIPPED_SHADER_0080D0D0: u32 = 0x0080_d0d0;
 const NODE_TEST_ARGUMENT_011F9140: u32 = 0x011f_9140;
-const SHADER_TEXTURE_UPDATE_00507E30: u32 = 0x0050_7e30;
 const MINUS_ONE_DOUBLE: u32 = 0x0101_a6b0;
 const NODE_LOOKUP_ARGUMENT_011F4428: u32 = 0x011f_4428;
 /// The save/load game object (`011de45c`), its version (`008df040`), write

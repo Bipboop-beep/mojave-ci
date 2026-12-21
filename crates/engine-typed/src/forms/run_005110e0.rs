@@ -1,66 +1,14 @@
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-/// `TESIdleManager::SetUsedItem`, `SetUsedItemLevel`, `SetUsedItemActivate`
-/// (`00600900`, `00600920`, `00600940`, engine map; `cdecl`, one word).
-const SET_USED_ITEM: u32 = 0x0060_0900;
-const SET_USED_ITEM_LEVEL: u32 = 0x0060_0920;
-const SET_USED_ITEM_ACTIVATE: u32 = 0x0060_0940;
-/// `Actor::GetEyeLevel` (`008be940`, engine map; `thiscall`, ST0).
-const ACTOR_GET_EYE_LEVEL: u32 = 0x008b_e940;
 /// The player pointer (`011dea3c`) and the word `005113f0` stores the
 /// form's +0x80 in when the player activates (`011e0788`).
 const PLAYER: u32 = 0x011d_ea3c;
 const PLAYER_ACTIVATED_WORD: u32 = 0x011e_0788;
-/// `004fcbd0` (`thiscall` on the player, one word).
-const PLAYER_004FCBD0: u32 = 0x004f_cbd0;
-/// `PlayerCharacter::GetAnimation` (`00950a60`, `thiscall`, one word) and
-/// `Animation::ClearGroup` (`00496080`, `thiscall`, a word and a float).
-const PLAYER_GET_ANIMATION: u32 = 0x0095_0a60;
-const ANIMATION_CLEAR_GROUP: u32 = 0x0049_6080;
-/// `TESObjectREFR::IsAnOwner` (`005785e0`, `thiscall`, two words),
-/// `TESObjectREFR::GetOwner` (`00567790`, `thiscall`, no stack words) and
-/// `008c0ec0` (`thiscall` on the actor, three words; `actor.cpp`).
-const IS_AN_OWNER: u32 = 0x0057_85e0;
-const GET_OWNER: u32 = 0x0056_7790;
-const ACTOR_008C0EC0: u32 = 0x008c_0ec0;
 /// `00407820` (`thiscall`, no stack words): the form's sound (the object
 /// the sound code works on).
 const FORM_SOUND: u32 = 0x0040_7820;
-/// `004ef990` (no arguments): the word at `011c61c8`, the name the 3D node
-/// is asked for (slot +0x9C).
-const SOUND_NODE_NAME: u32 = 0x004e_f990;
-/// `0045bb80` (`thiscall`): a node's world position.
-const NODE_WORLD_POSITION: u32 = 0x0045_bb80;
-/// `004e75d0` (`thiscall`, one word, an out block) and `005e39b0`
-/// (`cdecl`, one word): the extra sound flags for the player.
-const SOUND_004E75D0: u32 = 0x004e_75d0;
-const SOUND_FLAGS_005E39B0: u32 = 0x005e_39b0;
-/// `BSAudio::QInstance` (`00453a70`), `BSAudio::GetSoundHandleByFilename`
-/// (`00ad7480`, `thiscall`: out handle, name, flags, sound),
-/// `BSSoundHandle::SetPosition` (`00ad8b60`, three floats),
-/// `SetObjectToFollow` (`00ad8f20`) and `Play` (`00ad8830`); `00483710` is an
-/// empty `thiscall` function (it returns at once), called on the handle
-/// here and on `this` in the destructor.
-const AUDIO_INSTANCE: u32 = 0x0045_3a70;
-const GET_SOUND_HANDLE_BY_FILENAME: u32 = 0x00ad_7480;
 const SOUND_SET_POSITION: u32 = 0x00ad_8b60;
-const SOUND_SET_OBJECT_TO_FOLLOW: u32 = 0x00ad_8f20;
-const SOUND_PLAY: u32 = 0x00ad_8830;
-const EMPTY_00483710: u32 = 0x0048_3710;
-/// `005d43c0` (`thiscall` on the player) and `0041a6a0` (`thiscall`, one
-/// word: the sound handle).
-const PLAYER_005D43C0: u32 = 0x005d_43c0;
-const EXTRA_0041A6A0: u32 = 0x0041_a6a0;
-/// `BGSOpenCloseForm::HandleActivate` (`0047a560`, `cdecl`, three words)
-/// and `GetOpenState` (`0047b250`, `cdecl`).
-const OPEN_CLOSE_HANDLE_ACTIVATE: u32 = 0x0047_a560;
-const OPEN_CLOSE_GET_OPEN_STATE: u32 = 0x0047_b250;
-/// `004fd3c0` (`thiscall`) and `008325b0` (`cdecl`, two words;
-/// `falloutradio.cpp`).
-const FORM_004FD3C0: u32 = 0x004f_d3c0;
-const RADIO_008325B0: u32 = 0x0083_25b0;
 
 // Typed from 005113f0
 /// Unnamed in the engine map: a form's activation of `reference` by `activator`.
@@ -414,20 +362,12 @@ pub fn fn_005113f0(
     }
     true
 }
-
-/// `__RTDynamicCast` (`00ec43fb`, `cdecl`, five words) and the type
-/// descriptors it is given: `.?AVTESForm@@` (`01183028`) to
-/// `.?AVTESObjectACTI@@` (`01186584`).
-const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_TES_OBJECT_ACTI: u32 = 0x0118_6584;
 /// `004fd3a0` (`thiscall`, no stack words) and `00407840` (`thiscall`, no
 /// stack words): two more getters both `00511120` and `005111e0` read.
 const FORM_004FD3A0: u32 = 0x004f_d3a0;
 const FORM_00407840: u32 = 0x0040_7840;
-const COMPARE_ALL_COMPONENTS: u32 = 0x0048_5270;
-/// The `BSStringT` destructor (`004037d0`, `thiscall`).
-const STRING_DESTRUCT: u32 = 0x0040_37d0;
 
 /// Casts `form` to `TESObjectACTI` (`__RTDynamicCast(form, 0, TESForm,
 /// TESObjectACTI, 0)`).

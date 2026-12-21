@@ -2,18 +2,6 @@ use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
-/// `004a4460` (`thiscall`, no stack word): the emptiness test of the list at +4 of the entry
-/// (low byte of `EAX`).
-const LIST_IS_EMPTY: u32 = 0x004a_4460;
-/// `004ee8a0` (`thiscall`, no stack word; engine map
-/// `BSSimpleList<NiPointer<BSTempEffect>>::RemoveHead`).
-const LIST_REMOVE_HEAD: u32 = 0x004e_e8a0;
-/// `00905330` (`thiscall`, `RET 4`; unit `fallout/ai/highprocess.cpp`): given the address of
-/// the found entry.
-const HAND_OVER_ENTRY: u32 = 0x0090_5330;
-/// `004b08e0` (`thiscall`, `RET 4`).
-const ENTRY_FINISH: u32 = 0x004b_08e0;
-
 // Typed from 004b0aa0
 /// Unnamed in the engine map.
 pub fn fn_004b0aa0(e: &mut Engine, this: Ptr, key: u32, count: u32) {

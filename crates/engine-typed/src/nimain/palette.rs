@@ -419,7 +419,6 @@ pub fn save_binary(e: &mut Engine, this: Ptr<NiPalette>, stream: Ptr) {
 /// `NiGetViewerString` (`00a7d330`), its `unsigned int` overload (`00a7d350`?), and the
 /// viewer-string array's grow (`0096ad30`) and set-at (`0096ae90`).
 const CLASS_NAME_POINTER: u32 = 0x011f_5c08;
-const STRINGS_GROW: u32 = 0x0096_ad30;
 
 // Typed from 00a8b460
 /// `NiPalette::GetViewerStrings` (Xbox PDB): runs the parent class's `GetViewerStrings`

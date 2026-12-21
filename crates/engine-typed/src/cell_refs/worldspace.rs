@@ -122,9 +122,6 @@ layout! {
 /// (`004169d0`).
 const DATA_HANDLER_POINTER: u32 = 0x011c_3f2c;
 const EMPTY_TEXT: u32 = 0x0101_1584;
-/// `NiPoint3::operator==` (`004390c0`, `__thiscall`, takes the address of
-/// the other point).
-const POINT_EQUAL: u32 = 0x0043_90c0;
 const LOCATION_CACHE_ATEXIT: u32 = 0x00fc_b0c0;
 /// The statics of the location name function (`00586500`): the world
 /// space, the point (`NiPoint3`) and the text (`BSStringT`) of its last

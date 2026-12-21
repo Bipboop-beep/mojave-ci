@@ -17,9 +17,6 @@ const NI_FLOAT_CONTROLLER_VTABLE: u32 = 0x0109_857c;
 /// `RegisterStreamables` (`00a6d0f0`), `LinkObject` (`00a6d500`), `LoadBinary` (`00a6d5e0`) and
 /// `SaveBinary` (`00a6d730`); the base destructor `00a6d290` the destructor ends in.
 const TIME_CONTROLLER_REGISTER_STREAMABLES: u32 = 0x00a6_d0f0;
-/// `NiObject::GetViewerStrings` (`00a6d830`), `NiGetViewerString` (`00a7d330`) and the viewer
-/// string array's grow (`0096ad30`) and set (`0096ae90`).
-const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// The class's `NiRTTI` record, whose first word is the class name.
 const CLASS_NAME_POINTER: u32 = 0x011f_4230;

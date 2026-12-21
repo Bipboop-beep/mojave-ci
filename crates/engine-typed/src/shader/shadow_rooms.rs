@@ -51,8 +51,6 @@ const QUARTER: u32 = 0x0102_90b0;
 
 const THREE_QUARTERS: u32 = 0x0101_de30;
 
-const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
-
 const SHADOW_SCENE_NODE_RTTI: u32 = 0x011f_9e80;
 
 const TEXT_LIGHT_COUNT: u32 = 0x010a_dcd4;

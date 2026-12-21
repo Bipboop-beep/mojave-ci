@@ -25,30 +25,8 @@ layout! {
 
 /// `LightData`'s offset.
 const LIGHT_DATA: u32 = 0x08;
-const POINTER_ASSIGN: u32 = 0x0066_b0d0;
-/// `004839c0` (`cdecl`, one word: the form of an id), `__RTDynamicCast`
-/// (`00ec43fb`) and the type descriptors `01183028` (`TESForm`) and
-/// `01183938` (`TESObjectLIGH`).
-const LOOKUP_FORM_004839C0: u32 = 0x0048_39c0;
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_TES_OBJECT_LIGH: u32 = 0x0118_3938;
-/// The allocator `00aa13e0` (`cdecl`, the size) and the point light
-/// constructor `00a7d670` (`thiscall`).
-const ALLOCATE: u32 = 0x00aa_13e0;
-const POINT_LIGHT_CONSTRUCT: u32 = 0x00a7_d670;
-/// `005e3fc0` (`thiscall` on the light form: its colour word, red in the
-/// low byte) and `006d2c40` (`thiscall` on the light form: a `float` in
-/// `ST0`).
-const LIGHT_COLOUR_005E3FC0: u32 = 0x005e_3fc0;
-const LIGHT_VALUE_006D2C40: u32 = 0x006d_2c40;
-const POINT_DIVIDE_0080ED20: u32 = 0x0080_ed20;
-const POINT_SCALE_00439180: u32 = 0x0043_9180;
-/// `004bc2e0`, `0050dd50` (`thiscall` on the light, one word: a point) and
-/// `0050dd20` (`thiscall` on the light, one `float`).
-const LIGHT_SET_COLOUR_004BC2E0: u32 = 0x004b_c2e0;
-const LIGHT_SET_POINT_0050DD50: u32 = 0x0050_dd50;
-const LIGHT_SET_VALUE_0050DD20: u32 = 0x0050_dd20;
 /// The floats 255.0 (`01023cd8`) and 500.0 (`01013d84`), the `double`s
 /// 0.0 (`01012060`), 1.0 (`01012070`) and 255.0 (`0101e568`).
 const COLOUR_SCALE: u32 = 0x0102_3cd8;
@@ -56,11 +34,6 @@ const LIGHT_POINT_X: u32 = 0x0101_3d84;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const ONE_DOUBLE: u32 = 0x0101_2070;
 const COLOUR_SCALE_DOUBLE: u32 = 0x0101_e568;
-/// `00450b80` (`cdecl`, one word: the shadow scene node),
-/// `ShadowSceneNode::AddLight` (engine map, `00b5c940`, `thiscall`, two
-/// words) and `ShadowSceneNode::RemoveLight` (`00b5eed0`, one word).
-const SHADOW_SCENE_NODE: u32 = 0x0045_0b80;
-const ADD_LIGHT: u32 = 0x00b5_c940;
 /// `0050de20` (`thiscall` on the light form, two words).
 const LIGHT_UPDATE_0050DE20: u32 = 0x0050_de20;
 

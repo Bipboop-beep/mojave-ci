@@ -4,12 +4,6 @@ use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 /// `CombatAction`'s vtable (`0108cab8`, named by its RTTI locator).
 const COMBAT_ACTION_VTABLE: u32 = 0x0108_cab8;
-/// Removes the head of a list (`0063f7b0`, `thiscall`).
-const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
-/// The list destructor (`007b9000`, `thiscall`).
-const LIST_DESTRUCT: u32 = 0x007b_9000;
-/// `operator delete` (`00401030`, `cdecl(block)`).
-const OPERATOR_DELETE: u32 = 0x0040_1030;
 
 /// Frees the entry at the head of the list at `list` and removes the head
 /// until the list is empty.
@@ -63,37 +57,6 @@ pub fn fn_00979c80(e: &mut Engine, this: Ptr) {
 const ZERO_POINT: u32 = 0x011f_426c;
 /// The `double` 0.0 the code compares with (`.rdata`).
 const DOUBLE_ZERO: u32 = 0x0101_2060;
-/// `0043b300` (cdecl `(type, object)`): whether `object` is of the kind of
-/// the `NiRTTI` record at `type`; the records at `01202558`, `012024e0`,
-/// `01202508` and `011f4acc` are used here.
-const IS_KIND: u32 = 0x0043_b300;
-/// `005495f0` (`thiscall`): the geometry data of a node; `004a8a90`
-/// (`thiscall`): its skin data; `00a67360` (`thiscall(word)`) / `00a67410`
-/// (`thiscall(out)`) / `00a673d0` (`thiscall`) lock, read and unlock it;
-/// `00534550` / `00534570` (`thiscall(index, out)`) / `0065b390`
-/// (`thiscall(index, source)`) construct, read and write a vertex accessor;
-/// `0047d370` (`thiscall`): the 16-bit vertex count of the skin data;
-/// `007af430` (`thiscall`): the vertex array (12-byte entries), `004a8ae0`
-/// (`thiscall`) its 16-bit count, `0055b980` (`thiscall`): the second array
-/// (8-byte entries).
-const GEOMETRY_DATA: u32 = 0x0054_95f0;
-const SKIN_DATA: u32 = 0x004a_8a90;
-const LOCK_DATA: u32 = 0x00a6_7360;
-const READ_DATA: u32 = 0x00a6_7410;
-const UNLOCK_DATA: u32 = 0x00a6_73d0;
-const ACCESSOR_CONSTRUCT: u32 = 0x0053_4550;
-const ACCESSOR_GET: u32 = 0x0053_4570;
-const ACCESSOR_SET: u32 = 0x0065_b390;
-const SKIN_VERTEX_COUNT: u32 = 0x0047_d370;
-const VERTEX_COUNT: u32 = 0x004a_8ae0;
-const SECOND_ARRAY: u32 = 0x0055_b980;
-/// `004d7d50` (`thiscall`): the number of children of a node; `004d7d70`
-/// (`thiscall(index)`): one child; `00639b20` (`thiscall`, a float in ST0) and
-/// `004ee4b0` (`thiscall(float)`): a child's length getter and setter.
-const CHILD_COUNT: u32 = 0x004d_7d50;
-const CHILD_AT: u32 = 0x004d_7d70;
-const CHILD_LENGTH: u32 = 0x0063_9b20;
-const CHILD_SET_LENGTH: u32 = 0x004e_e4b0;
 
 // Typed from 009795e0
 /// Scales the beam geometry `node` by `scale`.

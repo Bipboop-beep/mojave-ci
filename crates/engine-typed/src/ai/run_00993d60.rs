@@ -2,16 +2,6 @@ use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
-/// `operator new` (`00401000`, `cdecl`, one word: the size).
-const OPERATOR_NEW: u32 = 0x0040_1000;
-/// `006a7ad0` (unnamed, `navmeshsearch.cpp` per the engine map): `thiscall`, one index
-/// word (`RET 4`); returns the address of that element (it forwards to `00877a30`).
-const ARRAY_ELEMENT: u32 = 0x006a_7ad0;
-/// `00994a90` (unnamed, `run_009948f0`): `thiscall`, the key of a plan node.
-const NODE_KEY: u32 = 0x0099_4a90;
-/// `009942d0` (unnamed, `run_009942d0`): `thiscall`, one word (`RET 4`); orders the steps.
-const ORDER_STEPS: u32 = 0x0099_42d0;
-
 /// `count * 4` as the code computes an array size: `0xffffffff` when the product
 /// overflows (`MUL`, `SETO`, `NEG`, `OR`).
 pub(crate) fn array_bytes(count: u32) -> u32 {

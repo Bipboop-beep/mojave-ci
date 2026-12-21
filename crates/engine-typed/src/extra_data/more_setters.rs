@@ -76,13 +76,6 @@ const WATER_ZONE_MAP_INIT: u32 = 0x0043_7750;
 const IGNORED_BY_SANDBOX_INIT: u32 = 0x0043_7970;
 const PATROL_REF_IN_USE_INIT: u32 = 0x0043_79a0;
 const FOLLOWER_SWIM_BREADCRUMBS_INIT: u32 = 0x0043_7c40;
-
-/// Other units' members: the simple list's count (`thiscall(list)`), the menu topic's forward
-/// (`thiscall(topic, a, b, c, argument)`), the said-once list's add (`thiscall(list, &value)`), the
-/// water zone map's update (`thiscall(extra, zone, flag)`), its key (`thiscall(map)`) and lookup
-/// (`thiscall(map, &key, &out, &other)`), and the patrol reference's `GetCanBeUsedBy`
-/// (`thiscall(extra, user)`, a byte).
-const LIST_COUNT: u32 = 0x005a_e380;
 const WATER_ZONE_MAP_KEY: u32 = 0x004b_9ba0;
 const WATER_ZONE_MAP_LOOKUP: u32 = 0x006b_7f20;
 

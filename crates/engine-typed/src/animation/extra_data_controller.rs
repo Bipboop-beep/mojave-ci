@@ -67,8 +67,6 @@ const SLOT_REGISTER_FIXED_STRING: u32 = 0x20;
 /// `NiGetViewerString_ov11` (`00a7d5e0`, `cdecl`: label, fixed string); the viewer-string
 /// array's grow (`0096ad30`) and store (`0096ae90`).
 const NI_GET_VIEWER_STRING_FIXED: u32 = 0x00a7_d5e0;
-const STRINGS_GROW: u32 = 0x0096_ad30;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// `"Extra Data Name"`.
 const LABEL_EXTRA_DATA_NAME: u32 = 0x0109_ab00;
 

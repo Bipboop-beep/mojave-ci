@@ -115,9 +115,6 @@ const EDGE_AT: u32 = 0x006c_ee10;
 const EDGE_COPY: u32 = 0x006c_b900;
 const RAY_CAST_STEP: u32 = 0x006e_6f90;
 const PLACEMENT: u32 = 0x006e_6da0;
-const PICK_DATA_CONSTRUCT: u32 = 0x004a_3c20;
-const PICK_DATA_SET_FROM: u32 = 0x004a_3da0;
-const PICK_DATA_SET_TO: u32 = 0x004a_3eb0;
 
 /// The local at `EBP - off` of a frame block of `size` bytes.
 fn local(frame: Ptr, size: u32, off: u32) -> u32 {

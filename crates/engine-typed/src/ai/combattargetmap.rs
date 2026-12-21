@@ -2,22 +2,8 @@ use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
-/// `00853130(this, key, &out)` (unit `bgssaveloadreferencesmap`): the map
-/// lookup; returns success in `AL` and writes the value to `out` only on
-/// success.
-const MAP_LOOKUP: u32 = 0x0085_3130;
-
 /// `CombatTargetMap`'s vtable (`0108e1e8`, named by its RTTI locator).
 const COMBAT_TARGET_MAP_VTABLE: u32 = 0x0108_e1e8;
-/// `NiTMapBase::RemoveAll` of this instance (`00438af0`, `thiscall`).
-const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
-/// `GetFirstPos` (`004b9ba0`, `thiscall`) and `GetNext` (`006b7f20`,
-/// `thiscall(position pointer, key pointer, value pointer)`).
-const MAP_FIRST_POSITION: u32 = 0x004b_9ba0;
-const MAP_GET_NEXT: u32 = 0x006b_7f20;
-/// The scalar deleting destructor of a target's data (`009a3fb0`,
-/// `thiscall(flags)`).
-const TARGET_DATA_DELETE: u32 = 0x009a_3fb0;
 
 // Typed from 009a3ef0
 /// `CombatTargetMap` destructor body.
@@ -76,8 +62,6 @@ pub fn fn_009a3ef0(e: &mut Engine, this: Ptr) {
         crate::ai::lifecycle::ni_t_map_base_destruct(e, crate::word_as(this))
     );
 }
-/// `NiTMapBase::RemoveAt` of this instance (`00405430`, `thiscall(key)`).
-const MAP_REMOVE_AT: u32 = 0x0040_5430;
 
 // Typed from 009a4120
 /// Unnamed in the engine map.

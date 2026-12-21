@@ -2,14 +2,6 @@ use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
-/// `00403e20` (`thiscall` on a `Setting`): the address of its value; the
-/// settings `011ce9b4` and `011ce528` are compared with a timer here.
-const SETTING_VALUE: u32 = 0x0040_3e20;
-/// `00435e00` (`thiscall`, a float in ST0) on the timer at +0x94; `00435dd0`
-/// (no stack words, a float in ST0) and `00435de0` (`thiscall(float)`) build
-/// the word stored at +0xE0.
-const TIMER_VALUE: u32 = 0x0043_5e00;
-
 /// The timer at +0x94 (`00435e00`) against the value of `setting`.
 fn timer_and_setting(e: &mut Engine, this: Ptr, setting: u32) -> (f64, f64) {
     let timer = typed_call!(

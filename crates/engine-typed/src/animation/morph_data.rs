@@ -84,8 +84,6 @@ const SLOT_REGISTER_FIXED_STRING: u32 = 0x20;
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_UNSIGNED: u32 = 0x00a7_d510;
 const NI_GET_VIEWER_STRING_FIXED: u32 = 0x00a7_d5e0;
-const VIEWER_STRINGS_GROW: u32 = 0x0096_ad30;
-const VIEWER_STRINGS_SET_AT: u32 = 0x0096_ae90;
 const TEXT_NUM_TARGETS: u32 = 0x0109_77c4;
 const TEXT_NUM_VERTS_PER_TARGET: u32 = 0x0109_77ac;
 const TEXT_MORPH_TARGETS: u32 = 0x0109_779c;
@@ -150,12 +148,6 @@ fn target_at(e: &Engine, data: u32, index: u32, offset: u32) -> u32 {
     } else {
         0
     }
-}
-
-/// The low 16 bits of a word (a 16-bit size the exe keeps).
-#[allow(clippy::cast_possible_truncation)]
-fn low_half(word: u32) -> u16 {
-    word as u16
 }
 
 // Typed from 00a415f0

@@ -43,23 +43,13 @@ const ZERO_ARGUMENT_WARNING: u32 = 0x0104_6158;
 const BAD_DATA_TYPE_WARNING: u32 = 0x0104_60e8;
 /// A function data's slot +4: its data type.
 const SLOT_DATA_TYPE: u32 = 0x4;
-
-// ---- the entry point functions ----
-/// `RandomFloat` (cdecl: two floats; the result in `ST0`).
-const RANDOM_FLOAT: u32 = 0x0047_6b70;
 /// The object at `subject + 0xa4` and its slot +8 (an integer for an integer).
 const SUBJECT_COUNTER: u32 = 0xa4;
 const SLOT_COUNT: u32 = 0x8;
 /// The stack `TESContainer`'s size, constructor and destructor; its fill from a leveled list
 /// (`thiscall` on the list's +0x30: the subject, the container) and its entry list's head.
 const CONTAINER_SIZE: u32 = 0xc;
-const CONTAINER_CONSTRUCT: u32 = 0x0048_1610;
-const CONTAINER_DESTRUCT: u32 = 0x0048_1680;
-const LEVELED_LIST_FILL: u32 = 0x0048_8350;
 const LEVELED_LIST_AT: u32 = 0x30;
-const CONTAINER_ENTRIES: u32 = 0x0071_7e50;
-/// The target's inventory changes (cdecl).
-const INVENTORY_CHANGES: u32 = 0x004b_f220;
 /// An item's slot +0xe4 (whether it is added) and the target's slot +0x190 (add an item: the
 /// item, an extra data list, a count).
 const SLOT_ITEM_ADDED: u32 = 0xe4;
@@ -67,12 +57,7 @@ const SLOT_ADD_ITEM: u32 = 0x190;
 /// An `ExtraDataList`'s size, and the script's locals made for it (`005abf60`, `ECX` = the
 /// script).
 const EXTRA_LIST_SIZE: u32 = 0x20;
-const SCRIPT_LOCALS: u32 = 0x005a_bf60;
-/// The activate choice's test (`ECX` = the data), `Script::Run` (overridable) and the add of a
-/// choice to the menu (`ECX` = the menu: the address of a word holding the data).
-const RUNS_SCRIPT: u32 = 0x005f_5930;
 const SCRIPT_RUN: u32 = 0x005a_c1e0;
-const ADD_CHOICE: u32 = 0x005a_e3d0;
 /// The sizes `create_data` and the duplicates allocate.
 const ONE_VALUE_SIZE: u32 = 8;
 const TWO_VALUE_SIZE: u32 = 0xc;
@@ -86,8 +71,6 @@ const LIST: u32 = 4;
 const LABEL: u32 = 4;
 const RESULT_SCRIPT: u32 = 8;
 const CHOICE_WORD: u32 = 0x5c;
-const SCRIPT_COPY: u32 = 0x005a_a420;
-const SET_COMPILE_DATA: u32 = 0x005a_ae70;
 /// The RTTI type descriptors: `TESForm`, the target of the leveled list's cast, and the function
 /// data classes (`.?AVBGSEntryPointFunctionData...@@`), the source of the `Compare` casts and
 /// their targets.
@@ -107,19 +90,7 @@ const CHUNK_SCHR: u32 = 0x5248_4353;
 const CHUNK_SCDA: u32 = 0x4144_4353;
 /// Whether the record writer swaps what it saves (`00401500`'s byte, done in place).
 const BIG_ENDIAN: u32 = 0x011c_54ba;
-/// The file: the chunk's tag, one word of chunk data, two bytes (a half) into a place, chunk data
-/// of at most a size (0: the whole chunk). Done in place: the chunk's size (`00401660`, +0x25c) and
-/// whether its data needs swapping (`00401680`, the byte at +0x299).
-const GET_TES_CHUNK: u32 = 0x0047_26b0;
-const GET_CHUNK_WORD: u32 = 0x0047_27f0;
-const GET_CHUNK_HALF: u32 = 0x0047_2840;
-const GET_CHUNK_DATA: u32 = 0x0047_2890;
 const FILE_CHUNK_SIZE_AT: u32 = 0x25c;
-const FILE_SWAPPED_AT: u32 = 0x299;
-/// The word swap (cdecl: the word's address, a byte the body never reads) and the two-word swap
-/// (`ECX`).
-const SWAP_WORD: u32 = 0x0040_1080;
-const SWAP_TWO_WORDS: u32 = 0x0046_2230;
 /// A script's referenced objects (+0x44, `005d43c0` in place) and its variables (+0x4c,
 /// `005d43e0` in place).
 const REFERENCED_OBJECTS: u32 = 0x44;
@@ -131,13 +102,8 @@ const REFERENCED_VARIABLE: u32 = 0xc;
 /// A script variable's size, constructor, `Load` and name (+0x18); the variable `Load` fills
 /// between its `SLSD` and `SCVR` chunks.
 const VARIABLE_SIZE: u32 = 0x20;
-const VARIABLE_CONSTRUCT: u32 = 0x005e_28b0;
-const VARIABLE_LOAD: u32 = 0x005e_2a20;
 const VARIABLE_NAME: u32 = 0x18;
 const CURRENT_VARIABLE: u32 = 0x011c_b0fc;
-/// The list's append (`ECX` = the list: the address of the word to append) and the string's set.
-const LIST_ADD_TAIL: u32 = 0x0090_5820;
-const STRING_SET: u32 = 0x0040_37f0;
 /// A variable's name reads at most this many bytes.
 const NAME_MAX: u32 = 0x200;
 /// Whether the owner has an editor id (JohnnyGuitar NVSE may replace it), and its slot +0x130 (the

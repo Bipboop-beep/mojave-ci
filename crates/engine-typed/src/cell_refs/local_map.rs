@@ -163,9 +163,6 @@ const PRECIPITATION_NODE: u32 = 0x011d_eda4;
 
 /// The default vector (three words) the camera's position starts from.
 const DEFAULT_VECTOR: u32 = 0x011f_426c;
-/// `NiMatrix3::FromEulerAnglesXYZ` (`thiscall(matrix, x, y, z)`), the camera's rotation set
-/// (`thiscall(node, matrix)`), a rotation about z (`thiscall(matrix, angle)`) and the identity.
-const MATRIX_FROM_ANGLE: u32 = 0x004a_0c90;
 const IDENTITY_MATRIX: u32 = 0x011a_9448;
 const MATRIX_WORDS: u32 = 9;
 /// The exterior camera's angles: -pi/2 about x and y (`01016b78`), pi/2 about z (`0101ff38`).

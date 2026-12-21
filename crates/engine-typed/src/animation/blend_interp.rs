@@ -1065,10 +1065,6 @@ const VIEWER_STRING_TEXT: u32 = 0x00a7_d5e0;
 const SEQUENCE_LOOKUP: u32 = 0x00a2_e570;
 const SEQUENCE_HOLDER_FIRST: u32 = 0x011f_36f4;
 const SEQUENCE_HOLDER_SECOND: u32 = 0x011f_36f8;
-/// The viewer-string array's resize (`0096ad30`, `thiscall (array, new size)`) and its store
-/// (`0096ae90`, `thiscall (array, index, &string)`).
-const STRINGS_SET_SIZE: u32 = 0x0096_ad30;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 // Typed from 00a38080
 /// `NiBlendInterpolator::GetViewerStrings` (Xbox PDB): `NiInterpolator`'s strings, then the class

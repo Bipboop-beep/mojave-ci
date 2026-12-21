@@ -96,7 +96,6 @@ const TARGET_SIZE: u32 = 0x10;
 const SCHEDULE_SIZE: u32 = 8;
 const IDLE_COLLECTION_SIZE: u32 = 0x10;
 const IDLE_COLLECTION_CONSTRUCT: u32 = 0x0047_9790;
-const EVENT_ACTION_LOAD: u32 = 0x0067_dd20;
 /// The data objects the reader builds by address: the dialogue data (0x20 bytes, its 0x18 bytes by
 /// value), the follow data (0xc, the word), the escort data (0xc, the chunk's address), the use
 /// weapon data (0x24, five words or six).

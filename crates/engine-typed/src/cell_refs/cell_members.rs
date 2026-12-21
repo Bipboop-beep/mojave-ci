@@ -133,7 +133,6 @@ const PROCESS_LISTS: u32 = 0x011e_0e80;
 /// The object whose text (+4) names an exterior cell without an editor id, and the interior cell's
 /// name (`thiscall(cell)`).
 const EXTERIOR_NAME_SETTING: u32 = 0x011c_a130;
-const INTERIOR_NAME: u32 = 0x0045_1cb0;
 const FORMAT_INTERIOR: u32 = 0x0102_f0d8;
 const FORMAT_EXTERIOR: u32 = 0x0102_f0a8;
 const FORMAT_NO_WORLD: u32 = 0x0102_f088;

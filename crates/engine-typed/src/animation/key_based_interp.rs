@@ -142,7 +142,6 @@ pub fn get_active_time_range(e: &mut Engine, this: Ptr, start: Ptr, end: Ptr) {
 /// (`00a7d330`, cdecl) and the viewer-string array's resize (`0096ad30`) and `SetAt`
 /// (`0096ae90`).
 const NI_INTERPOLATOR_GET_VIEWER_STRINGS: u32 = 0x00a5_70b0;
-const VIEWER_STRINGS_GROW: u32 = 0x0096_ad30;
 const VIEWER_STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// The class's `NiRTTI` record (`011f3740`).
 const RTTI: u32 = 0x011f_3740;

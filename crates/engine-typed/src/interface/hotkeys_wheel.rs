@@ -51,13 +51,9 @@ const SKIPPED_HOTKEY: i32 = 1;
 /// Trait ids (the `Tile::enumTrait` numbers the PC build uses).
 const TRAIT_VISIBLE: i32 = 0xfa3;
 const TRAIT_STRING: i32 = 0xfc4;
-
-const CHECK_MENU_BUTTON: u32 = 0x0071_7a40;
 /// The tick count's field in the tick object (the word at +0x14, `00825c00`), done in place.
 const TICK_COUNT_FIELD: u32 = 0x14;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
-const HOTKEY_ENTRY: u32 = 0x004b_f4b0;
-const HOTKEY_ENTRIES: u32 = 0x004b_f660;
 const GET_EQUIP_TYPE_ICON_FILENAME: u32 = 0x0047_9540;
 const QUEUE_EQUIP_OBJECT: u32 = 0x0088_c650;
 const QUEUE_UNEQUIP_OBJECT: u32 = 0x0088_c790;

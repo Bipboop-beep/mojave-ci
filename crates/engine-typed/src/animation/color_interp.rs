@@ -58,8 +58,6 @@ const COLOR_DATA_GET_SEQUENCE_DATA: u32 = 0x00a3_d270;
 /// `NiGetViewerString` (`00a7d330`) and its pointer overload (`00a7d5a0`); the viewer-string
 /// array's grow (`0096ad30`) and store (`0096ae90`).
 const NI_GET_VIEWER_STRING_POINTER: u32 = 0x00a7_d5a0;
-const STRINGS_GROW: u32 = 0x0096_ad30;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// The vtable slots: an object's delete (4), its register streamables (+0x54), its is equal
 /// (+0x5c), and the stream's save link id (+0x30).
 const SLOT_DELETE: u32 = 4;

@@ -122,9 +122,6 @@ const DATA_SET_POSITION_KEYS: u32 = 0x00a4_e350;
 const DATA_SET_SCALE_KEYS: u32 = 0x00a4_e3b0;
 /// `00653290` (thiscall on an object, an `NiRTTI` record): the object when it is of that class.
 const DYNAMIC_CAST: u32 = 0x0065_3290;
-/// `NiGetViewerString` (00a7d330) and the viewer-string array's grow (0096ad30) and set
-/// (0096ae90).
-const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 /// The inlined `NiPointer` release of `object` (the decrement of its count at +4; `DeleteThis`,

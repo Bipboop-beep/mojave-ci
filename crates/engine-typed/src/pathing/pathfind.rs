@@ -51,8 +51,6 @@ const SCRATCH_OBJECT_CONSTRUCT: u32 = 0x0069_af30;
 const SCRATCH_OBJECT_DESTRUCT: u32 = 0x0069_af60;
 const TRIANGLE_REFERENCE_ARRAY_ADD: u32 = 0x006d_ba30;
 const TRIANGLE_Z_LIMIT: u32 = 0x0106_b158;
-/// Callees of the tangent builders and the profiler.
-const MATRIX_FROM_HEADING: u32 = 0x004a_0c90;
 const TANGENT_CROSS_AXIS: u32 = 0x011a_9484;
 const CIRCLE_AXIS_A: u32 = 0x011a_9478;
 const TANGENT_PROBE_DISTANCE: u32 = 0x0103_2adc;
@@ -79,7 +77,6 @@ const SOLUTION_DESTRUCT: u32 = 0x006e_7720;
 /// Callees and data of the unit's concrete arrays.
 const ARRAY_IS_FULL: u32 = 0x0043_8b90;
 const ARRAY_GROWN_CAPACITY: u32 = 0x009a_3910;
-const PATH_ELEMENTS_COPY: u32 = 0x009a_3b20;
 const PATH_POINT_ASSIGN: u32 = 0x006c_f900;
 const CROSSED_TRIANGLE_SCRAP_ARRAY_BASE_DESTRUCT: u32 = 0x006d_b930;
 const FLOAT_SIMPLE_ARRAY_DESTRUCT: u32 = 0x006d_b720;

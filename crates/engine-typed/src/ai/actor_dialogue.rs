@@ -56,7 +56,6 @@ const ADD_ROTATION: u32 = 0x0126_81cc;
 const CONVERSATION_CONSTRUCTOR: u32 = 0x0083_b850;
 const PICK_BEST_ANIMATION: u32 = 0x0049_5740;
 const PLAY_GROUP: u32 = 0x0049_4740;
-const WEAPON_NODE_NAME: u32 = 0x008d_6970;
 
 /// A slot of the actor's process, the process fetched through `008d8520` first.
 fn process_slot(e: &mut Engine, actor: u32, slot: u32, words: &[u32]) -> u32 {

@@ -23,8 +23,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
 /// The root camera path array (`011ca700`).
 const ROOT_PATHS: u32 = 0x011c_a700;
-/// `NiFormArray::GetIndexForForm` (engine map), `004d6100` (`RET 4`).
-const ARRAY_INDEX_OF: u32 = 0x004d_6100;
 /// `NiFormArray::GetFormAt` (engine map), `004d6170` (`RET 4`).
 const ARRAY_FORM_AT: u32 = 0x004d_6170;
 /// `0061bdc0` (`thiscall`): compacts a form array.

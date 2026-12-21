@@ -58,17 +58,12 @@ layout! {
         0x14 iLastDialogXP: i32,
     }
 }
-
-/// `TESTopicInfo::AddTopicList` (`0061f150`) and `TESTopicInfo::RunResult` (`0061f170`).
-const RUN_RESULT: u32 = 0x0061_f170;
 /// `00619df0` and `00619b20`: bytes of a topic or an info.
 /// `TESTopic::GetMatchingInfo_ov2` (`0061a760`) and `0061a790` (the topic's matching info).
 const GET_MATCHING_INFO: u32 = 0x0061_a760;
 const FIND_MATCHING_INFO: u32 = 0x0061_a790;
 /// `00619d00` (the info's quest).
 const GREETING_FLOAT: u32 = 0x0107_dd24;
-/// `0055d520`: the reference's name, for the message.
-const REFERENCE_NAME: u32 = 0x0055_d520;
 /// `005b5e40`: reports a message; the format at `0107dce4`.
 const REPORT_MESSAGE: u32 = 0x005b_5e40;
 const NO_GREETING_FORMAT: u32 = 0x0107_dce4;

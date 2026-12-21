@@ -3,7 +3,7 @@
 use super::{frame, scripts, CELL_REFERENCES, FAMILY};
 use crate::{crt, render, scene};
 use engine_core::typed::leaf;
-use engine_core::{args, typed_call, Engine, Ptr};
+use engine_core::{typed_call, Engine, Ptr};
 
 const LOADED_DATA: u32 = 0x64;
 const LOADED_FLAGS: u32 = 0x10;
@@ -23,7 +23,6 @@ const LISTENER: u32 = 0x011c_c224;
 const LISTENER_SIZE: u32 = 0xc;
 const CELL_MARKER: u32 = 0x58;
 const WORLD_MARKER: u32 = 0xe0;
-const LIST_COUNT: u32 = 0x005a_e380;
 const INTERIOR_BUFFER: u32 = 0x38;
 const SLOT_SIZE: u32 = 4;
 const NO_EXTRA_SCALE: u32 = 0x011f_9427;

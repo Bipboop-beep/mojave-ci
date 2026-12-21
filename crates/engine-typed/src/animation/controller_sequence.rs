@@ -239,9 +239,6 @@ const GET_VIEWER_STRING_OV8: u32 = 0x00a7_d510;
 const GET_VIEWER_STRING_OV9: u32 = 0x00a7_d550;
 const GET_VIEWER_STRING_OV11: u32 = 0x00a7_d5e0;
 const TIME_CONTROLLER_GET_VIEWER_STRING: u32 = 0x00a6_d190;
-/// The viewer-string array's growth (`this` = the array, `(new capacity)`) and `SetAt`
-/// (`(index, &string)`).
-const VIEWER_STRINGS_GROW: u32 = 0x0096_ad30;
 const VIEWER_STRINGS_SET_AT: u32 = 0x0096_ae90;
 const OBJECT_CAST: u32 = 0x0065_3290;
 /// Virtual slots. Of every object: `DeleteThis` (4), `GetRTTI` (8), `SaveLinkID` of the

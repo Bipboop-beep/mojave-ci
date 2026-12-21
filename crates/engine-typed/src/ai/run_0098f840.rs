@@ -1,9 +1,6 @@
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-/// `memmove` (`00ec7230`, cdecl `(destination, source, size)`).
-const MEMMOVE: u32 = 0x00ec_7230;
 /// The size of the array's entries.
 const ENTRY_SIZE: u32 = 0x68;
 

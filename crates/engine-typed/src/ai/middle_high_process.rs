@@ -42,76 +42,19 @@ layout! {
         0x14 spQueuedFiles: Ptr,
     }
 }
-
-/// `operator new` (cdecl, the size).
-pub(crate) const ALLOCATE: u32 = 0x0040_1000;
-/// `operator delete` (cdecl, the block).
-pub(crate) const FREE: u32 = 0x0040_1030;
-/// A form's type byte (`TESForm` +0x04), `(form)`.
-pub(crate) const FORM_TYPE: u32 = 0x0040_1170;
-/// `NiPointer<QueuedFile>` constructor `(pointer, value)` (stores the
-/// value and takes a reference).
-pub(crate) const QUEUED_FILE_POINTER_INIT: u32 = 0x0052_8cb0;
-/// `NiPointer<QueuedFile>::operator=` (Xbox PDB), `(pointer, value)`.
-pub(crate) const QUEUED_FILE_POINTER_ASSIGN: u32 = 0x006f_74f0;
-/// `QueuedFile::QueuedFile` (Xbox PDB), `(file, 1)`.
-pub(crate) const QUEUED_FILE_CONSTRUCT: u32 = 0x00c3_c590;
 /// The `ModelLoader` singleton pointer (`this` of
 /// `ModelLoader::BuildKFFileList`).
 pub(crate) const MODEL_LOADER: u32 = 0x011c_3b3c;
-/// `(loader, object, 1, queued file, actor)` (modelloader.cpp).
-pub(crate) const QUEUE_OBJECT_FILES: u32 = 0x0044_4d40;
-/// `(object)`: an index into the animation-group table at `0118a838`
-/// (modelloader.cpp).
-pub(crate) const OBJECT_GROUP_INDEX: u32 = 0x0044_6390;
 /// The table of animation-group words `OBJECT_GROUP_INDEX` indexes.
 pub(crate) const OBJECT_GROUP_TABLE: u32 = 0x0118_a838;
-/// `(loader, kf list, 1, queued file, 0)` (modelloader.cpp).
-pub(crate) const QUEUE_KF_FILES: u32 = 0x0044_6500;
-/// `ModelLoader::BuildKFFileList` (Xbox PDB), `(loader, model, 1, 0, group)`.
-pub(crate) const BUILD_KF_FILE_LIST: u32 = 0x0044_7330;
-/// A `BSSimpleList`'s scalar deleting destructor `(list, 1)` (also used
-/// on the KF file list).
-pub(crate) const LIST_DELETE: u32 = 0x0047_02f0;
-/// `Animation::GroupLoaded` (Xbox PDB), `(animation, group)`.
-pub(crate) const ANIMATION_GROUP_LOADED: u32 = 0x0049_4710;
-/// `(animation)`: the first word of the animation's +0xD8.
-pub(crate) const ANIMATION_HAS_DATA: u32 = 0x0049_6940;
-/// `TESObjectREFR::GetModel` (Xbox PDB), `(reference)`.
-pub(crate) const REFERENCE_GET_MODEL: u32 = 0x0057_15d0;
-/// `TESAnimGroup::AnimGroup` (Xbox PDB), cdecl `(0, group, 0x18, 0)`:
-/// an animation-group word.
-pub(crate) const ANIM_GROUP: u32 = 0x005f_2370;
-/// `BGSLoadGameBuffer::LoadFormID` (Xbox PDB), `(buffer)`.
-pub(crate) const LOAD_FORM_ID: u32 = 0x0086_48a0;
-/// Reads bytes from the load buffer `(buffer, data, size)`.
-pub(crate) const LOAD_DATA: u32 = 0x0086_4980;
-/// Looks a form up by its id (cdecl, `(id)`; tesform.cpp).
-pub(crate) const LOOKUP_FORM: u32 = 0x0048_39c0;
-/// `__RTDynamicCast` (cdecl, `(object, 0, source type, target type, 0)`).
-pub(crate) const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// The RTTI type descriptor of `TESForm`.
 pub(crate) const TYPE_TES_FORM: u32 = 0x0118_3028;
 /// The RTTI type descriptor of `TESBoundObject`.
 pub(crate) const TYPE_TES_BOUND_OBJECT: u32 = 0x0118_3108;
-/// `(reference)`: its extra data list (tesscriptfunctions.cpp).
-pub(crate) const REFERENCE_EXTRA_LIST: u32 = 0x005d_43c0;
-/// `ExtraDataList::GetContainerChanges` (Xbox PDB), `(list)`.
-pub(crate) const GET_CONTAINER_CHANGES: u32 = 0x0041_8520;
-/// `(changes, object, index)`: the extra list with a save index
-/// (inventorychanges.cpp).
-pub(crate) const EXTRA_LIST_FROM_INDEX: u32 = 0x004d_4480;
-/// Releases an `NiPointer` member `(pointer)`.
-pub(crate) const POINTER_RELEASE: u32 = 0x0045_cec0;
 /// The `TESDataHandler` singleton pointer.
 pub(crate) const DATA_HANDLER: u32 = 0x011c_3f2c;
 /// The `BGSSaveLoadGame` singleton pointer (`BGSSaveLoadGame::Create`).
 pub(crate) const SAVE_LOAD_GAME: u32 = 0x011d_df38;
-/// `(save/load game)`: bit 1 of its word at +0x244.
-pub(crate) const SAVE_LOAD_FLAG_2: u32 = 0x0042_ce10;
-/// `TESObjectREFR::SetMarkerReserved` (Xbox PDB), `(reference, slot,
-/// reserved)`.
-pub(crate) const SET_MARKER_RESERVED: u32 = 0x0056_8150;
 
 pub(crate) fn word(e: &Engine, object: u32, offset: u32) -> u32 {
     e.mem.u32(object.wrapping_add(offset))
@@ -122,281 +65,55 @@ pub(crate) fn byte(e: &Engine, object: u32, offset: u32) -> u8 {
 }
 /// `MiddleHighProcess`'s vtable (RTTI `.?AVMiddleHighProcess@@`).
 pub(crate) const MIDDLE_HIGH_PROCESS_VTABLE: u32 = 0x0108_904c;
-/// `MiddleLowProcess`'s constructor `(process)` (`0092c950`).
-pub(crate) const MIDDLE_LOW_CONSTRUCT: u32 = 0x0092_c950;
-/// `MiddleLowProcess`'s destructor `(process)` (middlelowprocess.cpp).
-pub(crate) const MIDDLE_LOW_DESTRUCT: u32 = 0x0092_ca00;
-/// A `BSSimpleList`'s constructor `(list)` (playercharacter.cpp).
-pub(crate) const LIST_CONSTRUCT: u32 = 0x0096_a2d0;
-/// A `BSSimpleList`'s destructor `(list)`.
-pub(crate) const LIST_DESTRUCT: u32 = 0x0046_ffb0;
-/// Empties a `BSSimpleList` `(list)`.
-pub(crate) const LIST_CLEAR: u32 = 0x0047_0470;
-/// Removes a `BSSimpleList`'s head `(list)`.
-pub(crate) const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
-/// `ActorPackage`'s constructor `(package)`.
-pub(crate) const ACTOR_PACKAGE_CONSTRUCT: u32 = 0x008c_5e20;
-/// `ActorPackage`'s destructor `(package)`.
-pub(crate) const ACTOR_PACKAGE_DESTRUCT: u32 = 0x008c_5e70;
-/// `ActorPackage::Clear` (Xbox PDB), `(package)`.
-pub(crate) const ACTOR_PACKAGE_CLEAR: u32 = 0x008c_5ef0;
-/// An `NiPointer` constructor `(pointer, value)`.
-pub(crate) const POINTER_INIT: u32 = 0x0063_3c90;
-/// An `NiPointer` assignment `(pointer, value)` (`0066b0d0`).
-pub(crate) const POINTER_ASSIGN: u32 = 0x0066_b0d0;
-/// `FurnitureMark`'s constructor `(mark, 0xff)` (tesfurniture.cpp).
-pub(crate) const FURNITURE_MARK_CONSTRUCT: u32 = 0x0050_9890;
-/// `FurnitureMark::SetHeading` (Xbox PDB), `(mark, heading)`.
-pub(crate) const FURNITURE_MARK_SET_HEADING: u32 = 0x00c5_4550;
-/// Stores a byte at +0x0E `(object, value)` (tesobjectrefr.cpp).
-pub(crate) const SET_BYTE_E: u32 = 0x0056_8ab0;
-/// Copies three words `(destination, source)` (combatgroup.cpp).
-pub(crate) const COPY_POINT: u32 = 0x0098_ddd0;
 /// The point `COPY_POINT` copies into the furniture marker.
 pub(crate) const FURNITURE_MARK_ORIGIN: u32 = 0x011f_426c;
-/// `CachedValues`' constructor `(values)` (0x48 bytes).
-pub(crate) const CACHED_VALUES_CONSTRUCT: u32 = 0x0086_7510;
-/// `MiddleHighProcess::SetCurrentSpell` (Xbox PDB), `(process, spell)`.
-pub(crate) const SET_CURRENT_SPELL: u32 = 0x008d_8140;
-/// `MiddleHighProcess::SetDesiredTarget` (Xbox PDB), `(process, target)`.
-pub(crate) const SET_DESIRED_TARGET: u32 = 0x008d_8180;
-/// `memset` (cdecl, `(destination, value, size)`).
-pub(crate) const MEMSET: u32 = 0x0040_3d30;
-/// The `BSCloneReserver` pointer assignment `(pointer, value)`
-/// (`0092c8b0`, this unit).
-pub(crate) const CLONE_RESERVER_ASSIGN: u32 = 0x0092_c8b0;
-/// The `BSCloneReserver` pointer destructor `(pointer)` (`0092c890`, this
-/// unit).
-pub(crate) const CLONE_RESERVER_RELEASE: u32 = 0x0092_c890;
-/// `NiPointer<QueuedFile>`'s destructor `(pointer)`.
-pub(crate) const QUEUED_FILE_POINTER_RELEASE: u32 = 0x0044_cbf0;
-/// Stores a word at +0x28 `(object, value)` (testopicinfo.cpp).
-pub(crate) const SET_WORD_28: u32 = 0x0061_cc40;
 /// -1.0, the initial `fPackageIdleTimer`.
 pub(crate) const MINUS_ONE: u32 = 0x0101_2054;
-/// `ItemChange`'s scalar deleting destructor `(item, 1)` (modelloader.cpp).
-pub(crate) const ITEM_CHANGE_DELETE: u32 = 0x0044_59e0;
-/// `(process)`: the run-once package's package (the first word of +0xE4).
-pub(crate) const RUN_ONCE_PACKAGE: u32 = 0x008d_83e0;
 /// The `TESSaveLoadGame` singleton pointer.
 pub(crate) const TES_SAVE_LOAD_GAME: u32 = 0x011d_e45c;
-/// `(save/load game)`: always false (tesactorbasedata.cpp).
-pub(crate) const ALWAYS_FALSE: u32 = 0x0047_c850;
-/// `TESSaveLoadGame::DeleteForm` (Xbox PDB), `(save/load game, form)`.
-pub(crate) const DELETE_FORM: u32 = 0x0085_a2e0;
-/// `MiddleHighProcess::ClearRunOncePackage` (Xbox PDB, this unit), `(process)`.
-pub(crate) const CLEAR_RUN_ONCE_PACKAGE: u32 = 0x0091_ee70;
-/// `MiddleHighProcess::SetAnimation` (Xbox PDB, this unit), `(process,
-/// animation)`.
-pub(crate) const SET_ANIMATION: u32 = 0x0091_fe80;
-/// `(arrow)`: run on each attached arrow when the process goes.
-pub(crate) const ARROW_RELEASE: u32 = 0x008d_0240;
-/// `LipSynchAnim`'s scalar deleting destructor `(anim, 1)` (the map's
-/// `LipSynchAnim::~LipSynchAnim`).
-pub(crate) const LIP_SYNCH_ANIM_DELETE: u32 = 0x004d_5850;
-/// `ActorPackage::MoveTo` (Xbox PDB), `(package, destination)`.
-pub(crate) const ACTOR_PACKAGE_MOVE_TO: u32 = 0x008c_6130;
-/// `Animation::ClearGroup` (Xbox PDB), `(animation, group, blend)`.
-pub(crate) const ANIMATION_CLEAR_GROUP: u32 = 0x0049_6080;
-/// Adds the value at `item` to a `BSSimpleList` `(list, item)`.
-pub(crate) const LIST_ADD: u32 = 0x005a_e3d0;
-/// `NiPointer<QueuedFile>` assignment from another pointer `(pointer,
-/// other)`.
-pub(crate) const QUEUED_FILE_POINTER_COPY: u32 = 0x0092_c820;
-/// The `BSCloneReserver` pointer assignment from another pointer
-/// `(pointer, other)` (`0092c900`, this unit).
-pub(crate) const CLONE_RESERVER_COPY: u32 = 0x0092_c900;
-/// `NiPointer<PathingDebugGeometryData>::operator=` (Xbox PDB; here on
-/// the character controller pointer), `(pointer, other)`.
-pub(crate) const CONTROLLER_POINTER_COPY: u32 = 0x006e_5cc0;
-/// `TESObjectREFR::SetTargeted` (Xbox PDB), `(reference, targeted)`.
-pub(crate) const SET_TARGETED: u32 = 0x0056_4db0;
-/// `memcpy` wrapper (cdecl, `(destination, source, size)`).
-pub(crate) const MEMCPY: u32 = 0x0040_1460;
-/// An empty function `(form)` (tesform.cpp).
-pub(crate) const EMPTY_FUNCTION: u32 = 0x0048_3710;
-/// `(process, flag)`: sets or clears flag 0x40 of the process
-/// (`008d7e00`; lowprocess.cpp).
-pub(crate) const SET_PROCESS_FLAG_40: u32 = 0x0090_ac20;
-/// Whether a queued file has finished `(file)` (modelloader.cpp).
-pub(crate) const QUEUED_FILE_DONE: u32 = 0x0043_caa0;
 /// Stores a form's type byte (+0x04), `(form, type)`.
 pub(crate) const SET_FORM_TYPE: u32 = 0x004f_15a0;
-/// `Actor::EquipObject` (Xbox PDB), `(actor, object, count, extra list,
-/// now, force, sounds)`.
-pub(crate) const ACTOR_EQUIP_OBJECT: u32 = 0x0088_c830;
-/// `Actor::UnEquipObject` (Xbox PDB), `(actor, object, count, extra list,
-/// force, calling, sounds)`.
-pub(crate) const ACTOR_UNEQUIP_OBJECT: u32 = 0x0088_d7d0;
-/// `Actor::SetBlock` (Xbox PDB), `(actor, block)`.
-pub(crate) const ACTOR_SET_BLOCK: u32 = 0x0089_4cc0;
-/// `Actor::GetCurrentWeapon` (Xbox PDB), `(actor)`.
-pub(crate) const ACTOR_GET_CURRENT_WEAPON: u32 = 0x008a_1710;
-/// `Actor::GetAnimAction` (Xbox PDB), `(actor)`.
-pub(crate) const ACTOR_GET_ANIM_ACTION: u32 = 0x008a_7570;
-/// `Animation::AddAnimationsFromList` (Xbox PDB), `(animation, list)`.
-pub(crate) const ANIMATION_ADD_FROM_LIST: u32 = 0x0049_0400;
 /// The task manager singleton pointer (`this` of
 /// `BSTaskManager::TryCancelTask`).
 pub(crate) const TASK_MANAGER: u32 = 0x0120_2d98;
-/// `BSTaskManager<__int64>::TryCancelTask` (Xbox PDB), `(manager, task,
-/// 0)`.
-pub(crate) const TRY_CANCEL_TASK: u32 = 0x0052_8870;
-/// Removes the value at `item` from a `BSSimpleList` `(list, item)`
-/// (highprocess.cpp).
-pub(crate) const LIST_REMOVE: u32 = 0x0090_5330;
-/// Appends the value at `item` to a `BSSimpleList` `(list, item)`
-/// (highprocess.cpp).
-pub(crate) const LIST_APPEND: u32 = 0x0090_5820;
-/// A debug scope guard's constructor `(guard, 0x32, 1, file, line)` and
-/// destructor `(guard)`.
-pub(crate) const SCOPE_ENTER: u32 = 0x0040_4eb0;
-pub(crate) const SCOPE_LEAVE: u32 = 0x0040_4ee0;
 /// `"D:\_Fallout3\Platforms\Common\Code\Fallout\ai\MiddleHighProcess.cpp"`.
 pub(crate) const SOURCE_FILE: u32 = 0x0108_98c0;
 /// The RTTI type descriptor of `TESNPC`.
 pub(crate) const TYPE_TES_NPC: u32 = 0x0118_3a1c;
 /// The RTTI type descriptor of `TESCreature`.
 pub(crate) const TYPE_TES_CREATURE: u32 = 0x0118_3a00;
-/// A package's type (the signed byte at +0x20), `(package)`.
-pub(crate) const PACKAGE_TYPE: u32 = 0x0041_ca90;
-/// Whether bit 0x200000 of a package's flags (+0x1C) is set `(package)`.
-pub(crate) const PACKAGE_FLAG_200000: u32 = 0x0044_1b00;
 /// `(npc, actor, a, b, c, 1)`: an NPC's default outfit on `actor`
 /// (tesnpc.cpp).
 pub(crate) const NPC_INIT_DEFAULT_WORN: u32 = 0x0060_47c0;
-/// `TESCreature::InitDefaultWorn` (Xbox PDB), `(creature, actor, a, b, 1)`.
-pub(crate) const CREATURE_INIT_DEFAULT_WORN: u32 = 0x005f_9e00;
 /// The player character singleton pointer.
 pub(crate) const PLAYER: u32 = 0x011d_ea3c;
 /// `ItemChange::HasModEffectActive_ov2` (Xbox PDB), `(item, effect)`.
 pub(crate) const ITEM_CHANGE_MOD_EFFECT_ACTIVE: u32 = 0x004b_da70;
-/// `(actor)`: with a process (+0x68), `00884940` with 0x2000 and 0x1000
-/// (actor.cpp).
-pub(crate) const ACTOR_UPDATE_DRAWN_FLAGS: u32 = 0x0088_4f80;
-/// `TESPackage::GetLocationReference` (Xbox PDB), `(package, actor)`.
-pub(crate) const PACKAGE_GET_LOCATION_REFERENCE: u32 = 0x0067_6140;
-/// `TESObjectREFR::IsFurniture` (Xbox PDB), `(reference)`.
-pub(crate) const REFERENCE_IS_FURNITURE: u32 = 0x0056_8680;
 /// Two form pointers `ProcessActivate` compares the target's base form
 /// with.
 pub(crate) const ACTIVATE_FORM_A: u32 = 0x011c_a248;
 pub(crate) const ACTIVATE_FORM_B: u32 = 0x011c_a244;
-/// `(reference)`: `00418460` on its extra data list (the door teleport
-/// data the door paths read; tesobjectrefr.cpp).
-pub(crate) const REFERENCE_DOOR_TELEPORT: u32 = 0x0056_8e50;
-/// `TESObjectREFR::GetLinkedDoorTeleportPosition` (Xbox PDB),
-/// `(reference)`: a pointer to three floats.
-pub(crate) const REFERENCE_DOOR_POSITION: u32 = 0x0056_8fa0;
-/// `(point, out, other)`: `out = point - other` (three floats).
-pub(crate) const POINT_SUBTRACT: u32 = 0x0043_9ef0;
-/// `(point)`: its length (`ST0`; tes.cpp).
-pub(crate) const POINT_LENGTH: u32 = 0x0045_7990;
-/// `(setting)`: the address of a game setting's value.
-pub(crate) const SETTING_VALUE: u32 = 0x0043_d4d0;
 /// The integer game setting `ProcessActivate` compares the door distance
 /// with.
 pub(crate) const DOOR_DISTANCE_SETTING: u32 = 0x011c_de98;
-/// `TESObjectREFR::GetMarkerUsed` (Xbox PDB), `(reference, index, 1)`.
-pub(crate) const REFERENCE_GET_MARKER_USED: u32 = 0x0056_7f80;
-/// `Actor::IsPathingComplete` (Xbox PDB), `(actor)`.
-pub(crate) const ACTOR_IS_PATHING_COMPLETE: u32 = 0x008b_3bb0;
-/// `TESObjectREFR::GetWorldSpace` (Xbox PDB), `(reference)`.
-pub(crate) const REFERENCE_GET_WORLD_SPACE: u32 = 0x0057_5d70;
-/// The word at +0x40 of a reference (its cell), `(reference)`.
-pub(crate) const REFERENCE_CELL: u32 = 0x008d_6f30;
-/// `TESObjectREFR::GetClosestFreeMarker` (Xbox PDB), `(reference, point,
-/// 1, 1, mark, index out, 1)`.
-pub(crate) const REFERENCE_GET_CLOSEST_FREE_MARKER: u32 = 0x0056_86b0;
-/// `Calendar::GetHour` (Xbox PDB), `(calendar)`.
-pub(crate) const CALENDAR_GET_HOUR: u32 = 0x0086_7da0;
 /// The `Calendar` object (its address).
 pub(crate) const CALENDAR: u32 = 0x011d_e7b8;
-/// The float at +0x20 of an object (`ST0`), `(object)`.
-pub(crate) const FLOAT_20: u32 = 0x007d_f1f0;
-/// A global's value (`ST0`; the engine map's folded name
-/// `BSMultiBoundCapsule::QMultiBoundRadius`), `(global)`.
-pub(crate) const GLOBAL_VALUE: u32 = 0x0052_6ac0;
-/// `MobileObject::GetCurrentProcessType` (Xbox PDB), `(actor)`.
-pub(crate) const GET_CURRENT_PROCESS_TYPE: u32 = 0x0093_1850;
 /// `MobileObject::GetDesiredProcessLevel` (Xbox PDB), `(actor)`.
 pub(crate) const GET_DESIRED_PROCESS_LEVEL: u32 = 0x0093_34b0;
-/// Whether bit 2 of a package's flags (+0x1C) is set, `(package)`.
-pub(crate) const PACKAGE_FLAG_4: u32 = 0x0067_efd0;
-/// `MiddleHighProcess::AlignToFurnitureAndAddPostAnimSitSleep` (Xbox PDB,
-/// this unit), `(process, actor)`.
-pub(crate) const ALIGN_TO_FURNITURE: u32 = 0x0092_1350;
-/// `TESObjectREFR::Activate` (Xbox PDB), `(reference, actor, a, object,
-/// 1)`.
-pub(crate) const REFERENCE_ACTIVATE: u32 = 0x0057_3170;
-/// `TESObjectREFR::RunScript` (Xbox PDB), `(reference)`.
-pub(crate) const REFERENCE_RUN_SCRIPT: u32 = 0x0056_5870;
-/// The acquire object's scalar deleting destructor `(object, 1)`.
-pub(crate) const ACQUIRE_OBJECT_DELETE: u32 = 0x007b_3fa0;
-/// `CombatController::IsActoraCombatTarget` (Xbox PDB), `(controller,
-/// actor)`.
-pub(crate) const IS_COMBAT_TARGET: u32 = 0x0097_fa10;
-/// `(player, actor)`: a signed count `EnterCombat` requires positive
-/// before adding the actor to the player's combat list.
-pub(crate) const PLAYER_COMBAT_STANDING: u32 = 0x008a_8230;
-/// `PlayerCharacter::AddActorToPlayerCombatList` (Xbox PDB), `(player,
-/// actor)`.
-pub(crate) const ADD_TO_PLAYER_COMBAT_LIST: u32 = 0x0093_a690;
-/// `LowProcess::EnterCombat` (Xbox PDB), 13 words after the process.
-pub(crate) const LOW_PROCESS_ENTER_COMBAT: u32 = 0x0090_dc10;
-/// `(actor)`: whether `004f8960` gives 5 (extradataobjects.cpp).
-pub(crate) const ACTOR_STATE_IS_5: u32 = 0x0043_7bf0;
-/// `(actor)`: whether `004f8960` gives 3 (extradataobjects.cpp).
-pub(crate) const ACTOR_STATE_IS_3: u32 = 0x0043_7bd0;
 /// The object `008d0300` is called on.
 pub(crate) const COMBAT_CHECK_OBJECT: u32 = 0x011f_1958;
-/// `(object, actor, target)`: always false (baseprocess.cpp).
-pub(crate) const ALWAYS_FALSE_2: u32 = 0x008d_0300;
-/// `PlayerCharacter::GetNumberActorsInCombat` (Xbox PDB), `(player)`.
-pub(crate) const GET_NUMBER_ACTORS_IN_COMBAT: u32 = 0x0095_3c20;
 /// The integer game setting the player's combat count is compared with.
 pub(crate) const COMBAT_LIMIT_SETTING: u32 = 0x011c_cffc;
-/// A reference's byte at +0x14D, `(reference)`.
-pub(crate) const REFERENCE_BYTE_14D: u32 = 0x005a_2030;
-/// `(actor)`: `005f0ba0` on the actor's `004181e0` (actor.cpp).
-pub(crate) const ACTOR_0087F3B0: u32 = 0x0087_f3b0;
-/// `Actor::SwimsOnly` (Xbox PDB), `(actor)`.
-pub(crate) const ACTOR_SWIMS_ONLY: u32 = 0x0087_f570;
-/// `TESPackage::IsInterruptPackage` (Xbox PDB), `(package)`.
-pub(crate) const PACKAGE_IS_INTERRUPT: u32 = 0x0067_8610;
-/// `ExtraDataList::GetPackageExtra` (Xbox PDB), `(list)`.
-pub(crate) const GET_PACKAGE_EXTRA: u32 = 0x0041_cb10;
-/// Whether bit 0x400000 of a package's flags (+0x1C) is set, `(package)`.
-pub(crate) const PACKAGE_FLAG_400000: u32 = 0x0067_a3f0;
-/// `(package, actor)`: the package's radius as an unsigned integer
-/// (package.cpp).
-pub(crate) const PACKAGE_RADIUS: u32 = 0x0067_6280;
 /// 1.0 (a double).
 pub(crate) const ONE_DOUBLE: u32 = 0x0101_2070;
 /// 600.0, the radius used below 1.0.
 pub(crate) const DEFAULT_RADIUS: u32 = 0x0101_786c;
-/// `(reference, point)`: its distance to the point (`ST0`;
-/// tesobjectrefr.cpp).
-pub(crate) const REFERENCE_DISTANCE_TO: u32 = 0x0057_2380;
-/// A reference's byte at +0x104, `(reference)` (animation.cpp).
-pub(crate) const REFERENCE_BYTE_104: u32 = 0x0049_3bb0;
-/// `(actor)`: an item change built for the actor (actor.cpp; `ProcessEscort`
-/// reads its first extra list and form, then deletes it).
-pub(crate) const ACTOR_ITEM_CHANGE: u32 = 0x008a_2d40;
 /// The word at +0x0C of an object, `(object)`.
 pub(crate) const WORD_C: u32 = 0x0084_e3a0;
-/// `(reference, form)`: with a container, `004cfe20` on its inventory changes.
-pub(crate) const REFERENCE_INVENTORY_TEST: u32 = 0x0057_5450;
 /// The RTTI type descriptor of `TESObjectREFR`.
 pub(crate) const TYPE_TES_OBJECT_REFR: u32 = 0x0118_41cc;
 /// The RTTI type descriptor of `Actor`.
 pub(crate) const TYPE_ACTOR: u32 = 0x0118_46d4;
-/// `TESPackage::GetIsCreated` (Xbox PDB), `(package)`.
-pub(crate) const PACKAGE_GET_IS_CREATED: u32 = 0x0067_4d40;
-/// Bit 0 of a cell's byte at +0x24, `(cell)`.
-pub(crate) const CELL_FLAG: u32 = 0x0042_5fd0;
-/// `(setting)`: the address of a float game setting's value.
-pub(crate) const FLOAT_SETTING_VALUE: u32 = 0x0040_3e20;
 /// The float game settings `ProcessEscort` reads: the distance when the
 /// actor's cell has `CELL_FLAG`, and the factor on the package's
 /// distance.
@@ -404,70 +121,11 @@ pub(crate) const ESCORT_CELL_DISTANCE_SETTING: u32 = 0x011c_dbac;
 pub(crate) const ESCORT_DISTANCE_FACTOR_SETTING: u32 = 0x011c_d82c;
 /// 0.0 (a double).
 pub(crate) const ZERO_DOUBLE: u32 = 0x0101_2060;
-/// The word at +0x2C of a package (its location data), `(package)`.
-pub(crate) const PACKAGE_LOCATION: u32 = 0x0055_b980;
-/// `ExtraDataList::GetReferencePointer` (Xbox PDB), `(list)`.
-pub(crate) const GET_REFERENCE_POINTER: u32 = 0x0041_c8d0;
-/// `PackageLocation::GetLocReference` (Xbox PDB), `(location)`.
-pub(crate) const LOCATION_GET_REFERENCE: u32 = 0x0067_f390;
-/// `TESObjectREFR::HasContainer` (Xbox PDB), `(reference)`.
-pub(crate) const REFERENCE_HAS_CONTAINER: u32 = 0x0055_d310;
-/// `TESPackage::GetInitialTargetCount` (Xbox PDB), `(package)`.
-pub(crate) const PACKAGE_GET_INITIAL_TARGET_COUNT: u32 = 0x0067_2930;
-/// `(actor, form, extra list, container, count, owner)`, actor.cpp.
-pub(crate) const ACTOR_ITEM_TO_CONTAINER: u32 = 0x0089_2e90;
-/// `MobileObject::GetCurrentPackage` (Xbox PDB), `(actor)`.
-pub(crate) const MOBILE_GET_CURRENT_PACKAGE: u32 = 0x0093_44a0;
-/// `TESPackage::GetLocationCoord` (Xbox PDB), `(package, out, actor)`.
-pub(crate) const PACKAGE_GET_LOCATION_COORD: u32 = 0x0067_5de0;
-/// `TESPackage::GetLocationWorld` (Xbox PDB), `(package, actor)`.
-pub(crate) const PACKAGE_GET_LOCATION_WORLD: u32 = 0x0067_5a50;
-/// `TESPackage::GetLocationCell` (Xbox PDB), `(package, actor)`.
-pub(crate) const PACKAGE_GET_LOCATION_CELL: u32 = 0x0067_5c20;
-/// `Actor::EndMovement` (Xbox PDB), `(actor)`.
-pub(crate) const ACTOR_END_MOVEMENT: u32 = 0x0087_faa0;
 /// 3600.0, the seconds `ProcessAccompanyOneHour` passes.
 pub(crate) const ACCOMPANY_SECONDS: u32 = 0x0108_4838;
-/// `MiddleHighProcess::FindBedChairs` (Xbox PDB, this unit), `(process,
-/// actor, 0, 0)`.
-pub(crate) const FIND_BED_CHAIRS: u32 = 0x0092_2670;
-/// A `BSSimpleList`'s item count `(list)` (the engine map's folded name
-/// `VATS::GetCount`).
-pub(crate) const LIST_COUNT: u32 = 0x005a_e380;
-/// `TryEnterCriticalSection` wrapper, `(section)`.
-pub(crate) const TRY_ENTER_LOCK: u32 = 0x0044_b130;
-/// `LeaveCriticalSection` wrapper, `(section)`.
-pub(crate) const LEAVE_LOCK: u32 = 0x0082_f1f0;
 /// The critical section `ProcessSleep` and `ProcessEat` take furniture
 /// under.
 pub(crate) const FURNITURE_LOCK: u32 = 0x011e_043c;
-/// `MiddleHighProcess::ClearFurnitureMarker` (Xbox PDB, this unit),
-/// `(process)`.
-pub(crate) const CLEAR_FURNITURE_MARKER: u32 = 0x0092_c680;
-/// `TESObjectREFR::GetOwner` (Xbox PDB), `(reference)`.
-pub(crate) const REFERENCE_GET_OWNER: u32 = 0x0056_7790;
-/// A random number (no arguments; `00476c00`, `00476be0`).
-pub(crate) const RANDOM: u32 = 0x0048_7f50;
-/// `Actor::GetBestFoodItem` (Xbox PDB), `(actor)`: an item change.
-pub(crate) const ACTOR_GET_BEST_FOOD_ITEM: u32 = 0x0089_1d30;
-/// `Actor::Eat` (Xbox PDB), `(actor, form, extra list, 1)`.
-pub(crate) const ACTOR_EAT: u32 = 0x008c_1de0;
-/// `(actor)`: slot 0x20 of the actor's object at +0x190 (0 without one).
-pub(crate) const ACTOR_MOVEMENT_FLAGS: u32 = 0x0088_46e0;
-/// `Actor::ClearMoveMode` (Xbox PDB), `(actor, flags)`.
-pub(crate) const ACTOR_CLEAR_MOVE_MODE: u32 = 0x008b_3a80;
-/// `MobileObject::IsinDialogue` (Xbox PDB), `(actor)`.
-pub(crate) const MOBILE_IS_IN_DIALOGUE: u32 = 0x0093_36c0;
-/// `Actor::IsAlarmed` (Xbox PDB), `(actor)`.
-pub(crate) const ACTOR_IS_ALARMED: u32 = 0x008a_61b0;
-/// `Actor::IsRunningRunOnce` (Xbox PDB), `(actor)`.
-pub(crate) const ACTOR_IS_RUNNING_RUN_ONCE: u32 = 0x0088_1570;
-/// `_ftol2`: the `ST0` value (a leading `f64`) truncated to an integer.
-pub(crate) const FTOL: u32 = 0x00ec_62c0;
-/// `LowProcess::CheckforNewPackage` (Xbox PDB), `(process, actor, force)`.
-pub(crate) const LOW_PROCESS_CHECKFOR_NEW_PACKAGE: u32 = 0x0090_a1a0;
-/// Whether `bits` of the player's byte at +0x680 are set, `(player, bits)`.
-pub(crate) const PLAYER_FLAGS_680: u32 = 0x005a_03f0;
 /// The RTTI type descriptor of `TESPackage`.
 pub(crate) const TYPE_TES_PACKAGE: u32 = 0x0118_46a0;
 /// The RTTI type descriptor of `TrespassPackage`.
@@ -478,23 +136,8 @@ pub(crate) const TYPE_BASE_PROCESS: u32 = 0x0118_a6b8;
 pub(crate) const TYPE_HIGH_PROCESS: u32 = 0x0118_a6d4;
 /// The RTTI type descriptor of `Character`.
 pub(crate) const TYPE_CHARACTER: u32 = 0x011a_0f14;
-/// `TESObjectREFR::GetDistanceFromReference` (Xbox PDB), `(reference,
-/// other, 0, 0)` (`ST0`).
-pub(crate) const REFERENCE_GET_DISTANCE_FROM_REFERENCE: u32 = 0x0057_23b0;
 /// 200.0 (a double): beyond it `ProcessPursue` follows instead.
 pub(crate) const PURSUE_FOLLOW_DISTANCE: u32 = 0x0101_79e0;
-/// `(actor, x, y, z, 0)` (actor.cpp).
-pub(crate) const ACTOR_CALL_008BB520: u32 = 0x008b_b520;
-/// The word at +0x84 of a package, `(package)`.
-pub(crate) const PACKAGE_WORD_84: u32 = 0x004f_d3c0;
-/// The float at +0x80 of a package (`ST0`), `(package)`.
-pub(crate) const PACKAGE_FLOAT_80: u32 = 0x0064_4790;
-/// Adds to the float at +0x80 of a package, `(package, value)`.
-pub(crate) const PACKAGE_ADD_FLOAT_80: u32 = 0x008d_b4c0;
-/// `(reference, actor, 0, -1)` (actor.cpp).
-pub(crate) const ACTOR_CALL_008C0EC0: u32 = 0x008c_0ec0;
-/// The float at +0x0C of an object (`ST0`), `(object)`.
-pub(crate) const FLOAT_C: u32 = 0x0084_d030;
 /// The global time data whose +0x0C is the seconds passed this frame.
 pub(crate) const GLOBAL_TIME_DATA: u32 = 0x011f_6394;
 /// -1.0 (a double).
@@ -502,38 +145,8 @@ pub(crate) const MINUS_ONE_DOUBLE: u32 = 0x0101_a6b0;
 /// The float game setting `ProcessPursue` compares the package's +0x80
 /// with.
 pub(crate) const PURSUE_TIME_SETTING: u32 = 0x011c_d2c4;
-/// `PlayerCharacter::IsSleepingorResting` (Xbox PDB), `(player)`.
-pub(crate) const PLAYER_IS_SLEEPING_OR_RESTING: u32 = 0x0094_df60;
-/// Stores the player's +0x654 and byte +0x658, `(player, word, byte)`.
-pub(crate) const PLAYER_SET_654: u32 = 0x005c_1a00;
-/// An actor's byte at +0x7C4, `(actor)`.
-pub(crate) const ACTOR_BYTE_7C4: u32 = 0x008a_08c0;
 /// The RTTI type descriptor of `FleePackage`.
 pub(crate) const TYPE_FLEE_PACKAGE: u32 = 0x0118_c6f4;
-/// `FleePackage::AddAvoidedRef` (Xbox PDB), `(package, actor)`.
-pub(crate) const FLEE_ADD_AVOIDED_REF: u32 = 0x009f_1310;
-/// `MagicItem::IsLoaded` (Xbox PDB), `(item)`.
-pub(crate) const MAGIC_ITEM_IS_LOADED: u32 = 0x0040_b470;
-/// `MagicItem::IsLoading` (Xbox PDB), `(item)`.
-pub(crate) const MAGIC_ITEM_IS_LOADING: u32 = 0x0040_b6b0;
-/// `MagicItem::Preload` (Xbox PDB), `(item, 0)`.
-pub(crate) const MAGIC_ITEM_PRELOAD: u32 = 0x0040_a420;
-/// `MagicItem::Unload` (Xbox PDB), `(item, 0)`.
-pub(crate) const MAGIC_ITEM_UNLOAD: u32 = 0x0040_b800;
-/// `MagicCaster::CastSpell` (Xbox PDB), `(caster, spell, target, 0)`.
-pub(crate) const MAGIC_CASTER_CAST_SPELL: u32 = 0x0081_5480;
-/// `(package, process)` (fleepackage.cpp).
-pub(crate) const FLEE_UPDATE: u32 = 0x009f_1830;
-/// `PackageTarget::GetTargReference` (Xbox PDB), `(target)`.
-pub(crate) const PACKAGE_TARGET_GET_REFERENCE: u32 = 0x0068_0020;
-/// The float at +0x90 of a package (`ST0`), `(package)`.
-pub(crate) const FLEE_FLOAT_90: u32 = 0x006c_a4e0;
-/// Adds to the float at +0x90 of a package, `(package, value)`.
-pub(crate) const FLEE_ADD_FLOAT_90: u32 = 0x0089_8250;
-/// Stores the byte at +0x94 of a package, `(package, value)`.
-pub(crate) const FLEE_SET_BYTE_94: u32 = 0x0081_0530;
-/// `FleePackage::GetClosestAvoidedRef` (Xbox PDB), `(package, actor)`.
-pub(crate) const FLEE_GET_CLOSEST_AVOIDED_REF: u32 = 0x009f_1210;
 /// The float game setting `ProcessFlee` compares the package's +0x90
 /// with.
 pub(crate) const FLEE_TIME_SETTING: u32 = 0x011c_d348;
@@ -541,57 +154,12 @@ pub(crate) const FLEE_TIME_SETTING: u32 = 0x011c_d348;
 /// and the others).
 pub(crate) const FLEE_NEAR_CELL_SETTING: u32 = 0x011c_e570;
 pub(crate) const FLEE_NEAR_SETTING: u32 = 0x011c_f998;
-/// The word at +0xA4 of a package (`ProcessFlee` paths to it when set), `(package)`.
-pub(crate) const FLEE_DOOR: u32 = 0x005e_3fc0;
-/// `FleePackage::FindTeleportDoor` (Xbox PDB), `(package, actor, avoided)`.
-pub(crate) const FLEE_FIND_TELEPORT_DOOR: u32 = 0x009f_1140;
-/// `PathingRequestFlee::PathingRequestFlee` (Xbox PDB), `(request)`.
-pub(crate) const PATHING_REQUEST_FLEE_CONSTRUCT: u32 = 0x006e_5390;
-/// Calls on the pathing request, each `(request, value)`: `006e29f0` with
-/// the actor; stores at +0x90 (and 1 at +0xA0), the byte +0x98, +0x74,
-/// +0xB0; `006d61e0` (through `006dadb0`); the goal location assignment
-/// (`PathingLocation::operator=`).
-pub(crate) const PATHING_REQUEST_FROM_ACTOR: u32 = 0x006e_29f0;
-pub(crate) const PATHING_REQUEST_SET_90: u32 = 0x006e_2bb0;
-pub(crate) const PATHING_REQUEST_SET_98: u32 = 0x006e_2b50;
-pub(crate) const PATHING_REQUEST_SET_74: u32 = 0x006d_3b00;
-pub(crate) const PATHING_REQUEST_006D61E0: u32 = 0x006d_61e0;
-pub(crate) const PATHING_REQUEST_SET_B0: u32 = 0x0050_7610;
-pub(crate) const PATHING_REQUEST_SET_LOCATION: u32 = 0x006d_1bc0;
-/// `(request)`: `006d2c00` on the request (highprocess.cpp).
-pub(crate) const PATHING_REQUEST_008DF000: u32 = 0x008d_f000;
-/// The pathing request's destructor `(request)`.
-pub(crate) const PATHING_REQUEST_DESTRUCT: u32 = 0x006d_ad70;
-/// `(actor)`: the object whose +0x30 `ProcessFlee` asks (slot 0x28) for
-/// the request's flag (extradatalist.cpp).
-pub(crate) const ACTOR_EXTRA_OBJECT: u32 = 0x0041_81e0;
-/// `(package)`: the value `ProcessFlee` passes to `006d61e0`
-/// (fleepackage.cpp).
-pub(crate) const FLEE_PATH_MODE: u32 = 0x009f_1440;
 /// 1000.0, the value `ProcessFlee` passes to `00507610`.
 pub(crate) const FLEE_PATH_RANGE: u32 = 0x0101_3974;
 /// `PathingLocation::PathingLocation_ov3` (Xbox PDB), `(location, reference)`.
 pub(crate) const PATHING_LOCATION_CONSTRUCT: u32 = 0x006d_cd70;
-/// The pathing location's destructor `(location)`.
-pub(crate) const PATHING_LOCATION_DESTRUCT: u32 = 0x004f_f7e0;
-/// `Actor::SetPathfindingFlee` (Xbox PDB), `(actor, request)`.
-pub(crate) const ACTOR_SET_PATHFINDING_FLEE: u32 = 0x008b_b630;
-/// Whether bit 0x10000 of a package's flags (+0x1C) is set, `(package)`.
-pub(crate) const PACKAGE_FLAG_10000: u32 = 0x008a_6290;
-/// `(player, actor)`: a test on the player
-/// (playercharacter.cpp).
-pub(crate) const PLAYER_TEST_00962720: u32 = 0x0096_2720;
-/// `(player)`: a count of the player's (playercharacter.cpp).
-pub(crate) const PLAYER_COUNT_00962620: u32 = 0x0096_2620;
 /// The integer game setting that count is compared with.
 pub(crate) const FOLLOW_COUNT_LIMIT_SETTING: u32 = 0x011c_dad0;
-/// `(package, 0)` (package.cpp).
-pub(crate) const PACKAGE_CALL_00674F30: u32 = 0x0067_4f30;
-/// `TESPackage::GetPackageRadiusActorToRefTarget` (Xbox PDB), `(package,
-/// actor, 0)` (`ST0`).
-pub(crate) const PACKAGE_GET_RADIUS_TO_TARGET: u32 = 0x0067_87e0;
-/// `PackageLocation::GetLocType` (Xbox PDB), `(location)`.
-pub(crate) const LOCATION_GET_TYPE: u32 = 0x0067_8ca0;
 /// The float game setting `ProcessFollow` compares how far the target
 /// moved with.
 pub(crate) const FOLLOW_MOVED_SETTING: u32 = 0x011c_d950;
@@ -601,163 +169,39 @@ pub(crate) const ACTOR_SET_MOVE_MODE: u32 = 0x008b_39f0;
 pub(crate) const TRAVEL_SEARCH_RADIUS: u32 = 0x0103_0020;
 /// 20.0, the radius of travel packages of type 5.
 pub(crate) const TRAVEL_SMALL_RADIUS: u32 = 0x0101_7868;
-/// `TESDataHandler::EnumReferencesCloseToPoint` (Xbox PDB), `(handler,
-/// cell, point, radius, point, radius, callback, actor)`.
-pub(crate) const ENUM_REFERENCES_CLOSE_TO_POINT: u32 = 0x0046_f280;
 /// The two callbacks `ProcessTravel` passes to it (lowprocess.cpp).
 pub(crate) const TRAVEL_SEARCH_CALLBACK_A: u32 = 0x0090_d480;
 pub(crate) const TRAVEL_SEARCH_CALLBACK_B: u32 = 0x0090_d570;
-/// `TESPackage::GetPackageRadiusActorToLocation` (Xbox PDB), `(package,
-/// actor, 0)` (`ST0`).
-pub(crate) const PACKAGE_GET_RADIUS_TO_LOCATION: u32 = 0x0067_8670;
-/// Whether bit 0x20 / 0x100 of a package's flags (+0x1C) is set,
-/// `(package)`.
-pub(crate) const PACKAGE_FLAG_20: u32 = 0x0067_0f40;
-pub(crate) const PACKAGE_FLAG_100: u32 = 0x0067_0f60;
-/// `Actor::QueueUnEquipObject` (Xbox PDB), `(actor, form, 1, 0, 0, 0, 1)`.
-pub(crate) const ACTOR_QUEUE_UNEQUIP_OBJECT: u32 = 0x0088_c790;
 /// The RTTI type descriptor of `TESFurniture`.
 pub(crate) const TYPE_TES_FURNITURE: u32 = 0x0118_a220;
-/// A furniture marker's heading (its `u16` at +0x0C over 1000, `ST0`),
-/// `(mark)`.
-pub(crate) const MARK_HEADING: u32 = 0x0056_8650;
-/// A furniture marker's byte at +0x0E, `(mark)`.
-pub(crate) const MARK_BYTE_E: u32 = 0x0050_94b0;
-/// `TESObjectREFR::GetScale` (Xbox PDB), `(reference)` (`ST0`).
-pub(crate) const REFERENCE_GET_SCALE: u32 = 0x0056_7400;
-/// `TESFurniture::GetMarkerTargetOffset` (Xbox PDB), `(furniture, out,
-/// marker, scale)`.
-pub(crate) const FURNITURE_GET_MARKER_TARGET_OFFSET: u32 = 0x0050_9920;
-/// A rotation matrix from a heading, `(matrix, heading)`
-/// (bgsdecalmanager.cpp).
-pub(crate) const ROTATION_FROM_HEADING: u32 = 0x004a_0c90;
-/// `out = matrix * point`, `(matrix, out, point)` (globalfunc.cpp).
-pub(crate) const ROTATE_POINT: u32 = 0x004b_4500;
-/// `TESObjectREFR::SetMarkerUsed` (Xbox PDB), `(reference, index, 1)`.
-pub(crate) const REFERENCE_SET_MARKER_USED: u32 = 0x0056_8020;
-/// `out = point + other`, `(point, out, other)`.
-pub(crate) const POINT_ADD: u32 = 0x0043_9e90;
-/// `(furniture, marker)`: a marker's angle (`ST0`).
-pub(crate) const FURNITURE_MARKER_ANGLE: u32 = 0x0050_99c0;
-/// `(mobile object, angle)`: its slot 0x2C4 with slot 0x2BC plus `angle`
-/// (mobileobject.cpp).
-pub(crate) const MOBILE_TURN_BY: u32 = 0x0093_1d30;
-/// `Actor::GetFaceAnimationData` (Xbox PDB), `(actor)`.
-pub(crate) const ACTOR_GET_FACE_ANIMATION_DATA: u32 = 0x008a_dcb0;
-/// The address of a reference's +0x24, `(reference)`.
-pub(crate) const REFERENCE_PLUS_24: u32 = 0x0043_0830;
-/// The word at +0x18 of a package, `(package)`.
-pub(crate) const PACKAGE_WORD_18: u32 = 0x0096_11e0;
-/// `Procedure::GetProcedureCount` (Xbox PDB), cdecl `(procedure)`.
-pub(crate) const PROCEDURE_GET_COUNT: u32 = 0x0096_a820;
 /// The object `Update` passes to the empty function `00483710` at its
 /// start and end.
 pub(crate) const UPDATE_SCOPE_OBJECT: u32 = 0x011e_0460;
-/// Whether `00450fd0` gives 3 for a cell, `(cell)` (tes.cpp).
-pub(crate) const CELL_STATE_IS_3: u32 = 0x0045_0fb0;
-/// cdecl `(actor, value)`: the new value of the process's byte +0x18A.
-pub(crate) const BYTE_18A_UPDATE: u32 = 0x0080_ced0;
-/// `(actor)` (actor.cpp), run when a new package was chosen.
-pub(crate) const ACTOR_CALL_008A8F60: u32 = 0x008a_8f60;
 /// The table of procedure tables (`011a3ff0[kind]` points at the
 /// procedure values of one package kind, by procedure index).
 pub(crate) const PROCEDURE_TABLES: u32 = 0x011a_3ff0;
 /// `Script::SetActionFlag` (Xbox PDB), cdecl `(package, extra list,
 /// flag)`.
 pub(crate) const SCRIPT_SET_ACTION_FLAG: u32 = 0x005a_c750;
-/// The address of a package's +0x38, `(package)`.
-pub(crate) const PACKAGE_PLUS_38: u32 = 0x0041_d8a0;
-/// `TESPackage::GetPatrolPackageData` (Xbox PDB), `(package)`.
-pub(crate) const PACKAGE_GET_PATROL_DATA: u32 = 0x0067_5920;
-/// The byte at +0x04 of the patrol data, `(data)`.
-pub(crate) const PATROL_BYTE_4: u32 = 0x004f_1540;
-/// `TESPackage::GetOncePerDay` (Xbox PDB), `(package)`.
-pub(crate) const PACKAGE_GET_ONCE_PER_DAY: u32 = 0x0067_0f90;
-/// `Calendar::GetDay` (Xbox PDB), `(calendar)`.
-pub(crate) const CALENDAR_GET_DAY: u32 = 0x0086_7d60;
-/// `Interface::GetTargetREFR` (Xbox PDB), no arguments (its result is not
-/// used here).
-pub(crate) const INTERFACE_GET_TARGET_REFR: u32 = 0x0070_3180;
-/// `Actor::IsWaitingOnPath` (Xbox PDB), `(actor)`.
-pub(crate) const ACTOR_IS_WAITING_ON_PATH: u32 = 0x008b_3bf0;
 /// 2.0 (a double).
 pub(crate) const TWO_DOUBLE: u32 = 0x0101_1590;
-/// `PackageTarget::GetTargType` (Xbox PDB), `(target)`.
-pub(crate) const TARGET_GET_TYPE: u32 = 0x0051_9b00;
-/// `PackageTarget::GetTargObject` (Xbox PDB), `(target)`.
-pub(crate) const TARGET_GET_OBJECT: u32 = 0x0068_0050;
-/// `PackageTarget::GetTargObjectType` (Xbox PDB), `(target)`.
-pub(crate) const TARGET_GET_OBJECT_TYPE: u32 = 0x0068_0080;
-/// `TESPackage::SetNeverRun` (Xbox PDB), `(package, reference, 1)`.
-pub(crate) const PACKAGE_SET_NEVER_RUN: u32 = 0x0067_4e70;
-/// `(reference)`: `0041e410` on its extra data list (tesobjectrefr.cpp).
-pub(crate) const REFERENCE_SELF_TARGET: u32 = 0x0056_9b80;
-/// The address of a form list's +0x18 (its entries), `(list)`.
-pub(crate) const FORM_LIST_ENTRIES: u32 = 0x0050_0940;
 /// The RTTI type descriptor of `MagicItem`.
 pub(crate) const TYPE_MAGIC_ITEM: u32 = 0x0118_3140;
-/// `LowProcess::BuildMulitTargetObjectList` (Xbox PDB), `(process, actor,
-/// location, type)`.
-pub(crate) const BUILD_MULTI_TARGET_LIST: u32 = 0x0091_0e20;
-/// An empty function taking one argument `(object, value)` (tes.cpp).
-pub(crate) const EMPTY_FUNCTION_1: u32 = 0x0045_34f0;
 /// The callback `SetTargetData` searches references with (lowprocess.cpp).
 pub(crate) const ACQUIRE_SEARCH_CALLBACK: u32 = 0x0090_dd80;
-/// `TESPackage::GetPackageSearchLocation` (Xbox PDB), `(package)`.
-pub(crate) const PACKAGE_GET_SEARCH_LOCATION: u32 = 0x0067_2f20;
-/// `TESPackage::GetSearchLocationRadius` (Xbox PDB), `(package, actor)`.
-pub(crate) const PACKAGE_GET_SEARCH_RADIUS: u32 = 0x0067_58a0;
-/// `TESPackage::GetSearchLocationCell` (Xbox PDB), `(package, actor)`.
-pub(crate) const PACKAGE_GET_SEARCH_CELL: u32 = 0x0067_57e0;
-/// `TESPackage::GetSearchLocationCoord` (Xbox PDB), `(package, out,
-/// actor)`.
-pub(crate) const PACKAGE_GET_SEARCH_COORD: u32 = 0x0067_5830;
 /// `FLT_MAX`, the search radius in cells with `CELL_FLAG`.
 pub(crate) const FLOAT_MAX: u32 = 0x0101_6970;
 /// The float game setting of the default acquire search radius.
 pub(crate) const ACQUIRE_RADIUS_SETTING: u32 = 0x011c_debc;
-/// `TESPackage::GetAcquireRadius` (Xbox PDB), `(package, actor, out)`.
-pub(crate) const PACKAGE_GET_ACQUIRE_RADIUS: u32 = 0x0067_28a0;
-/// `TESPackage::GetShouldReserveTarget` (Xbox PDB), `(package)`.
-pub(crate) const PACKAGE_GET_SHOULD_RESERVE_TARGET: u32 = 0x0067_8d00;
-/// `ProcessLists::GetActorRefInHigh` (Xbox PDB), `(lists, form, 0)`.
-pub(crate) const GET_ACTOR_REF_IN_HIGH: u32 = 0x0097_0a20;
 /// The `ProcessLists` object (its address).
 pub(crate) const PROCESS_LISTS: u32 = 0x011e_0e80;
-/// `TESObjectREFR::GetFirstFreeMarkerIndex` (Xbox PDB), `(reference, 0)`.
-pub(crate) const REFERENCE_GET_FIRST_FREE_MARKER: u32 = 0x0056_82c0;
-/// Stores the value at `item` as a list node's item when it is not null,
-/// `(node, item)`.
-pub(crate) const NODE_SET_ITEM: u32 = 0x0072_6c60;
-/// Whether bit 0x100 / 0x400 / 0x200 of a package's `u16` at +0x24 is
-/// set, `(package)` (highprocess.cpp).
-pub(crate) const PACKAGE_FLAG2_100: u32 = 0x008e_30e0;
-pub(crate) const PACKAGE_FLAG2_400: u32 = 0x008e_3120;
-pub(crate) const PACKAGE_FLAG2_200: u32 = 0x008e_3100;
-/// A reference's byte at +0x18D, `(reference)` (the engine map's folded
-/// name `MiddleHighProcess::GetForceNextUpdate`).
-pub(crate) const BYTE_18D: u32 = 0x0056_6950;
-/// `TESValueForm::GetFormValue` (Xbox PDB), cdecl `(form)`.
-pub(crate) const FORM_VALUE: u32 = 0x0048_e8a0;
-/// `Actor::GetGoldAmount` (Xbox PDB), `(actor)`.
-pub(crate) const ACTOR_GET_GOLD_AMOUNT: u32 = 0x0089_1d70;
-/// `TESAIForm::SellBuysItem` (Xbox PDB), `(ai form, item)`.
-pub(crate) const AI_FORM_SELL_BUYS_ITEM: u32 = 0x0047_f600;
-/// `Actor::HasObjects` (Xbox PDB), `(actor, form, 0, 1, 0, out)`.
-pub(crate) const ACTOR_HAS_OBJECTS: u32 = 0x0089_1db0;
 /// The form pointer `EvaluateOrderAcquireList` asks `Actor::HasObjects`
 /// about.
 pub(crate) const LOCK_KEY_FORM: u32 = 0x011c_a268;
-/// `TESObjectREFR::GetLock` (Xbox PDB), `(reference)`.
-pub(crate) const REFERENCE_GET_LOCK: u32 = 0x0056_9160;
 /// The RTTI type descriptor of `MobileObject`.
 pub(crate) const TYPE_MOBILE_OBJECT: u32 = 0x0118_4920;
-/// `TESObjectREFR::GetRefPersists` (Xbox PDB), `(reference)`.
-pub(crate) const REFERENCE_GET_REF_PERSISTS: u32 = 0x0056_53d0;
 /// 128.0 (a double): the door distance `ProcessActivateOneHour` accepts.
 pub(crate) const ACTIVATE_DOOR_DISTANCE: u32 = 0x0102_e430;
-/// `TESObjectREFR::GetInventoryItem` (Xbox PDB), `(reference, object, 0)`.
-pub(crate) const REFERENCE_GET_INVENTORY_ITEM: u32 = 0x0057_6260;
 
 /// A new `QueuedFile` (0x28 bytes, constructed with 1; null when the
 /// allocation fails) assigned to the item's `spQueuedFiles`.
@@ -10437,154 +9881,44 @@ pub fn middle_high_process_process_activate_one_hour(
     e.vcall(p, 0x288, &args![actor, 1u32]);
     true
 }
-/// `Actor::CanKnockDown` (name unconfirmed).
-pub(crate) const ACTOR_CAN_KNOCK_DOWN: u32 = 0x008845a0;
-/// `Actor` call clearing the look-at target (name unconfirmed).
-pub(crate) const ACTOR_CLEAR_LOOK_AT_TARGET: u32 = 0x008b3d30;
-/// `Actor` call finding an animation group (name unconfirmed).
-pub(crate) const ACTOR_GET_ANIM_GROUP: u32 = 0x00897910;
-/// `Actor` call returning the character controller (name unconfirmed).
-pub(crate) const ACTOR_GET_CHAR_CONTROLLER: u32 = 0x009306d0;
-/// `Actor::GetClass` (name unconfirmed).
-pub(crate) const ACTOR_GET_CLASS: u32 = 0x00884350;
-/// `Actor::GetFatigue`, the `double` result in ST0.
-pub(crate) const ACTOR_GET_FATIGUE: u32 = 0x00893500;
-/// `Actor` call reading the iron sights state (name unconfirmed).
-pub(crate) const ACTOR_GET_IRON_SIGHTS: u32 = 0x008bbc10;
-/// `Actor` call returning a `float` in ST0 (name unconfirmed).
-pub(crate) const ACTOR_GET_LOOKING: u32 = 0x00931d70;
-/// `Actor::GetOutofFurnitureQuick` (name unconfirmed).
-pub(crate) const ACTOR_GET_OUT_OF_FURNITURE_QUICK: u32 = 0x0088d640;
-/// `Actor::GetShouldAttackActor`.
-pub(crate) const ACTOR_GET_SHOULD_ATTACK_ACTOR: u32 = 0x008b06d0;
-/// `Actor` call (name unconfirmed).
-pub(crate) const ACTOR_IS_ANIM_IDLE_QUEUED: u32 = 0x008ba4a0;
-/// `Actor::IsCloseToGround` (name unconfirmed).
-pub(crate) const ACTOR_IS_CLOSE_TO_GROUND: u32 = 0x008a8300;
-/// `Actor` call paying gold to an actor `(actor, amount)` (name unconfirmed).
-pub(crate) const ACTOR_PAY_GOLD_TO_ACTOR: u32 = 0x008924e0;
-/// `Actor` call `(1.0, 1.0)` (name unconfirmed).
-pub(crate) const ACTOR_PICK_ANIMATIONS: u32 = 0x00895110;
-/// `Actor` call setting the animation action `(-1, 0)` (name unconfirmed).
-pub(crate) const ACTOR_SET_ANIM_ACTION: u32 = 0x008a73e0;
-/// `MobileObject::SetChaseBip` (Xbox PDB).
-pub(crate) const ACTOR_SET_CHASE_BIP: u32 = 0x00931fb0;
-/// `Actor::SetHavokWeapon` (Xbox PDB).
-pub(crate) const ACTOR_SET_HAVOK_WEAPON: u32 = 0x008a5eb0;
-/// `Actor` call setting the iron sights `(0, 0, 0)` (name unconfirmed).
-pub(crate) const ACTOR_SET_IRON_SIGHTS: u32 = 0x008bb650;
-/// `Actor` call setting a `float` value (name unconfirmed).
-pub(crate) const ACTOR_SET_LOOKING: u32 = 0x00931d90;
-/// `Actor` call stopping the movement (name unconfirmed).
-pub(crate) const ACTOR_STOP_MOVING: u32 = 0x008b3ab0;
-/// Adds an explosion impulse to a rigid body holder (name unconfirmed).
-pub(crate) const ADD_EXPLOSION_IMPULSE: u32 = 0x0062b660;
 /// Integer game setting used as the alarm search radius.
 pub(crate) const ALARM_RADIUS_SETTING: u32 = 0x011cdbec;
 /// Callback of the alarm search around the actor.
 pub(crate) const ALARM_SEARCH_CALLBACK: u32 = 0x008e3ea0;
-/// Answers true when the alarm item needs no search (name unconfirmed).
-pub(crate) const ALARM_SKIP_SEARCH: u32 = 0x00833c20;
-/// `Animation` call blending a group out `(group, 0)` (name unconfirmed).
-pub(crate) const ANIMATION_BLEND_OUT: u32 = 0x004994f0;
-/// Size the save data of an animation takes (name unconfirmed).
-pub(crate) const ANIMATION_GET_SAVE_SIZE: u32 = 0x0049aa20;
-/// `Animation` call playing a group `(group, 1, -1, -1)` (name unconfirmed).
-pub(crate) const ANIMATION_PLAY_GROUP: u32 = 0x00494740;
-/// Writes the save data of an animation (name unconfirmed).
-pub(crate) const ANIMATION_SAVE_ANIMATION: u32 = 0x0049aa80;
-/// `Animation` update `(actor, 0.0, time)` (name unconfirmed).
-pub(crate) const ANIMATION_UPDATE: u32 = 0x00491180;
-/// `Animation` movement update `(actor)` (name unconfirmed).
-pub(crate) const ANIMATION_UPDATE_MOVEMENT: u32 = 0x00493900;
-/// Type of an animation group id (name unconfirmed).
-pub(crate) const ANIM_GROUP_TYPE: u32 = 0x005f2440;
 /// Audio manager call building a sound handle from a file name (name unconfirmed).
 pub(crate) const AUDIO_GET_SOUND_HANDLE_BY_FILENAME: u32 = 0x00ad7480;
-/// `BSAudio::QInstance`.
-pub(crate) const AUDIO_INSTANCE: u32 = 0x00453a70;
-/// Audio call pre-caching a sound `(sound, kind, fallback)` (name unconfirmed).
-pub(crate) const AUDIO_PRECACHE: u32 = 0x00ad8100;
-/// Starts a knock-down on a rigid body holder (name unconfirmed).
-pub(crate) const BLEND_DO_KNOCK_DOWN: u32 = 0x00c9b670;
-/// `GetBipBlendValue`, the `double` result in ST0.
-pub(crate) const BLEND_GET_BIP_BLEND_VALUE: u32 = 0x00c82580;
-/// Calendar time scale as a `double` in ST0 (name unconfirmed).
-pub(crate) const CALENDAR_GET_TIME_SCALE: u32 = 0x00867950;
-/// `TESClass::IsGuard` (name unconfirmed).
-pub(crate) const CLASS_IS_GUARD: u32 = 0x005f6e60;
-/// Clears the gun wobble of an object group entry (name unconfirmed).
-pub(crate) const CLEAR_GUN_WOBBLE: u32 = 0x008d6a80;
-/// Collision query `(related, 0)` (name unconfirmed).
-pub(crate) const COLLISION_GET_FACE_UP: u32 = 0x00c6b7b0;
 /// Double 300.0, the distance a combat target counts as near.
 pub(crate) const COMBAT_NEAR_DISTANCE: u32 = 0x01077e08;
 /// Float game setting, the number of combat rounds.
 pub(crate) const COMBAT_ROUNDS_SETTING: u32 = 0x011cd6cc;
-/// Character controller position getter `(controller, out)` (name unconfirmed).
-pub(crate) const CONTROLLER_GET_POSITION: u32 = 0x00812b00;
-/// Sets a controller flag `(0x8000000, on)` on the object at +0x410 (name unconfirmed).
-pub(crate) const CONTROLLER_SET_FLAG: u32 = 0x00629670;
 /// Sets the velocity modifier of the controller `(vector, scale)` (name unconfirmed).
 pub(crate) const CONTROLLER_SET_VELOCITY_MODIFIER: u32 = 0x00c6d4d0;
-/// Returns the address of the debug flag byte of the object in ECX (name unconfirmed).
-pub(crate) const DEBUG_BYTE_ADDRESS: u32 = 0x00408d60;
-/// Size the active effects take in a save (name unconfirmed).
-pub(crate) const EFFECTS_GET_SAVE_SIZE: u32 = 0x00805a00;
-/// Writes the active effects to a save (name unconfirmed).
-pub(crate) const EFFECTS_SAVE_GAME: u32 = 0x00805b40;
 /// Text "Equip".
 pub(crate) const EQUIP_NAME: u32 = 0x0104837c;
-/// Reads the weapon idle sound handle of an extra list.
-pub(crate) const EXTRA_GET_WEAPON_IDLE_SOUND: u32 = 0x004189c0;
-/// Stores the weapon idle sound handle in an extra list.
-pub(crate) const EXTRA_SET_WEAPON_IDLE_SOUND: u32 = 0x0041a3e0;
 /// Callback of the furniture search (this unit `fn_00922960`).
 pub(crate) const FIND_BED_CHAIRS_CALLBACK: u32 = 0x00922960;
-/// Follower bark `(actor, 0)` (name unconfirmed).
-pub(crate) const FOLLOWER_BARK: u32 = 0x008d5cb0;
-/// Answers whether a furniture marker value is a sit marker (cdecl, name unconfirmed).
-pub(crate) const FORM_IS_SIT_MARKER: u32 = 0x00509510;
-/// Answers whether a furniture marker value is a sleep marker (cdecl, name unconfirmed).
-pub(crate) const FORM_IS_SLEEP_MARKER: u32 = 0x005094f0;
 /// Global list of the furniture found by the search.
 pub(crate) const FOUND_FURNITURE_LIST: u32 = 0x011e0424;
 /// Game setting used as the furniture search radius.
 pub(crate) const FURNITURE_SEARCH_SETTING: u32 = 0x011cd24c;
 /// Global byte: the furniture search looks for seats.
 pub(crate) const FURNITURE_SEARCH_SIT: u32 = 0x011e040c;
-/// `LowProcess::GetGenericLocation`.
-pub(crate) const GENERIC_LOCATION: u32 = 0x008041a0;
-/// `TESIdleManager::GetIdleToPlay`.
-pub(crate) const GET_IDLE_TO_PLAY: u32 = 0x00600950;
-/// Heading of a vector as a `double` in ST0 (name unconfirmed).
-pub(crate) const GET_Z_ANGLE_FROM_VECTOR: u32 = 0x004b13c0;
 /// Table of animation group types, 0x24 bytes per entry.
 pub(crate) const GROUP_TYPE_TABLE: u32 = 0x011977e4;
 /// Double 3.14159274101257, half a turn in radians.
 pub(crate) const HALF_TURN: u32 = 0x0101ff40;
-/// Rigid body holder update `(holder, flag, 1, 0)` (cdecl, name unconfirmed).
-pub(crate) const HOLDER_UPDATE: u32 = 0x00c69fc0;
 /// Text "Holster".
 pub(crate) const HOLSTER_NAME: u32 = 0x01048384;
 /// Double 23.0, the hour wrap of the knock timer.
 pub(crate) const HOURS_WRAP: u32 = 0x01035838;
-/// `TESIdleForm::GetIdleAnimGroupSection`.
-pub(crate) const IDLE_GET_ANIM_GROUP_SECTION: u32 = 0x005ff160;
 /// The idle manager object.
 pub(crate) const IDLE_MANAGER: u32 = 0x011cb6a0;
-/// Answers whether the Pip-Boy menu is open (name unconfirmed).
-pub(crate) const INTERFACE_IS_IN_PIPBOY_MENU: u32 = 0x00705a00;
-/// Full name of the form of an item change (name unconfirmed).
-pub(crate) const ITEM_CHANGE_FULL_NAME: u32 = 0x004be2d0;
 /// Float 16.0, the distance for `IsCloseToGround`.
 pub(crate) const KNOCK_CLOSE_TO_GROUND: u32 = 0x0101e57c;
 /// Float game setting dividing the knock strength.
 pub(crate) const KNOCK_DIVISOR_SETTING: u32 = 0x011d1884;
 /// Float game setting scaling the knock velocity.
 pub(crate) const KNOCK_FIRST_SETTING: u32 = 0x011d16bc;
-/// Returns the rigid body holder of an actor (also the target of `Actor` vtable slot 0x1D0; name unconfirmed).
-pub(crate) const KNOCK_HOLDER: u32 = 0x0043fcd0;
 /// Double 0.00066, hours per time-scale unit before the first get-up threshold.
 pub(crate) const KNOCK_HOURS_FIRST: u32 = 0x01089910;
 /// Double 0.0015, hours per time-scale unit before the second get-up threshold.
@@ -10595,32 +9929,14 @@ pub(crate) const KNOCK_IMPULSE_SCALE: u32 = 0x0101e2c0;
 pub(crate) const KNOCK_SECOND_SETTING: u32 = 0x011d15bc;
 /// Text "##LightOn".
 pub(crate) const LIGHT_ON_NAME: u32 = 0x01030e48;
-/// Removes the first node of a list (name unconfirmed).
-pub(crate) const LIST_POP_FRONT: u32 = 0x0063f7b0;
-/// Cell of a package location (name unconfirmed).
-pub(crate) const LOCATION_GET_CELL: u32 = 0x0067f3e0;
-/// Object of a type 4 package location (name unconfirmed).
-pub(crate) const LOCATION_GET_OBJECT: u32 = 0x0067f430;
-/// Object type of a type 5 package location (name unconfirmed).
-pub(crate) const LOCATION_GET_OBJECT_TYPE: u32 = 0x0067f480;
-/// Answers whether a package location is generic (name unconfirmed).
-pub(crate) const LOCATION_IS_GENERIC: u32 = 0x0067f970;
 /// Callback of the location search around the actor.
 pub(crate) const LOCATION_SEARCH_CALLBACK: u32 = 0x0090e660;
 /// Float game setting used as the default location search radius.
 pub(crate) const LOCATION_SEARCH_SETTING: u32 = 0x011cdebc;
-/// `MagicCaster::InterruptCast` (name unconfirmed).
-pub(crate) const MAGIC_CASTER_INTERRUPT_CAST: u32 = 0x00815b00;
 /// Form id of a magic item (name unconfirmed).
 pub(crate) const MAGIC_ITEM_FORM_ID: u32 = 0x0040a1e0;
 /// Form id of a magic target (name unconfirmed).
 pub(crate) const MAGIC_TARGET_FORM_ID: u32 = 0x008254c0;
-/// Sets the heading of the marker at +0x148 (name unconfirmed).
-pub(crate) const MARK_SET_HEADING: u32 = 0x00c54550;
-/// `MiddleLowProcess::GetSaveSize`.
-pub(crate) const MIDDLE_LOW_GET_SAVE_SIZE: u32 = 0x0092e420;
-/// `MiddleLowProcess::SaveGame`.
-pub(crate) const MIDDLE_LOW_SAVE_GAME: u32 = 0x0092e560;
 /// Log message for a missing dynamic idle.
 pub(crate) const MISSING_DYNAMIC_IDLE_MESSAGE: u32 = 0x010899b0;
 /// Log message for a missing furniture entry animation.
@@ -10637,222 +9953,20 @@ pub(crate) const MISSING_WEAPON_ANIMATION_MESSAGE: u32 = 0x01089a88;
 pub(crate) const NIF_ROUND_NAME: u32 = 0x01089a7c;
 /// Text "NONE".
 pub(crate) const NONE_NAME: u32 = 0x0101a6c0;
-/// `PlayerCharacter::GetAnimation`.
-pub(crate) const PLAYER_GET_ANIMATION: u32 = 0x00950a60;
-/// `PlayerCharacter` animation getter variant (name unconfirmed).
-pub(crate) const PLAYER_GET_ANIMATION_B: u32 = 0x00950bb0;
-/// Answers whether the Pip-Boy is active (name unconfirmed).
-pub(crate) const PLAYER_IS_PIPBOY_ACTIVE: u32 = 0x00967ae0;
 /// Global word: the weapon bone node of the player.
 pub(crate) const PLAYER_WEAPON_BONE_POINTER: u32 = 0x011e0410;
-/// `MiddleHighProcess::ClearReservation`.
-pub(crate) const PROCESS_CLEAR_RESERVATION: u32 = 0x00914b40;
-/// Queues the knock explosion for the AI thread (name unconfirmed).
-pub(crate) const QUEUE_ACTOR_KNOCK_EXPLOSION: u32 = 0x0087b090;
-/// Queues a holder update for the AI thread (name unconfirmed).
-pub(crate) const QUEUE_HOLDER_UPDATE: u32 = 0x0087b300;
-/// Queues the model files of the weapon `(5, queued file, flag)` (name unconfirmed).
-pub(crate) const QUEUE_WEAPON_FILES: u32 = 0x00525510;
-/// Ragdoll call `(on)` (name unconfirmed).
-pub(crate) const RAGDOLL_DISABLE_ANIM: u32 = 0x00c7c150;
-/// Ragdoll call (name unconfirmed).
-pub(crate) const RAGDOLL_ENABLE_ANIM: u32 = 0x00c7a8d0;
-/// Ragdoll call `(on)` (name unconfirmed).
-pub(crate) const RAGDOLL_ENABLE_FEEDBACK: u32 = 0x00c7ba10;
-/// Ragdoll call (name unconfirmed).
-pub(crate) const RAGDOLL_SYNC_TO_3D: u32 = 0x00c7d810;
-/// Reference dead check `(0)` (name unconfirmed).
-pub(crate) const REFERENCE_IS_DEAD: u32 = 0x005722c0;
-/// Rigid body holder call `(a, b)` (name unconfirmed).
-pub(crate) const RIGID_BODY_SET_FIXED: u32 = 0x00c8f210;
 /// Log message for a save block above 0xFFFF bytes.
 pub(crate) const SAVE_BLOCK_TOO_BIG_MESSAGE: u32 = 0x01015318;
 /// Object whose debug byte (`00408d60`) enables the save size log.
 pub(crate) const SAVE_DEBUG_OBJECT: u32 = 0x011de4e8;
-/// Form currently being saved, or 0 (name unconfirmed).
-pub(crate) const SAVE_LOAD_CURRENT_FORM: u32 = 0x004fd3e0;
-/// `TESSaveLoadGame::SaveNumericID`.
-pub(crate) const SAVE_NUMERIC_ID: u32 = 0x00857a10;
-/// Save version byte of the save/load object (name unconfirmed).
-pub(crate) const SAVE_VERSION: u32 = 0x008df040;
-/// Writes bytes `(data, size)` to the save.
-pub(crate) const SAVE_WRITE_BYTES: u32 = 0x008579b0;
-/// `HUDMainMenu::SetMenuMode` (cdecl, one argument).
-pub(crate) const SET_MENU_MODE: u32 = 0x00771700;
-/// Sets ragdoll data on an extra list `(0)` (name unconfirmed).
-pub(crate) const SET_RAGDOLL_DATA: u32 = 0x0041d490;
 /// Float 0.1, the speed set while sitting or sleeping.
 pub(crate) const SIT_SLEEP_SPEED: u32 = 0x0101e2bc;
-/// Base flags of a sound record (cdecl, name unconfirmed).
-pub(crate) const SOUND_BASE_FLAGS: u32 = 0x005e39b0;
-/// Assigns a sound handle.
-pub(crate) const SOUND_HANDLE_ASSIGN: u32 = 0x00418900;
-/// Initialises a sound handle.
-pub(crate) const SOUND_HANDLE_INIT: u32 = 0x0041a250;
-/// Answers whether a sound handle is playing.
-pub(crate) const SOUND_HANDLE_IS_PLAYING: u32 = 0x00ad8930;
-/// Answers whether a sound handle is valid.
-pub(crate) const SOUND_HANDLE_IS_VALID: u32 = 0x00ad8ce0;
-/// Plays a sound handle `(0)`.
-pub(crate) const SOUND_HANDLE_PLAY: u32 = 0x00ad8830;
 /// Stores a byte at +4 (same function as `SET_FORM_TYPE`).
 pub(crate) const SOUND_HANDLE_SET_BYTE_4: u32 = 0x004f15a0;
-/// Sets the object a sound handle follows.
-pub(crate) const SOUND_HANDLE_SET_OBJECT_TO_FOLLOW: u32 = 0x00ad8f20;
-/// Sets the position of a sound handle.
-pub(crate) const SOUND_HANDLE_SET_POSITION: u32 = 0x0068a7d0;
-/// Stops a sound handle.
-pub(crate) const SOUND_HANDLE_STOP: u32 = 0x00ad88f0;
-/// `Animation` special idle done check (name unconfirmed).
-pub(crate) const SPECIAL_IDLE_DONE_PLAYING: u32 = 0x004985f0;
-/// `Animation::SpecialIdleFree`.
-pub(crate) const SPECIAL_IDLE_FREE: u32 = 0x00498910;
-/// `Animation` special idle loaded check (name unconfirmed).
-pub(crate) const SPECIAL_IDLE_LOADED: u32 = 0x004981f0;
-/// `Animation` special idle playing check (name unconfirmed).
-pub(crate) const SPECIAL_IDLE_PLAYING: u32 = 0x004985b0;
-/// `Animation` special idle queue (name unconfirmed).
-pub(crate) const SPECIAL_IDLE_QUEUE: u32 = 0x00497ca0;
-/// `Animation` special idle working check (name unconfirmed).
-pub(crate) const SPECIAL_IDLE_WORKING: u32 = 0x00498f80;
-/// Stops the dialogue of an actor (name unconfirmed).
-pub(crate) const STOP_CURRENT_DIALOGUE: u32 = 0x00934250;
-/// Returns the AI task queue interface (name unconfirmed).
-pub(crate) const TASK_QUEUE_INTERFACE: u32 = 0x004537b0;
 /// RTTI descriptor of `MiddleHighProcess`.
 pub(crate) const TYPE_MIDDLE_HIGH_PROCESS: u32 = 0x0118c64c;
-/// Answers whether the save uses sized blocks (name unconfirmed).
-pub(crate) const USE_SAVE_GAME_BLOCKS: u32 = 0x00862110;
-/// Normalises the vector in ECX (name unconfirmed).
-pub(crate) const VECTOR_NORMALISE: u32 = 0x004a0c10;
-/// Scales the vector in ECX by a float (name unconfirmed).
-pub(crate) const VECTOR_SCALE: u32 = 0x00439180;
-/// Animation group kind of a weapon form (name unconfirmed).
-pub(crate) const WEAPON_FORM_GROUP_KIND: u32 = 0x0051f610;
-/// The player's third-person byte (+0x64B, `is3rdPerson` in xNVSE's headers), `thiscall`.
-pub(crate) const PLAYER_IS_THIRD_PERSON: u32 = 0x00524d10;
-/// Sound form of a weapon (name unconfirmed).
-pub(crate) const WEAPON_SOUND_FORM: u32 = 0x00522500;
-/// Sound record of a sound form `(buffer)` (name unconfirmed).
-pub(crate) const WEAPON_SOUND_RECORD: u32 = 0x004e75d0;
-/// Returns the word at +0x14 of `this`.
-pub(crate) const WORD_14: u32 = 0x00825c00;
-/// Rigid body holder motion call `(1, 1, 0, 1)` (name unconfirmed).
-pub(crate) const WORLD_SET_MOTION: u32 = 0x00c6a350;
-/// Call at 00436AA0 (name unconfirmed).
-pub(crate) const ACTOR_CALL_00436AA0: u32 = 0x00436aa0;
-/// Call at 004997B0 (name unconfirmed).
-pub(crate) const ACTOR_CALL_004997B0: u32 = 0x004997b0;
-/// Call at 00569B80 (name unconfirmed).
-pub(crate) const ACTOR_CALL_00569B80: u32 = 0x00569b80;
-/// Call at 005CE9D0 (name unconfirmed).
-pub(crate) const ACTOR_CALL_005CE9D0: u32 = 0x005ce9d0;
-/// Call at 00884F80 (name unconfirmed).
-pub(crate) const ACTOR_CALL_00884F80: u32 = 0x00884f80;
-/// Call at 00893500 (name unconfirmed).
-pub(crate) const ACTOR_CALL_00893500: u32 = 0x00893500;
-/// Call at 008A5170 (name unconfirmed).
-pub(crate) const ACTOR_CALL_008A5170: u32 = 0x008a5170;
-/// Call at 008A6840 (name unconfirmed).
-pub(crate) const ACTOR_CALL_008A6840: u32 = 0x008a6840;
-/// Call at 00931D30 (name unconfirmed).
-pub(crate) const ACTOR_CALL_00931D30: u32 = 0x00931d30;
-/// Call at 00931ED0 (name unconfirmed).
-pub(crate) const ACTOR_CALL_00931ED0: u32 = 0x00931ed0;
-/// Call at 0055D520 (name unconfirmed).
-pub(crate) const ACTOR_NAME_0055D520: u32 = 0x0055d520;
-/// Call at 004F8960 (name unconfirmed).
-pub(crate) const ACTOR_STATE_004F8960: u32 = 0x004f8960;
-/// Call at 008C7AA0 (name unconfirmed).
-pub(crate) const AI_THREAD_CHECK_008C7AA0: u32 = 0x008c7aa0;
-/// Call at 004301B0 (name unconfirmed).
-pub(crate) const ANIMATION_CALL_004301B0: u32 = 0x004301b0;
-/// Call at 00491040 (name unconfirmed).
-pub(crate) const ANIMATION_CALL_00491040: u32 = 0x00491040;
-/// Call at 00494390 (name unconfirmed).
-pub(crate) const ANIMATION_CALL_00494390: u32 = 0x00494390;
-/// Call at 00496280 (name unconfirmed).
-pub(crate) const ANIMATION_CALL_00496280: u32 = 0x00496280;
-/// Call at 004974A0 (name unconfirmed).
-pub(crate) const ANIMATION_CALL_004974A0: u32 = 0x004974a0;
-/// Call at 00498230 (name unconfirmed).
-pub(crate) const ANIMATION_CALL_00498230: u32 = 0x00498230;
-/// Call at 005585E0 (name unconfirmed).
-pub(crate) const ANIMATION_CALL_005585E0: u32 = 0x005585e0;
-/// Call at 00511840 (name unconfirmed).
-pub(crate) const AUDIO_MAP_00511840: u32 = 0x00511840;
-/// Call at 00C9BDF0 (name unconfirmed).
-pub(crate) const BLEND_CALL_00C9BDF0: u32 = 0x00c9bdf0;
-/// Call at 0046E8C0 (name unconfirmed).
-pub(crate) const CALL_0046E8C0: u32 = 0x0046e8c0;
-/// Call at 005620E0 (name unconfirmed).
-pub(crate) const CONTROLLER_CALL_005620E0: u32 = 0x005620e0;
-/// Call at 00CA2AD0 (name unconfirmed).
-pub(crate) const CONTROLLER_CALL_00CA2AD0: u32 = 0x00ca2ad0;
-/// Call at 004A3A20 (name unconfirmed).
-pub(crate) const CONVERT_004A3A20: u32 = 0x004a3a20;
-/// Call at 004A3E00 (name unconfirmed).
-pub(crate) const CONVERT_004A3E00: u32 = 0x004a3e00;
-/// Call at 005F9E00 (name unconfirmed).
-pub(crate) const CREATURE_CALL_005F9E00: u32 = 0x005f9e00;
-/// Call at 004A0BD0 (name unconfirmed).
-pub(crate) const DECAL_CALL_004A0BD0: u32 = 0x004a0bd0;
-/// Call at 00483710 (name unconfirmed).
-pub(crate) const EMPTY_00483710: u32 = 0x00483710;
-/// Call at 004AAE30 (name unconfirmed).
-pub(crate) const FIND_NODE_004AAE30: u32 = 0x004aae30;
-/// Call at 005099C0 (name unconfirmed).
-pub(crate) const FURNITURE_CALL_005099C0: u32 = 0x005099c0;
-/// Call at 005A07F0 (name unconfirmed).
-pub(crate) const GLOBAL_CALL_005A07F0: u32 = 0x005a07f0;
-/// Call at 008A30F0 (name unconfirmed).
-pub(crate) const GLOBAL_CALL_008A30F0: u32 = 0x008a30f0;
-/// Call at 00A59C60 (name unconfirmed).
-pub(crate) const HOLDER_CALL_00A59C60: u32 = 0x00a59c60;
-/// Call at 0043D410 (name unconfirmed).
-pub(crate) const KNOCK_CALL_0043D410: u32 = 0x0043d410;
-/// Call at 0043FCD0 (name unconfirmed).
-pub(crate) const KNOCK_HOLDER_0043FCD0: u32 = 0x0043fcd0;
-/// Call at 0053D280 (name unconfirmed).
-pub(crate) const LAND_CALL_0053D280: u32 = 0x0053d280;
-/// Call at 006130E0 (name unconfirmed).
-pub(crate) const LIST_HEAD_006130E0: u32 = 0x006130e0;
-/// Call at 00568AB0 (name unconfirmed).
-pub(crate) const MARK_CALL_00568AB0: u32 = 0x00568ab0;
-/// Call at 0098DDD0 (name unconfirmed).
-pub(crate) const MARK_CALL_0098DDD0: u32 = 0x0098ddd0;
-/// Call at 00413F40 (name unconfirmed).
-pub(crate) const NODE_CALL_00413F40: u32 = 0x00413f40;
-/// Call at 0043B1B0 (name unconfirmed).
-pub(crate) const NODE_CALL_0043B1B0: u32 = 0x0043b1b0;
-/// Call at 0043B4A0 (name unconfirmed).
-pub(crate) const NODE_CALL_0043B4A0: u32 = 0x0043b4a0;
-/// Call at 0045BC00 (name unconfirmed).
-pub(crate) const NODE_CALL_0045BC00: u32 = 0x0045bc00;
-/// Call at 0048F7F0 (name unconfirmed).
-pub(crate) const NODE_CALL_0048F7F0: u32 = 0x0048f7f0;
-/// Call at 00508100 (name unconfirmed).
-pub(crate) const NODE_CALL_00508100: u32 = 0x00508100;
-/// Call at 005F2420 (name unconfirmed).
-pub(crate) const NODE_CALL_005F2420: u32 = 0x005f2420;
-/// Call at 0098ADB0 (name unconfirmed).
-pub(crate) const NODE_CALL_0098ADB0: u32 = 0x0098adb0;
-/// Call at 004ADE00 (name unconfirmed).
-pub(crate) const NODE_CHILD_004ADE00: u32 = 0x004ade00;
-/// Call at 0045BB80 (name unconfirmed).
-pub(crate) const NODE_POSITION_0045BB80: u32 = 0x0045bb80;
 /// Call at 006047C0 (name unconfirmed).
 pub(crate) const NPC_CALL_006047C0: u32 = 0x006047c0;
-/// Call at 00441B00 (name unconfirmed).
-pub(crate) const PACKAGE_CALL_00441B00: u32 = 0x00441b00;
-/// Call at 00672DD0 (name unconfirmed).
-pub(crate) const PACKAGE_CALL_00672DD0: u32 = 0x00672dd0;
-/// Call at 00524D30 (name unconfirmed).
-pub(crate) const PLAYER_CALL_00524D30: u32 = 0x00524d30;
-/// Call at 008ACED0 (name unconfirmed).
-pub(crate) const PROCESS_CALL_008ACED0: u32 = 0x008aced0;
-/// Call at 00571530 (name unconfirmed).
-pub(crate) const REFERENCE_CALL_00571530: u32 = 0x00571530;
 /// Call at 005B5E40 (name unconfirmed).
 pub(crate) const SCRIPT_LOG_005B5E40: u32 = 0x005b5e40;
 /// Call at 005215A0 (name unconfirmed).
@@ -10861,10 +9975,6 @@ pub(crate) const WEAPON_FORM_005215A0: u32 = 0x005215a0;
 pub(crate) const WEAPON_FORM_00522440: u32 = 0x00522440;
 /// Call at 00522470 (name unconfirmed).
 pub(crate) const WEAPON_FORM_00522470: u32 = 0x00522470;
-/// Call at 005224C0 (name unconfirmed).
-pub(crate) const WEAPON_FORM_005224C0: u32 = 0x005224c0;
-/// Call at 00450F90 (name unconfirmed).
-pub(crate) const WORD_CALL_00450F90: u32 = 0x00450f90;
 /// Log messages of the size log in `GetSaveSize`: with a form, without one.
 pub(crate) const SAVE_SIZE_MESSAGES_GET: (u32, u32) = (0x0101_2cb0, 0x0101_2c78);
 /// Log messages of the size log in `SaveGame`: with a form, without one.

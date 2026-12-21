@@ -38,10 +38,6 @@ const OBJECT_SIZE: u32 = 0x18;
 const OBJECT_SAVE_BINARY: u32 = 0x00a8_9af0;
 /// `NiGetViewerString` (`cdecl`, the text) and its unsigned overload (`cdecl`, name, value).
 const NI_GET_VIEWER_STRING_UNSIGNED: u32 = 0x00a7_d510;
-/// The viewer-string array's grow (`0096ad30`, `thiscall` (array, new capacity)) and store
-/// (`0096ae90`, `thiscall` (array, index, address of the string)).
-const STRINGS_GROW: u32 = 0x0096_ad30;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// `"m_uiControlPointCount"` and `"m_uiCompactControlPointCount"`.
 const NAME_CONTROL_POINT_COUNT: u32 = 0x0109_9f08;
 const NAME_COMPACT_CONTROL_POINT_COUNT: u32 = 0x0109_9ee8;

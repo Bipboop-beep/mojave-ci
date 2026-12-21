@@ -29,8 +29,8 @@ use crate::forms::door_travel::parent as parent_cell;
 use crate::forms::perk::form_id;
 use crate::forms::run_004baf10::pointer_get as word_at_0;
 use crate::{
-    ai_queries, cell_refs, crt, dispatch, distant_terrain, draw, draw_f, extra_data, multibound,
-    pathing, render, save, scene, scene_node,
+    cell_refs, crt, dispatch, distant_terrain, draw, draw_f, extra_data, multibound, pathing,
+    render, save, scene, scene_node,
 };
 use engine_core::typed::leaf;
 use engine_core::x87::{x87_div, x87_load32, x87_m32, x87_mul, x87_store32};
@@ -145,46 +145,8 @@ const LEAF_SCORE: u32 = 1;
 const OTHER_SCORE: u32 = 0xa;
 /// The end of a model container's positions.
 const NO_POSITION: u32 = 0xffff_ffff;
-
-/// The calls with no native body: the maps' `RemoveAll` (`ECX`), `GetAt` (`ECX`: the key, the out
-/// byte) and `SetAt` (`ECX`: the key, the value); the addon nodes' count and getter (`ECX` = the
-/// data handler), a name holder's test, the model loader's load and release (`ECX` = the loader),
-/// the loaded model's check (cdecl); the string copy, append and format (cdecl); the clear of a
-/// scene data (`ECX`); a cell's first object (`ECX`), the geometry data's three tests (`ECX`);
-/// a name's text (`ECX`), a node's addon index (`ECX`), a reference's deleted test (`ECX`), the
-/// list's contains and append (`ECX`: a pointer to the item), a reference's extra data (`ECX`),
-/// the form type (`ECX`), a node's owner (cdecl), the vertex count (`ECX`), the additional
-/// geometry data (`ECX`), its stream count and size (`ECX`), the `TES` update at the end (`ECX`).
-const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
-const MAP_GET_AT: u32 = 0x0057_c850;
-const MAP_SET_AT: u32 = 0x0084_d310;
-const ADDON_COUNT: u32 = 0x0045_a120;
-const ADDON_AT: u32 = 0x0046_17e0;
-const HAS_NAME: u32 = 0x0048_cee0;
 const LOAD_MODEL: u32 = 0x0044_7080;
-const RELEASE_MODEL: u32 = 0x0045_a5e0;
-const MODEL_REJECTED: u32 = 0x00c5_11f0;
-const STRING_COPY: u32 = 0x0040_6d30;
-const STRING_APPEND: u32 = 0x0040_6d50;
 const STRING_FORMAT: u32 = 0x0040_6f60;
-const SCENE_DATA_CLEAR: u32 = 0x004a_7c80;
-const FIRST_OBJECT: u32 = 0x0054_5710;
-const HAS_UVS: u32 = 0x0049_ec60;
-const NAME_TEXT: u32 = 0x0043_b1b0;
-const ADDON_INDEX: u32 = 0x009e_e040;
-const IS_DELETED: u32 = 0x0044_4ed0;
-const LIST_CONTAINS: u32 = 0x005f_65d0;
-const LIST_ADD_TAIL: u32 = 0x0090_5820;
-const EXTRA_DATA: u32 = 0x005d_43c0;
-const FORM_TYPE: u32 = 0x0040_1170;
-const NODE_OWNER: u32 = 0x004a_8b00;
-const VERTICES: u32 = 0x004a_1ff0;
-const ADDITIONAL_DATA: u32 = 0x0054_95f0;
-const STREAM_COUNT: u32 = 0x00a7_27b0;
-const STREAM_SIZE: u32 = 0x00a7_2550;
-const TES_UPDATE: u32 = 0x0045_a1c0;
-/// The bucket array's allocate and free (cdecl).
-const ALLOCATE: u32 = 0x00aa_1070;
 const BUFFER: u32 = 4;
 const SIZE: u32 = 8;
 const CAPACITY: u32 = 0xc;

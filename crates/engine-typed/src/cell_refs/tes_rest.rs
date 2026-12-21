@@ -185,29 +185,6 @@ pub(crate) const SETTING_EXTERIOR_CELL_BUFFER: u32 = 0x011c_3c90;
 pub(crate) const SETTING_INTERIOR_CELL_BUFFER: u32 = 0x011c_3e38;
 /// `uGridsToLoad:General`.
 pub(crate) const SETTING_GRIDS_TO_LOAD: u32 = 0x011c_63cc;
-
-// Callees outside this unit.
-
-/// Setting value pointer, `int` flavour (`this + 4`).
-pub(crate) const SETTING_VALUE_ADDRESS_INT: u32 = 0x0043_d4d0;
-/// Setting value pointer, `float` flavour (identical code).
-pub(crate) const SETTING_VALUE_ADDRESS_FLOAT: u32 = 0x0040_3e20;
-/// Setting value pointer, `bool`/byte flavour (identical code).
-pub(crate) const SETTING_VALUE_ADDRESS_BYTE: u32 = 0x0040_8d60;
-/// Sets a `uint` setting's value (`this` = the setting).
-pub(crate) const SETTING_SET_UINT: u32 = 0x0045_ce80;
-/// `_memset` through the `std::_Fiopen` name the linker folded onto it.
-pub(crate) const MEMSET: u32 = 0x0040_3d30;
-/// `operator new` (`MemoryManager::Allocate`).
-pub(crate) const OPERATOR_NEW: u32 = 0x0040_1000;
-/// `operator delete`.
-pub(crate) const OPERATOR_DELETE: u32 = 0x0040_1030;
-/// `NiMemObject::operator new` (the block comes back in EAX).
-pub(crate) const NI_OPERATOR_NEW: u32 = 0x00aa_13e0;
-/// The 4-byte scope guard the constructor keeps on its stack (sets the
-/// memory-allocation tag to its first argument for the guard's lifetime).
-pub(crate) const SCOPE_GUARD_CTOR: u32 = 0x0040_4eb0;
-pub(crate) const SCOPE_GUARD_DTOR: u32 = 0x0040_4ee0;
 /// Size of that guard.
 pub(crate) const SCOPE_GUARD_SIZE: u32 = 4;
 
@@ -231,37 +208,6 @@ pub(crate) const GRID_LOAD_IN_PROGRESS: u32 = 0x011c_3ed0;
 pub(crate) const POINT_011A9478: u32 = 0x011a_9478;
 /// `"Loading cell...%s (%i, %i) (%08X)"`.
 pub(crate) const LOADING_CELL_FORMAT: u32 = 0x0101_79bc;
-
-// Callees outside this unit that several grid functions use.
-
-/// `TESObjectCELL::GetDataX`/`GetDataY` (Xbox PDB).
-pub(crate) const CELL_GET_DATA_X: u32 = 0x0054_4c30;
-pub(crate) const CELL_GET_DATA_Y: u32 = 0x0054_4c60;
-/// `TES::pInteriorCell` getter (the map calls it
-/// `ActorMover::GetPreferredMoveMode`; the body returns `this + 0x34`).
-pub(crate) const GET_INTERIOR_CELL: u32 = 0x005f_36f0;
-/// `TES::GetWorldSpace` (Xbox PDB): `this + 0x88`.
-pub(crate) const GET_WORLD_SPACE: u32 = 0x004f_d3e0;
-/// `GridCellArray::Get(x, y)` (Xbox PDB): the address of the slot holding
-/// the cell pointer.
-pub(crate) const GRID_CELL_ARRAY_GET: u32 = 0x004b_a490;
-/// `GridCellArray::AttachToWorld(root, x, y)` (Xbox PDB).
-pub(crate) const GRID_CELL_ARRAY_ATTACH_TO_WORLD: u32 = 0x004b_a960;
-/// `TESWorldSpace::GetTerrainManager` (Xbox PDB).
-pub(crate) const GET_TERRAIN_MANAGER: u32 = 0x0058_6170;
-/// `_ftol2_sse`: truncates the `ST0` float to an integer (here an `f64`
-/// argument, see the engine guide).
-pub(crate) const FTOL: u32 = 0x00ec_62c0;
-/// `fistp` of a `float` pushed on the stack (round to nearest), returns it.
-pub(crate) const FLOAT_TO_INT_ROUNDED: u32 = 0x0040_6d90;
-/// Constructor of the 12-byte stack object (a `float` at +0, bytes at +4 and
-/// +5, zeros at +6..+8) the grid code passes to [`NODE_UPDATE`]; arguments
-/// `(float, byte, byte)`.
-pub(crate) const UPDATE_OBJECT_CTOR: u32 = 0x0043_d410;
-/// Takes a node and that 12-byte object and calls the node's vtable slot
-/// `0xA4` with the object and 0 (then slot `0xFC` of the object at +0x18, when
-/// set).
-pub(crate) const NODE_UPDATE: u32 = 0x00a5_9c60;
 
 /// Reads an INI setting's value as an unsigned integer.
 pub(crate) fn setting_uint(e: &mut Engine, setting: u32) -> u32 {
@@ -2452,21 +2398,6 @@ pub fn fn_00451cb0(e: &mut Engine, cell: Ptr) -> u32 {
     .into_ret()
     .u32()
 }
-/// The data handler's lookup of the cell at `(x, y, worldSpace, 0)`
-/// (`tesdatahandler.cpp`; a null world space means the current one).
-pub(crate) const DATA_HANDLER_GET_CELL: u32 = 0x0046_1c20;
-/// `TES::AddToBuffer` (Xbox PDB): `(cell)`.
-pub(crate) const TES_ADD_TO_BUFFER: u32 = 0x0045_4b90;
-/// `TESObjectCELL::Load3D` (Xbox PDB).
-pub(crate) const CELL_LOAD_3D: u32 = 0x0054_5cf0;
-/// `NiAVObject::UpdateProperties` (Xbox PDB).
-pub(crate) const NODE_UPDATE_PROPERTIES: u32 = 0x00a5_a040;
-/// The exterior havok world's counters (`bhkworld.obj`): `00c66300` and
-/// `00c66310` add one to the counters at `+0x18` and `+0x1c`; `00c6b540`
-/// and `00c68f00` take one off (argument: a flag that re-enables the
-/// work the counter held back).
-pub(crate) const HAVOK_WORLD_ADD_COUNT_18: u32 = 0x00c6_6300;
-pub(crate) const HAVOK_WORLD_DROP_COUNT_18: u32 = 0x00c6_b540;
 
 /// Brings up every pending cell now: the save's and the load's entries call it before they start.
 pub fn grid_steps_finish(e: &mut Engine) {

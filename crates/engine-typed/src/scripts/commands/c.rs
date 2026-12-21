@@ -13,33 +13,10 @@ use engine_core::{args, typed_call, Engine};
 
 /// Size of the stack buffer the editor ID commands parse their text into.
 const TEXT_BUFFER_SIZE: u32 = 0x200;
-/// `thiscall` (unnamed): the first result of `004b1190` applied to the word
-/// at `+0` of a date, an index into the table of string objects at
-/// [`MONTH_TABLE`].
-const DATE_GET_MONTH_INDEX: u32 = 0x004b_10a0;
-/// `thiscall` (unnamed): the second result (a word) of `004b1190` applied to
-/// the word at `+0` of a date.
-const DATE_GET_DAY: u32 = 0x004b_1070;
 
 /// `Script::SetActionFlag` (Xbox PDB), `cdecl` (`target, extra data list,
 /// flag`).
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
-/// `TESObjectREFR::AddAddonNodes` (Xbox PDB), `cdecl` (`node`): `AL`.
-/// `TESObjectREFR::RemoveAddonNodes` (Xbox PDB), `cdecl` (`node`): `AL`.
-/// `TESObjectREFR::GetOrientation` (Xbox PDB), `thiscall` (`NiMatrix3`
-/// buffer): returns the buffer.
-/// `TESObjectREFR::SetLocationOnReference` (Xbox PDB), `thiscall` (the
-/// address of three floats).
-const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
-/// `TESObjectREFR::MoveRefToNewSpace` (Xbox PDB), `cdecl` (`reference, cell,
-/// world space`).
-const MOVE_REF_TO_NEW_SPACE: u32 = 0x0057_3800;
-/// `bhkCharacterController::SetPosition` (Xbox PDB), `thiscall` (the address
-/// of three floats).
-const CHAR_CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
-/// `PlayerCharacter::CheckForQuestTargetUpdate` (Xbox PDB), `thiscall`
-/// (`reference`).
-const CHECK_FOR_QUEST_TARGET_UPDATE: u32 = 0x0095_2c30;
 /// The error report of the unit (`005b5e40`, `cdecl`,
 /// format first).
 const SCRIPT_ERROR: u32 = 0x005b_5e40;
@@ -54,12 +31,6 @@ const QUEUE_COMMAND: u32 = 0x0087_a8b0;
 /// `thiscall` (unnamed, the unit; `ECX`): `ECX + 4`, or the address
 /// of a static zeroed dword when `ECX` is 0.
 const GET_FIELD_4_ADDRESS: u32 = 0x0043_d4d0;
-/// `BGSOpenCloseForm::SetOpenState` (Xbox PDB), `cdecl` (`reference, 0, 1`).
-const SET_OPEN_STATE: u32 = 0x0047_aec0;
-/// `BGSTerminal::LockOut` (Xbox PDB), `cdecl` (`reference, 0`).
-const TERMINAL_LOCK_OUT: u32 = 0x0050_1930;
-/// `thiscall` on a reference (unnamed, the unit): its full name.
-const REFERENCE_GET_NAME: u32 = 0x0055_d520;
 /// `Script::IsGuardConditionFunction` (Xbox PDB), same arguments as
 /// [`GET_ALERT_CONDITION`].
 const IS_GUARD_CONDITION: u32 = 0x005a_10b0;
@@ -86,13 +57,6 @@ const CAN_HAVE_FLAMES_CONDITION: u32 = 0x005a_1ad0;
 const HAS_FLAMES_CONDITION: u32 = 0x005a_1b80;
 /// `Script::GetOpenStateConditionFunction` (Xbox PDB), same arguments.
 const GET_OPEN_STATE_CONDITION: u32 = 0x005a_1c30;
-/// `thiscall` on the player (unnamed, the unit; `book`):
-/// selects a book (the command passes a `TESObjectBOOK`).
-const PLAYER_SELECT_BOOK: u32 = 0x0094_c950;
-/// `TESCreature::InitDefaultWorn` (Xbox PDB), `thiscall` on the creature
-/// form (`actor, 1, 1, 1`).
-/// `thiscall` on the NPC form (unnamed, the unit; `actor, value, 1`).
-const NPC_REFRESH_WORN: u32 = 0x0060_6540;
 
 /// The `ProcessLists` object (the address the methods get as `this`).
 const PROCESS_LISTS: u32 = 0x011e_0e80;

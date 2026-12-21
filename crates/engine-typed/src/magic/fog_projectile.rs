@@ -29,8 +29,6 @@ const AREA_SETTING: u32 = 0x011d_15e0;
 const GLOBAL_POINT: u32 = 0x011f_426c;
 /// `NiMaterialProperty::NiMaterialProperty` (`00a75650`; `thiscall`).
 const PROPERTY_ARGUMENT: u32 = 0x011a_9b7c;
-/// `004bc450` (`thiscall`, one word: a point's address).
-const PROPERTY_POINT: u32 = 0x004b_c450;
 /// The save game object at `011de45c` and `008df040` (`thiscall`): its version byte (+0x80).
 const SAVE_GAME: u32 = 0x011d_e45c;
 

@@ -1,10 +1,6 @@
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-/// `0066e920` (`cdecl`, one word): the actor value's info record (0 outside
-/// `0..0x4d`).
-const ACTOR_VALUE_INFO: u32 = 0x0066_e920;
 /// The slot table (0x4D words, one per actor value), its slot count and the
 /// byte that says it is built.
 const FAST_SLOT_INDEX: u32 = 0x011e_0618;

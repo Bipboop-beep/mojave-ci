@@ -35,129 +35,27 @@ const SOUND_REFUSED: u32 = 0x0107_47e0;
 const SOUND_VALUE_UP: u32 = 0x0107_47ac;
 const SOUND_VALUE_DOWN: u32 = 0x0107_47c4;
 const SOUND_CHOICE: u32 = 0x0107_4798;
-
-/// Callees outside this unit, by address (`thiscall` unless noted).
-const GLOBAL_004B7210: u32 = 0x004b_7210;
-const OBJECT_00586150: u32 = 0x0058_6150;
-const TILE_READ_FILE: u32 = 0x00a0_1b00;
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
-const TILE_GET_MENU_BY_CLASS: u32 = 0x00a0_9030;
-const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
-const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
-const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 const REPORT_005B5E40: u32 = 0x005b_5e40;
-const EMERGENCY_CLOSE_ALL_MENUS: u32 = 0x0070_37e0;
-const INIT_MACHINE: u32 = 0x0079_28e0;
-const POINTER_ASSIGN: u32 = 0x0066_b0d0;
-const POINTER_CONSTRUCTOR: u32 = 0x0063_3c90;
-const POINTER_DESTRUCTOR: u32 = 0x0045_cec0;
-const SCRIPT_005CFCB0: u32 = 0x005c_fcb0;
 const MODEL_LOADER: u32 = 0x011c_3b3c;
-const RELEASE_MODEL_FILE_0045A5E0: u32 = 0x0045_a5e0;
-const SCENE_GRAPH_00450B80: u32 = 0x0045_0b80;
-const SCENE_RESET_004DEF90: u32 = 0x004d_ef90;
-const SHADOW_SCENE_RESET_00B5D180: u32 = 0x00b5_d180;
-const ARRAY_ELEMENT: u32 = 0x006a_7ad0;
-const ARRAY_CLEAR: u32 = 0x0084_54f0;
-const FREE: u32 = 0x0040_1030;
-const TILE_SET_00700320: u32 = 0x0070_0320;
-const IS_TOP_MENU_ID: u32 = 0x0070_2450;
 const INTERFACE_OBJECT_011DEA0C: u32 = 0x011d_ea0c;
-const OBJECT_00877720: u32 = 0x0087_7720;
-const SETTING_STRING_00403DF0: u32 = 0x0040_3df0;
 const SETTING_011C3CB4: u32 = 0x011c_3cb4;
-const COMPARE_00408B20: u32 = 0x0040_8b20;
 const COMPARE_STRING_0101FD00: u32 = 0x0101_fd00;
-const CONTROL_PRESSED_00A24180: u32 = 0x00a2_4180;
-const MODEL_ROOT_0043B230: u32 = 0x0043_b230;
-const STRING_CONSTRUCTOR: u32 = 0x0043_8170;
-const STRING_DESTRUCTOR: u32 = 0x0043_81b0;
-const GET_SEQUENCE_0047A520: u32 = 0x0047_a520;
-const FRAME_TIME_0084D030: u32 = 0x0084_d030;
 const TIMER_011F6394: u32 = 0x011f_6394;
 const SEQUENCE_UPDATE: u32 = 0x00a3_4ba0;
-const SEQUENCE_END_00508120: u32 = 0x0050_8120;
-const SEQUENCE_TIME_00508100: u32 = 0x0050_8100;
-const CONTROLLER_MANAGER_00653270: u32 = 0x0065_3270;
 const MANAGER_ARGUMENT_011F36BC: u32 = 0x011f_36bc;
 const MANAGER_ARGUMENT_011F36AC: u32 = 0x011f_36ac;
-const PARENT_004A8A90: u32 = 0x004a_8a90;
-const UPDATE_BLOCK_0043D410: u32 = 0x0043_d410;
-const UPDATE_00A59C60: u32 = 0x00a5_9c60;
-const GET_TOTAL_POINTS_USED: u32 = 0x0079_4d80;
-const AUDIO_INSTANCE: u32 = 0x0045_3a70;
 const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
-const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
-const SOUND_HANDLE_DESTRUCTOR: u32 = 0x0048_3710;
-const SOUND_HANDLE_CONSTRUCTOR: u32 = 0x0041_a250;
-const SOUND_HANDLE_ASSIGN: u32 = 0x0041_8900;
-const MIN_004A8F20: u32 = 0x004a_8f20;
-const MAX_00647B70: u32 = 0x0064_7b70;
-const SET_ACTOR_BASE_VALUE: u32 = 0x0093_a7c0;
-const HARDCORE_004B71D0: u32 = 0x004b_71d0;
-const CURSOR_OBJECT_004B7210: u32 = 0x004b_7210;
-const CURSOR_X_009A9350: u32 = 0x009a_9350;
-const FTOL: u32 = 0x00ec_62c0;
-const OBJECT_0043C4B0: u32 = 0x0043_c4b0;
 const WIDESCREEN_011F9426: u32 = 0x011f_9426;
 const VIEWPORT_011AD840: u32 = 0x011a_d840;
-const PICK_CONSTRUCTOR: u32 = 0x00e9_8f20;
-const PICK_DESTRUCTOR: u32 = 0x00e9_8fa0;
-const PICK_OBJECTS: u32 = 0x00e9_8e20;
-const PICK_SET_00458B30: u32 = 0x0045_8b30;
-const PICK_SET_TARGET_00705FC0: u32 = 0x0070_5fc0;
-const PICK_SET_006ECD40: u32 = 0x006e_cd40;
-const PICK_RESULTS_00500940: u32 = 0x0050_0940;
-const RESULTS_GET_00968670: u32 = 0x0096_8670;
-const CAMERA_WINDOW_POINT_TO_RAY: u32 = 0x00a7_1080;
-const ALLOCATE_00AA13E0: u32 = 0x00aa_13e0;
-const CAMERA_CONSTRUCTOR: u32 = 0x00a7_12f0;
-const MAKE_COLOR_00414430: u32 = 0x0041_4430;
-const CAMERA_SET_COLOR_00712E60: u32 = 0x0071_2e60;
-const FRUSTUM_CONSTRUCTOR: u32 = 0x00a7_1b70;
-const MAIN_CAMERA_0045C670: u32 = 0x0045_c670;
-const SETTING_VALUE: u32 = 0x0040_3e20;
 const SETTING_01203144: u32 = 0x0120_3144;
 const SETTING_01203150: u32 = 0x0120_3150;
-const CAMERA_SET_RATIO_00507700: u32 = 0x0050_7700;
-const SCREEN_WIDTH_004DC200: u32 = 0x004d_c200;
-const SCREEN_HEIGHT_004DC1F0: u32 = 0x004d_c1f0;
 const WIDESCREEN_WIDTH_011F9434: u32 = 0x011f_9434;
 const FRUSTUM_SCALE_01016264: u32 = 0x0101_6264;
 const DEGREES_TO_RADIANS_01023128: u32 = 0x0102_3128;
 const HALF_ANGLE_01074B98: u32 = 0x0107_4b98;
-const TANGENT_0057DD70: u32 = 0x0057_dd70;
-const SET_VIEW_FRUSTUM: u32 = 0x00a6_faf0;
-const SET_TRANSLATE_004BC1F0: u32 = 0x004b_c1f0;
-const LOOK_AT_WORLD_POINT: u32 = 0x00a7_01b0;
-const SET_SCALE_00733FD0: u32 = 0x0073_3fd0;
-const SET_NAME_00A5B950: u32 = 0x00a5_b950;
-const INTERFACE_007148C0: u32 = 0x0071_48c0;
-const SCENE_008D80E0: u32 = 0x008d_80e0;
-const SCENE_SET_00C4F270: u32 = 0x00c4_f270;
-const SCENE_RESET_00C4F2D0: u32 = 0x00c4_f2d0;
-const RENDER_TO_TEXTURE_00709D50: u32 = 0x0070_9d50;
 const RENDER_VALUE_01023934: u32 = 0x0102_3934;
-const RENDERED_MENU_007FD640: u32 = 0x007f_d640;
-const SCENE_SET_NODE_004A0FD0: u32 = 0x004a_0fd0;
-const ACCUMULATE_SCENE: u32 = 0x00b6_bee0;
-const RENDER_00B6C0D0: u32 = 0x00b6_c0d0;
-const GET_CONTROLLER: u32 = 0x00a5_c570;
-const DEACTIVATE_ALL: u32 = 0x0048_fef0;
-const ACTIVATE_SEQUENCE_0047AAB0: u32 = 0x0047_aab0;
-const SET_FLAG_0047AA40: u32 = 0x0047_aa40;
-const SEQUENCE_START_004954C0: u32 = 0x0049_54c0;
-const GET_PROPERTY: u32 = 0x00a5_9d30;
-const PROPERTY_TYPE_00441110: u32 = 0x0044_1110;
-const ARRAY_CONSTRUCTOR_00723FA0: u32 = 0x0072_3fa0;
-const ARRAY_ADD_007CB2E0: u32 = 0x007c_b2e0;
-const SET_CULLED_00450F90: u32 = 0x0045_0f90;
 const FORMAT: u32 = 0x0040_6d00;
-const SWAP_LANGUAGE_TEXTURE_PATH: u32 = 0x004b_7240;
-const CREATE_TEXTURE_IMAGE: u32 = 0x0045_68c0;
 const TES_011DEA10: u32 = 0x011d_ea10;
-const LANGUAGE_00709D40: u32 = 0x0070_9d40;
-const STRING_COPY_00406D30: u32 = 0x0040_6d30;
 
 /// The value of the player's actor value `index` (the object at the player's +0xa4, its
 /// slot +0x1c).
@@ -2153,43 +2051,6 @@ pub fn love_tester_menu_load_button_and_text_images(e: &mut Engine, this: Ptr) {
         }
     });
 }
-
-/// Callees and data of [`love_tester_menu_init_machine`] (`thiscall` unless noted).
-/// `ModelLoader::LoadFile` (6 words) on the loader at `011c3b3c`.
-const LOAD_FILE: u32 = 0x0044_7080;
-/// `SwapPlatformLanguageTextures` (`cdecl`, the model).
-const SWAP_LANGUAGE_TEXTURES: u32 = 0x004b_7660;
-/// `NiMatrix3::MakeXRotation` (the angle).
-const MAKE_X_ROTATION: u32 = 0x0052_4ac0;
-/// Unnamed in the engine map: another one-angle matrix setup, on the second matrix.
-const ROTATION_004A0C90: u32 = 0x004a_0c90;
-/// `NiMatrix3::operator*` (the result's address, the other matrix; answers the result).
-const MATRIX_PRODUCT: u32 = 0x0043_f8d0;
-/// Unnamed (no words, no `this`): the screen height (`004dc1f0`) loaded into `ST0` (`FILD`).
-const SCREEN_HEIGHT_00706E50: u32 = 0x0070_6e50;
-/// Unnamed one-word setters of the models: `00440490` (a float), `0043fa80` (a matrix).
-const MODEL_SET_00440490: u32 = 0x0044_0490;
-const MODEL_SET_MATRIX_0043FA80: u32 = 0x0043_fa80;
-/// `NiTimeController::StartAnimations` (`cdecl`, the object).
-const START_ANIMATIONS: u32 = 0x00a6_d2d0;
-/// The float at `this + 0xc` in `ST0` (`0084d030`, also the frame timer's elapsed time).
-const VALUE_AT_12_0084D030: u32 = FRAME_TIME_0084D030;
-/// `ShadowSceneNode::AddAllLightsFromNode_Recurse` (the node, a float).
-const ADD_ALL_LIGHTS_FROM_NODE: u32 = 0x00b5_ca70;
-/// `ShadowSceneNode::AddLight` (the light, a word).
-const ADD_LIGHT: u32 = 0x00b5_c940;
-/// The light's constructor (`00a7d670`, unnamed; on a 0xfc-byte block).
-const LIGHT_CONSTRUCTOR_00A7D670: u32 = 0x00a7_d670;
-/// Unnamed one-word setters of the light: two points (`00440460`, `004bc2e0`), a point
-/// (`0050dd50`) and a float (`0050dd20`).
-const LIGHT_SET_00440460: u32 = 0x0044_0460;
-const LIGHT_SET_004BC2E0: u32 = 0x004b_c2e0;
-const LIGHT_SET_0050DD50: u32 = 0x0050_dd50;
-const LIGHT_SET_0050DD20: u32 = 0x0050_dd20;
-/// The allocation `00401000` (`cdecl`, the size).
-const ALLOCATE_00401000: u32 = 0x0040_1000;
-/// The glow's setup (`004b0680`, unnamed; the card object and the value to glow at).
-const GLOW_SETUP_004B0680: u32 = 0x004b_0680;
 /// Float constants the code loads: π/2 (`0101ff38`), π (`0102b3c8`), the tilt
 /// (`01074b90`), the height limit (a double, 640.0, `01074b88`), the two placements
 /// (`01074b7c`, `01074b80`), the light radius scale (a double, `0102fc70`) and the light's

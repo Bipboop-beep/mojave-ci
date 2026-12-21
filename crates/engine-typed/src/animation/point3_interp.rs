@@ -59,7 +59,6 @@ const BASE_GET_SEQUENCE_INTERPOLATOR: u32 = 0x00a5_7050;
 /// (`00a59af0`) and the viewer-string array's grow (`0096ad30`) and store (`0096ae90`).
 const VIEWER_STRING_POINTER: u32 = 0x00a7_d5a0;
 const POINT_VIEWER_STRING: u32 = 0x00a5_9af0;
-const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 /// Releases a reference to `object` (non-null): the count at +4 one less, and at zero its vtable's

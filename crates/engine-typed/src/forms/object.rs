@@ -72,8 +72,6 @@ const FILE_SWAPPED_AT: u32 = 0x299;
 /// `operator new(size)` and `operator delete(ptr)`.
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
-/// Removes an object from a list (the list as `ECX`).
-const LIST_REMOVE: u32 = 0x0051_0130;
 const SLOT_CLONE_3D: u32 = 0x14c;
 const SLOT_MODEL_NODE: u32 = 0x174;
 const SLOT_AFTER_MODEL_PATH: u32 = 0x17c;

@@ -1675,26 +1675,6 @@ pub fn hud_main_menu_update_enemy_health(e: &mut Engine, this: Ptr<HUDMainMenu>,
     });
 }
 
-fn current_hud_tile(e: &Engine, offset: u32) -> u32 {
-    e.mem.u32(e.mem.u32(0x011d_96c0) + offset)
-}
-
-fn fade_finished(e: &mut Engine, offset: u32) -> bool {
-    let current_tile = current_hud_tile(e, offset);
-    typed_call!(
-        crate::dispatch::FAMILY,
-        0x00a0_7fc0,
-        crate::dispatch::tile_graph::get_fade_finished(
-            e,
-            crate::word_as(current_tile),
-            crate::word_as(0xfa9_u32)
-        )
-    )
-    .into_ret()
-    .u8()
-        != 0
-}
-
 fn quiet_f32(value: f32) -> f32 {
     let bits = value.to_bits();
     f32::from_bits(

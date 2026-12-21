@@ -94,14 +94,10 @@ const WATER_LOG: u32 = 0x0101_9f08;
 
 const LOADED_FLAG_PRIMITIVE: u32 = 4;
 const LOADED_FLAG_ADDON: u32 = 2;
-const CREATURE_NODE_FLAG: u32 = 0x008d_4ab0;
 const ADDON_STEP_FALSE: u32 = 0x0057_7e20;
 const ADDON_STEP_TRUE: u32 = 0x0057_8300;
 const ORIENTATION_OF: u32 = 0x0056_fa00;
-const CREATURE_STEP: u32 = 0x008d_4b60;
 const ANIMATION_GROUP_TEST: u32 = 0x0049_4710;
-const ROTATION_ABOUT_Z: u32 = 0x004a_0c90;
-const AFTER_ANIMATION: u32 = 0x0056_a4a0;
 const FORMAT: u32 = 0x0040_6d00;
 /// Overridable: called by address.
 const LOG: u32 = 0x005b_5e40;

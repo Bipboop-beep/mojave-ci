@@ -133,12 +133,8 @@ const MINUS_ONE_FLOAT: u32 = 0x0101_2054;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 const FIND_REFERENCE_FOR_3D: u32 = 0x0056_f930;
 const NODE_DETACH: u32 = 0x0045_0f90;
-const RETURN_TO_GOOD_POSITION: u32 = 0x0094_dbe0;
-const MODEL_SWITCH: u32 = 0x0095_1a10;
-const VALUE_PART: u32 = 0x0094_c3d0;
 const IS_AIM_GROUP: u32 = 0x005f_2630;
 const ANIMATION_GROUP: u32 = 0x0089_7910;
-const SET_POSITION_Z: u32 = 0x0057_5b70;
 
 /// An `f64` the exe stores as a float (the translation's widened step), rounded once.
 #[inline]

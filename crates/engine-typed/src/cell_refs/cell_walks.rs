@@ -74,15 +74,11 @@ const COC_MARKER_24C: u32 = 0x011c_a24c;
 const COC_MARKER_244: u32 = 0x011c_a244;
 const COC_MARKER_248: u32 = 0x011c_a248;
 const FORM_TYPE_COC_FALLBACK: u8 = 0x20;
-const TELEPORT_POSITION: u32 = 0x0071_7e50;
 /// The cell's land, the land's height at a point (`thiscall(land, point, out)`) and the cell's
 /// water height (`ST0`).
 /// A point's z, and a vector's size.
 const POINT_Z: u32 = 8;
 const VECTOR_SIZE: u32 = 12;
-/// Whether two points are equal (`thiscall(point, other)`), and a reference's distance to a point
-/// (`thiscall(reference, point)`, `ST0`).
-const POINTS_EQUAL: u32 = 0x0043_90c0;
 /// The door walk's static state: its guard bits (the container, the best position), the visited
 /// cells' container and its `atexit` destructor, the walk's depth, the best door's world space,
 /// position and room, and the origin the position starts at.
@@ -108,7 +104,6 @@ const ARRAY_APPEND: u32 = 0x007c_b2e0;
 const LIST_INSERT_FRONT: u32 = 0x005a_e3d0;
 const GAME_TIME: u32 = 0x011d_e7b8;
 const DETACHED_FOREVER: u32 = u32::MAX;
-const SET_LOCATION: u32 = 0x0057_5830;
 const DATA_HANDLER_POINTER: u32 = 0x011c_3f2c;
 /// The form types the reattach check treats apart: containers, the actor bases' range, the type
 /// 0x1d forms that may be reset and the type 0x26 ones that are emptied.

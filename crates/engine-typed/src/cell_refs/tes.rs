@@ -2827,7 +2827,6 @@ const TEST_CALLBACK: u32 = 0x0055_7dd0;
 const IMPORT_SEND_INPUT: u32 = 0x00fd_f2d4;
 const DEBUG_PRINT: u32 = 0x005b_5e40;
 const MESSAGE_HANDLER_OUTPUT: u32 = 0x00c3_c220;
-const DATA_HANDLER_PREPARE_INTERIORS: u32 = 0x0046_19b0;
 const DATA_HANDLER_GET_INTERIOR: u32 = 0x0046_1980;
 const WORLD_SPACE_LOAD_CELL: u32 = 0x0058_5b30;
 const FORM_SLOT_NAME: u32 = 0x130;
@@ -2836,9 +2835,6 @@ const WORLD_SPACE_MIN_Y: u32 = 0x0081_2870;
 const WORLD_SPACE_MAX_X: u32 = 0x009b_88a0;
 const WORLD_SPACE_MAX_Y: u32 = 0x009b_88c0;
 const TIME_OBJECT_ADVANCE: u32 = 0x0086_7a40;
-const PLAYER_HANDLE_POSITION_REQUEST: u32 = 0x0093_bea0;
-const SCENE_INFO_TOTALS: u32 = 0x004a_8bb0;
-const SCENE_INFO_BUILD_M_NUMBER: u32 = 0x004a_9120;
 
 /// `_ftol2` of a world-space bound shifted down to cell units.
 pub(super) fn world_space_bound_in_cells(e: &mut Engine, getter: u32, world_space: u32) -> i32 {

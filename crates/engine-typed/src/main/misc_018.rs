@@ -962,9 +962,6 @@ const MESSAGE_NO_RENDER_TARGET: u32 = 0x0108_3ec4;
 const MESSAGE_SURFACE_FAILED: u32 = 0x0108_3e8c;
 const MESSAGE_FILE_FAILED: u32 = 0x0108_3e58;
 const FTOL: u32 = 0x00ec_62c0;
-/// The player, its camera update and a method.
-const PLAYER_UPDATE_CAMERA: u32 = 0x0094_ae40;
-const PLAYER_METHOD_9466D0: u32 = 0x0094_66d0;
 /// The `Main` object, its draw method and a test.
 const MAIN_OBJECT_POINTER: u32 = 0x011d_ea0c;
 const MAIN_OBJECT_METHOD_8706B0: u32 = 0x0087_06b0;

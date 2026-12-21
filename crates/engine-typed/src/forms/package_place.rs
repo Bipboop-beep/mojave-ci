@@ -90,8 +90,6 @@ const LOCATION_TEST_SUBJECT: u32 = 0x0067_f220;
 const WARNING: u32 = 0x005b_5e40;
 const SPRINTF: u32 = 0x00ec_623a;
 const FOLLOW_CANDIDATE: u32 = 0x0067_84f0;
-const PLAYER_FOLLOWER_TEST: u32 = 0x0096_2720;
-const PLAYER_FOLLOWER_COUNT: u32 = 0x0096_2620;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 /// The messages: the two coordinate warnings, the radius and distance report.
 const TEXT_NO_REFERENCE: u32 = 0x0106_8718;

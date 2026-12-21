@@ -42,19 +42,8 @@ const SLOT_SET_EDITOR_ID: u32 = 0x134;
 /// A texture's slots: its copy from another, its compare with another.
 const SLOT_TEXTURE_COPY: u32 = 8;
 const SLOT_TEXTURE_COMPARE: u32 = 0xc;
-
-// ---- `Load` ----
-/// The file: the record's form type, the chunk's tag, the next chunk, chunk data of at most a size.
-/// Done in place, as `TESForm`'s functions do them: the chunk's size (`00401660`, +0x25c) and
-/// whether its data needs swapping (`00401680`, the byte at +0x299).
-const GET_TES_FORM: u32 = 0x0047_2660;
-const GET_TES_CHUNK: u32 = 0x0047_26b0;
-const NEXT_CHUNK: u32 = 0x0047_26f0;
-const GET_CHUNK_DATA: u32 = 0x0047_2890;
 const FILE_CHUNK_SIZE_AT: u32 = 0x25c;
 const FILE_SWAPPED_AT: u32 = 0x299;
-/// `TESTexture::LoadTextureChunk` (cdecl: the texture, the file).
-const LOAD_TEXTURE_CHUNK: u32 = 0x0048_e3d0;
 /// The editor id's buffer reads at most this many bytes.
 const EDITOR_ID_MAX: u32 = 0x200;
 const SIG_EDID: u32 = 0x4449_4445;
@@ -68,52 +57,20 @@ const SIG_DATA: u32 = 0x4154_4144;
 const SCALES: [u32; 2] = [0x94, 0x98];
 const DOUBLE_ONE: u32 = 0x0101_2070;
 const DOUBLE_ZERO: u32 = 0x0101_2060;
-const SCALE_COUNT: u32 = 0x00ba_52d0;
-
-// ---- the save ----
-/// A texture's name length and text (`""` when it has none), and `TESTexture::Save` (a chunk tag).
-const TEXTURE_NAME_LENGTH: u32 = 0x0048_cee0;
-const STRING_TEXT_OR_EMPTY: u32 = 0x0040_8da0;
-const TEXTURE_SAVE: u32 = 0x0048_e370;
 /// Whether the record writer swaps what it saves (`00401500`'s byte, done in place).
 const BIG_ENDIAN: u32 = 0x011c_54ba;
-/// The word swap (cdecl: the word's address, a byte the body never reads).
-const SWAP_WORD: u32 = 0x0040_1080;
 /// The data's word the swap leaves alone: the form, which the save writes as an id.
 const NOT_SWAPPED: u32 = 0xf4;
 
 // ---- the copy and compare ----
 const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_TES_EFFECT_SHADER: u32 = 0x0118_3918;
-
-// ---- the particle shader ----
-/// The particle shader property's float setters with no native body (`thiscall`, one float), named
-/// by the offset each stores at.
-const SET_7C: u32 = 0x0058_4150;
-const SET_84: u32 = 0x0051_b8c0;
-const SET_8C: u32 = 0x0081_0550;
-const SET_A8: u32 = 0x0050_75f0;
-const SET_B0: u32 = 0x0050_7610;
-const SET_134: u32 = 0x0050_7780;
-const SET_138: u32 = 0x005f_9b10;
-const SET_148: u32 = 0x0050_77a0;
-const SET_C0: u32 = 0x0050_76c0;
-const SET_F8: u32 = 0x0073_3fd0;
-const SET_FC: u32 = 0x0050_7700;
-/// The form's setter of its data form (`00505e50`).
-const SET_DATA_FORM: u32 = 0x0050_5e50;
 /// 255.0 (`float`), the colour bytes' divisor.
 const FLOAT_255: u32 = 0x0102_3cd8;
 
 // ---- the texture effect data ----
 /// The block's size and constructor.
 const EFFECT_DATA_SIZE: u32 = 0x74;
-const EFFECT_DATA_CONSTRUCT: u32 = 0x00b6_68b0;
-/// The shader's getters by address: the second colour word (`0068a830`, +0x50) and the words at
-/// +0x74 (`004fd3a0`) and +0x24 (`0059bb30`).
-const SECOND_COLOR: u32 = 0x0068_a830;
-const WORD_AT_74: u32 = 0x004f_d3a0;
-const WORD_AT_24: u32 = 0x0059_bb30;
 /// -1.0 (`double`), added to the second colour's red, green and blue under flag 0x10.
 const DOUBLE_MINUS_ONE: u32 = 0x0101_a6b0;
 
@@ -127,13 +84,7 @@ const SHADER_PROPERTY: i32 = 3;
 /// The lighting shader kinds (signed, 8 to 12).
 const LIGHTING_FIRST: i32 = 8;
 const LIGHTING_LAST: i32 = 0xc;
-/// A string's text (`0043b1b0`), the text compare (cdecl), `"skin"`.
-const STRING_TEXT: u32 = 0x0043_b1b0;
-const TEXT_COMPARE: u32 = 0x0040_8b20;
 const TEXT_SKIN: u32 = 0x0102_0490;
-/// `BSShaderPPLightingProperty::SetTextureEffectData` (one word) and its getter.
-const SET_TEXTURE_EFFECT_DATA: u32 = 0x00b6_75c0;
-const TEXTURE_EFFECT_DATA: u32 = 0x0050_7d80;
 
 /// The shader data's start values, in the exe's order.
 enum Store {

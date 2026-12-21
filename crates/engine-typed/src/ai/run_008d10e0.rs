@@ -17,9 +17,6 @@ const LISTENER_VTABLE_3: u32 = 0x0108_6658;
 const LISTENER_ARROW: u32 = 0x650;
 /// The player (`PlayerCharacter*`, read from this word).
 const PLAYER: u32 = 0x011d_ea3c;
-/// `004a3f10` (`thiscall(source)`): copies the 16-byte vector at the source to `this`;
-/// `005532a0` (`thiscall`, four floats): fills the vector at `this`, returns `this`.
-const VECTOR_COPY: u32 = 0x004a_3f10;
 
 // Typed from 008d1160
 /// A forwarder: it hands `this` to the character controller's destructor body (`00c705c0`).

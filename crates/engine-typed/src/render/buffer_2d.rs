@@ -48,8 +48,6 @@ const DELETE_FREES: u32 = 1;
 const STRINGS_CAPACITY: u32 = 0x8;
 const STRINGS_SIZE: u32 = 0xa;
 const STRINGS_STEP: u32 = 0xe;
-
-const STRINGS_GROW: u32 = 0x0096_ad30;
 const NEW_OBJECT: u32 = 0x00aa_13e0;
 const SIZED_DELETE: u32 = 0x00aa_1460;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;

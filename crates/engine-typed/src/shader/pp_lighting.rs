@@ -304,8 +304,6 @@ pub fn setup_geometry(e: &mut Engine, this: Ptr, geometry: u32) -> bool {
     set_up != 0
 }
 
-const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
-
 // Typed from 00bb5fa0
 /// `GetViewerStrings`, one word (the string array; `this` only passed in `ECX`): the base's
 /// viewer strings run, then the class name is added at the array's end (grown first when full).

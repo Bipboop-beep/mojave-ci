@@ -20,9 +20,6 @@ const DEFAULT_FOOTSTEP: u32 = 0x0107_d1ec;
 /// The formatted print (`run_00406cc0.rs`), cdecl (buffer, size, format,
 /// ...).
 const FORMAT: u32 = 0x0040_6d00;
-/// `TESDataHandler::GetSound_ov2` (engine map), thiscall on the data handler
-/// (`011c3f2c`) (editor id), `RET 4`.
-const GET_SOUND: u32 = 0x0046_16c0;
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 /// The 20 impact records of 0x24 bytes (`011dda00`).
 const IMPACT_RECORDS: u32 = 0x011d_da00;
@@ -30,9 +27,6 @@ const IMPACT_RECORDS: u32 = 0x011d_da00;
 const FLOAT_MAX: u32 = 0x0101_6970;
 /// A table of 0x24 words (`011a17f8`), read for indices 1 to 0x23.
 const TABLE_011A17F8: u32 = 0x011a_17f8;
-/// `Setting` value access (`effectitem.rs`), thiscall on the setting: the
-/// address of its value.
-const SETTING_VALUE: u32 = 0x0040_3e20;
 /// The audio settings `GetSoundForType` compares with (their names from
 /// the static initializers).
 const WOOD_MEDIUM_MASS_MIN: u32 = 0x011d_d930;
@@ -53,8 +47,6 @@ const SMALL_MASS_01032980: u32 = 0x0103_2980;
 const MASS_6_01034208: u32 = 0x0103_4208;
 const MASS_70_01073568: u32 = 0x0107_3568;
 const MASS_15_01015A38: u32 = 0x0101_5a38;
-/// The map's `RemoveAll` (`run_00438af0.rs`), thiscall.
-const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 
 // Typed from 008374b0
 /// Unnamed in the engine map: material `material`'s name, the override when set, else the default.
@@ -381,50 +373,21 @@ pub fn fn_0083a910(e: &mut Engine, index: i32) -> u32 {
     }
     e.mem.u32(TABLE_011A17F8 + 4 * index as u32)
 }
-
-/// The TLS setting guard (`effectitem.rs`): its constructor, thiscall
-/// (value, mode, source file, line), `RET 0x10`, and destructor.
-const TLS_GUARD_CONSTRUCT: u32 = 0x0040_4eb0;
-const TLS_GUARD_DESTRUCT: u32 = 0x0040_4ee0;
 /// The source file name the guards pass (`0107d0a8`).
 const SOURCE_FILE: u32 = 0x0107_d0a8;
-/// `__RTDynamicCast` (engine map), cdecl (object, vftable offset, source
-/// type, target type, is reference).
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// The type descriptors `0083a930` casts with: the reference to an actor,
 /// and the actor's base object to a form with the two impact sounds.
 const SOURCE_TYPE_011841CC: u32 = 0x0118_41cc;
 const TARGET_TYPE_011846D4: u32 = 0x0118_46d4;
 const SOURCE_TYPE_01183108: u32 = 0x0118_3108;
 const TARGET_TYPE_01183998: u32 = 0x0118_3998;
-/// The `BSSoundHandle` constructor and destructor, thiscall.
-const SOUND_HANDLE_CONSTRUCT: u32 = 0x0041_a250;
-const SOUND_HANDLE_DESTRUCT: u32 = 0x0048_3710;
-/// Thiscall on the cast form: its sounds for types 9 and 10.
-const SOUND_FOR_TYPE_9: u32 = 0x0052_2520;
-const SOUND_FOR_TYPE_10: u32 = 0x0052_2540;
-/// Whether a point is within hearing distance (`falloutaudio.rs`), cdecl
-/// (object, x, y, z, scale).
-const WITHIN_HEARING: u32 = 0x0082_eca0;
-/// Thiscall on the actor (`animation.rs`): `AL`.
-const ACTOR_FLAG_004997B0: u32 = 0x0049_97b0;
 /// The player reference (`011dea3c`).
 const PLAYER: u32 = 0x011d_ea3c;
-/// Thiscall on a sound form (`run_005110e0.rs`): its file name.
-const SOUND_FILE_NAME: u32 = 0x0051_1840;
-/// `BSAudio::QInstance` and `BSAudio::GetSoundHandleByFilename` (engine
-/// map; thiscall (result, file name, flags, form), `RET 0x10`).
-const AUDIO_INSTANCE: u32 = 0x0045_3a70;
 const GET_SOUND_HANDLE_BY_FILENAME: u32 = 0x00ad_7480;
-/// The sound handle assignment (`extradatalist.rs`), thiscall (source),
-/// `RET 4`.
-const SOUND_HANDLE_ASSIGN: u32 = 0x0041_8900;
 /// `BSSoundHandle::SetPosition`, `SetObjectToFollow`, `SetVolume` and
 /// `Play` (engine map).
 const SOUND_SET_POSITION: u32 = 0x00ad_8b60;
-const SOUND_SET_OBJECT_TO_FOLLOW: u32 = 0x00ad_8f20;
 const SOUND_SET_VOLUME: u32 = 0x00ad_89e0;
-const SOUND_PLAY: u32 = 0x00ad_8830;
 /// The volume used when the actor's flag is set (`010231a8`, `0.4`).
 const QUIET_VOLUME_010231A8: u32 = 0x0102_31a8;
 
@@ -644,27 +607,15 @@ fn play_impact(
 /// to `_atexit`; started with a name (`004538a0`) and stopped (`004538c0`).
 const COLLISION_TIMER: u32 = 0x011d_dd24;
 const COLLISION_TIMER_GUARD: u32 = 0x011d_dd3c;
-const TIMER_CONSTRUCT: u32 = 0x0044_fae0;
 const TIMER_DESTRUCT_AT_EXIT: u32 = 0x00fd_8c40;
-const ATEXIT: u32 = 0x00ec_658f;
-const TIMER_START: u32 = 0x0045_38a0;
-const TIMER_STOP: u32 = 0x0045_38c0;
 /// `"ImpactMixer::PlayCollisionSound"`.
 const COLLISION_TIMER_NAME: u32 = 0x0107_d140;
-/// `bhkRigidBody::GetDynamicMass` (engine map), thiscall: `ST0`.
-const GET_DYNAMIC_MASS: u32 = 0x0062_ab20;
 /// The `float` mass used for a missing body (`0101712c`).
 const MISSING_BODY_MASS: u32 = 0x0101_712c;
-/// Thiscall on a body (out word), `RET 4`, and the object's kind
-/// (`modelloader.rs`); kind 0x19 makes the collision a casing's.
-const BODY_OBJECT_0043B4F0: u32 = 0x0043_b4f0;
-const OBJECT_KIND_0043B4D0: u32 = 0x0043_b4d0;
 /// `"PHYCasingShotgun"`, `"PHYCasingPistol"`, `"PHYCasingRifle"`.
 const CASING_SHOTGUN: u32 = 0x0107_d120;
 const CASING_PISTOL: u32 = 0x0107_d110;
 const CASING_RIFLE: u32 = 0x0107_d100;
-/// Cdecl on three floats (`run_0040ea20.rs`): `AL`.
-const FLOAT_TEST_0040EB10: u32 = 0x0040_eb10;
 /// The two `float`s passed with it (`010162c0`, 2.0, and `0101622c`, 0.25).
 const CASING_LIMIT_010162C0: u32 = 0x0101_62c0;
 const CASING_LIMIT_0101622C: u32 = 0x0101_622c;
@@ -679,24 +630,12 @@ const FREQUENCY_OFFSET_0107D0F8: u32 = 0x0107_d0f8;
 const FREQUENCY_DIVISOR_0107D0F0: u32 = 0x0107_d0f0;
 /// The clock (`011f6394`, `00825c00`: milliseconds).
 const CLOCK: u32 = 0x011f_6394;
-const CLOCK_NOW: u32 = 0x0082_5c00;
 /// The map of last collision times by key (`011dd948`) and its methods.
 const COLLISION_TIMES: u32 = 0x011d_d948;
-const MAP_GET_AT: u32 = 0x0085_3130;
-const MAP_SET_AT: u32 = 0x0084_4700;
-const MAP_GET_FIRST_POSITION: u32 = 0x004b_9ba0;
-const MAP_GET_NEXT: u32 = 0x006b_7f20;
-const MAP_REMOVE_AT: u32 = 0x0040_5430;
 /// The integer setting with the minimum time between a key's collision
 /// sounds (`011dd968`, its value through `0043d4d0`).
 const COLLISION_INTERVAL: u32 = 0x011d_d968;
-const SETTING_INT: u32 = 0x0043_d4d0;
 const GET_SOUND_HANDLE_BY_ID: u32 = 0x00ad_73b0;
-/// `BSSoundHandle::SetPriority`, `SetStaticAttenuation` and
-/// `SetModFrequency` (engine map).
-const SOUND_SET_PRIORITY: u32 = 0x00ad_9030;
-const SOUND_SET_STATIC_ATTENUATION: u32 = 0x00ad_89b0;
-const SOUND_SET_MOD_FREQUENCY: u32 = 0x00ad_8a90;
 /// The last collision position (`011dd958`, three floats).
 const LAST_COLLISION_POSITION: u32 = 0x011d_d958;
 
@@ -1194,13 +1133,6 @@ fn collision_sound_body(e: &mut Engine, collision: u32) {
 const SOUND_RECORDS: u32 = 0x011d_d9e8;
 /// The listener position `0083ac30` starts from (`011f426c`, three words).
 const DEFAULT_SOUND_POSITION: u32 = 0x011f_426c;
-/// Thiscall on the player (`tesobjectweap.rs`): `AL`.
-const PLAYER_FLAG_00524D10: u32 = 0x0052_4d10;
-/// Thiscall on the player: its current cell or location (`run_008d6f10.rs`),
-/// and two tests on it (`run_00425fd0.rs`, `tes.rs`).
-const PLAYER_PLACE_008D6F30: u32 = 0x008d_6f30;
-const PLACE_TEST_00425FD0: u32 = 0x0042_5fd0;
-const PLACE_TEST_00454B10: u32 = 0x0045_4b10;
 /// `fWeaponInteriorNearVolumeMod`, `fWeaponInteriorFarVolumeMod`,
 /// `fWeaponInteriorNearAttenuationMod` and
 /// `fWeaponInteriorFarAttenuationMod` (from the static initializers).
@@ -1211,28 +1143,6 @@ const INTERIOR_FAR_ATTENUATION: u32 = 0x011d_cff4;
 /// `ItemChange::HasModEffectActive_ov2` (engine map), thiscall (effect),
 /// `RET 4`.
 const HAS_MOD_EFFECT: u32 = 0x004b_da70;
-/// Thiscall on the weapon (word), `RET 4`: its sounds.
-const WEAPON_SOUND_00522470: u32 = 0x0052_2470;
-const WEAPON_SOUND_005215A0: u32 = 0x0052_15a0;
-const WEAPON_SOUND_00522440: u32 = 0x0052_2440;
-/// Thiscall on an object: the address of its position (`tes_p2.rs`).
-const OBJECT_POSITION: u32 = 0x0045_bb80;
-/// Thiscall on the audio instance (out point), `RET 4` (`bsaudio.rs`): the
-/// listener position.
-const LISTENER_POSITION: u32 = 0x00ad_78e0;
-/// The point difference (`multiboundmarkerdata.rs`), thiscall on the first
-/// (result, second), `RET 8`.
-const POINT_SUBTRACT: u32 = 0x0043_9ef0;
-/// `BSSoundHandle::IsValid`, `Stop` and `SetMinMax` (engine map).
-const SOUND_IS_VALID: u32 = 0x00ad_8ce0;
-const SOUND_STOP: u32 = 0x00ad_88f0;
-const SOUND_SET_MIN_MAX: u32 = 0x00ad_8be0;
-/// The game time in milliseconds (`tes_p2.rs`).
-const GAME_TIME: u32 = 0x0045_7fe0;
-/// Thiscall on a sound form: two bytes (`falloutaudio.rs`,
-/// `tesobjectcell_p3.rs`).
-const SOUND_FIRST_VALUE_0082D660: u32 = 0x0082_d660;
-const SOUND_SECOND_VALUE_00553B90: u32 = 0x0055_3b90;
 /// `100.0` and `5.0` (`double`).
 const HUNDRED_01017A40: u32 = 0x0101_7a40;
 const FIVE_01020998: u32 = 0x0102_0998;
@@ -1860,29 +1770,6 @@ fn choose_record(e: &mut Engine, actor: u32, first_person: u8, distance: u32) ->
 /// (`005f36f0`, engine map `ActorMover::GetPreferredMoveMode` on folded
 /// code) and `TES::GetWorldSpace` (`004fd3e0`).
 const TES: u32 = 0x011d_ea10;
-const TES_INTERIOR_CELL: u32 = 0x005f_36f0;
-const TES_GET_WORLD_SPACE: u32 = 0x004f_d3e0;
-/// `TESDataHandler::GetCellFromWorldCoord` (engine map), thiscall (x, y,
-/// world space, word), `RET 0x10`.
-const GET_CELL_FROM_WORLD_COORD: u32 = 0x0046_1bc0;
-/// Thiscall on a cell (`tes.rs`): `AL`.
-const CELL_TEST_004518E0: u32 = 0x0045_18e0;
-/// Thiscall on the actor (`tesconditionfunctions.rs`): `AL`.
-const ACTOR_TEST_005A2030: u32 = 0x005a_2030;
-/// `TESObjectREFR::GetRelevantWaterHeight` (engine map): `ST0`.
-const GET_RELEVANT_WATER_HEIGHT: u32 = 0x0057_b0a0;
-/// `TESObjectCELL::GetLand`, `TESObjectLAND::GetCoordData` (thiscall
-/// (data, point, word), `RET 0xC`), the land texture lookup (`tesland.rs`,
-/// thiscall (byte, word), `RET 8`), its material (`00541570`) and
-/// `TESObjectCELL::GetLandHeight` (thiscall (point, out float), `RET 8`).
-const CELL_GET_LAND: u32 = 0x0054_6fb0;
-const LAND_COORD_DATA_CONSTRUCT: u32 = 0x0053_a510;
-const LAND_GET_COORD_DATA: u32 = 0x0053_b550;
-const LAND_TEXTURE_AT: u32 = 0x0053_a630;
-const LAND_TEXTURE_MATERIAL: u32 = 0x0054_1570;
-const CELL_GET_LAND_HEIGHT: u32 = 0x0055_47c0;
-/// `RandomFloat` (engine map), cdecl (low, high): `ST0`.
-const RANDOM_FLOAT: u32 = 0x0047_6b70;
 /// The random volume's range top (`0101e2bc`, `0.1`) and the volume it is
 /// taken from (`0107d1b8`, `0.95`).
 const VOLUME_SPREAD_0101E2BC: u32 = 0x0101_e2bc;
@@ -2248,44 +2135,20 @@ fn jump_land_body(e: &mut Engine, actor: u32, material: u32, handle: u32) {
         }
     });
 }
-
-/// `Interface::IsInMenuMode` (engine map).
-const IS_IN_MENU_MODE: u32 = 0x0070_2360;
-/// Cdecl, no arguments (`tesobjectweap.rs`): `AL`; halves the footstep
-/// distance when set.
-const FLAG_00525420: u32 = 0x0052_5420;
 /// `2.0` (`double`).
 const TWO_01011590: u32 = 0x0101_1590;
-/// Thiscall on the audio instance (`baseprocess.rs` on folded code): the
-/// listener, whose vtable +0xC gives its position.
-const AUDIO_LISTENER: u32 = 0x0044_edb0;
-/// The point subtraction in place (`tes.rs`, thiscall (point), `RET 4`)
-/// and the point's length (`ST0`).
-const POINT_SUBTRACT_IN_PLACE: u32 = 0x0045_78c0;
-const POINT_LENGTH: u32 = 0x0045_7990;
 /// The type descriptor the creature cast uses (`01183a00`).
 const TARGET_TYPE_01183A00: u32 = 0x0118_3a00;
 /// `TESCreature::PickCreatureSound` (engine map), thiscall (type), `RET 4`.
 const PICK_CREATURE_SOUND: u32 = 0x005f_92d0;
 /// The creature jump volume (`010205fc`, `0.98`).
 const CREATURE_JUMP_VOLUME: u32 = 0x0102_05fc;
-/// `MobileObject::GetCharController` (engine map) and the controller's
-/// ground material (`0059bb30` on its +0x410, engine map name on folded
-/// code).
-const GET_CHAR_CONTROLLER: u32 = 0x0093_06d0;
-const CONTROLLER_MATERIAL: u32 = 0x0059_bb30;
-/// Two actor tests (`actor_p6.rs`; the second is
-/// `Actor::IsHeavyBodyArmorWorn`), `AL`.
-const ACTOR_TEST_008BA410: u32 = 0x008b_a410;
-const IS_HEAVY_BODY_ARMOR_WORN: u32 = 0x008b_a440;
 /// The jump power and armor sounds, looked up once (`"FSTJumpPower"`,
 /// `"FSTJumpArmor"`).
 const JUMP_POWER_SOUND: u32 = 0x011d_d874;
 const JUMP_ARMOR_SOUND: u32 = 0x011d_d870;
 const JUMP_POWER: u32 = 0x0107_d1a8;
 const JUMP_ARMOR: u32 = 0x0107_d198;
-/// `Actor::IsRunning` (engine map).
-const IS_RUNNING: u32 = 0x0088_4730;
 /// The footstep armor sounds, looked up together: power armor left and
 /// right, armor left and right, and their editor ids.
 const ARMOR_POWER_L_SOUND: u32 = 0x011d_d860;
@@ -3094,16 +2957,9 @@ fn footstep_extra_sound(e: &mut Engine, reference: u32, side: u32) -> u32 {
 /// `BSAudio::GetSoundHandleByName` (engine map; thiscall on the audio instance: result, name,
 /// flags; `RET 0xc`).
 const GET_SOUND_HANDLE_BY_NAME_00AD7550: u32 = 0x00ad_7550;
-/// Thiscall on the weapon form: its block sound form (`005224e0`), and its skill index
-/// (`00446390`, -1 for none), as `008397f0` uses them.
-const WEAPON_BLOCK_SOUND_005224E0: u32 = 0x0052_24e0;
-const WEAPON_INDEX_00446390: u32 = 0x0044_6390;
 /// `"WPNBlockHand"` and `"WPNBlockMelee"` (`.rdata`).
 const BLOCK_HAND_0107D1DC: u32 = 0x0107_d1dc;
 const BLOCK_MELEE_0107D1CC: u32 = 0x0107_d1cc;
-/// The `float` minimum (`0040ebd0`) and maximum (`00404010`), cdecl, the result in ST0.
-const FLOAT_MIN_0040EBD0: u32 = 0x0040_ebd0;
-const FLOAT_MAX_00404010: u32 = 0x0040_4010;
 
 // Typed from 008397f0
 /// `ImpactMixer::PlayWeaponBlock`.

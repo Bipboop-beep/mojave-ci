@@ -75,8 +75,6 @@ const INTERPOLATOR_GET_VIEWER_STRINGS: u32 = 0x00a5_70b0;
 /// `cdecl (name, value)`); the viewer-string array's grow (`0096ad30`, `thiscall (array; new
 /// capacity)`) and store (`0096ae90`, `thiscall (array; index, &string)`).
 const NI_GET_VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
-const STRINGS_GROW: u32 = 0x0096_ad30;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 /// `NiBSplineInterpolator` virtual slots (Xbox PDB names): `GetChannelCount` +0xDC,
 /// `GetControlPointCount` +0xE0, `GetDimension` +0xE4, `UsesCompressedControlPoints` +0xF0,

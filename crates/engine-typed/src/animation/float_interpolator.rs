@@ -59,8 +59,6 @@ const SLOT_SAVE_LINK_ID: u32 = 0x30;
 const BASE_GET_VIEWER_STRINGS: u32 = 0x00a3_cbf0;
 const NI_GET_VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 const NI_GET_VIEWER_STRING_POINTER: u32 = 0x00a7_d5a0;
-const STRINGS_GROW: u32 = 0x0096_ad30;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// The stream's input (+0x24c) and output (+0x250) files, and a file's position (+4), read (+8)
 /// and write (+0xc) functions.
 const STREAM_INPUT: u32 = 0x24c;

@@ -25,22 +25,6 @@ layout! {
 /// The chunk tags: `QOBJ` (the index) and `NNAM` (the display text).
 const CHUNK_QOBJ: u32 = 0x4a42_4f51;
 const CHUNK_NNAM: u32 = 0x4d41_4e4e;
-/// `007d6bb0` (`ECX` = object): `this + 0x14`, the target list.
-const TARGET_LIST: u32 = 0x007d_6bb0;
-/// `TESFile::GetTESChunk` (`004726b0`, `ECX` = file): the current chunk's
-/// tag, 0 at the end.
-const GET_TES_CHUNK: u32 = 0x0047_26b0;
-/// `TESFile::GetChunkData` (`004727f0`, `ECX` = file, one stack word: the
-/// destination of a 4-byte value).
-const GET_CHUNK_WORD: u32 = 0x0047_27f0;
-/// `00401660` (`ECX` = file): the word at `file + 0x25c`, which this loader
-/// uses as the current chunk's data size.
-const CHUNK_SIZE: u32 = 0x0040_1660;
-/// `TESFile::GetChunkData_ov3` (`00472890`, `ECX` = file; destination,
-/// size; `RET 8`). Called here with size 0.
-const GET_CHUNK_DATA: u32 = 0x0047_2890;
-/// `004726f0` (`ECX` = file): moves to the next chunk; false at the end.
-const NEXT_CHUNK: u32 = 0x0047_26f0;
 
 // Typed from 005ec370
 /// `BGSQuestObjective::Load`: reads chunks until the file has none left.
@@ -134,10 +118,6 @@ pub fn bgs_quest_objective_load(e: &mut Engine, this: Ptr<BGSQuestObjective>, fi
         }
     }
 }
-/// `005ec4d0` (`thiscall`, `RET 4`): run with 1 on each target.
-const TARGET_DELETE: u32 = 0x005e_c4d0;
-/// `0063f7b0` (`thiscall`, no stack word): run on the list after each target.
-const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 
 // Typed from 005ec460
 /// Unnamed in the engine map.

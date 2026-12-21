@@ -27,7 +27,6 @@ const PREVIOUS_VALUE: u32 = 0x1c;
 const KEY_BASED_DESTRUCT: u32 = 0x00a3_ca30;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const SLOT_DELETE_THIS: u32 = 4;
-const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 // Typed from 00a52f00

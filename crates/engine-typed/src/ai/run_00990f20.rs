@@ -27,25 +27,6 @@ layout! {
     }
 }
 
-/// Allocator (`MemoryManager::Allocate`-like, cdecl `(size)`).
-const ALLOCATE: u32 = 0x0040_1000;
-/// Scope guard constructor on a 4-byte stack object:
-/// `(this, 0x2b, 1, source file name, line)`.
-const SCOPE_GUARD_CONSTRUCT: u32 = 0x0040_4eb0;
-const SCOPE_GUARD_DESTRUCT: u32 = 0x0040_4ee0;
-/// Element count of an `NiTPrimitiveArray` (the word at +0xA).
-const ARRAY_COUNT: u32 = 0x0065_8930;
-/// `NiPointer` assignment `(this, new pointer)`.
-const NI_POINTER_SET: u32 = 0x0066_b0d0;
-/// Reads the word at +0x18 of a node.
-const NODE_PARENT: u32 = 0x0096_11e0;
-/// Number of members of a combat group (`group + 0x18`'s array count).
-const MEMBER_COUNT: u32 = 0x0099_0890;
-/// Member `(index)` of a combat group.
-const MEMBER_AT: u32 = 0x0090_3600;
-/// Combat group predicate used before updating or deleting a group.
-const GROUP_PREDICATE: u32 = 0x0098_6c40;
-
 /// The combat manager singleton pointer.
 const COMBAT_MANAGER: u32 = 0x011f_1958;
 /// `"D:\_Fallout3\Platforms\Common\Code\Fallout\AI\Combat\CombatManager.cpp"`.

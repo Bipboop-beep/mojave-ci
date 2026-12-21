@@ -25,13 +25,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 /// `MagicBoltProjectile`'s two vtables (`0107a8f4` at +0, `0107a8e8` at +0x18).
 const MAGIC_BOLT_PROJECTILE_VTABLE: u32 = 0x0107_a8f4;
 const MAGIC_BOLT_PROJECTILE_SECOND_VTABLE: u32 = 0x0107_a8e8;
-/// `MagicProjectile::MagicProjectile` (`0081dd00`, `RET 0x28`) and `~MagicProjectile`
-/// (`0081de70`).
-const MAGIC_PROJECTILE_CONSTRUCTOR: u32 = 0x0081_dd00;
-/// `MagicProjectile::Clone3D` (`0081e440`, `cdecl`, one word), `CheckShotBehindWall`
-/// (`0081eba0`), `SaveGame` (`0081e8c0`, `RET 4`), the load body (`0081e980`, `RET 8`),
-/// `InitLoadGame` (`0081ea40`, `RET 8`) and the save size body (`0081e830`, `RET 4`).
-const CHECK_SHOT_BEHIND_WALL: u32 = 0x0081_eba0;
 const MAGIC_PROJECTILE_SAVE_SIZE: u32 = 0x0081_e830;
 const SOUND_HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
 /// Settings: the speed scale (`011d16f8`), the running-total part (`011d1758`), the
@@ -53,14 +46,10 @@ const BOLT_GLOBAL: u32 = 0x011a_e61c;
 const AIM_DISABLED: u32 = 0x011d_c55c;
 /// The player (`011dea3c`).
 const PLAYER: u32 = 0x011d_ea3c;
-/// `00570f70` (`RET 4`), `TESObjectREFR::SetLocationOnReference` (`00575830`, `RET 4`) and
-/// `00436aa0` (the reference's position, +0x30).
-const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
 /// The process lists (`011e0e80`): `004610f0` its list at +0x70, `005ae3d0` adds (`RET 4`),
 /// `00905330` removes (`RET 4`).
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
-const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
 const COLOR_SET: u32 = 0x0041_4430;
 const SHADER_SET_821620: u32 = 0x0082_1620;
 const SHADER_SET_507780: u32 = 0x0050_7780;
@@ -70,7 +59,6 @@ const SHADER_SET_5077A0: u32 = 0x0050_77a0;
 const SHADER_SET_B50: u32 = 0x0080_3b50;
 const TRANSFORM_APPLY: u32 = 0x004b_4500;
 const EXPLOSION_OFFSET: u32 = 0x011a_9478;
-const TEMP_EFFECT_SET_IDLE: u32 = 0x0068_9920;
 /// `"Bip01 Spine2"`, `"SpecialIdle_AreaEffect"`; fixed strings (`00438170` / `004381b0`).
 const TEXT_SPINE: u32 = 0x0101_f618;
 const TEXT_SPECIAL_IDLE_AREA_EFFECT: u32 = 0x0102_054c;

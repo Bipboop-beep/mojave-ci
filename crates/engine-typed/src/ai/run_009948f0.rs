@@ -2,59 +2,12 @@ use crate::ai::run_009942d0::has_item;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-/// `005bd5c0` (unnamed, `tesscriptfunctions.cpp` per the engine map): `thiscall` on the
-/// node's world-state array, one word (`RET 4`): the value of state `index`.
-const WORLD_STATE_VALUE: u32 = 0x005b_d5c0;
-/// `009aa4e0` (`CombatWorldStateArray::Update`, Xbox PDB): `thiscall`, one word (`RET 4`).
-const WORLD_STATE_UPDATE: u32 = 0x009a_a4e0;
-/// `009aadc0` (`CombatWorldStateArray::IsTrue`, Xbox PDB): `thiscall`, two words
-/// (`RET 8`).
-const WORLD_STATE_IS_TRUE: u32 = 0x009a_adc0;
-/// `0048d150` (unnamed): `thiscall`, the goal's list (its first node).
-const GOAL_LIST: u32 = 0x0048_d150;
-/// `0062d990` (unnamed): `thiscall`, the next list node.
-const NODE_NEXT: u32 = 0x0062_d990;
-/// `00994830` (unnamed, `run_009942d0`): `cdecl`, one word; whether the value needs
-/// resolving.
-const NEEDS_RESOLVING: u32 = 0x0099_4830;
-/// `00984470` (unnamed, `combatgoal.cpp`): `thiscall`, one word (`RET 4`).
-const RESOLVE_VALUE: u32 = 0x0098_4470;
 /// `ScrapHeap::Allocate` (`00aa54a0`, Xbox PDB): `thiscall`, size and alignment
 /// (`RET 8`).
 const SCRAP_HEAP_ALLOCATE: u32 = 0x00aa_54a0;
 /// The alignment word `fn_00994bd0` passes to `ScrapHeap::Allocate` (read from
 /// `0x010a2720`).
 const SCRAP_ALIGNMENT: u32 = 0x010a_2720;
-/// `006e6da0` (unnamed): `cdecl`, size and block; returns the block (placement).
-const PLACE_BLOCK: u32 = 0x006e_6da0;
-/// `004b0680` (unnamed, `bsanimnotereceiver.cpp` per the engine map): `thiscall`, two
-/// words (`RET 8`); constructs the 8-byte unsatisfied state.
-const CONSTRUCT_STATE: u32 = 0x004b_0680;
-/// `006a7c40` (unnamed, `navmeshsearch.cpp`): `thiscall`, no stack words; resets the
-/// search.
-const RESET_SEARCH: u32 = 0x006a_7c40;
-/// `006b8ec0` (unnamed, `navmeshinfosearch.cpp`): `thiscall`, three words (`RET 0xc`):
-/// the start key, the start node pointer's address and a `float`.
-const START_SEARCH: u32 = 0x006b_8ec0;
-/// `009964c0` / `00996560` (unnamed, `combatplanner.cpp`): constructor and destructor of
-/// the 0x14-byte node array (`ECX` only).
-const NODE_ARRAY_CONSTRUCT: u32 = 0x0099_64c0;
-const NODE_ARRAY_DESTRUCT: u32 = 0x0099_6560;
-/// `009965c0` / `00996660` (unnamed, `combatplanner.cpp`): constructor and destructor of
-/// the 0x14-byte link array (`ECX` only).
-const LINK_ARRAY_CONSTRUCT: u32 = 0x0099_65c0;
-const LINK_ARRAY_DESTRUCT: u32 = 0x0099_6660;
-/// `00996420` (unnamed, `combatplanner.cpp`): `thiscall`, three words (`RET 0xc`): fills
-/// the node and link arrays.
-const RUN_SEARCH: u32 = 0x0099_6420;
-/// `operator new` (`00401000`, `cdecl`, one word: the size).
-const OPERATOR_NEW: u32 = 0x0040_1000;
-/// `00993db0` (unnamed, `run_00993d60`): the plan constructor (`thiscall`, `RET 0x14`).
-const PLAN_CONSTRUCT: u32 = 0x0099_3db0;
-/// `009959f0` (unnamed, `combatplanner.cpp`): the planner debug window's constructor
-/// (`thiscall`, `RET 0xc`).
-const DEBUG_WINDOW_CONSTRUCT: u32 = 0x0099_59f0;
 
 // Typed from 00994a90
 /// Unnamed in the engine map.

@@ -31,7 +31,6 @@ const SOUND_HANDLE_SIZE: u32 = 0x0c;
 
 /// `-1.0` (`float`), stored at +0x78 of the speaking actor.
 const MINUS_ONE: u32 = 0x0101_2054;
-const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
 
 /// The two handlers' shared body: the actor `thisObj` is (by `__RTDynamicCast`), unless one of
 /// its checks (`00440da0`, `00440d80`, virtual slot `0x360`) is true, evaluates its package with

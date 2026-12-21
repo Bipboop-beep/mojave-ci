@@ -85,8 +85,6 @@ const SCALE_OWNER: u32 = 0x011d_17dc;
 const TES_CONDITION_IS_TRUE: u32 = 0x0068_0c30;
 /// The player pointer (`011dea3c`).
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
-/// `MagicHitEffect::InstantiateHitEffects` (`0081b8e0`, cdecl: the effect).
-const MAGIC_HIT_EFFECT_INSTANTIATE: u32 = 0x0081_b8e0;
 /// `BSSoundHandle::IsValid` (`00ad8ce0`).
 /// `BSSoundHandle::Stop` (`00ad88f0`).
 /// `BSSoundHandle::Release` (`00ad8d10`).

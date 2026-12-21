@@ -38,15 +38,12 @@ const ENABLED_TRAIT: u32 = 0x011d_9f48;
 const ITEM_MOD_TRAIT: u32 = 0x011d_9f4c;
 /// A byte static the constructor clears (the Xbox PDB has one `bool` static, `bIsEquipped`).
 const MODDING_UNEQUIPPED: u32 = 0x011d_9f40;
-/// The check that all fourteen tiles from +0x28 are set (`007273f0`).
-const ALL_TILES_SET: u32 = 0x0072_73f0;
 
 const TILE_GET_CHILD_BY_NAME: u32 = 0x00a0_3da0;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 const ITEM_GET_MOD_SLOTS: u32 = 0x004b_d820;
 const WEAPON_MOD: u32 = 0x004b_d570;
 const LIST_ADD_ITEM: u32 = 0x0071_a320;
-const GET_ITEM_MOD_GROUP: u32 = 0x004d_4ca0;
 const KNOB_STEP_SETTING: u32 = 0x011d_b2f0;
 const KNOB_TIME_SETTING: u32 = 0x011d_b358;
 /// `DoEnter`'s static: the last highlighted row.
@@ -63,7 +60,6 @@ const ROUND_TO_MULTIPLE: u32 = 0x004b_d510;
 /// value `004be060` of an object.
 const CALC_WEAPON_DAMAGE: u32 = 0x0064_50f0;
 const CALC_ARMOR_RATING: u32 = 0x0064_6360;
-const SET_FOCUS_TARGET: u32 = 0x0071_5860;
 /// The `100.0` double.
 const FULL_HEALTH: u32 = 0x0101_7a40;
 /// `TESObjectWEAP::GetModEffectValue` (this, effect, flag; ST0).

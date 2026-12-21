@@ -2,59 +2,9 @@ use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-/// Scope guard constructor (`00404eb0`, `thiscall`, four stack words:
-/// `0x20`, a flag, a source file name, a line number).
-const GUARD_ENTER: u32 = 0x0040_4eb0;
-/// Scope guard destructor (`00404ee0`, `fastcall`).
-const GUARD_LEAVE: u32 = 0x0040_4ee0;
-/// Smart pointer constructor from a pointer (`00633c90`, one stack word):
-/// stores the pointer and adds a reference.
-const POINTER_FROM: u32 = 0x0063_3c90;
-/// Smart pointer assignment (`0066b0d0`, one stack word): releases the old
-/// referent and references the new one.
-const POINTER_ASSIGN: u32 = 0x0066_b0d0;
-/// Smart pointer release (`0045cec0`): drops the reference held, if any.
-const POINTER_RELEASE: u32 = 0x0045_cec0;
 /// Default constructor of a 12-byte point, also used as the element
 /// constructor of the point arrays (`006815c0`: returns `this`).
 const POINT_DEFAULT: u32 = 0x0068_15c0;
-/// Constructor of a 16-byte object from four floats (`00414430`, `RET 0x10`).
-const COLOR_CONSTRUCT: u32 = 0x0041_4430;
-/// `NiFrustum::NiFrustum` (engine map; `00a71b70`, one stack word).
-const FRUSTUM_CONSTRUCT: u32 = 0x00a7_1b70;
-/// Reads the byte at `+0` of the object at `0x011c75a4`'s `00408d60` result
-/// (`004bc400`): whether the offscreen mask can be built.
-const MASK_BUILD_ENABLED: u32 = 0x004b_c400;
-/// `00452dc0` (`thiscall` on a caller-provided 8-byte object, two floats):
-/// writes the two floats into it and returns it.
-const POINT2_CONSTRUCT: u32 = 0x0045_2dc0;
-/// Stores the two words (`004bc420`, `cdecl`) into the globals at
-/// `0x011fd874`/`0x011fd878` (as floats).
-const SET_MASK_ORIGIN: u32 = 0x004b_c420;
-/// Stores the float word (`004bc440`, `cdecl`) into the global at
-/// `0x011fd880`.
-const SET_MASK_SIZE: u32 = 0x004b_c440;
-/// Reads the word at `0x011f91d8` (`004bc3e0`).
-const GET_MASK_FLAGS: u32 = 0x004b_c3e0;
-/// Writes the word at `0x011f91d8` (`004bc3d0`, `cdecl`).
-const SET_MASK_FLAGS: u32 = 0x004b_c3d0;
-/// The object held by the smart pointer global at `0x011c73b4` (`004bc3f0`);
-/// the code calls slots `0xac` and `0xb4` of its vtable.
-const GET_RENDERER: u32 = 0x004b_c3f0;
-/// Stores the word in the smart pointer global at `0x011f95e8`
-/// (`00451570`, `cdecl`): the mask texture.
-const SET_MASK_TEXTURE: u32 = 0x0045_1570;
-/// Allocator behind `operator new` for scene objects (`00aa13e0`, `cdecl`).
-const ALLOCATE_OBJECT: u32 = 0x00aa_13e0;
-/// The allocator `00401000` (`cdecl`) used for the vertex arrays.
-const ALLOCATE_ARRAY: u32 = 0x0040_1000;
-/// The allocator `00aa1070` (`cdecl`) used for the index arrays.
-const ALLOCATE_INDICES: u32 = 0x00aa_1070;
-/// `` `vector constructor iterator' `` (`00401050`, `stdcall`, four words:
-/// the array, the element size, the element count, the element
-/// constructor): calls the constructor on every element.
-const VECTOR_CONSTRUCTOR: u32 = 0x0040_1050;
 /// `NiNode` constructor (`00a5ecb0`, one stack word; engine map).
 const NODE_CONSTRUCT: u32 = 0x00a5_ecb0;
 /// `NiCamera` constructor (`00a712f0`; engine map).
@@ -66,8 +16,6 @@ const MATERIAL_CONSTRUCT: u32 = 0x00a7_5650;
 /// Constructor of a 0x24-byte object (`0049ec80`; engine map: in
 /// `bgsautowater.cpp`), whose setter `0049ee30` gets 3.
 const PROPERTY_CONSTRUCT: u32 = 0x0049_ec80;
-/// The setter `0049ee30` (one stack word) the code calls with 3.
-const PROPERTY_SET_MODE: u32 = 0x0049_ee30;
 /// `BSShaderAccumulator::BSShaderAccumulator` (engine map; `00b660d0`,
 /// three stack words).
 const ACCUMULATOR_CONSTRUCT: u32 = 0x00b6_60d0;
@@ -79,83 +27,6 @@ const TRI_STRIPS_CONSTRUCT: u32 = 0x00a7_1cc0;
 /// Geometry data constructor (`00a75dc0`, eleven stack words): vertex
 /// count, vertices, normals, colours, texture coordinates, and so on.
 const GEOMETRY_DATA_CONSTRUCT: u32 = 0x00a7_5dc0;
-/// `GridCellArray::Get` (engine map, `004ba490`, two stack words): the
-/// address of the cell pointer for (row, column), or 0 when out of range.
-const GRID_CELL_GET: u32 = 0x004b_a490;
-/// `005477f0` (`thiscall` on a cell, two out pointers): fills the two words
-/// and returns a state (1: build a property from the first word, 2: the cell
-/// has none).
-const CELL_TEXTURE_STATE: u32 = 0x0054_77f0;
-/// `D3DTexture_LockRect` (engine map; `0059bb30`): the Direct3D texture
-/// object of a texture wrapper.
-const TEXTURE_OBJECT: u32 = 0x0059_bb30;
-/// `NiAVObject::AttachProperty` (engine map; `00439410`, one stack word).
-const ATTACH_PROPERTY: u32 = 0x0043_9410;
-/// `00438230`: sets the texture of a property (one stack word).
-const PROPERTY_SET_TEXTURE: u32 = 0x0043_8230;
-/// Sets the translation of a scene object (`00440460`, one stack word: the
-/// address of three floats).
-const SET_TRANSLATION: u32 = 0x0044_0460;
-/// `BSShaderManager::PrepareObject` (engine map; `00b57e30`, `cdecl`, three
-/// words).
-const PREPARE_OBJECT: u32 = 0x00b5_7e30;
-/// Constructor of a 12-byte object from a float and two bytes (`0043d410`,
-/// `RET 0xc`) that the code passes to `00a59c60`.
-const ROTATION_CONSTRUCT: u32 = 0x0043_d410;
-/// Sets the rotation of a scene object (`00a59c60`, one stack word).
-const SET_ROTATION: u32 = 0x00a5_9c60;
-/// `NiCamera::LookAtWorldPoint` (engine map; `00a701b0`, two stack words).
-const LOOK_AT: u32 = 0x00a7_01b0;
-/// `NiCamera::SetViewFrustum` (engine map; `00a6faf0`, one stack word).
-const SET_VIEW_FRUSTUM: u32 = 0x00a6_faf0;
-/// Attaches a node to an effect (`00a89af0`, one stack word).
-const ATTACH_AFFECTED_NODE: u32 = 0x00a8_9af0;
-/// `004534f0` (one stack word: the address of three floats) on the material.
-const MATERIAL_SET_COLOUR: u32 = 0x0045_34f0;
-/// `NiAVObject::UpdateProperties` (engine map; `00a5a040`).
-const UPDATE_PROPERTIES: u32 = 0x00a5_a040;
-/// A function returning the word at `0x011f4748` (`0043c4b0`).
-const FIRST_STATIC_OBJECT: u32 = 0x0043_c4b0;
-/// A function returning the word at `0x011f91a8` (`004a0ea0`).
-const SECOND_STATIC_OBJECT: u32 = 0x004a_0ea0;
-/// Builds an object from the second static object (`00b6e110`, `RET 0x14`,
-/// five words: the first static object, `0x17` and three zeros).
-const BUILD_FROM_STATIC_OBJECTS: u32 = 0x00b6_e110;
-/// `00822510` on a smart pointer: compares the pointer held with the word.
-const POINTER_EQUALS: u32 = 0x0082_2510;
-/// `TESRegionDataLandscape::GetDefaultFullMaskTextureProp` (engine map;
-/// `004f2ee0`).
-const DEFAULT_MASK_PROPERTY: u32 = 0x004f_2ee0;
-/// Constructor of the 0xcc-byte object the scene is accumulated with
-/// (`004a0eb0`, one stack word).
-const SCENE_STATE_CONSTRUCT: u32 = 0x004a_0eb0;
-/// `BSCullingProcess::~BSCullingProcess` (engine map; `004a0f60`): the
-/// destructor of the 0xcc-byte object.
-const SCENE_STATE_DESTRUCT: u32 = 0x004a_0f60;
-/// Sets the accumulator of the 0xcc-byte object (`004a0fd0`, one stack word).
-const SCENE_STATE_SET_ACCUMULATOR: u32 = 0x004a_0fd0;
-/// Sets the byte at `+0x84` of the accumulator (`004bc4a0`, one stack word).
-const ACCUMULATOR_SET_FLAG: u32 = 0x004b_c4a0;
-/// `BSRenderedTexture::StopOffscreen` (engine map; `00b6b260`).
-const RENDERED_TEXTURE_STOP: u32 = 0x00b6_b260;
-/// Takes the mode 7 and the stopped texture (`00b6b8d0`, `cdecl`).
-const START_OFFSCREEN: u32 = 0x00b6_b8d0;
-/// `BSShaderUtil::AccumulateScene` (engine map; `00b6bee0`, `cdecl`, three
-/// words: camera, node, the 0xcc-byte object).
-const ACCUMULATE_SCENE: u32 = 0x00b6_bee0;
-/// Renders with an accumulator (`00b6c0d0`, `cdecl`, three words: camera,
-/// accumulator, 0).
-const RENDER_ACCUMULATED: u32 = 0x00b6_c0d0;
-/// Ends the offscreen pass (`00b6b790`).
-const END_OFFSCREEN: u32 = 0x00b6_b790;
-/// `BSRenderedTexture::GetTexture` (engine map; `004bc320`, one stack word).
-const RENDERED_TEXTURE_GET: u32 = 0x004b_c320;
-/// `BSShaderManager::GetAccumulator` (engine map; `00b4f5c0`: returns the
-/// word at `0x011f95ec`). The game pushes a 1 that this function ignores and
-/// the next call, `004bc4a0`, consumes.
-const GET_ACCUMULATOR: u32 = 0x00b4_f5c0;
-/// `004bc450`: copies three floats to `+0x28` and calls `004bc480(1)`.
-const MATERIAL_SET_AMBIENT: u32 = 0x004b_c450;
 
 /// The source file name passed to the scope guard
 /// (`D:\_Fallout3\Platforms\Common\Code\Fallout Shared\GridCell.cpp`).

@@ -9,10 +9,6 @@ use engine_core::x87::{
     x87_store32, x87_sub, X87Ext,
 };
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
-
-const PICK_DATA_CONSTRUCT: u32 = 0x004a_3c20;
-const PICK_DATA_SET_START: u32 = 0x004a_3da0;
-const PICK_DATA_SET_END: u32 = 0x004a_3eb0;
 const GET_UNCLAMPED_Z_ANGLE_FROM_VECTOR: u32 = 0x004b_1550;
 
 /// Global constants and settings in static memory.

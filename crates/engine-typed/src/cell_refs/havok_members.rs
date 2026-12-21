@@ -34,9 +34,6 @@ const SLOT_ALLOCATE: u32 = 4;
 const BLOCK_SIZE: u32 = 4;
 /// A world object's slot that adds it to a world (`thiscall(object, world)`, a byte answer).
 const SLOT_ADD_TO_WORLD: u32 = 0x9c;
-/// The 16-byte vector copy (`thiscall(to, from)`, an aligned `MOVAPS`) and the byte store
-/// (`thiscall(to, value)`).
-const COPY_VECTOR4: u32 = 0x004a_3f10;
 /// The rigid body's creation info: its position, its rotation and the byte the callers set to 5 or
 /// 2, and its size (`QCinfoSize`).
 const CINFO_POSITION: u32 = 0x30;

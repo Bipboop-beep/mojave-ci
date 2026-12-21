@@ -161,7 +161,6 @@ const SLOT_READ: u32 = 0x10;
 /// `LoadedFile`'s reference taken (`0044b0f0`) and given back (`0044b180`), its `BSFile` (+0x08)
 /// and used byte (+0x0d); the file finder (`00afdf20`, `cdecl`: name, 0, buffer size, mode).
 const LOADED_FILE_MAP: u32 = 0x011c_3b3c;
-const LOADED_FILE_LOOKUP: u32 = 0x0044_83a0;
 const LOADED_FILE_FILE: u32 = 0x08;
 const LOADED_FILE_USED: u32 = 0x0d;
 const FILE_FINDER_GET_FILE: u32 = 0x00af_df20;

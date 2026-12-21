@@ -44,7 +44,6 @@ const NAME_EMISSIVE: u32 = 0x0109_89f0;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const PARENT_GET_VIEWER_STRINGS: u32 = 0x00a5_7d10;
-const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// `DeleteThis`'s vtable slot.
 const SLOT_DELETE_THIS: u32 = 4;

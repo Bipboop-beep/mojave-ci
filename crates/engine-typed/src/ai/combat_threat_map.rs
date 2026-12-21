@@ -59,7 +59,6 @@ const RTTI_TES_OBJECT_REFR: u32 = 0x0118_41cc;
 const RTTI_BHK_RIGID_BODY: u32 = 0x0126_81c0;
 
 const THREAT_IN_WINDOW: u32 = 0x009a_4960;
-const THREAT_WEIGHT: u32 = 0x009a_49b0;
 
 image! {
     /// `CombatThreat` (Xbox PDB), 0x30 bytes.

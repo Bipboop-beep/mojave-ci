@@ -6,9 +6,6 @@ use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
 
 use super::FAMILY;
-
-/// Callees.
-const NODE_LOCATION: u32 = 0x0071_7e50;
 const CELL_TEST: u32 = 0x0045_0ff0;
 
 /// The `PathBuilder`'s `pSolution` offset (Xbox PDB).

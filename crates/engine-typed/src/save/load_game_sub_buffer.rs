@@ -27,10 +27,6 @@ const REFERENCE_SAVE_HAVOK_DATA: u32 = 0x0056_2de0;
 const NOT_A_REFERENCE_FORMAT: u32 = 0x0108_2228;
 /// The player pointer (`011dea3c`).
 const PLAYER: u32 = 0x011d_ea3c;
-/// `00928a50` (`MiddleHighProcess::LoadCharController`, `RET 4`).
-const PROCESS_LOAD_CHAR_CONTROLLER: u32 = 0x0092_8a50;
-/// `00562ed0` `TESObjectREFR::LoadHavokData` (thiscall, `RET 4`).
-const REFERENCE_LOAD_HAVOK_DATA: u32 = 0x0056_2ed0;
 /// The load warnings (format, name, id).
 const WARNING_NOT_A_REFERENCE: u32 = 0x0108_2098;
 const WARNING_NO_ANIMATION: u32 = 0x0108_20e0;

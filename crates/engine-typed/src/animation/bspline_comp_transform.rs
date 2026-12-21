@@ -31,9 +31,6 @@ const SCALAR_DEFAULT: u32 = 0x0109_9908;
 const COMP_SCALARS: u32 = 0x48;
 /// The control point handle that means "no curve".
 const NO_CURVE: u32 = 0xffff;
-/// `NiGetViewerString` (`00a7d330`); the viewer-string array's grow (`0096ad30`) and store
-/// (`0096ae90`).
-const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// `NiStream`'s reader (+0x24c: its read function at +8, the byte count at +4) and writer
 /// (+0x250: its write function at +0xc, the byte count at +4).

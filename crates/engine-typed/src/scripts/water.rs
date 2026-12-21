@@ -16,10 +16,6 @@ use engine_core::{args, typed_call, Engine};
 /// `thiscall` on the water system (`004e8030`, `reference`): finds an object of the reference's
 /// scene graph (through its slot `0x1d0`) or returns null.
 const WATER_SYSTEM_GET_OBJECT: u32 = 0x004e_8030;
-/// `thiscall` on the water system (`004e6620`, `1, 0`).
-const WATER_SYSTEM_DISABLE: u32 = 0x004e_6620;
-/// `thiscall` on the water system (`004e6370`, `1, 1, 1`).
-const WATER_SYSTEM_TOGGLE_LOD: u32 = 0x004e_6370;
 /// `thiscall` on a four-float colour (`red, green, blue, alpha`): fills the colour and returns it.
 const COLOUR_CONSTRUCT: u32 = 0x0041_4430;
 /// `__stricmp` through `00404dc0` (`cdecl`, `a, b`): 0 when the strings are equal ignoring case.
@@ -30,8 +26,6 @@ const SPRINTF_S: u32 = 0x0040_6d00;
 const QUERY_PERFORMANCE_FREQUENCY: u32 = 0x00fd_f0a4;
 /// Import slot of `QueryPerformanceCounter`.
 const QUERY_PERFORMANCE_COUNTER: u32 = 0x00fd_f0a0;
-/// `thiscall` on a cell (`00451cb0`): its name.
-const CELL_GET_NAME: u32 = 0x0045_1cb0;
 
 // ---- Globals ----------------------------------------------------------------------------
 

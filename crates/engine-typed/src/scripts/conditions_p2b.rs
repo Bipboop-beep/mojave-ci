@@ -72,7 +72,6 @@ const ACTOR_GET_VATS_AREA_FREE: u32 = 0x008b_d830;
 const ACTOR_GET_VATS_TARGET_VISIBLE: u32 = 0x008b_dbd0;
 const SETTING_GET_INT_ADDRESS: u32 = 0x0043_d4d0;
 const GET_REQUIRED_EXPERIENCE_POINTS: u32 = 0x0064_8b50;
-const REF_GET_NAME: u32 = 0x0055_d520;
 
 /// Globals, exe data and the other constants this file reads.
 const DOUBLE_TWO: u32 = 0x0101_1590;

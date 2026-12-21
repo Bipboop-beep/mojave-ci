@@ -38,7 +38,6 @@ const BINARY_WRITE: u32 = 0xc;
 /// The viewer strings' callees and texts.
 const VIEWER_STRING_BOOL: u32 = 0x00a7_d370;
 const VIEWER_STRING_UNSIGNED: u32 = 0x00a7_d510;
-const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 const FORMAT_BOUNDED: u32 = 0x0040_6d00;
 const CLASS_NAME: u32 = 0x011f_49d8;
 const TEXT_NUM_PARTITIONS: u32 = 0x0109_c7f8;

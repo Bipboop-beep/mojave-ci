@@ -39,16 +39,6 @@ layout! {
 
 /// `TESUseWeaponPackageData`'s vtable (RTTI locator `01113fc8`).
 const USE_WEAPON_DATA_VTABLE: u32 = 0x0106_8a64;
-/// The `TESPackageData` base constructor (`0067ad20`) and destructor
-/// (`0067ad70`), plain `RET`.
-const PACKAGE_DATA_CONSTRUCT: u32 = 0x0067_ad20;
-/// The `MemoryManager` allocation (`00401000`) and free (`00401030`)
-/// wrappers, cdecl.
-const ALLOCATE: u32 = 0x0040_1000;
-/// `__RTDynamicCast` (`00ec43fb`, cdecl, five words).
-const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
-/// Looks up a form by id (`004839c0`, cdecl, one word).
-const LOOKUP_FORM: u32 = 0x0048_39c0;
 /// RTTI type descriptors `.?AVTESForm@@` and `.?AVTESObjectWEAP@@`.
 const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_TES_OBJECT_WEAP: u32 = 0x0118_3998;
@@ -118,31 +108,12 @@ const TYPE_TES_USE_WEAPON_PACKAGE_DATA: u32 = 0x0119_bf00;
 /// 4`: the buffer), all `thiscall`; `007b3fa0` (`thiscall`, `RET 4`) deletes
 /// a target when given 1.
 const TARGET_CONSTRUCT: u32 = 0x0067_ff70;
-const TARGET_COPY: u32 = 0x0068_01a0;
-const TARGET_SAVE: u32 = 0x0068_02f0;
-const TARGET_LOAD_GAME: u32 = 0x0068_07b0;
-const TARGET_DELETE: u32 = 0x007b_3fa0;
 /// `PackageLocation::PackageLocation` (engine map, `0067f030`), `::Copy`
 /// (`0067f4d0`, `RET 8`: the other, a word), `::Compare` (`0067f600`),
 /// `::Save` (`0067f6c0`), `::SaveGame` (`0067fb60`), `::LoadGame`
 /// (`0067fbe0`) and `::InitLoadGame` (`0067fc50`, each `RET 4`), all
 /// `thiscall`; `00670b30` (`RET 4`) deletes a location when given 1.
 const LOCATION_CONSTRUCT: u32 = 0x0067_f030;
-const LOCATION_COPY: u32 = 0x0067_f4d0;
-const LOCATION_SAVE: u32 = 0x0067_f6c0;
-const LOCATION_LOAD_GAME: u32 = 0x0067_fbe0;
-const LOCATION_DELETE: u32 = 0x0067_0b30;
-/// `00403d30` (`cdecl`: destination, value, count): fills bytes.
-const FILL_BYTES: u32 = 0x0040_3d30;
-/// `00401500` (no parameters): whether saved data is byte-swapped (`AL`).
-const NEEDS_SWAP: u32 = 0x0040_1500;
-/// `0067ca10` (`thiscall`, no stack word): byte-swaps the `PKW3` record.
-const RECORD_SWAP: u32 = 0x0067_ca10;
-/// `TESForm::__AddChunkData` (engine map, `00485990`, `cdecl`: type, data,
-/// size).
-const ADD_CHUNK_DATA: u32 = 0x0048_5990;
-const LOAD_READ: u32 = 0x0086_4980;
-const LOAD_FORM_ID: u32 = 0x0086_48a0;
 
 /// `dynamic_cast` of `other` to `TESUseWeaponPackageData`.
 fn cast_use_weapon(e: &mut Engine, other: Ptr) -> u32 {

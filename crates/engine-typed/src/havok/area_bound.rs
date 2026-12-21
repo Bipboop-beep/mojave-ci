@@ -13,11 +13,7 @@ use engine_core::x87::{
     x87_add, x87_load32, x87_m32, x87_mul, x87_quiet, x87_quiet_bits, x87_store32, x87_sub,
 };
 use engine_core::{args, typed_call, Engine};
-
-/// `hkVector4::set`, `setAll` and its copy; `hkAabb`'s constructor.
-const VECTOR_COPY: u32 = 0x004a_3f10;
 const PHANTOM_SIZE: u32 = 0x18;
-const TRANSFORM_CONSTRUCT: u32 = 0x0056_ded0;
 /// The floats the box's maximum and minimum start at, and the doubles that say neither moved.
 const MAXIMUM_START: u32 = 0x0104_e148;
 const MINIMUM_START: u32 = 0x0104_da48;

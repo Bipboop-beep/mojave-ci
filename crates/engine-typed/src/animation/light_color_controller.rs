@@ -54,7 +54,6 @@ const SLOT_DELETE_THIS: u32 = 0x04;
 /// (`00aa1460`), the `NiTimeController` destructor (`00a6d290`) and the interlocked
 /// increment/decrement imports (`00fdf1c0`, `00fdf1c4`).
 const PARENT_GET_VIEWER_STRINGS: u32 = 0x00a5_7d10;
-const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 const INTERP_CONTROLLER_CONSTRUCT: u32 = 0x00a3_8e00;
 const DYNAMIC_CAST: u32 = 0x0065_3290;

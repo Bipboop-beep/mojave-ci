@@ -54,17 +54,12 @@ const SIGNAL_SETTING: u32 = 0x011d_d580;
 /// The player (`PlayerCharacter *` global) and the task queue.
 const PLAYER: u32 = 0x011d_ea3c;
 const TASK_QUEUE: u32 = 0x0120_2d98;
-
-/// The float list's clear and destructor bodies (`008373d0` builds one).
-const FLOAT_LIST_CLEAR: u32 = 0x0083_7410;
 /// `BGSTalkingActivator::GetRadioStationsInRangeOfRef` (cdecl: reference,
 /// reference list, float list).
 /// A setting's value address (`ECX` = the setting).
 const SETTING_VALUE_ADDRESS: u32 = 0x0043_d4d0;
 /// `TESDataHandler::GetSound_ov2` (`this`, editor id).
 const GET_SOUND: u32 = 0x0046_16c0;
-/// The display name of a reference (`this` only).
-const REFERENCE_NAME: u32 = 0x0055_d520;
 /// The message box shower (cdecl, six words).
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 
@@ -83,7 +78,6 @@ const ATTENUATION_SOUND_ID: u32 = 0x0107_ce14;
 /// The radio's critical section and its name in `UpdateStation`.
 const RADIO_CRITICAL_SECTION: u32 = 0x011d_d5e8;
 const UPDATE_STATION_NAME: u32 = 0x0107_ceb0;
-const RUN_RESULT: u32 = 0x0061_f170;
 /// The sound handle's validity, pause, duration and setters.
 const SOUND_SET_VOLUME: u32 = 0x00ad_89e0;
 const SOUND_SET_POSITION: u32 = 0x00ad_8b60;
@@ -126,7 +120,6 @@ const TEXT_TWO_STRINGS: u32 = 0x0101_996c;
 const DIALOGUE_VOLUME_FACTOR: u32 = 0x0101_ffa0;
 const SETTING_SIGNAL_LOST: u32 = 0x011d_25f8;
 const HUD: u32 = 0x011d_96c0;
-const HUD_SHOW: u32 = 0x0077_5380;
 const RTTI_TES_BOUND_OBJECT: u32 = 0x0118_3108;
 /// The form's broadcast state setter and the two lock names.
 const NAME_SET_BROADCAST_STATE: u32 = 0x0107_cecc;

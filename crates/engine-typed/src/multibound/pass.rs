@@ -27,7 +27,6 @@ const FRAME_SIZE: u32 = PROCESS_SIZE + 12;
 /// frustum set-up is the culling family's), and the address of its planes (`005d8a70`; a word pushed
 /// before it stays as the next call's last).
 const PROCESS_CONSTRUCT: u32 = 0x00a6_9400;
-const PROCESS_PLANES: u32 = 0x005d_8a70;
 /// `uGridsToLoad`, the loaded grid's side.
 const SETTING_GRIDS_TO_LOAD: u32 = 0x011c_63cc;
 /// The world space's terrain manager (`00586170`, recursive over parent world spaces).

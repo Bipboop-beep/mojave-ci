@@ -195,16 +195,9 @@ const ALLOCATE: u32 = 0x0040_1000;
 const STATUS_DATA_LIST_VTABLE: u32 = 0x0101_2650;
 /// `FadeControlCallback`, the callback the fade object's groups are walked with.
 const FADE_CONTROL_CALLBACK: u32 = 0x007d_c040;
-
-/// The idle's callees: `InterfaceManager::IsInPipboyMenu` and the time (milliseconds).
-const IS_IN_PIPBOY_MENU: u32 = 0x0071_78a0;
 const TIME: u32 = 0x0045_7fe0;
 const SPECIAL_UPDATE_FN: u32 = 0x007d_fa30;
 const SKILLS_UPDATE_FN: u32 = 0x007d_fb00;
-/// `ListBox<..>::GetTileFor` (`007a22d0`, `RET 4`: the address of the data).
-/// The player's level (`0087f9f0`, `AX`) and name (`0055d520`); `GamePlayFormulas::
-/// GetRequiredExperiencePoints` (cdecl).
-const PLAYER_NAME: u32 = 0x0055_d520;
 const REQUIRED_EXPERIENCE: u32 = 0x0064_8b50;
 /// `004b71d0` (no arguments, `AL`: a byte of the manager's at `011d8a84` and a test of its
 /// object at `011d8c4c`).
@@ -2817,7 +2810,6 @@ pub fn fn_007e16d0(
 const STATS_MENU_CLASS: i32 = 0x3eb;
 const DEBUG_MESSAGE: u32 = 0x005b_5e40;
 const RADIATION_STAGE: u32 = 0x0059_2220;
-const TILE_SET_INTEGER_VALUE: u32 = 0x0071_5c60;
 /// `Create`'s texts: the menu file, the failure message, the list template, the black image, the
 /// effects template and `"_Title"`; the doubles 6006.0 and 102.0 the depth trait is compared with.
 const MENU_FILE_TEXT: u32 = 0x0107_730c;
@@ -2952,10 +2944,6 @@ const KNOB_STEPS: [u32; 5] = [
     0x011d_ad6c,
     0x011d_ad70,
 ];
-/// `DoGamepad`'s callees: `InterfaceManager::PlayMenuSound` (cdecl), `Tile::PlayTileSound`
-/// (`RET 4`), `Tile::IsVisible`, the controls' stick (`00a23390`, `RET 8`) and its magnitude
-/// (`00408820`, cdecl, a float); the dead zone (a double) and the time the scroll repeats at.
-const PLAY_MENU_SOUND: u32 = 0x0071_7280;
 const STICK: u32 = 0x00a2_3390;
 const STICK_MAGNITUDE: u32 = 0x0040_8820;
 const DEAD_ZONE: u32 = 0x0107_45f8;

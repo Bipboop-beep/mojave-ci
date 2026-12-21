@@ -15,8 +15,6 @@ const SPINS_BEFORE_SLEEPING: u32 = 0x2710;
 /// `NiRefObject`'s vtable and the count of live objects.
 const NI_REF_OBJECT_VTABLE: u32 = 0x0101_dce4;
 const NI_REF_OBJECT_COUNT: u32 = 0x011f_4400;
-/// The reaction form's list (`00717e50`).
-const REACTION_LIST: u32 = 0x0071_7e50;
 /// A reference's container (`0055d310`) and an extra list's reference (`0041c8d0`).
 const REFERENCE_CONTAINER: u32 = 0x0055_d310;
 const EXTRA_REFERENCE: u32 = 0x0041_c8d0;
