@@ -746,6 +746,8 @@ fn polygon_contains_point() {
 #[test]
 fn polygon_edge_scale() {
     Diff::new(entry!(0x004f_8560, u4::polygon_edge_scale(Ptr, u32, u32) -> f64))
+        // The native square root inlines the translated loader and arithmetic body.
+        .ignore_calls(&[0x00ed_27c5, 0x00ec_605d])
         .family(&FORMS)
         .family_with_doubles(&crt::CRT)
         .family_with_doubles(&draw_f::DRAW_F)

@@ -745,7 +745,18 @@ fn controls_load_bindings() {
     .family(&DISPATCH)
     .family(&engine_typed::crt::CRT)
     .setup(move |e, _| {
-        thread_data(e, 0);
+        const THREAD: u32 = 0x0520_0000;
+        crate::crt_fixture::c_locale(e, THREAD);
+        let info = e.mem.u32(THREAD + 0x6c);
+        let table = e.mem.alloc(0x200);
+        e.mem.set_u32(info + 0xac, 1);
+        e.mem.set_u32(info + 0xc8, table);
+        for ch in b'0'..=b'9' {
+            e.mem.set_u16(table + u32::from(ch) * 2, 4);
+        }
+        for ch in b'A'..=b'F' {
+            e.mem.set_u16(table + u32::from(ch) * 2, 1);
+        }
         for page in [0x0120_2000, 0x011a_2000, 0x011a_7000, 0x0105_e000] {
             e.map(page, 0x1000);
         }

@@ -623,8 +623,7 @@ pub fn translator_guard_handler(
         e.mem.u32(local.addr())
     });
     panic!(
-        "TranslatorGuardHandler (00ec3e73) reached its stack switch to {continuation:#010x} \
-         (ESP={:#010x}, EBP={:#010x})",
+        "00ec3e73: resuming {continuation:08x} with ESP {:08x} and EBP {:08x} (a stack switch) is not modelled",
         e.mem.u32(node + 0x1c),
         e.mem.u32(node + 0x20),
     );

@@ -323,6 +323,8 @@ fn hud_list_and_menu_constructors() {
     .family(&ai::AI)
     .family_with_doubles(&animation::ANIMATION)
     .family_with_doubles(&game_update::GAME_UPDATE)
+    .family(&forms::FORMS)
+    .family_with_doubles(&engine_typed::draw_f::DRAW_F)
     .inputs(&[Input::Of(&[0x0abc, 0x1234])])
     .setup(|e, c| {
         for lock in [
@@ -331,7 +333,12 @@ fn hud_list_and_menu_constructors() {
         ] {
             e.register(lock, |_, _| Ret::default());
         }
+        // Every option list prepends itself to the shared list box collection.
+        e.map(0x011d_8000, 0x1000);
         e.map(0x011d_a000, 0x1000);
+        e.register_double(MEMORY_MANAGER_ALLOCATE, |e, a| {
+            alloc_filled(e, a[1]).into_ret()
+        });
         e.map(0x011f_3000, 0x1000);
         e.map(0x0107_0000, 0x1000);
         e.mem.write(0x0107_0244, b"_enabled\0");

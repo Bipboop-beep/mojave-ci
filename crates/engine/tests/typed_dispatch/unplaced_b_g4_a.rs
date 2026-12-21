@@ -554,7 +554,9 @@ fn control_file_and_string_ranges() {
 
     Diff::new(entry!(0x00ad_6d30, g4a::fn_00ad6d30(u32, u32, u32, u32, u32, u32) -> u32))
         .g4a()
-        .inputs(&[Input::Of(&[0, 2]), Input::Flag])
+        .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
+        // A null destination skips the first copy, then advances by one element.
+        .expect_stops(|c| c.word(0) == 2 && c.word(1) == 0)
         .setup(|e, c| {
             let src = alloc_sentinel(e, 0x38 * 3);
             let dst = if c.word(1) != 0 {
@@ -573,7 +575,9 @@ fn control_file_and_string_ranges() {
 
     Diff::new(entry!(0x00ad_6e20, g4a::fn_00ad6e20(u32, u32, u32, u32, u32, u32) -> u32))
         .g4a()
-        .inputs(&[Input::Of(&[0, 2]), Input::Flag])
+        .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
+        // A null destination skips the first copy, then advances by one element.
+        .expect_stops(|c| c.word(0) == 2 && c.word(1) == 0)
         .setup(|e, c| {
             let src = alloc_sentinel(e, 0x18 * 3);
             let dst = if c.word(1) != 0 {
