@@ -342,8 +342,9 @@ fn simple_list_prepend_all_paths() {
     .run();
     report.assert_same();
     // Two allocations reach operator new, only the successful one builds a node.
-    #[cfg(debug_assertions)]
-    assert!(report.direct_calls >= 3);
+    if cfg!(debug_assertions) {
+        assert!(report.direct_calls >= 3);
+    }
 }
 
 #[test]
