@@ -393,6 +393,7 @@ fn compute() {
     .goes_by_address(&[0x0064_df10, 0x0065_f2b0, 0x0066_2820])
     .goes_by_address(&[0x00aa_7830])
     .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
+    .goes_by_address(&[0x0065_d3a0, 0x0065_e000])
     .run()
     .assert_same();
     assert!(

@@ -1823,6 +1823,7 @@ fn main_entry() {
         .goes_by_address(&[0x004e_0800])
         .goes_by_address(&[0x0095_ee80])
         .goes_by_address(&[0x00ec_1800, 0x0045_6520, 0x00aa_47c0])
+        .goes_by_address(&[0x004b_4a30, 0x004d_eb30, 0x0080_26b0, 0x004d_ef20])
         .run()
         .assert_same();
 }

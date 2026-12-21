@@ -6865,6 +6865,7 @@ fn game_update_script_block_tests() {
         .assert_same();
     Diff::new(entry!(0x005c_a330, script_blocks::on_unequip(script_blocks::Command) -> bool))
         .pass(any_reference)
+        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x005c_a390, script_blocks::on_drop(script_blocks::Command) -> bool))

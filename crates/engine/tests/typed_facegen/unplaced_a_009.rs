@@ -623,6 +623,7 @@ fn model_map_budget_total_cleanup_trim_and_evict() {
         };
         vec![this, model]
     })
+    .goes_by_address(&[0x0044_dee0, 0x0044_ac20, 0x005c_a4f0, 0x0043_b1d0])
     .run()
     .assert_same();
 
@@ -2057,6 +2058,7 @@ fn egt_data_sdm_tag_and_std_vector_helpers() {
             e.mem.set_u32(this + 0xc, if mode == 0 { 0 } else { tex });
             vec![this]
         })
+        .goes_by_address(&[0x005c_a4f0, 0x004b_0460])
         .run()
         .assert_same();
 
@@ -2316,6 +2318,7 @@ fn std_vector_constructors_and_iterators() {
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(clear_setup(0x1c))
+        .goes_by_address(&[0x0043_b1d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_cef0, unplaced_a_009::vector_large_clear(Ptr)))

@@ -524,6 +524,7 @@ fn find_targets_applies_the_spell() {
         ]
     })
     .goes_by_address(&[0x00a6_d2d0, 0x0040_29d0])
+    .goes_by_address(&[0x0080_4bc0, 0x0040_3ea0])
     .run()
     .assert_same();
 }
