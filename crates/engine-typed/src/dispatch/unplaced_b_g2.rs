@@ -3626,16 +3626,22 @@ pub fn abstract_heap_report_free_list(e: &mut Engine, _this: u32, size: u32, lis
 /// re-inserts the combined block on its free list.
 // Typed from 00aa9970
 pub fn abstract_heap_merge_blocks(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr) {
-    const FREE_LIST_ADD: u32 = 0x00aa_9d30;
-    const FREE_LIST_REMOVE: u32 = 0x00aa_a660;
     const BLOCK_SIZE_MASK: u32 = 0x0fff_ffff;
     const BLOCK_FLAGS_MASK: u32 = 0xf000_0000;
     const BLOCK_NOT_COMMITTED: u32 = 0x2000_0000;
 
     let heap = this.addr();
     let (first_at, second_at) = (first.addr(), second.addr());
-    e.call(FREE_LIST_REMOVE, &args![this, first_at]);
-    e.call(FREE_LIST_REMOVE, &args![this, second_at]);
+    typed_call!(
+        FAMILY,
+        0x00aa_a660,
+        super::unplaced_b_g4_a::fn_00aaa660(e, this, first)
+    );
+    typed_call!(
+        FAMILY,
+        0x00aa_a660,
+        super::unplaced_b_g4_a::fn_00aaa660(e, this, second)
+    );
     if e.mem.u32(second_at.wrapping_add(4)) & BLOCK_NOT_COMMITTED != 0 {
         let flags = e.mem.u32(first_at.wrapping_add(4));
         e.mem
@@ -3655,7 +3661,11 @@ pub fn abstract_heap_merge_blocks(e: &mut Engine, this: Ptr, first: Ptr, second:
     }
     let blocks = e.mem.u32(heap.wrapping_add(0x34)).wrapping_sub(1);
     e.mem.set_u32(heap.wrapping_add(0x34), blocks);
-    e.call(FREE_LIST_ADD, &args![this, first_at]);
+    typed_call!(
+        FAMILY,
+        0x00aa_9d30,
+        super::unplaced_b_g4_a::fn_00aa9d30(e, this, first)
+    );
 }
 
 /// Coalesces a free `AbstractHeap` block with all adjacent preceding and succeeding free blocks,

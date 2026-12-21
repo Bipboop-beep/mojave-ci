@@ -2710,6 +2710,39 @@ fn abstract_heap_report_free_list() {
     assert!(report_hits.get() >= 4);
 }
 
+fn merge_heap(e: &mut Engine, blocks: u32) -> u32 {
+    let heap = e.mem.alloc(0x2100);
+    e.mem.set_u32(heap + 8, 8);
+    e.mem.set_u32(heap + 0x34, blocks);
+    heap
+}
+
+// Populate each size class in memory order so the real unlink and reinsert operations
+// must update both list endpoints, both directions, and the matching bucket counts.
+fn link_free_blocks(e: &mut Engine, heap: u32, blocks: &[u32]) {
+    let mut count = 0;
+    for &block in blocks {
+        let flags = e.mem.u32(block + 4);
+        if flags & 0x4000_0000 == 0 {
+            continue;
+        }
+        let size = flags & 0x0fff_ffff;
+        let list = heap + 0x44 + (size / 8 - 1) * 8;
+        let prev = e.mem.u32(list + 4);
+        e.mem.set_u32(block + 8, prev);
+        e.mem.set_u32(block + 12, 0);
+        if prev == 0 {
+            e.mem.set_u32(list, block);
+        } else {
+            e.mem.set_u32(prev + 12, block);
+        }
+        e.mem.set_u32(list + 4, block);
+        count += 1;
+    }
+    e.mem.set_u32(heap + 0x40, count);
+    e.mem.set_u32(heap + 0x2058, count);
+}
+
 #[test]
 fn abstract_heap_merge_blocks() {
     Diff::new(entry!(
@@ -2719,7 +2752,7 @@ fn abstract_heap_merge_blocks() {
     .family(&DISPATCH)
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
-        let heap = alloc_sentinel(e, 0x44);
+        let heap = merge_heap(e, 3);
         let region = alloc_sentinel(e, 0x100);
         let first = region;
         let second = region + 0x28; // size 0x20 + 8
@@ -2736,11 +2769,9 @@ fn abstract_heap_merge_blocks() {
         e.mem.set_u32(third, second);
         e.mem.set_u32(third + 4, 0x0000_0010);
         let is_tail = c.word(1) != 0;
-        e.mem.set_u32(heap + 0x34, 3);
+        link_free_blocks(e, heap, &[first, second]);
         e.mem
             .set_u32(heap + 0x3c, if is_tail { second } else { third });
-        e.register(0x00aa_9d30, |_, _| ret(0));
-        e.register(0x00aa_a660, |_, _| ret(0));
         vec![heap, first, second]
     })
     .run()
@@ -2749,23 +2780,14 @@ fn abstract_heap_merge_blocks() {
 
 #[test]
 fn abstract_heap_coalesce_block() {
-    let merge_removes = Rc::new(Cell::new(0usize));
-    let mr = merge_removes.clone();
     Diff::new(entry!(
         0x00aa_9bd0,
         unplaced_b_g2::abstract_heap_coalesce_block(Ptr, Ptr)
     ))
     .family(&DISPATCH)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
-    .setup(move |e, c| {
-        let heap = alloc_sentinel(e, 0x44);
-        e.mem.set_u32(heap + 0x34, 5);
-        e.register(0x00aa_9d30, |_, _| ret(0));
-        let hits = mr.clone();
-        e.register_double(0x00aa_a660, move |_, _| {
-            hits.set(hits.get() + 1);
-            ret(0)
-        });
+    .setup(|e, c| {
+        let heap = merge_heap(e, 5);
         e.mem.set_u32(heap + 0x10, 0);
         e.mem.set_u32(heap + 0x3c, 0);
         if c.word(0) == 0 {
@@ -2810,9 +2832,37 @@ fn abstract_heap_coalesce_block() {
             }
             _ => {}
         }
+        link_free_blocks(e, heap, &[b0, b1, b2, b3, b4]);
         vec![heap, b2]
     })
     .run()
     .assert_same();
-    assert!(merge_removes.get() >= 4);
+
+    // Check the final topology independently of the translated implementation.
+    let mut e = Engine::new_untyped_for_test();
+    e.typed_apply_for_test(&[&DISPATCH], "dispatch");
+    let heap = merge_heap(&mut e, 4);
+    let first = e.mem.alloc(0x60);
+    let second = first + 0x18;
+    let third = first + 0x30;
+    let tail = first + 0x48;
+    for (node, previous) in [(first, 0), (second, first), (third, second), (tail, third)] {
+        e.mem.set_u32(node, previous);
+        e.mem
+            .set_u32(node + 4, if node == tail { 0x10 } else { 0x4000_0010 });
+    }
+    e.mem.set_u32(heap + 0x3c, tail);
+    link_free_blocks(&mut e, heap, &[first, second, third]);
+    unplaced_b_g2::abstract_heap_coalesce_block(&mut e, Ptr::new(heap), Ptr::new(second));
+    assert_eq!(e.mem.u32(first + 4), 0x4000_0040);
+    assert_eq!(e.mem.u32(tail), first);
+    assert_eq!(e.mem.u32(heap + 0x34), 2);
+    assert_eq!(e.mem.u32(heap + 0x40), 1);
+    assert_eq!(e.mem.u32(heap + 0x2058), 1);
+    for list in [heap + 0x4c, heap + 0x64] {
+        assert_eq!(e.mem.u32(list), 0);
+        assert_eq!(e.mem.u32(list + 4), 0);
+    }
+    assert_eq!(e.mem.u32(heap + 0x7c), first);
+    assert_eq!(e.mem.u32(heap + 0x80), first);
 }
