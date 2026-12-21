@@ -1327,6 +1327,7 @@ const CHARACTER_CALLS: &[u32] = &[
     FACE_BUILD,
     WHEEL_DELTA,
     CURSOR_SCALE,
+    CAPTION_UPPER_CASE,
     0x00a0_0940,
     0x00a0_1530,
     0x00a0_1b00,

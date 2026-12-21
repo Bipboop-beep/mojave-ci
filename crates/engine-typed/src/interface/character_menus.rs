@@ -390,7 +390,6 @@ const CAMERA_VALUE: u32 = 0x0103_0ff4;
 const CAPTION_A: u32 = 0x011d_a70c;
 const CAPTION_B: u32 = 0x011d_a700;
 const CAPTION_C: u32 = 0x011d_a6f4;
-const CAPTION_UPPER_CASE: u32 = 0x007b_52a0;
 const CASINO: u32 = 0x011d_a9ac;
 const CASINO_DATA: u32 = 0x011d_a9a8;
 const CAST_SOURCE: u32 = 0x0118_3028;
@@ -3506,7 +3505,11 @@ pub fn race_sex_menu_create(e: &mut Engine, mode: u32) -> u32 {
             != 3
         {
             for caption in [CAPTION_A, CAPTION_B, CAPTION_C] {
-                e.call(CAPTION_UPPER_CASE, &args![caption]);
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x007b_52a0,
+                    crate::dispatch::unplaced_a_011::bs_string_to_upper(e, Ptr::new(caption))
+                );
             }
         }
     }

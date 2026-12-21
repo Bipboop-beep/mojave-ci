@@ -1479,7 +1479,6 @@ pub fn fn_007a8790(e: &mut Engine, this: Ptr, compare: u32) {
 /// `MessageMenu`'s vtable (RTTI `.?AVMessageMenu@@`), its member constructor at +0x70
 /// (`0076bda0`) and the function `004b7210` whose result's byte at +0xE4 the constructor sets.
 const MESSAGE_MENU_VTABLE: u32 = 0x0107_566c;
-const MEMBER_AT_70_CONSTRUCT: u32 = 0x0076_bda0;
 
 // Typed from 007a8a10
 /// `MessageMenu`'s constructor: the base constructor, the vtable (`0107566c`), the members at
@@ -1496,9 +1495,13 @@ pub fn fn_007a8a10(e: &mut Engine, this: Ptr) -> Ptr {
             crate::word_as(this.addr().wrapping_add(0x40))
         )
     );
-    e.call(
-        MEMBER_AT_70_CONSTRUCT,
-        &args![this.addr().wrapping_add(0x70)],
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0076_bda0,
+        crate::dispatch::unplaced_a_011::hud_member_construct(
+            e,
+            Ptr::new(this.addr().wrapping_add(0x70))
+        )
     );
     let object = e.mem.u32(super::interface_cpp::in_place::SINGLETON);
     e.mem.set_u8(object.wrapping_add(0xe4), 0xff);

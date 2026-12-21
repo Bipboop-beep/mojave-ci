@@ -1259,7 +1259,11 @@ pub fn update_allocate_pointer_array(e: &mut Engine, form: Ptr) {
     const STRIDE: u32 = 4;
     const FIELD_1: u32 = 1;
     let new_count = e.mem.u32(SORTED_FORM_COUNT).wrapping_add(1).to_le_bytes()[0];
-    let array = e.call(0x0040_24e0, &args![u32::from(new_count)]).u32();
+    let array = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0040_24e0,
+        crate::forms::unplaced_a_001::alloc_zeroed_word_array(e, u32::from(new_count))
+    );
     let mut written = 0u32;
     let mut inserted = false;
     let mut index = 0u32;

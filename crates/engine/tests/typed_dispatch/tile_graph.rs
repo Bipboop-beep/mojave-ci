@@ -52,7 +52,7 @@ const VALUES_CLEAR: u32 = 0x0084_54f0;
 
 const VALUES_DESTROY: u32 = 0x0070_9eb0;
 
-const LIST_REMOVE_HEAD: u32 = 0x007b_5390;
+const FREE_LIST_NODE: u32 = 0x004a_49e0;
 
 const LIST_REMOVE_ALL: u32 = 0x004e_d900;
 
@@ -851,7 +851,7 @@ const OUTSIDE_CALLEES: &[u32] = &[
     VALUE_CALCULATE_VALUE,
     VALUES_CLEAR,
     VALUES_DESTROY,
-    LIST_REMOVE_HEAD,
+    FREE_LIST_NODE,
     LIST_REMOVE_ALL,
     LIST_REMOVE_ITEM,
     INTERFACE_TILE_IS_BEING_DELETED,
@@ -1621,13 +1621,9 @@ fn updating_tile(e: &mut Engine, kind: u32) -> (Ptr<Tile>, TileLog) {
 }
 
 fn dirty_list_with(e: &mut Engine, tiles: Vec<Ptr<Tile>>) {
-    e.mem.set_u32(DIRTY_TILES_LIST + 8, tiles.len() as u32);
-    let mut queue = std::collections::VecDeque::from(tiles);
-    e.register_double(LIST_REMOVE_HEAD, move |e, _| {
-        let count = e.mem.u32(DIRTY_TILES_LIST + 8);
-        e.mem.set_u32(DIRTY_TILES_LIST + 8, count - 1);
-        queue.pop_front().map_or(0, |tile| tile.addr()).into_ret()
-    });
+    for tile in tiles {
+        push_list(e, Ptr::new(DIRTY_TILES_LIST), tile.addr());
+    }
 }
 
 fn hibernating_list_with(e: &mut Engine, tiles: &[Ptr<Tile>]) {
@@ -2515,16 +2511,6 @@ fn release() {
                 Ret::default()
             });
             e.set(tile, Tile::spModel, Ptr::new(model));
-
-            let pending = Rc::new(RefCell::new(vec![child.addr()]));
-            let queue = pending.clone();
-            e.register_double(LIST_REMOVE_HEAD, move |e, a| {
-                let list = a[0];
-                let child = queue.borrow_mut().pop().unwrap_or(0);
-                let count = e.mem.u32(list + 8);
-                e.mem.set_u32(list + 8, count - 1);
-                child.into_ret()
-            });
 
             let deleted = Rc::new(RefCell::new(vec![]));
             let seen = deleted.clone();

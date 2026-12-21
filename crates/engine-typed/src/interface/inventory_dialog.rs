@@ -332,8 +332,6 @@ const LINE_ALPHA_TEXT: u32 = 0x0107_27cc;
 const LIST_BOX_ITEM_OF: u32 = 0x007e_1110;
 const LIST_BOX_SLOT_4: u32 = 0x4;
 const LIST_GET_TILE_FOR: u32 = 0x007a_22d0;
-const LIST_HIGHLIGHTED: u32 = 0x007d_6e90;
-const LIST_ITEM_TILE: u32 = 0x007b_5370;
 const MENU_FILE: u32 = 0x0107_2258;
 const MENU_FILE_TEXT: u32 = 0x0107_266c;
 const MENU_SINGLETON: u32 = 0x011d_9334;
@@ -462,7 +460,6 @@ const TERMINAL_TRAIT_DEPTH: u32 = 0xfad;
 const TERMINAL_TRAIT_STACKING_TYPE: u32 = 0xfa7;
 const TERMINAL_TRAIT_STRING: u32 = 0xfc4;
 const TERMINAL_TRAIT_VISIBLE: u32 = 0xfa3;
-const TEXT_LIST_REMOVE_HEAD: u32 = 0x007b_5390;
 const TEXT_NUM_FILTERED: u32 = 0x0106_f8d0;
 const TEXT_SCROLL_DELTA: u32 = 0x0106_f90c;
 const TEXT_SPEED: u32 = 0x0119_f278;
@@ -520,7 +517,6 @@ const WEAPON_AMMO_FOR: u32 = 0x0052_5a90;
 const WEAPON_CURRENT_AMMO: u32 = 0x0052_5980;
 const WEIGHT_FORMAT: u32 = 0x0107_22d0;
 const WHEEL_HIGHLIGHTED: u32 = 0x011d_9f38;
-const WORD_AT_FOUR: u32 = 0x007b_5370;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const ZOOM_PERCENT: u32 = 0x011a_008c;
 
@@ -565,7 +561,14 @@ fn add_active_mines(e: &mut Engine, this: Ptr<ContainerMenu>, form: u32) {
                 let c_str = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, text));
                 let added = engine_core::typed_call!(crate::interface::FAMILY, 0x0071_a320, crate::interface::item_list_box::list_box_add_item(e, crate::word_as(me_addr + CONTAINER), crate::word_as(item), crate::word_as(c_str), 0u32, engine_core::Ptr::new(0))).addr();
                 let alpha = x87_quiet_bits(e.global::<u32>(DROPPED_ALPHA));
-                let slot = e.call(LIST_ITEM_TILE, &args![added.wrapping_add(4)]).u32();
+                let slot = engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x007b_5370,
+                    crate::dispatch::unplaced_a_011::list_tail_item_ptr(
+                        e,
+                        Ptr::new(added.wrapping_add(4))
+                    )
+                );
                 let tile = e.mem.u32(slot);
                 engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(tile), crate::word_as(TRAIT_0XFA9), crate::word_as(alpha), crate::word_as(true)); words tile, TRAIT_0XFA9, alpha, true);
                 engine_core::typed_call!(crate::magic::FAMILY, 0x0040_37d0, crate::magic::lifecycle::destruct(e, crate::word_as(text)));
@@ -1954,7 +1957,11 @@ fn is_actor(e: &mut Engine, reference: u32) -> bool {
 }
 
 fn item_tile(e: &mut Engine, tile: u32) -> u32 {
-    let slot = e.call(LIST_ITEM_TILE, &args![tile.wrapping_add(4)]).u32();
+    let slot = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x007b_5370,
+        crate::dispatch::unplaced_a_011::list_tail_item_ptr(e, Ptr::new(tile.wrapping_add(4)))
+    );
     e.mem.u32(slot)
 }
 
@@ -2568,7 +2575,11 @@ fn restore_current_list(e: &mut Engine, this: Ptr<ContainerMenu>) {
         crate::game_update::readers::platform_swap(e)
     ) {
         let current = e.get(this, ContainerMenu::plbCurrListbox);
-        let highlighted = e.call(LIST_HIGHLIGHTED, &args![current]).u32();
+        let highlighted = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x007d_6e90,
+            crate::dispatch::unplaced_a_011::vcall_slot_14_zero_zero(e, Ptr::new(current))
+        );
         let interface = engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
@@ -3946,7 +3957,11 @@ pub fn computers_menu_animating_text_manager_update(e: &mut Engine, this: Ptr) {
             reached_item = true;
             break;
         }
-        let removed = e.call(TEXT_LIST_REMOVE_HEAD, &args![this]).u32();
+        let removed = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x007b_5390,
+            crate::dispatch::unplaced_a_011::list_pop_head(e, crate::word_as(this))
+        );
         if menu_word(e, 0xb0) == 0 {
             if removed != 0 {
                 let text = engine_core::typed_call!(
@@ -5088,7 +5103,11 @@ pub fn container_menu_init_func(e: &mut Engine, tile: u32, item: u32) {
         crate::dispatch::tile::get_string(e, crate::word_as(tile), crate::word_as(TRAIT_STRING))
     )
     .addr();
-    let slot = e.call(LIST_ITEM_TILE, &args![tile.wrapping_add(4)]).u32();
+    let slot = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x007b_5370,
+        crate::dispatch::unplaced_a_011::list_tail_item_ptr(e, Ptr::new(tile.wrapping_add(4)))
+    );
     let second = e.mem.u32(slot);
     set_string(e, second, TRAIT_STRING, text);
     engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(tile), crate::word_as(TRAIT_0XFB0), 0.0f32, crate::word_as(true)); words tile, TRAIT_0XFB0, 0.0f32, true);
@@ -5383,7 +5402,11 @@ pub fn container_menu_item_select_callback(e: &mut Engine, count: i32) {
     if count == 0 || current_item(e) == 0 || tile == 0 {
         refused = true;
     }
-    let slot = e.call(LIST_ITEM_TILE, &args![tile.wrapping_add(4)]).u32();
+    let slot = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x007b_5370,
+        crate::dispatch::unplaced_a_011::list_tail_item_ptr(e, Ptr::new(tile.wrapping_add(4)))
+    );
     let value = f64::from(engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_11b0,
@@ -8730,7 +8753,11 @@ pub fn inventory_menu_init_func(e: &mut Engine, tile: u32, item: u32) {
                 crate::word_as(item)
             )
         );
-        let slot = e.call(WORD_AT_FOUR, &args![tile.wrapping_add(4)]).u32();
+        let slot = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x007b_5370,
+            crate::dispatch::unplaced_a_011::list_tail_item_ptr(e, Ptr::new(tile.wrapping_add(4)))
+        );
         let target = e.mem.u32(slot);
         let alpha = if usable { 0xffu32 } else { 0x7f };
         engine_core::typed_call!(

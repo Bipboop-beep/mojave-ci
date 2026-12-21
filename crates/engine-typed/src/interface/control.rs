@@ -531,7 +531,11 @@ pub fn interfacemanager_destruct(e: &mut Engine) {
         0x0076_b610,
         crate::scene::helpers::word_8_is_zero(e, crate::word_as(DEFERRED_QUEUE))
     ) {
-        let object = e.call(0x007b_5390, &args![DEFERRED_QUEUE]).u32();
+        let object = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x007b_5390,
+            crate::dispatch::unplaced_a_011::list_pop_head(e, Ptr::new(DEFERRED_QUEUE))
+        );
         if object != 0 {
             component_delete_virtual(e, object);
         }

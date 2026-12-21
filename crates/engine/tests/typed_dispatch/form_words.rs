@@ -45,10 +45,12 @@ fn stand_ins(e: &mut Engine, addresses: &[u32]) {
 fn dehydration_stage_new() {
     Diff::new(entry!(0x0040_10b0, form_words::dehydration_stage_new(Ptr) -> Ptr))
         .family(&dispatch::DISPATCH)
-        .goes_by_address(&[0x0048_3370])
+        .family_with_doubles(&engine_typed::forms::FORMS)
+        .family(&engine_typed::main_unit::MAIN)
+        .family(&engine_typed::scripts::SCRIPTS)
         .inputs(&[Input::Of(&[0x40])])
         .setup(|e, c| {
-            stand_ins(e, &[0x0048_3370, 0x0040_19f0, 0x004f_15a0, 0x0040_1b20]);
+            stand_ins(e, &[0x0048_3370, 0x004f_15a0]);
             vec![object(e, c.word(0))]
         })
         .run()

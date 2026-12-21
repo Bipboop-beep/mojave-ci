@@ -21487,7 +21487,6 @@ fn sm_dtor_d220() {
             e.register(0x0076_b610, |_, _| ret(0));
             e.register(0x009a_4320, |_, _| Ret::default());
             e.register(0x00aa_5610, |_, _| Ret::default());
-            e.register(0x006e_d510, |_, _| Ret::default());
             e.register(0x0040_1030, |_, _| Ret::default());
             for body in [
                 0x006f_25b0u32,
@@ -21522,13 +21521,14 @@ fn sm_element_delete_ed4e0() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
+    .goes_by_address(&[0x006f_25d0])
     .plain(0x006e_d4e0)
     .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         stand_ins(e);
-        e.register(0x006e_d510, |_, _| Ret::default());
+        e.register(0x006f_25d0, |_, _| Ret::default());
         e.register(0x0040_1030, |_, _| Ret::default());
-        vec![e.mem.alloc(0x20), case.word(1)]
+        vec![e.mem.alloc(0x40), case.word(1)]
     })
     .run()
     .assert_same();
@@ -32591,8 +32591,8 @@ fn fn_006d0b80() {
 /// (`006e26a0`/`006e2620`, the copy keeps the source's vtable), the second/third scrap node
 /// arrays' construct/destruct (`006db290`, `006db350`; the destructor `006abde0` is a pathing
 /// member and runs for real), the path builder's build and
-/// destructor (`006ad770`, `006ad690`), the smoother's construct and smooth (`006ed100`,
-/// `006ed530`), the location constructor from a point and a location (`006dd0d0`), the mesh-point
+/// destructor (`006ad770`, `006ad690`), the location constructor from a point and a location
+/// (`006dd0d0`), the mesh-point
 /// constructor (`006dd010`), the LOS map's find (`006e1770`), the virtual node's set-location
 /// (`006f5060`), the land height (`005547c0`), the avoid push (`006dc9f0`), the placement new
 /// (`006e6da0`), the virtual node array's slot and element (`006cef10`, `006e8f40`), the node
@@ -32615,11 +32615,6 @@ fn solver_stubs(e: &mut Engine) {
     for addr in [0x00aa_53f0, 0x006f_2630, 0x006f_2750, 0x006f_2510] {
         e.register(addr, |_, _| Ret::default());
     }
-    // The path builder's build and the smoother's smooth answer from the case's second word.
-    e.register_double(0x006e_d530, |e, a| {
-        log(e, 0x6ed530, a[0]);
-        ret(0)
-    });
     e.register_double(0x006d_d0d0, |e, a| {
         log(e, 0x6dd0d0, a[0]);
         ret(a[0])
@@ -32729,8 +32724,8 @@ fn solver_request(e: &mut Engine, case: &Case) -> u32 {
 /// A solution (0x44 bytes) whose virtual node array and current node array are real headers.
 fn solver_solution(e: &mut Engine) -> u32 {
     let solution = e.mem.alloc(0x44);
-    let vdata = e.mem.alloc(0x60);
-    let cdata = e.mem.alloc(0x60);
+    let vdata = e.mem.alloc(4 * 0x30);
+    let cdata = e.mem.alloc(4 * 0x3c);
     let vt = vtable(e);
     for (off, data, n) in [(0x8u32, vdata, 0u32), (0x20, cdata, 0u32)] {
         e.mem.set_u32(solution + off, vt);
@@ -32992,6 +32987,7 @@ fn fn_006d1c60_close_point() {
     .common()
     .family(&EXTRA_DATA)
     .plain(0x006d_1c60)
+    .translation_calls_plainly(&[0x006d_cfe0])
     .ignore_calls(&[0x0042_fd70])
     .inputs(&inputs(&[
         &SOLVER_POINTS,
@@ -33031,6 +33027,7 @@ fn fn_006d1f80_hide() {
     .common()
     .family(&EXTRA_DATA)
     .plain(0x006d_1f80)
+    .translation_calls_plainly(&[0x006d_cfe0])
     .ignore_calls(&[0x0042_fd70])
     .inputs(&inputs(&[
         &SOLVER_POINTS,
@@ -38613,9 +38610,6 @@ fn pb26_builder(
     e.register(0x0096_11e0, |e, a| ret(e.mem.u32(a[0] + 0x18))); // first loaded
                                                                  // last current node
     e.register(0x0071_7e50, |_, a| ret(a[0] + 4)); // node location
-    e.register(0x006f_2270, |e, a| {
-        ret(e.mem.u32(a[0] + 4) + 4 * (e.mem.u32(a[0] + 8) - 1))
-    }); // last word
     e.register(0x0076_b610, |e, a| ret(u32::from(e.mem.u32(a[0] + 8) == 0))); // is empty
                                                                               // location element
                                                                               // `006cf1b0` (the location append) runs for real: its translation reaches `006e8f40`
@@ -38653,10 +38647,6 @@ fn pb26_search(e: &mut Engine, found: u32) {
     for addr in [0x00aa_53f0, 0x006f_2630, 0x006f_2750, 0x006f_2510] {
         e.register(addr, |_, _| Ret::default());
     }
-    e.register_double(0x006e_d530, |_, _| ret(1)); // PATH_SMOOTHER_RUN
-                                                   // POV_SMOOTHER_RUN
-                                                   // TELEPORT_DOOR_SEARCH_BUILD_NODE_PATH
-                                                   // NAVMESH_SEARCH_RUN
     e.register(0x0073_cb80, |_, _| ret(1)); // REQUEST_BYTE_98
                                             // REQUEST_BYTE_A4
     e.register(0x0050_5c00, |_, _| ret(0)); // REQUEST_BYTE_99
@@ -39524,26 +39514,32 @@ fn pb26_smooth() {
     .common()
     .family_with_doubles(&engine_typed::draw_f::DRAW_F)
     .plain(0x006c_d8a0)
+    .translation_calls_plainly(&[0x006d_cfe0])
     .goes_by_address(&[0x006f_25d0, 0x006f_26f0, 0x006f_2810])
-    .inputs(&[
-        Input::Of(&[0, 1]),
-        Input::Of(&[0, 1]),
-        Input::Of(&[0, 1]),
-        Input::Of(&[0, 1]),
-        Input::Of(&[0, 1]),
-        Input::Of(&[0, 1]),
-    ])
-    .setup(|e, _| {
+    .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
+    .inputs(&[Input::Of(&[0.375f32.to_bits(), 0.73125f32.to_bits()])])
+    .setup(|e, case| {
         let (this, request, _) = pb26_builder(e, &[0, 0], 0, 1);
         pb26_search(e, 1);
-        // Use the real path smoother constructor with the thread heap from pb26_search.
-        // The POV alternative needs triangle handles that the empty arrays lack.
+        // A single triangle appends the two endpoints through the real path smoother.
+        e.mem.set_u32(request + 0x68, case.word(0));
+        point_at(e, request + 0x10, [(-1.375f32).to_bits(), HALF, ONE]);
+        point_at(
+            e,
+            request + 0x38,
+            [TWO, 1.875f32.to_bits(), (-0.25f32).to_bits()],
+        );
         e.mem.set_u8(SETTINGS + 0x34, 1);
         let search_data = e.mem.alloc(4 * 4);
-        let path_data = e.mem.alloc(4 * 4);
+        let path_data = e.mem.alloc(0x14);
+        let mesh = solver_mesh(e);
+        let info = e.mem.u32(mesh + 0x104);
+        e.mem.set_u32(info + 0x1c, 0x1234);
+        e.mem.set_u32(path_data, mesh);
+        e.mem.set_u16(path_data + 4, 0);
         let extra_data = e.mem.alloc(4 * 4);
         let search_triangles = array(e, search_data, 0, 4);
-        let path_triangles = array(e, path_data, 0, 4);
+        let path_triangles = array(e, path_data, 1, 1);
         let extra_triangles = array(e, extra_data, 0, 4);
         vec![
             this,
@@ -64712,5 +64708,7 @@ fn navmesh_search_run_search_fills_start_and_goal_and_builds_the_path() {
 
 #[path = "typed_pathing/path_messages.rs"]
 mod path_messages;
+#[path = "typed_pathing/unplaced_a_011.rs"]
+mod unplaced_a_011;
 #[path = "typed_pathing/unplaced_a_012.rs"]
 mod unplaced_a_012;

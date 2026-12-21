@@ -147,13 +147,10 @@ fn world(e: &mut Engine) {
     ] {
         e.register(callee, nothing);
     }
-    // The consumption sound's getter, the form's flag 8, the data's flags byte.
+    // The consumption sound's getter and the form's flag 8.
     e.register(0x009a_cce0, |e, a| ret(e.mem.u32(a[0] + 0xc8)));
     e.register(0x0040_13e0, |e, a| {
         ret(u32::from(e.mem.u32(a[0] + 8) & 8 != 0))
-    });
-    e.register(0x0040_29d0, |e, a| {
-        ret(u32::from(u32::from(e.mem.u8(a[0] + 0xbc)) & a[1] != 0))
     });
     // The byte order and the swaps (the data block's words, one word).
     e.register(0x0040_1500, |e, _| ret(u32::from(e.mem.u8(SAVE_SWAPS))));
@@ -658,7 +655,7 @@ fn magic_alchemy_item_cost() {
     // the effect list's shapes.
     Diff::new(entry!(0x0040_3660, alchemy_item::cost(u32, u32) -> f64))
         .items()
-        .goes_by_address(&[super::SETTING_FLAG, 0x0040_4040])
+        .goes_by_address(&[super::SETTING_FLAG, 0x0040_4040, 0x0040_29d0])
         .inputs(&[
             Input::Of(&[1, 0, 2, 3]),
             Input::Of(&[0, 0xffff_fff9, 0x7fff_ffff, 0x8000_0000, 0x0100_0001]),

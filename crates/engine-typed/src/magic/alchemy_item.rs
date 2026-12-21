@@ -125,7 +125,6 @@ const EQUIP_TYPE: u32 = 0x6c;
 const DESTRUCTIBLE: u32 = 0x74;
 const SOUNDS: u32 = 0x7c;
 /// Whether the data's flags byte has a bit of the mask (`004029d0`, thiscall on the object).
-const HAS_FLAG: u32 = 0x0040_29d0;
 /// `TESForm::GetFormByEditorID` (cdecl; an `overridable.tsv` row), `"WaterLIST"`, and the form
 /// list's `contains` (`005f65d0`, thiscall: the address of a word holding the form).
 const FORM_BY_EDITOR_ID: u32 = 0x0048_3a00;
@@ -616,7 +615,12 @@ pub fn copy_data(e: &mut Engine, this: u32, other: u32) {
 /// as `FILD` loads it, else the list's own cost (`004063e0`, asked for actor 0). In `ST0`.
 pub fn cost(e: &mut Engine, this: u32, _actor: u32) -> f64 {
     let object = Ptr::<AlchemyItem>::new(this.wrapping_sub(EFFECT_LIST));
-    if e.call(HAS_FLAG, &args![object, 1u32]).bool() {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0040_29d0,
+        crate::forms::unplaced_a_001::alchemy_item_has_flag(e, crate::word_as(object), 1)
+    ) != 0
+    {
         f64::from(typed_call!(FAMILY, 0x0040_36b0, cost_override(e, object)))
     } else {
         f64::from(typed_call!(

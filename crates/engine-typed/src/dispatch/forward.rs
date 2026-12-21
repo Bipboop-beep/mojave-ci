@@ -15,10 +15,16 @@ pub fn forward_texture_destruct(e: &mut Engine, this: Ptr) {
 // Typed from 00403a40
 pub fn magic_item_adjust_and_forward_set_flag_wrapper(e: &mut Engine, this: Ptr, flag: u32) -> u32 {
     const BASE_ADJUSTMENT: u32 = 0x30;
-    const MAGIC_ITEM_ADJUST_AND_FORWARD_SET_FLAG_WRAPPER_TARGET: u32 = 0x0040_29f0;
-    e.call(
-        MAGIC_ITEM_ADJUST_AND_FORWARD_SET_FLAG_WRAPPER_TARGET,
-        &args![this.addr().wrapping_sub(BASE_ADJUSTMENT), flag],
+    let adjusted = this.addr().wrapping_sub(BASE_ADJUSTMENT);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0040_29f0,
+        crate::forms::unplaced_a_001::alchemy_item_set_auto_calc(
+            e,
+            Ptr::new(adjusted),
+            flag.to_le_bytes()[0]
+        );
+        registers adjusted, flag
     )
     .u32()
 }
@@ -26,12 +32,14 @@ pub fn magic_item_adjust_and_forward_set_flag_wrapper(e: &mut Engine, this: Ptr,
 // Typed from 00403a50
 pub fn magic_item_adjust_and_forward_flag_clear_test(e: &mut Engine, this: Ptr) -> u32 {
     const BASE_ADJUSTMENT: u32 = 0x30;
-    const MAGIC_ITEM_ADJUST_AND_FORWARD_FLAG_CLEAR_TEST_TARGET: u32 = 0x0040_29b0;
-    e.call(
-        MAGIC_ITEM_ADJUST_AND_FORWARD_FLAG_CLEAR_TEST_TARGET,
-        &args![this.addr().wrapping_sub(BASE_ADJUSTMENT)],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0040_29b0,
+        crate::forms::unplaced_a_001::alchemy_item_is_auto_calc(
+            e,
+            Ptr::new(this.addr().wrapping_sub(BASE_ADJUSTMENT))
+        )
     )
-    .u32()
 }
 
 // Typed from 00403a60

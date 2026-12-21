@@ -4428,7 +4428,6 @@ const CHUNK_DATA: u32 = 0x4154_4144;
 const RADIATION_STAGE_COUNT: u32 = 0x011c_a87c;
 const RADIATION_STAGES: u32 = 0x011c_a880;
 /// Allocates an array of `n` pointers (`004024e0`, `cdecl`, one word).
-const ALLOCATE_POINTERS: u32 = 0x0040_24e0;
 
 /// The music type's and radiation stage's type descriptors: `.?AVBGSMusicType@@`
 /// (`011840fc`) and `.?AVBGSRadiationStage@@` (`01186180`).
@@ -4482,9 +4481,20 @@ pub fn construct_radiation_stage(e: &mut Engine, this: u32) -> u32 {
         crate::forms::tesform::construct(e, crate::word_as(this))
     );
     e.mem.set_u32(this, 0x0103_3b34);
-    e.call(0x0040_19f0, &args![at(this, 0x18)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0040_19f0,
+        crate::forms::unplaced_a_001::stage_data_construct(
+            e,
+            engine_core::Ptr::new(at(this, 0x18))
+        )
+    );
     e.call(0x004f_15a0, &args![this, 0x5au32]);
-    e.call(0x0040_1b20, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1b20,
+        crate::forms::unplaced_a_001::stage_initialize_data(e, engine_core::Ptr::new(this))
+    );
     this
 }
 
@@ -5266,9 +5276,11 @@ pub fn radiation_stage_load(e: &mut Engine, this: u32, file: u32) -> bool {
 // Typed from 00592010
 pub fn insert_radiation_stage(e: &mut Engine, stage: u32) {
     let new_count = low_byte(e.global::<u32>(RADIATION_STAGE_COUNT).wrapping_add(1));
-    let array = e
-        .call(ALLOCATE_POINTERS, &args![u32::from(new_count)])
-        .u32();
+    let array = typed_call!(
+        crate::forms::FAMILY,
+        0x0040_24e0,
+        crate::forms::unplaced_a_001::alloc_zeroed_word_array(e, u32::from(new_count))
+    );
     let mut out = 0u32;
     let mut placed = false;
     let mut i = 0u32;
@@ -5337,7 +5349,11 @@ pub fn remove_radiation_stage(e: &mut Engine, stage: u32) {
         return;
     }
     let new_count = e.global::<u32>(RADIATION_STAGE_COUNT).wrapping_sub(1);
-    let array = e.call(ALLOCATE_POINTERS, &args![new_count]).u32();
+    let array = typed_call!(
+        crate::forms::FAMILY,
+        0x0040_24e0,
+        crate::forms::unplaced_a_001::alloc_zeroed_word_array(e, new_count)
+    );
     if array != 0 {
         let mut out = 0u32;
         let mut i = 0u32;

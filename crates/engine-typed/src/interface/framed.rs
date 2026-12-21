@@ -609,7 +609,11 @@ pub fn interfacemanager_destruct(e: &mut Engine, this: Ptr) {
         0x0076_b610,
         crate::scene::helpers::word_8_is_zero(e, crate::word_as(this))
     ) {
-        let color = e.call(0x007b_5390, &args![this]).u32();
+        let color = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x007b_5390,
+            crate::dispatch::unplaced_a_011::list_pop_head(e, crate::word_as(this))
+        );
         if color != 0 {
             e.vcall(color, SLOT, &args![1u32]);
         }
@@ -1028,7 +1032,11 @@ pub fn computersmenu_invoke_text_list_is_empty(e: &mut Engine, this: Ptr) {
         0x0076_b610,
         crate::scene::helpers::word_8_is_zero(e, crate::word_as(this))
     ) {
-        let item = e.call(0x007b_5390, &args![this]).u32();
+        let item = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x007b_5390,
+            crate::dispatch::unplaced_a_011::list_pop_head(e, crate::word_as(this))
+        );
         if item != 0 {
             engine_core::typed_call!(
                 crate::interface::FAMILY,

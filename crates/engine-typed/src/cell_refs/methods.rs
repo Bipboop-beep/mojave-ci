@@ -1543,7 +1543,11 @@ pub fn bgsautowater_update_step_2(e: &mut Engine, this: Ptr, cursor: Ptr) -> u32
     if node == e.mem.u32(this.addr()) {
         let next = e.mem.u32(node);
         e.mem.set_u32(cursor.addr(), next);
-        return e.call(0x007b_5390, &args![this]).u32();
+        return engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x007b_5390,
+            crate::dispatch::unplaced_a_011::list_pop_head(e, crate::word_as(this))
+        );
     }
     if node == e.mem.u32(this.addr().wrapping_add(STEP)) {
         e.mem.set_u32(cursor.addr(), 0);

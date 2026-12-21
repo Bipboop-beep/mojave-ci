@@ -804,7 +804,6 @@ const SHOW_MESSAGE_BOX: u32 = 0x0070_3e80;
 const FORMAT_TEXT: u32 = 0x0040_6d00;
 const GET_ITEM_GROUP: u32 = 0x004d_4b00;
 /// `007d6e90` (`thiscall`): the list's highlighted tile.
-const LIST_HIGHLIGHTED: u32 = 0x007d_6e90;
 /// `TESBipedModelForm::GetFormAsBipedModel` (`00480db0`, cdecl) and `GetPlayable`
 /// (`00480d90`).
 const AS_BIPED_MODEL: u32 = 0x0048_0db0;
@@ -2003,7 +2002,11 @@ pub fn fn_0072dc30(e: &mut Engine, this: Ptr<BarterMenu>, form: u32) {
                 crate::game_update::readers::platform_swap(e)
             ) {
                 let current = e.get(this, BarterMenu::plbCurrListbox);
-                let tile = e.call(LIST_HIGHLIGHTED, &args![current]).u32();
+                let tile = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x007d_6e90,
+                    crate::dispatch::unplaced_a_011::vcall_slot_14_zero_zero(e, Ptr::new(current))
+                );
                 let owner = in_place::manager(e);
                 e.call(
                     SET_CURRENT_FOCUS_TARGET,

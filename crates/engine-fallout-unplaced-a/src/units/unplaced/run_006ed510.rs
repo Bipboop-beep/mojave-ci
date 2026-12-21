@@ -124,7 +124,7 @@ const DOUBLE_ZERO: u32 = 0x0101_2060;
 
 /// The address of the last element of the array at `this + offset` ([`fn_006f2270`]).
 fn last_of(e: &mut Engine, this: Ptr, offset: u32) -> u32 {
-    let at = fn_006f2270(e, this.byte_add(offset));
+    let at = e.call(0x006f_2270, &args![this.byte_add(offset)]).u32();
     e.mem.u32(at)
 }
 
@@ -191,7 +191,7 @@ pub fn fn_006ed530(
             let triangle = e.call(TRIANGLE_AT_006B3160, &args![triangles, 0u32]).u32();
             let mesh = e.mem.u32(triangle);
             let handle = e.call(NAV_MESH_HANDLE, &args![mesh]).u32();
-            fn_006ed730(e, this, point.addr(), handle);
+            e.call(0x006e_d730, &args![this, point.addr(), handle]);
         }
         return 1;
     }
@@ -202,18 +202,18 @@ pub fn fn_006ed530(
     for array in [LEFT_VERTS, RIGHT_VERTS, LEFT_EDGES, RIGHT_EDGES, PATH_EDGES] {
         e.call(ARRAY_CLEAR, &args![base + array, 0u32]);
     }
-    fn_006ed850(e, this);
-    fn_006eef80(e, this);
-    let result = fn_006ef920(e, this);
-    fn_006f02e0(e, this);
-    fn_006f03a0(e, this);
-    fn_006f0450(e, this);
-    fn_006f0d20(e, this);
-    fn_006f10d0(e, this);
-    fn_006f1440(e, this);
+    e.call(0x006e_d850, &args![this]);
+    e.call(0x006e_ef80, &args![this]);
+    let result = e.call(0x006e_f920, &args![this]).u8();
+    e.call(0x006f_02e0, &args![this]);
+    e.call(0x006f_03a0, &args![this]);
+    e.call(0x006f_0450, &args![this]);
+    e.call(0x006f_0d20, &args![this]);
+    e.call(0x006f_10d0, &args![this]);
+    e.call(0x006f_1440, &args![this]);
     if always_finish != 0 || e.call(ARRAY_IS_EMPTY, &args![bad_nodes]).u8() != 0 {
-        fn_006f1c10(e, this, 1, 1);
-        fn_006f1d30(e, this);
+        e.call(0x006f_1c10, &args![this, 1u32, 1u32]);
+        e.call(0x006f_1d30, &args![this]);
     }
     result
 }
@@ -226,7 +226,7 @@ pub fn fn_006ed530(
 pub fn fn_006ed730(e: &mut Engine, this: Ptr, point: u32, handle: u32) {
     e.with_stack(0x28, |e, location| {
         e.call(LOCATION_CONSTRUCT, &args![location, point, handle]);
-        fn_006ed7a0(e, this, location.addr());
+        e.call(0x006e_d7a0, &args![this, location.addr()]);
         e.call(LOCATION_DESTRUCT, &args![location]);
     });
 }
@@ -277,8 +277,10 @@ fn search_edge_points(e: &mut Engine, this: Ptr, index: u32, first: u32, second:
     let edges = e.mem.u32(this.addr() + EDGES);
     let edge = e.call(EDGE_AT, &args![edges, index]).u32();
     let edge_word = e.mem.u32(edge.wrapping_add(8));
+    let edges = e.mem.u32(this.addr() + EDGES);
     let triangle = e.call(EDGE_AT, &args![edges, index]).u32();
     let triangle_word = u32::from(e.mem.u16(triangle.wrapping_add(4)));
+    let edges = e.mem.u32(this.addr() + EDGES);
     let mesh = e.call(EDGE_AT, &args![edges, index]).u32();
     let mesh = e.mem.u32(mesh);
     e.call(
@@ -304,7 +306,7 @@ fn same_point(e: &mut Engine, point: u32, vertex: u32) -> bool {
 /// -1) gives two points ordered by whether the first equals the last right vertex, and the
 /// same four tests run against them. Ends with [`fn_006ee5d0`].
 pub fn fn_006ed850(e: &mut Engine, this: Ptr) {
-    fn_006edbc0(e, this);
+    e.call(0x006e_dbc0, &args![this]);
     // The frame from EBP - 0x80; `at(k)` is EBP - k.
     e.with_stack(0x80, |e, frame| {
         let at = |k: u32| frame.addr() + 0x80 - k;
@@ -325,9 +327,9 @@ pub fn fn_006ed850(e: &mut Engine, this: Ptr) {
                 e.call(POINT_OP_004B3800, &args![across, at(0x28), to_start]);
                 let side = x87_load32(e.mem.u32(at(0x20)));
                 if side > e.global::<f64>(DOUBLE_ZERO) {
-                    fn_006edd30(e, this, b, a);
+                    e.call(0x006e_dd30, &args![this, b, a]);
                 } else {
-                    fn_006edd30(e, this, a, b);
+                    e.call(0x006e_dd30, &args![this, a, b]);
                 }
             } else {
                 join_edge(e, this, frame.addr(), index);
@@ -335,7 +337,7 @@ pub fn fn_006ed850(e: &mut Engine, this: Ptr) {
             index += 1;
         }
     });
-    fn_006ee5d0(e, this);
+    e.call(0x006e_e5d0, &args![this]);
 }
 
 /// The joining tests of [`fn_006ed850`] for edge `index` (its points at `EBP-0x10` and
@@ -345,22 +347,22 @@ fn join_edge(e: &mut Engine, this: Ptr, frame: u32, index: u32) {
     let (a, b) = (at(0x10), at(0x1c));
     let last_left = last_of(e, this, LEFT_VERTS);
     if same_point(e, a, last_left) {
-        fn_006ee390(e, this, b, index);
+        e.call(0x006e_e390, &args![this, b, index]);
         return;
     }
     let last_right = last_of(e, this, RIGHT_VERTS);
     if same_point(e, a, last_right) {
-        fn_006ee150(e, this, b, index);
+        e.call(0x006e_e150, &args![this, b, index]);
         return;
     }
     let last_left = last_of(e, this, LEFT_VERTS);
     if same_point(e, b, last_left) {
-        fn_006ee390(e, this, a, index);
+        e.call(0x006e_e390, &args![this, a, index]);
         return;
     }
     let last_right = last_of(e, this, RIGHT_VERTS);
     if same_point(e, b, last_right) {
-        fn_006ee150(e, this, a, index);
+        e.call(0x006e_e150, &args![this, a, index]);
         return;
     }
     let (mesh, triangle, edge) = (at(0x64), at(0x38), at(0x48));
@@ -374,6 +376,7 @@ fn join_edge(e: &mut Engine, this: Ptr, frame: u32, index: u32) {
     let triangles = e.mem.u32(this.addr() + TRIANGLES);
     let search_triangle = e.call(TRIANGLE_AT, &args![triangles, previous]).u32();
     let triangle_word = u32::from(e.mem.u16(search_triangle.wrapping_add(4)));
+    let triangles = e.mem.u32(this.addr() + TRIANGLES);
     let search_triangle = e.call(TRIANGLE_AT, &args![triangles, previous]).u32();
     let search_mesh = e.mem.u32(search_triangle);
     e.call(
@@ -402,13 +405,13 @@ fn join_edge(e: &mut Engine, this: Ptr, frame: u32, index: u32) {
         copy_point(e, right, d);
     }
     if same_point(e, a, left) {
-        fn_006ee390(e, this, b, index);
+        e.call(0x006e_e390, &args![this, b, index]);
     } else if same_point(e, a, right) {
-        fn_006ee150(e, this, b, index);
+        e.call(0x006e_e150, &args![this, b, index]);
     } else if same_point(e, b, left) {
-        fn_006ee390(e, this, a, index);
+        e.call(0x006e_e390, &args![this, a, index]);
     } else if same_point(e, b, right) {
-        fn_006ee150(e, this, a, index);
+        e.call(0x006e_e150, &args![this, a, index]);
     }
 }
 
@@ -427,7 +430,7 @@ fn set_vertex_triangle(e: &mut Engine, vertex: u32, record: u32) {
 /// ([`fn_006edc40`]) at `StartLocation`, on the first search triangle (`006b3180` on
 /// `Triangles`), added to both `LeftVerts` and `RightVerts`.
 pub fn fn_006edbc0(e: &mut Engine, this: Ptr) {
-    let vertex = fn_006edc40(e, this);
+    let vertex = e.call(0x006e_dc40, &args![this]).u32();
     let triangles = e.mem.u32(this.addr() + TRIANGLES);
     let first = e.call(FIRST_TRIANGLE, &args![triangles]).u32();
     set_vertex_triangle(e, vertex, first);
@@ -452,7 +455,7 @@ pub fn fn_006edc40(e: &mut Engine, this: Ptr) -> u32 {
             0x0068_15c0,
             leaf::same_word(e, this.addr() + SCRAP_HEAP)
         );
-        fn_006edce0(e, Ptr::new(placed), heap);
+        e.call(0x006e_dce0, &args![placed, heap]);
     }
     block
 }
@@ -492,6 +495,7 @@ fn triangle_normal(e: &mut Engine, this: Ptr, index: u32, out: u32) {
     let triangles = e.mem.u32(this.addr() + TRIANGLES);
     let triangle = e.call(TRIANGLE_AT, &args![triangles, index]).u32();
     let triangle_word = u32::from(e.mem.u16(triangle.wrapping_add(4)));
+    let triangles = e.mem.u32(this.addr() + TRIANGLES);
     let triangle = e.call(TRIANGLE_AT, &args![triangles, index]).u32();
     let mesh = e.mem.u32(triangle);
     e.call(TRIANGLE_NORMAL, &args![mesh, out, triangle_word]);
@@ -499,7 +503,7 @@ fn triangle_normal(e: &mut Engine, this: Ptr, index: u32, out: u32) {
 
 // Translated from 006edd30 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Unnamed in the map (`thiscall`, `RET 8`): starts the lists with the first edge: new
-/// left and right vertices at `left` and `right` on the last search edge (`006ced70`), a
+/// left and right vertices at `left` and `right` on the first search edge (`006ced70`), a
 /// left and a right `BoundsEdge` from the last left / right vertex to them, and a
 /// `PathEdge` between them (its edge handle and word +0x44 from the search edge,
 /// `iPathEdgeIndex` 0, the two bounds edges, `fTriangleNormalDelta` the dot product of the
@@ -510,23 +514,23 @@ pub fn fn_006edd30(e: &mut Engine, this: Ptr, left: u32, right: u32) {
     // The frame from EBP - 0x34; `at(k)` is EBP - k.
     e.with_stack(0x34, |e, frame| {
         let at = |k: u32| frame.addr() + 0x34 - k;
-        let left_vertex = fn_006edc40(e, this);
+        let left_vertex = e.call(0x006e_dc40, &args![this]).u32();
         e.mem.set_u32(at(0x30), left_vertex);
         let edges = e.mem.u32(base + EDGES);
         let edge = e.call(LAST_EDGE, &args![edges]).u32();
         set_vertex_triangle(e, left_vertex, edge);
         copy_point(e, left_vertex, left);
-        let right_vertex = fn_006edc40(e, this);
+        let right_vertex = e.call(0x006e_dc40, &args![this]).u32();
         e.mem.set_u32(at(0x2c), right_vertex);
         set_vertex_triangle(e, right_vertex, edge);
         copy_point(e, right_vertex, right);
-        let left_bounds = fn_006edfc0(e, this);
+        let left_bounds = e.call(0x006e_dfc0, &args![this]).u32();
         e.mem.set_u32(at(0x10), left_bounds);
         fill_bounds_edge(e, this, left_bounds, LEFT_VERTS, left_vertex, edge);
-        let right_bounds = fn_006edfc0(e, this);
+        let right_bounds = e.call(0x006e_dfc0, &args![this]).u32();
         e.mem.set_u32(at(0x14), right_bounds);
         fill_bounds_edge(e, this, right_bounds, RIGHT_VERTS, right_vertex, edge);
-        let path = fn_006ee070(e, this);
+        let path = e.call(0x006e_e070, &args![this]).u32();
         e.mem.set_u32(at(0x1c), path);
         e.mem.set_u32(path, left_vertex);
         e.mem.set_u32(path.wrapping_add(4), right_vertex);
@@ -567,7 +571,7 @@ pub fn fn_006edd30(e: &mut Engine, this: Ptr, left: u32, right: u32) {
 pub fn fn_006edfc0(e: &mut Engine, this: Ptr) -> u32 {
     let (block, placed) = scrap_block(e, this, 0x1c);
     if placed != 0 {
-        fn_006ee050(e, Ptr::new(placed));
+        e.call(0x006e_e050, &args![placed]);
     }
     block
 }
@@ -587,7 +591,7 @@ pub fn fn_006ee050(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn fn_006ee070(e: &mut Engine, this: Ptr) -> u32 {
     let (block, placed) = scrap_block(e, this, 0x58);
     if placed != 0 {
-        fn_006ee100(e, Ptr::new(placed));
+        e.call(0x006e_e100, &args![placed]);
     }
     block
 }
@@ -624,13 +628,13 @@ fn add_side_vertex(e: &mut Engine, this: Ptr, point: u32, index: u32, left: bool
     // The frame from EBP - 0x2C; `at(k)` is EBP - k.
     e.with_stack(0x2c, |e, frame| {
         let at = |k: u32| frame.addr() + 0x2c - k;
-        let vertex = fn_006edc40(e, this);
+        let vertex = e.call(0x006e_dc40, &args![this]).u32();
         e.mem.set_u32(at(0x28), vertex);
         let edges = e.mem.u32(base + EDGES);
         let edge = e.call(EDGE_AT, &args![edges, index]).u32();
         set_vertex_triangle(e, vertex, edge);
         copy_point(e, vertex, point);
-        let bounds = fn_006edfc0(e, this);
+        let bounds = e.call(0x006e_dfc0, &args![this]).u32();
         e.mem.set_u32(at(0x24), bounds);
         let start = last_of(e, this, verts);
         e.mem.set_u32(bounds, start);
@@ -655,7 +659,7 @@ fn add_side_vertex(e: &mut Engine, this: Ptr, point: u32, index: u32, left: bool
             leaf::word_at_8(e, base + edges_of_side)
         );
         e.mem.set_u32(bounds.wrapping_add(0x18), count);
-        let path = fn_006ee070(e, this);
+        let path = e.call(0x006e_e070, &args![this]).u32();
         e.mem.set_u32(at(0x14), path);
         if left {
             e.mem.set_u32(path, vertex);
@@ -771,16 +775,16 @@ pub fn fn_006ee5d0(e: &mut Engine, this: Ptr) {
     // The frame from EBP - 0x14; `at(k)` is EBP - k.
     e.with_stack(0x14, |e, frame| {
         let at = |k: u32| frame.addr() + 0x14 - k;
-        let vertex = fn_006edc40(e, this);
+        let vertex = e.call(0x006e_dc40, &args![this]).u32();
         e.mem.set_u32(at(0x4), vertex);
         let triangles = e.mem.u32(base + TRIANGLES);
         let triangle = e.call(LAST_TRIANGLE, &args![triangles]).u32();
         set_vertex_triangle(e, vertex, triangle);
         copy_point(e, vertex, base + GOAL_LOCATION);
-        let left = fn_006edfc0(e, this);
+        let left = e.call(0x006e_dfc0, &args![this]).u32();
         e.mem.set_u32(at(0xc), left);
         fill_closing_edge(e, this, left, LEFT_VERTS, LEFT_EDGES, vertex, triangle);
-        let right = fn_006edfc0(e, this);
+        let right = e.call(0x006e_dfc0, &args![this]).u32();
         e.mem.set_u32(at(0x8), right);
         fill_closing_edge(e, this, right, RIGHT_VERTS, RIGHT_EDGES, vertex, triangle);
         add_word(e, base + LEFT_VERTS, at(0x4));
@@ -809,7 +813,7 @@ fn first_of(e: &mut Engine, array: u32) -> u32 {
 
 /// The word at the address the array at `array` answers for its last element.
 fn last_in(e: &mut Engine, array: u32) -> u32 {
-    let at = fn_006f2270(e, Ptr::new(array));
+    let at = e.call(0x006f_2270, &args![array]).u32();
     e.mem.u32(at)
 }
 
@@ -861,7 +865,7 @@ pub fn fn_006ee740(
             leaf::array_element(e, base + verts, index)
         );
         let old = e.mem.u32(old_at);
-        let new = fn_006edc40(e, this);
+        let new = e.call(0x006e_dc40, &args![this]).u32();
         e.mem.set_u32(at(0x10), new);
         copy_point(e, new, old);
         e.call(
@@ -917,10 +921,10 @@ pub fn fn_006ee740(
             ARRAY_INSERT,
             &args![base + verts, index.wrapping_add(1), at(0x10)],
         );
-        let bounds = fn_006edfc0(e, this);
+        let bounds = e.call(0x006e_dfc0, &args![this]).u32();
         e.mem.set_u32(bounds, old);
         e.mem.set_u32(bounds.wrapping_add(4), new);
-        fn_006eec00(e, this, index, bounds, left);
+        e.call(0x006e_ec00, &args![this, index, bounds, u32::from(left)]);
         let side_at = typed_call!(
             leaf::FAMILY,
             0x0087_7a30,
@@ -946,7 +950,7 @@ pub fn fn_006ee740(
         );
         let next = e.mem.u32(next_at);
         e.mem.set_u32(next, new);
-        let path = fn_006ee070(e, this);
+        let path = e.call(0x006e_e070, &args![this]).u32();
         let first = first_of(e, new_list);
         let far = if left != 0 {
             e.mem.u32(first.wrapping_add(4))
@@ -1024,7 +1028,7 @@ pub fn fn_006ee740(
             &args![path.wrapping_add(0x3c), indexed.wrapping_add(0x3c)],
         );
         e.mem.set_u32(path.wrapping_add(0x38), 0x3f80_0000);
-        fn_006eecc0(e, this, path_index, path);
+        e.call(0x006e_ecc0, &args![this, path_index, path]);
         new
     })
 }
@@ -1103,7 +1107,7 @@ pub fn fn_006eed30(e: &mut Engine, this: Ptr, index: u32, left: u8) -> u32 {
     // The frame from EBP - 0x2C; `at(k)` is EBP - k.
     e.with_stack(0x2c, |e, frame| {
         let at = |k: u32| frame.addr() + 0x2c - k;
-        let copy = fn_006edc40(e, this);
+        let copy = e.call(0x006e_dc40, &args![this]).u32();
         e.mem.set_u32(at(0x14), copy);
         copy_point(e, copy, start);
         e.call(
@@ -1111,7 +1115,7 @@ pub fn fn_006eed30(e: &mut Engine, this: Ptr, index: u32, left: u8) -> u32 {
             &args![copy.wrapping_add(0x24), start.wrapping_add(0x24)],
         );
         e.call(ARRAY_INSERT, &args![verts, index.wrapping_add(1), at(0x14)]);
-        let bounds = fn_006edfc0(e, this);
+        let bounds = e.call(0x006e_dfc0, &args![this]).u32();
         e.mem.set_u32(bounds, start);
         e.mem.set_u32(bounds.wrapping_add(4), copy);
         let split = bounds_edge(e, array, index);
@@ -1124,8 +1128,8 @@ pub fn fn_006eed30(e: &mut Engine, this: Ptr, index: u32, left: u8) -> u32 {
         e.mem.set_u8(bounds.wrapping_add(0x14), open);
         let split = bounds_edge(e, array, index);
         e.mem.set_u32(split, copy);
-        fn_006eec00(e, this, index, bounds, left);
-        let path = fn_006ee070(e, this);
+        e.call(0x006e_ec00, &args![this, index, bounds, u32::from(left)]);
+        let path = e.call(0x006e_e070, &args![this]).u32();
         e.mem.set_u32(path.wrapping_add(0x38), 0x3f80_0000);
         e.call(
             HANDLE_ASSIGN,
@@ -1149,11 +1153,11 @@ pub fn fn_006eed30(e: &mut Engine, this: Ptr, index: u32, left: u8) -> u32 {
         if e.call(ARRAY_IS_EMPTY, &args![start_list]).u8() != 0 {
             let first = first_of(e, end_list);
             let path_index = e.mem.u32(first.wrapping_add(0x48));
-            fn_006eecc0(e, this, path_index, path);
+            e.call(0x006e_ecc0, &args![this, path_index, path]);
         } else {
             let last = last_in(e, start_list);
             let path_index = e.mem.u32(last.wrapping_add(0x48)).wrapping_add(1);
-            fn_006eecc0(e, this, path_index, path);
+            e.call(0x006e_ecc0, &args![this, path_index, path]);
         }
         copy
     })
@@ -1182,7 +1186,9 @@ pub fn fn_006eef80(e: &mut Engine, this: Ptr) {
                 break;
             }
             let radius = x87_quiet_bits(e.mem.u32(base + SMOOTHING_RADIUS));
-            index = fn_006ef0c0(e, this, index, f32::from_bits(radius), left);
+            index = e
+                .call(0x006e_f0c0, &args![this, index, radius, u32::from(left)])
+                .u32();
         }
     }
     for verts in [LEFT_VERTS, RIGHT_VERTS] {
@@ -1369,42 +1375,46 @@ pub fn fn_006ef0c0(e: &mut Engine, this: Ptr, index: u32, radius: f32, left: u8)
                 let (old_point, new_point) = (at(0x64), at(0x70));
                 typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, old_point));
                 typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, new_point));
-                let factor = e.global::<f64>(RADIUS_FACTOR);
                 let scaled = |e: &mut Engine, out: u32, by: u32, point: u32| -> u32 {
                     e.call(SCALE_POINT, &args![out, by, point]).u32()
                 };
                 // Each `radius * factor` is stored to a float before it is pushed.
-                let far = || x87_quiet_bits(x87_store32(x87_mul(x87_load32(radius), factor)));
+                let far = |e: &Engine| {
+                    x87_quiet_bits(x87_store32(x87_mul(
+                        x87_load32(radius),
+                        e.global::<f64>(RADIUS_FACTOR),
+                    )))
+                };
                 if left != 0 {
-                    let a1 = scaled(e, at(0xf8), far(), before);
+                    let distance = far(e);
+                    let a1 = scaled(e, at(0xf8), distance, before);
                     let a2 = scaled(e, at(0xe0), radius, before_normal);
                     let moved = e.call(POINT_SUBTRACT, &args![vertex, at(0xec), a2]).u32();
                     let point = e.call(POINT_SUBTRACT, &args![moved, at(0x104), a1]).u32();
                     copy_point(e, old_point, point);
-                    let b1 = scaled(e, at(0x128), far(), after);
+                    let distance = far(e);
+                    let b1 = scaled(e, at(0x128), distance, after);
                     let b2 = scaled(e, at(0x110), radius, after_normal);
                     let moved = e.call(POINT_ADD, &args![vertex, at(0x11c), b2]).u32();
                     let point = e.call(POINT_SUBTRACT, &args![moved, at(0x134), b1]).u32();
                     copy_point(e, new_point, point);
                 } else {
-                    let a1 = scaled(e, at(0x158), far(), before);
+                    let distance = far(e);
+                    let a1 = scaled(e, at(0x158), distance, before);
                     let a2 = scaled(e, at(0x140), radius, before_normal);
                     let moved = e.call(POINT_ADD, &args![vertex, at(0x14c), a2]).u32();
                     let point = e.call(POINT_SUBTRACT, &args![moved, at(0x164), a1]).u32();
                     copy_point(e, old_point, point);
-                    let b1 = scaled(e, at(0x188), far(), after);
+                    let distance = far(e);
+                    let b1 = scaled(e, at(0x188), distance, after);
                     let b2 = scaled(e, at(0x170), radius, after_normal);
                     let moved = e.call(POINT_SUBTRACT, &args![vertex, at(0x17c), b2]).u32();
                     let point = e.call(POINT_SUBTRACT, &args![moved, at(0x194), b1]).u32();
                     copy_point(e, new_point, point);
                 }
-                fn_006ee740(
-                    e,
-                    this,
-                    index,
-                    left,
-                    Ptr::new(old_point),
-                    Ptr::new(new_point),
+                e.call(
+                    0x006e_e740,
+                    &args![this, index, u32::from(left), old_point, new_point],
                 );
                 return index.wrapping_add(2);
             }
@@ -1454,17 +1464,20 @@ pub fn fn_006ef0c0(e: &mut Engine, this: Ptr, index: u32, radius: f32, left: u8)
                 e.call(HANDLE_COPY, &args![slot, vertex.wrapping_add(0x24)]);
                 (e.mem.u32(slot.addr()), e.mem.u32(slot.addr() + 4))
             });
-            fn_006f0050(
-                e,
-                this,
-                Ptr::new(vertex),
-                Ptr::new(shrunk),
-                handle.0,
-                handle.1,
-                Ptr::new(push),
-                Ptr::new(before_vertex.wrapping_add(0xc)),
-                Ptr::new(next),
+            e.call(
+                0x006f_0050,
+                &args![
+                    this,
+                    vertex,
+                    shrunk,
+                    handle.0,
+                    handle.1,
+                    push,
+                    before_vertex.wrapping_add(0xc),
+                    next
+                ],
             )
+            .u8()
         } else {
             let location = e.call(POINT_ADD, &args![vertex, at(0x1f8), push]).u32();
             copy_point(e, shrunk, location);
@@ -1640,7 +1653,7 @@ fn report_bad_edge(e: &mut Engine, this: Ptr, index: u32, record: u32, pointer: 
     if e.mem.u32(base) == 0 {
         return;
     }
-    fn_006efd50(e, Ptr::new(record));
+    e.call(0x006e_fd50, &args![record]);
     e.call(POINTER_CONSTRUCT, &args![pointer]);
     let edge_at = typed_call!(
         leaf::FAMILY,
@@ -1709,11 +1722,15 @@ pub fn fn_006ef920(e: &mut Engine, this: Ptr) -> u8 {
         let mut index = 1u32;
         while index < typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, edges)) {
             let (left, right) = path_bounds(e, this, index);
-            if left == previous_left && fn_006efd80(e, this, right, left, 0) == 0 {
+            if left == previous_left
+                && e.call(0x006e_fd80, &args![this, right, left, 0u32]).u8() == 0
+            {
                 report_bad_edge(e, this, index, at(0x48), at(0x24));
                 return 0;
             }
-            if right == previous_right && fn_006efd80(e, this, left, right, 1) == 0 {
+            if right == previous_right
+                && e.call(0x006e_fd80, &args![this, left, right, 1u32]).u8() == 0
+            {
                 report_bad_edge(e, this, index, at(0x70), at(0x4c));
                 return 0;
             }
@@ -1830,7 +1847,9 @@ pub fn fn_006efd80(e: &mut Engine, this: Ptr, edge: u32, other: u32, left: u8) -
                     != 0;
             if sees_both {
                 let edge_index = e.mem.u32(edge.wrapping_add(0x18));
-                let inserted = fn_006eed30(e, this, edge_index, left);
+                let inserted = e
+                    .call(0x006e_ed30, &args![this, edge_index, u32::from(left)])
+                    .u32();
                 copy_point(e, inserted, shrunk);
                 let factor = x87_quiet_bits(e.mem.u32(INSERT_PUSH_FACTOR));
                 let scaled = e.call(POINT_SCALE, &args![push, at(0xe0), factor]).u32();
@@ -2372,7 +2391,10 @@ pub fn fn_006f10d0(e: &mut Engine, this: Ptr) {
                         };
                     copy_point(e, to, to_source);
                     let first = (last as u32).wrapping_add(1);
-                    keep = fn_006ed7d0(e, this, first, j - 1, from, to) == 0;
+                    keep = e
+                        .call(0x006e_d7d0, &args![this, first, j - 1, from, to])
+                        .u8()
+                        == 0;
                 }
             }
             if keep {
@@ -2527,14 +2549,14 @@ pub fn fn_006f1440(e: &mut Engine, this: Ptr) {
                     copy_point(e, near_first, near_second);
                 }
                 let point = straightened_point(e, this, segment, at(0xfc));
-                let first_near = fn_006f1e90(e, this, point, near_first);
+                let first_near = e.call(0x006f_1e90, &args![this, point, near_first]).u8();
                 let point = straightened_point(e, this, segment, at(0x108));
-                let second_near = fn_006f1e90(e, this, point, near_second);
+                let second_near = e.call(0x006f_1e90, &args![this, point, near_second]).u8();
                 let mut far = segment.wrapping_add(1);
                 while far < typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, path)) {
                     let point = straightened_point(e, this, far, at(0x114));
                     let node = avoid_node(e, avoid, node_index);
-                    if fn_006f1bc0(e, Ptr::new(node), point) == 0 {
+                    if e.call(0x006f_1bc0, &args![node, point]).u8() == 0 {
                         break;
                     }
                     far += 1;
@@ -2549,9 +2571,9 @@ pub fn fn_006f1440(e: &mut Engine, this: Ptr) {
                     continue;
                 }
                 let point = straightened_point(e, this, far, at(0x12c));
-                let first_far = fn_006f1e90(e, this, point, far_first);
+                let first_far = e.call(0x006f_1e90, &args![this, point, far_first]).u8();
                 let point = straightened_point(e, this, far, at(0x138));
-                let second_far = fn_006f1e90(e, this, point, far_second);
+                let second_far = e.call(0x006f_1e90, &args![this, point, far_second]).u8();
                 let first_side = first_near != 0 && second_far != 0;
                 let second_side = second_near != 0 && first_far != 0;
                 let chosen = if first_side && !second_side {
@@ -2653,7 +2675,7 @@ pub fn fn_006f1bc0(e: &mut Engine, this: Ptr, point: u32) -> u8 {
 fn add_end_location(e: &mut Engine, this: Ptr, slot: u32, point: u32, get: u32) {
     let handle = triangle_handle(e, this, get);
     e.call(LOCATION_CONSTRUCT, &args![slot, point, handle]);
-    fn_006ed7a0(e, this, slot);
+    e.call(0x006e_d7a0, &args![this, slot]);
     e.call(LOCATION_DESTRUCT, &args![slot]);
 }
 
@@ -2678,7 +2700,7 @@ pub fn fn_006f1c10(e: &mut Engine, this: Ptr, with_start: u8, with_goal: u8) {
                 break;
             }
             let location = e.call(STRAIGHTENED_AT, &args![path, index]).u32();
-            fn_006ed7a0(e, this, location);
+            e.call(0x006e_d7a0, &args![this, location]);
             index += 1;
         }
         if with_goal != 0 {
@@ -2749,7 +2771,9 @@ pub fn fn_006f1d30(e: &mut Engine, this: Ptr) {
 /// ([`fn_006f1fc0`]) and the segment from `from` to `to` crosses no bounds edge
 /// ([`fn_006f1ed0`]).
 pub fn fn_006f1e90(e: &mut Engine, this: Ptr, from: u32, to: u32) -> u8 {
-    if fn_006f1fc0(e, this, to) != 0 && fn_006f1ed0(e, this, from, to) != 0 {
+    if e.call(0x006f_1fc0, &args![this, to]).u8() != 0
+        && e.call(0x006f_1ed0, &args![this, from, to]).u8() != 0
+    {
         1
     } else {
         0

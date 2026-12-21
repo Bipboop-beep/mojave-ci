@@ -208,21 +208,21 @@ pub fn fn_00401b20(e: &mut Engine, this: Ptr) {
 /// `BGSHungerStage`'s `ClearData` slot (+0x18; `ECX`): takes the stage out of the hunger
 /// stage list ([`fn_00401f20`]).
 pub fn fn_00401b40(e: &mut Engine, this: Ptr) {
-    fn_00401f20(e, this);
+    e.call(0x0040_1f20, &args![this]);
 }
 
 // Translated from 00402200 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `BGSSleepDeprevationStage`'s `ClearData` slot (+0x18; `ECX`): takes the stage out of the
 /// sleep stage list ([`fn_00402650`]).
 pub fn fn_00402200(e: &mut Engine, this: Ptr) {
-    fn_00402650(e, this);
+    e.call(0x0040_2650, &args![this]);
 }
 
 /// The destructor body shared by the two stage classes: its vtable, the `ClearData` body,
 /// then `TESForm::~TESForm` (`00483630`).
-fn stage_destructor(e: &mut Engine, this: Ptr, vtable: u32, clear: fn(&mut Engine, Ptr)) {
+fn stage_destructor(e: &mut Engine, this: Ptr, vtable: u32, clear: u32) {
     e.mem.set_u32(this.addr(), vtable);
-    clear(e, this);
+    e.call(clear, &args![this]);
     e.call(0x0048_3630, &args![this]);
 }
 
@@ -231,7 +231,7 @@ fn stage_destructor(e: &mut Engine, this: Ptr, vtable: u32, clear: fn(&mut Engin
 /// The `BGSHungerStage` destructor body (`ECX`; the scalar deleting destructor `00401a90`
 /// runs it): the vtable `010115b4`, [`fn_00401b40`], then `TESForm::~TESForm`.
 pub fn fn_00401ac0(e: &mut Engine, this: Ptr) {
-    stage_destructor(e, this, 0x0101_15b4, fn_00401b40);
+    stage_destructor(e, this, 0x0101_15b4, 0x0040_1b40);
 }
 
 // Translated from 004021a0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -239,7 +239,7 @@ pub fn fn_00401ac0(e: &mut Engine, this: Ptr) {
 /// The `BGSSleepDeprevationStage` destructor body (`ECX`; the scalar deleting destructor
 /// `00402170` runs it): the vtable `010116fc`, [`fn_00402200`], then `TESForm::~TESForm`.
 pub fn fn_004021a0(e: &mut Engine, this: Ptr) {
-    stage_destructor(e, this, 0x0101_16fc, fn_00402200);
+    stage_destructor(e, this, 0x0101_16fc, 0x0040_2200);
 }
 
 /// A stage list's entry `index`, or 0 past its count (the exe's lower bound test,
@@ -292,7 +292,7 @@ pub fn fn_004024e0(e: &mut Engine, count: u32) -> u32 {
 fn stage_insert(e: &mut Engine, list: StageList, stage: Ptr) {
     let count = e.global::<u32>(list.count);
     let new_count = count.wrapping_add(1) as u8;
-    let new_array = fn_004024e0(e, u32::from(new_count));
+    let new_array = e.call(0x0040_24e0, &args![u32::from(new_count)]).u32();
     let mut next = 0u32;
     let mut inserted = false;
     let mut index = 0u32;
@@ -363,7 +363,7 @@ fn stage_remove(e: &mut Engine, list: StageList, stage: Ptr) {
         return;
     }
     let new_count = e.global::<u32>(list.count).wrapping_sub(1);
-    let new_array = fn_004024e0(e, new_count);
+    let new_array = e.call(0x0040_24e0, &args![new_count]).u32();
     if new_array != 0 {
         let mut next = 0u32;
         let mut index = 0u32;
@@ -404,16 +404,11 @@ pub fn fn_00402650(e: &mut Engine, stage: Ptr) {
 /// The first stage of a list, in list order, whose threshold (`009611e0`, as an unsigned
 /// 64-bit `FILD`) is not above `value` (`FCOMPP`, `C0` clear: a NaN `value` takes none); null
 /// when none.
-fn stage_for_value(
-    e: &mut Engine,
-    list: StageList,
-    at: fn(&mut Engine, u32) -> u32,
-    value: u32,
-) -> u32 {
+fn stage_for_value(e: &mut Engine, list: StageList, at: u32, value: u32) -> u32 {
     let mut found = 0u32;
     let mut index = 0u32;
     while index < e.global::<u32>(list.count) && found == 0 {
-        let stage = at(e, index);
+        let stage = e.call(at, &args![index]).u32();
         if stage != 0 {
             let threshold = e.call(STAGE_THRESHOLD_009611E0, &args![stage]).u32();
             if x87_load32(value) >= f64::from(threshold) {
@@ -429,21 +424,21 @@ fn stage_for_value(
 /// Unnamed in the map (`cdecl`, one float word): the hunger stage for a value (see
 /// `stage_for_value`).
 pub fn fn_00402030(e: &mut Engine, value: u32) -> u32 {
-    stage_for_value(e, HUNGER_STAGES, fn_004020b0, value)
+    stage_for_value(e, HUNGER_STAGES, 0x0040_20b0, value)
 }
 
 // Translated from 00402760 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Unnamed in the map (`cdecl`, one float word): the sleep stage for a value (see
 /// `stage_for_value`).
 pub fn fn_00402760(e: &mut Engine, value: u32) -> u32 {
-    stage_for_value(e, SLEEP_STAGES, fn_004027e0, value)
+    stage_for_value(e, SLEEP_STAGES, 0x0040_27e0, value)
 }
 
 /// The `InitItem` body shared by the two stage classes: unless form flag 8 is set, the spell
 /// word (`00441110`), when nonzero, gets the compile index of the form's file and is replaced
 /// by its form cast to `SpellItem` (`0050f9a0`); then form flag 8 is set and the stage put
 /// into its list.
-fn stage_init_item(e: &mut Engine, this: Ptr, insert: fn(&mut Engine, Ptr)) {
+fn stage_init_item(e: &mut Engine, this: Ptr, insert: u32) {
     if e.call(FORM_FLAG_8_SET, &args![this]).bool() {
         return;
     }
@@ -465,21 +460,21 @@ fn stage_init_item(e: &mut Engine, this: Ptr, insert: fn(&mut Engine, Ptr)) {
         }
     });
     e.call(SET_FORM_FLAG_8, &args![this, 1u32]);
-    insert(e, this);
+    e.call(insert, &args![this]);
 }
 
 // Translated from 00401b60 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `BGSHungerStage`'s `InitItem` slot (+0x88; `ECX`): see `stage_init_item`, into the hunger
 /// stage list ([`fn_00401e20`]).
 pub fn fn_00401b60(e: &mut Engine, this: Ptr) {
-    stage_init_item(e, this, fn_00401e20);
+    stage_init_item(e, this, 0x0040_1e20);
 }
 
 // Translated from 00402220 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `BGSSleepDeprevationStage`'s `InitItem` slot (+0x88; `ECX`): see `stage_init_item`, into
 /// the sleep stage list ([`fn_00402550`]).
 pub fn fn_00402220(e: &mut Engine, this: Ptr) {
-    stage_init_item(e, this, fn_00402550);
+    stage_init_item(e, this, 0x0040_2550);
 }
 
 /// The `Load` body shared by the two stage classes (`ECX` and one stack word, the file):
@@ -562,7 +557,8 @@ pub fn fn_004029d0(e: &mut Engine, this: Ptr, mask: u32) -> u32 {
 /// Slot +0 of `AlchemyItem`'s vtable at +0x3c (`01011900`; `ECX` is that +0x3c): flag 4 of
 /// the item ([`fn_004029d0`] on `this - 0x3c`), 0 or 1.
 pub fn fn_00402ae0(e: &mut Engine, this: Ptr) -> u32 {
-    fn_004029d0(e, Ptr::new(this.addr().wrapping_sub(0x3c)), 4)
+    e.call(0x0040_29d0, &args![this.addr().wrapping_sub(0x3c), 4u32])
+        .u32()
 }
 
 // Translated from 00402a90 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -570,7 +566,10 @@ pub fn fn_00402ae0(e: &mut Engine, this: Ptr) -> u32 {
 /// the item has flag 2 ([`fn_004029d0`] on `this - 0x3c`) and `EffectItemList::CanBePoison`
 /// (on `this`) answers false.
 pub fn fn_00402a90(e: &mut Engine, this: Ptr) -> bool {
-    if fn_004029d0(e, Ptr::new(this.addr().wrapping_sub(0x3c)), 2) as u8 == 0 {
+    if e.call(0x0040_29d0, &args![this.addr().wrapping_sub(0x3c), 2u32])
+        .u8()
+        == 0
+    {
         return false;
     }
     e.call(CAN_BE_POISON, &args![this]).u8() == 0
@@ -665,7 +664,7 @@ pub fn fn_00402310(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
 /// the engine map; `ECX` only, plain `RET`): 1 when flag 1 of the item's flag byte at +0xbc
 /// is clear ([`fn_004029d0`]), else 0 (`NEG`/`SBB`/`ADD 1` on its `AL`).
 pub fn fn_004029b0(e: &mut Engine, this: Ptr) -> u32 {
-    let set = fn_004029d0(e, this, 1) as u8;
+    let set = e.call(0x0040_29d0, &args![this, 1u32]).u8();
     u32::from(set == 0)
 }
 
@@ -674,7 +673,7 @@ pub fn fn_004029b0(e: &mut Engine, this: Ptr) -> u32 {
 /// the engine map; `ECX` and one byte word, `RET 4`): sets flag 1 of the flag byte at +0xbc
 /// when `on` is 0 and clears it otherwise ([`fn_00402a20`] with mask 1).
 pub fn fn_004029f0(e: &mut Engine, this: Ptr, on: u8) {
-    fn_00402a20(e, this, 1, u8::from(on == 0));
+    e.call(0x0040_2a20, &args![this, 1u32, u32::from(on == 0)]);
 }
 
 // Translated from 00402a20 (decompiled, FalloutNV.exe 1.4.0.525)

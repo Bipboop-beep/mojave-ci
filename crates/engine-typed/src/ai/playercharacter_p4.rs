@@ -78,7 +78,6 @@ const PACKAGE_LOCATION_CONSTRUCTOR: u32 = 0x0067_f030;
 const PACKAGE_TARGET_CONSTRUCTOR: u32 = 0x0067_ff70;
 const PROCESS_LISTS_QUEUE_TARGET: u32 = 0x0097_3710;
 
-const GLOBAL_FLAG_7D6E60: u32 = 0x007d_6e60;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const HASH_TABLE_EMPTY: u32 = 0x0043_8af0;
 
@@ -2160,7 +2159,12 @@ pub fn player_character_set_hardcore(
             0x005d_e9b0,
             crate::scripts::fields::tesscriptfunctions_write_u8_at_e38(e, crate::word_as(this))
         );
-        if !e.call(GLOBAL_FLAG_7D6E60, &args![]).bool() {
+        if typed_call!(
+            crate::dispatch::FAMILY,
+            0x007d_6e60,
+            crate::dispatch::unplaced_a_011::global_flag_011a0294(e)
+        ) == 0
+        {
             for value in [0x49u32, 0x4b, 0x4a] {
                 let current = e.vcall(this.addr() + 0xa4, 0xc, &args![value]).f32();
                 e.vcall(this.addr(), 0x3a4, &args![value, -current, 0u32]);

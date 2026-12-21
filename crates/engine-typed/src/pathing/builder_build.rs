@@ -24,7 +24,6 @@ const TELEPORT_DOOR_SEARCH_CONSTRUCT: u32 = 0x006f_33b0;
 const TELEPORT_DOOR_SEARCH_BUILD_NODE_PATH: u32 = 0x006f_34e0;
 const TELEPORT_DOOR_SEARCH_DESTRUCT: u32 = 0x006f_3460;
 const WORD_ELEMENT: u32 = 0x0087_7a30;
-const LAST_WORD_ELEMENT: u32 = 0x006f_2270;
 const FIRST_LINK_ELEMENT: u32 = 0x006a_1420;
 const LOCATION_RESOLVE: u32 = 0x006d_e250;
 const LOCATION_GET_BEST_NAVMESH_INFO: u32 = 0x006d_d540;
@@ -659,9 +658,17 @@ pub fn build_nav_mesh_info_path_in_space(
                 add_location_node(e, sol, goal);
             }
         } else {
-            let last = e.call(LAST_WORD_ELEMENT, &args![infos]).u32();
+            let last = typed_call!(
+                FAMILY,
+                0x006f_2270,
+                super::unplaced_a_011::array_last_element(e, crate::word_as(infos))
+            );
             let info = e.mem.u32(last);
-            let last = e.call(LAST_WORD_ELEMENT, &args![infos]).u32();
+            let last = typed_call!(
+                FAMILY,
+                0x006f_2270,
+                super::unplaced_a_011::array_last_element(e, crate::word_as(infos))
+            );
             let point = e.mem.u32(last) + 0x10;
             typed_call!(
                 FAMILY,

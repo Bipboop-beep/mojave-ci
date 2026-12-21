@@ -265,9 +265,6 @@ const TEXT_SLOT: u32 = 0x10;
 /// The by-address callees.
 const AUDIO_SOUND_BY_NAME: u32 = 0x00ad_7550;
 const AUDIO: u32 = 0x011f_6d98;
-const SOUND_LIST_CLEAR: u32 = 0x0076_b7a0;
-const SOUND_HANDLE_TEST: u32 = 0x0076_b780;
-const SOUND_NODE_CONSTRUCT: u32 = 0x0076_b900;
 const PIPBOY_MOVE_KNOB: u32 = 0x007f_8610;
 const MANAGER_STATE_TEST: u32 = 0x004b_71d0;
 const NOTE_SET_READ: u32 = 0x005e_9300;
@@ -1187,7 +1184,11 @@ fn stop_note_sounds(e: &mut Engine, menu: impl Fn(&Engine) -> u32) {
         );
     }
     let sounds = menu(e).wrapping_add(SOUNDS);
-    e.call(SOUND_LIST_CLEAR, &args![sounds]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0076_b7a0,
+        crate::dispatch::unplaced_a_011::chain_node_clear(e, Ptr::new(sounds))
+    );
     let subtitles = menu(e).wrapping_add(SUBTITLES);
     typed_call!(
         super::FAMILY,
@@ -3536,7 +3537,11 @@ pub fn map_menu_get_world_map_tracking_ref(
 /// it when `0076a3b0(0)` says it is in use, otherwise the handle copied in (`00418900` in place:
 /// its word, byte and word).
 pub fn fn_007a19a0(e: &mut Engine, this: Ptr, handle: u32) {
-    if e.call(SOUND_HANDLE_TEST, &args![handle, 0u32]).bool() {
+    if typed_call!(
+        crate::dispatch::FAMILY,
+        0x0076_b780,
+        crate::dispatch::unplaced_a_011::first_word_equals(e, Ptr::new(handle), 0)
+    ) {
         return;
     }
     let mut node = this.addr();
@@ -3550,7 +3555,16 @@ pub fn fn_007a19a0(e: &mut Engine, this: Ptr, handle: u32) {
     ) {
         let memory = e.call(ALLOCATE, &args![0x10u32]).u32();
         let made = if memory != 0 {
-            e.call(SOUND_NODE_CONSTRUCT, &args![memory, handle]).u32()
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0076_b900,
+                crate::dispatch::unplaced_a_011::chain_node_copy_construct(
+                    e,
+                    Ptr::new(memory),
+                    handle
+                )
+            )
+            .addr()
         } else {
             0
         };

@@ -117,7 +117,6 @@ const PATH_BUILDER_DESTRUCT: u32 = 0x006a_d690;
 const CLOSE_POINT_SEARCH_BUILD_NODE_PATH: u32 = 0x006a_9d80;
 /// `ECX` = path smoother, stack (request, path nodes, goal nodes, start position, end position,
 /// solution, 0, 1): smooths the node path into the solution.
-const PATH_SMOOTHER_SMOOTH: u32 = 0x006e_d530;
 /// `ECX` = LOS search, stack (request, start, path nodes, goal nodes):
 /// `NavMeshSearchLOS::BuildNodePath` (Xbox PDB).
 const LOS_SEARCH_BUILD_NODE_PATH: u32 = 0x006a_a780;
@@ -1471,11 +1470,21 @@ pub fn fn_006d1c60(
             NODE_ARRAY_C_CONSTRUCT,
             &args![extra_nodes, 0x20u32, 0u32, 0u32],
         );
-        e.call(
-            PATH_SMOOTHER_SMOOTH,
-            &args![
-                smoother, request, path_nodes, goal_nodes, position, center, solution, 0u32, 1u32
-            ],
+        typed_call!(
+            FAMILY,
+            0x006e_d530,
+            super::unplaced_a_011::smooth_path(
+                e,
+                crate::word_as(smoother),
+                crate::word_as(request),
+                crate::word_as(path_nodes),
+                crate::word_as(goal_nodes),
+                crate::word_as(position),
+                crate::word_as(center),
+                crate::word_as(solution),
+                0,
+                1
+            )
         );
         e.set(solution, PathingSolution::first_loaded_node, 0);
         let count = typed_call!(
@@ -1740,11 +1749,21 @@ pub fn fn_006d1f80(
             NODE_ARRAY_C_CONSTRUCT,
             &args![extra_nodes, 0x20u32, 0u32, 0u32],
         );
-        e.call(
-            PATH_SMOOTHER_SMOOTH,
-            &args![
-                smoother, request, path_nodes, goal_nodes, position, center, solution, 0u32, 1u32
-            ],
+        typed_call!(
+            FAMILY,
+            0x006e_d530,
+            super::unplaced_a_011::smooth_path(
+                e,
+                crate::word_as(smoother),
+                crate::word_as(request),
+                crate::word_as(path_nodes),
+                crate::word_as(goal_nodes),
+                crate::word_as(position),
+                crate::word_as(center),
+                crate::word_as(solution),
+                0,
+                1
+            )
         );
         e.set(solution, PathingSolution::first_loaded_node, 0);
         let count = typed_call!(

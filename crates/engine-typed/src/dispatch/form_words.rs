@@ -15,13 +15,10 @@ use engine_core::{args, typed_call, Engine};
 /// `BGSDehydrationStage`'s vtable (its RTTI names the class) and form type.
 const DEHYDRATION_STAGE_VTABLE: u32 = 0x0101_144c;
 const DEHYDRATION_STAGE_TYPE: u32 = 0x76;
-/// The component at +0x18 and its constructor (`thiscall`).
+/// The component offset at +0x18.
 const COMPONENT: u32 = 0x18;
-const COMPONENT_NEW: u32 = 0x0040_19f0;
 /// `TESForm`'s form-type setter (`thiscall(type)`; JIP LN NVSE overrides it).
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
-/// The stage's own field initialiser (`thiscall`).
-const INIT_FIELDS: u32 = 0x0040_1b20;
 /// The vtable slot [`forward_to_slot_20`] calls.
 const SLOT_20: u32 = 0x20;
 /// The byte [`byte_at_4`] reads and the flag word the flag tests read.
@@ -38,9 +35,20 @@ pub fn dehydration_stage_new(e: &mut Engine, this: Ptr) -> Ptr {
         forms::tesform::construct(e, this.addr())
     );
     e.mem.set_u32(this.addr(), DEHYDRATION_STAGE_VTABLE);
-    e.call(COMPONENT_NEW, &args![this.addr().wrapping_add(COMPONENT)]);
+    typed_call!(
+        forms::FAMILY,
+        0x0040_19f0,
+        forms::unplaced_a_001::stage_data_construct(
+            e,
+            Ptr::new(this.addr().wrapping_add(COMPONENT))
+        )
+    );
     e.call(SET_FORM_TYPE, &args![this, DEHYDRATION_STAGE_TYPE]);
-    e.call(INIT_FIELDS, &args![this]);
+    typed_call!(
+        forms::FAMILY,
+        0x0040_1b20,
+        forms::unplaced_a_001::stage_initialize_data(e, this)
+    );
     this
 }
 

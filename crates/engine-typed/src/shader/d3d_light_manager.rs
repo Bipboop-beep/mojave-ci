@@ -25,7 +25,6 @@ const LEAST_DIMMER_GLOBAL: u32 = 0x0101_3ea4;
 const AMBIENT_SCALE_GLOBAL: u32 = 0x0101_e568;
 
 const LIGHT_LIST_REMOVE_ALL: u32 = 0x004e_d900;
-const LIGHT_LIST_REMOVE_HEAD: u32 = 0x007b_5390;
 
 const LIGHT_MAP_BUCKETS: u32 = 0x25;
 const LIGHT_MAP_BUCKET_BYTES: u32 = LIGHT_MAP_BUCKETS * 4;
@@ -757,7 +756,11 @@ pub fn light_manager_remove_all_lights(e: &mut Engine, this: Ptr) {
         }
         if found != 0 {
             if found == head {
-                e.call(LIGHT_LIST_REMOVE_HEAD, &args![list]);
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x007b_5390,
+                    crate::dispatch::unplaced_a_011::list_pop_head(e, Ptr::new(list))
+                );
             } else if found == e.mem.u32(list.wrapping_add(4)) {
                 let _: u32 = typed_call!(
                     crate::forms::FAMILY,

@@ -54,7 +54,7 @@ pub fn fn_0076b7a0(e: &mut Engine, this: Ptr) {
 /// Unnamed in the engine map (`thiscall`, no stack word; Ghidra matches the body to a library
 /// destructor pattern): [`fn_0076b7a0`], then the base destructor `00483710`.
 pub fn fn_0076b8a0(e: &mut Engine, this: Ptr) {
-    fn_0076b7a0(e, this);
+    e.call(0x0076_b7a0, &args![this]);
     e.call(BASE_DESTRUCTOR, &args![this]);
 }
 
@@ -89,7 +89,7 @@ pub fn fn_0076b900(e: &mut Engine, this: Ptr, source: u32) -> Ptr {
 /// chain node: [`fn_0076b8a0`], then `operator delete` (`00401030`) when bit 0 of `flags`
 /// is set. Returns `this`.
 pub fn fn_0076b870(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0076b8a0(e, this);
+    e.call(0x0076_b8a0, &args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -104,13 +104,13 @@ pub fn fn_0076b870(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// fails) is linked in front of the chain at `this + 0xC` before `00418900(this, other)`;
 /// when it answers false only `00418900(this, other)` runs.
 pub fn fn_0076b6a0(e: &mut Engine, this: Ptr, other: Ptr) {
-    if fn_0076b780(e, other, 0) {
+    if e.call(0x0076_b780, &args![other, 0u32]).bool() {
         return;
     }
     if e.call(CHECK_0076A3B0, &args![this, 0u32]).bool() {
         let block = e.call(OPERATOR_NEW, &args![0x10u32]).u32();
         let node = if block != 0 {
-            fn_0076b900(e, Ptr::new(block), this.addr()).addr()
+            e.call(0x0076_b900, &args![block, this]).u32()
         } else {
             0
         };
@@ -203,7 +203,10 @@ mod tests_n077 {
         e.call_log = Some(vec![]);
         e.call(0x0076_b6a0, &args![this, other]);
         let log = e.call_log.take().unwrap();
-        assert_eq!(log[1..], [(FIRST_WORD, vec![other])]);
+        assert_eq!(
+            log[1..],
+            [(0x0076_b780, vec![other, 0]), (FIRST_WORD, vec![other])]
+        );
         // The check answers false: only the assignment.
         e.mem.set_u32(other, 0x55);
         e.call_log = Some(vec![]);
@@ -288,6 +291,7 @@ mod tests_b043 {
         assert_eq!(
             log[1..],
             [
+                (0x0076_b7a0, vec![this]),
                 (CHAINED_DESTROY, vec![first, 1]),
                 (CHAINED_DESTROY, vec![second, 1]),
                 (BASE_CONSTRUCTOR_0057BD10, vec![local, 0]),

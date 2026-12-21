@@ -197,7 +197,6 @@ pub mod info {
 }
 const ADDON_SCALE: u32 = 0x0101_3ea4;
 const ADD_ON_OBJECTS: u32 = 0x50;
-const ALCHEMY_HAS_FLAG: u32 = 0x0040_29d0;
 const ALPHA_LIMIT: u32 = 0x0106_d508;
 const ALPHA_PROPERTY_CONSTRUCT: u32 = 0x0043_91c0;
 const ALPHA_TIMER: u32 = 0x0101_6410;
@@ -561,7 +560,13 @@ fn alchemy_stats(
         0
     };
     for (flag, stat) in [(2u32, 0x12u32), (4, 0x10)] {
-        if alchemy != 0 && e.call(ALCHEMY_HAS_FLAG, &args![alchemy, flag]).bool() {
+        if alchemy != 0
+            && engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0040_29d0,
+                crate::forms::unplaced_a_001::alchemy_item_has_flag(e, Ptr::new(alchemy), flag)
+            ) != 0
+        {
             let amount = amount_of(e, this);
             let value = engine_core::typed_call!(crate::draw_f::FAMILY, 0x0040_ebd0, crate::draw_f::helpers::float_min(e, crate::word_as(amount), crate::word_as(lost)); registers amount, lost).f64();
             let whole = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(

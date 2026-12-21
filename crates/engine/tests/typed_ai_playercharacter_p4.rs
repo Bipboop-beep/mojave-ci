@@ -46,7 +46,7 @@ const STATE_ANSWER: u32 = SCRATCH + 0x34;
 const NEEDS_ANSWER: u32 = SCRATCH + 0x38;
 const EXTRA_LIST_WORD: u32 = SCRATCH + 0x3c;
 const EXTRA_0X15_WORD: u32 = SCRATCH + 0x40;
-const GLOBAL_FLAG: u32 = SCRATCH + 0x44;
+const GLOBAL_FLAG: u32 = 0x011a_0294;
 const CONTROLLER: u32 = SCRATCH + 0x48;
 const CONTROLLER_STATE_WORD: u32 = SCRATCH + 0x4c;
 const CELL_TEST: u32 = SCRATCH + 0x50;
@@ -422,7 +422,7 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0041_8520, |e: &mut Engine, _| {
         ret(e.mem.u32(EXTRA_0X15_WORD))
     });
-    e.register(0x007d_6e60, |e: &mut Engine, _| ret(e.mem.u32(GLOBAL_FLAG)));
+    e.map(GLOBAL_FLAG & !0xfff, 0x1000);
     e.register(0x005c_0880, |e: &mut Engine, _| {
         ret(e.mem.u32(CONTROLLER_STATE_WORD))
     });
@@ -1765,7 +1765,7 @@ fn pc_p4_set_hardcore() {
         let extra_0x15 = e.mem.alloc(0x20);
         e.mem.set_u32(EXTRA_LIST_WORD, extra_list);
         e.mem.set_u32(EXTRA_0X15_WORD, extra_0x15);
-        e.mem.set_u32(GLOBAL_FLAG, case.word(0) & 1);
+        e.mem.set_u8(GLOBAL_FLAG, case.word(0).to_le_bytes()[0] & 1);
         vec![player, case.word(1), case.word(2) & 1]
     })
     .run()
