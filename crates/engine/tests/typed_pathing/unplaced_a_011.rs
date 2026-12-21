@@ -1356,7 +1356,7 @@ fn smoother_avoidance_corridor_and_top_level() {
         0x006f_1fc0,
         unplaced_a_011::point_in_corridor(Ptr, u32) -> u8
     )))
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, c| {
         init_smoother_world(e);
         let this = make_smoother(e);
@@ -1365,7 +1365,19 @@ fn smoother_avoidance_corridor_and_top_level() {
             build_corridor_fixture(e, this);
         }
         let calls = Rc::new(Cell::new(0u32));
-        e.register_double(0x006b_9cf0, move |_, _| {
+        if mode == 6 {
+            e.mem.set_u32(TRIANGLE_TOLERANCE, 0x7f80_1234);
+        }
+        e.register_double(0x006b_9cf0, move |e, a| {
+            if mode == 6 {
+                let expected = if calls.get() == 0 {
+                    0x7fc0_1234
+                } else {
+                    0.1875f32.to_bits()
+                };
+                assert_eq!(&a[5..7], &[expected, expected]);
+                e.mem.set_f32(TRIANGLE_TOLERANCE, 0.1875);
+            }
             let n = calls.get();
             calls.set(n + 1);
             (mode >= 1 && mode <= 4 && n == mode - 1).into_ret()

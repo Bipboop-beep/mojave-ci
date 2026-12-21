@@ -2814,10 +2814,11 @@ pub fn fn_006f1ed0(e: &mut Engine, this: Ptr, from: u32, to: u32) -> u8 {
 
 /// `006b9cf0(a, b, c, point, out, tolerance, tolerance)`.
 fn in_triangle(e: &mut Engine, corners: [u32; 3], point: u32, out: u32) -> bool {
-    let tolerance = x87_quiet_bits(e.mem.u32(TRIANGLE_TOLERANCE));
+    let last = x87_quiet_bits(e.mem.u32(TRIANGLE_TOLERANCE));
+    let first = x87_quiet_bits(e.mem.u32(TRIANGLE_TOLERANCE));
     e.call(
         POINT_IN_TRIANGLE_006B9CF0,
-        &args![corners[0], corners[1], corners[2], point, out, tolerance, tolerance],
+        &args![corners[0], corners[1], corners[2], point, out, first, last],
     )
     .u8()
         != 0

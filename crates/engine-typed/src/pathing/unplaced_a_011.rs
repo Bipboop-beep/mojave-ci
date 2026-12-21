@@ -3113,7 +3113,8 @@ pub fn segment_clears_bounds(e: &mut Engine, this: Ptr, from: u32, to: u32) -> u
 
 #[inline]
 fn in_triangle(e: &mut Engine, corners: [u32; 3], pt: u32, out: u32) -> bool {
-    let tol = f32::from_bits(x87_quiet_bits(e.mem.u32(TRIANGLE_TOLERANCE)));
+    let last = f32::from_bits(x87_quiet_bits(e.mem.u32(TRIANGLE_TOLERANCE)));
+    let first = f32::from_bits(x87_quiet_bits(e.mem.u32(TRIANGLE_TOLERANCE)));
     typed_call!(
         FAMILY,
         0x006b_9cf0,
@@ -3124,8 +3125,8 @@ fn in_triangle(e: &mut Engine, corners: [u32; 3], pt: u32, out: u32) -> bool {
             crate::word_as(corners[2]),
             crate::word_as(pt),
             Ptr::new(out),
-            tol,
-            tol
+            first,
+            last
         )
     )
 }
