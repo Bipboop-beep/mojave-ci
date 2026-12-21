@@ -1,6 +1,5 @@
 use super::configure::Configure;
 use super::*;
-use engine_typed::shader::controllers as ctl;
 
 fn property(e: &mut Engine, case: u32) -> Vec<u32> {
     let owner = e.mem.alloc(0x38);
@@ -108,75 +107,93 @@ fn hair(e: &mut Engine, case: u32) -> Vec<u32> {
 }
 #[test]
 fn update_emittance() {
-    Diff::new(entry!(0x00bc_3080, ctl::update_emittance(Ptr, u32)))
-        .family(&shader::SHADER)
-        .goes_by_address(&[0x00a3_6250])
-        .control_words(ROUNDING_BY_THREAD)
-        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
-        .setup(|e, c| property(e, c.word(0)))
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x00bc_3080,
+        engine_typed::shader::unplaced_b_014::emittance_mult_update(Ptr, u32)
+    ))
+    .family(&shader::SHADER)
+    .goes_by_address(&[0x00a3_6250])
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
+    .setup(|e, c| property(e, c.word(0)))
+    .run()
+    .assert_same();
 }
 #[test]
 fn fire_period() {
-    Diff::new(entry!(0x00bc_3240, ctl::fire_period(Ptr, u32)))
-        .family(&shader::SHADER)
-        .goes_by_address(&[0x00a3_6250])
-        .control_words(ROUNDING_BY_THREAD)
-        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
-        .setup(|e, c| property(e, c.word(0)))
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x00bc_3240,
+        engine_typed::shader::unplaced_b_014::fire_period_get_target_float(Ptr, u32)
+    ))
+    .family(&shader::SHADER)
+    .goes_by_address(&[0x00a3_6250])
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
+    .setup(|e, c| property(e, c.word(0)))
+    .run()
+    .assert_same();
 }
 #[test]
 fn update_period() {
-    Diff::new(entry!(0x00bc_3290, ctl::update_period(Ptr, u32)))
-        .family(&shader::SHADER)
-        .family(&crt::CRT)
-        .goes_by_address(&[0x00a3_6250])
-        .control_words(ROUNDING_BY_THREAD)
-        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
-        .setup(|e, c| property(e, c.word(0)))
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x00bc_3290,
+        engine_typed::shader::unplaced_b_014::fire_period_update(Ptr, u32)
+    ))
+    .family(&shader::SHADER)
+    .family(&crt::CRT)
+    .goes_by_address(&[0x00a3_6250])
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
+    .setup(|e, c| property(e, c.word(0)))
+    .run()
+    .assert_same();
 }
 #[test]
 fn strength() {
-    Diff::new(entry!(0x00bc_34a0, ctl::strength(Ptr, u32)))
-        .family(&shader::SHADER)
-        .goes_by_address(&[0x00a3_6250])
-        .control_words(ROUNDING_BY_THREAD)
-        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
-        .setup(|e, c| property(e, c.word(0)))
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x00bc_34a0,
+        engine_typed::shader::unplaced_b_014::refraction_strength_get_target_float(Ptr, u32)
+    ))
+    .family(&shader::SHADER)
+    .goes_by_address(&[0x00a3_6250])
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
+    .setup(|e, c| property(e, c.word(0)))
+    .run()
+    .assert_same();
 }
 #[test]
 fn update_strength() {
-    Diff::new(entry!(0x00bc_34c0, ctl::update_strength(Ptr, u32)))
-        .family(&shader::SHADER)
-        .goes_by_address(&[0x00a3_6250])
-        .control_words(ROUNDING_BY_THREAD)
-        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
-        .setup(|e, c| property(e, c.word(0)))
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x00bc_34c0,
+        engine_typed::shader::unplaced_b_014::refraction_strength_update(Ptr, u32)
+    ))
+    .family(&shader::SHADER)
+    .goes_by_address(&[0x00a3_6250])
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
+    .setup(|e, c| property(e, c.word(0)))
+    .run()
+    .assert_same();
 }
 #[test]
 fn load_controller() {
-    Diff::new(entry!(0x00bc_3540, ctl::load_controller(Ptr, u32)))
-        .family(&shader::SHADER)
-        .goes_by_address(&[0x00a5_7630, 0x00aa_13e0, 0x00a3_c340, 0x00a6_3430])
-        .control_words(ROUNDING_BY_THREAD)
-        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
-        .setup(|e, c| legacy(e, c.word(0)))
-        .expect_stops(|c| c.word(0) == 4)
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x00bc_3540,
+        engine_typed::shader::unplaced_b_014::shader_controller_load_binary(Ptr, u32)
+    ))
+    .family(&shader::SHADER)
+    .goes_by_address(&[0x00a5_7630, 0x00aa_13e0, 0x00a3_c340, 0x00a6_3430])
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
+    .setup(|e, c| legacy(e, c.word(0)))
+    .expect_stops(|c| c.word(0) == 4)
+    .run()
+    .assert_same();
 }
 #[test]
 fn clone_fog() {
-    Diff::new(entry!(0x00bc_3830,ctl::clone_fog(Ptr,u32)->u32))
+    Diff::new(entry!(0x00bc_3830, engine_typed::shader::unplaced_b_014::volumetric_fog_create_clone(Ptr, u32) -> u32))
         .family(&shader::SHADER)
         .goes_by_address(&[0x00aa_13e0, 0x00bc_37b0, 0x00a5_d7a0])
         .control_words(ROUNDING_BY_THREAD)
@@ -188,17 +205,20 @@ fn clone_fog() {
 }
 #[test]
 fn destroy_hair() {
-    Diff::new(entry!(0x00bc_39f0, ctl::destroy_hair(Ptr)))
-        .with(super::lighting_textures::check)
-        .control_words(ROUNDING_BY_THREAD)
-        .inputs(&[Input::Of(&[0, 1, 2])])
-        .setup(|e, c| hair(e, c.word(0)))
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x00bc_39f0,
+        engine_typed::shader::unplaced_b_014::hair_shader_property_destroy(Ptr)
+    ))
+    .with(super::lighting_textures::check)
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(&[0, 1, 2])])
+    .setup(|e, c| hair(e, c.word(0)))
+    .run()
+    .assert_same();
 }
 #[test]
 fn construct_hair() {
-    Diff::new(entry!(0x00bc_3bb0,ctl::construct_hair(Ptr)->Ptr))
+    Diff::new(entry!(0x00bc_3bb0, engine_typed::shader::unplaced_b_014::hair_shader_property_construct(Ptr) -> Ptr))
         .with(super::lighting_textures::check)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])

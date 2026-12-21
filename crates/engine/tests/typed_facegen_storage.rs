@@ -2,7 +2,6 @@
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
-use engine_typed::facegen::vectors;
 
 trait Storage {
     fn reserve(self, limit: u32, allocate: u32) -> Diff;
@@ -60,21 +59,21 @@ fn ret(eax: u32) -> Ret {
 }
 #[test]
 fn buy_triples() {
-    Diff::new(entry!(0x0065_cfd0, vectors::buy_triples(Ptr,u32) -> bool))
+    Diff::new(entry!(0x0065_cfd0, engine_typed::facegen::unplaced_a_007::buy_0c(Ptr, u32) -> bool))
         .reserve(0x0065_db90, 0x0065_dbb0)
         .run()
         .assert_same();
 }
 #[test]
 fn max_triples() {
-    Diff::new(entry!(0x0065_db90, vectors::max_triples(Ptr) -> u32))
+    Diff::new(entry!(0x0065_db90, engine_typed::facegen::unplaced_a_007::max_size_0c(Ptr) -> u32))
         .maximum(0x0065_e020)
         .run()
         .assert_same();
 }
 #[test]
 fn limit_triples() {
-    Diff::new(entry!(0x0065_e020, vectors::limit_triples(Ptr) -> u32))
+    Diff::new(entry!(0x0065_e020, engine_typed::facegen::unplaced_a_007::allocator_max_size_0c(Ptr) -> u32))
         .inputs(&[Input::Word])
         .setup(|_, c| vec![c.word(0)])
         .run()
@@ -82,35 +81,39 @@ fn limit_triples() {
 }
 #[test]
 fn allocate_triples() {
-    Diff::new(entry!(0x0065_dbb0, vectors::allocate_triples(Ptr,u32) -> u32))
-        .forward(0x0065_e310)
-        .run()
-        .assert_same();
+    Diff::new(
+        entry!(0x0065_dbb0, engine_typed::facegen::unplaced_a_007::allocate_0c(Ptr, u32) -> u32),
+    )
+    .forward(0x0065_e310)
+    .run()
+    .assert_same();
 }
 #[test]
 fn storage_triples() {
-    Diff::new(entry!(0x0065_e310, vectors::storage_triples(u32,u32) -> u32))
-        .elements(12)
-        .run()
-        .assert_same();
+    Diff::new(
+        entry!(0x0065_e310, engine_typed::facegen::unplaced_a_008::allocate_c(u32, u32) -> u32),
+    )
+    .elements(12)
+    .run()
+    .assert_same();
 }
 #[test]
 fn buy_pairs() {
-    Diff::new(entry!(0x0065_d1c0, vectors::buy_pairs(Ptr,u32) -> bool))
+    Diff::new(entry!(0x0065_d1c0, engine_typed::facegen::unplaced_a_007::buy_08(Ptr, u32) -> bool))
         .reserve(0x0065_dbd0, 0x0065_dc20)
         .run()
         .assert_same();
 }
 #[test]
 fn max_pairs() {
-    Diff::new(entry!(0x0065_dbd0, vectors::max_pairs(Ptr) -> u32))
+    Diff::new(entry!(0x0065_dbd0, engine_typed::facegen::unplaced_a_007::max_size_08(Ptr) -> u32))
         .maximum(0x0065_e050)
         .run()
         .assert_same();
 }
 #[test]
 fn limit_pairs() {
-    Diff::new(entry!(0x0065_e050, vectors::limit_pairs(Ptr) -> u32))
+    Diff::new(entry!(0x0065_e050, engine_typed::facegen::unplaced_a_007::allocator_max_size_08(Ptr) -> u32))
         .inputs(&[Input::Word])
         .setup(|_, c| vec![c.word(0)])
         .run()
@@ -118,35 +121,39 @@ fn limit_pairs() {
 }
 #[test]
 fn allocate_pairs() {
-    Diff::new(entry!(0x0065_dc20, vectors::allocate_pairs(Ptr,u32) -> u32))
-        .forward(0x0065_e3a0)
-        .run()
-        .assert_same();
+    Diff::new(
+        entry!(0x0065_dc20, engine_typed::facegen::unplaced_a_007::allocate_08(Ptr, u32) -> u32),
+    )
+    .forward(0x0065_e3a0)
+    .run()
+    .assert_same();
 }
 #[test]
 fn storage_pairs() {
-    Diff::new(entry!(0x0065_e3a0, vectors::storage_pairs(u32,u32) -> u32))
-        .elements(8)
-        .run()
-        .assert_same();
+    Diff::new(
+        entry!(0x0065_e3a0, engine_typed::facegen::unplaced_a_008::allocate_8(u32, u32) -> u32),
+    )
+    .elements(8)
+    .run()
+    .assert_same();
 }
 #[test]
 fn buy_records_20() {
-    Diff::new(entry!(0x0065_d2b0, vectors::buy_records_20(Ptr,u32) -> bool))
+    Diff::new(entry!(0x0065_d2b0, engine_typed::facegen::unplaced_a_007::buy_20(Ptr, u32) -> bool))
         .reserve(0x0065_dc40, 0x0065_dd50)
         .run()
         .assert_same();
 }
 #[test]
 fn max_records_20() {
-    Diff::new(entry!(0x0065_dc40, vectors::max_records_20(Ptr) -> u32))
+    Diff::new(entry!(0x0065_dc40, engine_typed::facegen::unplaced_a_007::max_size_20(Ptr) -> u32))
         .maximum(0x0065_e080)
         .run()
         .assert_same();
 }
 #[test]
 fn limit_records_20() {
-    Diff::new(entry!(0x0065_e080, vectors::limit_records_20(Ptr) -> u32))
+    Diff::new(entry!(0x0065_e080, engine_typed::facegen::unplaced_a_007::allocator_max_size_20(Ptr) -> u32))
         .inputs(&[Input::Word])
         .setup(|_, c| vec![c.word(0)])
         .run()
@@ -154,35 +161,39 @@ fn limit_records_20() {
 }
 #[test]
 fn allocate_records_20() {
-    Diff::new(entry!(0x0065_dd50, vectors::allocate_records_20(Ptr,u32) -> u32))
-        .forward(0x0065_e430)
-        .run()
-        .assert_same();
+    Diff::new(
+        entry!(0x0065_dd50, engine_typed::facegen::unplaced_a_007::allocate_20(Ptr, u32) -> u32),
+    )
+    .forward(0x0065_e430)
+    .run()
+    .assert_same();
 }
 #[test]
 fn storage_records_20() {
-    Diff::new(entry!(0x0065_e430, vectors::storage_records_20(u32,u32) -> u32))
-        .elements(32)
-        .run()
-        .assert_same();
+    Diff::new(
+        entry!(0x0065_e430, engine_typed::facegen::unplaced_a_008::allocate_20(u32, u32) -> u32),
+    )
+    .elements(32)
+    .run()
+    .assert_same();
 }
 #[test]
 fn buy_records_2c() {
-    Diff::new(entry!(0x0065_d3e0, vectors::buy_records_2c(Ptr,u32) -> bool))
+    Diff::new(entry!(0x0065_d3e0, engine_typed::facegen::unplaced_a_007::buy_2c(Ptr, u32) -> bool))
         .reserve(0x0065_dd70, 0x0065_ddc0)
         .run()
         .assert_same();
 }
 #[test]
 fn max_records_2c() {
-    Diff::new(entry!(0x0065_dd70, vectors::max_records_2c(Ptr) -> u32))
+    Diff::new(entry!(0x0065_dd70, engine_typed::facegen::unplaced_a_007::max_size_2c(Ptr) -> u32))
         .maximum(0x0065_e0b0)
         .run()
         .assert_same();
 }
 #[test]
 fn limit_records_2c() {
-    Diff::new(entry!(0x0065_e0b0, vectors::limit_records_2c(Ptr) -> u32))
+    Diff::new(entry!(0x0065_e0b0, engine_typed::facegen::unplaced_a_007::allocator_max_size_2c(Ptr) -> u32))
         .inputs(&[Input::Word])
         .setup(|_, c| vec![c.word(0)])
         .run()
@@ -190,35 +201,39 @@ fn limit_records_2c() {
 }
 #[test]
 fn allocate_records_2c() {
-    Diff::new(entry!(0x0065_ddc0, vectors::allocate_records_2c(Ptr,u32) -> u32))
-        .forward(0x0065_e4c0)
-        .run()
-        .assert_same();
+    Diff::new(
+        entry!(0x0065_ddc0, engine_typed::facegen::unplaced_a_007::allocate_2c(Ptr, u32) -> u32),
+    )
+    .forward(0x0065_e4c0)
+    .run()
+    .assert_same();
 }
 #[test]
 fn storage_records_2c() {
-    Diff::new(entry!(0x0065_e4c0, vectors::storage_records_2c(u32,u32) -> u32))
-        .elements(44)
-        .run()
-        .assert_same();
+    Diff::new(
+        entry!(0x0065_e4c0, engine_typed::facegen::unplaced_a_008::allocate_2c(u32, u32) -> u32),
+    )
+    .elements(44)
+    .run()
+    .assert_same();
 }
 #[test]
 fn buy_records_34() {
-    Diff::new(entry!(0x0065_d4e0, vectors::buy_records_34(Ptr,u32) -> bool))
+    Diff::new(entry!(0x0065_d4e0, engine_typed::facegen::unplaced_a_007::buy_34(Ptr, u32) -> bool))
         .reserve(0x0065_dde0, 0x0065_de40)
         .run()
         .assert_same();
 }
 #[test]
 fn max_records_34() {
-    Diff::new(entry!(0x0065_dde0, vectors::max_records_34(Ptr) -> u32))
+    Diff::new(entry!(0x0065_dde0, engine_typed::facegen::unplaced_a_007::max_size_34(Ptr) -> u32))
         .maximum(0x0065_e0e0)
         .run()
         .assert_same();
 }
 #[test]
 fn limit_records_34() {
-    Diff::new(entry!(0x0065_e0e0, vectors::limit_records_34(Ptr) -> u32))
+    Diff::new(entry!(0x0065_e0e0, engine_typed::facegen::unplaced_a_007::allocator_max_size_34(Ptr) -> u32))
         .inputs(&[Input::Word])
         .setup(|_, c| vec![c.word(0)])
         .run()
@@ -226,35 +241,39 @@ fn limit_records_34() {
 }
 #[test]
 fn allocate_records_34() {
-    Diff::new(entry!(0x0065_de40, vectors::allocate_records_34(Ptr,u32) -> u32))
-        .forward(0x0065_e550)
-        .run()
-        .assert_same();
+    Diff::new(
+        entry!(0x0065_de40, engine_typed::facegen::unplaced_a_007::allocate_34(Ptr, u32) -> u32),
+    )
+    .forward(0x0065_e550)
+    .run()
+    .assert_same();
 }
 #[test]
 fn storage_records_34() {
-    Diff::new(entry!(0x0065_e550, vectors::storage_records_34(u32,u32) -> u32))
-        .elements(52)
-        .run()
-        .assert_same();
+    Diff::new(
+        entry!(0x0065_e550, engine_typed::facegen::unplaced_a_008::allocate_34(u32, u32) -> u32),
+    )
+    .elements(52)
+    .run()
+    .assert_same();
 }
 #[test]
 fn buy_records_38() {
-    Diff::new(entry!(0x0065_d5e0, vectors::buy_records_38(Ptr,u32) -> bool))
+    Diff::new(entry!(0x0065_d5e0, engine_typed::facegen::unplaced_a_007::buy_38(Ptr, u32) -> bool))
         .reserve(0x0065_de60, 0x0065_deb0)
         .run()
         .assert_same();
 }
 #[test]
 fn max_records_38() {
-    Diff::new(entry!(0x0065_de60, vectors::max_records_38(Ptr) -> u32))
+    Diff::new(entry!(0x0065_de60, engine_typed::facegen::unplaced_a_007::max_size_38(Ptr) -> u32))
         .maximum(0x0065_e110)
         .run()
         .assert_same();
 }
 #[test]
 fn limit_records_38() {
-    Diff::new(entry!(0x0065_e110, vectors::limit_records_38(Ptr) -> u32))
+    Diff::new(entry!(0x0065_e110, engine_typed::facegen::unplaced_a_007::allocator_max_size_38(Ptr) -> u32))
         .inputs(&[Input::Word])
         .setup(|_, c| vec![c.word(0)])
         .run()
@@ -262,35 +281,39 @@ fn limit_records_38() {
 }
 #[test]
 fn allocate_records_38() {
-    Diff::new(entry!(0x0065_deb0, vectors::allocate_records_38(Ptr,u32) -> u32))
-        .forward(0x0065_e5e0)
-        .run()
-        .assert_same();
+    Diff::new(
+        entry!(0x0065_deb0, engine_typed::facegen::unplaced_a_007::allocate_38(Ptr, u32) -> u32),
+    )
+    .forward(0x0065_e5e0)
+    .run()
+    .assert_same();
 }
 #[test]
 fn storage_records_38() {
-    Diff::new(entry!(0x0065_e5e0, vectors::storage_records_38(u32,u32) -> u32))
-        .elements(56)
-        .run()
-        .assert_same();
+    Diff::new(
+        entry!(0x0065_e5e0, engine_typed::facegen::unplaced_a_008::allocate_38(u32, u32) -> u32),
+    )
+    .elements(56)
+    .run()
+    .assert_same();
 }
 #[test]
 fn buy_egm() {
-    Diff::new(entry!(0x0065_d7e0, vectors::buy_egm(Ptr,u32) -> bool))
+    Diff::new(entry!(0x0065_d7e0, engine_typed::facegen::unplaced_a_007::buy_1c(Ptr, u32) -> bool))
         .reserve(0x0065_def0, 0x0065_df40)
         .run()
         .assert_same();
 }
 #[test]
 fn max_egm() {
-    Diff::new(entry!(0x0065_def0, vectors::max_egm(Ptr) -> u32))
+    Diff::new(entry!(0x0065_def0, engine_typed::facegen::unplaced_a_007::max_size_1c(Ptr) -> u32))
         .maximum(0x0065_e140)
         .run()
         .assert_same();
 }
 #[test]
 fn limit_egm() {
-    Diff::new(entry!(0x0065_e140, vectors::limit_egm(Ptr) -> u32))
+    Diff::new(entry!(0x0065_e140, engine_typed::facegen::unplaced_a_007::allocator_max_size_1c(Ptr) -> u32))
         .inputs(&[Input::Word])
         .setup(|_, c| vec![c.word(0)])
         .run()
@@ -298,35 +321,39 @@ fn limit_egm() {
 }
 #[test]
 fn allocate_egm() {
-    Diff::new(entry!(0x0065_df40, vectors::allocate_egm(Ptr,u32) -> u32))
-        .forward(0x0065_e670)
-        .run()
-        .assert_same();
+    Diff::new(
+        entry!(0x0065_df40, engine_typed::facegen::unplaced_a_007::allocate_1c(Ptr, u32) -> u32),
+    )
+    .forward(0x0065_e670)
+    .run()
+    .assert_same();
 }
 #[test]
 fn storage_egm() {
-    Diff::new(entry!(0x0065_e670, vectors::storage_egm(u32,u32) -> u32))
-        .elements(28)
-        .run()
-        .assert_same();
+    Diff::new(
+        entry!(0x0065_e670, engine_typed::facegen::unplaced_a_008::allocate_1c(u32, u32) -> u32),
+    )
+    .elements(28)
+    .run()
+    .assert_same();
 }
 #[test]
 fn buy_egt() {
-    Diff::new(entry!(0x0065_d980, vectors::buy_egt(Ptr,u32) -> bool))
+    Diff::new(entry!(0x0065_d980, engine_typed::facegen::unplaced_a_007::buy_58(Ptr, u32) -> bool))
         .reserve(0x0065_df60, 0x0065_dfb0)
         .run()
         .assert_same();
 }
 #[test]
 fn max_egt() {
-    Diff::new(entry!(0x0065_df60, vectors::max_egt(Ptr) -> u32))
+    Diff::new(entry!(0x0065_df60, engine_typed::facegen::unplaced_a_007::max_size_58(Ptr) -> u32))
         .maximum(0x0065_e170)
         .run()
         .assert_same();
 }
 #[test]
 fn limit_egt() {
-    Diff::new(entry!(0x0065_e170, vectors::limit_egt(Ptr) -> u32))
+    Diff::new(entry!(0x0065_e170, engine_typed::facegen::unplaced_a_007::allocator_max_size_58(Ptr) -> u32))
         .inputs(&[Input::Word])
         .setup(|_, c| vec![c.word(0)])
         .run()
@@ -334,17 +361,21 @@ fn limit_egt() {
 }
 #[test]
 fn allocate_egt() {
-    Diff::new(entry!(0x0065_dfb0, vectors::allocate_egt(Ptr,u32) -> u32))
-        .forward(0x0065_e700)
-        .run()
-        .assert_same();
+    Diff::new(
+        entry!(0x0065_dfb0, engine_typed::facegen::unplaced_a_007::allocate_58(Ptr, u32) -> u32),
+    )
+    .forward(0x0065_e700)
+    .run()
+    .assert_same();
 }
 #[test]
 fn storage_egt() {
-    Diff::new(entry!(0x0065_e700, vectors::storage_egt(u32,u32) -> u32))
-        .elements(88)
-        .run()
-        .assert_same();
+    Diff::new(
+        entry!(0x0065_e700, engine_typed::facegen::unplaced_a_008::allocate_58(u32, u32) -> u32),
+    )
+    .elements(88)
+    .run()
+    .assert_same();
 }
 
 trait DestroyFixture {
@@ -395,23 +426,29 @@ impl DestroyFixture for Diff {
 }
 #[test]
 fn destroy_triples() {
-    Diff::new(entry!(0x0065_db60, vectors::destroy_triples(Ptr, u32, u32)))
-        .vector_range(0x0065_e2d0)
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_db60,
+        engine_typed::facegen::unplaced_a_007::destroy_0c(Ptr, u32, u32)
+    ))
+    .vector_range(0x0065_e2d0)
+    .run()
+    .assert_same();
 }
 #[test]
 fn range_triples() {
-    Diff::new(entry!(0x0065_e2d0, vectors::range_triples(u32, u32, u32)))
-        .tagged_range(0x0065_e820)
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_e2d0,
+        engine_typed::facegen::unplaced_a_008::destroy_range_c(u32, u32, u32)
+    ))
+    .tagged_range(0x0065_e820)
+    .run()
+    .assert_same();
 }
 #[test]
 fn walk_triples() {
     Diff::new(entry!(
         0x0065_e820,
-        vectors::walk_triples(u32, u32, u32, u32)
+        engine_typed::facegen::unplaced_a_008::destroy_each_c(u32, u32, u32, u32)
     ))
     .walk(12, 0x0065_e9a0)
     .run()
@@ -419,30 +456,39 @@ fn walk_triples() {
 }
 #[test]
 fn destroy_pairs() {
-    Diff::new(entry!(0x0065_dbf0, vectors::destroy_pairs(Ptr, u32, u32)))
-        .vector_range(0x0065_e360)
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_dbf0,
+        engine_typed::facegen::unplaced_a_007::destroy_08(Ptr, u32, u32)
+    ))
+    .vector_range(0x0065_e360)
+    .run()
+    .assert_same();
 }
 #[test]
 fn range_pairs() {
-    Diff::new(entry!(0x0065_e360, vectors::range_pairs(u32, u32, u32)))
-        .tagged_range(0x0065_e850)
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_e360,
+        engine_typed::facegen::unplaced_a_008::destroy_range_8(u32, u32, u32)
+    ))
+    .tagged_range(0x0065_e850)
+    .run()
+    .assert_same();
 }
 #[test]
 fn walk_pairs() {
-    Diff::new(entry!(0x0065_e850, vectors::walk_pairs(u32, u32, u32, u32)))
-        .walk(8, 0x0065_e9a0)
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_e850,
+        engine_typed::facegen::unplaced_a_008::destroy_each_8(u32, u32, u32, u32)
+    ))
+    .walk(8, 0x0065_e9a0)
+    .run()
+    .assert_same();
 }
 #[test]
 fn destroy_records_20() {
     Diff::new(entry!(
         0x0065_dc60,
-        vectors::destroy_records_20(Ptr, u32, u32)
+        engine_typed::facegen::unplaced_a_007::destroy_20(Ptr, u32, u32)
     ))
     .vector_range(0x0065_e3f0)
     .run()
@@ -452,7 +498,7 @@ fn destroy_records_20() {
 fn range_records_20() {
     Diff::new(entry!(
         0x0065_e3f0,
-        vectors::range_records_20(u32, u32, u32)
+        engine_typed::facegen::unplaced_a_008::destroy_range_20(u32, u32, u32)
     ))
     .tagged_range(0x0065_e880)
     .run()
@@ -462,7 +508,7 @@ fn range_records_20() {
 fn walk_records_20() {
     Diff::new(entry!(
         0x0065_e880,
-        vectors::walk_records_20(u32, u32, u32, u32)
+        engine_typed::facegen::unplaced_a_008::destroy_each_20(u32, u32, u32, u32)
     ))
     .walk(32, 0x0065_e9c0)
     .run()
@@ -472,7 +518,7 @@ fn walk_records_20() {
 fn destroy_records_2c() {
     Diff::new(entry!(
         0x0065_dd90,
-        vectors::destroy_records_2c(Ptr, u32, u32)
+        engine_typed::facegen::unplaced_a_007::destroy_2c(Ptr, u32, u32)
     ))
     .vector_range(0x0065_e480)
     .run()
@@ -482,7 +528,7 @@ fn destroy_records_2c() {
 fn range_records_2c() {
     Diff::new(entry!(
         0x0065_e480,
-        vectors::range_records_2c(u32, u32, u32)
+        engine_typed::facegen::unplaced_a_008::destroy_range_2c(u32, u32, u32)
     ))
     .tagged_range(0x0065_e8b0)
     .run()
@@ -492,7 +538,7 @@ fn range_records_2c() {
 fn walk_records_2c() {
     Diff::new(entry!(
         0x0065_e8b0,
-        vectors::walk_records_2c(u32, u32, u32, u32)
+        engine_typed::facegen::unplaced_a_008::destroy_each_2c(u32, u32, u32, u32)
     ))
     .walk(44, 0x0065_e9e0)
     .run()
@@ -502,7 +548,7 @@ fn walk_records_2c() {
 fn destroy_records_34() {
     Diff::new(entry!(
         0x0065_de00,
-        vectors::destroy_records_34(Ptr, u32, u32)
+        engine_typed::facegen::unplaced_a_007::destroy_34(Ptr, u32, u32)
     ))
     .vector_range(0x0065_e510)
     .run()
@@ -512,7 +558,7 @@ fn destroy_records_34() {
 fn range_records_34() {
     Diff::new(entry!(
         0x0065_e510,
-        vectors::range_records_34(u32, u32, u32)
+        engine_typed::facegen::unplaced_a_008::destroy_range_34(u32, u32, u32)
     ))
     .tagged_range(0x0065_e8e0)
     .run()
@@ -522,7 +568,7 @@ fn range_records_34() {
 fn walk_records_34() {
     Diff::new(entry!(
         0x0065_e8e0,
-        vectors::walk_records_34(u32, u32, u32, u32)
+        engine_typed::facegen::unplaced_a_008::destroy_each_34(u32, u32, u32, u32)
     ))
     .walk(52, 0x0065_ea00)
     .run()
@@ -532,7 +578,7 @@ fn walk_records_34() {
 fn destroy_records_38() {
     Diff::new(entry!(
         0x0065_de80,
-        vectors::destroy_records_38(Ptr, u32, u32)
+        engine_typed::facegen::unplaced_a_007::destroy_38(Ptr, u32, u32)
     ))
     .vector_range(0x0065_e5a0)
     .run()
@@ -542,7 +588,7 @@ fn destroy_records_38() {
 fn range_records_38() {
     Diff::new(entry!(
         0x0065_e5a0,
-        vectors::range_records_38(u32, u32, u32)
+        engine_typed::facegen::unplaced_a_008::destroy_range_38(u32, u32, u32)
     ))
     .tagged_range(0x0065_e910)
     .run()
@@ -552,7 +598,7 @@ fn range_records_38() {
 fn walk_records_38() {
     Diff::new(entry!(
         0x0065_e910,
-        vectors::walk_records_38(u32, u32, u32, u32)
+        engine_typed::facegen::unplaced_a_008::destroy_each_38(u32, u32, u32, u32)
     ))
     .walk(56, 0x0065_ea20)
     .run()
@@ -560,45 +606,63 @@ fn walk_records_38() {
 }
 #[test]
 fn destroy_egm() {
-    Diff::new(entry!(0x0065_df10, vectors::destroy_egm(Ptr, u32, u32)))
-        .vector_range(0x0065_e630)
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_df10,
+        engine_typed::facegen::unplaced_a_007::destroy_1c(Ptr, u32, u32)
+    ))
+    .vector_range(0x0065_e630)
+    .run()
+    .assert_same();
 }
 #[test]
 fn range_egm() {
-    Diff::new(entry!(0x0065_e630, vectors::range_egm(u32, u32, u32)))
-        .tagged_range(0x0065_e940)
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_e630,
+        engine_typed::facegen::unplaced_a_008::destroy_range_1c(u32, u32, u32)
+    ))
+    .tagged_range(0x0065_e940)
+    .run()
+    .assert_same();
 }
 #[test]
 fn walk_egm() {
-    Diff::new(entry!(0x0065_e940, vectors::walk_egm(u32, u32, u32, u32)))
-        .walk(28, 0x0065_ea40)
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_e940,
+        engine_typed::facegen::unplaced_a_008::destroy_each_1c(u32, u32, u32, u32)
+    ))
+    .walk(28, 0x0065_ea40)
+    .run()
+    .assert_same();
 }
 #[test]
 fn destroy_egt() {
-    Diff::new(entry!(0x0065_df80, vectors::destroy_egt(Ptr, u32, u32)))
-        .vector_range(0x0065_e6c0)
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_df80,
+        engine_typed::facegen::unplaced_a_007::destroy_58(Ptr, u32, u32)
+    ))
+    .vector_range(0x0065_e6c0)
+    .run()
+    .assert_same();
 }
 #[test]
 fn range_egt() {
-    Diff::new(entry!(0x0065_e6c0, vectors::range_egt(u32, u32, u32)))
-        .tagged_range(0x0065_e970)
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_e6c0,
+        engine_typed::facegen::unplaced_a_008::destroy_range_58(u32, u32, u32)
+    ))
+    .tagged_range(0x0065_e970)
+    .run()
+    .assert_same();
 }
 #[test]
 fn walk_egt() {
-    Diff::new(entry!(0x0065_e970, vectors::walk_egt(u32, u32, u32, u32)))
-        .walk(88, 0x0065_ea60)
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_e970,
+        engine_typed::facegen::unplaced_a_008::destroy_each_58(u32, u32, u32, u32)
+    ))
+    .walk(88, 0x0065_ea60)
+    .run()
+    .assert_same();
 }
 
 trait ElementFixture {
@@ -639,18 +703,21 @@ impl ElementFixture for Diff {
 }
 #[test]
 fn destroy_trivial() {
-    Diff::new(entry!(0x0065_e9a0, vectors::destroy_trivial(Ptr, u32)))
-        .family(&engine_core::typed::leaf::LEAVES)
-        .inputs(&[Input::Word])
-        .setup(|_, c| vec![0x1234, c.word(0)])
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_e9a0,
+        engine_typed::facegen::unplaced_a_008::allocator_destroy_plain(Ptr, u32)
+    ))
+    .family(&engine_core::typed::leaf::LEAVES)
+    .inputs(&[Input::Word])
+    .setup(|_, c| vec![0x1234, c.word(0)])
+    .run()
+    .assert_same();
 }
 #[test]
 fn destroy_one_records_20() {
     Diff::new(entry!(
         0x0065_e9c0,
-        vectors::destroy_one_records_20(Ptr, u32)
+        engine_typed::facegen::unplaced_a_008::allocator_destroy_20(Ptr, u32)
     ))
     .element(0x0065_eb00, true)
     .run()
@@ -658,14 +725,17 @@ fn destroy_one_records_20() {
 }
 #[test]
 fn end_lifetime_records_20() {
-    Diff::new(entry!(0x0065_eb00, vectors::end_lifetime_records_20(u32)))
-        .element(0x0065_ec10, false)
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_eb00,
+        engine_typed::facegen::unplaced_a_008::destroy_one_20(u32)
+    ))
+    .element(0x0065_ec10, false)
+    .run()
+    .assert_same();
 }
 #[test]
 fn delete_records_20() {
-    Diff::new(entry!(0x0065_ec10, vectors::delete_records_20(Ptr,u32) -> Ptr))
+    Diff::new(entry!(0x0065_ec10, engine_typed::facegen::unplaced_a_008::deleting_destruct_20(Ptr, u32) -> Ptr))
         .deleting(0x0065_ed30)
         .run()
         .assert_same();
@@ -674,7 +744,7 @@ fn delete_records_20() {
 fn destroy_one_records_2c() {
     Diff::new(entry!(
         0x0065_e9e0,
-        vectors::destroy_one_records_2c(Ptr, u32)
+        engine_typed::facegen::unplaced_a_008::allocator_destroy_2c(Ptr, u32)
     ))
     .element(0x0065_eb10, true)
     .run()
@@ -682,14 +752,17 @@ fn destroy_one_records_2c() {
 }
 #[test]
 fn end_lifetime_records_2c() {
-    Diff::new(entry!(0x0065_eb10, vectors::end_lifetime_records_2c(u32)))
-        .element(0x0065_ec40, false)
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_eb10,
+        engine_typed::facegen::unplaced_a_008::destroy_one_2c(u32)
+    ))
+    .element(0x0065_ec40, false)
+    .run()
+    .assert_same();
 }
 #[test]
 fn delete_records_2c() {
-    Diff::new(entry!(0x0065_ec40, vectors::delete_records_2c(Ptr,u32) -> Ptr))
+    Diff::new(entry!(0x0065_ec40, engine_typed::facegen::unplaced_a_008::deleting_destruct_2c(Ptr, u32) -> Ptr))
         .deleting(0x0065_ed50)
         .run()
         .assert_same();
@@ -698,7 +771,7 @@ fn delete_records_2c() {
 fn destroy_one_records_34() {
     Diff::new(entry!(
         0x0065_ea00,
-        vectors::destroy_one_records_34(Ptr, u32)
+        engine_typed::facegen::unplaced_a_008::allocator_destroy_34(Ptr, u32)
     ))
     .element(0x0065_eb20, true)
     .run()
@@ -706,14 +779,17 @@ fn destroy_one_records_34() {
 }
 #[test]
 fn end_lifetime_records_34() {
-    Diff::new(entry!(0x0065_eb20, vectors::end_lifetime_records_34(u32)))
-        .element(0x0065_ec70, false)
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_eb20,
+        engine_typed::facegen::unplaced_a_008::destroy_one_34(u32)
+    ))
+    .element(0x0065_ec70, false)
+    .run()
+    .assert_same();
 }
 #[test]
 fn delete_records_34() {
-    Diff::new(entry!(0x0065_ec70, vectors::delete_records_34(Ptr,u32) -> Ptr))
+    Diff::new(entry!(0x0065_ec70, engine_typed::facegen::unplaced_a_008::deleting_destruct_34(Ptr, u32) -> Ptr))
         .deleting(0x0065_ed70)
         .run()
         .assert_same();
@@ -722,7 +798,7 @@ fn delete_records_34() {
 fn destroy_one_records_38() {
     Diff::new(entry!(
         0x0065_ea20,
-        vectors::destroy_one_records_38(Ptr, u32)
+        engine_typed::facegen::unplaced_a_008::allocator_destroy_38(Ptr, u32)
     ))
     .element(0x0065_eb30, true)
     .run()
@@ -730,56 +806,71 @@ fn destroy_one_records_38() {
 }
 #[test]
 fn end_lifetime_records_38() {
-    Diff::new(entry!(0x0065_eb30, vectors::end_lifetime_records_38(u32)))
-        .element(0x0065_eca0, false)
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_eb30,
+        engine_typed::facegen::unplaced_a_008::destroy_one_38(u32)
+    ))
+    .element(0x0065_eca0, false)
+    .run()
+    .assert_same();
 }
 #[test]
 fn delete_records_38() {
-    Diff::new(entry!(0x0065_eca0, vectors::delete_records_38(Ptr,u32) -> Ptr))
+    Diff::new(entry!(0x0065_eca0, engine_typed::facegen::unplaced_a_008::deleting_destruct_38(Ptr, u32) -> Ptr))
         .deleting(0x0065_edd0)
         .run()
         .assert_same();
 }
 #[test]
 fn destroy_one_egm() {
-    Diff::new(entry!(0x0065_ea40, vectors::destroy_one_egm(Ptr, u32)))
-        .element(0x0065_eb40, true)
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_ea40,
+        engine_typed::facegen::unplaced_a_008::allocator_destroy_1c(Ptr, u32)
+    ))
+    .element(0x0065_eb40, true)
+    .run()
+    .assert_same();
 }
 #[test]
 fn end_lifetime_egm() {
-    Diff::new(entry!(0x0065_eb40, vectors::end_lifetime_egm(u32)))
-        .element(0x0065_ecd0, false)
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_eb40,
+        engine_typed::facegen::unplaced_a_008::destroy_one_1c(u32)
+    ))
+    .element(0x0065_ecd0, false)
+    .run()
+    .assert_same();
 }
 #[test]
 fn delete_egm() {
-    Diff::new(entry!(0x0065_ecd0, vectors::delete_egm(Ptr,u32) -> Ptr))
+    Diff::new(entry!(0x0065_ecd0, engine_typed::facegen::unplaced_a_008::deleting_destruct_1c(Ptr, u32) -> Ptr))
         .deleting(0x0065_ee30)
         .run()
         .assert_same();
 }
 #[test]
 fn destroy_one_egt() {
-    Diff::new(entry!(0x0065_ea60, vectors::destroy_one_egt(Ptr, u32)))
-        .element(0x0065_eb50, true)
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_ea60,
+        engine_typed::facegen::unplaced_a_008::allocator_destroy_58(Ptr, u32)
+    ))
+    .element(0x0065_eb50, true)
+    .run()
+    .assert_same();
 }
 #[test]
 fn end_lifetime_egt() {
-    Diff::new(entry!(0x0065_eb50, vectors::end_lifetime_egt(u32)))
-        .element(0x0065_ed00, false)
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_eb50,
+        engine_typed::facegen::unplaced_a_008::destroy_one_58(u32)
+    ))
+    .element(0x0065_ed00, false)
+    .run()
+    .assert_same();
 }
 #[test]
 fn delete_egt() {
-    Diff::new(entry!(0x0065_ed00, vectors::delete_egt(Ptr,u32) -> Ptr))
+    Diff::new(entry!(0x0065_ed00, engine_typed::facegen::unplaced_a_008::deleting_destruct_58(Ptr, u32) -> Ptr))
         .deleting(0x0065_ee50)
         .run()
         .assert_same();
@@ -823,73 +914,100 @@ impl CleanupFixture for Diff {
 }
 #[test]
 fn buy_colours() {
-    Diff::new(entry!(0x0065_d0d0,vectors::buy_colours(Ptr,u32)->bool))
+    Diff::new(entry!(0x0065_d0d0, engine_typed::facegen::unplaced_a_007::buy_10(Ptr, u32) -> bool))
         .reserve(0x0064_de90, 0x0064_df30)
         .run()
         .assert_same();
 }
 #[test]
 fn tidy_triples() {
-    Diff::new(entry!(0x0065_d050, vectors::tidy_triples(Ptr)))
-        .with_storage(0x0065_db60, 12)
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_d050,
+        engine_typed::facegen::unplaced_a_007::tidy_0c(Ptr)
+    ))
+    .with_storage(0x0065_db60, 12)
+    .run()
+    .assert_same();
 }
 #[test]
 fn tidy_colours() {
-    Diff::new(entry!(0x0065_d150, vectors::tidy_colours(Ptr)))
-        .with_storage(0x0064_dee0, 16)
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_d150,
+        engine_typed::facegen::unplaced_a_007::tidy_10(Ptr)
+    ))
+    .with_storage(0x0064_dee0, 16)
+    .run()
+    .assert_same();
 }
 #[test]
 fn tidy_pairs() {
-    Diff::new(entry!(0x0065_d240, vectors::tidy_pairs(Ptr)))
-        .with_storage(0x0065_dbf0, 8)
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_d240,
+        engine_typed::facegen::unplaced_a_007::tidy_08(Ptr)
+    ))
+    .with_storage(0x0065_dbf0, 8)
+    .run()
+    .assert_same();
 }
 #[test]
 fn tidy_records_20() {
-    Diff::new(entry!(0x0065_d330, vectors::tidy_records_20(Ptr)))
-        .with_storage(0x0065_dc60, 32)
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_d330,
+        engine_typed::facegen::unplaced_a_007::tidy_20(Ptr)
+    ))
+    .with_storage(0x0065_dc60, 32)
+    .run()
+    .assert_same();
 }
 #[test]
 fn tidy_records_2c() {
-    Diff::new(entry!(0x0065_d460, vectors::tidy_records_2c(Ptr)))
-        .with_storage(0x0065_dd90, 44)
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_d460,
+        engine_typed::facegen::unplaced_a_007::tidy_2c(Ptr)
+    ))
+    .with_storage(0x0065_dd90, 44)
+    .run()
+    .assert_same();
 }
 #[test]
 fn tidy_records_34() {
-    Diff::new(entry!(0x0065_d560, vectors::tidy_records_34(Ptr)))
-        .with_storage(0x0065_de00, 52)
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_d560,
+        engine_typed::facegen::unplaced_a_007::tidy_34(Ptr)
+    ))
+    .with_storage(0x0065_de00, 52)
+    .run()
+    .assert_same();
 }
 #[test]
 fn tidy_records_38() {
-    Diff::new(entry!(0x0065_d660, vectors::tidy_records_38(Ptr)))
-        .with_storage(0x0065_de80, 56)
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_d660,
+        engine_typed::facegen::unplaced_a_007::tidy_38(Ptr)
+    ))
+    .with_storage(0x0065_de80, 56)
+    .run()
+    .assert_same();
 }
 #[test]
 fn tidy_egm() {
-    Diff::new(entry!(0x0065_d860, vectors::tidy_egm(Ptr)))
-        .with_storage(0x0065_df10, 28)
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_d860,
+        engine_typed::facegen::unplaced_a_007::tidy_1c(Ptr)
+    ))
+    .with_storage(0x0065_df10, 28)
+    .run()
+    .assert_same();
 }
 #[test]
 fn tidy_egt() {
-    Diff::new(entry!(0x0065_da00, vectors::tidy_egt(Ptr)))
-        .with_storage(0x0065_df80, 88)
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_da00,
+        engine_typed::facegen::unplaced_a_007::tidy_58(Ptr)
+    ))
+    .with_storage(0x0065_df80, 88)
+    .run()
+    .assert_same();
 }
 
 trait MemberFixture {
@@ -907,64 +1025,88 @@ impl MemberFixture for Diff {
 }
 #[test]
 fn release_records_20() {
-    Diff::new(entry!(0x0065_ed30, vectors::release_records_20(Ptr)))
-        .members(&[0x0044_a540])
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_ed30,
+        engine_typed::facegen::unplaced_a_008::destruct_20(Ptr)
+    ))
+    .members(&[0x0044_a540])
+    .run()
+    .assert_same();
 }
 #[test]
 fn release_records_2c() {
-    Diff::new(entry!(0x0065_ed50, vectors::release_records_2c(Ptr)))
-        .members(&[0x0044_a540])
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_ed50,
+        engine_typed::facegen::unplaced_a_008::destruct_2c(Ptr)
+    ))
+    .members(&[0x0044_a540])
+    .run()
+    .assert_same();
 }
 #[test]
 fn release_records_34() {
-    Diff::new(entry!(0x0065_ed70, vectors::release_records_34(Ptr)))
-        .members(&[0x0065_c6a0, 0x0044_a540])
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_ed70,
+        engine_typed::facegen::unplaced_a_008::destruct_34(Ptr)
+    ))
+    .members(&[0x0065_c6a0, 0x0044_a540])
+    .run()
+    .assert_same();
 }
 #[test]
 fn release_records_38() {
-    Diff::new(entry!(0x0065_edd0, vectors::release_records_38(Ptr)))
-        .members(&[0x0044_a040, 0x0044_a540])
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_edd0,
+        engine_typed::facegen::unplaced_a_008::destruct_38(Ptr)
+    ))
+    .members(&[0x0044_a040, 0x0044_a540])
+    .run()
+    .assert_same();
 }
 #[test]
 fn release_egm() {
-    Diff::new(entry!(0x0065_ee30, vectors::release_egm(Ptr)))
-        .members(&[0x0065_ee70])
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_ee30,
+        engine_typed::facegen::unplaced_a_008::destruct_1c(Ptr)
+    ))
+    .members(&[0x0065_ee70])
+    .run()
+    .assert_same();
 }
 #[test]
 fn release_egt() {
-    Diff::new(entry!(0x0065_ee50, vectors::release_egt(Ptr)))
-        .members(&[0x00ec_5fce])
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_ee50,
+        engine_typed::facegen::unplaced_a_008::destruct_58(Ptr)
+    ))
+    .members(&[0x00ec_5fce])
+    .run()
+    .assert_same();
 }
 #[test]
 fn release_deltas() {
-    Diff::new(entry!(0x0065_ee70, vectors::release_deltas(Ptr)))
-        .members(&[0x0065_f430, 0x0065_cfb0])
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_ee70,
+        engine_typed::facegen::unplaced_a_008::destruct_six_vector(Ptr)
+    ))
+    .members(&[0x0065_f430, 0x0065_cfb0])
+    .run()
+    .assert_same();
 }
 #[test]
 fn release_plane() {
-    Diff::new(entry!(0x0065_f060, vectors::release_plane(Ptr)))
-        .members(&[0x0065_7f60, 0x0065_cfb0])
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_f060,
+        engine_typed::facegen::unplaced_a_008::destruct_byte_vector(Ptr)
+    ))
+    .members(&[0x0065_7f60, 0x0065_cfb0])
+    .run()
+    .assert_same();
 }
 
 #[test]
 fn checked_position() {
-    Diff::new(entry!(0x0065_da80,vectors::checked_position(Ptr,u32,u32)->Ptr))
+    Diff::new(entry!(0x0065_da80, engine_typed::facegen::unplaced_a_007::iterator_construct_checked(Ptr, u32, u32) -> Ptr))
         .family(&engine_typed::facegen::FACEGEN)
         .goes_by_address(&[
             0x0044_ac20,
@@ -988,31 +1130,33 @@ fn checked_position() {
 
 #[test]
 fn advance_delta() {
-    Diff::new(entry!(0x0065_dae0,vectors::advance_delta(Ptr)->Ptr))
-        .family(&engine_typed::facegen::FACEGEN)
-        .goes_by_address(&[
-            0x0044_ac20,
-            0x005c_a4f0,
-            0x0060_b980,
-            0x004b_0460,
-            0x00ec_7c56,
-            0x0044_dee0,
-        ])
-        .inputs(&[
-            Input::Of(&[9, 10, 16, 22, 23, u32::MAX]),
-            Input::Of(&[0, 1, 2]),
-        ])
-        .setup(|e, c| {
-            let (_, it, _, _) = iterator_fixture(e, c);
-            vec![it]
-        })
-        .run()
-        .assert_same();
+    Diff::new(
+        entry!(0x0065_dae0, engine_typed::facegen::unplaced_a_007::iterator_inc_6(Ptr) -> Ptr),
+    )
+    .family(&engine_typed::facegen::FACEGEN)
+    .goes_by_address(&[
+        0x0044_ac20,
+        0x005c_a4f0,
+        0x0060_b980,
+        0x004b_0460,
+        0x00ec_7c56,
+        0x0044_dee0,
+    ])
+    .inputs(&[
+        Input::Of(&[9, 10, 16, 22, 23, u32::MAX]),
+        Input::Of(&[0, 1, 2]),
+    ])
+    .setup(|e, c| {
+        let (_, it, _, _) = iterator_fixture(e, c);
+        vec![it]
+    })
+    .run()
+    .assert_same();
 }
 
 #[test]
 fn empty_position() {
-    Diff::new(entry!(0x0065_db40,vectors::empty_position(Ptr)->Ptr))
+    Diff::new(entry!(0x0065_db40, engine_typed::facegen::unplaced_a_007::iterator_default_construct(Ptr) -> Ptr))
         .family(&engine_typed::facegen::FACEGEN)
         .goes_by_address(&[
             0x0044_ac20,
@@ -1036,7 +1180,7 @@ fn empty_position() {
 
 #[test]
 fn rebind_position() {
-    Diff::new(entry!(0x0065_ded0,vectors::rebind_position(Ptr,Ptr,u32,u32)->Ptr))
+    Diff::new(entry!(0x0065_ded0, engine_typed::facegen::unplaced_a_007::make_iterator(Ptr, Ptr, u32, u32) -> Ptr))
         .family(&engine_typed::facegen::FACEGEN)
         .goes_by_address(&[
             0x0044_ac20,
@@ -1060,31 +1204,33 @@ fn rebind_position() {
 
 #[test]
 fn positions_differ() {
-    Diff::new(entry!(0x0065_dfd0,vectors::positions_differ(Ptr,Ptr)->u32))
-        .family(&engine_typed::facegen::FACEGEN)
-        .goes_by_address(&[
-            0x0044_ac20,
-            0x005c_a4f0,
-            0x0060_b980,
-            0x004b_0460,
-            0x00ec_7c56,
-            0x0044_dee0,
-        ])
-        .inputs(&[
-            Input::Of(&[9, 10, 16, 22, 23, u32::MAX]),
-            Input::Of(&[0, 1, 2]),
-        ])
-        .setup(|e, c| {
-            let (_, it, other, _) = iterator_fixture(e, c);
-            vec![it, other]
-        })
-        .run()
-        .assert_same();
+    Diff::new(
+        entry!(0x0065_dfd0, engine_typed::facegen::unplaced_a_007::iterator_ne(Ptr, Ptr) -> u32),
+    )
+    .family(&engine_typed::facegen::FACEGEN)
+    .goes_by_address(&[
+        0x0044_ac20,
+        0x005c_a4f0,
+        0x0060_b980,
+        0x004b_0460,
+        0x00ec_7c56,
+        0x0044_dee0,
+    ])
+    .inputs(&[
+        Input::Of(&[9, 10, 16, 22, 23, u32::MAX]),
+        Input::Of(&[0, 1, 2]),
+    ])
+    .setup(|e, c| {
+        let (_, it, other, _) = iterator_fixture(e, c);
+        vec![it, other]
+    })
+    .run()
+    .assert_same();
 }
 
 #[test]
 fn position() {
-    Diff::new(entry!(0x0065_e000,vectors::position(Ptr,u32,u32)->Ptr))
+    Diff::new(entry!(0x0065_e000, engine_typed::facegen::unplaced_a_007::iterator_construct_forward(Ptr, u32, u32) -> Ptr))
         .family(&engine_typed::facegen::FACEGEN)
         .goes_by_address(&[
             0x0044_ac20,
@@ -1108,7 +1254,7 @@ fn position() {
 
 #[test]
 fn same_position() {
-    Diff::new(entry!(0x0065_e1a0,vectors::same_position(Ptr,Ptr)->bool))
+    Diff::new(entry!(0x0065_e1a0, engine_typed::facegen::unplaced_a_008::iterator_equals(Ptr, Ptr) -> bool))
         .family(&engine_typed::facegen::FACEGEN)
         .goes_by_address(&[
             0x0044_ac20,
@@ -1154,69 +1300,78 @@ fn iterator_fixture(e: &mut Engine, c: &engine_core::typed::diff::Case) -> (u32,
 
 #[test]
 fn iterator_tag() {
-    Diff::new((0x0065_e750, vectors::iterator_tag as engine_core::AbiFn))
-        .inputs(&[
-            Input::Of(&[0, 1, 2, 3]),
-            Input::Of(&[0, 0x7fff_ffff, 0x8000_0000, 0xffff_ffff]),
-        ])
-        .setup(|_, c| vec![c.word(1), 5, 7][..c.word(0) as usize].to_vec())
-        .run()
-        .assert_same();
+    Diff::new((
+        0x0065_e750,
+        engine_typed::facegen::unplaced_a_008::iterator_tag_entry as engine_core::AbiFn,
+    ))
+    .inputs(&[
+        Input::Of(&[0, 1, 2, 3]),
+        Input::Of(&[0, 0x7fff_ffff, 0x8000_0000, 0xffff_ffff]),
+    ])
+    .setup(|_, c| vec![c.word(1), 5, 7][..c.word(0) as usize].to_vec())
+    .run()
+    .assert_same();
 }
 
 #[test]
 fn drop_vector_base() {
-    Diff::new(entry!(0x0065_cfb0, vectors::drop_vector_base(Ptr)))
-        .family(&engine_typed::facegen::FACEGEN)
-        .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[
-            0x0044_abd0,
-            0x006e_6da0,
-            0x008c_71b0,
-            0x0048_3710,
-            0x0040_1030,
-        ])
-        .inputs(&[Input::Flag, Input::Of(&[0, 0xdead_beef])])
-        .setup(|e, c| {
-            let v = e.mem.alloc(24);
-            let proxy = if c.word(0) == 0 { 0 } else { e.mem.alloc(4) };
-            e.mem.set_u32(v, proxy);
-            e.register_double(0x0044_abd0, move |_, _| ret(proxy));
-            e.register_double(0x0040_1030, |_, _| ret(0));
-            vec![v]
-        })
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_cfb0,
+        engine_typed::facegen::unplaced_a_007::destroy_vector_base(Ptr)
+    ))
+    .family(&engine_typed::facegen::FACEGEN)
+    .family(&engine_core::typed::leaf::LEAVES)
+    .goes_by_address(&[
+        0x0044_abd0,
+        0x006e_6da0,
+        0x008c_71b0,
+        0x0048_3710,
+        0x0040_1030,
+    ])
+    .inputs(&[Input::Flag, Input::Of(&[0, 0xdead_beef])])
+    .setup(|e, c| {
+        let v = e.mem.alloc(24);
+        let proxy = if c.word(0) == 0 { 0 } else { e.mem.alloc(4) };
+        e.mem.set_u32(v, proxy);
+        e.register_double(0x0044_abd0, move |_, _| ret(proxy));
+        e.register_double(0x0040_1030, |_, _| ret(0));
+        vec![v]
+    })
+    .run()
+    .assert_same();
 }
 
 #[test]
 fn drop_proxy() {
-    Diff::new(entry!(0x0065_d6e0, vectors::drop_proxy(Ptr)))
-        .family(&engine_typed::facegen::FACEGEN)
-        .family(&engine_core::typed::leaf::LEAVES)
-        .goes_by_address(&[
-            0x0044_abd0,
-            0x006e_6da0,
-            0x008c_71b0,
-            0x0048_3710,
-            0x0040_1030,
-        ])
-        .inputs(&[Input::Flag, Input::Of(&[0, 0xdead_beef])])
-        .setup(|e, c| {
-            let v = e.mem.alloc(24);
-            let proxy = if c.word(0) == 0 { 0 } else { e.mem.alloc(4) };
-            e.mem.set_u32(v, proxy);
-            e.register_double(0x0044_abd0, move |_, _| ret(proxy));
-            e.register_double(0x0040_1030, |_, _| ret(0));
-            vec![v]
-        })
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0065_d6e0,
+        engine_typed::facegen::unplaced_a_007::destroy_container_proxy(Ptr)
+    ))
+    .family(&engine_typed::facegen::FACEGEN)
+    .family(&engine_core::typed::leaf::LEAVES)
+    .goes_by_address(&[
+        0x0044_abd0,
+        0x006e_6da0,
+        0x008c_71b0,
+        0x0048_3710,
+        0x0040_1030,
+    ])
+    .inputs(&[Input::Flag, Input::Of(&[0, 0xdead_beef])])
+    .setup(|e, c| {
+        let v = e.mem.alloc(24);
+        let proxy = if c.word(0) == 0 { 0 } else { e.mem.alloc(4) };
+        e.mem.set_u32(v, proxy);
+        e.register_double(0x0044_abd0, move |_, _| ret(proxy));
+        e.register_double(0x0040_1030, |_, _| ret(0));
+        vec![v]
+    })
+    .run()
+    .assert_same();
 }
 
 #[test]
 fn copy_allocator() {
-    Diff::new(entry!(0x0065_de30,vectors::copy_allocator(Ptr,u32)->Ptr))
+    Diff::new(entry!(0x0065_de30, engine_typed::facegen::unplaced_a_007::allocator_copy_construct(Ptr, u32) -> Ptr))
         .family(&engine_typed::facegen::FACEGEN)
         .family(&engine_core::typed::leaf::LEAVES)
         .goes_by_address(&[
@@ -1241,7 +1396,7 @@ fn copy_allocator() {
 
 #[test]
 fn make_proxy() {
-    Diff::new(entry!(0x0065_dc90,vectors::make_proxy(Ptr,u32)->Ptr))
+    Diff::new(entry!(0x0065_dc90, engine_typed::facegen::unplaced_a_007::construct_container_proxy(Ptr, u32) -> Ptr))
         .family(&engine_typed::facegen::FACEGEN)
         .family(&engine_core::typed::leaf::LEAVES)
         .goes_by_address(&[
@@ -1266,7 +1421,7 @@ fn make_proxy() {
 
 #[test]
 fn make_vector_base() {
-    Diff::new(entry!(0x0065_d3a0,vectors::make_vector_base(Ptr,u32)->Ptr))
+    Diff::new(entry!(0x0065_d3a0, engine_typed::facegen::unplaced_a_007::construct_vector_base(Ptr, u32) -> Ptr))
         .family(&engine_typed::facegen::FACEGEN)
         .family(&engine_core::typed::leaf::LEAVES)
         .goes_by_address(&[

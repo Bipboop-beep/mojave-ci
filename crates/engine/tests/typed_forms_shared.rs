@@ -3867,14 +3867,11 @@ fn fs_00590f40_compares_messages() {
 
 mod survival_stages {
     use super::*;
-    use engine_typed::{
-        dispatch::{form_words, DISPATCH},
-        forms::FORMS,
-    };
+    use engine_typed::{dispatch::DISPATCH, forms::FORMS};
 
     #[test]
     fn empty_and_prefilled_storage() {
-        Diff::new(entry!(0x0040_24e0,form_words::zeroed_form_slots(u32)->u32))
+        Diff::new(entry!(0x0040_24e0, engine_typed::forms::unplaced_a_001::alloc_zeroed_word_array(u32) -> u32))
             .family(&DISPATCH)
             .goes_by_address(&[0x0040_1000])
             .inputs(&[Input::Of(&[0, 1, 3, 255])])
@@ -3916,7 +3913,7 @@ mod survival_stages {
     fn insert_hunger_stage() {
         Diff::new(entry!(
             0x0040_1e20,
-            fallout_shared::insert_hunger_stage(u32)
+            engine_typed::forms::unplaced_a_001::hunger_stage_insert(Ptr)
         ))
         .family_with_doubles(&FORMS)
         .goes_by_address(&[0x0040_24e0, 0x0040_1030, 0x0050_0940, 0x0096_11e0])
@@ -3955,7 +3952,7 @@ mod survival_stages {
     fn remove_hunger_stage() {
         Diff::new(entry!(
             0x0040_1f20,
-            fallout_shared::remove_hunger_stage(u32)
+            engine_typed::forms::unplaced_a_001::hunger_stage_remove(Ptr)
         ))
         .family_with_doubles(&FORMS)
         .goes_by_address(&[0x0040_24e0, 0x0040_1030, 0x0050_0940, 0x0096_11e0])
@@ -3970,18 +3967,20 @@ mod survival_stages {
     }
     #[test]
     fn hunger_at() {
-        Diff::new(entry!(0x0040_20b0,fallout_shared::hunger_at(u32)->u32))
-            .family_with_doubles(&FORMS)
-            .goes_by_address(&[0x0040_24e0, 0x0040_1030, 0x0050_0940, 0x0096_11e0])
-            .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3, 4, 5])])
-            .setup(|e, c| {
-                let items = stage_table(e, 0x011c_3198, c.word(0));
-                let index = c.word(1) as usize;
-                let _ = items;
-                vec![[0, 1, 2, 3, 4, u32::MAX][index]]
-            })
-            .run()
-            .assert_same();
+        Diff::new(
+            entry!(0x0040_20b0, engine_typed::forms::unplaced_a_001::hunger_stage_at(u32) -> u32),
+        )
+        .family_with_doubles(&FORMS)
+        .goes_by_address(&[0x0040_24e0, 0x0040_1030, 0x0050_0940, 0x0096_11e0])
+        .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3, 4, 5])])
+        .setup(|e, c| {
+            let items = stage_table(e, 0x011c_3198, c.word(0));
+            let index = c.word(1) as usize;
+            let _ = items;
+            vec![[0, 1, 2, 3, 4, u32::MAX][index]]
+        })
+        .run()
+        .assert_same();
     }
     #[test]
     fn dehydration_for_value() {
@@ -4005,7 +4004,7 @@ mod survival_stages {
 
     #[test]
     fn hunger_for_value() {
-        Diff::new(entry!(0x0040_2030,fallout_shared::hunger_for_value(u32)->u32))
+        Diff::new(entry!(0x0040_2030, engine_typed::forms::unplaced_a_001::hunger_stage_for_value(u32) -> u32))
             .family_with_doubles(&FORMS)
             .goes_by_address(&[0x0040_24e0, 0x0040_1030, 0x0050_0940, 0x0096_11e0])
             .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3, 4, 5])])
@@ -4024,54 +4023,62 @@ mod survival_stages {
     }
     #[test]
     fn insert_sleep_stage() {
-        Diff::new(entry!(0x0040_2550, fallout_shared::insert_sleep_stage(u32)))
-            .family_with_doubles(&FORMS)
-            .goes_by_address(&[0x0040_24e0, 0x0040_1030, 0x0050_0940, 0x0096_11e0])
-            .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3, 4, 5])])
-            .setup(|e, c| {
-                let items = stage_table(e, 0x011c_31b0, c.word(0));
-                let index = c.word(1) as usize;
-                let _ = items;
-                let stage = e.mem.alloc(0x20);
-                e.mem
-                    .set_u32(stage + 0x18, [901, 900, 700, 500, 100, 0][index]);
-                vec![stage]
-            })
-            .run()
-            .assert_same();
+        Diff::new(entry!(
+            0x0040_2550,
+            engine_typed::forms::unplaced_a_001::sleep_stage_insert(Ptr)
+        ))
+        .family_with_doubles(&FORMS)
+        .goes_by_address(&[0x0040_24e0, 0x0040_1030, 0x0050_0940, 0x0096_11e0])
+        .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3, 4, 5])])
+        .setup(|e, c| {
+            let items = stage_table(e, 0x011c_31b0, c.word(0));
+            let index = c.word(1) as usize;
+            let _ = items;
+            let stage = e.mem.alloc(0x20);
+            e.mem
+                .set_u32(stage + 0x18, [901, 900, 700, 500, 100, 0][index]);
+            vec![stage]
+        })
+        .run()
+        .assert_same();
     }
     #[test]
     fn remove_sleep_stage() {
-        Diff::new(entry!(0x0040_2650, fallout_shared::remove_sleep_stage(u32)))
-            .family_with_doubles(&FORMS)
-            .goes_by_address(&[0x0040_24e0, 0x0040_1030, 0x0050_0940, 0x0096_11e0])
-            .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3, 4, 5])])
-            .setup(|e, c| {
-                let items = stage_table(e, 0x011c_31b0, c.word(0));
-                let index = c.word(1) as usize;
-                vec![items.get(index).copied().unwrap_or(0x5000)]
-            })
-            .run()
-            .assert_same();
+        Diff::new(entry!(
+            0x0040_2650,
+            engine_typed::forms::unplaced_a_001::sleep_stage_remove(Ptr)
+        ))
+        .family_with_doubles(&FORMS)
+        .goes_by_address(&[0x0040_24e0, 0x0040_1030, 0x0050_0940, 0x0096_11e0])
+        .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3, 4, 5])])
+        .setup(|e, c| {
+            let items = stage_table(e, 0x011c_31b0, c.word(0));
+            let index = c.word(1) as usize;
+            vec![items.get(index).copied().unwrap_or(0x5000)]
+        })
+        .run()
+        .assert_same();
     }
     #[test]
     fn sleep_at() {
-        Diff::new(entry!(0x0040_27e0,fallout_shared::sleep_at(u32)->u32))
-            .family_with_doubles(&FORMS)
-            .goes_by_address(&[0x0040_24e0, 0x0040_1030, 0x0050_0940, 0x0096_11e0])
-            .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3, 4, 5])])
-            .setup(|e, c| {
-                let items = stage_table(e, 0x011c_31b0, c.word(0));
-                let index = c.word(1) as usize;
-                let _ = items;
-                vec![[0, 1, 2, 3, 4, u32::MAX][index]]
-            })
-            .run()
-            .assert_same();
+        Diff::new(
+            entry!(0x0040_27e0, engine_typed::forms::unplaced_a_001::sleep_stage_at(u32) -> u32),
+        )
+        .family_with_doubles(&FORMS)
+        .goes_by_address(&[0x0040_24e0, 0x0040_1030, 0x0050_0940, 0x0096_11e0])
+        .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3, 4, 5])])
+        .setup(|e, c| {
+            let items = stage_table(e, 0x011c_31b0, c.word(0));
+            let index = c.word(1) as usize;
+            let _ = items;
+            vec![[0, 1, 2, 3, 4, u32::MAX][index]]
+        })
+        .run()
+        .assert_same();
     }
     #[test]
     fn sleep_for_value() {
-        Diff::new(entry!(0x0040_2760,fallout_shared::sleep_for_value(u32)->u32))
+        Diff::new(entry!(0x0040_2760, engine_typed::forms::unplaced_a_001::sleep_stage_for_value(u32) -> u32))
             .family_with_doubles(&FORMS)
             .goes_by_address(&[0x0040_24e0, 0x0040_1030, 0x0050_0940, 0x0096_11e0])
             .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3, 4, 5])])
@@ -4102,7 +4109,7 @@ mod alchemy_flags {
     const MASKS: &[u32] = &[0, 1, 4, 0x80, 0x100, u32::MAX];
     #[test]
     fn alchemy_flag() {
-        Diff::new(entry!(0x0040_29d0,fallout_shared::alchemy_flag(u32,u32)->u32))
+        Diff::new(entry!(0x0040_29d0, engine_typed::forms::unplaced_a_001::alchemy_item_has_flag(Ptr, u32) -> u32))
             .family_with_doubles(&FORMS)
             .goes_by_address(&[0x0040_5da0])
             .inputs(&[Input::Of(FLAGS), Input::Of(MASKS)])
@@ -4115,7 +4122,7 @@ mod alchemy_flags {
     fn edit_alchemy_flags() {
         Diff::new(entry!(
             0x0040_2a20,
-            fallout_shared::edit_alchemy_flags(u32, u32, u8)
+            engine_typed::forms::unplaced_a_001::alchemy_item_set_flag(Ptr, u32, u8)
         ))
         .family_with_doubles(&FORMS)
         .goes_by_address(&[0x0040_5da0])
@@ -4127,7 +4134,7 @@ mod alchemy_flags {
     }
     #[test]
     fn uses_effect_cost() {
-        Diff::new(entry!(0x0040_29b0,fallout_shared::uses_effect_cost(u32)->u32))
+        Diff::new(entry!(0x0040_29b0, engine_typed::forms::unplaced_a_001::alchemy_item_is_auto_calc(Ptr) -> u32))
             .family_with_doubles(&FORMS)
             .goes_by_address(&[0x0040_5da0])
             .inputs(&[Input::Of(FLAGS)])
@@ -4138,18 +4145,21 @@ mod alchemy_flags {
     }
     #[test]
     fn set_effect_cost() {
-        Diff::new(entry!(0x0040_29f0,fallout_shared::set_effect_cost(u32,u8)->u32))
-            .family_with_doubles(&FORMS)
-            .goes_by_address(&[0x0040_5da0])
-            .inputs(&[Input::Of(FLAGS), Input::Of(&[0, 1, 255])])
-            .max_cases(108)
-            .setup(|e, c| vec![item(e, c.word(0)), c.word(1)])
-            .run()
-            .assert_same();
+        Diff::new(entry!(
+            0x0040_29f0,
+            engine_typed::forms::unplaced_a_001::alchemy_item_set_auto_calc(Ptr, u8)
+        ))
+        .family_with_doubles(&FORMS)
+        .goes_by_address(&[0x0040_5da0])
+        .inputs(&[Input::Of(FLAGS), Input::Of(&[0, 1, 255])])
+        .max_cases(108)
+        .setup(|e, c| vec![item(e, c.word(0)), c.word(1)])
+        .run()
+        .assert_same();
     }
     #[test]
     fn effect_list_flag_four() {
-        Diff::new(entry!(0x0040_2ae0,fallout_shared::effect_list_flag_four(u32)->u32))
+        Diff::new(entry!(0x0040_2ae0, engine_typed::forms::unplaced_a_001::alchemy_item_is_medicine(Ptr) -> u32))
             .family_with_doubles(&FORMS)
             .goes_by_address(&[0x0040_5da0])
             .inputs(&[Input::Of(FLAGS)])
@@ -4160,7 +4170,7 @@ mod alchemy_flags {
     }
     #[test]
     fn non_poison_list() {
-        Diff::new(entry!(0x0040_2a90,fallout_shared::non_poison_list(u32)->bool))
+        Diff::new(entry!(0x0040_2a90, engine_typed::forms::unplaced_a_001::alchemy_item_is_food(Ptr) -> bool))
             .family_with_doubles(&FORMS)
             .goes_by_address(&[0x0040_5da0])
             .inputs(&[Input::Of(FLAGS), Input::Flag])
@@ -4213,7 +4223,7 @@ mod stage_components {
     fn copy_hunger_stage() {
         Diff::new(entry!(
             0x0040_1bf0,
-            fallout_shared::copy_hunger_stage(u32, u32)
+            engine_typed::forms::unplaced_a_001::hunger_stage_copy(Ptr, Ptr)
         ))
         .family(&leaf::LEAVES)
         .goes_by_address(&[
@@ -4233,7 +4243,7 @@ mod stage_components {
     fn copy_sleep_stage() {
         Diff::new(entry!(
             0x0040_22b0,
-            fallout_shared::copy_sleep_stage(u32, u32)
+            engine_typed::forms::unplaced_a_001::sleep_stage_copy(Ptr, Ptr)
         ))
         .family(&leaf::LEAVES)
         .goes_by_address(&[
@@ -4251,7 +4261,7 @@ mod stage_components {
     }
     #[test]
     fn compare_hunger_stage() {
-        Diff::new(entry!(0x0040_1c50,fallout_shared::compare_hunger_stage(u32,u32)->bool))
+        Diff::new(entry!(0x0040_1c50, engine_typed::forms::unplaced_a_001::hunger_stage_compare(Ptr, Ptr) -> bool))
             .family(&leaf::LEAVES)
             .goes_by_address(&[
                 0x0048_51b0,
@@ -4268,7 +4278,7 @@ mod stage_components {
     }
     #[test]
     fn compare_sleep_stage() {
-        Diff::new(entry!(0x0040_2310,fallout_shared::compare_sleep_stage(u32,u32)->bool))
+        Diff::new(entry!(0x0040_2310, engine_typed::forms::unplaced_a_001::sleep_stage_compare(Ptr, Ptr) -> bool))
             .family(&leaf::LEAVES)
             .goes_by_address(&[
                 0x0048_51b0,
@@ -4285,29 +4295,35 @@ mod stage_components {
     }
     #[test]
     fn clear_hunger_stage() {
-        Diff::new(entry!(0x0040_1b40, fallout_shared::clear_hunger_stage(u32)))
-            .family(&leaf::LEAVES)
-            .goes_by_address(&[0x0040_1f20])
-            .inputs(&[Input::Word])
-            .setup(|e, c| {
-                e.register(0x0040_1f20, |_, _| ret(0));
-                vec![c.word(0)]
-            })
-            .run()
-            .assert_same();
+        Diff::new(entry!(
+            0x0040_1b40,
+            engine_typed::forms::unplaced_a_001::hunger_stage_clear_data(Ptr)
+        ))
+        .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_1f20])
+        .inputs(&[Input::Word])
+        .setup(|e, c| {
+            e.register(0x0040_1f20, |_, _| ret(0));
+            vec![c.word(0)]
+        })
+        .run()
+        .assert_same();
     }
     #[test]
     fn clear_sleep_stage() {
-        Diff::new(entry!(0x0040_2200, fallout_shared::clear_sleep_stage(u32)))
-            .family(&leaf::LEAVES)
-            .goes_by_address(&[0x0040_2650])
-            .inputs(&[Input::Word])
-            .setup(|e, c| {
-                e.register(0x0040_2650, |_, _| ret(0));
-                vec![c.word(0)]
-            })
-            .run()
-            .assert_same();
+        Diff::new(entry!(
+            0x0040_2200,
+            engine_typed::forms::unplaced_a_001::sleep_stage_clear_data(Ptr)
+        ))
+        .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_2650])
+        .inputs(&[Input::Word])
+        .setup(|e, c| {
+            e.register(0x0040_2650, |_, _| ret(0));
+            vec![c.word(0)]
+        })
+        .run()
+        .assert_same();
     }
 }
 fn load_stage_fixture(e: &mut Engine, kind: u32, mode: u32) -> Vec<u32> {
@@ -4371,23 +4387,26 @@ fn init_stage_fixture(e: &mut Engine, insert: u32, scenario: u32) -> Vec<u32> {
 }
 #[test]
 fn init_hunger_stage() {
-    Diff::new(entry!(0x0040_1b60, fallout_shared::init_hunger_stage(u32)))
-        .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_13e0,
-            0x0044_1110,
-            0x0048_39c0,
-            0x0048_4ab0,
-            0x0048_4e60,
-            0x0048_5d50,
-            0x0050_f9a0,
-            0x00ec_43fb,
-            0x0040_1e20,
-        ])
-        .inputs(&[Input::Of(&[0, 1, 2])])
-        .setup(|e, c| init_stage_fixture(e, 0x0040_1e20, c.word(0)))
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0040_1b60,
+        engine_typed::forms::unplaced_a_001::hunger_stage_init_item(Ptr)
+    ))
+    .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_13e0,
+        0x0044_1110,
+        0x0048_39c0,
+        0x0048_4ab0,
+        0x0048_4e60,
+        0x0048_5d50,
+        0x0050_f9a0,
+        0x00ec_43fb,
+        0x0040_1e20,
+    ])
+    .inputs(&[Input::Of(&[0, 1, 2])])
+    .setup(|e, c| init_stage_fixture(e, 0x0040_1e20, c.word(0)))
+    .run()
+    .assert_same();
 }
 #[test]
 fn load_dehydration_stage() {
@@ -4414,7 +4433,7 @@ fn load_dehydration_stage() {
 
 #[test]
 fn load_hunger_stage() {
-    Diff::new(entry!(0x0040_1cd0,fallout_shared::load_hunger_stage(u32,u32)->bool))
+    Diff::new(entry!(0x0040_1cd0, engine_typed::forms::unplaced_a_001::hunger_stage_load(Ptr, Ptr) -> bool))
         .family(&leaf::LEAVES)
         .goes_by_address(&[
             0x0048_4ab0,
@@ -4436,27 +4455,30 @@ fn load_hunger_stage() {
 }
 #[test]
 fn init_sleep_stage() {
-    Diff::new(entry!(0x0040_2220, fallout_shared::init_sleep_stage(u32)))
-        .family(&leaf::LEAVES)
-        .goes_by_address(&[
-            0x0040_13e0,
-            0x0044_1110,
-            0x0048_39c0,
-            0x0048_4ab0,
-            0x0048_4e60,
-            0x0048_5d50,
-            0x0050_f9a0,
-            0x00ec_43fb,
-            0x0040_2550,
-        ])
-        .inputs(&[Input::Of(&[0, 1, 2])])
-        .setup(|e, c| init_stage_fixture(e, 0x0040_2550, c.word(0)))
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0040_2220,
+        engine_typed::forms::unplaced_a_001::sleep_stage_init_item(Ptr)
+    ))
+    .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_13e0,
+        0x0044_1110,
+        0x0048_39c0,
+        0x0048_4ab0,
+        0x0048_4e60,
+        0x0048_5d50,
+        0x0050_f9a0,
+        0x00ec_43fb,
+        0x0040_2550,
+    ])
+    .inputs(&[Input::Of(&[0, 1, 2])])
+    .setup(|e, c| init_stage_fixture(e, 0x0040_2550, c.word(0)))
+    .run()
+    .assert_same();
 }
 #[test]
 fn load_sleep_stage() {
-    Diff::new(entry!(0x0040_2390,fallout_shared::load_sleep_stage(u32,u32)->bool))
+    Diff::new(entry!(0x0040_2390, engine_typed::forms::unplaced_a_001::sleep_stage_load(Ptr, Ptr) -> bool))
         .family(&leaf::LEAVES)
         .goes_by_address(&[
             0x0048_4ab0,
@@ -4493,7 +4515,7 @@ mod stage_lifetime {
     }
     #[test]
     fn init_threshold_pair() {
-        Diff::new(entry!(0x0040_19f0,fallout_shared::init_threshold_pair(u32)->u32))
+        Diff::new(entry!(0x0040_19f0, engine_typed::forms::unplaced_a_001::stage_data_construct(Ptr) -> Ptr))
             .family(&leaf::LEAVES)
             .goes_by_address(&[0x0084_3170])
             .setup(|e, _| vec![dirty_stage(e) + 0x18])
@@ -4502,12 +4524,15 @@ mod stage_lifetime {
     }
     #[test]
     fn reset_threshold() {
-        Diff::new(entry!(0x0040_1b20, fallout_shared::reset_threshold(u32)))
-            .family(&leaf::LEAVES)
-            .goes_by_address(&[0x0084_3170, 0x0050_0940])
-            .setup(|e, _| vec![dirty_stage(e)])
-            .run()
-            .assert_same();
+        Diff::new(entry!(
+            0x0040_1b20,
+            engine_typed::forms::unplaced_a_001::stage_initialize_data(Ptr)
+        ))
+        .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0084_3170, 0x0050_0940])
+        .setup(|e, _| vec![dirty_stage(e)])
+        .run()
+        .assert_same();
     }
     fn fresh(e: &mut Engine) -> Vec<u32> {
         let obj = dirty_stage(e);
@@ -4528,7 +4553,7 @@ mod stage_lifetime {
     }
     #[test]
     fn new_hunger_stage() {
-        Diff::new(entry!(0x0040_1a10,fallout_shared::new_hunger_stage(u32)->u32))
+        Diff::new(entry!(0x0040_1a10, engine_typed::forms::unplaced_a_001::hunger_stage_construct(Ptr) -> Ptr))
             .family(&leaf::LEAVES)
             .goes_by_address(&[0x0048_3370, 0x0040_19f0, 0x0040_1b20])
             .setup(|e, _| fresh(e))
@@ -4539,7 +4564,7 @@ mod stage_lifetime {
     fn destroy_hunger_stage() {
         Diff::new(entry!(
             0x0040_1ac0,
-            fallout_shared::destroy_hunger_stage(u32)
+            engine_typed::forms::unplaced_a_001::hunger_stage_destruct(Ptr)
         ))
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_1b40, 0x0048_3630])
@@ -4553,7 +4578,7 @@ mod stage_lifetime {
     }
     #[test]
     fn delete_hunger_stage() {
-        Diff::new(entry!(0x0040_1a90,fallout_shared::delete_hunger_stage(u32,u32)->u32))
+        Diff::new(entry!(0x0040_1a90, engine_typed::forms::unplaced_a_001::hunger_stage_deleting_destructor(Ptr, u32) -> Ptr))
             .family(&leaf::LEAVES)
             .goes_by_address(&[0x0040_1ac0, 0x0040_1030])
             .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -4567,7 +4592,7 @@ mod stage_lifetime {
     }
     #[test]
     fn new_sleep_stage() {
-        Diff::new(entry!(0x0040_20f0,fallout_shared::new_sleep_stage(u32)->u32))
+        Diff::new(entry!(0x0040_20f0, engine_typed::forms::unplaced_a_001::sleep_stage_construct(Ptr) -> Ptr))
             .family(&leaf::LEAVES)
             .goes_by_address(&[0x0048_3370, 0x0040_19f0, 0x0040_1b20])
             .setup(|e, _| fresh(e))
@@ -4578,7 +4603,7 @@ mod stage_lifetime {
     fn destroy_sleep_stage() {
         Diff::new(entry!(
             0x0040_21a0,
-            fallout_shared::destroy_sleep_stage(u32)
+            engine_typed::forms::unplaced_a_001::sleep_stage_destruct(Ptr)
         ))
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_2200, 0x0048_3630])
@@ -4592,7 +4617,7 @@ mod stage_lifetime {
     }
     #[test]
     fn delete_sleep_stage() {
-        Diff::new(entry!(0x0040_2170,fallout_shared::delete_sleep_stage(u32,u32)->u32))
+        Diff::new(entry!(0x0040_2170, engine_typed::forms::unplaced_a_001::sleep_stage_deleting_destructor(Ptr, u32) -> Ptr))
             .family(&leaf::LEAVES)
             .goes_by_address(&[0x0040_21a0, 0x0040_1030])
             .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -4620,7 +4645,7 @@ fn build_alchemy_components() {
         0x0047_b4f0,
         0x0040_2ea0,
     ];
-    Diff::new(entry!(0x0040_2820,fallout_shared::construct_alchemy(u32)->u32))
+    Diff::new(entry!(0x0040_2820, engine_typed::forms::unplaced_a_001::alchemy_item_construct(Ptr) -> Ptr))
         .family(&leaf::LEAVES)
         .goes_by_address(CALLS)
         .setup(|e, _| {

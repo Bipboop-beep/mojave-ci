@@ -1727,55 +1727,59 @@ fn facegen_vectors_resizes() {
 
 #[test]
 fn assign_delta_record() {
-    Diff::new(entry!(0x0065_eb60,vectors::assign_delta_record(Ptr, Ptr) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
-        .vectors()
-        .inputs(&[
-            Input::Of(&[0, 1, 3]),
-            Input::Of(&[0, 1, 2, 3, 5]),
-            Input::Flag,
-        ])
-        .setup(|e, c| {
-            world(e);
-            let dst = morph(e, c.word(0));
-            let src = if c.word(2) == 0 {
-                morph(e, c.word(1))
-            } else {
-                dst
-            };
-            vec![dst, src]
-        })
-        .run()
-        .assert_same();
+    Diff::new(
+        entry!(0x0065_eb60, engine_typed::facegen::unplaced_a_008::assign_1c(Ptr, Ptr) -> Ptr),
+    )
+    .goes_by_address(BATCH_NATIVES)
+    .vectors()
+    .inputs(&[
+        Input::Of(&[0, 1, 3]),
+        Input::Of(&[0, 1, 2, 3, 5]),
+        Input::Flag,
+    ])
+    .setup(|e, c| {
+        world(e);
+        let dst = morph(e, c.word(0));
+        let src = if c.word(2) == 0 {
+            morph(e, c.word(1))
+        } else {
+            dst
+        };
+        vec![dst, src]
+    })
+    .run()
+    .assert_same();
 }
 
 #[test]
 fn assign_texture_record() {
-    Diff::new(entry!(0x0065_eb90,vectors::assign_texture_record(Ptr, Ptr) -> Ptr))
-        .goes_by_address(BATCH_NATIVES)
-        .vectors()
-        .inputs(&[
-            Input::Of(&[0, 1, 3]),
-            Input::Of(&[0, 1, 2, 3, 5]),
-            Input::Flag,
-        ])
-        .setup(|e, c| {
-            world(e);
-            let dst = texture_morph(e, c.word(0));
-            let src = if c.word(2) == 0 {
-                texture_morph(e, c.word(1))
-            } else {
-                dst
-            };
-            vec![dst, src]
-        })
-        .run()
-        .assert_same();
+    Diff::new(
+        entry!(0x0065_eb90, engine_typed::facegen::unplaced_a_008::assign_58(Ptr, Ptr) -> Ptr),
+    )
+    .goes_by_address(BATCH_NATIVES)
+    .vectors()
+    .inputs(&[
+        Input::Of(&[0, 1, 3]),
+        Input::Of(&[0, 1, 2, 3, 5]),
+        Input::Flag,
+    ])
+    .setup(|e, c| {
+        world(e);
+        let dst = texture_morph(e, c.word(0));
+        let src = if c.word(2) == 0 {
+            texture_morph(e, c.word(1))
+        } else {
+            dst
+        };
+        vec![dst, src]
+    })
+    .run()
+    .assert_same();
 }
 
 #[test]
 fn assign_deltas() {
-    Diff::new(entry!(0x0065_eed0,vectors::assign_deltas(Ptr, Ptr) -> Ptr))
+    Diff::new(entry!(0x0065_eed0, engine_typed::facegen::unplaced_a_008::assign_vector_six(Ptr, Ptr) -> Ptr))
         .goes_by_address(BATCH_NATIVES)
         .vectors()
         .inputs(&[
@@ -1799,7 +1803,7 @@ fn assign_deltas() {
 
 #[test]
 fn assign_plane() {
-    Diff::new(entry!(0x0065_f0c0,vectors::assign_plane(Ptr, Ptr) -> Ptr))
+    Diff::new(entry!(0x0065_f0c0, engine_typed::facegen::unplaced_a_008::assign_vector_bytes(Ptr, Ptr) -> Ptr))
         .goes_by_address(BATCH_NATIVES)
         .vectors()
         .inputs(&[
@@ -1823,7 +1827,7 @@ fn assign_plane() {
 
 #[test]
 fn erase_egm() {
-    Diff::new(entry!(0x0065_d740,vectors::erase_egm(Ptr,Ptr,u32,u32,u32,u32)->Ptr))
+    Diff::new(entry!(0x0065_d740, engine_typed::facegen::unplaced_a_007::erase_1c(Ptr, Ptr, u32, u32, u32, u32) -> Ptr))
         .goes_by_address(BATCH_NATIVES)
         .vectors()
         .ignore_calls(&TIDY_DESTROY)
@@ -1842,7 +1846,7 @@ fn erase_egm() {
 
 #[test]
 fn copy_egm() {
-    Diff::new(entry!(0x0065_e1f0,vectors::copy_egm(u32,u32,u32)->u32))
+    Diff::new(entry!(0x0065_e1f0, engine_typed::facegen::unplaced_a_008::copy_1c_checked(u32, u32, u32) -> u32))
         .goes_by_address(BATCH_NATIVES)
         .vectors()
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -1860,7 +1864,7 @@ fn copy_egm() {
 
 #[test]
 fn copy_egm_range() {
-    Diff::new(entry!(0x0065_e760,vectors::copy_egm_range(u32,u32,u32,u32,u32,u32)->u32))
+    Diff::new(entry!(0x0065_e760, engine_typed::facegen::unplaced_a_008::copy_1c(u32, u32, u32, u32, u32, u32) -> u32))
         .goes_by_address(BATCH_NATIVES)
         .vectors()
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -1885,7 +1889,7 @@ fn copy_egm_range() {
 
 #[test]
 fn copy_egm_records() {
-    Diff::new(entry!(0x0065_ea80,vectors::copy_egm_records(u32,u32,u32,u32,u32,u32)->u32))
+    Diff::new(entry!(0x0065_ea80, engine_typed::facegen::unplaced_a_008::copy_each_1c(u32, u32, u32, u32, u32, u32) -> u32))
         .goes_by_address(BATCH_NATIVES)
         .vectors()
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -1910,7 +1914,7 @@ fn copy_egm_records() {
 
 #[test]
 fn erase_egt() {
-    Diff::new(entry!(0x0065_d8e0,vectors::erase_egt(Ptr,Ptr,u32,u32,u32,u32)->Ptr))
+    Diff::new(entry!(0x0065_d8e0, engine_typed::facegen::unplaced_a_007::erase_58(Ptr, Ptr, u32, u32, u32, u32) -> Ptr))
         .goes_by_address(BATCH_NATIVES)
         .vectors()
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -1928,7 +1932,7 @@ fn erase_egt() {
 
 #[test]
 fn copy_egt() {
-    Diff::new(entry!(0x0065_e260,vectors::copy_egt(u32,u32,u32)->u32))
+    Diff::new(entry!(0x0065_e260, engine_typed::facegen::unplaced_a_008::copy_58_checked(u32, u32, u32) -> u32))
         .goes_by_address(BATCH_NATIVES)
         .vectors()
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -1946,7 +1950,7 @@ fn copy_egt() {
 
 #[test]
 fn copy_egt_range() {
-    Diff::new(entry!(0x0065_e7c0,vectors::copy_egt_range(u32,u32,u32,u32,u32,u32)->u32))
+    Diff::new(entry!(0x0065_e7c0, engine_typed::facegen::unplaced_a_008::copy_58(u32, u32, u32, u32, u32, u32) -> u32))
         .goes_by_address(BATCH_NATIVES)
         .vectors()
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -1971,7 +1975,7 @@ fn copy_egt_range() {
 
 #[test]
 fn copy_egt_records() {
-    Diff::new(entry!(0x0065_eac0,vectors::copy_egt_records(u32,u32,u32,u32,u32,u32)->u32))
+    Diff::new(entry!(0x0065_eac0, engine_typed::facegen::unplaced_a_008::copy_each_58(u32, u32, u32, u32, u32, u32) -> u32))
         .goes_by_address(BATCH_NATIVES)
         .vectors()
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
