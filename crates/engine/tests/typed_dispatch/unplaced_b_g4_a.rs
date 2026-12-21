@@ -444,7 +444,7 @@ fn control_file_and_string_ranges() {
 
     Diff::new(entry!(0x00ad_61e0, g4a::fn_00ad61e0(u32, u32) -> u32))
         .g4a()
-        .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, c| {
             e.map(0x0101_7000, 0x1000);
             e.mem.set_u32(0x0101_73f0, 0xffff_ffff);
@@ -453,21 +453,38 @@ fn control_file_and_string_ranges() {
                 ret(a[0])
             });
             e.register(0x0044_a730, |_, _| Ret::default());
-            e.register(0x00ac_ac40, |_, _| Ret::default());
-            e.register(0x00ad_68c0, |_, a| {
+            e.register(0x00ac_ac40, |e, a| {
+                let first = e.mem.u32(a[0] + 0xc);
+                e.mem.set_u32(a[0] + 0x10, first);
+                Ret::default()
+            });
+            let case = c.word(0);
+            e.register_double(0x00ad_68c0, move |_, a| {
+                assert!(case < 6);
                 let n = (a[1].wrapping_sub(a[0]) as i32 / 0x1c) as u32;
                 ret(a[2].wrapping_add(n * 0x1c))
             });
-            e.register(0x0040_1030, |_, _| Ret::default());
-            e.register(0x00ac_ed20, |e, a| {
+            let dst = alloc_sentinel(e, 0x20);
+            let src = alloc_sentinel(e, 0x20);
+            e.register_double(0x0040_1030, move |e, _| {
+                assert!(matches!(case, 4 | 6));
+                // The allocation count must reflect the range after free.
+                let first = e.mem.u32(src + 0xc);
+                e.mem.set_u32(src + 0x10, first + 2 * 0x1c);
+                Ret::default()
+            });
+            let failed = c.word(0) >= 6;
+            e.register_double(0x00ac_ed20, move |e, a| {
+                assert_eq!(a[1], if matches!(case, 4 | 6) { 2 } else { 3 });
+                if failed {
+                    return ret(0x100);
+                }
                 let buf = e.mem.alloc(a[1].max(1) * 0x1c);
                 e.mem.set_u32(a[0] + 0xc, buf);
                 e.mem.set_u32(a[0] + 0x10, buf);
                 e.mem.set_u32(a[0] + 0x14, buf + a[1] * 0x1c);
                 ret(1)
             });
-            let dst = alloc_sentinel(e, 0x20);
-            let src = alloc_sentinel(e, 0x20);
             let d_buf = alloc_sentinel(e, 0x1c * 4);
             let s_buf = alloc_sentinel(e, 0x1c * 4);
             match c.word(0) {
@@ -503,6 +520,11 @@ fn control_file_and_string_ranges() {
                     e.mem.set_u32(src + 0xc, s_buf);
                     e.mem.set_u32(src + 0x10, s_buf + 0x1c * 3);
                     e.mem.set_u32(src + 0x14, s_buf + 0x1c * 3);
+                }
+            }
+            if matches!(case, 5 | 7) {
+                for off in [0xc, 0x10, 0x14] {
+                    e.mem.set_u32(dst + off, 0);
                 }
             }
             vec![dst, src]
