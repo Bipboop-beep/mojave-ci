@@ -5,9 +5,6 @@ use engine_core::prelude::*;
 use engine_core::sse::{self, Xmm};
 
 // Non-native Havok SDK callees.
-const COMPILER_CTOR: u32 = 0x00dd_4bf0;
-const COMPILER_SIZE: u32 = 0x00dd_4b80;
-const COMPILER_COMPILE: u32 = 0x00dd_4cb0;
 
 // Win32 import slots.
 const CREATE_THREAD: u32 = 0x00fd_f124;
@@ -170,7 +167,11 @@ pub fn compile_mopp_with_mediator(
         let output = frame.wrapping_add(0x4c);
         let buffer_slot = frame.wrapping_add(0x18);
         let service_local = frame.wrapping_add(0x48);
-        e.call(COMPILER_CTOR, &args![compiler, 0u32]);
+        typed_call!(
+            super::FAMILY,
+            0x00dd_4bf0,
+            super::object_dispatch_helpers::support_98_the_constructor_initializes_both_sub_records_and_sets_the_defaults_sdk::the_constructor_initializes_both_sub_records_and_sets_the_defaults(e, compiler, 0)
+        );
         typed_call!(
             super::FAMILY,
             0x00dd_5150,
@@ -257,7 +258,11 @@ pub fn compile_mopp_with_mediator(
             0x00dd_4b10,
             super::data_containers::initialize_count_4(e, compiler, block)
         );
-        let size = e.call(COMPILER_SIZE, &args![compiler, mediator]).u32();
+        let size = typed_call!(
+            super::FAMILY,
+            0x00dd_4b80,
+            super::object_dispatch_helpers::support_98_the_size_uses_the_object_count_and_the_fixed_capacity_flag_sdk::the_size_uses_the_object_count_and_the_fixed_capacity_flag(e, compiler, mediator.addr())
+        );
         let router = memory_router(e);
         let heap = e.mem.u32(router.wrapping_add(0xc));
         let buffer = e.vcall(heap, 0x4, &args![size]).u32();
@@ -283,9 +288,18 @@ pub fn compile_mopp_with_mediator(
         let service = e.global::<u32>(KEYED_SERVICE);
         e.vcall(service, 0x10, &args![SERVICE_KEY, service & 0xffff_ff00]);
         let buffer = e.mem.u32(buffer_slot);
-        let code = e
-            .call(COMPILER_COMPILE, &args![compiler, mediator, buffer, size])
-            .u32();
+        let code = typed_call!(
+            super::FAMILY,
+            0x00dd_4cb0,
+            super::mopp_compilation::hkpmoppcompiler_link::hkp_mopp_compiler_compile(
+                e,
+                Ptr::new(compiler),
+                mediator,
+                buffer,
+                size
+            )
+        )
+        .addr();
         let service = e.global::<u32>(KEYED_SERVICE);
         let local = e.mem.u32(service_local);
         e.vcall(service, 0x10, &args![SERVICE_KEY, local]);

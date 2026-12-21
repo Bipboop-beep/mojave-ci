@@ -198,7 +198,8 @@ fn unplaced_b_g5_mopp_compiler_and_settings() {
         0x00d5_4a40,
         u::compile_mopp_with_mediator(Ptr, u32, Ptr, Ptr) -> u32
     ))
-    .family(&havok::HAVOK)
+    // 00dd4cb0 has a Diff of its own (typed_havok_mopp_compilation).
+    .family_with_doubles(&havok::HAVOK)
     .family(&crt::CRT)
     .family(&dispatch::DISPATCH)
     .control_words(ROUNDING_BY_THREAD)
@@ -214,13 +215,9 @@ fn unplaced_b_g5_mopp_compiler_and_settings() {
             e.mem.set_u32(a[1], 0x55aa_1234);
             ret(0)
         });
-        // Non-native compiler calls
-        e.register(0x00dd_4bf0, |e, a| {
-            e.mem.write(a[0], &[0; 0x40]);
-            ret(a[0])
-        });
-        e.register(0x00dd_4b80, |_, _| ret(0x40));
-        e.register(0x00dd_4cb0, |e, a| {
+        // The mediator's primitive count, which the compiler's size comes from.
+        e.register(0x00ff_6028, |_, _| ret(3));
+        e.register_double(0x00dd_4cb0, |e, a| {
             let out_chunks = e.mem.u32(a[0] + 4);
             if out_chunks != 0 {
                 let items = e.mem.alloc(16);
@@ -244,7 +241,7 @@ fn unplaced_b_g5_mopp_compiler_and_settings() {
         e.mem.set_u8(settings + 0x1d, u8::from(mode & 2 != 0));
         e.mem.set_u8(settings + 0x1e, u8::from(mode == 2));
         e.mem.set_u8(settings + 0x1f, u8::from(mode != 0));
-        let med = e.mem.alloc(0x20);
+        let med = make_obj_vt(e, &[(0x10, 0x00ff_6028)]);
         let copy_to = if mode >= 2 {
             let arr = e.mem.alloc(0x10);
             e.mem.set_u32(arr, 0);
@@ -264,7 +261,9 @@ fn unplaced_b_g5_mopp_compiler_and_settings() {
         0x00d5_4cd0,
         u::build_mopp_code(Ptr, Ptr, Ptr) -> u32
     ))
-    .family(&havok::HAVOK)
+    // The compiler's three functions have Diffs of their own (typed_havok_mopp_compilation,
+    // typed_havok_object_dispatch_helpers).
+    .family_with_doubles(&havok::HAVOK)
     .family(&crt::CRT)
     .family(&dispatch::DISPATCH)
     .control_words(ROUNDING_BY_THREAD)
@@ -280,12 +279,12 @@ fn unplaced_b_g5_mopp_compiler_and_settings() {
             ret(0)
         });
         e.register(0x00ff_6028, |_, _| ret(3));
-        e.register(0x00dd_4bf0, |e, a| {
+        e.register_double(0x00dd_4bf0, |e, a| {
             e.mem.write(a[0], &[0; 0x40]);
             ret(a[0])
         });
-        e.register(0x00dd_4b80, |_, _| ret(0x40));
-        e.register(0x00dd_4cb0, |e, _| {
+        e.register_double(0x00dd_4b80, |_, _| ret(0x40));
+        e.register_double(0x00dd_4cb0, |e, _| {
             let code = e.mem.alloc(0x40);
             e.mem.write(code, &[0x6b; 0x40]);
             ret(code)

@@ -19,7 +19,6 @@ const USER_NAME_BUF: u32 = 0x011c_5fa0;
 const FMT_PERCENT_S: u32 = 0x0101_9f08;
 const FMT_COMPUTER_NAME: u32 = 0x0101_ffa8;
 const COMPONENT_SCALE_ADDR: u32 = 0x011c_6294;
-const MOTION_GET_MASS: u32 = 0x00c8_6430;
 const DEFAULT_F30: u32 = 0x0101_6248;
 const DEFAULT_F34: u32 = 0x0101_7870;
 const DEFAULT_F38: u32 = 0x0101_b2d0;
@@ -313,16 +312,15 @@ fn motion_get_mass() {
     Diff::new(entry!(0x004b_4ea0, u4::motion_get_mass(Ptr) -> Ret))
         .family(&SCENE)
         .family(&dispatch::DISPATCH)
+        .family(&engine_typed::havok::HAVOK)
         .control_words(ROUNDING_BY_THREAD)
-        .setup(|e, _| {
+        // No inverse mass, one whose reciprocal is inexact, and one that is not a number.
+        .inputs(&[Input::Of(&[0, 0x3e99_999a, 0xc12b_3333, 0x7fa1_2345])])
+        .setup(|e, case| {
             let body = patterned(e, 0x100);
-            let motion = patterned(e, 0x40);
+            let motion = patterned(e, 0x100);
+            e.mem.set_u32(motion + 0xcc, case.word(0));
             e.mem.set_u32(body + 0xe0, motion);
-            e.register(MOTION_GET_MASS, |_, a| Ret {
-                eax: a[0] ^ 0x55,
-                edx: 0,
-                st0: 13.375,
-            });
             vec![body]
         })
         .run()

@@ -24,7 +24,6 @@ const USER_NAME_BUF: u32 = 0x011c_5fa0;
 const FMT_PERCENT_S: u32 = 0x0101_9f08;
 const FMT_COMPUTER_NAME: u32 = 0x0101_ffa8;
 const COMPONENT_SCALE_ADDR: u32 = 0x011c_6294;
-const MOTION_GET_MASS: u32 = 0x00c8_6430;
 const DEFAULT_F30: u32 = 0x0101_6248;
 const DEFAULT_F34: u32 = 0x0101_7870;
 const DEFAULT_F38: u32 = 0x0101_b2d0;
@@ -236,7 +235,12 @@ pub fn motion_get_mass(e: &mut Engine, this: Ptr) -> Ret {
         0x009d_9f40,
         crate::dispatch::scene::part_e0(e, this)
     );
-    e.call(MOTION_GET_MASS, &args![part])
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_6430,
+        crate::havok::mopp_compilation::hkpmotion_sdk::hkp_motion_get_mass(e, part);
+        registers part
+    )
 }
 
 // Typed from 004b4ec0

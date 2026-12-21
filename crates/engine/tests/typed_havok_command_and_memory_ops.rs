@@ -2560,7 +2560,7 @@ mod hkcpujobthreadpool_query {
 
     #[test]
     fn add_thread_sets_up_the_next_record_and_raises_the_count() {
-        Diff::new(entry!(0x00d2_d240, hkcpujobthreadpool_query::add_thread_sets_up_the_next_record_and_raises_the_count(Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d2_d240, hkcpujobthreadpool_query::add_thread_sets_up_the_next_record_and_raises_the_count(Ptr) -> u32)).goes_by_address(&[0x00d8_7940]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
         let (processors, _ideal) = [(3u32, 0u32), (2, 1)][0];
 
@@ -3091,7 +3091,7 @@ mod hkcpujobthreadpool_service {
 
     #[test]
     fn construct_starts_the_threads_with_ideal_processors_from_the_thread_number() {
-        Diff::new(entry!(0x00d2_d110, hkcpujobthreadpool_service::construct_starts_the_threads_with_ideal_processors_from_the_thread_number(Ptr, Ptr) -> Ptr)).goes_by_address(&[0x00d2_cda0,0x00d2_cd80,0x00c9_0410]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d2_d110, hkcpujobthreadpool_service::construct_starts_the_threads_with_ideal_processors_from_the_thread_number(Ptr, Ptr) -> Ptr)).goes_by_address(&[0x00d2_cda0,0x00d2_cd80,0x00c9_0410,0x00d8_7940]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0126_8000, 0x1000);

@@ -81,7 +81,8 @@ mod support_91_releasing_marks_clears_the_owner_at_zero_1_forward {
 
     const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
 
-    const THREAD_TOKEN: u32 = 0x00d8_7a40;
+    /// `GetCurrentThreadId`, which `00d87a40` calls.
+    const CURRENT_THREAD_ID: u32 = 0x00fd_f1d0;
 
     const SECTION: u32 = 0x0222_2000;
 
@@ -111,7 +112,7 @@ mod support_91_releasing_marks_clears_the_owner_at_zero_1_forward {
             sink.borrow_mut().push(("leave", a[0]));
             Ret::default()
         });
-        e.register_double(THREAD_TOKEN, |_, _| Ret {
+        e.register_double(CURRENT_THREAD_ID, |_, _| Ret {
             eax: 0x77,
             ..Ret::default()
         });
@@ -142,7 +143,7 @@ args![marker].to_vec()
             sink.borrow_mut().push(("leave", a[0]));
             Ret::default()
         });
-        e.register_double(THREAD_TOKEN, |_, _| Ret {
+        e.register_double(CURRENT_THREAD_ID, |_, _| Ret {
             eax: 0x77,
             ..Ret::default()
         });

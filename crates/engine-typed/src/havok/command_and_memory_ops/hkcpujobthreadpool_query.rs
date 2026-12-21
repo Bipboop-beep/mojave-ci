@@ -6,17 +6,18 @@ const THREAD_COUNT: u32 = 0x130;
 pub(in crate::havok) fn create_thread(e: &mut Engine, this: u32, record: u32) -> u32 {
     let extra = e.mem.u32(this + 0x140);
     let stack_size = e.mem.u32(this + 0x144);
-    e.call(
-        THREAD_CREATE,
-        &args![
-            record + 8,
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d8_7940,
+        crate::havok::unplaced_b_g5::start_worker_thread(
+            e,
+            Ptr::new(record + 8),
             WORKER_THREAD_FUNCTION,
             record,
-            extra,
+            Ptr::new(extra),
             stack_size
-        ],
+        )
     )
-    .u32()
 }
 
 pub(in crate::havok) fn processor_count(e: &mut Engine) -> i32 {
@@ -29,8 +30,6 @@ pub(in crate::havok) fn processor_count(e: &mut Engine) -> i32 {
 use crate::havok::command_and_memory_ops::hkcpujobthreadpool_dispatch::record;
 
 const API_GET_SYSTEM_INFO: u32 = 0x00fd_f0f8;
-
-const THREAD_CREATE: u32 = 0x00d8_7940;
 
 const WORKER_THREAD_FUNCTION: u32 = 0x00d2_cfb0;
 
