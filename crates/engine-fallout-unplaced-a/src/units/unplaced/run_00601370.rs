@@ -80,7 +80,7 @@ pub fn fn_006013c0(e: &mut Engine, this: Ptr) {
             e.call(REMOVE_00905330, &args![OBJECT_011CB764, form]);
         });
     }
-    fn_006013a0(e, Ptr::new(base + 0x1fc));
+    e.call(0x0060_13a0, &args![base + 0x1fc]);
     e.call(LIST_DESTROY_0046FFB0, &args![base + 0x1dc]);
     e.call(RELEASE_0045CEC0, &args![base + 0x1cc]);
     e.call(RELEASE_0045CEC0, &args![base + 0x1c8]);
@@ -103,7 +103,7 @@ pub fn fn_006013a0(e: &mut Engine, this: Ptr) {
 /// referenced from the `TESNPC` vtable at `0104a304`): [`fn_006013c0`], then
 /// with flag bit 0 the memory is freed (`00401030`). Returns `this`.
 pub fn fn_00601370(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_006013c0(e, this);
+    e.call(0x0060_13c0, &args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -180,6 +180,7 @@ mod tests {
                 .collect::<Vec<_>>(),
             vec![
                 (CLEAN_UP_00601750, vec![this]),
+                (0x0060_13a0, vec![this + 0x1fc]),
                 (FACE_GEN_UNDO_ARRAY_DESTROY, vec![this + 0x1fc]),
                 (LIST_DESTROY_0046FFB0, vec![this + 0x1dc]),
                 (RELEASE_0045CEC0, vec![this + 0x1cc]),

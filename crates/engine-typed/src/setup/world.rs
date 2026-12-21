@@ -720,13 +720,13 @@ pub fn water_stages(e: &mut Engine, _this: Ptr) {
         };
         if first_path {
             let scene = e.global::<u32>(SCENE_NODE_TABLE);
-            let saved_flag = e.call(0x005f_9ad0, &args![scene]).u8();
-            e.call(0x005f_9af0, &args![scene, 1u32]);
+            let saved_flag = engine_core::typed_call!(crate::forms::FAMILY, 0x005f_9ad0, crate::forms::unplaced_a_006::creature_byte_130(e, crate::word_as(scene)); registers scene).u8();
+            engine_core::typed_call!(crate::forms::FAMILY, 0x005f_9af0, crate::forms::unplaced_a_006::creature_set_byte_130(e, crate::word_as(scene), crate::word_as(1u32)); registers scene, 1u32);
             let sky = child(e, root(e));
             let world = e.mem.u32(WORLD);
             let water = e.call(0x0070_ec90, &args![world]).u32();
             e.call(0x004e_1bc0, &args![water, sky, scene]);
-            e.call(0x005f_9af0, &args![scene, u32::from(saved_flag)]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x005f_9af0, crate::forms::unplaced_a_006::creature_set_byte_130(e, crate::word_as(scene), crate::word_as(u32::from(saved_flag))); registers scene, u32::from(saved_flag));
         } else {
             e.set_global(0x011f_f104, 0u8);
             let world = e.mem.u32(WORLD);

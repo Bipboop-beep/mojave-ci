@@ -22,11 +22,9 @@ const NAME_STRING: u32 = 0x0104_dcf0;
 const ZERO: u32 = 0x0101_2060;
 
 /// `006219f0` (unnamed in the engine map): `thiscall`, `RET 4`.
-const RECORD_CONSUME: u32 = 0x0062_19f0;
 /// `00cabb00` (Ghidra names it `hkColor::rgbFromChars`, unconfirmed): cdecl, four words.
 const COLOR_FROM_BYTES: u32 = 0x00ca_bb00;
 /// `00621480` (unnamed in the engine map): cdecl, one word.
-const FIRST_OF: u32 = 0x0062_1480;
 /// `00621b20` (unnamed in the engine map): `thiscall`, `RET 4`; takes a `float`.
 const OWNER_SET_VALUE: u32 = 0x0062_1b20;
 /// `006233c0` (`run_00623370.rs`): `thiscall`, `RET 4`.
@@ -309,7 +307,7 @@ pub fn consume_record(e: &mut Engine, this: Ptr, source: u32) {
             crate::dispatch::math::havok_vector(e, crate::word_as(record), crate::word_as(source))
         )
         .addr();
-        e.call(RECORD_CONSUME, &args![this, copied]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x0062_19f0, crate::havok::unplaced_a_006::proxy_move_phantom(e, crate::word_as(this), crate::word_as(copied)); registers this, copied);
     });
 }
 
@@ -361,7 +359,7 @@ pub fn current_target(e: &mut Engine, this: Ptr) -> u32 {
     if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder)) != 0 {
         let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
         let value = e.vcall(held, 0x94, &args![]).u32();
-        answer = e.call(FIRST_OF, &args![value]).u32();
+        answer = engine_core::typed_call!(crate::havok::FAMILY, 0x0062_1480, crate::havok::unplaced_a_006::bhk_world_from_hk_world(e, crate::word_as(value)); registers value).u32();
     }
     answer
 }

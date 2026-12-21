@@ -275,7 +275,6 @@ const IMAGE_SIZE: u32 = 0x0107_2e3c;
 const IMAGE_SPACE_GET_GET_HIT: u32 = 0x005d_2860;
 const IMAGE_X: u32 = 0x0105_0280;
 const NEXT_DIALOG_INFO: u32 = 0x0061_af30;
-const CHALLENGE_INFO: u32 = 0x0061_f2b0;
 const INFO_RUN_RESULT: u32 = 0x0061_f170;
 const INIT_DEFAULT_WORN: u32 = 0x005f_9e00;
 const INIT_FUNC: u32 = 0x0075_d160;
@@ -7370,7 +7369,7 @@ pub fn dialog_menu_load_topics_list(e: &mut Engine, this: Ptr<DialogMenu>) {
                         x87_quiet_bits(setting_float_bits(e, CHALLENGE_DIFFICULTY_SETTING))
                     };
                     let info = engine_core::typed_call!(crate::ai::FAMILY, 0x0096_11e0, crate::ai::actor_frame::word_at_18(e, crate::word_as(topic)));
-                    let difficulty = e.call(CHALLENGE_INFO, &args![info]).u32();
+                    let difficulty = engine_core::typed_call!(crate::forms::FAMILY, 0x0061_f2b0, crate::forms::unplaced_a_006::topic_info_difficulty_threshold(e, crate::word_as(info)); registers info).u32();
                     let values = player(e).wrapping_add(0xa4);
                     let speech = e
                         .call(GET_CLAMPED_ACTOR_FLOAT_VALUE, &args![values, 0x2bu32])

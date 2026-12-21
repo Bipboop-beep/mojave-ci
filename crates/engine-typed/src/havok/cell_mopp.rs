@@ -55,7 +55,6 @@ const LIST_DESTRUCT: u32 = 0x0062_2780;
 /// Array insert used by `fn_006227b0`.
 const LIST_SET_AT: u32 = 0x0062_28e0;
 /// `00621480`: what the owner lookup returns for the first body's +0x94 value.
-const OWNER_LOOKUP: u32 = 0x0062_1480;
 
 // Typed from 00621d90
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
@@ -165,7 +164,7 @@ pub fn owner_of_bodies(e: &mut Engine, this: Ptr) -> u32 {
     );
     let body = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, first));
     let value = e.vcall(body, 0x94, &args![]).u32();
-    e.call(OWNER_LOOKUP, &args![value]).u32()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x0062_1480, crate::havok::unplaced_a_006::bhk_world_from_hk_world(e, crate::word_as(value)); registers value).u32()
 }
 
 // Typed from 00621f60

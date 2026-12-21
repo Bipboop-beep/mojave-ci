@@ -27,7 +27,6 @@ const OPERATOR_NEW: u32 = 0x0040_1000;
 const NAVMESH_ARRAY_CTOR: u32 = 0x006c_6c60;
 const OBSTACLE_TASK_ADD_OPERATION: u32 = 0x006c_7a30;
 const OBSTACLE_LIST_CONTAINS: u32 = 0x006c_6400;
-const OBSTACLE_LIST_ADD: u32 = 0x0063_1540;
 const SET_DISABLE_NAVMESH: u32 = 0x0069_4500;
 const NAVMESH_HOLDER_CTOR: u32 = 0x0042_fb00;
 const NAVMESH_HOLDER_DTOR: u32 = 0x0042_fa40;
@@ -1143,7 +1142,7 @@ pub fn drain_add_queue(e: &mut Engine, this: Ptr) {
                     .call(OBSTACLE_LIST_CONTAINS, &args![list, obstacle])
                     .bool()
                 {
-                    e.call(OBSTACLE_LIST_ADD, &args![list, obstacle]);
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x0063_1540, crate::havok::unplaced_a_006::ni_pointer_list_push_front(e, crate::word_as(list), crate::word_as(obstacle)); registers list, obstacle);
                 }
             }
             pointer_release(e, obstacle);

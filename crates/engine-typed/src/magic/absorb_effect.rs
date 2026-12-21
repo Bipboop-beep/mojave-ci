@@ -939,6 +939,11 @@ pub(super) fn set_shader_value(e: &mut Engine, setter: u32, bolt: u32, value: u3
             0x0080_3a90,
             fn_00803a90(e, Ptr::new(bolt), f32::from_bits(value))
         ),
+        0x005f_9b10 => typed_call!(
+            crate::forms::FAMILY,
+            0x005f_9b10,
+            crate::forms::unplaced_a_006::creature_set_float_138(e, Ptr::new(bolt), f32::from_bits(value))
+        ),
         _ => {
             e.call(setter, &args![bolt, value]);
         }

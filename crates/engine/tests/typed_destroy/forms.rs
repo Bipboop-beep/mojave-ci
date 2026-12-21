@@ -465,7 +465,6 @@ fn destroy_from_005a67b0() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0060_bc90, destroy::tesnpc_scalar_deleting_destructor_2(Ptr, u32) -> Ptr))
-        .family(&FORMS)
         .with_destroy(0x0060_13a0)
         .run()
         .assert_same();
@@ -499,7 +498,6 @@ fn destroy_from_0060bcf0() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0061_c0f0, destroy::testopic_scalar_deleting_destructor_2(Ptr, u32) -> Ptr))
-        .family(&FORMS)
         .with_destroy(0x0061_bf50)
         .run()
         .assert_same();

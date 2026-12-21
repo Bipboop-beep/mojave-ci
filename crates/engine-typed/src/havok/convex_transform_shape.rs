@@ -31,7 +31,6 @@ const POOL: u32 = 0x011f_6238;
 const POOL_ALLOCATE: u32 = 0x00aa_3e40;
 /// Two unnamed cdecl helpers: `(out, matrix)` writes 36 bytes (nine floats) for the 4x4
 /// matrix (`00624b10`), and `(out, source)` writes 12 bytes (three floats, `00458620`).
-const MATRIX_TO_ROTATION: u32 = 0x0062_4b10;
 /// The Havok transform shape constructor `(child, transform, 1)` (`00d5d7a0`) and
 /// `hkReferencedObject::removeReference` (`00c905b0`).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
@@ -578,7 +577,7 @@ pub fn bhk_convex_transform_shape_build_display_geometry(
         let rotation = matrix + 0x40;
         let translation = matrix + 0x64;
         copy_bytes(e, matrix, source, 0x40);
-        e.call(MATRIX_TO_ROTATION, &args![rotation, matrix]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4b10, crate::havok::unplaced_a_006::hk_to_ni_rotation_copy(e, crate::word_as(rotation), crate::word_as(matrix)); registers rotation, matrix);
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0045_8620,
@@ -644,7 +643,7 @@ pub fn bhk_convex_transform_shape_get_viewer_strings(e: &mut Engine, this: Ptr, 
     e.with_stack(0x30, |e, local| {
         let rotation = local.addr();
         let translation = rotation + 0x24;
-        e.call(MATRIX_TO_ROTATION, &args![rotation, source]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4b10, crate::havok::unplaced_a_006::hk_to_ni_rotation_copy(e, crate::word_as(rotation), crate::word_as(source)); registers rotation, source);
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0045_8620,

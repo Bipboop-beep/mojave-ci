@@ -4955,7 +4955,6 @@ pub fn create_skeleton_pose(e: &mut Engine, this: Ptr) {
 pub fn initialize_controller(e: &mut Engine, this: Ptr, node: u32, name: u32) {
     const COLLISION_CAST_TYPE: u32 = 0x0126_83c8;
     const HEAD_BONE_NAME: u32 = 0x0101_f604;
-    const COMPOSE_ROTATION: u32 = 0x0062_4ad0;
     const STRING_SEARCH: u32 = 0x00ec_7750;
     let base = this.addr();
 
@@ -5069,7 +5068,7 @@ pub fn initialize_controller(e: &mut Engine, this: Ptr, node: u32, name: u32) {
                         e.mem.set_u32(buffer + 0x30 + offset, word);
                     }
                     engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_2d90, crate::havok::maths::rotation_from_quaternion(e, crate::word_as(buffer), crate::word_as(cast + 0x20)));
-                    e.call(COMPOSE_ROTATION, &args![transform, buffer]);
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4ad0, crate::havok::unplaced_a_006::hk_to_ni_transform_copy(e, crate::word_as(transform), crate::word_as(buffer)); registers transform, buffer);
                 }
                 let result = engine_core::typed_call!(crate::dispatch::FAMILY, 0x0062_c250, crate::dispatch::math::compose(e, crate::word_as(collision_node + 0x34), crate::word_as(buffer), crate::word_as(transform))).addr();
                 let copy = frame + 0x70;

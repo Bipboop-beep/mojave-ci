@@ -169,7 +169,7 @@ pub fn set_at_grow_query_array_set_at(e: &mut Engine, this: Ptr, index: u32, ele
         let grow_by = e.mem.u32(this.byte_add(M_UI_GROW_BY).addr());
         e.call(0x0086_4280, &args![this, index.wrapping_add(grow_by)]);
     }
-    e.call(0x0061_bd20, &args![this, index, element]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0061_bd20, crate::forms::unplaced_a_006::large_array_set_at(e, crate::word_as(this), crate::word_as(index), crate::word_as(element)); registers this, index, element);
     index
 }
 

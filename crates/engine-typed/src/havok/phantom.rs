@@ -20,7 +20,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 
 /// Writes the two AABB corners of the phantom (`this`) to the 32 bytes at its argument
 /// (`006288c0`, unnamed in the engine map).
-const WRITE_AABB: u32 = 0x0062_88c0;
 /// `hkpAabbPhantom::hkpAabbPhantom` (Xbox PDB): `(this, aabb, collisionFilterInfo)`.
 const HKP_AABB_PHANTOM_CONSTRUCT: u32 = 0x00cf_2cb0;
 /// `hkReferencedObject` release (`00c905b0`, `this` only).
@@ -162,7 +161,7 @@ pub fn bhk_aabb_phantom_copy_cinfo(e: &mut Engine, this: Ptr, cinfo: Ptr) {
         crate::havok::world_object::copy_cinfo(e, crate::word_as(this), crate::word_as(cinfo))
     );
     e.with_stack(0x20, |e, aabb| {
-        e.call(WRITE_AABB, &args![this, aabb]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x0062_88c0, crate::havok::unplaced_a_006::proxy_get_aabb(e, crate::word_as(this), crate::word_as(aabb)); registers this, aabb);
         for lane in 0..8u32 {
             let word = e.mem.u32(aabb.addr() + 4 * lane);
             e.mem.set_u32(cinfo.addr() + 0x20 + 4 * lane, word);

@@ -232,7 +232,7 @@ pub fn fn_00624230(e: &mut Engine, this: Ptr) {
     e.mem
         .set_u32(this.addr() + 4, FO_ISLAND_LISTENER_ENTITY_VTABLE);
     e.call(ENTITY_LISTENER_DESTRUCTOR, &args![this.addr() + 4]);
-    fn_00624210(e, this);
+    e.call(0x0062_4210, &args![this]);
 }
 
 // Translated from 006242a0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -305,7 +305,7 @@ pub fn fn_00624580(e: &mut Engine, _this: Ptr, island: Ptr) {
     if island.is_null() {
         return;
     }
-    let entities = fn_00624700(e, island);
+    let entities = e.call(0x0062_4700, &args![island]).u32();
     let count = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, entities))
         .into_ret()
         .i32();
@@ -356,7 +356,7 @@ pub fn fn_00624720(e: &mut Engine, _this: Ptr, island: Ptr) {
     if island.is_null() {
         return;
     }
-    let entities = fn_00624700(e, island);
+    let entities = e.call(0x0062_4700, &args![island]).u32();
     let count = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, entities))
         .into_ret()
         .i32();
@@ -437,7 +437,7 @@ pub fn fn_00624720(e: &mut Engine, _this: Ptr, island: Ptr) {
                         e.call(STACK_TRANSFORM_CONSTRUCT, &args![transform]);
                         e.call(STACK_NI_TRANSFORM_CONSTRUCT, &args![ni_transform]);
                         e.vcall(body, 0xf4, &args![transform]);
-                        fn_00624ad0(e, ni_transform, transform);
+                        e.call(0x0062_4ad0, &args![ni_transform, transform]);
                         e.vcall(owner, 0xb8, &args![ni_transform]);
                     });
                 });
@@ -457,7 +457,7 @@ pub fn fn_00624ad0(e: &mut Engine, destination: Ptr, source: Ptr) -> Ptr {
     let rotation = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, source))
         .into_ret()
         .ptr::<()>();
-    fn_00624b10(e, destination, rotation);
+    e.call(0x0062_4b10, &args![destination, rotation]);
     let translation = e.call(GET_436AA0, &args![source]).u32();
     e.call(
         COPY_458620,

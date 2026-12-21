@@ -226,7 +226,6 @@ const DECAL_DEBUG_FLAGS: u32 = 0x011c_57f4;
 const DECAL_LIMIT_MESSAGE: u32 = 0x0106_9f18;
 const DECAL_LIST: u32 = 0x011d_6a30;
 const DECAL_NODE_CONSTRUCT: u32 = 0x004e_e120;
-const DECAL_NODE_MEMBER_ADD: u32 = 0x0063_1540;
 const DECAL_NODE_RTTI: u32 = 0x011c_7d34;
 const DEGREES_TO_RADIANS: u32 = 0x0102_3128;
 const DIAGNOSTICS_SETTING: u32 = 0x011c_5904;
@@ -4214,7 +4213,7 @@ pub fn bstempeffectsimpledecal_finalize_geometry(e: &mut Engine, this: Ptr<Decal
         );
         let node = e.get(this, Decal::pParentNode).addr();
         let member = e.mem.u32(node + 0xac);
-        e.call(DECAL_NODE_MEMBER_ADD, &args![member, holder]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x0063_1540, crate::havok::unplaced_a_006::ni_pointer_list_push_front(e, crate::word_as(member), crate::word_as(holder)); registers member, holder);
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0045_cec0,

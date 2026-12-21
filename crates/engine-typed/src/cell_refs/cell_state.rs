@@ -268,7 +268,6 @@ const FILE_SEEK_ORIGIN: u32 = 0x010a_2480;
 const FILE_SEEK_SLOT: u32 = 0x14;
 const FILE_SIZE: u32 = 0x158;
 const FILE_WRITE_SLOT: u32 = 0x48;
-const FILTER_CONSTRUCT: u32 = 0x0061_f460;
 const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 const FORMAT_TEXT: u32 = 0x0040_6d00;
 const FORM_BELONGS_IN_GROUP_FALLBACK: u32 = 0x0048_4150;
@@ -301,7 +300,6 @@ const LIGHTING_TEMPLATE_MISSING: u32 = 0x0102_eb10;
 const LINE_FORMAT: u32 = 0x0102_f204;
 const LISTENER_CONSTRUCT: u32 = 0x0062_4150;
 const LISTENER_OBJECT_CONSTRUCT: u32 = 0x0062_a460;
-const LISTENER_REGISTER: u32 = 0x0062_42a0;
 const LISTENER_SINGLETON: u32 = 0x011c_a088;
 const LIST_COUNT: u32 = 0x005a_e380;
 const LIST_INSERT_AFTER: u32 = 0x0090_5820;
@@ -326,7 +324,6 @@ const MODEL_TYPE_ACCEPTED: u32 = 6;
 const MORPH_CONTROLLER_TYPE: u32 = 0x011f_3728;
 const NAME_SLOT: u32 = 0x130;
 const NAV_POINTER_FROM_RAW: u32 = 0x0046_4fc0;
-const NI_ARRAY_COMPACT: u32 = 0x0060_0bc0;
 const NI_ARRAY_SET_GROW_BY: u32 = 0x0055_9490;
 const NI_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 const NODE_ATTACH_CHILD_SLOT: u32 = 0xdc;
@@ -381,7 +378,6 @@ const STATE_OBJECT_SINGLETON: u32 = 0x011d_e134;
 const STATIC_FLAG: u32 = 0x011c_a08c;
 const STATIC_OBJECT: u32 = 0x011c_a088;
 const STATIC_POINTER_SLOT: u32 = 0x011c_a0d8;
-const STATIC_RELEASE_HELPER: u32 = 0x0062_42f0;
 const STATIC_SETTINGS_SOURCE: u32 = 0x011f_426c;
 const STATIC_SETTING_BLOCK: u32 = 0x011c_a094;
 const STATIC_SETTING_GET: u32 = 0x0040_3e20;
@@ -1843,10 +1839,7 @@ pub fn release_cell_statics(e: &mut Engine) {
             0x0054_1c80,
             crate::cell_refs::operations::tesobjectcell_query(e, crate::word_as(pointer))
         );
-        e.call(
-            STATIC_RELEASE_HELPER,
-            &args![e.global::<u32>(STATIC_OBJECT), value],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x0062_42f0, crate::havok::unplaced_a_006::fo_island_listener_detach(e, crate::word_as(e.global::<u32>(STATIC_OBJECT)), crate::word_as(value)); registers e.global::<u32>(STATIC_OBJECT), value);
         let object = e.global::<u32>(STATIC_OBJECT);
         if object != 0 {
             e.vcall(object, 0, &args![1u32]);
@@ -2173,7 +2166,7 @@ pub fn tes_object_cell_save_references(e: &mut Engine, this: Ptr<TESObjectCELL>,
             }
         }
         engine_core::typed_call!(crate::game_update::FAMILY, 0x0054_1ae0, crate::game_update::cells::cell_lock_leave(e, crate::word_as(this)));
-        e.call(NI_ARRAY_COMPACT, &args![array]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0060_0bc0, crate::forms::unplaced_a_006::idle_array_compact(e, crate::word_as(array)); registers array);
         let count = engine_core::typed_call!(crate::dispatch::FAMILY, 0x0099_38b0, crate::dispatch::scene::esize(e, crate::word_as(array)); registers array).u32() as i32;
 
 
@@ -4827,7 +4820,7 @@ pub fn build_interior_world(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                 let filter = if block == 0 {
                     0
                 } else {
-                    e.call(FILTER_CONSTRUCT, &args![block]).u32()
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x0061_f460, crate::havok::unplaced_a_006::acoustic_space_listener_construct(e, crate::word_as(block)); registers block).u32()
                 };
                 engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0055_34f0, crate::cell_refs::operations::tesobjectcell_update_offset(e, crate::word_as(world), crate::word_as(filter)));
                 if engine_core::typed_call!(crate::scene::FAMILY, 0x0045_18e0, crate::scene::frame::cell_has_water(e, crate::word_as(this))) {
@@ -4860,7 +4853,7 @@ pub fn build_interior_world(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                 }
                 let held = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_1c80, crate::cell_refs::operations::tesobjectcell_query(e, crate::word_as(world)));
                 let singleton: u32 = e.global(LISTENER_SINGLETON);
-                e.call(LISTENER_REGISTER, &args![singleton, held]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x0062_42a0, crate::havok::unplaced_a_006::fo_island_listener_attach(e, crate::word_as(singleton), crate::word_as(held)); registers singleton, held);
                 e.with_stack(12, |e, center| {
                     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, center));
                     e.call(CELL_REFERENCE_CENTER, &args![this, center]);
@@ -5068,7 +5061,7 @@ pub fn build_exterior_world(e: &mut Engine, centre: Ptr) -> Ptr {
             let filter = if block == 0 {
                 0
             } else {
-                e.call(FILTER_CONSTRUCT, &args![block]).u32()
+                engine_core::typed_call!(crate::havok::FAMILY, 0x0061_f460, crate::havok::unplaced_a_006::acoustic_space_listener_construct(e, crate::word_as(block)); registers block).u32()
             };
             engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0055_34f0, crate::cell_refs::operations::tesobjectcell_update_offset(e, crate::word_as(world), crate::word_as(filter)));
             let setting = engine_core::typed_call!(crate::game_update::FAMILY, 0x0045_3720, crate::game_update::tes_cells::collision_listener(e));
@@ -5091,7 +5084,7 @@ pub fn build_exterior_world(e: &mut Engine, centre: Ptr) -> Ptr {
             }
             let held = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_1c80, crate::cell_refs::operations::tesobjectcell_query(e, crate::word_as(world)));
             let singleton: u32 = e.global(LISTENER_SINGLETON);
-            e.call(LISTENER_REGISTER, &args![singleton, held]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x0062_42a0, crate::havok::unplaced_a_006::fo_island_listener_attach(e, crate::word_as(singleton), crate::word_as(held)); registers singleton, held);
             engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_8750, crate::havok::world_shapes::bhkworld_update_global(e, crate::word_as(world), crate::word_as(position)));
             let held = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_1c80, crate::cell_refs::operations::tesobjectcell_query(e, crate::word_as(world)));
             engine_core::typed_call!(crate::dispatch::FAMILY, 0x0048_3710, crate::dispatch::refs::nothing_1(e, crate::word_as(held)));

@@ -38,7 +38,6 @@ const ONES_VECTOR: u32 = 0x010e_c7f0;
 const TRANSFORM_ROTATION_OUT: u32 = 0x0056_dff0;
 const QUATERNION_STEP: u32 = 0x0056_11c0;
 const RECORD_FROM_QUATERNION: u32 = 0x00cb_2d90;
-const TRANSFORM_FROM_RECORD: u32 = 0x0062_4b10;
 
 /// The node's world-data refresh (`00a68bf0`, the culling family's).
 fn refresh(e: &mut Engine, node: u32) {
@@ -326,7 +325,7 @@ fn blend_into_node(e: &mut Engine, this: u32, node: u32, hk: u32, flag: bool, so
             e.mem.set_u32(record + 0x30 + 4 * lane, value);
         }
         e.call(RECORD_FROM_QUATERNION, &args![record, blended_quaternion]);
-        e.call(TRANSFORM_FROM_RECORD, &args![transform, record]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4b10, crate::havok::unplaced_a_006::hk_to_ni_rotation_copy(e, crate::word_as(transform), crate::word_as(record)); registers transform, record);
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0045_8620,

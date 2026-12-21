@@ -56,13 +56,10 @@ const MENU_TOPIC_CONSTRUCTOR: u32 = 0x0083_db00;
 /// `TESTopicInfo::AddTopicList` (`0061f150`) and `TESTopicInfo::RunResult` (`0061f170`).
 const RUN_RESULT: u32 = 0x0061_f170;
 /// `00619df0` and `00619b20`: bytes of a topic or an info.
-const TOPIC_ANSWERS: u32 = 0x0061_9df0;
-const INFO_ANSWERS: u32 = 0x0061_9b20;
 /// `TESTopic::GetMatchingInfo_ov2` (`0061a760`) and `0061a790` (the topic's matching info).
 const GET_MATCHING_INFO: u32 = 0x0061_a760;
 const FIND_MATCHING_INFO: u32 = 0x0061_a790;
 /// `00619d00` (the info's quest).
-const INFO_QUEST: u32 = 0x0061_9d00;
 const GREETING_FLOAT: u32 = 0x0107_dd24;
 /// `0055d520`: the reference's name, for the message.
 const REFERENCE_NAME: u32 = 0x0055_d520;
@@ -91,13 +88,11 @@ const SPEAKER_SET_SLOT: u32 = 0x460;
 const CHALLENGE_DIFFICULTY_SETTING: u32 = 0x011d_0a24;
 /// `0061f2b0` (the challenge's word), `0066ef50` (the player's clamped actor value) and
 /// `00648ea0` (the success chance).
-const INFO_CHALLENGE: u32 = 0x0061_f2b0;
 const CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef50;
 const CHALLENGE_CHANCE: u32 = 0x0064_8ea0;
 const EXPERIENCE_POINTS: u32 = 0x0067_05b0;
 /// The no-failure-info message (`0107dd28`), `0061f220`, `0061aef0` and `00935920`.
 const NO_FAILURE_INFO_MESSAGE: u32 = 0x0107_dd28;
-const INFO_CHALLENGE_DONE: u32 = 0x0061_f220;
 
 /// The save/load singleton holder (`011de45c`) and its helpers. The current position
 /// (`00825c00`), the loading form (`004fd3c0`), the version byte (`008df040`) and the memset
@@ -637,7 +632,7 @@ pub fn menu_topic_manager_initialize(
                 .call(GET_MATCHING_INFO, &args![topic, found, speaker, player])
                 .u32();
             if info != 0 {
-                let quest = e.call(INFO_QUEST, &args![topic, info]).u32();
+                let quest = engine_core::typed_call!(crate::forms::FAMILY, 0x0061_9d00, crate::forms::unplaced_a_006::topic_find_quest_for_info(e, crate::word_as(topic), crate::word_as(info)); registers topic, info).u32();
                 let block = typed_call!(
                     crate::crt::FAMILY,
                     0x0040_1000,
@@ -704,7 +699,7 @@ pub fn menu_topic_manager_initialize(
             let info = word_at_18(e, greeting);
             info != 0 && {
                 let info = word_at_18(e, greeting);
-                e.call(TOPIC_ANSWERS, &args![info]).u8() != 0
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0061_9df0, crate::forms::unplaced_a_006::topic_flag_bit_0(e, crate::word_as(info)); registers info).u8() != 0
             }
         }
     })
@@ -893,7 +888,7 @@ pub fn menu_topic_manager_fill_topic_list(
             } else if kind == 3 {
                 continue;
             }
-            if e.call(TOPIC_ANSWERS, &args![topic]).u8() != 0
+            if engine_core::typed_call!(crate::forms::FAMILY, 0x0061_9df0, crate::forms::unplaced_a_006::topic_flag_bit_0(e, crate::word_as(topic)); registers topic).u8() != 0
                 && typed_call!(
                     crate::ai::FAMILY,
                     0x0087_f510,
@@ -939,10 +934,10 @@ pub fn menu_topic_manager_fill_topic_list(
             if info == 0 {
                 continue;
             }
-            let quest = e.call(INFO_QUEST, &args![topic, info]).u32();
+            let quest = engine_core::typed_call!(crate::forms::FAMILY, 0x0061_9d00, crate::forms::unplaced_a_006::topic_find_quest_for_info(e, crate::word_as(topic), crate::word_as(info)); registers topic, info).u32();
             let mut make_general = false;
             let mut make = true;
-            if e.call(TOPIC_ANSWERS, &args![topic]).u8() != 0 {
+            if engine_core::typed_call!(crate::forms::FAMILY, 0x0061_9df0, crate::forms::unplaced_a_006::topic_flag_bit_0(e, crate::word_as(topic)); registers topic).u8() != 0 {
                 if !general_added
                     && typed_call!(
                         crate::ai::FAMILY,
@@ -998,7 +993,7 @@ pub fn menu_topic_manager_fill_topic_list(
             let made = e.mem.u32(made_slot);
             if make_general && made != 0 {
                 let info = word_at_18(e, made);
-                if e.call(INFO_ANSWERS, &args![info]).u8() == 0 {
+                if engine_core::typed_call!(crate::forms::FAMILY, 0x0061_9b20, crate::forms::unplaced_a_006::topic_info_flag_bit_2(e, crate::word_as(info)); registers info).u8() == 0 {
                     let speaker = e.get(this, MenuTopicManager::pSpeaker);
                     let extra = typed_call!(
                         crate::scripts::FAMILY,
@@ -1125,7 +1120,7 @@ pub fn menu_topic_manager_do_speech_challenge_check(
         x87_quiet_bits(e.mem.u32(value))
     };
     let info = word_at_18(e, topic);
-    let challenge = e.call(INFO_CHALLENGE, &args![info]).u32();
+    let challenge = engine_core::typed_call!(crate::forms::FAMILY, 0x0061_f2b0, crate::forms::unplaced_a_006::topic_info_difficulty_threshold(e, crate::word_as(info)); registers info).u32();
     let player = e.global::<u32>(PLAYER);
     let speech = e
         .call(
@@ -1208,7 +1203,7 @@ pub fn menu_topic_manager_do_speech_challenge_check(
         )
         .addr();
         let made = if block != 0 {
-            let quest = e.call(INFO_QUEST, &args![failure, matching]).u32();
+            let quest = engine_core::typed_call!(crate::forms::FAMILY, 0x0061_9d00, crate::forms::unplaced_a_006::topic_find_quest_for_info(e, crate::word_as(failure), crate::word_as(matching)); registers failure, matching).u32();
             e.call(
                 MENU_TOPIC_CONSTRUCTOR,
                 &args![block, quest, failure, matching, speaker(e), 0u32],
@@ -1220,9 +1215,9 @@ pub fn menu_topic_manager_do_speech_challenge_check(
         e.mem.set_u32(topic_at, made);
         engine_core::typed_call!(crate::interface::FAMILY, 0x0083_e0c0, crate::interface::inventory_dialog::advance_response(e, crate::word_as(made)); registers made);
         let info = word_at_18(e, topic);
-        e.call(INFO_CHALLENGE_DONE, &args![info]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0061_f220, crate::forms::unplaced_a_006::topic_info_mark_said(e, crate::word_as(info)); registers info);
         let info = word_at_18(e, topic);
-        let mut remove = e.call(INFO_ANSWERS, &args![info]).u8() != 0;
+        let mut remove = engine_core::typed_call!(crate::forms::FAMILY, 0x0061_9b20, crate::forms::unplaced_a_006::topic_info_flag_bit_2(e, crate::word_as(info)); registers info).u8() != 0;
         if !remove {
             let info = word_at_18(e, topic);
             remove = typed_call!(crate::forms::FAMILY, 0x0061_aef0, crate::forms::methods::testopic_get_offset_3(e, crate::word_as(info)); registers info).u8() != 0;

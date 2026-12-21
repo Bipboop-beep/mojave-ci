@@ -6,7 +6,6 @@ use engine_core::{args, typed_call, Engine};
 
 use super::FAMILY;
 
-const ENTITY_LISTENER_BASE_CTOR: u32 = 0x0061_f580;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 const DEACTIVATION_LISTENER_VTABLE: u32 = 0x0106_c3b4;
 const REMOVAL_LISTENER_VTABLE: u32 = 0x0106_c3d4;
@@ -28,7 +27,7 @@ pub fn deactivation_listener_new(e: &mut Engine, this: Ptr) -> Ptr {
 /// Constructor of `bhkObstacleRemovalListener`: the entity-listener base constructor
 /// (`0061f580`), then the class's vtable. Returns `this`.
 pub fn removal_listener_new(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(ENTITY_LISTENER_BASE_CTOR, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x0061_f580, crate::havok::unplaced_a_006::hkp_entity_listener_construct(e, crate::word_as(this)); registers this);
     e.mem.set_u32(this.addr(), REMOVAL_LISTENER_VTABLE);
     this
 }

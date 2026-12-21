@@ -51,7 +51,7 @@ pub fn fn_00619a90(e: &mut Engine, this: Ptr, quest: u32) {
         );
         let info = e.mem.u32(element);
         if info != 0
-            && fn_00619b20(e, Ptr::new(info))
+            && e.call(0x0061_9b20, &args![info]).bool()
             && e.call(INFO_TEST_00619B40, &args![info]).u8() != 0
         {
             e.call(INFO_0061F280, &args![info]);

@@ -4356,7 +4356,7 @@ pub fn combattargetmap_construct(e: &mut Engine, this: Ptr, hash_size: u32) -> P
 pub fn query_called_around(e: &mut Engine, this: u32) -> u32 {
     const SLOT: u32 = 0x94;
     let object = e.vcall(this, SLOT, &args![]).u32();
-    e.call(0x0062_19c0, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x0062_19c0, crate::havok::unplaced_a_006::proxy_touch_world_slot(e, crate::word_as(this)); registers this);
     let result = if object != 0 {
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
@@ -4372,7 +4372,7 @@ pub fn query_called_around(e: &mut Engine, this: u32) -> u32 {
         )
         .addr()
     };
-    e.call(0x0062_19c0, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x0062_19c0, crate::havok::unplaced_a_006::proxy_touch_world_slot(e, crate::word_as(this)); registers this);
     result
 }
 

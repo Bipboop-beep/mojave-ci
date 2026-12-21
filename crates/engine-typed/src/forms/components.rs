@@ -988,7 +988,7 @@ pub fn tes_data_handler_get_addon_node(e: &mut Engine, this: Ptr, index: u32) ->
 pub fn tesdatahandler_query_cell_array_compact(e: &mut Engine, this: Ptr, index: u32) -> u32 {
     const ARRAY_INTERIOR_CELLS: u32 = 0x1dc;
     let cells = this.byte_add(ARRAY_INTERIOR_CELLS);
-    e.call(0x0060_0bc0, &args![cells]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0060_0bc0, crate::forms::unplaced_a_006::idle_array_compact(e, crate::word_as(cells)); registers cells);
     let slot = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0087_7a30,
@@ -4465,7 +4465,7 @@ pub fn ni_t_string_template_map_idle_anim_root_p_scalar_deleting_destructor(
 // Typed from 00600f70
 pub fn destruct_5(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     {
-        e.call(0x0060_0b90, &args![this]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0060_0b90, crate::forms::unplaced_a_006::idle_array_destruct(e, crate::word_as(this)); registers this);
         if (flags & 1) != 0 {
             engine_core::typed_call!(
                 crate::draw_f::FAMILY,

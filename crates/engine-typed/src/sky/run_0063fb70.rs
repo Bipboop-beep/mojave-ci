@@ -7,7 +7,6 @@ use crate::{animation, archives, crt, scene};
 
 /// The request's constructor `0063fa10` (`thiscall`: the `NiPointer` to fill, the path; 0x38
 /// bytes).
-const REQUEST_CONSTRUCT: u32 = 0x0063_fa10;
 /// The pointer global (`01202d98`) whose object queues the request through its vtable slot
 /// +0x48.
 const TEXTURE_QUEUE: u32 = 0x0120_2d98;
@@ -35,7 +34,7 @@ pub fn texture_request(e: &mut Engine, slot: u32, path: u32) {
     )
     .addr();
     let request = if block != 0 {
-        e.call(REQUEST_CONSTRUCT, &args![block, slot, path]).u32()
+        engine_core::typed_call!(crate::sky::FAMILY, 0x0063_fa10, crate::sky::unplaced_a_006::sky_task_construct(e, crate::word_as(block), crate::word_as(slot), crate::word_as(path)); registers block, slot, path).u32()
     } else {
         0
     };

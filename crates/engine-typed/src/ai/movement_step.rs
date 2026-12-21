@@ -694,7 +694,7 @@ fn resync_collision(e: &mut Engine, actor: u32, skeleton: u32, key: u32, second:
             )
         );
         let word = e.vcall(body, 0x94, &[]).u32();
-        let made = e.call(0x0062_1480, &args![word]).u32();
+        let made = engine_core::typed_call!(crate::havok::FAMILY, 0x0062_1480, crate::havok::unplaced_a_006::bhk_world_from_hk_world(e, crate::word_as(word)); registers word).u32();
         typed_call!(
             crate::havok::FAMILY,
             0x00c8_dac0,

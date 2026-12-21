@@ -2552,6 +2552,7 @@ fn cp_0058a450_destructor() {
             0x0058_b730,
             0x005f_36f0,
             0x005f_4bb0,
+            0x0061_bdc0,
             0x0068_08b0,
         ])
         .goes_by_address(&[0x008d_7dc0])
@@ -2647,6 +2648,7 @@ fn cp_0058a9e0_load() {
             0x0048_6b80,
             0x0050_0940,
             0x0058_b960,
+            0x0061_bdc0,
         ])
         .goes_by_address(&[0x0068_0960])
         .goes_by_address(&[0x0040_1660])
@@ -2768,6 +2770,7 @@ fn cp_0058aef0_init_parents() {
             0x0048_4e60,
             0x0048_5d50,
             0x005f_4bb0,
+            0x0061_bc10,
             0x00ec_43fb,
         ])
         .goes_by_address(&[0x008d_7dc0])
@@ -2846,7 +2849,8 @@ fn cp_0058b190_fix_next_paths() {
     ))
     .goes_by_address(&[0x005f_36f0, 0x00ec_43fb])
     .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
-    .cases()
+    .family_with_doubles(&FORMS)
+    .family(&leaf::LEAVES)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, case| {
         let w0 = case.word(0);
@@ -3073,7 +3077,7 @@ fn cp_0058a870_duplicate() {
             e.mem.set_u32(data, child);
             vec![this, w0, 0x7000]
         })
-        .goes_by_address(&[0x0058_b350, 0x0084_e3a0, 0x0087_7a30])
+        .goes_by_address(&[0x0058_b350, 0x0061_bd20, 0x0061_bdc0, 0x0084_e3a0, 0x0087_7a30])
         .run()
         .assert_same();
 }
@@ -3219,7 +3223,7 @@ fn cm_0058b850_create_default_path() {
         e.mem.set_u32(this + 0xc, 5);
         vec![this]
     })
-    .goes_by_address(&[0x0084_e3a0])
+    .goes_by_address(&[0x0061_bc10, 0x0084_e3a0])
     .run()
     .assert_same();
 }
@@ -3265,7 +3269,7 @@ fn cm_0058b970_init_paths() {
             let _ = second;
             vec![this]
         })
-        .goes_by_address(&[0x0087_7a30])
+        .goes_by_address(&[0x0060_0bc0, 0x0087_7a30])
         .run()
         .assert_same();
 }

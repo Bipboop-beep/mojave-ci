@@ -8,11 +8,10 @@ use engine_core::ptr::Ptr;
 use engine_core::Engine;
 
 /// The class's destructor body (`00624210`): stores the vtable `0104de10` at +0 of `this`.
-const DESTRUCTOR: u32 = 0x0062_4210;
 
 // Typed from 006241e0
 pub fn island_activation_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(DESTRUCTOR, &engine_core::args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4210, crate::havok::unplaced_a_006::island_activation_listener_destruct(e, crate::word_as(this)); registers this);
     if flags & 1 != 0 {
         engine_core::typed_call!(
             crate::draw_f::FAMILY,

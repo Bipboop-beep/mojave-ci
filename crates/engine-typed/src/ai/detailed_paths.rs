@@ -130,7 +130,6 @@ const ACTOR_SLOT_TURN_SPEED: u32 = 0x354;
 const ANGLE_DIFFERENCE: u32 = 0x004b_15e0;
 const ANGLE_LEFT: u32 = 0x0101_6b78;
 const ANGLE_RIGHT: u32 = 0x0101_ff38;
-const ARRAY_COMPACT: u32 = 0x0060_0bc0;
 const AVOID_FACTOR_RUN: u32 = 0x011a_5cfc;
 const AVOID_FACTOR_WALK: u32 = 0x011a_5cf4;
 const AVOID_NODE_WEIGHT: u32 = 0x0101_62c0;
@@ -5092,7 +5091,7 @@ pub fn handle_deleted_reference(e: &mut Engine, this: Ptr<H>, reference: Ptr) {
                     crate::word_as(index)
                 )
             );
-            e.call(ARRAY_COMPACT, &args![CANDIDATES]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0060_0bc0, crate::forms::unplaced_a_006::idle_array_compact(e, crate::word_as(CANDIDATES)); registers CANDIDATES);
             let size = e.global::<u32>(CANDIDATES_SIZE);
             e.set_global(CANDIDATES_SIZE, size.wrapping_sub(1));
         }

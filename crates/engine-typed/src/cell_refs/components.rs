@@ -4273,7 +4273,7 @@ pub fn tes_object_refr_set_dismembered(
             crate::word_as(arg_10)
         )
     );
-    e.call(0x0060_0ab0, &args![dismembered, arg_0c]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0060_0ab0, crate::forms::unplaced_a_006::set_word_14(e, crate::word_as(dismembered), crate::word_as(arg_0c)); registers dismembered, arg_0c);
     let chosen = if limb == (-1) {
         arg_14
     } else {

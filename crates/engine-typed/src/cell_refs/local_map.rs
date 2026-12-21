@@ -129,8 +129,6 @@ const SECOND_KIND: u32 = 0x1c;
 const SLOT_GET_CLEAR_COLOR: u32 = 0xb4;
 const SLOT_SET_CLEAR_COLOR: u32 = 0xac;
 /// The shadow scene node's byte +0x130 read (`thiscall(node)`) and set (`thiscall(node, byte)`).
-const SCENE_NODE_FLAG: u32 = 0x005f_9ad0;
-const SCENE_NODE_SET_FLAG: u32 = 0x005f_9af0;
 const NODE_CULLED: u32 = 0x0045_6610;
 const TARGET_SLOT: u32 = 7;
 const END_MAIN_PASS: u32 = 0x00b6_b790;
@@ -576,8 +574,8 @@ fn draw_picture(e: &mut Engine, this: u32, camera: u32, frame: Ptr) {
     );
     e.vcall(holder, SLOT_SET_CLEAR_COLOR, &args![clear]);
     let scene_node = shadow_scene_node(e, 0);
-    let scene_node_flag = e.call(SCENE_NODE_FLAG, &args![scene_node]).u8();
-    e.call(SCENE_NODE_SET_FLAG, &args![scene_node, 1u32]);
+    let scene_node_flag = engine_core::typed_call!(crate::forms::FAMILY, 0x005f_9ad0, crate::forms::unplaced_a_006::creature_byte_130(e, crate::word_as(scene_node)); registers scene_node).u8();
+    engine_core::typed_call!(crate::forms::FAMILY, 0x005f_9af0, crate::forms::unplaced_a_006::creature_set_byte_130(e, crate::word_as(scene_node), crate::word_as(1u32)); registers scene_node, 1u32);
     let main_pass = typed_call!(
         crate::cell_refs::FAMILY,
         0x004e_9510,
@@ -715,10 +713,7 @@ fn draw_picture(e: &mut Engine, this: u32, camera: u32, frame: Ptr) {
         )
     );
     end_pass(e, main_pass);
-    e.call(
-        SCENE_NODE_SET_FLAG,
-        &args![scene_node, u32::from(scene_node_flag)],
-    );
+    engine_core::typed_call!(crate::forms::FAMILY, 0x005f_9af0, crate::forms::unplaced_a_006::creature_set_byte_130(e, crate::word_as(scene_node), crate::word_as(u32::from(scene_node_flag))); registers scene_node, u32::from(scene_node_flag));
     let current = shader_accumulator(e);
     typed_call!(
         crate::ai::FAMILY,

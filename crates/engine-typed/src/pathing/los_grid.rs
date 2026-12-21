@@ -233,7 +233,6 @@ const TES_SINGLETON: u32 = 0x011d_ea10;
 /// `MemoryManager` allocation (`00401000`, `cdecl`: size).
 const ALLOCATE: u32 = 0x0040_1000;
 /// `00600ab0` (`thiscall`, `RET 4`): a cell's set-up with a navmesh info.
-const CELL_SET_NAV_MESH_INFO: u32 = 0x0060_0ab0;
 /// `NiRefObject` constructor (`004968b0`) and destructor body (`00496910`).
 const REF_OBJECT_CONSTRUCT: u32 = 0x0049_68b0;
 const REF_OBJECT_DESTRUCT: u32 = 0x0049_6910;
@@ -633,7 +632,7 @@ pub fn grid_load_game(e: &mut Engine, this: Ptr<LosGrid>, buffer: Ptr) {
         typed_call!(FAMILY, 0x006d_fa70, cell_load_game(e, cell, buffer));
         let info = e.get(this, LosGrid::pNavMeshInfo);
         let cell = e.mem.u32(slot);
-        e.call(CELL_SET_NAV_MESH_INFO, &args![cell, info]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0060_0ab0, crate::forms::unplaced_a_006::set_word_14(e, crate::word_as(cell), crate::word_as(info)); registers cell, info);
     }
 }
 

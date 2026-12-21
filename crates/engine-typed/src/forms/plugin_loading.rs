@@ -1263,7 +1263,6 @@ const SPECIAL_BASE_FORM_WORDS: [u32; 9] = [
     0x011c_a22c,
 ];
 const SPRINTF: u32 = 0x00ec_623a;
-const STEP_61A040: u32 = 0x0061_a040;
 const STRICMP: u32 = 0x0040_4dc0;
 const STRING_COMPARE: u32 = 0x0040_4dc0;
 const TES_EXTENSION: u32 = 0x0101_9dd8;
@@ -2345,7 +2344,17 @@ fn list_for_form_type(e: &mut Engine, this: Ptr<TESDataHandler>, form_type: u32)
         0x06 => 0x0046_1190,
         0x07 => 0x0061_30e0,
         0x08 => 0x0087_1a30,
-        0x09 => 0x0062_4700,
+        0x09 => {
+            return Some(
+                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x0062_4700,
+                    crate::havok::unplaced_a_006::island_entities_array(e, crate::word_as(this))
+                ))
+                .ptr::<()>()
+                .cast(),
+            )
+        }
         0x0a => 0x0061_3790,
         0x0b => 0x0043_c490,
         0x0c => 0x004e_a950,
@@ -6932,7 +6941,7 @@ pub fn generate_default_objects(e: &mut Engine, this: Ptr<TESDataHandler>) {
             finish_new_form(e, form);
         }
     }
-    e.call(STEP_61A040, &args![]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0061_a040, crate::forms::unplaced_a_006::create_default_topics(e); registers );
     for spec in &GAME_VALUE_FORMS {
         make_global_value_form(e, this, spec);
     }

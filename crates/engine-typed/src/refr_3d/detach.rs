@@ -326,14 +326,14 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
         0
     };
     if lighting != 0 {
-        e.call(0x0063_1370, &args![lighting, me, 0u32, 1u32]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x0063_1370, crate::havok::unplaced_a_006::water_listener_prune_contacts(e, crate::word_as(lighting), crate::word_as(me), crate::word_as(0u32), crate::word_as(1u32)); registers lighting, me, 0u32, 1u32);
     }
     if base_form(e, me) != 0 {
         let base = base_form(e, me);
         if form_type(e, base) == 0x23 {
             let cell = e.mem.u32(me + 0x40);
             e.call(0x0054_56e0, &args![cell, me]);
-            e.call(0x0063_12d0, &args![lighting, me]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x0063_12d0, crate::havok::unplaced_a_006::water_listener_remove_zone(e, crate::word_as(lighting), crate::word_as(me)); registers lighting, me);
         }
     }
     let cell = e.mem.u32(me + 0x40);

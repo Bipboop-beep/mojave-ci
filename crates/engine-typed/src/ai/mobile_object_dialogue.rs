@@ -1710,7 +1710,7 @@ fn finish_topic(e: &mut Engine, this: u32) {
             if current != typed_call!(FAMILY, 0x0093_69a0, list_count(e, list)) {
                 last = false;
             }
-            e.call(0x0061_f440, &args![list]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0061_f440, crate::forms::unplaced_a_006::topic_info_clear_responses(e, crate::word_as(list)); registers list);
         });
     }
     if last {

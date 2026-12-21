@@ -394,7 +394,7 @@ pub fn tes_update_current_grid_cell(e: &mut Engine, this: Ptr<TES>, pos: Ptr, fl
         crate::extra_data::classes::flag_2_of_244(e, crate::word_as(script_context))
     ) {
         let bound = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0xc0));
-        e.call(0x0062_8da0, &args![bound]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x0062_8da0, crate::havok::unplaced_a_006::loaded_area_bound_clear(e, crate::word_as(bound)); registers bound);
     }
     let grid_cells = e.get(this, TES::pGridCellA);
     let cell = typed_call!(
@@ -1808,7 +1808,7 @@ pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
         let base = this.addr();
         if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0xc0)) != 0 {
             let bound = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0xc0));
-            e.call(0x0062_8da0, &args![bound]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x0062_8da0, crate::havok::unplaced_a_006::loaded_area_bound_clear(e, crate::word_as(bound)); registers bound);
         }
         if havok_world != 0 {
             typed_call!(

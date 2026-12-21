@@ -664,7 +664,7 @@ pub fn weapon_object_update_rigid_body_transforms(e: &mut Engine, node: u32, roo
         let position = frame + FIELD_C4;
         let rotation = frame + FIELD_B4;
         e.vcall(source_body, SLOT, &args![havok_transform]);
-        e.call(0x0062_4ad0, &args![ni_transform, havok_transform]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4ad0, crate::havok::unplaced_a_006::hk_to_ni_transform_copy(e, crate::word_as(ni_transform), crate::word_as(havok_transform)); registers ni_transform, havok_transform);
         let scale = engine_core::x87::x87_quiet_bits(e.mem.u32(root + FIELD_98));
         e.mem.set_u32(frame + FIELD_48, scale);
         e.inline_helper()

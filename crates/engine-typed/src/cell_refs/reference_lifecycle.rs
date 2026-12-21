@@ -2376,7 +2376,7 @@ pub fn tesobjectcell_update_extra_list_get_type_1(e: &mut Engine, this: Ptr) {
             0x0054_1c80,
             crate::cell_refs::operations::tesobjectcell_query(e, crate::word_as(extra))
         );
-        e.call(0x0062_42f0, &args![object, value]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x0062_42f0, crate::havok::unplaced_a_006::fo_island_listener_detach(e, crate::word_as(object), crate::word_as(value)); registers object, value);
     }
     e.call(0x0045_12a0, &args![this, 1u32]);
     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_5030, crate::cell_refs::cell_state::clear_loaded_data(e, crate::word_as(this)); inline);

@@ -657,7 +657,6 @@ const HEAD_PART_MODEL_VTABLE: u32 = 0x0104_647c;
 /// Sets the form's type (`004f15a0`).
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
 /// The list accessors the destructor empties through.
-const LIST_OF_THE_FORM: u32 = 0x0062_4700;
 
 // Typed from 005e58e0
 /// A thunk: the deleting destructor at `005e4b90` with `this` moved back by 0x18 and the flags
@@ -718,7 +717,7 @@ pub fn clear_part_flag(e: &mut Engine, this: Ptr) {
 // Typed from 005e7460
 /// Empties the list `00624700` gives for `this`.
 pub fn empty_its_list(e: &mut Engine, this: Ptr) {
-    let list = e.call(LIST_OF_THE_FORM, &args![this]).u32();
+    let list = engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4700, crate::havok::unplaced_a_006::island_entities_array(e, crate::word_as(this)); registers this).u32();
     typed_call!(
         crate::scene::FAMILY,
         0x0047_0470,
@@ -1137,13 +1136,13 @@ pub fn head_part_copy(e: &mut Engine, this: Ptr, source: u32) {
     );
     let byte = e.mem.u8(other + 0x44);
     e.mem.set_u8(base + 0x44, byte);
-    let list = e.call(LIST_OF_THE_FORM, &args![this]).u32();
+    let list = engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4700, crate::havok::unplaced_a_006::island_entities_array(e, crate::word_as(this)); registers this).u32();
     typed_call!(
         crate::scene::FAMILY,
         0x0047_0470,
         crate::scene::containers::list_clear(e, crate::word_as(list))
     );
-    let mut node = e.call(LIST_OF_THE_FORM, &args![other]).u32();
+    let mut node = engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4700, crate::havok::unplaced_a_006::island_entities_array(e, crate::word_as(other)); registers other).u32();
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let item = e.mem.u32(slot);
@@ -1197,14 +1196,14 @@ pub fn head_part_compare(e: &mut Engine, this: Ptr, form: u32) -> bool {
     if e.mem.i8(other + 0x44) != e.mem.i8(base + 0x44) {
         return true;
     }
-    let mut node = e.call(LIST_OF_THE_FORM, &args![other]).u32();
+    let mut node = engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4700, crate::havok::unplaced_a_006::island_entities_array(e, crate::word_as(other)); registers other).u32();
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let item = e.mem.u32(slot);
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         let held = e.with_stack(4, |e, local| {
             e.mem.set_u32(local.addr(), item);
-            let list = e.call(LIST_OF_THE_FORM, &args![this]).u32();
+            let list = engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4700, crate::havok::unplaced_a_006::island_entities_array(e, crate::word_as(this)); registers this).u32();
             engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::forms::FAMILY,
                 0x005f_65d0,

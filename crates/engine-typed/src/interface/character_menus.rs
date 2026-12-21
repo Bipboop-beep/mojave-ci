@@ -507,7 +507,6 @@ const LOST_ICON: u32 = 0x0102_08a0;
 const LUCK: u32 = 0x007c_58f0;
 const MAGIC_TARGET_IS_SPELL_TARGET: u32 = 0x0082_2b90;
 const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
-const MATRIX_SET_ELEMENT: u32 = 0x0064_2660;
 const MATRIX_SET_ROTATION: u32 = 0x004a_0c90;
 const MAX_BET: u32 = 0x011a_0828;
 const MENU_FADE_STATE: u32 = 0x0059_bb30;
@@ -4800,7 +4799,7 @@ pub fn race_sex_menu_rotate_player(
                 } else {
                     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0060_4250, crate::forms::entry_conditions::tesnpc_get_weight(e, crate::word_as(player_base)))).f32()
                 };
-                e.call(MATRIX_SET_ELEMENT, &args![scale, row, row, value]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0064_2660, crate::forms::unplaced_a_006::matrix3_set_entry(e, crate::word_as(scale), crate::word_as(row), crate::word_as(row), crate::word_as(value)); registers scale, row, row, value);
             }
             let multiplied = e
                 .call(MATRIX_MULTIPLY, &args![matrix, product, scale])

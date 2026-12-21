@@ -774,7 +774,7 @@ pub fn fn_0084dab0(e: &mut Engine, file: Ptr, entry: Ptr) {
                         0u32
                     )
                 );
-                e.call(0x0060_0ab0, &args![entry, text]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0060_0ab0, crate::forms::unplaced_a_006::set_word_14(e, crate::word_as(entry), crate::word_as(text)); registers entry, text);
                 let text = typed_call!(
                     crate::save::FAMILY,
                     0x0086_49a0,

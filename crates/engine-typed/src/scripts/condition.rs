@@ -801,7 +801,6 @@ const LOG_WARNING: u32 = 0x005b_5e40;
 /// `TESTopicInfo::GetInfoDisplayText` (`0061e2b0`), `sprintf` (`00ec623a`) and `_snprintf`
 /// (`00eca38d`).
 const GET_OWNER_TOPIC: u32 = 0x0061_a310;
-const TOPIC_QUEST: u32 = 0x0061_9d00;
 const GET_INFO_DISPLAY_TEXT: u32 = 0x0061_e2b0;
 const SPRINTF: u32 = 0x00ec_623a;
 const SNPRINTF: u32 = 0x00ec_a38d;
@@ -843,7 +842,7 @@ fn describe_owner(e: &mut Engine, owner: u32, buffer: Ptr, bounded: bool) {
             .u32();
         let topic = e.call(GET_OWNER_TOPIC, &args![info]).u32();
         let quest = if topic != 0 {
-            e.call(TOPIC_QUEST, &args![topic, info]).u32()
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0061_9d00, crate::forms::unplaced_a_006::topic_find_quest_for_info(e, crate::word_as(topic), crate::word_as(info)); registers topic, info).u32()
         } else {
             0
         };
@@ -1033,12 +1032,12 @@ pub fn condition_item_load(e: &mut Engine, this: Ptr, file: Ptr) {
         }
     }
     if e.mem.u8(this.addr()) & 0x02 != 0 {
-        e.call(0x0060_0ab0, &args![this, 1u32]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0060_0ab0, crate::forms::unplaced_a_006::set_word_14(e, crate::word_as(this), crate::word_as(1u32)); registers this, 1u32);
         let flags = e.mem.u8(this.addr());
         e.mem.set_u8(this.addr(), flags & 0xfd);
     }
     if e.mem.u8(this.addr()) & 0x08 != 0 {
-        e.call(0x0060_0ab0, &args![this, 2u32]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0060_0ab0, crate::forms::unplaced_a_006::set_word_14(e, crate::word_as(this), crate::word_as(2u32)); registers this, 2u32);
         let flags = e.mem.u8(this.addr());
         e.mem.set_u8(this.addr(), flags & 0xf7);
     }

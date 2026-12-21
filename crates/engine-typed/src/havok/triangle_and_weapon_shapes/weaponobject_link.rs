@@ -121,7 +121,7 @@ fn build_hinge(
             | 0x1400;
         e.call(SET_COLLISION_FILTER, &args![body_a, combined]);
         let body_b_world = e.vcall(body_b, 0x94, &args![]).u32();
-        let mut target = e.call(WORLD_OF, &args![body_b_world]).u32();
+        let mut target = engine_core::typed_call!(crate::havok::FAMILY, 0x0062_1480, crate::havok::unplaced_a_006::bhk_world_from_hk_world(e, crate::word_as(body_b_world)); registers body_b_world).u32();
         if target == 0 {
             let cast = engine_core::typed_call!(crate::dispatch::FAMILY, 0x0065_3270, crate::dispatch::scene::cast_if(e,crate::word_as(RTTI_BLEND_COLLISION),crate::word_as(object_b)); registers RTTI_BLEND_COLLISION, object_b)
                 .u32();
@@ -214,7 +214,6 @@ const RTTI_WORLD_OBJECT: u32 = 0x0126_8158;
 
 const SET_COLLISION_FILTER: u32 = 0x0062_6cb0;
 
-const WORLD_OF: u32 = 0x0062_1480;
 
 fn normalized_axis(e: &Engine, x: f32, y: f32, z: f32) -> Vec4 {
     let vector: Vec4 = [x, y, z, 0.0];

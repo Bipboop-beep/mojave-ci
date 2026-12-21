@@ -87,8 +87,6 @@ const PICK_SET_START: u32 = 0x004a_3da0;
 const PICK_SET_END: u32 = 0x004a_3eb0;
 const PICK_BLOCKED: u32 = 0x0063_2ce0;
 const QUERY_CONSTRUCT: u32 = 0x0062_a190;
-const BOX_START: u32 = 0x0062_8950;
-const WORLD_LOCK: u32 = 0x0062_19c0;
 
 /// A double constant of the exe (a memory operand of an x87 instruction).
 fn double_at(e: &Engine, at: u32) -> f64 {
@@ -549,7 +547,7 @@ fn rays(e: &mut Engine, sight: &Sight, eye_level: u8) -> bool {
             crate::word_as(start)
         )
     );
-    e.call(BOX_START, &args![box_min, point, point]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x0062_8950, crate::havok::unplaced_a_006::aabb_from_min_max(e, crate::word_as(box_min), crate::word_as(point), crate::word_as(point)); registers box_min, point, point);
     for (&aim, &share) in aims.iter().zip(&shares).take(rays) {
         if aim != 0 {
             let at = typed_call!(
@@ -623,7 +621,7 @@ fn rays(e: &mut Engine, sight: &Sight, eye_level: u8) -> bool {
             havok::area_bound::scale_by(e, Ptr::new(corner), Ptr::new(lanes))
         );
     }
-    e.call(WORLD_LOCK, &args![world]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x0062_19c0, crate::havok::unplaced_a_006::proxy_touch_world_slot(e, crate::word_as(world)); registers world);
     let counted = e.vcall(world, 0x94, &[]).u32();
     let counted = engine_core::abi::RetVal::into_ret(typed_call!(
         FAMILY,
@@ -661,7 +659,7 @@ fn rays(e: &mut Engine, sight: &Sight, eye_level: u8) -> bool {
             );
         }
     }
-    e.call(WORLD_LOCK, &args![world]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x0062_19c0, crate::havok::unplaced_a_006::proxy_touch_world_slot(e, crate::word_as(world)); registers world);
 
     let mut seen = false;
     for (ray, (&aim, &share)) in aims.iter().zip(&shares).enumerate().take(rays) {

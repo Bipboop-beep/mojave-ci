@@ -256,7 +256,7 @@ fn component_remove_at(e: &mut Engine, array: u32, index: u32) {
         0x0048_6b80,
         crate::scene::containers::words_remove_at(e, crate::word_as(array), crate::word_as(index))
     );
-    e.call(0x0061_bdc0, &args![array]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0061_bdc0, crate::forms::unplaced_a_006::large_array_compact(e, crate::word_as(array)); registers array);
 }
 
 // Typed from 0044f950
@@ -4534,7 +4534,7 @@ pub fn tesnpc_update_npc_get_head_parts(e: &mut Engine, this: Ptr, source: Ptr) 
     const P_EYE_COLOR: u32 = 0x1c0;
     const I_HAIR_COLOR: u32 = 0x1d8;
     const PLAYER_SINGLETON: u32 = 0x011d_ea3c;
-    let own_parts = e.call(0x0060_2170, &args![this]).u32();
+    let own_parts = engine_core::typed_call!(crate::forms::FAMILY, 0x0060_2170, crate::forms::unplaced_a_006::member_at_1dc(e, crate::word_as(this)); registers this).u32();
     engine_core::typed_call!(
         crate::scene::FAMILY,
         0x0047_0470,
@@ -4569,7 +4569,7 @@ pub fn tesnpc_update_npc_get_head_parts(e: &mut Engine, this: Ptr, source: Ptr) 
     );
     e.mem
         .set_u32(this.byte_add(I_HAIR_COLOR).addr(), hair_color);
-    let mut node = e.call(0x0060_2170, &args![source]).u32();
+    let mut node = engine_core::typed_call!(crate::forms::FAMILY, 0x0060_2170, crate::forms::unplaced_a_006::member_at_1dc(e, crate::word_as(source)); registers source).u32();
     while (node != 0)
         && (!(engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
@@ -4582,7 +4582,7 @@ pub fn tesnpc_update_npc_get_head_parts(e: &mut Engine, this: Ptr, source: Ptr) 
             0x0068_15c0,
             engine_core::typed::leaf::same_word(e, node)
         );
-        let own_parts = e.call(0x0060_2170, &args![this]).u32();
+        let own_parts = engine_core::typed_call!(crate::forms::FAMILY, 0x0060_2170, crate::forms::unplaced_a_006::member_at_1dc(e, crate::word_as(this)); registers this).u32();
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,

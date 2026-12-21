@@ -1435,7 +1435,7 @@ pub fn bhk_shape_phantom_get_transform(e: &mut Engine, this: Ptr, out: Ptr) {
     const FIELD_30: u32 = 0x30;
     e.with_stack(TRANSFORM_SIZE, |e, transform| {
         e.inline_helper().call(0x00c9_ec00, &args![this, transform]);
-        e.call(0x0062_4b10, &args![out, transform]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4b10, crate::havok::unplaced_a_006::hk_to_ni_rotation_copy(e, crate::word_as(out), crate::word_as(transform)); registers out, transform);
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0045_8620,

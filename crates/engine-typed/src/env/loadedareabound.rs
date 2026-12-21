@@ -33,10 +33,7 @@ const ELEMENT_DESTRUCTOR: u32 = 0x0045_cec0;
 /// `TES`'s find at a point (`004519d0`: the TES singleton, x, y and z) and the object type
 /// (`00450fd0`: a cell is 5, the test here asks for 6).
 const TES_FIND_AT: u32 = 0x0045_19d0;
-const TRANSFORM_CONSTRUCT: u32 = 0x0062_95a0;
-const TRANSFORM_POINT: u32 = 0x0062_9560;
 /// `TESObjectCELL::GetCOCPlacementInfo` (`0054cfd0`: the cell, the point out, the normal).
-const SHAPE_COMBINE: u32 = 0x0062_8cc0;
 
 /// The container allocator accessor (`004a4840`: a one-byte temporary, the container), the
 /// `hkArray` grow (`00c90940`: allocator, array, element size), its capacity (`0062a100`), its
@@ -305,7 +302,7 @@ pub fn loaded_area_bound_find_warp_location(
                     crate::word_as(transform)
                 )
             );
-            e.call(TRANSFORM_CONSTRUCT, &args![transform]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x0062_95a0, crate::havok::unplaced_a_006::aabb_set_empty(e, crate::word_as(transform)); registers transform);
             for (offset, addend) in [(0x10, 0x10), (0x1c, 0)] {
                 let body = typed_call!(
                     leaf::FAMILY,
@@ -323,7 +320,7 @@ pub fn loaded_area_bound_find_warp_location(
                     crate::ai::fields::run_member_address_at_b0(e, crate::word_as(body))
                 )
                 .addr();
-                e.call(TRANSFORM_POINT, &args![transform, body + addend]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x0062_9560, crate::havok::unplaced_a_006::aabb_include_point(e, crate::word_as(transform), crate::word_as(body + addend)); registers transform, body + addend);
             }
             valid = typed_call!(
                 FAMILY,
@@ -371,7 +368,7 @@ pub fn fn_00629930(e: &mut Engine, this: Ptr, other: Ptr) -> u32 {
                 crate::word_as(this.addr() + 0x10)
             )
         );
-        e.call(SHAPE_COMBINE, &args![base, base + 0x20, base + 0x10]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x0062_8cc0, crate::havok::unplaced_a_006::vector_and_lanes(e, crate::word_as(base), crate::word_as(base + 0x20), crate::word_as(base + 0x10)); registers base, base + 0x20, base + 0x10);
         u32::from(typed_call!(
             crate::cell_refs::FAMILY,
             0x0045_8990,
