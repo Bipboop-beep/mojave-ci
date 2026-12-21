@@ -189,6 +189,7 @@ fn hud_list_and_menu_constructors() {
     .family(&forms::FORMS)
     .family(&scene::SCENE)
     .family_with_doubles(&crt::CRT)
+    .family_with_doubles(&engine_typed::draw_f::DRAW_F)
     .family(&interface::INTERFACE)
     .inputs(&[Input::Of(&[0x1234, 0x5678]), Input::Flag])
     .setup(|e, c| {
@@ -201,6 +202,7 @@ fn hud_list_and_menu_constructors() {
             e.mem.set_u32(old + 0x214, 0x3000);
             e.mem.set_u32(list, old);
         }
+        e.register(OPERATOR_DELETE, |_, _| Ret::default());
         e.register_double(OPERATOR_NEW, |e, a| alloc_filled(e, a[0]).into_ret());
         e.register(0x005a_e380, |e, a| {
             let n = 1u32 + u32::from(e.mem.u32(a[0] + 4) != 0);
@@ -216,6 +218,7 @@ fn hud_list_and_menu_constructors() {
         unplaced_a_011::hud_list_insert_and_sort(u32)
     ))
     .family(&dispatch::DISPATCH)
+    .family(&scene::SCENE)
     .family_with_doubles(&ai::AI)
     .family(&interface::INTERFACE)
     .inputs(&[Input::Of(&[0x4321, 0x9876])])
