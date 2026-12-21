@@ -15,8 +15,6 @@ use super::FAMILY;
 // Tall-grass render slots and loader table init/teardown (00c1a500..00c1aa00)
 // ---------------------------------------------------------------------------
 
-const REGISTER_LOADER: u32 = 0x00a6_4900;
-const UNREGISTER_LOADER: u32 = 0x00a6_3520;
 const GET_CURRENT_THREAD_ID: u32 = 0x00fd_f1d0;
 const LOADERS_REGISTERED: u32 = 0x0120_24d0;
 const START_THREAD: u32 = 0x0120_24dc;
@@ -165,7 +163,11 @@ pub fn fn_00c1a7d0(e: &mut Engine) {
     }
     e.set_global::<u8>(LOADERS_REGISTERED, 0);
     for (name, _) in &PARTICLE_LOADERS[..51] {
-        e.call(UNREGISTER_LOADER, &args![*name]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_3520,
+            crate::nimain::stream::unregister_loader(e, *name)
+        );
     }
     typed_call!(
         crate::particles::FAMILY,
@@ -182,7 +184,11 @@ pub fn fn_00c1aa00(e: &mut Engine) {
     }
     e.mem.set_u8(LOADERS_REGISTERED, 1);
     for (name, creator) in PARTICLE_LOADERS {
-        e.call(REGISTER_LOADER, &args![name, creator]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_4900,
+            crate::nimain::stream::register_loader(e, name, creator)
+        );
     }
     let thread = e.call(GET_CURRENT_THREAD_ID, &args![]).u32();
     e.mem.set_u32(START_THREAD, thread);
@@ -237,7 +243,6 @@ const ATTACH_POINTS_NAME: u32 = 0x010c_3a18;
 const ATTACH_POINTS_STRING: u32 = 0x0120_43ec;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const NI_AV_OBJECT_RTTI: u32 = 0x011f_4280;
-const STREAM_LOAD_FIXED_STRING: u32 = 0x00a6_4df0;
 const ATTACH_POINTS_VTABLE: u32 = 0x010c_396c;
 const ARRAY_BASE_VTABLE: u32 = 0x010c_3a08;
 const ATTACH_POINTS_ARRAY: u32 = 0x0c;
@@ -376,8 +381,16 @@ pub fn bs_attach_points_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             e.mem.set_u32(first, empty);
             let empty = e.global::<u32>(FIXED_STRING_EMPTY);
             e.mem.set_u32(second, empty);
-            e.call(STREAM_LOAD_FIXED_STRING, &args![stream, first]);
-            e.call(STREAM_LOAD_FIXED_STRING, &args![stream, second]);
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_4df0,
+                crate::nimain::stream::load_fixed_string(e, stream.cast(), Ptr::new(first))
+            );
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_4df0,
+                crate::nimain::stream::load_fixed_string(e, stream.cast(), Ptr::new(second))
+            );
             typed_call!(
                 FAMILY,
                 0x00c6_5490,
@@ -912,7 +925,6 @@ const POSE_ARRAY_NUM_BONES: u32 = 0x08;
 const POSE_ARRAY_BONE_NAMES: u32 = 0x0c;
 const POSE_ARRAY_NUM_POSES: u32 = 0x10;
 const POSE_ARRAY_POSES: u32 = 0x14;
-const STREAM_SAVE_FIXED_STRING: u32 = 0x00a6_41f0;
 
 fn pose_cstrs_equal(e: &Engine, a: u32, b: u32) -> bool {
     let mut offset = 0u32;
@@ -1106,9 +1118,11 @@ pub fn bhk_pose_array_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         let mut index = 0u32;
         while index < e.mem.u32(this_addr + POSE_ARRAY_NUM_BONES) {
             let names = e.mem.u32(this_addr + POSE_ARRAY_BONE_NAMES);
-            e.call(
-                STREAM_SAVE_FIXED_STRING,
-                &args![stream_addr, names.wrapping_add(index.wrapping_mul(4))],
+            let slot = names.wrapping_add(index.wrapping_mul(4));
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_41f0,
+                crate::nimain::stream::save_fixed_string(e, stream.cast(), Ptr::new(slot))
             );
             index += 1;
         }

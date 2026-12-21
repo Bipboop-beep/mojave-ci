@@ -179,7 +179,7 @@ mod abstractheap_cases {
                 }
                 args![heap, requested].to_vec()
             })
-            .goes_by_address(&[FORMAT])
+            .goes_by_address(&[FORMAT, FREE_LIST_REMOVE, FREE_BLOCK_INSERT])
             .run()
             .assert_same();
         }

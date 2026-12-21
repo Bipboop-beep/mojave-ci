@@ -578,7 +578,6 @@ pub fn fn_00ad6e20(
 }
 
 const BS_AUDIO_VTABLE: u32 = 0x010a_323c;
-const SYNCH_TIMER_CONSTRUCTOR: u32 = 0x00ae_a0a0;
 const MULTITHREAD_SETTING_VALUE: u32 = 0x011f_6e00;
 
 // Typed from 00ad6f40
@@ -586,7 +585,11 @@ const MULTITHREAD_SETTING_VALUE: u32 = 0x011f_6e00;
 pub fn fn_00ad6f40(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
     e.mem.set_u32(base, BS_AUDIO_VTABLE);
-    e.call(SYNCH_TIMER_CONSTRUCTOR, &args![base + 0x14]);
+    typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ae_a0a0,
+        crate::bs_audio::win_audio::fn_00aea0a0(e, Ptr::new(base + 0x14))
+    );
     e.mem.set_u8(base + 4, 0);
     let multithread = e.mem.u8(MULTITHREAD_SETTING_VALUE);
     e.mem.set_u8(base + 6, multithread);
@@ -1657,7 +1660,6 @@ pub fn fn_00b63320(e: &mut Engine, pass: u32, pass_enum: u32) -> u32 {
 }
 
 const RENDERER_011F9508: u32 = 0x011f_9508;
-const DECLARATION_CREATE: u32 = 0x00e7_6700;
 const SHADERS_TABLE: u32 = 0x011f_dff8;
 const SHADER_SLOT_COUNT: u32 = 0x2f7;
 const PASS_POINTER_011FDD88: u32 = 0x011f_dd88;
@@ -1785,9 +1787,17 @@ pub fn fn_00b7a380(e: &mut Engine) -> Ptr {
     let mut made = [0u32; 4];
     for (slot, count) in made.iter_mut().zip([6u32, 8, 3, 8]) {
         let renderer = e.global::<u32>(RENDERER_011F9508);
-        *slot = e
-            .call(DECLARATION_CREATE, &args![renderer, count, 1u32])
-            .u32();
+        *slot = typed_call!(
+            crate::shader::FAMILY,
+            0x00e7_6700,
+            crate::shader::d3d_xenon_decl::xenon_shader_declaration_create(
+                e,
+                Ptr::new(renderer),
+                count,
+                1u32
+            )
+        )
+        .addr();
     }
     let [first, second, third, fourth] = made;
     for entry in &SIX_DECL_ENTRIES {

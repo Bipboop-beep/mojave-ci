@@ -80,6 +80,7 @@ const EXTERNAL_DOUBLES: &[u32] = &[
     0x00c4_ed40,
     0x00c4_edf0,
     0x00c6_63d0,
+    0x00e7_6700,
     0x00e7_de90,
     0x00e7_f430,
     0x00e7_f5d0,
@@ -324,12 +325,19 @@ fn heap_free_list_and_walk() {
         .run()
         .assert_same();
 
+    let visits = Rc::new(Cell::new(0u32));
+    let visits_setup = Rc::clone(&visits);
     Diff::new(entry!(0x00aa_9fb0, g4a::fn_00aa9fb0(u32)))
         .g4a()
         .inputs(&[Input::Flag])
-        .setup(|e, c| {
+        .setup(move |e, c| {
             install_critsec(e);
             let heap = e.mem.alloc(0x2100);
+            let calls = Rc::clone(&visits_setup);
+            e.register_double(0x00aa_a0d0, move |_, _| {
+                calls.set(calls.get() + 1);
+                Ret::default()
+            });
             if c.word(0) != 0 {
                 let b1 = alloc_sentinel(e, 0x20);
                 let b2 = alloc_sentinel(e, 0x20);
@@ -349,6 +357,7 @@ fn heap_free_list_and_walk() {
         })
         .run()
         .assert_same();
+    assert!(visits.get() >= 4);
 
     Diff::new(entry!(0x00aa_a310, g4a::fn_00aaa310(u32, u32) -> u32))
         .g4a()
@@ -559,14 +568,12 @@ fn control_file_and_string_ranges() {
 
     Diff::new(entry!(0x00ad_6f40, g4a::fn_00ad6f40(Ptr) -> Ptr))
         .g4a()
+        .family(&engine_typed::bs_audio::BS_AUDIO)
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             e.map(0x011f_6000, 0x1000);
             e.mem.set_u8(0x011f_6e00, c.word(0) as u8);
-            e.register(0x00ae_a0a0, |e, a| {
-                e.mem.set_u32(a[0], 0x9999);
-                ret(a[0])
-            });
+            e.register(0x00fd_f060, |_, _| ret(0x1234_5678));
             vec![alloc_sentinel(e, 0x60)]
         })
         .run()
@@ -837,12 +844,13 @@ fn speedtree_construct_and_destruct() {
             e.mem.set_u32(sc, shared_ref);
             e.mem.set_u32(this + 0x30, sc);
             let inst_list = alloc_sentinel(e, 0x20);
-            e.mem.set_u32(inst_list, e.mem.alloc(0x10));
+            let storage = e.mem.alloc(0x10);
+            e.mem.set_u32(inst_list, storage);
             e.mem.set_u32(inst_list + 0xc, arr);
             e.mem.set_u32(inst_list + 0x10, arr + 4);
             e.mem.set_u32(this + 0x38, inst_list);
-            e.mem
-                .set_u32(this + 0x34, if is_instance { e.mem.alloc(0x10) } else { 0 });
+            let parent = if is_instance { e.mem.alloc(0x10) } else { 0 };
+            e.mem.set_u32(this + 0x34, parent);
             let engine_obj = alloc_sentinel(e, 0x10);
             let vt = make_vtable(e, &[(0, 0x0390_0200)]);
             e.mem.set_u32(engine_obj, vt);
@@ -852,7 +860,8 @@ fn speedtree_construct_and_destruct() {
                 4u32, 8, 0xc, 0x10, 0x14, 0x2c, 0x40, 0x4c, 0x50, 0x58, 0x5c, 0x60, 0x68,
             ] {
                 let p = alloc_sentinel(e, 0x50);
-                e.mem.set_u32(p, e.mem.alloc(0x10));
+                let data = e.mem.alloc(0x10);
+                e.mem.set_u32(p, data);
                 e.mem.set_u32(this + off, p);
             }
             e.register(0x00aa_4060, |_, _| Ret::default());
@@ -1113,10 +1122,12 @@ fn shader_tables_and_passes() {
         .run()
         .assert_same();
 
+    let pass_calls = Rc::new(Cell::new(0u32));
+    let pass_calls_setup = Rc::clone(&pass_calls);
     Diff::new(entry!(0x00b7_a730, g4a::fn_00b7a730(Ptr) -> bool))
         .g4a()
         .inputs(&[Input::Of(&[1, 2])])
-        .setup(|e, c| {
+        .setup(move |e, c| {
             install_interlocked(e);
             e.map(0x011f_9000, 0x1000);
             e.map(0x011f_d000, 0x3000);
@@ -1126,7 +1137,9 @@ fn shader_tables_and_passes() {
             e.mem.set_u32(0x011f_dd88, pass_obj);
             let slot_obj = alloc_sentinel(e, 0x70);
             e.mem.set_u32(slot_obj + 0x5c, 0);
+            let calls = Rc::clone(&pass_calls_setup);
             e.register_double(0x00e8_04d0, move |e, a| {
+                calls.set(calls.get() + 1);
                 e.mem.set_u32(a[0], slot_obj);
                 Ret::default()
             });
@@ -1163,6 +1176,7 @@ fn shader_tables_and_passes() {
         })
         .run()
         .assert_same();
+    assert!(pass_calls.get() >= 0x2f7);
 
     let pass_cases: &[u32] = &[
         0x24e, 0x1e2, 0x1ec, 0x154, 0x2d6, 0x14, 1, 6, 9, 0x50, 0x235, 0x300,

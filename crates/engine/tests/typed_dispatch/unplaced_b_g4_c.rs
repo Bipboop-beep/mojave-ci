@@ -192,15 +192,19 @@ fn ios_streams_mutex_and_fiopen_wide() {
         .run()
         .assert_same();
 
+    let init_calls = Rc::new(Cell::new(0u32));
+    let init_calls_setup = Rc::clone(&init_calls);
     Diff::new(entry!(0x00ec_3289, g4c::fn_00ec3289(Ptr) -> Ptr))
         .g4c()
         .inputs(&[Input::Of(&[0xffff_ffff, 3])])
-        .setup(|e, c| {
+        .setup(move |e, c| {
             install_interlocked(e);
             e.map(0x011c_1000, 0x1000);
             e.map(0x0126_f000, 0x1000);
             e.mem.set_u32(0x011c_15e4, c.word(0));
-            e.register(0x00ec_3acf, |e, a| {
+            let calls = Rc::clone(&init_calls_setup);
+            e.register_double(0x00ec_3acf, move |e, a| {
+                calls.set(calls.get() + 1);
                 e.mem.set_u32(a[0], 0x5555);
                 Ret::default()
             });
@@ -208,16 +212,21 @@ fn ios_streams_mutex_and_fiopen_wide() {
         })
         .run()
         .assert_same();
+    assert!(init_calls.get() >= 4);
 
+    let destroy_calls = Rc::new(Cell::new(0u32));
+    let destroy_calls_setup = Rc::clone(&destroy_calls);
     Diff::new(entry!(0x00ec_32ba, g4c::fn_00ec32ba()))
         .g4c()
         .inputs(&[Input::Of(&[0, 3])])
-        .setup(|e, c| {
+        .setup(move |e, c| {
             install_interlocked(e);
             e.map(0x011c_1000, 0x1000);
             e.map(0x0126_f000, 0x1000);
             e.mem.set_u32(0x011c_15e4, c.word(0));
-            e.register(0x00ec_3adf, |e, a| {
+            let calls = Rc::clone(&destroy_calls_setup);
+            e.register_double(0x00ec_3adf, move |e, a| {
+                calls.set(calls.get() + 1);
                 e.mem.set_u32(a[0], 0x1111);
                 Ret::default()
             });
@@ -225,6 +234,7 @@ fn ios_streams_mutex_and_fiopen_wide() {
         })
         .run()
         .assert_same();
+    assert!(destroy_calls.get() >= 4);
 
     let modes: &[u32] = &[0, 1, 2, 0x05, 0x08, 0x42, 0x81, 0x21, 0x33];
     let fclose_calls = Rc::new(Cell::new(0u32));
@@ -240,9 +250,26 @@ fn ios_streams_mutex_and_fiopen_wide() {
             let valid: [u32; 15] = [
                 1, 2, 0x12, 0x0a, 0x21, 0x22, 0x32, 0x2a, 3, 0x13, 0x0b, 0x23, 0x33, 0x2b, 0,
             ];
+            let texts = [
+                0x010f_1e44,
+                0x010f_1e84,
+                0x010f_1e84,
+                0x010f_1e88,
+                0x010f_1e8c,
+                0x010f_1e94,
+                0x010f_1e94,
+                0x010f_1e9c,
+                0x010f_1ea4,
+                0x010f_1eac,
+                0x010f_1eb4,
+                0x010f_1ebc,
+                0x010f_1ec4,
+                0x010f_1ecc,
+                0,
+            ];
             for (i, &m) in valid.iter().enumerate() {
                 e.mem.set_u32(0x010f_1e48 + 4 * (i as u32), m);
-                e.mem.set_u32(0x011c_15ec + 4 * (i as u32), 0x010f_1e44);
+                e.mem.set_u32(0x011c_15ec + 4 * (i as u32), texts[i]);
             }
             e.mem.set_u32(0x010f_1e44, 0x0000_0072);
             let mode = c.word(1);

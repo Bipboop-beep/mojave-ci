@@ -25,8 +25,6 @@ const AUDIO_STORAGE: u32 = 0x011f_7080;
 const AUDIO_GUARD: u32 = 0x011f_7124;
 const AUDIO_POINTER: u32 = 0x011f_6d98;
 const AUDIO_STORAGE_DESTRUCTOR: u32 = 0x00fd_bfe0;
-/// The base constructor `00ad6f40` (`thiscall`, no stack words) and `memset` (`00ec61c0`).
-const AUDIO_BASE_CONSTRUCTOR: u32 = 0x00ad_6f40;
 /// The timer's starting count, 600000 (ten minutes in milliseconds).
 const TIMER_START: u32 = 600_000;
 
@@ -93,7 +91,11 @@ pub fn fn_00aea150(e: &mut Engine, this: Ptr) {
 /// Initialize the Windows audio backend.
 pub fn fn_00aea1b0(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(AUDIO_BASE_CONSTRUCTOR, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ad_6f40,
+        crate::dispatch::unplaced_b_g4_a::fn_00ad6f40(e, this)
+    );
     e.mem.set_u32(base, 0x010a_39d8);
     e.mem.set_u32(base.wrapping_add(0x38), 0);
     e.mem.set_u32(base.wrapping_add(0x3c), 0);
