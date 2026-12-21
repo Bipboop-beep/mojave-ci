@@ -1089,12 +1089,13 @@ fn open_and_publish_movie() {
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             movie_heap(e, c.word(0) != 0);
-            thread(e);
             crt_thread::install(e);
             let name = open_movie_env(e, 0x1234);
             // A wildcard makes the native stat path reject the name before opening a file.
             e.mem.set_cstr(0x010f_1fe8, b"*?");
-            e.mem.set_cstr(name, b"intro*.bik");
+            // With no movie storage, take the empty-name return before the handle store.
+            e.mem
+                .set_cstr(name, if c.word(0) == 0 { b"intro*.bik" } else { b"" });
             vec![name]
         })
         .run()
@@ -1107,6 +1108,9 @@ fn open_and_publish_movie() {
         .setup(|e, c| {
             movie_heap(e, c.word(0) != 0);
             let name = open_movie_env(e, if c.word(1) != 0 { 0x1234 } else { 0 });
+            if c.word(0) != 0 {
+                e.mem.set_u8(name, 0);
+            }
             vec![e.mem.alloc(0x54), name, 0, 0, 0]
         })
         .run()
