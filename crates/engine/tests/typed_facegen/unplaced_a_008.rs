@@ -328,16 +328,10 @@ fn setup_world(e: &mut Engine, small_new: bool) {
         record_dtor(e, 2, a[0]);
         Ret::default()
     });
-    e.register_double(0x0065_c6a0, |e, a| {
-        record_dtor(e, 3, a[0]);
-        Ret::default()
-    });
-    e.register_double(0x0065_cfb0, |e, a| {
+    // Let the vector destructors release their storage and proxies. Only the
+    // empty base destructor records the vector address after each proxy release.
+    e.register_double(0x0048_3710, |e, a| {
         record_dtor(e, 4, a[0]);
-        Ret::default()
-    });
-    e.register_double(0x0065_7f60, |e, a| {
-        record_dtor(e, 5, a[0]);
         Ret::default()
     });
 }
@@ -413,7 +407,9 @@ fn build_destroy_array(e: &mut Engine, element: u32, count: u32) -> u32 {
     let base = sentinel_alloc(e, count.max(1) * element);
     for i in 0..count {
         let item = base + i * element;
-        if element == 0x1c {
+        if element == 0x34 {
+            init_vector_at(e, item + 0x1c, 12, 2, 3, 0, i + 1);
+        } else if element == 0x1c {
             init_morph_1c_at(
                 e,
                 item,
@@ -989,10 +985,34 @@ fn unplaced_a_008_loop_callee_counts() {
         e.call(range, &args![base, base + 3 * element, 0x7000u32]);
         assert_eq!(calls_to(&e, destroy), 3, "record size {element:#x}");
         match element {
-            0x34 | 0x38 => assert_eq!(e.mem.u32(DTOR_COUNT), 6),
+            0x34 => {
+                assert_eq!(calls_to(&e, 0x0065_c6a0), 3);
+                assert_eq!(calls_to(&e, 0x0065_cfb0), 3);
+                assert_eq!(e.mem.u32(DELETE_COUNT), 6);
+                assert_eq!(e.mem.u32(DTOR_COUNT), 6);
+                for i in 0..3 {
+                    assert_eq!(e.mem.u32(DTOR_TRACE + 16 * i + 4), base + 0x34 * i + 0x1c);
+                    assert_eq!(e.mem.u32(DTOR_TRACE + 16 * i + 12), base + 0x34 * i);
+                }
+            }
+            0x38 => assert_eq!(e.mem.u32(DTOR_COUNT), 6),
+            0x1c => {
+                assert_eq!(calls_to(&e, 0x0065_cfb0), 3);
+                assert_eq!(e.mem.u32(DELETE_COUNT), 6);
+            }
             0x58 => {
                 assert_eq!(calls_to(&e, 0x0065_f060), 9);
-                assert_eq!(e.mem.u32(DTOR_COUNT), 18);
+                assert_eq!(calls_to(&e, 0x0065_7f60), 9);
+                assert_eq!(calls_to(&e, 0x0065_cfb0), 9);
+                // Each record has three proxies and two allocated byte buffers.
+                assert_eq!(e.mem.u32(DELETE_COUNT), 15);
+                assert_eq!(e.mem.u32(DTOR_COUNT), 9);
+                for i in 0..3 {
+                    for j in 0..3 {
+                        let vector = base + 0x58 * i + 0x10 + 0x18 * (2 - j);
+                        assert_eq!(e.mem.u32(DTOR_TRACE + 8 * (3 * i + j) + 4), vector);
+                    }
+                }
             }
             _ => {}
         }

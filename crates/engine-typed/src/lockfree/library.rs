@@ -106,9 +106,9 @@ pub fn copy_range(e: &mut Engine, first: u32, last: u32, destination: u32) -> u3
             0x0065_e750,
             crate::facegen::unplaced_a_008::iterator_tag_entry(
                 e,
-                &args![first_slot, destination_slot]
+                &args![destination_slot, first_slot, destination_slot]
             );
-            words first_slot, destination_slot
+            words destination_slot, first_slot, destination_slot
         )
         .u8();
         e.mem.set_u8(locals + CATEGORY_BYTE, category);

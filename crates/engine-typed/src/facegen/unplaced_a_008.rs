@@ -24,10 +24,7 @@ const VECTOR_END: u32 = 0x14;
 const BAD_ALLOC_THROW_INFO: u32 = 0x0114_0ef8;
 
 /// Unconverted translation callees reached by address.
-const VERTEX_VECTOR_DESTRUCT: u32 = 0x0065_c6a0;
-const VECTOR_BASE_DESTRUCT: u32 = 0x0065_cfb0;
 const BYTE_VECTOR_TIDY: u32 = 0x0065_7f60;
-const BYTE_VECTOR_SIZE: u32 = 0x0065_cc50;
 
 // Typed from 0065e1a0
 /// Checked iterator `operator==` (`thiscall`, one word): validates container ownership (`005ca4f0`,
@@ -689,9 +686,10 @@ pub fn destruct_2c(e: &mut Engine, this: Ptr) {
 /// 0x34-byte element destructor (`thiscall`): destroys the vector member at `+0x1c` (`0065c6a0`)
 /// and then the base string at `+0` (`0044a540`).
 pub fn destruct_34(e: &mut Engine, this: Ptr) {
-    e.call(
-        VERTEX_VECTOR_DESTRUCT,
-        &args![this.addr().wrapping_add(0x1c)],
+    typed_call!(
+        super::FAMILY,
+        0x0065_c6a0,
+        super::unplaced_a_009::vector_a_destruct(e, this.byte_add(0x1c))
     );
     let _ = typed_call!(
         crate::forms::FAMILY,
@@ -748,7 +746,11 @@ pub fn destruct_58(e: &mut Engine, this: Ptr) {
 /// base (`0065cfb0`).
 pub fn destruct_six_vector(e: &mut Engine, this: Ptr) {
     typed_call!(super::FAMILY, 0x0065_f430, super::vectors::tidy(e, this));
-    e.call(VECTOR_BASE_DESTRUCT, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x0065_cfb0,
+        super::unplaced_a_007::destroy_vector_base(e, this)
+    );
 }
 
 /// Operations of one `std::vector<T>::operator=` specialization (`0065eed0`, `0065f0c0`).
@@ -872,7 +874,13 @@ const ASSIGN_SIX_OPS: VectorAssignOps = VectorAssignOps {
 };
 
 const ASSIGN_BYTES_OPS: VectorAssignOps = VectorAssignOps {
-    size: |e, v| e.call(BYTE_VECTOR_SIZE, &args![v]).u32(),
+    size: |e, v| {
+        typed_call!(
+            super::FAMILY,
+            0x0065_cc50,
+            super::unplaced_a_009::vector_byte_size(e, v)
+        )
+    },
     capacity: |e, v| {
         typed_call!(
             super::FAMILY,
@@ -923,7 +931,11 @@ pub fn assign_vector_six(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
 /// base (`0065cfb0`).
 pub fn destruct_byte_vector(e: &mut Engine, this: Ptr) {
     e.call(BYTE_VECTOR_TIDY, &args![this]);
-    e.call(VECTOR_BASE_DESTRUCT, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x0065_cfb0,
+        super::unplaced_a_007::destroy_vector_base(e, this)
+    );
 }
 
 // Typed from 0065f0c0

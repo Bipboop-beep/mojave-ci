@@ -65,19 +65,6 @@ const COORD_ELEMENT_DESTRUCT: u32 = 0x0044_9680;
 const STRING_FORMAT: u32 = 0x0040_6f60;
 const FORMAT_TEXT: u32 = 0x0040_6d00;
 const SWAP_TEXTURES: u32 = 0x0048_afe0;
-const ITERATOR_NOT_EQUAL: u32 = 0x0065_dfd0;
-const VEC_RELEASE_BASE: u32 = 0x0065_cfb0;
-const VEC_INIT_A: u32 = 0x0065_cfd0;
-const VEC_DESTROY_A: u32 = 0x0065_d050;
-const VEC_INIT_B: u32 = 0x0065_d0d0;
-const VEC_DESTROY_B: u32 = 0x0065_d150;
-const VEC_INIT_BASE: u32 = 0x0065_d3a0;
-const VEC_ERASE_SMALL: u32 = 0x0065_d740;
-const VEC_RESERVE_SMALL: u32 = 0x0065_d7e0;
-const VEC_DESTROY_SMALL: u32 = 0x0065_d860;
-const VEC_ERASE_LARGE: u32 = 0x0065_d8e0;
-const VEC_RESERVE_LARGE: u32 = 0x0065_d980;
-const VEC_DESTROY_LARGE: u32 = 0x0065_da00;
 
 /// Virtual table slots used in head LOD swap and head build/update.
 const SLOT_MODEL_DATA: u32 = 0x1c;
@@ -280,14 +267,18 @@ fn matrix_element(e: &mut Engine, matrix: u32, row: u32, column: u32) -> u32 {
 }
 
 /// Shared body for empty `std::vector` constructors (`0065c630`, `0065c750`, `0065cca0`, `0065cdd0`).
-fn construct_std_vector(e: &mut Engine, this: Ptr, init: u32) -> Ptr {
+fn construct_std_vector(e: &mut Engine, this: Ptr, init: fn(&mut Engine, Ptr) -> bool) -> Ptr {
     let allocator = e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), this.addr());
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, slot));
         e.mem.u32(slot.addr())
     });
-    e.call(VEC_INIT_BASE, &args![this, allocator]);
-    e.call(init, &args![this, 0u32]);
+    typed_call!(
+        super::FAMILY,
+        0x0065_d3a0,
+        super::unplaced_a_007::construct_vector_base(e, this, allocator)
+    );
+    init(e, this);
     this
 }
 
@@ -2973,7 +2964,13 @@ pub fn matrix_add_assign(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
                 super::vectors::end_iterator(e, Ptr::new(mine), Ptr::new(at(0x28)))
             )
             .addr();
-            if e.call(ITERATOR_NOT_EQUAL, &args![walk, end]).u8() == 0 {
+            if typed_call!(
+                super::FAMILY,
+                0x0065_dfd0,
+                super::unplaced_a_007::iterator_ne(e, Ptr::new(walk), Ptr::new(end))
+            ) & 0xff
+                == 0
+            {
                 break;
             }
             let other_end = typed_call!(
@@ -2982,8 +2979,11 @@ pub fn matrix_add_assign(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
                 super::vectors::end_a(e, Ptr::new(theirs), Ptr::new(at(0x30)))
             )
             .addr();
-            if e.call(ITERATOR_NOT_EQUAL, &args![other_walk, other_end])
-                .u8()
+            if typed_call!(
+                super::FAMILY,
+                0x0065_dfd0,
+                super::unplaced_a_007::iterator_ne(e, Ptr::new(other_walk), Ptr::new(other_end))
+            ) & 0xff
                 == 0
             {
                 break;
@@ -3337,14 +3337,28 @@ pub fn model_extra_data_exit_sdm(e: &mut Engine) {
 // Typed from 0065c630
 /// Constructs an empty FaceGen `std::vector` (storage initializer `0065cfd0`) and returns `this`.
 pub fn vector_a_construct(e: &mut Engine, this: Ptr) -> Ptr {
-    construct_std_vector(e, this, VEC_INIT_A)
+    construct_std_vector(e, this, |e, v| {
+        typed_call!(
+            super::FAMILY,
+            0x0065_cfd0,
+            super::unplaced_a_007::buy_0c(e, v, 0)
+        )
+    })
 }
 
 // Typed from 0065c6a0
 /// Destroys a FaceGen `std::vector` (`0065d050`, then base `0065cfb0`).
 pub fn vector_a_destruct(e: &mut Engine, this: Ptr) {
-    e.call(VEC_DESTROY_A, &args![this]);
-    e.call(VEC_RELEASE_BASE, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x0065_d050,
+        super::unplaced_a_007::tidy_0c(e, this)
+    );
+    typed_call!(
+        super::FAMILY,
+        0x0065_cfb0,
+        super::unplaced_a_007::destroy_vector_base(e, this)
+    );
 }
 
 // Typed from 0065c700
@@ -3375,14 +3389,28 @@ pub fn vector_12_at(e: &mut Engine, this: Ptr, index: u32) -> u32 {
 // Typed from 0065c750
 /// Constructs an empty FaceGen `std::vector` (storage initializer `0065d0d0`) and returns `this`.
 pub fn vector_b_construct(e: &mut Engine, this: Ptr) -> Ptr {
-    construct_std_vector(e, this, VEC_INIT_B)
+    construct_std_vector(e, this, |e, v| {
+        typed_call!(
+            super::FAMILY,
+            0x0065_d0d0,
+            super::unplaced_a_007::buy_10(e, v, 0)
+        )
+    })
 }
 
 // Typed from 0065c7c0
 /// Destroys a FaceGen `std::vector` (`0065d150`, then base `0065cfb0`).
 pub fn vector_b_destruct(e: &mut Engine, this: Ptr) {
-    e.call(VEC_DESTROY_B, &args![this]);
-    e.call(VEC_RELEASE_BASE, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x0065_d150,
+        super::unplaced_a_007::tidy_10(e, this)
+    );
+    typed_call!(
+        super::FAMILY,
+        0x0065_cfb0,
+        super::unplaced_a_007::destroy_vector_base(e, this)
+    );
 }
 
 // Typed from 0065cc30
@@ -3415,14 +3443,28 @@ pub fn vector_byte_at(e: &mut Engine, this: Ptr, index: u32) -> u32 {
 // Typed from 0065cca0
 /// Constructs a small-element FaceGen `std::vector` (`0065d7e0`) and returns `this`.
 pub fn vector_small_construct(e: &mut Engine, this: Ptr) -> Ptr {
-    construct_std_vector(e, this, VEC_RESERVE_SMALL)
+    construct_std_vector(e, this, |e, v| {
+        typed_call!(
+            super::FAMILY,
+            0x0065_d7e0,
+            super::unplaced_a_007::buy_1c(e, v, 0)
+        )
+    })
 }
 
 // Typed from 0065cd10
 /// Destroys a small-element FaceGen `std::vector` (`0065d860`, then base `0065cfb0`).
 pub fn vector_small_destruct(e: &mut Engine, this: Ptr) {
-    e.call(VEC_DESTROY_SMALL, &args![this]);
-    e.call(VEC_RELEASE_BASE, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x0065_d860,
+        super::unplaced_a_007::tidy_1c(e, this)
+    );
+    typed_call!(
+        super::FAMILY,
+        0x0065_cfb0,
+        super::unplaced_a_007::destroy_vector_base(e, this)
+    );
 }
 
 // Typed from 0065cd70
@@ -3431,9 +3473,10 @@ pub fn vector_small_clear(e: &mut Engine, this: Ptr) {
     let first = vector_begin_pair(e, this);
     let second = vector_end_pair(e, this);
     e.with_stack(8, |e, result| {
-        e.call(
-            VEC_ERASE_SMALL,
-            &args![this, result, second.0, second.1, first.0, first.1],
+        typed_call!(
+            super::FAMILY,
+            0x0065_d740,
+            super::unplaced_a_007::erase_1c(e, this, result, second.0, second.1, first.0, first.1)
         );
     });
 }
@@ -3441,14 +3484,28 @@ pub fn vector_small_clear(e: &mut Engine, this: Ptr) {
 // Typed from 0065cdd0
 /// Constructs a large-element FaceGen `std::vector` (`0065d980`) and returns `this`.
 pub fn vector_large_construct(e: &mut Engine, this: Ptr) -> Ptr {
-    construct_std_vector(e, this, VEC_RESERVE_LARGE)
+    construct_std_vector(e, this, |e, v| {
+        typed_call!(
+            super::FAMILY,
+            0x0065_d980,
+            super::unplaced_a_007::buy_58(e, v, 0)
+        )
+    })
 }
 
 // Typed from 0065ce40
 /// Destroys a large-element FaceGen `std::vector` (`0065da00`, then base `0065cfb0`).
 pub fn vector_large_destruct(e: &mut Engine, this: Ptr) {
-    e.call(VEC_DESTROY_LARGE, &args![this]);
-    e.call(VEC_RELEASE_BASE, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x0065_da00,
+        super::unplaced_a_007::tidy_58(e, this)
+    );
+    typed_call!(
+        super::FAMILY,
+        0x0065_cfb0,
+        super::unplaced_a_007::destroy_vector_base(e, this)
+    );
 }
 
 // Typed from 0065cea0
@@ -3480,9 +3537,10 @@ pub fn vector_large_clear(e: &mut Engine, this: Ptr) {
     let first = vector_begin_pair(e, this);
     let second = vector_end_pair(e, this);
     e.with_stack(8, |e, result| {
-        e.call(
-            VEC_ERASE_LARGE,
-            &args![this, result, second.0, second.1, first.0, first.1],
+        typed_call!(
+            super::FAMILY,
+            0x0065_d8e0,
+            super::unplaced_a_007::erase_58(e, this, result, second.0, second.1, first.0, first.1)
         );
     });
 }

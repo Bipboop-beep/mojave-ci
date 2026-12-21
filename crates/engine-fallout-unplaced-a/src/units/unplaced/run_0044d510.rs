@@ -107,7 +107,9 @@ pub fn fn_0044d600(e: &mut Engine, first: u32, second: u32, third: u32) -> u32 {
         let category_byte = locals + 2;
         let pointer_tag = locals + 1;
         e.mem.set_u8(zero_tag, 0);
-        let category = e.call(ITERATOR_CATEGORY, &args![slots, slots + 8]).u8();
+        let category = e
+            .call(ITERATOR_CATEGORY, &args![slots + 8, slots, slots + 8])
+            .u8();
         e.mem.set_u8(category_byte, category);
         let zero = u32::from(e.mem.u8(zero_tag));
         let category = u32::from(e.mem.u8(category_byte));
@@ -334,8 +336,9 @@ mod b004_tests {
     fn copy_wrapper_passes_the_outer_words_in_push_order() {
         let mut e = Engine::new();
         e.register(ITERATOR_CATEGORY, |e, a| {
-            assert_eq!(e.mem.u32(a[0]), 0x11);
-            assert_eq!(e.mem.u32(a[1]), 0x33);
+            assert_eq!(a[0], a[2]);
+            assert_eq!(e.mem.u32(a[1]), 0x11);
+            assert_eq!(e.mem.u32(a[2]), 0x33);
             ret(0x1205)
         });
         e.register(POINTER_CATEGORY, |e, a| {

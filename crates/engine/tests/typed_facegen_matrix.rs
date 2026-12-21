@@ -153,6 +153,8 @@ const SHAPES: [(u32, u32, u32, u32); 9] = [
     (2, 2, 2, 0), // no columns
 ];
 
+const ALL_ROUNDING_MODES: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+
 #[test]
 fn facegen_matrix_product() {
     Diff::new(entry!(
@@ -696,6 +698,7 @@ fn facegen_matrix_times() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .face()
+    .control_words(ALL_ROUNDING_MODES)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         // The result in a block of its own, or over this matrix.
@@ -726,6 +729,7 @@ fn facegen_matrix_add() {
     Diff::new(entry!(0x0065_8500, matrix::add(Ptr<_>, u32, u32) -> u32))
         .goes_by_address(BATCH_NATIVES)
         .face()
+        .control_words(ALL_ROUNDING_MODES)
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),
             // The result in a block of its own, over a, over b.
@@ -754,6 +758,7 @@ fn facegen_matrix_scale_assign() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .face()
+    .control_words(ALL_ROUNDING_MODES)
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::F32, Input::Of(&[0, 1])])
     .setup(|e, case: &Case| {
         counters(e);
@@ -976,6 +981,7 @@ fn facegen_matrix_subtract() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .face()
+    .control_words(ALL_ROUNDING_MODES)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         // The result in a block of its own, over a, over b.
@@ -1005,6 +1011,7 @@ fn facegen_matrix_subtract_assign() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .face()
+    .control_words(ALL_ROUNDING_MODES)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 5]), Input::Of(&[0, 1])])
     .setup(|e, case: &Case| {
         counters(e);

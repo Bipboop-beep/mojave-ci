@@ -244,11 +244,14 @@ pub fn fn_0060c320(e: &mut Engine, first: u32, last: u32, destination: u32, four
         e.mem.set_u32(slots + 4, last);
         e.mem.set_u32(slots + 8, destination);
         let category = e
-            .call(ITERATOR_CATEGORY_0065E750, &args![slots, slots + 8])
+            .call(
+                ITERATOR_CATEGORY_0065E750,
+                &args![slots + 8, slots, slots + 8],
+            )
             .u32() as u8;
+        let destination = e.mem.u32(slots + 8);
         let last_base = e.call(ITERATOR_BASE_0065FE40, &args![slots + 4]).u32();
         let first_base = e.call(ITERATOR_BASE_0065FE40, &args![slots]).u32();
-        let destination = e.mem.u32(slots + 8);
         e.call(
             0x0060_c3c0,
             &args![
@@ -1133,6 +1136,30 @@ mod b008_tests {
             0x200
         );
         assert!(calls(&mut e).is_empty());
+    }
+
+    #[test]
+    fn copy_captures_the_destination_before_unwrapping() {
+        let mut e = Engine::new();
+        e.register(ITERATOR_CATEGORY_0065E750, |e, a| {
+            assert_eq!(a[0], a[2]);
+            assert_eq!(e.mem.u32(a[1]), 0x100);
+            e.mem.set_u32(a[2], 0x500);
+            7u32.into_ret()
+        });
+        e.register(ITERATOR_BASE_0065FE40, |e, a| {
+            let word = e.mem.u32(a[0]);
+            if word == 0x108 {
+                e.mem.set_u32(a[0] + 4, 0x600);
+            }
+            word.into_ret()
+        });
+        e.register(0x0060_c3c0, |_, a| {
+            assert_eq!(a, &[0x100, 0x108, 0x500, 9, 7, 0]);
+            0x508u32.into_ret()
+        });
+        let end = e.call(0x0060_c320, &args![0x100u32, 0x108u32, 0x300u32, 9u32]);
+        assert_eq!(end.u32(), 0x508);
     }
 
     #[test]

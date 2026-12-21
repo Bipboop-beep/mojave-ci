@@ -382,6 +382,8 @@ fn mesh_stand_ins(e: &mut Engine) {
     });
 }
 
+const ALL_ROUNDING_MODES: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+
 #[test]
 fn facegen_head_apply_coordinates() {
     Diff::new(entry!(
@@ -614,6 +616,7 @@ fn facegen_head_apply_coordinate_texturing() {
     .goes_by_address(&[0x0061_cc40])
     .goes_by_address(&[0x0040_48e0])
     .goes_by_address(&[0x0040_48e0])
+    .control_words(ALL_ROUNDING_MODES)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6]),
         Input::Of(&[0, 1, 2]),

@@ -372,10 +372,11 @@ pub fn fn_0060c320(e: &mut Engine, first: u32, last: u32, destination: u32, four
         let category = typed_call!(
             crate::facegen::FAMILY,
             0x0065_e750,
-            crate::facegen::unplaced_a_008::iterator_tag_entry(e, &args![slots, slots + 8]);
-            words slots, slots + 8
+            crate::facegen::unplaced_a_008::iterator_tag_entry(e, &args![slots + 8, slots, slots + 8]);
+            words slots + 8, slots, slots + 8
         )
         .u8();
+        let destination = e.mem.u32(slots + 8);
         let last_base = typed_call!(
             crate::facegen::FAMILY,
             0x0065_fe40,
@@ -386,7 +387,6 @@ pub fn fn_0060c320(e: &mut Engine, first: u32, last: u32, destination: u32, four
             0x0065_fe40,
             crate::facegen::vectors::unwrap(e, crate::word_as(slots))
         );
-        let destination = e.mem.u32(slots + 8);
         typed_call!(
             FAMILY,
             0x0060_c3c0,

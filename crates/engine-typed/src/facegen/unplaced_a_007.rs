@@ -5,7 +5,6 @@
 //! plus container proxy construction/destruction and checked-iterator construction, increment,
 //! and inequality. Every function here is integer/pointer only (no floating-point math).
 
-use engine_core::args;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::{entry, typed_call, AbiFn, Engine};
@@ -14,27 +13,6 @@ const VECTOR_ALLOCATOR: u32 = 0x08;
 const VECTOR_FIRST: u32 = 0x0c;
 const VECTOR_LAST: u32 = 0x10;
 const VECTOR_END: u32 = 0x14;
-
-/// Non-native callees in `0065e1a0`..`0065e700` (next batch `unplaced-a-008`).
-const ITERATOR_EQ: u32 = 0x0065_e1a0;
-const COPY_1C: u32 = 0x0065_e1f0;
-const COPY_58: u32 = 0x0065_e260;
-const DESTROY_RANGE_0C: u32 = 0x0065_e2d0;
-const ALLOC_RAW_0C: u32 = 0x0065_e310;
-const DESTROY_RANGE_08: u32 = 0x0065_e360;
-const ALLOC_RAW_08: u32 = 0x0065_e3a0;
-const DESTROY_RANGE_20: u32 = 0x0065_e3f0;
-const ALLOC_RAW_20: u32 = 0x0065_e430;
-const DESTROY_RANGE_2C: u32 = 0x0065_e480;
-const ALLOC_RAW_2C: u32 = 0x0065_e4c0;
-const DESTROY_RANGE_34: u32 = 0x0065_e510;
-const ALLOC_RAW_34: u32 = 0x0065_e550;
-const DESTROY_RANGE_38: u32 = 0x0065_e5a0;
-const ALLOC_RAW_38: u32 = 0x0065_e5e0;
-const DESTROY_RANGE_1C: u32 = 0x0065_e630;
-const ALLOC_RAW_1C: u32 = 0x0065_e670;
-const DESTROY_RANGE_58: u32 = 0x0065_e6c0;
-const ALLOC_RAW_58: u32 = 0x0065_e700;
 
 /// How `_Tidy` computes the element count passed to deallocation: signed `IDIV` or signed `SAR`.
 #[derive(Clone, Copy)]
@@ -364,7 +342,13 @@ pub fn erase_1c(
         result,
         [first_base, first],
         [last_base, last],
-        |e, from, to, dest| e.call(COPY_1C, &args![from, to, dest]).u32(),
+        |e, from, to, dest| {
+            typed_call!(
+                super::FAMILY,
+                0x0065_e1f0,
+                super::unplaced_a_008::copy_1c_checked(e, from, to, dest)
+            )
+        },
         |e, v, from, to| typed_call!(super::FAMILY, 0x0065_df10, destroy_1c(e, v, from, to)),
     )
 }
@@ -410,7 +394,13 @@ pub fn erase_58(
         result,
         [first_base, first],
         [last_base, last],
-        |e, from, to, dest| e.call(COPY_58, &args![from, to, dest]).u32(),
+        |e, from, to, dest| {
+            typed_call!(
+                super::FAMILY,
+                0x0065_e260,
+                super::unplaced_a_008::copy_58_checked(e, from, to, dest)
+            )
+        },
         |e, v, from, to| typed_call!(super::FAMILY, 0x0065_df80, destroy_58(e, v, from, to)),
     )
 }
@@ -492,9 +482,15 @@ pub fn iterator_default_construct(e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 0065db60
 /// Destroys a `[first, last)` range of 0x0c-byte elements using the vector's allocator.
 pub fn destroy_0c(e: &mut Engine, this: Ptr, first: u32, last: u32) {
-    e.call(
-        DESTROY_RANGE_0C,
-        &args![first, last, this.addr().wrapping_add(VECTOR_ALLOCATOR)],
+    typed_call!(
+        super::FAMILY,
+        0x0065_e2d0,
+        super::unplaced_a_008::destroy_range_c(
+            e,
+            first,
+            last,
+            this.addr().wrapping_add(VECTOR_ALLOCATOR)
+        )
     );
 }
 
@@ -511,7 +507,11 @@ pub fn max_size_0c(e: &mut Engine, this: Ptr) -> u32 {
 // Typed from 0065dbb0
 /// Allocates `count` 0x0c-byte elements via `0065e310`.
 pub fn allocate_0c(e: &mut Engine, _this: Ptr, count: u32) -> u32 {
-    e.call(ALLOC_RAW_0C, &args![count, 0u32]).u32()
+    typed_call!(
+        super::FAMILY,
+        0x0065_e310,
+        super::unplaced_a_008::allocate_c(e, count, 0u32)
+    )
 }
 
 // Typed from 0065dbd0
@@ -527,16 +527,26 @@ pub fn max_size_08(e: &mut Engine, this: Ptr) -> u32 {
 // Typed from 0065dbf0
 /// Destroys a `[first, last)` range of 8-byte elements using the vector's allocator.
 pub fn destroy_08(e: &mut Engine, this: Ptr, first: u32, last: u32) {
-    e.call(
-        DESTROY_RANGE_08,
-        &args![first, last, this.addr().wrapping_add(VECTOR_ALLOCATOR)],
+    typed_call!(
+        super::FAMILY,
+        0x0065_e360,
+        super::unplaced_a_008::destroy_range_8(
+            e,
+            first,
+            last,
+            this.addr().wrapping_add(VECTOR_ALLOCATOR)
+        )
     );
 }
 
 // Typed from 0065dc20
 /// Allocates `count` 8-byte elements via `0065e3a0`.
 pub fn allocate_08(e: &mut Engine, _this: Ptr, count: u32) -> u32 {
-    e.call(ALLOC_RAW_08, &args![count, 0u32]).u32()
+    typed_call!(
+        super::FAMILY,
+        0x0065_e3a0,
+        super::unplaced_a_008::allocate_8(e, count, 0u32)
+    )
 }
 
 // Typed from 0065dc40
@@ -552,9 +562,15 @@ pub fn max_size_20(e: &mut Engine, this: Ptr) -> u32 {
 // Typed from 0065dc60
 /// Destroys a `[first, last)` range of 0x20-byte elements using the vector's allocator.
 pub fn destroy_20(e: &mut Engine, this: Ptr, first: u32, last: u32) {
-    e.call(
-        DESTROY_RANGE_20,
-        &args![first, last, this.addr().wrapping_add(VECTOR_ALLOCATOR)],
+    typed_call!(
+        super::FAMILY,
+        0x0065_e3f0,
+        super::unplaced_a_008::destroy_range_20(
+            e,
+            first,
+            last,
+            this.addr().wrapping_add(VECTOR_ALLOCATOR)
+        )
     );
 }
 
@@ -598,7 +614,11 @@ pub fn construct_container_proxy(e: &mut Engine, this: Ptr, allocator: u32) -> P
 // Typed from 0065dd50
 /// Allocates `count` 0x20-byte elements via `0065e430`.
 pub fn allocate_20(e: &mut Engine, _this: Ptr, count: u32) -> u32 {
-    e.call(ALLOC_RAW_20, &args![count, 0u32]).u32()
+    typed_call!(
+        super::FAMILY,
+        0x0065_e430,
+        super::unplaced_a_008::allocate_20(e, count, 0u32)
+    )
 }
 
 // Typed from 0065dd70
@@ -614,16 +634,26 @@ pub fn max_size_2c(e: &mut Engine, this: Ptr) -> u32 {
 // Typed from 0065dd90
 /// Destroys a `[first, last)` range of 0x2c-byte elements using the vector's allocator.
 pub fn destroy_2c(e: &mut Engine, this: Ptr, first: u32, last: u32) {
-    e.call(
-        DESTROY_RANGE_2C,
-        &args![first, last, this.addr().wrapping_add(VECTOR_ALLOCATOR)],
+    typed_call!(
+        super::FAMILY,
+        0x0065_e480,
+        super::unplaced_a_008::destroy_range_2c(
+            e,
+            first,
+            last,
+            this.addr().wrapping_add(VECTOR_ALLOCATOR)
+        )
     );
 }
 
 // Typed from 0065ddc0
 /// Allocates `count` 0x2c-byte elements via `0065e4c0`.
 pub fn allocate_2c(e: &mut Engine, _this: Ptr, count: u32) -> u32 {
-    e.call(ALLOC_RAW_2C, &args![count, 0u32]).u32()
+    typed_call!(
+        super::FAMILY,
+        0x0065_e4c0,
+        super::unplaced_a_008::allocate_2c(e, count, 0u32)
+    )
 }
 
 // Typed from 0065dde0
@@ -639,9 +669,15 @@ pub fn max_size_34(e: &mut Engine, this: Ptr) -> u32 {
 // Typed from 0065de00
 /// Destroys a `[first, last)` range of 0x34-byte elements using the vector's allocator.
 pub fn destroy_34(e: &mut Engine, this: Ptr, first: u32, last: u32) {
-    e.call(
-        DESTROY_RANGE_34,
-        &args![first, last, this.addr().wrapping_add(VECTOR_ALLOCATOR)],
+    typed_call!(
+        super::FAMILY,
+        0x0065_e510,
+        super::unplaced_a_008::destroy_range_34(
+            e,
+            first,
+            last,
+            this.addr().wrapping_add(VECTOR_ALLOCATOR)
+        )
     );
 }
 
@@ -654,7 +690,11 @@ pub fn allocator_copy_construct(_e: &mut Engine, this: Ptr, _other: u32) -> Ptr 
 // Typed from 0065de40
 /// Allocates `count` 0x34-byte elements via `0065e550`.
 pub fn allocate_34(e: &mut Engine, _this: Ptr, count: u32) -> u32 {
-    e.call(ALLOC_RAW_34, &args![count, 0u32]).u32()
+    typed_call!(
+        super::FAMILY,
+        0x0065_e550,
+        super::unplaced_a_008::allocate_34(e, count, 0u32)
+    )
 }
 
 // Typed from 0065de60
@@ -670,16 +710,26 @@ pub fn max_size_38(e: &mut Engine, this: Ptr) -> u32 {
 // Typed from 0065de80
 /// Destroys a `[first, last)` range of 0x38-byte elements using the vector's allocator.
 pub fn destroy_38(e: &mut Engine, this: Ptr, first: u32, last: u32) {
-    e.call(
-        DESTROY_RANGE_38,
-        &args![first, last, this.addr().wrapping_add(VECTOR_ALLOCATOR)],
+    typed_call!(
+        super::FAMILY,
+        0x0065_e5a0,
+        super::unplaced_a_008::destroy_range_38(
+            e,
+            first,
+            last,
+            this.addr().wrapping_add(VECTOR_ALLOCATOR)
+        )
     );
 }
 
 // Typed from 0065deb0
 /// Allocates `count` 0x38-byte elements via `0065e5e0`.
 pub fn allocate_38(e: &mut Engine, _this: Ptr, count: u32) -> u32 {
-    e.call(ALLOC_RAW_38, &args![count, 0u32]).u32()
+    typed_call!(
+        super::FAMILY,
+        0x0065_e5e0,
+        super::unplaced_a_008::allocate_38(e, count, 0u32)
+    )
 }
 
 // Typed from 0065ded0
@@ -706,16 +756,26 @@ pub fn max_size_1c(e: &mut Engine, this: Ptr) -> u32 {
 // Typed from 0065df10
 /// Destroys a `[first, last)` range of 0x1c-byte elements using the vector's allocator.
 pub fn destroy_1c(e: &mut Engine, this: Ptr, first: u32, last: u32) {
-    e.call(
-        DESTROY_RANGE_1C,
-        &args![first, last, this.addr().wrapping_add(VECTOR_ALLOCATOR)],
+    typed_call!(
+        super::FAMILY,
+        0x0065_e630,
+        super::unplaced_a_008::destroy_range_1c(
+            e,
+            first,
+            last,
+            this.addr().wrapping_add(VECTOR_ALLOCATOR)
+        )
     );
 }
 
 // Typed from 0065df40
 /// Allocates `count` 0x1c-byte elements via `0065e670`.
 pub fn allocate_1c(e: &mut Engine, _this: Ptr, count: u32) -> u32 {
-    e.call(ALLOC_RAW_1C, &args![count, 0u32]).u32()
+    typed_call!(
+        super::FAMILY,
+        0x0065_e670,
+        super::unplaced_a_008::allocate_1c(e, count, 0u32)
+    )
 }
 
 // Typed from 0065df60
@@ -731,23 +791,37 @@ pub fn max_size_58(e: &mut Engine, this: Ptr) -> u32 {
 // Typed from 0065df80
 /// Destroys a `[first, last)` range of 0x58-byte elements using the vector's allocator.
 pub fn destroy_58(e: &mut Engine, this: Ptr, first: u32, last: u32) {
-    e.call(
-        DESTROY_RANGE_58,
-        &args![first, last, this.addr().wrapping_add(VECTOR_ALLOCATOR)],
+    typed_call!(
+        super::FAMILY,
+        0x0065_e6c0,
+        super::unplaced_a_008::destroy_range_58(
+            e,
+            first,
+            last,
+            this.addr().wrapping_add(VECTOR_ALLOCATOR)
+        )
     );
 }
 
 // Typed from 0065dfb0
 /// Allocates `count` 0x58-byte elements via `0065e700`.
 pub fn allocate_58(e: &mut Engine, _this: Ptr, count: u32) -> u32 {
-    e.call(ALLOC_RAW_58, &args![count, 0u32]).u32()
+    typed_call!(
+        super::FAMILY,
+        0x0065_e700,
+        super::unplaced_a_008::allocate_58(e, count, 0u32)
+    )
 }
 
 // Typed from 0065dfd0
 /// Checked iterator `operator!=`: returns 0 when `0065e1a0` (`operator==`) returns non-zero in
 /// `AL`, otherwise 1.
 pub fn iterator_ne(e: &mut Engine, this: Ptr, other: Ptr) -> u32 {
-    u32::from(!e.call(ITERATOR_EQ, &args![this, other]).bool())
+    u32::from(!typed_call!(
+        super::FAMILY,
+        0x0065_e1a0,
+        super::unplaced_a_008::iterator_equals(e, this, other)
+    ))
 }
 
 // Typed from 0065e000

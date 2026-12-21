@@ -466,21 +466,9 @@ fn setup_map_walk(e: &mut Engine, rows: &[(u32, u32, u32)]) -> Vec<u32> {
         e.mem.set_u32(a[1], u32::from(s.1 < s.0.len()));
         Ret::default()
     });
-    for addr in [
-        0x0045_38e0,
-        0x0045_cec0,
-        0x0040_1030,
-        0x00ec_5fce,
-        0x0065_d740,
-        0x0065_d8e0,
-    ] {
+    for addr in [0x0045_38e0, 0x0045_cec0, 0x0040_1030, 0x00ec_5fce] {
         e.register(addr, |_, _| Ret::default());
     }
-    e.register(0x0065_e000, |e, a| {
-        e.mem.set_u32(a[0], a[2]);
-        e.mem.set_u32(a[0] + 4, a[1]);
-        a[0].into_ret()
-    });
     e.register(0x0044_a170, |e, a| {
         e.mem.set_u32(a[1], a[0]);
         e.mem.set_u32(a[1] + 4, e.mem.u32(a[0] + 0xc));
@@ -1557,7 +1545,9 @@ fn matrix_add_assign_transpose_sum_squares_and_string_map_ctor() {
     ))
     .family(&FACEGEN)
     .family_with_doubles(&FORMS)
-    .family_with_doubles(&SCRIPTS)
+    .family(&SCRIPTS)
+    .family(&SCENE)
+    .family_with_doubles(&CRT)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
@@ -1585,21 +1575,9 @@ fn matrix_add_assign_transpose_sum_squares_and_string_map_ctor() {
             make_mat(e, 2, 2, &[0.875, 3.125, -1.7, 0.625])
         };
         e.register(0x0044_a170, |e, a| {
-            e.mem.set_u32(a[1], a[0]);
+            e.mem.set_u32(a[1], e.mem.u32(a[0]));
             e.mem.set_u32(a[1] + 4, e.mem.u32(a[0] + 0xc));
             a[1].into_ret()
-        });
-        for addr in [0x0065_da80, 0x0065_e000] {
-            e.register(addr, |e, a| {
-                e.mem.set_u32(a[0], a[2]);
-                e.mem.set_u32(a[0] + 4, a[1]);
-                a[0].into_ret()
-            });
-        }
-        e.register(0x005c_a4f0, |_, _| 1u32.into_ret());
-        e.register(0x0060_b980, |e, a| e.mem.u32(a[0]).into_ret());
-        e.register(0x0065_dfd0, |e, a| {
-            (e.mem.u32(a[0] + 4) != e.mem.u32(a[1] + 4)).into_ret()
         });
         e.register(0x00ec_7c56, |_, _| Ret::default());
         e.register(0x005b_5e40, |_, _| Ret::default());
@@ -1890,14 +1868,9 @@ fn model_extra_data_egm_and_file_size_helpers() {
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let mode = case.word(0);
-        for addr in [0x00ec_5fce, 0x0065_d740, 0x0040_1030] {
+        for addr in [0x00ec_5fce, 0x0040_1030] {
             e.register(addr, |_, _| Ret::default());
         }
-        e.register(0x0065_e000, |e, a| {
-            e.mem.set_u32(a[0], a[2]);
-            e.mem.set_u32(a[0] + 4, a[1]);
-            a[0].into_ret()
-        });
         e.register(0x0044_a170, |e, a| {
             e.mem.set_u32(a[1], a[0]);
             e.mem.set_u32(a[1] + 4, e.mem.u32(a[0] + 0xc));
@@ -2003,13 +1976,31 @@ fn egt_data_sdm_tag_and_std_vector_helpers() {
                     e.mem.set_u32(this + 0xc, second);
                     1u32.into_ret()
                 });
-                e.register_double(0x0065_9780, move |e, a| {
-                    assert_eq!(a[0], replacement);
+                // Run the real EGT loader. Swap holders during allocation
+                // and verify which file name reaches the file lookup.
+                let data = e.mem.alloc(0x34);
+                e.mem.zero(data, 0x34);
+                e.register_double(0x0040_1000, move |e, a| {
+                    assert_eq!(a[0], 0x34);
+                    assert_eq!(e.mem.u32(this + 0xc), second);
                     e.mem.set_u32(this + 0xc, third);
-                    0x6010u32.into_ret()
+                    data.into_ret()
                 });
-                e.register_double(0x0040_4ee0, move |e, _| {
-                    assert_eq!(e.mem.u32(third + 8), 0x6010);
+                e.register_double(0x00af_df20, |e, a| {
+                    assert_eq!(e.mem.cstr(a[0]), b"other.egt");
+                    0u32.into_ret()
+                });
+                let outer = e.mem.alloc(4);
+                e.register_double(0x0040_4eb0, move |e, a| {
+                    if a[4] == 0x538 {
+                        e.mem.set_u32(outer, a[0]);
+                    }
+                    Ret::default()
+                });
+                e.register_double(0x0040_4ee0, move |e, a| {
+                    if a[0] == e.mem.u32(outer) {
+                        assert_eq!(e.mem.u32(third + 8), data);
+                    }
                     Ret::default()
                 });
             } else {
@@ -2028,14 +2019,9 @@ fn egt_data_sdm_tag_and_std_vector_helpers() {
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let mode = case.word(0);
-            for addr in [0x00ec_5fce, 0x0065_d8e0, 0x0040_1030] {
+            for addr in [0x00ec_5fce, 0x0040_1030] {
                 e.register(addr, |_, _| Ret::default());
             }
-            e.register(0x0065_e000, |e, a| {
-                e.mem.set_u32(a[0], a[2]);
-                e.mem.set_u32(a[0] + 4, a[1]);
-                a[0].into_ret()
-            });
             e.register(0x0044_a170, |e, a| {
                 e.mem.set_u32(a[1], a[0]);
                 e.mem.set_u32(a[1] + 4, e.mem.u32(a[0] + 0xc));
@@ -2066,14 +2052,9 @@ fn egt_data_sdm_tag_and_std_vector_helpers() {
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let mode = case.word(0);
-            for addr in [0x00ec_5fce, 0x0065_d8e0, 0x0040_37d0, 0x0040_1030] {
+            for addr in [0x00ec_5fce, 0x0040_37d0, 0x0040_1030] {
                 e.register(addr, |_, _| Ret::default());
             }
-            e.register(0x0065_e000, |e, a| {
-                e.mem.set_u32(a[0], a[2]);
-                e.mem.set_u32(a[0] + 4, a[1]);
-                a[0].into_ret()
-            });
             e.register(0x0044_a170, |e, a| {
                 e.mem.set_u32(a[1], a[0]);
                 e.mem.set_u32(a[1] + 4, e.mem.u32(a[0] + 0xc));
@@ -2134,15 +2115,10 @@ fn egt_data_sdm_tag_and_std_vector_helpers() {
 
     // 0065c630, 0065c750, 0065cca0, 0065cdd0 (4 vector constructors)
     let construct_setup = |e: &mut Engine, _: &Case| {
-        for init in [
-            0x0065_d3a0,
-            0x0065_cfd0,
-            0x0065_d0d0,
-            0x0065_d7e0,
-            0x0065_d980,
-        ] {
-            e.register(init, |_, _| Ret::default());
-        }
+        e.register(0x0044_d670, |e, a| {
+            assert_eq!(a[0], 1);
+            e.mem.alloc(4).into_ret()
+        });
         let this = alloc_sentinel(e, 0x18);
         vec![this]
     };
@@ -2150,6 +2126,10 @@ fn egt_data_sdm_tag_and_std_vector_helpers() {
         .family(&FACEGEN)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0])])
+        .family(&FORMS)
+        .family(&PATHING)
+        .family(&DISPATCH)
+        .family_with_doubles(&engine_typed::lockfree::LOCKFREE)
         .setup(construct_setup)
         .run()
         .assert_same();
@@ -2157,6 +2137,10 @@ fn egt_data_sdm_tag_and_std_vector_helpers() {
         .family(&FACEGEN)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0])])
+        .family(&FORMS)
+        .family(&PATHING)
+        .family(&DISPATCH)
+        .family_with_doubles(&engine_typed::lockfree::LOCKFREE)
         .setup(construct_setup)
         .run()
         .assert_same();
@@ -2164,6 +2148,10 @@ fn egt_data_sdm_tag_and_std_vector_helpers() {
         .family(&FACEGEN)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0])])
+        .family(&FORMS)
+        .family(&PATHING)
+        .family(&DISPATCH)
+        .family_with_doubles(&engine_typed::lockfree::LOCKFREE)
         .setup(construct_setup)
         .run()
         .assert_same();
@@ -2171,33 +2159,35 @@ fn egt_data_sdm_tag_and_std_vector_helpers() {
         .family(&FACEGEN)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0])])
+        .family(&FORMS)
+        .family(&PATHING)
+        .family(&DISPATCH)
+        .family_with_doubles(&engine_typed::lockfree::LOCKFREE)
         .setup(construct_setup)
         .run()
         .assert_same();
 
     // 0065c6a0, 0065c7c0, 0065cd10, 0065ce40 (4 vector destructors)
     let destruct_setup = |e: &mut Engine, _: &Case| {
-        for dtor in [
-            0x0065_cfb0,
-            0x0065_d050,
-            0x0065_d150,
-            0x0065_d860,
-            0x0065_da00,
-        ] {
-            e.register(dtor, |_, _| Ret::default());
-        }
-        let this = alloc_sentinel(e, 0x18);
+        e.register(0x0040_1030, |_, _| Ret::default());
+        let this = e.mem.alloc(0x18);
+        let proxy = e.mem.alloc(4);
+        e.mem.zero(this, 0x18);
+        e.mem.set_u32(this, proxy);
+        e.mem.set_u32(proxy, this);
         vec![this]
     };
     Diff::new(entry!(0x0065_c6a0, unplaced_a_009::vector_a_destruct(Ptr)))
         .family(&FACEGEN)
         .inputs(&[Input::Of(&[0])])
+        .family(&DISPATCH)
         .setup(destruct_setup)
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_c7c0, unplaced_a_009::vector_b_destruct(Ptr)))
         .family(&FACEGEN)
         .inputs(&[Input::Of(&[0])])
+        .family(&DISPATCH)
         .setup(destruct_setup)
         .run()
         .assert_same();
@@ -2293,37 +2283,62 @@ fn egt_data_sdm_tag_and_std_vector_helpers() {
         .assert_same();
 
     // 0065cd70 & 0065cef0 (vector clears)
-    let clear_setup = |e: &mut Engine, _: &Case| {
-        e.register(0x0065_e000, |e, a| {
-            e.mem.set_u32(a[0], a[2]);
-            e.mem.set_u32(a[0] + 4, a[1]);
-            a[0].into_ret()
-        });
-        e.register(0x0044_a170, |e, a| {
-            e.mem.set_u32(a[1], a[0]);
-            e.mem.set_u32(a[1] + 4, e.mem.u32(a[0] + 0xc));
-            a[1].into_ret()
-        });
-        for erase in [0x0065_d740, 0x0065_d8e0] {
-            e.register(erase, |_, _| Ret::default());
+    let clear_setup = |stride: u32| {
+        move |e: &mut Engine, case: &Case| {
+            let this = e.mem.alloc(0x18);
+            let proxy = e.mem.alloc(4);
+            e.mem.zero(this, 0x18);
+            e.mem.set_u32(this, proxy);
+            e.mem.set_u32(proxy, this);
+            let count = case.word(0);
+            let first = e.mem.alloc(stride * 2);
+            e.mem.zero(first, stride * 2);
+            for i in 0..count {
+                let item = first + i * stride;
+                e.mem.set_f32(item, 1.375 + i as f32 * 0.625);
+                let (start, planes) = if stride == 0x1c { (4, 1) } else { (0x10, 3) };
+                for plane in 0..planes {
+                    let v = item + start + plane * 0x18;
+                    let owner = e.mem.alloc(4);
+                    e.mem.set_u32(owner, v);
+                    e.mem.set_u32(v, owner);
+                }
+            }
+            e.mem.set_u32(this + 0xc, first);
+            e.mem.set_u32(this + 0x10, first + count * stride);
+            e.mem.set_u32(this + 0x14, first + 2 * stride);
+            e.register(0x0040_1030, |_, _| Ret::default());
+            e.register(0x00ec_5fce, |e, a| {
+                for i in (0..a[2]).rev() {
+                    e.call(a[3], &args![a[0] + i * a[1]]);
+                }
+                Ret::default()
+            });
+            vec![this]
         }
-        let this = alloc_sentinel(e, 0x18);
-        e.mem.set_u32(this + 0xc, 0x2000);
-        e.mem.set_u32(this + 0x10, 0x2040);
-        vec![this]
     };
     Diff::new(entry!(0x0065_cd70, unplaced_a_009::vector_small_clear(Ptr)))
         .family(&FACEGEN)
         .family_with_doubles(&FORMS)
-        .inputs(&[Input::Of(&[0])])
-        .setup(clear_setup)
+        .family(&SCRIPTS)
+        .family(&SCENE)
+        .family(&DISPATCH)
+        .family_with_doubles(&CRT)
+        .control_words(ROUNDING_BY_THREAD)
+        .inputs(&[Input::Of(&[0, 1, 2])])
+        .setup(clear_setup(0x1c))
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_cef0, unplaced_a_009::vector_large_clear(Ptr)))
         .family(&FACEGEN)
         .family_with_doubles(&FORMS)
-        .inputs(&[Input::Of(&[0])])
-        .setup(clear_setup)
+        .family(&SCRIPTS)
+        .family(&SCENE)
+        .family(&DISPATCH)
+        .family_with_doubles(&CRT)
+        .control_words(ROUNDING_BY_THREAD)
+        .inputs(&[Input::Of(&[0, 1, 2])])
+        .setup(clear_setup(0x58))
         .run()
         .assert_same();
 }

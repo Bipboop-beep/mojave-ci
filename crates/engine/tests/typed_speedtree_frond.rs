@@ -380,6 +380,8 @@ impl Frond for Diff {
     }
 }
 
+const ALL_ROUNDING_MODES: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+
 #[test]
 fn construct_and_destruct() {
     Diff::new(entry!(0x00b1_7fd0, frondengine::construct(Ptr) -> Ptr))
@@ -740,7 +742,7 @@ fn blade_geometry_reaches_first_interior_and_last_pairs() {
     .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .goes_by_address(&[0x005c_a4f0])
-    .control_words(&ROUNDING_BY_THREAD)
+    .control_words(ALL_ROUNDING_MODES)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(geometry_args)
     // An empty guide's unsigned length minus one enters the edge pass without coordinates.
@@ -765,7 +767,7 @@ fn cross_section_rings_and_length_corrected_uvs() {
     .goes_by_address(LOCKFREE_HELPERS)
     .frond()
     .goes_by_address(&[0x005c_a4f0])
-    .control_words(&ROUNDING_BY_THREAD)
+    .control_words(ALL_ROUNDING_MODES)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         let args = geometry_args(e, c);
