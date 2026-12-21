@@ -72,6 +72,7 @@ fn shake() {
             e.register(0x00a2_55b0, |_, _| Ret::default());
             vec![c.word(0), source]
         })
+        .goes_by_address(&[0x00a2_55b0])
         .run()
         .assert_same();
 }

@@ -198,6 +198,7 @@ fn localized_files_short_reads_and_formatted_lines() {
             }
             vec![menu]
         })
+        .goes_by_address(&[0x0052_6ac0])
         .run()
         .assert_same();
 }

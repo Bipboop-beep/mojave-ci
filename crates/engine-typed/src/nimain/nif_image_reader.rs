@@ -13,10 +13,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 const NI_IMAGE_READER_VTABLE: u32 = 0x0109_f3d0;
 const NI_NIF_IMAGE_READER_VTABLE: u32 = 0x0109_f3e4;
 
-/// `NiStream` methods not yet native.
-const STREAM_CONSTRUCT: u32 = 0x00a6_6150;
-const STREAM_DESTRUCT: u32 = 0x00a6_5300;
-const STREAM_REMOVE_ALL_OBJECTS: u32 = 0x00a6_44f0;
 const STREAM_LOAD_SLOT: u32 = 0x4;
 
 /// `".nif"` literal and `NiPixelData::ms_RTTI`.
@@ -42,14 +38,22 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), NI_IMAGE_READER_VTABLE);
     e.call(INITIALIZE_CRITICAL_SECTION, &args![this.addr() + LOCK]);
     e.mem.set_u32(this.addr(), NI_NIF_IMAGE_READER_VTABLE);
-    e.call(STREAM_CONSTRUCT, &args![this.addr() + STREAM]);
+    typed_call!(
+        super::FAMILY,
+        0x00a6_6150,
+        super::stream::construct(e, Ptr::new(this.addr() + STREAM))
+    );
     this
 }
 
 // Typed from 00a8ada0
 pub fn destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), NI_NIF_IMAGE_READER_VTABLE);
-    e.call(STREAM_DESTRUCT, &args![this.addr() + STREAM]);
+    typed_call!(
+        super::FAMILY,
+        0x00a6_5300,
+        super::stream::destruct(e, Ptr::new(this.addr() + STREAM))
+    );
     e.mem.set_u32(this.addr(), NI_IMAGE_READER_VTABLE);
     e.call(DELETE_CRITICAL_SECTION, &args![this.addr() + LOCK]);
 }
@@ -101,7 +105,11 @@ pub fn read_header(
 // Typed from 00a8ae80
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.mem.set_u32(this.addr(), NI_NIF_IMAGE_READER_VTABLE);
-    e.call(STREAM_DESTRUCT, &args![this.addr() + STREAM]);
+    typed_call!(
+        super::FAMILY,
+        0x00a6_5300,
+        super::stream::destruct(e, Ptr::new(this.addr() + STREAM))
+    );
     e.mem.set_u32(this.addr(), NI_IMAGE_READER_VTABLE);
     e.call(DELETE_CRITICAL_SECTION, &args![this.addr() + LOCK]);
     if flags & 1 != 0 {
@@ -116,7 +124,11 @@ pub fn read_file(e: &mut Engine, this: Ptr, file: Ptr, _unused: u32) -> Ptr {
     let lock = reader + LOCK;
     e.call(ENTER_CRITICAL_SECTION, &args![lock]);
     let stream = reader + STREAM;
-    e.call(STREAM_REMOVE_ALL_OBJECTS, &args![stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a6_44f0,
+        super::stream::remove_all_objects(e, Ptr::new(stream))
+    );
     e.vcall(stream, STREAM_LOAD_SLOT, &args![file]);
     if e.mem.u32(reader + TOP_OBJECTS_COUNT) == 1 {
         let object = e.mem.u32(e.mem.u32(reader + TOP_OBJECTS_BASE));

@@ -44,8 +44,6 @@ const KEY_BASED_CONSTRUCT: u32 = 0x00a3_ca10;
 const FLOAT_DATA_GUARANTEE_KEYS: u32 = 0x00a3_cc40;
 const FLOAT_DATA_GET_SEQUENCE_DATA: u32 = 0x00a3_ce20;
 const INTERPOLATOR_GET_SEQUENCE_INTERPOLATOR: u32 = 0x00a5_7050;
-/// `NiStream::ResolveLinkID` (`00a64620`) and `NiNew` (`00aa13e0`).
-const STREAM_RESOLVE_LINK_ID: u32 = 0x00a6_4620;
 /// `InterlockedIncrement` and `InterlockedDecrement` (import slots).
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
@@ -406,7 +404,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         e.mem.set_u32(slot.addr(), s);
         stream_read(e, s, t.wrapping_add(VALUE), 4, 4, slot.addr());
     });
-    let data = e.call(STREAM_RESOLVE_LINK_ID, &args![stream]).u32();
+    let data = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4620,
+        crate::nimain::stream::resolve_link_id(e, stream.cast())
+    );
     set_data(e, t, data);
 }
 

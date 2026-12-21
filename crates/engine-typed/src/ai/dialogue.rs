@@ -193,7 +193,16 @@ fn play_response(e: &mut Engine, actor: u32, item: Ptr, response: u32) {
             0x284,
             &args![sound, handle, b, a, text, 0u32, 0u32, 0u32, 0u32, 0u32, 0u32, 0u32, 1u32],
         );
-        e.call(0x00ad_8e60, &args![handle, 0x0096_7aa0u32, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8e60,
+            crate::bs_audio::handle::set_completion_callback(
+                e,
+                crate::word_as(handle),
+                crate::word_as(0x0096_7aa0u32),
+                crate::word_as(0u32)
+            )
+        );
         typed_call!(
             interface::FAMILY,
             0x0083_c850,

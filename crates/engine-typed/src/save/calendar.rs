@@ -11,7 +11,6 @@ use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
 
 /// `TESGlobal` value getter.
-const TES_GLOBAL_GET_VALUE: u32 = 0x0052_6ac0;
 /// The default year and hour when the global is null.
 const DEFAULT_YEAR: u32 = 0x0101_8fa8;
 const DEFAULT_HOUR: u32 = 0x0101_8f7c;
@@ -35,7 +34,7 @@ layout! {
 
 /// `TESGlobal`'s value, as a float.
 fn global_value(e: &mut Engine, global: Ptr) -> f32 {
-    e.call(TES_GLOBAL_GET_VALUE, &args![global]).f32()
+    engine_core::typed_call!(crate::multibound::FAMILY, 0x0052_6ac0, crate::multibound::bsmultiboundcapsule::fn_00526ac0(e,crate::word_as(global)); registers global).f32()
 }
 
 /// `_ftol2_sse` on a float.

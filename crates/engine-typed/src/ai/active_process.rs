@@ -1106,8 +1106,6 @@ const SLOT_SET_TARGET_ACTIVATED: u32 = 0x4ec;
 const SLOT_SET_TARGET_FOR_PACKAGE: u32 = 0x8c;
 const SLOT_SET_WANT_WEAPON_DRAWN: u32 = 0x450;
 const SOUND_HANDLE_DESTRUCTOR: u32 = 0x0048_3710;
-const SOUND_HANDLE_IS_VALID: u32 = 0x00ad_8ce0;
-const SOUND_HANDLE_IS_VALID_OBJECT: u32 = 0x00ad_8ce0;
 const SOURCE_FILE_NAME: u32 = 0x0108_8358;
 const SPECTATOR_LIST: u32 = 0x28c;
 const SPRINTF_FUNCTION: u32 = 0x00ec_623a;
@@ -11497,9 +11495,12 @@ fn update_detection_and_greeting(
             let valid_object = e
                 .vcall(process, SLOT_GET_SOUND_HANDLE, &args![handle, 0u32])
                 .u32();
-            let free = !e
-                .call(SOUND_HANDLE_IS_VALID_OBJECT, &args![valid_object])
-                .bool()
+            let free = !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8ce0,
+                crate::bs_audio::handle::is_valid(e, crate::word_as(valid_object))
+            ))
+            .bool()
                 && !e.vcall(process, SLOT_ASK_GREETING, &args![]).bool()
                 && !(engine_core::typed_call!(
                     super::FAMILY,
@@ -18006,7 +18007,12 @@ pub fn process_dialogue(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
             let returned = e
                 .vcall(process, SLOT_GET_SOUND_HANDLE, &args![handle, 0u32])
                 .u32();
-            let valid = e.call(SOUND_HANDLE_IS_VALID, &args![returned]).bool();
+            let valid = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8ce0,
+                crate::bs_audio::handle::is_valid(e, crate::word_as(returned))
+            ))
+            .bool();
             engine_core::typed_call!(
                 crate::dispatch::FAMILY,
                 0x0048_3710,

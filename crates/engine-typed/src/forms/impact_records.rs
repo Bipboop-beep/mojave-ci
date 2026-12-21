@@ -520,7 +520,6 @@ const QUAD_BOX_INDICES: [u16; 72] = [
     6, 4, 6, 5, 0, 1, 2, 0, 2, 3, 0, 3, 7, 0, 7, 4, 1, 0, 4, 1, 4, 5, 2, 1, 5, 2, 5, 6, 3, 2, 6, 3,
     6, 7, 4, 6, 7, 4, 5, 6,
 ];
-const RANGE_NODE_SET_CURRENT: u32 = 0x00c4_55a0;
 const REFERENCE_GET_3D_SLOT: u32 = 0x1d0;
 const REFERENCE_IS_ACTOR_SLOT: u32 = 0x100;
 const REFERENCE_NODE_SLOT: u32 = 0x20c;
@@ -3265,9 +3264,16 @@ pub fn create_stage_explosions(
         crate::draw_f::FAMILY,
         0x0043_b300,
         crate::draw_f::helpers::is_kind_of(e, 0x0120_2e7cu32, crate::word_as(node))
-    ) && e
-        .call(RANGE_NODE_SET_CURRENT, &args![node, selector])
-        .bool()
+    ) && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x00c4_55a0,
+        crate::scene::bsrangenode::bs_range_node_set_current(
+            e,
+            crate::word_as(node),
+            crate::word_as(selector)
+        )
+    ))
+    .bool()
     {
         let transform = engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -3325,9 +3331,16 @@ pub fn bgs_destructible_object_form_spawn_debris_at_debris_nodes(
         crate::draw_f::FAMILY,
         0x0043_b300,
         crate::draw_f::helpers::is_kind_of(e, 0x0120_2e84u32, crate::word_as(node))
-    ) && e
-        .call(RANGE_NODE_SET_CURRENT, &args![node, selector])
-        .bool()
+    ) && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x00c4_55a0,
+        crate::scene::bsrangenode::bs_range_node_set_current(
+            e,
+            crate::word_as(node),
+            crate::word_as(selector)
+        )
+    ))
+    .bool()
     {
         let scale = engine_core::typed_call!(
             crate::cell_refs::FAMILY,
@@ -3377,7 +3390,15 @@ pub fn bgs_destructible_object_form_update_damage_stage_nodes(
         0x0043_b300,
         crate::draw_f::helpers::is_kind_of(e, 0x0120_2e8cu32, crate::word_as(node))
     ) {
-        e.call(RANGE_NODE_SET_CURRENT, &args![node, stage]);
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x00c4_55a0,
+            crate::scene::bsrangenode::bs_range_node_set_current(
+                e,
+                crate::word_as(node),
+                crate::word_as(stage)
+            )
+        );
     }
     let children = e.vcall(node.addr(), 0xc, &args![]).u32();
     if children != 0 {

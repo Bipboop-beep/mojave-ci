@@ -320,6 +320,7 @@ fn actor_p2_hit_impact_sounds_match_the_translation() {
         .setup(impact_world)
         .goes_by_address(&[0x004e_75d0])
         .goes_by_address(&[0x005f_92d0])
+        .goes_by_address(&[0x00ad_8830])
         .run()
         .assert_same();
 }

@@ -9,7 +9,6 @@ use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, typed_call, Engine};
 
 /// `00526ac0` (`ECX` = global): the global's value, in `ST0`.
-const GLOBAL_VALUE: u32 = 0x0052_6ac0;
 /// The float the exe loads for the 0x1001 case (`01016410`).
 const VALUE_0X1001: u32 = 0x0101_6410;
 /// 1.0 (`FLD1`), as a float's bits.
@@ -138,7 +137,7 @@ pub fn condition_value(e: &mut Engine, this: Ptr) -> f32 {
     if typed_call!(FAMILY, 0x0068_14e0, condition_uses_global(e, this)) {
         let global = e.mem.u32(this.addr() + COMPARISON);
         if global != 0 {
-            e.call(GLOBAL_VALUE, &args![global]).f32()
+            engine_core::typed_call!(crate::multibound::FAMILY, 0x0052_6ac0, crate::multibound::bsmultiboundcapsule::fn_00526ac0(e,crate::word_as(global)); registers global).f32()
         } else {
             0.0
         }
@@ -300,13 +299,14 @@ pub fn condition_evaluate(e: &mut Engine, this: Ptr, subject: u32, target: u32, 
         return result;
     }
     let global = e.mem.u32(this.addr() + COMPARISON);
-    let comparison =
-        if global != 0 && typed_call!(FAMILY, 0x0068_14e0, condition_uses_global(e, this)) {
-            let st0 = e.call(GLOBAL_VALUE, &args![global]).f64();
-            double_to_float_bits(st0.to_bits())
-        } else {
-            x87_quiet_bits(global)
-        };
+    let comparison = if global != 0
+        && typed_call!(FAMILY, 0x0068_14e0, condition_uses_global(e, this))
+    {
+        let st0 = engine_core::typed_call!(crate::multibound::FAMILY, 0x0052_6ac0, crate::multibound::bsmultiboundcapsule::fn_00526ac0(e,crate::word_as(global)); registers global).f64();
+        double_to_float_bits(st0.to_bits())
+    } else {
+        x87_quiet_bits(global)
+    };
     let value = double_to_float_bits(value);
     let operator = typed_call!(
         crate::forms::FAMILY,

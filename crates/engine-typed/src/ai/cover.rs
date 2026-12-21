@@ -250,7 +250,11 @@ pub fn release_slots(e: &mut Engine, map: Ptr, owner: u32, request: u32) {
         return;
     }
     let lock = map.addr() + 0x14;
-    e.call(0x00aa_6060, &args![lock]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6060,
+        crate::bs_core::bsreadwritelock::bs_read_write_lock_lock_for_write(e, crate::word_as(lock))
+    );
     e.with_stack(4, |e, out| {
         let key = e.mem.u32(request + 0x68);
         if typed_call!(
@@ -293,7 +297,11 @@ pub fn release_slots(e: &mut Engine, map: Ptr, owner: u32, request: u32) {
             );
         }
     });
-    e.call(0x00aa_62e0, &args![lock]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_62e0,
+        crate::bs_core::lock_ops::fn_00aa62e0(e, crate::word_as(lock))
+    );
 }
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![

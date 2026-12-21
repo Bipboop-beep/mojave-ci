@@ -2,9 +2,9 @@
 //! rounding coverage on `ApplyTransform`.
 
 use super::math_world::{
-    all_viewer_doubles, make_pointer_map, make_rtti, make_stream, make_viewer_strings,
-    object_world, register_stream_doubles, sync_doubles, with_cw, FAKE_STREAM_REG_OBJ,
-    ROUNDING_BY_THREAD, WORKER_THREAD,
+    absorb_net_reads, all_viewer_doubles, make_pointer_map, make_rtti, make_stream,
+    make_viewer_strings, object_world, register_stream_doubles, stream_links, sync_doubles,
+    with_cw, FAKE_STREAM_REG_OBJ, ROUNDING_BY_THREAD, WORKER_THREAD,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -18,8 +18,6 @@ const MATRIX_TRANSPOSE_TIMES: u32 = 0x00a5_88a0;
 const AV_CONSTRUCT: u32 = 0x00a5_aa20;
 const AV_ATTACH_PARENT: u32 = 0x00a5_9d00;
 const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
-const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
-const STREAM_GET_COUNT: u32 = 0x00a6_3460;
 const MATRIX_EQ: u32 = 0x004d_9ae0;
 const POINT_DIFFERS: u32 = 0x0043_9090;
 const CHILD_ARRAY_SET_SIZE: u32 = 0x0060_bef0;
@@ -263,6 +261,7 @@ fn node_purge_cloning_and_streaming() {
                 a[2].into_ret()
             });
             let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_STREAM_SAVE_LINK);
+            absorb_net_reads(e, stream);
             e.mem.set_u32(stream + 4, 0x22);
             let this = e.mem.alloc(0xac);
             vec![this, stream]
@@ -363,6 +362,7 @@ fn node_purge_cloning_and_streaming() {
             e.register(FAKE_WRITE, |_, a| a[2].into_ret());
             e.register(FAKE_STREAM_SAVE_LINK, |_, _| Ret::default());
             let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_STREAM_SAVE_LINK);
+            absorb_net_reads(e, stream);
             e.mem.set_u32(stream + 4, 0x22);
             let this = e.mem.alloc(0xac);
             if c.word(0) != 0 {
@@ -386,32 +386,15 @@ fn node_link_viewer_insert_and_create_clone() {
             object_world(e);
             let vt = make_child_vtable(e);
             e.register(CHILD_ARRAY_SET_SIZE, |_, _| Ret::default());
-            let counts = std::rc::Rc::new(std::cell::Cell::new(0u32));
-            let first = c.word(0);
-            let cnt = counts.clone();
-            e.register_double(STREAM_GET_COUNT, move |_, _| {
-                let n = cnt.get();
-                cnt.set(n + 1);
-                match n {
-                    0 | 1 => 0,
-                    2 => first,
-                    _ => 2,
-                }
-                .into_ret()
-            });
             let linked_obj = e.mem.alloc(0x20);
             e.mem.set_u32(linked_obj, vt);
             e.mem.set_u32(linked_obj + 4, 2);
-            let objs = std::rc::Rc::new(std::cell::Cell::new(0u32));
-            let obj_cnt = objs.clone();
-            e.register_double(STREAM_GET_OBJECT, move |_, _| {
-                let n = obj_cnt.get();
-                obj_cnt.set(n + 1);
-                if n == 0 { 0 } else { linked_obj }.into_ret()
-            });
             let this = e.mem.alloc(0xac);
             e.mem.set_u32(this, vt);
             let stream = make_stream(e, c.word(1), FAKE_READ, FAKE_WRITE, FAKE_STREAM_SAVE_LINK);
+            // NiObjectNET and NiAVObject take counts of 0, then the children's count is the case's and
+            // the effects' 2; the first link names nothing, the others the linked object.
+            stream_links(e, stream, &[0, 0, c.word(0)], 2, &[0], linked_obj);
             vec![this, stream]
         })
         .run()
@@ -624,14 +607,12 @@ fn value_node_streams() {
             if a[2] == 1 {
                 e.mem.set_u8(a[1], 0x15);
             } else if a[2] == 4 {
-                e.mem.set_u32(a[1], 0x1234);
+                e.mem.set_u32(a[1], 0);
             }
             a[2].into_ret()
         });
         e.register(FAKE_WRITE, |_, a| a[2].into_ret());
         e.register(FAKE_STREAM_SAVE_LINK, |_, _| Ret::default());
-        e.register(STREAM_GET_COUNT, |_, _| 0u32.into_ret());
-        e.register(STREAM_GET_OBJECT, |_, _| 0u32.into_ret());
         let ok = c.word(1);
         e.register_double(FAKE_STREAM_REG_OBJ, move |_, _| ok.into_ret());
         let this = e.mem.alloc(0xb8);

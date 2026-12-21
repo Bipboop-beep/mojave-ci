@@ -1770,6 +1770,7 @@ fn global_data_0084cc90() {
         e.register(0x0086_5e50, |_, _| Ret::default());
         vec![0x6000]
     })
+    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
 }

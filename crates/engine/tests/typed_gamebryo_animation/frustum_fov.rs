@@ -142,6 +142,7 @@ fn link_object_replaces_the_interpolator_for_old_files() {
             vec![this, stream]
         })
         .goes_by_address(&[0x00aa_13e0, 0x00a5_d3a0, 0x00a5_7630])
+        .goes_by_address(&[0x00a6_3430])
         .run()
         .assert_same();
 }

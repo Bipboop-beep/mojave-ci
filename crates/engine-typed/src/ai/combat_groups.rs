@@ -2192,10 +2192,30 @@ pub fn explosion_stop_sounds(e: &mut Engine, this: Ptr) {
     const FIELD_B8: u32 = 0xb8;
     for offset in [FIELD_AC, FIELD_B8] {
         let handle = this.addr() + offset;
-        if e.call(0x00ad_8ce0, &args![handle]).bool() {
-            e.call(0x00ad_88f0, &args![handle]);
-            if e.call(0x00ad_8ce0, &args![handle]).bool() {
-                e.call(0x00ad_8d10, &args![handle]);
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8ce0,
+            crate::bs_audio::handle::is_valid(e, crate::word_as(handle))
+        ))
+        .bool()
+        {
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_88f0,
+                crate::bs_audio::handle::stop(e, crate::word_as(handle))
+            );
+            if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8ce0,
+                crate::bs_audio::handle::is_valid(e, crate::word_as(handle))
+            ))
+            .bool()
+            {
+                engine_core::typed_call!(
+                    crate::bs_audio::FAMILY,
+                    0x00ad_8d10,
+                    crate::bs_audio::handle::release(e, crate::word_as(handle))
+                );
             }
         }
     }

@@ -115,7 +115,7 @@ pub fn save_variables(e: &mut Engine, game: Ptr, file: Ptr) {
                 let variable = e.mem.u32(slot);
                 if variable != 0 {
                     let id = location_id(e, variable);
-                    let value = e.call(0x0052_6ac0, &args![variable]).f32();
+                    let value = engine_core::typed_call!(crate::multibound::FAMILY, 0x0052_6ac0, crate::multibound::bsmultiboundcapsule::fn_00526ac0(e, crate::word_as(variable)); registers variable).f32();
                     e.mem.set_u32(cell.addr(), id);
                     typed_call!(FAMILY,0x0085_7a10,record_streams::tes_save_load_game_save_numeric_id(e,game,cell,4u32);inline);
                     e.mem.set_f32(cell.addr() + 4, value);

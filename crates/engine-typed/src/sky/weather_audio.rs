@@ -16,7 +16,11 @@ fn next(e: &mut Engine, node: u32) -> u32 {
 
 fn discard(e: &mut Engine, sound: u32, release: bool) {
     if release {
-        e.call(0x00ad_8d10, &args![sound]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8d10,
+            crate::bs_audio::handle::release(e, crate::word_as(sound))
+        );
     }
     typed_call!(
         FAMILY,
@@ -90,7 +94,7 @@ fn compact(e: &mut Engine, sky: u32) -> u32 {
                 break;
             }
             pending = next(e, pending);
-            let valid = e.call(0x00ad_8ce0, &args![sound]).bool();
+            let valid = engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8ce0, crate::bs_audio::handle::is_valid(e, crate::word_as(sound)); registers sound).bool();
             if !valid || !contains_form(e, head, sound) {
                 discard(e, sound, valid);
             }
@@ -154,7 +158,7 @@ fn falling(pct: f32, end: f32) -> f32 {
 }
 
 fn thunder(e: &mut Engine, sky: u32, sound: u32) {
-    if e.call(0x00ad_8930, &args![sound]).bool()
+    if engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8930, crate::bs_audio::handle::is_playing(e, crate::word_as(sound)); registers sound).bool()
         || !typed_call!(
             FAMILY,
             0x0063_9c90,
@@ -244,7 +248,7 @@ pub fn update(e: &mut Engine, sky: u32) {
         if sound == 0 {
             break;
         }
-        if e.call(0x00ad_8ce0, &args![sound]).bool() {
+        if engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8ce0, crate::bs_audio::handle::is_valid(e, crate::word_as(sound)); registers sound).bool() {
             let mode = e.mem.u32(sky + 0xf8);
             let weather = e.mem.u32(sound + 0xc);
             if matches!(mode, 2 | 3)
@@ -256,8 +260,8 @@ pub fn update(e: &mut Engine, sky: u32) {
                     crossfade(e, sky, sound);
                 }
             } else {
-                if e.call(0x00ad_8930, &args![sound]).bool() && !shared(e, sky, sound) {
-                    e.call(0x00ad_88f0, &args![sound]);
+                if engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8930, crate::bs_audio::handle::is_playing(e, crate::word_as(sound)); registers sound).bool() && !shared(e, sky, sound) {
+                    engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_88f0, crate::bs_audio::handle::stop(e, crate::word_as(sound)));
                 }
                 typed_call!(
                     FAMILY,

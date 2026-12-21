@@ -1,16 +1,14 @@
 //! `NiProperty`'s natives against their translations: the binary load (only old files read the
 //! flags) and the viewer strings.
 
-use super::math_world::{object_viewer_doubles, object_world};
+use super::math_world::{
+    object_viewer_doubles, object_world, register_stream_doubles, stream_tables,
+};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::MAIN_THREAD;
 use engine_typed::nimain::{property, NIMAIN};
 
-const STREAM_LOAD_FIXED: u32 = 0x00a6_4df0;
-const STREAM_LOAD_CSTR: u32 = 0x00a6_4ea0;
-const STREAM_READ_MULTI: u32 = 0x00a6_4670;
-const STREAM_READ_LINK: u32 = 0x00a6_45b0;
 const RTTI: u32 = 0x011f_4420;
 const FAKE_READ: u32 = 0x00ff_2700;
 
@@ -22,11 +20,6 @@ fn property_load_binary() {
         .inputs(&[Input::Of(&[0x0a00_0101, 0x0a00_0102, 0x0a00_0103, 0])])
         .setup(|e, c| {
             object_world(e);
-            e.register(STREAM_LOAD_FIXED, |_, _| Ret::default());
-            e.register(STREAM_LOAD_CSTR, |_, _| Ret::default());
-            e.register(STREAM_READ_MULTI, |_, _| Ret::default());
-            e.register(STREAM_READ_LINK, |_, _| Ret::default());
-            e.register(0x00a6_34e0, |_, _| 0u32.into_ret());
             e.register(FAKE_READ, |e, a| {
                 if a[2] == 4 {
                     e.mem.set_u32(a[1], 0);
@@ -40,7 +33,10 @@ fn property_load_binary() {
             e.register(0x00ff_2704, |_, _| Ret::default());
             let this = e.mem.alloc(0x18);
             e.mem.set_u32(this, vt);
+            // `NiStream`'s group, name and link-id loads (the family's) read zeros into its tables.
+            register_stream_doubles(e);
             let stream = e.mem.alloc(0x5c4);
+            stream_tables(e, stream);
             let input = e.mem.alloc(0x10);
             e.mem.set_u32(input + 4, 10);
             e.mem.set_u32(input + 8, FAKE_READ);

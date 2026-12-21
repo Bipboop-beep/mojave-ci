@@ -189,6 +189,8 @@ const GRASS_MULTIPLIERS: [u32; 4] = [0x3f40_0000, 0x4010_0000, 0xbe80_0000, 0x7f
 /// tests.
 const SCENE_AND_CULLING: &[u32] = &[
     CULLING_BASE_NEW,
+    CULLING_BEGIN,
+    CULLING_END,
     0x0066_b0d0,
     0x004b_c320,
     0x0045_0f90,
@@ -521,14 +523,6 @@ fn stand_ins(e: &mut Engine, parents: bool) {
             e.mem.set_u32(a[0] + 0x40 + 4 * i as u32, *w);
         }
         ret(a[0])
-    });
-    e.register(CULLING_BEGIN, |e, a| {
-        e.mem.set_u32(a[0] + 0x10, a[1]);
-        Ret::default()
-    });
-    e.register(CULLING_END, |e, a| {
-        e.mem.set_u32(a[0] + 0x10, 0xffff_ffff);
-        Ret::default()
     });
     e.register(ACCUMULATE_SCENE, count::<ACCUMULATED>);
     e.register(SCENE_DRAW, |e, a| {

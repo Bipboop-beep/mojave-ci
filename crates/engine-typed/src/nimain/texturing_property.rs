@@ -68,10 +68,6 @@ const TEXTURE_SLOT_NAMES: [(u32, u32); 10] = [
 
 /// Non-native `NiFixedString` and `NiStream` callees.
 const GET_FIXED_STRING: u32 = 0x00a5_b690;
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const STREAM_GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
-const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
-const STREAM_SET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_4700;
 
 /// `NiStream` version offset and thresholds.
 const STREAM_VERSION: u32 = 0xd8;
@@ -609,15 +605,28 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00a4_7360,
         crate::animation::forwarding::ni_sequence_stream_helper_link_object(e, this, stream)
     );
-    let links = e.call(STREAM_GET_NUMBER_OF_LINK_IDS, &args![stream]).u32();
+    let links = typed_call!(
+        super::FAMILY,
+        0x00a6_3460,
+        super::stream::get_number_of_link_ids(e, stream.cast())
+    );
     let masked = e.mem.u16(at + FIELD_FLAGS) & 0xf00f;
     e.mem.set_u16(at + FIELD_FLAGS, masked);
     for index in 0..links {
-        if e.call(STREAM_GET_NUMBER_OF_LINK_IDS, &args![stream]).u32() == 0 {
+        if typed_call!(
+            super::FAMILY,
+            0x00a6_3460,
+            super::stream::get_number_of_link_ids(e, stream.cast())
+        ) == 0
+        {
             continue;
         }
         let slot = e.mem.u32(at + FIELD_MAP_ELEMENTS).wrapping_add(4 * index);
-        let object = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+        let object = typed_call!(
+            super::FAMILY,
+            0x00a6_3430,
+            super::stream::get_object_from_link_id(e, stream.cast())
+        );
         let map = e.mem.u32(slot);
         assign_ref_counted(e, map + MAP_FIELD_TEXTURE, object);
         if index >= 8 {
@@ -683,14 +692,27 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
         });
     }
     if e.mem.u32(stream.addr() + STREAM_VERSION) >= VERSION_5_0_0_17 {
-        let links = e.call(STREAM_GET_NUMBER_OF_LINK_IDS, &args![stream]).u32();
+        let links = typed_call!(
+            super::FAMILY,
+            0x00a6_3460,
+            super::stream::get_number_of_link_ids(e, stream.cast())
+        );
         for index in 0..links {
-            if e.call(STREAM_GET_NUMBER_OF_LINK_IDS, &args![stream]).u32() == 0 {
+            if typed_call!(
+                super::FAMILY,
+                0x00a6_3460,
+                super::stream::get_number_of_link_ids(e, stream.cast())
+            ) == 0
+            {
                 continue;
             }
             let base = e.mem.u32(e.mem.u32(at + FIELD_SHADER_MAPS) + 4);
             let slot = base.wrapping_add(4 * index);
-            let object = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+            let object = typed_call!(
+                super::FAMILY,
+                0x00a6_3430,
+                super::stream::get_object_from_link_id(e, stream.cast())
+            );
             let map = e.mem.u32(slot);
             assign_ref_counted(e, map + MAP_FIELD_TEXTURE, object);
         }
@@ -1029,7 +1051,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         } else {
             e.mem.u32(count_word)
         };
-        e.call(STREAM_SET_NUMBER_OF_LINK_IDS, &args![stream, links]);
+        typed_call!(
+            super::FAMILY,
+            0x00a6_4700,
+            super::stream::set_number_of_link_ids(e, stream.cast(), links)
+        );
         let mut index = 0u32;
         while index < e.mem.u32(count_word) {
             let mut slot = index;
@@ -1047,14 +1073,19 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             let mut plain = true;
             if current < VERSION_3_3_0_13 {
                 if index >= 5 {
-                    e.call(STREAM_SET_NUMBER_OF_LINK_IDS, &args![stream, 0u32]);
+                    typed_call!(
+                        super::FAMILY,
+                        0x00a6_4700,
+                        super::stream::set_number_of_link_ids(e, stream.cast(), 0u32)
+                    );
                     slot = index + 1;
                 }
             } else if index == 5 || (index == 7 && current >= VERSION_20_2_0_5) {
                 plain = false;
-                e.call(
-                    STREAM_SET_NUMBER_OF_LINK_IDS,
-                    &args![stream, u32::from(present)],
+                typed_call!(
+                    super::FAMILY,
+                    0x00a6_4700,
+                    super::stream::set_number_of_link_ids(e, stream.cast(), u32::from(present))
                 );
                 if e.mem.u8(argument) != 0 {
                     let map = if index == 5 {
@@ -1088,9 +1119,10 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
                 array_set_element(e, Ptr::new(array), index, Ptr::new(made));
             }
             if plain {
-                e.call(
-                    STREAM_SET_NUMBER_OF_LINK_IDS,
-                    &args![stream, u32::from(present)],
+                typed_call!(
+                    super::FAMILY,
+                    0x00a6_4700,
+                    super::stream::set_number_of_link_ids(e, stream.cast(), u32::from(present))
                 );
                 if e.mem.u8(argument) != 0 {
                     let block = memory_allocate(e, MAP_SIZE);
@@ -1115,7 +1147,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         if version(e) >= VERSION_5_0_0_17 {
             stream_io_one(e, stream, false, count_word, 4, argument, 4);
             let count = e.mem.u32(count_word);
-            e.call(STREAM_SET_NUMBER_OF_LINK_IDS, &args![stream, count]);
+            typed_call!(
+                super::FAMILY,
+                0x00a6_4700,
+                super::stream::set_number_of_link_ids(e, stream.cast(), count)
+            );
             if count != 0 {
                 let block = memory_allocate(e, MAP_SIZE);
                 let shader_maps = if block == 0 {
@@ -1133,7 +1169,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
                 while index < e.mem.u32(count_word) {
                     stream_io_one(e, stream, false, argument, 1, count_slot, 1);
                     let present = u32::from(e.mem.u8(argument));
-                    e.call(STREAM_SET_NUMBER_OF_LINK_IDS, &args![stream, present]);
+                    typed_call!(
+                        super::FAMILY,
+                        0x00a6_4700,
+                        super::stream::set_number_of_link_ids(e, stream.cast(), present)
+                    );
                     let mut map = 0u32;
                     if e.mem.u8(argument) != 0 {
                         let block = memory_allocate(e, SHADER_MAP_SIZE);
@@ -1237,7 +1277,11 @@ pub fn sdm_init(e: &mut Engine) {
 // Typed from 00a6b640
 pub fn map_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     let (map, source) = (this.addr(), stream.addr());
-    e.call(STREAM_READ_LINK_ID, &args![stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a6_45b0,
+        super::stream::read_link_id(e, stream.cast())
+    );
     let version = |e: &Engine| e.mem.u32(source + STREAM_VERSION);
     e.with_stack(0x0c, |e, frame| {
         let (first, second, argument) = (frame.addr(), frame.addr() + 4, frame.addr() + 8);

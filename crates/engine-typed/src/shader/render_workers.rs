@@ -32,16 +32,6 @@ const BS_CULLING_PROCESS_VTABLE: u32 = 0x0101_e2ec;
 
 const RENDERING_THREAD_VTABLE: u32 = 0x010b_7f50;
 
-const BS_THREAD_DESTROY: u32 = 0x00aa_63c0;
-
-const BS_THREAD_INITIALIZE: u32 = 0x00aa_6430;
-
-const BS_THREAD_SET_THREAD_PROCESSOR: u32 = 0x00aa_6550;
-
-const BS_THREAD_SET_THREAD_PRIORITY: u32 = 0x00aa_6560;
-
-const BS_THREAD_SET_NAME: u32 = 0x00aa_6540;
-
 const DEFAULT_THREAD_NAME_FORMAT: u32 = 0x010b_7f64;
 
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
@@ -102,16 +92,40 @@ pub fn add_thread(
         0
     };
     e.mem.set_u32(slot, thread);
-    e.call(BS_THREAD_INITIALIZE, &args![thread, stack_size, name, 0u32]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY, 0x00aa_6430,
+        crate::bs_core::bsthread_xenon::bs_thread_initialize(e,
+            crate::word_as(thread),
+            crate::word_as(stack_size),
+            crate::word_as(name),
+            crate::word_as(0u32)
+        ); registers thread, stack_size, name, 0u32
+    );
     let thread = e.mem.u32(slot);
-    e.call(BS_THREAD_SET_THREAD_PROCESSOR, &args![thread, processor]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6550,
+        crate::bs_core::bsthread_xenon::bs_thread_set_thread_processor(
+            e,
+            crate::word_as(thread),
+            crate::word_as(processor)
+        )
+    );
     let thread = e.mem.u32(slot);
-    e.call(BS_THREAD_SET_THREAD_PRIORITY, &args![thread, 0u32]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6560,
+        crate::bs_core::bsthread_xenon::bs_thread_set_thread_priority(
+            e,
+            crate::word_as(thread),
+            crate::word_as(0u32)
+        )
+    );
     if name == 0 {
         e.with_stack(0x104, |e, buffer| {
             typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![buffer, 0x104u32, DEFAULT_THREAD_NAME_FORMAT, index]); words buffer, 0x104u32, DEFAULT_THREAD_NAME_FORMAT, index);
             let thread = e.mem.u32(slot);
-            e.call(BS_THREAD_SET_NAME, &args![thread, buffer]);
+            engine_core::typed_call!(crate::bs_core::FAMILY, 0x00aa_6540, crate::bs_core::bsthread_xenon::bs_thread_set_name(e, crate::word_as(thread), crate::word_as(buffer)));
         });
     }
 }
@@ -123,7 +137,11 @@ pub fn delete(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     e.call(CLOSE_HANDLE, &args![handle]);
     let handle = e.mem.u32(base + 0x34);
     e.call(CLOSE_HANDLE, &args![handle]);
-    e.call(BS_THREAD_DESTROY, &args![base]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_63c0,
+        crate::bs_core::bsthread_xenon::fn_00aa63c0(e, crate::word_as(base))
+    );
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![FRUSTUM_ALLOCATOR, base]);
     }

@@ -114,10 +114,6 @@ const TEXT_TABLE_USER_NEXT_ID: u32 = 0x011a_6d74;
 
 const FIRST_USER_TEXT_ID: i32 = 10000;
 
-const MAP_REMOVE_ALL: u32 = 0x00ae_91f0;
-
-const SIMPLE_LIST_REMOVE_ALL: u32 = 0x00ae_83e0;
-
 const TEXTURE_ENTRY_LIST: u32 = 0x011f_3350;
 
 const FADE_CONTROLS_LIST: u32 = 0x011f_3348;
@@ -513,8 +509,6 @@ const ITEM_POOL_COUNT: u32 = 0x011f_32dc;
 const VTABLE_EXTRA: u32 = 0x0109_4cfc;
 
 const AUDIO_MANAGER: u32 = 0x011f_6d98;
-
-const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 
 const TILE_SOUND_FLAGS: u32 = 0x121;
 
@@ -2584,8 +2578,16 @@ fn remove_listed_fade_controls(e: &mut Engine, matches: Ptr) {
         });
         node = e.mem.u32(node + 4);
     }
-    e.call(SIMPLE_LIST_REMOVE_ALL, &args![matches]);
-    e.call(SIMPLE_LIST_REMOVE_ALL, &args![matches]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ae_83e0,
+        crate::bs_audio::bsaudiomanager::fn_00ae83e0(e, crate::word_as(matches))
+    );
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ae_83e0,
+        crate::bs_audio::bsaudiomanager::fn_00ae83e0(e, crate::word_as(matches))
+    );
 }
 
 fn fade_controls(e: &Engine) -> Vec<Ptr<FadeControl>> {
@@ -3313,8 +3315,16 @@ pub fn add_user_trait(e: &mut Engine, name: Ptr, id: i32) -> i32 {
 // Typed from 00a00a30
 pub fn free_trait_list(e: &mut Engine) {
     typed_call!(FAMILY, 0x00a0_44f0, super::tile::lock(e));
-    e.call(MAP_REMOVE_ALL, &args![TEXT_TABLE]);
-    e.call(MAP_REMOVE_ALL, &args![TRAIT_EXTRA_DATA_MAP]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ae_91f0,
+        crate::bs_audio::audio_maps::fn_00ae91f0(e, crate::word_as(TEXT_TABLE))
+    );
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ae_91f0,
+        crate::bs_audio::audio_maps::fn_00ae91f0(e, crate::word_as(TRAIT_EXTRA_DATA_MAP))
+    );
     let mut node = TEXTURE_ENTRY_LIST;
     while node != 0 && e.mem.u32(node) != 0 {
         let item = e.mem.u32(node);
@@ -3326,14 +3336,22 @@ pub fn free_trait_list(e: &mut Engine) {
         super::tile::deallocate(e, item);
         node = e.mem.u32(node + 4);
     }
-    e.call(SIMPLE_LIST_REMOVE_ALL, &args![TEXTURE_ENTRY_LIST]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ae_83e0,
+        crate::bs_audio::bsaudiomanager::fn_00ae83e0(e, crate::word_as(TEXTURE_ENTRY_LIST))
+    );
     let mut node = FADE_CONTROLS_LIST;
     while node != 0 && e.mem.u32(node) != 0 {
         let item = e.mem.u32(node);
         super::tile::deallocate(e, item);
         node = e.mem.u32(node + 4);
     }
-    e.call(SIMPLE_LIST_REMOVE_ALL, &args![FADE_CONTROLS_LIST]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ae_83e0,
+        crate::bs_audio::bsaudiomanager::fn_00ae83e0(e, crate::word_as(FADE_CONTROLS_LIST))
+    );
     typed_call!(FAMILY, 0x00a0_4500, super::tile::unlock(e));
 }
 
@@ -5813,7 +5831,13 @@ pub fn play_tile_sound(e: &mut Engine, this: Ptr<Tile>, trait_id: i32) {
                 e.mem.set_u32(handle.addr(), id);
                 e.mem.set_u8(handle.addr() + 4, flag);
                 e.mem.set_u32(handle.addr() + 8, extra);
-                e.call(SOUND_HANDLE_PLAY, &args![handle, 0u32]);
+                engine_core::typed_call!(
+                    crate::bs_audio::FAMILY, 0x00ad_8830,
+                    crate::bs_audio::handle::play(e,
+                        crate::word_as(handle),
+                        crate::word_as(0u32)
+                    ); registers handle, 0u32
+                );
             });
         });
     }
@@ -6268,14 +6292,22 @@ pub fn bs_simple_list_fade_control_remove(e: &mut Engine, this: Ptr<BSSimpleList
             let second_item = e.mem.u32(second);
             e.set(this, BSSimpleList::m_item, second_item);
             e.mem.set_u32(second + 4, 0);
-            e.call(SIMPLE_LIST_REMOVE_ALL, &args![second]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ae_83e0,
+                crate::bs_audio::bsaudiomanager::fn_00ae83e0(e, crate::word_as(second))
+            );
             super::tile::deallocate(e, second);
         }
     } else {
         let following = e.mem.u32(node + 4);
         e.mem.set_u32(previous + 4, following);
         e.mem.set_u32(node + 4, 0);
-        e.call(SIMPLE_LIST_REMOVE_ALL, &args![node]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ae_83e0,
+            crate::bs_audio::bsaudiomanager::fn_00ae83e0(e, crate::word_as(node))
+        );
         super::tile::deallocate(e, node);
     }
 }

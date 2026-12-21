@@ -1,7 +1,6 @@
 use crate::havok::bhk_constraint::enter_scope;
 use crate::havok::bhk_constraint::leave_scope;
 use engine_core::prelude::*;
-const LOAD_FIXED_STRING: u32 = 0x00a6_4df0;
 
 const POOL: u32 = 0x011f_6238;
 
@@ -54,7 +53,15 @@ pub fn bhk_pose_array_load_binary(e: &mut Engine, this: Ptr, stream: u32) {
     let mut index = 0u32;
     while index < e.mem.u32(this + 8) {
         let array = e.mem.u32(this + 0xc);
-        e.call(LOAD_FIXED_STRING, &args![stream, array + index * 4]);
+        engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_4df0,
+            crate::nimain::stream::load_fixed_string(
+                e,
+                Ptr::new(stream),
+                Ptr::new(array + index * 4)
+            )
+        );
         index += 1;
     }
     let reader = e.mem.u32(stream + 0x24c);

@@ -129,6 +129,7 @@ fn draw_restores_visibility_and_frustum_and_returns_only_borrowed_textures() {
         }
         vec![menu, 0x1234, 3, supplied * 0xc00]
     })
+    .goes_by_address(&[0x00c4_f270, 0x00c4_f2d0])
     .run()
     .assert_same();
 }

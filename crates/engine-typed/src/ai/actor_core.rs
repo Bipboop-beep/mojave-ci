@@ -423,8 +423,19 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
         0x0041_8890,
         extra_data::access::sound(e, list, handle)
     );
-    if e.call(0x00ad_8ce0, &args![handle]).u8() != 0 {
-        e.call(0x00ad_8d10, &args![handle]);
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8ce0,
+        crate::bs_audio::handle::is_valid(e, crate::word_as(handle))
+    ))
+    .u8()
+        != 0
+    {
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8d10,
+            crate::bs_audio::handle::release(e, crate::word_as(handle))
+        );
     }
     typed_call!(
         crate::audio::FAMILY,

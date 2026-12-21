@@ -1215,6 +1215,7 @@ fn message_box() {
             e.register(0x0070_3e80, |_: &mut Engine, _: &[u32]| ret(1));
             vec![c.word(0), c.word(1), c.word(2)]
         })
+        .goes_by_address(&[0x00aa_50a0, 0x00aa_5040])
         .run()
         .assert_same();
     // The warning menu fails to open.
@@ -1235,6 +1236,7 @@ fn message_box() {
             e.register(0x0070_3e80, |_: &mut Engine, _: &[u32]| ret(0));
             vec![c.word(0), c.word(1), c.word(2)]
         })
+        .goes_by_address(&[0x00aa_50a0, 0x00aa_5040])
         .run()
         .assert_same();
     // No warning menu: the Windows box shows.
@@ -1250,6 +1252,7 @@ fn message_box() {
             e.mem.set_u32(0x011d_ea0c, main);
             vec![c.word(0), c.word(1), c.word(2)]
         })
+        .goes_by_address(&[0x00aa_50a0, 0x00aa_5040])
         .run()
         .assert_same();
     // No warning menu and the Windows box suppressed.
@@ -1267,6 +1270,7 @@ fn message_box() {
             e.register(0x004d_c1e0, |_: &mut Engine, _: &[u32]| ret(1));
             vec![c.word(0), c.word(1), c.word(2)]
         })
+        .goes_by_address(&[0x00aa_50a0, 0x00aa_5040])
         .run()
         .assert_same();
 }
@@ -1313,6 +1317,7 @@ fn main_object_constructor() {
             let this = e.mem.alloc(0x400);
             vec![this, c.word(0), c.word(1)]
         })
+        .goes_by_address(&[0x00ae_a020])
         .run()
         .assert_same();
     Diff::new(entry!(0x0086c160, unit::main_main(Ptr, u32, u32) -> Ptr))
@@ -1354,6 +1359,7 @@ fn main_object_constructor() {
             let this = e.mem.alloc(0x400);
             vec![this, c.word(0), c.word(1)]
         })
+        .goes_by_address(&[0x00ae_a020])
         .run()
         .assert_same();
 }
@@ -1467,6 +1473,7 @@ fn main_entry() {
         .goes_by_address(&[0x004b_7920, 0x004b_8cf0])
         .goes_by_address(&[0x0095_ee80])
         .goes_by_address(&[0x006f_f610, 0x006f_f620, 0x006f_f580, 0x006f_f880])
+        .goes_by_address(&[0x00ec_1800, 0x0045_6520, 0x00aa_47c0])
         .run()
         .assert_same();
     // The single-instance check ends it early.
@@ -1637,6 +1644,7 @@ fn main_entry() {
         .goes_by_address(&[0x004e_0800])
         .goes_by_address(&[0x0095_ee80])
         .goes_by_address(&[0x006f_f610, 0x006f_f620, 0x006f_f580, 0x006f_f880])
+        .goes_by_address(&[0x00ec_1800, 0x0045_6520, 0x00aa_47c0])
         .run()
         .assert_same();
     // The game is in the background: audio and the loading thread are suspended.
@@ -1749,6 +1757,7 @@ fn main_entry() {
         .goes_by_address(&[0x004e_0800])
         .goes_by_address(&[0x0095_ee80])
         .goes_by_address(&[0x006f_f610, 0x006f_f620, 0x006f_f580, 0x006f_f880])
+        .goes_by_address(&[0x00ec_1800, 0x0045_6520, 0x00aa_47c0])
         .run()
         .assert_same();
 }
@@ -2336,6 +2345,7 @@ fn idle_queues_and_audio() {
             e.mem.set_u32(this + 8, 0x5678);
             vec![this]
         })
+        .goes_by_address(&[0x00ae_a020])
         .run()
         .assert_same();
 }
@@ -3025,6 +3035,8 @@ fn idle_poll_controls() {
                 vec![this]
             })
             .goes_by_address(&[0x00a2_57c0])
+            .goes_by_address(&[0x00a2_3010])
+            .goes_by_address(&[0x00a2_53d0])
             .run()
             .assert_same();
     }
@@ -3089,6 +3101,7 @@ fn idle_audio_update() {
             stub(e, &[0x00ad_7740, 0x0083_2ad0, 0x0082_fb70]);
             vec![e.mem.alloc(0x10)]
         })
+        .goes_by_address(&[0x00ad_8930])
         .run()
         .assert_same();
 }
@@ -4090,6 +4103,7 @@ fn main_p2_frame_helpers() {
             })
             .goes_by_address(&[0x008c_94e0])
             .goes_by_address(&[0x0099_1dc0])
+            .goes_by_address(&[0x00ad_8930])
             .run()
             .assert_same();
     }
@@ -4126,6 +4140,8 @@ fn main_p2_frame_helpers() {
                 e.mem.set_u8(0x011d_eed8, 0);
                 vec![e.mem.alloc(0x10), active as u32]
             })
+            .goes_by_address(&[0x00aa_50a0])
+            .goes_by_address(&[0x00aa_5040])
             .run()
             .assert_same();
     }
@@ -4141,6 +4157,7 @@ fn main_p2_frame_helpers() {
             vec![e.mem.alloc(0x10), 0]
         })
         .goes_by_address(&[0x00a2_37b0])
+        .goes_by_address(&[0x00a2_3010, 0x00a2_53d0, 0x00aa_5040])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_1d10, main_p2::fn_00871d10(Ptr, i32, i32) -> bool))
@@ -4283,6 +4300,7 @@ fn main_p2_teardown() {
         })
         .goes_by_address(&[0x0046_14e0])
         .goes_by_address(&[0x0054_ca90])
+        .goes_by_address(&[0x00ad_8da0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_7730, main_p2::main_init_sky()))
@@ -4933,6 +4951,7 @@ fn main_p2_world_pass() {
             vec![this]
         })
         .goes_by_address(&[0x00bc_5c20])
+        .goes_by_address(&[0x00c4_f270, 0x00c4_f2d0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -5217,6 +5236,7 @@ fn main_p2_start_cell() {
         })
         .goes_by_address(&[0x0043_fa80])
         .goes_by_address(&[0x0054_8230, 0x0054_cfd0])
+        .goes_by_address(&[0x0045_6520])
         .run()
         .assert_same();
 }
@@ -5262,6 +5282,7 @@ fn main_p2_support_menus() {
             p2_world(e);
             vec![e.mem.alloc(0x800)]
         })
+        .goes_by_address(&[0x00ad_8da0])
         .run()
         .assert_same();
 }
@@ -5425,6 +5446,7 @@ fn misc_018_free_scope() {
         e.mem.set_u32(0x011a_95fc, 77);
         vec![e.mem.alloc(0xc), c.word(0), c.word(1), c.word(2)]
     })
+    .goes_by_address(&[0x00c3_e310])
     .run()
     .assert_same();
     Diff::new(entry!(0x0087_8200, misc_018::fn_00878200(Ptr<_>)))
@@ -5440,6 +5462,7 @@ fn misc_018_free_scope() {
             e.mem.set_u32(scope + 8, 77);
             vec![scope]
         })
+        .goes_by_address(&[0x00c3_e340])
         .run()
         .assert_same();
 }
@@ -5471,6 +5494,7 @@ fn misc_018_memory_helpers() {
             e.register_double(0x0065_0a30, |_, _| Ret::default());
             vec![]
         })
+        .goes_by_address(&[0x00c3_e310, 0x00c3_e340])
         .run()
         .assert_same();
     // The player's byte clear: no object lookup at all.
@@ -5496,6 +5520,7 @@ fn misc_018_memory_helpers() {
             e.register_double(0x0065_0a30, |_, _| Ret::default());
             vec![]
         })
+        .goes_by_address(&[0x00c3_e310, 0x00c3_e340])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_8340, misc_018::fn_00878340(Ptr) -> u8))

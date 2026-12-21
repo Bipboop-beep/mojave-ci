@@ -24,13 +24,6 @@ const FREE: u32 = 0x00aa_4060;
 const GEOMETRY_GROUP: u32 = 0x011f_4880;
 const VTABLE: u32 = 0x0109_bf9c;
 const RENDERER: u32 = 0x011f_4748;
-/// `NiObject`'s `LoadBinary` (`00a5d610`) and destructor body (`00a5d3d0`), the base step
-/// `SaveBinary` starts with (`00a89af0`), `NiStream::GetGroupFromID` (`00a634e0`) and the group's id
-/// (`00a634f0`), the link step from 10.3.0.7 (`00a645b0`), `NiSphere`'s `LoadBinary` and
-/// `SaveBinary` (`00a69ac0`, `00eb5410`), all `thiscall`.
-const GET_GROUP_FROM_ID: u32 = 0x00a6_34e0;
-const GROUP_ID: u32 = 0x00a6_34f0;
-const LINK_STEP: u32 = 0x00a6_45b0;
 /// `memset` (`00ec61c0`), the vector constructor iterator (`00401050`, `stdcall`: the array, the
 /// element size, the count, the constructor) with the colours' constructor (`004a7800`), the read of
 /// the texture sets past the first into a scratch block (`00a67aa0`, `cdecl`: the stream, the block,
@@ -177,7 +170,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             read(e, s, local.addr(), 4, 4);
             e.mem.u32(local.addr())
         });
-        let group = e.call(GET_GROUP_FROM_ID, &args![stream, id]).u32();
+        let group = typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_34e0,
+            crate::nimain::stream::get_group_from_id(e, stream.cast(), id)
+        );
         e.mem.set_u32(GEOMETRY_GROUP, group);
     }
     read(e, s, base + 8, 2, 2);
@@ -319,7 +316,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         read(e, s, base + 0xe, 2, 2);
     }
     if version(e, s) >= 0x0a03_0007 {
-        e.call(LINK_STEP, &args![stream]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_45b0,
+            crate::nimain::stream::read_link_id(e, stream.cast())
+        );
     }
 }
 
@@ -352,7 +353,11 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         scene::helpers::nothing(e, this, stream.addr())
     );
     let group = e.mem.u32(GEOMETRY_GROUP);
-    let id = e.call(GROUP_ID, &args![stream, group]).u32();
+    let id = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_34f0,
+        crate::nimain::stream::group_index(e, stream.cast(), group)
+    );
     write_local(e, s, id, 4);
     write(e, s, base + 8, 2, 2);
     write(e, s, base + 0x38, 1, 1);

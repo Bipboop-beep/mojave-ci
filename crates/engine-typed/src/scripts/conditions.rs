@@ -3246,11 +3246,9 @@ const ANIMATION_SPECIAL_IDLE_DONE_PLAYING: u32 = 0x0049_85f0;
 const BODY_PART_DATA_GET_BODY_PART: u32 = 0x005e_5130;
 const EXTRA_DATA_CAST: u32 = 0x0065_3270;
 const EXTRA_DATA_LIST_GET_LEV_CREA_ORIGINAL_BASE: u32 = 0x0042_16f0;
-const GLOBAL_GET_VALUE: u32 = 0x0052_6ac0;
 const MAGIC_TARGET_GET_USAGE_MONITOR_MAGNITUDE: u32 = 0x0082_2eb0;
 const NODE_FIND_BY_NAME: u32 = 0x004a_ae30;
 const NODE_GET_WORLD_POSITION: u32 = 0x0045_bb80;
-const RANDOM_UNSIGNED_INT: u32 = 0x00aa_5230;
 const REF_FIND_NODE: u32 = 0x0057_1530;
 const REF_FIND_NODE_BY_NAME: u32 = 0x0049_0310;
 const REF_GET_MOBILE_OBJECT_EXTRA: u32 = 0x0057_8970;
@@ -3922,7 +3920,7 @@ pub fn script_get_global_value_condition_function(
     set_result(e, result, minus_one);
     let global = form_of_type(e, global_form, FORM_TYPE_GLOBAL);
     if !global.is_null() {
-        let value = e.call(GLOBAL_GET_VALUE, &args![global]).f64();
+        let value = engine_core::typed_call!(crate::multibound::FAMILY, 0x0052_6ac0, crate::multibound::bsmultiboundcapsule::fn_00526ac0(e,crate::word_as(global)); registers global).f64();
         set_result(e, result, value);
     }
     if trace_enabled(e) {
@@ -4072,7 +4070,7 @@ pub fn fn_005a00a0(e: &mut Engine, maximum: u32) -> u32 {
         crate::forms::methods::bgsdestructibleobjectform_initialize_globals(e)
     )
     .addr();
-    e.call(RANDOM_UNSIGNED_INT, &args![generator, maximum])
+    engine_core::typed_call!(crate::bs_core::FAMILY, 0x00aa_5230, crate::bs_core::bsrandom::bs_random_unsigned_int(e,crate::word_as(generator),crate::word_as(maximum)); registers generator, maximum)
         .u32()
 }
 

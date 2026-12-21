@@ -93,7 +93,11 @@ fn flush_worlds(e: &mut Engine, queue_player: bool) {
         }
     }
     let manager: u32 = e.global(IO_MANAGER);
-    e.call(0x0045_6520, &args![manager]);
+    engine_core::typed_call!(
+        crate::io_tasks::FAMILY,
+        0x0045_6520,
+        crate::io_tasks::io_manager_load_queued_priority(e, crate::word_as(manager))
+    );
     if queue_player {
         pause_io(e);
     }

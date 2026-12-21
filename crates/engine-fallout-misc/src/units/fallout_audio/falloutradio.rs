@@ -1084,18 +1084,18 @@ const COMPLETION_CALLBACK: u32 = 0x0083_57e0;
 
 /// The volume of a power byte, `power / 100.0` as `float`.
 fn power_volume(e: &Engine, power: u8) -> u32 {
-    x87_store32(x87_div(f64::from(power), e.global::<f64>(HUNDRED_DOUBLE)))
+    X87Ext::load64(x87_div(f64::from(power), e.global::<f64>(HUNDRED_DOUBLE))).store32()
 }
 
 /// The static's volume: `004dd150((100 - power) / 100, exponent)`.
 fn static_volume(e: &mut Engine, power: u8) -> u32 {
     let exponent = x87_quiet_bits(e.global::<u32>(VOLUME_EXPONENT));
     let lost = 100i32 - i32::from(power);
-    let base = x87_store32(x87_div(f64::from(lost), e.global::<f64>(HUNDRED_DOUBLE)));
+    let base = X87Ext::load64(x87_div(f64::from(lost), e.global::<f64>(HUNDRED_DOUBLE))).store32();
     let value = e
         .call(VOLUME_CURVE, &args![x87_quiet_bits(base), exponent])
         .f64();
-    x87_store32(value)
+    X87Ext::load64(value).store32()
 }
 
 /// Runs the result script of the response's topic info unless its test
@@ -4072,11 +4072,11 @@ fn restart_media(e: &mut Engine) {
 fn set_voice_volume(e: &mut Engine, strength: u32) {
     let volume = if e.call(0x0083_3cf0, &args![]).u8() != 0 {
         let factor = f64::from_bits(e.mem.u64(VOLUME_FACTOR_0101FFA0));
-        x87_store32(x87_mul(x87_load32(strength), factor))
+        X87Ext::load64(x87_mul(x87_load32(strength), factor)).store32()
     } else {
         let audio = e.call(AUDIO_INSTANCE, &[]).u32();
         let volume = e.call(AUDIO_VOLUME_00AD7AE0, &args![audio]).f64();
-        x87_store32(x87_mul(volume, x87_m32(strength)))
+        X87Ext::load64(x87_mul(volume, x87_m32(strength))).store32()
     };
     e.call(
         SOUND_SET_VOLUME,

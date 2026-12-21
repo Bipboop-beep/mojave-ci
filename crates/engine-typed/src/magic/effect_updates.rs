@@ -363,8 +363,6 @@ const SLOT_ACTOR_39C: u32 = 0x39c;
 const SLOT_ACTOR_3B4: u32 = 0x3b4;
 const SLOT_GET_ACTOR_VALUE: u32 = 0x60;
 const SLOT_MODEL_PATH: u32 = 0x14;
-const SOUND_PLAY: u32 = 0x00ad_8830;
-const SOUND_SET_OBJECT_TO_FOLLOW: u32 = 0x00ad_8f20;
 const SOUND_SET_POSITION: u32 = 0x00ad_8b60;
 const SOUND_SET_VOLUME: u32 = 0x00ad_89e0;
 const SPECIAL_ANIMS_SEPARATOR_TEXT: u32 = 0x0101_3444;
@@ -5835,10 +5833,10 @@ pub fn magic_shader_hit_effect_init(e: &mut Engine, this: Ptr<MagicShaderHitEffe
             let z = x87_quiet_bits(e.mem.u32(position.wrapping_add(8)));
             e.call(SOUND_SET_POSITION, &args![sound, x, y, z]);
             e.call(SOUND_SET_VOLUME, &args![sound, 1.0f32.to_bits()]);
-            e.call(SOUND_PLAY, &args![sound, 1u32]);
+            engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8830, crate::bs_audio::handle::play(e,crate::word_as(sound),crate::word_as(1u32)));
             let target = e.get(this, MagicShaderHitEffect::pTarget);
             let node = e.vcall(target, 0x1d0, &args![]).u32();
-            e.call(SOUND_SET_OBJECT_TO_FOLLOW, &args![sound, node]);
+            engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8f20, crate::bs_audio::handle::set_object_to_follow(e,crate::word_as(sound),crate::word_as(node)));
             engine_core::typed_call!(crate::dispatch::FAMILY, 0x0048_3710, crate::dispatch::refs::nothing_1(e, crate::word_as(sound)));
         }
         let mut attach = true;

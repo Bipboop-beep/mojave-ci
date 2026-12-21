@@ -22,12 +22,6 @@ const OBB_VTABLE: u32 = 0x0101_e9a4;
 const OBB_SIZE: u32 = 0x48;
 /// `BSMultiBoundAABB`'s constructor, `CopyMembers`, `LoadBinary`, `SaveBinary`, `IsEqual`,
 /// `GetViewerStrings` and `GetVertices`.
-const AABB_CONSTRUCT: u32 = 0x00c3_7ec0;
-const AABB_COPY_MEMBERS: u32 = 0x00c3_7f70;
-const AABB_LOAD_BINARY: u32 = 0x00c3_7fc0;
-const AABB_SAVE_BINARY: u32 = 0x00c3_8050;
-const AABB_IS_EQUAL: u32 = 0x00c3_8090;
-const AABB_GET_VIEWER_STRINGS: u32 = 0x00c3_8220;
 /// `NiMatrix3::LoadBinary`, `SaveBinary`, `operator==` and `GetViewerString`.
 const MATRIX_GET_VIEWER_STRING: u32 = 0x00a5_98f0;
 /// `NiGetViewerString` and the word at `01202818` it is given.
@@ -142,7 +136,14 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// `BSMultiBoundOBB::BSMultiBoundOBB`: the `BSMultiBoundAABB` constructor, then the class's
 /// vtable. Answers `this`.
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(AABB_CONSTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::multibound::FAMILY,
+        0x00c3_7ec0,
+        crate::multibound::bsmultiboundaabb::bs_multi_bound_aabb_bs_multi_bound_aabb(
+            e,
+            crate::word_as(this)
+        )
+    );
     e.mem.set_u32(this.addr(), OBB_VTABLE);
     this
 }
@@ -173,7 +174,16 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) -> Ptr {
 // Typed from 00c363c0
 /// `BSMultiBoundOBB::CopyMembers`: the `BSMultiBoundAABB` part, then the nine `Axis` words.
 pub fn copy_members(e: &mut Engine, this: Ptr, clone: Ptr, cloning: Ptr) {
-    e.call(AABB_COPY_MEMBERS, &args![this, clone, cloning]);
+    engine_core::typed_call!(
+        crate::multibound::FAMILY,
+        0x00c3_7f70,
+        crate::multibound::bsmultiboundaabb::bs_multi_bound_aabb_copy_members(
+            e,
+            crate::word_as(this),
+            crate::word_as(clone),
+            crate::word_as(cloning)
+        )
+    );
     copy_words(
         e,
         this.addr().wrapping_add(AXIS),
@@ -185,7 +195,15 @@ pub fn copy_members(e: &mut Engine, this: Ptr, clone: Ptr, cloning: Ptr) {
 // Typed from 00c36400
 /// `BSMultiBoundOBB::LoadBinary`: the `BSMultiBoundAABB` part, then `Axis`.
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(AABB_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::multibound::FAMILY,
+        0x00c3_7fc0,
+        crate::multibound::bsmultiboundaabb::bs_multi_bound_aabb_load_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9a30, crate::nimain::matrix3::load_binary(e, crate::word_as(this.addr().wrapping_add(AXIS)), crate::word_as(stream)); registers this.addr().wrapping_add(AXIS), stream);
 }
 
@@ -202,7 +220,15 @@ pub fn register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> bool {
 // Typed from 00c36480
 /// `BSMultiBoundOBB::SaveBinary`: the `BSMultiBoundAABB` part, then `Axis`.
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(AABB_SAVE_BINARY, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::multibound::FAMILY,
+        0x00c3_8050,
+        crate::multibound::bsmultiboundaabb::bs_multi_bound_aabb_save_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9a90, crate::nimain::matrix3::save_binary(e, crate::word_as(this.addr().wrapping_add(AXIS)), crate::word_as(stream)); registers this.addr().wrapping_add(AXIS), stream);
 }
 
@@ -210,7 +236,16 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// `BSMultiBoundOBB::IsEqual`: the `BSMultiBoundAABB` test, and when it holds the two `Axis`
 /// matrices compared.
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    let equal = e.call(AABB_IS_EQUAL, &args![this, other]).bool();
+    let equal = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::multibound::FAMILY,
+        0x00c3_8090,
+        crate::multibound::bsmultiboundaabb::bs_multi_bound_aabb_is_equal(
+            e,
+            crate::word_as(this),
+            crate::word_as(other)
+        )
+    ))
+    .bool();
     if !equal {
         return false;
     }
@@ -251,7 +286,15 @@ pub(super) fn add_viewer_string(e: &mut Engine, strings: Ptr, string: u32) {
 /// `BSMultiBoundOBB::GetViewerStrings`: the `BSMultiBoundAABB` strings, the string of the word
 /// at `01202818`, then `Axis`'s string with `"Axis"`, each added through `0096a610`.
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
-    e.call(AABB_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(
+        crate::multibound::FAMILY,
+        0x00c3_8220,
+        crate::multibound::bsmultiboundaabb::bs_multi_bound_aabb_get_viewer_strings(
+            e,
+            crate::word_as(this),
+            crate::word_as(strings)
+        )
+    );
     let type_name = e.mem.u32(TYPE_NAME_WORD);
     let first = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(type_name)); registers type_name).u32();
     add_viewer_string(e, strings, first);

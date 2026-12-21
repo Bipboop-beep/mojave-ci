@@ -32,8 +32,6 @@ use super::FAMILY;
 const CONSTANT_COLOR: u32 = 0x011a_d840;
 
 /// `BSTimer::Enable` / `BSTimer::Disable`.
-const TIMER_ENABLE: u32 = 0x00aa_5040;
-const TIMER_DISABLE: u32 = 0x00aa_50a0;
 const CONTROLS_POLL: u32 = 0x00a2_3010;
 const CONTROLS_CLEAR_USER_ACTIONS: u32 = 0x00a2_53d0;
 
@@ -1079,13 +1077,36 @@ pub fn main_set_active(e: &mut Engine, this: Ptr, active: u8) {
                 0x007f_df30,
                 crate::interface::fields::controls_get_instance(e)
             );
-            e.call(method, &args![controls]);
+            if method == CONTROLS_POLL {
+                typed_call!(
+                    crate::bs_core::FAMILY,
+                    0x00a2_3010,
+                    crate::bs_core::xcontrols::controls_poll(e, crate::word_as(controls))
+                );
+            } else {
+                typed_call!(
+                    crate::bs_core::FAMILY,
+                    0x00a2_53d0,
+                    crate::bs_core::xcontrols::controls_clear_user_actions(
+                        e,
+                        crate::word_as(controls)
+                    )
+                );
+            }
         }
     }
     if active != 0 {
-        e.call(TIMER_ENABLE, &args![0x011f_6394u32]);
+        engine_core::typed_call!(
+            crate::bs_core::FAMILY,
+            0x00aa_5040,
+            crate::bs_core::bstimer::bs_timer_enable(e, crate::word_as(0x011f_6394u32))
+        );
     } else {
-        e.call(TIMER_DISABLE, &args![0x011f_6394u32]);
+        engine_core::typed_call!(
+            crate::bs_core::FAMILY,
+            0x00aa_50a0,
+            crate::bs_core::bstimer::bs_timer_disable(e, crate::word_as(0x011f_6394u32))
+        );
     }
     e.mem.set_u8(this.addr() + MAIN_GAME_ACTIVE, active);
 }
@@ -1636,7 +1657,11 @@ pub fn fn_00872570(e: &mut Engine, release: u8) -> u8 {
                 0x00ec_29b0,
                 crate::draw::movie::stop_sequence(e, crate::word_as(movie_player))
             );
-            e.call(0x00ec_1800, &args![movie_player]);
+            engine_core::typed_call!(
+                crate::bs_core::FAMILY,
+                0x00ec_1800,
+                crate::bs_core::xcontrols::wait_for_handle(e, crate::word_as(movie_player))
+            );
         }
         let movie_player = e.mem.u32(0x0126_fac4);
         if typed_call!(FAMILY, 0x0087_2780, fn_00872780(e, Ptr::new(movie_player))) != 0 {
@@ -2746,7 +2771,11 @@ pub fn fn_00877260(e: &mut Engine, x: u32, y: u32, z: u32) {
                 )
             );
             let loader: u32 = e.global(0x0120_2d98);
-            e.call(0x0045_6520, &args![loader]);
+            engine_core::typed_call!(
+                crate::io_tasks::FAMILY,
+                0x0045_6520,
+                crate::io_tasks::io_manager_load_queued_priority(e, crate::word_as(loader))
+            );
             typed_call!(
                 crate::scene::FAMILY,
                 0x0040_4eb0,
@@ -2950,7 +2979,15 @@ pub fn fn_008776e0(e: &mut Engine, this: Ptr) {
 /// Fades out and releases the sound handle at `this + 0x77c` over 1000 milliseconds
 /// (`BSSoundHandle::FadeOutAndRelease`, `00ad8da0`).
 pub fn fn_00877700(e: &mut Engine, this: Ptr) {
-    e.call(0x00ad_8da0, &args![this.addr() + 0x77c, 0x3e8u32]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8da0,
+        crate::bs_audio::handle::fade_out_and_release(
+            e,
+            crate::word_as(this.addr() + 0x77c),
+            crate::word_as(0x3e8u32)
+        )
+    );
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -3248,7 +3285,7 @@ fn draw_rest_in(
                     0
                 };
                 typed_call!(crate::animation::FAMILY, 0x0063_3c90, crate::animation::queued::pointer_init(e, crate::word_as(pointer_a), crate::word_as(accumulator)));
-                e.call(0x00c4_f270, &args![target, 1u32]);
+                engine_core::typed_call!(crate::culling::FAMILY, 0x00c4_f270, crate::culling::bscullingprocess::fn_00c4f270(e,crate::word_as(target),crate::word_as(1u32)));
                 let property = {
                     let zero_arg = typed_call!(crate::magic::FAMILY, 0x0040_df90, crate::magic::fields::return_zero_1(e));
                     let screen = rendered_menu_screen(e);
@@ -3280,7 +3317,7 @@ fn draw_rest_in(
                 typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(camera), crate::word_as(held)); words camera, held; unused 0u32);
                 typed_call!(crate::scene::FAMILY, 0x004a_0fd0, crate::scene::frame::set_accumulator(e, crate::word_as(target), engine_core::Ptr::new(0)));
                 typed_call!(crate::scene::FAMILY, 0x0066_b0d0, crate::scene::helpers::pointer_assign(e, crate::word_as(pointer_a), engine_core::Ptr::new(0)));
-                e.call(0x00c4_f2d0, &args![target]);
+                engine_core::typed_call!(crate::culling::FAMILY, 0x00c4_f2d0, crate::culling::bscullingprocess::fn_00c4f2d0(e,crate::word_as(target)));
                 if typed_call!(crate::interface::FAMILY, 0x0070_5a00, crate::interface::interface_cpp::interface_is_in_pipboy_menu(e)) != 0 {
                     let player_value = player(e);
                     if u8::from(typed_call!(crate::ai::FAMILY, 0x008c_51c0, crate::ai::actor_magic::is_refractive(e, crate::word_as(player_value)))) != 0 {
@@ -3497,7 +3534,15 @@ fn menu_pass_in(e: &mut Engine, this: Ptr) {
         crate::ai::operations::dialogue_package_get_target_of_conversation(e, crate::word_as(root))
     )
     .addr();
-    e.call(0x00c4_f270, &args![target, 1u32]);
+    engine_core::typed_call!(
+        crate::culling::FAMILY,
+        0x00c4_f270,
+        crate::culling::bscullingprocess::fn_00c4f270(
+            e,
+            crate::word_as(target),
+            crate::word_as(1u32)
+        )
+    );
     let menu = typed_call!(
         crate::interface::FAMILY,
         0x0070_7ad0,
@@ -3660,7 +3705,11 @@ fn menu_pass_in(e: &mut Engine, this: Ptr) {
         0x004a_0fd0,
         crate::scene::frame::set_accumulator(e, crate::word_as(target), engine_core::Ptr::new(0))
     );
-    e.call(0x00c4_f2d0, &args![target]);
+    engine_core::typed_call!(
+        crate::culling::FAMILY,
+        0x00c4_f2d0,
+        crate::culling::bscullingprocess::fn_00c4f2d0(e, crate::word_as(target))
+    );
 }
 
 fn rendered_menu_pass_in(e: &mut Engine, this: Ptr, interface_arg: u32) {

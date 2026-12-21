@@ -1211,6 +1211,7 @@ fn interface_hide_menus_diff() {
     ))
     .in_arena_and(&[], CALLEES, &[0x0070_7af0], &[0, 1, 2], put_open_menu)
     .goes_by_address(&[0x004a_4040, 0x0047_0470, 0x008d_8520])
+    .goes_by_address(&[0x00ad_8da0])
     .run()
     .assert_same();
 }
@@ -1640,6 +1641,7 @@ fn fn_00704010_diff() {
             &[0, 1],
             put_message_entries,
         )
+        .goes_by_address(&[0x00a2_3010])
         .run()
         .assert_same();
 }
@@ -1863,6 +1865,7 @@ fn fn_00704f50_diff() {
     ))
     .in_arena(&[], CALLEES, &[])
     .goes_by_address(&[0x0047_0470, 0x008d_8520])
+    .goes_by_address(&[0x00ad_8da0])
     .run()
     .assert_same();
 }
@@ -1925,7 +1928,8 @@ fn fn_00705050_diff() {
 fn interface_create_dialog_menu_diff() {
     Diff::new(engine_core::entry!(0x0070_5070, interface::interface_cpp::interface_create_dialog_menu(u32, u32, u32) -> u32))
         .in_arena(&[Arg::Word, Arg::Word, Arg::Word], CALLEES, &[])
-        .run()
+        .goes_by_address(&[0x00aa_4db0])
+.run()
         .assert_same();
 }
 
@@ -1954,6 +1958,7 @@ fn interface_set_dialog_pause_diff() {
         interface::interface_cpp::interface_set_dialog_pause(u8)
     ))
     .in_arena(&[Arg::Byte], CALLEES, &[])
+    .goes_by_address(&[0x00ad_8830, 0x00ad_88b0])
     .run()
     .assert_same();
 }
@@ -2091,6 +2096,7 @@ fn fn_00705830_diff() {
     .in_arena(&[Arg::Word, Arg::Word, Arg::Byte], CALLEES, &[])
     .goes_by_address(&[0x0056_91b0])
     .goes_by_address(&[0x00a6_d2d0, 0x00a7_01b0])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -3483,6 +3489,7 @@ fn interface_handle_queued_menu_open_diff() {
         put_queued,
     )
     .goes_by_address(&[0x0048_f200, 0x00ec_43fb])
+    .goes_by_address(&[0x00aa_4db0])
     .run()
     .assert_same();
 }
@@ -3679,6 +3686,7 @@ fn fn_00709b10_diff() {
     .goes_by_address(&[0x0043_c4b0])
     .goes_by_address(&[0x004a_0e10, 0x008d_80e0])
     .goes_by_address(&[0x00bc_5c20])
+    .goes_by_address(&[0x00c4_f270, 0x00c4_f2d0])
     .run()
     .assert_same();
 }
@@ -3691,6 +3699,7 @@ fn fn_00709b20_diff() {
     ))
     .in_arena_after_without(&[], CALLEES, &[], &[0x0070_9ac0], quiet_increment_setup)
     .goes_by_address(&[0x004a_0e10, 0x008d_80e0, 0x00b6_bee0])
+    .goes_by_address(&[0x00c4_f270, 0x00c4_f2d0])
     .run()
     .assert_same();
 }
@@ -3706,6 +3715,7 @@ fn fn_00709b30_diff() {
     .goes_by_address(&[0x0043_c4b0])
     .goes_by_address(&[0x004a_0e10, 0x008d_80e0])
     .goes_by_address(&[0x00bc_5c20])
+    .goes_by_address(&[0x00c4_f270, 0x00c4_f2d0])
     .run()
     .assert_same();
 }
@@ -5913,6 +5923,48 @@ fn the_engine_starts_with_its_families_on() {
             );
         }
     }
+}
+
+/// A Diff installs its subject even when the family's table omits it. Check
+/// the actual tables used during startup and cell loading before any overrides.
+#[test]
+fn the_engine_starts_with_calendar_and_cell_priority_registered() {
+    use engine_typed::{cell_refs, save};
+
+    let families = every_family();
+    let mut e = Engine::new_untyped_for_test();
+    e.typed_apply_for_test(&families, "");
+    for (addr, _) in save::calendar::funcs() {
+        assert!(e.typed_direct(save::FAMILY, addr), "calendar {addr:08x}");
+    }
+    let priority = 0x0045_8be0;
+    let stale = 0x0086_7a20;
+    assert!(e.typed_direct(cell_refs::FAMILY, priority));
+
+    let calendar = e.mem.alloc(0x20);
+    e.mem.set_u8(calendar + 0x1c, 0);
+    e.call(stale, &[calendar]);
+    assert_eq!(e.mem.u8(calendar + 0x1c), 1);
+
+    // A cached priority needs no world or grid.
+    let cell = e.mem.alloc(4);
+    e.map(0x011c_3000, 0x1000);
+    e.mem.set_u32(0x011c_3f04, cell);
+    e.mem.set_u32(0x011c_3f00, 3);
+    assert_eq!(e.call(priority, &[0, cell, 0]).u32(), 3);
+
+    // Replacing a member disables direct calls only for its own family.
+    e.register(priority, |_, _| 7u32.into_ret());
+    assert!(!e.typed_direct(cell_refs::FAMILY, priority));
+    assert!(e.typed_direct(save::FAMILY, stale));
+    assert_eq!(e.call(priority, &[0, cell, 0]).u32(), 7);
+    e.register(stale, |e, a| {
+        e.mem.set_u8(a[0] + 0x1c, 0x55);
+        Ret::default()
+    });
+    assert!(!e.typed_direct(save::FAMILY, stale));
+    e.call(stale, &[calendar]);
+    assert_eq!(e.mem.u8(calendar + 0x1c), 0x55);
 }
 
 /// The families built around xNVSE's wraps (`script_lines`: the script runner's functions xNVSE
@@ -9572,6 +9624,7 @@ fn stats_menu_move_knob_diff() {
         interface::stats_menu::stats_menu_move_knob(Ptr, u32, Ptr)
     ))
     .in_stats(&[Arg::Object, Arg::Ptr, Arg::Ptr])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -10034,6 +10087,7 @@ fn stats_menu_do_enter_diff() {
         interface::stats_menu::stats_menu_do_enter(Ptr, i32, u32)
     ))
     .in_stats_third(&[Arg::Object, Arg::ClickId, Arg::StatsTile], 2000)
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -10232,6 +10286,7 @@ fn stats_menu_do_gamepad_every_key_diff() {
     .max_cases(260)
     .max_calls(2000)
     .goes_by_address(&[0x0057_8870])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -10298,6 +10353,7 @@ fn stats_menu_do_enter_every_page_diff() {
     .goes_by_address(&[0x004e_4430])
     .max_cases(100)
     .max_calls(2000)
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -12784,6 +12840,8 @@ fn map_menu_do_idle_diff() {
     .max_cases(96)
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00ad_8830, 0x00ad_8ce0, 0x00ad_8930, 0x00ad_88b0])
+    .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
     .run()
     .assert_same();
 }
@@ -12848,6 +12906,7 @@ fn map_menu_stop_note_sound_diff() {
     ))
     .in_map_world(&[Arg::MapMenu], &[0, 3], 400)
     .goes_by_address(&[0x00ad_8650])
+    .goes_by_address(&[0x00ad_8830, 0x00ad_8930, 0x00ad_88f0])
     .run()
     .assert_same();
 }
@@ -12859,6 +12918,7 @@ fn map_menu_clear_audio_log_subtites_diff() {
         interface::map_menu_p3::map_menu_clear_audio_log_subtites()
     ))
     .in_map_world(&[], &[0, 3, 5], 400)
+    .goes_by_address(&[0x00ad_8930, 0x00ad_88f0])
     .run()
     .assert_same();
 }
@@ -12873,6 +12933,7 @@ fn map_menu_do_enter_diff() {
     .in_map_world(&[Arg::MapMenu, Arg::MapId, Arg::Ptr], &[3, 6], 3000)
     .goes_by_address(&[0x005e_8d40])
     .max_cases(64)
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -12934,6 +12995,7 @@ fn map_menu_fn_00799dc0_diff() {
         interface::map_menu_p3::fn_00799dc0(Ptr)
     ))
     .in_map_world(&[Arg::MapMenu], &[8, 9, 0, 1, 2], 2000)
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -12948,6 +13010,8 @@ fn map_menu_update_playing_sounds_diff() {
     .in_map_world(&[Arg::MapMenu], &[10, 3, 4, 0], 1000)
     .goes_by_address(&[0x00ad_7c00, 0x00ad_8650])
     .goes_by_address(&[0x0040_37d0])
+    .goes_by_address(&[0x00ad_8ce0, 0x00ad_8830, 0x00ad_8930, 0x00ad_8b30])
+    .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
     .run()
     .assert_same();
 }
@@ -13013,6 +13077,7 @@ fn map_menu_do_wheel_move_diff() {
     .goes_by_address(&[0x0054_95f0, 0x00a6_7050])
     .goes_by_address(&[0x0095_2d60])
     .goes_by_address(&[0x0057_5d10, 0x0057_5d70])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -13033,6 +13098,7 @@ fn map_menu_zoom_map_diff() {
     .max_cases(128)
     .goes_by_address(&[0x0095_2d60])
     .goes_by_address(&[0x0057_5d10, 0x0057_5d70])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -13218,6 +13284,7 @@ fn map_menu_fn_0079ffb0_diff() {
     .goes_by_address(&[0x0043_9410])
     .goes_by_address(&[0x0055_6870, 0x0058_75a0])
     .goes_by_address(&[0x0055_6ef0, 0x0057_5d10, 0x0057_5d70])
+    .goes_by_address(&[0x00c5_cf30])
     .run()
     .assert_same();
 }
@@ -14851,6 +14918,7 @@ fn barter_menu_complete_transaction_diff() {
     .max_calls(400)
     .goes_by_address(&[0x004d_5e10, 0x004b_c5f0])
     .goes_by_address(&[0x0046_f640])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -15744,6 +15812,7 @@ fn repair_do_click_diff() {
     )
     .goes_by_address(&[0x0061_a2d0])
     .goes_by_address(&[0x0061_a720])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -16026,6 +16095,7 @@ fn roulette_render_diff() {
     // own callees: the render's own calls are all stand-ins.
     .in_arena_after(&[], ROULETTE_CALLEES, &[], clear_roulette_camera)
     .goes_by_address(&[0x004a_0e10, 0x008d_80e0, 0x00b6_bee0])
+    .goes_by_address(&[0x00c4_f270, 0x00c4_f2d0])
     .run()
     .assert_same();
 }
@@ -16178,6 +16248,7 @@ fn roulette_set_bet_diff() {
         put_roulette_bets,
     )
     .goes_by_address(&[0x0043_c490])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -16260,6 +16331,7 @@ fn roulette_do_click_diff() {
     .goes_by_address(&[0x0043_c490])
     .goes_by_address(&[0x004d_5c60, 0x0094_4460])
     .max_calls(2000)
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -16340,6 +16412,7 @@ fn roulette_do_idle_payout_diff() {
     )
     .goes_by_address(&[0x0050_4e60])
     .max_calls(4000)
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -16508,6 +16581,7 @@ fn quantity_menu_create_diff() {
     ))
     .in_arena(&[Arg::Int, Arg::Word, Arg::Word], CALLEES, &[])
     .max_cases(32)
+    .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
     .run()
     .assert_same();
 }
@@ -17406,6 +17480,7 @@ fn repair_menu_do_click_diff() {
     .goes_by_address(&[0x004d_5c60])
     .max_cases(32)
     .goes_by_address(&[0x004b_ddd0])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -17549,6 +17624,7 @@ fn lock_pick_menu_do_click_diff() {
     .goes_by_address(&[0x0040_37d0, 0x0047_6c00])
     .goes_by_address(&[0x0056_9160, 0x0057_89b0])
     .goes_by_address(&[0x0064_8d30])
+    .goes_by_address(&[0x00aa_5230])
     .run()
     .assert_same();
 }
@@ -17599,6 +17675,7 @@ fn lock_pick_menu_create_diff() {
     .goes_by_address(&[0x0056_91b0])
     .max_cases(32)
     .goes_by_address(&[0x00a6_d2d0, 0x00a7_01b0])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -17734,6 +17811,7 @@ fn lock_pick_menu_do_idle_diff() {
     .goes_by_address(&[0x0043_c490, 0x0050_8100])
     .goes_by_address(&[0x0047_aab0, 0x0095_f530])
     .goes_by_address(&[0x00a2_5810])
+    .goes_by_address(&[0x00a2_55b0, 0x00ad_8da0])
     .run()
     .assert_same();
 }
@@ -17762,6 +17840,7 @@ fn lock_pick_menu_render_diff() {
         },
     )
     .goes_by_address(&[0x004a_0e10, 0x008d_80e0, 0x00b6_bee0])
+    .goes_by_address(&[0x00c4_f270, 0x00c4_f2d0])
     .run()
     .assert_same();
 }
@@ -17790,6 +17869,8 @@ fn lock_pick_menu_rotate_lockpick_diff() {
     })
     .goes_by_address(&[0x0047_6c00, 0x0064_94b0])
     .goes_by_address(&[0x0043_fa80, 0x0043_f850])
+    .goes_by_address(&[0x00aa_5230, 0x00ad_8830])
+    .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
     .run()
     .assert_same();
 }

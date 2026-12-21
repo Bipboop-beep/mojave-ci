@@ -59,10 +59,6 @@ const VERSION_TRUNCATE_FLAGS: u32 = 0x0a00_0103;
 const VERSION_LINK_CONSISTENCY: u32 = 0x0a00_0110;
 const VERSION_CLEAR_BIT5: u32 = 0x0a01_006d;
 
-/// Unconverted callees.
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
-
 /// Virtual slots.
 const SLOT_GET_RTTI: u32 = 0x08;
 const SLOT_IS_NODE: u32 = 0x0c;
@@ -469,13 +465,21 @@ pub fn set_target(e: &mut Engine, this: Ptr<NiTimeController>, target: Ptr) {
 // Typed from 00a6d500
 /// `NiTimeController::LinkObject`: resolves `m_spNext` and `m_pkTarget`, clearing target geometry consistency on legacy files.
 pub fn link_object(e: &mut Engine, this: Ptr<NiTimeController>, stream: Ptr) {
-    let next = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let next = typed_call!(
+        super::FAMILY,
+        0x00a6_3430,
+        super::stream::get_object_from_link_id(e, stream.cast())
+    );
     assign_ref_counted(
         e,
         this.addr().wrapping_add(NiTimeController::m_spNext.off),
         next,
     );
-    let target = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let target = typed_call!(
+        super::FAMILY,
+        0x00a6_3430,
+        super::stream::get_object_from_link_id(e, stream.cast())
+    );
     e.set(this, NiTimeController::m_pkTarget, target);
     if e.mem.u32(stream.addr().wrapping_add(STREAM_FILE_VERSION)) < VERSION_LINK_CONSISTENCY
         && e.vcall(this.addr(), SLOT_IS_VERTEX_CONTROLLER, &args![])
@@ -520,7 +524,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiTimeController>, stream: Ptr) {
         0x00a5_d610,
         object::load_binary(e, this.cast(), stream)
     );
-    e.call(STREAM_READ_LINK_ID, &args![stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a6_45b0,
+        super::stream::read_link_id(e, stream.cast())
+    );
     let base = this.addr();
     stream_io_stack(
         e,
@@ -537,7 +545,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiTimeController>, stream: Ptr) {
     ] {
         stream_io_stack(e, stream, false, base.wrapping_add(offset), 4);
     }
-    e.call(STREAM_READ_LINK_ID, &args![stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a6_45b0,
+        super::stream::read_link_id(e, stream.cast())
+    );
     if e.mem.u32(stream.addr().wrapping_add(STREAM_FILE_VERSION)) < VERSION_SHIFT_FLAGS {
         let flags = e.get(this, NiTimeController::m_uFlags);
         let moved = ((flags & 0xfff0) << 1) | (flags & 0x000f);

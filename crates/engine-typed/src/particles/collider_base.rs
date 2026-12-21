@@ -32,10 +32,6 @@ const DATA_VERTICES: u32 = 0x20;
 const MANAGER_TARGET: u32 = 0x10;
 const OBJECT_NAME: u32 = 0x08;
 
-/// Unconverted clone-map and stream link helpers.
-const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const READ_LINK_ID: u32 = 0x00a6_45b0;
-
 /// Vtable slots.
 const STREAM_SAVE_LINK_ID_SLOT: u32 = 0x30;
 const CREATE_CLONE_SLOT: u32 = 0x48;
@@ -172,11 +168,23 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
         crate::scene::helpers::nothing(e, this, stream.addr())
     );
     let base = this.addr();
-    let spawn = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let spawn = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    );
     e.mem.set_u32(base.wrapping_add(SPAWN_MODIFIER), spawn);
-    let manager = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let manager = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    );
     e.mem.set_u32(base.wrapping_add(MANAGER), manager);
-    let next = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let next = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    );
     assign_ref_counted(e, base.wrapping_add(NEXT), next);
 }
 
@@ -301,7 +309,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         e.mem.set_u8(base.wrapping_add(DIE_ON_COLLIDE), die);
     });
     for _ in 0..3 {
-        e.call(READ_LINK_ID, &args![stream]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_45b0,
+            crate::nimain::stream::read_link_id(e, stream.cast())
+        );
     }
 }
 

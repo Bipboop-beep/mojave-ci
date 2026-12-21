@@ -1752,6 +1752,7 @@ args![0x1234u32+case.word(0), source, list].to_vec()
             args![rig.util].to_vec()
         })
         .goes_by_address(&[0x00a2_9680])
+        .goes_by_address(&[0x00aa_4d80])
         .run()
         .assert_same();
     }
@@ -2047,19 +2048,19 @@ mod bhkragdollpenetrationutil_object {
 
     #[test]
     fn restarting_detection_marks_every_system_and_resets_the_timer() {
-        Diff::new(entry!(0x00ca_0cd0, bhkragdollpenetrationutil_object::restarting_detection_marks_every_system_and_resets_the_timer(Ptr<BhkRagdollPenetrationUtil>)))
-
+        use bhkragdollpenetrationutil_object::restarting_detection_marks_every_system_and_resets_the_timer as restart;
+        const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+        Diff::new(entry!(0x00ca_0cd0, restart(Ptr<BhkRagdollPenetrationUtil>)))
+            .control_words(ROUNDING_BY_THREAD)
             .allow_nan_payloads()
             .max_calls(2000)
-
-            .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
+            .setup(|e, case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 e.map(0x00fd_f000, 0x1000);
 
                 let util = e.new_object::<BhkRagdollPenetrationUtil>();
                 let systems = e.mem.alloc(8);
-                let mut detectors = vec![];
-                let mut records = vec![];
                 for i in 0..2 {
                     let detector = e.mem.alloc(0x40);
                     let system = e.new_object::<ConstrainedSystem>();
@@ -2069,19 +2070,25 @@ mod bhkragdollpenetrationutil_object {
                         Ptr::new(detector),
                     );
                     e.mem.set_u32(systems + 4 * i, system.addr());
-                    detectors.push(detector);
-                    records.push(system);
                 }
                 e.set(
                     util,
                     BhkRagdollPenetrationUtil::pActiveSystems,
                     Ptr::new(systems),
                 );
-                e.set(util, BhkRagdollPenetrationUtil::iActiveSystemsSize, 2);
+                e.set(
+                    util,
+                    BhkRagdollPenetrationUtil::iActiveSystemsSize,
+                    if case.word(0) == 3 { 0 } else { 2 },
+                );
                 e.register(RESET_DETECTION, |_, _| Ret::default());
-                e.set_global(BUDGET_SECONDS, 0.5f32+case.word(0) as f32);
+                let seconds = [0.5f32, 1.5, 0.173_219, 0.000_913_7][case.word(0) as usize];
+                e.set_global(BUDGET_SECONDS, seconds);
                 e.set_global(MILLISECONDS, 1000.0f64);
-                e.set_global(TICK_SCALE, 2.0f32);
+                e.set_global(
+                    TICK_SCALE,
+                    if case.word(0) < 2 { 2.0f32 } else { 65_535.75 },
+                );
                 e.register(GET_TIMER, |_, _| 12345u64.into_ret());
                 e.register_double(FLOAT_TO_INT64, |_, a| {
                     let value = f64::from_bits(u64::from(a[0]) | u64::from(a[1]) << 32);
@@ -2091,6 +2098,7 @@ mod bhkragdollpenetrationutil_object {
                 args![util].to_vec()
             })
             .goes_by_address(&[0x00ec_62f6])
+            .goes_by_address(&[0x00aa_4d80])
             .run()
             .assert_same();
     }

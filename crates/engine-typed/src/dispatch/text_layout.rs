@@ -162,8 +162,6 @@ const ICON_ADJUST_FOURTH: u32 = 0x0102_0998;
 
 const ICON_ADJUST_THIRD_FONT_7: u32 = 0x0102_0758;
 
-pub(crate) const BS_SCISSOR_TRI_SHAPE_CONSTRUCTOR: u32 = 0x00c5_cf30;
-
 pub(crate) const NI_FIXED_STRING_CREATE: u32 = 0x00a5_b690;
 
 pub(crate) const NI_FIXED_STRING_EMPTY: u32 = 0x0109_b220;
@@ -199,8 +197,6 @@ pub(crate) const TWO_NEWLINES: u32 = 0x0109_5188;
 pub(crate) const ONE_NEWLINE: u32 = 0x0101_2648;
 
 pub(crate) const COLLECT_TO_NO_SEMICOLON: u32 = 0x0109_51c8;
-
-pub(crate) const POINTER_LIST_ADD_TAIL: u32 = 0x00ae_8bf0;
 
 pub(crate) const TEXTURE_ATLAS_MANAGER: u32 = 0x011f_336c;
 
@@ -255,8 +251,6 @@ pub(crate) const TAG_HR: u32 = 0x0109_5214;
 pub(crate) const TAG_END_FONT: u32 = 0x0109_520c;
 
 pub(crate) const FONT_LINE_RISES: u32 = 0x011a_709c;
-
-pub(crate) const POINTER_LIST_ADD_HEAD: u32 = 0x00a0_c9f0;
 
 pub(crate) const RENDER_RED: u32 = 0x0109_5274;
 
@@ -441,24 +435,24 @@ fn new_quad_shape(e: &mut Engine, quads: u32) -> u32 {
         crate::crt::ni_file::allocate(e, 0xd4)
     );
     if block != 0 {
-        e.call(
-            BS_SCISSOR_TRI_SHAPE_CONSTRUCTOR,
-            &args![
-                block,
-                vertex_count & 0xffff,
-                vertices,
-                0u32,
-                0u32,
-                uvs,
-                1u32,
-                0u32,
-                quads.wrapping_shl(1),
-                triangles,
-                0u32,
-                0u32,
-                0u32,
-                0u32
-            ],
+        engine_core::typed_call!(
+            crate::scene::FAMILY, 0x00c5_cf30,
+            crate::scene::bsscissortrishape::bs_scissor_tri_shape_bs_scissor_tri_shape(e,
+                crate::word_as(block),
+                crate::word_as(vertex_count & 0xffff),
+                crate::word_as(vertices),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(uvs),
+                crate::word_as(1u32),
+                crate::word_as(0u32),
+                crate::word_as(quads.wrapping_shl(1)),
+                crate::word_as(triangles),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            ); registers block, vertex_count & 0xffff, vertices, 0u32, 0u32, uvs, 1u32, 0u32, quads.wrapping_shl(1), triangles, 0u32, 0u32, 0u32, 0u32
         )
         .u32()
     } else {
@@ -3013,7 +3007,15 @@ pub fn manager_text_doc_add_char(
     if page != 0 {
         e.with_stack(4, |e, local| {
             e.mem.set_u32(local.addr(), page);
-            e.call(POINTER_LIST_ADD_TAIL, &args![this, local]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ae_8bf0,
+                crate::bs_audio::bsaudiomanager::fn_00ae8bf0(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(local)
+                )
+            );
         });
     }
 }
@@ -3142,7 +3144,15 @@ pub fn page_add_char(e: &mut Engine, this: Ptr<TextPage>, char_data: u32, skippe
     } else {
         e.with_stack(4, |e, local| {
             e.mem.set_u32(local.addr(), line);
-            e.call(POINTER_LIST_ADD_TAIL, &args![page, local]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ae_8bf0,
+                crate::bs_audio::bsaudiomanager::fn_00ae8bf0(
+                    e,
+                    crate::word_as(page),
+                    crate::word_as(local)
+                )
+            );
         });
         let height = e
             .mem
@@ -3322,12 +3332,19 @@ pub fn line_add_char(e: &mut Engine, this: Ptr<TextLine>, char_data: u32, at_hea
     }
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), char_data);
-        let add = if at_head != 0 {
-            POINTER_LIST_ADD_HEAD
+        if at_head != 0 {
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_c9f0,
+                crate::dispatch::tile_graph::prepend(e, crate::word_as(list), local)
+            );
         } else {
-            POINTER_LIST_ADD_TAIL
-        };
-        e.call(add, &args![list, local]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ae_8bf0,
+                crate::bs_audio::bsaudiomanager::fn_00ae8bf0(e, list, local.addr())
+            );
+        }
     });
     let page = e.get(this, TextLine::pPage);
     let line_width = e.get(this, TextLine::iWidth);
@@ -3439,12 +3456,24 @@ pub fn manager_make_image(
             crate::crt::ni_file::allocate(e, 0xd4)
         );
         let shape = if block != 0 {
-            e.call(
-                BS_SCISSOR_TRI_SHAPE_CONSTRUCTOR,
-                &args![
-                    block, 4u32, vertices, 0u32, 0u32, uvs, 1u32, 0u32, 2u32, triangles, 0u32,
-                    0u32, 0u32, 0u32
-                ],
+            engine_core::typed_call!(
+                crate::scene::FAMILY, 0x00c5_cf30,
+                crate::scene::bsscissortrishape::bs_scissor_tri_shape_bs_scissor_tri_shape(e,
+                    crate::word_as(block),
+                    crate::word_as(4u32),
+                    crate::word_as(vertices),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(uvs),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32),
+                    crate::word_as(2u32),
+                    crate::word_as(triangles),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32)
+                ); registers block, 4u32, vertices, 0u32, 0u32, uvs, 1u32, 0u32, 2u32, triangles, 0u32, 0u32, 0u32, 0u32
             )
             .u32()
         } else {
@@ -3876,7 +3905,15 @@ pub fn split_page(
     e.set(this, TextPage::pDoc, doc.addr());
     let line_at = e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), line.addr());
-        e.call(POINTER_LIST_ADD_TAIL, &args![this, local]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ae_8bf0,
+            crate::bs_audio::bsaudiomanager::fn_00ae8bf0(
+                e,
+                crate::word_as(this),
+                crate::word_as(local)
+            )
+        );
         e.mem.u32(local.addr())
     });
     e.set(this, TextPage::iLastFontHeight, 0x23);

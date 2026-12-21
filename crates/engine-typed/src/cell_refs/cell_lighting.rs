@@ -178,7 +178,9 @@ pub fn fog_near(e: &mut Engine, cell: u32) -> f32 {
         0x8,
         0.0,
         |e, d| e.get(d, InteriorData::fFogNear),
-        |e, t| e.call(0x0052_6ac0, &args![t]).f32(),
+        |e, t| {
+            engine_core::typed_call!(crate::multibound::FAMILY, 0x0052_6ac0, crate::multibound::bsmultiboundcapsule::fn_00526ac0(e, crate::word_as(t)); registers t).f32()
+        },
     )
 }
 

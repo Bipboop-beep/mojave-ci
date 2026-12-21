@@ -929,6 +929,7 @@ fn script_get_global_value_condition_function_is_the_translation() {
         set_f32_answer(e, 0x0052_6ac0, 2.5);
         vec![0, global_form, 0, result(e)]
     })
+    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
 }
@@ -1038,6 +1039,7 @@ fn script_get_random_percent_condition_function_is_the_translation() {
         set_answer(e, 0x00aa_5230, 42);
         vec![0, 0, 0, result(e)]
     })
+    .goes_by_address(&[0x00aa_5230])
     .run()
     .assert_same();
 }
@@ -1055,6 +1057,7 @@ fn fn_005a00a0_is_the_translation() {
             set_answer(e, 0x00aa_5230, 7);
             vec![case.word(0)]
         })
+        .goes_by_address(&[0x00aa_5230])
         .run()
         .assert_same();
 }
@@ -1971,6 +1974,7 @@ fn script_get_day_of_week_condition_function_is_the_translation() {
         );
         vec![0, 0, 0, result(e)]
     })
+    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
 }

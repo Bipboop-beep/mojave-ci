@@ -75,7 +75,7 @@ pub fn lowered_pass_number(_e: &mut Engine, value: u32) -> u32 {
 
 /// [`has_flag`] by `typed_call!`.
 #[inline(always)]
-fn flag(e: &mut Engine, this: u32, bit: u32) -> bool {
+pub(super) fn flag(e: &mut Engine, this: u32, bit: u32) -> bool {
     typed_call!(FAMILY, 0x004a_2020, has_flag(e, this, bit))
 }
 
@@ -92,13 +92,10 @@ fn depth_flag(e: &mut Engine, geometry: u32, flag_word: u32) -> u32 {
 
 /// The first pass of a pass array (`+4`, count `+0x10`) gets the renderer's `+8` object's word
 /// `+0x1a0` at its `+0xc` target when the pass's byte `+9` is set.
-fn refresh_first_pass(e: &mut Engine, array: u32) {
+pub(super) fn refresh_first_pass(e: &mut Engine, array: u32) {
     let pass = e.mem.u32(e.mem.u32(array.wrapping_add(4)));
     if e.mem.u8(pass.wrapping_add(9)) != 0 {
-        let renderer = e.global::<u32>(RENDERER);
-        let value = e
-            .mem
-            .u32(e.mem.u32(renderer.wrapping_add(8)).wrapping_add(0x1a0));
+        let value = renderer_light(e);
         let target = e.mem.u32(pass.wrapping_add(0xc));
         e.mem.set_u32(target, value);
     }
@@ -505,4 +502,10 @@ pub fn render_passes(
         }
     });
     e.mem.u32(base.wrapping_add(0x3c))
+}
+
+pub(super) fn renderer_light(e: &Engine) -> u32 {
+    let renderer = e.global::<u32>(RENDERER);
+    let object = e.mem.u32(renderer.wrapping_add(8));
+    e.mem.u32(object.wrapping_add(0x1a0))
 }

@@ -183,7 +183,6 @@ const GRID_COPY: u32 = 0x0069_dd50;
 /// `EdgeExtraInfo` loader before version 9: `(info, file, data)`.
 const EDGE_INFO_LOAD_OLD: u32 = 0x0069_d240;
 /// Called with `(info, mesh)` after a mesh found its `NavMeshInfo`.
-const INFO_ATTACH_MESH: u32 = 0x005a_8040;
 /// `NavMeshInfoMap::DeleteNavMeshInfo` (engine map).
 const INFO_MAP_DELETE: u32 = 0x006b_6a00;
 /// `NavMeshInfoMap`: called with the mesh's form id when the loaded mesh has the flag 0x20.
@@ -884,7 +883,11 @@ fn load_upgrade(e: &mut Engine, this: Ptr<NavMesh>, version: i32, old_portals: u
             e.mem.set_u32(info + INFO_PARENT_SPACE_ID, space_id);
         }
         let info = e.get(this, NavMesh::info);
-        e.call(INFO_ATTACH_MESH, &args![info, mesh]);
+        engine_core::typed_call!(
+            crate::io_tasks::FAMILY,
+            0x005a_8040,
+            crate::io_tasks::fn_005a8040(e, crate::word_as(info), crate::word_as(mesh))
+        );
     }
     if version < 10 {
         let count = array_size(e, triangles);

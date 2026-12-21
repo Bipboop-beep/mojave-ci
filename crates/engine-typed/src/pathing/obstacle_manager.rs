@@ -58,7 +58,6 @@ const TASK_ARRAY_CTOR: u32 = 0x006c_6c10;
 const TASK_ARRAY_DTOR: u32 = 0x006c_6c40;
 const TASKLET_GROUP_DTOR: u32 = 0x0048_3710;
 const ATEXIT: u32 = 0x00ec_658f;
-const PERFORMANCE_TIMER_REGISTER: u32 = 0x0045_d260;
 const SCOPE_GUARD_CTOR: u32 = 0x0040_4eb0;
 const SCOPE_GUARD_DTOR: u32 = 0x0040_4ee0;
 
@@ -589,25 +588,29 @@ pub fn manager_new(e: &mut Engine, this: Ptr) -> Ptr {
         )
     );
     e.call(NI_POINTER_INIT, &args![base + SP_OBSTACLE_ROOT_NODE, 0u32]);
-    e.call(
-        PERFORMANCE_TIMER_REGISTER,
-        &args![
-            base + MAIN_TIMER,
-            PATHING_CATEGORY_NAME,
-            MAIN_TIMER_NAME,
-            1u32,
-            1u32
-        ],
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x0045_d260,
+        crate::bs_core::bsperformancetimer::bs_performance_timer_manager_register(
+            e,
+            crate::word_as(base + MAIN_TIMER),
+            crate::word_as(PATHING_CATEGORY_NAME),
+            crate::word_as(MAIN_TIMER_NAME),
+            crate::word_as(1u32),
+            crate::word_as(1u32)
+        )
     );
-    e.call(
-        PERFORMANCE_TIMER_REGISTER,
-        &args![
-            base + MAIN_TIMER + 1,
-            PATHING_CATEGORY_NAME,
-            TASKLET_TIMER_NAME,
-            0u32,
-            1u32
-        ],
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x0045_d260,
+        crate::bs_core::bsperformancetimer::bs_performance_timer_manager_register(
+            e,
+            crate::word_as(base + MAIN_TIMER + 1),
+            crate::word_as(PATHING_CATEGORY_NAME),
+            crate::word_as(TASKLET_TIMER_NAME),
+            crate::word_as(0u32),
+            crate::word_as(1u32)
+        )
     );
     with_scope_guard(e, 0xb8, |e| {
         e.mem.set_u32(base + P_LISTENER, 0);

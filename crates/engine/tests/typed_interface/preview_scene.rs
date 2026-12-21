@@ -164,6 +164,7 @@ fn opening_preview_preserves_pose_and_builds_a_private_scene_only_when_shown() {
             }
             vec![menu]
         })
+        .goes_by_address(&[0x00a2_53d0])
         .run()
         .assert_same();
 }

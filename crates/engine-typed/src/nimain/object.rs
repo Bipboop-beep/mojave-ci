@@ -49,12 +49,6 @@ const STREAM_FILE_VERSION: u32 = 0xd8;
 const STREAM_TOP_OBJECTS: u32 = 0x220;
 const GROUP_ID_FIRST_VERSION: u32 = 0x0500_0006;
 const GROUP_ID_END_VERSION: u32 = 0x0a01_0072;
-const STREAM_CONSTRUCT: u32 = 0x00a6_6150;
-const STREAM_INSERT_OBJECT: u32 = 0x00a6_6370;
-const STREAM_SAVE_TO_BUFFER: u32 = 0x00a6_35e0;
-const STREAM_LOAD_FROM_BUFFER: u32 = 0x00a6_32f0;
-const STREAM_DESTRUCT: u32 = 0x00a6_5300;
-const STREAM_GET_GROUP_FROM_ID: u32 = 0x00a6_34e0;
 
 /// Viewer-string labels `"this"` / `"m_uiRefCount"`.
 const TEXT_THIS: u32 = 0x0104_08ec;
@@ -172,14 +166,30 @@ pub fn create_deep_copy(e: &mut Engine, this: Ptr, result: Ptr) {
         let buffer = frame.addr();
         let size = buffer + 4;
         let stream = buffer + 8;
-        e.call(STREAM_CONSTRUCT, &args![stream]);
-        e.call(STREAM_INSERT_OBJECT, &args![stream, this]);
+        typed_call!(
+            super::FAMILY,
+            0x00a6_6150,
+            super::stream::construct(e, Ptr::new(stream))
+        );
+        typed_call!(
+            super::FAMILY,
+            0x00a6_6370,
+            super::stream::insert_object(e, Ptr::new(stream), this.addr())
+        );
         e.mem.set_u32(buffer, 0);
         e.mem.set_u32(size, 0);
-        e.call(STREAM_SAVE_TO_BUFFER, &args![stream, buffer, size]);
+        typed_call!(
+            super::FAMILY,
+            0x00a6_35e0,
+            super::stream::save_to_buffer(e, Ptr::new(stream), Ptr::new(buffer), Ptr::new(size))
+        );
         let data = e.mem.u32(buffer);
         let length = e.mem.u32(size);
-        e.call(STREAM_LOAD_FROM_BUFFER, &args![stream, data, length]);
+        typed_call!(
+            super::FAMILY,
+            0x00a6_32f0,
+            super::stream::load_from_buffer(e, Ptr::new(stream), data, length)
+        );
         let top_objects = e.mem.u32(stream + STREAM_TOP_OBJECTS);
         let object = e.mem.u32(top_objects);
         if object != 0 {
@@ -200,7 +210,11 @@ pub fn create_deep_copy(e: &mut Engine, this: Ptr, result: Ptr) {
         if object != 0 {
             release_ref(e, object);
         }
-        e.call(STREAM_DESTRUCT, &args![stream]);
+        typed_call!(
+            super::FAMILY,
+            0x00a6_5300,
+            super::stream::destruct(e, Ptr::new(stream))
+        );
     });
 }
 
@@ -216,9 +230,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         read_u32_stream(e, stream, id, component_size);
         e.mem.u32(id)
     });
-    let group = e
-        .call(STREAM_GET_GROUP_FROM_ID, &args![stream, group_id])
-        .u32();
+    let group = typed_call!(
+        super::FAMILY,
+        0x00a6_34e0,
+        super::stream::get_group_from_id(e, stream.cast(), group_id)
+    );
     e.vcall(this.addr(), SET_GROUP_SLOT, &args![group]);
 }
 

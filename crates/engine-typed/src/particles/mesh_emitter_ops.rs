@@ -60,10 +60,6 @@ const SKINNED_DEFAULT: u32 = 0x0120_24f8;
 const SKINNED_GUARD: u32 = 0x0120_24fc;
 const SKINNED_ATEXIT: u32 = 0x00fd_d3b0;
 
-/// Unconverted stream & clone map helpers and `SaveLinkID` vtable slot.
-const READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
-const GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
-const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const SLOT_SAVE_LINK_ID: u32 = 0x30;
 const SLOT_TRIANGLE_BASED: u32 = 0x1c;
 
@@ -673,7 +669,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00c2_d6d0,
         bound_update::link_object(e, this, stream)
     );
-    let count = e.call(GET_NUMBER_OF_LINK_IDS, &args![stream]).u32();
+    let count = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3460,
+        crate::nimain::stream::get_number_of_link_ids(e, stream.cast())
+    );
     if count == 0 {
         return;
     }
@@ -684,7 +684,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     );
     let mut left = count;
     while left != 0 {
-        let object = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+        let object = typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_3430,
+            crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+        );
         typed_call!(
             FAMILY,
             0x00c1_f790,
@@ -740,7 +744,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00c2_23b0,
         emitter_base::load_binary(e, this, stream)
     );
-    e.call(READ_MULTIPLE_LINK_IDS, &args![stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4670,
+        crate::nimain::stream::read_multiple_link_ids(e, stream.cast())
+    );
     e.with_stack(8, |e, frame| {
         let local = frame.addr();
         let count = local.wrapping_add(4);

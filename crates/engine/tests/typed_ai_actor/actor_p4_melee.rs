@@ -902,6 +902,7 @@ fn actor_p4_melee_pickup_sound_and_eye_vector() {
             vec![w.actor, item, shape & 1, shape >> 1 & 1]
         },
     )
+    .goes_by_address(&[0x00ad_8930, 0x00ad_8830, 0x00ad_8f20])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -958,6 +959,7 @@ fn actor_p4_melee_swing() {
         .goes_by_address(&[0x0043_9f50, 0x0064_6310, 0x0064_63e0])
         .goes_by_address(&[0x00a6_d2d0])
         .goes_by_address(&[0x005f_bf20])
+        .goes_by_address(&[0x00ad_8830])
         .run()
         .assert_same();
 }

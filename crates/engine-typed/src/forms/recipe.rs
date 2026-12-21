@@ -37,7 +37,11 @@ fn category(e: &mut Engine, recipe: Ptr, offset: u32, warning: u32) {
         let recipe_id = location_id(e, recipe.addr());
         e.call(0x005b_5e40, &args![warning, id, recipe_id, name]);
     } else if offset == 8 {
-        e.call(0x005a_8040, &args![recipe, category]);
+        engine_core::typed_call!(
+            crate::io_tasks::FAMILY,
+            0x005a_8040,
+            crate::io_tasks::fn_005a8040(e, crate::word_as(recipe), crate::word_as(category))
+        );
     } else {
         typed_call!(
             ai::FAMILY,

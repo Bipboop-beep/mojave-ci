@@ -119,8 +119,9 @@ pub fn bs_reference_load_binary(e: &mut Engine, this: Ptr, stream: u32) {
     let name = e.mem.u32(this.addr().wrapping_add(NAME));
     let found = e.with_stack(4, |e, found| {
         e.mem.set_u32(found.addr(), 0);
-        let map = e.mem.u32(stream.wrapping_add(REFERENCE_MAP_OFFSET));
-        if map != 0 && name != 0 {
+        let map_slot = stream.wrapping_add(REFERENCE_MAP_OFFSET);
+        if e.mem.u32(map_slot) != 0 && name != 0 {
+            let map = e.mem.u32(map_slot);
             e.call(REFERENCE_MAP_LOOKUP, &args![map, name, found]);
         }
         e.mem.u32(found.addr())
@@ -160,14 +161,13 @@ pub fn bs_reference_is_equal(e: &mut Engine, this: Ptr, other: u32) -> bool {
     if e.call(NI_OBJECT_IS_EQUAL, &args![this, other]).u8() == 0 {
         return false;
     }
-    let mine = e.mem.u32(this.addr().wrapping_add(NAME));
-    if mine == 0 {
+    let mine_slot = this.addr().wrapping_add(NAME);
+    let theirs_slot = other.wrapping_add(NAME);
+    if e.mem.u32(mine_slot) == 0 || e.mem.u32(theirs_slot) == 0 {
         return false;
     }
-    let theirs = e.mem.u32(other.wrapping_add(NAME));
-    if theirs == 0 {
-        return false;
-    }
+    let theirs = e.mem.u32(theirs_slot);
+    let mine = e.mem.u32(mine_slot);
     e.call(STRICMP, &args![mine, theirs]).u32() == 0
 }
 

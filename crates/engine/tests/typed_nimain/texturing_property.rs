@@ -37,9 +37,6 @@ const BASE_SAVE_BINARY: u32 = 0x00a5_d7b0;
 const TEXTURE_LIST_ADD: u32 = 0x00a5_f7b0;
 const BASE_REGISTER_STREAMABLES: u32 = 0x00a6_2130;
 const BASE_IS_EQUAL: u32 = 0x00a6_2140;
-const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
-const STREAM_GET_COUNT: u32 = 0x00a6_3460;
-const STREAM_SET_COUNT: u32 = 0x00a6_4700;
 const TRANSFORM_DIFFERS: u32 = 0x00a8_8c60;
 const TRANSFORM_CONSTRUCT: u32 = 0x00a8_8eb0;
 const TRANSFORM_LOAD: u32 = 0x00a8_8f00;
@@ -185,9 +182,6 @@ fn setup_world(e: &mut Engine) {
     e.register(BASE_SAVE_BINARY, |_, _| Ret::default());
     e.register(BASE_REGISTER_STREAMABLES, |_, _| 1u32.into_ret());
     e.register(BASE_IS_EQUAL, |_, _| 1u32.into_ret());
-    e.register(STREAM_GET_COUNT, |_, _| 0u32.into_ret());
-    e.register(STREAM_GET_OBJECT, |_, _| 0u32.into_ret());
-    e.register(STREAM_SET_COUNT, |_, _| Ret::default());
     e.register(GET_FIXED_STRING, |e, a| {
         if a[0] == 0 {
             EMPTY_HANDLE.into_ret()
@@ -890,15 +884,9 @@ fn texturing_property_decal_stream_equality_and_viewer() {
             0x1402_0005
         };
         let seq: &'static [u32] = &[9, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1];
-        let idx = Rc::new(Cell::new(0usize));
-        e.register_double(STREAM_GET_COUNT, move |_, _| {
-            let i = idx.get();
-            idx.set(i + 1);
-            seq.get(i).copied().unwrap_or(0).into_ret()
-        });
         let tex = make_counted(e, 2);
-        e.register_double(STREAM_GET_OBJECT, move |_, _| tex.into_ret());
         let stream = make_stream(e, ver, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+        super::math_world::stream_links(e, stream, seq, 0, &[], tex);
         vec![prop, stream]
     })
     .run()
@@ -987,7 +975,9 @@ fn texturing_property_decal_stream_equality_and_viewer() {
             a[2].into_ret()
         });
         let stream = make_stream(e, ver, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+        super::math_world::absorb_net_reads(e, stream);
         let prop = make_prop_with_maps(e, &[], None);
+        e.mem.set_u32(prop + 8, EMPTY_HANDLE);
         vec![prop, stream]
     })
     .run()

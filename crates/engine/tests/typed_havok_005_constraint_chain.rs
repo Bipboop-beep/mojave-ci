@@ -134,6 +134,7 @@ mod constraint_chain {
             e.register(READER, |_, a| a[2].into_ret());
             vec![this, stream]
         })
+        .goes_by_address(&[0x00a6_4670])
         .run()
         .assert_same();
     }
@@ -463,6 +464,7 @@ mod constraint_chain {
             let stream = e.mem.alloc(0x300);
             vec![this, stream]
         })
+        .goes_by_address(&[0x00a6_3430, 0x00a6_3460])
         .run()
         .assert_same();
     }

@@ -884,7 +884,15 @@ fn leave_furniture(e: &mut Engine, actor: u32, process: u32) {
     let turned = x87_store32(x87_add(turned, double_at(e, PI_AS_FLOAT)));
     e.vcall(actor, 0x2c4, &args![pushed(turned)]);
     let marker = e.vcall(process, 0x4d4, &args![]).u32();
-    e.call(0x00c5_4550, &args![marker, 0.0f32]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x00c5_4550,
+        crate::scene::bsfurnituremarker::furniture_mark_set_heading(
+            e,
+            crate::word_as(marker),
+            crate::word_as(0.0f32)
+        )
+    );
     let marker = e.vcall(process, 0x4d4, &args![]).u32();
     typed_call!(
         crate::cell_refs::FAMILY,

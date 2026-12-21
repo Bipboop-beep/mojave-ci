@@ -193,6 +193,7 @@ fn load_binary_reads_the_old_link() {
             .set_u32(stream.wrapping_add(STREAM_VERSION), case.word(0));
         vec![this, stream]
     })
+    .goes_by_address(&[0x00a6_45b0])
     .run()
     .assert_same();
 }
@@ -270,6 +271,7 @@ fn link_object_replaces_the_interpolator() {
     .goes_by_address(&[0x00aa_13e0])
     .goes_by_address(&[0x00a3_fa30])
     .goes_by_address(&[0x00a6_d500])
+    .goes_by_address(&[0x00a6_3430])
     .run()
     .assert_same();
 }

@@ -768,6 +768,7 @@ fn actor_magic_caster_virtuals() {
         })
         .control_words(&[MAIN_THREAD])
         .goes_by_address(&[0x0040_bef0])
+        .goes_by_address(&[0x00ad_8ce0])
         .run()
         .assert_same();
     Diff::new(entry!(0x008c_3650, actor_magic::caster_casting_object(Ptr) -> u32))

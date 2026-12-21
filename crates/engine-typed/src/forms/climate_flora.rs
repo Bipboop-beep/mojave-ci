@@ -201,7 +201,7 @@ fn picked_message(e: &mut Engine, ingredient: u32) {
     let answer=typed_call!(crate::audio::FAMILY,0x00ad_7550,crate::audio::bsaudio::bs_audio_get_sound_handle_by_name(e,Ptr::new(audio),Ptr::new(found),Ptr::new(0x0102_6be0),0x120u32)).addr();
     typed_call!(extra_data::FAMILY,0x0041_8900,extra_data::access::sound_handle_copy(e,handle,answer));
     typed_call!(dispatch::FAMILY,0x0048_3710,dispatch::refs::nothing_1(e,found));
-    e.call(0x00ad_8830,&args![handle,0u32]);
+    engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8830, crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(0u32)));
     typed_call!(dispatch::FAMILY,0x0048_3710,dispatch::refs::nothing_1(e,handle));
     typed_call!(magic::FAMILY,0x0040_37d0,magic::lifecycle::destruct(e,message));
  });

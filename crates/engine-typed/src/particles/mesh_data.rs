@@ -37,10 +37,6 @@ const POOL_ALLOCATOR: u32 = 0x011f_6238;
 const POOL_ALLOCATE: u32 = 0x00aa_3e40;
 const POOL_FREE: u32 = 0x00aa_4060;
 
-/// Unconverted `NiStream` callees.
-const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const READ_LINK_ID: u32 = 0x00a6_45b0;
-
 /// `NiStream` file version (+0xd8); versions up to `0a010000` carry no pool metadata.
 const STREAM_VERSION: u32 = 0xd8;
 const POOL_DATA_VERSION: u32 = 0x0a01_0000;
@@ -257,7 +253,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: u32) {
         0x00a7_b7d0,
         psys_data::link_object(e, this, Ptr::new(stream))
     );
-    let object = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let object = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, Ptr::new(stream))
+    );
     assign_ref_counted(e, this.addr().wrapping_add(PARTICLE_MESHES), object);
 }
 
@@ -477,7 +477,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         e.mem
             .set_u32(base.wrapping_add(DEFAULT_POOL_SIZE), vertices);
         typed_call!(FAMILY, 0x00c3_0f90, set_num_generations(e, this, 1));
-        e.call(READ_LINK_ID, &args![stream_addr]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_45b0,
+            crate::nimain::stream::read_link_id(e, Ptr::new(stream_addr))
+        );
         return;
     }
     e.with_stack(0x10, |e, frame| {
@@ -520,7 +524,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             index += 1;
         }
     });
-    e.call(READ_LINK_ID, &args![stream_addr]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_45b0,
+        crate::nimain::stream::read_link_id(e, Ptr::new(stream_addr))
+    );
 }
 
 // Typed from 00c31210

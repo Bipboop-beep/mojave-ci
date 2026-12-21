@@ -629,7 +629,14 @@ fn sort_and_accumulate(e: &mut Engine, this: u32, target: u32, root_child: u32) 
         if frustum.addr() != 0 {
             let node = scene_node(e, 0);
             let frustum = typed_call!(FAMILY, 0x0087_4670, compound_frustum(e, Ptr::new(node)));
-            e.call(0x00c4_9850, &args![frustum.addr()]);
+            engine_core::typed_call!(
+                crate::culling::FAMILY,
+                0x00c4_9850,
+                crate::culling::bscompoundfrustum::bs_compound_frustum_prethread_op_list(
+                    e,
+                    crate::word_as(frustum.addr())
+                )
+            );
         }
         let accumulator = held(e, this.wrapping_add(MAIN_WORLD_ACCUM));
         e.vcall(accumulator, 0x8c, &args![root_child]);

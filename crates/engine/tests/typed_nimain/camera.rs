@@ -30,11 +30,6 @@ const MATRIX_EQ: u32 = 0x004d_9ae0;
 const POINT_DIFFERS: u32 = 0x0043_9090;
 const INT_MAP_SET_AT: u32 = 0x00b5_7ea0;
 
-const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
-const STREAM_GET_COUNT: u32 = 0x00a6_3460;
-const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
-const STREAM_READ_MULTI_LINKS: u32 = 0x00a6_4670;
-
 const FAKE_DEFAULT_GROUP: u32 = 0x00ff_65c0;
 const FAKE_GROUP_WIDTH: u32 = 0x00ff_65c4;
 const FAKE_GROUP_HEIGHT: u32 = 0x00ff_65c8;
@@ -619,15 +614,8 @@ fn camera_lifecycle_streaming_equality_and_viewer_strings() {
             let obj = e.mem.alloc(0x10);
             e.mem.set_u32(obj, vt);
             e.mem.set_u32(obj + 4, 1);
-            let cnt = std::rc::Rc::new(std::cell::Cell::new(0u32));
-            let cc = cnt.clone();
-            e.register_double(STREAM_GET_COUNT, move |_, _| {
-                let n = cc.get();
-                cc.set(n + 1);
-                if n < 2 { 0u32 } else { 1u32 }.into_ret()
-            });
-            e.register_double(STREAM_GET_OBJECT, move |_, _| obj.into_ret());
             let stream = make_stream(e, c.word(0), FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+            super::math_world::stream_links(e, stream, &[0, 0], 1, &[], obj);
             vec![make_camera(e, false), stream]
         })
         .goes_by_address(&[0x0040_f6e0])
@@ -636,21 +624,22 @@ fn camera_lifecycle_streaming_equality_and_viewer_strings() {
 
     Diff::new(entry!(0x00a7_1450, camera::load_binary(Ptr, Ptr)))
         .family(&NIMAIN)
+        .family(&engine_typed::animation::ANIMATION)
         .family(&SCENE)
         .goes_by_address(&[POINT_DIFFERS])
         .inputs(&[Input::Of(&[0x0400_0000, 0x0a00_0107, 0x1402_0007])])
         .setup(|e, c| {
             setup_camera_constants(e);
+            super::math_world::empty_loader_map(e);
+            e.register(0x0043_9090, |_, _| false.into_ret());
             e.register(FAKE_READ, |e, a| {
                 for i in 0..a[2] {
-                    e.mem.set_u8(a[1] + i, 1);
+                    e.mem.set_u8(a[1] + i, 0);
                 }
                 a[2].into_ret()
             });
-            e.register(STREAM_READ_LINK_ID, |_, _| Ret::default());
-            e.register(STREAM_READ_MULTI_LINKS, |_, _| Ret::default());
-            e.register(0x00a6_34b0, |_, _| Ret::default());
             let stream = make_stream(e, c.word(0), FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+            super::math_world::absorb_net_reads(e, stream);
             vec![make_camera(e, false), stream]
         })
         .run()

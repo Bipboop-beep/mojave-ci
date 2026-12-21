@@ -76,10 +76,6 @@ const BS_RANDOM: u32 = 0x011c_4180;
 
 const BS_RANDOM_GUARD: u32 = 0x011c_4b4c;
 
-const BS_RANDOM_CONSTRUCT: u32 = 0x00aa_5140;
-
-const BS_RANDOM_UNSIGNED_INT: u32 = 0x00aa_5230;
-
 const FLOAT_MAX: u32 = 0x0101_6970;
 
 const UNUSED_BIRTH: u32 = 0x0107_cc20;
@@ -287,10 +283,20 @@ fn bs_random(e: &mut Engine, bound: u32) -> u32 {
     let guard = e.mem.u32(BS_RANDOM_GUARD);
     if guard & 1 == 0 {
         e.mem.set_u32(BS_RANDOM_GUARD, guard | 1);
-        e.call(BS_RANDOM_CONSTRUCT, &args![BS_RANDOM]);
+        engine_core::typed_call!(
+            crate::bs_core::FAMILY,
+            0x00aa_5140,
+            crate::bs_core::bsrandom::bs_random_bs_random(e, crate::word_as(BS_RANDOM))
+        );
     }
-    e.call(BS_RANDOM_UNSIGNED_INT, &args![BS_RANDOM, bound])
-        .u32()
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY, 0x00aa_5230,
+        crate::bs_core::bsrandom::bs_random_unsigned_int(e,
+            crate::word_as(BS_RANDOM),
+            crate::word_as(bound)
+        ); registers BS_RANDOM, bound
+    )
+    .u32()
 }
 
 use super::menu_unpack::load_unsigned;

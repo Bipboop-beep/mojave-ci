@@ -6744,6 +6744,7 @@ fn command_dump_memory() {
             1 => prepare_the_other_memory_dump_command_configures_the_output_with_flag_one(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00aa_47c0])
         .run()
         .assert_same();
 }
@@ -7435,6 +7436,7 @@ fn command_script_output_mem_stats() {
             2 => prepare_mem_stats_lists_the_textures_with_their_category(e),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00aa_47c0])
         .run()
         .assert_same();
 }

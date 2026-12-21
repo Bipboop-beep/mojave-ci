@@ -36,11 +36,6 @@ const DATA_ADDED_BASE: u32 = 0x7a;
 const MODIFIER_NAME: u32 = 0x08;
 const MODIFIER_ORDER: u32 = 0x0c;
 
-/// Unconverted stream and clone-map callees.
-const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
-const READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
-
 /// Viewer string labels.
 const WORLD_SPACE_NAME: u32 = 0x0101_fe88;
 const NUM_MODS_NAME: u32 = 0x010b_d564;
@@ -215,7 +210,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiParticleSystem>, stream: Ptr) {
         e.mem.u8(slot)
     });
     e.set(this, NiParticleSystem::m_bWorldSpace, u8::from(byte != 0));
-    e.call(READ_MULTIPLE_LINK_IDS, &args![stream_addr]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4670,
+        crate::nimain::stream::read_multiple_link_ids(e, Ptr::new(stream_addr))
+    );
 }
 
 // Typed from 00c1b400
@@ -419,9 +418,17 @@ pub fn link_object(e: &mut Engine, this: Ptr<NiParticleSystem>, stream: Ptr) {
         0x00a7_4780,
         crate::nimain::lines::link_object(e, Ptr::new(this.addr()), stream)
     );
-    let mut count = e.call(GET_NUMBER_OF_LINK_IDS, &args![stream]).u32();
+    let mut count = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3460,
+        crate::nimain::stream::get_number_of_link_ids(e, stream.cast())
+    );
     while count != 0 {
-        let object = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+        let object = typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_3430,
+            crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+        );
         typed_call!(FAMILY, 0x00c1_b610, add_modifier(e, this, Ptr::new(object)));
         count -= 1;
     }

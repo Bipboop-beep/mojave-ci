@@ -197,6 +197,7 @@ fn scalar_deleting_destructor_deletes_with_flag_one() {
         super::active_effect_lifetime::stop_sound(e, true);
         vec![this, case.word(0)]
     })
+    .goes_by_address(&[0x00ad_8ce0, 0x00ad_88f0, 0x00ad_8d10])
     .run()
     .assert_same();
 }

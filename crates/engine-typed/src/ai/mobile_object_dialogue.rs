@@ -311,7 +311,15 @@ pub fn voice_update(
                             sound_handle_copy(e, sound_handle, created);
                             release(e, instance);
                         });
-                        e.call(0x00ad_8830, &args![sound_handle, 0u32]);
+                        engine_core::typed_call!(
+                            crate::bs_audio::FAMILY,
+                            0x00ad_8830,
+                            crate::bs_audio::handle::play(
+                                e,
+                                crate::word_as(sound_handle),
+                                crate::word_as(0u32)
+                            )
+                        );
                     } else {
                         e.with_stack(12, |e, created| {
                             let created = created.addr();
@@ -514,8 +522,12 @@ pub fn end_conversation(e: &mut Engine, this: Ptr) {
 
 /// [`end_conversation`]'s end of a conversation package's conversation.
 fn end_cast(e: &mut Engine, conversation: u32) {
-    if e.call(0x00ad_8ce0, &args![conversation.wrapping_add(0x80)])
-        .bool()
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8ce0,
+        crate::bs_audio::handle::is_valid(e, crate::word_as(conversation.wrapping_add(0x80)))
+    ))
+    .bool()
     {
         typed_call!(
             FAMILY,
@@ -695,7 +707,12 @@ pub fn stop_current_dialogue(e: &mut Engine, this: Ptr) {
     if process != 0 {
         e.with_stack(16, |e, handle| {
             let copied = e.vcall(process, 0x48c, &args![handle, 0u32]).u32();
-            valid = e.call(0x00ad_8ce0, &args![copied]).bool();
+            valid = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8ce0,
+                crate::bs_audio::handle::is_valid(e, crate::word_as(copied))
+            ))
+            .bool();
             release(e, handle.addr());
         });
     }

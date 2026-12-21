@@ -245,7 +245,11 @@ pub fn stop_sounds(e: &mut Engine, sky: u32) {
     let mut node = e.mem.u32(sky + 0xfc);
     while node != 0 && list_item(e, node) != 0 {
         let handle = list_item(e, node);
-        e.call(0x00ad_88f0, &args![handle]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_88f0,
+            crate::bs_audio::handle::stop(e, crate::word_as(handle))
+        );
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
 }
@@ -385,7 +389,7 @@ pub fn play_sound(e: &mut Engine, sound: u32, volume: f32) {
     ) {
         return;
     }
-    if !e.call(0x00ad_8ce0, &args![sound]).bool() {
+    if !engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8ce0, crate::bs_audio::handle::is_valid(e, crate::word_as(sound)); registers sound).bool() {
         let id = pointer_get(e, sound);
         e.with_stack(12, |e, request| {
             let audio = typed_call!(
@@ -418,11 +422,11 @@ pub fn play_sound(e: &mut Engine, sound: u32, volume: f32) {
     }
     let timed = e.mem.u32(sound + 0x10) != 3;
     if (!timed || typed_call!(FAMILY, 0x0063_9c90, advance_sound(e, Ptr::new(sound), 1000)))
-        && !e.call(0x00ad_8930, &args![sound]).bool()
+        && !engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8930, crate::bs_audio::handle::is_playing(e, crate::word_as(sound)); registers sound).bool()
     {
-        e.call(0x00ad_8830, &args![sound, u32::from(timed)]);
+        engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8830, crate::bs_audio::handle::play(e, crate::word_as(sound), crate::word_as(u32::from(timed))));
     }
-    let current = e.call(0x00ad_8a20, &args![sound]).f32();
+    let current = engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8a20, crate::bs_audio::handle::get_volume(e, crate::word_as(sound)); registers sound).f32();
     let delta = (f64::from(current) - f64::from(volume)) as f32;
     let distance = typed_call!(
         crate::pathing::FAMILY,
@@ -619,7 +623,11 @@ pub fn add_sounds(e: &mut Engine, sky: u32, weather: u32) {
             let form = e.mem.u32(desc);
             let head = e.mem.u32(sky + 0xfc);
             if matching_sound(e, head, weather, form, kind) {
-                e.call(0x00ad_8d10, &args![h]);
+                engine_core::typed_call!(
+                    crate::bs_audio::FAMILY,
+                    0x00ad_8d10,
+                    crate::bs_audio::handle::release(e, crate::word_as(h))
+                );
             } else {
                 let item = new_weather_sound(e, h, weather, kind, form);
                 let list = e.mem.u32(sky + 0xfc);
@@ -675,12 +683,16 @@ fn hide_nodes(e: &mut Engine, sky: u32, hidden: u8) {
 fn drain_sounds(e: &mut Engine, head: u32) {
     while !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, head)) {
         let handle = list_item(e, head);
-        if e.call(0x00ad_8930, &args![handle]).bool() {
+        if engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8930, crate::bs_audio::handle::is_playing(e, crate::word_as(handle)); registers handle).bool() {
             let active = list_item(e, head);
-            e.call(0x00ad_88f0, &args![active]);
+            engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_88f0, crate::bs_audio::handle::stop(e, crate::word_as(active)));
         }
         let current = list_item(e, head);
-        e.call(0x00ad_8d10, &args![current]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8d10,
+            crate::bs_audio::handle::release(e, crate::word_as(current))
+        );
         let item = list_item(e, head);
         if item != 0 {
             typed_call!(FAMILY, 0x0063_a3c0, delete_sound(e, Ptr::new(item), 1));

@@ -546,9 +546,7 @@ const TABLE_MESH_ONE: u32 = 0x0107_09c0;
 const TABLE_MESH_TWO: u32 = 0x0107_0988;
 const TABLE_MESH_THREE: u32 = 0x0107_0950;
 const SHADOW_SUFFIX: u32 = 0x0107_0944;
-const CULLER_BEGIN: u32 = 0x00c4_f270;
 const CAMERA_VALUE: u32 = 0x0103_0ff4;
-const CULLER_END: u32 = 0x00c4_f2d0;
 
 /// The model path of the casino's entry `index` (`00504e00`, its slot +0x14).
 fn casino_entry_path(e: &mut Engine, index: u32) -> u32 {
@@ -765,7 +763,15 @@ fn draw_table(e: &mut Engine) {
         )
     )
     .addr();
-    e.call(CULLER_BEGIN, &args![culler, 1u32]);
+    engine_core::typed_call!(
+        crate::culling::FAMILY,
+        0x00c4_f270,
+        crate::culling::bscullingprocess::fn_00c4f270(
+            e,
+            crate::word_as(culler),
+            crate::word_as(1u32)
+        )
+    );
     let camera = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, CAMERA_HOLDER));
     let value = x87_quiet_bits(e.global::<u32>(CAMERA_VALUE));
     engine_core::typed_call!(
@@ -799,7 +805,7 @@ fn draw_table(e: &mut Engine) {
         engine_core::typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(view), crate::word_as(held)); words view, held; unused 0u32);
         engine_core::typed_call!(crate::scene::FAMILY, 0x004a_0fd0, crate::scene::frame::set_accumulator(e, crate::word_as(culler), engine_core::Ptr::new(0)));
         engine_core::typed_call!(crate::scene::FAMILY, 0x0066_b0d0, crate::scene::helpers::pointer_assign(e, crate::word_as(pointer), engine_core::Ptr::new(0)));
-        e.call(CULLER_END, &args![culler]);
+        engine_core::typed_call!(crate::culling::FAMILY, 0x00c4_f2d0, crate::culling::bscullingprocess::fn_00c4f2d0(e,crate::word_as(culler)));
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x0045_cec0, crate::dispatch::refs::release_held(e, crate::word_as(pointer)));
     });
 }
@@ -2379,7 +2385,6 @@ const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const MESSAGE_ICON: u32 = 0x0104_9638;
 const MESSAGE_TIME: u32 = 0x0101_62c0;
 const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
-const SOUND_PLAY: u32 = 0x00ad_8830;
 const POPUP_SOUND: u32 = 0x0102_5cc4;
 const MENU_FILE_NAME: u32 = 0x0107_0c38;
 const PRINT_FAILURE: u32 = 0x005b_5e40;
@@ -2409,7 +2414,11 @@ fn play_sound(e: &mut Engine, handle: u32, name: u32) {
             &args![audio, handle, name, 0x121u32],
         )
         .u32();
-    e.call(SOUND_PLAY, &args![sound, 0u32]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8830,
+        crate::bs_audio::handle::play(e, crate::word_as(sound), crate::word_as(0u32))
+    );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0048_3710,

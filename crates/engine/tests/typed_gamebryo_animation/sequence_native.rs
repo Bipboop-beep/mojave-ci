@@ -193,6 +193,7 @@ fn load_binary_reads_the_name_reference_and_object_names() {
         vec![t, stream]
     })
     .goes_by_address(&[0x00a5_d610])
+    .goes_by_address(&[0x00a6_45b0, 0x00a6_4ce0])
     .run()
     .assert_same();
 }
@@ -352,6 +353,7 @@ fn link_object_links_text_keys_and_controllers() {
         });
         vec![t, 0x9000]
     })
+    .goes_by_address(&[0x00a6_3430])
     .run()
     .assert_same();
 }

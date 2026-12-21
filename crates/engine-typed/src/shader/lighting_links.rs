@@ -1,8 +1,6 @@
 //! BSShader: lighting links.
 use engine_core::prelude::*;
 
-const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
@@ -20,7 +18,11 @@ pub fn link(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00b6_f460,
         crate::shader::texture_lists::link(e, crate::word_as(this), crate::word_as(stream))
     );
-    let object = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let object = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    );
     let slot = this.addr() + 0xa4;
     let old = e.mem.u32(slot);
     if old == object {

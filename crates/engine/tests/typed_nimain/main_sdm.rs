@@ -9,8 +9,6 @@ use engine_typed::nimain::{main_sdm, NIMAIN};
 const INITIALIZED: u32 = 0x011f_5b80;
 const CONSTRUCTED_COUNT: u32 = 0x011f_5b84;
 const SHARED_POINT: u32 = 0x011f_426c;
-const REGISTER_LOADER: u32 = 0x00a6_4900;
-const STREAM_CONSTRUCT: u32 = 0x00a6_6150;
 const SET_START_HOOK: u32 = 0x00aa_2060;
 const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_NEW: u32 = 0x00aa_13e0;
@@ -27,7 +25,6 @@ const EXTERNAL_STEPS: &[u32] = &[
     0x00a8_13c0,
     0x00a2_9680,
     0x00a8_1520,
-    0x00a6_60a0,
     0x00a6_2110,
     0x00a7_e930,
     0x00a8_fd80,
@@ -41,6 +38,8 @@ fn main_sdm_init_and_construct() {
         .family(&NIMAIN)
         .goes_by_address(&[
             NI_ALLOC,
+            0x00ec_61c0,
+            0x00a6_42a0,
             NI_NEW,
             ARRAY_SET_AT,
             CONSTRUCT_ARRAY,
@@ -57,6 +56,7 @@ fn main_sdm_init_and_construct() {
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             object_world(e);
+            super::math_world::stream_lifecycle_doubles(e);
             e.map(0x0101_e000, 0x1000);
             e.map(0x0109_b000, 0x1000);
             e.map(0x011a_a000, 0x1000);
@@ -67,6 +67,20 @@ fn main_sdm_init_and_construct() {
             e.mem.set_u32(SHARED_POINT, 0x3f80_0000);
             e.mem.set_u32(SHARED_POINT + 4, 0x4000_0000);
             e.mem.set_u32(SHARED_POINT + 8, 0x4040_0000);
+            e.register(0x00ec_61c0, |e, a| {
+                e.mem.write(a[0], &vec![a[1] as u8; a[2] as usize]);
+                a[0].into_ret()
+            });
+            e.register(0x00a6_42a0, |e, a| {
+                let buckets = e.mem.u32(a[0] + 8);
+                let node = e.mem.alloc(12);
+                e.mem.set_u32(node, e.mem.u32(buckets));
+                e.mem.set_u32(node + 4, a[1]);
+                e.mem.set_u32(node + 8, a[2]);
+                e.mem.set_u32(buckets, node);
+                e.mem.set_u32(a[0] + 0xc, e.mem.u32(a[0] + 0xc) + 1);
+                Ret::default()
+            });
             e.register(NI_ALLOC, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
             e.register(NI_NEW, |e, a| e.mem.alloc(a[0]).into_ret());
             e.register(ARRAY_SET_AT, |e, a| {
@@ -97,8 +111,6 @@ fn main_sdm_init_and_construct() {
                 a[0].into_ret()
             });
             e.register_double(FIXED_STRING_FROM_TEXT, move |_, _| empty_handle.into_ret());
-            e.register(STREAM_CONSTRUCT, |_, a| a[0].into_ret());
-            e.register(REGISTER_LOADER, |_, _| Ret::default());
             for &step in EXTERNAL_STEPS {
                 e.register(step, |_, _| Ret::default());
             }

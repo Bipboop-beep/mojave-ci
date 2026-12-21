@@ -52,7 +52,6 @@ const MEMORY_MANAGER_FREE: u32 = 0x00aa_4060;
 
 /// Unconverted callees remaining on `e.call`.
 const GET_FIXED_STRING: u32 = 0x00a5_b690;
-const NEW_STRING_ARRAY: u32 = 0x00a6_3ae0;
 const FREE_STRING_ARRAY: u32 = 0x00a6_44a0;
 
 const SLOT_DELETE: u32 = 0x00;
@@ -990,9 +989,11 @@ pub fn construct(e: &mut Engine, this: Ptr, version: u32, auto_write: u32, locke
         let empty = empty_fixed_string(e);
         e.mem.set_u32(t + offset, empty);
     }
-    let strings = e
-        .call(NEW_STRING_ARRAY, &args![VALID_TARGETS_INITIAL_CAPACITY])
-        .u32();
+    let strings = typed_call!(
+        super::FAMILY,
+        0x00a6_3ae0,
+        super::stream::new_fixed_strings(e, VALID_TARGETS_INITIAL_CAPACITY)
+    );
     e.mem.set_u32(t + FIELD_VALID_TARGETS, strings);
     e.mem.set_u32(t + FIELD_VALID_TARGETS + 8, 0);
     e.mem

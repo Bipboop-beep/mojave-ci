@@ -765,6 +765,7 @@ fn item_load_binary_reads_the_link_and_fields() {
     })
     .local_at(STREAM_READ, 1, 4)
     .local_at(STREAM_READ, 3, 4)
+    .goes_by_address(&[0x00a6_4620])
     .run()
     .assert_same();
 }
@@ -871,6 +872,7 @@ fn load_binary_reads_every_format() {
         .local_at(STREAM_READ, 1, 4)
         .local_at(STREAM_READ, 3, 4)
         .goes_by_address(&[0x00a5_d610])
+        .goes_by_address(&[0x00a6_4620])
         .run()
         .assert_same();
 }

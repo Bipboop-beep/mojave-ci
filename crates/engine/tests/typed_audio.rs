@@ -445,6 +445,7 @@ fn audio_0082f6c0() {
             e.mem.set_u32(thread + 0x3c, c.word(0));
             vec![thread]
         })
+        .goes_by_address(&[0x00aa_63c0])
         .run()
         .assert_same();
 }
@@ -468,6 +469,7 @@ fn audio_0082f950() {
         e.mem.set_u32(thread + 0x3c, 0);
         vec![thread, c.word(0)]
     })
+    .goes_by_address(&[0x00aa_63c0])
     .run()
     .assert_same();
 }
@@ -563,6 +565,7 @@ fn audio_0082f830() {
         }
         vec![]
     })
+    .goes_by_address(&[0x00aa_6430, 0x00aa_6560, 0x00aa_6550])
     .run()
     .assert_same();
 }

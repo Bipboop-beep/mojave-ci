@@ -89,15 +89,14 @@ pub fn fn_00aa4610(e: &mut Engine, this: Ptr, pointer: u32) -> Ptr {
 /// Heap by index over both arrays: indices below the first count select
 /// the first array, the next ones the second; beyond both, null.
 pub fn fn_00aa46a0(e: &mut Engine, this: Ptr, index: u32) -> Ptr {
-    let first = count(e, this, HEAP_COUNT);
-    if index < first {
+    if index < count(e, this, HEAP_COUNT) {
         Ptr::new(array_entry(e, this, HEAPS, index))
-    } else if index.wrapping_sub(first) < count(e, this, SECOND_HEAP_COUNT) {
+    } else if index.wrapping_sub(count(e, this, HEAP_COUNT)) < count(e, this, SECOND_HEAP_COUNT) {
         Ptr::new(array_entry(
             e,
             this,
             SECOND_HEAPS,
-            index.wrapping_sub(first),
+            index.wrapping_sub(count(e, this, HEAP_COUNT)),
         ))
     } else {
         Ptr::NULL
@@ -108,7 +107,7 @@ pub fn fn_00aa46a0(e: &mut Engine, this: Ptr, index: u32) -> Ptr {
 /// Calls vtable slot +0x18 of the heap at `index` (`00aa46a0`) with
 /// (`stats`, `flag`); true when that heap exists.
 pub fn fn_00aa4710(e: &mut Engine, this: Ptr, index: u32, flag: u8, stats: u32) -> bool {
-    let heap = fn_00aa46a0(e, this, index);
+    let heap = e.call(0x00aa_46a0, &args![this, index]).ptr::<()>();
     if heap.is_null() {
         return false;
     }
@@ -122,13 +121,17 @@ pub fn fn_00aa4710(e: &mut Engine, this: Ptr, index: u32, flag: u8, stats: u32) 
 /// `AL` and is returned.
 pub fn fn_00aa4760(e: &mut Engine, this: Ptr, index: u32, flag: u8, stats: u32) -> bool {
     let first = count(e, this, HEAP_COUNT);
-    fn_00aa4710(e, this, first.wrapping_add(index), flag, stats)
+    e.call(
+        0x00aa_4710,
+        &args![this, first.wrapping_add(index), flag, stats],
+    )
+    .bool()
 }
 
 // Translated from 00aa4790 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `00aa4710` with the same arguments (its result is returned in `AL`).
 pub fn fn_00aa4790(e: &mut Engine, this: Ptr, index: u32, flag: u8, stats: u32) -> bool {
-    fn_00aa4710(e, this, index, flag, stats)
+    e.call(0x00aa_4710, &args![this, index, flag, stats]).bool()
 }
 
 // Translated from 00aa47c0 (decompiled, FalloutNV.exe 1.4.0.525)

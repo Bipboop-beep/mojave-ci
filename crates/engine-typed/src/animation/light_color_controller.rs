@@ -59,8 +59,6 @@ const STRINGS_SET_AT: u32 = 0x0096_ae90;
 const INTERP_CONTROLLER_CONSTRUCT: u32 = 0x00a3_8e00;
 const DYNAMIC_CAST: u32 = 0x0065_3290;
 const LIGHT_SET_DIFFUSE: u32 = 0x004b_c2e0;
-const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
@@ -338,7 +336,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     if e.mem.u32(stream.addr().wrapping_add(STREAM_VERSION)) >= 0x0a01_0068 {
         return;
     }
-    let data = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let data = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    );
     if data != 0 {
         e.call(INTERLOCKED_INCREMENT, &args![data.wrapping_add(4)]);
     }
@@ -480,7 +482,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         });
     }
     if e.mem.u32(stream.wrapping_add(STREAM_VERSION)) < 0x0a01_0068 {
-        e.call(STREAM_READ_LINK_ID, &args![stream]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_45b0,
+            crate::nimain::stream::read_link_id(e, Ptr::new(stream))
+        );
     }
 }
 

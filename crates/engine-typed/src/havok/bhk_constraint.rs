@@ -20,11 +20,6 @@ const SCOPE_WORD: u32 = 0x2b4;
 /// `hkReferencedObject::addReference` (`00c90510`) and `removeReference` (`00c905b0`).
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-/// `NiStream` helpers: `00a63430` answers the next linked object, `00a63460` is called first by
-/// `LinkObject`, `00a64670` reads the link ids.
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const STREAM_BEFORE_LINKS: u32 = 0x00a6_3460;
-const STREAM_READ_LINK_IDS: u32 = 0x00a6_4670;
 /// `hkpConstraintInstance` constructor (`00cf3ea0`, four stack words).
 const CONSTRAINT_INSTANCE_CONSTRUCT: u32 = 0x00cf_3ea0;
 /// `bhkWorld::Add_ov2` (`00c6b320`) and `bhkWorld::Remove_ov3` (`00c68d50`), one stack word.
@@ -342,9 +337,21 @@ pub fn bhk_constraint_load_c_info(e: &mut Engine, this: Ptr, source: u32) -> i32
 /// `00a63460`); when the first exists its Havok object (`+8`) becomes the Cinfo's entity A and
 /// the second's (or 0) its entity B; then `bhkSerializable::LinkObject`.
 pub fn bhk_constraint_link_object(e: &mut Engine, this: Ptr, stream: u32) {
-    e.call(STREAM_BEFORE_LINKS, &args![stream]);
-    let first = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
-    let second = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3460,
+        crate::nimain::stream::get_number_of_link_ids(e, Ptr::new(stream))
+    );
+    let first = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, Ptr::new(stream))
+    );
+    let second = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, Ptr::new(stream))
+    );
     let cinfo = cinfo_of(e, this);
     if first != 0 {
         let entity_a = e.mem.u32(first + 8);
@@ -803,7 +810,11 @@ pub fn hk_constraint_cinfo_load_binary(
     this: Ptr<HkConstraintCinfo>,
     stream: u32,
 ) -> u32 {
-    e.call(STREAM_READ_LINK_IDS, &args![stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4670,
+        crate::nimain::stream::read_multiple_link_ids(e, Ptr::new(stream))
+    );
     e.vcall(this.addr(), 0x10, &args![]);
     let reader = e.mem.u32(stream + 0x24c);
     stream_transfer(

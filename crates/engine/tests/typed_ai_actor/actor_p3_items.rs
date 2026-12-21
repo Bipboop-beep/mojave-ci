@@ -44,6 +44,7 @@ fn actor_p3_gold_and_items() {
     .goes_by_address(&[0x004c_b4b0])
     .in_world(0x0089_1e00, &[Arg::This, Arg::Ptr, Arg::Word, Arg::Byte])
     .goes_by_address(&[0x00c6_a270])
+    .goes_by_address(&[0x00ad_8930, 0x00ad_8830])
     .run()
     .assert_same();
     Diff::new(entry!(

@@ -817,6 +817,7 @@ fn flora_harvest_roll_script_allocation_and_player_messages() {
                 3,
             ]
         })
+        .goes_by_address(&[0x00ad_8830])
         .run()
         .assert_same();
 }

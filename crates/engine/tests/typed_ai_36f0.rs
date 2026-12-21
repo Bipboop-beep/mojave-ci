@@ -229,6 +229,7 @@ fn particle_size() {
             vec![root]
         })
         .goes_by_address(&[0x004d_7d70])
+        .goes_by_address(&[0x0052_6ac0])
         .run()
         .assert_same();
 }
@@ -602,6 +603,7 @@ fn grenade_update() {
         })
         .goes_by_address(&[0x00c6_a3d0])
         .goes_by_address(&[0x004e_75d0])
+        .goes_by_address(&[0x00ad_8830])
         .run()
         .assert_same();
 }

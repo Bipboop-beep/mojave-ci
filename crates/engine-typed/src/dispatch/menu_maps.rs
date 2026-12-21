@@ -26,7 +26,7 @@ fn init_map(e: &mut Engine, this: Ptr, buckets: u32, table: u32) -> Ptr {
 pub(crate) fn drop_map(e: &mut Engine, map: u32, tables: &[u32]) {
     for &table in tables {
         e.mem.set_u32(map, table);
-        e.call(0x00ae_91f0, &args![map]);
+        engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ae_91f0, crate::bs_audio::audio_maps::fn_00ae91f0(e, crate::word_as(map)); registers map);
     }
     let buckets = e.mem.u32(map + 8);
     ni_free_bytes(e, buckets);
@@ -45,7 +45,7 @@ pub fn destroy_tile_base(e: &mut Engine, this: Ptr) {
 // Typed from 00a0d3c0
 pub fn destroy_tile_pointers(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0109_4dfc);
-    e.call(0x00ae_91f0, &args![this]);
+    engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ae_91f0, crate::bs_audio::audio_maps::fn_00ae91f0(e, crate::word_as(this)); registers this);
     typed_call!(FAMILY, 0x00a0_d390, destroy_tile_base(e, this); inline);
 }
 

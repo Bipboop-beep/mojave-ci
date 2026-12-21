@@ -1093,7 +1093,11 @@ pub fn racesexmenu_clear(e: &mut Engine, this: Ptr) {
         );
     });
     let loader = e.mem.u32(IO_MANAGER);
-    e.call(0x0045_6520, &args![loader]);
+    engine_core::typed_call!(
+        crate::io_tasks::FAMILY,
+        0x0045_6520,
+        crate::io_tasks::io_manager_load_queued_priority(e, crate::word_as(loader))
+    );
     engine_core::typed_call!(
         crate::interface::FAMILY,
         0x007b_1ae0,

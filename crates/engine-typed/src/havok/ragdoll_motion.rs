@@ -112,7 +112,6 @@ const FOOT_TIME_TOTAL: u32 = 0x0126_7c1c;
 const FORMAT_TEXT: u32 = 0x0040_6d00;
 const FRICTION_NAME: u32 = 0x010c_61f8;
 const GET_DYNAMIC_MASS: u32 = 0x0062_ab20;
-const GET_TIMER: u32 = 0x00aa_4d80;
 const HAVOK_ERROR_OBJECT: u32 = 0x0126_8360;
 const HAVOK_ERROR_SLOT_MESSAGE: u32 = 0xc;
 const HAVOK_SOURCE_FILE: u32 = 0x010c_60dc;
@@ -194,7 +193,6 @@ const SIGN_LANES: u32 = 0x010c_44d0;
 const SIGN_XYZ_LANES: u32 = 0x010c_4c00;
 const SKIPPED_TYPE: u32 = 0x0126_817c;
 const SMOOTHING_SCALE: u32 = 0x0126_7db4;
-const STREAM_READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
 const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRING_COPY: u32 = 0x00a5_b690;
 const TARGET_CLAMP_DISTANCE: u32 = 0x011b_05a8;
@@ -3475,7 +3473,7 @@ pub fn set_ragdoll_feedback_active(e: &mut Engine, this: Ptr, active: u8) {
     };
     let ticks_low = if active != 0 {
         let seconds = f32::from_bits(x87_quiet_bits(e.mem.u32(TIMER_SECONDS)));
-        let timer = e.call(GET_TIMER, &args![]);
+        let timer = engine_core::typed_call!(crate::bs_core::FAMILY, 0x00aa_4d80, crate::bs_core::bsprecisiontimer::bs_precision_timer_get_timer(e); registers);
         e.mem.set_u32(base + 0x2a8, timer.eax);
         e.mem.set_u32(base + 0x2ac, timer.edx);
         let factor = e.global::<f32>(TICK_FACTOR);
@@ -3674,7 +3672,7 @@ pub fn do_pose_matching(e: &mut Engine, this: Ptr, pose: u32, target: u32, flag:
         ))
         .f32(),
     );
-    let now = e.call(GET_TIMER, &args![]);
+    let now = engine_core::typed_call!(crate::bs_core::FAMILY, 0x00aa_4d80, crate::bs_core::bsprecisiontimer::bs_precision_timer_get_timer(e); registers);
     let elapsed = (u64::from(now.edx) << 32 | u64::from(now.eax))
         .wrapping_sub(u64::from(e.mem.u32(base + 0x264)) << 32 | u64::from(e.mem.u32(base + 0x260)))
         as i64;
@@ -3743,7 +3741,7 @@ pub fn do_pose_matching(e: &mut Engine, this: Ptr, pose: u32, target: u32, flag:
         e.mem.set_u32(router, block);
     }
     let interval = x87_quiet(e.mem.f32(base + 0x280));
-    let now = e.call(GET_TIMER, &args![]);
+    let now = engine_core::typed_call!(crate::bs_core::FAMILY, 0x00aa_4d80, crate::bs_core::bsprecisiontimer::bs_precision_timer_get_timer(e); registers);
     e.mem.set_u32(base + 0x260, now.eax);
     e.mem.set_u32(base + 0x264, now.edx);
     let factor = e.global::<f32>(TICK_FACTOR);
@@ -4067,7 +4065,12 @@ pub fn init_foot_ik(e: &mut Engine, this: Ptr, setup: u32) {
 // Typed from 00c7c870
 pub fn do_ragdoll_feedback(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    let now = e.call(GET_TIMER, &args![]).u64() as i64;
+    let now = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_4d80,
+        crate::bs_core::bsprecisiontimer::bs_precision_timer_get_timer(e)
+    ))
+    .u64() as i64;
     let started =
         (u64::from(e.mem.u32(base + 0x2ac)) << 32 | u64::from(e.mem.u32(base + 0x2a8))) as i64;
     let limit =
@@ -5702,7 +5705,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr<BhkRigidBody>, stream: u32) {
             e.mem.set_u8(cinfo + 0xd4, 4);
         }
     }
-    e.call(STREAM_READ_MULTIPLE_LINK_IDS, &args![stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4670,
+        crate::nimain::stream::read_multiple_link_ids(e, Ptr::new(stream))
+    );
     let input = e.mem.u32(stream + 0x24c);
     let read = e.mem.u32(input + 8);
     let flags = this.addr() + BhkRigidBody::iFlags.off;

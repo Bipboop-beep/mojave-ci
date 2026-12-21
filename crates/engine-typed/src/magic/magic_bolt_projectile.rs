@@ -33,12 +33,7 @@ const MAGIC_PROJECTILE_CONSTRUCTOR: u32 = 0x0081_dd00;
 /// `InitLoadGame` (`0081ea40`, `RET 8`) and the save size body (`0081e830`, `RET 4`).
 const CHECK_SHOT_BEHIND_WALL: u32 = 0x0081_eba0;
 const MAGIC_PROJECTILE_SAVE_SIZE: u32 = 0x0081_e830;
-const SOUND_HANDLE_IS_VALID: u32 = 0x00ad_8ce0;
-const SOUND_HANDLE_STOP: u32 = 0x00ad_88f0;
-const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
 const SOUND_HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
-const SOUND_HANDLE_FOLLOW: u32 = 0x00ad_8f20;
-const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 /// Settings: the speed scale (`011d16f8`), the running-total part (`011d1758`), the
 /// value given to [`fn_00811e00`] (`011d16ec`), the height added for the player (`011d1ae4`),
 /// the distance limit (`011d1d00`), `fMagicAreaScale` / `Max` / `Min`, an integer limit
@@ -389,7 +384,11 @@ fn play_impact_sound(e: &mut Engine, this: Ptr) {
                 x87_quiet_bits(z)
             ],
         );
-        e.call(SOUND_HANDLE_PLAY, &args![handle, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(0u32))
+        );
         typed_call!(
             crate::dispatch::FAMILY,
             0x0048_3710,
@@ -509,8 +508,24 @@ fn start_flight_sound(e: &mut Engine, this: Ptr, id: u32, from_slot: bool) {
         0x0055_9450,
         leaf::word_at_0(e, base.wrapping_add(0xc0))
     );
-    e.call(SOUND_HANDLE_FOLLOW, &args![base.wrapping_add(0xc8), follow]);
-    e.call(SOUND_HANDLE_PLAY, &args![base.wrapping_add(0xc8), 1u32]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8f20,
+        crate::bs_audio::handle::set_object_to_follow(
+            e,
+            crate::word_as(base.wrapping_add(0xc8)),
+            crate::word_as(follow)
+        )
+    );
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8830,
+        crate::bs_audio::handle::play(
+            e,
+            crate::word_as(base.wrapping_add(0xc8)),
+            crate::word_as(1u32)
+        )
+    );
 }
 
 // Typed from 00811980
@@ -718,8 +733,8 @@ pub fn magic_bolt_projectile_constructor(
             );
             let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, sound));
             let handle = base.wrapping_add(0xc8);
-            if e.call(SOUND_HANDLE_IS_VALID, &args![handle]).bool() {
-                e.call(SOUND_HANDLE_RELEASE, &args![handle]);
+            if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8ce0, crate::bs_audio::handle::is_valid(e,crate::word_as(handle)))).bool() {
+                engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8d10, crate::bs_audio::handle::release(e,crate::word_as(handle)));
             }
             if typed_call!(
                 leaf::FAMILY,
@@ -878,9 +893,23 @@ pub fn magic_bolt_projectile_destructor(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(base.wrapping_add(0xb0), next);
     }
     let handle = base.wrapping_add(0xc8);
-    if e.call(SOUND_HANDLE_IS_VALID, &args![handle]).bool() {
-        e.call(SOUND_HANDLE_STOP, &args![handle]);
-        e.call(SOUND_HANDLE_RELEASE, &args![handle]);
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8ce0,
+        crate::bs_audio::handle::is_valid(e, crate::word_as(handle))
+    ))
+    .bool()
+    {
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_88f0,
+            crate::bs_audio::handle::stop(e, crate::word_as(handle))
+        );
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8d10,
+            crate::bs_audio::handle::release(e, crate::word_as(handle))
+        );
     }
     typed_call!(
         crate::dispatch::FAMILY,
@@ -1549,9 +1578,23 @@ pub fn fn_00812b60(e: &mut Engine, this: Ptr, time: f32) {
         return;
     }
     let handle = base.wrapping_add(0xc8);
-    if e.call(SOUND_HANDLE_IS_VALID, &args![handle]).bool() {
-        e.call(SOUND_HANDLE_STOP, &args![handle]);
-        e.call(SOUND_HANDLE_RELEASE, &args![handle]);
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8ce0,
+        crate::bs_audio::handle::is_valid(e, crate::word_as(handle))
+    ))
+    .bool()
+    {
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_88f0,
+            crate::bs_audio::handle::stop(e, crate::word_as(handle))
+        );
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8d10,
+            crate::bs_audio::handle::release(e, crate::word_as(handle))
+        );
     }
     if e.mem.u32(base.wrapping_add(0xb0)) == 0 {
         e.vcall(base, 0xc4, &args![1u32]);
@@ -3189,8 +3232,18 @@ pub fn magic_bolt_projectile_init_load_game(e: &mut Engine, this: Ptr, buffer: u
     );
     let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, sound));
     let handle = base.wrapping_add(0xc8);
-    if e.call(SOUND_HANDLE_IS_VALID, &args![handle]).bool() {
-        e.call(SOUND_HANDLE_RELEASE, &args![handle]);
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8ce0,
+        crate::bs_audio::handle::is_valid(e, crate::word_as(handle))
+    ))
+    .bool()
+    {
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8d10,
+            crate::bs_audio::handle::release(e, crate::word_as(handle))
+        );
     }
     if projectile_node(e, this) != 0 {
         start_flight_sound(e, this, id, true);

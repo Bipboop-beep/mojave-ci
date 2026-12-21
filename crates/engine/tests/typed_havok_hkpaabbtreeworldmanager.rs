@@ -169,7 +169,6 @@ const TAKE: u32 = 0x0900_0001;
 const TAKE_SIZED: u32 = 0x0900_0003;
 const KD_TREE_DESTRUCT: u32 = 0x00d9_7850;
 const MAP_CLEAR_AND_DEALLOCATE: u32 = 0x00cb_1a90;
-const MAP_DESTRUCT: u32 = 0x00a2_9680;
 const SEMAPHORE_DESTRUCT: u32 = 0x00d0_4370;
 const WORLD_REMOVE_LISTENERS: [u32; 4] = [0x00c9_17a0, 0x00c9_17f0, 0x00c9_1840, 0x00c9_18e0];
 
@@ -180,7 +179,6 @@ fn destruction_setup(e: &mut Engine) -> u32 {
     nothing(e, KD_TREE_DESTRUCT);
     nothing(e, SEMAPHORE_DESTRUCT);
     nothing(e, MAP_CLEAR_AND_DEALLOCATE);
-    nothing(e, MAP_DESTRUCT);
     nothing(e, TREE_DELETE);
     let table = e.mem.alloc(0x10);
     e.mem.set_u32(table, TREE_DELETE);
@@ -607,6 +605,7 @@ mod dispatch_ops {
             0x00d0_8e80,
             hkpaabbtreeworldmanager::hkp_aabb_tree_world_manager_destruct(Ptr)
         ))
+        .family(&engine_typed::crt::CRT)
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1])])
@@ -621,7 +620,6 @@ mod dispatch_ops {
             args![mgr].to_vec()
         })
         .goes_by_address(&[
-            0x00a2_9680,
             0x00c8_5750,
             0x00c9_17a0,
             0x00c9_17f0,

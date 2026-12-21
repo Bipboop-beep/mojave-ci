@@ -683,6 +683,7 @@ fn battle_media_picker_keeps_vanilla_selection_and_honors_the_entry_seam() {
             }
             vec![this]
         })
+        .goes_by_address(&[0x00aa_5230])
         .run()
         .assert_same();
 }
@@ -1127,6 +1128,7 @@ fn full_mask_reuses_cache_or_fills_every_pixel_channel_before_creating_the_prope
             });
             vec![]
         })
+        .goes_by_address(&[0x00aa_5230])
         .run()
         .assert_same();
 }

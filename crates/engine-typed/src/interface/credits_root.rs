@@ -48,7 +48,7 @@ fn alternate(e: &mut Engine) -> bool {
     let audio = e.global::<u32>(0x011c_3f3c);
     // The audio query is observable even when a key has already selected this version.
     let special =
-        audio != 0 && e.call(0x0052_6ac0, &args![audio]).f64() == e.global::<f64>(0x0101_1590);
+        audio != 0 && engine_core::typed_call!(crate::multibound::FAMILY, 0x0052_6ac0, crate::multibound::bsmultiboundcapsule::fn_00526ac0(e, crate::word_as(audio)); registers audio).f64() == e.global::<f64>(0x0101_1590);
     requested || special
 }
 

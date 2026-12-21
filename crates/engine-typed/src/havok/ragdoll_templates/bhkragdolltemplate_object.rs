@@ -9,13 +9,7 @@ const VTABLE_RAGDOLL_CINFO: u32 = 0x010c_8ce4;
 
 const EXTRA_DATA_REGISTER_STREAMABLES: u32 = 0x00a7_b290;
 
-const STREAM_SAVE_FIXED_STRING: u32 = 0x00a6_41f0;
-
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-
-const STREAM_GET_LINK_OBJECT: u32 = 0x00a6_3430;
-
-const STREAM_LOAD_FIXED_STRING: u32 = 0x00a6_4df0;
 
 const VTABLE_HINGE_CINFO: u32 = 0x0108_ff98;
 
@@ -173,7 +167,11 @@ pub fn bhk_ragdoll_template_data_save_binary(e: &mut Engine, this: Ptr, stream: 
         crate::scene::helpers::nothing(e, crate::word_as(this), crate::word_as(stream))
     );
     let count = e.mem.u32(me + 0x14);
-    e.call(STREAM_SAVE_FIXED_STRING, &args![stream, me + 8]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_41f0,
+        crate::nimain::stream::save_fixed_string(e, stream.cast(), Ptr::new(me + 8))
+    );
     for offset in [0x2cu32, 0x30, 0x34, 0x38, 0x3c] {
         transfer(e, stream.addr(), 0x250, 0xc, me + offset, 4);
     }
@@ -208,7 +206,11 @@ pub fn bhk_ragdoll_template_link_object(e: &mut Engine, this: Ptr, stream: Ptr) 
     let mut index = 0;
     loop {
         let slot = e.mem.u32(me + 0x10).wrapping_add(4 * index);
-        let new = e.call(STREAM_GET_LINK_OBJECT, &args![stream]).u32();
+        let new = engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_3430,
+            crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+        );
         let old = e.mem.u32(slot);
         if old != new {
             if old != 0 {
@@ -247,7 +249,11 @@ pub fn bhk_ragdoll_template_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) 
 pub fn bhk_ragdoll_template_data_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     let me = this.addr();
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d610, crate::nimain::object::load_binary(e, crate::word_as(this), crate::word_as(stream)); words this, stream);
-    e.call(STREAM_LOAD_FIXED_STRING, &args![stream, me + 8]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4df0,
+        crate::nimain::stream::load_fixed_string(e, stream.cast(), Ptr::new(me + 8))
+    );
     for offset in [0x2cu32, 0x30, 0x34, 0x38, 0x3c] {
         transfer(e, stream.addr(), 0x24c, 8, me + offset, 4);
     }

@@ -611,7 +611,6 @@ pub fn controller_destruct(e: &mut Engine, this: Ptr) {
 /// The media set's six tracks.
 const TRACKS: [u32; 6] = [0x48, 0x58, 0x68, 0x78, 0x88, 0x98];
 const AUDIO_HANDLE_BY_ID: u32 = 0x00ad_73b0;
-const SOUND_PLAY: u32 = 0x00ad_8830;
 
 // Typed from 005963d0
 /// `MediaLocationController`'s record reader (`RET 4`: the `TESFile`): `LoadForm`, `00484ab0(0)`
@@ -1234,7 +1233,11 @@ fn play_form_sound(e: &mut Engine, form: u32) {
         let sound = e
             .call(AUDIO_HANDLE_BY_ID, &args![audio, handle, id, 0x901u32])
             .u32();
-        e.call(SOUND_PLAY, &args![sound, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(sound), crate::word_as(0u32))
+        );
         typed_call!(
             crate::dispatch::FAMILY,
             0x0048_3710,

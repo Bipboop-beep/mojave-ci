@@ -22,13 +22,6 @@ const RTTI: u32 = 0x0120_05b8;
 const CLOUD_LAYER_COUNTER: u32 = 0x0120_05b4;
 /// The `NiColorA` the constructor copies into `VertexColor` (`011a9be0`).
 const DEFAULT_VERTEX_COLOR: u32 = 0x011a_9be0;
-/// `BSShaderProperty`'s constructor (`00ba8e50`), destructor body (`00baa0e0`), `LoadBinary`
-/// (`00ba92c0`), member copy (`00ba8b10`), `SaveBinary` (`00ba9380`) and `GetViewerStrings`
-/// (`00ba9890`).
-/// The stream's string read (`00a64ce0`) and write (`00a64160`), and the `BSStringT` set
-/// (`004037f0`).
-const STREAM_READ_STRING: u32 = 0x00a6_4ce0;
-const STREAM_SAVE_STRING: u32 = 0x00a6_4160;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_FREE: u32 = 0x00aa_4060;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
@@ -167,7 +160,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: u32) {
         e.mem.set_u32(count, 4);
         stream_read_word(e, stream, base + SkyShaderProperty::clamp_mode.off, count);
         e.mem.set_u32(slot, 0);
-        e.call(STREAM_READ_STRING, &args![stream, slot]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_4ce0,
+            crate::nimain::stream::load_c_string(e, Ptr::new(stream), Ptr::new(slot))
+        );
         let text = word(e, slot);
         engine_core::typed_call!(
             crate::magic::FAMILY,
@@ -371,7 +368,11 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: u32) {
     );
     stream_write(e, stream, base + SkyShaderProperty::clamp_mode.off, 4);
     let name = word(e, base + SkyShaderProperty::texture_name.off);
-    e.call(STREAM_SAVE_STRING, &args![stream, name]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4160,
+        crate::nimain::stream::save_c_string(e, Ptr::new(stream), name)
+    );
     stream_write(e, stream, base + SkyShaderProperty::so_type.off, 4);
 }
 

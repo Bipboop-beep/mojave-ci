@@ -147,6 +147,7 @@ fn start_line() {
                 },
             ]
         })
+        .goes_by_address(&[0x00aa_5230])
         .run()
         .assert_same();
 }

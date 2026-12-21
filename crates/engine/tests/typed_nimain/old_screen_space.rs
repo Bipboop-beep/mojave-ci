@@ -43,8 +43,6 @@ const SEQ_ARRAY_SET_SIZE: u32 = 0x00a4_7770;
 const CELL_LINK: u32 = 0x00a5_a310;
 const FRUSTUM_IS_EQUAL: u32 = 0x00a5_b790;
 const EXTRA_COPY: u32 = 0x00a6_2660;
-const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
-const STREAM_GET_COUNT: u32 = 0x00a6_3460;
 const GEOM_DATA_LOAD_BINARY: u32 = 0x00a6_7ea0;
 const GEOM_DATA_SAVE_BINARY: u32 = 0x00a6_8520;
 const CAMERA_DESTRUCT: u32 = 0x00a6_fae0;
@@ -1201,15 +1199,8 @@ fn screen_polygon_suite() {
             vec![0, p_high, existing_same, p_replace, p_insert]
         };
         let count = links.len() as u32;
-        e.register_double(STREAM_GET_COUNT, move |_, _| count.into_ret());
-        let idx = Rc::new(Cell::new(0usize));
-        let idx_c = idx.clone();
-        e.register_double(STREAM_GET_OBJECT, move |_, _| {
-            let i = idx_c.get();
-            idx_c.set(i + 1);
-            links.get(i).copied().unwrap_or(0).into_ret()
-        });
         let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+        super::math_world::stream_links(e, stream, &[], count, &links, 0);
         vec![poly, stream]
     })
     .run()
@@ -1637,8 +1628,6 @@ fn screen_space_camera_suite() {
     .inputs(&[Input::Flag])
     .setup(move |e, c| {
         setup_world(e);
-        e.register(STREAM_GET_COUNT, |_, _| 0u32.into_ret());
-        e.register(STREAM_GET_OBJECT, |_, _| 0u32.into_ret());
         let cam = make_cam_with_arrays(e, c.word(0) == 1);
         let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
         vec![cam, stream]

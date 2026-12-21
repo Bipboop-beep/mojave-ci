@@ -23,9 +23,6 @@ const TARGET_FLAGS: u32 = 0x30;
 /// `NiStream::m_uiNifFileVersion` and first version storing an interpolator directly.
 const STREAM_VERSION: u32 = 0xd8;
 const VERSION_WITH_INTERPOLATOR: u32 = 0x0a01_0068;
-/// Non-native base link and stream link helpers.
-const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
-const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 /// `NiInterpolator::Collapse` virtual slot.
 const SLOT_INTERPOLATOR_COLLAPSE: u32 = 0xbc;
 
@@ -48,7 +45,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         super::forwarding::ni_float_interp_controller_load_binary(e, this, stream)
     );
     if e.mem.u32(stream.addr().wrapping_add(STREAM_VERSION)) < VERSION_WITH_INTERPOLATOR {
-        e.call(STREAM_READ_LINK_ID, &args![stream]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_45b0,
+            crate::nimain::stream::read_link_id(e, stream.cast())
+        );
     }
 }
 
@@ -68,7 +69,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     if e.mem.u32(stream.addr().wrapping_add(STREAM_VERSION)) >= VERSION_WITH_INTERPOLATOR {
         return;
     }
-    let data = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let data = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    );
     let block = typed_call!(
         crate::crt::FAMILY,
         0x00aa_13e0,

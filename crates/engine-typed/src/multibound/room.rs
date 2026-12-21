@@ -42,7 +42,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 
 /// Members' callees.
 const OCCLUDER_LIST_REMOVE_ALL: u32 = 0x004e_d900;
-const COMPOUND_FRUSTUM_PRETHREAD: u32 = 0x00c4_9850;
 const OCCLUDER_NODE_ALLOCATE: u32 = 0x0043_a010;
 const OCCLUDER_NODE_INSERT: u32 = 0x0055_9a70;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
@@ -190,11 +189,25 @@ pub fn on_visible(e: &mut Engine, this: Ptr, culler: Ptr) {
     }
     if !culler_passes_all(e, process) {
         if frustum != 0 {
-            e.call(COMPOUND_FRUSTUM_PRETHREAD, &args![frustum]);
+            engine_core::typed_call!(
+                crate::culling::FAMILY,
+                0x00c4_9850,
+                crate::culling::bscompoundfrustum::bs_compound_frustum_prethread_op_list(
+                    e,
+                    crate::word_as(frustum)
+                )
+            );
         }
         e.mem.set_u32(process.wrapping_add(CULLER_FRUSTUM), frustum);
         if frustum != 0 {
-            e.call(COMPOUND_FRUSTUM_PRETHREAD, &args![frustum]);
+            engine_core::typed_call!(
+                crate::culling::FAMILY,
+                0x00c4_9850,
+                crate::culling::bscompoundfrustum::bs_compound_frustum_prethread_op_list(
+                    e,
+                    crate::word_as(frustum)
+                )
+            );
         }
     }
     let mut index = 0u32;

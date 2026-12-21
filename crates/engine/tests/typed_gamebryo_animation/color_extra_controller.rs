@@ -454,6 +454,7 @@ fn link_object_of_an_old_file_wraps_the_colour_data() {
         vec![this, stream]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00a6_3430])
     .run()
     .assert_same();
 }

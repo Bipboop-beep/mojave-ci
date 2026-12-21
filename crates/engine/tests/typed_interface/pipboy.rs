@@ -73,6 +73,7 @@ fn move_knob_uses_low_sound_byte_and_quiets_rate() {
         sound_fixture(e);
         vec![manager, c.word(0), c.word(2), c.word(2), c.word(1)]
     })
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -115,6 +116,7 @@ fn tab_changes_observe_signed_zero_unordered_targets_and_open_state() {
         sound_fixture(e);
         vec![manager, 2, c.word(1)]
     })
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }

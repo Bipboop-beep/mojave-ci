@@ -113,7 +113,7 @@ pub fn load_controller(e: &mut Engine, controller: Ptr, stream: u32) {
         particles::modifier_ctlr::link_object(e, controller, Ptr::new(stream))
     );
     if e.mem.u32(stream + 0xd8) < 0x0a01_0068 {
-        let keys = e.call(0x00a6_3430, &args![stream]).u32();
+        let keys = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_3430, crate::nimain::stream::get_object_from_link_id(e, crate::word_as(stream)); registers stream).u32();
         let curve = match allocate(e, 24) {
             0 => 0,
             p => typed_call!(

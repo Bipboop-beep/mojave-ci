@@ -27,8 +27,6 @@ const MODIFIER: u32 = 0x3c;
 const SYSTEM_MODIFIER_LIST_HEAD: u32 = 0xc8;
 const MODIFIER_OBJ_NAME: u32 = 0x08;
 
-/// Unconverted stream and clone map helpers.
-const SAVE_FIXED_STRING: u32 = 0x00a6_41f0;
 const IS_EQUAL_SLOT: u32 = 0x5c;
 
 // Typed from 00c31260
@@ -96,9 +94,14 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00a3_9010,
         crate::animation::single_interp_controller::save_binary(e, this, stream)
     );
-    e.call(
-        SAVE_FIXED_STRING,
-        &args![stream, this.addr().wrapping_add(MODIFIER_NAME)],
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_41f0,
+        crate::nimain::stream::save_fixed_string(
+            e,
+            stream.cast(),
+            Ptr::new(this.addr().wrapping_add(MODIFIER_NAME))
+        )
     );
 }
 

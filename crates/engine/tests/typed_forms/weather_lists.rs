@@ -64,6 +64,7 @@ fn choose_skips_holes_and_rechecks_chances_after_random() {
             });
             vec![list]
         })
+        .goes_by_address(&[0x0052_6ac0])
         .run()
         .assert_same();
 }

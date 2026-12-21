@@ -797,7 +797,16 @@ pub fn script_set_global_time_multiplier(e: &mut Engine, a: ScriptArgs) -> bool 
         return false;
     };
     let multiplier = f32::from_bits(multiplier);
-    e.call(0x00aa_4db0, &args![TIMER, multiplier, 1u32]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_4db0,
+        crate::bs_core::bstimer::bs_timer_set_global_time_multiplier(
+            e,
+            crate::word_as(TIMER),
+            crate::word_as(multiplier),
+            crate::word_as(1u32)
+        )
+    );
     let audio_manager = typed_call!(
         crate::audio::FAMILY,
         0x00ad_9060,
@@ -1061,9 +1070,20 @@ pub fn script_set_rumble(e: &mut Engine, a: ScriptArgs) -> bool {
             crate::crt::math::ftol2_sse(e, milliseconds)
         ))
         .u32();
-        e.call(
+        engine_core::typed_call!(
+            crate::bs_core::FAMILY,
             0x00a2_55b0,
-            &args![controls, left, right, duration, 0u32, 0u32, 0u32, 1u32],
+            crate::bs_core::xcontrols::controls_rumble(
+                e,
+                crate::word_as(controls),
+                crate::word_as(left),
+                crate::word_as(right),
+                crate::word_as(duration),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(1u32)
+            )
         );
     }
     true

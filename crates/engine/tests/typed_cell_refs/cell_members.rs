@@ -1385,6 +1385,7 @@ mod cell_lighting {
     fn fog_near() {
         Diff::new(entry!(0x0054_4ab0, lighting::fog_near(u32) -> f32))
             .lighting_case(false)
+            .goes_by_address(&[0x0052_6ac0])
             .run()
             .assert_same();
     }

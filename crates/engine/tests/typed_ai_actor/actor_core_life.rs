@@ -869,6 +869,7 @@ fn actor_core_destruction() {
         .goes_by_address(&[0x0058_db10, 0x0082_2a80, 0x006e_bd10])
         .goes_by_address(&[0x004c_8c10])
         .goes_by_address(&[0x0057_6760])
+        .goes_by_address(&[0x00ad_8ce0, 0x00ad_8d10])
         .run()
         .assert_same();
 }

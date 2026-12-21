@@ -117,9 +117,20 @@ pub fn shake(e: &mut Engine, mut strength: f32, source: u32) {
         let duration = u32::from_le_bytes([a, b, c, d]);
         let right = motor(e);
         let left = motor(e);
-        e.call(
+        engine_core::typed_call!(
+            crate::bs_core::FAMILY,
             0x00a2_55b0,
-            &args![controls, left, right, duration, 0u32, 0u32, 0u32, 0u32],
+            crate::bs_core::xcontrols::controls_rumble(
+                e,
+                crate::word_as(controls),
+                crate::word_as(left),
+                crate::word_as(right),
+                crate::word_as(duration),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
         );
     });
 }

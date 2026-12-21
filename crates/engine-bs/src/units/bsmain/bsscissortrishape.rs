@@ -156,9 +156,9 @@ pub fn bs_scissor_tri_shape_create_clone(e: &mut Engine, this: Shape, clone_proc
     let clone = if block == 0 {
         Ptr::NULL
     } else {
-        fn_00c5ceb0(e, Ptr::new(block))
+        e.call(0x00c5_ceb0, &args![Ptr::<()>::new(block)]).ptr()
     };
-    fn_00c5d0a0(e, this, clone, clone_process);
+    e.call(0x00c5_d0a0, &args![this, clone, clone_process]);
     clone
 }
 
@@ -198,16 +198,16 @@ fn renderer_device(e: &Engine, renderer: Ptr) -> u32 {
 /// 0xAE set to 1 (slot 0xE4) and the rectangle's address (slot 0x12C); after
 /// the drawing, state 0xAE goes back to 0.
 pub fn bs_scissor_tri_shape_render_immediate(e: &mut Engine, this: Shape, renderer: Ptr) {
-    let left = e.get(this, BSScissorTriShape::kRect_left);
-    let top = e.get(this, BSScissorTriShape::kRect_top);
-    let right = e.get(this, BSScissorTriShape::kRect_right);
-    let bottom = e.get(this, BSScissorTriShape::kRect_bottom);
-    let any_set = bottom != 0 || top != 0 || left != 0 || right != 0;
+    let left = || e.get(this, BSScissorTriShape::kRect_left);
+    let top = || e.get(this, BSScissorTriShape::kRect_top);
+    let right = || e.get(this, BSScissorTriShape::kRect_right);
+    let bottom = || e.get(this, BSScissorTriShape::kRect_bottom);
+    let any_set = bottom() != 0 || top() != 0 || left() != 0 || right() != 0;
     let enable = any_set
-        && ((left < 0 && right < 0)
-            || (left > 1 && right > 1)
-            || (top < 0 && bottom < 0)
-            || (top > 1 && bottom > 1));
+        && ((left() < 0 && right() < 0)
+            || (left() > 1 && right() > 1)
+            || (top() < 0 && bottom() < 0)
+            || (top() > 1 && bottom() > 1));
     if enable {
         let device = renderer_device(e, renderer);
         e.vcall(
@@ -242,7 +242,7 @@ pub fn bs_scissor_tri_shape_scalar_deleting_destructor(
     this: Shape,
     flags: u32,
 ) -> Shape {
-    fn_00c5cfb0(e, this);
+    e.call(0x00c5_cfb0, &args![this]);
     if flags & 1 != 0 {
         e.call(FREE_SIZED, &args![this, BS_SCISSOR_TRI_SHAPE_SIZE]);
     }

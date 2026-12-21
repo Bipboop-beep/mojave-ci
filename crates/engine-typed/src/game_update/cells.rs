@@ -38,10 +38,7 @@ const REFERENCE_DISTANCE: u32 = 0x0057_23b0;
 const PLAYER: u32 = 0x011d_ea3c;
 const SOUND_CHANCE_DIVISOR: u32 = 0x0101_79e0;
 const AUDIO_GET: u32 = 0x0045_3a70;
-const SOUND_HANDLE_FOLLOW: u32 = 0x00ad_8f20;
 const SOUND_HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
-const SOUND_HANDLE_SET_PRIORITY: u32 = 0x00ad_9030;
-const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 const SOUND_HANDLE_SIZE: u32 = 12;
 const SOUND_FLAGS: u32 = 0x2102;
 const SOUND_PRIORITY: u32 = 0xc0;
@@ -305,7 +302,15 @@ fn reference_sound(e: &mut Engine, reference: u32) {
         );
         if ref_3d(e, reference) != 0 {
             let follow = ref_3d(e, reference);
-            e.call(SOUND_HANDLE_FOLLOW, &args![handle, follow]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8f20,
+                crate::bs_audio::handle::set_object_to_follow(
+                    e,
+                    crate::word_as(handle),
+                    crate::word_as(follow)
+                )
+            );
         }
         let position = e.vcall(reference, SLOT_POSITION, &args![]).u32();
         // Each word goes through the x87 (`FLD` / `FSTP`) onto the stack: a signalling NaN
@@ -316,8 +321,20 @@ fn reference_sound(e: &mut Engine, reference: u32) {
             x87_quiet(e.mem.f32(position + 8)),
         );
         e.call(SOUND_HANDLE_SET_POSITION, &args![handle, x, y, z]);
-        e.call(SOUND_HANDLE_SET_PRIORITY, &args![handle, SOUND_PRIORITY]);
-        e.call(SOUND_HANDLE_PLAY, &args![handle, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_9030,
+            crate::bs_audio::handle::set_priority(
+                e,
+                crate::word_as(handle),
+                crate::word_as(SOUND_PRIORITY)
+            )
+        );
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(0u32))
+        );
         typed_call!(
             dispatch::FAMILY,
             0x0048_3710,

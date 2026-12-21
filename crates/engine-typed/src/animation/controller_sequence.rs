@@ -232,16 +232,6 @@ const OBJECT_STREAM_HOOK: u32 = 0x00a8_9af0;
 /// pointer (`this` = the slot, `(object)`) and `00c663d0` from a reference (`this` = the slot,
 /// `(&source slot)`).
 const POINTER_ASSIGN_FROM_REFERENCE: u32 = 0x00c6_63d0;
-/// `NiStream` (`this` = the stream): `ResolveLinkID` (reads a link id and answers its object),
-/// `GetObjectFromLinkID` (answers the object of the next link id), `ReadLinkID` (reads a link id
-/// into the list), `SaveFixedString` (`(&handle)`), `LoadFixedString` (`(&handle)`) and
-/// `LoadCStringAsFixedString` (`(&handle)`).
-const STREAM_RESOLVE_LINK_ID: u32 = 0x00a6_4620;
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
-const STREAM_SAVE_FIXED_STRING: u32 = 0x00a6_41f0;
-const STREAM_LOAD_FIXED_STRING: u32 = 0x00a6_4df0;
-const STREAM_LOAD_C_STRING: u32 = 0x00a6_4ea0;
 /// `NiGetViewerString` (`cdecl`): `(text)`, `_ov8` `(name, int)`, `_ov9` `(name, float)`,
 /// `_ov11` `(name, text)`; and `NiTimeController::GetViewerString_ov2` (`cdecl`, `(name, cycle
 /// type)`).
@@ -2089,13 +2079,21 @@ pub fn ni_controller_sequence_link_object(
 ) {
     e.call(OBJECT_STREAM_HOOK, &args![this, stream]);
     if e.mem.u32(stream.addr().wrapping_add(STREAM_NIF_VERSION)) < 0x0a01_0068 {
-        let keys = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+        let keys = typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_3430,
+            crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+        );
         assign_pointer(e, this.addr().wrapping_add(0x20), keys);
         let mut index = 0u32;
         if e.get(this, NiControllerSequence::m_uiArraySize) != 0 {
             let mut offset = 0u32;
             loop {
-                let controller = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+                let controller = typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00a6_3430,
+                    crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+                );
                 let items = e.get(this, NiControllerSequence::m_pkInterpArray).addr();
                 assign_pointer(e, items.wrapping_add(offset).wrapping_add(4), controller);
                 offset = offset.wrapping_add(INTERP_ITEM_SIZE);
@@ -2107,13 +2105,25 @@ pub fn ni_controller_sequence_link_object(
         }
         return;
     }
-    let keys = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let keys = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    );
     assign_pointer(e, this.addr().wrapping_add(0x20), keys);
-    let owner = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let owner = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    );
     e.set(this, NiControllerSequence::m_pkOwner, Ptr::new(owner));
     let version = e.mem.u32(stream.addr().wrapping_add(STREAM_BS_HEADER));
     if version > 0x15 && version < 0x1d {
-        e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_3430,
+            crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+        );
         e.set(this, NiControllerSequence::spAnimNotesA, Ptr::NULL);
         e.set(this, NiControllerSequence::usNumNotes, 0);
     }
@@ -2122,7 +2132,11 @@ pub fn ni_controller_sequence_link_object(
     {
         let mut note = 0u16;
         loop {
-            let object = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+            let object = typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_3430,
+                crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+            );
             let notes = e.get(this, NiControllerSequence::spAnimNotesA).addr();
             assign_pointer(e, notes.wrapping_add(u32::from(note) * 4), object);
             note = note.wrapping_add(1);
@@ -2949,12 +2963,24 @@ pub fn fn_00a33570(
 /// are read and dropped. For a nonzero BS stream version the priority (`+0xd`) is read as one
 /// byte.
 pub fn fn_00a33950(e: &mut Engine, this: Ptr<InterpArrayItem>, stream: Ptr) {
-    let interpolator = e.call(STREAM_RESOLVE_LINK_ID, &args![stream]).u32();
+    let interpolator = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4620,
+        crate::nimain::stream::resolve_link_id(e, stream.cast())
+    );
     assign_pointer(e, this.addr(), interpolator);
-    let controller = e.call(STREAM_RESOLVE_LINK_ID, &args![stream]).u32();
+    let controller = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4620,
+        crate::nimain::stream::resolve_link_id(e, stream.cast())
+    );
     assign_pointer(e, this.addr().wrapping_add(4), controller);
     if e.mem.u32(stream.addr().wrapping_add(STREAM_NIF_VERSION)) < 0x0a01_006f {
-        e.call(STREAM_RESOLVE_LINK_ID, &args![stream]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_4620,
+            crate::nimain::stream::resolve_link_id(e, stream.cast())
+        );
         let input = input_of(e, stream.addr());
         e.with_stack(4, |e, scratch| read_stream(e, input, scratch.addr(), 2));
     }
@@ -2981,15 +3007,24 @@ pub fn ni_controller_sequence_id_tag_load_binary(
     let version = e.mem.u32(stream.addr().wrapping_add(STREAM_NIF_VERSION));
     if version < 0x0a01_0071 {
         for word in 0..5u32 {
-            e.call(
-                STREAM_LOAD_C_STRING,
-                &args![stream, this.addr().wrapping_add(4 * word)],
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_4ea0,
+                crate::nimain::stream::load_c_string_as_fixed_string(
+                    e,
+                    stream.cast(),
+                    Ptr::new(this.addr().wrapping_add(4 * word))
+                )
             );
         }
         return;
     }
     if version < 0x1401_0001 {
-        let object = e.call(STREAM_RESOLVE_LINK_ID, &args![stream]).u32();
+        let object = typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_4620,
+            crate::nimain::stream::resolve_link_id(e, stream.cast())
+        );
         e.mem.set_u32(interpolator.addr(), object);
         e.with_stack(0x14, |e, values| {
             for word in 0..5u32 {
@@ -3004,9 +3039,14 @@ pub fn ni_controller_sequence_id_tag_load_binary(
         return;
     }
     for word in 0..5u32 {
-        e.call(
-            STREAM_LOAD_FIXED_STRING,
-            &args![stream, this.addr().wrapping_add(4 * word)],
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_4df0,
+            crate::nimain::stream::load_fixed_string(
+                e,
+                stream.cast(),
+                Ptr::new(this.addr().wrapping_add(4 * word))
+            )
         );
     }
 }
@@ -3027,9 +3067,10 @@ pub fn ni_controller_sequence_save_binary(
 ) {
     let base = this.addr();
     e.call(OBJECT_STREAM_HOOK, &args![this, stream]);
-    e.call(
-        STREAM_SAVE_FIXED_STRING,
-        &args![stream, base.wrapping_add(8)],
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_41f0,
+        crate::nimain::stream::save_fixed_string(e, stream.cast(), Ptr::new(base.wrapping_add(8)))
     );
     let output = output_of(e, stream.addr());
     write_stream(e, output, base.wrapping_add(0xc), 4);
@@ -3049,9 +3090,14 @@ pub fn ni_controller_sequence_save_binary(
             write_stream(e, output, item.wrapping_add(0xd), 1);
             let tag = e.mem.u32(base.wrapping_add(0x18)).wrapping_add(tag_offset);
             for word in 0..5u32 {
-                e.call(
-                    STREAM_SAVE_FIXED_STRING,
-                    &args![stream, tag.wrapping_add(4 * word)],
+                typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00a6_41f0,
+                    crate::nimain::stream::save_fixed_string(
+                        e,
+                        stream.cast(),
+                        Ptr::new(tag.wrapping_add(4 * word))
+                    )
                 );
             }
             item_offset = item_offset.wrapping_add(INTERP_ITEM_SIZE);
@@ -3072,9 +3118,14 @@ pub fn ni_controller_sequence_save_binary(
     }
     let owner = e.mem.u32(base.wrapping_add(0x40));
     e.vcall(stream.addr(), SLOT_SAVE_LINK_ID, &args![owner]);
-    e.call(
-        STREAM_SAVE_FIXED_STRING,
-        &args![stream, base.wrapping_add(0x5c)],
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_41f0,
+        crate::nimain::stream::save_fixed_string(
+            e,
+            stream.cast(),
+            Ptr::new(base.wrapping_add(0x5c))
+        )
     );
     let output = output_of(e, stream.addr());
     write_stream(e, output, base.wrapping_add(0x70), 2);
@@ -3115,12 +3166,29 @@ pub fn ni_controller_sequence_load_binary(
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d610, crate::nimain::object::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     let version = e.mem.u32(stream.addr().wrapping_add(STREAM_NIF_VERSION));
     if version < 0x0a01_0068 {
-        e.call(STREAM_LOAD_C_STRING, &args![stream, base.wrapping_add(8)]);
-        e.call(
-            STREAM_LOAD_C_STRING,
-            &args![stream, base.wrapping_add(0x5c)],
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_4ea0,
+            crate::nimain::stream::load_c_string_as_fixed_string(
+                e,
+                stream.cast(),
+                Ptr::new(base.wrapping_add(8))
+            )
         );
-        e.call(STREAM_READ_LINK_ID, &args![stream]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_4ea0,
+            crate::nimain::stream::load_c_string_as_fixed_string(
+                e,
+                stream.cast(),
+                Ptr::new(base.wrapping_add(0x5c))
+            )
+        );
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_45b0,
+            crate::nimain::stream::read_link_id(e, stream.cast())
+        );
         let input = input_of(e, stream.addr());
         read_stream(e, input, base.wrapping_add(0xc), 4);
         let size = e.mem.u32(base.wrapping_add(0xc));
@@ -3135,14 +3203,22 @@ pub fn ni_controller_sequence_load_binary(
             e.with_stack(4, |e, local| loop {
                 let empty = e.global::<u32>(EMPTY_FIXED_STRING);
                 e.mem.set_u32(local.addr(), empty);
-                e.call(STREAM_LOAD_C_STRING, &args![stream, local]);
+                typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00a6_4ea0,
+                    crate::nimain::stream::load_c_string_as_fixed_string(e, stream.cast(), local)
+                );
                 let tag = e
                     .mem
                     .u32(base.wrapping_add(0x18))
                     .wrapping_add(index.wrapping_mul(ID_TAG_SIZE));
                 let handle = e.mem.u32(local.addr());
                 assign_fixed_string(e, tag, handle);
-                e.call(STREAM_READ_LINK_ID, &args![stream]);
+                typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00a6_45b0,
+                    crate::nimain::stream::read_link_id(e, stream.cast())
+                );
                 let handle = e.mem.u32(local.addr());
                 fixed_string_release(e, handle);
                 index = index.wrapping_add(1);
@@ -3154,11 +3230,24 @@ pub fn ni_controller_sequence_load_binary(
         return;
     }
     if version < 0x1401_0001 {
-        e.call(STREAM_LOAD_C_STRING, &args![stream, base.wrapping_add(8)]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_4ea0,
+            crate::nimain::stream::load_c_string_as_fixed_string(
+                e,
+                stream.cast(),
+                Ptr::new(base.wrapping_add(8))
+            )
+        );
     } else {
-        e.call(
-            STREAM_LOAD_FIXED_STRING,
-            &args![stream, base.wrapping_add(8)],
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_4df0,
+            crate::nimain::stream::load_fixed_string(
+                e,
+                stream.cast(),
+                Ptr::new(base.wrapping_add(8))
+            )
         );
     }
     let input = input_of(e, stream.addr());
@@ -3196,7 +3285,11 @@ pub fn ni_controller_sequence_load_binary(
         }
         let input = input_of(e, stream.addr());
         read_stream(e, input, base.wrapping_add(0x1c), 4);
-        e.call(STREAM_READ_LINK_ID, &args![stream]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_45b0,
+            crate::nimain::stream::read_link_id(e, stream.cast())
+        );
         let input = input_of(e, stream.addr());
         read_stream(e, input, word, 4);
         let cycle_type = e.mem.u32(word);
@@ -3216,21 +3309,39 @@ pub fn ni_controller_sequence_load_binary(
             read_stream(e, input, word, 1);
         }
     });
-    e.call(STREAM_READ_LINK_ID, &args![stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_45b0,
+        crate::nimain::stream::read_link_id(e, stream.cast())
+    );
     if e.mem.u32(stream.addr().wrapping_add(STREAM_NIF_VERSION)) < 0x1401_0001 {
-        e.call(
-            STREAM_LOAD_C_STRING,
-            &args![stream, base.wrapping_add(0x5c)],
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_4ea0,
+            crate::nimain::stream::load_c_string_as_fixed_string(
+                e,
+                stream.cast(),
+                Ptr::new(base.wrapping_add(0x5c))
+            )
         );
     } else {
-        e.call(
-            STREAM_LOAD_FIXED_STRING,
-            &args![stream, base.wrapping_add(0x5c)],
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_4df0,
+            crate::nimain::stream::load_fixed_string(
+                e,
+                stream.cast(),
+                Ptr::new(base.wrapping_add(0x5c))
+            )
         );
     }
     let version = e.mem.u32(stream.addr().wrapping_add(STREAM_NIF_VERSION));
     if (0x0a01_0071..0x1401_0001).contains(&version) {
-        let palette = e.call(STREAM_RESOLVE_LINK_ID, &args![stream]).u32();
+        let palette = typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_4620,
+            crate::nimain::stream::resolve_link_id(e, stream.cast())
+        );
         assign_pointer(e, base.wrapping_add(0x64), palette);
     } else {
         let palette = e.mem.u32(base.wrapping_add(0x64));
@@ -3241,7 +3352,11 @@ pub fn ni_controller_sequence_load_binary(
     }
     let stream_version = e.mem.u32(stream.addr().wrapping_add(STREAM_BS_HEADER));
     if stream_version > 0x15 && stream_version < 0x1d {
-        e.call(STREAM_READ_LINK_ID, &args![stream]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_45b0,
+            crate::nimain::stream::read_link_id(e, stream.cast())
+        );
     }
     if e.mem.u32(stream.addr().wrapping_add(STREAM_BS_HEADER)) > 0x1c {
         let input = input_of(e, stream.addr());
@@ -3254,7 +3369,11 @@ pub fn ni_controller_sequence_load_binary(
         let mut note = 0u16;
         if e.mem.u16(base.wrapping_add(0x70)) != 0 {
             loop {
-                e.call(STREAM_READ_LINK_ID, &args![stream]);
+                typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00a6_45b0,
+                    crate::nimain::stream::read_link_id(e, stream.cast())
+                );
                 note = note.wrapping_add(1);
                 if note >= e.mem.u16(base.wrapping_add(0x70)) {
                     break;

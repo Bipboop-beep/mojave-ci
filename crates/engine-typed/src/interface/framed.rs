@@ -846,9 +846,17 @@ pub fn computers_menu_destruct(e: &mut Engine, this: Ptr) {
     );
     for i in 0..COUNT {
         let handle = this.wrapping_add(i * STRIDE).wrapping_add(STEP_2);
-        e.call(0x00ad_88f0, &args![handle]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_88f0,
+            crate::bs_audio::handle::stop(e, crate::word_as(handle))
+        );
         let handle = this.wrapping_add(i * STRIDE).wrapping_add(STEP_2);
-        e.call(0x00ad_8d10, &args![handle]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8d10,
+            crate::bs_audio::handle::release(e, crate::word_as(handle))
+        );
     }
     let colors = engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -1301,13 +1309,21 @@ pub fn dialog_menu_set_pause(e: &mut Engine, this: Ptr, pause: u8) {
     const VALUE: u32 = 2;
     let speech = this.addr() + FIELD_74;
     if (e.mem.u8(this.byte_add(B_PAUSED).addr()) != 0) && (pause == 0) {
-        e.call(0x00ad_8830, &args![speech, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(speech), crate::word_as(0u32))
+        );
         e.mem.set_u8(this.byte_add(B_PAUSED).addr(), 0);
         let state = e.mem.u32(this.byte_add(E_PAUSED_STATE).addr());
         e.mem.set_u32(this.byte_add(E_DIALOG_STATE).addr(), state);
     } else {
         if (e.mem.u8(this.byte_add(B_PAUSED).addr()) == 0) && (pause != 0) {
-            e.call(0x00ad_88b0, &args![speech]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_88b0,
+                crate::bs_audio::handle::pause(e, crate::word_as(speech))
+            );
             e.mem.set_u8(this.byte_add(B_PAUSED).addr(), 1);
             let state = e.mem.u32(this.byte_add(E_DIALOG_STATE).addr());
             e.mem.set_u32(this.byte_add(E_PAUSED_STATE).addr(), state);
@@ -1719,7 +1735,11 @@ pub fn level_up_menu_do_idle(e: &mut Engine, this: Ptr) {
                 &args![audio, handle, SUCCESS_SOUND_TEXT, ARGUMENT],
             )
             .u32();
-        e.call(0x00ad_8830, &args![found, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(found), crate::word_as(0u32))
+        );
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0048_3710,
@@ -2851,7 +2871,13 @@ pub fn start_menu_prep_save_load(e: &mut Engine, this: Ptr) {
     const TRAIT_0FAF: u32 = 0xfaf;
     const FLAG_LOADING_SAVEGAMES: u32 = 0x0010_0000;
     let list = this.byte_add(LIST_SAVE_LOAD);
-    if e.call(0x007d_6e70, &args![list]).bool() {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x007d_6e70,
+        crate::bs_core::xgamerprofile::xgamer_profile_instance(e, crate::word_as(list))
+    ))
+    .bool()
+    {
         let item = engine_core::typed_call!(
             crate::interface::FAMILY,
             0x007d_7da0,
@@ -3520,8 +3546,16 @@ pub fn fo_pipboy_manager_on_menu_open(e: &mut Engine, this: Ptr) {
     e.mem.set_u8(PIPBOY_OPEN, 1u8);
     engine_core::typed_call!(crate::interface::FAMILY, 0x0070_2c80, crate::interface::interface_cpp::interface_isolate_menu_elements(e, 1u8, 1u8); words 1u32, 1u32);
     let hum = this.addr() + HUM_SOUND;
-    e.call(0x00ad_88f0, &args![hum]);
-    e.call(0x00ad_8d10, &args![hum]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_88f0,
+        crate::bs_audio::handle::stop(e, crate::word_as(hum))
+    );
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8d10,
+        crate::bs_audio::handle::release(e, crate::word_as(hum))
+    );
     e.with_stack(SOUND_HANDLE_SIZE, |e, temporary| {
         let audio = engine_core::typed_call!(
             crate::game_update::FAMILY,
@@ -3546,7 +3580,11 @@ pub fn fo_pipboy_manager_on_menu_open(e: &mut Engine, this: Ptr) {
             crate::dispatch::refs::nothing_1(e, crate::word_as(temporary))
         );
     });
-    e.call(0x00ad_8830, &args![hum, 0u32]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8830,
+        crate::bs_audio::handle::play(e, crate::word_as(hum), crate::word_as(0u32))
+    );
     let last = engine_core::x87::x87_quiet_bits(e.mem.u32(BURST_FLOAT));
     let second = component_setting_float_bits(e, SETTING);
     let first = component_setting_float_bits(e, SETTING_2);

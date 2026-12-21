@@ -1470,7 +1470,11 @@ pub fn bgs_addon_node_sound_handle_extra_destruct(e: &mut Engine, this: Ptr) {
     const SOUND_HANDLE_EXTRA_VTABLE: u32 = 0x0102_43d4;
     const FIELD_C: u32 = 0xc;
     e.mem.set_u32(this.addr(), SOUND_HANDLE_EXTRA_VTABLE);
-    e.call(0x00ad_88f0, &args![this.addr() + FIELD_C]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_88f0,
+        crate::bs_audio::handle::stop(e, crate::word_as(this.addr() + FIELD_C))
+    );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0048_3710,

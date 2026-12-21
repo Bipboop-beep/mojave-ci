@@ -168,7 +168,7 @@ pub fn bs_psys_multi_target_emitter_ctlr_update(
         return;
     }
     // FCOMPP of the time against m_fLastTime, TEST AH,5 / JP.
-    if load(e, time) < load(e, base + 0x20) {
+    if load(e, base + 0x20) > load(e, time) {
         let unset = x87_store32(unset_time(e));
         e.set(this, C::m_fLastScaledTime, unset);
     }
@@ -179,14 +179,14 @@ pub fn bs_psys_multi_target_emitter_ctlr_update(
         return;
     }
     // FUCOMPP, TEST AH,0x44 / JP: an equal time needs flag 0x80.
-    if load(e, time) == load(e, base + 0x20) && e.get(this, C::m_uFlags) & 0x80 == 0 {
+    if load(e, base + 0x20) == load(e, time) && e.get(this, C::m_uFlags) & 0x80 == 0 {
         return;
     }
-    if load(e, base + 0x1c) == unset_time(e) {
+    if unset_time(e) == load(e, base + 0x1c) {
         let now = x87_quiet_bits(e.mem.u32(time));
         e.set(this, C::m_fStartTime, now);
     }
-    let elapsed = if load(e, base + 0x20) == unset_time(e) {
+    let elapsed = if unset_time(e) == load(e, base + 0x20) {
         x87_store32(0.0)
     } else {
         x87_store32(x87_sub(load(e, time), x87_m32(e.mem.u32(base + 0x20))))
@@ -199,8 +199,7 @@ pub fn bs_psys_multi_target_emitter_ctlr_update(
     let now = x87_quiet_bits(e.mem.u32(time));
     e.set(this, C::m_fLastTime, now);
     let span = x87_quiet_bits(e.get(this, C::m_fHiKeyTime));
-    let zero: f64 = e.global(DOUBLE_ZERO);
-    if x87_load32(span) == zero {
+    if x87_load32(span) == e.global::<f64>(DOUBLE_ZERO) {
         e.set(this, C::m_fScaledTime, x87_store32(0.0));
     } else {
         let scaled = x87_quiet_bits(e.get(this, C::m_fScaledTime));
@@ -210,14 +209,14 @@ pub fn bs_psys_multi_target_emitter_ctlr_update(
         let wrapped = x87_quiet_bits(x87_store32(wrapped));
         e.set(this, C::m_fScaledTime, wrapped);
         // FCOMP with 0.0, TEST AH,5 / JP: only a negative value moves up.
-        if load(e, base + 0x28) < zero {
+        if load(e, base + 0x28) < e.global::<f64>(DOUBLE_ZERO) {
             let up = x87_add(load(e, base + 0x28), x87_m32(span));
             e.set(this, C::m_fScaledTime, x87_store32(up));
         }
     }
-    if load(e, base + 0x48) == unset_time(e) {
+    if unset_time(e) == load(e, base + 0x48) {
         // FCOMP with 0.0, TEST AH,0x41 / JNZ.
-        if load(e, base + 0x28) > zero {
+        if load(e, base + 0x28) > e.global::<f64>(DOUBLE_ZERO) {
             e.set(this, C::m_fLastScaledTime, x87_store32(0.0));
         } else {
             let scaled = x87_quiet_bits(e.get(this, C::m_fScaledTime));
@@ -230,7 +229,7 @@ pub fn bs_psys_multi_target_emitter_ctlr_update(
     let age = x87_quiet_bits(e.mem.u32(target + 0xd4));
     let mut wrapped = false;
     // FCOMPP of m_fLastScaledTime against m_fScaledTime.
-    let delta = if load(e, base + 0x48) < load(e, base + 0x28) {
+    let delta = if load(e, base + 0x28) > load(e, base + 0x48) {
         x87_store32(x87_sub(
             load(e, base + 0x28),
             x87_m32(e.mem.u32(base + 0x48)),
@@ -253,19 +252,21 @@ pub fn bs_psys_multi_target_emitter_ctlr_update(
                 } else {
                     x87_quiet_bits(e.get(this, C::m_fScaledTime))
                 };
-                let now = x87_store32(x87_add(x87_load32(age), x87_m32(delta)));
-                let last = x87_quiet_bits(e.get(this, C::m_fLastScaledTime));
-                let span = x87_quiet_bits(e.get(this, C::m_fHiKeyTime));
                 let rate = x87_quiet_bits(e.mem.u32(rate.addr()));
-                bs_psys_multi_target_emitter_ctlr_emit_particles(
-                    e,
-                    this,
-                    f32::from_bits(x87_quiet_bits(now)),
-                    f32::from_bits(end),
-                    f32::from_bits(last),
-                    0.0,
-                    f32::from_bits(span),
-                    f32::from_bits(rate),
+                let span = x87_quiet_bits(e.get(this, C::m_fHiKeyTime));
+                let last = x87_quiet_bits(e.get(this, C::m_fLastScaledTime));
+                let now = x87_store32(x87_add(x87_load32(age), x87_m32(delta)));
+                e.call(
+                    0x00c5_c790,
+                    &args![
+                        this,
+                        f32::from_bits(x87_quiet_bits(now)),
+                        f32::from_bits(end),
+                        f32::from_bits(last),
+                        0.0f32,
+                        f32::from_bits(span),
+                        f32::from_bits(rate)
+                    ],
                 );
             }
         });
@@ -331,6 +332,7 @@ pub fn bs_psys_multi_target_emitter_ctlr_emit_particles(
         done = x87_store32(x87_sub(last_v, x87_m32(low.to_bits())));
     }
     // BSMasterParticleSystem::usActiveEmitterObjCount (+0xB8).
+    let master = e.get(this, C::pMasterParticleSystem);
     if e.mem.u16(master + 0xb8) == 0 {
         return;
     }
@@ -352,7 +354,7 @@ pub fn bs_psys_multi_target_emitter_ctlr_emit_particles(
     let mut per_emitter = (i32::from(limit) / i32::from(emitters)) as u16;
     let cap: u16 = e.global(MAX_PER_TARGET);
     if i32::from(per_emitter) > i32::from(cap) {
-        per_emitter = cap;
+        per_emitter = e.global(MAX_PER_TARGET);
     }
     if per_emitter == 0 {
         emitters = limit;
@@ -377,7 +379,7 @@ pub fn bs_psys_multi_target_emitter_ctlr_emit_particles(
     let saved_value = x87_quiet_bits(e.mem.u32(emitter + 0x50));
     while emitters > 0 {
         let master = e.get(this, C::pMasterParticleSystem);
-        let system = fn_00c5ce40(e, Ptr::new(master));
+        let system = e.call(0x00c5_ce40, &args![Ptr::<()>::new(master)]).u32();
         if system != 0 && e.mem.u32(system + 0x30) & 1 == 0 {
             e.vcall(emitter, 0xac, &args![system]);
             let value = x87_quiet_bits(e.mem.u32(system + 0x64));
@@ -404,7 +406,7 @@ pub fn bs_psys_multi_target_emitter_ctlr_emit_particles(
 pub fn fn_00c5cbb0(e: &mut Engine) -> Ptr<BSPSysMultiTargetEmitterCtlr> {
     let block = e.call(NI_NEW, &args![0x64u32]).u32();
     if block != 0 {
-        fn_00c5c400(e, Ptr::new(block))
+        e.call(0x00c5_c400, &args![Ptr::<()>::new(block)]).ptr()
     } else {
         Ptr::new(0)
     }
@@ -446,7 +448,7 @@ pub fn bs_psys_multi_target_emitter_ctlr_scalar_deleting_destructor(
     this: Ptr<BSPSysMultiTargetEmitterCtlr>,
     flags: u32,
 ) -> Ptr<BSPSysMultiTargetEmitterCtlr> {
-    fn_00c5c440(e, this);
+    e.call(0x00c5_c440, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_DELETE, &args![this, 0x64u32]);
     }
@@ -460,8 +462,8 @@ pub fn bs_psys_multi_target_emitter_ctlr_scalar_deleting_destructor(
 /// list's head (+0xAC) at the end.
 pub fn fn_00c5ce40(e: &mut Engine, master: Ptr) -> u32 {
     let iterator = master.addr() + 0xc0;
+    let item = e.mem.u32(iterator).wrapping_add(8);
     let node = e.mem.u32(iterator);
-    let item = node.wrapping_add(8);
     let next = e.mem.u32(node);
     e.mem.set_u32(iterator, next);
     let object = e.mem.u32(item);
@@ -555,9 +557,9 @@ pub fn bs_psys_multi_target_emitter_ctlr_create_clone(
     let clone = if block == 0 {
         Ptr::new(0)
     } else {
-        fn_00c5c400(e, Ptr::new(block))
+        e.call(0x00c5_c400, &args![Ptr::<()>::new(block)]).ptr()
     };
-    fn_00c5cb20(e, this, clone, cloning);
+    e.call(0x00c5_cb20, &args![this, clone, cloning]);
     clone
 }
 

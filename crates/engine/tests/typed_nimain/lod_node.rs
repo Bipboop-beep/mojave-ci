@@ -1,8 +1,8 @@
 //! Differential tests for `NiLODNode` (`00a99110`..`00a99760`).
 
 use super::math_world::{
-    all_viewer_doubles, make_rtti, make_stream, make_viewer_strings, object_world,
-    register_stream_doubles, FAKE_STREAM_REG_OBJ, ROUNDING_BY_THREAD,
+    absorb_net_reads, all_viewer_doubles, make_rtti, make_stream, make_viewer_strings,
+    object_world, register_stream_doubles, stream_links, FAKE_STREAM_REG_OBJ, ROUNDING_BY_THREAD,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -25,8 +25,6 @@ const NI_SIZED_DELETE: u32 = 0x00aa_1460;
 const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const NOTHING_STUB: u32 = 0x00a8_9af0;
 const POINTER_ASSIGN: u32 = 0x0066_b0d0;
-const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
-const STREAM_GET_COUNT: u32 = 0x00a6_3460;
 const FAKE_READ: u32 = 0x00ff_2900;
 const FAKE_WRITE: u32 = 0x00ff_2904;
 const FAKE_SAVE_LINK: u32 = 0x00ff_2908;
@@ -284,15 +282,8 @@ fn lod_node_streaming_equality_and_viewer_strings() {
             object_world(e);
             let vt = make_lod_vtable(e);
             let lod = make_lod_data(e, vt, 1);
-            e.register(STREAM_GET_COUNT, |_, _| 0u32.into_ret());
-            let idx = std::rc::Rc::new(std::cell::Cell::new(0u32));
-            let ic = idx.clone();
-            e.register_double(STREAM_GET_OBJECT, move |_, _| {
-                let n = ic.get();
-                ic.set(n + 1);
-                if n >= 2 { lod } else { 0 }.into_ret()
-            });
             let stream = make_stream(e, c.word(0), FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+            stream_links(e, stream, &[], 0, &[0, 0], lod);
             vec![e.mem.alloc(0xd4), stream]
         })
         .run()
@@ -409,35 +400,26 @@ fn lod_node_streaming_equality_and_viewer_strings() {
             let mode = c.word(0);
             let version = if mode == 0 { 0x0a00_010c } else { 0x0a00_010b };
             let stream = make_stream(e, version, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+            absorb_net_reads(e, stream);
             let vt = make_lod_vtable(e);
             let this = super::math_world::stream_object(e, 0xd4, b"NiLODNode");
             let old = make_lod_data(e, vt, 1);
             e.mem.set_u32(this + 0xcc, old);
-            let words = std::rc::Rc::new(std::cell::RefCell::new(
-                match mode {
-                    1 => vec![0u32, 0],
-                    _ => vec![
-                        0,
-                        0,
-                        0,
-                        0,
-                        2u32,
-                        0x3f80_0000,
-                        0x4120_0000,
-                        0x4120_0000,
-                        0x7f80_0001,
-                    ],
-                }
-                .into_iter(),
-            ));
-            let wc = words.clone();
+            // The four AVObject and Node link fields precede the three center coordinates.
+            let mut words = [0u32; 7].into_iter().chain([
+                if mode == 2 { 2 } else { 0 },
+                0x3f80_0000,
+                0x4120_0000,
+                0x4120_0000,
+                0x7f80_0001,
+            ]);
             e.register_double(FAKE_READ, move |e, a| {
                 if a[2] != 4 || (a[1] >= this && a[1] < this + 0xd4) {
                     for i in 0..a[2] {
                         e.mem.set_u8(a[1] + i, 0);
                     }
                 } else {
-                    let v = wc.borrow_mut().next().unwrap_or(0);
+                    let v = words.next().unwrap_or(0);
                     e.mem.set_u32(a[1], v);
                 }
                 a[2].into_ret()

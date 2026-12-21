@@ -116,9 +116,6 @@ const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
 const REFERENCE_FULL_NAME: u32 = 0x0055_d520;
 const LOG_MESSAGE: u32 = 0x005b_5e40;
 const PLAYER_REMOVE_QUEUED_ENCHANTMENT: u32 = 0x0095_eb10;
-const SOUND_HANDLE_IS_PLAYING: u32 = 0x00ad_8930;
-const SOUND_HANDLE_FADE_OUT_AND_RELEASE: u32 = 0x00ad_8da0;
-const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
 const INVENTORY_WORN_ITEM: u32 = 0x004c_8c10;
 
 /// A word's low byte (a byte argument or answer).
@@ -1468,10 +1465,28 @@ pub fn un_equip_object(
 
 /// Releases a sound handle: fades it out (500) when it is playing, else releases it at once.
 fn release_sound_handle(e: &mut Engine, handle: u32) {
-    if e.call(SOUND_HANDLE_IS_PLAYING, &args![handle]).bool() {
-        e.call(SOUND_HANDLE_FADE_OUT_AND_RELEASE, &args![handle, 500u32]);
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8930,
+        crate::bs_audio::handle::is_playing(e, crate::word_as(handle))
+    ))
+    .bool()
+    {
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8da0,
+            crate::bs_audio::handle::fade_out_and_release(
+                e,
+                crate::word_as(handle),
+                crate::word_as(500u32)
+            )
+        );
     } else {
-        e.call(SOUND_HANDLE_RELEASE, &args![handle]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8d10,
+            crate::bs_audio::handle::release(e, crate::word_as(handle))
+        );
     }
 }
 

@@ -227,6 +227,7 @@ fn release_slots() {
             e.register_double(0x00aa_62e0, |_, _| ().into_ret());
             vec![map, 99, request]
         })
+        .goes_by_address(&[0x00aa_6060, 0x00aa_62e0])
         .run()
         .assert_same();
 }

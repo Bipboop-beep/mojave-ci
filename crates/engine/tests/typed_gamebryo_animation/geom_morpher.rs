@@ -775,6 +775,7 @@ fn load_binary_reads_the_stream() {
         vec![this, stream]
     })
     .goes_by_address(&[0x00a6_d5e0])
+    .goes_by_address(&[0x00a6_45b0, 0x00a6_4620, 0x00a6_4670])
     .run()
     .assert_same();
 }
@@ -948,6 +949,7 @@ fn link_object_links_the_data_weights_and_interpolators() {
         vec![this, stream]
     })
     .goes_by_address(&[0x00a6_d500])
+    .goes_by_address(&[0x00a6_3430, 0x00a6_3460])
     .run()
     .assert_same();
 }

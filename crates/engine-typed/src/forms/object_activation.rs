@@ -104,7 +104,11 @@ fn unlock_with_key(e: &mut Engine, reference: Ptr, lock: u32, guard: u32) {
                 0x121u32
             )
         );
-        e.call(0x00ad_8830, &args![sound, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(sound), crate::word_as(0u32))
+        );
         release_sound(e, handle.addr());
     });
     let key = e.mem.u32(lock + 4);
@@ -298,7 +302,11 @@ fn play_door(e: &mut Engine, door: Ptr, reference: Ptr, actor: u32) {
         if actor != e.global::<u32>(PLAYER) {
             position_sound(e, handle, reference);
         }
-        e.call(0x00ad_8830, &args![handle, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(0u32))
+        );
         if actor == e.global::<u32>(PLAYER) {
             let manager = audio_manager(e);
             if typed_call!(
@@ -374,7 +382,11 @@ pub fn activate_container(
                 )
             );
             position_sound(e, handle, reference);
-            e.call(0x00ad_8830, &args![handle, 0u32]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8830,
+                crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(0u32))
+            );
             release_sound(e, handle.addr());
         });
     }

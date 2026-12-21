@@ -17770,6 +17770,7 @@ fn havok_wheel_constraint_load_binary() {
             let (stream, holder) = wheel_stream(e, 0x24c, 8, WHEEL_READ);
             vec![holder, stream]
         })
+        .goes_by_address(&[0x00a6_4670])
         .run()
         .assert_same();
 }
@@ -17860,6 +17861,7 @@ fn havok_unary_action_load_binary() {
             vec![this, e.mem.alloc(0x100)]
         })
         .goes_by_address(&[0x00a5_d610])
+        .goes_by_address(&[0x00a6_45b0])
         .run()
         .assert_same();
 }
@@ -17930,6 +17932,7 @@ fn havok_unary_action_link_object() {
             e.mem.set_u32(cinfo + 4, 0x1234);
             vec![this, 0x5000]
         })
+        .goes_by_address(&[0x00a6_3430])
         .run()
         .assert_same();
 }
@@ -21037,6 +21040,7 @@ fn havok_hf_load_binary() {
         e.mem.set_u8(stream + 0x1e5, c.word(0) as u8);
         vec![this, stream]
     })
+    .goes_by_address(&[0x00a6_45b0])
     .run()
     .assert_same();
 }
@@ -21598,6 +21602,7 @@ fn havok_world_object_link_object() {
             vec![this, 0x55]
         })
         .goes_by_address(&[0x00a5_d3a0])
+        .goes_by_address(&[0x00a6_3430])
         .run()
         .assert_same();
 }
@@ -21845,6 +21850,7 @@ fn havok_world_object_load_binary() {
             vec![this, stream]
         })
         .goes_by_address(&[0x00a5_d610])
+        .goes_by_address(&[0x00a6_45b0])
         .run()
         .assert_same();
 }
@@ -22187,6 +22193,7 @@ fn havok_transform_shape_load_binary() {
             e.mem.set_u32(stream + 4, c.word(1));
             vec![this, stream]
         })
+        .goes_by_address(&[0x00a6_45b0])
         .run()
         .assert_same();
 }
@@ -22228,6 +22235,7 @@ fn havok_transform_shape_link_object() {
             tr_cinfo_with_words(e, this);
             vec![this, 0x5000]
         })
+        .goes_by_address(&[0x00a6_3430])
         .run()
         .assert_same();
 }

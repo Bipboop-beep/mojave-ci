@@ -317,6 +317,7 @@ entry!(0x008d_0360, answers_true(u32) -> bool),
         entry!(0x0045_8b30, tes_p2::fn_00458b30(Ptr, u8)),
         entry!(0x0045_8b50, tes_p2::fn_00458b50(Ptr) -> u32),
         entry!(0x0045_8b70, tes_p2::tes_get_map_name_for_location(Ptr<tes::TES>, u32, u32, u32, u32, Ptr) -> u32),
+        entry!(0x0045_8be0, tes_p2::tes_get_cell_priority(Ptr<tes::TES>, Ptr, Ptr) -> u32),
         entry!(0x0045_8e20, tes_p2::tes_add_temp_debug_object(Ptr<tes::TES>, Ptr, f32)),
         entry!(0x0045_8ef0, tes_p2::fn_00458ef0(Ptr, f32) -> Ptr),
         entry!(0x0045_8f20, tes_p2::bs_temp_node_get_rtti(Ptr) -> Ptr),
@@ -495,8 +496,6 @@ const NODE_SET_LOCAL_TRANSLATE: u32 = 0x00a5_9c60;
 /// The cell's reference lock.
 const CELL_LOCK_ENTER: u32 = 0x0054_1ac0;
 const CELL_LOCK_LEAVE: u32 = 0x0054_1ae0;
-/// `TES`'s priority for the cell's loads (`(tes, cell, 0)`).
-const TES_GET_CELL_PRIORITY: u32 = 0x0045_8be0;
 /// The cell's list of references (`009604f0` answers `cell + 0xac`).
 const CELL_REFERENCES: u32 = 0xac;
 /// The two marker base forms (globals) whose references go in the second pass.
@@ -658,7 +657,16 @@ pub fn references_after_load(e: &mut Engine, this: u32, flag: u8) {
     } else {
         e.call(CELL_LOCK_ENTER, &args![this]);
         let tes = e.global::<u32>(TES_POINTER);
-        let priority = e.call(TES_GET_CELL_PRIORITY, &args![tes, this, 0u32]).u32();
+        let priority = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8be0,
+            crate::cell_refs::tes_p2::tes_get_cell_priority(
+                e,
+                crate::word_as(tes),
+                crate::word_as(this),
+                crate::word_as(0u32)
+            )
+        );
         let list = this.wrapping_add(CELL_REFERENCES);
         let mut cursor = list;
         let mut pass = 0u32;

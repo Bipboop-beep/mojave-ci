@@ -255,7 +255,11 @@ fn component_play_named_sound(e: &mut Engine, name: u32) {
             )
         )
         .addr();
-        e.call(0x00ad_8830, &args![sound, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(sound), crate::word_as(0u32))
+        );
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0048_3710,
@@ -553,7 +557,11 @@ fn component_play_sound_held(e: &mut Engine, name: u32) {
             0x0048_3710,
             crate::dispatch::refs::nothing_1(e, crate::word_as(found))
         );
-        e.call(0x00ad_8830, &args![handle, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(0u32))
+        );
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0048_3710,
@@ -609,7 +617,11 @@ fn component_play_sound(e: &mut Engine, name: u32) {
             )
         )
         .addr();
-        e.call(0x00ad_8830, &args![filled, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(filled), crate::word_as(0u32))
+        );
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0048_3710,
@@ -674,7 +686,11 @@ fn component_play_sound_held_2(e: &mut Engine, name: u32) {
             0x0048_3710,
             crate::dispatch::refs::nothing_1(e, crate::word_as(temporary))
         );
-        e.call(0x00ad_8830, &args![handle, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(0u32))
+        );
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0048_3710,
@@ -704,7 +720,11 @@ fn component_play_sound_2(e: &mut Engine, name: u32) {
             )
         )
         .addr();
-        e.call(0x00ad_8830, &args![handle, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(0u32))
+        );
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0048_3710,
@@ -888,7 +908,11 @@ fn component_play_sound_3(e: &mut Engine, handle: u32, name: u32) {
         )
     )
     .addr();
-    e.call(0x00ad_8830, &args![sound, 0u32]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8830,
+        crate::bs_audio::handle::play(e, crate::word_as(sound), crate::word_as(0u32))
+    );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0048_3710,
@@ -1985,7 +2009,11 @@ pub fn container_menu_play_container_sound(
                 )
             )
             .addr();
-            e.call(0x00ad_8830, &args![played, 0u32]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8830,
+                crate::bs_audio::handle::play(e, crate::word_as(played), crate::word_as(0u32))
+            );
             engine_core::typed_call!(
                 crate::dispatch::FAMILY,
                 0x0048_3710,
@@ -2308,8 +2336,7 @@ pub fn hacking_menu_hacking_menu(e: &mut Engine, this: Ptr) -> Ptr {
         (NAME_5, FLAGS_2, SLOT_5),
     ] {
         e.with_stack(FRAME_BYTES, |e, handle| {
-            let found = e
-                .call(0x00ae_5680, &args![manager, handle, name, flags])
+            let found = engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ae_5680, crate::bs_audio::bsaudiomanager::bs_audio_manager_get_sound_handle_by_name(e,crate::word_as(manager),crate::word_as(handle),crate::word_as(name),crate::word_as(flags)); registers manager, handle, name, flags)
                 .u32();
             engine_core::typed_call!(
                 crate::extra_data::FAMILY,
@@ -2644,11 +2671,30 @@ pub fn hud_main_menu_set_radiation_level(e: &mut Engine, radiation: f32, accumul
     }
     let sound = menu + FIELD_1AC;
     if sum.partial_cmp(&0.0f32) != Some(std::cmp::Ordering::Greater) {
-        if e.call(0x00ad_8ce0, &args![sound]).bool() {
-            e.call(0x00ad_8da0, &args![sound, ARGUMENT]);
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8ce0,
+            crate::bs_audio::handle::is_valid(e, crate::word_as(sound))
+        ))
+        .bool()
+        {
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8da0,
+                crate::bs_audio::handle::fade_out_and_release(
+                    e,
+                    crate::word_as(sound),
+                    crate::word_as(ARGUMENT)
+                )
+            );
         }
     } else {
-        let valid = e.call(0x00ad_8ce0, &args![sound]).bool();
+        let valid = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8ce0,
+            crate::bs_audio::handle::is_valid(e, crate::word_as(sound))
+        ))
+        .bool();
         if (!valid) && (accumulated > 0.0f32) {
             e.with_stack(FRAME_BYTES, |e, handle| {
                 let instance = engine_core::typed_call!(
@@ -2683,7 +2729,11 @@ pub fn hud_main_menu_set_radiation_level(e: &mut Engine, radiation: f32, accumul
                     crate::dispatch::refs::nothing_1(e, crate::word_as(handle))
                 );
             });
-            e.call(0x00ad_8830, &args![sound, 0u32]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8830,
+                crate::bs_audio::handle::play(e, crate::word_as(sound), crate::word_as(0u32))
+            );
         }
         e.inline_helper().call(
             0x0077_37c0,
@@ -3976,8 +4026,7 @@ pub fn race_sex_menu_race_sex_menu(e: &mut Engine, this: Ptr) -> Ptr {
         (SLOT_4, SOUND_FACE_GEN_ROTATE),
     ] {
         e.with_stack(FRAME_BYTES, |e, handle| {
-            let found = e
-                .call(0x00ae_5680, &args![audio, handle, name, ARGUMENT_7])
+            let found = engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ae_5680, crate::bs_audio::bsaudiomanager::bs_audio_manager_get_sound_handle_by_name(e,crate::word_as(audio),crate::word_as(handle),crate::word_as(name),crate::word_as(ARGUMENT_7)); registers audio, handle, name, ARGUMENT_7)
                 .u32();
             let slot_handle = engine_core::typed_call!(
                 crate::extra_data::FAMILY,
@@ -4075,8 +4124,16 @@ pub fn race_sex_menu_destructor(e: &mut Engine, this: Ptr) {
     engine_core::typed_call!(crate::dispatch::FAMILY, 0x0084_54f0, crate::dispatch::refs::array_clear(e, crate::word_as(base + FIELD_DC), 1u8); words base + FIELD_DC, 1u32);
     for index in 0..COUNT_2 {
         let handle = (base + FIELD_F0) + index * STEP;
-        e.call(0x00ad_88f0, &args![handle]);
-        e.call(0x00ad_8d10, &args![handle]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_88f0,
+            crate::bs_audio::handle::stop(e, crate::word_as(handle))
+        );
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8d10,
+            crate::bs_audio::handle::release(e, crate::word_as(handle))
+        );
     }
     engine_core::typed_call!(
         crate::crt::FAMILY,
@@ -4936,7 +4993,7 @@ pub fn startmenu_update_system_utility_instance(e: &mut Engine, this: Ptr) {
     let zero = e.mem.f64(COMPARE_ZERO);
     let global = e.mem.u32(TES_GLOBAL_POINTER);
     if (global == 0)
-        || (e.call(0x0052_6ac0, &args![global]).f64().partial_cmp(&zero)
+        || (engine_core::typed_call!(crate::multibound::FAMILY, 0x0052_6ac0, crate::multibound::bsmultiboundcapsule::fn_00526ac0(e,crate::word_as(global)); registers global).f64().partial_cmp(&zero)
             != Some(std::cmp::Ordering::Greater))
     {
         e.mem.set_u8(FLAG_BYTE_MAIN_LIST, 0);
@@ -4953,7 +5010,7 @@ pub fn startmenu_update_system_utility_instance(e: &mut Engine, this: Ptr) {
     if component_get_flag(e, this, FLAG_SHOWING_CREDITS) {
         let global = e.mem.u32(TES_GLOBAL_POINTER);
         if (global == 0)
-            || (e.call(0x0052_6ac0, &args![global]).f64().partial_cmp(&zero)
+            || (engine_core::typed_call!(crate::multibound::FAMILY, 0x0052_6ac0, crate::multibound::bsmultiboundcapsule::fn_00526ac0(e,crate::word_as(global)); registers global).f64().partial_cmp(&zero)
                 != Some(std::cmp::Ordering::Greater))
         {
             {
@@ -6111,7 +6168,11 @@ return;
             )
         )
         .addr();
-        e.call(0x00ad_8830, &args![found, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(found), crate::word_as(0u32))
+        );
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0048_3710,
@@ -6119,8 +6180,16 @@ return;
         );
     });
     let hum = this.addr() + HUM_SOUND;
-    e.call(0x00ad_88f0, &args![hum]);
-    e.call(0x00ad_8d10, &args![hum]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_88f0,
+        crate::bs_audio::handle::stop(e, crate::word_as(hum))
+    );
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8d10,
+        crate::bs_audio::handle::release(e, crate::word_as(hum))
+    );
     e.inline_helper().call(0x007f_a010, &args![this, 0u32]);
     engine_core::typed_call!(
         crate::interface::FAMILY,

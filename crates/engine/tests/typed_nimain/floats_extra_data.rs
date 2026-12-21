@@ -1,8 +1,8 @@
 //! Differential tests for `NiFloatsExtraData` (`00a89000`..`00a89280`).
 
 use super::math_world::{
-    all_viewer_doubles, make_pointer_map, make_stream, make_viewer_strings, object_world,
-    register_stream_doubles, ROUNDING_BY_THREAD,
+    absorb_net_reads, all_viewer_doubles, make_pointer_map, make_stream, make_viewer_strings,
+    object_world, register_stream_doubles, ROUNDING_BY_THREAD,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -203,6 +203,7 @@ fn floats_extra_data_copy_clone_equality_save_and_viewer_strings() {
         e.register(SCENE_NOTHING, |_, _| Ret::default());
         e.register(FAKE_WRITE, |_, a| a[2].into_ret());
         let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+        absorb_net_reads(e, stream);
         let this = make_floats(e, &[1.0f32.to_bits(), 2.0f32.to_bits()]);
         vec![this, stream]
     })

@@ -32,8 +32,6 @@ const SOUND_HANDLE_IS_VALID: u32 = 0x00ad_8ce0;
 const SOUND_HANDLE_STOP: u32 = 0x00ad_88f0;
 const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
 const SOUND_HANDLE_DESTRUCT: u32 = 0x0048_3710;
-const SOUND_HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
-const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 const AUDIO_INSTANCE: u32 = 0x0045_3a70;
 const GET_SOUND_HANDLE_BY_ID: u32 = 0x00ad_73b0;
 const BASE_FORM: u32 = 0x004f_d400;
@@ -95,6 +93,7 @@ const EIGHT: u32 = 0x0102_40b0;
 const LOWEST_FLOAT: u32 = 0x0101_5f5c;
 const UPDATE_DATA_INIT: u32 = 0x0043_d410;
 const NODE_UPDATE: u32 = 0x00a5_9c60;
+const MAGIC_LIGHT_FADE: u32 = 0x0081_c470;
 const MAGIC_LIGHT_UPDATE: u32 = 0x0081_c320;
 const MAGIC_LIGHT_TRANSFER: u32 = 0x0081_c4a0;
 const MAGIC_LIGHT_GET_FLOAT: u32 = 0x0062_1b00;
@@ -553,6 +552,7 @@ fn destructor_releases_the_sound_and_the_light() {
             e.mem.set_u32(this + 0xc0, light);
             vec![this]
         })
+        .goes_by_address(&[0x00ad_8ce0, 0x00ad_88f0, 0x00ad_8d10])
         .run()
         .assert_same();
 }
@@ -929,6 +929,8 @@ fn explode_scales_moves_and_finds_targets() {
         0x0081_0aa0,
         projectile::fn_00810aa0(Ptr, u32, u32, u32, u32, u32, u8)
     ))
+    .family(&engine_typed::bs_audio::BS_AUDIO)
+    .control_words(&super::ROUNDING_BY_THREAD)
     .goes_by_address(&[
         0x0040_3e20,
         0x0043_b230,
@@ -945,10 +947,40 @@ fn explode_scales_moves_and_finds_targets() {
     .goes_by_address(&[0x0081_f000, 0x008c_e390])
     .goes_by_address(&[0x004f_d400])
     .goes_by_address(&[PROJECTILE_EFFECT_ITEM])
-    .goes_by_address(&[0x0043_8170])
-    .goes_by_address(&[0x0043_8170])
+    .goes_by_address(&[FIXED_STRING_CONSTRUCT])
+    .goes_by_address(&[
+        DEACTIVATE_ALL,
+        ACTIVATE_SEQUENCE,
+        MANAGER_FLAG,
+        SEQUENCE_SET_FLOAT,
+        SEQUENCE_SECOND_FLOAT,
+        MAGIC_LIGHT_FADE,
+        AUDIO_INSTANCE,
+        GET_SOUND_HANDLE_BY_ID,
+        SOUND_HANDLE_DESTRUCT,
+        0x00ad_9060,
+    ])
     .goes_by_address(&[0x0040_4420, 0x0043_81b0, 0x0091_85e0])
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
+    // Combine the original actor and flag cases with impact sound, minimum
+    // scale, animation, light, an existing flight sound and a missing sequence.
+    .inputs(&[Input::Of(&[
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        16,
+        32,
+        32 | 64,
+        128,
+        8 | 32 | 64 | 128,
+        32 | 256,
+    ])])
     .goes_by_address(&[
         0x0081_0f90,
         0x0081_0ff0,
@@ -976,7 +1008,12 @@ fn explode_scales_moves_and_finds_targets() {
         let position = e.mem.alloc(0x10);
         e.mem.set_f32(position, 1.0);
         e.mem.set_f32(position + 4, 2.0);
-        e.mem.set_f32(position + 8, 3.0);
+        let z = if word & 128 != 0 {
+            0x7f80_1234
+        } else {
+            3.0f32.to_bits()
+        };
+        e.mem.set_u32(position + 8, z);
         e.register_double(0x0300_01f4, move |_, _| ret(position));
         e.register(0x0300_009c, |_, _| ret(0x9c00));
         e.register(0x0300_0310, ok);
@@ -1002,7 +1039,21 @@ fn explode_scales_moves_and_finds_targets() {
         e.register(PROJECTILE_EXPLODE_AT, ok);
         e.register(NODE_SET_TRANSLATE, ok);
         e.register(NODE_SET_SCALE, ok);
-        e.register(SOUND_HANDLE_IS_VALID, |_, _| ret(0));
+        let flight_id = if word & 128 != 0 { 0x4321 } else { u32::MAX };
+        e.mem.set_u32(this + 0xb4, flight_id);
+        e.register(0x00ad_9060, |_, _| ret(0x4600));
+        e.register(0x00ad_c7d0, |_, a| {
+            assert_eq!(a, &[0x4600, 0x4321]);
+            ret(1)
+        });
+        e.register(0x00ad_b610, |_, a| {
+            assert_eq!(a, &[0x4600, 0x4321]);
+            ret(1)
+        });
+        e.register(0x00ad_b3e0, |_, a| {
+            assert_eq!(a, &[0x4600, 0x1234, 0]);
+            ret(1)
+        });
         let controller = e.mem.alloc(0x660);
         e.register_double(GET_CHAR_CONTROLLER, move |_, _| ret(controller));
         e.register(CONTROLLER_HAS_FLAG, |_, _| ret(1));
@@ -1015,8 +1066,28 @@ fn explode_scales_moves_and_finds_targets() {
         e.register(NODE_CONTROLLER_SOURCE, |_, _| ret(0x8600));
         let manager = if word & 32 != 0 { 0x8800 } else { 0 };
         e.register_double(CONTROLLER_MANAGER_OF, move |_, _| ret(manager));
-        e.register(FIND_SEQUENCE, |_, _| ret(0x8900));
-        e.register(SEQUENCE_SECOND_FLOAT, |_, _| st0(4.0));
+        let sequence = if word & 256 != 0 { 0 } else { 0x8900 };
+        e.register_double(FIND_SEQUENCE, move |_, _| ret(sequence));
+        for address in [
+            DEACTIVATE_ALL,
+            ACTIVATE_SEQUENCE,
+            MANAGER_FLAG,
+            SEQUENCE_SET_FLOAT,
+        ] {
+            e.register(address, ok);
+        }
+        e.register(SEQUENCE_SECOND_FLOAT, |_, _| {
+            st0(f64::from(f32::from_bits(0x4080_0001)))
+        });
+        e.register(MAGIC_LIGHT_FADE, |_, a| {
+            // Three quarters of the duration lands midway between consecutive floats.
+            let expected = match engine_core::x87::control_word() {
+                0x047f | 0x0c7f => 0x4040_0001,
+                _ => 0x4040_0002,
+            };
+            assert_eq!(a, &[0x4400, 0, expected]);
+            ret(0)
+        });
         e.register(FIND_TARGETS_OV2, ok);
         e.register(BASE_FORM, |_, _| ret(0x4100));
         let impact = if with_sound {
@@ -1028,9 +1099,29 @@ fn explode_scales_moves_and_finds_targets() {
         };
         e.register_double(PROJECTILE_IMPACT_SOUND, move |_, _| ret(impact));
         e.register(AUDIO_INSTANCE, |_, _| ret(0x4500));
-        e.register(GET_SOUND_HANDLE_BY_ID, ok);
-        e.register(SOUND_HANDLE_SET_POSITION, ok);
-        e.register(SOUND_HANDLE_PLAY, ok);
+        e.register(GET_SOUND_HANDLE_BY_ID, |e, a| {
+            assert_eq!((a[0], a[2], a[3]), (0x4500, 0x1234, 0x102));
+            e.mem.set_u32(a[1], a[2]);
+            ret(a[1])
+        });
+        e.register_double(0x00ad_b970, move |_, a| {
+            let expected_z = if word & 128 != 0 {
+                0x7fc0_1234
+            } else {
+                3.0f32.to_bits()
+            };
+            assert_eq!(
+                a,
+                &[
+                    0x4600,
+                    0x1234,
+                    1.0f32.to_bits(),
+                    2.0f32.to_bits(),
+                    expected_z
+                ]
+            );
+            ret(1)
+        });
         e.register(SOUND_HANDLE_DESTRUCT, ok);
         let reference = if with_actor {
             let actor = object(e, &[(0x100, 0x0300_0100)]);

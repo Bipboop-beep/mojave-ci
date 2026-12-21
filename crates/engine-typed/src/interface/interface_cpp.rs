@@ -305,7 +305,6 @@ const POP_FROM_ENTER_STACK: u32 = 0x0071_4fd0;
 const ADD_TO_ENTER_STACK: u32 = 0x0071_4d90;
 const SPRINTF: u32 = 0x00ec_623a;
 /// `Controls::Poll` (Xbox PDB), on the controls object.
-const CONTROLS_POLL: u32 = 0x00a2_3010;
 /// Imports of the message pump: `PeekMessageA`, `TranslateMessage`,
 /// `DispatchMessageA` (by their import slots).
 const PEEK_MESSAGE: u32 = 0x00fd_f29c;
@@ -1934,7 +1933,11 @@ pub fn show_message_and_wait(
             }
         });
         let controls = in_place::controls(e);
-        e.call(CONTROLS_POLL, &args![controls]);
+        engine_core::typed_call!(
+            crate::bs_core::FAMILY,
+            0x00a2_3010,
+            crate::bs_core::xcontrols::controls_poll(e, crate::word_as(controls))
+        );
         typed_call!(super::FAMILY, 0x0070_27e0, fn_007027e0(e));
         typed_call!(super::FAMILY, 0x0070_2810, fn_00702810(e));
         typed_call!(super::FAMILY, 0x0070_2840, fn_00702840(e));
@@ -2415,7 +2418,6 @@ const REFR_SLOT_100: u32 = 0x100;
 const RECIPE_MENU_CREATE: u32 = 0x0072_6ff0;
 /// `BSTimer::SetGlobalTimeMultiplier` (Xbox PDB) on the timer at
 /// `011f6394`: a float and a flag.
-const SET_GLOBAL_TIME_MULTIPLIER: u32 = 0x00aa_4db0;
 const GLOBAL_TIMER: u32 = 0x011f_6394;
 /// The byte set while a dialog is open (`011d9514`).
 const IN_DIALOG_FLAG: u32 = 0x011d_9514;
@@ -2701,9 +2703,15 @@ pub fn fn_00705050(e: &mut Engine) -> u32 {
 /// then `DialogMenu::Create` (three words) when the manager is ready, else
 /// 0.
 pub fn interface_create_dialog_menu(e: &mut Engine, first: u32, second: u32, third: u32) -> u32 {
-    e.call(
-        SET_GLOBAL_TIME_MULTIPLIER,
-        &args![GLOBAL_TIMER, 1.0f32.to_bits(), 1u32],
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_4db0,
+        crate::bs_core::bstimer::bs_timer_set_global_time_multiplier(
+            e,
+            crate::word_as(GLOBAL_TIMER),
+            crate::word_as(1.0f32.to_bits()),
+            crate::word_as(1u32)
+        )
     );
     if ready_manager(e).is_none() {
         return 0;

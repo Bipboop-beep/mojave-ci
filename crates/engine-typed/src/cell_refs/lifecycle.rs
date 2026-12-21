@@ -425,7 +425,16 @@ pub fn queued_helmet_get_description(e: &mut Engine, this: Ptr, buffer: u32, siz
 pub fn io_task_requeue(e: &mut Engine, this: Ptr, requeue_argument: u32) {
     const TASK_QUEUE: u32 = 0x0120_2d98;
     let manager = e.mem.u32(TASK_QUEUE);
-    e.call(0x00c3_df40, &args![manager, this, requeue_argument]);
+    engine_core::typed_call!(
+        crate::io_tasks::FAMILY,
+        0x00c3_df40,
+        crate::io_tasks::io_manager_requeue_task(
+            e,
+            crate::word_as(manager),
+            crate::word_as(this),
+            crate::word_as(requeue_argument)
+        )
+    );
 }
 
 // Typed from 004408d0

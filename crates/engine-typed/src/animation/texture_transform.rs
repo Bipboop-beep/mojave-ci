@@ -80,8 +80,6 @@ const STREAM_POSITION: u32 = 4;
 const STREAM_READ: u32 = 8;
 const STREAM_WRITE: u32 = 0xc;
 const STREAM_FILE_VERSION: u32 = 0xd8;
-/// `00a645b0` (`thiscall` on the stream), run for files older than version `0x0A010068`.
-const STREAM_LINK: u32 = 0x00a6_45b0;
 /// The class's `NiRTTI` record, whose first word is the class name.
 const RTTI: u32 = 0x011f_3f20;
 
@@ -663,7 +661,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: u32) {
         e.mem.set_u32(this.addr().wrapping_add(MEMBER), member);
     });
     if e.mem.u32(stream.wrapping_add(STREAM_FILE_VERSION)) < 0x0a01_0068 {
-        e.call(STREAM_LINK, &args![stream]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_45b0,
+            crate::nimain::stream::read_link_id(e, Ptr::new(stream))
+        );
     }
 }
 

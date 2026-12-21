@@ -926,8 +926,12 @@ pub fn reapply_dialogue_package(e: &mut Engine, this: Ptr) {
                 target_ok = false;
             }
         }
-        if e.call(0x00ad_8ce0, &args![package.wrapping_add(0x80)])
-            .bool()
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8ce0,
+            crate::bs_audio::handle::is_valid(e, crate::word_as(package.wrapping_add(0x80)))
+        ))
+        .bool()
         {
             typed_call!(
                 FAMILY,

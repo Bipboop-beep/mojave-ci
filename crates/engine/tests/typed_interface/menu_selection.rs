@@ -5947,6 +5947,7 @@ fn selection_start_create_inner() {
         16 => prepare_create_inner_uses_the_pause_menu_mode_without_the_xui(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
 }
@@ -6427,6 +6428,7 @@ fn selection_terminal_do_shutdown() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_shutdown_scrolls_and_finishes(e))
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -6642,6 +6644,7 @@ fn selection_terminal_destructor() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_scalar_deleting_destructor_tears_down_and_frees(e))
+    .goes_by_address(&[0x00ad_88f0, 0x00ad_8d10])
     .run()
     .assert_same();
 }
@@ -6721,6 +6724,7 @@ fn selection_terminal_create() {
             3 => prepare_n054_menu_create_for_a_locked_out_terminal_finishes_at_once(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00ad_8830])
         .run()
         .assert_same();
 }
@@ -6909,6 +6913,7 @@ fn selection_terminal_do_idle() {
         _ => unreachable!(),
     })
     .goes_by_address(&[ANIMATING_TEXT_UPDATE])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -7248,6 +7253,7 @@ fn selection_terminal_do_click() {
         3 => prepare_n054_menu_click_on_a_wrong_word_costs_a_try(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ad_8830, 0x00ad_8870])
     .run()
     .assert_same();
 }
@@ -7270,6 +7276,7 @@ fn selection_highlight_hovered_word() {
         3 => prepare_n054_flow_hover_picks_the_word_and_sets_the_highlight(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ad_8d10, 0x00ae_5680, 0x00ad_8870, 0x00ad_8830])
     .run()
     .assert_same();
 }

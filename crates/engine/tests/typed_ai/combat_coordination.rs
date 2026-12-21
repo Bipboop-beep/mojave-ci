@@ -8013,6 +8013,7 @@ fn coordination_scan_activity_reference() {
             22 => prepare_g92_seam_not_asked_for_no_reference_variant_1(e),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00c5_4400])
         .run()
         .assert_same();
 }
@@ -8081,6 +8082,7 @@ fn coordination_ai_task_manager_process() {
         6 => prepare_manager_process_creates_three_workers_once(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00aa_6360, 0x00aa_6430, 0x00aa_6550, 0x00aa_6540])
     .run()
     .assert_same();
 }
@@ -8217,6 +8219,7 @@ fn coordination_choose_scored_procedure() {
         1 => prepare_pick_procedure_without_any_score_resets(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00aa_5230])
     .run()
     .assert_same();
 }

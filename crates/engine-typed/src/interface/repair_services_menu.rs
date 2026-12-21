@@ -71,7 +71,6 @@ const GET_OBJECT_IN_LIST: u32 = 0x004b_fba0;
 /// `BSAudio::QInstance`, `BSAudio::GetSoundHandleByName` (`RET 0xc`),
 /// `BSSoundHandle::Play` (`RET 4`), the sound handle's destructor.
 const AUDIO_GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
-const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 /// The game settings' string (`00403df0`) and value address (`00403e20`); the string
 /// functions (`cdecl`): format (`00406d00`), copy (`00406d30`), append (`00406d50`),
 /// `00408b20` (two strings compared).
@@ -168,7 +167,11 @@ fn services_play_sound(e: &mut Engine, name: u32) {
                 &args![audio, handle, name, 0x121u32],
             )
             .u32();
-        e.call(SOUND_HANDLE_PLAY, &args![found, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(found), crate::word_as(0u32))
+        );
         // `00483710`, the handle's destructor, does nothing.
     });
 }

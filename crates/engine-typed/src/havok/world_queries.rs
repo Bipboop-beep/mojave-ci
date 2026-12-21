@@ -2893,7 +2893,11 @@ pub fn bhk_world_init_system(e: &mut Engine) {
         e.mem.set_u32(filter + 0x14, 0x010c_3be0);
         e.set_global(GLOBAL_COLLISION_FILTER, filter);
         for (name, creator) in BHK_STREAM_LOADERS {
-            e.call(0x00a6_4900, &args![name, creator]);
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_4900,
+                crate::nimain::stream::register_loader(e, name, creator)
+            );
         }
         if e.global::<u32>(GLOBAL_MULTITHREADED_SYSTEM) == 0 {
             let memory = e.call(HEAP_ALLOC, &args![HEAP_SINGLETON, 0x1cu32]).u32();

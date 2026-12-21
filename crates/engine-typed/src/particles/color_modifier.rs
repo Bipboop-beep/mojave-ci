@@ -30,8 +30,6 @@ const INFO_SIZE: u32 = 0x1c;
 const INFO_AGE: u32 = 0x0c;
 const INFO_LIFE_SPAN: u32 = 0x10;
 
-/// Unconverted stream helper and vtable slots.
-const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const IS_EQUAL_SLOT: u32 = 0x5c;
 const GET_VIEWER_STRINGS_SLOT: u32 = 0x60;
 
@@ -162,7 +160,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00c3_1650,
         modifier_base::link_object(e, this.cast(), stream)
     );
-    let color_data = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let color_data = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    );
     typed_call!(FAMILY, 0x00c2_d100, set_color_data(e, this, color_data));
 }
 

@@ -2926,9 +2926,25 @@ pub fn play_sound_file(
         if e.vcall(object, 0x1d0, &[]).u32() != 0 && flags & 2 != 0 {
             place_sound(e, object, handle);
             let node = e.vcall(object, 0x1d0, &[]).u32();
-            e.call(0x00ad_8f20, &args![handle, node]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8f20,
+                crate::bs_audio::handle::set_object_to_follow(
+                    e,
+                    crate::word_as(handle),
+                    crate::word_as(node)
+                )
+            );
         }
-        e.call(0x00ad_8830, &args![handle, u32::from(play)]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(
+                e,
+                crate::word_as(handle),
+                crate::word_as(u32::from(play))
+            )
+        );
         hand_over_sound(e, handle, output);
     });
     output
@@ -2971,9 +2987,25 @@ pub fn play_sound_id(
         if loaded_3d(e, object) != 0 && flags & 2 != 0 {
             place_sound(e, object, handle);
             let node = loaded_3d(e, object);
-            e.call(0x00ad_8f20, &args![handle, node]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8f20,
+                crate::bs_audio::handle::set_object_to_follow(
+                    e,
+                    crate::word_as(handle),
+                    crate::word_as(node)
+                )
+            );
         }
-        e.call(0x00ad_8830, &args![handle, u32::from(play)]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(
+                e,
+                crate::word_as(handle),
+                crate::word_as(u32::from(play))
+            )
+        );
         hand_over_sound(e, handle, output);
     });
     output
@@ -3032,10 +3064,26 @@ pub fn play_sound_by_editor_name(
                 if flags & 2 != 0 {
                     place_sound(e, object, handle);
                     let node = e.vcall(object, 0x1d0, &[]).u32();
-                    e.call(0x00ad_8f20, &args![handle, node]);
+                    engine_core::typed_call!(
+                        crate::bs_audio::FAMILY,
+                        0x00ad_8f20,
+                        crate::bs_audio::handle::set_object_to_follow(
+                            e,
+                            crate::word_as(handle),
+                            crate::word_as(node)
+                        )
+                    );
                 }
                 e.call(0x00ad_89e0, &args![handle, 1.0f32]);
-                e.call(0x00ad_8830, &args![handle, u32::from(play)]);
+                engine_core::typed_call!(
+                    crate::bs_audio::FAMILY,
+                    0x00ad_8830,
+                    crate::bs_audio::handle::play(
+                        e,
+                        crate::word_as(handle),
+                        crate::word_as(u32::from(play))
+                    )
+                );
             }
         }
         hand_over_sound(e, handle, output);

@@ -196,6 +196,7 @@ mod character_proxy {
         })
         .goes_by_address(&[0x00a5_d610])
         .goes_by_address(&[0x00a7_d330])
+        .goes_by_address(&[0x00a6_45b0])
         .run()
         .assert_same();
     }
@@ -221,6 +222,7 @@ mod character_proxy {
             });
             vec![proxy, 0x5000]
         })
+        .goes_by_address(&[0x00a6_3430])
         .run()
         .assert_same();
     }

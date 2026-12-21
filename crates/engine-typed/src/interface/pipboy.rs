@@ -41,7 +41,11 @@ fn play_named_sound(e: &mut Engine, name: u32) {
             0x0048_3710,
             dispatch::refs::nothing_1(e, crate::word_as(temporary))
         );
-        e.call(0x00ad_8830, &args![sound, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(sound), crate::word_as(0u32))
+        );
         typed_call!(
             dispatch::FAMILY,
             0x0048_3710,

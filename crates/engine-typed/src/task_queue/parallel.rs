@@ -104,14 +104,22 @@ pub fn construct(e: &mut Engine, this: Ptr<BSParallelTaskManager>) -> Ptr<BSPara
                 words name, NAME_SIZE, THREAD_NAME_FORMAT, number
             );
             let thread = thread_at(e, this, index);
-            e.call(0x00aa_6430, &args![thread, THREAD_STACK_SIZE, name, 0u32]);
+            engine_core::typed_call!(
+                crate::bs_core::FAMILY, 0x00aa_6430,
+                crate::bs_core::bsthread_xenon::bs_thread_initialize(e,
+                    crate::word_as(thread),
+                    crate::word_as(THREAD_STACK_SIZE),
+                    crate::word_as(name),
+                    crate::word_as(0u32)
+                ); registers thread, THREAD_STACK_SIZE, name, 0u32
+            );
             let thread = thread_at(e, this, index);
-            e.call(0x00aa_6540, &args![thread, name]);
+            engine_core::typed_call!(crate::bs_core::FAMILY, 0x00aa_6540, crate::bs_core::bsthread_xenon::bs_thread_set_name(e, crate::word_as(thread), crate::word_as(name)));
             let cpu = processor(e);
             let thread = thread_at(e, this, index);
-            e.call(0x00aa_6550, &args![thread, cpu]);
+            engine_core::typed_call!(crate::bs_core::FAMILY, 0x00aa_6550, crate::bs_core::bsthread_xenon::bs_thread_set_thread_processor(e, crate::word_as(thread), crate::word_as(cpu)));
             let thread = thread_at(e, this, index);
-            e.call(0x00aa_6560, &args![thread, THREAD_PRIORITY]);
+            engine_core::typed_call!(crate::bs_core::FAMILY, 0x00aa_6560, crate::bs_core::bsthread_xenon::bs_thread_set_thread_priority(e, crate::word_as(thread), crate::word_as(THREAD_PRIORITY)));
         });
     }
     this

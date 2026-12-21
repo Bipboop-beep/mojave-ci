@@ -415,7 +415,11 @@ pub fn interface_manager_clear_menu_button(e: &mut Engine, button: i32) {
         crate::game_update::readers::controls(e, crate::word_as(object))
     );
     let mapped = e.call(0x0071_89c0, &args![button]).i32();
-    e.call(0x00a2_5560, &args![target, mapped]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00a2_5560,
+        crate::bs_core::xcontrols::fn_00a25560(e, crate::word_as(target), crate::word_as(mapped))
+    );
 }
 
 // Typed from 00718930
@@ -2078,7 +2082,15 @@ pub fn loading_menu_suspend_background_thread(e: &mut Engine) {
     if e.mem.u8(thread.byte_add(B_FLAG_SUSPEND).addr()) != 0 {
         return;
     }
-    e.call(0x00aa_6560, &args![thread, 1u32]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6560,
+        crate::bs_core::bsthread_xenon::bs_thread_set_thread_priority(
+            e,
+            crate::word_as(thread),
+            crate::word_as(1u32)
+        )
+    );
     let thread = Ptr::<()>::new(e.mem.u32(LOADING_THREAD));
     e.mem.set_u8(thread.byte_add(B_FLAG_SUSPEND).addr(), 1);
     let thread = e.mem.u32(LOADING_THREAD);
@@ -2183,7 +2195,11 @@ pub fn loading_menu_thread_loading_menu_thread(e: &mut Engine, this: Ptr) -> Ptr
     const THREAD_NAME: u32 = 0x0107_409c;
     const THREAD_STACK_SIZE: u32 = 0x4000;
     const ARGUMENT: u32 = 5;
-    e.call(0x00aa_6360, &args![this]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6360,
+        crate::bs_core::bsthread_xenon::bs_thread_bs_thread(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), THREAD_VTABLE);
     engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -2204,13 +2220,44 @@ pub fn loading_menu_thread_loading_menu_thread(e: &mut Engine, this: Ptr) -> Ptr
     e.mem.set_u8(this.byte_add(B_FLAG_SUSPEND).addr(), 0);
     e.mem.set_u8(this.byte_add(B_FLAG_SUSPENDED).addr(), 0);
     e.mem.set_u8(this.byte_add(B_EXIT).addr(), 0);
-    e.call(0x00aa_6540, &args![this, THREAD_NAME]);
-    e.call(
-        0x00aa_6430,
-        &args![this, THREAD_STACK_SIZE, THREAD_NAME, 0u32],
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6540,
+        crate::bs_core::bsthread_xenon::bs_thread_set_name(
+            e,
+            crate::word_as(this),
+            crate::word_as(THREAD_NAME)
+        )
     );
-    e.call(0x00aa_6550, &args![this, ARGUMENT]);
-    e.call(0x00aa_6560, &args![this, u32::MAX]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6430,
+        crate::bs_core::bsthread_xenon::bs_thread_initialize(
+            e,
+            crate::word_as(this),
+            crate::word_as(THREAD_STACK_SIZE),
+            crate::word_as(THREAD_NAME),
+            crate::word_as(0u32)
+        )
+    );
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6550,
+        crate::bs_core::bsthread_xenon::bs_thread_set_thread_processor(
+            e,
+            crate::word_as(this),
+            crate::word_as(ARGUMENT)
+        )
+    );
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6560,
+        crate::bs_core::bsthread_xenon::bs_thread_set_thread_priority(
+            e,
+            crate::word_as(this),
+            crate::word_as(u32::MAX)
+        )
+    );
     this
 }
 

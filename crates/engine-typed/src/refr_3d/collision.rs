@@ -638,7 +638,16 @@ pub fn fn_0056f700(e: &mut Engine, this: Ptr) {
             }
             let cell = parent_cell(e, me);
             let tes = e.global::<u32>(GLOBAL_TES);
-            let priority = e.call(0x0045_8be0, &args![tes, cell, 0u32]).u32();
+            let priority = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_8be0,
+                crate::cell_refs::tes_p2::tes_get_cell_priority(
+                    e,
+                    crate::word_as(tes),
+                    crate::word_as(cell),
+                    crate::word_as(0u32)
+                )
+            );
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0044_4850,

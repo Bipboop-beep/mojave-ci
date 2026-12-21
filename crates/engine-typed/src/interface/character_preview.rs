@@ -12,7 +12,11 @@ fn report_button(e: &mut Engine, menu: Ptr, index: u32, handle: u32) {
     let sound = e
         .call(0x00ad_7550, &args![audio, handle, 0x0106_f060u32, 0x121u32])
         .u32();
-    e.call(0x00ad_8830, &args![sound, 0u32]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8830,
+        crate::bs_audio::handle::play(e, crate::word_as(sound), crate::word_as(0u32))
+    );
     typed_call!(
         dispatch::FAMILY,
         0x0048_3710,
@@ -163,7 +167,15 @@ fn draw_player(e: &mut Engine, menu: Ptr, culler: Ptr, held: Ptr) {
         0x004a_0fd0,
         scene::frame::set_accumulator(e, culler, accumulator)
     );
-    e.call(0x00c4_f270, &args![culler, 1u32]);
+    engine_core::typed_call!(
+        crate::culling::FAMILY,
+        0x00c4_f270,
+        crate::culling::bscullingprocess::fn_00c4f270(
+            e,
+            crate::word_as(culler),
+            crate::word_as(1u32)
+        )
+    );
     let root = typed_call!(
         multibound::FAMILY,
         0x0045_0b80,
@@ -181,7 +193,11 @@ fn draw_player(e: &mut Engine, menu: Ptr, culler: Ptr, held: Ptr) {
      draw::FAMILY,0x00b6_c0d0,
      draw::drivers::scene_draw(e,camera,Ptr::new(accumulator)); words camera,accumulator; unused 0u32
     );
-    e.call(0x00c4_f2d0, &args![culler]);
+    engine_core::typed_call!(
+        crate::culling::FAMILY,
+        0x00c4_f2d0,
+        crate::culling::bscullingprocess::fn_00c4f2d0(e, crate::word_as(culler))
+    );
     typed_call!(
         scene::FAMILY,
         0x004a_0fd0,

@@ -282,6 +282,7 @@ fn bone_lod_link_object() {
             vec![this, 0x700]
         })
         .goes_by_address(&[0x00a6_d500])
+        .goes_by_address(&[0x00a6_3430])
         .run()
         .assert_same();
 }
@@ -499,6 +500,7 @@ fn bone_lod_load_binary() {
         })
         .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
         .goes_by_address(&[0x00a6_d220, 0x00a6_d5e0, 0x00a9_0180])
+        .goes_by_address(&[0x00a6_45b0])
         .run()
         .assert_same();
 }
@@ -1008,6 +1010,7 @@ fn bs_bone_streams() {
             });
             vec![bs_controller(e, 0), save_stream(e)]
         })
+        .goes_by_address(&[0x00a6_45b0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c5_3a10, bs_bone_lod::link_object(Ptr, Ptr)))
@@ -1028,6 +1031,7 @@ fn bs_bone_streams() {
             });
             vec![this, save_stream(e)]
         })
+        .goes_by_address(&[0x00a6_3430])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c5_3ab0, bs_bone_lod::post_link(Ptr, Ptr)))

@@ -1079,7 +1079,6 @@ const INVALID_HANDLE: u32 = 0xffff_ffff;
 const INVENTORY_CHANGES_CONSTRUCT: u32 = 0x004b_efb0;
 const INVENTORY_CHANGES_GET_OBJECT_IN_LIST: u32 = 0x004b_fba0;
 const IO_MANAGER: u32 = 0x0120_2d98;
-const IO_MANAGER_LOAD_QUEUED_PRIORITY: u32 = 0x0045_6520;
 const LANDSCAPE_PATH_FORMAT: u32 = 0x0101_990c;
 const LAST_LIST: u32 = 0x1d0;
 const LIGHT_OBJECT_TYPE_DESCRIPTOR: u32 = 0x0118_3938;
@@ -2574,7 +2573,11 @@ fn load_and_check_model(
                 let loader = e.global::<u32>(MODEL_LOADER);
                 engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_4850, crate::cell_refs::queue::queue_reference(e, crate::word_as(loader), crate::word_as(reference), 0u32, 0u8); words loader, reference, 0u32, 0u32);
                 let io_manager = e.global::<u32>(IO_MANAGER);
-                e.call(IO_MANAGER_LOAD_QUEUED_PRIORITY, &args![io_manager]);
+                engine_core::typed_call!(
+                    crate::io_tasks::FAMILY,
+                    0x0045_6520,
+                    crate::io_tasks::io_manager_load_queued_priority(e, crate::word_as(io_manager))
+                );
             }
         }
     }

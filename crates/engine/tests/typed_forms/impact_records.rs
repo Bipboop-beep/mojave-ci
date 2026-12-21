@@ -8145,6 +8145,7 @@ fn records_bgs_destructible_object_form_update_damage_stage_nodes() {
         1 => prepare_damage_stage_nodes_get_the_stage(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c4_55a0])
     .run()
     .assert_same();
 }
@@ -8669,6 +8670,7 @@ fn records_bgs_destructible_object_form_spawn_debris_at_debris_nodes() {
         1 => prepare_debris_is_spawned_at_the_debris_nodes(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c4_55a0])
     .run()
     .assert_same();
 }
@@ -8808,6 +8810,7 @@ fn records_create_stage_explosions() {
         1 => prepare_explosions_are_created_at_the_accepting_nodes(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c4_55a0])
     .run()
     .assert_same();
 }

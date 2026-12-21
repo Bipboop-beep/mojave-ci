@@ -263,12 +263,6 @@ const DELETE_SLOT: u32 = 0;
 const TEXT_SLOT: u32 = 0x10;
 
 /// The by-address callees.
-const SOUND_PLAY: u32 = 0x00ad_8830;
-const SOUND_PAUSE: u32 = 0x00ad_88b0;
-const SOUND_STOP: u32 = 0x00ad_88f0;
-const SOUND_IS_PLAYING: u32 = 0x00ad_8930;
-const SOUND_IS_VALID: u32 = 0x00ad_8ce0;
-const SOUND_GET_DURATION: u32 = 0x00ad_8b30;
 const AUDIO_SOUND_BY_NAME: u32 = 0x00ad_7550;
 const AUDIO: u32 = 0x011f_6d98;
 const SOUND_LIST_CLEAR: u32 = 0x0076_b7a0;
@@ -609,7 +603,11 @@ fn play_named_sound(e: &mut Engine, name: u32) {
         let sound = e
             .call(AUDIO_SOUND_BY_NAME, &args![audio, handle, name, 0x121u32])
             .u32();
-        e.call(SOUND_PLAY, &args![sound, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(sound), crate::word_as(0u32))
+        );
     });
 }
 
@@ -662,11 +660,20 @@ pub fn map_menu_do_idle(e: &mut Engine, this: Ptr) {
     let at = this.addr();
     let paused = is_top(e, 0x3f5) && field(e, at, CURRENT_SOUND) != 0 && {
         let handle = field(e, at, CURRENT_SOUND);
-        e.call(SOUND_IS_PLAYING, &args![handle]).bool()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8930,
+            crate::bs_audio::handle::is_playing(e, crate::word_as(handle))
+        ))
+        .bool()
     };
     if paused {
         let handle = field(e, at, CURRENT_SOUND);
-        e.call(SOUND_PAUSE, &args![handle]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_88b0,
+            crate::bs_audio::handle::pause(e, crate::word_as(handle))
+        );
         e.mem.set_u8(SOUND_PAUSED, 1);
         let time = now(e);
         e.mem.set_u32(PAUSE_TIME, time);
@@ -676,7 +683,11 @@ pub fn map_menu_do_idle(e: &mut Engine, this: Ptr) {
         && e.mem.u8(SOUND_PAUSED) != 0
     {
         let handle = field(e, at, CURRENT_SOUND);
-        e.call(SOUND_PLAY, &args![handle, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(0u32))
+        );
         e.mem.set_u8(SOUND_PAUSED, 0);
         let start = now(e)
             .wrapping_sub(e.mem.u32(PAUSE_TIME))
@@ -1170,9 +1181,20 @@ pub fn fn_00798a00(e: &mut Engine) {
 /// loading byte cleared.
 fn stop_note_sounds(e: &mut Engine, menu: impl Fn(&Engine) -> u32) {
     let node = field(e, menu(e), CURRENT_SOUND);
-    if node != 0 && e.call(SOUND_IS_PLAYING, &args![node]).bool() {
+    if node != 0
+        && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8930,
+            crate::bs_audio::handle::is_playing(e, crate::word_as(node))
+        ))
+        .bool()
+    {
         let node = field(e, menu(e), CURRENT_SOUND);
-        e.call(SOUND_STOP, &args![node]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_88f0,
+            crate::bs_audio::handle::stop(e, crate::word_as(node))
+        );
     }
     let sounds = menu(e).wrapping_add(SOUNDS);
     e.call(SOUND_LIST_CLEAR, &args![sounds]);
@@ -1827,7 +1849,14 @@ pub fn map_menu_update_playing_sounds(e: &mut Engine, this: Ptr) {
         }
     }
     let node = field(e, at, CURRENT_SOUND);
-    if node == 0 || e.call(SOUND_IS_VALID, &args![node]).bool() {
+    if node == 0
+        || engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8ce0,
+            crate::bs_audio::handle::is_valid(e, crate::word_as(node))
+        ))
+        .bool()
+    {
         return;
     }
     if e.mem.u32(SOUND_WAIT) == 0 {
@@ -1839,7 +1868,11 @@ pub fn map_menu_update_playing_sounds(e: &mut Engine, this: Ptr) {
     if next_sound(e) != 0 && now(e).wrapping_sub(e.mem.u32(SOUND_WAIT)) > 0x1f4 {
         let next = next_sound(e);
         e.mem.set_u32(at.wrapping_add(CURRENT_SOUND), next);
-        e.call(SOUND_PLAY, &args![next, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(next), crate::word_as(0u32))
+        );
         e.mem.set_u32(SOUND_WAIT, 0);
         show_note_subtitle(e, at, 1);
         return;
@@ -1868,15 +1901,21 @@ fn load_playing_sounds(e: &mut Engine, this: Ptr) {
     let mut count = 0u32;
     let mut node = at.wrapping_add(SOUNDS);
     while node != 0 {
-        if e.call(SOUND_IS_VALID, &args![node]).bool() {
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8ce0,
+            crate::bs_audio::handle::is_valid(e, crate::word_as(node))
+        ))
+        .bool()
+        {
             none_valid = false;
             if field(e, at, CURRENT_SOUND) == 0 {
                 e.mem.set_u32(at.wrapping_add(CURRENT_SOUND), node);
             }
-            if e.call(SOUND_GET_DURATION, &args![node]).u32() == 0 {
+            if engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8b30, crate::bs_audio::handle::get_duration(e,crate::word_as(node)); registers node).u32() == 0 {
                 all_ready = false;
             } else {
-                let duration = e.call(SOUND_GET_DURATION, &args![node]).u32();
+                let duration = engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8b30, crate::bs_audio::handle::get_duration(e,crate::word_as(node)); registers node).u32();
                 total = duration.wrapping_add(total);
                 count = count.wrapping_add(1);
             }
@@ -1911,7 +1950,11 @@ fn load_playing_sounds(e: &mut Engine, this: Ptr) {
             x87_store32(f64::from(length as i32)),
         );
         let node = field(e, at, CURRENT_SOUND);
-        e.call(SOUND_PLAY, &args![node, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(node), crate::word_as(0u32))
+        );
         let time = now(e);
         e.mem.set_u32(at.wrapping_add(PLAY_START), time);
         show_note_subtitle(e, at, 0);
@@ -3828,7 +3871,6 @@ const FOG_ALPHA_FLOAT: u32 = 0x0101_e570;
 const FULL_ALPHA_DOUBLE: u32 = 0x0101_e568;
 const SCREEN_WIDTH: u32 = 0x0071_5d40;
 const SCREEN_HEIGHT: u32 = 0x0071_5da0;
-const SCISSOR_TRI_SHAPE_CONSTRUCT: u32 = 0x00c5_cf30;
 const TEXTURE_POINTER_SET: u32 = 0x0066_b0d0;
 const AV_OBJECT_UPDATE_PROPERTIES: u32 = 0x00a5_a040;
 const ALPHA_BLEND_MODE: u16 = 6;
@@ -4366,10 +4408,7 @@ fn make_shape(e: &mut Engine, position: u32, cell_size: i32, uv_scale: u32) -> u
     let height = super::bits(ftol2(e, height));
     let width = e.call(SCREEN_WIDTH, &args![]).f64();
     let width = super::bits(ftol2(e, width));
-    e.call(
-        SCISSOR_TRI_SHAPE_CONSTRUCT,
-        &args![
-            memory,
+    engine_core::typed_call!(crate::scene::FAMILY, 0x00c5_cf30, crate::scene::bsscissortrishape::bs_scissor_tri_shape_bs_scissor_tri_shape(e,crate::word_as(memory),crate::word_as(vertices & 0xffff),crate::word_as(positions),crate::word_as(normals),crate::word_as(colors),crate::word_as(uvs),crate::word_as(1u32),crate::word_as(0u32),crate::word_as(((QUADS * QUADS) << 1) as u32),crate::word_as(indices),crate::word_as(0u32),crate::word_as(0u32),crate::word_as(width),crate::word_as(height)); registers memory,
             vertices & 0xffff,
             positions,
             normals,
@@ -4382,9 +4421,7 @@ fn make_shape(e: &mut Engine, position: u32, cell_size: i32, uv_scale: u32) -> u
             0u32,
             0u32,
             width,
-            height
-        ],
-    )
+            height)
     .u32()
 }
 

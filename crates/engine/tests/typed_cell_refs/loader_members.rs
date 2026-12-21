@@ -427,6 +427,7 @@ fn timer_reset() {
             words.truncate(2);
             words
         })
+        .goes_by_address(&[0x00aa_4d80])
         .run()
         .assert_same();
 }
@@ -447,6 +448,7 @@ fn timer_reset_rounds_by_thread() {
                 e.mem.set_u32(TIMER_SCALE, TIE_SCALE);
                 vec![this, case.words()[1]]
             })
+            .goes_by_address(&[0x00aa_4d80])
             .run()
             .assert_same();
     }
@@ -494,6 +496,7 @@ fn timer_expired() {
             }
             vec![this]
         })
+        .goes_by_address(&[0x00aa_4d80])
         .run()
         .assert_same();
 }

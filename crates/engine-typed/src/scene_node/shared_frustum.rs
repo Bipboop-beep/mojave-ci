@@ -9,7 +9,7 @@ use crate::culling::compound_build;
 use crate::culling::layout::BSCompoundFrustum;
 use crate::culling::{self, compound};
 use engine_core::ptr::Ptr;
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 /// The portal's rooms (+0xfc, +0x100) and its target (+0x104); a room's (and the target's) multi-bound
 /// object (+0xac) and a room's frustum (+0xcc). A room's object's word +0xc is a record whose word +8
@@ -27,8 +27,7 @@ const NODE_NO_UNBOUND: u32 = 0x160;
 const NODE_UNBOUND_VISIBLE: u32 = 0x1dc;
 /// A frustum's `iFreeOp` (+0x28): none means it culls nothing.
 const FRUSTUM_FREE_OP: u32 = 0x28;
-/// `BSCompoundFrustum::PrethreadOpList` (`thiscall(this)`).
-const PRETHREAD_OP_LIST: u32 = 0x00c4_9850;
+// `BSCompoundFrustum::PrethreadOpList` (`thiscall(this)`).
 
 /// One side of the portal: its frustum, whether it is in view, and whether it counts (in view and
 /// with a frustum).
@@ -109,5 +108,12 @@ pub fn build_shared_compound_frustum(e: &mut Engine, this: Ptr, camera: u32, por
         0x00c4_9700,
         compound_build::remove_empty_groups(e, frustum)
     );
-    e.call(PRETHREAD_OP_LIST, &args![frustum]);
+    engine_core::typed_call!(
+        crate::culling::FAMILY,
+        0x00c4_9850,
+        crate::culling::bscompoundfrustum::bs_compound_frustum_prethread_op_list(
+            e,
+            crate::word_as(frustum)
+        )
+    );
 }

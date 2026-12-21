@@ -46,10 +46,6 @@ const MORPH_TARGET_IS_EQUAL: u32 = 0x00a4_17f0;
 const MORPH_TARGET_LOAD_BINARY: u32 = 0x00a4_1940;
 /// The compiler's vector constructor iterator.
 const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x0040_1050;
-/// `NiObject`'s `LoadBinary` and destructor body, and the sized delete.
-/// `NiStream::LoadCStringAsFixedString` and `NiStream::LoadFixedString`.
-const LOAD_CSTRING_AS_FIXED_STRING: u32 = 0x00a6_4ea0;
-const LOAD_FIXED_STRING: u32 = 0x00a6_4df0;
 /// The float-key tables `LoadBinary` uses for old files: key size bytes, load functions and
 /// after-load functions.
 const FLOAT_KEY_SIZE_TABLE: u32 = 0x011f_3758;
@@ -82,7 +78,6 @@ const NI_OBJECT_REGISTER_STREAMABLES: u32 = 0x00a5_d2f0;
 const NI_OBJECT_SAVE_BINARY: u32 = 0x00a8_9af0;
 /// The stream's `RegisterFixedString` slot and `NiStream::SaveFixedString`.
 const SLOT_REGISTER_FIXED_STRING: u32 = 0x20;
-const SAVE_FIXED_STRING: u32 = 0x00a6_41f0;
 /// Viewer strings: the string makers, the array's resize and `SetAt`, and the labels.
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_UNSIGNED: u32 = 0x00a7_d510;
@@ -423,9 +418,21 @@ pub fn morph_target_load_binary(e: &mut Engine, this: Ptr, stream: Ptr, vertex_c
     let version = e.mem.u32(stream.wrapping_add(STREAM_VERSION));
     let name = target.wrapping_add(TARGET_NAME);
     if version < 0x1401_0001 {
-        e.call(LOAD_CSTRING_AS_FIXED_STRING, &args![stream, name]);
+        engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_4ea0,
+            crate::nimain::stream::load_c_string_as_fixed_string(
+                e,
+                Ptr::new(stream),
+                Ptr::new(name)
+            )
+        );
     } else {
-        e.call(LOAD_FIXED_STRING, &args![stream, name]);
+        engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_4df0,
+            crate::nimain::stream::load_fixed_string(e, Ptr::new(stream), Ptr::new(name))
+        );
     }
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
@@ -682,9 +689,14 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
                 .u32(data.wrapping_add(MORPH_TARGETS))
                 .wrapping_add(offset);
             let vertex_count = e.mem.u32(data.wrapping_add(NUM_VERTS_PER_TARGET));
-            e.call(
-                SAVE_FIXED_STRING,
-                &args![stream, target.wrapping_add(TARGET_NAME)],
+            engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_41f0,
+                crate::nimain::stream::save_fixed_string(
+                    e,
+                    Ptr::new(stream),
+                    Ptr::new(target.wrapping_add(TARGET_NAME))
+                )
             );
             if vertex_count != 0 {
                 let vertices = e.mem.u32(target.wrapping_add(TARGET_VERTICES));

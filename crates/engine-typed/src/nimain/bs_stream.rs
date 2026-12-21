@@ -10,8 +10,6 @@ use engine_core::prelude::*;
 use engine_core::types::NiTArray;
 
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-const REGISTER_LOADER: u32 = 0x00a6_4900;
-const NI_STREAM_LOAD_FROM_STREAM: u32 = 0x00a6_3330;
 const FILE_NAME_OFFSET: u32 = 0xe0;
 const VERSION_OFFSET: u32 = 0xd8;
 const OBJECTS_OFFSET: u32 = 0x1f0;
@@ -24,10 +22,8 @@ const REFERENCE_MAP_OFFSET: u32 = 0x5c4;
 const NI_OBJECT_NET_RTTI: u32 = 0x011f_4304;
 const VERSION_5_0_0_1: u32 = 0x010c_1358;
 const VERSION_5_0_0_6: u32 = 0x010c_1350;
-const NI_STREAM_SAVE: u32 = 0x00a6_3380;
 const NI_AV_OBJECT_RTTI: u32 = 0x011f_4280;
 const NI_TEXTURING_PROPERTY_RTTI: u32 = 0x011f_49a4;
-const NI_STREAM_REGISTER_SAVE_OBJECT: u32 = 0x00a6_63e0;
 const SAVE_OBJECT_MAP_OFFSET: u32 = 0x274;
 const OBJECT_ARRAY_OFFSET: u32 = 0x1ec;
 const NODE_REFERENCES_OFFSET: u32 = 0x5c8;
@@ -38,11 +34,6 @@ const BS_NODE_REFERENCES_VTABLE: u32 = 0x010c_13f4;
 const BS_NODE_REFERENCES_SIZE: u32 = 0x18;
 const NODE_REFERENCES_ARRAY_VTABLE: u32 = 0x0106_9d84;
 const NODE_REFERENCES_ARRAY_BASE_VTABLE: u32 = 0x0106_9d7c;
-const BS_REFERENCE_SET_NAME: u32 = 0x00c6_4780;
-const NI_STREAM_INSERT_OBJECT: u32 = 0x00a6_6370;
-const NI_STREAM_SAVE_STREAM: u32 = 0x00a6_6850;
-const NI_STREAM_REMOVE_ALL_OBJECTS: u32 = 0x00a6_44f0;
-const NI_STREAM_FREE_LOAD_DATA: u32 = 0x00a6_4ca0;
 const LOADER_MAP: u32 = 0x011f_4784;
 const STRRCHR: u32 = 0x00ec_6e30;
 const GET_PRIVATE_PROFILE_STRING: u32 = 0x00fd_f164;
@@ -202,7 +193,11 @@ pub fn resize(e: &mut Engine, this: Ptr<NiTLargeArray>, new_max: u32) {
 // Typed from 00c3a6d0
 pub fn init_loaders(e: &mut Engine) {
     for (name, loader) in LOADERS {
-        e.call(REGISTER_LOADER, &args![name, loader]);
+        typed_call!(
+            super::FAMILY,
+            0x00a6_4900,
+            super::stream::register_loader(e, name, loader)
+        );
     }
 }
 
@@ -229,7 +224,11 @@ pub fn load(e: &mut Engine, this: Ptr, path: u32, file: u32) -> u8 {
             0x00aa_1380,
             crt::ni_file::normalize_path(e, name)
         );
-        loaded = e.call(NI_STREAM_LOAD_FROM_STREAM, &args![this, file]).u8();
+        loaded = typed_call!(
+            super::FAMILY,
+            0x00a6_3330,
+            super::stream::load_from_stream(e, this.cast(), Ptr::new(file))
+        );
         e.vcall(file, 0, &args![1u32]);
     }
     loaded
@@ -244,7 +243,11 @@ pub fn save(e: &mut Engine, this: Ptr, path: u32) -> u8 {
     );
     let mut saved = 0u8;
     if file != 0 {
-        saved = e.call(NI_STREAM_SAVE, &args![this, file]).u8();
+        saved = typed_call!(
+            super::FAMILY,
+            0x00a6_3380,
+            super::stream::save_to_stream(e, this.cast(), Ptr::new(file))
+        );
         e.vcall(file, 0, &args![1u32]);
     }
     saved
@@ -369,7 +372,11 @@ pub fn visit_reference(e: &mut Engine, this: Ptr, object: u32, flags: u32) {
 // Typed from 00c3ac10
 pub fn load_stream(e: &mut Engine, this: Ptr) -> u8 {
     if stream_field(e, this, REFERENCE_MAP_OFFSET) == 0 {
-        return e.call(0x00a6_5c60, &args![this]).u8();
+        return typed_call!(
+            super::FAMILY,
+            0x00a6_5c60,
+            super::stream::load_stream(e, this.cast()); registers this)
+        .u8();
     }
     if e.vcall(this.addr(), 0x34, &[]).u8() == 0 {
         return 0;
@@ -377,16 +384,41 @@ pub fn load_stream(e: &mut Engine, this: Ptr) -> u8 {
     set_stream_field(e, this, POST_LINK_INDEX_OFFSET, 0);
     set_stream_field(e, this, LINK_INDEX_OFFSET, 0);
     set_stream_field(e, this, LOAD_INDEX_OFFSET, 0);
-    e.call(0x00a6_44f0, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x00a6_44f0,
+        super::stream::remove_all_objects(e, this.cast())
+    );
     let version = stream_field(e, this, VERSION_OFFSET);
-    let rtti_version = e.call(0x00a6_3630, &args![VERSION_5_0_0_1]).u32();
+    let rtti_version = typed_call!(
+        super::FAMILY,
+        0x00a6_3630,
+        super::stream::get_version_from_string(e, Ptr::new(VERSION_5_0_0_1))
+    );
     let newer = version >= rtti_version;
-    if newer && e.call(0x00a6_5800, &args![this]).u8() == 0 {
+    if newer
+        && typed_call!(
+            super::FAMILY,
+            0x00a6_5800,
+            super::stream::load_rtti(e, this.cast()); registers this)
+        .u8()
+            == 0
+    {
         return 0;
     }
     let version = stream_field(e, this, VERSION_OFFSET);
-    if version >= e.call(0x00a6_3630, &args![VERSION_5_0_0_6]).u32() {
-        e.call(0x00a6_47f0, &args![this]);
+    if version
+        >= typed_call!(
+            super::FAMILY,
+            0x00a6_3630,
+            super::stream::get_version_from_string(e, Ptr::new(VERSION_5_0_0_6))
+        )
+    {
+        typed_call!(
+            super::FAMILY,
+            0x00a6_47f0,
+            super::stream::load_groups(e, this.cast())
+        );
     }
     let count = stream_field(e, this, OBJECT_COUNT_OFFSET);
     while stream_field(e, this, LOAD_INDEX_OFFSET) < count {
@@ -419,17 +451,27 @@ pub fn load_stream(e: &mut Engine, this: Ptr) -> u8 {
             set_stream_field(e, this, index_offset, index.wrapping_add(1));
         }
     }
-    e.call(0x00a6_3d10, &args![this]);
-    e.call(0x00a6_4ca0, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x00a6_3d10,
+        super::stream::fix_old_node_flags(e, this.cast())
+    );
+    typed_call!(
+        super::FAMILY,
+        0x00a6_4ca0,
+        super::stream::free_load_data(e, this.cast())
+    );
     1
 }
 
 // Typed from 00c3afc0
 pub fn register_object(e: &mut Engine, this: Ptr, object: u32) -> u8 {
     if stream_field(e, this, REFERENCE_MAP_OFFSET) == 0 {
-        return e
-            .call(NI_STREAM_REGISTER_SAVE_OBJECT, &args![this, object])
-            .u8();
+        return typed_call!(
+            super::FAMILY,
+            0x00a6_63e0,
+            super::stream::register_save_object(e, this.cast(), object); registers this, object)
+        .u8();
     }
     let saved_map = this.addr().wrapping_add(SAVE_OBJECT_MAP_OFFSET);
     let known = e.with_stack(4, |e, value| {
@@ -494,7 +536,15 @@ pub fn register_object(e: &mut Engine, this: Ptr, object: u32) -> u8 {
                 );
                 e.mem.set_u32(block, BS_REFERENCE_VTABLE);
                 e.mem.set_u32(block.wrapping_add(8), 0);
-                e.call(BS_REFERENCE_SET_NAME, &args![block, name]);
+                engine_core::typed_call!(
+                    crate::scene::FAMILY,
+                    0x00c6_4780,
+                    crate::scene::bsreference::bs_reference_set_name(
+                        e,
+                        crate::word_as(block),
+                        crate::word_as(name)
+                    )
+                );
                 block
             };
             typed_call!(FAMILY, 0x00c3_b970, assign(e, Ptr::new(reference), created));
@@ -570,20 +620,36 @@ pub fn save_stream(e: &mut Engine, this: Ptr) -> u8 {
         };
         typed_call!(FAMILY, 0x00c3_b970, assign(e, references, created));
         let current = stream_field(e, this, NODE_REFERENCES_OFFSET);
-        e.call(NI_STREAM_INSERT_OBJECT, &args![this, current]);
+        typed_call!(
+            super::FAMILY,
+            0x00a6_6370,
+            super::stream::insert_object(e, this.cast(), current)
+        );
     }
-    let saved = e.call(NI_STREAM_SAVE_STREAM, &args![this]).u8();
+    let saved = typed_call!(
+        super::FAMILY,
+        0x00a6_6850,
+        super::stream::save_stream(e, this.cast()); registers this)
+    .u8();
     typed_call!(FAMILY, 0x00c3_b970, assign(e, references, 0));
     saved
 }
 
 // Typed from 00c3b370
 pub fn free_objects(e: &mut Engine, this: Ptr) {
-    e.call(NI_STREAM_REMOVE_ALL_OBJECTS, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x00a6_44f0,
+        super::stream::remove_all_objects(e, this.cast())
+    );
     for offset in [0x25c, 0x26c, 0x260, 0x270] {
         set_stream_field(e, this, offset, 0);
     }
-    e.call(NI_STREAM_FREE_LOAD_DATA, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x00a6_4ca0,
+        super::stream::free_load_data(e, this.cast())
+    );
 }
 
 // Typed from 00c3b3c0
@@ -669,7 +735,11 @@ pub fn read_loaders(e: &mut Engine, path: u32) {
                             Ptr::new(key)
                         )
                     );
-                    e.call(REGISTER_LOADER, &args![block, loader]);
+                    typed_call!(
+                        super::FAMILY,
+                        0x00a6_4900,
+                        super::stream::register_loader(e, block, loader)
+                    );
                 }
             }
             let length = typed_call!(crt::FAMILY, 0x00ec_6130, crt::string::strlen(e, key));
@@ -823,7 +893,15 @@ pub fn assign(e: &mut Engine, this: Ptr, object: u32) -> Ptr {
 // Typed from 00c3b9f0
 pub fn delete_reference(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.mem.set_u32(this.addr(), BS_REFERENCE_VTABLE);
-    e.call(BS_REFERENCE_SET_NAME, &args![this, 0u32]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x00c6_4780,
+        crate::scene::bsreference::bs_reference_set_name(
+            e,
+            crate::word_as(this),
+            crate::word_as(0u32)
+        )
+    );
     typed_call!(
         super::FAMILY,
         0x00a5_d3d0,

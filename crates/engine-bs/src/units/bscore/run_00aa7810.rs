@@ -138,7 +138,8 @@ pub fn fn_00aa7a30(e: &mut Engine, _this: Ptr, memory: u32) -> u32 {
 pub fn fn_00aa7a50(e: &mut Engine, this: Ptr, base: u32, offset: u32, size: u32) -> u32 {
     let at = base.wrapping_add(offset);
     let page = e.mem.u32(this.addr() + PAGE_SIZE);
-    let mut size = size.wrapping_add(page) & !page.wrapping_sub(1);
+    let mask = !e.mem.u32(this.addr() + PAGE_SIZE).wrapping_sub(1);
+    let mut size = size.wrapping_add(page) & mask;
     let committed = e
         .call(VIRTUAL_ALLOC, &args![at, size, MEM_COMMIT, PAGE_READWRITE])
         .u32();
@@ -198,7 +199,7 @@ pub fn fn_00aa7be0(e: &mut Engine, _this: Ptr, block: u32, _unused_2: u32) -> u3
 /// destructor, then, with bit 0 of `flags`, the block goes back to the
 /// `MemoryManager` singleton (`00aa4060`). Returns `this`.
 pub fn fn_00aa7e20(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    memory_heap_destruct(e, this);
+    e.call(0x00aa_7930, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_MANAGER_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }

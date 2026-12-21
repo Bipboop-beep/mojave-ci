@@ -105,7 +105,7 @@ fn chance(e: &mut Engine, entry: u32) -> u32 {
     if global == 0 {
         e.mem.u32(entry + 4)
     } else {
-        truncate_low_word(e.call(0x0052_6ac0, &args![global]).f64())
+        truncate_low_word(engine_core::typed_call!(crate::multibound::FAMILY, 0x0052_6ac0, crate::multibound::bsmultiboundcapsule::fn_00526ac0(e, crate::word_as(global)); registers global).f64())
     }
 }
 

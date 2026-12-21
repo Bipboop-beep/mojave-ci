@@ -31,17 +31,17 @@ pub fn fn_00ae91f0(e: &mut Engine, this: Ptr<NiTPointerMap>) {
     let mut bucket = 0u32;
     while bucket < e.get(this, NiTPointerMap::m_uiHashSize) {
         loop {
-            let slot = e
-                .get(this, NiTPointerMap::m_ppkHashTable)
-                .wrapping_add(bucket.wrapping_mul(4));
-            let item = e.mem.u32(slot);
-            if item == 0 {
+            let slot = |e: &Engine| {
+                e.get(this, NiTPointerMap::m_ppkHashTable)
+                    .wrapping_add(bucket.wrapping_mul(4))
+            };
+            if e.mem.u32(slot(e)) == 0 {
                 break;
             }
-            let next = e.mem.u32(item);
-            let slot = e
-                .get(this, NiTPointerMap::m_ppkHashTable)
-                .wrapping_add(bucket.wrapping_mul(4));
+            let item = e.mem.u32(slot(e));
+            let head = e.mem.u32(slot(e));
+            let slot = slot(e);
+            let next = e.mem.u32(head);
             e.mem.set_u32(slot, next);
             e.vcall(this.addr(), 0x10, &args![item]);
             e.vcall(this.addr(), 0x18, &args![item]);

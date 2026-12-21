@@ -226,7 +226,6 @@ const FULL_ALPHA_FLOAT: u32 = 0x0102_3cd8;
 const GAMEPAD_BUTTON_TO_KEY: u32 = 0x0071_89c0;
 const GARBAGE_CHARACTERS: u32 = 0x0107_2ae0;
 const GET_EXPERIENCE_POINTS: u32 = 0x0067_05b0;
-const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ae_5680;
 const GLOW_BUTTON_NAMES: [(u32, u32); 11] = [
     (7, 0x0107_6f18),
     (8, 0x0107_6f2c),
@@ -429,7 +428,6 @@ const NEW_GAME_SOUND_SETTING: u32 = 0x011d_4f78;
 const NEW_GAME_QUEST_ID_STRING: u32 = 0x011d_ac00;
 const SETTING_BINDING_TEXT: u32 = 0x011d_38b8;
 const SETTING_BINDING_TITLE: u32 = 0x011d_3108;
-const SETTING_FLOAT: u32 = 0x0052_6ac0;
 const SETTING_KEY_NUMBER: u32 = 0x011d_2e14;
 const SETTING_LABEL_A: u32 = 0x011d_2eec;
 const SETTING_LABEL_B: u32 = 0x011d_48a0;
@@ -457,10 +455,6 @@ const SKILL_TEMPLATE_TEXT: u32 = 0x0107_3dcc;
 const SOUNDS: u32 = 0x12c;
 const SOUNDS_TO_PLAY: u32 = 0x011d_9604;
 const SOUND_HANDLE_DESTRUCTOR: u32 = 0x0048_3710;
-const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
-const SOUND_HANDLE_PLAY_AFTER: u32 = 0x00ad_8870;
-const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
-const SOUND_HANDLE_STOP: u32 = 0x00ad_88f0;
 const SOUND_ID_CLICK: u32 = 0xfcb;
 const SOUND_LIST_ADD: u32 = 0x0076_b6a0;
 const SOUND_LIST_CLEAR: u32 = 0x0076_b7a0;
@@ -1055,7 +1049,11 @@ fn finish_hacking_create(e: &mut Engine, reference: u32, root: u32, menu: u32, d
         }
     }
     let sound = me_hacking(e).wrapping_add(SOUNDS);
-    e.call(SOUND_HANDLE_PLAY, &args![sound, 0u32]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8830,
+        crate::bs_audio::handle::play(e, crate::word_as(sound), crate::word_as(0u32))
+    );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x00a1_dc20,
@@ -2818,7 +2816,7 @@ fn start_menu_create_inner_body(
         engine_core::typed_call!(crate::interface::FAMILY, 0x0070_5110, crate::interface::interface_cpp::interface_set_dialog_pause(e, 1u8); words 1u32);
     }
     let credits = e.global::<u32>(CREDITS_SETTING);
-    if credits != 0 && e.call(SETTING_FLOAT, &args![credits]).f64() != 0.0 {
+    if credits != 0 && engine_core::typed_call!(crate::multibound::FAMILY, 0x0052_6ac0, crate::multibound::bsmultiboundcapsule::fn_00526ac0(e,crate::word_as(credits)); registers credits).f64() != 0.0 {
         let menu = e.global::<u32>(START_MENU);
         engine_core::typed_call!(crate::interface::FAMILY, 0x0075_f6f0, crate::interface::methods::creditsmenu_set_step(e, crate::word_as(menu), 0x10000u32, 1u8); words menu, 0x10000u32, 1u32);
         engine_core::typed_call!(crate::interface::FAMILY, 0x0075_f6f0, crate::interface::methods::creditsmenu_set_step(e, crate::word_as(menu), 0x4000_0000u32, 1u8); words menu, 0x4000_0000u32, 1u32);
@@ -3238,8 +3236,16 @@ pub fn terminal_destructor(e: &mut Engine, this: Ptr<HackingMenu>) {
     e.set_global(HACKING_MENU, 0u32);
     for i in 0..5 {
         let sound = base + SOUNDS + 0xc * i;
-        e.call(SOUND_HANDLE_STOP, &args![sound]);
-        e.call(SOUND_HANDLE_RELEASE, &args![sound]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_88f0,
+            crate::bs_audio::handle::stop(e, crate::word_as(sound))
+        );
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8d10,
+            crate::bs_audio::handle::release(e, crate::word_as(sound))
+        );
     }
     for i in 0..IO_LINE_COUNT {
         let line = e.mem.u32(base + IO_LINES + 4 * i);
@@ -3541,7 +3547,15 @@ pub fn terminal_do_click(e: &mut Engine, this: Ptr<HackingMenu>, id: i32, tile: 
     if entry == 0 || e.mem.i8(entry) == 0 {
         return;
     }
-    e.call(SOUND_HANDLE_PLAY, &args![base + SOUNDS + 0x30, 0u32]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8830,
+        crate::bs_audio::handle::play(
+            e,
+            crate::word_as(base + SOUNDS + 0x30),
+            crate::word_as(0u32)
+        )
+    );
     let password = e.get(this, HackingMenu::pPassword);
     let common = {
         let parameters = args![Ptr::<()>::new(base), entry, password];
@@ -3642,9 +3656,15 @@ pub fn terminal_do_click(e: &mut Engine, this: Ptr<HackingMenu>, id: i32, tile: 
 
             e.site(0x0076_717a, &[base]);
             scroll_log_strings(e, this, strings, 5, 5);
-            e.call(
-                SOUND_HANDLE_PLAY_AFTER,
-                &args![base + SOUNDS + 0xc, 0xfau32, 0u32],
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8870,
+                crate::bs_audio::handle::play_after(
+                    e,
+                    crate::word_as(base + SOUNDS + 0xc),
+                    crate::word_as(0xfau32),
+                    crate::word_as(0u32)
+                )
             );
             let now = engine_core::typed_call!(
                 crate::game_update::FAMILY,
@@ -3768,9 +3788,15 @@ pub fn terminal_do_click(e: &mut Engine, this: Ptr<HackingMenu>, id: i32, tile: 
                     e.call(TERMINAL_LOCK_OUT, &args![reference, 1u32]);
                 }
             }
-            e.call(
-                SOUND_HANDLE_PLAY_AFTER,
-                &args![base + SOUNDS + 0x18, 0xfau32, 0u32],
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8870,
+                crate::bs_audio::handle::play_after(
+                    e,
+                    crate::word_as(base + SOUNDS + 0x18),
+                    crate::word_as(0xfau32),
+                    crate::word_as(0u32)
+                )
             );
             let block = e
                 .call(POINTER_LIST_REMOVE_TAIL, &args![base + GUESS_TILES])
@@ -4079,7 +4105,15 @@ pub fn terminal_do_idle(e: &mut Engine, this: Ptr<HackingMenu>) {
                         )
                     ) != 0)
                 {
-                    e.call(SOUND_HANDLE_PLAY, &args![base + SOUNDS + 0x24, 0u32]);
+                    engine_core::typed_call!(
+                        crate::bs_audio::FAMILY,
+                        0x00ad_8830,
+                        crate::bs_audio::handle::play(
+                            e,
+                            crate::word_as(base + SOUNDS + 0x24),
+                            crate::word_as(0u32)
+                        )
+                    );
                     let line = e.mem.u32(base + IO_LINES + 4 * i);
                     engine_core::typed_call!(
                         crate::interface::FAMILY,
@@ -4579,13 +4613,9 @@ pub fn terminal_do_intro(e: &mut Engine, this: Ptr<HackingMenu>) {
                             crate::audio::bsaudiomanager::bs_audio_manager_q_instance(e)
                         )
                         .addr();
-                        let found = e
-                            .call(
-                                GET_SOUND_HANDLE_BY_NAME,
-                                &args![manager, handle, TYPING_SOUND, 0x121u32],
-                            )
+                        let found = engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ae_5680, crate::bs_audio::bsaudiomanager::bs_audio_manager_get_sound_handle_by_name(e,crate::word_as(manager),crate::word_as(handle),crate::word_as(TYPING_SOUND),crate::word_as(0x121u32)); registers manager, handle, TYPING_SOUND, 0x121u32)
                             .u32();
-                        e.call(SOUND_HANDLE_PLAY_AFTER, &args![found, delay, 0u32]);
+                        engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8870, crate::bs_audio::handle::play_after(e,crate::word_as(found),crate::word_as(delay),crate::word_as(0u32)));
                         engine_core::typed_call!(
                             crate::dispatch::FAMILY,
                             0x0048_3710,
@@ -4601,7 +4631,15 @@ pub fn terminal_do_intro(e: &mut Engine, this: Ptr<HackingMenu>) {
                     crate::interface::fields::computersmenu_read_u8_at_29(e, crate::word_as(line))
                 ) != 0)
                 {
-                    e.call(SOUND_HANDLE_PLAY, &args![base + SOUNDS + 0x30, 0u32]);
+                    engine_core::typed_call!(
+                        crate::bs_audio::FAMILY,
+                        0x00ad_8830,
+                        crate::bs_audio::handle::play(
+                            e,
+                            crate::word_as(base + SOUNDS + 0x30),
+                            crate::word_as(0u32)
+                        )
+                    );
                     let now = engine_core::typed_call!(
                         crate::game_update::FAMILY,
                         0x0045_7fe0,
@@ -4623,7 +4661,15 @@ pub fn terminal_do_intro(e: &mut Engine, this: Ptr<HackingMenu>) {
                     0x006f_fea0,
                     super::records::update_text(e, crate::word_as(line))
                 );
-                e.call(SOUND_HANDLE_PLAY, &args![base + SOUNDS + 0x24, 0u32]);
+                engine_core::typed_call!(
+                    crate::bs_audio::FAMILY,
+                    0x00ad_8830,
+                    crate::bs_audio::handle::play(
+                        e,
+                        crate::word_as(base + SOUNDS + 0x24),
+                        crate::word_as(0u32)
+                    )
+                );
             }
         }
         let line = e.mem.u32(line_address);
@@ -4757,7 +4803,7 @@ pub fn highlight_hovered_word(e: &mut Engine, this: Ptr<HackingMenu>) {
                     break;
                 }
                 let handle = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, sound));
-                e.call(SOUND_HANDLE_RELEASE, &args![handle]);
+                engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8d10, crate::bs_audio::handle::release(e,crate::word_as(handle)));
                 sound = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, sound));
             }
             e.call(SOUND_LIST_CLEAR, &args![SOUNDS_TO_PLAY]);
@@ -4770,10 +4816,7 @@ pub fn highlight_hovered_word(e: &mut Engine, this: Ptr<HackingMenu>) {
                 }
                 e.with_stack(0xc, |e, handle| {
                     let manager = engine_core::typed_call!(crate::audio::FAMILY, 0x00ad_9060, crate::audio::bsaudiomanager::bs_audio_manager_q_instance(e)).addr();
-                    e.call(
-                        GET_SOUND_HANDLE_BY_NAME,
-                        &args![manager, handle, TYPING_SOUND, 0x121u32],
-                    );
+                    engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ae_5680, crate::bs_audio::bsaudiomanager::bs_audio_manager_get_sound_handle_by_name(e,crate::word_as(manager),crate::word_as(handle),crate::word_as(TYPING_SOUND),crate::word_as(0x121u32)));
                     e.call(SOUND_LIST_ADD, &args![SOUNDS_TO_PLAY, handle]);
                     if left != 0 {
                         let interval = engine_core::typed_call!(crate::facegen::FAMILY, 0x0044_edb0, crate::facegen::keyframe::word_at_10(e, crate::word_as(base + ENTRY_TEXT)));
@@ -4782,9 +4825,9 @@ pub fn highlight_hovered_word(e: &mut Engine, this: Ptr<HackingMenu>) {
                             e.mem.f64(TYPING_SOUND_SCALE),
                         );
                         let delay = ftol(e, delay);
-                        e.call(SOUND_HANDLE_PLAY_AFTER, &args![handle, delay, 0u32]);
+                        engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8870, crate::bs_audio::handle::play_after(e,crate::word_as(handle),crate::word_as(delay),crate::word_as(0u32)));
                     } else {
-                        e.call(SOUND_HANDLE_PLAY, &args![handle, 0u32]);
+                        engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8830, crate::bs_audio::handle::play(e,crate::word_as(handle),crate::word_as(0u32)));
                     }
                     engine_core::typed_call!(crate::dispatch::FAMILY, 0x0048_3710, crate::dispatch::refs::nothing_1(e, crate::word_as(handle)));
                 });
@@ -4929,7 +4972,15 @@ pub fn terminal_do_shutdown(e: &mut Engine, this: Ptr<HackingMenu>) {
             crate::game_update::readers::ticks(e)
         );
         e.set(this, HackingMenu::dwAccessTime, now.wrapping_add(0x32));
-        e.call(SOUND_HANDLE_PLAY, &args![base + SOUNDS + 0x24, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(
+                e,
+                crate::word_as(base + SOUNDS + 0x24),
+                crate::word_as(0u32)
+            )
+        );
     }
     let entry = hacking_tile(e, base, 5);
     let position = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1440, crate::dispatch::tile::absolute_y(e, crate::word_as(entry)); registers entry).f64();

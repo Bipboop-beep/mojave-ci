@@ -252,6 +252,7 @@ fn stencil_property_stream_io_and_viewer_strings() {
                 a[2].into_ret()
             });
             let stream = make_stream(e, ver, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+            super::math_world::absorb_net_reads(e, stream);
             let prop = e.mem.alloc(STENCIL_PROPERTY_SIZE);
             e.mem.set_u16(prop + FIELD_FLAGS, 0xffff);
             vec![prop, stream]

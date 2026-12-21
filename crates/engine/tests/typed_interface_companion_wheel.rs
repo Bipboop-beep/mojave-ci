@@ -732,7 +732,8 @@ fn create_companion_wheel_menu() {
     ))
     .goes_by_address(&[0x00a0_1b00, 0x00a0_3c90, 0x00a1_dc20, 0x00a1_dc70])
     .in_wheel(&[Arg::Word], &[0, 1, 2, 3])
-    .run()
+    .goes_by_address(&[0x00ad_8830])
+.run()
     .assert_same();
 }
 #[test]
@@ -765,6 +766,7 @@ fn create_reads_the_flags_and_shows_the_wheel() {
             0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0x40, 0x80, 0x100, 0x200, 0x400, 0x140,
         ],
     )
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -786,6 +788,7 @@ fn close_fades_the_bark_and_the_menu() {
     ))
     .in_wheel(&[Arg::Byte], &[0, 1, 2, 3, 0x40])
     .goes_by_address(&[0x0042_ce10, 0x0097_5d10, 0x00a1_d910])
+    .goes_by_address(&[0x00ad_8da0])
     .run()
     .assert_same();
 }
@@ -817,6 +820,7 @@ fn do_idle_clears_the_subtitle_and_turns_the_stick_into_an_angle() {
     )
     .goes_by_address(&[0x00ec_7d40])
     .goes_by_address(&[0x0057_6260])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -881,6 +885,7 @@ fn set_button_as_highlighted_moves_the_selection() {
     ))
     .in_wheel(&[Arg::Menu, Arg::Int, Arg::Byte], &[0, 1, 2, 3, 4, 5, 6, 7])
     .goes_by_address(&[0x0057_6260])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -895,6 +900,7 @@ fn highlight_by_angle_snaps_and_finds_the_radial_tile() {
     ))
     .in_wheel(&[Arg::Menu, Arg::F32], &[0, 1, 2, 3, 4, 5])
     .goes_by_address(&[0x0057_6260])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -984,6 +990,7 @@ fn trade_closes_and_runs_its_command() {
     .goes_by_address(&[0x00a1_d910])
     .in_wheel(&[Arg::Menu], &[0, 1, 2, 3])
     .goes_by_address(&[0x0061_a720])
+    .goes_by_address(&[0x00ad_8da0])
     .run()
     .assert_same();
 }
@@ -995,6 +1002,7 @@ fn inventory_button_opens_the_companions_inventory() {
     ))
     .goes_by_address(&[0x00a1_d910])
     .in_wheel(&[Arg::Menu], &[0, 1, 2, 3])
+    .goes_by_address(&[0x00ad_8da0])
     .run()
     .assert_same();
 }
@@ -1006,6 +1014,7 @@ fn talk_button_marks_the_talk_and_closes() {
     ))
     .goes_by_address(&[0x00a1_d910])
     .in_wheel(&[Arg::Menu], &[0, 1, 2, 3])
+    .goes_by_address(&[0x00ad_8da0])
     .run()
     .assert_same();
 }
@@ -1083,6 +1092,7 @@ fn subtitle_shows_and_times() {
     )
     .goes_by_address(&[0x0045_7fe0, 0x008c_1bc0, 0x00ec_6130])
     .goes_by_address(&[0x0040_37d0, 0x0040_48e0])
+    .goes_by_address(&[0x00ad_8b30])
     .run()
     .assert_same();
 }

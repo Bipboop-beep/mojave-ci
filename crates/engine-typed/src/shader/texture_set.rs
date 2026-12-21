@@ -47,7 +47,11 @@ pub fn load(e: &mut Engine, this: Ptr, stream: Ptr) {
         let mut index = 0;
         let mut name = this.addr() + 8;
         while index < e.mem.i32(count) {
-            e.call(0x00a6_4ce0, &args![stream, text]);
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_4ce0,
+                crate::nimain::stream::load_c_string(e, stream.cast(), Ptr::new(text))
+            );
             let value = e.mem.u32(text);
             set_name(e, name, value);
             let current = e.mem.u32(text);
@@ -93,7 +97,11 @@ pub fn save(e: &mut Engine, this: Ptr, stream: u32) {
     });
     for i in 0..6 {
         let name = e.mem.u32(this.addr() + 8 + 8 * i);
-        e.call(0x00a6_4160, &args![stream, name]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_4160,
+            crate::nimain::stream::save_c_string(e, Ptr::new(stream), name)
+        );
     }
 }
 

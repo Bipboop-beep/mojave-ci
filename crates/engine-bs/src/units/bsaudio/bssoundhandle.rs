@@ -238,7 +238,13 @@ pub fn bs_sound_handle_set_volume(e: &mut Engine, this: Ptr<BSSoundHandle>, volu
     if has_no_sound(e, this) {
         return false;
     }
-    manager_call(e, this, MANAGER_SET_VOLUME, &[volume.to_bits()]).bool()
+    manager_call(
+        e,
+        this,
+        MANAGER_SET_VOLUME,
+        &[engine_core::x87::x87_quiet_bits(volume.to_bits())],
+    )
+    .bool()
 }
 
 // Translated from 00ad8a20 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -257,7 +263,13 @@ pub fn fn_00ad8a50(e: &mut Engine, this: Ptr<BSSoundHandle>, value: f32) -> bool
     if has_no_sound(e, this) {
         return false;
     }
-    manager_call(e, this, MANAGER_00ADB7C0, &[value.to_bits()]).bool()
+    manager_call(
+        e,
+        this,
+        MANAGER_00ADB7C0,
+        &[engine_core::x87::x87_quiet_bits(value.to_bits())],
+    )
+    .bool()
 }
 
 // Translated from 00ad8a90 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -271,7 +283,13 @@ pub fn bs_sound_handle_set_mod_frequency(
     if has_no_sound(e, this) {
         return false;
     }
-    manager_call(e, this, MANAGER_SET_MOD_FREQUENCY, &[frequency.to_bits()]).bool()
+    manager_call(
+        e,
+        this,
+        MANAGER_SET_MOD_FREQUENCY,
+        &[engine_core::x87::x87_quiet_bits(frequency.to_bits())],
+    )
+    .bool()
 }
 
 // Translated from 00ad8ad0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -319,7 +337,11 @@ pub fn bs_sound_handle_set_position(
         e,
         this,
         MANAGER_SET_POSITION,
-        &[x.to_bits(), y.to_bits(), z.to_bits()],
+        &[
+            engine_core::x87::x87_quiet_bits(x.to_bits()),
+            engine_core::x87::x87_quiet_bits(y.to_bits()),
+            engine_core::x87::x87_quiet_bits(z.to_bits()),
+        ],
     )
     .bool()
 }
@@ -334,7 +356,11 @@ pub fn fn_00ad8ba0(e: &mut Engine, this: Ptr<BSSoundHandle>, x: f32, y: f32, z: 
         e,
         this,
         MANAGER_00ADB9F0,
-        &[x.to_bits(), y.to_bits(), z.to_bits()],
+        &[
+            engine_core::x87::x87_quiet_bits(x.to_bits()),
+            engine_core::x87::x87_quiet_bits(y.to_bits()),
+            engine_core::x87::x87_quiet_bits(z.to_bits()),
+        ],
     )
     .bool()
 }
@@ -350,7 +376,10 @@ pub fn bs_sound_handle_set_min_max(e: &mut Engine, this: Ptr<BSSoundHandle>, min
         e,
         this,
         MANAGER_SET_MIN_MAX,
-        &[min.to_bits(), max.to_bits()],
+        &[
+            engine_core::x87::x87_quiet_bits(min.to_bits()),
+            engine_core::x87::x87_quiet_bits(max.to_bits()),
+        ],
     );
 }
 
@@ -402,7 +431,11 @@ pub fn fn_00ad8ca0(e: &mut Engine, this: Ptr<BSSoundHandle>, x: f32, y: f32, z: 
         e,
         this,
         MANAGER_00ADBF40,
-        &[x.to_bits(), y.to_bits(), z.to_bits()],
+        &[
+            engine_core::x87::x87_quiet_bits(x.to_bits()),
+            engine_core::x87::x87_quiet_bits(y.to_bits()),
+            engine_core::x87::x87_quiet_bits(z.to_bits()),
+        ],
     )
     .bool()
 }

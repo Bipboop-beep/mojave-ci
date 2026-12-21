@@ -275,6 +275,7 @@ fn link_stream_objects_and_increment_references() {
             });
             vec![owner, stream]
         })
+        .goes_by_address(&[0x00a6_3430])
         .run()
         .assert_same();
 }
@@ -416,6 +417,7 @@ fn collection_loads_binary_links() {
         .inputs(&[Input::Of(&[0, 1, 3]), Input::Flag])
         .setup(|e, c| collection_binary_args(e, c, true))
         .goes_by_address(&[0x00a5_d610])
+        .goes_by_address(&[0x00a6_45b0])
         .run()
         .assert_same();
 }

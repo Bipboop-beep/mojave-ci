@@ -98,10 +98,6 @@ const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const FIXED_STRING_FROM_CHARS: u32 = 0x00a5_b690;
 const TIME_CONTROLLER_REGISTER_STREAMABLES: u32 = 0x00a6_d0f0;
 const OBJECT_POST_LINK_OBJECT: u32 = 0x00a8_9af0;
-const STREAM_RESOLVE_LINK_ID: u32 = 0x00a6_4620;
-const STREAM_READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
-const STREAM_GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const SEQUENCE_DETACH: u32 = 0x00a3_0880;
 const SEQUENCE_ATTACH_TO_TARGET: u32 = 0x00a3_2c70;
 const SEQUENCE_CONSTRUCT: u32 = 0x00a3_2a10;
@@ -1007,9 +1003,17 @@ pub fn controller_manager_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         e.mem.u8(data.addr())
     });
     e.mem.set_u8(this.addr() + CUMULATIVE, u8::from(flag != 0));
-    e.call(STREAM_READ_MULTIPLE_LINK_IDS, &args![stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4670,
+        crate::nimain::stream::read_multiple_link_ids(e, stream.cast())
+    );
     if e.mem.u32(stream.addr() + NISTREAM_VERSION) >= 0x0a01_0068 {
-        let palette = e.call(STREAM_RESOLVE_LINK_ID, &args![stream]).u32();
+        let palette = typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_4620,
+            crate::nimain::stream::resolve_link_id(e, stream.cast())
+        );
         assign_pointer(e, this.addr() + OBJECT_PALETTE, palette);
     }
 }
@@ -1760,7 +1764,11 @@ pub fn controller_manager_create(e: &mut Engine) -> Ptr {
 /// entered in the name map.
 pub fn controller_manager_link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d500, crate::nimain::time_controller::link_object(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
-    let count = e.call(STREAM_GET_NUMBER_OF_LINK_IDS, &args![stream]).u32();
+    let count = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3460,
+        crate::nimain::stream::get_number_of_link_ids(e, stream.cast())
+    );
     let sequences: Ptr<NiTArray> = this.byte_add(SEQUENCE_ARRAY).cast();
     typed_call!(
         FAMILY,
@@ -1772,7 +1780,11 @@ pub fn controller_manager_link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
         return;
     }
     loop {
-        let sequence = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+        let sequence = typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_3430,
+            crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+        );
         if this.is_null() || e.mem.u32(sequence + SEQUENCE_OWNER) == 0 {
             let accum_root_name = e.mem.u32(sequence + SEQUENCE_ACCUM_ROOT_NAME);
             e.mem.set_u32(sequence + SEQUENCE_OWNER, this.addr());

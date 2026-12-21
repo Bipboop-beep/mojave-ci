@@ -7562,6 +7562,7 @@ fn scene_form_trigger() {
             3 => prepare_form_trigger_with_a_failed_allocation_lists_a_null_pointer(e),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00ad_8830])
         .run()
         .assert_same();
 }
@@ -7927,6 +7928,7 @@ fn scene_actor_process_check() {
         5 => prepare_actor_process_check_a_reference_without_a_model_asks_its_owner(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ad_8e60])
     .run()
     .assert_same();
 }
@@ -8041,6 +8043,7 @@ fn scene_form_trigger_if_not_active() {
             2 => prepare_trigger_if_not_active_starts_the_form_otherwise(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00ad_8830])
         .run()
         .assert_same();
 }
@@ -8063,6 +8066,7 @@ fn scene_play_reference_sound() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00a5_bca0, 0x00a5_be90])
+    .goes_by_address(&[0x00ad_8f20, 0x00ad_8830, 0x00ad_88f0, 0x00ad_8d10])
     .run()
     .assert_same();
 }
@@ -8284,6 +8288,7 @@ fn scene_form_stop() {
             2 => prepare_form_stop_without_a_sound_or_a_form(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00ad_8830])
         .run()
         .assert_same();
 }
@@ -8471,6 +8476,13 @@ fn scene_play_door_sound() {
             _ => unreachable!(),
         })
         .goes_by_address(&[0x005f_92d0])
+        .goes_by_address(&[
+            0x00ad_8ce0,
+            0x00ad_88f0,
+            0x00ad_8d10,
+            0x00ad_8ba0,
+            0x00ad_8da0,
+        ])
         .run()
         .assert_same();
 }
@@ -8671,6 +8683,7 @@ fn scene_tes_object_refr_is_an_owner() {
         11 => prepare_is_an_owner_never_matches_a_faction_owner_by_value(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
 }
@@ -8795,7 +8808,8 @@ fn scene_play_dialogue_line() {
 9=>prepare_play_dialogue_line_without_a_dialogue_item_only_returns_the_handle(e),
 _=>unreachable!(),
 })
-       .run().assert_same();
+       .goes_by_address(&[0x00ad_8830, 0x00ad_8e60, 0x00ad_8be0, 0x00ad_8f20])
+.run().assert_same();
 }
 
 #[test]

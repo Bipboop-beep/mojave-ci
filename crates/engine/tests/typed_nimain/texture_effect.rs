@@ -23,8 +23,6 @@ const MATRIX_EQ: u32 = 0x004d_9ae0;
 const POINT_DIFFERS: u32 = 0x0043_9090;
 const PLANE_DIFFERS: u32 = 0x00a9_26b0;
 const CLONE_MAP_SET_AT: u32 = 0x00b5_7ea0;
-const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
-const STREAM_GET_COUNT: u32 = 0x00a6_3460;
 const PLANE_LOAD_BINARY: u32 = 0x00a6_9ac0;
 const PLANE_SAVE_BINARY: u32 = 0x00eb_5410;
 const NOTHING_STUB: u32 = 0x00a8_9af0;
@@ -337,11 +335,12 @@ fn texture_effect_cloning_equality_streaming_and_viewers() {
             } else {
                 0
             };
-            e.register(STREAM_GET_COUNT, |_, _| 0u32.into_ret());
-            e.register_double(STREAM_GET_OBJECT, move |_, _| new_tex.into_ret());
             let this = e.mem.alloc(0x15c);
             e.mem.set_u32(this + 0x124, old_tex);
-            vec![this, e.mem.alloc(0x20)]
+            let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+            // The controller and collision links are null. The third ID names the texture.
+            super::math_world::stream_links(e, stream, &[], 0, &[0, 0, new_tex], 0);
+            vec![this, stream]
         })
         .run()
         .assert_same();
@@ -519,13 +518,16 @@ fn texture_effect_cloning_equality_streaming_and_viewers() {
 
     Diff::new(entry!(0x00a9_3140, texture_effect::load_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[PLANE_LOAD_BINARY])
+        .family(&engine_typed::animation::ANIMATION)
+        .goes_by_address(&[PLANE_LOAD_BINARY, 0x0043_9090])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0x0401_0000, 0x0a03_0000, 0x1402_0007])])
         .setup(|e, c| {
             object_world(e);
             register_stream_doubles(e);
             e.register(PLANE_LOAD_BINARY, |_, _| Ret::default());
+            super::math_world::empty_loader_map(e);
+            e.register(0x0043_9090, |_, _| false.into_ret());
             e.register(FAKE_READ, |e, a| {
                 if a[2] == 1 {
                     e.mem.set_u8(a[1], 3);
@@ -534,8 +536,8 @@ fn texture_effect_cloning_equality_streaming_and_viewers() {
                 }
                 a[2].into_ret()
             });
-            e.register(0x00a6_34b0, |_, _| Ret::default());
             let stream = make_stream(e, c.word(0), FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+            super::math_world::absorb_net_reads(e, stream);
             vec![e.mem.alloc(0x15c), stream]
         })
         .run()

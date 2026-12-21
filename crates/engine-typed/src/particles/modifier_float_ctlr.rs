@@ -20,9 +20,6 @@ const STREAM_VERSION: u32 = 0xd8;
 const OLD_FORMAT_VERSION: u32 = 0x0a01_0068;
 const UNSET_TIME: u32 = 0x0109_6324;
 
-/// Unconverted stream and timeline interpolator constructor callees.
-const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-
 /// Vtable slots.
 const INTERPOLATOR_UPDATE: u32 = 0x9c;
 const INTERPOLATOR_IS_FLOAT: u32 = 0xa8;
@@ -119,7 +116,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     if e.mem.u32(stream.addr().wrapping_add(STREAM_VERSION)) >= OLD_FORMAT_VERSION {
         return;
     }
-    let object = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let object = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    );
     let block = ni_new(e, 0x18);
     let wrapped = if block == 0 {
         0

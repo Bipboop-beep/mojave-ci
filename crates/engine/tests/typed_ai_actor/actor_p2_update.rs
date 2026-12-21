@@ -649,6 +649,7 @@ fn actor_p2_update_scenarios() {
         .setup(|e, case| world(e, case.word(0)))
         .goes_by_address(&[0x0057_b0a0, 0x0064_8a10, 0x0064_8a50])
         .goes_by_address(&[0x005f_92d0])
+        .goes_by_address(&[0x00ad_8ce0, 0x00ad_8f20, 0x00ad_8930, 0x00ad_8830])
         .run()
         .assert_same();
 }

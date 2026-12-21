@@ -141,6 +141,7 @@ fn reference_lifetime() {
             }
             vec![block(e, 12, &[0, 2, 0x1234]), c.word(0)]
         })
+        .goes_by_address(&[0x00c6_4780])
         .run()
         .assert_same();
 
@@ -365,6 +366,7 @@ fn save_references() {
         .with(stream)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Flag])
         .setup(|e, c| vec![save_scene(e, c.word(0)), counted(e) * c.word(1)])
+        .goes_by_address(&[0x00c6_4780])
         .run()
         .assert_same();
 

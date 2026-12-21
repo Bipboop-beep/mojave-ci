@@ -897,7 +897,11 @@ pub fn fn_00850ba0(e: &mut Engine, _unused_this: Ptr) {
         crate::pathing::pause_control::pause(e, crate::word_as(path_manager))
     );
     let io_manager = e.global::<u32>(IO_MANAGER);
-    e.call(0x00c3_e310, &args![io_manager]);
+    engine_core::typed_call!(
+        crate::io_tasks::FAMILY,
+        0x00c3_e310,
+        crate::io_tasks::fn_00c3e310(e, crate::word_as(io_manager))
+    );
     loop {
         let path_manager = typed_call!(
             crate::forms::FAMILY,
@@ -1028,7 +1032,16 @@ pub fn fn_00850c20(e: &mut Engine, _unused_this: Ptr) {
         e.call(0x009c_6c30, &args![VATS, 0u32, 0u32]);
     }
     // `BSTimer::SetGlobalTimeMultiplier(1.0, true)`.
-    e.call(0x00aa_4db0, &args![TIMER, 1.0f32, 1u32]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_4db0,
+        crate::bs_core::bstimer::bs_timer_set_global_time_multiplier(
+            e,
+            crate::word_as(TIMER),
+            crate::word_as(1.0f32),
+            crate::word_as(1u32)
+        )
+    );
     let player = e.global::<u32>(PLAYER);
     if player != 0 {
         typed_call!(crate::ai::FAMILY, 0x0093_e770, crate::ai::operations::playercharacter_update_game_timer(e, crate::word_as(player), crate::word_as(2u32), true); words player, 2u32, 1u32);

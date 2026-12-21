@@ -1006,6 +1006,7 @@ fn spline_reads_tokens_and_parses_only_the_spline_tag_and_open_brace() {
         };
         args![new_spline(e), put_string(e, text)].to_vec()
     })
+    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
 }
@@ -1031,6 +1032,7 @@ fn spline_builds_handles_samples_and_endpoint_values() {
         args![this, cvec(e, &[2.3, -1.7]), tangent, 0.71f32].to_vec()
     })
     .max_calls(1000)
+    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1058,6 +1060,7 @@ fn spline_builds_handles_samples_and_endpoint_values() {
     })
     .expect_stops(|c| c.word(0) == 0 || c.word(1) == 0)
     .max_calls(6000)
+    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1085,6 +1088,7 @@ fn spline_builds_handles_samples_and_endpoint_values() {
         args![this, e.mem.alloc(0x18), c.word(1)].to_vec()
     })
     .max_cases(28)
+    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
     Diff::new(entry!(0x00b3_8f40, spline::fn_00b38f40(Ptr, Ptr, Ptr, Ptr, Ptr, Ptr, f32) -> Ptr))
@@ -1203,6 +1207,7 @@ fn spline_cache_constructs_copies_and_drops_objects() {
     })
     .max_calls(20000)
     .goes_by_address(&[0x0065_d3a0])
+    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1237,6 +1242,7 @@ fn spline_cache_constructs_copies_and_drops_objects() {
         add_control_points(e, this, c.word(0));
         args![this].to_vec()
     })
+    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
     Diff::new(entry!(0x00b3_7a00, spline::fn_00b37a00()))
@@ -1259,6 +1265,7 @@ fn spline_cache_constructs_copies_and_drops_objects() {
             }
             args![].to_vec()
         })
+        .goes_by_address(&[0x00aa_7830])
         .run()
         .assert_same();
 }
@@ -1330,6 +1337,7 @@ fn vectors_copy_and_combine_the_executable_components() {
     .inputs(inputs)
     .setup(setup)
     .max_cases(50)
+    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1345,6 +1353,7 @@ fn vectors_copy_and_combine_the_executable_components() {
     .inputs(inputs)
     .setup(setup)
     .max_cases(50)
+    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1362,6 +1371,7 @@ fn vectors_copy_and_combine_the_executable_components() {
         let a = cvec(e, &[0.1, 1.2, 2.3, 3.4, 4.5][..c.word(0) as usize]);
         args![a, e.mem.alloc(0x18), c.word(1)].to_vec()
     })
+    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
 }
@@ -1419,6 +1429,7 @@ fn cvec_add_and_subtract_match_x87_nan_payloads() {
             .goes_by_address(LOCKFREE_HELPERS)
             .speedtree()
             .setup(|e, _| cvec_nan_operands(e).to_vec())
+            .goes_by_address(&[0x00aa_7830])
             .run()
             .assert_same();
     }
@@ -1491,6 +1502,7 @@ fn cvec_operators_skip_writes_past_the_six_word_local() {
             .goes_by_address(LOCKFREE_HELPERS)
             .speedtree()
             .setup(move |e, _| words(e))
+            .goes_by_address(&[0x00aa_7830])
             .run()
             .assert_same();
         let mut e = Engine::new_untyped_for_test();
@@ -1535,6 +1547,7 @@ fn vector_insert_moves_the_tail_or_reallocates_using_the_growth_rule() {
     })
     .expect_stops(|c| c.word(0) == 7)
     .goes_by_address(&[0x00ec_7894])
+    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
 }
@@ -1558,6 +1571,7 @@ fn vector_resize_insert_and_push_reuse_capacity_and_iterators() {
         ]
         .to_vec()
     })
+    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1586,6 +1600,7 @@ fn vector_resize_insert_and_push_reuse_capacity_and_iterators() {
         ]
         .to_vec()
     })
+    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1601,6 +1616,7 @@ fn vector_resize_insert_and_push_reuse_capacity_and_iterators() {
         let values: &[f32] = if capacity == 0 { &[] } else { &[1.0] };
         args![cvec_vector(e, values, capacity), cvec(e, &[0.3, 0.4])].to_vec()
     })
+    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
 }
@@ -1668,6 +1684,7 @@ fn vector_fill_copy_and_tidy_cover_empty_and_populated_buffers() {
     .speedtree()
     .inputs(inputs)
     .setup(setup)
+    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1678,6 +1695,7 @@ fn vector_fill_copy_and_tidy_cover_empty_and_populated_buffers() {
     .speedtree()
     .inputs(inputs)
     .setup(setup)
+    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
     Diff::new(entry!(0x00b3_9460, spline::fn_00b39460(Ptr)))
@@ -2360,6 +2378,7 @@ fn subnormal_spline_cases_match_at_both_precisions() {
     .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
     .setup(|e, _| scale_subnormal_world(e))
+    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
     Diff::new(entry!(

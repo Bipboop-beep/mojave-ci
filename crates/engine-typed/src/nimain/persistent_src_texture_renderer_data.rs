@@ -49,10 +49,6 @@ const NI_PERSISTENT_SRC_TEXTURE_RENDERER_DATA_RTTI: u32 = 0x011f_5f04;
 /// it instead of the pixels (`ms_bToolModeStreaming` in the Xbox PDB, by its use; not
 /// confirmed).
 const TOOL_MODE_STREAMING: u32 = 0x011f_5f00;
-/// `NiStream::GetObjectFromLinkID` (Xbox PDB) and `00a645b0` (`thiscall` on the stream, no
-/// stack word): the next link id's object, and the reading of a link id.
-const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const READ_LINK_ID: u32 = 0x00a6_45b0;
 /// The import slot of `InterlockedIncrement`.
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 /// `NiStream`'s file version (+0xd8), input (+0x24c, read function at +8) and output
@@ -162,7 +158,11 @@ pub fn link_object(e: &mut Engine, this: Ptr<NiPersistentSrcTextureRendererData>
         0x00a8_9af0,
         crate::scene::helpers::nothing(e, crate::word_as(this), crate::word_as(stream))
     );
-    let palette = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let palette = typed_call!(
+        super::FAMILY,
+        0x00a6_3430,
+        super::stream::get_object_from_link_id(e, stream.cast())
+    );
     let slot = this.addr() + 0x90;
     let old = e.mem.u32(slot);
     if old != palette {
@@ -320,12 +320,18 @@ pub fn is_equal(e: &mut Engine, this: Ptr<NiPersistentSrcTextureRendererData>, o
 /// `00a63520`, then registers it with the creation function `00a982d0`
 /// (`NiStream::RegisterLoader`, `00a64900`).
 pub fn register_loader(e: &mut Engine) {
-    const UNREGISTER_NAME: u32 = 0x00a6_3520;
-    const REGISTER_LOADER: u32 = 0x00a6_4900;
     const CLASS_NAME: u32 = 0x0109_f0a0;
     const CREATE_FUNCTION: u32 = 0x00a9_82d0;
-    e.call(UNREGISTER_NAME, &args![CLASS_NAME]);
-    e.call(REGISTER_LOADER, &args![CLASS_NAME, CREATE_FUNCTION]);
+    typed_call!(
+        super::FAMILY,
+        0x00a6_3520,
+        super::stream::unregister_loader(e, CLASS_NAME)
+    );
+    typed_call!(
+        super::FAMILY,
+        0x00a6_4900,
+        super::stream::register_loader(e, CLASS_NAME, CREATE_FUNCTION)
+    );
 }
 
 // Typed from 00a98480
@@ -532,7 +538,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiPersistentSrcTextureRendererData>
         0x00a7_ced0,
         crate::geometry::pixel_format::load(e, crate::word_as(me + 0x14), crate::word_as(stream))
     );
-    e.call(READ_LINK_ID, &args![stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a6_45b0,
+        super::stream::read_link_id(e, stream.cast())
+    );
     e.with_stack(LOAD_FRAME_SIZE, |e, frame| {
         let low = frame.addr();
         let high = low + 4;

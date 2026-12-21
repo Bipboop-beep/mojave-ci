@@ -134,20 +134,8 @@ const SAVE_GAME_WARNING: u32 = 0x0084_5cc0;
 const SAVE_LOAD_GAME: u32 = 0x011d_df38;
 const SCOPE_NAME: u32 = 0x0108_2518;
 const SCRAP_ARRAY_VTABLE: u32 = 0x0107_ed3c;
-const SOUND_HANDLE_FADE_OUT_AND_RELEASE: u32 = 0x00ad_8da0;
-const SOUND_HANDLE_IS_PLAYING: u32 = 0x00ad_8930;
-const SOUND_HANDLE_IS_VALID: u32 = 0x00ad_8ce0;
-const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
-const SOUND_HANDLE_SET_CURVE: u32 = 0x00ad_8c20;
 const SOUND_HANDLE_SET_FLAG_BYTE: u32 = 0x004f_15a0;
-const SOUND_HANDLE_SET_MIN_MAX: u32 = 0x00ad_8be0;
-const SOUND_HANDLE_SET_PITCH: u32 = 0x00ad_8ad0;
 const SOUND_HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
-const SOUND_HANDLE_SET_PRIORITY: u32 = 0x00ad_9030;
-const SOUND_HANDLE_SET_REVERB: u32 = 0x00ad_8c70;
-const SOUND_HANDLE_SET_STATIC_ATTENUATION: u32 = 0x00ad_89b0;
-const SOUND_HANDLE_SET_TIME_BYTES: u32 = 0x00ad_8e20;
-const SOUND_HANDLE_START_FADE: u32 = 0x00ad_8d60;
 const SOUND_NOT_FOUND_MESSAGE: u32 = 0x0107_c854;
 const SCOPE_SOURCE_FILE: u32 = 0x0107_d0a8;
 const STREAM_READ_BYTES: u32 = 0x0046_2d80;
@@ -351,9 +339,14 @@ fn fade_out_ambient(e: &mut Engine, scale_at: u32) {
 }
 
 fn fade_out_and_release(e: &mut Engine, handle: u32, milliseconds: u32) {
-    e.call(
-        SOUND_HANDLE_FADE_OUT_AND_RELEASE,
-        &args![handle, milliseconds],
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8da0,
+        crate::bs_audio::handle::fade_out_and_release(
+            e,
+            crate::word_as(handle),
+            crate::word_as(milliseconds)
+        )
     );
 }
 
@@ -415,7 +408,12 @@ fn inner(e: &mut Engine, interface: Ptr) -> u32 {
 }
 
 fn is_playing(e: &mut Engine, handle: u32) -> bool {
-    e.call(SOUND_HANDLE_IS_PLAYING, &args![handle]).bool()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8930,
+        crate::bs_audio::handle::is_playing(e, crate::word_as(handle))
+    ))
+    .bool()
 }
 
 fn jip_pending_space(e: &mut Engine, next: u32) -> bool {
@@ -580,7 +578,15 @@ fn sound_data<T: Scalar>(e: &mut Engine, sound: u32, field: Field<SoundData, T>)
 fn start_ambient(e: &mut Engine, form: u32, fade_in_seconds: f32) {
     assign_file_handle(e, AMBIENT_LOOP, form, 0x11011);
     let milliseconds = truncated_scaled(e, fade_in_seconds, MILLISECONDS_PER_SECOND);
-    e.call(SOUND_HANDLE_START_FADE, &args![AMBIENT_LOOP, milliseconds]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8d60,
+        crate::bs_audio::handle::fn_00ad8d60(
+            e,
+            crate::word_as(AMBIENT_LOOP),
+            crate::word_as(milliseconds)
+        )
+    );
 }
 
 fn stream_ready(e: &mut Engine, this: u32) -> bool {
@@ -621,7 +627,13 @@ fn update_ambient_loop(e: &mut Engine, player: u32, game_hour: f32, fade_in_seco
     ) != 0)
     {
         let mut replace = e.global::<u8>(UPDATE_ACOUSTIC_SPACE) != 0;
-        if !e.call(SOUND_HANDLE_IS_VALID, &args![AMBIENT_LOOP]).bool() {
+        if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8ce0,
+            crate::bs_audio::handle::is_valid(e, crate::word_as(AMBIENT_LOOP))
+        ))
+        .bool()
+        {
             replace = true;
         }
         if replace {
@@ -818,7 +830,15 @@ fn update_region_loops(e: &mut Engine, region_sound_list: u32, sky: u32, game_ho
             );
             let seconds = setting_value(e, REGION_LOOP_FADE_IN_TIME);
             let milliseconds = truncated_scaled(e, seconds, MILLISECONDS_PER_SECOND);
-            e.call(SOUND_HANDLE_START_FADE, &args![handle, milliseconds]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8d60,
+                crate::bs_audio::handle::fn_00ad8d60(
+                    e,
+                    crate::word_as(handle),
+                    crate::word_as(milliseconds)
+                )
+            );
         } else if looping && tracked {
             if is_playing(e, tracked_handle) && !allowed {
                 let seconds = setting_value(e, REGION_LOOP_FADE_OUT_TIME);
@@ -845,15 +865,25 @@ fn update_region_loops(e: &mut Engine, region_sound_list: u32, sky: u32, game_ho
                         )
                     );
                 }
-            } else if e.call(SOUND_HANDLE_IS_VALID, &args![tracked_handle]).bool()
+            } else if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8ce0,
+                crate::bs_audio::handle::is_valid(e, crate::word_as(tracked_handle))
+            ))
+            .bool()
                 && !is_playing(e, tracked_handle)
                 && allowed
             {
                 let seconds = setting_value(e, REGION_LOOP_FADE_IN_TIME);
                 let milliseconds = truncated_scaled(e, seconds, MILLISECONDS_PER_SECOND);
-                e.call(
-                    SOUND_HANDLE_START_FADE,
-                    &args![tracked_handle, milliseconds],
+                engine_core::typed_call!(
+                    crate::bs_audio::FAMILY,
+                    0x00ad_8d60,
+                    crate::bs_audio::handle::fn_00ad8d60(
+                        e,
+                        crate::word_as(tracked_handle),
+                        crate::word_as(milliseconds)
+                    )
                 );
             }
         } else if !looping && allowed {
@@ -903,9 +933,21 @@ fn update_region_loops(e: &mut Engine, region_sound_list: u32, sky: u32, game_ho
                 y = to_float(y as f64 + offset_y as f64);
                 let height: f64 = e.global(HEIGHT_OFFSET);
                 z = to_float(z as f64 + height);
-                e.call(SOUND_HANDLE_SET_PRIORITY, &args![local, 0xffu32]);
+                engine_core::typed_call!(
+                    crate::bs_audio::FAMILY,
+                    0x00ad_9030,
+                    crate::bs_audio::handle::set_priority(
+                        e,
+                        crate::word_as(local),
+                        crate::word_as(0xffu32)
+                    )
+                );
                 e.call(SOUND_HANDLE_SET_POSITION, &args![local, x, y, z]);
-                e.call(SOUND_HANDLE_PLAY, &args![local, 0u32]);
+                engine_core::typed_call!(
+                    crate::bs_audio::FAMILY,
+                    0x00ad_8830,
+                    crate::bs_audio::handle::play(e, crate::word_as(local), crate::word_as(0u32))
+                );
             }
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
@@ -1145,9 +1187,14 @@ pub fn fallout_audio_apply_settings_from_master_file(
         0x0082_d680,
         crate::main_unit::records::get_tes_sound_i_attenuation(e, crate::word_as(sound))
     );
-    e.call(
-        SOUND_HANDLE_SET_STATIC_ATTENUATION,
-        &args![handle, attenuation],
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_89b0,
+        crate::bs_audio::handle::set_static_attenuation(
+            e,
+            crate::word_as(handle),
+            crate::word_as(attenuation)
+        )
     );
     let mut minimum = engine_core::typed_call!(
         crate::main_unit::FAMILY,
@@ -1198,14 +1245,32 @@ pub fn fallout_audio_apply_settings_from_master_file(
                 crate::word_as(sound)
             )
         );
-        e.call(SOUND_HANDLE_SET_TIME_BYTES, &args![handle, high, low]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8e20,
+            crate::bs_audio::handle::fn_00ad8e20(
+                e,
+                crate::word_as(handle),
+                crate::word_as(high),
+                crate::word_as(low)
+            )
+        );
     }
     let five: f64 = e.global(FIVE);
     let hundred: f64 = e.global(ONE_HUNDRED);
     let near = to_float(minimum as f64 * five);
     let far = to_float(maximum as f64 * hundred);
 
-    e.call(SOUND_HANDLE_SET_MIN_MAX, &args![handle, near, far]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8be0,
+        crate::bs_audio::handle::set_min_max(
+            e,
+            crate::word_as(handle),
+            crate::word_as(near),
+            crate::word_as(far)
+        )
+    );
     let curve_4 = engine_core::typed_call!(
         crate::main_unit::FAMILY,
         0x0082_d6a0,
@@ -1231,26 +1296,47 @@ pub fn fallout_audio_apply_settings_from_master_file(
         0x0082_d6a0,
         crate::main_unit::components::falloutaudio_get_step(e, crate::word_as(sound), 0u32)
     );
-    e.call(
-        SOUND_HANDLE_SET_CURVE,
-        &args![handle, curve_0, curve_1, curve_2, curve_3, curve_4],
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8c20,
+        crate::bs_audio::handle::fn_00ad8c20(
+            e,
+            crate::word_as(handle),
+            crate::word_as(curve_0),
+            crate::word_as(curve_1),
+            crate::word_as(curve_2),
+            crate::word_as(curve_3),
+            crate::word_as(curve_4)
+        )
     );
     let reverb = engine_core::typed_call!(
         crate::main_unit::FAMILY,
         0x0082_d6c0,
         crate::main_unit::records::get_tes_sound_i_reverb_attenuation(e, crate::word_as(sound))
     );
-    e.call(SOUND_HANDLE_SET_REVERB, &args![handle, reverb]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8c70,
+        crate::bs_audio::handle::fn_00ad8c70(e, crate::word_as(handle), crate::word_as(reverb))
+    );
     let priority = engine_core::typed_call!(
         crate::main_unit::FAMILY,
         0x0082_d720,
         crate::main_unit::methods::falloutaudio_address_of_i_priority(e, crate::word_as(sound))
     );
-    e.call(SOUND_HANDLE_SET_PRIORITY, &args![handle, priority]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_9030,
+        crate::bs_audio::handle::set_priority(e, crate::word_as(handle), crate::word_as(priority))
+    );
     if sound_data(e, sound.addr(), SoundData::iFlags) & 1 != 0 {
         result |= 0x40;
         let pitch = sound_data(e, sound.addr(), SoundData::iPitch);
-        e.call(SOUND_HANDLE_SET_PITCH, &args![handle, pitch]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8ad0,
+            crate::bs_audio::handle::fn_00ad8ad0(e, crate::word_as(handle), crate::word_as(pitch))
+        );
     }
     if sound_data(e, sound.addr(), SoundData::iFlags) & 0x800 != 0 {
         result |= 0x0800_0000;
@@ -1540,7 +1626,11 @@ pub fn fallout_audio_update_region_sounds(e: &mut Engine) {
             );
         });
         e.call(SOUND_HANDLE_SET_FLAG_BYTE, &args![UNDERWATER_LOOP, 1u32]);
-        e.call(SOUND_HANDLE_PLAY, &args![UNDERWATER_LOOP, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(UNDERWATER_LOOP), crate::word_as(0u32))
+        );
     } else if (underwater == 0
         || engine_core::typed_call!(
             crate::ai_queries::FAMILY,
@@ -1748,7 +1838,11 @@ pub fn fallout_audio_mysterious_stranger_appears(e: &mut Engine) {
                 0x0021_0101u32
             )
         );
-        e.call(SOUND_HANDLE_PLAY, &args![handle, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(0u32))
+        );
         let audio = audio_instance(e);
         engine_core::typed_call!(
             crate::audio::FAMILY,
@@ -1783,7 +1877,11 @@ pub fn play_stranger_cue(e: &mut Engine) {
                 0x0020_0101u32
             )
         );
-        e.call(SOUND_HANDLE_PLAY, &args![handle, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(0u32))
+        );
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0048_3710,

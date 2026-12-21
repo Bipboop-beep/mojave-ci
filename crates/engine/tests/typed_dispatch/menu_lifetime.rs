@@ -89,6 +89,7 @@ fn destroy() {
             e.mem.set_u8(MENU_OPEN_BYTES + 1001, 1);
             args![this].to_vec()
         })
+        .goes_by_address(&[0x00ae_83e0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_c520, menu_lifetime::destroy(Ptr<Menu>)))
@@ -103,6 +104,7 @@ fn destroy() {
             e.mem.set_u8(MENU_OPEN_BYTES + 1000, 1);
             args![this].to_vec()
         })
+        .goes_by_address(&[0x00ae_83e0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_c520, menu_lifetime::destroy(Ptr<Menu>)))
@@ -126,6 +128,7 @@ fn destroy() {
             e.mem.set_u8(MENU_OPEN_BYTES + id, 1);
             args![this].to_vec()
         })
+        .goes_by_address(&[0x00ae_83e0])
         .run()
         .assert_same();
 }

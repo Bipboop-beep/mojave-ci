@@ -175,6 +175,7 @@ fn add_thread() {
         let this = e.mem.alloc(8);
         args![this, 1i32, 0x42u32, 0x00ba_3190u32, 0x900u32, 0x20000u32].to_vec()
     })
+    .goes_by_address(&[0x00aa_6430, 0x00aa_6550, 0x00aa_6560])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -199,6 +200,7 @@ fn add_thread() {
         let _thread = e.mem.u32(this + 4);
         args![this, 1i32, 0x42u32, 0x00ba_3190u32, 0u32, 0x20000u32].to_vec()
     })
+    .goes_by_address(&[0x00aa_6430, 0x00aa_6540, 0x00aa_6550, 0x00aa_6560])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -247,6 +249,7 @@ fn add_thread() {
         let _thread = e.mem.u32(this + 4);
         args![this, 0i32, 0u32, 0u32, 0u32, 0u32].to_vec()
     })
+    .goes_by_address(&[0x00aa_6430, 0x00aa_6540, 0x00aa_6550, 0x00aa_6560])
     .run()
     .assert_same();
 }
@@ -264,6 +267,7 @@ fn delete() {
             e.mem.set_u32(thread + 0x40, 0x40);
             args![thread, 0u32].to_vec()
         })
+        .goes_by_address(&[0x00aa_63c0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00ba_2ff0, render_workers::delete(Ptr, u8) -> Ptr))
@@ -278,6 +282,7 @@ fn delete() {
             e.mem.set_u32(thread + 0x40, 0x40);
             args![thread, 1u32].to_vec()
         })
+        .goes_by_address(&[0x00aa_63c0])
         .run()
         .assert_same();
 }

@@ -1853,7 +1853,6 @@ pub fn list_box_misc_stat_id_add_item(
 /// with the terminator (`004f4280`) and set on an object (`00501c10`, `RET 4`), and an entry's text
 /// into a string (`004046b0`, `RET 4`).
 const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
-const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 const AUDIO: u32 = 0x011f_6d98;
 const BUTTON_SOUND: u32 = 0x0106_f380;
 const KNOB_SPEED_SETTING: u32 = 0x011d_b358;
@@ -1913,7 +1912,11 @@ fn play_sound(e: &mut Engine, name: u32) {
                 &args![audio, handle, name, 0x121u32],
             )
             .u32();
-        e.call(SOUND_HANDLE_PLAY, &args![found, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(found), crate::word_as(0u32))
+        );
     });
 }
 

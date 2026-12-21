@@ -61,9 +61,6 @@ const INTERPOLATOR_LOAD_BINARY: u32 = 0x00a8_8a40;
 /// The base member copy `CopyMembers` runs first (`00aa1000`; `thiscall` on the source: clone,
 /// cloning process).
 const BASE_COPY_MEMBERS: u32 = 0x00aa_1000;
-/// `NiObject::Clone` (`00a5d3f0`; `thiscall`: cloning process), answers the copy.
-/// `NiStream::ResolveLinkID` (`00a64620`; `thiscall`, no stack word): the next linked object.
-const RESOLVE_LINK_ID: u32 = 0x00a6_4620;
 /// `InterlockedIncrement` and `InterlockedDecrement` (import slots).
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
@@ -428,9 +425,17 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiBSplineInterpolator>, stream: Ptr
     e.call(INTERPOLATOR_LOAD_BINARY, &args![this, stream]);
     read_word(e, stream, this.addr().wrapping_add(0xc));
     read_word(e, stream, this.addr().wrapping_add(0x10));
-    let data = e.call(RESOLVE_LINK_ID, &args![stream]).u32();
+    let data = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4620,
+        crate::nimain::stream::resolve_link_id(e, stream.cast())
+    );
     assign_pointer(e, this.addr().wrapping_add(0x14), data);
-    let basis_data = e.call(RESOLVE_LINK_ID, &args![stream]).u32();
+    let basis_data = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4620,
+        crate::nimain::stream::resolve_link_id(e, stream.cast())
+    );
     assign_pointer(e, this.addr().wrapping_add(0x18), basis_data);
 }
 

@@ -289,7 +289,11 @@ pub fn save_game(e: &mut Engine, game: Ptr, file: Ptr, name: Ptr, collect_stats:
             return false;
         }
         let lock: u32 = e.global(0x0120_2d98);
-        e.call(0x00c3_e310, &args![lock]);
+        engine_core::typed_call!(
+            crate::io_tasks::FAMILY,
+            0x00c3_e310,
+            crate::io_tasks::fn_00c3e310(e, crate::word_as(lock))
+        );
         typed_call!(
             FAMILY,
             0x0086_27b0,
@@ -346,7 +350,11 @@ pub fn save_game(e: &mut Engine, game: Ptr, file: Ptr, name: Ptr, collect_stats:
                 record_streams::tessaveloadgame_destruct(e, game, stream, 0u32)
             );
         }
-        e.call(0x00c3_e340, &args![lock]);
+        engine_core::typed_call!(
+            crate::io_tasks::FAMILY,
+            0x00c3_e340,
+            crate::io_tasks::fn_00c3e340(e, crate::word_as(lock))
+        );
         true
     })
 }

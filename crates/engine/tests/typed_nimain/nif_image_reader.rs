@@ -1,15 +1,12 @@
 //! Differential tests for `NiNIFImageReader` (`00a8ad80`..`00a8aec0`).
 
-use super::math_world::sync_doubles;
+use super::math_world::{stream_lifecycle_doubles, sync_doubles, STREAM_LIFECYCLE};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::MAIN_THREAD;
 use engine_typed::nimain::{nif_image_reader, NIMAIN};
 
 const NI_STRICMP: u32 = 0x00aa_1360;
-const STREAM_CONSTRUCT: u32 = 0x00a6_6150;
-const STREAM_DESTRUCT: u32 = 0x00a6_5300;
-const STREAM_REMOVE_ALL: u32 = 0x00a6_44f0;
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 const NI_PIXEL_DATA_RTTI: u32 = 0x011f_4a90;
 
@@ -22,12 +19,14 @@ const FAKE_GET_RTTI: u32 = 0x00ff_296c;
 fn nif_image_reader_lifecycle_and_can_read_file() {
     Diff::new(entry!(0x00a8_ae50, nif_image_reader::construct(Ptr) -> Ptr))
         .family(&NIMAIN)
+        .goes_by_address(STREAM_LIFECYCLE)
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             sync_doubles(e);
-            e.register(STREAM_CONSTRUCT, |_, _| Ret::default());
-            let this = e.mem.alloc(0x200);
+            stream_lifecycle_doubles(e);
+            // The reader holds an `NiStream` (0x5c4 bytes) at +0x100.
+            let this = e.mem.alloc(0x800);
             vec![this]
         })
         .run()
@@ -35,12 +34,14 @@ fn nif_image_reader_lifecycle_and_can_read_file() {
 
     Diff::new(entry!(0x00a8_ada0, nif_image_reader::destruct(Ptr)))
         .family(&NIMAIN)
+        .goes_by_address(STREAM_LIFECYCLE)
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             sync_doubles(e);
-            e.register(STREAM_DESTRUCT, |_, _| Ret::default());
-            let this = e.mem.alloc(0x200);
+            stream_lifecycle_doubles(e);
+            // The reader holds an `NiStream` (0x5c4 bytes) at +0x100.
+            let this = e.mem.alloc(0x800);
             vec![this]
         })
         .run()
@@ -51,13 +52,14 @@ fn nif_image_reader_lifecycle_and_can_read_file() {
         nif_image_reader::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
+    .goes_by_address(STREAM_LIFECYCLE)
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         sync_doubles(e);
-        e.register(STREAM_DESTRUCT, |_, _| Ret::default());
+        stream_lifecycle_doubles(e);
         e.register(MEMORY_DEALLOCATE, |_, _| Ret::default());
-        let this = e.mem.alloc(0x200);
+        let this = e.mem.alloc(0x800);
         vec![this, c.word(0)]
     })
     .run()
@@ -135,14 +137,14 @@ fn nif_image_reader_read_header_and_read_file() {
         nif_image_reader::read_file(Ptr, Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
+    .goes_by_address(STREAM_LIFECYCLE)
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         sync_doubles(e);
         let stream_vt = e.mem.alloc(0x10);
         e.mem.set_u32(stream_vt + 4, FAKE_STREAM_LOAD);
-        e.register(STREAM_REMOVE_ALL, |_, _| Ret::default());
-        e.register(FAKE_STREAM_LOAD, |_, _| Ret::default());
+        stream_lifecycle_doubles(e);
 
         let obj_vt = e.mem.alloc(0x10);
         e.mem.set_u32(obj_vt + 8, FAKE_GET_RTTI);
@@ -161,14 +163,18 @@ fn nif_image_reader_read_header_and_read_file() {
             .into_ret()
         });
 
-        let this = e.mem.alloc(0x400);
+        let this = e.mem.alloc(0x800);
         e.mem.set_u32(this + 0x100, stream_vt);
         let top = e.mem.alloc(8);
         let obj = e.mem.alloc(8);
         e.mem.set_u32(obj, obj_vt);
         e.mem.set_u32(top, if mode == 1 { 0 } else { obj });
-        e.mem.set_u32(this + 0x320, top);
-        e.mem.set_u32(this + 0x328, if mode == 0 { 2 } else { 1 });
+        // Load publishes the roots after RemoveAllObjects clears the previous ones.
+        e.register_double(FAKE_STREAM_LOAD, move |e, a| {
+            e.mem.set_u32(a[0] + 0x220, top);
+            e.mem.set_u32(a[0] + 0x228, if mode == 0 { 2 } else { 1 });
+            true.into_ret()
+        });
         let file = e.mem.alloc(0x10);
         vec![this, file, 0]
     })

@@ -6,7 +6,7 @@
 //! whose slots hold registered test functions; every callee the functions reach is a double.
 
 use super::math_world::{
-    all_viewer_doubles, make_pointer_map, make_rtti, make_stream, object_world,
+    absorb_net_reads, all_viewer_doubles, make_pointer_map, make_rtti, make_stream, object_world,
     register_stream_doubles, FAKE_STREAM_REG_OBJ,
 };
 use engine_core::prelude::*;
@@ -19,8 +19,6 @@ const POINTER_ASSIGN: u32 = 0x0066_b0d0;
 const NOTHING_STUB: u32 = 0x00a8_9af0;
 const MATRIX_EQ: u32 = 0x004d_9ae0;
 const POINT_DIFFERS: u32 = 0x0043_9090;
-const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
-const STREAM_GET_COUNT: u32 = 0x00a6_3460;
 const FAKE_READ: u32 = 0x0330_0200;
 const FAKE_WRITE: u32 = 0x0330_0204;
 const FAKE_SAVE_LINK: u32 = 0x0330_0208;
@@ -87,6 +85,7 @@ fn particle_meshes_save_binary() {
         e.register(FAKE_WRITE, |_, a| a[2].into_ret());
         e.register(FAKE_SAVE_LINK, |_, _| Ret::default());
         let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+        absorb_net_reads(e, stream);
         vec![e.mem.alloc(0xcc), stream]
     })
     .run()
@@ -172,6 +171,7 @@ fn particle_meshes_load_binary() {
         register_stream_doubles(e);
         e.register(FAKE_READ, |_, a| a[2].into_ret());
         let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+        absorb_net_reads(e, stream);
         vec![e.mem.alloc(0xcc), stream]
     })
     .run()
@@ -189,8 +189,6 @@ fn particle_meshes_link_object() {
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         object_world(e);
-        e.register(STREAM_GET_COUNT, |_, _| 0u32.into_ret());
-        e.register(STREAM_GET_OBJECT, |_, _| 0u32.into_ret());
         let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
         vec![e.mem.alloc(0xcc), stream]
     })

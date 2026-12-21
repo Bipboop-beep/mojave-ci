@@ -244,7 +244,11 @@ pub fn play_shutdown_sound(e: &mut Engine) {
                 &args![manager, handle, 0x0107_8bc8u32, 0x121u32],
             )
             .u32();
-        e.call(0x00ad_8830, &args![sound, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(sound), crate::word_as(0u32))
+        );
         typed_call!(
             crate::dispatch::FAMILY,
             0x0048_3710,

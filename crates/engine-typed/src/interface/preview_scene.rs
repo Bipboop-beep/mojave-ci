@@ -78,7 +78,11 @@ fn open_menu(e: &mut Engine, menu: Ptr, data: u32) -> Ptr {
     let cell = super::rendered::root(e, menu);
     e.vcall(root, 0xdc, &args![cell, 1u32]);
     let controls = typed_call!(FAMILY, 0x007f_df30, super::fields::controls_get_instance(e));
-    e.call(0x00a2_53d0, &args![controls]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00a2_53d0,
+        crate::bs_core::xcontrols::controls_clear_user_actions(e, crate::word_as(controls))
+    );
     tile
 }
 fn prepare_player(e: &mut Engine) -> u32 {

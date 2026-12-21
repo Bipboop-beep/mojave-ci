@@ -18,7 +18,6 @@ const PROGRAM_CACHE_SIZE: u32 = 0x48;
 const PROGRAM_DESC_SIZE: u32 = 0x18;
 
 const FIXED_STRING_FROM_TEXT: u32 = 0x00a5_b690;
-const STRING_ARRAY_NEW: u32 = 0x00a6_3ae0;
 const STRING_ARRAY_FREE: u32 = 0x00a6_44a0;
 const FIND_LAST_CHAR: u32 = 0x00ec_6e30;
 const INSERT_VERTEX_SHADER: u32 = 0x00e9_37f0;
@@ -446,7 +445,11 @@ pub fn string_set_realloc(e: &mut Engine, this: Ptr, new_max: u32) {
         return;
     }
     let base = if new_max != 0 {
-        let base = e.call(STRING_ARRAY_NEW, &args![new_max]).u32();
+        let base = typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_3ae0,
+            crate::nimain::stream::new_fixed_strings(e, new_max)
+        );
         let mut index = 0u32;
         while index < e.mem.u32(array.wrapping_add(8)) {
             let text = e

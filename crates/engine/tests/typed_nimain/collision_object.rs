@@ -8,8 +8,6 @@ use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::nimain::{collision_object, NIMAIN};
 
-const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
-const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
 const AV_SET_COLLISION: u32 = 0x0062_bc90;
 const NOTHING_STUB: u32 = 0x00a8_9af0;
 const NI_ALLOC: u32 = 0x00aa_1070;
@@ -25,8 +23,10 @@ const FAKE_WRITE: u32 = 0x00ff_6554;
 fn setup_world(e: &mut Engine) {
     object_world(e);
     register_stream_doubles(e);
-    e.register(STREAM_READ_LINK_ID, |_, _| Ret::default());
-    e.register(STREAM_GET_OBJECT, |_, _| 0x4444_5555u32.into_ret());
+    e.register(FAKE_READ, |e, a| {
+        e.mem.set_u32(a[1], 0);
+        a[2].into_ret()
+    });
     e.register(AV_SET_COLLISION, |_, _| Ret::default());
     e.register(NOTHING_STUB, |_, _| Ret::default());
     e.register(FAKE_REG_STREAM, |_, _| 1u32.into_ret());
@@ -104,6 +104,7 @@ fn collision_object_streaming_equality_and_viewer_strings() {
         .setup(|e, _| {
             setup_world(e);
             let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+            super::math_world::stream_links(e, stream, &[], 0, &[], 0x4444_5555);
             vec![e.mem.alloc(0x10), stream]
         })
         .run()

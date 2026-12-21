@@ -166,7 +166,7 @@ fn update_strength() {
 fn load_controller() {
     Diff::new(entry!(0x00bc_3540, ctl::load_controller(Ptr, u32)))
         .family(&shader::SHADER)
-        .goes_by_address(&[0x00a5_7630, 0x00aa_13e0, 0x00a3_c340])
+        .goes_by_address(&[0x00a5_7630, 0x00aa_13e0, 0x00a3_c340, 0x00a6_3430])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, c| legacy(e, c.word(0)))

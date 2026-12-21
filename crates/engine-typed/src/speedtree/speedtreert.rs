@@ -24,7 +24,6 @@ pub(super) const ALLOCATE: u32 = 0x00aa_3e40;
 pub(super) const DEALLOCATE: u32 = 0x00aa_4060;
 pub(super) const MEMORY_MANAGER: u32 = 0x011f_6238;
 pub(super) const CXX_THROW_EXCEPTION: u32 = 0x00ec_7894;
-const TRIVIAL_DESTRUCTOR: u32 = 0x00aa_7830;
 const ALL_REF_COUNT: u32 = 0x011f_8b7c;
 const CAMERA_POSITION: u32 = 0x011f_8e9c;
 const CAMERA_DIRECTION: u32 = 0x011f_8eac;
@@ -668,8 +667,19 @@ pub fn compute(e: &mut Engine, this: Ptr<CSpeedTreeRT>, matrix: Ptr, seed: u32, 
                     tree_file::set_horizontal_billboard_corners(e, this)
                 );
                 e.set(this, CSpeedTreeRT::m_bTreeComputed, 1);
-                e.call(TRIVIAL_DESTRUCTOR, &args![extents.addr() + 0x18]);
-                e.call(TRIVIAL_DESTRUCTOR, &args![extents]);
+                engine_core::typed_call!(
+                    crate::bs_core::FAMILY,
+                    0x00aa_7830,
+                    crate::bs_core::memory_heap::fn_00aa7830(
+                        e,
+                        crate::word_as(extents.addr() + 0x18)
+                    )
+                );
+                engine_core::typed_call!(
+                    crate::bs_core::FAMILY,
+                    0x00aa_7830,
+                    crate::bs_core::memory_heap::fn_00aa7830(e, crate::word_as(extents))
+                );
             });
         } else {
             typed_call!(FAMILY, 0x00b0_9270, set_error(e, 0x010a_4998));
@@ -848,8 +858,16 @@ pub fn transform_point(e: &mut Engine, this: Ptr, result: Ptr, matrix: Ptr) -> P
 /// its leading 0x18-byte members have the empty destructor, the second (at `+0x18`) first.
 /// The exception frame is not translated.
 pub fn destruct_embedded_coords(e: &mut Engine, this: Ptr) {
-    e.call(TRIVIAL_DESTRUCTOR, &args![this.addr() + 0x18]);
-    e.call(TRIVIAL_DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_7830,
+        crate::bs_core::memory_heap::fn_00aa7830(e, crate::word_as(this.addr() + 0x18))
+    );
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_7830,
+        crate::bs_core::memory_heap::fn_00aa7830(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00b05130

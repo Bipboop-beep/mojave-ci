@@ -1,8 +1,8 @@
 //! Differential tests for `NiLight` (`00a71f50`..`00a721e0`, `00a90010`).
 
 use super::math_world::{
-    all_viewer_doubles, make_rtti, make_stream, make_viewer_strings, object_world, pool_world,
-    register_stream_doubles, FAKE_STREAM_REG_OBJ, ROUNDING_BY_THREAD,
+    absorb_net_reads, all_viewer_doubles, make_rtti, make_stream, make_viewer_strings,
+    object_world, pool_world, register_stream_doubles, FAKE_STREAM_REG_OBJ, ROUNDING_BY_THREAD,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -19,8 +19,6 @@ const NI_SIZED_DELETE: u32 = 0x00aa_1460;
 const NI_ALLOC: u32 = 0x00aa_1070;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 const COLORS_DIFFER: u32 = 0x0043_9090;
-const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
-const STREAM_GET_COUNT: u32 = 0x00a6_3460;
 const MATRIX_EQ: u32 = 0x004d_9ae0;
 const LIGHT_LISTENER: u32 = 0x011f_4748;
 const NEXT_INDEX_COUNTER: u32 = 0x011a_9b58;
@@ -131,8 +129,6 @@ fn light_streaming_equality_and_viewer_strings() {
         .setup(|e, _| {
             object_world(e);
             pool_world(e, 1);
-            e.register(STREAM_GET_COUNT, |_, _| 0u32.into_ret());
-            e.register(STREAM_GET_OBJECT, |_, _| 0u32.into_ret());
             let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
             vec![e.mem.alloc(0xf0), stream]
         })
@@ -145,14 +141,22 @@ fn light_streaming_equality_and_viewer_strings() {
         .setup(|e, _| {
             object_world(e);
             register_stream_doubles(e);
-            e.register(FAKE_READ, |e, a| {
+            let this = e.mem.alloc(0xf0);
+            e.register_double(FAKE_READ, move |e, a| {
                 if a[2] == 4 {
-                    e.mem.set_u32(a[1], 0x3f40_0000);
+                    // Scalar fields get 0.75. Link counts read into temporaries are zero.
+                    let word = if (this..this + 0xf0).contains(&a[1]) {
+                        0x3f40_0000
+                    } else {
+                        0
+                    };
+                    e.mem.set_u32(a[1], word);
                 }
                 a[2].into_ret()
             });
             let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
-            vec![e.mem.alloc(0xf0), stream]
+            absorb_net_reads(e, stream);
+            vec![this, stream]
         })
         .run()
         .assert_same();
@@ -167,6 +171,7 @@ fn light_streaming_equality_and_viewer_strings() {
             e.register(FAKE_WRITE, |_, a| a[2].into_ret());
             e.register(FAKE_SAVE_LINK, |_, _| Ret::default());
             let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+            absorb_net_reads(e, stream);
             let this = e.mem.alloc(0xf0);
             e.mem.set_f32(this + 0xc4, 0.75);
             vec![this, stream]

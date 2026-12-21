@@ -681,7 +681,14 @@ pub fn cull_children(e: &mut Engine, this: Ptr, culler: Ptr) {
     e.mem.set_u32(field, frustum);
     if e.mem.u32(node + 0xac) != 0 {
         let frustum = e.mem.u32(node + 0xac);
-        e.call(0x00c4_9850, &args![frustum]);
+        engine_core::typed_call!(
+            crate::culling::FAMILY,
+            0x00c4_9850,
+            crate::culling::bscompoundfrustum::bs_compound_frustum_prethread_op_list(
+                e,
+                crate::word_as(frustum)
+            )
+        );
     }
     let count = e.mem.u16(node + 0xa6);
     for i in 0..u32::from(count) {

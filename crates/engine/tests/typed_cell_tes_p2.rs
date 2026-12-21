@@ -3274,6 +3274,8 @@ fn tes_test_cell_logs_and_loads() {
         let cell = if case.word(0) == 0 { 0 } else { cell };
         vec![this, cell, 4, 0x1000]
     })
+    .goes_by_address(&[0x0045_6520])
+    .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
     .run()
     .assert_same();
 }

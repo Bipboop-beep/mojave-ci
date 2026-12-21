@@ -124,13 +124,7 @@ const WEAPON_TYPE_0X51F5F0: u32 = 0x0051_f5f0;
 const WEAPON_SOUND_ITEM: u32 = 0x004e_75d0;
 const AUDIO_GET_SOUND_HANDLE_BY_FILENAME: u32 = 0x00ad_7480;
 const AUDIO_GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
-const SOUND_HANDLE_IS_PLAYING: u32 = 0x00ad_8930;
-const SOUND_HANDLE_IS_VALID: u32 = 0x00ad_8ce0;
-const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
-const SOUND_HANDLE_STOP: u32 = 0x00ad_88f0;
-const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
 const SOUND_HANDLE_SET_0X4F15A0: u32 = 0x004f_15a0;
-const SOUND_HANDLE_SET_OBJECT_TO_FOLLOW: u32 = 0x00ad_8f20;
 const SOUND_HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
 const SOUND_HANDLE_SET_VOLUME: u32 = 0x00ad_89e0;
 const CLAMP_MIN_4DD150: u32 = 0x004d_d150;
@@ -712,8 +706,18 @@ fn update_weapon_sound(e: &mut Engine, f: &Frame) {
             0x0041_8a00,
             extra_data::access::weapon_attack_sound(e, lists, sound)
         );
-        if e.call(SOUND_HANDLE_IS_PLAYING, &args![sound]).bool() {
-            e.call(SOUND_HANDLE_STOP, &args![sound]);
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8930,
+            crate::bs_audio::handle::is_playing(e, crate::word_as(sound))
+        ))
+        .bool()
+        {
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_88f0,
+                crate::bs_audio::handle::stop(e, crate::word_as(sound))
+            );
             if typed_call!(
                 crate::forms::FAMILY,
                 0x0052_4b40,
@@ -854,10 +858,26 @@ fn update_weapon_sound(e: &mut Engine, f: &Frame) {
         0x0041_8a00,
         extra_data::access::weapon_attack_sound(e, lists, sound)
     );
-    if !e.call(SOUND_HANDLE_IS_VALID, &args![sound]).bool() {
+    if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8ce0,
+        crate::bs_audio::handle::is_valid(e, crate::word_as(sound))
+    ))
+    .bool()
+    {
         start_weapon_attack_sound(e, f);
-    } else if !e.call(SOUND_HANDLE_IS_PLAYING, &args![sound]).bool() {
-        e.call(SOUND_HANDLE_PLAY, &args![sound, 0u32]);
+    } else if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8930,
+        crate::bs_audio::handle::is_playing(e, crate::word_as(sound))
+    ))
+    .bool()
+    {
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(sound), crate::word_as(0u32))
+        );
     }
     set_weapon_attack_sound(e, actor, sound);
 }
@@ -942,7 +962,15 @@ fn start_weapon_attack_sound(e: &mut Engine, f: &Frame) {
         nothing(e, handle_scratch);
     });
     e.call(SOUND_HANDLE_SET_0X4F15A0, &args![f.sound, 1u32]);
-    e.call(SOUND_HANDLE_SET_OBJECT_TO_FOLLOW, &args![f.sound, follow]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8f20,
+        crate::bs_audio::handle::set_object_to_follow(
+            e,
+            crate::word_as(f.sound),
+            crate::word_as(follow)
+        )
+    );
     let position = e.vcall(actor, SLOT_POSITION, &[]).u32();
     typed_call!(
         crate::magic::FAMILY,
@@ -1204,7 +1232,13 @@ fn drowning_step(e: &mut Engine, f: &Frame, breath_time: u32) {
                     0x0041_8890,
                     extra_data::access::sound(e, lists, handle)
                 );
-                if !e.call(SOUND_HANDLE_IS_VALID, &args![handle]).bool() {
+                if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::bs_audio::FAMILY,
+                    0x00ad_8ce0,
+                    crate::bs_audio::handle::is_valid(e, crate::word_as(handle))
+                ))
+                .bool()
+                {
                     e.with_stack(0x10, |e, scratch| {
                         let scratch = scratch.addr();
                         let made = typed_call!(
@@ -1316,8 +1350,21 @@ fn creature_sound_step(e: &mut Engine, f: &Frame) -> bool {
             0x0041_8940,
             extra_data::access::creature_awake_sound(e, lists, handle)
         );
-        if awake && !e.call(SOUND_HANDLE_IS_PLAYING, &args![handle]).bool() {
-            if !e.call(SOUND_HANDLE_IS_VALID, &args![handle]).bool() {
+        if awake
+            && !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8930,
+                crate::bs_audio::handle::is_playing(e, crate::word_as(handle))
+            ))
+            .bool()
+        {
+            if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8ce0,
+                crate::bs_audio::handle::is_valid(e, crate::word_as(handle))
+            ))
+            .bool()
+            {
                 // The item is a 0x24-byte local: `004e75d0` copies nine words into it and answers
                 // its address, and the word +4 is read through that address while it is there.
                 let word = e.with_stack(0x24, |e, scratch| {
@@ -1358,9 +1405,23 @@ fn creature_sound_step(e: &mut Engine, f: &Frame) -> bool {
                     extra_data::access::set_creature_awake_sound(e, lists, handle)
                 );
                 let follow = e.vcall(actor, SLOT_3D, &[]).u32();
-                e.call(SOUND_HANDLE_SET_OBJECT_TO_FOLLOW, &args![handle, follow]);
+                engine_core::typed_call!(
+                    crate::bs_audio::FAMILY,
+                    0x00ad_8f20,
+                    crate::bs_audio::handle::set_object_to_follow(
+                        e,
+                        crate::word_as(handle),
+                        crate::word_as(follow)
+                    )
+                );
             }
-            if !e.call(SOUND_HANDLE_IS_PLAYING, &args![handle]).bool() {
+            if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8930,
+                crate::bs_audio::handle::is_playing(e, crate::word_as(handle))
+            ))
+            .bool()
+            {
                 let position = e.vcall(actor, SLOT_POSITION, &[]).u32();
                 typed_call!(
                     crate::magic::FAMILY,
@@ -1371,13 +1432,30 @@ fn creature_sound_step(e: &mut Engine, f: &Frame) -> bool {
                         crate::word_as(position)
                     )
                 );
-                e.call(SOUND_HANDLE_PLAY, &args![handle, 0u32]);
+                engine_core::typed_call!(
+                    crate::bs_audio::FAMILY,
+                    0x00ad_8830,
+                    crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(0u32))
+                );
             }
-        } else if e.call(SOUND_HANDLE_IS_PLAYING, &args![handle]).bool()
+        } else if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8930,
+            crate::bs_audio::handle::is_playing(e, crate::word_as(handle))
+        ))
+        .bool()
             && (!awake || in_state(e, actor))
         {
-            e.call(SOUND_HANDLE_STOP, &args![handle]);
-            e.call(SOUND_HANDLE_RELEASE, &args![handle]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_88f0,
+                crate::bs_audio::handle::stop(e, crate::word_as(handle))
+            );
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8d10,
+                crate::bs_audio::handle::release(e, crate::word_as(handle))
+            );
         }
         nothing(e, handle);
     });
@@ -1688,7 +1766,13 @@ fn splash_sound_and_effects(e: &mut Engine, f: &Frame) {
             sound_handle_assign(e, handle, made);
             nothing(e, scratch);
         });
-        if e.call(SOUND_HANDLE_IS_PLAYING, &args![handle]).bool() {
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8930,
+            crate::bs_audio::handle::is_playing(e, crate::word_as(handle))
+        ))
+        .bool()
+        {
             nothing(e, handle);
             return;
         }
@@ -1703,7 +1787,11 @@ fn splash_sound_and_effects(e: &mut Engine, f: &Frame) {
             &args![handle, at[0], at[1], at[2]],
         );
         e.call(SOUND_HANDLE_SET_VOLUME, &args![handle, volume]);
-        e.call(SOUND_HANDLE_PLAY, &args![handle, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(0u32))
+        );
         if f.cell != 0 && water_type(e, f.cell) != 0 {
             let kind = water_type(e, f.cell);
             if !typed_call!(
@@ -1973,7 +2061,12 @@ fn animation_block_flags(e: &mut Engine, f: &Frame) {
             let valid = e.with_stack(0x10, |e, scratch| {
                 let scratch = scratch.addr();
                 let made = e.vcall(process, 0x48c, &args![scratch, 0u32]).u32();
-                let valid = e.call(SOUND_HANDLE_IS_VALID, &args![made]).bool();
+                let valid = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::bs_audio::FAMILY,
+                    0x00ad_8ce0,
+                    crate::bs_audio::handle::is_valid(e, crate::word_as(made))
+                ))
+                .bool();
                 nothing(e, scratch);
                 valid
             });

@@ -527,6 +527,7 @@ fn random_file_in_directory() {
             Input::Of(&[0xffff, 1, 2, 4, 7]),
         ])
         .setup(pick_setup)
+        .goes_by_address(&[0x00aa_5140, 0x00aa_5230])
         .run()
         .assert_same();
 }

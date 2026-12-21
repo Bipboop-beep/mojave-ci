@@ -25,10 +25,6 @@ const MEMORY_FREE: u32 = 0x00aa_4060;
 /// Reference count increment and decrement of a Havok object (`00c90510`, `00c905b0`).
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-/// `hkpBridgeConstraintAtom::init` (`00d21ce0`).
-/// `NiStream::GetNumberOfLinkIDs` (`00a63460`) and `GetObjectFromLinkID` (`00a63430`).
-const STREAM_STEP_LINK_ARRAY: u32 = 0x00a6_3460;
-const STREAM_GET_LINK_OBJECT: u32 = 0x00a6_3430;
 /// `NiGetViewerString` with a float and with a bool; the string array's resize and store.
 const GET_VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 const GET_VIEWER_STRING_BOOL: u32 = 0x00a7_d370;
@@ -250,9 +246,21 @@ pub fn bhk_breakable_constraint_link_object(
             crate::word_as(stream)
         )
     );
-    e.call(STREAM_STEP_LINK_ARRAY, &args![stream]);
-    e.call(STREAM_GET_LINK_OBJECT, &args![stream]);
-    e.call(STREAM_GET_LINK_OBJECT, &args![stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3460,
+        crate::nimain::stream::get_number_of_link_ids(e, stream.cast())
+    );
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    );
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    );
 }
 
 // Typed from 00cc48b0

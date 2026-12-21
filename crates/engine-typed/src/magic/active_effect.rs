@@ -93,15 +93,11 @@ const PLAYER_POINTER: u32 = 0x011d_ea3c;
 /// `MagicHitEffect::InstantiateHitEffects` (`0081b8e0`, cdecl: the effect).
 const MAGIC_HIT_EFFECT_INSTANTIATE: u32 = 0x0081_b8e0;
 /// `BSSoundHandle::IsValid` (`00ad8ce0`).
-const BS_SOUND_HANDLE_IS_VALID: u32 = 0x00ad_8ce0;
 /// `BSSoundHandle::Stop` (`00ad88f0`).
-const BS_SOUND_HANDLE_STOP: u32 = 0x00ad_88f0;
 /// `BSSoundHandle::Release` (`00ad8d10`).
-const BS_SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
 /// `BSSoundHandle::SetPosition` (`00ad8b60`, three `float`s).
 const BS_SOUND_HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
 /// `BSSoundHandle::Play` (`00ad8830`, one word).
-const BS_SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 /// `004e75d0` (thiscall, one word: a 0x24-byte buffer; returns a pointer).
 /// `00933150` (thiscall on the actor, five words).
 const ACTOR_SOUND: u32 = 0x0093_3150;
@@ -1169,10 +1165,18 @@ pub fn fn_00804560(e: &mut Engine, this: Ptr<ActiveEffect>, seconds: f32) {
     {
         e.vcall(base, 0x58, &[]);
         e.set(this, ActiveEffect::bFinished, 1);
-        if e.call(BS_SOUND_HANDLE_IS_VALID, &args![base + PERSISTENT_SOUND])
-            .bool()
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8ce0,
+            crate::bs_audio::handle::is_valid(e, crate::word_as(base + PERSISTENT_SOUND))
+        ))
+        .bool()
         {
-            e.call(BS_SOUND_HANDLE_STOP, &args![base + PERSISTENT_SOUND]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_88f0,
+                crate::bs_audio::handle::stop(e, crate::word_as(base + PERSISTENT_SOUND))
+            );
         }
     }
 }
@@ -1466,7 +1470,15 @@ pub fn fn_00804cd0(e: &mut Engine, this: Ptr<ActiveEffect>) {
                         x87_quiet_bits(z)
                     ],
                 );
-                e.call(BS_SOUND_HANDLE_PLAY, &args![handle, u32::from(looping)]);
+                engine_core::typed_call!(
+                    crate::bs_audio::FAMILY,
+                    0x00ad_8830,
+                    crate::bs_audio::handle::play(
+                        e,
+                        crate::word_as(handle),
+                        crate::word_as(u32::from(looping))
+                    )
+                );
                 typed_call!(
                     crate::dispatch::FAMILY,
                     0x0048_3710,
@@ -1476,9 +1488,23 @@ pub fn fn_00804cd0(e: &mut Engine, this: Ptr<ActiveEffect>) {
         }
         if looping != 0 {
             let persistent = base + PERSISTENT_SOUND;
-            if e.call(BS_SOUND_HANDLE_IS_VALID, &args![persistent]).bool() {
-                e.call(BS_SOUND_HANDLE_STOP, &args![persistent]);
-                e.call(BS_SOUND_HANDLE_RELEASE, &args![persistent]);
+            if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8ce0,
+                crate::bs_audio::handle::is_valid(e, crate::word_as(persistent))
+            ))
+            .bool()
+            {
+                engine_core::typed_call!(
+                    crate::bs_audio::FAMILY,
+                    0x00ad_88f0,
+                    crate::bs_audio::handle::stop(e, crate::word_as(persistent))
+                );
+                engine_core::typed_call!(
+                    crate::bs_audio::FAMILY,
+                    0x00ad_8d10,
+                    crate::bs_audio::handle::release(e, crate::word_as(persistent))
+                );
             }
             typed_call!(
                 crate::extra_data::FAMILY,

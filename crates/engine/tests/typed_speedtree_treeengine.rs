@@ -1149,6 +1149,7 @@ fn tree_destructor_destroys_components() {
     Diff::new(entry!(0x00b2_ae90, treeengine::destroy_tree_engine(Ptr)))
         .tree_engine()
         .setup(|e, _| vec![teardown_world(e)])
+        .goes_by_address(&[0x00aa_7830])
         .run()
         .assert_same();
 }
@@ -1159,6 +1160,7 @@ fn tree_delete_frees_the_object_only_for_the_deleting_flag() {
         .tree_engine()
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| vec![teardown_world(e), c.word(0)])
+        .goes_by_address(&[0x00aa_7830])
         .run()
         .assert_same();
 }
@@ -1977,6 +1979,8 @@ fn branch_reduction_moves_large_branches_and_fills_each_detail_level() {
             }
             vec![this]
         })
+        .goes_by_address(&[0x00aa_7830])
+        .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
         .run()
         .assert_same();
 }
@@ -2111,6 +2115,7 @@ fn compute_builds_the_root_and_preserves_parsed_leaf_levels() {
             vec![this, c.f32(1).to_bits()]
         })
         .expect_stops(|c| c.word(0) == 3)
+        .goes_by_address(&[0x00aa_7830])
         .run()
         .assert_same();
 }

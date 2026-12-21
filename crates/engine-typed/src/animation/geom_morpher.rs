@@ -90,11 +90,6 @@ const BOUND_COMPUTE_FROM_DATA: u32 = 0x00a7_ee30;
 const BOUND_MERGE: u32 = 0x00a7_f3f0;
 const INTERP_CONTROLLER_LOAD_BINARY: u32 = 0x00a2_f910;
 const INTERP_CONTROLLER_LINK_OBJECT: u32 = 0x00c9_a6b0;
-const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
-const STREAM_READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
-const RESOLVE_LINK_ID: u32 = 0x00a6_4620;
-const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
 const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x0040_1050;
 const INTERP_ITEM_CONSTRUCT: u32 = 0x00a3_a940;
 /// The base class's `RegisterStreamables`, `IsEqual` and `SaveBinary` (`00a2f8b0`,
@@ -930,7 +925,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         } else {
             stream_read(e, stream, this.wrapping_add(MORPHER_FLAGS), 2, 2, argument);
         }
-        e.call(STREAM_READ_LINK_ID, &args![stream]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_45b0,
+            crate::nimain::stream::read_link_id(e, Ptr::new(stream))
+        );
         if e.mem.u32(stream.wrapping_add(STREAM_VERSION)) >= 0x0400_0002 {
             stream_read(e, stream, argument, 1, 1, l1);
             let always = u8::from(e.mem.u8(argument) != 0);
@@ -941,7 +940,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             return;
         }
         if version < 0x1401_0003 {
-            e.call(STREAM_READ_MULTIPLE_LINK_IDS, &args![stream]);
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_4670,
+                crate::nimain::stream::read_multiple_link_ids(e, Ptr::new(stream))
+            );
             return;
         }
         stream_read(e, stream, argument, 4, 4, l1);
@@ -954,7 +957,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         let mut counter = 0u32;
         let mut index = 0u32;
         loop {
-            let interpolator = e.call(RESOLVE_LINK_ID, &args![stream]).u32();
+            let interpolator = typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_4620,
+                crate::nimain::stream::resolve_link_id(e, Ptr::new(stream))
+            );
             let offset = index * INTERP_ITEM_SIZE;
             e.mem.set_u32(l2, offset);
             let items = e.mem.u32(this.wrapping_add(INTERP_ITEMS));
@@ -1074,7 +1081,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     e.call(INTERP_CONTROLLER_LINK_OBJECT, &args![this, stream]);
     let object = this.addr();
     let stream = stream.addr();
-    let data = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let data = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, Ptr::new(stream))
+    );
     assign_pointer(e, object.wrapping_add(MORPH_DATA), data);
     if e.mem.u32(stream.wrapping_add(STREAM_VERSION)) < 0x1401_0003 {
         rebuild_items_in(e, object);
@@ -1106,9 +1117,17 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
             e.vcall(object, SLOT_SET_INTERPOLATOR, &args![interpolator, i]);
         }
     } else if version < 0x1401_0003 {
-        let count = e.call(GET_NUMBER_OF_LINK_IDS, &args![stream]).u32();
+        let count = typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_3460,
+            crate::nimain::stream::get_number_of_link_ids(e, Ptr::new(stream))
+        );
         for i in 0..count {
-            let interpolator = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+            let interpolator = typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_3430,
+                crate::nimain::stream::get_object_from_link_id(e, Ptr::new(stream))
+            );
             e.vcall(object, SLOT_SET_INTERPOLATOR, &args![interpolator, i]);
         }
     }

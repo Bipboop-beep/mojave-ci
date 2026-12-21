@@ -111,8 +111,11 @@ jobs:
           cargo test --locked -p engine --doc
           if ($LASTEXITCODE) { $failed = $LASTEXITCODE }
           exit $failed
+      # Clippy ran out of memory checking engine-typed's tests in run 50622475648.
       - name: Lints
         if: ${{ !cancelled() }}
+        env:
+          CARGO_BUILD_JOBS: 1
         run: |
           cargo clippy --locked --keep-going --workspace --all-targets -- -D warnings
           if ($LASTEXITCODE) { exit $LASTEXITCODE }

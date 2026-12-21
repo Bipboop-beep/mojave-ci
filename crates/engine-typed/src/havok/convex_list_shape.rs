@@ -33,11 +33,6 @@ use super::FAMILY;
 const POOL: u32 = 0x011f_6238;
 const POOL_ALLOCATE: u32 = 0x00aa_3e40;
 const POOL_RELEASE: u32 = 0x00aa_4060;
-/// `NiStream` helpers: `00a63430` answers the next linked object, `00a63460` the number of
-/// links, `00a64670` reads the link ids.
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const STREAM_GET_LINK_COUNT: u32 = 0x00a6_3460;
-const STREAM_READ_LINK_IDS: u32 = 0x00a6_4670;
 /// `hkReferencedObject::removeReference` (`00c905b0`).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// Imports: `InterlockedIncrement` and `InterlockedDecrement` (stdcall, one argument).
@@ -653,7 +648,11 @@ pub fn bhk_convex_list_shape_create_cinfo(e: &mut Engine, this: Ptr, created: Pt
 /// `+0x1E5` is not 1, reads the Cinfo's byte at `+8` and dword at `+0xC` through the reader
 /// (`+0x24C`), and swaps the array again when that byte is not 1.
 pub fn bhk_convex_list_shape_load_binary(e: &mut Engine, this: Ptr, stream: u32) {
-    e.call(STREAM_READ_LINK_IDS, &args![stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4670,
+        crate::nimain::stream::read_multiple_link_ids(e, Ptr::new(stream))
+    );
     typed_call!(
         FAMILY,
         0x00c9_fbc0,
@@ -705,7 +704,11 @@ pub fn bhk_convex_list_shape_link_object(e: &mut Engine, this: Ptr, stream: u32)
     let cinfo = e
         .with_stack(4, |e, flag| e.vcall(this.addr(), 0xb4, &args![flag]))
         .u32();
-    let count = e.call(STREAM_GET_LINK_COUNT, &args![stream]).u32();
+    let count = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3460,
+        crate::nimain::stream::get_number_of_link_ids(e, Ptr::new(stream))
+    );
     let array = cinfo + 0x10;
     let allocator = array_allocator(e);
     let capacity_word = e.mem.u32(array + 8);
@@ -718,7 +721,11 @@ pub fn bhk_convex_list_shape_link_object(e: &mut Engine, this: Ptr, stream: u32)
     reserve_array(e, allocator, array, count);
     let mut remaining = count;
     while remaining != 0 {
-        let linked = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+        let linked = typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_3430,
+            crate::nimain::stream::get_object_from_link_id(e, Ptr::new(stream))
+        );
         if linked != 0 {
             let object = e.mem.u32(linked + 8);
             let allocator = array_allocator(e);

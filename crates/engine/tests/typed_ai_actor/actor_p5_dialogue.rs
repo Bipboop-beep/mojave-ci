@@ -622,6 +622,7 @@ fn actor_p5_dialogue_scripted_conversation() {
         }
         words
     })
+    .goes_by_address(&[0x00ad_8ce0])
     .run()
     .assert_same();
     Diff::new(entry!(0x008b_2860, actor_dialogue::set_byte_be(Ptr, u8)))

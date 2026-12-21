@@ -12519,6 +12519,7 @@ fn try_read_lock() {
         e.mem.set_u32(e.mem.u32(0x0300_2ff8), case.word(0));
         vec![m]
     })
+    .goes_by_address(&[0x00aa_6120])
     .run()
     .assert_same();
 }
@@ -12538,6 +12539,7 @@ fn read_unlock() {
             });
             vec![e.mem.alloc(0xc40)]
         })
+        .goes_by_address(&[0x00aa_62c0])
         .run()
         .assert_same();
 }
@@ -12610,6 +12612,7 @@ fn build_path_message_new() {
         e.mem.set_u32(m, case.word(0));
         vec![m]
     })
+    .goes_by_address(&[0x0045_d260])
     .run()
     .assert_same();
 }
@@ -15822,6 +15825,7 @@ fn delete_from_secondary_base() {
         .goes_by_address(&[0x00aa_1460])
         .goes_by_address(&[0x00aa_10f0])
         .goes_by_address(&[0x0043_8af0])
+        .goes_by_address(&[0x005a_8040])
         .run()
         .assert_same();
 }
@@ -29968,6 +29972,7 @@ fn losg_grid_map_ctor() {
     })
     .goes_by_address(&[0x00aa_1070])
     .goes_by_address(&[0x00a7_4410])
+    .goes_by_address(&[0x00aa_5fc0])
     .run()
     .assert_same();
 }
@@ -30001,6 +30006,7 @@ fn losg_grid_map_scalar_deleting_dtor() {
     .goes_by_address(&[0x00aa_1460])
     .goes_by_address(&[0x00aa_10f0])
     .goes_by_address(&[0x00a7_4410])
+    .goes_by_address(&[0x00aa_6060, 0x00aa_62e0])
     .run()
     .assert_same();
 }
@@ -30031,6 +30037,7 @@ fn losg_grid_map_dtor() {
     })
     .goes_by_address(&[0x00aa_10f0])
     .goes_by_address(&[0x00a7_4410])
+    .goes_by_address(&[0x00aa_6060, 0x00aa_62e0])
     .run()
     .assert_same();
 }
@@ -30056,6 +30063,7 @@ fn losg_set_up() {
             vec![map, loc, case.f32(0).to_bits()]
         })
         .goes_by_address(&[0x00a7_4410])
+        .goes_by_address(&[0x00aa_6060, 0x00aa_62e0])
         .run()
         .assert_same();
     }
@@ -30081,6 +30089,7 @@ fn losg_clear_grids() {
         vec![map]
     })
     .goes_by_address(&[0x00a7_4410])
+    .goes_by_address(&[0x00aa_6060, 0x00aa_62e0])
     .run()
     .assert_same();
 }
@@ -30202,6 +30211,7 @@ fn losg_reset() {
         vec![map]
     })
     .goes_by_address(&[0x00a7_4410])
+    .goes_by_address(&[0x00aa_6060, 0x00aa_62e0])
     .run()
     .assert_same();
 }
@@ -30231,6 +30241,7 @@ fn losg_add_grids() {
     })
     .goes_by_address(&[0x0084_b5c0])
     .goes_by_address(&[0x00a7_4410])
+    .goes_by_address(&[0x00aa_6060, 0x00aa_62e0])
     .run()
     .assert_same();
 }
@@ -30290,6 +30301,7 @@ fn losg_fill_los_map() {
         vec![map, holder]
     })
     .goes_by_address(&[0x00a7_4410])
+    .goes_by_address(&[0x00aa_5ff0, 0x00aa_62c0])
     .run()
     .assert_same();
 }
@@ -30357,6 +30369,7 @@ fn losg_update_from_los_map() {
         vec![map, holder]
     })
     .goes_by_address(&[0x00a7_4410])
+    .goes_by_address(&[0x00aa_6060, 0x00aa_62e0])
     .run()
     .assert_same();
 }
@@ -35660,6 +35673,7 @@ fn entity_deactivated() {
     .inputs(&[Input::Of(&[0, 0x5000]), Input::Of(&[0, 1])])
     .setup(|e, case| callback_setup(e, case, false))
     .goes_by_address(&[0x00aa_1070])
+    .goes_by_address(&[0x0045_d260])
     .run()
     .assert_same();
 }
@@ -35679,6 +35693,7 @@ fn entity_activated() {
     .inputs(&[Input::Of(&[0, 0x5000]), Input::Of(&[0, 1])])
     .setup(|e, case| callback_setup(e, case, false))
     .goes_by_address(&[0x00aa_1070])
+    .goes_by_address(&[0x0045_d260])
     .run()
     .assert_same();
 }
@@ -35705,6 +35720,7 @@ fn entity_removed() {
     .setup(|e, case| callback_setup(e, case, true))
     .goes_by_address(&[0x006e_5cc0])
     .goes_by_address(&[0x00aa_1070])
+    .goes_by_address(&[0x0045_d260])
     .run()
     .assert_same();
 }
@@ -35986,6 +36002,7 @@ fn manager_new() {
             vec![e.mem.alloc(0x1a4)]
         })
         .goes_by_address(&[0x00aa_1070])
+        .goes_by_address(&[0x0045_d260])
         .run()
         .assert_same();
 }
@@ -36066,6 +36083,7 @@ fn manager_instance() {
             vec![]
         })
         .goes_by_address(&[0x00aa_1070])
+        .goes_by_address(&[0x0045_d260])
         .run()
         .assert_same();
 }
@@ -40817,6 +40835,7 @@ fn navmesh_scalar_delete() {
     })
     .goes_by_address(&[0x00aa_1460])
     .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[0x005a_8040])
     .run()
     .assert_same();
 }
@@ -40834,6 +40853,7 @@ fn navmesh_destroy() {
             vec![w.mesh]
         })
         .goes_by_address(&[0x00aa_10f0])
+        .goes_by_address(&[0x005a_8040])
         .run()
         .assert_same();
 }
@@ -43135,6 +43155,7 @@ fn refresh_los_grid_map() {
         })
         .goes_by_address(&[0x00aa_13e0])
         .goes_by_address(&[0x00aa_1070])
+        .goes_by_address(&[0x00aa_5ff0, 0x00aa_62c0, 0x00aa_6060, 0x00aa_62e0])
         .run()
         .assert_same();
     }
@@ -47893,6 +47914,7 @@ fn slos_build_node_path() {
     })
     .goes_by_address(&[0x00aa_13e0])
     .goes_by_address(&[0x00aa_1070])
+    .goes_by_address(&[0x00aa_5ff0, 0x00aa_62c0])
     .run()
     .assert_same();
 }
@@ -49468,6 +49490,7 @@ fn ensure_info() {
         vec![mesh]
     })
     .goes_by_address(&[0x00aa_1070])
+    .goes_by_address(&[0x005a_8040])
     .run()
     .assert_same();
 }
@@ -58645,6 +58668,7 @@ fn nls_nav_mesh_load() {
     })
     .goes_by_address(&[0x0047_2890])
     .goes_by_address(&[0x005a_6b10])
+    .goes_by_address(&[0x005a_8040])
     .run()
     .assert_same();
 }

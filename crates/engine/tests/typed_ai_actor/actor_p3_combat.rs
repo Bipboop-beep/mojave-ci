@@ -98,6 +98,7 @@ fn actor_p3_hits() {
         });
         vec![ACTOR, hit, 0]
     })
+    .goes_by_address(&[0x00a2_55b0])
     .run()
     .assert_same();
     assert!(RUMBLES.load(Ordering::Relaxed) > 0, "the hit never rumbled");
@@ -139,6 +140,7 @@ fn actor_p3_kill_and_resurrect() {
     .goes_by_address(&[0x0055_32a0])
     .goes_by_address(&[0x00ca_20e0])
     .goes_by_address(&[0x00ca_2ad0])
+    .goes_by_address(&[0x00ad_8930, 0x00ad_8d10, 0x00ad_88f0, 0x00ad_8830])
     .run()
     .assert_same();
     Diff::new(entry!(0x0089_f580, actor_p3::fn_0089f580(Ptr<Actor>)))
@@ -278,6 +280,7 @@ fn actor_p3_life_state() {
     ))
     .in_world(0x008a_1800, &[Arg::This, Arg::Word])
     .control_words(&[MAIN_THREAD])
+    .goes_by_address(&[0x00ad_88f0, 0x00ad_8d10])
     .run()
     .assert_same();
     Diff::new(entry!(0x008a_1a40, actor_p3::fn_008a1a40(Ptr<Actor>, u32)))
@@ -313,6 +316,7 @@ fn actor_p3_life_state() {
         ],
     )
     .goes_by_address(&[0x0061_b320])
+    .goes_by_address(&[0x00ad_8ce0, 0x00ad_8830, 0x00ad_89b0, 0x00ad_8b30])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -353,6 +357,13 @@ fn actor_p3_life_state() {
             Arg::Byte,
         ],
     )
+    .goes_by_address(&[
+        0x00ad_8ce0,
+        0x00ad_9030,
+        0x00ad_89b0,
+        0x00ad_8870,
+        0x00ad_8b30,
+    ])
     .run()
     .assert_same();
     // The playback delay and the lip sync word at the thread's precision (008a29ed..008a29f3,
@@ -416,6 +427,14 @@ fn actor_p3_life_state() {
         });
         vec![ACTOR, 0x0d00, 0x0e00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     })
+    .goes_by_address(&[
+        0x00ad_8ce0,
+        0x00ad_9030,
+        0x00ad_8be0,
+        0x00ad_8f20,
+        0x00ad_8870,
+        0x00ad_8b30,
+    ])
     .run()
     .assert_same();
     assert!(
@@ -467,6 +486,14 @@ fn actor_p3_life_state() {
         });
         vec![ACTOR, 0x0d00, 0x0e00, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0]
     })
+    .goes_by_address(&[
+        0x00ad_8ce0,
+        0x00ad_9030,
+        0x00ad_8be0,
+        0x00ad_8f20,
+        0x00ad_8870,
+        0x00ad_8b30,
+    ])
     .run()
     .assert_same();
     assert!(

@@ -4,7 +4,7 @@ use super::{
     bone_lod::{
         array_item, flag_bones, free_bones, link_bones, new_set, set_item, ARRAY_SIZE, BONE_ARRAY,
         BONE_ARRAY_VTABLE, LOD, NUM_LODS, SET_USED, SMALL_ALLOCATE, SMALL_ALLOCATOR, SMALL_FREE,
-        STREAM_READ_LINK_ID, STREAM_SAVE_LINK_SLOT, TARGET,
+        STREAM_SAVE_LINK_SLOT, TARGET,
     },
     frustum_fov::is_kind_of,
     sequence_map, FAMILY,
@@ -373,7 +373,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             let mut item = 0;
             while item < e.mem.u32(nodes) {
                 push_node(e, set, this.addr());
-                e.call(STREAM_READ_LINK_ID, &args![stream]);
+                engine_core::typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00a6_45b0,
+                    crate::nimain::stream::read_link_id(e, stream.cast())
+                );
                 item += 1;
             }
             index += 1;

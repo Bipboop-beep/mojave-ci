@@ -880,6 +880,7 @@ fn path_controller_load_binary() {
             vec![this, stream]
         })
         .goes_by_address(&[0x00a6_d5e0])
+        .goes_by_address(&[0x00a6_45b0])
         .run()
         .assert_same();
 }
@@ -917,6 +918,7 @@ fn path_controller_link_object() {
         })
         .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
         .goes_by_address(&[0x00a6_d500])
+        .goes_by_address(&[0x00a6_3430])
         .run()
         .assert_same();
 }

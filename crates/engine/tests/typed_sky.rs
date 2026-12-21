@@ -3833,6 +3833,7 @@ fn precipitation_child_builder_quads_with_a_box_emitter() {
         0x00a7_2ca0,
     ])
     .goes_by_address(&[0x00a7_4480, 0x00a8_16a0])
+    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
 }
@@ -3890,6 +3891,7 @@ fn precipitation_child_builder_model_with_a_sphere_emitter() {
         0x00a7_2ca0,
     ])
     .goes_by_address(&[0x00a7_4480, 0x00a8_16a0])
+    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
 }
@@ -3921,6 +3923,7 @@ fn precipitation_child_builder_cylinder_and_mesh_emitters() {
         0x00a7_2ca0,
     ])
     .goes_by_address(&[0x00a7_4480, 0x00a8_16a0])
+    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3958,6 +3961,7 @@ fn precipitation_child_builder_cylinder_and_mesh_emitters() {
         0x00a7_2ca0,
     ])
     .goes_by_address(&[0x00a7_4480, 0x00a8_16a0])
+    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
 }
@@ -4003,6 +4007,7 @@ fn precipitation_child_builder_without_an_emitter_or_shape() {
     })
     .goes_by_address(&[0x004d_7d70])
     .goes_by_address(&[0x00a7_4480, 0x00a8_16a0])
+    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
 }
@@ -4835,6 +4840,7 @@ mod wind_and_flash {
                 });
                 vec![sky]
             })
+            .goes_by_address(&[0x00ad_88f0])
             .run()
             .assert_same();
     }
@@ -5093,6 +5099,7 @@ mod wind_and_flash {
                 let volume = [0.25f32, 0.625, 0.75, f32::NAN][c.word(1) as usize];
                 vec![sound, volume.to_bits()]
             })
+            .goes_by_address(&[0x00ad_8ce0, 0x00ad_8930, 0x00ad_8830, 0x00ad_8a20])
             .run()
             .assert_same();
     }
@@ -5226,6 +5233,7 @@ mod wind_and_flash {
                 }
                 vec![sky, if mode == 0 { 0 } else { weather }]
             })
+            .goes_by_address(&[0x00ad_8d10])
             .run()
             .assert_same();
     }
@@ -5307,6 +5315,7 @@ fn sky_mode_crossings_manage_visibility_and_sound() {
             }
             vec![sky, c.word(1)]
         })
+        .goes_by_address(&[0x00ad_8930, 0x00ad_88f0, 0x00ad_8d10])
         .run()
         .assert_same();
 }
@@ -5531,6 +5540,14 @@ fn weather_audio_blending_thunder_and_removal() {
             }
             vec![sky]
         })
+        .goes_by_address(&[
+            0x00ad_8ce0,
+            0x00ad_8930,
+            0x00ad_8830,
+            0x00ad_8a20,
+            0x00ad_88f0,
+            0x00ad_8d10,
+        ])
         .run()
         .assert_same();
 }

@@ -1330,6 +1330,7 @@ fn mobile_object_sounds_and_3d_load() {
         vec![w.this, w.output, w.name, case.word(1), case.word(2)]
     })
     .plain()
+    .goes_by_address(&[0x00ad_8830, 0x00ad_8f20])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1340,6 +1341,7 @@ fn mobile_object_sounds_and_3d_load() {
         vec![w.this, w.output, 0x5150, case.word(1), case.word(2), 0]
     })
     .plain()
+    .goes_by_address(&[0x00ad_8830, 0x00ad_8f20])
     .run()
     .assert_same();
     Diff::new(entry!(

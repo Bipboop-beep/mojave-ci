@@ -224,6 +224,7 @@ fn shutdown_plays_the_returned_sound_and_releases_the_local_handle() {
             e.register_double(0x00ad_8830, |_, _| Default::default());
             vec![]
         })
+        .goes_by_address(&[0x00ad_8830])
         .run()
         .assert_same();
 }

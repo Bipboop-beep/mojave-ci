@@ -100,8 +100,6 @@ const KEY_BASED_GET_VIEWER_STRINGS: u32 = 0x00a3_cbf0;
 const INTERPOLATOR_GET_SEQUENCE: u32 = 0x00a5_7050;
 const FLOAT_DATA_GUARANTEE_KEYS: u32 = 0x00a3_cc40;
 const FLOAT_DATA_GET_SEQUENCE_DATA: u32 = 0x00a3_ce20;
-const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const MEMCPY: u32 = 0x00ec_44d0;
 const STRINGS_SET_SIZE: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
@@ -994,8 +992,16 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     stream_read(e, stream, at.wrapping_add(MAX_BANK_ANGLE), 4);
     stream_read(e, stream, at.wrapping_add(SMOOTHING), 4);
     stream_read(e, stream, at.wrapping_add(FOLLOW_AXIS), 2);
-    e.call(STREAM_READ_LINK_ID, &args![stream]);
-    e.call(STREAM_READ_LINK_ID, &args![stream]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_45b0,
+        crate::nimain::stream::read_link_id(e, stream.cast())
+    );
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_45b0,
+        crate::nimain::stream::read_link_id(e, stream.cast())
+    );
 }
 
 // Typed from 00a3ee80
@@ -1007,9 +1013,17 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     let at = this.addr();
     e.call(KEY_BASED_SAVE_BINARY, &args![this, stream]);
-    let path = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let path = engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    );
     assign_counted(e, at.wrapping_add(PATH_DATA), path);
-    let percentage = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let percentage = engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    );
     assign_counted(e, at.wrapping_add(PERCENT_DATA), percentage);
     let flags = e.mem.u16(at.wrapping_add(FLAGS)) | 1;
     e.mem.set_u16(at.wrapping_add(FLAGS), flags);

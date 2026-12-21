@@ -1028,6 +1028,7 @@ fn resolve_map_lifecycle_and_expiry() {
         vec![dirty(e, 0x18)]
     })
     .goes_by_address(&[0x00aa_1070])
+    .goes_by_address(&[0x00aa_5fc0])
     .run()
     .assert_same();
 
@@ -1108,6 +1109,7 @@ fn resolve_map_lifecycle_and_expiry() {
         };
         vec![map]
     })
+    .goes_by_address(&[0x00aa_6060, 0x00aa_62e0])
     .run()
     .assert_same();
 
@@ -1150,6 +1152,7 @@ fn resolve_map_lifecycle_and_expiry() {
         let reference = new_ref(e, c.word(0), [0.0; 3], 0, 0, 0);
         vec![map, reference]
     })
+    .goes_by_address(&[0x00aa_6060, 0x00aa_62e0])
     .run()
     .assert_same();
 }
@@ -1223,6 +1226,8 @@ fn filtering_and_adding_threats() {
         vec![new_custom_map(e, 2, &[]), reference]
     })
     .goes_by_address(&[0x0047_7900, 0x0064_79a0])
+    .goes_by_address(&[0x0047_7900])
+    .goes_by_address(&[0x00aa_6060, 0x00aa_62e0])
     .run()
     .assert_same();
 
@@ -1259,6 +1264,8 @@ fn filtering_and_adding_threats() {
         vec![map, reference, 0x4444, c.word(1)]
     })
     .goes_by_address(&[0x0047_7900, 0x0064_79a0])
+    .goes_by_address(&[0x0047_7900])
+    .goes_by_address(&[0x00aa_6060, 0x00aa_62e0])
     .run()
     .assert_same();
 }
@@ -1320,6 +1327,7 @@ fn map_queries_and_save_load() {
         ]
     })
     .goes_by_address(&[0x0043_5e00])
+    .goes_by_address(&[0x00aa_5ff0, 0x00aa_62c0])
     .run()
     .assert_same();
 
@@ -1402,6 +1410,7 @@ fn map_queries_and_save_load() {
         vec![map, p, other, c.word(1)]
     })
     .goes_by_address(&[0x0043_5e00])
+    .goes_by_address(&[0x00aa_5ff0, 0x00aa_62c0])
     .run()
     .assert_same();
 
@@ -1616,6 +1625,7 @@ fn non_empty_loop_counts_and_direct_entrypoints() {
             4.0f32.to_bits(),
         ]
     })
+    .goes_by_address(&[0x00aa_6060, 0x00aa_62e0])
     .run()
     .assert_same();
 

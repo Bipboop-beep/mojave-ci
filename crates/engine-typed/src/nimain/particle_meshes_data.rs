@@ -45,10 +45,6 @@ const NODE_DETACH_CHILD_AT: u32 = 0xf0;
 const NODE_SET_AT: u32 = 0xf8;
 /// `NiParticleMeshesData`'s vtable (its RTTI names `NiParticleMeshesData`).
 const NI_PARTICLE_MESHES_DATA_VTABLE: u32 = 0x010a_09bc;
-/// `00a645b0` (`thiscall` on the stream, no stack word): reads the next link id;
-/// `NiStream::GetObjectFromLinkID` (Xbox PDB, `thiscall`, no stack word).
-const READ_LINK_ID: u32 = 0x00a6_45b0;
-const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 /// The import slots of `InterlockedIncrement` and `InterlockedDecrement`.
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
@@ -95,7 +91,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiParticleMeshesData>, stream: Ptr)
         0x00a9_6cf0,
         crate::nimain::particles_data::load_binary(e, crate::word_as(this), crate::word_as(stream))
     );
-    e.call(READ_LINK_ID, &args![stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a6_45b0,
+        super::stream::read_link_id(e, stream.cast())
+    );
 }
 
 // Typed from 00a98a30
@@ -340,7 +340,11 @@ pub fn link_object(e: &mut Engine, this: Ptr<NiParticleMeshesData>, stream: Ptr)
         0x00a8_a9a0,
         lines_data::link_object(e, this.cast(), stream)
     );
-    let node = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let node = typed_call!(
+        super::FAMILY,
+        0x00a6_3430,
+        super::stream::get_object_from_link_id(e, stream.cast())
+    );
     assign(e, this.addr() + 0x70, node);
 }
 

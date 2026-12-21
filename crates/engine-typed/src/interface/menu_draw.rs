@@ -144,7 +144,15 @@ fn camera(e: &mut Engine, scene: Ptr) -> u32 {
 fn render_scene(e: &mut Engine, menu: Ptr, scene: Ptr, culler: Ptr) {
     toggle_root(e, menu, 0);
     typed_call!(FAMILY, 0x007f_c790, rendered::hide_overlays(e, menu); inline);
-    e.call(0x00c4_f270, &args![culler, 1u32]);
+    engine_core::typed_call!(
+        crate::culling::FAMILY,
+        0x00c4_f270,
+        crate::culling::bscullingprocess::fn_00c4f270(
+            e,
+            crate::word_as(culler),
+            crate::word_as(1u32)
+        )
+    );
     let root = component_pointer(e, menu.addr() + 0x14);
     let view = camera(e, scene);
     typed_call!(
@@ -159,7 +167,11 @@ fn render_scene(e: &mut Engine, menu: Ptr, scene: Ptr, culler: Ptr) {
         0x00b6_c0d0,
         draw::drivers::scene_draw(e, view, Ptr::new(held)); words view, held; unused 0u32
     );
-    e.call(0x00c4_f2d0, &args![culler]);
+    engine_core::typed_call!(
+        crate::culling::FAMILY,
+        0x00c4_f2d0,
+        crate::culling::bscullingprocess::fn_00c4f2d0(e, crate::word_as(culler))
+    );
     typed_call!(FAMILY, 0x007f_c8d0, rendered::restore_overlays(e, menu); inline);
     typed_call!(
         scene::FAMILY,

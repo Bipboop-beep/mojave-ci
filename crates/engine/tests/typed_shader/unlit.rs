@@ -219,6 +219,7 @@ fn streaming() {
             });
             vec![o, stream]
         })
+        .goes_by_address(&[0x00a6_4ce0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b6_fc20, unlit::save_binary(Ptr, u32)))
@@ -234,6 +235,7 @@ fn streaming() {
             e.register(VT_FN + 12, |e, a| ret(e.mem.u32(a[3])));
             vec![o, stream]
         })
+        .goes_by_address(&[0x00a6_4160])
         .run()
         .assert_same();
 }

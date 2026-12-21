@@ -814,6 +814,7 @@ fn constructor_destructors_and_factory() {
             world(e);
             vec![e.mem.alloc(0x60)]
         })
+        .goes_by_address(&[0x00ad_8ce0])
         .run()
         .assert_same();
     for words in [&[0u32][..], &[1], &[3]] {
@@ -827,6 +828,7 @@ fn constructor_destructors_and_factory() {
                 world(e);
                 vec![e.mem.alloc(0x60), c.word(0)]
             })
+            .goes_by_address(&[0x00ad_8ce0])
             .run()
             .assert_same();
     }

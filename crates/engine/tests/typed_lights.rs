@@ -1941,7 +1941,7 @@ mod dead_lights {
         dead::set_guard(&e, false);
     }
 
-    /// The translated `GetRenderPasses` of the decal property (vtable `010b9910`, `00bb4740`) and
+    /// The `GetRenderPasses` of the decal property (vtable `010b9910`, `00bb4740`) and
     /// of the `010bcb60` class (`00c058f0`), called by address as the accumulator calls them, with
     /// the property's state at its key and its list not marked changed (so the exe keeps the
     /// passes, whose lights hold the dead one) and a light destroyed while the property was

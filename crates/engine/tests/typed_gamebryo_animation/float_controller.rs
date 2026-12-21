@@ -61,6 +61,7 @@ fn load_binary_reads_the_data_link() {
             vec![this, stream]
         })
         .goes_by_address(&[0x00a6_d290, 0x00a6_d5e0])
+        .goes_by_address(&[0x00a6_45b0])
         .run()
         .assert_same();
 }
@@ -170,6 +171,7 @@ fn link_object_assigns_the_linked_data() {
             vec![this, stream]
         })
         .goes_by_address(&[0x00a6_d500])
+        .goes_by_address(&[0x00a6_3430])
         .run()
         .assert_same();
 }

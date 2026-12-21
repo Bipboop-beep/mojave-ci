@@ -393,6 +393,7 @@ fn clear() {
             stub(e, MAP_REMOVE_ALL);
             vec![]
         })
+        .goes_by_address(&[0x00ae_91f0])
         .run()
         .assert_same();
 }

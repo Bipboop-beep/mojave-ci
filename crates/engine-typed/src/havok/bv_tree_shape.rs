@@ -13,12 +13,6 @@ use engine_core::{args, layout, typed_call, Engine};
 
 use super::FAMILY;
 
-/// `bhkShape` base functions: destructor body, `LinkObject`, `LoadBinary`, `SaveBinary`,
-/// `CopyMembers`, `CopyCinfo`, `Link`, `CanShare` and `GetViewerStrings`.
-/// `NiStream` read at the start of `LoadBinary` (`00a645b0`) and the stream's link-object
-/// lookup (`00a63430`).
-const STREAM_READ: u32 = 0x00a6_45b0;
-const STREAM_GET_LINK_OBJECT: u32 = 0x00a6_3430;
 /// `NiGetViewerString` and the string array's resize and store.
 /// `kernel32` `InterlockedIncrement` / `InterlockedDecrement` import slots.
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
@@ -162,7 +156,11 @@ pub fn bhk_bv_tree_shape_copy_members(
 
 // Typed from 00ca4ec0
 pub fn bhk_bv_tree_shape_load_binary(e: &mut Engine, this: Ptr<BhkBvTreeShape>, stream: Ptr) {
-    e.call(STREAM_READ, &args![stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_45b0,
+        crate::nimain::stream::read_link_id(e, stream.cast())
+    );
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00c8_4d00,
@@ -179,7 +177,11 @@ pub fn bhk_bv_tree_shape_load_binary(e: &mut Engine, this: Ptr<BhkBvTreeShape>, 
 // Typed from 00ca4f00
 pub fn bhk_bv_tree_shape_link_object(e: &mut Engine, this: Ptr<BhkBvTreeShape>, stream: Ptr) {
     let cinfo = create_cinfo(e, this.addr());
-    let linked = e.call(STREAM_GET_LINK_OBJECT, &args![stream]).u32();
+    let linked = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    );
     if linked != 0 {
         let havok = e.mem.u32(linked + 8);
         e.set(

@@ -30,7 +30,6 @@ const HEAP_ALLOCATE: u32 = 0x0040_1000;
 const MAP_PAUSE: u32 = 0x006b_5560;
 /// The info's destructor-ish teardown and the cell registration, and the map insert (`006986d0`).
 const INFO_TEARDOWN: u32 = 0x006d_3100;
-const CELL_REGISTER: u32 = 0x005a_8040;
 const MAP_INSERT: u32 = 0x006b_6940;
 /// The grid cell of a point (`this`, point, out row, out column).
 const GRID_CELL_OF_POINT: u32 = 0x0069_12a0;
@@ -233,7 +232,11 @@ pub fn fn_006986d0(e: &mut Engine, this: Ptr) -> bool {
         };
         e.call(MAP_PAUSE, &args![created, this]);
         e.call(INFO_TEARDOWN, &args![this, created]);
-        e.call(CELL_REGISTER, &args![created, this]);
+        engine_core::typed_call!(
+            crate::io_tasks::FAMILY,
+            0x005a_8040,
+            crate::io_tasks::fn_005a8040(e, crate::word_as(created), crate::word_as(this))
+        );
         let tes = e.global::<Ptr>(TES_INSTANCE);
         let map: Ptr = engine_core::abi::RetVal::into_ret(typed_call!(
             crate::cell_refs::FAMILY,

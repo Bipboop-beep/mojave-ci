@@ -117,7 +117,11 @@ pub fn save(e: &mut Engine, this: Ptr, stream: u32) {
         misc::shader_property_save_binary(e, this, stream)
     );
     let name = e.mem.u32(this.addr().wrapping_add(NAME));
-    e.call(0x00a6_4160, &args![stream, name]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4160,
+        crate::nimain::stream::save_c_string(e, Ptr::new(stream), name)
+    );
 }
 
 // Typed from 00b60240
@@ -198,7 +202,11 @@ pub fn new_loader(e: &mut Engine, this: Ptr, value: u32) -> Ptr {
     );
     e.mem.set_u32(base, 0x010a_de6c);
     let stream = base + STREAM;
-    e.call(0x00a6_6150, &args![stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_6150,
+        crate::nimain::stream::construct(e, Ptr::new(stream))
+    );
     e.mem.set_u32(stream, 0x0101_6904);
     e.mem.set_u32(stream + 0x5c8, 0);
     e.mem.set_u32(stream + 0x5c4, 0);
@@ -365,7 +373,11 @@ pub fn load(e: &mut Engine, this: Ptr, stream: u32) {
         crate::shader::lod_stream::load(e, crate::word_as(this), crate::word_as(stream))
     );
     e.with_stack(4, |e, slot| {
-        e.call(0x00a6_4ce0, &args![stream, slot]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_4ce0,
+            crate::nimain::stream::load_c_string(e, Ptr::new(stream), slot)
+        );
         let text = e.mem.u32(slot.addr());
         typed_call!(
             magic::FAMILY,

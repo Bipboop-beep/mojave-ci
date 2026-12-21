@@ -42,9 +42,6 @@ const SLOT_SAVE_LINK_ID: u32 = 0x30;
 
 /// Callees not yet native and viewer-string format addresses.
 const NODE_POOL_REFILL: u32 = 0x0043_a080;
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const STREAM_GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
-const STREAM_READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
 const FORMAT_AFFECTED_NODE: u32 = 0x0109_c264;
 const FORMAT_UNAFFECTED_NODE: u32 = 0x0109_c250;
 const VIEWER_BUFFER_SIZE: u32 = 0x40;
@@ -155,7 +152,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         }
     });
     if e.mem.u32(s + STREAM_FILE_VERSION) >= UNAFFECTED_LINKS_VERSION {
-        e.call(STREAM_READ_MULTIPLE_LINK_IDS, &args![stream]);
+        typed_call!(
+            super::FAMILY,
+            0x00a6_4670,
+            super::stream::read_multiple_link_ids(e, stream.cast())
+        );
     }
 }
 
@@ -229,10 +230,18 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     if e.mem.u32(stream.addr() + STREAM_FILE_VERSION) < UNAFFECTED_LINKS_VERSION {
         return;
     }
-    let mut remaining = e.call(STREAM_GET_NUMBER_OF_LINK_IDS, &args![stream]).u32();
+    let mut remaining = typed_call!(
+        super::FAMILY,
+        0x00a6_3460,
+        super::stream::get_number_of_link_ids(e, stream.cast())
+    );
     while remaining != 0 {
         remaining = remaining.wrapping_sub(1);
-        let object = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+        let object = typed_call!(
+            super::FAMILY,
+            0x00a6_3430,
+            super::stream::get_object_from_link_id(e, stream.cast())
+        );
         if object != 0 {
             prepend_pooled_node(e, this.addr() + UNAFFECTED_NODES, object);
         }

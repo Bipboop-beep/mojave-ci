@@ -515,7 +515,11 @@ pub fn loadingmenu_destruct(e: &mut Engine, this: Ptr) {
             crate::word_as(this.addr() + BACKGROUND_SEMAPHORE)
         )
     );
-    e.call(0x00aa_63c0, &args![this]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_63c0,
+        crate::bs_core::bsthread_xenon::fn_00aa63c0(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0078d880

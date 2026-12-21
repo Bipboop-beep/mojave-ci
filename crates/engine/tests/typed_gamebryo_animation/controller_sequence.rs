@@ -878,6 +878,7 @@ fn controller_sequence_item_load_binary() {
         let item = e.mem.alloc(0x10);
         vec![item, stream]
     })
+    .goes_by_address(&[0x00a6_4620])
     .run()
     .assert_same();
 }
@@ -904,6 +905,7 @@ fn controller_sequence_id_tag_load_binary() {
         let interpolator = e.mem.alloc(4);
         vec![tag, stream, interpolator]
     })
+    .goes_by_address(&[0x00a6_4620, 0x00a6_4df0, 0x00a6_4ea0])
     .run()
     .assert_same();
 }
@@ -935,6 +937,7 @@ fn controller_sequence_save_binary() {
         }
         vec![this, stream]
     })
+    .goes_by_address(&[0x00a6_41f0])
     .run()
     .assert_same();
 }
@@ -1639,6 +1642,7 @@ fn controller_sequence_link_object() {
         }
         vec![this, stream]
     })
+    .goes_by_address(&[0x00a6_3430])
     .run()
     .assert_same();
 }
@@ -2239,6 +2243,7 @@ fn controller_sequence_load_binary() {
         vec![this, stream]
     })
     .goes_by_address(&[0x00a5_d610])
+    .goes_by_address(&[0x00a6_45b0, 0x00a6_4620, 0x00a6_4df0, 0x00a6_4ea0])
     .run()
     .assert_same();
 }

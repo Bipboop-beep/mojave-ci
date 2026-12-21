@@ -445,6 +445,7 @@ fn wait_for_children_before_notifying_parents() {
             links(e, c.word(0));
             vec![TASK, 17]
         })
+        .goes_by_address(&[0x00c3_df40])
         .run()
         .assert_same();
 }
@@ -548,6 +549,7 @@ fn task_map_operations() {
             task_map_world(e, c.word(0), c.word(1));
             vec![MANAGER, 0x21, 0x32, FIRST]
         })
+        .goes_by_address(&[0x00c3_f750, 0x00c3_fe80])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c3_f1f0,task_map::insert_task(Ptr,u32,u32,u32,u32) -> bool))
@@ -558,6 +560,7 @@ fn task_map_operations() {
             task_map_world(e, c.word(0), c.word(1));
             vec![MANAGER, 0x21, 0x32, FIRST, 0x1f2]
         })
+        .goes_by_address(&[0x00c3_f750, 0x00c3_ffb0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c3_f2b0,task_map::remove_task(Ptr,u32,u32) -> bool))
@@ -568,6 +571,7 @@ fn task_map_operations() {
             task_map_world(e, c.word(0), c.word(1));
             vec![MANAGER, 0x21, 0x32]
         })
+        .goes_by_address(&[0x00c3_f750, 0x00c4_03d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c3_f360,task_map::visit_held_task(Ptr,u32,u32) -> bool))
@@ -582,6 +586,7 @@ fn task_map_operations() {
             task_map_world(e, c.word(0), c.word(1));
             vec![MANAGER, 0x21, c.word(2)]
         })
+        .goes_by_address(&[0x00c3_f750, 0x00c4_0680])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c3_f430,task_map::insert_task_at(Ptr,u32,u32,u32,u32,u32) -> bool))
@@ -592,6 +597,7 @@ fn task_map_operations() {
             task_map_world(e, c.word(0), c.word(1));
             vec![MANAGER, 8, 0x21, 0x32, FIRST, 0x1f2]
         })
+        .goes_by_address(&[0x00c3_f750, 0x00c3_ffb0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c3_f4c0,task_map::find_task_unlocked(Ptr,u32,u32,u32) -> bool))
@@ -602,6 +608,7 @@ fn task_map_operations() {
             task_map_world(e, c.word(0), c.word(1));
             vec![MANAGER, 0x21, 0x32, FIRST]
         })
+        .goes_by_address(&[0x00c3_f750, 0x00c3_fe80])
         .run()
         .assert_same();
 }
@@ -624,6 +631,7 @@ fn task_queue_allocation() {
             });
             vec![MANAGER, 3]
         })
+        .goes_by_address(&[0x00c3_fe00])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c3_da50,queued_files::new_io_manager(Ptr) -> Ptr))
@@ -643,6 +651,7 @@ fn task_queue_allocation() {
             e.register(0x00c3_e8b0, |_, a| ret(a[0]));
             vec![MANAGER]
         })
+        .goes_by_address(&[0x00c3_e4f0, 0x00c3_e8b0])
         .run()
         .assert_same();
 }
@@ -677,6 +686,7 @@ fn priority_and_sequence_on_collision() {
             });
             vec![MANAGER, TASK]
         })
+        .goes_by_address(&[0x00c3_fb50])
         .run()
         .assert_same();
 }

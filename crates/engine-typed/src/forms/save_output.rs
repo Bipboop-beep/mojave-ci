@@ -181,7 +181,11 @@ fn capture_save_picture(e: &mut Engine, game: Ptr, frame: Ptr) -> Picture {
         };
     }
     let lock: u32 = e.global(0x0120_2d98);
-    e.call(0x00c3_e340, &args![lock]);
+    engine_core::typed_call!(
+        crate::io_tasks::FAMILY,
+        0x00c3_e340,
+        crate::io_tasks::fn_00c3e340(e, crate::word_as(lock))
+    );
     save_picture::begin();
     let image = typed_call!(
         main_unit::FAMILY,
@@ -194,7 +198,11 @@ fn capture_save_picture(e: &mut Engine, game: Ptr, frame: Ptr) -> Picture {
         )
     );
     let deferred = save_picture::end();
-    e.call(0x00c3_e310, &args![lock]);
+    engine_core::typed_call!(
+        crate::io_tasks::FAMILY,
+        0x00c3_e310,
+        crate::io_tasks::fn_00c3e310(e, crate::word_as(lock))
+    );
     let bytes = if image == 0 {
         0
     } else {

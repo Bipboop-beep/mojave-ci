@@ -96,6 +96,7 @@ fn click_uses_first_hit_and_preserves_fallback_byte() {
             });
             vec![menu, c.word(0), 0x111, 0x222]
         })
+        .goes_by_address(&[0x00ad_8830])
         .run()
         .assert_same();
 }
@@ -186,6 +187,7 @@ fn preview_draw_passes_the_borrowed_target_to_the_menu_then_releases_it() {
         }
         vec![menu, c.word(0), 0x8234, 0x4321]
     })
+    .goes_by_address(&[0x00c4_f270, 0x00c4_f2d0])
     .run()
     .assert_same();
 }

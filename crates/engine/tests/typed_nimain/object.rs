@@ -1,6 +1,9 @@
 //! Differential tests for `NiObject` (`00a5d2c0`..`00a5d6e0`).
 
-use super::math_world::{object_viewer_doubles, sync_doubles};
+use super::math_world::{
+    object_viewer_doubles, object_world, stream_groups_all, stream_lifecycle_doubles,
+    stream_tables, sync_doubles, STREAM_LIFECYCLE,
+};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::MAIN_THREAD;
@@ -15,12 +18,15 @@ const NI_OBJECT_RTTI: u32 = 0x011f_4418;
 const CLONE_MAP_GET_AT: u32 = 0x00a5_3c30;
 const CLONE_MAP_SET_AT: u32 = 0x00b5_7ea0;
 const CLONING_PROCESS_CONSTRUCT: u32 = 0x004a_d0c0;
-const STREAM_CONSTRUCT: u32 = 0x00a6_6150;
-const STREAM_INSERT_OBJECT: u32 = 0x00a6_6370;
-const STREAM_SAVE_TO_BUFFER: u32 = 0x00a6_35e0;
-const STREAM_LOAD_FROM_BUFFER: u32 = 0x00a6_32f0;
-const STREAM_DESTRUCT: u32 = 0x00a6_5300;
-const STREAM_GET_GROUP_FROM_ID: u32 = 0x00a6_34e0;
+/// `NiStream`'s vtable (`0109bdcc`, the page `object_world` maps) and the stand-ins of its `Load`
+/// and `Save`; `NiMemStream`'s constructors, destructor and buffer handover (the crt family's).
+const NI_STREAM_VTABLE: u32 = 0x0109_bdcc;
+const FAKE_STREAM_LOAD: u32 = 0x00ff_2f20;
+const FAKE_STREAM_SAVE: u32 = 0x00ff_2f24;
+const MEM_STREAM_CONSTRUCT: u32 = 0x00aa_2fb0;
+const MEM_STREAM_CONSTRUCT_EMPTY: u32 = 0x00aa_2ff0;
+const MEM_STREAM_DESTRUCT: u32 = 0x00aa_2d30;
+const MEM_STREAM_TAKE_BUFFER: u32 = 0x00aa_2d60;
 const NI_FREE: u32 = 0x00aa_10f0;
 const SIZED_DELETE: u32 = 0x00aa_1460;
 const NI_ALLOC: u32 = 0x00aa_1070;
@@ -266,11 +272,17 @@ fn object_clone_helpers_and_copy_members() {
 fn object_create_deep_copy_load_clone_default() {
     Diff::new(entry!(0x00a5_d510, object::create_deep_copy(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_FREE])
+        .goes_by_address(STREAM_LIFECYCLE)
+        .goes_by_address(&[
+            MEM_STREAM_CONSTRUCT,
+            MEM_STREAM_CONSTRUCT_EMPTY,
+            MEM_STREAM_DESTRUCT,
+            MEM_STREAM_TAKE_BUFFER,
+        ])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| {
-            sync_doubles(e);
+            object_world(e);
             let vt = make_object_vtable(e);
             let obj_a = e.mem.alloc(8);
             let obj_b = e.mem.alloc(8);
@@ -287,20 +299,31 @@ fn object_create_deep_copy_load_clone_default() {
                 _ => (0, obj_b),
             };
             e.mem.set_u32(top, new_obj);
-            e.register_double(STREAM_CONSTRUCT, move |e, a| {
+            // `NiStream`'s constructor, `InsertObject`, `Save` and `Load` to and from a buffer and
+            // destructor are the family's and run on the stack's stream. Its virtual `Save` (+0x10)
+            // and `Load` (+4) stand in: the save ends its memory stream at 0x40 bytes, whose buffer
+            // is 0x88880000; the load leaves `top` the stream's top-level objects.
+            stream_lifecycle_doubles(e);
+            e.mem.set_u32(NI_STREAM_VTABLE + 4, FAKE_STREAM_LOAD);
+            e.mem.set_u32(NI_STREAM_VTABLE + 0x10, FAKE_STREAM_SAVE);
+            e.register(FAKE_STREAM_SAVE, |e, a| {
+                e.mem.set_u32(a[1] + 0x18, 0x40);
+                1u32.into_ret()
+            });
+            e.register_double(FAKE_STREAM_LOAD, move |e, a| {
                 e.mem.set_u32(a[0] + 0x220, top);
-                Ret::default()
+                1u32.into_ret()
             });
-            e.register(STREAM_INSERT_OBJECT, |_, _| Ret::default());
-            e.register(STREAM_SAVE_TO_BUFFER, |e, a| {
-                e.mem.set_u32(a[1], 0x8888_0000);
-                e.mem.set_u32(a[2], 0x40);
-                Ret::default()
-            });
-            e.register(STREAM_LOAD_FROM_BUFFER, |_, _| Ret::default());
-            e.register(STREAM_DESTRUCT, |_, _| Ret::default());
+            for addr in [MEM_STREAM_CONSTRUCT, MEM_STREAM_CONSTRUCT_EMPTY] {
+                e.register(addr, |_, a| a[0].into_ret());
+            }
+            e.register(MEM_STREAM_DESTRUCT, |_, _| Ret::default());
+            e.register(MEM_STREAM_TAKE_BUFFER, |_, _| 0x8888_0000u32.into_ret());
             e.register(NI_FREE, |_, _| Ret::default());
+            // `InsertObject` counts the object while it appends it: it is a counted object.
             let this = e.mem.alloc(8);
+            e.mem.set_u32(this, vt);
+            e.mem.set_u32(this + 4, 1);
             let result = e.mem.alloc(4);
             e.mem.set_u32(result, old_obj);
             vec![this, result]
@@ -323,10 +346,12 @@ fn object_create_deep_copy_load_clone_default() {
                 e.mem.set_u32(a[1], 0x42);
                 a[2].into_ret()
             });
-            e.register(STREAM_GET_GROUP_FROM_ID, |_, a| (a[1] + 0x100).into_ret());
             let this = e.mem.alloc(8);
             e.mem.set_u32(this, vt);
-            let stream = e.mem.alloc(0x260);
+            // `GetGroupFromID` (the family's) answers group `id + 0x100` from the stream's table.
+            let stream = e.mem.alloc(0x5c4);
+            stream_tables(e, stream);
+            stream_groups_all(e, stream, |id| id + 0x100);
             let input = e.mem.alloc(0x10);
             e.mem.set_u32(input + 4, 12);
             e.mem.set_u32(input + 8, FAKE_READ);

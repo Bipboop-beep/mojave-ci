@@ -9068,6 +9068,7 @@ fn execute_play_movie() {
             3 => prepare_play_movie_plays_the_movie_between_the_audio_and_io_calls(e, 3),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00c3_e310, 0x00c3_e340])
         .run()
         .assert_same();
 }

@@ -116,6 +116,7 @@ fn worker_array() {
         }
         vec![block(e, 16, &[u32::MAX; 4])]
     })
+    .goes_by_address(&[0x00aa_6430, 0x00aa_6540, 0x00aa_6550, 0x00aa_6560])
     .run()
     .assert_same();
 

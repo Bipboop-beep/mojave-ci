@@ -670,6 +670,7 @@ fn block_chains_and_shutdown() {
             0x00a9_fda0,
         ])
         .goes_by_address(&[0x00a3_11e0])
+        .goes_by_address(&[0x00a6_3520])
         .run()
         .assert_same();
 }

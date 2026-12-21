@@ -439,7 +439,11 @@ fn landing(e: &mut Engine, actor: u32, moved: u32, damage: f32) {
         0x0041_8900,
         extra_data::access::sound_handle_copy(e, sound, found)
     );
-    e.call(0x00ad_8830, &args![sound, 0u32]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8830,
+        crate::bs_audio::handle::play(e, crate::word_as(sound), crate::word_as(0u32))
+    );
     typed_call!(
         FAMILY,
         0x008a_6630,

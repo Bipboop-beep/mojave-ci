@@ -765,7 +765,14 @@ pub fn bs_audio_destruct(e: &mut Engine, this: Ptr) {
     const BS_AUDIO_VTABLE: u32 = 0x010a_323c;
     const BS_AUDIO_SYNCH_TIMER: u32 = 0x14;
     e.mem.set_u32(this.addr(), BS_AUDIO_VTABLE);
-    e.call(0x00ae_a0d0, &args![this.addr() + BS_AUDIO_SYNCH_TIMER]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ae_a0d0,
+        crate::bs_audio::win_audio::fn_00aea0d0(
+            e,
+            crate::word_as(this.addr() + BS_AUDIO_SYNCH_TIMER)
+        )
+    );
 }
 
 // Typed from 00afe9f0
@@ -1735,7 +1742,11 @@ pub fn initialize_globals_9(e: &mut Engine) {
 pub fn get_tick_count_initialize(e: &mut Engine) {
     const ARGUMENT_1: u32 = 0x011f_3560;
     let r0 = e.call(0x00fd_f060, &args![]).u32();
-    e.call(0x00aa_50f0, &args![ARGUMENT_1, r0]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_50f0,
+        crate::bs_core::timer_state::fn_00aa50f0(e, crate::word_as(ARGUMENT_1), crate::word_as(r0))
+    );
 }
 
 // Typed from 00fb49f0
@@ -1775,7 +1786,11 @@ pub fn initialize_globals_11(e: &mut Engine) {
 pub fn get_tick_count_initialize_2(e: &mut Engine) {
     const ARGUMENT_1: u32 = 0x011f_6394;
     let r0 = e.call(0x00fd_f060, &args![]).u32();
-    e.call(0x00aa_50f0, &args![ARGUMENT_1, r0]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_50f0,
+        crate::bs_core::timer_state::fn_00aa50f0(e, crate::word_as(ARGUMENT_1), crate::word_as(r0))
+    );
 }
 
 // Typed from 00fb7080

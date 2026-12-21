@@ -290,8 +290,6 @@ const HIT_EFFECT_DESTRUCTOR_SLOT: u32 = 0;
 const HIT_EFFECT_INITIALISE_SLOT: u32 = 0xc4;
 const HUNDRED: u32 = 0x0101_7a40;
 const IO_MANAGER: u32 = 0x0120_2d98;
-const IO_MANAGER_AFTER_MOVIE: u32 = 0x00c3_e340;
-const IO_MANAGER_BEFORE_MOVIE: u32 = 0x00c3_e310;
 const IS_ACTOR_SLOT: u32 = 0x100;
 const IS_MOBILE_OBJECT_SLOT: u32 = 0xfc;
 const ITEM_MESSAGE_FORMAT: u32 = 0x0103_bb6c;
@@ -3984,7 +3982,7 @@ pub fn play_movie(e: &mut Engine, a: ScriptArgs) -> bool {
             engine_core::typed_call!(crate::audio::FAMILY, 0x00ad_7230, crate::audio::bsaudio::bs_audio_set_multi_threaded(e, crate::word_as(audio), 1u8); words audio, 1u32);
         }
         let io_manager = e.global::<u32>(IO_MANAGER);
-        e.call(IO_MANAGER_BEFORE_MOVIE, &args![io_manager]);
+        engine_core::typed_call!(crate::io_tasks::FAMILY, 0x00c3_e310, crate::io_tasks::fn_00c3e310(e,crate::word_as(io_manager)));
         let player = e.global::<u32>(MOVIE_PLAYER);
         engine_core::typed_call!(
             crate::draw::FAMILY,
@@ -3995,7 +3993,7 @@ pub fn play_movie(e: &mut Engine, a: ScriptArgs) -> bool {
             )
         );
         let io_manager = e.global::<u32>(IO_MANAGER);
-        e.call(IO_MANAGER_AFTER_MOVIE, &args![io_manager]);
+        engine_core::typed_call!(crate::io_tasks::FAMILY, 0x00c3_e340, crate::io_tasks::fn_00c3e340(e,crate::word_as(io_manager)));
         if second != 0 {
             let audio = engine_core::typed_call!(crate::game_update::FAMILY, 0x0045_3a70, crate::game_update::readers::audio(e));
             engine_core::typed_call!(crate::dispatch::FAMILY, 0x005d_1740, crate::dispatch::forward::tesscriptfunctions_forward_2(e, crate::word_as(Ptr::<()>::new(audio)), 0u32));

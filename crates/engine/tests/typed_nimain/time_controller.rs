@@ -14,8 +14,6 @@ const NO_TIME_FLOAT: u32 = 0x0101_5f5c;
 const MAX_FLOAT: u32 = 0x0109_c820;
 const NI_AV_OBJECT_RTTI: u32 = 0x011f_4280;
 const CLONE_MAP_GET_AT: u32 = 0x00a5_3c30;
-const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
-const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
 const NOTHING_STUB: u32 = 0x00a8_9af0;
 const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
@@ -459,15 +457,17 @@ fn time_controller_streaming_and_viewer_strings() {
         let geom_data = e.mem.alloc(0x44);
         e.mem.set_u16(geom_data + 0x38, 0x4000);
         e.mem.set_u32(target + 0xb8, geom_data);
-        let objs = std::rc::Rc::new(std::cell::RefCell::new(
-            vec![next, if mode == 1 { 0 } else { target }].into_iter(),
-        ));
-        e.register_double(STREAM_GET_OBJECT, move |_, _| {
-            objs.borrow_mut().next().unwrap_or(0).into_ret()
-        });
         let version = if mode == 0 { 0x0a00_0110 } else { 0x0a00_010f };
         let stream = make_stream(e, version, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
         let this = e.mem.alloc(0x34);
+        super::math_world::stream_links(
+            e,
+            stream,
+            &[],
+            0,
+            &[next, if mode == 1 { 0 } else { target }],
+            0,
+        );
         e.mem.set_u32(this, vt);
         vec![this, stream]
     })
@@ -488,20 +488,23 @@ fn time_controller_streaming_and_viewer_strings() {
     ])])
     .setup(|e, c| {
         tc_world(e);
-        e.register(STREAM_READ_LINK_ID, |_, _| Ret::default());
-        e.register(FAKE_READ, |e, a| {
+        let this = super::math_world::stream_object(e, 0x34, b"NiTimeController");
+        e.register_double(FAKE_READ, move |e, a| {
             if a[2] == 2 {
                 e.mem.set_u16(a[1], 0x00bf);
             } else {
-                e.mem.set_u32(a[1], 0x3f80_0000);
+                // Group and link IDs are read into temporaries, floats into the controller.
+                let value = if (this..this + 0x34).contains(&a[1]) {
+                    0x3f80_0000
+                } else {
+                    0
+                };
+                e.mem.set_u32(a[1], value);
             }
             a[2].into_ret()
         });
         let stream = make_stream(e, c.word(0), FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
-        vec![
-            super::math_world::stream_object(e, 0x34, b"NiTimeController"),
-            stream,
-        ]
+        vec![this, stream]
     })
     .run()
     .assert_same();

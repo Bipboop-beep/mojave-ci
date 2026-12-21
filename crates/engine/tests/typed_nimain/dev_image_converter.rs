@@ -306,6 +306,7 @@ fn lifecycle_and_reader_list() {
         dev_image_converter::construct(Ptr) -> Ptr
     ))
     .family(&NIMAIN)
+    .goes_by_address(super::math_world::STREAM_LIFECYCLE)
     .goes_by_address(&[
         LIST_ITEM_NEW,
         MEMBER_CODEC_CONSTRUCT,
@@ -315,6 +316,7 @@ fn lifecycle_and_reader_list() {
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
+        super::math_world::stream_lifecycle_doubles(e);
         if c.word(0) == 0 {
             e.register(MEMORY_ALLOCATE, |_, _| 0u32.into_ret());
         }
@@ -325,10 +327,12 @@ fn lifecycle_and_reader_list() {
 
     Diff::new(entry!(0x00a7_aff0, dev_image_converter::destruct(Ptr)))
         .family(&NIMAIN)
+        .goes_by_address(super::math_world::STREAM_LIFECYCLE)
         .goes_by_address(&[LOCK_TAKE, CRT_EMPTY, NI_FREE, POINTER_LIST_REMOVE_ALL])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_world(e);
+            super::math_world::stream_lifecycle_doubles(e);
             let conv = e.mem.alloc(0xa00);
             if c.word(0) == 1 {
                 let r1 = make_reader(
@@ -349,6 +353,7 @@ fn lifecycle_and_reader_list() {
         dev_image_converter::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
+    .goes_by_address(super::math_world::STREAM_LIFECYCLE)
     .goes_by_address(&[
         LOCK_TAKE,
         CRT_EMPTY,
@@ -359,6 +364,7 @@ fn lifecycle_and_reader_list() {
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
+        super::math_world::stream_lifecycle_doubles(e);
         vec![e.mem.alloc(0xa00), c.word(0)]
     })
     .run()

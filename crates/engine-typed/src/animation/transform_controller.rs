@@ -89,8 +89,6 @@ const TRANSFORM_INTERPOLATOR_CONSTRUCT: u32 = 0x00a3_fae0;
 /// `NiSingleInterpController::LoadBinary` (00a38f80), `00a645b0` (thiscall on the stream) and
 /// `NiStream::GetObjectFromLinkID` (00a63430).
 const SINGLE_LOAD_BINARY: u32 = 0x00a3_8f80;
-const STREAM_READ_LINK: u32 = 0x00a6_45b0;
-const STREAM_GET_OBJECT_FROM_LINK: u32 = 0x00a6_3430;
 /// The stream's file version word (+0xd8) and the version below which the old data link is read.
 const STREAM_VERSION: u32 = 0xd8;
 const LINK_VERSION: u32 = 0x0a01_0068;
@@ -217,7 +215,11 @@ pub fn create_pose_interpolator(e: &mut Engine, this: Ptr, _unused: u32) -> Ptr 
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     e.call(SINGLE_LOAD_BINARY, &args![this, stream]);
     if e.mem.u32(stream.addr().wrapping_add(STREAM_VERSION)) < LINK_VERSION {
-        e.call(STREAM_READ_LINK, &args![stream]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_45b0,
+            crate::nimain::stream::read_link_id(e, stream.cast())
+        );
     }
 }
 
@@ -236,7 +238,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     if e.mem.u32(stream.addr().wrapping_add(STREAM_VERSION)) >= LINK_VERSION {
         return;
     }
-    let data = e.call(STREAM_GET_OBJECT_FROM_LINK, &args![stream]).u32();
+    let data = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    );
     let block = typed_call!(
         crate::crt::FAMILY,
         0x00aa_13e0,

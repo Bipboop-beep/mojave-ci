@@ -21,12 +21,12 @@ fn set_movie_pause(e: &mut Engine, this: Ptr, paused: bool) -> u32 {
 
 // Typed from 00a0c7a0
 pub fn clear_tile_list(e: &mut Engine, this: Ptr) {
-    e.call(0x00ae_83e0, &args![this]);
+    engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ae_83e0, crate::bs_audio::bsaudiomanager::fn_00ae83e0(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00a1bbd0
 pub fn destroy_text_list(e: &mut Engine, this: Ptr) {
-    e.call(0x00ae_8370, &args![this]);
+    engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ae_8370, crate::bs_audio::bsaudiomanager::fn_00ae8370(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00a1bc20
@@ -75,7 +75,7 @@ pub fn make_menu_node(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 00af2400
 pub fn clear_awards(e: &mut Engine, this: u32) {
-    e.call(0x00ae_83e0, &args![this]);
+    engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ae_83e0, crate::bs_audio::bsaudiomanager::fn_00ae83e0(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00af28d0
@@ -279,7 +279,11 @@ pub fn destroy_tasklet_data(e: &mut Engine, this: Ptr) {
 
 // Typed from 00c53cd0
 pub fn register_bone_loader(e: &mut Engine) {
-    e.call(0x00a6_4900, &args![0x010c_1318, 0x00c5_37f0]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4900,
+        crate::nimain::stream::register_loader(e, 0x010c_1318, 0x00c5_37f0)
+    );
 }
 
 // Typed from 00c61450
