@@ -28372,12 +28372,12 @@ mod inertia_vectors;
 mod mesh_pools;
 #[path = "typed_havok/symmetric_agents.rs"]
 mod symmetric_agents;
+#[path = "typed_havok/unplaced_a_006.rs"]
+mod unplaced_a_006;
 #[path = "typed_havok/vector_geometry.rs"]
 mod vector_geometry;
 #[path = "typed_havok/world_shapes.rs"]
 mod world_shapes;
-#[path = "typed_havok/unplaced_a_006.rs"]
-mod unplaced_a_006;
 
 #[test]
 fn filter_phantom_pair() {

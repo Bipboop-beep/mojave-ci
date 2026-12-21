@@ -398,7 +398,7 @@ fn world(e: &mut Engine) {
         0x0044_a540,    // the string's destructor
         0x005b_5e40,    // the message printer
         0x0043_81b0,    // the fixed string's destructor
-        0x0065_7f60, // the byte vector's tidy (called by native 0065f060)
+        0x0065_7f60,    // the byte vector's tidy (called by native 0065f060)
         0x0044_d6c0,    // std::bad_alloc
         0x00ec_7894,    // _CxxThrowException
         0x0065_03b0,    // its debug update

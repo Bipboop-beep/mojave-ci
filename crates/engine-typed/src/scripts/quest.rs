@@ -121,7 +121,6 @@ const NI_POINTER_NOT_EQUAL: u32 = 0x0063_1820;
 /// the engine map names it `NiTNewInterface<NiPointer<NiAVObject>>::Allocate`).
 const NI_POINTER_ARRAY_ALLOCATE: u32 = 0x005e_0ba0;
 
-
 /// Runs `body` with a stack `NiPointer` temporary built from null
 /// (`00633c90` with 0), passing the address `00633c90` answered, then
 /// destroys the temporary (`0045cec0`), as the exe does for each of its three

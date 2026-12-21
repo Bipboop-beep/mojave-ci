@@ -5,7 +5,6 @@ use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 
-
 const MATRIX_SIZE: u32 = 0x24;
 
 const TRANSFORM_SIZE: u32 = 0x40;

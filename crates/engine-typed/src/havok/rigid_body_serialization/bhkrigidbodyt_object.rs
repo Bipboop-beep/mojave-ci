@@ -50,7 +50,6 @@ const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
 const NAME_TEXT: u32 = 0x010c_3ccc;
 
-
 const VSLOT_ATTACH_CHILD: u32 = 0xdc;
 
 const CLASS_RTTI: u32 = 0x0126_83c8;

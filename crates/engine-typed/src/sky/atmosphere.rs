@@ -365,7 +365,13 @@ pub fn atmosphere_update(e: &mut Engine, this: Ptr, sky: u32, time: f32) {
         }
         if under_water {
             for to in [FOG_COLOR_A, FOG_COLOR_B, FOG_COLOR_C] {
-                store_color(e, |e| engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4700, crate::havok::unplaced_a_006::island_entities_array(e, crate::word_as(sky)); registers sky).u32(), to);
+                store_color(
+                    e,
+                    |e| {
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4700, crate::havok::unplaced_a_006::island_entities_array(e, crate::word_as(sky)); registers sky).u32()
+                    },
+                    to,
+                );
             }
         } else {
             store_color(

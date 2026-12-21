@@ -3077,7 +3077,13 @@ fn cp_0058a870_duplicate() {
             e.mem.set_u32(data, child);
             vec![this, w0, 0x7000]
         })
-        .goes_by_address(&[0x0058_b350, 0x0061_bd20, 0x0061_bdc0, 0x0084_e3a0, 0x0087_7a30])
+        .goes_by_address(&[
+            0x0058_b350,
+            0x0061_bd20,
+            0x0061_bdc0,
+            0x0084_e3a0,
+            0x0087_7a30,
+        ])
         .run()
         .assert_same();
 }

@@ -684,7 +684,13 @@ fn set_two_items(e: &mut Engine, form: u32, a: u32, b: u32) {
 fn head_part_copy_copies_the_byte_and_the_list() {
     Diff::new(entry!(0x005e_78f0, run_005e::head_part_copy(Ptr, u32)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0047_0470, 0x0048_51b0, 0x005e_7790, 0x0062_4700, 0x00ec_43fb])
+        .goes_by_address(&[
+            0x0047_0470,
+            0x0048_51b0,
+            0x005e_7790,
+            0x0062_4700,
+            0x00ec_43fb,
+        ])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             head_part_world(e);

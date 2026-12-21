@@ -214,7 +214,6 @@ const RTTI_WORLD_OBJECT: u32 = 0x0126_8158;
 
 const SET_COLLISION_FILTER: u32 = 0x0062_6cb0;
 
-
 fn normalized_axis(e: &Engine, x: f32, y: f32, z: f32) -> Vec4 {
     let vector: Vec4 = [x, y, z, 0.0];
     let squares = vector.map(|lane| lane * lane);
