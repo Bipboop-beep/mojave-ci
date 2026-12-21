@@ -772,7 +772,7 @@ fn speedtree_construct_and_destruct() {
     Diff::new(entry!(0x00b0_2ef0, g4a::fn_00b02ef0(Ptr) -> Ptr))
         .g4a_float()
         .local_at(0x00b0_ddc0, 1, 4)
-        .inputs(&[Input::Of(&[0, 2]), Input::Of(&[0, 1, 2])])
+        .inputs(&[Input::Of(&[0, 2]), Input::Of(&[0, 1, 2]), Input::Flag])
         .setup(|e, c| {
             install_critsec(e);
             for page in [
@@ -797,7 +797,14 @@ fn speedtree_construct_and_destruct() {
             e.mem.write(0x010a_4934, b"CSpeedTreeRT::CSpeedTreeRT\0");
             e.mem.set_u32(0x011f_8b7c, c.word(0));
             e.mem.set_u32(0x011f_8bf8, 0x7777);
-            e.register(0x00aa_3e40, |e, a| ret(e.mem.alloc(a[1].max(0x10))));
+            // Every member allocation except the size array and reference count is guarded.
+            let fail_members = c.word(2) != 0;
+            e.register_double(0x00aa_3e40, move |e, a| {
+                if fail_members && !matches!(a[1], 4 | 0x1c) {
+                    return ret(0);
+                }
+                ret(alloc_sentinel(e, a[1].max(0x10)))
+            });
             e.register(0x00aa_4060, |_, _| Ret::default());
             for addr in [
                 0x00b3_73c0,
@@ -1179,72 +1186,84 @@ fn shader_tables_and_passes() {
     assert!(pass_calls.get() >= 0x2f7);
 
     let pass_cases: &[u32] = &[
-        0x24e, 0x1e2, 0x1ec, 0x154, 0x2d6, 0x14, 1, 6, 9, 0x50, 0x235, 0x300,
+        0x24e, 0x1e2, 0x1ec, 0x154, 0x2d6, 0x2d7, 0x14, 0x15, 1, 6, 9, 0x50, 0x235, 0x300,
     ];
-    Diff::new(entry!(0x00b7_a870, g4a::fn_00b7a870(u32, u32)))
-        .g4a()
-        .inputs(&[Input::Of(pass_cases), Input::Of(&[0, 1, 2]), Input::Flag])
-        .setup(|e, c| {
-            e.map(0x011a_d000, 0x1000);
-            e.map(0x011f_9000, 0x2000);
-            e.map(0x011f_d000, 0x3000);
-            e.mem.set_u32(0x011f_91c0, c.word(1));
-            e.mem.set_u8(0x011f_941c, c.word(2) as u8);
-            e.mem
-                .set_u32(0x011f_91b8, if c.word(2) != 0 { 6 } else { 2 });
-            let skip_obj = 0x5555_0007u32;
-            e.mem.set_u32(0x011f_9534, skip_obj);
-            for i in 0..4u32 {
-                e.mem.set_u32(0x011a_d850 + 4 * i, 0x3333_0000 + i);
-            }
-            let sh = alloc_sentinel(e, 0xa0);
-            e.register_double(0x00b5_5560, move |_, a| {
-                ret(if a[0] == 0xd { 0 } else { sh })
-            });
-            e.register(0x00c6_63d0, |_, _| Ret::default());
-            e.register(0x00c0_2ce0, |_, _| Ret::default());
-            e.register(0x00c0_2f70, |_, _| Ret::default());
-            e.register(0x00b7_1a10, |_, _| Ret::default());
-            e.register(0x00e7_de90, |_, _| Ret::default());
-            e.register(0x00e7_f5d0, |e, _| ret(alloc_sentinel(e, 0x20)));
-            e.register(0x00e7_f430, |_, _| Ret::default());
-            let pass_idx = c.word(0);
-            if pass_idx < 0x2f7 {
-                let entry_obj = alloc_sentinel(e, 0x40);
-                let stages = e.mem.alloc(0x28);
-                e.mem.set_u32(entry_obj + 0x18, 9);
-                e.mem.set_u32(entry_obj + 0x24, stages);
-                e.mem.set_u32(
-                    entry_obj + 0x30,
-                    if c.word(1) == 0 {
+    for extra in [false, true] {
+        let stages_seen = Rc::new(Cell::new(0u32));
+        let stage_setup = Rc::clone(&stages_seen);
+        Diff::new(entry!(0x00b7_a870, g4a::fn_00b7a870(u32)))
+            .g4a()
+            .inputs(&[Input::Of(pass_cases), Input::Of(&[0, 1, 2]), Input::Flag])
+            .setup(move |e, c| {
+                e.map(0x011a_d000, 0x1000);
+                e.map(0x011f_9000, 0x2000);
+                e.map(0x011f_d000, 0x3000);
+                e.mem.set_u32(0x011f_91c0, c.word(1));
+                e.mem.set_u8(0x011f_941c, c.word(2) as u8);
+                e.mem
+                    .set_u32(0x011f_91b8, if c.word(2) != 0 { 6 } else { 2 });
+                let skip_obj = 0x5555_0007u32;
+                e.mem.set_u32(0x011f_9534, skip_obj);
+                for i in 0..4u32 {
+                    e.mem.set_u32(0x011a_d850 + 4 * i, 0x3333_0000 + i);
+                }
+                let sh = alloc_sentinel(e, 0xa0);
+                e.register_double(0x00b5_5560, move |_, a| {
+                    ret(if a[0] == 0xd { 0 } else { sh })
+                });
+                e.register(0x00c6_63d0, |_, _| Ret::default());
+                e.register(0x00c0_2ce0, |_, _| Ret::default());
+                e.register(0x00c0_2f70, |_, _| Ret::default());
+                e.register(0x00b7_1a10, |_, _| Ret::default());
+                let visits = Rc::clone(&stage_setup);
+                e.register_double(0x00e7_de90, move |_, _| {
+                    visits.set(visits.get() + 1);
+                    Ret::default()
+                });
+                e.register(0x00e7_f5d0, |e, _| ret(alloc_sentinel(e, 0x20)));
+                e.register(0x00e7_f430, |_, _| Ret::default());
+                let pass_idx = c.word(0);
+                if pass_idx < 0x2f7 {
+                    let entry_obj = alloc_sentinel(e, 0x40);
+                    let stages = e.mem.alloc(0x28);
+                    e.mem.set_u32(entry_obj + 0x18, 9);
+                    e.mem.set_u32(entry_obj + 0x24, stages);
+                    let group = if c.word(1) == 0 {
                         0
                     } else {
                         alloc_sentinel(e, 0x20)
-                    },
-                );
-                for st in 0..9u32 {
-                    let s = if st == 1 {
-                        0
-                    } else {
-                        let se = alloc_sentinel(e, 0x10);
-                        e.mem.set_u32(
-                            se + 8,
-                            match st {
-                                2 => 0,
-                                3 => skip_obj,
-                                _ => 0x7777 + st,
-                            },
-                        );
-                        se
                     };
-                    e.mem.set_u32(stages + 4 * st, s);
+                    e.mem.set_u32(entry_obj + 0x30, group);
+                    for st in 0..9u32 {
+                        let s = if st == 1 {
+                            0
+                        } else {
+                            let se = alloc_sentinel(e, 0x10);
+                            e.mem.set_u32(
+                                se + 8,
+                                match st {
+                                    2 => 0,
+                                    3 => skip_obj,
+                                    _ => 0x7777 + st,
+                                },
+                            );
+                            se
+                        };
+                        e.mem.set_u32(stages + 4 * st, s);
+                    }
+                    e.mem.set_u32(0x011f_dff8 + 4 * pass_idx, entry_obj);
                 }
-                e.mem.set_u32(0x011f_dff8 + 4 * pass_idx, entry_obj);
-            }
-            vec![pass_idx, 0]
-        })
-        .run()
-        .assert_same();
+                if extra {
+                    vec![pass_idx, 0]
+                } else {
+                    vec![pass_idx]
+                }
+            })
+            .run()
+            .assert_same();
+
+        assert!(stages_seen.get() >= 5);
+    }
 
     Diff::new(entry!(0x00bc_5a80, g4a::fn_00bc5a80(Ptr)))
         .g4a()

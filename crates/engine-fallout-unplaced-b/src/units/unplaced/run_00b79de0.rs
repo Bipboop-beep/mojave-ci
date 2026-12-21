@@ -543,15 +543,20 @@ pub fn fn_00b7a870(e: &mut Engine, pass: u32) {
         }
     }
     if pass == 0x235 {
-        for word in 0..4u32 {
-            let v = e.mem.u32(0x011a_d850 + 4 * word);
-            e.mem.set_u32(0x011f_a2f0 + 4 * word, v);
-        }
+        let x = e.mem.u32(0x011a_d850);
+        let y = e.mem.u32(0x011a_d854);
+        let z = e.mem.u32(0x011a_d858);
+        e.mem.set_u32(0x011f_a2f0, x);
+        let w = e.mem.u32(0x011a_d85c);
+        e.mem.set_u32(0x011f_a2f4, y);
+        e.mem.set_u32(0x011f_a2f8, z);
+        e.mem.set_u32(0x011f_a2fc, w);
         return;
     }
+    let slot = SHADERS + 4 * pass;
+    let mut shader = e.mem.u32(slot);
     let mut stage = 0;
-    while stage < e.mem.u32(e.mem.u32(SHADERS + 4 * pass) + 0x18) {
-        let shader = e.mem.u32(SHADERS + 4 * pass);
+    while stage < e.mem.u32(shader + 0x18) {
         let entry = e.mem.u32(e.mem.u32(shader + 0x24) + 4 * stage);
         if entry != 0 {
             let object = e.mem.u32(entry + 8);
@@ -559,6 +564,7 @@ pub fn fn_00b7a870(e: &mut Engine, pass: u32) {
                 e.call(STAGE_SET_00E7DE90, &args![entry, 3u32]);
             }
         }
+        shader = e.mem.u32(slot);
         stage += 1;
     }
 }

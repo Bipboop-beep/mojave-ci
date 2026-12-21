@@ -516,15 +516,16 @@ const ATEXIT_TABLE_0126FC6C: u32 = 0x0126_fc6c;
 // Typed from 00ec3b4f
 /// Drains and invokes remaining registered `std::_Atexit` callbacks from index `[011c165c]` up to 10.
 pub fn fn_00ec3b4f(e: &mut Engine) {
-    loop {
-        let index = e.mem.u32(ATEXIT_FREE_011C165C);
-        if index >= 10 {
-            return;
-        }
-        let function = e.mem.u32(ATEXIT_TABLE_0126FC6C + index * 4);
-        e.mem.set_u32(ATEXIT_FREE_011C165C, index + 1);
+    let mut index = e.mem.u32(ATEXIT_FREE_011C165C);
+    while index < 10 {
+        let slot = ATEXIT_TABLE_0126FC6C + index * 4;
+        let function = e.mem.u32(slot);
+        index += 1;
+        e.mem.set_u32(ATEXIT_FREE_011C165C, index);
         if function != 0 {
-            e.call(function, &args![]);
+            let target = e.mem.u32(slot);
+            e.call(target, &args![]);
+            index = e.mem.u32(ATEXIT_FREE_011C165C);
         }
     }
 }
@@ -540,8 +541,8 @@ pub fn fn_00ec3b5a(e: &mut Engine) {
     loop {
         let mut node = e.call(INTERLOCKED_EXCHANGE, &args![head, 0u32]).u32();
         while node != 0 {
-            let next = e.mem.u32(node);
             let word = e.mem.u32(node + 8);
+            let next = e.mem.u32(node);
             typed_call!(
                 crate::crt::FAMILY,
                 0x00ec_f80b,

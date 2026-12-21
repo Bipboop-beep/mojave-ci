@@ -1953,7 +1953,7 @@ fn set_pass_render_state(e: &mut Engine, index: u32, state: u32, value: u32) {
 
 // Typed from 00b7a870
 /// Configures shader textures, render states, and texture stage address modes for `pass`.
-pub fn fn_00b7a870(e: &mut Engine, pass: u32, _unused_1: u32) {
+pub fn fn_00b7a870(e: &mut Engine, pass: u32) {
     let mut shaders = [0u32; 4];
     for (slot, kind) in shaders.iter_mut().zip([1u32, 0xe, 0xf, 0xd]) {
         *slot = typed_call!(
@@ -2048,15 +2048,20 @@ pub fn fn_00b7a870(e: &mut Engine, pass: u32, _unused_1: u32) {
         }
     }
     if pass == 0x235 {
-        for word in 0..4u32 {
-            let v = e.mem.u32(0x011a_d850 + 4 * word);
-            e.mem.set_u32(0x011f_a2f0 + 4 * word, v);
-        }
+        let x = e.mem.u32(0x011a_d850);
+        let y = e.mem.u32(0x011a_d854);
+        let z = e.mem.u32(0x011a_d858);
+        e.mem.set_u32(0x011f_a2f0, x);
+        let w = e.mem.u32(0x011a_d85c);
+        e.mem.set_u32(0x011f_a2f4, y);
+        e.mem.set_u32(0x011f_a2f8, z);
+        e.mem.set_u32(0x011f_a2fc, w);
         return;
     }
+    let slot = SHADERS_TABLE + 4 * pass;
+    let mut shader = e.mem.u32(slot);
     let mut stage = 0;
-    while stage < e.mem.u32(e.mem.u32(SHADERS_TABLE + 4 * pass) + 0x18) {
-        let shader = e.mem.u32(SHADERS_TABLE + 4 * pass);
+    while stage < e.mem.u32(shader + 0x18) {
         let entry = e.mem.u32(e.mem.u32(shader + 0x24) + 4 * stage);
         if entry != 0 {
             let object = e.mem.u32(entry + 8);
@@ -2068,6 +2073,7 @@ pub fn fn_00b7a870(e: &mut Engine, pass: u32, _unused_1: u32) {
                 );
             }
         }
+        shader = e.mem.u32(slot);
         stage += 1;
     }
 }
@@ -2226,7 +2232,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00b7_a380, fn_00b7a380() -> Ptr),
         entry!(0x00b7_a6f0, fn_00b7a6f0(Ptr, u32, u32) -> u32),
         entry!(0x00b7_a730, fn_00b7a730(Ptr) -> bool),
-        entry!(0x00b7_a870, fn_00b7a870(u32, u32)),
+        entry!(0x00b7_a870, fn_00b7a870(u32)),
         entry!(0x00bc_5a80, fn_00bc5a80(Ptr)),
         entry!(0x00be_0870, fn_00be0870(Ptr) -> bool),
     ]
