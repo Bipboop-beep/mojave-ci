@@ -7,13 +7,18 @@ use std::rc::Rc;
 use super::{ret, ret_f, thread_data};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
-use engine_core::typed::{leaf, OTHER_THREADS};
+use engine_core::typed::leaf;
 use engine_core::types::NiTPointerList;
 use engine_typed::dispatch::{unplaced_b_g2, DISPATCH};
 
 const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 const SENTINEL: u8 = 0x6b;
-const SENTINEL_WORD: u32 = 0x6b6b_6b6b;
+
+fn install_formatting(e: &mut Engine) {
+    let thread = e.mem.alloc(0x214);
+    thread_data(e, thread);
+    super::printf_fixture::install_printf(e, thread);
+}
 
 fn alloc_sentinel(e: &mut Engine, size: u32) -> u32 {
     let base = e.mem.alloc(size);
@@ -52,6 +57,42 @@ fn make_vtable_obj(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
     obj
 }
 
+// Keep the Ni allocator wrappers in the comparison. The virtual methods own
+// the backing storage and expose the released block to the caller's fixture.
+const FREE_SLOT: u32 = 0x0330_0804;
+fn install_allocator(e: &mut Engine) {
+    e.map(0x011f_6000, 0x1000);
+    let object = make_vtable_obj(
+        e,
+        8,
+        &[
+            (4, 0x0330_0800),
+            (8, FREE_SLOT),
+            (0x10, 0x0330_0800),
+            (0x14, FREE_SLOT),
+            (0x18, 0x0330_0808),
+        ],
+    );
+    let holder = e.mem.alloc(4);
+    e.mem.set_u32(holder, object);
+    e.mem.set_u32(0x011f_6080, holder);
+    e.register(0x0330_0800, |e, a| {
+        let size = e.mem.u32(a[1]);
+        ret(alloc_sentinel(e, size.max(4)))
+    });
+    e.register(FREE_SLOT, |_, _| ret(0));
+    e.register(0x0330_0808, |e, a| {
+        // The fixed allocator grows its two eight-byte chunk descriptors.
+        let size = e.mem.u32(a[2]);
+        assert!(size >= 16);
+        let block = alloc_sentinel(e, size);
+        for offset in 0..16 {
+            e.mem.set_u8(block + offset, e.mem.u8(a[1] + offset));
+        }
+        ret(block)
+    });
+}
+
 fn write_transform(e: &mut Engine, at: u32, m: [f32; 9], t: [f32; 3], scale: f32) {
     for (i, v) in m.iter().enumerate() {
         e.mem.set_u32(at + (i as u32) * 4, v.to_bits());
@@ -63,8 +104,7 @@ fn write_transform(e: &mut Engine, at: u32, m: [f32; 9], t: [f32; 3], scale: f32
 }
 
 #[test]
-fn save_load_and_containers() {
-    // 0085_2740: save_load_copy_done
+fn save_load_copy_done() {
     let callback_hits = Rc::new(Cell::new(0usize));
     let cb_hits = callback_hits.clone();
     Diff::new(entry!(
@@ -99,8 +139,10 @@ fn save_load_and_containers() {
     .run()
     .assert_same();
     assert!(callback_hits.get() > 0);
+}
 
-    // 0085_28d0: map_delete_values_and_empty
+#[test]
+fn map_delete_values_and_empty() {
     let delete_hits = Rc::new(Cell::new(0usize));
     let del_hits = delete_hits.clone();
     Diff::new(entry!(
@@ -153,16 +195,18 @@ fn save_load_and_containers() {
     .run()
     .assert_same();
     assert!(delete_hits.get() >= 2);
+}
 
-    // 0086_4280: large_array_set_size
+#[test]
+fn large_array_set_size() {
     let free_hits = Rc::new(Cell::new(0usize));
     let fh = free_hits.clone();
     Diff::new(entry!(
         0x0086_4280,
         unplaced_b_g2::large_array_set_size(Ptr, u32)
     ))
-    .family_with_doubles(&DISPATCH)
-    .family_with_doubles(&engine_typed::forms::FORMS)
+    .family(&DISPATCH)
+    .family(&engine_typed::forms::FORMS)
     .inputs(&[Input::Of(&[0, 2, 4, 6])])
     .setup(move |e, c| {
         let arr = alloc_sentinel(e, 0x18);
@@ -175,12 +219,9 @@ fn save_load_and_containers() {
         e.mem.set_u32(arr + 8, 4);
         e.mem.set_u32(arr + 0xc, 4);
         e.mem.set_u32(arr + 0x10, 3);
-        e.register(0x0096_afc0, |e, a| {
-            let buf = alloc_sentinel(e, (a[0] * 4).max(4));
-            ret(buf)
-        });
+        install_allocator(e);
         let hits = fh.clone();
-        e.register_double(0x004e_de70, move |_, _| {
+        e.register_double(FREE_SLOT, move |_, _| {
             hits.set(hits.get() + 1);
             ret(0)
         });
@@ -189,8 +230,10 @@ fn save_load_and_containers() {
     .run()
     .assert_same();
     assert!(free_hits.get() >= 3);
+}
 
-    // 008e_ea60: vcall_slot_218 (preserves full Ret)
+#[test]
+fn vcall_slot_218() {
     Diff::new((0x008e_ea60, unplaced_b_g2::vcall_slot_218 as AbiFn))
         .family(&DISPATCH)
         .setup(|e, _| {
@@ -207,8 +250,7 @@ fn save_load_and_containers() {
 }
 
 #[test]
-fn combat_controller_and_movement() {
-    // 0097_e4b0: combat_controller_update across all states and rounding modes
+fn combat_controller_update() {
     let procedure_hits = Rc::new(Cell::new(0usize));
     let proc_hits = procedure_hits.clone();
     Diff::new(entry!(
@@ -221,6 +263,8 @@ fn combat_controller_and_movement() {
     .family_with_doubles(&engine_typed::game_update::GAME_UPDATE)
     .family_with_doubles(&engine_typed::crt::CRT)
     .family_with_doubles(&engine_typed::facegen::FACEGEN)
+    .family(&engine_typed::magic::MAGIC)
+    .family(&engine_typed::extra_data::EXTRA_DATA)
     .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&leaf::LEAVES)
     .control_words(ROUNDING_BY_THREAD)
@@ -251,9 +295,15 @@ fn combat_controller_and_movement() {
         let scenario = c.word(0);
         let ctrl = alloc_sentinel(e, 0x160);
         let group = alloc_sentinel(e, 0x20);
-        let actor = alloc_sentinel(e, 0x20);
+        let actor = alloc_sentinel(e, 0x30);
         let target = alloc_sentinel(e, 0x20);
-        let state_obj = alloc_sentinel(e, 0x20);
+        let state_obj = alloc_sentinel(e, 0x200);
+        let flee_controller = e.mem.alloc(0xd0);
+        e.mem.set_u32(flee_controller + 0xbc, actor);
+        e.mem.set_u32(flee_controller + 0xc0, 0);
+        e.mem.set_u32(state_obj + 0x1c4, flee_controller);
+        e.mem.set_u32(state_obj + 0xc4, 0);
+        e.mem.set_u32(actor + 0x20, group);
         let p84 = make_vtable_obj(e, 0x20, &[(4, 0x0330_0100)]);
         let p88 = make_vtable_obj(e, 0x20, &[(4, 0x0330_0100)]);
 
@@ -345,10 +395,15 @@ fn combat_controller_and_movement() {
         e.register(0x0099_7400, |_, _| ret(0));
         e.register(0x009a_02a0, |_, _| ret(1));
         e.register(0x009d_69f0, |_, a| ret(a[0]));
-        e.register(0x0098_90e0, |_, _| ret(1));
+        let detected = e.mem.alloc(0x30);
+        e.mem.set_f32(detected + 0x18, 2.125);
+        e.mem.set_f32(detected + 0x1c, -1.375);
+        e.mem.set_f32(detected + 0x20, 0.6875);
+        e.mem.set_u32(detected + 0x24, group);
+        e.register_double(0x0098_65d0, move |_, _| ret(detected));
         e.register(0x0097_ee60, |_, _| ret(0));
         e.register(0x009d_8b60, |_, a| ret(a[0]));
-        e.register(0x0099_ebe0, |_, _| ret(1));
+        e.register(0x0055_e200, |_, _| ret(0));
         e.register_double(0x0097_be60, move |_, _| ret(u32::from(scenario == 7)));
         e.register(0x009d_5ad0, |_, a| ret(a[0]));
         e.register_double(0x008b_3bd0, move |_, _| ret(u32::from(scenario % 2 == 0)));
@@ -359,11 +414,13 @@ fn combat_controller_and_movement() {
     .run()
     .assert_same();
     assert!(procedure_hits.get() > 0);
+}
 
-    // 009a_0260: combat_state_check_movement_point
+#[test]
+fn combat_state_check_movement_point() {
     Diff::new(entry!(
         0x009a_0260,
-        unplaced_b_g2::combat_state_check_movement_point(Ptr, Ptr, u32, u8, u8) -> bool
+        unplaced_b_g2::combat_state_check_movement_point(Ptr, Ptr, u32, u8, u8) -> Ret
     ))
     .family(&DISPATCH)
     .family(&engine_typed::cell_refs::CELL_REFS)
@@ -375,37 +432,56 @@ fn combat_controller_and_movement() {
         e.mem.set_u32(point, 12.25f32.to_bits());
         e.mem.set_u32(point + 4, (-4.5f32).to_bits());
         e.mem.set_u32(point + 8, 9.75f32.to_bits());
-        let ans = c.word(0);
+        let ans = 0xa5a5_0000 | c.word(0);
         e.register_double(0x009a_02a0, move |_, _| ret(ans));
-        vec![this, point, 0x00ab_cdef, c.word(1), c.word(2)]
-    })
-    .run()
-    .assert_same();
-
-    // 009d_9ec0: assign_pointer_b0
-    Diff::new(entry!(
-        0x009d_9ec0,
-        unplaced_b_g2::assign_pointer_b0(Ptr, Ptr) -> u32
-    ))
-    .family(&DISPATCH)
-    .family_with_doubles(&engine_typed::ai::AI)
-    .inputs(&[Input::Of(&[0, 0x2222_3333])])
-    .setup(|e, c| {
-        let this = alloc_sentinel(e, 0xc0);
-        e.mem.set_u32(this + 0xb0, 0x1111_0000);
-        e.register(0x006e_5cc0, |e, a| {
-            e.mem.set_u32(a[0], a[1]);
-            ret(a[0])
-        });
-        vec![this, c.word(0)]
+        vec![
+            this,
+            point,
+            0x00ab_cdef,
+            0x100 | c.word(1),
+            0x200 | c.word(2),
+        ]
     })
     .run()
     .assert_same();
 }
 
 #[test]
-fn pointer_list_removals() {
-    // 00a1_1e10: pointer_list_remove_pos (head, middle, tail)
+fn assign_pointer_b0() {
+    Diff::new(entry!(
+        0x009d_9ec0,
+        unplaced_b_g2::assign_pointer_b0(Ptr, Ptr) -> Ret
+    ))
+    .family(&DISPATCH)
+    .family(&engine_typed::ai::AI)
+    .inputs(&[Input::Of(&[0, 1, 2])])
+    .setup(|e, c| {
+        let this = alloc_sentinel(e, 0xc0);
+        let source = e.mem.alloc(4);
+        let object = e.mem.alloc(8);
+        e.mem.set_u32(object + 4, 3);
+        e.mem
+            .set_u32(this + 0xb0, if c.word(0) == 0 { 0 } else { object });
+        e.mem
+            .set_u32(source, if c.word(0) == 1 { 0 } else { object });
+        e.register(0x00fd_f1c4, |e, a| {
+            let count = e.mem.u32(a[0]) - 1;
+            e.mem.set_u32(a[0], count);
+            ret(count)
+        });
+        e.register(0x00fd_f1c8, |e, a| {
+            let count = e.mem.u32(a[0]) + 1;
+            e.mem.set_u32(a[0], count);
+            ret(count)
+        });
+        vec![this, source]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn pointer_list_remove_pos() {
     Diff::new(entry!(
         0x00a1_1e10,
         unplaced_b_g2::pointer_list_remove_pos(Ptr<NiTPointerList>, Ptr) -> u32
@@ -437,8 +513,10 @@ fn pointer_list_removals() {
     })
     .run()
     .assert_same();
+}
 
-    // 00a1_1fa0: pointer_list_remove_tail (single-node and multi-node)
+#[test]
+fn pointer_list_remove_tail() {
     Diff::new(entry!(
         0x00a1_1fa0,
         unplaced_b_g2::pointer_list_remove_tail(Ptr<NiTPointerList>) -> u32
@@ -473,14 +551,13 @@ fn pointer_list_removals() {
 }
 
 #[test]
-fn controls_lifecycle_and_ini() {
-    // 00a2_2660: controls_construct
+fn controls_construct() {
     Diff::new(entry!(
         0x00a2_2660,
         unplaced_b_g2::controls_construct(u32, u32) -> u32
     ))
     .family(&DISPATCH)
-    .family_with_doubles(&engine_typed::crt::CRT)
+    .family(&engine_typed::crt::CRT)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         thread_data(e, 0);
@@ -488,7 +565,17 @@ fn controls_lifecycle_and_ini() {
             e.map(page, 0x1000);
         }
         e.register(0x00fd_f060, |_, _| ret(1234));
-        e.register(0x00ec_a6d3, |_, _| ret(12));
+        // The CRT parses the registry text using the initial single-byte locale.
+        e.map(0x0126_f000, 0x1000);
+        e.map(0x011c_2000, 0x1000);
+        let info = e.mem.alloc(0x100);
+        let classes = e.mem.alloc(0x200);
+        e.mem.set_u32(0x011c_2400, info);
+        e.mem.set_u32(info + 0xac, 1);
+        e.mem.set_u32(info + 0xc8, classes);
+        for digit in b'0'..=b'9' {
+            e.mem.set_u16(classes + u32::from(digit) * 2, 0x84);
+        }
         let mode = c.word(0);
         e.mem.set_u8(0x011f_35d4, u8::from(mode == 1));
         e.mem.set_u8(0x011f_35e0, u8::from(mode % 2 == 1));
@@ -565,8 +652,10 @@ fn controls_lifecycle_and_ini() {
     })
     .run()
     .assert_same();
+}
 
-    // 00a2_2cb0: interface_language_index
+#[test]
+fn interface_language_index() {
     Diff::new(entry!(
         0x00a2_2cb0,
         unplaced_b_g2::interface_language_index() -> i32
@@ -599,8 +688,10 @@ fn controls_lifecycle_and_ini() {
     })
     .run()
     .assert_same();
+}
 
-    // 00a2_2e10: controls_save_bindings
+#[test]
+fn controls_save_bindings() {
     let save_writes = Rc::new(Cell::new(0usize));
     let sw = save_writes.clone();
     Diff::new(entry!(
@@ -610,7 +701,7 @@ fn controls_lifecycle_and_ini() {
     .family(&DISPATCH)
     .family(&engine_typed::crt::CRT)
     .setup(move |e, _| {
-        thread_data(e, 0);
+        install_formatting(e);
         for page in [0x0120_2000, 0x011a_2000, 0x011a_7000, 0x0105_e000] {
             e.map(page, 0x1000);
         }
@@ -625,12 +716,13 @@ fn controls_lifecycle_and_ini() {
         for i in 0..0x70u32 {
             e.mem.set_u8(this + 0x1b94 + i, (i as u8).wrapping_mul(3));
         }
-        e.register(0x0040_6d00, |e, a| {
-            write_cstr(e, a[0], format!("{:08X}", a[3]).as_bytes());
-            ret(8)
-        });
+        e.map(0x0109_5000, 0x1000);
+        write_cstr(e, 0x0109_5894, b"%08X");
         let hits = sw.clone();
-        e.register_double(0x00fd_f0bc, move |_, _| {
+        e.register_double(0x00fd_f0bc, move |e, args| {
+            let value = e.mem.cstr(args[2]);
+            assert_eq!(value.len(), 8);
+            assert!(value.iter().all(u8::is_ascii_hexdigit));
             hits.set(hits.get() + 1);
             ret(1)
         });
@@ -639,8 +731,10 @@ fn controls_lifecycle_and_ini() {
     .run()
     .assert_same();
     assert!(save_writes.get() >= 28 && save_writes.get() % 28 == 0);
+}
 
-    // 00a2_2ef0: controls_load_bindings
+#[test]
+fn controls_load_bindings() {
     let load_reads = Rc::new(Cell::new(0usize));
     let lr = load_reads.clone();
     Diff::new(entry!(
@@ -683,8 +777,7 @@ fn controls_lifecycle_and_ini() {
 }
 
 #[test]
-fn controls_joystick_and_keyboard() {
-    // 00a2_32d0: joystick_object_mask_bit
+fn joystick_object_mask_bit() {
     Diff::new(entry!(
         0x00a2_32d0,
         unplaced_b_g2::joystick_object_mask_bit(Ptr, i32, u32) -> u32
@@ -700,8 +793,10 @@ fn controls_joystick_and_keyboard() {
     })
     .run()
     .assert_same();
+}
 
-    // 00a2_3490: joystick_axis_mask_bit
+#[test]
+fn joystick_axis_mask_bit() {
     Diff::new(entry!(
         0x00a2_3490,
         unplaced_b_g2::joystick_axis_mask_bit(Ptr, i32, u32) -> u32
@@ -716,8 +811,10 @@ fn controls_joystick_and_keyboard() {
     })
     .run()
     .assert_same();
+}
 
-    // 00a2_35f0: joystick_bound_hat_key
+#[test]
+fn joystick_bound_hat_key() {
     Diff::new(entry!(
         0x00a2_35f0,
         unplaced_b_g2::joystick_bound_hat_key(Ptr, i32, i32) -> i32
@@ -738,8 +835,10 @@ fn controls_joystick_and_keyboard() {
     })
     .run()
     .assert_same();
+}
 
-    // 00a2_36f0: joystick_set_range
+#[test]
+fn joystick_set_range() {
     Diff::new(entry!(
         0x00a2_36f0,
         unplaced_b_g2::joystick_set_range(Ptr, i32, u32, u32) -> u32
@@ -759,8 +858,10 @@ fn controls_joystick_and_keyboard() {
     })
     .run()
     .assert_same();
+}
 
-    // 00a2_3820: controls_read_keyboard_event
+#[test]
+fn controls_read_keyboard_event() {
     Diff::new(entry!(
         0x00a2_3820,
         unplaced_b_g2::controls_read_keyboard_event(Ptr, Ptr) -> u32
@@ -800,8 +901,10 @@ fn controls_joystick_and_keyboard() {
     })
     .run()
     .assert_same();
+}
 
-    // 00a2_38a0: controls_translate_key_code
+#[test]
+fn controls_translate_key_code() {
     Diff::new(entry!(
         0x00a2_38a0,
         unplaced_b_g2::controls_translate_key_code(u32, i32, i32) -> u32
@@ -840,8 +943,10 @@ fn controls_joystick_and_keyboard() {
     })
     .run()
     .assert_same();
+}
 
-    // 00a2_3c00: controls_recreate_mouse (including field reloads after vcalls)
+#[test]
+fn controls_recreate_mouse() {
     Diff::new(entry!(
         0x00a2_3c00,
         unplaced_b_g2::controls_recreate_mouse(Ptr, u8)
@@ -890,18 +995,22 @@ fn controls_joystick_and_keyboard() {
     })
     .run()
     .assert_same();
+}
 
-    // 00a2_4830: controls_enum_joystick_callback (floats + sNaN quieting across all 5 control words)
+#[test]
+fn controls_enum_joystick_callback() {
     Diff::new(entry!(
         0x00a2_4830,
         unplaced_b_g2::controls_enum_joystick_callback(Ptr, Ptr) -> u32
     ))
-    .family_with_doubles(&DISPATCH)
+    .family(&DISPATCH)
     .family(&engine_typed::crt::CRT)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         e.map(0x0101_e000, 0x1000);
+        e.map(0x0102_f000, 0x1000);
+        e.mem.set_u64(0x0102_f078, 10_000.0f64.to_bits());
         let mode = c.word(0);
         let dead_zone = match mode {
             1 => 0x3dcc_cccd, // 0.1f32 (real .rdata)
@@ -940,54 +1049,15 @@ fn controls_joystick_and_keyboard() {
             ret(0)
         });
         e.register(0x00fd_f2fc, |_, _| ret(0x9988));
-        e.register(0x00a2_3750, |_, a| ret(a[2]));
+
         vec![info, this]
     })
     .run()
     .assert_same();
+}
 
-    // Exercise direct typed_call! from 00a2_4830 into real 00a2_3750
-    Diff::new(entry!(
-        0x00a2_4830,
-        unplaced_b_g2::controls_enum_joystick_callback(Ptr, Ptr) -> u32
-    ))
-    .family(&DISPATCH)
-    .family(&engine_typed::crt::CRT)
-    .control_words(&[OTHER_THREADS])
-    .setup(|e, _| {
-        e.map(0x0101_e000, 0x1000);
-        e.map(0x0102_f000, 0x1000);
-        e.mem.set_u32(0x0101_e2bc, 0x3dcc_cccd);
-        e.mem.set_u64(0x0102_f078, 10_000.0f64.to_bits());
-        let info = alloc_sentinel(e, 0x244);
-        e.mem.set_u32(info + 0x24, 0x14);
-        let this = alloc_sentinel(e, 0x1900);
-        e.mem.set_u32(this + 0x18f4, 0);
-        let dev = make_vtable_obj(
-            e,
-            0x20,
-            &[
-                (0x0c, 0x0330_0340),
-                (0x10, 0x0330_0340),
-                (0x18, 0x0330_0340),
-                (0x2c, 0x0330_0340),
-                (0x34, 0x0330_0340),
-            ],
-        );
-        let di = make_vtable_obj(e, 0x20, &[(0x0c, 0x0330_0344)]);
-        e.mem.set_u32(this + 0x08, di);
-        e.register(0x0330_0340, |_, _| ret(0));
-        e.register_double(0x0330_0344, move |e, a| {
-            e.mem.set_u32(a[2], dev);
-            ret(0)
-        });
-        e.register(0x00fd_f2fc, |_, _| ret(0x9988));
-        vec![info, this]
-    })
-    .run()
-    .assert_same();
-
-    // 00a2_4a30: controls_enum_object_callback
+#[test]
+fn controls_enum_object_callback() {
     Diff::new(entry!(
         0x00a2_4a30,
         unplaced_b_g2::controls_enum_object_callback(Ptr, Ptr) -> u32
@@ -1031,8 +1101,10 @@ fn controls_joystick_and_keyboard() {
     })
     .run()
     .assert_same();
+}
 
-    // 00a2_52d0: controls_set_joysticks_enabled
+#[test]
+fn controls_set_joysticks_enabled() {
     let release_hits = Rc::new(Cell::new(0usize));
     let rh = release_hits.clone();
     Diff::new(entry!(
@@ -1078,8 +1150,7 @@ fn controls_joystick_and_keyboard() {
 }
 
 #[test]
-fn controls_bindings_and_rebind() {
-    // 00a2_4b70: controls_reset_bindings
+fn controls_reset_bindings() {
     Diff::new(entry!(
         0x00a2_4b70,
         unplaced_b_g2::controls_reset_bindings(Ptr, i32)
@@ -1093,8 +1164,10 @@ fn controls_bindings_and_rebind() {
     })
     .run()
     .assert_same();
+}
 
-    // 00a2_4eb0: controls_unbind_key
+#[test]
+fn controls_unbind_key() {
     Diff::new(entry!(
         0x00a2_4eb0,
         unplaced_b_g2::controls_unbind_key(Ptr, i32, u32)
@@ -1111,8 +1184,10 @@ fn controls_bindings_and_rebind() {
     })
     .run()
     .assert_same();
+}
 
-    // 00a2_4fc0: controls_swap_bind_key
+#[test]
+fn controls_swap_bind_key() {
     Diff::new(entry!(
         0x00a2_4fc0,
         unplaced_b_g2::controls_swap_bind_key(Ptr, i32, i32, u8) -> bool
@@ -1132,8 +1207,10 @@ fn controls_bindings_and_rebind() {
     })
     .run()
     .assert_same();
+}
 
-    // 00a2_5180: controls_assign_key
+#[test]
+fn controls_assign_key() {
     Diff::new(entry!(
         0x00a2_5180,
         unplaced_b_g2::controls_assign_key(Ptr, i32, i32, u8)
@@ -1149,8 +1226,10 @@ fn controls_bindings_and_rebind() {
     })
     .run()
     .assert_same();
+}
 
-    // 00a2_51e0: controls_poll_rebind
+#[test]
+fn controls_poll_rebind() {
     Diff::new(entry!(
         0x00a2_51e0,
         unplaced_b_g2::controls_poll_rebind(Ptr, i32) -> bool
@@ -1191,8 +1270,7 @@ fn controls_bindings_and_rebind() {
 }
 
 #[test]
-fn anim_bool_keys_and_fixed_string() {
-    // 00a2_9580: bool_key_load_binary
+fn bool_key_load_binary() {
     Diff::new(entry!(
         0x00a2_9580,
         unplaced_b_g2::bool_key_load_binary(Ptr, Ptr)
@@ -1220,8 +1298,10 @@ fn anim_bool_keys_and_fixed_string() {
     })
     .run()
     .assert_same();
+}
 
-    // 00a2_95f0: bool_key_save_binary
+#[test]
+fn bool_key_save_binary() {
     Diff::new(entry!(
         0x00a2_95f0,
         unplaced_b_g2::bool_key_save_binary(Ptr, Ptr)
@@ -1243,8 +1323,10 @@ fn anim_bool_keys_and_fixed_string() {
     })
     .run()
     .assert_same();
+}
 
-    // 00a3_05e0: fixed_string_equals_cstr
+#[test]
+fn fixed_string_equals_cstr() {
     Diff::new(entry!(
         0x00a3_05e0,
         unplaced_b_g2::fixed_string_equals_cstr(Ptr, Ptr) -> bool
@@ -1277,8 +1359,7 @@ fn anim_bool_keys_and_fixed_string() {
 }
 
 #[test]
-fn global_string_table_ops() {
-    // 00a5_b270: global_string_hash (unrolled 4-byte loop + signed byte tail)
+fn global_string_hash() {
     Diff::new(entry!(
         0x00a5_b270,
         unplaced_b_g2::global_string_hash(Ptr, u32) -> u32
@@ -1300,8 +1381,10 @@ fn global_string_table_ops() {
     })
     .run()
     .assert_same();
+}
 
-    // 00a5_b300: global_string_table_find
+#[test]
+fn global_string_table_find() {
     Diff::new(entry!(
         0x00a5_b300,
         unplaced_b_g2::global_string_table_find(Ptr, Ptr, u32) -> Ptr
@@ -1348,15 +1431,17 @@ fn global_string_table_ops() {
     })
     .run()
     .assert_same();
+}
 
-    // 00a5_b3c0: global_string_table_free_unused
+#[test]
+fn global_string_table_free_unused() {
     let freed_count = Rc::new(Cell::new(0usize));
     let fc = freed_count.clone();
     Diff::new(entry!(
         0x00a5_b3c0,
         unplaced_b_g2::global_string_table_free_unused(Ptr)
     ))
-    .family_with_doubles(&DISPATCH)
+    .family(&DISPATCH)
     .inputs(&[Input::Flag])
     .setup(move |e, c| {
         let table = alloc_sentinel(e, 0x2100);
@@ -1383,9 +1468,10 @@ fn global_string_table_ops() {
         e.register(0x00fd_f100, |_, _| ret(0));
         let shrink = c.word(0) != 0;
         let hits = fc.clone();
-        e.register_double(0x00aa_10f0, move |e, a| {
+        install_allocator(e);
+        e.register_double(FREE_SLOT, move |e, a| {
             hits.set(hits.get() + 1);
-            if shrink && a[0] == dead2 {
+            if shrink && a[1] == dead2 {
                 e.mem.set_u16(b0 + 0xa, 2);
             }
             ret(0)
@@ -1395,15 +1481,17 @@ fn global_string_table_ops() {
     .run()
     .assert_same();
     assert!(freed_count.get() >= 2);
+}
 
-    // 00a5_b470: global_string_table_destruct
+#[test]
+fn global_string_table_destruct() {
     let bucket_frees = Rc::new(Cell::new(0usize));
     let bf = bucket_frees.clone();
     Diff::new(entry!(
         0x00a5_b470,
         unplaced_b_g2::global_string_table_destruct(Ptr)
     ))
-    .family_with_doubles(&DISPATCH)
+    .family(&DISPATCH)
     .setup(move |e, _| {
         let table = alloc_sentinel(e, 0x2100);
         for b in 0..0x201u32 {
@@ -1411,7 +1499,8 @@ fn global_string_table_ops() {
         }
         e.register(0x00fd_f058, |_, _| ret(0));
         let hits = bf.clone();
-        e.register_double(0x00aa_10f0, move |_, _| {
+        install_allocator(e);
+        e.register_double(FREE_SLOT, move |_, _| {
             hits.set(hits.get() + 1);
             ret(0)
         });
@@ -1420,8 +1509,10 @@ fn global_string_table_ops() {
     .run()
     .assert_same();
     assert!(bucket_frees.get() >= 0x201 && bucket_frees.get() % 0x201 == 0);
+}
 
-    // 00a5_b530: global_string_table_construct
+#[test]
+fn global_string_table_construct() {
     Diff::new(entry!(
         0x00a5_b530,
         unplaced_b_g2::global_string_table_construct(Ptr) -> Ptr
@@ -1437,8 +1528,7 @@ fn global_string_table_ops() {
 }
 
 #[test]
-fn texture_palette_and_ni_cleanup() {
-    // 00a6_2030: texture_palette_clear_all
+fn texture_palette_clear_all() {
     let tex_clears = Rc::new(Cell::new(0usize));
     let tc = tex_clears.clone();
     Diff::new(entry!(
@@ -1486,25 +1576,29 @@ fn texture_palette_and_ni_cleanup() {
     .run()
     .assert_same();
     assert!(tex_clears.get() >= 7 && tex_clears.get() % 7 == 0);
+}
 
-    // 00a6_4470: ni_block_holder_scalar_delete
+#[test]
+fn ni_block_holder_scalar_delete() {
     Diff::new(entry!(
         0x00a6_4470,
         unplaced_b_g2::ni_block_holder_scalar_delete(Ptr, u32) -> Ptr
     ))
-    .family_with_doubles(&DISPATCH)
+    .family(&DISPATCH)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         let obj = alloc_sentinel(e, 0x10);
         e.mem.set_u32(obj + 4, 0x4444_5555);
-        e.register(0x00aa_10f0, |_, _| ret(0));
+        install_allocator(e);
         e.register(0x00aa_4060, |_, _| ret(0));
         vec![obj, c.word(0)]
     })
     .run()
     .assert_same();
+}
 
-    // 00a6_44a0: fixed_string_array_free
+#[test]
+fn fixed_string_array_free() {
     let dec_hits = Rc::new(Cell::new(0usize));
     let dh = dec_hits.clone();
     Diff::new(entry!(
@@ -1544,8 +1638,10 @@ fn texture_palette_and_ni_cleanup() {
     .run()
     .assert_same();
     assert!(dec_hits.get() >= 3);
+}
 
-    // 00a7_2330: agd_stream_component_sizes
+#[test]
+fn agd_stream_component_sizes() {
     Diff::new(entry!(
         0x00a7_2330,
         unplaced_b_g2::agd_stream_component_sizes(u32, u32, u32, u32)
@@ -1565,8 +1661,10 @@ fn texture_palette_and_ni_cleanup() {
     })
     .run()
     .assert_same();
+}
 
-    // 00a7_2440: agd_data_block_is_equal
+#[test]
+fn agd_data_block_is_equal() {
     Diff::new(entry!(
         0x00a7_2440,
         unplaced_b_g2::agd_data_block_is_equal(u32, u32) -> bool
@@ -1610,8 +1708,7 @@ fn texture_palette_and_ni_cleanup() {
 }
 
 #[test]
-fn trig_tables_and_quaternion_exp() {
-    // 00a8_13c0: init_sin_cos_tables with fractional/real constants across all 5 rounding modes
+fn init_sin_cos_tables() {
     let trig_calls = Rc::new(Cell::new(0usize));
     let tc = trig_calls.clone();
     Diff::new(entry!(0x00a8_13c0, unplaced_b_g2::init_sin_cos_tables()))
@@ -1647,13 +1744,15 @@ fn trig_tables_and_quaternion_exp() {
         .run()
         .assert_same();
     assert!(trig_calls.get() >= 512 && trig_calls.get() % 512 == 0);
+}
 
-    // Also exercise direct typed_call! into real CRT trig
+#[test]
+fn trig_tables_with_crt() {
     Diff::new(entry!(0x00a8_13c0, unplaced_b_g2::init_sin_cos_tables()))
         .family(&DISPATCH)
         .family(&engine_typed::crt::CRT)
         .family(&leaf::LEAVES)
-        .control_words(&[OTHER_THREADS])
+        .control_words(ROUNDING_BY_THREAD)
         .setup(|e, _| {
             thread_data(e, 0);
             for page in [0x0109_e000, 0x011a_b000, 0x011f_4000, 0x011f_5000] {
@@ -1665,8 +1764,10 @@ fn trig_tables_and_quaternion_exp() {
         })
         .run()
         .assert_same();
+}
 
-    // 00a8_6280: compare_string_ptrs
+#[test]
+fn compare_string_ptrs() {
     Diff::new(entry!(
         0x00a8_6280,
         unplaced_b_g2::compare_string_ptrs(u32, u32) -> i32
@@ -1693,8 +1794,10 @@ fn trig_tables_and_quaternion_exp() {
     })
     .run()
     .assert_same();
+}
 
-    // 00a8_8970: quaternion_exp across all 5 rounding modes with fractional asymmetric inputs
+#[test]
+fn quaternion_exp() {
     Diff::new(entry!(
         0x00a8_8970,
         unplaced_b_g2::quaternion_exp(Ptr, Ptr) -> Ptr
@@ -1705,7 +1808,7 @@ fn trig_tables_and_quaternion_exp() {
     .family(&engine_typed::anim_keys::ANIM_KEYS)
     .ignore_calls(&[0x00ed_2808, 0x00ec_605d])
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         thread_data(e, 0);
         e.map(0x0109_c000, 0x1000);
@@ -1720,8 +1823,8 @@ fn trig_tables_and_quaternion_exp() {
             1 => (0.371_25, -0.619_75, 0.283_5),
             // Normal angle 2
             2 => (-1.137_2, 0.773_4, -0.491_8),
-            // Edge around pi/2
-            _ => (0.913_7, 0.841_3, -0.629_1),
+            3 => (0.913_7, 0.841_3, -0.629_1),
+            _ => (f32::from_bits(0x5f00_0000), 0.0, 0.0),
         };
         e.mem.set_u32(q, 0.4321f32.to_bits());
         e.mem.set_u32(q + 4, x.to_bits());
@@ -1734,14 +1837,13 @@ fn trig_tables_and_quaternion_exp() {
 }
 
 #[test]
-fn skin_partition_and_deform() {
-    // 00a8_4810: skin_build_vertex_weights
+fn skin_build_vertex_weights() {
     Diff::new(entry!(
         0x00a8_4810,
         unplaced_b_g2::skin_build_vertex_weights(u32, u32, u32) -> u32
     ))
-    .family_with_doubles(&DISPATCH)
-    .family_with_doubles(&engine_typed::nimain::NIMAIN)
+    .family(&DISPATCH)
+    .family(&engine_typed::nimain::NIMAIN)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -1772,28 +1874,7 @@ fn skin_partition_and_deform() {
 
         e.register(0x00aa_3e40, |e, a| ret(alloc_sentinel(e, a[1].max(4))));
         e.register(0x00aa_4060, |_, _| ret(0));
-        e.register(0x00aa_10f0, |_, _| ret(0));
-        e.register(0x00a8_33a0, |e, a| {
-            e.mem.set_u32(a[0], 0);
-            e.mem.set_u32(a[0] + 4, 0);
-            e.mem.set_u32(a[0] + 8, 0);
-            ret(a[0])
-        });
-        e.register(0x00a8_26b0, |e, a| {
-            let list = a[0];
-            let new_cap = a[1];
-            let old = e.mem.u32(list);
-            let len = e.mem.u32(list + 8);
-            let buf = alloc_sentinel(e, new_cap * 8);
-            for i in 0..(len * 2) {
-                let word = e.mem.u32(old + i * 4);
-                e.mem.set_u32(buf + i * 4, word);
-            }
-            e.mem.set_u32(list, buf);
-            e.mem.set_u32(list + 4, new_cap);
-            ret(0)
-        });
-        e.register(0x00a8_20e0, |_, _| ret(0));
+        install_allocator(e);
         // mode 0: count=0; mode 1: count=2 (all vertices weighted); mode 2: count=3 (vertex 2 empty -> cleanup + 0)
         let count = match mode {
             0 => 0,
@@ -1804,26 +1885,54 @@ fn skin_partition_and_deform() {
     })
     .run()
     .assert_same();
+}
 
-    // 00a8_4980: skin_partition_make_partitions
+#[test]
+fn skin_partition_make_partitions() {
     Diff::new(entry!(
         0x00a8_4980,
         unplaced_b_g2::skin_partition_make_partitions(
             u32, u32, u32, u32, u32, u32, u32, u32, u32
         ) -> bool
     ))
-    .family_with_doubles(&DISPATCH)
+    .family(&DISPATCH)
     .family_with_doubles(&engine_typed::nimain::NIMAIN)
     .family(&engine_typed::crt::CRT)
+    .family(&engine_typed::geometry::GEOMETRY)
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         let mode = c.word(0);
         let this = alloc_sentinel(e, 0x20);
-        let geom = alloc_sentinel(e, 0x50);
+        let geom = make_vtable_obj(e, 0x50, &[(0xac, 0x0330_0810)]);
+        e.map(0x0101_5000, 0x1000);
+        e.mem.set_f32(0x0101_5f5c, -f32::MAX);
+        e.register(0x0330_0810, |e, a| {
+            assert!(a[1] < 3);
+            e.mem.set_u16(a[2], 0);
+            e.mem.set_u16(a[3], 1);
+            e.mem.set_u16(a[4], 2);
+            ret(0)
+        });
         let skin = alloc_sentinel(e, 0x50);
-        e.mem.set_u16(geom + 8, 4);
-        e.mem.set_u16(geom + 0x40, 2);
-        e.mem.set_u32(skin + 0x44, 6);
+        e.mem.set_u16(geom + 8, 3);
+        e.mem.set_u16(geom + 0x40, if mode == 2 { 2 } else { 3 });
+        let bones = e.mem.alloc(2 * 0x4c);
+        e.mem.set_u32(skin + 0x40, bones);
+        e.mem.set_u32(skin + 0x44, 2);
+        for bone in 0..2 {
+            let weights = e.mem.alloc(3 * 8);
+            for (vertex, weight) in (0u32..).zip([0.213f32, 0.687, 0.339]) {
+                e.mem.set_u16(weights + vertex * 8, vertex as u16);
+                e.mem.set_f32(
+                    weights + vertex * 8 + 4,
+                    if bone == 0 { weight } else { 1.0 - weight },
+                );
+            }
+            e.mem.set_u32(bones + bone * 0x4c + 0x44, weights);
+            e.mem
+                .set_u16(bones + bone * 0x4c + 0x48, if mode == 0 { 2 } else { 3 });
+        }
         let entries = alloc_sentinel(e, 16);
         let words = alloc_sentinel(e, 16);
         let flags = alloc_sentinel(e, 16);
@@ -1831,61 +1940,33 @@ fn skin_partition_and_deform() {
             e.mem.set_u32(entries + i * 4, 0x100 + i);
         }
 
-        e.register_double(0x00a8_4810, move |e, _| {
-            if mode == 0 {
-                return ret(0);
-            }
-            let blk = alloc_sentinel(e, 4 + 2 * 12);
-            e.mem.set_u32(blk, 2);
-            e.mem.set_u32(blk + 4, 0x7001);
-            e.mem.set_u32(blk + 16, 0x7002);
-            ret(blk + 4)
-        });
-        e.register(0x00aa_10f0, |_, _| ret(0));
+        install_allocator(e);
         e.register(0x00aa_3e40, |e, a| ret(alloc_sentinel(e, a[1].max(4))));
         e.register(0x00aa_4060, |_, _| ret(0));
         e.register_double(0x00a8_33b0, move |_, _| ret(u32::from(mode != 1)));
-        e.register(0x00a8_4310, |e, a| {
-            let this_p = a[0];
-            let item_list = a[5];
-            let word_p = a[6];
+        // Supply three sorted bone sets. In mode 2 no triangle belongs to
+        // the middle partition, so the real fill and compaction move the last one.
+        e.register_double(0x00a8_4310, move |e, a| {
             let arr = e.mem.alloc(12);
+            let owners = e.mem.alloc(12);
             for i in 0..3u32 {
                 let item = alloc_sentinel(e, 0x10);
-                e.mem.set_u32(item, 0x8000 + i);
-                e.mem.set_u32(item + 8, if i == 2 { 9 } else { 5 });
+                let ids = e.mem.alloc(4);
+                e.mem.set_u16(ids, 0);
+                e.mem.set_u16(ids + 2, 1);
+                e.mem.set_u32(item, ids);
+                e.mem.set_u32(item + 4, 2);
+                e.mem.set_u32(item + 8, if i == 2 { 1 } else { 2 });
                 e.mem.set_u16(item + 0xc, (0x10 + i) as u16);
                 e.mem.set_u32(arr + i * 4, item);
+                e.mem
+                    .set_u32(owners + i * 4, if mode == 2 && i == 1 { 2 } else { i });
             }
-            e.mem.set_u32(item_list, arr);
-            e.mem.set_u32(item_list + 8, 3);
-            e.mem.set_u32(word_p, 0x9000);
-            e.mem.set_u32(this_p + 8, 3);
+            e.mem.set_u32(a[5], arr);
+            e.mem.set_u32(a[5] + 8, 3);
+            e.mem.set_u32(a[6], owners);
+            e.mem.set_u32(a[0] + 8, 3);
             ret(1)
-        });
-        e.register(0x00a8_2190, |e, a| {
-            ret(u32::from(e.mem.u16(a[0] + 0xc) == 0x11))
-        });
-        e.register(0x00a8_1ba0, |e, a| {
-            for i in 0..0x2cu32 {
-                e.mem.set_u8(a[0] + i, 0);
-            }
-            ret(a[0])
-        });
-        e.register(0x00a8_2d30, |e, a| {
-            e.mem.set_u32(a[0], 0x9100);
-            e.mem.set_u32(a[0] + 8, a[1]);
-            ret(0)
-        });
-        e.register_double(0x00a8_28d0, move |e, a| {
-            let part = a[0];
-            let gather = a[1];
-            let idx = e.mem.u32(gather + 8);
-            // In mode 2 make partition 1 empty (+0x1c == 0) so compaction shifts partition 2 down.
-            e.mem
-                .set_u16(part + 0x1c, if mode == 2 && idx == 1 { 0 } else { 3 });
-            e.mem.set_u32(part + 4, 0x2000 + idx);
-            ret(0)
         });
 
         let (first, second, e_p, w_p, f_p) = match mode {
@@ -1896,8 +1977,10 @@ fn skin_partition_and_deform() {
     })
     .run()
     .assert_same();
+}
 
-    // 00a8_5510: noop_8_words
+#[test]
+fn noop_8_words() {
     Diff::new(entry!(
         0x00a8_5510,
         unplaced_b_g2::noop_8_words(u32, u32, u32, u32, u32, u32, u32, u32, u32)
@@ -1906,8 +1989,10 @@ fn skin_partition_and_deform() {
     .setup(|_, _| vec![1, 2, 3, 4, 5, 6, 7, 8, 9])
     .run()
     .assert_same();
+}
 
-    // 00a8_55f0: skin_instance_deform (all 6 stream/stride modes across all 5 rounding modes!)
+#[test]
+fn skin_instance_deform() {
     let unitize_hits = Rc::new(Cell::new(0usize));
     let uh = unitize_hits.clone();
     Diff::new(entry!(
@@ -2053,22 +2138,33 @@ fn skin_partition_and_deform() {
     .run()
     .assert_same();
     assert!(unitize_hits.get() >= 4);
+}
 
-    // Also run skin_instance_deform with real DISPATCH compose/invert + real NIMAIN unitize on OTHER_THREADS
+#[test]
+fn skin_instance_deform_with_real_transforms() {
     Diff::new(entry!(
         0x00a8_55f0,
         unplaced_b_g2::skin_instance_deform(Ptr, u32, u32, u32, u32, u32, u32, u32, u32)
     ))
     .family(&DISPATCH)
+    .family(&leaf::LEAVES)
     .family(&engine_typed::crt::CRT)
     .family(&engine_typed::nimain::NIMAIN)
     .family(&engine_typed::animation::ANIMATION)
     .family(&engine_typed::pathing::PATHING)
     .translation_calls_plainly(&[0x0047_6930, 0x0047_6980, 0x0047_69c0])
-    .control_words(&[OTHER_THREADS])
+    .control_words(ROUNDING_BY_THREAD)
     .setup(|e, _| {
         thread_data(e, 0);
         e.map(0x011f_4000, 0x1000);
+        // UnitizeVectors looks up the high mantissa bits of the square root.
+        let table = e.mem.alloc(0x400);
+        for index in 0..256u32 {
+            let input = f32::from_bits(0x3f80_0000 + (index << 16));
+            e.mem
+                .set_u32(table + 4 * index, input.sqrt().to_bits() & 0x007f_ffff);
+        }
+        e.mem.set_u32(0x011f_4aa8, table);
         let this = alloc_sentinel(e, 0x20);
         let root_parent = alloc_sentinel(e, 0xa0);
         let skin_data = alloc_sentinel(e, 0x50);
@@ -2130,8 +2226,7 @@ fn skin_partition_and_deform() {
 }
 
 #[test]
-fn geometry_extra_data_and_maps() {
-    // 00a9_2340: tri_strips_dynamic_data_construct
+fn tri_strips_dynamic_data_construct() {
     Diff::new(entry!(
         0x00a9_2340,
         unplaced_b_g2::tri_strips_dynamic_data_construct(
@@ -2152,13 +2247,15 @@ fn geometry_extra_data_and_maps() {
     })
     .run()
     .assert_same();
+}
 
-    // 00a9_8240: persistent_src_renderer_data_destruct
+#[test]
+fn persistent_src_renderer_data_destruct() {
     Diff::new(entry!(
         0x00a9_8240,
         unplaced_b_g2::persistent_src_renderer_data_destruct(u32)
     ))
-    .family_with_doubles(&DISPATCH)
+    .family(&DISPATCH)
     .family_with_doubles(&engine_typed::nimain::NIMAIN)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -2183,7 +2280,8 @@ fn geometry_extra_data_and_maps() {
             ret(n)
         });
         e.register(0x0330_0500, |_, _| ret(0));
-        e.register_double(0x00aa_10f0, move |e, _| {
+        install_allocator(e);
+        e.register_double(FREE_SLOT, move |e, _| {
             if mode == 3 {
                 e.mem.set_u32(this + 0x90, ref_obj2);
             }
@@ -2194,13 +2292,15 @@ fn geometry_extra_data_and_maps() {
     })
     .run()
     .assert_same();
+}
 
-    // 00a9_9a90: array_extra_data_load_binary
+#[test]
+fn array_extra_data_load_binary() {
     Diff::new(entry!(
         0x00a9_9a90,
         unplaced_b_g2::array_extra_data_load_binary(u32, u32)
     ))
-    .family_with_doubles(&DISPATCH)
+    .family(&DISPATCH)
     .family_with_doubles(&engine_typed::nimain::NIMAIN)
     .inputs(&[Input::Of(&[0, 3])])
     .setup(|e, c| {
@@ -2212,7 +2312,7 @@ fn geometry_extra_data_and_maps() {
         e.mem.set_u32(stream + 0x24c, input);
         let count = c.word(0);
         e.register(0x00a7_b4a0, |_, _| ret(0));
-        e.register(0x00aa_1070, |e, a| ret(alloc_sentinel(e, a[0].max(4))));
+        install_allocator(e);
         e.register_double(0x0330_0510, move |e, a| {
             if a[2] == 4 {
                 e.mem.set_u32(a[1], count);
@@ -2227,8 +2327,10 @@ fn geometry_extra_data_and_maps() {
     })
     .run()
     .assert_same();
+}
 
-    // 00aa_0250: ni_t_map_remove_at
+#[test]
+fn ni_t_map_remove_at() {
     Diff::new(entry!(
         0x00aa_0250,
         unplaced_b_g2::ni_t_map_remove_at(Ptr, Ptr) -> bool
@@ -2265,8 +2367,7 @@ fn geometry_extra_data_and_maps() {
 }
 
 #[test]
-fn allocator_and_timer() {
-    // 00aa_11b0: ni_realloc_default
+fn ni_realloc_default() {
     Diff::new(entry!(
         0x00aa_11b0,
         unplaced_b_g2::ni_realloc_default(Ptr, u32) -> Ptr
@@ -2298,8 +2399,10 @@ fn allocator_and_timer() {
     })
     .run()
     .assert_same();
+}
 
-    // 00aa_1250: ni_realloc_aligned
+#[test]
+fn ni_realloc_aligned() {
     Diff::new(entry!(
         0x00aa_1250,
         unplaced_b_g2::ni_realloc_aligned(Ptr, u32, u32) -> Ptr
@@ -2331,25 +2434,31 @@ fn allocator_and_timer() {
     })
     .run()
     .assert_same();
+}
 
-    // 00aa_12f0: ni_get_current_time_in_sec across all 5 rounding modes with non-exact quotients
+#[test]
+fn ni_get_current_time_in_sec() {
     Diff::new(entry!(
         0x00aa_12f0,
         unplaced_b_g2::ni_get_current_time_in_sec() -> f32
     ))
     .family(&DISPATCH)
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Flag, Input::Of(&[7, 10_000_007])])
+    .inputs(&[Input::Flag, Input::Of(&[7, 10_000_007, u32::MAX])])
     .setup(|e, c| {
         e.map(0x011a_c000, 0x1000);
         e.map(0x011f_6000, 0x1000);
         let first = c.word(0);
-        let delta = u64::from(c.word(1));
+        let (delta, frequency) = if c.word(1) == u32::MAX {
+            ((1u64 << 54) + 1, 1u64 << 54)
+        } else {
+            (u64::from(c.word(1)), 3_333_333)
+        };
         e.mem.set_u8(0x011a_c222, first as u8);
         e.mem.set_u64(0x011f_6068, 5_000);
-        e.mem.set_u64(0x011f_6070, 3_333_333);
-        e.register(0x00fd_f0a4, |e, a| {
-            e.mem.set_u64(a[0], 3_333_333);
+        e.mem.set_u64(0x011f_6070, frequency);
+        e.register_double(0x00fd_f0a4, move |e, a| {
+            e.mem.set_u64(a[0], frequency);
             ret(1)
         });
         let call_n = Cell::new(0u64);
@@ -2368,8 +2477,10 @@ fn allocator_and_timer() {
     })
     .run()
     .assert_same();
+}
 
-    // 00aa_34b0: fixed_allocator_find_chunk
+#[test]
+fn fixed_allocator_find_chunk() {
     Diff::new(entry!(
         0x00aa_34b0,
         unplaced_b_g2::fixed_allocator_find_chunk(u32, u32) -> u32
@@ -2400,13 +2511,15 @@ fn allocator_and_timer() {
     })
     .run()
     .assert_same();
+}
 
-    // 00aa_35a0: fixed_allocator_allocate
+#[test]
+fn fixed_allocator_allocate() {
     Diff::new(entry!(
         0x00aa_35a0,
         unplaced_b_g2::fixed_allocator_allocate(u32) -> u32
     ))
-    .family_with_doubles(&DISPATCH)
+    .family(&DISPATCH)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         let mode = c.word(0);
@@ -2438,26 +2551,20 @@ fn allocator_and_timer() {
 
         e.register(0x00fd_f05c, |_, _| ret(0));
         e.register(0x00fd_f100, |_, _| ret(0));
-        e.register(0x00aa_11b0, |e, a| {
-            let grown = alloc_sentinel(e, a[1].max(8));
-            for i in 0..16u32 {
-                let b = e.mem.u8(a[0] + i);
-                e.mem.set_u8(grown + i, b);
-            }
-            ret(grown)
-        });
-        e.register(0x00aa_1130, |e, a| ret(alloc_sentinel(e, a[0].max(8))));
+        install_allocator(e);
         vec![this]
     })
     .run()
     .assert_same();
+}
 
-    // 00aa_36f0: fixed_allocator_deallocate
+#[test]
+fn fixed_allocator_deallocate() {
     Diff::new(entry!(
         0x00aa_36f0,
         unplaced_b_g2::fixed_allocator_deallocate(u32, u32)
     ))
-    .family_with_doubles(&DISPATCH)
+    .family(&DISPATCH)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         let mode = c.word(0);
@@ -2494,28 +2601,42 @@ fn allocator_and_timer() {
         e.mem.set_u32(this + 0x14, chunks);
         e.mem.set_u32(this + 0x18, chunk);
         e.mem.set_u32(this + 0x1c, empty_ptr);
-        e.register(0x00aa_1190, |_, _| ret(0));
+        install_allocator(e);
         vec![this, datas[dealloc_idx as usize] + 16]
     })
     .run()
     .assert_same();
+}
 
-    // 00aa_3880: memory_manager_construct
+#[test]
+fn memory_manager_construct() {
     Diff::new(entry!(
         0x00aa_3880,
         unplaced_b_g2::memory_manager_construct(Ptr) -> Ptr
     ))
     .family(&DISPATCH)
+    .family_with_doubles(&engine_typed::bs_core::BS_CORE)
     .family_with_doubles(&engine_typed::crt::CRT)
     .family_with_doubles(&engine_typed::save::SAVE)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let mode = c.word(0);
         let this = alloc_sentinel(e, 0x140);
-        e.register(0x00aa_47e0, |e, a| {
-            e.mem.set_u32(a[0], SENTINEL_WORD);
-            ret(a[0])
+        e.register(0x00aa_3e40, |e, a| {
+            assert_eq!(a[1], 0x25 * 4);
+            ret(alloc_sentinel(e, a[1]))
         });
+        e.register(0x00aa_6840, |_, _| ret(0));
+        e.register(0x0086_6e00, |_, _| ret(0));
+        e.register(0x0086_6770, |e, a| {
+            assert_eq!(e.mem.u8(a[0]), 1);
+            assert_eq!(e.mem.u32(a[0] + 0x118), 0x25);
+            let buckets = e.mem.u32(a[0] + 0x11c);
+            assert!((0..0x25).all(|i| e.mem.u32(buckets + i * 4) == 0));
+            ret(0)
+        });
+        let tls = e.tls();
+        e.mem.set_u32(tls + 0x2b4, 0x6b6b_6b6b);
         e.register_double(0x00fd_f14c, move |e, a| match mode {
             0 => {
                 e.mem.set_u64(a[0] + 0x20, 0x4000_0000);
@@ -2529,7 +2650,6 @@ fn allocator_and_timer() {
         });
         e.register(0x00fd_f2f4, |_, _| ret(1));
         e.register(0x00ec_cec5, |_, _| ret(0));
-        e.register(0x00aa_39c0, |_, _| ret(0));
         e.register(0x0086_6690, |_, _| ret(0));
         e.register(0x00aa_58d0, |_, _| ret(0));
         vec![this]
@@ -2539,8 +2659,7 @@ fn allocator_and_timer() {
 }
 
 #[test]
-fn abstract_heap_ops() {
-    // 00aa_9760: abstract_heap_report_free_list
+fn abstract_heap_report_free_list() {
     let report_hits = Rc::new(Cell::new(0usize));
     let rh = report_hits.clone();
     Diff::new(entry!(
@@ -2548,11 +2667,15 @@ fn abstract_heap_ops() {
         unplaced_b_g2::abstract_heap_report_free_list(u32, u32, u32)
     ))
     .family(&DISPATCH)
+    .family(&engine_typed::crt::CRT)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(move |e, c| {
         e.map(0x011f_6000, 0x1000);
         let mode = c.word(0);
-        e.register(0x0040_6d00, |_, _| ret(0));
+        install_formatting(e);
+        e.map(0x010a_2000, 0x1000);
+        write_cstr(e, 0x010a_2a78, b"list %u");
+        write_cstr(e, 0x010a_2aa8, b"%u %u %u %u");
         let hits = rh.clone();
         e.register_double(0x0330_0700, move |_, _| {
             hits.set(hits.get() + 1);
@@ -2585,8 +2708,10 @@ fn abstract_heap_ops() {
     .run()
     .assert_same();
     assert!(report_hits.get() >= 4);
+}
 
-    // 00aa_9970: abstract_heap_merge_blocks
+#[test]
+fn abstract_heap_merge_blocks() {
     Diff::new(entry!(
         0x00aa_9970,
         unplaced_b_g2::abstract_heap_merge_blocks(Ptr, Ptr, Ptr)
@@ -2620,15 +2745,17 @@ fn abstract_heap_ops() {
     })
     .run()
     .assert_same();
+}
 
-    // 00aa_9bd0: abstract_heap_coalesce_block
+#[test]
+fn abstract_heap_coalesce_block() {
     let merge_removes = Rc::new(Cell::new(0usize));
     let mr = merge_removes.clone();
     Diff::new(entry!(
         0x00aa_9bd0,
         unplaced_b_g2::abstract_heap_coalesce_block(Ptr, Ptr)
     ))
-    .family_with_doubles(&DISPATCH)
+    .family(&DISPATCH)
     .inputs(&[Input::Flag])
     .setup(move |e, c| {
         let heap = alloc_sentinel(e, 0x44);
@@ -2639,7 +2766,8 @@ fn abstract_heap_ops() {
             hits.set(hits.get() + 1);
             ret(0)
         });
-        e.register(0x00aa_9a70, |_, _| ret(0));
+        e.mem.set_u32(heap + 0x10, 0);
+        e.mem.set_u32(heap + 0x3c, 0);
         if c.word(0) == 0 {
             return vec![heap, 0];
         }

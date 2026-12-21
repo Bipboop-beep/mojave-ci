@@ -259,8 +259,7 @@ pub fn fn_00aa1250(e: &mut Engine, block: Ptr, size: u32, second: u32) -> Ptr {
 /// (`011f6070`) and the counter (`011f6068`) and clears the byte; every
 /// call reads the counter and divides the 64-bit difference from the first
 /// counter by the frequency (both loaded as signed 64-bit integers), stored
-/// as a `float`. Computed in `f64`: for differences beyond 2^53 the
-/// integer load can round where `FILD` is exact.
+/// as a `float`. Both integer loads retain every bit until division.
 pub fn fn_00aa12f0(e: &mut Engine) -> f32 {
     if e.mem.u8(TIMER_FIRST_CALL) != 0 {
         e.call(QUERY_PERFORMANCE_FREQUENCY, &args![TIMER_FREQUENCY]);
@@ -273,10 +272,9 @@ pub fn fn_00aa12f0(e: &mut Engine) -> f32 {
     });
     let elapsed = now.wrapping_sub(e.mem.u64(TIMER_START)) as i64;
     let frequency = e.mem.u64(TIMER_FREQUENCY) as i64;
-    f32::from_bits(engine_core::x87::x87_store32(engine_core::x87::x87_div(
-        elapsed as f64,
-        frequency as f64,
-    )))
+    use engine_core::units::crt::cvt::fild64;
+    let quotient = engine_core::x87::x87_fdiv(fild64(elapsed), fild64(frequency));
+    f32::from_bits(engine_core::x87::x87_quiet_bits(quotient.store32()))
 }
 
 /// This unit's translated functions, by exe address.
@@ -542,7 +540,29 @@ mod tests {
     }
 
     #[test]
+    fn timer_keeps_low_counter_bits_until_division() {
+        let mut e = Engine::new();
+        e.map(0x011a_c000, 0x1000);
+        e.map(0x011f_6000, 0x1000);
+        e.mem.set_u64(TIMER_FREQUENCY, 1 << 54);
+        e.register(QUERY_PERFORMANCE_COUNTER, |e, a| {
+            e.mem.set_u64(a[0], (1 << 54) + 1);
+            Ret {
+                eax: 1,
+                ..Ret::default()
+            }
+        });
+        // Rounding up must see the extra tick above 1.0, lost by an f64 input cast.
+        let saved = engine_core::x87::control_word();
+        engine_core::x87::set_control_word(0x087f);
+        let result = e.call(0x00aa_12f0, &[]).f32();
+        engine_core::x87::set_control_word(saved);
+        assert_eq!(result.to_bits(), 0x3f80_0001);
+    }
+
+    #[test]
     fn timer_respects_x87_rounding_control() {
+        let saved = engine_core::x87::control_word();
         let mut results = Vec::new();
         for cw in [0x007fu16, 0x027f, 0x047f, 0x087f, 0x0c7f] {
             let mut e = Engine::new();
@@ -561,7 +581,7 @@ mod tests {
             engine_core::x87::set_control_word(cw);
             results.push(e.call(0x00aa_12f0, &[]).f32().to_bits());
         }
-        engine_core::x87::set_control_word(0x027f);
+        engine_core::x87::set_control_word(saved);
         // 7 / 3 = 2.33333325... (floor/trunc) vs 2.3333335 (ceil).
         assert_eq!(results[2], 0x4015_5555);
         assert_eq!(results[3], 0x4015_5556);

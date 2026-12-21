@@ -26,8 +26,7 @@ fn spill(v: f64) -> f64 {
 /// `result`.
 ///
 /// The exe takes sine and cosine with one `FSINCOS` of the float angle;
-/// they are computed here in `f64`, which can differ from the
-/// extended-precision results in the last bit of a float.
+/// each result is stored as a float under the current control word.
 pub fn fn_00a88970(e: &mut Engine, result: Ptr, q: Ptr) -> Ptr {
     let q = q.addr();
     let ld = |e: &Engine, a: u32| x87_load32(e.mem.u32(a));
@@ -41,9 +40,8 @@ pub fn fn_00a88970(e: &mut Engine, result: Ptr, q: Ptr) -> Ptr {
     let length_squared = spill(x87_add(sum, zz));
     let root = e.call(CRT_SQRT, &args![length_squared]).f64();
     let angle_bits = x87_store32(spill(root));
-    let angle = x87_load32(angle_bits);
-    let cos_bits = x87_store32(angle.cos());
-    let sine = spill(angle.sin());
+    let (sin_bits, cos_bits) = engine_core::x87::x87_fsincos32(angle_bits);
+    let sine = x87_load32(sin_bits);
     let magnitude = spill(sine.abs());
     let epsilon = ld(e, SINE_EPSILON);
     // FLD 0.001; FCOMPP; TEST AH,0x41; JNZ: below, equal or unordered
@@ -118,6 +116,18 @@ mod tests {
                 0,
             ]
         );
+    }
+
+    #[test]
+    fn angle_outside_the_fsincos_range_retains_the_operand() {
+        let mut e = engine();
+        let q = e.mem.alloc(16);
+        let out = e.mem.alloc(16);
+        // 2^63 is the first angle outside the instruction's reduction range.
+        e.mem.set_u32(q + 4, 0x5f00_0000);
+        e.call_log = Some(vec![]);
+        e.call(0x00a8_8970, &[out, q]);
+        assert_eq!(set_words(&e)[0], 0x5f00_0000);
     }
 
     #[test]

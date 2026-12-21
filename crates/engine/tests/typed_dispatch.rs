@@ -70,6 +70,8 @@ mod snapshot;
 #[allow(dead_code)]
 #[path = "speedtree/crt_fixture.rs"]
 mod crt_fixture;
+#[path = "speedtree/printf_fixture.rs"]
+mod printf_fixture;
 #[path = "typed_dispatch/settings.rs"]
 mod settings;
 use engine as _;

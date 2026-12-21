@@ -286,8 +286,6 @@ pub fn combat_controller_update(e: &mut Engine, this: Ptr) {
     const PROCEDURE_009D69F0: u32 = 0x009d_69f0;
     const SET_ACTION_PROCEDURE: u32 = 0x0098_0110;
     const SET_MOVEMENT_PROCEDURE: u32 = 0x0098_01b0;
-    const GROUP_LOCATION_009890E0: u32 = 0x0098_90e0;
-    const FIND_BEST_FLEE_LOCATION: u32 = 0x0099_ebe0;
     const ZERO_DOUBLE: u32 = 0x0101_2060;
     const HUNDRED_DOUBLE: u32 = 0x0101_7a40;
     const VALUE_011A5654: u32 = 0x011a_5654;
@@ -579,23 +577,29 @@ pub fn combat_controller_update(e: &mut Engine, this: Ptr) {
                 );
                 let group = e.mem.u32(at.wrapping_add(0x80));
                 let target = e.mem.u32(at.wrapping_add(0xc0));
-                if e.call(GROUP_LOCATION_009890E0, &args![group, target, candidate])
-                    .bool()
-                    && {
-                        let state_object = e.mem.u32(at.wrapping_add(0x9c));
-                        typed_call!(
-                            crate::ai::FAMILY,
-                            0x009a_02a0,
-                            crate::ai::combat_behavior::combat_state_check_movement(
-                                e,
-                                Ptr::new(state_object),
-                                candidate,
-                                1u8,
-                                1u8,
-                            )
+                if typed_call!(
+                    crate::ai::FAMILY,
+                    0x0098_90e0,
+                    crate::ai::combat_roster::last_detected_location(
+                        e,
+                        Ptr::new(group),
+                        Ptr::new(target),
+                        Ptr::new(candidate)
+                    )
+                ) && {
+                    let state_object = e.mem.u32(at.wrapping_add(0x9c));
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x009a_02a0,
+                        crate::ai::combat_behavior::combat_state_check_movement(
+                            e,
+                            Ptr::new(state_object),
+                            candidate,
+                            1u8,
+                            1u8,
                         )
-                    }
-                {
+                    )
+                } {
                     let here = ebp.wrapping_sub(0xbc);
                     let actor = e.mem.u32(at.wrapping_add(0xbc));
                     typed_call!(
@@ -684,12 +688,17 @@ pub fn combat_controller_update(e: &mut Engine, this: Ptr) {
                             )
                         );
                         let state_object = e.mem.u32(at.wrapping_add(0x9c));
-                        if e.call(
-                            FIND_BEST_FLEE_LOCATION,
-                            &args![state_object, 0u32, location, 0xcu32],
-                        )
-                        .bool()
-                        {
+                        if typed_call!(
+                            crate::ai::FAMILY,
+                            0x0099_ebe0,
+                            crate::ai::combat_coordination::combat_state_find_best_flee_location(
+                                e,
+                                Ptr::new(state_object),
+                                0u32,
+                                Ptr::new(location),
+                                0xcu32
+                            )
+                        ) {
                             let procedure = if typed_call!(
                                 crate::ai::FAMILY,
                                 0x0097_be60,
@@ -758,7 +767,7 @@ pub fn combat_state_check_movement_point(
     space: u32,
     first: u8,
     second: u8,
-) -> bool {
+) -> Ret {
     e.with_stack(0x10, |e, location| {
         let made = typed_call!(
             crate::cell_refs::FAMILY,
@@ -776,19 +785,19 @@ pub fn combat_state_check_movement_point(
                 made.addr(),
                 first,
                 second,
-            )
+            ); registers this, made, first, second
         )
     })
 }
 
 /// Assigns `value` to the smart pointer field at `this + 0xb0`.
 // Typed from 009d9ec0
-pub fn assign_pointer_b0(e: &mut Engine, this: Ptr, value: Ptr) -> u32 {
+pub fn assign_pointer_b0(e: &mut Engine, this: Ptr, value: Ptr) -> Ret {
     let field = Ptr::new(this.addr().wrapping_add(0xb0));
     typed_call!(
         crate::ai::FAMILY,
         0x006e_5cc0,
-        crate::ai::movement::ni_pointer_assign(e, field, value)
+        crate::ai::movement::ni_pointer_assign(e, field, value); registers field, value
     )
 }
 
@@ -1142,7 +1151,6 @@ pub fn interface_language_index(e: &mut Engine) -> i32 {
 /// Writes all 28 packed control bindings as `%08X` entries into the `Controls` INI section.
 // Typed from 00a22e10
 pub fn controls_save_bindings(e: &mut Engine, this: u32) {
-    const FORMAT_STRING: u32 = 0x0040_6d00;
     const CONTROLS_SECTION: u32 = 0x0105_e724;
     const CONTROL_NAMES: u32 = 0x011a_7e60;
     const BINDING_FORMAT: u32 = 0x0109_5894;
@@ -1157,7 +1165,11 @@ pub fn controls_save_bindings(e: &mut Engine, this: u32) {
                 0x00a2_4f10,
                 crate::dispatch::components::get_gamepad_bindings(e, Ptr::new(this), index as i32)
             );
-            e.call(FORMAT_STRING, &[text, 0x40, BINDING_FORMAT, binding]);
+            typed_call!(
+                crate::crt::FAMILY, 0x0040_6d00,
+                crate::crt::game_wrappers::sprintf_s(e, &[text, 0x40, BINDING_FORMAT, binding]);
+                words text, 0x40u32, BINDING_FORMAT, binding
+            );
             let name = e.mem.u32(CONTROL_NAMES.wrapping_add(index.wrapping_mul(4)));
             e.call(
                 IMPORT_WRITE_PRIVATE_PROFILE_STRING,
@@ -2292,7 +2304,6 @@ pub fn skin_partition_make_partitions(
     words: u32,
     flags: u32,
 ) -> bool {
-    const PARTITION_BUILD: u32 = 0x00a8_28d0;
     const PARTITION_CONSTRUCTOR: u32 = 0x00a8_1ba0;
     const PARTITION_SIZE: u32 = 0x2c;
 
@@ -2427,12 +2438,14 @@ pub fn skin_partition_make_partitions(
                 let item = e
                     .mem
                     .u32(e.mem.u32(item_list).wrapping_add(index.wrapping_mul(4)));
-                e.call(
-                    PARTITION_BUILD,
-                    &[
-                        partition, gather, item, geometry, lists, first_slot, fifth, second,
-                        skin_word,
-                    ],
+                typed_call!(
+                    crate::nimain::FAMILY, 0x00a8_28d0,
+                    crate::nimain::skin_partition::partition_fill(
+                        e, Ptr::new(partition), Ptr::new(gather), Ptr::new(item),
+                        Ptr::new(geometry), Ptr::new(lists), low_u8(first_slot),
+                        low_u8(fifth), low_u8(second), skin_word
+                    );
+                    words partition, gather, item, geometry, lists, first_slot, fifth, second, skin_word
                 );
                 e.mem.set_u32(gather.wrapping_add(8), 0);
                 if item != 0 {
@@ -3060,9 +3073,8 @@ pub fn quaternion_exp(e: &mut Engine, result: Ptr, q: Ptr) -> Ptr {
         crate::crt::math::ci_sqrt(e, length_squared)
     );
     let angle_bits = x87_store32(x87_spill32(root));
-    let angle = x87_load32(angle_bits);
-    let cos_bits = x87_store32(angle.cos());
-    let sine = x87_spill32(angle.sin());
+    let (sin_bits, cos_bits) = engine_core::x87::x87_fsincos32(angle_bits);
+    let sine = x87_load32(sin_bits);
     let magnitude = x87_spill32(sine.abs());
     let epsilon = x87_load32(e.mem.u32(SINE_EPSILON));
     let scale = if epsilon > magnitude {
@@ -3317,8 +3329,9 @@ pub fn ni_get_current_time_in_sec(e: &mut Engine) -> f32 {
     });
     let elapsed = now.wrapping_sub(e.mem.u64(TIMER_START)) as i64;
     let frequency = e.mem.u64(TIMER_FREQUENCY) as i64;
-    let quotient = x87_div(elapsed as f64, frequency as f64);
-    f32::from_bits(x87_store32(quotient))
+    use engine_core::units::crt::cvt::fild64;
+    let quotient = engine_core::x87::x87_fdiv(fild64(elapsed), fild64(frequency));
+    x87_quiet(f32::from_bits(quotient.store32()))
 }
 
 /// Searches outward in both directions from `m_pkDeallocChunk` to locate the chunk owning
@@ -3515,11 +3528,9 @@ pub fn fixed_allocator_deallocate(e: &mut Engine, this: u32, block: u32) {
 /// heap and scrap-heap initialization.
 // Typed from 00aa3880
 pub fn memory_manager_construct(e: &mut Engine, this: Ptr) -> Ptr {
-    const SCRAP_HEAP_MAP_CONSTRUCT: u32 = 0x00aa_47e0;
     const SCRAP_HEAP_MAP_VTABLE: u32 = 0x010a_25f8;
     const NOT_ENOUGH_MEMORY_TEXT: u32 = 0x010a_2590;
     const MEMORY_ERROR_CAPTION: u32 = 0x010a_2580;
-    const MEMORY_MANAGER_INITIALIZE: u32 = 0x00aa_39c0;
     const SCRAP_HEAP_SET_UP: u32 = 0x00aa_58d0;
 
     let at = this.addr();
@@ -3527,9 +3538,10 @@ pub fn memory_manager_construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u16(at.wrapping_add(2), 0);
     e.mem.set_u16(at.wrapping_add(4), 0);
     e.mem.set_u32(at.wrapping_add(8), 0);
-    e.call(
-        SCRAP_HEAP_MAP_CONSTRUCT,
-        &args![at.wrapping_add(0x114), 0x25u32],
+    typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_47e0,
+        crate::bs_core::heap_lookup::fn_00aa47e0(e, Ptr::new(at.wrapping_add(0x114)), 0x25u32)
     );
     e.mem.set_u32(at.wrapping_add(0x114), SCRAP_HEAP_MAP_VTABLE);
     e.mem.set_u32(at.wrapping_add(0x124), 0);
@@ -3559,7 +3571,11 @@ pub fn memory_manager_construct(e: &mut Engine, this: Ptr) -> Ptr {
             crate::crt::glue::exit(e, 0u32)
         );
     }
-    e.call(MEMORY_MANAGER_INITIALIZE, &args![this]);
+    typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_39c0,
+        crate::bs_core::memorymanager::memory_manager_initialize(e, this.cast())
+    );
     typed_call!(
         crate::save::FAMILY,
         0x0086_6690,
@@ -3570,14 +3586,8 @@ pub fn memory_manager_construct(e: &mut Engine, this: Ptr) -> Ptr {
     this
 }
 
-fn heap_report_message(e: &mut Engine, text: u32, words: &[u32]) {
-    const FORMAT: u32 = 0x0040_6d00;
+fn heap_report_message(e: &mut Engine, text: u32) {
     const MESSAGE_HANDLER: u32 = 0x011f_6388;
-    let mut arguments = Vec::with_capacity(2 + words.len());
-    arguments.push(text);
-    arguments.push(0x100);
-    arguments.extend_from_slice(words);
-    e.call(FORMAT, &arguments);
     let handler = e.mem.u32(MESSAGE_HANDLER);
     e.vcall(handler, 0x14, &args![2u32, text, 0u32, 0u32, 0u32]);
 }
@@ -3597,7 +3607,12 @@ pub fn abstract_heap_report_free_list(e: &mut Engine, _this: u32, size: u32, lis
     let mut total = 0u32;
     e.with_stack(0x100, |e, text| {
         let text = text.addr();
-        heap_report_message(e, text, &[CHECKING_LIST_FORMAT, size]);
+        typed_call!(
+            crate::crt::FAMILY, 0x0040_6d00,
+            crate::crt::game_wrappers::sprintf_s(e, &[text, 0x100, CHECKING_LIST_FORMAT, size]);
+            words text, 0x100u32, CHECKING_LIST_FORMAT, size
+        );
+        heap_report_message(e, text);
         if list != 0 {
             let mut block = e.mem.u32(list);
             while block != 0 {
@@ -3615,11 +3630,12 @@ pub fn abstract_heap_report_free_list(e: &mut Engine, _this: u32, size: u32, lis
             e.call(IMPORT_GLOBAL_MEMORY_STATUS, &[status.addr()]);
             e.mem.u32(status.addr().wrapping_add(0xc))
         });
-        heap_report_message(
-            e,
-            text,
-            &[LIST_TOTALS_FORMAT, count, largest, total, available],
+        typed_call!(
+            crate::crt::FAMILY, 0x0040_6d00,
+            crate::crt::game_wrappers::sprintf_s(e, &[text, 0x100, LIST_TOTALS_FORMAT, count, largest, total, available]);
+            words text, 0x100u32, LIST_TOTALS_FORMAT, count, largest, total, available
         );
+        heap_report_message(e, text);
     });
 }
 
@@ -3714,8 +3730,8 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0086_4280, large_array_set_size(Ptr, u32)),
         (0x008e_ea60, vcall_slot_218 as AbiFn),
         entry!(0x0097_e4b0, combat_controller_update(Ptr)),
-        entry!(0x009a_0260, combat_state_check_movement_point(Ptr, Ptr, u32, u8, u8) -> bool),
-        entry!(0x009d_9ec0, assign_pointer_b0(Ptr, Ptr) -> u32),
+        entry!(0x009a_0260, combat_state_check_movement_point(Ptr, Ptr, u32, u8, u8) -> Ret),
+        entry!(0x009d_9ec0, assign_pointer_b0(Ptr, Ptr) -> Ret),
         entry!(0x00a1_1e10, pointer_list_remove_pos(Ptr<NiTPointerList>, Ptr) -> u32),
         entry!(0x00a1_1fa0, pointer_list_remove_tail(Ptr<NiTPointerList>) -> u32),
         entry!(0x00a2_2660, controls_construct(u32, u32) -> u32),
