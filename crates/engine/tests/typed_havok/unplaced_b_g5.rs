@@ -109,6 +109,15 @@ fn install_memory_router(e: &mut Engine) -> (u32, u32) {
         ret(p)
     });
     e.register(0x00ff_600c, |_, _| ret(0)); // allocator bufFree (+0x10)
+                                            // Owned arrays grow through bufRealloc, preserving their old elements.
+    e.register(0x00ff_6010, |e, a| {
+        let bytes = e.mem.u32(a[3]);
+        let mut old = vec![0; a[2].min(bytes) as usize];
+        e.mem.read(a[1], &mut old);
+        let block = e.mem.alloc(bytes);
+        e.mem.write(block, &old);
+        ret(block)
+    });
     let heap = make_obj_vt(e, &[(4, 0x00ff_6000), (8, 0x00ff_6004)]);
     let alloc = make_obj_vt(
         e,
@@ -117,6 +126,7 @@ fn install_memory_router(e: &mut Engine) -> (u32, u32) {
             (8, 0x00ff_6004),
             (0xc, 0x00ff_6008),
             (0x10, 0x00ff_600c),
+            (0x14, 0x00ff_6010),
         ],
     );
     let stack = e.mem.alloc(0x1000);
