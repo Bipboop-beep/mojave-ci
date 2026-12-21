@@ -853,8 +853,10 @@ fn unplaced_b_g5_environment_functions() {
                 return vec![0];
             }
             let arr = e.mem.alloc(12);
-            e.mem.set_u32(arr, put_cstr(e, b"A=1"));
-            e.mem.set_u32(arr + 4, put_cstr(e, b"B=2"));
+            let text = put_cstr(e, b"A=1");
+            e.mem.set_u32(arr, text);
+            let text = put_cstr(e, b"B=2");
+            e.mem.set_u32(arr + 4, text);
             e.mem.set_u32(arr + 8, 0);
             vec![arr]
         })
@@ -965,27 +967,33 @@ fn unplaced_b_g5_environment_functions() {
             match mode {
                 0 => vec![0, 0], // null option
                 1 => {
-                    e.mem.set_u32(opt, put_cstr(e, b"NOEQUALS"));
+                    let text = put_cstr(e, b"NOEQUALS");
+                    e.mem.set_u32(opt, text);
                     vec![opt, 0]
                 }
                 2 => {
-                    e.mem.set_u32(opt, put_cstr(e, b"FOO=new"));
+                    let text = put_cstr(e, b"FOO=new");
+                    e.mem.set_u32(opt, text);
                     vec![opt, 1] // replace existing + SetEnvironmentVariableA ok
                 }
                 3 => {
-                    e.mem.set_u32(opt, put_cstr(e, b"FOO="));
+                    let text = put_cstr(e, b"FOO=");
+                    e.mem.set_u32(opt, text);
                     vec![opt, 1] // remove existing + shrink
                 }
                 4 => {
-                    e.mem.set_u32(opt, put_cstr(e, b"NEW=val"));
+                    let text = put_cstr(e, b"NEW=val");
+                    e.mem.set_u32(opt, text);
                     vec![opt, 1] // add new + grow
                 }
                 5 => {
-                    e.mem.set_u32(opt, put_cstr(e, b"NEW=val"));
+                    let text = put_cstr(e, b"NEW=val");
+                    e.mem.set_u32(opt, text);
                     vec![opt, 1] // SetEnvironmentVariableA fails -> EILSEQ
                 }
                 _ => {
-                    e.mem.set_u32(opt, put_cstr(e, b"FIRST=1"));
+                    let text = put_cstr(e, b"FIRST=1");
+                    e.mem.set_u32(opt, text);
                     vec![opt, 0] // empty environ allocates initial arrays
                 }
             }
