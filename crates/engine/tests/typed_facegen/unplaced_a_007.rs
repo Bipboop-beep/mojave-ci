@@ -26,7 +26,6 @@ const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 /// returns `MAX_SIZE` without calling `0064e2d0`, and `0064dee0` (`destroy`) skips the empty
 /// 16-byte destructor chain (`0064e3f0` -> `0065e750`, `0064e600` -> `0065e9a0`).
 const IN_PLACE_CALLEES: &[u32] = &[
-    0x0068_15c0, // identity on the string allocator
     0x0044_a880, // setting string length and terminator
     0x0064_e2d0,
     0x0064_e3f0,
@@ -67,6 +66,20 @@ impl UnplacedA007 for Diff {
     fn buy_case(self, max_size: u32) -> Diff {
         let counts = [0, 1, 3, max_size, max_size + 1, u32::MAX];
         self.batch()
+            // The length error builds a debug string. Its empty constructors, length,
+            // pointer and capacity accessors run in place only on this path.
+            .ignore_calls(&[
+                0x0068_15c0,
+                0x0065_de30,
+                0x0044_a7b0,
+                0x0044_a7d0,
+                0x0082_5c00,
+                0x0065_f7f0,
+                0x0044_a8c0,
+                0x0044_a970,
+                0x0044_a9d0,
+                0x0044_ab90,
+            ])
             .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
             .setup(move |e, case: &Case| {
                 world(e);
