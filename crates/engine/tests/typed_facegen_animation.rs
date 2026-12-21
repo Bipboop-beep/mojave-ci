@@ -1397,6 +1397,7 @@ fn animation_copy() {
         .family(&engine_typed::nimain::NIMAIN)
         .family(&engine_typed::animation::ANIMATION)
         .family(&engine_typed::ai::AI)
+        .family(&engine_typed::forms::FORMS)
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag, Input::Of(&[0, 1, 0xff])])
         .setup(|e, case: &Case| {
             stand_ins(e);

@@ -702,6 +702,8 @@ fn manager_lock_paths_of_the_model_map() {
     ))
     .face_gen()
     .family(&leaf::LEAVES)
+    // The EGM and EGT size walks read the two vector counts in place.
+    .ignore_calls(&[0x0065_7c00, 0x0065_cea0])
     .inputs(&[Input::Of(&[1, 0]), Input::Flag])
     .setup(|e, case: &Case| {
         world(e);

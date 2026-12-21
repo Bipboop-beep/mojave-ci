@@ -114,6 +114,7 @@ fn facegen_coords_sum() {
     .family(&engine_typed::scripts::SCRIPTS)
     .goes_by_address(&[0x0043_b1d0, 0x0044_dee0, 0x0060_b980, 0x00a5_ff10])
     .goes_by_address(&[0x0060_b340, 0x0060_b3f0, 0x0060_b980])
+    .goes_by_address(&[0x0060_b370, 0x0062_9ab0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4]),
         // The second block's length against the first's: the same, 3 or 20 longer, one shorter.
