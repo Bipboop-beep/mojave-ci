@@ -81,8 +81,8 @@ pub fn fn_00ec30e8(e: &mut Engine) {
     unreachable!("_CxxThrowException does not return (00ec7894)")
 }
 
-const STANDARD_STREAMS_0126FAFC: u32 = 0x0126_fafc;
-const INDEX_COUNTS_0126FB24: u32 = 0x0126_fb24;
+const STANDARD_STREAMS: u32 = 0x0126_fafc;
+const INDEX_COUNTS: u32 = 0x0126_fb24;
 
 // Typed from 00ec31b3
 /// Registers `ios` in the standard-stream table (`0126fafc`) under `_Lockit(2)` and increments its slot refcount.
@@ -97,11 +97,9 @@ pub fn ios_base_addstd(e: &mut Engine, ios: Ptr) {
         e.mem.set_u32(ios_addr + 4, 1);
         loop {
             let index = e.mem.u32(ios_addr + 4);
-            let slot = e.mem.u32(
-                index
-                    .wrapping_mul(4)
-                    .wrapping_add(STANDARD_STREAMS_0126FAFC),
-            );
+            let slot = e
+                .mem
+                .u32(index.wrapping_mul(4).wrapping_add(STANDARD_STREAMS));
             if slot == 0 || slot == ios_addr {
                 break;
             }
@@ -112,13 +110,11 @@ pub fn ios_base_addstd(e: &mut Engine, ios: Ptr) {
         }
         let index = e.mem.u32(ios_addr + 4);
         e.mem.set_u32(
-            index
-                .wrapping_mul(4)
-                .wrapping_add(STANDARD_STREAMS_0126FAFC),
+            index.wrapping_mul(4).wrapping_add(STANDARD_STREAMS),
             ios_addr,
         );
         let index = e.mem.u32(ios_addr + 4);
-        let at = index.wrapping_add(INDEX_COUNTS_0126FB24);
+        let at = index.wrapping_add(INDEX_COUNTS);
         let count = e.mem.u8(at);
         e.mem.set_u8(at, count.wrapping_add(1));
         typed_call!(FAMILY, 0x00ec_330b, super::methods::destruct_12(e, lock));
@@ -131,13 +127,11 @@ pub fn ios_base_dtor(e: &mut Engine, ios: Ptr) {
     let base = ios.addr();
     if e.mem.u32(base + 4) != 0 {
         let index = e.mem.u32(base + 4);
-        let count = e.mem.u8(index.wrapping_add(INDEX_COUNTS_0126FB24));
-        e.mem.set_u8(
-            index.wrapping_add(INDEX_COUNTS_0126FB24),
-            count.wrapping_sub(1),
-        );
+        let count = e.mem.u8(index.wrapping_add(INDEX_COUNTS));
+        e.mem
+            .set_u8(index.wrapping_add(INDEX_COUNTS), count.wrapping_sub(1));
         let index = e.mem.u32(base + 4);
-        if e.mem.i8(index.wrapping_add(INDEX_COUNTS_0126FB24)) > 0 {
+        if e.mem.i8(index.wrapping_add(INDEX_COUNTS)) > 0 {
             return;
         }
     }
@@ -159,14 +153,14 @@ pub fn ios_base_dtor(e: &mut Engine, ios: Ptr) {
 
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-const COUNTER_011C15E4: u32 = 0x011c_15e4;
+const MUTEX_INIT_COUNT: u32 = 0x011c_15e4;
 const MUTEX_OBJECTS_START: u32 = 0x0126_fb30;
 const MUTEX_OBJECTS_END: u32 = 0x0126_fb90;
 
 // Typed from 00ec3289
 /// Initializes the four CRT lock critical sections at `0126fb30` when `InterlockedIncrement(&011c15e4)` reaches 0.
 pub fn fn_00ec3289(e: &mut Engine, this: Ptr) -> Ptr {
-    if e.call(INTERLOCKED_INCREMENT, &args![COUNTER_011C15E4])
+    if e.call(INTERLOCKED_INCREMENT, &args![MUTEX_INIT_COUNT])
         .u32()
         == 0
     {
@@ -186,7 +180,7 @@ pub fn fn_00ec3289(e: &mut Engine, this: Ptr) -> Ptr {
 /// Destroys the four CRT lock critical sections at `0126fb30` when `InterlockedDecrement(&011c15e4)` drops below 0.
 pub fn fn_00ec32ba(e: &mut Engine) {
     let count = e
-        .call(INTERLOCKED_DECREMENT, &args![COUNTER_011C15E4])
+        .call(INTERLOCKED_DECREMENT, &args![MUTEX_INIT_COUNT])
         .i32();
     if count >= 0 {
         return;
@@ -205,10 +199,10 @@ pub fn fn_00ec32ba(e: &mut Engine) {
     }
 }
 
-const VALID_MODES_010F1E48: u32 = 0x010f_1e48;
-const VALID_MODES_010F1E4C: u32 = 0x010f_1e4c;
-const MODE_TEXTS_011C15EC: u32 = 0x011c_15ec;
-const READ_MODE_TEXT_010F1E44: u32 = 0x010f_1e44;
+const MODE_TABLE: u32 = 0x010f_1e48;
+const NEXT_MODE_SLOT: u32 = 0x010f_1e4c;
+const MODE_TEXTS: u32 = 0x011c_15ec;
+const READ_MODE_TEXT: u32 = 0x010f_1e44;
 const FCLOSE: u32 = 0x00ec_9907;
 const FREE: u32 = 0x00ec_d291;
 
@@ -228,28 +222,28 @@ pub fn fiopen_wide(e: &mut Engine, name: Ptr, mode: u32, protection: u32) -> u32
     let mut index = 0u32;
     let mut candidate = 1u32;
     while candidate != wanted {
-        candidate = e.mem.u32(VALID_MODES_010F1E4C + 4 * index);
+        candidate = e.mem.u32(NEXT_MODE_SLOT + 4 * index);
         index += 1;
         if candidate == 0 {
             break;
         }
     }
     let slot = index << 2;
-    if e.mem.u32(VALID_MODES_010F1E48 + slot) == 0 {
+    if e.mem.u32(MODE_TABLE + slot) == 0 {
         return 0;
     }
     if no_replace != 0 && mode & 1 != 0 {
         let existing = typed_call!(
             crate::crt::FAMILY,
             0x00ec_ef9e,
-            crate::crt::sbh::tmpfile_helper(e, name.addr(), READ_MODE_TEXT_010F1E44, protection)
+            crate::crt::sbh::tmpfile_helper(e, name.addr(), READ_MODE_TEXT, protection)
         );
         if existing != 0 {
             e.call(FCLOSE, &args![existing]);
             return 0;
         }
     }
-    let text = e.mem.u32(MODE_TEXTS_011C15EC + slot);
+    let text = e.mem.u32(MODE_TEXTS + slot);
     let file = typed_call!(
         crate::crt::FAMILY,
         0x00ec_ef9e,
@@ -308,15 +302,15 @@ pub fn locimp_dtor(e: &mut Engine, locimp: Ptr) {
 // unplaced-b-019 (9 functions: 00ec36a6..00ec3f12)
 // ---------------------------------------------------------------------------
 
-const GLOBAL_LOCALE_0126FB98: u32 = 0x0126_fb98;
-const CLASSIC_LOCALE_0126FB9C: u32 = 0x0126_fb9c;
-const CLASSIC_LOCALE_0126FBB4: u32 = 0x0126_fbb4;
-const CLASSIC_LOCALE_NAME_01063D10: u32 = 0x0106_3d10;
+const GLOBAL_LOCALE: u32 = 0x0126_fb98;
+const CLASSIC_LOCALE_IMPL: u32 = 0x0126_fb9c;
+const CLASSIC_LOCALE_OBJECT: u32 = 0x0126_fbb4;
+const CLASSIC_LOCALE_NAME: u32 = 0x0106_3d10;
 
 // Typed from 00ec36a6
 /// Lazily constructs and installs the global classic `std::locale::_Locimp` under `_Lockit(0)`.
 pub fn locale_init(e: &mut Engine) -> Ptr {
-    let current = e.mem.u32(GLOBAL_LOCALE_0126FB98);
+    let current = e.mem.u32(GLOBAL_LOCALE);
     if current != 0 {
         return Ptr::new(current);
     }
@@ -326,7 +320,7 @@ pub fn locale_init(e: &mut Engine) -> Ptr {
             0x00ec_32e3,
             super::methods::lockit_ctor(e, lock, 0i32)
         );
-        let mut locimp = e.mem.u32(GLOBAL_LOCALE_0126FB98);
+        let mut locimp = e.mem.u32(GLOBAL_LOCALE);
         if locimp == 0 {
             let block = typed_call!(
                 crate::crt::FAMILY,
@@ -356,17 +350,17 @@ pub fn locale_init(e: &mut Engine) -> Ptr {
                 crate::forms::debug_string::assign_text(
                     e,
                     locimp.wrapping_add(0x18),
-                    CLASSIC_LOCALE_NAME_01063D10,
+                    CLASSIC_LOCALE_NAME,
                 )
             );
-            e.mem.set_u32(CLASSIC_LOCALE_0126FB9C, locimp);
+            e.mem.set_u32(CLASSIC_LOCALE_IMPL, locimp);
             typed_call!(
                 crate::facegen::FAMILY,
                 0x00ac_e790,
                 crate::facegen::streambuf::facet_incref(e, Ptr::new(locimp))
             );
-            let classic = e.mem.u32(CLASSIC_LOCALE_0126FB9C);
-            e.mem.set_u32(CLASSIC_LOCALE_0126FBB4, classic);
+            let classic = e.mem.u32(CLASSIC_LOCALE_IMPL);
+            e.mem.set_u32(CLASSIC_LOCALE_OBJECT, classic);
         }
         typed_call!(FAMILY, 0x00ec_330b, super::methods::destruct_12(e, lock));
         Ptr::new(locimp)
@@ -488,56 +482,55 @@ pub fn toupper_ctype(e: &mut Engine, c: i32, ctype: Ptr) -> i32 {
     map_locale_case(e, c, ctype, 2, 0x200, true, 0x61, -0x20)
 }
 
-const STREAM_0126FC10: u32 = 0x0126_fc10;
-const SOURCE_0126FC50: u32 = 0x0126_fc50;
-const STREAM_POINTER_0126FC54: u32 = 0x0126_fc54;
-const FIELD_BASE_0126FC3C: u32 = 0x0126_fc3c;
+const STATIC_STREAM: u32 = 0x0126_fc10;
+const STREAM_TIE_SOURCE: u32 = 0x0126_fc50;
+const STREAM_POINTER: u32 = 0x0126_fc54;
+const STREAM_TIE_BASE: u32 = 0x0126_fc3c;
 
 // Typed from 00ec3a1b
 /// Links the static stream object at `0126fc10` via its virtual-base table offset and marks bit 1 of its state flags.
 pub fn fn_00ec3a1b(e: &mut Engine, this: u32) -> u32 {
-    let value = e.mem.u32(SOURCE_0126FC50);
-    let vbtable = e.mem.u32(STREAM_0126FC10);
-    e.mem.set_u32(STREAM_POINTER_0126FC54, STREAM_0126FC10);
+    let value = e.mem.u32(STREAM_TIE_SOURCE);
+    let vbtable = e.mem.u32(STATIC_STREAM);
+    e.mem.set_u32(STREAM_POINTER, STATIC_STREAM);
     let offset = e.mem.u32(vbtable + 4);
-    e.mem
-        .set_u32(offset.wrapping_add(FIELD_BASE_0126FC3C), value);
-    let vbtable = e.mem.u32(STREAM_0126FC10);
+    e.mem.set_u32(offset.wrapping_add(STREAM_TIE_BASE), value);
+    let vbtable = e.mem.u32(STATIC_STREAM);
     let offset = e.mem.u32(vbtable + 4);
-    let state = offset.wrapping_add(STREAM_0126FC10).wrapping_add(0x10);
+    let state = offset.wrapping_add(STATIC_STREAM).wrapping_add(0x10);
     let flags = e.mem.u32(state);
     e.mem.set_u32(state, flags | 2);
     this
 }
 
-const ATEXIT_FREE_011C165C: u32 = 0x011c_165c;
-const ATEXIT_TABLE_0126FC6C: u32 = 0x0126_fc6c;
+const ATEXIT_FREE: u32 = 0x011c_165c;
+const ATEXIT_TABLE: u32 = 0x0126_fc6c;
 
 // Typed from 00ec3b4f
 /// Drains and invokes remaining registered `std::_Atexit` callbacks from index `[011c165c]` up to 10.
 pub fn fn_00ec3b4f(e: &mut Engine) {
-    let mut index = e.mem.u32(ATEXIT_FREE_011C165C);
+    let mut index = e.mem.u32(ATEXIT_FREE);
     while index < 10 {
-        let slot = ATEXIT_TABLE_0126FC6C + index * 4;
+        let slot = ATEXIT_TABLE + index * 4;
         let function = e.mem.u32(slot);
         index += 1;
-        e.mem.set_u32(ATEXIT_FREE_011C165C, index);
+        e.mem.set_u32(ATEXIT_FREE, index);
         if function != 0 {
             let target = e.mem.u32(slot);
             e.call(target, &args![]);
-            index = e.mem.u32(ATEXIT_FREE_011C165C);
+            index = e.mem.u32(ATEXIT_FREE);
         }
     }
 }
 
 const INTERLOCKED_EXCHANGE: u32 = 0x00fd_f0e4;
-const LISTS_0126FC98: u32 = 0x0126_fc98;
-const LISTS_END_0126FD90: u32 = 0x0126_fd90;
+const LOCALE_LIST_HEADS: u32 = 0x0126_fc98;
+const LOCALE_LISTS_END: u32 = 0x0126_fd90;
 
 // Typed from 00ec3b5a
 /// Atomically takes and frees every linked locale list between `0126fc98` and `0126fd90`.
 pub fn fn_00ec3b5a(e: &mut Engine) {
-    let mut head = LISTS_0126FC98;
+    let mut head = LOCALE_LIST_HEADS;
     loop {
         let mut node = e.call(INTERLOCKED_EXCHANGE, &args![head, 0u32]).u32();
         while node != 0 {
@@ -552,7 +545,7 @@ pub fn fn_00ec3b5a(e: &mut Engine) {
             node = next;
         }
         head += 4;
-        if (head as i32) >= LISTS_END_0126FD90 as i32 {
+        if (head as i32) >= LOCALE_LISTS_END as i32 {
             return;
         }
     }

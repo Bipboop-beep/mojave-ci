@@ -769,7 +769,7 @@ pub fn fn_00af3fd0(e: &mut Engine, text: Ptr) -> bool {
 
 const PARENT_PREFIX: u32 = 0x010a_46c4;
 const BACKSLASH: u32 = 0x010a_46c8;
-const EMPTY_010A46BE: u32 = 0x010a_46be;
+const EMPTY_PATH: u32 = 0x010a_46be;
 const PATH_SIZE: u32 = 0x104;
 
 // Typed from 00afe830
@@ -824,7 +824,7 @@ pub fn fn_00afe830(e: &mut Engine, path: u32, relative: u32, out: u32) {
                 e.mem.set_u8(cut, 0);
                 relative = relative.wrapping_add(3);
             } else {
-                text = EMPTY_010A46BE;
+                text = EMPTY_PATH;
                 e.mem.set_u32(holder, text);
             }
         }
@@ -1569,20 +1569,20 @@ pub fn fn_00b631d0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(object + 0x8c, 0);
 }
 
-const GEOMETRY_ARGUMENT_011F4748: u32 = 0x011f_4748;
-const CURRENT_PASS_011F91E0: u32 = 0x011f_91e0;
-const CURRENT_PASS_ENUM_011F91E4: u32 = 0x011f_91e4;
-const FLAG_011F94A6: u32 = 0x011f_94a6;
-const FLAG_011F91A7: u32 = 0x011f_91a7;
-const COPY_SOURCE_011A9BD0: u32 = 0x011a_9bd0;
-const COPY_TARGET_011FA0D0: u32 = 0x011f_a0d0;
+const GEOMETRY_ARGUMENT: u32 = 0x011f_4748;
+const CURRENT_PASS: u32 = 0x011f_91e0;
+const CURRENT_PASS_ENUM: u32 = 0x011f_91e4;
+const APPLY_FOG_AMBIENT: u32 = 0x011f_94a6;
+const COPY_PASS_VECTOR: u32 = 0x011f_91a7;
+const PASS_VECTOR_SOURCE: u32 = 0x011a_9bd0;
+const PASS_VECTOR_TARGET: u32 = 0x011f_a0d0;
 
 // Typed from 00b63320
 /// Applies lighting and fog state for a render pass and invokes the pass geometry's draw slot `+0xdc`.
 pub fn fn_00b63320(e: &mut Engine, pass: u32, pass_enum: u32) -> u32 {
-    let argument = e.global::<u32>(GEOMETRY_ARGUMENT_011F4748);
-    e.set_global(CURRENT_PASS_ENUM_011F91E4, pass_enum);
-    e.set_global(CURRENT_PASS_011F91E0, pass);
+    let argument = e.global::<u32>(GEOMETRY_ARGUMENT);
+    e.set_global(CURRENT_PASS_ENUM, pass_enum);
+    e.set_global(CURRENT_PASS, pass);
     let geometry = e.mem.u32(pass);
     let property = typed_call!(
         crate::cell_refs::FAMILY,
@@ -1591,7 +1591,7 @@ pub fn fn_00b63320(e: &mut Engine, pass: u32, pass_enum: u32) -> u32 {
     );
     if property != 0 && e.mem.u32(property + 0x1c).wrapping_sub(1) <= 0xb {
         let value = x87_quiet_bits(e.mem.u32(property + 0x6c));
-        if e.global::<u8>(FLAG_011F94A6) != 0 {
+        if e.global::<u8>(APPLY_FOG_AMBIENT) != 0 {
             typed_call!(
                 crate::draw::FAMILY,
                 0x00bb_b840,
@@ -1632,10 +1632,10 @@ pub fn fn_00b63320(e: &mut Engine, pass: u32, pass_enum: u32) -> u32 {
                 }
             }
         }
-        if e.global::<u8>(FLAG_011F91A7) != 0 {
+        if e.global::<u8>(COPY_PASS_VECTOR) != 0 {
             for word in 0..4 {
-                let v = e.global::<u32>(COPY_SOURCE_011A9BD0 + 4 * word);
-                e.set_global(COPY_TARGET_011FA0D0 + 4 * word, v);
+                let v = e.global::<u32>(PASS_VECTOR_SOURCE + 4 * word);
+                e.set_global(PASS_VECTOR_TARGET + 4 * word, v);
             }
         }
     }
@@ -1643,17 +1643,17 @@ pub fn fn_00b63320(e: &mut Engine, pass: u32, pass_enum: u32) -> u32 {
     e.vcall(geometry, 0xdc, &args![argument]).u32()
 }
 
-const RENDERER_011F9508: u32 = 0x011f_9508;
+const RENDERER: u32 = 0x011f_9508;
 const SHADERS_TABLE: u32 = 0x011f_dff8;
 const SHADER_SLOT_COUNT: u32 = 0x2f7;
-const PASS_POINTER_011FDD88: u32 = 0x011f_dd88;
-const SHADER_MODEL_011F91C0: u32 = 0x011f_91c0;
+const PASS_POINTER: u32 = 0x011f_dd88;
+const SHADER_MODEL: u32 = 0x011f_91c0;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-const SHADER_VTABLE_010AF2F8: u32 = 0x010a_f2f8;
-const FLAG_011F941C: u32 = 0x011f_941c;
-const MODE_011F91B8: u32 = 0x011f_91b8;
-const SKIPPED_STAGE_011F9534: u32 = 0x011f_9534;
+const SHADER_VTABLE: u32 = 0x010a_f2f8;
+const DISABLE_COLOR_WRITES: u32 = 0x011f_941c;
+const RENDER_MODE: u32 = 0x011f_91b8;
+const SKIPPED_STAGE: u32 = 0x011f_9534;
 
 const SIX_DECL_ENTRIES: [[u32; 5]; 6] = [
     [0, 0, 0, 2, 0],
@@ -1730,7 +1730,7 @@ fn release_all_shader_tables(e: &mut Engine) {
 /// Destroys the shadow-light shader, clears global shader tables, releases member pointers, and runs the base destructor.
 pub fn fn_00b79de0(e: &mut Engine, this: Ptr) {
     let t = this.addr();
-    e.mem.set_u32(t, SHADER_VTABLE_010AF2F8);
+    e.mem.set_u32(t, SHADER_VTABLE);
     release_all_shader_tables(e);
     for at in [0x28u32, 0x6c, 0x70, 0x74, 0x78, 0x80, 0x7c, 0x88, 0x84] {
         let object = e.mem.u32(t + at);
@@ -1770,7 +1770,7 @@ pub fn fn_00b7a170(e: &mut Engine, this: Ptr) -> bool {
 pub fn fn_00b7a380(e: &mut Engine) -> Ptr {
     let mut made = [0u32; 4];
     for (slot, count) in made.iter_mut().zip([6u32, 8, 3, 8]) {
-        let renderer = e.global::<u32>(RENDERER_011F9508);
+        let renderer = e.global::<u32>(RENDERER);
         *slot = typed_call!(
             crate::shader::FAMILY,
             0x00e7_6700,
@@ -1870,7 +1870,7 @@ pub fn fn_00b7a730(e: &mut Engine, this: Ptr) -> bool {
             crate::shader::decal_passes::new_pass(e, Ptr::new(slot))
         );
         let object = e.mem.u32(slot);
-        let pointer = e.global::<u32>(PASS_POINTER_011FDD88);
+        let pointer = e.global::<u32>(PASS_POINTER);
         let old = e.mem.u32(object + 0x5c);
         if old != pointer {
             release_ni_object(e, old);
@@ -1891,7 +1891,7 @@ pub fn fn_00b7a730(e: &mut Engine, this: Ptr) -> bool {
     typed_call!(crate::shader::FAMILY, 0x00be_8fb0, crate::shader::static_pass::setup_be8fb0(e); words this);
     typed_call!(crate::shader::FAMILY, 0x00be_9920, crate::shader::static_pass::setup_be9920(e); words this);
     typed_call!(crate::shader::FAMILY, 0x00be_ac70, crate::shader::static_pass::setup_beac70(e); words this);
-    if (e.global::<u32>(SHADER_MODEL_011F91C0) as i32) < 2 {
+    if (e.global::<u32>(SHADER_MODEL) as i32) < 2 {
         typed_call!(crate::shader::FAMILY, 0x00be_a040, crate::shader::static_pass::setup_bea040(e); words this);
     } else {
         typed_call!(crate::shader::FAMILY, 0x00bf_66c0, crate::shader::static_pass::setup_bf66c0(e); words this);
@@ -1975,7 +1975,7 @@ pub fn fn_00b7a870(e: &mut Engine, pass: u32) {
         }
     }
     if pass.wrapping_sub(0x24e) > 3 {
-        let model = e.global::<u32>(SHADER_MODEL_011F91C0) as i32;
+        let model = e.global::<u32>(SHADER_MODEL) as i32;
         if model >= 2 {
             typed_call!(
                 crate::shader::FAMILY,
@@ -1994,7 +1994,7 @@ pub fn fn_00b7a870(e: &mut Engine, pass: u32) {
         return;
     }
     set_pass_render_state(e, pass, 0x1c, 0);
-    if e.mem.u8(FLAG_011F941C) & 1 != 0 {
+    if e.mem.u8(DISABLE_COLOR_WRITES) & 1 != 0 {
         set_pass_render_state(e, pass, 0xa8, 0);
     } else {
         let value = if (0x1e2..=0x1e6).contains(&pass)
@@ -2026,7 +2026,7 @@ pub fn fn_00b7a870(e: &mut Engine, pass: u32) {
             )
         );
     }
-    if e.global::<u32>(MODE_011F91B8) == 6 {
+    if e.global::<u32>(RENDER_MODE) == 6 {
         for (state, value) in [(0x34u32, 1u32), (0x38, 8), (0x37, 7), (0x35, 1), (0x36, 1)] {
             set_pass_render_state(e, pass, state, value);
         }
@@ -2049,7 +2049,7 @@ pub fn fn_00b7a870(e: &mut Engine, pass: u32) {
         let entry = e.mem.u32(e.mem.u32(shader + 0x24) + 4 * stage);
         if entry != 0 {
             let object = e.mem.u32(entry + 8);
-            if object != 0 && object != e.global::<u32>(SKIPPED_STAGE_011F9534) && stage != 7 {
+            if object != 0 && object != e.global::<u32>(SKIPPED_STAGE) && stage != 7 {
                 typed_call!(
                     crate::shader::FAMILY,
                     0x00e7_de90,
@@ -2065,7 +2065,7 @@ pub fn fn_00b7a870(e: &mut Engine, pass: u32) {
 const FOG_PROPS: u32 = 0x010b_abec;
 const WORLD_VIEW_PROJ_TRANSPOSE: u32 = 0x010a_1e50;
 const FVARS0: u32 = 0x010b_b0ac;
-const ENTRY_DATA_01011584: u32 = 0x0101_1584;
+const DEFAULT_ENTRY_DATA: u32 = 0x0101_1584;
 
 fn make_constant_map(e: &mut Engine, this: u32, holder: u32, kind: u32) {
     let block = typed_call!(
@@ -2117,7 +2117,7 @@ pub fn fn_00bc5a80(e: &mut Engine, this: Ptr) {
                 0u32,
                 0u32,
                 1u32,
-                ENTRY_DATA_01011584,
+                DEFAULT_ENTRY_DATA,
                 0x10u32,
                 4u32,
                 shader + 0x98,
@@ -2135,7 +2135,7 @@ pub fn fn_00bc5a80(e: &mut Engine, this: Ptr) {
                 WORLD_VIEW_PROJ_TRANSPOSE,
                 0x2000_0009u32,
                 0u32,
-                ENTRY_DATA_01011584,
+                DEFAULT_ENTRY_DATA,
                 0u32,
                 0u32,
                 0u32,
@@ -2152,7 +2152,7 @@ pub fn fn_00bc5a80(e: &mut Engine, this: Ptr) {
                 0u32,
                 4u32,
                 1u32,
-                ENTRY_DATA_01011584,
+                DEFAULT_ENTRY_DATA,
                 0x10u32,
                 4u32,
                 shader + 0x88,

@@ -735,19 +735,17 @@ fn wildcards_and_system_files() {
         .assert_same();
     assert!(open_calls.get() > 0);
 
-    for (addr, entry_fn, api) in [
+    for (case_diff, api) in [
         (
-            0x00af_ecd0,
-            entry!(0x00af_ecd0, g4a::fn_00afecd0(Ptr, u32, u32, u32, Ptr) -> u32),
+            Diff::new(entry!(0x00af_ecd0, g4a::fn_00afecd0(Ptr, u32, u32, u32, Ptr) -> u32)),
             0x00fd_f080u32,
         ),
         (
-            0x00af_ede0,
-            entry!(0x00af_ede0, g4a::fn_00afede0(Ptr, u32, u32, u32, Ptr) -> u32),
+            Diff::new(entry!(0x00af_ede0, g4a::fn_00afede0(Ptr, u32, u32, u32, Ptr) -> u32)),
             0x00fd_f0dc,
         ),
     ] {
-        Diff::new(entry_fn)
+        case_diff
             .g4a()
             .local_at(api, 3, 4)
             .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
@@ -771,7 +769,6 @@ fn wildcards_and_system_files() {
                 e.register_double(0x00fd_f094, move |_, _| ret(err));
                 let buf = e.mem.alloc(0x20);
                 let out = alloc_sentinel(e, 8);
-                let _ = addr;
                 vec![file, buf, 0x14, 0, out]
             })
             .run()

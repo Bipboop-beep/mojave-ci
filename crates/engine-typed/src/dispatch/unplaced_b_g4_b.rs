@@ -444,7 +444,7 @@ pub fn fn_00c655d0(e: &mut Engine) {
 // ---------------------------------------------------------------------------
 
 const RAGDOLL_CONTROLLER_VTABLE: u32 = 0x010c_4ddc;
-const MEMBER_VTABLE_01071AEC: u32 = 0x0107_1aec;
+const MEMBER_VTABLE: u32 = 0x0107_1aec;
 const BONE_TRANSFORM_ARRAY_VTABLE: u32 = 0x010c_4db8;
 const BONE_TRANSFORM_ARRAY_DEALLOCATE_CELL: u32 = 0x010c_4dc0;
 const RECORD_FLOAT: u32 = 0x010c_4df8;
@@ -467,7 +467,7 @@ pub fn fn_00c7f060(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr, word: u32
     set_u32(e, 0x94, 0);
     set_u32(e, 0x98, 0);
     set_u32(e, 0x9c, 0x8000_0000);
-    set_u32(e, 0xa0, MEMBER_VTABLE_01071AEC);
+    set_u32(e, 0xa0, MEMBER_VTABLE);
     set_u32(e, 0xa4, 0);
     set_u32(e, 0xa8, 0);
     set_u32(e, 0xac, 0);
@@ -897,8 +897,8 @@ pub fn fn_00ca96a0(e: &mut Engine, this: Ptr, input: Ptr, output: Ptr) {
     store_xmm(e, output_addr, result);
 }
 
-const ABS_MASK_01017D10: u32 = 0x0101_7d10;
-const TOLERANCE_01017D00: u32 = 0x0101_7d00;
+const ABS_MASK: u32 = 0x0101_7d10;
+const VECTOR_TOLERANCE: u32 = 0x0101_7d00;
 
 // Typed from 00cbb150
 /// Activates the entity at `+0x18` when `vector` differs from `+0x30` beyond tolerance in xyz, then stores `vector`.
@@ -909,9 +909,9 @@ pub fn fn_00cbb150(e: &mut Engine, this: Ptr, vector: Ptr) {
     let stored = load_xmm(e, base + 0x30);
     let difference = sse::subps(new, stored);
     let absolute: Xmm = std::array::from_fn(|i| {
-        f32::from_bits(difference[i].to_bits() & e.mem.u32(ABS_MASK_01017D10 + (i as u32) * 4))
+        f32::from_bits(difference[i].to_bits() & e.mem.u32(ABS_MASK + (i as u32) * 4))
     });
-    let tolerance = e.global::<f32>(TOLERANCE_01017D00);
+    let tolerance = e.global::<f32>(VECTOR_TOLERANCE);
     let within = sse::cmpps(absolute, [tolerance; 4], 2);
     let mask = (0..4).fold(0u32, |mask, i| mask | ((within[i].to_bits() >> 31) << i));
     if mask & 7 != 7 {
@@ -1169,9 +1169,8 @@ pub fn fn_00cf08c0(e: &mut Engine, first: Ptr, second: Ptr) -> bool {
     if !equal || count <= 0 {
         return equal;
     }
-    let mask: [u32; 4] =
-        std::array::from_fn(|lane| e.mem.u32(ABS_MASK_01017D10 + 4 * (lane as u32)));
-    let tolerance = e.mem.f32(TOLERANCE_01017D00);
+    let mask: [u32; 4] = std::array::from_fn(|lane| e.mem.u32(ABS_MASK + 4 * (lane as u32)));
+    let tolerance = e.mem.f32(VECTOR_TOLERANCE);
     let mut index: i32 = 0;
     let mut offset = 0u32;
     loop {
@@ -1224,9 +1223,9 @@ pub fn fn_00d4dfc0(e: &mut Engine, this: Ptr, flag: u32) -> Ptr {
     this
 }
 
-const ZERO_LENGTH_01011D78: u32 = 0x0101_1d78;
-const NEWTON_THREE_01017718: u32 = 0x0101_7718;
-const NEWTON_HALF_01016248: u32 = 0x0101_6248;
+const ZERO_LENGTH: u32 = 0x0101_1d78;
+const NEWTON_THREE: u32 = 0x0101_7718;
+const NEWTON_HALF: u32 = 0x0101_6248;
 
 fn shuf_self(v: Xmm, imm: u8) -> Xmm {
     std::array::from_fn(|lane| v[usize::from((imm >> (2 * lane)) & 3)])
@@ -1241,7 +1240,7 @@ pub fn fn_00d53060(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr, axis: Ptr
     let x = magnitude(e, 0);
     let y = magnitude(e, 1);
     let z = magnitude(e, 2);
-    let (mut smallest, mut kept, mut fallback) = (x, 1u32, 0u32);
+    let (mut smallest, mut kept, mut fallback) = (x, 1u8, 0u8);
     if x > y {
         smallest = y;
         kept = 0;
@@ -1252,12 +1251,12 @@ pub fn fn_00d53060(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr, axis: Ptr
         let normal_at = locals.addr();
         let cross_at = normal_at + 0x10;
         let mut v = [0.0f32; 4];
-        v[kept as usize] = x87_quiet(e.mem.f32(axis_addr + 4 * negated));
-        let flipped = x87_quiet(e.mem.f32(axis_addr + 4 * kept)).to_bits() ^ 0x8000_0000;
-        v[negated as usize] = f32::from_bits(flipped);
-        let zero_length = e.mem.f32(ZERO_LENGTH_01011D78);
-        let three = e.mem.f32(NEWTON_THREE_01017718);
-        let half = e.mem.f32(NEWTON_HALF_01016248);
+        v[usize::from(kept)] = x87_quiet(e.mem.f32(axis_addr + 4 * u32::from(negated)));
+        let flipped = x87_quiet(e.mem.f32(axis_addr + 4 * u32::from(kept))).to_bits() ^ 0x8000_0000;
+        v[usize::from(negated)] = f32::from_bits(flipped);
+        let zero_length = e.mem.f32(ZERO_LENGTH);
+        let three = e.mem.f32(NEWTON_THREE);
+        let half = e.mem.f32(NEWTON_HALF);
         let squares = sse::mulps(v, v);
         let length2 = sse::add(squares[2], sse::add(squares[1], squares[0]));
         let estimate = rsqrt_estimate(length2);

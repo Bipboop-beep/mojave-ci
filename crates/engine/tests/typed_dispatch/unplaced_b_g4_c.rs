@@ -401,11 +401,11 @@ fn locale_and_ctype_helpers() {
         b'5' as u32,
         0x0141,
     ];
-    for entry_fn in [
-        entry!(0x00ec_379c, g4c::tolower_ctype(i32, Ptr) -> i32),
-        entry!(0x00ec_3909, g4c::toupper_ctype(i32, Ptr) -> i32),
+    for case_diff in [
+        Diff::new(entry!(0x00ec_379c, g4c::tolower_ctype(i32, Ptr) -> i32)),
+        Diff::new(entry!(0x00ec_3909, g4c::toupper_ctype(i32, Ptr) -> i32)),
     ] {
-        Diff::new(entry_fn)
+        case_diff
             .g4c()
             .local_at(0x00ed_0883, 3, 4)
             .local_at(0x00ed_0883, 5, 4)

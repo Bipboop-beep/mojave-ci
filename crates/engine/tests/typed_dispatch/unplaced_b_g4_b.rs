@@ -113,27 +113,27 @@ fn map_havok_constants(e: &mut Engine) {
 
 #[test]
 fn tall_grass_and_particle_loaders() {
-    for (entry_fn, callee) in [
+    for (case_diff, callee) in [
         (
-            entry!(0x00c1_a500, g4b::fn_00c1a500(Ptr, u32) -> u32),
+            Diff::new(entry!(0x00c1_a500, g4b::fn_00c1a500(Ptr, u32) -> u32)),
             0x00a7_1d30u32,
         ),
         (
-            entry!(0x00c1_a550, g4b::fn_00c1a550(Ptr, u32) -> u32),
+            Diff::new(entry!(0x00c1_a550, g4b::fn_00c1a550(Ptr, u32) -> u32)),
             0x00a7_1d70,
         ),
         (
-            entry!(0x00c1_a6a0, g4b::fn_00c1a6a0(Ptr, u32) -> u32),
+            Diff::new(entry!(0x00c1_a6a0, g4b::fn_00c1a6a0(Ptr, u32) -> u32)),
             0x00a7_45c0,
         ),
         (
-            entry!(0x00c1_a6f0, g4b::fn_00c1a6f0(Ptr, u32) -> u32),
+            Diff::new(entry!(0x00c1_a6f0, g4b::fn_00c1a6f0(Ptr, u32) -> u32)),
             0x00a7_4600,
         ),
     ] {
         let render_calls = Rc::new(Cell::new(0u32));
         let render_calls_setup = Rc::clone(&render_calls);
-        Diff::new(entry_fn)
+        case_diff
             .g4b_float()
             .inputs(&[Input::Of(&[0, 3]), Input::Flag])
             .setup(move |e, c| {
@@ -520,11 +520,11 @@ fn havok_ragdoll_copy_sort_and_keys() {
             [1.31, -2.79, 0.47],
         ),
     ];
-    for entry_fn in [
-        entry!(0x00c9_a620, g4b::fn_00c9a620(Ptr, Ptr) -> bool),
-        entry!(0x00c9_a660, g4b::fn_00c9a660(Ptr, Ptr) -> bool),
+    for case_diff in [
+        Diff::new(entry!(0x00c9_a620, g4b::fn_00c9a620(Ptr, Ptr) -> bool)),
+        Diff::new(entry!(0x00c9_a660, g4b::fn_00c9a660(Ptr, Ptr) -> bool)),
     ] {
-        Diff::new(entry_fn)
+        case_diff
             .g4b_float()
             .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]), Input::Flag])
             .setup(move |e, c| {
@@ -884,11 +884,14 @@ fn havok_character_poses_and_constraints() {
         [2.625, 0.3125, -1.375, 0.0],
         [-1.375, 2.625, 0.1875, 0.0],
         [0.0, 0.0, 0.0, 0.0],
+        [f32::from_bits(0x7f80_1234), -1.375, 2.625, 0.0],
+        [2.625, f32::INFINITY, -1.375, 0.0],
+        [-1.375, 2.625, f32::from_bits(0xff80_1234), 0.0],
     ];
     Diff::new(entry!(0x00d5_3060, g4b::fn_00d53060(Ptr, Ptr, Ptr, Ptr) -> u32))
         .g4b_float()
         .local_at(0x004b_4ab0, 2, 0x10)
-        .inputs(&[Input::Of(&[0, 1, 2, 3])])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .setup(move |e, c| {
             map_havok_constants(e);
             let this = alloc_sentinel(e, 0x90);
