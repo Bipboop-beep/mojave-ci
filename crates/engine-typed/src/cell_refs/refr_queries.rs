@@ -1,9 +1,6 @@
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-/// The form type byte (`cFormType`, at +4) of a form.
-const FORM_TYPE: u32 = 0x0040_1170;
 /// `IsActor` (virtual at +0x100).
 const SLOT_IS_ACTOR: u32 = 0x100;
 /// The player character (global `011dea3c`).

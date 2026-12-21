@@ -111,47 +111,16 @@ layout! {
         0x08 fMapOffsetY: f32,
     }
 }
-
-const TEXTURE_NAME_TEXT: u32 = 0x0040_8da0;
-const CELL_GET_REGION_LIST: u32 = 0x0054_7110;
 /// `TESDataHandler` (the object `0x011c3f2c` points to):
 /// `GetCellFromWorldCoord(x, y, world, 0)` (`00461bc0`), the region manager
 /// (`00740940`, the word at `+0x624`), the list of world spaces
 /// (`00460140`, the address `+0x10`) and the list at `+0x1d8`
 /// (`004169d0`).
 const DATA_HANDLER_POINTER: u32 = 0x011c_3f2c;
-const DATA_HANDLER_CELL_FROM_COORD: u32 = 0x0046_1bc0;
-const DATA_HANDLER_REGION_MANAGER: u32 = 0x0074_0940;
-const DATA_HANDLER_LIST_1D8: u32 = 0x0041_69d0;
-/// `TESRegionList::GetDerivedData(kind, point, world)` (`004f6800`).
-const REGION_LIST_GET_DERIVED_DATA: u32 = 0x004f_6800;
-/// Region data accessors: the word at `+0x18` of a region data list entry
-/// (`009611e0`), `TESRegionDataList::Find(kind)` (`004f35b0`), the byte at
-/// `+4` (`004f1540`) and at `+6` (`005bb4d0`) of a region data, the region
-/// data list of an entry (`00441110`, the word at `+0x1c`), the flag `0x20`
-/// of `+8` (`00440d80`), the object comparing a point to a region entry
-/// (`004f7030` builds it from a point, `004f8360` tests an entry).
-const REGION_ENTRY_WORD_18: u32 = 0x0096_11e0;
-const REGION_DATA_LIST_FIND: u32 = 0x004f_35b0;
-const REGION_DATA_BYTE_4: u32 = 0x004f_1540;
-const REGION_DATA_BYTE_6: u32 = 0x005b_b4d0;
-const REGION_ENTRY_LIST: u32 = 0x0044_1110;
-const REGION_POINT_BUILD: u32 = 0x004f_7030;
-const REGION_POINT_IN_ENTRY: u32 = 0x004f_8360;
-/// `BSStringT<char>`: constructor (`004037b0`), `Set(text, 0)` (`004037f0`),
-/// the text pointer (`00559450`), `GetLength` (`004048e0`) and `StrCmp(text,
-/// ignore case)` (`00408a80`); the empty text (`0x01011584`).
-const BSSTRING_CONSTRUCT: u32 = 0x0040_37b0;
-const BSSTRING_SET: u32 = 0x0040_37f0;
-const BSSTRING_LENGTH: u32 = 0x0040_48e0;
-const BSSTRING_COMPARE: u32 = 0x0040_8a80;
 const EMPTY_TEXT: u32 = 0x0101_1584;
 /// `NiPoint3::operator==` (`004390c0`, `__thiscall`, takes the address of
 /// the other point).
 const POINT_EQUAL: u32 = 0x0043_90c0;
-/// `_atexit` (`00ec658f`) and the destructor `00fcb0c0` of the cached text
-/// the location name function registers.
-const ATEXIT: u32 = 0x00ec_658f;
 const LOCATION_CACHE_ATEXIT: u32 = 0x00fc_b0c0;
 /// The statics of the location name function (`00586500`): the world
 /// space, the point (`NiPoint3`) and the text (`BSStringT`) of its last
@@ -161,19 +130,6 @@ const LOCATION_CACHE_POINT: u32 = 0x011c_a64c;
 const LOCATION_CACHE_TEXT: u32 = 0x011c_a658;
 const LOCATION_CACHE_GUARD: u32 = 0x011c_a660;
 const DOUBLE_ZERO: u32 = 0x0101_2060;
-/// The world map offset getters of a world space (`__thiscall`, a float in
-/// ST0): `fMapScale` (`006ca4e0`, `+0x90`), `fMapOffsetX` (`00644930`,
-/// `+0x94`) and `fMapOffsetY` (`008d01e0`, `+0x98`).
-const MAP_SCALE: u32 = 0x006c_a4e0;
-const MAP_OFFSET_X: u32 = 0x0064_4930;
-const MAP_OFFSET_Y: u32 = 0x008d_01e0;
-/// `NiPoint3` operations (`__thiscall`, in `multiboundmarkerdata.cpp`'s
-/// range): `*= scalar` (`00439180`, returns this), `a - b` into the first
-/// stack argument (`00439ef0`) and `a + b` (`00439e90`), both returning that
-/// argument.
-const POINT3_SCALE: u32 = 0x0043_9180;
-const POINT3_SUBTRACT: u32 = 0x0043_9ef0;
-const POINT3_ADD: u32 = 0x0043_9e90;
 /// The float `0.5` (`01016248`) and the double `1.0` (`01012070`) of
 /// `AdjustMapMarkerCoord`; the double `0.0` is `DOUBLE_ZERO`.
 const FLOAT_HALF: u32 = 0x0101_6248;

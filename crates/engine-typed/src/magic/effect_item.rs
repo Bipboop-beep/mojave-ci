@@ -21,12 +21,6 @@ layout! {
     }
 }
 
-/// The heap context scope (`00404eb0` constructor, `00404ee0` destructor, over `00404f00`,
-/// `00404f70`) and the thread block's context word (`00404f50` get, `00404f30` set): typed in the
-/// scene family, so called by address.
-const SCOPE_ENTER: u32 = 0x0040_4eb0;
-const SCOPE_LEAVE: u32 = 0x0040_4ee0;
-
 // Typed from 00404fd0
 /// `SettingCollectionMap<Setting>::GetViewerStrings` (Xbox PDB): visit each
 /// non-null setting and count the ones sent to its viewer-string method.

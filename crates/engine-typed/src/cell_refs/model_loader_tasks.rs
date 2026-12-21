@@ -37,21 +37,8 @@ layout! {
 /// `sprintf_s`-style formatter, `__cdecl(buffer, size, format, ...)`
 /// (`00406d00`).
 const FORMAT_STRING: u32 = 0x0040_6d00;
-const OWNER_THREAD_ID: u32 = 0x0044_edb0;
 /// The log function, `__cdecl(format, ...)` (`005b5e40`).
 const LOG_MESSAGE: u32 = 0x005b_5e40;
-/// Functions of the lock-free maps the loader owns: the iterator constructors
-/// of the model map (`004498e0`) and of the KF map (`00449960`), the iterator
-/// end test (`006ebde0`), `next(iterator, &key, &value, 1)` (`0044c640`, on
-/// the map), the iterator destructors (`004431d0` after the model map,
-/// `00443220` after the KF map), the KF model reference count (`004431b0`),
-/// the deleting destructors of a model (`004431f0`) and of a KF model
-/// (`00443240`), and two tests on the animation of a KF model (`005585e0`
-/// and `005f26c0`).
-const MODEL_ITERATOR_CONSTRUCT: u32 = 0x0044_98e0;
-const KF_ITERATOR_CONSTRUCT: u32 = 0x0044_9960;
-const ITERATOR_AT_END: u32 = 0x006e_bde0;
-const MAP_NEXT: u32 = 0x0044_c640;
 /// The size of an iterator the destructor keeps on its stack.
 const MAP_ITERATOR_SIZE: u32 = 0x114;
 
@@ -75,14 +62,7 @@ fn map_next(e: &mut Engine, map: Ptr, iterator: Ptr) -> Option<(u32, u32)> {
 /// the report lines of `OutputModelMapContents`.
 const MODELS_REPORT_FORMAT: u32 = 0x0101_6ef0;
 const ANIMATION_REPORT_FORMAT: u32 = 0x0101_6ed4;
-/// `_strlen` of the CRT (`00ec6130`).
-const CRT_STRING_LENGTH: u32 = 0x00ec_6130;
-/// The game's string object (4 bytes): constructor (`004037b0`),
-/// `Format(format, ...)` (`00406f60`, `__cdecl(string, format, ...)`) and the
-/// release of its buffer (`004037d0`).
-const STRING_CONSTRUCT: u32 = 0x0040_37b0;
 const STRING_FORMAT: u32 = 0x0040_6f60;
-const STRING_RELEASE: u32 = 0x0040_37d0;
 /// Size of the line buffer of the model report.
 const REPORT_LINE_SIZE: u32 = 0x400;
 /// Message sink slots used by the report: the sink's virtual function `0x48`

@@ -10,9 +10,6 @@ pub fn fn_0040e280(e: &mut Engine, this: Ptr) -> u32 {
     let _ = (e, this);
     0x5449_5053
 }
-/// `__RTDynamicCast` (CRT), cdecl, and the type descriptors of `MagicItem`
-/// and `SpellItem`.
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_MAGIC_ITEM: u32 = 0x0118_3140;
 const TYPE_SPELL_ITEM: u32 = 0x0118_3060;
 /// The `MagicItem` virtual slot +0x18: a word (the spell type; `GetCost`

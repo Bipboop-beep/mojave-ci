@@ -227,13 +227,6 @@ layout! {
     }
 }
 
-/// `BSSimpleList` constructor (`0096a2d0`).
-const LIST_CONSTRUCTOR: u32 = 0x0096_a2d0;
-/// `operator new` (`00401000`).
-const OPERATOR_NEW: u32 = 0x0040_1000;
-/// `TESObjectREFR::SetTargeted` (`00564db0`).
-const SET_TARGETED: u32 = 0x0056_4db0;
-
 fn set_targeted(e: &mut Engine, reference: u32) {
     typed_call!(crate::cell_refs::FAMILY, 0x0056_4db0, crate::cell_refs::refr_lifecycle::set_targeted(e, crate::word_as(reference), crate::word_as(1u32)));
 }

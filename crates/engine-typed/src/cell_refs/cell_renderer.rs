@@ -1,17 +1,6 @@
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-/// Setting getter: the `int` value.
-const SETTING_INT_VALUE: u32 = 0x0045_03f0;
-/// Setting getter: pointer to the setting's `bool` byte.
-const SETTING_BOOL_POINTER: u32 = 0x0040_8d60;
-/// Setting setter for an `int` setting (`this`, value).
-const SETTING_INT_SET: u32 = 0x0045_ce80;
-const MEMSET: u32 = 0x00ec_61c0;
-/// Configures the shader manager (`00b4f710`): two renderer words, a flag,
-/// the two adapter strings and the maximum pixel shader instruction count.
-const SHADER_MANAGER_CONFIGURE: u32 = 0x00b4_f710;
 /// The two renderer words passed first to it.
 const SHADER_MANAGER_WORD_A: u32 = 0x0118_9468;
 const SHADER_MANAGER_WORD_B: u32 = 0x0118_946c;
@@ -25,19 +14,7 @@ const IMPORT_GET_SYSTEM_METRICS: u32 = 0x00fd_f2b0;
 const IMPORT_LOAD_LIBRARY: u32 = 0x00fd_f0b0;
 const IMPORT_GET_PROC_ADDRESS: u32 = 0x00fd_f0ac;
 const IMPORT_FREE_LIBRARY: u32 = 0x00fd_f0a8;
-/// Calls of `004dc360` (display mode change).
-const RENDERER_GETTER: u32 = 0x004b_c3f0;
-const SHADER_ACCUMULATOR: u32 = 0x00b4_f5c0;
-const ACCUMULATOR_RESET: u32 = 0x00b6_31d0;
-const MOVIE_STOP: u32 = 0x00ec_25e0;
 const INTERFACE_SHUTDOWN: u32 = 0x0070_2330;
-const RESIZE_SWAP_CHAIN: u32 = 0x00e7_3eb0;
-const AFTER_RESIZE_A: u32 = 0x00a6_2030;
-const AFTER_RESIZE_B: u32 = 0x00b5_78a0;
-const SMART_POINTER_GLOBAL_GETTER: u32 = 0x0045_c670;
-const AFTER_RESIZE_C: u32 = 0x00c5_2520;
-const AFTER_RESIZE_D: u32 = 0x004d_c5c0;
-const AFTER_RESIZE_E: u32 = 0x004d_c650;
 const INTERFACE_INIT: u32 = 0x0070_2250;
 const AFTER_RESIZE_F: u32 = 0x0070_22c0;
 const AFTER_RESIZE_G: u32 = 0x0070_53f0;
@@ -209,10 +186,6 @@ const EYEFINITY_FLAG: u32 = 0x011c_70ed;
 const EYEFINITY_SECOND_FLAG: u32 = 0x011c_70ee;
 /// `00446e10`: the `bFull Screen:Display` byte (through `00408d60`).
 const FULL_SCREEN_MODE: u32 = 0x0044_6e10;
-/// `00408840`: the absolute value of a `float` (cdecl, result in ST0).
-const FLOAT_ABS: u32 = 0x0040_8840;
-/// `_pow` (`00ec9ac0`, cdecl, two `double`s, result in ST0).
-const POW: u32 = 0x00ec_9ac0;
 /// `0.01` (the `float` widened to `double`), `1.25` and `1.3333334` (the
 /// `float` widened), all `double`.
 const ASPECT_TOLERANCE: u32 = 0x0101_6408;
@@ -431,13 +404,6 @@ pub fn fn_004dd150(e: &mut Engine, base: f32, exponent: f32) -> f32 {
 /// address the query gives `ADL_Main_Control_Create` as its callback, and
 /// that it calls itself (`cdecl`, a size) for the blocks it fills.
 const ADL_ALLOCATE: u32 = 0x004d_d240;
-/// `004dd270` (this unit, called by address until it is translated;
-/// `stdcall`, the address of a pointer word): when the word is not null it
-/// passes the word's block to `00401030` and clears the word.
-const ADL_FREE_SLOT: u32 = 0x004d_d270;
-/// `00403d30` (`cdecl`: block, value, size), the fill the query uses on the
-/// blocks it gets.
-const FILL_BYTES: u32 = 0x0040_3d30;
 /// `"atiadlxx.dll"`, and `"atiadlxy.dll"` when that one does not load.
 const ADL_LIBRARY: u32 = 0x0102_18dc;
 const ADL_LIBRARY_FALLBACK: u32 = 0x0102_18cc;
@@ -1132,10 +1098,6 @@ pub fn fn_004de100(e: &mut Engine) {
         typed_call!(crate::cell_refs::FAMILY, 0x004d_d2a0, crate::cell_refs::lifecycle::renderer_query_adl_free_slot(e, crate::word_as(Ptr::<()>::new(at(SETUP_ENTRIES)))));
     })
 }
-
-/// `004ed780` (no map name): thiscall on the `fGamma:Display` setting (`011c71ac`), one
-/// `float` word.
-const GAMMA_SETTING_SET_004ED780: u32 = 0x004e_d780;
 /// `255.0` (`double`): the gamma ramp's step divisor.
 const RAMP_STEPS_0101E568: u32 = 0x0101_e568;
 /// `65535.0` (`double`): the ramp's full scale.

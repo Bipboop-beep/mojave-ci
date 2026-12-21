@@ -30,14 +30,6 @@ layout! {
 const ONE: u32 = 0x0101_2070;
 /// `FLT_MAX` (`float`), `0x7f7fffff`.
 const FLOAT_MAX: u32 = 0x0101_6970;
-/// Vector helpers (`NiPoint3`): `this - other` and `this + other` as
-/// `(this, out, other)`, the length (ST0), the unitize, `out = vector *
-/// scale` as `(out, scale, vector)` (cdecl, returns `out`) and
-/// `this += other`.
-const POINT3_SUBTRACT: u32 = 0x0043_9ef0;
-const POINT3_ADD: u32 = 0x0043_9e90;
-const POINT3_LENGTH: u32 = 0x0045_7990;
-const POINT3_UNITIZE: u32 = 0x004a_0c10;
 
 // ---------------------------------------------------------------------
 // Segment against rectangle.

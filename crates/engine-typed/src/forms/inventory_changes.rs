@@ -30,29 +30,13 @@ layout! {
     }
 }
 
-
-/// `operator new(size)` (`platform`).
-pub(crate) const OPERATOR_NEW: u32 = 0x0040_1000;
-/// `ExtraDataList::GetHotKey`, `GetScript`, `GetScriptLocals`.
-pub(crate) const EXTRA_GET_HOT_KEY: u32 = 0x0042_de90;
-
 /// The source path string the game's logging passes
 /// (`D:\_Fallout3\Platforms\Common\Code\Fallout Shared\InventoryChanges.cpp`).
 pub(crate) const SOURCE_FILE_NAME: u32 = 0x0102_0778;
-
-/// `00404eb0(guard, 0x36, 1, file, line)` and `00404ee0(guard)`: the scope
-/// guard (4 bytes on the stack) the methods of the unit open and close.
-pub(crate) const SCOPE_GUARD_OPEN: u32 = 0x0040_4eb0;
-pub(crate) const SCOPE_GUARD_CLOSE: u32 = 0x0040_4ee0;
-pub(crate) const MEMSET: u32 = 0x0040_3d30;
-/// `delete item` of an `ItemChange` (`004459e0(item, flags)`, a scalar
-/// deleting destructor).
-pub(crate) const ITEM_CHANGE_DELETE: u32 = 0x0044_59e0;
 /// `InventoryChanges::StartOEIFastInventoryIteration()` and
 /// `GetNextOEIFastInventoryItem(iterator)` (Xbox PDB), and the iterator's
 /// destructor body (`004ca1a0`).
 pub(crate) const START_FAST_ITERATION: u32 = 0x004c_a200;
-pub(crate) const GET_NEXT_FAST_ITEM: u32 = 0x004c_a330;
 
 /// Runs `body` between the scope guard `00404eb0(guard, 0x36, 1, file,
 /// line)` and `00404ee0(guard)` (the guard is a 4-byte local of the game).

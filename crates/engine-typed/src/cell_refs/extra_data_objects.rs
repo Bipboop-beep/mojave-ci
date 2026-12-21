@@ -38,18 +38,9 @@ layout! {
         0x0C pHandle: Inline<BSSoundHandle>,
     }
 }
-
-/// `BSExtraData::~BSExtraData` (the base destructor body).
-const BS_EXTRA_DATA_DESTRUCT: u32 = 0x0040_ecb0;
-/// `__RTDynamicCast(object, vfDelta, sourceType, targetType, isReference)`.
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// `RTTI Type Descriptor` of `BSExtraData`, the source type of the
 /// `dynamic_cast`s in the `Compare` methods.
 const BS_EXTRA_DATA_TYPE: u32 = 0x0118_3b2c;
-/// `BSExtraData::Compare` (Xbox PDB; `this`, other).
-const BS_EXTRA_DATA_COMPARE: u32 = 0x0040_f700;
-/// `BSSoundHandle`'s destructor (it does nothing; `this` is the handle).
-const SOUND_HANDLE_DESTRUCT: u32 = 0x0048_3710;
 const EXTRA_ACTIVATE_LOOP_SOUND_VTABLE: u32 = 0x0101_5f18;
 
 /// `RTTI Type Descriptor`s of the classes whose `Compare` casts `other`.

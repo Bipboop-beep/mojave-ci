@@ -39,17 +39,9 @@ layout! {
         0x18 LocationZ: f32,
     }
 }
-
-
-/// `this + 0x44`: the reference's embedded `ExtraDataList` (`005d43c0`).
-const GET_EXTRA_LIST: u32 = 0x005d_43c0;
-/// `this + 0x40`, the reference's parent cell (`008d6f30`).
-const GET_PARENT_CELL: u32 = 0x008d_6f30;
 /// The identity function on `this` (`006815c0`): the item slot of a list
 /// node, which is the node's first field.
 const LIST_ITEM_SLOT: u32 = 0x0068_15c0;
-/// `NiPointer<T>::operator=(T*)` (`0066b0d0`).
-const NI_POINTER_ASSIGN: u32 = 0x0066_b0d0;
 const SLOT_GET_3D: u32 = 0x1d0;
 const SLOT_GET_POSITION: u32 = 0x1f4;
 
@@ -65,37 +57,9 @@ fn ni_pointer_get(e: &mut Engine, slot: u32) -> u32 {
 /// A set of stack locals the game passes by address, freed together.
 #[derive(Default)]
 struct Locals(Vec<u32>);
-
-// ---- The Havok glue after InitHavokForPlaceableWater ---------------------
-
-/// The game's allocator wrapper (`00aa13e0`, cdecl: size) and the sized
-/// release (`00aa1460`, cdecl: block, size) the scalar deleting destructors
-/// call.
-const ALLOCATE: u32 = 0x00aa_13e0;
-/// Converts the three floats at `source` into the 16-byte vector
-/// `destination` (`004a3e00`, cdecl: destination, source; the fourth float
-/// is set to 0). Returns `destination`.
-const VECTOR3_TO_VECTOR4: u32 = 0x004a_3e00;
-/// Copies the 16-byte vector at the argument to `this` (`004a3f10`, an
-/// aligned `MOVAPS` copy).
-const COPY_VECTOR4: u32 = 0x004a_3f10;
-/// Stores the low byte of its argument at `this` (`005407b0`).
-const STORE_BYTE: u32 = 0x0054_07b0;
 /// The identity on `this` that the game uses as a trivial constructor
 /// (`006815c0`); [`LIST_ITEM_SLOT`] is the same function.
 const TRIVIAL_CONSTRUCTOR: u32 = LIST_ITEM_SLOT;
-/// `ExtraDataList::GetPrimitive` (Xbox PDB, `0041fbe0`) and
-/// `ExtraDataList::GetCollisionData` (Xbox PDB, `004211a0`).
-const GET_PRIMITIVE: u32 = 0x0041_fbe0;
-const GET_COLLISION_DATA: u32 = 0x0042_11a0;
-/// Copies the three floats at `this + 0x18` of a primitive record into the
-/// argument and returns it (`00413fc0`).
-const PRIMITIVE_BOUNDS: u32 = 0x0041_3fc0;
-/// `a + b` of two 3-float vectors (`00439e90`; `this` = a, arguments:
-/// result, b) and `a * s` (`0045bb20`; `this` = a, arguments: result, s).
-/// Both return the result vector.
-const VECTOR3_ADD: u32 = 0x0043_9e90;
-const VECTOR3_SCALE: u32 = 0x0045_bb20;
 /// The global float `-1.0` the AABB case scales the box bounds with.
 const MINUS_ONE: u32 = 0x0101_2054;
 /// The 3x3 identity matrix `InitHavokForPrimitiveTrigger` compares the

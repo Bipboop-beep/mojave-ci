@@ -3,15 +3,7 @@ use engine_core::prelude::*;
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 const SECTION_NAME_TABLE: u32 = 0x0119_9a50;
-const STRCHR: u32 = 0x0043_b9d0;
-const STRRCHR: u32 = 0x00ec_6e30;
-const STRLEN: u32 = 0x0044_a670;
-const STRNICMP: u32 = 0x00ec_7ec0;
 const INVALID_ACTION_LOG: u32 = 0x005b_5e40;
-
-fn group_type(group: u16) -> u32 {
-    u32::from(group & 0xff)
-}
 
 const ANIM_NAME_TABLE: u32 = 0x0119_77d8;
 const ANIM_LOOP_TABLE: u32 = 0x0119_77e0;

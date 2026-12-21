@@ -89,15 +89,6 @@ pub fn fn_0051b280(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     }
     true
 }
-/// `TESForm::StartForm` and `CloseForm` (`004855a0`, `00485680`, engine
-/// map; `thiscall`), `TESModelTextureSwap::Save` (`0048a520`, three chunk
-/// names), the chunk writers `004858f0` (`cdecl`: name, byte) and
-/// `00485910` (`cdecl`: name, word), and `0084e3a0` (`thiscall`).
-const START_FORM: u32 = 0x0048_55a0;
-const CLOSE_FORM: u32 = 0x0048_5680;
-const MODEL_SAVE: u32 = 0x0048_a520;
-const WRITE_CHUNK_BYTE: u32 = 0x0048_58f0;
-const WRITE_CHUNK_WORD: u32 = 0x0048_5910;
 
 // Typed from 0051b4b0
 /// No map name (`thiscall`; the form's save): `StartForm`, the model at

@@ -150,8 +150,6 @@ pub(crate) const EQUIP_TYPE: u32 = 0xC4;
 pub(crate) const MESSAGE_ICON: u32 = 0xD0;
 pub(crate) const BIPED_MODEL_LIST: u32 = 0xE0;
 pub(crate) const PICKUP_PUTDOWN_SOUNDS: u32 = 0xE8;
-/// `data` (`OBJ_WEAP`), `criticalData` and `specialVATSData`.
-pub(crate) const DATA: u32 = 0xF4;
 pub(crate) const CRITICAL_DATA: u32 = 0x1C0;
 pub(crate) const VATS_SPECIAL_DATA: u32 = 0x370;
 /// The shell casing, scope and world `TESModel` objects.
@@ -174,45 +172,23 @@ pub(crate) const VATS_ATTACK_NAME: u32 = 0x368;
 pub(crate) fn weapon_data(this: Ptr<TesObjectWeap>) -> Ptr<ObjWeap> {
     this.at(TesObjectWeap::data)
 }
-/// `TESScriptableForm::InitItem` (Xbox PDB), `thiscall` (weapon).
-const SCRIPTABLE_FORM_INIT_ITEM: u32 = 0x0048cd90;
 /// The weapon's projectile (`thiscall`, `this` and an actor, `RET 4`; no name
 /// in the engine map): `GetCurrentAmmo(actor)`'s projectile (`008d80e0` on the
 /// ammo) when there is one, else `data.pProjectile` (`this + 0x118`).
 const GET_PROJECTILE: u32 = 0x00525a90;
-/// `__RTDynamicCast(object, 0, source type, target type, 0)`.
-const RT_DYNAMIC_CAST: u32 = 0x00ec43fb;
 /// Virtual slot `0x130` of a form: its object type name (`GetObjectTypeName`
 /// in the Xbox PDB).
 const FORM_GET_OBJECT_TYPE_NAME_SLOT: u32 = 0x130;
 /// Logging function (`cdecl`, format and arguments).
 const LOG_MESSAGE: u32 = 0x005b5e40;
-const SET_SCOPE_EFFECT: u32 = 0x0051f570;
-/// `thiscall` on a setting object: the pointer to its value
-/// (`00408d60`).
-const SETTING_VALUE_POINTER: u32 = 0x00408d60;
-/// `TESForm` setter of the "initialized" bit (bit 3 of `iFormFlags`),
-/// `thiscall` (weapon, value).
-const FORM_SET_FLAG_8: u32 = 0x00484ab0;
 
 /// `TESForm` type `AL` of a weapon reference test: virtual slot `0x100`
 /// (`IsActor` in the Xbox PDB) of a reference.
 const REFERENCE_IS_ACTOR_SLOT: u32 = 0x100;
 /// The player character pointer.
 const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
-
-/// `TESObjectWEAP::GetModEffectValue` (Xbox PDB), `thiscall` (mod effect,
-/// `0`), result in `ST0`.
-const GET_MOD_EFFECT_VALUE: u32 = 0x004bcf60;
-/// `max(a, b)` of two `float`s (`cdecl`, result in `ST0`; `effectitem.cpp`,
-/// no name in the engine map).
-const MAX_FLOAT: u32 = 0x00404010;
-/// `thiscall` on the weapon: its type (`data.eType`, sign-extended).
-const GET_WEAPON_TYPE: u32 = 0x00446390;
 /// The model-setter slot of a `TESModel` (`SetModel` in the Xbox PDB).
 const MODEL_SET_MODEL_SLOT: u32 = 0x18;
-/// `thiscall` on a setting object: a pointer to its `float` value.
-const SETTING_GET_FLOAT_POINTER: u32 = 0x00403e20;
 
 /// `TypeDescriptor`s `InitItem` casts to (`.?AV...@@` names read from the
 /// exe): the source is always `TESForm`.
@@ -227,40 +203,6 @@ const ZERO: u32 = 0x0101_2060;
 const fn tag(name: &[u8; 4]) -> u32 {
     u32::from_le_bytes(*name)
 }
-/// Endian swap of the critical-hit block (`thiscall`, +0x1C0) and of the
-/// VATS special block (`thiscall`, +0x370).
-const CRITICAL_DATA_ENDIAN: u32 = 0x0053_5aa0;
-const VATS_SPECIAL_ENDIAN: u32 = 0x0067_ff10;
-
-// ---- Small getters and setters -----------------------------------------------------------
-
-/// `NiMatrix3`-style sine/cosine helper: writes two floats (`cdecl`: angle,
-/// pointer, pointer; the matrix shape of `MakeXRotation` shows they are
-/// the sine and the cosine).
-const SINE_COSINE: u32 = 0x0041_69a0;
-/// `thiscall` on a vector (`this`, `result`, scale): `result = this * scale`,
-/// returned.
-const VECTOR_SCALED: u32 = 0x0045_bb20;
-/// `thiscall` on a vector (`this`, `result`, other): `result = this +
-/// other`, returned.
-const VECTOR_ADD: u32 = 0x0043_9e90;
-
-/// `thiscall` on a `TESModel` (`0048cee0`): non-zero when it has a model
-/// to queue.
-const MODEL_HAS_FILE: u32 = 0x0048_cee0;
-
-/// Weapon flag test (`data.cFlags & 0x20`, `AL`), `thiscall`.
-const WEAPON_FLAG_20_TEST: u32 = 0x0046_e8c0;
-/// A reference's position: `+0x30` of the reference (`thiscall`).
-const REFERENCE_POSITION: u32 = 0x0043_6aa0;
-/// A scene node's world translation: `+0x8C` of the node (`thiscall`).
-const NODE_WORLD_TRANSLATION: u32 = 0x0045_bb80;
-/// `AL` of the player's third-person test (`thiscall`).
-const PLAYER_BIPED_FLAG: u32 = 0x004e_af60;
-/// `PlayerCharacter::GetBiped` (Xbox PDB), `thiscall` (flag).
-const PLAYER_GET_BIPED: u32 = 0x0095_0b00;
-/// `PlayerCharacter::GetCurrent3D` (Xbox PDB), `thiscall`.
-const PLAYER_GET_CURRENT_3D: u32 = 0x0095_0be0;
 /// Virtual slot `0x1ec` of an actor: its biped.
 const ACTOR_GET_BIPED_SLOT: u32 = 0x1ec;
 /// Virtual slot `0x190` of the actor's process (`biped`): the weapon node.
@@ -276,78 +218,27 @@ const REFERENCE_GET_3D_SLOT: u32 = 0x1d0;
 fn current_ammo(e: &mut Engine, this: Ptr<TesObjectWeap>, actor: Ptr) -> u32 {
     e.call(0x0052_5980, &args![this, actor]).u32()
 }
-
-// ---- Load ------------------------------------------------------------------------------
-
-/// `TESFile::GetTESForm` (Xbox PDB), `thiscall` on the file: the form type
-/// of the record being read (`AL`).
-const FILE_GET_FORM_TYPE: u32 = 0x0047_2660;
-/// `TESFile::GetTESChunk` (Xbox PDB), `thiscall`: the next chunk's
-/// four-character code, 0 at the end of the record.
-const FILE_GET_CHUNK: u32 = 0x0047_26b0;
-/// Advances to the next chunk (`thiscall`, no name in the engine map);
-/// `AL` is false at the end of the record.
-const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
-/// Size of the current chunk (`thiscall`).
-const FILE_CHUNK_SIZE: u32 = 0x0040_1660;
-/// Whether the file's chunks are big-endian (`thiscall`, `AL`).
-const FILE_SWAPS: u32 = 0x0040_1680;
-/// `TESFile::GetChunkData` (Xbox PDB), `thiscall` (pointer to a `u32`).
-const FILE_GET_CHUNK_U32: u32 = 0x0047_27f0;
-/// `TESFile::GetChunkData_ov2` (Xbox PDB), `thiscall` (pointer to a `u16`).
-const FILE_GET_CHUNK_U16: u32 = 0x0047_2840;
-/// `TESFile::GetChunkData_ov3` (Xbox PDB), `thiscall` (buffer, size).
-const FILE_GET_CHUNK_BYTES: u32 = 0x0047_2890;
-/// The file's chunk version (`thiscall`, `u16` in `AX`).
-const FILE_CHUNK_VERSION: u32 = 0x0040_3570;
-/// `TESForm::LoadForm` (Xbox PDB), `thiscall` (file).
-const FORM_LOAD_FORM: u32 = 0x0048_5110;
-/// `TESForm::LoadData` (Xbox PDB), `thiscall` (file, `0`, `0`).
-const FORM_LOAD_DATA: u32 = 0x0048_61f0;
-/// `TESFullName`'s chunk loader (`cdecl`, component, file; no name in the
-/// engine map).
-const FULL_NAME_LOAD: u32 = 0x0048_7050;
 /// `TESModel::LoadModelChunk` (Xbox PDB), `cdecl` (model, file).
 const MODEL_LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
-/// `TESModel::LoadModelTextureChunk` (Xbox PDB), `cdecl` (model, file).
-const MODEL_LOAD_TEXTURE_CHUNK: u32 = 0x0048_93e0;
 /// `TESModelTextureSwap::UnpackTextureSwapChunkData` (Xbox PDB), `thiscall`
 /// (data, size, version).
 const UNPACK_TEXTURE_SWAP: u32 = 0x0048_a7b0;
 /// `TESTexture::LoadTextureChunk` (Xbox PDB), `cdecl` (texture, file).
 const TEXTURE_LOAD_CHUNK: u32 = 0x0048_e3d0;
-/// `BGSMessageIcon`'s chunk loader (`cdecl`, icon, file).
-const MESSAGE_ICON_LOAD: u32 = 0x0047_a290;
-/// `BGSDestructibleObjectForm::LoadChunk` (Xbox PDB), `cdecl` (component,
-/// file).
-const DESTRUCTIBLE_LOAD_CHUNK: u32 = 0x0047_81e0;
 /// Stores a form id in a component (`thiscall`, one word, at `this + 4`;
 /// the engine map names the folded body
 /// `CombatProcedureAttackMelee::Initialize`).
 const STORE_FORM_ID: u32 = 0x006e_cd40;
 /// Stores the word at `this + 8` (`thiscall`, one word).
 const STORE_WORD_AT_8: u32 = 0x0040_3550;
-/// `TESEnchantableForm`'s amount setter (`thiscall`, a `u16` in a word).
-const ENCHANTABLE_SET_AMOUNT: u32 = 0x0048_3170;
 /// Virtual slot `0xe0` of a form (`LoadObjectBound` in the Xbox PDB).
 const FORM_LOAD_OBJECT_BOUND_SLOT: u32 = 0xE0;
 /// Virtual slot `0x134` of the weapon: the editor id setter (not named in
 /// the Xbox PDB layout).
 const FORM_SET_EDITOR_ID_SLOT: u32 = 0x134;
-/// `memset` (`cdecl`, destination, value, size).
-const MEMSET: u32 = 0x0040_3d30;
-/// `BSStringT<char>::Set` (`thiscall`, text, length).
-const STRING_ASSIGN: u32 = 0x0040_37f0;
-/// Validity tests of an actor value (`cdecl`, one word, `AL`) used for the
-/// weapon skill and resistance.
-const SKILL_IS_VALID: u32 = 0x0047_f060;
-const RESISTANCE_IS_VALID: u32 = 0x0066_eba0;
 /// Setters on the weapon for the process-related chunks (`thiscall`, one
 /// word; the engine map names the folded bodies `MiddleHighProcess::*`).
 const LOAD_NAM_FACE_SKINNED: u32 = 0x008d_8ae0;
-const LOAD_NAM_SOUND_CHECK: u32 = 0x0052_15a0;
-const LOAD_NAM_SOUND_A: u32 = 0x0052_15d0;
-const LOAD_NAM_SOUND_B: u32 = 0x0052_15f0;
 const LOAD_NAM_BOUND: u32 = 0x005c_8a30;
 const LOAD_NAM_TNAM: u32 = 0x0052_1670;
 const LOAD_NAM_UNAM: u32 = 0x0052_16b0;
@@ -356,9 +247,6 @@ const LOAD_NAM_NAM7: u32 = 0x0052_1650;
 const LOAD_NAM_NAM8: u32 = 0x0052_16f0;
 const LOAD_NAM_NAM9: u32 = 0x0052_16d0;
 const LOAD_NAM_WNAM: u32 = 0x0052_1710;
-const LOAD_WMS_CHECK: u32 = 0x0052_1630;
-const LOAD_WMS_A: u32 = 0x0052_1610;
-const LOAD_WMS_B: u32 = 0x008d_8a80;
 const LOAD_WMS2: u32 = 0x008d_8aa0;
 /// `(this, number, id)` setters for the `WNM1..7` and `WMI1..3` chunks.
 const LOAD_WNM: u32 = 0x0052_14d0;
@@ -802,19 +690,6 @@ fn load_chunk(e: &mut Engine, this: Ptr<TesObjectWeap>, file: Ptr, chunk: u32) {
         }
     }
 }
-/// `thiscall` on a vector (`this`, result, other): `result = this - other`,
-/// returned.
-const VECTOR_SUBTRACT: u32 = 0x0043_9ef0;
-/// Length of the vector (`thiscall`, result in `ST0`).
-const VECTOR_LENGTH: u32 = 0x0045_7990;
-/// A node's world rotation (`thiscall`: `this + 0x68`).
-const NODE_WORLD_ROTATION: u32 = 0x0046_1130;
-/// `RandomFloat` (Xbox PDB), `cdecl` (minimum, maximum), result in `ST0`.
-const RANDOM_FLOAT: u32 = 0x0047_6b70;
-/// `thiscall` on a vector (`this`, scale): `this *= scale`, returned.
-const VECTOR_SCALE_ASSIGN: u32 = 0x0043_9180;
-/// `thiscall` on an actor: the word at `+0x40`.
-const ACTOR_WORD_40: u32 = 0x008d_6f30;
 
 /// The three words at the vector `pointer`.
 fn vector_words(e: &Engine, pointer: u32) -> [u32; 3] {
@@ -836,14 +711,6 @@ fn hand_held_block_skipped(e: &mut Engine) -> bool {
     e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
         && e.site(0x0052_48ef, &[]).is_some()
 }
-
-// ---- The firing function --------------------------------------------------------------
-
-/// `thiscall` on the ammo form: the ammo's effect (a `TESForm`).
-const AMMO_GET_EFFECT: u32 = 0x0097_ae90;
-/// `thiscall` on the ammo form: the chance of the effect, a `float` in
-/// `ST0`.
-const AMMO_GET_EFFECT_CHANCE: u32 = 0x006d_6d90;
 /// `BGSEntryPoint::HandleEntryPoint` (Xbox PDB), `cdecl` (entry point,
 /// actor, item, pointer to the value).
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
@@ -864,12 +731,8 @@ const ACTOR_BLOCKS_FIRING_OFFSET: u32 = 0x1A0;
 /// and added to an actor's position to get the firing position.
 const FIRING_OFFSET_VECTOR: u32 = 0x011a_9484;
 const FIRING_OFFSET_SCALE: u32 = 0x0102_cafc;
-/// `MobileObject::GetLooking` (Xbox PDB), `thiscall`, result in `ST0`.
-const MOBILE_GET_LOOKING: u32 = 0x0093_1d70;
 /// Virtual slot `0x2bc` of an actor (one word): a `float` angle in `ST0`.
 const ACTOR_GET_ANGLE_SLOT: u32 = 0x2BC;
-/// `thiscall` on a reference: a pointer to its three rotation angles.
-const REFERENCE_ROTATION_ANGLES: u32 = 0x0043_0830;
 /// Virtual slot `0x148` of an actor's process: the weapon item; slot
 /// `0x14c`: the ammo item.
 const PROCESS_WEAPON_ITEM_SLOT: u32 = 0x148;
@@ -877,37 +740,17 @@ const PROCESS_AMMO_ITEM_SLOT: u32 = 0x14c;
 /// `ItemChange::HasModEffectActive_ov2` (Xbox PDB), `thiscall` (item,
 /// effect).
 const ITEM_HAS_MOD_EFFECT: u32 = 0x004b_da70;
-/// `ItemChange::HasModEffectActive` (Xbox PDB), `thiscall` (item, effect,
-/// pointer to a `float`).
-const ITEM_HAS_MOD_EFFECT_VALUE: u32 = 0x004b_d8d0;
-/// `thiscall` on a scene node (`0045bc00`, `0043b4a0`, `00450f90`): the
-/// three steps the code takes on the node of a held weapon that has run
-/// out of ammo.
-const NODE_STEP_A: u32 = 0x0045_bc00;
-const NODE_STEP_B: u32 = 0x0043_b4a0;
-const NODE_STEP_C: u32 = 0x0045_0f90;
 /// Virtual slot `0xc` of a scene node: its `NiNode` view (`AsNode`).
 const NODE_AS_NODE_SLOT: u32 = 0xC;
-/// `Actor::GetIronSights` (Xbox PDB), `thiscall`.
-const ACTOR_GET_IRON_SIGHTS: u32 = 0x008b_bc10;
-/// `thiscall` on the weapon: the sight model (`00504e60`).
-const WEAPON_SIGHT_MODEL: u32 = 0x0050_4e60;
-/// `thiscall` on the weapon (`004ad030`, `AL`).
-const WEAPON_FLAG_TEST_4AD030: u32 = 0x004a_d030;
 /// The VATS object (`011f2250`) and its getters: `00441110` is named
 /// `PathingLocation::GetWorldspace` by the engine map (identical-code
 /// folding), `0044ddc0` returns its mode, `009c71c0` its current action.
 const VATS_OBJECT: u32 = 0x011f_2250;
-const VATS_GET_CURRENT_ACTION: u32 = 0x009c_71c0;
-const VATS_GET_WORLDSPACE: u32 = 0x0044_1110;
 /// The two actors that fire for the VATS object (`011f21e8`, `011f21ec`)
 /// and the actor it acts for (`011f21f0`).
 const VATS_ACTOR_A: u32 = 0x011f_21e8;
 const VATS_ACTOR_B: u32 = 0x011f_21ec;
 const VATS_ACTOR: u32 = 0x011f_21f0;
-/// `thiscall` on the VATS object (one word): records a shot (`009c8b90`)
-/// and finishes the attack (`009c8c40`).
-const VATS_RECORD_SHOT: u32 = 0x009c_8b90;
 const VATS_FINISH_ATTACK: u32 = 0x009c_8c40;
 /// A function-local static vector `(0, -5, 0)` (`011c950c`), its guard word
 /// (`011c9518`, bit 0) and the `float` `-5.0` (`0102caf8`).
@@ -942,19 +785,7 @@ const HALF: u32 = 0x0101_6248;
 /// `Rumble` (`thiscall`: two `float`s, a duration, four zeros) and
 /// `IsInMenuMode`.
 const CONTROLS_MANAGER_POINTER: u32 = 0x011d_ea0c;
-const CONTROLS_RUMBLE: u32 = 0x00a2_55b0;
 const IS_IN_MENU_MODE: u32 = 0x0070_2360;
-const CONTROLS_MANAGER_GET: u32 = 0x0087_7720;
-/// `thiscall` on the weapon: the rumble strength, and the two rumble
-/// motors' values (`008133b0`, `00821680`, `00567470`, results in `ST0`).
-const WEAPON_RUMBLE_STRENGTH: u32 = 0x0081_33b0;
-const WEAPON_RUMBLE_FLOAT_A: u32 = 0x0082_1680;
-const WEAPON_RUMBLE_FLOAT_B: u32 = 0x0056_7470;
-/// `_ftol2_sse` (`00ec62c0`): the value in `ST0` truncated to an integer;
-/// the uniform form takes it as a leading `f64`.
-const FTOL: u32 = 0x00ec_62c0;
-/// `BGSAmmoForm::IsRockItLauncher` (Xbox PDB), `thiscall` (ammo form part).
-const AMMO_IS_ROCKIT_LAUNCHER: u32 = 0x0047_4a80;
 /// Virtual slots of the actor's process: `0x440` (shots per trigger pull,
 /// `AL`), `0x448` (one word), `0x42c` (recoil, `ST0`), `0x274` (the target
 /// handle), `0x27c` (the package location).
@@ -971,86 +802,17 @@ const ACTOR_SHOTS_FIRED_SLOT: u32 = 0x3f0;
 const ACTOR_IS_READY_TEST_SLOT: u32 = 0x360;
 const ACTOR_SET_HELD_SLOT: u32 = 0x3c8;
 const ACTOR_CURRENT_ANIMATION_SLOT: u32 = 0x1e4;
-/// `Animation::BlendOut` (Xbox PDB), `thiscall` (animation, `4`, `0`).
-const ANIMATION_BLEND_OUT: u32 = 0x0049_94f0;
-/// `thiscall` on the weapon (`004c0bf0`): whether the shot should blend
-/// out the animation.
-const WEAPON_SHOULD_BLEND_OUT: u32 = 0x004c_0bf0;
-/// `thiscall` on the combat target (`009807f0`: out point, firing
-/// position): whether the target has a firing point.
-const TARGET_GET_FIRING_POINT: u32 = 0x0098_07f0;
-/// `GetUnclampedZAngleFromVector` (Xbox PDB), `cdecl` (vector), `ST0`.
-const Z_ANGLE_FROM_VECTOR: u32 = 0x004b_1550;
-/// `NiASin` (Xbox PDB), `cdecl` (value), result in `ST0`.
-const NI_ASIN: u32 = 0x004b_54c0;
-/// `TESPackage::GetLocationReference` (Xbox PDB), `thiscall` (location,
-/// actor) and the location's type (`0041ca90`).
-const PACKAGE_GET_LOCATION_REFERENCE: u32 = 0x0067_6140;
-const LOCATION_GET_TYPE: u32 = 0x0041_ca90;
-/// `CombatUtilities::GetTargetFiringLocation` and
-/// `CombatUtilities::GetProjectedPointForTarget` (Xbox PDB), `cdecl`.
-const GET_TARGET_FIRING_LOCATION: u32 = 0x009a_8600;
-const GET_PROJECTED_POINT_FOR_TARGET: u32 = 0x009a_8bf0;
-/// `thiscall` on a projectile: its speed (`ST0`).
-const PROJECTILE_GET_SPEED: u32 = 0x0069_ef80;
-/// `thiscall` on an actor (one word): a stat (`ST0`).
-const ACTOR_GET_STAT: u32 = 0x008b_0dd0;
-/// `thiscall` on an ammo form (`00923000`) and the spread function
-/// (`0059a030`, `cdecl`: `3`, that word, the spread, result in `ST0`).
-const AMMO_GET_SPREAD_WORD: u32 = 0x0092_3000;
-const SPREAD_FOR_AMMO: u32 = 0x0059_a030;
 /// The projectile creation (`009bca60`, `cdecl`, 16 words).
 const CREATE_PROJECTILE: u32 = 0x009b_ca60;
-/// Two `cdecl` functions of one `float` (`004e44b0`, `004e4470`): the
-/// sine and cosine of the random angle.
-const RANDOM_CONE_X: u32 = 0x004e_44b0;
-const RANDOM_CONE_Z: u32 = 0x004e_4470;
-/// `thiscall` on an actor: its current package; on the package: its
-/// use-weapon data (`006758f0`); on the data: a flag (`00424940`).
-const MOBILE_GET_CURRENT_PACKAGE: u32 = 0x0093_44a0;
-const PACKAGE_GET_USE_WEAPON_DATA: u32 = 0x0067_58f0;
-const USE_WEAPON_DATA_FLAG: u32 = 0x0042_4940;
-/// `ActionPoints::IsAttackAction` (Xbox PDB), `cdecl` (action).
-const IS_ATTACK_ACTION: u32 = 0x0066_dde0;
-/// `thiscall` on a projectile (one word) (`008126e0`).
-const PROJECTILE_SET_FLAG: u32 = 0x0081_26e0;
-/// `TESObjectREFR::RemoveWeapon` (Xbox PDB), `thiscall` on the actor.
-const ACTOR_REMOVE_WEAPON: u32 = 0x0057_1b50;
 /// `cdecl` (weapon, shooter, node, is player): muzzle effects (`0083ac30`).
 const FIRE_EFFECTS: u32 = 0x0083_ac30;
 /// `cdecl` (actor): a `float` of the actor in `ST0` (`00646260`).
 const ACTOR_GET_FIRE_FLOAT: u32 = 0x0064_6260;
-/// A node's parent: `+0x18` (`thiscall`).
-const NODE_PARENT: u32 = 0x0096_11e0;
-/// `NiPointer` operations: construct from a pointer (`thiscall`, one word),
-/// get the pointer, assign (`thiscall`, one word) and destruct.
-const NI_POINTER_CONSTRUCT: u32 = 0x0063_3c90;
-const NI_POINTER_ASSIGN: u32 = 0x0066_b0d0;
-const NI_POINTER_DESTRUCT: u32 = 0x0045_cec0;
-/// Helpers of the debug lines: `NiColorA` constructor (`thiscall`: r, g, b,
-/// a), `BSTestObjects::CreateCylinder` and `CreateBox_ov2` (Xbox PDB,
-/// `cdecl`), the `NiObjectNET` name setter, the local rotation setter,
-/// `AddNoLightingPropertyRecurse`, `BSShaderManager::PrepareObject`,
-/// `NiAVObject::UpdateProperties`, the `NiUpdateData` constructor and the
-/// node update.
-const NI_COLOR_CONSTRUCT: u32 = 0x0041_4430;
-const CREATE_CYLINDER: u32 = 0x00c5_84a0;
-const CREATE_BOX: u32 = 0x00c5_5d50;
-const OBJECT_SET_NAME: u32 = 0x00a5_b950;
-const SET_LOCAL_ROTATION: u32 = 0x0043_fa80;
-const ADD_NO_LIGHTING: u32 = 0x004b_6e90;
-const PREPARE_OBJECT: u32 = 0x00b5_7e30;
-const UPDATE_PROPERTIES: u32 = 0x00a5_a040;
-const UPDATE_DATA_CONSTRUCT: u32 = 0x0043_d410;
-const NODE_UPDATE: u32 = 0x00a5_9c60;
 /// Virtual slots of a scene node for the debug lines: find a child by name
 /// (`0x9c`), attach (`0xdc`, child and a flag) and detach (`0xe8`).
 const NODE_FIND_CHILD_SLOT: u32 = 0x9C;
 const NODE_ATTACH_CHILD_SLOT: u32 = 0xDC;
 const NODE_DETACH_CHILD_SLOT: u32 = 0xE8;
-/// `NiMatrix3::ToEulerAnglesZXY` (Xbox PDB), `thiscall` on the rotation
-/// (pointers to the Z, X and Y angles).
-const MATRIX_TO_EULER_ANGLES: u32 = 0x00a5_9400;
 
 /// Where the firing function keeps the locals whose address it passes: the
 /// muzzle position and aim angles, temporaries of the vector helpers, the

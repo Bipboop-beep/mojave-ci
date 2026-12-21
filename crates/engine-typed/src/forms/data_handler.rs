@@ -181,27 +181,11 @@ layout! {
         0x638 pCateyeMobileShader: Ptr,
     }
 }
-
-/// Removes the head node.
-const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
-/// The element count of `arrayInteriorCells` (`this` is the array).
-const ARRAY_SIZE: u32 = 0x0065_8930;
-/// `TESFile::GetMaster` and `TESFile::GetActive` (answer in AL).
-const FILE_GET_MASTER: u32 = 0x0047_1c20;
-const FILE_GET_ACTIVE: u32 = 0x0047_1d60;
-/// `this + 0x20` of a `TESFile` (its name).
-const FILE_NAME: u32 = 0x0089_1170;
-/// The form type byte (`TESForm +4`), zero-extended.
-const FORM_GET_TYPE: u32 = 0x0040_1170;
 /// Vtable slots (byte offsets) of `TESForm`: `~TESForm` (deleting, flag),
 /// `Load(file)`, `Save(file)`, `SaveEdit(file)`, `SetAltered(flag)`, a slot
 /// the leak report calls with (0, 1) on forms of type 3, and the one it calls
 /// to get a text for the log (the base version returns an empty string).
 const FORM_VTABLE_DELETE: u32 = 0x10;
-
-// Logging and the rest of the game.
-/// `MessageHandler::IncDisableWarningCount(count)` (cdecl).
-const DISABLE_WARNING_COUNT: u32 = 0x0043_b2b0;
 /// The logging `printf` (cdecl: format, then the arguments).
 const LOG_MESSAGE: u32 = 0x005b_5e40;
 /// The `TES` singleton (pointer variable).
@@ -217,57 +201,18 @@ const CAMERA_PATH_MANAGER: u32 = 0x011c_a700;
 /// The `TESDataHandler` singleton (pointer variable), which some functions
 /// read instead of using their own `this`.
 const DATA_HANDLER_SINGLETON: u32 = 0x011c_3f2c;
-
-/// The allocation scope object the game keeps on its stack (4 bytes):
-/// `00404eb0` constructs it with (kind, 1, source file, line), `00404ee0`
-/// destroys it.
-const SCOPE_ENTER: u32 = 0x0040_4eb0;
-const SCOPE_LEAVE: u32 = 0x0040_4ee0;
 /// `"D:\_Fallout3\Platforms\Common\Code\Fallout Shared\TESDataHandler.cpp"`.
 const SOURCE_FILE: u32 = 0x0101_86b8;
 
 /// `_stricmp(a, b)` (cdecl wrapper).
 const STRING_COMPARE: u32 = 0x0040_4dc0;
-/// `_strcpy_s(destination, size, source)` (cdecl wrapper).
-const STRING_COPY_S: u32 = 0x0040_6d30;
 /// `sprintf_s(destination, size, format, ...)` (cdecl wrapper).
 const FORMAT_S: u32 = 0x0040_6d00;
-/// Converts the float on the stack to an integer (`FISTP`).
-const FLOAT_TO_INT: u32 = 0x0040_6d90;
-/// The same arguments: removes the item from the chain.
-const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
-/// The element count (`+0xC`) of the cell array.
-const CELL_ARRAY_COUNT: u32 = 0x0099_38b0;
-/// Compacts the cell array (removes the holes).
-const CELL_ARRAY_COMPACT: u32 = 0x0060_0bc0;
-/// Stores an element at an index (`this` is the array; the index and the
-/// address of a word holding the element) and keeps the array's counts.
-const CELL_ARRAY_SET_AT: u32 = 0x0096_ae90;
 /// The sort key the cell sort compares (`this` is a cell).
 const CELL_SORT_KEY: u32 = 0x0045_1cb0;
-
-/// `TESWorldSpace`: `GetCellFromCellCoord(x, y)`, `AddCell(cell)`, the lookup
-/// of a cell by editor id and `GetExtCellDataFromFileByEditorID(name, &x,
-/// &y)` (Xbox PDB for the named).
-const WORLD_GET_CELL: u32 = 0x0058_75a0;
-
-// `TESFile` (offsets are the Xbox PDB fields, checked against the PC code).
-/// `TESFile::OpenTES(this; 0, 0)`.
-const FILE_OPEN: u32 = 0x0047_0c70;
-/// `TESFile::GetIndexFile(index)`.
-const FILE_GET_INDEX_FILE: u32 = 0x0047_1a10;
-/// The count the loop over `GetIndexFile` runs to.
-const FILE_INDEX_COUNT: u32 = 0x0047_1ad0;
-/// `TESFile::GenIndexTable(list, flag)`.
-const FILE_GEN_INDEX_TABLE: u32 = 0x0047_1870;
-/// Sets bit 2 of the file's `m_Flags` (`+0x3E8`) when its argument is true
-/// (and clears bits 2 and 3 otherwise).
-const FILE_SET_FLAG_BIT_2: u32 = 0x0047_1d00;
 /// Opens the file's header and answers a status: 0 when it worked, else a
 /// code (2 when the file cannot be opened). No name in the map.
 const FILE_OPEN_HEADER: u32 = 0x0047_1400;
-/// `ArchiveManager::OpenArchive(name, 0, 0)` (Xbox PDB, cdecl).
-const OPEN_ARCHIVE: u32 = 0x00af_4be0;
 const FIND_FIRST_FILE_A: u32 = 0x00fd_f070;
 const FIND_NEXT_FILE_A: u32 = 0x00fd_f068;
 const FIND_CLOSE: u32 = 0x00fd_f064;
@@ -298,68 +243,11 @@ const OBJECT_011DE7B8: u32 = 0x011d_e7b8;
 /// `"Data\\%s*.bsa"` and `"DATA\\%s"`.
 const BSA_SEARCH_FORMAT: u32 = 0x0101_8834;
 const BSA_PATH_FORMAT: u32 = 0x0101_882c;
-
-// `TESFile` (offsets are the Xbox PDB fields).
-/// Bit 2 of `m_Flags` (`+0x3E8`), the bit `FILE_SET_FLAG_BIT_2` sets: the file
-/// is selected for loading (`00471cd0`).
-const FILE_IS_SELECTED: u32 = 0x0047_1cd0;
-/// `TESFile::IsFileVersionTooHigh` (Ghidra project name): whether the header
-/// version is above a limit in the exe's data (logs when it is).
-const FILE_VERSION_TOO_HIGH: u32 = 0x0047_38a0;
-/// A check of the master files of a file (walks `listMasters` with
-/// `FindFirstFileA`); `fn_00463070` logs a warning when it answers true for
-/// a non-master file.
-const FILE_MASTERS_CHECK: u32 = 0x0047_1af0;
-/// The name of the master at a 1-based index of `listMasters`, or null.
-const FILE_GET_MASTER_NAME: u32 = 0x0047_1a60;
-/// Sets the compile index of the file: the top byte of the word at `+0x3E4`
-/// and the byte `cCompileIndex` (`+0x40C`); takes the index as a byte.
-const FILE_SET_COMPILE_INDEX: u32 = 0x0047_3210;
-/// `0044edb0`: the answer `fn_00463070` wants true (with `bCached`) from a
-/// file before it loads it as part of a partial load.
-const FILE_STEP_44EDB0: u32 = 0x0044_edb0;
 /// Slot `0x88` of the forms in the lists of `fn_00463070`.
 const VTABLE_SLOT_88: u32 = 0x88;
-const REFERENCE_SET_PERSISTS: u32 = 0x0056_5480;
-/// The extra data list of a reference (`this + 0x44`).
-const REFERENCE_EXTRA_DATA_LIST: u32 = 0x005d_43c0;
-/// `ExtraDataList::SetPersistentCell(cell)` (Xbox PDB), `BaseExtraList::AddExtra`
-/// (Xbox PDB) and the steps `fn_004698a0` runs on a list.
-const EXTRA_SET_PERSISTENT_CELL: u32 = 0x0041_d390;
-const TES_GET_NAV_MESH_INFO_MAP: u32 = 0x0045_af00;
-/// Steps `fn_00463070` runs on the `TES` singleton: `(0, 0)`, `(0)`, none.
-const TES_STEP_4539A0: u32 = 0x0045_39a0;
-const TES_STEP_8D7DC0: u32 = 0x008d_7dc0;
-const TES_STEP_450D80: u32 = 0x0045_0d80;
-/// `BGSDefaultObjectManager::Instance()` and
-/// `BGSDefaultObjectManager::GetDefaultObject(index)` (Xbox PDB, cdecl).
-const DEFAULT_OBJECT_MANAGER_INSTANCE: u32 = 0x0058_d680;
-const DEFAULT_OBJECT_MANAGER_GET: u32 = 0x0058_db10;
 /// `TESFaction::CheckFactionReactions()` (Xbox PDB).
 const FACTION_CHECK_REACTIONS: u32 = 0x005f_d850;
-/// Tail steps of `fn_00463070`.
-const HANDLER_STEP_46FB50: u32 = 0x0046_fb50;
-const PLAYER_STEP_8D50E0: u32 = 0x008d_50e0;
-const STEP_867890: u32 = 0x0086_7890;
-const STEP_61BA10: u32 = 0x0061_ba10;
 const STEP_61A5A0: u32 = 0x0061_a5a0;
-const STEP_408DF0: u32 = 0x0040_8df0;
-const IDLE_MANAGER_FINISH: u32 = 0x005f_fc20;
-const CAMERA_PATH_MANAGER_FINISH: u32 = 0x0058_b970;
-/// The handler's error report (`this`, code): `4` when a file cannot be
-/// opened or closed, `3` when loading one fails.
-const HANDLER_REPORT_ERROR: u32 = 0x0046_a330;
-/// `TESDataHandler::GenerateDefaultObjects` (Xbox PDB).
-const GENERATE_DEFAULT_OBJECTS: u32 = 0x0046_a370;
-const HOLDER_GETTER: u32 = 0x0041_69d0;
-/// `fn_00463070`: the cell of an item of the list at `+0x10` (`005f36f0`).
-const ITEM_GET_CELL: u32 = 0x005f_36f0;
-/// `00403df0(this)`: `this ? this->text : 0`.
-const TEXT_OF: u32 = 0x0040_3df0;
-/// `strrchr` (cdecl wrapper), `ArchiveManager`'s "is this archive open"
-/// (cdecl, path) and the buffers of `open_file_archives`.
-const STRING_RFIND_CHAR: u32 = 0x0040_ab30;
-const ARCHIVE_IS_OPEN: u32 = 0x00af_5320;
 const ARCHIVE_BASE_NAME: u32 = 0x000;
 const ARCHIVE_SEARCH: u32 = 0x104;
 const ARCHIVE_PATH: u32 = 0x208;
@@ -936,10 +824,6 @@ fn archive_override_seam(e: &mut Engine, path: u32) -> Option<u32> {
 /// an explosion (cdecl, 16 words).
 const PROJECTILE_CREATE: u32 = 0x009b_ca60;
 const EXPLOSION_CREATE: u32 = 0x009a_c9c0;
-/// `TESObjectREFR::GetWorldSpace` (Xbox PDB).
-const REFERENCE_GET_WORLD_SPACE: u32 = 0x0057_5d70;
-/// `NiMatrix3::FromEulerAnglesZYX(this, z, y, x)` (Xbox PDB).
-const MATRIX_FROM_EULER_ANGLES_ZYX: u32 = 0x00a5_9780;
 /// `"CELLS: Trying to create an explosion in an unloaded cell: %i, %i."`.
 const UNLOADED_CELL_FORMAT: u32 = 0x0101_8c08;
 /// Form ids of the base forms for which an explosion is created with the

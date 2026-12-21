@@ -218,20 +218,9 @@ layout! {
 /// object), `operator new(size)` (`00401000`) and `NiPoint3`'s default
 /// constructor (`006815c0`).
 const BASE_CONSTRUCTOR: u32 = 0x0091_3fe0;
-const LIST_CONSTRUCTOR: u32 = 0x0096_a2d0;
-const OPERATOR_NEW: u32 = 0x0040_1000;
 /// `__ehvec_ctor(array, element size, count, constructor, destructor)`
 /// (`00ec782f`, cdecl).
 const VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
-/// `NiPointer` initialisation from a pointer (`00633c90`) and assignment
-/// (`0066b0d0`), `NiPointer<ActorPathingMessageQueue>` initialisation
-/// (`006ebf60`), the `NiPointer<KFModel>` assignment (`0044b070`) and the
-/// function `0061cc40(this, 0)`, which stores its argument in the word at +0x28 (`LowProcess::eLevel` in the PDB; the engine map gives the address a `testopicinfo.cpp` setter, since the linker folded identical code).
-const NI_POINTER_INIT: u32 = 0x0063_3c90;
-const NI_POINTER_SET: u32 = 0x0066_b0d0;
-const QUEUE_POINTER_INIT: u32 = 0x006e_bf60;
-const KF_MODEL_POINTER_SET: u32 = 0x0044_b070;
-const STORE_WORD_AT_0X28: u32 = 0x0061_cc40;
 /// Element constructors and destructors the array constructors are given:
 /// `BSSoundHandle` (`0041a250`, `00483710`), `NiPointer<AnimIdle>`
 /// (`006694e0`, `0045cec0`) and `NiPointer<KFModel>` (`008d98c0`,
@@ -242,9 +231,6 @@ const ANIM_IDLE_POINTER_CONSTRUCTOR: u32 = 0x0066_94e0;
 const ANIM_IDLE_POINTER_DESTRUCTOR: u32 = 0x0045_cec0;
 const KF_MODEL_POINTER_CONSTRUCTOR: u32 = 0x008d_98c0;
 const KF_MODEL_POINTER_DESTRUCTOR: u32 = 0x0044_b030;
-const SETTING_FLOAT: u32 = 0x0040_3e20;
-/// `CombatFormulas::GetRandomBetween(first, second)` (`006465f0`, cdecl).
-const RANDOM_BETWEEN: u32 = 0x0064_65f0;
 /// The `HighProcess` vtable.
 const HIGH_PROCESS_VTABLE: u32 = 0x0108_7864;
 /// Game settings the constructor draws its two random timers from (the

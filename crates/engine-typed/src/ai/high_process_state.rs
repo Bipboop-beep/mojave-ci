@@ -2,13 +2,6 @@ use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
-
-/// The type code of a package or object (`0041ca90`).
-const PACKAGE_TYPE: u32 = 0x0041_ca90;
-/// `Setting::GetFloat`-style accessor (`00403e20`, `this` = a game setting;
-/// returns the address of its `float`).
-const SETTING_VALUE: u32 = 0x0040_3e20;
-
 /// The float a game setting holds (`00403e20(setting)` gives its address).
 fn setting_float(e: &mut Engine, setting: u32) -> f32 {
     let value = typed_call!(crate::game_update::FAMILY, 0x0040_3e20, crate::game_update::readers::setting_float(e, crate::word_as(setting))).into_ret().u32();

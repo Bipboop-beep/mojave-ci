@@ -115,27 +115,10 @@ const CLIP_ANGLE_LIMIT: u32 = 0x0119_c29c;
 const SCRAP_ALIGNMENT: u32 = 0x010a_2720;
 /// Weld distance (`float`) for `DecalVertex` lookup in `fn_0068cb60`.
 const WELD_DISTANCE: u32 = 0x0101_3ea4;
-/// Constructor storing four floats (`NiColorA`).
-const COLOR4_CONSTRUCT: u32 = 0x0041_4430;
-/// Length of `this`, result in `ST0`.
-const POINT3_LENGTH: u32 = 0x0045_7990;
-/// `operator new` of the game's runtime (`cdecl`, size).
-const RUNTIME_NEW: u32 = 0x0040_1000;
-/// Allocation with the memory manager (`cdecl`, size).
-const MEMORY_ALLOCATE: u32 = 0x00aa_1070;
-/// The `MemoryManager` singleton's address.
-const MEMORY_MANAGER_GETTER: u32 = 0x0040_1020;
 /// Thread scrap heap of the memory manager (`this` = manager).
 const THREAD_SCRAP_HEAP: u32 = 0x00aa_42e0;
 /// Scrap heap `Allocate(this = heap, size, alignment)`.
 const SCRAP_ALLOCATE: u32 = 0x00aa_54a0;
-/// `memset` wrapper (`cdecl`, destination, value, size).
-const MEMORY_FILL: u32 = 0x0040_3d30;
-/// Number of strip triangles of a geometry (`u16`).
-const GEOMETRY_TRIANGLE_COUNT: u32 = 0x004a_1ff0;
-/// Whether two points are within an epsilon, per component (`cdecl`: `a`,
-/// `b`, epsilon).
-const POINTS_NEARLY_EQUAL: u32 = 0x0049_e2f0;
 
 type Decal = BSTempEffectSimpleDecal;
 
@@ -155,9 +138,6 @@ fn copy_words(e: &mut Engine, dest: u32, source: u32, words: u32) {
         e.mem.set_u32(dest + 4 * i, word);
     }
 }
-/// Appends a pointer to a `BSSimpleArray`: `this`, then `(address of the
-/// pointer to append)`.
-const ARRAY_APPEND: u32 = 0x007c_b2e0;
 /// Constructor of a `DecalVertex` (0x10 bytes): only calls the empty
 /// constructor of its point.
 const DECAL_VERTEX_CONSTRUCT: u32 = 0x0062_40d0;

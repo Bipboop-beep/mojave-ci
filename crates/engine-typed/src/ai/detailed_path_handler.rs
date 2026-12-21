@@ -182,69 +182,10 @@ pub(crate) const NO_POINT: u32 = 0x011f_426c;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 /// `double` 100.0 (`01017a40`).
 const HUNDRED: u32 = 0x0101_7a40;
-/// `PathingSolution`: the dword at +8 (`008b6800`), the node count.
-const PATH_NODE_COUNT: u32 = 0x008b_6800;
-/// `PathingSolution`: the byte at +0x40 (`006b05d0`).
-const PATH_BYTE_40: u32 = 0x006b_05d0;
-/// `PathingSolution`: a pointer the code reads flags from (`006b05a0`).
-const PATH_END_NODE: u32 = 0x006b_05a0;
-/// `(*this & 4) == 4` (`006ca0c0`).
-const FLAGS_BIT_2: u32 = 0x006c_a0c0;
-/// `ActorMover`: `uiPreferredMoveMode & 0xff00` (`009dd130`).
-const MOVER_MOVE_MODE_BASE: u32 = 0x009d_d130;
-/// `point - other` into a result (`00439ef0`: receiver, result, right).
-const POINT_SUBTRACT: u32 = 0x0043_9ef0;
-/// Length of a point's x and y (`00589850`, float in ST0).
-const POINT_LENGTH_XY: u32 = 0x0058_9850;
-/// `x*x + y*y` of a point (`00595c80`, float in ST0).
-const POINT_LENGTH_SQUARED_XY: u32 = 0x0059_5c80;
-/// A float helper taking one float (`00408840`, cdecl, float in ST0); it
-/// calls `00408860`. The code uses it as an absolute value.
-const FLOAT_ABS: u32 = 0x0040_8840;
 /// `this + 4` (`00717e50`).
 const PLUS_4: u32 = 0x0071_7e50;
-/// Copies the three words at +4 into a result (`005c3420`).
-const COPY_POINT_AT_4: u32 = 0x005c_3420;
-
-// More callees outside this unit.
-const ACTOR_BYTE_14D: u32 = 0x005a_2030;
-/// `Actor::GetHeight` (`008853a0`).
-const ACTOR_GET_HEIGHT: u32 = 0x0088_53a0;
-/// `Pathing::CheckLineOfSight` (`006d7490`, cdecl).
-const CHECK_LINE_OF_SIGHT: u32 = 0x006d_7490;
-/// The float at +0x68 (`0069ef80`; `PathingRequest::fActorRadius`).
-const FLOAT_AT_68: u32 = 0x0069_ef80;
 const LOCATION_FROM_REFERENCE: u32 = 0x006d_cd70;
-const LOCATION_DESTRUCT: u32 = 0x004f_f7e0;
-const LOCATION_GET_WORLDSPACE: u32 = 0x0044_1110;
-const LOCATION_GET_NAVMESH_AND_TRIANGLE: u32 = 0x006d_d640;
 const LOCATION_RESOLVE_NAVMESH: u32 = 0x006d_d6f0;
-const NAVMESH_GET_TRIANGLE: u32 = 0x0055_82f0;
-const TRIANGLE_HAS_FLAG: u32 = 0x0069_1140;
-/// `NiPointer` constructor from null (`0042fb00`), copy constructor
-/// (`00559a40`) and destructor (`0042fa40`).
-const NIPOINTER_CONSTRUCT_NULL: u32 = 0x0042_fb00;
-const NIPOINTER_DESTRUCT: u32 = 0x0042_fa40;
-const PATH_NODE: u32 = 0x006e_7970;
-const PATH_NODE_COUNT_2: u32 = 0x005a_4320;
-
-// Callees of `CheckGoalReached`, `WarpToNextNode`, `PrintCurrentStatus`,
-// `SaveGame`, `LoadGame`, `InitLoadGame` and the avoidance array.
-/// The dword at +0x1C (`00441110`, the body of
-/// `PathingLocation::GetWorldspace`); `CheckGoalReached` reads it from a
-/// path and uses it as a node index.
-const DWORD_AT_1C: u32 = LOCATION_GET_WORLDSPACE;
-/// A node of a path by index (`006e78b0`: the path's array at +8,
-/// `006e8f40`).
-const PATH_NODE_BY_INDEX: u32 = 0x006e_78b0;
-/// A check in `pathfind.cpp` (`006d5340`, cdecl: request, path, node index,
-/// location; it has an exception frame of its own). `CheckGoalReached`
-/// treats 1 as the goal and 2 and 3 as "keep updating".
-const PATHFIND_006D5340: u32 = 0x006d_5340;
-/// The float at +0x70 of a `PathingRequest` (`0051b860`, ST0).
-const REQUEST_FLOAT_70: u32 = 0x0051_b860;
-/// `min(a, b)` of two floats (`0040ebd0`, cdecl, ST0).
-const FLOAT_MIN: u32 = 0x0040_ebd0;
 /// The reference's name source: `00474cb0` (0 while the guard byte
 /// `011c40c8` is set, else `0044a670` of what the actor's slot 0x130
 /// returns when that is not null), then the slot itself, or
@@ -268,11 +209,6 @@ const WARP_MIN_DISTANCE: u32 = 0x0101_e6ec;
 const WARP_TETHER_DISTANCE: u32 = 0x0101_e704;
 /// `double` 0.6000000238418579 (`010290b8`).
 const WARP_END_FACTOR: u32 = 0x0102_90b8;
-/// A float of the actor (`008be350`, ST0; read through its process at
-/// +0x68 or a slot of the object at +0xA8).
-const ACTOR_MEASURE_008BE350: u32 = 0x008b_e350;
-/// `ActorMover::MoveActorToLocation` (`009df010`).
-const MOVER_MOVE_ACTOR_TO_LOCATION: u32 = 0x009d_f010;
 
 // Actor virtual slots.
 const ACTOR_SLOT_LOCATION: u32 = 0x1f4;

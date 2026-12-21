@@ -31,8 +31,6 @@ layout! {
 
 /// Vtable offset of the virtual `ClearItem` (`GridCellArray::ClearItem`).
 const SLOT_CLEAR_ITEM: u32 = 0x1c;
-/// `TESObjectCELL::Detach` (Xbox PDB): one stack word.
-const CELL_DETACH: u32 = 0x0055_2bd0;
 
 /// The cell pointer stored in the slot at `slot`.
 fn cell_in(e: &Engine, slot: Ptr) -> Ptr {

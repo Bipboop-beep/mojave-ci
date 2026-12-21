@@ -20,17 +20,6 @@ layout! {
 
 /// The float both points start at (`01016450`, read as the exe loads it).
 const START_COORDINATE: u32 = 0x0101_6450;
-/// `TESForm::GetFile` (Xbox PDB name of `00484e60`; `ECX` = form, one word:
-/// an index).
-const GET_FILE: u32 = 0x0048_4e60;
-/// `TESForm::AddCompileIndex` (Xbox PDB name of `00485d50`; cdecl: address
-/// of a form id, file).
-const ADD_COMPILE_INDEX: u32 = 0x0048_5d50;
-/// `004839c0` (cdecl: form id): the form with that id.
-const LOOKUP_FORM: u32 = 0x0048_39c0;
-/// `__RTDynamicCast` (`00ec43fb`, cdecl: object, offset, source type,
-/// target type, is-reference).
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// The `TESForm` type descriptor (`01183028`).
 const TYPE_TES_FORM: u32 = 0x0118_3028;
 /// The `TESObjectREFR` type descriptor (`011841cc`).
@@ -47,8 +36,6 @@ const FORMAT_NOT_A_DOOR: u32 = 0x0101_64f0;
 /// (`010164a0`, `01016458`).
 const FORMAT_BAD_POSITION: u32 = 0x0101_64a0;
 const FORMAT_BAD_ROTATION: u32 = 0x0101_6458;
-/// `00401170` (`ECX` = form): its form type.
-const FORM_TYPE: u32 = 0x0040_1170;
 /// The form type a linked door's base must have (0x1c).
 const DOOR_FORM_TYPE: u32 = 0x1c;
 /// The form type names, three words per type (`01187004` + 12 * type).

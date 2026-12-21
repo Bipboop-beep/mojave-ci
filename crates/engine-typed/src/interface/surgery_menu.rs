@@ -15,26 +15,7 @@ use engine_core::{args, entry, layout, typed_call, AbiFn};
 /// through `00559450`) and the class number.
 const SURGERY_MENU_ME: u32 = 0x011d_ada4;
 const LIMB_WOUNDS: u32 = 0x011d_ae48;
-/// The menu by class (`00a09030`, cdecl), `Interface::IsTopMenuID` (`00702450`, cdecl),
-/// the integer trait setter (`00700320`, `RET 8`), the float trait setter (`00a012d0`,
-/// `RET 0xc`), the string trait setter (`00a01350`, `RET 0xc`), `Tile::TextToTrait`
-/// (`00a01860`, cdecl) of `"_Value"` (`0106ed18`), `Menu::StartFadeOut` (`00a1d910`),
-/// the interface manager (`004b7210`) and its menu tile (`0045cd60`).
-const GET_MENU_BY_CLASS: u32 = 0x00a0_9030;
-const TILE_SET_INT: u32 = 0x0070_0320;
-const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
-const INTERFACE_MANAGER: u32 = 0x004b_7210;
-/// Sounds: the handle's constructor (`0041a250`), assignment (`00418900`, `RET 4`) and
-/// destructor (`00483710`), `BSAudio::QInstance` (`00453a70`),
-/// `GetSoundHandleByName` (`00ad7550`, `RET 0xc`), `BSSoundHandle::Play` (`00ad8830`,
-/// `RET 4`), `::Stop` (`00ad88f0`) and `::Release` (`00ad8d10`); `"UISurgeryExit"`
-/// (`0107767c`).
-const SOUND_HANDLE_CONSTRUCT: u32 = 0x0041_a250;
-const SOUND_HANDLE_ASSIGN: u32 = 0x0041_8900;
-const SOUND_HANDLE_DESTRUCT: u32 = 0x0048_3710;
-const AUDIO_INSTANCE: u32 = 0x0045_3a70;
 const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
-const SOUND_PLAY: u32 = 0x00ad_8830;
 const SOUND_STOP: u32 = 0x00ad_88f0;
 const SOUND_RELEASE: u32 = 0x00ad_8d10;
 const EXIT_SOUND: u32 = 0x0107_767c;

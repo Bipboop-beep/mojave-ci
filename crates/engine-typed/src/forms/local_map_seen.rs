@@ -18,28 +18,6 @@ const FLOAT_MAX: u32 = 0x0101_6970;
 const CELL_SIZE: u32 = 0x0101_7a10;
 /// The float setting whose value (`00403e20`) is the seen distance.
 const SEEN_DISTANCE_SETTING: u32 = 0x011c_a094;
-/// `NiPoint2` constructor (`00452dc0`, `thiscall`: x, y).
-const POINT2_CONSTRUCT: u32 = 0x0045_2dc0;
-/// `00436aa0` (`thiscall`): the reference's position address.
-const POSITION: u32 = 0x0043_6aa0;
-/// The seen bit snap (`00879ca0`, `cdecl`, unit `seendata`).
-const SNAP_TO_SEEN_SQUARE: u32 = 0x0087_9ca0;
-/// `00439090` (`thiscall`, `RET 4`): whether two points differ (`AL`).
-const POINTS_DIFFER: u32 = 0x0043_9090;
-/// `008d6f30` (`thiscall`): the reference's parent cell.
-const PARENT_CELL: u32 = 0x008d_6f30;
-/// `00425fd0` (`thiscall`): whether the cell is an interior (`AL`).
-const IS_INTERIOR: u32 = 0x0042_5fd0;
-/// `memset`-shaped helper (`00403d30`, `cdecl`: destination, value, count).
-const MEMSET_WRAPPER: u32 = 0x0040_3d30;
-/// `TESObjectCELL::GetWorldSpace` (engine map).
-const CELL_WORLD_SPACE: u32 = 0x0054_ddd0;
-/// `00406d90` (`cdecl`, one `float`): the float as an integer.
-const FLOAT_TO_INT: u32 = 0x0040_6d90;
-/// A float setting's value address (`00403e20`, `thiscall`).
-const FLOAT_SETTING_VALUE: u32 = 0x0040_3e20;
-/// `TESWorldSpace::GetCellFromCellCoord` (engine map), `RET 8`.
-const CELL_AT: u32 = 0x0058_75a0;
 
 /// `00406d90` of the float word `bits` (pushed after `FLD`).
 fn float_to_int(e: &mut Engine, bits: u32) -> i32 {

@@ -30,55 +30,10 @@ layout! {
         0x40 cRecording: u8,
     }
 }
-
-
-/// The console print (`0071d0a0`), called by address: the fixes preset's thread-race row
-/// registers over it.
-const CONSOLE_PRINT: u32 = 0x0071_d0a0;
-/// Allocator (`operator new` replacement): returns a block of the given size.
-const ALLOCATE: u32 = 0x0040_1000;
-/// `BSStringT` constructor (empty string) / destructor.
-const STRING_CONSTRUCT: u32 = 0x0040_37b0;
-const STRING_DESTRUCT: u32 = 0x0040_37d0;
-/// Copies a C string into a fixed-size record (`destination, source`).
-const STRING_COPY: u32 = 0x0040_46f0;
-/// Length of a `BSStringT` (its `sLen`).
-const STRING_LENGTH: u32 = 0x0040_48e0;
 /// `snprintf(buffer, size, format, ...)` (cdecl).
 const SNPRINTF: u32 = 0x0040_6d00;
-/// `strcpy_s`-style copy (`destination, size, source`).
-const STRING_COPY_BOUNDED: u32 = 0x0040_6d30;
-/// `strcat_s`-style append (`destination, size, source`).
-const STRING_APPEND_BOUNDED: u32 = 0x0040_6d50;
 /// `BSStringT::Format(format, ...)` (cdecl, `this` first).
 const STRING_FORMAT: u32 = 0x0040_6f60;
-/// `BSStringT` constructor from a C string.
-const STRING_FROM_C_STRING: u32 = 0x0040_c0e0;
-/// `BSStringT::operator=(const char *)`.
-const STRING_ASSIGN: u32 = 0x0043_8390;
-/// Returns the pointer to the `int` value of the `Setting` in ECX.
-const SETTING_INT_POINTER: u32 = 0x0043_d4d0;
-/// `strlen`.
-const STRING_LENGTH_C: u32 = 0x0044_a670;
-/// `Interface` singleton getter (`[0x011d8a80]`).
-const INTERFACE_GETTER: u32 = 0x004b_7210;
-/// `NiTListItem` data address (node + 8).
-const LIST_NODE_DATA: u32 = 0x0063_17a0;
-/// Next node of a list (`this`, node).
-const LIST_NEXT: u32 = 0x007b_52d0;
-/// The array of `Font` pointers (`[0x011f33f8]`) and its element/float getters.
-const FONT_ARRAY_GETTER: u32 = 0x005b_d5b0;
-/// `_ftol2_sse`: truncates the float in ST0 (passed as an `f64`).
-const FTOL: u32 = 0x00ec_62c0;
-/// `DebugText::Instance(1)` and `DebugText::Print` (8 words).
-const DEBUG_TEXT_INSTANCE: u32 = 0x00a0_d9e0;
-const DEBUG_TEXT_PRINT: u32 = 0x00a0_f8b0;
-/// `BSFile` constructor (`this`, path, mode, buffer size, ...).
-const FILE_CONSTRUCT: u32 = 0x00b0_0260;
-/// `BSFile::Write` (`this`, buffer, length).
-const FILE_WRITE: u32 = 0x0047_3180;
-/// `BSFile::Close`.
-const FILE_CLOSE: u32 = 0x00af_fd10;
 /// Writes a line to the console through the console singleton (cdecl:
 /// format, arguments).
 const PRINT_TO_CONSOLE: u32 = 0x0070_3c00;
@@ -126,32 +81,9 @@ fn console_position(e: &Engine, this: Ptr<MenuConsole>) -> (f32, f32) {
         e.get(this, MenuConsole::iConsoleYPos) as f32,
     )
 }
-
-// ---------------------------------------------------------------------------
-// MenuConsole::Idle
-// ---------------------------------------------------------------------------
-
-/// Compares the first `count` characters of the command line with a command
-/// name (two variants of the game's helper; 0 means they match).
-const COMMAND_MATCHES_A: u32 = 0x0071_cff0;
-const COMMAND_MATCHES_B: u32 = 0x0071_cfd0;
-/// Whole-string comparisons used for `clr`, `cls` and `tag`.
-const STRING_MATCHES_A: u32 = 0x0046_fd30;
-const STRING_MATCHES_B: u32 = 0x0046_9880;
 /// CRT `sscanf` (cdecl) and `sprintf`.
 const SSCANF: u32 = 0x00ec_a4a6;
 const SPRINTF: u32 = 0x00ec_623a;
-/// CRT `strlen`.
-const CRT_STRLEN: u32 = 0x00ec_6130;
-/// `memset(destination, value, count)` of the CRT.
-const CRT_MEMSET: u32 = 0x00ec_61c0;
-/// Bounded copy used to take the typed text (`destination, source, count`).
-const COPY_TEXT: u32 = 0x005c_bd90;
-/// `DebugText::GetText`-style reader of the typed text (`this`, buffer, x, y,
-/// 1); the buffer receives the text the user has typed so far.
-const DEBUG_TEXT_READ: u32 = 0x00a1_03e0;
-/// `__RTDynamicCast(object, offset, source type, target type, is reference)`.
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 
 /// Messages `Idle` receives for keys it handles itself; any other value is a
 /// character to insert. Named by what the code does with them.
