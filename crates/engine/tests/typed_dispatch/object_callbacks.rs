@@ -4468,7 +4468,7 @@ fn read_packed_word_range_paths() {
 
 #[test]
 fn try_range() {
-    Diff::new(entry!(0x00ec_3f12,object_callbacks::try_range(Ptr,i32,i32,Ptr,Ptr)->u32))
+    Diff::new(entry!(0x00ec_3f12, engine_typed::dispatch::unplaced_b_g4_c::get_range_of_trys_to_check(Ptr, i32, i32, Ptr, Ptr) -> u32))
         .family(&DISPATCH)
         .goes_by_address(&[0x00ed_1500])
         .inputs(&[
@@ -4494,7 +4494,7 @@ fn try_range() {
 }
 #[test]
 fn translator_guard() {
-    Diff::new(entry!(0x00ec_3e73,object_callbacks::translator_guard(Ptr,Ptr,Ptr,u32)->u32))
+    Diff::new(entry!(0x00ec_3e73, engine_typed::dispatch::unplaced_b_g4_c::translator_guard_handler(Ptr, Ptr, Ptr, u32) -> u32))
         .goes_by_address(&[0x00ec_408c, 0x00ec_eeb8, 0x00ec_3cdf, 0x00ec_3d9c])
         .inputs(&[Input::Of(&[0, 1, 2, 4, 0x20, 0x40]), Input::Of(&[0, 1])])
         .setup(|e, c| {
