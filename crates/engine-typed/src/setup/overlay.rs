@@ -23,7 +23,6 @@ use engine_core::{args, typed_call, Engine};
 /// The interface object (`00705910`), its pointer test (`005585e0`) and `DrawTargetToTexture`
 /// (`00800f30`).
 const INTERFACE_OBJECT: u32 = 0x0070_5910;
-const DRAW_TARGET_TO_TEXTURE: u32 = 0x0080_0f30;
 /// The offscreen target's `NiPointer` (`011deb38`) and its assignment (`0066b0d0`).
 const TARGET_POINTER: u32 = 0x011d_eb38;
 /// The decal object (`011f9508`), the renderer (`011f4748`), the texture manager (`011f91a8`).
@@ -63,9 +62,13 @@ fn draw_target(e: &mut Engine, words: [u32; 5]) {
     let target = held(e, TARGET_POINTER);
     let interface = interface(e);
     let [a, b, c, d, f] = words;
-    e.call(
-        DRAW_TARGET_TO_TEXTURE,
-        &args![interface, target, a, b, c, d, f],
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0080_0f30,
+        crate::interface::vats_effects::draw_target_to_texture(
+            e, crate::word_as(interface), target, crate::word_as(a), crate::word_as(b),
+            c, d, crate::word_as(f)
+        ); words interface, target, a, b, c, d, f
     );
 }
 

@@ -3341,6 +3341,7 @@ fn path_needs_avoidance() {
         detailed_paths::needs_avoidance(Ptr<H>, f32) -> u32
     ))
     .goes_by_address(PATH_CALLS)
+    .goes_by_address(&[PROCESS_FLAG_4000])
     .translation_calls_plainly(&[0x009e_6870])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])

@@ -126,6 +126,7 @@ pub mod skills;
 pub mod small_units;
 pub mod stats_menu;
 pub mod streams;
+pub mod vats_effects;
 
 /// This family's bit: what each `typed_call!` of it names.
 pub const FAMILY: FamilyId = FamilyId::new(44);
@@ -171,6 +172,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(menu_draw::funcs());
     all.extend(menu_lighting::funcs());
     all.extend(rendered::funcs());
+    all.extend(vats_effects::funcs());
     all.extend(book::funcs());
     all.extend(hotkeys_wheel::funcs());
     all.extend(credits::funcs());

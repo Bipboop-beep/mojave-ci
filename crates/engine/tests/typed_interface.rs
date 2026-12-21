@@ -17988,6 +17988,8 @@ mod menu_draw;
 mod menu_lighting;
 #[path = "typed_interface/rendered.rs"]
 mod rendered;
+#[path = "typed_interface/vats_effects.rs"]
+mod vats_effects;
 
 #[path = "typed_interface/book.rs"]
 mod book;
