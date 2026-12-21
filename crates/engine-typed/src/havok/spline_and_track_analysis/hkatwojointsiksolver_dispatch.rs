@@ -1,4 +1,5 @@
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 type Vec4 = [f32; 4];
 
 const HALF_F64: u32 = 0x0101_1588;
@@ -32,9 +33,9 @@ pub fn opposite_directions_are_left_to_the_other_function(
     let b = load_vec(e, vector_b);
     let d = sum3(mul(b, a));
     let t64 = f64::from(t);
-    let x = crate::native::to_float((1.0 - t64) + t64 * f64::from(d));
+    let x = ((x87_step(1.0) - t64) + x87_step(t64) * f64::from(d)).single();
     let half = e.mem.f64(HALF_F64);
-    let h = crate::native::to_float((1.0 + f64::from(x)) * half);
+    let h = ((x87_step(1.0) + f64::from(x)) * half).single();
     if h <= 0.0 {
         engine_core::typed_call!(
             crate::havok::FAMILY,
@@ -65,7 +66,7 @@ pub fn opposite_directions_are_left_to_the_other_function(
         return;
     }
     let root = crate::native::to_float(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,f64::from(h)); registers f64::from(h)).f64());
-    let factor = crate::native::to_float((t64 * half) / f64::from(root));
+    let factor = ((x87_step(t64) * half) / f64::from(root)).single();
     let scaled = mul(cross(a, b), splat(factor));
     let rotation = [scaled[0], scaled[1], scaled[2], root];
     let squares = mul(rotation, rotation);

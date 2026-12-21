@@ -12,6 +12,7 @@ use crate::havok::rigid_body_serialization::bhkragdollpenetrationutil_agent::sto
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 fn push_realloc(e: &mut Engine, list: u32, value: u32) {
     let capacity = e.mem.u32(list + 0xc);
     if e.mem.u32(list + 8) == capacity {
@@ -287,9 +288,9 @@ fn apply_push(
     ));
     let base = e.global::<f32>(IMPULSE_BASE);
     let limit = e.global::<f32>(IMPULSE_LIMIT);
-    let mut factor = crate::native::to_float(
-        (f64::from(base) - f64::from(speed) * f64::from(t)) * f64::from(mass),
-    );
+    let mut factor = ((x87_step(f64::from(base)) - x87_step(f64::from(speed)) * f64::from(t))
+        * f64::from(mass))
+    .single();
     if limit < factor {
         factor = limit;
     }

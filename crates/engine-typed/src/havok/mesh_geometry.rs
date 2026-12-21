@@ -33,6 +33,7 @@ use crate::havok::vector_geometry::float_to_x87;
 use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::x87::rsqrt_estimate;
+use engine_core::x87::x87_step;
 layout! {
 
     pub struct HkpExtendedMeshShape: 0x100 {
@@ -123,27 +124,27 @@ impl X87 {
         self.set(0, -value);
     }
     fn add(&mut self, dst: usize, src: usize) {
-        let value = self.st(dst) + self.st(src);
+        let value = engine_core::x87::x87_add(self.st(dst), self.st(src));
         self.set(dst, value);
     }
     fn sub(&mut self, dst: usize, src: usize) {
-        let value = self.st(dst) - self.st(src);
+        let value = engine_core::x87::x87_sub(self.st(dst), self.st(src));
         self.set(dst, value);
     }
     fn subr(&mut self, dst: usize, src: usize) {
-        let value = self.st(src) - self.st(dst);
+        let value = engine_core::x87::x87_sub(self.st(src), self.st(dst));
         self.set(dst, value);
     }
     fn mul(&mut self, dst: usize, src: usize) {
-        let value = self.st(dst) * self.st(src);
+        let value = engine_core::x87::x87_mul(self.st(dst), self.st(src));
         self.set(dst, value);
     }
     fn div(&mut self, dst: usize, src: usize) {
-        let value = self.st(dst) / self.st(src);
+        let value = engine_core::x87::x87_div(self.st(dst), self.st(src));
         self.set(dst, value);
     }
     fn divr(&mut self, dst: usize, src: usize) {
-        let value = self.st(src) / self.st(dst);
+        let value = engine_core::x87::x87_div(self.st(src), self.st(dst));
         self.set(dst, value);
     }
     fn addp(&mut self, i: usize) {
@@ -171,19 +172,19 @@ impl X87 {
         self.pop();
     }
     fn add_m(&mut self, operand: f64) {
-        let value = self.st(0) + operand;
+        let value = engine_core::x87::x87_add(self.st(0), operand);
         self.set(0, value);
     }
     fn sub_m(&mut self, operand: f64) {
-        let value = self.st(0) - operand;
+        let value = engine_core::x87::x87_sub(self.st(0), operand);
         self.set(0, value);
     }
     fn mul_m(&mut self, operand: f64) {
-        let value = self.st(0) * operand;
+        let value = engine_core::x87::x87_mul(self.st(0), operand);
         self.set(0, value);
     }
     fn div_m(&mut self, operand: f64) {
-        let value = self.st(0) / operand;
+        let value = engine_core::x87::x87_div(self.st(0), operand);
         self.set(0, value);
     }
     fn fcom(&self, i: usize) -> u8 {
@@ -197,11 +198,11 @@ impl X87 {
         self.set(0, value);
     }
     fn divr_m(&mut self, operand: f64) {
-        let value = operand / self.st(0);
+        let value = engine_core::x87::x87_div(operand, self.st(0));
         self.set(0, value);
     }
     fn subr_m(&mut self, operand: f64) {
-        let value = operand - self.st(0);
+        let value = engine_core::x87::x87_sub(operand, self.st(0));
         self.set(0, value);
     }
 }
@@ -803,12 +804,14 @@ fn cross_ps(first: Vec4, second: Vec4) -> Vec4 {
 }
 
 fn cylinder_diagonal(e: &mut Engine, r: f32, length: f32) -> (f64, f64) {
-    let r2 = f64::from(r) * f64::from(r);
+    let r2 = (x87_step(f64::from(r)) * f64::from(r)).value();
     let l = f64::from(length);
-    let thick = ((l * (l * e.mem.f64(HALF_D))) * e.mem.f64(HALF_D)) / e.mem.f64(THREE_D);
+    let thick = (((x87_step(l) * (x87_step(l) * e.mem.f64(HALF_D))) * e.mem.f64(HALF_D))
+        / e.mem.f64(THREE_D))
+    .value();
     (
-        f64::from(to_float(thick + r2 * e.mem.f64(QUARTER_D))),
-        f64::from(to_float(r2 * e.mem.f64(HALF_D))),
+        f64::from((x87_step(thick) + x87_step(r2) * e.mem.f64(QUARTER_D)).single()),
+        f64::from((x87_step(r2) * e.mem.f64(HALF_D)).single()),
     )
 }
 
@@ -1342,7 +1345,7 @@ fn finish_surface(
     store(
         e,
         out + VOLUME,
-        (f64::from(length) * half) * f64::from(thickness),
+        ((x87_step(f64::from(length)) * half) * f64::from(thickness)).value(),
     );
     inertia_copy_vec(e, centre, out + CENTRE);
 }
@@ -2664,7 +2667,7 @@ pub fn hkp_inertia_tensor_computer_compute_convex_hull_mass_properties(
             );
             return 1;
         }
-        let mut margin = to_float(f64::from(e.global::<f32>(MARGIN_SEED)) / e.mem.f64(FIVE_D));
+        let mut margin = (x87_step(f64::from(e.global::<f32>(MARGIN_SEED))) / e.mem.f64(FIVE_D)).single();
         let mut surplus = 0.0f32;
         if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::havok::FAMILY,
@@ -2690,9 +2693,9 @@ pub fn hkp_inertia_tensor_computer_compute_convex_hull_mass_properties(
                 ))
                 .f64();
                 let r = f64::from(radius);
-                let shell = to_float(area * r);
-                let ball = r * ((r * e.mem.f64(FOUR_PI_D)) * r);
-                surplus = to_float(f64::from(shell) + ball / e.mem.f64(THREE_D));
+                let shell = (x87_step(area) * r).single();
+                let ball = (x87_step(r) * ((x87_step(r) * e.mem.f64(FOUR_PI_D)) * r)).value();
+                surplus = (x87_step(f64::from(shell)) + x87_step(ball) / e.mem.f64(THREE_D)).single();
             }
         }
         loop {
@@ -2777,11 +2780,11 @@ pub fn hkp_inertia_tensor_computer_compute_convex_hull_mass_properties(
             crate::havok::convex_hulls::get_volume(e, crate::word_as(hull))
         ))
         .f64();
-        let total = to_float(volume + f64::from(surplus));
+        let total = (x87_step(volume) + f64::from(surplus)).single();
         e.mem.set_f32(out + VOLUME, total);
         e.mem.set_f32(out + MASS, 1.0);
         if 0.0 < total && 0.0 < surplus {
-            let factor = to_float(f64::from(surplus) / f64::from(total) + e.mem.f64(ONE_D));
+            let factor = (x87_step(f64::from(surplus)) / f64::from(total) + e.mem.f64(ONE_D)).single();
             store4(e, vector, [factor, 0.0, 0.0, 0.0]);
             engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_4c70, crate::havok::matrix_and_memory_ops::hkmatrix3_sdk::columns_scaled_by_lane_zero_of_a_vector(e,crate::word_as(out + INERTIA),crate::word_as(vector)));
         }
@@ -3169,9 +3172,10 @@ pub fn hkp_inertia_tensor_computer_compute_box_surface_mass_properties(
     let reduce = |half: f32| to_float(f64::from(half) - f64::from(thickness));
     let inner = [reduce(x), reduce(y), reduce(z)];
     let eight = e.mem.f64(EIGHT);
-    let outer_volume = to_float(((f64::from(x) * eight) * f64::from(y)) * f64::from(z));
-    let inner_volume =
-        to_float(((eight * f64::from(inner[0])) * f64::from(inner[1])) * f64::from(inner[2]));
+    let outer_volume = (((x87_step(f64::from(x)) * eight) * f64::from(y)) * f64::from(z)).single();
+    let inner_volume = (((x87_step(eight) * f64::from(inner[0])) * f64::from(inner[1]))
+        * f64::from(inner[2]))
+    .single();
     e.with_stack(0xd0, |e, frame| {
         let (inner_extents, outer, hollow) =
             (frame.addr(), frame.addr() + 0x10, frame.addr() + 0x60);
@@ -3185,7 +3189,7 @@ pub fn hkp_inertia_tensor_computer_compute_box_surface_mass_properties(
             inner_volume,
             Ptr::new(hollow)); inline);
         subtract_record(e, outer, hollow, out);
-        let scale = to_float(f64::from(mass) / (f64::from(outer_volume) - f64::from(inner_volume)));
+        let scale = (x87_step(f64::from(mass)) / (x87_step(f64::from(outer_volume)) - f64::from(inner_volume))).single();
         {engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_bfd0, crate::havok::inertia_tensor::hkpinertiatensorcomputer_numeric::scaling_a_record_scales_its_mass_and_rows(e, Ptr::<()>::new(out), scale));};
     });
     0
@@ -3320,7 +3324,7 @@ pub fn internal_inertia_tensor_computer_comp_volume_integrals(
                             accumulate(
                                 e,
                                 t + base + 4 * lane,
-                                f64::from(unit[lane as usize]) * load(e, factor),
+                                (x87_step(f64::from(unit[lane as usize])) * load(e, factor)).value(),
                             );
                         }
                     }
@@ -3330,11 +3334,19 @@ pub fn internal_inertia_tensor_computer_comp_volume_integrals(
     }
     let half = e.mem.f64(HALF_D);
     for offset in [0x68, 0x6c, 0x70, 0x80, 0x84, 0x88] {
-        store(e, t + offset, load(e, t + offset) * half);
+        store(
+            e,
+            t + offset,
+            (x87_step(load(e, t + offset)) * half).value(),
+        );
     }
     let three = e.mem.f64(THREE_D);
     for offset in [0x74, 0x78, 0x7c] {
-        store(e, t + offset, load(e, t + offset) / three);
+        store(
+            e,
+            t + offset,
+            (x87_step(load(e, t + offset)) / three).value(),
+        );
     }
 }
 
@@ -3800,11 +3812,11 @@ pub fn hkp_inertia_tensor_computer_compute_capsule_volume_mass_properties(
         e.mem.set_u32(array, buffer);
         e.mem.set_u32(array + 8, 0x8000_0003);
         let (r, l, m) = (f64::from(radius), f64::from(length), f64::from(mass));
-        let sphere_volume = to_float(((r * e.mem.f64(SPHERE_VOLUME_FACTOR)) * r) * r);
-        let cylinder_volume = to_float(((r * e.mem.f64(PI_D)) * r) * l);
+        let sphere_volume = (((x87_step(r) * e.mem.f64(SPHERE_VOLUME_FACTOR)) * r) * r).single();
+        let cylinder_volume = (((x87_step(r) * e.mem.f64(PI_D)) * r) * l).single();
         let total = to_float(f64::from(cylinder_volume) + f64::from(sphere_volume));
-        let sphere_mass = to_float((f64::from(sphere_volume) * m) / f64::from(total));
-        let cylinder_mass = to_float((f64::from(cylinder_volume) * m) / f64::from(total));
+        let sphere_mass = ((x87_step(f64::from(sphere_volume)) * m) / f64::from(total)).single();
+        let cylinder_mass = ((x87_step(f64::from(cylinder_volume)) * m) / f64::from(total)).single();
 
         let slot = push_element(e, array);
         let (ip, ip_z) = cylinder_diagonal(e, radius, length);
@@ -3824,8 +3836,8 @@ pub fn hkp_inertia_tensor_computer_compute_capsule_volume_mass_properties(
             (rotation, mid),
         );
 
-        let half_mass = to_float(f64::from(sphere_mass) * e.mem.f64(HALF_D));
-        let half_volume = to_float(f64::from(sphere_volume) * e.mem.f64(HALF_D));
+        let half_mass = (x87_step(f64::from(sphere_mass)) * e.mem.f64(HALF_D)).single();
+        let half_volume = (x87_step(f64::from(sphere_volume)) * e.mem.f64(HALF_D)).single();
         let half_length = l * e.mem.f64(HALF_D);
 
         let hemispheres = [
@@ -3836,7 +3848,7 @@ pub fn hkp_inertia_tensor_computer_compute_capsule_volume_mass_properties(
             store4(e, offset, [0.0, 0.0, half, 0.0]);
             engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_f700, crate::havok::maths::set_rotated_dir(e, crate::word_as(offset), crate::word_as(rows), crate::word_as(offset)));
             let moved = load4(e, offset);
-            let centre_z = to_float(f64::from(radius) * e.mem.f64(centre_factor));
+            let centre_z = (x87_step(f64::from(radius)) * e.mem.f64(centre_factor)).single();
             let translation: Vec4 = std::array::from_fn(|lane| mid[lane] + moved[lane]);
             for row in 0..3 {
                 zero_vector(e, record + INERTIA + 0x10 * row);
@@ -3898,7 +3910,7 @@ pub fn hkp_inertia_tensor_computer_compute_cylinder_volume_mass_properties(
         let sum = add(va, vb);
         let mid: Vec4 = std::array::from_fn(|lane| half * sum[lane]);
         let (r, l) = (f64::from(radius), f64::from(length));
-        let volume = to_float(((r * e.mem.f64(PI_D)) * r) * l);
+        let volume = (((x87_step(r) * e.mem.f64(PI_D)) * r) * l).single();
         let mass_q = x87_quiet(mass);
         e.mem.set_u32(array, buffer);
         e.mem.set_u32(array + 8, 0x8000_0001);
@@ -3969,7 +3981,7 @@ pub fn plate_mass(
             } else if length < limit {
                 e.global::<f32>(TINY_AREA)
             } else {
-                to_float(f64::from(length) * e.mem.f64(HALF_D))
+                (x87_step(f64::from(length)) * e.mem.f64(HALF_D)).single()
             };
             e.mem.set_f32(weights.wrapping_add(4 * face), weight);
             total = to_float(f64::from(weight) + f64::from(total));
@@ -3981,7 +3993,7 @@ pub fn plate_mass(
                 store4(e, corners + 0x10 * word, corner);
             }
             let weight = e.mem.f32(weights.wrapping_add(4 * face));
-            let part = to_float((f64::from(weight) * f64::from(mass_q)) / f64::from(total));
+            let part = ((x87_step(f64::from(weight)) * f64::from(mass_q)) / f64::from(total)).single();
             for step in 0..5 {
                 zero_vector(e, record + 0x10 * step);
             }

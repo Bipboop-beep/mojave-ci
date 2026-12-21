@@ -11,6 +11,7 @@ use crate::units::havok_sdk::hkpsphereshape::{
     copy_vec, inverse_length, load_bits, load_vec, maxps, minps, profile_record, store_vec,
     zip_with, Vec4, PROFILE_END, SIGN_MASK,
 };
+use engine_core::x87::x87_step;
 
 // hkpVehicleInstance has no type in the Xbox PDB, so its layout is described by the offsets
 // the PC code uses (roles unconfirmed unless said): `+0x18` the chassis rigid body, `+0x1c` the
@@ -252,10 +253,11 @@ pub fn hkp_vehicle_instance_apply_suspension_forces_at_wheel(
             store_vec(e, local, mulps(splat(f32::from_bits(negated)), force));
             let mass = e.call(MOTION_GET_MASS, &args![motion]).f32();
             let allowed = e.mem.f32(entry + 0x20);
-            let limit = ((f64::from(allowed) * f64::from(mass)) * f64::from(factor)) as f32;
+            let limit =
+                ((x87_step(f64::from(allowed)) * f64::from(mass)) * f64::from(factor)).single();
             let scaled = load_vec(e, local);
             let length_squared = sum_of_three(mulps(scaled, scaled));
-            if f64::from(length_squared) > f64::from(limit) * f64::from(limit) {
+            if f64::from(length_squared) > (x87_step(f64::from(limit)) * f64::from(limit)).value() {
                 let root = e.call(X87_SQRT, &args![f64::from(length_squared)]).f64() as f32;
                 let inverse = (1.0f64 / f64::from(root)) as f32;
                 let ratio = (f64::from(inverse) * f64::from(limit)) as f32;
@@ -360,7 +362,9 @@ pub fn hkp_vehicle_instance_get_axle_params_from_wheel(
     };
     e.mem.set_u8(output + 0x50, flag);
     let entry = wheel_params(e, t, wheel);
-    let last = (f64::from(reciprocal) * f64::from(e.mem.f32(entry + 0x18))) * f64::from(factor_4c);
+    let last = ((x87_step(f64::from(reciprocal)) * f64::from(e.mem.f32(entry + 0x18)))
+        * f64::from(factor_4c))
+    .value();
     let old = f64::from(e.mem.f32(output + 0x4c));
     e.mem.set_f32(output + 0x4c, (last + old) as f32);
 }

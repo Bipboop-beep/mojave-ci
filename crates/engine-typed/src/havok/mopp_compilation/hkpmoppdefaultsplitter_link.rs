@@ -1,6 +1,7 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 const BALANCE_FACTOR: f64 = 5.0;
 
 const MIN_WIDTH: u32 = 0x3a83_126f;
@@ -210,7 +211,7 @@ pub fn a_cut_is_found_between_two_separate_primitives(
                 0.0
             };
             let base_cost =
-                crate::native::to_float((f64::from(axis_cost) + f64::from(node_cost)) + f64::from(depth_term));
+                ((x87_step(f64::from(axis_cost)) + f64::from(node_cost)) + f64::from(depth_term)).single();
             let half = manager_c >> 1;
             let queue_count = e.mem.u32(queue) as i32;
             let mut position = 0i32;
@@ -266,15 +267,12 @@ pub fn a_cut_is_found_between_two_separate_primitives(
                     let split_cost = typed_call!(FAMILY,0x00e0_a850, crate::havok::mopp_compilation::hkpmoppdefaultsplitter_link::the_side_costs_are_zero_on_their_own_side_of_the_middle_ov2(e, Ptr::new(settings), Ptr::new(s)));
                     let size_cost = typed_call!(FAMILY,0x00e0_a6c0, crate::havok::mopp_compilation::hkpmoppdefaultsplitter_dispatch::the_size_cost_is_the_fourth_power_of_the_scaled_distance(e, Ptr::new(settings), Ptr::new(s)));
                     let ratio = crate::native::to_float(f64::from(position) * f64::from(inverse_count));
-                    let balance = crate::native::to_float((f64::from(ratio) * BALANCE_FACTOR)
-                        * f64::from(e.mem.f32(settings + 8)));
+                    let balance = ((x87_step(f64::from(ratio)) * BALANCE_FACTOR) * f64::from(e.mem.f32(settings + 8))).single();
                     let distance = sub_f32(node_key, key);
                     let distance = crate::native::to_float(f64::from(distance) * f64::from(inverse_width));
                     let distance =
                         crate::native::to_float(f64::from(distance) * f64::from(e.mem.f32(settings + 0xc)));
-                    let sum = crate::native::to_float(((f64::from(size_cost) + f64::from(split_cost))
-                        + f64::from(balance))
-                        + f64::from(distance));
+                    let sum = (((x87_step(f64::from(size_cost)) + f64::from(split_cost)) + f64::from(balance)) + f64::from(distance)).single();
                     let cost = crate::native::to_float(f64::from(sum) + f64::from(base_cost));
                     if best_cost > cost {
                         best_cost = cost;
@@ -382,8 +380,7 @@ pub fn splitting_keeps_the_records_in_place_when_they_are_in_their_halves(
         let left_count = div20(middle_now.wrapping_sub(base_now));
         e.mem.set_u32(left + 4, left_count as u32);
         let second_now = e.mem.u32(second_count) as i32;
-        let share = crate::native::to_float((f64::from(left_count) * f64::from(second_now))
-            / f64::from(first_count as i32));
+        let share = ((x87_step(f64::from(left_count)) * f64::from(second_now)) / f64::from(first_count as i32)).single();
         let scaled = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_fef0, crate::havok::matrix_and_memory_ops::hkmathtypes_computation::hk_math_hk_float_to_int(e,crate::word_as(share)); registers share).u32();
         e.mem.set_u32(left + 8, scaled);
         let c_now = e.mem.u32(cursor_c);
@@ -748,7 +745,7 @@ pub fn case_0_rotates_four_records(
             add_word(e, c, 0xffff_ffec);
             let low = e.mem.f32(node + 0x64);
             let high = e.mem.f32(node + 0x68);
-            let middle = crate::native::to_float((f64::from(high) + f64::from(low)) * HALF);
+            let middle = ((x87_step(f64::from(high)) + f64::from(low)) * HALF).single();
             let plane = e.mem.u32(node + 0x60);
             let mediator = e.mem.u32(me + 0x28);
             let at_c = e.mem.u32(c);

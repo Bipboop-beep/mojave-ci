@@ -6,6 +6,7 @@ use crate::havok::collision_builders::hkpbuildjacobianfromatoms_sweep::store_bit
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 #[derive(Clone, Copy)]
 struct Build {
     this: u32,
@@ -301,17 +302,17 @@ fn build_height_field(e: &mut Engine, b: Build) {
         if e.mem.i32(b.shape + 0x14) - 1 > 0 {
             let faces = raw + 0xc;
             let x_float = x as f32;
-            let x_low = crate::native::to_float(f64::from(x_float) + zero);
-            let x_high = crate::native::to_float(f64::from(x_float) + one);
+            let x_low = (x87_step(f64::from(x_float)) + zero).single();
+            let x_high = (x87_step(f64::from(x_float)) + one).single();
             e.mem.set_u32(s + 0x2c, x_low.to_bits());
             e.mem.set_u32(s + 0x90, x_high.to_bits());
             loop {
                 let z = e.mem.i32(s + 0xc);
                 let height_00 = e.vcall(b.shape, 0x34, &args![x, z]).f32();
                 let z_float = z as f32;
-                let z_low = crate::native::to_float(f64::from(z_float) + zero);
+                let z_low = (x87_step(f64::from(z_float)) + zero).single();
                 let height_01 = e.vcall(b.shape, 0x34, &args![x, z + 1]).f32();
-                let z_high = crate::native::to_float(f64::from(z_float) + one);
+                let z_high = (x87_step(f64::from(z_float)) + one).single();
                 let height_10 = e.vcall(b.shape, 0x34, &args![x + 1, z]).f32();
                 let height_11 = e.vcall(b.shape, 0x34, &args![x + 1, z + 1]).f32();
                 e.mem.set_i32(s + 0xc, z + 1);

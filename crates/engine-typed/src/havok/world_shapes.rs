@@ -1,5 +1,6 @@
 use super::components::{component_allocator, component_increment, component_release_reference};
 use crate::native::Real;
+use engine_core::x87::x87_step;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 fn component_push_word(e: &mut Engine, array: u32, value: u32) {
@@ -1257,7 +1258,7 @@ pub fn bhk_rigid_body_cinfo_scale(e: &mut Engine, this: Ptr, scale: f32) {
         let value = e.mem.f32(at);
         e.mem.set_f32(at, scale * value);
     }
-    let cube = crate::native::to_float((f64::from(scale) * f64::from(scale)) * f64::from(scale));
+    let cube = ((x87_step(f64::from(scale)) * f64::from(scale)) * f64::from(scale)).single();
     for column in [COLUMN, COLUMN_2, COLUMN_3] {
         for lane in 0..COUNT_2 {
             let at = (base + column) + VALUE * lane;

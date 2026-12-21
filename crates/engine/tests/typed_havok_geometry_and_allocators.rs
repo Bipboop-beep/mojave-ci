@@ -497,6 +497,20 @@ mod hkgeometryprocessing_face_selection {
     use engine_core::typed::diff::Diff;
     use engine_typed::havok::geometry_and_allocators::hkgeometryprocessing_face_selection;
     use engine_typed::havok::HAVOK;
+    /// Exact coordinates, then ones whose every step rounds, in each half of the square.
+    const COORDINATES: [f32; 10] = [
+        0.125,
+        0.375,
+        0.5,
+        0.625,
+        0.875,
+        0.112_345_67,
+        0.387_654_3,
+        0.499_999_9,
+        0.612_345_7,
+        0.923_456_8,
+    ];
+
     #[test]
     fn square_to_direction() {
         Diff::new(entry!(
@@ -508,9 +522,10 @@ mod hkgeometryprocessing_face_selection {
         .max_calls(2000)
         .float_sweep(24)
         .inputs(&[
-            engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4]),
-            engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4]),
+            engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]),
+            engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]),
         ])
+        .control_words(&engine_core::typed::diff::ROUNDING_BY_THREAD)
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             let input = e.mem.alloc(8);
@@ -520,14 +535,8 @@ mod hkgeometryprocessing_face_selection {
             e.mem
                 .set_f64(0x0103_0f38, f64::from_bits(0x3ff9_21fb_6000_0000));
             e.mem.set_f32(0x0101_2054, -1.0);
-            e.mem.set_f32(
-                input,
-                [0.125, 0.375, 0.5, 0.625, 0.875][case.word(0) as usize],
-            );
-            e.mem.set_f32(
-                input + 4,
-                [0.125, 0.375, 0.5, 0.625, 0.875][case.word(1) as usize],
-            );
+            e.mem.set_f32(input, COORDINATES[case.word(0) as usize]);
+            e.mem.set_f32(input + 4, COORDINATES[case.word(1) as usize]);
             for (address, function) in [
                 (0x00ec_6040, f64::sqrt as fn(f64) -> f64),
                 (0x00ec_9f70, f64::cos),
@@ -556,9 +565,10 @@ mod hkgeometryprocessing_face_selection {
         .max_calls(2000)
         .float_sweep(24)
         .inputs(&[
-            engine_core::typed::diff::Input::Of(&[0, 1]),
-            engine_core::typed::diff::Input::Of(&[0, 1, 2, 3]),
+            engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4]),
+            engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8]),
         ])
+        .control_words(&engine_core::typed::diff::ROUNDING_BY_THREAD)
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             let input = e.mem.alloc(16);
@@ -571,11 +581,16 @@ mod hkgeometryprocessing_face_selection {
             e.mem.set_f32(0x0101_2054, -1.0);
             e.mem.set_f32(input, 0.3);
             e.mem.set_f32(input + 4, 0.4);
-            e.mem
-                .set_f32(input + 8, [-0.75, 0.36][case.word(0) as usize]);
-            let fraction = [0.25, 0.75, -0.25, -0.75][case.word(1) as usize];
+            e.mem.set_f32(
+                input + 8,
+                [-0.75, 0.36, -0.123_456_79, 0.876_543_2, 0.0][case.word(0) as usize],
+            );
+            // `a` is twice the fraction: each region with an exact and an inexact value, and 0.
+            let fraction = [
+                0.25, 0.75, -0.25, -0.75, 0.0, 0.234_567, 0.812_345, -0.312_345, -0.923_456,
+            ][case.word(1) as usize];
             e.register_double(0x00cb_ff80, move |_, _| Ret {
-                st0: fraction * divisor,
+                st0: f64::from((fraction * divisor) as f32),
                 ..Ret::default()
             });
             e.register_double(0x00ec_6040, |_, a| Ret {

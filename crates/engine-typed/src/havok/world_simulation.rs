@@ -2,6 +2,7 @@
 use super::agents::time_stamp_low;
 use super::components::{component_add_word as add_word, component_allocator as heap_allocator};
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 layout! {
 
     pub struct HkpContinuousSimulation: 0x50 {
@@ -1063,7 +1064,7 @@ pub fn replace_motion_object(
                         )
                     } else {
                         let start = e.mem.f32(copy + 0x5c);
-                        crate::native::to_float(1.0f64 / rate as f64 + start as f64)
+                        (x87_step(1.0f64) / rate as f64 + start as f64).single()
                     };
                     engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_1d50, crate::havok::strings_and_transforms::hkswepttransformutil_motion_freeze::hk_swept_transform_util_freeze_motion_state(e,crate::word_as(time.to_bits()),crate::word_as(new_motion + 0x10)));
                 }
@@ -3221,7 +3222,7 @@ pub fn hk_ls_backstep_and_freeze_entire_island(
             0x00c9_1030,
             crate::havok::hkpworld_a::current_psi_time(e, crate::word_as(world))
         );
-        let inverse = crate::native::to_float(1.0 / (psi_time as f64 - time as f64));
+        let inverse = (x87_step(1.0) / (x87_step(psi_time as f64) - time as f64)).single();
         e.mem.set_f32(motion_state + 0x5c, inverse);
         i += 1;
     }
@@ -4367,10 +4368,14 @@ pub fn collide_internal(e: &mut Engine, this: Ptr<HkpContinuousSimulation>, step
             .set_u32(input + COLLISION_INPUT_STEP_INFO + 4 * k, word);
     }
     let world = e.get(this, HkpContinuousSimulation::world).addr();
-    let scaled = e.mem.f32(world + WORLD_VALUE_300) as f64 * e.mem.f32(step_info + 8) as f64;
+    let scaled = (x87_step(e.mem.f32(world + WORLD_VALUE_300) as f64)
+        * e.mem.f32(step_info + 8) as f64)
+        .value();
     e.mem
         .set_f32(world + WORLD_SCALED_2EC, crate::native::to_float(scaled));
-    let scaled = e.mem.i32(world + WORLD_INTEGER_2F4) as f64 * e.mem.f32(step_info + 12) as f64;
+    let scaled = (x87_step(e.mem.i32(world + WORLD_INTEGER_2F4) as f64)
+        * e.mem.f32(step_info + 12) as f64)
+        .value();
     e.mem
         .set_f32(world + WORLD_SCALED_2F0, crate::native::to_float(scaled));
     let world = e.get(this, HkpContinuousSimulation::world).addr();

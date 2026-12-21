@@ -1,6 +1,7 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 const DISTANCE_CACHE: u32 = 0x28;
 
 const DISTANCE_CELLS: u32 = 0x44;
@@ -50,7 +51,7 @@ pub(in crate::havok) fn replace_with_capsule(e: &mut Engine, cell: u32, record: 
         crate::havok::fields::hkp_cylinder_shape_get_cylinder_radius(e, Ptr::new(shape))
     ));
     let margin: f64 = e.global(CAPSULE_MARGIN);
-    let capsule_radius = crate::native::to_float((cylinder_radius + f64::from(radius)) + margin);
+    let capsule_radius = ((x87_step(cylinder_radius) + f64::from(radius)) + margin).single();
     let capsule = engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_2590, crate::havok::hkp_capsule_shape::construct(e,crate::word_as(block),crate::word_as(shape + 0x20),crate::word_as(shape + 0x30),crate::word_as(capsule_radius)); registers block, shape + 0x20, shape + 0x30, capsule_radius)
         .u32();
     if record != 0 {

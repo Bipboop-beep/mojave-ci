@@ -172,6 +172,10 @@ pub const F64_VALUES: &[u64] = &[
     0x7ff8_0000_0012_3456, // a quiet NaN with a payload
 ];
 
+/// Control words for a function that computes with floats: main's 24-bit precision, then the other threads'
+/// 53-bit with each rounding direction, which shows a step the native rounds elsewhere than the exe.
+pub const ROUNDING_BY_THREAD: [u16; 5] = [0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+
 /// One generated argument.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Value {

@@ -37,6 +37,7 @@ use crate::units::havok_sdk::hkpsphereshape::{
     load_bits, load_vec, maxps, minps, store_bits, store_vec, zip_with, HALF_F32, THREE_F32,
     ZERO_F32,
 };
+use engine_core::x87::x87_step;
 
 /// The capacity bits of the capacity-and-flags word of an `hkArray`, and the word of an array
 /// that owns nothing.
@@ -472,9 +473,9 @@ pub fn fn_00e31650(e: &mut Engine, count: i32, array: u32, start: f32, end: f32)
     e.mem
         .set_f32(data.wrapping_add((count as u32).wrapping_mul(4)), end);
     let divisor = f64::from(count as f32);
-    let difference = f64::from(end) - f64::from(start);
+    let difference = (x87_step(f64::from(end)) - f64::from(start)).value();
     for k in 1..count {
-        let value = ((f64::from(k) / divisor) * difference + f64::from(start)) as f32;
+        let value = ((x87_step(f64::from(k)) / divisor) * difference + f64::from(start)).single();
         e.mem
             .set_f32(data.wrapping_add((k as u32).wrapping_mul(4)), value);
     }
@@ -624,7 +625,7 @@ pub fn fn_00e31ca0(e: &mut Engine, this: Ptr, first: u32, second: u32, values: u
         let scale = f64::from(e.mem.f32(this + 0xc));
         let frames = e.mem.u32(this + 0x28).wrapping_sub(1) as i32;
         let half = e.mem.f64(HALF_F64);
-        let key = truncate_to_int((value / scale) * f64::from(frames) + half);
+        let key = truncate_to_int(((x87_step(value) / scale) * f64::from(frames) + half).value());
         push_back_byte(e, array, key as u8);
     }
 }

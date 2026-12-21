@@ -1,4 +1,5 @@
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 fn fistp(value: f32) -> i32 {
     let wide = f64::from(value);
     let mut rounded = wide.round();
@@ -59,8 +60,7 @@ pub fn generate(
     // then rounded.
     let grid = |e: &Engine, value: f32, axis: u32| -> i32 {
         let origin = e.mem.f32(object + 0x10 + 4 * axis);
-        let scaled =
-            crate::native::to_float((f64::from(value) - f64::from(origin)) * f64::from(scale));
+        let scaled = ((x87_step(f64::from(value)) - f64::from(origin)) * f64::from(scale)).single();
         fistp(scaled)
     };
     let low_x = grid(e, lower[0], 0).wrapping_sub(1);

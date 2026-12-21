@@ -21,6 +21,7 @@
 //! Not translated: none of these functions has a C++ exception frame.
 
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// The log object (a global pointer), the id of its category call and the strings of the report.
 const LOGGER: u32 = 0x0126_8360;
@@ -490,11 +491,11 @@ pub fn track_analysis_recompose(e: &mut Engine, analysis: Ptr, transforms: u32, 
                 let x = f64::from(e.mem.f32(out + 0x10));
                 let y = f64::from(e.mem.f32(out + 0x14));
                 let z = f64::from(e.mem.f32(out + 0x18));
-                let squared = (x * x + y * y + z * z) as f32;
+                let squared = (x87_step(x) * x + x87_step(y) * y + x87_step(z) * z).single();
                 let remainder = if squared > 1.0 {
                     0.0
                 } else {
-                    1.0 - f64::from(squared)
+                    (x87_step(1.0) - f64::from(squared)).value()
                 };
                 let root = e.call(X87_SQRT, &args![f64::from(remainder as f32)]).f64() as f32;
                 let rebuilt = if w > 0.0 { root } else { -root };

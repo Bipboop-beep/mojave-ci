@@ -15,6 +15,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// A byte in the exe image (`0126efba`): non-zero once the product key check has passed.
 const LICENSE_FLAG: u32 = 0x0126_efba;
@@ -401,7 +402,7 @@ pub fn fn_00e645b0(
     // then rounded.
     let grid = |e: &Engine, value: f32, axis: u32| -> i32 {
         let origin = e.mem.f32(object + 0x10 + 4 * axis);
-        let scaled = ((f64::from(value) - f64::from(origin)) * f64::from(scale)) as f32;
+        let scaled = ((x87_step(f64::from(value)) - f64::from(origin)) * f64::from(scale)).single();
         fistp(scaled)
     };
     let low_x = grid(e, lower[0], 0).wrapping_sub(1);

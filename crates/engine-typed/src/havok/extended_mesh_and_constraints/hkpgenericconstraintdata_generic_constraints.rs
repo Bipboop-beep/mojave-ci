@@ -3,6 +3,7 @@ use crate::havok::agents::copy_float;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 
 use crate::havok::aabb_tree_ops::hkaabbtree_tree::copy_words;
 
@@ -288,15 +289,15 @@ pub fn set_angular_motor_w(
         e.mem.set_f32(f + 0x20, sum_a);
         let angle = f64::from(engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_ff80, crate::havok::matrix_and_memory_ops::hkmathtypes_computation::hk_math_atan2f_approximation(e,crate::word_as(-sum_b),crate::word_as(-sum_a)); registers -sum_b, -sum_a).f32());
         let pi = e.mem.f64(PI);
-        let new_angle = crate::native::to_float(angle + pi);
+        let new_angle = (x87_step(angle) + pi).single();
         e.mem.set_f32(f + 0x20, new_angle);
-        let difference = f64::from(new_angle) - f64::from(e.mem.f32(f + 0x1c));
+        let difference = (x87_step(f64::from(new_angle)) - f64::from(e.mem.f32(f + 0x1c))).value();
         let one = e.mem.f64(ONE);
         let turns = f64::from(e.mem.f32(f + 0x18));
         if e.mem.f64(MINUS_PI) > difference {
-            e.mem.set_f32(f + 0x18, crate::native::to_float(turns + one));
+            e.mem.set_f32(f + 0x18, (x87_step(turns) + one).single());
         } else if difference > pi {
-            e.mem.set_f32(f + 0x18, crate::native::to_float(turns - one));
+            e.mem.set_f32(f + 0x18, (x87_step(turns) - one).single());
         }
         e.mem.set_f32(f + 0x1c, new_angle);
         let selector_bits = e.mem.u32(record);
@@ -320,7 +321,7 @@ pub fn set_angular_motor_w(
             e.mem.set_u32(f + 0x40, 0);
             let two_pi = e.mem.f64(TWO_PI);
             let total =
-                crate::native::to_float(f64::from(e.mem.f32(f + 0x18)) * two_pi + f64::from(e.mem.f32(f + 0x20)));
+                (x87_step(f64::from(e.mem.f32(f + 0x18))) * two_pi + f64::from(e.mem.f32(f + 0x20))).single();
             e.mem.set_u32(f + 0x3c, high);
             e.mem.set_f32(f + 0x2c, total);
             let negated = -e.mem.f32(f + 0x2c);

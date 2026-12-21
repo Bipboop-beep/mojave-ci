@@ -16,6 +16,7 @@ use crate::prelude::*;
 use crate::units::havok_sdk::hkpgskmanifoldutil::{
     add, cross, inverse_length, load_vec, mul, store_vec, sub, sum3,
 };
+use engine_core::x87::x87_step;
 
 /// The memory router (`0x00c8_5750`): its field `+0x10` is the allocator the block is freed through.
 const MEMORY_ROUTER: u32 = 0x00c8_5750;
@@ -986,15 +987,15 @@ pub fn set_angular_motor_w(
             .call(ATAN2, &args![(-sum_b).to_bits(), (-sum_a).to_bits()])
             .f64();
         let pi = e.mem.f64(PI);
-        let new_angle = (angle + pi) as f32;
+        let new_angle = (x87_step(angle) + pi).single();
         e.mem.set_f32(f + 0x20, new_angle);
-        let difference = f64::from(new_angle) - f64::from(e.mem.f32(f + 0x1c));
+        let difference = (x87_step(f64::from(new_angle)) - f64::from(e.mem.f32(f + 0x1c))).value();
         let one = e.mem.f64(ONE);
         let turns = f64::from(e.mem.f32(f + 0x18));
         if e.mem.f64(MINUS_PI) > difference {
-            e.mem.set_f32(f + 0x18, (turns + one) as f32);
+            e.mem.set_f32(f + 0x18, (x87_step(turns) + one).single());
         } else if difference > pi {
-            e.mem.set_f32(f + 0x18, (turns - one) as f32);
+            e.mem.set_f32(f + 0x18, (x87_step(turns) - one).single());
         }
         e.mem.set_f32(f + 0x1c, new_angle);
         let selector_bits = e.mem.u32(record);
@@ -1020,8 +1021,9 @@ pub fn set_angular_motor_w(
             let high = e.mem.u32(entry.wrapping_add(4));
             e.mem.set_u32(f + 0x40, 0);
             let two_pi = e.mem.f64(TWO_PI);
-            let total =
-                (f64::from(e.mem.f32(f + 0x18)) * two_pi + f64::from(e.mem.f32(f + 0x20))) as f32;
+            let total = (x87_step(f64::from(e.mem.f32(f + 0x18))) * two_pi
+                + f64::from(e.mem.f32(f + 0x20)))
+            .single();
             e.mem.set_u32(f + 0x3c, high);
             e.mem.set_f32(f + 0x2c, total);
             let negated = -e.mem.f32(f + 0x2c);

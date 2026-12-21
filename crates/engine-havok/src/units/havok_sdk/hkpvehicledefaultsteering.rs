@@ -6,6 +6,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 layout! {
     /// `hkpVehicleDefaultSteering` (names unconfirmed); slot `0x10` of its vtable is `calcMainSteeringAngle`.
@@ -63,7 +64,7 @@ pub fn calc_main_steering_angle(
     if max_speed < speed {
         let scale = (f64::from(x87_quiet(max_speed)) / f64::from(x87_quiet(speed))) as f32;
         let angle = f64::from(x87_quiet(e.mem.f32(output.addr())));
-        let scaled = ((angle * f64::from(scale)) * f64::from(scale)) as f32;
+        let scaled = ((x87_step(angle) * f64::from(scale)) * f64::from(scale)).single();
         e.mem.set_f32(output.addr(), scaled);
     }
 }

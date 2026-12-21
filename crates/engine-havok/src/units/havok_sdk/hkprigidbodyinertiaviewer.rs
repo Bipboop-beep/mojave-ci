@@ -9,6 +9,7 @@ use crate::prelude::*;
 use crate::units::havok_sdk::hkpsphereshape::{
     load_vec, profile_record, store_vec, zip_with, PROFILE_END, ZERO_F32,
 };
+use engine_core::x87::x87_step;
 
 /// The memory router (`00c85750`): its `+0x10` is the allocator (slot `0x10` frees).
 const MEMORY_ROUTER: u32 = 0x00c8_5750;
@@ -172,18 +173,19 @@ pub fn hkp_rigid_body_inertia_viewer_post_simulation_callback(
                 let mass = f64::from(mass);
                 let six = e.mem.f64(SIX);
                 let twelve = e.mem.f64(TWELVE);
-                let rise = ((((first - second) + third) / mass) * six) as f32;
+                let rise = ((((x87_step(first) - second) + third) / mass) * six).single();
                 let root_rise = clamped_root(e, rise);
                 let rise = f64::from(rise);
-                let wide = (((first / mass) * twelve) - rise) as f32;
+                let wide = (((x87_step(first) / mass) * twelve) - rise).single();
                 let root_wide = clamped_root(e, wide);
-                let deep = (((third / mass) * twelve) - rise) as f32;
+                let deep = (((x87_step(third) / mass) * twelve) - rise).single();
                 let root_deep = clamped_root(e, deep);
                 let growth = e.mem.f64(EXTENT_GROWTH);
                 let half = e.mem.f64(HALF);
-                let scaled_deep = ((f64::from(root_deep) * growth) * half) as f32;
-                let scaled_rise = ((f64::from(root_rise) * growth) * half) as f32;
-                let scaled_wide = (half * (growth * f64::from(root_wide))) as f32;
+                let scaled_deep = ((x87_step(f64::from(root_deep)) * growth) * half).single();
+                let scaled_rise = ((x87_step(f64::from(root_rise)) * growth) * half).single();
+                let scaled_wide =
+                    (x87_step(half) * (x87_step(growth) * f64::from(root_wide))).single();
                 let zero: f32 = e.global(ZERO_F32);
                 store_vec(
                     e,

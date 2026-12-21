@@ -13,9 +13,9 @@
 
 use super::world::{array_push_word, array_release, bump_array, bump_array_release};
 use super::FAMILY;
-use crate::native::to_float;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 // The world's fields (Xbox PDB names, PC offsets).
@@ -479,7 +479,7 @@ fn query_tolerance(e: &Engine, world: u32, query: u32) -> f32 {
     let wanted = f64::from(x87_quiet(e.mem.f32(query.wrapping_add(8))));
     let input = e.mem.u32(world.wrapping_add(WORLD_COLLISION_INPUT));
     let margin = f64::from(x87_quiet(e.mem.f32(input.wrapping_add(8))));
-    to_float(wanted - margin * e.mem.f64(HALF))
+    (x87_step(wanted) - x87_step(margin) * e.mem.f64(HALF)).single()
 }
 
 /// The world has a kd-tree manager and its slot +0x10 says it is in use.

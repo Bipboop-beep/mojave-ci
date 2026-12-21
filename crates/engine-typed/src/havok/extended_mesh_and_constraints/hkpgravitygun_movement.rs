@@ -1,6 +1,7 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 const BLEND: u32 = 0x0103_0ff0;
 
 const FOUR_TENTHS: u32 = 0x0102_90c0;
@@ -80,7 +81,7 @@ pub fn step_targets_move_a_held_body_toward_its_slot(
     if e.mem.i32(gun + 0x24) <= 0 {
         return;
     }
-    let inverse = crate::native::to_float(e.mem.f64(FOUR_TENTHS) / f64::from(step));
+    let inverse = (x87_step(e.mem.f64(FOUR_TENTHS)) / f64::from(step)).single();
     let tolerance = e.mem.f32(TOLERANCE);
     e.with_stack(0x80, |e, frame| {
         let f = frame.addr();
@@ -160,7 +161,7 @@ pub fn release_slot_removes_a_held_body_and_scales_its_float(
             e.mem.set_u32(start.wrapping_add(4 * step), word);
         }
     }
-    let scaled = crate::native::to_float(f64::from(e.mem.f32(body + 0x1ac)) * e.mem.f64(HUNDREDTH));
+    let scaled = (x87_step(f64::from(e.mem.f32(body + 0x1ac))) * e.mem.f64(HUNDREDTH)).single();
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00ca_88e0,
@@ -186,7 +187,7 @@ pub fn gravity_gun_push(e: &mut Engine, this: Ptr, transform: Ptr, body: Ptr, wo
             let vector = frame.addr();
             store_vec(e, vector, scaled);
             let lifted =
-                crate::native::to_float(f64::from(e.mem.f32(vector + 4)) + e.mem.f64(HALF_DOUBLE));
+                (x87_step(f64::from(e.mem.f32(vector + 4))) + e.mem.f64(HALF_DOUBLE)).single();
             e.mem.set_f32(vector + 4, lifted);
             let total = add_lanes(velocity, load_vec(e, vector));
             store_vec(e, vector, total);
@@ -250,7 +251,8 @@ pub fn gravity_gun_pull(e: &mut Engine, this: Ptr, transform: Ptr, body: Ptr, wo
     if picked == 0 {
         return;
     }
-    let product = f64::from(e.mem.f32(gun + 0x30)) * f64::from(e.mem.f32(picked + 0x1ac));
+    let product =
+        (x87_step(f64::from(e.mem.f32(gun + 0x30))) * f64::from(e.mem.f32(picked + 0x1ac))).value();
     let light = product < e.mem.f64(ONE);
     if !light && e.mem.i32(gun + 0x24) < e.mem.i32(gun + 0x2c) {
         typed_call!(
