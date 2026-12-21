@@ -1348,7 +1348,7 @@ pub fn hkpaabbtreeworldmanager_clear(e: &mut Engine, this: Ptr) -> u32 {
     const OFFSET_69: u32 = 0x69;
     const OFFSET_50: u32 = 0x50;
     e.mem.set_u8(this.addr() + OFFSET_69, 0);
-    e.call(0x00cb_1a60, &args![this.addr() + OFFSET_50]).u32()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1a60, crate::havok::matrix_and_memory_ops::hkmap_group::clear_empties_the_slots_and_keeps_the_ownership_flag(e,crate::word_as(this.addr() + OFFSET_50)); registers this.addr() + OFFSET_50).u32()
 }
 
 // Typed from 00d08560
@@ -1663,7 +1663,7 @@ pub fn query_argument_2(e: &mut Engine, source: u32, buffer: Ptr) -> u32 {
             crate::word_as(source)
         )
     );
-    e.call(0x00d6_1840, &args![buffer, ARGUMENT_2, ARGUMENT_3, 1u32]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_1840, crate::havok::array_growth_helpers::support_94_replaces_the_first_or_every_match_object::replaces_the_first_or_every_match(e,crate::word_as(buffer),crate::word_as(ARGUMENT_2),crate::word_as(ARGUMENT_3),crate::word_as(1u32)));
     e.mem.u32(buffer.addr())
 }
 
@@ -2101,7 +2101,7 @@ pub fn hk_vtable_class_registry_get_class_from_virtual_instance(
 ) -> u32 {
     const OFFSET_8: u32 = 8;
     let vtable = e.mem.u32(instance);
-    e.call(0x00cb_1930, &args![this.addr() + OFFSET_8, vtable, 0u32])
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(this.addr() + OFFSET_8),crate::word_as(vtable),crate::word_as(0u32)); registers this.addr() + OFFSET_8, vtable, 0u32)
         .u32()
 }
 
@@ -2339,7 +2339,15 @@ pub fn hk_process_handler_query_oarchive_write_32(e: &mut Engine, this: u32, val
         )
     );
     let archive = e.mem.u32(this + OFFSET_10);
-    e.call(0x00d6_05d0, &args![archive, ARGUMENT_2_2]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d6_05d0,
+        crate::havok::memory_and_packfiles::hkoarchive_callback::writes_the_low_byte(
+            e,
+            crate::word_as(archive),
+            crate::word_as(ARGUMENT_2_2)
+        )
+    );
     let archive = e.mem.u32(this + OFFSET_10);
     typed_call!(
         crate::havok::FAMILY,
@@ -2829,7 +2837,7 @@ pub fn construct_one_geometry_drawer(e: &mut Engine, this: Ptr) -> Ptr {
         0x00de_4470,
         crate::havok::methods::hkp_constraint_viewer_construct(e, crate::word_as(this))
     );
-    e.call(0x00de_4a80, &args![this.addr() + FIELD_D0]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00de_4a80, crate::havok::display_construction_helpers::support_101_the_default_constructor_zeroes_the_parameters_sdk::the_default_constructor_zeroes_the_parameters(e,crate::word_as(this.addr() + FIELD_D0)));
     this
 }
 
@@ -3032,7 +3040,7 @@ pub fn hk_stack_tracer_constructor(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u16(base + OFFSET_6, 1);
     e.mem.set_u32(base, STACK_TRACER_VTABLE);
     e.mem.set_u32(base + OFFSET_8, STACK_TRACER_LOADER_STATE);
-    e.call(0x00da_2840, &args![STACK_TRACER_LOADER_STATE]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00da_2840, crate::havok::counted_block_helpers::support_97_a_directory_is_listed_with_files_timed_in_seconds_and_dots_skipped_sdk::the_library_is_loaded_and_its_entry_points_stored_in_order(e,crate::word_as(STACK_TRACER_LOADER_STATE)));
     this
 }
 
@@ -3246,7 +3254,17 @@ pub fn destroy_binary_packfile_writer(e: &mut Engine, this: Ptr) {
 // Typed from 00dc1040
 pub fn hkversionutil_construct(e: &mut Engine, this: Ptr, first: u32, second: u32) -> Ptr {
     const PACKFILE_COPIER_VTABLE: u32 = 0x010d_6acc;
-    e.call(0x00e0_3120, &args![this, first, second, 0u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e0_3120,
+        crate::havok::memory_and_packfiles::hkobjectcopier_scene::constructor_and_destructor(
+            e,
+            crate::word_as(this),
+            crate::word_as(first),
+            crate::word_as(second),
+            crate::word_as(0u32)
+        )
+    );
     e.mem.set_u32(this.addr(), PACKFILE_COPIER_VTABLE);
     this
 }
@@ -3393,7 +3411,7 @@ pub fn hk_debug_display_process_dtor(e: &mut Engine, this: Ptr) {
         .set_u32(base.wrapping_add(OFFSET_8), PROCESS_VTABLE_OBJECT);
     e.mem.set_u32(handler, PROCESS_VTABLE_HANDLER);
     let display = e.mem.u32(DEBUG_DISPLAY);
-    e.call(0x00c9_9590, &args![display, handler]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_9590, crate::havok::debug_display_ops::hkdebugdisplay_record::removing_the_last_handler_just_lowers_the_count(e,crate::word_as(display),crate::word_as(handler)));
     e.mem.set_u32(handler, HANDLER_VTABLE);
     e.mem
         .set_u32(base.wrapping_add(OFFSET_8), PROCESS_BASE_VTABLE);
@@ -3404,7 +3422,7 @@ pub fn hk_debug_display_process_dtor(e: &mut Engine, this: Ptr) {
 pub fn hkstreamstatisticscollector_clear(e: &mut Engine, this: Ptr) {
     const OFFSET_20: u32 = 0x20;
     const M_SIZE: u32 = 0x18;
-    e.call(0x00cb_1a60, &args![this.addr().wrapping_add(OFFSET_20)]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1a60, crate::havok::matrix_and_memory_ops::hkmap_group::clear_empties_the_slots_and_keeps_the_ownership_flag(e,crate::word_as(this.addr().wrapping_add(OFFSET_20))));
     e.mem.set_i32(this.addr() + M_SIZE, 0);
 }
 

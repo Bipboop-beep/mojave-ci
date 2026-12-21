@@ -619,9 +619,7 @@ pub(super) fn xorps(a: Vec4, b: Vec4) -> Vec4 {
     std::array::from_fn(|lane| f32::from_bits(a[lane] ^ b[lane]))
 }
 
-fn sum3(v: Vec4) -> f32 {
-    v[2] + (v[1] + v[0])
-}
+use crate::havok::maths::sum3;
 
 const SIGN_MASK: u32 = 0x010c_44d0;
 
@@ -1176,7 +1174,7 @@ pub fn calculate_closest_point(e: &mut Engine, this: Ptr, result: Ptr, out: Ptr)
             crate::havok::data_containers::hkpboxboxmanifold_clear_offset(e, Ptr::new(f + 0x80))
         );
         e.mem.set_u16(f + 0xe, 0);
-        e.call(0x00d4_0940, &args![Ptr::<()>::new(t)]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_0940, crate::havok::group_index_helpers::support_93_builds_the_packed_product_contact::builds_the_packed_product(e,crate::word_as(Ptr::<()>::new(t))));
         if typed_call!(
             FAMILY,
             0x00db_0ec0,

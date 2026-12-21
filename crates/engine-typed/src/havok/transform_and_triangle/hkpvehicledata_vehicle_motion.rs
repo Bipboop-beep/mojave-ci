@@ -124,7 +124,7 @@ pub fn hkp_vehicle_data_init(e: &mut Engine, this: Ptr, wheel_transforms: u32, c
     );
     let inertia = [weighted[0], weighted[1], weighted[2], 1.0];
     let mass = f64::from(
-        e.call(0x00c8_6430, &args![Ptr::<()>::new(chassis + 0xe0)])
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_6430, crate::havok::mopp_compilation::hkpmotion_sdk::hkp_motion_get_mass(e,crate::word_as(Ptr::<()>::new(chassis + 0xe0))); registers Ptr::<()>::new(chassis + 0xe0))
             .f32(),
     );
     let inverse_mass = crate::native::to_float(1.0f64 / mass);

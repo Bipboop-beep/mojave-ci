@@ -24,7 +24,6 @@ const MULTI_MAP_FREE_HEAD: u32 = 0x18;
 const MEMBER_TYPE: u32 = 0x00dc_73e0;
 /// `StructArrayImplementation::_findOrAdd` (`00dcb5d0`).
 /// The pointer map reset (`00cb1a60`).
-const MAP_RESET: u32 = 0x00cb_1a60;
 
 // Typed from 00dc89d0
 /// `ArrayOfTuplesImplementation::getType`: the type of the element array (slot `4`) with the array
@@ -53,7 +52,7 @@ pub fn array_of_tuples_clear(e: &mut Engine, this: Ptr) {
 /// and the free list head becomes `-1`.
 pub fn multi_map_clear(e: &mut Engine, this: u32) {
     e.mem.set_u32(this.wrapping_add(MULTI_MAP_COUNT), 0);
-    e.call(MAP_RESET, &args![this.wrapping_add(MULTI_MAP_MAP)]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1a60, crate::havok::matrix_and_memory_ops::hkmap_group::clear_empties_the_slots_and_keeps_the_ownership_flag(e,crate::word_as(this.wrapping_add(MULTI_MAP_MAP))));
     e.mem
         .set_u32(this.wrapping_add(MULTI_MAP_FREE_HEAD), 0xffff_ffff);
 }

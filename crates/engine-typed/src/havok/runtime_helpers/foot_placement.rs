@@ -221,7 +221,7 @@ pub fn place(e: &mut Engine, this: Ptr, input: Ptr, out: Ptr, pose: Ptr) {
                 e.mem.set_f32(solver + off, blend);
             }
             write(e, solver + 64, position);
-            e.call(0x00cd_bae0, &args![ f + 26, solver, model]).u32();
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_bae0, crate::havok::spline_and_track_analysis::hkatwojointsiksolver_joint_chain::hka_two_joints_ik_solver_solve(e,crate::word_as(f + 26),crate::word_as(solver),crate::word_as(model)); registers f + 26, solver, model).u32();
             write(e, f + 304, rotate(inv, read(e, t + 64)));
             write(e, f + 144, rotate(inv, normal));
             typed_call!(

@@ -23,7 +23,6 @@ const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// The Havok constructors `Init` uses, all with `ECX` = the block: the height field
 /// `(source, 2)` (`00d248a0`), the sampled collection `(height field, float)` (`00d26700`)
 /// and the bounding-volume tree shape `(collection, flag)` (`00d26b50`).
-const HK_HEIGHT_FIELD_CONSTRUCT: u32 = 0x00d2_48a0;
 const HK_COLLECTION_CONSTRUCT: u32 = 0x00d2_6700;
 const HK_TREE_CONSTRUCT: u32 = 0x00d2_6b50;
 /// `NiGetViewerString` (`00a7d330`, cdecl).
@@ -482,7 +481,7 @@ pub fn init(e: &mut Engine, this: Ptr, cinfo: u32) {
     let saved = enter_scope(e);
     let field = havok_allocate(e, 0x70);
     let source = if cinfo != 0 { cinfo + 0x10 } else { 0 };
-    e.call(HK_HEIGHT_FIELD_CONSTRUCT, &args![field, source, 2u32]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_48a0, crate::havok::pair_sorting_helpers::support_92_builds_the_height_field_constants_query::builds_the_height_field_constants(e,crate::word_as(field),crate::word_as(source),crate::word_as(2u32)));
     let rows = f64::from(e.mem.i32(field + 0x14));
     e.mem.set_u32(field, VTABLE_HK_HEIGHT_FIELD);
     let word = e.mem.u32(source + 0x30);

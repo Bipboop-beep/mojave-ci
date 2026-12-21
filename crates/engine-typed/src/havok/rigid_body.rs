@@ -24,9 +24,7 @@ use std::cmp::Ordering;
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-const MOTION_GET_MASS: u32 = 0x00c8_6430;
 /// The cdecl helper `00d21960` (`(shape)`) answering a byte limit for the shape-key level.
-const SHAPE_KEY_LEVEL_LIMIT: u32 = 0x00d2_1960;
 /// The error reporter object the constructor reports through (a pointer at `01268360`).
 const ERROR_REPORTER: u32 = 0x0126_8360;
 /// The assertion text and the file name the constructor reports with line 0x149.
@@ -50,12 +48,10 @@ const RIGID_BODY_VTABLE: u32 = 0x010c_7888;
 const CHARACTER_MOTION_VTABLE: u32 = 0x010c_6ea4;
 const SPHERE_MOTION_VTABLE: u32 = 0x010c_6d54;
 /// The motion base constructor (`00c86530`, `this`, `(position, rotation, 0)`).
-const MOTION_CONSTRUCT: u32 = 0x00c8_6530;
 /// `hkpEntity::isActive` (`00c9bff0`, `this` = the entity, `(out)`).
 /// `hkpSimulation::collideEntitiesBroadPhaseDiscrete` (`00cf9c60`, cdecl
 /// `(entities, count, world)`).
 /// `hkUFloat8::operator=(const float&)` (`00ca9360`, `this`, `(pointer to float)`).
-const UFLOAT8_ASSIGN: u32 = 0x00ca_9360;
 /// The motion constructors `createDynamicRigidMotion` selects (`this` = the buffer,
 /// `(position, rotation)`).
 const SPHERE_MOTION_CONSTRUCT: u32 = 0x00ca_9270;
@@ -587,7 +583,17 @@ pub fn rigid_body_shape_key_fits(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
 
 // Typed from 00ca9240
 pub fn character_motion_construct(e: &mut Engine, this: Ptr, position: Ptr, rotation: Ptr) -> Ptr {
-    e.call(MOTION_CONSTRUCT, &args![this, position, rotation, 0u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_6530,
+        crate::havok::mopp_compilation::hkpmotion_callback::construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(position),
+            crate::word_as(rotation),
+            crate::word_as(0u32)
+        )
+    );
     e.mem.set_u32(this.addr(), CHARACTER_MOTION_VTABLE);
     e.mem.set_u8(this.addr().wrapping_add(8), 7);
     this
@@ -595,7 +601,17 @@ pub fn character_motion_construct(e: &mut Engine, this: Ptr, position: Ptr, rota
 
 // Typed from 00ca9270
 pub fn sphere_motion_construct(e: &mut Engine, this: Ptr, position: Ptr, rotation: Ptr) -> Ptr {
-    e.call(MOTION_CONSTRUCT, &args![this, position, rotation, 0u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_6530,
+        crate::havok::mopp_compilation::hkpmotion_callback::construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(position),
+            crate::word_as(rotation),
+            crate::word_as(0u32)
+        )
+    );
     e.mem.set_u32(this.addr(), SPHERE_MOTION_VTABLE);
     e.mem.set_u8(this.addr().wrapping_add(8), 2);
     this
@@ -769,10 +785,23 @@ pub fn create_dynamic_rigid_motion(
     e.with_stack(8, |e, floats| {
         e.mem.set_f32(floats.addr(), first_damping);
         e.mem.set_f32(floats.addr().wrapping_add(4), second_damping);
-        e.call(UFLOAT8_ASSIGN, &args![motion.wrapping_add(0xbc), floats]);
-        e.call(
-            UFLOAT8_ASSIGN,
-            &args![motion.wrapping_add(0xbd), floats.byte_add(4)],
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00ca_9360,
+            crate::havok::binary_serialization::hkbasetypes_geometry::hk_ufloat8_operator_assign(
+                e,
+                crate::word_as(motion.wrapping_add(0xbc)),
+                crate::word_as(floats)
+            )
+        );
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00ca_9360,
+            crate::havok::binary_serialization::hkbasetypes_geometry::hk_ufloat8_operator_assign(
+                e,
+                crate::word_as(motion.wrapping_add(0xbd)),
+                crate::word_as(floats.byte_add(4))
+            )
         );
     });
 }
@@ -826,13 +855,23 @@ pub fn rigid_body_ctor(e: &mut Engine, this: Ptr, cinfo: Ptr) -> Ptr {
         } else {
             0
         };
-        e.call(
-            UFLOAT8_ASSIGN,
-            &args![built.wrapping_add(0xbc), c.wrapping_add(0xa8)],
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00ca_9360,
+            crate::havok::binary_serialization::hkbasetypes_geometry::hk_ufloat8_operator_assign(
+                e,
+                crate::word_as(built.wrapping_add(0xbc)),
+                crate::word_as(c.wrapping_add(0xa8))
+            )
         );
-        e.call(
-            UFLOAT8_ASSIGN,
-            &args![built.wrapping_add(0xbd), c.wrapping_add(0xac)],
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00ca_9360,
+            crate::havok::binary_serialization::hkbasetypes_geometry::hk_ufloat8_operator_assign(
+                e,
+                crate::word_as(built.wrapping_add(0xbd)),
+                crate::word_as(c.wrapping_add(0xac))
+            )
         );
         typed_call!(
             crate::havok::FAMILY,
@@ -943,12 +982,12 @@ pub fn rigid_body_ctor(e: &mut Engine, this: Ptr, cinfo: Ptr) -> Ptr {
     e.mem.set_u16(t.wrapping_add(0x1fe), word);
     let level = e.mem.u8(c.wrapping_add(0xba));
     if (level as i8) < 0 {
-        let limit = low_byte(e.call(SHAPE_KEY_LEVEL_LIMIT, &args![shape_word]).u32());
+        let limit = low_byte(engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_1960, crate::havok::pair_sorting_helpers::support_92_is_the_depth_of_the_hierarchy_dispatch::is_the_depth_of_the_hierarchy(e,crate::word_as(shape_word)); registers shape_word).u32());
         e.mem.set_u8(t.wrapping_add(0xd1), limit);
     } else {
         e.mem.set_u8(t.wrapping_add(0xd1), level);
         if level != 0 {
-            let limit = low_byte(e.call(SHAPE_KEY_LEVEL_LIMIT, &args![shape_word]).u32());
+            let limit = low_byte(engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_1960, crate::havok::pair_sorting_helpers::support_92_is_the_depth_of_the_hierarchy_dispatch::is_the_depth_of_the_hierarchy(e,crate::word_as(shape_word)); registers shape_word).u32());
             if level < limit {
                 e.with_stack(0x210, |e, stream| {
                     let text = stream.addr().wrapping_add(0x10);
@@ -1015,7 +1054,7 @@ pub fn rigid_body_get_cinfo(e: &mut Engine, this: Ptr, cinfo: Ptr) {
     quiet_copy(e, t.wrapping_add(0x198), c.wrapping_add(0x98));
     copy_bytes(e, t.wrapping_add(0x1b0), c.wrapping_add(0x30), 0x10);
     copy_bytes(e, t.wrapping_add(0x1c0), c.wrapping_add(0x40), 0x10);
-    let mass = e.call(MOTION_GET_MASS, &args![t.wrapping_add(0xe0)]).f32();
+    let mass = engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_6430, crate::havok::mopp_compilation::hkpmotion_sdk::hkp_motion_get_mass(e,crate::word_as(t.wrapping_add(0xe0))); registers t.wrapping_add(0xe0)).f32();
     e.mem.set_f32(c.wrapping_add(0x90), x87_quiet(mass));
     e.vcall(t.wrapping_add(0xe0), 0x14, &args![c.wrapping_add(0x50)]);
     let byte = e.mem.u8(t.wrapping_add(0xe8));

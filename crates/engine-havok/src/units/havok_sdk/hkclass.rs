@@ -182,7 +182,7 @@ fn chain_record(e: &mut Engine, this: Ptr, index: i32, total: i32, layout: (u32,
 /// `index` counted over the whole class chain, parents first (twenty-byte records); an index
 /// out of range answers the class's own enum array.
 pub fn fn_00d46e50(e: &mut Engine, this: Ptr, index: i32) -> u32 {
-    let total = fn_00d46e30(e, this);
+    let total = e.call(0x00d4_6e30, &args![this]).i32();
     chain_record(e, this, index, total, (0x14, 0x10, 0x14))
 }
 
@@ -192,17 +192,17 @@ pub fn fn_00d46e50(e: &mut Engine, this: Ptr, index: i32) -> u32 {
 /// `hkString::strCmp`, or 0.
 pub fn fn_00d46e90(e: &mut Engine, this: Ptr, name: u32) -> u32 {
     let mut index = 0i32;
-    if fn_00d46e30(e, this) <= 0 {
+    if e.call(0x00d4_6e30, &args![this]).i32() <= 0 {
         return 0;
     }
     loop {
-        let record = fn_00d46e50(e, this, index);
+        let record = e.call(0x00d4_6e50, &args![this, index]).u32();
         let record_name = e.mem.u32(record);
         if e.call(STR_CMP, &args![record_name, name]).i32() == 0 {
             return record;
         }
         index = index.wrapping_add(1);
-        if index >= fn_00d46e30(e, this) {
+        if index >= e.call(0x00d4_6e30, &args![this]).i32() {
             return 0;
         }
     }
@@ -235,7 +235,7 @@ pub fn hk_class_get_num_members(e: &mut Engine, this: Ptr) -> i32 {
 /// member record number `index` counted over the whole class chain, parents first
 /// (twenty-four-byte records); an index out of range answers the class's own member array.
 pub fn hk_class_get_member(e: &mut Engine, this: Ptr, index: i32) -> u32 {
-    let total = hk_class_get_num_members(e, this);
+    let total = e.call(0x00d4_6f00, &args![this]).i32();
     chain_record(e, this, index, total, (0x1c, 0x18, 0x18))
 }
 
@@ -287,17 +287,17 @@ pub fn fn_00d46f90(e: &mut Engine, this: Ptr, name: u32) -> u32 {
 /// `hkString::strCmp`, or 0.
 pub fn hk_class_get_member_by_name(e: &mut Engine, this: Ptr, name: u32) -> u32 {
     let mut index = 0i32;
-    if hk_class_get_num_members(e, this) <= 0 {
+    if e.call(0x00d4_6f00, &args![this]).i32() <= 0 {
         return 0;
     }
     loop {
-        let member = hk_class_get_member(e, this, index);
+        let member = e.call(0x00d4_6f20, &args![this, index]).u32();
         let member_name = e.mem.u32(member);
         if e.call(STR_CMP, &args![member_name, name]).i32() == 0 {
             return member;
         }
         index = index.wrapping_add(1);
-        if index >= hk_class_get_num_members(e, this) {
+        if index >= e.call(0x00d4_6f00, &args![this]).i32() {
             return 0;
         }
     }
@@ -308,17 +308,17 @@ pub fn hk_class_get_member_by_name(e: &mut Engine, this: Ptr, name: u32) -> u32 
 /// the index over the whole chain of the first member whose name equals `name`, or -1.
 pub fn hk_class_get_member_index_by_name(e: &mut Engine, this: Ptr, name: u32) -> i32 {
     let mut index = 0i32;
-    if hk_class_get_num_members(e, this) <= 0 {
+    if e.call(0x00d4_6f00, &args![this]).i32() <= 0 {
         return -1;
     }
     loop {
-        let member = hk_class_get_member(e, this, index);
+        let member = e.call(0x00d4_6f20, &args![this, index]).u32();
         let member_name = e.mem.u32(member);
         if e.call(STR_CMP, &args![member_name, name]).i32() == 0 {
             return index;
         }
         index = index.wrapping_add(1);
-        if index >= hk_class_get_num_members(e, this) {
+        if index >= e.call(0x00d4_6f00, &args![this]).i32() {
             return -1;
         }
     }
@@ -574,7 +574,7 @@ pub fn hk_class_write_signature(e: &mut Engine, this: Ptr, stream: u32) {
                 {
                     let mut class = e.call(MEMBER_GET_CLASS, &args![member]).u32();
                     while class != 0 {
-                        hk_class_write_signature(e, Ptr::new(class), stream);
+                        e.call(0x00d4_7490, &args![class, stream]);
                         class = e
                             .call(0x00d4_6d50, &engine_core::args![Ptr::<()>::new(class)])
                             .u32();
@@ -1112,6 +1112,7 @@ mod tests {
         ];
         for (class_record, index, word) in [(struct_class, 1, 0x55), (struct_parent, 2, 0x66)] {
             expected.extend([
+                (0x00d4_7490, vec![class_record, stream]),
                 (
                     OARCHIVE_CONSTRUCT,
                     vec![archive[index], stream, class_record & 0xffff_ff00],

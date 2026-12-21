@@ -10,21 +10,13 @@ const KEY_DISPLAY_ID: u32 = 0x1134;
 
 const PROCESS_ID: u32 = 0x0126_8fe0;
 
-const MAP_RESERVE: u32 = 0x00cb_1fe0;
-
 const OPTIONS_NAME: u32 = 0x010d_1a88;
 
 const BUILD_FAILED_TEXT: u32 = 0x010d_196c;
 
 const DIAGNOSTIC_SINK: u32 = 0x0126_8360;
 
-const DISPLAY_CONVEX_CONSTRUCTOR: u32 = 0x00de_1d20;
-
 const KEY_1135: u32 = 0x1135;
-
-const MAP_GET_WITH_DEFAULT: u32 = 0x00cb_1930;
-
-const MAP_INSERT: u32 = 0x00cb_1870;
 
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
@@ -114,7 +106,16 @@ pub fn hkp_shape_display_viewer_constructor(e: &mut Engine, this: Ptr, processes
         e.mem.set_u32(map + 4, 0);
         e.mem.set_u32(map + 8, 0xffff_ffff);
         let allocator = router_allocator(e);
-        e.call(MAP_RESERVE, &args![map, allocator, 0u32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_1fe0,
+            crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(
+                e,
+                crate::word_as(map),
+                crate::word_as(allocator),
+                crate::word_as(0u32)
+            )
+        );
     }
     let start = x87_quiet_bits(e.global::<u32>(0x0101_2054));
     let hold_a: u32 = e.global(0x0126_8fe8);
@@ -191,19 +192,17 @@ pub fn hkp_shape_display_viewer_entity_added_callback(e: &mut Engine, this: Ptr,
         }
         e.mem.set_u8(s + 0x17, 0);
         if e.mem.u8(this + 0x3a) != 0 {
-            let seen = e
-                .call(MAP_GET_WITH_DEFAULT, &args![this + 0x2c, shape, 0u32])
+            let seen = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(this + 0x2c),crate::word_as(shape),crate::word_as(0u32)); registers this + 0x2c, shape, 0u32)
                 .u32();
             e.mem.set_u8(s + 0x17, u8::from(seen != 0));
             if seen == 0 {
                 let allocator = router_allocator(e);
-                e.call(MAP_INSERT, &args![this + 0x2c, allocator, shape, 1u32]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(this + 0x2c),crate::word_as(allocator),crate::word_as(shape),crate::word_as(1u32)));
             }
         }
         let mut count = 0;
         if e.mem.u8(this + 0x39) != 0 {
-            count = e
-                .call(MAP_GET_WITH_DEFAULT, &args![this + 0x14, shape, 0u32])
+            count = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(this + 0x14),crate::word_as(shape),crate::word_as(0u32)); registers this + 0x14, shape, 0u32)
                 .u32();
         }
         e.mem.set_u32(s + 0x38, s + 0x44);
@@ -267,8 +266,7 @@ pub fn hkp_shape_display_viewer_entity_added_callback(e: &mut Engine, this: Ptr,
                 } else {
                     first
                 };
-                let convex = e
-                    .call(DISPLAY_CONVEX_CONSTRUCTOR, &args![object, source])
+                let convex = engine_core::typed_call!(crate::havok::FAMILY, 0x00de_1d20, crate::havok::command_and_memory_ops::hkdisplayconvex_group::hk_display_convex_constructor(e,crate::word_as(object),crate::word_as(source)); registers object, source)
                     .u32();
                 store_bits(e, convex + 0x10, [0; 4]);
                 store_bits(e, convex + 0x20, [0; 4]);
@@ -288,14 +286,10 @@ pub fn hkp_shape_display_viewer_entity_added_callback(e: &mut Engine, this: Ptr,
         push_back(e, list + 4, id);
         let process_id: u32 = e.global(PROCESS_ID);
         if count != 0 {
-            let previous = e
-                .call(MAP_GET_WITH_DEFAULT, &args![this + 0x20, shape, 1u32])
+            let previous = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(this + 0x20),crate::word_as(shape),crate::word_as(1u32)); registers this + 0x20, shape, 1u32)
                 .u32();
             let allocator = router_allocator(e);
-            e.call(
-                MAP_INSERT,
-                &args![this + 0x20, allocator, shape, previous.wrapping_add(1)],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(this + 0x20),crate::word_as(allocator),crate::word_as(shape),crate::word_as(previous.wrapping_add(1))));
             let display = e.mem.u32(this - 0x10);
             e.vcall(
                 display,
@@ -311,9 +305,9 @@ pub fn hkp_shape_display_viewer_entity_added_callback(e: &mut Engine, this: Ptr,
             );
             if e.mem.u8(this + 0x39) != 0 {
                 let allocator = router_allocator(e);
-                e.call(MAP_INSERT, &args![this + 0x14, allocator, shape, id]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(this + 0x14),crate::word_as(allocator),crate::word_as(shape),crate::word_as(id)));
                 let allocator = router_allocator(e);
-                e.call(MAP_INSERT, &args![this + 0x20, allocator, shape, 1u32]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(this + 0x20),crate::word_as(allocator),crate::word_as(shape),crate::word_as(1u32)));
             }
             let found = typed_call!(FAMILY,0x00c6_d840, crate::havok::bodies::get_property(e, Ptr::new(body), Ptr::new(s + 0x28), 0x1130u32, 0u32)).addr();
             let mut colour = e.mem.u32(found);

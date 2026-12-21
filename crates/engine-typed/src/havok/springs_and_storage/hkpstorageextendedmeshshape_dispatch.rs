@@ -67,7 +67,7 @@ pub fn the_shape_destructor_releases_the_pointers_and_subparts_and_frees_the_arr
     release_storage(e, storage_allocator, object + 0xfc, 4);
     let pointer_allocator = current_allocator(e);
     release_storage(e, pointer_allocator, object + 0xf0, 4);
-    e.call(0x00d5_6e00, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_6e00, crate::havok::array_growth_helpers::support_94_destroys_the_elements_and_frees_the_three_arrays_dispatch::destroys_the_elements_and_frees_the_three_arrays(e,crate::word_as(this)));
 }
 
 // Typed from 00d4a180
@@ -77,7 +77,7 @@ pub fn the_loading_constructor_without_the_flag_only_sets_the_vtables(
     flag: u32,
 ) -> Ptr {
     let object = this.addr();
-    e.call(0x00d5_6f10, &args![this, flag]).ptr::<()>();
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_6f10, crate::havok::array_growth_helpers::support_94_destroys_the_elements_and_frees_the_three_arrays_dispatch::without_build_only_writes_the_vtables(e,crate::word_as(this),crate::word_as(flag)); registers this, flag).ptr::<()>();
     e.mem.set_u32(object, SHAPE_VTABLE);
     e.mem.set_u32(object + 0x10, SHAPE_SECONDARY_VTABLE);
     if flag == 0 {

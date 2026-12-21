@@ -743,23 +743,18 @@ pub fn fn_00cd56c0(
             }
             e.mem.set_u32(cells_row, 0);
             e.mem.set_u32(cells_column, 0);
-            fn_00cd5400(
-                e,
-                Ptr::new(work),
-                Ptr::new(cells_column),
-                Ptr::new(cells_row),
-            );
+            e.call(0x00cd_5400, &args![work, cells_column, cells_row]);
             let row = e.mem.u32(cells_row);
             let column = e.mem.u32(cells_column);
-            fn_00cd5270(e, column, row, Ptr::new(work), Ptr::new(record));
-            fn_00cd54d0(e, Ptr::new(record), Ptr::new(rotation));
+            e.call(0x00cd_5270, &args![column, row, work, record]);
+            e.call(0x00cd_54d0, &args![record, rotation]);
             for offset in (0..0x30).step_by(0x10) {
                 let columns = load_lanes(e, rotation + offset);
                 store_lanes(e, transposed + offset, columns);
             }
             e.inline_helper().call(0x00cd_4b60, &args![transposed]);
             e.inline_helper().call(0x00cd_5680, &args![work, rotation]);
-            hk_matrix3_set_mul_ov2(e, Ptr::new(work), Ptr::new(transposed), Ptr::new(work));
+            e.call(0x00cd_55b0, &args![work, transposed, work]);
             e.inline_helper()
                 .call(0x00cd_5680, &args![eigenvectors, rotation]);
             iterations += 1;

@@ -14,39 +14,21 @@ pub(in crate::havok) fn copy_vector(e: &mut Engine, from: u32, to: u32) {
 pub fn draw_body_frames(e: &mut Engine, this: Ptr, first_word: u32, second_word: u32) {
     let at = this.addr();
     let one = 0x3f80_0000u32;
-    let yellow = e
-        .call(
-            0x00ca_bb30,
-            &args![
-                f32::from_bits(one),
+    let yellow = engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_bb30, crate::havok::command_and_memory_ops::hkcolor_service::hk_color_rgb_from_floats(e,crate::word_as(f32::from_bits(one)),crate::word_as(f32::from_bits(one)),crate::word_as(f32::from_bits(0u32)),crate::word_as(f32::from_bits(one))); registers f32::from_bits(one),
                 f32::from_bits(one),
                 f32::from_bits(0u32),
-                f32::from_bits(one)
-            ],
-        )
+                f32::from_bits(one))
         .u32();
     let orange_green = x87_quiet_bits(e.mem.u32(ORANGE_GREEN));
-    let orange = e
-        .call(
-            0x00ca_bb30,
-            &args![
-                f32::from_bits(one),
+    let orange = engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_bb30, crate::havok::command_and_memory_ops::hkcolor_service::hk_color_rgb_from_floats(e,crate::word_as(f32::from_bits(one)),crate::word_as(f32::from_bits(orange_green)),crate::word_as(f32::from_bits(0u32)),crate::word_as(f32::from_bits(one))); registers f32::from_bits(one),
                 f32::from_bits(orange_green),
                 f32::from_bits(0u32),
-                f32::from_bits(one)
-            ],
-        )
+                f32::from_bits(one))
         .u32();
-    let magenta = e
-        .call(
-            0x00ca_bb30,
-            &args![
-                f32::from_bits(one),
+    let magenta = engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_bb30, crate::havok::command_and_memory_ops::hkcolor_service::hk_color_rgb_from_floats(e,crate::word_as(f32::from_bits(one)),crate::word_as(f32::from_bits(0u32)),crate::word_as(f32::from_bits(one)),crate::word_as(f32::from_bits(one))); registers f32::from_bits(one),
                 f32::from_bits(0u32),
                 f32::from_bits(one),
-                f32::from_bits(one)
-            ],
-        )
+                f32::from_bits(one))
         .u32();
     e.with_stack(0x60, |e, locals| {
         // The frame vectors in the order the code stores them: 0x60, 0x70, 0x80, 0x90, 0xa0,
@@ -67,19 +49,7 @@ pub fn draw_body_frames(e: &mut Engine, this: Ptr, first_word: u32, second_word:
             let stored = x87_mul_store32(e.mem.u32(at + 0x1c), e.mem.u32(at + 0xc));
             let fifth = f64::from_bits(e.mem.u64(ARROW_FACTOR));
             let scale = x87_quiet_bits(x87_store32(x87_mul(x87_load32(stored), fifth)));
-            e.call(
-                0x00e1_0d50,
-                &args![
-                    Ptr::<()>::new(at + 0xc0),
-                    Ptr::<()>::new(at + transform),
-                    Ptr::<()>::new(local(from)),
-                    Ptr::<()>::new(local(to)),
-                    colour,
-                    f32::from_bits(scale),
-                    first_word,
-                    second_word
-                ],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00e1_0d50, crate::havok::path_and_plane_constraints::hkpprimitivedrawer_link::hkp_primitive_drawer_display_arrow(e,crate::word_as(Ptr::<()>::new(at + 0xc0)),crate::word_as(Ptr::<()>::new(at + transform)),crate::word_as(Ptr::<()>::new(local(from))),crate::word_as(Ptr::<()>::new(local(to))),crate::word_as(colour),crate::word_as(f32::from_bits(scale)),crate::word_as(first_word),crate::word_as(second_word)));
         }
     });
 }

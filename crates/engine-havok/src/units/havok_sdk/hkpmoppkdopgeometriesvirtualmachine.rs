@@ -155,22 +155,12 @@ fn query_both_halves(
     let first = code.wrapping_add(near);
     let saved_upper = x87_quiet_bits(e.mem.u32(upper_slot));
     e.mem.set_u32(upper_slot, upper.to_bits());
-    hkp_mopp_k_dop_geometries_virtual_machine_query_mopp_k_dop_geometries_recurse(
-        e,
-        this,
-        Ptr::new(state),
-        Ptr::new(first),
-    );
+    e.call(0x00e6_5140, &args![this, state, first]);
     e.mem.set_u32(upper_slot, x87_quiet_bits(saved_upper));
     let second = first.wrapping_add(far.wrapping_sub(near));
     let saved_lower = x87_quiet_bits(e.mem.u32(lower_slot));
     e.mem.set_u32(lower_slot, lower.to_bits());
-    hkp_mopp_k_dop_geometries_virtual_machine_query_mopp_k_dop_geometries_recurse(
-        e,
-        this,
-        Ptr::new(state),
-        Ptr::new(second),
-    );
+    e.call(0x00e6_5140, &args![this, state, second]);
     e.mem.set_u32(lower_slot, x87_quiet_bits(saved_lower));
 }
 
@@ -365,12 +355,7 @@ pub fn hkp_mopp_k_dop_geometries_virtual_machine_query_mopp_k_dop_geometries_rec
                     e.mem.set_u32(upper_slot, upper.to_bits());
                     let depth = e.mem.u32(t + 0xac);
                     e.mem.set_u32(t + 0xac, depth.wrapping_add(1));
-                    hkp_mopp_k_dop_geometries_virtual_machine_query_mopp_k_dop_geometries_recurse(
-                        e,
-                        this,
-                        Ptr::new(s),
-                        Ptr::new(c + length),
-                    );
+                    e.call(0x00e6_5140, &args![this, s, c + length]);
                     let depth = e.mem.u32(t + 0xac);
                     e.mem.set_u32(t + 0xac, depth.wrapping_sub(1));
                     // The byte ranges pop the saved k-dop unless the query was stopped; the
@@ -396,7 +381,7 @@ pub fn hkp_mopp_k_dop_geometries_virtual_machine_query_mopp_k_dop_geometries_rec
                     let id_offset = e.mem.u32(s + 0x10);
                     let hit = id.wrapping_add(id_offset);
                     e.mem.set_u32(t + 0x30, hit);
-                    hkp_mopp_k_dop_geometries_virtual_machine_add_hit(e, this, hit, s + 0x14);
+                    e.call(0x00e6_5080, &args![this, hit, s + 0x14]);
                     e.mem.set_u32(t + 0x30, 0xffff_ffff);
                     return;
                 }

@@ -56,7 +56,7 @@ pub fn bhk_multithreaded_system_init_mt_system(
             .vcall(allocator, ALLOCATOR_ALLOCATE, &args![0x148u32])
             .u32();
         e.mem.set_u16(pool + 4, 0x148);
-        let pool = e.call(0x00d2_d110, &args![ Ptr::<()>::new(pool), Ptr::<()>::new(pool_info)]).ptr::<()>().addr();
+        let pool = engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_d110, crate::havok::command_and_memory_ops::hkcpujobthreadpool_service::construct_starts_the_threads_with_ideal_processors_from_the_thread_number(e,crate::word_as(Ptr::<()>::new(pool)),crate::word_as(Ptr::<()>::new(pool_info))); registers Ptr::<()>::new(pool), Ptr::<()>::new(pool_info)).ptr::<()>().addr();
         e.set(this, BhkMultithreadedSystem::pJobThreadPool, Ptr::new(pool));
 
         // The queue's creation info: 0x1c bytes, capacity field (+0x18) 10; its

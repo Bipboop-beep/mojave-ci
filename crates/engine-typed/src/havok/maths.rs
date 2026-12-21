@@ -411,3 +411,9 @@ pub fn transform_approximately_equal(
     e.mem.set_u8(out.addr(), u8::from(equal));
     out
 }
+
+/// SHUFPS and ADDSS reduce the three spatial lanes in this operand order.
+#[inline]
+pub(super) fn sum3(v: [f32; 4]) -> f32 {
+    engine_core::sse::add(v[2], engine_core::sse::add(v[1], v[0]))
+}

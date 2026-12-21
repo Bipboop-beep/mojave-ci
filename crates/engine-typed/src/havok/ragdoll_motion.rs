@@ -139,7 +139,6 @@ const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
-const MOTION_GET_MASS: u32 = 0x00c8_6430;
 const NAME_HEAD: u32 = 0x0101_f63c;
 const NAME_NON_ACCUM: u32 = 0x0106_4f70;
 const NAME_R_UPPER_ARM: u32 = 0x0102_03a0;
@@ -2143,7 +2142,6 @@ pub fn get_capsule_bone_shape_info(e: &mut Engine, handle: u32) -> u32 {
 
 // Typed from 00c751f0
 pub fn do_grab_ik(e: &mut Engine, this: Ptr, transform: u32) {
-    const SOLVE: u32 = 0x00cd_bae0;
     const RATE: u32 = 0x0126_7dfc;
     const RELEASE_BELOW: u32 = 0x0101_3ea4;
     let base = this.addr();
@@ -2214,7 +2212,7 @@ pub fn do_grab_ik(e: &mut Engine, this: Ptr, transform: u32) {
                 copy_vec(e, result.addr(), r + 0x40);
                 let skeleton = e.mem.u32(base + 0x88);
                 e.with_stack(4, |e, flag| {
-                    e.call(SOLVE, &args![flag, record, skeleton]);
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_bae0, crate::havok::spline_and_track_analysis::hkatwojointsiksolver_joint_chain::hka_two_joints_ik_solver_solve(e,crate::word_as(flag),crate::word_as(record),crate::word_as(skeleton)));
                 });
             });
         });
@@ -5234,7 +5232,7 @@ pub fn copy_cinfo(e: &mut Engine, this: Ptr<BhkRigidBody>, cinfo: Ptr<BhkRigidBo
             crate::havok::bodies::keyframed_word(e, crate::word_as(body))
         );
         if motion != 0 {
-            let mass = e.call(MOTION_GET_MASS, &args![motion]).f32();
+            let mass = engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_6430, crate::havok::mopp_compilation::hkpmotion_sdk::hkp_motion_get_mass(e,crate::word_as(motion)); registers motion).f32();
             e.mem.set_f32(info + BhkRigidBodyCinfo::m_mass.off, mass);
             copy_vec(e, motion + 0x90, info + 0xa0);
             copy_float(e, info + 0xb4, motion + 0xb4);

@@ -58,17 +58,11 @@ fn build_bounds(e: &mut Engine, b: Build) {
     let centre = zip_with(half_extent, minimum, |value, low| value + low);
     store_vec(e, s + 0xa0, centre);
     let object = allocate_object(e, 0xa0);
-    let made = e
-        .call(
-            0x00de_4f20,
-            &args![
-                Ptr::<()>::new(object),
+    let made = engine_core::typed_call!(crate::havok::FAMILY, 0x00de_4f20, crate::havok::command_and_memory_ops::hkdisplayplane_vector::builds_the_header_and_copies_the_vectors(e,crate::word_as(Ptr::<()>::new(object)),crate::word_as(Ptr::<()>::new(b.shape + 0x10)),crate::word_as(Ptr::<()>::new(s + 0x80)),crate::word_as(Ptr::<()>::new(s + 0xa0)),crate::word_as(Ptr::<()>::new(s + 0xc0))); registers Ptr::<()>::new(object),
                 Ptr::<()>::new(b.shape + 0x10),
                 Ptr::<()>::new(s + 0x80),
                 Ptr::<()>::new(s + 0xa0),
-                Ptr::<()>::new(s + 0xc0)
-            ],
-        )
+                Ptr::<()>::new(s + 0xc0))
         .ptr::<()>()
         .addr();
     finish_object(e, b, made);
@@ -76,11 +70,7 @@ fn build_bounds(e: &mut Engine, b: Build) {
 
 fn build_box(e: &mut Engine, b: Build) {
     let object = allocate_object(e, 0x70);
-    let made = e
-        .call(
-            0x00de_1f50,
-            &args![Ptr::<()>::new(object), Ptr::<()>::new(b.shape + 0x20)],
-        )
+    let made = engine_core::typed_call!(crate::havok::FAMILY, 0x00de_1f50, crate::havok::command_and_memory_ops::hkdisplaybox_sdk::hk_display_box_construct(e,crate::word_as(Ptr::<()>::new(object)),crate::word_as(Ptr::<()>::new(b.shape + 0x20))); registers Ptr::<()>::new(object), Ptr::<()>::new(b.shape + 0x20))
         .ptr::<()>()
         .addr();
     finish_object(e, b, made);
@@ -90,18 +80,12 @@ fn build_capsule(e: &mut Engine, b: Build) {
     let object = allocate_object(e, 0x90);
     let radius = x87_quiet_bits(e.mem.u32(b.shape + 0x10));
     e.mem.set_u32(b.frame + 0xc, radius);
-    let made = e
-        .call(
-            0x00d2_2dc0,
-            &args![
-                Ptr::<()>::new(object),
+    let made = engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_2dc0, crate::havok::command_and_memory_ops::hkdisplaycapsule_sdk::hk_display_capsule_construct(e,crate::word_as(Ptr::<()>::new(object)),crate::word_as(Ptr::<()>::new(b.shape + 0x30)),crate::word_as(Ptr::<()>::new(b.shape + 0x20)),crate::word_as(f32::from_bits(radius)),crate::word_as(6u32),crate::word_as(1u32)); registers Ptr::<()>::new(object),
                 Ptr::<()>::new(b.shape + 0x30),
                 Ptr::<()>::new(b.shape + 0x20),
                 f32::from_bits(radius),
                 6u32,
-                1u32
-            ],
-        )
+                1u32)
         .ptr::<()>()
         .addr();
     finish_object(e, b, made);
@@ -200,11 +184,7 @@ fn build_convex_vertices(e: &mut Engine, b: Build) {
         )
     );
     let convex = allocate_object(e, 0x60);
-    let made = e
-        .call(
-            0x00de_1d20,
-            &args![Ptr::<()>::new(convex), Ptr::<()>::new(record)],
-        )
+    let made = engine_core::typed_call!(crate::havok::FAMILY, 0x00de_1d20, crate::havok::command_and_memory_ops::hkdisplayconvex_group::hk_display_convex_constructor(e,crate::word_as(Ptr::<()>::new(convex)),crate::word_as(Ptr::<()>::new(record))); registers Ptr::<()>::new(convex), Ptr::<()>::new(record))
         .ptr::<()>()
         .addr();
     push_back(e, b.array, made);
@@ -261,18 +241,12 @@ fn build_cylinder(e: &mut Engine, b: Build) {
         0x00d5_71a0,
         crate::havok::fields::hkp_cylinder_shape_get_cylinder_radius(e, Ptr::new(b.shape))
     ));
-    let made = e
-        .call(
-            0x00d5_8510,
-            &args![
-                Ptr::<()>::new(object),
+    let made = engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_8510, crate::havok::command_and_memory_ops::hkdisplaycylinder_vector::hk_display_cylinder_constructor(e,crate::word_as(Ptr::<()>::new(object)),crate::word_as(Ptr::<()>::new(s + 0xc0)),crate::word_as(Ptr::<()>::new(s + 0xa0)),crate::word_as(crate::native::to_float(radius)),crate::word_as(9i32),crate::word_as(1i32)); registers Ptr::<()>::new(object),
                 Ptr::<()>::new(s + 0xc0),
                 Ptr::<()>::new(s + 0xa0),
                 crate::native::to_float(radius),
                 9i32,
-                1i32
-            ],
-        )
+                1i32)
         .ptr::<()>()
         .addr();
     finish_object(e, b, made);
@@ -422,16 +396,10 @@ fn build_positioned_spheres(e: &mut Engine, b: Build) {
         e.mem.set_u32(s + 0x4c, radius);
         let object = allocate_object(e, 0x80);
         let (second, first) = environment_words(e, b);
-        let made = e
-            .call(
-                0x00e0_af50,
-                &args![
-                    Ptr::<()>::new(object),
+        let made = engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_af50, crate::havok::command_and_memory_ops::hkdisplaysphere_object::hk_display_sphere_constructor(e,crate::word_as(Ptr::<()>::new(object)),crate::word_as(Ptr::<()>::new(s + 0x40)),crate::word_as(second),crate::word_as(first)); registers Ptr::<()>::new(object),
                     Ptr::<()>::new(s + 0x40),
                     second,
-                    first
-                ],
-            )
+                    first)
             .ptr::<()>()
             .addr();
         let zeros = load_bits(e, s + 0x80);
@@ -531,16 +499,10 @@ fn build_sphere(e: &mut Engine, b: Build) {
     e.mem.set_u32(s + 0x4c, radius);
     let object = allocate_object(e, 0x80);
     let (second, first) = environment_words(e, b);
-    let made = e
-        .call(
-            0x00e0_af50,
-            &args![
-                Ptr::<()>::new(object),
+    let made = engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_af50, crate::havok::command_and_memory_ops::hkdisplaysphere_object::hk_display_sphere_constructor(e,crate::word_as(Ptr::<()>::new(object)),crate::word_as(Ptr::<()>::new(s + 0x40)),crate::word_as(second),crate::word_as(first)); registers Ptr::<()>::new(object),
                 Ptr::<()>::new(s + 0x40),
                 second,
-                first
-            ],
-        )
+                first)
         .ptr::<()>()
         .addr();
     finish_object(e, b, made);
@@ -757,11 +719,7 @@ fn build_triangle_list(e: &mut Engine, b: Build) {
         }
     }
     let convex = allocate_object(e, 0x60);
-    let made = e
-        .call(
-            0x00de_1d20,
-            &args![Ptr::<()>::new(convex), Ptr::<()>::new(raw)],
-        )
+    let made = engine_core::typed_call!(crate::havok::FAMILY, 0x00de_1d20, crate::havok::command_and_memory_ops::hkdisplayconvex_group::hk_display_convex_constructor(e,crate::word_as(Ptr::<()>::new(convex)),crate::word_as(Ptr::<()>::new(raw))); registers Ptr::<()>::new(convex), Ptr::<()>::new(raw))
         .ptr::<()>()
         .addr();
     push_back(e, b.array, made);

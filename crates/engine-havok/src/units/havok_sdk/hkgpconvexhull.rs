@@ -2537,7 +2537,7 @@ pub fn fn_00d790d0(
             e.call(0x00d7_62f0, &engine_core::args![Ptr::<()>::new(piece)]);
             let (answer, first, second) = e.with_stack(0x10, |e, plane| {
                 e.with_stack(0x8, |e, halves| {
-                    fn_00d756a0(e, Ptr::new(piece), plane);
+                    e.call(0x00d7_56a0, &args![piece, plane]);
                     let answer = e
                         .call(
                             0x00d7_90a0,
@@ -3114,7 +3114,7 @@ pub fn fn_00d79ab0(e: &mut Engine, hull: Ptr<HkgpConvexHull>, points: Ptr, out: 
                                 let count = e.mem.i32(candidates + 4);
                                 if count > 1 {
                                     let data = e.mem.u32(candidates);
-                                    fn_00d7aaf0(e, data, 0, count - 1, centre_block);
+                                    e.call(0x00d7_aaf0, &args![data, 0, count - 1, centre_block]);
                                 }
                                 let implementation = e.mem.u32(piece + 8);
                                 e.mem.set_u8(implementation + 9, 0);
@@ -3461,7 +3461,7 @@ pub fn fn_00d7a420(e: &mut Engine, data: u32, low: i32, high: i32, centre: Ptr) 
             }
         }
         if low < right {
-            fn_00d7a420(e, data, low, right, centre);
+            e.call(0x00d7_a420, &args![data, low, right, centre]);
         }
         if left >= high {
             return;
@@ -3736,7 +3736,7 @@ pub fn fn_00d7aaf0(e: &mut Engine, data: u32, low: i32, high: i32, centre: Ptr) 
             }
         }
         if low < right {
-            fn_00d7aaf0(e, data, low, right, centre);
+            e.call(0x00d7_aaf0, &args![data, low, right, centre]);
         }
         if left >= high {
             return;
@@ -3981,7 +3981,7 @@ pub fn fn_00d7af90(e: &mut Engine, data: u32, low: i32, high: i32, extra: u32) {
             }
         }
         if low < right {
-            fn_00d7af90(e, data, low, right, extra);
+            e.call(0x00d7_af90, &args![data, low, right, extra]);
         }
         if left >= high {
             return;
@@ -4033,7 +4033,7 @@ pub fn fn_00d7b160(e: &mut Engine, data: u32, low: i32, high: i32, extra: u32) {
             }
         }
         if low < right {
-            fn_00d7b160(e, data, low, right, extra);
+            e.call(0x00d7_b160, &args![data, low, right, extra]);
         }
         if left >= high {
             return;
@@ -4080,7 +4080,7 @@ pub fn fn_00d7b270(e: &mut Engine, data: u32, low: i32, high: i32, extra: u32) {
             }
         }
         if low < right {
-            fn_00d7b270(e, data, low, right, extra);
+            e.call(0x00d7_b270, &args![data, low, right, extra]);
         }
         if left >= high {
             return;
@@ -4608,7 +4608,7 @@ fn list_link_front(e: &mut Engine, list: u32, item: u32) {
 pub fn fn_00d7ef20(e: &mut Engine, this: Ptr, vertex: Ptr) -> u32 {
     let list = this.addr();
     let item = list_take_item(e, list, 0x800, 0x804, |e, pool| {
-        hk_geometry_processing_pool_allocator_vertex_allocate_new_pool(e, Ptr::new(pool))
+        e.call(0x00d7_c2a0, &args![pool]).u32()
     });
     let source = vertex.addr();
     for word in 0..10u32 {
@@ -4631,7 +4631,7 @@ pub fn fn_00d7ef20(e: &mut Engine, this: Ptr, vertex: Ptr) -> u32 {
 pub fn fn_00d7efc0(e: &mut Engine, this: Ptr, triangle: Ptr) -> u32 {
     let list = this.addr();
     let item = list_take_item(e, list, 0x900, 0x904, |e, pool| {
-        hk_geometry_processing_pool_allocator_triangle_allocate_new_pool(e, Ptr::new(pool))
+        e.call(0x00d7_c340, &args![pool]).u32()
     });
     let source = triangle.addr();
     for word in 0..16u32 {
@@ -4832,7 +4832,7 @@ pub fn hkgp_convex_hull_impl_clear_horizon(
             }
             let count = e.mem.u32(list + 0x10);
             e.mem.set_u32(list + 0x10, count.wrapping_sub(1));
-            hk_geometry_processing_pool_allocator_vertex_release(e, Ptr::new(list), vertex);
+            e.call(0x00d7_adb0, &args![list, vertex]);
         }
         at += 4;
     }
@@ -4851,7 +4851,7 @@ pub fn hkgp_convex_hull_impl_clear_horizon(
         e.mem.set_u32(list + 0x10, count.wrapping_sub(1));
         e.mem.set_u32(list + 0xc, next);
     }
-    fn_00d7aea0(e, Ptr::new(list), triangle);
+    e.call(0x00d7_aea0, &args![list, triangle]);
 }
 
 /// The length of the vector from `from` to `to` as the exe computes it: the difference
@@ -6578,7 +6578,10 @@ pub fn hkgp_convex_hull_impl_build_indices(e: &mut Engine, this: Ptr<HkgpConvexH
             let size = e.mem.i32(triangles + 4);
             if size > 1 {
                 let data = e.mem.u32(triangles);
-                fn_00d7b270(e, data, 0, size - 1, last_bits & 0xffff_ff00);
+                e.call(
+                    0x00d7_b270,
+                    &args![data, 0, size - 1, last_bits & 0xffff_ff00],
+                );
             }
             let count = e.mem.i32(implementation + 0x40);
             let router = e.call(MEMORY_ROUTER, &args![]).u32();
@@ -6857,7 +6860,7 @@ pub fn hkgp_convex_hull_impl_generate_indexed_faces(
             let size = e.mem.i32(list + 4);
             if size > 1 {
                 let data = e.mem.u32(list);
-                fn_00d7a420(e, data, 0, size - 1, Ptr::new(0));
+                e.call(0x00d7_a420, &args![data, 0, size - 1, 0]);
             }
             let mut index = 0i32;
             while index < size {
@@ -7660,7 +7663,7 @@ fn build_planar_hull(e: &mut Engine, implementation: u32, count: i32) -> bool {
     let item_count = e.mem.i32(implementation + 0x4c);
     if item_count > 1 {
         let data = e.mem.u32(implementation + 0x48);
-        fn_00d7af90(e, data, 0, item_count - 1, 0);
+        e.call(0x00d7_af90, &args![data, 0, item_count - 1, 0]);
     }
     e.with_stack(0x10, |e, hull| {
         let hull = hull.addr();
@@ -7848,7 +7851,7 @@ pub fn hkgp_convex_hull_impl_build(
             if item_count > 1 {
                 let data = e.mem.u32(implementation + 0x48);
                 let extra = ((count as u32) << 6) & 0xffff_ff00;
-                fn_00d7af90(e, data, 0, item_count - 1, extra);
+                e.call(0x00d7_af90, &args![data, 0, item_count - 1, extra]);
             }
         }
         let template = e.mem.alloc(0x40);
@@ -8177,7 +8180,7 @@ pub fn hkgp_convex_hull_impl_decimate_vertices(
             let size = e.mem.i32(weights + 4);
             if size > 1 {
                 let data = e.mem.u32(weights);
-                fn_00d7b160(e, data, 0, size - 1, 0);
+                e.call(0x00d7_b160, &args![data, 0, size - 1, 0]);
             }
             let removals = e.mem.i32(implementation + 0x28).wrapping_sub(target);
             let mut taken = 0i32;
@@ -8207,11 +8210,7 @@ pub fn hkgp_convex_hull_impl_decimate_vertices(
                 }
                 let remaining = e.mem.u32(implementation + 0x28).wrapping_sub(1);
                 e.mem.set_u32(implementation + 0x28, remaining);
-                hk_geometry_processing_pool_allocator_vertex_release(
-                    e,
-                    Ptr::new(implementation + 0x18),
-                    vertex,
-                );
+                e.call(0x00d7_adb0, &args![implementation + 0x18, vertex]);
             }
             let status = e.with_stack(0x10, |e, positions| {
                 let positions = positions.addr();

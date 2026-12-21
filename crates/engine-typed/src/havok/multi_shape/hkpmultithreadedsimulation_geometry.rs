@@ -76,8 +76,6 @@ pub(in crate::havok) fn release_block(e: &mut Engine, data: u32, capacity: u32, 
 
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
-const MAP_INSERT: u32 = 0x00cb_1870;
-
 const RELEASE_REFERENCE: u32 = 0x00c9_05b0;
 
 pub(in crate::havok) fn add_to_word(e: &mut Engine, addr: u32, amount: i32) {
@@ -472,7 +470,7 @@ pub fn collide_entities_needing_psi_collision_detection_narrow_phase_toi_only(
         e.mem.set_u32(map + 8, 0xffff_ffff);
         let router = typed_call!(FAMILY,0x00c8_5750, crate::havok::agents::memory_router(e));
         let allocator = e.mem.u32(router + 0x10);
-        e.call(0x00cb_1fe0, &args![ Ptr::<()>::new(map), Ptr::<()>::new(allocator), 0u32 as i32]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1fe0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(e,crate::word_as(Ptr::<()>::new(map)),crate::word_as(Ptr::<()>::new(allocator)),crate::word_as(0u32 as i32)));
         for array in [pairs, groups] {
             e.mem.set_u32(array, 0);
             e.mem.set_u32(array + 4, 0);
@@ -505,7 +503,7 @@ pub fn collide_entities_needing_psi_collision_detection_narrow_phase_toi_only(
             let count = e.mem.i32(collisions + 4);
             for position in 0..count.max(0) as u32 {
                 let entry = e.mem.u32(e.mem.u32(collisions) + position * 8);
-                let present = e.call(0x00cb_1930, &args![ Ptr::<()>::new(map), entry, 0u32]).u32();
+                let present = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(Ptr::<()>::new(map)),crate::word_as(entry),crate::word_as(0u32)); registers Ptr::<()>::new(map), entry, 0u32).u32();
                 if present != 0 {
                     continue;
                 }
@@ -530,7 +528,7 @@ pub fn collide_entities_needing_psi_collision_detection_narrow_phase_toi_only(
                 }
                 let router = typed_call!(FAMILY,0x00c8_5750, crate::havok::agents::memory_router(e));
                 let allocator = e.mem.u32(router + 0x10);
-                e.call(MAP_INSERT, &args![map, allocator, entry, 1u32]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(entry),crate::word_as(1u32)));
                 let router = typed_call!(FAMILY,0x00c8_5750, crate::havok::agents::memory_router(e));
                 if e.mem.u32(pairs + 4) == e.mem.u32(pairs + 8) & CAPACITY_MASK {
                     let allocator = e.mem.u32(router + 0x10);
@@ -551,7 +549,7 @@ pub fn collide_entities_needing_psi_collision_detection_narrow_phase_toi_only(
             skip_empty(e, &mut slot);
             empty_array(e, collisions, 8);
         }
-        e.call(0x00cb_1a60, &args![ Ptr::<()>::new(entities)]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1a60, crate::havok::matrix_and_memory_ops::hkmap_group::clear_empties_the_slots_and_keeps_the_ownership_flag(e,crate::word_as(Ptr::<()>::new(entities))));
         let mut cursor = 0u32;
         for index in 0..e.mem.i32(groups + 4).max(0) as u32 {
             let group = e.mem.u32(groups) + index * 0x18;

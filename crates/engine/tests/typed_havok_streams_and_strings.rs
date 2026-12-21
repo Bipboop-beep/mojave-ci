@@ -958,7 +958,7 @@ mod hkstreamstatisticscollector_scene {
         let rig = Rig { e, log };
         let this = rig.e.mem.alloc(0x30);
 args![this, 0x77u32, 0x100i32-case.word(0) as i32].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00cb_1fe0]).run().assert_same();
     }
 
     #[test]
@@ -2346,7 +2346,7 @@ args![this, 0x77u32, 0x100i32-case.word(0) as i32].to_vec()
         let name = rig.e.mem.alloc(8);
         rig.e.mem.write(name, b"obj\0");
 args![this, name, object, case.word(0) as u8].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00cb_1930, 0x00cb_1870]).run().assert_same();
     }
 
     #[test]
@@ -2513,6 +2513,7 @@ args![this, name, object, case.word(0) as u8].to_vec()
             rig.e.mem.write(name, b"obj\0");
             args![this, 0xc1a5u32, name, 0x9000u32, case.word(0) as u8].to_vec()
         })
+        .goes_by_address(&[0x00cb_1930, 0x00cb_1870])
         .run()
         .assert_same();
     }

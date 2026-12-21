@@ -1075,7 +1075,7 @@ pub fn shared_shapes_build(e: &mut Engine, this: Ptr, holders: Ptr) -> Ptr {
         );
         index += 1;
     }
-    e.call(0x00d7_4a20, &args![Ptr::<()>::new(array)]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_4a20, crate::havok::axis_selection_helpers::support_96_elements_below_two_are_released_and_replaced_by_the_last_object::elements_below_two_are_released_and_replaced_by_the_last(e,crate::word_as(Ptr::<()>::new(array))));
     this
 }
 
@@ -1119,9 +1119,7 @@ fn splat(v: Vec4, lane: u8) -> Vec4 {
     [v[usize::from(lane)]; 4]
 }
 
-fn sum3(v: Vec4) -> f32 {
-    v[2] + (v[1] + v[0])
-}
+use crate::havok::maths::sum3;
 
 type Vec4 = [f32; 4];
 

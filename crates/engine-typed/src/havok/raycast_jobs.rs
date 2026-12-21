@@ -12,13 +12,11 @@ use super::contacts::shufps;
 use super::FAMILY;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 /// The kd-tree single ray cast (`00d98ca0`, cdecl `(out byte, tree, ray, ray + 0x10,
 /// collector)`) and the kd-tree bundle cast (`00d99570`, cdecl `(out byte, tree, rows, rows,
 /// collector, table entry)`).
-const KD_TREE_CAST_RAY: u32 = 0x00d9_8ca0;
-const KD_TREE_CAST_BUNDLE: u32 = 0x00d9_9570;
 /// Vtables the single ray cast's stack object holds, and the ray hit collector's.
 const CAST_VTABLES: [u32; 4] = [0x010d_baf8, 0x010d_bae4, 0x010d_bad8, 0x010d_bacc];
 const RAY_HIT_COLLECTOR_VTABLE: u32 = 0x010d_bb04;
@@ -138,15 +136,17 @@ pub fn cast_one_ray(e: &mut Engine, tree: u32, ray: Ptr, limit: u32, collector: 
             e.mem.set_u32(l.wrapping_add(0x70), 0);
             e.set_global(COLLECTOR_CALLBACK_SLOT, COLLECTOR_CALLBACK);
         }
-        e.call(
-            KD_TREE_CAST_RAY,
-            &args![
-                l.wrapping_add(0xf),
-                tree,
-                ray_at,
-                ray_at.wrapping_add(0x10),
-                l.wrapping_add(0x14)
-            ],
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d9_8ca0,
+            crate::havok::counted_block_helpers::quantized_rays_havok::cast(
+                e,
+                crate::word_as(l.wrapping_add(0xf)),
+                crate::word_as(tree),
+                crate::word_as(ray_at),
+                crate::word_as(ray_at.wrapping_add(0x10)),
+                crate::word_as(l.wrapping_add(0x14))
+            )
         );
     });
 }
@@ -262,17 +262,7 @@ pub fn cast_ray_bundle(e: &mut Engine, tree: u32, bundle: Ptr, p3: u32, hits: Pt
         let entry = e
             .mem
             .u32(BUNDLE_TABLE.wrapping_add((e.mem.u32(esi.wrapping_add(0xc0))).wrapping_mul(4)));
-        e.call(
-            KD_TREE_CAST_BUNDLE,
-            &args![
-                l.wrapping_add(0x13),
-                tree,
-                l.wrapping_add(0x310),
-                l.wrapping_add(0x340),
-                l.wrapping_add(0x100),
-                entry
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_9570, crate::havok::counted_block_helpers::quantized_rays_havok::packet(e,crate::word_as(l.wrapping_add(0x13)),crate::word_as(tree),crate::word_as(l.wrapping_add(0x310)),crate::word_as(l.wrapping_add(0x340)),crate::word_as(l.wrapping_add(0x100)),crate::word_as(entry)));
         // The rays' records and words back out of the frame.
         let mut ray = 0u32;
         while (ray as i32) < e.mem.i32(esi.wrapping_add(0xc0)) {

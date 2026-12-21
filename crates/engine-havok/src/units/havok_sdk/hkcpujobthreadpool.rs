@@ -235,7 +235,7 @@ pub fn hk_cpu_job_thread_pool_clear_timer_data(e: &mut Engine, this: Ptr) {
 pub fn hk_cpu_job_thread_pool_destruct(e: &mut Engine, this: Ptr) {
     let pool = this.addr();
     e.mem.set_u32(pool, 0x010c_e774);
-    hk_cpu_job_thread_pool_wait_for_completion(e, this);
+    e.call(0x00d2_ce90, &args![this]);
     let mut index = 0u32;
     while (index as i32) < e.mem.i32(pool + THREAD_COUNT) {
         let r = record(pool, index);
@@ -472,7 +472,7 @@ pub fn hk_cpu_job_thread_pool_set_num_threads(e: &mut Engine, this: Ptr, wanted:
     let wanted = wanted.min(MAX_THREADS as i32);
     if e.mem.i32(pool + THREAD_COUNT) < wanted {
         loop {
-            fn_00d2d240(e, this);
+            e.call(0x00d2_d240, &args![this]);
             if e.mem.i32(pool + THREAD_COUNT) >= wanted {
                 break;
             }
@@ -480,7 +480,7 @@ pub fn hk_cpu_job_thread_pool_set_num_threads(e: &mut Engine, this: Ptr, wanted:
     }
     if e.mem.i32(pool + THREAD_COUNT) > wanted {
         loop {
-            fn_00d2ce50(e, this);
+            e.call(0x00d2_ce50, &args![this]);
             if e.mem.i32(pool + THREAD_COUNT) <= wanted {
                 break;
             }

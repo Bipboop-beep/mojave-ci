@@ -19,8 +19,6 @@ const STATISTICS_PROCESS_VTABLE: u32 = 0x010d_7e48;
 
 const THOUSAND: u32 = 0x0101_7b70;
 
-const WRITE_OBJECT: u32 = 0x00e0_bd40;
-
 pub(in crate::havok) fn copy_words(e: &mut Engine, allocator: u32, dest: u32, source: u32) {
     let flags = e.mem.u32(dest + 8);
     let capacity = (flags & 0x3fff_ffff) as i32;
@@ -107,18 +105,7 @@ pub fn hk_statistics_process_hk_statistics_process(e: &mut Engine, this: Ptr, so
         e.mem.set_u32(frame_info + 0x14, 0x3f80_0000);
         typed_call!(FAMILY,0x00cc_06f0, crate::havok::components::hk_array_stream_writer_constructor(e, Ptr::new(writer), Ptr::new(base + 0x2c), 1u32));
         engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_1680, crate::havok::lifecycle::hk_structure_layout_hk_structure_layout_ov2(e, crate::word_as(layout), crate::word_as(LAYOUT_RULES)); words layout, LAYOUT_RULES);
-        e.call(
-            WRITE_OBJECT,
-            &args![
-                writer,
-                layout,
-                1u32,
-                0u32,
-                frame_info,
-                FRAME_INFO_CLASS,
-                array
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_bd40, crate::havok::memory_and_packfiles::hkobjectserialize_link::write_object(e,crate::word_as(writer),crate::word_as(layout),crate::word_as(1u32),crate::word_as(0u32),crate::word_as(frame_info),crate::word_as(FRAME_INFO_CLASS),crate::word_as(array)));
         typed_call!(FAMILY,0x00cc_0780, crate::havok::components::hk_array_stream_writer_destructor(e, Ptr::new(writer)));
         let allocator = router_allocator(e);
         let flags = e.mem.u32(array + 8);
@@ -159,6 +146,4 @@ pub fn destructor_body_frees_owned_arrays_and_restores_the_base_vtables(e: &mut 
     e.mem.set_u32(base, BASE_OBJECT_VTABLE);
 }
 
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

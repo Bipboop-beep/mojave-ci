@@ -105,7 +105,7 @@ pub fn hk_buffered_stream_reader_refill_buffer(e: &mut Engine, this: Ptr) -> boo
     if ok == 0 {
         return true;
     }
-    hk_buffered_stream_reader_prepare_buffer_for_refill(e, this);
+    e.call(0x00d2_b900, &args![this]);
     let space = (e.mem.u32(t + 0x18) as i32).wrapping_sub(e.mem.u32(t + 0x14) as i32);
     let mut total: i32 = 0;
     if space > 0 {

@@ -147,10 +147,7 @@ fn recalc_children(
 
             e.mem.set_u8(frame + FRAME_SORT_WORD, 0);
             let word = e.mem.u32(frame + FRAME_SORT_WORD);
-            e.call(
-                0x00d1_b1d0,
-                &args![Ptr::<()>::new(pairs), 0u32 as i32, n - 1, word],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_b1d0, crate::havok::pair_sorting_helpers::support_92_sorts_the_pairs_by_unsigned_first_word_link::sorts_the_pairs_by_unsigned_first_word(e,crate::word_as(Ptr::<()>::new(pairs)),crate::word_as(0u32 as i32),crate::word_as(n - 1),crate::word_as(word)));
         } else if n == 1 {
             e.mem.set_u32(pairs + 4, 0);
         }

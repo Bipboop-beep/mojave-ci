@@ -18,10 +18,7 @@ pub fn the_map_starts_as_zero_zero_minus_one(e: &mut Engine, classes: Ptr, extra
         e.mem.set_u32(map + 8, 0xffff_ffff);
         let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
         let allocator = e.mem.u32(router + 0x10);
-        e.call(0x00cb_1fe0, &args![
-                Ptr::<()>::new(map),
-                Ptr::<()>::new(allocator),
-                0u32 as i32]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1fe0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(e,crate::word_as(Ptr::<()>::new(map)),crate::word_as(Ptr::<()>::new(allocator)),crate::word_as(0u32 as i32)));
         let mut index = 0u32;
         let mut class = e.mem.u32(classes.addr());
         while class != 0 {

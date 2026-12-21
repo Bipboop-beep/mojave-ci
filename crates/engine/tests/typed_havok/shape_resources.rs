@@ -5148,6 +5148,7 @@ fn shape_bhk_extended_mesh_shape_init() {
         1 => prepare_init_without_sub_parts_makes_no_records(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00d5_69c0])
     .run()
     .assert_same();
 }

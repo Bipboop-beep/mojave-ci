@@ -7,8 +7,6 @@ use crate::havok::sdk::sub4 as sub;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 
-const MATRIX3_INVERT: u32 = 0x00cd_4f10;
-
 const TOLERANCE: u32 = 0x0104_da4c;
 
 const ZERO: u32 = 0x0101_1d78;
@@ -349,7 +347,7 @@ pub fn intersect_planes(e: &mut Engine, a: Ptr, b: Ptr, c: Ptr, out: Ptr) -> boo
                 *row,
             );
         }
-        let status = e.call(MATRIX3_INVERT, &args![f + 0x20, tolerance]).u32();
+        let status = engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_4f10, crate::havok::matrix_and_memory_ops::hkmatrix3_service::hk_matrix3_invert(e,crate::word_as(f + 0x20),crate::word_as(tolerance)); registers f + 0x20, tolerance).u32();
         if status != 0 {
             return false;
         }
@@ -366,9 +364,7 @@ pub fn intersect_planes(e: &mut Engine, a: Ptr, b: Ptr, c: Ptr, out: Ptr) -> boo
     })
 }
 
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
         entry!(0x00de_88a0, scale_into(Ptr, Ptr, Ptr)),

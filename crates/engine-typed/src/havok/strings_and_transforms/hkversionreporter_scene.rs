@@ -19,8 +19,6 @@ const REPORT_MARKER: u32 = 0x90;
 
 const STRING_BUF_PRINTF: u32 = 0x00d6_1d00;
 
-const STRING_BUF_CONSTRUCTOR: u32 = 0x00cb_bd80;
-
 const STRING_BUF_SIZE: u32 = 0x8c;
 
 const VERSION_WORD_FIRST: u32 = 0x011b_5dc0;
@@ -57,7 +55,7 @@ pub fn hk_version_reporter_send_version_information(e: &mut Engine, writer: Ptr)
         e.mem.set_u32(array_address + 8, EMPTY_ARRAY_CAPACITY);
         e.with_stack(ARCHIVE_SIZE, |e, report| {
             engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_a690, crate::havok::methods::hk_o_archive_construct(e,crate::word_as(report),crate::word_as(array)));
-            e.call(0x00d6_05d0, &args![ report, REPORT_MARKER.to_le_bytes()[0]]).u32();
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_05d0, crate::havok::memory_and_packfiles::hkoarchive_callback::writes_the_low_byte(e,crate::word_as(report),crate::word_as(REPORT_MARKER.to_le_bytes()[0])); registers report, REPORT_MARKER.to_le_bytes()[0]).u32();
             let first: u32 = e.global(VERSION_WORD_FIRST);
             engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0940, crate::havok::display_streams::hk_oarchive_write32(e,crate::word_as(report),crate::word_as(first)));
             let second: u32 = e.global(VERSION_WORD_SECOND);
@@ -67,7 +65,7 @@ pub fn hk_version_reporter_send_version_information(e: &mut Engine, writer: Ptr)
             engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0920, crate::havok::display_streams::hk_oarchive_write16u(e,crate::word_as(report),crate::word_as(length)));
             typed_call!(FAMILY,0x00d6_07b0, crate::havok::methods::hk_oarchive_write_raw(e, report, Ptr::new(PLATFORM_STRING), length));
             e.with_stack(STRING_BUF_SIZE, |e, text| {
-                e.call(STRING_BUF_CONSTRUCTOR, &args![text]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_bd80, crate::havok::binary_serialization::hkbasesystem_group::string_buffer_construction_points_at_its_own_storage_and_holds_one_zero_byte(e,crate::word_as(text)));
                 e.call(
                     STRING_BUF_PRINTF,
                     &args![text, FORMAT_STRING, COMPILER_STRING, COMPILER_NUMBER],

@@ -212,7 +212,7 @@ pub fn fn_00e4ead0(e: &mut Engine, words: u32, count: u32, stats: u32) {
         e.mem.set_u32(stats + at, 0);
     }
     count_clear_channels(e, words, count, stats);
-    calc_dynamic_stats_qs_transform(e, words, count, stats);
+    e.call(0x00e4_e570, &args![words, count, stats]);
 
     let dynamic_position = e.mem.u32(stats + 0x1c);
     let dynamic_rotation = e.mem.u32(stats + 0x20);

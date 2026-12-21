@@ -967,7 +967,6 @@ pub fn fn_00c6d9f0(e: &mut Engine, this: Ptr) -> Ptr {
     this
 }
 
-const GET_MASS: u32 = 0x00c8_6430;
 const BLOCKING_MASS: u32 = 0x0126_7bc0;
 
 // Typed from 00c6dec0
@@ -1000,7 +999,7 @@ pub fn fn_00c6def0(e: &mut Engine, body: u32) -> bool {
         )
     });
     if passes {
-        let mass = x87_quiet(e.call(GET_MASS, &args![body + 0xe0]).f32());
+        let mass = x87_quiet(engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_6430, crate::havok::mopp_compilation::hkpmotion_sdk::hkp_motion_get_mass(e,crate::word_as(body + 0xe0)); registers body + 0xe0).f32());
         let limit: f32 = e.global(BLOCKING_MASS);
         if limit < mass {
             return true;
@@ -1500,7 +1499,6 @@ pub fn bhk_character_controller_set_size(e: &mut Engine, this: Ptr<Ctl>, size: f
 }
 
 const HUNDREDTH: u32 = 0x0101_6408;
-const RGB_FROM_FLOATS: u32 = 0x00ca_bb30;
 const DEBUG_ALPHA: u32 = 0x010c_44ac;
 
 /// The world at `+0x350` of the Havok world the phantom is in, or 0.
@@ -1528,8 +1526,7 @@ fn proxy_world(e: &mut Engine, this: Ptr<Ctl>) -> u32 {
 fn set_phantom_debug_color(e: &mut Engine, world: u32, phantom: u32) {
     let alpha = x87_quiet_bits(e.global::<u32>(DEBUG_ALPHA));
     let one = 1.0f32.to_bits();
-    let color = e
-        .call(RGB_FROM_FLOATS, &args![one, one, 0.0f32.to_bits(), alpha])
+    let color = engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_bb30, crate::havok::command_and_memory_ops::hkcolor_service::hk_color_rgb_from_floats(e,crate::word_as(one),crate::word_as(one),crate::word_as(0.0f32.to_bits()),crate::word_as(alpha)); registers one, one, 0.0f32.to_bits(), alpha)
         .u32();
     typed_call!(
         crate::havok::FAMILY,
@@ -1784,7 +1781,7 @@ pub fn bhk_character_controller_object_interaction_callback(
     let controller = controller_of(this);
     let impulse = impulse.addr();
     let body = e.mem.u32(event.addr() + 0x30);
-    let mass = e.call(GET_MASS, &args![body + 0xe0]).f32();
+    let mass = engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_6430, crate::havok::mopp_compilation::hkpmotion_sdk::hkp_motion_get_mass(e,crate::word_as(body + 0xe0)); registers body + 0xe0).f32();
     let length = sum_of_squares3(load4(e, impulse)).sqrt();
     let mut force = x87_quiet(length);
     let max_mass: f32 = e.global(MAX_PUSH_MASS);

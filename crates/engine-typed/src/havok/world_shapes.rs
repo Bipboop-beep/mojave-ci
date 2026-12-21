@@ -275,7 +275,7 @@ pub fn bhk_world_shutdown(e: &mut Engine) {
         );
         e.call(0x00aa_4060, &args![HEAP_SINGLETON, data]);
     }
-    e.call(0x00cb_bcb0, &args![]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_bcb0, crate::havok::binary_serialization::hkbasesystem_group::shutdown_does_nothing_unless_started(e));
     let callback = Ptr::<()>::new(e.mem.u32(GLOBAL_3));
     e.vcall(callback.addr(), SLOT, &args![ARGUMENT]);
     e.vcall(callback.addr(), SLOT_2, &args![0u32]);
@@ -809,19 +809,14 @@ pub fn bhk_mouse_spring_action_init(e: &mut Engine, this: Ptr, info: u32) {
             e.mem.set_u32(vectors.addr() + VALUE * lane, low);
             e.mem.set_u32(second_vector + VALUE * lane, high);
         }
-        e.call(
-            0x00cb_b560,
-            &args![
-                block,
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_b560, crate::havok::mopp_compilation::hkpmousespringaction_collection::hkp_mouse_spring_action_hkp_mouse_spring_action_ov2(e,crate::word_as(block),crate::word_as(vectors),crate::word_as(second_vector),crate::word_as(first),crate::word_as(second),crate::word_as(third),crate::word_as(hk_object),crate::word_as(0u32)); registers block,
                 vectors,
                 second_vector,
                 first,
                 second,
                 third,
                 hk_object,
-                0u32
-            ],
-        )
+                0u32)
         .u32()
     });
     engine_core::typed_call!(
@@ -3546,7 +3541,7 @@ pub fn bhk_motor_action_init(e: &mut Engine, this: Ptr, info: u32) {
             let lane = e.mem.u32((info + FIELD_10) + offset);
             e.mem.set_u32(vector.addr() + offset, lane);
         }
-        e.call(0x00d4_d720, &args![block, hk_object, vector, spin, gain])
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_d720, crate::havok::mopp_compilation::hkpmotoraction_callback::hkp_motor_action_hkp_motor_action(e,crate::word_as(block),crate::word_as(hk_object),crate::word_as(vector),crate::word_as(spin),crate::word_as(gain)); registers block, hk_object, vector, spin, gain)
             .u32()
     });
     e.vcall(me, SLOT, &args![action]);

@@ -3904,6 +3904,7 @@ fn hull_support_point() {
         2 => prepare_support_point_keeps_a_non_owning_empty_array(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00de_dcf0, 0x00de_a810])
     .run()
     .assert_same();
 }
@@ -4010,6 +4011,7 @@ fn hull_impl_build_mass_properties() {
         0x00cd_4cc0,
         0x00cd_5880,
     ])
+    .goes_by_address(&[0x00cd_55b0, 0x00cd_5180, 0x00cd_4d90, 0x00cd_56c0])
     .run()
     .assert_same();
 }
@@ -4018,7 +4020,6 @@ fn hull_impl_build_mass_properties() {
 fn hull_allocate_triangle_copy() {
     Diff::new(entry!(0x00d7_efc0, convex_hulls::allocate_triangle_copy(Ptr, Ptr) -> u32))
         .goes_by_address(HULL_CALLS)
-        .translation_calls_plainly(&[0x00d7_c340])
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_list_allocation_copies_and_links_vertices_and_triangles(e, 2))
@@ -4069,7 +4070,6 @@ fn hull_largest_plane_distance() {
 fn hull_allocate_vertex_copy() {
     Diff::new(entry!(0x00d7_ef20, convex_hulls::allocate_vertex_copy(Ptr, Ptr) -> u32))
         .goes_by_address(HULL_CALLS)
-        .translation_calls_plainly(&[0x00d7_c2a0])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -4089,14 +4089,6 @@ fn hull_impl_split_by_plane() {
         convex_hulls::impl_split_by_plane(Ptr<HkgpConvexHullImpl>, u32, u32, u32, f32) -> u32
     ))
     .goes_by_address(HULL_CALLS)
-    .translation_calls_plainly(&[
-        0x00d7_adb0,
-        0x00d7_aea0,
-        0x00d7_af90,
-        0x00d7_b270,
-        0x00d7_c2a0,
-        0x00d7_c340,
-    ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
     .max_calls(4096)
@@ -4353,6 +4345,7 @@ fn hull_directional_width() {
         1 => prepare_directional_width_is_the_width_of_the_hull_along_a_direction(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00de_dcf0, 0x00de_a810])
     .run()
     .assert_same();
 }
@@ -4468,7 +4461,6 @@ fn hull_split_into_pieces() {
         convex_hulls::split_into_pieces(Ptr<HkgpConvexHull>, i32, Ptr, f32)
     ))
     .goes_by_address(HULL_CALLS)
-    .translation_calls_plainly(&[0x00d7_56a0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -4513,6 +4505,7 @@ fn hull_build_from_planes() {
         2 => prepare_build_from_planes_with_too_few_vertices_fails(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00cd_4f10])
     .run()
     .assert_same();
 }
@@ -4532,6 +4525,7 @@ fn hull_build_from_plane_slice() {
         1 => prepare_build_from_planes_in_a_plane_makes_a_polygon(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00cd_4f10])
     .run()
     .assert_same();
 }
@@ -4780,7 +4774,6 @@ fn hull_impl_clear_horizon() {
         convex_hulls::impl_clear_horizon(Ptr<HkgpConvexHullImpl>, Ptr, Ptr, Ptr)
     ))
     .goes_by_address(HULL_CALLS)
-    .translation_calls_plainly(&[0x00d7_adb0, 0x00d7_aea0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4800,14 +4793,6 @@ fn hull_impl_ensure_containment() {
         convex_hulls::impl_ensure_containment(Ptr<HkgpConvexHullImpl>, Ptr)
     ))
     .goes_by_address(HULL_CALLS)
-    .translation_calls_plainly(&[
-        0x00d7_adb0,
-        0x00d7_aea0,
-        0x00d7_af90,
-        0x00d7_b270,
-        0x00d7_c2a0,
-        0x00d7_c340,
-    ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4828,14 +4813,6 @@ fn hull_impl_build() {
         convex_hulls::impl_build(Ptr<HkgpConvexHullImpl>, Ptr, i32, u32, u32) -> i32
     ))
     .goes_by_address(HULL_CALLS)
-    .translation_calls_plainly(&[
-        0x00d7_adb0,
-        0x00d7_aea0,
-        0x00d7_af90,
-        0x00d7_b270,
-        0x00d7_c2a0,
-        0x00d7_c340,
-    ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
@@ -4897,11 +4874,11 @@ fn hull_impl_clone() {
         convex_hulls::impl_clone(Ptr<HkgpConvexHullImpl>) -> Ptr<HkgpConvexHullImpl>
     ))
     .goes_by_address(HULL_CALLS)
-    .translation_calls_plainly(&[0x00d7_c2a0, 0x00d7_c340])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_implementation_clone_copies_the_hull_and_relinks_the_triangles(e))
+    .goes_by_address(&[0x00cb_1fe0, 0x00cb_1870, 0x00cb_1930])
     .run()
     .assert_same();
 }
@@ -4928,7 +4905,6 @@ fn hull_cluster_cells() {
         convex_hulls::cluster_cells(Ptr<HkgpConvexHull>, Ptr, Ptr, f32)
     ))
     .goes_by_address(HULL_CALLS)
-    .translation_calls_plainly(&[0x00d7_aaf0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -4960,6 +4936,7 @@ fn hull_generate_geometry() {
         4 => prepare_generate_geometry_of_a_solid_maps_vertices_to_indices(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00cb_1fe0, 0x00cb_1870, 0x00cb_1930])
     .run()
     .assert_same();
 }
@@ -4971,16 +4948,6 @@ fn hull_impl_simplify() {
         convex_hulls::impl_simplify(Ptr<HkgpConvexHullImpl>, Ptr)
     ))
     .goes_by_address(HULL_CALLS)
-    .translation_calls_plainly(&[
-        0x00d7_a420,
-        0x00d7_adb0,
-        0x00d7_aea0,
-        0x00d7_af90,
-        0x00d7_b160,
-        0x00d7_b270,
-        0x00d7_c2a0,
-        0x00d7_c340,
-    ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -5002,15 +4969,6 @@ fn hull_impl_decimate_vertices() {
         convex_hulls::impl_decimate_vertices(Ptr<HkgpConvexHullImpl>, i32, u32) -> bool
     ))
     .goes_by_address(HULL_CALLS)
-    .translation_calls_plainly(&[
-        0x00d7_adb0,
-        0x00d7_aea0,
-        0x00d7_af90,
-        0x00d7_b160,
-        0x00d7_b270,
-        0x00d7_c2a0,
-        0x00d7_c340,
-    ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -5058,7 +5016,6 @@ fn hull_impl_generate_indexed_faces() {
         convex_hulls::impl_generate_indexed_faces(Ptr<HkgpConvexHullImpl>, Ptr, Ptr, u8, u8) -> i32
     ))
     .goes_by_address(HULL_CALLS)
-    .translation_calls_plainly(&[0x00d7_a420])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5080,7 +5037,6 @@ fn hull_impl_flush_pending() {
         convex_hulls::impl_flush_pending(Ptr<HkgpConvexHullImpl>) -> bool
     ))
     .goes_by_address(HULL_CALLS)
-    .translation_calls_plainly(&[0x00d7_adb0, 0x00d7_aea0, 0x00d7_c2a0, 0x00d7_c340])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -5102,7 +5058,6 @@ fn hull_impl_build_indices() {
     ))
     .goes_by_address(&[0x00c7_f520])
     .goes_by_address(HULL_CALLS)
-    .translation_calls_plainly(&[0x00d7_b270])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5112,6 +5067,7 @@ fn hull_impl_build_indices() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00c9_09d0])
+    .goes_by_address(&[0x00cb_1fe0, 0x00cb_1870, 0x00cb_1930])
     .run()
     .assert_same();
 }

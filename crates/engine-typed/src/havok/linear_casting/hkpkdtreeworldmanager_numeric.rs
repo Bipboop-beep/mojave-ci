@@ -30,7 +30,7 @@ fn release_tree(e: &mut Engine, tree: u32) {
     }
 }
 
-fn router_field(e: &mut Engine, offset: u32) -> u32 {
+pub(in crate::havok) fn router_field(e: &mut Engine, offset: u32) -> u32 {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     e.mem.u32(router + offset)
 }

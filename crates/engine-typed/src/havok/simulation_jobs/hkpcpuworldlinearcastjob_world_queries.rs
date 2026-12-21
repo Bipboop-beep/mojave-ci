@@ -7,8 +7,6 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 const BOX: u32 = 0x40;
 
-const CAST_WITH_LISTENER_C: u32 = 0x00df_2750;
-
 const COLLECTOR: u32 = 0x20;
 
 const COLLECTOR_VTABLE: u32 = 0x0108_f288;
@@ -149,10 +147,7 @@ pub fn hk_cpu_world_linear_cast_job(e: &mut Engine, second: u32, job: Ptr) -> u3
                         let value = load_vec(e, f + SWEEP_COPY + from);
                         store_vec(e, f + SWEEP + to, value);
                     }
-                    e.call(
-                        CAST_WITH_LISTENER_C,
-                        &args![f + 0x1f, third_target, f + SWEEP, f + LISTENERS + 4, 0u32],
-                    );
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00df_2750, crate::havok::display_construction_helpers::quantized_rays_havok::sweep(e,crate::word_as(f + 0x1f),crate::word_as(third_target),crate::word_as(f + SWEEP),crate::word_as(f + LISTENERS + 4),crate::word_as(0u32)));
                 }
             } else {
                 e.mem.set_u32(f + 0x90, 0);

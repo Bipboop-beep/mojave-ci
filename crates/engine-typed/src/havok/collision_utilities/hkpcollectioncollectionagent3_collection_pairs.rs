@@ -228,9 +228,9 @@ pub fn hkp_collection_collection_agent3_process(
         let cell = frame + 0x24;
         e.mem.set_u32(cell, 0);
         let pair_count = if tree == first {
-            e.call(0x00db_00f0, &args![ boxes1, count1, boxes2, count2, pairs, 0xfffu32 as i32, cell]).i32()
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00db_00f0, crate::havok::object_dispatch_helpers::support_98_a_second_list_query_meets_the_first_lists_groups_geometry::a_second_list_query_meets_the_first_lists_groups(e,crate::word_as(boxes1),crate::word_as(count1),crate::word_as(boxes2),crate::word_as(count2),crate::word_as(pairs),crate::word_as(0xfffu32 as i32),crate::word_as(cell)); registers boxes1, count1, boxes2, count2, pairs, 0xfffu32 as i32, cell).i32()
         } else {
-            e.call(0x00db_00f0, &args![ boxes2, count2, boxes1, count1, pairs, 0xfffu32 as i32, cell]).i32()
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00db_00f0, crate::havok::object_dispatch_helpers::support_98_a_second_list_query_meets_the_first_lists_groups_geometry::a_second_list_query_meets_the_first_lists_groups(e,crate::word_as(boxes2),crate::word_as(count2),crate::word_as(boxes1),crate::word_as(count1),crate::word_as(pairs),crate::word_as(0xfffu32 as i32),crate::word_as(cell)); registers boxes2, count2, boxes1, count1, pairs, 0xfffu32 as i32, cell).i32()
         }
         ;
         reset_stack_top(e, boxes2);
@@ -238,7 +238,7 @@ pub fn hkp_collection_collection_agent3_process(
         profile_record(e, LABEL_ST_SORT_HITS);
         profile_number(e, LABEL_MI_NUM_HITS, pair_count);
         if pair_count > 1 {
-            e.call(0x00d3_6520, &args![ Ptr::<()>::new(pairs), 0i32, pair_count - 1i32, 0u32]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d3_6520, crate::havok::pair_sorting_helpers::support_92_sorts_the_pairs_by_both_words_link::sorts_the_pairs_by_both_words(e,crate::word_as(Ptr::<()>::new(pairs)),crate::word_as(0i32),crate::word_as(pair_count - 1i32),crate::word_as(0u32)));
         }
         let end_pair = pairs.wrapping_add((pair_count as u32).wrapping_mul(8));
         e.mem.set_u32(end_pair, u32::MAX);

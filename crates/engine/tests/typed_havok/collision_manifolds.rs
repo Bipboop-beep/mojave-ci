@@ -4018,6 +4018,7 @@ fn collision_hkp_simple_constraint_contact_mgr_set_contact_point_properties() {
 3=>prepare_the_properties_root_is_stored_in_the_ecx_slot_of_the_exe_frame(e),
 _=>unreachable!(),
 })
+       .goes_by_address(&[0x00ca_9360])
        .run().assert_same();
 }
 

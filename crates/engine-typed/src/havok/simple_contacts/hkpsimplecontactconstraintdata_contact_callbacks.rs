@@ -235,16 +235,11 @@ pub fn hk_simple_contact_constraint_data_fire_callbacks(
                 let motion_a = e.mem.u32(info + 0x30);
                 let motion_b = e.mem.u32(info + 0x34);
                 let estimate = f64::from(
-                    e.call(
-                        0x00df_2510,
-                        &args![
-                            Ptr::<()>::new(entity_a),
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00df_2510, crate::havok::display_construction_helpers::support_101_the_drift_along_the_normal_is_a_difference_of_two_cross_products_contact::the_drift_along_the_normal_is_a_difference_of_two_cross_products(e,crate::word_as(Ptr::<()>::new(entity_a)),crate::word_as(Ptr::<()>::new(entity_b)),crate::word_as(Ptr::<()>::new(motion_a.wrapping_add(0x40))),crate::word_as(Ptr::<()>::new(motion_b.wrapping_add(0x40))),crate::word_as(Ptr::<()>::new(point))); registers Ptr::<()>::new(entity_a),
                             Ptr::<()>::new(entity_b),
                             Ptr::<()>::new(motion_a.wrapping_add(0x40)),
                             Ptr::<()>::new(motion_b.wrapping_add(0x40)),
-                            Ptr::<()>::new(point)
-                        ],
-                    )
+                            Ptr::<()>::new(point))
                     .f32(),
                 );
                 let slot = context.frame + 0x30;
@@ -273,6 +268,4 @@ pub fn hk_simple_contact_constraint_data_fire_callbacks(
     e.mem.set_u8(bits, e.mem.u8(bits) & 0xf6);
 }
 
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

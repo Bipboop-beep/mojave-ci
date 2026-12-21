@@ -23,7 +23,7 @@ pub(in crate::havok) fn addss(dest: Vec4, source: Vec4) -> Vec4 {
 
 type Vec4 = [f32; 4];
 
-fn movmskps(v: Vec4) -> u32 {
+pub(in crate::havok) fn movmskps(v: Vec4) -> u32 {
     (0..4).fold(0, |mask, lane| mask | ((v[lane].to_bits() >> 31) << lane))
 }
 

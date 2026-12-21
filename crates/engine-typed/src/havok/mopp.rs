@@ -19,8 +19,6 @@ type Vec4 = [f32; 4];
 
 /// `hkpMoppObbVirtualMachine::queryAabbOnTree` and `hkpMoppLongRayVirtualMachine::queryRayOnTree`
 /// (Xbox PDB): the walks.
-const QUERY_AABB_ON_TREE: u32 = 0x00dd_1400;
-const QUERY_RAY_ON_TREE: u32 = 0x00dd_1f30;
 /// The largest integer extent of a code (`01091c00`, the double 2^24).
 const QUERY_RANGE: f64 = 16_777_216.0;
 /// The long ray's integer scale (1/65536).
@@ -103,7 +101,7 @@ pub fn obb_query_aabb(e: &mut Engine, this: Ptr, code: Ptr, bounds: Ptr, output:
         let bytes = e.mem.u32(m.wrapping_add(0x20));
         let marker = u32::from(e.mem.u8(bytes) != 0x0d).wrapping_sub(1);
         e.mem.set_u32(t.wrapping_add(0x34), marker);
-        e.call(QUERY_AABB_ON_TREE, &args![t, r, bytes, 0u32]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_1400, crate::havok::mopp_compilation::hkpmoppobbvirtualmachine_tree_queries::hkp_mopp_obb_virtual_machine_query_aabb_on_tree(e,crate::word_as(t),crate::word_as(r),crate::word_as(bytes),crate::word_as(0u32)));
     });
 }
 
@@ -215,7 +213,7 @@ pub fn long_ray(
         let to: Vec4 = std::array::from_fn(|l| scale * (end[l] - origin[l]));
         store(e, segment, from);
         store(e, segment.wrapping_add(0x10), to);
-        e.call(QUERY_RAY_ON_TREE, &args![t, state, bytes, segment, 0u32]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_1f30, crate::havok::mopp_compilation::hkpmopplongrayvirtualmachine_tree_queries::hkp_mopp_long_ray_virtual_machine_query_ray_on_tree(e,crate::word_as(t),crate::word_as(state),crate::word_as(bytes),crate::word_as(segment),crate::word_as(0u32)));
     });
 }
 

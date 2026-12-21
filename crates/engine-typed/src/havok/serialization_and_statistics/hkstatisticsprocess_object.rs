@@ -61,7 +61,16 @@ fn step_write(e: &mut Engine, this: u32, frame: u32) {
     e.mem.set_u32(map + 4, 0);
     e.mem.set_u32(map + 8, 0xffff_ffff);
     let allocator = router_allocator(e);
-    e.call(MAP_RESERVE, &args![map, allocator, 0u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_1fe0,
+        crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(
+            e,
+            crate::word_as(map),
+            crate::word_as(allocator),
+            crate::word_as(0u32)
+        )
+    );
     typed_call!(
         FAMILY,
         0x00e0_f6e0,
@@ -72,7 +81,7 @@ fn step_write(e: &mut Engine, this: u32, frame: u32) {
         loop {
             let start = e.mem.u32(e.mem.u32(a).wrapping_add(4 * index));
             let end = e.mem.u32(e.mem.u32(b).wrapping_add(4 * index));
-            e.call(0x00e0_cd20, &args![start, end, map]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_cd20, crate::havok::monitor_analysis::hkmonitorstreamanalyzer_object::the_tag_collector_inserts_each_command_word_and_the_names_inside_commands(e,crate::word_as(start),crate::word_as(end),crate::word_as(map)));
             let end = e.mem.u32(e.mem.u32(b).wrapping_add(4 * index));
             let start = e.mem.u32(e.mem.u32(a).wrapping_add(4 * index));
             index += 1;
@@ -165,9 +174,19 @@ fn step_write(e: &mut Engine, this: u32, frame: u32) {
     let data = e.mem.u32(array_at);
     e.mem.set_u8(end.wrapping_add(data), 0);
     engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_1680, crate::havok::lifecycle::hk_structure_layout_hk_structure_layout_ov2(e, crate::word_as(layout), crate::word_as(LAYOUT_RULES)); words layout, LAYOUT_RULES);
-    e.call(
-        WRITE_OBJECT,
-        &args![writer, layout, 1u32, 0u32, strings, STRING_MAP_CLASS, c],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e0_bd40,
+        crate::havok::memory_and_packfiles::hkobjectserialize_link::write_object(
+            e,
+            crate::word_as(writer),
+            crate::word_as(layout),
+            crate::word_as(1u32),
+            crate::word_as(0u32),
+            crate::word_as(strings),
+            crate::word_as(STRING_MAP_CLASS),
+            crate::word_as(c)
+        )
     );
     e.mem.set_u32(writer, ARRAY_STREAM_WRITER_VTABLE);
 
@@ -211,11 +230,7 @@ const BASE_OBJECT_VTABLE: u32 = 0x0102_e388;
 
 const LAYOUT_RULES: u32 = 0x010d_6ae8;
 
-const MAP_RESERVE: u32 = 0x00cb_1fe0;
-
 const STRING_MAP_CLASS: u32 = 0x0126_c830;
-
-const WRITE_OBJECT: u32 = 0x00e0_bd40;
 
 fn drop_ranges(e: &mut Engine, a: u32, b: u32) -> u32 {
     for array in [b, a] {
@@ -259,7 +274,15 @@ fn write_ranges(e: &mut Engine, this: u32, a: u32, b: u32, total: i32) {
         .wrapping_add(0xd);
     engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0960, crate::havok::display_streams::hk_oarchive_write32u(e, crate::word_as(archive), crate::word_as(packet)); words archive, packet);
     let archive = e.mem.u32(this + 0xc);
-    e.call(OARCHIVE_WRITE_BYTE, &args![archive, 0xau32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d6_05d0,
+        crate::havok::memory_and_packfiles::hkoarchive_callback::writes_the_low_byte(
+            e,
+            crate::word_as(archive),
+            crate::word_as(0xau32)
+        )
+    );
     let archive = e.mem.u32(this + 0xc);
     engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0940, crate::havok::display_streams::hk_oarchive_write32(e, crate::word_as(archive), crate::word_as(layout_size)); words archive, layout_size);
     if layout_size > 0 {
@@ -296,8 +319,6 @@ fn write_ranges(e: &mut Engine, this: u32, a: u32, b: u32, total: i32) {
         }
     }
 }
-
-const OARCHIVE_WRITE_BYTE: u32 = 0x00d6_05d0;
 
 // Typed from 00ddc1c0
 pub fn hk_statistics_process_step(e: &mut Engine, this: Ptr, _unused_1: f32) {

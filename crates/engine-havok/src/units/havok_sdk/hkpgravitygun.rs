@@ -283,7 +283,7 @@ pub fn fn_00e45e60(e: &mut Engine, this: Ptr, index: i32) -> u32 {
 pub fn gravity_gun_push(e: &mut Engine, this: Ptr, transform: Ptr, body: Ptr, world: Ptr) {
     let gun = this.addr();
     if e.mem.u32(gun + 0x24) != 0 {
-        let held = fn_00e45e60(e, this, 0);
+        let held = e.call(0x00e4_5e60, &args![this, 0]).u32();
         let impulse = e.mem.f32(gun + 0x3c);
         let scaled = mul([impulse; 4], load_vec(e, transform.addr()));
         let velocity = load_vec(e, body.addr() + 0x1b0);
@@ -299,7 +299,9 @@ pub fn gravity_gun_push(e: &mut Engine, this: Ptr, transform: Ptr, body: Ptr, wo
         e.mem.set_u8(held + 0x2a, 6);
         return;
     }
-    let picked = pick_body(e, this, transform, body.addr(), world);
+    let picked = e
+        .call(0x00e4_5a60, &args![this, transform, body.addr(), world])
+        .u32();
     if picked != 0 {
         let factor = e.mem.f32(gun + 0x38);
         apply_impulse(e, picked, mul([factor; 4], load_vec(e, transform.addr())));
@@ -369,7 +371,9 @@ pub fn take_object(e: &mut Engine, this: Ptr, body: u32) {
 /// the pull impulse (`+0x38`) times the transform's first vector.
 pub fn gravity_gun_pull(e: &mut Engine, this: Ptr, transform: Ptr, body: Ptr, world: Ptr) {
     let gun = this.addr();
-    let picked = pick_body(e, this, transform, body.addr(), world);
+    let picked = e
+        .call(0x00e4_5a60, &args![this, transform, body.addr(), world])
+        .u32();
     if picked == 0 {
         return;
     }
@@ -405,7 +409,7 @@ pub fn step_gun(
     e.with_stack(0x40, |e, frame| {
         let f = frame.addr();
         if push != 0 {
-            gravity_gun_push(e, this, transform, body, world);
+            e.call(0x00e4_5ee0, &args![this, transform, body, world]);
             copy_words(e, body.addr() + 0x120, f + 0x10, 4);
             notify_listeners(e, gun, f + 0x10, 0);
         } else if pull != 0 {
@@ -417,14 +421,14 @@ pub fn step_gun(
                 copy_words(e, body.addr() + 0x120, f + 0x20, 4);
                 notify_listeners(e, gun, f + 0x20, 0);
             } else {
-                gravity_gun_pull(e, this, transform, body, world);
+                e.call(0x00e4_6080, &args![this, transform, body, world]);
                 copy_words(e, transform.addr() + 0x30, f + 0x20, 4);
                 copy_words(e, body.addr() + 0x120, f + 0x10, 4);
                 notify_listeners(e, gun, f + 0x20, f + 0x10);
             }
         }
     });
-    fn_00e45c90(e, this, step, transform, body);
+    e.call(0x00e4_5c90, &args![this, step, transform, body]);
 }
 
 /// Calls slot `0x14` of every listener with the two arguments.

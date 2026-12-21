@@ -33,7 +33,7 @@ fn assemble(
             e.mem.set_u32(frame - 0x28 + 4 * i, p);
         }
         let [a, b, c, d, f, g, h, j] = points;
-        e.call(0x00d1_bb50, &args![converted, a, b, c, d, f, g, h, j, 15]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_bb50, crate::havok::pair_sorting_helpers::support_92_transposes_and_takes_reciprocals_of_the_differences_vector::transposes_and_takes_reciprocals_of_the_differences(e,crate::word_as(converted),crate::word_as(a),crate::word_as(b),crate::word_as(c),crate::word_as(d),crate::word_as(f),crate::word_as(g),crate::word_as(h),crate::word_as(j),crate::word_as(15)));
         let flag = e.mem.u8(source + 0xc4);
         for i in 0..4 {
             let src = source + 0x30 * i;

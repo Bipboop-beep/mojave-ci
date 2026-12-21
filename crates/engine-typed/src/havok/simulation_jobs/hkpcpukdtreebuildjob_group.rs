@@ -5,11 +5,7 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 const BUILDER_VECTOR: u32 = 0x0126_84d0;
 
-const BUILD_TREE: u32 = 0x00d9_d880;
-
 const LABEL_FAST_DISTRIBUTED: u32 = 0x010d_ba54;
-
-const SPLIT_TREE_BUILDING: u32 = 0x00df_37b0;
 
 fn write_job_header(e: &mut Engine, job: u32, kind: u8, size: u16) {
     e.mem.set_u8(job, kind);
@@ -20,8 +16,6 @@ fn write_job_header(e: &mut Engine, job: u32, kind: u8, size: u16) {
 }
 
 const PROFILE_END: u32 = 0x010c_41f8;
-
-const BUILD_TREE_RECURSIVE: u32 = 0x00df_56a0;
 
 const LABEL_FAST_DISTRIBUTED_SUB: u32 = 0x010d_ba74;
 
@@ -50,7 +44,7 @@ pub fn hk_cpu_kd_tree_build_fast_distributed_job(e: &mut Engine, second: u32, jo
                 e.mem.u32(job + 0x40),
                 result
             ];
-            e.call(BUILD_TREE, &args);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_d880, crate::havok::kdtree_and_streams::hkkdtreebuildingutils_traversal::hk_kd_tree_building_utils_build_tree(e, crate::word_as(args[0]), crate::word_as(args[1]), crate::word_as(args[2]), crate::word_as(args[3]), crate::word_as(args[4]), crate::word_as(args[5]), crate::word_as(args[6])); registers args[0], args[1], args[2], args[3], args[4], args[5], args[6]);
             let results = e.mem.u32(job + 0x30);
             if results != 0 {
                 for word in 0..4 {
@@ -80,7 +74,7 @@ pub fn hk_cpu_kd_tree_build_fast_distributed_job(e: &mut Engine, second: u32, jo
                 e.mem.u32(job + 0x34),
                 bounds
             ];
-            e.call(SPLIT_TREE_BUILDING, &args);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00df_37b0, crate::havok::kdtree_and_streams::hkkdtreebuilder_tree_partitions::hk_kd_tree_builder_split_tree_building(e, crate::word_as(args[0]), crate::word_as(args[1]), crate::word_as(args[2]), crate::word_as(args[3]), crate::word_as(args[4]), crate::word_as(args[5]), crate::word_as(args[6])); registers args[0], args[1], args[2], args[3], args[4], args[5], args[6]);
             let total = e.mem.i32(job + 0x40);
             let share = total.wrapping_add((total >> 31) & 3) >> 2;
             let step = (share & 1).wrapping_add(share);
@@ -205,7 +199,7 @@ pub fn hk_cpu_kd_tree_build_fast_distributed_sub_job(e: &mut Engine, second: u32
             f + 0x20,
             f + 0x24
         ];
-        let built = e.call(BUILD_TREE_RECURSIVE, &args).u32();
+        let built = engine_core::typed_call!(crate::havok::FAMILY, 0x00df_56a0, crate::havok::kdtree_and_streams::hkkdtreebuilder_tree_partitions::hk_kd_tree_builder_build_tree_recursive(e, crate::word_as(args[0]), crate::word_as(args[1]), crate::word_as(args[2]), crate::word_as(args[3]), crate::word_as(args[4])); registers args[0], args[1], args[2], args[3], args[4]).u32();
         let out = e.mem.u32(job + 0x50);
         e.mem.set_u32(out, built.wrapping_add(2));
         let done = typed_call!(

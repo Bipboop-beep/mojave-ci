@@ -20,9 +20,14 @@ fn load_new_packfile_in_frame(
     e.mem.set_u32(local_registry, TYPE_INFO_REGISTRY_VTABLE);
     engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_7790, crate::havok::components::hk_cached_hash_map_hk_cached_hash_map(e, crate::word_as(local_registry + 8), crate::word_as(0u32)); words local_registry + 8, 0u32);
     e.mem.set_u32(local_registry + 0x18, 0);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00d4_7970,
-        &args![Ptr::<()>::new(local_registry), type_info_registry],
+        crate::havok::class_and_stream_ops::hkbuiltintyperegistry_sdk::hk_type_info_registry_merge(
+            e,
+            crate::word_as(Ptr::<()>::new(local_registry)),
+            crate::word_as(type_info_registry)
+        )
     );
     let resource = typed_call!(
         FAMILY,
@@ -264,18 +269,17 @@ fn load_buffer_in_frame(
                 Ptr::<()>::new(version)).i32() as u32
             == 0
         {
-            return e.call(0x00dc_0cd0, &args![
-                    Ptr::<()>::new(buffer),
+            return engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_0cd0, crate::havok::memory_and_packfiles::hknativepackfileutils_link::hk_native_packfile_utils_load_ov2(e,crate::word_as(Ptr::<()>::new(buffer)),crate::word_as(size),crate::word_as(0u32)); registers Ptr::<()>::new(buffer),
                     size,
-                    0u32]).ptr::<()>()
+                    0u32).ptr::<()>()
             .addr();
         }
     }
     let istream = frame + 4;
-    let made = e
-        .call(0x00dc_c6a0, &args![Ptr::<()>::new(istream), buffer, size])
-        .ptr::<()>()
-        .addr();
+    let made = engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_c6a0, crate::havok::kdtree_and_streams::hkistream_object::hk_istream_hk_istream(e,crate::word_as(Ptr::<()>::new(istream)),crate::word_as(buffer),crate::word_as(size)); registers Ptr::<()>::new(istream),
+            buffer,
+            size).ptr::<()>()
+    .addr();
     let reader = e.mem.u32(made + 8);
     let result = typed_call!(
         FAMILY,

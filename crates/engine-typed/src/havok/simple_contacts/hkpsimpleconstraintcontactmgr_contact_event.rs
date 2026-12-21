@@ -78,10 +78,7 @@ pub fn hkp_simple_constraint_contact_mgr_add_contact_point_impl(
         let squares = [0, 1, 2].map(|lane| difference[lane] * normal[lane]);
         let dot = squares[2] + (squares[1] + squares[0]);
         let event = frame + 0x4c;
-        e.call(
-            0x00cf_cba0,
-            &args![
-                Ptr::<()>::new(event),
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_cba0, crate::havok::handle_and_word_helpers::support_91_record_is_filled_from_the_stack_words_query::record_is_filled_from_the_stack_words(e,crate::word_as(Ptr::<()>::new(event)),crate::word_as(u16::try_from(id).unwrap()),crate::word_as(Ptr::<()>::new(mgr)),crate::word_as(info),crate::word_as(holder),crate::word_as(first),crate::word_as(second),crate::word_as(contact),crate::word_as(extra),crate::word_as(properties),crate::word_as(x87_quiet(dot))); registers Ptr::<()>::new(event),
                 u16::try_from(id).unwrap(),
                 Ptr::<()>::new(mgr),
                 info,
@@ -91,9 +88,7 @@ pub fn hkp_simple_constraint_contact_mgr_add_contact_point_impl(
                 contact,
                 extra,
                 properties,
-                x87_quiet(dot)
-            ],
-        )
+                x87_quiet(dot))
         .ptr::<()>();
         let world = e.mem.u32(mgr + 0xc);
         typed_call!(
@@ -340,6 +335,4 @@ pub fn hkp_dynamics_cp_id_mgr_get_all_used_ids(e: &mut Engine, this: Ptr, out: P
     }
 }
 
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

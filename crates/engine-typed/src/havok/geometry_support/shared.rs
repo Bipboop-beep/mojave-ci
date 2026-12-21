@@ -20,7 +20,7 @@ pub(super) fn chain_root_value(e: &Engine, node: u32) -> u32 {
     }
     e.mem.u32(root.wrapping_add(0x1c))
 }
-pub(super) fn heap_allocator(e: &mut Engine) -> u32 {
+pub(in crate::havok) fn heap_allocator(e: &mut Engine) -> u32 {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     e.mem.u32(router.wrapping_add(0x10))
 }
@@ -62,9 +62,7 @@ pub(super) fn sub4_sse(a: Vec4, b: Vec4) -> Vec4 {
     engine_core::sse::subps(a, b)
 }
 
-pub(super) fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+pub(super) use engine_core::x87::x87_store32 as store_float;
 pub(super) fn store_array_vtables(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, 0x010e_90e8);
     e.mem.set_u32(this.wrapping_add(8), 0x010e_90dc);
@@ -115,7 +113,7 @@ pub(super) fn all_accept(
 pub(super) fn get(e: &Engine, p: u32) -> V {
     [0, 4, 8, 12].map(|i| e.mem.f32(p + i))
 }
-pub(super) fn put(e: &mut Engine, p: u32, v: V) {
+pub(in crate::havok) fn put(e: &mut Engine, p: u32, v: V) {
     for (i, x) in v.into_iter().enumerate() {
         e.mem
             .set_f32(p + 4 * u32::try_from(i).expect("bounded index"), x);
@@ -168,7 +166,7 @@ pub(super) fn movlhps(dst: Vec4, src: Vec4) -> Vec4 {
 pub(super) fn mul4(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] * b[i])
 }
-pub(super) fn store_vec4(e: &mut Engine, at: u32, v: Vec4) {
+pub(in crate::havok) fn store_vec4(e: &mut Engine, at: u32, v: Vec4) {
     for (i, lane) in v.into_iter().enumerate() {
         e.mem.set_u32(
             at + 4 * u32::try_from(i).expect("index fits in a game word"),
@@ -185,7 +183,4 @@ pub(super) fn unpckhps(dst: Vec4, src: Vec4) -> Vec4 {
 pub(super) fn unpcklps(dst: Vec4, src: Vec4) -> Vec4 {
     [dst[0], src[0], dst[1], src[1]]
 }
-pub(super) fn sum3(v: Vec4) -> f32 {
-    let low = v[1] + v[0];
-    v[2] + low
-}
+pub(super) use crate::havok::maths::sum3;

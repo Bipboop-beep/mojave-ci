@@ -184,7 +184,7 @@ pub fn fn_00d647b0(e: &mut Engine, this: Ptr) {
     loop {
         let worlds = e.mem.u32(container.wrapping_add(0x6c));
         let world = e.mem.u32(worlds.wrapping_add(index.wrapping_mul(4)));
-        fn_00d64650(e, Ptr::new(at.wrapping_sub(8)), Ptr::new(world));
+        e.call(0x00d6_4650, &args![at.wrapping_sub(8), world]);
         container = e.mem.u32(at.wrapping_add(0x1c));
         index = index.wrapping_add(1);
         if (index as i32) >= e.mem.i32(container.wrapping_add(0x70)) {

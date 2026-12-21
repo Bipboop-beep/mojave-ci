@@ -4,8 +4,6 @@ const COMMAND_0: u8 = 0xc2;
 
 const COMMAND_1: u8 = 0xc3;
 
-const IARCHIVE_READ_ARRAY_GENERIC: u32 = 0x00dd_8fe0;
-
 const PROCESS_REGISTRY: u32 = 0x0126_9cd0;
 
 // Typed from 00d60c10
@@ -28,10 +26,7 @@ pub fn hk_server_process_handler_consume_command(e: &mut Engine, this: u32, comm
         } else {
             frame + 0x10
         };
-        e.call(
-            IARCHIVE_READ_ARRAY_GENERIC,
-            &args![archive, value, 4u32, 1u32],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_8fe0, crate::havok::geometry_and_allocators::hkiarchive_record::hk_i_archive_read_array_generic(e,crate::word_as(archive),crate::word_as(value),crate::word_as(4u32),crate::word_as(1u32)));
         let archive = e.mem.u32(this + 8);
         let ok_at = engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_90e0, crate::havok::methods::hk_i_archive_is_ok(e, crate::word_as(archive), crate::word_as(flag)); registers archive, flag).u32();
         if e.mem.u8(ok_at) != 0 {

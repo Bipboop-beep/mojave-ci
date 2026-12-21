@@ -301,7 +301,6 @@ const ROUTER_NAME: u32 = 0x010c_53c4;
 const SAME_POINT_DISTANCE: u32 = 0x0101_e2bc;
 const SCOPE_WORD: u32 = 0x2b4;
 const SET_FILTER_INFO: u32 = 0x0062_6cb0;
-const SIMPLEX_SOLVE: u32 = 0x00d2_4360;
 const SLOT_GET_HK_WORLD: u32 = 0x94;
 const SOLVER_TIME_STEP: u32 = 0x010c_42e8;
 const STEP_CARRY: u32 = 0x0126_77b0;
@@ -1443,7 +1442,7 @@ fn support_check_body(
             store4(e, planes.wrapping_add(i * 0x40 + 0x10), zero);
         }
     }
-    e.call(SIMPLEX_SOLVE, &args![f + 0x50, f + 0xb0]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_4360, crate::havok::pair_sorting_helpers::support_92_entries_are_sorted_by_key_then_by_length_group::the_search_state_sits_at_0x30_of_the_aligned_frame(e,crate::word_as(f + 0x50),crate::word_as(f + 0xb0)));
     let zero = load4(e, f + 0xa0);
     let mut solved = load4(e, f + 0xc0);
     store4(e, s + 0x20, zero);
@@ -1549,7 +1548,7 @@ fn support_variant_body(e: &mut Engine, this: Ptr<HkpCharacterProxy>, v: u32, s:
             )
         );
     };
-    e.call(SIMPLEX_SOLVE, &args![f + 0x40, f + 0x90]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_4360, crate::havok::pair_sorting_helpers::support_92_entries_are_sorted_by_key_then_by_length_group::the_search_state_sits_at_0x30_of_the_aligned_frame(e,crate::word_as(f + 0x40),crate::word_as(f + 0x90)));
     let relative = sub4(load4(e, f + 0xa0), load4(e, me + 0x10));
     let direction = load4(e, v);
     let along = dot3(direction, relative);
@@ -1985,7 +1984,7 @@ pub fn bhk_world_scale_solver_info(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(world + 0x1e4, x87_quiet_bits(tau_new_bits));
     e.mem
         .set_u32(world + 0x1e8, x87_quiet_bits(damping_new_bits));
-    let step_count = e.call(0x00cb_fef0, &args![x87_store32(scale)]).i32();
+    let step_count = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_fef0, crate::havok::matrix_and_memory_ops::hkmathtypes_computation::hk_math_hk_float_to_int(e,crate::word_as(x87_store32(scale))); registers x87_store32(scale)).i32();
     e.mem.set_i32(world + 0x2f4, step_count);
     e.mem.set_u32(
         world + 0x300,
@@ -2838,7 +2837,7 @@ pub fn bhk_world_init_system(e: &mut Engine) {
                 )
             );
             e.mem.set_u32(frame.addr(), 0);
-            let system = e.call(0x00cd_0a60, &args![MEMORY_SYSTEM_STORAGE]).u32();
+            let system = engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_0a60, crate::havok::geometry_and_allocators::hkfreelistmemorysystem_object::hk_free_list_memory_system_hk_free_list_memory_system(e,crate::word_as(MEMORY_SYSTEM_STORAGE)); registers MEMORY_SYSTEM_STORAGE).u32();
             engine_core::typed_call!(
                 crate::havok::FAMILY,
                 0x00cd_06c0,

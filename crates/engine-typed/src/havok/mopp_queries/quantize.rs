@@ -50,13 +50,6 @@ pub fn axes_are_quantised_relative_to_the_origin_and_the_radius_is_scaled(
                 *word,
             );
         }
-        e.call(
-            0x00e6_4870,
-            &args![
-                Ptr::<()>::new(this),
-                Ptr::<()>::new(block),
-                Ptr::<()>::new(code)
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00e6_4870, crate::havok::mopp_compilation::hkpmoppspherevirtualmachine_scene::hkp_mopp_sphere_virtual_machine_query_sphere_on_tree(e,crate::word_as(Ptr::<()>::new(this)),crate::word_as(Ptr::<()>::new(block)),crate::word_as(Ptr::<()>::new(code))));
     });
 }

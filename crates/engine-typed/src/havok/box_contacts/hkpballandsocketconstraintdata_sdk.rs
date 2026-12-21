@@ -3,8 +3,6 @@ const BALL_AND_SOCKET_VTABLE: u32 = 0x010d_0cd4;
 
 const DEFAULT_MAX_LINEAR_IMPULSE: u32 = 0x0104_da48;
 
-const UFLOAT8_ASSIGN: u32 = 0x00ca_9360;
-
 // Typed from 00d54290
 pub fn hkp_ball_and_socket_constraint_data_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
@@ -19,7 +17,15 @@ pub fn hkp_ball_and_socket_constraint_data_construct(e: &mut Engine, this: Ptr) 
         e.mem.set_u16(base + 0x10, 3);
         e.mem.set_u8(base + 0x42, 0);
         e.mem.set_u16(base + 0x40, 5);
-        e.call(UFLOAT8_ASSIGN, &args![base + 0x43, one]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00ca_9360,
+            crate::havok::binary_serialization::hkbasetypes_geometry::hk_ufloat8_operator_assign(
+                e,
+                crate::word_as(base + 0x43),
+                crate::word_as(one)
+            )
+        );
     });
     let impulse = x87_quiet(e.mem.f32(DEFAULT_MAX_LINEAR_IMPULSE));
     e.mem.set_f32(base + 0x44, impulse);

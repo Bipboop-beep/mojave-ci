@@ -3854,6 +3854,7 @@ fn hkpsimulationisland_update_memory_router_paths() {
         });
         vec![island]
     })
+    .goes_by_address(&[0x00d2_7f70])
     .run()
     .assert_same();
 }

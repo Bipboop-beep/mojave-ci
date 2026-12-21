@@ -922,6 +922,7 @@ mod hkpmultithreadedsimulation_geometry {
                 0x00c9_1140,
                 0x00cb_1a90,
             ])
+            .goes_by_address(&[0x00cb_1870])
             .run()
             .assert_same();
     }
@@ -2997,6 +2998,7 @@ mod hkppaircollisionfilter_sdk {
             }
             args![filter, 4u32, 5u32].to_vec()
         })
+        .goes_by_address(&[0x00cb_1cb0, 0x00cb_1bc0])
         .run()
         .assert_same();
     }
@@ -3022,6 +3024,7 @@ mod hkppaircollisionfilter_sdk {
                 let filter = e.mem.alloc(0x60);
                 args![filter, 7u32, 3u32 + case.word(0)].to_vec()
             })
+            .goes_by_address(&[0x00cb_1cb0, 0x00cb_1bc0])
             .run()
             .assert_same();
     }

@@ -10,7 +10,7 @@ struct Clip {
     far: u32,
 }
 
-fn big_endian(e: &Engine, at: u32, count: u32) -> u32 {
+pub(in crate::havok) fn big_endian(e: &Engine, at: u32, count: u32) -> u32 {
     let mut value = 0u32;
     for i in 0..count {
         value = (value << 8) | byte(e, at + i);

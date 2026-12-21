@@ -156,7 +156,7 @@ pub(crate) fn append_hit(e: &mut Engine, array: u32, id: u32) {
     e.mem.set_u32(array + 4, size.wrapping_add(1));
     e.mem.set_u32(data.wrapping_add(size.wrapping_mul(4)), id);
 }
-pub(crate) fn big_endian(e: &Engine, at: u32, count: u32) -> u32 {
+pub(in crate::havok) fn big_endian(e: &Engine, at: u32, count: u32) -> u32 {
     (0..count).fold(0u32, |acc, i| (acc << 8).wrapping_add(byte(e, at + i)))
 }
 pub(crate) fn byte(e: &Engine, at: u32) -> u32 {

@@ -2060,8 +2060,7 @@ pub fn hkp_packfile_data_get_contents_pointer(
     if contents == 0 {
         return 0;
     }
-    let type_name = e
-        .call(0x00cb_1930, &args![base + FIELD_10, contents, 0u32])
+    let type_name = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(base + FIELD_10),crate::word_as(contents),crate::word_as(0u32)); registers base + FIELD_10, contents, 0u32)
         .u32();
     if requested != 0 {
         let lookup = e.mem.u32(base + FIELD_2C);
@@ -2875,7 +2874,7 @@ pub fn hkgp_mesh_internals_triangle_overlap_add_leaf(e: &mut Engine, this: Ptr, 
                 local.addr() + VALUE_2 * slot,
             );
         }
-        e.call(0x00de_ab10, &args![t + FIELD_10, local]).u32()
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00de_ab10, crate::havok::geometry_and_allocators::hkgeometryprocessing_triangle::hk_geometry_processing_check_triangles_intersection(e,crate::word_as(t + FIELD_10),crate::word_as(local)); registers t + FIELD_10, local).u32()
     });
     let flag = u32::from(hit != 0);
     let word = e.mem.u32(t + FIELD_4) | flag;
@@ -3337,7 +3336,7 @@ pub fn hka_spline_compressed_animation_destructor(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(this + data_at, 0);
         e.mem.set_u32(this + flags_at, RECORD);
     }
-    e.call(0x00df_b720, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00df_b720, crate::havok::spline_and_track_analysis::hkawaveletcompressedanimationclass_query::hka_animation_destructor(e,crate::word_as(this)));
 }
 
 // Typed from 00e36900

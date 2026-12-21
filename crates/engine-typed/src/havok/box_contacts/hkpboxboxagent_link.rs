@@ -77,8 +77,6 @@ pub(in crate::havok) fn time_stamp_low() -> u32 {
         .unwrap_or(0)
 }
 
-const PREPARE_QUERY: u32 = 0x00d4_0940;
-
 // Typed from 00d40280
 pub fn hkp_box_box_agent_process_collision(
     e: &mut Engine,
@@ -171,7 +169,7 @@ pub fn hkp_box_box_agent_static_get_penetrations(
         e.mem.set_u32(query + 8, 0);
         e.mem.set_u32(query + 0xc, 0);
         e.mem.set_u32(query + 0x10, 0);
-        e.call(PREPARE_QUERY, &args![query]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_0940, crate::havok::group_index_helpers::support_93_builds_the_packed_product_contact::builds_the_packed_product(e,crate::word_as(query)));
         let intersecting = engine_core::typed_call!(crate::havok::FAMILY, 0x00db_0ec0, crate::havok::box_contacts::hkpboxboxcollisiondetection_box_axes::check_intersection(e,crate::word_as(query),crate::word_as(query + 0x80)); registers query, query + 0x80)
             .u32();
         if intersecting == 0 {

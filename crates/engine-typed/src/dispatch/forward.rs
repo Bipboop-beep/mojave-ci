@@ -6682,11 +6682,7 @@ pub fn hkp_multi_sphere_shape_calc_content_statistics(
 // Typed from 00d2b3d0
 pub fn hk_default_error_enable_all(e: &mut Engine, this: Ptr) {
     const OFFSET: u32 = 8;
-    const HK_DEFAULT_ERROR_ENABLE_ALL_TARGET: u32 = 0x00cb_1a60;
-    e.call(
-        HK_DEFAULT_ERROR_ENABLE_ALL_TARGET,
-        &args![this.addr().wrapping_add(OFFSET)],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1a60, crate::havok::matrix_and_memory_ops::hkmap_group::clear_empties_the_slots_and_keeps_the_ownership_flag(e,crate::word_as(this.addr().wrapping_add(OFFSET))));
 }
 
 // Typed from 00d2c020
@@ -7219,11 +7215,7 @@ pub fn hkstringbuf_forward_array_splice(
     text: Ptr,
     length: i32,
 ) {
-    const HKSTRINGBUF_FORWARD_ARRAY_SPLICE_TARGET: u32 = 0x00d6_25a0;
-    e.call(
-        HKSTRINGBUF_FORWARD_ARRAY_SPLICE_TARGET,
-        &args![this, allocator, index, 0u32, text, length],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_25a0, crate::havok::array_growth_helpers::support_94_replaces_a_range_within_the_capacity_object::replaces_a_range_within_the_capacity(e,crate::word_as(this),crate::word_as(allocator),crate::word_as(index),crate::word_as(0u32),crate::word_as(text),crate::word_as(length)));
 }
 
 // Typed from 00d65fb0
@@ -7234,11 +7226,7 @@ pub fn adjust_and_forward_world_added(e: &mut Engine, this: Ptr, world: Ptr) {
 
 // Typed from 00d73380
 pub fn forward_decompose_4x4_col_transform(e: &mut Engine, matrix: u32, decomposition: u32) {
-    const FORWARD_DECOMPOSE_4X4_COL_TRANSFORM_TARGET: u32 = 0x00d7_2e90;
-    e.call(
-        FORWARD_DECOMPOSE_4X4_COL_TRANSFORM_TARGET,
-        &args![matrix, decomposition],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_2e90, crate::havok::matrix_and_memory_ops::hkmathutil_callback::hk_math_util_decompose_4x4_col_transform(e,crate::word_as(matrix),crate::word_as(decomposition)));
 }
 
 // Typed from 00d84760
@@ -7326,11 +7314,7 @@ pub fn jmp_forward_to_member(e: &mut Engine, object: Ptr) -> u32 {
 // Typed from 00dce8d0
 pub fn entity_selector_listed_is_entity_ok(e: &mut Engine, this: Ptr, entity: u32) -> u32 {
     const OFFSET: u32 = 4;
-    const ENTITY_SELECTOR_LISTED_IS_ENTITY_OK_TARGET: u32 = 0x00cb_1930;
-    e.call(
-        ENTITY_SELECTOR_LISTED_IS_ENTITY_OK_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), entity, 0u32],
-    )
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(this.addr().wrapping_add(OFFSET)),crate::word_as(entity),crate::word_as(0u32)); registers this.addr().wrapping_add(OFFSET), entity, 0u32)
     .u32()
 }
 
@@ -7358,21 +7342,13 @@ pub fn hkstreamstatisticscollector_forward_to_member_map_clear(
     _unused_0: u32,
 ) {
     const OFFSET: u32 = 0x20;
-    const HKSTREAMSTATISTICSCOLLECTOR_FORWARD_TO_MEMBER_MAP_CLEAR_TARGET: u32 = 0x00cb_1a60;
-    e.call(
-        HKSTREAMSTATISTICSCOLLECTOR_FORWARD_TO_MEMBER_MAP_CLEAR_TARGET,
-        &args![this.addr().wrapping_add(OFFSET)],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1a60, crate::havok::matrix_and_memory_ops::hkmap_group::clear_empties_the_slots_and_keeps_the_ownership_flag(e,crate::word_as(this.addr().wrapping_add(OFFSET))));
 }
 
 // Typed from 00ddf040
 pub fn hkstreamstatisticscollector_forward_to_member_map_clear_2(e: &mut Engine, this: Ptr) {
     const OFFSET: u32 = 0x20;
-    const HKSTREAMSTATISTICSCOLLECTOR_FORWARD_TO_MEMBER_MAP_CLEAR_2_TARGET: u32 = 0x00cb_1a60;
-    e.call(
-        HKSTREAMSTATISTICSCOLLECTOR_FORWARD_TO_MEMBER_MAP_CLEAR_2_TARGET,
-        &args![this.addr().wrapping_add(OFFSET)],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1a60, crate::havok::matrix_and_memory_ops::hkmap_group::clear_empties_the_slots_and_keeps_the_ownership_flag(e,crate::word_as(this.addr().wrapping_add(OFFSET))));
 }
 
 // Typed from 00dee820
@@ -7437,8 +7413,7 @@ pub fn jmp_forward_to_member_2(e: &mut Engine, object: Ptr) -> u32 {
 
 // Typed from 00dfbca0
 pub fn jmp_forward_3(e: &mut Engine, object: Ptr) -> u32 {
-    const JMP_FORWARD_3_TARGET: u32 = 0x00df_b5a0;
-    e.call(JMP_FORWARD_3_TARGET, &args![object.addr()]).u32()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00df_b5a0, crate::havok::spline_and_track_analysis::hkawaveletcompressedanimationclass_query::hka_annotation_track_destructor(e,crate::word_as(object.addr())); registers object.addr()).u32()
 }
 
 // Typed from 00dfbdd0

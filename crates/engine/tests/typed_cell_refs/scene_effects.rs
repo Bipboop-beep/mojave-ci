@@ -8871,6 +8871,7 @@ fn scene_set_node_direction() {
         4 => prepare_set_node_direction_passes_the_transform_to_the_shape_setters(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ca_4120, 0x00ca_36a0])
     .run()
     .assert_same();
 }

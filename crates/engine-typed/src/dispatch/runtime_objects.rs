@@ -2059,7 +2059,15 @@ pub fn initialize_globals_6(e: &mut Engine) {
     const GLOBAL_2: u32 = 0x011b_889c;
     e.with_stack(FRAME_BYTES, |e, local| {
         e.mem.set_u32(local.addr(), RECORD);
-        e.call(0x00ca_9360, &args![RECORD_2, local.addr()]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00ca_9360,
+            crate::havok::binary_serialization::hkbasetypes_geometry::hk_ufloat8_operator_assign(
+                e,
+                crate::word_as(RECORD_2),
+                crate::word_as(local.addr())
+            )
+        );
     });
     let f = engine_core::x87::x87_quiet_bits(e.mem.u32(GLOBAL));
     e.mem.set_u32(GLOBAL_2, f);

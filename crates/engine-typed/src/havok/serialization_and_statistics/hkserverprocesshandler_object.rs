@@ -3,13 +3,7 @@ use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 
-const OARCHIVE_WRITE_BYTE: u32 = 0x00d6_05d0;
-
-const ROUTER_CONSUME_COMMANDS: u32 = 0x00dd_9660;
-
 const COMMAND_ROUTER_VTABLE: u32 = 0x010d_1548;
-
-const MAP_RESERVE: u32 = 0x00cb_1fe0;
 
 const PROCESS_HANDLER_VTABLE: u32 = 0x010d_1528;
 
@@ -42,7 +36,15 @@ pub fn hk_server_process_handler_register_process(
     let archive = e.mem.u32(this + 0x10);
     engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0940, crate::havok::display_streams::hk_oarchive_write32(e, crate::word_as(archive), crate::word_as(length.wrapping_add(7))); words archive, length.wrapping_add(7));
     let archive = e.mem.u32(this + 0x10);
-    e.call(OARCHIVE_WRITE_BYTE, &args![archive, 0xc0u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d6_05d0,
+        crate::havok::memory_and_packfiles::hkoarchive_callback::writes_the_low_byte(
+            e,
+            crate::word_as(archive),
+            crate::word_as(0xc0u32)
+        )
+    );
     let archive = e.mem.u32(this + 0x10);
     engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0940, crate::havok::display_streams::hk_oarchive_write32(e, crate::word_as(archive), crate::word_as(id)); words archive, id);
     let archive = e.mem.u32(this + 0x10);
@@ -68,7 +70,7 @@ pub fn steps_the_processes_last_first_then_consumes_commands(e: &mut Engine, thi
         e.with_stack(0x10, |e, frame| {
             let slot = frame.addr() + 0xc;
             e.mem.set_u32(slot, step.to_bits());
-            e.call(ROUTER_CONSUME_COMMANDS, &args![this + 0x18, slot, archive]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_9660, crate::havok::command_and_memory_ops::hkcommandrouter_packfile_records::hk_command_router_consume_commands(e,crate::word_as(this + 0x18),crate::word_as(slot),crate::word_as(archive)));
         });
     }
 }
@@ -97,14 +99,23 @@ pub fn hk_server_process_handler_constructor(
     e.mem.set_u32(map + 4, 0);
     e.mem.set_u32(map + 8, 0xffff_ffff);
     let allocator = router_allocator(e);
-    e.call(MAP_RESERVE, &args![map, allocator, 0u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_1fe0,
+        crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(
+            e,
+            crate::word_as(map),
+            crate::word_as(allocator),
+            crate::word_as(0u32)
+        )
+    );
     e.mem.set_u32(this + 0x38, 0);
     e.mem.set_u32(this + 0x3c, 0);
     e.mem.set_u32(this + 0x40, 0x8000_0000);
     e.mem.set_u32(this + 0x44, 0);
     e.mem.set_u32(this + 0x48, 0);
     e.mem.set_u32(this + 0x4c, 0x8000_0000);
-    e.call(0x00dd_9600, &args![router, this + 0xc]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_9600, crate::havok::debug_display_helpers::support_99_every_byte_is_added_in_order_sdk::the_allocator_form_passes_the_allocator_and_the_source(e,crate::word_as(router),crate::word_as(this + 0xc)));
     // The second array takes a copy of `commands` (words).
     let allocator = router_allocator(e);
     let flags = e.mem.u32(this + 0x4c);

@@ -31,7 +31,7 @@ const SPHERE_RADIUS: u32 = 0x20;
 
 const TARGET_DISTANCE: u32 = 0x0102_226c;
 
-fn allocate(e: &mut Engine, size: u32) -> u32 {
+pub(in crate::havok) fn allocate(e: &mut Engine, size: u32) -> u32 {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     let allocator = e.mem.u32(router + 0x10);
     e.vcall(allocator, 4, &args![size]).u32()
@@ -133,30 +133,15 @@ pub fn hkp_ball_gun_fire_gun(e: &mut Engine, this: Ptr, world: u32, matrix: Ptr)
         let radius = copy_float_bits(e, gun + SPHERE_RADIUS);
         let start: Vec4 = std::array::from_fn(|lane| muzzle[lane] + sum[lane]);
         store_vec(e, info + 0x10, start);
-        let missed = e
-            .call(
-                0x00e4_64e0,
-                &args![
-                    Ptr::<()>::new(world),
+        let missed = engine_core::typed_call!(crate::havok::FAMILY, 0x00e4_64e0, crate::havok::extended_mesh_and_constraints::hkpfirstpersongun_geometry::hkp_first_person_gun_sweep_sphere(e,crate::word_as(Ptr::<()>::new(world)),crate::word_as(Ptr::<()>::new(from)),crate::word_as(f32::from_bits(radius)),crate::word_as(Ptr::<()>::new(to)),crate::word_as(Ptr::<()>::new(hit))); registers Ptr::<()>::new(world),
                     Ptr::<()>::new(from),
                     f32::from_bits(radius),
                     Ptr::<()>::new(to),
-                    Ptr::<()>::new(hit)
-                ],
-            )
+                    Ptr::<()>::new(hit))
             .u32();
         if missed == 0 {
             let speed = copy_float_bits(e, gun + MUZZLE_SPEED);
-            e.call(
-                0x00e4_63d0,
-                &args![
-                    Ptr::<()>::new(info + 0x10),
-                    Ptr::<()>::new(hit),
-                    Ptr::<()>::new(world + 0x10),
-                    f32::from_bits(speed),
-                    Ptr::<()>::new(info + 0x30)
-                ],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00e4_63d0, crate::havok::extended_mesh_and_constraints::hkpfirstpersongun_geometry::hkp_first_person_gun_calc_velocity_to_target(e,crate::word_as(Ptr::<()>::new(info + 0x10)),crate::word_as(Ptr::<()>::new(hit)),crate::word_as(Ptr::<()>::new(world + 0x10)),crate::word_as(f32::from_bits(speed)),crate::word_as(Ptr::<()>::new(info + 0x30))));
         } else {
             let speed = e.mem.f32(gun + MUZZLE_SPEED);
             let velocity: Vec4 = std::array::from_fn(|lane| speed * direction[lane]);

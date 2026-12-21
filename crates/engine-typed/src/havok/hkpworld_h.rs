@@ -65,7 +65,7 @@ pub(super) fn copy_vector(e: &mut Engine, from: u32, to: u32) {
 }
 
 /// `FLD float` / `FSTP float` copy of a `float`.
-pub(super) fn copy_float(e: &mut Engine, from: u32, to: u32) {
+pub(in crate::havok) fn copy_float(e: &mut Engine, from: u32, to: u32) {
     let value = x87_quiet(e.mem.f32(from));
     e.mem.set_f32(to, value);
 }

@@ -2,8 +2,6 @@ use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 
-const REGISTER_TREE_PAIR: u32 = 0x00d2_dc70;
-
 // Typed from 00cbfc10
 pub fn first_group_clears_the_flag_around_the_registrations(e: &mut Engine, dispatcher: u32) {
     typed_call!(
@@ -32,7 +30,7 @@ pub fn first_group_clears_the_flag_around_the_registrations(e: &mut Engine, disp
             Ptr::new(dispatcher)
         )
     );
-    e.call(REGISTER_TREE_PAIR, &args![dispatcher]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_dc70, crate::havok::pair_sorting_helpers::support_92_registers_the_three_groups_sdk::registers_the_three_groups(e,crate::word_as(dispatcher)));
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00d2_da20,

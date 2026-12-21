@@ -272,6 +272,8 @@ fn stand_ins(e: &mut Engine) {
     super::havok_members::install_rigid_body_init(e);
     const BV_SHAPE_VTABLE: u32 = 0x010c_6ff8;
     e.mem
+        .set_u32(BV_SHAPE_VTABLE + 0x10, super::havok_members::SHAPE_ITERATOR);
+    e.mem
         .set_u32(BV_SHAPE_VTABLE + 0x1c, super::havok_members::SHAPE_BOUNDS);
     const OBJECT_COUNT: u32 = 0x011f_4400;
     e.map(OBJECT_COUNT, 4);
@@ -399,6 +401,15 @@ fn stand_ins(e: &mut Engine) {
 /// The world of `w` with the water height `height`: the reference.
 fn water_world(e: &mut Engine, w: Water, height: u64) -> u32 {
     stand_ins(e);
+    // Both water paths still query shape depth when the wrapper allocation fails.
+    // Model an empty iterator only for that simulated failure.
+    if w.no_havok_block & 4 != 0 {
+        let table = e.mem.alloc(0x14);
+        e.mem
+            .set_u32(table + 0x10, super::havok_members::SHAPE_ITERATOR);
+        e.map(0, 4);
+        e.mem.set_u32(0, table);
+    }
     super::collision_count(e, 7);
     // The caller still passes a null body to SetAVObject on allocation failure.
     e.map(0, 0x1000);

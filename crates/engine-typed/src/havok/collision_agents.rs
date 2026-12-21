@@ -119,7 +119,17 @@ pub fn hkpboxmotion_construct(e: &mut Engine, this: Ptr, position: Ptr, rotation
     const COUNT: u32 = 4;
     const FIELD_C0: u32 = 0xc0;
     const VALUE_2: u32 = 4;
-    e.call(0x00c8_6530, &args![this, position, rotation, 0u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_6530,
+        crate::havok::mopp_compilation::hkpmotion_callback::construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(position),
+            crate::word_as(rotation),
+            crate::word_as(0u32)
+        )
+    );
     let one = e.mem.u32(FLOAT_ONE);
     e.mem.set_u32(this.addr(), BOX_MOTION_VTABLE);
     e.mem.set_u8(this.addr() + FIELD_8, VALUE);
@@ -872,11 +882,7 @@ pub fn hkpconvexlistagent3_update_predicate_sep_normal(
     const VALUE: u32 = 4;
     const FIELD_C: u32 = 0xc;
     if ((e.mem.u8(entry.addr() + FIELD_B)) & MASK) != 0 {
-        return e
-            .call(
-                0x00d4_1930,
-                &args![word_1, word_2, entry.addr(), answer.addr()],
-            )
+        return engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_1930, crate::havok::path_and_plane_constraints::hkppredgskagent3_conversion::hkp_pred_gsk_agent3_sep_normal(e,crate::word_as(word_1),crate::word_as(word_2),crate::word_as(entry.addr()),crate::word_as(answer.addr())); registers word_1, word_2, entry.addr(), answer.addr())
             .u32();
     }
     let time = engine_core::x87::x87_quiet_bits(e.mem.u32(NO_HIT_TIME));
@@ -2662,17 +2668,7 @@ pub fn hkpgenericconstraintdata_update_four_vector_build(
     e.with_stack(FRAME_BYTES, |e, frame| {
         let block = frame.addr();
         super::allocator_tables::component_copy_float(e, HALF, block + FIELD_1C);
-        e.call(
-            0x00dc_fec0,
-            &args![
-                data.wrapping_add(m.wrapping_add(ARGUMENT) << SHIFT),
-                data.wrapping_add(m.wrapping_add(ARGUMENT_2) << SHIFT),
-                data.wrapping_add(n.wrapping_add(ARGUMENT) << SHIFT),
-                data.wrapping_add(n.wrapping_add(ARGUMENT_2) << SHIFT),
-                block,
-                block + FIELD_18
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_fec0, crate::havok::object_dispatch_helpers::support_98_run_group_36_callback::run(e,crate::word_as(data.wrapping_add(m.wrapping_add(ARGUMENT) << SHIFT)),crate::word_as(data.wrapping_add(m.wrapping_add(ARGUMENT_2) << SHIFT)),crate::word_as(data.wrapping_add(n.wrapping_add(ARGUMENT) << SHIFT)),crate::word_as(data.wrapping_add(n.wrapping_add(ARGUMENT_2) << SHIFT)),crate::word_as(block),crate::word_as(block + FIELD_18)));
         let first = e.mem.u32(floats.addr());
         super::allocator_tables::component_copy_float(e, first, block + FIELD_10);
         e.mem.set_u32(floats.addr(), first.wrapping_add(STEP));
@@ -2821,17 +2817,7 @@ pub fn query_obb_2(e: &mut Engine, this: Ptr, a1: u32, a2: u32, a3: f32, a4: u32
     const FRAME_BYTES: u32 = 0x40;
     let code = Ptr::<()>::new(e.mem.u32(this.byte_add(M_CODE).addr()));
     e.with_stack(FRAME_BYTES, |e, machine| {
-        e.call(
-            0x00dd_1bf0,
-            &args![
-                machine,
-                code,
-                a1,
-                a2,
-                engine_core::x87::x87_quiet(a3).to_bits(),
-                a4
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_1bf0, crate::havok::mopp_compilation::hkpmoppobbvirtualmachine_link::hkp_mopp_obb_virtual_machine_query_obb(e,crate::word_as(machine),crate::word_as(code),crate::word_as(a1),crate::word_as(a2),crate::word_as(engine_core::x87::x87_quiet(a3).to_bits()),crate::word_as(a4)));
     });
 }
 
@@ -3103,7 +3089,7 @@ pub fn hk_leak_detect_allocator_checked_alloc(
     };
     let map = e.mem.u32(base + FIELD_40);
     let word = e.mem.u32(base + FIELD_34);
-    e.call(0x00d5_f480, &args![map, word, block, entry, size, flag]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_f480, crate::havok::array_growth_helpers::support_94_inserts_overwrites_and_probes_sdk::inserts_overwrites_and_probes(e,crate::word_as(map),crate::word_as(word),crate::word_as(block),crate::word_as(entry),crate::word_as(size),crate::word_as(flag)));
     e.call(0x00fd_f100, &args![section]);
     block
 }

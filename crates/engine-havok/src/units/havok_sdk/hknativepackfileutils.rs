@@ -532,7 +532,7 @@ pub fn hk_native_packfile_utils_load_ov2(
         e.mem.set_u32(base, 0);
         e.mem.set_u32(base + 4, 0);
         e.mem.set_u32(base + 8, DONT_DEALLOCATE);
-        let needed = fn_00dc07d0(e, data, second);
+        let needed = e.call(0x00dc_07d0, &args![data, second]).u32();
         let router = e.call(MEMORY_ROUTER, &args![]).u32();
         let allocator = e.mem.u32(router + 0x10);
         let capacity = e.mem.u32(base + 8) & CAPACITY_MASK;
@@ -547,14 +547,12 @@ pub fn hk_native_packfile_utils_load_ov2(
         }
         let buffer = e.mem.u32(base);
         e.mem.set_u32(base + 4, needed);
-        let contents = hk_native_packfile_utils_load(
-            e,
-            data,
-            second,
-            Ptr::new(buffer),
-            needed as i32,
-            registry,
-        );
+        let contents = e
+            .call(
+                0x00dc_0940,
+                &args![data, second, buffer, needed as i32, registry],
+            )
+            .u32();
         let found = e
             .call(
                 MAP_GET_WITH_DEFAULT,

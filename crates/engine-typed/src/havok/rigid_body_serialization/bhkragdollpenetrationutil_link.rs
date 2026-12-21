@@ -41,8 +41,6 @@ fn push_realloc(e: &mut Engine, list: u32, value: u32) {
     e.mem.set_u32(data + 4 * (size - 1), value);
 }
 
-const RESET_DETECTION: u32 = 0x00d1_fa20;
-
 fn budget_exceeded(e: &mut Engine, this: Ptr<BhkRagdollPenetrationUtil>) -> bool {
     let now = engine_core::typed_call!(crate::bs_core::FAMILY, 0x00aa_4d80, crate::bs_core::bsprecisiontimer::bs_precision_timer_get_timer(e); registers ).u64();
     let start = e.get(this, BhkRagdollPenetrationUtil::timerStart);
@@ -67,7 +65,7 @@ fn update_system(e: &mut Engine, this: Ptr<BhkRagdollPenetrationUtil>, index: u3
     {
         let system = system_at(e, this, index);
         let detector = e.get(system, ConstrainedSystem::pDetectionUtil);
-        e.call(RESET_DETECTION, &args![detector]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_fa20, crate::havok::pair_sorting_helpers::support_92_fills_the_array_with_ones_and_clears_the_flag_group::fills_the_array_with_ones_and_clears_the_flag(e,crate::word_as(detector)));
     }
     let system = system_at(e, this, index);
     let instance = e.get(system, ConstrainedSystem::pRagdollInstance).addr();
@@ -149,7 +147,7 @@ fn update_system(e: &mut Engine, this: Ptr<BhkRagdollPenetrationUtil>, index: u3
             push_out_penetrating(e, this, index);
         } else if was_penetrating {
             let detector = e.get(system, ConstrainedSystem::pDetectionUtil);
-            e.call(RESET_DETECTION, &args![detector]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_fa20, crate::havok::pair_sorting_helpers::support_92_fills_the_array_with_ones_and_clears_the_flag_group::fills_the_array_with_ones_and_clears_the_flag(e,crate::word_as(detector)));
             clear_penetration_marks(e, this, index);
         }
         typed_call!(FAMILY,0x00c7_c030, crate::havok::components::bhkragdollcontroller_update_offset(e, input.cast()));
@@ -285,7 +283,7 @@ fn apply_push(
         0.0
     };
     let mass = crate::native::to_float(f64::from(
-        e.call(0x00c8_6430, &args![Ptr::<()>::new(motion)]).f32(),
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_6430, crate::havok::mopp_compilation::hkpmotion_sdk::hkp_motion_get_mass(e,crate::word_as(Ptr::<()>::new(motion))); registers Ptr::<()>::new(motion)).f32(),
     ));
     let base = e.global::<f32>(IMPULSE_BASE);
     let limit = e.global::<f32>(IMPULSE_LIMIT);
@@ -434,7 +432,7 @@ pub fn bhk_ragdoll_penetration_util_update(e: &mut Engine, this: Ptr<BhkRagdollP
             let body = e.mem.u32(e.mem.u32(instance + 8));
             if body != 0 && e.mem.u32(body + 8) != 0 {
                 let detector = e.get(system, ConstrainedSystem::pDetectionUtil);
-                e.call(RESET_DETECTION, &args![detector]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_fa20, crate::havok::pair_sorting_helpers::support_92_fills_the_array_with_ones_and_clears_the_flag_group::fills_the_array_with_ones_and_clears_the_flag(e,crate::word_as(detector)));
             }
         } else {
             update_system(e, this, index);

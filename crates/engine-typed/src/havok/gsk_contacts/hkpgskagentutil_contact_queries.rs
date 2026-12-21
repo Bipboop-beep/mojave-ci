@@ -52,7 +52,7 @@ fn mul(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x * y)
 }
 
-pub(super) fn store_vec(e: &mut Engine, address: u32, vector: Vec4) {
+pub(in crate::havok) fn store_vec(e: &mut Engine, address: u32, vector: Vec4) {
     for (lane, value) in vector.into_iter().enumerate() {
         e.mem.set_f32(
             address + 4 * u32::try_from(lane).expect("index fits in a game word"),
@@ -159,7 +159,7 @@ pub fn hkgsk_agent_util_process_collision_no_tim(
                 e.mem.set_u8(contact + 0xb, flags | 0x10);
             }
         }
-        let mut index = u32::from(e.call(0x00da_d4d0, &args![ manifold, simplex]).bool());
+        let mut index = u32::from(engine_core::typed_call!(crate::havok::FAMILY, 0x00da_d4d0, crate::havok::object_dispatch_helpers::support_98_closest_segment_points_vertex_match::match_vertex_key(e,crate::word_as(manifold),crate::word_as(simplex))));
         let first_record = e.mem.u32(output);
         e.mem.set_u32(f + 0x1c, first_record);
         let count = u32::from(e.mem.u8(manifold + 2));
@@ -216,7 +216,7 @@ pub fn hkgsk_agent_util_process_collision_no_tim(
                 transform_vertices(e, second_group, top, motion);
             }
             let index_now = e.mem.u32(f + 0xc);
-            e.call(0x00da_e3a0, &args![ manifold, f + 0xb0, index_now, output, manager]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00da_e3a0, crate::havok::object_dispatch_helpers::support_98_a_segment_entry_that_passes_writes_its_output_record_dispatch::a_segment_entry_that_passes_writes_its_output_record(e,crate::word_as(manifold),crate::word_as(f + 0xb0),crate::word_as(index_now),crate::word_as(output),crate::word_as(manager)));
             index = e.mem.u32(f + 0xc);
         }
         // The record: the closest point's 16 bytes, then the normal.
@@ -240,7 +240,7 @@ pub fn hkgsk_agent_util_process_collision_no_tim(
                 let body_a = e.mem.u32(me);
                 let body_b = e.mem.u32(me + 4);
                 let manager = e.mem.u32(me + 0x10);
-                let result = e.call(0x00da_f1e0, &args![ manifold, body_a, body_b, input, output, simplex, record, first_record, manager, flag]).u32() as i32;
+                let result = engine_core::typed_call!(crate::havok::FAMILY, 0x00da_f1e0, crate::havok::object_dispatch_helpers::support_98_the_first_entry_is_written_with_its_vertices_in_the_tables_geometry::the_first_entry_is_written_with_its_vertices_in_the_tables(e,crate::word_as(manifold),crate::word_as(body_a),crate::word_as(body_b),crate::word_as(input),crate::word_as(output),crate::word_as(simplex),crate::word_as(record),crate::word_as(first_record),crate::word_as(manager),crate::word_as(flag)); registers manifold, body_a, body_b, input, output, simplex, record, first_record, manager, flag).u32() as i32;
                 if result == 4 {
                     if e.mem.u32(record + 0x20) != 0xffff {
                         let end = e.mem.u32(output);

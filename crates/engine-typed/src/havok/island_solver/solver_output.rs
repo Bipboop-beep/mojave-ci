@@ -35,15 +35,15 @@ fn sse_mul(dest: u32, source: u32) -> u32 {
     sse_lane(dest, source, |a, b| a * b)
 }
 
-fn subps(dest: Lanes, source: Lanes) -> Lanes {
+pub(in crate::havok) fn subps(dest: Lanes, source: Lanes) -> Lanes {
     std::array::from_fn(|lane| sse_sub(dest[lane], source[lane]))
 }
 
-fn mulps(dest: Lanes, source: Lanes) -> Lanes {
+pub(in crate::havok) fn mulps(dest: Lanes, source: Lanes) -> Lanes {
     std::array::from_fn(|lane| sse_mul(dest[lane], source[lane]))
 }
 
-fn load_lanes(e: &Engine, address: u32) -> Lanes {
+pub(in crate::havok) fn load_lanes(e: &Engine, address: u32) -> Lanes {
     [
         e.mem.u32(address),
         e.mem.u32(address.wrapping_add(4)),

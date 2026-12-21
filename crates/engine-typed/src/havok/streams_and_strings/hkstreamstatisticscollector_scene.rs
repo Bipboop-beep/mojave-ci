@@ -22,8 +22,6 @@ const COLLECTOR_VTABLE: u32 = 0x010d_8040;
 
 const EMPTY_ARRAY_CAPACITY: u32 = 0x8000_0000;
 
-const MAP_RESERVE: u32 = 0x00cb_1fe0;
-
 const SLOT_ALLOCATE_BUFFER: u32 = 0xc;
 
 const SLOT_FREE_BUFFER: u32 = 0x10;
@@ -102,7 +100,7 @@ const ROOT_NODE_NAME: u32 = 0x0106_3cbc;
 
 fn destroy_node(e: &mut Engine, node: u32) {
     if node != 0 {
-        e.call(0x00e0_d0a0, &args![Ptr::<()>::new(node)]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_d0a0, crate::havok::monitor_analysis::hkmonitorstreamanalyzer_dispatch::hk_monitor_stream_analyzer_node_destructor(e,crate::word_as(Ptr::<()>::new(node))));
         let allocator = heap_allocator(e);
         e.vcall(allocator, SLOT_FREE, &args![node, NODE_SIZE]);
     }
@@ -143,20 +141,26 @@ fn enter_object(e: &mut Engine, this: Ptr<HkStreamStatisticsCollector>, object: 
         return false;
     }
     let map = this.addr().wrapping_add(0x20);
-    if e.call(MAP_GET_WITH_DEFAULT, &args![map, object, 0u32])
+    if engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(map),crate::word_as(object),crate::word_as(0u32)); registers map, object, 0u32)
         .u32()
         != 0
     {
         return false;
     }
     let allocator = heap_allocator(e);
-    e.call(MAP_INSERT, &args![map, allocator, object, 1u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_1870,
+        crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(
+            e,
+            crate::word_as(map),
+            crate::word_as(allocator),
+            crate::word_as(object),
+            crate::word_as(1u32)
+        )
+    );
     true
 }
-
-const MAP_GET_WITH_DEFAULT: u32 = 0x00cb_1930;
-
-const MAP_INSERT: u32 = 0x00cb_1870;
 
 // Typed from 00ddf070
 pub fn new_node(e: &mut Engine, eax: Ptr, ebx: Ptr, parent: Ptr, first: i32, second: i32) -> Ptr {
@@ -311,7 +315,16 @@ pub fn hk_stream_statistics_collector_hk_stream_statistics_collector(
     e.set(this, HkStreamStatisticsCollector::m_mapHashMod, -1);
     let map = this.addr().wrapping_add(0x20);
     let allocator = heap_allocator(e);
-    e.call(MAP_RESERVE, &args![map, allocator, 0u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_1fe0,
+        crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(
+            e,
+            crate::word_as(map),
+            crate::word_as(allocator),
+            crate::word_as(0u32)
+        )
+    );
     let allocator = heap_allocator(e);
     let masked = e.mem.i32(this.addr() + 0x1c) & CAPACITY_MASK as i32;
     if masked < 0 {

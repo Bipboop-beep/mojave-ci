@@ -40,9 +40,6 @@ fn profile_record(e: &mut Engine, label: u32) {
     }
 }
 
-/// `hkpMotion::getMass` (`00c86430`, thiscall on the motion, the mass in `ST0`).
-const GET_MASS: u32 = 0x00c8_6430;
-
 /// Calls slot `slot` of the listener at `listener` with each entity of the array at
 /// `island + 0x48` (the count is `+0x4C`); the array and the count are read again at every step.
 fn for_each_entity(e: &mut Engine, listener: u32, island: u32, slot: u32) {
@@ -245,7 +242,7 @@ pub fn post_simulation_callback(e: &mut Engine, this: Ptr, _unused_1: u32) {
                 .u32(me.wrapping_add(4))
                 .wrapping_add((index as u32).wrapping_mul(4));
             let body = e.mem.u32(slot);
-            let mass = e.call(GET_MASS, &args![body.wrapping_add(0xe0)]).f64();
+            let mass = engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_6430, crate::havok::mopp_compilation::hkpmotion_sdk::hkp_motion_get_mass(e,crate::word_as(body.wrapping_add(0xe0))); registers body.wrapping_add(0xe0)).f64();
             if mass != zero {
                 profile_record(e, LABEL_MASS_AND_LINES);
                 let body = e.mem.u32(
@@ -525,7 +522,6 @@ pub fn centre_of_mass_creator(e: &mut Engine, process_contexts: u32) -> u32 {
 // ---- The inertia viewer ----
 
 const DISPLAY_BOX_CONSTRUCT: u32 = 0x00de_1fc0;
-const DISPLAY_BOX_SET: u32 = 0x00de_2010;
 /// The process factory, the id and the creator of the inertia viewer, and its name
 /// `Inertia Tensors`.
 const INERTIA_PROCESS_ID: u32 = 0x0126_8ffc;
@@ -601,7 +597,7 @@ pub fn inertia_post_simulation_callback(e: &mut Engine, this: Ptr, _unused_1: u3
                     .wrapping_add((index as u32).wrapping_mul(4)),
             );
             let mass = f32::from_bits(x87_quiet_bits(
-                e.call(GET_MASS, &args![body.wrapping_add(0xe0)])
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_6430, crate::havok::mopp_compilation::hkpmotion_sdk::hkp_motion_get_mass(e,crate::word_as(body.wrapping_add(0xe0))); registers body.wrapping_add(0xe0))
                     .f32()
                     .to_bits(),
             ));
@@ -691,14 +687,7 @@ pub fn inertia_post_simulation_callback(e: &mut Engine, this: Ptr, _unused_1: u3
                 store(e, frame.wrapping_add(0x30), moved);
                 store(e, frame.wrapping_add(0xc0), moved);
                 box_offset = box_offset.wrapping_add(BOX_SIZE);
-                e.call(
-                    DISPLAY_BOX_SET,
-                    &args![
-                        box_address,
-                        frame.wrapping_add(0x40),
-                        frame.wrapping_add(0x90)
-                    ],
-                );
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00de_2010, crate::havok::command_and_memory_ops::hkdisplaybox_sdk::set_half_extents_and_transform_copies_the_five_vectors(e,crate::word_as(box_address),crate::word_as(frame.wrapping_add(0x40)),crate::word_as(frame.wrapping_add(0x90))));
             }
             index += 1;
         }

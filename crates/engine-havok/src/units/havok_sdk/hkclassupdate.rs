@@ -77,7 +77,7 @@ pub fn walk_members(e: &mut Engine, class: u32, map: u32, flag: u32, callback: u
                     .u32();
                 let member_class = e.call(MEMBER_GET_CLASS, &args![member]).u32();
                 if member_class != 0 {
-                    walk_members(e, member_class, map, flag, callback);
+                    e.call(0x00e0_4af0, &args![member_class, map, flag, callback]);
                 }
                 e.call(callback, &args![member]);
                 index = index.wrapping_add(1);
@@ -149,7 +149,7 @@ pub fn update_class_version1_inplace(e: &mut Engine, class: u32, map: u32) {
                     .u32();
                 if e.mem.u32(member + 4) != 0 {
                     let member_class = e.call(MEMBER_GET_STRUCT_CLASS, &args![member]).u32();
-                    update_class_version1_inplace(e, member_class, map);
+                    e.call(0x00e0_4bb0, &args![member_class, map]);
                 }
                 index = index.wrapping_add(1);
                 if index >= e.call(CLASS_GET_NUM_DECLARED_MEMBERS, &args![class]).i32() {

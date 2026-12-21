@@ -28,7 +28,7 @@ fn component_release_array(e: &mut Engine, array: u32, element_size: u32) {
     e.mem.set_u32(array + FIELD_8, EMPTY_CAPACITY);
 }
 
-fn component_add_word(e: &mut Engine, at: u32, delta: u32) {
+pub(in crate::havok) fn component_add_word(e: &mut Engine, at: u32, delta: u32) {
     let value = e.mem.u32(at).wrapping_add(delta);
     e.mem.set_u32(at, value);
 }
@@ -2531,7 +2531,7 @@ pub fn hkp_projectile_gun_destructor(e: &mut Engine, this: Ptr) {
     }
     e.mem.set_u32(gun + FIELD_2C, 0);
     e.mem.set_u32(gun + FIELD_34, RECORD);
-    e.call(0x00e4_66e0, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e4_66e0, crate::havok::extended_mesh_and_constraints::hkpfirstpersongun_scene::hkp_first_person_gun_destructor(e,crate::word_as(this)));
 }
 
 // Typed from 00e45530

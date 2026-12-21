@@ -2,7 +2,6 @@ use super::hkpackfilewriter_dispatch::class_has_vtable;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-const MAP_GET_WITH_DEFAULT: u32 = 0x00cb_1930;
 
 const DATA_TAG_POINTER: u32 = 0x011b_7ae8;
 
@@ -17,11 +16,7 @@ pub fn hkp_packfile_writer_find_section_for(
     tag: u32,
 ) -> u32 {
     let base = this.addr();
-    let section = e
-        .call(
-            MAP_GET_WITH_DEFAULT,
-            &args![base + 0x9c, object, 0xffff_ffffu32],
-        )
+    let section = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(base + 0x9c),crate::word_as(object),crate::word_as(0xffff_ffffu32)); registers base + 0x9c, object, 0xffff_ffffu32)
         .u32();
     if section != 0xffff_ffff {
         return section;
@@ -110,18 +105,10 @@ pub fn hkp_packfile_writer_set_contents_with_registry(
             crate::word_as(tag)
         )
     );
-    let object_index = e
-        .call(
-            MAP_GET_WITH_DEFAULT,
-            &args![base + 0x14, object, 0xffff_ffffu32],
-        )
+    let object_index = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(base + 0x14),crate::word_as(object),crate::word_as(0xffff_ffffu32)); registers base + 0x14, object, 0xffff_ffffu32)
         .u32();
     e.mem.set_u32(base + 0x8c, object_index);
-    let class_index = e
-        .call(
-            MAP_GET_WITH_DEFAULT,
-            &args![base + 0x14, exact, 0xffff_ffffu32],
-        )
+    let class_index = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(base + 0x14),crate::word_as(exact),crate::word_as(0xffff_ffffu32)); registers base + 0x14, exact, 0xffff_ffffu32)
         .u32();
     e.mem.set_u32(base + 0x90, class_index);
 }

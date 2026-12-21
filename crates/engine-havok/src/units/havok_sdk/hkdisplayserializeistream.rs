@@ -214,20 +214,20 @@ pub fn hk_display_serialize_i_stream_read_display_geometry(e: &mut Engine, this:
         let transform = b + 0x50;
         match kind {
             5 => {
-                hk_display_serialize_i_stream_read_transform(e, this, Ptr::new(transform));
+                e.call(0x00dd_ac80, &args![this, transform]);
                 let geometry = allocate(e, 0x18);
                 let geometry = if geometry != 0 {
                     e.call(GEOMETRY_CONSTRUCT, &args![geometry]).u32()
                 } else {
                     0
                 };
-                hk_display_serialize_i_stream_read_geometry(e, this, Ptr::new(geometry));
+                e.call(0x00dd_acd0, &args![this, geometry]);
                 let shape = allocate_object(e, 0x60);
                 let shape = e.call(CONVEX_CONSTRUCT, &args![shape, geometry]).u32();
                 finish_with_transform(e, out, shape, transform);
             }
             0 => {
-                hk_display_serialize_i_stream_read_transform(e, this, Ptr::new(transform));
+                e.call(0x00dd_ac80, &args![this, transform]);
                 read(e, this, b + 0xc, 4, 1);
                 e.call(
                     0x00dd_ac60,
@@ -247,7 +247,7 @@ pub fn hk_display_serialize_i_stream_read_display_geometry(e: &mut Engine, this:
                 finish_with_transform(e, out, shape, transform);
             }
             1 => {
-                hk_display_serialize_i_stream_read_transform(e, this, Ptr::new(transform));
+                e.call(0x00dd_ac80, &args![this, transform]);
                 e.call(
                     0x00dd_ac60,
                     &engine_core::args![this, Ptr::<()>::new(b + 0x20)],
@@ -362,7 +362,7 @@ pub fn hk_display_serialize_i_stream_read_display_geometry(e: &mut Engine, this:
                 e.mem.set_u32(out.addr(), shape);
             }
             7 => {
-                hk_display_serialize_i_stream_read_transform(e, this, Ptr::new(transform));
+                e.call(0x00dd_ac80, &args![this, transform]);
                 read(e, this, b + 0x18, 4, 1);
                 e.call(
                     0x00dd_ac60,
@@ -386,7 +386,7 @@ pub fn hk_display_serialize_i_stream_read_display_geometry(e: &mut Engine, this:
                 finish_with_transform(e, out, shape, transform);
             }
             8 => {
-                hk_display_serialize_i_stream_read_transform(e, this, Ptr::new(transform));
+                e.call(0x00dd_ac80, &args![this, transform]);
                 read(e, this, b + 0xc, 4, 1);
                 e.call(
                     0x00dd_ac60,

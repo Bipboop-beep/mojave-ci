@@ -17,7 +17,7 @@ fn add_lanes(a: f32, b: f32) -> f32 {
 }
 
 fn floor(e: &mut Engine, value: f32) -> f32 {
-    e.call(0x00cb_fd80, &args![value]).f32()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_fd80, crate::havok::matrix_and_memory_ops::hkmathtypes_streaming::hk_math_hk_floor(e,crate::word_as(value)); registers value).f32()
 }
 
 fn floor_to_int_argument(value: f64) -> u32 {
@@ -63,14 +63,14 @@ pub fn hkp_mopp_default_assembler_find_planes(
             scale,
         )));
         let floored = floor(e, product);
-        let first = e.call(0x00cb_fef0, &args![floored]).i32();
+        let first = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_fef0, crate::havok::matrix_and_memory_ops::hkmathtypes_computation::hk_math_hk_float_to_int(e,crate::word_as(floored)); registers floored).i32();
         let scale = x87_load32(e.mem.u32(this + 0x3c));
         let product = f32::from_bits(x87_store32(x87_mul(
             x87_sub(second_bound, x87_load32(origin_bits)),
             scale,
         )));
         let floored = floor(e, product);
-        let second = e.call(0x00cb_fef0, &args![floored]).i32();
+        let second = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_fef0, crate::havok::matrix_and_memory_ops::hkmathtypes_computation::hk_math_hk_float_to_int(e,crate::word_as(floored)); registers floored).i32();
         let base = e.mem.i32(info + 0x28 + 4 * last);
         let shift = e.mem.u32(info + 0x24);
         let high = second
@@ -116,12 +116,10 @@ pub fn hkp_mopp_default_assembler_find_planes(
         second_value = x87_add(second_value, offset);
     }
     let low_argument = floor_to_int_argument(x87_mul(first_value, outer));
-    let low = e
-        .call(0x00cb_fe20, &args![f32::from_bits(low_argument)])
+    let low = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_fe20, crate::havok::matrix_and_memory_ops::hkmathtypes_computation::hk_math_hk_floor_to_int(e,crate::word_as(f32::from_bits(low_argument))); registers f32::from_bits(low_argument))
         .i32();
     let high_argument = floor_to_int_argument(x87_mul(outer, second_value));
-    let high = e
-        .call(0x00cb_fe20, &args![f32::from_bits(high_argument)])
+    let high = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_fe20, crate::havok::matrix_and_memory_ops::hkmathtypes_computation::hk_math_hk_floor_to_int(e,crate::word_as(f32::from_bits(high_argument))); registers f32::from_bits(high_argument))
         .i32()
         .wrapping_add(1);
     e.mem.set_i32(first_out.addr(), low.clamp(0, 0xff));

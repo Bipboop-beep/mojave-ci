@@ -1372,13 +1372,12 @@ pub fn hk_data_array_native_as_object(
             let class = e.get(this, HkDataArrayNative::class).addr();
             let address = element_address(e, this, index);
             let object = e.mem.u32(address);
-            let found = get_variant_with_most_derived_class(
-                e,
-                object,
-                class,
-                instance_registry,
-                name_registry,
-            );
+            let found = e
+                .call(
+                    0x00db_b140,
+                    &args![object, class, instance_registry, name_registry],
+                )
+                .u64();
             (found as u32, (found >> 32) as u32)
         }
         0x19 => {
@@ -1386,13 +1385,12 @@ pub fn hk_data_array_native_as_object(
             let instance_registry = e.mem.u32(world.addr() + 0xc);
             let class = e.get(this, HkDataArrayNative::class).addr();
             let object = element_address(e, this, index);
-            let found = get_variant_with_most_derived_class(
-                e,
-                object,
-                class,
-                instance_registry,
-                name_registry,
-            );
+            let found = e
+                .call(
+                    0x00db_b140,
+                    &args![object, class, instance_registry, name_registry],
+                )
+                .u64();
             (found as u32, (found >> 32) as u32)
         }
         0x1c => {
@@ -1469,17 +1467,11 @@ fn new_object_array(
     let array = allocate(e, 0x2c);
     e.mem.set_u16(array + 4, 0x2c);
     let world = e.get(this, HkDataObjectNative::world);
-    hk_data_array_native_constructor(
-        e,
-        Ptr::new(array),
-        world,
-        Ptr::new(data),
-        count,
-        stride,
-        member_type,
-        Ptr::new(class),
-        0,
+    e.call(
+        0x00db_bb90,
+        &args![array, world, data, count, stride, member_type, class, 0],
     )
+    .ptr()
 }
 
 // Translated from 00dbc150 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1660,13 +1652,12 @@ pub fn hk_data_object_native_as_object(
                 let pointer = e.call(ACCESSOR_AS_POINTER, &args![accessor, 0u32]).u32();
                 let class = e.call(MEMBER_GET_CLASS, &args![member]).u32();
                 let object = e.mem.u32(pointer);
-                let found = get_variant_with_most_derived_class(
-                    e,
-                    object,
-                    class,
-                    instance_registry,
-                    name_registry,
-                );
+                let found = e
+                    .call(
+                        0x00db_b140,
+                        &args![object, class, instance_registry, name_registry],
+                    )
+                    .u64();
                 (found as u32, (found >> 32) as u32)
             }
             0x19 => {
@@ -1674,13 +1665,12 @@ pub fn hk_data_object_native_as_object(
                 let instance_registry = e.mem.u32(world.addr() + 0xc);
                 let object = e.call(ACCESSOR_GET_ADDRESS, &args![accessor]).u32();
                 let class = e.call(MEMBER_GET_CLASS, &args![member]).u32();
-                let found = get_variant_with_most_derived_class(
-                    e,
-                    object,
-                    class,
-                    instance_registry,
-                    name_registry,
-                );
+                let found = e
+                    .call(
+                        0x00db_b140,
+                        &args![object, class, instance_registry, name_registry],
+                    )
+                    .u64();
                 (found as u32, (found >> 32) as u32)
             }
             0x1c => {

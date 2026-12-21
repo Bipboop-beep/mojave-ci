@@ -481,7 +481,7 @@ pub fn hk_free_list_memory_system_print_statistics(e: &mut Engine, this: Ptr, st
         // 00cd0c37: `00cbc220` is stdcall (RET 8) and does not read the ECX (this) the
         // caller sets.
         e.call(MEMORY_SYSTEM_PRINT, &args![stream, input]);
-        hk_memory_system_print_statistics_input_destructor(e, input);
+        e.call(0x00cd_0c80, &args![input]);
     });
 }
 

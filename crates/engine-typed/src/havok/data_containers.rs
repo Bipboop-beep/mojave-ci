@@ -221,9 +221,9 @@ pub fn construct_ragdoll_drawer(e: &mut Engine, this: Ptr) -> Ptr {
         crate::havok::methods::hkp_constraint_viewer_construct(e, crate::word_as(this))
     );
     for offset in [FIELD_D0, FIELD_160, FIELD_1F0] {
-        e.call(0x00de_5450, &args![at + offset]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00de_5450, crate::havok::display_construction_helpers::support_101_the_default_constructor_zeroes_the_parameters_group_244_sdk::the_default_constructor_zeroes_the_parameters(e,crate::word_as(at + offset)));
     }
-    e.call(0x00de_4ff0, &args![at + FIELD_280]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00de_4ff0, crate::havok::command_and_memory_ops::hkdisplayplane_vector::builds_the_header_and_zeroes_the_vectors(e,crate::word_as(at + FIELD_280)));
     this
 }
 
@@ -1407,19 +1407,19 @@ pub fn hk_version_util_copy_defaults(e: &mut Engine, buffer: u32, old_class: Ptr
     e.with_stack(FRAME_BYTES, |e, writer| {
         engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_74c0, crate::havok::methods::hk_buffered_stream_writer_hk_buffered_stream_writer_ov2(e, crate::word_as(writer), crate::word_as(buffer), crate::word_as(size), 0u8); words writer, buffer, size, 0u32);
         let mut index = 0u32;
-        let mut members = e.call(0x00d4_6f00, &args![new_class]).i32();
+        let mut members = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_6f00, crate::havok::class_metadata::reflection_havok::hk_class_get_num_members(e,crate::word_as(new_class)); registers new_class).i32();
         if members > 0 {
             loop {
-                let member = e.call(0x00d4_6f20, &args![new_class, index]).u32();
+                let member = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_6f20, crate::havok::class_metadata::reflection_havok::hk_class_get_member(e,crate::word_as(new_class),crate::word_as(index)); registers new_class, index).u32();
                 let name = e.mem.u32(member);
-                let found = e.call(0x00d4_6fe0, &args![old_class, name]).u32();
+                let found = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_6fe0, crate::havok::class_metadata::reflection_havok::hk_class_get_member_by_name(e,crate::word_as(old_class),crate::word_as(name)); registers old_class, name).u32();
                 if found == 0 {
                     let offset = u32::from(e.mem.u16(member + FIELD_12));
                     engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_7380, crate::havok::constraint_context::hk_buffered_stream_writer_seek(e, crate::word_as(writer), crate::word_as(offset), crate::word_as(0u32)));
                     engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_71c0, crate::havok::constraint_context::hk_class_get_default(e, crate::word_as(new_class), crate::word_as(index), crate::word_as(writer)));
                 }
                 index += FIELD_1;
-                members = e.call(0x00d4_6f00, &args![new_class]).i32();
+                members = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_6f00, crate::havok::class_metadata::reflection_havok::hk_class_get_num_members(e,crate::word_as(new_class)); registers new_class).i32();
                 if (i32::from_ne_bytes(index.to_ne_bytes())) >= members {
                     break;
                 }
@@ -1611,7 +1611,7 @@ pub fn read_float(e: &mut Engine, this: u32) -> f32 {
     const FRAME_BYTES: u32 = 4;
     const ARGUMENT: u32 = 4;
     e.with_stack(FRAME_BYTES, |e, buffer| {
-        e.call(0x00dd_8fe0, &args![this, buffer, ARGUMENT, 1u32]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_8fe0, crate::havok::geometry_and_allocators::hkiarchive_record::hk_i_archive_read_array_generic(e,crate::word_as(this),crate::word_as(buffer),crate::word_as(ARGUMENT),crate::word_as(1u32)));
         engine_core::x87::x87_quiet(e.mem.f32(buffer.addr()))
     })
 }
@@ -2343,7 +2343,7 @@ pub fn hkp_shape_display_builder_get_current_raw_geometry(
             record = allocated;
         }
         let convex = component_allocate_object_2(e, ARGUMENT_2);
-        let made = e.call(0x00de_1d20, &args![convex, record]).u32();
+        let made = engine_core::typed_call!(crate::havok::FAMILY, 0x00de_1d20, crate::havok::command_and_memory_ops::hkdisplayconvex_group::hk_display_convex_constructor(e,crate::word_as(convex),crate::word_as(record)); registers convex, record).u32();
         e.mem.set_u32(this + FIELD_10, made);
         let stored = e.mem.u32(this + FIELD_10);
         component_push_back(e, array, stored);

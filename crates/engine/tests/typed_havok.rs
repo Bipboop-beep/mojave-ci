@@ -14181,7 +14181,6 @@ fn havok_cast_object() {
         hkdataobjectdict_d::cast_object(Ptr, u32, u32)
     ))
     .hk()
-    .translation_calls_plainly(&[0x00dc_ab50])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, c| {
         batch_world(e);
@@ -15545,7 +15544,6 @@ fn havok_dict_k_hk_data_world_dict_rename_class() {
         hkdataobjectdict_k::hk_data_world_dict_rename_class(Ptr, u32, u32)
     ))
     .hk()
-    .translation_calls_plainly(&[0x00dc_8f20])
     .inputs(&[
         Input::Of(DICT_K_OLD_NAMES),
         Input::Of(DICT_K_NEW_NAMES),
@@ -28730,6 +28728,7 @@ fn havok_world_construct() {
             e.mem.set_u8(cinfo + 0xd0, c.word(2).to_le_bytes()[0]);
             vec![world, cinfo, c.word(0)]
         })
+        .goes_by_address(&[0x00d1_0890, 0x00cf_6f90])
         .run()
         .assert_same();
 }

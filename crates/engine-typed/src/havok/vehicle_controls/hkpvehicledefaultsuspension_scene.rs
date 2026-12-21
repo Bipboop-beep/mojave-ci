@@ -10,8 +10,7 @@ pub fn calc_suspension(
     forces: Ptr,
 ) {
     let body = e.mem.u32(instance.addr() + 0x18);
-    let mass = e
-        .call(0x00c8_6430, &args![Ptr::<()>::new(body + 0xe0)])
+    let mass = engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_6430, crate::havok::mopp_compilation::hkpmotion_sdk::hkp_motion_get_mass(e,crate::word_as(Ptr::<()>::new(body + 0xe0))); registers Ptr::<()>::new(body + 0xe0))
         .f32();
     let data = e.mem.u32(instance.addr() + 0x1c);
     let wheel_count = |e: &Engine| i32::from(e.mem.u8(data + 0x20) as i8);

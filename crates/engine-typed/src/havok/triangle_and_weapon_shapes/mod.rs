@@ -112,6 +112,6 @@ crate::image! {
     }
 }
 
-fn quiet(value: f32) -> f32 {
+pub(in crate::havok) fn quiet(value: f32) -> f32 {
     f32::from_bits(quiet_bits(value.to_bits()))
 }

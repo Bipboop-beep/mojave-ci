@@ -8,8 +8,6 @@ const PERTURBATION_OFFSET: u32 = 0x0103_2980;
 
 const PERTURBATION_SCALE: u32 = 0x010d_bb40;
 
-const SEARCH_STEP: u32 = 0x00df_9fe0;
-
 const VERTEX_LIMIT: i32 = 0x37;
 
 fn vertex_at(frame: u32, index: i32) -> u32 {
@@ -29,7 +27,7 @@ pub fn a_decided_step_other_than_three_is_the_answer(
         let vertex_count = frame + 0x28;
         loop {
             e.mem.set_i32(outcome, 0);
-            let decided = e.call(SEARCH_STEP, &args![this, shapes, outcome]).u32();
+            let decided = engine_core::typed_call!(crate::havok::FAMILY, 0x00df_9fe0, crate::havok::sweep_record_helpers::support_102_more_than_four_points_end_the_round_with_status_three_link::more_than_four_points_end_the_round_with_status_three(e,crate::word_as(this),crate::word_as(shapes),crate::word_as(outcome)); registers this, shapes, outcome).u32();
             if decided == 1 {
                 let result = e.mem.i32(outcome);
                 if result != 3 {
@@ -39,15 +37,7 @@ pub fn a_decided_step_other_than_three_is_the_answer(
                 let first = e.get(this, PenetrationState::m_field60);
                 let second = e.get(this, PenetrationState::m_field64);
                 let third = e.get(this, PenetrationState::m_field68);
-                e.call(
-                    0x00df_af80,
-                    &args![
-                        Ptr::<()>::new(simplex),
-                        Ptr::<()>::new(first),
-                        Ptr::<()>::new(second),
-                        Ptr::<()>::new(third)
-                    ],
-                );
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00df_af80, crate::havok::sweep_record_helpers::support_102_fill_copies_the_columns_to_their_slots_object::fill_copies_the_columns_to_their_slots(e,crate::word_as(Ptr::<()>::new(simplex)),crate::word_as(Ptr::<()>::new(first)),crate::word_as(Ptr::<()>::new(second)),crate::word_as(Ptr::<()>::new(third))));
                 let direction = loop {
                     let direction = typed_call!(
                         FAMILY,
@@ -59,14 +49,7 @@ pub fn a_decided_step_other_than_three_is_the_answer(
                     let vertex = vertex_at(frame, index);
                     e.mem.set_i32(vertex_count, index.wrapping_add(1));
                     e.mem.set_u32(vertex + 0x30, 0);
-                    e.call(
-                        0x00df_9b50,
-                        &args![
-                            this.cast::<()>(),
-                            Ptr::<()>::new(direction),
-                            Ptr::<()>::new(vertex)
-                        ],
-                    );
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00df_9b50, crate::havok::sweep_record_helpers::support_102_the_support_point_of_the_difference_uses_both_shapes_vector::the_support_point_of_the_difference_uses_both_shapes(e,crate::word_as(this.cast::<()>()),crate::word_as(Ptr::<()>::new(direction)),crate::word_as(Ptr::<()>::new(vertex))));
                     let decided = typed_call!(
                         FAMILY,
                         0x00df_9c90,
@@ -83,29 +66,13 @@ pub fn a_decided_step_other_than_three_is_the_answer(
                         break direction;
                     }
                     if e.mem.i32(vertex_count) >= VERTEX_LIMIT {
-                        e.call(
-                            0x00df_9d90,
-                            &args![
-                                this.cast::<()>(),
-                                Ptr::<()>::new(simplex),
-                                Ptr::<()>::new(direction),
-                                Ptr::<()>::new(shapes)
-                            ],
-                        );
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x00df_9d90, crate::havok::sweep_record_helpers::support_102_the_completion_adds_one_and_releases_the_semaphore_group_257_sdk::the_closest_face_is_found_without_walking(e,crate::word_as(this.cast::<()>()),crate::word_as(Ptr::<()>::new(simplex)),crate::word_as(Ptr::<()>::new(direction)),crate::word_as(Ptr::<()>::new(shapes))));
                         return 2;
                     }
                 };
                 let result = e.mem.i32(outcome);
                 if result != 3 {
-                    e.call(
-                        0x00df_9d90,
-                        &args![
-                            this.cast::<()>(),
-                            Ptr::<()>::new(simplex),
-                            Ptr::<()>::new(direction),
-                            Ptr::<()>::new(shapes)
-                        ],
-                    );
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00df_9d90, crate::havok::sweep_record_helpers::support_102_the_completion_adds_one_and_releases_the_semaphore_group_257_sdk::the_closest_face_is_found_without_walking(e,crate::word_as(this.cast::<()>()),crate::word_as(Ptr::<()>::new(simplex)),crate::word_as(Ptr::<()>::new(direction)),crate::word_as(Ptr::<()>::new(shapes))));
                     return result;
                 }
             }

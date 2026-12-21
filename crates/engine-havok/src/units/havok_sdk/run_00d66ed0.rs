@@ -150,7 +150,7 @@ pub fn fn_00d67110(e: &mut Engine, this: Ptr) {
         let world = e
             .mem
             .u32(worlds.wrapping_add((index as u32).wrapping_mul(4)));
-        fn_00d67020(e, Ptr::new(at.wrapping_sub(8)), Ptr::new(world));
+        e.call(0x00d6_7020, &args![at.wrapping_sub(8), world]);
         index = index.wrapping_add(1);
         if index >= count {
             break;
@@ -282,7 +282,7 @@ pub fn fn_00d67250(e: &mut Engine, this: Ptr) -> u32 {
                 let world = e
                     .mem
                     .u32(worlds.wrapping_add((index as u32).wrapping_mul(4)));
-                fn_00d66f30(e, this, Ptr::new(world));
+                e.call(0x00d6_6f30, &args![this, world]);
                 index = index.wrapping_add(1);
                 if index >= count {
                     break;

@@ -1308,6 +1308,7 @@ args![params, 0i32, block, 0u32, flag].to_vec()
                 .collect();
             args![0x5000_0000u32, step, bodies, chain, results].to_vec()
         })
+        .goes_by_address(&[0x00df_0d30, 0x00df_11a0, 0x00df_2040, 0x00df_1060])
         .run()
         .assert_same();
     }
@@ -2207,7 +2208,7 @@ mod hkpsimulationisland_sdk {
         let this = island(e, &[entity_zero, entity_one], &[]);
         let (context, _log) = stop_context(e, 0);
 args![this, context].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00d2_8030]).run().assert_same();
     }
 }
 mod hkpsphereboxagent_service {

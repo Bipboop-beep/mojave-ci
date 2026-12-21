@@ -212,7 +212,7 @@ pub fn fn_00e63f10(e: &mut Engine, this: Ptr, query: Ptr, code: Ptr) {
                     if b2 < word(e, a) {
                         pc = pc.wrapping_add(near);
                         if word(e, a + 4) < b1 {
-                            fn_00e63f10(e, this, Ptr::new(q), Ptr::new(first));
+                            e.call(0x00e6_3f10, &args![this, q, first]);
                         }
                     }
                 }
@@ -275,7 +275,7 @@ pub fn fn_00e63f10(e: &mut Engine, this: Ptr, query: Ptr, code: Ptr) {
                     if second_edge < scale.wrapping_add(edge) {
                         pc = pc.wrapping_add(near);
                         if edge < scale.wrapping_add(first_edge) {
-                            fn_00e63f10(e, this, Ptr::new(q), Ptr::new(first));
+                            e.call(0x00e6_3f10, &args![this, q, first]);
                         }
                     }
                 }
@@ -288,7 +288,7 @@ pub fn fn_00e63f10(e: &mut Engine, this: Ptr, query: Ptr, code: Ptr) {
                     if b1 < word(e, a) {
                         pc = pc.wrapping_add(near);
                         if word(e, a + 4) <= b1 {
-                            fn_00e63f10(e, this, Ptr::new(q), Ptr::new(first));
+                            e.call(0x00e6_3f10, &args![this, q, first]);
                         }
                     }
                 }
@@ -302,7 +302,7 @@ pub fn fn_00e63f10(e: &mut Engine, this: Ptr, query: Ptr, code: Ptr) {
                     if b2 < word(e, a) {
                         pc = start.wrapping_add(near);
                         if word(e, a + 4) < b1 {
-                            fn_00e63f10(e, this, Ptr::new(q), Ptr::new(start.wrapping_add(far)));
+                            e.call(0x00e6_3f10, &args![this, q, start.wrapping_add(far)]);
                         }
                     } else {
                         pc = start.wrapping_add(far);
@@ -477,10 +477,13 @@ pub fn fn_00e647e0(
     e.mem.set_u32(me + 0x44, mopp.addr());
     let code = e.mem.u32(mopp.addr() + 0x20);
     e.with_stack(0x48, |e, query| {
-        fn_00e645b0(e, this, half_extents, transform, radius, query);
+        e.call(
+            0x00e6_45b0,
+            &args![this, half_extents, transform, radius, query],
+        );
         e.mem.set_u32(query.addr() + 0x44, 0);
         e.mem.set_u8(me + 0x40, 0);
-        fn_00e63f10(e, this, query, Ptr::new(code));
+        e.call(0x00e6_3f10, &args![this, query, code]);
     });
     let hit = e.mem.u8(me + 0x40);
     e.mem.set_u8(result.addr(), hit);

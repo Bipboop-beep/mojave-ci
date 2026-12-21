@@ -264,7 +264,7 @@ pub fn fn_00dde760(e: &mut Engine, arg_1: u32, arg_2: u32, arg_3: u32, arg_4: u3
             .wrapping_mul(0x50)
             .wrapping_add(e.mem.u32(f + 0x10));
         if slot != 0 {
-            fn_00ddea00(e, Ptr::new(slot), Ptr::new(f + 0x20));
+            e.call(0x00dd_ea00, &args![slot, f + 0x20]);
         }
         let size = e.mem.u32(f + 0x14);
         e.mem.set_u32(f + 0x14, size.wrapping_add(1));
@@ -327,7 +327,12 @@ pub fn fn_00dde880(e: &mut Engine, key: u32, object: Ptr, arg_3: u32, flags: Ptr
         e.mem.set_u32(f + 0x18, 0);
         e.mem.set_u32(f + 0x1c, 0);
         for vertex in 0..3 {
-            let welded = fn_00dde4c0(e, object, shape, key, vertex, arg_3, Ptr::new(f + 0x18));
+            let welded = e
+                .call(
+                    0x00dd_e4c0,
+                    &args![object, shape, key, vertex, arg_3, f + 0x18],
+                )
+                .bool();
             if welded {
                 e.mem.set_u32(f + 0x1c, 1);
             }
@@ -370,7 +375,9 @@ pub fn fn_00dde930(e: &mut Engine, out: Ptr, key: u32, object: Ptr) -> Ptr {
         e.mem.set_u32(f + 0x18, 0);
         for vertex in 0..3 {
             let shape = e.mem.u32(f + 0x1c);
-            let found = fn_00dde4c0(e, object, shape, key, vertex, 0, Ptr::new(f + 0x18));
+            let found = e
+                .call(0x00dd_e4c0, &args![object, shape, key, vertex, 0, f + 0x18])
+                .bool();
             if found {
                 e.mem.set_u8(out.addr(), 0);
                 break;
@@ -524,7 +531,7 @@ pub fn fn_00ddeb70(e: &mut Engine, data: u32, low: i32, high: i32, _unused_4: u3
                 }
             }
             if low < j {
-                fn_00ddeb70(e, data, low, j, _unused_4);
+                e.call(0x00dd_eb70, &args![data, low, j, _unused_4]);
             }
             if i < high {
                 low = i;

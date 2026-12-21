@@ -236,7 +236,7 @@ pub fn fn_00cf7ae0(e: &mut Engine, this: Ptr) {
             let count = e.mem.u32(local + 4) as i32;
             if count > 1 {
                 let data = e.mem.u32(local);
-                fn_00cf83c0(e, data, 0, count - 1, COMPARE_PAIRS);
+                e.call(0x00cf_83c0, &args![data, 0, count - 1, COMPARE_PAIRS]);
             }
             let flag = frame + 0x13;
             for index in 0..count.max(0) as u32 {
@@ -309,7 +309,7 @@ pub fn fn_00cf83c0(e: &mut Engine, base: u32, lo: i32, hi: i32, compare: u32) {
                 }
             }
             if lo < j {
-                fn_00cf83c0(e, base, lo, j, compare);
+                e.call(0x00cf_83c0, &args![base, lo, j, compare]);
             }
             if i < hi {
                 lo = i;
@@ -373,7 +373,7 @@ pub fn fn_00cf8510(e: &mut Engine, base: u32, lo: i32, hi: i32, compare: u32) {
                 }
             }
             if lo < j {
-                fn_00cf8510(e, base, lo, j, compare);
+                e.call(0x00cf_8510, &args![base, lo, j, compare]);
             }
             if i < hi {
                 lo = i;
@@ -459,7 +459,7 @@ pub fn fn_00cf7c10(e: &mut Engine, this: Ptr) {
             for _ in 0..count {
                 run_record(e, queue, record, frame);
                 if e.mem.u32(queue + 4) != 0 {
-                    fn_00cf7c10(e, this);
+                    e.call(0x00cf_7c10, &args![this]);
                 }
                 record = record.wrapping_add(0x14);
             }
@@ -488,7 +488,10 @@ fn run_merges(e: &mut Engine, queue: u32) {
     }
     if (pending as i32) > 1 {
         let data = e.mem.u32(queue + 0x10);
-        fn_00cf8510(e, data, 0, pending as i32 - 1, COMPARE_MERGES);
+        e.call(
+            0x00cf_8510,
+            &args![data, 0, pending as i32 - 1, COMPARE_MERGES],
+        );
     }
     if e.mem.u32(queue + 0x14) == 0 {
         return;

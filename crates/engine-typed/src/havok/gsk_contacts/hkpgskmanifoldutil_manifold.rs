@@ -33,9 +33,7 @@ fn sub(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x - y)
 }
 
-fn sum3(lanes: Vec4) -> f32 {
-    lanes[2] + (lanes[1] + lanes[0])
-}
+use crate::havok::maths::sum3;
 
 fn vertex(e: &Engine, simplex: u32, base: u32, index: u32) -> Vec4 {
     load_vec(e, base + u32::from(e.mem.u8(simplex + 4 + index)))
@@ -88,13 +86,13 @@ fn add_lanes(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x + y)
 }
 
-fn cross(x: Vec4, y: Vec4) -> Vec4 {
+pub(in crate::havok) fn cross(x: Vec4, y: Vec4) -> Vec4 {
     let (x_c9, x_d2) = (shufps(x, x, 0xc9), shufps(x, x, 0xd2));
     let (y_c9, y_d2) = (shufps(y, y, 0xc9), shufps(y, y, 0xd2));
     sub(mul(x_c9, y_d2), mul(x_d2, y_c9))
 }
 
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
+pub(in crate::havok) fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
     let imm = usize::from(imm);
     [
         dst[imm & 3],

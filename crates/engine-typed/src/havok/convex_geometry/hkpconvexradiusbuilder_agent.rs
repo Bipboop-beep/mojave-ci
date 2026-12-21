@@ -184,7 +184,7 @@ pub fn create_convex_display_from_planes(e: &mut Engine, planes: Ptr, transform:
         typed_call!(FAMILY,0x00d5_a5e0, crate::havok::collision_agents::hk_geometry_utility_create_convex_geometry(e, strided, geometry));
         let block = allocate(e, 0x60);
         e.mem.set_u16(block + 4, 0x60);
-        let display = e.call(0x00de_1d20, &args![ Ptr::<()>::new(block), Ptr::<()>::new(geometry)]).ptr::<()>().addr();
+        let display = engine_core::typed_call!(crate::havok::FAMILY, 0x00de_1d20, crate::havok::command_and_memory_ops::hkdisplayconvex_group::hk_display_convex_constructor(e,crate::word_as(Ptr::<()>::new(block)),crate::word_as(Ptr::<()>::new(geometry))); registers Ptr::<()>::new(block), Ptr::<()>::new(geometry)).ptr::<()>().addr();
         release_vector_array(e, moved);
         e.mem.set_u32(moved, 0);
         e.mem.set_u32(moved + 8, EMPTY_CAPACITY);

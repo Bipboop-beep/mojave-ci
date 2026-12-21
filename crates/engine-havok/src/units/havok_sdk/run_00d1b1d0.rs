@@ -49,7 +49,7 @@ pub fn fn_00d1b1d0(e: &mut Engine, array: Ptr, mut low: i32, high: i32, unused_4
             }
         }
         if low < j {
-            fn_00d1b1d0(e, Ptr::new(array), low, j, unused_4);
+            e.call(0x00d1_b1d0, &args![array, low, j, unused_4]);
         }
         if i < high {
             low = i;
@@ -173,7 +173,10 @@ pub fn fn_00d1b290(
             if high_bound < minimum {
                 node = second_child;
             } else {
-                fn_00d1b290(e, context, first_child, leaves, scale, offset, query, out);
+                e.call(
+                    0x00d1_b290,
+                    &args![context, first_child, leaves, scale, offset, query, out],
+                );
                 node = second_child;
             }
         }
@@ -331,7 +334,10 @@ pub fn fn_00d1b7f0(e: &mut Engine, tree: u32, query: u32, out: u32) {
         tree_vectors_00d1b7f0(e, tree, f);
         let root = e.mem.u32(tree);
         let leaves = e.mem.u32(tree + 0x1c);
-        fn_00d1b290(e, root, root, leaves, f + 0x10, f, query, out);
+        e.call(
+            0x00d1_b290,
+            &args![root, root, leaves, f + 0x10, f, query, out],
+        );
     });
 }
 
@@ -360,7 +366,11 @@ pub fn fn_00d1b850(e: &mut Engine, tree: u32, query: u32, out: u32) {
         let root = e.mem.u32(tree);
         let leaves = e.mem.u32(tree + 0x1c);
         let words = stack_words_00d1b850(e, tree);
-        fn_00d1b4d0(e, root, leaves, f + 0x10, f, query, words, out, 0, 0, 0);
+        e.call(
+            0x00d1_b4d0,
+            &args![root, leaves, f + 0x10, f, query, words, out, 0, 0, 0],
+        )
+        .u32();
     });
     profile_record(e, 0x010c_41f8);
 }
@@ -379,19 +389,11 @@ pub fn fn_00d1b930(e: &mut Engine, tree: u32, query: u32, cursor: u32, limit: u3
         let root = e.mem.u32(tree);
         let leaves = e.mem.u32(tree + 0x1c);
         let words = stack_words_00d1b850(e, tree);
-        fn_00d1b4d0(
-            e,
-            root,
-            leaves,
-            f + 0x10,
-            f,
-            query,
-            words,
-            0,
-            0,
-            cursor,
-            limit,
+        e.call(
+            0x00d1_b4d0,
+            &args![root, leaves, f + 0x10, f, query, words, 0, 0, cursor, limit],
         )
+        .u32()
     })
 }
 
@@ -407,19 +409,11 @@ pub fn fn_00d1b9b0(e: &mut Engine, tree: u32, query: u32, callback: u32) {
         let root = e.mem.u32(tree);
         let leaves = e.mem.u32(tree + 0x1c);
         let words = stack_words_00d1b850(e, tree);
-        fn_00d1b4d0(
-            e,
-            root,
-            leaves,
-            f + 0x10,
-            f,
-            query,
-            words,
-            0,
-            callback,
-            0,
-            0,
-        );
+        e.call(
+            0x00d1_b4d0,
+            &args![root, leaves, f + 0x10, f, query, words, 0, callback, 0, 0],
+        )
+        .u32();
     });
     profile_record(e, 0x010c_41f8);
 }

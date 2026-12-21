@@ -17,8 +17,6 @@ use engine_core::typed_call;
 
 type Vec4 = [f32; 4];
 
-const KD_TREE_CAST_RAY: u32 = 0x00d9_8ca0;
-
 const LABEL_ACTIVE_TREE_SPLIT: u32 = 0x010c_d004;
 
 const LABEL_CAST_RAY: u32 = 0x010c_d014;
@@ -63,10 +61,6 @@ const LABEL_WAIT_FOR_COMPLETION: u32 = 0x010c_d0e0;
 
 const LABEL_WAIT_SEMAPHORE: u32 = 0x010c_d0d0;
 
-const KD_TREE_RESET: u32 = 0x00d9_78d0;
-
-const MAP_RESERVE: u32 = 0x00cb_1fe0;
-
 const LABEL_ACTIVE_TREE: u32 = 0x010c_d224;
 
 const LABEL_CLEAR: u32 = 0x010c_d14c;
@@ -78,8 +72,6 @@ const LABEL_INACTIVE_TREE: u32 = 0x010c_d214;
 const LABEL_REBUILD: u32 = 0x010c_d140;
 
 const LABEL_TREE_BUILD_TOTAL: u32 = 0x010c_d234;
-
-const MAP_INSERT: u32 = 0x00cb_1870;
 
 const LABEL_ADDED_NODES: u32 = 0x010c_d1ac;
 
@@ -235,7 +227,15 @@ fn unsigned_to_float(e: &Engine, value: u32) -> f32 {
 fn create_or_reset_kd_tree(e: &mut Engine, slot: u32, info: u32) {
     let tree = e.mem.u32(slot);
     if tree != 0 {
-        e.call(KD_TREE_RESET, &args![tree, info]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d9_78d0,
+            crate::havok::kdtree_and_streams::hkkdtree_service::hk_kd_tree_reset(
+                e,
+                crate::word_as(tree),
+                crate::word_as(info)
+            )
+        );
     } else {
         let allocator = router_allocator(e);
         let block = e.vcall(allocator, 4, &args![0x50u32]).u32();
@@ -284,7 +284,17 @@ fn pending_insert_if_absent(e: &mut Engine, manager: u32, key: u32, value: u32) 
     });
     if missing != 0 {
         let allocator = router_allocator(e);
-        e.call(MAP_INSERT, &args![map, allocator, key, value]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_1870,
+            crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(
+                e,
+                crate::word_as(map),
+                crate::word_as(allocator),
+                crate::word_as(key),
+                crate::word_as(value)
+            )
+        );
     }
 }
 
@@ -421,7 +431,18 @@ pub fn cast_ray(e: &mut Engine, this: Ptr, ray: u32, filter_source: u32, collect
             e.mem.set_u32(object + 4, ray);
             e.mem.set_u32(object + 8, second);
             e.mem.set_u32(object + 0xc, first);
-            e.call(KD_TREE_CAST_RAY, &args![out, tree, ray, ray + 0x10, object]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00d9_8ca0,
+                crate::havok::counted_block_helpers::quantized_rays_havok::cast(
+                    e,
+                    crate::word_as(out),
+                    crate::word_as(tree),
+                    crate::word_as(ray),
+                    crate::word_as(ray + 0x10),
+                    crate::word_as(object)
+                )
+            );
         }
         profile_record(e, LABEL_INACTIVE_TREE_SPLIT);
         if e.mem.u8(base + 0x24) != 0 {
@@ -805,7 +826,7 @@ pub fn build_kd_tree(
             e.vcall(world_object, 0x40, &args![b + 0x30, b + 0x40]);
             create_or_reset_kd_tree(e, kd_slot, b + 0x20);
             let words = e.mem.u32(base + 0x30);
-            e.call(0x00d9_dab0, &args![b + 0xc4, 0i32, count as i32, words]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_dab0, crate::havok::kdtree_and_streams::hkkdtreebuildingutils_dispatch::hk_kd_tree_building_utils_project_primitives(e,crate::word_as(b + 0xc4),crate::word_as(0i32),crate::word_as(count as i32),crate::word_as(words)));
             let tree = e.mem.u32(kd_slot);
             typed_call!(
                 FAMILY,
@@ -959,7 +980,16 @@ pub fn hkp_aabb_tree_world_manager_construct(
     e.mem.set_u32(base + 0x54, 0);
     e.mem.set_u32(base + 0x58, 0xffff_ffff);
     let allocator = router_allocator(e);
-    e.call(MAP_RESERVE, &args![base + 0x50, allocator, 0u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_1fe0,
+        crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(
+            e,
+            crate::word_as(base + 0x50),
+            crate::word_as(allocator),
+            crate::word_as(0u32)
+        )
+    );
     e.mem.set_u32(base + 0x30, 0);
     e.mem.set_u32(base + 0x34, 0);
     let allocator = router_allocator(e);

@@ -3346,7 +3346,7 @@ pub fn hk_monitor_stream_analyzer_write_statistics_details(
                 let product = x87_mul(x87_load32(e.mem.u32(child)), x87_m32(e.mem.u32(scalar)));
                 let sum = x87_add(product, x87_m32(e.mem.u32(total_slot)));
                 e.mem.set_u32(total_slot, x87_store32(sum));
-                child = fn_00e0cbe0(e, node, child, name);
+                child = e.call(0x00e0_cbe0, &args![node, child, name]).u32();
                 if child == 0 {
                     break;
                 }
@@ -3400,7 +3400,7 @@ pub fn hk_monitor_stream_analyzer_write_statistics_details(
                             let child_name = e.mem.u32(child + NODE_NAME);
                             e.mem.set_u32(name_slot, child_name);
                             e.mem.set_u32(scalar, x87_store32(sum));
-                            child = fn_00e0cbe0(e, frame_node, child, name);
+                            child = e.call(0x00e0_cbe0, &args![frame_node, child, name]).u32();
                         }
                         let ratio = x87_div(
                             x87_mul(x87_load32(e.mem.u32(scalar)), e.mem.f64(BAR_SCALE)),

@@ -156,12 +156,10 @@ pub fn hkp_vehicle_instance_init(e: &mut Engine, this: Ptr) {
     let third = scaled(&*e, 0x50, 0x7c);
     let sum = addps(addps(first, second), third);
     let body = e.mem.u32(t + 0x18);
-    let mass = e
-        .call(0x00c8_6430, &args![Ptr::<()>::new(body + 0xe0)])
+    let mass = engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_6430, crate::havok::mopp_compilation::hkpmotion_sdk::hkp_motion_get_mass(e,crate::word_as(Ptr::<()>::new(body + 0xe0))); registers Ptr::<()>::new(body + 0xe0))
         .f32();
     let diagonal = mulps(splat(mass), sum);
-    let second_mass = e
-        .call(0x00c8_6430, &args![Ptr::<()>::new(body + 0xe0)])
+    let second_mass = engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_6430, crate::havok::mopp_compilation::hkpmotion_sdk::hkp_motion_get_mass(e,crate::word_as(Ptr::<()>::new(body + 0xe0))); registers Ptr::<()>::new(body + 0xe0))
         .f32();
     e.with_stack(0x30, |e, matrix| {
         let m = matrix.addr();

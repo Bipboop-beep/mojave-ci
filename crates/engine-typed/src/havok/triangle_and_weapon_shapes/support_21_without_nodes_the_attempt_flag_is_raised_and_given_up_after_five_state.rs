@@ -407,18 +407,12 @@ fn attach_phantom_and_detector(e: &mut Engine, this: u32, frame: u32, system: u3
     let allocator = e.mem.u32(router + 0x10);
     let detector_block = e.vcall(allocator, 4, &args![0x28u32]).u32();
     e.mem.set_u16(detector_block + 4, 0x28);
-    let detector = e
-        .call(
-            0x00d1_fa50,
-            &args![
-                Ptr::<()>::new(detector_block),
-                Ptr::<()>::new(detector_info)
-            ],
-        )
+    let detector = engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_fa50, crate::havok::pair_sorting_helpers::support_92_copies_the_source_and_fills_the_array_with_ones_object::copies_the_source_and_fills_the_array_with_ones(e,crate::word_as(Ptr::<()>::new(detector_block)),crate::word_as(Ptr::<()>::new(detector_info))); registers Ptr::<()>::new(detector_block),
+                Ptr::<()>::new(detector_info))
         .ptr::<()>()
         .addr();
     e.mem.set_u32(system + 0x10, detector);
-    e.call(DETECTOR_RESET, &args![detector]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_fa20, crate::havok::pair_sorting_helpers::support_92_fills_the_array_with_ones_and_clears_the_flag_group::fills_the_array_with_ones_and_clears_the_flag(e,crate::word_as(detector)));
 
     let seconds = x87_load32(e.global::<u32>(BUDGET_SECONDS));
     let milliseconds = e.global::<f64>(MILLISECONDS);
@@ -458,8 +452,6 @@ const BOUNDS: u32 = 0xe4;
 const BUDGET_SECONDS: u32 = 0x0126_82b4;
 
 const DETECTOR_INFO: u32 = 0x78;
-
-const DETECTOR_RESET: u32 = 0x00d1_fa20;
 
 const LOWER_START: u32 = 0x0104_da48;
 
@@ -507,6 +499,4 @@ pub fn without_nodes_the_attempt_flag_is_raised_and_given_up_after_five(
     })
 }
 
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

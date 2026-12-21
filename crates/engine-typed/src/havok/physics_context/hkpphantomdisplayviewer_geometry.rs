@@ -85,7 +85,7 @@ pub fn hkp_phantom_display_viewer_post_simulation_callback(e: &mut Engine, this:
             .wrapping_add((old_size as u32).wrapping_mul(DISPLAY_AABB_SIZE));
         for _ in 0..count.wrapping_sub(old_size).max(0) {
             if display != 0 {
-                e.call(0x00de_1210, &args![Ptr::<()>::new(display)])
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00de_1210, crate::havok::command_and_memory_ops::hkdisplayaabb_sdk::hk_display_aabb_construct(e,crate::word_as(Ptr::<()>::new(display))); registers Ptr::<()>::new(display))
                     .ptr::<()>();
             }
             display = display.wrapping_add(DISPLAY_AABB_SIZE);
@@ -101,14 +101,7 @@ pub fn hkp_phantom_display_viewer_post_simulation_callback(e: &mut Engine, this:
                 let phantom = e.mem.u32(phantoms + index * 4);
                 e.vcall(phantom, 0x18, &args![extents]);
                 let data = e.mem.u32(boxes);
-                e.call(
-                    0x00de_1170,
-                    &args![
-                        Ptr::<()>::new(data.wrapping_add(offset)),
-                        Ptr::<()>::new(extents),
-                        Ptr::<()>::new(extents + 0x10)
-                    ],
-                );
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00de_1170, crate::havok::command_and_memory_ops::hkdisplayaabb_sdk::hk_display_aabb_set_extents(e,crate::word_as(Ptr::<()>::new(data.wrapping_add(offset))),crate::word_as(Ptr::<()>::new(extents)),crate::word_as(Ptr::<()>::new(extents + 0x10))));
                 let data = e.mem.u32(boxes);
                 let list = e.mem.u32(pointers);
                 e.mem.set_u32(list + index * 4, data.wrapping_add(offset));

@@ -86,8 +86,6 @@ fn copy_pair(e: &mut Engine, from: u32, to: u32) {
 
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 
-const MAP_RESERVE: u32 = 0x00cb_1fe0;
-
 const PACKFILE_DATA_VTABLE: u32 = 0x010e_a51c;
 
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
@@ -133,7 +131,16 @@ pub fn hkp_packfile_data_construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(base + 0x14, 0);
     e.mem.set_u32(base + 0x18, 0xffff_ffff);
     let allocator = router_allocator(e);
-    e.call(MAP_RESERVE, &args![base + 0x10, allocator, 0u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_1fe0,
+        crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(
+            e,
+            crate::word_as(base + 0x10),
+            crate::word_as(allocator),
+            crate::word_as(0u32)
+        )
+    );
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00d8_7790,

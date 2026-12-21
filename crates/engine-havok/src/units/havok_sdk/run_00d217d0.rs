@@ -56,7 +56,7 @@ pub fn fn_00d21960(e: &mut Engine, object: Ptr) -> u32 {
         let mut index = e.vcall(iterator, 8, &args![]).u32();
         while index != 0xffff_ffff {
             let child = e.vcall(iterator, 0x14, &args![index, buffer]).u32();
-            let depth = fn_00d21960(e, Ptr::new(child)) as u8;
+            let depth = e.call(0x00d2_1960, &args![child]).u32() as u8;
             if depth > deepest {
                 deepest = depth;
             }

@@ -16,7 +16,7 @@ const NINE_TENTHS: u32 = 0x0106_b9e8;
 
 type Vec4 = [f32; 4];
 
-fn negated(e: &Engine, vector: Vec4) -> Vec4 {
+pub(in crate::havok) fn negated(e: &Engine, vector: Vec4) -> Vec4 {
     std::array::from_fn(|lane| {
         let mask = e
             .mem

@@ -15,7 +15,7 @@ use crate::native::to_float;
 use engine_core::ptr::Ptr;
 use engine_core::sse;
 use engine_core::x87::{x87_div, x87_load32, x87_quiet, x87_store32};
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 /// `m_vertexA` and `m_vertexB` of the shape.
 const VERTEX_A: u32 = 0x20;
@@ -27,7 +27,6 @@ const RADIUS: u32 = 0x10;
 const CAPSULE_CLASS: u32 = 0x0126_8940;
 /// The closest-points helper `00d22700` calls (`00d231b0`, cdecl, five words: two points, two
 /// directions and a 0x30-byte result).
-const CLOSEST_POINTS: u32 = 0x00d2_31b0;
 /// `hkpSphereUtil::castRayUtil` (cdecl `(result, radius, rays, output)`, returns the result
 /// pointer).
 /// Profiling labels: `"TtrcCapsule"` and `"Et"`.
@@ -62,10 +61,7 @@ fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
     sdk::store4(e, addr, v);
 }
 
-/// `z + (y + x)`: the `SHUFPS`/`ADDSS` sum of the first three lanes.
-fn sum3(v: Vec4) -> f32 {
-    v[2] + (v[1] + v[0])
-}
+use crate::havok::maths::sum3;
 
 fn dot3(a: Vec4, b: Vec4) -> f32 {
     sum3(zip_with(a, b, |x, y| x * y))
@@ -221,7 +217,7 @@ pub fn closest_points_wrapper(
     out_vec_b: Ptr,
 ) {
     e.with_stack(0x30, |e, result| {
-        e.call(CLOSEST_POINTS, &args![in_1, in_2, in_3, in_4, result]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_31b0, crate::havok::pair_sorting_helpers::support_92_closest_line_points_plane_intersections::closest_line_points(e,crate::word_as(in_1),crate::word_as(in_2),crate::word_as(in_3),crate::word_as(in_4),crate::word_as(result)));
         copy_vec(e, result.addr() + 0x10, out_vec_a.addr());
         copy_vec(e, result.addr() + 0x20, out_vec_b.addr());
         let second = x87_quiet(e.mem.f32(result.addr() + 4));

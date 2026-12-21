@@ -38,7 +38,6 @@ const GSK_END: u32 = 0x010c_41f8;
 const CALC_AABB_AND_QUERY_TREE: u32 = 0x00d2_d4f0;
 /// `hk4dGskCollideCalcToi` (cdecl, seven words), `hkGskAgentUtil::processCollisionNoTim` (cdecl,
 /// seven words) and the manifold's point adder (`00dae3a0`, cdecl, five words).
-const ADD_POINTS: u32 = 0x00da_e3a0;
 /// The shapes' `convertVertexIdsToVertices` slot and the bodies this family has.
 const SLOT_GET_VERTICES: u32 = 0x3c;
 const SPHERE_VERTICES: u32 = 0x00cd_8080;
@@ -299,16 +298,7 @@ fn collide_vertices(
         let motion_b = e.mem.u32(body_b.wrapping_add(8));
         transform_vertices(e, motion_b, second_array, count_b);
         let manager = e.mem.u32(pair.wrapping_add(0x10));
-        e.call(
-            ADD_POINTS,
-            &args![
-                data.wrapping_add(CACHE),
-                first_array,
-                0u32,
-                collector,
-                manager
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00da_e3a0, crate::havok::object_dispatch_helpers::support_98_a_segment_entry_that_passes_writes_its_output_record_dispatch::a_segment_entry_that_passes_writes_its_output_record(e,crate::word_as(data.wrapping_add(CACHE)),crate::word_as(first_array),crate::word_as(0u32),crate::word_as(collector),crate::word_as(manager)));
     });
     let entries = u32::from(e.mem.u8(data.wrapping_add(CACHE + 2)));
     if entries == 0 {

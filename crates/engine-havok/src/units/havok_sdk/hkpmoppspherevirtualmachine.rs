@@ -198,12 +198,7 @@ pub fn hkp_mopp_sphere_virtual_machine_query_sphere_on_tree(
                         let skip = u32::from(e.mem.u8(c - 1));
                         c += skip;
                         if value <= radius.wrapping_add(upper) {
-                            hkp_mopp_sphere_virtual_machine_query_sphere_on_tree(
-                                e,
-                                this,
-                                Ptr::new(s),
-                                Ptr::new(c - skip),
-                            );
+                            e.call(0x00e6_4870, &args![this, s, c - skip]);
                         }
                     }
                 }
@@ -216,12 +211,7 @@ pub fn hkp_mopp_sphere_virtual_machine_query_sphere_on_tree(
                         let skip = u32::from(e.mem.u8(c - 1));
                         c += skip;
                         if value <= radius.wrapping_add(lower).wrapping_add(1) {
-                            hkp_mopp_sphere_virtual_machine_query_sphere_on_tree(
-                                e,
-                                this,
-                                Ptr::new(s),
-                                Ptr::new(c - skip),
-                            );
+                            e.call(0x00e6_4870, &args![this, s, c - skip]);
                         }
                     }
                 }
@@ -242,12 +232,7 @@ pub fn hkp_mopp_sphere_virtual_machine_query_sphere_on_tree(
                         let near_target = c.wrapping_add(near);
                         c = c.wrapping_add(far);
                         if value <= radius.wrapping_add(upper) {
-                            hkp_mopp_sphere_virtual_machine_query_sphere_on_tree(
-                                e,
-                                this,
-                                Ptr::new(s),
-                                Ptr::new(near_target),
-                            );
+                            e.call(0x00e6_4870, &args![this, s, near_target]);
                         }
                     }
                 }

@@ -62,8 +62,6 @@ const ARRAY_APPEND: u32 = 0x0062_66f0;
 const ARRAY_ELEMENT_COPY: u32 = 0x0062_67c0;
 const MAP_CONSTRUCT: u32 = 0x0062_6560;
 const MAP_INSERT: u32 = 0x0062_65c0;
-const MAP_GET_WITH_DEFAULT: u32 = 0x00cb_1930;
-const MAP_CLEAR: u32 = 0x00cb_1a60;
 /// Release of a Havok singleton's reference (`00c903b0`).
 const REMOVE_REFERENCE: u32 = 0x00c9_03b0;
 /// `TESFile` read and write (`00462d80`, `00473180`: `this`, buffer, size), its tell
@@ -1210,14 +1208,14 @@ pub fn fn_00626470(e: &mut Engine, this: Ptr, key: u32, value: u32) {
 
 // Typed from 00626490
 pub fn fn_00626490(e: &mut Engine, this: Ptr, key: u32, default: u32) -> u32 {
-    e.call(MAP_GET_WITH_DEFAULT, &args![this, key, default])
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(this),crate::word_as(key),crate::word_as(default)); registers this, key, default)
         .u32()
 }
 
 // Typed from 006264d0
 /// `hkPointerMap::clear` (by its use): the map's clear (`00cb1a60`).
 pub fn fn_006264d0(e: &mut Engine, this: Ptr) {
-    e.call(MAP_CLEAR, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1a60, crate::havok::matrix_and_memory_ops::hkmap_group::clear_empties_the_slots_and_keeps_the_ownership_flag(e,crate::word_as(this)));
 }
 
 // Typed from 006264f0

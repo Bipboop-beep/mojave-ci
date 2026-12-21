@@ -131,7 +131,7 @@ pub fn update_class_list(e: &mut Engine, classes: Ptr, version: u32) {
         e.mem.set_u32(map.addr() + 4, 0);
         e.mem.set_u32(map.addr() + 8, 0xffff_ffff);
         let heap = allocator(e);
-        e.call(0x00cb_1fe0, &args![map, heap, 0u32]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1fe0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(e,crate::word_as(map),crate::word_as(heap),crate::word_as(0u32)));
         let mut index = 0u32;
         let mut class = e.mem.u32(classes.addr());
         while class != 0 {

@@ -99,7 +99,7 @@ const LABEL_SAMPLE: u32 = 0x010e_bd50;
 
 const SLOT_GET_DATA_CHUNKS: u32 = 0x28;
 
-fn profile_record(e: &mut Engine, label: u32) -> Option<u32> {
+pub(in crate::havok) fn profile_record(e: &mut Engine, label: u32) -> Option<u32> {
     let slot: u32 = e.global(PROFILE_SLOT);
     let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
     let cursor = e.mem.u32(stream + 4);

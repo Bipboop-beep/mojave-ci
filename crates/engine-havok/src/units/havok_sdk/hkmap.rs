@@ -115,7 +115,7 @@ pub fn hk_map_base_insert(
     let mask = e.get(this, HkMapBase::m_hashMod);
     if count.wrapping_add(count) > mask {
         let slots = mask.wrapping_add(mask).wrapping_add(2);
-        hk_map_base_resize_table(e, this, allocator, slots);
+        e.call(0x00cb_1e70, &args![this, allocator, slots]);
     }
     let mut slot = hash(key_low) & e.get(this, HkMapBase::m_hashMod) as u32;
     let mut added = 1u32;
@@ -278,7 +278,10 @@ pub fn hk_map_base_resize_table(e: &mut Engine, this: Ptr<HkMapBase>, allocator:
         if !is_empty(low, high) {
             let value_low = e.mem.u32(address + 8);
             let value_high = e.mem.u32(address + 0xc);
-            hk_map_base_insert(e, this, allocator, low, high, value_low, value_high);
+            e.call(
+                0x00cb_1bc0,
+                &args![this, allocator, low, high, value_low, value_high],
+            );
         }
     }
     if was_not_owned == 0 {
@@ -446,7 +449,7 @@ pub fn hk_map_base_u32_insert(
     let mask = e.get(this, HkMapBase::m_hashMod);
     if count.wrapping_add(count) > mask {
         let slots = mask.wrapping_add(mask).wrapping_add(2);
-        hk_map_base_u32_resize_table(e, this, allocator, slots);
+        e.call(0x00cb_1ac0, &args![this, allocator, slots]);
     }
     let mask = e.get(this, HkMapBase::m_hashMod) as u32;
     let slots = e.get(this, HkMapBase::m_elem);
@@ -603,7 +606,7 @@ pub fn hk_map_base_u32_resize_table(
             let key = e.mem.u32(address);
             if key != EMPTY {
                 let value = e.mem.u32(address + 4);
-                hk_map_base_u32_insert(e, this, allocator, key, value);
+                e.call(0x00cb_1870, &args![this, allocator, key, value]);
             }
             old += 1;
             if old >= old_slots {
@@ -672,7 +675,7 @@ pub fn hk_map_base_u32_find_or_insert_key(
     let mask = e.get(this, HkMapBase::m_hashMod);
     if count.wrapping_add(count) > mask {
         let slots = mask.wrapping_add(mask).wrapping_add(2);
-        hk_map_base_u32_resize_table(e, this, allocator, slots);
+        e.call(0x00cb_1ac0, &args![this, allocator, slots]);
     }
     let mask = e.get(this, HkMapBase::m_hashMod) as u32;
     let slots = e.get(this, HkMapBase::m_elem);
@@ -714,7 +717,7 @@ pub fn fn_00cb1fb0(e: &mut Engine, this: Ptr<HkMapBase>, key: u32) -> u32 {
 /// `RET 8` `(allocator, count)`: rebuilds the table (`resizeTable`) with the smallest power of two
 /// that is at least 8 and at least twice `count`, as the exe tail-jumps to it.
 pub fn hk_map_base_u32_reserve(e: &mut Engine, this: Ptr<HkMapBase>, allocator: Ptr, count: i32) {
-    hk_map_base_u32_resize_table(e, this, allocator, slot_count_for(count));
+    e.call(0x00cb_1ac0, &args![this, allocator, slot_count_for(count)]);
 }
 
 // Translated from 00cb2000 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -736,7 +739,7 @@ pub fn fn_00cb2000(e: &mut Engine, this: Ptr<HkMapBase>, key_low: u32, key_high:
 /// PDB), `RET 8` `(allocator, count)`: rebuilds the 64-bit map's table (`resizeTable`) with the
 /// smallest power of two that is at least 8 and at least twice `count`, as the exe tail-jumps to it.
 pub fn hk_map_base_u64_reserve(e: &mut Engine, this: Ptr<HkMapBase>, allocator: Ptr, count: i32) {
-    hk_map_base_resize_table(e, this, allocator, slot_count_for(count));
+    e.call(0x00cb_1e70, &args![this, allocator, slot_count_for(count)]);
 }
 
 /// This unit's translated functions, by exe address.

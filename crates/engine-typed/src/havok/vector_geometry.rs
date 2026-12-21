@@ -161,7 +161,7 @@ fn feature_byte(mask: u32, flags: u32) -> u32 {
     ((mask & 7) << 4) | ((flags >> 0x1c) & 8)
 }
 
-pub(crate) fn float_to_x87(value: f32) -> f64 {
+pub(in crate::havok) fn float_to_x87(value: f32) -> f64 {
     let bits = x87_quiet_bits(value.to_bits());
     if f32::from_bits(bits).is_nan() {
         let sign = u64::from(bits >> 31) << 63;
@@ -392,7 +392,7 @@ fn subtract_with_payload(dest: Lanes, source: Lanes) -> Lanes {
     std::array::from_fn(|lane| sse_lane(dest[lane], source[lane], |a, b| a - b))
 }
 
-fn sum_of_products(p: Lanes) -> f32 {
+pub(in crate::havok) fn sum_of_products(p: Lanes) -> f32 {
     engine_core::sse::add(p[2], engine_core::sse::add(p[1], p[0]))
 }
 

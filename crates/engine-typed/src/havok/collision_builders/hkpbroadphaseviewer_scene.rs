@@ -69,7 +69,7 @@ pub fn hkp_broadphase_viewer_post_simulation_callback(e: &mut Engine, this: Ptr,
             for index in 0..count.wrapping_sub(size as i32).max(0) as u32 {
                 let display = first_new.wrapping_add(index * DISPLAY_AABB_SIZE);
                 if display != 0 {
-                    e.call(0x00de_1210, &args![Ptr::<()>::new(display)]);
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00de_1210, crate::havok::command_and_memory_ops::hkdisplayaabb_sdk::hk_display_aabb_construct(e,crate::word_as(Ptr::<()>::new(display))));
                 }
             }
             e.mem.set_u32(listener + 8, count as u32);
@@ -99,14 +99,7 @@ pub fn hkp_broadphase_viewer_post_simulation_callback(e: &mut Engine, this: Ptr,
         while index >= 0 {
             let minimum = e.mem.u32(aabbs).wrapping_add((index as u32) << 5);
             let display = e.mem.u32(listener + 4).wrapping_add((index as u32) << 7);
-            e.call(
-                0x00de_1170,
-                &args![
-                    Ptr::<()>::new(display),
-                    Ptr::<()>::new(minimum),
-                    Ptr::<()>::new(minimum + 0x10)
-                ],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00de_1170, crate::havok::command_and_memory_ops::hkdisplayaabb_sdk::hk_display_aabb_set_extents(e,crate::word_as(Ptr::<()>::new(display)),crate::word_as(Ptr::<()>::new(minimum)),crate::word_as(Ptr::<()>::new(minimum + 0x10))));
             let display = e.mem.u32(listener + 4).wrapping_add((index as u32) << 7);
             let list = e.mem.u32(pointers);
             e.mem

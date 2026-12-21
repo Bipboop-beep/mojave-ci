@@ -125,17 +125,9 @@ const LARGE_VELOCITY: u32 = 0x010d_3da0;
 
 const ZERO_VECTOR: u32 = 0x0126_8370;
 
-const PREPARE_ROWS: u32 = 0x00df_0d30;
-
-const UPDATE_ROW_PAIR: u32 = 0x00df_1060;
-
-const UPDATE_VECTORS: u32 = 0x00df_11a0;
-
 const FIND_SECOND_PAIR: u32 = 0x00df_1260;
 
 const FIND_FIRST_PAIR: u32 = 0x00df_1430;
-
-const UPDATE_FLAG_MATRICES: u32 = 0x00df_2040;
 
 // Typed from 00d89690
 pub fn hk_solver_solve_ball_and_socket_chain(
@@ -375,7 +367,7 @@ pub fn hk_solver_solve_powered_chain(
                 e.mem.set_f32(slot, crate::native::to_float(sum));
             }
         }
-        e.call(PREPARE_ROWS, &args![context, rows]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00df_0d30, crate::havok::display_construction_helpers::support_101_a_block_step_runs_the_helpers_in_order_and_clamps_six_floats_scene::the_two_rows_of_every_axis_follow_the_formulas(e,crate::word_as(context),crate::word_as(rows)));
         for index in 0..count {
             for component in 0..3u32 {
                 let mode = (e.mem.u8(flags + 0x40 * index) >> (component * 2)) & 3;
@@ -383,21 +375,13 @@ pub fn hk_solver_solve_powered_chain(
                     e.mem
                         .set_f32(rows + 0x10 + 4 * (component + 8 * index), 0.0);
                 } else if mode != 0 {
-                    e.call(
-                        0x00df_0810,
-                        &args![
-                            index,
-                            component,
-                            Ptr::<()>::new(flags),
-                            Ptr::<()>::new(rows)
-                        ],
-                    );
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00df_0810, crate::havok::display_construction_helpers::support_101_the_first_block_marks_each_axis_with_a_unit_entry_sdk::the_flag_entry_copy_picks_its_float_by_the_mode(e,crate::word_as(index),crate::word_as(component),crate::word_as(Ptr::<()>::new(flags)),crate::word_as(Ptr::<()>::new(rows))));
                 }
             }
         }
         // Each search starts from a refreshed pair list with all outputs reset.
         let search = |e: &mut Engine, routine: u32| -> i32 {
-            e.call(UPDATE_VECTORS, &args![context, vectors]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00df_11a0, crate::havok::display_construction_helpers::support_101_the_forward_pass_alternates_the_apply_helper_with_the_row_subtraction_agent::the_forward_pass_alternates_the_apply_helper_with_the_row_subtraction(e,crate::word_as(context),crate::word_as(vectors)));
             e.mem.set_u32(mode_flag, 0);
             e.mem.set_u32(found, u32::MAX);
             e.mem.set_u32(second, u32::MAX);
@@ -406,24 +390,16 @@ pub fn hk_solver_solve_powered_chain(
         };
         let mut index = search(e, FIND_FIRST_PAIR);
         while index >= 0 {
-            e.call(UPDATE_FLAG_MATRICES, &args![index, count, flags, matrices]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00df_2040, crate::havok::display_construction_helpers::support_101_walk_callback::walk(e,crate::word_as(index),crate::word_as(count),crate::word_as(flags),crate::word_as(matrices)));
             let other = e.mem.u32(second);
-            e.call(UPDATE_ROW_PAIR, &args![index, other, context, rows]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00df_1060, crate::havok::display_construction_helpers::support_101_a_block_step_runs_the_helpers_in_order_and_clamps_six_floats_scene::a_single_row_value_matches_the_second_row_of_the_full_pass(e,crate::word_as(index),crate::word_as(other),crate::word_as(context),crate::word_as(rows)));
             index = search(e, FIND_FIRST_PAIR);
         }
         let mut index = search(e, FIND_SECOND_PAIR);
         while index >= 0 {
-            e.call(UPDATE_FLAG_MATRICES, &args![index, count, flags, matrices]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00df_2040, crate::havok::display_construction_helpers::support_101_walk_callback::walk(e,crate::word_as(index),crate::word_as(count),crate::word_as(flags),crate::word_as(matrices)));
             let other = e.mem.u32(second);
-            e.call(
-                0x00df_0810,
-                &args![
-                    index as u32,
-                    other,
-                    Ptr::<()>::new(flags),
-                    Ptr::<()>::new(rows)
-                ],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00df_0810, crate::havok::display_construction_helpers::support_101_the_first_block_marks_each_axis_with_a_unit_entry_sdk::the_flag_entry_copy_picks_its_float_by_the_mode(e,crate::word_as(index as u32),crate::word_as(other),crate::word_as(Ptr::<()>::new(flags)),crate::word_as(Ptr::<()>::new(rows))));
             index = search(e, FIND_SECOND_PAIR);
         }
     });
@@ -504,9 +480,7 @@ pub fn hk_solver_solve_powered_chain(
     }
 }
 
-fn sum3(v: Vec4) -> f32 {
-    v[2] + (v[1] + v[0])
-}
+use crate::havok::maths::sum3;
 
 fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
     std::array::from_fn(|lane| {

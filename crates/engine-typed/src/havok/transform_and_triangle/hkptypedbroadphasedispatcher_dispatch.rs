@@ -46,10 +46,7 @@ fn remove_duplicates_large(e: &mut Engine, first: u32, second: u32) {
                     let allocator = e.mem.u32(router + 0x10);
                     let value = ((index as u32) << 8) | 1;
                     let value_high = ((value as i32) >> 31) as u32;
-                    e.call(
-                        MAP_INSERT,
-                        &args![map, allocator, low, high, value, value_high],
-                    );
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1bc0, crate::havok::matrix_and_memory_ops::hkmap_geometry::hk_map_base_insert(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(low),crate::word_as(high),crate::word_as(value),crate::word_as(value_high)));
                 } else {
                     let value_at = e.mem.u32(map) + (slot as u32).wrapping_mul(16) + 8;
                     let value = e.mem.u64(value_at).wrapping_add(1);
@@ -82,9 +79,7 @@ fn remove_duplicates_large(e: &mut Engine, first: u32, second: u32) {
                     if (value & 0xff) as i32 > 1 {
                         e.mem.set_u64(value_at, value.wrapping_sub(1));
                     } else {
-                        e.call(0x00cb_1d20, &args![
-                                Ptr::<()>::new(map),
-                                slot as u32]);
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1d20, crate::havok::matrix_and_memory_ops::hkmap_dispatch::remove_moves_displaced_elements_back(e,crate::word_as(Ptr::<()>::new(map)),crate::word_as(slot as u32)));
                         let first_data = e.mem.u32(first);
                         let owner =
                             u32::from_le_bytes(value.to_le_bytes()[..4].try_into().unwrap()) >> 8;
@@ -181,8 +176,6 @@ fn remove_duplicates_small(e: &mut Engine, first: u32, second: u32) {
 }
 
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
-
-const MAP_INSERT: u32 = 0x00cb_1bc0;
 
 const NO_ALLOCATION: u32 = 0x8000_0000;
 

@@ -289,10 +289,7 @@ fn integrate_rounds(
             )
         );
         e.mem.set_u32(f + 0xb4, second_slab);
-        e.call(
-            0x00d2_4360,
-            &args![Ptr::<()>::new(f + 0xd0), Ptr::<()>::new(f + 0x90)],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_4360, crate::havok::pair_sorting_helpers::support_92_entries_are_sorted_by_key_then_by_length_group::the_search_state_sits_at_0x30_of_the_aligned_frame(e,crate::word_as(Ptr::<()>::new(f + 0xd0)),crate::word_as(Ptr::<()>::new(f + 0x90))));
         profile_record(e, LABEL_APPLY_SURFACE);
         typed_call!(
             FAMILY,

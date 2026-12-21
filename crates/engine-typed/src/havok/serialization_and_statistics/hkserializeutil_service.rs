@@ -16,8 +16,6 @@ const MEMORY_COMPARE: u32 = 0x00cb_1290;
 
 const MESSAGE_WRONG_PLATFORM: u32 = 0x010c_f9d8;
 
-const NATIVE_PACKFILE_LOAD: u32 = 0x00dc_0cd0;
-
 const PLATFORM_LAYOUT_RULES: u32 = 0x011b_7b88;
 
 // Typed from 00d485a0
@@ -141,8 +139,7 @@ pub fn load_packfile(
                 );
                 let data = e.mem.u32(buffer);
                 let size = e.mem.u32(buffer + 4);
-                let resource = e
-                    .call(NATIVE_PACKFILE_LOAD, &args![data, size, type_info_registry])
+                let resource = engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_0cd0, crate::havok::memory_and_packfiles::hknativepackfileutils_link::hk_native_packfile_utils_load_ov2(e,crate::word_as(data),crate::word_as(size),crate::word_as(type_info_registry)); registers data, size, type_info_registry)
                     .u32();
                 let router =
                     typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));

@@ -73,7 +73,7 @@ pub(super) fn cross(a: Lanes, b: Lanes) -> Lanes {
     )
 }
 
-pub(super) fn load(e: &Engine, at: u32) -> Lanes {
+pub(in crate::havok) fn load(e: &Engine, at: u32) -> Lanes {
     std::array::from_fn(|lane| {
         e.mem
             .f32(at.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")))
@@ -121,7 +121,7 @@ fn splat(value: f32) -> Lanes {
     [value; 4]
 }
 
-pub(super) fn store(e: &mut Engine, at: u32, v: Lanes) {
+pub(in crate::havok) fn store(e: &mut Engine, at: u32, v: Lanes) {
     for (lane, value) in v.iter().enumerate() {
         e.mem.set_f32(
             at.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")),
@@ -134,7 +134,7 @@ fn sub(a: Lanes, b: Lanes) -> Lanes {
     engine_core::sse::subps(a, b)
 }
 
-pub(super) fn sum3(v: Lanes) -> f32 {
+pub(in crate::havok) fn sum3(v: Lanes) -> f32 {
     engine_core::sse::add(v[2], engine_core::sse::add(v[1], v[0]))
 }
 
@@ -348,7 +348,7 @@ pub fn hkp_mesh_welding_utility_compute_welding_info_multi_shape(
                     }
                     let angle = typed_call!(FAMILY,0x00dd_ed60, crate::havok::mesh_agents::hkpmeshweldingutility_convex_pairs::default_welding_angle(e, Ptr::<()>::new(f + FRAME_RECORDS)));
                     let bucket = typed_call!(FAMILY,0x00dd_ce10, crate::havok::mesh_agents::hkpmeshweldingutility_dispatch::the_angle_quantizer_finds_the_first_index_not_below_the_value(e, angle));
-                    welding = e.call(0x00dd_cdd0, &args![ welding, edge, bucket]).u32() & 0xffff;
+                    welding = engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_cdd0, crate::havok::debug_display_helpers::scalar_havok::set_packed_field(e,crate::word_as(welding),crate::word_as(edge),crate::word_as(bucket)); registers welding, edge, bucket).u32() & 0xffff;
                     let router = typed_call!(FAMILY,0x00c8_5750, crate::havok::agents::memory_router(e));
                     let allocator = e.mem.u32(router + 0x10);
                     let capacity = e.mem.u32(f + FRAME_RECORDS + 0xc);
@@ -384,7 +384,7 @@ pub fn default_welding_angle(e: &mut Engine, this: Ptr) -> f32 {
         let count = e.mem.u32(me + 8) as i32;
         if count > 1 {
             let data = e.mem.u32(me + 4);
-            e.call(0x00dd_eb70, &args![data, 0i32, count - 1, 0u32]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_eb70, crate::havok::display_construction_helpers::support_101_a_degenerate_triangle_clears_the_word_and_answers_true_link::the_quicksort_orders_records_by_their_third_float(e,crate::word_as(data),crate::word_as(0i32),crate::word_as(count - 1),crate::word_as(0u32)));
         }
         let count = e.mem.u32(me + 8) as i32;
         e.mem.set_u32(array, 0);
@@ -398,15 +398,9 @@ pub fn default_welding_angle(e: &mut Engine, this: Ptr) -> f32 {
             loop {
                 let group_ends = if index < count {
                     let data = e.mem.u32(me + 4);
-                    let differs = e
-                        .call(
-                            0x00dd_ce80,
-                            &args![
-                                flag,
+                    let differs = engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_ce80, crate::havok::debug_display_helpers::support_99_a_difference_exactly_at_the_limit_counts_as_different_vector::a_difference_exactly_at_the_limit_counts_as_different(e,crate::word_as(flag),crate::word_as(data.wrapping_add(start_offset)),crate::word_as(data.wrapping_add(offset))); registers flag,
                                 data.wrapping_add(start_offset),
-                                data.wrapping_add(offset)
-                            ],
-                        )
+                                data.wrapping_add(offset))
                         .u32();
                     e.mem.u8(differs) != 0
                 } else {

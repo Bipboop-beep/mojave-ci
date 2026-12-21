@@ -67,7 +67,7 @@ pub fn hk_cpu_post_collide_job(e: &mut Engine, owner: Ptr, second: u32, job: Ptr
         index += 1;
     }
     let table = e.mem.u32(job + 0x20);
-    e.call(0x00d9_65b0, &args![Ptr::<()>::new(table)]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_65b0, crate::havok::counted_block_helpers::support_97_the_counted_block_frees_each_pointer_and_then_itself_sdk::the_counted_block_frees_each_pointer_and_then_itself(e,crate::word_as(Ptr::<()>::new(table))));
     let lock_object = e.mem.u32(owner);
     typed_call!(
         FAMILY,

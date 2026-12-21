@@ -4,10 +4,6 @@ use engine_core::typed_call;
 
 const LAYOUT_RULES: u32 = 0x011b_7b88;
 
-const MAP_INSERT: u32 = 0x00cb_1870;
-
-const MAP_RESERVE: u32 = 0x00cb_1fe0;
-
 // Typed from 00dc12c0
 pub fn copy_some_objects(
     e: &mut Engine,
@@ -43,7 +39,7 @@ pub fn copy_some_objects(
         e.mem.set_u32(map + 8, 0xffff_ffff);
         let router = typed_call!(FAMILY,0x00c8_5750, crate::havok::agents::memory_router(e));
         let allocator = e.mem.u32(router + 0x10);
-        e.call(MAP_RESERVE, &args![map, allocator, 0u32]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1fe0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(0u32)));
         let mut index = 0i32;
         while index < e.mem.i32(indices.addr() + 4) {
             let ray = e.mem.u32(
@@ -66,7 +62,7 @@ pub fn copy_some_objects(
             e.mem.set_u32(pair_key, object);
             let router = typed_call!(FAMILY,0x00c8_5750, crate::havok::agents::memory_router(e));
             let allocator = e.mem.u32(router + 0x10);
-            e.call(MAP_INSERT, &args![map, allocator, object, size]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(object),crate::word_as(size)));
             let writer = e.mem.u32(stream + 8);
             let class = e.mem.u32(record + 4);
             engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_4920, crate::havok::vehicle_meshes::copy_object(e,crate::word_as(copier),crate::word_as(object),crate::word_as(class),crate::word_as(writer),crate::word_as(previous),crate::word_as(relocations)));

@@ -4607,6 +4607,7 @@ fn simulation_cancel_body_events() {
         1 => prepare_c290_does_nothing_without_events(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00cb_1fe0, 0x00cb_1870, 0x00cb_18f0])
     .run()
     .assert_same();
 }
@@ -4771,6 +4772,7 @@ fn simulation_new() {
         1 => prepare_d020_builds_the_simulation_for_the_world(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00cb_1fe0])
     .run()
     .assert_same();
 }
@@ -4887,6 +4889,7 @@ fn simulation_internal_deactivate_island() {
         1 => prepare_deactivating_needs_the_entities_check_to_pass(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00d2_8560])
     .run()
     .assert_same();
 }
@@ -5097,6 +5100,7 @@ fn simulation_collide_entities_of_one_island_narrow_phase_continuous_toi_only() 
         1 => prepare_db40_keeps_a_body_the_map_already_knows_out_of_the_map(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00cb_1930, 0x00cb_1870])
     .run()
     .assert_same();
 }
@@ -5149,6 +5153,7 @@ fn simulation_collide_entities_needing_psi_collision_detection_narrow_phase_toi_
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
        .setup(|e,_| prepare_de70_processes_the_entries_the_toi_pass_left_to_the_psi_pass(e))
+       .goes_by_address(&[0x00cb_1fe0, 0x00cb_1930, 0x00cb_1870, 0x00cb_1a60])
        .run().assert_same();
 }
 
@@ -5181,6 +5186,7 @@ fn simulation_replace_motion_object() {
         7 => prepare_replace_motion_object_to_dynamic_restores_or_rebuilds(e, 3),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c8_6430])
     .run()
     .assert_same();
 }
@@ -5230,6 +5236,7 @@ fn simulation_simulate_toi() {
         1 => prepare_d100a0_sets_up_the_solver_and_runs_the_localized_solve(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00d8_81d0])
     .run()
     .assert_same();
 }

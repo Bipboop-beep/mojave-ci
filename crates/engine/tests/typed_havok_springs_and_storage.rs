@@ -1448,6 +1448,7 @@ mod hkpstorageextendedmeshshape_object {
                 array(e, object + 0xcc, old, 0, 2);
                 args![object, src].to_vec()
             })
+            .goes_by_address(&[0x00d5_69c0])
             .run()
             .assert_same();
     }
@@ -2880,11 +2881,6 @@ mod hkpstiffspringdrawer_vector {
     type Vec4 = [f32; 4];
 
     const DRAW_PIVOTS: u32 = 0x00de_44c0;
-    const DRAW_ARROW: u32 = 0x00e1_0d50;
-
-    const RGB_FROM_FLOATS: u32 = 0x00ca_bb30;
-
-    const SET_DISPLAY_HANDLER: u32 = 0x00e1_0a10;
 
     const SET_TRANSFORMED_POS: u32 = 0x00c7_f640;
 
@@ -2909,13 +2905,7 @@ mod hkpstiffspringdrawer_vector {
         e.set_global(THREE_F32, 3.0f32);
         e.set_global(HALF_F32, 0.5f32);
         let log: EventLog = Rc::new(RefCell::new(Vec::new()));
-        for address in [
-            SET_DISPLAY_HANDLER,
-            UPDATE_COMMON_PARAMETERS,
-            DRAW_PIVOTS,
-            DRAW_ARROW,
-            RGB_FROM_FLOATS,
-        ] {
+        for address in [UPDATE_COMMON_PARAMETERS, DRAW_PIVOTS] {
             let double_log = Rc::clone(&log);
             e.register_double(address, move |_, a| {
                 let mut entry = vec![address];
@@ -2997,6 +2987,8 @@ mod hkpstiffspringdrawer_vector {
             let (drawer, constraint, display) = scene(e, 2.6, a, b);
             args![drawer, constraint, display, 77u32, 88u32].to_vec()
         })
+        .goes_by_address(&[0x00ca_bb30])
+        .goes_by_address(&[0x00ed_2808])
         .run()
         .assert_same();
     }

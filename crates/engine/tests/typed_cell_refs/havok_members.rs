@@ -136,11 +136,10 @@ fn world_object(e: &mut Engine, answer: u32) -> u32 {
 }
 
 pub(super) const RIGID_BODY_POST_INIT: u32 = 0x00ff_81bc;
+pub(super) const SHAPE_ITERATOR: u32 = 0x00ff_8210;
 pub(super) const SHAPE_BOUNDS: u32 = 0x00ff_821c;
-const UFLOAT_ASSIGN: u32 = 0x00ca_9360;
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-const SHAPE_KEY_LIMIT: u32 = 0x00d2_1960;
 
 // These nested maths paths inline helpers also reached at the water entry's own level.
 pub(super) const RIGID_BODY_MATHS: &[u32] = &[0x0056_1730, 0x00ec_6040];
@@ -228,10 +227,10 @@ pub(super) fn install_rigid_body_init(e: &mut Engine) {
         }
     }
 
-    for address in [UFLOAT_ASSIGN, ADD_REFERENCE, REMOVE_REFERENCE] {
+    for address in [ADD_REFERENCE, REMOVE_REFERENCE] {
         e.register(address, nothing);
     }
-    e.register(SHAPE_KEY_LIMIT, |_, _| ret(0));
+    e.register(SHAPE_ITERATOR, |_, _| ret(0));
     e.register(SHAPE_BOUNDS, |e, a| {
         for (offset, value) in [(0, -1.0f32), (0x10, 1.0f32)] {
             for lane in 0..4 {
@@ -246,6 +245,7 @@ fn rigid_body_init_world(e: &mut Engine) {
     install_rigid_body_init(e);
     const PATTERN_SHAPE: u32 = 0x6b6b_6b6b;
     let shape_table = patterned(e, 0x20);
+    e.mem.set_u32(shape_table + 0x10, SHAPE_ITERATOR);
     e.mem.set_u32(shape_table + 0x1c, SHAPE_BOUNDS);
     e.map(PATTERN_SHAPE, 0x20);
     e.mem.set_u32(PATTERN_SHAPE, shape_table);

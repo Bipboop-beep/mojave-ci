@@ -320,7 +320,7 @@ const WORK_HEADER: u32 = 0x10;
 
 const WORK_INLINE: u32 = 0x110;
 
-fn copy_words(e: &mut Engine, from: u32, to: u32, words: u32) {
+pub(in crate::havok) fn copy_words(e: &mut Engine, from: u32, to: u32, words: u32) {
     for word in 0..words {
         let value = e.mem.u32(from.wrapping_add(4 * word));
         e.mem.set_u32(to.wrapping_add(4 * word), value);
@@ -1476,7 +1476,7 @@ pub fn hk_aabb_tree_aabb16_build(
         }
         let root_index = u32::from(e.mem.u16(me + 0x14));
         let node = e.mem.u32(me + 0x10);
-        e.call(0x00d9_b450, &args![ this, node, root_index, u32::from(NONE_NARROW)]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_b450, crate::havok::counted_block_helpers::support_97_the_parent_takes_larger_first_words_and_smaller_second_words_dispatch::the_parent_takes_larger_first_words_and_smaller_second_words(e,crate::word_as(this),crate::word_as(node),crate::word_as(root_index),crate::word_as(u32::from(NONE_NARROW))));
         let node = e.mem.u32(me + 0x10);
         typed_call!(FAMILY,0x00d9_c520, crate::havok::aabb_tree_ops::hkaabbtree_tree::walks_leave_the_tree_alone_and_ignore_a_null_start_ov2(e, this, node, 0));
         release_array(e, header, 0xc);
@@ -1589,7 +1589,7 @@ pub fn hk_aabb_tree_aabb_uint_build(
         }
         let root_index = e.mem.u32(me + 0x14);
         let node = e.mem.u32(me + 0x10);
-        e.call(0x00d9_af30, &args![ this, node, root_index, NONE_WIDE]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_af30, crate::havok::counted_block_helpers::support_97_an_inner_node_takes_the_union_of_its_children_and_tags_them_dispatch::an_inner_node_takes_the_union_of_its_children_and_tags_them(e,crate::word_as(this),crate::word_as(node),crate::word_as(root_index),crate::word_as(NONE_WIDE)));
         let node = e.mem.u32(me + 0x10);
         typed_call!(FAMILY,0x00d9_c360, crate::havok::aabb_tree_ops::hkaabbtree_tree::walks_leave_the_tree_alone_and_ignore_a_null_start(e, this, node, 0));
         release_array(e, header, 0x20);

@@ -1108,17 +1108,7 @@ pub fn hkdebugdisplay_invoke_transform_point(
                 crate::word_as(point)
             )
         );
-        e.call(
-            0x00c9_8b60,
-            &args![
-                this,
-                local,
-                engine_core::x87::x87_quiet(size),
-                colour,
-                id_a,
-                id_b
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_8b60, crate::havok::debug_display_ops::hkdebugdisplay_record::the_axes_cross_runs_a_line_through_the_centre_along_each_axis(e,crate::word_as(this),crate::word_as(local),crate::word_as(engine_core::x87::x87_quiet(size)),crate::word_as(colour),crate::word_as(id_a),crate::word_as(id_b)));
     });
 }
 
@@ -1149,17 +1139,7 @@ pub fn hkdebugdisplay_invoke_transform_point_by_rows(
                 crate::word_as(point)
             )
         );
-        e.call(
-            0x00c9_8b60,
-            &args![
-                this,
-                local,
-                engine_core::x87::x87_quiet(size),
-                colour,
-                id_a,
-                id_b
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_8b60, crate::havok::debug_display_ops::hkdebugdisplay_record::the_axes_cross_runs_a_line_through_the_centre_along_each_axis(e,crate::word_as(this),crate::word_as(local),crate::word_as(engine_core::x87::x87_quiet(size)),crate::word_as(colour),crate::word_as(id_a),crate::word_as(id_b)));
     });
 }
 
@@ -1189,9 +1169,19 @@ pub fn hkdebugdisplay_invoke_qs_transform_from_transform_2(
                 crate::word_as(transform)
             )
         );
-        e.call(
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
             0x00c9_9610,
-            &args![this, local, point, vector, colour, id_a, id_b],
+            crate::havok::debug_display_ops::hkdebugdisplay_callback::rotated_line(
+                e,
+                crate::word_as(this),
+                crate::word_as(local),
+                crate::word_as(point),
+                crate::word_as(vector),
+                crate::word_as(colour),
+                crate::word_as(id_a),
+                crate::word_as(id_b)
+            )
         );
     });
 }
@@ -1219,9 +1209,17 @@ pub fn hkdebugdisplay_invoke_qs_transform_from_transform_3(
                 crate::word_as(transform)
             )
         );
-        e.call(
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
             0x00c9_9720,
-            &args![this, local, engine_core::x87::x87_quiet(size), id_a, id_b],
+            crate::havok::debug_display_ops::hkdebugdisplay_callback::axis_arrows(
+                e,
+                crate::word_as(this),
+                crate::word_as(local),
+                crate::word_as(engine_core::x87::x87_quiet(size)),
+                crate::word_as(id_a),
+                crate::word_as(id_b)
+            )
         );
     });
 }
@@ -2228,11 +2226,11 @@ pub fn hk_fixed_constraint_cinfo_fix(e: &mut Engine, this: Ptr, transform: u32) 
                 crate::word_as(transform)
             )
         );
-        e.call(0x00d5_2000, &args![kit, first + FIELD_30]);
-        e.call(0x00d5_1c30, &args![kit, first]);
-        let answer = e.call(0x00d5_20a0, &args![kit, second + FIELD_30]).u32();
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_2000, crate::havok::array_growth_helpers::support_94_a_full_array_is_grown_through_the_array_routine_first_scene::appends_command_one_and_a_vector(e,crate::word_as(kit),crate::word_as(first + FIELD_30)));
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_1c30, crate::havok::array_growth_helpers::support_94_a_full_array_is_grown_through_the_array_routine_first_scene::appends_command_eight_and_three_vectors(e,crate::word_as(kit),crate::word_as(first)));
+        let answer = engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_20a0, crate::havok::array_growth_helpers::support_94_a_full_array_is_grown_through_the_array_routine_first_scene::appends_command_two_and_a_vector(e,crate::word_as(kit),crate::word_as(second + FIELD_30)); registers kit, second + FIELD_30).u32();
         e.mem.set_u32(holder + FIELD_14, answer);
-        let answer = e.call(0x00d5_1d40, &args![kit, second]).u32();
+        let answer = engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_1d40, crate::havok::array_growth_helpers::support_94_a_full_array_is_grown_through_the_array_routine_first_scene::appends_command_nine_and_three_vectors(e,crate::word_as(kit),crate::word_as(second)); registers kit, second).u32();
         e.mem.set_u32(holder + FIELD_18, answer);
         engine_core::typed_call!(
             crate::havok::FAMILY,
@@ -2245,7 +2243,7 @@ pub fn hk_fixed_constraint_cinfo_fix(e: &mut Engine, this: Ptr, transform: u32) 
             crate::havok::constraint_context::update_argument_4(e, crate::word_as(kit))
         );
         let float = engine_core::x87::x87_quiet_bits(e.mem.u32(KIT_FLOAT));
-        e.call(0x00d5_2ae0, &args![kit, float]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_2ae0, crate::havok::array_growth_helpers::support_94_a_full_array_is_grown_through_the_array_routine_first_scene::counts_up_and_pushes_a_float(e,crate::word_as(kit),crate::word_as(float)));
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00d5_2ba0,
@@ -2965,7 +2963,14 @@ pub fn hkjobqueue_construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(base, 1);
     let count = e.with_stack(FRAME_BYTES, |e, slot| {
         e.mem.set_u32(slot.addr(), base);
-        e.call(0x00cb_b960, &args![slot]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_b960,
+            crate::havok::binary_serialization::hkbasesystem_group::processors(
+                e,
+                crate::word_as(slot)
+            )
+        );
         e.mem.u32(slot.addr())
     });
     e.mem.set_u32(base + FIELD_8, count);
@@ -3004,7 +3009,7 @@ pub fn hkpsimulationisland_update_memory_router(e: &mut Engine, this: Ptr) -> u8
         let state = frame.addr();
         let array = frame.addr() + FIELD_8;
         e.mem.set_u32(state, top);
-        e.call(0x00d2_7f70, &args![array, state, count]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_7f70, crate::havok::pair_sorting_helpers::support_92_constructor_makes_every_node_a_root_collection::constructor_makes_every_node_a_root(e,crate::word_as(array),crate::word_as(state),crate::word_as(count)));
         engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_74c0, crate::havok::island_solver::hkpsimulationisland_sdk::pairs_entity_indexes_with_ids_in_the_first_pass(e,crate::word_as(this),crate::word_as(array))) as u8
     });
     let router = engine_core::typed_call!(
@@ -3048,10 +3053,7 @@ pub fn hkpaabbtreeworldmanager_destruct(
             e.mem.set_u32(q, RECORD);
             e.mem.set_u32(q + FIELD_24, 0);
             e.mem.set_u32(q + FIELD_80, margin);
-            e.call(
-                0x00d9_84b0,
-                &args![q, tree, word_1, word_2, word_3, word_4, word_5, word_6, word_7],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_84b0, crate::havok::counted_block_helpers::support_97_the_first_cast_records_the_query_and_hands_the_box_utility::the_first_cast_records_the_query_and_hands_the_box(e,crate::word_as(q),crate::word_as(tree),crate::word_as(word_1),crate::word_as(word_2),crate::word_as(word_3),crate::word_as(word_4),crate::word_as(word_5),crate::word_as(word_6),crate::word_as(word_7)));
         }
         if e.mem.u8(base + FIELD_24) != 0 {
             let margin = engine_core::x87::x87_quiet_bits(e.mem.u32(QUERY_MARGIN));
@@ -3060,20 +3062,7 @@ pub fn hkpaabbtreeworldmanager_destruct(
             e.mem.set_u32(q, RECORD_2);
             e.mem.set_u32(q + FIELD_4, RECORD_3);
             e.mem.set_u32(q + FIELD_24, 0);
-            e.call(
-                0x00d9_a2a0,
-                &args![
-                    q,
-                    inactive_tree,
-                    word_1,
-                    word_2,
-                    word_3,
-                    word_4,
-                    word_5,
-                    word_6,
-                    word_7
-                ],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_a2a0, crate::havok::counted_block_helpers::support_97_the_first_cast_records_the_query_and_hands_the_box_utility::the_second_cast_shifts_the_fields_and_ends_in(e,crate::word_as(q),crate::word_as(inactive_tree),crate::word_as(word_1),crate::word_as(word_2),crate::word_as(word_3),crate::word_as(word_4),crate::word_as(word_5),crate::word_as(word_6),crate::word_as(word_7)));
         }
     });
 }
@@ -3106,9 +3095,17 @@ pub fn install_table_and_call(e: &mut Engine, this: Ptr, first: u32, second: u32
         let field = e.mem.u32(this.addr() + FIELD_10);
         e.with_stack(FRAME_BYTES_2, |e, slot| {
             e.mem.set_u32(slot.addr(), third);
-            e.call(
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
                 0x00d9_8ca0,
-                &args![slot, field, first, first.wrapping_add(STEP_2), local],
+                crate::havok::counted_block_helpers::quantized_rays_havok::cast(
+                    e,
+                    crate::word_as(slot),
+                    crate::word_as(field),
+                    crate::word_as(first),
+                    crate::word_as(first.wrapping_add(STEP_2)),
+                    crate::word_as(local)
+                )
             );
         });
     });
@@ -3152,15 +3149,17 @@ pub fn install_table_and_call_2(e: &mut Engine, this: Ptr, first: u32, second: u
         let field = e.mem.u32(this.addr() + FIELD_10);
         e.mem.set_u32(s + FIELD_68, 0);
         e.mem.set_u32(s + FIELD_78, 0);
-        e.call(
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
             0x00d9_8ca0,
-            &args![
-                s + FIELD_F,
-                field,
-                first,
-                first.wrapping_add(STEP_2),
-                s + FIELD_10
-            ],
+            crate::havok::counted_block_helpers::quantized_rays_havok::cast(
+                e,
+                crate::word_as(s + FIELD_F),
+                crate::word_as(field),
+                crate::word_as(first),
+                crate::word_as(first.wrapping_add(STEP_2)),
+                crate::word_as(s + FIELD_10)
+            )
         );
     });
 }
@@ -3191,10 +3190,7 @@ pub fn install_table_and_call_3(
         let field = e.mem.u32(this.addr() + FIELD_10);
         e.mem.set_u32(s, RECORD);
         e.mem.set_u32(s + FIELD_24, 0);
-        e.call(
-            0x00d9_84b0,
-            &args![frame, field, a1, a2, a3, a4, a5, a6, a7],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_84b0, crate::havok::counted_block_helpers::support_97_the_first_cast_records_the_query_and_hands_the_box_utility::the_first_cast_records_the_query_and_hands_the_box(e,crate::word_as(frame),crate::word_as(field),crate::word_as(a1),crate::word_as(a2),crate::word_as(a3),crate::word_as(a4),crate::word_as(a5),crate::word_as(a6),crate::word_as(a7)));
     });
 }
 

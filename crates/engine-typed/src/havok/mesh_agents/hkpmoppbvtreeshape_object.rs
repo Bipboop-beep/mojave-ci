@@ -62,8 +62,6 @@ fn child_container(child: Ptr) -> u32 {
 
 const LABEL_BUNDLE_MOPP: u32 = 0x010d_0df0;
 
-const MOPP_QUERY_RAY_BUNDLE: u32 = 0x00dd_4870;
-
 const RAY_LANE_MASKS: u32 = 0x010c_92e0;
 
 // Typed from 00d54380
@@ -108,17 +106,12 @@ pub fn cast_ray_impl(
         let machine = frame + 0x50;
         e.mem.set_u32(frame + 0x90, 0);
         e.mem.set_u32(frame + 0x94, 0);
-        e.call(
-            0x00dd_2df0,
-            &args![
-                Ptr::<()>::new(machine),
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_2df0, crate::havok::mopp_compilation::hkpmopplongrayvirtualmachine_sdk::long_ray_query_fills_the_machine_and_reports_the_hit(e,crate::word_as(Ptr::<()>::new(machine)),crate::word_as(result),crate::word_as(child_container(child)),crate::word_as(Ptr::<()>::new(blob)),crate::word_as(Ptr::<()>::new(input)),crate::word_as(output.addr())); registers Ptr::<()>::new(machine),
                 result,
                 child_container(child),
                 Ptr::<()>::new(blob),
                 Ptr::<()>::new(input),
-                output.addr()
-            ],
-        )
+                output.addr())
         .ptr::<()>();
     });
     let depth = e.mem.u32(output.addr() + 0x40).wrapping_sub(1);
@@ -152,17 +145,19 @@ pub fn cast_ray_bundle_impl(
         let blob = frame + 0x10;
         build_code_blob(e, this, blob);
         let machine = frame + 0x50;
-        e.call(
-            MOPP_QUERY_RAY_BUNDLE,
-            &args![
-                machine,
-                result,
-                child_container(child),
-                blob,
-                input,
-                output,
-                extra
-            ],
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00dd_4870,
+            crate::havok::mopp_compilation::hkpmoppraybundlevirtualmachine_sweep::query_ray_bundle(
+                e,
+                crate::word_as(machine),
+                crate::word_as(result),
+                crate::word_as(child_container(child)),
+                crate::word_as(blob),
+                crate::word_as(input),
+                crate::word_as(output),
+                crate::word_as(extra)
+            )
         );
     });
     for lane in 0..4 {
