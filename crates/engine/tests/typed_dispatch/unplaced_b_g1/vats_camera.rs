@@ -13,6 +13,7 @@ use super::{
 const VT_FN: u32 = 0x00fe_4000;
 
 fn map_vats_globals(e: &mut Engine) {
+    super::register_win_stubs(e);
     map_rdata(e);
     for page in [
         0x011a_e000u32,
@@ -49,16 +50,79 @@ fn map_vats_globals(e: &mut Engine) {
     e.mem.set_u32(0x011f_6394 + 0x14, 1379);
 }
 
+// Give the color manager one named item and the trait map a single matching bucket.
+fn system_color(e: &mut Engine) {
+    e.map(0x011d_8000, 0x1000);
+    e.map(0x011f_3000, 0x1000);
+    e.map(0x0102_f000, 0x1000);
+    e.mem.set_u32(0x0102_f0e4, 0x3b80_8081);
+    let name = alloc_sentinel(e, 8);
+    e.mem.set_cstr(name, b"Color1");
+    let colors = alloc_sentinel(e, 0x10);
+    let node = alloc_sentinel(e, 12);
+    let vt = make_vtable(e, 8, &[(4, VT_FN)]);
+    let color = make_obj(e, 8, vt);
+    e.mem.set_u32(color + 4, name);
+    e.mem.set_u32(node, 0);
+    e.mem.set_u32(node + 8, color);
+    e.mem.set_u32(colors, node);
+    e.mem.set_u32(0x011d_8a88, colors);
+    let map_vt = make_vtable(e, 12, &[(4, VT_FN + 4), (8, VT_FN + 8)]);
+    let bucket = alloc_sentinel(e, 4);
+    let entry = alloc_sentinel(e, 12);
+    e.mem.set_u32(0x011f_32f4, map_vt);
+    e.mem.set_u32(0x011f_32fc, bucket);
+    e.mem.set_u32(bucket, entry);
+    e.mem.set_u32(entry, 0);
+    e.mem.set_u32(entry + 4, name);
+    e.mem.set_u32(entry + 8, 1);
+    e.register_double(VT_FN, |_, _| 0x21df_5affu32.into_ret());
+    e.register_double(VT_FN + 4, |_, _| 0u32.into_ret());
+    e.register_double(VT_FN + 8, |_, a| u32::from(a[1] == a[2]).into_ret());
+}
+
+fn query_slots(e: &mut Engine) -> u32 {
+    register_allocator_stubs(e, false);
+    let vt = make_vtable(e, 0x20, &[(8, VT_FN + 40), (0x1c, VT_FN + 44)]);
+    e.register_double(VT_FN + 40, |_, _| 0u32.into_ret());
+    e.register_double(VT_FN + 44, |e, a| {
+        assert_eq!(&a[2..], &[4, 1]);
+        let pixels = e.mem.u32(a[0] + 4);
+        if pixels == u32::MAX {
+            return 1u32.into_ret();
+        }
+        e.mem.set_u32(a[1], pixels);
+        0u32.into_ret()
+    });
+    vt
+}
+
+fn pixel_query(e: &mut Engine, vt: u32, pixels: u32) -> u32 {
+    let query = make_obj(e, 8, vt);
+    e.mem.set_u32(query + 4, pixels);
+    let holder = alloc_sentinel(e, 4);
+    e.mem.set_u32(holder, query);
+    holder
+}
+
+fn held_root(e: &mut Engine) -> u32 {
+    let root = alloc_sentinel(e, 8);
+    e.mem.set_u32(root + 4, 3);
+    root
+}
+
 #[test]
 fn vats_manager_destruct_diff() {
     Diff::new(entry!(0x0080_01b0, vats_camera::vats_manager_destruct(Ptr)))
         .dispatch()
-        .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
+        .family(&engine_typed::cell_refs::CELL_REFS)
+        .family(&engine_typed::multibound::MULTIBOUND)
         .family(&engine_typed::pathing::PATHING)
-        .family_with_doubles(&engine_typed::scene::SCENE)
+        .family(&engine_typed::scene::SCENE)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c: &Case| {
             let this = alloc_sentinel(e, 0x300);
+            let query_vt = query_slots(e);
             for off in [0x8u32, 0x114, 0x2c4, 0x2cc] {
                 e.mem.set_u32(this + off, 0);
             }
@@ -68,12 +132,12 @@ fn vats_manager_destruct_diff() {
             }
             for i in 0..0x10u32 {
                 let eff_a = if c.word(0) != 0 && i % 3 == 0 {
-                    0x6000 + i * 8
+                    pixel_query(e, query_vt, 11 + i)
                 } else {
                     0
                 };
                 let eff_b = if c.word(0) != 0 && i % 5 == 0 {
-                    0x7000 + i * 8
+                    pixel_query(e, query_vt, 31 + i)
                 } else {
                     0
                 };
@@ -81,11 +145,6 @@ fn vats_manager_destruct_diff() {
                 e.mem.set_u32(this + 0x12c + i * 4, eff_b);
             }
             e.mem.set_u32(this + 0xc, 2);
-            e.register_double(0x0066_b0d0, |e, a| {
-                e.mem.set_u32(a[0], a[1]);
-                a[0].into_ret()
-            });
-            e.register_double(0x004a_4410, |_, a| a[0].into_ret());
 
             vec![this]
         })
@@ -97,11 +156,11 @@ fn vats_manager_destruct_diff() {
 fn vats_manager_on_idle_diff() {
     Diff::new(entry!(0x0080_0370, vats_camera::vats_manager_on_idle(Ptr)))
         .dispatch()
-        .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
+        .family(&engine_typed::cell_refs::CELL_REFS)
         .family(&engine_typed::game_update::GAME_UPDATE)
         .family_with_doubles(&engine_typed::geometry::GEOMETRY)
-        .family_with_doubles(&engine_typed::multibound::MULTIBOUND)
-        .family_with_doubles(&engine_typed::scene::SCENE)
+        .family(&engine_typed::multibound::MULTIBOUND)
+        .family(&engine_typed::scene::SCENE)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c: &Case| {
@@ -111,6 +170,7 @@ fn vats_manager_on_idle_diff() {
             super::super::crt_fixture::thread_data(e, ptd);
             let mode = c.word(0);
             let this = alloc_sentinel(e, 0x300);
+            let query_vt = query_slots(e);
             for i in 0..0x10u32 {
                 e.mem.set_u32(this + 0x16c + i * 4, 0);
                 e.mem.set_u32(this + 0x12c + i * 4, 0);
@@ -119,7 +179,7 @@ fn vats_manager_on_idle_diff() {
             }
             let vt = make_vtable(e, 0x260, &[(0x1d0, VT_FN), (0x22c, VT_FN + 4)]);
             let actor = make_obj(e, 0x40, vt);
-            let root_val = if mode == 0 { 0 } else { 0x5500 };
+            let root_val = if mode == 0 { 0 } else { held_root(e) };
             e.mem.set_u32(this, u32::from(mode == 2));
             e.mem.set_u32(this + 4, actor);
             e.mem.set_u32(this + 8, root_val);
@@ -142,32 +202,23 @@ fn vats_manager_on_idle_diff() {
             e.mem.set_f32(this + 0x2bc, 0.75);
             e.mem.set_u32(this + 0x2c8, 3);
             if mode >= 2 {
-                // Populate 3 slots: slot 0 succeeds both queries, slot 1 fails first query, slot 2 already ready.
-                for slot in 0..3u32 {
-                    e.mem.set_u32(this + 0x16c + slot * 4, 0x8100 + slot * 0x10);
-                    e.mem.set_u32(this + 0x12c + slot * 4, 0x8200 + slot * 0x10);
+                // Cover success, each failed query, and a slot that is already ready.
+                for slot in 0..4u32 {
+                    let first =
+                        pixel_query(e, query_vt, if slot == 1 { u32::MAX } else { 7 + slot });
+                    let second =
+                        pixel_query(e, query_vt, if slot == 3 { u32::MAX } else { 23 + slot });
+                    e.mem.set_u32(this + 0x16c + slot * 4, first);
+                    e.mem.set_u32(this + 0x12c + slot * 4, second);
                 }
                 e.mem.set_u8(this + 0x1ac + 2, 1);
             }
             e.register_double(VT_FN, move |_, _| root_val.into_ret());
             e.register_double(VT_FN + 4, move |_, _| u32::from(mode == 4).into_ret());
 
-            e.register_double(0x0043_c4b0, |_, _| 0x9000u32.into_ret());
+            e.mem.set_u32(0x011f_4748, 0x9000);
             e.register_double(0x004a_0370, |_, _| Ret::default());
             e.register_double(0x004a_03c0, |_, _| Ret::default());
-            e.register_double(0x00c4_edf0, |e, a| {
-                if a[0] == 0x8110 {
-                    return 0u32.into_ret();
-                }
-                e.mem.set_u32(a[1], (a[0] & 0xff) + 7);
-                1u32.into_ret()
-            });
-            e.register_double(0x004a_4410, |_, a| a[0].into_ret());
-
-            e.register_double(0x0066_b0d0, |e, a| {
-                e.mem.set_u32(a[0], a[1]);
-                a[0].into_ret()
-            });
             e.register_double(0x00c5_d320, |_, _| 0.4375f64.into_ret());
             e.register_double(0x004e_44d0, |_, _| 0.6875f64.into_ret());
             vec![this]
@@ -246,9 +297,10 @@ fn vats_set_add_select_target_diff() {
         vats_camera::vats_set_target(Ptr, u32, u32, u8)
     ))
     .dispatch()
-    .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
+    .family(&engine_typed::cell_refs::CELL_REFS)
+    .family(&engine_typed::multibound::MULTIBOUND)
     .family(&engine_typed::game_update::GAME_UPDATE)
-    .family_with_doubles(&engine_typed::scene::SCENE)
+    .family(&engine_typed::scene::SCENE)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0, 1, 2]),        // 0=null actor, 1=same root, 2=diff root
@@ -258,25 +310,23 @@ fn vats_set_add_select_target_diff() {
     .setup(|e, c: &Case| {
         map_vats_globals(e);
         let this = alloc_sentinel(e, 0x300);
+        let query_vt = query_slots(e);
         let vt = make_vtable(e, 0x200, &[(0x1d0, VT_FN)]);
         let actor = if c.word(0) == 0 {
             0
         } else {
             make_obj(e, 0x40, vt)
         };
-        let root = if c.word(0) == 1 { 0x5500 } else { 0x6600 };
-        e.mem.set_u32(this + 8, 0x5500);
+        let held = held_root(e);
+        let root = if c.word(0) == 1 { held } else { held_root(e) };
+        e.mem.set_u32(this + 8, held);
         e.mem.set_u8(this + 0x129, 1);
         e.mem.set_u8(this + 0x2b4, u8::from(c.word(0) == 2));
-        e.mem.set_u32(this + 0x16c + 8, 0x8100);
-        e.mem.set_u32(this + 0x12c + 8, 0x8200);
+        let first = pixel_query(e, query_vt, 7);
+        let second = pixel_query(e, query_vt, 43);
+        e.mem.set_u32(this + 0x16c + 8, first);
+        e.mem.set_u32(this + 0x12c + 8, second);
         e.register_double(VT_FN, move |_, _| root.into_ret());
-
-        e.register_double(0x0066_b0d0, |e, a| {
-            e.mem.set_u32(a[0], a[1]);
-            a[0].into_ret()
-        });
-        e.register_double(0x004a_4410, |_, a| a[0].into_ret());
         vec![this, actor, c.word(1), c.word(2)]
     })
     .run()
@@ -284,8 +334,8 @@ fn vats_set_add_select_target_diff() {
 
     Diff::new(entry!(0x0080_0d50, vats_camera::vats_add_actor(Ptr, Ptr)))
         .dispatch()
-        .family_with_doubles(&engine_typed::scene::SCENE)
-        .family_with_doubles(&engine_typed::shader::SHADER)
+        .family(&engine_typed::scene::SCENE)
+        .family(&engine_typed::shader::SHADER)
         .family(&engine_typed::wrapped::WRAPPED)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c: &Case| {
@@ -319,12 +369,12 @@ fn vats_set_add_select_target_diff() {
                     e.mem.set_u32(this + 4, 0x2222);
                 }
             }
-            e.register_double(VT_FN, |_, _| 0x5555u32.into_ret());
-            e.register_double(0x0066_b0d0, |e, a| {
-                e.mem.set_u32(a[0], a[1]);
-                a[0].into_ret()
-            });
-            e.register_double(0x00ba_91a0, |_, _| Ret::default());
+            super::register_win_stubs(e);
+            let root = held_root(e);
+            e.mem.set_u32(this + 8, 0);
+            e.mem.set_u32(this + 0x20, 0);
+            e.mem.set_u32(this + 0x28, 0);
+            e.register_double(VT_FN, move |_, _| root.into_ret());
             vec![this, actor]
         })
         .run()
@@ -335,8 +385,8 @@ fn vats_set_add_select_target_diff() {
         vats_camera::vats_select_actor(Ptr, Ptr)
     ))
     .dispatch()
-    .family_with_doubles(&engine_typed::scene::SCENE)
-    .family_with_doubles(&engine_typed::shader::SHADER)
+    .family(&engine_typed::scene::SCENE)
+    .family(&engine_typed::shader::SHADER)
     .family(&engine_typed::wrapped::WRAPPED)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c: &Case| {
@@ -361,12 +411,12 @@ fn vats_set_add_select_target_diff() {
                 }
             }
         }
-        e.register_double(VT_FN, |_, _| 0x5555u32.into_ret());
-        e.register_double(0x0066_b0d0, |e, a| {
-            e.mem.set_u32(a[0], a[1]);
-            a[0].into_ret()
-        });
-        e.register_double(0x00ba_91a0, |_, _| Ret::default());
+        super::register_win_stubs(e);
+        let root = held_root(e);
+        e.mem.set_u32(this + 8, 0);
+        e.mem.set_u32(this + 0x20, 0);
+        e.mem.set_u32(this + 0x28, 0);
+        e.register_double(VT_FN, move |_, _| root.into_ret());
         vec![this, actor]
     })
     .run()
@@ -508,36 +558,21 @@ fn vats_shaders_diff() {
         e.mem.set_f32(this + 0x2b0, 0.562_493);
         e.mem.set_f32(this + 0x2bc, 0.875);
         e.mem.set_f32(this + 0x2c0, 0.3125);
-        e.mem.set_u32(this + 0x2c4, 0x8800);
-        e.register_double(0x0041_4430, |e, a| {
-            for i in 0..4u32 {
-                e.mem.set_u32(a[0] + i * 4, a[1 + i as usize]);
-            }
-            a[0].into_ret()
-        });
-        e.register_double(0x0071_8b60, |_, _| 0x7700u32.into_ret());
-        e.register_double(0x0071_9060, |e, a| {
-            e.mem.set_f32(a[2], 0.125);
-            e.mem.set_f32(a[2] + 4, 0.875);
-            e.mem.set_f32(a[2] + 8, 0.375);
-            e.mem.set_f32(a[2] + 12, 1.0);
-            1u32.into_ret()
-        });
-
-        e.register_double(0x006e_5cc0, |e, a| {
-            let v = e.mem.u32(a[1]);
-            e.mem.set_u32(a[0], v);
-            a[0].into_ret()
-        });
-        e.register_double(0x004b_c320, |_, _| 0x8900u32.into_ret());
-        e.register_double(0x0066_b0d0, |e, a| {
-            e.mem.set_u32(a[0], a[1]);
-            a[0].into_ret()
-        });
-        e.register_double(0x004e_3270, |_, _| 0x7800u32.into_ret());
-        e.register_double(0x004e_bbc0, |_, a| (0x7900 + a[1] * 4).into_ret());
+        let held = held_root(e);
+        e.mem.set_u32(this + 0x2c4, held);
+        let texture = alloc_sentinel(e, 0x34);
+        let image = held_root(e);
+        e.mem.set_u32(texture + 0x30, image);
+        e.map(0x011f_9000, 0x1000);
+        let manager = alloc_sentinel(e, 12);
+        let effects = alloc_sentinel(e, 0x30);
+        e.mem.set_u32(0x011f_91ac, manager);
+        e.mem.set_u32(manager + 8, effects);
+        e.mem.set_u32(effects + 0x28, 0x7928);
+        e.mem.set_u32(effects + 0x2c, 0x792c);
+        system_color(e);
         e.register_double(0x004f_15a0, |_, _| Ret::default());
-        vec![this, 1, 0x7600, 2, flag]
+        vec![this, 1, texture, 2, flag]
     };
 
     Diff::new(entry!(
@@ -545,12 +580,13 @@ fn vats_shaders_diff() {
         vats_camera::vats_apply_fade_shader(Ptr, u32, u32, u32, u8)
     ))
     .dispatch()
-    .family_with_doubles(&engine_typed::ai::AI)
-    .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
-    .family_with_doubles(&engine_typed::extra_data::EXTRA_DATA)
-    .family_with_doubles(&engine_typed::game_update::GAME_UPDATE)
-    .family_with_doubles(&engine_typed::interface::INTERFACE)
-    .family_with_doubles(&engine_typed::scene::SCENE)
+    .family(&engine_typed::ai::AI)
+    .family(&engine_typed::cell_refs::CELL_REFS)
+    .family(&engine_typed::extra_data::EXTRA_DATA)
+    .family(&engine_typed::game_update::GAME_UPDATE)
+    .family(&engine_typed::interface::INTERFACE)
+    .family(&engine_typed::ai_queries::AI_QUERIES)
+    .family(&engine_typed::scene::SCENE)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(move |e, c: &Case| setup_shader(e, c.word(0), 1))
@@ -562,12 +598,13 @@ fn vats_shaders_diff() {
         vats_camera::vats_apply_glow_shader(Ptr, u32, u32, u32, u8)
     ))
     .dispatch()
-    .family_with_doubles(&engine_typed::ai::AI)
-    .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
-    .family_with_doubles(&engine_typed::extra_data::EXTRA_DATA)
-    .family_with_doubles(&engine_typed::game_update::GAME_UPDATE)
-    .family_with_doubles(&engine_typed::interface::INTERFACE)
-    .family_with_doubles(&engine_typed::scene::SCENE)
+    .family(&engine_typed::ai::AI)
+    .family(&engine_typed::cell_refs::CELL_REFS)
+    .family(&engine_typed::extra_data::EXTRA_DATA)
+    .family(&engine_typed::game_update::GAME_UPDATE)
+    .family(&engine_typed::interface::INTERFACE)
+    .family(&engine_typed::ai_queries::AI_QUERIES)
+    .family(&engine_typed::scene::SCENE)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1])])
     .setup(move |e, c: &Case| setup_shader(e, c.word(0), c.word(1)))
@@ -672,35 +709,27 @@ fn vats_hide_and_restore_parts_diff() {
 fn vats_flush_and_debug_table_diff() {
     Diff::new(entry!(0x0080_26b0, vats_camera::vats_flush_queries(Ptr)))
         .dispatch()
-        .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
-        .family_with_doubles(&engine_typed::multibound::MULTIBOUND)
+        .family(&engine_typed::cell_refs::CELL_REFS)
+        .family(&engine_typed::multibound::MULTIBOUND)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c: &Case| {
             let this = alloc_sentinel(e, 0x300);
+            let query_vt = query_slots(e);
             for i in 0..0xfu32 {
                 e.mem.set_u8(this + 0x119 + i, 1);
-                e.mem.set_u32(
-                    this + 0x12c + i * 4,
-                    if c.word(0) != 0 && i % 4 == 0 {
-                        0x6000 + i * 8
-                    } else {
-                        0
-                    },
-                );
-                e.mem.set_u32(
-                    this + 0x16c + i * 4,
-                    if c.word(0) != 0 && i % 3 == 0 {
-                        0x7000 + i * 8
-                    } else {
-                        0
-                    },
-                );
+                let first = if c.word(0) != 0 && i % 4 == 0 {
+                    pixel_query(e, query_vt, 11 + i)
+                } else {
+                    0
+                };
+                let second = if c.word(0) != 0 && i % 3 == 0 {
+                    pixel_query(e, query_vt, 31 + i)
+                } else {
+                    0
+                };
+                e.mem.set_u32(this + 0x12c + i * 4, first);
+                e.mem.set_u32(this + 0x16c + i * 4, second);
             }
-            e.register_double(0x00c4_edf0, |e, a| {
-                e.mem.set_u32(a[1], 42);
-                1u32.into_ret()
-            });
-            e.register_double(0x004a_4410, |_, a| a[0].into_ret());
             vec![this]
         })
         .run()
