@@ -349,6 +349,8 @@ fn unplaced_b_g5_convex_vertices_threads_and_forwarder() {
             e.mem.set_u32(shape + 0x60, geom);
             vec![shape]
         })
+        // The finite CI sqrt path computes the exponent check and root in place.
+        .ignore_calls(&[0x00ed_2808, 0x00ec_605d])
         .run()
         .assert_same();
 
@@ -836,6 +838,8 @@ fn unplaced_b_g5_hull_geometry_and_builder() {
         e.mem.set_u32(fb, h2 + 0xf70 + 0x50);
         vec![h1, h2, dir, fa, fb]
     })
+    // The finite CI sqrt path computes the exponent check and root in place.
+    .ignore_calls(&[0x00ed_2808, 0x00ec_605d])
     .run()
     .assert_same();
 }

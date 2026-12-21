@@ -5636,6 +5636,8 @@ mod object_callbacks;
 mod runtime_objects;
 
 use graph::ni_allocator;
+#[path = "typed_crt/angle_tables.rs"]
+mod angle_tables;
 #[path = "typed_dispatch/unplaced_a_011.rs"]
 mod unplaced_a_011;
 

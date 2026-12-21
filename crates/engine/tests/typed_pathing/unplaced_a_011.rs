@@ -114,6 +114,8 @@ fn init_smoother_world(e: &mut Engine) {
     e.map(0x0106_0000, 0x0001_0000);
     setup_small_alloc_world(e, true);
     e.map(0x011a_9000, 0x1000);
+    e.map(0x011c_1000, 0x1000);
+    crate::angle_tables::install(e);
     e.map(0x011f_4000, 0x1000);
 
     e.set_global::<f64>(DOUBLE_ZERO, 0.0);
@@ -396,6 +398,8 @@ fn build_corridor_fixture(e: &mut Engine, this: u32) {
 fn with_all_smoother_families(d: Diff) -> Diff {
     d.control_words(ROUNDING_BY_THREAD)
         .translation_calls_plainly(&[0x0040_19d0, 0x006e_8f80])
+        // The CRT square root performs the finite load and root in place.
+        .ignore_calls(&[0x00ed_27c5, 0x00ec_605d])
         .family(&engine_typed::crt::CRT)
         .family_with_doubles(&pathing::PATHING)
         .family(&leaf::LEAVES)

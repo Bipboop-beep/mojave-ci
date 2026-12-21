@@ -64761,6 +64761,8 @@ fn navmesh_search_run_search_fills_start_and_goal_and_builds_the_path() {
 
 // === navmesh_search tests ===
 
+#[path = "typed_crt/angle_tables.rs"]
+mod angle_tables;
 #[path = "typed_pathing/path_messages.rs"]
 mod path_messages;
 #[path = "typed_pathing/unplaced_a_011.rs"]

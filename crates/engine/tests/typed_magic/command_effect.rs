@@ -122,7 +122,7 @@ fn command_copy_allocates_constructs_and_copies_data() {
 #[test]
 fn command_start_puts_the_actor_under_command() {
     Diff::new(entry!(0x0080_b660, effect::command_effect_start(Ptr)))
-        .family(&engine_typed::forms::FORMS)
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .setup(|e, _| {
@@ -136,7 +136,7 @@ fn command_start_puts_the_actor_under_command() {
 #[test]
 fn command_update_dispels_a_busy_actor_or_keeps_the_command() {
     Diff::new(entry!(0x0080_b6f0, effect::command_effect_update(Ptr, u32)))
-        .family(&engine_typed::forms::FORMS)
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Flag, Input::Flag])
@@ -151,7 +151,7 @@ fn command_update_dispels_a_busy_actor_or_keeps_the_command() {
 #[test]
 fn command_finish_releases_the_actor() {
     Diff::new(entry!(0x0080_b7c0, effect::command_effect_finish(Ptr)))
-        .family(&engine_typed::forms::FORMS)
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .setup(|e, _| {

@@ -803,41 +803,6 @@ fn vats_flush_and_debug_table_diff() {
     .assert_same();
 }
 
-/// The CRT atan2 descriptor and argument classes used for beam pitch and heading.
-fn beam_angle_tables(e: &mut Engine) {
-    e.map(0x011c_2000, 0x1000);
-    let at = 0x011c_26a0;
-    e.mem.write(at, b"\x05atan2");
-    e.mem.write(at + 0xd, &[2, 0x10]);
-    for (i, target) in [
-        0x00ed_7cbcu32,
-        0x00ed_7d38,
-        0x00ed_268f,
-        0x00ed_7d15,
-        0x00ed_7d15,
-        0x00ed_7d15,
-        0x00ed_268f,
-        0x00ed_7d15,
-        0x00ed_268d,
-        0x00ed_268d,
-        0x00ed_26b7,
-        0x00ed_268d,
-        0x00ed_7d38,
-        0x00ed_7d38,
-        0x00ed_268f,
-        0x00ed_26f6,
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        e.mem.set_u32(at + 0x10 + 4 * i as u32, target);
-    }
-    e.mem.write(
-        0x011c_1d1c,
-        &[8, 4, 8, 8, 8, 4, 8, 8, 0, 4, 0xc, 8, 0, 4, 0xc, 8],
-    );
-}
-
 trait BeamDiff {
     fn beam_projectile(self) -> Self;
 }
@@ -878,7 +843,7 @@ impl BeamDiff for Diff {
 fn beam_projectile_finish_load_game_diff() {
     let setup = |e: &mut Engine, c: &Case| {
         map_vats_globals(e);
-        beam_angle_tables(e);
+        crate::angle_tables::install(e);
         register_allocator_stubs(e, false);
         let mode = c.word(0);
         let vt_this = make_vtable(

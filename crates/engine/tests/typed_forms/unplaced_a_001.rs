@@ -631,6 +631,7 @@ fn alchemy_item_constructor_and_flags() {
         e.register(SET_FORM_TYPE, |_, _| Ret::default());
         vec![alloc_filled(e, 0xd8)]
     })
+    .ignore_calls(super::OB_OWN_IN_PLACE)
     .run()
     .assert_same();
 
