@@ -1215,7 +1215,11 @@ pub fn query_malloc(e: &mut Engine, opaque: u32, count: u32, size: u32) -> u32 {
 
 // Typed from 00c04a80
 pub fn destruct_4(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00c0_48b0, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00c0_48b0,
+        crate::shader::unplaced_b_015::effect_motion_blur_destroy(e, this)
+    );
     if (flags & 1) != 0 {
         component_memory_free(e, this.addr());
     }
@@ -1224,7 +1228,11 @@ pub fn destruct_4(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00c05160
 pub fn destruct_5(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00c0_4da0, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00c0_4da0,
+        crate::shader::unplaced_b_015::effect_cinematic_destroy(e, this)
+    );
     if (flags & 1) != 0 {
         component_memory_free(e, this.addr());
     }
@@ -1233,7 +1241,11 @@ pub fn destruct_5(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00c054a0
 pub fn destruct_6(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00c0_5250, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00c0_5250,
+        crate::shader::unplaced_b_015::effect_refraction_destroy(e, this)
+    );
     if (flags & 1) != 0 {
         component_memory_free(e, this.addr());
     }
@@ -1242,7 +1254,11 @@ pub fn destruct_6(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00c05760
 pub fn destruct_7(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00c0_56a0, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00c0_56a0,
+        crate::shader::unplaced_b_015::effect_volumetric_fog_destroy(e, this)
+    );
     if (flags & 1) != 0 {
         component_memory_free(e, this.addr());
     }

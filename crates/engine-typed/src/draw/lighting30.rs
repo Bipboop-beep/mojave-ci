@@ -1530,7 +1530,6 @@ pub fn bone_setup(
 }
 
 const RENDERED_TEXTURE: u32 = 0x004b_c320;
-const CONSTANTS_BC00: u32 = 0x00c0_bc00;
 /// The fallback texture (`011f9510`), the texture filter setting (`011f91b0`: 3 asks for filter mode 1), the
 /// word the pass type 0x181 puts in entry +0x10 (`011f9530`), the shadow flag constant (`01201c7c`).
 const DEFAULT_TEXTURE: u32 = 0x011f_9510;
@@ -1727,7 +1726,17 @@ pub fn stage_constants(e: &mut Engine, this: Ptr, pass_type: u32, property: u32)
     }
     match pass_type {
         0x1bd..=0x1c3 => {
-            e.call(CONSTANTS_BC00, &args![base, pass, property, pass_type]);
+            typed_call!(
+                crate::shader::FAMILY,
+                0x00c0_bc00,
+                crate::shader::unplaced_b_015::lighting30_setup_shadow_stage(
+                    e,
+                    Ptr::new(base),
+                    pass,
+                    property,
+                    pass_type
+                )
+            );
             typed_call!(
                 super::FAMILY,
                 0x00c0_bc90,

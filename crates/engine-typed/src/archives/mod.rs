@@ -46,6 +46,7 @@ pub mod search_paths;
 pub mod settings;
 pub mod tables;
 pub mod tasklets;
+pub mod unplaced_b_g3;
 
 /// This family's bit: what each `typed_call!` of it names (32, the first id of the widened flag
 /// word; the ids below it are taken or held).
@@ -199,5 +200,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(finder::funcs());
     all.extend(search_paths::funcs());
     all.extend(tasklets::funcs());
+    all.extend(unplaced_b_g3::funcs());
     all
 }

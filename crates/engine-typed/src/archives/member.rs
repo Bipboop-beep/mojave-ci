@@ -505,7 +505,11 @@ fn inflate_block(e: &mut Engine, this: Ptr, z: u32, remaining: &mut u32) -> u32 
             .wrapping_add(e.mem.u32(base + BUFFER_POS));
         e.mem.set_u32(z, src);
         if left != 0 {
-            match e.call(0x00b4_4000, &args![z, 2u32]).i32() {
+            match engine_core::typed_call!(
+                super::FAMILY,
+                0x00b4_4000,
+                super::unplaced_b_g3::inflate(e, z, 2)
+            ) {
                 -4..=-2 | 2 => {
                     end(e, z);
                     *remaining = 0;

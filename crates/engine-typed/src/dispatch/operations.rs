@@ -2136,8 +2136,16 @@ pub fn update_data_checksum(e: &mut Engine, stream: u32, dictionary: u32, length
     if e.mem.u32(state + STATE_MODE) != MODE_DICTIONARY {
         return VALUE;
     }
-    let start = e.call(0x00b4_9e20, &args![0u32, 0u32, 0u32]).u32();
-    let checksum = e.call(0x00b4_9e20, &args![start, dictionary, length]).u32();
+    let start = engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00b4_9e20,
+        crate::archives::unplaced_b_g3::adler32(e, 0u32, 0u32, 0u32)
+    );
+    let checksum = engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00b4_9e20,
+        crate::archives::unplaced_b_g3::adler32(e, start, dictionary, length)
+    );
     if checksum != e.mem.u32(state + STATE_CHECKSUM) {
         return VALUE_2;
     }
@@ -2195,11 +2203,13 @@ pub fn query_argument_3_2(e: &mut Engine, stream: u32, level: i32, version: u32,
     const ARGUMENT_3: i32 = 8;
     const ARGUMENT_4: i32 = 0xf;
     const ARGUMENT_5: i32 = 8;
-    e.call(
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
         0x00b4_6390,
-        &args![stream, level, ARGUMENT_3, ARGUMENT_4, ARGUMENT_5, 0i32, version, size],
+        crate::archives::unplaced_b_g3::deflate_init2(
+            e, stream, level, ARGUMENT_3, ARGUMENT_4, ARGUMENT_5, 0i32, version, size
+        )
     )
-    .i32()
 }
 
 // Typed from 00b46880
@@ -2248,9 +2258,17 @@ pub fn update_header_checksum(e: &mut Engine, stream: u32) -> i32 {
     };
     e.mem.set_u32(state + DS_STATUS, status);
     let start = if e.mem.u32(state + DS_WRAP) == LIMIT {
-        e.call(0x00b4_a070, &args![0u32, 0u32, 0u32]).u32()
+        engine_core::typed_call!(
+            crate::archives::FAMILY,
+            0x00b4_a070,
+            crate::archives::unplaced_b_g3::crc32(e, 0u32, 0u32, 0u32)
+        )
     } else {
-        e.call(0x00b4_9e20, &args![0u32, 0u32, 0u32]).u32()
+        engine_core::typed_call!(
+            crate::archives::FAMILY,
+            0x00b4_9e20,
+            crate::archives::unplaced_b_g3::adler32(e, 0u32, 0u32, 0u32)
+        )
     };
     e.mem.set_u32(stream + STREAM_ADLER, start);
     e.mem.set_u32(state + DS_LAST_FLUSH, 0);
@@ -2259,17 +2277,21 @@ pub fn update_header_checksum(e: &mut Engine, stream: u32) -> i32 {
         0x00b4_aad0,
         crate::dispatch::runtime_objects::install_table_and_call(e, crate::word_as(state))
     );
-    e.call(0x00b4_76f0, &args![state]);
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00b4_76f0,
+        crate::archives::unplaced_b_g3::lm_init(e, state)
+    );
     0
 }
 
 // Typed from 00b4de80
 pub fn query_5(e: &mut Engine, destination: u32, size: u32, source: u32, length: u32) -> i32 {
-    e.call(
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
         0x00b4_ddb0,
-        &args![destination, size, source, length, -1i32],
+        crate::archives::unplaced_b_g3::compress2(e, destination, size, source, length, -1i32)
     )
-    .i32()
 }
 
 // Typed from 00ba86f0
@@ -2329,7 +2351,11 @@ pub fn volumetric_fog_shader_property_query_ni_allocate(e: &mut Engine) -> u32 {
 // Typed from 00bc3d80
 pub fn hair_shader_property_destruct(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const HAIR_SIZE: u32 = 0x180;
-    e.call(0x00bc_39f0, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bc_39f0,
+        crate::shader::unplaced_b_014::hair_shader_property_destroy(e, this)
+    );
     if (flags & 1) != 0 {
         engine_core::typed_call!(
             crate::crt::FAMILY,

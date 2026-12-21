@@ -16,6 +16,9 @@ use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::MAIN_THREAD;
 use engine_typed::archives::{self, lookup};
 
+#[path = "typed_archives/unplaced_b_g3.rs"]
+mod unplaced_b_g3;
+
 /// The archive list's first-node word (its critical section, `011f8170`, is on the same page).
 const LIST: u32 = 0x011f_8160;
 /// The imports' slots.

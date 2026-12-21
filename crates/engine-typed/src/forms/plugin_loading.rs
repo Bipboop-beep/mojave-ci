@@ -1072,7 +1072,6 @@ const IMAGE_SPACE_LIST_ACCESSOR: u32 = 0x0089_1170;
 const IMAGE_SPACE_MODIFIER_CONSTRUCT: u32 = 0x0052_b8f0;
 const IMAGE_SPACE_MODIFIER_LIST_ACCESSOR: u32 = 0x0046_10d0;
 const IMAGE_SPACE_MODIFIER_STEP: u32 = 0x0053_30a0;
-const INFLATE: u32 = 0x00b4_4000;
 const INFLATE_INIT: u32 = 0x00b4_3fe0;
 const INFLATE_STATE_SIZE: u32 = 7084;
 const INSPECT_HAVOK_OBJECTS: u32 = 0x0062_bd00;
@@ -2075,7 +2074,11 @@ fn decompress_current_form_inner(e: &mut Engine, this: Ptr<TESFile>, block: Ptr)
     e.mem.set_u32(stream.addr() + 0x10, decompressed_size);
     let output = e.get(this, TESFile::pDecompressedFormBuffer).addr();
     e.mem.set_u32(stream.addr() + 0x0C, output);
-    let result = e.call(INFLATE, &args![stream, 0u32]).u32() as i32;
+    let result = typed_call!(
+        crate::archives::FAMILY,
+        0x00b4_4000,
+        crate::archives::unplaced_b_g3::inflate(e, stream.addr(), 0)
+    );
     if matches!(
         result,
         Z_STREAM_ERROR | Z_NEED_DICT | Z_DATA_ERROR | Z_MEM_ERROR

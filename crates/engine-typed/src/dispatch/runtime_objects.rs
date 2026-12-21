@@ -1024,13 +1024,21 @@ pub fn update_data_checksum(e: &mut Engine, stream: u32, buffer: u32, size: u32)
     if wrap == 1 {
         let adler = e.mem.u32(stream + STREAM_ADLER);
         let input = e.mem.u32(stream + STREAM_INPUT);
-        let adler = e.call(0x00b4_9e20, &args![adler, input, length]).u32();
+        let adler = engine_core::typed_call!(
+            crate::archives::FAMILY,
+            0x00b4_9e20,
+            crate::archives::unplaced_b_g3::adler32(e, adler, input, length)
+        );
         e.mem.set_u32(stream + STREAM_ADLER, adler);
     } else {
         if (e.mem.u32(e.mem.u32(stream + STREAM_STATE) + DS_WRAP)) == LIMIT {
             let crc = e.mem.u32(stream + STREAM_ADLER);
             let input = e.mem.u32(stream + STREAM_INPUT);
-            let crc = e.call(0x00b4_a070, &args![crc, input, length]).u32();
+            let crc = engine_core::typed_call!(
+                crate::archives::FAMILY,
+                0x00b4_a070,
+                crate::archives::unplaced_b_g3::crc32(e, crc, input, length)
+            );
             e.mem.set_u32(stream + STREAM_ADLER, crc);
         }
     }
@@ -3647,7 +3655,12 @@ pub fn install_table_and_call(e: &mut Engine, state: u32) {
     const TS_BIT_COUNT: u32 = 0x16b4;
     const TS_LAST_END_LENGTH: u32 = 0x16ac;
     const VALUE: u32 = 8;
-    e.inline_helper().call(0x00b4_ab70, &[]);
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00b4_ab70,
+        crate::archives::unplaced_b_g3::tr_static_init(e);
+        inline
+    );
     for (descriptor, tree, statics) in [
         (
             TS_LITERAL_DESCRIPTOR,
@@ -3671,7 +3684,12 @@ pub fn install_table_and_call(e: &mut Engine, state: u32) {
     e.mem.set_u16(state + TS_BIT_BUFFER, 0);
     e.mem.set_u32(state + TS_BIT_COUNT, 0);
     e.mem.set_u32(state + TS_LAST_END_LENGTH, VALUE);
-    e.inline_helper().call(0x00b4_ab80, &args![state]);
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00b4_ab80,
+        crate::archives::unplaced_b_g3::init_block(e, state);
+        inline
+    );
 }
 
 // Typed from 00b4ac50
@@ -3694,7 +3712,12 @@ pub fn update_in_order(e: &mut Engine, state: u32) {
     const VALUE: u32 = 7;
     component_send_bits(e, state, ARGUMENT, ARGUMENT_2);
     component_send_bits(e, state, 0, ARGUMENT_3);
-    e.inline_helper().call(0x00b4_daf0, &args![state]);
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00b4_daf0,
+        crate::archives::unplaced_b_g3::bi_flush(e, state);
+        inline
+    );
     let room = e
         .mem
         .i32(state + TS_LAST_END_LENGTH)
@@ -3703,7 +3726,12 @@ pub fn update_in_order(e: &mut Engine, state: u32) {
     if room < LIMIT {
         component_send_bits(e, state, ARGUMENT, ARGUMENT_2);
         component_send_bits(e, state, 0, ARGUMENT_3);
-        e.inline_helper().call(0x00b4_daf0, &args![state]);
+        engine_core::typed_call!(
+            crate::archives::FAMILY,
+            0x00b4_daf0,
+            crate::archives::unplaced_b_g3::bi_flush(e, state);
+            inline
+        );
     }
     e.mem.set_u32(state + TS_LAST_END_LENGTH, VALUE);
 }

@@ -2561,7 +2561,7 @@ fn compress_save_buffer() {
             e.mem.set_u32(DEFLATE_STATUS, case.word(3));
             vec![]
         })
-        .goes_by_address(&[0x00b4_7370])
+        .goes_by_address(&[0x00b4_6b70, 0x00b4_7370])
         .run()
         .assert_same();
 }

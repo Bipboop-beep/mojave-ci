@@ -1812,7 +1812,7 @@ pub fn fn_00b469e0(e: &mut Engine, stream: u32, level: i32, strategy: i32) -> i3
     }
     let old = e.mem.u32(level_row(e.mem.u32(state + DS_LEVEL)) + 8);
     if old != e.mem.u32(level_row(level as u32) + 8) && e.mem.u32(stream + STREAM_TOTAL_IN) != 0 {
-        answer = fn_00b46b70(e, stream, 1);
+        answer = e.call(0x00b4_6b70, &args![stream, 1i32]).i32();
     }
     if e.mem.u32(state + DS_LEVEL) != level as u32 {
         e.mem.set_u32(state + DS_LEVEL, level as u32);
@@ -2427,7 +2427,7 @@ pub fn fn_00b477e0(e: &mut Engine, state: u32, flush: u32) -> u32 {
     }
     loop {
         if e.mem.u32(state + DS_LOOKAHEAD) <= 1 {
-            fn_00b47a20(e, state);
+            e.call(0x00b4_7a20, &args![state]);
             if e.mem.u32(state + DS_LOOKAHEAD) == 0 && flush == 0 {
                 return 0;
             }
@@ -2592,10 +2592,10 @@ pub fn fn_00b47c50(e: &mut Engine, stream: u32, buffer: u32, size: u32) -> u32 {
 fn search_match(e: &mut Engine, state: u32, hash_head: u32) {
     let strategy = e.mem.u32(state + DS_STRATEGY) as i32;
     if strategy < 2 {
-        let length = fn_00b482b0(e, state, hash_head);
+        let length = e.call(0x00b4_82b0, &args![state, hash_head]).u32();
         e.mem.set_u32(state + DS_MATCH_LENGTH, length);
     } else if strategy == 3 && e.mem.u32(state + DS_STRING_START).wrapping_sub(hash_head) == 1 {
-        let length = fn_00b485c0(e, state, hash_head);
+        let length = e.call(0x00b4_85c0, &args![state, hash_head]).u32();
         e.mem.set_u32(state + DS_MATCH_LENGTH, length);
     }
 }
@@ -2613,7 +2613,7 @@ pub fn fn_00b47d20(e: &mut Engine, state: u32, flush: u32) -> u32 {
     let mut hash_head = 0u32;
     loop {
         if e.mem.u32(state + DS_LOOKAHEAD) < MIN_LOOKAHEAD {
-            fn_00b47a20(e, state);
+            e.call(0x00b4_7a20, &args![state]);
             if e.mem.u32(state + DS_LOOKAHEAD) < MIN_LOOKAHEAD && flush == 0 {
                 return 0;
             }
@@ -2854,7 +2854,7 @@ pub fn fn_00b487b0(e: &mut Engine, state: u32, flush: u32) -> u32 {
     let mut hash_head = 0u32;
     loop {
         if e.mem.u32(state + DS_LOOKAHEAD) < MIN_LOOKAHEAD {
-            fn_00b47a20(e, state);
+            e.call(0x00b4_7a20, &args![state]);
             if e.mem.u32(state + DS_LOOKAHEAD) < MIN_LOOKAHEAD && flush == 0 {
                 return 0;
             }

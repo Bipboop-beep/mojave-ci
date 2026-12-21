@@ -1440,7 +1440,7 @@ fn inflate_args(e: &mut Engine, c: &Case) -> Vec<u32> {
 #[test]
 fn member_inflate() {
     Diff::new(entry!(0x00af_c0e0, member::read_compressed(Ptr, Ptr, u32) -> u32))
-        .family(&archives::ARCHIVES)
+        .family_with_doubles(&archives::ARCHIVES)
         .goes_by_address(CRT_BY_ADDRESS)
         .goes_by_address(MEMBER_CALLS)
         .inputs(&[
@@ -1454,7 +1454,7 @@ fn member_inflate() {
         .assert_same();
 
     Diff::new(entry!(0x00af_c660, member::inflate_callback(Ptr, Ptr, u32) -> u32))
-        .family(&archives::ARCHIVES)
+        .family_with_doubles(&archives::ARCHIVES)
         .goes_by_address(CRT_BY_ADDRESS)
         .goes_by_address(MEMBER_CALLS)
         .inputs(&[

@@ -1180,8 +1180,6 @@ const SECOND_PIXEL_ENTRIES: [[u32; 10]; 3] = [
     ],
 ];
 
-const PICK_PASS: u32 = 0x00c0_bd40;
-
 const MASKS: u32 = 0x0120_0868;
 
 const FLAGS: u32 = 0x0120_0848;
@@ -1493,7 +1491,11 @@ pub fn release_passes(e: &mut Engine, this: Ptr) {
 
 // Typed from 00bbb820
 pub fn choose_pass(e: &mut Engine, this: Ptr, first: u32, second: u32) -> Ret {
-    let pass = e.call(PICK_PASS, &args![this, first, second]).u32();
+    let pass = typed_call!(
+        FAMILY,
+        0x00c0_bd40,
+        super::unplaced_b_015::lighting30_pick_pass(e, this, first, second)
+    );
     e.set_global(RENDER_STATE, pass);
     let states = e.mem.u32(pass + 0x30);
     typed_call!(
