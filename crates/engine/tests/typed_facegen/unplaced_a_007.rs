@@ -26,6 +26,8 @@ const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 /// returns `MAX_SIZE` without calling `0064e2d0`, and `0064dee0` (`destroy`) skips the empty
 /// 16-byte destructor chain (`0064e3f0` -> `0065e750`, `0064e600` -> `0065e9a0`).
 const IN_PLACE_CALLEES: &[u32] = &[
+    0x0068_15c0, // identity on the string allocator
+    0x0044_a880, // setting string length and terminator
     0x0064_e2d0,
     0x0064_e3f0,
     0x0065_e750,

@@ -396,6 +396,18 @@ fn model_map_lookup_holders_and_kill_by_name() {
     .assert_same();
 }
 
+/// Both embedded vectors need their own iterator proxy, including the empty one.
+fn morph_vectors(e: &mut Engine) -> u32 {
+    let pair = e.mem.alloc(0x34);
+    e.mem.zero(pair, 0x34);
+    for vector in [pair + 4, pair + 0x1c] {
+        let proxy = e.mem.alloc(4);
+        e.mem.set_u32(proxy, vector);
+        e.mem.set_u32(vector, proxy);
+    }
+    pair
+}
+
 /// Allocates a real `BSFaceGenModel` with optional EGM (`+8 -> +8`) and EGT (`+0xc -> +8`) morph
 /// data so native `egm_size`, `egt_size`, `unload_egm_data`, and `unload_egt_data` run directly.
 fn make_facegen_model(e: &mut Engine, egm_morphs: u32, egt_records: u32, in_use: bool) -> u32 {
@@ -404,25 +416,25 @@ fn make_facegen_model(e: &mut Engine, egm_morphs: u32, egt_records: u32, in_use:
     let mesh = alloc_sentinel(e, 0x28);
     e.mem.set_u32(mesh + 0x20, u32::from(in_use));
     if egm_morphs > 0 {
-        let egm = e.mem.alloc(0x34);
-        e.mem.write(egm, &[0u8; 0x34]);
+        let egm = morph_vectors(e);
         let buf = e.mem.alloc(egm_morphs * 0x1c);
         e.mem.write(buf, &vec![0u8; (egm_morphs * 0x1c) as usize]);
         // First vector at egm + 4: begin at +0xc, end at +0x10.
         e.mem.set_u32(egm + 4 + 0xc, buf);
         e.mem.set_u32(egm + 4 + 0x10, buf + egm_morphs * 0x1c);
+        e.mem.set_u32(egm + 4 + 0x14, buf + egm_morphs * 0x1c);
         e.mem.set_u32(mesh + 8, egm);
     } else {
         e.mem.set_u32(mesh + 8, 0);
     }
     let tex = alloc_sentinel(e, 0x10);
     if egt_records > 0 {
-        let egt = e.mem.alloc(0x34);
-        e.mem.write(egt, &[0u8; 0x34]);
+        let egt = morph_vectors(e);
         let buf = e.mem.alloc(egt_records * 0x58);
         e.mem.write(buf, &vec![0u8; (egt_records * 0x58) as usize]);
         e.mem.set_u32(egt + 4 + 0xc, buf);
         e.mem.set_u32(egt + 4 + 0x10, buf + egt_records * 0x58);
+        e.mem.set_u32(egt + 4 + 0x14, buf + egt_records * 0x58);
         e.mem.set_u32(tex + 8, egt);
     } else {
         e.mem.set_u32(tex + 8, 0);
@@ -469,11 +481,6 @@ fn setup_map_walk(e: &mut Engine, rows: &[(u32, u32, u32)]) -> Vec<u32> {
     for addr in [0x0045_38e0, 0x0045_cec0, 0x0040_1030, 0x00ec_5fce] {
         e.register(addr, |_, _| Ret::default());
     }
-    e.register(0x0044_a170, |e, a| {
-        e.mem.set_u32(a[1], a[0]);
-        e.mem.set_u32(a[1] + 4, e.mem.u32(a[0] + 0xc));
-        a[1].into_ret()
-    });
     e.register(0x0063_3c90, |e, a| {
         e.mem.set_u32(a[0], a[1]);
         a[0].into_ret()
@@ -1871,20 +1878,9 @@ fn model_extra_data_egm_and_file_size_helpers() {
         for addr in [0x00ec_5fce, 0x0040_1030] {
             e.register(addr, |_, _| Ret::default());
         }
-        e.register(0x0044_a170, |e, a| {
-            e.mem.set_u32(a[1], a[0]);
-            e.mem.set_u32(a[1] + 4, e.mem.u32(a[0] + 0xc));
-            a[1].into_ret()
-        });
         let this = alloc_sentinel(e, 0x10);
         let data = alloc_sentinel(e, 0x28);
-        let egm = if mode <= 1 {
-            0
-        } else {
-            let p = e.mem.alloc(0x34);
-            e.mem.write(p, &[0u8; 0x34]);
-            p
-        };
+        let egm = if mode <= 1 { 0 } else { morph_vectors(e) };
         e.mem.set_u32(data + 8, egm);
         e.mem.set_u32(data + 0x20, u32::from(mode == 2));
         e.mem.set_u32(this + 8, if mode == 0 { 0 } else { data });
@@ -2022,20 +2018,9 @@ fn egt_data_sdm_tag_and_std_vector_helpers() {
             for addr in [0x00ec_5fce, 0x0040_1030] {
                 e.register(addr, |_, _| Ret::default());
             }
-            e.register(0x0044_a170, |e, a| {
-                e.mem.set_u32(a[1], a[0]);
-                e.mem.set_u32(a[1] + 4, e.mem.u32(a[0] + 0xc));
-                a[1].into_ret()
-            });
             let this = alloc_sentinel(e, 0x10);
             let tex = alloc_sentinel(e, 0xc);
-            let egt = if mode == 2 {
-                let p = e.mem.alloc(0x34);
-                e.mem.write(p, &[0u8; 0x34]);
-                p
-            } else {
-                0
-            };
+            let egt = if mode == 2 { morph_vectors(e) } else { 0 };
             e.mem.set_u32(tex + 8, egt);
             e.mem.set_u32(this + 0xc, if mode == 0 { 0 } else { tex });
             vec![this]
@@ -2055,20 +2040,9 @@ fn egt_data_sdm_tag_and_std_vector_helpers() {
             for addr in [0x00ec_5fce, 0x0040_37d0, 0x0040_1030] {
                 e.register(addr, |_, _| Ret::default());
             }
-            e.register(0x0044_a170, |e, a| {
-                e.mem.set_u32(a[1], a[0]);
-                e.mem.set_u32(a[1] + 4, e.mem.u32(a[0] + 0xc));
-                a[1].into_ret()
-            });
             let this = alloc_sentinel(e, 0x10);
             let tex = alloc_sentinel(e, 0xc);
-            let egt = if mode == 2 {
-                let p = e.mem.alloc(0x34);
-                e.mem.write(p, &[0u8; 0x34]);
-                p
-            } else {
-                0
-            };
+            let egt = if mode == 2 { morph_vectors(e) } else { 0 };
             e.mem.set_u32(tex + 8, egt);
             e.mem.set_u32(this + 0xc, if mode == 0 { 0 } else { tex });
             vec![this]
