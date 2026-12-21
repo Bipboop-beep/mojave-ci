@@ -2756,7 +2756,7 @@ fn abstract_heap_coalesce_block() {
         unplaced_b_g2::abstract_heap_coalesce_block(Ptr, Ptr)
     ))
     .family(&DISPATCH)
-    .inputs(&[Input::Flag])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(move |e, c| {
         let heap = alloc_sentinel(e, 0x44);
         e.mem.set_u32(heap + 0x34, 5);
@@ -2789,6 +2789,27 @@ fn abstract_heap_coalesce_block() {
         e.mem.set_u32(b4, b3);
         e.mem.set_u32(b4 + 4, 0x0000_0010);
         e.mem.set_u32(heap + 0x3c, b4);
+        match c.word(0) {
+            2 => {
+                // Both preceding blocks are free. Stop on the used successor.
+                e.mem.set_u32(b0 + 4, 0x4000_0010);
+                e.mem.set_u32(b3 + 4, 0x10);
+            }
+            3 => {
+                // Merge two successors, then release the whole free tail.
+                e.mem.set_u32(b1 + 4, 0x10);
+                e.mem.set_u32(b4 + 4, 0x4000_0010);
+                e.mem.set_u32(heap + 0x30, b0);
+                e.mem.set_u32(heap + 0x24, 5 * 0x18);
+                e.mem.set_u32(heap + 0x38, b0);
+            }
+            4 => {
+                // A free block between occupied neighbors needs no merge.
+                e.mem.set_u32(b1 + 4, 0x10);
+                e.mem.set_u32(b3 + 4, 0x10);
+            }
+            _ => {}
+        }
         vec![heap, b2]
     })
     .run()
