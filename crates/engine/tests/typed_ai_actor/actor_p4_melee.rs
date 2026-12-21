@@ -951,6 +951,7 @@ fn actor_p4_melee_swing() {
         .goes_by_address(&[0x00a6_d2d0])
         .goes_by_address(&[0x00ad_8830])
         .control_words(ROUNDING_BY_THREAD)
+        .goes_by_address(&[0x004b_4ea0])
         .run()
         .assert_same();
 }

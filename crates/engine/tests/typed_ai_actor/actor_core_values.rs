@@ -834,6 +834,7 @@ fn actor_core_value_getters_and_setters() {
             vec![w.actor, case.word(1), case.word(2)]
         })
         .goes_by_address(&[0x004f_5d90, 0x0066_e920])
+        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0088_06d0, values::slot_394_int(Ptr<_>, u32, i32)))
@@ -931,6 +932,7 @@ fn actor_core_value_changes_by_float() {
     .goes_by_address(&[0x0066_e920])
     .on_world(&inputs, float_change)
     .goes_by_address(&[0x004f_5d90])
+    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -970,6 +972,7 @@ fn actor_core_value_changes_by_integer() {
     .ignore_calls(MODIFIER_WALK_IN_PLACE)
     .on_world_crt(&inputs, float_change)
     .goes_by_address(&[0x0040_4040, 0x004f_5d90, 0x0066_e920])
+    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
     Diff::new(entry!(

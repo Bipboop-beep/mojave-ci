@@ -1222,6 +1222,7 @@ fn setup_world_frame() {
         .setup(world_world)
         .goes_by_address(&[0x0054_68f0])
         .goes_by_address(&[0x00a7_4480])
+        .goes_by_address(&[0x005f_9ad0, 0x005f_9af0])
         .run()
         .assert_same();
 }
@@ -1275,6 +1276,7 @@ fn setup_world_parts() {
         .setup(first_only)
         .goes_by_address(&[0x0054_68f0])
         .goes_by_address(&[0x00a7_4480])
+        .goes_by_address(&[0x005f_9ad0, 0x005f_9af0])
         .run()
         .assert_same();
 }
@@ -1500,6 +1502,7 @@ fn setup_world_pass() {
     })
     .goes_by_address(&[0x00a7_4480])
     .goes_by_address(&[0x00c4_9850])
+    .goes_by_address(&[0x004e_d8c0])
     .run()
     .assert_same();
 }

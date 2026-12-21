@@ -677,6 +677,7 @@ fn actor_p2_hit_hit_effects_and_the_g120_seam_match_the_translation() {
     .goes_by_address(&[0x004a_3970, 0x004a_3f70])
     .goes_by_address(&[0x0064_7ae0])
     .goes_by_address(&[0x00a6_d2d0])
+    .goes_by_address(&[0x004e_0330, 0x004b_61d0])
     .run()
     .assert_same();
 }

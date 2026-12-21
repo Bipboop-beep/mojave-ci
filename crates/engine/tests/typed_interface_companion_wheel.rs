@@ -938,6 +938,7 @@ fn toggle_near_far() {
         )
     ))
     .in_wheel(&[Arg::Menu], &[0, 1, 2, 3])
+    .goes_by_address(&[0x0061_f440])
     .run()
     .assert_same();
 }
@@ -950,6 +951,7 @@ fn toggle_aggressive_passive_sets_the_variable() {
         )
     ))
     .in_wheel(&[Arg::Menu], &[0, 1, 2, 3])
+    .goes_by_address(&[0x0061_f440])
     .run()
     .assert_same();
 }
@@ -962,6 +964,7 @@ fn toggle_ranged_melee_needs_a_companion() {
         )
     ))
     .in_wheel(&[Arg::Menu], &[0, 1, 2, 3])
+    .goes_by_address(&[0x0061_f440])
     .run()
     .assert_same();
 }
@@ -974,6 +977,7 @@ fn toggle_stay_follow() {
         )
     ))
     .in_wheel(&[Arg::Menu], &[0, 1, 2, 3])
+    .goes_by_address(&[0x0061_f440])
     .run()
     .assert_same();
 }
@@ -986,6 +990,7 @@ fn trade_closes_and_runs_its_command() {
     .goes_by_address(&[0x00a1_d910])
     .in_wheel(&[Arg::Menu], &[0, 1, 2, 3])
     .goes_by_address(&[0x00ad_8da0])
+    .goes_by_address(&[0x0061_f440])
     .run()
     .assert_same();
 }
@@ -1028,6 +1033,7 @@ fn talk_to_runs_its_paths() {
     .goes_by_address(&[0x0049_3bb0, 0x0049_97b0, 0x0056_6950, 0x008a_ce90])
     .goes_by_address(&[0x0060_8d80, 0x0061_a2d0, 0x0061_b320])
     .goes_by_address(&[0x0057_b7c0])
+    .goes_by_address(&[0x0061_9df0])
     .run()
     .assert_same();
 }
@@ -1042,6 +1048,7 @@ fn reactivity_bark_speaks_and_shows_the_subtitle() {
     ))
     .in_wheel(&[Arg::Menu, Arg::Word], &[0, 1, 2, 3, 4, 5])
     .goes_by_address(&[0x0046_ffb0, 0x0067_33e0])
+    .goes_by_address(&[0x0061_f440])
     .run()
     .assert_same();
 }

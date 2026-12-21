@@ -167,6 +167,7 @@ fn scripts_quest_thunks() {
             e.register(0x0060_1370, |_, a| ret(a[0].wrapping_add(a[1])));
             vec![case.word(0), case.word(1)]
         })
+        .goes_by_address(&[0x0060_1370])
         .run()
         .assert_same();
     Diff::new(entry!(0x0060_c450, quest::fn_0060c450(Ptr<_>, u32) -> u16))

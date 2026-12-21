@@ -2566,6 +2566,7 @@ fn encounter_zone_load() {
         let (this, file) = ez_load_world(e, case.word(0), chunks, case.word(1) != 0);
         vec![this, file]
     })
+    .goes_by_address(&[0x0050_3210])
     .run()
     .assert_same();
 }

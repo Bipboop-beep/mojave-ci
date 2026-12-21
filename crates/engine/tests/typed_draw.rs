@@ -1537,6 +1537,7 @@ fn remake_chip() {
         let stream = if real { 0 } else { c.word(2) };
         vec![0x0bad_0001, data, stream]
     })
+    .goes_by_address(&[0x0053_7d60])
     .run()
     .assert_same();
 }

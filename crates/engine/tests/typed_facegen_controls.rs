@@ -349,6 +349,7 @@ fn facegen_controls_read_from_file() {
     })
     .goes_by_address(&[0x0060_b410])
     .control_words(ROUNDING_BY_THREAD)
+    .goes_by_address(&[0x004b_0460])
     .run()
     .assert_same();
 }
@@ -406,6 +407,7 @@ fn facegen_controls_set_control() {
         let table = table(e, 20, 0);
         vec![set, group, first, second, case.word(1), table]
     })
+    .goes_by_address(&[0x004b_0460])
     .run()
     .assert_same();
 }
@@ -447,6 +449,7 @@ fn facegen_controls_set_column() {
         e.mem.set_u32(values + 4, b);
         vec![set, group, second, values, table]
     })
+    .goes_by_address(&[0x004b_0460])
     .run()
     .assert_same();
 }
@@ -482,6 +485,7 @@ fn facegen_controls_table_value() {
     })
     .goes_by_address(&[0x0060_b410])
     .control_words(ROUNDING_BY_THREAD)
+    .goes_by_address(&[0x004b_0460])
     .run()
     .assert_same();
 }
@@ -510,6 +514,7 @@ fn facegen_controls_set_table_value() {
     })
     .goes_by_address(&[0x0060_b410])
     .control_words(ROUNDING_BY_THREAD)
+    .goes_by_address(&[0x004b_0460])
     .run()
     .assert_same();
 }
@@ -562,6 +567,7 @@ fn facegen_controls_set_race_value() {
         let table = table(e, 40, 0);
         vec![set, group, other, case.word(1), table]
     })
+    .goes_by_address(&[0x004b_0460])
     .run()
     .assert_same();
 }
@@ -582,6 +588,7 @@ fn facegen_controls_randomize() {
             vec![set, group, table]
         })
         .goes_by_address(&[0x0060_b410])
+        .goes_by_address(&[0x004b_0460])
         .run()
         .assert_same();
 }
@@ -653,6 +660,7 @@ fn facegen_controls_reflect() {
             vec![set, group, table]
         })
         .goes_by_address(&[0x0060_b410])
+        .goes_by_address(&[0x004b_0460])
         .run()
         .assert_same();
 }
@@ -686,6 +694,7 @@ fn facegen_controls_tween() {
         vec![set, first, second, weight, a, b, out]
     })
     .goes_by_address(&[0x0060_b410])
+    .goes_by_address(&[0x004b_0460])
     .run()
     .assert_same();
 }
@@ -828,6 +837,7 @@ fn facegen_controls_resize() {
             let (count, room) = VECTORS[case.word(0) as usize];
             vec![control_vector(e, count, room, 1), case.word(1)]
         })
+        .goes_by_address(&[0x004b_0460])
         .run()
         .assert_same();
 }
@@ -850,6 +860,7 @@ fn facegen_controls_default_construct() {
         }
         vec![at]
     })
+    .goes_by_address(&[0x004b_0460])
     .run()
     .assert_same();
 }
@@ -905,6 +916,7 @@ fn facegen_controls_erase() {
             element(e, vector, last),
         ]
     })
+    .goes_by_address(&[0x004b_0460, 0x00ec_7ce3])
     .run()
     .assert_same();
 }
@@ -931,6 +943,7 @@ fn facegen_controls_insert_n() {
         let proxy = e.mem.u32(vector);
         vec![vector, proxy, at, case.word(2), value]
     })
+    .goes_by_address(&[0x004b_0460, 0x00ec_7ce3])
     .run()
     .assert_same();
 }
@@ -1003,6 +1016,7 @@ fn facegen_controls_fill_assign() {
             };
             vec![element(e, vector, first), element(e, vector, last), value]
         })
+        .goes_by_address(&[0x004b_0460])
         .run()
         .assert_same();
 }
@@ -1030,6 +1044,7 @@ fn facegen_controls_copy_assign() {
             tag,
         ]
     })
+    .goes_by_address(&[0x004b_0460, 0x00ec_7ce3])
     .run()
     .assert_same();
 }
@@ -1085,6 +1100,7 @@ fn facegen_controls_move_backward() {
             0x5151_5151,
         ]
     })
+    .goes_by_address(&[0x004b_0460, 0x00ec_7ce3])
     .run()
     .assert_same();
 }
@@ -1136,6 +1152,7 @@ fn facegen_controls_copy_backward() {
             0,
         ]
     })
+    .goes_by_address(&[0x004b_0460, 0x00ec_7ce3])
     .run()
     .assert_same();
 }

@@ -799,6 +799,7 @@ fn actor_p5_reactions_lighting_property() {
         vec![w.actor, [0, w.node][case.word(1) as usize]]
     })
     .goes_by_address(&[0x004b_2960])
+    .goes_by_address(&[0x004b_5710])
     .run()
     .assert_same();
 }

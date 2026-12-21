@@ -299,6 +299,7 @@ fn init_havok_system_builds_the_singletons() {
         .goes_by_address(&[0x00cb_1410])
         .goes_by_address(&[0x00c6_8230])
         .goes_by_address(&[0x00c6_61d0])
+        .goes_by_address(&[0x00ec_7750])
         .run()
         .assert_same();
 }

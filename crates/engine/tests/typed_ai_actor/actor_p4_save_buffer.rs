@@ -549,6 +549,7 @@ fn actor_p4_save_buffer_save_and_load() {
     .on_world(&[2, 3, 4, 6, 8, 13, 17, 27], |_, w| vec![w.actor, w.buffer])
     .goes_by_address(&[0x004c_8c10])
     .goes_by_address(&[0x0066_e920])
+    .goes_by_address(&[0x0047_0440])
     .run()
     .assert_same();
 }
@@ -565,6 +566,7 @@ fn actor_p4_save_buffer_finish_load_steps() {
         vec![w.actor, w.buffer]
     })
     .goes_by_address(&[0x00ca_0cd0])
+    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
     Diff::new(entry!(

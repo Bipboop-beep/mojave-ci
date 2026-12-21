@@ -365,6 +365,7 @@ fn actor_p3_packages() {
     .goes_by_address(&[0x00ca_20e0])
     .goes_by_address(&[0x00ca_2ad0])
     .goes_by_address(&[0x00ad_8930, 0x00ad_8da0, 0x00ad_8d10, 0x00ad_88f0])
+    .goes_by_address(&[0x0057_4900])
     .run()
     .assert_same();
     Diff::new(entry!(

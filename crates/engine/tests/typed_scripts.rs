@@ -4516,6 +4516,7 @@ fn scripts_quest_target_loads_a_qsta_chunk() {
         vec![target, file]
     })
     .goes_by_address(&[0x0047_2890])
+    .goes_by_address(&[0x0050_3210])
     .run()
     .assert_same();
 }
@@ -5149,6 +5150,7 @@ fn scripts_condition_item_loads_a_ctda_chunk() {
         vec![item, file]
     })
     .goes_by_address(&[0x0047_2890])
+    .goes_by_address(&[0x0060_0ab0])
     .run()
     .assert_same();
 }
@@ -5898,6 +5900,7 @@ fn scripts_quest_load_reads_each_chunk_kind() {
     })
     .goes_by_address(&[0x0047_2890])
     .goes_by_address(&[0x0048_cd90])
+    .goes_by_address(&[0x0050_3210])
     .run()
     .assert_same();
 }
@@ -6899,6 +6902,7 @@ fn scripts_race_destructor_tears_down_in_order() {
             }
             vec![race]
         })
+        .goes_by_address(&[0x0060_13a0])
         .run()
         .assert_same();
 }
@@ -6940,6 +6944,7 @@ fn scripts_race_deleting_destructor_frees_on_flag_one() {
         }
         vec![race, case.word(0)]
     })
+    .goes_by_address(&[0x0060_13a0])
     .run()
     .assert_same();
 }

@@ -8894,6 +8894,7 @@ fn execute_reset_dialogue_flags() {
         .setup(|e, _| {
             prepare_reset_dialogue_flags_resets_every_element_of_every_item_of_every_topic(e)
         })
+        .goes_by_address(&[0x0061_f280])
         .run()
         .assert_same();
 }
@@ -9353,7 +9354,8 @@ fn execute_place_at_reference() {
 13=>prepare_place_at_me_offsets_the_centre_along_the_nodes_rotation_variant_4(e),
 _=>unreachable!(),
 })
-       .run().assert_same();
+       .goes_by_address(&[0x004b_55c0])
+.run().assert_same();
 }
 
 fn no_reset_handler(_: &mut Engine, a: &[u32]) -> Option<u32> {

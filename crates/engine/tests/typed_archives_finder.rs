@@ -647,6 +647,7 @@ fn build_file_list() {
             vec![pattern, second, 0x21 + case.word(4), list]
         })
         .goes_by_address(CRT_BY_ADDRESS)
+        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }
@@ -665,6 +666,7 @@ fn build_new_file_list() {
             vec![pattern, second]
         })
         .goes_by_address(CRT_BY_ADDRESS)
+        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }

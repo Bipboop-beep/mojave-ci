@@ -142,6 +142,7 @@ fn actor_p3_kill_and_resurrect() {
     .goes_by_address(&[0x00ca_20e0])
     .goes_by_address(&[0x00ca_2ad0])
     .goes_by_address(&[0x00ad_8930, 0x00ad_8d10, 0x00ad_88f0, 0x00ad_8830])
+    .goes_by_address(&[0x0057_4900])
     .run()
     .assert_same();
     Diff::new(entry!(0x0089_f580, actor_p3::fn_0089f580(Ptr<Actor>)))
@@ -319,6 +320,7 @@ fn actor_p3_life_state() {
     )
     .goes_by_address(&[0x0061_b320])
     .goes_by_address(&[0x00ad_8ce0, 0x00ad_8830, 0x00ad_89b0, 0x00ad_8b30])
+    .goes_by_address(&[0x0057_4900])
     .run()
     .assert_same();
     Diff::new(entry!(

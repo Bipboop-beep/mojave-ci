@@ -667,6 +667,7 @@ fn mobile_object_dialogue_conversation_starts() {
         vec![b.this, source]
     })
     .goes_by_address(&[0x00ad_8ce0])
+    .goes_by_address(&[0x0057_4900])
     .run()
     .assert_same();
 }
@@ -1067,6 +1068,7 @@ fn mobile_object_dialogue_callback_finish_and_counts() {
             e.mem.set_u32(saved + STARTER, 0x0085_0000);
             vec![b.this]
         })
+        .goes_by_address(&[0x0061_f440])
         .run()
         .assert_same();
     Diff::new(entry!(0x0093_69a0, dialogue::list_count(Ptr<_>) -> u32))

@@ -789,6 +789,7 @@ fn actor_magic_caster_virtuals() {
             vec![w.actor]
         })
         .goes_by_address(&[0x0081_e440])
+        .goes_by_address(&[0x004d_ef90])
         .run()
         .assert_same();
     // A light holder (a new light) or none (the old light is scaled); a target or none.

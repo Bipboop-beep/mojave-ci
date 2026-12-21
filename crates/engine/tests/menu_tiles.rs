@@ -1673,6 +1673,7 @@ fn calculate_value_diff() {
     ])
     .max_cases(600)
     .setup(calculate_words)
+    .goes_by_address(&[0x004e_d8c0])
     .run()
     .assert_same();
 }
@@ -1949,6 +1950,7 @@ fn calculate_value_scenes_diff() {
             (0.0, 0.0),
         )
     })
+    .goes_by_address(&[0x004e_d8c0])
     .run()
     .assert_same();
 }

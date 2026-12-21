@@ -1099,6 +1099,7 @@ fn open_and_publish_movie() {
                 .set_cstr(name, if c.word(0) == 0 { b"intro*.bik" } else { b"" });
             vec![name]
         })
+        .goes_by_address(&[0x00ec_bf20])
         .run()
         .assert_same();
     Diff::new(entry!(0x00ec_2200, movie::open_file(Ptr, u32, u32, u32, u32) -> u8))
