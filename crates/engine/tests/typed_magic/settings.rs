@@ -1333,6 +1333,7 @@ fn magic_create_effect() {
             0x99,
         ]
     })
+    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -1365,6 +1366,7 @@ fn magic_create_default_effects() {
             }
             vec![]
         })
+        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }

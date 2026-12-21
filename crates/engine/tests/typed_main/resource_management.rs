@@ -4654,6 +4654,7 @@ fn resources_fallout_audio_update_region_sounds() {
         0x00ad_8ce0,
         0x00ad_9030,
     ])
+    .goes_by_address(&[0x004d_ff00])
     .run()
     .assert_same();
 }

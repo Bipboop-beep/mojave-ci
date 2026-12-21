@@ -190,6 +190,7 @@ fn destructor_releases_cached_models_and_item_changes() {
     })
     .goes_by_address(&[0x004b_c780])
     .goes_by_address(&[0x0044_5300])
+    .goes_by_address(&[0x0040_48e0])
     .run()
     .assert_same();
 }
@@ -318,6 +319,7 @@ fn start_loads_the_setting_model_and_reads_its_time() {
         e.mem.set_u32(this + 0xa0, 0x1234);
         vec![this]
     })
+    .goes_by_address(&[0x0040_48e0])
     .run()
     .assert_same();
 }
@@ -468,6 +470,7 @@ fn summon_swaps_the_held_weapon() {
         e.register(0x0044_7080, |_, _| ret(0));
         vec![this]
     })
+    .goes_by_address(&[0x0040_48e0])
     .run()
     .assert_same();
 }
@@ -833,6 +836,7 @@ fn init_load_game_requeues_models_and_unequips_displaced_items() {
         vec![this, 0x77]
     })
     .goes_by_address(&[0x004b_ed00, 0x004b_c650])
+    .goes_by_address(&[0x0040_48e0])
     .run()
     .assert_same();
 }

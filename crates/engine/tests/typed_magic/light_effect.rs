@@ -195,6 +195,7 @@ fn start_hands_the_actors_magic_target_to_the_walk() {
             e.register(0x0080_ee50, ok);
             vec![e.mem.alloc(0x4c)]
         })
+        .goes_by_address(&[0x0059_bb30])
         .run()
         .assert_same();
 }
@@ -241,6 +242,7 @@ fn finish_detaches_and_hands_the_light_on() {
             });
             vec![e.mem.alloc(0x4c)]
         })
+        .goes_by_address(&[0x0059_bb30])
         .run()
         .assert_same();
 }
@@ -315,6 +317,7 @@ fn detach_light_removes_it_everywhere_and_counts_down() {
             );
             vec![this]
         })
+        .goes_by_address(&[0x0059_bb30])
         .run()
         .assert_same();
 }
@@ -622,6 +625,7 @@ fn attach_light_builds_places_and_attaches_the_light() {
             vec![this]
         })
         .goes_by_address(&[0x0050_dd50])
+        .goes_by_address(&[0x0059_bb30])
         .run()
         .assert_same();
 }

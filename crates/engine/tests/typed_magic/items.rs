@@ -735,6 +735,7 @@ fn magic_ingredient_item_save_data() {
             e.mem.set_u8(SAVE_SWAPS, c.word(0).to_le_bytes()[0]);
             vec![ingredient(e) + 0x30]
         })
+        .goes_by_address(&[0x0050_3210])
         .run()
         .assert_same();
 }

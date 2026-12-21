@@ -129,6 +129,7 @@ fn telekinesis_listener_constructs() {
         e.mem.set_u8(this + 0x18, 9);
         vec![this, c.word(1), c.word(2), c.word(3)]
     })
+    .goes_by_address(&[0x0061_f580])
     .run()
     .assert_same();
 }
@@ -559,6 +560,7 @@ fn contact() {
         .goes_by_address(&[0x0043_fa80])
         .goes_by_address(&[0x004b_29b0])
         .goes_by_address(&[0x00a7_4410])
+        .goes_by_address(&[0x0062_4b10])
         .run()
         .assert_same();
 }
@@ -920,6 +922,7 @@ fn start_takes_the_interface_reference() {
                 vec![this]
             })
             .goes_by_address(&[0x005d_1260])
+            .goes_by_address(&[0x0059_bb30])
             .run()
             .assert_same();
     }
@@ -1006,6 +1009,7 @@ fn create_spring_with_and_without_an_object() {
         })
         .goes_by_address(&[0x004b_5260])
         .goes_by_address(&[0x00b4_dec0])
+        .goes_by_address(&[0x0061_f580])
         .run()
         .assert_same();
 }
@@ -1127,6 +1131,7 @@ fn update_follows_the_controls_and_the_countdown() {
             );
             vec![this, c.f32(1).to_bits()]
         })
+        .goes_by_address(&[0x0059_bb30])
         .run()
         .assert_same();
 }
@@ -1151,6 +1156,7 @@ fn finish_lets_go_and_ends_the_hit_effect() {
             }
             vec![this]
         })
+        .goes_by_address(&[0x0059_bb30])
         .run()
         .assert_same();
     Diff::new(entry!(0x0082_afa0, tk::tk_let_go(Ptr)))

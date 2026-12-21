@@ -146,6 +146,7 @@ fn start_fades_by_the_clamped_value() {
             rig(e, case.f64(0), case.word(1));
             vec![make_effect(e)]
         })
+        .goes_by_address(&[0x0059_bb30])
         .run()
         .assert_same();
 }
@@ -165,6 +166,7 @@ fn finish_restores_the_alpha() {
             rig(e, case.f64(0), case.word(1));
             vec![make_effect(e)]
         })
+        .goes_by_address(&[0x0059_bb30])
         .run()
         .assert_same();
 }

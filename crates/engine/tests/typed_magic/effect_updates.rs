@@ -5420,6 +5420,7 @@ fn effects_bstempeffectsimpledecal_finalize_geometry() {
     })
     .goes_by_address(&[0x0044_1130, 0x00b5_5360, 0x00b5_7e30, 0x00b6_6ad0])
     .goes_by_address(&[0x00a5_b950])
+    .goes_by_address(&[0x0063_1540])
     .run()
     .assert_same();
 }

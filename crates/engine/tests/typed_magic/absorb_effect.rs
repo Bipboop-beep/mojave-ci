@@ -321,6 +321,7 @@ fn start_gives_the_caster_the_negated_magnitude_when_detrimental_or_zero() {
             vec![this]
         })
         .goes_by_address(&[0x005d_1260])
+        .goes_by_address(&[0x0059_bb30])
         .run()
         .assert_same();
 }
@@ -723,6 +724,7 @@ fn finish_init_load_game_passes_the_word_then_starts_the_3d() {
         let this = effect(e, 0.0);
         vec![this, case.word(0)]
     })
+    .goes_by_address(&[0x0059_bb30])
     .run()
     .assert_same();
 }

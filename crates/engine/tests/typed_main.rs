@@ -1539,6 +1539,7 @@ fn main_entry() {
         .goes_by_address(&[0x004b_7920, 0x004b_8cf0])
         .goes_by_address(&[0x0095_ee80])
         .goes_by_address(&[0x00ec_1800, 0x0045_6520, 0x00aa_47c0])
+        .goes_by_address(&[0x004b_4a30, 0x004d_eb30, 0x004d_ef20])
         .run()
         .assert_same();
     // The single-instance check ends it early.
@@ -3528,6 +3529,7 @@ fn idle_frame_update() {
             .goes_by_address(&[0x0057_ab70, 0x008c_a070, 0x008c_a300])
             .goes_by_address(&[0x0099_1500])
             .goes_by_address(&[0x00a7_4410, 0x00a7_4480])
+            .goes_by_address(&[0x004e_0110])
             .run()
             .assert_same();
     }

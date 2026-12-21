@@ -598,6 +598,7 @@ fn interrupt_cast_stops_the_node_and_releases_the_model() {
         e.register_double(0x0044_5300, ok);
         vec![this]
     })
+    .goes_by_address(&[0x004d_ef90])
     .run()
     .assert_same();
 }

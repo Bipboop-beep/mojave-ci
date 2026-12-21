@@ -63,6 +63,7 @@ fn loaded_has_flags() {
 fn form_has_flags() {
     Diff::new(entry!(0x0045_2460, cells::form_has_flags(u32, u32) -> bool))
         .pass(|d| flag_test(d, FORM_FLAGS, false))
+        .goes_by_address(&[0x0062_4700])
         .run()
         .assert_same();
 }
@@ -494,6 +495,7 @@ fn cell_water_uses_only_the_water_bit() {
             e.register(ADDRESS, |_, a| ret(a[0] + FORM_FLAGS));
             vec![object(e, FORM_FLAGS, case.word(0))]
         })
+        .goes_by_address(&[0x0062_4700])
         .run()
         .assert_same();
 }

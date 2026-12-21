@@ -344,6 +344,7 @@ fn a_body_gets_the_explosions_impulse() {
             case.f32(1).to_bits(),
         ]
     })
+    .goes_by_address(&[0x004b_4ea0])
     .run()
     .assert_same();
 }

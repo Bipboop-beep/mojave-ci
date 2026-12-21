@@ -1282,6 +1282,7 @@ fn bs_bone_hierarchy() {
             let root = bone_tree(e, c.word(0) != 0);
             vec![root, set(e, &[])]
         })
+        .goes_by_address(&[0x00ec_7750])
         .run()
         .assert_same();
     Diff::new(entry!(

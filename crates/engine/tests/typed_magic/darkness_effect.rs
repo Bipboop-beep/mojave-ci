@@ -120,6 +120,7 @@ fn start_darkens_the_actor_within_0_and_1() {
             let (_, this) = rig(e, case.f64(0));
             vec![this]
         })
+        .goes_by_address(&[0x0059_bb30])
         .run()
         .assert_same();
 }
@@ -136,6 +137,7 @@ fn finish_darkens_the_actor_again() {
             let (_, this) = rig(e, case.f64(0));
             vec![this]
         })
+        .goes_by_address(&[0x0059_bb30])
         .run()
         .assert_same();
 }

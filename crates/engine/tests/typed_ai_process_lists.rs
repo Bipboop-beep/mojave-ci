@@ -1260,6 +1260,7 @@ fn process_lists_detection_pass() {
         .goes_by_address(&[0x0047_6b70])
         .inputs(&[Input::Of(&SEEDS)])
         .setup(|e, case| vec![detection_world(e, case.word(0))])
+        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }
@@ -1338,6 +1339,7 @@ fn detection_reads_the_players_acquire_record() {
         .goes_by_address(&[0x0047_6b70])
         .inputs(&[Input::Of(&DETECTION_CASES)])
         .setup(|e, case| vec![detection_record_world(e, case.word(0))])
+        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }
@@ -3244,6 +3246,7 @@ fn process_lists_p2_notice_and_owner() {
         let reference = e.mem.u32(e.mem.u32(lists + 8));
         vec![lists, reference, case.word(1)]
     })
+    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3409,6 +3412,7 @@ fn process_lists_p2_process_slots() {
         }
         vec![lists, reference]
     })
+    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }

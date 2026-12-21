@@ -278,6 +278,7 @@ fn magic_copy_from() {
             vec![this, source]
         })
         .goes_by_address(&[0x0046_9800])
+        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }

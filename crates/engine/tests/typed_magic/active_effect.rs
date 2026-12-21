@@ -282,6 +282,7 @@ fn finalize_reevaluates_only_when_allowed() {
         answer(e, EFFECT_TARGET, 0);
         vec![this.addr()]
     })
+    .goes_by_address(&[0x0059_bb30])
     .run()
     .assert_same();
 }

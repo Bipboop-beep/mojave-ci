@@ -3336,6 +3336,7 @@ fn damage_modifiers() {
     // A modifier's value's get and set, of the pathing and forms families.
     .goes_by_address(&[0x006b_9130, 0x004f_5d90])
     .goes_by_address(&[0x0047_02f0, 0x0066_e920])
+    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -3553,6 +3554,7 @@ fn patrols_copies_and_clears() {
         ])
         .goes_by_address(&[0x0084_54f0])
         .goes_by_address(&[0x0041_e410, 0x0042_5fd0])
+        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -5138,6 +5140,7 @@ fn followers_locations_and_travels() {
     })
     .goes_by_address(&[0x0076_b610, 0x005f_65d0])
     .goes_by_address(&[0x0042_5fd0])
+    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -5162,6 +5165,7 @@ fn escort_activate_acquire_and_missed_packages() {
         .in_world_6(&ESCORT, process_actor_6)
         .goes_by_address(&[0x0040_1030, 0x004f_f7e0, 0x005d_43c0])
         .goes_by_address(&[0x004b_c5f0, 0x004d_0650])
+        .goes_by_address(&[0x0047_0470, 0x0047_02f0])
         .run()
         .assert_same();
     Diff::new(entry!(

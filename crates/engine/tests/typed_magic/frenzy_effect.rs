@@ -140,6 +140,7 @@ fn start_marks_a_turned_target() {
             e.register_double(0x0049_3bb0, move |_, _| u8::from(test).into_ret());
             vec![this]
         })
+        .goes_by_address(&[0x0059_bb30])
         .run()
         .assert_same();
 }
@@ -185,6 +186,7 @@ fn finish_calms_the_actors_around_the_target() {
             e.register_double(0x008a_6730, ok);
             vec![this]
         })
+        .goes_by_address(&[0x0059_bb30])
         .run()
         .assert_same();
 }

@@ -1045,6 +1045,7 @@ fn game_update_tes_passes() {
         .goes_by_address(&[0x00ad_73b0])
         .goes_by_address(&[0x004e_75d0])
         .goes_by_address(&[0x00ad_8f20, 0x00ad_9030, 0x00ad_8830])
+        .goes_by_address(&[0x004d_ff00])
         .run()
         .assert_same();
     Diff::new(entry!(0x0045_5680, cells::clear_animation_count()))
@@ -1070,6 +1071,7 @@ fn game_update_grid_passes() {
         .goes_by_address(&[0x00ad_73b0])
         .goes_by_address(&[0x004e_75d0])
         .goes_by_address(&[0x00ad_8f20, 0x00ad_9030, 0x00ad_8830])
+        .goes_by_address(&[0x004d_ff00])
         .run()
         .assert_same();
     Diff::new(entry!(0x004b_aab0, cells::grid_node_updates(u32)))
@@ -1147,6 +1149,7 @@ fn game_update_cell_passes() {
         .goes_by_address(&[0x00ad_73b0])
         .goes_by_address(&[0x004e_75d0])
         .goes_by_address(&[0x00ad_8f20, 0x00ad_9030, 0x00ad_8830])
+        .goes_by_address(&[0x004d_ff00])
         .run()
         .assert_same();
     Diff::new(entry!(0x0055_2840, cells::cell_node_update(u32)))
@@ -6096,6 +6099,7 @@ fn game_update_steps_border_and_combat() {
         .inputs(&[Input::Of(PW_SEEDS)])
         .setup(|e, case| vec![steps_world(e, case.word(0))])
         .goes_by_address(&[0x0057_5d70])
+        .goes_by_address(&[0x004f_8360])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -6851,6 +6855,7 @@ fn game_update_script_block_tests() {
         .assert_same();
     Diff::new(entry!(0x005c_a200, script_blocks::on_add(script_blocks::Command) -> bool))
         .pass(any_reference)
+        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x005c_a2d0, script_blocks::on_equip(script_blocks::Command) -> bool))
@@ -7005,6 +7010,7 @@ fn game_update_script_block_bodies() {
         let w = sb_world(e, case.word(0), false);
         vec![case.word(1), w[2], case.word(2), w[5], SB_RESULT]
     })
+    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -8028,6 +8034,7 @@ fn game_update_cell_update_3d() {
         cf_update_world(e, case.word(0));
         vec![CF_CELL, case.word(1), case.word(2)]
     })
+    .goes_by_address(&[0x0063_1540])
     .run()
     .assert_same();
 }
@@ -8132,6 +8139,7 @@ fn game_update_cell_frame_helpers() {
             cf_world(e, 1);
             vec![case.word(0)]
         })
+        .goes_by_address(&[0x0063_1540])
         .run()
         .assert_same();
     Diff::new(entry!(0x0057_25f0, cell_frame::reference_light(u32) -> u32))

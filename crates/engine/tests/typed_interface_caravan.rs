@@ -631,6 +631,7 @@ fn caravan_scalar_deleting_destructor() {
     .in_caravan(&[Arg::Ptr, Arg::Word], &[0, 1, 2, 3], put_caravan, 5000)
     .goes_by_address(&[0x0046_faf0, 0x00a1_c520])
     .max_cases(1)
+    .goes_by_address(&[0x006f_2270])
     .run()
     .assert_same();
 }
@@ -1186,6 +1187,7 @@ fn caravan_item_select_callback() {
     .goes_by_address(&[0x0043_81b0, 0x0047_aab0, 0x007c_b2e0, 0x0094_4460])
     .goes_by_address(&[0x00a5_d680])
     .goes_by_address(&[0x00a6_d2d0])
+    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -1353,6 +1355,7 @@ fn caravan_update_betting_ui() {
     .goes_by_address(&[0x007c_b2e0, 0x0094_4460])
     .goes_by_address(&[0x00a5_d680])
     .goes_by_address(&[0x00a6_d2d0])
+    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -1407,6 +1410,7 @@ fn caravan_destructor() {
     ))
     .in_caravan(&[Arg::Ptr], &[0, 1, 2, 3], put_caravan, 20000)
     .goes_by_address(&[0x0046_faf0, 0x00a1_c520])
+    .goes_by_address(&[0x006f_2270])
     .run()
     .assert_same();
 }
@@ -1475,6 +1479,7 @@ fn caravan_prepare_ante_menu() {
     .goes_by_address(&[0x0046_f310])
     .goes_by_address(&[0x00a5_d680])
     .goes_by_address(&[0x00a6_d2d0])
+    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
