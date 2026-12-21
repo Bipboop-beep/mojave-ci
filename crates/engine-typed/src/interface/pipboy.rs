@@ -190,7 +190,7 @@ fn active_camera(e: &mut Engine) -> Ptr {
     ))
 }
 
-struct CursorPick {
+pub(super) struct CursorPick {
     pick: Ptr,
     origin: Ptr,
     direction: Ptr,
@@ -198,7 +198,45 @@ struct CursorPick {
 }
 
 impl CursorPick {
-    fn configure(&self, e: &mut Engine, screen_mode: u8) {
+    pub(super) fn new(e: &mut Engine, interface: Ptr, pick: u32) -> Self {
+        let ray = Self {
+            pick: Ptr::new(pick),
+            origin: Ptr::new(pick - 12),
+            direction: Ptr::new(pick - 24),
+            interface,
+        };
+        typed_call!(
+            leaf::FAMILY,
+            0x0068_15c0,
+            leaf::same_word(e, ray.origin.addr())
+        );
+        typed_call!(
+            leaf::FAMILY,
+            0x0068_15c0,
+            leaf::same_word(e, ray.direction.addr())
+        );
+        typed_call!(
+            collision::FAMILY,
+            0x00e9_8f20,
+            collision::pick_results::pick_construct(e, ray.pick, 0u32, 8u32)
+        );
+        typed_call!(
+            cell_refs::FAMILY,
+            0x0045_8b30,
+            cell_refs::tes_p2::fn_00458b30(e, ray.pick, 1u8)
+        );
+
+        ray
+    }
+    pub(super) fn release(self, e: &mut Engine) {
+        typed_call!(
+            collision::FAMILY,
+            0x00e9_8fa0,
+            collision::pick_results::pick_destruct(e, self.pick)
+        );
+    }
+
+    pub(super) fn configure(&self, e: &mut Engine, screen_mode: u8) {
         typed_call!(
             ai::FAMILY,
             0x006e_cd40,
@@ -211,7 +249,7 @@ impl CursorPick {
         );
     }
 
-    fn target(&self, e: &mut Engine, object: u32) {
+    pub(super) fn target(&self, e: &mut Engine, object: u32) {
         typed_call!(
             super::FAMILY,
             0x0070_5fc0,
@@ -220,6 +258,14 @@ impl CursorPick {
     }
 
     fn first_hit(&self, e: &mut Engine, camera: Option<Ptr>) -> Ptr {
+        self.first_hit_with(e, |e| camera.unwrap_or_else(|| active_camera(e)))
+    }
+
+    pub(super) fn first_hit_with(
+        &self,
+        e: &mut Engine,
+        camera: impl FnOnce(&mut Engine) -> Ptr,
+    ) -> Ptr {
         // Button picks resolve the camera after sampling the cursor, screen picks before.
         let x = typed_call!(
             super::FAMILY,
@@ -234,7 +280,7 @@ impl CursorPick {
         )
         .f64();
         let y = typed_call!(crt::FAMILY,0x00ec_62c0,crt::math::ftol2_sse(e,y); registers y).u32();
-        let camera = camera.unwrap_or_else(|| active_camera(e));
+        let camera = camera(e);
         typed_call!(
             nimain::FAMILY,
             0x00a7_1080,
@@ -338,32 +384,7 @@ pub fn pick_screen(
         return 0;
     }
     e.with_stack(0x80, |e, frame| {
-        let ray = CursorPick {
-            pick: Ptr::new(frame.addr() + 0x34),
-            origin: Ptr::new(frame.addr() + 0x28),
-            direction: Ptr::new(frame.addr() + 0x1c),
-            interface,
-        };
-        typed_call!(
-            leaf::FAMILY,
-            0x0068_15c0,
-            leaf::same_word(e, ray.origin.addr())
-        );
-        typed_call!(
-            leaf::FAMILY,
-            0x0068_15c0,
-            leaf::same_word(e, ray.direction.addr())
-        );
-        typed_call!(
-            collision::FAMILY,
-            0x00e9_8f20,
-            collision::pick_results::pick_construct(e, ray.pick, 0u32, 8u32)
-        );
-        typed_call!(
-            cell_refs::FAMILY,
-            0x0045_8b30,
-            cell_refs::tes_p2::fn_00458b30(e, ray.pick, 1u8)
-        );
+        let ray = CursorPick::new(e, interface, frame.addr() + 0x34);
         let object = screen(e, manager);
         ray.target(e, object);
         ray.configure(e, 1);
@@ -381,11 +402,7 @@ pub fn pick_screen(
         if press != 0 || release != 0 {
             ray.pick_buttons(e, manager, press != 0, release != 0, out_button);
         }
-        typed_call!(
-            collision::FAMILY,
-            0x00e9_8fa0,
-            collision::pick_results::pick_destruct(e, ray.pick)
-        );
+        ray.release(e);
         u8::from(hit)
     })
 }

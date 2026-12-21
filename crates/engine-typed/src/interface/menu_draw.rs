@@ -169,7 +169,7 @@ fn render_scene(e: &mut Engine, menu: Ptr, scene: Ptr, culler: Ptr) {
     toggle_root(e, menu, 1);
 }
 
-fn renderer(e: &mut Engine) -> u32 {
+pub(super) fn renderer(e: &mut Engine) -> u32 {
     typed_call!(
         cell_refs::FAMILY,
         0x0043_c4b0,
@@ -177,7 +177,7 @@ fn renderer(e: &mut Engine) -> u32 {
     )
 }
 
-fn texture_pool(e: &mut Engine) -> Ptr {
+pub(super) fn texture_pool(e: &mut Engine) -> Ptr {
     Ptr::new(typed_call!(
         cell_refs::FAMILY,
         0x004a_0ea0,

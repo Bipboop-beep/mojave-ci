@@ -77,6 +77,7 @@ pub mod extend;
 pub mod grid_steps;
 pub mod hitch;
 pub mod hkmem_check;
+pub mod light_check;
 pub mod mem;
 pub mod mod_files;
 pub mod native_draw;

@@ -325,7 +325,7 @@ pub fn initialize(e: &mut Engine, menu: Ptr) {
 
 const LIGHT_NAME: u32 = 0x0107_85c4;
 
-fn root(e: &mut Engine, menu: Ptr) -> u32 {
+pub(super) fn root(e: &mut Engine, menu: Ptr) -> u32 {
     typed_call!(scene::FAMILY, 0x0055_85e0, scene::frame::held_at_8(e, menu))
 }
 

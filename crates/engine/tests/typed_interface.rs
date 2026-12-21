@@ -7650,6 +7650,10 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x007e_0c1f, "interface"),
         // JIP H03 extends the point light allocated by CreateMenuLight.
         (0x007f_c4da, "interface"),
+        // JIP H03 extends the preview scene light when installed.
+        (0x007f_d49f, "interface"),
+        // JIP SetTerminalModel can replace the cached model before loading.
+        (0x007f_ef0b, "interface"),
         (0x0076_717a, "interface"),
         (0x0076_74b0, "interface"),
         (0x007d_0b17, "interface"),
@@ -17981,13 +17985,21 @@ mod faders;
 
 #[path = "typed_interface/pipboy.rs"]
 mod pipboy;
+#[path = "typed_interface/preview_scene.rs"]
+mod preview_scene;
 
+#[path = "typed_interface/character_preview.rs"]
+mod character_preview;
 #[path = "typed_interface/menu_draw.rs"]
 mod menu_draw;
 #[path = "typed_interface/menu_lighting.rs"]
 mod menu_lighting;
+#[path = "typed_interface/mouse.rs"]
+mod mouse;
 #[path = "typed_interface/rendered.rs"]
 mod rendered;
+#[path = "typed_interface/terminal.rs"]
+mod terminal;
 #[path = "typed_interface/vats_effects.rs"]
 mod vats_effects;
 
