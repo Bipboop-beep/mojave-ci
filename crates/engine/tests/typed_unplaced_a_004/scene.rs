@@ -1011,6 +1011,7 @@ fn splatter_reset() {
         .family_with_doubles(&garbage::GARBAGE)
         .family_with_doubles(&game_update::GAME_UPDATE)
         .family_with_doubles(&sky::SKY)
+        .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             install_splatter_constants(e);
