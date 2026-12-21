@@ -5199,6 +5199,7 @@ fn character_special_book_menu_close() {
         2 => prepare_close_without_the_book_global_skips_the_fade(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x004d_ef90])
     .run()
     .assert_same();
 }
@@ -5342,6 +5343,7 @@ fn character_race_sex_menu_rotate_player() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00a5_92c0])
+    .goes_by_address(&[0x0064_2660])
     .run()
     .assert_same();
 }
@@ -5424,6 +5426,7 @@ fn character_race_sex_menu_on_hair_color_slider_change() {
         2 => prepare_hair_color_slider_change_for_another_option_sets_the_caption(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x004f_8a90])
     .run()
     .assert_same();
 }
@@ -5629,6 +5632,7 @@ fn character_create_slot_camera() {
         .setup(|e, _| prepare_the_camera_and_the_render_function(e, 0))
         .goes_by_address(&[0x00a5_b950])
         .goes_by_address(&[0x00a6_d2d0, 0x00bc_5c20, 0x00a7_01b0])
+        .goes_by_address(&[0x0050_7700])
         .run()
         .assert_same();
 }
@@ -5691,6 +5695,7 @@ fn character_special_book_menu_init_camera() {
         .max_calls(4096)
         .setup(|e, _| prepare_init_camera_sets_the_frustum(e))
         .goes_by_address(&[0x00a5_b950, 0x00a7_01b0])
+        .goes_by_address(&[0x0050_7700])
         .run()
         .assert_same();
 }

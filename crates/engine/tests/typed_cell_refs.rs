@@ -775,6 +775,7 @@ fn references_after_load() {
     .goes_by_address(AFTER_LOAD_STEPS)
     .inputs(&[Input::Of(SEEDS), Input::Flag])
     .setup(|e, case| vec![world(e, case.word(0)), case.word(1)])
+    .goes_by_address(&[0x0059_bb30])
     .run()
     .assert_same();
 }
@@ -818,6 +819,7 @@ fn references_after_load_with_the_list_in_sight() {
     .inputs(&[Input::Of(SEEDS), Input::Of(DETACHES), Input::Flag])
     .max_cases(SEEDS.len() * 4)
     .setup(|e, case| vec![walked_world(e, case.word(0), case.word(1)), case.word(2)])
+    .goes_by_address(&[0x0059_bb30])
     .run()
     .assert_same();
 }
@@ -2452,6 +2454,7 @@ fn tes_load_reference() {
     .setup(|e, case| scene_world(e, case.word(0), case.word(1)))
     .goes_by_address(&[0x0050_ebf0, 0x0084_4700])
     .goes_by_address(&[0x004d_1960])
+    .goes_by_address(&[0x0059_bb30])
     .run()
     .assert_same();
 }
@@ -6856,6 +6859,7 @@ fn xd_add_extra_copy() {
         vec![w.list, extra]
     })
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -6971,6 +6975,7 @@ fn xd_copy_list() {
             };
             vec![w.list, source]
         })
+        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }
@@ -7896,6 +7901,7 @@ fn xf_init_item() {
     })
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x0058_f210])
+    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -7917,6 +7923,7 @@ fn xf_save_list() {
         .inputs(&[Input::Of(XF_LIST_SEEDS)])
         .setup(|e, case| vec![xf_list_world(e, case.word(0))[0]])
         .goes_by_address(&[0x00a5_8550])
+        .goes_by_address(&[0x0050_3210])
         .run()
         .assert_same();
 }
@@ -9746,6 +9753,7 @@ fn xe_add_run_once_package() {
         words.push(case.word(2));
         words
     })
+    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -11242,6 +11250,7 @@ fn xp_add_decal() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xp_decal()
+    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -11275,6 +11284,7 @@ fn xp_set_reflector_flag_1() {
     .goes_by_address(&[0x0096_a2d0])
     .goes_by_address(&[0x0063_f7b0])
     .goes_by_address(&[LIST_REMOVE_ITEM])
+    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -11290,6 +11300,7 @@ fn xp_set_reflector_flag_2() {
     .goes_by_address(&[0x0096_a2d0])
     .goes_by_address(&[0x0063_f7b0])
     .goes_by_address(&[LIST_REMOVE_ITEM])
+    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -11305,6 +11316,7 @@ fn xp_set_reflected_flag_1() {
     .goes_by_address(&[0x0096_a2d0])
     .goes_by_address(&[0x0063_f7b0])
     .goes_by_address(&[LIST_REMOVE_ITEM])
+    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -11320,6 +11332,7 @@ fn xp_set_reflected_flag_2() {
     .goes_by_address(&[0x0096_a2d0])
     .goes_by_address(&[0x0063_f7b0])
     .goes_by_address(&[LIST_REMOVE_ITEM])
+    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -14494,6 +14507,7 @@ fn xs_load_game() {
     })
     .goes_by_address(&[0x0045_38a0, 0x0045_38c0])
     .goes_by_address(&[0x0085_7aa0])
+    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -14590,6 +14604,7 @@ fn xs_fix_up_loaded() {
     })
     .goes_by_address(&[0x009e_b9c0])
     .goes_by_address(&[LIST_REMOVE_ITEM])
+    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -15027,6 +15042,7 @@ fn xs_load_game_persistent_cell() {
     })
     .goes_by_address(&[0x0045_38a0, 0x0045_38c0])
     .goes_by_address(&[0x0085_7aa0])
+    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -16034,6 +16050,7 @@ fn xt_info_general_topic() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xt_topic_list()
+    .goes_by_address(&[0x0061_f440])
     .run()
     .assert_same();
 }
@@ -16058,6 +16075,7 @@ fn xt_topic_forward() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xt_topic(0x0042_e010, true)
+    .goes_by_address(&[0x0061_f440])
     .run()
     .assert_same();
 }
@@ -20311,6 +20329,7 @@ fn xr_reflector_init_item() {
     .goes_by_address(&[0x0063_f7b0])
     .goes_by_address(&[0x0047_1c20])
     .goes_by_address(&[LIST_REMOVE_ITEM])
+    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -20469,6 +20488,7 @@ fn xr_water_light_copy() {
     .goes_by_address(BATCH_NATIVES)
     .xr_lists_copy(0x0043_4a70, 0x5c, 0)
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -20559,6 +20579,7 @@ fn xr_lit_water_copy() {
     .goes_by_address(BATCH_NATIVES)
     .xr_lists_copy(0x0043_4ee0, 0x5d, 0)
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }

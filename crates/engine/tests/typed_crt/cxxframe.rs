@@ -450,6 +450,7 @@ fn call_catch_block() {
         vec![CATCH_FN, case.word(0), NODE, CONTEXT, INFO, 2, 0x100]
     })
     .goes_by_address(&[0x00ec_3fb3, 0x00ec_3fda])
+    .goes_by_address(&[0x00ec_3cd8])
     .run()
     .assert_same();
 }
@@ -525,6 +526,7 @@ fn call_catch_block_finally() {
         ]
     })
     .goes_by_address(&[0x00ec_3fb3, 0x00ec_3fda])
+    .goes_by_address(&[0x00ec_3cd8])
     .run()
     .assert_same();
 }

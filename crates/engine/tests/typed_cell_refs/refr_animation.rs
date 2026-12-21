@@ -849,6 +849,7 @@ fn set_ref_persists() {
     .max_cases(SEEDS.len() * 4)
     .setup(|e, case| vec![world(e, case.word(0)), case.word(1)])
     .goes_by_address(&[0x0045_38a0, 0x0045_38c0, 0x0085_3130])
+    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -971,6 +972,7 @@ fn build_kf_file_list() {
         .max_cases(SEEDS.len() * 3)
         .setup(|e, case| vec![world(e, case.word(0)), case.word(1)])
         .stack_bytes(0x500)
+        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }

@@ -5969,6 +5969,7 @@ fn selection_start_create_inner() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x0052_6ac0])
+    .goes_by_address(&[0x004e_d8c0])
     .run()
     .assert_same();
 }
@@ -6339,6 +6340,7 @@ fn selection_terminal_scroll_log() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_scroll_log_moves_old_lines_and_adds_new_ones(e))
+    .goes_by_address(&[0x004e_d8c0])
     .run()
     .assert_same();
 }

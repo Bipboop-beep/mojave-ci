@@ -530,6 +530,8 @@ fn unplaced_b_g5_collate_and_compare_string() {
         0x00ee_6478,
         u::crt_compare_string_a_stat(Ptr, Ptr, u32, u32, i32, Ptr, i32, u32) -> i32
     ))
+    // The translated convertcp zeroes the wide buffer through mem::memset.
+    .translation_calls_plainly(&[0x00ec_61c0])
     .family(&crt::CRT)
     .family(&engine_core::typed::leaf::LEAVES)
     .family(&dispatch::DISPATCH)

@@ -385,6 +385,7 @@ fn ua_init_loaded() {
     ])
     .setup(|e, c| ua_init_world(e, std::array::from_fn(|k| c.word(k))))
     .goes_by_address(&[0x0090_5330])
+    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }

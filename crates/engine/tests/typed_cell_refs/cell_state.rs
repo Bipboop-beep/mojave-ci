@@ -6813,6 +6813,7 @@ fn state_release_cell_statics() {
             1 => prepare_releasing_the_statics(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0062_42f0])
         .run()
         .assert_same();
 }
@@ -7788,6 +7789,7 @@ fn state_build_interior_world() {
         0x00c6_8750,
         0x00c9_0db0,
     ])
+    .goes_by_address(&[0x0061_f460, 0x0062_42a0])
     .run()
     .assert_same();
 }
@@ -7806,6 +7808,7 @@ fn state_build_exterior_world() {
             _ => unreachable!(),
         })
         .goes_by_address(&[0x00c6_81c0, 0x00c6_a640, 0x00c6_8750, 0x00c9_0db0])
+        .goes_by_address(&[0x0061_f460, 0x0062_42a0])
         .run()
         .assert_same();
 }

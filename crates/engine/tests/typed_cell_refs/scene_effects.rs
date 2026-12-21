@@ -8849,7 +8849,8 @@ fn scene_owned_object_check() {
 23=>prepare_owned_object_check_jip_g31_door_answer_stands(e, 7),
 _=>unreachable!(),
 })
-       .run().assert_same();
+       .goes_by_address(&[0x0050_21a0])
+.run().assert_same();
 }
 
 #[test]
@@ -8936,6 +8937,7 @@ fn scene_tes_object_refr_remove_from_all_water() {
         1 => prepare_remove_from_all_water_with_the_flag_detaches_the_cell_target(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0063_1370])
     .run()
     .assert_same();
 }

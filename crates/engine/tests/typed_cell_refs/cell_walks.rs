@@ -1617,6 +1617,7 @@ fn new_marker_reference() {
         };
         vec![w.cell, source]
     })
+    .goes_by_address(&[0x0057_4b30, 0x005a_e3d0])
     .run()
     .assert_same();
 }

@@ -293,6 +293,7 @@ fn time_tzset_nolock() {
             time_world(e, case.word(0));
             vec![]
         })
+        .goes_by_address(&[0x00ee_6d2c])
         .run()
         .assert_same();
 }
@@ -309,6 +310,7 @@ fn time_tzset() {
             e.mem.set_u32(TZSET_DONE, case.word(1));
             vec![]
         })
+        .goes_by_address(&[0x00ee_6d2c])
         .run()
         .assert_same();
 }
@@ -688,6 +690,7 @@ fn time_getenv_helper_nolock() {
             };
             vec![name]
         })
+        .goes_by_address(&[0x00ee_6d2c])
         .run()
         .assert_same();
 }
