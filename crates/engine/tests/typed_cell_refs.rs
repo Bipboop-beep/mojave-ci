@@ -15121,6 +15121,7 @@ const XT_NOTED: &[u32] = &[
 /// asks (the draw family's), which the extra data Diffs do not name: they go by address, to the
 /// translations or the stand-ins.
 const XT_BY_ADDRESS: &[u32] = &[
+    0x004b_9ba0,
     0x0066_65a0,
     0x006a_8500,
     0x006b_3eb0,
