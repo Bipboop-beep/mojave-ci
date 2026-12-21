@@ -3775,7 +3775,8 @@ pub fn do_pose_matching(e: &mut Engine, this: Ptr, pose: u32, target: u32, flag:
     e.mem.set_u32(base + 0x260, now.eax);
     e.mem.set_u32(base + 0x264, now.edx);
     let factor = e.global::<f32>(TICK_FACTOR);
-    let ticks = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62f6,crate::crt::math::ftol2_x87(e,(x87_step(f64::from(factor)) * f64::from(interval)).value()); registers f64::from(factor) * f64::from(interval));
+    let elapsed = (x87_step(f64::from(factor)) * f64::from(interval)).value();
+    let ticks = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62f6,crate::crt::math::ftol2_x87(e,elapsed); registers elapsed);
     e.mem.set_u32(base + 0x268, ticks.eax);
     e.mem.set_u32(base + 0x26c, ticks.edx);
 }
