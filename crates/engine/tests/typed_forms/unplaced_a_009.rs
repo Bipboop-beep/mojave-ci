@@ -667,6 +667,7 @@ fn av_derive_linear_constant_table_unarmed_and_skill_callbacks() {
     .inputs(&[Input::Of(&[5, 6, 7, 8, 9, 10, 11])])
     .setup(|e, case| {
         map_constants_and_settings(e);
+        e.mem.set_u32(0x011c_2408, 0x173f);
         let av = case.word(0);
         let owner = setup_av_owner(e, f64::from(av) + 0.375);
         vec![owner, 7]
@@ -710,6 +711,7 @@ fn av_derive_linear_constant_table_unarmed_and_skill_callbacks() {
     ))
     .family(&FORMS)
     .family(&GAME_UPDATE)
+    .family(&CELL_REFS)
     .family(&MAGIC)
     .family(&CRT)
     .family(&leaf::LEAVES)
@@ -720,16 +722,20 @@ fn av_derive_linear_constant_table_unarmed_and_skill_callbacks() {
     )])
     .setup(|e, case| {
         map_constants_and_settings(e);
-        e.mem.set_i32(0x0119_b144, 5);
-        e.mem.set_u32(0x0119_b17c, 0x011c_d014);
+        let skill = 0x20;
+        e.mem.set_i32(0x0119_b144 + 4 * skill, 5);
+        e.mem.set_u32(0x0119_b17c + 4 * skill, 0x011c_d014);
+        e.mem.set_u32(0x011c_2408, 0x173f);
+        e.mem.set_u32(0x011c_278c, 0x1b3f);
         e.mem.set_f32(0x011c_db30 + 4, 2.25);
         e.mem.set_f32(0x011c_dd84 + 4, 0.75);
         let v = f64::from(f32::from_bits(case.word(0)));
         let owner = setup_av_owner(e, v);
-        e.register(0x004e_4450, |_, a| {
-            (f64::from(f32::from_bits(a[0])) * 0.5).into_ret()
-        });
-        vec![owner, 0x20]
+        // The owner has no actor, so there is no class skill bonus.
+        let vtable = e.mem.u32(owner);
+        e.mem.set_u32(vtable + 0x24, 0x0500_0124);
+        e.register_double(0x0500_0124, |_, _| 0u32.into_ret());
+        vec![owner, skill]
     })
     .run()
     .assert_same();
