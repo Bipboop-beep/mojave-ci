@@ -688,7 +688,7 @@ pub fn bg_auto_water_gather_line_segments(e: &mut Engine, cell: Ptr) {
                         6 => [1, 2],
                         _ => continue,
                     };
-                    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(engine_core::typed::leaf::FAMILY, 0x0049_da80, engine_core::typed::leaf::plane_side(e, crate::word_as(plane), crate::word_as(vertex)))).u32() != 2 {
+                    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(engine_core::typed::leaf::FAMILY, 0x0049_da80, engine_core::typed::leaf::plane_side(e, plane, vertex))).u32() != 2 {
                         continue;
                     }
                     e.mem.set_f32(vertex.addr() + 8, height);

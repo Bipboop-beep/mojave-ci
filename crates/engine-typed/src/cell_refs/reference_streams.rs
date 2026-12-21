@@ -1507,12 +1507,7 @@ pub fn tes_object_refr_get_radius(e: &mut Engine, this: Ptr) -> f32 {
                     if engine_core::typed_call!(
                         engine_core::typed::shared::FAMILY,
                         0x0040_eb10,
-                        engine_core::typed::shared::approx_equal(
-                            e,
-                            crate::word_as(radius),
-                            crate::word_as(0.0f32),
-                            crate::word_as(epsilon)
-                        )
+                        engine_core::typed::shared::approx_equal(e, radius, 0.0f32, epsilon)
                     ) {
                         let setting = engine_core::typed_call!(
                             crate::multibound::FAMILY,
@@ -1540,12 +1535,7 @@ pub fn tes_object_refr_get_radius(e: &mut Engine, this: Ptr) -> f32 {
                         if engine_core::typed_call!(
                             engine_core::typed::shared::FAMILY,
                             0x0040_eb10,
-                            engine_core::typed::shared::approx_equal(
-                                e,
-                                crate::word_as(radius),
-                                crate::word_as(0.0f32),
-                                crate::word_as(epsilon)
-                            )
+                            engine_core::typed::shared::approx_equal(e, radius, 0.0f32, epsilon)
                         ) {
                             radius = e.mem.f32(RADIUS_FAR);
                         }

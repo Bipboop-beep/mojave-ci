@@ -729,7 +729,7 @@ pub fn quest_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     let items = engine_core::typed_call!(
                         engine_core::typed::shared::FAMILY,
                         0x0071_7e50,
-                        engine_core::typed::shared::address_plus_4(e, crate::word_as(stage))
+                        engine_core::typed::shared::address_plus_4(e, stage)
                     );
                     engine_core::typed_call!(
                         crate::ai::FAMILY,
@@ -780,13 +780,13 @@ pub fn quest_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     engine_core::typed_call!(
                         engine_core::typed::shared::FAMILY,
                         0x0071_7e50,
-                        engine_core::typed::shared::address_plus_4(e, crate::word_as(item))
+                        engine_core::typed::shared::address_plus_4(e, item)
                     )
                 } else if target != 0 {
                     engine_core::typed_call!(
                         engine_core::typed::shared::FAMILY,
                         0x0071_7e50,
-                        engine_core::typed::shared::address_plus_4(e, crate::word_as(target))
+                        engine_core::typed::shared::address_plus_4(e, target)
                     )
                 } else {
                     typed_call!(
@@ -1018,7 +1018,7 @@ pub fn stage_init_items(e: &mut Engine, this: Ptr, quest: Ptr) {
     let mut node = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(this))
+        engine_core::typed::shared::address_plus_4(e, this)
     );
     while node != 0 {
         let item = node_item(e, node);
@@ -1165,7 +1165,7 @@ pub fn quest_stage_mark_done(e: &mut Engine, this: Ptr, quest: Ptr, force: u8) {
     let mut node = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(this))
+        engine_core::typed::shared::address_plus_4(e, this)
     );
     while node != 0 {
         let first = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));

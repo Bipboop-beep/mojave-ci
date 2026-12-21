@@ -360,7 +360,7 @@ pub fn detailed_actor_path_handler_check_goal_reached(e: &mut Engine, this: Ptr<
         let point = engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(node))
+            engine_core::typed::shared::address_plus_4(e, node)
         );
         let copied = typed_call!(
             crate::scripts::FAMILY,
@@ -602,7 +602,7 @@ fn check_goal_while_updating_end(e: &mut Engine, this: Ptr<H>) -> u32 {
             let point = engine_core::typed_call!(
                 engine_core::typed::shared::FAMILY,
                 0x0071_7e50,
-                engine_core::typed::shared::address_plus_4(e, crate::word_as(node))
+                engine_core::typed::shared::address_plus_4(e, node)
             );
             let copied = typed_call!(
                 crate::scripts::FAMILY,
@@ -838,7 +838,7 @@ pub fn detailed_actor_path_handler_warp_to_next_node(e: &mut Engine, this: Ptr<H
         let point = engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(end))
+            engine_core::typed::shared::address_plus_4(e, end)
         );
         let copied = typed_call!(
             crate::scripts::FAMILY,

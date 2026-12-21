@@ -1318,7 +1318,7 @@ pub fn update_list_head(e: &mut Engine, this: Ptr, owner: u32, level: u16) -> u3
             let mut node = engine_core::typed_call!(
                 engine_core::typed::shared::FAMILY,
                 0x0071_7e50,
-                engine_core::typed::shared::address_plus_4(e, crate::word_as(list))
+                engine_core::typed::shared::address_plus_4(e, list)
             );
             while node != 0 {
                 let item = engine_core::typed_call!(

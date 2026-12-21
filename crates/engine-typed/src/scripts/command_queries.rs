@@ -2626,7 +2626,7 @@ pub fn refresh_singletons(e: &mut Engine) -> bool {
         let plus_4 = engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(singleton))
+            engine_core::typed::shared::address_plus_4(e, singleton)
         );
         let singleton = ini_collection(e, preferences);
         engine_core::typed_call!(
@@ -4706,13 +4706,13 @@ pub fn script_show_quest_stages_function(e: &mut Engine, a: ScriptArgs) -> bool 
             if engine_core::typed_call!(
                 engine_core::typed::shared::FAMILY,
                 0x0071_7e50,
-                engine_core::typed::shared::address_plus_4(e, crate::word_as(stage))
+                engine_core::typed::shared::address_plus_4(e, stage)
             ) != 0
             {
                 let items = engine_core::typed_call!(
                     engine_core::typed::shared::FAMILY,
                     0x0071_7e50,
-                    engine_core::typed::shared::address_plus_4(e, crate::word_as(stage))
+                    engine_core::typed::shared::address_plus_4(e, stage)
                 );
                 if typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, items)) != 0 {
                     engine_core::typed_call!(
@@ -4727,7 +4727,7 @@ pub fn script_show_quest_stages_function(e: &mut Engine, a: ScriptArgs) -> bool 
                     let mut item_node = engine_core::typed_call!(
                         engine_core::typed::shared::FAMILY,
                         0x0071_7e50,
-                        engine_core::typed::shared::address_plus_4(e, crate::word_as(stage))
+                        engine_core::typed::shared::address_plus_4(e, stage)
                     );
                     while item_node != 0 {
                         let cell =
@@ -4922,7 +4922,7 @@ pub fn mark_matching_references(e: &mut Engine, a: ScriptArgs) -> bool {
     let list = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(REFERENCE_LIST_OWNER))
+        engine_core::typed::shared::address_plus_4(e, REFERENCE_LIST_OWNER)
     );
     let mut index = typed_call!(crate::process::FAMILY,0x005d_e0f0,crate::process::array::level_head(e,Ptr::new(list),0u32); inline);
     while index
@@ -4950,7 +4950,7 @@ pub fn visit_matching_references(e: &mut Engine, _a: ScriptArgs) -> bool {
         let list = engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(REFERENCE_LIST_OWNER))
+            engine_core::typed::shared::address_plus_4(e, REFERENCE_LIST_OWNER)
         );
         if index
             >= engine_core::typed_call!(
@@ -4964,7 +4964,7 @@ pub fn visit_matching_references(e: &mut Engine, _a: ScriptArgs) -> bool {
         let list = engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(REFERENCE_LIST_OWNER))
+            engine_core::typed::shared::address_plus_4(e, REFERENCE_LIST_OWNER)
         );
         let query_reference = engine_core::typed_call!(
             crate::dispatch::FAMILY,

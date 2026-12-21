@@ -201,7 +201,7 @@ pub fn creature_copy(e: &mut Engine, this: Ptr, source: u32) {
     let ptr_30 = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(creature + 0x30))
+        engine_core::typed::shared::address_plus_4(e, creature + 0x30)
     );
     let word_34 = e.mem.u32(ptr_30);
     e.mem.set_u32(t + 0x34, word_34);
@@ -755,7 +755,7 @@ pub fn reset_all_topics_for_quest(e: &mut Engine, quest: u32) {
     let mut node = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0046_12e0,
-        engine_core::typed::shared::address_plus_108(e, crate::word_as(handler))
+        engine_core::typed::shared::address_plus_108(e, handler)
     ))
     .u32();
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
@@ -779,7 +779,7 @@ pub fn topic_has_quest_entry(e: &mut Engine, this: Ptr, quest: u32, flag: u8) ->
     let mut node = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x005d_8a70,
-        engine_core::typed::shared::address_plus_2c(e, crate::word_as(this))
+        engine_core::typed::shared::address_plus_2c(e, this)
     );
     loop {
         if node == 0 {
@@ -794,7 +794,7 @@ pub fn topic_has_quest_entry(e: &mut Engine, this: Ptr, quest: u32, flag: u8) ->
             let infos = engine_core::typed_call!(
                 engine_core::typed::shared::FAMILY,
                 0x0071_7e50,
-                engine_core::typed::shared::address_plus_4(e, crate::word_as(entry))
+                engine_core::typed::shared::address_plus_4(e, entry)
             );
             let count = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, infos));
             return count > 0 || flag == 0;
@@ -808,7 +808,7 @@ pub fn topic_find_entry_for_info(e: &mut Engine, this: Ptr, info: u32) -> u32 {
     let mut node = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x005d_8a70,
-        engine_core::typed::shared::address_plus_2c(e, crate::word_as(this))
+        engine_core::typed::shared::address_plus_2c(e, this)
     );
     loop {
         if node == 0 {
@@ -822,7 +822,7 @@ pub fn topic_find_entry_for_info(e: &mut Engine, this: Ptr, info: u32) -> u32 {
         let infos = engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(entry))
+            engine_core::typed::shared::address_plus_4(e, entry)
         );
         let count = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, infos));
         let mut index = 0u32;
@@ -856,7 +856,7 @@ pub fn topic_find_quest_for_info(e: &mut Engine, this: Ptr, info: u32) -> u32 {
     let mut node = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x005d_8a70,
-        engine_core::typed::shared::address_plus_2c(e, crate::word_as(this))
+        engine_core::typed::shared::address_plus_2c(e, this)
     );
     loop {
         if node == 0 {
@@ -870,7 +870,7 @@ pub fn topic_find_quest_for_info(e: &mut Engine, this: Ptr, info: u32) -> u32 {
         let infos = engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(entry))
+            engine_core::typed::shared::address_plus_4(e, entry)
         );
         let count = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, infos));
         let mut index = 0u32;
@@ -895,7 +895,7 @@ pub fn topic_quest_infos(e: &mut Engine, this: Ptr, quest: u32) -> u32 {
     let mut node = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x005d_8a70,
-        engine_core::typed::shared::address_plus_2c(e, crate::word_as(this))
+        engine_core::typed::shared::address_plus_2c(e, this)
     );
     while node != 0 {
         if actor_base_data::node_item(e, node) == 0 {
@@ -907,7 +907,7 @@ pub fn topic_quest_infos(e: &mut Engine, this: Ptr, quest: u32) -> u32 {
             return engine_core::typed_call!(
                 engine_core::typed::shared::FAMILY,
                 0x0071_7e50,
-                engine_core::typed::shared::address_plus_4(e, crate::word_as(entry))
+                engine_core::typed::shared::address_plus_4(e, entry)
             );
         }
     }
@@ -1066,7 +1066,7 @@ pub fn sort_topics_for_quest(e: &mut Engine, filter: u32) -> bool {
     let mut node = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0046_12e0,
-        engine_core::typed::shared::address_plus_108(e, crate::word_as(owner))
+        engine_core::typed::shared::address_plus_108(e, owner)
     ))
     .u32();
     while node != 0 {
@@ -1103,7 +1103,7 @@ pub fn topic_sort_quest_entries(e: &mut Engine, this: Ptr) -> bool {
     let list = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x005d_8a70,
-        engine_core::typed::shared::address_plus_2c(e, crate::word_as(this))
+        engine_core::typed::shared::address_plus_2c(e, this)
     );
     let count = engine_core::typed_call!(
         crate::ai::FAMILY,
@@ -1115,7 +1115,7 @@ pub fn topic_sort_quest_entries(e: &mut Engine, this: Ptr) -> bool {
         let mut node = engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x005d_8a70,
-            engine_core::typed::shared::address_plus_2c(e, crate::word_as(this))
+            engine_core::typed::shared::address_plus_2c(e, this)
         );
         while node != 0 && actor_base_data::node_item(e, node) != 0 {
             if typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node)) != 0 {

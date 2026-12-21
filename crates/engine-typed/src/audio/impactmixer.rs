@@ -936,12 +936,7 @@ fn collision_sound_body(e: &mut Engine, collision: u32) {
             if typed_call!(
                 engine_core::typed::shared::FAMILY,
                 0x0040_eb10,
-                engine_core::typed::shared::approx_equal(
-                    e,
-                    crate::word_as(mass),
-                    crate::word_as(first_limit),
-                    crate::word_as(second_limit)
-                )
+                engine_core::typed::shared::approx_equal(e, mass, first_limit, second_limit)
             )
             .into_ret()
             .bool()

@@ -37,7 +37,7 @@ fn node_cell_passes(e: &mut Engine, sol: u32, index: u32) -> bool {
     let location = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(node))
+        engine_core::typed::shared::address_plus_4(e, node)
     );
     let cell: u32 = typed_call!(
         FAMILY,

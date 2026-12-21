@@ -604,7 +604,7 @@ pub fn fn_006d0be0(
                 let first_location = engine_core::typed_call!(
                     engine_core::typed::shared::FAMILY,
                     0x0071_7e50,
-                    engine_core::typed::shared::address_plus_4(e, crate::word_as(first_node))
+                    engine_core::typed::shared::address_plus_4(e, first_node)
                 );
                 let first_copy = at(-0x42f8);
                 typed_call!(
@@ -619,7 +619,7 @@ pub fn fn_006d0be0(
                 let second_location = engine_core::typed_call!(
                     engine_core::typed::shared::FAMILY,
                     0x0071_7e50,
-                    engine_core::typed::shared::address_plus_4(e, crate::word_as(second_node))
+                    engine_core::typed::shared::address_plus_4(e, second_node)
                 );
                 let second_copy = at(-0x42c4);
                 typed_call!(
@@ -2416,7 +2416,7 @@ pub fn fn_006d2c80(
             let node_location = engine_core::typed_call!(
                 engine_core::typed::shared::FAMILY,
                 0x0071_7e50,
-                engine_core::typed::shared::address_plus_4(e, crate::word_as(node))
+                engine_core::typed::shared::address_plus_4(e, node)
             );
             let next = at(-0x188);
             typed_call!(

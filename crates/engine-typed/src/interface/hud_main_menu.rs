@@ -8907,7 +8907,7 @@ pub fn fn_0077e750(e: &mut Engine, this: Ptr<HUDMainMenu>) {
     let package = typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(0x011e_0e80_u32))
+        engine_core::typed::shared::address_plus_4(e, 0x011e_0e80_u32)
     )
     .into_ret()
     .u32();
@@ -8922,7 +8922,7 @@ pub fn fn_0077e750(e: &mut Engine, this: Ptr<HUDMainMenu>) {
         let package = typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(0x011e_0e80_u32))
+            engine_core::typed::shared::address_plus_4(e, 0x011e_0e80_u32)
         )
         .into_ret()
         .u32();
@@ -8939,7 +8939,7 @@ pub fn fn_0077e750(e: &mut Engine, this: Ptr<HUDMainMenu>) {
         let package = typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(0x011e_0e80_u32))
+            engine_core::typed::shared::address_plus_4(e, 0x011e_0e80_u32)
         )
         .into_ret()
         .u32();

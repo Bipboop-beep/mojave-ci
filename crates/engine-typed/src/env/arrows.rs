@@ -77,7 +77,7 @@ fn release_arrows(e: &mut Engine, entity: u32, check_flags: bool) {
     let list = Ptr::<()>::new(engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(0x011e_0e80u32))
+        engine_core::typed::shared::address_plus_4(e, 0x011e_0e80u32)
     ));
     let mut index = 0u32;
     while index

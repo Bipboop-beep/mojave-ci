@@ -1763,7 +1763,7 @@ pub fn fn_005be4f0(e: &mut Engine, a: ScriptArgs) -> bool {
         let array = typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(PROCESS_LISTS))
+            engine_core::typed::shared::address_plus_4(e, PROCESS_LISTS)
         )
         .into_ret()
         .u32();
@@ -1781,7 +1781,7 @@ pub fn fn_005be4f0(e: &mut Engine, a: ScriptArgs) -> bool {
         let array = typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(PROCESS_LISTS))
+            engine_core::typed::shared::address_plus_4(e, PROCESS_LISTS)
         )
         .into_ret()
         .u32();

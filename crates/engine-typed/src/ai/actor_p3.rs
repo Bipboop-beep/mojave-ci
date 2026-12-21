@@ -9462,7 +9462,7 @@ fn detect_in_frame(e: &mut Engine, this: Ptr<Actor>, target: Ptr<Actor>, param: 
             let part = engine_core::typed_call!(
                 engine_core::typed::shared::FAMILY,
                 0x005d_8a70,
-                engine_core::typed::shared::address_plus_2c(e, crate::word_as(base + 0x30))
+                engine_core::typed::shared::address_plus_2c(e, base + 0x30)
             );
             if typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, part)) {
                 base = typed_call!(
@@ -15840,7 +15840,7 @@ pub fn fn_008a3ed0(e: &mut Engine, this: Ptr<Actor>) -> u32 {
             let array = engine_core::typed_call!(
                 engine_core::typed::shared::FAMILY,
                 0x0071_7e50,
-                engine_core::typed::shared::address_plus_4(e, crate::word_as(PROCESS_LISTS))
+                engine_core::typed::shared::address_plus_4(e, PROCESS_LISTS)
             );
             let count = typed_call!(
                 process::FAMILY,
@@ -15855,7 +15855,7 @@ pub fn fn_008a3ed0(e: &mut Engine, this: Ptr<Actor>) -> u32 {
             let array = engine_core::typed_call!(
                 engine_core::typed::shared::FAMILY,
                 0x0071_7e50,
-                engine_core::typed::shared::address_plus_4(e, crate::word_as(PROCESS_LISTS))
+                engine_core::typed::shared::address_plus_4(e, PROCESS_LISTS)
             );
             let candidate = typed_call!(
                 dispatch::FAMILY,

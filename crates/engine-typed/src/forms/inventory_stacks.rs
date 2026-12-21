@@ -314,7 +314,7 @@ fn find_object_by_kind(
     let mut node = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(container))
+        engine_core::typed::shared::address_plus_4(e, container)
     );
     let mut found = 0u32;
     while node != 0 && found == 0 && node_item(e, node) != 0 {
@@ -2322,7 +2322,7 @@ pub fn inventory_changes_get_best_food(e: &mut Engine, this: Ptr<InventoryChange
         let mut node = engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(container))
+            engine_core::typed::shared::address_plus_4(e, container)
         );
         while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
             let object = node_item(e, node);
@@ -2375,7 +2375,7 @@ pub fn inventory_changes_get_gold_amount(e: &mut Engine, this: Ptr<InventoryChan
         engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(container))
+            engine_core::typed::shared::address_plus_4(e, container)
         )
     } else {
         0
@@ -2580,7 +2580,7 @@ pub fn leveled_item_form(e: &mut Engine, this: Ptr<InventoryChanges>, leveled: u
     let mut node = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(container))
+        engine_core::typed::shared::address_plus_4(e, container)
     );
     let mut position = 0i32;
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
@@ -2655,7 +2655,7 @@ pub fn inventory_changes_duplicate_all_items(
     let mut node = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(container))
+        engine_core::typed::shared::address_plus_4(e, container)
     );
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         let object = node_item(e, node);
@@ -2762,7 +2762,7 @@ pub fn lookup_by_form_id(e: &mut Engine, this: Ptr<InventoryChanges>, form_id: u
     let mut node = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(container))
+        engine_core::typed::shared::address_plus_4(e, container)
     );
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         let object = node_item(e, node);
@@ -2825,7 +2825,7 @@ pub fn find_script_on_form(e: &mut Engine, this: Ptr<InventoryChanges>) -> bool 
     let mut node = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(container))
+        engine_core::typed::shared::address_plus_4(e, container)
     );
     while node != 0 && node_item(e, node) != 0 && !found {
         let object = node_item(e, node);
@@ -2864,7 +2864,7 @@ pub fn find_scripted_item(e: &mut Engine, this: Ptr<InventoryChanges>) -> bool {
         engine_core::typed_call!(crate::forms::FAMILY, 0x004d_4de0, crate::forms::operations::inventorychanges_construct(e, crate::word_as(map), 0x25u32));
         let mut found = false;
         let container = typed_call!(crate::dispatch::FAMILY, 0x004b_ffb0, crate::dispatch::refs::container_of(e,crate::word_as(this)); inline);
-        let mut node = engine_core::typed_call!(engine_core::typed::shared::FAMILY, 0x0071_7e50, engine_core::typed::shared::address_plus_4(e, crate::word_as(container)));
+        let mut node = engine_core::typed_call!(engine_core::typed::shared::FAMILY, 0x0071_7e50, engine_core::typed::shared::address_plus_4(e, container));
         while node != 0
             && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node))
             && !found
@@ -2927,7 +2927,7 @@ pub fn inventory_changes_get_inventory_item(
         let mut node = engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(container))
+            engine_core::typed::shared::address_plus_4(e, container)
         );
         while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
             let object = node_item(e, node);
@@ -3014,7 +3014,7 @@ pub fn sum_inventory_value(
     let mut node = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(container))
+        engine_core::typed::shared::address_plus_4(e, container)
     );
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         let object = node_item(e, node);
@@ -3140,7 +3140,7 @@ pub fn collect_leveled_objects(e: &mut Engine, this: Ptr<InventoryChanges>) {
     let mut node = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(container))
+        engine_core::typed::shared::address_plus_4(e, container)
     );
     let mut index = 0i32;
     let owner = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, this));
@@ -3199,7 +3199,7 @@ pub fn convert_container_objects(e: &mut Engine, this: Ptr<InventoryChanges>) {
     let mut node = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(container))
+        engine_core::typed::shared::address_plus_4(e, container)
     );
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         let object = node_item(e, node);
@@ -3305,7 +3305,7 @@ pub fn collect_scripted_stacks(e: &mut Engine, this: Ptr<InventoryChanges>) {
     let mut node = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(container))
+        engine_core::typed::shared::address_plus_4(e, container)
     );
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         let object = node_item(e, node);
@@ -3759,7 +3759,7 @@ pub fn visit_item_stacks(
     let mut node = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(container))
+        engine_core::typed::shared::address_plus_4(e, container)
     );
     while node != 0 {
         let object = node_item(e, node);

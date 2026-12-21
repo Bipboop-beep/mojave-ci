@@ -487,7 +487,7 @@ pub fn apply_coordinates(
             let word = engine_core::typed_call!(
                 engine_core::typed::shared::FAMILY,
                 0x0071_7e50,
-                engine_core::typed::shared::address_plus_4(e, crate::word_as(iterator))
+                engine_core::typed::shared::address_plus_4(e, iterator)
             );
             let _stride = e.mem.u32(word);
             vertices = pointer_get(e, iterator);

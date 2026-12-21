@@ -3307,12 +3307,7 @@ pub fn tesobjectcell_update_world_space_water_height(e: &mut Engine, this: Ptr, 
         if engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0040_eb10,
-            engine_core::typed::shared::approx_equal(
-                e,
-                crate::word_as(default_height),
-                crate::word_as(height),
-                crate::word_as(tolerance)
-            )
+            engine_core::typed::shared::approx_equal(e, default_height, height, tolerance)
         ) {
             let unset = e.mem.f32(DEFAULT_WATER_HEIGHT);
             e.mem.set_f32(this.byte_add(F_WATER_HEIGHT).addr(), unset);

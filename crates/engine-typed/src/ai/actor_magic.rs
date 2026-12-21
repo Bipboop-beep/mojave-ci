@@ -230,7 +230,7 @@ fn for_each_effect(e: &mut Engine, actor: u32, mut visit: impl FnMut(&mut Engine
     let mut node = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(base.wrapping_add(0x7c)))
+        engine_core::typed::shared::address_plus_4(e, base.wrapping_add(0x7c))
     );
     while node != 0 {
         let effect = node_value(e, node);
@@ -242,7 +242,7 @@ fn for_each_effect(e: &mut Engine, actor: u32, mut visit: impl FnMut(&mut Engine
         engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(owner.wrapping_add(0x2c)))
+            engine_core::typed::shared::address_plus_4(e, owner.wrapping_add(0x2c))
         )
     } else {
         0
@@ -688,7 +688,7 @@ pub fn cast_permanent_magic(e: &mut Engine, this: Ptr, from_worn_items: bool) {
         let mut node = engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(base.wrapping_add(0x7c)))
+            engine_core::typed::shared::address_plus_4(e, base.wrapping_add(0x7c))
         );
         while node != 0 {
             cast_list_entry(e, actor, node);
@@ -699,10 +699,7 @@ pub fn cast_permanent_magic(e: &mut Engine, this: Ptr, from_worn_items: bool) {
             engine_core::typed_call!(
                 engine_core::typed::shared::FAMILY,
                 0x0071_7e50,
-                engine_core::typed::shared::address_plus_4(
-                    e,
-                    crate::word_as(owner.wrapping_add(0x2c))
-                )
+                engine_core::typed::shared::address_plus_4(e, owner.wrapping_add(0x2c))
             )
         } else {
             0

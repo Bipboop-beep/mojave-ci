@@ -1860,7 +1860,7 @@ pub fn write_solution(e: &mut Engine, this: Ptr, retry_failed: u8) {
         let point = engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x005d_8a70,
-            engine_core::typed::shared::address_plus_2c(e, crate::word_as(node))
+            engine_core::typed::shared::address_plus_2c(e, node)
         );
         copy3(e, l.at(0xd8), point);
         let heading_to = typed_call!(crate::forms::FAMILY, 0x004b_13c0, crate::forms::operations::get_z_angle_from_vector(e, crate::word_as(l.at(0xd8))); registers l.at(0xd8)).f64() as f32;
@@ -1948,7 +1948,7 @@ fn add_crossing(e: &mut Engine, s: u32, l: Frame) {
     let field = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(node))
+        engine_core::typed::shared::address_plus_4(e, node)
     );
     let point = typed_call!(
         crate::scripts::FAMILY,
@@ -1971,7 +1971,7 @@ fn add_crossing(e: &mut Engine, s: u32, l: Frame) {
         let field = engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(node))
+            engine_core::typed::shared::address_plus_4(e, node)
         );
         let cell = e.call(PATHING_LOCATION_GET_CELL, &args![field]).u32();
         let tes = e.mem.u32(TES_SINGLETON);

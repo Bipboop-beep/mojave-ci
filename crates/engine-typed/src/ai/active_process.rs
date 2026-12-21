@@ -7693,7 +7693,7 @@ fn flee_to_door(
             let owner = engine_core::typed_call!(
                 engine_core::typed::shared::FAMILY,
                 0x0071_7e50,
-                engine_core::typed::shared::address_plus_4(e, crate::word_as(extra))
+                engine_core::typed::shared::address_plus_4(e, extra)
             );
             let vector = engine_core::typed_call!(
                 crate::pathing::FAMILY,
@@ -7782,7 +7782,7 @@ fn flee_to_door(
         e.with_stack(0x34, |e, location| {
             let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, linked));
             let extra = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_8e50, crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(e, crate::word_as(held)))).u32();
-            let owner = engine_core::typed_call!(engine_core::typed::shared::FAMILY, 0x0071_7e50, engine_core::typed::shared::address_plus_4(e, crate::word_as(extra)));
+            let owner = engine_core::typed_call!(engine_core::typed::shared::FAMILY, 0x0071_7e50, engine_core::typed::shared::address_plus_4(e, extra));
             e.call(PATHING_LOCATION_FROM_TWO, &args![location, owner, door]);
             engine_core::typed_call!(
                 crate::pathing::FAMILY,
@@ -15325,7 +15325,7 @@ pub fn run_detection(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, delta: 
     let high_list = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(PROCESS_LISTS_INSTANCE))
+        engine_core::typed::shared::address_plus_4(e, PROCESS_LISTS_INSTANCE)
     );
     let mut index = 0u32;
     while e.mem.u32(process + DETECTION_LAST_DETECTED) == 0
@@ -22478,12 +22478,12 @@ pub fn evaluate_detection(e: &mut Engine, this: Ptr, actor: Ptr) -> bool {
         let _ = check_time;
         let mut index = 0u32;
         loop {
-            let array = engine_core::typed_call!(engine_core::typed::shared::FAMILY, 0x0071_7e50, engine_core::typed::shared::address_plus_4(e, crate::word_as(PROCESS_LISTS)));
+            let array = engine_core::typed_call!(engine_core::typed::shared::FAMILY, 0x0071_7e50, engine_core::typed::shared::address_plus_4(e, PROCESS_LISTS));
             let count = engine_core::typed_call!(crate::process::FAMILY, 0x005b_e5c0, crate::process::array::level_tail(e, crate::word_as(array), 0u32));
             if index >= count {
                 break;
             }
-            let array = engine_core::typed_call!(engine_core::typed::shared::FAMILY, 0x0071_7e50, engine_core::typed::shared::address_plus_4(e, crate::word_as(PROCESS_LISTS)));
+            let array = engine_core::typed_call!(engine_core::typed::shared::FAMILY, 0x0071_7e50, engine_core::typed::shared::address_plus_4(e, PROCESS_LISTS));
             let other = engine_core::typed_call!(crate::dispatch::FAMILY, 0x0096_8670, crate::dispatch::refs::array_item(e, crate::word_as(array), crate::word_as(index)));
             engine_core::typed_call!(super::FAMILY, 0x008f_f350, evaluate_detection_pair(e, crate::word_as(this), crate::word_as(other), crate::word_as(actor), crate::word_as(flag_slot), 0u32, crate::word_as(aggression), crate::word_as(confidence), crate::word_as(own_strength)));
             index += 1;
@@ -25476,7 +25476,7 @@ pub fn update_followers(e: &mut Engine, _this: Ptr, actor: u32, hours: f32) {
         let array = engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(PROCESS_LISTS))
+            engine_core::typed::shared::address_plus_4(e, PROCESS_LISTS)
         );
         let count = engine_core::typed_call!(
             crate::process::FAMILY,

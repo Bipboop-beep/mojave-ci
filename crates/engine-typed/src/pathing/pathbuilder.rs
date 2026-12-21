@@ -389,7 +389,7 @@ pub fn update_from_node(e: &mut Engine, this: Ptr<PathBuilder>, index: u32, poin
             let info = engine_core::typed_call!(
                 engine_core::typed::shared::FAMILY,
                 0x0071_7e50,
-                engine_core::typed::shared::address_plus_4(e, crate::word_as(node))
+                engine_core::typed::shared::address_plus_4(e, node)
             );
             e.call(
                 0x006d_d0d0,
@@ -529,7 +529,7 @@ pub fn reset_nodes(e: &mut Engine, this: Ptr<PathBuilder>, index: u32) -> i32 {
             let location = engine_core::typed_call!(
                 engine_core::typed::shared::FAMILY,
                 0x0071_7e50,
-                engine_core::typed::shared::address_plus_4(e, crate::word_as(node))
+                engine_core::typed::shared::address_plus_4(e, node)
             );
             e.call(0x006d_dbe0, &args![Ptr::<PathingLocation>::new(location)]);
             i = i.wrapping_add(1);

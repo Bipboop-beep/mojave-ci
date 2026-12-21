@@ -408,7 +408,7 @@ fn teleport_position(e: &mut Engine, cell: u32, item: u32, out: u32) -> bool {
     let at = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(data))
+        engine_core::typed::shared::address_plus_4(e, data)
     );
     e.with_stack(VECTOR_SIZE, |e, local| {
         copy_vector(e, local.addr(), at);
@@ -626,7 +626,7 @@ fn note_door(e: &mut Engine, item: u32, ranges: Ranges, doors: u32) {
             let at = engine_core::typed_call!(
                 engine_core::typed::shared::FAMILY,
                 0x0071_7e50,
-                engine_core::typed::shared::address_plus_4(e, crate::word_as(teleport))
+                engine_core::typed::shared::address_plus_4(e, teleport)
             );
             copy_vector(e, WALK_BEST_POSITION, at);
             e.set_global(WALK_BEST_WORLD, world);
@@ -660,7 +660,7 @@ fn walk_through(e: &mut Engine, door: u32, ranges: Ranges, callback: u32, contex
     let at = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(teleport))
+        engine_core::typed::shared::address_plus_4(e, teleport)
     );
     let target = typed_call!(
         crate::cell_refs::FAMILY,

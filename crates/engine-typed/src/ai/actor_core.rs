@@ -1608,7 +1608,7 @@ pub fn add_default_inventory(e: &mut Engine, this: Ptr) {
             let mut node = engine_core::typed_call!(
                 engine_core::typed::shared::FAMILY,
                 0x0071_7e50,
-                engine_core::typed::shared::address_plus_4(e, crate::word_as(snapshot))
+                engine_core::typed::shared::address_plus_4(e, snapshot)
             );
             while node != 0 {
                 let data = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));

@@ -2269,9 +2269,9 @@ fn snap_geometry(
                 0x0040_eb10,
                 engine_core::typed::shared::approx_equal(
                     e,
-                    crate::word_as(nearest_distance),
-                    crate::word_as(kept_distance),
-                    crate::word_as(tolerance)
+                    nearest_distance,
+                    kept_distance,
+                    tolerance
                 )
             ) {
                 partner = e.mem.u32(found);

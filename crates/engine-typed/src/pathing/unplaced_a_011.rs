@@ -3025,7 +3025,7 @@ fn solution_point(e: &mut Engine, this: Ptr, index: u32, out: u32) -> u32 {
     let loc = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(node))
+        engine_core::typed::shared::address_plus_4(e, node)
     );
     typed_call!(
         scripts::FAMILY,

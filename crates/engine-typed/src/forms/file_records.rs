@@ -1265,7 +1265,7 @@ pub fn tesspelllist_update_spell_list(e: &mut Engine, this: Ptr, spell: u32) {
         let list = engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(this))
+            engine_core::typed::shared::address_plus_4(e, this)
         );
         engine_core::typed_call!(
             crate::ai::FAMILY,

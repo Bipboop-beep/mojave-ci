@@ -65,7 +65,7 @@ fn clear_stage_list(e: &mut Engine, mut node: u32, reverting: bool) {
             let mut cursor = engine_core::typed_call!(
                 engine_core::typed::shared::FAMILY,
                 0x0071_7e50,
-                engine_core::typed::shared::address_plus_4(e, crate::word_as(stage))
+                engine_core::typed::shared::address_plus_4(e, stage)
             );
             while cursor != 0 {
                 let entry = item(e, cursor);
@@ -267,7 +267,7 @@ fn target_enabled(e: &mut Engine, entry: u32) -> bool {
     let conditions = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(entry))
+        engine_core::typed::shared::address_plus_4(e, entry)
     ))
     .ptr::<()>();
     typed_call!(
@@ -399,7 +399,7 @@ pub fn quest_save_size(e: &mut Engine, quest: Ptr, flags: u32) -> u16 {
                 let items = engine_core::typed_call!(
                     engine_core::typed::shared::FAMILY,
                     0x0071_7e50,
-                    engine_core::typed::shared::address_plus_4(e, crate::word_as(stage))
+                    engine_core::typed::shared::address_plus_4(e, stage)
                 );
                 let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::ai::FAMILY,
@@ -569,7 +569,7 @@ fn write_stage(e: &mut Engine, buffer: Ptr, stage: Ptr) {
     let mut node = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(stage))
+        engine_core::typed::shared::address_plus_4(e, stage)
     );
     let mut count = 0u32;
     while node != 0 {
@@ -905,7 +905,7 @@ fn save_old_stage(e: &mut Engine, quest: Ptr, stage: Ptr, frame: Ptr) {
     let mut node = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(stage))
+        engine_core::typed::shared::address_plus_4(e, stage)
     );
     while node != 0 {
         let entry = item(e, node);

@@ -393,7 +393,7 @@ fn in_frame(e: &mut Engine, f: Frame, this: u32) {
         let lists = engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(PROCESS_LISTS))
+            engine_core::typed::shared::address_plus_4(e, PROCESS_LISTS)
         );
         if index >= e.call(COUNT, &args![lists, 0u32]).u32() {
             break;
@@ -401,7 +401,7 @@ fn in_frame(e: &mut Engine, f: Frame, this: u32) {
         let lists = engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(PROCESS_LISTS))
+            engine_core::typed::shared::address_plus_4(e, PROCESS_LISTS)
         );
         let actor = typed_call!(
             dispatch::FAMILY,

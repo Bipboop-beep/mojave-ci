@@ -45,7 +45,7 @@ pub fn stage_find_item(e: &mut Engine, this: Ptr, value: u8) -> u32 {
     let mut node = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(this))
+        engine_core::typed::shared::address_plus_4(e, this)
     );
     while node != 0 {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
@@ -74,7 +74,7 @@ pub fn stage_clear_item_list(e: &mut Engine, this: Ptr) {
     let list = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(this))
+        engine_core::typed::shared::address_plus_4(e, this)
     );
     if list == 0 {
         return;
@@ -253,13 +253,13 @@ pub fn quest_target_init_item(e: &mut Engine, this: Ptr, quest: Ptr) {
     if engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(this))
+        engine_core::typed::shared::address_plus_4(e, this)
     ) != 0
     {
         let conditions = engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(this))
+            engine_core::typed::shared::address_plus_4(e, this)
         );
         typed_call!(
             crate::scripts::FAMILY,

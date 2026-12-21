@@ -11,7 +11,7 @@ pub(super) fn list(e: &mut Engine, owner: Ptr) -> u32 {
     engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(owner))
+        engine_core::typed::shared::address_plus_4(e, owner)
     )
 }
 fn find(e: &mut Engine, owner: Ptr, form: u32) -> Option<u32> {

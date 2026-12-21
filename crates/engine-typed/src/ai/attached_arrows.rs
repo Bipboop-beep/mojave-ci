@@ -6,7 +6,7 @@ fn process_array(e: &mut Engine) -> Ptr {
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(0x011e_0e80u32))
+        engine_core::typed::shared::address_plus_4(e, 0x011e_0e80u32)
     ))
     .ptr()
 }

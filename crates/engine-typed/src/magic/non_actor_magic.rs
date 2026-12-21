@@ -238,7 +238,7 @@ pub fn drop_caster_from_holders(e: &mut Engine, this: Ptr) {
     let lists = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(LISTS_OWNER))
+        engine_core::typed::shared::address_plus_4(e, LISTS_OWNER)
     );
     let mut index = 0u32;
     while index

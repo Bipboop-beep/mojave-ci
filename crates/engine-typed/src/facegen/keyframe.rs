@@ -772,12 +772,7 @@ pub fn merge_morph_data_from(
             if engine_core::typed_call!(
                 engine_core::typed::shared::FAMILY,
                 0x0040_eb10,
-                engine_core::typed::shared::approx_equal(
-                    e,
-                    crate::word_as(value),
-                    crate::word_as(0.0f32),
-                    crate::word_as(tolerance)
-                )
+                engine_core::typed::shared::approx_equal(e, value, 0.0f32, tolerance)
             ) {
                 i += 1;
                 continue;

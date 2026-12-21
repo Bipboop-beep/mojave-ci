@@ -146,7 +146,7 @@ fn node_position(e: &mut Engine, node: u32, buffer: u32) -> u32 {
     let location = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(node))
+        engine_core::typed::shared::address_plus_4(e, node)
     );
     typed_call!(
         crate::scripts::FAMILY,

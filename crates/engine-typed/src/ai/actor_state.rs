@@ -1655,7 +1655,7 @@ pub fn playercharacter_invoke_add_4_to_address(e: &mut Engine, this: Ptr) {
     let mut node = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(owner + FIELD_2C))
+        engine_core::typed::shared::address_plus_4(e, owner + FIELD_2C)
     );
     while node != 0 {
         let slot = engine_core::typed_call!(
@@ -1789,7 +1789,7 @@ pub fn combat_action_can_execute(
     let mut node = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(this))
+        engine_core::typed::shared::address_plus_4(e, this)
     );
     while node != 0 {
         let slot = engine_core::typed_call!(
@@ -1968,7 +1968,7 @@ pub fn combat_goal_is_active(e: &mut Engine, this: Ptr, state: Ptr) -> bool {
     let mut node = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(this))
+        engine_core::typed::shared::address_plus_4(e, this)
     );
     while node != 0 {
         let slot = engine_core::typed_call!(
@@ -2818,7 +2818,7 @@ pub fn virtual_actor_path_handler_get_next_node_location(
     let part = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(node))
+        engine_core::typed::shared::address_plus_4(e, node)
     );
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::scripts::FAMILY,
@@ -2868,7 +2868,7 @@ pub fn virtual_actor_path_handler_get_node_location(
         let part = engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(node))
+            engine_core::typed::shared::address_plus_4(e, node)
         );
         let point = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::scripts::FAMILY,

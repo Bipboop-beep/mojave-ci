@@ -869,10 +869,7 @@ fn finish_model_with_animations(e: &mut Engine, form: u32, count: i32) {
             let names = engine_core::typed_call!(
                 engine_core::typed::shared::FAMILY,
                 0x0071_7e50,
-                engine_core::typed::shared::address_plus_4(
-                    e,
-                    crate::word_as(form.wrapping_add(0x114))
-                )
+                engine_core::typed::shared::address_plus_4(e, form.wrapping_add(0x114))
             );
             e.with_stack(PATH_BUFFER_SIZE, |e, buffer| {
                 let buffer = buffer.addr();
@@ -1017,7 +1014,7 @@ fn finish_model_with_animations(e: &mut Engine, form: u32, count: i32) {
                     let mut node = engine_core::typed_call!(
                         engine_core::typed::shared::FAMILY,
                         0x0071_7e50,
-                        engine_core::typed::shared::address_plus_4(e, crate::word_as(animation))
+                        engine_core::typed::shared::address_plus_4(e, animation)
                     );
                     while node != 0 {
                         e.mem.set_u8(folder_end.wrapping_add(1), 0);
@@ -1307,7 +1304,7 @@ fn preload_model_with_animations(e: &mut Engine, form: u32) {
     let list = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(form.wrapping_add(0x114)))
+        engine_core::typed::shared::address_plus_4(e, form.wrapping_add(0x114))
     );
     engine_core::typed_call!(
         crate::crt::FAMILY,
@@ -1442,7 +1439,7 @@ fn preload_model_with_animations(e: &mut Engine, form: u32) {
         let mut node = engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(animation))
+            engine_core::typed::shared::address_plus_4(e, animation)
         );
         while node != 0 {
             e.mem.set_u8(folder_end.wrapping_add(1), 0);
@@ -1749,7 +1746,7 @@ fn unload_model_with_animations(e: &mut Engine, form: u32, unload: u8) {
         let list = engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(form.wrapping_add(0x114)))
+            engine_core::typed::shared::address_plus_4(e, form.wrapping_add(0x114))
         );
         engine_core::typed_call!(
             crate::crt::FAMILY,
@@ -1882,7 +1879,7 @@ fn unload_model_with_animations(e: &mut Engine, form: u32, unload: u8) {
             let mut node = engine_core::typed_call!(
                 engine_core::typed::shared::FAMILY,
                 0x0071_7e50,
-                engine_core::typed::shared::address_plus_4(e, crate::word_as(animation))
+                engine_core::typed::shared::address_plus_4(e, animation)
             );
             while node != 0 {
                 e.mem.set_u8(folder_end.wrapping_add(1), 0);
@@ -4965,12 +4962,7 @@ pub fn bstempeffectsimpledecal_create_debug_box(
         if engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0040_eb10,
-            engine_core::typed::shared::approx_equal(
-                e,
-                crate::word_as(value),
-                crate::word_as(0.0f32),
-                crate::word_as(tolerance)
-            )
+            engine_core::typed::shared::approx_equal(e, value, 0.0f32, tolerance)
         ) {
             e.mem.set_f32(normal + 4 * component, 0.0);
         }

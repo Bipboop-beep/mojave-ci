@@ -11077,7 +11077,7 @@ pub fn fn_0095c9c0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
     let mut node = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0046_12e0,
-        engine_core::typed::shared::address_plus_108(e, crate::word_as(holder))
+        engine_core::typed::shared::address_plus_108(e, holder)
     ))
     .u32();
     while node != 0 {

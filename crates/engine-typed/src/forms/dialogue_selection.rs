@@ -454,7 +454,7 @@ pub fn pick_topic_info(
         let mut node = engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x005d_8a70,
-            engine_core::typed::shared::address_plus_2c(e, crate::word_as(topic))
+            engine_core::typed::shared::address_plus_2c(e, topic)
         );
         while node != 0 && node_item(e, node) != 0 && !candidates.stopped {
             let entry = node_item(e, node);

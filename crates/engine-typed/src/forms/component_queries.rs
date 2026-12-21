@@ -878,7 +878,7 @@ fn component_clear_stage_items(e: &mut Engine, this: Ptr) {
             let mut entry_node = engine_core::typed_call!(
                 engine_core::typed::shared::FAMILY,
                 0x0071_7e50,
-                engine_core::typed::shared::address_plus_4(e, crate::word_as(stage))
+                engine_core::typed::shared::address_plus_4(e, stage)
             );
             while entry_node != 0 {
                 let entry = component_list_item(e, entry_node);
@@ -1865,7 +1865,7 @@ pub fn tes_spell_list_save(e: &mut Engine, this: Ptr) {
     let spells = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(this))
+        engine_core::typed::shared::address_plus_4(e, this)
     );
     component_save_list_ids(e, spells);
     let leveled = engine_core::typed_call!(
@@ -1900,12 +1900,12 @@ pub fn tes_spell_list_copy_component(e: &mut Engine, this: Ptr, other: u32) {
     let from = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(source))
+        engine_core::typed::shared::address_plus_4(e, source)
     );
     let to = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(this))
+        engine_core::typed::shared::address_plus_4(e, this)
     );
     component_copy_items(e, from, to);
     let from = engine_core::typed_call!(
@@ -1928,7 +1928,7 @@ pub fn tesspelllist_test_spell_list(e: &mut Engine, this: Ptr, spell: u32) -> bo
     let node = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(this))
+        engine_core::typed::shared::address_plus_4(e, this)
     );
     component_list_holds(e, node, spell)
 }
@@ -2633,7 +2633,7 @@ pub fn inventory_changes_remove_gold(
         engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(container))
+            engine_core::typed::shared::address_plus_4(e, container)
         )
     } else {
         0u32
@@ -6909,7 +6909,7 @@ pub fn tes_test_topic_quest_list(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     let mut node = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x005d_8a70,
-        engine_core::typed::shared::address_plus_2c(e, crate::word_as(this))
+        engine_core::typed::shared::address_plus_2c(e, this)
     );
     while node != 0 {
         let slot = engine_core::typed_call!(
@@ -6934,7 +6934,7 @@ pub fn tes_test_topic_quest_list(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         let infos = engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(entry))
+            engine_core::typed::shared::address_plus_4(e, entry)
         );
         let count = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,

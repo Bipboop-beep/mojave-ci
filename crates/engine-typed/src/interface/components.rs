@@ -3042,7 +3042,7 @@ pub fn startmenu_read_global_8(e: &mut Engine) {
     let first_value = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(first))
+        engine_core::typed::shared::address_plus_4(e, first)
     );
     let first = engine_core::typed_call!(
         crate::game_update::FAMILY,
@@ -3068,7 +3068,7 @@ pub fn startmenu_read_global_8(e: &mut Engine) {
     let second_value = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(second))
+        engine_core::typed::shared::address_plus_4(e, second)
     );
     let second = engine_core::typed_call!(
         crate::forms::FAMILY,

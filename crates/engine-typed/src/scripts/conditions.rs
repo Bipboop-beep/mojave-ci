@@ -1592,7 +1592,7 @@ pub fn script_same_faction_condition_function(
         let mut node = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x005d_8a70,
-            engine_core::typed::shared::address_plus_2c(e, crate::word_as(actor_base + 0x30))
+            engine_core::typed::shared::address_plus_2c(e, actor_base + 0x30)
         ))
         .ptr::<()>();
         while !node.is_null()

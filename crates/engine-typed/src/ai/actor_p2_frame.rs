@@ -419,7 +419,7 @@ pub fn reset_loaded_animations(e: &mut Engine, this: Ptr) {
                 let folder = engine_core::typed_call!(
                     engine_core::typed::shared::FAMILY,
                     0x0071_7e50,
-                    engine_core::typed::shared::address_plus_4(e, crate::word_as(files))
+                    engine_core::typed::shared::address_plus_4(e, files)
                 );
                 typed_call!(
                     crate::animation::FAMILY,

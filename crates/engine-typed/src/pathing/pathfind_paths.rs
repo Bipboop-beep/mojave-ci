@@ -446,7 +446,7 @@ pub fn pathing_build_low_path(
                         let position = engine_core::typed_call!(
                             engine_core::typed::shared::FAMILY,
                             0x0071_7e50,
-                            engine_core::typed::shared::address_plus_4(e, crate::word_as(owner))
+                            engine_core::typed::shared::address_plus_4(e, owner)
                         );
                         copy_words(e, entry + 4, position, 3);
                         e.call(PATH_DOOR_ADD, &args![path.addr() + 0x10, entry]);

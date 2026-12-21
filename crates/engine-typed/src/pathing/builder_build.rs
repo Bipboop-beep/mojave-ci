@@ -110,7 +110,7 @@ pub(crate) fn node_location(e: &mut Engine, node: u32) -> u32 {
     engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(node))
+        engine_core::typed::shared::address_plus_4(e, node)
     )
 }
 

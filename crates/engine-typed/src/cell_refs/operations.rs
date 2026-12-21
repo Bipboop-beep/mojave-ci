@@ -345,7 +345,7 @@ pub fn door_teleport_data_get_teleport_world_location(
     let position = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(this))
+        engine_core::typed::shared::address_plus_4(e, this)
     );
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
@@ -380,7 +380,7 @@ pub fn teleportdata_update_set_first_word(e: &mut Engine, this: Ptr, other: Ptr)
     let position = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(other))
+        engine_core::typed::shared::address_plus_4(e, other)
     );
     engine_core::typed_call!(
         crate::pathing::FAMILY,
@@ -5169,7 +5169,7 @@ pub fn tes_object_refr_get_linked_door_teleport_position(e: &mut Engine, this: P
                 return engine_core::typed_call!(
                     engine_core::typed::shared::FAMILY,
                     0x0071_7e50,
-                    engine_core::typed::shared::address_plus_4(e, crate::word_as(door_link))
+                    engine_core::typed::shared::address_plus_4(e, door_link)
                 );
             }
         }

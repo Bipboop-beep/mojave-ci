@@ -933,7 +933,7 @@ pub fn fn_005f3a20(e: &mut Engine, sequence: Ptr, filename: Ptr) -> Ptr {
                 let handle = engine_core::typed_call!(
                     engine_core::typed::shared::FAMILY,
                     0x0071_7e50,
-                    engine_core::typed::shared::address_plus_4(e, crate::word_as(key))
+                    engine_core::typed::shared::address_plus_4(e, key)
                 );
                 let note_string = frame.addr() + 0x1b0;
                 typed_call!(

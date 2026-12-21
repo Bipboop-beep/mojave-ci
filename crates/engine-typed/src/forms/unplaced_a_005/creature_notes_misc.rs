@@ -623,7 +623,7 @@ fn parse_text_key_number(e: &mut Engine, sequence: u32, note: u32, extra_off: u3
     let part = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(key))
+        engine_core::typed::shared::address_plus_4(e, key)
     );
     let text = typed_call!(
         dispatch::FAMILY,

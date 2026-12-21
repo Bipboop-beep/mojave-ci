@@ -543,7 +543,7 @@ pub fn fn_0050bd60(
     let mut node = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(list))
+        engine_core::typed::shared::address_plus_4(e, list)
     );
     while node != 0 {
         let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));

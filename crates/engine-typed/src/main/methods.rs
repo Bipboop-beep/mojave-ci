@@ -681,7 +681,7 @@ pub fn query_running_package(e: &mut Engine, this: Ptr) -> u8 {
     let package = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(this))
+        engine_core::typed::shared::address_plus_4(e, this)
     );
     if package == 0 {
         return 0;

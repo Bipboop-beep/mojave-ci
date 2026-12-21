@@ -469,7 +469,7 @@ fn move_npc(e: &mut Engine, activator: Ptr, data: u32, cell: u32, world: u32) {
     let position = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(data))
+        engine_core::typed::shared::address_plus_4(e, data)
     );
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,

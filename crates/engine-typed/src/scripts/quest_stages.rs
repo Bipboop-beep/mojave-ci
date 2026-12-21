@@ -321,13 +321,13 @@ pub fn stage_item_init_item(e: &mut Engine, this: Ptr, quest: Ptr, stage: Ptr) {
     if engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(this))
+        engine_core::typed::shared::address_plus_4(e, this)
     ) != 0
     {
         let conditions = engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(this))
+            engine_core::typed::shared::address_plus_4(e, this)
         );
         typed_call!(
             FAMILY,
@@ -468,7 +468,7 @@ pub fn stage_item_set_done(e: &mut Engine, this: Ptr, force: u8) {
         let conditions = engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(this))
+            engine_core::typed::shared::address_plus_4(e, this)
         );
         if !typed_call!(
             FAMILY,

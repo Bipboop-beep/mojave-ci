@@ -705,7 +705,7 @@ pub fn bgsmessageicon_load_texture_chunk(e: &mut Engine, icon: Ptr, file: Ptr) {
     let texture = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(icon))
+        engine_core::typed::shared::address_plus_4(e, icon)
     );
     engine_core::typed_call!(
         crate::forms::FAMILY,

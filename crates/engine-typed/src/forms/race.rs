@@ -1060,7 +1060,7 @@ pub fn tes_race_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     let list = engine_core::typed_call!(
                         engine_core::typed::shared::FAMILY,
                         0x0071_7e50,
-                        engine_core::typed::shared::address_plus_4(e, crate::word_as(race + 0x40))
+                        engine_core::typed::shared::address_plus_4(e, race + 0x40)
                     );
                     typed_call!(
                         crate::ai::FAMILY,

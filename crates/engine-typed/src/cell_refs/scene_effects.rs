@@ -4315,7 +4315,7 @@ pub fn merge_faction_changes(e: &mut Engine, this: Ptr<ExtraFactionChanges>, oth
             engine_core::typed_call!(crate::forms::FAMILY, 0x0055_94e0, crate::forms::unplaced_a_005::creature_notes_misc::map_set_at_u8(e, crate::word_as(map), crate::word_as(faction), crate::word_as(1u32)); words map, faction, 1u32);
         }
         if !other.is_null() {
-            let mut node = engine_core::typed_call!(engine_core::typed::shared::FAMILY, 0x005d_8a70, engine_core::typed::shared::address_plus_2c(e, crate::word_as(other.addr() + 0x30)));
+            let mut node = engine_core::typed_call!(engine_core::typed::shared::FAMILY, 0x005d_8a70, engine_core::typed::shared::address_plus_2c(e, other.addr() + 0x30));
             while node != 0 && node_item(e, node) != 0 {
                 let entry = Ptr::<FactionRank>::new(node_item(e, node));
                 node = node_next(e, node);

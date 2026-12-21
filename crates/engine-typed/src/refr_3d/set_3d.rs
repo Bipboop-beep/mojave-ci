@@ -1001,7 +1001,7 @@ fn attach_creature_models(e: &mut Engine, me: u32, base: u32, node: u32) {
     let mut list = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(base + 0x114))
+        engine_core::typed::shared::address_plus_4(e, base + 0x114)
     );
     while list != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list)) {
         with_frame(e, |e, f| {

@@ -160,7 +160,7 @@ fn keys(e: &mut Engine, sequence: Ptr, actor: Ptr, at: &dyn Fn(u32) -> u32) {
         let text_handle = engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(key))
+            engine_core::typed::shared::address_plus_4(e, key)
         );
         let text = typed_call!(
             crate::dispatch::FAMILY,

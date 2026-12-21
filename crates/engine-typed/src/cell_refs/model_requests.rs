@@ -1802,7 +1802,7 @@ fn queue_special_animations(
     let mut node = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(animation))
+        engine_core::typed::shared::address_plus_4(e, animation)
     );
     while node != 0 {
         let item = node_item(e, node);

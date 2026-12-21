@@ -1050,7 +1050,7 @@ pub fn leave_topic(e: &mut Engine, this: u32, topic: u32) {
     let array = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(holder))
+        engine_core::typed::shared::address_plus_4(e, holder)
     );
     let index = u32::from(info_index(e, this));
     let element = array_element(e, array, index);

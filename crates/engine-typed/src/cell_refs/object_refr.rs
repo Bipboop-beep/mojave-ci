@@ -2654,7 +2654,7 @@ pub fn fn_0055b9c0(e: &mut Engine, this: Ptr<TESObjectREFR>, map: Ptr) {
         let teleport_base = typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(teleport))
+            engine_core::typed::shared::address_plus_4(e, teleport)
         )
         .into_ret()
         .u32();
@@ -2974,12 +2974,7 @@ pub fn tes_object_refr_copy(e: &mut Engine, this: Ptr<TESObjectREFR>, source: Pt
         if !typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0040_eb10,
-            engine_core::typed::shared::approx_equal(
-                e,
-                crate::word_as(my_radius),
-                crate::word_as(their_radius),
-                crate::word_as(epsilon)
-            )
+            engine_core::typed::shared::approx_equal(e, my_radius, their_radius, epsilon)
         )
         .into_ret()
         .bool()

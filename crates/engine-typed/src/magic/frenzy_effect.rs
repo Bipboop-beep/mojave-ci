@@ -161,7 +161,7 @@ pub fn frenzy_effect_finish(e: &mut Engine, this: Ptr) {
     let list = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(PROCESS_LISTS))
+        engine_core::typed::shared::address_plus_4(e, PROCESS_LISTS)
     );
     let mut index = 0u32;
     while index

@@ -3772,7 +3772,7 @@ pub fn fn_009bd780(e: &mut Engine, shooter: u32, base_object: u32) -> Ptr<Projec
         let list = engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(PROCESS_LISTS))
+            engine_core::typed::shared::address_plus_4(e, PROCESS_LISTS)
         );
         if index
             >= typed_call!(
@@ -3786,7 +3786,7 @@ pub fn fn_009bd780(e: &mut Engine, shooter: u32, base_object: u32) -> Ptr<Projec
         let list = engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(PROCESS_LISTS))
+            engine_core::typed::shared::address_plus_4(e, PROCESS_LISTS)
         );
         let object = typed_call!(
             crate::dispatch::FAMILY,
@@ -11010,7 +11010,7 @@ pub fn fn_009c39e0(e: &mut Engine, this: Ptr<Projectile>) -> bool {
         let list = engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(PROCESS_LISTS))
+            engine_core::typed::shared::address_plus_4(e, PROCESS_LISTS)
         );
         if index
             >= typed_call!(
@@ -11024,7 +11024,7 @@ pub fn fn_009c39e0(e: &mut Engine, this: Ptr<Projectile>) -> bool {
         let list = engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(PROCESS_LISTS))
+            engine_core::typed::shared::address_plus_4(e, PROCESS_LISTS)
         );
         candidate = typed_call!(
             crate::dispatch::FAMILY,

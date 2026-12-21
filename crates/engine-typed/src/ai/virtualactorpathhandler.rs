@@ -370,7 +370,7 @@ pub fn virtual_actor_path_handler_update(
             let part = typed_call!(
                 engine_core::typed::shared::FAMILY,
                 0x0071_7e50,
-                engine_core::typed::shared::address_plus_4(e, crate::word_as(node))
+                engine_core::typed::shared::address_plus_4(e, node)
             )
             .into_ret()
             .u32();
@@ -664,7 +664,7 @@ pub fn virtual_actor_path_handler_use_door_at_node(
             let part = typed_call!(
                 engine_core::typed::shared::FAMILY,
                 0x0071_7e50,
-                engine_core::typed::shared::address_plus_4(e, crate::word_as(node))
+                engine_core::typed::shared::address_plus_4(e, node)
             )
             .into_ret()
             .u32();

@@ -1697,7 +1697,7 @@ pub fn disable_all_actors(e: &mut Engine, a: ScriptArgs) -> bool {
         let lists = engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(QUEST_PROCESS_LISTS))
+            engine_core::typed::shared::address_plus_4(e, QUEST_PROCESS_LISTS)
         );
         let count = engine_core::typed_call!(
             crate::process::FAMILY,
@@ -1710,7 +1710,7 @@ pub fn disable_all_actors(e: &mut Engine, a: ScriptArgs) -> bool {
         let lists = engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::shared::address_plus_4(e, crate::word_as(QUEST_PROCESS_LISTS))
+            engine_core::typed::shared::address_plus_4(e, QUEST_PROCESS_LISTS)
         );
         let actor = engine_core::typed_call!(
             crate::dispatch::FAMILY,
@@ -1891,7 +1891,7 @@ pub fn place_at_reference(
             engine_core::typed_call!(crate::forms::FAMILY, 0x0048_1610, crate::forms::lifecycle::tes_container_tes_container(e, crate::word_as(container)));
 
             engine_core::typed_call!(crate::forms::FAMILY, 0x0048_7f70, crate::forms::leveled_list::add_to_container(e, crate::word_as(form_addr + 0x30), crate::word_as(level & 0xffff), crate::word_as((count as u32) & 0xffff), crate::word_as(container), crate::word_as(0u32)); words form_addr + 0x30, level & 0xffff, (count as u32) & 0xffff, container, 0u32);
-            let mut node = engine_core::typed_call!(engine_core::typed::shared::FAMILY, 0x0071_7e50, engine_core::typed::shared::address_plus_4(e, crate::word_as(container)));
+            let mut node = engine_core::typed_call!(engine_core::typed::shared::FAMILY, 0x0071_7e50, engine_core::typed::shared::address_plus_4(e, container));
             while node != 0
                 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node))
             {
@@ -5256,7 +5256,7 @@ pub fn reset_dialogue_flags(e: &mut Engine) -> bool {
     let mut node = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0046_12e0,
-        engine_core::typed::shared::address_plus_108(e, crate::word_as(owner))
+        engine_core::typed::shared::address_plus_108(e, owner)
     ))
     .u32();
     while node != 0 {
@@ -5274,7 +5274,7 @@ pub fn reset_dialogue_flags(e: &mut Engine) -> bool {
                     let array = engine_core::typed_call!(
                         engine_core::typed::shared::FAMILY,
                         0x0071_7e50,
-                        engine_core::typed::shared::address_plus_4(e, crate::word_as(item))
+                        engine_core::typed::shared::address_plus_4(e, item)
                     );
                     let count = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, array));
                     for index in 0..count {

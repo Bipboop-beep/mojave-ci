@@ -2115,7 +2115,7 @@ pub fn start_greeting_player(e: &mut Engine, this: Ptr, other: u32) {
         || engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x005d_8a70,
-            engine_core::typed::shared::address_plus_2c(e, crate::word_as(other))
+            engine_core::typed::shared::address_plus_2c(e, other)
         ) == 0
     {
         return;
@@ -2123,7 +2123,7 @@ pub fn start_greeting_player(e: &mut Engine, this: Ptr, other: u32) {
     let owner = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x005d_8a70,
-        engine_core::typed::shared::address_plus_2c(e, crate::word_as(other))
+        engine_core::typed::shared::address_plus_2c(e, other)
     );
     if typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, owner))
         || process_of(e, actor) == 0

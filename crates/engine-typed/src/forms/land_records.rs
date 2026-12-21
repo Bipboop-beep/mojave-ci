@@ -282,7 +282,7 @@ pub fn resolve_leveled(e: &mut Engine, list: Ptr, owner: Ptr) {
     let mut node = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(list))
+        engine_core::typed::shared::address_plus_4(e, list)
     );
     let file = if owner.is_null() {
         0

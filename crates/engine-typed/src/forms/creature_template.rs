@@ -15,13 +15,13 @@ fn copy_mask(e: &mut Engine, dst: u32, src: u32, mask: u32) {
     let own = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(dst))
+        engine_core::typed::shared::address_plus_4(e, dst)
     );
     let retained = e.mem.u32(own) & !mask;
     let source = engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, crate::word_as(src))
+        engine_core::typed::shared::address_plus_4(e, src)
     );
     let merged = retained | (e.mem.u32(source) & mask);
     typed_call!(FAMILY, 0x0047_dd30, data::set_base_flags(e, dst, merged));

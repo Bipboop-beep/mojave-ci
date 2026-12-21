@@ -360,7 +360,7 @@ fn play_sound(e: &mut Engine, name: u32) {
 /// Pokes `_Value`'s trait of tile `index` with 1.0 (`Tile::Poke`).
 fn poke_value(e: &mut Engine, this: Ptr<CaravanMenu>, index: u32) {
     let value_trait = e.global::<u32>(UT_VALUE);
-    let target = tile(e, this, index);
+    let target = tile(e, crate::word_as(this), index);
     typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_1290,
@@ -376,7 +376,7 @@ fn poke_value(e: &mut Engine, this: Ptr<CaravanMenu>, index: u32) {
 /// Sets the `_Value` trait of tile `index` from an integer.
 fn set_value(e: &mut Engine, this: Ptr<CaravanMenu>, index: u32, value: u32) {
     let value_trait = e.global::<u32>(UT_VALUE);
-    let target = tile(e, this, index);
+    let target = tile(e, crate::word_as(this), index);
     typed_call!(
         crate::dispatch::FAMILY,
         0x0070_0320,
@@ -398,7 +398,7 @@ fn set_caption(e: &mut Engine, this: Ptr<CaravanMenu>, index: u32, setting: u32)
     )
     .into_ret()
     .u32();
-    let target = tile(e, this, index);
+    let target = tile(e, crate::word_as(this), index);
     typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_1350,
@@ -558,7 +558,7 @@ fn results_close(e: &mut Engine, this: Ptr<CaravanMenu>, handled: &mut bool) {
 /// in `pDeckArray`.
 fn mark_meter_card(e: &mut Engine, this: Ptr<CaravanMenu>, value: u32) {
     let trait_id = e.global::<u32>(UT_CURRENT_VALUE);
-    let meter = tile(e, this, 0xf);
+    let meter = tile(e, crate::word_as(this), 0xf);
     let current = float_trait(e, meter, trait_id);
     let index = typed_call!(
         crate::crt::FAMILY,
@@ -584,7 +584,7 @@ fn show_cards_in_deck(e: &mut Engine, this: Ptr<CaravanMenu>) {
     poke_value(e, this, 8);
     let in_deck = e.get(this, CaravanMenu::iCardsInDeck);
     let value_trait = e.global::<u32>(UT_VALUE);
-    let deck_tile = tile(e, this, 8);
+    let deck_tile = tile(e, crate::word_as(this), 8);
     engine_core::typed_call!(
         crate::interface::FAMILY,
         0x0071_5c60,
@@ -1506,7 +1506,7 @@ fn gamepad_random_deck(e: &mut Engine, this: Ptr<CaravanMenu>) {
             )
         );
         let trait_id = e.global::<u32>(UT_CURRENT_VALUE);
-        let meter = tile(e, this, 0xf);
+        let meter = tile(e, crate::word_as(this), 0xf);
         let current = float_trait(e, meter, trait_id);
         let first = typed_call!(
             crate::crt::FAMILY,
@@ -2142,7 +2142,7 @@ pub fn caravan_menu_prepare_game_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
         set_value(e, this, 17, winnings.wrapping_sub(losses));
         poke_value(e, this, 18);
         let value_trait = e.global::<u32>(UT_VALUE);
-        let target = tile(e, this, 18);
+        let target = tile(e, crate::word_as(this), 18);
         typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_1350,
@@ -2163,7 +2163,7 @@ pub fn caravan_menu_prepare_game_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
         poke_value(e, this, index);
         let size = array_size(e, menu + deck);
         let value_trait = e.global::<u32>(UT_VALUE);
-        let target = tile(e, this, index);
+        let target = tile(e, crate::word_as(this), index);
         engine_core::typed_call!(
             crate::interface::FAMILY,
             0x0071_5c60,
@@ -2177,7 +2177,7 @@ pub fn caravan_menu_prepare_game_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
     }
     e.set(this, CaravanMenu::eActiveMenu, 2);
     e.set(this, CaravanMenu::eGameState, CA_CAMERA_TO_GAME_ANIM);
-    let game_tiles = tile(e, this, 2);
+    let game_tiles = tile(e, crate::word_as(this), 2);
     let child = typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_3da0,
@@ -2207,7 +2207,7 @@ pub fn caravan_menu_prepare_game_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
     }
     set_caption(e, this, 22, GAME_BUTTON_SETTING);
     for (index, visible) in [(0u32, 0u32), (1, 0), (2, 1), (3, 0)] {
-        let target = tile(e, this, index);
+        let target = tile(e, crate::word_as(this), index);
         typed_call!(
             crate::dispatch::FAMILY,
             0x0070_0320,
@@ -3792,7 +3792,7 @@ fn idle_reset_interface_tile(e: &mut Engine) {
 fn idle_set_meter(e: &mut Engine, this: Ptr<CaravanMenu>, index: i32) {
     let value = x87_store32(f64::from(index));
     let trait_id = e.global::<u32>(UT_CURRENT_VALUE);
-    let meter = tile(e, this, 0xf);
+    let meter = tile(e, crate::word_as(this), 0xf);
     typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_12d0,
@@ -3811,7 +3811,7 @@ fn idle_set_meter(e: &mut Engine, this: Ptr<CaravanMenu>, index: i32) {
     )
     .into_ret()
     .u32();
-    let meter = tile(e, this, 0xf);
+    let meter = tile(e, crate::word_as(this), 0xf);
     typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_1290,
@@ -3827,7 +3827,7 @@ fn idle_set_meter(e: &mut Engine, this: Ptr<CaravanMenu>, index: i32) {
 /// The deck meter's `_current_value` (tile 15), in ST0.
 fn idle_meter_value(e: &mut Engine, this: Ptr<CaravanMenu>) -> f64 {
     let trait_id = e.global::<u32>(UT_CURRENT_VALUE);
-    let meter = tile(e, this, 0xf);
+    let meter = tile(e, crate::word_as(this), 0xf);
     float_trait(e, meter, trait_id)
 }
 
@@ -4504,7 +4504,7 @@ fn idle_deck_intro(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
 /// Sets trait `0xfa1` of tile `index` to the float at `slot` (flag 1).
 fn idle_place_track_rect(e: &mut Engine, this: Ptr<CaravanMenu>, index: u32, slot: u32) {
     let bits = x87_quiet_bits(e.mem.u32(slot));
-    let target = tile(e, this, index);
+    let target = tile(e, crate::word_as(this), index);
     set_float_bits(e, target, 0xfa1, bits);
 }
 
@@ -4607,7 +4607,7 @@ fn idle_game_intro(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     let y_slot = ebp - 0x64;
     e.mem.set_u32(x_slot, 0);
     e.mem.set_u32(y_slot, 0);
-    let root = tile(e, this, 2);
+    let root = tile(e, crate::word_as(this), 2);
     let width = float_trait(e, root, 0xfb1);
     let width = typed_call!(
         crate::crt::FAMILY,
@@ -4668,7 +4668,7 @@ fn idle_game_intro(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     idle_place_track_rect(e, this, 0x19, x_slot);
     idle_place_track_rect(e, this, 0x1a, x_slot);
     for name in [NPC_TRACK_RECT_NAME, PLAYER_TRACK_RECT_NAME] {
-        let root = tile(e, this, 2);
+        let root = tile(e, crate::word_as(this), 2);
         let rect = typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_8b20,
