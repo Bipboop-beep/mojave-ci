@@ -28,7 +28,7 @@ use engine_core::abi::Arg;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::x87_quiet_bits;
-use engine_core::{args, entry, typed_call, AbiFn, Engine};
+use engine_core::{args, entry, typed_call, Engine};
 
 /// A vector's checked-iterator proxy, allocator, first, last and end-of-storage pointers.
 const PROXY: u32 = 0;
@@ -2776,7 +2776,7 @@ impl MorphStorage {
     fn len(self, e: &mut Engine, v: Ptr) -> u32 {
         match self {
             Self::Deltas => typed_call!(super::FAMILY, 0x0065_7bc0, size_six(e, v)) as u32,
-            Self::Plane => e.call(BYTE_VECTOR_SIZE, &args![v]).u32(),
+            Self::Plane => typed_call!(super::FAMILY, 0x0065_cc50, super::unplaced_a_009::vector_byte_size(e, v)),
         }
     }
     fn overwrite(self, e: &mut Engine, first: u32, last: u32, out: u32) -> u32 {

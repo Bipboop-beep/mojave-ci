@@ -395,7 +395,7 @@ pub fn prepare_obstacle(e: &mut Engine, data: u32) -> bool {
         let corners_world = at(0x340);
 
         let source = engine_core::typed_call!(crate::scene::FAMILY, 0x004b_4f00, crate::scene::unplaced_a_004::motion_member_at_10(e, crate::word_as(havok_object))).addr();
-        e.call(HAVOK_TRANSFORM_BUILD, &args![transform_source, source]);
+        typed_call!(crate::env::FAMILY, 0x0063_2b40, crate::env::view::copy_transform(e, crate::word_as(transform_source), crate::word_as(source)));
         e.call(TRANSFORM_DEFAULT, &args![transform]);
         e.mem.set_f32(transform_scale, 1.0);
         engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4ad0, crate::havok::unplaced_a_006::hk_to_ni_transform_copy(e, crate::word_as(transform), crate::word_as(transform_source)); registers transform, transform_source);

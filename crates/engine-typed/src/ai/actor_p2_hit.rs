@@ -424,9 +424,7 @@ pub fn impact_sounds(e: &mut Engine, this: Ptr, impact: Ptr) {
             let target = e.mem.u32(hit);
             let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, target));
             if form != 0 {
-                third = e
-                    .call(PICK_CREATURE_SOUND, &args![form, CREATURE_IMPACT_SOUND])
-                    .u32();
+                third = typed_call!(crate::forms::FAMILY, 0x005f_92d0, crate::forms::creature::pick_sound(e, crate::word_as(form), CREATURE_IMPACT_SOUND));
                 sound_set = engine_core::typed_call!(crate::forms::FAMILY, 0x005f_9b30, crate::forms::unplaced_a_006::creature_word_14c(e, crate::word_as(form)); registers form).u32();
             }
             if sound_set != 0 {

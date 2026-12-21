@@ -17,7 +17,7 @@ use crate::{crt, draw_f};
 use crate::{dispatch, scene};
 use engine_core::typed::leaf;
 use engine_core::Ptr;
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 /// What `BaseFormComponent`'s constructor (`00402d30`) stores.
 const BASE_COMPONENT_VTABLE: u32 = 0x0101_1d68;

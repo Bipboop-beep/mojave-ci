@@ -28,7 +28,7 @@
 
 use super::FAMILY;
 use crate::word_as;
-use engine_core::prelude::*;
+
 use engine_core::typed::leaf;
 use engine_core::x87::{x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_sub};
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};

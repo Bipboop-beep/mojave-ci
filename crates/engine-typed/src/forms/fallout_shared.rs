@@ -4520,7 +4520,7 @@ fn construct_threshold(e: &mut Engine, this: u32, vtable: u32, kind: u32) -> u32
         super::tesform::construct(e, this)
     );
     e.mem.set_u32(this, vtable);
-    typed_call!(crate::forms::FAMILY, 0x0040_19f0, crate::forms::unplaced_a_001::stage_data_construct(e, crate::word_as(at(this, 0x18)))).into_ret().u32();
+    typed_call!(crate::forms::FAMILY, 0x0040_19f0, crate::forms::unplaced_a_001::stage_data_construct(e, crate::word_as(at(this, 0x18))));
     e.call(0x004f_15a0, &args![this, kind]);
     typed_call!(crate::forms::FAMILY, 0x0040_1b20, crate::forms::unplaced_a_001::stage_initialize_data(e, crate::word_as(this)));
     this
