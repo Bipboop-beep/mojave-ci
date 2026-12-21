@@ -233,8 +233,76 @@ pub fn delete_map_base(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     delete_if_owned(e, this, flags)
 }
 
+// Typed from 00630ac0
+pub fn exp_single(e: &mut Engine, value: f32) -> f32 {
+    let wide = f64::from(x87_quiet(value));
+    crate::native::to_float(typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_ae30,
+        crate::crt::math_a::exp(e, wide)
+    ))
+}
+
+// Typed from 00630aa0
+pub fn decay_factor(e: &mut Engine, rate: f32) -> f32 {
+    typed_call!(super::FAMILY, 0x0063_0ac0, exp_single(e, x87_quiet(rate)); inline)
+}
+
+fn body_motion(e: &mut Engine, body: u32) -> u32 {
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x009d_9f40,
+        crate::dispatch::scene::part_e0(e, Ptr::new(body))
+    )
+    .addr()
+}
+
+// Typed from 006310e0
+pub fn motion_position(e: &mut Engine, motion: u32) -> u32 {
+    let transform = Ptr::new(motion.wrapping_add(0x10));
+    let column = typed_call!(
+        crate::ai::FAMILY,
+        0x0087_eaa0,
+        crate::ai::actor_core::address_40(e, transform)
+    );
+    column.wrapping_add(0x10)
+}
+
+// Typed from 006310c0
+pub fn body_position(e: &mut Engine, body: u32) -> u32 {
+    let motion = body_motion(e, body);
+    typed_call!(super::FAMILY, 0x0063_10e0, motion_position(e, motion); inline)
+}
+
+fn active_motion(e: &mut Engine, body: u32) -> u32 {
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_c1d0,
+        crate::havok::bodies::activate(e, Ptr::new(body))
+    );
+    body_motion(e, body)
+}
+
+// Typed from 00631100
+pub fn apply_force(e: &mut Engine, body: u32, delta: f32, force: u32) {
+    let motion = active_motion(e, body);
+    e.vcall(motion, 0x5c, &args![x87_quiet(delta), force]);
+}
+
+// Typed from 00631140
+pub fn apply_force_at_point(e: &mut Engine, body: u32, delta: f32, force: u32, point: u32) {
+    let motion = active_motion(e, body);
+    e.vcall(motion, 0x58, &args![x87_quiet(delta), force, point]);
+}
+
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0063_0ac0, exp_single(f32) -> f32),
+        entry!(0x0063_0aa0, decay_factor(f32) -> f32),
+        entry!(0x0063_10e0, motion_position(u32) -> u32),
+        entry!(0x0063_10c0, body_position(u32) -> u32),
+        entry!(0x0063_1100, apply_force(u32, f32, u32)),
+        entry!(0x0063_1140, apply_force_at_point(u32, f32, u32, u32)),
         entry!(0x0062_e750, delete_listener(Ptr,u32) -> Ptr),
         entry!(0x0063_1840, delete_zone_listener(u32,u32) -> u32),
         entry!(0x0063_1750, construct_collidables(Ptr) -> Ptr),

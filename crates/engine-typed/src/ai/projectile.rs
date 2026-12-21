@@ -6850,7 +6850,7 @@ fn apply_update_force(e: &mut Engine, this: Ptr<Projectile>, time: f32) {
             0x0062_7920,
             crate::havok::area_bound::scale_by(e, crate::word_as(force), crate::word_as(factor))
         );
-        e.call(0x0063_1100, &args![havok_body, x87_quiet(time), force]);
+        engine_core::typed_call!(crate::env::FAMILY, 0x0063_1100, crate::env::water::apply_force(e, havok_body, x87_quiet(time), force));
     });
 }
 

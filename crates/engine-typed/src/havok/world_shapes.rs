@@ -2859,7 +2859,11 @@ pub fn bhk_force_controller_apply_force(e: &mut Engine, this: Ptr) {
             e.mem
                 .set_f32(product.addr() + VALUE * lane, scale * component);
         }
-        e.call(0x0063_1100, &args![receiver, time, product]);
+        engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0063_1100,
+            crate::env::water::apply_force(e, receiver, time, product.addr())
+        );
     });
 }
 

@@ -1501,7 +1501,7 @@ pub fn fn_00630170(
 fn damping(e: &mut Engine, setting: u32, delta: f32) -> f32 {
     let value = setting_float(e, setting);
     let rate = (f64::from(value) * e.global::<f64>(MINUS_ONE) * f64::from(x87_quiet(delta))) as f32;
-    fn_00630aa0(e, rate)
+    e.inline_helper().call(0x0063_0aa0, &args![rate]).f32()
 }
 
 /// The index of the largest (`largest`) or smallest component of the
@@ -1605,23 +1605,25 @@ fn buoyancy(
             e.call(0x0062_40d0, &args![at(0x180)]);
             e.vcall(object, 0xd8, &args![at(0x180)]);
             fn_00630bb0(e, at(0x100), at(0x180), at(0x130));
-            let point = fn_006310c0(e, body);
+            let point = e.inline_helper().call(0x0063_10c0, &args![body]).u32();
             e.call(0x0055_3f70, &args![at(0x100), point]);
         } else {
-            let point = fn_006310c0(e, body);
+            let point = e.inline_helper().call(0x0063_10c0, &args![body]).u32();
             e.call(0x004a_3f10, &args![at(0x100), point]);
         }
     } else {
-        let point = fn_006310c0(e, body);
+        let point = e.inline_helper().call(0x0063_10c0, &args![body]).u32();
         e.call(0x004a_3f10, &args![at(0x100), point]);
     }
     e.call(RELEASE, &args![shape]);
-    fn_00631140(e, body, delta, at(0xd0), at(0x100));
+    e.inline_helper()
+        .call(0x0063_1140, &args![body, delta, at(0xd0), at(0x100)]);
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, at(0x190)));
     let weight = (f64::from(mass) * e.global::<f64>(MINUS_ONE)) as f32;
     e.call(VECTOR_FROM_FLOAT, &args![at(0x1b0), weight.to_bits()]);
     fn_00630ae0(e, at(0x190), at(0x1b0), at(0x70));
-    hkp_rigid_body_apply_force(e, body, delta, at(0x190));
+    e.inline_helper()
+        .call(0x0063_1100, &args![body, delta, at(0x190)]);
     e.call(RELEASE, &args![shape]);
     let linear = at(0x1c0);
     let velocity = e.call(0x0056_0dc0, &args![body]).u32();
@@ -1658,7 +1660,9 @@ fn buoyancy(
 // Translated from 00630aa0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `00630ac0` of its argument (cdecl).
 pub fn fn_00630aa0(e: &mut Engine, value: f32) -> f32 {
-    fn_00630ac0(e, x87_quiet(value))
+    e.inline_helper()
+        .call(0x0063_0ac0, &args![x87_quiet(value)])
+        .f32()
 }
 
 // Translated from 00630ac0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1826,7 +1830,7 @@ pub fn fn_00631070(e: &mut Engine, value: f32) -> f32 {
 /// `006310e0` of `009d9f40(this)`.
 pub fn fn_006310c0(e: &mut Engine, this: u32) -> u32 {
     let inner = e.call(0x009d_9f40, &args![this]).u32();
-    fn_006310e0(e, inner)
+    e.inline_helper().call(0x0063_10e0, &args![inner]).u32()
 }
 
 // Translated from 006310e0 (decompiled, FalloutNV.exe 1.4.0.525)

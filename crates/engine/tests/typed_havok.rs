@@ -4506,7 +4506,7 @@ fn havok_force_update() {
             e.map(FORCE_SCALE & !0xfff, 0x1000);
             e.mem.set_u32(FORCE_SCALE, HALF);
             e.register(0x0065_3290, kind_slot);
-            e.register(0x0063_1100, words_slot);
+            e.register_double(0x0063_1100, words_slot);
             let target = if c.word(1) == 0 {
                 0
             } else {
@@ -4529,6 +4529,7 @@ fn havok_force_update() {
             let time = block(e, 4, &[played(c, 4, 2)]);
             vec![controller, time]
         })
+        .goes_by_address(&[0x0063_1100])
         .run()
         .assert_same();
 }

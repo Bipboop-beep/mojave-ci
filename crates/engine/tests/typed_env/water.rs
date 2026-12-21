@@ -392,3 +392,111 @@ fn delete_map_base() {
         .run()
         .assert_same();
 }
+
+fn exp_input(e: &mut Engine, bits: u32) -> Vec<u32> {
+    e.register_double(0x00ec_ae30, |_, a| {
+        let input = f64::from_bits(u64::from(a[0]) | (u64::from(a[1]) << 32));
+        Ret {
+            st0: input.exp(),
+            ..Ret::default()
+        }
+    });
+    vec![bits]
+}
+
+#[test]
+fn exp_single() {
+    Diff::new(entry!(0x0063_0ac0, water::exp_single(f32) -> f32))
+        .goes_by_address(&[0x00ec_ae30])
+        .inputs(&[Input::F32])
+        .setup(|e, c| exp_input(e, c.f32(0).to_bits()))
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn decay_factor() {
+    Diff::new(entry!(0x0063_0aa0, water::decay_factor(f32) -> f32))
+        .family(&env::ENV)
+        .goes_by_address(&[0x00ec_ae30])
+        .inputs(&[Input::F32])
+        .setup(|e, c| exp_input(e, c.f32(0).to_bits()))
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn motion_position() {
+    Diff::new(entry!(0x0063_10e0, water::motion_position(u32) -> u32))
+        .family(&engine_typed::ai::AI)
+        .inputs(&[Input::Word])
+        .setup(|_, c| vec![c.word(0)])
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn body_position() {
+    Diff::new(entry!(0x0063_10c0, water::body_position(u32) -> u32))
+        .family(&env::ENV)
+        .family(&engine_typed::dispatch::DISPATCH)
+        .family(&engine_typed::ai::AI)
+        .inputs(&[Input::Word])
+        .setup(|_, c| vec![c.word(0)])
+        .run()
+        .assert_same();
+}
+
+fn force_args(e: &mut Engine, bits: u32, at_point: bool) -> Vec<u32> {
+    let body = e.mem.alloc(0x200);
+    let motion = body + 0xe0;
+    let vtable = e.mem.alloc(0x60);
+    let force = marked_block(e);
+    let point = marked_block(e);
+    e.mem.set_u32(motion, vtable);
+    e.mem
+        .set_u32(vtable + if at_point { 0x58 } else { 0x5c }, 0x0f01_3130);
+    e.register_double(0x00c9_c1d0, move |e, a| {
+        assert_eq!(a, [body]);
+        e.mem.set_u32(body, 1);
+        Ret::default()
+    });
+    e.register_double(0x0f01_3130, move |e, a| {
+        assert_eq!(e.mem.u32(body), 1);
+        assert_eq!(a[0], motion);
+        for (i, &word) in a.iter().enumerate() {
+            e.mem.set_u32(body + 4 * i as u32, word);
+        }
+        Ret::default()
+    });
+    let mut args = vec![body, bits, force];
+    if at_point {
+        args.push(point);
+    }
+    args
+}
+
+#[test]
+fn apply_force() {
+    Diff::new(entry!(0x0063_1100, water::apply_force(u32, f32, u32)))
+        .family(&engine_typed::dispatch::DISPATCH)
+        .goes_by_address(&[0x00c9_c1d0])
+        .inputs(&[Input::Of(FLOATS)])
+        .setup(|e, c| force_args(e, c.word(0), false))
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn apply_force_at_point() {
+    Diff::new(entry!(
+        0x0063_1140,
+        water::apply_force_at_point(u32, f32, u32, u32)
+    ))
+    .family(&engine_typed::dispatch::DISPATCH)
+    .goes_by_address(&[0x00c9_c1d0])
+    .inputs(&[Input::Of(FLOATS)])
+    .setup(|e, c| force_args(e, c.word(0), true))
+    .run()
+    .assert_same();
+}
