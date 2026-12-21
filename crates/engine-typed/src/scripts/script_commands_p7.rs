@@ -30,12 +30,12 @@ pub fn set_console_output(e: &mut Engine, a: ScriptArgs) -> bool {
             crate::interface::menu_console::menu_console_instance(e, 1u8)
         );
         let path = if disabled { 0 } else { name };
-        engine_core::typed_call!(
+        typed_call!(
             crate::interface::FAMILY,
             0x0071_dd50,
-            crate::interface::console_history::set_log_path(
+            crate::interface::unplaced_a_012::log_set_file_name(
                 e,
-                crate::word_as(console),
+                console.cast(),
                 crate::word_as(path)
             )
         );

@@ -631,10 +631,10 @@ pub fn fn_00702810(e: &mut Engine) {
 /// When the manager is ready: calls `00711ea0` on it.
 pub fn fn_00702840(e: &mut Engine) {
     if let Some(manager) = ready_manager(e) {
-        engine_core::typed_call!(
+        typed_call!(
             super::FAMILY,
             0x0071_1ea0,
-            super::menu_fade::advance_fades(e, crate::word_as(manager))
+            super::unplaced_a_012::interface_manager_update_fades(e, Ptr::new(manager))
         );
     }
 }
@@ -3114,10 +3114,10 @@ pub fn interface_is_in_pipboy_menu(e: &mut Engine) -> u8 {
 /// `00717e30` on the manager when it is ready.
 pub fn fn_00705a60(e: &mut Engine) {
     if let Some(manager) = ready_manager(e) {
-        engine_core::typed_call!(
-            crate::interface::FAMILY,
+        typed_call!(
+            super::FAMILY,
             0x0071_7e30,
-            crate::interface::records::dump_texture_packer(e, crate::word_as(manager))
+            super::unplaced_a_012::menu_packer_dump_forward(e, Ptr::new(manager))
         );
     }
 }

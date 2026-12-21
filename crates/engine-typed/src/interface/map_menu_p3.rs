@@ -2088,10 +2088,10 @@ pub fn map_menu_do_wheel_move(e: &mut Engine, this: Ptr, _x: u32, _y: u32) {
         return;
     }
     let manager = in_place::manager(e);
-    let delta = engine_core::typed_call!(
-        crate::interface::FAMILY,
+    let delta = typed_call!(
+        super::FAMILY,
         0x0070_ec70,
-        crate::interface::input_state::wheel(e, crate::word_as(manager))
+        super::unplaced_a_012::truncated_float_at_44(e, Ptr::new(manager))
     );
     let zero: f64 = e.global(ZERO_DOUBLE);
     let zoom_in = above(f64::from(delta.wrapping_div(0x78)), zero);

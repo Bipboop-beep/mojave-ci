@@ -4102,24 +4102,18 @@ fn linked_message_queue_push() {
     .goes_by_address(LOCKFREE_HELPERS)
     .family(&pathing::PATHING)
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(&[0x0043_b460, 0x0048_3710])
+    .family(&engine_typed::dispatch::DISPATCH)
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1])])
     .setup(|e, case| {
-        e.register(0x00fd_f1bc, |e, words| {
-            let previous = e.mem.u32(words[0]);
-            if previous == words[2] {
-                e.mem.set_u32(words[0], words[1]);
-            }
-            ret(previous)
-        });
         let queue = e.mem.alloc(0x14);
         let head = e.mem.alloc(12);
         let pool = e.mem.alloc(12);
         let node = e.mem.alloc(12);
         let message = e.mem.alloc(8);
-        e.mem.set_u32(message, 0x1234);
-        e.mem.set_u32(message + 4, 0xabcd);
-        e.mem.set_u32(node + 8, 0xaabbccdd);
+        e.mem.set_u32(message, 0x1122_3344);
+        e.mem.set_u32(message + 4, 0x5566_7788);
+        e.mem.set_u32(node + 8, 0);
+        e.mem.set_u32(pool + 4, 0);
         e.mem
             .set_u32(pool + 8, if case.word(0) == 2 { node } else { 0 });
         e.mem
@@ -4127,6 +4121,13 @@ fn linked_message_queue_push() {
         e.mem
             .set_u32(queue + 12, if case.word(1) == 0 { 0 } else { head });
         e.mem.set_u32(queue + 16, head + 8);
+        e.register(0x00fd_f1bc, |e, a| {
+            let old = e.mem.u32(a[0]);
+            if old == a[2] {
+                e.mem.set_u32(a[0], a[1]);
+            }
+            ret(old)
+        });
         vec![queue, message]
     })
     .run()
@@ -21524,7 +21525,6 @@ fn sm_dtor_d220() {
             ] {
                 e.register(body, |_, _| Ret::default());
             }
-
             e.map(0x2000, 0x1000);
             for i in 0..8 {
                 e.mem.set_u32(0x2000 + 4 * i, 0x6000 + 4 * i);
@@ -22257,7 +22257,6 @@ fn sm_location_scrap_delete_3050() {
     .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         stand_ins(e);
-
         e.register(0x0040_1030, |_, _| Ret::default());
         vec![e.mem.alloc(0x14), case.word(1)]
     })
@@ -32627,8 +32626,8 @@ fn fn_006d0b80() {
 /// (`006e26a0`/`006e2620`, the copy keeps the source's vtable), the second/third scrap node
 /// arrays' construct/destruct (`006db290`, `006db350`; the destructor `006abde0` is a pathing
 /// member and runs for real), the path builder's build and
-/// destructor (`006ad770`, `006ad690`), the smoothing step
-/// (`006ed530`), the location constructor from a point and a location (`006dd0d0`), the mesh-point
+/// destructor (`006ad770`, `006ad690`), the smoother's construct and smooth (`006ed100`,
+/// `006ed530`), the location constructor from a point and a location (`006dd0d0`), the mesh-point
 /// constructor (`006dd010`), the LOS map's find (`006e1770`), the virtual node's set-location
 /// (`006f5060`), the land height (`005547c0`), the avoid push (`006dc9f0`), the placement new
 /// (`006e6da0`), the virtual node array's slot and element (`006cef10`, `006e8f40`), the node
@@ -32646,8 +32645,11 @@ fn solver_stubs(e: &mut Engine) {
         ret(0)
     });
     e.register_double(0x0040_1000, |e, a| ret(e.mem.alloc(a[0].max(4))));
-    smoother_dependencies(e);
-    b22_scrap_heap(e);
+    e.map(0x0101_e000, 0x1000);
+    e.mem.set_f32(0x0101_e340, 32.0);
+    for addr in [0x00aa_53f0, 0x006f_2630, 0x006f_2750, 0x006f_2510] {
+        e.register(addr, |_, _| Ret::default());
+    }
     // The path builder's build and the smoother's smooth answer from the case's second word.
     e.register_double(0x006e_d530, |e, a| {
         log(e, 0x6ed530, a[0]);
@@ -38680,7 +38682,11 @@ fn pb26_search(e: &mut Engine, found: u32) {
     e.register_double(VT_FN + 0x210c, move |_, _| ret(found));
     // The info scrap array's destructor `006cf340` is a pathing member: it runs for real.
     // NAVMESH_SEARCH_DESTRUCT
-    smoother_dependencies(e);
+    e.map(0x0101_e000, 0x1000);
+    e.mem.set_f32(0x0101_e340, 32.0);
+    for addr in [0x00aa_53f0, 0x006f_2630, 0x006f_2750, 0x006f_2510] {
+        e.register(addr, |_, _| Ret::default());
+    }
     e.register_double(0x006e_d530, |_, _| ret(1)); // PATH_SMOOTHER_RUN
                                                    // POV_SMOOTHER_RUN
                                                    // TELEPORT_DOOR_SEARCH_BUILD_NODE_PATH
@@ -39550,6 +39556,7 @@ fn pb26_smooth() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
+    .family_with_doubles(&engine_typed::draw_f::DRAW_F)
     .plain(0x006c_d8a0)
     .goes_by_address(&[0x006f_25d0, 0x006f_26f0, 0x006f_2810])
     .inputs(&[
@@ -39563,10 +39570,8 @@ fn pb26_smooth() {
     .setup(|e, _| {
         let (this, request, _) = pb26_builder(e, &[0, 0], 0, 1);
         pb26_search(e, 1);
-        // The path-smoother setting on (id `011d7434`, looked up through the settings
-        // stand-in): the smoother branch, whose construct and run are `pb26_search`'s
-        // stand-ins. With it off the POV smoother runs, and it reads triangle handles the
-        // empty arrays here don't have (a null navmesh, which the exe would fault on too).
+        // Use the real path smoother constructor with the thread heap from pb26_search.
+        // The POV alternative needs triangle handles that the empty arrays lack.
         e.mem.set_u8(SETTINGS + 0x34, 1);
         let search_data = e.mem.alloc(4 * 4);
         let path_data = e.mem.alloc(4 * 4);
@@ -39583,7 +39588,6 @@ fn pb26_smooth() {
             extra_triangles,
         ]
     })
-    .goes_by_address(&[0x0040_1020])
     .run()
     .assert_same();
 }
@@ -64726,17 +64730,7 @@ fn navmesh_search_run_search_fills_start_and_goal_and_builds_the_path() {
 
 // === navmesh_search tests ===
 
-#[path = "typed_pathing/locations.rs"]
-mod locations;
-#[path = "typed_pathing/message_pool.rs"]
-mod message_pool;
 #[path = "typed_pathing/path_messages.rs"]
 mod path_messages;
-
-/// Keep the smoother itself active and isolate its external array constructors.
-fn smoother_dependencies(e: &mut Engine) {
-    e.map(0x0101_e000, 4096);
-    for address in [0x00aa_53f0, 0x006f_2630, 0x006f_2750, 0x006f_2510] {
-        e.register(address, |_, a| ret(a[0]));
-    }
-}
+#[path = "typed_pathing/unplaced_a_012.rs"]
+mod unplaced_a_012;

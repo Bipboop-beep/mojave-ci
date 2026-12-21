@@ -931,6 +931,8 @@ const Y_OFFSET_SMALL_SCREEN: u32 = 0x0104_f2f0;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const SELECTION_CALLS: &[u32] = &[
     STRING_FORMAT,
+    ANIMATING_TEXT_CONNECT,
+    START_MENU_CLASS_GETTER,
     0x00a0_0940,
     0x00a0_1530,
     0x00a0_1b00,
@@ -4289,6 +4291,23 @@ fn prepare_terminal_line_with_a_prompt(e: &mut Engine) -> Vec<u32> {
         (0x9000 + (a[2] & 0xfff)).into_ret()
     });
     let line = e.mem.alloc(0x34);
+    // Resolving visibility can replace the tile before the string lookup.
+    let replacement = e.mem.alloc(0x40);
+    e.register_double(TILE_GET_VALUE_Q, move |e, a| {
+        assert_eq!(a[0], e.mem.u32(line + 0x2c));
+        e.mem.set_u32(line + 0x2c, replacement);
+        0x71u32.into_ret()
+    });
+    e.register_double(TILE_GET_VALUE, move |_, a| {
+        assert_eq!(a[0], replacement);
+        0x72u32.into_ret()
+    });
+    e.register_double(ANIMATING_TEXT_CONNECT, move |e, a| {
+        assert_eq!(a, &[line, 0x72, 0x71]);
+        e.mem.set_u32(line + 8, a[1]);
+        e.mem.set_u32(line + 12, a[2]);
+        Ret::default()
+    });
     args![line, 0x55u32, 0x104u32, 0x0107_2000u32, 30i32, 1u32].to_vec()
 }
 fn prepare_terminal_line_without_a_prompt_or_a_menu(e: &mut Engine, stage: u32) -> Vec<u32> {
@@ -5948,7 +5967,6 @@ fn selection_start_create_inner() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x0052_6ac0])
-    .goes_by_address(&[0x0070_ede0])
     .run()
     .assert_same();
 }
@@ -6150,7 +6168,6 @@ fn selection_terminal_make_password_file() {
         1 => prepare_n054_menu_password_file_without_words_stops_after_the_header(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x006f_fe80])
     .run()
     .assert_same();
 }
@@ -6790,7 +6807,6 @@ fn selection_start_choose_help() {
             7 => prepare_help_entry_one_picks_the_first_visible_of_four_menus(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0070_ede0])
         .run()
         .assert_same();
 }
@@ -6853,8 +6869,7 @@ fn selection_construct_terminal_io() {
 2=>prepare_terminal_line_without_a_prompt_or_a_menu(e, 1),
 _=>unreachable!(),
 })
-       .goes_by_address(&[0x006f_fe80])
-.run().assert_same();
+       .run().assert_same();
 }
 
 #[test]

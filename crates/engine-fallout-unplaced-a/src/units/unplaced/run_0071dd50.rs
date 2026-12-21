@@ -117,7 +117,7 @@ pub fn fn_0071dd90(e: &mut Engine, this: Ptr, text: Ptr) {
 /// `00483710` on the list.
 // Translation incomplete: 0071dec0 - the exception frame (FS:[0]) that runs 00483710 during unwinding is not translated
 pub fn fn_0071dec0(e: &mut Engine, this: Ptr<NiTPointerList>) {
-    e.inline_helper().call(0x0071_e070, &args![this]);
+    e.call(0x0071_e070, &args![this]);
     e.call(0x0048_3710, &args![this]);
 }
 
@@ -125,10 +125,7 @@ pub fn fn_0071dec0(e: &mut Engine, this: Ptr<NiTPointerList>) {
 /// Makes a new node (`0071e0d0`), sets its string to `text` (`00501c10`)
 /// and hands the node to `0049fa20` (this, node).
 pub fn fn_0071df20(e: &mut Engine, this: Ptr<NiTPointerList>, text: Ptr) {
-    let node = e
-        .inline_helper()
-        .call(0x0071_e0d0, &args![this])
-        .ptr::<()>();
+    let node = e.call(0x0071_e0d0, &args![this]).ptr::<()>();
     e.call(STRING_SET, &args![node.addr() + NODE_STRING, text]);
     e.call(0x0049_fa20, &args![this, node]);
 }
@@ -137,10 +134,7 @@ pub fn fn_0071df20(e: &mut Engine, this: Ptr<NiTPointerList>, text: Ptr) {
 /// Makes a new node (`0071e0d0`), sets its string to `text` (`00501c10`)
 /// and hands the node to `00559a70` (this, node).
 pub fn fn_0071df60(e: &mut Engine, this: Ptr<NiTPointerList>, text: Ptr) {
-    let node = e
-        .inline_helper()
-        .call(0x0071_e0d0, &args![this])
-        .ptr::<()>();
+    let node = e.call(0x0071_e0d0, &args![this]).ptr::<()>();
     e.call(STRING_SET, &args![node.addr() + NODE_STRING, text]);
     e.call(0x0055_9a70, &args![this, node]);
 }
@@ -155,16 +149,17 @@ pub fn fn_0071df60(e: &mut Engine, this: Ptr<NiTPointerList>, text: Ptr) {
 // Translation incomplete: 0071dfa0 - the exception frame (FS:[0]) that destroys the temporary string during unwinding is not translated
 pub fn fn_0071dfa0(e: &mut Engine, this: Ptr<NiTPointerList>, result: Ptr) -> Ptr {
     let head = e.get(this, NiTPointerList::m_pkHead);
-    let next = e.mem.u32(head);
+    let next = e.mem.u32(e.get(this, NiTPointerList::m_pkHead));
     e.set(this, NiTPointerList::m_pkHead, next);
-    if next == 0 {
+    if e.get(this, NiTPointerList::m_pkHead) == 0 {
         e.set(this, NiTPointerList::m_pkTail, 0);
     } else {
+        let next = e.get(this, NiTPointerList::m_pkHead);
         e.set(Ptr::<NiTListItem>::new(next), NiTListItem::m_pkPrev, 0);
     }
     e.with_stack(8, |e, temporary| {
         e.call(STRING_COPY_FROM, &args![temporary, head + NODE_STRING]);
-        e.inline_helper().call(0x0071_e0f0, &args![this, head]);
+        e.call(0x0071_e0f0, &args![this, head]);
         let count = e.get(this, NiTPointerList::m_uiCount);
         e.set(this, NiTPointerList::m_uiCount, count.wrapping_sub(1));
         e.call(STRING_COPY_FROM, &args![result, temporary]);
@@ -181,7 +176,7 @@ pub fn fn_0071e070(e: &mut Engine, this: Ptr<NiTPointerList>) {
     while node != 0 {
         let current = node;
         node = e.mem.u32(node);
-        e.inline_helper().call(0x0071_e0f0, &args![this, current]);
+        e.call(0x0071_e0f0, &args![this, current]);
     }
     e.set(this, NiTPointerList::m_uiCount, 0);
     e.set(this, NiTPointerList::m_pkHead, 0);
@@ -192,9 +187,7 @@ pub fn fn_0071e070(e: &mut Engine, this: Ptr<NiTPointerList>) {
 /// A new node from the list's allocator (`0071e120` on the count word at
 /// +8).
 pub fn fn_0071e0d0(e: &mut Engine, this: Ptr<NiTPointerList>) -> Ptr {
-    e.inline_helper()
-        .call(0x0071_e120, &args![this.addr() + 8])
-        .ptr::<()>()
+    e.call(0x0071_e120, &args![this.addr() + 8]).ptr()
 }
 
 // Translated from 0071e0f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -202,8 +195,7 @@ pub fn fn_0071e0d0(e: &mut Engine, this: Ptr<NiTPointerList>) -> Ptr {
 /// through the allocator (`0071e1a0` on the count word at +8).
 pub fn fn_0071e0f0(e: &mut Engine, this: Ptr<NiTPointerList>, node: Ptr) {
     e.call(0x0043_8390, &args![node.addr() + NODE_STRING, 0u32]);
-    e.inline_helper()
-        .call(0x0071_e1a0, &args![this.addr() + 8, node]);
+    e.call(0x0071_e1a0, &args![this.addr() + 8, node]);
 }
 
 // Translated from 0071e120 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -216,9 +208,7 @@ pub fn fn_0071e120(e: &mut Engine, _this: Ptr) -> Ptr {
     if block.is_null() {
         Ptr::NULL
     } else {
-        e.inline_helper()
-            .call(0x0071_e1e0, &args![block])
-            .ptr::<()>()
+        e.call(0x0071_e1e0, &args![block]).ptr()
     }
 }
 
@@ -227,7 +217,7 @@ pub fn fn_0071e120(e: &mut Engine, _this: Ptr) -> Ptr {
 /// allocator object) is not read.
 pub fn fn_0071e1a0(e: &mut Engine, _this: Ptr, node: Ptr) {
     if !node.is_null() {
-        e.inline_helper().call(0x0071_e200, &args![node, 1u32]);
+        e.call(0x0071_e200, &args![node, 1u32]);
     }
 }
 
@@ -235,7 +225,7 @@ pub fn fn_0071e1a0(e: &mut Engine, _this: Ptr, node: Ptr) {
 /// Node constructor: constructs the node's string (`0071e230`) and returns
 /// the node. The links are left as they are.
 pub fn fn_0071e1e0(e: &mut Engine, this: Ptr) -> Ptr {
-    e.inline_helper().call(0x0071_e230, &args![this]);
+    e.call(0x0071_e230, &args![this]);
     this
 }
 
@@ -243,7 +233,7 @@ pub fn fn_0071e1e0(e: &mut Engine, this: Ptr) -> Ptr {
 /// Node deleting destructor: destroys the node (`0071e250`) and frees it
 /// (`00401030`) when bit 0 of `flags` is set; returns the node.
 pub fn fn_0071e200(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.inline_helper().call(0x0071_e250, &args![this]);
+    e.call(0x0071_e250, &args![this]);
     if flags & 1 != 0 {
         e.call(DEALLOCATE, &args![this]);
     }
@@ -260,7 +250,7 @@ pub fn fn_0071e230(e: &mut Engine, this: Ptr) -> Ptr {
 // Translated from 0071e250 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Node destructor: `0071e270`.
 pub fn fn_0071e250(e: &mut Engine, this: Ptr) {
-    e.inline_helper().call(0x0071_e270, &args![this]);
+    e.call(0x0071_e270, &args![this]);
 }
 
 // Translated from 0071e270 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -524,7 +514,13 @@ mod tests {
         let (list, nodes) = list_of(&mut e, 2);
         let result = e.mem.alloc(8);
         e.call_log = Some(vec![]);
+        e.mem.read_audit_begin();
         let back = e.call(0x0071_dfa0, &args![list, result]).u32();
+        let reads = e.mem.read_audit_end();
+        assert_eq!(
+            reads.iter().filter(|&&(at, _)| at == list.addr()).count(),
+            4
+        );
         let log = e.call_log.take().unwrap();
         assert_eq!(back, result);
         assert_eq!(e.get(list, NiTPointerList::m_pkHead), nodes[1]);
@@ -599,7 +595,7 @@ mod tests {
                 0x0071_e250,
                 0x0071_e270,
                 STRING_DESTRUCT,
-                DEALLOCATE
+                DEALLOCATE,
             ]
         );
     }

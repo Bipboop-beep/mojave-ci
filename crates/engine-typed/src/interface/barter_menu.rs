@@ -809,7 +809,6 @@ const REFERENCE_DESTRUCT: u32 = 0x0055_a430;
 /// `BGSEntryPoint::HandleEntryPoint` (`005e58f0`, cdecl, variadic).
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
 const ROUND_PAIR: u32 = 0x004b_d510;
-/// `0070ec70` (`thiscall` on the interface manager): the wheel direction.
 /// `ListBox<StartMenu::Option_P>::GetTileFor` (`007a22d0`, the template code the
 /// instances share; `RET 4`: the address of an item word).
 /// `00406ce0` (cdecl, a `float`, `ST0`).
@@ -2978,9 +2977,9 @@ pub fn barter_menu_do_wheel_move(e: &mut Engine, this: Ptr<BarterMenu>, id: i32,
     let manager = in_place::manager(e);
     let back = if id != 3 { 5u32 } else { 0 };
     if engine_core::typed_call!(
-        crate::interface::FAMILY,
+        super::FAMILY,
         0x0070_ec70,
-        crate::interface::input_state::wheel(e, crate::word_as(manager))
+        super::unplaced_a_012::truncated_float_at_44(e, Ptr::new(manager))
     ) < 0
     {
         e.vcall(this.addr(), 0xc, &args![back + 2, 0u32]);

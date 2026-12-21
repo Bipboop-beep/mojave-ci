@@ -97,10 +97,10 @@ pub fn show_tree(e: &mut Engine, this: Ptr<BGSTerrainManager>, object: Ptr) {
 // Typed from 006fd060
 pub fn visit_root_payloads(e: &mut Engine, this: Ptr<BGSTerrainManager>) {
     let root = e.get(this, BGSTerrainManager::root);
-    engine_core::typed_call!(
-        super::FAMILY,
+    typed_call!(
+        FAMILY,
         0x006f_f4c0,
-        super::streaming::queue_objects(e, root.cast())
+        super::unplaced_a_012::tree_node_visit_level(e, root.cast())
     );
 }
 

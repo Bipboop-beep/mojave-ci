@@ -226,6 +226,7 @@ const LOAD_RECORD: u32 = 0x004f_d3c0;
 const LOAD_VARIABLE_SIZED_VALUE: u32 = 0x0086_4a60;
 const LOCATION: u32 = 0x10;
 const LOCATION_ARRAY_ADD: u32 = 0x006c_f1b0;
+const LOCATION_ARRAY_DESTRUCT: u32 = 0x006f_2bb0;
 const LOCATION_LOADED: u32 = 0x0052_7a00;
 const LOCATION_TARGET_DISTANCE_SETTING: u32 = 0x011c_f0d8;
 const LOG_MESSAGE: u32 = 0x005b_5e40;
@@ -907,7 +908,6 @@ const COORDINATION_CALLS: &[u32] = &[
     0x006d_ad90,
     0x006d_b680,
     0x006d_b740,
-    0x006f_2bb0,
     0x006d_c320,
     0x006d_cee0,
     0x006e_01d0,
@@ -2965,6 +2965,7 @@ fn search_step_engine(e: &mut Engine) {
             PATHING_LOCATION_FROM_POINT,
             PATHING_LOCATION_SET_POINT,
             PATHING_LOCATION_DESTRUCT,
+            LOCATION_ARRAY_DESTRUCT,
             ANGLE_ARRAY_CONSTRUCT,
             ANGLE_ARRAY_DESTRUCT,
             ANGLE_ARRAY_ADD,

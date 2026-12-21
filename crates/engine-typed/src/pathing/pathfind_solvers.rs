@@ -1461,10 +1461,10 @@ pub fn fn_006d1c60(
         e.set(solution, PathingSolution::first_loaded_node, 0);
         e.set(solution, PathingSolution::last_loaded_node, 1);
         let smoother = at(-0x12c);
-        engine_core::typed_call!(
-            crate::pathing::FAMILY,
+        typed_call!(
+            FAMILY,
             0x006e_d100,
-            crate::pathing::locations::construct_smoother(e, crate::word_as(smoother))
+            super::unplaced_a_012::smoother_state_ctor(e, Ptr::new(smoother))
         );
         let extra_nodes = at(-0x2218);
         e.call(
@@ -1730,10 +1730,10 @@ pub fn fn_006d1f80(
         e.set(solution, PathingSolution::first_loaded_node, 0);
         e.set(solution, PathingSolution::last_loaded_node, 1);
         let smoother = at(-0x2254);
-        engine_core::typed_call!(
-            crate::pathing::FAMILY,
+        typed_call!(
+            FAMILY,
             0x006e_d100,
-            crate::pathing::locations::construct_smoother(e, crate::word_as(smoother))
+            super::unplaced_a_012::smoother_state_ctor(e, Ptr::new(smoother))
         );
         let extra_nodes = at(-0x2268);
         e.call(

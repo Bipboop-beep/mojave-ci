@@ -34,7 +34,7 @@ pub fn fn_0070b790(e: &mut Engine, this: Ptr, value: u8) {
     e.mem.set_u8(this.addr() + 0x12, value);
     let menu = open_menu(e, 0x3eb);
     if menu != 0 {
-        e.inline_helper().call(0x0070_b7f0, &args![menu, value]);
+        e.call(0x0070_b7f0, &args![menu, u32::from(value)]);
     }
 }
 

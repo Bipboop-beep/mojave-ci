@@ -744,6 +744,7 @@ const ZERO_DOUBLE: u32 = 0x0101_2060;
 const ZOOM_PERCENT: u32 = 0x011a_008c;
 const INTERACTION_CALLS: &[u32] = &[
     STRING_FORMAT,
+    TEXT_DATA_CONSTRUCT,
     0x00a0_0940,
     0x00a0_1530,
     0x00a0_1b00,
@@ -4729,7 +4730,6 @@ fn interaction_show_note_page() {
         1 => prepare_a_text_note_shows_a_page_and_moves_on(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0075_9330])
     .run()
     .assert_same();
 }

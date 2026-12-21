@@ -1733,46 +1733,56 @@ fn slots_from_007148c0() {
     )
     .run()
     .assert_same();
+    const WHEEL_PATHS: &[&[Setup]] = &[
+        &[
+            Arguments(&[At(0), Bits(6), Sample(2)]),
+            Region(0, 4),
+            Region(1, 0x48),
+            Set32(Member(1, 0x44), Bits(0.875f32.to_bits())),
+            Set32(Global(engine_typed::crt::SSE2_AVAILABLE), Bits(1)),
+            Answer(0x004b_7210, &[At(1)]),
+            Slot(0, 0xc, &[Sample(5)]),
+        ],
+        &[
+            Arguments(&[At(0), Bits(6), Sample(2)]),
+            Region(0, 4),
+            Region(1, 0x48),
+            Set32(Member(1, 0x44), Bits((-1.125f32).to_bits())),
+            Set32(Global(engine_typed::crt::SSE2_AVAILABLE), Bits(1)),
+            Answer(0x004b_7210, &[At(1)]),
+            Slot(0, 0xc, &[Sample(5)]),
+        ],
+        &[
+            Arguments(&[At(0), Bits(1), Sample(2)]),
+            Region(0, 4),
+            Region(1, 0x48),
+            Set32(Member(1, 0x44), Bits(1.75f32.to_bits())),
+            Set32(Global(engine_typed::crt::SSE2_AVAILABLE), Bits(1)),
+            Answer(0x004b_7210, &[At(1)]),
+            Slot(0, 0xc, &[Sample(5)]),
+        ],
+        &[Arguments(&[
+            Bits(0x3430_0000),
+            Bits(0x8000_0001),
+            Sample(2),
+        ])],
+        &[
+            Arguments(&[At(0), Bits(1), Sample(2)]),
+            Region(0, 4),
+            Region(1, 0x48),
+            Set32(Member(1, 0x44), Bits((-2.75f32).to_bits())),
+            Set32(Global(engine_typed::crt::SSE2_AVAILABLE), Bits(1)),
+            Answer(0x004b_7210, &[At(1)]),
+            Slot(0, 0xc, &[Sample(5)]),
+        ],
+    ];
     Diff::new(entry!(
         0x0075_d4a0,
         methods::container_menu_do_wheel_move(Ptr, i32, u32)
     ))
     .family(&INTERFACE)
     .family(&engine_typed::crt::CRT)
-    .with_paths(
-        &[
-            &[
-                Arguments(&[At(0), Bits(6), Sample(2)]),
-                Region(0, 4),
-                Region(1, 0x48),
-                Answer(0x004b_7210, &[At(1)]),
-                Set32(Member(1, 0x44), Zero),
-                Slot(0, 0xc, &[Sample(5)]),
-            ],
-            &[
-                Arguments(&[At(0), Bits(1), Sample(2)]),
-                Region(0, 4),
-                Region(1, 0x48),
-                Answer(0x004b_7210, &[At(1)]),
-                Set32(Member(1, 0x44), Zero),
-                Slot(0, 0xc, &[Sample(5)]),
-            ],
-            &[Arguments(&[
-                Bits(0x3430_0000),
-                Bits(0x8000_0001),
-                Sample(2),
-            ])],
-            &[
-                Arguments(&[At(0), Bits(1), Sample(2)]),
-                Region(0, 4),
-                Region(1, 0x48),
-                Answer(0x004b_7210, &[At(1)]),
-                Set32(Member(1, 0x44), Bits(0xcf00_0000)),
-                Slot(0, 0xc, &[Sample(5)]),
-            ],
-        ],
-        false,
-    )
+    .with_paths(WHEEL_PATHS, true)
     .run()
     .assert_same();
     Diff::new(entry!(

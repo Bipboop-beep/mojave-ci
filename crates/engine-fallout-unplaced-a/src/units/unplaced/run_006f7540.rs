@@ -134,7 +134,7 @@ pub fn fn_006f76b0(e: &mut Engine, this: Ptr) {
     let count = e.global::<u32>(BLOCK_COUNT).wrapping_sub(1);
     e.set_global(BLOCK_COUNT, count);
     e.call(RELEASE_006F86E0, &args![this]);
-    e.inline_helper().call(0x006f_7780, &args![this]);
+    e.call(0x006f_7780, &args![this]);
     if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, this)) != 0 {
         let task = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, this));
         let manager = e.global::<u32>(TASK_MANAGER);

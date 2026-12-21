@@ -34,8 +34,8 @@ pub mod misc_018;
 pub mod operations;
 pub mod records;
 pub mod resource_management;
-pub mod steam;
 pub mod unit;
+pub mod unplaced_a_012;
 
 /// This family's bit: what each `typed_call!` of it names.
 pub const FAMILY: FamilyId = FamilyId::new(56);
@@ -55,7 +55,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     let mut funcs = unit::funcs();
     funcs.extend(main_p2::funcs());
     funcs.extend(messages::funcs());
-    funcs.extend(steam::funcs());
     funcs.extend(misc_018::funcs());
     funcs.extend(menu_init::funcs());
     funcs.extend(destroy::funcs());
@@ -66,5 +65,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     funcs.extend(components::funcs());
     funcs.extend(records::funcs());
     funcs.extend(resource_management::funcs());
+    funcs.extend(unplaced_a_012::funcs());
     funcs
 }

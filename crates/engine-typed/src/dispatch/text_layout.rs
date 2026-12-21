@@ -1316,7 +1316,20 @@ pub fn create_text(
         let cursor = locals.addr() + 0x28;
         let w = e.mem.i32(width.addr());
         let h = e.mem.i32(height.addr());
-        engine_core::typed_call!(crate::interface::FAMILY,0x0075_9330,crate::interface::records::construct_text_data(e,crate::word_as(data_ptr), crate::word_as(w), crate::word_as(h), crate::word_as(line_start), crate::word_as(line_end), crate::word_as(u32::from(separator))));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0075_9330,
+            crate::interface::unplaced_a_012::font_text_data_ctor(
+                e,
+                data_ptr.cast(),
+                crate::word_as(w),
+                crate::word_as(h),
+                crate::word_as(line_start),
+                crate::word_as(line_end),
+                u32::from(separator),
+            );
+            words data_ptr, w, h, line_start, line_end, u32::from(separator)
+        );
         let source = e.mem.u32(text.addr());
         typed_call!(FAMILY,0x00a1_2fb0,prep_text(e,this,source,data_ptr));
         let measured_width = e.get(data_ptr, TextData::iWidth);

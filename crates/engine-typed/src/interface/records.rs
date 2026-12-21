@@ -63,11 +63,6 @@ pub fn get_fo_rendered_menu_b_menu_rendering(e: &mut Engine, this: Ptr) -> u8 {
 
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
-        entry!(0x006f_fe10, reset_animation(Ptr)),
-        entry!(0x006f_fe80, connect_animation(Ptr, u32, u32)),
-        entry!(0x0071_1e00,controls_bit_three(Ptr)->u32),
-        entry!(0x0071_7e30,dump_texture_packer(Ptr)->engine_core::Ret),
-        entry!(0x0075_9330,construct_text_data(Ptr,u32,u32,u32,u32,u32)->Ptr),
         entry!(0x006f_fea0, update_text(Ptr)),
         entry!(0x0070_00f0, get_animating_text_uc_animation_types(Ptr, u32) -> bool),
         entry!(0x0070_ecd0, interface_manager_i_modifier_keys_bit_0_set(Ptr) -> bool),
@@ -171,79 +166,4 @@ pub fn update_text(e: &mut Engine, raw: Ptr) {
         let due = ticks(e).wrapping_add(e.get(text, duration));
         e.set(text, AnimatingText::next_flash, due);
     }
-}
-
-// Typed from 006ffe10
-pub fn reset_animation(e: &mut Engine, text: Ptr) {
-    engine_core::typed_call!(super::FAMILY,0x006f_fe80,connect_animation(e,text,0u32,0u32); inline);
-    let record = text.cast::<AnimatingText>();
-    for (offset, field) in [
-        (0, AnimatingText::interval),
-        (4, AnimatingText::on_time),
-        (8, AnimatingText::off_time),
-    ] {
-        let value = e.mem.u32(0x0119_f278 + offset);
-        e.set(record, field, value);
-    }
-    e.set(record, AnimatingText::next_flash, 0);
-    e.set(record, AnimatingText::next_display, 0);
-    e.set(record, AnimatingText::buffer, 0);
-    e.set(record, AnimatingText::ucAnimationTypes, 1);
-    e.set(record, AnimatingText::finished, 0);
-}
-
-// Typed from 006ffe80
-pub fn connect_animation(e: &mut Engine, text: Ptr, string_trait: u32, visibility: u32) {
-    let record = text.cast::<AnimatingText>();
-    e.set(record, AnimatingText::string_trait, string_trait);
-    e.set(record, AnimatingText::visibility, visibility);
-}
-
-// Typed from 00711e00
-pub fn controls_bit_three(e: &mut Engine, controls: Ptr) -> u32 {
-    u32::from(e.mem.u32(controls.addr() + 4) & 8 != 0)
-}
-
-// Typed from 00717e30
-pub fn dump_texture_packer(e: &mut Engine, manager: Ptr) -> engine_core::Ret {
-    let packer = e
-        .call(0x0071_7e50, &engine_core::args![manager.addr() + 0x178])
-        .u32();
-    engine_core::typed_call!(super::FAMILY,0x0070_0350,super::packing::dump_info(e,Ptr::new(packer)); registers packer)
-}
-
-// Typed from 00759330
-pub fn construct_text_data(
-    e: &mut Engine,
-    record: Ptr,
-    width: u32,
-    height: u32,
-    first: u32,
-    last: u32,
-    separator: u32,
-) -> Ptr {
-    use crate::dispatch::text_layout::TextData;
-    engine_core::typed_call!(
-        crate::magic::FAMILY,
-        0x0040_37b0,
-        crate::magic::lifecycle::calendar_get_date_string(e, record)
-    );
-    engine_core::typed_call!(
-        crate::ai::FAMILY,
-        0x0096_a2d0,
-        crate::ai::playercharacter_p4::fn_0096a2d0(e, Ptr::new(record.addr() + 0x20))
-    );
-    engine_core::typed_call!(
-        crate::extra_data::FAMILY,
-        0x0043_8390,
-        crate::extra_data::object_templates::fn_00438390(e, record.addr(), 0x0101_1584u32)
-    );
-    let data = record.cast::<TextData>();
-    e.set(data, TextData::iWidth, width as i32);
-    e.set(data, TextData::iHeight, height as i32);
-    e.set(data, TextData::iLineStart, first as i32);
-    e.set(data, TextData::iLineEnd, last as i32);
-    e.set(data, TextData::iCharCount, 0);
-    e.set(data, TextData::cLineSep, separator as u8);
-    record
 }

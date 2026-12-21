@@ -75,7 +75,6 @@ pub mod character_menus;
 pub mod character_preview;
 pub mod companion_wheel_menu;
 pub mod components;
-pub mod console_history;
 pub mod control;
 pub mod conversation;
 pub mod credits;
@@ -89,7 +88,6 @@ pub mod faders;
 pub mod fields;
 pub mod framed;
 pub mod hotkeys_wheel;
-pub mod input_state;
 pub mod interface_cpp;
 pub mod interface_cpp_p2;
 pub mod interface_cpp_p3;
@@ -105,8 +103,6 @@ pub mod map_menu_p2;
 pub mod map_menu_p3;
 pub mod menu_console;
 pub mod menu_draw;
-pub mod menu_effect;
-pub mod menu_fade;
 pub mod menu_lighting;
 pub mod menu_lists;
 pub mod menu_manager;
@@ -115,11 +111,9 @@ pub mod menu_navigation;
 pub mod menu_selection;
 pub mod menutopic;
 pub mod methods;
-pub mod mouse;
 pub mod operations;
 pub mod option_list;
 pub mod packing;
-pub mod page_selection;
 pub mod pipboy;
 pub mod player_name_entry_menu;
 pub mod preview_scene;
@@ -135,6 +129,7 @@ pub mod small_units;
 pub mod stats_menu;
 pub mod streams;
 pub mod terminal;
+pub mod unplaced_a_012;
 pub mod vats_effects;
 
 /// This family's bit: what each `typed_call!` of it names.
@@ -181,11 +176,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(preview_scene::funcs());
     all.extend(character_preview::funcs());
     all.extend(menu_draw::funcs());
-    all.extend(input_state::funcs());
-    all.extend(mouse::funcs());
-    all.extend(menu_fade::funcs());
-    all.extend(page_selection::funcs());
-    all.extend(menu_effect::funcs());
     all.extend(menu_lighting::funcs());
     all.extend(rendered::funcs());
     all.extend(terminal::funcs());
@@ -207,7 +197,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(item_mod_menu::funcs());
     all.extend(lock_pick_menu::funcs());
     all.extend(menu_console::funcs());
-    all.extend(console_history::funcs());
     all.extend(menu_lists::funcs());
     all.extend(destroy::funcs());
     all.extend(fields::funcs());
@@ -221,6 +210,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(option_list::funcs());
     all.extend(streams::funcs());
     all.extend(records::funcs());
+    all.extend(unplaced_a_012::funcs());
     all
 }
 

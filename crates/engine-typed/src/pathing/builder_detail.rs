@@ -480,10 +480,10 @@ pub fn smooth(
         }
         if setting_bool(e, SETTING_SMOOTHER) {
             let smoother = f.at(-0x21d4);
-            engine_core::typed_call!(
-                crate::pathing::FAMILY,
+            typed_call!(
+                FAMILY,
                 0x006e_d100,
-                crate::pathing::locations::construct_smoother(e, crate::word_as(smoother))
+                super::unplaced_a_012::smoother_state_ctor(e, Ptr::new(smoother))
             );
             let goal_point = location_point(e, goal, f.at(-0x42fc));
             let start_point = location_point(e, start, f.at(-0x4308));

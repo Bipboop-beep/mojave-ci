@@ -803,6 +803,15 @@ const ENTER_STACK: u32 = 0x0071_4f70;
 
 const OTHER_FAMILIES: &[u32] = &[
     0x0040_6f60,
+    // The console's string list and optional log now run inside the interface family.
+    0x0040_37b0,
+    0x0040_37d0,
+    0x0040_47f0,
+    0x0050_1c10,
+    0x00ec_6130,
+    0x00af_f240,
+    0x00af_f950,
+    0x00b0_0590,
     0x009f_f340,
     0x009f_f690,
     0x009f_f8a0,

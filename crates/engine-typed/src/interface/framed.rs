@@ -1052,7 +1052,11 @@ pub fn computers_menu_animating_text_manager_add_item(
     };
     e.with_stack(FRAME_BYTES, |e, slot| {
         e.mem.set_u32(slot.addr(), item);
-        engine_core::typed_call!(crate::interface::FAMILY,0x006f_fe80,crate::interface::records::connect_animation(e,crate::word_as(item), crate::word_as(value), crate::word_as(visible)));
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x006f_fe80,
+            super::unplaced_a_012::animating_text_set_pair(e, Ptr::new(item), value, visible)
+        );
         if index == (-1) {
             e.call(0x004e_d8c0, &args![this, slot]);
         } else {

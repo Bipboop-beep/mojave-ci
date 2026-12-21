@@ -63,11 +63,12 @@ fn set_console_output() {
                     ..Ret::default()
                 }
             });
-            e.register_double(0x0071_b160, |_, _| Ret {
-                eax: 0x1234,
+            let console = e.mem.alloc(0x920);
+            e.mem.set_u8(console + 0x810, 0xff);
+            e.register_double(0x0071_b160, move |_, _| Ret {
+                eax: console,
                 ..Ret::default()
             });
-            e.register_double(0x0071_dd50, |_, _| Ret::default());
             words(e)
         })
         .run()

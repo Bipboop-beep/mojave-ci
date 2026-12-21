@@ -3956,12 +3956,20 @@ pub fn race_sex_menu_do_idle(e: &mut Engine, this: Ptr<RaceSexMenu>) {
     } else {
         engine_core::typed_call!(crate::interface::FAMILY, 0x007a_dc60, crate::interface::methods::race_sex_menu_set_flag(e, crate::word_as(this), 6u32, false); words this, 6u32, false);
         let interface = engine_core::typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::platform_swap_word(e));
-        let wheel = engine_core::typed_call!(crate::interface::FAMILY,0x0070_ec70,crate::interface::input_state::wheel(e,crate::word_as(interface)));
+        let wheel = engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_ec70,
+            super::unplaced_a_012::truncated_float_at_44(e, Ptr::new(interface))
+        );
         if wheel != 0 {
             let interface = engine_core::typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::platform_swap_word(e));
             if e.mem.u32(interface + 0xcc) != 0 {
                 let interface = engine_core::typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::platform_swap_word(e));
-                let wheel = engine_core::typed_call!(crate::interface::FAMILY,0x0070_ec70,crate::interface::input_state::wheel(e,crate::word_as(interface)));
+                let wheel = engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0070_ec70,
+                    super::unplaced_a_012::truncated_float_at_44(e, Ptr::new(interface))
+                );
                 let forward = wheel as f64 > zero;
                 let interface = engine_core::typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::platform_swap_word(e));
                 if e.mem.u32(interface + 0xcc) == e.mem.u32(base + 0x7c) {
@@ -8197,7 +8205,11 @@ pub fn surgery_menu_update_tool_location(e: &mut Engine, this: Ptr, burning: boo
             let x = x87_load32(e.mem.u32(base + 0x74));
             let x = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, x))).i32();
             typed_call!(crate::interface::FAMILY, 0x007e_42c0, crate::interface::character_menus::surgery_menu_place_tool_in_window(e, this, x, y); inline);
-            let scale = x87_store32(engine_core::typed_call!(crate::interface::FAMILY,0x0070_ecb0,crate::interface::input_state::cursor_scale(e); registers).f64());
+            let scale = x87_store32(f64::from(engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_ecb0,
+                super::unplaced_a_012::cursor_scale_ratio(e)
+            )));
             let tile = e.mem.u32(base + 0x44);
             let width = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1440, crate::dispatch::tile::absolute_y(e, crate::word_as(tile)); registers tile).f64();
             let screen = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004d_c200, crate::cell_refs::fields::renderer_read_render_height(e));

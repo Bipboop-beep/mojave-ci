@@ -222,35 +222,35 @@ pub fn fn_00705b70(e: &mut Engine, first: u8, second: u8, third: u8, _menu_id: i
     if ready_manager(e).is_none() {
         return;
     }
-    let page = |e: &mut Engine, byte: u8| {
+    for (slot, byte) in [(0u8, first), (1, second), (2, third)] {
         let clamped = typed_call!(
             super::FAMILY,
             0x0070_5c40,
             fn_00705c40(e, 0, i8::from_le_bytes([byte]))
         );
-        smaller(4, clamped) as u8
-    };
-    let stats = page(e, first);
-    let current = Ptr::new(manager(e));
-    typed_call!(
-        super::FAMILY,
-        0x0070_b790,
-        super::page_selection::select_stats(e, current, stats)
-    );
-    let inventory = page(e, second);
-    let current = Ptr::new(manager(e));
-    typed_call!(
-        super::FAMILY,
-        0x0070_b810,
-        super::page_selection::select_inventory(e, current, inventory)
-    );
-    let map = page(e, third);
-    let current = Ptr::new(manager(e));
-    typed_call!(
-        super::FAMILY,
-        0x0070_b870,
-        super::page_selection::select_map(e, current, map)
-    );
+        let value = smaller(4, clamped);
+        let current = manager(e);
+        match slot {
+            0 => typed_call!(
+                super::FAMILY,
+                0x0070_b790,
+                super::unplaced_a_012::set_stats_page_byte(e, Ptr::new(current), crate::word_as(value));
+                words current, value
+            ),
+            1 => typed_call!(
+                super::FAMILY,
+                0x0070_b810,
+                super::unplaced_a_012::set_inventory_page_byte(e, Ptr::new(current), crate::word_as(value));
+                words current, value
+            ),
+            _ => typed_call!(
+                super::FAMILY,
+                0x0070_b870,
+                super::unplaced_a_012::set_map_page_byte(e, Ptr::new(current), crate::word_as(value));
+                words current, value
+            ),
+        }
+    }
 }
 
 // Typed from 00705c40

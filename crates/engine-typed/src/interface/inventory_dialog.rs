@@ -3871,16 +3871,10 @@ pub fn show_note_page(e: &mut Engine, this: Ptr, note: u32) {
     .u32();
     e.with_stack(0x28, |e, text_data| {
         engine_core::typed_call!(
-            crate::interface::FAMILY,
+            super::FAMILY,
             0x0075_9330,
-            crate::interface::records::construct_text_data(
-                e,
-                crate::word_as(text_data),
-                crate::word_as(page_width),
-                crate::word_as(0u32),
-                crate::word_as(0u32),
-                crate::word_as(lines),
-                crate::word_as(10u32)
+            super::unplaced_a_012::font_text_data_ctor(
+                e, text_data, page_width, 0u32, 0u32, lines, 10u32,
             )
         );
         let text = word(e, this, 0xbc);

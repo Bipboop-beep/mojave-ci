@@ -3122,9 +3122,9 @@ pub fn loadingmenu_update_suspend_background_thread(e: &mut Engine, this: Ptr, l
         )
     {
         let class = engine_core::typed_call!(
-            crate::interface::FAMILY,
+            super::FAMILY,
             0x0070_ede0,
-            crate::interface::input_state::start_menu_class(e)
+            super::unplaced_a_012::constant_menu_id_3f5(e)
         );
         let found = engine_core::typed_call!(
             crate::dispatch::FAMILY,

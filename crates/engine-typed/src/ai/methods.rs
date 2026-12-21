@@ -1931,7 +1931,7 @@ pub fn highprocess_test_free_list_take(
     if !engine_core::typed_call!(
         crate::pathing::FAMILY,
         0x006e_cd60,
-        crate::pathing::message_pool::take_message(e, this, out_node)
+        crate::pathing::unplaced_a_012::free_list_pop(e, this, out_node)
     ) {
         return false;
     }

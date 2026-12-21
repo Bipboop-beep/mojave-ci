@@ -1133,10 +1133,10 @@ pub fn fn_00871d10(e: &mut Engine, this: Ptr, x: i32, y: i32) -> bool {
         0x007f_df30,
         crate::interface::fields::controls_get_instance(e)
     );
-    if engine_core::typed_call!(
+    if typed_call!(
         crate::interface::FAMILY,
         0x0071_1e00,
-        crate::interface::records::controls_bit_three(e, crate::word_as(controls))
+        crate::interface::unplaced_a_012::has_flag_bit3_at_4(e, Ptr::new(controls))
     ) == 0
     {
         return false;
@@ -2957,7 +2957,7 @@ pub fn main_kill_menu_bg_texture(e: &mut Engine, _this: Ptr) {
         typed_call!(
             crate::interface::FAMILY,
             0x0071_23f0,
-            crate::interface::menu_effect::update(e, Ptr::new(object), 0.0f32)
+            crate::interface::unplaced_a_012::entry15_set_float(e, Ptr::new(object), 0.0f32)
         );
         let object = typed_call!(
             crate::game_update::FAMILY,
@@ -2967,7 +2967,8 @@ pub fn main_kill_menu_bg_texture(e: &mut Engine, _this: Ptr) {
         typed_call!(
             crate::interface::FAMILY,
             0x0071_23a0,
-            crate::interface::menu_effect::enable(e, Ptr::new(object), 0u8)
+            crate::interface::unplaced_a_012::entry15_set_flag(e, Ptr::new(object), 0u8);
+            words object, 0u32
         );
     }
     e.mem.set_u8(0x011d_ea29, 0);

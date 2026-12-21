@@ -439,10 +439,10 @@ pub fn delete_tree_block(
     this: Ptr<BGSDistantTreeBlock>,
     flags: u32,
 ) -> Ptr<BGSDistantTreeBlock> {
-    engine_core::typed_call!(
-        super::FAMILY,
+    typed_call!(
+        FAMILY,
         0x006f_76b0,
-        super::streaming::destroy_tree_block(e, crate::word_as(this))
+        super::unplaced_a_012::tree_block_dtor(e, this.cast())
     );
     if flags & DELETE_STORAGE != 0 {
         delete_terrain_allocation(e, this);
@@ -893,7 +893,14 @@ pub fn update_trees(e: &mut Engine, this: Ptr<BGSTerrainNode>, position: Ptr<NiP
                         let level = e.get(this, BGSTerrainNode::level);
                         let x = e.get(this, BGSTerrainNode::base_x) as u16 as u32;
                         let y = e.get(this, BGSTerrainNode::base_y) as u16 as u32;
-                        typed_call!(FAMILY,0x006f_7540,super::streaming::construct_tree_block(e,crate::word_as(storage),crate::word_as(this),level,crate::word_as(x),crate::word_as(y)); words storage,this,level,x,y).cast()
+                        let owner = this.addr();
+                        typed_call!(
+                            FAMILY, 0x006f_7540,
+                            super::unplaced_a_012::tree_block_ctor(
+                                e, Ptr::new(storage), owner, level, crate::word_as(x), crate::word_as(y)
+                            );
+                            words storage, owner, level, x, y
+                        ).cast()
                     };
                     e.set(this, BGSTerrainNode::tree_block, trees);
                 } else if typed_call!(FAMILY, 0x006f_e520, tree_loaded(e, trees)) != 0 {
@@ -1572,10 +1579,10 @@ pub fn advance_texture_morph(e: &mut Engine, this: Ptr<BGSTerrainNode>) {
         return;
     }
     if elapsed > setting_unsigned(e, TEXTURE_FADE_TIME) {
-        engine_core::typed_call!(
-            super::FAMILY,
+        typed_call!(
+            FAMILY,
             0x006f_f380,
-            super::streaming::end_texture_morph(e, crate::word_as(this))
+            super::unplaced_a_012::chunk_blend_reset(e, this.cast())
         );
         return;
     }

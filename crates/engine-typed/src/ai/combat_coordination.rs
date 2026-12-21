@@ -1760,7 +1760,11 @@ fn feed_members_to_grid(e: &mut Engine, this: Ptr<CombatGroup>) {
             }
             engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_b740, crate::pathing::path_arrays::scrap_float_array_drop(e, crate::word_as(angles)));
         });
-        engine_core::typed_call!(crate::pathing::FAMILY, 0x006f_2bb0, crate::pathing::locations::destroy_scratch(e, locations.cast()));
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006f_2bb0,
+            crate::pathing::unplaced_a_012::location_scrap_array_dtor(e, crate::word_as(locations))
+        );
     });
 }
 

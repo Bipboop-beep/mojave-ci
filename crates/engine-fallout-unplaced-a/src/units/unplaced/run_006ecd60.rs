@@ -160,7 +160,7 @@ pub fn fn_006ecfa0(e: &mut Engine, this: Ptr) {
             ELEMENT_DESTRUCTOR_00483710
         ],
     );
-    e.inline_helper().call(0x006e_cf20, &args![this]);
+    e.call(0x006e_cf20, &args![this]);
 }
 
 // Translated from 006ed010 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -212,7 +212,7 @@ const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// The scalar deleting destructor shape: `destroy(this)`, then `operator delete(this)` when
 /// bit 0 of `flags` is set. Returns `this`.
 fn scalar_deleting(e: &mut Engine, this: Ptr, flags: u32, destroy: u32) -> Ptr {
-    e.inline_helper().call(destroy, &args![this]);
+    e.call(destroy, &args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -221,14 +221,14 @@ fn scalar_deleting(e: &mut Engine, this: Ptr, flags: u32, destroy: u32) -> Ptr {
 
 // Translated from 006ecf40 (decompiled, FalloutNV.exe 1.4.0.525)
 /// The scalar deleting destructor of `BSTFreeList<ActorPathingMessage>` (slot +0x00 of its
-/// vtable `0106d7a0`; `thiscall`, `RET 4`): [`fn_006ecf20`]; see [`scalar_deleting`].
+/// vtable `0106d7a0`; `thiscall`, `RET 4`): `006ecf20`; see [`scalar_deleting`].
 pub fn fn_006ecf40(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     scalar_deleting(e, this, flags, 0x006e_cf20)
 }
 
 // Translated from 006ecf70 (decompiled, FalloutNV.exe 1.4.0.525)
 /// The scalar deleting destructor of `BSTStaticFreeList<ActorPathingMessage,256>` (slot
-/// +0x00 of its vtable `0106d798`; `thiscall`, `RET 4`): [`fn_006ecfa0`].
+/// +0x00 of its vtable `0106d798`; `thiscall`, `RET 4`): `006ecfa0`.
 pub fn fn_006ecf70(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     scalar_deleting(e, this, flags, 0x006e_cfa0)
 }

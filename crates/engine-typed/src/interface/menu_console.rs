@@ -615,7 +615,6 @@ pub fn print_line_entry(e: &mut Engine, words: &[u32]) -> Ret {
     Ret::default()
 }
 
-/// `BSStringT::Format(format, va_list)` (`this`, format, list).
 /// `iConsoleHistorySize:Menu`.
 const CONSOLE_HISTORY_SIZE: u32 = 0x011d_8cf0;
 
@@ -668,7 +667,11 @@ pub fn fn_0071d0a0(e: &mut Engine, this: Ptr<MenuConsole>, format: u32, argument
             )
         );
         let c_text = e.mem.u32(text);
-        engine_core::typed_call!(crate::interface::FAMILY,0x0071_dd90,crate::interface::console_history::append_line(e,crate::word_as(this),crate::word_as(c_text)));
+        typed_call!(
+            super::FAMILY,
+            0x0071_dd90,
+            super::unplaced_a_012::log_append_line(e, this.cast(), Ptr::new(c_text))
+        );
         let size = frame.addr() + 0x2c;
         e.mem.set_u32(size, 0x4b0);
         let in_out_word = frame.addr() + 0x844;
@@ -721,7 +724,11 @@ pub fn fn_0071d0a0(e: &mut Engine, this: Ptr<MenuConsole>, format: u32, argument
                 )
             );
             // Appends the line to the list.
-            engine_core::typed_call!(crate::interface::FAMILY,0x0071_df60,crate::interface::console_history::push_back(e,crate::word_as(strings),crate::word_as(line)));
+            typed_call!(
+                super::FAMILY,
+                0x0071_df60,
+                super::unplaced_a_012::string_list_push_back(e, Ptr::new(strings), Ptr::new(line))
+            );
             if was_last {
                 let count = e.mem.u32(strings.wrapping_add(8)) as i32;
                 e.set(this, MenuConsole::iLastString, count);
@@ -734,7 +741,15 @@ pub fn fn_0071d0a0(e: &mut Engine, this: Ptr<MenuConsole>, format: u32, argument
                 }
                 // Removes the first line into a temporary string.
                 let removed = frame.addr() + 0xc;
-                engine_core::typed_call!(crate::interface::FAMILY,0x0071_dfa0,crate::interface::console_history::pop_front(e,crate::word_as(strings),crate::word_as(removed)));
+                typed_call!(
+                    super::FAMILY,
+                    0x0071_dfa0,
+                    super::unplaced_a_012::string_list_pop_head(
+                        e,
+                        Ptr::new(strings),
+                        Ptr::new(removed)
+                    )
+                );
                 engine_core::typed_call!(
                     crate::magic::FAMILY,
                     0x0040_37d0,
@@ -822,10 +837,10 @@ pub fn menu_console_toggle_visible(e: &mut Engine, this: Ptr<MenuConsole>) -> u8
     }
     if state == 1 {
         let interface = in_place::manager(e);
-        if engine_core::typed_call!(
-            crate::interface::FAMILY,
+        if typed_call!(
+            super::FAMILY,
             0x0070_ecf0,
-            crate::interface::input_state::console_flag(e, crate::word_as(interface))
+            super::unplaced_a_012::has_flag_bit2_at_14c(e, Ptr::new(interface))
         ) {
             let interface = in_place::manager(e);
             // `00714f70` (in place): the enter stack's entry.

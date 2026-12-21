@@ -119,6 +119,7 @@ fn wheel_pulses_page_or_scroll_traits_and_only_acts_on_change() {
         .family(&engine_core::typed::leaf::LEAVES)
         .goes_by_address(&[
             0x004b_7210,
+            0x0070_ec70,
             0x00a0_1230,
             0x0071_57b0,
             0x00a0_11b0,
@@ -143,9 +144,10 @@ fn wheel_pulses_page_or_scroll_traits_and_only_acts_on_change() {
             let mode = c.word(2);
             let changed = e.mem.alloc(4);
             e.mem.set_u32(changed, 0);
-            e.register_double(0x004b_7210, |_, _| word(0x4567));
+            let interface = e.mem.alloc(0x48);
+            e.mem.set_f32(interface + 0x44, wheel as i32 as f32);
+            e.register_double(0x004b_7210, move |_, _| word(interface));
             e.register_double(0x00a0_1230, move |_, _| word(page));
-            e.register_double(0x0070_ec70, move |_, _| word(wheel));
             e.register_double(0x00a0_11b0, move |e, a| {
                 if a[1] == 0x100c {
                     return float(if mode == 2 { 0.0 } else { 7.0 });
@@ -160,7 +162,7 @@ fn wheel_pulses_page_or_scroll_traits_and_only_acts_on_change() {
                 })
             });
             e.register_double(0x00ec_62c0, |_, a| {
-                word(f64::from_bits(u64::from(a[0]) | (u64::from(a[1]) << 32)) as u32)
+                word(f64::from_bits(u64::from(a[0]) | (u64::from(a[1]) << 32)) as i32 as u32)
             });
             e.register_double(0x0070_0320, move |e, _| {
                 e.mem.set_u32(changed, 1);
@@ -171,7 +173,6 @@ fn wheel_pulses_page_or_scroll_traits_and_only_acts_on_change() {
             }
             vec![menu, 0x1234, 0x5678]
         })
-        .goes_by_address(&[0x0070_ec70])
         .run()
         .assert_same();
 }

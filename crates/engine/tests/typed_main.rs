@@ -9,8 +9,6 @@
 
 #[path = "typed_main/messages.rs"]
 mod messages;
-#[path = "typed_main/steam.rs"]
-mod steam;
 
 use engine as _;
 use engine_core::prelude::*;
@@ -28,6 +26,7 @@ trait MainDiff {
 impl MainDiff for Diff {
     fn with_main_stubs(self) -> Self {
         self.family(&main_unit::MAIN).goes_by_address(&[
+            0x0071_1e00,
             0x00c5_d4e0,
             0x00c5_d520,
             0x00b0_0900,
@@ -137,7 +136,6 @@ fn world_with_scripts(e: &mut Engine) {
         e.map(*page, *len);
     }
     e.map(CONFIG, 0x1000);
-    // Main loop tests start with a live Steam wrapper. Its API imports are doubled below.
     let steam = e.mem.alloc(0x44);
     e.mem.set_u32(0x011d_8794, steam);
     // Every import slot answers 0 unless a case says otherwise.
@@ -1210,12 +1208,11 @@ fn message_box() {
             e.mem.set_u32(0x011d_ea0c, main);
             e.mem.set_u32(0x011f_638c, 0x11);
             e.register(0x0087_7720, |_: &mut Engine, _: &[u32]| ret(CONFIG + 0x900));
-            e.mem.set_u32(CONFIG + 0x904, 0);
+            e.register(0x0071_1e00, |_: &mut Engine, _: &[u32]| ret(0));
             e.register(0x0040_3df0, |_: &mut Engine, _: &[u32]| ret(CONFIG + 0x910));
             e.register(0x0070_3e80, |_: &mut Engine, _: &[u32]| ret(1));
             vec![c.word(0), c.word(1), c.word(2)]
         })
-        .goes_by_address(&[0x0071_1e00])
         .goes_by_address(&[0x00aa_50a0, 0x00aa_5040])
         .run()
         .assert_same();
@@ -1232,12 +1229,11 @@ fn message_box() {
             e.mem.set_u32(0x011d_ea0c, main);
             e.mem.set_u32(0x011f_638c, 0x11);
             e.register(0x0087_7720, |_: &mut Engine, _: &[u32]| ret(CONFIG + 0x900));
-            e.mem.set_u32(CONFIG + 0x904, 0);
+            e.register(0x0071_1e00, |_: &mut Engine, _: &[u32]| ret(0));
             e.register(0x0040_3df0, |_: &mut Engine, _: &[u32]| ret(CONFIG + 0x910));
             e.register(0x0070_3e80, |_: &mut Engine, _: &[u32]| ret(0));
             vec![c.word(0), c.word(1), c.word(2)]
         })
-        .goes_by_address(&[0x0071_1e00])
         .goes_by_address(&[0x00aa_50a0, 0x00aa_5040])
         .run()
         .assert_same();
@@ -1503,7 +1499,6 @@ fn main_entry() {
             e.register(0x00fd_f094, |_: &mut Engine, _: &[u32]| ret(0xb7));
             vec![0, 0, 0, 0]
         })
-        .goes_by_address(&[0x006f_f610, 0x006f_f620, 0x006f_f580, 0x006f_f880])
         .run()
         .assert_same();
     // An already running window is brought forward.
@@ -1534,7 +1529,6 @@ fn main_entry() {
             e.register(0x00fd_f304, |_: &mut Engine, _: &[u32]| ret(0x1234));
             vec![0, 0, 0, 0]
         })
-        .goes_by_address(&[0x006f_f610, 0x006f_f620, 0x006f_f580, 0x006f_f880])
         .run()
         .assert_same();
     // The device is lost: the frame guards run and the loop sleeps.
@@ -1940,6 +1934,10 @@ fn main_world(e: &mut Engine) {
 const RUN_MAIN_TYPED: &[u32] = &[
     0x0062_6f10,
     0x0062_2bc0,
+    0x006f_f580,
+    0x006f_f610,
+    0x006f_f620,
+    0x006f_f880,
     0x00a0_9030,
     0x00a1_c6f0,
     0x00a1_c790,
@@ -3222,13 +3220,8 @@ fn idle_frame_update() {
         Diff::new(entry!(0x0086e650, unit::fn_0086e650(Ptr)))
             // The path manager's update (`006ebc50`), the pathing family's.
             .goes_by_address(&[0x0070_1450, 0x0070_11d0])
-            .goes_by_address(&[
-                0x0070_edf0,
-                0x006e_bc50,
-                0x00b6_dd00,
-                0x0070_ed10,
-                0x0070_ed20,
-            ])
+            .goes_by_address(&[0x0070_edf0, 0x006e_bc50, 0x00b6_dd00])
+            .goes_by_address(&[0x006f_f580, 0x006f_f860, 0x0070_ed10, 0x0070_ed20])
             .goes_by_address(&[
                 0x0086_a830,
                 0x0086_ef30,
@@ -3270,6 +3263,7 @@ fn idle_frame_update() {
                 0x0070_2360,
                 0x0070_23c0,
                 0x0070_3d50,
+                0x0070_3e10,
                 0x0070_50d0,
                 0x0070_5ea0,
                 0x0070_7ad0,
@@ -3316,7 +3310,6 @@ fn idle_frame_update() {
                 e.mem.set_u8(0x011d_ea2b, 0);
                 e.mem.set_u8(0x011d_ea2d, 0);
                 e.mem.set_u8(0x011d_ea2e, 0);
-                e.mem.set_u8(0x011d_ea2f, u8::from(processors == 2));
                 e.mem.set_u8(0x011d_ea29, 0);
                 e.mem.set_u32(0x011d_8804, 0);
                 e.mem.set_u32(0x011f_2258, 0);
@@ -3453,7 +3446,6 @@ fn idle_frame_update() {
                         0x008c_7990,
                         0x008c_a300,
                         0x0087_0610,
-                        0x0070_3e10,
                         0x00a2_9680,
                         0x005a_e270,
                         0x005a_9d60,
@@ -3461,13 +3453,17 @@ fn idle_frame_update() {
                         0x00aa_7290,
                     ],
                 );
+                // Exercise both the idle and pending-console routes with the real flag accessors.
+                e.mem.set_u8(0x011d_ea2f, u8::from(processors == 2));
+                e.register(0x0070_3e10, |e, _| {
+                    assert_eq!(e.mem.u8(0x011d_ea2f), 0);
+                    Ret::default()
+                });
                 vec![this]
             })
             .goes_by_address(&[0x0057_ab70, 0x008c_a070, 0x008c_a300])
             .goes_by_address(&[0x0099_1500])
             .goes_by_address(&[0x00a7_4410, 0x00a7_4480])
-            .goes_by_address(&[0x006f_f580, 0x006f_f860])
-            .goes_by_address(&[0x0070_3e10])
             .run()
             .assert_same();
     }
@@ -3658,29 +3654,30 @@ const P2_STUBS: &[u32] = &[
     0x007028b0, 0x00703080, 0x00703490, 0x007034c0, 0x007037c0, 0x00703d50, 0x00703e10, 0x007050d0,
     0x00705100, 0x007056f0, 0x007058e0, 0x00705990, 0x00705a00, 0x00705e80, 0x00705ea0, 0x00706230,
     0x007079b0, 0x00707ad0, 0x00707b30, 0x007094f0, 0x00709b40, 0x00709b50, 0x00709bc0, 0x0070ec90,
-    0x0070ed10, 0x0070ed20, 0x0070edf0, 0x00710ab0, 0x00712e60, 0x007148c0, 0x00714900, 0x00714a00,
-    0x00714a40, 0x00714a60, 0x00714ae0, 0x00714c20, 0x00717e50, 0x00718ab0, 0x007624d0, 0x00771520,
-    0x007721a0, 0x007b3fa0, 0x007c9ca0, 0x007cfd00, 0x007d1360, 0x007fa950, 0x007fa990, 0x007fae70,
-    0x008019d0, 0x00801a60, 0x0082f830, 0x0082fb70, 0x008324e0, 0x00832ad0, 0x0084a840, 0x00851d90,
-    0x00868850, 0x00868d70, 0x0086d580, 0x0086f670, 0x0086f940, 0x0086fbe0, 0x0086fc60, 0x0086fd70,
-    0x0086fd90, 0x00870bd0, 0x00871290, 0x008727d0, 0x00872ad0, 0x00872b00, 0x00872f50, 0x00873200,
-    0x00874900, 0x008749b0, 0x00874b50, 0x00876830, 0x00876a00, 0x0087a790, 0x008a8870, 0x008b6200,
-    0x008c51c0, 0x008c78c0, 0x008c7990, 0x008c80e0, 0x008c94e0, 0x008ca070, 0x008ca300, 0x008d0600,
-    0x008d80e0, 0x00931850, 0x00950090, 0x00950bb0, 0x009611e0, 0x00964260, 0x00967ae0, 0x00968670,
-    0x0096ad30, 0x0096c240, 0x0096c710, 0x0096c860, 0x0096c970, 0x0096cfa0, 0x0096d810, 0x0096e9b0,
-    0x0096eb40, 0x009777a0, 0x009781d0, 0x00978550, 0x00991500, 0x00991600, 0x00991dc0, 0x00a044f0,
-    0x00a04500, 0x00a09030, 0x00a0d9e0, 0x00a0e770, 0x00a23010, 0x00a23a50, 0x00a24180, 0x00a24660,
-    0x00a253d0, 0x00a257c0, 0x00a29680, 0x00a59c60, 0x00a59d30, 0x00a5a040, 0x00a61cd0, 0x00a693e0,
-    0x00a69400, 0x00a6faf0, 0x00a81a20, 0x00a81a80, 0x00a86bf0, 0x00a87900, 0x00a87ae0, 0x00a88020,
-    0x00a88130, 0x00aa13e0, 0x00ad7740, 0x00ad8780, 0x00ad8da0, 0x00aea020, 0x00af43a0, 0x00af4460,
-    0x00af4470, 0x00af4490, 0x00af4550, 0x00b4f450, 0x00b4f510, 0x00b4f5c0, 0x00b54000, 0x00b540b0,
-    0x00b55a10, 0x00b55ac0, 0x00b57e30, 0x00b5aac0, 0x00b5ac90, 0x00b5cbd0, 0x00b5e870, 0x00b60040,
-    0x00b630c0, 0x00b631d0, 0x00b63b90, 0x00b64570, 0x00b65660, 0x00b6b260, 0x00b6b730, 0x00b6b790,
-    0x00b6b8d0, 0x00b6bee0, 0x00b6c0d0, 0x00b6dd00, 0x00b6e110, 0x00b8b200, 0x00b97550, 0x00b97de0,
-    0x00b97e30, 0x00b97fa0, 0x00b98380, 0x00b98480, 0x00b988e0, 0x00ba2f30, 0x00ba2fa0, 0x00ba30f0,
-    0x00ba3130, 0x00ba3390, 0x00ba9420, 0x00bad4a0, 0x00c3bb80, 0x00c3bbd0, 0x00c3bc20, 0x00c458f0,
-    0x00c459d0, 0x00c4f270, 0x00c4f2d0, 0x00c51f20, 0x00c52020, 0x00c66760, 0x00ec17c0, 0x00ec25e0,
-    0x00ec29b0, 0x00ec6130, 0x00ec623a, 0x00ec9a47, 0x00eca6d3, 0x00ecbf05, 0x00ecc104,
+    0x0070ed10, 0x0070ed20, 0x0070edf0, 0x00710ab0, 0x00711e00, 0x007123a0, 0x007123f0, 0x00712e60,
+    0x007148c0, 0x00714900, 0x00714a00, 0x00714a40, 0x00714a60, 0x00714ae0, 0x00714c20, 0x00717e50,
+    0x00718ab0, 0x007624d0, 0x00771520, 0x007721a0, 0x007b3fa0, 0x007c9ca0, 0x007cfd00, 0x007d1360,
+    0x007fa950, 0x007fa990, 0x007fae70, 0x008019d0, 0x00801a60, 0x0082f830, 0x0082fb70, 0x008324e0,
+    0x00832ad0, 0x0084a840, 0x00851d90, 0x00868850, 0x00868d70, 0x0086d580, 0x0086f670, 0x0086f940,
+    0x0086fbe0, 0x0086fc60, 0x0086fd70, 0x0086fd90, 0x00870bd0, 0x00871290, 0x008727d0, 0x00872ad0,
+    0x00872b00, 0x00872f50, 0x00873200, 0x00874900, 0x008749b0, 0x00874b50, 0x00876830, 0x00876a00,
+    0x0087a790, 0x008a8870, 0x008b6200, 0x008c51c0, 0x008c78c0, 0x008c7990, 0x008c80e0, 0x008c94e0,
+    0x008ca070, 0x008ca300, 0x008d0600, 0x008d80e0, 0x00931850, 0x00950090, 0x00950bb0, 0x009611e0,
+    0x00964260, 0x00967ae0, 0x00968670, 0x0096ad30, 0x0096c240, 0x0096c710, 0x0096c860, 0x0096c970,
+    0x0096cfa0, 0x0096d810, 0x0096e9b0, 0x0096eb40, 0x009777a0, 0x009781d0, 0x00978550, 0x00991500,
+    0x00991600, 0x00991dc0, 0x00a044f0, 0x00a04500, 0x00a09030, 0x00a0d9e0, 0x00a0e770, 0x00a23010,
+    0x00a23a50, 0x00a24180, 0x00a24660, 0x00a253d0, 0x00a257c0, 0x00a29680, 0x00a59c60, 0x00a59d30,
+    0x00a5a040, 0x00a61cd0, 0x00a693e0, 0x00a69400, 0x00a6faf0, 0x00a81a20, 0x00a81a80, 0x00a86bf0,
+    0x00a87900, 0x00a87ae0, 0x00a88020, 0x00a88130, 0x00aa13e0, 0x00ad7740, 0x00ad8780, 0x00ad8da0,
+    0x00aea020, 0x00af43a0, 0x00af4460, 0x00af4470, 0x00af4490, 0x00af4550, 0x00b4f450, 0x00b4f510,
+    0x00b4f5c0, 0x00b54000, 0x00b540b0, 0x00b55a10, 0x00b55ac0, 0x00b57e30, 0x00b5aac0, 0x00b5ac90,
+    0x00b5cbd0, 0x00b5e870, 0x00b60040, 0x00b630c0, 0x00b631d0, 0x00b63b90, 0x00b64570, 0x00b65660,
+    0x00b6b260, 0x00b6b730, 0x00b6b790, 0x00b6b8d0, 0x00b6bee0, 0x00b6c0d0, 0x00b6dd00, 0x00b6e110,
+    0x00b8b200, 0x00b97550, 0x00b97de0, 0x00b97e30, 0x00b97fa0, 0x00b98380, 0x00b98480, 0x00b988e0,
+    0x00ba2f30, 0x00ba2fa0, 0x00ba30f0, 0x00ba3130, 0x00ba3390, 0x00ba9420, 0x00bad4a0, 0x00c3bb80,
+    0x00c3bbd0, 0x00c3bc20, 0x00c458f0, 0x00c459d0, 0x00c4f270, 0x00c4f2d0, 0x00c51f20, 0x00c52020,
+    0x00c66760, 0x00ec17c0, 0x00ec25e0, 0x00ec29b0, 0x00ec6130, 0x00ec623a, 0x00ec9a47, 0x00eca6d3,
+    0x00ecbf05, 0x00ecc104,
 ];
 
 /// The common world of the part-2 tests.
@@ -4175,10 +4172,17 @@ fn main_p2_frame_helpers() {
             0x0070_2360,
             0x0070_2450,
             0x0070_3080,
+            0x0070_6230,
             0x00ba_d4a0,
             0x00ec_17c0,
         ])
-        .inputs(&[Input::Word, Input::Of(&[100, 0]), Input::Of(&[50, 0])])
+        .inputs(&[
+            Input::Word,
+            Input::Of(&[100, 0]),
+            Input::Of(&[50, 0]),
+            Input::Of(&[0, 1, 2]),
+        ])
+        .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
         .setup(|e, c| {
             p2_world(e);
             let this = e.mem.alloc(0x20);
@@ -4187,13 +4191,17 @@ fn main_p2_frame_helpers() {
             e.register_double(0x00fd_f2fc, move |_: &mut Engine, _: &[u32]| ret(window));
             e.register(0x0070_2360, |_: &mut Engine, _: &[u32]| ret(1));
             e.register(GET_CONTROLS, |_: &mut Engine, _: &[u32]| ret(CONFIG));
-            e.mem.set_u32(CONFIG + 4, 8);
-            e.register(0x0070_2450, |_: &mut Engine, _: &[u32]| ret(0));
+            let mode = c.word(3);
+            e.mem.set_u32(CONFIG + 4, if mode == 0 { 0 } else { 8 });
+            e.register(0x0071_1e00, |e, a| {
+                assert_eq!(a, &[CONFIG]);
+                ret(u32::from(e.mem.u32(a[0] + 4) & 8 != 0))
+            });
+            e.register_double(0x0070_2450, move |_, _| ret(u32::from(mode == 2)));
             e.register(0x004d_c200, |_: &mut Engine, _: &[u32]| ret(0x400));
             e.register(0x004d_c1f0, |_: &mut Engine, _: &[u32]| ret(0x600));
             vec![this, c.word(1), c.word(2)]
         })
-        .goes_by_address(&[0x0071_1e00])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_2570, main_p2::fn_00872570(u8) -> u8))
@@ -4257,7 +4265,13 @@ fn main_p2_teardown() {
     Diff::new(entry!(0x0087_7430, main_p2::main_kill_menu_bg_texture(Ptr)))
         .with_main_stubs()
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x004e_3270, 0x0066_b0d0, 0x00b6_da10])
+        .goes_by_address(&[
+            0x004e_3270,
+            0x0066_b0d0,
+            0x00b6_da10,
+            0x0071_23f0,
+            0x0071_23a0,
+        ])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             p2_world(e);
@@ -4267,7 +4281,6 @@ fn main_p2_teardown() {
             }
             vec![e.mem.alloc(0x10)]
         })
-        .goes_by_address(&[0x0071_23f0, 0x0071_23a0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_74a0, main_p2::fn_008774a0(Ptr, u8)))
@@ -6129,3 +6142,5 @@ fn initialize_loading_menu() {
         .run()
         .assert_same();
 }
+#[path = "typed_main/unplaced_a_012.rs"]
+mod unplaced_a_012;

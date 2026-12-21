@@ -861,10 +861,10 @@ pub fn hide_queued_trees(e: &mut Engine, this: Ptr<BGSDistantTreeBlock>) {
         typed_call!(FAMILY, 0x006f_9230, hide_instance(e, this, id, 0));
         index += 1;
     }
-    engine_core::typed_call!(
-        super::FAMILY,
+    typed_call!(
+        FAMILY,
         0x006f_7780,
-        super::streaming::clear_hidden_trees(e, crate::word_as(this))
+        super::unplaced_a_012::tree_block_release_array(e, this.cast())
     );
 }
 

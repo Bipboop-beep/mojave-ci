@@ -213,10 +213,10 @@ fn show_windows_message_box(e: &mut Engine, text: u32, caption: u32, flags: u32)
                 0x0087_7720,
                 crate::game_update::readers::controls(e, crate::word_as(main_object))
             );
-            if engine_core::typed_call!(
+            if typed_call!(
                 crate::interface::FAMILY,
                 0x0071_1e00,
-                crate::interface::records::controls_bit_three(e, crate::word_as(helper))
+                crate::interface::unplaced_a_012::has_flag_bit3_at_4(e, Ptr::new(helper))
             ) == 0
             {
                 let helper = typed_call!(
@@ -756,7 +756,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         0x0040_4f70,
         crate::scene::helpers::scope_restore(e, crate::word_as(scope))
     );
-    typed_call!(super::FAMILY, 0x006f_f610, super::steam::initialized(e));
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x006f_f610,
+        super::unplaced_a_012::steam_is_initialized(e)
+    );
 
     // The command line: `-nocloud` switches two settings off.
     e.mem.set_u32(at(LOCAL_ARG_COUNT), 0);
@@ -783,12 +787,16 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
                 );
                 if matched == 0 {
                     // `PUSH 0; CALL 006ff580; MOV ECX,EAX; CALL 006ff880`
-                    let object =
-                        typed_call!(super::FAMILY, 0x006f_f580, super::steam::singleton(e));
+                    let object = typed_call!(
+                        crate::main_unit::FAMILY,
+                        0x006f_f580,
+                        super::unplaced_a_012::steam_get_singleton(e)
+                    );
                     typed_call!(
-                        super::FAMILY,
+                        crate::main_unit::FAMILY,
                         0x006f_f880,
-                        super::steam::set_flag(e, object, 0u8)
+                        super::unplaced_a_012::steam_set_flag_3e(e, object, 0u8);
+                        words object, 0u32
                     );
                 }
             }
@@ -1696,7 +1704,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
     // Shutdown.
     let main_object = e.global::<u32>(MAIN_OBJECT);
     e.call(0x004f_15a0, &args![main_object, 0u32]);
-    typed_call!(super::FAMILY, 0x006f_f620, super::steam::release(e));
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x006f_f620,
+        super::unplaced_a_012::steam_destroy_singleton(e)
+    );
     typed_call!(
         crate::interface::FAMILY,
         0x0070_3610,
@@ -4650,8 +4662,16 @@ pub fn fn_0086e650(e: &mut Engine, this: Ptr) {
         0x0086_f940,
         crate::game_update::frame::update_player(e, crate::word_as(this))
     );
-    let helper = typed_call!(super::FAMILY, 0x006f_f580, super::steam::singleton(e));
-    typed_call!(super::FAMILY, 0x006f_f860, super::steam::pump(e, helper));
+    let helper = typed_call!(
+        crate::main_unit::FAMILY,
+        0x006f_f580,
+        super::unplaced_a_012::steam_get_singleton(e)
+    );
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x006f_f860,
+        super::unplaced_a_012::steam_run_callbacks(e, helper)
+    );
     let running = !byte_flag(e, IN_MENU_FLAG) && !main_flag(e, this, MAIN_FREEZE_TIME);
     typed_call!(
         crate::game_update::FAMILY,
@@ -5227,16 +5247,17 @@ pub fn fn_0086e650(e: &mut Engine, this: Ptr) {
         crate::main_unit::main_p2::fn_00870610(e, crate::word_as(this))
     );
     tail_mark(TailMark::PostThreads);
-    if engine_core::typed_call!(
+    if typed_call!(
         crate::interface::FAMILY,
         0x0070_ed10,
-        crate::interface::input_state::pending_flag(e)
+        crate::interface::unplaced_a_012::get_interface_flag_byte(e)
     ) != 0
     {
-        engine_core::typed_call!(
+        typed_call!(
             crate::interface::FAMILY,
             0x0070_ed20,
-            crate::interface::input_state::set_pending_flag(e, crate::word_as(0u32))
+            crate::interface::unplaced_a_012::set_interface_flag_byte(e, 0u8);
+            words 0u32
         );
         typed_call!(
             crate::interface::FAMILY,

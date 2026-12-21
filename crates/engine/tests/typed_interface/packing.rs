@@ -8,6 +8,36 @@ use engine_core::{
 };
 use engine_typed::{cell_refs, dispatch, interface, scene};
 
+pub(super) fn packer_fixture(e: &mut engine_core::Engine, count: u16) -> u32 {
+    let packer = e.mem.alloc(16);
+    e.register_double(0x0070_0300, |e, a| Ret {
+        eax: e.mem.u32(a[0] + 0x20),
+        ..Ret::default()
+    });
+    let slots = e.mem.alloc(8);
+    e.mem.set_u32(packer + 4, slots);
+    e.mem.set_u16(packer + 10, count);
+    for i in 0..2 {
+        let entry = e.mem.alloc(28);
+        let tile = e.mem.alloc(48);
+        let parent = e.mem.alloc(36);
+        let node = e.mem.alloc(100);
+        e.mem.set_u32(slots + 4 * i, entry);
+        e.mem.set_u32(entry + 24, tile);
+        e.mem.set_u32(tile + 40, parent);
+        e.mem.set_u32(tile + 44, node);
+        e.mem.set_u32(tile + 32, 0x5100 + i);
+        e.mem.set_u32(parent + 32, 0x6200 + i);
+        e.mem.set_u32(node + 88, 0x8000_0000);
+        e.mem.set_u32(node + 96, 0x7f80_0042);
+        for j in 0..6 {
+            e.mem
+                .set_u32(entry + 4 * j, (i as f32 - 2.25 * j as f32).to_bits());
+        }
+    }
+    packer
+}
+
 #[test]
 fn dump_promotes_float_fields_and_observes_count_changes() {
     Diff::new(entry!(0x0070_0350, interface::packing::dump_info(Ptr)))
@@ -18,32 +48,7 @@ fn dump_promotes_float_fields_and_observes_count_changes() {
         .goes_by_address(&[0x0070_0300, 0x0070_3c00])
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
         .setup(|e, c| {
-            let packer = e.mem.alloc(16);
-            e.register_double(0x0070_0300, |e, a| Ret {
-                eax: e.mem.u32(a[0] + 0x20),
-                ..Ret::default()
-            });
-            let slots = e.mem.alloc(8);
-            e.mem.set_u32(packer + 4, slots);
-            e.mem.set_u16(packer + 10, c.word(0) as u16);
-            for i in 0..2 {
-                let entry = e.mem.alloc(28);
-                let tile = e.mem.alloc(48);
-                let parent = e.mem.alloc(36);
-                let node = e.mem.alloc(100);
-                e.mem.set_u32(slots + 4 * i, entry);
-                e.mem.set_u32(entry + 24, tile);
-                e.mem.set_u32(tile + 40, parent);
-                e.mem.set_u32(tile + 44, node);
-                e.mem.set_u32(tile + 32, 0x5100 + i);
-                e.mem.set_u32(parent + 32, 0x6200 + i);
-                e.mem.set_u32(node + 88, 0x8000_0000);
-                e.mem.set_u32(node + 96, 0x7f80_0042);
-                for j in 0..6 {
-                    e.mem
-                        .set_u32(entry + 4 * j, (i as f32 - 2.25 * j as f32).to_bits());
-                }
-            }
+            let packer = packer_fixture(e, c.word(0) as u16);
             let shorten = c.word(1) != 0;
             e.register_double(0x0070_3c00, move |e, args| {
                 if shorten && args[0] == 0x0106_e820 {

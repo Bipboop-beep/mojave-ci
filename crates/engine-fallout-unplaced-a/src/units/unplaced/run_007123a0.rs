@@ -24,7 +24,7 @@ const VALUE_OFFSET: u32 = 0x5c;
 /// Sets the +0x60 flag of entry 15 (`fn_007123d0`).
 pub fn fn_007123a0(e: &mut Engine, this: Ptr, flag: u8) {
     let entry = e.call(ENTRY_FOR_INDEX, &args![this, ENTRY_INDEX]).u32();
-    e.inline_helper().call(0x0071_23d0, &args![entry, flag]);
+    e.call(0x0071_23d0, &args![entry, u32::from(flag)]);
 }
 
 // Translated from 007123d0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -38,8 +38,7 @@ pub fn fn_007123d0(e: &mut Engine, this: Ptr, flag: u8) {
 /// the x87 stack on the way.
 pub fn fn_007123f0(e: &mut Engine, this: Ptr, value: f32) {
     let entry = e.call(ENTRY_FOR_INDEX, &args![this, ENTRY_INDEX]).u32();
-    e.inline_helper()
-        .call(0x0071_2420, &args![entry, x87_quiet(value)]);
+    e.call(0x0071_2420, &args![entry, x87_quiet(value)]);
 }
 
 // Translated from 00712420 (decompiled, FalloutNV.exe 1.4.0.525)
