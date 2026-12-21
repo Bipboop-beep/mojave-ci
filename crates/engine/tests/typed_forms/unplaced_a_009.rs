@@ -658,6 +658,8 @@ fn av_derive_linear_constant_table_unarmed_and_skill_callbacks() {
     .family(&GAME_UPDATE)
     .family(&MAGIC)
     .family(&CRT)
+    .family(&leaf::LEAVES)
+    .translation_calls_plainly(&[0x00ed_4563])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0x10, 0x11]),
@@ -665,6 +667,9 @@ fn av_derive_linear_constant_table_unarmed_and_skill_callbacks() {
     ])
     .setup(|e, case| {
         map_constants_and_settings(e);
+        // The NaN case sets errno in the CRT thread block.
+        super::crt_thread(e);
+        e.mem.set_u32(0x011c_2408, 0x173f);
         let val = f64::from(f32::from_bits(case.word(1)));
         let owner = setup_av_owner(e, val);
         vec![owner, case.word(0)]

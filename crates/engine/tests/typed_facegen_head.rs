@@ -389,6 +389,8 @@ fn facegen_head_apply_coordinates() {
         head::apply_coordinates(Ptr<_>, u32, u32, u8) -> bool
     ))
     .family(&facegen::FACEGEN)
+    .family_with_doubles(&engine_typed::animation::ANIMATION)
+    .family_with_doubles(&engine_typed::scene::SCENE)
     .family(&leaf::LEAVES)
     .ignore_calls(&MESH_IGNORED)
     .goes_by_address(&[0x0045_7b80, 0x0053_4550])

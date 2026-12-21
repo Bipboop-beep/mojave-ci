@@ -60,6 +60,7 @@ impl FaceGenCase for Diff {
     fn face_gen(self) -> Diff {
         self.goes_by_address(BATCH_NATIVES)
             .family(&facegen::FACEGEN)
+            .family_with_doubles(&engine_typed::animation::ANIMATION)
             .goes_by_address(MATRIX_VECTOR)
     }
 }
@@ -663,7 +664,13 @@ fn manager_lock_paths_of_the_model_map() {
             let key = text(e, [b"hEAD".as_slice(), b"Hair"][case.word(1) as usize]);
             let model = match case.word(0) {
                 0 => 0,
-                _ => junk(e, 0x20),
+                _ => {
+                    let model = junk(e, 0x20);
+                    // The newly inserted model has no mesh or texture data yet.
+                    e.mem.set_u32(model + 8, 0);
+                    e.mem.set_u32(model + 0xc, 0);
+                    model
+                }
             };
             e.mem.set_u32(LOCK_DEPTH, case.word(4));
             vec![map, key, model]
@@ -792,7 +799,7 @@ fn manager_model_map() {
         world(e);
         vec![junk(e, 0x24)]
     })
-    .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
