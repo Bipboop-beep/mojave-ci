@@ -207,17 +207,37 @@ fn targets(e: &mut Engine, count: u32) -> u32 {
     });
     base
 }
+// A kind-one collidable whose world object holds a single scene property.
+fn scene_property(e: &mut Engine, collidable: u32, node: u32) {
+    let property = e.mem.alloc(16);
+    let link = e.mem.alloc(12);
+    e.mem.set_u8(collidable + 0x10, 0);
+    e.mem.set_u8(collidable + 0x18, 1);
+    e.mem.set_u32(collidable + 0x78, property);
+    e.mem.set_u32(collidable + 0x7c, 1);
+    e.mem.set_u32(property, 0x0126_7b70);
+    e.mem.set_u32(property + 8, link);
+    e.mem.set_u32(link + 8, node);
+}
+fn collidable_lookups(e: &mut Engine) {
+    e.register_double(0x0056_f930, |_, a| a[0].into_ret());
+}
 fn pair_fixture(e: &mut Engine, mode: u32) -> Vec<u32> {
     let listener = object(e);
     let pair = e.mem.alloc(0x50);
+    let first = e.mem.alloc(0x80);
+    let second_body = e.mem.alloc(0x80);
     let second = object(e);
+    scene_property(e, first, 33);
+    scene_property(e, second_body, second);
     let table = e.mem.alloc(0x104);
     e.mem.set_u32(second, table);
     e.mem.set_u32(table + 0x100, 0x0f01_0040);
-    e.mem.set_u32(pair + 0x48, if mode == 0 { 0 } else { 33 });
     e.mem
-        .set_u32(pair + 0x20, if mode == 1 { 0 } else { second });
-    e.register(0x0062_b4e0, |_, a| a[0].into_ret());
+        .set_u32(pair + 0x48, if mode == 0 { 0 } else { first });
+    e.mem
+        .set_u32(pair + 0x20, if mode == 1 { 0 } else { second_body });
+    collidable_lookups(e);
     e.register_double(0x0f01_0040, move |e, _| {
         e.mem.set_u32(pair + 0x48, 99);
         (if mode == 2 { 0x100u32 } else { 0x101 }).into_ret()
@@ -289,7 +309,8 @@ fn trap_fixture(e: &mut Engine, mode: u32) -> (u32, u32, u32) {
 }
 fn collision_fixture(e: &mut Engine, mode: u32) -> Vec<u32> {
     let listener = object(e);
-    let source = object(e);
+    let source = e.mem.alloc(0x90);
+    scene_property(e, source + 16, source + 16);
     let entry = populated_trigger(e, 0);
     e.mem.set_u32(entry + 4, 0);
     e.mem
@@ -300,7 +321,7 @@ fn collision_fixture(e: &mut Engine, mode: u32) -> Vec<u32> {
         source + 44,
         [0, 12, 22, 24, 14, 16, 30, 12, 12][mode as usize],
     );
-    e.register(0x0062_b4e0, |_, a| a[0].into_ret());
+    collidable_lookups(e);
     e.register_double(OPERATOR_NEW, move |e, a| {
         if mode == 8 {
             0u32.into_ret()
@@ -320,6 +341,8 @@ fn collision_fixture(e: &mut Engine, mode: u32) -> Vec<u32> {
 }
 fn update_fixture(e: &mut Engine, mode: u32) -> (u32, u32) {
     let (listener, entry, owner) = trap_fixture(e, mode);
+    let body = e.mem.alloc(0x80);
+    scene_property(e, body, owner);
     let phantom = e.mem.alloc(0x180);
     let table = e.mem.alloc(0x48);
     e.mem.set_u32(phantom, table);
@@ -349,7 +372,7 @@ fn update_fixture(e: &mut Engine, mode: u32) -> (u32, u32) {
             assert_eq!(a[0], phantom);
             assert_eq!(a[2], 0);
             let hits = e.mem.u32(a[1] + 8);
-            e.mem.set_u32(hits + 8, owner);
+            e.mem.set_u32(hits + 8, body);
             e.mem.set_u32(a[1] + 12, 1);
             Ret::default()
         });
@@ -358,8 +381,8 @@ fn update_fixture(e: &mut Engine, mode: u32) -> (u32, u32) {
     e.mem.set_u32(phantom + 0xd0, slots);
     e.mem.set_u32(phantom + 0xd4, 2);
     e.mem.set_u32(slots, 0);
-    e.mem.set_u32(slots + 4, owner);
-    e.register(0x0062_b4e0, |_, a| a[0].into_ret());
+    e.mem.set_u32(slots + 4, body);
+    collidable_lookups(e);
     e.register_double(0x004b_59f0, |_, _| 0u32.into_ret());
     let queue = entry + 28;
     let vtable = e.mem.u32(queue);
@@ -1099,6 +1122,7 @@ fn begin_pair() {
     Diff::new(entry!(0x0062_dc80, trap::begin_pair(Ptr, u32) -> bool))
         .family(&env::ENV)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x00c7_fa90, 0x0056_f930])
         .goes_by_address(&[0x0062_0340, 0x0062_0680])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| pair_fixture(e, c.word(0)))
@@ -1110,6 +1134,7 @@ fn end_pair() {
     Diff::new(entry!(0x0062_dd20, trap::end_pair(Ptr, u32) -> bool))
         .family(&env::ENV)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x00c7_fa90, 0x0056_f930])
         .goes_by_address(&[0x0062_0340, 0x0062_0680])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| pair_fixture(e, c.word(0)))
@@ -1211,6 +1236,7 @@ fn add_phantom() {
         .family(&engine_typed::dispatch::DISPATCH)
         .family(&engine_typed::pathing::PATHING)
         .family(&engine_typed::ai::AI)
+        .goes_by_address(&[0x00c7_fa90, 0x0056_f930])
         .goes_by_address(&[
             OPERATOR_NEW,
             0x0040_1030,
@@ -1235,6 +1261,7 @@ fn remove_phantom() {
         .family(&engine_typed::dispatch::DISPATCH)
         .family(&engine_typed::pathing::PATHING)
         .family(&engine_typed::ai::AI)
+        .goes_by_address(&[0x00c7_fa90, 0x0056_f930])
         .goes_by_address(&[
             OPERATOR_NEW,
             0x0040_1030,
@@ -1258,6 +1285,7 @@ fn remove_body() {
         .family(&engine_typed::dispatch::DISPATCH)
         .family(&engine_typed::pathing::PATHING)
         .family(&engine_typed::ai::AI)
+        .goes_by_address(&[0x00c7_fa90, 0x0056_f930])
         .goes_by_address(&[
             OPERATOR_NEW,
             0x0040_1030,
@@ -1277,6 +1305,7 @@ fn remove_body() {
 fn update_trigger() {
     Diff::new(entry!(0x0062_cc90, trap::update_trigger(Ptr, u32) -> u8))
         .trigger_cases()
+        .goes_by_address(&[0x0056_f930])
         .goes_by_address(&[0x004a_4840, 0x004a_4960])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, c| {
@@ -1291,6 +1320,7 @@ fn update_trigger() {
 fn update_listener() {
     Diff::new(entry!(0x0062_de20, trap::update_listener(Ptr, f32)))
         .trigger_cases()
+        .goes_by_address(&[0x0056_f930])
         .goes_by_address(&[0x004a_4840])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .goes_by_address(&[0x004a_4960])

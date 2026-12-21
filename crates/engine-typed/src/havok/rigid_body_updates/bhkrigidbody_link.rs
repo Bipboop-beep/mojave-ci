@@ -6,8 +6,6 @@ use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 
-const GET_DYNAMIC_MASS: u32 = 0x0062_ab20;
-
 const VSLOT_SET_HAVOK_ASSERT_STATE: u32 = 0xfc;
 
 pub(in crate::havok) fn construct_rigid_body(e: &mut Engine) -> u32 {
@@ -96,7 +94,11 @@ pub fn bhk_rigid_body_set_motion_type(
             )
         });
         if dynamic {
-            let mass = e.call(GET_DYNAMIC_MASS, &args![this]).f32();
+            let mass = engine_core::typed_call!(
+                crate::env::FAMILY,
+                0x0062_ab20,
+                crate::env::shape::dynamic_mass(e, crate::word_as(this))
+            ) as f32;
             if mass == 0.0 {
                 return false;
             }

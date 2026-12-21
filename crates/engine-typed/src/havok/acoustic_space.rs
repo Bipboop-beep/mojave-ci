@@ -10,7 +10,7 @@
 
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 use super::FAMILY;
 
@@ -26,9 +26,6 @@ const REF_MAP_VTABLE: u32 = 0x0104_d948;
 const REF_MAP_BASE_VTABLE: u32 = 0x0104_d968;
 /// The player character pointer (`PlayerCharacter *`) these callbacks compare against.
 const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
-
-/// `TESHavokUtilities::FindCollidableRef` (Xbox PDB), another unit.
-const FIND_COLLIDABLE_REF: u32 = 0x0062_b4e0;
 
 // Typed from 0061f5a0
 /// `BGSAcousticSpaceListener::_scalar_deleting_destructor_` (Xbox PDB): the destructor body and,
@@ -104,7 +101,12 @@ pub fn entity_removed_callback(e: &mut Engine, _this: Ptr, entity: Ptr) {
             crate::dispatch::refs::at_10(e, crate::word_as(entity))
         )
         .addr();
-        let found = e.call(FIND_COLLIDABLE_REF, &args![collidable]).u32();
+        let found = engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_b4e0,
+            crate::env::shape::collidable_reference(e, crate::word_as(collidable))
+        )
+        .addr();
         if found == e.global::<u32>(PLAYER_CHARACTER) {
             engine_core::typed_call!(
                 crate::main_unit::FAMILY,
@@ -148,14 +150,29 @@ fn contact_partner(e: &mut Engine, event: Ptr) -> u32 {
         );
         if e.mem.u32(event.addr().wrapping_add(0x48)) == own {
             let other = e.mem.u32(event.addr().wrapping_add(0x20));
-            partner = e.call(FIND_COLLIDABLE_REF, &args![other]).u32();
+            partner = engine_core::typed_call!(
+                crate::env::FAMILY,
+                0x0062_b4e0,
+                crate::env::shape::collidable_reference(e, crate::word_as(other))
+            )
+            .addr();
         }
     } else {
         let first = e.mem.u32(event.addr().wrapping_add(0x48));
-        let found = e.call(FIND_COLLIDABLE_REF, &args![first]).u32();
+        let found = engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_b4e0,
+            crate::env::shape::collidable_reference(e, crate::word_as(first))
+        )
+        .addr();
         if found == e.global::<u32>(PLAYER_CHARACTER) {
             let other = e.mem.u32(event.addr().wrapping_add(0x20));
-            partner = e.call(FIND_COLLIDABLE_REF, &args![other]).u32();
+            partner = engine_core::typed_call!(
+                crate::env::FAMILY,
+                0x0062_b4e0,
+                crate::env::shape::collidable_reference(e, crate::word_as(other))
+            )
+            .addr();
         }
     }
     partner

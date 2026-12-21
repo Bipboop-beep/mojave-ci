@@ -23010,6 +23010,7 @@ fn havok_env_acoustic_entity_removed_callback() {
     ))
     .hk()
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0062_b4e0])
     .goes_by_address(&[0x0043_b560, 0x0046_0140, 0x004e_af60])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .max_cases(20)
@@ -23022,7 +23023,7 @@ fn havok_env_acoustic_entity_removed_callback() {
         e.register_double(0x004e_af60, move |_, _| ret(on as u32));
         e.register(0x0046_0140, |_, a| (a[0] + 1).into_ret());
         e.register(0x0043_b560, |_, _| ret(0x2222));
-        e.register(0x0062_b4e0, |_, _| ret(0x4444));
+        e.register_double(0x0062_b4e0, |_, _| ret(0x4444));
         e.register(0x0082_eb70, |_, _| Ret::default());
         vec![0x7000, entity]
     })
@@ -23079,6 +23080,7 @@ fn havok_env_acoustic_contact_added() {
     ))
     .hk()
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0062_b4e0])
     .goes_by_address(&[0x0040_5430, 0x0043_b560, 0x004e_af60])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .max_cases(20)
@@ -23095,6 +23097,7 @@ fn havok_env_acoustic_contact_removed() {
     ))
     .hk()
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0062_b4e0])
     .goes_by_address(&[0x0043_b560, 0x004e_af60, 0x0084_4700])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .max_cases(20)

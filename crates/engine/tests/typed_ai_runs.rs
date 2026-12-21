@@ -2524,6 +2524,7 @@ fn hit_reference_sticks_into_a_reference() {
     ))
     .family(&AI)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0062_ab20])
     .goes_by_address(&[
         0x0043_b4d0,
         0x0043_b4f0,

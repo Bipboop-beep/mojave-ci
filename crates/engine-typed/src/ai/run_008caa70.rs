@@ -596,8 +596,6 @@ const MESSAGE_NO_REFERENCE: u32 = 0x0108_5cf0;
 /// `005ae3d0` (adds an item to the list `004610f0` gives).
 const ADD_LIST_ITEM: u32 = 0x005a_e3d0;
 
-/// `0062ab20`: a rigid body's dynamic mass.
-const DYNAMIC_MASS: u32 = 0x0062_ab20;
 /// `0062a7e0`: applies a velocity to a bone.
 const APPLY_VELOCITY: u32 = 0x0062_a7e0;
 
@@ -881,7 +879,11 @@ pub fn hit_reference(e: &mut Engine, this: Ptr, body: Ptr) -> bool {
             e.call(ADD_LIST_ITEM, &args![list, item]);
         }
         if !body.is_null() {
-            let mass = e.call(DYNAMIC_MASS, &args![hit_body]).f64();
+            let mass = engine_core::typed_call!(
+                crate::env::FAMILY,
+                0x0062_ab20,
+                crate::env::shape::dynamic_mass(e, crate::word_as(hit_body))
+            );
             if mass > e.mem.f64(DOUBLE_ZERO) {
                 let velocity = local(0x40);
                 typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, velocity));

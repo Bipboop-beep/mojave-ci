@@ -53,7 +53,11 @@ fn force_vector(
     if holder == 0 {
         return input;
     }
-    let magnitude = x87_quiet(e.call(GET_MAGNITUDE, &args![holder]).f32());
+    let magnitude = x87_quiet(engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_ab20,
+        crate::env::shape::dynamic_mass(e, crate::word_as(holder))
+    ) as f32);
     let factor = x87_quiet(e.mem.f32(MAGNITUDE_FACTOR));
     let source = e.mem.u32(holder + 8);
     let scaled = crate::native::to_float(f64::from(factor) * f64::from(magnitude));
@@ -71,8 +75,6 @@ const CONTROLLER_VTABLE: u32 = 0x010c_8a2c;
 const DEFAULT_VECTOR: u32 = 0x0126_7e30;
 
 const FORCE_TARGET_RTTI: u32 = 0x0120_43f8;
-
-const GET_MAGNITUDE: u32 = 0x0062_ab20;
 
 const MAGNITUDE_FACTOR: u32 = 0x011b_1d3c;
 

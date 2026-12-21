@@ -1172,6 +1172,7 @@ fn area_bound_update() {
     .with(update_locals)
     .trees()
     .family(&CELL_REFS)
+    .goes_by_address(&[0x0062_b4e0])
     .goes_by_address(&[
         MAP_REMOVE,
         MAP_CONSTRUCT,

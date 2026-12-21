@@ -659,7 +659,12 @@ pub fn construct_zone(e: &mut Engine, entry: Ptr, key: u32, value: u32) -> Ptr {
 fn qualifying_pair(e: &mut Engine, pair: u32) -> Option<(u32, u32)> {
     let resolve = |e: &mut Engine, offset: u32| {
         let collidable = e.mem.u32(pair.wrapping_add(offset));
-        e.call(0x0062_b4e0, &args![collidable]).u32()
+        engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_b4e0,
+            crate::env::shape::collidable_reference(e, crate::word_as(collidable))
+        )
+        .addr()
     };
     let first = resolve(e, 0x48);
     let second = resolve(e, 0x20);
@@ -858,7 +863,12 @@ pub fn add_phantom(e: &mut Engine, this: Ptr, source: u32) {
     let Some((object, 0xc | 0x16 | 0x18)) = collision_layer(e, source, None) else {
         return;
     };
-    let reference = e.call(0x0062_b4e0, &args![object]).u32();
+    let reference = engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_b4e0,
+        crate::env::shape::collidable_reference(e, crate::word_as(object))
+    )
+    .addr();
     if reference == 0 {
         return;
     }
@@ -906,7 +916,12 @@ pub fn remove_body(e: &mut Engine, this: Ptr, source: u32) {
     let Some((object, layer @ (0xe | 0x10 | 0x1e))) = collision_layer(e, source, None) else {
         return;
     };
-    let reference = e.call(0x0062_b4e0, &args![object]).u32();
+    let reference = engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_b4e0,
+        crate::env::shape::collidable_reference(e, crate::word_as(object))
+    )
+    .addr();
     if reference == 0 {
         return;
     }
@@ -929,7 +944,12 @@ fn body_contact(e: &mut Engine, entry: Ptr, body: u32) -> u8 {
     if body == 0 {
         return 0;
     }
-    let reference = e.call(0x0062_b4e0, &args![body]).u32();
+    let reference = engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_b4e0,
+        crate::env::shape::collidable_reference(e, crate::word_as(body))
+    )
+    .addr();
     if reference == 0 {
         return 0;
     }

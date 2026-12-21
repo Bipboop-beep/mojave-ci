@@ -2645,3 +2645,6 @@ mod blend_tests;
 
 #[path = "typed_env/cast.rs"]
 mod cast_tests;
+
+#[path = "typed_env/shape.rs"]
+mod shape_tests;

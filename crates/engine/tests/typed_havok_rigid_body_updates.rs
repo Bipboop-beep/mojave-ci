@@ -214,7 +214,7 @@ mod bhkrigidbody_link {
             quiet_lock(e);
             e.register(RIGID_BODY_SET_MOTION_TYPE, |_, _| Ret::default());
             e.register(FIX_LAYER, |_, _| Ret::default());
-            e.register(GET_DYNAMIC_MASS, |_, _| float_ret(0.0));
+            e.register_double(GET_DYNAMIC_MASS, |_, _| float_ret(0.0));
             let (body, hk) = rigid_body(e, &[]);
 
             e.mem.set_u32(hk + 0x2c, 0x0300 | 8);
@@ -222,6 +222,7 @@ mod bhkrigidbody_link {
 
             args![body, 2i32 + case.word(0) as i32].to_vec()
         })
+        .goes_by_address(&[0x0062_ab20])
         .goes_by_address(&[0x00a2_9680])
         .run()
         .assert_same();

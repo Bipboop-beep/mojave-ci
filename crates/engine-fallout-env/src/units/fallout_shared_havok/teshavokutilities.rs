@@ -391,7 +391,7 @@ pub fn tes_havok_utilities_inspect_havok_objects(
                 let total = count.wrapping_add(e.mem.u32(first.addr()));
                 e.mem.set_u32(first.addr(), total);
             } else if e.call(0x0043_b230, &args![object]).u32() == 10 {
-                let inner = fn_0062be70(e, Ptr::new(object));
+                let inner = e.inline_helper().call(0x0062_be70, &args![object]).u32();
                 if inner != 0 {
                     let count = e.vcall(inner + 0x10, 4, &[]).u32();
                     let total = count.wrapping_add(e.mem.u32(second.addr()));

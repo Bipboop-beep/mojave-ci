@@ -418,13 +418,16 @@ pub fn fn_0062b310(e: &mut Engine, object: u32) -> f64 {
     let mean = if shape != 0 {
         let mut sum = 0.0f32.to_bits();
         let mut count = 0i32;
-        let mut key = fn_0062b480(e, Ptr::new(shape));
+        let mut key = e.inline_helper().call(0x0062_b480, &args![shape]).u32();
         while key != u32::MAX {
             let material = e.vcall(shape, MATERIAL_SLOT, &args![key]).u32();
             let value = fn_0062b1e0(e, material);
             sum = x87_store32(x87_add(value, x87_m32(sum)));
             count = count.wrapping_add(1);
-            key = fn_0062b4b0(e, Ptr::new(shape), key);
+            key = e
+                .inline_helper()
+                .call(0x0062_b4b0, &args![shape, key])
+                .u32();
         }
         x87_store32(x87_div(x87_m32(sum), f64::from(count)))
     } else {

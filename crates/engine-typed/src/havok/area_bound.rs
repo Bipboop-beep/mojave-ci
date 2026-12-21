@@ -20,8 +20,6 @@ const VECTOR_COPY: u32 = 0x004a_3f10;
 const PHANTOM_SIZE: u32 = 0x18;
 const ISLAND_BODIES: u32 = 0x0062_4700;
 const TRANSFORM_CONSTRUCT: u32 = 0x0056_ded0;
-/// `TESHavokUtilities::FindCollidableRef` and a body's motion type.
-const FIND_COLLIDABLE_REF: u32 = 0x0062_b4e0;
 /// `LoadedAreaBound`'s members outside this module.
 const AREA_ADD_WALLS: u32 = 0x0062_86f0;
 const AREA_REMOVE_WALLS: u32 = 0x0062_8da0;
@@ -365,7 +363,11 @@ fn touch_wall(
         let body = e.mem.u32(at);
         // The reference is found and not used.
         let of = collidable(e, body);
-        e.call(FIND_COLLIDABLE_REF, &args![of]);
+        engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_b4e0,
+            crate::env::shape::collidable_reference(e, crate::word_as(of))
+        );
         if body == 0
             || MOTIONS_LEFT_ALONE.into_iter().any(|motion| {
                 typed_call!(
@@ -423,7 +425,12 @@ fn warp_character(e: &mut Engine, this: Ptr<LoadedAreaBound>, index: i32, frame:
     );
     let phantom = element(e, phantoms, index);
     let of = collidable(e, phantom);
-    let actor = e.call(FIND_COLLIDABLE_REF, &args![of]).u32();
+    let actor = engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_b4e0,
+        crate::env::shape::collidable_reference(e, crate::word_as(of))
+    )
+    .addr();
     let layer = typed_call!(FAMILY, 0x0043_b4d0, filter::layer_of(e, filter_word));
     if layer == LAYER_CHARACTER && actor != 0 && e.vcall(actor, SLOT_IS_ACTOR, &args![]).bool() {
         typed_call!(

@@ -21,6 +21,7 @@ pub mod blend;
 pub mod cast;
 pub mod havokstream;
 pub mod loadedareabound;
+pub mod shape;
 pub mod trap;
 pub mod water;
 
@@ -44,6 +45,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         .chain(blend::funcs())
         .chain(cast::funcs())
         .chain(loadedareabound::funcs())
+        .chain(shape::funcs())
         .chain(trap::funcs())
         .chain(water::funcs())
         .collect()
