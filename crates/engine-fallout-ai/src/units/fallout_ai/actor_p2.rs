@@ -7794,7 +7794,7 @@ pub fn fn_0088e1e0(e: &mut Engine, this: Ptr<Actor>, impact: Ptr) {
         let explicit_source = e.mem.u32(hit + 0x30);
         let test_target = |e: &mut Engine, expected: bool| {
             let target = e.mem.u32(hit);
-            test_target(e, true) == expected
+            target != 0 && e.vcall(target, VSLOT_TARGET_TEST_0X21C, &args![]).bool() == expected
         };
         if explicit_source != 0 {
             source = explicit_source;

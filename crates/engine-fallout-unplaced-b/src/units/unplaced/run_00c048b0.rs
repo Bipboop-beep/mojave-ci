@@ -5480,7 +5480,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         set_render_state(e, held, 0xa8u32, 0xfu32, 1u32);
         e.mem.set_u32(0x0120_0bbc, 2u32);
         e.mem.set_u32(0x0120_09fc, 0u32);
-        e.call(0x00c0_6f80, &args![Ptr::new(base)]);
+        e.call(0x00c0_6f80, &args![base]);
         release_pass(e, held);
     });
 }
