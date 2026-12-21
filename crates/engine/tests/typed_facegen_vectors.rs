@@ -62,9 +62,9 @@ const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 
 /// Fractional scales, a signalling NaN, -0 and a quiet NaN with a payload.
 const SCALES: [u32; 6] = [
-    1.375_f32.to_bits(),
+    0x3fb0_0000, // 1.375
     0x7f80_0001,
-    (-3.218_75_f32).to_bits(),
+    0xc04e_0000, // -3.21875
     0x7fc1_2345,
     0x8000_0000,
     0x3f80_0000,

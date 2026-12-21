@@ -673,7 +673,7 @@ fn anim_note_at_and_play_notes() {
         e.mem.set_u32(note2 + 0xc, 0);
 
         match scenario {
-            0 | 1 | 2 => {
+            0..=2 => {
                 // Direct sound notes (with asymmetric volume byte 173 & fractional frequency 0.83)
                 e.mem.set_u8(note1 + 4, 173);
                 e.mem.set_u32(
