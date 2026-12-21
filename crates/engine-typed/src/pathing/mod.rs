@@ -119,6 +119,7 @@ pub mod path_arrays;
 pub mod path_holders;
 pub mod path_messages;
 pub mod pathbuilder;
+pub mod pathbuilder_rest;
 pub mod pathfind;
 pub mod pathfind_accessors;
 pub mod pathfind_cover;
@@ -2512,6 +2513,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     entries.extend(path_messages::funcs());
     entries.extend(unplaced_a_011::funcs());
     entries.extend(unplaced_a_012::funcs());
+    entries.extend(pathbuilder_rest::funcs());
     entries
 }
 

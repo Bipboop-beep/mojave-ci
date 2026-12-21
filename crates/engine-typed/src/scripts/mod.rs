@@ -74,6 +74,8 @@ pub mod run;
 pub mod run_manager;
 pub mod script_args;
 pub mod script_commands_p7;
+pub mod script_functions_p2;
+pub mod script_functions_p7;
 pub mod streams;
 pub mod tesscript;
 pub mod tesscriptcompiler;
@@ -891,5 +893,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(streams::funcs());
     all.extend(command_conditions::funcs());
     all.extend(command_queries::funcs());
+    all.extend(script_functions_p2::funcs());
+    all.extend(script_functions_p7::funcs());
     all
 }

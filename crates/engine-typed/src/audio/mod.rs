@@ -15,8 +15,10 @@ use engine_core::AbiFn;
 
 pub mod bsaudio;
 pub mod bsaudiomanager;
+pub mod impactmixer;
 pub mod media;
 pub mod radio;
+pub mod run_008373f0;
 
 /// This family's bit.
 pub const FAMILY: FamilyId = FamilyId::new(55);
@@ -39,5 +41,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         .chain(radio::funcs())
         .chain(bsaudio::funcs())
         .chain(bsaudiomanager::funcs())
+        .chain(impactmixer::funcs())
+        .chain(run_008373f0::funcs())
         .collect()
 }
