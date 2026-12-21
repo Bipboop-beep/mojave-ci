@@ -42189,6 +42189,7 @@ fn nm_pov_map_release_item() {
         navmesh_members::pov_map_release_item(Ptr<_>, Ptr)
     ))
     .goes_by_address(LOCKFREE_HELPERS)
+    .goes_by_address(&[0x0065_de30])
     .common()
     .plain(0x0069_1f30)
     .inputs(&[Input::Word])

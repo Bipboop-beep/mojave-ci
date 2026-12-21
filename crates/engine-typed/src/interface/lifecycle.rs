@@ -603,7 +603,11 @@ pub fn messagemenu_message_menu_entry(e: &mut Engine, this: Ptr) {
 
 // Typed from 007ab230
 pub fn messagemenu_query_allocator_copy(e: &mut Engine, this: u32, target: u32) -> u32 {
-    e.call(0x0065_de30, &args![target, this]);
+    engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_de30,
+        crate::facegen::unplaced_a_007::allocator_copy_construct(e, crate::word_as(target), this)
+    );
     target
 }
 

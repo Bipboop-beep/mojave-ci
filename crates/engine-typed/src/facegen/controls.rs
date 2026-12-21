@@ -65,7 +65,6 @@ const STRING_NPOS: u32 = 0x0101_73f0;
 const VECTOR_CONSTRUCT: u32 = 0x0044_9fd0;
 const CONTROL_MATRIX_INIT: u32 = 0x0044_a0a0;
 const FLOAT_VECTOR_TIDY: u32 = 0x0065_f240;
-const VECTOR_FREE_PROXY: u32 = 0x0065_d6e0;
 /// The C runtime's `sqrt(double)` (`00ec6054`; `ST0`) and `memset` (`00ec61c0`).
 const SQRT: u32 = 0x00ec_6054;
 const MEMSET: u32 = 0x00ec_61c0;
@@ -169,7 +168,11 @@ fn free_temporary(e: &mut Engine, matrix: u32) {
 /// Frees a temporary matrix through its floats (`0065f240`) and its proxy (`0065d6e0`).
 fn release_temporary(e: &mut Engine, matrix: u32) {
     e.call(FLOAT_VECTOR_TIDY, &args![matrix]);
-    e.call(VECTOR_FREE_PROXY, &args![matrix]);
+    typed_call!(
+        super::FAMILY,
+        0x0065_d6e0,
+        super::unplaced_a_007::destroy_container_proxy(e, Ptr::new(matrix))
+    );
 }
 
 /// The matrix product `this * other` into `result` ([`matrix::product`]), answering `result`.
@@ -385,7 +388,11 @@ pub fn read_from_file(e: &mut Engine, this: Ptr, file: Ptr, table: u32) -> bool 
                 );
                 assign(e, basis, divided);
                 e.call(FLOAT_VECTOR_TIDY, &args![first_temporary]);
-                e.call(VECTOR_FREE_PROXY, &args![first_temporary]);
+                typed_call!(
+                    super::FAMILY,
+                    0x0065_d6e0,
+                    super::unplaced_a_007::destroy_container_proxy(e, Ptr::new(first_temporary))
+                );
                 let transposed = engine_core::typed_call!(
                     super::FAMILY,
                     0x0065_87a0,

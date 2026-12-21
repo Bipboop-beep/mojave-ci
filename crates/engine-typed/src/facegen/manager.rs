@@ -125,13 +125,11 @@ const SECOND_TEXTURE_NAME: u32 = 0x0106_56ac;
 /// and destructor (`00657960`, `006579d0`).
 const BYTE_VECTOR_CONSTRUCT: u32 = 0x0065_7b50;
 const BYTE_VECTOR_DESTRUCT: u32 = 0x0065_f060;
-const PART_VECTOR_BASE_DESTRUCT: u32 = 0x0065_cfb0;
 const STATISTICS_CONSTRUCT: u32 = 0x0065_7960;
 const STATISTICS_DESTRUCT: u32 = 0x0065_79d0;
 
 /// The vector's allocator made on a stack word (`006815c0`), handed to `0065d3a0`; the length
 /// error; the deallocation (allocator: block, count).
-const VECTOR_ALLOCATOR_INIT: u32 = 0x0065_d3a0;
 const LENGTH_ERROR: u32 = 0x0065_f640;
 const VECTOR_DEALLOCATE: u32 = 0x0064_df10;
 /// The iterator category tag (`ECX` first, then the stack words) and `std::bad_alloc`'s
@@ -1250,7 +1248,11 @@ pub fn part_vector_construct(e: &mut Engine, this: Ptr) -> Ptr {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, slot));
         e.mem.u32(slot.addr())
     });
-    e.call(VECTOR_ALLOCATOR_INIT, &args![this, allocator]);
+    typed_call!(
+        super::FAMILY,
+        0x0065_d3a0,
+        super::unplaced_a_007::construct_vector_base(e, this, allocator)
+    );
     typed_call!(super::FAMILY, 0x0065_7dd0, part_vector_reserve(e, this, 0));
     this
 }
@@ -1259,7 +1261,11 @@ pub fn part_vector_construct(e: &mut Engine, this: Ptr) -> Ptr {
 /// The vector of parts' destructor (`thiscall`): the release (`00657e60`), then `0065cfb0`.
 pub fn part_vector_destruct(e: &mut Engine, this: Ptr) {
     typed_call!(super::FAMILY, 0x0065_7e60, part_vector_release(e, this));
-    e.call(PART_VECTOR_BASE_DESTRUCT, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x0065_cfb0,
+        super::unplaced_a_007::destroy_vector_base(e, this)
+    );
 }
 
 // Typed from 00657dd0

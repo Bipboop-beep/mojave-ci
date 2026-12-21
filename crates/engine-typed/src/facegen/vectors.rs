@@ -61,11 +61,7 @@ const LENGTH_ERROR_THROW_INFO: u32 = 0x0114_0cb0;
 /// result, the owner and the pointer), `operator!=` of two (`0065dfd0`, `thiscall`: the other; a
 /// byte), `begin()` (`0044a170`, `thiscall`: the result; answers it), and the checked iterator's
 /// constructors `0065e000` and `0065da80` (`thiscall` on the iterator: the pointer, the vector).
-const MAKE_ITERATOR: u32 = 0x0065_ded0;
-const ITERATORS_DIFFER: u32 = 0x0065_dfd0;
 const BEGIN: u32 = 0x0044_a170;
-const ITERATOR_CONSTRUCT: u32 = 0x0065_e000;
-const ITERATOR_CONSTRUCT_A: u32 = 0x0065_da80;
 /// `memmove_s` (`cdecl`: destination, size, source, count).
 const MEMMOVE_S: u32 = 0x00ec_7ce3;
 /// Placement `operator new` (`cdecl`: the size, the place; answers the place).
@@ -78,11 +74,6 @@ const EH_VECTOR_COPY: u32 = 0x00ec_aebb;
 const EH_VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
 const EH_VECTOR_DESTRUCT: u32 = 0x00ec_5fce;
 const BYTE_VECTOR_DESTRUCT: u32 = 0x0065_f060;
-/// The allocator copied into a word (`0065de30`, `thiscall` on the word: the allocator), the
-/// vector base's constructor (`0065d3a0`, `thiscall`: the allocator word) and the byte vector's
-/// size (`0065cc50`, `thiscall`).
-const ALLOCATOR_COPY: u32 = 0x0065_de30;
-const VECTOR_BASE_CONSTRUCT: u32 = 0x0065_d3a0;
 /// The bytes' `_Allocate` (`0065fa30`, `cdecl`: count, hint), which the SpeedTree tests' file
 /// fixture doubles under this family (so it stays a translation, as do the byte vector's
 /// constructor `00657b50` and release `00657f60` that fixture doubles too).
@@ -95,14 +86,12 @@ const DESTROY_SIX: u32 = 0x0065_e9a0;
 /// The 0x1c-byte morph's 6-byte vector: assignment (`0065eed0`, `thiscall`: the source) and the
 /// proxy's free (`0065d6e0`, `thiscall`).
 const SIX_VECTOR_ASSIGN: u32 = 0x0065_eed0;
-const SIX_VECTOR_FREE_PROXY: u32 = 0x0065_d6e0;
 /// The 0x1c-byte morph vector's allocation (`0065e670`, `cdecl`: count, hint), its element
 /// destructor (`0065eb40`, `cdecl`), its iterator `+=` (`00ad35e0`, `thiscall`: the count) and
 /// erase (`0065d740`, `thiscall`: the result and both iterators).
 const ALLOCATE_1C: u32 = 0x0065_e670;
 const DESTRUCT_1C: u32 = 0x0065_eb40;
 const ADVANCE_1C: u32 = 0x00ad_35e0;
-const ERASE_1C: u32 = 0x0065_d740;
 /// The byte vector's fill (`00ac3300`, `cdecl`: destination, count, value address), its fill past
 /// the end (`00ad1740`, `thiscall` on the vector: destination, count, value address) and its copy
 /// past the end (`00ad5e20`, `cdecl`: first, last, destination, allocator).
@@ -114,7 +103,6 @@ const COPY_BYTES_TAIL: u32 = 0x00ad_5e20;
 const ALLOCATE_58: u32 = 0x0065_e700;
 const DESTRUCT_58: u32 = 0x0065_eb50;
 const ASSIGN_58: u32 = 0x0065_eb90;
-const ERASE_58: u32 = 0x0065_d8e0;
 /// An EGT morph's three byte vectors: from +0x10, 0x18 bytes each.
 const PLANES: u32 = 0x10;
 const PLANE_SIZE: u32 = 0x18;
@@ -298,7 +286,11 @@ pub fn clear_a(e: &mut Engine, this: Ptr) {
 /// constructor (`0065e000`) with the last pointer and the vector. Answers the iterator.
 pub fn end_iterator(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
     let last = e.mem.u32(at(this.addr(), LAST));
-    e.call(ITERATOR_CONSTRUCT, &args![out, last, this]);
+    typed_call!(
+        super::FAMILY,
+        0x0065_e000,
+        super::unplaced_a_007::iterator_construct_forward(e, out, last, this.addr())
+    );
     out
 }
 
@@ -318,7 +310,7 @@ pub fn max_size_six(e: &mut Engine, this: Ptr) -> u32 {
 /// when they differ (`0065dfd0`), the elements from `last` copied down to `first` (`copy`), the
 /// ones past the new last destroyed (`destroy_tail`) and the last pointer moved. The result is the first
 /// iterator; answers its address.
-fn erase_with(
+pub(super) fn erase_with(
     e: &mut Engine,
     this: Ptr,
     out: Ptr,
@@ -330,18 +322,34 @@ fn erase_with(
     let vector = this.addr();
     e.with_stack(0x10, |e, frame| {
         let (from, to) = (at(frame.addr(), 8), frame.addr());
-        e.call(MAKE_ITERATOR, &args![this, from, first[0], first[1]]);
-        e.call(MAKE_ITERATOR, &args![this, to, last[0], last[1]]);
-        if e.call(ITERATORS_DIFFER, &args![from, to]).bool() {
+        typed_call!(
+            super::FAMILY,
+            0x0065_ded0,
+            super::unplaced_a_007::make_iterator(e, this, Ptr::new(from), first[0], first[1])
+        );
+        typed_call!(
+            super::FAMILY,
+            0x0065_ded0,
+            super::unplaced_a_007::make_iterator(e, this, Ptr::new(to), last[0], last[1])
+        );
+        if typed_call!(
+            super::FAMILY,
+            0x0065_dfd0,
+            super::unplaced_a_007::iterator_ne(e, Ptr::new(from), Ptr::new(to))
+        ) & 0xff
+            != 0
+        {
+            let target = e.mem.u32(at(from, 4));
             let old_last = e.mem.u32(at(vector, LAST));
-            let (source, target) = (e.mem.u32(at(to, 4)), e.mem.u32(at(from, 4)));
+            let source = e.mem.u32(at(to, 4));
             let new_last = copy(e, source, old_last, target);
             let old_last = e.mem.u32(at(vector, LAST));
             destroy_tail(e, this, new_last, old_last);
             e.mem.set_u32(at(vector, LAST), new_last);
         }
-        let (owner, pointer) = (e.mem.u32(from), e.mem.u32(at(from, 4)));
+        let owner = e.mem.u32(from);
         e.mem.set_u32(out.addr(), owner);
+        let pointer = e.mem.u32(at(from, 4));
         e.mem.set_u32(at(out.addr(), 4), pointer);
     });
     out
@@ -690,9 +698,17 @@ fn copy_construct_with(
     let vector = this.addr();
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), vector);
-        e.call(ALLOCATOR_COPY, &args![slot, at(other.addr(), ALLOCATOR)]);
+        typed_call!(
+            super::FAMILY,
+            0x0065_de30,
+            super::unplaced_a_007::allocator_copy_construct(e, slot, at(other.addr(), ALLOCATOR))
+        );
         let word = e.mem.u32(slot.addr());
-        e.call(VECTOR_BASE_CONSTRUCT, &args![vector, word]);
+        typed_call!(
+            super::FAMILY,
+            0x0065_d3a0,
+            super::unplaced_a_007::construct_vector_base(e, this, word)
+        );
     });
     let count = size_of_other(e, other);
     if buy(e, this, count) {
@@ -764,7 +780,11 @@ pub fn copy_construct_bytes(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
 /// iterator's constructor (`0065da80`) with the first pointer and the vector. Answers the iterator.
 pub fn begin_a(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
     let first = e.mem.u32(at(this.addr(), FIRST));
-    e.call(ITERATOR_CONSTRUCT_A, &args![out, first, this]);
+    typed_call!(
+        super::FAMILY,
+        0x0065_da80,
+        super::unplaced_a_007::iterator_construct_checked(e, out, first, this.addr())
+    );
     out
 }
 
@@ -773,7 +793,11 @@ pub fn begin_a(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
 /// iterator's constructor (`0065da80`) with the last pointer and the vector. Answers the iterator.
 pub fn end_a(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
     let last = e.mem.u32(at(this.addr(), LAST));
-    e.call(ITERATOR_CONSTRUCT_A, &args![out, last, this]);
+    typed_call!(
+        super::FAMILY,
+        0x0065_da80,
+        super::unplaced_a_007::iterator_construct_checked(e, out, last, this.addr())
+    );
     out
 }
 
@@ -1584,7 +1608,11 @@ const RESIZE_MORPHS: Resize = Resize {
         e.call(ADVANCE_1C, &args![iterator, count]);
     },
     erase: |e, this, result, a, b, c, d| {
-        e.call(ERASE_1C, &args![this, result, a, b, c, d]);
+        typed_call!(
+            super::FAMILY,
+            0x0065_d740,
+            super::unplaced_a_007::erase_1c(e, this, result, a, b, c, d)
+        );
     },
 };
 
@@ -1960,7 +1988,11 @@ pub fn insert_morphs(e: &mut Engine, this: Ptr, _proxy: u32, place: u32, count: 
                 0x0065_f430,
                 tidy(e, Ptr::new(at(temporary, 4)))
             );
-            e.call(SIX_VECTOR_FREE_PROXY, &args![at(temporary, 4)]);
+            typed_call!(
+                super::FAMILY,
+                0x0065_d6e0,
+                super::unplaced_a_007::destroy_container_proxy(e, Ptr::new(at(temporary, 4)))
+            );
         } else {
             let old_last = e.mem.u32(at(vector, LAST));
             let tail = old_last.wrapping_sub(span);
@@ -2259,7 +2291,11 @@ pub(super) fn resize_texture_morphs_from_slot(e: &mut Engine, this: Ptr, count: 
             );
         },
         erase: |e, this, result, a, b, c, d| {
-            e.call(ERASE_58, &args![this, result, a, b, c, d]);
+            typed_call!(
+                super::FAMILY,
+                0x0065_d8e0,
+                super::unplaced_a_007::erase_58(e, this, result, a, b, c, d)
+            );
         },
     };
     resize_with(e, this, count, slot, &shape);

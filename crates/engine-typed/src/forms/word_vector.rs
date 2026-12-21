@@ -33,15 +33,10 @@ const MAX_WORDS: u32 = 0x3fff_ffff;
 /// The checked iterator's constructor (`thiscall (iterator, element, vector)`), the iterator from
 /// a position's two words (`thiscall (vector, &result, word, word)`), `end()` (`thiscall (vector,
 /// &result)`) and the compare (`thiscall (iterator, &other)`, answers a byte: whether they differ).
-const ITERATOR_CONSTRUCT: u32 = 0x0065_e000;
-const ITERATOR_AT: u32 = 0x0065_ded0;
 const ITERATOR_END: u32 = 0x0065_f550;
-const ITERATOR_DIFFERS: u32 = 0x0065_dfd0;
 /// The elements' destruction (`thiscall (vector, from, to)`).
 const DESTROY_ELEMENTS: u32 = 0x0065_f2b0;
 /// The base's constructor (`thiscall`, the allocator by value) and destructor, and `_Tidy`.
-const BASE_CONSTRUCT: u32 = 0x0065_d3a0;
-const BASE_DESTRUCT: u32 = 0x0065_cfb0;
 const TIDY: u32 = 0x0065_f240;
 /// `_Xlen` of the vector (throws `length_error`).
 const LENGTH_ERROR: u32 = 0x0065_f640;
@@ -59,7 +54,11 @@ fn set_word_at(e: &mut Engine, this: u32, offset: u32, value: u32) {
 /// answers its own slot, which holds `this`, so that is the word passed), then `_Buy(0)`. Answers
 /// `this`.
 pub fn word_vector_construct(e: &mut Engine, this: u32) -> u32 {
-    e.call(BASE_CONSTRUCT, &args![this, this]);
+    typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_d3a0,
+        crate::facegen::unplaced_a_007::construct_vector_base(e, crate::word_as(this), this)
+    );
     typed_call!(FAMILY, 0x0044_a240, word_vector_buy(e, this, 0));
     this
 }
@@ -68,7 +67,11 @@ pub fn word_vector_construct(e: &mut Engine, this: u32) -> u32 {
 /// The destructor: `_Tidy`, then the base's destructor.
 pub fn word_vector_destruct(e: &mut Engine, this: u32) {
     e.call(TIDY, &args![this]);
-    e.call(BASE_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_cfb0,
+        crate::facegen::unplaced_a_007::destroy_vector_base(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0044a0a0
@@ -107,7 +110,16 @@ pub fn word_vector_clear(e: &mut Engine, this: u32) -> u32 {
 /// `result`.
 pub fn word_vector_begin(e: &mut Engine, this: u32, result: u32) -> u32 {
     let first = word_at(e, this, FIRST);
-    e.call(ITERATOR_CONSTRUCT, &args![result, first, this]);
+    typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_e000,
+        crate::facegen::unplaced_a_007::iterator_construct_forward(
+            e,
+            crate::word_as(result),
+            first,
+            this
+        )
+    );
     result
 }
 
@@ -127,9 +139,39 @@ pub fn word_vector_erase(
     let (base, element) = e.with_stack(0x10, |e, frame| {
         let frame = frame.addr();
         let (last, first) = (frame, frame + 8);
-        e.call(ITERATOR_AT, &args![this, first, first_base, first_element]);
-        e.call(ITERATOR_AT, &args![this, last, last_base, last_element]);
-        if e.call(ITERATOR_DIFFERS, &args![first, last]).u8() != 0 {
+        typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_ded0,
+            crate::facegen::unplaced_a_007::make_iterator(
+                e,
+                crate::word_as(this),
+                crate::word_as(first),
+                first_base,
+                first_element
+            )
+        );
+        typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_ded0,
+            crate::facegen::unplaced_a_007::make_iterator(
+                e,
+                crate::word_as(this),
+                crate::word_as(last),
+                last_base,
+                last_element
+            )
+        );
+        if typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_dfd0,
+            crate::facegen::unplaced_a_007::iterator_ne(
+                e,
+                crate::word_as(first),
+                crate::word_as(last)
+            )
+        ) & 0xff
+            != 0
+        {
             let end = word_at(e, this, LAST);
             let from = e.mem.u32(last + 4);
             let to = e.mem.u32(first + 4);

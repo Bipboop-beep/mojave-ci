@@ -66,8 +66,6 @@ const ASSIGN_WORDS: u32 = 0x00ac_2ca0;
 const ADVANCE_38: u32 = 0x00ad_3750;
 /// The range destructions of the 0x20- and 0x2C-byte elements (`thiscall` on the vector: from,
 /// to) and the destructors of the 0x34- and 0x38-byte elements (`thiscall`).
-const DESTROY_RANGE_20: u32 = 0x0065_dc60;
-const DESTROY_RANGE_2C: u32 = 0x0065_dd90;
 const DESTRUCT_34: u32 = 0x0065_ed70;
 const DESTRUCT_38: u32 = 0x0065_edd0;
 /// The elements' allocations (`cdecl`: the count and a hint).
@@ -429,12 +427,12 @@ fn erase_strings_tail(
     first: u32,
     last: u32,
     mover: fn(&mut Engine, u32, u32, u32) -> u32,
-    destroy_range: u32,
+    destroy_fn: fn(&mut Engine, Ptr, u32, u32),
 ) {
     let old_last = e.mem.u32(vector.wrapping_add(LAST));
     let moved = mover(e, last, old_last, first);
     let end = e.mem.u32(vector.wrapping_add(LAST));
-    e.call(destroy_range, &args![vector, moved, end]);
+    destroy_fn(e, Ptr::new(vector), moved, end);
     e.mem.set_u32(vector.wrapping_add(LAST), moved);
 }
 
@@ -487,7 +485,13 @@ pub fn erase_20(
                     assign_forward_20(e, from, to, at, 0, 0, 0)
                 )
             },
-            DESTROY_RANGE_20,
+            |e, v, from, to| {
+                typed_call!(
+                    FAMILY,
+                    0x0065_dc60,
+                    super::unplaced_a_007::destroy_20(e, v, from, to)
+                );
+            },
         );
     })
 }
@@ -517,7 +521,13 @@ pub fn erase_2c(
                     assign_forward_2c(e, from, to, at, 0, 0, 0)
                 )
             },
-            DESTROY_RANGE_2C,
+            |e, v, from, to| {
+                typed_call!(
+                    FAMILY,
+                    0x0065_dd90,
+                    super::unplaced_a_007::destroy_2c(e, v, from, to)
+                );
+            },
         );
     })
 }
@@ -612,7 +622,7 @@ struct Insert {
 /// destructor, the temporary made by their copy constructor (temporary, value).
 enum Elements {
     Strings {
-        destroy_range: u32,
+        destroy_fn: fn(&mut Engine, Ptr, u32, u32),
         make_temporary: fn(&mut Engine, u32, u32),
         destroy_temporary: fn(&mut Engine, u32),
     },
@@ -730,8 +740,8 @@ fn destroy_old(e: &mut Engine, vector: u32, bytes: u32, elements: &Elements) {
     }
     let last = e.mem.u32(vector.wrapping_add(LAST));
     match elements {
-        Elements::Strings { destroy_range, .. } => {
-            e.call(*destroy_range, &args![vector, first, last]);
+        Elements::Strings { destroy_fn, .. } => {
+            destroy_fn(e, Ptr::new(vector), first, last);
         }
         Elements::Objects { destruct, .. } => {
             let mut element = first;
@@ -798,7 +808,13 @@ pub fn insert_20(e: &mut Engine, this: Ptr, _where_proxy: u32, at: u32, count: u
         },
     };
     let elements = Elements::Strings {
-        destroy_range: DESTROY_RANGE_20,
+        destroy_fn: |e, v, from, to| {
+            typed_call!(
+                FAMILY,
+                0x0065_dc60,
+                super::unplaced_a_007::destroy_20(e, v, from, to)
+            );
+        },
         make_temporary: |e, temporary, value| {
             let word = e.mem.u32(value);
             e.mem.set_u32(temporary, word);
@@ -866,7 +882,13 @@ pub fn insert_2c(e: &mut Engine, this: Ptr, _where_proxy: u32, at: u32, count: u
         },
     };
     let elements = Elements::Strings {
-        destroy_range: DESTROY_RANGE_2C,
+        destroy_fn: |e, v, from, to| {
+            typed_call!(
+                FAMILY,
+                0x0065_dd90,
+                super::unplaced_a_007::destroy_2c(e, v, from, to)
+            );
+        },
         make_temporary: |e, temporary, value| {
             typed_call!(
                 FAMILY,
