@@ -66,7 +66,7 @@ fn world(e: &mut Engine) {
         e.mem.set_u32(LOG + 0x30, a[1]);
         ret(0x9000)
     });
-    e.register(POOL_ADD_CLONE, |e, a| {
+    e.register_double(POOL_ADD_CLONE, |e, a| {
         e.mem.set_u32(LOG + 0x34, a[0]);
         e.mem.set_u32(LOG + 0x38, a[1]);
         Ret::default()
@@ -101,6 +101,7 @@ fn clone_pool_construct() {
 #[test]
 fn clone_pool_make_clones() {
     Diff::new(entry!(0x004b_0910, clone_pool::make_clones(Ptr, Ptr, u32)))
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(&[0x0040_1000])
         .goes_by_address(&[0x004a_d050, 0x004a_d270])

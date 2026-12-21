@@ -1049,6 +1049,8 @@ fn creature_clone_and_register_models() {
         0x005f_8bf0,
         creature_notes_misc::tes_creature_clone_3d(Ptr, Ptr) -> u32
     ))
+    // The typed actor-template check reads the form type byte inline.
+    .ignore_calls(&[0x0040_1170])
     .family_with_doubles(&FORMS)
     .family_with_doubles(&cell_refs::CELL_REFS)
     .family(&leaf::LEAVES)

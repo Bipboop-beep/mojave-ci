@@ -350,6 +350,7 @@ fn forward_from_00462ec0() {
     Diff::new(entry!(0x0046_e850, forward::tesdatahandler_forward_make_path_s(Ptr, u32, Ptr, Ptr, Ptr, Ptr) -> i32)).with_forward(6, 0x00ec_825b, false).run().assert_same();
     Diff::new(entry!(0x0046_fd30, forward::tesdatahandler_forward_mbsicmp(u32, u32) -> i32))
         .family(&DISPATCH)
+        .family(&engine_typed::crt::CRT)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             const BYTES: u32 = 4;
@@ -1433,7 +1434,13 @@ fn forward_from_005e9860() {
         .assert_same();
     Diff::new(entry!(0x005e_daf0, forward::forward_to_member_7(Ptr)))
         .family(&engine_typed::forms::FORMS)
-        .with_forward(1, 0x005e_ee60, false)
+        .family(&DISPATCH)
+        .setup(|e, _| {
+            let outer = e.mem.alloc(0x50);
+            e.mem.set_u32(outer + 0x40, 0xabab_abab);
+            e.mem.set_u32(outer + 0x44, 0);
+            vec![outer]
+        })
         .run()
         .assert_same();
     Diff::new(entry!(0x005e_f150, forward::bs_simple_array_foot_ik_leg_data_1024_allocate(Ptr, u32) -> u32)).with_forward(2, 0x0040_1000, false).run().assert_same();

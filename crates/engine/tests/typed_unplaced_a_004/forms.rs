@@ -1017,6 +1017,7 @@ fn ammo_load() {
         0x5858_5858, // unknown
     ];
     Diff::new(entry!(0x0050_2cd0, u4::ammo_load(Ptr, Ptr) -> bool))
+        .family_with_doubles(&engine_typed::dispatch::DISPATCH)
         .family_with_doubles(&FORMS)
         .family_with_doubles(&engine_typed::archives::ARCHIVES)
         .family(&extra_data::EXTRA_DATA)

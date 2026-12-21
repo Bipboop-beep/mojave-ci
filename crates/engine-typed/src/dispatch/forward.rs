@@ -7756,7 +7756,7 @@ pub fn forward_to_member_clear_array(e: &mut Engine, this: Ptr, clear: u32) {
             e,
             crate::word_as(this.addr().wrapping_add(OFFSET)),
             crate::word_as(clear)
-        )
+        ); words this.addr().wrapping_add(OFFSET), clear
     );
 }
 

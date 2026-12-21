@@ -5031,12 +5031,10 @@ fn misc_018_set_at_grow() {
 fn misc_018_setting_file_word() {
     Diff::new(entry!(0x004f_8a60, misc_018::fn_004f8a60(Ptr<_>, u32)))
         .family(&dispatch::DISPATCH)
+        .family(&engine_typed::forms::FORMS)
         .inputs(&[Input::Word])
         .max_cases(16)
-        .setup(|e, case| {
-            e.register_double(0x004f_8ac0, |_, _| Ret::default());
-            vec![e.mem.alloc(0x110), case.word(0)]
-        })
+        .setup(|e, case| vec![e.mem.alloc(0x110), case.word(0)])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -5044,6 +5042,7 @@ fn misc_018_setting_file_word() {
         misc_018::game_setting_collection_close(Ptr<_>) -> bool
     ))
     .family(&dispatch::DISPATCH)
+    .family(&engine_typed::forms::FORMS)
     .inputs(&[Input::Word])
     .max_cases(8)
     .setup(|e, case| {
@@ -5058,6 +5057,7 @@ fn misc_018_setting_file_word() {
         misc_018::fn_004f8980(Ptr<_>, u32) -> bool
     ))
     .family(&dispatch::DISPATCH)
+    .family(&engine_typed::forms::FORMS)
     .inputs(&[Input::Word, Input::Word])
     .max_cases(16)
     .setup(|e, case| {
@@ -5074,6 +5074,7 @@ fn misc_018_setting_file_word() {
     let indexes: &'static [u32] = indexes.leak();
     Diff::new(entry!(0x004f_8940, misc_018::fn_004f8940(Ptr<_>) -> u32))
         .family(&dispatch::DISPATCH)
+        .family(&engine_typed::forms::FORMS)
         .inputs(&[Input::Of(indexes)])
         .setup(|e, case| {
             let this = e.mem.alloc(0x10);
@@ -5156,21 +5157,31 @@ fn misc_018_read_setting_ov2() {
         misc_018::game_setting_collection_read_setting_ov2(Ptr<_>, u32, u32) -> u8
     ))
     .family(&dispatch::DISPATCH)
-    .goes_by_address(&[0x0046_4f30])
+    .family(&engine_typed::forms::FORMS)
     .inputs(&[Input::Word, Input::Word])
     .max_cases(16)
     .setup(|e, case| {
-        e.register_double(0x004f_8ac0, |_, _| Ret::default());
-        e.register_double(0x0046_4f30, |_, a| a[0].into_ret());
-        e.register_double(0x004f_8a30, move |_, a| {
-            if a[1] & 1 != 0 { 0x4440u32 } else { 0 }.into_ret()
-        });
         let vtable = e.mem.alloc(0x20);
         e.mem.set_u32(vtable + 0x14, 0x0123_9000);
         e.mem.set_u32(vtable + 0x1c, 0x0123_9010);
         e.register_double(0x0123_9000, |_, _| 1u32.into_ret());
         e.register_double(0x0123_9010, |_, _| Ret::default());
-        let this = e.mem.alloc(0x110);
+        let this = e.mem.alloc(0x120);
+        let map_vt = e.mem.alloc(0xc);
+        e.mem.set_u32(map_vt + 4, 0x0123_9020);
+        e.mem.set_u32(map_vt + 8, 0x0123_9030);
+        e.register(0x0123_9020, |_, a| (a[1] & 1).into_ret());
+        e.register(0x0123_9030, |_, a| u32::from(a[1] == a[2]).into_ret());
+        let buckets = e.mem.alloc(8);
+        let node = e.mem.alloc(0xc);
+        e.mem.set_u32(node, 0);
+        e.mem.set_u32(node + 4, case.word(1));
+        e.mem.set_u32(node + 8, 0x4440);
+        e.mem.set_u32(buckets, 0);
+        e.mem.set_u32(buckets + 4, node);
+        e.mem.set_u32(this + 0x10c, map_vt);
+        e.mem.set_u32(this + 0x110, 2);
+        e.mem.set_u32(this + 0x114, buckets);
         e.mem.set_u32(this, vtable);
         vec![this, case.word(0), case.word(1)]
     })
