@@ -565,6 +565,7 @@ fn vector_insert_offsets() {
         .goes_by_address(&[0x0044_9fd0, 0x0044_a240])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| insert_setup(e, c, 24))
+        .goes_by_address(&[0x0065_dc90])
         .run()
         .assert_same();
 }
@@ -587,6 +588,7 @@ fn append_and_erase() {
         .speedtree()
         .inputs(&[Input::Of(FILE_TOKENS)])
         .setup(|e, c| push_setup(e, c, 4))
+        .goes_by_address(&[0x00ec_7ce3])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b1_e4c0, vector_storage::push_triple(Ptr, Ptr)))
@@ -1005,6 +1007,7 @@ fn wind_setup() {
             world(e);
             vec![object(e, 0x84, &[0xdead_beef; 33])]
         })
+        .goes_by_address(&[0x0065_d3a0])
         .run()
         .assert_same();
 }

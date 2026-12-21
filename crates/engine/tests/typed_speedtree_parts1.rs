@@ -1088,6 +1088,7 @@ fn geometry_storage_construct() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .parts(0x00b2_e810, false)
+    .goes_by_address(&[0x0065_d3a0])
     .run()
     .assert_same();
 }
@@ -1137,6 +1138,7 @@ fn branchinfo_construct() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .parts(0x00b3_f310, false)
+    .goes_by_address(&[0x0065_d3a0])
     .run()
     .assert_same();
 }
@@ -1278,6 +1280,7 @@ fn branchinfo_parse() {
         .parts(0x00b3_f8e0, false)
         .goes_by_address(&[0x00ec_78e0])
         .goes_by_address(&[0x00ec_7894])
+        .goes_by_address(&[0x0065_d3a0, 0x0065_e000, 0x0065_ded0, 0x0065_dfd0])
         .run()
         .assert_same();
 }

@@ -700,6 +700,7 @@ fn grenade_impact() {
         let target_word = if target_present { target } else { 0 };
         vec![this, target_word, 2, 3, 4, 5, 6]
     })
+    .goes_by_address(&[0x004b_4d50])
     .run()
     .assert_same();
 }
