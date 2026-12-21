@@ -1755,6 +1755,76 @@ fn send_tree() {
 }
 
 #[test]
+fn huffman_flush_boundary() {
+    for (held, emitted, remaining, count) in
+        [(12, 0, 0x5035, 15), (13, 0, 0xa035, 16), (14, 2, 1, 1)]
+    {
+        let mut e = Engine::new();
+        let state = e.mem.alloc(0x16b8);
+        let pending = e.mem.alloc(4);
+        let tree = e.mem.alloc(0x404);
+        e.mem.set_u32(state + 8, pending);
+        e.mem.set_u32(state + 0x14, 0);
+        e.mem.set_u32(state + DS_LAST_LIT, 0);
+        e.mem.set_u16(state + 0x16b0, 0x35);
+        e.mem.set_u32(state + 0x16b4, held);
+        e.mem.set_u32(pending, 0x6b6b_6b6b);
+        e.mem.set_u16(tree + 0x400, 5);
+        e.mem.set_u16(tree + 0x402, 3);
+        unplaced_b_g3::compress_block(&mut e, state, tree, 0);
+        assert_eq!(e.mem.u32(state + 0x14), emitted);
+        assert_eq!(
+            e.mem.u32(pending),
+            if emitted == 0 {
+                0x6b6b_6b6b
+            } else {
+                0x6b6b_4035
+            }
+        );
+        assert_eq!(e.mem.u16(state + 0x16b0), remaining);
+        assert_eq!(e.mem.u32(state + 0x16b4), count);
+    }
+}
+
+#[test]
+fn tally_capacity_and_frequencies() {
+    let mut e = Engine::new();
+    init_zlib_env(&mut e);
+    let (_, state) = init_deflate_stream(&mut e, 6, 9, 1, 0);
+    e.mem.set_u32(state + DS_LIT_BUFSIZE, 4);
+    let literal = state + 0x8c + 4 * 90;
+    e.mem.set_u16(literal, u16::MAX);
+    assert!(!unplaced_b_g3::tr_tally(&mut e, state, 0, 90));
+    assert_eq!(e.mem.u16(literal), 0);
+    assert!(!unplaced_b_g3::tr_tally(&mut e, state, 1, 0));
+    assert!(unplaced_b_g3::tr_tally(&mut e, state, 1, 0));
+    assert_eq!(e.mem.u32(state + DS_LAST_LIT), 3);
+    assert_eq!(e.mem.u32(state + 0x16a8), 2);
+    assert_eq!(e.mem.u16(state + 0x490), 2);
+    assert_eq!(e.mem.u16(state + 0x980), 2);
+}
+
+#[test]
+fn heap_ties_choose_the_shallower_child_then_the_right() {
+    for (right_depth, expected) in [(1, [3, 2, 1]), (2, [3, 2, 1]), (3, [2, 1, 3])] {
+        let mut e = Engine::new();
+        let state = e.mem.alloc(0x16b8);
+        let tree = state + 0x8c;
+        e.mem.set_u32(state + 0x1448, 3);
+        for (node, depth) in [(1, 4), (2, 2), (3, right_depth)] {
+            e.mem.set_u32(state + 0xb54 + 4 * node, node);
+            e.mem.set_u16(tree + 4 * node, 7);
+            e.mem.set_u8(state + 0x1450 + node, depth);
+        }
+        unplaced_b_g3::pqdownheap(&mut e, state, tree, 1);
+        assert_eq!(
+            [1, 2, 3].map(|i| e.mem.u32(state + 0xb54 + 4 * i)),
+            expected
+        );
+    }
+}
+
+#[test]
 fn tr_tally() {
     // 0: literal, 1: match dist <= 256, 2: match dist > 256, 3: buffer full -> returns true.
     Diff::new(entry!(
@@ -1772,7 +1842,7 @@ fn tr_tally() {
             2 => vec![state, 310, 25],
             _ => {
                 let lit_bufsize = e.mem.u32(state + DS_LIT_BUFSIZE);
-                e.mem.set_u32(state + DS_LAST_LIT, lit_bufsize - 1);
+                e.mem.set_u32(state + DS_LAST_LIT, lit_bufsize - 2);
                 vec![state, 0, u32::from(b'X')]
             }
         }

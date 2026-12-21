@@ -842,8 +842,15 @@ fn append_pending(e: &mut Engine, state: u32, byte: impl FnOnce(&Engine) -> u8) 
 /// value shifted to the held count fills the 16-bit buffer, both its bytes go out and the
 /// buffer keeps the value's (16-bit) rest; otherwise the value is only added and counted.
 fn send_bits(e: &mut Engine, state: u32, value: u32, length: i32) {
+    write_bits(e, state, length, |_| value);
+}
+
+// The count is tested before fetching a tree code, then loaded again for the shift.
+fn write_bits(e: &mut Engine, state: u32, length: i32, read_value: impl FnOnce(&Engine) -> u32) {
+    let overflow = e.mem.i32(state + TS_BIT_COUNT) > 16i32.wrapping_sub(length);
+    let value = read_value(e);
     let held = e.mem.i32(state + TS_BIT_COUNT);
-    if held > 16i32.wrapping_sub(length) {
+    if overflow {
         let buffer = u32::from(e.mem.u16(state + TS_BIT_BUFFER)) | value.wrapping_shl(held as u32);
         e.mem.set_u16(state + TS_BIT_BUFFER, buffer as u16);
         let buffer = u32::from(e.mem.u16(state + TS_BIT_BUFFER));
@@ -871,8 +878,7 @@ fn send_bits(e: &mut Engine, state: u32, value: u32, length: i32) {
 fn send_code(e: &mut Engine, state: u32, tree: u32, code: u32) {
     let entry = tree.wrapping_add(code.wrapping_mul(4));
     let length = i32::from(e.mem.u16(entry.wrapping_add(2)));
-    let value = u32::from(e.mem.u16(entry));
-    send_bits(e, state, value, length);
+    write_bits(e, state, length, |e| u32::from(e.mem.u16(entry)));
 }
 
 // Translated from 00b4a060 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1063,10 +1069,10 @@ fn depth(e: &Engine, state: u32, node: i32) -> u32 {
 }
 
 /// The heap order: a smaller frequency, or an equal one at no greater depth.
-fn smaller(e: &Engine, state: u32, tree: u32, n: i32, m: i32) -> bool {
-    frequency(e, tree, n) < frequency(e, tree, m)
-        || (frequency(e, tree, n) == frequency(e, tree, m)
-            && depth(e, state, n) <= depth(e, state, m))
+fn smaller(e: &Engine, state: u32, tree: u32, n: impl Fn() -> i32, m: impl Fn() -> i32) -> bool {
+    frequency(e, tree, n()) < frequency(e, tree, m())
+        || (frequency(e, tree, n()) == frequency(e, tree, m())
+            && depth(e, state, n()) <= depth(e, state, m()))
 }
 
 // Translated from 00b4b9a0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1083,13 +1089,13 @@ pub fn fn_00b4b9a0(e: &mut Engine, state: u32, tree: u32, index: i32) {
                 e,
                 state,
                 tree,
-                heap_at(e, state, j + 1),
-                heap_at(e, state, j),
+                || heap_at(e, state, j + 1),
+                || heap_at(e, state, j),
             )
         {
             j += 1;
         }
-        if smaller(e, state, tree, value, heap_at(e, state, j)) {
+        if smaller(e, state, tree, || value, || heap_at(e, state, j)) {
             break;
         }
         let child = heap_at(e, state, j);
@@ -1616,14 +1622,19 @@ pub fn fn_00b4d0e0(e: &mut Engine, state: u32, distance: u32, value: u32) -> boo
     } else {
         let matches = e.mem.u32(state + TS_MATCHES).wrapping_add(1);
         e.mem.set_u32(state + TS_MATCHES, matches);
-        let code = u32::from(e.mem.u8(LENGTH_CODE.wrapping_add(value)));
-        let at = state + TS_LITERAL_TREE + (code + 0x101) * 4;
-        e.mem.set_u16(at, e.mem.u16(at).wrapping_add(1));
+        let frequency_at = |e: &Engine| {
+            let code = u32::from(e.mem.u8(LENGTH_CODE.wrapping_add(value)));
+            state + TS_LITERAL_TREE + (code + 0x101) * 4
+        };
+        let next = e.mem.u16(frequency_at(e)).wrapping_add(1);
+        let at = frequency_at(e);
+        e.mem.set_u16(at, next);
         let code = distance_code(e, distance.wrapping_sub(1));
         let at = state + TS_DISTANCE_TREE + code * 4;
         e.mem.set_u16(at, e.mem.u16(at).wrapping_add(1));
     }
-    e.mem.u32(state + TS_LAST_LITERAL) == e.mem.u32(state + TS_LITERAL_BUFFER_SIZE).wrapping_sub(1)
+    let limit = e.mem.u32(state + TS_LITERAL_BUFFER_SIZE).wrapping_sub(1);
+    e.mem.u32(state + TS_LAST_LITERAL) == limit
 }
 
 // Translated from 00b4d210 (decompiled, FalloutNV.exe 1.4.0.525)
