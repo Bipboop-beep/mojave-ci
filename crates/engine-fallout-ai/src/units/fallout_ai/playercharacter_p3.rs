@@ -864,8 +864,8 @@ pub fn fn_0095de30(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32) {
     if e.mem.u8(enabled) == 0 {
         return;
     }
-    let held = process_slot(e, this, 0x148, &args![]);
-    let held_object = if held != 0 {
+    let held_object = if process_slot(e, this, 0x148, &args![]) != 0 {
+        let held = process_slot(e, this, 0x148, &args![]);
         typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, held))
     } else {
         0

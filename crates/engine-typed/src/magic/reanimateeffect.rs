@@ -339,10 +339,10 @@ pub fn reanimate_effect_start(e: &mut Engine, this: Ptr<ReanimateEffect>) {
         crate::ai::actor_packages::set_weapon_out(e, crate::word_as(actor), crate::word_as(0u32))
     );
     let values = actor.wrapping_add(0xa4);
-    let base_value = e.vcall(values, 0, &args![0x10u32, 0u32]).i32();
+    let base_value = e.vcall(values, 0, &args![0x10u32]).i32();
     let current = e.vcall(values, 0xc, &args![0x10u32]).st0;
     let damage = x87_store32(x87_sub(f64::from(base_value), current));
-    e.vcall(actor, 0x3ac, &args![0x10u32, damage]);
+    e.vcall(actor, 0x3ac, &args![0x10u32, damage, 0u32]);
     if e.vcall(actor, 0x1d0, &[]).u32() != 0 {
         typed_call!(
             crate::cell_refs::FAMILY,

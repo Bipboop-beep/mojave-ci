@@ -412,10 +412,10 @@ pub fn reanimate_effect_start(e: &mut Engine, this: Ptr<ReanimateEffect>) {
     e.vcall(process, 0x628, &args![0u32]);
     e.call(ACTOR_00826941_008A6840, &args![actor, 0u32]);
     let values = actor.wrapping_add(0xa4);
-    let base_value = e.vcall(values, 0, &args![0x10u32, 0u32]).i32();
+    let base_value = e.vcall(values, 0, &args![0x10u32]).i32();
     let current = e.vcall(values, 0xc, &args![0x10u32]).st0;
     let damage = x87_store32(x87_sub(f64::from(base_value), current));
-    e.vcall(actor, 0x3ac, &args![0x10u32, damage]);
+    e.vcall(actor, 0x3ac, &args![0x10u32, damage, 0u32]);
     if e.vcall(actor, 0x1d0, &[]).u32() != 0 {
         e.call(INIT_ANIMATION, &args![actor]);
         let node = e.vcall(actor, 0x1d0, &[]).u32();
@@ -1187,7 +1187,7 @@ mod tests_n048 {
         // 100 - 60 = 40.
         assert_eq!(
             calls(&log, ACTOR + 0x3ac),
-            vec![vec![w.actor, 0x10, 40.0f32.to_bits()]]
+            vec![vec![w.actor, 0x10, 40.0f32.to_bits(), 0]]
         );
         assert_eq!(calls(&log, CREATE_PACKAGE), vec![vec![0x1b]]);
         let package = calls(&log, SET_PACK_TYPE)[0][0];

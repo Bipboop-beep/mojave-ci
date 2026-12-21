@@ -7447,7 +7447,7 @@ fn draw_wading_reference(e: &mut Engine, this: Ptr<TESWaterSystem>, camera: u32,
         0x004e_62e0,
         crate::cell_refs::components::teswater_query_node_first_child(
             e,
-            crate::word_as(0u32),
+            crate::word_as(this),
             crate::word_as(reference),
             crate::word_as(camera)
         )

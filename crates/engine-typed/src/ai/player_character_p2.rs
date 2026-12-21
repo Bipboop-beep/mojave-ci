@@ -695,6 +695,12 @@ fn process_of(e: &Engine, this: Ptr<PlayerCharacter>) -> u32 {
     e.get(this, PlayerCharacter::pCurrentProcess).addr()
 }
 
+/// The answer of a virtual function of the player's process, which is read again for each call.
+fn process_slot(e: &mut Engine, this: Ptr<PlayerCharacter>, slot: u32) -> u32 {
+    let process = process_of(e, this);
+    e.vcall(process, slot, &args![]).u32()
+}
+
 // Typed from 0094c6c0
 /// `PlayerCharacter::SpellLearned`.
 pub fn player_character_spell_learned(e: &mut Engine, _this: Ptr<PlayerCharacter>, spell: Ptr) {
@@ -5946,7 +5952,6 @@ pub fn fn_00953ff0(e: &mut Engine, this: Ptr<PlayerCharacter>, item: u32, count:
     } else {
         // A menu is visible: nothing about ownership is touched.
     }
-    let process = process_of(e, this);
     let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, item));
     let kind = typed_call!(
         crate::dispatch::FAMILY,
@@ -5964,15 +5969,15 @@ pub fn fn_00953ff0(e: &mut Engine, this: Ptr<PlayerCharacter>, item: u32, count:
         )
         .into_ret()
         .bool()
-            && e.vcall(process, 0x14c, &args![]).u32() != 0
+            && process_slot(e, this, 0x14c) != 0
         {
-            let current = e.vcall(process, 0x14c, &args![]).u32();
+            let current = process_slot(e, this, 0x14c);
             if base == typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, current)) {
-                if e.vcall(process, 0x148, &args![]).u32() != 0 {
-                    let entry = e.vcall(process, 0x148, &args![]).u32();
+                if process_slot(e, this, 0x148) != 0 {
+                    let entry = process_slot(e, this, 0x148);
                     let total = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, entry))
                         .wrapping_add(count);
-                    let entry = e.vcall(process, 0x148, &args![]).u32();
+                    let entry = process_slot(e, this, 0x148);
                     typed_call!(
                         crate::ai::FAMILY,
                         0x006e_cd40,
@@ -5983,11 +5988,11 @@ pub fn fn_00953ff0(e: &mut Engine, this: Ptr<PlayerCharacter>, item: u32, count:
                         )
                     );
                 }
-                if e.vcall(process, 0x14c, &args![]).u32() != 0 {
-                    let entry = e.vcall(process, 0x14c, &args![]).u32();
+                if process_slot(e, this, 0x14c) != 0 {
+                    let entry = process_slot(e, this, 0x14c);
                     let total = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, entry))
                         .wrapping_add(count);
-                    let entry = e.vcall(process, 0x14c, &args![]).u32();
+                    let entry = process_slot(e, this, 0x14c);
                     typed_call!(
                         crate::ai::FAMILY,
                         0x006e_cd40,
@@ -6076,22 +6081,22 @@ pub fn fn_00953ff0(e: &mut Engine, this: Ptr<PlayerCharacter>, item: u32, count:
         taken_whole = true;
     }
     let mut skip = false;
-    if e.vcall(process, 0x14c, &args![]).u32() != 0 {
-        let entry = e.vcall(process, 0x14c, &args![]).u32();
+    if process_slot(e, this, 0x14c) != 0 {
+        let entry = process_slot(e, this, 0x14c);
         if typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, entry)) != 0 {
             skip = true;
         }
     }
-    if !skip && e.vcall(process, 0x148, &args![]).u32() != 0 && item != 0 {
+    if !skip && process_slot(e, this, 0x148) != 0 && item != 0 {
         let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, item));
         let player_pointer = e.global::<u32>(PLAYER_POINTER);
-        let entry = e.vcall(process, 0x148, &args![]).u32();
+        let entry = process_slot(e, this, 0x148);
         let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, entry));
         let ammo = e.call(0x0052_5980, &args![form, player_pointer]).u32();
         if base == ammo {
-            let entry = e.vcall(process, 0x148, &args![]).u32();
+            let entry = process_slot(e, this, 0x148);
             let modded = e.call(0x004b_da70, &args![entry, 6u32]).u8();
-            let entry = e.vcall(process, 0x148, &args![]).u32();
+            let entry = process_slot(e, this, 0x148);
             let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, entry));
             let regeneration = typed_call!(
                 crate::interface::FAMILY,
@@ -6105,7 +6110,7 @@ pub fn fn_00953ff0(e: &mut Engine, this: Ptr<PlayerCharacter>, item: u32, count:
             .into_ret()
             .f64();
             if regeneration <= 0.0 {
-                let entry = e.vcall(process, 0x148, &args![]).u32();
+                let entry = process_slot(e, this, 0x148);
                 let modded = e.call(0x004b_da70, &args![entry, 2u32]).u8();
                 let drawn = typed_call!(
                     crate::ai::FAMILY,
@@ -6115,7 +6120,7 @@ pub fn fn_00953ff0(e: &mut Engine, this: Ptr<PlayerCharacter>, item: u32, count:
                 .into_ret()
                 .bool();
                 let mode = if drawn { 2u32 } else { 0 };
-                let entry = e.vcall(process, 0x148, &args![]).u32();
+                let entry = process_slot(e, this, 0x148);
                 let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, entry));
                 e.vcall(player, 0x3ec, &args![form, mode, u32::from(modded), 0u32]);
             }
@@ -6642,6 +6647,11 @@ fn save_size_report(e: &mut Engine, formats: (u32, u32), size: i32, line: u32) {
     if e.mem.u8(at) == 0 {
         return;
     }
+    write_size_report(e, formats, size, line);
+}
+
+/// The text of [`save_size_report`], for the callers that have tested the setting themselves.
+fn write_size_report(e: &mut Engine, formats: (u32, u32), size: i32, line: u32) {
     let save_load = e.global::<u32>(SAVE_LOAD_GAME);
     let record = typed_call!(
         crate::multibound::FAMILY,
@@ -7203,7 +7213,7 @@ pub fn fn_00955620(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32) {
     .u32();
     if e.mem.u8(at) != 0 {
         let position = save_position(e);
-        save_size_report(
+        write_size_report(
             e,
             formats,
             position.wrapping_sub(debug_start) as i32,
@@ -7810,7 +7820,7 @@ pub fn fn_00955620(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32) {
     .u32();
     if e.mem.u8(at) != 0 {
         let position = save_position(e);
-        save_size_report(
+        write_size_report(
             e,
             formats,
             position.wrapping_sub(second_start) as i32,
@@ -10641,9 +10651,10 @@ pub fn fn_0095c0a0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
     let ratio = (x87_step(current) / maximum).single();
     let upper = setting_float(e, HEARTBEAT_UPPER_SETTING);
     let lower = setting_float(e, HEARTBEAT_LOWER_SETTING);
-    let above_upper = upper < ratio;
+    // FCOMPP, TEST AH,1: a compare without an order also skips the first sound.
+    let up_to_upper = upper >= ratio;
     let above_lower = lower < ratio;
-    if !above_upper && above_lower {
+    if up_to_upper && above_lower {
         play_heartbeat(e, player, HEARTBEAT_SOUND_ALP);
     } else if lower >= ratio {
         play_heartbeat(e, player, HEARTBEAT_SOUND_BLP);

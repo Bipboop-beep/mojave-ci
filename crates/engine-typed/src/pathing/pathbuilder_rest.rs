@@ -1401,8 +1401,13 @@ pub fn path_builder_build_path_to_valid_nav_mesh_triangle(
                         crate::word_as(location)
                     )
                 );
-                e.call(0x006c_db40, &args![this, argument.addr(), closest, flag])
-                    .bool()
+                // The location goes by value: its ten words, then where to put the point and the flag.
+                let mut words = vec![this.addr()];
+                for at in (0..PATHING_LOCATION_SIZE).step_by(4) {
+                    words.push(e.mem.u32(argument.addr() + at));
+                }
+                words.extend([closest, u32::from(flag)]);
+                e.call(0x006c_db40, &words).bool()
             });
             let result = if found {
                 typed_call!(

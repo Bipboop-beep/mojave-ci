@@ -716,14 +716,15 @@ pub fn script_toggle_nav_mesh_function(e: &mut Engine, a: ScriptArgs) -> bool {
 /// the id in that file's numbering (`TESForm::AddCompileIndex`). `None`
 /// when the parameter does not parse, `Some(0)` when the text is not a
 /// non-zero number.
-fn parse_form_id(e: &mut Engine, a: ScriptArgs) -> Option<u32> {
+fn parse_form_id(e: &mut Engine, a: ScriptArgs) -> Option<Option<u32>> {
     let text = e.mem.alloc(TEXT_PARAMETER_SIZE);
     let form_id = e.mem.alloc(4);
     let mut result = None;
     if a.parse(e, &[text]) {
         e.mem.set_u32(form_id, 0);
         e.call(SSCANF, &args![text, FORMAT_HEX, form_id]);
-        if e.mem.u32(form_id) != 0
+        let given = e.mem.u32(form_id) != 0;
+        if given
             && !a.script_obj.is_null()
             && typed_call!(
                 crate::forms::FAMILY,
@@ -759,7 +760,7 @@ fn parse_form_id(e: &mut Engine, a: ScriptArgs) -> Option<u32> {
                 )
             );
         }
-        result = Some(e.mem.u32(form_id));
+        result = Some(given.then(|| e.mem.u32(form_id)));
     }
     e.mem.free(form_id);
     e.mem.free(text);
@@ -772,7 +773,7 @@ pub fn fn_005bd240(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some(form_id) = parse_form_id(e, a) else {
         return false;
     };
-    if form_id != 0 {
+    if let Some(form_id) = form_id {
         // 005bd2dd: `006c0720` takes no word (plain RET, no stack read); the pushed id is
         // the word of `006c1150` (RET 4).
         let entry = typed_call!(
@@ -801,7 +802,7 @@ pub fn fn_005bd300(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some(form_id) = parse_form_id(e, a) else {
         return false;
     };
-    if form_id != 0 {
+    if let Some(form_id) = form_id {
         // As above: the id is the word of `006c1130` (RET 4).
         let entry = typed_call!(
             crate::pathing::FAMILY,

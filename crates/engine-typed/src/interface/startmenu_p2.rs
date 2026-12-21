@@ -1979,7 +1979,12 @@ pub fn fn_007d5830(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
         .into_ret()
         .bool();
         let zero: f64 = e.global(COMPARE_ZERO);
-        let global = e.global::<u32>(TES_GLOBAL_POINTER);
+        // The flash is looked at only once the title has no fade left.
+        let global = if fading {
+            0
+        } else {
+            e.global::<u32>(TES_GLOBAL_POINTER)
+        };
         let global_positive = global != 0
             && typed_call!(
                 crate::multibound::FAMILY,

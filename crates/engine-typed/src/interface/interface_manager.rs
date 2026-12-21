@@ -2243,6 +2243,7 @@ fn idle_hud_mode(e: &mut Engine, this: Ptr<InterfaceManager>) {
             )
         );
     }
+    let mode = e.get(this, InterfaceManager::cMenuMode);
     e.set_global(LAST_MENU_MODE, mode);
 }
 
@@ -2800,15 +2801,17 @@ fn idle_pick(e: &mut Engine, this: Ptr<InterfaceManager>, state: &mut IdleState)
             crate::dispatch::tile_graph::get_menu(e, crate::word_as(state.picked_tile))
         )
         .addr();
-        let over = e.get(this, InterfaceManager::pMouseOverTarget);
-        if pointer_shown(e, this) && over != 0 {
-            tile_set_int(e, over, 0xfc3, 0);
+        if pointer_shown(e, this) && e.get(this, InterfaceManager::pMouseOverTarget) != 0 {
+            tile_set_int(e, e.get(this, InterfaceManager::pMouseOverTarget), 0xfc3, 0);
             let target = e.get(this, InterfaceManager::pOverTileTarget);
-            let id = tile_menu_id(e, over);
+            let id = tile_menu_id(e, e.get(this, InterfaceManager::pMouseOverTarget));
             let menu = typed_call!(
                 crate::dispatch::FAMILY,
                 0x00a0_3c90,
-                crate::dispatch::tile_graph::get_menu(e, crate::word_as(over))
+                crate::dispatch::tile_graph::get_menu(
+                    e,
+                    crate::word_as(e.get(this, InterfaceManager::pMouseOverTarget))
+                )
             )
             .addr();
             typed_call!(
@@ -2825,12 +2828,10 @@ fn idle_pick(e: &mut Engine, this: Ptr<InterfaceManager>, state: &mut IdleState)
             e.set(this, InterfaceManager::pMouseOverTarget, 0);
         }
     }
-    let drag = e.get(this, InterfaceManager::pDragTarget);
-    if pointer_shown(e, this) && drag != 0 {
+    if pointer_shown(e, this) && e.get(this, InterfaceManager::pDragTarget) != 0 {
         let point = pointer_scaled(e, this);
         let (x, y) = pointer_to_pipboy_space(e, this, point);
-        let drag = e.get(this, InterfaceManager::pDragTarget);
-        let offset = tile_get_float(e, drag, 0xfea);
+        let offset = tile_get_float(e, e.get(this, InterfaceManager::pDragTarget), 0xfea);
         let offset_x = typed_call!(
             crate::crt::FAMILY,
             0x00ec_62c0,
@@ -2847,7 +2848,7 @@ fn idle_pick(e: &mut Engine, this: Ptr<InterfaceManager>, state: &mut IdleState)
                 crate::word_as(offset_x)
             )
         );
-        let offset = tile_get_float(e, drag, 0xfeb);
+        let offset = tile_get_float(e, e.get(this, InterfaceManager::pDragTarget), 0xfeb);
         let offset_y = typed_call!(
             crate::crt::FAMILY,
             0x00ec_62c0,
@@ -2867,28 +2868,34 @@ fn idle_pick(e: &mut Engine, this: Ptr<InterfaceManager>, state: &mut IdleState)
         let tile_x = typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_13d0,
-            crate::dispatch::tile::absolute_x(e, crate::word_as(drag))
+            crate::dispatch::tile::absolute_x(
+                e,
+                crate::word_as(e.get(this, InterfaceManager::pDragTarget))
+            )
         )
         .into_ret()
         .f64();
-        let origin_x = tile_get_float(e, drag, 0xfa1);
+        let origin_x = tile_get_float(e, e.get(this, InterfaceManager::pDragTarget), 0xfa1);
         tile_set_float(
             e,
-            drag,
+            e.get(this, InterfaceManager::pDragTarget),
             0xff0,
             (x87_step(x as f64) - (x87_step(tile_x) - origin_x)).single(),
         );
         let tile_y = typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_1440,
-            crate::dispatch::tile::absolute_y(e, crate::word_as(drag))
+            crate::dispatch::tile::absolute_y(
+                e,
+                crate::word_as(e.get(this, InterfaceManager::pDragTarget))
+            )
         )
         .into_ret()
         .f64();
-        let origin_y = tile_get_float(e, drag, 0xfa2);
+        let origin_y = tile_get_float(e, e.get(this, InterfaceManager::pDragTarget), 0xfa2);
         tile_set_float(
             e,
-            drag,
+            e.get(this, InterfaceManager::pDragTarget),
             0xff1,
             (x87_step(y as f64) - (x87_step(tile_y) - origin_y)).single(),
         );
@@ -2998,6 +3005,7 @@ fn idle_enter_leave(e: &mut Engine, this: Ptr<InterfaceManager>, state: &mut Idl
         // Is the picked tile a child of the tile being left?
         let found = e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), state.picked_tile);
+            let tile = e.get(this, InterfaceManager::pOverTileTarget);
             typed_call!(
                 crate::dispatch::FAMILY,
                 0x0049_c680,
@@ -3329,18 +3337,23 @@ fn idle_click(e: &mut Engine, this: Ptr<InterfaceManager>, state: &mut IdleState
 fn idle_start_drag(e: &mut Engine, this: Ptr<InterfaceManager>, tile: u32) {
     e.set(this, InterfaceManager::pDragTarget, tile);
     let point = pointer_scaled(e, this);
-    let drag = e.get(this, InterfaceManager::pDragTarget);
     let tile_x = typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_13d0,
-        crate::dispatch::tile::absolute_x(e, crate::word_as(drag))
+        crate::dispatch::tile::absolute_x(
+            e,
+            crate::word_as(e.get(this, InterfaceManager::pDragTarget))
+        )
     )
     .into_ret()
     .f32();
     let tile_y = typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_1440,
-        crate::dispatch::tile::absolute_y(e, crate::word_as(drag))
+        crate::dispatch::tile::absolute_y(
+            e,
+            crate::word_as(e.get(this, InterfaceManager::pDragTarget))
+        )
     )
     .into_ret()
     .f32();
@@ -3375,26 +3388,46 @@ fn idle_start_drag(e: &mut Engine, this: Ptr<InterfaceManager>, tile: u32) {
             crate::word_as(0u32)
         )
     );
-    let origin_x = tile_get_float(e, drag, 0xfa1);
+    let origin_x = tile_get_float(e, e.get(this, InterfaceManager::pDragTarget), 0xfa1);
     tile_set_float(
         e,
-        drag,
+        e.get(this, InterfaceManager::pDragTarget),
         0xff0,
         (x87_step(x as f64) - (x87_step(tile_x as f64) - origin_x)).single(),
     );
-    let origin_y = tile_get_float(e, drag, 0xfa2);
+    let origin_y = tile_get_float(e, e.get(this, InterfaceManager::pDragTarget), 0xfa2);
     tile_set_float(
         e,
-        drag,
+        e.get(this, InterfaceManager::pDragTarget),
         0xff1,
         (x87_step(y as f64) - (x87_step(tile_y as f64) - origin_y)).single(),
     );
     let start_x = e.get(this, InterfaceManager::iDragStartX);
-    tile_set_int(e, drag, 0xfea, start_x as u32);
+    tile_set_int(
+        e,
+        e.get(this, InterfaceManager::pDragTarget),
+        0xfea,
+        start_x as u32,
+    );
     let start_y = e.get(this, InterfaceManager::iDragStartY);
-    tile_set_int(e, drag, 0xfeb, start_y as u32);
-    tile_set_float(e, drag, 0xfec, (x as f64 - tile_x as f64) as f32);
-    tile_set_float(e, drag, 0xfed, (y as f64 - tile_y as f64) as f32);
+    tile_set_int(
+        e,
+        e.get(this, InterfaceManager::pDragTarget),
+        0xfeb,
+        start_y as u32,
+    );
+    tile_set_float(
+        e,
+        e.get(this, InterfaceManager::pDragTarget),
+        0xfec,
+        (x as f64 - tile_x as f64) as f32,
+    );
+    tile_set_float(
+        e,
+        e.get(this, InterfaceManager::pDragTarget),
+        0xfed,
+        (y as f64 - tile_y as f64) as f32,
+    );
     e.set(this, InterfaceManager::fDragOffsetLastX, 0.0);
     e.set(this, InterfaceManager::fDragOffsetLastY, 0.0);
 }
@@ -4248,6 +4281,7 @@ fn idle_console_and_hot_keys(e: &mut Engine, this: Ptr<InterfaceManager>, state:
     e.with_stack(4, |e, cursor| {
         e.mem.set_u32(cursor.addr(), first);
         while e.mem.u32(cursor.addr()) != 0 && e.global::<u8>(MENU_LOOP_ABORT) == 0 {
+            let root = e.get(this, InterfaceManager::pMenusRoot);
             // Returns the element pointer and advances the cursor.
             let element = typed_call!(
                 crate::scene::FAMILY,

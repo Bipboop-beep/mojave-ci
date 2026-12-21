@@ -720,6 +720,12 @@ fn child_at(e: &mut Engine, node: Ptr, index: u32) -> Ptr {
     e.call(CHILD_AT, &args![node, index]).ptr()
 }
 
+/// The name of the bone at `index` of a skin's bone table, read from the table each time.
+fn bone_name_at(e: &mut Engine, bones: u32, index: u32) -> Ptr {
+    let bone = e.mem.u32(bones.wrapping_add(index.wrapping_mul(4)));
+    node_name(e, Ptr::new(bone))
+}
+
 /// The name text of `node` (`0043b1b0(00413f40(node))`).
 fn node_name(e: &mut Engine, node: Ptr) -> Ptr {
     let field = e.call(NAME_FIELD, &args![node]).u32();
@@ -2562,9 +2568,9 @@ pub fn biped_anim_attach_to_skeleton(
                     continue;
                 }
                 if !as_node.is_null() {
-                    let bone_text = node_name(e, Ptr::new(item));
+                    let bone_text = bone_name_at(e, items, index);
                     let length = e.call(TEXT_LENGTH, &args![bone_text]).u32();
-                    let bone_text = node_name(e, Ptr::new(item));
+                    let bone_text = bone_name_at(e, items, index);
                     let node_text = node_name(e, node);
                     if e.call(COMPARE_PREFIX, &args![node_text, bone_text, length])
                         .u32()
@@ -2573,7 +2579,7 @@ pub fn biped_anim_attach_to_skeleton(
                         let as_node_name = node_name(e, as_node);
                         let above = e.call(NODE_PARENT, &args![as_node]).ptr::<()>();
                         let above_name = node_name(e, above);
-                        let bone_name = node_name(e, Ptr::new(item));
+                        let bone_name = bone_name_at(e, items, index);
                         e.call(
                             LOG,
                             &args![BONE_IN_PART_FORMAT, bone_name, above_name, as_node_name],
@@ -2584,7 +2590,7 @@ pub fn biped_anim_attach_to_skeleton(
                 if !as_node.is_null() && !skeleton.is_null() {
                     let skeleton_name = node_name(e, skeleton);
                     let as_node_name = node_name(e, as_node);
-                    let bone_name = node_name(e, Ptr::new(item));
+                    let bone_name = bone_name_at(e, items, index);
                     e.call(
                         LOG,
                         &args![
@@ -2595,7 +2601,7 @@ pub fn biped_anim_attach_to_skeleton(
                         ],
                     );
                 } else {
-                    let bone_name = node_name(e, Ptr::new(item));
+                    let bone_name = bone_name_at(e, items, index);
                     e.call(LOG, &args![BONE_ONLY_FORMAT, bone_name]);
                 }
             }

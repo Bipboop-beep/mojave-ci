@@ -2189,7 +2189,12 @@ pub fn fn_007d5830(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
             .call(TILE_HAS_FADE_CONTROL, &args![title, TRAIT_0FA9])
             .bool();
         let zero: f64 = e.global(COMPARE_ZERO);
-        let global = e.global::<u32>(TES_GLOBAL_POINTER);
+        // Looked at only once the title has no fade left.
+        let global = if fading {
+            0
+        } else {
+            e.global::<u32>(TES_GLOBAL_POINTER)
+        };
         let global_positive =
             global != 0 && e.call(TES_GLOBAL_GET_VALUE, &args![global]).f64() > zero;
         if !fading && !global_positive {

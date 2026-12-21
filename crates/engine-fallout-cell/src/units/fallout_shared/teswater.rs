@@ -6027,7 +6027,7 @@ fn draw_wading_reference(e: &mut Engine, this: Ptr<TESWaterSystem>, camera: u32,
     let property = water_shader_property(e, geometry);
     let saved_mask = e.get(property, WaterShaderProperty::iStencilMask);
     e.set(property, WaterShaderProperty::iStencilMask, 1);
-    if e.call(0x004e_62e0, &engine_core::args![0u32, reference, camera])
+    if e.call(0x004e_62e0, &engine_core::args![this, reference, camera])
         .u8()
         != 0
         && !property.is_null()
