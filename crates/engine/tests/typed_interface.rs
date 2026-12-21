@@ -14807,6 +14807,11 @@ fn barter_menu_do_wheel_move_diff() {
 
 #[test]
 fn barter_wheel_truncates_fractional_deltas_for_both_lists() {
+    const DELTAS: &[u32] = &[
+        (-2.75f32).to_bits(),
+        (-0.75f32).to_bits(),
+        1.25f32.to_bits(),
+    ];
     Diff::new(engine_core::entry!(
         0x0072_f680,
         interface::barter_menu::barter_menu_do_wheel_move(
@@ -14819,14 +14824,7 @@ fn barter_wheel_truncates_fractional_deltas_for_both_lists() {
     .family(&engine_typed::crt::CRT)
     .ignore_calls(&[0x004b_7210])
     .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
-    .inputs(&[
-        Input::Of(&[3, 8]),
-        Input::Of(&[
-            (-2.75f32).to_bits(),
-            (-0.75f32).to_bits(),
-            1.25f32.to_bits(),
-        ]),
-    ])
+    .inputs(&[Input::Of(&[3, 8]), Input::Of(DELTAS)])
     .setup(|e, c| {
         let manager = e.mem.alloc(0x48);
         e.map(0x011d_8a80, 4);

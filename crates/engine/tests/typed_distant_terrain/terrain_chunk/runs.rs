@@ -469,7 +469,9 @@ fn visits_the_payloads_of_the_managers_root() {
         0x006f_d060,
         runs::visit_root_payloads(Ptr<BGSTerrainManager>)
     ))
-    .family(&DISTANT_TERRAIN)
+    // The wrapper forwards even a null root. Observe the argument without
+    // dereferencing it, then exercise the actual visitor below on valid roots.
+    .goes_by_address(&[ATTACH_OBJECTS_AT_BLOCK_LEVEL])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let w = World::new(e);
@@ -484,4 +486,43 @@ fn visits_the_payloads_of_the_managers_root() {
     })
     .run()
     .assert_same();
+}
+
+#[test]
+fn visiting_the_root_dispatches_the_matching_payload() {
+    let visits = Rc::new(Cell::new(0));
+    let recorded = Rc::clone(&visits);
+    Diff::new(entry!(
+        0x006f_d060,
+        runs::visit_root_payloads(Ptr<BGSTerrainManager>)
+    ))
+    .family_with_doubles(&DISTANT_TERRAIN)
+    .family(&leaf::LEAVES)
+    .inputs(&[Input::Flag])
+    .setup(move |e, case| {
+        let manager = e.mem.alloc(0x3c);
+        let root = e.mem.alloc(0x30);
+        let payload = e.mem.alloc(8);
+        e.mem.set_u32(manager, 0x0301_2000);
+        e.mem.set_u32(manager + 4, root);
+        e.mem.set_u32(manager + 0x24, 3);
+        e.mem.set_u32(root, manager);
+        e.mem.set_u32(root + 4, 2 + case.word(0));
+        e.mem.set_u16(root + 8, 0x8005);
+        e.mem.set_u16(root + 0xa, 7);
+        e.mem.set_u32(root + 0x14, payload);
+        e.register(0x0059_bb30, |e, a| e.mem.u32(a[0] + 0x24).into_ret());
+        let recorded = Rc::clone(&recorded);
+        let matches = case.word(0) == 1;
+        e.register_double(0x006f_6270, move |_, a| {
+            assert!(matches);
+            recorded.set(recorded.get() + 1);
+            assert_eq!(a, &[payload, 0x0301_2000, 3, 0x8005, 7]);
+            Ret::default()
+        });
+        vec![manager]
+    })
+    .run()
+    .assert_same();
+    assert!(visits.get() >= 2);
 }

@@ -5,10 +5,9 @@ use engine_core::x87::{
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Layout, Ptr};
 
 use super::calls::{
-    BYTE_AT_20, BYTE_AT_24, BYTE_AT_29, CELL_ALL_3D_FADING_IN, END_TEXTURE_MORPH,
-    GEOMETRY_SET_SCALE, LOD_SHAPES_SEGMENTED_SITE, POINT2_SUBTRACT, PRINT_WARNING,
-    SHAPE_DISABLE_SEGMENT, SHAPE_ENABLE_ALL_SEGMENTS, SHAPE_ENABLE_SEGMENT, TREES_CONSTRUCT,
-    TREES_DESTRUCT, WORD_AT_24, WORLD_USES_PARENT,
+    BYTE_AT_20, BYTE_AT_24, BYTE_AT_29, CELL_ALL_3D_FADING_IN, GEOMETRY_SET_SCALE,
+    LOD_SHAPES_SEGMENTED_SITE, POINT2_SUBTRACT, PRINT_WARNING, SHAPE_DISABLE_SEGMENT,
+    SHAPE_ENABLE_ALL_SEGMENTS, SHAPE_ENABLE_SEGMENT, WORD_AT_24, WORLD_USES_PARENT,
 };
 use super::layout::*;
 use super::{
@@ -440,7 +439,11 @@ pub fn delete_tree_block(
     this: Ptr<BGSDistantTreeBlock>,
     flags: u32,
 ) -> Ptr<BGSDistantTreeBlock> {
-    e.call(TREES_DESTRUCT, &args![this]);
+    typed_call!(
+        FAMILY,
+        0x006f_76b0,
+        super::unplaced_a_012::tree_block_dtor(e, this.cast())
+    );
     if flags & DELETE_STORAGE != 0 {
         delete_terrain_allocation(e, this);
     }
@@ -890,8 +893,13 @@ pub fn update_trees(e: &mut Engine, this: Ptr<BGSTerrainNode>, position: Ptr<NiP
                         let level = e.get(this, BGSTerrainNode::level);
                         let x = e.get(this, BGSTerrainNode::base_x) as u16 as u32;
                         let y = e.get(this, BGSTerrainNode::base_y) as u16 as u32;
-                        e.call(TREES_CONSTRUCT, &args![storage, this, level, x, y])
-                            .ptr()
+                        typed_call!(
+                            FAMILY, 0x006f_7540,
+                            super::unplaced_a_012::tree_block_ctor(
+                                e, Ptr::new(storage), this.addr(), level, crate::word_as(x), crate::word_as(y)
+                            );
+                            words storage, this, level, x, y
+                        ).cast()
                     };
                     e.set(this, BGSTerrainNode::tree_block, trees);
                 } else if typed_call!(FAMILY, 0x006f_e520, tree_loaded(e, trees)) != 0 {
@@ -1570,7 +1578,11 @@ pub fn advance_texture_morph(e: &mut Engine, this: Ptr<BGSTerrainNode>) {
         return;
     }
     if elapsed > setting_unsigned(e, TEXTURE_FADE_TIME) {
-        e.call(END_TEXTURE_MORPH, &args![this]);
+        typed_call!(
+            FAMILY,
+            0x006f_f380,
+            super::unplaced_a_012::chunk_blend_reset(e, this.cast())
+        );
         return;
     }
     let fade_time = setting_unsigned(e, TEXTURE_FADE_TIME);
