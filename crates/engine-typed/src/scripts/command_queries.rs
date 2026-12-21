@@ -1689,7 +1689,15 @@ pub fn transfer_items(e: &mut Engine, a: ScriptArgs) -> bool {
     let mut worn = 0u32;
     if actor != 0 {
         let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, a.this_obj));
-        if engine_core::typed_call!(crate::forms::FAMILY, 0x0057_5400, crate::forms::unplaced_a_005::inventory::ref_is_wearing_object(e, crate::word_as(actor), crate::word_as(base))) {
+        if engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0057_5400,
+            crate::forms::unplaced_a_005::inventory::ref_is_wearing_object(
+                e,
+                crate::word_as(actor),
+                crate::word_as(base)
+            )
+        ) {
             let changes = e
                 .call(GET_INVENTORY_CHANGES, &args![a.containing_obj])
                 .u32();

@@ -1006,7 +1006,14 @@ fn start_iks(e: &mut Engine, actor: u32, node: u32, frame: u32) {
             crate::word_as(bit_set)
         )
     );
-    engine_core::typed_call!(crate::forms::FAMILY, 0x005e_ede0, crate::forms::unplaced_a_005::recipes_ragdoll::string_array_construct(e, crate::word_as(array)));
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005e_ede0,
+        crate::forms::unplaced_a_005::recipes_ragdoll::string_array_construct(
+            e,
+            crate::word_as(array)
+        )
+    );
     let mut look_done = false;
     while !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, bit_set)) {
         let at = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, bit_set));
@@ -1136,7 +1143,14 @@ fn start_iks(e: &mut Engine, actor: u32, node: u32, frame: u32) {
             actor_p6::register_karma_callback(e, Ptr::new(actor))
         );
     }
-    engine_core::typed_call!(crate::forms::FAMILY, 0x005e_ee10, crate::forms::unplaced_a_005::recipes_ragdoll::string_array_destruct(e, crate::word_as(array)));
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005e_ee10,
+        crate::forms::unplaced_a_005::recipes_ragdoll::string_array_destruct(
+            e,
+            crate::word_as(array)
+        )
+    );
     typed_call!(
         crate::scene::FAMILY,
         0x0046_ffb0,

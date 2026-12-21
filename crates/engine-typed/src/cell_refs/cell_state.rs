@@ -1910,7 +1910,14 @@ pub fn save_cell_record(e: &mut Engine, this: Ptr<TESObjectCELL>) {
             crate::forms::fields::read_byte_order_flag(e)
         ) != 0)
         {
-            engine_core::typed_call!(crate::forms::FAMILY, 0x0052_6790, crate::forms::unplaced_a_005::lighting_zone::lighting_data_byte_swap(e, crate::word_as(data)));
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0052_6790,
+                crate::forms::unplaced_a_005::lighting_zone::lighting_data_byte_swap(
+                    e,
+                    crate::word_as(data)
+                )
+            );
         }
         engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -1928,7 +1935,14 @@ pub fn save_cell_record(e: &mut Engine, this: Ptr<TESObjectCELL>) {
             crate::forms::fields::read_byte_order_flag(e)
         ) != 0)
         {
-            engine_core::typed_call!(crate::forms::FAMILY, 0x0052_6790, crate::forms::unplaced_a_005::lighting_zone::lighting_data_byte_swap(e, crate::word_as(data)));
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0052_6790,
+                crate::forms::unplaced_a_005::lighting_zone::lighting_data_byte_swap(
+                    e,
+                    crate::word_as(data)
+                )
+            );
         }
         let list = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -3091,7 +3105,8 @@ pub fn tes_object_cell_create_cell_data(e: &mut Engine, this: Ptr<TESObjectCELL>
             crate::forms::FAMILY,
             0x0052_6640,
             crate::forms::unplaced_a_005::lighting_zone::lighting_data_init(e, block)
-        ).cast()
+        )
+        .cast()
     } else {
         e.call(construct, &args![block]).ptr()
     };

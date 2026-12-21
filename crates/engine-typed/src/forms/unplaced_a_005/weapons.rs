@@ -34,8 +34,10 @@ const INLINE_BLOCKS: [(u32, u32); 3] = [(0xf4, 0xcc), (0x1c0, 0x10), (0x370, 0x1
 // Typed from 00507780
 /// Writes a `float` to `this + 0x134` through x87 (`FLD`/`FSTP`), quieting signaling NaNs.
 pub fn set_float_134(e: &mut Engine, this: Ptr, value: f32) {
-    e.mem
-        .set_u32(this.addr().wrapping_add(0x134), x87_quiet_bits(value.to_bits()));
+    e.mem.set_u32(
+        this.addr().wrapping_add(0x134),
+        x87_quiet_bits(value.to_bits()),
+    );
 }
 
 // Typed from 005077a0
@@ -253,7 +255,11 @@ pub fn weapon_copy(e: &mut Engine, this: Ptr, source: Ptr) {
         0x0048_51b0,
         tesform::copy_all_components(e, base, source.addr())
     );
-    e.vcall(base.wrapping_add(0x1d0), 8, &args![weapon.wrapping_add(0x1d0)]);
+    e.vcall(
+        base.wrapping_add(0x1d0),
+        8,
+        &args![weapon.wrapping_add(0x1d0)],
+    );
     for offset in [0x35cu32, 0x368] {
         let text = typed_call!(
             leaf::FAMILY,
@@ -312,11 +318,19 @@ pub fn weapon_copy(e: &mut Engine, this: Ptr, source: Ptr) {
         let value = e
             .call(WEAP_GET_MOD_MODEL, &args![weapon, u32::from(index)])
             .u32();
-        typed_call!(FAMILY, 0x0052_14d0, set_mod_mask_word(e, this, index, value));
+        typed_call!(
+            FAMILY,
+            0x0052_14d0,
+            set_mod_mask_word(e, this, index, value)
+        );
     }
     for index in [1u32, 2, 4] {
         let value = e.call(WEAP_GET_MOD_EFFECT, &args![weapon, index]).u32();
-        typed_call!(FAMILY, 0x0052_1480, set_mod_slot_word(e, this, index, value));
+        typed_call!(
+            FAMILY,
+            0x0052_1480,
+            set_mod_slot_word(e, this, index, value)
+        );
     }
     for offset in COPY_COMPONENTS_SECOND {
         e.vcall(
@@ -351,7 +365,11 @@ pub fn weapon_copy(e: &mut Engine, this: Ptr, source: Ptr) {
         ai::fields::middle_high_process_set_bs_bound(e, this, Ptr::new(v))
     );
 
-    let v = typed_call!(ai::FAMILY, 0x008b_ffa0, ai::actor_steps::word_228(e, src_weap));
+    let v = typed_call!(
+        ai::FAMILY,
+        0x008b_ffa0,
+        ai::actor_steps::word_228(e, src_weap)
+    );
     typed_call!(
         ai::FAMILY,
         0x0052_1650,
@@ -587,7 +605,11 @@ pub fn weapon_compare(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     }
 
     let a = typed_call!(ai::FAMILY, 0x008b_ffa0, ai::actor_steps::word_228(e, this));
-    let b = typed_call!(ai::FAMILY, 0x008b_ffa0, ai::actor_steps::word_228(e, other_weap));
+    let b = typed_call!(
+        ai::FAMILY,
+        0x008b_ffa0,
+        ai::actor_steps::word_228(e, other_weap)
+    );
     if a != b {
         return true;
     }

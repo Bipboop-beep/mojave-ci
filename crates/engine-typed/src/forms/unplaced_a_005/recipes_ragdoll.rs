@@ -9,7 +9,10 @@ use super::super::{
     load_screen, methods, operations, plugin_loading, records, run_005e, tesform, FAMILY,
 };
 use super::creature_notes_misc::word_at_24;
-use crate::{ai, crt, dispatch, extra_data, havok, interface, io_tasks, multibound, pathing, save, scene, scripts, sky};
+use crate::{
+    ai, crt, dispatch, extra_data, havok, interface, io_tasks, multibound, pathing, save, scene,
+    scripts, sky,
+};
 use engine_core::typed::leaf;
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
@@ -131,9 +134,17 @@ fn save_recipe_entries(e: &mut Engine, list: u32, tag: u32) {
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         let form = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, entry));
         let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form));
-        typed_call!(FAMILY, 0x0048_5910, tesform::add_chunk_word(e, tag, form_id));
+        typed_call!(
+            FAMILY,
+            0x0048_5910,
+            tesform::add_chunk_word(e, tag, form_id)
+        );
         let qty = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, entry));
-        typed_call!(FAMILY, 0x0048_5910, tesform::add_chunk_word(e, TAG_RCQY, qty));
+        typed_call!(
+            FAMILY,
+            0x0048_5910,
+            tesform::add_chunk_word(e, TAG_RCQY, qty)
+        );
     }
 }
 
@@ -145,7 +156,11 @@ fn copy_recipe_list(e: &mut Engine, this: Ptr, source: u32, list_of: fn(&mut Eng
             break;
         }
         let list = list_of(e, this);
-        typed_call!(sky::FAMILY, 0x0063_f7b0, sky::runs::pop_first_node(e, Ptr::new(list)));
+        typed_call!(
+            sky::FAMILY,
+            0x0063_f7b0,
+            sky::runs::pop_first_node(e, Ptr::new(list))
+        );
     }
     let mut node = list_of(e, Ptr::new(source));
     e.with_stack(4, |e, slot| {
@@ -220,15 +235,27 @@ pub fn recipe_clear(e: &mut Engine, this: Ptr) {
     let conds = recipe_conditions(e, this.addr());
     typed_call!(FAMILY, 0x0068_0fe0, conditions::clear(e, conds));
     let list = recipe_inputs_list(e, this);
-    typed_call!(scene::FAMILY, 0x0047_0470, scene::containers::list_clear(e, Ptr::new(list)));
+    typed_call!(
+        scene::FAMILY,
+        0x0047_0470,
+        scene::containers::list_clear(e, Ptr::new(list))
+    );
     let list = recipe_outputs_list(e, this);
-    typed_call!(scene::FAMILY, 0x0047_0470, scene::containers::list_clear(e, Ptr::new(list)));
+    typed_call!(
+        scene::FAMILY,
+        0x0047_0470,
+        scene::containers::list_clear(e, Ptr::new(list))
+    );
     let list = typed_call!(
         scripts::FAMILY,
         0x005d_43e0,
         scripts::commands::fn_005d43e0(e, this.addr())
     );
-    typed_call!(scene::FAMILY, 0x0047_0470, scene::containers::list_clear(e, Ptr::new(list)));
+    typed_call!(
+        scene::FAMILY,
+        0x0047_0470,
+        scene::containers::list_clear(e, Ptr::new(list))
+    );
     typed_call!(
         dispatch::FAMILY,
         0x0070_37c0,
@@ -239,7 +266,11 @@ pub fn recipe_clear(e: &mut Engine, this: Ptr) {
         0x0061_cc40,
         records::set_tes_response_p_next(e, this, 0)
     );
-    typed_call!(io_tasks::FAMILY, 0x005a_8040, io_tasks::fn_005a8040(e, this, 0u32));
+    typed_call!(
+        io_tasks::FAMILY,
+        0x005a_8040,
+        io_tasks::fn_005a8040(e, this, 0u32)
+    );
     typed_call!(
         ai::FAMILY,
         0x005a_8060,
@@ -253,7 +284,11 @@ pub fn recipe_clear(e: &mut Engine, this: Ptr) {
 /// `RCQY`), and appends populated entries to the input or output list.
 pub fn recipe_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     let base = this.addr();
-    let form_type = typed_call!(FAMILY, 0x0047_2660, operations::tes_file_get_tes_form(e, file));
+    let form_type = typed_call!(
+        FAMILY,
+        0x0047_2660,
+        operations::tes_file_get_tes_form(e, file)
+    );
     e.vcall(base, 0x18, &args![]);
     if (form_type & 0xff) != 0x6a {
         return false;
@@ -263,11 +298,7 @@ pub fn recipe_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         0x0048_5110,
         tesform::load_form(e, base, file.addr())
     );
-    typed_call!(
-        FAMILY,
-        0x0048_4ab0,
-        tesform::set_flag_8(e, base, false)
-    );
+    typed_call!(FAMILY, 0x0048_4ab0, tesform::set_flag_8(e, base, false));
     e.with_stack(4, |e, entry_slot| {
         let entry = entry_slot.addr();
         e.mem.set_u32(entry, 0);
@@ -530,7 +561,11 @@ pub fn recipe_copy(e: &mut Engine, this: Ptr, source: Ptr) {
 
     let src = Ptr::new(recipe);
     let v = typed_call!(FAMILY, 0x0059_bb30, word_at_24(e, src));
-    typed_call!(dispatch::FAMILY, 0x0070_37c0, dispatch::refs::set_date(e, this, v));
+    typed_call!(
+        dispatch::FAMILY,
+        0x0070_37c0,
+        dispatch::refs::set_date(e, this, v)
+    );
 
     let v = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, src));
     typed_call!(
@@ -544,7 +579,11 @@ pub fn recipe_copy(e: &mut Engine, this: Ptr, source: Ptr) {
         0x006a_1b60,
         pathing::navmesh::info_mesh(e, crate::word_as(src))
     );
-    typed_call!(io_tasks::FAMILY, 0x005a_8040, io_tasks::fn_005a8040(e, this, v));
+    typed_call!(
+        io_tasks::FAMILY,
+        0x005a_8040,
+        io_tasks::fn_005a8040(e, this, v)
+    );
 
     let v = typed_call!(
         ai::FAMILY,
@@ -827,7 +866,11 @@ pub fn short_array_destruct(e: &mut Engine, this: Ptr) {
 /// Constructs `BSSimpleArray<FootIK_Leg_DATA, 1024>`: sets vtable `010472f8` and calls `005ef910`.
 pub fn leg_array_construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), VTABLE_LEG_ARRAY);
-    typed_call!(FAMILY, 0x005e_f910, run_005e::start_leg_array(e, this, 0, 0));
+    typed_call!(
+        FAMILY,
+        0x005e_f910,
+        run_005e::start_leg_array(e, this, 0, 0)
+    );
     this
 }
 

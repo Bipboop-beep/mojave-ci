@@ -950,7 +950,11 @@ pub fn fn_00850c20(e: &mut Engine, _unused_this: Ptr) {
         0x005b_4940,
         crate::scripts::messages::reset_message_answer(e)
     );
-    engine_core::typed_call!(crate::forms::FAMILY, 0x005a_e270, crate::forms::unplaced_a_005::creature_notes_misc::reset_tls_words(e));
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005a_e270,
+        crate::forms::unplaced_a_005::creature_notes_misc::reset_tls_words(e)
+    );
     typed_call!(
         crate::scripts::FAMILY,
         0x005a_9d60,

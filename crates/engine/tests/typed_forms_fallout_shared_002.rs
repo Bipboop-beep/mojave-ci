@@ -42,12 +42,9 @@ trait Cases {
 
 impl Cases for Diff {
     fn cases(self) -> Diff {
-        self.family_with_doubles(&FORMS).family(&leaf::LEAVES).goes_by_address(&[
-            chunks::READ_DATA,
-            0x0047_2890,
-            0x0046_03b0,
-            0x0041_41e0,
-        ])
+        self.family_with_doubles(&FORMS)
+            .family(&leaf::LEAVES)
+            .goes_by_address(&[chunks::READ_DATA, 0x0047_2890, 0x0046_03b0, 0x0041_41e0])
     }
 }
 

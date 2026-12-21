@@ -7,7 +7,10 @@ use super::super::{
     actor_inventory, bgsammoform, component_queries, fields, inventory_stacks, operations, tesform,
     FAMILY,
 };
-use crate::{ai, ai_queries, cell_refs, crt, dispatch, draw, extra_data, interface, refr_3d, scene, scripts, sky};
+use crate::{
+    ai, ai_queries, cell_refs, crt, dispatch, draw, extra_data, interface, refr_3d, scene, scripts,
+    sky,
+};
 use engine_core::extend::Hook;
 use engine_core::typed::leaf;
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
@@ -62,7 +65,11 @@ fn extra_data_list(e: &mut Engine, object: u32) -> u32 {
 }
 
 /// Shared cell-notification preamble for `00574b30` and `00574fa0`.
-fn notify_cell_if_needed(e: &mut Engine, this: Ptr, item_predicate: impl FnOnce(&mut Engine) -> bool) {
+fn notify_cell_if_needed(
+    e: &mut Engine,
+    this: Ptr,
+    item_predicate: impl FnOnce(&mut Engine) -> bool,
+) {
     let reference = this.addr();
     if e.vcall(reference, SLOT_IS_ACTOR, &[]).bool()
         && !typed_call!(leaf::FAMILY, 0x0044_0da0, leaf::form_flag_800(e, this))
@@ -202,7 +209,11 @@ pub fn ref_reset_inventory(e: &mut Engine, this: Ptr, mut keep_extras: u8) {
                 refr_3d::queries::tes_object_refr_mark_as_deleted(e, Ptr::new(item))
             );
         }
-        typed_call!(sky::FAMILY, 0x0063_f7b0, sky::runs::pop_first_node(e, Ptr::new(dropped)));
+        typed_call!(
+            sky::FAMILY,
+            0x0063_f7b0,
+            sky::runs::pop_first_node(e, Ptr::new(dropped))
+        );
     }
 }
 
@@ -310,7 +321,11 @@ pub fn ref_pick_up_item(
                 typed_call!(
                     FAMILY,
                     0x004b_c650,
-                    inventory_stacks::copy_item_change(e, crate::word_as(block), crate::word_as(source))
+                    inventory_stacks::copy_item_change(
+                        e,
+                        crate::word_as(block),
+                        crate::word_as(source)
+                    )
                 )
                 .addr()
             } else {
@@ -336,14 +351,31 @@ pub fn ref_pick_up_item(
                 0x004c_3380,
                 actor_inventory::merge_changes(e, crate::word_as(changes), change, 1u8)
             );
-        } else if typed_call!(scene::FAMILY, 0x0047_6c90, scene::frame::word_at_f8(e, item)) != 0 {
-            let mut weapon = typed_call!(scene::FAMILY, 0x0047_6c90, scene::frame::word_at_f8(e, item));
+        } else if typed_call!(
+            scene::FAMILY,
+            0x0047_6c90,
+            scene::frame::word_at_f8(e, item)
+        ) != 0
+        {
+            let mut weapon = typed_call!(
+                scene::FAMILY,
+                0x0047_6c90,
+                scene::frame::word_at_f8(e, item)
+            );
             if e.call(WEAPON_GET_AMMO_PART, &args![weapon, 0u32]).u32() != 0 {
                 let part = e.call(WEAPON_GET_AMMO_PART, &args![weapon, 0u32]).u32();
-                if typed_call!(FAMILY, 0x004f_d400, fields::read_u32_at_a0(e, Ptr::new(part))) != 0 {
+                if typed_call!(
+                    FAMILY,
+                    0x004f_d400,
+                    fields::read_u32_at_a0(e, Ptr::new(part))
+                ) != 0
+                {
                     let part = e.call(WEAPON_GET_AMMO_PART, &args![weapon, 0u32]).u32();
-                    weapon =
-                        typed_call!(FAMILY, 0x004f_d400, fields::read_u32_at_a0(e, Ptr::new(part)));
+                    weapon = typed_call!(
+                        FAMILY,
+                        0x004f_d400,
+                        fields::read_u32_at_a0(e, Ptr::new(part))
+                    );
                 }
             }
             let ammo = if typed_call!(
@@ -367,7 +399,8 @@ pub fn ref_pick_up_item(
                     cell_refs::script::form_script(e, ammo)
                 );
                 if script != 0 {
-                    let block = typed_call!(crt::FAMILY, 0x0040_1000, crt::crt_a::operator_new(e, 0x20));
+                    let block =
+                        typed_call!(crt::FAMILY, 0x0040_1000, crt::crt_a::operator_new(e, 0x20));
                     let list = if !block.is_null() {
                         typed_call!(
                             cell_refs::FAMILY,
@@ -413,7 +446,9 @@ pub fn ref_pick_up_item(
                             typed_call!(
                                 cell_refs::FAMILY,
                                 0x0055_a2f0,
-                                cell_refs::operations::tes_object_refr_tes_object_refr(e, temp_block)
+                                cell_refs::operations::tes_object_refr_tes_object_refr(
+                                    e, temp_block
+                                )
                             )
                             .addr()
                         } else {
@@ -599,7 +634,10 @@ pub fn ref_remove_item(
             && typed_call!(
                 FAMILY,
                 0x0047_4a80,
-                bgsammoform::bgs_ammo_form_is_rock_it_launcher(e, Ptr::new(item.addr().wrapping_add(0xa4)))
+                bgsammoform::bgs_ammo_form_is_rock_it_launcher(
+                    e,
+                    Ptr::new(item.addr().wrapping_add(0xa4))
+                )
             )
             && typed_call!(
                 ai::FAMILY,
@@ -611,7 +649,10 @@ pub fn ref_remove_item(
             typed_call!(
                 ai::FAMILY,
                 0x0096_91d0,
-                ai::playercharacter_p4::player_character_return_rock_it_ammo(e, crate::word_as(player))
+                ai::playercharacter_p4::player_character_return_rock_it_ammo(
+                    e,
+                    crate::word_as(player)
+                )
             );
         }
         if actor != 0
@@ -708,13 +749,7 @@ pub fn ref_remove_item(
 
 // Typed from 00575330
 /// Removes items of a given form type from `this`'s inventory changes (`004c6d40`).
-pub fn ref_remove_item_by_type(
-    e: &mut Engine,
-    this: Ptr,
-    form_type: u32,
-    flag: u8,
-    count: u32,
-) {
+pub fn ref_remove_item_by_type(e: &mut Engine, this: Ptr, form_type: u32, flag: u8, count: u32) {
     if has_container(e, this) == 0 {
         return;
     }
@@ -722,7 +757,13 @@ pub fn ref_remove_item_by_type(
     typed_call!(
         FAMILY,
         0x004c_6d40,
-        inventory_stacks::remove_form_type(e, crate::word_as(changes), form_type, flag, count.cast_signed())
+        inventory_stacks::remove_form_type(
+            e,
+            crate::word_as(changes),
+            form_type,
+            flag,
+            count.cast_signed()
+        )
     );
 }
 
@@ -736,7 +777,11 @@ pub fn ref_unequip_item(e: &mut Engine, this: Ptr, item: u32, count: u32, extra:
         if container != 0 {
             let changes = get_inventory_changes(e, this);
             let game: u32 = e.global(SAVE_LOAD_GAME_GLOBAL);
-            if !typed_call!(draw::FAMILY, 0x0047_c850, draw::shapes::answers_false(e, game)) {
+            if !typed_call!(
+                draw::FAMILY,
+                0x0047_c850,
+                draw::shapes::answers_false(e, game)
+            ) {
                 let _caller = e.mark_caller_word(Hook::MarkScriptEvent, item);
                 e.call(SCRIPT_SET_ACTION_FLAG, &args![this, extra, 8u32]);
             }
@@ -901,7 +946,10 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0057_5400, ref_is_wearing_object(Ptr, Ptr) -> bool),
         entry!(0x0057_5450, ref_has_item_by_form_id(Ptr, u32) -> u8),
         entry!(0x0057_54a0, ref_get_inventory_stack(Ptr, u32, u8) -> u32),
-        entry!(0x0057_5510, ref_start_fast_inventory_iter(Ptr, u8, Ptr, Ptr)),
+        entry!(
+            0x0057_5510,
+            ref_start_fast_inventory_iter(Ptr, u8, Ptr, Ptr)
+        ),
         entry!(0x0057_5590, ref_visible_stack_count_minus_one(Ptr, u8, u8) -> i32),
     ]
 }

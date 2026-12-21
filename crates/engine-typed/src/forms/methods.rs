@@ -4687,11 +4687,29 @@ pub fn tesobjectweap_query_weapon_flag_20_test(e: &mut Engine, this: Ptr) -> u32
         crate::forms::FAMILY,
         0x0046_e8c0,
         crate::forms::fields::tesdatahandler_test_bit_5_at_100(e, crate::word_as(this))
-    ) && (engine_core::typed_call!(crate::forms::FAMILY, 0x0052_2c00, crate::forms::unplaced_a_005::weapons::holder_at_35c_if_flagged(e, crate::word_as(this))) != 0)
+    ) && (engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0052_2c00,
+        crate::forms::unplaced_a_005::weapons::holder_at_35c_if_flagged(e, crate::word_as(this))
+    ) != 0)
     {
-        let name = engine_core::typed_call!(crate::forms::FAMILY, 0x0052_2c00, crate::forms::unplaced_a_005::weapons::holder_at_35c_if_flagged(e, crate::word_as(this)));
+        let name = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0052_2c00,
+            crate::forms::unplaced_a_005::weapons::holder_at_35c_if_flagged(
+                e,
+                crate::word_as(this)
+            )
+        );
         if e.mem.i8(name) != 0 {
-            return engine_core::typed_call!(crate::forms::FAMILY, 0x0052_2c00, crate::forms::unplaced_a_005::weapons::holder_at_35c_if_flagged(e, crate::word_as(this)));
+            return engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0052_2c00,
+                crate::forms::unplaced_a_005::weapons::holder_at_35c_if_flagged(
+                    e,
+                    crate::word_as(this)
+                )
+            );
         }
     }
     PROJECTILE_NODE_NAME

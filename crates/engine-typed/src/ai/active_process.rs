@@ -5439,7 +5439,16 @@ fn escort_run(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, wait_flag: u32
                 stop = true;
             } else {
                 let word = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, target));
-                if engine_core::typed_call!(crate::forms::FAMILY, 0x0057_5450, crate::forms::unplaced_a_005::inventory::ref_has_item_by_form_id(e, crate::word_as(actor), crate::word_as(word))) != 0 {
+                if engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0057_5450,
+                    crate::forms::unplaced_a_005::inventory::ref_has_item_by_form_id(
+                        e,
+                        crate::word_as(actor),
+                        crate::word_as(word)
+                    )
+                ) != 0
+                {
                     stop = true;
                 }
             }
@@ -5452,7 +5461,16 @@ fn escort_run(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, wait_flag: u32
                     stop = true;
                 } else {
                     let word = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, target));
-                    if engine_core::typed_call!(crate::forms::FAMILY, 0x0057_5450, crate::forms::unplaced_a_005::inventory::ref_has_item_by_form_id(e, crate::word_as(actor), crate::word_as(word))) != 0 {
+                    if engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0057_5450,
+                        crate::forms::unplaced_a_005::inventory::ref_has_item_by_form_id(
+                            e,
+                            crate::word_as(actor),
+                            crate::word_as(word)
+                        )
+                    ) != 0
+                    {
                         stop = true;
                     }
                 }
@@ -14485,7 +14503,16 @@ pub fn process_accompany(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
                 accompany = true;
             } else {
                 let word = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, target));
-                if engine_core::typed_call!(crate::forms::FAMILY, 0x0057_5450, crate::forms::unplaced_a_005::inventory::ref_has_item_by_form_id(e, crate::word_as(actor), crate::word_as(word))) != 0 {
+                if engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0057_5450,
+                    crate::forms::unplaced_a_005::inventory::ref_has_item_by_form_id(
+                        e,
+                        crate::word_as(actor),
+                        crate::word_as(word)
+                    )
+                ) != 0
+                {
                     accompany = true;
                 }
             }
@@ -20059,7 +20086,16 @@ pub fn escort_one_hour(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, _unus
                 stop = true;
             } else {
                 let word = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, target));
-                if engine_core::typed_call!(crate::forms::FAMILY, 0x0057_5450, crate::forms::unplaced_a_005::inventory::ref_has_item_by_form_id(e, crate::word_as(actor), crate::word_as(word))) != 0 {
+                if engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0057_5450,
+                    crate::forms::unplaced_a_005::inventory::ref_has_item_by_form_id(
+                        e,
+                        crate::word_as(actor),
+                        crate::word_as(word)
+                    )
+                ) != 0
+                {
                     stop = true;
                 }
             }
@@ -20072,7 +20108,16 @@ pub fn escort_one_hour(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, _unus
                     stop = true;
                 } else {
                     let word = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, target));
-                    if engine_core::typed_call!(crate::forms::FAMILY, 0x0057_5450, crate::forms::unplaced_a_005::inventory::ref_has_item_by_form_id(e, crate::word_as(actor), crate::word_as(word))) != 0 {
+                    if engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0057_5450,
+                        crate::forms::unplaced_a_005::inventory::ref_has_item_by_form_id(
+                            e,
+                            crate::word_as(actor),
+                            crate::word_as(word)
+                        )
+                    ) != 0
+                    {
                         stop = true;
                     }
                 }
@@ -26484,8 +26529,24 @@ pub fn fire_at_object(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, weapon
                 0x38 => 0x44,
                 0x6c => 0x1a,
                 _ => {
-                    if !weapon.is_null() && engine_core::typed_call!(crate::forms::FAMILY, 0x0051_f5f0, crate::forms::unplaced_a_005::weapons::byte_at_11d(e, crate::word_as(weapon))) != 0xff {
-                        engine_core::typed_call!(crate::forms::FAMILY, 0x0051_f5f0, crate::forms::unplaced_a_005::weapons::byte_at_11d(e, crate::word_as(weapon)))
+                    if !weapon.is_null()
+                        && engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x0051_f5f0,
+                            crate::forms::unplaced_a_005::weapons::byte_at_11d(
+                                e,
+                                crate::word_as(weapon)
+                            )
+                        ) != 0xff
+                    {
+                        engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x0051_f5f0,
+                            crate::forms::unplaced_a_005::weapons::byte_at_11d(
+                                e,
+                                crate::word_as(weapon)
+                            )
+                        )
                     } else {
                         0x20
                     }

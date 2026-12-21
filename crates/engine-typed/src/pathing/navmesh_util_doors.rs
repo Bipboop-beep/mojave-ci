@@ -451,7 +451,9 @@ pub fn add_triangle_unique_edges(
     }
     let extras = this.byte_add(PREFERRED_VERTEX_ARRAY);
     if u32::from(triangle) < typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, extras)) {
-        let extra = engine_core::Ptr::<()>::new(crate::forms::unplaced_a_005::short_element(e, extras, triangle));
+        let extra = engine_core::Ptr::<()>::new(crate::forms::unplaced_a_005::short_element(
+            e, extras, triangle,
+        ));
         if e.mem.u16(extra.addr()) != u16::MAX {
             typed_call!(
                 FAMILY,

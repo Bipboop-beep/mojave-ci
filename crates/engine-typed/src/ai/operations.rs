@@ -4439,10 +4439,18 @@ pub fn handle_attack(e: &mut Engine, this: Ptr) {
         crate::interface::interface_cpp::fn_007031c0(e, crate::word_as(controller))
     );
     if weapon != 0 {
-        let group = engine_core::typed_call!(crate::forms::FAMILY, 0x0051_f5f0, crate::forms::unplaced_a_005::weapons::byte_at_11d(e, crate::word_as(weapon)));
+        let group = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0051_f5f0,
+            crate::forms::unplaced_a_005::weapons::byte_at_11d(e, crate::word_as(weapon))
+        );
         if engine_core::typed_call!(crate::animation::FAMILY, 0x005f_25d0, crate::animation::anim_group::category_9(e, crate::word_as(group)); words group)
         {
-            let group = engine_core::typed_call!(crate::forms::FAMILY, 0x0051_f5f0, crate::forms::unplaced_a_005::weapons::byte_at_11d(e, crate::word_as(weapon)));
+            let group = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0051_f5f0,
+                crate::forms::unplaced_a_005::weapons::byte_at_11d(e, crate::word_as(weapon))
+            );
             engine_core::typed_call!(
                 super::FAMILY,
                 0x0089_35f0,

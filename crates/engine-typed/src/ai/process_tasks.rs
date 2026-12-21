@@ -1104,7 +1104,14 @@ pub fn highprocess_construct(e: &mut Engine, this: Ptr, half_extents: Ptr) -> Pt
     const RECORD: u32 = 0x0103_093c;
     const BOX_SHAPE_COUNT: u32 = 0x0126_825c;
     const FRAME_BYTES: u32 = 0x18;
-    engine_core::typed_call!(crate::forms::FAMILY, 0x0056_e690, crate::forms::unplaced_a_005::creature_notes_misc::bhk_convex_shape_construct(e, crate::word_as(this)));
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0056_e690,
+        crate::forms::unplaced_a_005::creature_notes_misc::bhk_convex_shape_construct(
+            e,
+            crate::word_as(this)
+        )
+    );
     e.mem.set_u32(this.addr(), RECORD);
     let count = e.mem.u32(BOX_SHAPE_COUNT);
     e.mem.set_u32(BOX_SHAPE_COUNT, count.wrapping_add(1));

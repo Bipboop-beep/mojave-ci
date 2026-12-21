@@ -86,25 +86,34 @@ fn simple_weapon_getters_and_setters() {
         .run()
         .assert_same();
 
-    Diff::new(entry!(0x0052_1480, weapons::set_mod_slot_word(Ptr, u32, u32)))
-        .family(&FORMS)
-        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 0x101]), Input::Word])
-        .setup(|e, case| {
-            let this = alloc_filled(e, 0x360);
-            vec![this, case.word(0), case.word(1)]
-        })
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0052_1480,
+        weapons::set_mod_slot_word(Ptr, u32, u32)
+    ))
+    .family(&FORMS)
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 0x101]), Input::Word])
+    .setup(|e, case| {
+        let this = alloc_filled(e, 0x360);
+        vec![this, case.word(0), case.word(1)]
+    })
+    .run()
+    .assert_same();
 
-    Diff::new(entry!(0x0052_14d0, weapons::set_mod_mask_word(Ptr, u8, u32)))
-        .family(&FORMS)
-        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 0xf8, 0x105]), Input::Word])
-        .setup(|e, case| {
-            let this = alloc_filled(e, 0x280);
-            vec![this, case.word(0), case.word(1)]
-        })
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0052_14d0,
+        weapons::set_mod_mask_word(Ptr, u8, u32)
+    ))
+    .family(&FORMS)
+    .inputs(&[
+        Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 0xf8, 0x105]),
+        Input::Word,
+    ])
+    .setup(|e, case| {
+        let this = alloc_filled(e, 0x280);
+        vec![this, case.word(0), case.word(1)]
+    })
+    .run()
+    .assert_same();
 
     Diff::new(entry!(0x0052_15a0, weapons::word_21c_or_240(Ptr, u8) -> u32))
         .family(&FORMS)
@@ -119,9 +128,18 @@ fn simple_weapon_getters_and_setters() {
         .assert_same();
 
     for (addr, f) in [
-        (0x0052_15d0u32, entry!(0x0052_15d0, weapons::set_word_21c(Ptr, u32))),
-        (0x0052_15f0u32, entry!(0x0052_15f0, weapons::set_word_220(Ptr, u32))),
-        (0x0052_1610u32, entry!(0x0052_1610, weapons::set_word_240(Ptr, u32))),
+        (
+            0x0052_15d0u32,
+            entry!(0x0052_15d0, weapons::set_word_21c(Ptr, u32)),
+        ),
+        (
+            0x0052_15f0u32,
+            entry!(0x0052_15f0, weapons::set_word_220(Ptr, u32)),
+        ),
+        (
+            0x0052_1610u32,
+            entry!(0x0052_1610, weapons::set_word_240(Ptr, u32)),
+        ),
     ] {
         let _ = addr;
         Diff::new(f)
@@ -160,7 +178,10 @@ fn simple_weapon_getters_and_setters() {
         .assert_same();
 
     for (entry_fn, offset) in [
-        (entry!(0x0052_24c0, weapons::word_at_22c(Ptr) -> u32), 0x22cu32),
+        (
+            entry!(0x0052_24c0, weapons::word_at_22c(Ptr) -> u32),
+            0x22cu32,
+        ),
         (entry!(0x0052_24e0, weapons::word_at_230(Ptr) -> u32), 0x230),
         (entry!(0x0052_2500, weapons::word_at_234(Ptr) -> u32), 0x234),
         (entry!(0x0052_2520, weapons::word_at_238(Ptr) -> u32), 0x238),
@@ -203,7 +224,9 @@ fn weapon_impact_holders_and_reload_index() {
         let impact_set = alloc_filled(e, 0x40);
         e.mem
             .set_u32(this + 0x24c, if case.word(0) != 0 { impact_set } else { 0 });
-        e.register_double(0x004f_b7a0, |_, a| (a[0].wrapping_add(a[1] * 17)).into_ret());
+        e.register_double(0x004f_b7a0, |_, a| {
+            (a[0].wrapping_add(a[1] * 17)).into_ret()
+        });
         vec![this, case.word(1)]
     })
     .run()
@@ -278,12 +301,16 @@ fn weapon_copy_runs_all_components_and_fields() {
                 e.mem.set_u32(a[0] + 4, v ^ 0x55);
                 Ret::default()
             });
-            for off in [0x1d0u32, 0x200, 0x1e8, 0x270, 0x290, 0x2b0, 0x2d0, 0x2f0, 0x310, 0x330] {
+            for off in [
+                0x1d0u32, 0x200, 0x1e8, 0x270, 0x290, 0x2b0, 0x2d0, 0x2f0, 0x310, 0x330,
+            ] {
                 e.mem.set_u32(this + off, comp_vt);
                 e.mem.set_u32(src + off, comp_vt);
             }
             let cast_ok = case.word(0) != 0;
-            e.register_double(0x00ec_43fb, move |_, a| if cast_ok { a[0] } else { 0 }.into_ret());
+            e.register_double(0x00ec_43fb, move |_, a| {
+                if cast_ok { a[0] } else { 0 }.into_ret()
+            });
             e.register_double(0x0048_51b0, |_, _| Ret::default());
             e.register_double(0x0040_37f0, |e, a| {
                 e.mem.set_u32(a[0], a[1]);
@@ -312,16 +339,18 @@ fn weapon_copy_runs_all_components_and_fields() {
 fn weapon_compare_hits_every_mismatch_and_equal_path() {
     // Vary one field at a time so each short-circuit comparison gets its own mismatch.
     const FIELDS: &[u32] = &[
-        0x1d4, 0x204, 0x274, 0x294, 0x2b4, 0x2d4, 0x2f4, 0x314, 0x334, 0x1ec,
-        0x218, 0x24c, 0x250, 0x21c, 0x220, 0x224, 0x228, 0x22c, 0x230, 0x234,
-        0x238, 0x23c, 0x240, 0x244, 0x248, 0x364,
+        0x1d4, 0x204, 0x274, 0x294, 0x2b4, 0x2d4, 0x2f4, 0x314, 0x334, 0x1ec, 0x218, 0x24c, 0x250,
+        0x21c, 0x220, 0x224, 0x228, 0x22c, 0x230, 0x234, 0x238, 0x23c, 0x240, 0x244, 0x248, 0x364,
     ];
     Diff::new(entry!(0x0052_2590, weapons::weapon_compare(Ptr, Ptr) -> bool))
         .family_with_doubles(&FORMS)
         .family_with_doubles(&crt::CRT)
         .family(&ai::AI)
         .family_with_doubles(&pathing::PATHING)
-        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), Input::Of(FIELDS)])
+        .inputs(&[
+            Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]),
+            Input::Of(FIELDS),
+        ])
         .setup(|e, case| {
             let mode = case.word(0);
             let a = alloc_filled(e, 0x400);
@@ -335,7 +364,9 @@ fn weapon_compare_hits_every_mismatch_and_equal_path() {
             e.register_double(0x0077_000c, move |e, args| {
                 u32::from(e.mem.u32(args[0] + 4) != e.mem.u32(args[1] + 4)).into_ret()
             });
-            for off in [0x1d0u32, 0x200, 0x270, 0x290, 0x2b0, 0x2d0, 0x2f0, 0x310, 0x330, 0x1e8] {
+            for off in [
+                0x1d0u32, 0x200, 0x270, 0x290, 0x2b0, 0x2d0, 0x2f0, 0x310, 0x330, 0x1e8,
+            ] {
                 e.mem.set_u32(a + off, comp_vt);
                 e.mem.set_u32(b + off, comp_vt);
             }
@@ -345,15 +376,26 @@ fn weapon_compare_hits_every_mismatch_and_equal_path() {
             e.register_double(0x0048_5270, move |_, _| u32::from(mode == 2).into_ret());
             let index = case.word(1) / 4;
             e.register_double(0x004a_b500, move |_, args| {
-                let diff = if mode == 4 && args[0] == b && args[1] == index % 7 + 1 { 99 } else { 0 };
+                let diff = if mode == 4 && args[0] == b && args[1] == index % 7 + 1 {
+                    99
+                } else {
+                    0
+                };
                 (0x100 + args[1] + diff).into_ret()
             });
             e.register_double(0x004b_d570, move |_, args| {
-                let diff = if mode == 5 && args[0] == b && args[1] == 1 << (index % 3) { 77 } else { 0 };
+                let diff = if mode == 5 && args[0] == b && args[1] == 1 << (index % 3) {
+                    77
+                } else {
+                    0
+                };
                 (0x200 + args[1] + diff).into_ret()
             });
             e.register_double(0x0050_1c90, move |_, args| {
-                u32::from((mode == 6 && args[0] == a + 0x368) || (mode == 10 && args[0] == a + 0x35c)).into_ret()
+                u32::from(
+                    (mode == 6 && args[0] == a + 0x368) || (mode == 10 && args[0] == a + 0x35c),
+                )
+                .into_ret()
             });
             e.register_double(0x006e_4fb0, |_, args| (args[0] + 0xf4).into_ret());
             e.register_double(0x00ec_4835, |e, args| {

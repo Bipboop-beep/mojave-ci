@@ -494,7 +494,15 @@ fn constraint_step(e: &mut Engine, cell: u32, item: u32) {
                     } else {
                         0
                     };
-                    engine_core::typed_call!(crate::forms::FAMILY, 0x0053_80d0, crate::forms::unplaced_a_005::creature_notes_misc::vcall_slot_a0_or_zero(e, crate::word_as(id), crate::word_as(item)));
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0053_80d0,
+                        crate::forms::unplaced_a_005::creature_notes_misc::vcall_slot_a0_or_zero(
+                            e,
+                            crate::word_as(id),
+                            crate::word_as(item)
+                        )
+                    );
                 }
             }
             e.call(IMPORT_INTERLOCKED_INCREMENT, &args![item + 4]);

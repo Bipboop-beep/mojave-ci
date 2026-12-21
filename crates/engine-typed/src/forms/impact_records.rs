@@ -5614,7 +5614,15 @@ pub fn tes_object_weap_init_item(e: &mut Engine, this: Ptr<TesObjectWeap>) {
     .addr();
     if id != 0 {
         let (form, id) = resolve_form_reference(e, this, id, TYPE_TES_EFFECT_SHADER);
-        engine_core::typed_call!(crate::forms::FAMILY, 0x0051_f570, crate::forms::unplaced_a_005::weapons::set_word_218(e, crate::word_as(this), crate::word_as(form)));
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0051_f570,
+            crate::forms::unplaced_a_005::weapons::set_word_218(
+                e,
+                crate::word_as(this),
+                crate::word_as(form)
+            )
+        );
         if engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0051_f550,
@@ -5626,7 +5634,11 @@ pub fn tes_object_weap_init_item(e: &mut Engine, this: Ptr<TesObjectWeap>) {
             report_missing_reference(e, this, id, MESSAGE_SCOPE_EFFECT);
         }
     }
-    let id = engine_core::typed_call!(crate::forms::FAMILY, 0x0051_f4d0, crate::forms::unplaced_a_005::weapons::word_at_1cc(e, crate::word_as(this)));
+    let id = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_f4d0,
+        crate::forms::unplaced_a_005::weapons::word_at_1cc(e, crate::word_as(this))
+    );
     if id != 0 {
         let (form, id) = resolve_form_reference(e, this, id, TYPE_SPELL_ITEM);
         engine_core::typed_call!(
@@ -5638,7 +5650,12 @@ pub fn tes_object_weap_init_item(e: &mut Engine, this: Ptr<TesObjectWeap>) {
                 crate::word_as(form)
             )
         );
-        if engine_core::typed_call!(crate::forms::FAMILY, 0x0051_f4d0, crate::forms::unplaced_a_005::weapons::word_at_1cc(e, crate::word_as(this))) == 0 {
+        if engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0051_f4d0,
+            crate::forms::unplaced_a_005::weapons::word_at_1cc(e, crate::word_as(this))
+        ) == 0
+        {
             report_missing_reference(e, this, id, MESSAGE_SPELL_ITEM);
         }
     }
@@ -9157,7 +9174,11 @@ pub fn combat_formulas_get_weapon_shots_per_second(
         };
         shots_per_second = to_float(attack_speed as f64 * rate);
     } else if !animations.is_null() {
-        let mut group = engine_core::typed_call!(crate::forms::FAMILY, 0x0051_f5f0, crate::forms::unplaced_a_005::weapons::byte_at_11d(e, crate::word_as(weapon)));
+        let mut group = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0051_f5f0,
+            crate::forms::unplaced_a_005::weapons::byte_at_11d(e, crate::word_as(weapon))
+        );
         if group == 0xff {
             group = 0x20;
         }

@@ -13,7 +13,6 @@ use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_quiet_bits, x87_store32};
 use engine_core::{args, entry, AbiFn, Engine};
 
-
 /// The effect's target as an actor (`00822b40` of `0059bb30`), null without a target.
 pub(super) fn target_actor(e: &mut Engine, this: u32) -> u32 {
     if crate::forms::unplaced_a_005::read_word_24(e, this) == 0 {

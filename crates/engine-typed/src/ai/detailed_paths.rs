@@ -4707,7 +4707,11 @@ pub fn avoid_initial_nodes(e: &mut Engine, actor: Ptr, request: Ptr, handler: Pt
                 let other = e.mem.u32(item);
                 e.mem.set_u32(slot.addr(), other);
                 if !handler.is_null() {
-                    crate::forms::unplaced_a_005::prepend(e, handler.addr() + H::ActorAvoidList.off, slot);
+                    crate::forms::unplaced_a_005::prepend(
+                        e,
+                        handler.addr() + H::ActorAvoidList.off,
+                        slot,
+                    );
                 }
                 let (radius, node_type) = avoid_node_radius(e, other, multiplier, None);
                 avoid_nodes_for_actor(e, other, radius, node_type, nodes, nodes_block, |e| {

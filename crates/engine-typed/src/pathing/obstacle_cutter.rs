@@ -1246,7 +1246,8 @@ pub fn build_border_edges(e: &mut Engine, this: Ptr) {
                     e.mem.set_u32(edge_slot, edge);
                     if kind == 2 {
                         let undo = e.mem.u32(base + 8);
-                        let entry = crate::forms::unplaced_a_005::short_element(e, undo + 0x20, index);
+                        let entry =
+                            crate::forms::unplaced_a_005::short_element(e, undo + 0x20, index);
                         let own = u32::from(e.mem.u16(entry));
                         let navmesh = e.mem.u32(base);
                         if e.call(
@@ -1264,7 +1265,8 @@ pub fn build_border_edges(e: &mut Engine, this: Ptr) {
                     if kind == 3 {
                         let edge = e.mem.u32(edge_slot);
                         let undo = e.mem.u32(base + 8);
-                        let entry = crate::forms::unplaced_a_005::short_element(e, undo + 0x20, index);
+                        let entry =
+                            crate::forms::unplaced_a_005::short_element(e, undo + 0x20, index);
                         let own = u32::from(e.mem.u16(entry));
                         let navmesh = e.mem.u32(base);
                         e.call(0x0069_97b0, &args![navmesh, own, edge + 0x1c]);
@@ -1273,7 +1275,8 @@ pub fn build_border_edges(e: &mut Engine, this: Ptr) {
                         let edge = e.mem.u32(edge_slot);
                         e.mem.set_u32(edge + 0x20, 0);
                         let undo = e.mem.u32(base + 8);
-                        let entry = crate::forms::unplaced_a_005::short_element(e, undo + 0x20, index);
+                        let entry =
+                            crate::forms::unplaced_a_005::short_element(e, undo + 0x20, index);
                         let own = e.mem.u16(entry);
                         let edge = e.mem.u32(edge_slot);
                         e.mem.set_u16(edge + 0x24, own);

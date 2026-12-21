@@ -1278,7 +1278,17 @@ fn give_scripted_copy(
             &args![container_object, list, 1u32],
         );
     } else {
-        engine_core::typed_call!(crate::forms::FAMILY, 0x0057_4fa0, crate::forms::unplaced_a_005::inventory::ref_add_item(e, crate::word_as(target), crate::word_as(container_object), crate::word_as(list), crate::word_as(1u32)));
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0057_4fa0,
+            crate::forms::unplaced_a_005::inventory::ref_add_item(
+                e,
+                crate::word_as(target),
+                crate::word_as(container_object),
+                crate::word_as(list),
+                crate::word_as(1u32)
+            )
+        );
     }
 }
 
@@ -2934,7 +2944,17 @@ pub fn give_items(e: &mut Engine, this: Ptr<TESContainer>, target: Ptr, quiet: u
                         &args![container_object, list, count],
                     );
                 } else {
-                    engine_core::typed_call!(crate::forms::FAMILY, 0x0057_4fa0, crate::forms::unplaced_a_005::inventory::ref_add_item(e, crate::word_as(target), crate::word_as(container_object), crate::word_as(list), crate::word_as(count)));
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0057_4fa0,
+                        crate::forms::unplaced_a_005::inventory::ref_add_item(
+                            e,
+                            crate::word_as(target),
+                            crate::word_as(container_object),
+                            crate::word_as(list),
+                            crate::word_as(count)
+                        )
+                    );
                 }
             }
         }

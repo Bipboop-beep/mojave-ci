@@ -5248,7 +5248,11 @@ pub fn fn_0086e650(e: &mut Engine, this: Ptr) {
         0x00a2_9680,
         crate::crt::ni_alloc::empty(e)
     );
-    engine_core::typed_call!(crate::forms::FAMILY, 0x005a_e270, crate::forms::unplaced_a_005::creature_notes_misc::reset_tls_words(e));
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005a_e270,
+        crate::forms::unplaced_a_005::creature_notes_misc::reset_tls_words(e)
+    );
     typed_call!(
         crate::scripts::FAMILY,
         0x005a_9d60,

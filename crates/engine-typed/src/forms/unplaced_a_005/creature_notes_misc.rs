@@ -11,11 +11,13 @@ use super::super::{
     actor_base_data, entry_conditions, fields, lifecycle, methods, object, run_005e, FAMILY,
 };
 use crate::{
-    ai, ai_queries, animation, audio, bs_audio, cell_refs, crt, dispatch, draw_f, extra_data, game_update,
-    havok, interface, magic, main_unit, save, scene, scripts,
+    ai, ai_queries, animation, audio, bs_audio, cell_refs, crt, dispatch, draw_f, extra_data,
+    game_update, havok, interface, magic, main_unit, save, scene, scripts,
 };
 use engine_core::typed::leaf;
-use engine_core::x87::{x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32};
+use engine_core::x87::{
+    x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32,
+};
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
 /// Globals.
@@ -96,11 +98,7 @@ pub fn alloc_and_init_record_20(
 ) -> Ptr {
     let block = typed_call!(crt::FAMILY, 0x00aa_13e0, crt::ni_file::allocate(e, 0x20));
     let object = if block != 0 {
-        typed_call!(
-            FAMILY,
-            0x0053_7e30,
-            init_record_20(e, Ptr::new(block))
-        )
+        typed_call!(FAMILY, 0x0053_7e30, init_record_20(e, Ptr::new(block)))
     } else {
         Ptr::new(0)
     };
@@ -425,7 +423,11 @@ pub fn cmd_start_package_or_activate(
                 typed_call!(
                     ai::FAMILY,
                     0x005c_8a30,
-                    ai::fields::middle_high_process_set_bs_bound(e, Ptr::new(player), Ptr::new(pkg))
+                    ai::fields::middle_high_process_set_bs_bound(
+                        e,
+                        Ptr::new(player),
+                        Ptr::new(pkg)
+                    )
                 );
             }
         }
@@ -494,11 +496,19 @@ fn apply_group_speed_factor(
     frequency: u32,
 ) -> u32 {
     if has_speed_obj
-        && typed_call!(animation::FAMILY, 0x005f_2420, animation::anim_group::kind(e, this))
-            .cast_signed()
+        && typed_call!(
+            animation::FAMILY,
+            0x005f_2420,
+            animation::anim_group::kind(e, this)
+        )
+        .cast_signed()
             >= 0xb1
-        && typed_call!(animation::FAMILY, 0x005f_2420, animation::anim_group::kind(e, this))
-            .cast_signed()
+        && typed_call!(
+            animation::FAMILY,
+            0x005f_2420,
+            animation::anim_group::kind(e, this)
+        )
+        .cast_signed()
             <= 0xc7
     {
         let speed_obj = e.vcall(reference, 0x1e4, &[]).u32();
@@ -591,7 +601,11 @@ fn parse_text_key_number(e: &mut Engine, sequence: u32, note: u32, extra_off: u3
     );
     let offset = (e.mem.u32(note.wrapping_add(8)) & 0xffff_ff00) >> 8;
     let addr = text.wrapping_add(offset).wrapping_add(extra_off);
-    Some(typed_call!(crt::FAMILY, 0x00ec_a573, crt::str2::atof(e, Ptr::new(addr))))
+    Some(typed_call!(
+        crt::FAMILY,
+        0x00ec_a573,
+        crt::str2::atof(e, Ptr::new(addr))
+    ))
 }
 
 /// Handles a direct sound-form animation note (`[note + 0xc] != 0`).
@@ -648,19 +662,19 @@ fn handle_sound_note(
         };
         let kind = if looping { 1u32 } else { 2 };
         let sound_arg = e.mem.u32(note.wrapping_add(0xc));
-        let handle_flags = kind
-            | 0x100
-            | quiet_flag
-            | sound_player_flag(e, reference)
-            | extra_flags
-            | 0x4000_0000;
+        let handle_flags =
+            kind | 0x100 | quiet_flag | sound_player_flag(e, reference) | extra_flags | 0x4000_0000;
         let sound_for_name = e.mem.u32(note.wrapping_add(0xc));
         let filename = typed_call!(
             dispatch::FAMILY,
             0x0051_1840,
             dispatch::forward::forward_to_member_get_location_name(e, Ptr::new(sound_for_name))
         );
-        let audio_inst = typed_call!(game_update::FAMILY, 0x0045_3a70, game_update::readers::audio(e));
+        let audio_inst = typed_call!(
+            game_update::FAMILY,
+            0x0045_3a70,
+            game_update::readers::audio(e)
+        );
         typed_call!(
             audio::FAMILY,
             0x00ad_7480,
@@ -741,8 +755,11 @@ fn handle_typed_note(
                 let handle = handle.addr();
                 let flags = sound_player_flag(e, reference) | 0x4000_0102;
                 let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, sound));
-                let audio_inst =
-                    typed_call!(game_update::FAMILY, 0x0045_3a70, game_update::readers::audio(e));
+                let audio_inst = typed_call!(
+                    game_update::FAMILY,
+                    0x0045_3a70,
+                    game_update::readers::audio(e)
+                );
                 typed_call!(
                     audio::FAMILY,
                     0x00ad_73b0,
@@ -782,8 +799,11 @@ fn handle_typed_note(
                 None => 1.0f32.to_bits(),
             };
             let target = e.vcall(reference, 0x1d0, &[]).u32();
-            let audio_inst =
-                typed_call!(game_update::FAMILY, 0x0045_3a70, game_update::readers::audio(e));
+            let audio_inst = typed_call!(
+                game_update::FAMILY,
+                0x0045_3a70,
+                game_update::readers::audio(e)
+            );
             typed_call!(
                 audio::FAMILY,
                 0x00ad_8570,
@@ -824,8 +844,11 @@ fn handle_typed_note(
                 let handle = handle.addr();
                 let flags = sound_player_flag(e, reference) | 0x4000_0102;
                 let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, sound));
-                let audio_inst =
-                    typed_call!(game_update::FAMILY, 0x0045_3a70, game_update::readers::audio(e));
+                let audio_inst = typed_call!(
+                    game_update::FAMILY,
+                    0x0045_3a70,
+                    game_update::readers::audio(e)
+                );
                 typed_call!(
                     audio::FAMILY,
                     0x00ad_73b0,
@@ -1061,7 +1084,11 @@ pub fn tes_creature_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -
         entry_conditions::tes_creature_destruct(e, this)
     );
     if flags & 1 != 0 {
-        typed_call!(draw_f::FAMILY, 0x0040_1030, draw_f::memory::operator_delete(e, this));
+        typed_call!(
+            draw_f::FAMILY,
+            0x0040_1030,
+            draw_f::memory::operator_delete(e, this)
+        );
     }
     this
 }

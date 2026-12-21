@@ -2940,7 +2940,14 @@ pub fn bgsquestobjective_forward(e: &mut Engine, this: Ptr) {
 // Typed from 005edaf0
 pub fn forward_to_member_7(e: &mut Engine, this: Ptr) {
     const OFFSET: u32 = 0x40;
-    engine_core::typed_call!(crate::forms::FAMILY, 0x005e_ee60, crate::forms::unplaced_a_005::recipes_ragdoll::short_array_destruct(e, crate::word_as(this.byte_add(OFFSET))));
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005e_ee60,
+        crate::forms::unplaced_a_005::recipes_ragdoll::short_array_destruct(
+            e,
+            crate::word_as(this.byte_add(OFFSET))
+        )
+    );
 }
 
 // Typed from 005ef150
@@ -3231,7 +3238,16 @@ pub fn ret_adjust_and_forward_26(e: &mut Engine, this: Ptr, argument: u32) -> u1
 // Typed from 005fbff0
 pub fn adjust_and_forward_25(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
     const BASE_ADJUSTMENT: u32 = 0xdc;
-    engine_core::typed_call!(crate::forms::FAMILY, 0x005f_75b0, crate::forms::unplaced_a_005::creature_notes_misc::tes_creature_deleting_destructor(e, crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)), crate::word_as(flags))).addr()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005f_75b0,
+        crate::forms::unplaced_a_005::creature_notes_misc::tes_creature_deleting_destructor(
+            e,
+            crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)),
+            crate::word_as(flags)
+        )
+    )
+    .addr()
 }
 
 // Typed from 005fc000

@@ -926,7 +926,11 @@ pub(super) fn set_shader_value(e: &mut Engine, setter: u32, bolt: u32, value: u3
         BOLT_SET_507780 => typed_call!(
             crate::forms::FAMILY,
             0x0050_7780,
-            crate::forms::unplaced_a_005::weapons::set_float_134(e, Ptr::new(bolt), f32::from_bits(value))
+            crate::forms::unplaced_a_005::weapons::set_float_134(
+                e,
+                Ptr::new(bolt),
+                f32::from_bits(value)
+            )
         ),
         BOLT_SET_5077A0 => typed_call!(
             crate::forms::FAMILY,

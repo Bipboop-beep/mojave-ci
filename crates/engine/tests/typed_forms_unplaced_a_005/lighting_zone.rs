@@ -16,7 +16,10 @@ fn encounter_zone_save_load_revert() {
     .family_with_doubles(&FORMS)
     .family_with_doubles(&extra_data::EXTRA_DATA)
     .family_with_doubles(&save::SAVE)
-    .inputs(&[Input::Of(&[0, 2, 0x8000_0000, 0x8000_0002]), Input::Of(&[0xfe, 0xff])])
+    .inputs(&[
+        Input::Of(&[0, 2, 0x8000_0000, 0x8000_0002]),
+        Input::Of(&[0xfe, 0xff]),
+    ])
     .setup(|e, case| {
         let this = alloc_filled(e, 0x40);
         let buf = alloc_filled(e, 0x40);
@@ -27,7 +30,9 @@ fn encounter_zone_save_load_revert() {
             e.mem.set_u32(a[1], flags_mask);
             a[1].into_ret()
         });
-        e.register_double(0x0042_80f0, |e, a| u32::from(e.mem.u32(a[0]) & a[1] != 0).into_ret());
+        e.register_double(0x0042_80f0, |e, a| {
+            u32::from(e.mem.u32(a[0]) & a[1] != 0).into_ret()
+        });
         e.register_double(0x0086_5e50, |e, a| {
             let bytes = e.mem.bytes(a[1], a[2]);
             e.mem.write(a[0] + a[2], &bytes);
@@ -63,7 +68,9 @@ fn encounter_zone_save_load_revert() {
             e.mem.set_u32(a[1], flags_mask);
             a[1].into_ret()
         });
-        e.register_double(0x0042_80f0, |e, a| u32::from(e.mem.u32(a[0]) & a[1] != 0).into_ret());
+        e.register_double(0x0042_80f0, |e, a| {
+            u32::from(e.mem.u32(a[0]) & a[1] != 0).into_ret()
+        });
         e.register_double(0x0086_4980, |e, a| {
             for i in 0..a[2] {
                 e.mem.set_u8(a[1] + i, (0x30 + i) as u8);
@@ -92,7 +99,9 @@ fn encounter_zone_save_load_revert() {
             e.mem.set_u32(a[1], flags_mask);
             a[1].into_ret()
         });
-        e.register_double(0x0042_80f0, |e, a| u32::from(e.mem.u32(a[0]) & a[1] != 0).into_ret());
+        e.register_double(0x0042_80f0, |e, a| {
+            u32::from(e.mem.u32(a[0]) & a[1] != 0).into_ret()
+        });
         vec![this, buf]
     })
     .run()
@@ -219,7 +228,11 @@ fn lighting_template_load_init_copy_compare() {
     ))
     .family_with_doubles(&FORMS)
     .family(&crt::CRT)
-    .inputs(&[Input::Of(&[0x64, 0x65]), Input::Of(&[0, 1]), Input::Of(&[4, 5])])
+    .inputs(&[
+        Input::Of(&[0x64, 0x65]),
+        Input::Of(&[0, 1]),
+        Input::Of(&[4, 5]),
+    ])
     .setup(|e, case| {
         let this = alloc_filled(e, 0x50);
         let file = alloc_filled(e, 0x20);
@@ -299,7 +312,9 @@ fn lighting_template_load_init_copy_compare() {
             e.mem.set_u8(src + 0x18 + i, (0x20 + i) as u8);
         }
         let ok = case.word(0) != 0;
-        e.register_double(0x00ec_43fb, move |_, a| if ok { a[0] } else { 0 }.into_ret());
+        e.register_double(0x00ec_43fb, move |_, a| {
+            if ok { a[0] } else { 0 }.into_ret()
+        });
         e.register_double(0x0048_51b0, |_, _| Ret::default());
         vec![dst, src]
     })

@@ -3624,7 +3624,11 @@ pub fn load_game_buffer(e: &mut Engine, this: Ptr, buffer: u32) {
                     crate::word_as(location)
                 )
             );
-            crate::forms::unplaced_a_005::prepend(e, process.wrapping_add(GENERIC_LOCATIONS_LIST), location);
+            crate::forms::unplaced_a_005::prepend(
+                e,
+                process.wrapping_add(GENERIC_LOCATIONS_LIST),
+                location,
+            );
         }
         if e.mem.u32(buffer.wrapping_add(0x17)) & MODIFIERS_CHANGED != 0 {
             let modifiers = process.wrapping_add(DAMAGE_MODIFIERS);
@@ -6053,7 +6057,15 @@ fn target_is_actor_or_known(e: &mut Engine, process: u32, actor: u32) -> bool {
     }
     let target = e.mem.u32(process.wrapping_add(TARGET));
     let id = e.mem.u32(target.wrapping_add(0xc));
-    engine_core::typed_call!(crate::forms::FAMILY, 0x0057_5450, crate::forms::unplaced_a_005::inventory::ref_has_item_by_form_id(e, crate::word_as(actor), crate::word_as(id))) != 0
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0057_5450,
+        crate::forms::unplaced_a_005::inventory::ref_has_item_by_form_id(
+            e,
+            crate::word_as(actor),
+            crate::word_as(id)
+        )
+    ) != 0
 }
 
 /// The first word of the item's extra list (its word at +0, `00559450`), `fallback` without one.

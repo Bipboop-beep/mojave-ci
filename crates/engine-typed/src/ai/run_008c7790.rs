@@ -434,7 +434,11 @@ pub fn sequence_1(e: &mut Engine) {
     typed_call!(FAMILY, 0x008c_80d0, wait_semaphore(e));
     optional_step(e);
     step_current_object(e, STEP_OBJECT_A6D0);
-    engine_core::typed_call!(crate::forms::FAMILY, 0x005a_e270, crate::forms::unplaced_a_005::creature_notes_misc::reset_tls_words(e));
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005a_e270,
+        crate::forms::unplaced_a_005::creature_notes_misc::reset_tls_words(e)
+    );
     typed_call!(
         crate::scripts::FAMILY,
         0x005a_9d60,
@@ -520,7 +524,11 @@ pub fn sequence_2(e: &mut Engine) {
     typed_call!(FAMILY, 0x008c_80d0, wait_semaphore(e));
     signal(e, 0, 9);
     optional_step(e);
-    engine_core::typed_call!(crate::forms::FAMILY, 0x005a_e270, crate::forms::unplaced_a_005::creature_notes_misc::reset_tls_words(e));
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005a_e270,
+        crate::forms::unplaced_a_005::creature_notes_misc::reset_tls_words(e)
+    );
     typed_call!(
         crate::scripts::FAMILY,
         0x005a_9d60,
@@ -575,7 +583,11 @@ pub fn sequence_3(e: &mut Engine) {
     step_current_object(e, STEP_OBJECT_A6D0);
     wait(e, 0, 8);
     signal(e, 1, 7);
-    engine_core::typed_call!(crate::forms::FAMILY, 0x005a_e270, crate::forms::unplaced_a_005::creature_notes_misc::reset_tls_words(e));
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005a_e270,
+        crate::forms::unplaced_a_005::creature_notes_misc::reset_tls_words(e)
+    );
     typed_call!(
         crate::scripts::FAMILY,
         0x005a_9d60,

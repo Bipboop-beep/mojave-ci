@@ -6375,8 +6375,12 @@ pub fn create_form_of_type(e: &mut Engine, form_type: u8) -> Ptr {
                 engine_core::typed_call!(
                     crate::forms::FAMILY,
                     0x0052_65c0,
-                    crate::forms::unplaced_a_005::lighting_zone::lighting_template_construct(e, Ptr::new(memory))
-                ).addr()
+                    crate::forms::unplaced_a_005::lighting_zone::lighting_template_construct(
+                        e,
+                        Ptr::new(memory)
+                    )
+                )
+                .addr()
             } else {
                 e.call(construct, &args![memory]).u32()
             };

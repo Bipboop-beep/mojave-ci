@@ -346,7 +346,11 @@ pub fn recipe_destruct(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, RECIPE_VTABLE);
     e.mem.set_u32(base + 0x18, RECIPE_COMPONENT_VTABLE);
-    engine_core::typed_call!(crate::forms::FAMILY, 0x005a_80a0, crate::forms::unplaced_a_005::recipes_ragdoll::recipe_clear(e, crate::word_as(this)));
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005a_80a0,
+        crate::forms::unplaced_a_005::recipes_ragdoll::recipe_clear(e, crate::word_as(this))
+    );
     for list in [0x4cu32, 0x44, 0x3c] {
         typed_call!(
             crate::scene::FAMILY,
