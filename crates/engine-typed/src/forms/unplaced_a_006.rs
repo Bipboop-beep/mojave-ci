@@ -80,12 +80,6 @@ fn default_topic_count(e: &Engine, kind: u32) -> i32 {
     e.mem.i32(TOPIC_COUNTS + 4 * kind)
 }
 
-/// Reads a `BSSimpleList` node's item word via the identity leaf `006815c0`.
-fn list_node_item(e: &mut Engine, node: u32) -> u32 {
-    let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-    e.mem.u32(slot)
-}
-
 /// Quest sort key for `topic_sort_quest_entries`: `005c3bd0` on `*entry` or -1 when null.
 fn quest_entry_key(e: &mut Engine, entry: u32) -> i32 {
     let quest = e.mem.u32(entry);
@@ -774,10 +768,10 @@ pub fn topic_has_quest_entry(e: &mut Engine, this: Ptr, quest: u32, flag: u8) ->
         if node == 0 {
             return false;
         }
-        if list_node_item(e, node) == 0 {
+        if actor_base_data::node_item(e, node) == 0 {
             return false;
         }
-        let entry = list_node_item(e, node);
+        let entry = actor_base_data::node_item(e, node);
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         if e.mem.u32(entry) == quest {
             let infos = e.call(PLUS_FOUR, &args![entry]).u32();
@@ -795,10 +789,10 @@ pub fn topic_find_entry_for_info(e: &mut Engine, this: Ptr, info: u32) -> u32 {
         if node == 0 {
             return 0;
         }
-        if list_node_item(e, node) == 0 {
+        if actor_base_data::node_item(e, node) == 0 {
             return 0;
         }
-        let entry = list_node_item(e, node);
+        let entry = actor_base_data::node_item(e, node);
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         let infos = e.call(PLUS_FOUR, &args![entry]).u32();
         let count = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, infos));
@@ -835,10 +829,10 @@ pub fn topic_find_quest_for_info(e: &mut Engine, this: Ptr, info: u32) -> u32 {
         if node == 0 {
             return 0;
         }
-        if list_node_item(e, node) == 0 {
+        if actor_base_data::node_item(e, node) == 0 {
             return 0;
         }
-        let entry = list_node_item(e, node);
+        let entry = actor_base_data::node_item(e, node);
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         let infos = e.call(PLUS_FOUR, &args![entry]).u32();
         let count = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, infos));
@@ -863,10 +857,10 @@ pub fn topic_flag_bit_0(e: &mut Engine, this: Ptr) -> bool {
 pub fn topic_quest_infos(e: &mut Engine, this: Ptr, quest: u32) -> u32 {
     let mut node = e.call(TOPIC_QUEST_LIST, &args![this]).u32();
     while node != 0 {
-        if list_node_item(e, node) == 0 {
+        if actor_base_data::node_item(e, node) == 0 {
             break;
         }
-        let entry = list_node_item(e, node);
+        let entry = actor_base_data::node_item(e, node);
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         if e.mem.u32(entry) == quest && (quest != 0 || e.mem.u32(entry + 0x2c) == 0) {
             return e.call(PLUS_FOUR, &args![entry]).u32();
@@ -1026,11 +1020,11 @@ pub fn sort_topics_for_quest(e: &mut Engine, filter: u32) -> bool {
     let owner: u32 = e.global(DATA_HANDLER_GLOBAL);
     let mut node = e.call(DATA_HANDLER_TOPICS, &args![owner]).u32();
     while node != 0 {
-        if list_node_item(e, node) == 0 || !ok {
+        if actor_base_data::node_item(e, node) == 0 || !ok {
             break;
         }
         let runs = if filter != 0 {
-            let item = list_node_item(e, node);
+            let item = actor_base_data::node_item(e, node);
             typed_call!(
                 FAMILY,
                 0x0061_9bc0,
@@ -1040,7 +1034,7 @@ pub fn sort_topics_for_quest(e: &mut Engine, filter: u32) -> bool {
             true
         };
         if runs {
-            let item = list_node_item(e, node);
+            let item = actor_base_data::node_item(e, node);
             ok = typed_call!(
                 FAMILY,
                 0x0061_ba90,
@@ -1061,11 +1055,11 @@ pub fn topic_sort_quest_entries(e: &mut Engine, this: Ptr) -> bool {
     let mut pass = 0i32;
     while pass < count.wrapping_sub(1) {
         let mut node = e.call(TOPIC_QUEST_LIST, &args![this]).u32();
-        while node != 0 && list_node_item(e, node) != 0 {
+        while node != 0 && actor_base_data::node_item(e, node) != 0 {
             if typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node)) != 0 {
-                let first = list_node_item(e, node);
+                let first = actor_base_data::node_item(e, node);
                 let next = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
-                let second = list_node_item(e, next);
+                let second = actor_base_data::node_item(e, next);
                 if first != 0 && second != 0 {
                     let first_key = quest_entry_key(e, first);
                     let second_key = quest_entry_key(e, second);
@@ -1380,7 +1374,7 @@ pub fn list_insert_ordered(e: &mut Engine, value: u32, list: Ptr) {
             if typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
                 return;
             }
-            let item = list_node_item(e, node);
+            let item = actor_base_data::node_item(e, node);
             let current = e.mem.u32(slot.addr());
             if item == current {
                 return;

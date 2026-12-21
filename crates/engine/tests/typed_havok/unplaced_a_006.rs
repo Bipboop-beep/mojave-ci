@@ -41,10 +41,10 @@ const CONTROLLER_WRITE_FLOAT: u32 = 0x0062_1b20;
 const STACK_TRANSFORM_CONSTRUCT: u32 = 0x0056_ded0;
 const ISLAND_DELETING_DTOR: u32 = 0x0062_4190;
 const AREA_LIST_TEARDOWN: u32 = 0x0043_8af0;
-const STORE_BYTE_00622570: u32 = 0x0062_2570;
+const STORE_CONTAINMENT_FLAG: u32 = 0x0062_2570;
 const FIND_COLLIDABLE_REF: u32 = 0x0062_b4e0;
 const REFERENCE_SET_POSITION: u32 = 0x0056_10f0;
-const WATER_LOOKUP_004E59F0: u32 = 0x004e_59f0;
+const LOOKUP_WATER_FOR_REFERENCE: u32 = 0x004e_59f0;
 const WATER_ZONE_FIND: u32 = 0x0062_fe80;
 const WATER_ZONE_REMOVE: u32 = 0x0062_05e0;
 const WATER_PAIR_TAKE_BACK: u32 = 0x0062_fc70;
@@ -1381,7 +1381,7 @@ fn aabb_from_min_max_copies_both_vectors() {
 }
 
 fn register_aabb_helpers(e: &mut Engine) {
-    e.register(STORE_BYTE_00622570, |e, a| {
+    e.register(STORE_CONTAINMENT_FLAG, |e, a| {
         e.mem.set_u8(a[0], a[1] as u8);
         a[0].into_ret()
     });
@@ -2127,7 +2127,7 @@ fn water_zone_create_allocates_constructs_and_populates_1c() {
             a[0].into_ret()
         });
         e.register(0x0070_ec90, |e, a| e.mem.u32(a[0] + 0x64).into_ret());
-        e.register_double(WATER_LOOKUP_004E59F0, move |e, a| {
+        e.register_double(LOOKUP_WATER_FOR_REFERENCE, move |e, a| {
             push_log(e, log, 0x59f0, a[0], a[3]);
             0x9988_7766u32.into_ret()
         });

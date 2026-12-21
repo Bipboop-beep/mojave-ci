@@ -39,10 +39,10 @@ const CONTROLLER_WRITE_FLOAT: u32 = 0x0062_1b20;
 const STACK_TRANSFORM_CONSTRUCT: u32 = 0x0056_ded0;
 const ISLAND_DELETING_DTOR: u32 = 0x0062_4190;
 const AREA_LIST_TEARDOWN: u32 = 0x0043_8af0;
-const STORE_BYTE_00622570: u32 = 0x0062_2570;
+const STORE_CONTAINMENT_FLAG: u32 = 0x0062_2570;
 const FIND_COLLIDABLE_REF: u32 = 0x0062_b4e0;
 const REFERENCE_SET_POSITION: u32 = 0x0056_10f0;
-const WATER_LOOKUP_004E59F0: u32 = 0x004e_59f0;
+const LOOKUP_WATER_FOR_REFERENCE: u32 = 0x004e_59f0;
 const WATER_ZONE_FIND: u32 = 0x0062_fe80;
 const WATER_ZONE_REMOVE: u32 = 0x0062_05e0;
 const WATER_PAIR_TAKE_BACK: u32 = 0x0062_fc70;
@@ -1429,7 +1429,7 @@ pub fn aabb_contains_box(e: &mut Engine, this: Ptr, out: Ptr, other: Ptr) -> Ptr
             cell_refs::tes_p2::fn_00458990(e, both, 7)
         )
     });
-    e.call(STORE_BYTE_00622570, &args![out, u32::from(inside)]);
+    e.call(STORE_CONTAINMENT_FLAG, &args![out, u32::from(inside)]);
     out
 }
 
@@ -1952,7 +1952,7 @@ pub fn water_zone_create(e: &mut Engine, _this: Ptr, reference: u32, second: u32
     );
     let value = e
         .call(
-            WATER_LOOKUP_004E59F0,
+            LOOKUP_WATER_FOR_REFERENCE,
             &args![object, reference, 0u32, 0.0f32.to_bits()],
         )
         .u32();
