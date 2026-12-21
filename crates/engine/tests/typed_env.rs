@@ -1856,8 +1856,6 @@ fn warp_actor_seam_skips_or_builds_the_point_and_clears_the_controller_flag() {
         e.on_site_for_test(0x0062_95e9, lab_seam);
         vec![bound.addr(), actor]
     })
-    // The bounds helpers compare the vectors at their original addresses.
-    .ignore_calls(&[0x0068_15c0])
     .run()
     .assert_same();
 }
@@ -2025,8 +2023,6 @@ fn find_warp_location_takes_each_source_in_turn() {
         vec![bound.addr(), actor, requested, out]
     })
     .goes_by_address(&[0x0054_cfd0])
-    // The bounds helpers compare the vectors at their original addresses.
-    .ignore_calls(&[0x0068_15c0])
     .run()
     .assert_same();
 }

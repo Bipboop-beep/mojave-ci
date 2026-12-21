@@ -328,7 +328,6 @@ fn object_create_deep_copy_load_clone_default() {
             e.mem.set_u32(result, old_obj);
             vec![this, result]
         })
-        .goes_by_address(&[0x00a6_44a0])
         .run()
         .assert_same();
 

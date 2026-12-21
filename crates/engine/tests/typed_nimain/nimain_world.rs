@@ -239,6 +239,7 @@ pub(super) fn stream_tables(e: &mut Engine, stream: u32) {
 }
 
 pub(super) const STREAM_LIFECYCLE: &[u32] = &[
+    0x00a6_44a0,
     0x00aa_1070,
     0x00aa_10f0,
     0x00ec_61c0,
