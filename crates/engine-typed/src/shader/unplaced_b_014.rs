@@ -29,7 +29,7 @@ fn update_controller(
     e: &mut Engine,
     this: u32,
     update_data: u32,
-    apply: impl FnOnce(&mut Engine, u32, u32),
+    write_interpolated_value: impl FnOnce(&mut Engine, u32, u32),
 ) {
     if (e.mem.u8(this.wrapping_add(FLAGS)) >> 5) & 1 != 0 {
         let time = x87_quiet_bits(e.mem.u32(DISABLED_TIME));
@@ -58,7 +58,7 @@ fn update_controller(
         let time = x87_quiet_bits(e.mem.u32(this.wrapping_add(SCALED_TIME)));
         let target = e.mem.u32(this.wrapping_add(TARGET));
         if e.vcall(interp, 0x9c, &args![time, target, slot]).bool() {
-            apply(e, this, slot);
+            write_interpolated_value(e, this, slot);
         }
     });
 }
