@@ -3867,10 +3867,7 @@ fn fs_00590f40_compares_messages() {
 
 mod survival_stages {
     use super::*;
-    use engine_typed::{
-        dispatch::DISPATCH,
-        forms::FORMS,
-    };
+    use engine_typed::{dispatch::DISPATCH, forms::FORMS};
 
     #[test]
     fn empty_and_prefilled_storage() {
