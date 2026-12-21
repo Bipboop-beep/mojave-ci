@@ -4034,7 +4034,11 @@ pub fn combat_state_check_cover_safe(
         }
         if e.call(0x006e_4820, &args![cover]).bool() {
             let current = e.vcall(actor, 0x1f4, &args![]).u32();
-            if !combat_state_check_ledge_cover_angle(e, this, cover, point, current, actor) {
+            if !e
+                .inline_helper()
+                .call(0x0099_cec0, &args![this, cover, point, current, actor])
+                .bool()
+            {
                 e.call(0x004f_f7e0, &args![location]);
                 return false;
             }

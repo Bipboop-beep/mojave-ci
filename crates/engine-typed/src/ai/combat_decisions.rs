@@ -7376,8 +7376,121 @@ pub fn ally_blocks_location(
     })
 }
 
+fn ledge_distance(e: &mut Engine, crossing: u32, scratch: u32, endpoint: u32) -> u32 {
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x0043_9ef0,
+        crate::pathing::point::subtract(
+            e,
+            Ptr::new(crossing),
+            Ptr::new(scratch),
+            Ptr::new(endpoint)
+        )
+    );
+    let distance = typed_call!(
+        crate::pathing::FAMILY,
+        0x0058_9850,
+        crate::pathing::point::length_2d(e, Ptr::new(scratch));
+        registers scratch
+    )
+    .f64();
+    x87_store32(distance)
+}
+
+// Typed from 0099cec0
+/// Project the ledge's drop across the sight line and compare with the current stance.
+pub fn ledge_hides_point(
+    e: &mut Engine,
+    state: Ptr<CombatState>,
+    cover: u32,
+    point: u32,
+    position: u32,
+    actor: u32,
+) -> bool {
+    let a = x87_quiet(e.mem.f32(cover.wrapping_add(0x30)));
+    let b = x87_quiet(e.mem.f32(cover.wrapping_add(0x3c)));
+    let height = typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_ebd0,
+        crate::draw_f::helpers::float_min(e, a, b)
+    );
+    if height <= e.mem.f32(position.wrapping_add(8)) {
+        return false;
+    }
+    e.with_stack(0x54, |e, frame| {
+        let raised = frame.addr() + 0x44;
+        for offset in [0, 4, 8] {
+            let word = e.mem.u32(position + offset);
+            e.mem.set_u32(raised + offset, word);
+        }
+        let offset = typed_call!(
+            super::FAMILY,
+            0x009a_7fa0,
+            super::combat_utilities::projection::get_attacker_firing_z_offset(e, Ptr::new(actor), true);
+            registers actor, 1u32
+        ).f64();
+        let z = x87_store32(x87_add(offset, x87_m32(e.mem.u32(raised + 8))));
+        e.mem.set_u32(raised + 8, z);
+        if height <= f32::from_bits(z) {
+            return false;
+        }
+        let crossing = frame.addr() + 0xc;
+        typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, crossing));
+        let crossed = typed_call!(
+            crate::pathing::FAMILY,
+            0x006b_a6e0,
+            crate::pathing::navmeshmath::line_hit_by_segment(
+                e,
+                Ptr::new(cover.wrapping_add(0x28)),
+                Ptr::new(cover.wrapping_add(0x34)),
+                Ptr::new(raised),
+                Ptr::new(point),
+                Ptr::new(crossing)
+            );
+            registers cover.wrapping_add(0x28), cover.wrapping_add(0x34), raised, point, crossing
+        ).u8();
+        e.mem.set_u8(frame.addr() + 0x2f, crossed);
+        if crossed == 0 {
+            return false;
+        }
+        let drop = x87_store32(x87_sub(x87_load32(e.mem.u32(crossing + 8)), x87_m32(z)));
+        let near = ledge_distance(e, crossing, frame.addr() + 0x30, raised);
+        let far = ledge_distance(e, crossing, frame.addr() + 0x1c, point);
+        let projected = x87_store32(x87_div(
+            x87_mul(x87_load32(drop), x87_m32(far)),
+            x87_m32(near),
+        ));
+        let controller = state_controller(e, state);
+        let crouched = typed_call!(
+            super::FAMILY,
+            0x0099_8a30,
+            super::fields::combatstate_read_u8_at_d4(e, controller)
+        );
+        let controller = state_controller(e, state);
+        let limit = if crouched != 0 {
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_3700,
+                crate::cell_refs::tes::fn_00453700(e, Ptr::new(controller))
+            )
+        } else {
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_36e0,
+                crate::cell_refs::tes::fn_004536e0(e, Ptr::new(controller))
+            )
+        };
+        // An unordered comparison also leaves the point hidden.
+        f32::from_bits(projected).partial_cmp(&limit) != Some(std::cmp::Ordering::Less)
+    })
+}
+
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(
+            0x0099_cec0,
+            ledge_hides_point(Ptr<CombatState>, u32, u32, u32, u32) -> bool
+        ),
         entry!(
             0x0099_ca00,
             ally_blocks_location(Ptr<CombatState>, u32, u32) -> bool

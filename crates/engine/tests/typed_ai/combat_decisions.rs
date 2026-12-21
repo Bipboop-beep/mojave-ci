@@ -5760,3 +5760,62 @@ fn ally_blocks_location() {
     .run()
     .assert_same();
 }
+
+#[test]
+fn ledge_hides_point() {
+    Diff::new(entry!(
+        0x0099_cec0,
+        combat_decisions::ledge_hides_point(Ptr<CombatState>, u32, u32, u32, u32) -> bool
+    ))
+    .family(&engine_core::typed::leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_ebd0,
+        0x009a_7fa0,
+        0x006b_a6e0,
+        0x0043_9ef0,
+        0x0058_9850,
+        0x0099_8a30,
+        0x0045_3700,
+        0x0045_36e0,
+    ])
+    .inputs(&[
+        Input::Of(&[0, 1, 2, 3, 4, 5]),
+        Input::Flag,
+        Input::Of(&[0x4100_0000, 0x4110_0000, 0x7f80_1234]),
+    ])
+    .setup(|e, c| {
+        e.map(0x0101_2000, 4096);
+        e.mem.set_f64(0x0101_2070, 1.0);
+        let state = e.mem.alloc(0x22c);
+        let controller = e.mem.alloc(0xd8);
+        e.mem.set_u32(state + 0x1c4, controller);
+        e.mem.set_u8(controller + 0xd4, c.word(1).to_le_bytes()[0]);
+        e.mem.set_f32(controller + 0xcc, 5.0);
+        e.mem.set_u32(controller + 0xd0, c.word(2));
+        let cover = e.mem.alloc(0x54);
+        let position = e.mem.alloc(12);
+        let point = e.mem.alloc(12);
+        let mode = c.word(0);
+        let x = match mode {
+            0 => 0.0,
+            1 => 8.0,
+            _ => 3.0,
+        };
+        let height = match mode {
+            2 => 0.0,
+            3 => 2.0,
+            _ => 8.0,
+        };
+        for (base, y) in [(cover + 0x28, -1.0), (cover + 0x34, 1.0)] {
+            e.mem.set_f32(base, x);
+            e.mem.set_f32(base + 4, y);
+            e.mem.set_f32(base + 8, height);
+        }
+        e.mem.set_f32(point, if mode == 4 { 0.0 } else { 7.0 });
+        e.register_double(0x009a_7fa0, |_, _| 2.0f32.into_ret());
+        e.register_double(0x0045_79e0, |_, a| f32::from_bits(a[0]).sqrt().into_ret());
+        vec![state, cover, point, position, 0x700]
+    })
+    .run()
+    .assert_same();
+}
