@@ -205,7 +205,7 @@ pub fn vcall_slot_218(e: &mut Engine, this: Ptr) -> Ret {
 fn combat_alloc_object(
     e: &mut Engine,
     size: u32,
-    construct: impl FnOnce(&mut Engine, u32) -> u32,
+    build_procedure: impl FnOnce(&mut Engine, u32) -> u32,
 ) -> u32 {
     let block = typed_call!(
         crate::crt::FAMILY,
@@ -214,29 +214,29 @@ fn combat_alloc_object(
     )
     .addr();
     if block != 0 {
-        construct(e, block)
+        build_procedure(e, block)
     } else {
         0
     }
 }
 
 fn combat_setting_squared(e: &mut Engine) -> f64 {
-    const SETTING_011CE820: u32 = 0x011c_e820;
+    const COMBAT_DISTANCE_SETTING: u32 = 0x011c_e820;
     let first = typed_call!(
         crate::game_update::FAMILY,
         0x0040_3e20,
-        crate::game_update::readers::setting_float(e, SETTING_011CE820)
+        crate::game_update::readers::setting_float(e, COMBAT_DISTANCE_SETTING)
     );
     let second = typed_call!(
         crate::game_update::FAMILY,
         0x0040_3e20,
-        crate::game_update::readers::setting_float(e, SETTING_011CE820)
+        crate::game_update::readers::setting_float(e, COMBAT_DISTANCE_SETTING)
     );
     x87_mul(x87_load32(e.mem.u32(first)), x87_m32(e.mem.u32(second)))
 }
 
 fn combat_finish_update(e: &mut Engine, at: u32) {
-    const VALUE_01016970: u32 = 0x0101_6970;
+    const PATHING_X_ANGLE: u32 = 0x0101_6970;
     for field in [0x88u32, 0x84] {
         if e.mem.u32(at.wrapping_add(field)) != 0 {
             let procedure = e.mem.u32(at.wrapping_add(field));
@@ -260,7 +260,7 @@ fn combat_finish_update(e: &mut Engine, at: u32) {
         e.mem
             .set_u32(at.wrapping_add(0x148), x87_store32(f64::from(value)));
         let actor = e.mem.u32(at.wrapping_add(0xbc));
-        let limit = f32::from_bits(x87_quiet_bits(e.mem.u32(VALUE_01016970)));
+        let limit = f32::from_bits(x87_quiet_bits(e.mem.u32(PATHING_X_ANGLE)));
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0057_5770,
@@ -278,18 +278,18 @@ fn combat_finish_update(e: &mut Engine, at: u32) {
 /// or action procedures for the current combat state, and runs active procedures.
 // Typed from 0097e4b0
 pub fn combat_controller_update(e: &mut Engine, this: Ptr) {
-    const SETTING_011F1840: u32 = 0x011f_1840;
-    const GROUP_TARGET_00986C60: u32 = 0x0098_6c60;
-    const STATE_CHECK_0097EE90: u32 = 0x0097_ee90;
-    const STATE_CHECK_0097EEE0: u32 = 0x0097_eee0;
+    const ENCOUNTER_ZONE_SWITCH: u32 = 0x011f_1840;
+    const GROUP_TARGET_FOR_ACTOR: u32 = 0x0098_6c60;
+    const USE_DISTANCE_FOR_MOVEMENT: u32 = 0x0097_ee90;
+    const CHECK_GROUP_MOVEMENT_STATE: u32 = 0x0097_eee0;
     const GET_DISTANCE_SQUARED: u32 = 0x0052_7a40;
-    const PROCEDURE_009D69F0: u32 = 0x009d_69f0;
+    const BUILD_LOCATION_PROCEDURE: u32 = 0x009d_69f0;
     const SET_ACTION_PROCEDURE: u32 = 0x0098_0110;
     const SET_MOVEMENT_PROCEDURE: u32 = 0x0098_01b0;
     const ZERO_DOUBLE: u32 = 0x0101_2060;
     const HUNDRED_DOUBLE: u32 = 0x0101_7a40;
-    const VALUE_011A5654: u32 = 0x011a_5654;
-    const VALUE_011A56B4: u32 = 0x011a_56b4;
+    const MOVEMENT_PROCEDURE_DISTANCE: u32 = 0x011a_5654;
+    const FLEE_PROCEDURE_DISTANCE: u32 = 0x011a_56b4;
 
     let at = this.addr();
     if e.mem.u8(at.wrapping_add(0xe4)) == 0 {
@@ -315,7 +315,7 @@ pub fn combat_controller_update(e: &mut Engine, this: Ptr) {
             let setting = typed_call!(
                 crate::game_update::FAMILY,
                 0x0040_8d60,
-                crate::game_update::readers::setting_byte(e, SETTING_011F1840)
+                crate::game_update::readers::setting_byte(e, ENCOUNTER_ZONE_SWITCH)
             );
             if e.mem.u8(setting) != 0 {
                 let target = e.mem.u32(at.wrapping_add(0xc0));
@@ -401,7 +401,7 @@ pub fn combat_controller_update(e: &mut Engine, this: Ptr) {
         if e.mem.u32(at.wrapping_add(0xc0)) == 0 {
             let actor = e.mem.u32(at.wrapping_add(0xbc));
             let group = e.mem.u32(at.wrapping_add(0x80));
-            let target = e.call(GROUP_TARGET_00986C60, &args![group, actor]).u32();
+            let target = e.call(GROUP_TARGET_FOR_ACTOR, &args![group, actor]).u32();
             typed_call!(
                 crate::ai::FAMILY,
                 0x0098_0830,
@@ -459,7 +459,10 @@ pub fn combat_controller_update(e: &mut Engine, this: Ptr) {
             )
         ) {
             5u32
-        } else if e.call(STATE_CHECK_0097EE90, &args![state_object]).bool() {
+        } else if e
+            .call(USE_DISTANCE_FOR_MOVEMENT, &args![state_object])
+            .bool()
+        {
             let distance = e
                 .call(
                     GET_DISTANCE_SQUARED,
@@ -471,7 +474,10 @@ pub fn combat_controller_update(e: &mut Engine, this: Ptr) {
             } else {
                 2
             }
-        } else if !e.call(STATE_CHECK_0097EEE0, &args![state_object]).bool() {
+        } else if !e
+            .call(CHECK_GROUP_MOVEMENT_STATE, &args![state_object])
+            .bool()
+        {
             3
         } else {
             let group = e.mem.u32(at.wrapping_add(0x80));
@@ -548,9 +554,12 @@ pub fn combat_controller_update(e: &mut Engine, this: Ptr) {
                     )
                 ) {
                     let procedure = combat_alloc_object(e, 0x7c, |e, block| {
-                        let value = x87_quiet_bits(e.mem.u32(VALUE_011A5654));
-                        e.call(PROCEDURE_009D69F0, &args![block, location, value, 0u32])
-                            .u32()
+                        let value = x87_quiet_bits(e.mem.u32(MOVEMENT_PROCEDURE_DISTANCE));
+                        e.call(
+                            BUILD_LOCATION_PROCEDURE,
+                            &args![block, location, value, 0u32],
+                        )
+                        .u32()
                     });
                     e.call(SET_MOVEMENT_PROCEDURE, &args![at, procedure]);
                 }
@@ -620,9 +629,9 @@ pub fn combat_controller_update(e: &mut Engine, this: Ptr) {
                             )
                         );
                         let procedure = combat_alloc_object(e, 0x7c, |e, block| {
-                            let value = x87_quiet_bits(e.mem.u32(VALUE_011A5654));
+                            let value = x87_quiet_bits(e.mem.u32(MOVEMENT_PROCEDURE_DISTANCE));
                             e.call(
-                                PROCEDURE_009D69F0,
+                                BUILD_LOCATION_PROCEDURE,
                                 &args![block, destination, value, 0xfu32],
                             )
                             .u32()
@@ -717,9 +726,9 @@ pub fn combat_controller_update(e: &mut Engine, this: Ptr) {
                                 })
                             } else {
                                 combat_alloc_object(e, 0x7c, |e, block| {
-                                    let value = x87_quiet_bits(e.mem.u32(VALUE_011A56B4));
+                                    let value = x87_quiet_bits(e.mem.u32(FLEE_PROCEDURE_DISTANCE));
                                     e.call(
-                                        PROCEDURE_009D69F0,
+                                        BUILD_LOCATION_PROCEDURE,
                                         &args![block, location, value, 0xcu32],
                                     )
                                     .u32()
@@ -776,7 +785,7 @@ pub fn combat_state_check_movement_point(
             crate::ai::combat_behavior::combat_state_check_movement(
                 e,
                 this,
-                made.addr(),
+                crate::word_as(made),
                 first,
                 second,
             ); registers this, made, first, second
@@ -885,9 +894,9 @@ pub fn controls_construct(e: &mut Engine, this: u32, instance: u32) -> u32 {
     const FIRST_DEVICE_FORMAT: u32 = 0x0110_0cb4;
     const SECOND_DEVICE_GUID: u32 = 0x0110_0f74;
     const SECOND_DEVICE_FORMAT: u32 = 0x0110_0aac;
-    const SETTING_011F35D0: u32 = 0x011f_35d0;
-    const SETTING_011F35DC: u32 = 0x011f_35dc;
-    const SETTING_011F35E8: u32 = 0x011f_35e8;
+    const USE_JOYSTICK: u32 = 0x011f_35d0;
+    const BACKGROUND_KEYBOARD: u32 = 0x011f_35dc;
+    const BACKGROUND_MOUSE: u32 = 0x011f_35e8;
     const HKEY_CURRENT_USER: u32 = 0x8000_0001;
     const KEY_ALL_ACCESS: u32 = 0x000f_003f;
     const MOUSE_KEY_NAME: u32 = 0x0109_5880;
@@ -910,7 +919,7 @@ pub fn controls_construct(e: &mut Engine, this: u32, instance: u32) -> u32 {
                 0u32,
             )
         );
-        if e.mem.u8(SETTING_011F35D0 + 4) == 1 {
+        if e.mem.u8(USE_JOYSTICK + 4) == 1 {
             typed_call!(
                 FAMILY,
                 0x00a2_52d0,
@@ -928,7 +937,7 @@ pub fn controls_construct(e: &mut Engine, this: u32, instance: u32) -> u32 {
             e.mem.set_u32(this.wrapping_add(4), flags | 4);
             let device = e.mem.u32(local(0x14));
             e.mem.set_u32(this.wrapping_add(0x2c), device);
-            let level = if e.mem.u8(SETTING_011F35DC + 4) == 1 {
+            let level = if e.mem.u8(BACKGROUND_KEYBOARD + 4) == 1 {
                 0x16u32
             } else {
                 0x15u32
@@ -1006,7 +1015,7 @@ pub fn controls_construct(e: &mut Engine, this: u32, instance: u32) -> u32 {
             crate::crt::mem::memset(e, this.wrapping_add(0x1af8), 0u32, 0x2cu32)
         );
         e.mem.set_u32(this.wrapping_add(0x1af8), 0x2c);
-        if e.mem.u8(SETTING_011F35E8 + 4) == 1 {
+        if e.mem.u8(BACKGROUND_MOUSE + 4) == 1 {
             let flags = e.mem.u32(this.wrapping_add(4));
             e.mem.set_u32(this.wrapping_add(4), flags | 8);
         }
@@ -1120,7 +1129,7 @@ pub fn controls_construct(e: &mut Engine, this: u32, instance: u32) -> u32 {
 // Typed from 00a22cb0
 pub fn interface_language_index(e: &mut Engine) -> i32 {
     const LANGUAGE_INDEX: u32 = 0x011a_7ed0;
-    const SETTING_011C3CB4: u32 = 0x011c_3cb4;
+    const LANGUAGE_SETTING: u32 = 0x011c_3cb4;
     const LANGUAGES: [(u32, u32, u32); 5] = [
         (0x0101_8348, 7, 0),
         (0x0101_fd00, 6, 2),
@@ -1130,7 +1139,7 @@ pub fn interface_language_index(e: &mut Engine) -> i32 {
     ];
     if e.mem.u32(LANGUAGE_INDEX) == u32::MAX {
         for (name, length, index) in LANGUAGES {
-            let value = e.mem.u32(SETTING_011C3CB4 + 4);
+            let value = e.mem.u32(LANGUAGE_SETTING + 4);
             if typed_call!(
                 crate::crt::FAMILY,
                 0x00ec_7ec0,
@@ -1164,7 +1173,7 @@ pub fn controls_save_bindings(e: &mut Engine, this: u32) {
             );
             typed_call!(
                 crate::crt::FAMILY, 0x0040_6d00,
-                crate::crt::game_wrappers::sprintf_s(e, &[text, 0x40, BINDING_FORMAT, binding]);
+                crate::crt::game_wrappers::sprintf_s(e, &args![text, 0x40u32, BINDING_FORMAT, binding]);
                 words text, 0x40u32, BINDING_FORMAT, binding
             );
             let name = e.mem.u32(CONTROL_NAMES.wrapping_add(index.wrapping_mul(4)));
@@ -2434,8 +2443,8 @@ pub fn skin_partition_make_partitions(
                     crate::nimain::FAMILY, 0x00a8_28d0,
                     crate::nimain::skin_partition::partition_fill(
                         e, Ptr::new(partition), Ptr::new(gather), Ptr::new(item),
-                        Ptr::new(geometry), Ptr::new(lists), low_u8(first_slot),
-                        low_u8(fifth), low_u8(second), skin_word
+                        Ptr::new(geometry), Ptr::new(lists), crate::word_as(first_slot),
+                        crate::word_as(fifth), crate::word_as(second), skin_word
                     );
                     words partition, gather, item, geometry, lists, first_slot, fifth, second, skin_word
                 );
@@ -3599,7 +3608,7 @@ pub fn abstract_heap_report_free_list(e: &mut Engine, _this: u32, size: u32, lis
         let text = text.addr();
         typed_call!(
             crate::crt::FAMILY, 0x0040_6d00,
-            crate::crt::game_wrappers::sprintf_s(e, &[text, 0x100, CHECKING_LIST_FORMAT, size]);
+            crate::crt::game_wrappers::sprintf_s(e, &args![text, 0x100u32, CHECKING_LIST_FORMAT, size]);
             words text, 0x100u32, CHECKING_LIST_FORMAT, size
         );
         heap_report_message(e, text);
@@ -3622,7 +3631,7 @@ pub fn abstract_heap_report_free_list(e: &mut Engine, _this: u32, size: u32, lis
         });
         typed_call!(
             crate::crt::FAMILY, 0x0040_6d00,
-            crate::crt::game_wrappers::sprintf_s(e, &[text, 0x100, LIST_TOTALS_FORMAT, count, largest, total, available]);
+            crate::crt::game_wrappers::sprintf_s(e, &args![text, 0x100u32, LIST_TOTALS_FORMAT, count, largest, total, available]);
             words text, 0x100u32, LIST_TOTALS_FORMAT, count, largest, total, available
         );
         heap_report_message(e, text);

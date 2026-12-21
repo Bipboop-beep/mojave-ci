@@ -1708,43 +1708,49 @@ fn agd_data_block_is_equal() {
     .assert_same();
 }
 
+fn trig_world(e: &mut Engine, skip_math_exit: bool) {
+    for page in [
+        0x0109_e000,
+        0x010f_2000,
+        0x011a_b000,
+        0x011f_4000,
+        0x011f_5000,
+        0x0126_f000,
+        0x0127_0000,
+    ] {
+        e.map(page, 0x1000);
+    }
+    e.mem.set_u16(0x010f_2a98, 0x027f);
+    e.mem.set_u32(0x0127_0a64, 0);
+    e.mem.set_u32(0x0126_fd90, u32::from(skip_math_exit));
+    e.mem.set_u32(0x011a_b3fc, 0x40c9_0fdb);
+    e.mem.set_u64(0x0109_e268, 0x3f60_0000_0000_0000);
+    for i in 0..512 {
+        e.mem.set_u32(0x011f_4ae0 + 4 * i, 0x6b6b_6b6b);
+        e.mem.set_u32(0x011f_52e0 + 4 * i, 0x6b6b_6b6b);
+    }
+}
+
 #[test]
 fn init_sin_cos_tables() {
-    let trig_calls = Rc::new(Cell::new(0usize));
-    let tc = trig_calls.clone();
-    Diff::new(entry!(0x00a8_13c0, unplaced_b_g2::init_sin_cos_tables()))
+    let report = Diff::new(entry!(0x00a8_13c0, unplaced_b_g2::init_sin_cos_tables()))
         .family(&DISPATCH)
-        .family_with_doubles(&engine_typed::crt::CRT)
+        .family(&engine_typed::crt::CRT)
+        .family(&leaf::LEAVES)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Flag])
-        .setup(move |e, c| {
-            for page in [0x0109_e000, 0x011a_b000, 0x011f_4000, 0x011f_5000] {
-                e.map(page, 0x1000);
-            }
-            if c.word(0) == 0 {
-                // Real .rdata constants: 2*pi (f32) and 1/512 (f64)
-                e.mem.set_u32(0x011a_b3fc, 0x40c9_0fdb);
-                e.mem.set_u64(0x0109_e268, 0x3f60_0000_0000_0000);
-            } else {
-                // Asymmetric fractional step
+        .setup(|e, c| {
+            trig_world(e, true);
+            if c.word(0) != 0 {
                 e.mem.set_u32(0x011a_b3fc, 5.713_189f32.to_bits());
                 e.mem.set_u64(0x0109_e268, 0.002_317_9f64.to_bits());
             }
-            let hits = tc.clone();
-            e.register_double(0x00ec_a0a0, move |_, a| {
-                hits.set(hits.get() + 1);
-                let v = f64::from_bits(u64::from(a[0]) | (u64::from(a[1]) << 32));
-                ret_f((v * 0.873_1).sin())
-            });
-            e.register(0x00ec_9f70, |_, a| {
-                let v = f64::from_bits(u64::from(a[0]) | (u64::from(a[1]) << 32));
-                ret_f((v * 0.873_1).cos())
-            });
             vec![]
         })
-        .run()
-        .assert_same();
-    assert!(trig_calls.get() >= 512 && trig_calls.get() % 512 == 0);
+        .run();
+    report.assert_same();
+    // Each table element calls sine and cosine, each with its exponent helper and x87 body.
+    assert_eq!(report.direct_calls, report.direct_runs * 512 * 2 * 3);
 }
 
 #[test]
@@ -1756,11 +1762,7 @@ fn trig_tables_with_crt() {
         .control_words(ROUNDING_BY_THREAD)
         .setup(|e, _| {
             thread_data(e, 0);
-            for page in [0x0109_e000, 0x011a_b000, 0x011f_4000, 0x011f_5000] {
-                e.map(page, 0x1000);
-            }
-            e.mem.set_u32(0x011a_b3fc, 0x40c9_0fdb);
-            e.mem.set_u64(0x0109_e268, 0x3f60_0000_0000_0000);
+            trig_world(e, false);
             vec![]
         })
         .run()
@@ -1992,153 +1994,141 @@ fn noop_8_words() {
     .assert_same();
 }
 
+fn install_unitize_table(e: &mut Engine) {
+    // UnitizeVectors looks up the high mantissa bits of the square root.
+    let table = e.mem.alloc(0x400);
+    for index in 0..256u32 {
+        let input = f32::from_bits(0x3f80_0000 + (index << 16));
+        e.mem
+            .set_u32(table + 4 * index, input.sqrt().to_bits() & 0x007f_ffff);
+    }
+    e.mem.set_u32(0x011f_4aa8, table);
+}
+
 #[test]
 fn skin_instance_deform() {
-    let unitize_hits = Rc::new(Cell::new(0usize));
-    let uh = unitize_hits.clone();
-    Diff::new(entry!(
-        0x00a8_55f0,
-        unplaced_b_g2::skin_instance_deform(Ptr, u32, u32, u32, u32, u32, u32, u32, u32)
-    ))
-    .family_with_doubles(&DISPATCH)
-    .family(&engine_typed::crt::CRT)
-    .family_with_doubles(&engine_typed::nimain::NIMAIN)
-    .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[12, 24])])
-    .setup(move |e, c| {
-        e.map(0x011f_4000, 0x1000);
-        // START_POINT at 011f426c (non-zero asymmetric fractional seed for non-12 stride)
-        e.mem.set_u32(0x011f_426c, 0.125f32.to_bits());
-        e.mem.set_u32(0x011f_4270, (-0.375f32).to_bits());
-        e.mem.set_u32(0x011f_4274, 0.0625f32.to_bits());
+    let mut calls = [0; 3];
+    for (mode, direct) in calls.iter_mut().enumerate() {
+        let report = Diff::new(entry!(
+            0x00a8_55f0,
+            unplaced_b_g2::skin_instance_deform(Ptr, u32, u32, u32, u32, u32, u32, u32, u32)
+        ))
+        .family(&DISPATCH)
+        .family(&leaf::LEAVES)
+        .family(&engine_typed::crt::CRT)
+        .family(&engine_typed::nimain::NIMAIN)
+        .family(&engine_typed::animation::ANIMATION)
+        .family(&engine_typed::pathing::PATHING)
+        .translation_calls_plainly(&[0x0047_6930, 0x0047_6980, 0x0047_69c0])
+        .control_words(ROUNDING_BY_THREAD)
+        .inputs(&[Input::Of(&[12, 24])])
+        .setup(move |e, c| {
+            e.map(0x011f_4000, 0x1000);
+            // START_POINT at 011f426c (non-zero asymmetric fractional seed for non-12 stride)
+            e.mem.set_u32(0x011f_426c, 0.125f32.to_bits());
+            e.mem.set_u32(0x011f_4270, (-0.375f32).to_bits());
+            e.mem.set_u32(0x011f_4274, 0.0625f32.to_bits());
 
-        let mode = c.word(0);
-        let stride = c.word(1);
-        let count = 3u32;
+            install_unitize_table(e);
+            let stride = c.word(0);
+            let count = 3u32;
 
-        let this = alloc_sentinel(e, 0x20);
-        let root_parent = alloc_sentinel(e, 0xa0);
-        let skin_data = alloc_sentinel(e, 0x50);
-        let bone_nodes = e.mem.alloc(8);
-        let bone0_node = alloc_sentinel(e, 0xa0);
-        let bone1_node = alloc_sentinel(e, 0xa0);
-        e.mem.set_u32(bone_nodes, bone0_node);
-        e.mem.set_u32(bone_nodes + 4, bone1_node);
-        e.mem.set_u32(this + 0x08, skin_data);
-        e.mem.set_u32(this + 0x10, root_parent);
-        e.mem.set_u32(this + 0x14, bone_nodes);
+            let this = alloc_sentinel(e, 0x20);
+            let root_parent = alloc_sentinel(e, 0xa0);
+            let skin_data = alloc_sentinel(e, 0x50);
+            let bone_nodes = e.mem.alloc(8);
+            let bone0_node = alloc_sentinel(e, 0xa0);
+            let bone1_node = alloc_sentinel(e, 0xa0);
+            e.mem.set_u32(bone_nodes, bone0_node);
+            e.mem.set_u32(bone_nodes + 4, bone1_node);
+            e.mem.set_u32(this + 0x08, skin_data);
+            e.mem.set_u32(this + 0x10, root_parent);
+            e.mem.set_u32(this + 0x14, bone_nodes);
 
-        // Two bone entries in skin_data
-        let bone_data = alloc_sentinel(e, 2 * 0x4c);
-        e.mem.set_u32(skin_data + 0x40, bone_data);
-        e.mem.set_u32(skin_data + 0x44, 2);
+            // Two bone entries in skin_data
+            let bone_data = alloc_sentinel(e, 2 * 0x4c);
+            e.mem.set_u32(skin_data + 0x40, bone_data);
+            e.mem.set_u32(skin_data + 0x44, 2);
 
-        let w0 = e.mem.alloc(3 * 8);
-        for (k, (v, wt)) in [(0u16, 0.617_3f32), (1, 0.413_7), (2, 0.729_1)]
-            .iter()
-            .enumerate()
-        {
-            e.mem.set_u16(w0 + (k as u32) * 8, *v);
-            e.mem.set_u32(w0 + (k as u32) * 8 + 4, wt.to_bits());
-        }
-        let w1 = e.mem.alloc(3 * 8);
-        for (k, (v, wt)) in [(0u16, 0.382_7f32), (1, 0.586_3), (2, 0.270_9)]
-            .iter()
-            .enumerate()
-        {
-            e.mem.set_u16(w1 + (k as u32) * 8, *v);
-            e.mem.set_u32(w1 + (k as u32) * 8 + 4, wt.to_bits());
-        }
-        e.mem.set_u32(bone_data + 0x44, w0);
-        e.mem.set_u16(bone_data + 0x48, 3);
-        e.mem.set_u32(bone_data + 0x4c + 0x44, w1);
-        e.mem.set_u16(bone_data + 0x4c + 0x48, 3);
-
-        // Deterministic asymmetric fractional transforms from invert_non_uniform / compose doubles
-        e.register(0x004b_4880, |e, a| {
-            write_transform(
-                e,
-                a[1],
-                [
-                    0.831, -0.412, 0.273, 0.319, 0.917, -0.221, -0.187, 0.351, 0.889,
-                ],
-                [1.317, -2.419, 0.773],
-                1.137,
-            );
-            ret(0)
-        });
-        let step = Cell::new(0u32);
-        e.register_double(0x0062_c250, move |e, a| {
-            let n = step.get();
-            step.set(n + 1);
-            let s = if n % 2 == 0 { 0.873f32 } else { 1.219f32 };
-            let sign = if n % 3 == 0 { -1.0f32 } else { 1.0f32 };
-            write_transform(
-                e,
-                a[1],
-                [
-                    0.713 * sign,
-                    -0.317,
-                    0.419,
-                    0.281,
-                    0.847,
-                    -0.371 * sign,
-                    -0.463,
-                    0.229,
-                    0.793,
-                ],
-                [0.613 * sign, -1.271, 2.183],
-                s,
-            );
-            ret(a[1])
-        });
-        let hits = uh.clone();
-        e.register_double(0x00a7_e960, move |_, _| {
-            hits.set(hits.get() + 1);
-            ret(0)
-        });
-
-        let positions = e.mem.alloc(count * 12);
-        let normals = e.mem.alloc(count * 36);
-        let verts = [
-            [1.371f32, -2.183, 0.917],
-            [-0.731, 1.497, -1.823],
-            [2.113, 0.319, -0.647],
-        ];
-        for (i, v) in verts.iter().enumerate() {
-            for j in 0..3 {
-                e.mem
-                    .set_u32(positions + (i as u32) * 12 + (j as u32) * 4, v[j].to_bits());
-                e.mem.set_u32(
-                    normals + (i as u32) * 12 + (j as u32) * 4,
-                    (v[j] * 0.471 + 0.13).to_bits(),
-                );
-                e.mem.set_u32(
-                    normals + count * 12 + (i as u32) * 12 + (j as u32) * 4,
-                    (v[j] * -0.613 + 0.29).to_bits(),
-                );
-                e.mem.set_u32(
-                    normals + count * 24 + (i as u32) * 12 + (j as u32) * 4,
-                    (v[j] * 0.289 - 0.51).to_bits(),
-                );
+            let w0 = e.mem.alloc(3 * 8);
+            for (k, (v, wt)) in [(0u16, 0.617_3f32), (1, 0.413_7), (2, 0.729_1)]
+                .iter()
+                .enumerate()
+            {
+                e.mem.set_u16(w0 + (k as u32) * 8, *v);
+                e.mem.set_u32(w0 + (k as u32) * 8 + 4, wt.to_bits());
             }
-        }
-        let out_pos = alloc_sentinel(e, count * stride);
-        let out_norm = alloc_sentinel(e, count * stride);
-        let out_sec = alloc_sentinel(e, count * stride);
-        let out_thd = alloc_sentinel(e, count * stride);
-        let (n_in, n_out, s_out, t_out) = match mode {
-            0 => (0, 0, 0, 0),
-            1 => (normals, out_norm, 0, 0),
-            _ => (normals, out_norm, out_sec, out_thd),
-        };
-        vec![
-            this, positions, n_in, count, out_pos, n_out, s_out, t_out, stride,
-        ]
-    })
-    .run()
-    .assert_same();
-    assert!(unitize_hits.get() >= 4);
+            let w1 = e.mem.alloc(3 * 8);
+            for (k, (v, wt)) in [(0u16, 0.382_7f32), (1, 0.586_3), (2, 0.270_9)]
+                .iter()
+                .enumerate()
+            {
+                e.mem.set_u16(w1 + (k as u32) * 8, *v);
+                e.mem.set_u32(w1 + (k as u32) * 8 + 4, wt.to_bits());
+            }
+            e.mem.set_u32(bone_data + 0x44, w0);
+            e.mem.set_u16(bone_data + 0x48, 3);
+            e.mem.set_u32(bone_data + 0x4c + 0x44, w1);
+            e.mem.set_u16(bone_data + 0x4c + 0x48, 3);
+
+            // Distinct dyadic transforms keep the real compositions exact on both precision paths.
+            let identity = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0];
+            let turn = [0.0, -1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0];
+            let tilt = [0.75, -0.5, 0.25, 0.375, 0.875, -0.25, -0.125, 0.375, 0.875];
+            write_transform(e, root_parent + 0x68, identity, [0.5, -0.25, 0.75], 0.5);
+            write_transform(e, skin_data + 0x0c, turn, [0.125, -0.375, 0.625], 1.25);
+            write_transform(e, bone0_node + 0x68, tilt, [-0.75, 0.375, 1.125], 0.875);
+            write_transform(e, bone1_node + 0x68, turn, [1.25, -1.75, 0.125], 1.125);
+            write_transform(e, bone_data, turn, [-0.5, 0.25, 0.125], 1.25);
+            write_transform(e, bone_data + 0x4c, tilt, [0.75, -0.875, 0.5], 0.75);
+
+            let positions = e.mem.alloc(count * 12);
+            let normals = e.mem.alloc(count * 36);
+            let verts = [
+                [1.371f32, -2.183, 0.917],
+                [-0.731, 1.497, -1.823],
+                [2.113, 0.319, -0.647],
+            ];
+            for (i, v) in verts.iter().enumerate() {
+                for j in 0..3 {
+                    e.mem
+                        .set_u32(positions + (i as u32) * 12 + (j as u32) * 4, v[j].to_bits());
+                    e.mem.set_u32(
+                        normals + (i as u32) * 12 + (j as u32) * 4,
+                        (v[j] * 0.471 + 0.13).to_bits(),
+                    );
+                    e.mem.set_u32(
+                        normals + count * 12 + (i as u32) * 12 + (j as u32) * 4,
+                        (v[j] * -0.613 + 0.29).to_bits(),
+                    );
+                    e.mem.set_u32(
+                        normals + count * 24 + (i as u32) * 12 + (j as u32) * 4,
+                        (v[j] * 0.289 - 0.51).to_bits(),
+                    );
+                }
+            }
+            let out_pos = alloc_sentinel(e, count * stride);
+            let out_norm = alloc_sentinel(e, count * stride);
+            let out_sec = alloc_sentinel(e, count * stride);
+            let out_thd = alloc_sentinel(e, count * stride);
+            let (n_in, n_out, s_out, t_out) = match mode {
+                0 => (0, 0, 0, 0),
+                1 => (normals, out_norm, 0, 0),
+                _ => (normals, out_norm, out_sec, out_thd),
+            };
+            vec![
+                this, positions, n_in, count, out_pos, n_out, s_out, t_out, stride,
+            ]
+        })
+        .run();
+        report.assert_same();
+        *direct = report.direct_calls;
+    }
+    // Per control word, each added vector stream has two unitizations and one contiguous clear.
+    if cfg!(debug_assertions) {
+        assert_eq!(calls[1], calls[0] + 3 * ROUNDING_BY_THREAD.len());
+        assert_eq!(calls[2], calls[0] + 9 * ROUNDING_BY_THREAD.len());
+    }
 }
 
 #[test]
@@ -2158,14 +2148,7 @@ fn skin_instance_deform_with_real_transforms() {
     .setup(|e, _| {
         thread_data(e, 0);
         e.map(0x011f_4000, 0x1000);
-        // UnitizeVectors looks up the high mantissa bits of the square root.
-        let table = e.mem.alloc(0x400);
-        for index in 0..256u32 {
-            let input = f32::from_bits(0x3f80_0000 + (index << 16));
-            e.mem
-                .set_u32(table + 4 * index, input.sqrt().to_bits() & 0x007f_ffff);
-        }
-        e.mem.set_u32(0x011f_4aa8, table);
+        install_unitize_table(e);
         let this = alloc_sentinel(e, 0x20);
         let root_parent = alloc_sentinel(e, 0xa0);
         let skin_data = alloc_sentinel(e, 0x50);
