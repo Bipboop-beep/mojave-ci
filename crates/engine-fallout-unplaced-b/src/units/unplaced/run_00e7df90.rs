@@ -552,7 +552,7 @@ pub fn fn_00e7df90(e: &mut Engine, mode: u32, matrix: Ptr) -> bool {
         }
         4 => {
             e.call(MEMSET, &args![MATRIX_RESULT, 0u32, 0x40u32]);
-            let half = g_load(e, 0x01016248);
+            let half = g_load(e, HALF);
             s(e, 0x0126f6e4, half);
             s(e, 0x0126f6f0, half);
             s(e, 0x0126f700, half);
