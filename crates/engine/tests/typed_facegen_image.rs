@@ -191,6 +191,7 @@ fn facegen_image_destructors() {
         stand_ins(e);
         vec![an_image(e, case.word(0)), case.word(1)]
     })
+    .goes_by_address(&[0x0044_ac20, 0x005c_a4f0, 0x004b_0460, 0x0048_3710])
     .run()
     .assert_same();
 }
