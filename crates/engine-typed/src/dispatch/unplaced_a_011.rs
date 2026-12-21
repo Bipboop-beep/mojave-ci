@@ -14,8 +14,6 @@ use engine_core::typed::leaf;
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
 const HUD_SORTED_LIST: u32 = 0x011d_970c;
-const HUD_LIST_ADD_ALT: u32 = 0x005a_e3d0;
-const HUD_LIST_SORT: u32 = 0x0083_fd60;
 const HUD_COMPARE: u32 = 0x0076_bb00;
 const HUD_MAIN_MENU_VTABLE: u32 = 0x0107_2df4;
 const HUD_TIMER_OBJECT: u32 = 0x011f_6394;
@@ -159,9 +157,25 @@ pub fn chain_node_construct(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn hud_list_insert_alt_and_sort(e: &mut Engine, element: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), element);
-        e.call(HUD_LIST_ADD_ALT, &args![HUD_SORTED_LIST, slot]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x005a_e3d0,
+            crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+                e,
+                Ptr::new(HUD_SORTED_LIST),
+                slot
+            )
+        );
     });
-    e.call(HUD_LIST_SORT, &args![HUD_SORTED_LIST, HUD_COMPARE]);
+    typed_call!(
+        FAMILY,
+        0x0083_fd60,
+        super::unplaced_b_g1::vats_camera::bs_simple_list_sort(
+            e,
+            Ptr::new(HUD_SORTED_LIST),
+            HUD_COMPARE
+        )
+    );
 }
 
 // Typed from 0076bad0
@@ -176,7 +190,15 @@ pub fn hud_list_insert_and_sort(e: &mut Engine, element: u32) {
             ai::actor_state::highprocess_update_operator_new(e, Ptr::new(HUD_SORTED_LIST), slot)
         );
     });
-    e.call(HUD_LIST_SORT, &args![HUD_SORTED_LIST, HUD_COMPARE]);
+    typed_call!(
+        FAMILY,
+        0x0083_fd60,
+        super::unplaced_b_g1::vats_camera::bs_simple_list_sort(
+            e,
+            Ptr::new(HUD_SORTED_LIST),
+            HUD_COMPARE
+        )
+    );
 }
 
 // Typed from 0076bb00

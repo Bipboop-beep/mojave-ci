@@ -72,11 +72,7 @@ const OVERRIDE_REPORT: u32 = 0x005b_5e40;
 const OVERRIDE_SET_BODY_PART_ENABLED: u32 = 0x005e_4810;
 const OVERRIDE_TOPIC_GET_OWNER: u32 = 0x0061_a310;
 const UNTYPED_LIST_COUNT: u32 = 0x005a_e380;
-const UNTYPED_TOPIC_QUEST_FOR_INFO: u32 = 0x0061_9d00;
-const UNTYPED_TOPIC_CHECK: u32 = 0x0061_9df0;
 const UNTYPED_TOPIC_GET_MATCHING_INFO: u32 = 0x0061_a720;
-const UNTYPED_INFO_REFUSAL: u32 = 0x0061_f260;
-const UNTYPED_DATA_LIST_DESTRUCT: u32 = 0x0061_f440;
 const UNTYPED_FILTER_GET: u32 = 0x0070_c440;
 
 fn vats_setting_bits(e: &mut Engine, setting: u32) -> u32 {
@@ -1717,7 +1713,11 @@ pub fn menu_topic_construct(
     e.set(this, MenuTopic::pTopic, 0);
     e.set(this, MenuTopic::pInfo, 0);
     e.set(this, MenuTopic::pOrigTopic, topic);
-    if e.call(UNTYPED_TOPIC_CHECK, &args![topic]).bool() {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0061_9df0,
+        crate::forms::unplaced_a_006::topic_flag_bit_0(e, Ptr::new(topic))
+    ) {
         e.set(this, MenuTopic::bGeneralTopic, 1);
         e.set(this, MenuTopic::bTopicIsChoice, 0);
     } else {
@@ -1736,7 +1736,13 @@ pub fn menu_topic_construct(
         ) != 0;
         e.set(this, MenuTopic::bTopicIsNew, u8::from(!flag));
         e.set(this, MenuTopic::pInfo, info);
-        if use_refusal && !e.call(UNTYPED_INFO_REFUSAL, &args![info]).bool() {
+        if use_refusal
+            && !typed_call!(
+                crate::forms::FAMILY,
+                0x0061_f260,
+                crate::forms::unplaced_a_006::topic_info_flag_bit_4(e, Ptr::new(info))
+            )
+        {
             let refusal_topic = typed_call!(
                 crate::forms::FAMILY,
                 0x0061_a2d0,
@@ -1756,13 +1762,23 @@ pub fn menu_topic_construct(
             if matching != 0 {
                 e.set(this, MenuTopic::pInfo, matching);
                 final_topic = refusal_topic;
-                final_quest = e
-                    .call(UNTYPED_TOPIC_QUEST_FOR_INFO, &args![final_topic, matching])
-                    .u32();
+                final_quest = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0061_9d00,
+                    crate::forms::unplaced_a_006::topic_find_quest_for_info(
+                        e,
+                        Ptr::new(final_topic),
+                        matching
+                    )
+                );
             }
             e.set(this, MenuTopic::bInfoRefusal, 1);
         } else {
-            let refusal = e.call(UNTYPED_INFO_REFUSAL, &args![info]).u8();
+            let refusal = u8::from(typed_call!(
+                crate::forms::FAMILY,
+                0x0061_f260,
+                crate::forms::unplaced_a_006::topic_info_flag_bit_4(e, Ptr::new(info))
+            ));
             e.set(this, MenuTopic::bInfoRefusal, refusal);
         }
 
@@ -2022,7 +2038,11 @@ pub fn menu_topic_build_responses(
             }
             node = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, node));
         }
-        e.call(UNTYPED_DATA_LIST_DESTRUCT, &args![data]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0061_f440,
+            crate::forms::unplaced_a_006::topic_info_clear_responses(e, data)
+        );
     });
 }
 

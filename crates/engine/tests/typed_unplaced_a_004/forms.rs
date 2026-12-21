@@ -25,8 +25,6 @@ const OPERATOR_NEW: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
 const LIST_COUNT_5AE380: u32 = 0x005a_e380;
-const LIST_APPEND_5AE3D0: u32 = 0x005a_e3d0;
-const POLYGON_COUNT_59BB30: u32 = 0x0059_bb30;
 const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 const UNPACK_TEXTURE_SWAP: u32 = 0x0048_a7b0;
 const LOAD_TEXTURE_CHUNK: u32 = 0x0048_e3d0;
@@ -72,34 +70,6 @@ fn install_polygon_globals(e: &mut Engine) {
     e.set_global::<f64>(DOUBLE_TWO_ADDR, 2.0);
     e.set_global::<f64>(DOUBLE_ZERO_ADDR, 0.0);
     e.set_global::<f32>(NEAR_EQUAL_TOLERANCE, 0.001);
-}
-
-fn install_list_helpers(e: &mut Engine) {
-    e.register(LIST_APPEND_5AE3D0, |e, a| {
-        let list = a[0];
-        let item = e.mem.u32(a[1]);
-        if e.mem.u32(list) == 0 && e.mem.u32(list + 4) == 0 {
-            e.mem.set_u32(list, item);
-        } else {
-            let old_item = e.mem.u32(list);
-            let old_next = e.mem.u32(list + 4);
-            let node = patterned(e, 8);
-            e.mem.set_u32(node, old_item);
-            e.mem.set_u32(node + 4, old_next);
-            e.mem.set_u32(list, item);
-            e.mem.set_u32(list + 4, node);
-        }
-        Ret::default()
-    });
-    e.register(POLYGON_COUNT_59BB30, |e, a| {
-        let mut node = a[0];
-        let mut count = 0u32;
-        while node != 0 && e.mem.u32(node) != 0 {
-            count += 1;
-            node = e.mem.u32(node + 4);
-        }
-        count.into_ret()
-    });
 }
 
 fn make_point(e: &mut Engine, x: f32, y: f32) -> u32 {
@@ -375,6 +345,7 @@ fn region_save_form() {
 #[test]
 fn region_copy() {
     Diff::new(entry!(0x004f_10d0, u4::region_copy(Ptr, u32) -> u32))
+        .family(&scene::SCENE)
         .family_with_doubles(&FORMS)
         .family_with_doubles(&crt::CRT)
         .family_with_doubles(&draw_f::DRAW_F)
@@ -389,7 +360,6 @@ fn region_copy() {
             e.set_global::<f32>(REGION_DEFAULT_F28, -1.0);
             install_polygon_globals(e);
             install_alloc_doubles(e, 0);
-            install_list_helpers(e);
             e.register_double(0x0048_3370, |e, a| {
                 e.mem.set_u32(a[0], 0x0102_0001);
                 a[0].into_ret()
@@ -439,7 +409,6 @@ fn region_validate() {
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, case| {
             install_polygon_globals(e);
-            install_list_helpers(e);
             let mode = case.word(0);
             e.register_double(0x004f_3610, move |_, _| (mode != 2).into_ret());
             let region = patterned(e, 0x38);
@@ -494,6 +463,7 @@ fn region_save_size() {
 #[test]
 fn polygon_add_point() {
     Diff::new(entry!(0x004f_7ca0, u4::polygon_add_point(Ptr, u32, u32) -> bool))
+        .family_with_doubles(&crt::CRT)
         .family(&FORMS)
         .family(&pathing::PATHING)
         .family(&sky::SKY)
@@ -505,7 +475,6 @@ fn polygon_add_point() {
         .setup(|e, case| {
             install_polygon_globals(e);
             install_alloc_doubles(e, 0);
-            install_list_helpers(e);
             let mode = case.word(0);
             let (poly, pt, dist) = match mode {
                 0 => (make_polygon(e, &[], 0), 0, 1.5f32),
@@ -553,7 +522,6 @@ fn polygon_clear() {
         .setup(|e, case| {
             install_polygon_globals(e);
             install_alloc_doubles(e, 0);
-            install_list_helpers(e);
             let pts: Vec<(f32, f32)> = (0..case.word(1))
                 .map(|i| (i as f32 * 1.375 - 0.5, i as f32 * -0.625 + 2.125))
                 .collect();
@@ -653,7 +621,6 @@ fn polygon_copy() {
         .setup(|e, case| {
             install_polygon_globals(e);
             install_alloc_doubles(e, u32::from(case.word(1) == 0 && case.word(2) == 3));
-            install_list_helpers(e);
             let owns = case.word(0) as u8;
             let pts: &[(f32, f32)] = match case.word(2) {
                 0 => &[(0.25, 0.5), (3.5, 0.75), (2.25, 4.125)],
@@ -682,7 +649,6 @@ fn polygon_is_valid() {
         .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             install_polygon_globals(e);
-            install_list_helpers(e);
             let pts: &[(f32, f32)] = match case.word(1) {
                 0 => &[(0.5, 0.5), (2.25, 1.75)],
                 1 => &[(0.25, 0.25), (3.75, 0.5), (1.5, 3.25)],
@@ -705,7 +671,6 @@ fn polygon_has_crossing() {
         .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
             install_polygon_globals(e);
-            install_list_helpers(e);
             let pts: &[(f32, f32)] = match case.word(1) {
                 0 => &[(0.0, 0.0), (2.5, 0.5), (1.25, 2.75)],
                 1 => &[(0.25, 0.25), (3.75, 0.5), (3.5, 3.75), (0.125, 3.25)],
@@ -741,7 +706,6 @@ fn polygon_contains_point() {
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
         .setup(|e, case| {
             install_polygon_globals(e);
-            install_list_helpers(e);
             let shape = &[
                 (0.25f32, 0.5f32),
                 (5.75, 0.25),
@@ -789,7 +753,6 @@ fn polygon_edge_scale() {
                 ((left - right).abs() <= tolerance).into_ret()
             });
             install_alloc_doubles(e, u32::from(case.word(0) == 7));
-            install_list_helpers(e);
             // Non-convex dart shape exercises c <= t, t <= 0, and interior projection.
             let shape = &[
                 (0.25f32, 0.25f32),

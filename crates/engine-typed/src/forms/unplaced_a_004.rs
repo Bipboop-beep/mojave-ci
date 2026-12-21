@@ -38,8 +38,6 @@ const RTTI_BGS_DEBRIS: u32 = 0x0118_61f4;
 // Non-native or overridable callees called by address.
 const SET_FORM_TYPE: u32 = 0x004f_15a0; // overridable
 const LIST_COUNT_5AE380: u32 = 0x005a_e380;
-const LIST_APPEND_5AE3D0: u32 = 0x005a_e3d0;
-const POLYGON_COUNT_59BB30: u32 = 0x0059_bb30;
 const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 const UNPACK_TEXTURE_SWAP: u32 = 0x0048_a7b0;
 const LOAD_TEXTURE_CHUNK: u32 = 0x0048_e3d0;
@@ -487,7 +485,11 @@ pub fn polygon_add_point(e: &mut Engine, this: Ptr, point: u32, distance: u32) -
     }
     let stored = e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), point);
-        e.call(LIST_APPEND_5AE3D0, &args![this, slot]);
+        typed_call!(
+            FAMILY,
+            0x005a_e3d0,
+            super::unplaced_a_005::creature_notes_misc::simple_list_prepend(e, this, slot)
+        );
         e.mem.u32(slot.addr())
     });
     if typed_call!(FAMILY, 0x004f_8220, polygon_has_crossing(e, this, 0)) {
@@ -535,7 +537,12 @@ pub fn polygon_add_point(e: &mut Engine, this: Ptr, point: u32, distance: u32) -
 /// `+0xc` is set, resetting count `+0x24` to zero, and restoring sentinel bounds.
 pub fn polygon_clear(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    while e.call(POLYGON_COUNT_59BB30, &args![this]).u32() != 0 {
+    while typed_call!(
+        FAMILY,
+        0x0059_bb30,
+        super::unplaced_a_005::creature_notes_misc::word_at_24(e, this)
+    ) != 0
+    {
         let item = node_item(e, base);
         typed_call!(
             crate::sky::FAMILY,
@@ -655,7 +662,13 @@ pub fn polygon_copy(e: &mut Engine, this: Ptr, target: u32) -> u32 {
 /// Checks whether a `TESRegionPointList` forms a valid simple polygon: optionally
 /// requires at least three points and verifies no edges cross (`004f8220(1)`).
 pub fn polygon_is_valid(e: &mut Engine, this: Ptr, check_count: u8) -> bool {
-    if check_count != 0 && e.call(POLYGON_COUNT_59BB30, &args![this]).u32() < 3 {
+    if check_count != 0
+        && typed_call!(
+            FAMILY,
+            0x0059_bb30,
+            super::unplaced_a_005::creature_notes_misc::word_at_24(e, this)
+        ) < 3
+    {
         return false;
     }
     !typed_call!(FAMILY, 0x004f_8220, polygon_has_crossing(e, this, 1))
@@ -665,7 +678,12 @@ pub fn polygon_is_valid(e: &mut Engine, this: Ptr, check_count: u8) -> bool {
 /// Tests non-adjacent edge pairs of a `TESRegionPointList` for intersection via
 /// `004f7310`, optionally closing the last edge back to the head when `wrap != 0`.
 pub fn polygon_has_crossing(e: &mut Engine, this: Ptr, wrap: u8) -> bool {
-    if e.call(POLYGON_COUNT_59BB30, &args![this]).u32() < 4 {
+    if typed_call!(
+        FAMILY,
+        0x0059_bb30,
+        super::unplaced_a_005::creature_notes_misc::word_at_24(e, this)
+    ) < 4
+    {
         return false;
     }
     let head = this.addr();
@@ -721,7 +739,13 @@ pub fn polygon_has_crossing(e: &mut Engine, this: Ptr, wrap: u8) -> bool {
 /// Determines whether `point` lies inside the polygon using bounding-box rejection
 /// followed by horizontal ray-crossing parity over all closed edges.
 pub fn polygon_contains_point(e: &mut Engine, this: Ptr, point: u32) -> bool {
-    if point == 0 || e.call(POLYGON_COUNT_59BB30, &args![this]).u32() < 3 {
+    if point == 0
+        || typed_call!(
+            FAMILY,
+            0x0059_bb30,
+            super::unplaced_a_005::creature_notes_misc::word_at_24(e, this)
+        ) < 3
+    {
         return false;
     }
     let px = point_x_stored(e, point);

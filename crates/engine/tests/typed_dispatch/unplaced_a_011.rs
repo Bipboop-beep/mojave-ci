@@ -21,7 +21,6 @@ const OPERATOR_NEW: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 const TICKS: u32 = 0x0045_7fe0;
 const FREE_LIST_NODE: u32 = 0x004a_49e0;
-const HUD_LIST_ADD_ALT: u32 = 0x005a_e3d0;
 const POINTER_INIT: u32 = 0x0063_3c90;
 const BS_AUDIO_QUEUE: u32 = 0x00ad_8510;
 const UPPERCASE_BUFFER: u32 = 0x0073_0490;
@@ -31,7 +30,6 @@ const START_LIST_BOX_CTOR: u32 = 0x007c_b540;
 const LIST_BOX_ENTRY_CTOR: u32 = 0x007d_7c60;
 const RACE_SEX_DTOR: u32 = 0x007f_ed10;
 const TIMER_READ: u32 = 0x0082_5c00;
-const HUD_LIST_SORT: u32 = 0x0083_fd60;
 const HUD_LIST_ADD: u32 = 0x0090_5820;
 const TEXT_TABLE: u32 = 0x011f_32f4;
 const GLOBAL_FLAG_011A0294: u32 = 0x011a_0294;
@@ -188,16 +186,27 @@ fn hud_list_and_menu_constructors() {
         unplaced_a_011::hud_list_insert_alt_and_sort(u32)
     ))
     .family(&dispatch::DISPATCH)
-    .inputs(&[Input::Of(&[0x1234, 0x5678])])
+    .family(&forms::FORMS)
+    .family(&scene::SCENE)
+    .family_with_doubles(&crt::CRT)
+    .family(&interface::INTERFACE)
+    .inputs(&[Input::Of(&[0x1234, 0x5678]), Input::Flag])
     .setup(|e, c| {
-        let capture = alloc_filled(e, 0x10);
-        e.register_double(HUD_LIST_ADD_ALT, move |e, a| {
-            let v = e.mem.u32(a[1]);
-            e.mem.set_u32(capture, v);
-            Ret::default()
+        let list = 0x011d_970c;
+        e.map(0x011d_9000, 0x1000);
+        let item = alloc_filled(e, 0x218);
+        e.mem.set_u32(item + 0x214, c.word(0));
+        if c.word(1) != 0 {
+            let old = alloc_filled(e, 0x218);
+            e.mem.set_u32(old + 0x214, 0x3000);
+            e.mem.set_u32(list, old);
+        }
+        e.register_double(OPERATOR_NEW, |e, a| alloc_filled(e, a[0]).into_ret());
+        e.register(0x005a_e380, |e, a| {
+            let n = 1u32 + u32::from(e.mem.u32(a[0] + 4) != 0);
+            n.into_ret()
         });
-        e.register_double(HUD_LIST_SORT, |_, _| Ret::default());
-        vec![c.word(0)]
+        vec![item]
     })
     .run()
     .assert_same();
@@ -208,15 +217,18 @@ fn hud_list_and_menu_constructors() {
     ))
     .family(&dispatch::DISPATCH)
     .family_with_doubles(&ai::AI)
+    .family(&interface::INTERFACE)
     .inputs(&[Input::Of(&[0x4321, 0x9876])])
     .setup(|e, c| {
         let capture = alloc_filled(e, 0x10);
         e.register_double(HUD_LIST_ADD, move |e, a| {
             let v = e.mem.u32(a[1]);
             e.mem.set_u32(capture, v);
+            e.mem.set_u32(a[0], v);
             Ret::default()
         });
-        e.register_double(HUD_LIST_SORT, |_, _| Ret::default());
+        e.map(0x011d_9000, 0x1000);
+        e.register(0x005a_e380, |_, _| 1u32.into_ret());
         vec![c.word(0)]
     })
     .run()

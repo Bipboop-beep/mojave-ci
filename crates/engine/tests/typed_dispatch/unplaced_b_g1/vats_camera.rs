@@ -1118,16 +1118,37 @@ fn menu_topic_construct_destruct_responses_diff() {
             e.mem.set_u32(a[0] + 4, 0);
             a[0].into_ret()
         });
-        e.register_double(0x0061_9df0, move |_, _| u32::from(mode == 0).into_ret());
+        e.mem.set_u8(topic + 0x25, u8::from(mode == 0));
+        e.mem.set_u8(info + 0x25, if mode == 2 { 0x10 } else { 0 });
         e.register_double(0x0061_9b40, move |_, _| u32::from(mode == 7).into_ret());
-        e.register_double(0x0061_f260, move |_, _| u32::from(mode == 2).into_ret());
+
+        // The refusal topic owns a two-info quest. Mode 4 returns a valid
+        // match that is absent from that quest, so the scan falls through.
+        let refusal_topic = alloc_sentinel(e, 0x48);
+        let matching = alloc_sentinel(e, 0x60);
+        let entry = alloc_sentinel(e, 0x34);
+        let infos = alloc_sentinel(e, 8);
+        e.mem.set_u8(refusal_topic + 0x25, 0);
+        e.mem.set_u32(refusal_topic + 0x30, entry);
+        e.mem.set_u32(refusal_topic + 0x34, 0);
+        e.mem.set_u32(entry, 0x6300);
+        e.mem.set_u32(entry + 8, infos);
+        e.mem.set_u32(entry + 0x10, 2);
+        e.mem.set_u32(infos, info);
+        e.mem
+            .set_u32(infos + 4, if mode == 4 { info } else { matching });
+        e.register_double(0x005d_8a70, |_, a| (a[0] + 0x30).into_ret());
+        e.register_double(0x0071_7e50, |_, a| (a[0] + 4).into_ret());
+        e.register_double(0x0061_9f20, |e, a| {
+            let buffer = e.mem.u32(a[0] + 8);
+            e.mem.u32(buffer + a[1] * 4).into_ret()
+        });
         e.register_double(0x0061_a2d0, move |_, _| {
-            if mode == 6 { 0u32 } else { 0x6100 }.into_ret()
+            if mode == 6 { 0u32 } else { refusal_topic }.into_ret()
         });
         e.register_double(0x0061_a720, move |_, _| {
-            if mode == 7 { 0u32 } else { 0x6200 }.into_ret()
+            if mode == 7 { 0u32 } else { matching }.into_ret()
         });
-        e.register_double(0x0061_9d00, |_, _| 0x6300u32.into_ret());
 
         e.register_double(0x006a_9540, |_, _| 0x6400u32.into_ret());
         e.register_double(0x0043_8470, |_, _| 1u32.into_ret());
@@ -1147,7 +1168,10 @@ fn menu_topic_construct_destruct_responses_diff() {
         });
         e.register_double(0x0083_d280, |_, a| a[0].into_ret());
         e.register_double(0x0090_5820, |_, _| Ret::default());
-        e.register_double(0x0061_f440, |_, _| Ret::default());
+        e.register_double(0x0061_cad0, |e, a| {
+            e.mem.set_u32(a[0], 0);
+            Ret::default()
+        });
         // Setup fields read by dispatch::methods (0083de40, 0083de60, 0083dea0) and object_callbacks (0083d8b0).
         // Make topic + 0x34 and info + 0x28 valid pointers for 0083de40/dea0/de60.
         let s_buf = e.mem.alloc(8);
@@ -1165,7 +1189,7 @@ fn menu_topic_construct_destruct_responses_diff() {
         vec![
             this,
             0x100,
-            if mode == 4 { 0 } else { topic },
+            topic,
             if mode == 5 { 0 } else { info },
             0x200,
             c.word(1),
@@ -1250,7 +1274,10 @@ fn menu_topic_construct_destruct_responses_diff() {
         });
         e.register_double(0x0083_d280, |_, a| a[0].into_ret());
         e.register_double(0x0090_5820, |_, _| Ret::default());
-        e.register_double(0x0061_f440, |_, _| Ret::default());
+        e.register_double(0x0061_cad0, |e, a| {
+            e.mem.set_u32(a[0], 0);
+            Ret::default()
+        });
         vec![this, 1, 2, 3, 4]
     })
     .run()
