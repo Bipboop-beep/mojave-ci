@@ -174,8 +174,6 @@ const PERK_ENTRY_COMPARE: u32 = 0x005e_b550;
 
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 
-const PICKER_SET_BYTE_10: u32 = 0x0063_2d20;
-
 const PERK_RANK_CHANGED: u32 = 0x005e_b6a0;
 
 const NODE_SET_COLLISION_OBJECT: u32 = 0x0062_bc90;
@@ -364,7 +362,11 @@ pub fn fn_00962950(e: &mut Engine, this: Ptr<PlayerCharacter>, target: u32) -> b
     }
     if e.global::<u32>(PICKER_POINTER) == 0 {
         e.set_global(PICKER_POINTER, PICKER_OBJECT);
-        e.call(PICKER_SET_BYTE_10, &args![PICKER_OBJECT, 0u32]);
+        engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0063_2d20,
+            crate::env::cast::set_pick_mode(e, crate::word_as(PICKER_OBJECT), crate::word_as(0u32))
+        );
         typed_call!(
             FAMILY,
             0x00962cb0,

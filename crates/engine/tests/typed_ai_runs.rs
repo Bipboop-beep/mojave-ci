@@ -1765,6 +1765,7 @@ fn ray_walks_the_node_tree_and_scales_the_distance() {
             u32::from(variant & 1 != 0),
         ]
     })
+    .goes_by_address(&[0x0063_2ca0, 0x0063_2c30, 0x0063_2c60])
     .run()
     .assert_same();
 }
@@ -3493,6 +3494,7 @@ fn hit_target_records_lodges_or_drops_the_arrow() {
             eax: if variant & 2 != 0 { ray_node } else { 0 },
             ..Ret::default()
         });
+        e.register_double(0x0063_2ca0, |_, _| Ret::default());
         for address in [
             0x005d_43c0,
             0x005a_c750,
@@ -3509,7 +3511,6 @@ fn hit_target_records_lodges_or_drops_the_arrow() {
             0x004a_3e00,
             0x0062_40d0,
             0x00c7_f690,
-            0x0063_2ca0,
             0x004a_3d20,
             0x0056_ded0,
         ] {
@@ -3644,11 +3645,11 @@ fn hit_target_records_lodges_or_drops_the_arrow() {
             eax: u32::from(variant & 4 != 0),
             ..Ret::default()
         });
-        e.register(0x0063_2c60, |_, _| Ret {
+        e.register_double(0x0063_2c60, |_, _| Ret {
             eax: 0x2c60,
             ..Ret::default()
         });
-        e.register(0x0063_2c30, |_, _| Ret::default());
+        e.register_double(0x0063_2c30, |_, _| Ret::default());
         e.register(0x0043_b300, |_, _| Ret::default());
         e.register(0x0043_b480, |_, _| Ret::default());
         let shooter = if variant & 0x100 != 0 {
@@ -3699,6 +3700,7 @@ fn hit_target_records_lodges_or_drops_the_arrow() {
     .goes_by_address(&[0x00c8_06b0, 0x0052_4c40, 0x00c6_a350])
     .goes_by_address(&[0x0043_9f50, 0x0064_66e0])
     .goes_by_address(&[0x004b_5260, 0x0052_4ac0, 0x0052_5340])
+    .goes_by_address(&[0x0063_2ca0, 0x0063_2c30, 0x0063_2c60])
     .run()
     .assert_same();
 }

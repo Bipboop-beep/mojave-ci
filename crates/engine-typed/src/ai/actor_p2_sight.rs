@@ -85,7 +85,6 @@ const DISTANCE_FROM_REFERENCE: u32 = 0x0057_23b0;
 const PICK_CONSTRUCT: u32 = 0x004a_3c20;
 const PICK_SET_START: u32 = 0x004a_3da0;
 const PICK_SET_END: u32 = 0x004a_3eb0;
-const PICK_BLOCKED: u32 = 0x0063_2ce0;
 const BOX_START: u32 = 0x0062_8950;
 const WORLD_LOCK: u32 = 0x0062_19c0;
 
@@ -728,7 +727,13 @@ fn rays(e: &mut Engine, sight: &Sight, eye_level: u8) -> bool {
         } else {
             0
         };
-        if e.call(PICK_BLOCKED, &args![pick]).u8() == 0 && (hit == 0 || hit_reference == target) {
+        if engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0063_2ce0,
+            crate::env::cast::pick_result(e, crate::word_as(pick))
+        ) == 0
+            && (hit == 0 || hit_reference == target)
+        {
             seen = true;
             if sight.result_code != 0 {
                 e.mem.set_u32(sight.result_code, RAY_RESULTS[ray]);

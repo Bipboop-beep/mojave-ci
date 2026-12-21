@@ -2221,7 +2221,11 @@ fn cast_node(e: &mut Engine, pick: u32, node: u32, phantoms_only: u8, ebp: u32) 
     }
     let ray = ebp - 0x120;
     let output = ebp - 0x170;
-    e.call(0x0063_2ca0, &args![ray]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0063_2ca0,
+        crate::env::cast::initialize_ray(e, crate::word_as(ray))
+    );
     typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_3d20,
@@ -2262,8 +2266,23 @@ fn cast_node(e: &mut Engine, pick: u32, node: u32, phantoms_only: u8, ebp: u32) 
         0x004a_e750,
         crate::dispatch::scene::character_proxy(e, crate::word_as(shape))
     );
-    e.call(0x0063_2c30, &args![cast, ebp - 0x171, ray, output]);
-    let result = e.call(0x0063_2c60, &args![output, ebp - 0x172]).u32();
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0063_2c30,
+        crate::env::cast::cast_ray(
+            e,
+            crate::word_as(cast),
+            crate::word_as(ebp - 0x171),
+            crate::word_as(ray),
+            crate::word_as(output)
+        )
+    );
+    let result = engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0063_2c60,
+        crate::env::cast::ray_hit(e, crate::word_as(output), crate::word_as(ebp - 0x172))
+    )
+    .addr();
     if !typed_call!(
         crate::cell_refs::FAMILY,
         0x0056_09f0,
@@ -7794,7 +7813,7 @@ pub fn projectile_run_target_pick(e: &mut Engine, this: Ptr<Projectile>) -> bool
             hit = u8::from(processed != 0);
         }
         if bool_setting(e, SETTING_DEBUG_IMPACTS) {
-            let rgba = if e.call(0x0063_2ce0, &args![pick]).bool() {
+            let rgba = if engine_core::typed_call!(crate::env::FAMILY,0x0063_2ce0,crate::env::cast::pick_result(e,crate::word_as(pick))) != 0 {
                 [1.0, 0.0, 0.0, 1.0]
             } else {
                 [1.0, 1.0, 0.0, 1.0]
@@ -7825,7 +7844,7 @@ pub fn projectile_run_target_pick(e: &mut Engine, this: Ptr<Projectile>) -> bool
                 )
             );
         }
-        if e.call(0x0063_2ce0, &args![pick]).bool() {
+        if engine_core::typed_call!(crate::env::FAMILY,0x0063_2ce0,crate::env::cast::pick_result(e,crate::word_as(pick))) != 0 {
             typed_call!(FAMILY, 0x009b_c8f0, fn_009bc8f0(e, this));
         }
         typed_call!(

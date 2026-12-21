@@ -227,7 +227,11 @@ pub fn ray(
         let input = local(0xa0);
         let output = local(0xf0);
         let transform = local(0x130);
-        e.call(0x0063_2ca0, &args![input]);
+        engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0063_2ca0,
+            crate::env::cast::initialize_ray(e, crate::word_as(input))
+        );
         typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_3d20,
@@ -337,8 +341,23 @@ pub fn ray(
             0x004a_e750,
             crate::dispatch::scene::character_proxy(e, crate::word_as(shape))
         );
-        e.call(0x0063_2c30, &args![cast, local(0x1c1), input, output]);
-        let result = e.call(0x0063_2c60, &args![output, local(0x1c2)]).u32();
+        engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0063_2c30,
+            crate::env::cast::cast_ray(
+                e,
+                crate::word_as(cast),
+                crate::word_as(local(0x1c1)),
+                crate::word_as(input),
+                crate::word_as(output)
+            )
+        );
+        let result = engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0063_2c60,
+            crate::env::cast::ray_hit(e, crate::word_as(output), crate::word_as(local(0x1c2)))
+        )
+        .addr();
         if !typed_call!(
             crate::cell_refs::FAMILY,
             0x0056_09f0,

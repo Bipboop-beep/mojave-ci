@@ -24,8 +24,67 @@ pub fn set_cast_layers(e: &mut Engine, _caster: Ptr) -> u32 {
     typed_call!(crate::havok::FAMILY,0x00c8_2870,crate::havok::collision_filter::bhk_collision_filter_set_multi_layer_collision(e,0x28u32,0x700e_ef7eu32,0u32); registers 0x28u32,0x700e_ef7eu32,0u32).u32()
 }
 
+// Typed from 00632c30
+pub fn cast_ray(e: &mut Engine, caster: Ptr, flag: Ptr, input: Ptr, output: Ptr) -> Ptr {
+    e.vcall(caster.addr(), 0x20, &args![flag, input, output]);
+    flag
+}
+
+// Typed from 00632c60
+pub fn ray_hit(e: &mut Engine, output: Ptr, flag: Ptr) -> Ptr {
+    let distance = f64::from(e.mem.f32(output.addr() + 0x10));
+    let hit = u8::from(distance < e.global::<f64>(0x0101_2070));
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_2570,
+        crate::havok::cell_mopp::construct_bool(e, flag, hit)
+    );
+    flag
+}
+
+// Typed from 00632ca0
+pub fn initialize_ray(e: &mut Engine, input: Ptr) -> Ptr {
+    for offset in [0, 16] {
+        typed_call!(
+            engine_core::typed::leaf::FAMILY,
+            0x0068_15c0,
+            engine_core::typed::leaf::same_word(e, input.byte_add(offset))
+        );
+    }
+    e.mem.set_u32(input.addr() + 0x20, 0);
+    e.mem.set_u32(input.addr() + 0x24, 0);
+    input
+}
+
+// Typed from 00632d40
+pub fn copy_contact(e: &mut Engine, dest: Ptr, source: Ptr) -> Ptr {
+    typed_call!(super::FAMILY,0x0063_2dc0,copy_hit_vectors(e,dest,source);inline);
+    // Forward word copies preserve the read order with overlapping records.
+    for offset in (0x20..0x70).step_by(4) {
+        let word = e.mem.u32(source.addr() + offset);
+        e.mem.set_u32(dest.addr() + offset, word);
+    }
+    dest
+}
+
+// Typed from 00632ce0
+pub fn pick_result(e: &mut Engine, pick: Ptr) -> u8 {
+    e.mem.u8(pick.addr() + 0xac)
+}
+
+// Typed from 00632d20
+pub fn set_pick_mode(e: &mut Engine, pick: Ptr, mode: u8) {
+    e.mem.set_u8(pick.addr() + 0x10, mode);
+}
+
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0063_2ce0,pick_result(Ptr)->u8),
+        entry!(0x0063_2d20, set_pick_mode(Ptr, u8)),
+        entry!(0x0063_2c30,cast_ray(Ptr,Ptr,Ptr,Ptr)->Ptr),
+        entry!(0x0063_2c60,ray_hit(Ptr,Ptr)->Ptr),
+        entry!(0x0063_2ca0,initialize_ray(Ptr)->Ptr),
+        entry!(0x0063_2d40,copy_contact(Ptr,Ptr)->Ptr),
         entry!(0x0063_2d00,controller_state(Ptr)->u32),
         entry!(0x0063_2dc0,copy_hit_vectors(Ptr,Ptr)->Ptr),
         entry!(0x0063_2df0,set_cast_layers(Ptr)->u32),

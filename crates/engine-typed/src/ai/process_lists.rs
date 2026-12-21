@@ -3380,7 +3380,11 @@ pub fn send_actors_yell_alarm(e: &mut Engine, this: Ptr, reference: u32, nodes: 
             crate::word_as(target)
         )
     );
-    e.call(0x0063_2d20, &args![reference, 1u32]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0063_2d20,
+        crate::env::cast::set_pick_mode(e, crate::word_as(reference), crate::word_as(1u32))
+    );
     if target == 0 {
         return list;
     }

@@ -191,7 +191,6 @@ const RADIANS_TO_DEGREES: u32 = 0x0102_f248;
 const RADIUS_LIMIT: u32 = 0x0102_e430;
 const REFERENCE_ACTIVATE: u32 = 0x0057_3170;
 const REFERENCE_SLOT_100: u32 = 0x100;
-const REQUEST_BYTE_AC: u32 = 0x0063_2ce0;
 const RESET_MOVE_DELTA: u32 = 0x009e_8790;
 const SAVED_FIELDS: [(u32, u32); 43] = [
     (0x1c, 0xc),
@@ -987,7 +986,12 @@ fn other_at_path_end(e: &mut Engine, this: Ptr<H>, other: u32, block: Ptr) -> Op
     );
     if near {
         let request = request_of(e, this);
-        if e.call(REQUEST_BYTE_AC, &args![request]).bool() {
+        if engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0063_2ce0,
+            crate::env::cast::pick_result(e, crate::word_as(request))
+        ) != 0
+        {
             engine_core::typed_call!(
                 crate::forms::FAMILY,
                 0x004f_f7e0,

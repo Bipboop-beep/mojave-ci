@@ -957,7 +957,7 @@ fn ray_test() {
             e.register_double(RAY_HIT_TEST, move |_, _| ret(u32::from(hit)));
             e.map(DEBUG_SETTING & !0xfff, 0x1000);
             e.register(SETTING_BYTE, |_, a| ret(a[0] + 0x10));
-            e.register(RAY_HIT, |_, _| ret(1));
+            e.register_double(RAY_HIT, |_, _| ret(1));
             e.register(COLOR_CONSTRUCT, |_, a| ret(a[0]));
             e.register(DEBUG_LINE, |_, _| ret(0x0c00));
             e.map(DEBUG_TIME_SETTING & !0xfff, 0x1000);
@@ -1005,6 +1005,7 @@ fn ray_test() {
         .goes_by_address(&[0x004a_3f70])
         .goes_by_address(&[0x0052_4ac0])
         .goes_by_address(&[0x0043_9f50])
+        .goes_by_address(&[0x0063_2ce0])
         .run()
         .assert_same();
 }

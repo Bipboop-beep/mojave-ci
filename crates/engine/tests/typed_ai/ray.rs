@@ -92,14 +92,9 @@ pub(super) fn ray_tree(e: &mut Engine, variant: u32) -> u32 {
         eax: a[1],
         ..Ret::default()
     });
-    for address in [
-        0x004a_3e00,
-        0x0063_2ca0,
-        0x004a_3d20,
-        0x0056_ded0,
-        0x00c7_f690,
-        0x0063_2c30,
-    ] {
+    e.register_double(0x0063_2ca0, |_, _| Ret::default());
+    e.register_double(0x0063_2c30, |_, _| Ret::default());
+    for address in [0x004a_3e00, 0x004a_3d20, 0x0056_ded0, 0x00c7_f690] {
         e.register(address, |_, _| Ret::default());
     }
     e.register(0x7300_00f4, |_, _| Ret::default());
@@ -135,7 +130,7 @@ pub(super) fn ray_tree(e: &mut Engine, variant: u32) -> u32 {
         eax: 0x5a01,
         ..Ret::default()
     });
-    e.register(0x0063_2c60, |e, a| {
+    e.register_double(0x0063_2c60, |e, a| {
         e.mem.set_f32(a[0] + 0x10, 0.25);
         Ret {
             eax: a[0],

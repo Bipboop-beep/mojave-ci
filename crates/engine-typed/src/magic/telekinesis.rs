@@ -20,8 +20,6 @@ const TYPE_MAGIC_PROJECTILE: u32 = 0x011a_0e88;
 /// The player (`011dea3c`) and `0089f4e0` on it (`thiscall`: its word +0x638).
 const PLAYER: u32 = 0x011d_ea3c;
 const DRAW_SPELL_CONTACT: u32 = 0x011d_baa4;
-/// `00632d40` (`thiscall`, one word): copies the contact into a local.
-const COPY_CONTACT: u32 = 0x0063_2d40;
 /// `00414430` (`thiscall`, four floats): fills a local with the floats.
 const SET_FOUR: u32 = 0x0041_4430;
 /// `00624b10` (`cdecl`, two words: copies three rows), `00458620` (`cdecl`, two words: copies a
@@ -262,7 +260,7 @@ pub fn contact(e: &mut Engine, this: Ptr, contact: u32) {
         );
         if e.mem.u8(draw) != 0 {
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, local(0x40)));
-            e.call(COPY_CONTACT, &args![local(0xb0), contact]);
+            engine_core::typed_call!(crate::env::FAMILY,0x0063_2d40,crate::env::cast::copy_contact(e,crate::word_as(local(0xb0)), crate::word_as(contact)));
             draw_contact_side(e, local(0x90), local(0xd0), local(0xf4), local(0x100));
             draw_contact_side(e, local(0x68), local(0x120), local(0x144), local(0x150));
         }

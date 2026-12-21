@@ -414,7 +414,7 @@ fn pick(
         let max = x87_quiet_bits(e.mem.u32(FLOAT_MAX));
         e.mem.set_u32(out_distance, max);
         e.call(PICK_CONSTRUCT, &args![picker, 0u32, 8u32]);
-        fn_00632d20(e, Ptr::new(picker), 0);
+        e.inline_helper().call(0x0063_2d20, &args![picker, 0u32]);
         e.call(PICK_SET_FLAG, &args![picker, 1u32]);
         e.set_global(STEP_NUMBER, 0xdadu32);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, origin4));
@@ -474,7 +474,7 @@ fn pick(
                 e.set_global(STEP_NUMBER, 0xdafu32);
                 let hits = e.call(HITS_ARRAY, &args![collector]).u32();
                 let entry = e.call(ARRAY_AT, &args![hits, index as u32]).u32();
-                fn_00632d40(e, Ptr::new(hit), Ptr::new(entry));
+                e.inline_helper().call(0x0063_2d40, &args![hit, entry]);
                 'body: {
                     let collidable = e.mem.u32(hit + HIT_COLLIDABLE);
                     if collidable == 0 {
@@ -530,7 +530,7 @@ fn pick(
                         let limit = e.call(LIMIT_ADDRESS, &args![LIMIT_OBJECT_GROUP]).u32();
                         if group_count < e.mem.i32(limit) {
                             group_count += 1;
-                            fn_00632ca0(e, Ptr::new(ray_start));
+                            e.inline_helper().call(0x0063_2ca0, &args![ray_start]);
                             let holder =
                                 typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, this));
                             let word = e.call(WRITE_FILTER_WORD, &args![holder, at(0x574)]).u32();
@@ -554,14 +554,15 @@ fn pick(
                                 0x0055_9450,
                                 leaf::word_at_0(e, collidable)
                             );
-                            fn_00632c30(
-                                e,
-                                Ptr::new(shape),
-                                Ptr::new(shape_flag),
-                                Ptr::new(ray_start),
-                                Ptr::new(ray_result),
+                            e.inline_helper().call(
+                                0x0063_2c30,
+                                &args![shape, shape_flag, ray_start, ray_result],
                             );
-                            let flag = fn_00632c60(e, Ptr::new(ray_result), Ptr::new(ray_hit_flag));
+                            let flag = Ptr::<()>::new(
+                                e.inline_helper()
+                                    .call(0x0063_2c60, &args![ray_result, ray_hit_flag])
+                                    .u32(),
+                            );
                             if e.call(BYTE_IS_SET, &args![flag]).bool() {
                                 let hit_distance = e.mem.f32(ray_result + 0x10);
                                 if best_distance > hit_distance {
@@ -687,7 +688,8 @@ fn pick(
                                 e.call(RAY_COLLECTOR_CONSTRUCT, &args![ray_collector]);
                                 e.call(RAY_INPUT_SET_COLLECTOR, &args![ray_input, ray_collector]);
                                 e.vcall(world, WORLD_CAST_RAY_SLOT, &args![ray_input]);
-                                if fn_00632ce0(e, Ptr::new(ray_input)) == 0 {
+                                if e.inline_helper().call(0x0063_2ce0, &args![ray_input]).u8() == 0
+                                {
                                     let hits = e.call(HITS_ARRAY, &args![ray_collector]).u32();
                                     let ray_hits = typed_call!(
                                         leaf::FAMILY,

@@ -691,6 +691,7 @@ fn actor_p5_dismember_ray_and_node() {
     .goes_by_address(&[0x00c8_06b0])
     .goes_by_address(&[0x0052_5340])
     .goes_by_address(&[0x00c7_f690])
+    .goes_by_address(&[0x0063_2ca0, 0x0063_2c30, 0x0063_2c60])
     .run()
     .assert_same();
     Diff::new(entry!(

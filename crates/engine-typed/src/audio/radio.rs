@@ -88,8 +88,6 @@ const ATTENUATION_SOUND_ID: u32 = 0x0107_ce14;
 const RADIO_CRITICAL_SECTION: u32 = 0x011d_d5e8;
 const UPDATE_STATION_NAME: u32 = 0x0107_ceb0;
 const RUN_RESULT: u32 = 0x0061_f170;
-/// A state's value word and the call that takes it.
-const STATE_SET_VALUE: u32 = 0x0063_2d20;
 /// The sound handle's validity, pause, duration and setters.
 const SOUND_SET_VOLUME: u32 = 0x00ad_89e0;
 const SOUND_SET_POSITION: u32 = 0x00ad_8b60;
@@ -2391,7 +2389,11 @@ fn update_station_in<R: Real>(e: &mut Engine, station: u32, ebp: u32) {
         crate::dispatch::lifecycle::get_field_11(e, crate::word_as(state)); registers state)
     .u32()
         & 0xff;
-    e.call(STATE_SET_VALUE, &args![state, byte]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0063_2d20,
+        crate::env::cast::set_pick_mode(e, crate::word_as(state), crate::word_as(byte))
+    );
     let power = low_byte(typed_call!(
         FAMILY,
         0x0083_3c20,

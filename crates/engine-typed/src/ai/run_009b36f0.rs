@@ -158,8 +158,6 @@ const RAY_HIT_TEST: u32 = 0x009c_0d80;
 const FLOAT_MAX: u32 = 0x0101_6970;
 /// The `Setting` at `0x011f20ec` whose byte (`00408d60`) turns the debug lines on.
 const DEBUG_SETTING: u32 = 0x011f_20ec;
-/// `00632ce0` (unnamed): `thiscall`; whether the ray hit.
-const RAY_HIT: u32 = 0x0063_2ce0;
 /// The `Setting` at `0x011f210c` (the line's time) and `TES::AddTempDebugObject`
 /// (`00458e20`, Xbox PDB, `RET 8`) on the object at `0x011dea10`.
 const DEBUG_TIME_SETTING: u32 = 0x011f_210c;
@@ -476,7 +474,7 @@ pub fn ray_test(e: &mut Engine, this: Ptr) -> bool {
             if e.mem.u8(enabled) != 0 {
                 let one = 1.0f32.to_bits();
                 let zero = 0.0f32.to_bits();
-                let color = if e.call(RAY_HIT, &args![ray]).u8() != 0 {
+                let color = if engine_core::typed_call!(crate::env::FAMILY,0x0063_2ce0,crate::env::cast::pick_result(e,crate::word_as(ray))) != 0 {
                     typed_call!(
                         crate::extra_data::FAMILY,
                         0x0041_4430,

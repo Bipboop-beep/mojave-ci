@@ -663,7 +663,7 @@ fn sight_stand_ins(e: &mut Engine) {
     const PICK_SLOT: u32 = 0xc8;
     e.register(VT_FN + PICK_SLOT, world_pick);
     e.register(0x00c6_6fd0, |_, _| ret(0));
-    e.register(0x0063_2ce0, per_ray::<BLOCKED>);
+    e.register_double(0x0063_2ce0, per_ray::<BLOCKED>);
     // What the callers read back: the setting's value, the reference's and an object's position,
     // the base form, the process word +0x28 and +0x68, the vector's constructor, the word store,
     // the vector copy, a lane, the difference's point and the magnitude.
@@ -800,6 +800,7 @@ fn actor_p2_sight_line_of_sight_and_point() {
     ))
     .family(&engine_typed::cell_refs::CELL_REFS)
     .goes_by_address(SIGHT_BY_ADDRESS)
+    .goes_by_address(&[0x0063_2ce0])
     .goes_by_address(&[0x005e_0b60])
     .goes_by_address(&[0x0050_0a20])
     .goes_by_address(&[0x0062_86d0])
@@ -830,6 +831,7 @@ fn actor_p2_sight_line_of_sight_and_point() {
     ))
     .family(&engine_typed::cell_refs::CELL_REFS)
     .goes_by_address(SIGHT_BY_ADDRESS)
+    .goes_by_address(&[0x0063_2ce0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_cases(POINTS.len())
     .setup(|e, case| {

@@ -17242,7 +17242,7 @@ fn havok_water_phantom_cast_ray_with_collector() {
             Ret::default()
         });
         e.register(WATER_COLLECTOR_SLOT, |_, _| Ret::default());
-        e.register(WATER_RESULT_FLAG, |_, a| ret(a[1]));
+        e.register_double(WATER_RESULT_FLAG, |_, a| ret(a[1]));
         let shape_table = e.mem.alloc(0x40);
         e.mem.set_u32(shape_table + 0x20, WATER_CAST_SLOT);
         let shape = e.mem.alloc(0x10);
@@ -17274,6 +17274,7 @@ fn havok_water_phantom_cast_ray_with_collector() {
         vec![0x7777_0000, c.word(0) * 2, other, collector]
     })
     .goes_by_address(&[0x00a7_d330])
+    .goes_by_address(&[WATER_RESULT_FLAG])
     .run()
     .assert_same();
 }

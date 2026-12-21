@@ -3359,6 +3359,7 @@ fn sun_initialize_builds_the_quads_the_light_and_the_pick() {
         .goes_by_address(&[0x0050_dd20])
         .goes_by_address(&[0x0051_d000])
         .setup(|e, _| {
+            e.register_double(0x0063_2d20, |_, _| Ret::default());
             quiet_all(
                 e,
                 &[
@@ -3371,7 +3372,6 @@ fn sun_initialize_builds_the_quads_the_light_and_the_pick() {
                     0x004b_c2e0,
                     0x0053_7e90,
                     0x0040_3550,
-                    0x0063_2d20,
                     0x0045_8b30,
                     0x00ba_f3c0,
                     0x00bb_0180,
@@ -3447,6 +3447,7 @@ fn sun_initialize_builds_the_quads_the_light_and_the_pick() {
         .goes_by_address(&[0x00aa_1070])
         .goes_by_address(&[0x0051_cf00, 0x00a7_5c20])
         .goes_by_address(&[0x00a7_4410, 0x00a7_4480, 0x00a8_16a0, 0x00e9_8f20])
+        .goes_by_address(&[0x0063_2d20])
         .run()
         .assert_same();
 }

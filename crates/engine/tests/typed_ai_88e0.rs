@@ -439,16 +439,16 @@ fn prepare_limb_cast(e: &mut Engine) {
     e.register(IS_BIPED, |_, _| ret(1));
     e.register(IS_KIND_OF, |_, _| ret(0));
     e.register(HIT_RESULT, |e, _| ret(e.mem.u32(RAY_HIT)));
+    e.register_double(0x0063_2ca0, |_, _| Ret::default());
+    e.register_double(0x0063_2c30, |_, _| Ret::default());
+    e.register_double(0x0063_2c60, |_, _| Ret::default());
     stub(
         e,
         &[
             RECORD_HIT,
             0x0056_ded0,
-            0x0063_2ca0,
             0x004a_3d20,
             0x00c7_f690,
-            0x0063_2c30,
-            0x0063_2c60,
             0x00c8_55f0,
         ],
     );
@@ -785,6 +785,7 @@ fn cut_limb_paths() {
         .goes_by_address(&[0x0043_9f50])
         .goes_by_address(&[0x0052_4ac0])
         .goes_by_address(&[0x00a5_b950, 0x00a5_d2c0])
+        .goes_by_address(&[0x0063_2ca0, 0x0063_2c30, 0x0063_2c60])
         .run()
         .assert_same();
 }
@@ -830,6 +831,7 @@ fn cut_limb_cuts() {
         .goes_by_address(&[0x0043_9f50, 0x00cb_dcb0])
         .goes_by_address(&[0x00cb_e240])
         .goes_by_address(&[0x00a5_b950, 0x00a5_d2c0])
+        .goes_by_address(&[0x0063_2ca0, 0x0063_2c30, 0x0063_2c60])
         .run()
         .assert_same();
 }

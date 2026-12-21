@@ -2899,7 +2899,7 @@ fn p2_more(e: &mut Engine) {
         log_words(e, 0xc0, a);
         ret(if a[0] == 0 { 0 } else { e.mem.u32(a[0] + 0x70) })
     });
-    e.register(0x0063_2d20, logged::<0xc1>);
+    e.register_double(0x0063_2d20, logged::<0xc1>);
     e.register(0x0083_fd60, logged::<0xc2>);
     e.register(0x0041_8460, |e, a| {
         log_words(e, 0xc5, a);
@@ -3032,6 +3032,7 @@ fn process_lists_p2_alarms_and_packages() {
         append(e, nodes, e.mem.u32(e.mem.u32(lists + 8) + 4));
         vec![lists, reference, nodes]
     })
+    .goes_by_address(&[0x0063_2d20])
     .run()
     .assert_same();
     Diff::new(entry!(

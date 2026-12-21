@@ -54,3 +54,125 @@ fn set_cast_layers() {
         .run()
         .assert_same();
 }
+
+#[test]
+fn cast_ray() {
+    Diff::new(entry!(0x0063_2c30,cast::cast_ray(Ptr,Ptr,Ptr,Ptr)->Ptr))
+        .inputs(&[Input::Flag])
+        .setup(|e, c| {
+            let caster = e.mem.alloc(4);
+            let table = e.mem.alloc(36);
+            let flag = e.mem.alloc(4);
+            let input = e.mem.alloc(0x28);
+            let output = e.mem.alloc(0x4c);
+            let hit = c.word(0);
+            e.mem.set_u32(caster, table);
+            e.mem.set_u32(table + 32, 0x0f01_4010);
+            e.register_double(0x0f01_4010, move |e, a| {
+                assert_eq!(a, [caster, flag, input, output]);
+                e.mem.set_u8(flag, hit as u8);
+                e.mem
+                    .set_f32(output + 16, if hit == 0 { 1.0 } else { 0.25 });
+                Ret {
+                    eax: output,
+                    ..Ret::default()
+                }
+            });
+            vec![caster, flag, input, output]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn ray_hit() {
+    Diff::new(entry!(0x0063_2c60,cast::ray_hit(Ptr,Ptr)->Ptr))
+        .family(&engine_typed::havok::HAVOK)
+        .inputs(&[
+            Input::Of(&[
+                0x3f7f_ffff,
+                0x3f80_0000,
+                0x3f80_0001,
+                0x8000_0000,
+                0x7f80_0001,
+                0xffc0_0001,
+            ]),
+            Input::Flag,
+        ])
+        .setup(|e, c| {
+            e.map(0x0101_2000, 4096);
+            e.mem.set_f64(0x0101_2070, 1.0);
+            let output = e.mem.alloc(0x4c);
+            e.mem.set_u32(output + 16, c.word(0));
+            let flag = if c.word(1) == 0 {
+                output + 16
+            } else {
+                e.mem.alloc(4)
+            };
+            vec![output, flag]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn initialize_ray() {
+    Diff::new(entry!(0x0063_2ca0,cast::initialize_ray(Ptr)->Ptr))
+        .family(&engine_core::typed::leaf::LEAVES)
+        .setup(|e, _| {
+            let ray = e.mem.alloc(0x28);
+            for offset in (0..0x28).step_by(4) {
+                e.mem.set_u32(ray + offset, 0x7f80_0001 + offset);
+            }
+            vec![ray]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn copy_contact() {
+    Diff::new(entry!(0x0063_2d40,cast::copy_contact(Ptr,Ptr)->Ptr))
+        .family(&env::ENV)
+        .family(&engine_typed::dispatch::DISPATCH)
+        .inputs(&[Input::Of(&[0, 4, 16, 32, 0x70]), Input::Flag])
+        .setup(|e, c| {
+            let base = e.mem.alloc(0xe0);
+            for offset in (0..0xe0).step_by(4) {
+                e.mem.set_u32(base + offset, 0x7f80_0001 + offset);
+            }
+            let other = base + c.word(0);
+            if c.word(1) == 0 {
+                vec![base, other]
+            } else {
+                vec![other, base]
+            }
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn pick_result() {
+    Diff::new(entry!(0x0063_2ce0,cast::pick_result(Ptr)->u8))
+        .inputs(&[Input::Of(&[0, 1, 2, 0xff])])
+        .setup(|e, c| {
+            let pick = e.mem.alloc(0xb0);
+            e.mem.set_u32(pick + 0xac, 0xdead_be00 | c.word(0));
+            vec![pick]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn set_pick_mode() {
+    Diff::new(entry!(0x0063_2d20, cast::set_pick_mode(Ptr, u8)))
+        .inputs(&[Input::Of(&[0, 1, 2, 0xff, 0xffff_ff80])])
+        .setup(|e, c| {
+            let pick = e.mem.alloc(0x14);
+            e.mem.set_u32(pick + 0x10, 0xdead_beef);
+            vec![pick, c.word(0)]
+        })
+        .run()
+        .assert_same();
+}
