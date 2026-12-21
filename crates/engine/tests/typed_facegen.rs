@@ -29,6 +29,9 @@ use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_typed::facegen::{self, keyframe, morph};
 
+#[path = "typed_facegen/unplaced_a_008.rs"]
+mod unplaced_a_008;
+
 /// The case's words the stand-ins read: the locked array and its stride, the extra data.
 const TEST: u32 = 0x0300_0000;
 const LOCKED_ARRAY: u32 = TEST;

@@ -47,10 +47,8 @@ const INVALID_PARAMETER: u32 = 0x00ec_7c56;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_MANAGER_FREE: u32 = 0x00aa_4060;
-/// The allocations of the bytes, triples, pairs and quads (`cdecl`: the count and a hint).
+/// The allocations of the bytes and quads (`cdecl`: the count and a hint).
 const ALLOCATE_BYTES: u32 = 0x0065_fa30;
-const ALLOCATE_TRIPLES: u32 = 0x0065_e310;
-const ALLOCATE_PAIRS: u32 = 0x0065_e3a0;
 const ALLOCATE_QUADS: u32 = 0x0064_e430;
 /// The triples' and the words' vector bases (`thiscall`: the allocator's word, which the exe
 /// pushes as `this`) and the triples' buy (`thiscall`: the count; answers `AL`).
@@ -1269,7 +1267,13 @@ pub fn insert_triples(e: &mut Engine, this: Ptr, _proxy: u32, at: u32, count: u3
         too_long: |e| {
             e.call(LENGTH_ERROR, &[]);
         },
-        allocate: |e, count| e.call(ALLOCATE_TRIPLES, &args![count, 0u32]).u32(),
+        allocate: |e, count| {
+            typed_call!(
+                FAMILY,
+                0x0065_e310,
+                super::unplaced_a_008::allocate_c(e, count, 0u32)
+            )
+        },
         copy: |e, first, last, destination, allocator| {
             typed_call!(
                 FAMILY,
@@ -1381,7 +1385,13 @@ pub fn insert_pairs(e: &mut Engine, this: Ptr, _proxy: u32, at: u32, count: u32,
         too_long: |e| {
             e.call(LENGTH_ERROR, &[]);
         },
-        allocate: |e, count| e.call(ALLOCATE_PAIRS, &args![count, 0u32]).u32(),
+        allocate: |e, count| {
+            typed_call!(
+                FAMILY,
+                0x0065_e3a0,
+                super::unplaced_a_008::allocate_8(e, count, 0u32)
+            )
+        },
         copy: |e, first, last, destination, allocator| {
             typed_call!(
                 FAMILY,

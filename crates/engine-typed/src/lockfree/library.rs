@@ -8,10 +8,6 @@ use super::FAMILY;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, typed_call, Engine, Ptr};
 
-/// `_Char_traits_cat` / `_Iter_cat` (`cdecl`): the secure-traits tag, a byte of its own frame that
-/// nothing sets.
-const TRAITS_CATEGORY: u32 = 0x0065_e750;
-
 // Typed from 0044ccd0
 /// `_Traits_helper::copy_s<char_traits<char>>(dest, destsize, src, count)` (`cdecl`): the traits tag
 /// (`0065e750`, nothing pushed) handed with the four words to the tagged copy (`0044e420`).
@@ -24,7 +20,13 @@ pub fn traits_copy_s(
 ) -> u32 {
     // Nothing is pushed: 0065e750 reads this frame's leftover words, given as zeros, as the
     // translation gives them.
-    let tag = e.call(TRAITS_CATEGORY, &[0, 0, 0]).u8();
+    let tag = typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_e750,
+        crate::facegen::unplaced_a_008::iterator_tag_entry(e, &args![0u32, 0u32, 0u32]);
+        words 0u32, 0u32, 0u32
+    )
+    .u8();
     typed_call!(
         FAMILY,
         0x0044_e420,
@@ -51,7 +53,13 @@ pub fn traits_move_s(
     source: u32,
     count: u32,
 ) -> u32 {
-    let tag = e.call(TRAITS_CATEGORY, &args![ecx, ecx, 0u32]).u8();
+    let tag = typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_e750,
+        crate::facegen::unplaced_a_008::iterator_tag_entry(e, &args![ecx, ecx, 0u32]);
+        words ecx, ecx, 0u32
+    )
+    .u8();
     typed_call!(
         FAMILY,
         0x0044_e460,
@@ -93,9 +101,16 @@ pub fn copy_range(e: &mut Engine, first: u32, last: u32, destination: u32) -> u3
         e.mem.set_u32(last_slot, last);
         e.mem.set_u32(destination_slot, destination);
         e.mem.set_u8(locals + ZERO_TAG, 0);
-        let category = e
-            .call(TRAITS_CATEGORY, &args![first_slot, destination_slot])
-            .u8();
+        let category = typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_e750,
+            crate::facegen::unplaced_a_008::iterator_tag_entry(
+                e,
+                &args![first_slot, destination_slot]
+            );
+            words first_slot, destination_slot
+        )
+        .u8();
         e.mem.set_u8(locals + CATEGORY_BYTE, category);
         let zero = u32::from(e.mem.u8(locals + ZERO_TAG));
         let category = u32::from(e.mem.u8(locals + CATEGORY_BYTE));

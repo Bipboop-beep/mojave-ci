@@ -121,11 +121,6 @@ const NI_POINTER_NOT_EQUAL: u32 = 0x0063_1820;
 /// the engine map names it `NiTNewInterface<NiPointer<NiAVObject>>::Allocate`).
 const NI_POINTER_ARRAY_ALLOCATE: u32 = 0x005e_0ba0;
 
-/// The iterator helpers of the copy and fill templates: `0065e750` (`cdecl`,
-/// two iterator addresses; a byte tag), `0065fe40` (`cdecl`, one iterator
-/// address; the iterator's pointer) and `0065fd70` (`cdecl`, two words: a
-/// byte's address and an iterator's; answers the byte's address).
-const ITERATOR_CATEGORY: u32 = 0x0065_e750;
 /// CRT `memmove_s` (`00ec7ce3`, `cdecl`: destination, its size, source,
 /// count).
 const MEMMOVE_S: u32 = 0x00ec_7ce3;
@@ -374,7 +369,13 @@ pub fn fn_0060c320(e: &mut Engine, first: u32, last: u32, destination: u32, four
         e.mem.set_u32(slots, first);
         e.mem.set_u32(slots + 4, last);
         e.mem.set_u32(slots + 8, destination);
-        let category = e.call(ITERATOR_CATEGORY, &args![slots, slots + 8]).u8();
+        let category = typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_e750,
+            crate::facegen::unplaced_a_008::iterator_tag_entry(e, &args![slots, slots + 8]);
+            words slots, slots + 8
+        )
+        .u8();
         let last_base = typed_call!(
             crate::facegen::FAMILY,
             0x0065_fe40,

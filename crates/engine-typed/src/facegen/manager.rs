@@ -124,7 +124,6 @@ const SECOND_TEXTURE_NAME: u32 = 0x0106_56ac;
 /// two vectors of the first part (`0065f060`, `0065cfb0`), the statistics vector's constructor
 /// and destructor (`00657960`, `006579d0`).
 const BYTE_VECTOR_CONSTRUCT: u32 = 0x0065_7b50;
-const BYTE_VECTOR_DESTRUCT: u32 = 0x0065_f060;
 const STATISTICS_CONSTRUCT: u32 = 0x0065_7960;
 const STATISTICS_DESTRUCT: u32 = 0x0065_79d0;
 
@@ -132,9 +131,7 @@ const STATISTICS_DESTRUCT: u32 = 0x0065_79d0;
 /// error; the deallocation (allocator: block, count).
 const LENGTH_ERROR: u32 = 0x0065_f640;
 const VECTOR_DEALLOCATE: u32 = 0x0064_df10;
-/// The iterator category tag (`ECX` first, then the stack words) and `std::bad_alloc`'s
-/// constructor, `_CxxThrowException` and its type information.
-const ITERATOR_TAG: u32 = 0x0065_e750;
+/// `std::bad_alloc`'s constructor, `_CxxThrowException` and its type information.
 const BAD_ALLOC_TYPE: u32 = 0x0114_0ef8;
 
 /// The string map's item constructor (`006c63e0`) and the C string helpers its `SetValue` uses
@@ -1012,7 +1009,11 @@ pub fn first_part_construct(e: &mut Engine, this: Ptr) -> Ptr {
 /// of parts at +0x88 (`00657af0`), then the four coordinate matrices at +8.
 pub fn first_part_destruct(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.call(BYTE_VECTOR_DESTRUCT, &args![base.wrapping_add(0xa0)]);
+    typed_call!(
+        super::FAMILY,
+        0x0065_f060,
+        super::unplaced_a_008::destruct_byte_vector(e, Ptr::new(base.wrapping_add(0xa0)))
+    );
     let parts = Ptr::new(base.wrapping_add(0x88));
     typed_call!(super::FAMILY, 0x0065_7af0, part_vector_destruct(e, parts));
     e.call(
@@ -1367,7 +1368,13 @@ pub fn part_destroy_range(e: &mut Engine, first: u32, last: u32, allocator: u32)
         let words = words.addr();
         e.mem.set_u32(words, first);
         e.mem.set_u32(words + 4, last);
-        let category = e.call(ITERATOR_TAG, &args![words, words + 4]).u8();
+        let category = typed_call!(
+            super::FAMILY,
+            0x0065_e750,
+            super::unplaced_a_008::iterator_tag_entry(e, &args![words, words + 4]);
+            words words, words + 4
+        )
+        .u8();
         let first = e.mem.u32(words);
         let last = e.mem.u32(words + 4);
         typed_call!(
