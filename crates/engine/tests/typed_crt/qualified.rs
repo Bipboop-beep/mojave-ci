@@ -566,6 +566,10 @@ fn get_lcid_from_language() {
 /// and `strcpy_s` failing, and with the language's or the country's English name failing.
 #[test]
 fn get_qualified_locale() {
+    // Only the Nynorsk locale copies the translated name. A refused copy
+    // calls the non-returning invalid parameter handler.
+    let rejected = std::rc::Rc::new(std::cell::Cell::new(false));
+    let observed = rejected.clone();
     Diff::new(entry!(
         0x00ee_0ff8,
         qualified::get_qualified_locale(u32, u32, u32) -> u32
@@ -581,9 +585,20 @@ fn get_qualified_locale() {
         Input::Of(&[0x0409, 0x0814]),
         Input::Of(&[0, 0x1001, 0x1002]),
     ])
-    .setup(|e, case| {
+    .expect_stops(move |case| case.word(4) == 3 && observed.get())
+    .setup(move |e, case| {
         locale_world(e);
         number_and_copy(e);
+        rejected.set(false);
+        let seen = rejected.clone();
+        e.register_double(0x00ec_65a6, move |e, a| {
+            for w in a {
+                log(e, 0x65a6, *w);
+            }
+            let answer = e.mem.u32(COPY_ANSWER);
+            seen.set(answer != 0 && a[0] == OUTPUT && a[2] == 0x010f_e8e4);
+            ret(answer)
+        });
         e.mem.set_u32(FAIL_KIND, case.word(6));
         let languages = [
             "",

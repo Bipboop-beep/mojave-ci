@@ -258,7 +258,13 @@ fn fltout2() {
         cvt::fltout2(u32, u32, Ptr, Ptr, u32) -> Ptr
     ))
     .common()
-    .expect_stops(|case| case.word(1) == 4)
+    // The four-byte buffer fits up to three significant digits and the terminator.
+    .expect_stops(|case| {
+        let v = case.f64(0);
+        let decimal = format!("{:.16e}", v.abs());
+        let digits = decimal.split('e').next().unwrap().trim_end_matches('0');
+        case.word(1) == 4 && (!v.is_finite() || digits.replace('.', "").len() >= 4)
+    })
     .inputs(&[Input::F64, Input::Of(&[0x16, 4])])
     .float_sweep(FLOAT_SWEEP)
     .setup(|e, case| {

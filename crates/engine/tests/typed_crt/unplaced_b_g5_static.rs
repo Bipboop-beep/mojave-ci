@@ -112,8 +112,8 @@ fn unplaced_b_g5_static_object_tables() {
         .family_with_doubles(&magic::MAGIC)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(setup_object_table(
-            0x011d_6000,
-            0x2000,
+            0x011d_5000,
+            0x3000,
             ac.clone(),
             cc.clone(),
         ))
@@ -127,8 +127,8 @@ fn unplaced_b_g5_static_object_tables() {
         .family_with_doubles(&magic::MAGIC)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(setup_object_table(
-            0x011d_6000,
-            0x2000,
+            0x011d_5000,
+            0x3000,
             ac.clone(),
             cc.clone(),
         ))
@@ -142,8 +142,8 @@ fn unplaced_b_g5_static_object_tables() {
         .family_with_doubles(&magic::MAGIC)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(setup_object_table(
-            0x011d_6000,
-            0x2000,
+            0x011d_5000,
+            0x3000,
             ac.clone(),
             cc.clone(),
         ))
@@ -157,8 +157,8 @@ fn unplaced_b_g5_static_object_tables() {
         .family_with_doubles(&magic::MAGIC)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(setup_object_table(
-            0x011d_6000,
-            0x2000,
+            0x011d_5000,
+            0x3000,
             ac.clone(),
             cc.clone(),
         ))
@@ -172,8 +172,8 @@ fn unplaced_b_g5_static_object_tables() {
         .family_with_doubles(&magic::MAGIC)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(setup_object_table(
-            0x011d_6000,
-            0x2000,
+            0x011d_5000,
+            0x3000,
             ac.clone(),
             cc.clone(),
         ))
@@ -187,8 +187,8 @@ fn unplaced_b_g5_static_object_tables() {
         .family_with_doubles(&magic::MAGIC)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(setup_object_table(
-            0x011d_6000,
-            0x2000,
+            0x011d_5000,
+            0x3000,
             ac.clone(),
             cc.clone(),
         ))
@@ -240,6 +240,8 @@ fn unplaced_b_g5_static_floats_and_simd() {
         .setup(|e, case| {
             map_sentinel(e, 0x0101_1000, 0x1000);
             map_sentinel(e, 0x010a_2000, 0x1000);
+            map_sentinel(e, 0x010f_2000, 0x1000);
+            e.mem.set_u16(0x010f_2a98, 0x027f);
             map_sentinel(e, 0x011f_6000, 0x1000);
             map_sentinel(e, 0x0126_f000, 0x1000);
             e.set_global::<u32>(0x0126_fd90, 0);

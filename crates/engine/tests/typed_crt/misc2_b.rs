@@ -65,6 +65,8 @@ fn get_sys_err_msg() {
 #[test]
 fn strerror() {
     Diff::new(entry!(0x00ec_db42, misc2::strerror(u32) -> u32))
+        // The null and oversized messages fail only when a buffer is available.
+        .expect_stops(|c| matches!(c.word(0), 1 | 2) && matches!(c.word(1), 1 | 2))
         .common()
         .inputs(&[Input::Of(&[0, 1, 2, 3, 9]), Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
