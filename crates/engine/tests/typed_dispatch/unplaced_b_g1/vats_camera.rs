@@ -820,143 +820,156 @@ fn beam_angle_tables(e: &mut Engine) {
     );
 }
 
+trait BeamDiff {
+    fn beam_projectile(self) -> Self;
+}
+
+impl BeamDiff for Diff {
+    fn beam_projectile(self) -> Self {
+        self.family(&engine_typed::dispatch::DISPATCH)
+            .family(&engine_core::typed::leaf::LEAVES)
+            .family(&engine_typed::draw_f::DRAW_F)
+            // Point length and loaded 3D use plain Rust helpers in their translations.
+            .translation_calls_plainly(&[
+                0x0040_19d0,
+                0x0043_b560,
+                0x0043_b540,
+                0x0043_b5b0,
+                0x0043_b5f0,
+                0x0043_b5d0,
+            ])
+            .family_with_doubles(&engine_typed::ai::AI)
+            .family_with_doubles(&engine_typed::animation::ANIMATION)
+            .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
+            .family_with_doubles(&engine_typed::distant_terrain::DISTANT_TERRAIN)
+            .family_with_doubles(&engine_typed::draw::DRAW)
+            .family_with_doubles(&engine_typed::forms::FORMS)
+            .family(&engine_typed::game_update::GAME_UPDATE)
+            .family_with_doubles(&engine_typed::magic::MAGIC)
+            .family_with_doubles(&engine_typed::nimain::NIMAIN)
+            .family_with_doubles(&engine_typed::particles::PARTICLES)
+            .family(&engine_typed::pathing::PATHING)
+            .family_with_doubles(&engine_typed::scripts::SCRIPTS)
+            .family_with_doubles(&engine_typed::shader::SHADER)
+            .control_words(ROUNDING_BY_THREAD)
+            .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+    }
+}
+
 #[test]
 fn beam_projectile_finish_load_game_diff() {
-    let beam = || {
-        Diff::new(entry!(
-            0x0081_4d40,
-            vats_camera::beam_projectile_finish_load_game(Ptr, u32, u32)
-        ))
-        .family(&engine_typed::dispatch::DISPATCH)
-        .family(&engine_core::typed::leaf::LEAVES)
-        .family(&engine_typed::draw_f::DRAW_F)
-        // Point length and loaded 3D use plain Rust helpers in their translations.
-        .translation_calls_plainly(&[
-            0x0040_19d0,
-            0x0043_b560,
-            0x0043_b540,
-            0x0043_b5b0,
-            0x0043_b5f0,
-            0x0043_b5d0,
-        ])
-        .family_with_doubles(&engine_typed::ai::AI)
-        .family_with_doubles(&engine_typed::animation::ANIMATION)
-        .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
-        .family_with_doubles(&engine_typed::distant_terrain::DISTANT_TERRAIN)
-        .family_with_doubles(&engine_typed::draw::DRAW)
-        .family_with_doubles(&engine_typed::forms::FORMS)
-        .family(&engine_typed::game_update::GAME_UPDATE)
-        .family_with_doubles(&engine_typed::magic::MAGIC)
-        .family_with_doubles(&engine_typed::nimain::NIMAIN)
-        .family_with_doubles(&engine_typed::particles::PARTICLES)
-        .family(&engine_typed::pathing::PATHING)
-        .family_with_doubles(&engine_typed::scripts::SCRIPTS)
-        .family_with_doubles(&engine_typed::shader::SHADER)
-        .control_words(ROUNDING_BY_THREAD)
-        .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
-        .setup(|e, c: &Case| {
-            map_vats_globals(e);
-            beam_angle_tables(e);
-            register_allocator_stubs(e, false);
-            let mode = c.word(0);
-            let vt_this = make_vtable(
-                e,
-                0x320,
-                &[(0x1d0, VT_FN), (0x1f4, VT_FN + 4), (0x308, VT_FN + 8)],
-            );
-            let vt_proc = make_vtable(e, 0x40, &[(0x2c, VT_FN + 12)]);
-            let vt_shooter = make_vtable(e, 0x200, &[(0x100, VT_FN + 16), (0x1d0, VT_FN + 20)]);
-            let this = make_obj(e, 0xd0, vt_this);
-            let proc_obj = make_obj(e, 0x40, vt_proc);
-            let shooter = make_obj(e, 0x40, vt_shooter);
-            let point = alloc_sentinel(e, 12);
-            e.mem.set_f32(point, 1.375_071);
-            e.mem.set_f32(point + 4, -2.625);
-            e.mem.set_f32(point + 8, 3.125);
-            e.mem
-                .set_u32(0x011d_ea3c, if mode == 0 { shooter } else { 0x9999 });
-            let pending = alloc_sentinel(e, 0x30);
-            e.mem.set_f32(pending, 4.125);
-            e.mem.set_f32(pending + 4, -1.250_031);
-            e.mem.set_f32(pending + 8, 0.875);
-            e.mem.set_f32(pending + 0x1c, 12.5);
-            let target_list = alloc_sentinel(e, 16);
-            e.mem.set_u16(target_list, 2);
-            e.mem.set_u32(target_list + 4, 0x101);
-            e.mem.set_u32(target_list + 8, 0x102);
-            e.mem.set_u32(pending + 0x20, target_list);
-            e.mem.set_f32(this + 0x88, 1.625);
-            e.mem.set_u32(this + 0xa8, 0x8000);
-            e.mem.set_u32(this + 0xac, if mode == 3 { 2 } else { 1 });
-            e.mem
-                .set_u32(this + 0xb0, if mode == 0 { 0 } else { pending });
-            e.mem
-                .set_u32(this + 0xb4, if mode == 4 { 0 } else { 0x8100 });
-            e.mem
-                .set_u32(this + 0xbc, if mode == 1 { 0x8200 } else { 0 });
-            e.register_double(VT_FN, |_, _| 0x5100u32.into_ret());
-            e.register_double(VT_FN + 4, move |_, _| point.into_ret());
-            e.register_double(VT_FN + 8, |_, _| Ret::default());
-            e.register_double(VT_FN + 12, move |_, _| {
-                if mode == 2 { 0u32 } else { shooter }.into_ret()
-            });
-            e.register_double(VT_FN + 16, move |_, _| u32::from(mode == 1).into_ret());
-            e.register_double(VT_FN + 20, |_, _| 0x5200u32.into_ret());
-            e.register_double(0x0093_2520, |_, _| Ret::default());
-            e.register_double(0x0093_06d0, move |_, _| {
-                if mode == 0 { 0u32 } else { 0x5300 }.into_ret()
-            });
-            e.register_double(0x0091_85e0, move |_, _| proc_obj.into_ret());
-            e.register_double(0x0093_1ed0, |_, a| a[1].into_ret());
-            e.register_double(0x004a_3a20, |_, _| 9u32.into_ret());
-            e.register_double(0x004b_5260, move |_, _| {
-                if mode == 3 { 0x5400u32 } else { 0 }.into_ret()
-            });
-            let collision_object = alloc_sentinel(e, 0x10);
-            e.mem.set_u32(collision_object + 8, 0);
-            e.register_double(0x006f_a820, move |_, _| collision_object.into_ret());
-            e.register_double(0x005d_be10, |_, _| 5u32.into_ret());
-            e.register_double(0x0070_c440, |e, a| {
-                e.mem.set_u32(a[1], 0x22);
-                Ret::default()
-            });
-            e.register_double(0x004a_39f0, |e, a| {
-                e.mem.set_u32(a[0], e.mem.u32(a[0]) | a[1]);
-                Ret::default()
-            });
-            e.register_double(0x0059_ce80, |e, a| {
-                e.mem.set_u32(a[0], e.mem.u32(a[0]) ^ a[1]);
-                Ret::default()
-            });
-            e.register_double(0x0081_0ff0, |_, _| Ret::default());
+    let setup = |e: &mut Engine, c: &Case| {
+        map_vats_globals(e);
+        beam_angle_tables(e);
+        register_allocator_stubs(e, false);
+        let mode = c.word(0);
+        let vt_this = make_vtable(
+            e,
+            0x320,
+            &[(0x1d0, VT_FN), (0x1f4, VT_FN + 4), (0x308, VT_FN + 8)],
+        );
+        let vt_proc = make_vtable(e, 0x40, &[(0x2c, VT_FN + 12)]);
+        let vt_shooter = make_vtable(e, 0x200, &[(0x100, VT_FN + 16), (0x1d0, VT_FN + 20)]);
+        let this = make_obj(e, 0xd0, vt_this);
+        let proc_obj = make_obj(e, 0x40, vt_proc);
+        let shooter = make_obj(e, 0x40, vt_shooter);
+        let point = alloc_sentinel(e, 12);
+        e.mem.set_f32(point, 1.375_071);
+        e.mem.set_f32(point + 4, -2.625);
+        e.mem.set_f32(point + 8, 3.125);
+        e.mem
+            .set_u32(0x011d_ea3c, if mode == 0 { shooter } else { 0x9999 });
+        let pending = alloc_sentinel(e, 0x30);
+        e.mem.set_f32(pending, 4.125);
+        e.mem.set_f32(pending + 4, -1.250_031);
+        e.mem.set_f32(pending + 8, 0.875);
+        e.mem.set_f32(pending + 0x1c, 12.5);
+        let target_list = alloc_sentinel(e, 16);
+        e.mem.set_u16(target_list, 2);
+        e.mem.set_u32(target_list + 4, 0x101);
+        e.mem.set_u32(target_list + 8, 0x102);
+        e.mem.set_u32(pending + 0x20, target_list);
+        e.mem.set_f32(this + 0x88, 1.625);
+        e.mem.set_u32(this + 0xa8, 0x8000);
+        e.mem.set_u32(this + 0xac, if mode == 3 { 2 } else { 1 });
+        e.mem
+            .set_u32(this + 0xb0, if mode == 0 { 0 } else { pending });
+        e.mem
+            .set_u32(this + 0xb4, if mode == 4 { 0 } else { 0x8100 });
+        e.mem
+            .set_u32(this + 0xbc, if mode == 1 { 0x8200 } else { 0 });
+        e.register_double(VT_FN, |_, _| 0x5100u32.into_ret());
+        e.register_double(VT_FN + 4, move |_, _| point.into_ret());
+        e.register_double(VT_FN + 8, |_, _| Ret::default());
+        e.register_double(VT_FN + 12, move |_, _| {
+            if mode == 2 { 0u32 } else { shooter }.into_ret()
+        });
+        e.register_double(VT_FN + 16, move |_, _| u32::from(mode == 1).into_ret());
+        e.register_double(VT_FN + 20, |_, _| 0x5200u32.into_ret());
+        e.register_double(0x0093_2520, |_, _| Ret::default());
+        e.register_double(0x0093_06d0, move |_, _| {
+            if mode == 0 { 0u32 } else { 0x5300 }.into_ret()
+        });
+        e.register_double(0x0091_85e0, move |_, _| proc_obj.into_ret());
+        e.register_double(0x0093_1ed0, |_, a| a[1].into_ret());
+        e.register_double(0x004a_3a20, |_, _| 9u32.into_ret());
+        e.register_double(0x004b_5260, move |_, _| {
+            if mode == 3 { 0x5400u32 } else { 0 }.into_ret()
+        });
+        let collision_object = alloc_sentinel(e, 0x10);
+        e.mem.set_u32(collision_object + 8, 0);
+        e.register_double(0x006f_a820, move |_, _| collision_object.into_ret());
+        e.register_double(0x005d_be10, |_, _| 5u32.into_ret());
+        e.register_double(0x0070_c440, |e, a| {
+            e.mem.set_u32(a[1], 0x22);
+            Ret::default()
+        });
+        e.register_double(0x004a_39f0, |e, a| {
+            e.mem.set_u32(a[0], e.mem.u32(a[0]) | a[1]);
+            Ret::default()
+        });
+        e.register_double(0x0059_ce80, |e, a| {
+            e.mem.set_u32(a[0], e.mem.u32(a[0]) ^ a[1]);
+            Ret::default()
+        });
+        e.register_double(0x0081_0ff0, |_, _| Ret::default());
 
-            e.register_double(0x0080_fae0, |_, _| Ret::default());
-            e.register_double(0x0044_0460, |_, _| Ret::default());
-            e.register_double(0x004f_0160, |_, _| Ret::default());
-            e.register_double(0x0045_bb80, move |_, _| point.into_ret());
-            e.register_double(0x00bc_28b0, |_, _| Ret::default());
-            e.register_double(0x00a5_9780, |_, _| Ret::default());
-            e.register_double(0x0043_fa80, |_, _| Ret::default());
-            e.register_double(0x00ee_8990, |_, _| 0u32.into_ret());
-            e.register_double(0x0081_33d0, |_, _| Ret::default());
-            e.register_double(0x0081_0f90, |_, _| Ret::default());
-            e.register_double(0x0082_5550, |_, a| {
-                if a[0] == 0x101 { 0x6600u32 } else { 0 }.into_ret()
-            });
-            vec![this, 1, 2]
-        })
+        e.register_double(0x0080_fae0, |_, _| Ret::default());
+        e.register_double(0x0044_0460, |_, _| Ret::default());
+        e.register_double(0x004f_0160, |_, _| Ret::default());
+        e.register_double(0x0045_bb80, move |_, _| point.into_ret());
+        e.register_double(0x00bc_28b0, |_, _| Ret::default());
+        e.register_double(0x00a5_9780, |_, _| Ret::default());
+        e.register_double(0x0043_fa80, |_, _| Ret::default());
+        e.register_double(0x00ee_8990, |_, _| 0u32.into_ret());
+        e.register_double(0x0081_33d0, |_, _| Ret::default());
+        e.register_double(0x0081_0f90, |_, _| Ret::default());
+        e.register_double(0x0082_5550, |_, a| {
+            if a[0] == 0x101 { 0x6600u32 } else { 0 }.into_ret()
+        });
+        vec![this, 1, 2]
     };
     // Compare the entire call trace with the translated CRT, including both sqrt helpers.
-    beam()
-        .goes_by_address(&[0x00ec_6054, 0x004b_5550])
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0081_4d40,
+        vats_camera::beam_projectile_finish_load_game(Ptr, u32, u32)
+    ))
+    .beam_projectile()
+    .setup(setup)
+    .goes_by_address(&[0x00ec_6054, 0x004b_5550])
+    .run()
+    .assert_same();
     // Native sqrt inlines its loader and body on finite positive arguments.
-    beam()
-        .family(&engine_typed::crt::CRT)
-        .ignore_calls(&[0x00ed_27c5, 0x00ec_605d])
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0081_4d40,
+        vats_camera::beam_projectile_finish_load_game(Ptr, u32, u32)
+    ))
+    .beam_projectile()
+    .setup(setup)
+    .family(&engine_typed::crt::CRT)
+    .ignore_calls(&[0x00ed_27c5, 0x00ec_605d])
+    .run()
+    .assert_same();
 }
 
 #[test]

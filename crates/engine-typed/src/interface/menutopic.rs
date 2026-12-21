@@ -996,7 +996,7 @@ pub fn menu_topic_manager_fill_topic_list(
                             topic,
                             info,
                             speaker,
-                            flag != 0
+                            crate::word_as(flag)
                         );
                         words block, quest, topic, info, speaker, flag
                     )
