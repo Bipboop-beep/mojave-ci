@@ -1949,6 +1949,7 @@ fn combatstate_invoke_p_cover_location_paths() {
         ],
         false,
     )
+    .goes_by_address(&[0x0099_ccd0])
     .run()
     .assert_same();
 }

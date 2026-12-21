@@ -512,6 +512,8 @@ const ZERO: u32 = 0x0101_2060;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const DECISION_CALLS: &[u32] = &[
     0x00ec_7810,
+    0x0099_7600,
+    0x0099_a420,
     0x0041_6870,
     0x0098_1450,
     0x0097_f390,
@@ -3784,8 +3786,9 @@ fn prepare_constructor_sets_defaults_and_updates_package_data(
             0x0098_0ae0,
         ],
     );
-    stub(e, OPERATOR_NEW, 0x0050_0000);
-    stub(e, 0x0099_7600, 0x0060_0000);
+    state_constructor_world(e);
+    let block = e.mem.alloc(0x22c);
+    stub(e, OPERATOR_NEW, block);
     e.set_global(CONTROLLER_COUNT, 13i32);
     let this: Ptr<CombatController> = e.new_object();
     let attacker = object(e, 0x7100_0000, 0x100);
@@ -3830,8 +3833,9 @@ fn prepare_h16_seams_in_the_constructor_variant_0(e: &mut Engine, stage: u32) ->
             0x0098_0ae0,
         ],
     );
-    stub(e, OPERATOR_NEW, 0x0050_0000);
-    stub(e, 0x0099_7600, 0x0060_0000);
+    state_constructor_world(e);
+    let block = e.mem.alloc(0x22c);
+    stub(e, OPERATOR_NEW, block);
     e.on_site(
         SiteSlot::new(Owner::Jip, 0x0097_d55f),
         record_controller_clear,
@@ -3875,8 +3879,9 @@ fn prepare_h16_seams_in_the_constructor_variant_0(e: &mut Engine, stage: u32) ->
             0x0098_0ae0,
         ],
     );
-    stub(e, OPERATOR_NEW, 0x0050_0000);
-    stub(e, 0x0099_7600, 0x0060_0000);
+    state_constructor_world(e);
+    let block = e.mem.alloc(0x22c);
+    stub(e, OPERATOR_NEW, block);
     e.set_jip_patches(word);
     HOOK_REQUESTS.with(|s| s.borrow_mut().clear());
 
@@ -3916,8 +3921,9 @@ fn prepare_h16_seams_in_the_constructor_variant_1(e: &mut Engine, stage: u32) ->
             0x0098_0ae0,
         ],
     );
-    stub(e, OPERATOR_NEW, 0x0050_0000);
-    stub(e, 0x0099_7600, 0x0060_0000);
+    state_constructor_world(e);
+    let block = e.mem.alloc(0x22c);
+    stub(e, OPERATOR_NEW, block);
     e.on_site(
         SiteSlot::new(Owner::Jip, 0x0097_d55f),
         record_controller_clear,
@@ -3961,8 +3967,9 @@ fn prepare_h16_seams_in_the_constructor_variant_1(e: &mut Engine, stage: u32) ->
             0x0098_0ae0,
         ],
     );
-    stub(e, OPERATOR_NEW, 0x0050_0000);
-    stub(e, 0x0099_7600, 0x0060_0000);
+    state_constructor_world(e);
+    let block = e.mem.alloc(0x22c);
+    stub(e, OPERATOR_NEW, block);
     e.set_jip_patches(word);
     HOOK_REQUESTS.with(|s| s.borrow_mut().clear());
 
@@ -4002,8 +4009,9 @@ fn prepare_h16_seams_in_the_constructor_variant_2(e: &mut Engine, stage: u32) ->
             0x0098_0ae0,
         ],
     );
-    stub(e, OPERATOR_NEW, 0x0050_0000);
-    stub(e, 0x0099_7600, 0x0060_0000);
+    state_constructor_world(e);
+    let block = e.mem.alloc(0x22c);
+    stub(e, OPERATOR_NEW, block);
     e.on_site(
         SiteSlot::new(Owner::Jip, 0x0097_d55f),
         record_controller_clear,
@@ -4047,8 +4055,9 @@ fn prepare_h16_seams_in_the_constructor_variant_2(e: &mut Engine, stage: u32) ->
             0x0098_0ae0,
         ],
     );
-    stub(e, OPERATOR_NEW, 0x0050_0000);
-    stub(e, 0x0099_7600, 0x0060_0000);
+    state_constructor_world(e);
+    let block = e.mem.alloc(0x22c);
+    stub(e, OPERATOR_NEW, block);
     e.set_jip_patches(word);
     HOOK_REQUESTS.with(|s| s.borrow_mut().clear());
 
@@ -4088,8 +4097,9 @@ fn prepare_h16_seams_in_the_constructor_variant_3(e: &mut Engine, stage: u32) ->
             0x0098_0ae0,
         ],
     );
-    stub(e, OPERATOR_NEW, 0x0050_0000);
-    stub(e, 0x0099_7600, 0x0060_0000);
+    state_constructor_world(e);
+    let block = e.mem.alloc(0x22c);
+    stub(e, OPERATOR_NEW, block);
     e.on_site(
         SiteSlot::new(Owner::Jip, 0x0097_d55f),
         record_controller_clear,
@@ -4133,8 +4143,9 @@ fn prepare_h16_seams_in_the_constructor_variant_3(e: &mut Engine, stage: u32) ->
             0x0098_0ae0,
         ],
     );
-    stub(e, OPERATOR_NEW, 0x0050_0000);
-    stub(e, 0x0099_7600, 0x0060_0000);
+    state_constructor_world(e);
+    let block = e.mem.alloc(0x22c);
+    stub(e, OPERATOR_NEW, block);
     e.set_jip_patches(word);
     HOOK_REQUESTS.with(|s| s.borrow_mut().clear());
 
@@ -5593,4 +5604,356 @@ fn decision_update_combat_controller() {
 
 const fn virtual_slot(offset: u32) -> u32 {
     0x0f00_0000 + offset
+}
+
+#[test]
+fn release_invalid_items() {
+    Diff::new(entry!(
+        0x0099_a530,
+        combat_decisions::release_invalid_items(Ptr<CombatState>)
+    ))
+    .goes_by_address(&[0x0097_cfc0, 0x0098_1340, 0x0043_7b90, 0x0040_1030])
+    .inputs(&[
+        Input::Of(&[0, 1, 8, 16, 24, 31]),
+        Input::Of(&[0x20, 0x800, 0x100]),
+    ])
+    .setup(|e, c| {
+        let state = e.mem.alloc(0x22c);
+        for index in 0..5 {
+            let item = e.mem.alloc(4);
+            let reference = e.mem.alloc(12);
+            let flags = if c.word(0) & (1 << index) != 0 {
+                c.word(1)
+            } else {
+                0
+            };
+            e.mem.set_u32(reference + 8, flags);
+            e.mem.set_u32(item, if index == 1 { 0 } else { reference });
+            e.mem
+                .set_u32(state + 0x190 + 4 * index, if index == 2 { 0 } else { item });
+        }
+        e.register_double(0x00aa_4060, |_, _| Ret::default());
+        vec![state]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn forget_reference() {
+    Diff::new(entry!(
+        0x0099_a420,
+        combat_decisions::forget_reference(Ptr<CombatState>, u32, u8)
+    ))
+    .goes_by_address(&[
+        0x0097_cfc0,
+        0x0098_1340,
+        0x0044_edb0,
+        0x009a_0a40,
+        0x009a_0680,
+        0x0040_1030,
+    ])
+    .inputs(&[
+        Input::Of(&[0, 1, 0x100, 0xff]),
+        Input::Of(&[0, 1, 2, 3]),
+        Input::Flag,
+    ])
+    .setup(|e, c| {
+        let state = e.mem.alloc(0x22c);
+        let reference = e.mem.alloc(4);
+        let target = e.mem.alloc(8);
+        let location = e.mem.alloc(20);
+        let paired = e.mem.alloc(4);
+        e.mem.set_u32(paired, reference);
+        e.mem.set_u32(state + 0x19c, paired);
+        let other = e.mem.alloc(4);
+        e.mem.set_u32(other, target);
+        e.mem.set_u32(state + 0x1a0, other);
+        if c.word(1) & 1 != 0 {
+            e.mem.set_u32(state + 0xc4, target);
+        }
+        if c.word(1) & 2 != 0 {
+            e.mem.set_u32(state + 0x18c, location);
+        }
+        e.mem.set_u32(target + 4, reference);
+        e.mem.set_u32(location + 16, reference);
+        e.mem.set_u32(state + 0x1c0, reference);
+        e.register_double(0x00aa_4060, |_, _| Ret::default());
+        vec![
+            state,
+            if c.word(2) == 0 { reference } else { location },
+            c.word(0),
+        ]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn restart_item_timer() {
+    Diff::new(entry!(
+        0x0099_a840,
+        combat_decisions::restart_item_timer(Ptr<CombatState>, u32)
+    ))
+    .goes_by_address(&[0x0040_3e20, 0x008d_7f40, 0x0043_5dd0])
+    .inputs(&[
+        Input::Of(&[0, 1, 2, 3]),
+        Input::Of(&[0x4234_0000, 0x8000_0000, 0x7f80_1234]),
+    ])
+    .setup(|e, c| {
+        e.map(0x011c_f000, 4096);
+        e.map(0x011f_1000, 4096);
+        e.mem.set_f32(0x011f_1bf0, 8.5);
+        e.mem.set_f32(0x011c_fddc, 30.0);
+        e.mem.set_u32(0x011c_f484, c.word(1));
+        let state = e.mem.alloc(0x22c);
+        for slot in 0..2 {
+            let item = if c.word(0) & (1 << slot) != 0 { 42 } else { 77 };
+            e.mem.set_u32(state + 0x1a4 + slot * 4, item);
+        }
+        vec![state, 42]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn ally_blocks_location() {
+    Diff::new(entry!(
+        0x0099_ca00,
+        combat_decisions::ally_blocks_location(Ptr<CombatState>, u32, u32) -> bool
+    ))
+    .family(&engine_core::typed::leaf::LEAVES)
+    .goes_by_address(&[
+        0x004f_b070,
+        0x005a_4320,
+        0x0096_8630,
+        0x0097_ede0,
+        0x0098_9140,
+        0x0099_cc60,
+    ])
+    .inputs(&[
+        Input::Of(&[0, 1, 2]),
+        Input::Flag,
+        Input::Flag,
+        Input::Of(&[0, 1, 2, 11, 12]),
+    ])
+    .setup(|e, c| {
+        e.map(0x0101_7000, 4096);
+        e.map(0x011f_4000, 4096);
+        e.mem.set_f32(0x0101_7718, 3.0);
+        let state = e.mem.alloc(0x22c);
+        let controller = e.mem.alloc(0x84);
+        let group = e.mem.alloc(20);
+        let records = e.mem.alloc(0xd0);
+        let actors = e.mem.alloc(32);
+        let vt = e.mem.alloc(0x200);
+        e.mem.set_u32(state + 0x1c4, controller);
+        e.mem.set_u32(controller + 0x80, group);
+        e.mem.set_u32(group + 12, records);
+        e.mem.set_u32(group + 16, c.word(0));
+        e.mem.set_u32(vt + 0x1f4, 0x7320_0000);
+        for i in 0..2 {
+            let actor = actors + i * 16;
+            e.mem.set_u32(records + i * 0x68, actor);
+            e.mem.set_u32(actor, vt);
+            e.mem.set_u32(actor + 4, i + 1);
+        }
+        e.register_double(0x7320_0000, |_, a| (a[0] + 4).into_ret());
+        let recent = c.word(2);
+        e.register_double(0x0098_9140, move |e, a| {
+            e.mem.set_u32(a[2], 11 + a[1]);
+            recent.into_ret()
+        });
+        e.register_double(0x0099_cc60, |e, a| (e.mem.u32(a[1]) == a[0]).into_ret());
+        vec![state, c.word(3), if c.word(1) != 0 { actors } else { 0 }]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn ledge_hides_point() {
+    Diff::new(entry!(
+        0x0099_cec0,
+        combat_decisions::ledge_hides_point(Ptr<CombatState>, u32, u32, u32, u32) -> bool
+    ))
+    .family(&engine_core::typed::leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_ebd0,
+        0x009a_7fa0,
+        0x006b_a6e0,
+        0x0043_9ef0,
+        0x0058_9850,
+        0x0099_8a30,
+        0x0045_3700,
+        0x0045_36e0,
+    ])
+    .inputs(&[
+        Input::Of(&[0, 1, 2, 3, 4, 5]),
+        Input::Flag,
+        Input::Of(&[0x4100_0000, 0x4110_0000, 0x7f80_1234]),
+    ])
+    .setup(|e, c| {
+        e.map(0x0101_2000, 4096);
+        e.mem.set_f64(0x0101_2070, 1.0);
+        let state = e.mem.alloc(0x22c);
+        let controller = e.mem.alloc(0xd8);
+        e.mem.set_u32(state + 0x1c4, controller);
+        e.mem.set_u8(controller + 0xd4, c.word(1).to_le_bytes()[0]);
+        e.mem.set_f32(controller + 0xcc, 5.0);
+        e.mem.set_u32(controller + 0xd0, c.word(2));
+        let cover = e.mem.alloc(0x54);
+        let position = e.mem.alloc(12);
+        let point = e.mem.alloc(12);
+        let mode = c.word(0);
+        let x = match mode {
+            0 => 0.0,
+            1 => 8.0,
+            _ => 3.0,
+        };
+        let height = match mode {
+            2 => 0.0,
+            3 => 2.0,
+            _ => 8.0,
+        };
+        for (base, y) in [(cover + 0x28, -1.0), (cover + 0x34, 1.0)] {
+            e.mem.set_f32(base, x);
+            e.mem.set_f32(base + 4, y);
+            e.mem.set_f32(base + 8, height);
+        }
+        e.mem.set_f32(point, if mode == 4 { 0.0 } else { 7.0 });
+        e.register_double(0x009a_7fa0, |_, _| 2.0f32.into_ret());
+        e.register_double(0x0045_79e0, |_, a| f32::from_bits(a[0]).sqrt().into_ret());
+        vec![state, cover, point, position, 0x700]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn cover_safe() {
+    Diff::new(entry!(
+        0x0099_ccd0,
+        combat_decisions::cover_safe(Ptr<CombatState>, u32, u32, u32, u8) -> bool
+    ))
+    .family(&engine_core::typed::leaf::LEAVES)
+    .goes_by_address(&[
+        0x0043_9ef0,
+        0x004a_7290,
+        0x004b_13c0,
+        0x004b_15e0,
+        0x0040_8840,
+        0x009a_9630,
+        0x008a_1710,
+        0x009a_69c0,
+        0x006d_7490,
+        0x006e_4820,
+        0x0099_cec0,
+        0x004f_f7e0,
+        0x0040_ebd0,
+    ])
+    .inputs(&[
+        Input::Of(&[0, 1, 2, 3, 4, 5]),
+        Input::Of(&[0, 1, 0x100]),
+        Input::Of(&[127, 128, 150, 151]),
+    ])
+    .setup(|e, c| {
+        e.map(0x0106_c000, 4096);
+        e.map(0x0103_b000, 4096);
+        e.map(0x0101_6000, 4096);
+        e.mem.set_f64(0x0106_cd60, 16384.0);
+        e.mem.set_f64(0x0103_b100, std::f64::consts::FRAC_PI_4);
+        e.mem.set_f64(0x0101_6ff0, 1.5);
+        let mode = c.word(0);
+        let state = e.mem.alloc(0x22c);
+        let cover = e.mem.alloc(0x54);
+        let actor = e.mem.alloc(4);
+        let vt = e.mem.alloc(0x2c0);
+        let position = e.mem.alloc(12);
+        let point = e.mem.alloc(12);
+        e.mem.set_u32(actor, vt);
+        e.mem.set_u32(vt + 0x1f4, 0x7710_0000);
+        e.mem.set_u32(vt + 0x2bc, 0x7710_0004);
+        e.mem.set_f32(point, f32::from(c.word(2).to_le_bytes()[0]));
+        if mode == 5 {
+            e.mem.set_u8(cover + 0x4c, 2);
+        }
+        e.register_double(0x7710_0000, move |_, _| position.into_ret());
+        e.register_double(0x7710_0004, |_, _| 0.0f32.into_ret());
+        e.register_double(0x004b_13c0, |_, _| 0.5f32.into_ret());
+        e.register_double(0x004b_15e0, move |_, _| {
+            if mode == 1 { -1.0f32 } else { 0.5f32 }.into_ret()
+        });
+        e.register_double(0x0040_8840, |_, a| f32::from_bits(a[0]).abs().into_ret());
+        e.register_double(0x009a_9630, move |_, _| (mode == 2 || mode == 3).into_ret());
+        e.register_double(0x008a_1710, |_, _| 0x3400u32.into_ret());
+        e.register_double(0x009a_69c0, move |_, _| {
+            if mode == 2 { 100f32 } else { f32::NAN }.into_ret()
+        });
+        e.register_double(0x006d_ce10, |_, a| a[0].into_ret());
+        e.register_double(0x006d_7490, move |_, _| (mode == 4).into_ret());
+        vec![state, cover, point, actor, c.word(1)]
+    })
+    .run()
+    .assert_same();
+}
+
+fn state_constructor_world(e: &mut Engine) {
+    for page in [0x0101_6000, 0x0106_c000, 0x0108_d000, 0x011c_f000] {
+        e.map(page, 4096);
+    }
+    e.mem.set_f32(0x0101_6410, 100.0);
+    e.mem.set_f32(0x0106_cb30, f32::MAX);
+    e.mem.set_f32(0x0108_df70, f32::MAX);
+    e.mem.set_f32(0x011c_f808, 5.0);
+    e.mem.set_f32(0x011c_f7f0, 1.5);
+    e.mem.set_f32(0x011c_fdd0, 0.5);
+    e.mem.set_f32(0x011f_1bf0, 12.0);
+    e.register_double(0x0047_6b70, |_, a| {
+        ((f32::from_bits(a[0]) + f32::from_bits(a[1])) * 0.5).into_ret()
+    });
+}
+
+#[test]
+fn construct_combat_state() {
+    Diff::new(entry!(
+        0x0099_7600,
+        combat_decisions::construct_combat_state(Ptr<CombatState>, u32, u32) -> Ptr<CombatState>
+    ))
+    .family(&engine_core::typed::leaf::LEAVES)
+    .goes_by_address(&[
+        0x009a_33e0,
+        0x0043_5de0,
+        0x0090_6f60,
+        0x0043_00a0,
+        0x006d_32e0,
+        0x009a_3430,
+        0x009a_35c0,
+        0x0040_1050,
+        0x006e_bf60,
+        0x0040_3d30,
+        0x0040_3e20,
+        0x0047_6b70,
+        0x008d_7f40,
+    ])
+    .inputs(&[
+        Input::Of(&[0, 0xfeed_beef]),
+        Input::Of(&[0, 0x7f80_1234]),
+        Input::Of(&[0, 0xabab_abab]),
+    ])
+    .setup(|e, c| {
+        for page in [0x0101_2000, 0x011f_1000, 0x011f_4000] {
+            e.map(page, 4096);
+        }
+        e.mem.set_f32(MINUS_ONE, -1.0);
+        state_constructor_world(e);
+        let block = e.mem.alloc(0x22c);
+        for offset in (0..0x22c).step_by(4) {
+            e.mem.set_u32(block + offset, c.word(2));
+        }
+        vec![block, c.word(0), c.word(1)]
+    })
+    .run()
+    .assert_same();
 }

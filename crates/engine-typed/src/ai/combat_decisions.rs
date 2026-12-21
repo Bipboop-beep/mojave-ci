@@ -2005,7 +2005,12 @@ pub fn combat_controller_combat_controller(
     )
     .addr();
     let state = if block != 0 {
-        e.call(0x0099_7600, &args![block, this, stagger]).u32()
+        typed_call!(
+            super::FAMILY,
+            0x0099_7600,
+            construct_combat_state(e, Ptr::new(block), this.addr(), stagger.to_bits())
+        )
+        .addr()
     } else {
         0
     };
@@ -2879,7 +2884,11 @@ pub fn set_combat_target(e: &mut Engine, this: Ptr<CombatController>, target: Pt
 pub fn notify_actor_detected(e: &mut Engine, this: Ptr<CombatController>, actor: Ptr) {
     if !e.get(this, CombatController::pCombatState).is_null() {
         let state = e.get(this, CombatController::pCombatState);
-        e.call(0x0099_a420, &args![state, actor, 0u32]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x0099_a420,
+            forget_reference(e, Ptr::new(state.addr()), actor.addr(), 0)
+        );
     }
     action_vcall(e, this, 0x10, &args![actor]);
     movement_vcall(e, this, 0x10, &args![actor]);
@@ -7193,8 +7202,622 @@ pub fn spectator_package_load_game(e: &mut Engine, this: Ptr, buffer: Ptr) {
     }
 }
 
+fn combat_item(e: &mut Engine, state: Ptr<CombatState>, index: u32) -> u32 {
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0097_cfc0,
+        super::components::combatactions_get_stride_3(e, Ptr::new(state.addr()), index)
+    )
+}
+
+fn release_item(e: &mut Engine, state: Ptr<CombatState>, index: u32) {
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0098_1340,
+        super::components::combatcontroller_update_operator_delete(
+            e,
+            Ptr::new(state.addr()),
+            index
+        )
+    );
+}
+
+fn release_matching_items(
+    e: &mut Engine,
+    state: Ptr<CombatState>,
+    keep_pair: bool,
+    should_release: impl Fn(&mut Engine, u32) -> bool,
+) {
+    let third = e.mem.u32(state.addr() + 0x19c);
+    let fourth = e.mem.u32(state.addr() + 0x1a0);
+    for index in 0..5 {
+        let item = combat_item(e, state, index);
+        if item == 0 {
+            continue;
+        }
+        let reference = e.mem.u32(item);
+        if should_release(e, reference) {
+            release_item(e, state, index);
+        }
+    }
+    if !keep_pair && (third != combat_item(e, state, 3) || fourth != combat_item(e, state, 4)) {
+        release_item(e, state, 3);
+        release_item(e, state, 4);
+    }
+}
+
+// Typed from 0099a530
+/// Discard invalid references. Slots 3 and 4 must be released together if either changed.
+pub fn release_invalid_items(e: &mut Engine, state: Ptr<CombatState>) {
+    release_matching_items(e, state, false, |e, reference| {
+        reference != 0
+            && engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_7b90,
+                crate::cell_refs::fields::extradataobjects_test_u32_at_8(e, Ptr::new(reference))
+            )
+    });
+}
+
+// Typed from 0099a420
+pub fn forget_reference(e: &mut Engine, state: Ptr<CombatState>, reference: u32, keep_pair: u8) {
+    release_matching_items(e, state, keep_pair != 0, |_, held| held == reference);
+    if e.get(state, CombatState::pLocationTarget) != 0 {
+        let target = e.get(state, CombatState::pLocationTarget);
+        if e.mem.u32(target + 4) == reference {
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x009a_0a40,
+                super::lifecycle::combatstate_update_operator_delete_2(e, Ptr::new(state.addr()))
+            );
+        }
+    }
+    if e.get(state, CombatState::pCombatLocation) != 0 {
+        let location = e.get(state, CombatState::pCombatLocation);
+        if engine_core::typed_call!(
+            crate::facegen::FAMILY,
+            0x0044_edb0,
+            crate::facegen::keyframe::word_at_10(e, Ptr::new(location))
+        ) == reference
+        {
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x009a_0680,
+                super::lifecycle::combatstate_update_operator_delete(e, Ptr::new(state.addr()))
+            );
+        }
+    }
+    if e.get(state, CombatState::pLastTarget) == reference {
+        e.set(state, CombatState::pLastTarget, 0);
+    }
+}
+
+// Typed from 0099a840
+/// Restart only the first matching usable item timer.
+pub fn restart_item_timer(e: &mut Engine, state: Ptr<CombatState>, item: u32) {
+    for index in 0..2 {
+        if e.mem.u32(state.addr() + 0x1a4 + 4 * index) != item {
+            continue;
+        }
+        // The restore slot reads its own setting before overwriting it with the buff delay.
+        if index == 0 {
+            let _ = state_setting_bits(e, 0x011c_fdd8);
+        }
+        let delay = f32::from_bits(state_setting_bits(e, 0x011c_f480));
+        let timer = Ptr::new(state.addr() + 0x1ac + 8 * index);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x008d_7f40,
+            super::methods::highprocess_update_clock(e, timer, delay)
+        );
+        break;
+    }
+}
+
+// Typed from 0099ca00
+/// Test the group's recent positions first, falling back to each actor's current position.
+pub fn ally_blocks_location(
+    e: &mut Engine,
+    state: Ptr<CombatState>,
+    location: u32,
+    ignored: u32,
+) -> bool {
+    let controller = state_controller(e, state);
+    let group = typed_call!(
+        crate::forms::FAMILY,
+        0x004f_b070,
+        crate::forms::bgs_explosion::word_at_80(e, Ptr::new(controller))
+    );
+    let count = typed_call!(
+        crate::scripts::FAMILY,
+        0x005a_4320,
+        crate::scripts::conditions_p2::fn_005a4320(e, Ptr::new(group))
+    );
+    e.with_stack(0x30, |e, frame| {
+        let world = frame.addr() + 0x14;
+        let point = frame.addr() + 8;
+        for index in 0..count {
+            let ally = typed_call!(
+                super::FAMILY,
+                0x0096_8630,
+                super::playercharacter_p4::fn_00968630(e, Ptr::new(group), index)
+            );
+            if ally == ignored {
+                continue;
+            }
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0097_ede0,
+                crate::forms::actor_forms::bgsworldlocation_initialize_count(e, Ptr::new(world))
+            );
+            typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, point));
+            let age = f32::from_bits(constant_bits(e, 0x0101_7718));
+            let recent = typed_call!(
+                super::FAMILY,
+                0x0098_9140,
+                super::combat_roster::advance_last_seen_time(
+                    e,
+                    Ptr::new(group),
+                    index,
+                    Ptr::new(world),
+                    age
+                )
+            );
+            let source = if recent {
+                typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, world))
+            } else {
+                e.vcall(ally, 0x1f4, &args![]).u32()
+            };
+            for offset in [0, 4, 8] {
+                let word = e.mem.u32(source + offset);
+                e.mem.set_u32(point + offset, word);
+            }
+            if typed_call!(
+                super::FAMILY,
+                0x0099_cc60,
+                super::combat_procedures::combatstate_test_frame_bytes(e, location, point, 0)
+            ) {
+                return true;
+            }
+        }
+        false
+    })
+}
+
+fn ledge_distance(e: &mut Engine, crossing: u32, scratch: u32, endpoint: u32) -> u32 {
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x0043_9ef0,
+        crate::pathing::point::subtract(
+            e,
+            Ptr::new(crossing),
+            Ptr::new(scratch),
+            Ptr::new(endpoint)
+        )
+    );
+    let distance = typed_call!(
+        crate::pathing::FAMILY,
+        0x0058_9850,
+        crate::pathing::point::length_2d(e, Ptr::new(scratch));
+        registers scratch
+    )
+    .f64();
+    x87_store32(distance)
+}
+
+// Typed from 0099cec0
+/// Project the ledge's drop across the sight line and compare with the current stance.
+pub fn ledge_hides_point(
+    e: &mut Engine,
+    state: Ptr<CombatState>,
+    cover: u32,
+    point: u32,
+    position: u32,
+    actor: u32,
+) -> bool {
+    let a = x87_quiet(e.mem.f32(cover.wrapping_add(0x30)));
+    let b = x87_quiet(e.mem.f32(cover.wrapping_add(0x3c)));
+    let height = typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_ebd0,
+        crate::draw_f::helpers::float_min(e, a, b)
+    );
+    if height <= e.mem.f32(position.wrapping_add(8)) {
+        return false;
+    }
+    e.with_stack(0x54, |e, frame| {
+        let raised = frame.addr() + 0x44;
+        for offset in [0, 4, 8] {
+            let word = e.mem.u32(position + offset);
+            e.mem.set_u32(raised + offset, word);
+        }
+        let offset = typed_call!(
+            super::FAMILY,
+            0x009a_7fa0,
+            super::combat_utilities::projection::get_attacker_firing_z_offset(e, Ptr::new(actor), true);
+            registers actor, 1u32
+        ).f64();
+        let z = x87_store32(x87_add(offset, x87_m32(e.mem.u32(raised + 8))));
+        e.mem.set_u32(raised + 8, z);
+        if height <= f32::from_bits(z) {
+            return false;
+        }
+        let crossing = frame.addr() + 0xc;
+        typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, crossing));
+        let crossed = typed_call!(
+            crate::pathing::FAMILY,
+            0x006b_a6e0,
+            crate::pathing::navmeshmath::line_hit_by_segment(
+                e,
+                Ptr::new(cover.wrapping_add(0x28)),
+                Ptr::new(cover.wrapping_add(0x34)),
+                Ptr::new(raised),
+                Ptr::new(point),
+                Ptr::new(crossing)
+            );
+            registers cover.wrapping_add(0x28), cover.wrapping_add(0x34), raised, point, crossing
+        ).u8();
+        e.mem.set_u8(frame.addr() + 0x2f, crossed);
+        if crossed == 0 {
+            return false;
+        }
+        let drop = x87_store32(x87_sub(x87_load32(e.mem.u32(crossing + 8)), x87_m32(z)));
+        let near = ledge_distance(e, crossing, frame.addr() + 0x30, raised);
+        let far = ledge_distance(e, crossing, frame.addr() + 0x1c, point);
+        let projected = x87_store32(x87_div(
+            x87_mul(x87_load32(drop), x87_m32(far)),
+            x87_m32(near),
+        ));
+        let controller = state_controller(e, state);
+        let crouched = typed_call!(
+            super::FAMILY,
+            0x0099_8a30,
+            super::fields::combatstate_read_u8_at_d4(e, controller)
+        );
+        let controller = state_controller(e, state);
+        let limit = if crouched != 0 {
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_3700,
+                crate::cell_refs::tes::fn_00453700(e, Ptr::new(controller))
+            )
+        } else {
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_36e0,
+                crate::cell_refs::tes::fn_004536e0(e, Ptr::new(controller))
+            )
+        };
+        // An unordered comparison also leaves the point hidden.
+        f32::from_bits(projected).partial_cmp(&limit) != Some(std::cmp::Ordering::Less)
+    })
+}
+
+fn outside_cover_heading(e: &mut Engine, actor: u32, difference: u32, direction: u32) -> bool {
+    let angle = typed_call!(
+        crate::forms::FAMILY,
+        0x004b_13c0,
+        crate::forms::operations::get_z_angle_from_vector(e, Ptr::new(difference))
+    );
+    let heading = x87_store32(e.vcall(actor, 0x2bc, &args![0u32]).f64());
+    let turn = typed_call!(
+        crate::forms::FAMILY,
+        0x004b_15e0,
+        crate::forms::component_queries::globalfunc_get_half_turn(
+            e,
+            f32::from_bits(heading),
+            x87_quiet(angle),
+            Ptr::new(direction)
+        )
+    );
+    let turn = x87_quiet_bits(turn.to_bits());
+    let magnitude = typed_call!(
+        crate::pathing::FAMILY,
+        0x0040_8840,
+        crate::pathing::point::abs(e, crate::word_as(turn));
+        registers turn
+    )
+    .f64();
+    magnitude > e.global::<f64>(0x0103_b100)
+}
+
+// Typed from 0099ccd0
+/// Check distance and heading before testing melee reach or visibility from cover.
+pub fn cover_safe(
+    e: &mut Engine,
+    state: Ptr<CombatState>,
+    cover: u32,
+    point: u32,
+    actor: u32,
+    check_heading: u8,
+) -> bool {
+    e.with_stack(0x68, |e, frame| {
+        let position = frame.addr() + 0x40;
+        let source = e.vcall(actor, 0x1f4, &args![]).u32();
+        for offset in [0, 4, 8] {
+            let word = e.mem.u32(source + offset);
+            e.mem.set_u32(position + offset, word);
+        }
+        let difference = frame.addr() + 0x50;
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x0043_9ef0,
+            crate::pathing::point::subtract(
+                e,
+                Ptr::new(point),
+                Ptr::new(difference),
+                Ptr::new(position)
+            )
+        );
+        let squared = typed_call!(
+            crate::pathing::FAMILY,
+            0x004a_7290,
+            crate::pathing::point::length_squared(e, Ptr::new(difference))
+        );
+        let squared = x87_quiet_bits(squared.to_bits());
+        e.mem.set_u32(frame.addr() + 0x4c, squared);
+        if x87_load32(squared) < e.global::<f64>(0x0106_cd60) {
+            return false;
+        }
+        if check_heading != 0 && outside_cover_heading(e, actor, difference, frame.addr() + 0x38) {
+            return true;
+        }
+        if typed_call!(
+            super::FAMILY,
+            0x009a_9630,
+            super::combat_utilities::sectors::combat_utilities_is_actor_using_melee(
+                e,
+                Ptr::new(actor)
+            )
+        ) {
+            let weapon = typed_call!(
+                super::FAMILY,
+                0x008a_1710,
+                super::actor_update::current_weapon(e, Ptr::new(actor))
+            );
+            let reach = typed_call!(
+                super::FAMILY,
+                0x009a_69c0,
+                super::combat_utilities::facing::get_weapon_reach(e, Ptr::new(actor), Ptr::new(weapon));
+                registers actor, weapon
+            ).f64();
+            let range = x87_store32(x87_mul(reach, e.global::<f64>(0x0101_6ff0)));
+            let range_squared = x87_mul(x87_load32(range), x87_m32(range));
+            return x87_load32(squared).partial_cmp(&range_squared)
+                != Some(std::cmp::Ordering::Less);
+        }
+        let location = frame.addr() + 8;
+        e.call(0x006d_ce10, &args![location, point, actor]);
+        let visible = typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_7490,
+            crate::pathing::pathfind_misc::check_line_of_sight(
+                e,
+                Ptr::new(location),
+                Ptr::new(position),
+                Ptr::new(0),
+                Ptr::new(0)
+            )
+        );
+        let safe = if visible {
+            false
+        } else if typed_call!(
+            crate::pathing::FAMILY,
+            0x006e_4820,
+            crate::pathing::cover_request::cover_height_is_2(e, Ptr::new(cover))
+        ) {
+            let current = e.vcall(actor, 0x1f4, &args![]).u32();
+            typed_call!(
+                super::FAMILY,
+                0x0099_cec0,
+                ledge_hides_point(e, state, cover, point, current, actor);
+                inline
+            )
+        } else {
+            true
+        };
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_f7e0,
+            crate::forms::fields::write_save_game_vtable(e, Ptr::new(location))
+        );
+        safe
+    })
+}
+
+// Typed from 00997600
+pub fn construct_combat_state(
+    e: &mut Engine,
+    this: Ptr<CombatState>,
+    combat_controller: u32,
+    _stagger_bits: u32,
+) -> Ptr<CombatState> {
+    let at = |off: u32| member(this, off);
+    e.set(this, CombatState::bBlocking, false);
+    e.set(this, CombatState::iLocationUnreachable, 0);
+    let ratio = constant_bits(e, 0x0101_6410);
+    e.set(this, CombatState::fThreatRatio, f32::from_bits(ratio));
+    typed_call!(
+        super::FAMILY,
+        0x009a_33e0,
+        super::lifecycle::bs_simple_array_construct(e, Ptr::new(at(0x24)))
+    );
+    e.set(this, CombatState::pCurrentEmbeddedWeapon, 0);
+    e.set(this, CombatState::iHasCombatWeapon, 0);
+    e.set(this, CombatState::fMaxCombatWeaponDPS, 0.0);
+    e.set(this, CombatState::fMaxRangedWeaponDPS, 0.0);
+    e.set(this, CombatState::fMaxModifiedCombatWeaponDPS, 0.0);
+    e.set(this, CombatState::fDisarmedDPS, 0.0);
+    e.set(this, CombatState::fBetterWeaponOutOfRangeDistance, 0.0);
+    e.set(this, CombatState::iTargetDetectionLevel, -1);
+    e.set(this, CombatState::bTargetLineOfSight, 0);
+    e.set(this, CombatState::bTarget360LineOfSight, 0);
+    e.set(this, CombatState::bTargetBlocked, 0);
+    e.set(this, CombatState::cTargetFlushed, -1);
+    e.set(this, CombatState::bTargetSpaceDifferent, 0);
+    e.set(this, CombatState::bHasHandToHandEquip, 0);
+    e.set(this, CombatState::bGrenadeThrowHighArc, 0);
+    e.set(this, CombatState::bInventoryDirty, 0);
+    e.set(this, CombatState::pExplosiveProjectileBlocked, 0);
+    e.set(this, CombatState::eTargetSegmentInView, 3);
+    e.set(this, CombatState::fThreatScore, 0.0);
+    for offset in [0, 4, 8] {
+        let coordinate = e.mem.u32(0x011f_426c + offset);
+        e.mem.set_u32(at(0x84 + offset), coordinate);
+    }
+    e.set(this, CombatState::iCombatPermissions, 0);
+    for off in [0x94, 0x98, 0x9c, 0xa0, 0xa4] {
+        let bits = negative_max_bits(e);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_5de0,
+            crate::cell_refs::methods::extradataobjects_construct(
+                e,
+                Ptr::new(at(off)),
+                f32::from_bits(bits)
+            )
+        );
+    }
+    for off in [0xa8, 0xb0, 0xb8] {
+        typed_call!(
+            super::FAMILY,
+            0x0090_6f60,
+            super::lifecycle::construct_2(e, Ptr::new(at(off)))
+        );
+    }
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0043_00a0,
+        crate::forms::lifecycle::initialize(e, Ptr::new(at(0xc0)))
+    );
+    e.set(this, CombatState::pLocationTarget, 0);
+    e.set(this, CombatState::cStartingConfidence, 0);
+    e.set(this, CombatState::cCurrentConfidence, 0);
+    let minus_one = f32::from_bits(constant_bits(e, MINUS_ONE));
+    e.set(this, CombatState::fCombatStrength, minus_one);
+    e.set(this, CombatState::fDamagePerSecond, minus_one);
+    e.set(this, CombatState::cFleeState, 0);
+    e.set(this, CombatState::iLastFleeDoor, 0);
+    let bits = negative_max_bits(e);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_5de0,
+        crate::cell_refs::methods::extradataobjects_construct(
+            e,
+            Ptr::new(at(0xe0)),
+            f32::from_bits(bits)
+        )
+    );
+    e.set(this, CombatState::pCoverLocation, 0);
+    e.set(this, CombatState::pSecondaryCoverLocation, 0);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006d_32e0,
+        crate::pathing::pathfind_cover_objects::combat_cover_search_info_new(e, Ptr::new(at(0xec)))
+    );
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006d_32e0,
+        crate::pathing::pathfind_cover_objects::combat_cover_search_info_new(
+            e,
+            Ptr::new(at(0x128))
+        )
+    );
+    typed_call!(
+        super::FAMILY,
+        0x009a_3430,
+        super::operations::bs_simple_array_construct(e, Ptr::new(at(0x164)))
+    );
+    typed_call!(
+        super::FAMILY,
+        0x009a_35c0,
+        super::operations::bs_simple_array_construct_2(e, Ptr::new(at(0x174)))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0043_00a0,
+        crate::forms::lifecycle::initialize(e, Ptr::new(at(0x184)))
+    );
+    e.set(this, CombatState::cLastDodgeDirection, 0xff);
+    e.set(this, CombatState::pCombatLocation, 0);
+    // `vector constructor iterator` (stdcall): two 8-byte timers built by
+    // `00906f60`.
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1050,
+        crate::dispatch::math::construct_array(e, at(0x1ac), 8, 2, 0x0090_6f60)
+    );
+    e.set(this, CombatState::iHasCombatItem, 0);
+    e.set(this, CombatState::pLastTarget, 0);
+    e.set(this, CombatState::pCombatController, combat_controller);
+    e.set(this, CombatState::bInitializing, 1);
+    for off in [
+        0x1cc, 0x1d4, 0x1dc, 0x1e4, 0x1ec, 0x1f4, 0x1fc, 0x204, 0x20c, 0x214, 0x21c,
+    ] {
+        typed_call!(
+            super::FAMILY,
+            0x0090_6f60,
+            super::lifecycle::construct_2(e, Ptr::new(at(off)))
+        );
+    }
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_bf60,
+        crate::pathing::path_holders::holder_new(e, Ptr::new(at(0x224)), 0)
+    );
+    e.set(this, CombatState::iQueuedPathCheck, -1);
+
+    // Clear weapon pointers, damage values, combat items and usable items in that order.
+    for (offset, bytes) in [(0xc, 0x18), (0x3c, 0x1c), (0x190, 0x14), (0x1a4, 8)] {
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_3d30,
+            crate::crt::mem::memset_wrapper(e, Ptr::new(at(offset)), 0, bytes)
+        );
+    }
+    let high = f32::from_bits(state_setting_bits(e, 0x011c_f804));
+    let delay = typed_call!(
+        crate::forms::FAMILY,
+        0x0047_6b70,
+        crate::forms::operations::random_float(e, 0.0, high)
+    );
+    typed_call!(
+        super::FAMILY,
+        0x008d_7f40,
+        super::methods::highprocess_update_clock(e, Ptr::new(at(0x20c)), delay)
+    );
+    let high = f32::from_bits(state_setting_bits(e, 0x011c_f7ec));
+    let low = f32::from_bits(state_setting_bits(e, 0x011c_fdcc));
+    let modifier = typed_call!(
+        crate::forms::FAMILY,
+        0x0047_6b70,
+        crate::forms::operations::random_float(e, low, high)
+    );
+    e.set(this, CombatState::fConfidenceModifier, modifier);
+    this
+}
+
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(
+            0x0099_7600,
+            construct_combat_state(Ptr<CombatState>, u32, u32) -> Ptr<CombatState>
+        ),
+        entry!(
+            0x0099_ccd0,
+            cover_safe(Ptr<CombatState>, u32, u32, u32, u8) -> bool
+        ),
+        entry!(
+            0x0099_cec0,
+            ledge_hides_point(Ptr<CombatState>, u32, u32, u32, u32) -> bool
+        ),
+        entry!(
+            0x0099_ca00,
+            ally_blocks_location(Ptr<CombatState>, u32, u32) -> bool
+        ),
+        entry!(0x0099_a840, restart_item_timer(Ptr<CombatState>, u32)),
+        entry!(0x0099_a420, forget_reference(Ptr<CombatState>, u32, u8)),
+        entry!(0x0099_a530, release_invalid_items(Ptr<CombatState>)),
         entry!(
             0x0093_70b0,
             modifier_list_delete_all_modifiers(Ptr<ModifierList>)

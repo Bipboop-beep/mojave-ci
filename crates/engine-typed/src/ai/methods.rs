@@ -5358,7 +5358,11 @@ pub fn combat_procedure_use_combat_item_update(e: &mut Engine, this: Ptr) {
         }
     }
     let item = e.mem.u32(me + USE_ITEM);
-    e.call(0x0099_a840, &args![state, item]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0099_a840,
+        super::combat_decisions::restart_item_timer(e, crate::word_as(state), item)
+    );
     let item = e.mem.u32(me + USE_ITEM);
     if engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_1170, crate::dispatch::form_words::byte_at_4(e, crate::word_as(item)); registers item).u32() == LIMIT {
         let item = e.mem.u32(me + USE_ITEM);

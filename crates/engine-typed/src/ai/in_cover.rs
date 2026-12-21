@@ -172,18 +172,18 @@ impl Cover {
         }
         if self.visible(e) {
             let cover = location(e, self.p);
-            let safe = e
-                .call(
-                    0x0099_ccd0,
-                    &args![
-                        self.state,
-                        cover.byte_add(0x14),
-                        self.p.byte_add(0x18),
-                        self.target,
-                        1u32
-                    ],
+            let safe = engine_core::typed_call!(
+                super::FAMILY,
+                0x0099_ccd0,
+                super::combat_decisions::cover_safe(
+                    e,
+                    crate::word_as(self.state),
+                    crate::word_as(cover.byte_add(0x14)),
+                    crate::word_as(self.p.byte_add(0x18)),
+                    crate::word_as(self.target),
+                    1
                 )
-                .bool();
+            );
             if !safe && self.phase(e) != 7 {
                 typed_call!(
                     FAMILY,

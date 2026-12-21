@@ -11,7 +11,6 @@ const COVERED_MOVE_SEARCH_TIMER: u32 = 0x64;
 const CHECK_COVER_TIMER: u32 = 0x6C;
 const CHECK_DESTINATION_TIMER: u32 = 0x74;
 const COMBAT_STATE_COVER_CHECK_DUE: u32 = 0x0097_ee90;
-const CHECK_COVER_SAFE: u32 = 0x0099_ccd0;
 const INITIAL_DESTINATION_CHECK_DELAY: u32 = 0x011c_e9c0;
 const COVERED_REPATH_DISTANCE: u32 = 0x011c_f7b8;
 const REPATH_DISTANCE: u32 = 0x011c_e494;
@@ -547,13 +546,18 @@ fn update_follow_target(e: &mut Engine, f: &MoveFrame) -> bool {
                             0x0068_15c0,
                             leaf::same_word(e, t + CURRENT_DESTINATION)
                         );
-                        if !e
-                            .call(
-                                CHECK_COVER_SAFE,
-                                &args![f.combat_state, cover + 0x14, location, f.target, 0u32],
+                        if !engine_core::typed_call!(
+                            super::FAMILY,
+                            0x0099_ccd0,
+                            super::combat_decisions::cover_safe(
+                                e,
+                                crate::word_as(f.combat_state),
+                                crate::word_as(cover + 0x14),
+                                crate::word_as(location),
+                                crate::word_as(f.target),
+                                0
                             )
-                            .bool()
-                        {
+                        ) {
                             retarget = true;
                         }
                     }
@@ -1086,13 +1090,18 @@ fn update_hiding(e: &mut Engine, f: &MoveFrame) {
                 0x0068_15c0,
                 leaf::same_word(e, t + CURRENT_DESTINATION)
             );
-            if !e
-                .call(
-                    CHECK_COVER_SAFE,
-                    &args![f.combat_state, cover + 0x14, location, f.target, 1u32],
+            if !engine_core::typed_call!(
+                super::FAMILY,
+                0x0099_ccd0,
+                super::combat_decisions::cover_safe(
+                    e,
+                    crate::word_as(f.combat_state),
+                    crate::word_as(cover + 0x14),
+                    crate::word_as(location),
+                    crate::word_as(f.target),
+                    1
                 )
-                .bool()
-            {
+            ) {
                 leave = true;
             }
             let delay = e.global::<f32>(QUARTER);

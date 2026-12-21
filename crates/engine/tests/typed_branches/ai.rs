@@ -2218,6 +2218,7 @@ fn slots_from_0097f930() {
         ],
         false,
     )
+    .goes_by_address(&[0x0099_a840])
     .run()
     .assert_same();
     Diff::new(entry!(

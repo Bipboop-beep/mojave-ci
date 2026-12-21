@@ -888,7 +888,7 @@ pub fn fn_00997cf0(e: &mut Engine, this: Ptr<CombatState>) {
         }
     }
 
-    fn_0099a530(e, this);
+    e.inline_helper().call(0x0099_a530, &args![this]);
 
     let dynamic_cover_timer = member(this, 0x1fc);
     if timer_running(e, dynamic_cover_timer) {
@@ -3635,7 +3635,10 @@ pub fn fn_0099c230(e: &mut Engine, this: Ptr<CombatState>, check: CoverCheck) ->
                 .call(0x0099_cc60, &args![location, search_point, 1u32])
                 .bool();
             if !blocked {
-                blocked = fn_0099ca00(e, this, location, target);
+                blocked = e
+                    .inline_helper()
+                    .call(0x0099_ca00, &args![this, location, target])
+                    .bool();
             }
             if blocked {
                 reason = 0xd;
@@ -4031,7 +4034,11 @@ pub fn combat_state_check_cover_safe(
         }
         if e.call(0x006e_4820, &args![cover]).bool() {
             let current = e.vcall(actor, 0x1f4, &args![]).u32();
-            if !combat_state_check_ledge_cover_angle(e, this, cover, point, current, actor) {
+            if !e
+                .inline_helper()
+                .call(0x0099_cec0, &args![this, cover, point, current, actor])
+                .bool()
+            {
                 e.call(0x004f_f7e0, &args![location]);
                 return false;
             }
