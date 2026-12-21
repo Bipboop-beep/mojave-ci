@@ -2433,7 +2433,7 @@ fn multiply_at_24_bits_rounds_each_sum() {
             math::multiply(e, Ptr::new(a), Ptr::new(out), Ptr::new(b));
             e.mem.u32(out)
         });
-        assert_eq!(got, ONE + 1, "typed, control word {word:04x}");
+        assert_eq!(got, expected, "typed, control word {word:04x}");
     }
 }
 

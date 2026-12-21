@@ -744,10 +744,16 @@ fn controls_load_bindings() {
     ))
     .family(&DISPATCH)
     .family(&engine_typed::crt::CRT)
-    .setup(move |e, _| {
+    .inputs(&[Input::Flag])
+    .setup(move |e, case| {
         const THREAD: u32 = 0x0520_0000;
         crate::crt_fixture::c_locale(e, THREAD);
         let info = e.mem.u32(THREAD + 0x6c);
+        // strtol uses the initial locale until the first locale change.
+        let mbc = e.mem.u32(THREAD + 0x68);
+        e.mem.set_u32(0x011c_2400, info);
+        e.mem.set_u32(0x011c_2404, mbc);
+        e.mem.set_u32(0x0126_fdf4, case.word(0));
         let table = e.mem.alloc(0x200);
         e.mem.set_u32(info + 0xac, 1);
         e.mem.set_u32(info + 0xc8, table);
