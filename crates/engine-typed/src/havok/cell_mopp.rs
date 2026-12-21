@@ -653,7 +653,14 @@ pub fn assign_slot(e: &mut Engine, this: Ptr, index: u32, value: u32) {
             .u32(base.wrapping_add(4))
             .wrapping_add(index.wrapping_mul(4))
     };
-    let occupied = |e: &mut Engine, ptr: u32| e.call(0x0063_1820, &args![ptr, EMPTY]).u8() != 0;
+    let occupied = |e: &mut Engine, ptr: u32| {
+        engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0063_1820,
+            crate::env::water_listener::first_words_differ(e, Ptr::new(ptr), Ptr::new(EMPTY))
+        ) & 0xff
+            != 0
+    };
     let delta = if index < u32::from(e.mem.u16(end)) {
         if occupied(e, value) {
             let previous = Ptr::new(slot(e));

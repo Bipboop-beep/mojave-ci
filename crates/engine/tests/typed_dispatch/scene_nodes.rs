@@ -645,7 +645,7 @@ fn scene_attach_child() {
         children::attach_child(Ptr<_>, u32, u32)
     ))
     .nodes(0x00a5_ed10)
-    .goes_by_address(&[0x0060_bef0])
+    .goes_by_address(&[0x0060_bef0, 0x0063_1820])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 1, 0x100]),
@@ -681,7 +681,7 @@ fn scene_add_first_empty() {
         children::add_first_empty(Ptr<_>, Ptr<_>) -> u32
     ))
     .nodes(0x00a5_eb20)
-    .goes_by_address(&[0x0060_bef0])
+    .goes_by_address(&[0x0060_bef0, 0x0063_1820])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -759,7 +759,7 @@ fn scene_set_at_dropping() {
         children::set_at_dropping(Ptr<_>, u32, u32)
     ))
     .nodes(0x00a9_3ea0)
-    .goes_by_address(&[0x0060_bef0])
+    .goes_by_address(&[0x0060_bef0, 0x0063_1820])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 3, 5]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let n = through_slot_world(e, case, 0xf4, 0x00a5_ee30);
@@ -837,7 +837,7 @@ fn scene_set_at() {
     // one there); the out word (empty or a stranger).
     Diff::new(entry!(0x00a5_ee30, children::set_at(Ptr<_>, u32, u32, u32)))
         .nodes(0x00a5_ee30)
-        .goes_by_address(&[0x0060_bef0])
+        .goes_by_address(&[0x0060_bef0, 0x0063_1820])
         .inputs(&[Input::Of(&[0, 1, 3, 6]), Input::Of(&[0, 1, 2]), Input::Flag])
         .setup(|e, case| {
             world(e);

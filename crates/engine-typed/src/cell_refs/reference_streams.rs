@@ -889,7 +889,12 @@ pub fn bipedanim_update_ni_pointer_differs(e: &mut Engine, this: Ptr) {
         let last = base.wrapping_add(size * STEP_2).wrapping_sub(STEP_2);
         let null_handle = Ptr::<()>::new(e.mem.alloc(ARGUMENT));
         component_ni_pointer_new(e, null_handle, Ptr::<()>::new(0));
-        let present = e.call(0x0063_1820, &args![last, null_handle]).bool();
+        let present = engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0063_1820,
+            crate::env::water_listener::first_words_differ(e, Ptr::new(last), null_handle)
+        ) & 0xff
+            != 0;
         component_ni_pointer_release(e, null_handle);
         e.mem.free(null_handle.addr());
         if present {

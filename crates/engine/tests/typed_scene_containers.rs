@@ -135,6 +135,7 @@ impl World for Diff {
             .family(&animation::ANIMATION)
             .family(&ai::AI)
             .family(&leaf::LEAVES)
+            .goes_by_address(&[ELEMENT_DIFFERS])
     }
 
     fn destructor(self) -> Diff {

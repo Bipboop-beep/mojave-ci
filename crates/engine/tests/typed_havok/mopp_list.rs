@@ -77,6 +77,7 @@ fn mopp_construct_list_base() {
 
 pub(super) const SLOT_CALLS: &[u32] = &[
     0x0060_bef0,
+    0x0063_1820,
     0x0063_3c90,
     0x00ec_658f,
     0x004b_0460,

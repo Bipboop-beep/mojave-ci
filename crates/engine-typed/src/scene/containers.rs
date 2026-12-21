@@ -54,7 +54,6 @@ const EMPTY_ELEMENT: u32 = 0x011c_5f38;
 const EMPTY_ELEMENT_GUARD: u32 = 0x011c_5f3c;
 const EMPTY_ELEMENT_DESTRUCTOR: u32 = 0x00fc_90c0;
 /// Whether the `NiPointer` at `this` differs from the one at its argument (`thiscall`, true in `AL`).
-const ELEMENT_DIFFERS: u32 = 0x0063_1820;
 
 /// `operator delete` of `this` when bit 0 of `flags` is set; `this`.
 fn delete_if_flagged(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
@@ -486,8 +485,16 @@ pub fn object_array_set_at_grow(e: &mut Engine, this: Ptr, index: u32, element: 
 
 /// Whether the `NiPointer` at `element` is not the empty one (`00631820`).
 fn not_empty(e: &mut Engine, element: u32) -> bool {
-    e.call(ELEMENT_DIFFERS, &args![element, EMPTY_ELEMENT])
-        .bool()
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0063_1820,
+        crate::env::water_listener::first_words_differ(
+            e,
+            Ptr::new(element),
+            Ptr::new(EMPTY_ELEMENT)
+        )
+    ) & 0xff
+        != 0
 }
 
 // Typed from 004b0310

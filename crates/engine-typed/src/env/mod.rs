@@ -33,6 +33,7 @@ pub mod vector;
 pub mod velocity;
 pub mod view;
 pub mod water;
+pub mod water_listener;
 
 /// This family's bit: what each `typed_call!` of it names.
 pub const FAMILY: FamilyId = FamilyId::new(57);
@@ -66,5 +67,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         .chain(velocity::funcs())
         .chain(view::funcs())
         .chain(water::funcs())
+        .chain(water_listener::funcs())
         .collect()
 }

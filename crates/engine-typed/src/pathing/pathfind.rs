@@ -17,7 +17,6 @@ use crate::culling::layout::NiPoint3;
 const RANDOM_ANGLE_SCALE: u32 = 0x0101_e5a0;
 const PI_AS_FLOAT: u32 = 0x0101_ff40;
 /// Callees of the LOS-map scoring and the nearby-navmesh collection.
-const HOLDER_DIFFERS: u32 = 0x0063_1820;
 const LOCATION_RESOLVE_NAVMESH_INFO: u32 = 0x006d_d6f0;
 const NAV_HOLDER_CONSTRUCT: u32 = 0x0042_fb00;
 const NAV_HOLDER_RELEASE: u32 = 0x0042_fa40;
@@ -131,7 +130,12 @@ fn p(addr: u32) -> Ptr {
 // Superseded at 006d7a20 by pathfind_cover_objects::holder_differs (kept for its callers).
 /// Whether the first words of two `NiPointer` holders differ: `00631820` with `other`.
 pub fn holder_differs(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    e.call(HOLDER_DIFFERS, &args![this, other]).bool()
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0063_1820,
+        crate::env::water_listener::first_words_differ(e, Ptr::new(this.addr()), other)
+    ) & 0xff
+        != 0
 }
 
 // Typed from 006d7a40

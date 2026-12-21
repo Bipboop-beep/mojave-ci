@@ -580,7 +580,8 @@ pub fn fn_0062e970(e: &mut Engine, this: Ptr<TESWaterListener>, object: u32, wat
             let x = e.mem.f32(position);
             let y = e.mem.f32(position + 4);
             let z = e.mem.f32(position + 8);
-            tes_water_listener_play_splash_effects(e, strength, x, y, z);
+            e.inline_helper()
+                .call(0x0062_eb50, &args![strength, x, y, z]);
         } else {
             let queue = e.call(TASK_QUEUE, &args![]).u32();
             e.call(QUEUE_SPLASH, &args![queue, strength.to_bits(), position]);
@@ -780,9 +781,15 @@ fn update_bodies(
         let entity = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, item));
         let body = e.call(0x0062_0b80, &args![entity]).u32();
         let mut status = 0;
-        if fn_0062ff10(e, this, body, point, range, 0, level) {
+        if e.inline_helper()
+            .call(0x0062_ff10, &args![this, body, point, range, 0, level])
+            .bool()
+        {
             let height = fld(e, level);
-            status = fn_00630170(e, this, body, height, delta, false);
+            status = e
+                .inline_helper()
+                .call(0x0063_0170, &args![this, body, height, delta, false])
+                .u32();
         }
         if status != 0 {
             let collidable = e.call(COLLIDABLE_OF, &args![entity]).u32();
@@ -835,10 +842,15 @@ fn update_bodies(
                 if !e
                     .call(MAP_GET_AT, &args![BODY_MAP_GLOBAL_011CC584, body, found])
                     .bool()
-                    && fn_0062ff10(e, this, body, point, range, zone, level)
+                    && e.inline_helper()
+                        .call(0x0062_ff10, &args![this, body, point, range, zone, level])
+                        .bool()
                 {
                     let height = fld(e, level);
-                    status = fn_00630170(e, this, body, height, delta, true);
+                    status = e
+                        .inline_helper()
+                        .call(0x0063_0170, &args![this, body, height, delta, true])
+                        .u32();
                 }
                 if status == 1 {
                     let reference = typed_call!(
@@ -1194,7 +1206,7 @@ pub fn tes_water_listener_contact_point_removed_callback(
             e.set(removal, QueuedRemoval::pWaterRef, water);
             e.set(removal, QueuedRemoval::pWZone, zone);
             e.set(removal, QueuedRemoval::pCollidable, collidable);
-            fn_0062fc70(e, this, removal);
+            e.inline_helper().call(0x0062_fc70, &args![this, removal]);
         });
         return true;
     }
@@ -1256,7 +1268,8 @@ pub fn fn_0062fc70(e: &mut Engine, this: Ptr<TESWaterListener>, removal: Ptr<Que
         let water = e.get(removal, QueuedRemoval::pWaterRef);
         let bound = e.vcall(water, 0x1f4, &args![]).u32();
         let height = fld(e, bound + 8);
-        fn_0062e970(e, this, body, height);
+        e.inline_helper()
+            .call(0x0062_e970, &args![this, body, height]);
         e.call(OBJECT_SET_LAYER, &args![body, 0x80u32, 0u32]);
     }
     let target = e.get(removal, QueuedRemoval::pTarget);
@@ -1472,7 +1485,8 @@ pub fn fn_00630170(
                 let height = e
                     .call(CONVERT_FLOAT, &args![x87_quiet(level).to_bits()])
                     .f32();
-                fn_0062e970(e, this, object, height);
+                e.inline_helper()
+                    .call(0x0062_e970, &args![this, object, height]);
                 result = 2;
             }
             e.call(OBJECT_SET_LAYER, &args![object, layer, 0u32]);
@@ -1495,7 +1509,8 @@ pub fn fn_00630170(
             let height = e
                 .call(CONVERT_FLOAT, &args![x87_quiet(level).to_bits()])
                 .f32();
-            fn_0062e970(e, this, object, height);
+            e.inline_helper()
+                .call(0x0062_e970, &args![this, object, height]);
             result = 1;
         }
         e.call(0x0084_d310, &args![BODY_MAP_GLOBAL_011CC584, body, 1u32]);

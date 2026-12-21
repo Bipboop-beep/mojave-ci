@@ -673,7 +673,13 @@ fn scripts_quest_change_flag() {
 fn scripts_quest_ni_pointer_store() {
     Diff::new(entry!(0x0060_c120, quest::fn_0060c120(Ptr, u32, u32)))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[0x004b_0460, 0x0063_3c90, 0x006e_5cc0, 0x00ec_658f])
+        .goes_by_address(&[
+            0x004b_0460,
+            0x0063_1820,
+            0x0063_3c90,
+            0x006e_5cc0,
+            0x00ec_658f,
+        ])
         .inputs(&[
             Input::Of(&[0, 1, 2]), // index
             Input::Flag,           // the pointer to store: null or not
@@ -709,7 +715,13 @@ fn scripts_quest_ni_pointer_store() {
 fn scripts_quest_ni_array_resize() {
     Diff::new(entry!(0x0060_bef0, quest::fn_0060bef0(Ptr<NiTArray>, u32)))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[0x0045_cec0, 0x004b_0220, 0x0063_3c90, 0x006e_5cc0])
+        .goes_by_address(&[
+            0x0045_cec0,
+            0x004b_0220,
+            0x0063_1820,
+            0x0063_3c90,
+            0x006e_5cc0,
+        ])
         .inputs(&[
             Input::Of(&[0, 1, 2, 4, 6]), // the new capacity
             Input::Of(&[0, 1, 2, 4]),    // m_usSize

@@ -130,7 +130,6 @@ const SOUND_HANDLE_SET_VOLUME: u32 = 0x00ad_89e0;
 const CLAMP_MIN_4DD150: u32 = 0x004d_d150;
 const MATRIX_MAKE_ROTATION: u32 = 0x004a_0c90;
 const CREATE_SPLASH_EFFECT: u32 = 0x0068_9210;
-const PLAY_SPLASH_EFFECTS: u32 = 0x0062_eb50;
 
 /// Actor slots: the update hook (0x44c), the 3D object (0x1d0), the animation (0x1e4), the
 /// position (0x1f4), the follow object (0x20c), the creature test (0x21c), the state test (0x22c),
@@ -1851,7 +1850,17 @@ fn splash_particles(e: &mut Engine, f: &Frame, at: [u32; 3]) {
         crate::task_queue::interface::fn_0087ce50(e, crate::word_as(object))
     ))
     .f32();
-    e.call(PLAY_SPLASH_EFFECTS, &args![size, at[0], at[1], at[2]]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_eb50,
+        crate::env::water_listener::play_splash_effects(
+            e,
+            size,
+            f32::from_bits(at[0]),
+            f32::from_bits(at[1]),
+            f32::from_bits(at[2])
+        )
+    );
 }
 
 /// The water's effects: the player's process slot 0x760 cleared; out of the water or for a

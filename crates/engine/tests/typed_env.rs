@@ -2640,6 +2640,9 @@ mod trap;
 #[path = "typed_env/water.rs"]
 mod water_tests;
 
+#[path = "typed_env/water_listener.rs"]
+mod water_listener_tests;
+
 #[path = "typed_env/blend.rs"]
 mod blend_tests;
 
