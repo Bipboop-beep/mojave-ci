@@ -4666,11 +4666,12 @@ pub fn script_is_code_redeemed_function(e: &mut Engine, a: ScriptArgs) -> u8 {
         0x00a2_5920,
         crate::dispatch::operations::initialize_globals_3(e)
     );
-    let redeemed = u8::from(engine_core::typed_call!(
+    // The branch checks for nonzero, but the caller returns the original low byte.
+    let redeemed = engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x00a2_6020,
-        crate::dispatch::unplaced_b_g1::input_rumble::redeemed_content_is_set(e, records, text)
-    ));
+        crate::dispatch::unplaced_b_g1::input_rumble::redeemed_content_is_set(e, records, text); registers records, text
+    ).u8();
     let answer = if redeemed != 0 { TEXT_YES } else { TEXT_NO };
     let line = e.mem.alloc(200);
     e.call(

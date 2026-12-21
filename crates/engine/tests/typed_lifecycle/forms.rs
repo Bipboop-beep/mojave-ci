@@ -2809,7 +2809,7 @@ fn callbacks_from_0058efd0() {
     .run()
     .assert_same();
     Diff::new(entry!(0x005e_db10, lifecycle::destruct_22(Ptr)))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .with_method(&[Object(0x34)], &[], &[0x005e_eff0, 0x005e_ee10], false)
         .run()
         .assert_same();

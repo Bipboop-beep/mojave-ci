@@ -889,8 +889,9 @@ fn playback(e: &mut Engine, stage: u32) -> (u32, u32) {
     set(e, description + 8, 1921);
     set(e, description + 12, 1081);
     let vt = vtable(e, &[(0xd4, STUB + 92), (0xc8, STUB + 96)]);
-    let renderer = obj(e, 4, vt);
-    set(e, 0x011f_4748, renderer);
+    // Keep the state object at +0x8b8 that tiles installed for quad drawing.
+    let renderer = e.mem.u32(0x011f_4748);
+    set(e, renderer, vt);
     reply(e, STUB + 92, description);
     let vt = vtable(e, &[(0xc8, STUB + 100)]);
     let group = obj(e, 4, vt);
