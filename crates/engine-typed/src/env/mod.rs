@@ -17,6 +17,8 @@
 use engine_core::typed::{Family, FamilyId, Threads};
 use engine_core::AbiFn;
 
+pub mod blend;
+pub mod cast;
 pub mod havokstream;
 pub mod loadedareabound;
 pub mod trap;
@@ -39,6 +41,8 @@ pub static ENV: Family = Family {
 fn funcs() -> Vec<(u32, AbiFn)> {
     havokstream::funcs()
         .into_iter()
+        .chain(blend::funcs())
+        .chain(cast::funcs())
         .chain(loadedareabound::funcs())
         .chain(trap::funcs())
         .chain(water::funcs())

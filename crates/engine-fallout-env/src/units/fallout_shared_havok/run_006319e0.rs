@@ -428,7 +428,7 @@ fn pick(
         let radius = x87_quiet_bits(e.mem.u32(CAST_RADIUS));
         e.mem.set_u32(at(0x450), radius);
         e.call(CAST_INPUT_SET_END, &args![cast_input, target4]);
-        fn_00632df0(e, Ptr::new(this));
+        e.inline_helper().call(0x0063_2df0, &args![this]);
         let phantom = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, this));
         e.call(
             PHANTOM_CAST,
@@ -617,7 +617,10 @@ fn pick(
                                         e.call(CHAR_CONTROLLER, &args![current_reference]).u32();
                                     if process != 0
                                         && controller != 0
-                                        && fn_00632d00(e, Ptr::new(controller)) == 1
+                                        && e.inline_helper()
+                                            .call(0x0063_2d00, &args![controller])
+                                            .u32()
+                                            == 1
                                     {
                                         let state =
                                             e.vcall(process, ACTOR_SLOT_4BC, &args![]).u32();
@@ -906,7 +909,7 @@ pub fn fn_00632d20(e: &mut Engine, this: Ptr, value: u8) {
 /// through `fn_00632dc0`, then the words at `+0x20`, `+0x24`, the eight at
 /// `+0x28`, `+0x48`, `+0x4c` and the eight at `+0x50`. Returns `this`.
 pub fn fn_00632d40(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
-    fn_00632dc0(e, this, other);
+    e.inline_helper().call(0x0063_2dc0, &args![this, other]);
     for offset in (0x20..0x70).step_by(4) {
         let word = e.mem.u32(other.addr() + offset);
         e.mem.set_u32(this.addr() + offset, word);
@@ -939,7 +942,7 @@ pub fn fn_00632df0(e: &mut Engine, _this: Ptr) -> u32 {
 /// The blend-settings collection singleton: creates it when needed
 /// (`fn_00632e30`) and returns the global.
 pub fn fn_00632e20(e: &mut Engine) -> u32 {
-    fn_00632e30(e);
+    e.inline_helper().call(0x0063_2e30, &[]);
     e.global(0x011c_c694)
 }
 
@@ -957,7 +960,7 @@ pub fn fn_00632e30(e: &mut Engine) {
     let collection = if memory == 0 {
         0
     } else {
-        fn_00632ec0(e, Ptr::new(memory)).addr()
+        e.inline_helper().call(0x0063_2ec0, &args![memory]).u32()
     };
     e.set_global(0x011c_c694, collection);
 }
@@ -984,7 +987,7 @@ pub fn fn_00632ee0(e: &mut Engine, this: Ptr, name: u32, value: f32) -> Ptr {
         &args![this, name, x87_quiet_bits(value.to_bits())],
     );
     e.mem.set_u32(this.addr(), 0x0104_e6e8);
-    let collection = fn_00632e20(e);
+    let collection = e.inline_helper().call(0x0063_2e20, &[]).u32();
     e.vcall(collection, 4, &args![this]);
     this
 }
@@ -1441,6 +1444,7 @@ mod tests {
         assert_eq!(
             e.call_log.as_ref().unwrap()[1..],
             [
+                (0x0063_2dc0, vec![target, source]),
                 (0x004a_3c90, vec![target, source]),
                 (0x004a_3c90, vec![target + 0x10, source + 0x10])
             ]

@@ -1111,6 +1111,24 @@ fn lane() {
 }
 
 #[test]
+fn copy_16_reads_the_whole_vector_before_writing() {
+    Diff::new(entry!(0x004a_3c90, math::copy_16(Ptr<_>, Ptr<_>) -> Ptr<_>))
+        .common(0x004a_3c90)
+        .inputs(&[Input::Of(&[0, 4, 8, 12]), Input::Flag])
+        .setup(|e, case| {
+            let base = block(e, 32, &[1, 2, 3, 4, 5, 6, 7, 8]);
+            let other = base + case.word(0);
+            if case.word(1) == 0 {
+                vec![base, other]
+            } else {
+                vec![other, base]
+            }
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
 fn copy_16() {
     Diff::new(entry!(0x004a_3c90, math::copy_16(Ptr<_>, Ptr<_>) -> Ptr<_>))
         .common(0x004a_3c90)

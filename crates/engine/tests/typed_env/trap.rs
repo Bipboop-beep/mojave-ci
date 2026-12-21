@@ -142,7 +142,6 @@ fn populated_trigger(e: &mut Engine, count: u32) -> u32 {
         e.mem.set_u32(a[0], 0xdddd_dddd);
         Ret::default()
     });
-    e.register(0x0062_e290, nothing);
     trigger
 }
 fn listener_fixture(e: &mut Engine, count: u32) -> u32 {
@@ -696,10 +695,7 @@ fn destroy_pointer_queue() {
     Diff::new(entry!(0x0062_dfe0, trap::destroy_pointer_queue(Ptr)))
         .family(&env::ENV)
         .family(&leaf::LEAVES)
-        .setup(|e, _| {
-            e.register(0x0062_e290, nothing);
-            vec![object(e)]
-        })
+        .setup(|e, _| vec![event_fixture(e, 0) + 12])
         .run()
         .assert_same();
 }
@@ -708,10 +704,7 @@ fn destroy_event_queue() {
     Diff::new(entry!(0x0062_c700, trap::destroy_event_queue(Ptr)))
         .family(&env::ENV)
         .family(&leaf::LEAVES)
-        .setup(|e, _| {
-            e.register(0x0062_e290, nothing);
-            vec![object(e)]
-        })
+        .setup(|e, _| vec![event_fixture(e, 0) + 12])
         .run()
         .assert_same();
 }
@@ -941,12 +934,11 @@ fn delete_event_queue() {
         .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
-            e.register(0x0062_e290, nothing);
             e.register_double(0x0040_1030, |e, a| {
                 e.mem.set_u32(a[0], 0xdddd_dddd);
                 Ret::default()
             });
-            vec![object(e), c.word(0)]
+            vec![event_fixture(e, 0) + 12, c.word(0)]
         })
         .run()
         .assert_same();
@@ -959,12 +951,11 @@ fn delete_pointer_queue() {
         .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
-            e.register(0x0062_e290, nothing);
             e.register_double(0x0040_1030, |e, a| {
                 e.mem.set_u32(a[0], 0xdddd_dddd);
                 Ret::default()
             });
-            vec![object(e), c.word(0)]
+            vec![event_fixture(e, 0) + 12, c.word(0)]
         })
         .run()
         .assert_same();
@@ -977,7 +968,6 @@ fn delete_queue_base() {
         .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
-            e.register(0x0062_e290, nothing);
             e.register_double(0x0040_1030, |e, a| {
                 e.mem.set_u32(a[0], 0xdddd_dddd);
                 Ret::default()
@@ -1475,4 +1465,41 @@ fn hit_storage_borrows_sixteen_inline_slots() {
         assert_eq!(e.mem.u32(array + 4), count);
         assert_eq!(e.mem.u32(array + 8), 0x8000_0010);
     }
+}
+
+#[test]
+fn clear_queue() {
+    Diff::new(entry!(0x0062_e290, trap::clear_queue(Ptr)))
+        .inputs(&[Input::Of(&[0, 1, 3])])
+        .setup(|e, c| {
+            let queue = object(e);
+            let table = object(e);
+            let nodes = object(e);
+            let count = c.word(0);
+            e.mem.set_u32(queue, table);
+            e.mem.set_u32(table + 8, 0x0f01_4110);
+            e.mem.set_u32(queue + 4, if count == 0 { 0 } else { nodes });
+            e.mem.set_u32(
+                queue + 8,
+                if count == 0 {
+                    0
+                } else {
+                    nodes + (count - 1) * 12
+                },
+            );
+            e.mem.set_u32(queue + 12, count);
+            for i in 0..count {
+                let node = nodes + i * 12;
+                e.mem
+                    .set_u32(node, if i + 1 == count { 0 } else { node + 12 });
+            }
+            e.register_double(0x0f01_4110, move |e, a| {
+                assert_eq!(a[0], queue);
+                e.mem.set_u32(a[1], 0xdddd_dddd);
+                Ret::default()
+            });
+            vec![queue]
+        })
+        .run()
+        .assert_same();
 }

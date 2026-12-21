@@ -339,10 +339,25 @@ pub fn reset_contacts(e: &mut Engine, list: Ptr) {
 pub fn destroy_queue_base(e: &mut Engine, queue: Ptr) {
     e.mem.set_u32(queue.addr(), 0x0104_e3f4);
 }
+// Typed from 0062e290
+pub fn clear_queue(e: &mut Engine, queue: Ptr) {
+    let base = queue.addr();
+    let mut node = e.mem.u32(base + 4);
+    while node != 0 {
+        // A virtual release may overwrite the link in the freed node.
+        let next = e.mem.u32(node);
+        e.vcall(base, 8, &args![node]);
+        node = next;
+    }
+    e.mem.set_u32(base + 12, 0);
+    e.mem.set_u32(base + 4, 0);
+    e.mem.set_u32(base + 8, 0);
+}
+
 // Typed from 0062dfe0
 pub fn destroy_pointer_queue(e: &mut Engine, queue: Ptr) {
     e.mem.set_u32(queue.addr(), 0x0104_e308);
-    e.call(0x0062_e290, &args![queue]);
+    typed_call!(FAMILY, 0x0062_e290, clear_queue(e, queue));
     typed_call!(FAMILY,0x0062_e040,destroy_queue_base(e,queue);inline);
 }
 // Typed from 0062c700
@@ -1186,6 +1201,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0062_c9d0, mark_contact(Ptr, Ptr) -> bool),
         entry!(0x0062_c980, reset_contacts(Ptr)),
         entry!(0x0062_e040, destroy_queue_base(Ptr)),
+        entry!(0x0062_e290, clear_queue(Ptr)),
         entry!(0x0062_dfe0, destroy_pointer_queue(Ptr)),
         entry!(0x0062_c700, destroy_event_queue(Ptr)),
         entry!(0x0062_c7a0, destroy_reference_list(Ptr)),

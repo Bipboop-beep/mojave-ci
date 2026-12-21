@@ -695,7 +695,11 @@ pub fn bstempeffectdebris_construct_2(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn bstempeffectdebris_destruct(e: &mut Engine, this: Ptr) {
     const VTABLE_POINTER_LIST: u32 = 0x0106_9958;
     e.mem.set_u32(this.addr(), VTABLE_POINTER_LIST);
-    e.call(0x0062_e290, &args![this]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_e290,
+        crate::env::trap::clear_queue(e, this)
+    );
     engine_core::typed_call!(
         crate::magic::FAMILY,
         0x0068_3850,
