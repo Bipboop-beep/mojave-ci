@@ -1196,7 +1196,11 @@ fn bd_key_array_create_and_load() {
     .common()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .family(&engine_typed::dispatch::DISPATCH)
-    .setup(bd_read_setup(0))
+    .setup(|e, case| {
+        // The small keys use the real vector constructor.
+        bd_heap_allocator(e);
+        vec![bd_input_stream(e), case.word(0)]
+    })
     .run()
     .assert_same();
 

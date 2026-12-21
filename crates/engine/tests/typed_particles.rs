@@ -463,7 +463,10 @@ trait Common {
 
 impl Common for Diff {
     fn common(self) -> Diff {
-        families(self.family(&dispatch::DISPATCH).family(&culling::CULLING))
+        families(
+            self.family_with_doubles(&dispatch::DISPATCH)
+                .family(&culling::CULLING),
+        )
     }
 
     fn callees_translated(self) -> Diff {

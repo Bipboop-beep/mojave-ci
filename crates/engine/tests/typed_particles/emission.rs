@@ -286,7 +286,7 @@ fn emission_stand_ins(e: &mut Engine, rands: &[u32]) {
         log(e, 0x1f90, a[0]);
         ret(a[0])
     });
-    e.register(0x00a8_4980, |e, a| {
+    e.register_double(0x00a8_4980, |e, a| {
         log(e, 0x4980, a[3]);
         ret(e.mem.u32(HANDOFF_OBJECT_WORD))
     });
