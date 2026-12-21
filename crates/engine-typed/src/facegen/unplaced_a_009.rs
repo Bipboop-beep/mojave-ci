@@ -49,7 +49,7 @@ const TINT_SUFFIX: u32 = 0x0106_582c;
 const COLOR_DIVISOR: u32 = 0x0101_e568;
 const DEFAULT_TEXTURE_GLOBAL: u32 = 0x011f_9510;
 const CENTER_FACTOR: u32 = 0x0101_6248;
-/// Matrix assert file (`matrixVT.hpp`, `01065830`), line `0x24F`, and string-map vtable (`01065870`).
+/// Matrix assertion source string (`01065830`), line `0x24F`, and string-map vtable (`01065870`).
 const MATRIX_ASSERT_FILE: u32 = 0x0106_5830;
 const MATRIX_ASSERT_LINE: u32 = 0x24f;
 const STRING_MAP_VTABLE: u32 = 0x0106_5870;
@@ -240,9 +240,8 @@ fn entry_model(e: &mut Engine, value: u32) -> u32 {
 }
 
 /// Truncates `value` via `_ftol2_sse` (`00ec62c0`) and keeps the low byte.
-#[allow(clippy::cast_possible_truncation)]
 fn ftol_u8(e: &mut Engine, value: f64) -> u8 {
-    typed_call!(crt::FAMILY, 0x00ec_62c0, crt::math::ftol2_sse(e, value)) as u8
+    typed_call!(crt::FAMILY, 0x00ec_62c0, crt::math::ftol2_sse(e, value); registers value).u8()
 }
 
 /// Reads shader type (`00441110`) as signed `i32`.
@@ -2478,7 +2477,7 @@ fn update_head_body(e: &mut Engine, frame: &Frame, node: u32, data: u32, kind: &
             ptr_assign_from(e, tint, at);
         }
         let mut detailed = false;
-        if part == 0 && (level as i8) >= 0 {
+        if part == 0 && level < 0x80 {
             let at = typed_call!(
                 leaf::FAMILY,
                 0x0087_7a30,

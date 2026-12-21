@@ -2,7 +2,7 @@
 
 use engine_core::extend::{jip_patches, Owner, SiteSlot};
 use engine_core::prelude::*;
-use engine_core::typed::diff::{Diff, Input};
+use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::typed::leaf;
 use engine_typed::ai::AI;
 use engine_typed::cell_refs::CELL_REFS;
@@ -506,101 +506,122 @@ fn setup_actor_owner(e: &mut Engine, first: bool, second: bool, level: u16, av7:
 
 #[test]
 fn av_derive_health_and_fatigue_and_helpers_cover_all_actor_modes() {
-    for (derive_addr, derive_fn, calc_addr, calc_fn, npc_fn) in [
-        (
-            0x0064_3670u32,
-            entry!(0x0064_3670, unplaced_a_009::av_derive_health(u32, u32) -> f32).1,
-            0x0064_36c0u32,
-            entry!(0x0064_36c0, unplaced_a_009::calculate_actor_health_value(u32, f32) -> f32).1,
-            0x0060_3fc0u32,
-        ),
-        (
-            0x0064_3820u32,
-            entry!(0x0064_3820, unplaced_a_009::av_derive_fatigue(u32, u32) -> f32).1,
-            0x0064_3870u32,
-            entry!(0x0064_3870, unplaced_a_009::calculate_actor_fatigue_value(u32, f32) -> f32).1,
-            0x0060_40d0u32,
-        ),
-    ] {
-        // Direct calculation helper: PC (second=true), NPC override (test&first&!second), NPC plain, neither.
-        Diff::new((calc_addr, calc_fn))
-            .family_with_doubles(&FORMS)
-            .family(&GAME_UPDATE)
-            .family_with_doubles(&AI)
-            .family_with_doubles(&EXTRA_DATA)
-            .control_words(ROUNDING_BY_THREAD)
-            .inputs(&[
-                Input::Of(&[0, 1, 2, 3, 4]), // mode
-                Input::Of(&const { [6.375f32.to_bits(), 9.125f32.to_bits()] }),
-            ])
-            .setup(move |e, case| {
-                map_constants_and_settings(e);
-                let mode = case.word(0);
-                let (first, second, level, test_val) = match mode {
-                    0 => (false, true, 5u16, 0u32), // PC with level > 0
-                    1 => (false, true, 0u16, 0u32), // PC with level == 0
-                    2 => (true, false, 3u16, 1u32), // NPC with override count
-                    3 => (true, false, 3u16, 0u32), // NPC without override
-                    _ => (false, false, 0u16, 0u32),
-                };
-                let owner = setup_actor_owner(e, first, second, level, 7.25);
-                e.register_double(0x0087_f4e0, move |_, _| test_val.into_ret());
-                e.register(0x0041_81e0, |_, a| (a[0] + 0x10).into_ret());
-                e.register(npc_fn, |_, _| 215u32.into_ret());
-                vec![owner, case.word(1)]
-            })
-            .run()
-            .assert_same();
-
-        // Derivation wrapper calling vtable +0x20, ClampActorValue, and calc_fn.
-        Diff::new((derive_addr, derive_fn))
-            .family_with_doubles(&FORMS)
-            .family(&GAME_UPDATE)
-            .family_with_doubles(&AI)
-            .family_with_doubles(&EXTRA_DATA)
-            .control_words(ROUNDING_BY_THREAD)
-            .inputs(&[Input::Of(
-                &const { [5.625f32.to_bits(), 8.875f32.to_bits()] },
-            )])
-            .setup(move |e, case| {
-                map_constants_and_settings(e);
-                let owner = setup_actor_owner(e, false, true, 4, f32::from_bits(case.word(0)));
-                e.register(0x0066_f190, |_, a| {
-                    f64::from(f32::from_bits(a[1])).into_ret()
-                });
-                e.register(0x0087_f4e0, |_, _| 0u32.into_ret());
-                vec![owner, 7]
-            })
-            .run()
-            .assert_same();
-    }
+    // Exercise player, NPC override, ordinary NPC and owner without an actor.
+    let actor_setup = |npc_fn: u32| {
+        move |e: &mut Engine, case: &Case| {
+            map_constants_and_settings(e);
+            let mode = case.word(0);
+            let (first, second, level, test_val) = match mode {
+                0 => (false, true, 5u16, 0u32), // PC with level > 0
+                1 => (false, true, 0u16, 0u32), // PC with level == 0
+                2 => (true, false, 3u16, 1u32), // NPC with override count
+                3 => (true, false, 3u16, 0u32), // NPC without override
+                _ => (false, false, 0u16, 0u32),
+            };
+            let owner = setup_actor_owner(e, first, second, level, 7.25);
+            e.register_double(0x0087_f4e0, move |_, _| test_val.into_ret());
+            e.register(0x0041_81e0, |_, a| (a[0] + 0x10).into_ret());
+            e.register(npc_fn, |_, _| 215u32.into_ret());
+            vec![owner, case.word(1)]
+        }
+    };
+    let actor_inputs = &[
+        Input::Of(&[0, 1, 2, 3, 4]), // mode
+        Input::Of(&const { [6.375f32.to_bits(), 9.125f32.to_bits()] }),
+    ];
+    Diff::new(entry!(0x0064_36c0, unplaced_a_009::calculate_actor_health_value(u32, f32) -> f32))
+        .family_with_doubles(&FORMS)
+        .family(&GAME_UPDATE)
+        .family_with_doubles(&AI)
+        .family_with_doubles(&EXTRA_DATA)
+        .control_words(ROUNDING_BY_THREAD)
+        .inputs(actor_inputs)
+        .setup(actor_setup(0x0060_3fc0))
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0064_3870, unplaced_a_009::calculate_actor_fatigue_value(u32, f32) -> f32))
+        .family_with_doubles(&FORMS)
+        .family(&GAME_UPDATE)
+        .family_with_doubles(&AI)
+        .family_with_doubles(&EXTRA_DATA)
+        .control_words(ROUNDING_BY_THREAD)
+        .inputs(actor_inputs)
+        .setup(actor_setup(0x0060_40d0))
+        .run()
+        .assert_same();
+    let derive_setup = |e: &mut Engine, case: &Case| {
+        map_constants_and_settings(e);
+        let owner = setup_actor_owner(e, false, true, 4, f32::from_bits(case.word(0)));
+        e.register(0x0066_f190, |_, a| {
+            f64::from(f32::from_bits(a[1])).into_ret()
+        });
+        e.register(0x0087_f4e0, |_, _| 0u32.into_ret());
+        vec![owner, 7]
+    };
+    let derive_inputs = &[Input::Of(
+        &const { [5.625f32.to_bits(), 8.875f32.to_bits()] },
+    )];
+    Diff::new(entry!(0x0064_3670, unplaced_a_009::av_derive_health(u32, u32) -> f32))
+        .family_with_doubles(&FORMS)
+        .family(&GAME_UPDATE)
+        .family_with_doubles(&AI)
+        .family_with_doubles(&EXTRA_DATA)
+        .control_words(ROUNDING_BY_THREAD)
+        .inputs(derive_inputs)
+        .setup(derive_setup)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0064_3820, unplaced_a_009::av_derive_fatigue(u32, u32) -> f32))
+        .family_with_doubles(&FORMS)
+        .family(&GAME_UPDATE)
+        .family_with_doubles(&AI)
+        .family_with_doubles(&EXTRA_DATA)
+        .control_words(ROUNDING_BY_THREAD)
+        .inputs(derive_inputs)
+        .setup(derive_setup)
+        .run()
+        .assert_same();
 }
 
 #[test]
 fn av_derive_linear_constant_table_unarmed_and_skill_callbacks() {
     // 006439d0 & 00643a10 & 00643b10
-    for (addr, func) in [
-        entry!(0x0064_39d0, unplaced_a_009::av_derive_crit_chance(u32, u32) -> f32),
-        entry!(0x0064_3a10, unplaced_a_009::av_derive_carry_weight(u32, u32) -> f32),
-        entry!(0x0064_3b10, unplaced_a_009::av_derive_ap_linear(u32, u32) -> f32),
-    ] {
-        Diff::new((addr, func))
-            .family(&FORMS)
-            .family(&GAME_UPDATE)
-            .family(&MAGIC)
-            .control_words(ROUNDING_BY_THREAD)
-            .inputs(&[Input::Of(
-                &const { [3.375f32.to_bits(), 7.625f32.to_bits(), 0.15f32.to_bits()] },
-            )])
-            .setup(|e, case| {
-                map_constants_and_settings(e);
-                let val = f64::from(f32::from_bits(case.word(0)));
-                let owner = setup_av_owner(e, val);
-                vec![owner, 0]
-            })
-            .run()
-            .assert_same();
-    }
+    let derived_setup = |e: &mut Engine, case: &Case| {
+        map_constants_and_settings(e);
+        let val = f64::from(f32::from_bits(case.word(0)));
+        let owner = setup_av_owner(e, val);
+        vec![owner, 0]
+    };
+    let derived_inputs = &[Input::Of(
+        &const { [3.375f32.to_bits(), 7.625f32.to_bits(), 0.15f32.to_bits()] },
+    )];
+    Diff::new(entry!(0x0064_39d0, unplaced_a_009::av_derive_crit_chance(u32, u32) -> f32))
+        .family(&FORMS)
+        .family(&GAME_UPDATE)
+        .family(&MAGIC)
+        .control_words(ROUNDING_BY_THREAD)
+        .inputs(derived_inputs)
+        .setup(derived_setup)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0064_3a10, unplaced_a_009::av_derive_carry_weight(u32, u32) -> f32))
+        .family(&FORMS)
+        .family(&GAME_UPDATE)
+        .family(&MAGIC)
+        .control_words(ROUNDING_BY_THREAD)
+        .inputs(derived_inputs)
+        .setup(derived_setup)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0064_3b10, unplaced_a_009::av_derive_ap_linear(u32, u32) -> f32))
+        .family(&FORMS)
+        .family(&GAME_UPDATE)
+        .family(&MAGIC)
+        .control_words(ROUNDING_BY_THREAD)
+        .inputs(derived_inputs)
+        .setup(derived_setup)
+        .run()
+        .assert_same();
 
     // 00643a50
     Diff::new(entry!(
@@ -938,73 +959,80 @@ fn weapon_getters_read_distinct_offsets_and_quiet_snan() {
     .assert_same();
 
     // 00645c60 (+0x178), 00645ca0 (+0x14c), 00645cc0 (+0x150), 00645ce0 (+0x154)
-    for (addr, func, offset) in [
-        (
-            0x0064_5c60u32,
-            entry!(0x0064_5c60, unplaced_a_009::weapon_refraction_a(Ptr) -> f32).1,
-            0x178u32,
-        ),
-        (
-            0x0064_5ca0u32,
-            entry!(0x0064_5ca0, unplaced_a_009::weapon_shots_per_second_base(Ptr) -> f32).1,
-            0x14cu32,
-        ),
-        (
-            0x0064_5cc0u32,
-            entry!(0x0064_5cc0, unplaced_a_009::weapon_attack_time(Ptr) -> f32).1,
-            0x150u32,
-        ),
-        (
-            0x0064_5ce0u32,
-            entry!(0x0064_5ce0, unplaced_a_009::weapon_reload_time(Ptr) -> f32).1,
-            0x154u32,
-        ),
-    ] {
-        Diff::new((addr, func))
-            .family(&FORMS)
-            .control_words(ROUNDING_BY_THREAD)
-            .inputs(&[Input::F32])
-            .setup(move |e, case| {
-                let this = alloc_sentinel(e, 0x190);
-                e.mem.set_u32(this + offset, case.f32(0).to_bits());
-                vec![this]
-            })
-            .run()
-            .assert_same();
-    }
+    let weapon_setup = |offset: u32| {
+        move |e: &mut Engine, case: &Case| {
+            let this = alloc_sentinel(e, 0x190);
+            e.mem.set_u32(this + offset, case.f32(0).to_bits());
+            vec![this]
+        }
+    };
+    Diff::new(entry!(0x0064_5c60, unplaced_a_009::weapon_refraction_a(Ptr) -> f32))
+        .family(&FORMS)
+        .control_words(ROUNDING_BY_THREAD)
+        .inputs(&[Input::F32])
+        .setup(weapon_setup(0x178))
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0064_5ca0, unplaced_a_009::weapon_shots_per_second_base(Ptr) -> f32))
+        .family(&FORMS)
+        .control_words(ROUNDING_BY_THREAD)
+        .inputs(&[Input::F32])
+        .setup(weapon_setup(0x14c))
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0064_5cc0, unplaced_a_009::weapon_attack_time(Ptr) -> f32))
+        .family(&FORMS)
+        .control_words(ROUNDING_BY_THREAD)
+        .inputs(&[Input::F32])
+        .setup(weapon_setup(0x150))
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0064_5ce0, unplaced_a_009::weapon_reload_time(Ptr) -> f32))
+        .family(&FORMS)
+        .control_words(ROUNDING_BY_THREAD)
+        .inputs(&[Input::F32])
+        .setup(weapon_setup(0x154))
+        .run()
+        .assert_same();
 }
 
 #[test]
 fn medicine_and_survival_effectiveness_and_limb_condition_string() {
     // 00649530 & 00649580
-    for (addr, func) in [
-        entry!(0x0064_9530, unplaced_a_009::calculate_medicine_effectiveness(Ptr) -> f32),
-        entry!(0x0064_9580, unplaced_a_009::calculate_survival_effectiveness(Ptr) -> f32),
-    ] {
-        Diff::new((addr, func))
-            .family(&FORMS)
-            .family(&GAME_UPDATE)
-            .family(&MAGIC)
-            .control_words(ROUNDING_BY_THREAD)
-            .inputs(&[Input::Of(
-                &const {
-                    [
-                        0.0f32.to_bits(),
-                        37.375f32.to_bits(),
-                        83.625f32.to_bits(),
-                        100.0f32.to_bits(),
-                    ]
-                },
-            )])
-            .setup(|e, case| {
-                map_constants_and_settings(e);
-                let val = f64::from(f32::from_bits(case.word(0)));
-                let owner = setup_av_owner(e, val);
-                vec![owner]
-            })
-            .run()
-            .assert_same();
-    }
+    let effectiveness_setup = |e: &mut Engine, case: &Case| {
+        map_constants_and_settings(e);
+        let val = f64::from(f32::from_bits(case.word(0)));
+        let owner = setup_av_owner(e, val);
+        vec![owner]
+    };
+    let effectiveness_inputs = &[Input::Of(
+        &const {
+            [
+                0.0f32.to_bits(),
+                37.375f32.to_bits(),
+                83.625f32.to_bits(),
+                100.0f32.to_bits(),
+            ]
+        },
+    )];
+    Diff::new(entry!(0x0064_9530, unplaced_a_009::calculate_medicine_effectiveness(Ptr) -> f32))
+        .family(&FORMS)
+        .family(&GAME_UPDATE)
+        .family(&MAGIC)
+        .control_words(ROUNDING_BY_THREAD)
+        .inputs(effectiveness_inputs)
+        .setup(effectiveness_setup)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0064_9580, unplaced_a_009::calculate_survival_effectiveness(Ptr) -> f32))
+        .family(&FORMS)
+        .family(&GAME_UPDATE)
+        .family(&MAGIC)
+        .control_words(ROUNDING_BY_THREAD)
+        .inputs(effectiveness_inputs)
+        .setup(effectiveness_setup)
+        .run()
+        .assert_same();
 
     // 006495d0
     Diff::new(entry!(

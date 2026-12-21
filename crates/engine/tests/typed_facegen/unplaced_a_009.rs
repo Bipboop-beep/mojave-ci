@@ -4,7 +4,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use engine_core::prelude::*;
-use engine_core::typed::diff::{Diff, Input};
+use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::typed::leaf;
 use engine_typed::ai::AI;
 use engine_typed::animation::ANIMATION;
@@ -166,64 +166,66 @@ fn anim_data_construct_rtti_class_name_and_setters() {
     .assert_same();
 
     // 00649a20 (limit 15, +0x10), 00649a70 (limit 17, +0x94), 00649ae0 (limit 16, +0xc8), 00649b50 (limit 1, +0xfc)
-    for (addr, func, offset, indices) in [
-        (
-            0x0064_9a20u32,
-            entry!(
-                0x0064_9a20,
-                unplaced_a_009::anim_data_set_expression(Ptr, i32, u32)
-            )
-            .1,
-            0x10u32,
-            &[0u32, 14, 15][..],
-        ),
-        (
-            0x0064_9a70u32,
-            entry!(
-                0x0064_9a70,
-                unplaced_a_009::anim_data_set_modifier(Ptr, i32, u32)
-            )
-            .1,
-            0x94u32,
-            &[0u32, 16, 17][..],
-        ),
-        (
-            0x0064_9ae0u32,
-            entry!(
-                0x0064_9ae0,
-                unplaced_a_009::anim_data_set_phoneme(Ptr, i32, u32)
-            )
-            .1,
-            0xc8u32,
-            &[0u32, 15, 16][..],
-        ),
-        (
-            0x0064_9b50u32,
-            entry!(
-                0x0064_9b50,
-                unplaced_a_009::anim_data_set_custom(Ptr, i32, u32)
-            )
-            .1,
-            0xfcu32,
-            &[0u32, 1][..],
-        ),
-    ] {
-        Diff::new((addr, func))
-            .family(&FACEGEN)
-            .control_words(ROUNDING_BY_THREAD)
-            .inputs(&[
-                Input::Of(indices),
-                Input::Of(&const { [2.375f32.to_bits(), 0x7f80_0001] }),
-            ])
-            .setup(move |e, case| {
-                let this = alloc_sentinel(e, 0x120);
-                let arr = alloc_sentinel(e, 0x80);
-                e.mem.set_u32(this + offset + 0xc, arr);
-                vec![this, case.word(0), case.word(1)]
-            })
-            .run()
-            .assert_same();
-    }
+    let animation_setup = |offset: u32| {
+        move |e: &mut Engine, case: &Case| {
+            let this = alloc_sentinel(e, 0x120);
+            let arr = alloc_sentinel(e, 0x80);
+            e.mem.set_u32(this + offset + 0xc, arr);
+            vec![this, case.word(0), case.word(1)]
+        }
+    };
+    Diff::new(entry!(
+        0x0064_9a20,
+        unplaced_a_009::anim_data_set_expression(Ptr, i32, u32)
+    ))
+    .family(&FACEGEN)
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[
+        Input::Of(&[0, 14, 15]),
+        Input::Of(&const { [2.375f32.to_bits(), 0x7f80_0001] }),
+    ])
+    .setup(animation_setup(0x10))
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x0064_9a70,
+        unplaced_a_009::anim_data_set_modifier(Ptr, i32, u32)
+    ))
+    .family(&FACEGEN)
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[
+        Input::Of(&[0, 16, 17]),
+        Input::Of(&const { [2.375f32.to_bits(), 0x7f80_0001] }),
+    ])
+    .setup(animation_setup(0x94))
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x0064_9ae0,
+        unplaced_a_009::anim_data_set_phoneme(Ptr, i32, u32)
+    ))
+    .family(&FACEGEN)
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[
+        Input::Of(&[0, 15, 16]),
+        Input::Of(&const { [2.375f32.to_bits(), 0x7f80_0001] }),
+    ])
+    .setup(animation_setup(0xc8))
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x0064_9b50,
+        unplaced_a_009::anim_data_set_custom(Ptr, i32, u32)
+    ))
+    .family(&FACEGEN)
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[
+        Input::Of(&[0, 1]),
+        Input::Of(&const { [2.375f32.to_bits(), 0x7f80_0001] }),
+    ])
+    .setup(animation_setup(0xfc))
+    .run()
+    .assert_same();
 }
 
 // ---------------------------------------------------------------------------
@@ -285,37 +287,34 @@ fn model_map_lookup_holders_and_kill_by_name() {
     .assert_same();
 
     // 006505d0 & 00650600
-    for (addr, func, offset) in [
-        (
-            0x0065_05d0u32,
-            entry!(0x0065_05d0, unplaced_a_009::holder_at_8_get(Ptr) -> u32).1,
-            8u32,
-        ),
-        (
-            0x0065_0600u32,
-            entry!(0x0065_0600, unplaced_a_009::holder_at_c_get(Ptr) -> u32).1,
-            0xcu32,
-        ),
-    ] {
-        Diff::new((addr, func))
-            .family(&FACEGEN)
-            .family(&leaf::LEAVES)
-            .inputs(&[Input::Flag])
-            .setup(move |e, case| {
-                let this = alloc_sentinel(e, 0x14);
-                let holder = if case.word(0) != 0 {
-                    let h = alloc_sentinel(e, 8);
-                    e.mem.set_u32(h, 0x55aa_1234);
-                    h
-                } else {
-                    0
-                };
-                e.mem.set_u32(this + offset, holder);
-                vec![this]
-            })
-            .run()
-            .assert_same();
-    }
+    let holder_setup = |offset: u32| {
+        move |e: &mut Engine, case: &Case| {
+            let this = alloc_sentinel(e, 0x14);
+            let holder = if case.word(0) != 0 {
+                let h = alloc_sentinel(e, 8);
+                e.mem.set_u32(h, 0x55aa_1234);
+                h
+            } else {
+                0
+            };
+            e.mem.set_u32(this + offset, holder);
+            vec![this]
+        }
+    };
+    Diff::new(entry!(0x0065_05d0, unplaced_a_009::holder_at_8_get(Ptr) -> u32))
+        .family(&FACEGEN)
+        .family(&leaf::LEAVES)
+        .inputs(&[Input::Flag])
+        .setup(holder_setup(0x8))
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0065_0600, unplaced_a_009::holder_at_c_get(Ptr) -> u32))
+        .family(&FACEGEN)
+        .family(&leaf::LEAVES)
+        .inputs(&[Input::Flag])
+        .setup(holder_setup(0xc))
+        .run()
+        .assert_same();
 
     // 00650780 (null, empty, direct hit, fallback .egm hit, missing no-dot)
     Diff::new(entry!(
@@ -2085,168 +2084,197 @@ fn egt_data_sdm_tag_and_std_vector_helpers() {
     .assert_same();
 
     // 0065c630, 0065c750, 0065cca0, 0065cdd0 (4 vector constructors)
-    for (addr, func) in [
-        entry!(0x0065_c630, unplaced_a_009::vector_a_construct(Ptr) -> Ptr),
-        entry!(0x0065_c750, unplaced_a_009::vector_b_construct(Ptr) -> Ptr),
-        entry!(0x0065_cca0, unplaced_a_009::vector_small_construct(Ptr) -> Ptr),
-        entry!(0x0065_cdd0, unplaced_a_009::vector_large_construct(Ptr) -> Ptr),
-    ] {
-        Diff::new((addr, func))
-            .family(&FACEGEN)
-            .family(&leaf::LEAVES)
-            .inputs(&[Input::Of(&[0])])
-            .setup(|e, _| {
-                for init in [
-                    0x0065_d3a0,
-                    0x0065_cfd0,
-                    0x0065_d0d0,
-                    0x0065_d7e0,
-                    0x0065_d980,
-                ] {
-                    e.register(init, |_, _| Ret::default());
-                }
-                let this = alloc_sentinel(e, 0x18);
-                vec![this]
-            })
-            .run()
-            .assert_same();
-    }
+    let construct_setup = |e: &mut Engine, _: &Case| {
+        for init in [
+            0x0065_d3a0,
+            0x0065_cfd0,
+            0x0065_d0d0,
+            0x0065_d7e0,
+            0x0065_d980,
+        ] {
+            e.register(init, |_, _| Ret::default());
+        }
+        let this = alloc_sentinel(e, 0x18);
+        vec![this]
+    };
+    Diff::new(entry!(0x0065_c630, unplaced_a_009::vector_a_construct(Ptr) -> Ptr))
+        .family(&FACEGEN)
+        .family(&leaf::LEAVES)
+        .inputs(&[Input::Of(&[0])])
+        .setup(construct_setup)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0065_c750, unplaced_a_009::vector_b_construct(Ptr) -> Ptr))
+        .family(&FACEGEN)
+        .family(&leaf::LEAVES)
+        .inputs(&[Input::Of(&[0])])
+        .setup(construct_setup)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0065_cca0, unplaced_a_009::vector_small_construct(Ptr) -> Ptr))
+        .family(&FACEGEN)
+        .family(&leaf::LEAVES)
+        .inputs(&[Input::Of(&[0])])
+        .setup(construct_setup)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0065_cdd0, unplaced_a_009::vector_large_construct(Ptr) -> Ptr))
+        .family(&FACEGEN)
+        .family(&leaf::LEAVES)
+        .inputs(&[Input::Of(&[0])])
+        .setup(construct_setup)
+        .run()
+        .assert_same();
 
     // 0065c6a0, 0065c7c0, 0065cd10, 0065ce40 (4 vector destructors)
-    for (addr, func) in [
-        entry!(0x0065_c6a0, unplaced_a_009::vector_a_destruct(Ptr)),
-        entry!(0x0065_c7c0, unplaced_a_009::vector_b_destruct(Ptr)),
-        entry!(0x0065_cd10, unplaced_a_009::vector_small_destruct(Ptr)),
-        entry!(0x0065_ce40, unplaced_a_009::vector_large_destruct(Ptr)),
-    ] {
-        Diff::new((addr, func))
-            .family(&FACEGEN)
-            .inputs(&[Input::Of(&[0])])
-            .setup(|e, _| {
-                for dtor in [
-                    0x0065_cfb0,
-                    0x0065_d050,
-                    0x0065_d150,
-                    0x0065_d860,
-                    0x0065_da00,
-                ] {
-                    e.register(dtor, |_, _| Ret::default());
-                }
-                let this = alloc_sentinel(e, 0x18);
-                vec![this]
-            })
-            .run()
-            .assert_same();
-    }
+    let destruct_setup = |e: &mut Engine, _: &Case| {
+        for dtor in [
+            0x0065_cfb0,
+            0x0065_d050,
+            0x0065_d150,
+            0x0065_d860,
+            0x0065_da00,
+        ] {
+            e.register(dtor, |_, _| Ret::default());
+        }
+        let this = alloc_sentinel(e, 0x18);
+        vec![this]
+    };
+    Diff::new(entry!(0x0065_c6a0, unplaced_a_009::vector_a_destruct(Ptr)))
+        .family(&FACEGEN)
+        .inputs(&[Input::Of(&[0])])
+        .setup(destruct_setup)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0065_c7c0, unplaced_a_009::vector_b_destruct(Ptr)))
+        .family(&FACEGEN)
+        .inputs(&[Input::Of(&[0])])
+        .setup(destruct_setup)
+        .run()
+        .assert_same();
+    Diff::new(entry!(
+        0x0065_cd10,
+        unplaced_a_009::vector_small_destruct(Ptr)
+    ))
+    .family(&FACEGEN)
+    .inputs(&[Input::Of(&[0])])
+    .setup(destruct_setup)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x0065_ce40,
+        unplaced_a_009::vector_large_destruct(Ptr)
+    ))
+    .family(&FACEGEN)
+    .inputs(&[Input::Of(&[0])])
+    .setup(destruct_setup)
+    .run()
+    .assert_same();
 
     // 0065c700 (stride 12), 0065cc30 (stride 0x38), 0065cc50 (stride 1), 0065cea0 (stride 0x58)
-    for (addr, func, span_pos, span_neg) in [
-        (
-            0x0065_c700u32,
-            entry!(0x0065_c700, unplaced_a_009::vector_12_size(Ptr) -> i32).1,
-            3 * 12u32 + 5,
-            13u32,
-        ),
-        (
-            0x0065_cc30u32,
-            entry!(0x0065_cc30, unplaced_a_009::vector_38_size(Ptr) -> i32).1,
-            3 * 0x38 + 7,
-            0x40,
-        ),
-        (
-            0x0065_cc50u32,
-            entry!(0x0065_cc50, unplaced_a_009::vector_byte_size(Ptr) -> u32).1,
-            0x37,
-            0x10,
-        ),
-        (
-            0x0065_cea0u32,
-            entry!(0x0065_cea0, unplaced_a_009::vector_58_size(Ptr) -> i32).1,
-            2 * 0x58 + 9,
-            0x60,
-        ),
-    ] {
-        Diff::new((addr, func))
-            .family(&FACEGEN)
-            .inputs(&[Input::Of(&[0, 1, 2])]) // empty, positive, negative span
-            .setup(move |e, case| {
-                let this = alloc_sentinel(e, 0x18);
-                let begin = 0x2000u32;
-                let end = match case.word(0) {
-                    0 => begin,
-                    1 => begin + span_pos,
-                    _ => begin - span_neg,
-                };
-                e.mem.set_u32(this + 0xc, begin);
-                e.mem.set_u32(this + 0x10, end);
-                vec![this]
-            })
-            .run()
-            .assert_same();
-    }
+    let size_setup = |span_pos: u32, span_neg: u32| {
+        move |e: &mut Engine, case: &Case| {
+            let this = alloc_sentinel(e, 0x18);
+            let begin = 0x2000u32;
+            let end = match case.word(0) {
+                0 => begin,
+                1 => begin + span_pos,
+                _ => begin - span_neg,
+            };
+            e.mem.set_u32(this + 0xc, begin);
+            e.mem.set_u32(this + 0x10, end);
+            vec![this]
+        }
+    };
+    Diff::new(entry!(0x0065_c700, unplaced_a_009::vector_12_size(Ptr) -> i32))
+        .family(&FACEGEN)
+        .inputs(&[Input::Of(&[0, 1, 2])]) // empty, positive, negative span
+        .setup(size_setup(3 * 12 + 5, 0xd))
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0065_cc30, unplaced_a_009::vector_38_size(Ptr) -> i32))
+        .family(&FACEGEN)
+        .inputs(&[Input::Of(&[0, 1, 2])]) // empty, positive, negative span
+        .setup(size_setup(3 * 0x38 + 7, 0x40))
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0065_cc50, unplaced_a_009::vector_byte_size(Ptr) -> u32))
+        .family(&FACEGEN)
+        .inputs(&[Input::Of(&[0, 1, 2])]) // empty, positive, negative span
+        .setup(size_setup(0x37, 0x10))
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0065_cea0, unplaced_a_009::vector_58_size(Ptr) -> i32))
+        .family(&FACEGEN)
+        .inputs(&[Input::Of(&[0, 1, 2])]) // empty, positive, negative span
+        .setup(size_setup(2 * 0x58 + 9, 0x60))
+        .run()
+        .assert_same();
 
     // 0065c720 (stride 12), 0065cc70 (stride 1), 0065cec0 (stride 0x58): in-bounds and out-of-bounds
-    for (addr, func, stride) in [
-        (
-            0x0065_c720u32,
-            entry!(0x0065_c720, unplaced_a_009::vector_12_at(Ptr, u32) -> u32).1,
-            12u32,
-        ),
-        (
-            0x0065_cc70u32,
-            entry!(0x0065_cc70, unplaced_a_009::vector_byte_at(Ptr, u32) -> u32).1,
-            1u32,
-        ),
-        (
-            0x0065_cec0u32,
-            entry!(0x0065_cec0, unplaced_a_009::vector_58_at(Ptr, u32) -> u32).1,
-            0x58u32,
-        ),
-    ] {
-        Diff::new((addr, func))
-            .family(&FACEGEN)
-            .family_with_doubles(&CRT)
-            .inputs(&[Input::Of(&[0, 2, 3, 5])])
-            .setup(move |e, case| {
-                e.register(0x00ec_7c56, |_, _| Ret::default());
-                let this = alloc_sentinel(e, 0x18);
-                e.mem.set_u32(this + 0xc, 0x3000);
-                e.mem.set_u32(this + 0x10, 0x3000 + 3 * stride);
-                vec![this, case.word(0)]
-            })
-            .run()
-            .assert_same();
-    }
+    let element_setup = |stride: u32| {
+        move |e: &mut Engine, case: &Case| {
+            e.register(0x00ec_7c56, |_, _| Ret::default());
+            let this = alloc_sentinel(e, 0x18);
+            e.mem.set_u32(this + 0xc, 0x3000);
+            e.mem.set_u32(this + 0x10, 0x3000 + 3 * stride);
+            vec![this, case.word(0)]
+        }
+    };
+    Diff::new(entry!(0x0065_c720, unplaced_a_009::vector_12_at(Ptr, u32) -> u32))
+        .family(&FACEGEN)
+        .family_with_doubles(&CRT)
+        .inputs(&[Input::Of(&[0, 2, 3, 5])])
+        .setup(element_setup(0xc))
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0065_cc70, unplaced_a_009::vector_byte_at(Ptr, u32) -> u32))
+        .family(&FACEGEN)
+        .family_with_doubles(&CRT)
+        .inputs(&[Input::Of(&[0, 2, 3, 5])])
+        .setup(element_setup(0x1))
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0065_cec0, unplaced_a_009::vector_58_at(Ptr, u32) -> u32))
+        .family(&FACEGEN)
+        .family_with_doubles(&CRT)
+        .inputs(&[Input::Of(&[0, 2, 3, 5])])
+        .setup(element_setup(0x58))
+        .run()
+        .assert_same();
 
     // 0065cd70 & 0065cef0 (vector clears)
-    for (addr, func) in [
-        entry!(0x0065_cd70, unplaced_a_009::vector_small_clear(Ptr)),
-        entry!(0x0065_cef0, unplaced_a_009::vector_large_clear(Ptr)),
-    ] {
-        Diff::new((addr, func))
-            .family(&FACEGEN)
-            .family_with_doubles(&FORMS)
-            .inputs(&[Input::Of(&[0])])
-            .setup(|e, _| {
-                e.register(0x0065_e000, |e, a| {
-                    e.mem.set_u32(a[0], a[2]);
-                    e.mem.set_u32(a[0] + 4, a[1]);
-                    a[0].into_ret()
-                });
-                e.register(0x0044_a170, |e, a| {
-                    e.mem.set_u32(a[1], a[0]);
-                    e.mem.set_u32(a[1] + 4, e.mem.u32(a[0] + 0xc));
-                    a[1].into_ret()
-                });
-                for erase in [0x0065_d740, 0x0065_d8e0] {
-                    e.register(erase, |_, _| Ret::default());
-                }
-                let this = alloc_sentinel(e, 0x18);
-                e.mem.set_u32(this + 0xc, 0x2000);
-                e.mem.set_u32(this + 0x10, 0x2040);
-                vec![this]
-            })
-            .run()
-            .assert_same();
-    }
+    let clear_setup = |e: &mut Engine, _: &Case| {
+        e.register(0x0065_e000, |e, a| {
+            e.mem.set_u32(a[0], a[2]);
+            e.mem.set_u32(a[0] + 4, a[1]);
+            a[0].into_ret()
+        });
+        e.register(0x0044_a170, |e, a| {
+            e.mem.set_u32(a[1], a[0]);
+            e.mem.set_u32(a[1] + 4, e.mem.u32(a[0] + 0xc));
+            a[1].into_ret()
+        });
+        for erase in [0x0065_d740, 0x0065_d8e0] {
+            e.register(erase, |_, _| Ret::default());
+        }
+        let this = alloc_sentinel(e, 0x18);
+        e.mem.set_u32(this + 0xc, 0x2000);
+        e.mem.set_u32(this + 0x10, 0x2040);
+        vec![this]
+    };
+    Diff::new(entry!(0x0065_cd70, unplaced_a_009::vector_small_clear(Ptr)))
+        .family(&FACEGEN)
+        .family_with_doubles(&FORMS)
+        .inputs(&[Input::Of(&[0])])
+        .setup(clear_setup)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0065_cef0, unplaced_a_009::vector_large_clear(Ptr)))
+        .family(&FACEGEN)
+        .family_with_doubles(&FORMS)
+        .inputs(&[Input::Of(&[0])])
+        .setup(clear_setup)
+        .run()
+        .assert_same();
 }

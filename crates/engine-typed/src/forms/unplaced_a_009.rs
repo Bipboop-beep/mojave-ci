@@ -101,9 +101,8 @@ fn int_setting_addr(e: &mut Engine, setting: u32) -> u32 {
 }
 
 /// Truncates `value` via CRT `_ftol2_sse` (`00ec62c0`) and returns the low 32-bit signed word.
-#[allow(clippy::cast_possible_truncation)]
 fn ftol(e: &mut Engine, value: f64) -> i32 {
-    typed_call!(crt::FAMILY, 0x00ec_62c0, crt::math::ftol2_sse(e, value)) as u32 as i32
+    typed_call!(crt::FAMILY, 0x00ec_62c0, crt::math::ftol2_sse(e, value); registers value).i32()
 }
 
 use super::aiformulas::load as load_f32;

@@ -520,7 +520,7 @@ pub fn find_model(e: &mut Engine, this: Ptr, key: u32, model: u32) -> bool {
 /// The body of `00650480` and `00650630`: nothing (false, the lock untouched) without a source or
 /// a non-empty `first` name; otherwise, under the lock, the `first` name looked up, else the
 /// `second` when there is one; a found entry gets the frame counter, is touched, its model gets
-/// `attach`, and the map's byte +0x20 is set. The lock is released before the stack `NiPointer`
+/// `attach_model`, and the map's byte +0x20 is set. The lock is released before the stack `NiPointer`
 /// goes, found or not.
 fn touch_named(
     e: &mut Engine,
@@ -528,7 +528,7 @@ fn touch_named(
     source: u32,
     first: impl Fn(&mut Engine, u32) -> u32,
     second: impl Fn(&mut Engine, u32) -> u32,
-    attach: impl Fn(&mut Engine, u32),
+    attach_model: impl Fn(&mut Engine, u32),
 ) -> bool {
     let base = this.addr();
     with_pointer(e, |e, entry| {
@@ -563,7 +563,7 @@ fn touch_named(
             );
             let held = pointer_get(e, entry);
             let model = pointer_get(e, held.wrapping_add(8));
-            attach(e, model);
+            attach_model(e, model);
             e.mem.set_u8(base.wrapping_add(0x20), 1);
             found = true;
         }
