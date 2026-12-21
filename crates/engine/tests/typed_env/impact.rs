@@ -107,3 +107,55 @@ fn tree_mass() {
         .run()
         .assert_same();
 }
+
+#[test]
+fn scale_impulse() {
+    Diff::new(entry!(0x0062_b520,impact::scale_impulse(f32,Ptr,bool)->f32))
+        .family(&engine_typed::dispatch::DISPATCH)
+        .family(&engine_core::typed::leaf::LEAVES)
+        .family(&engine_typed::havok::HAVOK)
+        .family(&engine_typed::forms::FORMS)
+        .family(&engine_typed::game_update::GAME_UPDATE)
+        .translation_calls_plainly(&[
+            0x0043_b560,
+            0x0043_b540,
+            0x0043_b5b0,
+            0x0043_b5f0,
+            0x0043_b5d0,
+        ])
+        .inputs(&[
+            Input::Of(&[0x7f80_1234, 0x8000_0000, 0x3f80_0001]),
+            Input::Of(&[0, 1, 8, 10, 14, 20, 29]),
+            Input::Flag,
+            Input::Of(&[0x3f80_0000, 0x4000_0000, 0x4040_0000, 0x7fc0_0001]),
+        ])
+        .setup(|e, c| {
+            e.map(0x011d_0000, 8192);
+            for (i, p) in [
+                0x011d_0574,
+                0x011d_0d50,
+                0x011d_1068,
+                0x011d_0f30,
+                0x011d_0d2c,
+                0x011d_070c,
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                e.mem.set_f32(p + 4, i as f32 + 0.125);
+            }
+            e.mem.set_f32(0x011d_1288, 2.0);
+            let body = e.mem.alloc(12);
+            let held = e.mem.alloc(48);
+            e.mem.set_u32(body + 8, held);
+            e.mem.set_u32(held + 44, c.word(1));
+            let amount = f32::from_bits(c.word(3));
+            e.register_double(0x004b_4ea0, move |_, a| {
+                assert_eq!(a, [held]);
+                amount.into_ret()
+            });
+            vec![c.word(0), if c.word(1) == 0 { 0 } else { body }, c.word(2)]
+        })
+        .run()
+        .assert_same();
+}

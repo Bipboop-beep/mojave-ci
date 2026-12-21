@@ -278,7 +278,15 @@ pub fn ray(
                     let local_transform = local(0x180);
                     let product = local(0x1c0);
                     e.call(0x0056_ded0, &args![local_transform]);
-                    e.call(0x0063_2b40, &args![product, transform]);
+                    engine_core::typed_call!(
+                        crate::env::FAMILY,
+                        0x0063_2b40,
+                        crate::env::view::copy_transform(
+                            e,
+                            crate::word_as(product),
+                            crate::word_as(transform)
+                        )
+                    );
                     let position = typed_call!(
                         crate::dispatch::FAMILY,
                         0x0043_6aa0,

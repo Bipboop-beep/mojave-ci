@@ -2180,7 +2180,15 @@ fn cast_node(e: &mut Engine, pick: u32, node: u32, phantoms_only: u8, ebp: u32) 
                 let motion = ebp - 0xb0;
                 let copy = ebp - 0xf0;
                 e.call(0x0056_ded0, &args![motion]);
-                e.call(0x0063_2b40, &args![copy, transform]);
+                engine_core::typed_call!(
+                    crate::env::FAMILY,
+                    0x0063_2b40,
+                    crate::env::view::copy_transform(
+                        e,
+                        crate::word_as(copy),
+                        crate::word_as(transform)
+                    )
+                );
                 let position = typed_call!(
                     crate::dispatch::FAMILY,
                     0x0043_6aa0,
@@ -9994,8 +10002,12 @@ pub fn fn_009c2e80(
         crate::forms::fields::combatformulas_read_f32_at_94(e, crate::word_as(base))
     )));
     let impulse = to_float(
-        e.call(0x0062_b520, &args![x87_quiet(impulse), entity, 1u32])
-            .f64(),
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_b520,
+            crate::env::impact::scale_impulse(e, x87_quiet(impulse), crate::word_as(entity), true)
+        ))
+        .f64(),
     );
     if impulse as f64 == 0.0 {
         return;

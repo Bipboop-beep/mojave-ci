@@ -24,7 +24,6 @@ const CELL_IS_INTERIOR: u32 = 0x0042_5fd0;
 const CELL_IS_IN_STATE_SIX: u32 = 0x0045_0ff0;
 const FLOAT_TO_INT: u32 = 0x00ec_62c0;
 const HAVOK_TRANSFORM_SOURCE: u32 = 0x004b_4f00;
-const HAVOK_TRANSFORM_BUILD: u32 = 0x0063_2b40;
 const TRANSFORM_DEFAULT: u32 = 0x0047_6a80;
 const TRANSFORM_FROM_HAVOK: u32 = 0x0062_4ad0;
 const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x0040_1050;
@@ -398,7 +397,7 @@ pub fn prepare_obstacle(e: &mut Engine, data: u32) -> bool {
         let corners_world = at(0x340);
 
         let source = e.call(HAVOK_TRANSFORM_SOURCE, &args![havok_object]).u32();
-        e.call(HAVOK_TRANSFORM_BUILD, &args![transform_source, source]);
+        engine_core::typed_call!(crate::env::FAMILY,0x0063_2b40,crate::env::view::copy_transform(e,crate::word_as(transform_source),crate::word_as(source)));
         e.call(TRANSFORM_DEFAULT, &args![transform]);
         e.mem.set_f32(transform_scale, 1.0);
         e.call(TRANSFORM_FROM_HAVOK, &args![transform, transform_source]);

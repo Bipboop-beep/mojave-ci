@@ -198,7 +198,8 @@ pub fn tes_havok_utilities_add_explosion_impulse(
         while index < child_count(e, children) {
             let child = child_at(e, children, index);
             let force = f32::from_bits(x87_quiet_bits(force.to_bits()));
-            tes_havok_utilities_add_explosion_impulse(e, child, origin, force, source);
+            e.inline_helper()
+                .call(0x0062_b660, &args![child, origin, force, source]);
             index += 1;
         }
     }
@@ -539,8 +540,11 @@ pub fn tes_havok_utilities_get_local_point_within_collision(
                 e.call(TRANSFORM_CONSTRUCTOR, &args![inverse]);
                 let world = e.call(0x0046_1130, &args![node]).u32();
                 e.call(0x004b_4880, &args![world, inverse]);
-                let combined =
-                    fn_0062c250(e, Ptr::new(inverse), Ptr::new(at(0x198)), Ptr::new(local));
+                let combined = Ptr::<()>::new(
+                    e.inline_helper()
+                        .call(0x0062_c250, &args![inverse, at(0x198), local])
+                        .u32(),
+                );
                 let moved = e
                     .call(0x0052_4c40, &args![combined, at(0x164), point])
                     .u32();

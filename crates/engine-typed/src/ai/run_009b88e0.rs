@@ -374,7 +374,6 @@ const RAY_SET_START: u32 = 0x004a_3da0;
 /// `004b4f00` (unnamed): `thiscall`; the body's transform; `00632b40` (`RET 4`) copies it
 /// into a 0x40-byte local; `hkRotation::renormalize` (`00cb2fc0`, engine map).
 const BODY_TRANSFORM: u32 = 0x004b_4f00;
-const TRANSFORM_FROM: u32 = 0x0063_2b40;
 
 /// `00553fc0` (unnamed): `cdecl` (vector, point); `0062aea0` (unnamed): `thiscall`,
 /// normalizes the vector.
@@ -1356,14 +1355,22 @@ fn hinge_and_test(
         crate::dispatch::scene::character_proxy(e, crate::word_as(hit_body))
     );
     let transform = e.call(BODY_TRANSFORM, &args![converted]).u32();
-    e.call(TRANSFORM_FROM, &args![hit_frame, transform]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0063_2b40,
+        crate::env::view::copy_transform(e, crate::word_as(hit_frame), crate::word_as(transform))
+    );
     let converted = typed_call!(
         crate::dispatch::FAMILY,
         0x004a_e750,
         crate::dispatch::scene::character_proxy(e, crate::word_as(own_body))
     );
     let transform = e.call(BODY_TRANSFORM, &args![converted]).u32();
-    e.call(TRANSFORM_FROM, &args![own_frame, transform]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0063_2b40,
+        crate::env::view::copy_transform(e, crate::word_as(own_frame), crate::word_as(transform))
+    );
     let rotation = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, hit_frame));
     engine_core::typed_call!(
         crate::havok::FAMILY,

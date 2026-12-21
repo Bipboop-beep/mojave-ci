@@ -538,7 +538,8 @@ fn pick(
                                 typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, word));
                             e.mem.set_u32(at(0x550), filter_word);
                             let body_transform = e.call(BODY_TRANSFORM, &args![group]).u32();
-                            fn_00632b40(e, Ptr::new(transform), Ptr::new(body_transform));
+                            e.inline_helper()
+                                .call(0x0063_2b40, &args![transform, body_transform]);
                             e.call(
                                 VECTOR_SET_TRANSFORMED_INVERSE_POS,
                                 &args![ray_start, transform, origin4],

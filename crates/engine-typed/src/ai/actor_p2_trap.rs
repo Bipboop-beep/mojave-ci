@@ -1036,7 +1036,7 @@ pub fn do_trap(e: &mut Engine, this: Ptr, trap: Ptr, trap_data: Ptr) {
                     )
                 );
                 let root = e.vcall(actor, 0x1d0, &args![]).u32();
-                e.call(0x0062_b660, &args![root, position, quiet(impulse), 0u32]);
+                engine_core::typed_call!(crate::env::FAMILY,0x0062_b660,crate::env::collision::explosion(e,crate::word_as(root),crate::word_as(position),quiet(impulse),Ptr::NULL));
             } else if controller != 0 {
                 if x87_load32(push) > double_at(e, PUSH_LIMIT) {
                     push = x87_quiet_bits(e.mem.u32(CAPPED_PUSH));

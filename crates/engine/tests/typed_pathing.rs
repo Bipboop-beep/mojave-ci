@@ -13523,7 +13523,7 @@ fn om_deep_stubs(e: &mut Engine) {
         log(e, 0x004b_4f00, a[0]);
         ret(e.mem.u32(OM_HAVOK_SRC))
     });
-    e.register(0x0063_2b40, |e, a| {
+    e.register_double(0x0063_2b40, |e, a| {
         log(e, 0x0063_2b40, a[0]);
         log(e, 0x0063_2b40 + 1, a[1]);
         ret(0)
@@ -36826,6 +36826,7 @@ fn point_in_obstacle_box() {
 #[test]
 fn prepare_obstacle() {
     Diff::new(entry!(0x006c_2650, obstacle_space::prepare_obstacle(u32) -> bool))
+        .goes_by_address(&[0x0063_2b40])
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006c_2650)

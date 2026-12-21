@@ -1765,7 +1765,7 @@ fn ray_walks_the_node_tree_and_scales_the_distance() {
             u32::from(variant & 1 != 0),
         ]
     })
-    .goes_by_address(&[0x0063_2ca0, 0x0063_2c30, 0x0063_2c60])
+    .goes_by_address(&[0x0063_2b40, 0x0063_2ca0, 0x0063_2c30, 0x0063_2c60])
     .run()
     .assert_same();
 }
@@ -3423,6 +3423,7 @@ fn hit_target_records_lodges_or_drops_the_arrow() {
         0x008c_ba30,
         run_008caa70::hit_target(Ptr, Ptr, Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0062_b660])
     .goes_by_address(&[0x0062_40d0])
     .goes_by_address(&[0x0062_05a0])
     .family(&AI)
@@ -3680,11 +3681,11 @@ fn hit_target_records_lodges_or_drops_the_arrow() {
             eax: setting,
             ..Ret::default()
         });
+        e.register_double(0x0062_b660, |_, _| Ret::default());
         for address in [
             0x0064_66e0,
             0x00cb_9650,
             0x004a_0c10,
-            0x0062_b660,
             0x00c6_a350,
             0x0043_d410,
             0x00a5_9c60,
@@ -3703,7 +3704,7 @@ fn hit_target_records_lodges_or_drops_the_arrow() {
     .goes_by_address(&[0x00c8_06b0, 0x0052_4c40, 0x00c6_a350])
     .goes_by_address(&[0x0043_9f50, 0x0064_66e0])
     .goes_by_address(&[0x004b_5260, 0x0052_4ac0, 0x0052_5340])
-    .goes_by_address(&[0x0063_2ca0, 0x0063_2c30, 0x0063_2c60])
+    .goes_by_address(&[0x0063_2b40, 0x0063_2ca0, 0x0063_2c30, 0x0063_2c60])
     .run()
     .assert_same();
 }

@@ -193,8 +193,48 @@ pub fn set_world(e: &mut Engine, caster: Ptr, world: Ptr) {
     });
 }
 
+// Typed from 00632b40
+pub fn copy_transform(e: &mut Engine, dest: Ptr, source: Ptr) -> Ptr {
+    e.with_stack(0x50, |e, frame| {
+        typed_call!(
+            cell_refs::FAMILY,
+            0x0056_df00,
+            cell_refs::lifecycle::tesobjectrefr_query(e, dest)
+        );
+        typed_call!(
+            leaf::FAMILY,
+            0x0068_15c0,
+            leaf::same_word(e, dest.byte_add(0x30))
+        );
+        // All four rows are read before any stores, including for overlapping transforms.
+        let temporary = |row: u32| frame.byte_add(0x30 - 16 * row);
+        for row in 0..4 {
+            let from = typed_call!(
+                dispatch::FAMILY,
+                0x004b_4cf0,
+                dispatch::scene::plane(e, source, row)
+            );
+            typed_call!(
+                dispatch::FAMILY,
+                0x004a_3c90,
+                dispatch::math::copy_16(e, temporary(row), from)
+            );
+        }
+        for row in 0..4 {
+            let to = typed_call!(
+                dispatch::FAMILY,
+                0x004b_4cf0,
+                dispatch::scene::plane(e, dest, row)
+            );
+            e.call(0x004a_3f10, &args![to, temporary(row)]);
+        }
+    });
+    dest
+}
+
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0063_2b40,copy_transform(Ptr,Ptr)->Ptr),
         entry!(0x0063_19e0, construct(Ptr) -> Ptr),
         entry!(0x0063_1a50, destroy(Ptr)),
         entry!(0x0063_1ab0, initialize(Ptr, f32, u32)),

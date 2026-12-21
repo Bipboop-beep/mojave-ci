@@ -579,10 +579,7 @@ pub fn explosion_push(e: &mut Engine, this: Ptr, data: Ptr) {
         );
         same_word(e, impulse);
         havok_vector(e, impulse, direction);
-        e.call(
-            0x0062_b660,
-            &args![body, impulse, f32::from_bits(strength), data],
-        );
+        engine_core::typed_call!(crate::env::FAMILY,0x0062_b660,crate::env::collision::explosion(e,crate::word_as(body),crate::word_as(impulse),f32::from_bits(strength),crate::word_as(data)));
     });
 }
 

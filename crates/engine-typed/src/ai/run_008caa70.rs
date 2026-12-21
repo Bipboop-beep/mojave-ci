@@ -2383,8 +2383,6 @@ const HIT_ACTOR: u32 = 0x005a_c750;
 const ANGLE_SET: u32 = 0x004a_0c90;
 const MATRIX_PRODUCT: u32 = 0x0043_f8d0;
 
-const PUSH_BODY: u32 = 0x0062_b660;
-
 // Typed from 008cba30
 /// The arrow hits `target` at `point` (surface `normal`): a new collision record of type 0
 /// (point, normal, identity rotation, the controller's velocity) and state 1. With a `target`:
@@ -3107,8 +3105,15 @@ fn push_target(e: &mut Engine, this: Ptr, node: u32, target_node: u32, local: &d
         0x004a_3e00,
         crate::dispatch::math::havok_vector(e, crate::word_as(origin), crate::word_as(forward))
     );
-    e.call(
-        PUSH_BODY,
-        &args![target_node, origin, x87_quiet_bits(impulse), 0u32],
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_b660,
+        crate::env::collision::explosion(
+            e,
+            crate::word_as(target_node),
+            crate::word_as(origin),
+            f32::from_bits(x87_quiet_bits(impulse)),
+            Ptr::NULL
+        )
     );
 }

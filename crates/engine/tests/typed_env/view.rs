@@ -191,3 +191,37 @@ pub(super) fn reference_counts(e: &mut Engine) {
         });
     }
 }
+
+#[test]
+fn copy_transform() {
+    Diff::new(entry!(0x0063_2b40,view::copy_transform(Ptr,Ptr)->Ptr))
+        .family(&engine_typed::dispatch::DISPATCH)
+        .family(&engine_core::typed::leaf::LEAVES)
+        .family(&engine_typed::cell_refs::CELL_REFS)
+        .inputs(&[Input::Of(&[0, 4, 16, 64]), Input::Flag])
+        .setup(|e, c| {
+            let base = e.mem.alloc(128);
+            for i in 0..32 {
+                e.mem.set_u32(base + 4 * i, 0x7f80_0001 + i);
+            }
+            let other = base + c.word(0);
+            let (dest, source) = if c.word(1) == 0 {
+                (base, other)
+            } else {
+                (other, base)
+            };
+            e.register_double(0x0062_1990, move |_, a| {
+                assert_eq!(a, [dest]);
+                dest.into_ret()
+            });
+            e.register_double(0x004a_3f10, |e, a| {
+                let mut bytes = [0; 16];
+                e.mem.read(a[1], &mut bytes);
+                e.mem.write(a[0], &bytes);
+                a[0].into_ret()
+            });
+            vec![dest, source]
+        })
+        .run()
+        .assert_same();
+}

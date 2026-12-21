@@ -2709,8 +2709,6 @@ fn copy_words(e: &mut Engine, source: u32, destination: u32, words: u32) {
 
 const ZERO_VECTOR: u32 = 0x011f_426c;
 
-const NODE_GET_POSITION: u32 = 0x0062_bfb0;
-
 const MATRIX_INVERSE: u32 = 0x004b_45b0;
 
 const ARC_SINE: u32 = 0x004b_5530;
@@ -3066,9 +3064,16 @@ fn aim_offsets_in_frame(
                     crate::dispatch::form_words::byte_at_4(e, crate::word_as(actor))
                 )) != 0x3e
             {
-                let point = e
-                    .call(NODE_GET_POSITION, &args![f.at(0xffff_fec8), node])
-                    .u32();
+                let point = engine_core::typed_call!(
+                    crate::env::FAMILY,
+                    0x0062_bfb0,
+                    crate::env::collision::local_point(
+                        e,
+                        crate::word_as(f.at(0xffff_fec8)),
+                        crate::word_as(node)
+                    )
+                )
+                .addr();
                 copy_words(e, point, vec_z, 3);
             }
             if actor != 0

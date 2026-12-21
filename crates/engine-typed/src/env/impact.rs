@@ -93,8 +93,50 @@ pub fn tree_mass(e: &mut Engine, node: Ptr) -> f32 {
     total
 }
 
+// Typed from 0062b520
+pub fn scale_impulse(e: &mut Engine, value: f32, body: Ptr, limited: bool) -> f32 {
+    if body.is_null() {
+        return x87_quiet(value);
+    }
+    let layer = e.with_stack(4, |e, record| {
+        typed_call!(
+            dispatch::FAMILY,
+            0x0043_b4f0,
+            dispatch::scene::loaded_3d(e, body, record)
+        );
+        typed_call!(
+            crate::havok::FAMILY,
+            0x0043_b4d0,
+            crate::havok::filter::layer_of(e, record)
+        )
+    });
+    let address = match layer {
+        8 | 0x1d => 0x011d_0574,
+        10 => 0x011d_0d50,
+        14 => 0x011d_1068,
+        20 => 0x011d_0f30,
+        _ => 0x011d_0d2c,
+    };
+    let mut factor = x87_quiet(setting(e, address));
+    if limited {
+        let amount = typed_call!(
+            crate::forms::FAMILY,
+            0x004b_5400,
+            crate::forms::methods::globalfunc_query_body_of_object(e, body)
+        );
+        const LIMIT: u32 = 0x011d_1284;
+        if amount < setting(e, LIMIT) {
+            let fraction = f64::from(amount) / f64::from(setting(e, LIMIT));
+            factor = (fraction * f64::from(factor)) as f32;
+        }
+    }
+    factor = (f64::from(factor) * f64::from(setting(e, 0x011d_070c))) as f32;
+    (f64::from(factor) * f64::from(value)) as f32
+}
+
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0062_b520,scale_impulse(f32,Ptr,bool)->f32),
         entry!(0x0062_be90, contact_damage(f32, f32) -> f32),
         entry!(0x0062_c300, tree_mass(Ptr) -> f32),
     ]
