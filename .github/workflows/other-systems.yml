@@ -53,8 +53,8 @@ jobs:
     concurrency:
       group: other-systems-linux-${{ github.ref == 'refs/heads/main' && format('{0}-{1}', github.event_name, github.ref) || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
-    # Allow extra time for the serial workspace build on Linux.
-    timeout-minutes: 90
+    # Allow time for both the play build and workspace tests to compile serially.
+    timeout-minutes: 120
     env:
       CARGO_BUILD_JOBS: 4
     steps:
@@ -70,7 +70,11 @@ jobs:
           workspaces: '. -> target'
           shared-key: other-ubuntu-latest
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      # Avoid compiling engine and host together on the Linux runner.
+      # The play build exited 143 with four jobs in run 50776682852.
       - name: Build the play build
+        env:
+          CARGO_BUILD_JOBS: 1
         run: cargo build --locked --profile play -p nv-viewer
       # Every workspace crate's tests: none of them is Windows-only (tests that are carry
       # cfg(windows) or an ignore with its reason). Left out: the `engine` crate's integration suites
