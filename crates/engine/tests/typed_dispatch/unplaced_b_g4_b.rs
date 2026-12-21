@@ -473,14 +473,15 @@ fn havok_ragdoll_copy_sort_and_keys() {
 
     Diff::new(entry!(0x00c8_52c0, g4b::fn_00c852c0(u32, i32, i32, u32)))
         .g4b_float()
-        .inputs(&[Input::Of(&[0, 1, 2])])
+        .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             let n = 6u32;
             let data = alloc_sentinel(e, n * 0x60);
             let vals: [f32; 6] = match c.word(0) {
                 0 => [3.125, -1.625, 0.375, 2.8125, -0.1875, 1.0625],
                 1 => [0.5, 0.5, -2.25, 4.75, 0.5, -2.25],
-                _ => [9.25, 7.125, 5.375, 3.625, 1.875, -0.625],
+                2 => [9.25, 7.125, 5.375, 3.625, 1.875, -0.625],
+                _ => [f32::from_bits(0x7f80_1234), -2.37, 0.19, 1.57, -0.61, 0.73],
             };
             for (i, &v) in vals.iter().enumerate() {
                 let p = data + (i as u32) * 0x60;
@@ -510,6 +511,14 @@ fn havok_ragdoll_copy_sort_and_keys() {
         ([1.375, -2.625, 0.3125], [1.375, -2.625, 0.313]),
         ([0.0, -0.0, 1.5], [-0.0, 0.0, 1.5]),
         ([f32::NAN, 1.0, 2.0], [f32::NAN, 1.0, 2.0]),
+        (
+            [1.31, -2.79, 0.47],
+            [1.31, -2.79, f32::from_bits(0x7f80_1234)],
+        ),
+        (
+            [1.31, f32::from_bits(0xff80_2345), 0.47],
+            [1.31, -2.79, 0.47],
+        ),
     ];
     for entry_fn in [
         entry!(0x00c9_a620, g4b::fn_00c9a620(Ptr, Ptr) -> bool),
@@ -517,7 +526,7 @@ fn havok_ragdoll_copy_sort_and_keys() {
     ] {
         Diff::new(entry_fn)
             .g4b_float()
-            .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
+            .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]), Input::Flag])
             .setup(move |e, c| {
                 let (ka, kb) = key_cases[c.word(0) as usize];
                 let a = alloc_sentinel(e, 0x10);
@@ -526,7 +535,7 @@ fn havok_ragdoll_copy_sort_and_keys() {
                     e.mem.set_f32(a + 4 * (i as u32), ka[i]);
                     e.mem.set_f32(b + 4 * (i as u32), kb[i]);
                 }
-                vec![a, b]
+                vec![a, if c.word(1) == 0 { b } else { a }]
             })
             .run()
             .assert_same();

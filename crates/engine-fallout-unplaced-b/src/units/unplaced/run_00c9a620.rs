@@ -8,7 +8,11 @@ use crate::prelude::*;
 /// `FUCOMPP`/`TEST AH,0x44`/`JP` chain does (unordered, so a NaN is never equal), stopping
 /// at the first difference.
 fn three_floats_equal(e: &Engine, a: u32, b: u32) -> bool {
-    (0..3).all(|i| e.mem.f32(b + 4 * i) == e.mem.f32(a + 4 * i))
+    (0..3).all(|i| {
+        let left = x87_load32(e.mem.u32(a + 4 * i));
+        let right = x87_load32(e.mem.u32(b + 4 * i));
+        left == right
+    })
 }
 
 // Translated from 00c9a620 (decompiled, FalloutNV.exe 1.4.0.525)
