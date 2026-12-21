@@ -1167,6 +1167,7 @@ fn setup_world_frame() {
     // reflections; the margins; the water group and refraction; the interface; the picked reference.
     Diff::new(entry!(0x0087_0bd0, world::world_frame(Ptr<_>, u32, u8)))
         .common()
+        .goes_by_address(&[0x0064_26a0, 0x0064_2860])
         .ignore_calls(&[
             0x004e_3270,
             0x0040_3e20,
