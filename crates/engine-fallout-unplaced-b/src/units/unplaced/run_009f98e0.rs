@@ -3171,7 +3171,7 @@ pub fn fn_009f9a50(e: &mut Engine, media_type: Ptr) -> u32 {
 /// blocks at +0x44 must hold the same bytes (compared word by word, then
 /// byte by byte from the first differing word or the tail).
 pub fn fn_009f9a80(e: &mut Engine, this: Ptr, other: Ptr) -> u32 {
-    let any = Ptr::new(INTERFACE_ID_01093F04);
+    let any = INTERFACE_ID_01093F04;
     if e.call(0x009f_9980, &args![other, any]).u32() == 0
         && e.call(0x009f_9980, &args![this, other]).u32() == 0
     {
