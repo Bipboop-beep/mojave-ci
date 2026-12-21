@@ -3035,8 +3035,15 @@ pub fn crc32_big(e: &mut Engine, crc: u32, mut buffer: u32, mut length: u32) -> 
 // ---- Deflate Huffman trees -------------------------------------------------
 
 fn send_bits(e: &mut Engine, state: u32, value: u32, length: i32) {
+    write_bits(e, state, length, |_| value);
+}
+
+// The count is tested before fetching a tree code, then loaded again for the shift.
+fn write_bits(e: &mut Engine, state: u32, length: i32, read_value: impl FnOnce(&Engine) -> u32) {
+    let overflow = e.mem.i32(state.wrapping_add(DS_BI_VALID)) > 16i32.wrapping_sub(length);
+    let value = read_value(e);
     let held = e.mem.i32(state.wrapping_add(DS_BI_VALID));
-    if held > 16i32.wrapping_sub(length) {
+    if overflow {
         let buf =
             u32::from(e.mem.u16(state.wrapping_add(DS_BI_BUF))) | value.wrapping_shl(held as u32);
         e.mem.set_u16(state.wrapping_add(DS_BI_BUF), low_u16(buf));
@@ -3065,8 +3072,7 @@ fn send_bits(e: &mut Engine, state: u32, value: u32, length: i32) {
 fn send_code(e: &mut Engine, state: u32, tree: u32, code: u32) {
     let entry = tree.wrapping_add(code.wrapping_mul(4));
     let len = i32::from(e.mem.u16(entry.wrapping_add(2)));
-    let val = u32::from(e.mem.u16(entry));
-    send_bits(e, state, val, len);
+    write_bits(e, state, len, |e| u32::from(e.mem.u16(entry)));
 }
 
 #[inline]
@@ -3102,10 +3108,10 @@ fn node_depth(e: &Engine, state: u32, node: i32) -> u32 {
 }
 
 #[inline]
-fn smaller(e: &Engine, state: u32, tree: u32, n: i32, m: i32) -> bool {
-    tree_freq(e, tree, n) < tree_freq(e, tree, m)
-        || (tree_freq(e, tree, n) == tree_freq(e, tree, m)
-            && node_depth(e, state, n) <= node_depth(e, state, m))
+fn smaller(e: &Engine, state: u32, tree: u32, n: impl Fn() -> i32, m: impl Fn() -> i32) -> bool {
+    tree_freq(e, tree, n()) < tree_freq(e, tree, m())
+        || (tree_freq(e, tree, n()) == tree_freq(e, tree, m())
+            && node_depth(e, state, n()) <= node_depth(e, state, m()))
 }
 
 #[inline]
@@ -3360,13 +3366,13 @@ pub fn pqdownheap(e: &mut Engine, state: u32, tree: u32, mut k: i32) {
                 e,
                 state,
                 tree,
-                heap_at(e, state, j + 1),
-                heap_at(e, state, j),
+                || heap_at(e, state, j + 1),
+                || heap_at(e, state, j),
             )
         {
             j += 1;
         }
-        if smaller(e, state, tree, v, heap_at(e, state, j)) {
+        if smaller(e, state, tree, || v, || heap_at(e, state, j)) {
             break;
         }
         let child = heap_at(e, state, j);
@@ -3712,19 +3718,24 @@ pub fn tr_tally(e: &mut Engine, state: u32, dist: u32, lc: u32) -> bool {
     } else {
         let matches = e.mem.u32(state.wrapping_add(DS_MATCHES)).wrapping_add(1);
         e.mem.set_u32(state.wrapping_add(DS_MATCHES), matches);
-        let lcode = u32::from(e.mem.u8(LENGTH_CODE_TABLE.wrapping_add(lc)));
-        let at = state
-            .wrapping_add(DS_DYN_LTREE)
-            .wrapping_add((lcode + 0x101) * 4);
-        inc_freq(e, at);
+        let frequency_at = |e: &Engine| {
+            let lcode = u32::from(e.mem.u8(LENGTH_CODE_TABLE.wrapping_add(lc)));
+            state
+                .wrapping_add(DS_DYN_LTREE)
+                .wrapping_add((lcode + 0x101) * 4)
+        };
+        let next = e.mem.u16(frequency_at(e)).wrapping_add(1);
+        let at = frequency_at(e);
+        e.mem.set_u16(at, next);
         let dcode = distance_code(e, dist.wrapping_sub(1));
         let at = state.wrapping_add(DS_DYN_DTREE).wrapping_add(dcode * 4);
         inc_freq(e, at);
     }
-    e.mem.u32(state.wrapping_add(DS_LAST_LIT))
-        == e.mem
-            .u32(state.wrapping_add(DS_LIT_BUFSIZE))
-            .wrapping_sub(1)
+    let limit = e
+        .mem
+        .u32(state.wrapping_add(DS_LIT_BUFSIZE))
+        .wrapping_sub(1);
+    e.mem.u32(state.wrapping_add(DS_LAST_LIT)) == limit
 }
 
 // Typed from 00b4d210
