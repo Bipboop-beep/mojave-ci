@@ -5182,6 +5182,7 @@ fn effects_place_debris_node() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00a5_d2c0])
+    .goes_by_address(&[0x0062_b8d0, 0x0062_ba80])
     .run()
     .assert_same();
 }

@@ -8236,7 +8236,7 @@ fn ob_clone_3d() {
     Diff::new(entry!(0x0050_ee50, object::bound_object_clone_3d(u32, u32, u8) -> u32))
         .goes_by_address(LOCKFREE_HELPERS)
         .ob()
-        .goes_by_address(&[0x00a5_c570, 0x0043_b480])
+        .goes_by_address(&[0x00a5_c570, 0x0043_b480, 0x0062_c3c0])
         .goes_by_address(&[0x0045_7ba0, 0x0057_15d0])
         .goes_by_address(&[0x0044_31f0, 0x0044_72a0, 0x0044_8a80, 0x009c_dae0])
         .goes_by_address(&[0x0044_4ed0, 0x0044_aed0])

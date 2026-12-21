@@ -26,7 +26,6 @@ const ACTIVATE_DEPTH_LIMIT: u32 = 5;
 const ACTOR_AI_FLAG: u32 = 0xbc;
 const ACTOR_SET_REFRACTION_SLOT: u32 = 0x384;
 const ADD_ITEM_FLOAT: u32 = 0x0102_31e0;
-const ADD_VELOCITY: u32 = 0x0062_b8d0;
 const ALL_AI_FLAG: u32 = 0x011f_1220;
 const BLOCK_LIMIT: u32 = 0x28;
 const BS_FILE_OPEN: u32 = 0x00af_f300;
@@ -3418,7 +3417,16 @@ pub fn script_set_vel_function(e: &mut Engine, a: ScriptArgs) -> bool {
             let target = e
                 .vcall(a.this_obj.addr(), REFR_GET_TARGET_SLOT, &args![])
                 .u32();
-            e.call(ADD_VELOCITY, &args![target, vector, 1u32]);
+            engine_core::typed_call!(
+                crate::env::FAMILY,
+                0x0062_b8d0,
+                crate::env::velocity::change_linear(
+                    e,
+                    crate::word_as(target),
+                    crate::word_as(vector),
+                    true
+                )
+            );
         });
     }
     true

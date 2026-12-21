@@ -567,7 +567,7 @@ fn shares_model(e: &mut Engine, this: u32, reference: u32, source: u32, flag: &m
         }
         0x23 | 0x28 | 0x29 | 0x2a | 0x33 | 0x51 => {}
         _ => {
-            shareable = e.call(0x0062_c3c0, &args![reference, source]).u32() & 0xff == 0;
+            shareable = !engine_core::typed_call!(crate::env::FAMILY,0x0062_c3c0,crate::env::cast::should_ragdoll(e,crate::word_as(reference),crate::word_as(source)));
         }
     }
     if shareable {

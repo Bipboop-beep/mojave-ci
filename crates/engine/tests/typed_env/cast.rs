@@ -176,3 +176,74 @@ fn set_pick_mode() {
         .run()
         .assert_same();
 }
+
+#[test]
+fn caster_world() {
+    Diff::new(entry!(0x0062_1440,cast::caster_world(Ptr) -> u32))
+        .family(&engine_core::typed::leaf::LEAVES)
+        .family(&engine_typed::havok::HAVOK)
+        .inputs(&[Input::Of(&[0, 1, 2, 3])])
+        .setup(|e, c| {
+            let caster = e.mem.alloc(4);
+            let phantom = e.mem.alloc(12);
+            let object = e.mem.alloc(12);
+            let mode = c.word(0);
+            let world = if mode == 3 { 0x1234_5678 } else { 0 };
+            e.mem.set_u32(caster, if mode > 0 { phantom } else { 0 });
+            e.mem
+                .set_u32(phantom + 8, if mode > 1 { object } else { 0 });
+            e.mem.set_u32(object + 8, world);
+            e.register_double(0x0062_1480, move |_, args| {
+                assert_ne!(mode, 0);
+                assert_eq!(args, [world]);
+                0xcafe_babeu32.into_ret()
+            });
+            vec![caster]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn should_ragdoll() {
+    Diff::new(entry!(0x0062_c3c0,cast::should_ragdoll(Ptr,Ptr) -> bool))
+        .goes_by_address(&[0x0062_4b70])
+        .inputs(&[
+            Input::Of(&[0, 1, 2, 3, 4]),
+            Input::Of(&[0, 8, 0x40, 0x48, 0x148]),
+        ])
+        .setup(|e, c| {
+            let mode = c.word(0);
+            let flags = c.word(1);
+            let reference = if mode == 0 { 0 } else { e.mem.alloc(4) };
+            let node = e.mem.alloc(8);
+            if reference != 0 {
+                let table = e.mem.alloc(0x234);
+                e.mem.set_u32(reference, table);
+                for (offset, active) in [(0x100, mode >= 2), (0x22c, mode == 2), (0x230, mode == 3)]
+                {
+                    let callback = 0x0f01_5000 + offset;
+                    e.mem.set_u32(table + offset, callback);
+                    e.register_double(callback, move |_, args| {
+                        assert_eq!(args[0], reference);
+                        if offset == 0x22c {
+                            assert_eq!(args, [reference, 0]);
+                            assert!(mode >= 2);
+                        }
+                        if offset == 0x230 {
+                            assert!(mode >= 3);
+                        }
+                        (0xab00u32 | u32::from(active)).into_ret()
+                    });
+                }
+            }
+            e.register_double(0x0062_4b70, move |_, args| {
+                assert!(!matches!(mode, 2 | 3));
+                assert_eq!(args, [node, 0x48]);
+                flags.into_ret()
+            });
+            vec![reference, node]
+        })
+        .run()
+        .assert_same();
+}

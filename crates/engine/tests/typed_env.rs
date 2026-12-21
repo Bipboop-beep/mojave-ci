@@ -2648,3 +2648,6 @@ mod cast_tests;
 
 #[path = "typed_env/shape.rs"]
 mod shape_tests;
+
+#[path = "typed_env/velocity.rs"]
+mod velocity_tests;

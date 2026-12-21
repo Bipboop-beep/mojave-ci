@@ -134,6 +134,7 @@ const BATCH_NATIVES: &[u32] = &[
 /// The game update family's functions these tests reach through `typed_call!`: their own tests run
 /// them, so here they go by address.
 const NATIVES_BY_ADDRESS: &[u32] = &[
+    0x0062_c3c0,
     0x0045_ce40,
     0x0057_0f70,
     0x0057_10c0,

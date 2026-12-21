@@ -213,7 +213,8 @@ pub fn tes_havok_utilities_add_velocity(e: &mut Engine, node: Ptr, velocity: Ptr
     e.with_stack(0x10, |e, vector| {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, vector));
         e.call(0x004a_3e00, &args![vector, velocity]);
-        fn_0062b930(e, node, vector, keep);
+        e.inline_helper()
+            .call(0x0062_b930, &args![node, vector, keep]);
     });
 }
 
@@ -270,7 +271,8 @@ pub fn fn_0062b930(e: &mut Engine, node: Ptr, vector: Ptr, keep: bool) {
         let mut index = 0;
         while index < child_count(e, children) {
             let child = child_at(e, children, index);
-            fn_0062b930(e, child, vector, keep);
+            e.inline_helper()
+                .call(0x0062_b930, &args![child, vector, keep]);
             index += 1;
         }
     }
@@ -284,7 +286,8 @@ pub fn fn_0062ba80(e: &mut Engine, node: Ptr, vector: Ptr, keep: bool) {
     e.with_stack(0x10, |e, converted| {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, converted));
         e.call(0x004a_3e00, &args![converted, vector]);
-        fn_0062bae0(e, node, converted, keep);
+        e.inline_helper()
+            .call(0x0062_bae0, &args![node, converted, keep]);
     });
 }
 
@@ -315,7 +318,8 @@ pub fn fn_0062bae0(e: &mut Engine, node: Ptr, vector: Ptr, keep: bool) {
         let mut index = 0;
         while index < child_count(e, children) {
             let child = child_at(e, children, index);
-            fn_0062bae0(e, child, vector, keep);
+            e.inline_helper()
+                .call(0x0062_bae0, &args![child, vector, keep]);
             index += 1;
         }
     }
@@ -915,7 +919,8 @@ mod tests {
         let convert = calls(&e, 0x004a_3e00);
         assert_eq!(convert[0][1], 0x44);
         assert_eq!(calls(&e, VECTOR_CONSTRUCTOR)[0][0], convert[0][0]);
-        assert_eq!(e.call_log.as_ref().unwrap().len(), 3);
+        assert_eq!(calls(&e, 0x0062_b930), vec![vec![0, convert[0][0], 1]]);
+        assert_eq!(e.call_log.as_ref().unwrap().len(), 4);
     }
 
     fn velocity_doubles(e: &mut Engine) -> u32 {
@@ -973,7 +978,9 @@ mod tests {
         e.call_log = Some(vec![]);
         e.call(0x0062_ba80, &args![0u32, 0x45u32, false]);
         assert_eq!(calls(&e, 0x004a_3e00)[0][1], 0x45);
-        assert_eq!(e.call_log.as_ref().unwrap().len(), 3);
+        let vector = calls(&e, 0x004a_3e00)[0][0];
+        assert_eq!(calls(&e, 0x0062_bae0), vec![vec![0, vector, 0]]);
+        assert_eq!(e.call_log.as_ref().unwrap().len(), 4);
     }
 
     #[test]

@@ -6495,6 +6495,7 @@ fn command_script_set_vel_function() {
             1 => prepare_set_vel_puts_the_value_on_the_named_axis(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0062_b8d0])
         .run()
         .assert_same();
 }

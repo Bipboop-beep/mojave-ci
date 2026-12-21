@@ -23,6 +23,7 @@ pub mod havokstream;
 pub mod loadedareabound;
 pub mod shape;
 pub mod trap;
+pub mod velocity;
 pub mod water;
 
 /// This family's bit: what each `typed_call!` of it names.
@@ -47,6 +48,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         .chain(loadedareabound::funcs())
         .chain(shape::funcs())
         .chain(trap::funcs())
+        .chain(velocity::funcs())
         .chain(water::funcs())
         .collect()
 }

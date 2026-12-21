@@ -464,6 +464,8 @@ const ZONE_MAP_LOOKUP: u32 = 0x0085_3130;
 const ZONE_MAP_NEXT: u32 = 0x006b_7f20;
 const ZONE_MAP_SET_AT: u32 = 0x0084_4700;
 const SCENE_CALLS: &[u32] = &[
+    0x0062_b8d0,
+    0x0062_c3c0,
     0x0043_8af0,
     0x00c4_f460,
     0x00c5_b140,

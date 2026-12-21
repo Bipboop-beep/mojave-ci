@@ -2964,7 +2964,11 @@ pub fn player_character_setup_3rd_person_camera_caster(e: &mut Engine, this: Ptr
     {
         return;
     }
-    let current = e.call(0x0062_1440, &args![caster]).u32();
+    let current = engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_1440,
+        crate::env::cast::caster_world(e, crate::word_as(caster))
+    );
     let object = engine_core::typed_call!(
         crate::ai_queries::FAMILY,
         0x008d_6f30,

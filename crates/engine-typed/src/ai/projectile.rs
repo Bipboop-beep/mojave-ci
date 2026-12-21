@@ -3947,7 +3947,16 @@ pub fn fn_009beb00(e: &mut Engine, this: Ptr<Projectile>) {
             0x0043_9180,
             crate::pathing::point::scale_by(e, crate::word_as(velocity), crate::word_as(speed))
         );
-        e.call(0x0062_b8d0, &args![root, velocity, 1u32]);
+        engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_b8d0,
+            crate::env::velocity::change_linear(
+                e,
+                crate::word_as(root),
+                crate::word_as(velocity),
+                true
+            )
+        );
     });
     e.vcall(this.addr(), 0x48, &args![4u32]);
 }

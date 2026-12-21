@@ -2695,9 +2695,27 @@ pub fn place_debris_node(
         engine_core::typed_call!(crate::scene::FAMILY, 0x00a5_9c60, crate::scene::walk::update(e, crate::word_as(node), crate::word_as(point)));
     });
     let node = debris_node(e, this);
-    e.call(0x0062_b8d0, &args![node, debris_velocity, 1u32]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_b8d0,
+        crate::env::velocity::change_linear(
+            e,
+            crate::word_as(node),
+            crate::word_as(debris_velocity),
+            true
+        )
+    );
     let node = debris_node(e, this);
-    e.call(0x0062_ba80, &args![node, secondary_velocity, 1u32]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_ba80,
+        crate::env::velocity::change_angular(
+            e,
+            crate::word_as(node),
+            crate::word_as(secondary_velocity),
+            true
+        )
+    );
     engine_core::typed_call!(
         crate::ai::FAMILY,
         0x0097_3fd0,

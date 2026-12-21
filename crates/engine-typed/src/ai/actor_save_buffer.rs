@@ -1044,7 +1044,11 @@ pub fn revert(e: &mut Engine, this: Ptr, buffer: u32) {
     e.mem.set_u32(field(this, CRITICAL_STAGE), 0);
     if e.vcall(this.addr(), 0x1d0, &args![]).u32() != 0 {
         let node = e.vcall(this.addr(), 0x1d0, &args![]).u32();
-        if e.call(0x0062_c3c0, &args![this, node]).bool() {
+        if engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_c3c0,
+            crate::env::cast::should_ragdoll(e, crate::word_as(this), crate::word_as(node))
+        ) {
             engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0057_7330,

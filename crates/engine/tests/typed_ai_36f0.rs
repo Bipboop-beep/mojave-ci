@@ -686,7 +686,8 @@ fn grenade_impact() {
         e.register(LIST_IS_EMPTY, |_, _| ret(1));
         e.register(AGE, |_, _| st0(0.0));
         e.register(NODE_ITEM, |_, a| ret(a[0]));
-        stub(e, &[BODY_SET_VECTOR, ADD_VELOCITY]);
+        stub(e, &[BODY_SET_VECTOR]);
+        e.register_double(ADD_VELOCITY, |_, _| Ret::default());
         let player = e.mem.alloc(0xa8);
         let owner_table = e.mem.alloc(0x10);
         e.mem.set_u32(owner_table + 8, 0x7008);
@@ -700,6 +701,7 @@ fn grenade_impact() {
         let target_word = if target_present { target } else { 0 };
         vec![this, target_word, 2, 3, 4, 5, 6]
     })
+    .goes_by_address(&[0x0062_b8d0])
     .run()
     .assert_same();
 }
@@ -752,6 +754,7 @@ fn bounce_grenade() {
             e.register(SHOOTER, |_, _| ret(0x55));
             e.register(SHOOTER_VALUE_A, |_, _| st0(3.0));
             e.register(SHOOTER_VALUE_B, |_, _| st0(2.0));
+            e.register_double(0x0062_b8d0, |_, _| Ret::default());
             stub(
                 e,
                 &[
@@ -762,7 +765,6 @@ fn bounce_grenade() {
                     0x0043_9f50,
                     0x0043_9180,
                     0x0052_5340,
-                    0x0062_b8d0,
                 ],
             );
             let this = object(e, &[(0x1d0, 0x71d0)]);
@@ -774,6 +776,7 @@ fn bounce_grenade() {
         .goes_by_address(&[0x0052_5340])
         .goes_by_address(&[0x00c6_9f50])
         .goes_by_address(&[0x0043_9f50])
+        .goes_by_address(&[0x0062_b8d0])
         .run()
         .assert_same();
 }

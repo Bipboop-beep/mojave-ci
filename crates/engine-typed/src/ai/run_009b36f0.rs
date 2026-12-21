@@ -115,8 +115,6 @@ const HUNDRED: u32 = 0x0101_7a40;
 const TENTH: u32 = 0x0101_ffa0;
 /// `004b4d50` (unnamed): `thiscall`, four floats (`RET 0x10`); sets a 16-byte vector.
 const VECTOR_SET: u32 = 0x004b_4d50;
-/// `TESHavokUtilities::AddVelocity` (`0062b8d0`, Xbox PDB): `cdecl`, three words.
-const ADD_VELOCITY: u32 = 0x0062_b8d0;
 /// The point `0x011f426c` (three words) the code copies as a zero point.
 const ZERO_POINT: u32 = 0x011f_426c;
 /// `TESObjectREFR::SetLight` (`005726e0`, engine map; `RET 8`).
@@ -1249,7 +1247,16 @@ pub fn grenade_impact(
     }
     if target != 0 && e.vcall(target, 0x100, &[]).u8() != 0 {
         let node = e.vcall(p, 0x1d0, &[]).u32();
-        e.call(ADD_VELOCITY, &args![node, ZERO_POINT, 1u32]);
+        engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_b8d0,
+            crate::env::velocity::change_linear(
+                e,
+                crate::word_as(node),
+                crate::word_as(ZERO_POINT),
+                true
+            )
+        );
     } else {
         let zero = f64::from_bits(e.mem.u64(ZERO));
         // `TEST AH,0x44; JP`: on only when C3 alone is set (equal to 0.0).
@@ -1506,7 +1513,7 @@ pub fn bounce(e: &mut Engine, this: Ptr) -> bool {
                 crate::pathing::point::scale_by(e, crate::word_as(velocity), crate::word_as(extra))
             );
         }
-        e.call(ADD_VELOCITY, &args![node, velocity, 1u32]);
+        engine_core::typed_call!(crate::env::FAMILY, 0x0062_b8d0, crate::env::velocity::change_linear(e,crate::word_as(node),crate::word_as(velocity),true));
     });
     true
 }

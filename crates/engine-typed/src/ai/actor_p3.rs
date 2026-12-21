@@ -10746,10 +10746,6 @@ const VECTOR_ROTATE_4A0C90: u32 = 0x004a_0c90;
 const UNIT_VECTOR: u32 = 0x011a_9478;
 /// The scalar setting multiplying the impulse (`0x11cf724`).
 const DEATH_IMPULSE_SETTING: u32 = 0x011c_f724;
-/// `TESHavokUtilities::AddVelocity` (Xbox PDB), cdecl: body, vector, flag.
-const TES_HAVOK_ADD_VELOCITY: u32 = 0x0062_b8d0;
-/// `0062b930`: cdecl, body, vector, flag.
-const TES_HAVOK_SET_VELOCITY: u32 = 0x0062_b930;
 /// The `float` used as the upward component (`0x101712c`).
 const UPWARD_COMPONENT: u32 = 0x0101_712c;
 /// Integer settings: the combatant count limit and the drop chance.
@@ -11886,7 +11882,16 @@ fn apply_death_impulse(
         0x0043_9180,
         pathing::point::scale_by(e, word_as(direction), word_as(factor))
     );
-    e.call(TES_HAVOK_ADD_VELOCITY, &args![node, direction, 0u32]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_b8d0,
+        crate::env::velocity::change_linear(
+            e,
+            crate::word_as(node),
+            crate::word_as(direction),
+            false
+        )
+    );
     e.vcall(this.addr(), ACTOR_SLOT_48, &args![4u32]);
 }
 
@@ -11921,7 +11926,11 @@ fn apply_knocked_impulse(e: &mut Engine, ebp: u32, this: Ptr<Actor>, node: u32) 
         0x004a_3e00,
         dispatch::math::havok_vector(e, word_as(velocity), word_as(up))
     );
-    e.call(TES_HAVOK_SET_VELOCITY, &args![node, velocity, 0u32]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_b930,
+        crate::env::velocity::linear_tree(e, crate::word_as(node), crate::word_as(velocity), false)
+    );
 }
 
 // Typed from 0089d900

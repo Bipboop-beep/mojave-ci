@@ -77,8 +77,42 @@ pub fn set_pick_mode(e: &mut Engine, pick: Ptr, mode: u8) {
     e.mem.set_u8(pick.addr() + 0x10, mode);
 }
 
+// Typed from 00621440
+pub fn caster_world(e: &mut Engine, caster: Ptr) -> u32 {
+    use engine_core::typed::leaf;
+    if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, caster)) == 0 {
+        return 0;
+    }
+    let phantom = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, caster));
+    let world = typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7a40,
+        crate::havok::bodies::world_of(e, Ptr::new(phantom))
+    );
+    e.call(0x0062_1480, &args![world]).u32()
+}
+
+// Typed from 0062c3c0
+pub fn should_ragdoll(e: &mut Engine, reference: Ptr, node: Ptr) -> bool {
+    if !reference.is_null()
+        && e.vcall(reference.addr(), 0x100, &[]).bool()
+        && (e.vcall(reference.addr(), 0x22c, &args![0u32]).bool()
+            || e.vcall(reference.addr(), 0x230, &[]).bool())
+    {
+        return true;
+    }
+    const RAGDOLL_FLAGS: u32 = 0x48;
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x0062_4b70,
+        crate::nimain::flags::find(e, node, RAGDOLL_FLAGS)
+    ) == RAGDOLL_FLAGS
+}
+
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0062_1440, caster_world(Ptr) -> u32),
+        entry!(0x0062_c3c0, should_ragdoll(Ptr, Ptr) -> bool),
         entry!(0x0063_2ce0,pick_result(Ptr)->u8),
         entry!(0x0063_2d20, set_pick_mode(Ptr, u8)),
         entry!(0x0063_2c30,cast_ray(Ptr,Ptr,Ptr,Ptr)->Ptr),

@@ -364,6 +364,8 @@ fn bounce() {
             }
             e.register(0x0040_8820, |_, a| st0(f64::from(f32::from_bits(a[0]))));
             e.register_double(0x0063_1070, |_, _| st0(0.5));
+            e.register_double(0x0062_ba80, |_, _| Ret::default());
+            e.register_double(0x0062_b8d0, |_, _| Ret::default());
             stub(
                 e,
                 &[
@@ -378,10 +380,8 @@ fn bounce() {
                     0x00c6_a0b0,
                     0x0052_5340,
                     0x0043_9180,
-                    0x0062_b8d0,
                     0x004b_46a0,
                     0x0041_6870,
-                    0x0062_ba80,
                     0x72a4,
                 ],
             );
@@ -397,6 +397,7 @@ fn bounce() {
         .goes_by_address(&[0x004b_5260, 0x0052_5340])
         .goes_by_address(&[0x00c6_a0b0, 0x00c6_a350, 0x00c6_a3d0])
         .goes_by_address(&[0x0063_1070])
+        .goes_by_address(&[0x0062_b8d0, 0x0062_ba80])
         .run()
         .assert_same();
 }
@@ -543,6 +544,7 @@ fn cut_doubles(e: &mut Engine) {
     e.register(0x700c, |e, a| ret(e.mem.u32(a[0] + 0x1fc)));
     e.register(0x71f4, |_, a| ret(a[0] + 0x40));
     e.register(0x72bc, |_, _| st0(0.25));
+    e.register_double(0x0062_b8d0, |_, _| Ret::default());
     stub(
         e,
         &[
@@ -575,7 +577,6 @@ fn cut_doubles(e: &mut Engine) {
             0x00c6_a3d0,
             0x00c6_a0b0,
             0x0053_d280,
-            0x0062_b8d0,
             0x009c_8c40,
             0x004a_39f0,
             0x004a_3a20,
@@ -786,6 +787,7 @@ fn cut_limb_paths() {
         .goes_by_address(&[0x0052_4ac0])
         .goes_by_address(&[0x00a5_b950, 0x00a5_d2c0])
         .goes_by_address(&[0x0063_2ca0, 0x0063_2c30, 0x0063_2c60])
+        .goes_by_address(&[0x0062_b8d0])
         .run()
         .assert_same();
 }
@@ -832,6 +834,7 @@ fn cut_limb_cuts() {
         .goes_by_address(&[0x00cb_e240])
         .goes_by_address(&[0x00a5_b950, 0x00a5_d2c0])
         .goes_by_address(&[0x0063_2ca0, 0x0063_2c30, 0x0063_2c60])
+        .goes_by_address(&[0x0062_b8d0])
         .run()
         .assert_same();
 }

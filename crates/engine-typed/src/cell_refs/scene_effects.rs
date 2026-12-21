@@ -1889,7 +1889,16 @@ fn handle_loaded_model(e: &mut Engine, this: Ptr<TESObjectREFR>, model: u32) {
                             crate::word_as(down)
                         )
                     );
-                    e.call(0x0062_b8d0, &args![model, velocity, 0u32]);
+                    engine_core::typed_call!(
+                        crate::env::FAMILY,
+                        0x0062_b8d0,
+                        crate::env::velocity::change_linear(
+                            e,
+                            crate::word_as(model),
+                            crate::word_as(velocity),
+                            false
+                        )
+                    );
                     e.mem.free(velocity);
                 }
             }
@@ -7547,7 +7556,11 @@ pub fn tes_object_refr_trans_change_callback(e: &mut Engine, node: Ptr, flags: u
     }
     let model = e.vcall(refr, SLOT_GET_3D, &args![]).u32();
 
-    e.call(0x0062_c3c0, &args![refr, model]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_c3c0,
+        crate::env::cast::should_ragdoll(e, crate::word_as(refr), crate::word_as(model))
+    );
     let scratch = e.mem.alloc(0x100);
     if flags & 1 != 0 {
         position_changed(e, node, node_owner, refr, scratch);

@@ -102,7 +102,6 @@ const ORIENTATION_OF: u32 = 0x0056_fa00;
 const CREATURE_STEP: u32 = 0x008d_4b60;
 const ANIMATION_GROUP_TEST: u32 = 0x0049_4710;
 const ROTATION_ABOUT_Z: u32 = 0x004a_0c90;
-const NAVMESH_OBSTACLE_TEST: u32 = 0x0062_c3c0;
 const AFTER_ANIMATION: u32 = 0x0056_a4a0;
 const LIGHT_SET_ADD: u32 = 0x004e_d8c0;
 const FORMAT: u32 = 0x0040_6d00;
@@ -790,7 +789,11 @@ fn set_up_3d(e: &mut Engine, this: u32, addon: u8, loading: bool, frame: Ptr, en
         set_up_actor(e, this, creature, loading, frame);
     }
     let node = held(e, slot);
-    if e.call(NAVMESH_OBSTACLE_TEST, &args![this, node]).bool() {
+    if engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_c3c0,
+        crate::env::cast::should_ragdoll(e, crate::word_as(this), crate::word_as(node))
+    ) {
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0057_7330,
