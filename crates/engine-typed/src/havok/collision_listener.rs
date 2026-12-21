@@ -330,13 +330,16 @@ fn queue_damage(
     if x87_load32(mass) == e.global::<f64>(ZERO) {
         mass = x87_quiet_bits(e.mem.u32(DEFAULT_MASS));
     }
-    let amount = x87_store32(
-        e.call(
-            0x0062_be90,
-            &args![x87_quiet_bits(mass), x87_quiet_bits(speed)],
+    let amount = typed_call!(
+        crate::env::FAMILY,
+        0x0062_be90,
+        crate::env::impact::contact_damage(
+            e,
+            f32::from_bits(x87_quiet_bits(mass)),
+            f32::from_bits(x87_quiet_bits(speed))
         )
-        .st0,
-    );
+    )
+    .to_bits();
     if x87_load32(amount) <= e.global::<f64>(ZERO) || x87_load32(amount).is_nan() {
         return;
     }

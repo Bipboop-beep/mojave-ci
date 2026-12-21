@@ -24903,6 +24903,7 @@ fn havok_env_contact_damage() {
     ))
     .hk()
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0062_be90])
     .goes_by_address(&[
         0x0040_1000,
         0x0040_8820,
@@ -24934,7 +24935,7 @@ fn havok_env_contact_damage() {
         e.register(0x0045_2370, |_, _| 1u32.into_ret());
         e.register(0x0047_7ba0, |_, _| 0u32.into_ret());
         e.register(0x004b_4ea0, |_, _| 0.0f64.into_ret());
-        e.register(0x0062_be90, |_, a| Ret {
+        e.register_double(0x0062_be90, |_, a| Ret {
             st0: f64::from(f32::from_bits(a[0])) * f64::from(f32::from_bits(a[1])),
             ..Ret::default()
         });
@@ -25039,7 +25040,7 @@ fn contact_world(e: &mut Engine, event: u32, first_entity: u32, second_entity: u
     e.register(0x00fd_f05c, |_, _| Ret::default());
     e.register(0x00fd_f100, |_, _| Ret::default());
     e.register(0x004b_4ea0, |_, _| 0.0f64.into_ret());
-    e.register(0x0062_be90, |_, a| Ret {
+    e.register_double(0x0062_be90, |_, a| Ret {
         st0: f64::from(f32::from_bits(a[0])) * f64::from(f32::from_bits(a[1])),
         ..Ret::default()
     });
@@ -25077,6 +25078,7 @@ fn havok_env_contact_point_added() {
     .hk()
     .family(&leaf::LEAVES)
     .ignore_calls(&[0x0043_b4d0])
+    .goes_by_address(&[0x0062_be90])
     .goes_by_address(&[
         0x0040_8820,
         0x0043_b540,

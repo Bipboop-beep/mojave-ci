@@ -17,13 +17,16 @@
 use engine_core::typed::{Family, FamilyId, Threads};
 use engine_core::AbiFn;
 
+pub mod arrows;
 pub mod blend;
 pub mod cast;
 pub mod havokstream;
+pub mod impact;
 pub mod loadedareabound;
 pub mod shape;
 pub mod trap;
 pub mod velocity;
+pub mod view;
 pub mod water;
 
 /// This family's bit: what each `typed_call!` of it names.
@@ -43,12 +46,15 @@ pub static ENV: Family = Family {
 fn funcs() -> Vec<(u32, AbiFn)> {
     havokstream::funcs()
         .into_iter()
+        .chain(arrows::funcs())
         .chain(blend::funcs())
         .chain(cast::funcs())
+        .chain(impact::funcs())
         .chain(loadedareabound::funcs())
         .chain(shape::funcs())
         .chain(trap::funcs())
         .chain(velocity::funcs())
+        .chain(view::funcs())
         .chain(water::funcs())
         .collect()
 }

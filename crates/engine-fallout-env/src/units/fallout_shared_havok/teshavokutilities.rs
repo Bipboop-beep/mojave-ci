@@ -601,7 +601,7 @@ pub fn fn_0062c300(e: &mut Engine, node: Ptr) -> f32 {
         let mut index = 0;
         while index < child_count(e, children) {
             let child = child_at(e, children, index);
-            let value = fn_0062c300(e, child);
+            let value = e.inline_helper().call(0x0062_c300, &args![child]).f32();
             total = (value as f64 + total as f64) as f32;
             index += 1;
         }

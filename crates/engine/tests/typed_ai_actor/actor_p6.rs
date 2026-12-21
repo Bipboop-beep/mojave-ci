@@ -156,6 +156,7 @@ const CALLEES: [u32; 105] = [
 /// The typed callees by address in these tests (stand-ins): the other families' and, in the tests
 /// that leave the AI family unnamed, its own.
 const BY_ADDRESS: &[u32] = &[
+    0x0062_be90,
     0x00a4_1520,
     0x007e_5810,
     0x0040_6d30,

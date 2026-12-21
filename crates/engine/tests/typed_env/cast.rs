@@ -247,3 +247,49 @@ fn should_ragdoll() {
         .run()
         .assert_same();
 }
+
+#[test]
+fn filtered_hit() {
+    Diff::new(entry!(0x0062_a320, cast::filtered_hit(Ptr, Ptr, Ptr)))
+        .family(&engine_typed::havok::HAVOK)
+        .family(&engine_typed::dispatch::DISPATCH)
+        .family(&engine_typed::cell_refs::CELL_REFS)
+        .family(&engine_core::typed::leaf::LEAVES)
+        .inputs(&[
+            Input::Of(&[0x1234_0008, 0x1234_ff88, 0x1235_0008, 0x1235_0009]),
+            Input::Of(&[
+                0x3eff_ffff,
+                0x3f00_0000,
+                0x3f00_0001,
+                0x3f80_0000,
+                0x7f80_0001,
+            ]),
+            Input::Of(&[0x3f00_0000, 0xffc0_0001]),
+            Input::Flag,
+        ])
+        .max_cases(80)
+        .setup(|e, c| {
+            let collector = e.mem.alloc(0x80);
+            e.mem.set_f32(collector + 0x20, 1.);
+            e.mem.set_u32(collector + 0x70, 0x1234_0008);
+            e.mem.set_u32(collector + 0x74, c.word(2));
+            let hit = e.mem.alloc(32);
+            for offset in (0..32).step_by(4) {
+                e.mem.set_u32(hit + offset, 0xdead_0000 + offset);
+            }
+            e.mem.set_u32(hit + 16, c.word(1));
+            let root = e.mem.alloc(32);
+            e.mem.set_u32(root + 28, c.word(0));
+            let body = if c.word(3) == 0 {
+                root
+            } else {
+                let child = e.mem.alloc(32);
+                e.mem.set_u32(child + 4, 0x1212);
+                e.mem.set_u32(child + 12, root);
+                child
+            };
+            vec![collector, body, hit]
+        })
+        .run()
+        .assert_same();
+}

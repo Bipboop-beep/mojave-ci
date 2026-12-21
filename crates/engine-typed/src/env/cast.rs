@@ -109,8 +109,65 @@ pub fn should_ragdoll(e: &mut Engine, reference: Ptr, node: Ptr) -> bool {
     ) == RAGDOLL_FLAGS
 }
 
+// Typed from 0062a320
+pub fn filtered_hit(e: &mut Engine, collector: Ptr, body: Ptr, hit: Ptr) {
+    use crate::{cell_refs, dispatch, havok};
+    let root = typed_call!(
+        havok::FAMILY,
+        0x0062_4020,
+        havok::collision_listener::collidable_root(e, body.addr())
+    );
+    if root == 0 {
+        return;
+    }
+    let word = typed_call!(
+        dispatch::FAMILY,
+        0x0043_b540,
+        dispatch::scene::handle_3d(e, Ptr::new(root))
+    );
+    let own = collector.byte_add(0x70);
+    let allowed = e.with_stack(4, |e, filter| {
+        typed_call!(
+            dispatch::FAMILY,
+            0x008c_71b0,
+            dispatch::refs::store_word(e, filter, word)
+        );
+        let layer = typed_call!(
+            havok::FAMILY,
+            0x0043_b4d0,
+            havok::filter::layer_of(e, filter)
+        );
+        let own_layer = typed_call!(havok::FAMILY, 0x0043_b4d0, havok::filter::layer_of(e, own));
+        if layer != own_layer {
+            return true;
+        }
+        let group = typed_call!(
+            cell_refs::FAMILY,
+            0x004a_3a20,
+            cell_refs::methods::bgsdecalmanager_get_shift(e, filter)
+        );
+        let own_group = typed_call!(
+            cell_refs::FAMILY,
+            0x004a_3a20,
+            cell_refs::methods::bgsdecalmanager_get_shift(e, own)
+        );
+        group == own_group
+    });
+    if allowed {
+        let minimum = e.mem.f32(collector.addr() + 0x74);
+        if e.mem.f32(hit.addr() + 0x10) >= minimum {
+            typed_call!(
+                havok::FAMILY,
+                0x00ca_9440,
+                havok::casts::closest_add_hit(e, collector, body, hit)
+            );
+        }
+    }
+}
+
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0062_a320, filtered_hit(Ptr, Ptr, Ptr)),
         entry!(0x0062_1440, caster_world(Ptr) -> u32),
         entry!(0x0062_c3c0, should_ragdoll(Ptr, Ptr) -> bool),
         entry!(0x0063_2ce0,pick_result(Ptr)->u8),

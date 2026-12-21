@@ -2651,3 +2651,12 @@ mod shape_tests;
 
 #[path = "typed_env/velocity.rs"]
 mod velocity_tests;
+
+#[path = "typed_env/impact.rs"]
+mod impact_tests;
+
+#[path = "typed_env/arrows.rs"]
+mod arrows_tests;
+
+#[path = "typed_env/view.rs"]
+mod view_tests;
