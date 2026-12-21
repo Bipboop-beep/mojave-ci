@@ -1,7 +1,7 @@
 //! Differential tests for `forms::unplaced_a_005::recipes_ragdoll` (16 functions:
 //! `005a80a0`..`005a8910` and `005eeb70`..`005ef010`).
 
-use super::alloc_filled;
+use super::{alloc_filled, ROUNDING_BY_THREAD};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::leaf;
@@ -41,25 +41,29 @@ fn build_recipe(e: &mut Engine, inputs: &[(u32, u32)], outputs: &[(u32, u32)]) -
 }
 
 #[test]
-fn recipe_clear_and_load() {
+fn recipe_clear() {
     Diff::new(entry!(0x005a_80a0, recipes_ragdoll::recipe_clear(Ptr)))
         .family_with_doubles(&FORMS)
         .family(&pathing::PATHING)
         .family(&multibound::MULTIBOUND)
         .family(&scripts::SCRIPTS)
-        .family_with_doubles(&scene::SCENE)
+        .family(&scene::SCENE)
         .family(&dispatch::DISPATCH)
         .family(&io_tasks::IO_TASKS)
         .family(&ai::AI)
         .setup(|e, _| {
-            let this = alloc_filled(e, 0x80);
+            let this = build_recipe(e, &[(2, 0x101)], &[(1, 0x201)]);
+            e.mem.set_u32(this + 0x4c, 0);
+            e.mem.set_u32(this + 0x50, 0);
             e.register_double(0x0068_0fe0, |_, _| Ret::default());
-            e.register_double(0x0047_0470, |_, _| Ret::default());
             vec![this]
         })
         .run()
         .assert_same();
+}
 
+#[test]
+fn recipe_load() {
     Diff::new(entry!(
         0x005a_8110,
         recipes_ragdoll::recipe_load(Ptr, Ptr) -> bool
@@ -174,15 +178,15 @@ fn recipe_clear_and_load() {
 }
 
 #[test]
-fn recipe_save_copy_and_compare() {
+fn recipe_save() {
     Diff::new(entry!(0x005a_8490, recipes_ragdoll::recipe_save(Ptr)))
         .family_with_doubles(&FORMS)
         .family(&leaf::LEAVES)
         .family(&multibound::MULTIBOUND)
-        .family_with_doubles(&pathing::PATHING)
+        .family(&pathing::PATHING)
         .family_with_doubles(&scripts::SCRIPTS)
         .family_with_doubles(&extra_data::EXTRA_DATA)
-        .family_with_doubles(&ai::AI)
+        .family(&ai::AI)
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1]), Input::Flag])
         .setup(|e, case| {
             let swap = case.word(0);
@@ -199,14 +203,13 @@ fn recipe_save_copy_and_compare() {
             e.register_double(0x0048_55a0, |_, _| Ret::default());
             e.register_double(0x0048_7010, |_, _| Ret::default());
             e.register_double(0x0068_0910, |_, _| Ret::default());
-            e.register_double(0x006a_1b60, move |_, _| {
-                if has_cats { cat_form } else { 0 }.into_ret()
-            });
-            e.register_double(0x0062_86d0, move |_, _| {
-                if has_cats { subcat_form } else { 0 }.into_ret()
-            });
+            e.mem
+                .set_u32(this + 0x54, if has_cats { cat_form } else { 0 });
+            e.mem
+                .set_u32(this + 0x58, if has_cats { subcat_form } else { 0 });
             e.register_double(0x0043_0830, |_, a| (a[0] + 0x24).into_ret());
-            e.register_double(0x0040_1500, move |_, _| swap.into_ret());
+            e.map(0x011c_5000, 0x1000);
+            e.mem.set_u8(0x011c_54ba, swap as u8);
             e.register_double(0x0041_4220, |_, _| Ret::default());
             e.register_double(0x0048_5e20, |_, _| Ret::default());
             e.register_double(0x0048_5910, |_, _| Ret::default());
@@ -215,7 +218,10 @@ fn recipe_save_copy_and_compare() {
         })
         .run()
         .assert_same();
+}
 
+#[test]
+fn recipe_copy() {
     Diff::new(entry!(0x005a_8660, recipes_ragdoll::recipe_copy(Ptr, Ptr)))
         .family_with_doubles(&FORMS)
         .family(&leaf::LEAVES)
@@ -246,7 +252,10 @@ fn recipe_save_copy_and_compare() {
         })
         .run()
         .assert_same();
+}
 
+#[test]
+fn recipe_compare() {
     Diff::new(entry!(
         0x005a_8910,
         recipes_ragdoll::recipe_compare(Ptr, Ptr) -> bool
@@ -254,10 +263,10 @@ fn recipe_save_copy_and_compare() {
     .family_with_doubles(&FORMS)
     .family(&leaf::LEAVES)
     .family(&multibound::MULTIBOUND)
-    .family_with_doubles(&pathing::PATHING)
+    .family(&pathing::PATHING)
     .family_with_doubles(&scripts::SCRIPTS)
     .family_with_doubles(&crt::CRT)
-    .family_with_doubles(&ai::AI)
+    .family(&ai::AI)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .setup(|e, case| {
         let mode = case.word(0);
@@ -276,12 +285,10 @@ fn recipe_save_copy_and_compare() {
         e.register_double(0x00ec_43fb, move |_, args| {
             if mode == 1 { 0 } else { args[0] }.into_ret()
         });
-        e.register_double(0x006a_1b60, move |_, args| {
-            (7 + u32::from(mode == 8 && args[0] == b)).into_ret()
-        });
-        e.register_double(0x0062_86d0, move |_, args| {
-            (8 + u32::from(mode == 9 && args[0] == b)).into_ret()
-        });
+        e.mem.set_u32(a + 0x54, 7);
+        e.mem.set_u32(b + 0x54, 7 + u32::from(mode == 8));
+        e.mem.set_u32(a + 0x58, 8);
+        e.mem.set_u32(b + 0x58, 8 + u32::from(mode == 9));
         e.register_double(0x0048_5270, move |_, _| u32::from(mode == 4).into_ret());
         e.register_double(0x0068_0b70, move |_, _| u32::from(mode == 5).into_ret());
         e.register_double(0x005a_e380, |e, args| {
@@ -303,7 +310,7 @@ fn recipe_save_copy_and_compare() {
 }
 
 #[test]
-fn ragdoll_copy_compare_and_simple_arrays() {
+fn ragdoll_copy_and_compare() {
     Diff::new(entry!(0x005e_eb70, recipes_ragdoll::ragdoll_copy(Ptr, u32)))
         .family_with_doubles(&FORMS)
         .family_with_doubles(&crt::CRT)
@@ -363,7 +370,10 @@ fn ragdoll_copy_compare_and_simple_arrays() {
     })
     .run()
     .assert_same();
+}
 
+#[test]
+fn simple_arrays() {
     Diff::new(entry!(
         0x005e_eda0,
         recipes_ragdoll::simple_array_elem_2(Ptr, u32) -> u32
@@ -452,10 +462,9 @@ fn ragdoll_copy_compare_and_simple_arrays() {
         0x005e_efc0,
         recipes_ragdoll::leg_array_construct(Ptr) -> Ptr
     ))
-    .family_with_doubles(&FORMS)
+    .family(&FORMS)
     .setup(|e, _| {
         let this = alloc_filled(e, 0x10);
-        e.register_double(0x005e_f910, |_, _| Ret::default());
         vec![this]
     })
     .run()
@@ -474,14 +483,20 @@ fn ragdoll_copy_compare_and_simple_arrays() {
     })
     .run()
     .assert_same();
+}
 
+#[test]
+fn leg_array_set_size() {
     Diff::new(entry!(
         0x005e_f010,
         recipes_ragdoll::leg_array_set_size(Ptr, u32, u8)
     ))
-    .family_with_doubles(&FORMS)
+    .family(&FORMS)
     .family_with_doubles(&dispatch::DISPATCH)
     .family_with_doubles(&interface::INTERFACE)
+    .family(&pathing::PATHING)
+    .family(&crt::CRT)
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 6, 8, 12]),
         Input::Of(&[0, 1]),
@@ -496,6 +511,8 @@ fn ragdoll_copy_compare_and_simple_arrays() {
         e.mem.set_u32(this, vt);
         e.mem.set_u32(vt + 4, 0x0077_8004);
         e.register_double(0x0077_8004, |e, a| alloc_filled(e, a[1] * 0x38).into_ret());
+        e.mem.set_u32(vt + 8, 0x0077_8008);
+        e.register_double(0x0077_8008, |_, _| Ret::default());
         if has_cap {
             let buf = alloc_filled(e, 8 * 0x38);
             e.mem.set_u32(this + 4, buf);
@@ -507,12 +524,6 @@ fn ragdoll_copy_compare_and_simple_arrays() {
             e.mem.set_u32(this + 0xc, 0);
         }
         e.register_double(0x0084_54f0, |_, _| Ret::default());
-        e.register_double(0x005e_f750, |_, _| Ret::default());
-        e.register_double(0x005e_f860, |e, a| {
-            let buf = alloc_filled(e, a[1] * 0x38);
-            e.mem.set_u32(a[0] + 4, buf);
-            Ret::default()
-        });
         e.register_double(0x0072_ba80, |_, _| Ret::default());
         vec![this, new_size, release]
     })

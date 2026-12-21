@@ -7,6 +7,7 @@
 //! and `operator delete` are called by address, the family's setters, getters and records, the
 //! lookup, `AddExtra`, `RemoveExtra` and `memset` as typed calls.
 
+use super::buffered::add_head;
 use super::object_refs;
 use super::{
     access, cell_data, first_of_kind, followers, links, list_add, list_remove, more_setters,
@@ -218,14 +219,6 @@ fn buffer_form_is_0x23(e: &mut Engine, buffer: u32) -> bool {
         0x0040_1170,
         crate::dispatch::form_words::byte_at_4(e, Ptr::new(form))
     ) == 0x23
-}
-
-/// `BSSimpleList::AddHead` of one item, through a local.
-fn add_head(e: &mut Engine, list: u32, item: u32) {
-    e.with_stack(4, |e, local| {
-        e.mem.set_u32(local.addr(), item);
-        crate::forms::unplaced_a_005::prepend(e, list, local);
-    });
 }
 
 /// One of the markers kept behind a getter and a setter of the list (the teleport data, the map

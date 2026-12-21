@@ -498,7 +498,7 @@ fn cmd_start_package_or_activate_all_branches() {
 }
 
 #[test]
-fn anim_note_at_and_play_notes() {
+fn anim_note_at_bounds() {
     Diff::new(entry!(
         0x005f_3710,
         creature_notes_misc::anim_note_at(Ptr, u32) -> u32
@@ -514,7 +514,10 @@ fn anim_note_at_and_play_notes() {
     })
     .run()
     .assert_same();
+}
 
+#[test]
+fn anim_note_at_and_play_notes() {
     // Scenarios covering sound notes, wrapping/non-wrapping windows, speed factor, and all typed
     // note dispatch branches under every x87 rounding/precision control word.
     Diff::new(entry!(
@@ -636,13 +639,13 @@ fn anim_note_at_and_play_notes() {
             _ => 0x10,
         };
         e.register_double(0x005f_2420, move |_, _| group_kind.into_ret());
-        e.register_double(0x0050_7b20, |e, a| e.mem.f32(a[0] + 0x118).into_ret());
-        e.register_double(0x0052_4d10, |e, a| {
-            u32::from(e.mem.u8(a[0] + 0x64b)).into_ret()
-        });
-
-        let looping_bit = if scenario == 0 { 0x40u32 } else { 0u32 };
-        let extra_flag_val = if scenario == 1 { 0x200u32 } else { 0u32 };
+        let sound_flags = match variant {
+            1 => 0x200,
+            25 => 0x10,
+            26 => 0x400,
+            _ if scenario == 0 => 0x40,
+            _ => 0,
+        };
         let in_range = !matches!(variant, 2 | 14 | 21);
 
         // Three 16-byte notes include one excluded boundary and two dispatches.
@@ -736,10 +739,9 @@ fn anim_note_at_and_play_notes() {
             if scenario == 0 && a[0] == sound_a {
                 e.mem.set_u32(note1 + 0xc, sound_b);
             }
-            e.mem.set_u32(a[1] + 4, looping_bit);
+            e.mem.set_u32(a[1] + 4, sound_flags);
             a[1].into_ret()
         });
-        e.register_double(0x005e_39b0, move |_, _| extra_flag_val.into_ret());
         e.register_double(0x0082_eca0, move |_, _| u32::from(in_range).into_ret());
         e.register_double(0x0051_1840, move |_, _| fname.into_ret());
         e.register_double(0x0045_3a70, move |_, _| audio_inst.into_ret());
@@ -854,7 +856,7 @@ fn anim_note_at_and_play_notes() {
 }
 
 #[test]
-fn actor_value_thunks_and_float_ops() {
+fn actor_base_calc_level_thunk() {
     Diff::new(entry!(
         0x005f_7460,
         creature_notes_misc::actor_base_calc_level_thunk(Ptr) -> u32
@@ -867,7 +869,10 @@ fn actor_value_thunks_and_float_ops() {
     })
     .run()
     .assert_same();
+}
 
+#[test]
+fn actor_value_numeric_operations() {
     Diff::new(entry!(
         0x005f_7480,
         creature_notes_misc::actor_value_get_f64(Ptr, u32) -> f64
@@ -1002,7 +1007,7 @@ fn actor_value_thunks_and_float_ops() {
 }
 
 #[test]
-fn tes_creature_helpers() {
+fn tes_creature_deleting_destructor() {
     Diff::new(entry!(
         0x005f_75b0,
         creature_notes_misc::tes_creature_deleting_destructor(Ptr, u32) -> Ptr
@@ -1025,7 +1030,10 @@ fn tes_creature_helpers() {
     })
     .run()
     .assert_same();
+}
 
+#[test]
+fn creature_set_word() {
     Diff::new(entry!(
         0x005f_8bb0,
         creature_notes_misc::set_word_14c(Ptr, u32)
@@ -1038,7 +1046,10 @@ fn tes_creature_helpers() {
     })
     .run()
     .assert_same();
+}
 
+#[test]
+fn creature_clone_and_register_models() {
     Diff::new(entry!(
         0x005f_8bf0,
         creature_notes_misc::tes_creature_clone_3d(Ptr, Ptr) -> u32
@@ -1058,7 +1069,9 @@ fn tes_creature_helpers() {
         if reference != 0 {
             e.mem.set_u32(reference + 0x20, 0);
         }
-        e.register_double(0x0047_cdb0, move |_, _| u32::from(mode != 3).into_ret());
+        e.mem
+            .set_u32(this + 0x54, if mode == 3 { 0 } else { base_form });
+        e.mem.set_u8(base_form + 4, 0x2d);
         e.register_double(0x0056_afc0, move |_, _| u32::from(mode == 2).into_ret());
         let log = alloc_filled(e, 8);
         e.register_double(0x0047_ce10, move |e, a| {

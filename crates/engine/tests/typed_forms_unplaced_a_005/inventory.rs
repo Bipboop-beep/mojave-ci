@@ -17,7 +17,7 @@ const DATA_HANDLER_GLOBAL: u32 = 0x011c_3f2c;
 const SAVE_LOAD_GAME_GLOBAL: u32 = 0x011d_e45c;
 
 #[test]
-fn ref_byte_at_81_and_simple_container_queries() {
+fn ref_byte_at_81() {
     Diff::new(entry!(0x0057_4900, inventory::ref_byte_at_81(Ptr) -> u8))
         .family(&FORMS)
         .inputs(&[Input::Of(&[0, 1, 0x7f, 0x80, 0xff])])
@@ -28,21 +28,36 @@ fn ref_byte_at_81_and_simple_container_queries() {
         })
         .run()
         .assert_same();
+}
 
+// A non-actor with existing changes. Only the extra-data lookup supplies the changes pointer.
+fn container_reference(e: &mut Engine) -> u32 {
+    let this = alloc_filled(e, 0x60);
+    let table = alloc_filled(e, 0x104);
+    e.mem.set_u32(this, table);
+    e.mem.set_u32(table + 0xfc, 0x0077_41fc);
+    e.register_double(0x0077_41fc, |_, _| 0u32.into_ret());
+    this
+}
+
+#[test]
+fn simple_container_queries() {
     Diff::new(entry!(
         0x0057_5400,
         inventory::ref_is_wearing_object(Ptr, Ptr) -> bool
     ))
     .family_with_doubles(&FORMS)
     .family_with_doubles(&cell_refs::CELL_REFS)
+    .family(&scripts::SCRIPTS)
+    .family_with_doubles(&extra_data::EXTRA_DATA)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let mode = case.word(0);
-        let this = alloc_filled(e, 0x40);
+        let this = container_reference(e);
         let item = alloc_filled(e, 0x20);
         let changes = alloc_filled(e, 0x20);
         e.register_double(0x0055_d310, move |_, _| u32::from(mode != 0).into_ret());
-        e.register_double(0x004b_f220, move |_, _| changes.into_ret());
+        e.register_double(0x0041_8520, move |_, _| changes.into_ret());
         e.register_double(0x004b_fda0, move |_, _| u32::from(mode == 2).into_ret());
         vec![this, item]
     })
@@ -55,13 +70,15 @@ fn ref_byte_at_81_and_simple_container_queries() {
     ))
     .family_with_doubles(&FORMS)
     .family_with_doubles(&cell_refs::CELL_REFS)
+    .family(&scripts::SCRIPTS)
+    .family_with_doubles(&extra_data::EXTRA_DATA)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let mode = case.word(0);
-        let this = alloc_filled(e, 0x40);
+        let this = container_reference(e);
         let changes = alloc_filled(e, 0x20);
         e.register_double(0x0055_d310, move |_, _| u32::from(mode != 0).into_ret());
-        e.register_double(0x004b_f220, move |_, _| changes.into_ret());
+        e.register_double(0x0041_8520, move |_, _| changes.into_ret());
         e.register_double(0x004c_fe20, move |_, _| u32::from(mode == 2).into_ret());
         vec![this, 0x0001_2345]
     })
@@ -74,13 +91,15 @@ fn ref_byte_at_81_and_simple_container_queries() {
     ))
     .family_with_doubles(&FORMS)
     .family_with_doubles(&cell_refs::CELL_REFS)
+    .family(&scripts::SCRIPTS)
+    .family_with_doubles(&extra_data::EXTRA_DATA)
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         let has = case.word(0);
-        let this = alloc_filled(e, 0x40);
+        let this = container_reference(e);
         let changes = alloc_filled(e, 0x20);
         e.register_double(0x0055_d310, move |_, _| has.into_ret());
-        e.register_double(0x004b_f220, move |_, _| changes.into_ret());
+        e.register_double(0x0041_8520, move |_, _| changes.into_ret());
         e.register_double(0x004c_6d40, |_, _| Ret::default());
         vec![this, 0x28, case.word(1), 5]
     })
@@ -93,17 +112,19 @@ fn ref_byte_at_81_and_simple_container_queries() {
     ))
     .family_with_doubles(&FORMS)
     .family_with_doubles(&cell_refs::CELL_REFS)
+    .family(&scripts::SCRIPTS)
+    .family_with_doubles(&extra_data::EXTRA_DATA)
     .family_with_doubles(&interface::INTERFACE)
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         let has = case.word(0);
         let use_handler = case.word(1);
-        let this = alloc_filled(e, 0x40);
+        let this = container_reference(e);
         let handler = alloc_filled(e, 0x20);
         e.map(DATA_HANDLER_GLOBAL & !0xfff, 0x1000);
         e.set_global(DATA_HANDLER_GLOBAL, handler);
         e.register_double(0x0055_d310, move |_, _| has.into_ret());
-        e.register_double(0x004b_f220, |_, _| 0x0500_0000u32.into_ret());
+        e.register_double(0x0041_8520, |_, _| 0x0500_0000u32.into_ret());
         e.register_double(0x0074_0960, |_, _| 0x0500_1000u32.into_ret());
         e.register_double(0x004c_94f0, |_, a| (a[0].wrapping_add(a[1])).into_ret());
         vec![this, 3, use_handler]
@@ -117,19 +138,21 @@ fn ref_byte_at_81_and_simple_container_queries() {
     ))
     .family_with_doubles(&FORMS)
     .family_with_doubles(&cell_refs::CELL_REFS)
+    .family(&scripts::SCRIPTS)
+    .family_with_doubles(&extra_data::EXTRA_DATA)
     .family_with_doubles(&interface::INTERFACE)
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         let has = case.word(0);
         let use_handler = case.word(1);
-        let this = alloc_filled(e, 0x40);
+        let this = container_reference(e);
         let iter_out = alloc_filled(e, 4);
         let changes_out = alloc_filled(e, 4);
         let handler = alloc_filled(e, 0x20);
         e.map(DATA_HANDLER_GLOBAL & !0xfff, 0x1000);
         e.set_global(DATA_HANDLER_GLOBAL, handler);
         e.register_double(0x0055_d310, move |_, _| has.into_ret());
-        e.register_double(0x004b_f220, |_, _| 0x0510_0000u32.into_ret());
+        e.register_double(0x0041_8520, |_, _| 0x0510_0000u32.into_ret());
         e.register_double(0x0074_0960, |_, _| 0x0510_1000u32.into_ret());
         e.register_double(0x004c_a200, |_, a| (a[0] ^ 0x1234).into_ret());
         vec![this, use_handler, iter_out, changes_out]
@@ -143,17 +166,19 @@ fn ref_byte_at_81_and_simple_container_queries() {
     ))
     .family_with_doubles(&FORMS)
     .family_with_doubles(&cell_refs::CELL_REFS)
+    .family(&scripts::SCRIPTS)
+    .family_with_doubles(&extra_data::EXTRA_DATA)
     .family_with_doubles(&interface::INTERFACE)
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         let has = case.word(0);
         let use_handler = case.word(1);
-        let this = alloc_filled(e, 0x40);
+        let this = container_reference(e);
         let handler = alloc_filled(e, 0x20);
         e.map(DATA_HANDLER_GLOBAL & !0xfff, 0x1000);
         e.set_global(DATA_HANDLER_GLOBAL, handler);
         e.register_double(0x0055_d310, move |_, _| has.into_ret());
-        e.register_double(0x004b_f220, |_, _| 0x0520_0000u32.into_ret());
+        e.register_double(0x0041_8520, |_, _| 0x0520_0000u32.into_ret());
         e.register_double(0x0074_0960, |_, _| 0x0520_1000u32.into_ret());
         e.register_double(0x004c_8fd0, |_, a| (a[1] + 7).into_ret());
         vec![this, use_handler, case.word(2)]

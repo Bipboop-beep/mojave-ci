@@ -224,7 +224,7 @@ fn weapon_impact_holders_and_reload_index() {
         let impact_set = alloc_filled(e, 0x40);
         e.mem
             .set_u32(this + 0x24c, if case.word(0) != 0 { impact_set } else { 0 });
-        e.register_double(0x004f_b7a0, |_, a| {
+        e.register_double(0x0058_e9d0, |_, a| {
             (a[0].wrapping_add(a[1] * 17)).into_ret()
         });
         vec![this, case.word(1)]

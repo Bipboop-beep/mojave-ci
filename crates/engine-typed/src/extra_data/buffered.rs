@@ -361,7 +361,7 @@ fn remove(e: &mut Engine, list: u32, kind: u8) {
 }
 
 /// `BSSimpleList::AddHead` given a local that holds `item`.
-fn add_head(e: &mut Engine, list: u32, item: u32) {
+pub(super) fn add_head(e: &mut Engine, list: u32, item: u32) {
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), item);
         crate::forms::unplaced_a_005::prepend(e, list, local);

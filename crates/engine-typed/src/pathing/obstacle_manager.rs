@@ -7,7 +7,7 @@ use engine_core::typed::leaf;
 use engine_core::x87::{fistp_chop64, x87_mul};
 use engine_core::{args, typed_call, Engine};
 
-use super::obstacle_ops::map_get;
+use super::obstacle_ops::{list_operation, map_get};
 use super::{low_word, FAMILY};
 
 /// Callees.
@@ -180,18 +180,6 @@ fn rigid_body_of(e: &mut Engine, slot: u32) -> u32 {
 fn obstacle_is_active(e: &mut Engine, slot: u32) -> bool {
     let obstacle = pointer_get(e, slot);
     e.mem.u8(obstacle + B_ACTIVE) != 0
-}
-
-/// A list or queue operation that takes the address of a word value.
-fn list_operation(e: &mut Engine, operation: u32, list: u32, value: u32) {
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), value);
-        if operation == LIST_ADD_HEAD {
-            crate::forms::unplaced_a_005::prepend(e, list, slot);
-        } else {
-            e.call(operation, &args![list, slot]);
-        }
-    })
 }
 
 /// `map.SetAt(key, value)` with the value a fresh copy of the `NiPointer` at `source`.

@@ -43,6 +43,7 @@
 //! **Extenders.** None of these addresses is wrapped, hooked or patched by xNVSE, JIP LN NVSE, UIO
 //! or JohnnyGuitar; they call none of them by address either.
 
+use super::buffered::add_head;
 use super::classes::extra_with_vtable;
 use super::links::{holds, is_empty};
 use super::objects::{
@@ -237,15 +238,6 @@ fn drop_owned_entries(e: &mut Engine, this: u32, vtable: u32) {
         scene::containers::list_destruct(e, Ptr::new(list))
     );
     extra_drop(e, this);
-}
-
-/// `item` added at the head of `list` (`005ae3d0` by address, handed a one-word local holding it).
-#[inline]
-fn add_head(e: &mut Engine, list: u32, item: u32) {
-    e.with_stack(4, |e, local| {
-        e.mem.set_u32(local.addr(), item);
-        crate::forms::unplaced_a_005::prepend(e, list, local);
-    });
 }
 
 /// `n` bytes copied (the C runtime family's `memcpy` wrapper, `00401460`).

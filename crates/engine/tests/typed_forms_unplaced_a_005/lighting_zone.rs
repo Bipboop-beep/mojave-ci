@@ -8,7 +8,7 @@ use engine_typed::forms::FORMS;
 use engine_typed::{crt, dispatch, draw_f, extra_data, save};
 
 #[test]
-fn encounter_zone_save_load_revert() {
+fn encounter_zone_save_load() {
     Diff::new(entry!(
         0x0052_6410,
         lighting_zone::encounter_zone_save_game(Ptr, Ptr)
@@ -81,7 +81,10 @@ fn encounter_zone_save_load_revert() {
     })
     .run()
     .assert_same();
+}
 
+#[test]
+fn encounter_zone_revert() {
     Diff::new(entry!(
         0x0052_6570,
         lighting_zone::encounter_zone_revert(Ptr, Ptr)
@@ -109,7 +112,7 @@ fn encounter_zone_save_load_revert() {
 }
 
 #[test]
-fn lighting_template_lifecycle_and_data_ops() {
+fn lighting_data_init_and_clear() {
     Diff::new(entry!(
         0x0052_6640,
         lighting_zone::lighting_data_init(Ptr) -> Ptr
@@ -129,7 +132,10 @@ fn lighting_template_lifecycle_and_data_ops() {
     .setup(|e, _| vec![alloc_filled(e, 0x50)])
     .run()
     .assert_same();
+}
 
+#[test]
+fn lighting_template_construction_and_destruction() {
     Diff::new(entry!(
         0x0052_65c0,
         lighting_zone::lighting_template_construct(Ptr) -> Ptr
@@ -180,7 +186,10 @@ fn lighting_template_lifecycle_and_data_ops() {
     })
     .run()
     .assert_same();
+}
 
+#[test]
+fn lighting_data_byte_swap() {
     Diff::new(entry!(
         0x0052_6790,
         lighting_zone::lighting_data_byte_swap(Ptr)
@@ -196,7 +205,10 @@ fn lighting_template_lifecycle_and_data_ops() {
     })
     .run()
     .assert_same();
+}
 
+#[test]
+fn lighting_template_save() {
     Diff::new(entry!(
         0x0052_6730,
         lighting_zone::lighting_template_save(Ptr)
@@ -211,7 +223,8 @@ fn lighting_template_lifecycle_and_data_ops() {
         }
         let swap = case.word(0);
         e.register_double(0x0048_55a0, |_, _| Ret::default());
-        e.register_double(0x0040_1500, move |_, _| swap.into_ret());
+        e.map(0x011c_5000, 0x1000);
+        e.mem.set_u8(0x011c_54ba, swap as u8);
         e.register_double(0x0048_5e20, |_, _| Ret::default());
         e.register_double(0x0048_5680, |_, _| Ret::default());
         vec![this]
@@ -221,7 +234,7 @@ fn lighting_template_lifecycle_and_data_ops() {
 }
 
 #[test]
-fn lighting_template_load_init_copy_compare() {
+fn lighting_template_load_and_init() {
     Diff::new(entry!(
         0x0052_68a0,
         lighting_zone::lighting_template_load(Ptr, Ptr) -> bool
@@ -297,7 +310,10 @@ fn lighting_template_load_init_copy_compare() {
     })
     .run()
     .assert_same();
+}
 
+#[test]
+fn lighting_template_copy_and_compare() {
     Diff::new(entry!(
         0x0052_69f0,
         lighting_zone::lighting_template_copy(Ptr, Ptr)
