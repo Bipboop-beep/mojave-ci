@@ -5363,7 +5363,7 @@ pub fn fn_00561b40(e: &mut Engine, node: Ptr, walk: Ptr<OldHavokLoadWalk>) {
         } else {
             e.set(walk, OldHavokLoadWalk::iFlags, flags & !2);
             let location = e.vcall(reference, 0x1f4, &args![]).u32();
-            e.call(0x0056_10f0, &engine_core::args![body, Ptr::new(location)]);
+            e.call(0x0056_10f0, &engine_core::args![body, location]);
             e.call(VECTOR_CONSTRUCT, &args![quaternion]);
             let orientation = e.call(GET_ORIENTATION, &args![reference, matrix]).u32();
             e.call(QUATERNION_FROM_ROTATION, &args![quaternion, orientation]);
@@ -5371,19 +5371,13 @@ pub fn fn_00561b40(e: &mut Engine, node: Ptr, walk: Ptr<OldHavokLoadWalk>) {
                 .call(0x0056_1150, &args![body, Ptr::<()>::new(quaternion)]);
         }
         if e.get(walk, OldHavokLoadWalk::iFlags) & 1 == 0 {
-            e.call(
-                0x0056_15d0,
-                &engine_core::args![body, Ptr::new(ZERO_VECTOR)],
-            );
-            e.call(
-                0x0056_1630,
-                &engine_core::args![body, Ptr::new(ZERO_VECTOR)],
-            );
+            e.call(0x0056_15d0, &engine_core::args![body, ZERO_VECTOR]);
+            e.call(0x0056_1630, &engine_core::args![body, ZERO_VECTOR]);
         } else {
             e.call(SAVE_READ, &args![save_load, first, 0xcu32]);
             e.call(SAVE_READ, &args![save_load, second, 0xcu32]);
-            e.call(0x0056_15d0, &engine_core::args![body, Ptr::new(first)]);
-            e.call(0x0056_1630, &engine_core::args![body, Ptr::new(second)]);
+            e.call(0x0056_15d0, &engine_core::args![body, first]);
+            e.call(0x0056_1630, &engine_core::args![body, second]);
             e.call(0x0056_1580, &engine_core::args![body, 1u8]);
         }
     });
@@ -6296,8 +6290,8 @@ pub fn fn_00563380(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
             construct_vectors(e, &[first, second]);
             e.call(BUFFER_LOAD_DATA, &args![buffer, first, 0xcu32]);
             e.call(BUFFER_LOAD_DATA, &args![buffer, second, 0xcu32]);
-            e.call(0x0056_15d0, &engine_core::args![body, Ptr::new(first)]);
-            e.call(0x0056_1630, &engine_core::args![body, Ptr::new(second)]);
+            e.call(0x0056_15d0, &engine_core::args![body, first]);
+            e.call(0x0056_1630, &engine_core::args![body, second]);
             e.call(0x0056_1580, &engine_core::args![body, 1u8]);
         }
     });
