@@ -286,7 +286,7 @@ fn vats_set_add_select_target_diff() {
         .dispatch()
         .family_with_doubles(&engine_typed::scene::SCENE)
         .family_with_doubles(&engine_typed::shader::SHADER)
-        .family_with_doubles(&engine_typed::wrapped::WRAPPED)
+        .family(&engine_typed::wrapped::WRAPPED)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c: &Case| {
             let this = alloc_sentinel(e, 0x300);
@@ -320,7 +320,6 @@ fn vats_set_add_select_target_diff() {
                 }
             }
             e.register_double(VT_FN, |_, _| 0x5555u32.into_ret());
-            e.register_double(0x005b_5e40, |_, _| Ret::default());
             e.register_double(0x0066_b0d0, |e, a| {
                 e.mem.set_u32(a[0], a[1]);
                 a[0].into_ret()

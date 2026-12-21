@@ -2338,41 +2338,91 @@ mod edges {
             xcontrols::controls_rumble(Ptr, u32, u32, u32, u32, u32, u32, u32)
         ))
         .family(&BS_CORE)
+        .family(&engine_typed::dispatch::DISPATCH)
+        .family(&engine_typed::crt::CRT)
         .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, c| {
             let p = e.mem.alloc(0x2000);
-            let q = e.mem.alloc(40);
+            let q = e.mem.alloc(0x34);
+            e.mem.write(q, &[0x6b; 0x34]);
+            e.mem.set_u32(q + 0x20, 0);
             e.mem.set_u32(p + 0x1b80, q);
             e.mem.set_u32(q + 12, c.word(2));
             e.mem.set_u8(p + 0x1b88, c.word(0).to_le_bytes()[0]);
             e.map(0x0102_17d0, 8);
             e.mem.set_u64(0x0102_17d0, 65535f64.to_bits());
-            stub(e, &[0x00ec_61c0, 0x00a2_6310, 0x00ee_820a]);
+            stub(e, &[0x00ee_820a]);
             e.register_double(0x00aa_3e40, |e, a| e.mem.alloc(a[1]).into_ret());
             let (left, right) = if c.word(3) == 0 {
                 (0.5f32, 2.0f32)
             } else {
-                // Both queue calls replace the scale, including the one used for the motors.
-                e.register_double(0x00a2_6310, |e, a| {
-                    let expected = if a[1] == 1 { 16_383 } else { 6 };
-                    assert_eq!(e.mem.u32(a[2]), expected);
-                    e.mem
-                        .set_f64(0x0102_17d0, if a[1] == 1 { 12.0 } else { 20.0 });
-                    Ret::default()
-                });
-                e.register_double(0x00ee_820a, |e, a| {
-                    assert_eq!((e.mem.u16(a[1]), e.mem.u16(a[1] + 2)), (10, 5));
-                    Ret::default()
-                });
                 (0.5, 0.25)
             };
             vec![p, left.to_bits(), right.to_bits(), 4, 5, 6, 7, c.word(1)]
         })
-        .goes_by_address(&[0x00ec_61c0])
         .control_words(crate::ROUNDING_BY_THREAD)
         .run()
         .assert_same();
     }
+
+    #[test]
+    fn rumble_reloads_scale_after_each_attachment() {
+        use engine_core::x87;
+        let saved = x87::control_word();
+        for &word in crate::ROUNDING_BY_THREAD {
+            for spec in ["off", "bs_core,dispatch,crt"] {
+                let mut e = Engine::new_untyped_for_test();
+                e.typed_apply_for_test(
+                    &[
+                        &BS_CORE,
+                        &engine_typed::dispatch::DISPATCH,
+                        &engine_typed::crt::CRT,
+                    ],
+                    spec,
+                );
+                let controls = e.mem.alloc(0x2000);
+                let queue = e.mem.alloc(0x34);
+                e.mem.write(queue, &[0x6b; 0x34]);
+                e.mem.set_u32(controls + 0x1b80, queue);
+                e.mem.set_u8(controls + 0x1b88, 1);
+                e.map(0x0102_17d0, 8);
+                e.mem.set_f64(0x0102_17d0, 65535.0);
+                e.register_double(0x00aa_3e40, |e, a| e.mem.alloc(a[1]).into_ret());
+                e.register_double(0x00ee_820a, |e, a| {
+                    assert_eq!((e.mem.u16(a[1]), e.mem.u16(a[1] + 2)), (10, 5));
+                    Ret::default()
+                });
+                e.call_log = Some(vec![]);
+                // Observe the real attachments, changing the scale on each return.
+                e.set_call_hook(Some(|e, addr, returning| {
+                    if addr == 0x00a2_6310 && returning {
+                        let args = &e.call_log.as_ref().unwrap().last().unwrap().1;
+                        let right = args[1] == 1;
+                        assert_eq!(e.mem.u32(args[2]), if right { 16_383 } else { 6 });
+                        e.mem.set_f64(0x0102_17d0, if right { 12.0 } else { 20.0 });
+                    }
+                }));
+                x87::set_control_word(word);
+                e.call(
+                    0x00a2_55b0,
+                    &[controls, 0.5f32.to_bits(), 0.25f32.to_bits(), 4, 5, 6, 7, 1],
+                );
+                x87::set_control_word(saved);
+                let log = e.call_log.unwrap();
+                let channels: Vec<_> = log
+                    .iter()
+                    .filter(|(addr, _)| *addr == 0x00a2_6310)
+                    .map(|(_, args)| args[1])
+                    .collect();
+                assert_eq!(channels, [1, 0]);
+                assert_eq!(
+                    log.iter().filter(|(addr, _)| *addr == 0x00ee_820a).count(),
+                    1
+                );
+            }
+        }
+    }
+
     #[test]
     fn bounds() {
         Diff::new(entry!(0x00c5_5010,bsbound::fn_00c55010()->u32))
