@@ -4521,9 +4521,9 @@ pub fn points_match(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
         let theirs = point_coordinate(e, other, second);
         let mine = point_coordinate(e, this, second);
         if !engine_core::typed_call!(
-            engine_core::typed::leaf::FAMILY,
+            engine_core::typed::shared::FAMILY,
             0x0040_eb10,
-            engine_core::typed::leaf::approx_equal(
+            engine_core::typed::shared::approx_equal(
                 e,
                 crate::word_as(mine),
                 crate::word_as(theirs),
@@ -4545,9 +4545,9 @@ pub fn point_and_value_match(e: &mut Engine, this: Ptr, other: Ptr, value: f32) 
     let own = x87_quiet_bits(e.mem.u32(this.addr().wrapping_add(POINT_VALUE)));
     let value = x87_quiet_bits(value.to_bits());
     engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x0040_eb10,
-        engine_core::typed::leaf::approx_equal(
+        engine_core::typed::shared::approx_equal(
             e,
             crate::word_as(value),
             crate::word_as(own),

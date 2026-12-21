@@ -142,7 +142,7 @@ pub fn surgery_menu_close(e: &mut Engine) {
         (SOUND_RELEASE, 0xa0),
     ] {
         let me = e.global::<u32>(SURGERY_MENU_ME);
-        e.call(call, &args![me + offset]);
+        crate::call_one_of!(e, call, (me + offset); (crate::bs_audio::FAMILY, 0x00ad_88f0, crate::bs_audio::handle::stop), (crate::bs_audio::FAMILY, 0x00ad_8d10, crate::bs_audio::handle::release));
     }
 }
 

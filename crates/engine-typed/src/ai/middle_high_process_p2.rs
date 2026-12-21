@@ -2057,7 +2057,7 @@ pub fn middle_high_process_save_game_ov2(
     ] {
         let object = e.mem.u32(p + offset);
         let id = if object != 0 {
-            e.call(id_function, &args![object]).u32()
+            crate::call_one_of!(e, id_function, (object); (crate::magic::FAMILY, 0x0040_a1e0, crate::magic::effect_processing::magic_item_get_magic_item_form_id), (crate::magic::FAMILY, 0x0082_54c0, crate::magic::magic_target::target_form_id)).u32()
         } else {
             0
         };

@@ -245,7 +245,7 @@ pub fn interface_manager_pre_load_main_menus(e: &mut Engine, this: Ptr<Interface
         0x0070_46c0,
         0x0070_4140,
     ] {
-        let menu = e.call(create, &args![]).u32();
+        let menu = crate::call_one_of!(e, create, (); (crate::interface::FAMILY, 0x0070_4140, crate::interface::interface_cpp::fn_00704140), (crate::interface::FAMILY, 0x0070_4490, crate::interface::interface_cpp::interface_create_repair_menu), (crate::interface::FAMILY, 0x0070_46c0, crate::interface::interface_cpp::interface_create_item_mod_menu), (crate::interface::FAMILY, 0x0070_48c0, crate::interface::interface_cpp::fn_007048c0), (crate::interface::FAMILY, 0x0070_4be0, crate::interface::interface_cpp::fn_00704be0)).u32();
         if menu != 0 {
             typed_call!(
                 crate::dispatch::FAMILY,

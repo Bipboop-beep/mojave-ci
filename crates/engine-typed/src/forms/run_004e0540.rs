@@ -862,9 +862,17 @@ fn water_update(e: &mut Engine, this: Ptr, camera: u32) {
         .into_ret()
         .u32();
         let words = [0, 4, 8, 12].map(|i| e.mem.u32(color + i));
-        e.call(
+        engine_core::typed_call!(
+            engine_core::typed::leaf::FAMILY,
             0x004e_20c0,
-            &args![0x1e, words[0], words[1], words[2], words[3]],
+            engine_core::typed::leaf::store_colour(
+                e,
+                crate::word_as(0x1e),
+                crate::word_as(words[0]),
+                crate::word_as(words[1]),
+                crate::word_as(words[2]),
+                crate::word_as(words[3])
+            )
         );
         e.set_global(0x011c_7a50, camera);
         if e.global::<u8>(WATER_ENABLED) == 0 {

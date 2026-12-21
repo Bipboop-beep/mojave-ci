@@ -651,7 +651,7 @@ fn update_moving(e: &mut Engine, this: Ptr, time_bits: u32, zero: f64) {
             )
             .into_ret()
             .u32();
-            let value = e.call(rate, &args![form]).f64();
+            let value = crate::call_one_of!(e, rate, (form); (crate::ai::FAMILY, 0x0081_2870, crate::ai::fields::low_process_get_essential_down_timer), (crate::ai::FAMILY, 0x009b_88a0, crate::ai::fields::low_process_get_death_time), (crate::ai::FAMILY, 0x009b_88c0, crate::ai::fields::low_process_get_tracked_damage)).f64();
             if value > zero {
                 let form = typed_call!(
                     crate::extra_data::FAMILY,
@@ -660,14 +660,14 @@ fn update_moving(e: &mut Engine, this: Ptr, time_bits: u32, zero: f64) {
                 )
                 .into_ret()
                 .u32();
-                let value = e.call(rate, &args![form]).f64();
+                let value = crate::call_one_of!(e, rate, (form); (crate::ai::FAMILY, 0x0081_2870, crate::ai::fields::low_process_get_essential_down_timer), (crate::ai::FAMILY, 0x009b_88a0, crate::ai::fields::low_process_get_death_time), (crate::ai::FAMILY, 0x009b_88c0, crate::ai::fields::low_process_get_tracked_damage)).f64();
                 let angle = x87_add(
                     x87_mul(value, x87_m32(time_bits)),
                     x87_m32(e.mem.u32(base.wrapping_add(0x15c))),
                 );
                 e.mem.set_u32(base.wrapping_add(0x15c), x87_store32(angle));
                 let angle = x87_quiet_bits(e.mem.u32(base.wrapping_add(0x15c)));
-                e.call(make, &args![spin, angle]);
+                crate::call_one_of!(e, make, (spin, angle); (crate::cell_refs::FAMILY, 0x0043_f850, crate::cell_refs::model_requests::ni_matrix3_make_y_rotation), (crate::cell_refs::FAMILY, 0x004a_0c90, crate::cell_refs::bgsdecalmanager::fn_004a0c90), (crate::forms::FAMILY, 0x0052_4ac0, crate::forms::impact_records::nimatrix3_make_x_rotation));
                 break;
             }
         }

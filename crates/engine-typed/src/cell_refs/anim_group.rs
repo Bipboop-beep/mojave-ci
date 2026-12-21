@@ -370,7 +370,7 @@ fn anim_read_number_tag(e: &mut Engine, group: Ptr, text: u32) -> bool {
             )
             .into_ret()
             .u32();
-            e.call(target, &args![group, value]);
+            crate::call_one_of!(e, target, (group, value); (crate::animation::FAMILY, 0x005f_4b70, crate::animation::anim_group::set_blend_frames), (crate::animation::FAMILY, 0x005f_4b90, crate::animation::anim_group::set_blend_out_frames), (crate::interface::FAMILY, 0x007f_7c90, crate::interface::fields::write_u8_at_2a), (crate::ai::FAMILY, 0x008b_f4e0, crate::ai::actor_p7::set_byte_2c));
             return true;
         }
     }
@@ -931,9 +931,9 @@ pub fn fn_005f3a20(e: &mut Engine, sequence: Ptr, filename: Ptr) -> Ptr {
             for key_index in 0..note_count {
                 let key = note_keys + key_index * 8;
                 let handle = engine_core::typed_call!(
-                    engine_core::typed::leaf::FAMILY,
+                    engine_core::typed::shared::FAMILY,
                     0x0071_7e50,
-                    engine_core::typed::leaf::address_plus_4(e, crate::word_as(key))
+                    engine_core::typed::shared::address_plus_4(e, crate::word_as(key))
                 );
                 let note_string = frame.addr() + 0x1b0;
                 typed_call!(

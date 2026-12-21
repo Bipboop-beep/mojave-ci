@@ -4969,7 +4969,7 @@ fn explosion_play_effect_sounds(
     effect: u32,
 ) {
     for (getter, handle_offset) in [(0x0068_a810, 0x918), (0x0068_a830, 0x928)] {
-        let filename = e.call(getter, &args![effect]).u32();
+        let filename = crate::call_one_of!(e, getter, (effect); (crate::magic::FAMILY, 0x0068_a810, crate::magic::fields::bstempeffectparticle_read_u32_at_4c), (crate::magic::FAMILY, 0x0068_a830, crate::magic::fields::bstempeffectparticle_read_u32_at_50)).u32();
         if filename == 0 {
             continue;
         }

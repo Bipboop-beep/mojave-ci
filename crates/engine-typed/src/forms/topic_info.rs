@@ -23,7 +23,7 @@ use crate::forms::ragdoll::name_slot as array_element;
 use crate::forms::terminal::cast;
 use crate::forms::tesform::is_temporary as form_temporary;
 use crate::{ai, crt, dispatch, extra_data, interface, magic, multibound, scene, scripts};
-use engine_core::typed::leaf;
+use engine_core::typed::{leaf, shared};
 use engine_core::{args, typed_call, Engine, Ptr};
 
 /// The offset of the record in its file (+0x4c).
@@ -1048,9 +1048,9 @@ pub fn leave_topic(e: &mut Engine, this: u32, topic: u32) {
         return;
     }
     let array = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::leaf::address_plus_4(e, crate::word_as(holder))
+        engine_core::typed::shared::address_plus_4(e, crate::word_as(holder))
     );
     let index = u32::from(info_index(e, this));
     let element = array_element(e, array, index);

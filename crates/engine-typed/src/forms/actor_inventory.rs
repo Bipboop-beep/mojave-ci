@@ -770,9 +770,9 @@ pub(crate) fn component_of(source: u32, offset: u32) -> u32 {
 
 pub(crate) fn container_list_head(e: &mut Engine, container: u32) -> u32 {
     engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::leaf::address_plus_4(e, crate::word_as(container))
+        engine_core::typed::shared::address_plus_4(e, crate::word_as(container))
     )
 }
 
@@ -6429,9 +6429,9 @@ pub fn best_ammunition(
         let mut best_changes_form = 0u32;
         let container = typed_call!(crate::dispatch::FAMILY,0x004b_ffb0,crate::dispatch::refs::container_of(e,this.cast()); inline);
         let mut node = engine_core::typed_call!(
-            engine_core::typed::leaf::FAMILY,
+            engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::leaf::address_plus_4(e, crate::word_as(container))
+            engine_core::typed::shared::address_plus_4(e, crate::word_as(container))
         );
         while node != 0 {
             let object = list_item(e, node);
@@ -6635,9 +6635,9 @@ pub fn best_weapon(
         }
         let container = typed_call!(crate::dispatch::FAMILY,0x004b_ffb0,crate::dispatch::refs::container_of(e,this.cast()); inline);
         let mut node = engine_core::typed_call!(
-            engine_core::typed::leaf::FAMILY,
+            engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::leaf::address_plus_4(e, crate::word_as(container))
+            engine_core::typed::shared::address_plus_4(e, crate::word_as(container))
         );
         engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -6956,9 +6956,9 @@ pub fn best_slot_armor(
         }
         let container = typed_call!(crate::dispatch::FAMILY,0x004b_ffb0,crate::dispatch::refs::container_of(e,this.cast()); inline);
         let mut node = engine_core::typed_call!(
-            engine_core::typed::leaf::FAMILY,
+            engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::leaf::address_plus_4(e, crate::word_as(container))
+            engine_core::typed::shared::address_plus_4(e, crate::word_as(container))
         );
 
         while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
@@ -7110,9 +7110,9 @@ pub fn visible_stack_count(e: &mut Engine, this: Ptr<InventoryChanges>, include_
     if container != 0 {
         let container = typed_call!(crate::dispatch::FAMILY,0x004b_ffb0,crate::dispatch::refs::container_of(e,this.cast()); inline);
         let mut node = engine_core::typed_call!(
-            engine_core::typed::leaf::FAMILY,
+            engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::leaf::address_plus_4(e, crate::word_as(container))
+            engine_core::typed::shared::address_plus_4(e, crate::word_as(container))
         );
         while node != 0 && list_item(e, node) != 0 {
             let mut object = list_item(e, node);
@@ -8094,9 +8094,9 @@ pub fn trim_loaded_stacks(e: &mut Engine, this: Ptr<InventoryChanges>) {
     let player = e.global::<u32>(PLAYER_GLOBAL);
     let container = typed_call!(crate::dispatch::FAMILY,0x004b_ffb0,crate::dispatch::refs::container_of(e,this.cast()); inline);
     let mut node = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::leaf::address_plus_4(e, crate::word_as(container))
+        engine_core::typed::shared::address_plus_4(e, crate::word_as(container))
     );
 
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
@@ -8439,9 +8439,9 @@ pub fn copy_container_objects(
     with_scope_guard(e, 0x26b7, |e| {
         let container = typed_call!(crate::dispatch::FAMILY,0x004b_ffb0,crate::dispatch::refs::container_of(e,this.cast()); inline);
         let mut node = engine_core::typed_call!(
-            engine_core::typed::leaf::FAMILY,
+            engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::leaf::address_plus_4(e, crate::word_as(container))
+            engine_core::typed::shared::address_plus_4(e, crate::word_as(container))
         );
         while node != 0 && list_item(e, node) != 0 {
             let object = list_item(e, node);
@@ -9613,9 +9613,9 @@ pub fn copy_template(e: &mut Engine, this: Ptr, template: Ptr) {
         }
         if uses(e, 7) {
             engine_core::typed_call!(crate::forms::FAMILY, 0x0048_70f0, crate::forms::form_components::copy_full_name(e, crate::word_as(component + 0xa0), crate::word_as(component_of(source, COMPONENT_FULL_NAME))));
-            let own_flags = engine_core::typed_call!(engine_core::typed::leaf::FAMILY, 0x0071_7e50, engine_core::typed::leaf::address_plus_4(e, crate::word_as(this)));
+            let own_flags = engine_core::typed_call!(engine_core::typed::shared::FAMILY, 0x0071_7e50, engine_core::typed::shared::address_plus_4(e, crate::word_as(this)));
             let own = e.mem.u32(own_flags) & 0xef9f_5df5;
-            let their_flags = engine_core::typed_call!(engine_core::typed::leaf::FAMILY, 0x0071_7e50, engine_core::typed::leaf::address_plus_4(e, crate::word_as(base_data)));
+            let their_flags = engine_core::typed_call!(engine_core::typed::shared::FAMILY, 0x0071_7e50, engine_core::typed::shared::address_plus_4(e, crate::word_as(base_data)));
             let theirs = e.mem.u32(their_flags) & 0x1060_a20a;
             engine_core::typed_call!(crate::forms::FAMILY, 0x0047_dd30, crate::forms::actor_base_data::set_base_flags(e, crate::word_as(this), crate::word_as(own | theirs)));
         }

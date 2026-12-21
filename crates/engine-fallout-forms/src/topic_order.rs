@@ -19,7 +19,7 @@
 
 use crate::{entry, AbiFn, Engine};
 use engine_core::args;
-use engine_core::typed::leaf;
+use engine_core::typed::{leaf, shared};
 use engine_core::typed::{Family, FamilyId, Threads};
 use engine_core::typed_call;
 use engine_core::x87::{x87_load32, x87_quiet, x87_quiet_bits, x87_store32, x87_sub};
@@ -142,9 +142,9 @@ pub fn compare(e: &mut Engine, a: u32, b: u32, by_priority: u8) -> bool {
         }
         let epsilon = x87_quiet_bits(e.global::<u32>(PRIORITY_EPSILON));
         let equal = typed_call!(
-            leaf::FAMILY,
+            shared::FAMILY,
             0x0040_eb10,
-            leaf::approx_equal(
+            shared::approx_equal(
                 e,
                 f32::from_bits(difference),
                 f32::from_bits(0),
@@ -315,8 +315,8 @@ mod tests {
     /// The float check on the harness's floats in every argument.
     #[test]
     fn approx_equal_of_any_floats_as_translated() {
-        Diff::new(entry!(0x0040_eb10, leaf::approx_equal(f32, f32, f32) -> bool))
-            .family(&leaf::LEAVES)
+        Diff::new(entry!(0x0040_eb10, shared::approx_equal(f32, f32, f32) -> bool))
+            .family(&shared::SHARED)
             .inputs(&[Input::F32, Input::F32, Input::F32])
             .setup(|e, case| {
                 globals(e, 0);
@@ -341,8 +341,8 @@ mod tests {
             0x7f80_0000,
             0x7fc0_0000,
         ]);
-        Diff::new(entry!(0x0040_eb10, leaf::approx_equal(f32, f32, f32) -> bool))
-            .family(&leaf::LEAVES)
+        Diff::new(entry!(0x0040_eb10, shared::approx_equal(f32, f32, f32) -> bool))
+            .family(&shared::SHARED)
             .inputs(&[floats, floats, floats])
             .setup(|e, case| {
                 globals(e, 0);

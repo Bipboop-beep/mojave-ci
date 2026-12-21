@@ -417,9 +417,9 @@ pub fn reset_loaded_animations(e: &mut Engine, this: Ptr) {
             if slash != 0 {
                 e.mem.set_u8(slash, 0);
                 let folder = engine_core::typed_call!(
-                    engine_core::typed::leaf::FAMILY,
+                    engine_core::typed::shared::FAMILY,
                     0x0071_7e50,
-                    engine_core::typed::leaf::address_plus_4(e, crate::word_as(files))
+                    engine_core::typed::shared::address_plus_4(e, crate::word_as(files))
                 );
                 typed_call!(
                     crate::animation::FAMILY,

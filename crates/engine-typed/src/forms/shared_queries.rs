@@ -635,9 +635,9 @@ fn add_faction_item(e: &mut Engine, form: Ptr, value: u32, reaction: bool) {
         e.mem.set_u32(item.addr(), value);
         let list = if reaction {
             engine_core::typed_call!(
-                engine_core::typed::leaf::FAMILY,
+                engine_core::typed::shared::FAMILY,
                 0x0071_7e50,
-                engine_core::typed::leaf::address_plus_4(e, crate::word_as(form.addr() + 0x24))
+                engine_core::typed::shared::address_plus_4(e, crate::word_as(form.addr() + 0x24))
             )
         } else {
             typed_call!(

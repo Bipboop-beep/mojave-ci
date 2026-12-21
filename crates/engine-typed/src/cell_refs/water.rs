@@ -3013,7 +3013,7 @@ fn scroll_and_render_noise(
     ];
     for (field, direction, trig, speed) in rows {
         let angle = (x87_step(direction as f64) * to_radians).single();
-        let trig_value = e.call(trig, &args![angle]).f32() as f64;
+        let trig_value = crate::call_one_of!(e, trig, (angle); (crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::teswater_query_2), (crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::teswater_query_3)).f32() as f64;
         let speed_value = speed(e, water_form) as f64;
         let old = e.get(water_form, field);
         let new = ((x87_step(speed_value) * time_step as f64) * trig_value + old as f64).single();

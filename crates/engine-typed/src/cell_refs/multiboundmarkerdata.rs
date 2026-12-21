@@ -66,11 +66,8 @@ pub fn ni_alpha_property_update_flags(
 
 // Typed from 00439490
 // open: C++ exception unwinding and allocation cleanup are omitted.
-/// Builds a multibound from a reference: rotation components at or above the
-/// game's 0.01 threshold use an oriented box; otherwise it uses an axis-aligned box.
-/// PC helper `00430830` returns the reference's angle vector at `+0x24`; actual
-/// half-extents are fetched separately by `00569880`. The result owns the
-/// selected shape through `BSMultiBound`.
+/// The multibound of a marker reference, or null without one: an oriented box when any of its
+/// angles reaches 0.01, else an axis-aligned one, with the half-extents `00569880` answers.
 pub fn multi_bound_marker_data_create_for_ref(e: &mut Engine, reference: Ptr<()>) -> Ptr<()> {
     if reference.is_null() {
         return Ptr::NULL;

@@ -540,8 +540,8 @@ pub fn weapon_compare(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
         (WEAP_GET_MOD_EFFECT, &[1, 2, 4][..]),
     ] {
         for &index in indices {
-            let mine = e.call(getter, &args![base, index]).u32();
-            if mine != e.call(getter, &args![weapon, index]).u32() {
+            let mine = crate::call_one_of!(e, getter, (base, index); (crate::cell_refs::FAMILY, 0x004a_b500, crate::cell_refs::biped_anim::fn_004ab500)).u32();
+            if mine != crate::call_one_of!(e, getter, (weapon, index); (crate::cell_refs::FAMILY, 0x004a_b500, crate::cell_refs::biped_anim::fn_004ab500)).u32() {
                 return true;
             }
         }

@@ -63,9 +63,9 @@ fn clear_stage_list(e: &mut Engine, mut node: u32, reverting: bool) {
                 schedule::set_day_of_week(e, stage, 0u8)
             );
             let mut cursor = engine_core::typed_call!(
-                engine_core::typed::leaf::FAMILY,
+                engine_core::typed::shared::FAMILY,
                 0x0071_7e50,
-                engine_core::typed::leaf::address_plus_4(e, crate::word_as(stage))
+                engine_core::typed::shared::address_plus_4(e, crate::word_as(stage))
             );
             while cursor != 0 {
                 let entry = item(e, cursor);
@@ -265,9 +265,9 @@ fn target_enabled(e: &mut Engine, entry: u32) -> bool {
         scripts::quest_records::quest_target_get_reference(e, Ptr::new(entry), 0u8)
     );
     let conditions = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::leaf::address_plus_4(e, crate::word_as(entry))
+        engine_core::typed::shared::address_plus_4(e, crate::word_as(entry))
     ))
     .ptr::<()>();
     typed_call!(
@@ -397,9 +397,9 @@ pub fn quest_save_size(e: &mut Engine, quest: Ptr, flags: u32) -> u16 {
             let stage = item(e, node);
             if stage != 0 {
                 let items = engine_core::typed_call!(
-                    engine_core::typed::leaf::FAMILY,
+                    engine_core::typed::shared::FAMILY,
                     0x0071_7e50,
-                    engine_core::typed::leaf::address_plus_4(e, crate::word_as(stage))
+                    engine_core::typed::shared::address_plus_4(e, crate::word_as(stage))
                 );
                 let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::ai::FAMILY,
@@ -567,9 +567,9 @@ fn write_stage(e: &mut Engine, buffer: Ptr, stage: Ptr) {
         crate::save::savegame_buffer::start_variable_value(e, buffer)
     );
     let mut node = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::leaf::address_plus_4(e, crate::word_as(stage))
+        engine_core::typed::shared::address_plus_4(e, crate::word_as(stage))
     );
     let mut count = 0u32;
     while node != 0 {
@@ -903,9 +903,9 @@ fn save_old_stage(e: &mut Engine, quest: Ptr, stage: Ptr, frame: Ptr) {
     let count_at = position_in_save(e);
     save_form_byte(e, quest, count);
     let mut node = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::leaf::address_plus_4(e, crate::word_as(stage))
+        engine_core::typed::shared::address_plus_4(e, crate::word_as(stage))
     );
     while node != 0 {
         let entry = item(e, node);

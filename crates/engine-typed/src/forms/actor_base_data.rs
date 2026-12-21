@@ -1151,9 +1151,9 @@ pub fn init_item(e: &mut Engine, this: u32, form: u32) {
         let karma = e.mem.f32(at(this, KARMA));
         let default = e.mem.f32(DEFAULT_ALIGNMENT_VALUES + 4 * index);
         engine_core::typed_call!(
-            engine_core::typed::leaf::FAMILY,
+            engine_core::typed::shared::FAMILY,
             0x0040_eb10,
-            engine_core::typed::leaf::approx_equal(
+            engine_core::typed::shared::approx_equal(
                 e,
                 crate::word_as(karma),
                 crate::word_as(default),

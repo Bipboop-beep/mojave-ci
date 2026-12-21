@@ -331,7 +331,7 @@ pub fn bgs_projectile_init_item(e: &mut Engine, this: Ptr<BGSProjectile>) {
         )
     );
     for (getter, setter, target_type) in RESOLVED_FORMS {
-        let id = e.call(getter, &args![this]).u32();
+        let id = crate::call_one_of!(e, getter, (this); (crate::cell_refs::FAMILY, 0x004f_d380, crate::cell_refs::records::tes_world_space_get_parent_world_simple), (crate::forms::FAMILY, 0x004f_d3a0, crate::forms::fields::read_u32_at_74), (crate::forms::FAMILY, 0x004f_d3c0, crate::forms::fields::read_u32_at_84), (crate::multibound::FAMILY, 0x004f_d3e0, crate::multibound::getters::world_space), (crate::forms::FAMILY, 0x004f_d400, crate::forms::fields::read_u32_at_a0), (crate::cell_refs::FAMILY, 0x0058_6150, crate::cell_refs::records::get_tes_world_space_p_music_type), (crate::magic::FAMILY, 0x0081_0fd0, crate::magic::magic_ball_projectile::fn_00810fd0)).u32();
         if id != 0 {
             let file = typed_call!(
                 crate::forms::FAMILY,
@@ -378,7 +378,7 @@ pub fn bgs_projectile_init_item(e: &mut Engine, this: Ptr<BGSProjectile>) {
             )
             .into_ret()
             .u32();
-            e.call(setter, &args![this, cast]);
+            crate::call_one_of!(e, setter, (this, cast); (crate::magic::FAMILY, 0x0040_78a0, crate::magic::effect_setting::set_word_98), (crate::forms::FAMILY, 0x004f_b090, crate::forms::bgs_explosion::set_word_84), (crate::forms::FAMILY, 0x004f_ebb0, crate::forms::fields::bgstalkingactivator_write_u32_at_74), (crate::forms::FAMILY, 0x0050_0a20, crate::forms::records::set_bgs_terminal_p_password), (crate::cell_refs::FAMILY, 0x0057_bd60, crate::cell_refs::fields::tesobjectrefr_write_u32_at_70), (crate::magic::FAMILY, 0x0081_0570, crate::magic::magic_ball_projectile::fn_00810570), (crate::forms::FAMILY, 0x0085_7230, crate::forms::records::set_tes_save_load_game_m_p_currently_saving_form_header));
         }
     }
     if !typed_call!(

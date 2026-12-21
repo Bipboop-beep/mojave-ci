@@ -454,9 +454,9 @@ fn draw_debug_targets(e: &mut Engine, this: Ptr<CombatManager>) {
         );
     }
     let process_lists = typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::leaf::address_plus_4(e, crate::word_as(PROCESS_LISTS))
+        engine_core::typed::shared::address_plus_4(e, crate::word_as(PROCESS_LISTS))
     )
     .into_ret()
     .u32();
@@ -473,9 +473,9 @@ fn draw_debug_targets(e: &mut Engine, this: Ptr<CombatManager>) {
             e.global::<u32>(PLAYER_CHARACTER)
         } else {
             let process_lists = typed_call!(
-                engine_core::typed::leaf::FAMILY,
+                engine_core::typed::shared::FAMILY,
                 0x0071_7e50,
-                engine_core::typed::leaf::address_plus_4(e, crate::word_as(PROCESS_LISTS))
+                engine_core::typed::shared::address_plus_4(e, crate::word_as(PROCESS_LISTS))
             )
             .into_ret()
             .u32();

@@ -1262,7 +1262,7 @@ pub fn interface_manager_construct(
                 (ALPHA_PROPERTY_SET_DESTINATION_MODE, 7),
             ] {
                 let property = ni_pointer_get(e, base + 0xac);
-                e.call(setter, &args![property, value]);
+                crate::call_one_of!(e, setter, (property, value); (crate::cell_refs::FAMILY, 0x0043_9340, crate::cell_refs::operations::ni_alpha_property_set_field_1), (crate::cell_refs::FAMILY, 0x0043_9390, crate::cell_refs::operations::ni_alpha_property_set_field_5), (crate::dispatch::FAMILY, 0x0049_ed90, crate::dispatch::forward::bgsautowater_forward), (crate::sky::FAMILY, 0x0063_6000, crate::sky::moon::moon_set_property_flag));
             }
         }
         let parent = typed_call!(
@@ -1723,7 +1723,7 @@ pub fn interface_manager_init(e: &mut Engine, this: Ptr<InterfaceManager>, load_
             (0xfbf, GET_INTERFACE_MARGIN_B),
             (0xff8, GET_INTERFACE_SCALE),
         ] {
-            let value = e.call(getter, &args![]).f32();
+            let value = crate::call_one_of!(e, getter, (); (crate::interface::FAMILY, 0x0070_7b60, crate::interface::interface_cpp_p2::fn_00707b60), (crate::interface::FAMILY, 0x0071_5d40, crate::interface::interface_manager::interface_manager_get_screen_width), (crate::interface::FAMILY, 0x0071_5da0, crate::interface::interface_manager::fn_00715da0), (crate::interface::FAMILY, 0x0071_77c0, crate::interface::interface_manager_p2::fn_007177c0), (crate::interface::FAMILY, 0x0071_7820, crate::interface::control::interfacemanager_query_record)).f32();
             let root = e.get(this, InterfaceManager::pMenusRoot);
             tile_set_float(e, root, trait_id, value);
         }

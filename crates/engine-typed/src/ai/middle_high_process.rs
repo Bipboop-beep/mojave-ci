@@ -11514,10 +11514,10 @@ fn precache_weapon_sounds(e: &mut Engine, p: u32, form: u32) {
         (WEAPON_FORM_00522470, 0x101),
     ] {
         let flag = weapon_mod_effect_flag(e, p);
-        if e.call(getter, &args![form, flag]).u32() != 0 {
+        if crate::call_one_of!(e, getter, (form, flag); (crate::forms::FAMILY, 0x0052_15a0, crate::forms::unplaced_a_005::weapons::word_21c_or_240), (crate::forms::FAMILY, 0x0052_2440, crate::forms::unplaced_a_005::weapons::word_220_or_244), (crate::forms::FAMILY, 0x0052_2470, crate::forms::unplaced_a_005::weapons::word_224_or_248)).u32() != 0 {
             let flag = weapon_mod_effect_flag(e, p);
-            let fallback = e.call(getter, &args![form, 0u32]).u32();
-            let sound = e.call(getter, &args![form, flag]).u32();
+            let fallback = crate::call_one_of!(e, getter, (form, 0u32); (crate::forms::FAMILY, 0x0052_15a0, crate::forms::unplaced_a_005::weapons::word_21c_or_240), (crate::forms::FAMILY, 0x0052_2440, crate::forms::unplaced_a_005::weapons::word_220_or_244), (crate::forms::FAMILY, 0x0052_2470, crate::forms::unplaced_a_005::weapons::word_224_or_248)).u32();
+            let sound = crate::call_one_of!(e, getter, (form, flag); (crate::forms::FAMILY, 0x0052_15a0, crate::forms::unplaced_a_005::weapons::word_21c_or_240), (crate::forms::FAMILY, 0x0052_2440, crate::forms::unplaced_a_005::weapons::word_220_or_244), (crate::forms::FAMILY, 0x0052_2470, crate::forms::unplaced_a_005::weapons::word_224_or_248)).u32();
             precache_sound(e, fallback, kind, sound);
         }
     }

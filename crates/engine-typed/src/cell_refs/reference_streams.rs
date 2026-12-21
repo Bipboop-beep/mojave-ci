@@ -1505,9 +1505,9 @@ pub fn tes_object_refr_get_radius(e: &mut Engine, this: Ptr) -> f32 {
                         crate::extra_data::followers::radius(e, crate::word_as(list))
                     );
                     if engine_core::typed_call!(
-                        engine_core::typed::leaf::FAMILY,
+                        engine_core::typed::shared::FAMILY,
                         0x0040_eb10,
-                        engine_core::typed::leaf::approx_equal(
+                        engine_core::typed::shared::approx_equal(
                             e,
                             crate::word_as(radius),
                             crate::word_as(0.0f32),
@@ -1538,9 +1538,9 @@ pub fn tes_object_refr_get_radius(e: &mut Engine, this: Ptr) -> f32 {
                             crate::extra_data::followers::radius(e, crate::word_as(list))
                         );
                         if engine_core::typed_call!(
-                            engine_core::typed::leaf::FAMILY,
+                            engine_core::typed::shared::FAMILY,
                             0x0040_eb10,
-                            engine_core::typed::leaf::approx_equal(
+                            engine_core::typed::shared::approx_equal(
                                 e,
                                 crate::word_as(radius),
                                 crate::word_as(0.0f32),

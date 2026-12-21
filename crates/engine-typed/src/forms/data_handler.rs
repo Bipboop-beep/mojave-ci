@@ -560,7 +560,11 @@ pub fn fn_00463070(e: &mut Engine, this: Ptr<TESDataHandler>, flag: u8) -> bool 
                                 )
                             );
                         }
-                        e.call(0x0040_fbe0, &args![]);
+                        engine_core::typed_call!(
+                            engine_core::typed::leaf::FAMILY,
+                            0x0040_fbe0,
+                            engine_core::typed::leaf::nothing(e)
+                        );
                         e.set(this, TESDataHandler::bSaveLoad, false);
                         scope_leave(e, scope);
                         return false;
@@ -1027,7 +1031,7 @@ pub fn fn_00463070(e: &mut Engine, this: Ptr<TESDataHandler>, flag: u8) -> bool 
         .ptr::<()>();
         if !object.is_null() {
             let singleton = e.global::<u32>(DATA_HANDLER_SINGLETON);
-            e.call(setter, &args![singleton, object]);
+            crate::call_one_of!(e, setter, (singleton, object); (crate::forms::FAMILY, 0x0046_4d50, crate::forms::records::set_tes_data_handler_p_spotter_shader), (crate::forms::FAMILY, 0x0046_4d70, crate::forms::records::set_tes_data_handler_p_item_detected_shader), (crate::forms::FAMILY, 0x0046_4d90, crate::forms::records::set_tes_data_handler_p_cateye_mobile_shader));
         }
     }
     let list = list_of(e, this, 0x009d_9f40);
@@ -1333,7 +1337,11 @@ fn add_file_to_compile(e: &mut Engine, this: Ptr<TESDataHandler>, file: u32) {
         )
     );
     if e.get(this, TESDataHandler::iNumCompile) >= 0xff {
-        e.call(0x0040_fbe0, &args![]);
+        engine_core::typed_call!(
+            engine_core::typed::leaf::FAMILY,
+            0x0040_fbe0,
+            engine_core::typed::leaf::nothing(e)
+        );
     }
 }
 

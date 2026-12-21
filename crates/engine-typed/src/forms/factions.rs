@@ -264,9 +264,9 @@ pub fn check_reactions(e: &mut Engine) {
         let faction = item(e, node);
         if faction != 0 {
             let mut link = engine_core::typed_call!(
-                engine_core::typed::leaf::FAMILY,
+                engine_core::typed::shared::FAMILY,
                 0x0071_7e50,
-                engine_core::typed::leaf::address_plus_4(e, crate::word_as(faction + 0x24))
+                engine_core::typed::shared::address_plus_4(e, crate::word_as(faction + 0x24))
             );
             while link != 0 {
                 let reaction = item(e, link);

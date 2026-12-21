@@ -860,9 +860,9 @@ fn actor_count(e: &mut Engine) -> u32 {
 
 fn actor_list(e: &mut Engine) -> u32 {
     engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::leaf::address_plus_4(e, crate::word_as(TASKS_PROCESS_LISTS))
+        engine_core::typed::shared::address_plus_4(e, crate::word_as(TASKS_PROCESS_LISTS))
     )
 }
 
@@ -2187,9 +2187,9 @@ fn flee_through_door(
             );
         }
         let point = engine_core::typed_call!(
-            engine_core::typed::leaf::FAMILY,
+            engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::leaf::address_plus_4(e, crate::word_as(teleport))
+            engine_core::typed::shared::address_plus_4(e, crate::word_as(teleport))
         );
         engine_core::typed_call!(
             super::FAMILY,

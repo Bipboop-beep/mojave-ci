@@ -641,7 +641,7 @@ pub fn can_use_idle(e: &mut Engine, this: Ptr, idle: u32) -> bool {
         );
         for finder in [0x0060_0560u32, 0x0060_0630] {
             let manager = e.mem.u32(IDLE_MANAGER);
-            let array = e.call(finder, &args![manager, directory]).u32();
+            let array = crate::call_one_of!(e, finder, (manager, directory); (crate::forms::FAMILY, 0x0060_0560, crate::forms::idle_manager::root_idle_array), (crate::forms::FAMILY, 0x0060_0630, crate::forms::idle_manager::loose_idle_array)).u32();
             if array == 0 {
                 continue;
             }

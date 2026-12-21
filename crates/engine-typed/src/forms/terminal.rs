@@ -467,7 +467,7 @@ pub fn init_item(e: &mut Engine, this: u32) {
                     )
                 );
                 typed_call!(FAMILY, 0x004f_ffe0, set_thread_word(e, 0));
-                e.call(callee, &args![item.wrapping_add(offset), this]);
+                crate::call_one_of!(e, callee, (item.wrapping_add(offset), this); (crate::scripts::FAMILY, 0x005a_b400, crate::scripts::tesscript::script_init_item), (crate::scripts::FAMILY, 0x0068_0a20, crate::scripts::condition::condition_init_item));
                 engine_core::typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0043_b2b0,

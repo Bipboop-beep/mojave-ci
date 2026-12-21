@@ -867,9 +867,9 @@ fn finish_model_with_animations(e: &mut Engine, form: u32, count: i32) {
             let model = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
             let model_path = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, model));
             let names = engine_core::typed_call!(
-                engine_core::typed::leaf::FAMILY,
+                engine_core::typed::shared::FAMILY,
                 0x0071_7e50,
-                engine_core::typed::leaf::address_plus_4(
+                engine_core::typed::shared::address_plus_4(
                     e,
                     crate::word_as(form.wrapping_add(0x114))
                 )
@@ -1015,9 +1015,9 @@ fn finish_model_with_animations(e: &mut Engine, form: u32, count: i32) {
                         )
                         .u32();
                     let mut node = engine_core::typed_call!(
-                        engine_core::typed::leaf::FAMILY,
+                        engine_core::typed::shared::FAMILY,
                         0x0071_7e50,
-                        engine_core::typed::leaf::address_plus_4(e, crate::word_as(animation))
+                        engine_core::typed::shared::address_plus_4(e, crate::word_as(animation))
                     );
                     while node != 0 {
                         e.mem.set_u8(folder_end.wrapping_add(1), 0);
@@ -1305,9 +1305,9 @@ fn preload_model_with_animations(e: &mut Engine, form: u32) {
     load_model_file(e, first_path);
     let model_path = e.vcall(model, SLOT_MODEL_PATH, &args![]).u32();
     let list = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::leaf::address_plus_4(e, crate::word_as(form.wrapping_add(0x114)))
+        engine_core::typed::shared::address_plus_4(e, crate::word_as(form.wrapping_add(0x114)))
     );
     engine_core::typed_call!(
         crate::crt::FAMILY,
@@ -1440,9 +1440,9 @@ fn preload_model_with_animations(e: &mut Engine, form: u32) {
             )
             .u32();
         let mut node = engine_core::typed_call!(
-            engine_core::typed::leaf::FAMILY,
+            engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::leaf::address_plus_4(e, crate::word_as(animation))
+            engine_core::typed::shared::address_plus_4(e, crate::word_as(animation))
         );
         while node != 0 {
             e.mem.set_u8(folder_end.wrapping_add(1), 0);
@@ -1747,9 +1747,9 @@ fn unload_model_with_animations(e: &mut Engine, form: u32, unload: u8) {
         release_model_file(e, first_path, unload);
         let model_path = e.vcall(model, SLOT_MODEL_PATH, &args![]).u32();
         let list = engine_core::typed_call!(
-            engine_core::typed::leaf::FAMILY,
+            engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::leaf::address_plus_4(e, crate::word_as(form.wrapping_add(0x114)))
+            engine_core::typed::shared::address_plus_4(e, crate::word_as(form.wrapping_add(0x114)))
         );
         engine_core::typed_call!(
             crate::crt::FAMILY,
@@ -1880,9 +1880,9 @@ fn unload_model_with_animations(e: &mut Engine, form: u32, unload: u8) {
                 .call(0x0040_ab30, &engine_core::args![buffer, 0x5cu32])
                 .u32();
             let mut node = engine_core::typed_call!(
-                engine_core::typed::leaf::FAMILY,
+                engine_core::typed::shared::FAMILY,
                 0x0071_7e50,
-                engine_core::typed::leaf::address_plus_4(e, crate::word_as(animation))
+                engine_core::typed::shared::address_plus_4(e, crate::word_as(animation))
             );
             while node != 0 {
                 e.mem.set_u8(folder_end.wrapping_add(1), 0);
@@ -4963,9 +4963,9 @@ pub fn bstempeffectsimpledecal_create_debug_box(
     for component in 0..3u32 {
         let value = e.mem.f32(normal + 4 * component);
         if engine_core::typed_call!(
-            engine_core::typed::leaf::FAMILY,
+            engine_core::typed::shared::FAMILY,
             0x0040_eb10,
-            engine_core::typed::leaf::approx_equal(
+            engine_core::typed::shared::approx_equal(
                 e,
                 crate::word_as(value),
                 crate::word_as(0.0f32),

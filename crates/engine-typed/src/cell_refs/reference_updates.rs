@@ -427,9 +427,9 @@ pub fn model_loader_queue_creature_parts(
     }
     let part = creature.addr() + FIELD_114;
     let list = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::leaf::address_plus_4(e, crate::word_as(part))
+        engine_core::typed::shared::address_plus_4(e, crate::word_as(part))
     );
     let model_path = e.vcall(model.addr(), SLOT, &args![]).u32();
     e.with_stack(PATH_BUFFER_SIZE, |e, directory| {

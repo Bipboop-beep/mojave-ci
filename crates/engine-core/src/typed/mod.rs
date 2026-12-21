@@ -41,6 +41,7 @@ use std::sync::{Mutex, OnceLock};
 #[cfg(any(test, feature = "test-support"))]
 pub mod diff;
 pub mod leaf;
+pub mod shared;
 pub mod moved;
 
 /// One per-engine flag word: a bit for each family ([`FamilyId`]).
@@ -141,7 +142,7 @@ pub struct Family {
 }
 
 /// The families of this crate.
-pub static FAMILIES: &[&Family] = &[&leaf::LEAVES];
+pub static FAMILIES: &[&Family] = &[&leaf::LEAVES, &shared::SHARED];
 
 /// Families of the crates above this one ([`provide`]).
 static PROVIDED: Mutex<Vec<&'static Family>> = Mutex::new(Vec::new());
@@ -1041,7 +1042,7 @@ mod tests {
             .filter(|f| f.past_gate)
             .map(|f| f.name)
             .collect();
-        assert_eq!(past, ["leaves"]);
+        assert_eq!(past, ["leaves", "shared"]);
         let defaults = parse_switch(None, FAMILIES).unwrap();
         for (f, m) in FAMILIES.iter().zip(&defaults) {
             assert_eq!(*m == Mode::On, f.past_gate, "{}", f.name);

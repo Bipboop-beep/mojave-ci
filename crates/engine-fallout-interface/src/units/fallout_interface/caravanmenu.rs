@@ -7749,7 +7749,7 @@ fn idle_deck_wipe(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     e.mem.set_u8(menu + BYTE_E86, 1);
     e.call(0x0073_bab0, &engine_core::args![this, CAF_AI, 1u8]);
     idle_refresh(e, this);
-    caravan_menu_prepare_game_menu(e, this);
+    e.call(0x0073_ea90, &engine_core::args![this]);
 }
 
 /// `CAF_AI` as the side index (0 the player, 1 the opponent).
@@ -8908,7 +8908,7 @@ fn idle_next_turn(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     }
     e.mem.set_u8(menu + BYTE_E86, 0);
     let package = ebp - 0x31c;
-    fn_0074fdc0(e, this, package);
+    e.call(0x0074_fdc0, &engine_core::args![this, package]).u32();
     if e.call(0x0074_0f10, &engine_core::args![this, CAF_TRACK_SETUP])
         .bool()
     {

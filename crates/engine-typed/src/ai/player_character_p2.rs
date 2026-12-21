@@ -1068,11 +1068,11 @@ pub fn fn_0094cae0(e: &mut Engine, this: Ptr<PlayerCharacter>, cell: Ptr) {
                 let current = typed_call!(crate::ai_queries::FAMILY, 0x008d_6f30, crate::ai_queries::queries::word_at_40(e, crate::word_as(player))).into_ret().u32();
                 typed_call!(crate::game_update::FAMILY, 0x0045_43c0, crate::game_update::cell_frame::cell_havok_world(e, crate::word_as(current))).into_ret().u32() != 0
             } {
-                let value = e.call(getter, &args![]).f32();
+                let value = crate::call_one_of!(e, getter, (); (crate::havok::FAMILY, 0x0062_2ba0, crate::havok::decal_caster::small_radius), (crate::havok::FAMILY, 0x0062_2bb0, crate::havok::decal_caster::large_radius)).f32();
                 if engine_core::typed_call!(crate::havok::FAMILY, 0x0062_2a70, crate::havok::decal_caster::cached_caster(e, crate::word_as(value), crate::word_as(0u32))) != 0 {
                     let current = typed_call!(crate::ai_queries::FAMILY, 0x008d_6f30, crate::ai_queries::queries::word_at_40(e, crate::word_as(player))).into_ret().u32();
                     let lighting = typed_call!(crate::game_update::FAMILY, 0x0045_43c0, crate::game_update::cell_frame::cell_havok_world(e, crate::word_as(current))).into_ret().u32();
-                    let value = e.call(getter, &args![]).f32();
+                    let value = crate::call_one_of!(e, getter, (); (crate::havok::FAMILY, 0x0062_2ba0, crate::havok::decal_caster::small_radius), (crate::havok::FAMILY, 0x0062_2bb0, crate::havok::decal_caster::large_radius)).f32();
                     let decal = engine_core::typed_call!(crate::havok::FAMILY, 0x0062_2a70, crate::havok::decal_caster::cached_caster(e, crate::word_as(value), crate::word_as(1u32)));
                     typed_call!(crate::havok::FAMILY, 0x0062_31a0, crate::havok::decal_caster::decal_caster_add(e, crate::word_as(decal), crate::word_as(lighting)));
                 }
@@ -3661,7 +3661,7 @@ fn clone_inventory_3d_destroy(e: &mut Engine, this: Ptr<PlayerCharacter>) {
     e.set(this, PlayerCharacter::pInventoryAnimation, Ptr::NULL);
     for name_getter in [0x008d_3f70u32, 0x008d_3f80u32] {
         let model = pointer_target(e, slot);
-        let name = e.call(name_getter, &args![]).u32();
+        let name = crate::call_one_of!(e, name_getter, (); (crate::ai::FAMILY, 0x008d_3f70, crate::ai::character::animation_word_a), (crate::ai::FAMILY, 0x008d_3f80, crate::ai::character::animation_word_b)).u32();
         let found = e.vcall(model, 0x9c, &args![name]).u32();
         let cast = typed_call!(
             crate::dispatch::FAMILY,
@@ -4134,7 +4134,7 @@ pub fn fn_00951a10(e: &mut Engine, this: Ptr<PlayerCharacter>, hide_first_person
             )
             .into_ret()
             .u32();
-            e.call(getter, &args![extra, handle]);
+            crate::call_one_of!(e, getter, (extra, handle); (crate::extra_data::FAMILY, 0x0041_89c0, crate::extra_data::access::weapon_idle_sound), (crate::extra_data::FAMILY, 0x0041_8a00, crate::extra_data::access::weapon_attack_sound));
             if typed_call!(
                 crate::bs_audio::FAMILY,
                 0x00ad_8ce0,
@@ -11074,7 +11074,12 @@ pub fn fn_0095c9c0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
         )
     );
     let holder = e.global::<u32>(0x011c_3f2c);
-    let mut node = e.call(0x0046_12e0, &args![holder]).u32();
+    let mut node = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        engine_core::typed::shared::FAMILY,
+        0x0046_12e0,
+        engine_core::typed::shared::address_plus_108(e, crate::word_as(holder))
+    ))
+    .u32();
     while node != 0 {
         let item_slot = list_item_slot(e, node);
         let item = e.mem.u32(item_slot);

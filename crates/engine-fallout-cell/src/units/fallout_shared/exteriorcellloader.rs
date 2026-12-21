@@ -401,7 +401,9 @@ pub fn exterior_cell_loader_try_cancel_tasks(e: &mut Engine, this: Ptr) -> i32 {
 /// Waits for each extracted task and invokes vtable slot `0x14` when its
 /// state reaches 5. Exception registration and unwinding are omitted.
 pub fn fn_005282d0(e: &mut Engine, this: Ptr) {
-    finish_left_tasks(e, this, fn_005289b0);
+    finish_left_tasks(e, this, |e, manager, task| {
+        e.call(0x0052_89b0, &args![manager, task]);
+    });
 }
 
 /// [`fn_005282d0`] whose wait for each task is [`wait_while_task_runs`] instead of the exe's

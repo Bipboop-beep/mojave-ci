@@ -53,8 +53,8 @@ pub fn fn_0040e3c0(e: &mut Engine, this: Ptr, other: u32) -> bool {
     }
     let form = this.addr().wrapping_sub(0x18);
     for getter in [WORD_AT_38, WORD_AT_3C] {
-        let theirs = e.call(getter, &args![other]).u32();
-        let ours = e.call(getter, &args![form]).u32();
+        let theirs = crate::call_one_of!(e, getter, (other); (crate::sky::FAMILY, 0x0063_9b40, crate::sky::precipitation::word_at_3c), (crate::ai::FAMILY, 0x009e_32d0, crate::ai::fields::detailedactorpathhandler_read_u32_at_38)).u32();
+        let ours = crate::call_one_of!(e, getter, (form); (crate::sky::FAMILY, 0x0063_9b40, crate::sky::precipitation::word_at_3c), (crate::ai::FAMILY, 0x009e_32d0, crate::ai::fields::detailedactorpathhandler_read_u32_at_38)).u32();
         if theirs != ours {
             return true;
         }

@@ -58,9 +58,9 @@ pub fn skills_differ(e: &mut Engine, skill: Ptr, source: Ptr) -> bool {
         return true;
     }
     let payload = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x005d_8a70,
-        engine_core::typed::leaf::address_plus_2c(e, crate::word_as(other))
+        engine_core::typed::shared::address_plus_2c(e, crate::word_as(other))
     );
     if typed_call!(
         crt::FAMILY,
@@ -84,9 +84,9 @@ pub fn set_editor_id(e: &mut Engine, topic: Ptr, id: Ptr) -> bool {
 
 fn delete_infos(e: &mut Engine, entry: u32) {
     let array = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::leaf::address_plus_4(e, crate::word_as(entry))
+        engine_core::typed::shared::address_plus_4(e, crate::word_as(entry))
     );
     let count = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, array));
     for index in 0..count {
@@ -96,9 +96,9 @@ fn delete_infos(e: &mut Engine, entry: u32) {
         }
         e.with_stack(4, |e, out| {
             let array = engine_core::typed_call!(
-                engine_core::typed::leaf::FAMILY,
+                engine_core::typed::shared::FAMILY,
                 0x0071_7e50,
-                engine_core::typed::leaf::address_plus_4(e, crate::word_as(entry))
+                engine_core::typed::shared::address_plus_4(e, crate::word_as(entry))
             );
             engine_core::typed_call!(
                 crate::forms::FAMILY,
@@ -130,9 +130,9 @@ pub fn destroy_topic(e: &mut Engine, topic: Ptr) {
     e.mem.set_u32(base, 0x0104_d19c);
     e.mem.set_u32(base + 0x18, 0x0104_d188);
     let list = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x005d_8a70,
-        engine_core::typed::leaf::address_plus_2c(e, crate::word_as(topic))
+        engine_core::typed::shared::address_plus_2c(e, crate::word_as(topic))
     );
     if list != 0 {
         // Removing the first item keeps the head node in place.
@@ -273,9 +273,9 @@ fn default_topic(e: &mut Engine, topic: Ptr) {
 
 fn clear_topic_entries(e: &mut Engine, topic: Ptr) {
     let mut node = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x005d_8a70,
-        engine_core::typed::leaf::address_plus_2c(e, crate::word_as(topic))
+        engine_core::typed::shared::address_plus_2c(e, crate::word_as(topic))
     );
     while node != 0 {
         let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
@@ -351,15 +351,15 @@ pub fn load_topic(e: &mut Engine, topic: Ptr, file: Ptr) -> bool {
                 if entry != 0 {
                     current = entry;
                     let array = engine_core::typed_call!(
-                        engine_core::typed::leaf::FAMILY,
+                        engine_core::typed::shared::FAMILY,
                         0x0071_7e50,
-                        engine_core::typed::leaf::address_plus_4(e, crate::word_as(entry))
+                        engine_core::typed::shared::address_plus_4(e, crate::word_as(entry))
                     );
                     let n = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array));
                     let array = engine_core::typed_call!(
-                        engine_core::typed::leaf::FAMILY,
+                        engine_core::typed::shared::FAMILY,
                         0x0071_7e50,
-                        engine_core::typed::leaf::address_plus_4(e, crate::word_as(entry))
+                        engine_core::typed::shared::address_plus_4(e, crate::word_as(entry))
                     );
                     engine_core::typed_call!(
                         crate::dispatch::FAMILY,
@@ -371,9 +371,9 @@ pub fn load_topic(e: &mut Engine, topic: Ptr, file: Ptr) -> bool {
                         )
                     );
                     let array = engine_core::typed_call!(
-                        engine_core::typed::leaf::FAMILY,
+                        engine_core::typed::shared::FAMILY,
                         0x0071_7e50,
-                        engine_core::typed::leaf::address_plus_4(e, crate::word_as(entry))
+                        engine_core::typed::shared::address_plus_4(e, crate::word_as(entry))
                     );
                     engine_core::typed_call!(
                         crate::forms::FAMILY,
@@ -452,9 +452,9 @@ fn resolve_form(e: &mut Engine, id: u32, kind: u32) -> u32 {
 
 pub(super) fn infos_of(e: &mut Engine, entry: u32) -> u32 {
     engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::leaf::address_plus_4(e, crate::word_as(entry))
+        engine_core::typed::shared::address_plus_4(e, crate::word_as(entry))
     )
 }
 
@@ -623,9 +623,9 @@ pub fn initialize_topic(e: &mut Engine, topic: Ptr) {
         return;
     }
     let mut node = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x005d_8a70,
-        engine_core::typed::leaf::address_plus_2c(e, crate::word_as(topic))
+        engine_core::typed::shared::address_plus_2c(e, crate::word_as(topic))
     );
     while node != 0 && node_item(e, node) != 0 {
         let entry = node_item(e, node);
@@ -682,9 +682,9 @@ pub fn quest_entry(e: &mut Engine, topic: Ptr, quest: u32, _unused: u32) -> u32 
         return 0;
     }
     let mut node = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x005d_8a70,
-        engine_core::typed::leaf::address_plus_2c(e, crate::word_as(topic))
+        engine_core::typed::shared::address_plus_2c(e, crate::word_as(topic))
     );
     let mut found = 0;
     while node != 0 && node_item(e, node) != 0 && found == 0 {
@@ -713,9 +713,9 @@ pub fn quest_entry(e: &mut Engine, topic: Ptr, quest: u32, _unused: u32) -> u32 
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), entry);
         let list = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-            engine_core::typed::leaf::FAMILY,
+            engine_core::typed::shared::FAMILY,
             0x005d_8a70,
-            engine_core::typed::leaf::address_plus_2c(e, crate::word_as(topic))
+            engine_core::typed::shared::address_plus_2c(e, crate::word_as(topic))
         ))
         .ptr();
         typed_call!(

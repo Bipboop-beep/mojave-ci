@@ -1653,9 +1653,9 @@ pub fn playercharacter_invoke_add_4_to_address(e: &mut Engine, this: Ptr) {
     }
     let owner = e.vcall(this.addr(), SLOT, &args![]).u32();
     let mut node = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::leaf::address_plus_4(e, crate::word_as(owner + FIELD_2C))
+        engine_core::typed::shared::address_plus_4(e, crate::word_as(owner + FIELD_2C))
     );
     while node != 0 {
         let slot = engine_core::typed_call!(
@@ -1787,9 +1787,9 @@ pub fn combat_action_can_execute(
 ) -> bool {
     const FRAME_BYTES: u32 = 4;
     let mut node = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::leaf::address_plus_4(e, crate::word_as(this))
+        engine_core::typed::shared::address_plus_4(e, crate::word_as(this))
     );
     while node != 0 {
         let slot = engine_core::typed_call!(
@@ -1966,9 +1966,9 @@ pub fn combat_goal_is_active(e: &mut Engine, this: Ptr, state: Ptr) -> bool {
     const LIMIT: u32 = 0x15;
     const LIMIT_2: u32 = 0x16;
     let mut node = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::leaf::address_plus_4(e, crate::word_as(this))
+        engine_core::typed::shared::address_plus_4(e, crate::word_as(this))
     );
     while node != 0 {
         let slot = engine_core::typed_call!(
@@ -2816,9 +2816,9 @@ pub fn virtual_actor_path_handler_get_next_node_location(
         )
     };
     let part = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::leaf::address_plus_4(e, crate::word_as(node))
+        engine_core::typed::shared::address_plus_4(e, crate::word_as(node))
     );
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::scripts::FAMILY,
@@ -2866,9 +2866,9 @@ pub fn virtual_actor_path_handler_get_node_location(
             crate::pathing::search::solution_node(e, crate::word_as(path), crate::word_as(index))
         );
         let part = engine_core::typed_call!(
-            engine_core::typed::leaf::FAMILY,
+            engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::leaf::address_plus_4(e, crate::word_as(node))
+            engine_core::typed::shared::address_plus_4(e, crate::word_as(node))
         );
         let point = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::scripts::FAMILY,

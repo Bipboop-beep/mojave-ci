@@ -2265,9 +2265,9 @@ fn snap_geometry(
         ) {
             let kept_distance = e.mem.f32(found + 8);
             if engine_core::typed_call!(
-                engine_core::typed::leaf::FAMILY,
+                engine_core::typed::shared::FAMILY,
                 0x0040_eb10,
-                engine_core::typed::leaf::approx_equal(
+                engine_core::typed::shared::approx_equal(
                     e,
                     crate::word_as(nearest_distance),
                     crate::word_as(kept_distance),

@@ -1565,9 +1565,9 @@ pub fn magic_caster_get_touch_target(e: &mut Engine, this: Ptr) -> u32 {
         &mut best_distance,
     );
     let actors = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::leaf::address_plus_4(e, crate::word_as(PROCESS_LISTS))
+        engine_core::typed::shared::address_plus_4(e, crate::word_as(PROCESS_LISTS))
     );
     let mut index = 0u32;
     while index
@@ -1717,9 +1717,9 @@ pub fn fn_00818ce0(
     let radius = x87_store32(x87_mul(setting_load(e, AREA_FACTOR), f64::from(largest)));
     let caster_actor = actor_of(e, this);
     let actors = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::leaf::address_plus_4(e, crate::word_as(PROCESS_LISTS))
+        engine_core::typed::shared::address_plus_4(e, crate::word_as(PROCESS_LISTS))
     );
     e.with_stack(0x10, |e, locals| {
         let point = locals.addr();

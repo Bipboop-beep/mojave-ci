@@ -1533,9 +1533,9 @@ pub fn tes_spell_list_compare_component(e: &mut Engine, this: Ptr, other: u32) -
     }
     let mut count = 0u32;
     let mut node = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::leaf::address_plus_4(e, crate::word_as(this))
+        engine_core::typed::shared::address_plus_4(e, crate::word_as(this))
     );
     while node != 0 {
         let item = engine_core::typed_call!(
@@ -1561,9 +1561,9 @@ pub fn tes_spell_list_compare_component(e: &mut Engine, this: Ptr, other: u32) -
         );
     }
     let list = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::leaf::address_plus_4(e, crate::word_as(source))
+        engine_core::typed::shared::address_plus_4(e, crate::word_as(source))
     );
     if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::ai::FAMILY,
@@ -4266,7 +4266,7 @@ pub fn tes_condition_update_frame_bytes(e: &mut Engine, this: Ptr, targets: u32)
             engine_core::typed::leaf::word_at_4(e, node)
         );
         let reference = engine_core::typed_call!(crate::scripts::FAMILY, 0x0061_01b0, crate::scripts::quest_records::quest_target_get_reference(e, crate::word_as(target), 0u8); words target, 0u32).addr();
-        let condition = engine_core::typed_call!(engine_core::typed::leaf::FAMILY, 0x0071_7e50, engine_core::typed::leaf::address_plus_4(e, crate::word_as(target)));
+        let condition = engine_core::typed_call!(engine_core::typed::shared::FAMILY, 0x0071_7e50, engine_core::typed::shared::address_plus_4(e, crate::word_as(target)));
         if engine_core::typed_call!(crate::scripts::FAMILY, 0x0068_0c30, crate::scripts::condition::condition_is_true(e, crate::word_as(condition), crate::word_as(reference), 0u32))
         {
             let flag = engine_core::typed_call!(crate::scripts::FAMILY, 0x0061_0190, crate::scripts::quest_records::quest_target_flag_bit_0(e, crate::word_as(target)); registers target).u8();
@@ -4300,9 +4300,9 @@ pub fn tescreature_update_offset(e: &mut Engine, this: Ptr, biped: u32) {
         return;
     }
     let mut node = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::leaf::address_plus_4(e, crate::word_as(base + FIELD_64))
+        engine_core::typed::shared::address_plus_4(e, crate::word_as(base + FIELD_64))
     );
     while node != 0 {
         let item = engine_core::typed_call!(
@@ -4320,7 +4320,7 @@ pub fn tescreature_update_offset(e: &mut Engine, this: Ptr, biped: u32) {
                     let value = engine_core::typed_call!(crate::forms::FAMILY, 0x0052_2c00, crate::forms::unplaced_a_005::weapons::holder_at_35c_if_flagged(e, crate::word_as(weapon)));
                     if engine_core::typed_call!(crate::dispatch::FAMILY, 0x004a_ae30, crate::dispatch::forward::bipedanim_forward_find_object_by_name(e, crate::word_as(biped), crate::word_as(value))).addr() == 0 {
                         engine_core::typed_call!(crate::forms::FAMILY, 0x0048_1790, crate::forms::actor_inventory::remove_item(e, crate::word_as(base + FIELD_64), crate::word_as(entry)); registers base + FIELD_64, entry);
-                        node = engine_core::typed_call!(engine_core::typed::leaf::FAMILY, 0x0071_7e50, engine_core::typed::leaf::address_plus_4(e, crate::word_as(base + FIELD_64)));
+                        node = engine_core::typed_call!(engine_core::typed::shared::FAMILY, 0x0071_7e50, engine_core::typed::shared::address_plus_4(e, crate::word_as(base + FIELD_64)));
                         removed = true;
                     }
                 }

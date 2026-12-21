@@ -934,9 +934,9 @@ fn collision_sound_body(e: &mut Engine, collision: u32) {
             let first_limit = x87_quiet_bits(e.global::<u32>(CASING_LIMIT_010162C0));
             let second_limit = x87_quiet_bits(e.global::<u32>(CASING_LIMIT_0101622C));
             if typed_call!(
-                engine_core::typed::leaf::FAMILY,
+                engine_core::typed::shared::FAMILY,
                 0x0040_eb10,
-                engine_core::typed::leaf::approx_equal(
+                engine_core::typed::shared::approx_equal(
                     e,
                     crate::word_as(mass),
                     crate::word_as(first_limit),

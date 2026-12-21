@@ -1438,9 +1438,9 @@ fn notify_actor(e: &mut Engine, actor: u32, this: u32) {
 pub fn clean_up_other_mobile_objects(e: &mut Engine, this: Ptr, notify: u8) {
     let object = this.addr();
     let lists = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::leaf::address_plus_4(e, crate::word_as(PROCESS_LISTS))
+        engine_core::typed::shared::address_plus_4(e, crate::word_as(PROCESS_LISTS))
     );
     let array = Ptr::new(lists);
     let mut index = 0;

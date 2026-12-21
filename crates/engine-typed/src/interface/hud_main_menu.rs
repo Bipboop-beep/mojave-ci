@@ -1506,7 +1506,7 @@ pub fn fn_0076be30(e: &mut Engine, this: Ptr<HUDMainMenu>) {
                 crate::interface::components::hudmainmenu_clear(e, crate::word_as(field))
             );
         } else {
-            e.call(callee, &args![field]);
+            crate::call_one_of!(e, callee, (field); (crate::scene::FAMILY, 0x0046_ffb0, crate::scene::containers::list_destruct), (crate::dispatch::FAMILY, 0x0048_3710, crate::dispatch::refs::nothing_1), (crate::interface::FAMILY, 0x0070_1520, crate::interface::interface_ranges::fn_00701520));
         }
     }
     typed_call!(
@@ -8905,9 +8905,9 @@ pub fn fn_0077e750(e: &mut Engine, this: Ptr<HUDMainMenu>) {
         leaf::word_at_0(e, indicators + 4)
     );
     let package = typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::leaf::address_plus_4(e, crate::word_as(0x011e_0e80_u32))
+        engine_core::typed::shared::address_plus_4(e, crate::word_as(0x011e_0e80_u32))
     )
     .into_ret()
     .u32();
@@ -8920,9 +8920,9 @@ pub fn fn_0077e750(e: &mut Engine, this: Ptr<HUDMainMenu>) {
     .u32();
     loop {
         let package = typed_call!(
-            engine_core::typed::leaf::FAMILY,
+            engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::leaf::address_plus_4(e, crate::word_as(0x011e_0e80_u32))
+            engine_core::typed::shared::address_plus_4(e, crate::word_as(0x011e_0e80_u32))
         )
         .into_ret()
         .u32();
@@ -8937,9 +8937,9 @@ pub fn fn_0077e750(e: &mut Engine, this: Ptr<HUDMainMenu>) {
             break;
         }
         let package = typed_call!(
-            engine_core::typed::leaf::FAMILY,
+            engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::leaf::address_plus_4(e, crate::word_as(0x011e_0e80_u32))
+            engine_core::typed::shared::address_plus_4(e, crate::word_as(0x011e_0e80_u32))
         )
         .into_ret()
         .u32();

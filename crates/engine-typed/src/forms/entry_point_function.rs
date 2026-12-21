@@ -642,9 +642,9 @@ pub fn add_leveled_items(
             )
         );
         let mut node = engine_core::typed_call!(
-            engine_core::typed::leaf::FAMILY,
+            engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::leaf::address_plus_4(e, crate::word_as(container))
+            engine_core::typed::shared::address_plus_4(e, crate::word_as(container))
         );
         if changes != 0 {
             while node != 0 {

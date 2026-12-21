@@ -770,9 +770,9 @@ pub fn merge_morph_data_from(
             let value = get(e, source, i);
             let tolerance = e.global::<u32>(TOLERANCE);
             if engine_core::typed_call!(
-                engine_core::typed::leaf::FAMILY,
+                engine_core::typed::shared::FAMILY,
                 0x0040_eb10,
-                engine_core::typed::leaf::approx_equal(
+                engine_core::typed::shared::approx_equal(
                     e,
                     crate::word_as(value),
                     crate::word_as(0.0f32),

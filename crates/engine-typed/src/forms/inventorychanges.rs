@@ -309,9 +309,9 @@ pub fn inventory_changes_container_has_objects(
     .into_ret()
     .u32();
     let mut node = typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::leaf::address_plus_4(e, crate::word_as(container))
+        engine_core::typed::shared::address_plus_4(e, crate::word_as(container))
     )
     .into_ret()
     .u32();
@@ -870,9 +870,9 @@ pub fn fn_004ce380(
     .into_ret()
     .u32();
     let mut node = typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::leaf::address_plus_4(e, crate::word_as(container))
+        engine_core::typed::shared::address_plus_4(e, crate::word_as(container))
     )
     .into_ret()
     .u32();
@@ -1684,9 +1684,9 @@ pub fn fn_004d0900(e: &mut Engine, this: Ptr<InventoryChanges>, with_mods: u8) -
     .into_ret()
     .u32();
     let mut node = typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::leaf::address_plus_4(e, crate::word_as(container))
+        engine_core::typed::shared::address_plus_4(e, crate::word_as(container))
     )
     .into_ret()
     .u32();
@@ -2064,9 +2064,9 @@ pub fn fn_004d4830(
         .into_ret()
         .u32();
         let node = typed_call!(
-            engine_core::typed::leaf::FAMILY,
+            engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::leaf::address_plus_4(e, crate::word_as(container))
+            engine_core::typed::shared::address_plus_4(e, crate::word_as(container))
         )
         .into_ret()
         .u32();

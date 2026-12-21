@@ -688,7 +688,7 @@ pub fn bg_auto_water_gather_line_segments(e: &mut Engine, cell: Ptr) {
                         6 => [1, 2],
                         _ => continue,
                     };
-                    if e.call(0x0049_da80, &args![plane, vertex]).u32() != 2 {
+                    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(engine_core::typed::leaf::FAMILY, 0x0049_da80, engine_core::typed::leaf::plane_side(e, crate::word_as(plane), crate::word_as(vertex)))).u32() != 2 {
                         continue;
                     }
                     e.mem.set_f32(vertex.addr() + 8, height);
@@ -765,7 +765,7 @@ pub fn bg_auto_water_generate_placeable_water(e: &mut Engine, cell: Ptr) {
                             .zip(names)
                     {
                         let string = typed_call!(crate::cell_refs::FAMILY, 0x0043_8170, crate::cell_refs::methods::fixed_string_construct(e, crate::word_as(name), crate::word_as(string_address))).addr();
-                        let object = e.call(getter, &args![polygon]).u32();
+                        let object = crate::call_one_of!(e, getter, (polygon); (crate::dispatch::FAMILY, 0x004a_8a90, crate::dispatch::scene::next_controller), (crate::scene::FAMILY, 0x0056_c7f0, crate::scene::helpers::held_at_2c)).u32();
                         typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(object), crate::word_as(string)));
                         typed_call!(crate::cell_refs::FAMILY, 0x0043_81b0, crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(name)));
                     }

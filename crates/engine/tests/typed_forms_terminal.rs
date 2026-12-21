@@ -504,7 +504,6 @@ fn world(e: &mut Engine) {
     e.register(0x0066_e950, |_, _| ret(EMPTY_TEXT));
     e.register(0x004c_69f0, |_, _| ret(EMPTY_TEXT));
     e.register(0x0040_6f60, none);
-    e.register(0x0070_52f0, none);
     e.register(0x00ad_7550, |_, a| ret(a[1]));
     e.register(0x00ad_8830, none);
     // The hacking entry point: the case's float into the value.

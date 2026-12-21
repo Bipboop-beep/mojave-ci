@@ -1058,9 +1058,9 @@ pub fn tes_race_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 e.with_stack(4, |e, slot| {
                     e.mem.set_u32(slot.addr(), block);
                     let list = engine_core::typed_call!(
-                        engine_core::typed::leaf::FAMILY,
+                        engine_core::typed::shared::FAMILY,
                         0x0071_7e50,
-                        engine_core::typed::leaf::address_plus_4(e, crate::word_as(race + 0x40))
+                        engine_core::typed::shared::address_plus_4(e, crate::word_as(race + 0x40))
                     );
                     typed_call!(
                         crate::ai::FAMILY,

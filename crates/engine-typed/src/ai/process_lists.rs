@@ -3839,9 +3839,9 @@ pub fn update_combat_targets(e: &mut Engine, _this: Ptr, target: u32, keep_packa
                     crate::extra_data::access::save_form(e, crate::word_as(actor))
                 );
                 let factions = engine_core::typed_call!(
-                    engine_core::typed::leaf::FAMILY,
+                    engine_core::typed::shared::FAMILY,
                     0x005d_8a70,
-                    engine_core::typed::leaf::address_plus_2c(
+                    engine_core::typed::shared::address_plus_2c(
                         e,
                         crate::word_as(base.wrapping_add(0x30))
                     )

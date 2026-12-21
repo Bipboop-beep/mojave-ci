@@ -456,8 +456,8 @@ pub fn fn_005111e0(e: &mut Engine, this: Ptr, form: u32) -> bool {
         return true;
     }
     for getter in [FORM_004FD3A0, FORM_SOUND, FORM_00407840] {
-        let mine = e.call(getter, &args![this]).u32();
-        if mine != e.call(getter, &args![other]).u32() {
+        let mine = crate::call_one_of!(e, getter, (this); (crate::magic::FAMILY, 0x0040_7820, crate::magic::effect_setting::effect_shader), (crate::magic::FAMILY, 0x0040_7840, crate::magic::effect_setting::enchant_effect), (crate::forms::FAMILY, 0x004f_d3a0, crate::forms::fields::read_u32_at_74)).u32();
+        if mine != crate::call_one_of!(e, getter, (other); (crate::magic::FAMILY, 0x0040_7820, crate::magic::effect_setting::effect_shader), (crate::magic::FAMILY, 0x0040_7840, crate::magic::effect_setting::enchant_effect), (crate::forms::FAMILY, 0x004f_d3a0, crate::forms::fields::read_u32_at_74)).u32() {
             return true;
         }
     }

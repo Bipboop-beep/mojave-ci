@@ -876,9 +876,9 @@ fn component_clear_stage_items(e: &mut Engine, this: Ptr) {
         if stage != 0 {
             engine_core::typed_call!(crate::forms::FAMILY, 0x0067_fdb0, crate::forms::schedule::set_day_of_week(e, crate::word_as(stage), 0u8); words stage, 0u32);
             let mut entry_node = engine_core::typed_call!(
-                engine_core::typed::leaf::FAMILY,
+                engine_core::typed::shared::FAMILY,
                 0x0071_7e50,
-                engine_core::typed::leaf::address_plus_4(e, crate::word_as(stage))
+                engine_core::typed::shared::address_plus_4(e, crate::word_as(stage))
             );
             while entry_node != 0 {
                 let entry = component_list_item(e, entry_node);
@@ -1863,9 +1863,9 @@ pub fn tesmodel_get_primary_table(e: &mut Engine, index: u32) -> u32 {
 // Typed from 0048d330
 pub fn tes_spell_list_save(e: &mut Engine, this: Ptr) {
     let spells = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::leaf::address_plus_4(e, crate::word_as(this))
+        engine_core::typed::shared::address_plus_4(e, crate::word_as(this))
     );
     component_save_list_ids(e, spells);
     let leveled = engine_core::typed_call!(
@@ -1898,14 +1898,14 @@ pub fn tes_spell_list_copy_component(e: &mut Engine, this: Ptr, other: u32) {
     }
     engine_core::typed_call!(crate::forms::FAMILY,0x0048_d0f0,crate::forms::spell_lists::clear(e,crate::word_as(this)); inline);
     let from = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::leaf::address_plus_4(e, crate::word_as(source))
+        engine_core::typed::shared::address_plus_4(e, crate::word_as(source))
     );
     let to = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::leaf::address_plus_4(e, crate::word_as(this))
+        engine_core::typed::shared::address_plus_4(e, crate::word_as(this))
     );
     component_copy_items(e, from, to);
     let from = engine_core::typed_call!(
@@ -1926,9 +1926,9 @@ pub fn tes_spell_list_copy_component(e: &mut Engine, this: Ptr, other: u32) {
 // Typed from 0048d830
 pub fn tesspelllist_test_spell_list(e: &mut Engine, this: Ptr, spell: u32) -> bool {
     let node = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x0071_7e50,
-        engine_core::typed::leaf::address_plus_4(e, crate::word_as(this))
+        engine_core::typed::shared::address_plus_4(e, crate::word_as(this))
     );
     component_list_holds(e, node, spell)
 }
@@ -2631,9 +2631,9 @@ pub fn inventory_changes_remove_gold(
     let container = engine_core::typed_call!(crate::dispatch::FAMILY, 0x004b_ffb0, crate::dispatch::refs::container_of(e, this); inline);
     let mut node = if container != 0 {
         engine_core::typed_call!(
-            engine_core::typed::leaf::FAMILY,
+            engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::leaf::address_plus_4(e, crate::word_as(container))
+            engine_core::typed::shared::address_plus_4(e, crate::word_as(container))
         )
     } else {
         0u32
@@ -6907,9 +6907,9 @@ pub fn tes_test_topic_quest_list(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         crate::forms::lifecycle::tesdatahandler_get_b_master_save(e, crate::word_as(tes))
     );
     let mut node = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
+        engine_core::typed::shared::FAMILY,
         0x005d_8a70,
-        engine_core::typed::leaf::address_plus_2c(e, crate::word_as(this))
+        engine_core::typed::shared::address_plus_2c(e, crate::word_as(this))
     );
     while node != 0 {
         let slot = engine_core::typed_call!(
@@ -6932,9 +6932,9 @@ pub fn tes_test_topic_quest_list(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             engine_core::typed::leaf::word_at_4(e, node)
         );
         let infos = engine_core::typed_call!(
-            engine_core::typed::leaf::FAMILY,
+            engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::leaf::address_plus_4(e, crate::word_as(entry))
+            engine_core::typed::shared::address_plus_4(e, crate::word_as(entry))
         );
         let count = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,

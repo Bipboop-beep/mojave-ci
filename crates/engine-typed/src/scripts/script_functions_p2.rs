@@ -1761,9 +1761,9 @@ pub fn fn_005be4f0(e: &mut Engine, a: ScriptArgs) -> bool {
     let mut index = 0u32;
     loop {
         let array = typed_call!(
-            engine_core::typed::leaf::FAMILY,
+            engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::leaf::address_plus_4(e, crate::word_as(PROCESS_LISTS))
+            engine_core::typed::shared::address_plus_4(e, crate::word_as(PROCESS_LISTS))
         )
         .into_ret()
         .u32();
@@ -1779,9 +1779,9 @@ pub fn fn_005be4f0(e: &mut Engine, a: ScriptArgs) -> bool {
             break;
         }
         let array = typed_call!(
-            engine_core::typed::leaf::FAMILY,
+            engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::leaf::address_plus_4(e, crate::word_as(PROCESS_LISTS))
+            engine_core::typed::shared::address_plus_4(e, crate::word_as(PROCESS_LISTS))
         )
         .into_ret()
         .u32();
@@ -4001,7 +4001,7 @@ pub fn script_set_at_start_function(e: &mut Engine, a: ScriptArgs) -> bool {
         let out = e.mem.alloc(12);
         let angles = e.vcall(object, 0x16c, &args![out]).u32();
         let angle = e.mem.f32(angles + 4 * index as u32);
-        e.call(make_rotation, &args![rotation, angle]);
+        crate::call_one_of!(e, make_rotation, (rotation, angle); (crate::cell_refs::FAMILY, 0x0043_f850, crate::cell_refs::model_requests::ni_matrix3_make_y_rotation), (crate::cell_refs::FAMILY, 0x004a_0c90, crate::cell_refs::bgsdecalmanager::fn_004a0c90), (crate::forms::FAMILY, 0x0052_4ac0, crate::forms::impact_records::nimatrix3_make_x_rotation));
         let product_out = e.mem.alloc(0x24);
         let product = typed_call!(
             crate::dispatch::FAMILY,

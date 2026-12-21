@@ -1654,7 +1654,7 @@ pub fn fn_0055a430(e: &mut Engine, this: Ptr<TESObjectREFR>) {
                 )
             );
             for getter in [WATER_LIST_A_GETTER, WATER_LIST_B_GETTER] {
-                let list = e.call(getter, &args![]).u32();
+                let list = crate::call_one_of!(e, getter, (); (crate::cell_refs::FAMILY, 0x004e_3260, crate::cell_refs::fields::teswater_return_constant_1), (crate::cell_refs::FAMILY, 0x004e_c7b0, crate::cell_refs::fields::teswater_return_constant_3)).u32();
                 e.with_stack(4, |e, local| {
                     e.mem.set_u32(local.addr(), me);
                     typed_call!(
@@ -2652,9 +2652,9 @@ pub fn fn_0055b9c0(e: &mut Engine, this: Ptr<TESObjectREFR>, map: Ptr) {
         // NiPoint3 offset = (teleport + 4) - door->Location
         let door_location = e.vcall(door, 0x1f4, &args![]).u32();
         let teleport_base = typed_call!(
-            engine_core::typed::leaf::FAMILY,
+            engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::leaf::address_plus_4(e, crate::word_as(teleport))
+            engine_core::typed::shared::address_plus_4(e, crate::word_as(teleport))
         )
         .into_ret()
         .u32();
@@ -2972,9 +2972,9 @@ pub fn tes_object_refr_copy(e: &mut Engine, this: Ptr<TESObjectREFR>, source: Pt
         .into_ret()
         .f32();
         if !typed_call!(
-            engine_core::typed::leaf::FAMILY,
+            engine_core::typed::shared::FAMILY,
             0x0040_eb10,
-            engine_core::typed::leaf::approx_equal(
+            engine_core::typed::shared::approx_equal(
                 e,
                 crate::word_as(my_radius),
                 crate::word_as(their_radius),

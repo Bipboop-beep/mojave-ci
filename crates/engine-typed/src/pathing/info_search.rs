@@ -870,9 +870,9 @@ fn add_door_connection(
             )
         );
         let there = engine_core::typed_call!(
-            engine_core::typed::leaf::FAMILY,
+            engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::leaf::address_plus_4(e, crate::word_as(teleport))
+            engine_core::typed::shared::address_plus_4(e, crate::word_as(teleport))
         );
         let first = distance(e, there, from);
         let teleport = engine_core::typed_call!(
@@ -884,9 +884,9 @@ fn add_door_connection(
             )
         );
         let here = engine_core::typed_call!(
-            engine_core::typed::leaf::FAMILY,
+            engine_core::typed::shared::FAMILY,
             0x0071_7e50,
-            engine_core::typed::leaf::address_plus_4(e, crate::word_as(teleport))
+            engine_core::typed::shared::address_plus_4(e, crate::word_as(teleport))
         );
         let second = distance(e, to, here);
         // Every step stores its float and reloads it, so each is one `f32` operation.

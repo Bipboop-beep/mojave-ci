@@ -1157,9 +1157,9 @@ pub fn get_node_connections(e: &mut Engine, this: Ptr, node: u32, neighbours: Pt
                     )
                 );
                 let position = engine_core::typed_call!(
-                    engine_core::typed::leaf::FAMILY,
+                    engine_core::typed::shared::FAMILY,
                     0x0071_7e50,
-                    engine_core::typed::leaf::address_plus_4(e, crate::word_as(data))
+                    engine_core::typed::shared::address_plus_4(e, crate::word_as(data))
                 );
                 let target = found_node + DoorNode::position.off;
                 for i in 0..3 {

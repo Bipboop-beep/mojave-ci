@@ -104,7 +104,7 @@ pub fn destroy(e: &mut Engine, idle: Ptr) {
         } else {
             for (getter, root) in [(0x0060_05c0, true), (0x0060_0690, false)] {
                 let manager = e.mem.u32(0x011c_b6a0);
-                let array = e.call(getter, &args![manager, idle]).u32();
+                let array = crate::call_one_of!(e, getter, (manager, idle); (crate::forms::FAMILY, 0x0060_05c0, crate::forms::idle_manager::root_idle_array_of_model), (crate::forms::FAMILY, 0x0060_0690, crate::forms::idle_manager::loose_idle_array_of_model)).u32();
                 unlink_idle(e, array, idle, root);
             }
         }
