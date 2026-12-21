@@ -1400,8 +1400,8 @@ pub fn aabb_overlaps_box(e: &mut Engine, this: Ptr, other: Ptr) -> u32 {
 // Typed from 00628cc0
 /// Bitwise-ANDs four 32-bit lanes from `a` and `b` (`ANDPS`) and stores them into `this`.
 pub fn vector_and_lanes(e: &mut Engine, this: Ptr, a: Ptr, b: Ptr) {
-    let left = maths::load(e, a.addr());
     let right = maths::load(e, b.addr());
+    let left = maths::load(e, a.addr());
     maths::store(e, this.addr(), ragdoll_motion::andps(left, right));
 }
 

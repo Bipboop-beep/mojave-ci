@@ -295,9 +295,47 @@ fn impact_world(e: &mut Engine, case: &Case) -> Vec<u32> {
             e.mem.set_u32(PLAYER, player);
             e.mem.set_u32(hit + 4, player);
         }
+        5 | 6 => {
+            let replacement = object(e, 0x40);
+            e.mem.set_u32(replacement + 0x20, e.mem.u32(target + 0x20));
+            e.mem.set_u32(target + 0x20, 0);
+            e.mem.set_u32(hit, target);
+            let vt = e.mem.u32(target);
+            e.mem.set_u32(vt + 0x21c, 0x7ffc_021c);
+            e.register_double(0x7ffc_021c, move |e, _| {
+                e.mem
+                    .set_u32(hit, if variant == 5 { replacement } else { 0 });
+                ret(u32::from(variant == 5))
+            });
+        }
         _ => {}
     }
     vec![actor, hit]
+}
+
+#[test]
+fn actor_p2_hit_impact_sounds_reload_replaced_target() {
+    Diff::new(entry!(0x0088_e1e0, actor_p2_hit::impact_sounds(Ptr, Ptr)))
+        .family(&AI)
+        .family(&PATHING)
+        .family(&DRAW)
+        .family(&GAME_UPDATE)
+        .family(&DISPATCH)
+        .family(&LEAVES)
+        .goes_by_address(EXTRA_DATA_BY_ADDRESS)
+        .goes_by_address(&[0x0045_7620, 0x005e_50f0, 0x009c_3ee0])
+        .translation_calls_plainly(&[ROOT, 0x00ed_4563])
+        .goes_by_address(&[SQRT])
+        .goes_by_address(&[0x0040_8da0, 0x0052_4c90])
+        .inputs(&[Input::Of(&[5, 6])])
+        .max_cases(2)
+        .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
+        .goes_by_address(&[0x005f_9b30])
+        .setup(impact_world)
+        .goes_by_address(&[0x004e_75d0])
+        .goes_by_address(&[0x00ad_8830])
+        .run()
+        .assert_same();
 }
 
 #[test]

@@ -164,9 +164,10 @@ pub fn fn_006288c0(e: &mut Engine, this: Ptr, out: Ptr) {
 pub fn fn_00628cc0(e: &mut Engine, this: Ptr, a: Ptr, b: Ptr) {
     let mut lanes = [0u32; 4];
     for (lane, value) in lanes.iter_mut().enumerate() {
-        let offset = lane as u32 * 4;
-        *value =
-            e.mem.u32(a.addr().wrapping_add(offset)) & e.mem.u32(b.addr().wrapping_add(offset));
+        *value = e.mem.u32(b.addr().wrapping_add(lane as u32 * 4));
+    }
+    for (lane, value) in lanes.iter_mut().enumerate() {
+        *value &= e.mem.u32(a.addr().wrapping_add(lane as u32 * 4));
     }
     for (lane, value) in lanes.iter().enumerate() {
         e.mem

@@ -7791,13 +7791,16 @@ pub fn fn_0088e1e0(e: &mut Engine, this: Ptr<Actor>, impact: Ptr) {
         let mut source = 0u32;
         let mut is_creature = false;
         e.call(SOUND_HANDLE_INIT, &args![handle]);
-        let target = e.mem.u32(hit);
         let explicit_source = e.mem.u32(hit + 0x30);
+        let test_target = |e: &mut Engine, expected: bool| {
+            let target = e.mem.u32(hit);
+            test_target(e, true) == expected
+        };
         if explicit_source != 0 {
             source = explicit_source;
-        } else if target != 0 && e.vcall(target, VSLOT_TARGET_TEST_0X21C, &args![]).bool() {
+        } else if test_target(e, true) {
             is_creature = true;
-        } else if target != 0 && !e.vcall(target, VSLOT_TARGET_TEST_0X21C, &args![]).bool() {
+        } else if test_target(e, false) {
             source = e.mem.u32(IMPACT_DEFAULT_SOURCE);
         } else {
             e.call(EMPTY_FUNCTION, &args![handle]);
@@ -7809,6 +7812,7 @@ pub fn fn_0088e1e0(e: &mut Engine, this: Ptr<Actor>, impact: Ptr) {
         let mut third = 0u32;
         let mut sound_set = 0u32;
         if is_creature {
+            let target = e.mem.u32(hit);
             let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, target));
             third = if form != 0 {
                 e.call(PICK_CREATURE_SOUND, &args![form, 9u32]).u32()

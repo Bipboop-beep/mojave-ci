@@ -170,15 +170,14 @@ fn bhk_world_from_hk_world_handles_null_and_nonnull() {
         unplaced_a_006::bhk_world_from_hk_world(Ptr) -> u32
     ))
     .family(&HAVOK)
-    .family_with_doubles(&AI)
+    .family(&AI)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
-        e.register(0x0062_14b0, |e, a| e.mem.u32(a[0] + 0x10).into_ret());
         let world = if case.word(0) == 0 {
             0
         } else {
-            let w = alloc_sentinel(e, 0x20);
-            e.mem.set_u32(w + 0x10, 0x4567_89ab);
+            let w = alloc_sentinel(e, 0x354);
+            e.mem.set_u32(w + 0x350, 0x4567_89ab);
             w
         };
         vec![world]
@@ -629,7 +628,9 @@ fn fo_island_listener_on_entity_covers_active_inactive_and_layer_paths() {
     .family_with_doubles(&DRAW_F)
     .family_with_doubles(&FORMS)
     .family_with_doubles(&SCENE)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
+    .inputs(&[Input::Of(&[
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
+    ])])
     .setup(|e, case| {
         let s = case.word(0);
         let log = make_log(e);
@@ -657,12 +658,13 @@ fn fo_island_listener_on_entity_covers_active_inactive_and_layer_paths() {
         let refr = alloc_sentinel(e, 0x20);
         let cell_obj = alloc_sentinel(e, 0x20);
         let body = alloc_sentinel(e, 0x20);
-        e.mem.set_u32(owner + 8, node3d);
+        e.mem
+            .set_u32(owner + 8, if matches!(s, 14 | 16) { 0 } else { node3d });
         e.mem.set_u32(refr, ref_vt);
         e.mem.set_u32(cell_obj, obj_vt);
         e.mem.set_u32(body, obj_vt);
 
-        e.register_double(f100, move |_, _| u32::from(s == 3).into_ret());
+        e.register_double(f100, move |_, _| u32::from(matches!(s, 3 | 13)).into_ret());
         e.register_double(f150, move |_, _| u32::from(s == 1).into_ret());
         e.register_double(f1d0, move |_, _| node3d.into_ret());
         e.register_double(fdc, move |e, a| {
@@ -675,11 +677,12 @@ fn fo_island_listener_on_entity_covers_active_inactive_and_layer_paths() {
         });
 
         e.register_double(0x00c9_bff0, move |e, a| {
-            e.mem.set_u8(a[1], u8::from(matches!(s, 1..=3 | 7..=10)));
+            e.mem
+                .set_u8(a[1], u8::from(matches!(s, 1..=3 | 7..=10 | 16)));
             a[1].into_ret()
         });
         e.register_double(0x0043_b4d0, move |_, _| {
-            if matches!(s, 5 | 6 | 11 | 12) {
+            if matches!(s, 5 | 6 | 11..=15) {
                 0x14u32
             } else {
                 0x05
@@ -688,7 +691,7 @@ fn fo_island_listener_on_entity_covers_active_inactive_and_layer_paths() {
         });
         e.register(0x0056_09f0, |e, a| u32::from(e.mem.u8(a[0])).into_ret());
         e.register_double(0x004b_5a50, move |_, _| {
-            if s == 7 { 0 } else { owner }.into_ret()
+            if matches!(s, 7 | 15) { 0 } else { owner }.into_ret()
         });
         e.register_double(0x0056_f930, move |_, _| {
             if s == 8 || s == 11 { 0 } else { refr }.into_ret()
@@ -752,7 +755,7 @@ fn fo_island_listener_on_activate_marks_and_wakes_entities() {
     .family_with_doubles(&ENV)
     .family_with_doubles(&FORMS)
     .family_with_doubles(&SCENE)
-    .inputs(&[Input::Of(&[0, 1, 2])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
         let s = case.word(0);
         let log = make_log(e);
@@ -791,7 +794,7 @@ fn fo_island_listener_on_activate_marks_and_wakes_entities() {
         let o1 = alloc_sentinel(e, 0x10);
         let o2 = alloc_sentinel(e, 0x10);
         e.mem.set_u32(o1 + 8, r1);
-        e.mem.set_u32(o2 + 8, r2);
+        e.mem.set_u32(o2 + 8, if s == 7 { 0 } else { r2 });
         e.mem.set_u32(e0, 0);
         e.mem.set_u32(e1, o1);
         e.mem.set_u32(e2, o2);
@@ -800,14 +803,21 @@ fn fo_island_listener_on_activate_marks_and_wakes_entities() {
         e.mem.set_u32(arr_buf + 4, e1);
         e.mem.set_u32(arr_buf + 8, e2);
         e.mem.set_u32(island + 0x48, arr_buf);
-        e.mem.set_u32(island + 0x4c, if s == 1 { 0 } else { 3 });
+        e.mem.set_u32(
+            island + 0x4c,
+            match s {
+                1 => 0,
+                6 => u32::MAX,
+                _ => 3,
+            },
+        );
 
         e.register_double(f48, move |e, a| {
             push_log(e, log, 0x48, a[0], a[1]);
             Ret::default()
         });
         e.register(f100, |e, a| e.mem.u32(a[0] + 4).into_ret());
-        e.register(f150, |_, _| 1u32.into_ret());
+        e.register(f150, move |_, _| u32::from(s != 4).into_ret());
         e.register(f1d0, |_, _| 0x5555u32.into_ret());
         e.register_double(fdc, move |e, a| {
             push_log(e, log, 0xdc, a[0], a[1]);
@@ -816,9 +826,13 @@ fn fo_island_listener_on_activate_marks_and_wakes_entities() {
         e.register(0x0062_9ab0, |e, a| (e.mem.u32(a[0]) + a[1] * 4).into_ret());
         e.register(0x004b_5a50, |e, a| e.mem.u32(a[0]).into_ret());
         e.register(0x0056_f930, |_, a| a[0].into_ret());
-        e.register(0x008d_6f30, |_, _| 0x4444u32.into_ret());
-        e.register_double(0x0054_97a0, move |_, _| cell_obj.into_ret());
-        e.register(0x008c_7aa0, |_, _| 0u32.into_ret());
+        e.register(0x008d_6f30, move |_, _| {
+            if s == 4 { 0u32 } else { 0x4444 }.into_ret()
+        });
+        e.register_double(0x0054_97a0, move |_, _| {
+            if s == 5 { 0 } else { cell_obj }.into_ret()
+        });
+        e.register(0x008c_7aa0, move |_, _| u32::from(s == 3).into_ret());
         e.register_double(0x0054_abd0, move |e, a| {
             push_log(e, log, 0xabd0, a[0], a[1]);
             Ret::default()
@@ -893,7 +907,7 @@ fn fo_island_listener_on_deactivate_covers_lighting_jip_seam_and_transform_sync(
     .family_with_doubles(&SCRIPTS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
-        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
     ])])
     .setup(|e, case| {
         let s = case.word(0);
@@ -933,7 +947,7 @@ fn fo_island_listener_on_deactivate_covers_lighting_jip_seam_and_transform_sync(
         let refr = alloc_sentinel(e, 0x30);
         let body = alloc_sentinel(e, 0x20);
         e.mem.set_u32(owner, body_vt);
-        e.mem.set_u32(owner + 8, node3d);
+        e.mem.set_u32(owner + 8, if s == 19 { 0 } else { node3d });
         e.mem.set_u32(refr, ref_vt);
         e.mem.set_u32(
             refr + 0x20,
@@ -947,10 +961,19 @@ fn fo_island_listener_on_deactivate_covers_lighting_jip_seam_and_transform_sync(
 
         let arr_buf = alloc_sentinel(e, 8);
         e.mem.set_u32(arr_buf, entity);
+        e.mem.set_u32(arr_buf + 4, entity);
+        e.mem.set_u32(entity, if s == 20 { 0 } else { owner });
         e.mem.set_u32(island + 0x48, arr_buf);
-        e.mem.set_u32(island + 0x4c, u32::from(s != 7));
+        e.mem.set_u32(
+            island + 0x4c,
+            match s {
+                7 => 0,
+                15 => 2,
+                _ => 1,
+            },
+        );
 
-        e.register_double(f100, move |_, _| u32::from(s == 8).into_ret());
+        e.register_double(f100, move |_, _| u32::from(matches!(s, 8 | 18)).into_ret());
         e.register_double(f150, move |_, _| u32::from(s != 9).into_ret());
         e.register_double(f1d0, move |_, _| node3d.into_ret());
         e.register_double(f224, move |_, _| u32::from(s == 1).into_ret());
@@ -964,6 +987,10 @@ fn fo_island_listener_on_deactivate_covers_lighting_jip_seam_and_transform_sync(
         });
         e.register_double(fe4, move |e, a| {
             push_log(e, log, 0xe4, a[0], a[1]);
+            if s == 15 {
+                // Invalidate the owner before the listener fetches it again.
+                e.mem.set_u32(entity, 0);
+            }
             Ret::default()
         });
         e.register_double(ff4, move |e, a| {
@@ -978,7 +1005,7 @@ fn fo_island_listener_on_deactivate_covers_lighting_jip_seam_and_transform_sync(
             Ret::default()
         });
         e.register_double(0x0043_b4d0, move |_, _| {
-            if matches!(s, 1 | 13 | 14) {
+            if matches!(s, 1 | 13..=20) {
                 0x14u32
             } else {
                 0x05
@@ -987,7 +1014,7 @@ fn fo_island_listener_on_deactivate_covers_lighting_jip_seam_and_transform_sync(
         });
 
         e.register(0x0062_9ab0, |e, a| (e.mem.u32(a[0]) + a[1] * 4).into_ret());
-        e.register_double(0x004b_5a50, move |_, _| owner.into_ret());
+        e.register_double(0x004b_5a50, |e, a| e.mem.u32(a[0]).into_ret());
         e.register_double(0x0056_f930, move |_, _| {
             if s == 13 { 0 } else { refr }.into_ret()
         });
@@ -1015,8 +1042,10 @@ fn fo_island_listener_on_deactivate_covers_lighting_jip_seam_and_transform_sync(
             e.mem.set_u32(a[0], a[1]);
             a[0].into_ret()
         });
-        e.register_double(0x004b_5a80, move |_, _| body.into_ret());
-        e.register(0x0043_b300, |_, _| 1u32.into_ret());
+        e.register_double(0x004b_5a80, move |_, _| {
+            if s == 16 { 0 } else { body }.into_ret()
+        });
+        e.register(0x0043_b300, move |_, _| u32::from(s != 17).into_ret());
         e.register_double(0x0047_b4d0, move |_, _| u32::from(s == 14).into_ret());
         e.register_double(0x0057_3f00, move |e, a| {
             push_log(e, log, 0x3f00, a[0], a[1]);
@@ -1412,13 +1441,16 @@ fn loaded_area_bound_check_islands_filters_deduplicates_and_warps() {
     .family_with_doubles(&DISPATCH)
     .family_with_doubles(&ENV)
     .family_with_doubles(&FORMS)
+    .family_with_doubles(&PATHING)
     .family_with_doubles(&SCENE)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         let log = make_log(e);
         register_aabb_helpers(e);
-        let this = alloc_sentinel(e, 0x20);
+        // The first body collects its peer. Encountering the peer again
+        // must skip a second warp, even though both are eligible.
+        let [this, reference, _, peer] = setup_warp_body(e, 7);
         let bounds = setup_bound_queries(e);
 
         let groups = alloc_sentinel(e, 0x10);
@@ -1440,12 +1472,10 @@ fn loaded_area_bound_check_islands_filters_deduplicates_and_warps() {
                 (1, 5), // kind 5 -> excluded
                 (1, 7), // kind 7 -> excluded
                 (1, 2), // qualifying ref A
-                (1, 2), // qualifying ref A again (deduplicated)
+                (1, 3), // peer of A (deduplicated)
             ];
             let count = configs.len() as u32;
             let ent_buf = alloc_sentinel(e, count * 4);
-            let shared_ref = alloc_sentinel(e, 0x10);
-            e.mem.set_u32(shared_ref, 2);
             for (i, &(outside, kind)) in configs.iter().enumerate() {
                 let ent = alloc_sentinel(e, 0x40);
                 e.mem.set_u32(ent + 0x10, u32::from(outside != 2));
@@ -1453,7 +1483,9 @@ fn loaded_area_bound_check_islands_filters_deduplicates_and_warps() {
                 let rf = if kind == 0 {
                     0
                 } else if kind == 2 {
-                    shared_ref
+                    reference
+                } else if kind == 3 {
+                    peer
                 } else {
                     let r = alloc_sentinel(e, 0x10);
                     e.mem.set_u32(r, kind);
@@ -1474,7 +1506,14 @@ fn loaded_area_bound_check_islands_filters_deduplicates_and_warps() {
         });
         e.register(0x0096_11e0, |_, a| a[0].into_ret());
         e.register(0x004b_59f0, |e, a| e.mem.u32(a[0] + 8).into_ret());
-        e.register(0x0051_7670, |e, a| e.mem.u32(a[0]).into_ret());
+        e.register_double(0x0051_7670, move |e, a| {
+            if a[0] == reference || a[0] == peer {
+                2u32
+            } else {
+                e.mem.u32(a[0])
+            }
+            .into_ret()
+        });
         e.register(0x0062_99c0, |e, a| {
             let buf = e.mem.u32(a[0]);
             let n = e.mem.u32(a[0] + 4);
@@ -1495,14 +1534,6 @@ fn loaded_area_bound_check_islands_filters_deduplicates_and_warps() {
             u32::MAX.into_ret()
         });
         e.register(0x004b_5a80, |_, a| a[0].into_ret());
-        // Return a collected key to the caller so the second occurrence is skipped.
-        e.register_double(0x0062_8f90, move |e, a| {
-            let buffer = e.mem.u32(a[2]);
-            e.mem.set_u32(buffer, a[1]);
-            e.mem.set_u32(a[2] + 4, 1);
-            push_log(e, log, 0x8f90, a[0], a[1]);
-            Ret::default()
-        });
         e.register_double(0x0062_9b40, move |e, a| {
             push_log(e, log, 0x9b40, a[0], 0);
             Ret::default()
@@ -1553,14 +1584,16 @@ fn vector_and_lanes_masks_four_lanes_with_aliasing() {
     ))
     .family(&HAVOK)
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Flag])
+    .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let a = alloc_sentinel(e, 0x10);
         let b = alloc_sentinel(e, 0x10);
         let dst = if case.word(0) == 0 {
             alloc_sentinel(e, 0x10)
-        } else {
+        } else if case.word(0) == 1 {
             a
+        } else {
+            b
         };
         let av = [
             0xffff_00ffu32,
@@ -1749,6 +1782,233 @@ fn clear_flags_10_clears_only_mask_bits() {
     .assert_same();
 }
 
+fn setup_warp_body(e: &mut Engine, s: u32) -> [u32; 4] {
+    let log = make_log(e);
+    map_bound_constants(e, 0xff7f_ffee, 0x7f7f_ffee, 0x3c23_d70a);
+
+    let this = alloc_sentinel(e, 0x20);
+    let out = alloc_sentinel(e, 0x20);
+    let out_buf = alloc_sentinel(e, 0x40);
+    e.mem.set_u32(out, out_buf);
+    e.mem.set_u32(out + 4, 0);
+
+    let ref_vt = alloc_sentinel(e, 0x200);
+    let f94 = VT_BASE + 0x90;
+    let ff4 = VT_BASE + 0x94;
+    e.mem.set_u32(ref_vt + 0x94, f94);
+    e.mem.set_u32(ref_vt + 0xf4, ff4);
+
+    let col_vt = alloc_sentinel(e, 0x200);
+    let f100 = VT_BASE + 0x98;
+    let f1d0 = VT_BASE + 0x9c;
+    e.mem.set_u32(col_vt + 0x100, f100);
+    e.mem.set_u32(col_vt + 0x1d0, f1d0);
+
+    let kind_vt = alloc_sentinel(e, 0x30);
+    let f20 = VT_BASE + 0xa0;
+    e.mem.set_u32(kind_vt + 0x20, f20);
+
+    let filler_vt = alloc_sentinel(e, 0x50);
+    let f3c = VT_BASE + 0xa4;
+    e.mem.set_u32(filler_vt + 0x3c, f3c);
+
+    let reference = alloc_sentinel(e, 0x40);
+    let other_actor = alloc_sentinel(e, 0x40);
+    let collidable = alloc_sentinel(e, 0xc0);
+    let kind_obj = alloc_sentinel(e, 0x20);
+    let constraint_item = alloc_sentinel(e, 0x20);
+    let filler = alloc_sentinel(e, 0x10);
+    e.mem.set_u32(reference, ref_vt);
+    e.mem.set_u32(collidable, col_vt);
+    e.mem
+        .set_u32(collidable + 0xb0, if s == 9 { 0 } else { 0x7777_1111 });
+    e.mem.set_u32(kind_obj, kind_vt);
+    e.mem.set_u32(constraint_item + 0xc, kind_obj);
+    e.mem.set_u32(filler, filler_vt);
+
+    e.register_double(f94, move |_, _| filler.into_ret());
+    e.register_double(ff4, move |e, a| {
+        e.mem.set_f32(a[1] + 0x30, 1.375);
+        e.mem.set_f32(a[1] + 0x34, -2.625);
+        e.mem.set_f32(a[1] + 0x38, 0.3125);
+        Ret::default()
+    });
+    e.register_double(f100, move |_, _| u32::from(s != 8).into_ret());
+    e.register(f1d0, |e, a| {
+        e.mem.set_u32(a[0] + 0xb0, 0x7777_3333);
+        0x5555_2222u32.into_ret()
+    });
+    // Grouped bodies exercise each guard on the optional collidable update.
+    let mut visited = 0;
+    e.register_double(f20, move |_, _| {
+        visited += 1;
+        if matches!(s, 7..=10) || (s == 2 && visited == 2) {
+            3u32
+        } else {
+            0xb
+        }
+        .into_ret()
+    });
+    e.register(f3c, |e, a| {
+        // Fractional asymmetric bounds so x87_sub + x87_add depend on rounding mode!
+        e.mem.set_f32(a[2] + 8, -0.33333334);
+        e.mem.set_f32(a[2] + 0x18, 2.718375);
+        Ret::default()
+    });
+
+    e.register_double(0x0056_31e0, move |_, _| u32::from(s == 1).into_ret());
+    e.register(0x0043_b560, |_, a| a[0].into_ret());
+    e.register_double(FIND_COLLIDABLE_REF, move |_, _| {
+        if s == 7 { 0 } else { collidable }.into_ret()
+    });
+    e.register(STACK_TRANSFORM_CONSTRUCT, |e, a| {
+        for i in 0..16u32 {
+            e.mem.set_u32(a[0] + i * 4, 0);
+        }
+        a[0].into_ret()
+    });
+    e.register(0x0047_6a80, |_, a| a[0].into_ret());
+    e.register(0x004b_4cf0, |_, a| (a[0] + a[1] * 0x10).into_ret());
+    e.register(0x004a_3970, |_, a| a[0].into_ret());
+    e.register(0x0047_69c0, |_, _| Ret::default());
+    e.register(0x0043_6aa0, |_, a| (a[0] + 0x30).into_ret());
+    e.register(0x0045_8620, |e, a| {
+        for i in 0..3u32 {
+            let w = e.mem.u32(a[1] + i * 4);
+            e.mem.set_u32(a[0] + i * 4, w);
+        }
+        a[0].into_ret()
+    });
+    e.register(0x0062_96d0, |e, a| {
+        e.mem.set_f32(a[3], 4.125);
+        e.mem.set_f32(a[3] + 4, -1.625);
+        e.mem.set_f32(a[3] + 8, 0.14285715);
+        Ret::default()
+    });
+    e.register(0x0043_9ef0, |e, a| {
+        e.mem.set_f32(a[1], 1.125);
+        e.mem.set_f32(a[1] + 4, 0.625);
+        e.mem.set_f32(a[1] + 8, 0.33333334);
+        a[1].into_ret()
+    });
+    e.register(0x0062_0b80, |_, a| a[0].into_ret());
+    e.register_double(0x00c9_c380, move |_, _| {
+        match s {
+            2 => 3u32,
+            11 => 0,
+            _ => 1,
+        }
+        .into_ret()
+    });
+    e.register_double(0x00c9_c390, move |_, _| constraint_item.into_ret());
+    e.register(0x0062_99a0, |e, a| {
+        let buf = alloc_sentinel(e, 0x20);
+        e.mem.set_u32(a[0], buf);
+        e.mem.set_u32(a[0] + 4, 0);
+        a[0].into_ret()
+    });
+    e.register_double(0x00c8_09e0, move |e, a| {
+        let buf = e.mem.u32(a[1]);
+        e.mem.set_u32(buf, reference);
+        e.mem.set_u32(buf + 4, other_actor);
+        e.mem.set_u32(a[1] + 4, if s == 10 { 0 } else { 2 });
+        Ret::default()
+    });
+    e.register(0x0043_7c10, |e, a| {
+        for i in 0..8u32 {
+            e.mem.set_u32(a[0] + i * 4, 0);
+        }
+        a[0].into_ret()
+    });
+    e.register(0x0045_89c0, |e, a| {
+        for i in 0..4u32 {
+            e.mem.set_u32(a[0] + i * 4, a[1]);
+        }
+        Ret::default()
+    });
+    e.register_double(0x0062_86d0, move |_, _| filler.into_ret());
+    e.register(0x0062_9ab0, |e, a| (e.mem.u32(a[0]) + a[1] * 4).into_ret());
+    e.register(0x0046_0140, |_, a| a[0].into_ret());
+    e.register(0x007d_6bb0, |_, a| a[0].into_ret());
+    e.register(0x004a_51b0, |_, a| (a[0] + a[1] * 4).into_ret());
+    e.register(0x0056_0d30, |_, a| (a[0] + a[1] * 4).into_ret());
+    e.register(0x0043_9e90, |e, a| {
+        for i in 0..3u32 {
+            let v = f32::from_bits(x87_store32(x87_add(
+                x87_load32(e.mem.u32(a[2] + i * 4)),
+                0.5,
+            )));
+            e.mem.set_f32(a[1] + i * 4, v);
+        }
+        a[1].into_ret()
+    });
+    e.register(0x004b_5a80, |_, a| a[0].into_ret());
+    e.register(0x0062_99c0, |e, a| {
+        let buf = e.mem.u32(a[0]);
+        let n = e.mem.u32(a[0] + 4);
+        let v = e.mem.u32(a[1]);
+        e.mem.set_u32(buf + n * 4, v);
+        e.mem.set_u32(a[0] + 4, n + 1);
+        Ret::default()
+    });
+    e.register_double(REFERENCE_SET_POSITION, move |e, a| {
+        push_log(e, log, 0x10f0, a[0], e.mem.u32(a[1] + 8));
+        Ret::default()
+    });
+    e.register(0x0055_32a0, |e, a| {
+        for i in 0..4u32 {
+            e.mem.set_u32(a[0] + i * 4, a[1 + i as usize]);
+        }
+        a[0].into_ret()
+    });
+    e.register_double(0x0056_1690, move |e, a| {
+        push_log(e, log, 0x1690, a[0], e.mem.u32(a[1] + 8));
+        Ret::default()
+    });
+    e.register_double(0x0056_17c0, move |e, a| {
+        push_log(e, log, 0x17c0, a[0], e.mem.u32(a[1] + 8));
+        Ret::default()
+    });
+    e.register(0x0093_1ed0, |e, a| {
+        e.mem.set_u32(a[1], 0x8888_9999);
+        a[1].into_ret()
+    });
+    e.register_double(0x00ca_2ad0, move |e, a| {
+        push_log(e, log, 0x2ad0, a[0], a[2]);
+        Ret::default()
+    });
+    e.register_double(0x0062_9b40, move |e, a| {
+        push_log(e, log, 0x9b40, a[0], 0);
+        Ret::default()
+    });
+    e.register_double(0x00c8_d390, |e, a| {
+        e.mem.set_f32(a[1] + 8, -1.7182817);
+        e.mem.set_f32(a[1] + 0x18, 3.141875);
+        Ret::default()
+    });
+    e.register(0x0045_87d0, |_, a| Ret {
+        st0: x87_load32(x87_mul_store32(a[0], 6.999125f32.to_bits())),
+        ..Ret::default()
+    });
+    e.register(0x0040_8840, |_, a| Ret {
+        st0: f64::from(f32::from_bits(a[0]).abs()),
+        ..Ret::default()
+    });
+
+    // JIP ToggleNoZPosReset seam 00629006: scenarios 4 (None), 5 (Some(0)), 6 (Some(1))
+    if matches!(s, 4..=6) {
+        e.set_jip_patches(jip_patches::INSTALLED);
+        let ans: engine_core::extend::SiteFn = match s {
+            4 => |_, _| None,
+            5 => |_, _| Some(0),
+            _ => |_, _| Some(1),
+        };
+        e.on_site(SiteSlot::new(Owner::Jip, 0x0062_9006), ans);
+    }
+
+    [this, reference, out, other_actor]
+}
+
 #[test]
 fn loaded_area_bound_warp_body_covers_jip_seam_group_and_single_x87_paths() {
     Diff::new(entry!(
@@ -1768,215 +2028,7 @@ fn loaded_area_bound_warp_body_covers_jip_seam_group_and_single_x87_paths() {
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
     .setup(|e, case| {
         let s = case.word(0);
-        let log = make_log(e);
-        map_bound_constants(e, 0xff7f_ffee, 0x7f7f_ffee, 0x3c23_d70a);
-
-        let this = alloc_sentinel(e, 0x20);
-        let out = alloc_sentinel(e, 0x20);
-        let out_buf = alloc_sentinel(e, 0x40);
-        e.mem.set_u32(out, out_buf);
-        e.mem.set_u32(out + 4, 0);
-
-        let ref_vt = alloc_sentinel(e, 0x200);
-        let f94 = VT_BASE + 0x90;
-        let ff4 = VT_BASE + 0x94;
-        e.mem.set_u32(ref_vt + 0x94, f94);
-        e.mem.set_u32(ref_vt + 0xf4, ff4);
-
-        let col_vt = alloc_sentinel(e, 0x200);
-        let f100 = VT_BASE + 0x98;
-        let f1d0 = VT_BASE + 0x9c;
-        e.mem.set_u32(col_vt + 0x100, f100);
-        e.mem.set_u32(col_vt + 0x1d0, f1d0);
-
-        let kind_vt = alloc_sentinel(e, 0x30);
-        let f20 = VT_BASE + 0xa0;
-        e.mem.set_u32(kind_vt + 0x20, f20);
-
-        let filler_vt = alloc_sentinel(e, 0x50);
-        let f3c = VT_BASE + 0xa4;
-        e.mem.set_u32(filler_vt + 0x3c, f3c);
-
-        let reference = alloc_sentinel(e, 0x20);
-        let other_actor = alloc_sentinel(e, 0x20);
-        let collidable = alloc_sentinel(e, 0xc0);
-        let kind_obj = alloc_sentinel(e, 0x20);
-        let constraint_item = alloc_sentinel(e, 0x20);
-        let filler = alloc_sentinel(e, 0x10);
-        e.mem.set_u32(reference, ref_vt);
-        e.mem.set_u32(collidable, col_vt);
-        e.mem
-            .set_u32(collidable + 0xb0, if s == 9 { 0 } else { 0x7777_1111 });
-        e.mem.set_u32(kind_obj, kind_vt);
-        e.mem.set_u32(constraint_item + 0xc, kind_obj);
-        e.mem.set_u32(filler, filler_vt);
-
-        e.register_double(f94, move |_, _| filler.into_ret());
-        e.register_double(ff4, move |e, a| {
-            e.mem.set_f32(a[1] + 0x30, 1.375);
-            e.mem.set_f32(a[1] + 0x34, -2.625);
-            e.mem.set_f32(a[1] + 0x38, 0.3125);
-            Ret::default()
-        });
-        e.register_double(f100, move |_, _| u32::from(s != 8).into_ret());
-        e.register(f1d0, |e, a| {
-            e.mem.set_u32(a[0] + 0xb0, 0x7777_3333);
-            0x5555_2222u32.into_ret()
-        });
-        // Grouped bodies exercise each guard on the optional collidable update.
-        e.register_double(f20, move |_, _| {
-            if matches!(s, 2 | 7..=10) { 3u32 } else { 0xb }.into_ret()
-        });
-        e.register(f3c, |e, a| {
-            // Fractional asymmetric bounds so x87_sub + x87_add depend on rounding mode!
-            e.mem.set_f32(a[2] + 8, -0.33333334);
-            e.mem.set_f32(a[2] + 0x18, 2.718375);
-            Ret::default()
-        });
-
-        e.register_double(0x0056_31e0, move |_, _| u32::from(s == 1).into_ret());
-        e.register(0x0043_b560, |_, a| a[0].into_ret());
-        e.register_double(FIND_COLLIDABLE_REF, move |_, _| {
-            if s == 7 { 0 } else { collidable }.into_ret()
-        });
-        e.register(STACK_TRANSFORM_CONSTRUCT, |e, a| {
-            for i in 0..16u32 {
-                e.mem.set_u32(a[0] + i * 4, 0);
-            }
-            a[0].into_ret()
-        });
-        e.register(0x0047_6a80, |_, a| a[0].into_ret());
-        e.register(0x004b_4cf0, |_, a| (a[0] + a[1] * 0x10).into_ret());
-        e.register(0x004a_3970, |_, a| a[0].into_ret());
-        e.register(0x0047_69c0, |_, _| Ret::default());
-        e.register(0x0043_6aa0, |_, a| (a[0] + 0x30).into_ret());
-        e.register(0x0045_8620, |e, a| {
-            for i in 0..3u32 {
-                let w = e.mem.u32(a[1] + i * 4);
-                e.mem.set_u32(a[0] + i * 4, w);
-            }
-            a[0].into_ret()
-        });
-        e.register(0x0062_96d0, |e, a| {
-            e.mem.set_f32(a[3], 4.125);
-            e.mem.set_f32(a[3] + 4, -1.625);
-            e.mem.set_f32(a[3] + 8, 0.14285715);
-            Ret::default()
-        });
-        e.register(0x0043_9ef0, |e, a| {
-            e.mem.set_f32(a[1], 1.125);
-            e.mem.set_f32(a[1] + 4, 0.625);
-            e.mem.set_f32(a[1] + 8, 0.33333334);
-            a[1].into_ret()
-        });
-        e.register(0x0062_0b80, |_, a| a[0].into_ret());
-        e.register_double(0x00c9_c380, move |_, _| u32::from(s != 11).into_ret());
-        e.register_double(0x00c9_c390, move |_, _| constraint_item.into_ret());
-        e.register(0x0062_99a0, |e, a| {
-            let buf = alloc_sentinel(e, 0x20);
-            e.mem.set_u32(a[0], buf);
-            e.mem.set_u32(a[0] + 4, 0);
-            a[0].into_ret()
-        });
-        e.register_double(0x00c8_09e0, move |e, a| {
-            let buf = e.mem.u32(a[1]);
-            e.mem.set_u32(buf, reference);
-            e.mem.set_u32(buf + 4, other_actor);
-            e.mem.set_u32(a[1] + 4, if s == 10 { 0 } else { 2 });
-            Ret::default()
-        });
-        e.register(0x0043_7c10, |e, a| {
-            for i in 0..8u32 {
-                e.mem.set_u32(a[0] + i * 4, 0);
-            }
-            a[0].into_ret()
-        });
-        e.register(0x0045_89c0, |e, a| {
-            for i in 0..4u32 {
-                e.mem.set_u32(a[0] + i * 4, a[1]);
-            }
-            Ret::default()
-        });
-        e.register_double(0x0062_86d0, move |_, _| filler.into_ret());
-        e.register(0x0062_9ab0, |e, a| (e.mem.u32(a[0]) + a[1] * 4).into_ret());
-        e.register(0x0046_0140, |_, a| a[0].into_ret());
-        e.register(0x007d_6bb0, |_, a| a[0].into_ret());
-        e.register(0x004a_51b0, |_, a| (a[0] + a[1] * 4).into_ret());
-        e.register(0x0056_0d30, |_, a| (a[0] + a[1] * 4).into_ret());
-        e.register(0x0043_9e90, |e, a| {
-            for i in 0..3u32 {
-                let v = f32::from_bits(x87_store32(x87_add(
-                    x87_load32(e.mem.u32(a[2] + i * 4)),
-                    0.5,
-                )));
-                e.mem.set_f32(a[1] + i * 4, v);
-            }
-            a[1].into_ret()
-        });
-        e.register(0x004b_5a80, |_, a| a[0].into_ret());
-        e.register(0x0062_99c0, |e, a| {
-            let buf = e.mem.u32(a[0]);
-            let n = e.mem.u32(a[0] + 4);
-            let v = e.mem.u32(a[1]);
-            e.mem.set_u32(buf + n * 4, v);
-            e.mem.set_u32(a[0] + 4, n + 1);
-            Ret::default()
-        });
-        e.register_double(REFERENCE_SET_POSITION, move |e, a| {
-            push_log(e, log, 0x10f0, a[0], e.mem.u32(a[1] + 8));
-            Ret::default()
-        });
-        e.register(0x0055_32a0, |e, a| {
-            for i in 0..4u32 {
-                e.mem.set_u32(a[0] + i * 4, a[1 + i as usize]);
-            }
-            a[0].into_ret()
-        });
-        e.register_double(0x0056_1690, move |e, a| {
-            push_log(e, log, 0x1690, a[0], e.mem.u32(a[1] + 8));
-            Ret::default()
-        });
-        e.register_double(0x0056_17c0, move |e, a| {
-            push_log(e, log, 0x17c0, a[0], e.mem.u32(a[1] + 8));
-            Ret::default()
-        });
-        e.register(0x0093_1ed0, |e, a| {
-            e.mem.set_u32(a[1], 0x8888_9999);
-            a[1].into_ret()
-        });
-        e.register_double(0x00ca_2ad0, move |e, a| {
-            push_log(e, log, 0x2ad0, a[0], a[2]);
-            Ret::default()
-        });
-        e.register_double(0x0062_9b40, move |e, a| {
-            push_log(e, log, 0x9b40, a[0], 0);
-            Ret::default()
-        });
-        e.register_double(0x00c8_d390, |e, a| {
-            e.mem.set_f32(a[1] + 8, -1.7182817);
-            e.mem.set_f32(a[1] + 0x18, 3.141875);
-            Ret::default()
-        });
-        e.register(0x0045_87d0, |_, a| Ret {
-            st0: x87_load32(x87_mul_store32(a[0], 6.999125f32.to_bits())),
-            ..Ret::default()
-        });
-        e.register(0x0040_8840, |_, a| Ret {
-            st0: f64::from(f32::from_bits(a[0]).abs()),
-            ..Ret::default()
-        });
-
-        // JIP ToggleNoZPosReset seam 00629006: scenarios 4 (None), 5 (Some(0)), 6 (Some(1))
-        if matches!(s, 4..=6) {
-            e.set_jip_patches(jip_patches::INSTALLED);
-            let ans: engine_core::extend::SiteFn = match s {
-                4 => |_, _| None,
-                5 => |_, _| Some(0),
-                _ => |_, _| Some(1),
-            };
-            e.on_site(SiteSlot::new(Owner::Jip, 0x0062_9006), ans);
-        }
-
+        let [this, reference, out, _] = setup_warp_body(e, s);
         vec![this, if s == 0 { 0 } else { reference }, out]
     })
     .run()

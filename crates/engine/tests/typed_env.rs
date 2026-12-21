@@ -1752,12 +1752,9 @@ fn warp_actor_seam_skips_or_builds_the_point_and_clears_the_controller_flag() {
     const NAV_MESH_Z: u32 = 0x006d_97b0;
     const SHAPE_POINT: u32 = 0x004a_3e00;
     const TRANSFORM_RESET: u32 = 0x0043_7c10;
-    const TRANSFORM_CONSTRUCT: u32 = 0x0062_95a0;
-    const TRANSFORM_POINT: u32 = 0x0062_9560;
     const COLLISION_OBJECT: u32 = 0x0062_0b80;
     const BODY_LOOKUP: u32 = 0x0098_4230;
     const SHAPE_POINT_CHECK: u32 = 0x0045_8a60;
-    const SHAPE_COMBINE: u32 = 0x0062_8cc0;
     const SHAPE_TEST: u32 = 0x0045_8990;
     Diff::new(entry!(
         0x006295e0,
@@ -1767,6 +1764,9 @@ fn warp_actor_seam_skips_or_builds_the_point_and_clears_the_controller_flag() {
         )
     ))
     .family(&env::ENV)
+    .family(&engine_typed::havok::HAVOK)
+    .goes_by_address(&[0x0045_89c0])
+    .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
     .family(&engine_core::typed::leaf::LEAVES)
     .goes_by_address(&[
         0x0045_8990,
@@ -1829,12 +1829,19 @@ fn warp_actor_seam_skips_or_builds_the_point_and_clears_the_controller_flag() {
         e.register(NAV_MESH_Z, |_, _| Ret::default());
         e.register(SHAPE_POINT, nothing);
         e.register(TRANSFORM_RESET, nothing);
-        e.register(TRANSFORM_CONSTRUCT, nothing);
-        e.register(TRANSFORM_POINT, nothing);
         e.register(COLLISION_OBJECT, |_, _| 0x3333u32.into_ret());
-        e.register(BODY_LOOKUP, |_, _| 0x4444u32.into_ret());
+        let body = e.mem.alloc(0x20);
+        for lane in 0..4 {
+            e.mem.set_f32(body + 4 * lane, -2.375 - lane as f32 * 0.125);
+            e.mem
+                .set_f32(body + 0x10 + 4 * lane, 1.625 + lane as f32 * 0.25);
+        }
+        e.map(0x0104_da48, 4);
+        e.map(0x0104_e148, 4);
+        e.mem.set_f32(0x0104_da48, f32::MAX);
+        e.mem.set_f32(0x0104_e148, f32::MIN);
+        e.register_double(BODY_LOOKUP, move |_, _| body.into_ret());
         e.register(SHAPE_POINT_CHECK, nothing);
-        e.register(SHAPE_COMBINE, nothing);
         e.register(SHAPE_TEST, |_, _| 1u32.into_ret());
         e.set_jip_patches(c.word(0));
         let answer = match c.word(1) {
@@ -1919,6 +1926,9 @@ fn find_warp_location_takes_each_source_in_turn() {
         )
     ))
     .family(&env::ENV)
+    .family(&engine_typed::havok::HAVOK)
+    .goes_by_address(&[0x0045_89c0])
+    .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
     .family(&engine_core::typed::leaf::LEAVES)
     .goes_by_address(&[
         0x0045_8990,
@@ -1993,12 +2003,19 @@ fn find_warp_location_takes_each_source_in_turn() {
         e.register(0x0054_cfd0, nothing);
         e.register(0x004a_3e00, nothing);
         e.register(0x0043_7c10, nothing);
-        e.register(0x0062_95a0, nothing);
-        e.register(0x0062_9560, nothing);
         e.register(0x0062_0b80, |_, _| 0x3333u32.into_ret());
-        e.register(0x0098_4230, |_, _| 0x4444u32.into_ret());
+        let body = e.mem.alloc(0x20);
+        for lane in 0..4 {
+            e.mem.set_f32(body + 4 * lane, -2.375 - lane as f32 * 0.125);
+            e.mem
+                .set_f32(body + 0x10 + 4 * lane, 1.625 + lane as f32 * 0.25);
+        }
+        e.map(0x0104_da48, 4);
+        e.map(0x0104_e148, 4);
+        e.mem.set_f32(0x0104_da48, f32::MAX);
+        e.mem.set_f32(0x0104_e148, f32::MIN);
+        e.register_double(0x0098_4230, move |_, _| body.into_ret());
         e.register(0x0045_8a60, nothing);
-        e.register(0x0062_8cc0, nothing);
         e.register_double(0x0045_8990, move |_, _| {
             u32::from(matches!(scenario, 1 | 4 | 7)).into_ret()
         });

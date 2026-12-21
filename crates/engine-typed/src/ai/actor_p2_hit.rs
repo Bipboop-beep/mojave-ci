@@ -406,15 +406,18 @@ pub fn impact_sounds(e: &mut Engine, this: Ptr, impact: Ptr) {
             0x0041_a250,
             extra_data::access::sound_handle_init(e, handle)
         );
-        let target = e.mem.u32(hit);
         let explicit_source = e.mem.u32(hit.wrapping_add(0x30));
         let mut source = 0;
         let mut creature = false;
+        let test_target = |e: &mut Engine, expected: bool| {
+            let target = e.mem.u32(hit);
+            test_target(e, true) == expected
+        };
         if explicit_source != 0 {
             source = explicit_source;
-        } else if target != 0 && e.vcall(target, VSLOT_TARGET_TEST, &args![]).bool() {
+        } else if test_target(e, true) {
             creature = true;
-        } else if target != 0 && !e.vcall(target, VSLOT_TARGET_TEST, &args![]).bool() {
+        } else if test_target(e, false) {
             source = e.mem.u32(IMPACT_DEFAULT_SOURCE);
         } else {
             nothing(e, handle);
@@ -424,6 +427,7 @@ pub fn impact_sounds(e: &mut Engine, this: Ptr, impact: Ptr) {
         let mut third = 0;
         let mut sound_set = 0;
         if creature {
+            let target = e.mem.u32(hit);
             let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, target));
             if form != 0 {
                 third = e
