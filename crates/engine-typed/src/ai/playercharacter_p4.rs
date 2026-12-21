@@ -2162,7 +2162,7 @@ pub fn player_character_set_hardcore(
         if typed_call!(
             crate::dispatch::FAMILY,
             0x007d_6e60,
-            crate::dispatch::unplaced_a_011::global_flag_011a0294(e)
+            crate::dispatch::unplaced_a_011::initial_load_flag(e)
         ) == 0
         {
             for value in [0x49u32, 0x4b, 0x4a] {
