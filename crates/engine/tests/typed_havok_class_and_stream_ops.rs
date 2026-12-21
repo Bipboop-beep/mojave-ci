@@ -43,6 +43,7 @@ mod hkbufferedstreamreader_dispatch {
             let (this, _) = reader(e, 0, 5 - case.word(0), 9);
             args![this].to_vec()
         })
+        .family(&engine_typed::dispatch::DISPATCH)
         .run()
         .assert_same();
     }

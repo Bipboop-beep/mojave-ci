@@ -2380,6 +2380,7 @@ args![Ptr::<()>::new(atom),
                 Ptr::<()>::new(rows_a),
                 Ptr::<()>::new(rows_b)].to_vec()
 })
+.family(&engine_typed::havok::HAVOK)
 .run()
         .assert_same();
     }
@@ -2422,6 +2423,7 @@ args![Ptr::<()>::new(base_a),
                 Ptr::<()>::new(info),
                 Ptr::<()>::new(base_b)].to_vec()
 })
+.family(&engine_typed::havok::HAVOK)
 .run()
         .assert_same();
     }

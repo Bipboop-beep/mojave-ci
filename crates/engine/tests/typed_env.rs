@@ -1570,6 +1570,7 @@ fn fn_00626490_reads_the_map_with_a_default() {
         container_doubles(e);
         vec![e.mem.alloc(0x18), c.word(0), c.word(1)]
     })
+    .family(&engine_typed::havok::HAVOK)
     .run()
     .assert_same();
 }
@@ -1583,6 +1584,7 @@ fn fn_006264d0_clears_the_map() {
             container_doubles(e);
             vec![e.mem.alloc(0x18)]
         })
+        .family(&engine_typed::havok::HAVOK)
         .run()
         .assert_same();
 }

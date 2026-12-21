@@ -204,6 +204,7 @@ fn intersect_planes() {
             let mode = c.word(0);
             planes(e, mode)
         })
+        .family(&engine_typed::havok::HAVOK)
         .run()
         .assert_same();
 }

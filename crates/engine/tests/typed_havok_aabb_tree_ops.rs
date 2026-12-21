@@ -1171,6 +1171,7 @@ args![Ptr::<()>::new(manager),
             ]
             .to_vec()
         })
+        .family(&engine_typed::havok::HAVOK)
         .run()
         .assert_same();
     }
@@ -1236,6 +1237,7 @@ args![Ptr::<()>::new(manager),
             ]
             .to_vec()
         })
+        .family(&engine_typed::havok::HAVOK)
         .run()
         .assert_same();
     }
