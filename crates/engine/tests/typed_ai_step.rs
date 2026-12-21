@@ -927,7 +927,9 @@ impl Common for Diff {
             .stack_bytes(0x40)
     }
     fn plain(self) -> Diff {
-        self.family_with_doubles(&AI).family(&leaf::LEAVES).max_calls(100)
+        self.family_with_doubles(&AI)
+            .family(&leaf::LEAVES)
+            .max_calls(100)
     }
 }
 

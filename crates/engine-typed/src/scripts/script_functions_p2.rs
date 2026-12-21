@@ -7172,47 +7172,6 @@ pub fn script_calc_low_path_to_point_function(e: &mut Engine, a: ScriptArgs) -> 
     true
 }
 
-impl ScriptArgs {
-    /// `Script::ParseParameters` (`005accb0`) with the given output addresses
-    /// after the seven fixed words: its `AL`.
-    pub(crate) fn parse(self, e: &mut Engine, outs: &[u32]) -> bool {
-        let mut words = args![
-            self.param_info,
-            self.script_data,
-            self.opcode_offset,
-            self.this_obj,
-            self.containing_obj,
-            self.script_obj,
-            self.event_list
-        ];
-        words.extend_from_slice(outs);
-        e.call(PARSE_PARAMETERS, &words).bool()
-    }
-
-    /// [`ScriptArgs::parse`] with `N` word-sized locals (the stack slots the
-    /// game passes by address) initialised to `init`. `None` when the
-    /// parameters do not parse, otherwise the values left in the locals.
-    pub(crate) fn parse_into<const N: usize>(
-        self,
-        e: &mut Engine,
-        init: [u32; N],
-    ) -> Option<[u32; N]> {
-        let block = e.mem.alloc(4 * N as u32);
-        let mut outs = [0u32; N];
-        for (i, value) in init.iter().enumerate() {
-            outs[i] = block + 4 * i as u32;
-            e.mem.set_u32(outs[i], *value);
-        }
-        let ok = self.parse(e, &outs);
-        let mut values = init;
-        for (i, value) in values.iter_mut().enumerate() {
-            *value = e.mem.u32(outs[i]);
-        }
-        e.mem.free(block);
-        ok.then_some(values)
-    }
-}
-
 /// This module's functions by address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
