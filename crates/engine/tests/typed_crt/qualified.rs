@@ -198,7 +198,7 @@ fn locale_world(e: &mut Engine) {
 
 /// `atol` (decimal digits) and `strcpy_s` (answering [`COPY_ANSWER`]) standing in. They are the
 /// family's, so the tests that stand them in go by address.
-fn number_and_copy(e: &mut Engine) {
+fn number_and_copy(e: &mut Engine, rejected: Option<std::rc::Rc<std::cell::Cell<bool>>>) {
     e.register(0x00ec_a6bd, |e, a| {
         log(e, 0xa6bd, a[0]);
         let mut value = 0u32;
@@ -211,11 +211,15 @@ fn number_and_copy(e: &mut Engine) {
         }
         ret(value)
     });
-    e.register(0x00ec_65a6, |e, a| {
+    e.register_double(0x00ec_65a6, move |e, a| {
         for w in a {
             log(e, 0x65a6, *w);
         }
-        ret(e.mem.u32(COPY_ANSWER))
+        let answer = e.mem.u32(COPY_ANSWER);
+        if let Some(seen) = &rejected {
+            seen.set(answer != 0 && a[0] == OUTPUT && a[2] == 0x010f_e8e4);
+        }
+        ret(answer)
     });
 }
 
@@ -359,7 +363,7 @@ fn process_code_page() {
         ])
         .setup(|e, case| {
             locale_world(e);
-            number_and_copy(e);
+            number_and_copy(e, None);
             e.mem.set_u32(FAIL_KIND, case.word(2));
             e.mem.set_u32(STATE + 0x1c, case.word(1));
             let code_page = match case.word(0) {
@@ -588,17 +592,8 @@ fn get_qualified_locale() {
     .expect_stops(move |case| case.word(4) == 3 && observed.get())
     .setup(move |e, case| {
         locale_world(e);
-        number_and_copy(e);
         rejected.set(false);
-        let seen = rejected.clone();
-        e.register_double(0x00ec_65a6, move |e, a| {
-            for w in a {
-                log(e, 0x65a6, *w);
-            }
-            let answer = e.mem.u32(COPY_ANSWER);
-            seen.set(answer != 0 && a[0] == OUTPUT && a[2] == 0x010f_e8e4);
-            ret(answer)
-        });
+        number_and_copy(e, Some(rejected.clone()));
         e.mem.set_u32(FAIL_KIND, case.word(6));
         let languages = [
             "",

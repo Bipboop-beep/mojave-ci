@@ -14736,7 +14736,9 @@ fn barter_menu_fn_0072dc30_diff() {
     .goes_by_address(&[0x004b_e2d0])
     .max_calls(2000)
     .goes_by_address(&[0x0046_f310])
-    .goes_by_address(&[0x004c_b320])
+    // InventoryChanges::GetGoldAmount calls container_of directly in translation.
+    .translation_calls_plainly(&[0x004b_ffb0])
+    .goes_by_address(&[0x004b_ffb0])
     .run()
     .assert_same();
 }
