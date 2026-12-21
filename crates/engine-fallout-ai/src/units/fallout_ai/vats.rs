@@ -25,6 +25,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 // ---- callees outside this unit, by address ----------------------------------------------------
 //
@@ -1894,7 +1895,7 @@ pub fn fn_009c9ae0(e: &mut Engine, this: Ptr<Vats>, actor: u32) {
         )
         .f64();
     let hundred: f64 = e.global(HUNDRED_DOUBLE);
-    let traced = (traced * hundred) as f32;
+    let traced = (x87_step(traced) * hundred).single();
     let setting_b = e
         .call(SETTING_FLOAT_VALUE, &args![LIGHT_SETTING_011F2200])
         .f32();
@@ -1921,7 +1922,7 @@ pub fn fn_009c9ae0(e: &mut Engine, this: Ptr<Vats>, actor: u32) {
         )
         .u32();
     let length = e.call(POINT3_LENGTH, &args![extent]).f64();
-    let doubled = (length + length) as f32;
+    let doubled = (x87_step(length) + length).single();
     let handle = held_light_handle(e, this);
     e.call(LIGHT_SET_POSITION, &args![handle, bound_centre]);
     let radius = typed_call!(
@@ -2771,9 +2772,9 @@ fn update_end_countdown(e: &mut Engine, this: Ptr<Vats>) {
     }
     let delta = e.call(TIMER_DELTA, &args![TIMER_OBJECT]).f64();
     let factor = e.call(PLAYER_TIME_FACTOR, &args![]).f64();
-    let product = factor * delta;
+    let product = (x87_step(factor) * delta).value();
     let divisor = e.call(TIMER_DIVISOR, &args![]).f64();
-    let countdown = (countdown as f64 - product / divisor) as f32;
+    let countdown = (x87_step(countdown as f64) - x87_step(product) / divisor).single();
     e.set_global(END_COUNTDOWN, countdown);
     let player = e.global::<u32>(PLAYER_POINTER);
     if !parity_even(x87_compare(countdown as f64, zero) & 0x41) {

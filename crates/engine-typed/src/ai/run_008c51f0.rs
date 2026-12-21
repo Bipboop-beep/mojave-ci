@@ -336,7 +336,11 @@ pub fn stage_change_1(e: &mut Engine, owner: u32, actor_value: u32, old: f32, de
 pub fn stage_change_2(e: &mut Engine, owner: u32, actor_value: u32, old: f32, delta: f32) {
     let messages = StageMessages {
         stage_of: |e, bits| {
-            typed_call!(crate::forms::FAMILY, 0x0040_2030, crate::forms::unplaced_a_001::hunger_stage_for_value(e, bits))
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0040_2030,
+                crate::forms::unplaced_a_001::hunger_stage_for_value(e, bits)
+            )
         },
         rise: 0x011d_1fd4,
         fall: 0x011d_4c6c,
@@ -351,7 +355,11 @@ pub fn stage_change_2(e: &mut Engine, owner: u32, actor_value: u32, old: f32, de
 pub fn stage_change_3(e: &mut Engine, owner: u32, actor_value: u32, old: f32, delta: f32) {
     let messages = StageMessages {
         stage_of: |e, bits| {
-            typed_call!(crate::forms::FAMILY, 0x0040_2760, crate::forms::unplaced_a_001::sleep_stage_for_value(e, bits))
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0040_2760,
+                crate::forms::unplaced_a_001::sleep_stage_for_value(e, bits)
+            )
         },
         rise: 0x011d_2fac,
         fall: 0x011d_33b4,

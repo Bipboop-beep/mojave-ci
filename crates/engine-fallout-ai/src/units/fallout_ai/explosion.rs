@@ -20,6 +20,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 layout! {
     /// `Explosion` (Xbox PDB), PC offsets confirmed by 009abf30; the TESForm
@@ -1683,7 +1684,7 @@ pub fn fn_009b1320(e: &mut Engine, this: Ptr) {
     let member = this.addr() + 0xc4;
     if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, member)) != 0 {
         let age = e.call(0x0051_b8e0, &args![this]).f32() as f64;
-        let scaled = age * e.global::<f64>(0x0101_1590);
+        let scaled = (x87_step(age) * e.global::<f64>(0x0101_1590)).value();
         let lifetime = e.call(0x0050_7e10, &args![this]).f32() as f64;
         let factor = (1.0 - scaled / lifetime) as f32;
         let factor = e.call(0x0040_ebd0, &args![1.0f32, factor]).f32();
@@ -1704,7 +1705,7 @@ pub fn fn_009b13a0(e: &mut Engine, this: Ptr) {
     let zero = e.global::<f64>(0x0101_2060);
     if rads as f64 > zero && duration as f64 > zero {
         let age = e.call(0x0051_b8e0, &args![this]).f32() as f64;
-        let mut scaled = ((1.0 - age / duration as f64) * rads as f64) as f32;
+        let mut scaled = ((x87_step(1.0) - x87_step(age) / duration as f64) * rads as f64).single();
         // TEST AH,0x41; JP skips the replacement for unordered or strictly greater.
         if scaled as f64 <= zero {
             scaled = e.global::<f32>(0x0101_3ea4);
@@ -1946,9 +1947,11 @@ pub fn fn_009b0f80(e: &mut Engine, this: Ptr) -> f32 {
                     let skill = explosion_skill(e, owner.addr(), value);
                     let additive = e.call(0x0040_3e20, &args![0x011c_ece8u32]).u32();
                     let factor = e.call(0x0040_3e20, &args![0x011c_f350u32]).u32();
-                    let multiplier =
-                        ((skill as f64) * e.global::<f64>(0x0101_6408) * (e.mem.f32(factor) as f64)
-                            + (e.mem.f32(additive) as f64)) as f32;
+                    let multiplier = (x87_step(skill as f64)
+                        * e.global::<f64>(0x0101_6408)
+                        * e.mem.f32(factor) as f64
+                        + e.mem.f32(additive) as f64)
+                        .single();
                     let result =
                         ((e.mem.f32(this.addr() + 0x100) as f64) * (multiplier as f64)) as f32;
                     e.mem.set_f32(this.addr() + 0x100, result);
@@ -2658,7 +2661,8 @@ pub fn fn_009b2940(e: &mut Engine, this: Ptr) -> bool {
     if !e.call(0x009a_d5f0, &args![this]).bool() && !cell.is_null() {
         let bounds = e.vcall(this.addr(), 0x1f4, &args![]).ptr::<()>();
         let radius = e.call(0x0064_4930, &args![this]).f32();
-        let top_z = radius as f64 * margin as f64 + e.mem.f32(bounds.addr() + 8) as f64;
+        let top_z =
+            (x87_step(radius as f64) * margin as f64 + e.mem.f32(bounds.addr() + 8) as f64).value();
         let water_height = e.call(0x0054_71e0, &args![cell]).f32();
 
         if water_height as f64 > top_z {
@@ -2743,9 +2747,11 @@ pub fn fn_009b2940(e: &mut Engine, this: Ptr) -> bool {
                             if e.call(0x0040_1170, &args![form]).u32() == 0x23 {
                                 let explosion_position =
                                     e.vcall(this.addr(), 0x1f4, &args![]).ptr::<()>();
-                                let explosion_top = e.call(0x0064_4930, &args![this]).f32() as f64
-                                    * margin as f64
-                                    + e.mem.f32(explosion_position.addr() + 8) as f64;
+                                let explosion_top =
+                                    (x87_step(e.call(0x0064_4930, &args![this]).f32() as f64)
+                                        * margin as f64
+                                        + e.mem.f32(explosion_position.addr() + 8) as f64)
+                                        .value();
                                 e.mem.set_f64(frame.addr() - 4, explosion_top);
                                 let water_position =
                                     e.vcall(reference.addr(), 0x1f4, &args![]).ptr::<()>();
@@ -3998,7 +4004,8 @@ pub fn explosion_run_los_pick(
                 let initial = e.mem.f32(axis_address);
                 e.mem.set_f32(
                     axis_address,
-                    (initial as f64 + sign * (radius + radius)) as f32,
+                    (x87_step(initial as f64) + x87_step(sign) * (x87_step(radius) + radius))
+                        .single(),
                 );
             }
         }

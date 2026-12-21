@@ -54,6 +54,7 @@
 use super::tesobjectcell::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 // ---------------------------------------------------------------------------
 // Callees outside this file, by exe address.
@@ -1099,9 +1100,9 @@ pub fn fn_005535f0(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                 }
                 let half: f64 = e.global(HALF_CELL_SIZE);
                 e.mem
-                    .set_f32(at + 0x24, ((cell_x << 12) as f64 + half) as f32);
+                    .set_f32(at + 0x24, (x87_step((cell_x << 12) as f64) + half).single());
                 e.mem
-                    .set_f32(at + 0x28, ((cell_y << 12) as f64 + half) as f32);
+                    .set_f32(at + 0x28, (x87_step((cell_y << 12) as f64) + half).single());
                 e.mem.set_f32(at + 0x2c, 0.0);
                 e.call(
                     WORLD_ADD_TERRAIN,

@@ -24,6 +24,7 @@ use engine_core::args;
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleList, NiTArray};
 use engine_core::x87::fistp_chop as truncate_to_i32;
+use engine_core::x87::x87_step;
 layout! {
 
 
@@ -9250,17 +9251,17 @@ pub fn tesnpc_init_values(e: &mut Engine, this: Ptr<TESNPC>, extra_divisor: bool
                 )
             )
         {
-            let spent = class_share as f64 + carry as f64;
+            let spent = (x87_step(class_share as f64) + carry as f64).value();
             let bonus_setting = engine_core::typed_call!(
                 crate::game_update::FAMILY,
                 0x0040_3e20,
                 crate::game_update::readers::setting_float(e, 0x011c_cf5cu32)
             );
             let bonus = e.mem.f32(bonus_setting) as f64;
-            value = to_float(bonus + spent + value as f64);
+            value = (x87_step(bonus) + spent + value as f64).single();
             carry = 0.0;
             if value as f64 > hundred_double {
-                carry = to_float(value as f64 - hundred_double);
+                carry = (x87_step(value as f64) - hundred_double).single();
                 if divisor != 0 {
                     carry = to_float(carry as f64 / divisor as f64);
                 }
@@ -12757,16 +12758,18 @@ fn randomize_controls(e: &mut Engine, controls: u32, row: u32, keep: bool) {
     } else {
         let fraction = random_fraction(e);
         if row == 0 {
-            to_float(fraction * e.global::<f64>(0x0101_e2c0) + e.global::<f64>(0x0101_5a38))
+            (x87_step(fraction) * e.global::<f64>(0x0101_e2c0) + e.global::<f64>(0x0101_5a38))
+                .single()
         } else {
-            to_float(fraction * e.global::<f64>(0x0101_db80) - e.global::<f64>(0x0101_1590))
+            (x87_step(fraction) * e.global::<f64>(0x0101_db80) - e.global::<f64>(0x0101_1590))
+                .single()
         }
     };
     // Row zero recomputes the difference even with its keep flag set.
     let new_second = if row == 1 && keep {
         second
     } else {
-        to_float(f64::from(second) - (f64::from(first) - f64::from(new_first)))
+        (x87_step(f64::from(second)) - (x87_step(f64::from(first)) - f64::from(new_first))).single()
     };
     let (low, high) = if row == 0 {
         (0x0101_e580, 0x0102_243c)

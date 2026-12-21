@@ -62,16 +62,42 @@ const RECORDING_LINE_SIZE: u32 = 100;
 
 /// Value of an integer `Setting`.
 fn setting_int(e: &mut Engine, setting: u32) -> i32 {
-    let value = typed_call!(crate::multibound::FAMILY, 0x0043_d4d0, crate::multibound::getters::setting_value(e, crate::word_as(setting))).into_ret().u32();
+    let value = typed_call!(
+        crate::multibound::FAMILY,
+        0x0043_d4d0,
+        crate::multibound::getters::setting_value(e, crate::word_as(setting))
+    )
+    .into_ret()
+    .u32();
     e.mem.i32(value)
 }
 
 /// `DebugText::Instance(1)->Print(text, x, y, 1, -1, <float>, font, 0)`:
 /// writes a line of text at the console's position.
 fn debug_text_print(e: &mut Engine, text: u32, x: f32, y: f32, font: u32) {
-    let instance = typed_call!(crate::dispatch::FAMILY, 0x00a0_d9e0, crate::dispatch::debug_text::instance(e, crate::word_as(1u32))).addr();
+    let instance = typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_d9e0,
+        crate::dispatch::debug_text::instance(e, crate::word_as(1u32))
+    )
+    .addr();
     let argument: f32 = e.global(PRINT_FLOAT_ARGUMENT);
-    typed_call!(crate::dispatch::FAMILY, 0x00a0_f8b0, crate::dispatch::debug_queue::print(e, crate::word_as(instance), crate::word_as(text), crate::word_as(x), crate::word_as(y), crate::word_as(1u32), crate::word_as(-1i32), crate::word_as(argument), crate::word_as(font), crate::word_as(0u32)));
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_f8b0,
+        crate::dispatch::debug_queue::print(
+            e,
+            crate::word_as(instance),
+            crate::word_as(text),
+            crate::word_as(x),
+            crate::word_as(y),
+            crate::word_as(1u32),
+            crate::word_as(-1i32),
+            crate::word_as(argument),
+            crate::word_as(font),
+            crate::word_as(0u32)
+        )
+    );
 }
 
 /// The console's position as the two floats `Print` takes.
@@ -234,13 +260,35 @@ fn set_line_byte(e: &mut Engine, ebp: u32, index: i32, value: u8) {
 
 /// `COMMAND_MATCHES_A(line, name, length) == 0`.
 fn starts_with_a(e: &mut Engine, ebp: u32, name: u32, length: u32) -> bool {
-    typed_call!(crate::crt::FAMILY, 0x0071_cff0, crate::crt::misc2::game_mbsnicmp(e, crate::word_as(at(ebp, frame::LINE)), crate::word_as(name), crate::word_as(length))).into_ret().i32()
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0071_cff0,
+        crate::crt::misc2::game_mbsnicmp(
+            e,
+            crate::word_as(at(ebp, frame::LINE)),
+            crate::word_as(name),
+            crate::word_as(length)
+        )
+    )
+    .into_ret()
+    .i32()
         == 0
 }
 
 /// `COMMAND_MATCHES_B(line, name, length) == 0`.
 fn starts_with_b(e: &mut Engine, ebp: u32, name: u32, length: u32) -> bool {
-    typed_call!(crate::crt::FAMILY, 0x0071_cfd0, crate::crt::misc2::game_mbsnbcmp(e, crate::word_as(at(ebp, frame::LINE)), crate::word_as(name), crate::word_as(length))).into_ret().i32()
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0071_cfd0,
+        crate::crt::misc2::game_mbsnbcmp(
+            e,
+            crate::word_as(at(ebp, frame::LINE)),
+            crate::word_as(name),
+            crate::word_as(length)
+        )
+    )
+    .into_ret()
+    .i32()
         == 0
 }
 
@@ -248,7 +296,13 @@ fn starts_with_b(e: &mut Engine, ebp: u32, name: u32, length: u32) -> bool {
 fn replace_line_feeds(e: &mut Engine, text: u32) {
     let mut i = 0u32;
     loop {
-        let length = typed_call!(crate::crt::FAMILY, 0x00ec_6130, crate::crt::string::strlen(e, crate::word_as(text))).into_ret().u32();
+        let length = typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_6130,
+            crate::crt::string::strlen(e, crate::word_as(text))
+        )
+        .into_ret()
+        .u32();
         if i >= length {
             break;
         }
@@ -262,22 +316,68 @@ fn replace_line_feeds(e: &mut Engine, text: u32) {
 /// Runs the text as a script with the console's compiler (`Script::Script`,
 /// `SetTemporary`, `SetText`, `CompileAndRun`, destructor).
 fn run_console_script(e: &mut Engine, this: Ptr<MenuConsole>, script: u32, text: u32) {
-    typed_call!(crate::scripts::FAMILY, 0x005a_a0f0, crate::scripts::tesscript::script_script(e, crate::word_as(script)));
-    typed_call!(crate::forms::FAMILY, 0x0048_4490, crate::forms::tesform::set_temporary(e, crate::word_as(script)));
-    typed_call!(crate::scripts::FAMILY, 0x005a_be50, crate::scripts::tesscript::script_set_text(e, crate::word_as(script), crate::word_as(text)));
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005a_a0f0,
+        crate::scripts::tesscript::script_script(e, crate::word_as(script))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_4490,
+        crate::forms::tesform::set_temporary(e, crate::word_as(script))
+    );
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005a_be50,
+        crate::scripts::tesscript::script_set_text(e, crate::word_as(script), crate::word_as(text))
+    );
     let compiler = e.get(this, MenuConsole::pConsoleCompiler);
-    let interface = typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::platform_swap_word(e)).into_ret().u32();
+    let interface = typed_call!(
+        crate::game_update::FAMILY,
+        0x004b_7210,
+        crate::game_update::readers::platform_swap_word(e)
+    )
+    .into_ret()
+    .u32();
     let reference = e.call(0x0070_31c0, &args![interface]).u32();
-    typed_call!(crate::scripts::FAMILY, 0x005a_c400, crate::scripts::tesscript::script_compile_and_run(e, crate::word_as(script), crate::word_as(compiler), crate::word_as(1u32), crate::word_as(reference)));
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005a_c400,
+        crate::scripts::tesscript::script_compile_and_run(
+            e,
+            crate::word_as(script),
+            crate::word_as(compiler),
+            crate::word_as(1u32),
+            crate::word_as(reference)
+        )
+    );
     e.call(0x005a_a1a0, &args![script]);
 }
 
 /// Opens `path` for the batch commands: allocates a `BSFile` and constructs
 /// it (0 when the allocation fails).
 fn open_file(e: &mut Engine, path: u32, mode: u32, buffer_size: u32, write: u32) -> u32 {
-    let memory = typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, crate::word_as(0x158u32))).into_ret().u32();
+    let memory = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, crate::word_as(0x158u32))
+    )
+    .into_ret()
+    .u32();
     if memory != 0 {
-        typed_call!(crate::archives::FAMILY, 0x00b0_0260, crate::archives::files::construct(e, crate::word_as(memory), crate::word_as(path), crate::word_as(mode), crate::word_as(buffer_size), crate::word_as(write))).addr()
+        typed_call!(
+            crate::archives::FAMILY,
+            0x00b0_0260,
+            crate::archives::files::construct(
+                e,
+                crate::word_as(memory),
+                crate::word_as(path),
+                crate::word_as(mode),
+                crate::word_as(buffer_size),
+                crate::word_as(write)
+            )
+        )
+        .addr()
     } else {
         0
     }
@@ -319,7 +419,13 @@ pub fn menu_console_idle(e: &mut Engine, this: Ptr<MenuConsole>, message: u32) -
     if e.get(this, MenuConsole::cVisible) <= 0 {
         return 0;
     }
-    let interface = typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::platform_swap_word(e)).into_ret().u32();
+    let interface = typed_call!(
+        crate::game_update::FAMILY,
+        0x004b_7210,
+        crate::game_update::readers::platform_swap_word(e)
+    )
+    .into_ret()
+    .u32();
     if !e.call(0x0070_23a0, &args![interface]).bool() {
         return 0;
     }
@@ -336,9 +442,34 @@ pub fn menu_console_idle(e: &mut Engine, this: Ptr<MenuConsole>, message: u32) -
 fn idle_message(e: &mut Engine, this: Ptr<MenuConsole>, message: u32, ebp: u32) {
     // Reads the text typed so far and takes it as the command line.
     let (x, y) = console_position(e, this);
-    let instance = typed_call!(crate::dispatch::FAMILY, 0x00a0_d9e0, crate::dispatch::debug_text::instance(e, crate::word_as(1u32))).addr();
-    typed_call!(crate::dispatch::FAMILY, 0x00a1_03e0, crate::dispatch::debug_queue::copy_at(e, crate::word_as(instance), crate::word_as(at(ebp, frame::TYPED_TEXT)), crate::word_as(x), crate::word_as(y), crate::word_as(1u32)));
-    typed_call!(crate::scripts::FAMILY, 0x005c_bd90, crate::scripts::commands::c::fn_005cbd90(e, crate::word_as(at(ebp, frame::LINE)), crate::word_as(at(ebp, frame::TYPED_TEXT)), crate::word_as(0x7feu32)));
+    let instance = typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_d9e0,
+        crate::dispatch::debug_text::instance(e, crate::word_as(1u32))
+    )
+    .addr();
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_03e0,
+        crate::dispatch::debug_queue::copy_at(
+            e,
+            crate::word_as(instance),
+            crate::word_as(at(ebp, frame::TYPED_TEXT)),
+            crate::word_as(x),
+            crate::word_as(y),
+            crate::word_as(1u32)
+        )
+    );
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005c_bd90,
+        crate::scripts::commands::c::fn_005cbd90(
+            e,
+            crate::word_as(at(ebp, frame::LINE)),
+            crate::word_as(at(ebp, frame::TYPED_TEXT)),
+            crate::word_as(0x7feu32)
+        )
+    );
     let mut length = 0i32;
     while line_byte(e, ebp, length) as i8 != 0 {
         length += 1;
@@ -391,13 +522,37 @@ fn idle_message(e: &mut Engine, this: Ptr<MenuConsole>, message: u32, ebp: u32) 
         }
         MESSAGE_SCROLL_BACK => {
             let lines = setting_int(e, CONSOLE_VISIBLE_LINES);
-            typed_call!(crate::interface::FAMILY, 0x0071_d380, crate::interface::menu_console::fn_0071d380(e, crate::word_as(this), crate::word_as(-lines + 1)));
-            typed_call!(crate::interface::FAMILY, 0x0071_d410, crate::interface::menu_console::menu_console_refresh_lines(e, crate::word_as(this)));
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0071_d380,
+                crate::interface::menu_console::fn_0071d380(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(-lines + 1)
+                )
+            );
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0071_d410,
+                crate::interface::menu_console::menu_console_refresh_lines(e, crate::word_as(this))
+            );
         }
         MESSAGE_SCROLL_FORWARD => {
             let lines = setting_int(e, CONSOLE_VISIBLE_LINES);
-            typed_call!(crate::interface::FAMILY, 0x0071_d380, crate::interface::menu_console::fn_0071d380(e, crate::word_as(this), crate::word_as(lines - 1)));
-            typed_call!(crate::interface::FAMILY, 0x0071_d410, crate::interface::menu_console::menu_console_refresh_lines(e, crate::word_as(this)));
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0071_d380,
+                crate::interface::menu_console::fn_0071d380(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(lines - 1)
+                )
+            );
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0071_d410,
+                crate::interface::menu_console::menu_console_refresh_lines(e, crate::word_as(this))
+            );
         }
         MESSAGE_HISTORY_OLDER => {
             let inputs = this.addr() + INPUTS_LIST;
@@ -411,15 +566,45 @@ fn idle_message(e: &mut Engine, this: Ptr<MenuConsole>, message: u32, ebp: u32) 
                 let count = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, inputs))
                     .into_ret()
                     .i32();
-                let position = typed_call!(crate::forms::FAMILY, 0x004a_8f20, crate::forms::methods::object_get_2(e, crate::word_as(position), crate::word_as(count - 1))).into_ret().i32();
+                let position = typed_call!(
+                    crate::forms::FAMILY,
+                    0x004a_8f20,
+                    crate::forms::methods::object_get_2(
+                        e,
+                        crate::word_as(position),
+                        crate::word_as(count - 1)
+                    )
+                )
+                .into_ret()
+                .i32();
                 e.set(this, MenuConsole::iInputsPos, position);
                 let mut node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, inputs));
                 let mut k = 0;
                 while k < e.get(this, MenuConsole::iInputsPos) {
-                    node = typed_call!(crate::multibound::FAMILY, 0x007b_52d0, crate::multibound::getters::next_position(e, crate::word_as(inputs), crate::word_as(node))).into_ret().u32();
+                    node = typed_call!(
+                        crate::multibound::FAMILY,
+                        0x007b_52d0,
+                        crate::multibound::getters::next_position(
+                            e,
+                            crate::word_as(inputs),
+                            crate::word_as(node)
+                        )
+                    )
+                    .into_ret()
+                    .u32();
                     k += 1;
                 }
-                let data = typed_call!(crate::multibound::FAMILY, 0x0063_17a0, crate::multibound::getters::item_address(e, crate::word_as(inputs), crate::word_as(node))).into_ret().u32();
+                let data = typed_call!(
+                    crate::multibound::FAMILY,
+                    0x0063_17a0,
+                    crate::multibound::getters::item_address(
+                        e,
+                        crate::word_as(inputs),
+                        crate::word_as(node)
+                    )
+                )
+                .into_ret()
+                .u32();
                 let text = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, data));
                 e.call(SPRINTF, &args![at(ebp, frame::LINE), STRING_FORMAT_S, text]);
             }
@@ -433,32 +618,94 @@ fn idle_message(e: &mut Engine, this: Ptr<MenuConsole>, message: u32, ebp: u32) 
             {
                 let position = e.get(this, MenuConsole::iInputsPos) - 1;
                 e.set(this, MenuConsole::iInputsPos, position);
-                let position = typed_call!(crate::forms::FAMILY, 0x0064_7b70, crate::forms::methods::object_get_3(e, crate::word_as(position), crate::word_as(0u32))).into_ret().i32();
+                let position = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0064_7b70,
+                    crate::forms::methods::object_get_3(
+                        e,
+                        crate::word_as(position),
+                        crate::word_as(0u32)
+                    )
+                )
+                .into_ret()
+                .i32();
                 e.set(this, MenuConsole::iInputsPos, position);
                 let recalled = at(ebp, frame::RECALLED_TEXT);
-                typed_call!(crate::magic::FAMILY, 0x0040_37b0, crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(recalled)));
+                typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_37b0,
+                    crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(recalled))
+                );
                 let mut node = 0u32;
                 if e.get(this, MenuConsole::iInputsPos) != 0 {
                     node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, inputs));
                     let mut k = 0;
                     while k < e.get(this, MenuConsole::iInputsPos) {
-                        node = typed_call!(crate::multibound::FAMILY, 0x007b_52d0, crate::multibound::getters::next_position(e, crate::word_as(inputs), crate::word_as(node))).into_ret().u32();
+                        node = typed_call!(
+                            crate::multibound::FAMILY,
+                            0x007b_52d0,
+                            crate::multibound::getters::next_position(
+                                e,
+                                crate::word_as(inputs),
+                                crate::word_as(node)
+                            )
+                        )
+                        .into_ret()
+                        .u32();
                         k += 1;
                     }
                 }
                 if node != 0 {
-                    let data = typed_call!(crate::multibound::FAMILY, 0x0063_17a0, crate::multibound::getters::item_address(e, crate::word_as(inputs), crate::word_as(node))).into_ret().u32();
-                    typed_call!(crate::forms::FAMILY, 0x0050_1c10, crate::forms::lifecycle::query(e, crate::word_as(recalled), crate::word_as(data)));
+                    let data = typed_call!(
+                        crate::multibound::FAMILY,
+                        0x0063_17a0,
+                        crate::multibound::getters::item_address(
+                            e,
+                            crate::word_as(inputs),
+                            crate::word_as(node)
+                        )
+                    )
+                    .into_ret()
+                    .u32();
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0050_1c10,
+                        crate::forms::lifecycle::query(
+                            e,
+                            crate::word_as(recalled),
+                            crate::word_as(data)
+                        )
+                    );
                 } else {
-                    typed_call!(crate::extra_data::FAMILY, 0x0043_8390, crate::extra_data::object_templates::fn_00438390(e, crate::word_as(recalled), crate::word_as(EMPTY_STRING)));
+                    typed_call!(
+                        crate::extra_data::FAMILY,
+                        0x0043_8390,
+                        crate::extra_data::object_templates::fn_00438390(
+                            e,
+                            crate::word_as(recalled),
+                            crate::word_as(EMPTY_STRING)
+                        )
+                    );
                 }
-                let text = if typed_call!(crate::magic::FAMILY, 0x0040_48e0, crate::magic::methods::effectitem_query_offset(e, crate::word_as(recalled))).into_ret().u32() != 0 {
+                let text = if typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_48e0,
+                    crate::magic::methods::effectitem_query_offset(e, crate::word_as(recalled))
+                )
+                .into_ret()
+                .u32()
+                    != 0
+                {
                     typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, recalled))
                 } else {
                     EMPTY_STRING
                 };
                 e.call(SPRINTF, &args![at(ebp, frame::LINE), STRING_FORMAT_S, text]);
-                typed_call!(crate::magic::FAMILY, 0x0040_37d0, crate::magic::lifecycle::destruct(e, crate::word_as(recalled)));
+                typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_37d0,
+                    crate::magic::lifecycle::destruct(e, crate::word_as(recalled))
+                );
             }
         }
         MESSAGE_CURSOR_LEFT => {
@@ -527,24 +774,64 @@ fn idle_message(e: &mut Engine, this: Ptr<MenuConsole>, message: u32, ebp: u32) 
         set_line_byte(e, ebp, i + 1, 0);
     }
     let history = at(ebp, frame::HISTORY_TEXT);
-    typed_call!(crate::magic::FAMILY, 0x0040_c0e0, crate::magic::lifecycle::construct(e, crate::word_as(history), crate::word_as(at(ebp, frame::LINE))));
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_c0e0,
+        crate::magic::lifecycle::construct(
+            e,
+            crate::word_as(history),
+            crate::word_as(at(ebp, frame::LINE))
+        )
+    );
     let inputs = this.addr() + INPUTS_LIST;
     if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, inputs))
         .into_ret()
         .i32()
         == 0
     {
-        typed_call!(crate::interface::FAMILY, 0x0071_df20, crate::interface::unplaced_a_012::string_list_push_front(e, crate::word_as(inputs), crate::word_as(history)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0071_df20,
+            crate::interface::unplaced_a_012::string_list_push_front(
+                e,
+                crate::word_as(inputs),
+                crate::word_as(history)
+            )
+        );
     } else {
         let dropped = at(ebp, frame::DROPPED_TEXT);
-        typed_call!(crate::interface::FAMILY, 0x0071_dfa0, crate::interface::unplaced_a_012::string_list_pop_head(e, crate::word_as(inputs), crate::word_as(dropped)));
-        typed_call!(crate::magic::FAMILY, 0x0040_37d0, crate::magic::lifecycle::destruct(e, crate::word_as(dropped)));
-        typed_call!(crate::interface::FAMILY, 0x0071_df20, crate::interface::unplaced_a_012::string_list_push_front(e, crate::word_as(inputs), crate::word_as(history)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0071_dfa0,
+            crate::interface::unplaced_a_012::string_list_pop_head(
+                e,
+                crate::word_as(inputs),
+                crate::word_as(dropped)
+            )
+        );
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(dropped))
+        );
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0071_df20,
+            crate::interface::unplaced_a_012::string_list_push_front(
+                e,
+                crate::word_as(inputs),
+                crate::word_as(history)
+            )
+        );
     }
     let font = setting_int(e, CONSOLE_FONT);
     let (x, y) = console_position(e, this);
     debug_text_print(e, at(ebp, frame::LINE), x, y, font as u32);
-    typed_call!(crate::magic::FAMILY, 0x0040_37d0, crate::magic::lifecycle::destruct(e, crate::word_as(history)));
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(history))
+    );
 }
 
 /// Enter: moves the cursor to the end of the line, turns line feeds into
@@ -583,7 +870,13 @@ fn idle_enter_line(e: &mut Engine, this: Ptr<MenuConsole>, ebp: u32, length: i32
         return;
     }
     e.mem.set_u8(COMMAND_ENTERED, 1);
-    let interface = typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::platform_swap_word(e)).into_ret().u32();
+    let interface = typed_call!(
+        crate::game_update::FAMILY,
+        0x004b_7210,
+        crate::game_update::readers::platform_swap_word(e)
+    )
+    .into_ret()
+    .u32();
     let count = typed_call!(
         leaf::FAMILY,
         0x0044_ddc0,
@@ -591,17 +884,41 @@ fn idle_enter_line(e: &mut Engine, this: Ptr<MenuConsole>, ebp: u32, length: i32
     )
     .into_ret()
     .i32();
-    typed_call!(crate::interface::FAMILY, 0x0071_d380, crate::interface::menu_console::fn_0071d380(e, crate::word_as(this), crate::word_as(count)));
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0071_d380,
+        crate::interface::menu_console::fn_0071d380(e, crate::word_as(this), crate::word_as(count))
+    );
     e.call(0x0071_d030, &args![this, at(ebp, frame::LINE)]);
     let entered = at(ebp, frame::ENTERED_LINE);
-    typed_call!(crate::magic::FAMILY, 0x0040_c0e0, crate::magic::lifecycle::construct(e, crate::word_as(entered), crate::word_as(at(ebp, frame::LINE))));
-    typed_call!(crate::interface::FAMILY, 0x0071_df20, crate::interface::unplaced_a_012::string_list_push_front(e, crate::word_as(this.addr() + INPUTS_LIST), crate::word_as(entered)));
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_c0e0,
+        crate::magic::lifecycle::construct(
+            e,
+            crate::word_as(entered),
+            crate::word_as(at(ebp, frame::LINE))
+        )
+    );
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0071_df20,
+        crate::interface::unplaced_a_012::string_list_push_front(
+            e,
+            crate::word_as(this.addr() + INPUTS_LIST),
+            crate::word_as(entered)
+        )
+    );
     e.set(this, MenuConsole::iInputsPos, 0);
     let font = setting_int(e, CONSOLE_FONT);
     let (x, y) = console_position(e, this);
     debug_text_print(e, CURSOR_TEXT, x, y, font as u32);
     idle_run_command(e, this, ebp, interface);
-    typed_call!(crate::magic::FAMILY, 0x0040_37d0, crate::magic::lifecycle::destruct(e, crate::word_as(entered)));
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(entered))
+    );
 }
 
 /// The command dispatch of an entered line.
@@ -611,18 +928,56 @@ fn idle_run_command(e: &mut Engine, this: Ptr<MenuConsole>, ebp: u32, interface:
         // dof <float>: sets the depth-of-field parameter block's 6th float.
         e.mem.set_f32(at(ebp, frame::DOF_VALUE), 0.0);
         e.call(SSCANF, &args![line, DOF_FORMAT, at(ebp, frame::DOF_VALUE)]);
-        let a = typed_call!(crate::ai_queries::FAMILY, 0x007f_a950, crate::ai_queries::queries::held_package(e, crate::word_as(interface))).into_ret().u32();
-        let b = typed_call!(crate::multibound::FAMILY, 0x0066_29f0, crate::multibound::getters::multibound_of(e, crate::word_as(a))).into_ret().u32();
-        let source = typed_call!(crate::draw::FAMILY, 0x0045_bbe0, crate::draw::packet::camera_port(e, crate::word_as(b))).into_ret().u32();
+        let a = typed_call!(
+            crate::ai_queries::FAMILY,
+            0x007f_a950,
+            crate::ai_queries::queries::held_package(e, crate::word_as(interface))
+        )
+        .into_ret()
+        .u32();
+        let b = typed_call!(
+            crate::multibound::FAMILY,
+            0x0066_29f0,
+            crate::multibound::getters::multibound_of(e, crate::word_as(a))
+        )
+        .into_ret()
+        .u32();
+        let source = typed_call!(
+            crate::draw::FAMILY,
+            0x0045_bbe0,
+            crate::draw::packet::camera_port(e, crate::word_as(b))
+        )
+        .into_ret()
+        .u32();
         for word in 0..7 {
             let value = e.mem.u32(source + 4 * word);
             e.mem.set_u32(at(ebp, frame::DOF_BLOCK) + 4 * word, value);
         }
         let value = e.mem.f32(at(ebp, frame::DOF_VALUE));
         e.mem.set_f32(at(ebp, frame::DOF_BLOCK) + 0x14, value);
-        let a = typed_call!(crate::ai_queries::FAMILY, 0x007f_a950, crate::ai_queries::queries::held_package(e, crate::word_as(interface))).into_ret().u32();
-        let b = typed_call!(crate::multibound::FAMILY, 0x0066_29f0, crate::multibound::getters::multibound_of(e, crate::word_as(a))).into_ret().u32();
-        typed_call!(crate::culling::FAMILY, 0x00a6_faf0, crate::culling::camera::set_view_frustum(e, crate::word_as(b), crate::word_as(at(ebp, frame::DOF_BLOCK))));
+        let a = typed_call!(
+            crate::ai_queries::FAMILY,
+            0x007f_a950,
+            crate::ai_queries::queries::held_package(e, crate::word_as(interface))
+        )
+        .into_ret()
+        .u32();
+        let b = typed_call!(
+            crate::multibound::FAMILY,
+            0x0066_29f0,
+            crate::multibound::getters::multibound_of(e, crate::word_as(a))
+        )
+        .into_ret()
+        .u32();
+        typed_call!(
+            crate::culling::FAMILY,
+            0x00a6_faf0,
+            crate::culling::camera::set_view_frustum(
+                e,
+                crate::word_as(b),
+                crate::word_as(at(ebp, frame::DOF_BLOCK))
+            )
+        );
         return;
     }
     if starts_with_a(e, ebp, USZ_COMMAND, 3) {
@@ -642,49 +997,180 @@ fn idle_run_command(e: &mut Engine, this: Ptr<MenuConsole>, ebp: u32, interface:
         e.call(0x0070_30c0, &args![width, height]);
         return;
     }
-    if typed_call!(crate::dispatch::FAMILY, 0x0046_fd30, crate::dispatch::forward::tesdatahandler_forward_mbsicmp(e, crate::word_as(line), crate::word_as(CLR_COMMAND))).into_ret().i32() == 0
-        || typed_call!(crate::dispatch::FAMILY, 0x0046_9880, crate::dispatch::forward::tesdatahandler_forward_mbscmp(e, crate::word_as(line), crate::word_as(CLS_COMMAND))).into_ret().i32() == 0
+    if typed_call!(
+        crate::dispatch::FAMILY,
+        0x0046_fd30,
+        crate::dispatch::forward::tesdatahandler_forward_mbsicmp(
+            e,
+            crate::word_as(line),
+            crate::word_as(CLR_COMMAND)
+        )
+    )
+    .into_ret()
+    .i32()
+        == 0
+        || typed_call!(
+            crate::dispatch::FAMILY,
+            0x0046_9880,
+            crate::dispatch::forward::tesdatahandler_forward_mbscmp(
+                e,
+                crate::word_as(line),
+                crate::word_as(CLS_COMMAND)
+            )
+        )
+        .into_ret()
+        .i32()
+            == 0
     {
-        typed_call!(crate::interface::FAMILY, 0x0071_e070, crate::interface::unplaced_a_012::string_list_clear(e, crate::word_as(this.addr() + STRINGS_LIST)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0071_e070,
+            crate::interface::unplaced_a_012::string_list_clear(
+                e,
+                crate::word_as(this.addr() + STRINGS_LIST)
+            )
+        );
         e.set(this, MenuConsole::iLastString, 0);
-        typed_call!(crate::interface::FAMILY, 0x0071_d410, crate::interface::menu_console::menu_console_refresh_lines(e, crate::word_as(this)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0071_d410,
+            crate::interface::menu_console::menu_console_refresh_lines(e, crate::word_as(this))
+        );
         return;
     }
-    if typed_call!(crate::dispatch::FAMILY, 0x0046_fd30, crate::dispatch::forward::tesdatahandler_forward_mbsicmp(e, crate::word_as(line), crate::word_as(TAG_COMMAND))).into_ret().i32() == 0 {
+    if typed_call!(
+        crate::dispatch::FAMILY,
+        0x0046_fd30,
+        crate::dispatch::forward::tesdatahandler_forward_mbsicmp(
+            e,
+            crate::word_as(line),
+            crate::word_as(TAG_COMMAND)
+        )
+    )
+    .into_ret()
+    .i32()
+        == 0
+    {
         idle_tag(e, ebp, interface);
         return;
     }
     if starts_with_a(e, ebp, RELOAD_STRINGS_COMMAND, 0xe) {
-        let object = typed_call!(crate::forms::FAMILY, 0x004f_d400, crate::forms::fields::read_u32_at_a0(e, crate::word_as(interface))).into_ret().u32();
+        let object = typed_call!(
+            crate::forms::FAMILY,
+            0x004f_d400,
+            crate::forms::fields::read_u32_at_a0(e, crate::word_as(interface))
+        )
+        .into_ret()
+        .u32();
         delete_object(e, object);
-        typed_call!(crate::dispatch::FAMILY, 0x00a1_ca20, crate::dispatch::menu_archive::remove_xml(e, crate::word_as(GLOBALS_XML), crate::word_as(0u32)));
-        let tile = typed_call!(crate::cell_refs::FAMILY, 0x0058_6150, crate::cell_refs::records::get_tes_world_space_p_music_type(e, crate::word_as(interface))).addr();
-        let font = typed_call!(crate::dispatch::FAMILY, 0x00a0_1b00, crate::dispatch::tile_graph::read_file(e, crate::word_as(tile), crate::word_as(GLOBALS_XML))).addr();
-        typed_call!(crate::dispatch::FAMILY, 0x00a0_87d0, crate::dispatch::tile_graph::set_parent(e, crate::word_as(font), crate::word_as(0u32), crate::word_as(0u32)));
-        typed_call!(crate::forms::FAMILY, 0x0050_0a20, crate::forms::records::set_bgs_terminal_p_password(e, crate::word_as(interface), crate::word_as(font)));
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_ca20,
+            crate::dispatch::menu_archive::remove_xml(
+                e,
+                crate::word_as(GLOBALS_XML),
+                crate::word_as(0u32)
+            )
+        );
+        let tile = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0058_6150,
+            crate::cell_refs::records::get_tes_world_space_p_music_type(
+                e,
+                crate::word_as(interface)
+            )
+        )
+        .addr();
+        let font = typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1b00,
+            crate::dispatch::tile_graph::read_file(
+                e,
+                crate::word_as(tile),
+                crate::word_as(GLOBALS_XML)
+            )
+        )
+        .addr();
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_87d0,
+            crate::dispatch::tile_graph::set_parent(
+                e,
+                crate::word_as(font),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
+        );
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0050_0a20,
+            crate::forms::records::set_bgs_terminal_p_password(
+                e,
+                crate::word_as(interface),
+                crate::word_as(font)
+            )
+        );
         return;
     }
     if starts_with_a(e, ebp, RELOAD_HUD_RETICLE_COMMAND, 0x11) {
-        typed_call!(crate::dispatch::FAMILY, 0x00a1_c800, crate::dispatch::menu_archive::clear(e));
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_c800,
+            crate::dispatch::menu_archive::clear(e)
+        );
         return;
     }
     if starts_with_a(e, ebp, RELOAD_HUD_SAFE_ZONE_COMMAND, 0x12) {
-        typed_call!(crate::dispatch::FAMILY, 0x00a1_c800, crate::dispatch::menu_archive::clear(e));
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_c800,
+            crate::dispatch::menu_archive::clear(e)
+        );
         e.call(0x0070_38e0, &args![3u32]);
         return;
     }
-    if typed_call!(crate::dispatch::FAMILY, 0x0046_fd30, crate::dispatch::forward::tesdatahandler_forward_mbsicmp(e, crate::word_as(line), crate::word_as(RELOAD_MAIN_MENU_COMMAND))).into_ret().i32()
+    if typed_call!(
+        crate::dispatch::FAMILY,
+        0x0046_fd30,
+        crate::dispatch::forward::tesdatahandler_forward_mbsicmp(
+            e,
+            crate::word_as(line),
+            crate::word_as(RELOAD_MAIN_MENU_COMMAND)
+        )
+    )
+    .into_ret()
+    .i32()
         == 0
     {
-        typed_call!(crate::dispatch::FAMILY, 0x00a1_c800, crate::dispatch::menu_archive::clear(e));
-        let menu_id = typed_call!(crate::interface::FAMILY, 0x0070_ede0, crate::interface::unplaced_a_012::constant_menu_id_3f5(e)).into_ret().u32();
-        let menu = typed_call!(crate::dispatch::FAMILY, 0x00a0_9030, crate::dispatch::tile_graph::get_menu_by_class(e, crate::word_as(menu_id))).into_ret().u32();
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_c800,
+            crate::dispatch::menu_archive::clear(e)
+        );
+        let menu_id = typed_call!(
+            crate::interface::FAMILY,
+            0x0070_ede0,
+            crate::interface::unplaced_a_012::constant_menu_id_3f5(e)
+        )
+        .into_ret()
+        .u32();
+        let menu = typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_9030,
+            crate::dispatch::tile_graph::get_menu_by_class(e, crate::word_as(menu_id))
+        )
+        .into_ret()
+        .u32();
         delete_object(e, menu);
         e.call(0x007c_b7d0, &args![0u32, 0u32]);
         return;
     }
     if starts_with_a(e, ebp, RELOAD_COMMAND, 7) {
-        typed_call!(crate::dispatch::FAMILY, 0x00a1_c800, crate::dispatch::menu_archive::clear(e));
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_c800,
+            crate::dispatch::menu_archive::clear(e)
+        );
         let name = at(ebp, frame::RELOAD_NAME);
         e.call(SSCANF, &args![line, RELOAD_FORMAT, name]);
         // The name gets "&" in front and ";" behind unless it starts with "&".
@@ -702,36 +1188,117 @@ fn idle_run_command(e: &mut Engine, this: Ptr<MenuConsole>, ebp: u32, interface:
             }
             e.mem.set_u8(name, b'&');
         }
-        let key = typed_call!(crate::dispatch::FAMILY, 0x00a0_1860, crate::dispatch::text_traits::lookup(e, crate::word_as(name))).into_ret().u32();
-        let manager = typed_call!(crate::interface::FAMILY, 0x0071_e290, crate::interface::menu_manager::menu_manager_instance(e, crate::word_as(1u32))).into_ret().u32();
-        typed_call!(crate::interface::FAMILY, 0x0072_0aa0, crate::interface::menu_manager::menu_manager_reload_menu(e, crate::word_as(manager), crate::word_as(key)));
+        let key = typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(name))
+        )
+        .into_ret()
+        .u32();
+        let manager = typed_call!(
+            crate::interface::FAMILY,
+            0x0071_e290,
+            crate::interface::menu_manager::menu_manager_instance(e, crate::word_as(1u32))
+        )
+        .into_ret()
+        .u32();
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0072_0aa0,
+            crate::interface::menu_manager::menu_manager_reload_menu(
+                e,
+                crate::word_as(manager),
+                crate::word_as(key)
+            )
+        );
         return;
     }
     if starts_with_a(e, ebp, DELETE_COMMAND, 7) {
         let name = at(ebp, frame::DELETE_NAME);
         e.call(SSCANF, &args![line, DELETE_FORMAT, name]);
-        let key = typed_call!(crate::dispatch::FAMILY, 0x00a0_1860, crate::dispatch::text_traits::lookup(e, crate::word_as(name))).into_ret().u32();
-        let manager = typed_call!(crate::interface::FAMILY, 0x0071_e290, crate::interface::menu_manager::menu_manager_instance(e, crate::word_as(1u32))).into_ret().u32();
-        typed_call!(crate::interface::FAMILY, 0x0072_0e00, crate::interface::menu_manager::menu_manager_delete_menu(e, crate::word_as(manager), crate::word_as(key)));
+        let key = typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(name))
+        )
+        .into_ret()
+        .u32();
+        let manager = typed_call!(
+            crate::interface::FAMILY,
+            0x0071_e290,
+            crate::interface::menu_manager::menu_manager_instance(e, crate::word_as(1u32))
+        )
+        .into_ret()
+        .u32();
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0072_0e00,
+            crate::interface::menu_manager::menu_manager_delete_menu(
+                e,
+                crate::word_as(manager),
+                crate::word_as(key)
+            )
+        );
         return;
     }
     if starts_with_b(e, ebp, FRONT_COMMAND, 5) {
-        let manager = typed_call!(crate::interface::FAMILY, 0x0071_e290, crate::interface::menu_manager::menu_manager_instance(e, crate::word_as(1u32))).into_ret().u32();
-        let a = typed_call!(crate::interface::FAMILY, 0x0072_0e60, crate::interface::menu_manager::menu_manager_get_frontmost_menu(e, crate::word_as(manager))).into_ret().u32();
+        let manager = typed_call!(
+            crate::interface::FAMILY,
+            0x0071_e290,
+            crate::interface::menu_manager::menu_manager_instance(e, crate::word_as(1u32))
+        )
+        .into_ret()
+        .u32();
+        let a = typed_call!(
+            crate::interface::FAMILY,
+            0x0072_0e60,
+            crate::interface::menu_manager::menu_manager_get_frontmost_menu(
+                e,
+                crate::word_as(manager)
+            )
+        )
+        .into_ret()
+        .u32();
         let b = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, a));
-        let name = typed_call!(crate::interface::FAMILY, 0x0070_0300, crate::interface::interface_ranges::fn_00700300(e, crate::word_as(b))).into_ret().u32();
+        let name = typed_call!(
+            crate::interface::FAMILY,
+            0x0070_0300,
+            crate::interface::interface_ranges::fn_00700300(e, crate::word_as(b))
+        )
+        .into_ret()
+        .u32();
         e.call(0x0071_d030, &args![this, FRONTMOST_FORMAT, name]);
         return;
     }
     if starts_with_b(e, ebp, STACK_COMMAND, 5) {
         let mut index = 0u32;
         loop {
-            let entry = typed_call!(crate::interface::FAMILY, 0x0071_4f70, crate::interface::framed::interface_manager_get_enter_stack(e, crate::word_as(interface), crate::word_as(index))).into_ret().u32();
+            let entry = typed_call!(
+                crate::interface::FAMILY,
+                0x0071_4f70,
+                crate::interface::framed::interface_manager_get_enter_stack(
+                    e,
+                    crate::word_as(interface),
+                    crate::word_as(index)
+                )
+            )
+            .into_ret()
+            .u32();
             index += 1;
             if entry == 0 {
                 break;
             }
-            let next = typed_call!(crate::interface::FAMILY, 0x0071_4f70, crate::interface::framed::interface_manager_get_enter_stack(e, crate::word_as(interface), crate::word_as(index))).into_ret().u32();
+            let next = typed_call!(
+                crate::interface::FAMILY,
+                0x0071_4f70,
+                crate::interface::framed::interface_manager_get_enter_stack(
+                    e,
+                    crate::word_as(interface),
+                    crate::word_as(index)
+                )
+            )
+            .into_ret()
+            .u32();
             e.call(0x0071_d030, &args![this, STACK_ENTRY_FORMAT, index, next]);
         }
         return;
@@ -743,9 +1310,28 @@ fn idle_run_command(e: &mut Engine, this: Ptr<MenuConsole>, ebp: u32, interface:
             &args![line, VISIBLE_SCAN_FORMAT, at(ebp, frame::VISIBLE_VALUE)],
         );
         let menu_id = e.mem.u32(at(ebp, frame::VISIBLE_VALUE));
-        let manager = typed_call!(crate::interface::FAMILY, 0x0071_e290, crate::interface::menu_manager::menu_manager_instance(e, crate::word_as(1u32))).into_ret().u32();
-        let visible = typed_call!(crate::interface::FAMILY, 0x0072_0f90, crate::interface::menu_manager::menu_manager_is_menu_open(e, crate::word_as(manager), crate::word_as(menu_id))).into_ret().u8();
-        e.call(0x0071_d030, &args![this, VISIBLE_REPORT_FORMAT, visible as u32]);
+        let manager = typed_call!(
+            crate::interface::FAMILY,
+            0x0071_e290,
+            crate::interface::menu_manager::menu_manager_instance(e, crate::word_as(1u32))
+        )
+        .into_ret()
+        .u32();
+        let visible = typed_call!(
+            crate::interface::FAMILY,
+            0x0072_0f90,
+            crate::interface::menu_manager::menu_manager_is_menu_open(
+                e,
+                crate::word_as(manager),
+                crate::word_as(menu_id)
+            )
+        )
+        .into_ret()
+        .u8();
+        e.call(
+            0x0071_d030,
+            &args![this, VISIBLE_REPORT_FORMAT, visible as u32],
+        );
         return;
     }
     if starts_with_b(e, ebp, EXIT_MENUS_COMMAND, 0xa) {
@@ -766,24 +1352,82 @@ fn idle_run_command(e: &mut Engine, this: Ptr<MenuConsole>, ebp: u32, interface:
         return;
     }
     if starts_with_b(e, ebp, DEPTH_COMMAND, 5) {
-        let depth = typed_call!(crate::dispatch::FAMILY, 0x00a0_1530, crate::dispatch::tile_graph::get_maximum_depth(e)).into_ret().f32();
-        let depth = typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, depth as f64)).into_ret().u32();
+        let depth = typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1530,
+            crate::dispatch::tile_graph::get_maximum_depth(e)
+        )
+        .into_ret()
+        .f32();
+        let depth = typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_62c0,
+            crate::crt::math::ftol2_sse(e, depth as f64)
+        )
+        .into_ret()
+        .u32();
         e.call(0x0071_d030, &args![this, MAX_DEPTH_FORMAT, depth]);
-        let interface = typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::platform_swap_word(e)).into_ret().u32();
+        let interface = typed_call!(
+            crate::game_update::FAMILY,
+            0x004b_7210,
+            crate::game_update::readers::platform_swap_word(e)
+        )
+        .into_ret()
+        .u32();
         let tile = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, interface));
-        let depth = typed_call!(crate::dispatch::FAMILY, 0x00a0_11b0, crate::dispatch::tile::get_float(e, crate::word_as(tile), crate::word_as(0xfadu32))).into_ret().f32();
-        let depth = typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, depth as f64)).into_ret().u32();
+        let depth = typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_11b0,
+            crate::dispatch::tile::get_float(e, crate::word_as(tile), crate::word_as(0xfadu32))
+        )
+        .into_ret()
+        .f32();
+        let depth = typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_62c0,
+            crate::crt::math::ftol2_sse(e, depth as f64)
+        )
+        .into_ret()
+        .u32();
         e.call(0x0071_d030, &args![this, CURSOR_DEPTH_FORMAT, depth]);
         return;
     }
     if starts_with_b(e, ebp, NEW_FONTS_COMMAND, 9) {
-        let fonts = typed_call!(crate::scripts::FAMILY, 0x005b_d5b0, crate::scripts::fields::tesscriptfunctions_read_debug_line_array(e)).into_ret().u32();
-        typed_call!(crate::interface::FAMILY, 0x0071_d010, crate::interface::menu_console::fn_0071d010(e, crate::word_as(fonts), crate::word_as(1u32)));
+        let fonts = typed_call!(
+            crate::scripts::FAMILY,
+            0x005b_d5b0,
+            crate::scripts::fields::tesscriptfunctions_read_debug_line_array(e)
+        )
+        .into_ret()
+        .u32();
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0071_d010,
+            crate::interface::menu_console::fn_0071d010(
+                e,
+                crate::word_as(fonts),
+                crate::word_as(1u32)
+            )
+        );
         return;
     }
     if starts_with_b(e, ebp, OLD_FONTS_COMMAND, 9) {
-        let fonts = typed_call!(crate::scripts::FAMILY, 0x005b_d5b0, crate::scripts::fields::tesscriptfunctions_read_debug_line_array(e)).into_ret().u32();
-        typed_call!(crate::interface::FAMILY, 0x0071_d010, crate::interface::menu_console::fn_0071d010(e, crate::word_as(fonts), crate::word_as(0u32)));
+        let fonts = typed_call!(
+            crate::scripts::FAMILY,
+            0x005b_d5b0,
+            crate::scripts::fields::tesscriptfunctions_read_debug_line_array(e)
+        )
+        .into_ret()
+        .u32();
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0071_d010,
+            crate::interface::menu_console::fn_0071d010(
+                e,
+                crate::word_as(fonts),
+                crate::word_as(0u32)
+            )
+        );
         return;
     }
     if starts_with_b(e, ebp, ISO_COMMAND, 3) {
@@ -807,7 +1451,11 @@ fn idle_run_command(e: &mut Engine, this: Ptr<MenuConsole>, ebp: u32, interface:
         return;
     }
     if starts_with_b(e, ebp, DUMP_TEXTURES_COMMAND, 0xd) {
-        typed_call!(crate::interface::FAMILY, 0x0071_d800, crate::interface::menu_console::menu_console_dump_textures(e, crate::word_as(this)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0071_d800,
+            crate::interface::menu_console::menu_console_dump_textures(e, crate::word_as(this))
+        );
         return;
     }
     if starts_with_b(e, ebp, BAT_COMMAND, 3) {
@@ -824,7 +1472,15 @@ fn idle_run_command(e: &mut Engine, this: Ptr<MenuConsole>, ebp: u32, interface:
         if recorded < RECORDING_LINES {
             let slot = this.addr() + 0x40 + recorded as u32 * RECORDING_LINE_SIZE;
             e.set(this, MenuConsole::iRecordingLineCount, recorded + 1);
-            typed_call!(crate::dispatch::FAMILY, 0x0040_46f0, crate::dispatch::forward::effectitem_forward_2(e, crate::word_as(slot), crate::word_as(line)));
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_46f0,
+                crate::dispatch::forward::effectitem_forward_2(
+                    e,
+                    crate::word_as(slot),
+                    crate::word_as(line)
+                )
+            );
             e.call(PRINT_TO_CONSOLE, &args![RECORDED_MESSAGE]);
         } else {
             e.call(PRINT_TO_CONSOLE, &args![RECORDING_FULL_MESSAGE]);
@@ -842,7 +1498,11 @@ fn idle_tag(e: &mut Engine, ebp: u32, interface: u32) {
         return;
     }
     let text = at(ebp, frame::TAG_TEXT);
-    typed_call!(crate::magic::FAMILY, 0x0040_37b0, crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(text)));
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37b0,
+        crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(text))
+    );
     let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, object));
     // JohnnyGuitar NVSE's seam at the call `0x71B748` (the editor id for a reference with no
     // name, while its row is on).
@@ -852,16 +1512,52 @@ fn idle_tag(e: &mut Engine, ebp: u32, interface: u32) {
     };
     e.call(STRING_FORMAT, &args![text, TAG_FORMAT, name, form_id]);
     let key = e.vcall(object, 0x1d0, &args![]).u32();
-    let mut found = typed_call!(crate::dispatch::FAMILY, 0x0065_3270, crate::dispatch::scene::cast_if(e, crate::word_as(TAG_LOOKUP_TABLE), crate::word_as(key))).into_ret().u32();
+    let mut found = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0065_3270,
+        crate::dispatch::scene::cast_if(e, crate::word_as(TAG_LOOKUP_TABLE), crate::word_as(key))
+    )
+    .into_ret()
+    .u32();
     if found == 0 {
         let key = e.vcall(object, 0x1d0, &args![]).u32();
-        let fallback = typed_call!(crate::ai::FAMILY, 0x0096_11e0, crate::ai::actor_frame::word_at_18(e, crate::word_as(key))).into_ret().u32();
-        found = typed_call!(crate::dispatch::FAMILY, 0x0065_3270, crate::dispatch::scene::cast_if(e, crate::word_as(TAG_LOOKUP_TABLE), crate::word_as(fallback))).into_ret().u32();
+        let fallback = typed_call!(
+            crate::ai::FAMILY,
+            0x0096_11e0,
+            crate::ai::actor_frame::word_at_18(e, crate::word_as(key))
+        )
+        .into_ret()
+        .u32();
+        found = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0065_3270,
+            crate::dispatch::scene::cast_if(
+                e,
+                crate::word_as(TAG_LOOKUP_TABLE),
+                crate::word_as(fallback)
+            )
+        )
+        .into_ret()
+        .u32();
     }
     let argument: f32 = e.global(PRINT_FLOAT_ARGUMENT);
     let c_text = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, text));
-    typed_call!(crate::dispatch::FAMILY, 0x00a1_0c00, crate::dispatch::debug_queue::update_floating(e, crate::word_as(found), crate::word_as(c_text), crate::word_as(0u32), crate::word_as(argument)));
-    typed_call!(crate::magic::FAMILY, 0x0040_37d0, crate::magic::lifecycle::destruct(e, crate::word_as(text)));
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_0c00,
+        crate::dispatch::debug_queue::update_floating(
+            e,
+            crate::word_as(found),
+            crate::word_as(c_text),
+            crate::word_as(0u32),
+            crate::word_as(argument)
+        )
+    );
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(text))
+    );
 }
 
 /// `set trait <tile> <trait> <value>`.
@@ -875,32 +1571,113 @@ fn idle_set_trait(e: &mut Engine, this: Ptr<MenuConsole>, ebp: u32) {
         SSCANF,
         &args![line, SET_TRAIT_FORMAT, tile_name, trait_name, value],
     );
-    let tile = typed_call!(crate::dispatch::FAMILY, 0x00a0_8b20, crate::dispatch::tile::find_by_path(e, crate::word_as(0u32), crate::word_as(tile_name))).addr();
-    let trait_id = typed_call!(crate::dispatch::FAMILY, 0x00a0_1860, crate::dispatch::text_traits::lookup(e, crate::word_as(trait_name))).into_ret().i32();
+    let tile = typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_8b20,
+        crate::dispatch::tile::find_by_path(e, crate::word_as(0u32), crate::word_as(tile_name))
+    )
+    .addr();
+    let trait_id = typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1860,
+        crate::dispatch::text_traits::lookup(e, crate::word_as(trait_name))
+    )
+    .into_ret()
+    .i32();
     if tile != 0 && trait_id > 0 {
         e.call(0x0071_d030, &args![this, TRAIT_SET_MESSAGE]);
         let number = e.mem.f32(value);
-        typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(tile), crate::word_as(trait_id), crate::word_as(number), crate::word_as(1u32)));
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_12d0,
+            crate::dispatch::tile::set_float(
+                e,
+                crate::word_as(tile),
+                crate::word_as(trait_id),
+                crate::word_as(number),
+                crate::word_as(1u32)
+            )
+        );
     } else if tile != 0 {
         // The original passes the address of the name as the `va_list`.
-        typed_call!(crate::interface::FAMILY, 0x0071_d0a0, crate::interface::menu_console::fn_0071d0a0(e, crate::word_as(this), crate::word_as(UNKNOWN_TRAIT_FORMAT), crate::word_as(trait_name)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0071_d0a0,
+            crate::interface::menu_console::fn_0071d0a0(
+                e,
+                crate::word_as(this),
+                crate::word_as(UNKNOWN_TRAIT_FORMAT),
+                crate::word_as(trait_name)
+            )
+        );
     } else {
-        typed_call!(crate::interface::FAMILY, 0x0071_d0a0, crate::interface::menu_console::fn_0071d0a0(e, crate::word_as(this), crate::word_as(TILE_NOT_FOUND_FORMAT), crate::word_as(tile_name)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0071_d0a0,
+            crate::interface::menu_console::fn_0071d0a0(
+                e,
+                crate::word_as(this),
+                crate::word_as(TILE_NOT_FOUND_FORMAT),
+                crate::word_as(tile_name)
+            )
+        );
     }
 }
 
 /// `use workbook`: with a book (or scroll) menu open, calls `0073b500` on it.
 fn idle_use_workbook(e: &mut Engine, this: Ptr<MenuConsole>) {
-    let menu = typed_call!(crate::dispatch::FAMILY, 0x00a0_9030, crate::dispatch::tile_graph::get_menu_by_class(e, crate::word_as(0x402u32))).into_ret().u32();
-    let menu = typed_call!(crate::crt::FAMILY, 0x00ec_43fb, crate::crt::rtti::rt_dyn_cast(e, crate::word_as(menu), crate::word_as(0u32), crate::word_as(TYPE_TILE_MENU_BASE), crate::word_as(TYPE_TILE_MENU), crate::word_as(0u32))).into_ret().u32();
+    let menu = typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_9030,
+        crate::dispatch::tile_graph::get_menu_by_class(e, crate::word_as(0x402u32))
+    )
+    .into_ret()
+    .u32();
+    let menu = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(menu),
+            crate::word_as(0u32),
+            crate::word_as(TYPE_TILE_MENU_BASE),
+            crate::word_as(TYPE_TILE_MENU),
+            crate::word_as(0u32)
+        )
+    )
+    .into_ret()
+    .u32();
     if menu == 0 {
         e.call(0x0071_d030, &args![this, WORKBOOK_NEEDS_BOOK_MESSAGE]);
         return;
     }
-    let parent = typed_call!(crate::sky::FAMILY, 0x0063_9b40, crate::sky::precipitation::word_at_3c(e, crate::word_as(menu))).into_ret().u32();
-    let book = typed_call!(crate::crt::FAMILY, 0x00ec_43fb, crate::crt::rtti::rt_dyn_cast(e, crate::word_as(parent), crate::word_as(0u32), crate::word_as(TYPE_MENU), crate::word_as(TYPE_BOOK_MENU), crate::word_as(0u32))).into_ret().u32();
+    let parent = typed_call!(
+        crate::sky::FAMILY,
+        0x0063_9b40,
+        crate::sky::precipitation::word_at_3c(e, crate::word_as(menu))
+    )
+    .into_ret()
+    .u32();
+    let book = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(parent),
+            crate::word_as(0u32),
+            crate::word_as(TYPE_MENU),
+            crate::word_as(TYPE_BOOK_MENU),
+            crate::word_as(0u32)
+        )
+    )
+    .into_ret()
+    .u32();
     if book != 0 {
-        typed_call!(crate::interface::FAMILY, 0x0073_b500, crate::interface::framed::book_menu_use_workbook(e, crate::word_as(book)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0073_b500,
+            crate::interface::framed::book_menu_use_workbook(e, crate::word_as(book))
+        );
     }
 }
 
@@ -910,9 +1687,26 @@ fn idle_play_batch(e: &mut Engine, this: Ptr<MenuConsole>, ebp: u32) {
     let name = at(ebp, frame::BAT_NAME);
     let first = e.mem.u8(EMPTY_STRING);
     e.mem.set_u8(name, first);
-    typed_call!(crate::crt::FAMILY, 0x00ec_61c0, crate::crt::mem::memset(e, crate::word_as(name + 1), crate::word_as(0u32), crate::word_as(0x7fu32)));
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_61c0,
+        crate::crt::mem::memset(
+            e,
+            crate::word_as(name + 1),
+            crate::word_as(0u32),
+            crate::word_as(0x7fu32)
+        )
+    );
     e.call(SSCANF, &args![line, BAT_FORMAT, name]);
-    if typed_call!(crate::crt::FAMILY, 0x00ec_6130, crate::crt::string::strlen(e, crate::word_as(name))).into_ret().u32() == 0 {
+    if typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_6130,
+        crate::crt::string::strlen(e, crate::word_as(name))
+    )
+    .into_ret()
+    .u32()
+        == 0
+    {
         e.call(PRINT_TO_CONSOLE, &args![FILENAME_REQUIRED_MESSAGE]);
         return;
     }
@@ -920,25 +1714,95 @@ fn idle_play_batch(e: &mut Engine, this: Ptr<MenuConsole>, ebp: u32) {
     let path_text = at(ebp, frame::BAT_PATH_WITH_EXTENSION);
     let first = e.mem.u8(EMPTY_STRING);
     e.mem.set_u8(path, first);
-    typed_call!(crate::crt::FAMILY, 0x00ec_61c0, crate::crt::mem::memset(e, crate::word_as(path + 1), crate::word_as(0u32), crate::word_as(0x103u32)));
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_61c0,
+        crate::crt::mem::memset(
+            e,
+            crate::word_as(path + 1),
+            crate::word_as(0u32),
+            crate::word_as(0x103u32)
+        )
+    );
     e.mem.set_u8(path_text, first);
-    typed_call!(crate::crt::FAMILY, 0x00ec_61c0, crate::crt::mem::memset(e, crate::word_as(path_text + 1), crate::word_as(0u32), crate::word_as(0x103u32)));
-    typed_call!(crate::crt::FAMILY, 0x0040_6d50, crate::crt::game_wrappers::strcat_s(e, crate::word_as(path), crate::word_as(0x104u32), crate::word_as(name)));
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_61c0,
+        crate::crt::mem::memset(
+            e,
+            crate::word_as(path_text + 1),
+            crate::word_as(0u32),
+            crate::word_as(0x103u32)
+        )
+    );
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6d50,
+        crate::crt::game_wrappers::strcat_s(
+            e,
+            crate::word_as(path),
+            crate::word_as(0x104u32),
+            crate::word_as(name)
+        )
+    );
     let mut file = open_file(e, path, 0, 0x4000, 0);
-    let name_length = typed_call!(crate::forms::FAMILY, 0x0044_a670, crate::forms::debug_string::text_length(e, crate::word_as(name))).into_ret().u32();
+    let name_length = typed_call!(
+        crate::forms::FAMILY,
+        0x0044_a670,
+        crate::forms::debug_string::text_length(e, crate::word_as(name))
+    )
+    .into_ret()
+    .u32();
     let opened = file_is_open(e, file);
     let try_with_extension = !opened
         && !(name_length > 4
-            && typed_call!(crate::game_update::FAMILY, 0x0045_64f0, crate::game_update::tes_helpers::strnicmp(e, crate::word_as(name + name_length - 4), crate::word_as(TXT_EXTENSION), crate::word_as(4u32))).into_ret().i32()
+            && typed_call!(
+                crate::game_update::FAMILY,
+                0x0045_64f0,
+                crate::game_update::tes_helpers::strnicmp(
+                    e,
+                    crate::word_as(name + name_length - 4),
+                    crate::word_as(TXT_EXTENSION),
+                    crate::word_as(4u32)
+                )
+            )
+            .into_ret()
+            .i32()
                 == 0);
     if try_with_extension {
         delete_object(e, file);
-        typed_call!(crate::crt::FAMILY, 0x0040_6d30, crate::crt::game_wrappers::strcpy_s(e, crate::word_as(path_text), crate::word_as(0x104u32), crate::word_as(path)));
-        typed_call!(crate::crt::FAMILY, 0x0040_6d50, crate::crt::game_wrappers::strcat_s(e, crate::word_as(path_text), crate::word_as(0x104u32), crate::word_as(TXT_EXTENSION)));
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_6d30,
+            crate::crt::game_wrappers::strcpy_s(
+                e,
+                crate::word_as(path_text),
+                crate::word_as(0x104u32),
+                crate::word_as(path)
+            )
+        );
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_6d50,
+            crate::crt::game_wrappers::strcat_s(
+                e,
+                crate::word_as(path_text),
+                crate::word_as(0x104u32),
+                crate::word_as(TXT_EXTENSION)
+            )
+        );
         file = open_file(e, path_text, 0, 0x4000, 0);
     }
     if !file_is_open(e, file) {
-        if typed_call!(crate::forms::FAMILY, 0x0044_a670, crate::forms::debug_string::text_length(e, crate::word_as(path_text))).into_ret().u32() != 0 {
+        if typed_call!(
+            crate::forms::FAMILY,
+            0x0044_a670,
+            crate::forms::debug_string::text_length(e, crate::word_as(path_text))
+        )
+        .into_ret()
+        .u32()
+            != 0
+        {
             e.call(
                 PRINT_TO_CONSOLE,
                 &args![NEITHER_FILE_OPENED_FORMAT, path, path_text],
@@ -954,7 +1818,15 @@ fn idle_play_batch(e: &mut Engine, this: Ptr<MenuConsole>, ebp: u32) {
                 break;
             }
             replace_line_feeds(e, text);
-            if typed_call!(crate::crt::FAMILY, 0x00ec_6130, crate::crt::string::strlen(e, crate::word_as(text))).into_ret().u32() > 1 {
+            if typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_6130,
+                crate::crt::string::strlen(e, crate::word_as(text))
+            )
+            .into_ret()
+            .u32()
+                > 1
+            {
                 e.call(PRINT_TO_CONSOLE, &args![SCRIPT_ECHO_FORMAT, text]);
                 run_console_script(e, this, at(ebp, frame::BAT_SCRIPT), text);
             }
@@ -973,16 +1845,41 @@ fn idle_record_batch(e: &mut Engine, this: Ptr<MenuConsole>, ebp: u32) {
         e.set(this, MenuConsole::bRecordingBatch, true);
         e.set(this, MenuConsole::iRecordingLineCount, 0);
         for i in 0..RECORDING_LINES as u32 {
-            typed_call!(crate::dispatch::FAMILY, 0x0040_46f0, crate::dispatch::forward::effectitem_forward_2(e, crate::word_as(this.addr() + 0x40 + i * RECORDING_LINE_SIZE), crate::word_as(EMPTY_STRING)));
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_46f0,
+                crate::dispatch::forward::effectitem_forward_2(
+                    e,
+                    crate::word_as(this.addr() + 0x40 + i * RECORDING_LINE_SIZE),
+                    crate::word_as(EMPTY_STRING)
+                )
+            );
         }
         return;
     }
     let name = at(ebp, frame::RBAT_NAME);
     let first = e.mem.u8(EMPTY_STRING);
     e.mem.set_u8(name, first);
-    typed_call!(crate::crt::FAMILY, 0x00ec_61c0, crate::crt::mem::memset(e, crate::word_as(name + 1), crate::word_as(0u32), crate::word_as(0x7fu32)));
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_61c0,
+        crate::crt::mem::memset(
+            e,
+            crate::word_as(name + 1),
+            crate::word_as(0u32),
+            crate::word_as(0x7fu32)
+        )
+    );
     e.call(SSCANF, &args![line, RBAT_FORMAT, name]);
-    if typed_call!(crate::crt::FAMILY, 0x00ec_6130, crate::crt::string::strlen(e, crate::word_as(name))).into_ret().u32() == 0 {
+    if typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_6130,
+        crate::crt::string::strlen(e, crate::word_as(name))
+    )
+    .into_ret()
+    .u32()
+        == 0
+    {
         e.call(PRINT_TO_CONSOLE, &args![RECORDING_NO_FILENAME_MESSAGE]);
     } else if e.get(this, MenuConsole::iRecordingLineCount) <= 0 {
         e.call(PRINT_TO_CONSOLE, &args![RECORDING_EMPTY_MESSAGE]);
@@ -999,11 +1896,30 @@ fn idle_record_batch(e: &mut Engine, this: Ptr<MenuConsole>, ebp: u32) {
                     SNPRINTF,
                     &args![output, 0x64u32, RECORDED_LINE_FORMAT, recorded],
                 );
-                let length = typed_call!(crate::forms::FAMILY, 0x0044_a670, crate::forms::debug_string::text_length(e, crate::word_as(output))).into_ret().u32();
-                typed_call!(crate::forms::FAMILY, 0x0047_3180, crate::forms::file_records::bs_file_update_bsfile_write(e, crate::word_as(file), crate::word_as(output), crate::word_as(length)));
+                let length = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0044_a670,
+                    crate::forms::debug_string::text_length(e, crate::word_as(output))
+                )
+                .into_ret()
+                .u32();
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_3180,
+                    crate::forms::file_records::bs_file_update_bsfile_write(
+                        e,
+                        crate::word_as(file),
+                        crate::word_as(output),
+                        crate::word_as(length)
+                    )
+                );
                 i += 1;
             }
-            typed_call!(crate::archives::FAMILY, 0x00af_fd10, crate::archives::files::close(e, crate::word_as(file)));
+            typed_call!(
+                crate::archives::FAMILY,
+                0x00af_fd10,
+                crate::archives::files::close(e, crate::word_as(file))
+            );
             e.call(PRINT_TO_CONSOLE, &args![BATCH_CREATED_FORMAT, name]);
         }
         delete_object(e, file);
@@ -1014,7 +1930,8 @@ fn idle_record_batch(e: &mut Engine, this: Ptr<MenuConsole>, ebp: u32) {
 
 /// This module's functions by address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
-    vec![
-        entry!(0x0071_b210, menu_console_idle(Ptr<MenuConsole>, u32) -> u8),
-    ]
+    vec![entry!(
+        0x0071_b210,
+        menu_console_idle(Ptr<MenuConsole>, u32) -> u8
+    )]
 }

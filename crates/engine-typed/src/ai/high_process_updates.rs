@@ -228,7 +228,15 @@ layout! {
 }
 
 fn set_targeted(e: &mut Engine, reference: u32) {
-    typed_call!(crate::cell_refs::FAMILY, 0x0056_4db0, crate::cell_refs::refr_lifecycle::set_targeted(e, crate::word_as(reference), crate::word_as(1u32)));
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_4db0,
+        crate::cell_refs::refr_lifecycle::set_targeted(
+            e,
+            crate::word_as(reference),
+            crate::word_as(1u32)
+        )
+    );
 }
 
 // Typed from 009042a0
@@ -255,9 +263,21 @@ pub fn high_process_add_avoid_pathing_area(
     reference: Ptr,
     radiation_marker: Ptr,
 ) {
-    let block = typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, crate::word_as(0x34u32))).into_ret().u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, crate::word_as(0x34u32))
+    )
+    .into_ret()
+    .u32();
     let area: Ptr<AvoidAreaStruct> = if block != 0 {
-        typed_call!(crate::ai::FAMILY, 0x008f_db90, crate::ai::lifecycle::highprocess_construct(e, crate::word_as(block))).into_ret().ptr()
+        typed_call!(
+            crate::ai::FAMILY,
+            0x008f_db90,
+            crate::ai::lifecycle::highprocess_construct(e, crate::word_as(block))
+        )
+        .into_ret()
+        .ptr()
     } else {
         Ptr::NULL
     };
@@ -269,7 +289,18 @@ pub fn high_process_add_avoid_pathing_area(
         e.mem.set_f32(point.addr() + 4, position_y);
         e.mem.set_f32(point.addr() + 8, position_z);
         let temporary = scratch.byte_add(0xc);
-        let built = typed_call!(crate::pathing::FAMILY, 0x0069_15d0, crate::pathing::navmesh::avoid_node_base_new(e, crate::word_as(temporary), crate::word_as(point), crate::word_as(radius), crate::word_as(radiation_level))).addr();
+        let built = typed_call!(
+            crate::pathing::FAMILY,
+            0x0069_15d0,
+            crate::pathing::navmesh::avoid_node_base_new(
+                e,
+                crate::word_as(temporary),
+                crate::word_as(point),
+                crate::word_as(radius),
+                crate::word_as(radiation_level)
+            )
+        )
+        .addr();
         (0..9).map(|i| e.mem.u32(built + 4 * i)).collect()
     });
     for (i, word) in node_words.iter().enumerate() {
@@ -281,9 +312,21 @@ pub fn high_process_add_avoid_pathing_area(
     e.set(area, AvoidAreaStruct::pRefObj, reference);
     set_targeted(e, reference.addr());
     if e.get(this, HighProcess::pListOfAvoidAreas).is_null() {
-        let block = typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, crate::word_as(8u32))).into_ret().u32();
+        let block = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, crate::word_as(8u32))
+        )
+        .into_ret()
+        .u32();
         let list: Ptr = if block != 0 {
-            typed_call!(crate::ai::FAMILY, 0x0096_a2d0, crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(block))).into_ret().ptr()
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0096_a2d0,
+                crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(block))
+            )
+            .into_ret()
+            .ptr()
         } else {
             Ptr::NULL
         };
@@ -292,20 +335,65 @@ pub fn high_process_add_avoid_pathing_area(
     let list = e.get(this, HighProcess::pListOfAvoidAreas);
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), area.addr());
-        typed_call!(crate::forms::FAMILY, 0x005a_e3d0, crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(e, crate::word_as(list), crate::word_as(slot)));
+        typed_call!(
+            crate::forms::FAMILY,
+            0x005a_e3d0,
+            crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+                e,
+                crate::word_as(list),
+                crate::word_as(slot)
+            )
+        );
     });
-    if typed_call!(crate::ai::FAMILY, 0x0090_4430, crate::ai::records::get_high_process_f_highest_radiation(e, crate::word_as(this))).into_ret().f32() <= 0.0 {
+    if typed_call!(
+        crate::ai::FAMILY,
+        0x0090_4430,
+        crate::ai::records::get_high_process_f_highest_radiation(e, crate::word_as(this))
+    )
+    .into_ret()
+    .f32()
+        <= 0.0
+    {
         let mut delay = 0.0f32;
-        if time_expire != f32::MAX && !typed_call!(crate::ai::FAMILY, 0x008b_3bd0, crate::ai::actor_update::is_pathing(e, crate::word_as(actor))).into_ret().bool() {
+        if time_expire != f32::MAX
+            && !typed_call!(
+                crate::ai::FAMILY,
+                0x008b_3bd0,
+                crate::ai::actor_update::is_pathing(e, crate::word_as(actor))
+            )
+            .into_ret()
+            .bool()
+        {
             delay = time_expire;
         }
-        typed_call!(crate::ai::FAMILY, 0x0089_82c0, crate::ai::actor_p3::actor_initiate_avoid_package(e, crate::word_as(actor), crate::word_as(reference), crate::word_as(delay)));
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0089_82c0,
+            crate::ai::actor_p3::actor_initiate_avoid_package(
+                e,
+                crate::word_as(actor),
+                crate::word_as(reference),
+                crate::word_as(delay)
+            )
+        );
     }
 }
 
 /// This module's functions by address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
-    vec![
-        entry!(0x0090_42a0, high_process_add_avoid_pathing_area(Ptr<HighProcess>, Ptr, f32, f32, f32, f32, f32, f32, Ptr, Ptr)),
-    ]
+    vec![entry!(
+        0x0090_42a0,
+        high_process_add_avoid_pathing_area(
+            Ptr<HighProcess>,
+            Ptr,
+            f32,
+            f32,
+            f32,
+            f32,
+            f32,
+            f32,
+            Ptr,
+            Ptr,
+        )
+    )]
 }

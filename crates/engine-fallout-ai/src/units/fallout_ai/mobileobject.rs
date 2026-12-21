@@ -6,6 +6,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 layout! {
     /// `MobileObject` (Xbox PDB), 0x88 bytes on PC after the TESForm size
@@ -3320,7 +3321,7 @@ pub fn fn_009344d0(
                 if !lip.is_null() {
                     let frames = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, lip));
                     let divisor: f64 = e.global(0x0101_db88);
-                    lip_time = (frames as f64 / divisor) as f32;
+                    lip_time = (x87_step(frames as f64) / divisor).single();
                     let interval: f32 = e.global(0x0101_df44);
                     e.call(0x004d_5930, &args![lip, follow_object, quiet_f32(interval)]);
                 }
@@ -3397,7 +3398,7 @@ pub fn fn_009344d0(
                 } else {
                     let setting = e.call(0x0040_3e20, &args![0x011e_060cu32]).u32();
                     let factor: f64 = e.global(0x0101_7a40);
-                    let attenuation_float = e.mem.f32(setting) as f64 * factor;
+                    let attenuation_float = (x87_step(e.mem.f32(setting) as f64) * factor).value();
                     let attenuation = e.call(0x00ec_62c0, &args![attenuation_float]).u32();
                     e.call(0x00ad_89b0, &args![output, attenuation]);
                 }
@@ -3405,23 +3406,25 @@ pub fn fn_009344d0(
                     let first = e.call(0x004d_5a90, &args![lip]).f64();
                     let second = e.call(0x008a_2d20, &args![]).f64();
                     let thousand: f64 = e.global(0x0101_7b70);
-                    let delay = ((first + second) * thousand) as f32;
+                    let delay = ((x87_step(first) + second) * thousand).single();
                     let delay_ms = e.call(0x00ec_62c0, &args![delay as f64]).u32();
                     e.call(0x00ad_8870, &args![output, delay_ms, 0u32]);
                     let first = e.call(0x004d_5a90, &args![lip]).f64();
                     let second = e.call(0x008a_2d20, &args![]).f64();
-                    let mut duration = (first + second) as f32;
+                    let mut duration = (x87_step(first) + second).single();
                     let zero: f64 = e.global(0x0101_2060);
                     if (lip_time as f64) > zero {
                         duration = (duration as f64 + lip_time as f64) as f32;
                     } else if e.call(0x00ad_8b30, &args![output]).u32() != 0 {
                         let milliseconds = e.call(0x00ad_8b30, &args![output]).i32();
                         let divisor: f64 = e.global(0x0101_7b70);
-                        duration = (milliseconds as f64 / divisor + duration as f64) as f32;
+                        duration =
+                            (x87_step(milliseconds as f64) / divisor + duration as f64).single();
                     } else {
                         let setting = e.call(0x0040_3e20, &args![0x011c_d0bcu32]).u32();
-                        duration = (e.mem.f32(setting) as f64 * duration_scale as f64
-                            + duration as f64) as f32;
+                        duration = (x87_step(e.mem.f32(setting) as f64) * duration_scale as f64
+                            + duration as f64)
+                            .single();
                     }
                     let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, this))
                         .into_ret()

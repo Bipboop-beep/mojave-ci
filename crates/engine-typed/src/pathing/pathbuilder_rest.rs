@@ -1,6 +1,7 @@
 use engine_core::prelude::*;
 use engine_core::types::BSSimpleArray;
 use engine_core::types::NiPoint3;
+use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -1467,8 +1468,9 @@ pub fn fn_006cb950(e: &mut Engine, this: Ptr<PathBuilder>, first: u32, last: u32
         let offset = call_u32(e, POINT3_SUBTRACT, &[start_point, f.at(-0x140), end_point]);
         let span = f64::from(e.call(POINT2_LENGTH, &[offset]).f32());
         let mut straight = false;
-        let limit =
-            (f64::from(start_gap) + f64::from(end_gap)) * e.global::<f64>(GAP_FACTOR_01011590);
+        let limit = ((x87_step(f64::from(start_gap)) + f64::from(end_gap))
+            * e.global::<f64>(GAP_FACTOR_01011590))
+        .value();
         if span < limit {
             straight = true;
         }

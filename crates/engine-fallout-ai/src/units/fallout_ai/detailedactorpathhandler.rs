@@ -43,6 +43,7 @@
 use crate::prelude::*;
 use crate::types::{BSSimpleArray, BSSimpleList, NiPoint3, NiTArray};
 use crate::units::fallout_ai::actormover::ActorMover;
+use engine_core::x87::x87_step;
 
 layout! {
     /// `DetailedActorPathHandler` (Xbox PDB), 0xE4 bytes on the PC (the
@@ -4176,9 +4177,9 @@ pub fn fn_009e5ae0(e: &mut Engine, this: Ptr<H>, seconds: f32) -> u32 {
                         cleanup(e);
                         return result;
                     }
-                    let value = (weight as f64 * seconds as f64
+                    let value = (x87_step(weight as f64) * seconds as f64
                         + e.get(this, H::fAvoidanceDetectionValue) as f64)
-                        as f32;
+                        .single();
                     e.set(this, H::fAvoidanceDetectionValue, value);
                     e.mem.set_u32(entry.addr(), player);
                     e.call(ACTOR_LIST_ADD, &args![in_way, entry]);
@@ -4211,9 +4212,9 @@ pub fn fn_009e5ae0(e: &mut Engine, this: Ptr<H>, seconds: f32) -> u32 {
                     cleanup(e);
                     return 1;
                 }
-                let value = (weight as f64 * seconds as f64
+                let value = (x87_step(weight as f64) * seconds as f64
                     + e.get(this, H::fAvoidanceDetectionValue) as f64)
-                    as f32;
+                    .single();
                 e.set(this, H::fAvoidanceDetectionValue, value);
                 if e.get(this, H::MoveMode) & 0x200 != 0 {
                     if e.call(ACTOR_MOVE_FLAGS, &args![other]).u32() & 0x200 != 0 {
@@ -4235,9 +4236,9 @@ pub fn fn_009e5ae0(e: &mut Engine, this: Ptr<H>, seconds: f32) -> u32 {
                     e.call(LOCATION_DESTRUCT, &args![location]);
                     continue;
                 }
-                let value = (weight as f64 * double(e, TWO_DOUBLE) * seconds as f64
+                let value = (x87_step(weight as f64) * double(e, TWO_DOUBLE) * seconds as f64
                     + e.get(this, H::fAvoidanceDetectionValue) as f64)
-                    as f32;
+                    .single();
                 e.set(this, H::fAvoidanceDetectionValue, value);
                 if target != 0 && other == target {
                     must_wait = true;

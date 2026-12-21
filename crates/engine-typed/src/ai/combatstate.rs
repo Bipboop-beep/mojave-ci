@@ -1,5 +1,6 @@
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleArray, NiPoint3};
+use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -3460,7 +3461,8 @@ pub fn fn_0099b5a0(
             .into_ret()
             .f64();
             let z = e.mem.f32(spot + 8);
-            e.mem.set_f32(spot + 8, (offset + z as f64) as f32);
+            e.mem
+                .set_f32(spot + 8, (x87_step(offset) + z as f64).single());
             let difference = local(0x2c);
             typed_call!(
                 crate::pathing::FAMILY,
@@ -3479,7 +3481,7 @@ pub fn fn_0099b5a0(
             )
             .into_ret()
             .f32();
-            if distance as f64 > range as f64 * range as f64 {
+            if distance as f64 > (x87_step(range as f64) * range as f64).value() {
                 continue;
             }
             let closest: f64 = e.global(SIXTY_FIVE_THOUSAND_DOUBLE);

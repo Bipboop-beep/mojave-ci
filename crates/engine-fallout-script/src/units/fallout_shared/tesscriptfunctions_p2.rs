@@ -24,6 +24,7 @@
 use super::tesscriptfunctions::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 // ---- Callees outside this part (by exe address) ----------------------------
 
@@ -2937,15 +2938,16 @@ pub fn script_rotate_function(e: &mut Engine, a: ScriptArgs) -> bool {
         let rotation = e.call(REFERENCE_ROTATION, &args![a.this_obj]).u32();
         angle = e.mem.f32(rotation + 4 * (axis - b'X') as u32);
     }
-    let radians = degrees as i32 as f64 * e.global::<f64>(DOUBLE_RADIANS_PER_DEGREE);
+    let radians =
+        (x87_step(degrees as i32 as f64) * e.global::<f64>(DOUBLE_RADIANS_PER_DEGREE)).value();
     let frame = e.call(FRAME_DATA_FLOAT, &args![FRAME_DATA]).f32();
-    angle = (frame as f64 * radians + angle as f64) as f32;
+    angle = (x87_step(frame as f64) * radians + angle as f64).single();
     let two_pi = e.global::<f64>(DOUBLE_TWO_PI);
     while angle as f64 >= two_pi {
-        angle = (angle as f64 - two_pi) as f32;
+        angle = (x87_step(angle as f64) - two_pi).single();
     }
     while (angle as f64) < e.global::<f64>(DOUBLE_ZERO) {
-        angle = (angle as f64 + two_pi) as f32;
+        angle = (x87_step(angle as f64) + two_pi).single();
     }
     set_reference_angle(e, a.this_obj, axis, angle);
     let orientation = e.mem.alloc(0x24);

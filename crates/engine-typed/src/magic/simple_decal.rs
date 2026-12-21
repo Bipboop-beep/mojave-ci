@@ -1,5 +1,6 @@
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleArray, NiPlane, NiPoint3};
+use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -172,7 +173,12 @@ pub fn fn_0068cb60(
         return false;
     }
     if e.get(this, Decal::pTempVertexArray).is_null() {
-        let manager = typed_call!(crate::draw_f::FAMILY, 0x0040_1020, crate::draw_f::memory::memory_manager(e)).addr();
+        let manager = typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1020,
+            crate::draw_f::memory::memory_manager(e)
+        )
+        .addr();
         let heap = e.call(THREAD_SCRAP_HEAP, &args![manager]).u32();
         let alignment = e.global::<u32>(SCRAP_ALIGNMENT);
         let array = e
@@ -196,13 +202,37 @@ pub fn fn_0068cb60(
             .ptr();
         e.set(this, Decal::pTempIndexArray, array);
         let target = ni_pointer_get(e, t + Decal::spTargetNode.off);
-        let triangles = typed_call!(crate::cell_refs::FAMILY, 0x004a_1ff0, crate::cell_refs::methods::bgsdecalmanager_query_object_of_node(e, crate::word_as(target))).into_ret().u16() as u32;
-        let map = typed_call!(crate::dispatch::FAMILY, 0x00aa_1070, crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(triangles * 3 * 2))).into_ret().ptr();
+        let triangles = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_1ff0,
+            crate::cell_refs::methods::bgsdecalmanager_query_object_of_node(
+                e,
+                crate::word_as(target)
+            )
+        )
+        .into_ret()
+        .u16() as u32;
+        let map = typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_1070,
+            crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(triangles * 3 * 2))
+        )
+        .into_ret()
+        .ptr();
         e.set(this, Decal::pOldToNewIndexArray, map);
-        typed_call!(crate::crt::FAMILY, 0x0040_3d30, crate::crt::mem::memset_wrapper(e, crate::word_as(map), crate::word_as(0xffff_ffffu32), crate::word_as(triangles * 3 * 2)));
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_3d30,
+            crate::crt::mem::memset_wrapper(
+                e,
+                crate::word_as(map),
+                crate::word_as(0xffff_ffffu32),
+                crate::word_as(triangles * 3 * 2)
+            )
+        );
     }
     let limit = e.global::<f32>(CLIP_ANGLE_LIMIT);
-    let reciprocal = (1.0f64 / (1.0f64 - limit as f64)) as f32;
+    let reciprocal = (x87_step(1.0f64) / (x87_step(1.0f64) - limit as f64)).single();
 
     let mut j = 0i32;
     while j < count {
@@ -218,7 +248,18 @@ pub fn fn_0068cb60(
                 let weld = e.global::<f32>(WELD_DISTANCE);
                 let slot = typed_call!(leaf::FAMILY, 0x0087_7a30, leaf::array_element(e, map, k));
                 let existing = e.mem.u32(slot);
-                if typed_call!(crate::dispatch::FAMILY, 0x0049_e2f0, crate::dispatch::math::points_close(e, crate::word_as(source_vertex), crate::word_as(existing), crate::word_as(weld))).into_ret().bool()
+                if typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0049_e2f0,
+                    crate::dispatch::math::points_close(
+                        e,
+                        crate::word_as(source_vertex),
+                        crate::word_as(existing),
+                        crate::word_as(weld)
+                    )
+                )
+                .into_ret()
+                .bool()
                 {
                     let slot =
                         typed_call!(leaf::FAMILY, 0x0087_7a30, leaf::array_element(e, map, k));
@@ -237,7 +278,13 @@ pub fn fn_0068cb60(
                 // as it is: `00aa13e0` (the other objects here) reaches the same
                 // heap but also clears it (0068cf8d; freed by 007b3fa0 with
                 // `00401030`).
-                let block = typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, crate::word_as(0x10u32))).into_ret().u32();
+                let block = typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_1000,
+                    crate::crt::crt_a::operator_new(e, crate::word_as(0x10u32))
+                )
+                .into_ret()
+                .u32();
                 let created = if block == 0 {
                     0
                 } else {
@@ -248,7 +295,15 @@ pub fn fn_0068cb60(
                 e.mem.set_i16(created + 0xc, next as i16);
                 e.with_stack(4, |e, holder| {
                     e.mem.set_u32(holder.addr(), created);
-                    typed_call!(crate::ai::FAMILY, 0x007c_b2e0, crate::ai::components::hitdata_update_array_reserve_slot(e, crate::word_as(map), crate::word_as(holder)));
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x007c_b2e0,
+                        crate::ai::components::hitdata_update_array_reserve_slot(
+                            e,
+                            crate::word_as(map),
+                            crate::word_as(holder)
+                        )
+                    );
                 });
                 add_vertex_data(e, this, next, source_normal, limit, reciprocal);
                 e.mem.set_i32(indices.addr() + 4 * j as u32, next);
@@ -317,8 +372,14 @@ fn add_vertex_data(
     )
     .into_ret()
     .f64();
-    let length = typed_call!(crate::pathing::FAMILY, 0x0045_7990, crate::pathing::point::length(e, crate::word_as(local))).into_ret().f64();
-    let alpha = (((dot / length) - limit as f64) * reciprocal as f64) as f32;
+    let length = typed_call!(
+        crate::pathing::FAMILY,
+        0x0045_7990,
+        crate::pathing::point::length(e, crate::word_as(local))
+    )
+    .into_ret()
+    .f64();
+    let alpha = (((x87_step(dot) / length) - limit as f64) * reciprocal as f64).single();
     e.mem.free(local);
     let alpha = if alpha > 0.0 { alpha } else { 0.0 };
     let (red, green, blue) = (
@@ -327,7 +388,20 @@ fn add_vertex_data(
         e.get(this, Decal::fVertexColorBlue),
     );
     let color = e.mem.alloc(16);
-    let result = typed_call!(crate::extra_data::FAMILY, 0x0041_4430, crate::extra_data::records::color_new(e, crate::word_as(color), crate::word_as(red), crate::word_as(green), crate::word_as(blue), crate::word_as(alpha))).into_ret().u32();
+    let result = typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_4430,
+        crate::extra_data::records::color_new(
+            e,
+            crate::word_as(color),
+            crate::word_as(red),
+            crate::word_as(green),
+            crate::word_as(blue),
+            crate::word_as(alpha)
+        )
+    )
+    .into_ret()
+    .u32();
     let colors = e.get(this, Decal::pTempColorArray).addr();
     copy_words(e, colors + 16 * next as u32, result, 4);
     e.mem.free(color);
@@ -335,7 +409,8 @@ fn add_vertex_data(
 
 /// This module's functions by address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
-    vec![
-        entry!(0x0068_cb60, fn_0068cb60(Ptr<Decal>, i32, Ptr, Ptr, Ptr) -> bool),
-    ]
+    vec![entry!(
+        0x0068_cb60,
+        fn_0068cb60(Ptr<Decal>, i32, Ptr, Ptr, Ptr) -> bool
+    )]
 }

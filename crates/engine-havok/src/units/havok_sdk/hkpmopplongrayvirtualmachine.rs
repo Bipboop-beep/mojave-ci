@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// The tree query both entry points end in (`this`, `(state, bytecode, ray, 0)`).
 const QUERY_RAY_ON_TREE: u32 = 0x00dd_1f30;
@@ -324,7 +325,7 @@ fn decode_split(e: &Engine, opcode: u8, pc: u32, segment: u32) -> Split {
             let one = e.mem.f64(ONE_DOUBLE);
             Split {
                 axis: axis as i32,
-                high: (one + wide(low)) as f32,
+                high: (x87_step(one) + wide(low)).single(),
                 low,
                 start,
                 end,

@@ -4,13 +4,21 @@ use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 /// The item of a list node.
 fn list_item(e: &mut Engine, node: u32) -> u32 {
-    let slot = typed_call!(engine_core::typed::leaf::FAMILY, 0x0068_15c0, engine_core::typed::leaf::same_word(e, node));
+    let slot = typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x0068_15c0,
+        engine_core::typed::leaf::same_word(e, node)
+    );
     e.mem.u32(slot)
 }
 
 /// The node after `node`.
 fn list_next(e: &mut Engine, node: u32) -> u32 {
-    typed_call!(engine_core::typed::leaf::FAMILY, 0x0072_6070, engine_core::typed::leaf::word_at_4(e, node))
+    typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x0072_6070,
+        engine_core::typed::leaf::word_at_4(e, node)
+    )
 }
 
 layout! {
@@ -42,9 +50,24 @@ pub(crate) const START_FAST_ITERATION: u32 = 0x004c_a200;
 /// line)` and `00404ee0(guard)` (the guard is a 4-byte local of the game).
 fn with_scope_guard<R>(e: &mut Engine, line: u32, body: impl FnOnce(&mut Engine) -> R) -> R {
     e.with_stack(4, |e, guard| {
-        typed_call!(crate::scene::FAMILY, 0x0040_4eb0, crate::scene::helpers::scope_enter(e, crate::word_as(guard), crate::word_as(0x36u32), crate::word_as(1u32), crate::word_as(SOURCE_FILE_NAME), crate::word_as(line)));
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0040_4eb0,
+            crate::scene::helpers::scope_enter(
+                e,
+                crate::word_as(guard),
+                crate::word_as(0x36u32),
+                crate::word_as(1u32),
+                crate::word_as(SOURCE_FILE_NAME),
+                crate::word_as(line)
+            )
+        );
         let result = body(e);
-        typed_call!(crate::scene::FAMILY, 0x0040_4ee0, crate::scene::helpers::scope_leave(e, crate::word_as(guard)));
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0040_4ee0,
+            crate::scene::helpers::scope_leave(e, crate::word_as(guard))
+        );
         result
     })
 }
@@ -53,7 +76,15 @@ fn with_scope_guard<R>(e: &mut Engine, line: u32, body: impl FnOnce(&mut Engine)
 /// null.
 fn delete_item_change(e: &mut Engine, item: u32) {
     if item != 0 {
-        typed_call!(crate::cell_refs::FAMILY, 0x0044_59e0, crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(e, crate::word_as(item), crate::word_as(1u32)));
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_59e0,
+            crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                e,
+                crate::word_as(item),
+                crate::word_as(1u32)
+            )
+        );
     }
 }
 
@@ -67,7 +98,17 @@ pub fn fn_004bf4b0(e: &mut Engine, this: Ptr<InventoryChanges>, hot_key: i32) ->
     with_scope_guard(e, 0x76a, |e| {
         let iterator = e.call(START_FAST_ITERATION, &args![this]).u32();
         loop {
-            let item = typed_call!(crate::forms::FAMILY, 0x004c_a330, crate::forms::actor_inventory::inventory_changes_get_next_oei_fast_inventory_item(e, crate::word_as(this), crate::word_as(iterator))).into_ret().u32();
+            let item = typed_call!(
+                crate::forms::FAMILY,
+                0x004c_a330,
+                crate::forms::actor_inventory::inventory_changes_get_next_oei_fast_inventory_item(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(iterator)
+                )
+            )
+            .into_ret()
+            .u32();
             if item != 0 {
                 let mut cursor = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, item));
                 while cursor != 0 {
@@ -75,7 +116,13 @@ pub fn fn_004bf4b0(e: &mut Engine, this: Ptr<InventoryChanges>, hot_key: i32) ->
                     if extra == 0 {
                         break;
                     }
-                    let key = typed_call!(crate::extra_data::FAMILY, 0x0042_de90, crate::extra_data::more_setters::hot_key(e, crate::word_as(extra))).into_ret().u8() as i8;
+                    let key = typed_call!(
+                        crate::extra_data::FAMILY,
+                        0x0042_de90,
+                        crate::extra_data::more_setters::hot_key(e, crate::word_as(extra))
+                    )
+                    .into_ret()
+                    .u8() as i8;
                     if key as i32 == hot_key {
                         if iterator != 0 {
                             e.call(0x004b_f630, &args![iterator, 1]).u32();
@@ -110,11 +157,36 @@ pub fn fn_004bf660(e: &mut Engine, this: Ptr<InventoryChanges>, low: i32, high: 
     let count = (high.wrapping_sub(low).wrapping_add(1)) as u32;
     // `count * 4`, the allocation size saturating on overflow.
     let size = count.saturating_mul(4);
-    let array = typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, crate::word_as(size))).into_ret().u32();
-    typed_call!(crate::crt::FAMILY, 0x0040_3d30, crate::crt::mem::memset_wrapper(e, crate::word_as(array), crate::word_as(0u32), crate::word_as(count << 2)));
+    let array = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, crate::word_as(size))
+    )
+    .into_ret()
+    .u32();
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_3d30,
+        crate::crt::mem::memset_wrapper(
+            e,
+            crate::word_as(array),
+            crate::word_as(0u32),
+            crate::word_as(count << 2)
+        )
+    );
     let iterator = e.call(START_FAST_ITERATION, &args![this]).u32();
     loop {
-        let item = typed_call!(crate::forms::FAMILY, 0x004c_a330, crate::forms::actor_inventory::inventory_changes_get_next_oei_fast_inventory_item(e, crate::word_as(this), crate::word_as(iterator))).into_ret().u32();
+        let item = typed_call!(
+            crate::forms::FAMILY,
+            0x004c_a330,
+            crate::forms::actor_inventory::inventory_changes_get_next_oei_fast_inventory_item(
+                e,
+                crate::word_as(this),
+                crate::word_as(iterator)
+            )
+        )
+        .into_ret()
+        .u32();
         if item != 0 {
             let mut used = false;
             let mut cursor = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, item));
@@ -123,7 +195,13 @@ pub fn fn_004bf660(e: &mut Engine, this: Ptr<InventoryChanges>, low: i32, high: 
                 if extra == 0 {
                     break;
                 }
-                let key = typed_call!(crate::extra_data::FAMILY, 0x0042_de90, crate::extra_data::more_setters::hot_key(e, crate::word_as(extra))).into_ret().u8() as i8 as i32;
+                let key = typed_call!(
+                    crate::extra_data::FAMILY,
+                    0x0042_de90,
+                    crate::extra_data::more_setters::hot_key(e, crate::word_as(extra))
+                )
+                .into_ret()
+                .u8() as i8 as i32;
                 if key >= low && key <= high {
                     let slot = array.wrapping_add(((key - low) as u32).wrapping_mul(4));
                     let previous = e.mem.u32(slot);
@@ -151,6 +229,9 @@ pub fn fn_004bf660(e: &mut Engine, this: Ptr<InventoryChanges>, low: i32, high: 
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
         entry!(0x004b_f4b0, fn_004bf4b0(Ptr<InventoryChanges>, i32) -> u32),
-        entry!(0x004b_f660, fn_004bf660(Ptr<InventoryChanges>, i32, i32) -> u32),
+        entry!(
+            0x004b_f660,
+            fn_004bf660(Ptr<InventoryChanges>, i32, i32) -> u32
+        ),
     ]
 }

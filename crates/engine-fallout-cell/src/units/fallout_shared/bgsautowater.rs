@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 const FREE: u32 = 0x00aa_1460;
 const ARRAY_FREE: u32 = 0x0040_1030;
@@ -659,7 +660,9 @@ pub fn bg_auto_water_generate_placeable_water(e: &mut Engine, cell: Ptr) {
                     let mut half_extents = [0.0f32; 3];
                     for axis in [2, 1, 0] {
                         let divisor = e.global::<f64>(0x0101_1590);
-                        let half = ((maximum[axis] as f64 - minimum[axis] as f64) / divisor) as f32;
+                        let half = ((x87_step(maximum[axis] as f64) - minimum[axis] as f64)
+                            / divisor)
+                            .single();
                         half_extents[axis] = e.call(0x0040_8840, &args![half]).f32();
                     }
                     typed_call!(

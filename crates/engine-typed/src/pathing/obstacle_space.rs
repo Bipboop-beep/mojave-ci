@@ -4,6 +4,7 @@
 
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 use super::FAMILY;
@@ -606,7 +607,7 @@ pub fn prepare_obstacle(e: &mut Engine, data: u32) -> bool {
                     )
                 );
                 if float_abs(e, remainder) < edge {
-                    let pushed = (f64::from(edge) + f64::from(edge) + f64::from(coordinate)) as f32;
+                    let pushed = (x87_step(f64::from(edge)) + f64::from(edge) + f64::from(coordinate)).single();
                     e.mem.set_f32(world + 4 * axis, pushed);
                     let offset = typed_call!(
                         FAMILY,

@@ -1,6 +1,7 @@
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleArray, BSSimpleList, NiPoint3};
 use engine_core::units::crt::glue::alloca16_esp;
+use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -1780,7 +1781,7 @@ pub fn fn_0095de30(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32) {
     let mut world_target = default_world;
     let mut first_person_target = default_first_person;
     let step_scale: f64 = e.global(DOUBLE_30);
-    let step = ((delta as f64 * step_scale) / divisor as f64) as f32;
+    let step = ((x87_step(delta as f64) * step_scale) / divisor as f64).single();
 
     let zoom_limit: f64 = e.global(DOUBLE_5);
     if typed_call!(
@@ -1820,8 +1821,9 @@ pub fn fn_0095de30(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32) {
                 == 4;
         if !(state_is_9 || state_is_x11) || camera_state_4 {
             world_target = zoom;
-            first_person_target =
-                ((zoom as f64 / default_world as f64) * default_first_person as f64) as f32;
+            first_person_target = ((x87_step(zoom as f64) / default_world as f64)
+                * default_first_person as f64)
+                .single();
         }
     }
 
@@ -1895,7 +1897,7 @@ pub fn fn_0095de30(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32) {
         )
         .into_ret()
         .f32();
-        let phase = ((multiplier as f64 * node_scale as f64) / length as f64) as f32;
+        let phase = ((x87_step(multiplier as f64) * node_scale as f64) / length as f64).single();
         let near = setting_float(e, SETTING_011CE5A0);
         let far = setting_float(e, SETTING_011CE344);
         let spread = (near as f64 - far as f64) as f32;
@@ -1905,7 +1907,7 @@ pub fn fn_0095de30(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32) {
             ratio = 1.0;
         }
         let base = setting_float(e, SETTING_011CE344);
-        let blend = (spread as f64 * ratio as f64 + base as f64) as f32;
+        let blend = (x87_step(spread as f64) * ratio as f64 + base as f64).single();
         let wave = typed_call!(
             crate::dispatch::FAMILY,
             0x005d_c330,
@@ -3645,7 +3647,7 @@ fn drop_position_in_frame(
     )
     .into_ret()
     .f32();
-    let object_size = (bound as f64 * two) as f32;
+    let object_size = (x87_step(bound as f64) * two).single();
     let controller = typed_call!(
         crate::ai::FAMILY,
         0x0093_06d0,
@@ -3698,7 +3700,7 @@ fn drop_position_in_frame(
     if rotate != 0 {
         let angle = e.get(this, PlayerCharacter::fDropAngleMod);
         if angle as f64 != zero {
-            let step = ((object_size as f64 * half) / reach as f64) as f32;
+            let step = ((x87_step(object_size as f64) * half) / reach as f64).single();
             let limited = typed_call!(
                 crate::draw_f::FAMILY,
                 0x0040_ebd0,
@@ -3731,7 +3733,7 @@ fn drop_position_in_frame(
             )
         );
         e.set(this, PlayerCharacter::fLastDropAngleMod, angle);
-        let step = ((object_size as f64 * half) / reach as f64) as f32;
+        let step = ((x87_step(object_size as f64) * half) / reach as f64).single();
         let limited = typed_call!(
             crate::draw_f::FAMILY,
             0x0040_ebd0,
@@ -3757,7 +3759,7 @@ fn drop_position_in_frame(
             e.set(
                 this,
                 PlayerCharacter::fDropAngleMod,
-                (angle as f64 - full_turn) as f32,
+                (x87_step(angle as f64) - full_turn).single(),
             );
         }
     } else {
@@ -3795,7 +3797,8 @@ fn drop_position_in_frame(
                 0x004a_0c10,
                 crate::dispatch::math::normalize(e, crate::word_as(direction))
             );
-            let share = ((attempt - 1) as f64 * (full_turn / steps as f64)) as f32;
+            let share =
+                (x87_step((attempt - 1) as f64) * (x87_step(full_turn) / steps as f64)).single();
             let partial = f.at(0xffff_ff4c);
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, partial));
             typed_call!(
@@ -3930,7 +3933,7 @@ fn drop_position_in_frame(
         .into_ret()
         .u32();
         if e.vcall(held, 0xc8, &args![ray]).bool() {
-            let sum = reach as f64 + object_size as f64;
+            let sum = (x87_step(reach as f64) + object_size as f64).value();
             let list = typed_call!(
                 crate::dispatch::FAMILY,
                 0x0046_0140,
@@ -3946,7 +3949,8 @@ fn drop_position_in_frame(
             .u32();
             let fraction = e.mem.f32(first_hit + 0x10);
             let hit_distance = (fraction as f64 * sum) as f32;
-            let pulled_back = (hit_distance as f64 - object_size as f64 / two) as f32;
+            let pulled_back =
+                (x87_step(hit_distance as f64) - x87_step(object_size as f64) / two).single();
             typed_call!(
                 crate::pathing::FAMILY,
                 0x0043_9180,
@@ -3983,13 +3987,13 @@ fn drop_position_in_frame(
             )
             .into_ret()
             .f32();
-            let margin = length as f64 - object_size as f64 / two;
+            let margin = (x87_step(length as f64) - x87_step(object_size as f64) / two).value();
             let margin = (margin) as f32;
-            if margin as f64 - radius_scaled as f64 > zero {
+            if (x87_step(margin as f64) - radius_scaled as f64).value() > zero {
                 spot_found = true;
             }
         } else {
-            let beyond = (object_size as f64 / two + reach as f64) as f32;
+            let beyond = (x87_step(object_size as f64) / two + reach as f64).single();
             typed_call!(
                 crate::pathing::FAMILY,
                 0x0043_9180,
@@ -4022,7 +4026,7 @@ fn drop_position_in_frame(
             .into_ret()
             .u32();
             let shape = if block != 0 {
-                let sphere_radius = (object_size as f64 / two) as f32;
+                let sphere_radius = (x87_step(object_size as f64) / two).single();
                 typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0056_e950,
@@ -4221,7 +4225,7 @@ fn drop_position_in_frame(
     }
 
     if !found && search != 0 {
-        let share = (object_size as f64 / two) as f32;
+        let share = (x87_step(object_size as f64) / two).single();
         let ground: f32 = e.global(F32_CONSTANT_0101E6EC);
         let raise = typed_call!(
             crate::draw_f::FAMILY,

@@ -3,7 +3,6 @@ use engine_core::types::{NiTListItem, NiTPointerList};
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
-
 // Typed from 00559a70
 /// Appends a node to a pointer list (name not confirmed): links `node`
 /// (next 0, previous the old tail) after the tail, makes it the head when
@@ -24,7 +23,8 @@ pub fn fn_00559a70(e: &mut Engine, this: Ptr<NiTPointerList>, node: Ptr<NiTListI
 
 /// This module's functions by address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
-    vec![
-        entry!(0x0055_9a70, fn_00559a70(Ptr<NiTPointerList>, Ptr<NiTListItem>)),
-    ]
+    vec![entry!(
+        0x0055_9a70,
+        fn_00559a70(Ptr<NiTPointerList>, Ptr<NiTListItem>)
+    )]
 }

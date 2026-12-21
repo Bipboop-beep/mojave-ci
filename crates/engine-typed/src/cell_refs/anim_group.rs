@@ -15,12 +15,39 @@ const NOTE_SPECIAL_PREFIX: u32 = 0x011a_8244;
 const NOTE_FRAME_SCALE: u32 = 0x0101_db88;
 
 fn anim_prefix(e: &mut Engine, text: u32, prefix: u32) -> bool {
-    let length = typed_call!(crate::forms::FAMILY, 0x0044_a670, crate::forms::debug_string::text_length(e, crate::word_as(prefix))).into_ret().u32();
-    typed_call!(crate::crt::FAMILY, 0x00ec_7ec0, crate::crt::string::strnicmp(e, crate::word_as(text), crate::word_as(prefix), crate::word_as(length))).into_ret().i32() == 0
+    let length = typed_call!(
+        crate::forms::FAMILY,
+        0x0044_a670,
+        crate::forms::debug_string::text_length(e, crate::word_as(prefix))
+    )
+    .into_ret()
+    .u32();
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_7ec0,
+        crate::crt::string::strnicmp(
+            e,
+            crate::word_as(text),
+            crate::word_as(prefix),
+            crate::word_as(length)
+        )
+    )
+    .into_ret()
+    .i32()
+        == 0
 }
 
 fn anim_bad_note(e: &mut Engine, note: u32, time: f32, filename: Ptr) {
-    let line_end = typed_call!(crate::dispatch::FAMILY, 0x0043_b9d0, crate::dispatch::forward::modelloader_forward_strchr(e, crate::word_as(note), crate::word_as(13u32))).addr();
+    let line_end = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_b9d0,
+        crate::dispatch::forward::modelloader_forward_strchr(
+            e,
+            crate::word_as(note),
+            crate::word_as(13u32)
+        )
+    )
+    .addr();
     if line_end != 0 {
         e.mem.set_u8(line_end, 0);
     }
@@ -35,7 +62,13 @@ fn anim_bad_note_truncated(e: &mut Engine, note: u32, time: f32, filename: Ptr) 
     let frame_time = (f64::from(time) * scale) as f32;
     // The conversion helper takes the float in one stack word; the filename
     // pushed before it remains on the stack for the subsequent log call.
-    let frame = typed_call!(crate::crt::FAMILY, 0x0040_6d90, crate::crt::game_wrappers::round_to_int(e, crate::word_as(frame_time))).into_ret().u32();
+    let frame = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6d90,
+        crate::crt::game_wrappers::round_to_int(e, crate::word_as(frame_time))
+    )
+    .into_ret()
+    .u32();
     e.call(
         INVALID_ACTION_LOG,
         &args![0x0104_8748u32, note, frame, filename],
@@ -43,9 +76,27 @@ fn anim_bad_note_truncated(e: &mut Engine, note: u32, time: f32, filename: Ptr) 
 }
 
 fn anim_split_field(e: &mut Engine, text: u32) -> u32 {
-    let comma = typed_call!(crate::dispatch::FAMILY, 0x0043_b9d0, crate::dispatch::forward::modelloader_forward_strchr(e, crate::word_as(text), crate::word_as(44u32))).addr();
+    let comma = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_b9d0,
+        crate::dispatch::forward::modelloader_forward_strchr(
+            e,
+            crate::word_as(text),
+            crate::word_as(44u32)
+        )
+    )
+    .addr();
     let separator = if comma == 0 {
-        typed_call!(crate::dispatch::FAMILY, 0x0043_b9d0, crate::dispatch::forward::modelloader_forward_strchr(e, crate::word_as(text), crate::word_as(32u32))).addr()
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b9d0,
+            crate::dispatch::forward::modelloader_forward_strchr(
+                e,
+                crate::word_as(text),
+                crate::word_as(32u32)
+            )
+        )
+        .addr()
     } else {
         comma
     };
@@ -72,14 +123,40 @@ fn anim_sound_or_enum(
     if group.is_null() {
         return false;
     }
-    let line_end = typed_call!(crate::dispatch::FAMILY, 0x0043_b9d0, crate::dispatch::forward::modelloader_forward_strchr(e, crate::word_as(note), crate::word_as(13u32))).addr();
+    let line_end = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_b9d0,
+        crate::dispatch::forward::modelloader_forward_strchr(
+            e,
+            crate::word_as(note),
+            crate::word_as(13u32)
+        )
+    )
+    .addr();
     if line_end != 0 {
         e.mem.set_u8(line_end, 0);
     }
     let prefix = if is_enum { 0x0104_877c } else { 0x0102_38a8 };
-    let value_start = note.wrapping_add(typed_call!(crate::forms::FAMILY, 0x0044_a670, crate::forms::debug_string::text_length(e, crate::word_as(prefix))).into_ret().u32());
+    let value_start = note.wrapping_add(
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0044_a670,
+            crate::forms::debug_string::text_length(e, crate::word_as(prefix))
+        )
+        .into_ret()
+        .u32(),
+    );
     let value_buffer = frame.wrapping_add(0x350);
-    typed_call!(crate::crt::FAMILY, 0x0040_6d30, crate::crt::game_wrappers::strcpy_s(e, crate::word_as(value_buffer), crate::word_as(0x104u32), crate::word_as(value_start)));
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6d30,
+        crate::crt::game_wrappers::strcpy_s(
+            e,
+            crate::word_as(value_buffer),
+            crate::word_as(0x104u32),
+            crate::word_as(value_start)
+        )
+    );
     let mut second = anim_split_field(e, value_buffer);
     while second != 0 && e.mem.u8(second) == b' ' {
         second = second.wrapping_add(1);
@@ -102,32 +179,142 @@ fn anim_sound_or_enum(
         if enum_index == 0x1f {
             bad = true;
         } else {
-            let index = typed_call!(crate::ai::FAMILY, 0x005f_36f0, crate::ai::movement::word_at_34(e, crate::word_as(group))).into_ret().u32();
-            typed_call!(crate::animation::FAMILY, 0x005f_2820, crate::animation::anim_group::set_note_count(e, crate::word_as(group), crate::word_as(index.wrapping_add(1))));
-            typed_call!(crate::animation::FAMILY, 0x005f_29f0, crate::animation::anim_group::set_note_time(e, crate::word_as(group), crate::word_as(index), crate::word_as(time)));
+            let index = typed_call!(
+                crate::ai::FAMILY,
+                0x005f_36f0,
+                crate::ai::movement::word_at_34(e, crate::word_as(group))
+            )
+            .into_ret()
+            .u32();
+            typed_call!(
+                crate::animation::FAMILY,
+                0x005f_2820,
+                crate::animation::anim_group::set_note_count(
+                    e,
+                    crate::word_as(group),
+                    crate::word_as(index.wrapping_add(1))
+                )
+            );
+            typed_call!(
+                crate::animation::FAMILY,
+                0x005f_29f0,
+                crate::animation::anim_group::set_note_time(
+                    e,
+                    crate::word_as(group),
+                    crate::word_as(index),
+                    crate::word_as(time)
+                )
+            );
             let packed = note.wrapping_sub(line_base).wrapping_shl(8) | key_index;
-            typed_call!(crate::animation::FAMILY, 0x005f_2a70, crate::animation::anim_group::set_note_priority_weight(e, crate::word_as(group), crate::word_as(index), crate::word_as(enum_index as u8), crate::word_as(packed)));
+            typed_call!(
+                crate::animation::FAMILY,
+                0x005f_2a70,
+                crate::animation::anim_group::set_note_priority_weight(
+                    e,
+                    crate::word_as(group),
+                    crate::word_as(index),
+                    crate::word_as(enum_index as u8),
+                    crate::word_as(packed)
+                )
+            );
         }
     } else {
         let handler = e.global::<u32>(0x011c_3f2c);
-        let sound = typed_call!(crate::forms::FAMILY, 0x0046_16c0, crate::forms::methods::tes_data_handler_get_sound_ov2(e, crate::word_as(handler), crate::word_as(value_buffer))).addr();
+        let sound = typed_call!(
+            crate::forms::FAMILY,
+            0x0046_16c0,
+            crate::forms::methods::tes_data_handler_get_sound_ov2(
+                e,
+                crate::word_as(handler),
+                crate::word_as(value_buffer)
+            )
+        )
+        .addr();
         if sound == 0 {
             bad = true;
         } else {
             let audio_value = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, sound));
-            let audio = typed_call!(crate::game_update::FAMILY, 0x0045_3a70, crate::game_update::readers::audio(e)).into_ret().u32();
+            let audio = typed_call!(
+                crate::game_update::FAMILY,
+                0x0045_3a70,
+                crate::game_update::readers::audio(e)
+            )
+            .into_ret()
+            .u32();
             e.call(0x00ad_8050, &args![audio, audio_value, 0u32]);
-            let index = typed_call!(crate::ai::FAMILY, 0x005f_36f0, crate::ai::movement::word_at_34(e, crate::word_as(group))).into_ret().u32();
-            typed_call!(crate::animation::FAMILY, 0x005f_2820, crate::animation::anim_group::set_note_count(e, crate::word_as(group), crate::word_as(index.wrapping_add(1))));
-            typed_call!(crate::animation::FAMILY, 0x005f_29f0, crate::animation::anim_group::set_note_time(e, crate::word_as(group), crate::word_as(index), crate::word_as(time)));
-            typed_call!(crate::animation::FAMILY, 0x005f_2a30, crate::animation::anim_group::set_note_word(e, crate::word_as(group), crate::word_as(index), crate::word_as(sound)));
+            let index = typed_call!(
+                crate::ai::FAMILY,
+                0x005f_36f0,
+                crate::ai::movement::word_at_34(e, crate::word_as(group))
+            )
+            .into_ret()
+            .u32();
+            typed_call!(
+                crate::animation::FAMILY,
+                0x005f_2820,
+                crate::animation::anim_group::set_note_count(
+                    e,
+                    crate::word_as(group),
+                    crate::word_as(index.wrapping_add(1))
+                )
+            );
+            typed_call!(
+                crate::animation::FAMILY,
+                0x005f_29f0,
+                crate::animation::anim_group::set_note_time(
+                    e,
+                    crate::word_as(group),
+                    crate::word_as(index),
+                    crate::word_as(time)
+                )
+            );
+            typed_call!(
+                crate::animation::FAMILY,
+                0x005f_2a30,
+                crate::animation::anim_group::set_note_word(
+                    e,
+                    crate::word_as(group),
+                    crate::word_as(index),
+                    crate::word_as(sound)
+                )
+            );
             if second != 0 && e.mem.u8(second) != 0 {
-                let number = typed_call!(crate::crt::FAMILY, 0x00ec_a573, crate::crt::str2::atof(e, crate::word_as(second))).into_ret().f64() as f32;
-                typed_call!(crate::animation::FAMILY, 0x005f_2ac0, crate::animation::anim_group::set_note_priority(e, crate::word_as(group), crate::word_as(index), crate::word_as(number)));
+                let number = typed_call!(
+                    crate::crt::FAMILY,
+                    0x00ec_a573,
+                    crate::crt::str2::atof(e, crate::word_as(second))
+                )
+                .into_ret()
+                .f64() as f32;
+                typed_call!(
+                    crate::animation::FAMILY,
+                    0x005f_2ac0,
+                    crate::animation::anim_group::set_note_priority(
+                        e,
+                        crate::word_as(group),
+                        crate::word_as(index),
+                        crate::word_as(number)
+                    )
+                );
             }
             if third != 0 {
-                let number = typed_call!(crate::crt::FAMILY, 0x00ec_a573, crate::crt::str2::atof(e, crate::word_as(third))).into_ret().f64() as f32;
-                typed_call!(crate::animation::FAMILY, 0x005f_2b20, crate::animation::anim_group::set_note_weight(e, crate::word_as(group), crate::word_as(index), crate::word_as(number.to_bits())));
+                let number = typed_call!(
+                    crate::crt::FAMILY,
+                    0x00ec_a573,
+                    crate::crt::str2::atof(e, crate::word_as(third))
+                )
+                .into_ret()
+                .f64() as f32;
+                typed_call!(
+                    crate::animation::FAMILY,
+                    0x005f_2b20,
+                    crate::animation::anim_group::set_note_weight(
+                        e,
+                        crate::word_as(group),
+                        crate::word_as(index),
+                        crate::word_as(number.to_bits())
+                    )
+                );
             }
         }
     }
@@ -147,13 +334,32 @@ fn anim_read_number_tag(e: &mut Engine, group: Ptr, text: u32) -> bool {
         (0x0104_879c, 6, 0x005f_4b70),
         (0x0104_8794, 6, 0x008b_f4e0),
     ] {
-        if typed_call!(crate::crt::FAMILY, 0x00ec_7ec0, crate::crt::string::strnicmp(e, crate::word_as(text), crate::word_as(prefix), crate::word_as(length))).into_ret().i32() == 0 {
+        if typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7ec0,
+            crate::crt::string::strnicmp(
+                e,
+                crate::word_as(text),
+                crate::word_as(prefix),
+                crate::word_as(length)
+            )
+        )
+        .into_ret()
+        .i32()
+            == 0
+        {
             let mut number = text.wrapping_add(length);
             if e.mem.u8(number) == b' ' {
                 number = number.wrapping_add(1);
             }
             // The whole word, as the exe pushes it (the frame setters read its low byte).
-            let value = typed_call!(crate::crt::FAMILY, 0x00ec_a6d3, crate::crt::str2::atol(e, crate::word_as(number))).into_ret().u32();
+            let value = typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_a6d3,
+                crate::crt::str2::atol(e, crate::word_as(number))
+            )
+            .into_ret()
+            .u32();
             e.call(target, &args![group, value]);
             return true;
         }
@@ -162,15 +368,35 @@ fn anim_read_number_tag(e: &mut Engine, group: Ptr, text: u32) -> bool {
 }
 
 fn anim_parent_note(e: &mut Engine, group: Ptr, note_string: u32) {
-    let inspected = typed_call!(crate::dispatch::FAMILY, 0x0043_b1b0, crate::dispatch::forward::modelloader_forward(e, crate::word_as(note_string))).into_ret().u32();
+    let inspected = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_b1b0,
+        crate::dispatch::forward::modelloader_forward(e, crate::word_as(note_string))
+    )
+    .into_ret()
+    .u32();
     let offset = if e.mem.u8(inspected + 4) == b' ' {
         5
     } else {
         4
     };
-    let value = typed_call!(crate::dispatch::FAMILY, 0x0043_b1b0, crate::dispatch::forward::modelloader_forward(e, crate::word_as(note_string))).into_ret().u32()
-        .wrapping_add(offset);
-    typed_call!(crate::animation::FAMILY, 0x005f_4bb0, crate::animation::anim_group::set_parent_name(e, crate::word_as(group), crate::word_as(value)));
+    let value = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_b1b0,
+        crate::dispatch::forward::modelloader_forward(e, crate::word_as(note_string))
+    )
+    .into_ret()
+    .u32()
+    .wrapping_add(offset);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x005f_4bb0,
+        crate::animation::anim_group::set_parent_name(
+            e,
+            crate::word_as(group),
+            crate::word_as(value)
+        )
+    );
 }
 
 fn anim_time_section(e: &Engine, group_type: u32, section: u32) -> u32 {
@@ -198,8 +424,20 @@ fn anim_timing_note(
             ty = *cached_type;
         }
         let type_name = e.mem.u32(ANIM_NAME_TABLE + ty * 0x24);
-        let name = typed_call!(crate::extra_data::FAMILY, 0x0041_3f40, crate::extra_data::records::plane_center(e, crate::word_as(sequence))).into_ret().u32();
-        let text = typed_call!(crate::dispatch::FAMILY, 0x0043_b1b0, crate::dispatch::forward::modelloader_forward(e, crate::word_as(name))).into_ret().u32();
+        let name = typed_call!(
+            crate::extra_data::FAMILY,
+            0x0041_3f40,
+            crate::extra_data::records::plane_center(e, crate::word_as(sequence))
+        )
+        .into_ret()
+        .u32();
+        let text = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b1b0,
+            crate::dispatch::forward::modelloader_forward(e, crate::word_as(name))
+        )
+        .into_ret()
+        .u32();
         if e.call(0x0040_4dc0, &args![type_name, text]).i32() == 0 {
             *cached_type = ty;
             let mut section_id = anim_time_section(e, ty, *section);
@@ -219,22 +457,67 @@ fn anim_timing_note(
                 .u32(SECTION_NAME_TABLE + section_id * 0x2c + category * 4);
             if anim_prefix(e, note, expected) {
                 if group.is_null() {
-                    let allocated = typed_call!(crate::crt::FAMILY, 0x00aa_13e0, crate::crt::ni_file::allocate(e, crate::word_as(0x3cu32))).into_ret().u32();
+                    let allocated = typed_call!(
+                        crate::crt::FAMILY,
+                        0x00aa_13e0,
+                        crate::crt::ni_file::allocate(e, crate::word_as(0x3cu32))
+                    )
+                    .into_ret()
+                    .u32();
                     if allocated != 0 {
                         let group_id = if ty == 2 {
                             ty
                         } else {
-                            typed_call!(crate::animation::FAMILY, 0x005f_2370, crate::animation::anim_group::pack(e, crate::word_as(move_type), crate::word_as(weapon as u16), crate::word_as(ty), crate::word_as(prefixed))).into_ret().u32()
+                            typed_call!(
+                                crate::animation::FAMILY,
+                                0x005f_2370,
+                                crate::animation::anim_group::pack(
+                                    e,
+                                    crate::word_as(move_type),
+                                    crate::word_as(weapon as u16),
+                                    crate::word_as(ty),
+                                    crate::word_as(prefixed)
+                                )
+                            )
+                            .into_ret()
+                            .u32()
                         };
                         *group = Ptr::new(
-                            typed_call!(crate::animation::FAMILY, 0x005f_21c0, crate::animation::anim_group::construct(e, crate::word_as(allocated), crate::word_as(group_id as u16))).addr(),
+                            typed_call!(
+                                crate::animation::FAMILY,
+                                0x005f_21c0,
+                                crate::animation::anim_group::construct(
+                                    e,
+                                    crate::word_as(allocated),
+                                    crate::word_as(group_id as u16)
+                                )
+                            )
+                            .addr(),
                         );
                     }
                 }
                 if time > -1.0 {
-                    typed_call!(crate::animation::FAMILY, 0x005f_3740, crate::animation::anim_group::set_time(e, crate::word_as(*group), crate::word_as(section_id), crate::word_as(time)));
+                    typed_call!(
+                        crate::animation::FAMILY,
+                        0x005f_3740,
+                        crate::animation::anim_group::set_time(
+                            e,
+                            crate::word_as(*group),
+                            crate::word_as(section_id),
+                            crate::word_as(time)
+                        )
+                    );
                 }
-                let looping = typed_call!(crate::forms::FAMILY, 0x0059_bb30, crate::forms::unplaced_a_005::creature_notes_misc::word_at_24(e, crate::word_as(sequence))).into_ret().bool();
+                let looping = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0059_bb30,
+                    crate::forms::unplaced_a_005::creature_notes_misc::word_at_24(
+                        e,
+                        crate::word_as(sequence)
+                    )
+                )
+                .into_ret()
+                .bool();
                 if category == 1 && looping {
                     if e.mem.u32(ANIM_LOOP_TABLE + ty * 0x24) != 1 {
                         e.call(INVALID_ACTION_LOG, &args![0x0104_8718u32, filename]);
@@ -262,8 +545,20 @@ fn anim_timing_note(
         ty += 1;
     }
     if ty == 0xf5 {
-        let name = typed_call!(crate::extra_data::FAMILY, 0x0041_3f40, crate::extra_data::records::plane_center(e, crate::word_as(sequence))).into_ret().u32();
-        let text = typed_call!(crate::dispatch::FAMILY, 0x0043_b1b0, crate::dispatch::forward::modelloader_forward(e, crate::word_as(name))).into_ret().u32();
+        let name = typed_call!(
+            crate::extra_data::FAMILY,
+            0x0041_3f40,
+            crate::extra_data::records::plane_center(e, crate::word_as(sequence))
+        )
+        .into_ret()
+        .u32();
+        let text = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b1b0,
+            crate::dispatch::forward::modelloader_forward(e, crate::word_as(name))
+        )
+        .into_ret()
+        .u32();
         e.call(INVALID_ACTION_LOG, &args![0x0104_86a0u32, text, filename]);
         return (true, true);
     }
@@ -271,32 +566,143 @@ fn anim_timing_note(
 }
 
 fn anim_validate(e: &mut Engine, group: Ptr, sequence: Ptr, filename: Ptr) -> bool {
-    typed_call!(crate::animation::FAMILY, 0x005f_4d00, crate::animation::anim_group::fill_priorities(e, crate::word_as(group), crate::word_as(sequence)));
-    let ty = typed_call!(crate::animation::FAMILY, 0x005f_2420, crate::animation::anim_group::kind(e, crate::word_as(group))).into_ret().u32();
+    typed_call!(
+        crate::animation::FAMILY,
+        0x005f_4d00,
+        crate::animation::anim_group::fill_priorities(
+            e,
+            crate::word_as(group),
+            crate::word_as(sequence)
+        )
+    );
+    let ty = typed_call!(
+        crate::animation::FAMILY,
+        0x005f_2420,
+        crate::animation::anim_group::kind(e, crate::word_as(group))
+    )
+    .into_ret()
+    .u32();
     let category = e.mem.u32(ANIM_CATEGORY_TABLE + ty * 0x24);
     let mut last = 1u32;
     match category {
         2 => {
-            let one = typed_call!(crate::animation::FAMILY, 0x005f_3780, crate::animation::anim_group::time_at(e, crate::word_as(group), crate::word_as(1u32))).into_ret().f64();
-            let zero = typed_call!(crate::animation::FAMILY, 0x005f_3780, crate::animation::anim_group::time_at(e, crate::word_as(group), crate::word_as(0u32))).into_ret().f64();
+            let one = typed_call!(
+                crate::animation::FAMILY,
+                0x005f_3780,
+                crate::animation::anim_group::time_at(
+                    e,
+                    crate::word_as(group),
+                    crate::word_as(1u32)
+                )
+            )
+            .into_ret()
+            .f64();
+            let zero = typed_call!(
+                crate::animation::FAMILY,
+                0x005f_3780,
+                crate::animation::anim_group::time_at(
+                    e,
+                    crate::word_as(group),
+                    crate::word_as(0u32)
+                )
+            )
+            .into_ret()
+            .f64();
             if one < zero {
-                typed_call!(crate::animation::FAMILY, 0x005f_3740, crate::animation::anim_group::set_time(e, crate::word_as(group), crate::word_as(1u32), crate::word_as(zero as f32)));
+                typed_call!(
+                    crate::animation::FAMILY,
+                    0x005f_3740,
+                    crate::animation::anim_group::set_time(
+                        e,
+                        crate::word_as(group),
+                        crate::word_as(1u32),
+                        crate::word_as(zero as f32)
+                    )
+                );
             }
-            let two = typed_call!(crate::animation::FAMILY, 0x005f_3780, crate::animation::anim_group::time_at(e, crate::word_as(group), crate::word_as(2u32))).into_ret().f64();
-            let one = typed_call!(crate::animation::FAMILY, 0x005f_3780, crate::animation::anim_group::time_at(e, crate::word_as(group), crate::word_as(1u32))).into_ret().f64();
+            let two = typed_call!(
+                crate::animation::FAMILY,
+                0x005f_3780,
+                crate::animation::anim_group::time_at(
+                    e,
+                    crate::word_as(group),
+                    crate::word_as(2u32)
+                )
+            )
+            .into_ret()
+            .f64();
+            let one = typed_call!(
+                crate::animation::FAMILY,
+                0x005f_3780,
+                crate::animation::anim_group::time_at(
+                    e,
+                    crate::word_as(group),
+                    crate::word_as(1u32)
+                )
+            )
+            .into_ret()
+            .f64();
             // 005f4a1f TEST AH,0x1: the time at 2 moves when it is not above the time at 1.
             if two <= one {
-                let three = typed_call!(crate::animation::FAMILY, 0x005f_3780, crate::animation::anim_group::time_at(e, crate::word_as(group), crate::word_as(3u32))).into_ret().f64();
-                typed_call!(crate::animation::FAMILY, 0x005f_3740, crate::animation::anim_group::set_time(e, crate::word_as(group), crate::word_as(2u32), crate::word_as(three as f32)));
+                let three = typed_call!(
+                    crate::animation::FAMILY,
+                    0x005f_3780,
+                    crate::animation::anim_group::time_at(
+                        e,
+                        crate::word_as(group),
+                        crate::word_as(3u32)
+                    )
+                )
+                .into_ret()
+                .f64();
+                typed_call!(
+                    crate::animation::FAMILY,
+                    0x005f_3740,
+                    crate::animation::anim_group::set_time(
+                        e,
+                        crate::word_as(group),
+                        crate::word_as(2u32),
+                        crate::word_as(three as f32)
+                    )
+                );
             }
             last = 3;
         }
         3 | 4 => last = 2,
         5 => {
-            let two = typed_call!(crate::animation::FAMILY, 0x005f_3780, crate::animation::anim_group::time_at(e, crate::word_as(group), crate::word_as(2u32))).into_ret().f64();
-            let one = typed_call!(crate::animation::FAMILY, 0x005f_3780, crate::animation::anim_group::time_at(e, crate::word_as(group), crate::word_as(1u32))).into_ret().f64();
+            let two = typed_call!(
+                crate::animation::FAMILY,
+                0x005f_3780,
+                crate::animation::anim_group::time_at(
+                    e,
+                    crate::word_as(group),
+                    crate::word_as(2u32)
+                )
+            )
+            .into_ret()
+            .f64();
+            let one = typed_call!(
+                crate::animation::FAMILY,
+                0x005f_3780,
+                crate::animation::anim_group::time_at(
+                    e,
+                    crate::word_as(group),
+                    crate::word_as(1u32)
+                )
+            )
+            .into_ret()
+            .f64();
             if two < one {
-                typed_call!(crate::animation::FAMILY, 0x005f_3740, crate::animation::anim_group::set_time(e, crate::word_as(group), crate::word_as(2u32), crate::word_as(one as f32)));
+                typed_call!(
+                    crate::animation::FAMILY,
+                    0x005f_3740,
+                    crate::animation::anim_group::set_time(
+                        e,
+                        crate::word_as(group),
+                        crate::word_as(2u32),
+                        crate::word_as(one as f32)
+                    )
+                );
             }
             last = 4;
         }
@@ -305,11 +711,29 @@ fn anim_validate(e: &mut Engine, group: Ptr, sequence: Ptr, filename: Ptr) -> bo
         8 | 9 => last = 3,
         _ => {}
     }
-    let end = typed_call!(crate::animation::FAMILY, 0x005f_3780, crate::animation::anim_group::time_at(e, crate::word_as(group), crate::word_as(last))).into_ret().f64();
-    let start = typed_call!(crate::animation::FAMILY, 0x005f_3780, crate::animation::anim_group::time_at(e, crate::word_as(group), crate::word_as(0u32))).into_ret().f64();
+    let end = typed_call!(
+        crate::animation::FAMILY,
+        0x005f_3780,
+        crate::animation::anim_group::time_at(e, crate::word_as(group), crate::word_as(last))
+    )
+    .into_ret()
+    .f64();
+    let start = typed_call!(
+        crate::animation::FAMILY,
+        0x005f_3780,
+        crate::animation::anim_group::time_at(e, crate::word_as(group), crate::word_as(0u32))
+    )
+    .into_ret()
+    .f64();
     let mut bad = false;
     if end <= start {
-        let current_type = typed_call!(crate::animation::FAMILY, 0x005f_2420, crate::animation::anim_group::kind(e, crate::word_as(group))).into_ret().u32();
+        let current_type = typed_call!(
+            crate::animation::FAMILY,
+            0x005f_2420,
+            crate::animation::anim_group::kind(e, crate::word_as(group))
+        )
+        .into_ret()
+        .u32();
         let name = e.mem.u32(ANIM_NAME_TABLE + current_type * 0x24);
         e.call(INVALID_ACTION_LOG, &args![0x0104_8658u32, name, filename]);
         bad = true;
@@ -318,7 +742,13 @@ fn anim_validate(e: &mut Engine, group: Ptr, sequence: Ptr, filename: Ptr) -> bo
     let blend_in = e.mem.u8(group.addr() + 0x2a);
     let blend_out = e.mem.u8(group.addr() + 0x2b);
     if blend != 0 && (blend_in != 0 || blend_out != 0) {
-        let current_type = typed_call!(crate::animation::FAMILY, 0x005f_2420, crate::animation::anim_group::kind(e, crate::word_as(group))).into_ret().u32();
+        let current_type = typed_call!(
+            crate::animation::FAMILY,
+            0x005f_2420,
+            crate::animation::anim_group::kind(e, crate::word_as(group))
+        )
+        .into_ret()
+        .u32();
         let name = e.mem.u32(ANIM_NAME_TABLE + current_type * 0x24);
         e.call(
             INVALID_ACTION_LOG,
@@ -335,10 +765,37 @@ fn anim_validate(e: &mut Engine, group: Ptr, sequence: Ptr, filename: Ptr) -> bo
 /// and returns its allocated pointer. Compiler SEH unwinding is not modeled.
 pub fn fn_005f3a20(e: &mut Engine, sequence: Ptr, filename: Ptr) -> Ptr {
     e.with_stack(0x500, |e, frame| {
-        typed_call!(crate::crt::FAMILY, 0x00ec_6e30, crate::crt::unplaced_b_g5::strrchr(e, crate::word_as(filename), crate::word_as(0x5cu32)));
-        typed_call!(crate::cell_refs::FAMILY, 0x0043_b2b0, crate::cell_refs::methods::message_handler_inc_disable_warning_count(e, crate::word_as(1u32)));
-        let model = typed_call!(crate::pathing::FAMILY, 0x006c_9900, crate::pathing::search::at_5c(e, crate::word_as(sequence))).into_ret().u32();
-        let model_name = typed_call!(crate::dispatch::FAMILY, 0x0043_b1b0, crate::dispatch::forward::modelloader_forward(e, crate::word_as(model))).into_ret().u32();
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_6e30,
+            crate::crt::unplaced_b_g5::strrchr(
+                e,
+                crate::word_as(filename),
+                crate::word_as(0x5cu32)
+            )
+        );
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_b2b0,
+            crate::cell_refs::methods::message_handler_inc_disable_warning_count(
+                e,
+                crate::word_as(1u32)
+            )
+        );
+        let model = typed_call!(
+            crate::pathing::FAMILY,
+            0x006c_9900,
+            crate::pathing::search::at_5c(e, crate::word_as(sequence))
+        )
+        .into_ret()
+        .u32();
+        let model_name = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b1b0,
+            crate::dispatch::forward::modelloader_forward(e, crate::word_as(model))
+        )
+        .into_ret()
+        .u32();
         let non_accum_name = frame.addr();
         e.call(
             0x0040_6d00,
@@ -353,10 +810,31 @@ pub fn fn_005f3a20(e: &mut Engine, sequence: Ptr, filename: Ptr) -> Ptr {
             if index >= count {
                 break;
             }
-            typed_call!(crate::animation::FAMILY, 0x00a3_07c0, crate::animation::controller_sequence::ni_controller_sequence_get_object_name_at(e, crate::word_as(sequence), crate::word_as(index), crate::word_as(object_name)));
+            typed_call!(
+                crate::animation::FAMILY,
+                0x00a3_07c0,
+                crate::animation::controller_sequence::ni_controller_sequence_get_object_name_at(
+                    e,
+                    crate::word_as(sequence),
+                    crate::word_as(index),
+                    crate::word_as(object_name)
+                )
+            );
             if e.mem.u8(object_name) == 0 {
-                let name = typed_call!(crate::extra_data::FAMILY, 0x0041_3f40, crate::extra_data::records::plane_center(e, crate::word_as(sequence))).into_ret().u32();
-                let text = typed_call!(crate::dispatch::FAMILY, 0x0043_b1b0, crate::dispatch::forward::modelloader_forward(e, crate::word_as(name))).into_ret().u32();
+                let name = typed_call!(
+                    crate::extra_data::FAMILY,
+                    0x0041_3f40,
+                    crate::extra_data::records::plane_center(e, crate::word_as(sequence))
+                )
+                .into_ret()
+                .u32();
+                let text = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0043_b1b0,
+                    crate::dispatch::forward::modelloader_forward(e, crate::word_as(name))
+                )
+                .into_ret()
+                .u32();
                 e.call(INVALID_ACTION_LOG, &args![0x0104_881cu32, index, text]);
             } else if e.call(0x0040_4dc0, &args![model_name, object_name]).i32() == 0 {
                 model_index = index;
@@ -368,8 +846,27 @@ pub fn fn_005f3a20(e: &mut Engine, sequence: Ptr, filename: Ptr) -> Ptr {
                 non_accum_index = index;
             }
             if model_index != u32::MAX && non_accum_index != u32::MAX {
-                let priority = typed_call!(crate::animation::FAMILY, 0x005f_4c00, crate::animation::anim_group::item_priority(e, crate::word_as(sequence), crate::word_as(model_index))).into_ret().u32() as u8;
-                typed_call!(crate::animation::FAMILY, 0x005f_4bd0, crate::animation::anim_group::set_item_priority(e, crate::word_as(sequence), crate::word_as(non_accum_index), crate::word_as(priority)));
+                let priority = typed_call!(
+                    crate::animation::FAMILY,
+                    0x005f_4c00,
+                    crate::animation::anim_group::item_priority(
+                        e,
+                        crate::word_as(sequence),
+                        crate::word_as(model_index)
+                    )
+                )
+                .into_ret()
+                .u32() as u8;
+                typed_call!(
+                    crate::animation::FAMILY,
+                    0x005f_4bd0,
+                    crate::animation::anim_group::set_item_priority(
+                        e,
+                        crate::word_as(sequence),
+                        crate::word_as(non_accum_index),
+                        crate::word_as(priority)
+                    )
+                );
                 break;
             }
             index += 1;
@@ -377,13 +874,48 @@ pub fn fn_005f3a20(e: &mut Engine, sequence: Ptr, filename: Ptr) -> Ptr {
         let out_move = frame.addr() + 0x190;
         let out_weapon = out_move + 4;
         let out_prefixed = out_move + 8;
-        typed_call!(crate::animation::FAMILY, 0x005f_38d0, crate::animation::anim_group::parse_file_name(e, crate::word_as(filename), crate::word_as(out_move), crate::word_as(out_weapon), crate::word_as(out_prefixed)));
+        typed_call!(
+            crate::animation::FAMILY,
+            0x005f_38d0,
+            crate::animation::anim_group::parse_file_name(
+                e,
+                crate::word_as(filename),
+                crate::word_as(out_move),
+                crate::word_as(out_weapon),
+                crate::word_as(out_prefixed)
+            )
+        );
         let mut group = Ptr::NULL;
         let mut bad = false;
-        if !sequence.is_null() && typed_call!(crate::interface::FAMILY, 0x0070_0300, crate::interface::interface_ranges::fn_00700300(e, crate::word_as(sequence))).into_ret().u32() != 0 {
+        if !sequence.is_null()
+            && typed_call!(
+                crate::interface::FAMILY,
+                0x0070_0300,
+                crate::interface::interface_ranges::fn_00700300(e, crate::word_as(sequence))
+            )
+            .into_ret()
+            .u32()
+                != 0
+        {
             let note_out = frame.addr() + 0x1a0;
-            let notes = typed_call!(crate::interface::FAMILY, 0x0070_0300, crate::interface::interface_ranges::fn_00700300(e, crate::word_as(sequence))).into_ret().u32();
-            let note_keys = typed_call!(crate::animation::FAMILY, 0x0049_5f30, crate::animation::anim_object::text_key_entries(e, crate::word_as(notes), crate::word_as(note_out))).into_ret().u32();
+            let notes = typed_call!(
+                crate::interface::FAMILY,
+                0x0070_0300,
+                crate::interface::interface_ranges::fn_00700300(e, crate::word_as(sequence))
+            )
+            .into_ret()
+            .u32();
+            let note_keys = typed_call!(
+                crate::animation::FAMILY,
+                0x0049_5f30,
+                crate::animation::anim_object::text_key_entries(
+                    e,
+                    crate::word_as(notes),
+                    crate::word_as(note_out)
+                )
+            )
+            .into_ret()
+            .u32();
             let note_count = e.mem.u32(note_out);
             let mut cached_type = 0xffu32;
             let mut section = 0u32;
@@ -392,30 +924,113 @@ pub fn fn_005f3a20(e: &mut Engine, sequence: Ptr, filename: Ptr) -> Ptr {
                 let key = note_keys + key_index * 8;
                 let handle = e.call(0x0071_7e50, &args![key]).u32();
                 let note_string = frame.addr() + 0x1b0;
-                typed_call!(crate::forms::FAMILY, 0x0048_af40, crate::forms::lifecycle::tesmodeltextureswap_initialize(e, crate::word_as(note_string), crate::word_as(handle)));
-                let time = typed_call!(crate::pathing::FAMILY, 0x006a_7f50, crate::pathing::search::first_float(e, crate::word_as(key))).into_ret().f64() as f32;
-                if !typed_call!(crate::forms::FAMILY, 0x0048_af70, crate::forms::methods::tesmodeltextureswap_get_bool(e, crate::word_as(note_string))).into_ret().bool() {
-                    let name = typed_call!(crate::extra_data::FAMILY, 0x0041_3f40, crate::extra_data::records::plane_center(e, crate::word_as(sequence))).into_ret().u32();
-                    let text = typed_call!(crate::dispatch::FAMILY, 0x0043_b1b0, crate::dispatch::forward::modelloader_forward(e, crate::word_as(name))).into_ret().u32();
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_af40,
+                    crate::forms::lifecycle::tesmodeltextureswap_initialize(
+                        e,
+                        crate::word_as(note_string),
+                        crate::word_as(handle)
+                    )
+                );
+                let time = typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006a_7f50,
+                    crate::pathing::search::first_float(e, crate::word_as(key))
+                )
+                .into_ret()
+                .f64() as f32;
+                if !typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_af70,
+                    crate::forms::methods::tesmodeltextureswap_get_bool(
+                        e,
+                        crate::word_as(note_string)
+                    )
+                )
+                .into_ret()
+                .bool()
+                {
+                    let name = typed_call!(
+                        crate::extra_data::FAMILY,
+                        0x0041_3f40,
+                        crate::extra_data::records::plane_center(e, crate::word_as(sequence))
+                    )
+                    .into_ret()
+                    .u32();
+                    let text = typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0043_b1b0,
+                        crate::dispatch::forward::modelloader_forward(e, crate::word_as(name))
+                    )
+                    .into_ret()
+                    .u32();
                     e.call(
                         INVALID_ACTION_LOG,
                         &args![0x0104_87c8u32, f64::from(time), text, filename],
                     );
                     bad = true;
                 } else {
-                    let compare_source = typed_call!(crate::dispatch::FAMILY, 0x0043_b1b0, crate::dispatch::forward::modelloader_forward(e, crate::word_as(note_string))).into_ret().u32();
+                    let compare_source = typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0043_b1b0,
+                        crate::dispatch::forward::modelloader_forward(
+                            e,
+                            crate::word_as(note_string)
+                        )
+                    )
+                    .into_ret()
+                    .u32();
                     // 005f3c8c-005f3c9f: the parent prefix (010487bc) is compared with the
                     // constant length 4 (PUSH 0x4); no strlen call is made for it.
-                    if typed_call!(crate::crt::FAMILY, 0x00ec_7ec0, crate::crt::string::strnicmp(e, crate::word_as(compare_source), crate::word_as(0x0104_87bcu32), crate::word_as(4u32))).into_ret().i32()
+                    if typed_call!(
+                        crate::crt::FAMILY,
+                        0x00ec_7ec0,
+                        crate::crt::string::strnicmp(
+                            e,
+                            crate::word_as(compare_source),
+                            crate::word_as(0x0104_87bcu32),
+                            crate::word_as(4u32)
+                        )
+                    )
+                    .into_ret()
+                    .i32()
                         == 0
                     {
                         anim_parent_note(e, group, note_string);
                     } else {
-                        let source = typed_call!(crate::dispatch::FAMILY, 0x0043_b1b0, crate::dispatch::forward::modelloader_forward(e, crate::word_as(note_string))).into_ret().u32();
+                        let source = typed_call!(
+                            crate::dispatch::FAMILY,
+                            0x0043_b1b0,
+                            crate::dispatch::forward::modelloader_forward(
+                                e,
+                                crate::word_as(note_string)
+                            )
+                        )
+                        .into_ret()
+                        .u32();
                         let copied = frame.addr() + 0x1c0;
-                        typed_call!(crate::crt::FAMILY, 0x0040_6d30, crate::crt::game_wrappers::strcpy_s(e, crate::word_as(copied), crate::word_as(0x104u32), crate::word_as(source)));
+                        typed_call!(
+                            crate::crt::FAMILY,
+                            0x0040_6d30,
+                            crate::crt::game_wrappers::strcpy_s(
+                                e,
+                                crate::word_as(copied),
+                                crate::word_as(0x104u32),
+                                crate::word_as(source)
+                            )
+                        );
                         let mut note = copied;
-                        while note != 0 && typed_call!(crate::forms::FAMILY, 0x0044_a670, crate::forms::debug_string::text_length(e, crate::word_as(note))).into_ret().u32() != 0 {
+                        while note != 0
+                            && typed_call!(
+                                crate::forms::FAMILY,
+                                0x0044_a670,
+                                crate::forms::debug_string::text_length(e, crate::word_as(note))
+                            )
+                            .into_ret()
+                            .u32()
+                                != 0
+                        {
                             // 005f3d59-005f3d6d: a leading CR skips to the next
                             // line, and the result reaches the _strnicmp at
                             // 005f3d90 unchecked, a null pointer included. A null
@@ -424,12 +1039,35 @@ pub fn fn_005f3a20(e: &mut Engine, sequence: Ptr, filename: Ptr) -> Ptr {
                             // with no handler installed that goes to
                             // __invoke_watson (00ec7b08).
                             if e.mem.u8(note) == 13 {
-                                note = typed_call!(crate::animation::FAMILY, 0x005f_3870, crate::animation::anim_group::next_line(e, crate::word_as(note))).addr();
+                                note = typed_call!(
+                                    crate::animation::FAMILY,
+                                    0x005f_3870,
+                                    crate::animation::anim_group::next_line(
+                                        e,
+                                        crate::word_as(note)
+                                    )
+                                )
+                                .addr();
                             }
                             let special = e.global::<u32>(NOTE_SPECIAL_PREFIX);
                             if anim_prefix(e, note, special) {
-                                if !typed_call!(crate::ai::FAMILY, 0x0097_4d90, crate::ai::movement::byte_at_28(e, crate::word_as(group))).into_ret().bool() {
-                                    typed_call!(crate::game_update::FAMILY, 0x0092_9260, crate::game_update::cell_frame::terrain_set_flag(e, crate::word_as(group), crate::word_as(e.mem.u8(note + 2))));
+                                if !typed_call!(
+                                    crate::ai::FAMILY,
+                                    0x0097_4d90,
+                                    crate::ai::movement::byte_at_28(e, crate::word_as(group))
+                                )
+                                .into_ret()
+                                .bool()
+                                {
+                                    typed_call!(
+                                        crate::game_update::FAMILY,
+                                        0x0092_9260,
+                                        crate::game_update::cell_frame::terrain_set_flag(
+                                            e,
+                                            crate::word_as(group),
+                                            crate::word_as(e.mem.u8(note + 2))
+                                        )
+                                    );
                                 }
                             } else if !anim_read_number_tag(e, group, note) {
                                 let is_sound = anim_prefix(e, note, 0x0104_878c);
@@ -470,12 +1108,27 @@ pub fn fn_005f3a20(e: &mut Engine, sequence: Ptr, filename: Ptr) -> Ptr {
                             // 005f4881 CMP [EBP-0x3b8],0 / JZ 005f489f: only a
                             // non-null note advances to the next line.
                             if note != 0 {
-                                note = typed_call!(crate::animation::FAMILY, 0x005f_3870, crate::animation::anim_group::next_line(e, crate::word_as(note))).addr();
+                                note = typed_call!(
+                                    crate::animation::FAMILY,
+                                    0x005f_3870,
+                                    crate::animation::anim_group::next_line(
+                                        e,
+                                        crate::word_as(note)
+                                    )
+                                )
+                                .addr();
                             }
                         }
                     }
                 }
-                typed_call!(crate::cell_refs::FAMILY, 0x0043_81b0, crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(note_string)));
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_81b0,
+                    crate::cell_refs::operations::fixed_string_destruct(
+                        e,
+                        crate::word_as(note_string)
+                    )
+                );
                 if stop_notes {
                     break;
                 }
@@ -484,9 +1137,22 @@ pub fn fn_005f3a20(e: &mut Engine, sequence: Ptr, filename: Ptr) -> Ptr {
                 bad |= anim_validate(e, group, sequence, filename);
             }
         }
-        typed_call!(crate::cell_refs::FAMILY, 0x0043_b2b0, crate::cell_refs::methods::message_handler_inc_disable_warning_count(e, crate::word_as(0u32)));
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_b2b0,
+            crate::cell_refs::methods::message_handler_inc_disable_warning_count(
+                e,
+                crate::word_as(0u32)
+            )
+        );
         if bad {
-            let path = typed_call!(crate::dispatch::FAMILY, 0x00c3_bb80, crate::dispatch::answers::handler_path(e)).into_ret().u32();
+            let path = typed_call!(
+                crate::dispatch::FAMILY,
+                0x00c3_bb80,
+                crate::dispatch::answers::handler_path(e)
+            )
+            .into_ret()
+            .u32();
             e.call(INVALID_ACTION_LOG, &args![0x0104_85c8u32, path]);
         }
         group
@@ -495,7 +1161,5 @@ pub fn fn_005f3a20(e: &mut Engine, sequence: Ptr, filename: Ptr) -> Ptr {
 
 /// This module's functions by address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
-    vec![
-        entry!(0x005f_3a20, fn_005f3a20(Ptr, Ptr) -> Ptr),
-    ]
+    vec![entry!(0x005f_3a20, fn_005f3a20(Ptr, Ptr) -> Ptr)]
 }

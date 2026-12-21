@@ -2,6 +2,7 @@
 use super::{weather_fields, FAMILY};
 use crate::{draw_f, forms, game_update, native::to_float};
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 
 fn margin(e: &mut Engine) -> f64 {
     let address = typed_call!(
@@ -158,10 +159,12 @@ pub fn flash_color(e: &mut Engine, sky: u32, dest: u32, source: u32, lightning: 
         for sample in 0..4 {
             let byte = (e.mem.u32(source + 4 * sample) >> (8 * channel)) & 255;
             let weight = e.mem.f32(source + 16 + 4 * sample);
-            sum = to_float(f64::from(byte) * f64::from(weight) + f64::from(sum));
+            sum = (x87_step(f64::from(byte)) * f64::from(weight) + f64::from(sum)).single();
         }
-        e.mem
-            .set_f32(dest + 4 * channel, to_float(f64::from(sum) * scale));
+        e.mem.set_f32(
+            dest + 4 * channel,
+            (x87_step(f64::from(sum)) * scale).single(),
+        );
     }
     let flash = typed_call!(
         draw_f::FAMILY,
@@ -211,21 +214,28 @@ fn twilight(
     before: u32,
     after: u32,
 ) -> f32 {
-    let half = to_float((f64::from(end) - f64::from(start)) * e.global::<f64>(0x0101_1588));
+    let half =
+        ((x87_step(f64::from(end)) - f64::from(start)) * e.global::<f64>(0x0101_1588)).single();
     let middle = to_float(f64::from(start) + f64::from(half));
     let (distance, index) = if middle > hour {
-        (f64::from(middle) - f64::from(hour), before)
+        (
+            (x87_step(f64::from(middle)) - f64::from(hour)).value(),
+            before,
+        )
     } else {
-        (f64::from(hour) - f64::from(middle), after)
+        (
+            (x87_step(f64::from(hour)) - f64::from(middle)).value(),
+            after,
+        )
     };
-    let weight = to_float(1.0 - distance / f64::from(half));
+    let weight = (x87_step(1.0) - x87_step(distance) / f64::from(half)).single();
     e.mem.set_u32(second, index);
     weight
 }
 
 fn daylight(start: f32, end: f32, hour: f32) -> f32 {
     let span = to_float(f64::from(end) - f64::from(start));
-    to_float(1.0 - (f64::from(end) - f64::from(hour)) / f64::from(span))
+    (x87_step(1.0) - (x87_step(f64::from(end)) - f64::from(hour)) / f64::from(span)).single()
 }
 
 // Typed from 0063b630
@@ -289,8 +299,8 @@ pub fn color_weights(
     for (offset, ratio) in [
         (16, current),
         (20, current),
-        (24, 1.0 - current),
-        (28, 1.0 - current),
+        (24, (x87_step(1.0) - current).value()),
+        (28, (x87_step(1.0) - current).value()),
     ] {
         let weight = e.mem.f32(sample + offset);
         e.mem

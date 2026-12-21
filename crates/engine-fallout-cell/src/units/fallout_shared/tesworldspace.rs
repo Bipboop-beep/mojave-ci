@@ -99,6 +99,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::types::NiTPointerMap;
+use engine_core::x87::x87_step;
 
 /// A four-character chunk tag as the record reader compares it (the bytes
 /// in file order, read as a little-endian word).
@@ -3863,10 +3864,12 @@ pub fn tes_world_space_adjust_map_marker_coord(
     if to_map != 0 {
         let offset_x = e.call(MAP_OFFSET_X, &args![this]).f64();
         let x = f32::from_bits(e.mem.u32(at)) as f64;
-        e.mem.set_u32(at, ((x - offset_x) as f32).to_bits());
+        e.mem
+            .set_u32(at, ((x87_step(x) - offset_x).single()).to_bits());
         let offset_y = e.call(MAP_OFFSET_Y, &args![this]).f64();
         let y = f32::from_bits(e.mem.u32(at + 4)) as f64;
-        e.mem.set_u32(at + 4, ((y - offset_y) as f32).to_bits());
+        e.mem
+            .set_u32(at + 4, ((x87_step(y) - offset_y).single()).to_bits());
     }
     let scale = e.call(MAP_SCALE, &args![this]).f64();
     if scale != e.global::<f64>(DOUBLE_ONE) && scale != e.global::<f64>(DOUBLE_ZERO) {
@@ -3877,7 +3880,11 @@ pub fn tes_world_space_adjust_map_marker_coord(
         let minimum_y = e.get(this, TESWorldSpace::MinimumCoords_y) as f64;
         let maximum_y = e.get(this, TESWorldSpace::MaximumCoords_y) as f64;
         let half = e.global::<f32>(FLOAT_HALF);
-        let factor = if to_map == 0 { scale } else { 1.0 / scale } as f32;
+        let factor = if to_map == 0 {
+            scale
+        } else {
+            (x87_step(1.0) / scale).value()
+        } as f32;
         e.with_stack(12, |e, middle| {
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, middle));
             let m = middle.addr();
@@ -3902,10 +3909,12 @@ pub fn tes_world_space_adjust_map_marker_coord(
     if to_map == 0 {
         let offset_x = e.call(MAP_OFFSET_X, &args![this]).f64();
         let x = f32::from_bits(e.mem.u32(at)) as f64;
-        e.mem.set_u32(at, ((offset_x + x) as f32).to_bits());
+        e.mem
+            .set_u32(at, ((x87_step(offset_x) + x).single()).to_bits());
         let offset_y = e.call(MAP_OFFSET_Y, &args![this]).f64();
         let y = f32::from_bits(e.mem.u32(at + 4)) as f64;
-        e.mem.set_u32(at + 4, ((offset_y + y) as f32).to_bits());
+        e.mem
+            .set_u32(at + 4, ((x87_step(offset_y) + y).single()).to_bits());
     }
 }
 

@@ -117,11 +117,44 @@ pub fn door_teleport_data_init_item(
     let door = e.with_stack(4, |e, id| {
         let linked = e.get(this, DoorTeleportData::pLinkedDoor);
         e.mem.set_u32(id.addr(), linked);
-        let file = typed_call!(crate::forms::FAMILY, 0x0048_4e60, crate::forms::tesform::get_file(e, crate::word_as(owner), crate::word_as(0xffff_ffffu32))).into_ret().u32();
-        typed_call!(crate::forms::FAMILY, 0x0048_5d50, crate::forms::tesform::add_compile_index(e, crate::word_as(id), crate::word_as(file)));
+        let file = typed_call!(
+            crate::forms::FAMILY,
+            0x0048_4e60,
+            crate::forms::tesform::get_file(
+                e,
+                crate::word_as(owner),
+                crate::word_as(0xffff_ffffu32)
+            )
+        )
+        .into_ret()
+        .u32();
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_5d50,
+            crate::forms::tesform::add_compile_index(e, crate::word_as(id), crate::word_as(file))
+        );
         let form_id = e.mem.u32(id.addr());
-        let form = typed_call!(crate::forms::FAMILY, 0x0048_39c0, crate::forms::tesform::form_by_id(e, crate::word_as(form_id))).into_ret().u32();
-        let door = typed_call!(crate::crt::FAMILY, 0x00ec_43fb, crate::crt::rtti::rt_dyn_cast(e, crate::word_as(form), crate::word_as(0u32), crate::word_as(TYPE_TES_FORM), crate::word_as(TYPE_TES_OBJECT_REFR), crate::word_as(0u32))).into_ret().u32();
+        let form = typed_call!(
+            crate::forms::FAMILY,
+            0x0048_39c0,
+            crate::forms::tesform::form_by_id(e, crate::word_as(form_id))
+        )
+        .into_ret()
+        .u32();
+        let door = typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_43fb,
+            crate::crt::rtti::rt_dyn_cast(
+                e,
+                crate::word_as(form),
+                crate::word_as(0u32),
+                crate::word_as(TYPE_TES_FORM),
+                crate::word_as(TYPE_TES_OBJECT_REFR),
+                crate::word_as(0u32)
+            )
+        )
+        .into_ret()
+        .u32();
         e.set(this, DoorTeleportData::pLinkedDoor, door);
         (door, form_id)
     });
@@ -131,13 +164,27 @@ pub fn door_teleport_data_init_item(
         return false;
     }
     let object = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, door));
-    if typed_call!(crate::dispatch::FAMILY, 0x0040_1170, crate::dispatch::form_words::byte_at_4(e, crate::word_as(object))).into_ret().u32() != DOOR_FORM_TYPE {
+    if typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1170,
+        crate::dispatch::form_words::byte_at_4(e, crate::word_as(object))
+    )
+    .into_ret()
+    .u32()
+        != DOOR_FORM_TYPE
+    {
         let object = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, door));
         let named = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, door));
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, named));
         let editor_id = e.vcall(object, 0x130, &[]).u32();
         let typed = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, door));
-        let kind = typed_call!(crate::dispatch::FAMILY, 0x0040_1170, crate::dispatch::form_words::byte_at_4(e, crate::word_as(typed))).into_ret().u32();
+        let kind = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_1170,
+            crate::dispatch::form_words::byte_at_4(e, crate::word_as(typed))
+        )
+        .into_ret()
+        .u32();
         let type_name = e
             .mem
             .u32(kind.wrapping_mul(0xc).wrapping_add(FORM_TYPE_NAMES));
@@ -173,8 +220,14 @@ pub fn fn_0043a8f0(_e: &mut Engine, _this: Ptr<DoorTeleportData>) -> u16 {
 /// This module's functions by address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
-        entry!(0x0043_a160, door_teleport_data_door_teleport_data(Ptr<DoorTeleportData>) -> Ptr<DoorTeleportData>),
-        entry!(0x0043_a590, door_teleport_data_init_item(Ptr<DoorTeleportData>, Ptr) -> bool),
+        entry!(
+            0x0043_a160,
+            door_teleport_data_door_teleport_data(Ptr<DoorTeleportData>) -> Ptr<DoorTeleportData>
+        ),
+        entry!(
+            0x0043_a590,
+            door_teleport_data_init_item(Ptr<DoorTeleportData>, Ptr) -> bool
+        ),
         entry!(0x0043_a8f0, fn_0043a8f0(Ptr<DoorTeleportData>) -> u16),
     ]
 }

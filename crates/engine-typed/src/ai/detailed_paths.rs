@@ -1,6 +1,7 @@
 //! Tether placement, local movement and avoidance for detailed actor paths.
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleList, NiPoint3};
+use engine_core::x87::x87_step;
 layout! {
  pub struct ActorMover: 0x88{
   0x2c DetectionDoorID:u32,
@@ -4208,8 +4209,7 @@ pub fn needs_avoidance(e: &mut Engine, this: Ptr<H>, seconds: f32) -> u32 {
                         cleanup(e);
                         return result;
                     }
-                    let value = crate::native::to_float(weight as f64 * seconds as f64
-                        + e.get(this, H::fAvoidanceDetectionValue) as f64);
+                    let value = (x87_step(weight as f64) * seconds as f64 + e.get(this, H::fAvoidanceDetectionValue) as f64).single();
                     e.set(this, H::fAvoidanceDetectionValue, value);
                     e.mem.set_u32(entry.addr(), player);
                     engine_core::typed_call!(super::FAMILY, 0x007c_b2e0, super::components::hitdata_update_array_reserve_slot(e, crate::word_as(in_way), crate::word_as(entry)));
@@ -4242,8 +4242,7 @@ pub fn needs_avoidance(e: &mut Engine, this: Ptr<H>, seconds: f32) -> u32 {
                     cleanup(e);
                     return 1;
                 }
-                let value = crate::native::to_float(weight as f64 * seconds as f64
-                    + e.get(this, H::fAvoidanceDetectionValue) as f64);
+                let value = (x87_step(weight as f64) * seconds as f64 + e.get(this, H::fAvoidanceDetectionValue) as f64).single();
                 e.set(this, H::fAvoidanceDetectionValue, value);
                 if e.get(this, H::MoveMode) & 0x200 != 0 {
                     if engine_core::typed_call!(super::FAMILY, 0x0088_46e0, super::actor_frame::mover_flags(e, crate::word_as(other))) & 0x200 != 0 {
@@ -4265,8 +4264,7 @@ pub fn needs_avoidance(e: &mut Engine, this: Ptr<H>, seconds: f32) -> u32 {
                     engine_core::typed_call!(crate::forms::FAMILY, 0x004f_f7e0, crate::forms::fields::write_save_game_vtable(e, crate::word_as(location)));
                     continue;
                 }
-                let value = crate::native::to_float(weight as f64 * double(e, TWO_DOUBLE) * seconds as f64
-                    + e.get(this, H::fAvoidanceDetectionValue) as f64);
+                let value = (x87_step(weight as f64) * double(e, TWO_DOUBLE) * seconds as f64 + e.get(this, H::fAvoidanceDetectionValue) as f64).single();
                 e.set(this, H::fAvoidanceDetectionValue, value);
                 if target != 0 && other == target {
                     must_wait = true;

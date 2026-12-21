@@ -28,6 +28,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::x87::{fistp_chop, fistp_chop64};
+use engine_core::x87::x87_step;
 
 // ---------------------------------------------------------------------
 // Layouts
@@ -1755,7 +1756,8 @@ pub fn fn_00477970(
                     let hundred: f64 = e.global(HUNDRED);
                     let data = e.get(this, BGSDestructibleObjectForm::pData);
                     let health = e.get(data, DestructibleObjectData::iHealth);
-                    let value = ((stage_percentage as f64 / hundred) * health as f64) as f32;
+                    let value =
+                        ((x87_step(stage_percentage as f64) / hundred) * health as f64).single();
                     if !out.is_null() {
                         e.mem.set_u32(out.addr(), explosion.addr());
                     }

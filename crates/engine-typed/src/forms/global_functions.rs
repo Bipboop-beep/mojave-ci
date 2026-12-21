@@ -1,5 +1,6 @@
 use engine_core::prelude::*;
-use engine_core::types::{NiTMap};
+use engine_core::types::NiTMap;
+use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -20,7 +21,6 @@ layout! {
         0x10 m_val_word_2: u32,
     }
 }
-
 
 // ---------------------------------------------------------------------
 // Constants of the exe's data read by the code (value in the exe).
@@ -168,8 +168,8 @@ fn segment_against_rect(
         0x0041_6870,
         leaf::point3_new(e, second_hit, float_max, float_max, float_max)
     );
-    let slope = ((y2 - y1) / (x2 - x1)) as f32;
-    let intercept = (y2 - x2 * slope as f64) as f32;
+    let slope = ((x87_step(y2) - y1) / (x87_step(x2) - x1)).single();
+    let intercept = (x87_step(y2) - x87_step(x2) * slope as f64).single();
     let (m, b) = (slope as f64, intercept as f64);
     let mut hits = 0;
     // Left edge.
@@ -203,10 +203,40 @@ fn segment_against_rect(
     let chosen = if from_not_strictly_inside {
         let to_first = e.mem.alloc(12);
         let to_second = e.mem.alloc(12);
-        typed_call!(crate::pathing::FAMILY, 0x0043_9ef0, crate::pathing::point::subtract(e, crate::word_as(first_hit), crate::word_as(to_first), crate::word_as(from)));
-        let distance_first = typed_call!(crate::pathing::FAMILY, 0x0045_7990, crate::pathing::point::length(e, crate::word_as(to_first))).into_ret().f64();
-        typed_call!(crate::pathing::FAMILY, 0x0043_9ef0, crate::pathing::point::subtract(e, crate::word_as(second_hit), crate::word_as(to_second), crate::word_as(from)));
-        let distance_second = typed_call!(crate::pathing::FAMILY, 0x0045_7990, crate::pathing::point::length(e, crate::word_as(to_second))).into_ret().f64();
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x0043_9ef0,
+            crate::pathing::point::subtract(
+                e,
+                crate::word_as(first_hit),
+                crate::word_as(to_first),
+                crate::word_as(from)
+            )
+        );
+        let distance_first = typed_call!(
+            crate::pathing::FAMILY,
+            0x0045_7990,
+            crate::pathing::point::length(e, crate::word_as(to_first))
+        )
+        .into_ret()
+        .f64();
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x0043_9ef0,
+            crate::pathing::point::subtract(
+                e,
+                crate::word_as(second_hit),
+                crate::word_as(to_second),
+                crate::word_as(from)
+            )
+        );
+        let distance_second = typed_call!(
+            crate::pathing::FAMILY,
+            0x0045_7990,
+            crate::pathing::point::length(e, crate::word_as(to_second))
+        )
+        .into_ret()
+        .f64();
         e.mem.free(to_first);
         e.mem.free(to_second);
         if distance_second <= distance_first {
@@ -217,14 +247,55 @@ fn segment_against_rect(
     } else {
         let vectors = e.mem.alloc(0x24);
         let (along_segment, to_first, sum) = (vectors, vectors + 0xc, vectors + 0x18);
-        typed_call!(crate::pathing::FAMILY, 0x0043_9ef0, crate::pathing::point::subtract(e, crate::word_as(to), crate::word_as(along_segment), crate::word_as(from)));
-        typed_call!(crate::pathing::FAMILY, 0x0043_9ef0, crate::pathing::point::subtract(e, crate::word_as(first_hit), crate::word_as(to_first), crate::word_as(from)));
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x0043_9ef0,
+            crate::pathing::point::subtract(
+                e,
+                crate::word_as(to),
+                crate::word_as(along_segment),
+                crate::word_as(from)
+            )
+        );
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x0043_9ef0,
+            crate::pathing::point::subtract(
+                e,
+                crate::word_as(first_hit),
+                crate::word_as(to_first),
+                crate::word_as(from)
+            )
+        );
         e.mem.set_f32(along_segment + 8, 0.0);
         e.mem.set_f32(to_first + 8, 0.0);
-        typed_call!(crate::dispatch::FAMILY, 0x004a_0c10, crate::dispatch::math::normalize(e, crate::word_as(along_segment)));
-        typed_call!(crate::dispatch::FAMILY, 0x004a_0c10, crate::dispatch::math::normalize(e, crate::word_as(to_first)));
-        typed_call!(crate::pathing::FAMILY, 0x0043_9e90, crate::pathing::point::add(e, crate::word_as(along_segment), crate::word_as(sum), crate::word_as(to_first)));
-        let length = typed_call!(crate::pathing::FAMILY, 0x0045_7990, crate::pathing::point::length(e, crate::word_as(sum))).into_ret().f64();
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_0c10,
+            crate::dispatch::math::normalize(e, crate::word_as(along_segment))
+        );
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_0c10,
+            crate::dispatch::math::normalize(e, crate::word_as(to_first))
+        );
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x0043_9e90,
+            crate::pathing::point::add(
+                e,
+                crate::word_as(along_segment),
+                crate::word_as(sum),
+                crate::word_as(to_first)
+            )
+        );
+        let length = typed_call!(
+            crate::pathing::FAMILY,
+            0x0045_7990,
+            crate::pathing::point::length(e, crate::word_as(sum))
+        )
+        .into_ret()
+        .f64();
         e.mem.free(vectors);
         let one: f64 = e.global(ONE);
         if length <= one {

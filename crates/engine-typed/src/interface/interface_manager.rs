@@ -1,4 +1,5 @@
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -3123,7 +3124,7 @@ fn pointer_scaled(e: &mut Engine, this: Ptr<InterfaceManager>) -> (f32, f32) {
     )
     .into_ret()
     .f64();
-    let y = (e.mem.f32(this.addr() + 0x40) as f64 / scale) as f32;
+    let y = (x87_step(e.mem.f32(this.addr() + 0x40) as f64) / scale).single();
     let scale = typed_call!(
         crate::interface::FAMILY,
         0x0070_ecb0,
@@ -3131,7 +3132,7 @@ fn pointer_scaled(e: &mut Engine, this: Ptr<InterfaceManager>) -> (f32, f32) {
     )
     .into_ret()
     .f64();
-    let x = (e.mem.f32(this.addr() + 0x38) as f64 / scale) as f32;
+    let x = (x87_step(e.mem.f32(this.addr() + 0x38) as f64) / scale).single();
     e.with_stack(8, |e, point| {
         typed_call!(
             crate::dispatch::FAMILY,
@@ -3171,7 +3172,7 @@ fn pointer_to_pipboy_space(
         )
         .into_ret()
         .f64();
-        x = (x as f64 / height - margin) as f32;
+        x = (x87_step(x as f64) / height - margin).single();
         let height = typed_call!(
             crate::interface::FAMILY,
             0x0071_7860,
@@ -3179,7 +3180,7 @@ fn pointer_to_pipboy_space(
         )
         .into_ret()
         .f64();
-        y = (y as f64 / height - margin) as f32;
+        y = (x87_step(y as f64) / height - margin).single();
     }
     (x, y)
 }
@@ -3280,7 +3281,12 @@ fn idle_pick(e: &mut Engine, this: Ptr<InterfaceManager>, state: &mut IdleState)
         .into_ret()
         .f64();
         let origin_x = tile_get_float(e, drag, 0xfa1);
-        tile_set_float(e, drag, 0xff0, (x as f64 - (tile_x - origin_x)) as f32);
+        tile_set_float(
+            e,
+            drag,
+            0xff0,
+            (x87_step(x as f64) - (x87_step(tile_x) - origin_x)).single(),
+        );
         let tile_y = typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_1440,
@@ -3289,7 +3295,12 @@ fn idle_pick(e: &mut Engine, this: Ptr<InterfaceManager>, state: &mut IdleState)
         .into_ret()
         .f64();
         let origin_y = tile_get_float(e, drag, 0xfa2);
-        tile_set_float(e, drag, 0xff1, (y as f64 - (tile_y - origin_y)) as f32);
+        tile_set_float(
+            e,
+            drag,
+            0xff1,
+            (x87_step(y as f64) - (x87_step(tile_y) - origin_y)).single(),
+        );
     }
     let current = e.get(this, InterfaceManager::pOverTileTarget);
     if state.picked_tile != current && state.input_0 != 0 {
@@ -3751,14 +3762,14 @@ fn idle_start_drag(e: &mut Engine, this: Ptr<InterfaceManager>, tile: u32) {
         e,
         drag,
         0xff0,
-        (x as f64 - (tile_x as f64 - origin_x)) as f32,
+        (x87_step(x as f64) - (x87_step(tile_x as f64) - origin_x)).single(),
     );
     let origin_y = tile_get_float(e, drag, 0xfa2);
     tile_set_float(
         e,
         drag,
         0xff1,
-        (y as f64 - (tile_y as f64 - origin_y)) as f32,
+        (x87_step(y as f64) - (x87_step(tile_y as f64) - origin_y)).single(),
     );
     let start_x = e.get(this, InterfaceManager::iDragStartX);
     tile_set_int(e, drag, 0xfea, start_x as u32);
@@ -8498,7 +8509,7 @@ pub fn fn_007118d0(e: &mut Engine, this: Ptr<InterfaceManager>) {
             let tilt = tile_get_float(e, cursor, 0xfad);
             e.mem.set_f32(
                 this.addr() + 0x3c,
-                (tilt * e.global::<f64>(CURSOR_TILT_SCALE)) as f32,
+                (x87_step(tilt) * e.global::<f64>(CURSOR_TILT_SCALE)).single(),
             );
             let desktop_height = e.call(GET_DESKTOP_HEIGHT, &args![]).f64();
             // 711cdc..711d12.
@@ -11046,7 +11057,7 @@ pub fn fn_007151b0(e: &mut Engine, this: Ptr<InterfaceManager>, x_fraction: f32,
     )
     .into_ret()
     .f32() as f64;
-    let scaled_x = width * x_fraction as f64;
+    let scaled_x = (x87_step(width) * x_fraction as f64).value();
     let width = typed_call!(
         crate::interface::FAMILY,
         0x0071_5d40,
@@ -11062,7 +11073,7 @@ pub fn fn_007151b0(e: &mut Engine, this: Ptr<InterfaceManager>, x_fraction: f32,
     )
     .into_ret()
     .f32() as f64;
-    let scaled_z = height * -(z_fraction as f64);
+    let scaled_z = (x87_step(height) * -z_fraction as f64).value();
     let height = typed_call!(
         crate::interface::FAMILY,
         0x0071_5da0,
@@ -11113,7 +11124,7 @@ pub fn fn_007151b0(e: &mut Engine, this: Ptr<InterfaceManager>, x_fraction: f32,
     e.with_stack(12, |e, point| {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, point));
         let offset: f64 = e.global(CURSOR_X_OFFSET);
-        let shifted_x = e.mem.f32(base + 0x2c) as f64 + offset;
+        let shifted_x = (x87_step(e.mem.f32(base + 0x2c) as f64) + offset).value();
         let desktop_width = e.call(GET_DESKTOP_WIDTH, &args![]).f64();
         let width = typed_call!(
             crate::interface::FAMILY,
@@ -11124,11 +11135,13 @@ pub fn fn_007151b0(e: &mut Engine, this: Ptr<InterfaceManager>, x_fraction: f32,
         .f32() as f64;
         let scaled = (desktop_width / width) * shifted_x;
         let desktop_width = e.call(GET_DESKTOP_WIDTH, &args![]).f64();
-        e.mem
-            .set_f32(point.addr(), (desktop_width / two + scaled) as f32);
+        e.mem.set_f32(
+            point.addr(),
+            (x87_step(desktop_width) / two + scaled).single(),
+        );
         e.mem.set_f32(point.addr() + 4, 0.0);
         let desktop_height = e.call(GET_DESKTOP_HEIGHT, &args![]).f64();
-        let half_height = desktop_height / two;
+        let half_height = (x87_step(desktop_height) / two).value();
         let z = e.mem.f32(base + 0x34) as f64;
         let desktop_height = e.call(GET_DESKTOP_HEIGHT, &args![]).f64();
         let height = typed_call!(
@@ -11140,7 +11153,7 @@ pub fn fn_007151b0(e: &mut Engine, this: Ptr<InterfaceManager>, x_fraction: f32,
         .f32() as f64;
         e.mem.set_f32(
             point.addr() + 8,
-            (half_height - (desktop_height / height) * z) as f32,
+            (x87_step(half_height) - (x87_step(desktop_height) / height) * z).single(),
         );
         if typed_call!(
             crate::cell_refs::FAMILY,
@@ -11219,7 +11232,8 @@ pub fn fn_007151b0(e: &mut Engine, this: Ptr<InterfaceManager>, x_fraction: f32,
             )
             .into_ret()
             .f32() as f64;
-            let scaled = (desktop_width / width) * e.mem.f32(base + 0x38) as f64;
+            let scaled =
+                ((x87_step(desktop_width) / width) * e.mem.f32(base + 0x38) as f64).value();
             let desktop_width = e.call(GET_DESKTOP_WIDTH, &args![]).f64();
             e.mem
                 .set_f32(base + 0x38, (desktop_width / two + scaled) as f32);
@@ -11228,7 +11242,7 @@ pub fn fn_007151b0(e: &mut Engine, this: Ptr<InterfaceManager>, x_fraction: f32,
             let tilt_scale: f64 = e.global(CURSOR_TILT_SCALE);
             e.mem.set_f32(base + 0x3c, (tilt * tilt_scale) as f32);
             let desktop_height = e.call(GET_DESKTOP_HEIGHT, &args![]).f64();
-            let half_height = desktop_height / two;
+            let half_height = (x87_step(desktop_height) / two).value();
             let desktop_height = e.call(GET_DESKTOP_HEIGHT, &args![]).f64();
             let height = typed_call!(
                 crate::interface::FAMILY,
@@ -11682,7 +11696,7 @@ pub fn interface_manager_get_screen_width(e: &mut Engine) -> f32 {
     let (width, height) = render_target_size(e);
     if height < width {
         let base: f64 = e.global(BASE_HEIGHT_DOUBLE);
-        (width as f64 / height as f64 * base) as f32
+        (x87_step(width as f64) / height as f64 * base).single()
     } else {
         e.global(BASE_WIDTH_FLOAT)
     }
@@ -11695,7 +11709,7 @@ pub fn fn_00715da0(e: &mut Engine) -> f32 {
     let (width, height) = render_target_size(e);
     if width < height {
         let base: f64 = e.global(BASE_WIDTH_DOUBLE);
-        (height as f64 / width as f64 * base) as f32
+        (x87_step(height as f64) / width as f64 * base).single()
     } else {
         e.global(BASE_HEIGHT_FLOAT)
     }

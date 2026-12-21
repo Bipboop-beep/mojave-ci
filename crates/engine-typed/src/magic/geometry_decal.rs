@@ -102,19 +102,62 @@ pub fn fn_00683900(
     let origin = [origin_x, origin_y, origin_z];
     let vector = [vector_x, vector_y, vector_z];
     let base = this.addr();
-    typed_call!(crate::magic::FAMILY, 0x0068_27b0, crate::magic::methods::bs_temp_effect_construct(e, crate::word_as(base), crate::word_as(cell), crate::word_as(x87_quiet_bits(lifetime.to_bits()))));
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0068_27b0,
+        crate::magic::methods::bs_temp_effect_construct(
+            e,
+            crate::word_as(base),
+            crate::word_as(cell),
+            crate::word_as(x87_quiet_bits(lifetime.to_bits()))
+        )
+    );
     e.mem.set_u32(base, GEOMETRY_DECAL_VTABLE);
     for offset in [0x1cu32, 0x2c, 0x30, 0x34] {
-        typed_call!(crate::animation::FAMILY, 0x0063_3c90, crate::animation::queued::pointer_init(e, crate::word_as(base + offset), crate::word_as(0u32)));
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0063_3c90,
+            crate::animation::queued::pointer_init(
+                e,
+                crate::word_as(base + offset),
+                crate::word_as(0u32)
+            )
+        );
     }
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, base + 0x38));
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, base + 0x44));
     e.set(this, BSTempEffectGeometryDecal::bFinished, 0);
-    typed_call!(crate::scene::FAMILY, 0x0066_b0d0, crate::scene::helpers::pointer_assign(e, crate::word_as(base + 0x1c), crate::word_as(0u32)));
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(e, crate::word_as(base + 0x1c), crate::word_as(0u32))
+    );
     e.set(this, BSTempEffectGeometryDecal::pOldIndex, 0);
-    typed_call!(crate::scene::FAMILY, 0x0066_b0d0, crate::scene::helpers::pointer_assign(e, crate::word_as(base + 0x2c), crate::word_as(target)));
-    let parent = typed_call!(crate::ai::FAMILY, 0x0096_11e0, crate::ai::actor_frame::word_at_18(e, crate::word_as(target))).into_ret().u32();
-    typed_call!(crate::scene::FAMILY, 0x0066_b0d0, crate::scene::helpers::pointer_assign(e, crate::word_as(base + 0x30), crate::word_as(parent)));
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(
+            e,
+            crate::word_as(base + 0x2c),
+            crate::word_as(target)
+        )
+    );
+    let parent = typed_call!(
+        crate::ai::FAMILY,
+        0x0096_11e0,
+        crate::ai::actor_frame::word_at_18(e, crate::word_as(target))
+    )
+    .into_ret()
+    .u32();
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(
+            e,
+            crate::word_as(base + 0x30),
+            crate::word_as(parent)
+        )
+    );
     for (i, word) in (0u32..).zip(origin) {
         e.mem.set_u32(base + 0x38 + 4 * i, word);
     }
@@ -209,7 +252,13 @@ pub fn fn_00683a70(
 /// The report flag (`00408d60` on `011de4e8`, a byte at the address it
 /// returns); shared with the other temp effects' save code.
 pub(crate) fn report_flag(e: &mut Engine) -> bool {
-    let at = typed_call!(crate::game_update::FAMILY, 0x0040_8d60, crate::game_update::readers::setting_byte(e, crate::word_as(REPORT_FLAG_OWNER))).into_ret().u32();
+    let at = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_8d60,
+        crate::game_update::readers::setting_byte(e, crate::word_as(REPORT_FLAG_OWNER))
+    )
+    .into_ret()
+    .u32();
     e.mem.u8(at) != 0
 }
 
@@ -225,10 +274,22 @@ pub(crate) fn save_report(
     file: u32,
 ) {
     let game = e.global::<u32>(SAVE_LOAD_GAME);
-    let record = typed_call!(crate::multibound::FAMILY, 0x004f_d3e0, crate::multibound::getters::world_space(e, crate::word_as(game))).into_ret().u32();
+    let record = typed_call!(
+        crate::multibound::FAMILY,
+        0x004f_d3e0,
+        crate::multibound::getters::world_space(e, crate::word_as(game))
+    )
+    .into_ret()
+    .u32();
     if record != 0 {
         let id = e.mem.u32(record);
-        let form = typed_call!(crate::forms::FAMILY, 0x0048_39c0, crate::forms::tesform::form_by_id(e, crate::word_as(id))).into_ret().u32();
+        let form = typed_call!(
+            crate::forms::FAMILY,
+            0x0048_39c0,
+            crate::forms::tesform::form_by_id(e, crate::word_as(id))
+        )
+        .into_ret()
+        .u32();
         let flags = e.mem.u32(record + 5);
         let text = e.vcall(form, SLOT_FORM_TEXT, &args![]).u32();
         let id = e.mem.u32(record);
@@ -241,23 +302,56 @@ pub(crate) fn save_report(
 /// `TESSaveLoadGame::UseSaveGameBlocks` on the singleton.
 pub(crate) fn uses_blocks(e: &mut Engine) -> bool {
     let game = e.global::<u32>(SAVE_LOAD_GAME);
-    typed_call!(crate::forms::FAMILY, 0x0086_2110, crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(e, crate::word_as(game))).into_ret().bool()
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0086_2110,
+        crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(
+            e,
+            crate::word_as(game)
+        )
+    )
+    .into_ret()
+    .bool()
 }
 
 /// The save buffer's position (`00825c00` on the singleton).
 pub(crate) fn buffer_position(e: &mut Engine) -> u32 {
     let game = e.global::<u32>(SAVE_LOAD_GAME);
-    typed_call!(crate::scene::FAMILY, 0x0082_5c00, crate::scene::frame::word_at_14(e, crate::word_as(game))).into_ret().u32()
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0082_5c00,
+        crate::scene::frame::word_at_14(e, crate::word_as(game))
+    )
+    .into_ret()
+    .u32()
 }
 
 /// `008579b0` / `008579e0` on the singleton.
 pub(crate) fn save_bytes(e: &mut Engine, data: u32, size: u32) {
     let game = e.global::<u32>(SAVE_LOAD_GAME);
-    typed_call!(crate::forms::FAMILY, 0x0085_79b0, crate::forms::operations::tessaveloadgame_invoke_memcpy(e, crate::word_as(game), crate::word_as(data), crate::word_as(size)));
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0085_79b0,
+        crate::forms::operations::tessaveloadgame_invoke_memcpy(
+            e,
+            crate::word_as(game),
+            crate::word_as(data),
+            crate::word_as(size)
+        )
+    );
 }
 pub(crate) fn load_bytes(e: &mut Engine, data: u32, size: u32) {
     let game = e.global::<u32>(SAVE_LOAD_GAME);
-    typed_call!(crate::forms::FAMILY, 0x0085_79e0, crate::forms::operations::tessaveloadgame_invoke_memcpy_2(e, crate::word_as(game), crate::word_as(data), crate::word_as(size)));
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0085_79e0,
+        crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+            e,
+            crate::word_as(game),
+            crate::word_as(data),
+            crate::word_as(size)
+        )
+    );
 }
 
 /// The start of a saved block: the `'KOLB'` header (from `tag_local`) and
@@ -288,10 +382,22 @@ pub(crate) fn save_block_end(e: &mut Engine, placeholder: u32, line: u32, file: 
 /// without, the current version byte.
 pub(crate) fn load_bad_header(e: &mut Engine, line: u32, file: u32) {
     let game = e.global::<u32>(SAVE_LOAD_GAME);
-    let record = typed_call!(crate::forms::FAMILY, 0x004f_d3c0, crate::forms::fields::read_u32_at_84(e, crate::word_as(game))).into_ret().u32();
+    let record = typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d3c0,
+        crate::forms::fields::read_u32_at_84(e, crate::word_as(game))
+    )
+    .into_ret()
+    .u32();
     if record != 0 {
         let id = e.mem.u32(record);
-        let form = typed_call!(crate::forms::FAMILY, 0x0048_39c0, crate::forms::tesform::form_by_id(e, crate::word_as(id))).into_ret().u32();
+        let form = typed_call!(
+            crate::forms::FAMILY,
+            0x0048_39c0,
+            crate::forms::tesform::form_by_id(e, crate::word_as(id))
+        )
+        .into_ret()
+        .u32();
         let flags = e.mem.u32(record + 5);
         let version = u32::from(e.mem.u8(record + 9));
         let text = e.vcall(form, SLOT_FORM_TEXT, &args![]).u32();
@@ -302,7 +408,15 @@ pub(crate) fn load_bad_header(e: &mut Engine, line: u32, file: u32) {
         );
     } else {
         let game = e.global::<u32>(SAVE_LOAD_GAME);
-        let version = u32::from(typed_call!(crate::ai::FAMILY, 0x008d_f040, crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(game))).into_ret().u8());
+        let version = u32::from(
+            typed_call!(
+                crate::ai::FAMILY,
+                0x008d_f040,
+                crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(game))
+            )
+            .into_ret()
+            .u8(),
+        );
         e.call(
             PRINT_WARNING_005B5E40,
             &args![BAD_HEADER, file, line, version],
@@ -317,7 +431,13 @@ pub(crate) fn load_bad_header(e: &mut Engine, line: u32, file: u32) {
 pub(crate) fn load_block_end(e: &mut Engine, start: u32, size: u16, line: u32, file: u32) {
     let now = buffer_position(e);
     let game = e.global::<u32>(SAVE_LOAD_GAME);
-    let record = typed_call!(crate::forms::FAMILY, 0x004f_d3c0, crate::forms::fields::read_u32_at_84(e, crate::word_as(game))).into_ret().u32();
+    let record = typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d3c0,
+        crate::forms::fields::read_u32_at_84(e, crate::word_as(game))
+    )
+    .into_ret()
+    .u32();
     let end = u32::from(size).wrapping_add(start);
     let (format, difference) = if now > end {
         (
@@ -332,7 +452,13 @@ pub(crate) fn load_block_end(e: &mut Engine, start: u32, size: u16, line: u32, f
     };
     if record != 0 {
         let id = e.mem.u32(record);
-        let form = typed_call!(crate::forms::FAMILY, 0x0048_39c0, crate::forms::tesform::form_by_id(e, crate::word_as(id))).into_ret().u32();
+        let form = typed_call!(
+            crate::forms::FAMILY,
+            0x0048_39c0,
+            crate::forms::tesform::form_by_id(e, crate::word_as(id))
+        )
+        .into_ret()
+        .u32();
         if now != end {
             let flags = e.mem.u32(record + 5);
             let version = u32::from(e.mem.u8(record + 9));
@@ -345,7 +471,15 @@ pub(crate) fn load_block_end(e: &mut Engine, start: u32, size: u16, line: u32, f
         }
     } else if now != end {
         let game = e.global::<u32>(SAVE_LOAD_GAME);
-        let version = u32::from(typed_call!(crate::ai::FAMILY, 0x008d_f040, crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(game))).into_ret().u8());
+        let version = u32::from(
+            typed_call!(
+                crate::ai::FAMILY,
+                0x008d_f040,
+                crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(game))
+            )
+            .into_ret()
+            .u8(),
+        );
         e.call(
             PRINT_WARNING_005B5E40,
             &args![format, difference, file, line, version],
@@ -489,23 +623,85 @@ pub fn fn_00687d90(
     // The frame: the texture pointer (EBP-0x6C) and the bit list (EBP-0x50, 15 words).
     e.with_stack(0x40, |e, bits| {
         e.with_stack(4, |e, texture_pointer| {
-            let block = typed_call!(crate::crt::FAMILY, 0x00aa_13e0, crate::crt::ni_file::allocate(e, crate::word_as(0xc4u32))).into_ret().u32();
+            let block = typed_call!(
+                crate::crt::FAMILY,
+                0x00aa_13e0,
+                crate::crt::ni_file::allocate(e, crate::word_as(0xc4u32))
+            )
+            .into_ret()
+            .u32();
             let shape = if block != 0 {
-                typed_call!(crate::nimain::FAMILY, 0x00a7_4410, crate::nimain::tri_shape::construct_from_arrays(e, crate::word_as(block), crate::word_as(u32::from(vertex_count)), crate::word_as(vertices), crate::word_as(normals), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(u32::from(index_count) / 3), crate::word_as(triangles))).addr()
+                typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00a7_4410,
+                    crate::nimain::tri_shape::construct_from_arrays(
+                        e,
+                        crate::word_as(block),
+                        crate::word_as(u32::from(vertex_count)),
+                        crate::word_as(vertices),
+                        crate::word_as(normals),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32),
+                        crate::word_as(u32::from(index_count) / 3),
+                        crate::word_as(triangles)
+                    )
+                )
+                .addr()
             } else {
                 0
             };
             let name = e.call(0x0068_8460, &[]).u32();
-            typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(shape), crate::word_as(name)));
-            let block = typed_call!(crate::crt::FAMILY, 0x00aa_13e0, crate::crt::ni_file::allocate(e, crate::word_as(0xd4u32))).into_ret().u32();
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a5_b950,
+                crate::nimain::object_net::set_name(e, crate::word_as(shape), crate::word_as(name))
+            );
+            let block = typed_call!(
+                crate::crt::FAMILY,
+                0x00aa_13e0,
+                crate::crt::ni_file::allocate(e, crate::word_as(0xd4u32))
+            )
+            .into_ret()
+            .u32();
             let property = if block != 0 {
-                typed_call!(crate::shader::FAMILY, 0x00bb_4080, crate::shader::tree_property::construct_billboard(e, crate::word_as(block))).addr()
+                typed_call!(
+                    crate::shader::FAMILY,
+                    0x00bb_4080,
+                    crate::shader::tree_property::construct_billboard(e, crate::word_as(block))
+                )
+                .addr()
             } else {
                 0
             };
-            typed_call!(crate::cell_refs::FAMILY, 0x0043_9410, crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(e, crate::word_as(shape), crate::word_as(property)));
-            typed_call!(crate::dispatch::FAMILY, 0x004e_e4b0, crate::dispatch::decal_node::set_property_float(e, crate::word_as(property), crate::word_as(x87_store32(1.0))));
-            typed_call!(crate::animation::FAMILY, 0x0063_3c90, crate::animation::queued::pointer_init(e, crate::word_as(texture_pointer), crate::word_as(0u32)));
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_9410,
+                crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(
+                    e,
+                    crate::word_as(shape),
+                    crate::word_as(property)
+                )
+            );
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x004e_e4b0,
+                crate::dispatch::decal_node::set_property_float(
+                    e,
+                    crate::word_as(property),
+                    crate::word_as(x87_store32(1.0))
+                )
+            );
+            typed_call!(
+                crate::animation::FAMILY,
+                0x0063_3c90,
+                crate::animation::queued::pointer_init(
+                    e,
+                    crate::word_as(texture_pointer),
+                    crate::word_as(0u32)
+                )
+            );
             let texture_set = e.mem.u32(base + 0x58);
             e.vcall(
                 texture_set.wrapping_add(0x30),
@@ -517,24 +713,107 @@ pub fn fn_00687d90(
                 0x0055_9450,
                 leaf::word_at_0(e, texture_pointer)
             );
-            if typed_call!(crate::draw_f::FAMILY, 0x0043_b300, crate::draw_f::helpers::is_kind_of(e, crate::word_as(KIND_011F444C), crate::word_as(texture))).into_ret().u8()
+            if typed_call!(
+                crate::draw_f::FAMILY,
+                0x0043_b300,
+                crate::draw_f::helpers::is_kind_of(
+                    e,
+                    crate::word_as(KIND_011F444C),
+                    crate::word_as(texture)
+                )
+            )
+            .into_ret()
+            .u8()
                 != 0
             {
-                typed_call!(crate::scene::FAMILY, 0x0066_b0d0, crate::scene::helpers::pointer_assign(e, crate::word_as(property + 0x7c), crate::word_as(texture)));
+                typed_call!(
+                    crate::scene::FAMILY,
+                    0x0066_b0d0,
+                    crate::scene::helpers::pointer_assign(
+                        e,
+                        crate::word_as(property + 0x7c),
+                        crate::word_as(texture)
+                    )
+                );
             }
-            let skin = typed_call!(crate::cell_refs::FAMILY, 0x0043_fad0, crate::cell_refs::operations::ni_pointer_address_of_offset(e, crate::word_as(source))).addr();
-            let skin_object = typed_call!(crate::scene::FAMILY, 0x0055_85e0, crate::scene::frame::held_at_8(e, crate::word_as(skin))).into_ret().u32();
-            let bone_count = typed_call!(crate::ai::FAMILY, 0x0080_41a0, crate::ai::actor_frame::generic_location(e, crate::word_as(skin_object))).into_ret().u32();
-            let block = typed_call!(crate::crt::FAMILY, 0x00aa_13e0, crate::crt::ni_file::allocate(e, crate::word_as(0x48u32))).into_ret().u32();
+            let skin = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_fad0,
+                crate::cell_refs::operations::ni_pointer_address_of_offset(
+                    e,
+                    crate::word_as(source)
+                )
+            )
+            .addr();
+            let skin_object = typed_call!(
+                crate::scene::FAMILY,
+                0x0055_85e0,
+                crate::scene::frame::held_at_8(e, crate::word_as(skin))
+            )
+            .into_ret()
+            .u32();
+            let bone_count = typed_call!(
+                crate::ai::FAMILY,
+                0x0080_41a0,
+                crate::ai::actor_frame::generic_location(e, crate::word_as(skin_object))
+            )
+            .into_ret()
+            .u32();
+            let block = typed_call!(
+                crate::crt::FAMILY,
+                0x00aa_13e0,
+                crate::crt::ni_file::allocate(e, crate::word_as(0x48u32))
+            )
+            .into_ret()
+            .u32();
             let skin_data = if block != 0 {
-                let skin_object = typed_call!(crate::scene::FAMILY, 0x0055_85e0, crate::scene::frame::held_at_8(e, crate::word_as(skin))).into_ret().u32();
-                let root = typed_call!(crate::animation::FAMILY, 0x0048_d150, crate::animation::transform::rotate_of(e, crate::word_as(skin_object))).addr();
-                typed_call!(crate::dispatch::FAMILY, 0x00a8_54c0, crate::dispatch::runtime_objects::ni_skin_data_construct(e, crate::word_as(block), crate::word_as(bone_count), crate::word_as(bone_data), crate::word_as(root), crate::word_as(vertices))).into_ret().u32()
+                let skin_object = typed_call!(
+                    crate::scene::FAMILY,
+                    0x0055_85e0,
+                    crate::scene::frame::held_at_8(e, crate::word_as(skin))
+                )
+                .into_ret()
+                .u32();
+                let root = typed_call!(
+                    crate::animation::FAMILY,
+                    0x0048_d150,
+                    crate::animation::transform::rotate_of(e, crate::word_as(skin_object))
+                )
+                .addr();
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a8_54c0,
+                    crate::dispatch::runtime_objects::ni_skin_data_construct(
+                        e,
+                        crate::word_as(block),
+                        crate::word_as(bone_count),
+                        crate::word_as(bone_data),
+                        crate::word_as(root),
+                        crate::word_as(vertices)
+                    )
+                )
+                .into_ret()
+                .u32()
             } else {
                 0
             };
-            let bones_source = typed_call!(crate::scene::FAMILY, 0x0082_5c00, crate::scene::frame::word_at_14(e, crate::word_as(skin))).into_ret().u32();
-            let bones = typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, crate::word_as(bone_count.checked_mul(4).unwrap_or(u32::MAX)))).into_ret().u32();
+            let bones_source = typed_call!(
+                crate::scene::FAMILY,
+                0x0082_5c00,
+                crate::scene::frame::word_at_14(e, crate::word_as(skin))
+            )
+            .into_ret()
+            .u32();
+            let bones = typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1000,
+                crate::crt::crt_a::operator_new(
+                    e,
+                    crate::word_as(bone_count.checked_mul(4).unwrap_or(u32::MAX))
+                )
+            )
+            .into_ret()
+            .u32();
             let mut i: i32 = 0;
             while i < bone_count as i32 {
                 let word = e.mem.u32(bones_source.wrapping_add((i as u32) * 4));
@@ -555,7 +834,16 @@ pub fn fn_00687d90(
                     bit <<= 1;
                 }
             }
-            let partitions = typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, crate::word_as(count.checked_mul(4).unwrap_or(u32::MAX)))).into_ret().u32();
+            let partitions = typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1000,
+                crate::crt::crt_a::operator_new(
+                    e,
+                    crate::word_as(count.checked_mul(4).unwrap_or(u32::MAX))
+                )
+            )
+            .into_ret()
+            .u32();
             let mut i: i32 = 0;
             while i < count as i32 {
                 let entry = partitions.wrapping_add((i as u32) * 4);
@@ -569,30 +857,124 @@ pub fn fn_00687d90(
                 e.mem.set_u16(entry + 2, part);
                 i += 1;
             }
-            let block = typed_call!(crate::crt::FAMILY, 0x00aa_13e0, crate::crt::ni_file::allocate(e, crate::word_as(0x40u32))).into_ret().u32();
+            let block = typed_call!(
+                crate::crt::FAMILY,
+                0x00aa_13e0,
+                crate::crt::ni_file::allocate(e, crate::word_as(0x40u32))
+            )
+            .into_ret()
+            .u32();
             let instance = if block != 0 {
-                let root = typed_call!(crate::facegen::FAMILY, 0x0044_edb0, crate::facegen::keyframe::word_at_10(e, crate::word_as(skin))).into_ret().u32();
-                typed_call!(crate::magic::FAMILY, 0x0068_8470, crate::magic::operations::bs_dismember_skin_instance_construct(e, crate::word_as(Ptr::<()>::new(block)), crate::word_as(skin_data), crate::word_as(root), crate::word_as(bones), crate::word_as(partitions), crate::word_as(count))).into_ret().ptr::<()>()
+                let root = typed_call!(
+                    crate::facegen::FAMILY,
+                    0x0044_edb0,
+                    crate::facegen::keyframe::word_at_10(e, crate::word_as(skin))
+                )
+                .into_ret()
+                .u32();
+                typed_call!(
+                    crate::magic::FAMILY,
+                    0x0068_8470,
+                    crate::magic::operations::bs_dismember_skin_instance_construct(
+                        e,
+                        crate::word_as(Ptr::<()>::new(block)),
+                        crate::word_as(skin_data),
+                        crate::word_as(root),
+                        crate::word_as(bones),
+                        crate::word_as(partitions),
+                        crate::word_as(count)
+                    )
+                )
+                .into_ret()
+                .ptr::<()>()
                 .addr()
             } else {
                 0
             };
             if list != 0 {
-                typed_call!(crate::cell_refs::FAMILY, 0x004a_ddc0, crate::cell_refs::components::ni_pointer_call_member_offset(e, crate::word_as(instance), crate::word_as(list)));
-                typed_call!(crate::cell_refs::FAMILY, 0x004a_dde0, crate::cell_refs::components::ni_pointer_call_member_offset_2(e, crate::word_as(shape), crate::word_as(instance)));
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004a_ddc0,
+                    crate::cell_refs::components::ni_pointer_call_member_offset(
+                        e,
+                        crate::word_as(instance),
+                        crate::word_as(list)
+                    )
+                );
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004a_dde0,
+                    crate::cell_refs::components::ni_pointer_call_member_offset_2(
+                        e,
+                        crate::word_as(shape),
+                        crate::word_as(instance)
+                    )
+                );
             } else {
-                let block = typed_call!(crate::crt::FAMILY, 0x00aa_13e0, crate::crt::ni_file::allocate(e, crate::word_as(0x10u32))).into_ret().u32();
+                let block = typed_call!(
+                    crate::crt::FAMILY,
+                    0x00aa_13e0,
+                    crate::crt::ni_file::allocate(e, crate::word_as(0x10u32))
+                )
+                .into_ret()
+                .u32();
                 let partition = if block != 0 {
-                    typed_call!(crate::nimain::FAMILY, 0x00a8_1f90, crate::nimain::skin_partition::construct(e, crate::word_as(block))).addr()
+                    typed_call!(
+                        crate::nimain::FAMILY,
+                        0x00a8_1f90,
+                        crate::nimain::skin_partition::construct(e, crate::word_as(block))
+                    )
+                    .addr()
                 } else {
                     0
                 };
-                let data = typed_call!(crate::cell_refs::FAMILY, 0x0054_95f0, crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(shape))).addr();
-                if typed_call!(crate::dispatch::FAMILY, 0x00a8_4980, crate::dispatch::unplaced_b_g2::skin_partition_make_partitions(e, crate::word_as(partition), crate::word_as(data), crate::word_as(skin_data), crate::word_as(0x12u32), crate::word_as(4u32), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32))).into_ret().u8()
+                let data = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_95f0,
+                    crate::cell_refs::methods::tesobjectcell_address_of_offset_2(
+                        e,
+                        crate::word_as(shape)
+                    )
+                )
+                .addr();
+                if typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a8_4980,
+                    crate::dispatch::unplaced_b_g2::skin_partition_make_partitions(
+                        e,
+                        crate::word_as(partition),
+                        crate::word_as(data),
+                        crate::word_as(skin_data),
+                        crate::word_as(0x12u32),
+                        crate::word_as(4u32),
+                        crate::word_as(1u32),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32)
+                    )
+                )
+                .into_ret()
+                .u8()
                     != 0
                 {
-                    typed_call!(crate::cell_refs::FAMILY, 0x004a_ddc0, crate::cell_refs::components::ni_pointer_call_member_offset(e, crate::word_as(instance), crate::word_as(partition)));
-                    typed_call!(crate::cell_refs::FAMILY, 0x004a_dde0, crate::cell_refs::components::ni_pointer_call_member_offset_2(e, crate::word_as(shape), crate::word_as(instance)));
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x004a_ddc0,
+                        crate::cell_refs::components::ni_pointer_call_member_offset(
+                            e,
+                            crate::word_as(instance),
+                            crate::word_as(partition)
+                        )
+                    );
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x004a_dde0,
+                        crate::cell_refs::components::ni_pointer_call_member_offset_2(
+                            e,
+                            crate::word_as(shape),
+                            crate::word_as(instance)
+                        )
+                    );
                 } else {
                     if partition != 0 {
                         e.vcall(partition, 0, &args![1u32]);
@@ -603,31 +985,137 @@ pub fn fn_00687d90(
                 }
             }
             let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x2c));
-            let translation = typed_call!(crate::cell_refs::FAMILY, 0x0043_c490, crate::cell_refs::fields::modelloader_member_address_at_58(e, crate::word_as(target))).addr();
-            typed_call!(crate::animation::FAMILY, 0x0044_0460, crate::animation::bone::set_translate(e, crate::word_as(shape), crate::word_as(translation)));
+            let translation = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_c490,
+                crate::cell_refs::fields::modelloader_member_address_at_58(
+                    e,
+                    crate::word_as(target)
+                )
+            )
+            .addr();
+            typed_call!(
+                crate::animation::FAMILY,
+                0x0044_0460,
+                crate::animation::bone::set_translate(
+                    e,
+                    crate::word_as(shape),
+                    crate::word_as(translation)
+                )
+            );
             let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x2c));
-            let rotation = typed_call!(crate::pathing::FAMILY, 0x006a_9540, crate::pathing::search::at_34(e, crate::word_as(target))).into_ret().u32();
-            typed_call!(crate::cell_refs::FAMILY, 0x0043_fa80, crate::cell_refs::reference_lifecycle::modelloader_initialize_count(e, crate::word_as(shape), crate::word_as(rotation)));
+            let rotation = typed_call!(
+                crate::pathing::FAMILY,
+                0x006a_9540,
+                crate::pathing::search::at_34(e, crate::word_as(target))
+            )
+            .into_ret()
+            .u32();
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_fa80,
+                crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                    e,
+                    crate::word_as(shape),
+                    crate::word_as(rotation)
+                )
+            );
             let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x2c));
-            let scale = typed_call!(crate::ai::FAMILY, 0x009c_dae0, crate::ai::fields::combatprocedureattackmelee_read_f32_at_64(e, crate::word_as(target))).into_ret().f64();
-            typed_call!(crate::animation::FAMILY, 0x0044_0490, crate::animation::bone::set_scale(e, crate::word_as(shape), crate::word_as(x87_store32(scale))));
+            let scale = typed_call!(
+                crate::ai::FAMILY,
+                0x009c_dae0,
+                crate::ai::fields::combatprocedureattackmelee_read_f32_at_64(
+                    e,
+                    crate::word_as(target)
+                )
+            )
+            .into_ret()
+            .f64();
+            typed_call!(
+                crate::animation::FAMILY,
+                0x0044_0490,
+                crate::animation::bone::set_scale(
+                    e,
+                    crate::word_as(shape),
+                    crate::word_as(x87_store32(scale))
+                )
+            );
             let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x2c));
-            let position = typed_call!(crate::draw::FAMILY, 0x0045_bb80, crate::draw::packet::world_translate(e, crate::word_as(target))).into_ret().u32();
-            typed_call!(crate::animation::FAMILY, 0x004f_00e0, crate::animation::bip::copy_bip_point(e, crate::word_as(shape), crate::word_as(position)));
+            let position = typed_call!(
+                crate::draw::FAMILY,
+                0x0045_bb80,
+                crate::draw::packet::world_translate(e, crate::word_as(target))
+            )
+            .into_ret()
+            .u32();
+            typed_call!(
+                crate::animation::FAMILY,
+                0x004f_00e0,
+                crate::animation::bip::copy_bip_point(
+                    e,
+                    crate::word_as(shape),
+                    crate::word_as(position)
+                )
+            );
             let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x2c));
-            let transform = typed_call!(crate::forms::FAMILY, 0x0046_1130, crate::forms::unplaced_members::member_68(e, crate::word_as(target))).into_ret().u32();
+            let transform = typed_call!(
+                crate::forms::FAMILY,
+                0x0046_1130,
+                crate::forms::unplaced_members::member_68(e, crate::word_as(target))
+            )
+            .into_ret()
+            .u32();
             e.inline_helper()
                 .call(0x0068_8430, &args![shape, transform]);
             let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x2c));
-            let value = typed_call!(crate::ai::FAMILY, 0x008d_01e0, crate::ai::run_008cfbc0::speed(e, crate::word_as(target))).into_ret().f64();
-            typed_call!(crate::sky::FAMILY, 0x0064_27a0, crate::sky::unplaced_a_009::set_billboard_radius(e, crate::word_as(shape), crate::word_as(x87_store32(value))));
+            let value = typed_call!(
+                crate::ai::FAMILY,
+                0x008d_01e0,
+                crate::ai::run_008cfbc0::speed(e, crate::word_as(target))
+            )
+            .into_ret()
+            .f64();
+            typed_call!(
+                crate::sky::FAMILY,
+                0x0064_27a0,
+                crate::sky::unplaced_a_009::set_billboard_radius(
+                    e,
+                    crate::word_as(shape),
+                    crate::word_as(x87_store32(value))
+                )
+            );
             e.vcall(shape, SHAPE_SLOT_BC, &args![]);
-            typed_call!(crate::scene::FAMILY, 0x00a5_a040, crate::scene::properties::update_properties(e, crate::word_as(shape)));
-            typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(shape), crate::word_as(0u32), crate::word_as(0u32)));
-            typed_call!(crate::scene::FAMILY, 0x0066_b0d0, crate::scene::helpers::pointer_assign(e, crate::word_as(base + 0x1c), crate::word_as(shape)));
+            typed_call!(
+                crate::scene::FAMILY,
+                0x00a5_a040,
+                crate::scene::properties::update_properties(e, crate::word_as(shape))
+            );
+            typed_call!(
+                crate::shader::FAMILY,
+                0x00b5_7e30,
+                crate::shader::manager::prepare_object(
+                    e,
+                    crate::word_as(shape),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32)
+                )
+            );
+            typed_call!(
+                crate::scene::FAMILY,
+                0x0066_b0d0,
+                crate::scene::helpers::pointer_assign(
+                    e,
+                    crate::word_as(base + 0x1c),
+                    crate::word_as(shape)
+                )
+            );
             let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x2c));
             e.mem.set_u32(base + 0x20, target);
-            typed_call!(crate::dispatch::FAMILY, 0x0045_cec0, crate::dispatch::refs::release_held(e, crate::word_as(texture_pointer)));
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0045_cec0,
+                crate::dispatch::refs::release_held(e, crate::word_as(texture_pointer))
+            );
         });
     });
 }
@@ -647,7 +1135,13 @@ const DEBUG_BREAK: u32 = 0x00fd_f0c8;
 /// overflow check (0xFFFFFFFF on overflow).
 fn allocate_array(e: &mut Engine, count: u32, size: u32) -> u32 {
     let bytes = count.checked_mul(size).unwrap_or(u32::MAX);
-    typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, crate::word_as(bytes))).into_ret().u32()
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, crate::word_as(bytes))
+    )
+    .into_ret()
+    .u32()
 }
 
 /// An array of `count` 12-byte points, each run through `006815c0`
@@ -657,7 +1151,17 @@ fn allocate_points(e: &mut Engine, count: u32) -> u32 {
     if block == 0 {
         return 0;
     }
-    typed_call!(crate::dispatch::FAMILY, 0x0040_1050, crate::dispatch::math::construct_array(e, crate::word_as(block), crate::word_as(0xcu32), crate::word_as(count), crate::word_as(LOCAL_INIT_006815C0)));
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1050,
+        crate::dispatch::math::construct_array(
+            e,
+            crate::word_as(block),
+            crate::word_as(0xcu32),
+            crate::word_as(count),
+            crate::word_as(LOCAL_INIT_006815C0)
+        )
+    );
     block
 }
 
@@ -668,7 +1172,17 @@ fn allocate_weights(e: &mut Engine, count: u32) -> u32 {
     if block == 0 {
         return 0;
     }
-    typed_call!(crate::dispatch::FAMILY, 0x0040_1050, crate::dispatch::math::construct_array(e, crate::word_as(block), crate::word_as(8u32), crate::word_as(count), crate::word_as(WEIGHT_CONSTRUCT_00A84C60)));
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1050,
+        crate::dispatch::math::construct_array(
+            e,
+            crate::word_as(block),
+            crate::word_as(8u32),
+            crate::word_as(count),
+            crate::word_as(WEIGHT_CONSTRUCT_00A84C60)
+        )
+    );
     block
 }
 
@@ -722,14 +1236,34 @@ pub fn fn_00685ef0(e: &mut Engine, this: Ptr) {
     e.with_stack(0x3c0, |e, frame| {
         let local = |offset: u32| frame.addr() + 0x3c0 - offset;
         let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x2c));
-        let skin = typed_call!(crate::cell_refs::FAMILY, 0x0043_fad0, crate::cell_refs::operations::ni_pointer_address_of_offset(e, crate::word_as(target))).addr();
-        if typed_call!(crate::multibound::FAMILY, 0x0045_bad0, crate::multibound::getters::is_exactly(e, crate::word_as(DISMEMBER_SKIN_INSTANCE_RTTI), crate::word_as(skin))).into_ret().u8()
+        let skin = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_fad0,
+            crate::cell_refs::operations::ni_pointer_address_of_offset(e, crate::word_as(target))
+        )
+        .addr();
+        if typed_call!(
+            crate::multibound::FAMILY,
+            0x0045_bad0,
+            crate::multibound::getters::is_exactly(
+                e,
+                crate::word_as(DISMEMBER_SKIN_INSTANCE_RTTI),
+                crate::word_as(skin)
+            )
+        )
+        .into_ret()
+        .u8()
             == 0
         {
             return;
         }
         let dismember = skin;
-        let controller = typed_call!(crate::dispatch::FAMILY, 0x0043_b230, crate::dispatch::scene::first_controller(e, crate::word_as(skin))).addr();
+        let controller = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b230,
+            crate::dispatch::scene::first_controller(e, crate::word_as(skin))
+        )
+        .addr();
         let part_count = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, controller));
         // The decal's projection: m1 (EBP-0x54) from the vector's rotation
         // and the decal's rotation, the target's inverse rotation
@@ -738,46 +1272,135 @@ pub fn fn_00685ef0(e: &mut Engine, this: Ptr) {
         let projection = local(0x54);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, projection));
         let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x2c));
-        let world = typed_call!(crate::forms::FAMILY, 0x0046_1130, crate::forms::unplaced_members::member_68(e, crate::word_as(target))).into_ret().u32();
+        let world = typed_call!(
+            crate::forms::FAMILY,
+            0x0046_1130,
+            crate::forms::unplaced_members::member_68(e, crate::word_as(target))
+        )
+        .into_ret()
+        .u32();
         for i in 0..9 {
             let word = e.mem.u32(world + 4 * i);
             e.mem.set_u32(local(0xfc) + 4 * i, word);
         }
-        typed_call!(crate::scene::FAMILY, 0x004b_45b0, crate::scene::maths::inverse(e, crate::word_as(local(0xfc)), crate::word_as(local(0x17c))));
+        typed_call!(
+            crate::scene::FAMILY,
+            0x004b_45b0,
+            crate::scene::maths::inverse(
+                e,
+                crate::word_as(local(0xfc)),
+                crate::word_as(local(0x17c))
+            )
+        );
         let vector = local(0xc4);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, vector));
-        let moved = typed_call!(crate::dispatch::FAMILY, 0x004b_4500, crate::dispatch::math::rotate(e, crate::word_as(local(0x17c)), crate::word_as(local(0x264)), crate::word_as(base + 0x44))).addr();
+        let moved = typed_call!(
+            crate::dispatch::FAMILY,
+            0x004b_4500,
+            crate::dispatch::math::rotate(
+                e,
+                crate::word_as(local(0x17c)),
+                crate::word_as(local(0x264)),
+                crate::word_as(base + 0x44)
+            )
+        )
+        .addr();
         copy_point(e, moved, vector);
         let spin = local(0x80);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, spin));
         let rotation = x87_quiet_bits(e.mem.u32(base + 0x54));
         e.call(MATRIX_ANGLE_004A0C90, &args![spin, rotation]);
-        let facing = typed_call!(crate::geometry::FAMILY, 0x00c4_b600, crate::geometry::utilities::rotation(e, crate::word_as(local(0x288)), crate::word_as(e.mem.u32(base + 0x44)), crate::word_as(e.mem.u32(base + 0x48)), crate::word_as(e.mem.u32(base + 0x4c)))).addr();
-        let product = typed_call!(crate::dispatch::FAMILY, 0x0043_f8d0, crate::dispatch::math::multiply(e, crate::word_as(spin), crate::word_as(local(0x2ac)), crate::word_as(facing))).addr();
+        let facing = typed_call!(
+            crate::geometry::FAMILY,
+            0x00c4_b600,
+            crate::geometry::utilities::rotation(
+                e,
+                crate::word_as(local(0x288)),
+                crate::word_as(e.mem.u32(base + 0x44)),
+                crate::word_as(e.mem.u32(base + 0x48)),
+                crate::word_as(e.mem.u32(base + 0x4c))
+            )
+        )
+        .addr();
+        let product = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_f8d0,
+            crate::dispatch::math::multiply(
+                e,
+                crate::word_as(spin),
+                crate::word_as(local(0x2ac)),
+                crate::word_as(facing)
+            )
+        )
+        .addr();
         for i in 0..9 {
             let word = e.mem.u32(product + 4 * i);
             e.mem.set_u32(projection + 4 * i, word);
         }
         let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x2c));
-        let world = typed_call!(crate::forms::FAMILY, 0x0046_1130, crate::forms::unplaced_members::member_68(e, crate::word_as(target))).into_ret().u32();
+        let world = typed_call!(
+            crate::forms::FAMILY,
+            0x0046_1130,
+            crate::forms::unplaced_members::member_68(e, crate::word_as(target))
+        )
+        .into_ret()
+        .u32();
         let transform = local(0x144);
         for i in 0..13 {
             let word = e.mem.u32(world + 4 * i);
             e.mem.set_u32(transform + 4 * i, word);
         }
-        typed_call!(crate::cell_refs::FAMILY, 0x0045_78c0, crate::cell_refs::tes::fn_004578c0(e, crate::word_as(transform + 0x24), crate::word_as(base + 0x38)));
-        let skin_object = typed_call!(crate::scene::FAMILY, 0x0055_85e0, crate::scene::frame::held_at_8(e, crate::word_as(skin))).into_ret().u32();
-        let source_bones = typed_call!(crate::ai_queries::FAMILY, 0x008d_6f30, crate::ai_queries::queries::word_at_40(e, crate::word_as(skin_object))).into_ret().u32();
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_78c0,
+            crate::cell_refs::tes::fn_004578c0(
+                e,
+                crate::word_as(transform + 0x24),
+                crate::word_as(base + 0x38)
+            )
+        );
+        let skin_object = typed_call!(
+            crate::scene::FAMILY,
+            0x0055_85e0,
+            crate::scene::frame::held_at_8(e, crate::word_as(skin))
+        )
+        .into_ret()
+        .u32();
+        let source_bones = typed_call!(
+            crate::ai_queries::FAMILY,
+            0x008d_6f30,
+            crate::ai_queries::queries::word_at_40(e, crate::word_as(skin_object))
+        )
+        .into_ret()
+        .u32();
         if source_bones == 0 || e.mem.u32(source_bones + 0x44) == 0 {
             return;
         }
         let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x2c));
-        let data = typed_call!(crate::cell_refs::FAMILY, 0x0054_95f0, crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(target))).addr();
-        let vertex_count = u32::from(typed_call!(crate::forms::FAMILY, 0x004a_8ae0, crate::forms::actor_base_data::fatigue(e, crate::word_as(data))).into_ret().u16());
+        let data = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_95f0,
+            crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(target))
+        )
+        .addr();
+        let vertex_count = u32::from(
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004a_8ae0,
+                crate::forms::actor_base_data::fatigue(e, crate::word_as(data))
+            )
+            .into_ret()
+            .u16(),
+        );
         let mut kept_triangles: u16 = 0;
         let mut any = false;
         let mut used: u32 = 0;
-        let controller = typed_call!(crate::dispatch::FAMILY, 0x0043_b230, crate::dispatch::scene::first_controller(e, crate::word_as(skin))).addr();
+        let controller = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b230,
+            crate::dispatch::scene::first_controller(e, crate::word_as(skin))
+        )
+        .addr();
         let parts = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, controller));
         // The exe computes the first partition's strip flag here; it is
         // set again for each partition before it is read.
@@ -785,9 +1408,27 @@ pub fn fn_00685ef0(e: &mut Engine, this: Ptr) {
         let mut index: i32 = 0;
         while index < part_count as i32 {
             let i = index as u32;
-            let flags = typed_call!(crate::ai::FAMILY, 0x009e_32d0, crate::ai::fields::detailedactorpathhandler_read_u32_at_38(e, crate::word_as(dismember))).into_ret().u32();
+            let flags = typed_call!(
+                crate::ai::FAMILY,
+                0x009e_32d0,
+                crate::ai::fields::detailedactorpathhandler_read_u32_at_38(
+                    e,
+                    crate::word_as(dismember)
+                )
+            )
+            .into_ret()
+            .u32();
             let enabled = e.mem.u8(flags + i * 4);
-            let flags = typed_call!(crate::ai::FAMILY, 0x009e_32d0, crate::ai::fields::detailedactorpathhandler_read_u32_at_38(e, crate::word_as(dismember))).into_ret().u32();
+            let flags = typed_call!(
+                crate::ai::FAMILY,
+                0x009e_32d0,
+                crate::ai::fields::detailedactorpathhandler_read_u32_at_38(
+                    e,
+                    crate::word_as(dismember)
+                )
+            )
+            .into_ret()
+            .u32();
             let part = reduce_body_part(e.mem.u16(flags + i * 4 + 2));
             if enabled != 0
                 && (1u32 << ((u32::from(part) + 1) & 0x1f)) & e.mem.u32(base + 0x60) != 0
@@ -810,15 +1451,36 @@ pub fn fn_00685ef0(e: &mut Engine, this: Ptr) {
         let part_limit = part_count;
         let part_list = allocate_array(e, part_count, 2);
         let weights = allocate_array(e, vertex_count << 2, 4);
-        let bone_indices = typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, crate::word_as(vertex_count << 2))).into_ret().u32();
-        typed_call!(crate::crt::FAMILY, 0x0040_3d30, crate::crt::mem::memset_wrapper(e, crate::word_as(remap), crate::word_as(0xffff_ffffu32), crate::word_as(vertex_count << 2)));
+        let bone_indices = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, crate::word_as(vertex_count << 2))
+        )
+        .into_ret()
+        .u32();
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_3d30,
+            crate::crt::mem::memset_wrapper(
+                e,
+                crate::word_as(remap),
+                crate::word_as(0xffff_ffffu32),
+                crate::word_as(vertex_count << 2)
+            )
+        );
         // The new partitions: a count word, then `used` 0x2C-byte partitions.
         let bytes = used
             .checked_mul(0x2c)
             .unwrap_or(u32::MAX)
             .checked_add(4)
             .unwrap_or(u32::MAX);
-        let block = typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, crate::word_as(bytes))).into_ret().u32();
+        let block = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, crate::word_as(bytes))
+        )
+        .into_ret()
+        .u32();
         let partitions = if block != 0 {
             e.mem.set_u32(block, used);
             e.call(
@@ -839,14 +1501,60 @@ pub fn fn_00685ef0(e: &mut Engine, this: Ptr) {
         let positions = allocate_points(e, vertex_count);
         let normals = allocate_points(e, vertex_count);
         let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x2c));
-        let data = typed_call!(crate::cell_refs::FAMILY, 0x0054_95f0, crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(target))).addr();
-        typed_call!(crate::magic::FAMILY, 0x0068_7d40, crate::magic::components::pack_skinned_positions(e, crate::word_as(Ptr::<()>::new(skin)), crate::word_as(data), crate::word_as(positions), crate::word_as(normals), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0xcu32)));
-        let skin_object = typed_call!(crate::scene::FAMILY, 0x0055_85e0, crate::scene::frame::held_at_8(e, crate::word_as(skin))).into_ret().u32();
-        let bone_data = typed_call!(crate::ai_queries::FAMILY, 0x008d_6f30, crate::ai_queries::queries::word_at_40(e, crate::word_as(skin_object))).into_ret().u32();
-        let bone_count = typed_call!(crate::ai::FAMILY, 0x0080_41a0, crate::ai::actor_frame::generic_location(e, crate::word_as(skin_object))).into_ret().u32();
+        let data = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_95f0,
+            crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(target))
+        )
+        .addr();
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0068_7d40,
+            crate::magic::components::pack_skinned_positions(
+                e,
+                crate::word_as(Ptr::<()>::new(skin)),
+                crate::word_as(data),
+                crate::word_as(positions),
+                crate::word_as(normals),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0xcu32)
+            )
+        );
+        let skin_object = typed_call!(
+            crate::scene::FAMILY,
+            0x0055_85e0,
+            crate::scene::frame::held_at_8(e, crate::word_as(skin))
+        )
+        .into_ret()
+        .u32();
+        let bone_data = typed_call!(
+            crate::ai_queries::FAMILY,
+            0x008d_6f30,
+            crate::ai_queries::queries::word_at_40(e, crate::word_as(skin_object))
+        )
+        .into_ret()
+        .u32();
+        let bone_count = typed_call!(
+            crate::ai::FAMILY,
+            0x0080_41a0,
+            crate::ai::actor_frame::generic_location(e, crate::word_as(skin_object))
+        )
+        .into_ret()
+        .u32();
         let block = allocate_array(e, bone_count, 0x4c);
         let new_bones = if block != 0 {
-            typed_call!(crate::dispatch::FAMILY, 0x0040_1050, crate::dispatch::math::construct_array(e, crate::word_as(block), crate::word_as(0x4cu32), crate::word_as(bone_count), crate::word_as(BONE_CONSTRUCT_00A84C90)));
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_1050,
+                crate::dispatch::math::construct_array(
+                    e,
+                    crate::word_as(block),
+                    crate::word_as(0x4cu32),
+                    crate::word_as(bone_count),
+                    crate::word_as(BONE_CONSTRUCT_00A84C90)
+                )
+            );
             block
         } else {
             0
@@ -885,9 +1593,35 @@ pub fn fn_00685ef0(e: &mut Engine, this: Ptr) {
             copy_point(e, normals.wrapping_add(v * 0xc), normal);
             copy_point(e, POINT_ZERO, inner);
             let scale = x87_quiet_bits(e.mem.u32(transform + 0x30));
-            typed_call!(crate::pathing::FAMILY, 0x0043_9180, crate::pathing::point::scale_by(e, crate::word_as(point), crate::word_as(scale)));
-            typed_call!(crate::nimain::FAMILY, 0x00a5_82f0, crate::nimain::matrix3::transform_vertices(e, crate::word_as(transform), crate::word_as(transform + 0x24), crate::word_as(1u32), crate::word_as(point), crate::word_as(inner)));
-            typed_call!(crate::nimain::FAMILY, 0x00a5_82f0, crate::nimain::matrix3::transform_vertices(e, crate::word_as(projection), crate::word_as(POINT_ZERO), crate::word_as(1u32), crate::word_as(inner), crate::word_as(outer)));
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x0043_9180,
+                crate::pathing::point::scale_by(e, crate::word_as(point), crate::word_as(scale))
+            );
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a5_82f0,
+                crate::nimain::matrix3::transform_vertices(
+                    e,
+                    crate::word_as(transform),
+                    crate::word_as(transform + 0x24),
+                    crate::word_as(1u32),
+                    crate::word_as(point),
+                    crate::word_as(inner)
+                )
+            );
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a5_82f0,
+                crate::nimain::matrix3::transform_vertices(
+                    e,
+                    crate::word_as(projection),
+                    crate::word_as(POINT_ZERO),
+                    crate::word_as(1u32),
+                    crate::word_as(inner),
+                    crate::word_as(outer)
+                )
+            );
             let to = projected.wrapping_add(v * 0xc);
             for k in 0..2 {
                 let value = x87_add(
@@ -899,14 +1633,42 @@ pub fn fn_00685ef0(e: &mut Engine, this: Ptr) {
                 );
                 e.mem.set_u32(to + 4 * k, x87_store32(value));
             }
-            let dot = e.call(0x004b_6190, &args![Ptr::<()>::new(local_vector), normal]).f32();
-            let larger = typed_call!(crate::draw_f::FAMILY, 0x0040_4010, crate::draw_f::helpers::float_max(e, crate::word_as(x87_store32(0.0)), crate::word_as(dot.to_bits()))).into_ret().f64();
+            let dot = e
+                .call(0x004b_6190, &args![Ptr::<()>::new(local_vector), normal])
+                .f32();
+            let larger = typed_call!(
+                crate::draw_f::FAMILY,
+                0x0040_4010,
+                crate::draw_f::helpers::float_max(
+                    e,
+                    crate::word_as(x87_store32(0.0)),
+                    crate::word_as(dot.to_bits())
+                )
+            )
+            .into_ret()
+            .f64();
             let facing = x87_store32(x87_sub(1.0, larger));
             let power = f64::from(
-                typed_call!(crate::magic::FAMILY, 0x0068_5d20, crate::magic::operations::bstempeffectgeometrydecal_query(e, crate::word_as(f32::from_bits(facing)), crate::word_as(10i32))).into_ret().f32(),
+                typed_call!(
+                    crate::magic::FAMILY,
+                    0x0068_5d20,
+                    crate::magic::operations::bstempeffectgeometrydecal_query(
+                        e,
+                        crate::word_as(f32::from_bits(facing)),
+                        crate::word_as(10i32)
+                    )
+                )
+                .into_ret()
+                .f32(),
             );
             let depth = x87_quiet_bits(e.mem.u32(outer + 8));
-            let magnitude = typed_call!(crate::pathing::FAMILY, 0x0040_8840, crate::pathing::point::abs(e, crate::word_as(depth))).into_ret().f64();
+            let magnitude = typed_call!(
+                crate::pathing::FAMILY,
+                0x0040_8840,
+                crate::pathing::point::abs(e, crate::word_as(depth))
+            )
+            .into_ret()
+            .f64();
             let fade = x87_sub(1.0, x87_div(magnitude, two_fifty_six));
             e.mem.set_u32(to + 8, x87_store32(x87_mul(fade, power)));
             vertex += 1;
@@ -917,9 +1679,27 @@ pub fn fn_00685ef0(e: &mut Engine, this: Ptr) {
         let mut index: i32 = 0;
         while index < part_count as i32 {
             let i = index as u32;
-            let flags = typed_call!(crate::ai::FAMILY, 0x009e_32d0, crate::ai::fields::detailedactorpathhandler_read_u32_at_38(e, crate::word_as(dismember))).into_ret().u32();
+            let flags = typed_call!(
+                crate::ai::FAMILY,
+                0x009e_32d0,
+                crate::ai::fields::detailedactorpathhandler_read_u32_at_38(
+                    e,
+                    crate::word_as(dismember)
+                )
+            )
+            .into_ret()
+            .u32();
             let enabled = e.mem.u8(flags + i * 4);
-            let flags = typed_call!(crate::ai::FAMILY, 0x009e_32d0, crate::ai::fields::detailedactorpathhandler_read_u32_at_38(e, crate::word_as(dismember))).into_ret().u32();
+            let flags = typed_call!(
+                crate::ai::FAMILY,
+                0x009e_32d0,
+                crate::ai::fields::detailedactorpathhandler_read_u32_at_38(
+                    e,
+                    crate::word_as(dismember)
+                )
+            )
+            .into_ret()
+            .u32();
             let part = reduce_body_part(e.mem.u16(flags + i * 4 + 2));
             if enabled == 0
                 || (1u32 << ((u32::from(part) + 1) & 0x1f)) & e.mem.u32(base + 0x60) == 0
@@ -934,9 +1714,36 @@ pub fn fn_00685ef0(e: &mut Engine, this: Ptr) {
             let strips = e.mem.u16(source + 0x22) != 0;
             let mut part_index_count: u16 = 0;
             let mut part_vertex_count: u16 = 0;
-            typed_call!(crate::crt::FAMILY, 0x0040_3d30, crate::crt::mem::memset_wrapper(e, crate::word_as(part_remap), crate::word_as(0xffff_ffffu32), crate::word_as(vertex_count << 2)));
-            typed_call!(crate::crt::FAMILY, 0x0040_3d30, crate::crt::mem::memset_wrapper(e, crate::word_as(weights), crate::word_as(0u32), crate::word_as((vertex_count << 2) << 2)));
-            typed_call!(crate::crt::FAMILY, 0x0040_3d30, crate::crt::mem::memset_wrapper(e, crate::word_as(bone_indices), crate::word_as(0u32), crate::word_as(vertex_count << 2)));
+            typed_call!(
+                crate::crt::FAMILY,
+                0x0040_3d30,
+                crate::crt::mem::memset_wrapper(
+                    e,
+                    crate::word_as(part_remap),
+                    crate::word_as(0xffff_ffffu32),
+                    crate::word_as(vertex_count << 2)
+                )
+            );
+            typed_call!(
+                crate::crt::FAMILY,
+                0x0040_3d30,
+                crate::crt::mem::memset_wrapper(
+                    e,
+                    crate::word_as(weights),
+                    crate::word_as(0u32),
+                    crate::word_as((vertex_count << 2) << 2)
+                )
+            );
+            typed_call!(
+                crate::crt::FAMILY,
+                0x0040_3d30,
+                crate::crt::mem::memset_wrapper(
+                    e,
+                    crate::word_as(bone_indices),
+                    crate::word_as(0u32),
+                    crate::word_as(vertex_count << 2)
+                )
+            );
             let mut flip = false;
             let mut position: u32 = 0;
             let mut triangle: i32 = 0;
@@ -950,7 +1757,22 @@ pub fn fn_00685ef0(e: &mut Engine, this: Ptr) {
                 let b = corner(e, 1);
                 let c = corner(e, 2);
                 if a != b && a != c && b != c {
-                    let hit = typed_call!(crate::magic::FAMILY, 0x0068_3a70, crate::magic::geometry_decal::fn_00683a70(e, crate::word_as(this), crate::word_as(triangle as u32), crate::word_as(0), crate::word_as(u32::from(strips)), crate::word_as(triangles), crate::word_as(projected), crate::word_as(vertex_map))).into_ret().bool();
+                    let hit = typed_call!(
+                        crate::magic::FAMILY,
+                        0x0068_3a70,
+                        crate::magic::geometry_decal::fn_00683a70(
+                            e,
+                            crate::word_as(this),
+                            crate::word_as(triangle as u32),
+                            crate::word_as(0),
+                            crate::word_as(u32::from(strips)),
+                            crate::word_as(triangles),
+                            crate::word_as(projected),
+                            crate::word_as(vertex_map)
+                        )
+                    )
+                    .into_ret()
+                    .bool();
                     if hit && ok {
                         let mut k: i32 = 0;
                         while k < 3 {
@@ -1038,37 +1860,113 @@ pub fn fn_00685ef0(e: &mut Engine, this: Ptr) {
             if part_vertex_count > 0 {
                 let to = partitions.wrapping_add(used * 0x2c);
                 e.mem.set_u16(to + 0x1e, part_index_count / 3);
-                let block = typed_call!(crate::dispatch::FAMILY, 0x00aa_1070, crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(u32::from(part_index_count) << 1))).addr();
+                let block = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00aa_1070,
+                    crate::dispatch::runtime_objects::allocate_bytes(
+                        e,
+                        crate::word_as(u32::from(part_index_count) << 1)
+                    )
+                )
+                .addr();
                 e.mem.set_u32(to + 0x14, block);
-                typed_call!(crate::crt::FAMILY, 0x0040_1460, crate::crt::mem::memcpy_wrapper(e, crate::word_as(block), crate::word_as(part_triangles), crate::word_as(u32::from(part_index_count) << 1)));
+                typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_1460,
+                    crate::crt::mem::memcpy_wrapper(
+                        e,
+                        crate::word_as(block),
+                        crate::word_as(part_triangles),
+                        crate::word_as(u32::from(part_index_count) << 1)
+                    )
+                );
                 e.mem.set_u16(to + 0x1c, part_vertex_count);
-                let block = typed_call!(crate::dispatch::FAMILY, 0x00aa_1070, crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(u32::from(part_vertex_count) << 1))).addr();
+                let block = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00aa_1070,
+                    crate::dispatch::runtime_objects::allocate_bytes(
+                        e,
+                        crate::word_as(u32::from(part_vertex_count) << 1)
+                    )
+                )
+                .addr();
                 e.mem.set_u32(to + 0xc, block);
-                typed_call!(crate::crt::FAMILY, 0x0040_1460, crate::crt::mem::memcpy_wrapper(e, crate::word_as(block), crate::word_as(part_vertex_map), crate::word_as(u32::from(part_vertex_count) << 1)));
+                typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_1460,
+                    crate::crt::mem::memcpy_wrapper(
+                        e,
+                        crate::word_as(block),
+                        crate::word_as(part_vertex_map),
+                        crate::word_as(u32::from(part_vertex_count) << 1)
+                    )
+                );
                 let bones_used = e.mem.u16(source + 0x20);
                 e.mem.set_u16(to + 0x20, bones_used);
                 let bones_used = u32::from(e.mem.u16(source + 0x20)) << 1;
-                let block = typed_call!(crate::dispatch::FAMILY, 0x00aa_1070, crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bones_used))).addr();
+                let block = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00aa_1070,
+                    crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bones_used))
+                )
+                .addr();
                 e.mem.set_u32(to + 4, block);
                 let bones_used = u32::from(e.mem.u16(source + 0x20)) << 1;
                 let bone_list = e.mem.u32(source + 4);
-                typed_call!(crate::crt::FAMILY, 0x0040_1460, crate::crt::mem::memcpy_wrapper(e, crate::word_as(block), crate::word_as(bone_list), crate::word_as(bones_used)));
+                typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_1460,
+                    crate::crt::mem::memcpy_wrapper(
+                        e,
+                        crate::word_as(block),
+                        crate::word_as(bone_list),
+                        crate::word_as(bones_used)
+                    )
+                );
                 let per_vertex = e.mem.u16(source + 0x24);
                 e.mem.set_u16(to + 0x24, per_vertex);
                 let total =
                     u32::from(e.mem.u16(to + 0x24)).wrapping_mul(u32::from(part_vertex_count));
-                let block = typed_call!(crate::dispatch::FAMILY, 0x00aa_1070, crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(total << 2))).addr();
+                let block = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00aa_1070,
+                    crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(total << 2))
+                )
+                .addr();
                 e.mem.set_u32(to + 8, block);
-                let block = typed_call!(crate::dispatch::FAMILY, 0x00aa_1070, crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(total))).addr();
+                let block = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00aa_1070,
+                    crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(total))
+                )
+                .addr();
                 e.mem.set_u32(to + 0x10, block);
                 let size = (u32::from(e.mem.u16(to + 0x24)) << 2)
                     .wrapping_mul(u32::from(e.mem.u16(to + 0x1c)));
                 let weights_to = e.mem.u32(to + 8);
-                typed_call!(crate::crt::FAMILY, 0x0040_1460, crate::crt::mem::memcpy_wrapper(e, crate::word_as(weights_to), crate::word_as(weights), crate::word_as(size)));
+                typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_1460,
+                    crate::crt::mem::memcpy_wrapper(
+                        e,
+                        crate::word_as(weights_to),
+                        crate::word_as(weights),
+                        crate::word_as(size)
+                    )
+                );
                 let size =
                     u32::from(e.mem.u16(to + 0x24)).wrapping_mul(u32::from(e.mem.u16(to + 0x1c)));
                 let indices_to = e.mem.u32(to + 0x10);
-                typed_call!(crate::crt::FAMILY, 0x0040_1460, crate::crt::mem::memcpy_wrapper(e, crate::word_as(indices_to), crate::word_as(bone_indices), crate::word_as(size)));
+                typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_1460,
+                    crate::crt::mem::memcpy_wrapper(
+                        e,
+                        crate::word_as(indices_to),
+                        crate::word_as(bone_indices),
+                        crate::word_as(size)
+                    )
+                );
                 if used >= part_limit {
                     e.call(DEBUG_BREAK, &args![]);
                 }
@@ -1079,25 +1977,77 @@ pub fn fn_00685ef0(e: &mut Engine, this: Ptr) {
         }
         let mut partition = 0;
         if used as i32 > 0 {
-            let block = typed_call!(crate::crt::FAMILY, 0x00aa_13e0, crate::crt::ni_file::allocate(e, crate::word_as(0x10u32))).into_ret().u32();
+            let block = typed_call!(
+                crate::crt::FAMILY,
+                0x00aa_13e0,
+                crate::crt::ni_file::allocate(e, crate::word_as(0x10u32))
+            )
+            .into_ret()
+            .u32();
             partition = if block != 0 {
-                typed_call!(crate::nimain::FAMILY, 0x00a8_1f90, crate::nimain::skin_partition::construct(e, crate::word_as(block))).addr()
+                typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00a8_1f90,
+                    crate::nimain::skin_partition::construct(e, crate::word_as(block))
+                )
+                .addr()
             } else {
                 0
             };
-            typed_call!(crate::magic::FAMILY, 0x0068_5e60, crate::magic::lifecycle::bstempeffectgeometrydecal_initialize_field_c(e, crate::word_as(Ptr::<()>::new(partition)), crate::word_as(partitions), crate::word_as(used)));
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0068_5e60,
+                crate::magic::lifecycle::bstempeffectgeometrydecal_initialize_field_c(
+                    e,
+                    crate::word_as(Ptr::<()>::new(partition)),
+                    crate::word_as(partitions),
+                    crate::word_as(used)
+                )
+            );
         }
         if new_count > 0 {
             let triangles_copy = allocate_array(e, u32::from(out_count), 2);
-            typed_call!(crate::crt::FAMILY, 0x0040_1460, crate::crt::mem::memcpy_wrapper(e, crate::word_as(triangles_copy), crate::word_as(out_triangles), crate::word_as(u32::from(out_count) << 1)));
+            typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1460,
+                crate::crt::mem::memcpy_wrapper(
+                    e,
+                    crate::word_as(triangles_copy),
+                    crate::word_as(out_triangles),
+                    crate::word_as(u32::from(out_count) << 1)
+                )
+            );
             let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x2c));
-            let data = typed_call!(crate::cell_refs::FAMILY, 0x0054_95f0, crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(target))).addr();
+            let data = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_95f0,
+                crate::cell_refs::methods::tesobjectcell_address_of_offset_2(
+                    e,
+                    crate::word_as(target)
+                )
+            )
+            .addr();
             let source_positions =
                 typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, data));
             let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x2c));
-            let data = typed_call!(crate::cell_refs::FAMILY, 0x0054_95f0, crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(target))).addr();
+            let data = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_95f0,
+                crate::cell_refs::methods::tesobjectcell_address_of_offset_2(
+                    e,
+                    crate::word_as(target)
+                )
+            )
+            .addr();
             // The exe also takes the source's +0x24 array and never reads it.
-            typed_call!(crate::forms::FAMILY, 0x0059_bb30, crate::forms::unplaced_a_005::creature_notes_misc::word_at_24(e, crate::word_as(data)));
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0059_bb30,
+                crate::forms::unplaced_a_005::creature_notes_misc::word_at_24(
+                    e,
+                    crate::word_as(data)
+                )
+            );
             let new_positions = allocate_points(e, u32::from(new_count));
             let new_projected = allocate_points(e, u32::from(new_count));
             let mut v: i32 = 0;
@@ -1152,8 +2102,21 @@ pub fn fn_00685ef0(e: &mut Engine, this: Ptr) {
                     .set_u32(new_bones.wrapping_add(b * 0x4c) + 0x44, array);
                 let size = u32::from(e.mem.u16(to + 0x48)) << 3;
                 let array = e.mem.u32(new_bones.wrapping_add(b * 0x4c) + 0x44);
-                typed_call!(crate::crt::FAMILY, 0x0040_1460, crate::crt::mem::memcpy_wrapper(e, crate::word_as(array), crate::word_as(old), crate::word_as(size)));
-                typed_call!(crate::draw_f::FAMILY, 0x0040_1030, crate::draw_f::memory::operator_delete(e, crate::word_as(old)));
+                typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_1460,
+                    crate::crt::mem::memcpy_wrapper(
+                        e,
+                        crate::word_as(array),
+                        crate::word_as(old),
+                        crate::word_as(size)
+                    )
+                );
+                typed_call!(
+                    crate::draw_f::FAMILY,
+                    0x0040_1030,
+                    crate::draw_f::memory::operator_delete(e, crate::word_as(old))
+                );
                 bone += 1;
             }
             let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x2c));
@@ -1162,18 +2125,42 @@ pub fn fn_00685ef0(e: &mut Engine, this: Ptr) {
             } else {
                 (0, 0)
             };
-            typed_call!(crate::magic::FAMILY, 0x0068_7d90, crate::magic::geometry_decal::fn_00687d90(e, crate::word_as(this), crate::word_as(target), crate::word_as(new_count), crate::word_as(out_count), crate::word_as(new_positions), crate::word_as(new_projected), crate::word_as(triangles_copy), crate::word_as(new_bones), crate::word_as(list), crate::word_as(list_parts)));
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0068_7d90,
+                crate::magic::geometry_decal::fn_00687d90(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(target),
+                    crate::word_as(new_count),
+                    crate::word_as(out_count),
+                    crate::word_as(new_positions),
+                    crate::word_as(new_projected),
+                    crate::word_as(triangles_copy),
+                    crate::word_as(new_bones),
+                    crate::word_as(list),
+                    crate::word_as(list_parts)
+                )
+            );
             e.mem.set_u32(base + 0x5c, u32::from(new_count));
         } else {
             let mut bone: i32 = 0;
             while bone < bone_count as i32 {
                 let slot = new_bones.wrapping_add((bone as u32) * 0x4c) + 0x44;
                 let array = e.mem.u32(slot);
-                typed_call!(crate::draw_f::FAMILY, 0x0040_1030, crate::draw_f::memory::operator_delete(e, crate::word_as(array)));
+                typed_call!(
+                    crate::draw_f::FAMILY,
+                    0x0040_1030,
+                    crate::draw_f::memory::operator_delete(e, crate::word_as(array))
+                );
                 e.mem.set_u32(slot, 0);
                 bone += 1;
             }
-            typed_call!(crate::draw_f::FAMILY, 0x0040_1030, crate::draw_f::memory::operator_delete(e, crate::word_as(new_bones)));
+            typed_call!(
+                crate::draw_f::FAMILY,
+                0x0040_1030,
+                crate::draw_f::memory::operator_delete(e, crate::word_as(new_bones))
+            );
         }
         for block in [
             positions,
@@ -1188,7 +2175,11 @@ pub fn fn_00685ef0(e: &mut Engine, this: Ptr) {
             projected,
             part_list,
         ] {
-            typed_call!(crate::draw_f::FAMILY, 0x0040_1030, crate::draw_f::memory::operator_delete(e, crate::word_as(block)));
+            typed_call!(
+                crate::draw_f::FAMILY,
+                0x0040_1030,
+                crate::draw_f::memory::operator_delete(e, crate::word_as(block))
+            );
         }
     });
 }
@@ -1216,46 +2207,125 @@ pub fn fn_00683c10(e: &mut Engine, this: Ptr) {
     e.with_stack(0x320, |e, frame| {
         let local = |offset: u32| frame.addr() + 0x320 - offset;
         let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x2c));
-        let skin = typed_call!(crate::cell_refs::FAMILY, 0x0043_fad0, crate::cell_refs::operations::ni_pointer_address_of_offset(e, crate::word_as(target))).addr();
-        if typed_call!(crate::multibound::FAMILY, 0x0045_bad0, crate::multibound::getters::is_exactly(e, crate::word_as(DISMEMBER_SKIN_INSTANCE_RTTI), crate::word_as(skin))).into_ret().u8()
+        let skin = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_fad0,
+            crate::cell_refs::operations::ni_pointer_address_of_offset(e, crate::word_as(target))
+        )
+        .addr();
+        if typed_call!(
+            crate::multibound::FAMILY,
+            0x0045_bad0,
+            crate::multibound::getters::is_exactly(
+                e,
+                crate::word_as(DISMEMBER_SKIN_INSTANCE_RTTI),
+                crate::word_as(skin)
+            )
+        )
+        .into_ret()
+        .u8()
             == 0
         {
             return;
         }
         let dismember = skin;
-        let controller = typed_call!(crate::dispatch::FAMILY, 0x0043_b230, crate::dispatch::scene::first_controller(e, crate::word_as(skin))).addr();
+        let controller = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b230,
+            crate::dispatch::scene::first_controller(e, crate::word_as(skin))
+        )
+        .addr();
         let part_count = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, controller));
         let projection = local(0x84);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, projection));
         let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x2c));
-        let world = typed_call!(crate::forms::FAMILY, 0x0046_1130, crate::forms::unplaced_members::member_68(e, crate::word_as(target))).into_ret().u32();
+        let world = typed_call!(
+            crate::forms::FAMILY,
+            0x0046_1130,
+            crate::forms::unplaced_members::member_68(e, crate::word_as(target))
+        )
+        .into_ret()
+        .u32();
         for i in 0..9 {
             let word = e.mem.u32(world + 4 * i);
             e.mem.set_u32(local(0x138) + 4 * i, word);
         }
-        typed_call!(crate::scene::FAMILY, 0x004b_45b0, crate::scene::maths::inverse(e, crate::word_as(local(0x138)), crate::word_as(local(0x1bc))));
+        typed_call!(
+            crate::scene::FAMILY,
+            0x004b_45b0,
+            crate::scene::maths::inverse(
+                e,
+                crate::word_as(local(0x138)),
+                crate::word_as(local(0x1bc))
+            )
+        );
         let vector = local(0x108);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, vector));
-        let moved = typed_call!(crate::dispatch::FAMILY, 0x004b_4500, crate::dispatch::math::rotate(e, crate::word_as(local(0x1bc)), crate::word_as(local(0x2bc)), crate::word_as(base + 0x44))).addr();
+        let moved = typed_call!(
+            crate::dispatch::FAMILY,
+            0x004b_4500,
+            crate::dispatch::math::rotate(
+                e,
+                crate::word_as(local(0x1bc)),
+                crate::word_as(local(0x2bc)),
+                crate::word_as(base + 0x44)
+            )
+        )
+        .addr();
         copy_point(e, moved, vector);
         let spin = local(0xbc);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, spin));
         let rotation = x87_quiet_bits(e.mem.u32(base + 0x54));
         e.call(MATRIX_ANGLE_004A0C90, &args![spin, rotation]);
-        let facing = typed_call!(crate::geometry::FAMILY, 0x00c4_b600, crate::geometry::utilities::rotation(e, crate::word_as(local(0x2e0)), crate::word_as(e.mem.u32(base + 0x44)), crate::word_as(e.mem.u32(base + 0x48)), crate::word_as(e.mem.u32(base + 0x4c)))).addr();
-        let product = typed_call!(crate::dispatch::FAMILY, 0x0043_f8d0, crate::dispatch::math::multiply(e, crate::word_as(spin), crate::word_as(local(0x304)), crate::word_as(facing))).addr();
+        let facing = typed_call!(
+            crate::geometry::FAMILY,
+            0x00c4_b600,
+            crate::geometry::utilities::rotation(
+                e,
+                crate::word_as(local(0x2e0)),
+                crate::word_as(e.mem.u32(base + 0x44)),
+                crate::word_as(e.mem.u32(base + 0x48)),
+                crate::word_as(e.mem.u32(base + 0x4c))
+            )
+        )
+        .addr();
+        let product = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_f8d0,
+            crate::dispatch::math::multiply(
+                e,
+                crate::word_as(spin),
+                crate::word_as(local(0x304)),
+                crate::word_as(facing)
+            )
+        )
+        .addr();
         for i in 0..9 {
             let word = e.mem.u32(product + 4 * i);
             e.mem.set_u32(projection + 4 * i, word);
         }
         let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x2c));
-        let world = typed_call!(crate::forms::FAMILY, 0x0046_1130, crate::forms::unplaced_members::member_68(e, crate::word_as(target))).into_ret().u32();
+        let world = typed_call!(
+            crate::forms::FAMILY,
+            0x0046_1130,
+            crate::forms::unplaced_members::member_68(e, crate::word_as(target))
+        )
+        .into_ret()
+        .u32();
         let transform = local(0x184);
         for i in 0..13 {
             let word = e.mem.u32(world + 4 * i);
             e.mem.set_u32(transform + 4 * i, word);
         }
-        typed_call!(crate::cell_refs::FAMILY, 0x0045_78c0, crate::cell_refs::tes::fn_004578c0(e, crate::word_as(transform + 0x24), crate::word_as(base + 0x38)));
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_78c0,
+            crate::cell_refs::tes::fn_004578c0(
+                e,
+                crate::word_as(transform + 0x24),
+                crate::word_as(base + 0x38)
+            )
+        );
         // The stream readers (12 bytes each).
         let positions_stream = local(0x2c);
         let normals_stream = local(0x44);
@@ -1269,46 +2339,163 @@ pub fn fn_00683c10(e: &mut Engine, this: Ptr) {
             weights_stream,
             bones_stream,
         ] {
-            typed_call!(crate::cell_refs::FAMILY, 0x0053_4550, crate::cell_refs::tesland::fn_00534550(e, crate::word_as(stream)));
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0053_4550,
+                crate::cell_refs::tesland::fn_00534550(e, crate::word_as(stream))
+            );
         }
         let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x2c));
-        let data = typed_call!(crate::cell_refs::FAMILY, 0x0054_95f0, crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(target))).addr();
-        let partition_data = typed_call!(crate::dispatch::FAMILY, 0x004a_8a90, crate::dispatch::scene::next_controller(e, crate::word_as(data))).into_ret().u32();
-        let skin_object = typed_call!(crate::scene::FAMILY, 0x0055_85e0, crate::scene::frame::held_at_8(e, crate::word_as(skin))).into_ret().u32();
-        if typed_call!(crate::ai_queries::FAMILY, 0x008d_6f30, crate::ai_queries::queries::word_at_40(e, crate::word_as(skin_object))).into_ret().u32() == 0 {
+        let data = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_95f0,
+            crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(target))
+        )
+        .addr();
+        let partition_data = typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_8a90,
+            crate::dispatch::scene::next_controller(e, crate::word_as(data))
+        )
+        .into_ret()
+        .u32();
+        let skin_object = typed_call!(
+            crate::scene::FAMILY,
+            0x0055_85e0,
+            crate::scene::frame::held_at_8(e, crate::word_as(skin))
+        )
+        .into_ret()
+        .u32();
+        if typed_call!(
+            crate::ai_queries::FAMILY,
+            0x008d_6f30,
+            crate::ai_queries::queries::word_at_40(e, crate::word_as(skin_object))
+        )
+        .into_ret()
+        .u32()
+            == 0
+        {
             return;
         }
         let vertex_count = u32::from(
-            typed_call!(crate::forms::FAMILY, 0x0047_d370, crate::forms::actor_base_data::level(e, crate::word_as(partition_data))).into_ret().u16(),
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0047_d370,
+                crate::forms::actor_base_data::level(e, crate::word_as(partition_data))
+            )
+            .into_ret()
+            .u16(),
         );
         let geometry_data = |e: &mut Engine| {
             let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x2c));
-            typed_call!(crate::cell_refs::FAMILY, 0x0054_95f0, crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(target))).addr()
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_95f0,
+                crate::cell_refs::methods::tesobjectcell_address_of_offset_2(
+                    e,
+                    crate::word_as(target)
+                )
+            )
+            .addr()
         };
         let data = geometry_data(e);
-        let locked = typed_call!(crate::nimain::FAMILY, 0x00a6_7360, crate::nimain::geometry_data::lock_vertex_buffers(e, crate::word_as(data), crate::word_as(0u32))).into_ret().u8();
+        let locked = typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_7360,
+            crate::nimain::geometry_data::lock_vertex_buffers(
+                e,
+                crate::word_as(data),
+                crate::word_as(0u32)
+            )
+        )
+        .into_ret()
+        .u8();
         let data = geometry_data(e);
-        typed_call!(crate::nimain::FAMILY, 0x00a6_7410, crate::nimain::geometry_data::get_locked_vertices(e, crate::word_as(data), crate::word_as(positions_stream)));
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_7410,
+            crate::nimain::geometry_data::get_locked_vertices(
+                e,
+                crate::word_as(data),
+                crate::word_as(positions_stream)
+            )
+        );
         let data = geometry_data(e);
-        typed_call!(crate::nimain::FAMILY, 0x00a6_75b0, crate::nimain::geometry_data::get_locked_normals(e, crate::word_as(data), crate::word_as(normals_stream)));
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_75b0,
+            crate::nimain::geometry_data::get_locked_normals(
+                e,
+                crate::word_as(data),
+                crate::word_as(normals_stream)
+            )
+        );
         let data = geometry_data(e);
-        typed_call!(crate::nimain::FAMILY, 0x00a6_7720, crate::nimain::geometry_data::get_locked_textures(e, crate::word_as(data), crate::word_as(0u32), crate::word_as(third_stream)));
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_7720,
+            crate::nimain::geometry_data::get_locked_textures(
+                e,
+                crate::word_as(data),
+                crate::word_as(0u32),
+                crate::word_as(third_stream)
+            )
+        );
         let data = geometry_data(e);
-        typed_call!(crate::nimain::FAMILY, 0x00a6_74b0, crate::nimain::geometry_data::get_additional_stream_1(e, crate::word_as(data), crate::word_as(weights_stream)));
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_74b0,
+            crate::nimain::geometry_data::get_additional_stream_1(
+                e,
+                crate::word_as(data),
+                crate::word_as(weights_stream)
+            )
+        );
         let data = geometry_data(e);
-        typed_call!(crate::nimain::FAMILY, 0x00a6_7530, crate::nimain::geometry_data::get_additional_stream_2(e, crate::word_as(data), crate::word_as(bones_stream)));
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_7530,
+            crate::nimain::geometry_data::get_additional_stream_2(
+                e,
+                crate::word_as(data),
+                crate::word_as(bones_stream)
+            )
+        );
         let mut kept_triangles: u16 = 0;
         let mut any = false;
         let mut used: u32 = 0;
-        let controller = typed_call!(crate::dispatch::FAMILY, 0x0043_b230, crate::dispatch::scene::first_controller(e, crate::word_as(skin))).addr();
+        let controller = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b230,
+            crate::dispatch::scene::first_controller(e, crate::word_as(skin))
+        )
+        .addr();
         let parts = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, controller));
         let strips = e.mem.u16(parts + 0x22) != 0;
         let mut index: i32 = 0;
         while index < part_count as i32 {
             let i = index as u32;
-            let flags = typed_call!(crate::ai::FAMILY, 0x009e_32d0, crate::ai::fields::detailedactorpathhandler_read_u32_at_38(e, crate::word_as(dismember))).into_ret().u32();
+            let flags = typed_call!(
+                crate::ai::FAMILY,
+                0x009e_32d0,
+                crate::ai::fields::detailedactorpathhandler_read_u32_at_38(
+                    e,
+                    crate::word_as(dismember)
+                )
+            )
+            .into_ret()
+            .u32();
             let enabled = e.mem.u8(flags + i * 4);
-            let flags = typed_call!(crate::ai::FAMILY, 0x009e_32d0, crate::ai::fields::detailedactorpathhandler_read_u32_at_38(e, crate::word_as(dismember))).into_ret().u32();
+            let flags = typed_call!(
+                crate::ai::FAMILY,
+                0x009e_32d0,
+                crate::ai::fields::detailedactorpathhandler_read_u32_at_38(
+                    e,
+                    crate::word_as(dismember)
+                )
+            )
+            .into_ret()
+            .u32();
             let part = reduce_body_part(e.mem.u16(flags + i * 4 + 2));
             if enabled != 0
                 && (1u32 << ((u32::from(part) + 1) & 0x1f)) & e.mem.u32(base + 0x60) != 0
@@ -1332,14 +2519,35 @@ pub fn fn_00683c10(e: &mut Engine, this: Ptr) {
         let part_limit = used;
         let part_list = allocate_array(e, used, 2);
         let weights = allocate_array(e, vertex_count << 2, 4);
-        let bone_indices = typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, crate::word_as(vertex_count << 2))).into_ret().u32();
-        typed_call!(crate::crt::FAMILY, 0x0040_3d30, crate::crt::mem::memset_wrapper(e, crate::word_as(remap), crate::word_as(0xffff_ffffu32), crate::word_as(vertex_count << 2)));
+        let bone_indices = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, crate::word_as(vertex_count << 2))
+        )
+        .into_ret()
+        .u32();
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_3d30,
+            crate::crt::mem::memset_wrapper(
+                e,
+                crate::word_as(remap),
+                crate::word_as(0xffff_ffffu32),
+                crate::word_as(vertex_count << 2)
+            )
+        );
         let bytes = used
             .checked_mul(0x2c)
             .unwrap_or(u32::MAX)
             .checked_add(4)
             .unwrap_or(u32::MAX);
-        let block = typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, crate::word_as(bytes))).into_ret().u32();
+        let block = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, crate::word_as(bytes))
+        )
+        .into_ret()
+        .u32();
         let partitions = if block != 0 {
             e.mem.set_u32(block, used);
             e.call(
@@ -1359,20 +2567,73 @@ pub fn fn_00683c10(e: &mut Engine, this: Ptr) {
         let projected = allocate_points(e, vertex_count);
         let block = allocate_array(e, vertex_count, 0x10);
         let vertex_weights = if block != 0 {
-            typed_call!(crate::dispatch::FAMILY, 0x0040_1050, crate::dispatch::math::construct_array(e, crate::word_as(block), crate::word_as(0x10u32), crate::word_as(vertex_count), crate::word_as(WEIGHT_CONSTRUCT_00685D40)));
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_1050,
+                crate::dispatch::math::construct_array(
+                    e,
+                    crate::word_as(block),
+                    crate::word_as(0x10u32),
+                    crate::word_as(vertex_count),
+                    crate::word_as(WEIGHT_CONSTRUCT_00685D40)
+                )
+            );
             block
         } else {
             0
         };
         let positions = allocate_points(e, vertex_count);
         let normals = allocate_points(e, vertex_count);
-        typed_call!(crate::dispatch::FAMILY, 0x00a8_5510, crate::dispatch::unplaced_b_g2::noop_8_words(e, crate::word_as(skin), crate::word_as(positions_stream), crate::word_as(weights_stream), crate::word_as(bones_stream), crate::word_as(normals_stream), crate::word_as(vertex_count), crate::word_as(positions), crate::word_as(normals), crate::word_as(0xcu32)));
-        let skin_object = typed_call!(crate::scene::FAMILY, 0x0055_85e0, crate::scene::frame::held_at_8(e, crate::word_as(skin))).into_ret().u32();
-        let bone_data = typed_call!(crate::ai_queries::FAMILY, 0x008d_6f30, crate::ai_queries::queries::word_at_40(e, crate::word_as(skin_object))).into_ret().u32();
-        let bone_count = typed_call!(crate::ai::FAMILY, 0x0080_41a0, crate::ai::actor_frame::generic_location(e, crate::word_as(skin_object))).into_ret().u32();
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a8_5510,
+            crate::dispatch::unplaced_b_g2::noop_8_words(
+                e,
+                crate::word_as(skin),
+                crate::word_as(positions_stream),
+                crate::word_as(weights_stream),
+                crate::word_as(bones_stream),
+                crate::word_as(normals_stream),
+                crate::word_as(vertex_count),
+                crate::word_as(positions),
+                crate::word_as(normals),
+                crate::word_as(0xcu32)
+            )
+        );
+        let skin_object = typed_call!(
+            crate::scene::FAMILY,
+            0x0055_85e0,
+            crate::scene::frame::held_at_8(e, crate::word_as(skin))
+        )
+        .into_ret()
+        .u32();
+        let bone_data = typed_call!(
+            crate::ai_queries::FAMILY,
+            0x008d_6f30,
+            crate::ai_queries::queries::word_at_40(e, crate::word_as(skin_object))
+        )
+        .into_ret()
+        .u32();
+        let bone_count = typed_call!(
+            crate::ai::FAMILY,
+            0x0080_41a0,
+            crate::ai::actor_frame::generic_location(e, crate::word_as(skin_object))
+        )
+        .into_ret()
+        .u32();
         let block = allocate_array(e, bone_count, 0x4c);
         let new_bones = if block != 0 {
-            typed_call!(crate::dispatch::FAMILY, 0x0040_1050, crate::dispatch::math::construct_array(e, crate::word_as(block), crate::word_as(0x4cu32), crate::word_as(bone_count), crate::word_as(BONE_CONSTRUCT_00A84C90)));
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_1050,
+                crate::dispatch::math::construct_array(
+                    e,
+                    crate::word_as(block),
+                    crate::word_as(0x4cu32),
+                    crate::word_as(bone_count),
+                    crate::word_as(BONE_CONSTRUCT_00A84C90)
+                )
+            );
             block
         } else {
             0
@@ -1424,10 +2685,36 @@ pub fn fn_00683c10(e: &mut Engine, this: Ptr) {
                 e.mem.set_u32(color + 0xc, x87_store32(0.0));
             }
             let scale = x87_quiet_bits(e.mem.u32(transform + 0x30));
-            typed_call!(crate::pathing::FAMILY, 0x0043_9180, crate::pathing::point::scale_by(e, crate::word_as(point), crate::word_as(scale)));
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x0043_9180,
+                crate::pathing::point::scale_by(e, crate::word_as(point), crate::word_as(scale))
+            );
             copy_point(e, POINT_ZERO, inner);
-            typed_call!(crate::nimain::FAMILY, 0x00a5_82f0, crate::nimain::matrix3::transform_vertices(e, crate::word_as(transform), crate::word_as(transform + 0x24), crate::word_as(1u32), crate::word_as(point), crate::word_as(inner)));
-            typed_call!(crate::nimain::FAMILY, 0x00a5_82f0, crate::nimain::matrix3::transform_vertices(e, crate::word_as(projection), crate::word_as(POINT_ZERO), crate::word_as(1u32), crate::word_as(inner), crate::word_as(outer)));
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a5_82f0,
+                crate::nimain::matrix3::transform_vertices(
+                    e,
+                    crate::word_as(transform),
+                    crate::word_as(transform + 0x24),
+                    crate::word_as(1u32),
+                    crate::word_as(point),
+                    crate::word_as(inner)
+                )
+            );
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a5_82f0,
+                crate::nimain::matrix3::transform_vertices(
+                    e,
+                    crate::word_as(projection),
+                    crate::word_as(POINT_ZERO),
+                    crate::word_as(1u32),
+                    crate::word_as(inner),
+                    crate::word_as(outer)
+                )
+            );
             let to = projected.wrapping_add(v * 0xc);
             for k in 0..2 {
                 let value = x87_add(
@@ -1439,14 +2726,42 @@ pub fn fn_00683c10(e: &mut Engine, this: Ptr) {
                 );
                 e.mem.set_u32(to + 4 * k, x87_store32(value));
             }
-            let dot = e.call(0x004b_6190, &args![Ptr::<()>::new(local_vector), normal]).f32();
-            let larger = typed_call!(crate::draw_f::FAMILY, 0x0040_4010, crate::draw_f::helpers::float_max(e, crate::word_as(x87_store32(0.0)), crate::word_as(dot.to_bits()))).into_ret().f64();
+            let dot = e
+                .call(0x004b_6190, &args![Ptr::<()>::new(local_vector), normal])
+                .f32();
+            let larger = typed_call!(
+                crate::draw_f::FAMILY,
+                0x0040_4010,
+                crate::draw_f::helpers::float_max(
+                    e,
+                    crate::word_as(x87_store32(0.0)),
+                    crate::word_as(dot.to_bits())
+                )
+            )
+            .into_ret()
+            .f64();
             let facing = x87_store32(x87_sub(1.0, larger));
             let power = f64::from(
-                typed_call!(crate::magic::FAMILY, 0x0068_5d20, crate::magic::operations::bstempeffectgeometrydecal_query(e, crate::word_as(f32::from_bits(facing)), crate::word_as(10i32))).into_ret().f32(),
+                typed_call!(
+                    crate::magic::FAMILY,
+                    0x0068_5d20,
+                    crate::magic::operations::bstempeffectgeometrydecal_query(
+                        e,
+                        crate::word_as(f32::from_bits(facing)),
+                        crate::word_as(10i32)
+                    )
+                )
+                .into_ret()
+                .f32(),
             );
             let depth = x87_quiet_bits(e.mem.u32(outer + 8));
-            let magnitude = typed_call!(crate::pathing::FAMILY, 0x0040_8840, crate::pathing::point::abs(e, crate::word_as(depth))).into_ret().f64();
+            let magnitude = typed_call!(
+                crate::pathing::FAMILY,
+                0x0040_8840,
+                crate::pathing::point::abs(e, crate::word_as(depth))
+            )
+            .into_ret()
+            .f64();
             let fade = x87_sub(1.0, x87_div(magnitude, two_fifty_six));
             e.mem.set_u32(to + 8, x87_store32(x87_mul(fade, power)));
             vertex += 1;
@@ -1459,9 +2774,27 @@ pub fn fn_00683c10(e: &mut Engine, this: Ptr) {
         let mut index: i32 = 0;
         while index < part_count as i32 {
             let i = index as u32;
-            let flags = typed_call!(crate::ai::FAMILY, 0x009e_32d0, crate::ai::fields::detailedactorpathhandler_read_u32_at_38(e, crate::word_as(dismember))).into_ret().u32();
+            let flags = typed_call!(
+                crate::ai::FAMILY,
+                0x009e_32d0,
+                crate::ai::fields::detailedactorpathhandler_read_u32_at_38(
+                    e,
+                    crate::word_as(dismember)
+                )
+            )
+            .into_ret()
+            .u32();
             let enabled = e.mem.u8(flags + i * 4);
-            let flags = typed_call!(crate::ai::FAMILY, 0x009e_32d0, crate::ai::fields::detailedactorpathhandler_read_u32_at_38(e, crate::word_as(dismember))).into_ret().u32();
+            let flags = typed_call!(
+                crate::ai::FAMILY,
+                0x009e_32d0,
+                crate::ai::fields::detailedactorpathhandler_read_u32_at_38(
+                    e,
+                    crate::word_as(dismember)
+                )
+            )
+            .into_ret()
+            .u32();
             let part = reduce_body_part(e.mem.u16(flags + i * 4 + 2));
             let source = parts + i * 0x2c;
             if enabled != 0
@@ -1473,9 +2806,36 @@ pub fn fn_00683c10(e: &mut Engine, this: Ptr) {
                 let triangles = e.mem.u32(source + 0x14);
                 let mut part_index_count: u16 = 0;
                 let mut part_vertex_count: u16 = 0;
-                typed_call!(crate::crt::FAMILY, 0x0040_3d30, crate::crt::mem::memset_wrapper(e, crate::word_as(part_remap), crate::word_as(0xffff_ffffu32), crate::word_as(vertex_count << 2)));
-                typed_call!(crate::crt::FAMILY, 0x0040_3d30, crate::crt::mem::memset_wrapper(e, crate::word_as(weights), crate::word_as(0u32), crate::word_as((vertex_count << 2) << 2)));
-                typed_call!(crate::crt::FAMILY, 0x0040_3d30, crate::crt::mem::memset_wrapper(e, crate::word_as(bone_indices), crate::word_as(0u32), crate::word_as(vertex_count << 2)));
+                typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_3d30,
+                    crate::crt::mem::memset_wrapper(
+                        e,
+                        crate::word_as(part_remap),
+                        crate::word_as(0xffff_ffffu32),
+                        crate::word_as(vertex_count << 2)
+                    )
+                );
+                typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_3d30,
+                    crate::crt::mem::memset_wrapper(
+                        e,
+                        crate::word_as(weights),
+                        crate::word_as(0u32),
+                        crate::word_as((vertex_count << 2) << 2)
+                    )
+                );
+                typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_3d30,
+                    crate::crt::mem::memset_wrapper(
+                        e,
+                        crate::word_as(bone_indices),
+                        crate::word_as(0u32),
+                        crate::word_as(vertex_count << 2)
+                    )
+                );
                 let mut flip = false;
                 let mut triangle: i32 = 0;
                 while triangle < i32::from(triangle_count) {
@@ -1503,7 +2863,22 @@ pub fn fn_00683c10(e: &mut Engine, this: Ptr) {
                         triangle += 1;
                         continue;
                     }
-                    let hit = typed_call!(crate::magic::FAMILY, 0x0068_3a70, crate::magic::geometry_decal::fn_00683a70(e, crate::word_as(this), crate::word_as(t), crate::word_as(vertex_base), crate::word_as(u32::from(strips)), crate::word_as(triangles), crate::word_as(projected), crate::word_as(0))).into_ret().bool();
+                    let hit = typed_call!(
+                        crate::magic::FAMILY,
+                        0x0068_3a70,
+                        crate::magic::geometry_decal::fn_00683a70(
+                            e,
+                            crate::word_as(this),
+                            crate::word_as(t),
+                            crate::word_as(vertex_base),
+                            crate::word_as(u32::from(strips)),
+                            crate::word_as(triangles),
+                            crate::word_as(projected),
+                            crate::word_as(0)
+                        )
+                    )
+                    .into_ret()
+                    .bool();
                     if hit && ok {
                         let mut k: i32 = 0;
                         while k < 3 {
@@ -1514,7 +2889,16 @@ pub fn fn_00683c10(e: &mut Engine, this: Ptr) {
                                 e.mem
                                     .set_u16(out_triangles + u32::from(out_count) * 2, new_count);
                                 out_count = out_count.wrapping_add(1);
-                                typed_call!(crate::magic::FAMILY, 0x0068_5e20, crate::magic::components::bstempeffectgeometrydecal_update(e, crate::word_as(Ptr::<()>::new(bones_stream)), crate::word_as(global), crate::word_as(index_bytes)));
+                                typed_call!(
+                                    crate::magic::FAMILY,
+                                    0x0068_5e20,
+                                    crate::magic::components::bstempeffectgeometrydecal_update(
+                                        e,
+                                        crate::word_as(Ptr::<()>::new(bones_stream)),
+                                        crate::word_as(global),
+                                        crate::word_as(index_bytes)
+                                    )
+                                );
                                 let mut w: i32 = 0;
                                 while w < 4 {
                                     let weight_at = vertex_weights
@@ -1551,7 +2935,16 @@ pub fn fn_00683c10(e: &mut Engine, this: Ptr) {
                                 out_count = out_count.wrapping_add(1);
                             }
                             if e.mem.u32(part_remap + global * 4) == 0xffff_ffff {
-                                typed_call!(crate::magic::FAMILY, 0x0068_5e20, crate::magic::components::bstempeffectgeometrydecal_update(e, crate::word_as(Ptr::<()>::new(bones_stream)), crate::word_as(global), crate::word_as(part_bytes)));
+                                typed_call!(
+                                    crate::magic::FAMILY,
+                                    0x0068_5e20,
+                                    crate::magic::components::bstempeffectgeometrydecal_update(
+                                        e,
+                                        crate::word_as(Ptr::<()>::new(bones_stream)),
+                                        crate::word_as(global),
+                                        crate::word_as(part_bytes)
+                                    )
+                                );
                                 let mut w: i32 = 0;
                                 while w < 4 {
                                     let weight_at = vertex_weights
@@ -1611,37 +3004,119 @@ pub fn fn_00683c10(e: &mut Engine, this: Ptr) {
                 if part_vertex_count > 0 {
                     let to = partitions.wrapping_add(used * 0x2c);
                     e.mem.set_u16(to + 0x1e, part_index_count / 3);
-                    let block = typed_call!(crate::dispatch::FAMILY, 0x00aa_1070, crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(u32::from(part_index_count) << 1))).addr();
+                    let block = typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00aa_1070,
+                        crate::dispatch::runtime_objects::allocate_bytes(
+                            e,
+                            crate::word_as(u32::from(part_index_count) << 1)
+                        )
+                    )
+                    .addr();
                     e.mem.set_u32(to + 0x14, block);
-                    typed_call!(crate::crt::FAMILY, 0x0040_1460, crate::crt::mem::memcpy_wrapper(e, crate::word_as(block), crate::word_as(part_triangles), crate::word_as(u32::from(part_index_count) << 1)));
+                    typed_call!(
+                        crate::crt::FAMILY,
+                        0x0040_1460,
+                        crate::crt::mem::memcpy_wrapper(
+                            e,
+                            crate::word_as(block),
+                            crate::word_as(part_triangles),
+                            crate::word_as(u32::from(part_index_count) << 1)
+                        )
+                    );
                     e.mem.set_u16(to + 0x1c, part_vertex_count);
-                    let block = typed_call!(crate::dispatch::FAMILY, 0x00aa_1070, crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(u32::from(part_vertex_count) << 1))).addr();
+                    let block = typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00aa_1070,
+                        crate::dispatch::runtime_objects::allocate_bytes(
+                            e,
+                            crate::word_as(u32::from(part_vertex_count) << 1)
+                        )
+                    )
+                    .addr();
                     e.mem.set_u32(to + 0xc, block);
-                    typed_call!(crate::crt::FAMILY, 0x0040_1460, crate::crt::mem::memcpy_wrapper(e, crate::word_as(block), crate::word_as(part_vertex_map), crate::word_as(u32::from(part_vertex_count) << 1)));
+                    typed_call!(
+                        crate::crt::FAMILY,
+                        0x0040_1460,
+                        crate::crt::mem::memcpy_wrapper(
+                            e,
+                            crate::word_as(block),
+                            crate::word_as(part_vertex_map),
+                            crate::word_as(u32::from(part_vertex_count) << 1)
+                        )
+                    );
                     let bones_used = e.mem.u16(source + 0x20);
                     e.mem.set_u16(to + 0x20, bones_used);
                     let bones_used = u32::from(e.mem.u16(source + 0x20)) << 1;
-                    let block = typed_call!(crate::dispatch::FAMILY, 0x00aa_1070, crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bones_used))).addr();
+                    let block = typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00aa_1070,
+                        crate::dispatch::runtime_objects::allocate_bytes(
+                            e,
+                            crate::word_as(bones_used)
+                        )
+                    )
+                    .addr();
                     e.mem.set_u32(to + 4, block);
                     let bones_used = u32::from(e.mem.u16(source + 0x20)) << 1;
                     let bone_list = e.mem.u32(source + 4);
-                    typed_call!(crate::crt::FAMILY, 0x0040_1460, crate::crt::mem::memcpy_wrapper(e, crate::word_as(block), crate::word_as(bone_list), crate::word_as(bones_used)));
+                    typed_call!(
+                        crate::crt::FAMILY,
+                        0x0040_1460,
+                        crate::crt::mem::memcpy_wrapper(
+                            e,
+                            crate::word_as(block),
+                            crate::word_as(bone_list),
+                            crate::word_as(bones_used)
+                        )
+                    );
                     let per_vertex = e.mem.u16(source + 0x24);
                     e.mem.set_u16(to + 0x24, per_vertex);
                     let total =
                         u32::from(e.mem.u16(to + 0x24)).wrapping_mul(u32::from(part_vertex_count));
-                    let block = typed_call!(crate::dispatch::FAMILY, 0x00aa_1070, crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(total << 2))).addr();
+                    let block = typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00aa_1070,
+                        crate::dispatch::runtime_objects::allocate_bytes(
+                            e,
+                            crate::word_as(total << 2)
+                        )
+                    )
+                    .addr();
                     e.mem.set_u32(to + 8, block);
-                    let block = typed_call!(crate::dispatch::FAMILY, 0x00aa_1070, crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(total))).addr();
+                    let block = typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00aa_1070,
+                        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(total))
+                    )
+                    .addr();
                     e.mem.set_u32(to + 0x10, block);
                     let size = (u32::from(e.mem.u16(to + 0x24)) << 2)
                         .wrapping_mul(u32::from(e.mem.u16(to + 0x1c)));
                     let weights_to = e.mem.u32(to + 8);
-                    typed_call!(crate::crt::FAMILY, 0x0040_1460, crate::crt::mem::memcpy_wrapper(e, crate::word_as(weights_to), crate::word_as(weights), crate::word_as(size)));
+                    typed_call!(
+                        crate::crt::FAMILY,
+                        0x0040_1460,
+                        crate::crt::mem::memcpy_wrapper(
+                            e,
+                            crate::word_as(weights_to),
+                            crate::word_as(weights),
+                            crate::word_as(size)
+                        )
+                    );
                     let size = u32::from(e.mem.u16(to + 0x24))
                         .wrapping_mul(u32::from(e.mem.u16(to + 0x1c)));
                     let indices_to = e.mem.u32(to + 0x10);
-                    typed_call!(crate::crt::FAMILY, 0x0040_1460, crate::crt::mem::memcpy_wrapper(e, crate::word_as(indices_to), crate::word_as(bone_indices), crate::word_as(size)));
+                    typed_call!(
+                        crate::crt::FAMILY,
+                        0x0040_1460,
+                        crate::crt::mem::memcpy_wrapper(
+                            e,
+                            crate::word_as(indices_to),
+                            crate::word_as(bone_indices),
+                            crate::word_as(size)
+                        )
+                    );
                     if used >= part_limit {
                         e.call(DEBUG_BREAK, &args![]);
                     }
@@ -1652,20 +3127,53 @@ pub fn fn_00683c10(e: &mut Engine, this: Ptr) {
             vertex_base = u32::from(e.mem.u16(source + 0x1c)).wrapping_add(vertex_base);
             index += 1;
         }
-        typed_call!(crate::draw_f::FAMILY, 0x0040_1030, crate::draw_f::memory::operator_delete(e, crate::word_as(vertex_weights)));
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(vertex_weights))
+        );
         let mut partition = 0;
         if used as i32 > 0 {
-            let block = typed_call!(crate::crt::FAMILY, 0x00aa_13e0, crate::crt::ni_file::allocate(e, crate::word_as(0x10u32))).into_ret().u32();
+            let block = typed_call!(
+                crate::crt::FAMILY,
+                0x00aa_13e0,
+                crate::crt::ni_file::allocate(e, crate::word_as(0x10u32))
+            )
+            .into_ret()
+            .u32();
             partition = if block != 0 {
-                typed_call!(crate::nimain::FAMILY, 0x00a8_1f90, crate::nimain::skin_partition::construct(e, crate::word_as(block))).addr()
+                typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00a8_1f90,
+                    crate::nimain::skin_partition::construct(e, crate::word_as(block))
+                )
+                .addr()
             } else {
                 0
             };
-            typed_call!(crate::magic::FAMILY, 0x0068_5e60, crate::magic::lifecycle::bstempeffectgeometrydecal_initialize_field_c(e, crate::word_as(Ptr::<()>::new(partition)), crate::word_as(partitions), crate::word_as(used)));
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0068_5e60,
+                crate::magic::lifecycle::bstempeffectgeometrydecal_initialize_field_c(
+                    e,
+                    crate::word_as(Ptr::<()>::new(partition)),
+                    crate::word_as(partitions),
+                    crate::word_as(used)
+                )
+            );
         }
         if new_count > 0 {
             let triangles_copy = allocate_array(e, u32::from(out_count), 2);
-            typed_call!(crate::crt::FAMILY, 0x0040_1460, crate::crt::mem::memcpy_wrapper(e, crate::word_as(triangles_copy), crate::word_as(out_triangles), crate::word_as(u32::from(out_count) << 1)));
+            typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1460,
+                crate::crt::mem::memcpy_wrapper(
+                    e,
+                    crate::word_as(triangles_copy),
+                    crate::word_as(out_triangles),
+                    crate::word_as(u32::from(out_count) << 1)
+                )
+            );
             let new_positions = allocate_points(e, u32::from(new_count));
             let new_projected = allocate_points(e, u32::from(new_count));
             let position = local(0x294);
@@ -1676,8 +3184,26 @@ pub fn fn_00683c10(e: &mut Engine, this: Ptr) {
                 typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, second));
                 let remapped = e.mem.u32(remap + (v as u32) * 4);
                 if remapped != 0xffff_ffff {
-                    typed_call!(crate::cell_refs::FAMILY, 0x0053_4570, crate::cell_refs::tesland::fn_00534570(e, crate::word_as(positions_stream), crate::word_as(v as u32), crate::word_as(position)));
-                    typed_call!(crate::cell_refs::FAMILY, 0x0053_4570, crate::cell_refs::tesland::fn_00534570(e, crate::word_as(normals_stream), crate::word_as(v as u32), crate::word_as(second)));
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0053_4570,
+                        crate::cell_refs::tesland::fn_00534570(
+                            e,
+                            crate::word_as(positions_stream),
+                            crate::word_as(v as u32),
+                            crate::word_as(position)
+                        )
+                    );
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0053_4570,
+                        crate::cell_refs::tesland::fn_00534570(
+                            e,
+                            crate::word_as(normals_stream),
+                            crate::word_as(v as u32),
+                            crate::word_as(second)
+                        )
+                    );
                     let remapped = e.mem.u32(remap + (v as u32) * 4);
                     copy_point(
                         e,
@@ -1701,8 +3227,21 @@ pub fn fn_00683c10(e: &mut Engine, this: Ptr) {
                 e.mem.set_u32(to + 0x44, array);
                 let size = u32::from(e.mem.u16(to + 0x48)) << 3;
                 let array = e.mem.u32(to + 0x44);
-                typed_call!(crate::crt::FAMILY, 0x0040_1460, crate::crt::mem::memcpy_wrapper(e, crate::word_as(array), crate::word_as(old), crate::word_as(size)));
-                typed_call!(crate::draw_f::FAMILY, 0x0040_1030, crate::draw_f::memory::operator_delete(e, crate::word_as(old)));
+                typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_1460,
+                    crate::crt::mem::memcpy_wrapper(
+                        e,
+                        crate::word_as(array),
+                        crate::word_as(old),
+                        crate::word_as(size)
+                    )
+                );
+                typed_call!(
+                    crate::draw_f::FAMILY,
+                    0x0040_1030,
+                    crate::draw_f::memory::operator_delete(e, crate::word_as(old))
+                );
                 bone += 1;
             }
             let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x2c));
@@ -1711,18 +3250,42 @@ pub fn fn_00683c10(e: &mut Engine, this: Ptr) {
             } else {
                 (0, 0)
             };
-            typed_call!(crate::magic::FAMILY, 0x0068_7d90, crate::magic::geometry_decal::fn_00687d90(e, crate::word_as(this), crate::word_as(target), crate::word_as(new_count), crate::word_as(out_count), crate::word_as(new_positions), crate::word_as(new_projected), crate::word_as(triangles_copy), crate::word_as(new_bones), crate::word_as(list), crate::word_as(list_parts)));
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0068_7d90,
+                crate::magic::geometry_decal::fn_00687d90(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(target),
+                    crate::word_as(new_count),
+                    crate::word_as(out_count),
+                    crate::word_as(new_positions),
+                    crate::word_as(new_projected),
+                    crate::word_as(triangles_copy),
+                    crate::word_as(new_bones),
+                    crate::word_as(list),
+                    crate::word_as(list_parts)
+                )
+            );
             e.mem.set_u32(base + 0x5c, u32::from(new_count));
         } else {
             let mut bone: i32 = 0;
             while bone < bone_count as i32 {
                 let slot = new_bones.wrapping_add((bone as u32) * 0x4c) + 0x44;
                 let array = e.mem.u32(slot);
-                typed_call!(crate::draw_f::FAMILY, 0x0040_1030, crate::draw_f::memory::operator_delete(e, crate::word_as(array)));
+                typed_call!(
+                    crate::draw_f::FAMILY,
+                    0x0040_1030,
+                    crate::draw_f::memory::operator_delete(e, crate::word_as(array))
+                );
                 e.mem.set_u32(slot, 0);
                 bone += 1;
             }
-            typed_call!(crate::draw_f::FAMILY, 0x0040_1030, crate::draw_f::memory::operator_delete(e, crate::word_as(new_bones)));
+            typed_call!(
+                crate::draw_f::FAMILY,
+                0x0040_1030,
+                crate::draw_f::memory::operator_delete(e, crate::word_as(new_bones))
+            );
         }
         for block in [
             positions,
@@ -1737,11 +3300,19 @@ pub fn fn_00683c10(e: &mut Engine, this: Ptr) {
             bone_indices,
             part_list,
         ] {
-            typed_call!(crate::draw_f::FAMILY, 0x0040_1030, crate::draw_f::memory::operator_delete(e, crate::word_as(block)));
+            typed_call!(
+                crate::draw_f::FAMILY,
+                0x0040_1030,
+                crate::draw_f::memory::operator_delete(e, crate::word_as(block))
+            );
         }
         if locked != 0 {
             let data = geometry_data(e);
-            typed_call!(crate::nimain::FAMILY, 0x00a6_73d0, crate::nimain::geometry_data::unlock_vertex_buffers(e, crate::word_as(data)));
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_73d0,
+                crate::nimain::geometry_data::unlock_vertex_buffers(e, crate::word_as(data))
+            );
         }
     });
 }
@@ -1749,11 +3320,32 @@ pub fn fn_00683c10(e: &mut Engine, this: Ptr) {
 /// This module's functions by address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
-        entry!(0x0068_3900, fn_00683900(Ptr<BSTempEffectGeometryDecal>, u32, f32, u32, u32, u32, u32, u32, u32, u32, u32, f32, f32, u32) -> Ptr<BSTempEffectGeometryDecal>),
+        entry!(
+            0x0068_3900,
+            fn_00683900(
+                Ptr<BSTempEffectGeometryDecal>,
+                u32,
+                f32,
+                u32,
+                u32,
+                u32,
+                u32,
+                u32,
+                u32,
+                u32,
+                u32,
+                f32,
+                f32,
+                u32,
+            ) -> Ptr<BSTempEffectGeometryDecal>
+        ),
         entry!(0x0068_3a70, fn_00683a70(Ptr, u32, u32, u32, u32, u32, u32) -> bool),
         entry!(0x0068_3c10, fn_00683c10(Ptr)),
         entry!(0x0068_5ef0, fn_00685ef0(Ptr)),
-        entry!(0x0068_7d90, fn_00687d90(Ptr, u32, u16, u16, u32, u32, u32, u32, u32, u32)),
+        entry!(
+            0x0068_7d90,
+            fn_00687d90(Ptr, u32, u16, u16, u32, u32, u32, u32, u32, u32)
+        ),
         entry!(0x0068_8a10, bs_temp_effect_geometry_decal_get_save_size(Ptr) -> u16),
         entry!(0x0068_8b00, bs_temp_effect_geometry_decal_save_game(Ptr)),
         entry!(0x0068_8c90, bs_temp_effect_geometry_decal_load_game(Ptr) -> bool),

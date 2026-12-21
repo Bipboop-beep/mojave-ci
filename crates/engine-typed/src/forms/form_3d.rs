@@ -26,13 +26,59 @@ const BSX_NAME: u32 = 0x0044_8a80;
 /// `BSXFlags` extra data with bit 1 set; otherwise removes that controller
 /// if the node has one.
 pub fn fn_00519040(e: &mut Engine, this: Ptr, reference: u32) -> u32 {
-    let node = typed_call!(crate::forms::FAMILY, 0x0050_ee20, crate::forms::object::clone_3d_unflagged(e, crate::word_as(this), crate::word_as(reference))).into_ret().u32();
-    if typed_call!(crate::magic::FAMILY, 0x0040_7820, crate::magic::effect_setting::effect_shader(e, crate::word_as(this))).into_ret().u32() != 0 {
+    let node = typed_call!(
+        crate::forms::FAMILY,
+        0x0050_ee20,
+        crate::forms::object::clone_3d_unflagged(
+            e,
+            crate::word_as(this),
+            crate::word_as(reference)
+        )
+    )
+    .into_ret()
+    .u32();
+    if typed_call!(
+        crate::magic::FAMILY,
+        0x0040_7820,
+        crate::magic::effect_setting::effect_shader(e, crate::word_as(this))
+    )
+    .into_ret()
+    .u32()
+        != 0
+    {
         let audio = e.call(BS_AUDIO_INSTANCE, &[]).u32();
-        if !typed_call!(crate::scripts::FAMILY, 0x005b_b4d0, crate::scripts::fields::tesscriptfunctions_read_u8_at_6(e, crate::word_as(audio))).into_ret().bool() {
-            let sound = typed_call!(crate::magic::FAMILY, 0x0040_7820, crate::magic::effect_setting::effect_shader(e, crate::word_as(this))).into_ret().u32();
-            let named = typed_call!(crate::magic::FAMILY, 0x0040_7820, crate::magic::effect_setting::effect_shader(e, crate::word_as(this))).into_ret().u32();
-            let name = typed_call!(crate::dispatch::FAMILY, 0x0051_1840, crate::dispatch::forward::forward_to_member_get_location_name(e, crate::word_as(named))).into_ret().u32();
+        if !typed_call!(
+            crate::scripts::FAMILY,
+            0x005b_b4d0,
+            crate::scripts::fields::tesscriptfunctions_read_u8_at_6(e, crate::word_as(audio))
+        )
+        .into_ret()
+        .bool()
+        {
+            let sound = typed_call!(
+                crate::magic::FAMILY,
+                0x0040_7820,
+                crate::magic::effect_setting::effect_shader(e, crate::word_as(this))
+            )
+            .into_ret()
+            .u32();
+            let named = typed_call!(
+                crate::magic::FAMILY,
+                0x0040_7820,
+                crate::magic::effect_setting::effect_shader(e, crate::word_as(this))
+            )
+            .into_ret()
+            .u32();
+            let name = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0051_1840,
+                crate::dispatch::forward::forward_to_member_get_location_name(
+                    e,
+                    crate::word_as(named)
+                )
+            )
+            .into_ret()
+            .u32();
             let audio = e.call(BS_AUDIO_INSTANCE, &[]).u32();
             e.call(BS_AUDIO_PRECACHE, &args![audio, name, 0x121u32, sound]);
         }
@@ -40,45 +86,146 @@ pub fn fn_00519040(e: &mut Engine, this: Ptr, reference: u32) -> u32 {
     if node == 0 {
         return node;
     }
-    let controller = typed_call!(crate::scene::FAMILY, 0x00a5_c570, crate::scene::passes::get_controller(e, crate::word_as(node), crate::word_as(CONTROLLER_RTTI))).addr();
-    let animates = typed_call!(crate::forms::FAMILY, 0x0051_7fa0, crate::forms::operations::tesobjectdoor_get_bool(e, crate::word_as(this))).into_ret().bool()
-        && (reference == 0 || !typed_call!(crate::forms::FAMILY, 0x0047_7ba0, crate::forms::fields::test_bit_23_at_8(e, crate::word_as(reference))).into_ret().bool());
+    let controller = typed_call!(
+        crate::scene::FAMILY,
+        0x00a5_c570,
+        crate::scene::passes::get_controller(
+            e,
+            crate::word_as(node),
+            crate::word_as(CONTROLLER_RTTI)
+        )
+    )
+    .addr();
+    let animates = typed_call!(
+        crate::forms::FAMILY,
+        0x0051_7fa0,
+        crate::forms::operations::tesobjectdoor_get_bool(e, crate::word_as(this))
+    )
+    .into_ret()
+    .bool()
+        && (reference == 0
+            || !typed_call!(
+                crate::forms::FAMILY,
+                0x0047_7ba0,
+                crate::forms::fields::test_bit_23_at_8(e, crate::word_as(reference))
+            )
+            .into_ret()
+            .bool());
     if animates {
         if controller == 0 {
-            let block = typed_call!(crate::crt::FAMILY, 0x00aa_13e0, crate::crt::ni_file::allocate(e, crate::word_as(0x3cu32))).into_ret().u32();
+            let block = typed_call!(
+                crate::crt::FAMILY,
+                0x00aa_13e0,
+                crate::crt::ni_file::allocate(e, crate::word_as(0x3cu32))
+            )
+            .into_ret()
+            .u32();
             let created = if block != 0 {
-                typed_call!(crate::ai::FAMILY, 0x008d_15d0, crate::ai::run_008d10e0::construct_distance_controller(e, crate::word_as(block))).addr()
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x008d_15d0,
+                    crate::ai::run_008d10e0::construct_distance_controller(
+                        e,
+                        crate::word_as(block)
+                    )
+                )
+                .addr()
             } else {
                 0
             };
-            let rate_at = typed_call!(crate::game_update::FAMILY, 0x0040_3e20, crate::game_update::readers::setting_float(e, crate::word_as(CONTROLLER_RATE_HOLDER))).into_ret().u32();
+            let rate_at = typed_call!(
+                crate::game_update::FAMILY,
+                0x0040_3e20,
+                crate::game_update::readers::setting_float(
+                    e,
+                    crate::word_as(CONTROLLER_RATE_HOLDER)
+                )
+            )
+            .into_ret()
+            .u32();
             let rate = x87_quiet_bits(e.mem.u32(rate_at));
-            typed_call!(crate::ai::FAMILY, 0x0092_9240, crate::ai::fields::middlehighprocess_write_f32_at_34(e, crate::word_as(created), crate::word_as(rate)));
-            typed_call!(crate::magic::FAMILY, 0x0040_e500, crate::magic::fields::spellitem_write_u32_at_38(e, crate::word_as(created), crate::word_as(CONTROLLER_CALLBACK)));
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0092_9240,
+                crate::ai::fields::middlehighprocess_write_f32_at_34(
+                    e,
+                    crate::word_as(created),
+                    crate::word_as(rate)
+                )
+            );
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0040_e500,
+                crate::magic::fields::spellitem_write_u32_at_38(
+                    e,
+                    crate::word_as(created),
+                    crate::word_as(CONTROLLER_CALLBACK)
+                )
+            );
             e.vcall(created, 0x98, &args![node]);
         }
         let name = e.call(BSX_NAME, &[]).u32();
-        let mut flags = typed_call!(crate::scene::FAMILY, 0x00a5_bdd0, crate::scene::extra::get_extra_data(e, crate::word_as(node), crate::word_as(name))).addr();
+        let mut flags = typed_call!(
+            crate::scene::FAMILY,
+            0x00a5_bdd0,
+            crate::scene::extra::get_extra_data(e, crate::word_as(node), crate::word_as(name))
+        )
+        .addr();
         if flags == 0 {
-            let block = typed_call!(crate::crt::FAMILY, 0x00aa_13e0, crate::crt::ni_file::allocate(e, crate::word_as(0x10u32))).into_ret().u32();
+            let block = typed_call!(
+                crate::crt::FAMILY,
+                0x00aa_13e0,
+                crate::crt::ni_file::allocate(e, crate::word_as(0x10u32))
+            )
+            .into_ret()
+            .u32();
             flags = if block != 0 {
-                typed_call!(crate::nimain::FAMILY, 0x00c4_2f70, crate::nimain::flags::construct(e, crate::word_as(block))).addr()
+                typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00c4_2f70,
+                    crate::nimain::flags::construct(e, crate::word_as(block))
+                )
+                .addr()
             } else {
                 0
             };
             let name = e.call(BSX_NAME, &[]).u32();
-            typed_call!(crate::nimain::FAMILY, 0x00a5_bc40, crate::nimain::object_net::add_extra_data(e, crate::word_as(node), crate::word_as(name), crate::word_as(flags)));
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a5_bc40,
+                crate::nimain::object_net::add_extra_data(
+                    e,
+                    crate::word_as(node),
+                    crate::word_as(name),
+                    crate::word_as(flags)
+                )
+            );
         }
-        typed_call!(crate::forms::FAMILY, 0x0051_9230, crate::forms::operations::clear_2(e, crate::word_as(Ptr::<()>::new(flags)), crate::word_as(1u32), crate::word_as(1u8)));
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0051_9230,
+            crate::forms::operations::clear_2(
+                e,
+                crate::word_as(Ptr::<()>::new(flags)),
+                crate::word_as(1u32),
+                crate::word_as(1u8)
+            )
+        );
     } else if controller != 0 {
-        typed_call!(crate::nimain::FAMILY, 0x00a5_c480, crate::nimain::object_net::remove_controller(e, crate::word_as(node), crate::word_as(controller)));
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a5_c480,
+            crate::nimain::object_net::remove_controller(
+                e,
+                crate::word_as(node),
+                crate::word_as(controller)
+            )
+        );
     }
     node
 }
 
 /// This module's functions by address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
-    vec![
-        entry!(0x0051_9040, fn_00519040(Ptr, u32) -> u32),
-    ]
+    vec![entry!(0x0051_9040, fn_00519040(Ptr, u32) -> u32)]
 }

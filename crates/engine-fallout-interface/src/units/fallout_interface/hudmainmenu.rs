@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 layout! {
     /// `HUDMainMenu` (Xbox PDB), 0x278 bytes. The offsets used here are
@@ -1652,7 +1653,9 @@ fn set_info_item_details(
         let action_tile = hud_field(e, 0x9c);
         let action_y = hud_float(e, action_tile, 0x1004);
         let shift = quiet_f32(
-            (f64::from(action_y) - (f64::from(measured_height) - f64::from(name_y))) as f32,
+            (x87_step(f64::from(action_y))
+                - (x87_step(f64::from(measured_height)) - f64::from(name_y)))
+            .single(),
         );
         let shift_trait = e.call(0x00a0_1860, &args![0x0106_f8f4_u32]).u32();
         let action_tile = hud_field(e, 0x9c);
@@ -1664,7 +1667,7 @@ fn set_info_item_details(
             e,
             name_tile,
             0xfa2,
-            quiet_f32((action_height + f64::from(shift)) as f32),
+            quiet_f32((x87_step(action_height) + f64::from(shift)).single()),
         );
         let parent_tile = hud_field(e, 0x138);
         let parent_y = e.call(0x00a0_11b0, &args![parent_tile, 0xfa2_u32]).f64();
@@ -1672,8 +1675,10 @@ fn set_info_item_details(
         let background_height = e
             .call(0x00a0_11b0, &args![background_tile, 0xfb0_u32])
             .f64();
-        let background_y =
-            (parent_y + f64::from(shift) - background_height - e.global::<f64>(0x0101_e2c0)) as f32;
+        let background_y = (x87_step(parent_y) + f64::from(shift)
+            - background_height
+            - e.global::<f64>(0x0101_e2c0))
+        .single();
         let background_tile = hud_field(e, 0x13c);
         hud_set_float(e, background_tile, 0xfa2, quiet_f32(background_y));
 
@@ -6483,8 +6488,7 @@ fn quest_popup_text(
                     );
                     let width = e.mem.f32(dimensions.addr());
                     if current_index as i32 > wrap {
-                        let y = (f64::from(e.mem.f32(dimensions.addr() + 4))
-                            + e.global::<f64>(0x0102_0998)) as f32;
+                        let y = (x87_step(f64::from(e.mem.f32(dimensions.addr() + 4))) + e.global::<f64>(0x0102_0998)).single();
                         hud_set_float(e, glyph_tile, 0xfa2, y);
                     } else {
                         hud_trait(e, glyph_tile, 0xfa2, 0);
@@ -6514,7 +6518,7 @@ fn quest_popup_text(
                 let width = e.call(0x00ec_62c0, &args![f64::from(glyph_width)]).i32();
                 left = left.wrapping_add(width);
                 let x = e.call(0x00a0_11b0, &args![glyph_tile, 0xfa1_u32]).f64();
-                let right = x + f64::from(glyph_width);
+                let right = (x87_step(x) + f64::from(glyph_width)).value();
                 if f64::from(text_width) < right {
                     text_width = e.call(0x00ec_62c0, &args![right]).i32();
                 }
@@ -8094,17 +8098,22 @@ pub fn hud_main_menu_create_3d_camera(e: &mut Engine, _this: Ptr<HUDMainMenu>) -
         let aspect = (f64::from(width) / f64::from(height)) as f32;
         let scale = e.global::<f32>(0x0101_6264);
         let setting = e.call(0x0040_3e20, &args![0x0120_3150_u32]).u32();
-        let angle = (f64::from(e.mem.f32(setting))
+        let angle = (x87_step(f64::from(e.mem.f32(setting)))
             * e.global::<f64>(0x0102_3128)
-            * e.global::<f64>(0x0107_0c80)) as f32;
-        let left = (-(e.call(0x0057_dd70, &args![angle]).f64()) * f64::from(scale)) as f32;
-        let right = (e.call(0x0057_dd70, &args![angle]).f64() * f64::from(scale)) as f32;
-        let top = (-(e.call(0x0057_dd70, &args![angle]).f64())
+            * e.global::<f64>(0x0107_0c80))
+        .single();
+        let left =
+            (-x87_step(e.call(0x0057_dd70, &args![angle]).f64()) * f64::from(scale)).single();
+        let right =
+            (x87_step(e.call(0x0057_dd70, &args![angle]).f64()) * f64::from(scale)).single();
+        let top = (-x87_step(e.call(0x0057_dd70, &args![angle]).f64())
             * f64::from(aspect)
-            * f64::from(scale)) as f32;
-        let bottom = (e.call(0x0057_dd70, &args![angle]).f64()
+            * f64::from(scale))
+        .single();
+        let bottom = (x87_step(e.call(0x0057_dd70, &args![angle]).f64())
             * f64::from(aspect)
-            * f64::from(scale)) as f32;
+            * f64::from(scale))
+        .single();
         e.mem.set_f32(frustum.addr(), left);
         e.mem.set_f32(frustum.addr() + 4, right);
         e.mem.set_f32(frustum.addr() + 8, bottom);
@@ -8745,7 +8754,7 @@ fn condition_flash_step(e: &Engine, alpha: f32) -> f64 {
     let maximum: f64 = e.global(0x0101_e568);
     {
         let scale: f64 = e.global(0x0102_0758);
-        f64::from(alpha) / maximum * scale
+        (x87_step(f64::from(alpha)) / maximum * scale).value()
     }
 }
 

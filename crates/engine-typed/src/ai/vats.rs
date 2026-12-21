@@ -1,4 +1,5 @@
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -2446,7 +2447,7 @@ pub fn fn_009c9ae0(e: &mut Engine, this: Ptr<Vats>, actor: u32) {
     .into_ret()
     .f64();
     let hundred: f64 = e.global(HUNDRED_DOUBLE);
-    let traced = (traced * hundred) as f32;
+    let traced = (x87_step(traced) * hundred).single();
     let setting_b = typed_call!(
         crate::cell_refs::FAMILY,
         0x0045_0410,
@@ -2522,7 +2523,7 @@ pub fn fn_009c9ae0(e: &mut Engine, this: Ptr<Vats>, actor: u32) {
     )
     .into_ret()
     .f64();
-    let doubled = (length + length) as f32;
+    let doubled = (x87_step(length) + length).single();
     let handle = held_light_handle(e, this);
     typed_call!(
         crate::animation::FAMILY,
@@ -4303,7 +4304,7 @@ fn update_end_countdown(e: &mut Engine, this: Ptr<Vats>) {
     )
     .into_ret()
     .f64();
-    let product = factor * delta;
+    let product = (x87_step(factor) * delta).value();
     let divisor = typed_call!(
         crate::interface::FAMILY,
         0x0071_6440,
@@ -4311,7 +4312,7 @@ fn update_end_countdown(e: &mut Engine, this: Ptr<Vats>) {
     )
     .into_ret()
     .f64();
-    let countdown = (countdown as f64 - product / divisor) as f32;
+    let countdown = (x87_step(countdown as f64) - x87_step(product) / divisor).single();
     e.set_global(END_COUNTDOWN, countdown);
     let player = e.global::<u32>(PLAYER_POINTER);
     if !parity_even(x87_compare(countdown as f64, zero) & 0x41) {

@@ -47,6 +47,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::types::*;
+use engine_core::x87::x87_step;
 
 // ---------------------------------------------------------------------------
 // Layout
@@ -938,15 +939,15 @@ pub fn tesnpc_init_values(e: &mut Engine, this: Ptr<TESNPC>, extra_divisor: bool
         let class = e.get(this, TESNPC::pCl);
         if use_class && class != Ptr::NULL && e.call(0x005a_5f40, &args![class, actor_value]).bool()
         {
-            let spent = class_share as f64 + carry as f64;
+            let spent = (x87_step(class_share as f64) + carry as f64).value();
             let bonus_setting = e
                 .call(GET_FLOAT_SETTING_VALUE, &args![0x011c_cf5cu32])
                 .u32();
             let bonus = e.mem.f32(bonus_setting) as f64;
-            value = (bonus + spent + value as f64) as f32;
+            value = (x87_step(bonus) + spent + value as f64).single();
             carry = 0.0;
             if value as f64 > hundred_double {
-                carry = (value as f64 - hundred_double) as f32;
+                carry = (x87_step(value as f64) - hundred_double).single();
                 if divisor != 0 {
                     carry = (carry as f64 / divisor as f64) as f32;
                 }

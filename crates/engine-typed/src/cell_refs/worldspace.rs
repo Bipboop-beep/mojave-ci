@@ -1,4 +1,5 @@
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -185,8 +186,19 @@ pub fn fn_00586500(
     let guard = e.global::<u32>(LOCATION_CACHE_GUARD);
     if guard & 1 == 0 {
         e.set_global(LOCATION_CACHE_GUARD, guard | 1);
-        typed_call!(crate::magic::FAMILY, 0x0040_37b0, crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(LOCATION_CACHE_TEXT)));
-        typed_call!(crate::crt::FAMILY, 0x00ec_658f, crate::crt::runtime::atexit(e, crate::word_as(LOCATION_CACHE_ATEXIT)));
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37b0,
+            crate::magic::lifecycle::calendar_get_date_string(
+                e,
+                crate::word_as(LOCATION_CACHE_TEXT)
+            )
+        );
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_658f,
+            crate::crt::runtime::atexit(e, crate::word_as(LOCATION_CACHE_ATEXIT))
+        );
     }
     let guard = e.global::<u32>(LOCATION_CACHE_GUARD);
     if guard & 2 == 0 {
@@ -227,53 +239,210 @@ fn location_name(
             0x0055_9450,
             leaf::word_at_0(e, LOCATION_CACHE_TEXT)
         );
-        typed_call!(crate::magic::FAMILY, 0x0040_37f0, crate::magic::effect_processing::bs_string_set(e, crate::word_as(out), crate::word_as(text), crate::word_as(0u32)));
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37f0,
+            crate::magic::effect_processing::bs_string_set(
+                e,
+                crate::word_as(out),
+                crate::word_as(text),
+                crate::word_as(0u32)
+            )
+        );
         return false;
     }
     if cached_world != this.addr() {
-        typed_call!(crate::magic::FAMILY, 0x0040_37f0, crate::magic::effect_processing::bs_string_set(e, crate::word_as(LOCATION_CACHE_TEXT), crate::word_as(EMPTY_TEXT), crate::word_as(0u32)));
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37f0,
+            crate::magic::effect_processing::bs_string_set(
+                e,
+                crate::word_as(LOCATION_CACHE_TEXT),
+                crate::word_as(EMPTY_TEXT),
+                crate::word_as(0u32)
+            )
+        );
     }
     e.set_global(LOCATION_CACHE_WORLD, this.addr());
     for word in 0..3 {
         let value = e.mem.u32(point + word * 4);
         e.set_global(LOCATION_CACHE_POINT + word * 4, value);
     }
-    typed_call!(crate::magic::FAMILY, 0x0040_37f0, crate::magic::effect_processing::bs_string_set(e, crate::word_as(out), crate::word_as(EMPTY_TEXT), crate::word_as(0u32)));
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(out),
+            crate::word_as(EMPTY_TEXT),
+            crate::word_as(0u32)
+        )
+    );
     let (x, y) = (e.mem.f32(point), e.mem.f32(point + 4));
-    let cell = typed_call!(crate::forms::FAMILY, 0x0046_1bc0, crate::forms::operations::tes_data_handler_get_cell_from_world_coord(e, crate::word_as(handler), crate::word_as(x), crate::word_as(y), crate::word_as(this), crate::word_as(0u32))).addr();
+    let cell = typed_call!(
+        crate::forms::FAMILY,
+        0x0046_1bc0,
+        crate::forms::operations::tes_data_handler_get_cell_from_world_coord(
+            e,
+            crate::word_as(handler),
+            crate::word_as(x),
+            crate::word_as(y),
+            crate::word_as(this),
+            crate::word_as(0u32)
+        )
+    )
+    .addr();
     if cell != 0 {
         let mut region_data = 0;
-        if typed_call!(crate::cell_refs::FAMILY, 0x0054_7110, crate::cell_refs::components::tes_object_cell_get_region_list(e, crate::word_as(cell), crate::word_as(1u32))).addr() != 0 {
-            let manager = typed_call!(crate::interface::FAMILY, 0x0074_0940, crate::interface::caravan_menu::fn_00740940(e, crate::word_as(handler))).into_ret().u32();
-            let list = typed_call!(crate::cell_refs::FAMILY, 0x0054_7110, crate::cell_refs::components::tes_object_cell_get_region_list(e, crate::word_as(cell), crate::word_as(1u32))).addr();
-            let derived = typed_call!(crate::forms::FAMILY, 0x004f_6800, crate::forms::region::derived_data_at_point(e, crate::word_as(list), crate::word_as(4u32), crate::word_as(point), crate::word_as(this))).into_ret().u32();
+        if typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_7110,
+            crate::cell_refs::components::tes_object_cell_get_region_list(
+                e,
+                crate::word_as(cell),
+                crate::word_as(1u32)
+            )
+        )
+        .addr()
+            != 0
+        {
+            let manager = typed_call!(
+                crate::interface::FAMILY,
+                0x0074_0940,
+                crate::interface::caravan_menu::fn_00740940(e, crate::word_as(handler))
+            )
+            .into_ret()
+            .u32();
+            let list = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_7110,
+                crate::cell_refs::components::tes_object_cell_get_region_list(
+                    e,
+                    crate::word_as(cell),
+                    crate::word_as(1u32)
+                )
+            )
+            .addr();
+            let derived = typed_call!(
+                crate::forms::FAMILY,
+                0x004f_6800,
+                crate::forms::region::derived_data_at_point(
+                    e,
+                    crate::word_as(list),
+                    crate::word_as(4u32),
+                    crate::word_as(point),
+                    crate::word_as(this)
+                )
+            )
+            .into_ret()
+            .u32();
             region_data = e.vcall(manager, 0x10, &args![derived]).u32();
         }
         if region_data != 0 {
             e.vcall(region_data, 0x28, &args![out]);
         } else {
-            let name = typed_call!(crate::cell_refs::FAMILY, 0x0040_8da0, crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(cell + 0x18))).into_ret().u32();
-            typed_call!(crate::magic::FAMILY, 0x0040_37f0, crate::magic::effect_processing::bs_string_set(e, crate::word_as(out), crate::word_as(name), crate::word_as(0u32)));
+            let name = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0040_8da0,
+                crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(cell + 0x18))
+            )
+            .into_ret()
+            .u32();
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37f0,
+                crate::magic::effect_processing::bs_string_set(
+                    e,
+                    crate::word_as(out),
+                    crate::word_as(name),
+                    crate::word_as(0u32)
+                )
+            );
         }
     } else {
         best_region_name(e, this, out, handler, point);
     }
-    if typed_call!(crate::magic::FAMILY, 0x0040_48e0, crate::magic::methods::effectitem_query_offset(e, crate::word_as(out))).into_ret().u32() == 0 {
-        let name = typed_call!(crate::cell_refs::FAMILY, 0x0040_8da0, crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(this.addr() + 0x18))).into_ret().u32();
-        typed_call!(crate::magic::FAMILY, 0x0040_37f0, crate::magic::effect_processing::bs_string_set(e, crate::word_as(out), crate::word_as(name), crate::word_as(0u32)));
+    if typed_call!(
+        crate::magic::FAMILY,
+        0x0040_48e0,
+        crate::magic::methods::effectitem_query_offset(e, crate::word_as(out))
+    )
+    .into_ret()
+    .u32()
+        == 0
+    {
+        let name = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0040_8da0,
+            crate::cell_refs::methods::mapmarkerdata_get_offset(
+                e,
+                crate::word_as(this.addr() + 0x18)
+            )
+        )
+        .into_ret()
+        .u32();
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37f0,
+            crate::magic::effect_processing::bs_string_set(
+                e,
+                crate::word_as(out),
+                crate::word_as(name),
+                crate::word_as(0u32)
+            )
+        );
     }
-    if typed_call!(crate::magic::FAMILY, 0x0040_48e0, crate::magic::methods::effectitem_query_offset(e, crate::word_as(out))).into_ret().u32() == 0 {
+    if typed_call!(
+        crate::magic::FAMILY,
+        0x0040_48e0,
+        crate::magic::methods::effectitem_query_offset(e, crate::word_as(out))
+    )
+    .into_ret()
+    .u32()
+        == 0
+    {
         let text = e.call(0x0058_6980, &[]).u32();
-        typed_call!(crate::magic::FAMILY, 0x0040_37f0, crate::magic::effect_processing::bs_string_set(e, crate::word_as(out), crate::word_as(text), crate::word_as(0u32)));
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37f0,
+            crate::magic::effect_processing::bs_string_set(
+                e,
+                crate::word_as(out),
+                crate::word_as(text),
+                crate::word_as(0u32)
+            )
+        );
     }
     let cached = typed_call!(
         leaf::FAMILY,
         0x0055_9450,
         leaf::word_at_0(e, LOCATION_CACHE_TEXT)
     );
-    if typed_call!(crate::magic::FAMILY, 0x0040_8a80, crate::magic::effect_setting::str_cmp(e, crate::word_as(out), crate::word_as(cached), crate::word_as(1u32))).into_ret().i32() != 0 {
+    if typed_call!(
+        crate::magic::FAMILY,
+        0x0040_8a80,
+        crate::magic::effect_setting::str_cmp(
+            e,
+            crate::word_as(out),
+            crate::word_as(cached),
+            crate::word_as(1u32)
+        )
+    )
+    .into_ret()
+    .i32()
+        != 0
+    {
         let text = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, out));
-        typed_call!(crate::magic::FAMILY, 0x0040_37f0, crate::magic::effect_processing::bs_string_set(e, crate::word_as(LOCATION_CACHE_TEXT), crate::word_as(text), crate::word_as(0u32)));
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37f0,
+            crate::magic::effect_processing::bs_string_set(
+                e,
+                crate::word_as(LOCATION_CACHE_TEXT),
+                crate::word_as(text),
+                crate::word_as(0u32)
+            )
+        );
         true
     } else {
         false
@@ -285,12 +454,26 @@ fn location_name(
 /// region entry list holds the point, and lets the best region data write
 /// its name into `out`.
 fn best_region_name(e: &mut Engine, this: Ptr<TESWorldSpace>, out: Ptr, handler: u32, point: u32) {
-    let list = typed_call!(crate::extra_data::FAMILY, 0x0041_69d0, crate::extra_data::records::word_1d8(e, crate::word_as(handler))).into_ret().u32();
+    let list = typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_69d0,
+        crate::extra_data::records::word_1d8(e, crate::word_as(handler))
+    )
+    .into_ret()
+    .u32();
     let mut node = if list != 0 { list + 4 } else { 0 };
     let mut best_flag = false;
     let mut best_priority: i32 = -1;
     e.with_stack(8, |e, probe| {
-        typed_call!(crate::forms::FAMILY, 0x004f_7030, crate::forms::region::construct_point_from_floats(e, crate::word_as(probe), crate::word_as(point)));
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_7030,
+            crate::forms::region::construct_point_from_floats(
+                e,
+                crate::word_as(probe),
+                crate::word_as(point)
+            )
+        );
         while node != 0 {
             let item_at = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             if e.mem.u32(item_at) == 0 {
@@ -301,27 +484,74 @@ fn best_region_name(e: &mut Engine, this: Ptr<TESWorldSpace>, out: Ptr, handler:
             let skip = typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, entry))
                 || typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, entry))
                     != this.addr()
-                || typed_call!(crate::pathing::FAMILY, 0x0044_1110, crate::pathing::location::world_space(e, crate::word_as(entry))).into_ret().u32() == 0
+                || typed_call!(
+                    crate::pathing::FAMILY,
+                    0x0044_1110,
+                    crate::pathing::location::world_space(e, crate::word_as(entry))
+                )
+                .into_ret()
+                .u32()
+                    == 0
                 || {
-                    let entries = typed_call!(crate::pathing::FAMILY, 0x0044_1110, crate::pathing::location::world_space(e, crate::word_as(entry))).into_ret().u32();
+                    let entries = typed_call!(
+                        crate::pathing::FAMILY,
+                        0x0044_1110,
+                        crate::pathing::location::world_space(e, crate::word_as(entry))
+                    )
+                    .into_ret()
+                    .u32();
                     list_is_empty(e, entries)
                 };
             if skip {
                 node = list_next(e, node);
                 continue;
             }
-            let manager = typed_call!(crate::interface::FAMILY, 0x0074_0940, crate::interface::caravan_menu::fn_00740940(e, crate::word_as(handler))).into_ret().u32();
-            let data_list = typed_call!(crate::ai::FAMILY, 0x0096_11e0, crate::ai::actor_frame::word_at_18(e, crate::word_as(entry))).into_ret().u32();
-            let find = typed_call!(crate::forms::FAMILY, 0x004f_35b0, crate::forms::region::find_data(e, crate::word_as(data_list), crate::word_as(4u32))).into_ret().u32();
+            let manager = typed_call!(
+                crate::interface::FAMILY,
+                0x0074_0940,
+                crate::interface::caravan_menu::fn_00740940(e, crate::word_as(handler))
+            )
+            .into_ret()
+            .u32();
+            let data_list = typed_call!(
+                crate::ai::FAMILY,
+                0x0096_11e0,
+                crate::ai::actor_frame::word_at_18(e, crate::word_as(entry))
+            )
+            .into_ret()
+            .u32();
+            let find = typed_call!(
+                crate::forms::FAMILY,
+                0x004f_35b0,
+                crate::forms::region::find_data(e, crate::word_as(data_list), crate::word_as(4u32))
+            )
+            .into_ret()
+            .u32();
             let region_data = e.vcall(manager, 0x10, &args![find]).u32();
             if region_data == 0 {
                 node = list_next(e, node);
                 continue;
             }
-            let mut entries = typed_call!(crate::pathing::FAMILY, 0x0044_1110, crate::pathing::location::world_space(e, crate::word_as(entry))).into_ret().u32();
+            let mut entries = typed_call!(
+                crate::pathing::FAMILY,
+                0x0044_1110,
+                crate::pathing::location::world_space(e, crate::word_as(entry))
+            )
+            .into_ret()
+            .u32();
             while entries != 0 && list_item(e, entries) != 0 {
                 let candidate = list_item(e, entries);
-                if typed_call!(crate::forms::FAMILY, 0x004f_8360, crate::forms::unplaced_a_004::polygon_contains_point(e, crate::word_as(candidate), crate::word_as(probe))).into_ret().bool()
+                if typed_call!(
+                    crate::forms::FAMILY,
+                    0x004f_8360,
+                    crate::forms::unplaced_a_004::polygon_contains_point(
+                        e,
+                        crate::word_as(candidate),
+                        crate::word_as(probe)
+                    )
+                )
+                .into_ret()
+                .bool()
                 {
                     found = true;
                     break;
@@ -332,17 +562,48 @@ fn best_region_name(e: &mut Engine, this: Ptr<TESWorldSpace>, out: Ptr, handler:
                 node = list_next(e, node);
                 continue;
             }
-            let flag = typed_call!(crate::dispatch::FAMILY, 0x004f_1540, crate::dispatch::refs::extra_kind(e, crate::word_as(region_data))).into_ret().bool();
+            let flag = typed_call!(
+                crate::dispatch::FAMILY,
+                0x004f_1540,
+                crate::dispatch::refs::extra_kind(e, crate::word_as(region_data))
+            )
+            .into_ret()
+            .bool();
             let accept = if flag && !best_flag {
                 true
             } else if !flag && best_flag {
                 false
             } else {
-                typed_call!(crate::scripts::FAMILY, 0x005b_b4d0, crate::scripts::fields::tesscriptfunctions_read_u8_at_6(e, crate::word_as(region_data))).into_ret().u8() as i32 > best_priority
+                typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005b_b4d0,
+                    crate::scripts::fields::tesscriptfunctions_read_u8_at_6(
+                        e,
+                        crate::word_as(region_data)
+                    )
+                )
+                .into_ret()
+                .u8() as i32
+                    > best_priority
             };
             if accept {
-                best_flag = typed_call!(crate::dispatch::FAMILY, 0x004f_1540, crate::dispatch::refs::extra_kind(e, crate::word_as(region_data))).into_ret().bool();
-                best_priority = typed_call!(crate::scripts::FAMILY, 0x005b_b4d0, crate::scripts::fields::tesscriptfunctions_read_u8_at_6(e, crate::word_as(region_data))).into_ret().u8() as i32;
+                best_flag = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x004f_1540,
+                    crate::dispatch::refs::extra_kind(e, crate::word_as(region_data))
+                )
+                .into_ret()
+                .bool();
+                best_priority = typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005b_b4d0,
+                    crate::scripts::fields::tesscriptfunctions_read_u8_at_6(
+                        e,
+                        crate::word_as(region_data)
+                    )
+                )
+                .into_ret()
+                .u8() as i32;
                 e.vcall(region_data, 0x28, &args![out]);
             }
             node = list_next(e, node);
@@ -365,14 +626,34 @@ pub fn tes_world_space_adjust_map_marker_coord(
 ) {
     let at = coords.addr();
     if to_map != 0 {
-        let offset_x = typed_call!(crate::forms::FAMILY, 0x0064_4930, crate::forms::fields::combatformulas_read_f32_at_94(e, crate::word_as(this))).into_ret().f64();
+        let offset_x = typed_call!(
+            crate::forms::FAMILY,
+            0x0064_4930,
+            crate::forms::fields::combatformulas_read_f32_at_94(e, crate::word_as(this))
+        )
+        .into_ret()
+        .f64();
         let x = f32::from_bits(e.mem.u32(at)) as f64;
-        e.mem.set_u32(at, ((x - offset_x) as f32).to_bits());
-        let offset_y = typed_call!(crate::ai::FAMILY, 0x008d_01e0, crate::ai::run_008cfbc0::speed(e, crate::word_as(this))).into_ret().f64();
+        e.mem
+            .set_u32(at, ((x87_step(x) - offset_x).single()).to_bits());
+        let offset_y = typed_call!(
+            crate::ai::FAMILY,
+            0x008d_01e0,
+            crate::ai::run_008cfbc0::speed(e, crate::word_as(this))
+        )
+        .into_ret()
+        .f64();
         let y = f32::from_bits(e.mem.u32(at + 4)) as f64;
-        e.mem.set_u32(at + 4, ((y - offset_y) as f32).to_bits());
+        e.mem
+            .set_u32(at + 4, ((x87_step(y) - offset_y).single()).to_bits());
     }
-    let scale = typed_call!(crate::pathing::FAMILY, 0x006c_a4e0, crate::pathing::builder_accessors::initial_heading(e, crate::word_as(this))).into_ret().f64();
+    let scale = typed_call!(
+        crate::pathing::FAMILY,
+        0x006c_a4e0,
+        crate::pathing::builder_accessors::initial_heading(e, crate::word_as(this))
+    )
+    .into_ret()
+    .f64();
     if scale != e.global::<f64>(DOUBLE_ONE) && scale != e.global::<f64>(DOUBLE_ZERO) {
         // The middle point is three stack words: the sum of the minimum and
         // maximum coordinates (z is 0), halved.
@@ -381,7 +662,11 @@ pub fn tes_world_space_adjust_map_marker_coord(
         let minimum_y = e.get(this, TESWorldSpace::MinimumCoords_y) as f64;
         let maximum_y = e.get(this, TESWorldSpace::MaximumCoords_y) as f64;
         let half = e.global::<f32>(FLOAT_HALF);
-        let factor = if to_map == 0 { scale } else { 1.0 / scale } as f32;
+        let factor = if to_map == 0 {
+            scale
+        } else {
+            (x87_step(1.0) / scale).value()
+        } as f32;
         e.with_stack(12, |e, middle| {
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, middle));
             let m = middle.addr();
@@ -389,12 +674,43 @@ pub fn tes_world_space_adjust_map_marker_coord(
             e.mem
                 .set_u32(m + 4, ((minimum_y + maximum_y) as f32).to_bits());
             e.mem.set_u32(m + 8, 0);
-            typed_call!(crate::pathing::FAMILY, 0x0043_9180, crate::pathing::point::scale_by(e, crate::word_as(middle), crate::word_as(half)));
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x0043_9180,
+                crate::pathing::point::scale_by(e, crate::word_as(middle), crate::word_as(half))
+            );
             e.with_stack(12, |e, relative| {
-                typed_call!(crate::pathing::FAMILY, 0x0043_9ef0, crate::pathing::point::subtract(e, crate::word_as(coords), crate::word_as(relative), crate::word_as(middle)));
-                typed_call!(crate::pathing::FAMILY, 0x0043_9180, crate::pathing::point::scale_by(e, crate::word_as(relative), crate::word_as(factor)));
+                typed_call!(
+                    crate::pathing::FAMILY,
+                    0x0043_9ef0,
+                    crate::pathing::point::subtract(
+                        e,
+                        crate::word_as(coords),
+                        crate::word_as(relative),
+                        crate::word_as(middle)
+                    )
+                );
+                typed_call!(
+                    crate::pathing::FAMILY,
+                    0x0043_9180,
+                    crate::pathing::point::scale_by(
+                        e,
+                        crate::word_as(relative),
+                        crate::word_as(factor)
+                    )
+                );
                 e.with_stack(12, |e, moved| {
-                    let result = typed_call!(crate::pathing::FAMILY, 0x0043_9e90, crate::pathing::point::add(e, crate::word_as(middle), crate::word_as(moved), crate::word_as(relative))).addr();
+                    let result = typed_call!(
+                        crate::pathing::FAMILY,
+                        0x0043_9e90,
+                        crate::pathing::point::add(
+                            e,
+                            crate::word_as(middle),
+                            crate::word_as(moved),
+                            crate::word_as(relative)
+                        )
+                    )
+                    .addr();
                     for word in 0..3 {
                         let value = e.mem.u32(result + word * 4);
                         e.mem.set_u32(at + word * 4, value);
@@ -404,12 +720,26 @@ pub fn tes_world_space_adjust_map_marker_coord(
         });
     }
     if to_map == 0 {
-        let offset_x = typed_call!(crate::forms::FAMILY, 0x0064_4930, crate::forms::fields::combatformulas_read_f32_at_94(e, crate::word_as(this))).into_ret().f64();
+        let offset_x = typed_call!(
+            crate::forms::FAMILY,
+            0x0064_4930,
+            crate::forms::fields::combatformulas_read_f32_at_94(e, crate::word_as(this))
+        )
+        .into_ret()
+        .f64();
         let x = f32::from_bits(e.mem.u32(at)) as f64;
-        e.mem.set_u32(at, ((offset_x + x) as f32).to_bits());
-        let offset_y = typed_call!(crate::ai::FAMILY, 0x008d_01e0, crate::ai::run_008cfbc0::speed(e, crate::word_as(this))).into_ret().f64();
+        e.mem
+            .set_u32(at, ((x87_step(offset_x) + x).single()).to_bits());
+        let offset_y = typed_call!(
+            crate::ai::FAMILY,
+            0x008d_01e0,
+            crate::ai::run_008cfbc0::speed(e, crate::word_as(this))
+        )
+        .into_ret()
+        .f64();
         let y = f32::from_bits(e.mem.u32(at + 4)) as f64;
-        e.mem.set_u32(at + 4, ((offset_y + y) as f32).to_bits());
+        e.mem
+            .set_u32(at + 4, ((x87_step(offset_y) + y).single()).to_bits());
     }
 }
 
@@ -417,7 +747,13 @@ pub fn tes_world_space_adjust_map_marker_coord(
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
         entry!(0x0058_6340, fn_00586340(Ptr<TESWorldSpace>, i32) -> bool),
-        entry!(0x0058_6500, fn_00586500(Ptr<TESWorldSpace>, Ptr, f32, f32, f32) -> bool),
-        entry!(0x0058_8e40, tes_world_space_adjust_map_marker_coord(Ptr<TESWorldSpace>, Ptr, u8)),
+        entry!(
+            0x0058_6500,
+            fn_00586500(Ptr<TESWorldSpace>, Ptr, f32, f32, f32) -> bool
+        ),
+        entry!(
+            0x0058_8e40,
+            tes_world_space_adjust_map_marker_coord(Ptr<TESWorldSpace>, Ptr, u8)
+        ),
     ]
 }

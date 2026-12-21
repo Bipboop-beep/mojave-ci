@@ -1,4 +1,5 @@
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -465,7 +466,7 @@ pub fn fn_004baf10(e: &mut Engine, this: Ptr) {
     let side = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
     let size = ((side << 12) as f64) as f32;
     let two = e.global::<f64>(TWO);
-    let corner = (e.global::<f64>(CENTRE_2048) - size as f64 / two) as f32;
+    let corner = (x87_step(e.global::<f64>(CENTRE_2048)) - x87_step(size as f64) / two).single();
     let origin_y = (e.mem.f32(this + 0x18) as f64 + corner as f64) as f32;
     let origin_x = (e.mem.f32(this + 0x14) as f64 + corner as f64) as f32;
     let origin = typed_call!(
@@ -523,11 +524,11 @@ pub fn fn_004baf10(e: &mut Engine, this: Ptr) {
     }
 
     // The root node, the quad and the per-cell objects.
-    let half = (count as f64 / two) as f32;
+    let half = (x87_step(count as f64) / two).single();
     e.mem.set_f32(at(ebp, HALF_SIDE), half);
     let minus_one = e.global::<f64>(MINUS_ONE);
     let one = e.global::<f64>(ONE);
-    let low = (half as f64 * minus_one) as f32;
+    let low = (x87_step(half as f64) * minus_one).single();
     e.mem.set_f32(at(ebp, POSITION_Y), low);
     e.mem.set_u32(at(ebp, POSITION_X), copied_float_bits(low));
     e.mem.set_f32(at(ebp, POSITION_Z), 0.0);
@@ -655,7 +656,8 @@ pub fn fn_004baf10(e: &mut Engine, this: Ptr) {
             }
             if property == 0 {
                 let y = e.mem.f32(at(ebp, POSITION_Y));
-                e.mem.set_f32(at(ebp, POSITION_Y), (y as f64 + one) as f32);
+                e.mem
+                    .set_f32(at(ebp, POSITION_Y), (x87_step(y as f64) + one).single());
                 everything_default = false;
                 continue;
             }
@@ -698,11 +700,13 @@ pub fn fn_004baf10(e: &mut Engine, this: Ptr) {
             // Attach the strips to the root (vtable slot 0xdc: child, flag).
             e.vcall(root, 0xdc, &args![strips, 1u32]);
             let y = e.mem.f32(at(ebp, POSITION_Y));
-            e.mem.set_f32(at(ebp, POSITION_Y), (y as f64 + one) as f32);
+            e.mem
+                .set_f32(at(ebp, POSITION_Y), (x87_step(y as f64) + one).single());
         }
         let x = e.mem.f32(at(ebp, POSITION_X));
-        e.mem.set_f32(at(ebp, POSITION_X), (x as f64 + one) as f32);
-        let reset = (e.mem.f32(at(ebp, HALF_SIDE)) as f64 * minus_one) as f32;
+        e.mem
+            .set_f32(at(ebp, POSITION_X), (x87_step(x as f64) + one).single());
+        let reset = (x87_step(e.mem.f32(at(ebp, HALF_SIDE)) as f64) * minus_one).single();
         e.mem.set_f32(at(ebp, POSITION_Y), reset);
     }
 

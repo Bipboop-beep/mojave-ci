@@ -15,6 +15,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// The word `0057d090` answers.
 const WORD_SOURCE: u32 = 0x011c_6224;
@@ -226,7 +227,7 @@ fn terrain_update(e: &mut Engine, ebp: u32) {
     let near = quiet(e.mem.f32(near_value));
     let near_value = e.call(FLOAT_SETTING_VALUE, &args![SETTING_NEAR]).u32();
     let threshold = e.call(FLOAT_SETTING_VALUE, &args![SETTING_THRESHOLD]).u32();
-    let limit = e.mem.f32(threshold) as f64 + e.global::<f64>(HALF);
+    let limit = (x87_step(e.mem.f32(threshold) as f64) + e.global::<f64>(HALF)).value();
     if (e.mem.f32(near_value) as f64) < limit {
         return;
     }

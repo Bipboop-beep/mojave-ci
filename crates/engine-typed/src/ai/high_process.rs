@@ -211,7 +211,6 @@ layout! {
     }
 }
 
-
 /// `HighProcess` constructor callees.
 /// The base constructor (`MiddleHighProcess`, `00913fe0`), the list
 /// constructor `BSSimpleList::BSSimpleList` (`0096a2d0`, returns its
@@ -273,7 +272,11 @@ pub fn high_process_high_process(e: &mut Engine, this: Ptr<HighProcess>) -> Ptr<
     // The four `StartCombatStates` lists: AggroList, GroupsToHelpList,
     // TargetToAddList, SpectatorList.
     for offset in [0x274u32, 0x27c, 0x284, 0x28c] {
-        typed_call!(crate::ai::FAMILY, 0x0096_a2d0, crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(base + offset)));
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0096_a2d0,
+            crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(base + offset))
+        );
     }
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, base + 0x300));
     e.call(
@@ -306,14 +309,70 @@ pub fn high_process_high_process(e: &mut Engine, this: Ptr<HighProcess>) -> Ptr<
             KF_MODEL_POINTER_DESTRUCTOR
         ],
     );
-    typed_call!(crate::animation::FAMILY, 0x0063_3c90, crate::animation::queued::pointer_init(e, crate::word_as(base + 0x380), crate::word_as(0u32)));
-    typed_call!(crate::ai::FAMILY, 0x0096_a2d0, crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(base + 0x38c)));
-    typed_call!(crate::ai::FAMILY, 0x0096_a2d0, crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(base + 0x394)));
-    typed_call!(crate::animation::FAMILY, 0x0063_3c90, crate::animation::queued::pointer_init(e, crate::word_as(base + 0x434), crate::word_as(0u32)));
-    typed_call!(crate::animation::FAMILY, 0x0063_3c90, crate::animation::queued::pointer_init(e, crate::word_as(base + 0x45c), crate::word_as(0u32)));
-    typed_call!(crate::animation::FAMILY, 0x0063_3c90, crate::animation::queued::pointer_init(e, crate::word_as(base + 0x460), crate::word_as(0u32)));
-    typed_call!(crate::pathing::FAMILY, 0x006e_bf60, crate::pathing::path_holders::holder_new(e, crate::word_as(base + 0x464), crate::word_as(0u32)));
-    typed_call!(crate::pathing::FAMILY, 0x006e_bf60, crate::pathing::path_holders::holder_new(e, crate::word_as(base + 0x468), crate::word_as(0u32)));
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0063_3c90,
+        crate::animation::queued::pointer_init(
+            e,
+            crate::word_as(base + 0x380),
+            crate::word_as(0u32)
+        )
+    );
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(base + 0x38c))
+    );
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(base + 0x394))
+    );
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0063_3c90,
+        crate::animation::queued::pointer_init(
+            e,
+            crate::word_as(base + 0x434),
+            crate::word_as(0u32)
+        )
+    );
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0063_3c90,
+        crate::animation::queued::pointer_init(
+            e,
+            crate::word_as(base + 0x45c),
+            crate::word_as(0u32)
+        )
+    );
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0063_3c90,
+        crate::animation::queued::pointer_init(
+            e,
+            crate::word_as(base + 0x460),
+            crate::word_as(0u32)
+        )
+    );
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_bf60,
+        crate::pathing::path_holders::holder_new(
+            e,
+            crate::word_as(base + 0x464),
+            crate::word_as(0u32)
+        )
+    );
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_bf60,
+        crate::pathing::path_holders::holder_new(
+            e,
+            crate::word_as(base + 0x468),
+            crate::word_as(0u32)
+        )
+    );
 
     e.set(this, HighProcess::iHourPackageEvaluated, -1);
     e.set(this, HighProcess::pNode, Ptr::NULL);
@@ -362,11 +421,23 @@ pub fn high_process_high_process(e: &mut Engine, this: Ptr<HighProcess>) -> Ptr<
         HighProcess::pActorsWhoDetectMeList,
         HighProcess::pTempActorsWhoDetectMeList,
     ] {
-        let list = typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, crate::word_as(8u32))).into_ret().ptr::<()>();
+        let list = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, crate::word_as(8u32))
+        )
+        .into_ret()
+        .ptr::<()>();
         let list = if list.is_null() {
             list
         } else {
-            typed_call!(crate::ai::FAMILY, 0x0096_a2d0, crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(list))).into_ret().ptr::<()>()
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0096_a2d0,
+                crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(list))
+            )
+            .into_ret()
+            .ptr::<()>()
         };
         e.set(this, field, list);
     }
@@ -391,7 +462,15 @@ pub fn high_process_high_process(e: &mut Engine, this: Ptr<HighProcess>) -> Ptr<
     e.set(this, HighProcess::fHealthBarAlphaValue, 0.0);
     e.set(this, HighProcess::fActorHealthPercentage, 1.0);
     e.set(this, HighProcess::fHealthBarEmittanceValue, 0.0);
-    typed_call!(crate::scene::FAMILY, 0x0066_b0d0, crate::scene::helpers::pointer_assign(e, crate::word_as(base + 0x380), crate::word_as(0u32)));
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(
+            e,
+            crate::word_as(base + 0x380),
+            crate::word_as(0u32)
+        )
+    );
     e.set(this, HighProcess::iNumberGuardsPersuing, 0);
     e.set(this, HighProcess::bStop, 0);
     e.set(this, HighProcess::fReEquipArmorTimer, 0.0);
@@ -423,10 +502,42 @@ pub fn high_process_high_process(e: &mut Engine, this: Ptr<HighProcess>) -> Ptr<
     e.set(this, HighProcess::pActorValueCache, Ptr::NULL);
     e.set(this, HighProcess::pIdleToPlay, Ptr::NULL);
     e.set(this, HighProcess::eSpecialIdleType, 2);
-    typed_call!(crate::scene::FAMILY, 0x0066_b0d0, crate::scene::helpers::pointer_assign(e, crate::word_as(base + 0x354), crate::word_as(0u32)));
-    typed_call!(crate::scene::FAMILY, 0x0066_b0d0, crate::scene::helpers::pointer_assign(e, crate::word_as(base + 0x358), crate::word_as(0u32)));
-    typed_call!(crate::cell_refs::FAMILY, 0x0044_b070, crate::cell_refs::operations::modelloader_initialize(e, crate::word_as(base + 0x35c), crate::word_as(0u32)));
-    typed_call!(crate::cell_refs::FAMILY, 0x0044_b070, crate::cell_refs::operations::modelloader_initialize(e, crate::word_as(base + 0x360), crate::word_as(0u32)));
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(
+            e,
+            crate::word_as(base + 0x354),
+            crate::word_as(0u32)
+        )
+    );
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(
+            e,
+            crate::word_as(base + 0x358),
+            crate::word_as(0u32)
+        )
+    );
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_b070,
+        crate::cell_refs::operations::modelloader_initialize(
+            e,
+            crate::word_as(base + 0x35c),
+            crate::word_as(0u32)
+        )
+    );
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_b070,
+        crate::cell_refs::operations::modelloader_initialize(
+            e,
+            crate::word_as(base + 0x360),
+            crate::word_as(0u32)
+        )
+    );
     let head_track = e.global::<f32>(DEFAULT_HEAD_TRACK_TIMER);
     e.mem.set_f32(base + HEAD_TRACK_TARGET_TIMER, head_track);
     e.set(this, HighProcess::pDialogTarget, Ptr::NULL);
@@ -448,12 +559,34 @@ pub fn high_process_high_process(e: &mut Engine, this: Ptr<HighProcess>) -> Ptr<
     e.set(this, HighProcess::pListOfAvoidAreas, Ptr::NULL);
     e.set(this, HighProcess::fAvoidWaitTimer, 0.0);
     e.set(this, HighProcess::bFinishingCombatPackage, 0);
-    typed_call!(crate::forms::FAMILY, 0x0061_cc40, crate::forms::records::set_tes_response_p_next(e, crate::word_as(this), crate::word_as(0u32)));
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0061_cc40,
+        crate::forms::records::set_tes_response_p_next(
+            e,
+            crate::word_as(this),
+            crate::word_as(0u32)
+        )
+    );
     e.set(this, HighProcess::bIsDoingSayTo, 0);
     e.set(this, HighProcess::pSubtitleVoice, Ptr::NULL);
     e.set(this, HighProcess::pPathLookAtTarget, Ptr::NULL);
-    typed_call!(crate::scene::FAMILY, 0x0066_b0d0, crate::scene::helpers::pointer_assign(e, crate::word_as(base + 0x434), crate::word_as(0u32)));
-    let setting = typed_call!(crate::game_update::FAMILY, 0x0040_3e20, crate::game_update::readers::setting_float(e, crate::word_as(CLEAR_TALK_TO_LIST))).into_ret().u32();
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(
+            e,
+            crate::word_as(base + 0x434),
+            crate::word_as(0u32)
+        )
+    );
+    let setting = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3e20,
+        crate::game_update::readers::setting_float(e, crate::word_as(CLEAR_TALK_TO_LIST))
+    )
+    .into_ret()
+    .u32();
     let clear_talk_to = e.mem.f32(setting);
     e.set(this, HighProcess::fClearTalkToListTimer, clear_talk_to);
     e.set(this, HighProcess::m_pSayToDialogueTopic, Ptr::NULL);
@@ -464,16 +597,39 @@ pub fn high_process_high_process(e: &mut Engine, this: Ptr<HighProcess>) -> Ptr<
 /// constructor calls it: the second setting is read first, then the first,
 /// then the call.
 fn random_between_settings(e: &mut Engine, first: u32, second: u32) -> f32 {
-    let second_pointer = typed_call!(crate::game_update::FAMILY, 0x0040_3e20, crate::game_update::readers::setting_float(e, crate::word_as(second))).into_ret().u32();
+    let second_pointer = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3e20,
+        crate::game_update::readers::setting_float(e, crate::word_as(second))
+    )
+    .into_ret()
+    .u32();
     let second_value = e.mem.f32(second_pointer);
-    let first_pointer = typed_call!(crate::game_update::FAMILY, 0x0040_3e20, crate::game_update::readers::setting_float(e, crate::word_as(first))).into_ret().u32();
+    let first_pointer = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3e20,
+        crate::game_update::readers::setting_float(e, crate::word_as(first))
+    )
+    .into_ret()
+    .u32();
     let first_value = e.mem.f32(first_pointer);
-    typed_call!(crate::forms::FAMILY, 0x0064_65f0, crate::forms::impact_records::combat_formulas_get_random_between(e, crate::word_as(first_value), crate::word_as(second_value))).into_ret().f32()
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0064_65f0,
+        crate::forms::impact_records::combat_formulas_get_random_between(
+            e,
+            crate::word_as(first_value),
+            crate::word_as(second_value)
+        )
+    )
+    .into_ret()
+    .f32()
 }
 
 /// This module's functions by address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
-    vec![
-        entry!(0x008d_7510, high_process_high_process(Ptr<HighProcess>) -> Ptr<HighProcess>),
-    ]
+    vec![entry!(
+        0x008d_7510,
+        high_process_high_process(Ptr<HighProcess>) -> Ptr<HighProcess>
+    )]
 }

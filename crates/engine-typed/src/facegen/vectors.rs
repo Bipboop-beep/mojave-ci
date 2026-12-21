@@ -2673,7 +2673,11 @@ impl MorphStorage {
     fn len(self, e: &mut Engine, v: Ptr) -> u32 {
         match self {
             Self::Deltas => typed_call!(super::FAMILY, 0x0065_7bc0, size_six(e, v)) as u32,
-            Self::Plane => typed_call!(super::FAMILY, 0x0065_cc50, super::unplaced_a_009::vector_byte_size(e, v)),
+            Self::Plane => typed_call!(
+                super::FAMILY,
+                0x0065_cc50,
+                super::unplaced_a_009::vector_byte_size(e, v)
+            ),
         }
     }
     fn overwrite(self, e: &mut Engine, first: u32, last: u32, out: u32) -> u32 {

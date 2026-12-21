@@ -2301,11 +2301,11 @@ fn step_test(
                 load4(e, capsule + (i + 2) * 0x10)
             } else {
                 let half: f64 = e.global(HALF);
-                let reach = (e.get(this, Ctl::fHeight) as f64 * half) as f32;
+                let reach = (x87_step(e.get(this, Ctl::fHeight) as f64) * half).single();
                 let mut v = [zero, reach, radius, zero];
                 if i == 1 {
                     let minus_one: f64 = e.global(MINUS_ONE);
-                    v[1] = (reach as f64 * minus_one) as f32;
+                    v[1] = (x87_step(reach as f64) * minus_one).single();
                 }
                 v
             };
@@ -2341,14 +2341,16 @@ fn step_test(
     e.mem.set_f32(f + 0xb8, raised);
     let rise = (contact_z as f64 - raised as f64) as f32;
     let mut stepped = rise > 0.0;
-    let third = (e.get(this, Ctl::fStepHeight) as f64 / e.global::<f64>(DOUBLE_THREE)) as f32;
+    let third =
+        (x87_step(e.get(this, Ctl::fStepHeight) as f64) / e.global::<f64>(DOUBLE_THREE)).single();
     if third < rise {
         if e.get(this, Ctl::iFlags) & 1 == 0 {
             return false;
         }
         let foot_z = e.mem.f32(me + Ctl::FrontBack.off + 0x10 * *index + 8);
-        let above =
-            ((contact_z as f64 - foot_z as f64) + e.get(this, Ctl::fStepHeight) as f64) as f32;
+        let above = ((x87_step(contact_z as f64) - foot_z as f64)
+            + e.get(this, Ctl::fStepHeight) as f64)
+            .single();
         if above > 0.0 {
             if third < above {
                 return false;
@@ -2451,9 +2453,9 @@ fn ray_against_body(
     copy_words(e, f + 0xc0, body + 0xf0, 16);
     e.mem.set_u32(f + 0x114, u32::MAX);
     e.mem.set_u32(f + 0x120, u32::MAX);
-    let x = (position[0] as f64 - direction[0] as f64 * reach as f64) as f32;
+    let x = (x87_step(position[0] as f64) - x87_step(direction[0] as f64) * reach as f64).single();
     e.mem.set_f32(f + 0x70, x);
-    let y = (position[1] as f64 - reach as f64 * direction[1] as f64) as f32;
+    let y = (x87_step(position[1] as f64) - x87_step(reach as f64) * direction[1] as f64).single();
     e.mem.set_f32(f + 0x74, y);
     e.call(
         SET_TRANSFORMED_INVERSE_POS,

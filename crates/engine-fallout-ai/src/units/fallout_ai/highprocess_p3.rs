@@ -26,6 +26,7 @@
 use super::highprocess::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// The global holding the `PlayerCharacter` pointer.
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
@@ -2064,7 +2065,8 @@ fn greet_continue_running(e: &mut Engine, g: &Greet, done: &mut bool) {
     }
     let frame = e.call(FRAME_TIME, &args![FRAME_TIMER]).f64();
     let delay = e.mem.f32(t + 0x310);
-    e.mem.set_f32(t + 0x310, (f64::from(delay) - frame) as f32);
+    e.mem
+        .set_f32(t + 0x310, (x87_step(f64::from(delay)) - frame).single());
     if g.dialog != 0 {
         greet_reset_greeting_timer(e, t);
     }
@@ -2124,7 +2126,8 @@ fn greet_idle(e: &mut Engine, g: &Greet, done: &mut bool) {
     if f64::from(timer) > e.global::<f64>(0x0101_2060) {
         let frame = e.call(FRAME_TIME, &args![FRAME_TIMER]).f64();
         let timer = e.mem.f32(t + 0x310);
-        e.mem.set_f32(t + 0x310, (f64::from(timer) - frame) as f32);
+        e.mem
+            .set_f32(t + 0x310, (x87_step(f64::from(timer)) - frame).single());
     } else {
         *done = true;
     }

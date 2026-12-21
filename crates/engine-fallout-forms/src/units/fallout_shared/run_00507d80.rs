@@ -9,6 +9,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// The `double` 0.0 at `01012060` the comparisons test against.
 const ZERO_01012060: u32 = 0x0101_2060;
@@ -152,7 +153,7 @@ pub fn fn_00507e30(
     let field = e.mem.f32(s + 0x18);
     e.mem.set_f32(
         s + 0x18,
-        (f64::from(factor) * f64::from(field) + f64::from(field)) as f32,
+        (x87_step(f64::from(factor)) * f64::from(field) + f64::from(field)).single(),
     );
     clamp_unit(e, s + 0x18);
 
@@ -172,7 +173,7 @@ pub fn fn_00507e30(
     let field = e.mem.f32(s + 0x28);
     e.mem.set_f32(
         s + 0x28,
-        (f64::from(factor) * f64::from(field) + f64::from(field)) as f32,
+        (x87_step(f64::from(factor)) * f64::from(field) + f64::from(field)).single(),
     );
     clamp_unit(e, s + 0x28);
 
@@ -180,12 +181,14 @@ pub fn fn_00507e30(
     let field = e.mem.f32(s + 0x4c);
     e.mem.set_f32(
         s + 0x4c,
-        (f64::from(rate) * f64::from(step) + f64::from(field)) as f32,
+        (x87_step(f64::from(rate)) * f64::from(step) + f64::from(field)).single(),
     );
     let rate = e.call(0x0063_9aa0, &args![this]).f64();
     let field = e.mem.f32(s + 0x50);
-    e.mem
-        .set_f32(s + 0x50, (rate * f64::from(step) + f64::from(field)) as f32);
+    e.mem.set_f32(
+        s + 0x50,
+        (x87_step(rate) * f64::from(step) + f64::from(field)).single(),
+    );
 
     let limit = e.call(0x0050_8070, &engine_core::args![this]).f32();
     let low = e
@@ -394,15 +397,21 @@ pub fn fn_005082b0(
     let mut value = x87_quiet(value);
     let mut active = active;
     if active {
-        let held = f64::from(first_span) + f64::from(second_span);
+        let held = (x87_step(f64::from(first_span)) + f64::from(second_span)).value();
         if !parity_even(fcom(f64::from(time), held), 0x05) {
             active = false;
         } else {
             let mut factor = 0.0f32;
             if fcom(f64::from(decay_span), zero) & 0x41 == 0
-                && parity_even(fcom(f64::from(upper) - f64::from(lower), zero), 0x44)
+                && parity_even(
+                    fcom(
+                        (x87_step(f64::from(upper)) - f64::from(lower)).value(),
+                        zero,
+                    ),
+                    0x44,
+                )
             {
-                let inverse = 1.0 / f64::from(decay_span);
+                let inverse = (x87_step(1.0) / f64::from(decay_span)).value();
                 let range = (f64::from(upper) - f64::from(lower)) as f32;
                 let curve = e.call(0x0040_8840, &args![range.to_bits()]).f64();
                 factor = (curve * inverse) as f32;
@@ -414,7 +423,7 @@ pub fn fn_005082b0(
                 factor = x87_quiet(e.global::<f32>(FACTOR_RAISED_01026994));
             }
             let ticks = e.call(0x00ba_52d0, &args![]).u32();
-            let drop = (f64::from(ticks) * f64::from(step) * f64::from(factor)) as f32;
+            let drop = (x87_step(f64::from(ticks)) * f64::from(step) * f64::from(factor)).single();
             let lowered = (f64::from(value) - f64::from(drop)) as f32;
             value = e
                 .call(0x0040_4010, &args![0.0f32.to_bits(), lowered.to_bits()])
@@ -425,28 +434,29 @@ pub fn fn_005082b0(
         return x87_quiet(value);
     }
     if fcom(f64::from(first_span), f64::from(time)) & 0x41 == 0 {
-        let raised =
-            (f64::from(step) / f64::from(first_span) * f64::from(upper) + f64::from(value)) as f32;
+        let raised = (x87_step(f64::from(step)) / f64::from(first_span) * f64::from(upper)
+            + f64::from(value))
+        .single();
         value = e
             .call(0x0040_ebd0, &args![upper.to_bits(), raised.to_bits()])
             .f32();
     } else if fcom(
         f64::from(second_span),
-        f64::from(time) - f64::from(first_span),
+        (x87_step(f64::from(time)) - f64::from(first_span)).value(),
     ) & 0x41
         == 0
     {
         value = x87_quiet(upper);
     } else if fcom(
         f64::from(decay_span),
-        f64::from(time) - f64::from(first_span) - f64::from(second_span),
+        (x87_step(f64::from(time)) - f64::from(first_span) - f64::from(second_span)).value(),
     ) & 0x41
         == 0
     {
-        let rate = f64::from(step) / f64::from(decay_span);
+        let rate = (x87_step(f64::from(step)) / f64::from(decay_span)).value();
         let range = (f64::from(upper) - f64::from(lower)) as f32;
         let curve = e.call(0x0040_8840, &args![range.to_bits()]).f64();
-        let lowered = (f64::from(value) - curve * rate) as f32;
+        let lowered = (x87_step(f64::from(value)) - x87_step(curve) * rate).single();
         value = e
             .call(0x0040_4010, &args![lower.to_bits(), lowered.to_bits()])
             .f32();

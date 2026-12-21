@@ -1,8 +1,7 @@
 use engine_core::prelude::*;
-use engine_core::types::{BSSimpleArray};
+use engine_core::types::BSSimpleArray;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
 
 /// The calls of one `BSSimpleArray<T, 1024>::SetSize` instance.
 struct ArrayInstance {

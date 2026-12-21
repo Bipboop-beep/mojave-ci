@@ -4,7 +4,13 @@ use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 /// The float a game setting holds (`00403e20(setting)` gives its address).
 fn setting_float(e: &mut Engine, setting: u32) -> f32 {
-    let value = typed_call!(crate::game_update::FAMILY, 0x0040_3e20, crate::game_update::readers::setting_float(e, crate::word_as(setting))).into_ret().u32();
+    let value = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3e20,
+        crate::game_update::readers::setting_float(e, crate::word_as(setting))
+    )
+    .into_ret()
+    .u32();
     e.mem.f32(value)
 }
 const PROCESS_SLOT_GET_RUN_ONCE_PACKAGE: u32 = 0x20c;
@@ -70,7 +76,15 @@ pub fn high_process_enter_combat(
         .vcall(base, PROCESS_SLOT_GET_FINISHING_COMBAT_PACKAGE, &args![])
         .bool();
     if finishing
-        || (run_once != 0 && typed_call!(crate::ai_queries::FAMILY, 0x0041_ca90, crate::ai_queries::queries::package_type(e, crate::word_as(run_once))).into_ret().u32() == PACKAGE_TYPE_NO_COMBAT)
+        || (run_once != 0
+            && typed_call!(
+                crate::ai_queries::FAMILY,
+                0x0041_ca90,
+                crate::ai_queries::queries::package_type(e, crate::word_as(run_once))
+            )
+            .into_ret()
+            .u32()
+                == PACKAGE_TYPE_NO_COMBAT)
     {
         return false;
     }

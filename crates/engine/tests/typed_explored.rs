@@ -30,6 +30,8 @@ macro_rules! worlds {
 use worlds;
 #[path = "typed_explored/ai.rs"]
 mod ai;
+#[path = "typed_explored/audio.rs"]
+mod audio;
 #[path = "typed_explored/cell_refs.rs"]
 mod cell_refs;
 #[path = "typed_explored/forms.rs"]
@@ -38,8 +40,6 @@ mod forms;
 mod interface;
 #[path = "typed_explored/magic.rs"]
 mod magic;
-#[path = "typed_explored/audio.rs"]
-mod audio;
 #[path = "typed_explored/pathing.rs"]
 mod pathing;
 #[path = "typed_explored/scripts.rs"]

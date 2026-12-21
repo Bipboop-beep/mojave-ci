@@ -40,6 +40,7 @@ use super::playercharacter::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::types::{BSSimpleList, NiPoint3};
+use engine_core::x87::x87_step;
 
 // ---------------------------------------------------------------------
 // Globals
@@ -3815,9 +3816,9 @@ pub fn fn_00952290(e: &mut Engine, this: Ptr<PlayerCharacter>) {
                 .u32();
             duration = e.mem.f32(at);
         }
-        let distance = f64::from(target) - f64::from(zoom);
+        let distance = (x87_step(f64::from(target)) - f64::from(zoom)).value();
         let frame = e.call(0x0084_d030, &args![TIMER_SOURCE_011F6394]).f64();
-        let step = (frame / f64::from(duration) * distance) as f32;
+        let step = (x87_step(frame) / f64::from(duration) * distance).single();
         zoom = (f64::from(zoom) + f64::from(step)) as f32;
         e.set_global(ZOOM_FACTOR, zoom);
         let zero = e.global::<f64>(ZERO_DOUBLE);
@@ -3875,10 +3876,11 @@ pub fn fn_00952290(e: &mut Engine, this: Ptr<PlayerCharacter>) {
         }
         let angle = e.call(0x004f_6e40, &args![dot]).f32();
         e.set_global(LOOK_ANGLE, angle);
-        let scaled = ((1.0 - f64::from(target)) * f64::from(angle)) as f32;
+        let scaled = ((x87_step(1.0) - f64::from(target)) * f64::from(angle)).single();
         e.set_global(LOOK_ANGLE, scaled);
         if e.mem.f32(up + 8) < e.mem.f32(flat + 8) {
-            let flipped = (f64::from(scaled) * e.global::<f64>(MINUS_ONE_DOUBLE)) as f32;
+            let flipped =
+                (x87_step(f64::from(scaled)) * e.global::<f64>(MINUS_ONE_DOUBLE)).single();
             e.set_global(LOOK_ANGLE, flipped);
         }
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix_c));
@@ -4565,9 +4567,10 @@ pub fn player_character_focus_on_actor(
             }
             if !has_face_animation {
                 let distance = e.call(0x0045_7990, &args![delta]).f64();
-                let scaled = (distance - e.global::<f64>(FOCUS_DISTANCE_BASE))
+                let scaled = ((x87_step(distance) - e.global::<f64>(FOCUS_DISTANCE_BASE))
                     / e.global::<f64>(HUNDRED)
-                    * e.global::<f64>(FOCUS_DISTANCE_SCALE);
+                    * e.global::<f64>(FOCUS_DISTANCE_SCALE))
+                .value();
                 let whole = e.call(FTOL, &args![scaled]).i32();
                 e.call(0x0095_0610, &engine_core::args![this, (whole + 0xf) as f32]);
             }
@@ -4594,7 +4597,9 @@ fn setting_float(e: &mut Engine, setting: u32) -> f32 {
 fn focus_step(e: &mut Engine, blend: f32) -> f64 {
     let frame_time = focus_frame_time(e);
     let smoothing = setting_float(e, FOCUS_SMOOTHING_SETTING);
-    let ratio = (frame_time / ((1.0 - f64::from(blend)) * f64::from(smoothing))) as f32;
+    let ratio = (x87_step(frame_time)
+        / ((x87_step(1.0) - f64::from(blend)) * f64::from(smoothing)))
+    .single();
     e.call(0x0040_ebd0, &args![ratio, 1.0f32]).f64()
 }
 
@@ -4605,12 +4610,12 @@ fn focus_ease_view(e: &mut Engine, this: Ptr<PlayerCharacter>, bound: u32, delta
     if blend == 0.0 {
         let radius = e.call(0x0084_d030, &args![bound]).f64();
         let factor = setting_float(e, HEAD_DISTANCE_FACTOR_SETTING);
-        let product = f64::from(factor) * radius;
+        let product = (x87_step(f64::from(factor)) * radius).value();
         let distance = e.call(0x0045_7990, &args![delta]).f64();
         let ratio = (product / distance) as f32;
         e.set_global(FOCUS_RATIO, ratio);
         let angle = e.call(0x005d_c330, &args![ratio]).f64();
-        let limit = (angle * e.global::<f64>(HUNDRED)) as f32;
+        let limit = (x87_step(angle) * e.global::<f64>(HUNDRED)).single();
         e.set_global(FOCUS_ANGLE_LIMIT, limit);
         let maximum = setting_float(e, FOCUS_MAXIMUM_SETTING);
         if limit > maximum {
@@ -4673,13 +4678,15 @@ fn focus_turn(
         / f64::from(setting_float(e, FOCUS_MAXIMUM_SETTING))) as f32;
     // Pitch.
     let distance = e.call(0x0045_7990, &args![delta]).f64();
-    let sine = (f64::from(e.mem.f32(delta + 8)) / distance) as f32;
+    let sine = (x87_step(f64::from(e.mem.f32(delta + 8))) / distance).single();
     let wanted_pitch = e.call(0x004b_5510, &args![sine]).f64() as f32;
     let looking = e.call(0x0093_1d70, &args![player]).f64();
-    let turn = (f64::from(wanted_pitch) - looking) as f32;
+    let turn = (x87_step(f64::from(wanted_pitch)) - looking).single();
     let size = e.call(0x0040_8840, &args![turn]).f64();
-    let threshold =
-        f64::from(setting_float(e, PITCH_START_SETTING)) * degrees * f64::from(look_rate);
+    let threshold = (x87_step(f64::from(setting_float(e, PITCH_START_SETTING)))
+        * degrees
+        * f64::from(look_rate))
+    .value();
     if threshold < size {
         e.set_global(FOCUS_PITCH_TURNING, 1u8);
     }
@@ -4690,8 +4697,10 @@ fn focus_turn(
         let amount = focus_turn_amount(e, blend, turn) as f32;
         e.call(0x0093_1e50, &args![player, amount]);
         let size = e.call(0x0040_8840, &args![turn]).f64();
-        let threshold =
-            f64::from(setting_float(e, PITCH_STOP_SETTING)) * degrees * f64::from(look_rate);
+        let threshold = (x87_step(f64::from(setting_float(e, PITCH_STOP_SETTING)))
+            * degrees
+            * f64::from(look_rate))
+        .value();
         if threshold > size {
             e.set_global(FOCUS_PITCH_TURNING, 0u8);
         }
@@ -4700,9 +4709,11 @@ fn focus_turn(
     let vector = e.call(0x004a_0bd0, &args![delta, angle_vector_a]).u32();
     let z_angle = e.call(0x004b_13c0, &args![vector]).f64();
     let heading = e.vcall(player, 0x2bc, &args![0u32]).f64();
-    let mut turn = focus_wrap_angle(e, (z_angle - heading) as f32);
+    let mut turn = focus_wrap_angle(e, (x87_step(z_angle) - heading).single());
     let size = e.call(0x0040_8840, &args![turn]).f64();
-    let threshold = f64::from(setting_float(e, YAW_START_SETTING)) * degrees * f64::from(look_rate);
+    let threshold =
+        (x87_step(f64::from(setting_float(e, YAW_START_SETTING))) * degrees * f64::from(look_rate))
+            .value();
     if threshold < size {
         e.set_global(FOCUS_YAW_TURNING, 1u8);
     }
@@ -4718,14 +4729,19 @@ fn focus_turn(
             let z_angle = e.call(0x004b_13c0, &args![vector]).f64();
             let heading = e.call(0x008b_d7b0, &args![player, 0u32]).f64();
             let current = e.mem.f32(player + 0x6e4);
-            turn = focus_wrap_angle(e, ((z_angle - heading) - f64::from(current)) as f32);
+            turn = focus_wrap_angle(
+                e,
+                ((x87_step(z_angle) - heading) - f64::from(current)).single(),
+            );
             let amount = focus_turn_amount(e, blend, turn);
             let updated = amount + f64::from(e.mem.f32(player + 0x6e4));
             e.mem.set_f32(player + 0x6e4, updated as f32);
         }
         let size = e.call(0x0040_8840, &args![turn]).f64();
-        let threshold =
-            f64::from(setting_float(e, YAW_STOP_SETTING)) * degrees * f64::from(look_rate);
+        let threshold = (x87_step(f64::from(setting_float(e, YAW_STOP_SETTING)))
+            * degrees
+            * f64::from(look_rate))
+        .value();
         if threshold > size {
             e.set_global(FOCUS_YAW_TURNING, 0u8);
         }

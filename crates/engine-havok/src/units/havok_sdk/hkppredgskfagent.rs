@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 use std::cmp::Ordering;
 
@@ -158,7 +159,8 @@ fn contact_points(e: &mut Engine, p: Process) {
     e.mem.set_f32(f + esp(0x1f0), radius_a);
     e.mem.set_f32(f + esp(0x1f4), radius_b);
     e.mem.set_f32(f + esp(0x1f8), tolerance);
-    let sum = ((f64::from(radius_a) + f64::from(tolerance)) + f64::from(radius_b)) as f32;
+    let sum =
+        ((x87_step(f64::from(radius_a)) + f64::from(tolerance)) + f64::from(radius_b)).single();
     e.mem
         .set_f32(f + esp(0x1fc), (f64::from(sum) * f64::from(sum)) as f32);
     let work = f + WORK;
@@ -271,10 +273,12 @@ fn process_collision_body(e: &mut Engine, p: Process) {
         load_vec(e, motion_a + 0x50),
         |a, b| a - b,
     );
-    let term_b = (f64::from(e.mem.f32(motion_b + 0x9c)) * f64::from(scale_b))
-        * f64::from(e.mem.f32(motion_b + 0xa0));
-    let term_a = (f64::from(e.mem.f32(motion_a + 0x9c)) * f64::from(scale_a))
-        * f64::from(e.mem.f32(motion_a + 0xa0));
+    let term_b = ((x87_step(f64::from(e.mem.f32(motion_b + 0x9c))) * f64::from(scale_b))
+        * f64::from(e.mem.f32(motion_b + 0xa0)))
+    .value();
+    let term_a = ((x87_step(f64::from(e.mem.f32(motion_a + 0x9c))) * f64::from(scale_a))
+        * f64::from(e.mem.f32(motion_a + 0xa0)))
+    .value();
     let mut velocity: Vec4 =
         std::array::from_fn(|lane| scale_b * drift_b[lane] + drift_a[lane] * scale_a);
     store_vec(e, f + VELOCITY, velocity);
@@ -284,12 +288,13 @@ fn process_collision_body(e: &mut Engine, p: Process) {
     let axis = load_vec(e, p.this + 0x20);
     let projected = sum3(zip_with(velocity, axis, |a, b| a * b));
     let distance = e.mem.f32(p.this + 0x2c);
-    let clamp = ((f64::from(distance) - f64::from(projected)) - f64::from(angular)) as f32;
+    let clamp =
+        ((x87_step(f64::from(distance)) - f64::from(projected)) - f64::from(angular)).single();
     let clamp64 = f64::from(clamp);
     let params = e.mem.u32(p.input + 0x60);
     let half: f64 = e.global(HALF_F64);
     if f64::from(e.mem.f32(params)) < clamp64
-        && f64::from(e.mem.f32(p.this + 0x1c)) * half < clamp64
+        && (x87_step(f64::from(e.mem.f32(p.this + 0x1c))) * half).value() < clamp64
     {
         e.mem.set_f32(p.this + 0x2c, clamp);
         if e.mem.u8(p.this + 0x32) != 0 {
@@ -311,7 +316,8 @@ fn process_collision_body(e: &mut Engine, p: Process) {
         store_vec(e, f + TOI_VELOCITY, velocity);
         let growth = f64::from(e.mem.f32(p.this + 0x1c));
         let low = (f64::from(e.mem.f32(params + 0x18)) * growth) as f32;
-        let high = ((f64::from(e.mem.f32(params + 0x1c)) * growth) + f64::from(held)) as f32;
+        let high =
+            ((x87_step(f64::from(e.mem.f32(params + 0x1c))) * growth) + f64::from(held)).single();
         let first = if high > low { low } else { high };
         let reached = matches!(
             f64::from(first).partial_cmp(&clamp64),
@@ -319,7 +325,9 @@ fn process_collision_body(e: &mut Engine, p: Process) {
         );
         if !reached {
             let low = (f64::from(e.mem.f32(params + 0x28)) * growth) as f32;
-            let high = (f64::from(held) + (f64::from(e.mem.f32(params + 0x2c)) * growth)) as f32;
+            let high = (x87_step(f64::from(held))
+                + (x87_step(f64::from(e.mem.f32(params + 0x2c))) * growth))
+                .single();
             let second = if high > low { low } else { high };
             let growth_bits = x87_quiet_bits(e.mem.u32(p.this + 0x1c));
             e.call(

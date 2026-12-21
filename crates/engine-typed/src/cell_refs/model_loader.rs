@@ -21,7 +21,5 @@ pub fn fn_0043b3b0(e: &mut Engine, this: Ptr, child: Ptr) -> u16 {
 
 /// This module's functions by address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
-    vec![
-        entry!(0x0043_b3b0, fn_0043b3b0(Ptr, Ptr) -> u16),
-    ]
+    vec![entry!(0x0043_b3b0, fn_0043b3b0(Ptr, Ptr) -> u16)]
 }

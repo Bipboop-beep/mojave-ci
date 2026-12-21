@@ -1,5 +1,6 @@
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleList, BSStringT, NiColorA, NiTPointerList};
+use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -2875,10 +2876,14 @@ pub fn loading_menu_calc_load_screen_type_text_window_faces(
     let max_bottom = (screen_height as f64 - inset as f64) as f32;
     let design_width: f64 = e.global(DESIGN_WIDTH);
     let design_height: f64 = e.global(DESIGN_HEIGHT);
-    let left = (data_word(e, data, 4) as f64 / design_width * screen_width as f64) as f32;
-    let top = (data_word(e, data, 8) as f64 / design_height * screen_height as f64) as f32;
-    let width = (data_word(e, data, 12) as f64 / design_width * screen_width as f64) as f32;
-    let height = (data_word(e, data, 16) as f64 / design_width * screen_height as f64) as f32;
+    let left =
+        (x87_step(data_word(e, data, 4) as f64) / design_width * screen_width as f64).single();
+    let top =
+        (x87_step(data_word(e, data, 8) as f64) / design_height * screen_height as f64).single();
+    let width =
+        (x87_step(data_word(e, data, 12) as f64) / design_width * screen_width as f64).single();
+    let height =
+        (x87_step(data_word(e, data, 16) as f64) / design_width * screen_height as f64).single();
     if data_word(e, data, 0) == 0 {
         return;
     }
@@ -3066,7 +3071,7 @@ pub fn fn_0078bf80(e: &mut Engine, this: Ptr<LoadingMenu>, data: u32) {
                     1 => x = left as f32,
                     2 => {
                         let half: f64 = e.global(TWO);
-                        x = (left as f64 + width as f64 / half) as f32;
+                        x = (x87_step(left as f64) + x87_step(width as f64) / half).single();
                     }
                     4 => x = right as f32,
                     _ => {}
@@ -3150,7 +3155,7 @@ pub fn fn_0078c210(e: &mut Engine, this: Ptr<LoadingMenu>, data: u32) {
                     1 => x = 0.0,
                     2 => {
                         let half: f64 = e.global(TWO);
-                        x = (width as f64 / half) as f32;
+                        x = (x87_step(width as f64) / half).single();
                     }
                     4 => x = width as f32,
                     _ => {}
@@ -3194,12 +3199,14 @@ pub fn fn_0078c210(e: &mut Engine, this: Ptr<LoadingMenu>, data: u32) {
                         &args![buffer, 0x104u32, INT_FORMAT, second_number],
                     );
                     let half: f64 = e.global(TWO);
-                    let wrap = ((width as f64 - first_width as f64) / half) as f32;
+                    let wrap = ((x87_step(width as f64) - first_width as f64) / half).single();
                     let font = data_word(e, data, 0x18);
                     string_dimensions(e, buffer.addr(), font, wrap)[0]
                 });
-                let remaining = ((width as f64 - (first_width as f64 + first_width as f64))
-                    - second_width as f64) as f32;
+                let remaining = ((x87_step(width as f64)
+                    - (x87_step(first_width as f64) + first_width as f64))
+                    - second_width as f64)
+                    .single();
                 set_tile_value(e, item, 0xfb1, remaining, 1);
             }
             set_block_values(e, item, data);
@@ -3228,7 +3235,7 @@ fn place_tip_tile(e: &mut Engine, this: Ptr<LoadingMenu>, data: u32, item: u32) 
         1 => x = left as f32,
         2 => {
             let half: f64 = e.global(TWO);
-            x = (left as f64 + right.wrapping_sub(left) as f64 / half) as f32;
+            x = (x87_step(left as f64) + x87_step(right.wrapping_sub(left) as f64) / half).single();
         }
         4 => x = right as f32,
         _ => {}
@@ -3309,7 +3316,10 @@ pub fn fn_0078cc50(e: &mut Engine, this: Ptr<LoadingMenu>) {
         let menu_tile = e.get(this, LoadingMenu::pMenu).addr();
         let seconds = tile_value(e, menu_tile, 0xfc1);
         let thousand: f64 = e.global(MS_PER_SECOND);
-        e.set_global(FADE_DURATION, (seconds as f64 * thousand) as f32);
+        e.set_global(
+            FADE_DURATION,
+            (x87_step(seconds as f64) * thousand).single(),
+        );
     }
     if e.get(this, LoadingMenu::uiFadeInComplete) == 0 {
         let owner = e.mem.u32(OVERLAY_OWNER);
@@ -3341,7 +3351,7 @@ pub fn fn_0078cc50(e: &mut Engine, this: Ptr<LoadingMenu>) {
             );
             let ticks = now(e);
             let duration: f32 = e.global(FADE_DURATION);
-            let end = truncate_to_i64_low(ticks as f64 + duration as f64);
+            let end = truncate_to_i64_low((x87_step(ticks as f64) + duration as f64).value());
             e.set(this, LoadingMenu::uiFadeInComplete, end);
         } else {
             let ticks = now(e);
@@ -3355,7 +3365,7 @@ pub fn fn_0078cc50(e: &mut Engine, this: Ptr<LoadingMenu>) {
         let ticks = now(e);
         let remaining = end.wrapping_sub(ticks);
         let duration: f32 = e.global(FADE_DURATION);
-        let value = (1.0 - remaining as f64 / duration as f64) as f32;
+        let value = (x87_step(1.0) - x87_step(remaining as f64) / duration as f64).single();
         typed_call!(
             crate::interface::FAMILY,
             0x0078_ce10,

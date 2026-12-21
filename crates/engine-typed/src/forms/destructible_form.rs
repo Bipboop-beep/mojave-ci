@@ -1,4 +1,5 @@
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -95,12 +96,19 @@ pub fn fn_00477970(
         if stage_percentage < percentage && !explosion.is_null() {
             let radius = e.inline_helper().call(0x0047_7900, &args![explosion]).f32() as f64;
             if radius_limit as f64 <= radius {
-                let other = typed_call!(crate::pathing::FAMILY, 0x006a_78f0, crate::pathing::navmesh_search::center_radius(e, crate::word_as(explosion))).into_ret().f32() as f64;
+                let other = typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006a_78f0,
+                    crate::pathing::navmesh_search::center_radius(e, crate::word_as(explosion))
+                )
+                .into_ret()
+                .f32() as f64;
                 if other_limit as f64 <= other {
                     let hundred: f64 = e.global(HUNDRED);
                     let data = e.get(this, BGSDestructibleObjectForm::pData);
                     let health = e.get(data, DestructibleObjectData::iHealth);
-                    let value = ((stage_percentage as f64 / hundred) * health as f64) as f32;
+                    let value =
+                        ((x87_step(stage_percentage as f64) / hundred) * health as f64).single();
                     if !out.is_null() {
                         e.mem.set_u32(out.addr(), explosion.addr());
                     }
@@ -114,7 +122,8 @@ pub fn fn_00477970(
 
 /// This module's functions by address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
-    vec![
-        entry!(0x0047_7970, fn_00477970(Ptr<BGSDestructibleObjectForm>, u8, f32, f32, Ptr) -> f32),
-    ]
+    vec![entry!(
+        0x0047_7970,
+        fn_00477970(Ptr<BGSDestructibleObjectForm>, u8, f32, f32, Ptr) -> f32
+    )]
 }

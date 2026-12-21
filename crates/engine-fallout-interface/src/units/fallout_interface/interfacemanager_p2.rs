@@ -22,6 +22,7 @@ use super::interfacemanager::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::types::BSSimpleArray;
+use engine_core::x87::x87_step;
 
 /// `004b7210`: the interface manager object (the word at `011d8a80`).
 const GET_MANAGER: u32 = 0x004b_7210;
@@ -706,7 +707,7 @@ pub fn interface_manager_do_wheel_move(
     if interface_manager_is_pipboy_menu_topmost(e) {
         let height = interface_manager_get_menu_height(e) as f64;
         let offset: f64 = e.global(0x0106_f3a8);
-        position = (position as f64 / height - offset) as f32;
+        position = (x87_step(position as f64) / height - offset).single();
     }
 
     let mut node = HANDLER_LIST;

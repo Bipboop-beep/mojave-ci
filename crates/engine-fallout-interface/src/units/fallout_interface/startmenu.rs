@@ -18,6 +18,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 mod pause_backdrop;
 
@@ -4978,8 +4979,9 @@ pub fn fn_007d3620(e: &mut Engine) {
             if f64::from(threshold) == current {
                 let menu = start_menu_global(e);
                 let threshold = e.get(menu.cast::<StartMenu>(), StartMenu::fSaveLoadThreshold);
-                let position =
-                    f64::from(limit) + f64::from(threshold) - e.global::<f64>(DOUBLE_ONE);
+                let position = (x87_step(f64::from(limit)) + f64::from(threshold)
+                    - e.global::<f64>(DOUBLE_ONE))
+                .value();
                 let index = e.call(FLOAT_TO_INT, &args![position]).i32();
                 e.call(
                     LIST_BOX_FOR_EACH,
@@ -5023,7 +5025,8 @@ pub fn fn_007d3620(e: &mut Engine) {
             if f64::from(threshold) != e.global::<f64>(DOUBLE_ZERO) {
                 let menu = start_menu_global(e);
                 let threshold = e.get(menu.cast::<StartMenu>(), StartMenu::fSaveLoadThreshold);
-                let lowered = f64::from(threshold) - e.global::<f64>(DOUBLE_ONE);
+                let lowered =
+                    (x87_step(f64::from(threshold)) - e.global::<f64>(DOUBLE_ONE)).value();
                 let menu = start_menu_global(e);
                 e.set(
                     menu.cast::<StartMenu>(),

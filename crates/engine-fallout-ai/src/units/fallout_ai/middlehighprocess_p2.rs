@@ -7,6 +7,7 @@
 use super::middlehighprocess::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 // ---------------------------------------------------------------------
 // Constants and helpers of this part.
@@ -2724,7 +2725,7 @@ pub fn middle_high_process_update_aim_sequences(
     let mut right = 0.0f32;
     let frame_time = e.call(FLOAT_C, &args![GLOBAL_TIME_DATA]).f64();
     let angle = e.mem.f32(p + 0x1d0);
-    let scaled = frame_time * f64::from(angle);
+    let scaled = (x87_step(frame_time) * f64::from(angle)).value();
     let first = f64::from(setting_float(e, AIM_SETTING_A)) * scaled;
     let second = f64::from(setting_float(e, AIM_SETTING_B)) * first;
     let next = (f64::from(e.mem.f32(p + 0x1d0)) - second) as f32;
@@ -2745,16 +2746,16 @@ pub fn middle_high_process_update_aim_sequences(
     }
     let looking = e.call(MOBILE_GET_LOOKING, &args![actor]).f64();
     let angle = e.mem.f32(p + 0x1d0);
-    let total = (looking + f64::from(angle)) as f32;
+    let total = (x87_step(looking) + f64::from(angle)).single();
     if total < 0.0 && e.mem.u32(p + 0x1c8) != 0 {
         let setting = setting_float(e, AIM_SETTING_LEFT);
-        let divisor = f64::from(setting) * -DEGREES_TO_RADIANS;
-        let ratio = (f64::from(total) / divisor) as f32;
+        let divisor = (x87_step(f64::from(setting)) * -DEGREES_TO_RADIANS).value();
+        let ratio = (x87_step(f64::from(total)) / divisor).single();
         let ratio_bits = x87_quiet_bits(ratio.to_bits());
         left = e.call(MIN_OF_FLOATS, &args![1.0f32, ratio_bits]).f64() as f32;
     } else if total > 0.0 && e.mem.u32(p + 0x1cc) != 0 {
         let setting = setting_float(e, AIM_SETTING_RIGHT);
-        let divisor = f64::from(setting) * DEGREES_TO_RADIANS;
+        let divisor = (x87_step(f64::from(setting)) * DEGREES_TO_RADIANS).value();
         let ratio = (f64::from(total) / divisor) as f32;
         let ratio_bits = x87_quiet_bits(ratio.to_bits());
         right = e.call(MIN_OF_FLOATS, &args![1.0f32, ratio_bits]).f64() as f32;
@@ -2766,7 +2767,7 @@ pub fn middle_high_process_update_aim_sequences(
             &args![x87_quiet_bits(weight.to_bits()), 0.0f32],
         )
         .f64();
-    let base = (1.0 - combined) as f32;
+    let base = (x87_step(1.0) - combined).single();
     let sequence = e.mem.u32(p + 0x1c4);
     if sequence != 0 {
         e.call(
@@ -2935,8 +2936,10 @@ pub fn fn_00929960(e: &mut Engine, this: Ptr<MiddleHighProcess>, actor: u32, for
     if timer > 0.0 || timer.is_nan() {
         let frame_time = e.call(FLOAT_C, &args![GLOBAL_TIME_DATA]).f64();
         let timer = e.mem.f32(p + 0x198);
-        e.mem
-            .set_f32(p + 0x198, (f64::from(timer) - frame_time) as f32);
+        e.mem.set_f32(
+            p + 0x198,
+            (x87_step(f64::from(timer)) - frame_time).single(),
+        );
         return;
     }
     e.mem.set_u8(p + 0x110, 0);
@@ -3102,7 +3105,7 @@ pub fn middle_high_process_get_automatic_shots_to_fire(
     }
     let frame_time = e.call(FLOAT_C, &args![GLOBAL_TIME_DATA]).f64();
     let setting = f64::from(setting_float(e, AIM_SETTING_B));
-    let scaled = (setting * frame_time) as f32;
+    let scaled = (x87_step(setting) * frame_time).single();
     let scale_source = e.vcall(p, 0x1b8, &[]).u32();
     let scale_value = if scale_source != 0 {
         let source = e.vcall(p, 0x1b8, &[]).u32();
@@ -3116,17 +3119,17 @@ pub fn middle_high_process_get_automatic_shots_to_fire(
     let target: u32 = e.global(VATS_TARGET);
     let reduction = if actor == player {
         let mult = e.call(VATS_PLAYER_UPDATE_MULT, &args![VATS]).f64();
-        mult * f64::from(scaled) * f64::from(scale)
+        (x87_step(mult) * f64::from(scaled) * f64::from(scale)).value()
     } else if actor == target {
         let frame_time = e.call(FLOAT_C, &args![GLOBAL_TIME_DATA]).f64();
         let setting = f64::from(setting_float(e, AIM_SETTING_B));
-        let step = setting * frame_time * f64::from(scale);
+        let step = (x87_step(setting) * frame_time * f64::from(scale)).value();
         let mult = e.call(VATS_TARGET_UPDATE_MULT, &args![VATS]).f64();
         mult * step
     } else {
         let frame_time = e.call(FLOAT_C, &args![GLOBAL_TIME_DATA]).f64();
         let setting = f64::from(setting_float(e, AIM_SETTING_B));
-        setting * frame_time * f64::from(scale)
+        (x87_step(setting) * frame_time * f64::from(scale)).value()
     };
     e.mem.set_f32(p + 0x1d4, (counter - reduction) as f32);
     let interval = automatic_shot_interval(e, p, form);
@@ -4073,7 +4076,7 @@ pub fn middle_high_process_process_patrol_at_ref(
         }
     }
     let frame_time = e.call(FLOAT_C, &args![GLOBAL_TIME_DATA]).f64();
-    let elapsed = (frame_time + f64::from(e.mem.f32(data + 8))) as f32;
+    let elapsed = (x87_step(frame_time) + f64::from(e.mem.f32(data + 8))).single();
     e.mem.set_f32(data + 8, elapsed);
     let elapsed = e.mem.f32(data + 8);
     if f64::from(wait) <= f64::from(elapsed) {

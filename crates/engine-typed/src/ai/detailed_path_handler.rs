@@ -170,7 +170,6 @@ layout! {
     }
 }
 
-
 /// Short name for the handler in this file.
 type H = DetailedActorPathHandler;
 
@@ -272,7 +271,18 @@ fn door_triangle_flag(
     triangle: Ptr,
     filter: Ptr,
 ) {
-    if typed_call!(crate::pathing::FAMILY, 0x006d_d640, crate::pathing::location::mesh_and_triangle(e, crate::word_as(location), crate::word_as(navmesh_holder), crate::word_as(triangle))).into_ret().bool()
+    if typed_call!(
+        crate::pathing::FAMILY,
+        0x006d_d640,
+        crate::pathing::location::mesh_and_triangle(
+            e,
+            crate::word_as(location),
+            crate::word_as(navmesh_holder),
+            crate::word_as(triangle)
+        )
+    )
+    .into_ret()
+    .bool()
     {
         let index = e.mem.u16(triangle.addr()) as u32;
         let navmesh = typed_call!(
@@ -280,9 +290,24 @@ fn door_triangle_flag(
             0x0055_9450,
             leaf::word_at_0(e, navmesh_holder)
         );
-        let found = typed_call!(crate::pathing::FAMILY, 0x0055_82f0, crate::pathing::navmesh::triangle(e, crate::word_as(navmesh), crate::word_as(index))).addr();
+        let found = typed_call!(
+            crate::pathing::FAMILY,
+            0x0055_82f0,
+            crate::pathing::navmesh::triangle(e, crate::word_as(navmesh), crate::word_as(index))
+        )
+        .addr();
         if found != 0 {
-            let flag = typed_call!(crate::pathing::FAMILY, 0x0069_1140, crate::pathing::navmesh::has_flags(e, crate::word_as(found), crate::word_as(0x1000u32))).into_ret().u8();
+            let flag = typed_call!(
+                crate::pathing::FAMILY,
+                0x0069_1140,
+                crate::pathing::navmesh::has_flags(
+                    e,
+                    crate::word_as(found),
+                    crate::word_as(0x1000u32)
+                )
+            )
+            .into_ret()
+            .u8();
             e.mem.set_u8(filter.addr() + 0x0a, flag);
         }
     }
@@ -331,32 +356,99 @@ pub fn detailed_actor_path_handler_check_goal_reached(e: &mut Engine, this: Ptr<
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, difference));
         let path = path_of(e, this);
         let mut node = None;
-        if !typed_call!(crate::pathing::FAMILY, 0x006b_05d0, crate::pathing::search::byte_at_40(e, crate::word_as(path))).into_ret().bool() {
+        if !typed_call!(
+            crate::pathing::FAMILY,
+            0x006b_05d0,
+            crate::pathing::search::byte_at_40(e, crate::word_as(path))
+        )
+        .into_ret()
+        .bool()
+        {
             let path = path_of(e, this);
-            let index = typed_call!(crate::pathing::FAMILY, 0x0044_1110, crate::pathing::location::world_space(e, crate::word_as(path))).into_ret().u32();
+            let index = typed_call!(
+                crate::pathing::FAMILY,
+                0x0044_1110,
+                crate::pathing::location::world_space(e, crate::word_as(path))
+            )
+            .into_ret()
+            .u32();
             let path = path_of(e, this);
-            let count = typed_call!(crate::scripts::FAMILY, 0x005a_4320, crate::scripts::conditions_p2::fn_005a4320(e, crate::word_as(path))).into_ret().u32();
+            let count = typed_call!(
+                crate::scripts::FAMILY,
+                0x005a_4320,
+                crate::scripts::conditions_p2::fn_005a4320(e, crate::word_as(path))
+            )
+            .into_ret()
+            .u32();
             if index == count.wrapping_sub(1) {
                 let path = path_of(e, this);
-                let index = typed_call!(crate::pathing::FAMILY, 0x0044_1110, crate::pathing::location::world_space(e, crate::word_as(path))).into_ret().u32();
+                let index = typed_call!(
+                    crate::pathing::FAMILY,
+                    0x0044_1110,
+                    crate::pathing::location::world_space(e, crate::word_as(path))
+                )
+                .into_ret()
+                .u32();
                 let path = path_of(e, this);
-                node = Some(typed_call!(crate::pathing::FAMILY, 0x006e_78b0, crate::pathing::search::solution_node(e, crate::word_as(path), crate::word_as(index))).into_ret().u32());
+                node = Some(
+                    typed_call!(
+                        crate::pathing::FAMILY,
+                        0x006e_78b0,
+                        crate::pathing::search::solution_node(
+                            e,
+                            crate::word_as(path),
+                            crate::word_as(index)
+                        )
+                    )
+                    .into_ret()
+                    .u32(),
+                );
             }
         }
         let node = match node {
             Some(node) => node,
             None => {
                 let path = path_of(e, this);
-                typed_call!(crate::pathing::FAMILY, 0x006b_05a0, crate::pathing::smoother_pov::last_node(e, crate::word_as(path))).addr()
+                typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006b_05a0,
+                    crate::pathing::smoother_pov::last_node(e, crate::word_as(path))
+                )
+                .addr()
             }
         };
         let point = e.call(PLUS_4, &args![node]).u32();
-        let copied = typed_call!(crate::scripts::FAMILY, 0x005c_3420, crate::scripts::quest_commands::copy_position_words(e, crate::word_as(point), crate::word_as(copy))).addr();
+        let copied = typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_3420,
+            crate::scripts::quest_commands::copy_position_words(
+                e,
+                crate::word_as(point),
+                crate::word_as(copy)
+            )
+        )
+        .addr();
         copy_point(e, goal.addr(), copied);
         let location = actor_location(e, this);
-        let offset = typed_call!(crate::pathing::FAMILY, 0x0043_9ef0, crate::pathing::point::subtract(e, crate::word_as(goal), crate::word_as(result), crate::word_as(location))).addr();
+        let offset = typed_call!(
+            crate::pathing::FAMILY,
+            0x0043_9ef0,
+            crate::pathing::point::subtract(
+                e,
+                crate::word_as(goal),
+                crate::word_as(result),
+                crate::word_as(location)
+            )
+        )
+        .addr();
         copy_point(e, difference.addr(), offset);
-        let distance = typed_call!(crate::pathing::FAMILY, 0x0059_5c80, crate::pathing::point::length_xy_squared(e, crate::word_as(difference))).into_ret().f64() as f32;
+        let distance = typed_call!(
+            crate::pathing::FAMILY,
+            0x0059_5c80,
+            crate::pathing::point::length_xy_squared(e, crate::word_as(difference))
+        )
+        .into_ret()
+        .f64() as f32;
         let radius = e.get(this, H::fGoalRadiusSqr);
         let within = distance <= radius;
         if !within {
@@ -364,16 +456,43 @@ pub fn detailed_actor_path_handler_check_goal_reached(e: &mut Engine, this: Ptr<
         }
         let mut reached = true;
         let request = request_of(e, this);
-        if typed_call!(crate::ai::FAMILY, 0x009e_8670, crate::ai::fields::detailedactorpathhandler_read_u8_at_9c(e, crate::word_as(Ptr::<()>::new(request)))).into_ret().u8()
+        if typed_call!(
+            crate::ai::FAMILY,
+            0x009e_8670,
+            crate::ai::fields::detailedactorpathhandler_read_u8_at_9c(
+                e,
+                crate::word_as(Ptr::<()>::new(request))
+            )
+        )
+        .into_ret()
+        .u8()
             != 0
         {
             let minimum = e.mem.f32(GOAL_MIN_DISTANCE);
             if minimum < e.get(this, H::fGoalRadiusSqr) && minimum < distance {
                 let tether = this.addr() + H::TetherTargetPoint.off;
-                typed_call!(crate::pathing::FAMILY, 0x0043_9ef0, crate::pathing::point::subtract(e, crate::word_as(tether), crate::word_as(along), crate::word_as(this.addr() + H::LastTetherPoint.off)));
+                typed_call!(
+                    crate::pathing::FAMILY,
+                    0x0043_9ef0,
+                    crate::pathing::point::subtract(
+                        e,
+                        crate::word_as(tether),
+                        crate::word_as(along),
+                        crate::word_as(this.addr() + H::LastTetherPoint.off)
+                    )
+                );
                 e.mem.set_f32(along.addr() + 8, 0.0);
                 let location = actor_location(e, this);
-                typed_call!(crate::pathing::FAMILY, 0x0043_9ef0, crate::pathing::point::subtract(e, crate::word_as(tether), crate::word_as(to_actor), crate::word_as(location)));
+                typed_call!(
+                    crate::pathing::FAMILY,
+                    0x0043_9ef0,
+                    crate::pathing::point::subtract(
+                        e,
+                        crate::word_as(tether),
+                        crate::word_as(to_actor),
+                        crate::word_as(location)
+                    )
+                );
                 e.mem.set_f32(to_actor.addr() + 8, 0.0);
                 let dot = typed_call!(
                     leaf::FAMILY,
@@ -396,19 +515,52 @@ pub fn detailed_actor_path_handler_check_goal_reached(e: &mut Engine, this: Ptr<
         let actor = e.get(this, H::pActor).addr();
         let height_difference = |e: &mut Engine| {
             let z = x87_quiet(e.mem.f32(difference.addr() + 8));
-            typed_call!(crate::pathing::FAMILY, 0x0040_8840, crate::pathing::point::abs(e, crate::word_as(z.to_bits()))).into_ret().f64()
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x0040_8840,
+                crate::pathing::point::abs(e, crate::word_as(z.to_bits()))
+            )
+            .into_ret()
+            .f64()
         };
-        if !typed_call!(crate::dispatch::FAMILY, 0x005a_2030, crate::dispatch::refs::byte_14d(e, crate::word_as(actor))).into_ret().bool() {
+        if !typed_call!(
+            crate::dispatch::FAMILY,
+            0x005a_2030,
+            crate::dispatch::refs::byte_14d(e, crate::word_as(actor))
+        )
+        .into_ret()
+        .bool()
+        {
             let z_abs = height_difference(e);
             let request = request_of(e, this);
-            let allowed = typed_call!(crate::forms::FAMILY, 0x0051_b860, crate::forms::fallout_shared::float_70(e, crate::word_as(request))).into_ret().f64();
+            let allowed = typed_call!(
+                crate::forms::FAMILY,
+                0x0051_b860,
+                crate::forms::fallout_shared::float_70(e, crate::word_as(request))
+            )
+            .into_ret()
+            .f64();
             if allowed >= z_abs {
                 return 5;
             }
             let index = e.get(this, H::iCurrentNodeIndex);
             let path = path_of(e, this);
-            let count = typed_call!(crate::ai::FAMILY, 0x008b_6800, crate::ai::actor_steps::count_at_20(e, crate::word_as(path))).into_ret().u32();
-            if index.wrapping_add(1) < count || typed_call!(crate::dispatch::FAMILY, 0x005a_2030, crate::dispatch::refs::byte_14d(e, crate::word_as(actor))).into_ret().bool() {
+            let count = typed_call!(
+                crate::ai::FAMILY,
+                0x008b_6800,
+                crate::ai::actor_steps::count_at_20(e, crate::word_as(path))
+            )
+            .into_ret()
+            .u32();
+            if index.wrapping_add(1) < count
+                || typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x005a_2030,
+                    crate::dispatch::refs::byte_14d(e, crate::word_as(actor))
+                )
+                .into_ret()
+                .bool()
+            {
                 return 0;
             }
             let name = if e.call(HAS_NAME, &args![actor]).u32() != 0 {
@@ -420,10 +572,32 @@ pub fn detailed_actor_path_handler_check_goal_reached(e: &mut Engine, this: Ptr<
             e.call(LOG_MESSAGE, &args![GOAL_Z_MESSAGE, name, z_abs]);
             2
         } else {
-            let height = typed_call!(crate::ai::FAMILY, 0x0088_53a0, crate::ai::actor_update::height(e, crate::word_as(actor))).into_ret().f64() as f32;
+            let height = typed_call!(
+                crate::ai::FAMILY,
+                0x0088_53a0,
+                crate::ai::actor_update::height(e, crate::word_as(actor))
+            )
+            .into_ret()
+            .f64() as f32;
             let request = request_of(e, this);
-            let allowed = typed_call!(crate::forms::FAMILY, 0x0051_b860, crate::forms::fallout_shared::float_70(e, crate::word_as(request))).into_ret().f64() as f32;
-            let limit = typed_call!(crate::draw_f::FAMILY, 0x0040_ebd0, crate::draw_f::helpers::float_min(e, crate::word_as(allowed.to_bits()), crate::word_as(height.to_bits()))).into_ret().f64() as f32;
+            let allowed = typed_call!(
+                crate::forms::FAMILY,
+                0x0051_b860,
+                crate::forms::fallout_shared::float_70(e, crate::word_as(request))
+            )
+            .into_ret()
+            .f64() as f32;
+            let limit = typed_call!(
+                crate::draw_f::FAMILY,
+                0x0040_ebd0,
+                crate::draw_f::helpers::float_min(
+                    e,
+                    crate::word_as(allowed.to_bits()),
+                    crate::word_as(height.to_bits())
+                )
+            )
+            .into_ret()
+            .f64() as f32;
             let z_abs = height_difference(e);
             if limit as f64 >= z_abs {
                 5
@@ -438,7 +612,15 @@ pub fn detailed_actor_path_handler_check_goal_reached(e: &mut Engine, this: Ptr<
 fn check_goal_while_updating_end(e: &mut Engine, this: Ptr<H>) -> u32 {
     let index = e.get(this, H::iCurrentNodeIndex);
     let path = path_of(e, this);
-    if index.wrapping_add(2) < typed_call!(crate::ai::FAMILY, 0x008b_6800, crate::ai::actor_steps::count_at_20(e, crate::word_as(path))).into_ret().u32() {
+    if index.wrapping_add(2)
+        < typed_call!(
+            crate::ai::FAMILY,
+            0x008b_6800,
+            crate::ai::actor_steps::count_at_20(e, crate::word_as(path))
+        )
+        .into_ret()
+        .u32()
+    {
         return 0;
     }
     e.with_stack(0x24, |e, block| {
@@ -448,24 +630,68 @@ fn check_goal_while_updating_end(e: &mut Engine, this: Ptr<H>) -> u32 {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, offset));
         let index = e.get(this, H::iCurrentNodeIndex);
         let path = path_of(e, this);
-        let count = typed_call!(crate::ai::FAMILY, 0x008b_6800, crate::ai::actor_steps::count_at_20(e, crate::word_as(path))).into_ret().u32();
+        let count = typed_call!(
+            crate::ai::FAMILY,
+            0x008b_6800,
+            crate::ai::actor_steps::count_at_20(e, crate::word_as(path))
+        )
+        .into_ret()
+        .u32();
         if index.wrapping_add(2) == count {
             let location = actor_location(e, this);
             let index = e.get(this, H::iCurrentNodeIndex);
             let path = path_of(e, this);
-            let node = typed_call!(crate::pathing::FAMILY, 0x006e_7970, crate::pathing::solution::current_node(e, crate::word_as(path), crate::word_as(index))).addr();
+            let node = typed_call!(
+                crate::pathing::FAMILY,
+                0x006e_7970,
+                crate::pathing::solution::current_node(
+                    e,
+                    crate::word_as(path),
+                    crate::word_as(index)
+                )
+            )
+            .addr();
             let point = e.call(PLUS_4, &args![node]).u32();
-            let copied = typed_call!(crate::scripts::FAMILY, 0x005c_3420, crate::scripts::quest_commands::copy_position_words(e, crate::word_as(point), crate::word_as(copy))).addr();
-            let difference = typed_call!(crate::pathing::FAMILY, 0x0043_9ef0, crate::pathing::point::subtract(e, crate::word_as(copied), crate::word_as(result), crate::word_as(location))).addr();
+            let copied = typed_call!(
+                crate::scripts::FAMILY,
+                0x005c_3420,
+                crate::scripts::quest_commands::copy_position_words(
+                    e,
+                    crate::word_as(point),
+                    crate::word_as(copy)
+                )
+            )
+            .addr();
+            let difference = typed_call!(
+                crate::pathing::FAMILY,
+                0x0043_9ef0,
+                crate::pathing::point::subtract(
+                    e,
+                    crate::word_as(copied),
+                    crate::word_as(result),
+                    crate::word_as(location)
+                )
+            )
+            .addr();
             copy_point(e, offset.addr(), difference);
-            let distance = typed_call!(crate::pathing::FAMILY, 0x0059_5c80, crate::pathing::point::length_xy_squared(e, crate::word_as(offset))).into_ret().f64();
+            let distance = typed_call!(
+                crate::pathing::FAMILY,
+                0x0059_5c80,
+                crate::pathing::point::length_xy_squared(e, crate::word_as(offset))
+            )
+            .into_ret()
+            .f64();
             let near = distance <= double(e, END_UPDATE_RANGE_SQUARED);
             if !near {
                 return 0;
             }
         }
         let path = path_of(e, this);
-        typed_call!(crate::ai::FAMILY, 0x008b_6800, crate::ai::actor_steps::count_at_20(e, crate::word_as(path)));
+        typed_call!(
+            crate::ai::FAMILY,
+            0x008b_6800,
+            crate::ai::actor_steps::count_at_20(e, crate::word_as(path))
+        );
         let mover = Ptr::<ActorMover>::new(mover_of(e, this));
         let next = e.get(mover, ActorMover::iNextNode) as u32;
         // One less unless it is 0.
@@ -473,16 +699,45 @@ fn check_goal_while_updating_end(e: &mut Engine, this: Ptr<H>) -> u32 {
         let location = actor_location(e, this);
         let path = path_of(e, this);
         let request = request_of(e, this);
-        let check = typed_call!(crate::pathing::FAMILY, 0x006d_5340, crate::pathing::pathfind_solvers_a::solve_base_with_arguments(e, crate::word_as(request), crate::word_as(path), crate::word_as(node_index), crate::word_as(location))).into_ret().i32();
+        let check = typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_5340,
+            crate::pathing::pathfind_solvers_a::solve_base_with_arguments(
+                e,
+                crate::word_as(request),
+                crate::word_as(path),
+                crate::word_as(node_index),
+                crate::word_as(location)
+            )
+        )
+        .into_ret()
+        .i32();
         match check {
             1 => 5,
             2 | 3 => {
                 let path = path_of(e, this);
-                let end = typed_call!(crate::pathing::FAMILY, 0x006b_05a0, crate::pathing::smoother_pov::last_node(e, crate::word_as(path))).addr();
-                let flag = typed_call!(crate::pathing::FAMILY, 0x006c_a0c0, crate::pathing::builder_nodes::virtual_node_is_door(e, crate::word_as(end))).into_ret().u8();
+                let end = typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006b_05a0,
+                    crate::pathing::smoother_pov::last_node(e, crate::word_as(path))
+                )
+                .addr();
+                let flag = typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006c_a0c0,
+                    crate::pathing::builder_nodes::virtual_node_is_door(e, crate::word_as(end))
+                )
+                .into_ret()
+                .u8();
                 e.mem.set_u8(this.addr() + H::bEndUpdatePath.off, flag);
                 let path = path_of(e, this);
-                let next = typed_call!(crate::pathing::FAMILY, 0x0044_1110, crate::pathing::location::world_space(e, crate::word_as(path))).into_ret().u32();
+                let next = typed_call!(
+                    crate::pathing::FAMILY,
+                    0x0044_1110,
+                    crate::pathing::location::world_space(e, crate::word_as(path))
+                )
+                .into_ret()
+                .u32();
                 e.set(mover, ActorMover::iNextNode, next as u16);
                 0
             }
@@ -500,7 +755,13 @@ fn check_goal_while_updating_end(e: &mut Engine, this: Ptr<H>) -> u32 {
 /// value, `fLastFrameMinMoveDelta` 0.
 pub fn fn_009e8790(e: &mut Engine, this: Ptr<H>) {
     let mover = mover_of(e, this);
-    let mode = typed_call!(crate::ai::FAMILY, 0x009d_d130, crate::ai::actor_mover::preferred_high_mode(e, crate::word_as(mover))).into_ret().u32();
+    let mode = typed_call!(
+        crate::ai::FAMILY,
+        0x009d_d130,
+        crate::ai::actor_mover::preferred_high_mode(e, crate::word_as(mover))
+    )
+    .into_ret()
+    .u32();
     e.set(this, H::MoveMode, mode);
     clear_frame_delta(e, this);
 }
@@ -519,7 +780,13 @@ pub fn fn_009e8790(e: &mut Engine, this: Ptr<H>) {
 pub fn detailed_actor_path_handler_warp_to_next_node(e: &mut Engine, this: Ptr<H>) -> bool {
     if request_of(e, this) != 0 {
         let request = request_of(e, this);
-        let value = typed_call!(crate::pathing::FAMILY, 0x0069_ef80, crate::pathing::search::request_radius(e, crate::word_as(request))).into_ret().f64();
+        let value = typed_call!(
+            crate::pathing::FAMILY,
+            0x0069_ef80,
+            crate::pathing::search::request_radius(e, crate::word_as(request))
+        )
+        .into_ret()
+        .f64();
         if value > double(e, HUNDRED) {
             return false;
         }
@@ -538,51 +805,180 @@ pub fn detailed_actor_path_handler_warp_to_next_node(e: &mut Engine, this: Ptr<H
         let navmesh_holder = block.byte_add(0x64);
         let triangle = block.byte_add(0x68);
         let actor_at = actor_location(e, this);
-        let offset = typed_call!(crate::pathing::FAMILY, 0x0043_9ef0, crate::pathing::point::subtract(e, crate::word_as(tether), crate::word_as(first), crate::word_as(actor_at))).addr();
-        let distance = typed_call!(crate::pathing::FAMILY, 0x0058_9850, crate::pathing::point::length_2d(e, crate::word_as(offset))).into_ret().f64() as f32;
+        let offset = typed_call!(
+            crate::pathing::FAMILY,
+            0x0043_9ef0,
+            crate::pathing::point::subtract(
+                e,
+                crate::word_as(tether),
+                crate::word_as(first),
+                crate::word_as(actor_at)
+            )
+        )
+        .addr();
+        let distance = typed_call!(
+            crate::pathing::FAMILY,
+            0x0058_9850,
+            crate::pathing::point::length_2d(e, crate::word_as(offset))
+        )
+        .into_ret()
+        .f64() as f32;
         let mut end_limit = 0.0f32;
         let path = path_of(e, this);
-        if typed_call!(crate::pathing::FAMILY, 0x006b_05d0, crate::pathing::search::byte_at_40(e, crate::word_as(path))).into_ret().bool() {
+        if typed_call!(
+            crate::pathing::FAMILY,
+            0x006b_05d0,
+            crate::pathing::search::byte_at_40(e, crate::word_as(path))
+        )
+        .into_ret()
+        .bool()
+        {
             let actor = e.get(this, H::pActor).addr();
-            let value = typed_call!(crate::ai::FAMILY, 0x008b_e350, crate::ai::actor_p6b::length(e, crate::word_as(actor))).into_ret().f64();
+            let value = typed_call!(
+                crate::ai::FAMILY,
+                0x008b_e350,
+                crate::ai::actor_p6b::length(e, crate::word_as(actor))
+            )
+            .into_ret()
+            .f64();
             end_limit = (value * double(e, WARP_END_FACTOR)) as f32;
         }
         let path = path_of(e, this);
-        if typed_call!(crate::ai::FAMILY, 0x008b_6800, crate::ai::actor_steps::count_at_20(e, crate::word_as(path))).into_ret().u32() == 0 {
+        if typed_call!(
+            crate::ai::FAMILY,
+            0x008b_6800,
+            crate::ai::actor_steps::count_at_20(e, crate::word_as(path))
+        )
+        .into_ret()
+        .u32()
+            == 0
+        {
             return false;
         }
         if tether_distance > distance {
             let further = (tether_distance as f64 - distance as f64) as f32;
-            typed_call!(crate::ai::FAMILY, 0x009e_3c00, crate::ai::detailed_paths::update_tether_position(e, crate::word_as(this), crate::word_as(x87_quiet(further))));
+            typed_call!(
+                crate::ai::FAMILY,
+                0x009e_3c00,
+                crate::ai::detailed_paths::update_tether_position(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(x87_quiet(further))
+                )
+            );
         }
         let actor_at = actor_location(e, this);
-        let offset = typed_call!(crate::pathing::FAMILY, 0x0043_9ef0, crate::pathing::point::subtract(e, crate::word_as(tether), crate::word_as(second), crate::word_as(actor_at))).addr();
-        let distance = typed_call!(crate::pathing::FAMILY, 0x0058_9850, crate::pathing::point::length_2d(e, crate::word_as(offset))).into_ret().f64() as f32;
+        let offset = typed_call!(
+            crate::pathing::FAMILY,
+            0x0043_9ef0,
+            crate::pathing::point::subtract(
+                e,
+                crate::word_as(tether),
+                crate::word_as(second),
+                crate::word_as(actor_at)
+            )
+        )
+        .addr();
+        let distance = typed_call!(
+            crate::pathing::FAMILY,
+            0x0058_9850,
+            crate::pathing::point::length_2d(e, crate::word_as(offset))
+        )
+        .into_ret()
+        .f64() as f32;
         let path = path_of(e, this);
-        let end = typed_call!(crate::pathing::FAMILY, 0x006b_05a0, crate::pathing::smoother_pov::last_node(e, crate::word_as(path))).addr();
+        let end = typed_call!(
+            crate::pathing::FAMILY,
+            0x006b_05a0,
+            crate::pathing::smoother_pov::last_node(e, crate::word_as(path))
+        )
+        .addr();
         let point = e.call(PLUS_4, &args![end]).u32();
-        let copied = typed_call!(crate::scripts::FAMILY, 0x005c_3420, crate::scripts::quest_commands::copy_position_words(e, crate::word_as(point), crate::word_as(copy))).addr();
-        let offset = typed_call!(crate::pathing::FAMILY, 0x0043_9ef0, crate::pathing::point::subtract(e, crate::word_as(copied), crate::word_as(third), crate::word_as(tether))).addr();
-        let end_distance = typed_call!(crate::pathing::FAMILY, 0x0058_9850, crate::pathing::point::length_2d(e, crate::word_as(offset))).into_ret().f64() as f32;
+        let copied = typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_3420,
+            crate::scripts::quest_commands::copy_position_words(
+                e,
+                crate::word_as(point),
+                crate::word_as(copy)
+            )
+        )
+        .addr();
+        let offset = typed_call!(
+            crate::pathing::FAMILY,
+            0x0043_9ef0,
+            crate::pathing::point::subtract(
+                e,
+                crate::word_as(copied),
+                crate::word_as(third),
+                crate::word_as(tether)
+            )
+        )
+        .addr();
+        let end_distance = typed_call!(
+            crate::pathing::FAMILY,
+            0x0058_9850,
+            crate::pathing::point::length_2d(e, crate::word_as(offset))
+        )
+        .into_ret()
+        .f64() as f32;
         if min_distance > distance || end_limit > end_distance {
             return false;
         }
         let actor = e.get(this, H::pActor);
-        typed_call!(crate::ai::FAMILY, 0x009e_2690, crate::ai::lifecycle::detailedactorpathhandler_construct(e, crate::word_as(filter), crate::word_as(0u32)));
+        typed_call!(
+            crate::ai::FAMILY,
+            0x009e_2690,
+            crate::ai::lifecycle::detailedactorpathhandler_construct(
+                e,
+                crate::word_as(filter),
+                crate::word_as(0u32)
+            )
+        );
         e.call(LOCATION_FROM_REFERENCE, &args![location, actor]);
         e.call(LOCATION_RESOLVE_NAVMESH, &args![location, 0u32]);
-        typed_call!(crate::extra_data::FAMILY, 0x0042_fb00, crate::extra_data::arrays::navmesh_ptr_null(e, crate::word_as(navmesh_holder)));
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0042_fb00,
+            crate::extra_data::arrays::navmesh_ptr_null(e, crate::word_as(navmesh_holder))
+        );
         door_triangle_flag(e, location, navmesh_holder, triangle, filter);
-        typed_call!(crate::pathing::FAMILY, 0x006d_7490, crate::pathing::pathfind_misc::check_line_of_sight(e, crate::word_as(location), crate::word_as(tether), crate::word_as(0u32), crate::word_as(filter)));
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_7490,
+            crate::pathing::pathfind_misc::check_line_of_sight(
+                e,
+                crate::word_as(location),
+                crate::word_as(tether),
+                crate::word_as(0u32),
+                crate::word_as(filter)
+            )
+        );
         let moved = if door_filter_hit(e, filter) {
             false
         } else {
             let mover = mover_of(e, this);
-            typed_call!(crate::ai::FAMILY, 0x009d_f010, crate::ai::actor_mover::move_actor_to_location(e, crate::word_as(mover), crate::word_as(tether)));
+            typed_call!(
+                crate::ai::FAMILY,
+                0x009d_f010,
+                crate::ai::actor_mover::move_actor_to_location(
+                    e,
+                    crate::word_as(mover),
+                    crate::word_as(tether)
+                )
+            );
             true
         };
-        typed_call!(crate::extra_data::FAMILY, 0x0042_fa40, crate::extra_data::arrays::navmesh_ptr_drop(e, crate::word_as(navmesh_holder)));
-        typed_call!(crate::forms::FAMILY, 0x004f_f7e0, crate::forms::fields::write_save_game_vtable(e, crate::word_as(location)));
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0042_fa40,
+            crate::extra_data::arrays::navmesh_ptr_drop(e, crate::word_as(navmesh_holder))
+        );
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_f7e0,
+            crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
+        );
         moved
     })
 }
@@ -590,8 +986,14 @@ pub fn detailed_actor_path_handler_warp_to_next_node(e: &mut Engine, this: Ptr<H
 /// This module's functions by address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
-        entry!(0x009e_8000, detailed_actor_path_handler_check_goal_reached(Ptr<H>) -> u32),
+        entry!(
+            0x009e_8000,
+            detailed_actor_path_handler_check_goal_reached(Ptr<H>) -> u32
+        ),
         entry!(0x009e_8790, fn_009e8790(Ptr<H>)),
-        entry!(0x009e_8800, detailed_actor_path_handler_warp_to_next_node(Ptr<H>) -> bool),
+        entry!(
+            0x009e_8800,
+            detailed_actor_path_handler_warp_to_next_node(Ptr<H>) -> bool
+        ),
     ]
 }

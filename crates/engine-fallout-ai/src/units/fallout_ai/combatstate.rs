@@ -33,6 +33,7 @@
 use crate::prelude::*;
 use crate::types::{BSSimpleArray, NiPoint3};
 use crate::units::fallout_ai::highprocess::CombatTimer;
+use engine_core::x87::x87_step;
 
 layout! {
     /// `CombatState` (Xbox PDB), 0x22c bytes; PC offsets as in the PDB.
@@ -2909,11 +2910,12 @@ pub fn fn_0099b5a0(
             }
             let offset = e.call(0x009a_8460, &args![target, 2u32, 0u32]).f64();
             let z = e.mem.f32(spot + 8);
-            e.mem.set_f32(spot + 8, (offset + z as f64) as f32);
+            e.mem
+                .set_f32(spot + 8, (x87_step(offset) + z as f64).single());
             let difference = local(0x2c);
             e.call(0x0043_9ef0, &args![spot, difference, origin]);
             let distance = e.call(0x0059_5c80, &args![difference]).f32();
-            if distance as f64 > range as f64 * range as f64 {
+            if distance as f64 > (x87_step(range as f64) * range as f64).value() {
                 continue;
             }
             let closest: f64 = e.global(SIXTY_FIVE_THOUSAND_DOUBLE);

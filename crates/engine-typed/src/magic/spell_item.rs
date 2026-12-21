@@ -2,7 +2,6 @@ use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
-
 // Typed from 0040e280
 /// Unnamed in the engine map (`thiscall`): the chunk tag `0x54495053`
 /// (`"SPIT"`).
@@ -22,7 +21,20 @@ const WORD_AT_3C: u32 = 0x0063_9b40;
 
 /// `other` (a `MagicItem`) as a `SpellItem` (`__RTDynamicCast`), or 0.
 fn as_spell_item(e: &mut Engine, other: u32) -> u32 {
-    typed_call!(crate::crt::FAMILY, 0x00ec_43fb, crate::crt::rtti::rt_dyn_cast(e, crate::word_as(other), crate::word_as(0u32), crate::word_as(TYPE_MAGIC_ITEM), crate::word_as(TYPE_SPELL_ITEM), crate::word_as(0u32))).into_ret().u32()
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(other),
+            crate::word_as(0u32),
+            crate::word_as(TYPE_MAGIC_ITEM),
+            crate::word_as(TYPE_SPELL_ITEM),
+            crate::word_as(0u32)
+        )
+    )
+    .into_ret()
+    .u32()
 }
 
 // Typed from 0040e3c0

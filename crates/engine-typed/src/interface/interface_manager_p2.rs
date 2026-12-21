@@ -1,5 +1,6 @@
 use engine_core::prelude::*;
 use engine_core::types::BSSimpleArray;
+use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -650,7 +651,7 @@ pub fn interface_manager_do_wheel_move(
         .into_ret()
         .f32() as f64;
         let offset: f64 = e.global(0x0106_f3a8);
-        position = (position as f64 / height - offset) as f32;
+        position = (x87_step(position as f64) / height - offset).single();
     }
 
     let mut node = HANDLER_LIST;

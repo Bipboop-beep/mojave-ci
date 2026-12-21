@@ -26,6 +26,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 // ---- Layouts ---------------------------------------------------------------
 
@@ -3195,7 +3196,7 @@ fn fire_base_spread(e: &mut Engine, shot: &Fire) -> f32 {
         .call(0x0052_4be0, &args![shot.this, use_mod])
         .f32();
     let radians: f64 = e.global(DEGREES_TO_RADIANS);
-    let mut spread = ((range as f64 * stat as f64 + minimum as f64) * radians) as f32;
+    let mut spread = ((x87_step(range as f64) * stat as f64 + minimum as f64) * radians).single();
     if !shot.actor.is_null()
         && typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, shot.actor)) != 0
     {
@@ -3272,10 +3273,11 @@ fn fire_aim_at_target(e: &mut Engine, shot: &mut Fire, spread: &mut f32) -> Opti
         .u32();
     let setting = e.mem.f32(setting);
     let radians: f64 = e.global(DEGREES_TO_RADIANS);
-    *spread = ((stat as f64 * setting as f64) * radians + *spread as f64) as f32;
+    *spread =
+        ((x87_step(stat as f64) * setting as f64) * radians + x87_step() * spread as f64).single();
     let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, shot.actor));
     let recoil = e.vcall(process, PROCESS_RECOIL_SLOT, &[]).f32();
-    *spread = (*spread as f64 + recoil as f64) as f32;
+    *spread = (x87_step() * spread as f64 + recoil as f64).single();
     Some(target)
 }
 
@@ -3648,7 +3650,7 @@ fn fire_shots(e: &mut Engine, shot: &mut Fire, mut spread: f32, target: u32) {
         let effect = e
             .call(GET_MOD_EFFECT_VALUE, &args![shot.this, 0xCu32, 1u32])
             .f64();
-        spread = (effect * spread as f64) as f32;
+        spread = (x87_step(effect) * spread as f64).single();
     }
     let per_pull = tes_object_weap_get_num_projectiles(e, shot.this, false, false, shot.actor);
     let total = per_pull as i32 * (shots as i8 as i32);

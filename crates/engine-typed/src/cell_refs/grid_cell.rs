@@ -38,7 +38,18 @@ fn cell_in(e: &Engine, slot: Ptr) -> Ptr {
 }
 
 fn get_slot(e: &mut Engine, this: Ptr<GridCellArray>, x: u32, y: u32) -> Ptr {
-    typed_call!(crate::multibound::FAMILY, 0x004b_a490, crate::multibound::getters::grid_cell(e, crate::word_as(this), crate::word_as(x), crate::word_as(y))).into_ret().ptr()
+    typed_call!(
+        crate::multibound::FAMILY,
+        0x004b_a490,
+        crate::multibound::getters::grid_cell(
+            e,
+            crate::word_as(this),
+            crate::word_as(x),
+            crate::word_as(y)
+        )
+    )
+    .into_ret()
+    .ptr()
 }
 
 // Typed from 004ba6b0
@@ -55,14 +66,23 @@ pub fn grid_cell_array_detach(e: &mut Engine, this: Ptr<GridCellArray>, x: u32, 
     let slot = get_slot(e, this, x, y);
     let cell = cell_in(e, slot);
     if !cell.is_null() {
-        typed_call!(crate::cell_refs::FAMILY, 0x0055_2bd0, crate::cell_refs::cell_state::tes_object_cell_detach(e, crate::word_as(cell), crate::word_as(1u32)));
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_2bd0,
+            crate::cell_refs::cell_state::tes_object_cell_detach(
+                e,
+                crate::word_as(cell),
+                crate::word_as(1u32)
+            )
+        );
         e.vcall(this.addr(), SLOT_CLEAR_ITEM, &args![x, y]);
     }
 }
 
 /// This module's functions by address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
-    vec![
-        entry!(0x004b_a6b0, grid_cell_array_detach(Ptr<GridCellArray>, u32, u32)),
-    ]
+    vec![entry!(
+        0x004b_a6b0,
+        grid_cell_array_detach(Ptr<GridCellArray>, u32, u32)
+    )]
 }

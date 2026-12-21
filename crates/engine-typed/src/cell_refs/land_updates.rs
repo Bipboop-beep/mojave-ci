@@ -187,8 +187,22 @@ fn sum_f32(a: f32, b: f32) -> f32 {
 /// the `NiPoint3` constructor.
 fn cell_centre_vector(e: &mut Engine, this: Ptr<TESObjectLAND>) -> Vec<u32> {
     let two_thousand = e.global::<f64>(F64_2048);
-    let y = (typed_call!(crate::cell_refs::FAMILY, 0x0053_4080, crate::cell_refs::tesland::fn_00534080(e, crate::word_as(this))).into_ret().f64() + two_thousand) as f32;
-    let x = (typed_call!(crate::cell_refs::FAMILY, 0x0053_4050, crate::cell_refs::tesland::fn_00534050(e, crate::word_as(this))).into_ret().f64() + two_thousand) as f32;
+    let y = (typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0053_4080,
+        crate::cell_refs::tesland::fn_00534080(e, crate::word_as(this))
+    )
+    .into_ret()
+    .f64()
+        + two_thousand) as f32;
+    let x = (typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0053_4050,
+        crate::cell_refs::tesland::fn_00534050(e, crate::word_as(this))
+    )
+    .into_ret()
+    .f64()
+        + two_thousand) as f32;
     ni_point3(e, x, y, 0.0)
 }
 const HK_ARRAY_CAPACITY: u32 = 0x0062_a100;
@@ -256,7 +270,15 @@ fn blend_land(
         mark_normal_set(e, this, quadrant, vertex);
         return true;
     }
-    typed_call!(crate::pathing::FAMILY, 0x0063_c8a0, crate::pathing::point::add_to(e, crate::word_as(blend.sum), crate::word_as(blend.candidate)));
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x0063_c8a0,
+        crate::pathing::point::add_to(
+            e,
+            crate::word_as(blend.sum),
+            crate::word_as(blend.candidate)
+        )
+    );
     blend.scale = sum_f32(blend.scale, 1.0);
     false
 }
@@ -280,14 +302,33 @@ fn blend_quadrant(
     let block = element(e, normals, neighbour_quadrant as u32);
     let at = block.wrapping_add((neighbour_vertex as u32).wrapping_mul(12));
     copy_words(e, at, blend.candidate.addr(), 3);
-    if typed_call!(crate::cell_refs::FAMILY, 0x0053_e260, crate::cell_refs::components::tesland_get_p_loaded_data(e, crate::word_as(this), crate::word_as(neighbour_quadrant), crate::word_as(neighbour_vertex))).into_ret().u8()
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0053_e260,
+        crate::cell_refs::components::tesland_get_p_loaded_data(
+            e,
+            crate::word_as(this),
+            crate::word_as(neighbour_quadrant),
+            crate::word_as(neighbour_vertex)
+        )
+    )
+    .into_ret()
+    .u8()
         != 0
     {
         copy_words(e, blend.candidate.addr(), out.addr(), 3);
         mark_normal_set(e, this, quadrant, vertex);
         return true;
     }
-    typed_call!(crate::pathing::FAMILY, 0x0063_c8a0, crate::pathing::point::add_to(e, crate::word_as(blend.sum), crate::word_as(blend.candidate)));
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x0063_c8a0,
+        crate::pathing::point::add_to(
+            e,
+            crate::word_as(blend.sum),
+            crate::word_as(blend.candidate)
+        )
+    );
     blend.scale = sum_f32(blend.scale, 1.0);
     false
 }
@@ -336,7 +377,16 @@ pub fn fn_0053e290(
             sum: Ptr::new(slot(3)),
             scale: 1.0,
         };
-        typed_call!(crate::pathing::FAMILY, 0x0043_9e90, crate::pathing::point::add(e, crate::word_as(own_vertex), crate::word_as(blend.position), crate::word_as(centre)));
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x0043_9e90,
+            crate::pathing::point::add(
+                e,
+                crate::word_as(own_vertex),
+                crate::word_as(blend.position),
+                crate::word_as(centre)
+            )
+        );
         typed_call!(
             leaf::FAMILY,
             0x0068_15c0,
@@ -477,7 +527,16 @@ pub fn fn_0053e290(
             }
         }
         let averaged: Ptr = Ptr::new(slot(4));
-        typed_call!(crate::dispatch::FAMILY, 0x0053_d280, crate::dispatch::math::divided(e, crate::word_as(blend.sum), crate::word_as(averaged), crate::word_as(blend.scale)));
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0053_d280,
+            crate::dispatch::math::divided(
+                e,
+                crate::word_as(blend.sum),
+                crate::word_as(averaged),
+                crate::word_as(blend.scale)
+            )
+        );
         copy_words(e, averaged.addr(), out.addr(), 3);
         mark_normal_set(e, this, quadrant, vertex);
     });
@@ -510,11 +569,41 @@ pub fn fn_0053f1e0(
         }
         let quadrant = e.get(info, CoordData::Quadrant) as u32;
         let vertex_a = e.get(info, CoordData::TriangleVertex2);
-        typed_call!(crate::cell_refs::FAMILY, 0x0053_4240, crate::cell_refs::tesland::fn_00534240(e, crate::word_as(this), crate::word_as(quadrant), crate::word_as(vertex_a), crate::word_as(first)));
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0053_4240,
+            crate::cell_refs::tesland::fn_00534240(
+                e,
+                crate::word_as(this),
+                crate::word_as(quadrant),
+                crate::word_as(vertex_a),
+                crate::word_as(first)
+            )
+        );
         let vertex_b = e.get(info, CoordData::TriangleVertex0);
-        typed_call!(crate::cell_refs::FAMILY, 0x0053_4240, crate::cell_refs::tesland::fn_00534240(e, crate::word_as(this), crate::word_as(quadrant), crate::word_as(vertex_b), crate::word_as(second)));
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0053_4240,
+            crate::cell_refs::tesland::fn_00534240(
+                e,
+                crate::word_as(this),
+                crate::word_as(quadrant),
+                crate::word_as(vertex_b),
+                crate::word_as(second)
+            )
+        );
         let vertex_c = e.get(info, CoordData::TriangleVertex1);
-        typed_call!(crate::cell_refs::FAMILY, 0x0053_4240, crate::cell_refs::tesland::fn_00534240(e, crate::word_as(this), crate::word_as(quadrant), crate::word_as(vertex_c), crate::word_as(third)));
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0053_4240,
+            crate::cell_refs::tesland::fn_00534240(
+                e,
+                crate::word_as(this),
+                crate::word_as(quadrant),
+                crate::word_as(vertex_c),
+                crate::word_as(third)
+            )
+        );
         // 0053f24f: the heights are copied through the x87 stack (`FLD dword;
         // FSTP dword`); every step below runs on the stack in exe order,
         // rounded to the control word's precision, and only the slopes and
@@ -571,15 +660,31 @@ pub fn fn_00540bc0(e: &mut Engine, this: Ptr, allocator: u32, size: i32) {
     if capacity < size {
         let doubled = capacity.wrapping_shl(1);
         let wanted = if size < doubled { doubled } else { size };
-        typed_call!(crate::havok::FAMILY, 0x00c9_08c0, crate::havok::world::reserve(e, crate::word_as(allocator), crate::word_as(this), crate::word_as(wanted), crate::word_as(1u32)));
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c9_08c0,
+            crate::havok::world::reserve(
+                e,
+                crate::word_as(allocator),
+                crate::word_as(this),
+                crate::word_as(wanted),
+                crate::word_as(1u32)
+            )
+        );
     }
 }
 
 /// This module's functions by address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
-        entry!(0x0053_e290, fn_0053e290(Ptr<TESObjectLAND>, i32, i32, Ptr, Ptr)),
-        entry!(0x0053_f1e0, fn_0053f1e0(Ptr<TESObjectLAND>, Ptr<CoordData>, Ptr) -> bool),
+        entry!(
+            0x0053_e290,
+            fn_0053e290(Ptr<TESObjectLAND>, i32, i32, Ptr, Ptr)
+        ),
+        entry!(
+            0x0053_f1e0,
+            fn_0053f1e0(Ptr<TESObjectLAND>, Ptr<CoordData>, Ptr) -> bool
+        ),
         entry!(0x0054_0bc0, fn_00540bc0(Ptr, u32, i32)),
     ]
 }

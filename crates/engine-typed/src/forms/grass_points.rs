@@ -1,4 +1,5 @@
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -38,7 +39,13 @@ fn quiet(value: f32) -> f32 {
 
 /// `_ftol2` on a value in ST0.
 fn float_to_int(e: &mut Engine, value: f64) -> i32 {
-    typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, value)).into_ret().i32()
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_62c0,
+        crate::crt::math::ftol2_sse(e, value)
+    )
+    .into_ret()
+    .i32()
 }
 
 /// `EBP + offset` of a frame.
@@ -102,66 +109,180 @@ pub fn fn_0057d0a0(
             e.mem.set_u32(ebp + 8 + 4 * i as u32, *w);
         }
         let guard = at(ebp, -0x10);
-        typed_call!(crate::scene::FAMILY, 0x0040_4eb0, crate::scene::helpers::scope_enter(e, crate::word_as(guard), crate::word_as(0x1cu32), crate::word_as(1u32), crate::word_as(SOURCE_FILE), crate::word_as(0xb1u32)));
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0040_4eb0,
+            crate::scene::helpers::scope_enter(
+                e,
+                crate::word_as(guard),
+                crate::word_as(0x1cu32),
+                crate::word_as(1u32),
+                crate::word_as(SOURCE_FILE),
+                crate::word_as(0xb1u32)
+            )
+        );
         terrain_update(e, ebp);
-        typed_call!(crate::scene::FAMILY, 0x0040_4ee0, crate::scene::helpers::scope_leave(e, crate::word_as(guard)));
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0040_4ee0,
+            crate::scene::helpers::scope_leave(e, crate::word_as(guard))
+        );
     });
 }
 
 /// The body of `0057d0a0` between the guard's construction and destruction.
 fn terrain_update(e: &mut Engine, ebp: u32) {
     let tes = e.global::<u32>(TES_POINTER);
-    let interior = typed_call!(crate::ai::FAMILY, 0x005f_36f0, crate::ai::movement::word_at_34(e, crate::word_as(tes))).into_ret().u32();
+    let interior = typed_call!(
+        crate::ai::FAMILY,
+        0x005f_36f0,
+        crate::ai::movement::word_at_34(e, crate::word_as(tes))
+    )
+    .into_ret()
+    .u32();
     let enabled = interior == 0
         && {
-            let value = typed_call!(crate::game_update::FAMILY, 0x0040_8d60, crate::game_update::readers::setting_byte(e, crate::word_as(SETTING_ENABLED))).into_ret().u32();
+            let value = typed_call!(
+                crate::game_update::FAMILY,
+                0x0040_8d60,
+                crate::game_update::readers::setting_byte(e, crate::word_as(SETTING_ENABLED))
+            )
+            .into_ret()
+            .u32();
             e.mem.u8(value) != 0
         }
         && e.global::<u8>(ENABLED_FLAG) != 0;
     if !enabled {
-        typed_call!(crate::shader::FAMILY, 0x00b6_2970, crate::shader::grass::clear_records(e));
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_2970,
+            crate::shader::grass::clear_records(e)
+        );
         return;
     }
     if e.global::<u8>(INITIALIZED_FLAG) == 0 {
-        typed_call!(crate::cell_refs::FAMILY, 0x0057_cf00, crate::cell_refs::reference_queries::tes_terrain_lod_manager_init_grass(e));
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_cf00,
+            crate::cell_refs::reference_queries::tes_terrain_lod_manager_init_grass(e)
+        );
     }
-    let flag = typed_call!(crate::game_update::FAMILY, 0x0040_8d60, crate::game_update::readers::setting_byte(e, crate::word_as(SETTING_FLAG_COPY))).into_ret().u32();
+    let flag = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_8d60,
+        crate::game_update::readers::setting_byte(e, crate::word_as(SETTING_FLAG_COPY))
+    )
+    .into_ret()
+    .u32();
     let flag = e.mem.u8(flag);
     e.set_global(FLAG_COPY, flag);
 
-    let near_value = typed_call!(crate::game_update::FAMILY, 0x0040_3e20, crate::game_update::readers::setting_float(e, crate::word_as(SETTING_NEAR))).into_ret().u32();
-    let extra = typed_call!(crate::game_update::FAMILY, 0x0040_3e20, crate::game_update::readers::setting_float(e, crate::word_as(SETTING_EXTRA_RANGE))).into_ret().u32();
+    let near_value = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3e20,
+        crate::game_update::readers::setting_float(e, crate::word_as(SETTING_NEAR))
+    )
+    .into_ret()
+    .u32();
+    let extra = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3e20,
+        crate::game_update::readers::setting_float(e, crate::word_as(SETTING_EXTRA_RANGE))
+    )
+    .into_ret()
+    .u32();
     let range = (e.mem.f32(near_value) as f64 + e.mem.f32(extra) as f64) as f32;
-    let near_value = typed_call!(crate::game_update::FAMILY, 0x0040_3e20, crate::game_update::readers::setting_float(e, crate::word_as(SETTING_NEAR))).into_ret().u32();
+    let near_value = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3e20,
+        crate::game_update::readers::setting_float(e, crate::word_as(SETTING_NEAR))
+    )
+    .into_ret()
+    .u32();
     let near = quiet(e.mem.f32(near_value));
-    let near_value = typed_call!(crate::game_update::FAMILY, 0x0040_3e20, crate::game_update::readers::setting_float(e, crate::word_as(SETTING_NEAR))).into_ret().u32();
-    let threshold = typed_call!(crate::game_update::FAMILY, 0x0040_3e20, crate::game_update::readers::setting_float(e, crate::word_as(SETTING_THRESHOLD))).into_ret().u32();
-    let limit = e.mem.f32(threshold) as f64 + e.global::<f64>(HALF);
+    let near_value = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3e20,
+        crate::game_update::readers::setting_float(e, crate::word_as(SETTING_NEAR))
+    )
+    .into_ret()
+    .u32();
+    let threshold = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3e20,
+        crate::game_update::readers::setting_float(e, crate::word_as(SETTING_THRESHOLD))
+    )
+    .into_ret()
+    .u32();
+    let limit = (x87_step(e.mem.f32(threshold) as f64) + e.global::<f64>(HALF)).value();
     if (e.mem.f32(near_value) as f64) < limit {
         return;
     }
 
     if e.global::<u32>(ROOT_NODE) == 0 {
-        let scene = typed_call!(crate::multibound::FAMILY, 0x0045_0b80, crate::multibound::getters::shadow_scene_node(e, crate::word_as(0u32))).into_ret().u32();
-        let key = typed_call!(crate::forms::FAMILY, 0x0057_d090, crate::forms::fallout_shared::word_source(e)).into_ret().u32();
+        let scene = typed_call!(
+            crate::multibound::FAMILY,
+            0x0045_0b80,
+            crate::multibound::getters::shadow_scene_node(e, crate::word_as(0u32))
+        )
+        .into_ret()
+        .u32();
+        let key = typed_call!(
+            crate::forms::FAMILY,
+            0x0057_d090,
+            crate::forms::fallout_shared::word_source(e)
+        )
+        .into_ret()
+        .u32();
         let found = e.vcall(scene, 0x9c, &args![key]).u32();
         e.set_global(ROOT_NODE, found);
         if e.global::<u32>(ROOT_NODE) == 0 {
-            let block = typed_call!(crate::crt::FAMILY, 0x00aa_13e0, crate::crt::ni_file::allocate(e, crate::word_as(0xacu32))).into_ret().u32();
+            let block = typed_call!(
+                crate::crt::FAMILY,
+                0x00aa_13e0,
+                crate::crt::ni_file::allocate(e, crate::word_as(0xacu32))
+            )
+            .into_ret()
+            .u32();
             let node = if block == 0 {
                 0
             } else {
-                typed_call!(crate::scene::FAMILY, 0x00a5_ecb0, crate::scene::node::node_new(e, crate::word_as(block), crate::word_as(0u32))).addr()
+                typed_call!(
+                    crate::scene::FAMILY,
+                    0x00a5_ecb0,
+                    crate::scene::node::node_new(e, crate::word_as(block), crate::word_as(0u32))
+                )
+                .addr()
             };
             e.set_global(ROOT_NODE, node);
-            let key = typed_call!(crate::forms::FAMILY, 0x0057_d090, crate::forms::fallout_shared::word_source(e)).into_ret().u32();
+            let key = typed_call!(
+                crate::forms::FAMILY,
+                0x0057_d090,
+                crate::forms::fallout_shared::word_source(e)
+            )
+            .into_ret()
+            .u32();
             let root = e.global::<u32>(ROOT_NODE);
-            typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(root), crate::word_as(key)));
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a5_b950,
+                crate::nimain::object_net::set_name(e, crate::word_as(root), crate::word_as(key))
+            );
             let root = e.global::<u32>(ROOT_NODE);
             e.vcall(scene, 0xdc, &args![root, 1u32]);
         }
     }
-    typed_call!(crate::shader::FAMILY, 0x00b6_0120, crate::shader::grass::set_ranges(e, crate::word_as(0.0f32), crate::word_as(0.0f32), crate::word_as(near), crate::word_as(quiet(range))));
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_0120,
+        crate::shader::grass::set_ranges(
+            e,
+            crate::word_as(0.0f32),
+            crate::word_as(0.0f32),
+            crate::word_as(near),
+            crate::word_as(quiet(range))
+        )
+    );
 
     let x = e.mem.f32(ebp + 8);
     let y = e.mem.f32(ebp + 0xc);
@@ -177,9 +298,27 @@ fn terrain_update(e: &mut Engine, ebp: u32) {
         cell_y = cell_y.wrapping_sub(1);
     }
     let tes = e.global::<u32>(TES_POINTER);
-    typed_call!(crate::cell_refs::FAMILY, 0x0045_1900, crate::cell_refs::components::tes_query_grid_cell_array_get(e, crate::word_as(tes), crate::word_as(cell_x), crate::word_as(cell_y)));
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_1900,
+        crate::cell_refs::components::tes_query_grid_cell_array_get(
+            e,
+            crate::word_as(tes),
+            crate::word_as(cell_x),
+            crate::word_as(cell_y)
+        )
+    );
     let offset = at(ebp, -0x28);
-    typed_call!(crate::dispatch::FAMILY, 0x0045_2dc0, crate::dispatch::math::point2_new(e, crate::word_as(offset), crate::word_as(quiet(x)), crate::word_as(quiet(y))));
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_2dc0,
+        crate::dispatch::math::point2_new(
+            e,
+            crate::word_as(offset),
+            crate::word_as(quiet(x)),
+            crate::word_as(quiet(y))
+        )
+    );
     let value = (e.mem.f32(offset) as f64 - (cell_x << 12) as f64) as f32;
     e.mem.set_f32(offset, value);
     let value = (e.mem.f32(offset + 4) as f64 - (cell_y << 12) as f64) as f32;
@@ -188,48 +327,147 @@ fn terrain_update(e: &mut Engine, ebp: u32) {
     for i in 0..5i32 {
         for j in 0..5i32 {
             let tes = e.global::<u32>(TES_POINTER);
-            let cell = typed_call!(crate::cell_refs::FAMILY, 0x0045_1900, crate::cell_refs::components::tes_query_grid_cell_array_get(e, crate::word_as(tes), crate::word_as(cell_x.wrapping_add(i).wrapping_sub(2)), crate::word_as(cell_y.wrapping_add(j).wrapping_sub(2)))).into_ret().u32();
+            let cell = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_1900,
+                crate::cell_refs::components::tes_query_grid_cell_array_get(
+                    e,
+                    crate::word_as(tes),
+                    crate::word_as(cell_x.wrapping_add(i).wrapping_sub(2)),
+                    crate::word_as(cell_y.wrapping_add(j).wrapping_sub(2))
+                )
+            )
+            .into_ret()
+            .u32();
             if cell == 0 {
                 continue;
             }
             let mut far = true;
             if grass_edge_tests_skipped(e) || (i != 0 && i != 4 && j != 0 && j != 4) {
-                let distance = typed_call!(crate::cell_refs::FAMILY, 0x0054_fb70, crate::cell_refs::cell_members::distance_to_square(e, crate::word_as(cell), crate::word_as(ebp + 8))).into_ret().f64();
+                let distance = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_fb70,
+                    crate::cell_refs::cell_members::distance_to_square(
+                        e,
+                        crate::word_as(cell),
+                        crate::word_as(ebp + 8)
+                    )
+                )
+                .into_ret()
+                .f64();
                 if range as f64 > distance {
                     let root = e.global::<u32>(ROOT_NODE);
                     let [px, py, pz, dx, dy, dz] =
                         [0x8, 0xc, 0x10, 0x14, 0x18, 0x1c].map(|off| e.mem.u32(ebp + off));
                     let bias = quiet(e.mem.f32(ebp + 0x20));
-                    typed_call!(crate::forms::FAMILY, 0x0057_d4f0, crate::forms::fallout_shared::place_cell(e, crate::word_as(cell), crate::word_as(root), crate::word_as(px), crate::word_as(py), crate::word_as(pz), crate::word_as(dx), crate::word_as(dy), crate::word_as(dz), crate::word_as(near), crate::word_as(quiet(range)), crate::word_as(bias)));
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0057_d4f0,
+                        crate::forms::fallout_shared::place_cell(
+                            e,
+                            crate::word_as(cell),
+                            crate::word_as(root),
+                            crate::word_as(px),
+                            crate::word_as(py),
+                            crate::word_as(pz),
+                            crate::word_as(dx),
+                            crate::word_as(dy),
+                            crate::word_as(dz),
+                            crate::word_as(near),
+                            crate::word_as(quiet(range)),
+                            crate::word_as(bias)
+                        )
+                    );
                     far = false;
                 }
             }
             if far {
-                let grid_y = typed_call!(crate::game_update::FAMILY, 0x0054_4c60, crate::game_update::frame::cell_grid_y(e, crate::word_as(cell))).into_ret().u32();
-                let grid_x = typed_call!(crate::game_update::FAMILY, 0x0054_4c30, crate::game_update::frame::cell_grid_x(e, crate::word_as(cell))).into_ret().u32();
-                typed_call!(crate::shader::FAMILY, 0x00b6_1570, crate::shader::grass::remove_cell(e, crate::word_as(grid_x), crate::word_as(grid_y)));
+                let grid_y = typed_call!(
+                    crate::game_update::FAMILY,
+                    0x0054_4c60,
+                    crate::game_update::frame::cell_grid_y(e, crate::word_as(cell))
+                )
+                .into_ret()
+                .u32();
+                let grid_x = typed_call!(
+                    crate::game_update::FAMILY,
+                    0x0054_4c30,
+                    crate::game_update::frame::cell_grid_x(e, crate::word_as(cell))
+                )
+                .into_ret()
+                .u32();
+                typed_call!(
+                    crate::shader::FAMILY,
+                    0x00b6_1570,
+                    crate::shader::grass::remove_cell(
+                        e,
+                        crate::word_as(grid_x),
+                        crate::word_as(grid_y)
+                    )
+                );
             }
         }
     }
 
-    if typed_call!(crate::cell_refs::FAMILY, 0x0045_4af0, crate::cell_refs::tes::fn_00454af0(e, crate::word_as(SETTING_FLAG_COPY))).into_ret().bool() {
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_4af0,
+        crate::cell_refs::tes::fn_00454af0(e, crate::word_as(SETTING_FLAG_COPY))
+    )
+    .into_ret()
+    .bool()
+    {
         let root = e.global::<u32>(ROOT_NODE);
-        let scene = typed_call!(crate::multibound::FAMILY, 0x0045_0b80, crate::multibound::getters::shadow_scene_node(e, crate::word_as(0u32))).into_ret().u32();
-        typed_call!(crate::cell_refs::FAMILY, 0x00b5_d9f0, crate::cell_refs::lighting::update_object_lighting(e, crate::word_as(scene), crate::word_as(root), crate::word_as(0u32)));
+        let scene = typed_call!(
+            crate::multibound::FAMILY,
+            0x0045_0b80,
+            crate::multibound::getters::shadow_scene_node(e, crate::word_as(0u32))
+        )
+        .into_ret()
+        .u32();
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x00b5_d9f0,
+            crate::cell_refs::lighting::update_object_lighting(
+                e,
+                crate::word_as(scene),
+                crate::word_as(root),
+                crate::word_as(0u32)
+            )
+        );
     }
     if e.global::<u32>(ROOT_NODE) != 0 {
         let update = at(ebp, -0x4c);
-        typed_call!(crate::game_update::FAMILY, 0x0043_d410, crate::game_update::frame::update_data_new(e, crate::word_as(update), crate::word_as(0.0f32), crate::word_as(0u32), crate::word_as(0u32)));
+        typed_call!(
+            crate::game_update::FAMILY,
+            0x0043_d410,
+            crate::game_update::frame::update_data_new(
+                e,
+                crate::word_as(update),
+                crate::word_as(0.0f32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
+        );
         let root = e.global::<u32>(ROOT_NODE);
-        typed_call!(crate::scene::FAMILY, 0x00a5_9c60, crate::scene::walk::update(e, crate::word_as(root), crate::word_as(update)));
+        typed_call!(
+            crate::scene::FAMILY,
+            0x00a5_9c60,
+            crate::scene::walk::update(e, crate::word_as(root), crate::word_as(update))
+        );
         let root = e.global::<u32>(ROOT_NODE);
-        typed_call!(crate::scene::FAMILY, 0x00a5_a040, crate::scene::properties::update_properties(e, crate::word_as(root)));
+        typed_call!(
+            crate::scene::FAMILY,
+            0x00a5_a040,
+            crate::scene::properties::update_properties(e, crate::word_as(root))
+        );
     }
 }
 
 /// This module's functions by address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
-    vec![
-        entry!(0x0057_d0a0, fn_0057d0a0(f32, f32, f32, u32, u32, u32, f32)),
-    ]
+    vec![entry!(
+        0x0057_d0a0,
+        fn_0057d0a0(f32, f32, f32, u32, u32, u32, f32)
+    )]
 }

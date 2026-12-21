@@ -20,6 +20,7 @@
 use crate::prelude::*;
 use crate::types::{BSSimpleArray, BSSimpleList, NiPoint3};
 use crate::units::fallout_ai::actor::Actor;
+use engine_core::x87::x87_step;
 
 /// `operator new` (cdecl, size).
 pub(crate) const OPERATOR_NEW: u32 = 0x0040_1000;
@@ -1685,8 +1686,8 @@ pub fn player_character_get_water_cell(
                 0x0045_2dc0,
                 &args![
                     high,
-                    (cell_x.wrapping_shl(12) as f64 + size) as f32,
-                    (cell_y.wrapping_shl(12) as f64 + size) as f32
+                    (x87_step(cell_x.wrapping_shl(12) as f64) + size).single(),
+                    (x87_step(cell_y.wrapping_shl(12) as f64) + size).single()
                 ],
             );
             (
@@ -2376,8 +2377,9 @@ fn settle_player_position(e: &mut Engine, this: Ptr<PlayerCharacter>, f: u32, ce
             let clearance: f64 = e.global(LAND_CLEARANCE);
             let land = e.mem.f32(height);
             let z = e.mem.f32(start + 8);
-            if (z as f64) < land as f64 + clearance {
-                e.mem.set_f32(start + 8, (land as f64 + clearance) as f32);
+            if (z as f64) < (x87_step(land as f64) + clearance).value() {
+                e.mem
+                    .set_f32(start + 8, (x87_step(land as f64) + clearance).single());
                 e.vcall(this.addr(), 0x2a8, &args![start]);
             }
         }
@@ -7236,11 +7238,13 @@ pub fn timed_curve_start(
     let growth = e.global::<f32>(0x0101_8144);
     let scale = e.global::<f64>(0x0107_5d30);
     for i in 0..0x32u32 {
-        e.mem
-            .set_f32(curve_sample(this, i), (ramp as f64 / scale) as f32);
+        e.mem.set_f32(
+            curve_sample(this, i),
+            (x87_step(ramp as f64) / scale).single(),
+        );
         e.mem.set_f32(
             curve_sample(this, 99 - i),
-            ((scale - ramp as f64) / scale) as f32,
+            ((x87_step(scale) - ramp as f64) / scale).single(),
         );
         ramp = (ramp as f64 + step as f64) as f32;
         step = (step as f64 + growth as f64) as f32;
@@ -8261,7 +8265,7 @@ fn aim_at_actor(
             if menu_value >= selected_value {
                 let threshold = setting_float(e, 0x011c_e8b8);
                 let divisor = e.call(0x0071_5da0, &args![]).f64();
-                let ratio = (selected_value / divisor) as f32;
+                let ratio = (x87_step(selected_value) / divisor).single();
                 covered = true;
                 let mut highest = 0.0f32;
                 let mut lowest = 0.0f32;
@@ -8294,14 +8298,17 @@ fn aim_at_actor(
                 let height = f32::from_bits(aim[2]);
                 if threshold > ratio {
                     e.set_global(LOOK_HEIGHT_OFFSET, (highest as f64 - height as f64) as f32);
-                } else if ratio as f64 > 1.0 - threshold as f64 {
+                } else if ratio as f64 > (x87_step(1.0) - threshold as f64).value() {
                     e.set_global(LOOK_HEIGHT_OFFSET, (lowest as f64 - height as f64) as f32);
                 } else {
                     let looking = e.call(0x0093_1d70, &args![this]).f32();
-                    let mut keep = angles[0] < looking && (ratio as f64) < threshold as f64 * 2.0;
+                    let mut keep = angles[0] < looking
+                        && (ratio as f64) < (x87_step(threshold as f64) * 2.0).value();
                     if !keep {
                         let looking = e.call(0x0093_1d70, &args![this]).f32();
-                        keep = angles[0] > looking && (ratio as f64) > 1.0 - threshold as f64 * 2.0;
+                        keep = angles[0] > looking
+                            && (ratio as f64)
+                                > (x87_step(1.0) - x87_step(threshold as f64) * 2.0).value();
                     }
                     if keep {
                         e.set_global(LOOK_HEIGHT_OFFSET, saved_offset);
@@ -8345,9 +8352,11 @@ fn aim_at_actor(
                     e.mem.f32(frame.addr() + 4)
                 });
                 let threshold = setting_float(e, 0x011c_ef2c);
-                let doubled = threshold as f64 + threshold as f64;
+                let doubled = (x87_step(threshold as f64) + threshold as f64).value();
                 if (outputs as f64) < doubled || (outputs as f64) > 1.0 - doubled {
-                    let offset = f32::from_bits(target[2]) as f64 - f32::from_bits(aim[2]) as f64;
+                    let offset = (x87_step(f32::from_bits(target[2]) as f64)
+                        - f32::from_bits(aim[2]) as f64)
+                        .value();
                     e.set_global(LOOK_HEIGHT_OFFSET, offset as f32);
                 }
             }
@@ -8481,7 +8490,7 @@ fn apply_look_input(
     let unflipped = e.call(0x004e_af60, &args![this]).u8() == 0;
     let animation = e.call(0x0095_0a60, &args![this, unflipped as u32]).u32();
     let animation_scale = e.call(0x004e_3d00, &args![animation]).f64();
-    let time_step = (animation_scale * time_step as f64) as f32;
+    let time_step = (x87_step(animation_scale) * time_step as f64).single();
     // The dead zone of the four stick tests below: the exe's `0x21f1` (immediates `0x9455F5`,
     // `0x945644`, `0x9456F0`, `0x945710`) unless JIP LN NVSE's `SetDeadZoneRS` rewrote them.
     let dead_zone = e.pad_dead_zone_right();
@@ -8493,7 +8502,10 @@ fn apply_look_input(
                 right_x = 0;
             }
             let response = e.global::<f64>(0x0101_ffa0);
-            zoom = truncate(e, right_x as f64 * response * time_step as f64);
+            zoom = truncate(
+                e,
+                (x87_step(right_x as f64) * response * time_step as f64).value(),
+            );
             yaw = e.call(0x00a2_3390, &args![input, 0u32, 9u32]).i32();
             if e.call(0x00ec_7d40, &args![yaw]).i32() < dead_zone {
                 yaw = 0;
@@ -8531,8 +8543,8 @@ fn apply_look_input(
             }
             let range = e.global::<f64>(0x0102_9790);
             let (stick_x, stick_y, mut length) = e.with_stack(12, |e, vector| {
-                let x = (yaw as f64 / range) as f32;
-                let y = (pitch as f64 / range) as f32;
+                let x = (x87_step(yaw as f64) / range).single();
+                let y = (x87_step(pitch as f64) / range).single();
                 e.mem.set_f32(vector.addr(), x);
                 e.mem.set_f32(vector.addr() + 4, y);
                 e.mem.set_f32(vector.addr() + 8, 0.0);
@@ -8566,11 +8578,16 @@ fn apply_look_input(
             }
             yaw = truncate(
                 e,
-                yaw_curve as f64 * unit_x as f64 * yaw_speed as f64 * time_step as f64,
+                (x87_step(yaw_curve as f64) * unit_x as f64 * yaw_speed as f64 * time_step as f64)
+                    .value(),
             );
             pitch = truncate(
                 e,
-                pitch_curve as f64 * unit_y as f64 * pitch_speed as f64 * time_step as f64,
+                (x87_step(pitch_curve as f64)
+                    * unit_y as f64
+                    * pitch_speed as f64
+                    * time_step as f64)
+                    .value(),
             );
             if yaw_negative {
                 yaw = yaw.wrapping_neg();
@@ -8612,10 +8629,13 @@ fn apply_look_input(
         }
         if e.mem.u8(FREE_CAMERA_FLAG) != 0 || e.get(this, PlayerCharacter::b3rdPerson) {
             let distance = e.global::<f32>(ZOOM_DISTANCE) as f64;
-            let scaled = zoom as f64 / e.global::<f64>(0x0107_18b8) * distance;
+            let scaled = (x87_step(zoom as f64) / e.global::<f64>(0x0107_18b8) * distance).value();
             let setting = if zoom > 0 { 0x011c_dc98 } else { 0x011c_d2ac };
             let speed = setting_float(e, setting);
-            e.set_global(ZOOM_DISTANCE, (distance - speed as f64 * scaled) as f32);
+            e.set_global(
+                ZOOM_DISTANCE,
+                (x87_step(distance) - x87_step(speed as f64) * scaled).single(),
+            );
             let in_first_person = e.vcall(this.addr(), 0x22c, &args![0u32]).u8() != 0;
             if in_first_person {
                 let limit = setting_float(e, 0x011c_d614);
@@ -8675,13 +8695,14 @@ fn apply_look_input(
     if (e.mem.u8(FREE_CAMERA_FLAG) != 0 || e.mem.u8(SECOND_STICK_FLAG) != 0)
         && e.vcall(process, 0x610, &args![]).u32() == 0
     {
-        let step = yaw as f64 * e.global::<f64>(0x0102_3128);
+        let step = (x87_step(yaw as f64) * e.global::<f64>(0x0102_3128)).value();
         let speed = setting_float(e, 0x011c_dd90);
-        let turned =
-            speed as f64 * step * time_step as f64 + e.global::<f32>(ACCUMULATED_YAW) as f64;
+        let turned = (x87_step(speed as f64) * step * time_step as f64
+            + e.global::<f32>(ACCUMULATED_YAW) as f64)
+            .value();
         e.set_global(ACCUMULATED_YAW, turned as f32);
         if !vanity_turn_gamepad_test(e) {
-            let step = pitch as f64 * e.global::<f64>(0x0102_3128);
+            let step = (x87_step(pitch as f64) * e.global::<f64>(0x0102_3128)).value();
             let speed = setting_float(e, 0x011c_d444);
             let turned =
                 speed as f64 * step * time_step as f64 + e.global::<f32>(ACCUMULATED_PITCH) as f64;
@@ -8727,7 +8748,8 @@ fn apply_look_input(
                 } else if turn_mode == 0 {
                     let magnitude = e.call(0x0040_8860, &args![turn]).f64();
                     let sensitivity = setting_float(e, 0x011e_0a6c);
-                    let divisor = sensitivity as f64 * e.global::<f64>(0x0103_56d8);
+                    let divisor =
+                        (x87_step(sensitivity as f64) * e.global::<f64>(0x0103_56d8)).value();
                     e.set_global(TURN_SPEED, (magnitude / divisor) as f32);
                     if e.global::<f32>(TURN_SPEED) as f64 > e.global::<f64>(0x0101_6ff0) {
                         let speed = e.global::<f32>(0x0101_6088);
@@ -8740,7 +8762,7 @@ fn apply_look_input(
         }
         if pitch != 0 {
             let sensitivity = setting_float(e, 0x011e_0a6c);
-            let turn = (sensitivity as f64 * pitch as f64 * view_scale as f64) as f32;
+            let turn = (x87_step(sensitivity as f64) * pitch as f64 * view_scale as f64).single();
             e.call(0x0093_1e50, &args![this, turn]);
         }
     }
@@ -9227,7 +9249,7 @@ fn input_in_frame(
         let size_x = e.call(0x00ec_7d40, &args![stick_x]).i32();
         if size_y < size_x {
             let size_x = e.call(0x00ec_7d40, &args![stick_x]).i32();
-            let factor = size_x as f64 * e.global::<f64>(0x0108_b048);
+            let factor = (x87_step(size_x as f64) * e.global::<f64>(0x0108_b048)).value();
             e.set_global(MOVE_SPEED_FACTOR, factor as f32);
             if stick_x < 0 {
                 or_word(e, flags, 4);
@@ -9241,7 +9263,7 @@ fn input_in_frame(
                 e.call(0x00a2_4280, &args![input, 1u32]);
             }
             let size_y = e.call(0x00ec_7d40, &args![stick_y]).i32();
-            let factor = size_y as f64 * e.global::<f64>(0x0108_b048);
+            let factor = (x87_step(size_y as f64) * e.global::<f64>(0x0108_b048)).value();
             e.set_global(MOVE_SPEED_FACTOR, factor as f32);
         }
         if e.global::<f32>(MOVE_SPEED_FACTOR) as f64 > e.global::<f64>(0x0101_2070) {
@@ -9312,11 +9334,11 @@ fn input_in_frame(
                 }
                 let up = e.global::<f64>(0x0102_e430);
                 let across = e.global::<f64>(0x0102_40c0);
-                let z = e.mem.f32(query + 8) as f64 + up;
+                let z = (x87_step(e.mem.f32(query + 8) as f64) + up).value();
                 e.mem.set_f32(query + 8, z as f32);
-                let y = e.mem.f32(query + 4) as f64 + across;
+                let y = (x87_step(e.mem.f32(query + 4) as f64) + across).value();
                 e.mem.set_f32(query + 4, y as f32);
-                let x = e.mem.f32(query) as f64 + across;
+                let x = (x87_step(e.mem.f32(query) as f64) + across).value();
                 e.mem.set_f32(query, x as f32);
                 let object = e.global::<u32>(0x011e_07ec);
                 e.call(0x0056_10f0, &args![object, query]);
@@ -9447,31 +9469,33 @@ fn ufo_camera_in_frame(e: &mut Engine, this: Ptr<PlayerCharacter>, frame: u32) {
     }
     e.call(0x004b_7210, &args![]);
     if e.call(0x004b_71d0, &args![]).u8() != 0 {
-        let heading_step =
-            setting_float(e, 0x011e_0a6c) as f64 * look_x as f64 / e.global::<f64>(0x0107_37c8);
+        let heading_step = (x87_step(setting_float(e, 0x011e_0a6c) as f64) * look_x as f64
+            / e.global::<f64>(0x0107_37c8))
+        .value();
         let heading = e.get(this, PlayerCharacter::fUFOCameraHeading);
         e.set(
             this,
             PlayerCharacter::fUFOCameraHeading,
-            (heading_step + heading as f64) as f32,
+            (x87_step(heading_step) + heading as f64).single(),
         );
-        let pitch_step =
-            setting_float(e, 0x011e_0a6c) as f64 * look_y as f64 / e.global::<f64>(0x0108_b0a8);
+        let pitch_step = (x87_step(setting_float(e, 0x011e_0a6c) as f64) * look_y as f64
+            / e.global::<f64>(0x0108_b0a8))
+        .value();
         let pitch = e.get(this, PlayerCharacter::fUFOCameraPitch);
         e.set(
             this,
             PlayerCharacter::fUFOCameraPitch,
-            (pitch_step + pitch as f64) as f32,
+            (x87_step(pitch_step) + pitch as f64).single(),
         );
     } else {
-        let heading_step = setting_float(e, 0x011e_0a6c) as f64 * look_x as f64;
+        let heading_step = (x87_step(setting_float(e, 0x011e_0a6c) as f64) * look_x as f64).value();
         let heading = e.get(this, PlayerCharacter::fUFOCameraHeading);
         e.set(
             this,
             PlayerCharacter::fUFOCameraHeading,
             (heading_step + heading as f64) as f32,
         );
-        let pitch_step = setting_float(e, 0x011e_0a6c) as f64 * look_y as f64;
+        let pitch_step = (x87_step(setting_float(e, 0x011e_0a6c) as f64) * look_y as f64).value();
         let pitch = e.get(this, PlayerCharacter::fUFOCameraPitch);
         e.set(
             this,
@@ -9498,30 +9522,30 @@ fn ufo_camera_in_frame(e: &mut Engine, this: Ptr<PlayerCharacter>, frame: u32) {
         let mut stick_y = e.call(0x00a2_3390, &args![input, 0u32, 8u32]).i32();
         stick_x = ufo_dead_zone(e, stick_x, 0x0094_ab59);
         let range = e.global::<f64>(0x0102_9790);
-        let move_x = (stick_x as f64 / range) as f32;
+        let move_x = (x87_step(stick_x as f64) / range).single();
         stick_y = ufo_dead_zone(e, stick_y, 0x0094_ab88);
-        let move_y = (stick_y as f64 / range) as f32;
+        let move_y = (x87_step(stick_y as f64) / range).single();
         let speed = e.global::<f64>(0x0101_5a38);
-        let x = (move_x as f64 * speed + e.mem.f32(movement) as f64) as f32;
+        let x = (x87_step(move_x as f64) * speed + e.mem.f32(movement) as f64).single();
         e.mem.set_f32(movement, x);
-        let y = (move_y as f64 * speed + e.mem.f32(movement + 4) as f64) as f32;
+        let y = (x87_step(move_y as f64) * speed + e.mem.f32(movement + 4) as f64).single();
         e.mem.set_f32(movement + 4, y);
     } else {
         let step = e.global::<f64>(0x0102_0758);
         if button_state(e, input, 0, 0) {
-            let y = (e.mem.f32(movement + 4) as f64 + step) as f32;
+            let y = (x87_step(e.mem.f32(movement + 4) as f64) + step).single();
             e.mem.set_f32(movement + 4, y);
         }
         if button_state(e, input, 1, 0) {
-            let y = (e.mem.f32(movement + 4) as f64 - step) as f32;
+            let y = (x87_step(e.mem.f32(movement + 4) as f64) - step).single();
             e.mem.set_f32(movement + 4, y);
         }
         if button_state(e, input, 3, 0) {
-            let x = (e.mem.f32(movement) as f64 + step) as f32;
+            let x = (x87_step(e.mem.f32(movement) as f64) + step).single();
             e.mem.set_f32(movement, x);
         }
         if button_state(e, input, 2, 0) {
-            let x = (e.mem.f32(movement) as f64 - step) as f32;
+            let x = (x87_step(e.mem.f32(movement) as f64) - step).single();
             e.mem.set_f32(movement, x);
         }
         if button_state(e, input, 9, 0) {
@@ -9539,11 +9563,11 @@ fn ufo_camera_in_frame(e: &mut Engine, this: Ptr<PlayerCharacter>, frame: u32) {
     let mut elapsed = 0.0f32;
     let last = e.global::<u32>(0x011e_0bf8);
     if last != 0 {
-        elapsed = (now.wrapping_sub(last) as f64 / e.global::<f64>(0x0101_7b70)) as f32;
+        elapsed = (x87_step(now.wrapping_sub(last) as f64) / e.global::<f64>(0x0101_7b70)).single();
         elapsed = e.call(0x0040_ebd0, &args![elapsed, 1.0f32]).f32();
     }
     e.set_global(0x011e_0bf8, now);
-    let scale = (elapsed as f64 * e.global::<f64>(0x0102_0758)) as f32;
+    let scale = (x87_step(elapsed as f64) * e.global::<f64>(0x0102_0758)).single();
     e.call(0x0043_9180, &args![movement, scale]);
     let rotated = e
         .call(0x004b_4500, &args![product, frame + UFO_ORIGIN, movement])
@@ -10833,12 +10857,12 @@ fn camera_distance_in_frame(
         } else {
             let base = e.call(SETTING_FLOAT_GETTER, &args![0x011c_cfd8u32]).u32();
             let near = setting_float(e, 0x011c_da94);
-            let from_near = e.global::<f32>(ZOOM_DISTANCE) as f64 - near as f64;
+            let from_near = (x87_step(e.global::<f32>(ZOOM_DISTANCE) as f64) - near as f64).value();
             let far = setting_float(e, 0x011c_de14);
             let near = setting_float(e, 0x011c_da94);
             let ratio = from_near / (far as f64 - near as f64);
             let scale = setting_float(e, 0x011c_dd60);
-            blend = (scale as f64 * ratio + e.mem.f32(base) as f64) as f32;
+            blend = (x87_step(scale as f64) * ratio + e.mem.f32(base) as f64).single();
         }
     }
     copy_point(e, current, position);
@@ -10903,17 +10927,18 @@ fn camera_distance_in_frame(
         if hit_something && !collision_off {
             e.call(0x0045_78c0, &args![pick_origin, pick_direction]);
             let hit = e.call(0x0045_7990, &args![pick_origin]).f64();
-            if length as f64 - hit > e.global::<f64>(0x0101_1590) {
+            if (x87_step(length as f64) - hit).value() > e.global::<f64>(0x0101_1590) {
                 e.mem.set_u8(CAMERA_BLOCKED, 1);
             }
             let hit = e.call(0x0045_7990, &args![pick_origin]).f64();
             let margin = setting_float(e, 0x011e_0934);
-            length = (hit - margin as f64 * e.global::<f64>(0x0101_1588)) as f32;
+            length =
+                (x87_step(hit) - x87_step(margin as f64) * e.global::<f64>(0x0101_1588)).single();
         }
     }
     let rate = setting_float(e, 0x011c_d288);
     let elapsed = e.call(0x0084_d030, &args![0x011f_6394u32]).f64();
-    let step = ((elapsed * rate as f64) * blend as f64) as f32;
+    let step = ((x87_step(elapsed) * rate as f64) * blend as f64).single();
     let mut ceiling = setting_float(e, 0x011c_d568);
     if e.mem.u8(FREE_CAMERA_FLAG) != 0 {
         ceiling = setting_float(e, 0x011c_de14);
@@ -10922,7 +10947,9 @@ fn camera_distance_in_frame(
         let direction = mode as i32 as f64;
         let mut stepped = false;
         if mode == 1 {
-            let wanted = direction * step as f64 + e.global::<f32>(CAMERA_DISTANCE) as f64;
+            let wanted = (x87_step(direction) * step as f64
+                + e.global::<f32>(CAMERA_DISTANCE) as f64)
+                .value();
             if (length as f64) < wanted {
                 e.set_global(CAMERA_DISTANCE, length);
                 e.set_global(0x011e_07dc, 0.0f32);
@@ -10931,7 +10958,9 @@ fn camera_distance_in_frame(
             }
         }
         if !stepped {
-            let moved = mode as i32 as f64 * step as f64 + e.global::<f32>(CAMERA_DISTANCE) as f64;
+            let moved = (x87_step(mode as i32 as f64) * step as f64
+                + e.global::<f32>(CAMERA_DISTANCE) as f64)
+                .value();
             e.set_global(CAMERA_DISTANCE, moved as f32);
         }
         let distance = e.global::<f32>(CAMERA_DISTANCE);
@@ -10949,7 +10978,8 @@ fn camera_distance_in_frame(
         e.mem.set_u8(CAMERA_SNAP, 0);
     } else {
         let distance = e.global::<f32>(CAMERA_DISTANCE);
-        if distance >= length || (length as f64) < distance as f64 + step as f64 {
+        if distance >= length || (length as f64) < (x87_step(distance as f64) + step as f64).value()
+        {
             e.set_global(CAMERA_DISTANCE, length);
         } else {
             e.set_global(CAMERA_DISTANCE, (distance as f64 + step as f64) as f32);
@@ -10992,7 +11022,7 @@ fn camera_distance_in_frame(
     {
         let controller = e.call(0x0093_06d0, &args![this]).u32();
         let height = e.call(0x0088_53a0, &args![this]).f64();
-        let above = (height - e.global::<f64>(0x0108_b0a0)) as f32;
+        let above = (x87_step(height) - e.global::<f64>(0x0108_b0a0)).single();
         let margin = setting_float(e, 0x011e_09c8);
         if e.call(
             0x0062_14d0,
@@ -11008,7 +11038,8 @@ fn camera_distance_in_frame(
         let fade = e.global::<f32>(PLAYER_FADE);
         if fade as f64 > 0.0 && e.mem.u8(PLAYER_FADE_LATCH) == 0 {
             let elapsed = e.call(0x0084_d030, &args![0x011f_6394u32]).f64();
-            let faded = fade as f64 - elapsed * e.global::<f64>(0x0101_db80);
+            let faded =
+                (x87_step(fade as f64) - x87_step(elapsed) * e.global::<f64>(0x0101_db80)).value();
             e.set_global(PLAYER_FADE, faded as f32);
             if e.global::<f32>(PLAYER_FADE) < 0.0 {
                 e.set_global(PLAYER_FADE, 0.0f32);
@@ -11019,8 +11050,9 @@ fn camera_distance_in_frame(
         let fade = e.global::<f32>(PLAYER_FADE);
         if (fade as f64) < 1.0 {
             let elapsed = e.call(0x0084_d030, &args![0x011f_6394u32]).f64();
-            let faded =
-                elapsed * e.global::<f64>(0x0101_db80) + e.global::<f32>(PLAYER_FADE) as f64;
+            let faded = (x87_step(elapsed) * e.global::<f64>(0x0101_db80)
+                + e.global::<f32>(PLAYER_FADE) as f64)
+                .value();
             e.set_global(PLAYER_FADE, faded as f32);
             if e.global::<f32>(PLAYER_FADE) as f64 > 1.0
                 || mode != 0
@@ -11043,7 +11075,7 @@ fn camera_distance_in_frame(
         e.call(0x0043_9ef0, &args![position, travel, placed]);
         let moved = e.call(0x0045_7990, &args![travel]).f64();
         let elapsed = e.call(0x0084_d030, &args![0x011f_6394u32]).f64();
-        e.set_global(0x011e_07dc, (moved / elapsed) as f32);
+        e.set_global(0x011e_07dc, (x87_step(moved) / elapsed).single());
         if mode == -1 {
             let world = e.global::<u32>(0x011e_07d0);
             let point = e.call(0x0045_bb80, &args![world]).u32();
@@ -11411,9 +11443,9 @@ fn third_person_camera(
         let angle = e.global::<f32>(0x011e_08fc);
         let two_pi = e.global::<f64>(0x0101_ff48);
         if angle < 0.0 {
-            e.set_global(0x011e_08fc, (angle as f64 + two_pi) as f32);
+            e.set_global(0x011e_08fc, (x87_step(angle as f64) + two_pi).single());
         } else if angle as f64 > two_pi {
-            e.set_global(0x011e_08fc, (angle as f64 - two_pi) as f32);
+            e.set_global(0x011e_08fc, (x87_step(angle as f64) - two_pi).single());
         }
         let heading = e.vcall(this.addr(), 0x2bc, &args![0u32]).f32();
         let turned = (heading as f64 + e.global::<f32>(0x011e_08fc) as f64) as f32;
@@ -11421,7 +11453,8 @@ fn third_person_camera(
         let pitch = e.global::<f32>(0x011e_08f4);
         e.call(0x0052_4ac0, &args![pitch_rotation, pitch]);
         let scale = e.call(0x0056_7400, &args![this]).f64();
-        let height = scale * e.global::<f64>(0x0101_7a40) + e.mem.f32(eye + 8) as f64;
+        let height =
+            (x87_step(scale) * e.global::<f64>(0x0101_7a40) + e.mem.f32(eye + 8) as f64).value();
         e.mem.set_f32(eye + 8, height as f32);
     } else {
         let fov = e.get(this, PlayerCharacter::f3rdPersonFOV);
@@ -11436,7 +11469,7 @@ fn third_person_camera(
             (e.global::<f32>(LAST_PITCH) as f64 + e.global::<f32>(ACCUMULATED_PITCH) as f64) as f32;
         vanity_pitch_rotation(e, pitch_rotation, tilted);
         let eye_height = e.get(this, PlayerCharacter::fEyeHeight);
-        let faded = eye_height as f64 * e.global::<f32>(0x011a_3b64) as f64;
+        let faded = (x87_step(eye_height as f64) * e.global::<f32>(0x011a_3b64) as f64).value();
         let scale = e.call(0x0056_7400, &args![this]).f64();
         let raised = scale * faded + e.mem.f32(eye + 8) as f64;
         e.mem.set_f32(eye + 8, raised as f32);
@@ -11445,7 +11478,7 @@ fn third_person_camera(
         let head_point = e.global::<u32>(0x011e_07d4);
         let second = e.call(0x0045_bb80, &args![head_point]).u32();
         let offset = (e.mem.f32(first + 8) as f64 - e.mem.f32(second + 8) as f64) as f32;
-        let raised = e.mem.f32(eye + 8) as f64 + offset as f64;
+        let raised = (x87_step(e.mem.f32(eye + 8) as f64) + offset as f64).value();
         e.mem.set_f32(eye + 8, raised as f32);
     }
     // The zoom-in blend factor.
@@ -11453,7 +11486,7 @@ fn third_person_camera(
     if setting_float(e, 0x011c_d844) as f64 > 0.0 {
         let limit = setting_float(e, 0x011c_d844);
         let zoom = e.global::<f32>(ZOOM_DISTANCE);
-        blend = (1.0 - zoom as f64 / limit as f64) as f32;
+        blend = (x87_step(1.0) - x87_step(zoom as f64) / limit as f64).single();
         if blend < 0.0 {
             blend = 0.0;
         }
@@ -11680,8 +11713,9 @@ fn camera_tail(
     let log_input = e.mem.f32(bounds + 4);
     let logarithm = e.call(0x004b_1460, &args![log_input]).f64();
     let size = e.call(0x0050_8070, &args![space]).f64();
-    let ratio = (logarithm / size) as f32;
-    let threshold = (1.0 - ratio as f64 / e.global::<f64>(0x0102_40b0)) as f32;
+    let ratio = (x87_step(logarithm) / size).single();
+    let threshold =
+        (x87_step(1.0) - x87_step(ratio as f64) / e.global::<f64>(0x0102_40b0)).single();
     let scratch = frame.point();
     let direction = e.call(0x0045_bba0, &args![space, scratch]).u32();
     copy_words(e, facing, direction, 3);

@@ -24,6 +24,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::types::{BSSimpleArray, NiPlane, NiPoint3};
+use engine_core::x87::x87_step;
 
 /// The class's vtable.
 const VTABLE: u32 = 0x0106_9ddc;
@@ -1506,11 +1507,11 @@ pub fn bstempeffectsimpledecal_update(e: &mut Engine, this: Ptr<Decal>, delta: f
     }
     let age = e.call(EFFECT_AGE, &args![this]).f64();
     let lifetime = e.call(EFFECT_LIFETIME, &args![this]).f64();
-    let overshoot = (age - lifetime) as f32;
+    let overshoot = (x87_step(age) - lifetime).single();
     let zero: f64 = e.global(ZERO);
     let one: f64 = e.global(ONE);
     if overshoot as f64 >= zero && overshoot as f64 <= one {
-        let alpha = ((1.0f64 - overshoot as f64) / one) as f32;
+        let alpha = ((x87_step(1.0f64) - overshoot as f64) / one).single();
         let property_type = e.call(MATERIAL_PROPERTY_TYPE, &args![]).u32();
         let shape = ni_pointer_get(e, t + Decal::sp3D.off);
         let property = e
@@ -1651,7 +1652,7 @@ pub fn fn_0068cb60(
         e.call(MEMORY_FILL, &args![map, 0xffff_ffffu32, triangles * 3 * 2]);
     }
     let limit = e.global::<f32>(CLIP_ANGLE_LIMIT);
-    let reciprocal = (1.0f64 / (1.0f64 - limit as f64)) as f32;
+    let reciprocal = (x87_step(1.0f64) / (x87_step(1.0f64) - limit as f64)).single();
 
     let mut j = 0i32;
     while j < count {
@@ -1768,7 +1769,7 @@ fn add_vertex_data(
     .into_ret()
     .f64();
     let length = e.call(POINT3_LENGTH, &args![local]).f64();
-    let alpha = (((dot / length) - limit as f64) * reciprocal as f64) as f32;
+    let alpha = (((x87_step(dot) / length) - limit as f64) * reciprocal as f64).single();
     e.mem.free(local);
     let alpha = if alpha > 0.0 { alpha } else { 0.0 };
     let (red, green, blue) = (
@@ -2344,7 +2345,7 @@ pub fn bstempeffectsimpledecal_create_debug_box(
         let z = e.mem.f32(vertices + 12 * i + 8);
         e.mem.set_f32(
             vertices + 12 * i + 8,
-            ((depth as f64 + depth as f64) * z as f64) as f32,
+            ((x87_step(depth as f64) + depth as f64) * z as f64).single(),
         );
         copy_words(e, colors + 16 * i, color.addr(), 4);
         i += 1;

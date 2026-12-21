@@ -1,6 +1,7 @@
 //! Per-frame effects shared by the rendered menus.
 use crate::{crt, game_update, multibound, scene};
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 use engine_core::x87::{
     x87_add, x87_div, x87_load32, x87_m32, x87_quiet_bits, x87_store32, x87_sub,
 };
@@ -142,7 +143,9 @@ pub fn scale_player(e: &mut Engine, menu: Ptr, scale: f32) {
         crate::scripts::run::float_at_c(e, Ptr::new(bound)); registers bound
     )
     .f32();
-    let value = super::narrow(f64::from(radius) * e.global::<f64>(0x0102_1928) * f64::from(scale));
+    let value = super::narrow(
+        (x87_step(f64::from(radius)) * e.global::<f64>(0x0102_1928) * f64::from(scale)).value(),
+    );
     let parent = typed_call!(
         leaf::FAMILY,
         0x0055_9450,

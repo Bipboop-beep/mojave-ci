@@ -5,6 +5,7 @@ use crate::prelude::*;
 use crate::units::havok_sdk::hkpsphereshape::{
     load_bits, load_vec, store_bits, store_vec, zip_with, HALF_F32, ZERO_F32,
 };
+use engine_core::x87::x87_step;
 
 /// The memory router (`00c85750`): its first word is the stack-like scratch allocator's top and
 /// its `+0x10` word is the allocator (virtual slot 4 allocates, slot `0x10` frees).
@@ -556,17 +557,17 @@ fn build_height_field(e: &mut Engine, b: Build) {
         if e.mem.i32(b.shape + 0x14) - 1 > 0 {
             let faces = raw + 0xc;
             let x_float = x as f32;
-            let x_low = (f64::from(x_float) + zero) as f32;
-            let x_high = (f64::from(x_float) + one) as f32;
+            let x_low = (x87_step(f64::from(x_float)) + zero).single();
+            let x_high = (x87_step(f64::from(x_float)) + one).single();
             e.mem.set_u32(s + 0x2c, x_low.to_bits());
             e.mem.set_u32(s + 0x90, x_high.to_bits());
             loop {
                 let z = e.mem.i32(s + 0xc);
                 let height_00 = e.vcall(b.shape, 0x34, &args![x, z]).f32();
                 let z_float = z as f32;
-                let z_low = (f64::from(z_float) + zero) as f32;
+                let z_low = (x87_step(f64::from(z_float)) + zero).single();
                 let height_01 = e.vcall(b.shape, 0x34, &args![x, z + 1]).f32();
-                let z_high = (f64::from(z_float) + one) as f32;
+                let z_high = (x87_step(f64::from(z_float)) + one).single();
                 let height_10 = e.vcall(b.shape, 0x34, &args![x + 1, z]).f32();
                 let height_11 = e.vcall(b.shape, 0x34, &args![x + 1, z + 1]).f32();
                 e.mem.set_i32(s + 0xc, z + 1);

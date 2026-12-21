@@ -59,8 +59,16 @@ fn destroy_sound_holder(e: &mut Engine, this: Ptr, vtable: Option<u32>) {
     if let Some(vtable) = vtable {
         e.mem.set_u32(this.addr(), vtable);
     }
-    typed_call!(crate::dispatch::FAMILY, 0x0048_3710, crate::dispatch::refs::nothing_1(e, crate::word_as(payload(this))));
-    typed_call!(crate::cell_refs::FAMILY, 0x0040_ecb0, crate::cell_refs::extra_list::extra_data_drop(e, crate::word_as(this)));
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0048_3710,
+        crate::dispatch::refs::nothing_1(e, crate::word_as(payload(this)))
+    );
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0040_ecb0,
+        crate::cell_refs::extra_list::extra_data_drop(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00436720
@@ -74,11 +82,31 @@ pub fn fn_00436720(e: &mut Engine, this: Ptr<ExtraActivateLoopSound>) {
 /// descriptor `target_type`, then asks `BSExtraData::Compare`. `None` means the
 /// answer is already true.
 fn compare_start(e: &mut Engine, this: Ptr, other: Ptr, target_type: u32) -> Option<Ptr> {
-    let cast: Ptr = typed_call!(crate::crt::FAMILY, 0x00ec_43fb, crate::crt::rtti::rt_dyn_cast(e, crate::word_as(other), crate::word_as(0u32), crate::word_as(BS_EXTRA_DATA_TYPE), crate::word_as(target_type), crate::word_as(0u32))).into_ret().ptr();
+    let cast: Ptr = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(other),
+            crate::word_as(0u32),
+            crate::word_as(BS_EXTRA_DATA_TYPE),
+            crate::word_as(target_type),
+            crate::word_as(0u32)
+        )
+    )
+    .into_ret()
+    .ptr();
     if cast.is_null() {
         return None;
     }
-    if typed_call!(crate::cell_refs::FAMILY, 0x0040_f700, crate::cell_refs::extra_list::extra_compare(e, crate::word_as(this), crate::word_as(other))).into_ret().bool() {
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0040_f700,
+        crate::cell_refs::extra_list::extra_compare(e, crate::word_as(this), crate::word_as(other))
+    )
+    .into_ret()
+    .bool()
+    {
         return None;
     }
     Some(cast)
@@ -113,7 +141,13 @@ pub fn extra_radiation_compare(e: &mut Engine, this: Ptr<ExtraRadiation>, other:
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
         entry!(0x0043_6720, fn_00436720(Ptr<ExtraActivateLoopSound>)),
-        entry!(0x0043_6bd0, extra_radius_compare(Ptr<ExtraRadius>, Ptr) -> bool),
-        entry!(0x0043_6c40, extra_radiation_compare(Ptr<ExtraRadiation>, Ptr) -> bool),
+        entry!(
+            0x0043_6bd0,
+            extra_radius_compare(Ptr<ExtraRadius>, Ptr) -> bool
+        ),
+        entry!(
+            0x0043_6c40,
+            extra_radiation_compare(Ptr<ExtraRadiation>, Ptr) -> bool
+        ),
     ]
 }

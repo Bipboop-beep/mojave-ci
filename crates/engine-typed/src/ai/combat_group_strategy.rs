@@ -1,5 +1,6 @@
 use engine_core::prelude::*;
 use engine_core::units::crt::glue::alloca16_esp;
+use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -122,7 +123,13 @@ pub fn fn_0098fdf0(e: &mut Engine, strategy_type: u32) -> Ptr<CombatGroupStrateg
             return Ptr::NULL;
         }
     };
-    let block = typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, crate::word_as(8u32))).into_ret().ptr::<CombatGroupStrategy>();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, crate::word_as(8u32))
+    )
+    .into_ret()
+    .ptr::<CombatGroupStrategy>();
     if block.is_null() {
         return Ptr::NULL;
     }
@@ -138,7 +145,13 @@ pub fn fn_0098fdf0(e: &mut Engine, strategy_type: u32) -> Ptr<CombatGroupStrateg
 /// null if none. The `CombatGroupData` is built on the stack and destroyed
 /// (`009863b0`) on every path past it.
 pub fn fn_009900f0(e: &mut Engine, group: Ptr<CombatGroup>) -> Ptr<CombatGroupStrategy> {
-    let disabled = typed_call!(crate::game_update::FAMILY, 0x0040_8d60, crate::game_update::readers::setting_byte(e, crate::word_as(CHOICE_DISABLED_HOLDER))).into_ret().u32();
+    let disabled = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_8d60,
+        crate::game_update::readers::setting_byte(e, crate::word_as(CHOICE_DISABLED_HOLDER))
+    )
+    .into_ret()
+    .u32();
     if e.mem.u8(disabled) != 0 {
         return Ptr::NULL;
     }
@@ -155,7 +168,16 @@ pub fn fn_009900f0(e: &mut Engine, group: Ptr<CombatGroup>) -> Ptr<CombatGroupSt
         } else {
             let mut chosen = 0;
             for index in 0..4u32 {
-                let strategy = typed_call!(crate::ai::FAMILY, 0x0098_e980, crate::ai::actor_state::combatgroup_get_strategy_table(e, crate::word_as(index))).into_ret().u32();
+                let strategy = typed_call!(
+                    crate::ai::FAMILY,
+                    0x0098_e980,
+                    crate::ai::actor_state::combatgroup_get_strategy_table(
+                        e,
+                        crate::word_as(index)
+                    )
+                )
+                .into_ret()
+                .u32();
                 if strategy == 0 {
                     continue;
                 }
@@ -164,7 +186,11 @@ pub fn fn_009900f0(e: &mut Engine, group: Ptr<CombatGroup>) -> Ptr<CombatGroupSt
                     break;
                 }
                 if e.vcall(strategy, 0x00, &args![group, data]).bool() {
-                    typed_call!(crate::ai::FAMILY, 0x0098_a3c0, crate::ai::combat_roster::reset_member_strategies(e, crate::word_as(group)));
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x0098_a3c0,
+                        crate::ai::combat_roster::reset_member_strategies(e, crate::word_as(group))
+                    );
                     e.vcall(strategy, 0x04, &args![group, data]);
                     chosen = strategy;
                     break;
@@ -172,7 +198,11 @@ pub fn fn_009900f0(e: &mut Engine, group: Ptr<CombatGroup>) -> Ptr<CombatGroupSt
             }
             chosen
         };
-        typed_call!(crate::ai::FAMILY, 0x0098_63b0, crate::ai::lifecycle::combatgroup_destruct(e, crate::word_as(data)));
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0098_63b0,
+            crate::ai::lifecycle::combatgroup_destruct(e, crate::word_as(data))
+        );
         Ptr::new(result)
     })
 }
@@ -187,17 +217,53 @@ pub fn combat_group_strategy_get_combat_group_strategy_by_name(
     name: Ptr,
 ) -> Ptr<CombatGroupStrategy> {
     e.with_stack(0x104, |e, buffer| {
-        typed_call!(crate::crt::FAMILY, 0x0040_6d30, crate::crt::game_wrappers::strcpy_s(e, crate::word_as(buffer), crate::word_as(0x104u32), crate::word_as(name)));
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_6d30,
+            crate::crt::game_wrappers::strcpy_s(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(0x104u32),
+                crate::word_as(name)
+            )
+        );
         let mut at = buffer.addr();
         while e.mem.u8(at) != 0 {
-            let upper = typed_call!(crate::crt::FAMILY, 0x00ec_a7f4, crate::crt::string::toupper(e, crate::word_as(e.mem.u8(at) as i8 as i32))).into_ret().u8();
+            let upper = typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_a7f4,
+                crate::crt::string::toupper(e, crate::word_as(e.mem.u8(at) as i8 as i32))
+            )
+            .into_ret()
+            .u8();
             e.mem.set_u8(at, upper);
             at += 1;
         }
         for index in 0..4u32 {
             let strategy_name: u32 = e.global(STRATEGY_NAMES + index * 4);
-            if typed_call!(crate::forms::FAMILY, 0x0048_12f0, crate::forms::component_members::find_substring(e, crate::word_as(strategy_name), crate::word_as(buffer))).into_ret().u32() != 0 {
-                return typed_call!(crate::ai::FAMILY, 0x0098_e980, crate::ai::actor_state::combatgroup_get_strategy_table(e, crate::word_as(index))).into_ret().ptr();
+            if typed_call!(
+                crate::forms::FAMILY,
+                0x0048_12f0,
+                crate::forms::component_members::find_substring(
+                    e,
+                    crate::word_as(strategy_name),
+                    crate::word_as(buffer)
+                )
+            )
+            .into_ret()
+            .u32()
+                != 0
+            {
+                return typed_call!(
+                    crate::ai::FAMILY,
+                    0x0098_e980,
+                    crate::ai::actor_state::combatgroup_get_strategy_table(
+                        e,
+                        crate::word_as(index)
+                    )
+                )
+                .into_ret()
+                .ptr();
             }
         }
         Ptr::NULL
@@ -218,7 +284,13 @@ const SORT_FIXED_FRAME: u32 = 0x6c;
 /// callers never do that.
 pub fn combat_group_data_sort_ranged_members(e: &mut Engine, this: Ptr<CombatGroupData>) {
     let ranged = this.addr() + DATA_RANGED_MEMBERS;
-    let count = typed_call!(crate::ai::FAMILY, 0x0099_0890, crate::ai::methods::bs_simple_array_get_offset(e, crate::word_as(this.cast::<()>()))).into_ret().u32();
+    let count = typed_call!(
+        crate::ai::FAMILY,
+        0x0099_0890,
+        crate::ai::methods::bs_simple_array_get_offset(e, crate::word_as(this.cast::<()>()))
+    )
+    .into_ret()
+    .u32();
     // The exe's frame: `EBP` is the top of one block holding the fixed locals
     // (`SUB ESP,0x64` and two pushes: `ESP = EBP-0x6c` before the first
     // `_alloca16`), both tables and both alignment pads.
@@ -235,7 +307,17 @@ pub fn combat_group_data_sort_ranged_members(e: &mut Engine, this: Ptr<CombatGro
             e.mem.set_u32(center + word * 4, value);
         }
         for index in 0..count {
-            let entry = typed_call!(crate::main_unit::FAMILY, 0x0084_4160, crate::main_unit::lifecycle::bgsreconstructformsinallfilesmap_query_array_element(e, crate::word_as(ranged), crate::word_as(index))).into_ret().u32();
+            let entry = typed_call!(
+                crate::main_unit::FAMILY,
+                0x0084_4160,
+                crate::main_unit::lifecycle::bgsreconstructformsinallfilesmap_query_array_element(
+                    e,
+                    crate::word_as(ranged),
+                    crate::word_as(index)
+                )
+            )
+            .into_ret()
+            .u32();
             let actor = e.mem.u32(entry);
             let position = e.vcall(actor, ACTOR_SLOT_POSITION, &[]).u32();
             let slot = positions + index * 0xc;
@@ -243,14 +325,42 @@ pub fn combat_group_data_sort_ranged_members(e: &mut Engine, this: Ptr<CombatGro
                 let value = e.mem.u32(position + word * 4);
                 e.mem.set_u32(slot + word * 4, value);
             }
-            typed_call!(crate::pathing::FAMILY, 0x0063_c8a0, crate::pathing::point::add_to(e, crate::word_as(center), crate::word_as(slot)));
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x0063_c8a0,
+                crate::pathing::point::add_to(e, crate::word_as(center), crate::word_as(slot))
+            );
         }
-        typed_call!(crate::animation::FAMILY, 0x0049_41c0, crate::animation::anim_object::vector_scale_inverse(e, crate::word_as(center), crate::word_as((count as f32).to_bits())));
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_41c0,
+            crate::animation::anim_object::vector_scale_inverse(
+                e,
+                crate::word_as(center),
+                crate::word_as((count as f32).to_bits())
+            )
+        );
         let distances = alloca16_esp(positions, count.wrapping_mul(4));
         for index in 0..count {
             let slot = positions + index * 0xc;
-            let result = typed_call!(crate::pathing::FAMILY, 0x0043_9ef0, crate::pathing::point::subtract(e, crate::word_as(slot), crate::word_as(difference), crate::word_as(center))).addr();
-            let length = typed_call!(crate::pathing::FAMILY, 0x004a_7290, crate::pathing::point::length_squared(e, crate::word_as(result))).into_ret().f32();
+            let result = typed_call!(
+                crate::pathing::FAMILY,
+                0x0043_9ef0,
+                crate::pathing::point::subtract(
+                    e,
+                    crate::word_as(slot),
+                    crate::word_as(difference),
+                    crate::word_as(center)
+                )
+            )
+            .addr();
+            let length = typed_call!(
+                crate::pathing::FAMILY,
+                0x004a_7290,
+                crate::pathing::point::length_squared(e, crate::word_as(result))
+            )
+            .into_ret()
+            .f32();
             e.mem.set_f32(distances + index * 4, length);
         }
         let distance = |e: &Engine, i: u32| e.mem.u32(distances + i * 4);
@@ -272,14 +382,54 @@ pub fn combat_group_data_sort_ranged_members(e: &mut Engine, this: Ptr<CombatGro
                 let moved = x87_quiet_bits(distance(e, nearest));
                 e.mem.set_u32(distances + first * 4, moved);
                 e.mem.set_u32(distances + nearest * 4, saved);
-                let a = typed_call!(crate::pathing::FAMILY, 0x0069_50d0, crate::pathing::search::entry_8(e, crate::word_as(ranged), crate::word_as(first))).into_ret().u32();
+                let a = typed_call!(
+                    crate::pathing::FAMILY,
+                    0x0069_50d0,
+                    crate::pathing::search::entry_8(
+                        e,
+                        crate::word_as(ranged),
+                        crate::word_as(first)
+                    )
+                )
+                .into_ret()
+                .u32();
                 let first_entry = (e.mem.u32(a), e.mem.u32(a + 4));
-                let b = typed_call!(crate::pathing::FAMILY, 0x0069_50d0, crate::pathing::search::entry_8(e, crate::word_as(ranged), crate::word_as(nearest))).into_ret().u32();
+                let b = typed_call!(
+                    crate::pathing::FAMILY,
+                    0x0069_50d0,
+                    crate::pathing::search::entry_8(
+                        e,
+                        crate::word_as(ranged),
+                        crate::word_as(nearest)
+                    )
+                )
+                .into_ret()
+                .u32();
                 let nearest_entry = (e.mem.u32(b), e.mem.u32(b + 4));
-                let a = typed_call!(crate::pathing::FAMILY, 0x0069_50d0, crate::pathing::search::entry_8(e, crate::word_as(ranged), crate::word_as(first))).into_ret().u32();
+                let a = typed_call!(
+                    crate::pathing::FAMILY,
+                    0x0069_50d0,
+                    crate::pathing::search::entry_8(
+                        e,
+                        crate::word_as(ranged),
+                        crate::word_as(first)
+                    )
+                )
+                .into_ret()
+                .u32();
                 e.mem.set_u32(a, nearest_entry.0);
                 e.mem.set_u32(a + 4, nearest_entry.1);
-                let b = typed_call!(crate::pathing::FAMILY, 0x0069_50d0, crate::pathing::search::entry_8(e, crate::word_as(ranged), crate::word_as(nearest))).into_ret().u32();
+                let b = typed_call!(
+                    crate::pathing::FAMILY,
+                    0x0069_50d0,
+                    crate::pathing::search::entry_8(
+                        e,
+                        crate::word_as(ranged),
+                        crate::word_as(nearest)
+                    )
+                )
+                .into_ret()
+                .u32();
                 e.mem.set_u32(b, first_entry.0);
                 e.mem.set_u32(b + 4, first_entry.1);
             }
@@ -299,27 +449,82 @@ pub fn combat_group_strategy_flank_execute(
     group: Ptr<CombatGroup>,
     data: Ptr<CombatGroupData>,
 ) {
-    let melee = typed_call!(crate::ai::FAMILY, 0x0099_0a60, crate::ai::methods::combatgroupstrategy_melee_members(e, crate::word_as(data))).into_ret().u32();
+    let melee = typed_call!(
+        crate::ai::FAMILY,
+        0x0099_0a60,
+        crate::ai::methods::combatgroupstrategy_melee_members(e, crate::word_as(data))
+    )
+    .into_ret()
+    .u32();
     for index in 0..melee {
-        let entry = typed_call!(crate::dispatch::FAMILY, 0x0099_0a80, crate::dispatch::forward::combatgroupstrategy_forward_to_member_array_element(e, crate::word_as(data), crate::word_as(index))).addr();
+        let entry = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0099_0a80,
+            crate::dispatch::forward::combatgroupstrategy_forward_to_member_array_element(
+                e,
+                crate::word_as(data),
+                crate::word_as(index)
+            )
+        )
+        .addr();
         let member = e.mem.u32(entry + 4);
-        typed_call!(crate::ai::FAMILY, 0x0098_a390, crate::ai::combat_roster::set_member_strategy(e, crate::word_as(group), crate::word_as(member), crate::word_as(1u32)));
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0098_a390,
+            crate::ai::combat_roster::set_member_strategy(
+                e,
+                crate::word_as(group),
+                crate::word_as(member),
+                crate::word_as(1u32)
+            )
+        );
     }
-    let ranged = typed_call!(crate::ai::FAMILY, 0x0099_0890, crate::ai::methods::bs_simple_array_get_offset(e, crate::word_as(data.cast::<()>()))).into_ret().u32();
+    let ranged = typed_call!(
+        crate::ai::FAMILY,
+        0x0099_0890,
+        crate::ai::methods::bs_simple_array_get_offset(e, crate::word_as(data.cast::<()>()))
+    )
+    .into_ret()
+    .u32();
     let total = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, data));
     let share = (ranged as f64 / total as f64) as f32;
     let limit: f64 = e.global(FLANK_RANGED_SHARE);
     let mut flankers = 0u32;
     if share as f64 > limit {
-        flankers = fistp_truncate_low((share as f64 - limit) * ranged as f64);
+        flankers = fistp_truncate_low(((x87_step(share as f64) - limit) * ranged as f64).value());
     }
     if flankers != 0 {
-        typed_call!(crate::ai::FAMILY, 0x0099_0640, crate::ai::combat_group_strategy::combat_group_data_sort_ranged_members(e, crate::word_as(data)));
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0099_0640,
+            crate::ai::combat_group_strategy::combat_group_data_sort_ranged_members(
+                e,
+                crate::word_as(data)
+            )
+        );
         let mut index = ranged.wrapping_sub(flankers);
         while index < ranged {
-            let entry = typed_call!(crate::dispatch::FAMILY, 0x0099_0aa0, crate::dispatch::forward::combatgroupstrategy_forward_to_member_array_element_2(e, crate::word_as(data), crate::word_as(index))).addr();
+            let entry = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0099_0aa0,
+                crate::dispatch::forward::combatgroupstrategy_forward_to_member_array_element_2(
+                    e,
+                    crate::word_as(data),
+                    crate::word_as(index)
+                )
+            )
+            .addr();
             let member = e.mem.u32(entry + 4);
-            typed_call!(crate::ai::FAMILY, 0x0098_a390, crate::ai::combat_roster::set_member_strategy(e, crate::word_as(group), crate::word_as(member), crate::word_as(1u32)));
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0098_a390,
+                crate::ai::combat_roster::set_member_strategy(
+                    e,
+                    crate::word_as(group),
+                    crate::word_as(member),
+                    crate::word_as(1u32)
+                )
+            );
             index += 1;
         }
     }
@@ -361,9 +566,22 @@ impl CombatGroup {
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
         entry!(0x0098_fdf0, fn_0098fdf0(u32) -> Ptr<CombatGroupStrategy>),
-        entry!(0x0099_00f0, fn_009900f0(Ptr<CombatGroup>) -> Ptr<CombatGroupStrategy>),
+        entry!(
+            0x0099_00f0,
+            fn_009900f0(Ptr<CombatGroup>) -> Ptr<CombatGroupStrategy>
+        ),
         entry!(0x0099_0250, combat_group_strategy_get_combat_group_strategy_by_name(Ptr) -> Ptr<CombatGroupStrategy>),
-        entry!(0x0099_0640, combat_group_data_sort_ranged_members(Ptr<CombatGroupData>)),
-        entry!(0x0099_0930, combat_group_strategy_flank_execute(Ptr<CombatGroupStrategy>, Ptr<CombatGroup>, Ptr<CombatGroupData>)),
+        entry!(
+            0x0099_0640,
+            combat_group_data_sort_ranged_members(Ptr<CombatGroupData>)
+        ),
+        entry!(
+            0x0099_0930,
+            combat_group_strategy_flank_execute(
+                Ptr<CombatGroupStrategy>,
+                Ptr<CombatGroup>,
+                Ptr<CombatGroupData>,
+            )
+        ),
     ]
 }

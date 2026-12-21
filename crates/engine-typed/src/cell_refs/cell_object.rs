@@ -219,9 +219,21 @@ pub fn fn_005456e0(e: &mut Engine, this: Ptr<TESObjectCELL>, reference: Ptr<TESO
 /// This module's functions by address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
-        entry!(0x0054_5560, fn_00545560(Ptr<TESObjectCELL>, Ptr<TESObjectREFR>)),
-        entry!(0x0054_5590, fn_00545590(Ptr<TESObjectCELL>, Ptr<TESObjectREFR>)),
-        entry!(0x0054_56b0, fn_005456b0(Ptr<TESObjectCELL>, Ptr<TESObjectREFR>)),
-        entry!(0x0054_56e0, fn_005456e0(Ptr<TESObjectCELL>, Ptr<TESObjectREFR>)),
+        entry!(
+            0x0054_5560,
+            fn_00545560(Ptr<TESObjectCELL>, Ptr<TESObjectREFR>)
+        ),
+        entry!(
+            0x0054_5590,
+            fn_00545590(Ptr<TESObjectCELL>, Ptr<TESObjectREFR>)
+        ),
+        entry!(
+            0x0054_56b0,
+            fn_005456b0(Ptr<TESObjectCELL>, Ptr<TESObjectREFR>)
+        ),
+        entry!(
+            0x0054_56e0,
+            fn_005456e0(Ptr<TESObjectCELL>, Ptr<TESObjectREFR>)
+        ),
     ]
 }

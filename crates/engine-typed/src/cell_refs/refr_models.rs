@@ -45,8 +45,22 @@ const GLOBAL_PLAYER: u32 = 0x011d_ea3c;
 /// two flag words: `0043d410(record, value, a, b)`, then `00a59c60`.
 fn set_velocity(e: &mut Engine, node: u32, value: f32, a: u32, b: u32) {
     e.with_stack(0xc, |e, record| {
-        typed_call!(crate::game_update::FAMILY, 0x0043_d410, crate::game_update::frame::update_data_new(e, crate::word_as(record), crate::word_as(value), crate::word_as(a), crate::word_as(b)));
-        typed_call!(crate::scene::FAMILY, 0x00a5_9c60, crate::scene::walk::update(e, crate::word_as(node), crate::word_as(record)));
+        typed_call!(
+            crate::game_update::FAMILY,
+            0x0043_d410,
+            crate::game_update::frame::update_data_new(
+                e,
+                crate::word_as(record),
+                crate::word_as(value),
+                crate::word_as(a),
+                crate::word_as(b)
+            )
+        );
+        typed_call!(
+            crate::scene::FAMILY,
+            0x00a5_9c60,
+            crate::scene::walk::update(e, crate::word_as(node), crate::word_as(record))
+        );
     });
 }
 const SCRAP_HEAP_OF_THREAD: u32 = 0x00aa_42e0;
@@ -72,11 +86,25 @@ const SCALE_MAX_FLOAT: u32 = 0x0101_7b78;
 /// not of type 4. The 0x20-byte scrap-heap block holds the text.
 pub fn fn_00567490(e: &mut Engine, this: Ptr<TESObjectREFR>, value: f32) {
     let me = this.addr();
-    if typed_call!(crate::cell_refs::FAMILY, 0x0044_4ed0, crate::cell_refs::methods::modelloader_query_reference_process_slot(e, crate::word_as(me))).into_ret().bool()
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_4ed0,
+        crate::cell_refs::methods::modelloader_query_reference_process_slot(e, crate::word_as(me))
+    )
+    .into_ret()
+    .bool()
         && typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, me)) != 0
     {
         let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, me));
-        if typed_call!(crate::dispatch::FAMILY, 0x0040_1170, crate::dispatch::form_words::byte_at_4(e, crate::word_as(base))).into_ret().u32() != 4 {
+        if typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_1170,
+            crate::dispatch::form_words::byte_at_4(e, crate::word_as(base))
+        )
+        .into_ret()
+        .u32()
+            != 4
+        {
             return;
         }
     }
@@ -97,41 +125,109 @@ pub fn fn_00567490(e: &mut Engine, this: Ptr<TESObjectREFR>, value: f32) {
     };
     e.set(this, TESObjectREFR::fRefScale, value);
     e.vcall(me, 0x48, &args![0x10u32]);
-    let scale = typed_call!(crate::cell_refs::FAMILY, 0x0056_7400, crate::cell_refs::refr_ownership::scale(e, crate::word_as(this))).into_ret().f32();
+    let scale = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_7400,
+        crate::cell_refs::refr_ownership::scale(e, crate::word_as(this))
+    )
+    .into_ret()
+    .f32();
     let player = e.global::<u32>(GLOBAL_PLAYER);
     let node = if me == player {
-        let first_person = typed_call!(crate::ai::FAMILY, 0x0095_0bb0, crate::ai::actor_update::player_3d(e, crate::word_as(player), crate::word_as(1u32))).into_ret().u32();
+        let first_person = typed_call!(
+            crate::ai::FAMILY,
+            0x0095_0bb0,
+            crate::ai::actor_update::player_3d(e, crate::word_as(player), crate::word_as(1u32))
+        )
+        .into_ret()
+        .u32();
         if first_person != 0 {
-            typed_call!(crate::animation::FAMILY, 0x0044_0490, crate::animation::bone::set_scale(e, crate::word_as(first_person), crate::word_as(scale)));
+            typed_call!(
+                crate::animation::FAMILY,
+                0x0044_0490,
+                crate::animation::bone::set_scale(
+                    e,
+                    crate::word_as(first_person),
+                    crate::word_as(scale)
+                )
+            );
             set_velocity(e, first_person, 0.0, 0, 0);
         }
         let player = e.global::<u32>(GLOBAL_PLAYER);
-        typed_call!(crate::ai::FAMILY, 0x0095_0bb0, crate::ai::actor_update::player_3d(e, crate::word_as(player), crate::word_as(0u32))).into_ret().u32()
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0095_0bb0,
+            crate::ai::actor_update::player_3d(e, crate::word_as(player), crate::word_as(0u32))
+        )
+        .into_ret()
+        .u32()
     } else {
         e.vcall(me, 0x1d0, &args![]).u32()
     };
     if node != 0 {
-        typed_call!(crate::animation::FAMILY, 0x0044_0490, crate::animation::bone::set_scale(e, crate::word_as(node), crate::word_as(scale)));
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0044_0490,
+            crate::animation::bone::set_scale(e, crate::word_as(node), crate::word_as(scale))
+        );
         set_velocity(e, node, 0.0, 0, 0);
         if e.vcall(me, 0x100, &args![]).bool() {
-            let controller = typed_call!(crate::ai::FAMILY, 0x0093_06d0, crate::ai::mobile_object::char_controller(e, crate::word_as(me))).into_ret().u32();
+            let controller = typed_call!(
+                crate::ai::FAMILY,
+                0x0093_06d0,
+                crate::ai::mobile_object::char_controller(e, crate::word_as(me))
+            )
+            .into_ret()
+            .u32();
             let mut first = 0.0f32;
             let mut second = 0.0f32;
             if controller != 0 {
-                first = typed_call!(crate::cell_refs::FAMILY, 0x0056_7730, crate::cell_refs::refr_ownership::controller_float_550(e, crate::word_as(controller))).into_ret().f32();
-                second = typed_call!(crate::cell_refs::FAMILY, 0x0056_7750, crate::cell_refs::refr_ownership::controller_float_554(e, crate::word_as(controller))).into_ret().f32();
+                first = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0056_7730,
+                    crate::cell_refs::refr_ownership::controller_float_550(
+                        e,
+                        crate::word_as(controller)
+                    )
+                )
+                .into_ret()
+                .f32();
+                second = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0056_7750,
+                    crate::cell_refs::refr_ownership::controller_float_554(
+                        e,
+                        crate::word_as(controller)
+                    )
+                )
+                .into_ret()
+                .f32();
             }
             e.vcall(me, 0x2a0, &args![]);
             if typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, me)) != 0 {
                 let acquire = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, me));
                 e.with_stack(4, |e, handle| {
-                    typed_call!(crate::animation::FAMILY, 0x0063_3c90, crate::animation::queued::pointer_init(e, crate::word_as(handle), crate::word_as(0u32)));
+                    typed_call!(
+                        crate::animation::FAMILY,
+                        0x0063_3c90,
+                        crate::animation::queued::pointer_init(
+                            e,
+                            crate::word_as(handle),
+                            crate::word_as(0u32)
+                        )
+                    );
                     let word = e.mem.u32(handle.addr());
                     e.vcall(acquire, 0x290, &args![word]);
                 });
             }
             e.vcall(me, 0x1c4, &args![]);
-            let controller = typed_call!(crate::ai::FAMILY, 0x0093_06d0, crate::ai::mobile_object::char_controller(e, crate::word_as(me))).into_ret().u32();
+            let controller = typed_call!(
+                crate::ai::FAMILY,
+                0x0093_06d0,
+                crate::ai::mobile_object::char_controller(e, crate::word_as(me))
+            )
+            .into_ret()
+            .u32();
             if controller != 0 {
                 e.mem.set_f32(controller + 0x550, first);
                 e.mem.set_f32(controller + 0x554, second);
@@ -139,12 +235,24 @@ pub fn fn_00567490(e: &mut Engine, this: Ptr<TESObjectREFR>, value: f32) {
             // The player is read again after the controller's rebuild.
             let player = e.global::<u32>(GLOBAL_PLAYER);
             if me == player {
-                typed_call!(crate::ai::FAMILY, 0x0096_2450, crate::ai::methods::playercharacter_invoke_get_char_controller(e, crate::word_as(player)));
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x0096_2450,
+                    crate::ai::methods::playercharacter_invoke_get_char_controller(
+                        e,
+                        crate::word_as(player)
+                    )
+                );
             }
         }
     }
     if let Some(text) = text {
-        let manager = typed_call!(crate::draw_f::FAMILY, 0x0040_1020, crate::draw_f::memory::memory_manager(e)).addr();
+        let manager = typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1020,
+            crate::draw_f::memory::memory_manager(e)
+        )
+        .addr();
         let heap = e.call(SCRAP_HEAP_OF_THREAD, &args![manager]).u32();
         e.call(SCRAP_HEAP_DEALLOCATE, &args![heap, text]);
     }
@@ -154,7 +262,12 @@ pub fn fn_00567490(e: &mut Engine, this: Ptr<TESObjectREFR>, value: f32) {
 /// holds `value` as text with two decimals, read back (`atof`), then clamped to the exe's 0.01 ..
 /// 10.0. The block (released at the end of the caller) and the rounded scale.
 fn scale_text_rounded(e: &mut Engine, value: f32) -> (u32, f32) {
-    let manager = typed_call!(crate::draw_f::FAMILY, 0x0040_1020, crate::draw_f::memory::memory_manager(e)).addr();
+    let manager = typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_1020,
+        crate::draw_f::memory::memory_manager(e)
+    )
+    .addr();
     let heap = e.call(SCRAP_HEAP_OF_THREAD, &args![manager]).u32();
     let alignment = e.global::<u32>(SCRAP_ALIGNMENT);
     let text = e
@@ -164,7 +277,13 @@ fn scale_text_rounded(e: &mut Engine, value: f32) -> (u32, f32) {
         FORMAT_TO_BUFFER,
         &args![text, 0x200u32, FORMAT_TWO_DECIMALS, f64::from(value)],
     );
-    let mut value = typed_call!(crate::crt::FAMILY, 0x00ec_a573, crate::crt::str2::atof(e, crate::word_as(text))).into_ret().f64() as f32;
+    let mut value = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_a573,
+        crate::crt::str2::atof(e, crate::word_as(text))
+    )
+    .into_ret()
+    .f64() as f32;
     let low: f64 = e.global(SCALE_MIN_DOUBLE);
     if f64::from(value) < low {
         value = e.global(SCALE_MIN_FLOAT);
@@ -178,7 +297,5 @@ fn scale_text_rounded(e: &mut Engine, value: f32) -> (u32, f32) {
 
 /// This module's functions by address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
-    vec![
-        entry!(0x0056_7490, fn_00567490(Ptr<TESObjectREFR>, f32)),
-    ]
+    vec![entry!(0x0056_7490, fn_00567490(Ptr<TESObjectREFR>, f32))]
 }

@@ -1,7 +1,7 @@
 //! The explored worlds of the functions in `engine_typed::scripts`: what each takes, which callees answer made-up words and
 //! the constants it reads.
 
-use super::explore::Arg::{Word};
+use super::explore::Arg::Word;
 use super::worlds;
 
 worlds! {

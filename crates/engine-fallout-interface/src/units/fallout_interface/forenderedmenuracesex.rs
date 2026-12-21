@@ -24,6 +24,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// `NiPointer<T>::operator=(T *)`: `this` is the address of the pointer slot.
 const NI_POINTER_ASSIGN: u32 = 0x0066_b0d0;
@@ -492,7 +493,7 @@ pub fn fn_007fd660(e: &mut Engine, this: Ptr<FORenderedMenuRaceSex>, scale: f32)
     let player = pointer_value(e, me + 0xfc);
     let bound = typed_call!(leaf::FAMILY, 0x0043_d450, leaf::world_bound(e, player));
     let radius = e.call(0x0084_d030, &args![bound]).f32();
-    let value = ((radius as f64 * e.global::<f64>(SCALE_DOUBLE)) * scale as f64) as f32;
+    let value = ((x87_step(radius as f64) * e.global::<f64>(SCALE_DOUBLE)) * scale as f64).single();
     let parent = pointer_value(e, me + 0x100);
     let graph = e.call(SCENE_NODE_GETTER, &args![3u32]).u32();
     e.call(0x00b5_ca70, &args![graph, parent, value]);

@@ -1,5 +1,5 @@
 use engine_core::prelude::*;
-use engine_core::types::{NiTPointerList};
+use engine_core::types::NiTPointerList;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -126,11 +126,37 @@ pub fn fn_004a3f10(e: &mut Engine, this: Ptr, source: Ptr) {
 /// `hkLength` and clears the cache, both collectors and `bPickFailed`.
 /// Returns `this`.
 pub fn fn_004a3c20(e: &mut Engine, this: Ptr<BhkPickData>) -> Ptr<BhkPickData> {
-    typed_call!(crate::cell_refs::FAMILY, 0x004a_3cc0, crate::cell_refs::methods::hk_bool_construct(e, crate::word_as(this.at(BhkPickData::input))));
-    typed_call!(crate::cell_refs::FAMILY, 0x004a_3d00, crate::cell_refs::operations::hkp_world_ray_cast_output_construct(e, crate::word_as(this.at(BhkPickData::output))));
-    let default_length = typed_call!(crate::scene::FAMILY, 0x0045_8b20, crate::scene::frame::zero_vector(e)).into_ret().ptr::<()>();
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3cc0,
+        crate::cell_refs::methods::hk_bool_construct(
+            e,
+            crate::word_as(this.at(BhkPickData::input))
+        )
+    );
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3d00,
+        crate::cell_refs::operations::hkp_world_ray_cast_output_construct(
+            e,
+            crate::word_as(this.at(BhkPickData::output))
+        )
+    );
+    let default_length = typed_call!(
+        crate::scene::FAMILY,
+        0x0045_8b20,
+        crate::scene::frame::zero_vector(e)
+    )
+    .into_ret()
+    .ptr::<()>();
     let length = this.at(BhkPickData::hkLength).cast::<()>();
-    typed_call!(crate::dispatch::FAMILY, 0x004a_3c90, crate::dispatch::math::copy_16(e, crate::word_as(length), crate::word_as(default_length))).into_ret().ptr::<()>();
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_3c90,
+        crate::dispatch::math::copy_16(e, crate::word_as(length), crate::word_as(default_length))
+    )
+    .into_ret()
+    .ptr::<()>();
     e.set(this, BhkPickData::pCache, Ptr::NULL);
     e.set(this, BhkPickData::pCloseCollector, Ptr::NULL);
     e.set(this, BhkPickData::pAllCollector, Ptr::NULL);
@@ -144,8 +170,22 @@ pub fn fn_004a3c20(e: &mut Engine, this: Ptr<BhkPickData>) -> Ptr<BhkPickData> {
 pub fn fn_004a3da0(e: &mut Engine, this: Ptr, input: Ptr) {
     e.with_stack(16, |e, temp| {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, temp));
-        let converted = typed_call!(crate::dispatch::FAMILY, 0x004a_3e00, crate::dispatch::math::havok_vector(e, crate::word_as(temp), crate::word_as(input))).into_ret().ptr::<()>();
-        typed_call!(crate::cell_refs::FAMILY, 0x0056_d340, crate::cell_refs::havok_members::copy_vector4(e, crate::word_as(this), crate::word_as(converted)));
+        let converted = typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_3e00,
+            crate::dispatch::math::havok_vector(e, crate::word_as(temp), crate::word_as(input))
+        )
+        .into_ret()
+        .ptr::<()>();
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_d340,
+            crate::cell_refs::havok_members::copy_vector4(
+                e,
+                crate::word_as(this),
+                crate::word_as(converted)
+            )
+        );
     });
 }
 
@@ -155,8 +195,22 @@ pub fn fn_004a3da0(e: &mut Engine, this: Ptr, input: Ptr) {
 pub fn fn_004a3eb0(e: &mut Engine, this: Ptr<BhkPickData>, input: Ptr) {
     e.with_stack(16, |e, temp| {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, temp));
-        let converted = typed_call!(crate::dispatch::FAMILY, 0x004a_3e00, crate::dispatch::math::havok_vector(e, crate::word_as(temp), crate::word_as(input))).into_ret().ptr::<()>();
-        typed_call!(crate::cell_refs::FAMILY, 0x004a_3f40, crate::cell_refs::operations::hk_length_call_member_default_length_vector(e, crate::word_as(this), crate::word_as(converted)));
+        let converted = typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_3e00,
+            crate::dispatch::math::havok_vector(e, crate::word_as(temp), crate::word_as(input))
+        )
+        .into_ret()
+        .ptr::<()>();
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3f40,
+            crate::cell_refs::operations::hk_length_call_member_default_length_vector(
+                e,
+                crate::word_as(this),
+                crate::word_as(converted)
+            )
+        );
     });
 }
 
@@ -169,18 +223,42 @@ pub fn fn_004a42a0(e: &mut Engine) {
     for index in 0..4u32 {
         e.mem.set_u32(DECAL_COUNTERS + 4 * index, 0);
     }
-    let manager = typed_call!(crate::cell_refs::FAMILY, 0x0049_fef0, crate::cell_refs::operations::initialize_globals(e)).into_ret().ptr::<BGSDecalManager>();
+    let manager = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0049_fef0,
+        crate::cell_refs::operations::initialize_globals(e)
+    )
+    .into_ret()
+    .ptr::<BGSDecalManager>();
     let pending = manager.at(BGSDecalManager::PendingSimpleDecalList);
-    typed_call!(crate::forms::FAMILY, 0x004a_4650, crate::forms::record_values::update_free_node(e, crate::word_as(pending)));
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004a_4650,
+        crate::forms::record_values::update_free_node(e, crate::word_as(pending))
+    );
     let list = manager.at(BGSDecalManager::DecalEmitterList);
     e.with_stack(4, |e, iterator| {
         let head = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, list));
         e.mem.set_u32(iterator.addr(), head);
         while e.mem.u32(iterator.addr()) != 0 {
-            let element = typed_call!(crate::scene::FAMILY, 0x0057_cbe0, crate::scene::frame::list_step(e, crate::word_as(list), crate::word_as(iterator))).into_ret().ptr::<()>();
+            let element = typed_call!(
+                crate::scene::FAMILY,
+                0x0057_cbe0,
+                crate::scene::frame::list_step(e, crate::word_as(list), crate::word_as(iterator))
+            )
+            .into_ret()
+            .ptr::<()>();
             let emitter = e.mem.u32(element.addr());
             if emitter != 0 {
-                typed_call!(crate::cell_refs::FAMILY, 0x004a_0490, crate::cell_refs::destroy::bgsdecalmanager_scalar_deleting_destructor_1(e, crate::word_as(emitter), crate::word_as(1u32)));
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004a_0490,
+                    crate::cell_refs::destroy::bgsdecalmanager_scalar_deleting_destructor_1(
+                        e,
+                        crate::word_as(emitter),
+                        crate::word_as(1u32)
+                    )
+                );
             }
         }
     });
@@ -199,14 +277,26 @@ pub fn fn_004a4340(e: &mut Engine, this: Ptr<BGSDecalManager>) {
     if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, list)) == 0 {
         return;
     }
-    let lock_owner = typed_call!(crate::cell_refs::FAMILY, 0x0043_c4b0, crate::cell_refs::fields::model_loader_renderer(e)).into_ret().u32();
+    let lock_owner = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_c4b0,
+        crate::cell_refs::fields::model_loader_renderer(e)
+    )
+    .into_ret()
+    .u32();
     e.call(PENDING_LOCK_BEGIN, &args![lock_owner]);
     e.with_stack(8, |e, iterator| {
         let zero_word = iterator.addr() + 4;
         let head = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, list));
         e.mem.set_u32(iterator.addr(), head);
         while e.mem.u32(iterator.addr()) != 0 {
-            let element = typed_call!(crate::scene::FAMILY, 0x0057_cbe0, crate::scene::frame::list_step(e, crate::word_as(list), crate::word_as(iterator))).into_ret().ptr::<()>();
+            let element = typed_call!(
+                crate::scene::FAMILY,
+                0x0057_cbe0,
+                crate::scene::frame::list_step(e, crate::word_as(list), crate::word_as(iterator))
+            )
+            .into_ret()
+            .ptr::<()>();
             let decal = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, element));
             if decal == 0 {
                 continue;
@@ -217,22 +307,48 @@ pub fn fn_004a4340(e: &mut Engine, this: Ptr<BGSDecalManager>) {
                 continue;
             }
             e.mem.set_u32(zero_word, 0);
-            typed_call!(crate::multibound::FAMILY, 0x00c4_edf0, crate::multibound::portals::query_status(e, crate::word_as(query), crate::word_as(zero_word), crate::word_as(1u32)));
+            typed_call!(
+                crate::multibound::FAMILY,
+                0x00c4_edf0,
+                crate::multibound::portals::query_status(
+                    e,
+                    crate::word_as(query),
+                    crate::word_as(zero_word),
+                    crate::word_as(1u32)
+                )
+            );
             let query = e.mem.u32(decal + 0x1c);
             if query != 0 {
-                typed_call!(crate::cell_refs::FAMILY, 0x004a_4410, crate::cell_refs::destroy::scalar_deleting_destructor_9(e, crate::word_as(Ptr::<()>::new(query)), crate::word_as(1u32)));
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004a_4410,
+                    crate::cell_refs::destroy::scalar_deleting_destructor_9(
+                        e,
+                        crate::word_as(Ptr::<()>::new(query)),
+                        crate::word_as(1u32)
+                    )
+                );
             }
             e.mem.set_u32(decal + 0x1c, 0);
         }
     });
-    let lock_owner = typed_call!(crate::cell_refs::FAMILY, 0x0043_c4b0, crate::cell_refs::fields::model_loader_renderer(e)).into_ret().u32();
+    let lock_owner = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_c4b0,
+        crate::cell_refs::fields::model_loader_renderer(e)
+    )
+    .into_ret()
+    .u32();
     e.call(PENDING_LOCK_END, &args![lock_owner]);
 }
 
 /// This module's functions by address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
-        entry!(0x004a_3c20, fn_004a3c20(Ptr<BhkPickData>) -> Ptr<BhkPickData>),
+        entry!(
+            0x004a_3c20,
+            fn_004a3c20(Ptr<BhkPickData>) -> Ptr<BhkPickData>
+        ),
         entry!(0x004a_3da0, fn_004a3da0(Ptr, Ptr)),
         entry!(0x004a_3eb0, fn_004a3eb0(Ptr<BhkPickData>, Ptr)),
         entry!(0x004a_3f10, fn_004a3f10(Ptr, Ptr)),

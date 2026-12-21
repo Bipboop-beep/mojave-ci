@@ -23,6 +23,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// The `INIPrefSettingCollection` singleton pointer (null until first use).
 const INI_PREF_SETTING_COLLECTION_INSTANCE: u32 = 0x011f_35a0;
@@ -284,21 +285,22 @@ pub fn fn_004de600(e: &mut Engine) {
             } else {
                 let fade_time = e.mem.f32(SPLATTER_FADE_TIME);
                 if e.mem.u8(SPLATTER_SECONDS_FOR_FADE) == 0 {
-                    if fade_time as f64 <= age as f64 / duration as f64 {
+                    if fade_time as f64 <= (x87_step(age as f64) / duration as f64).value() {
                         let start =
                             (setting_float(e, SETTING_FADE_START) as f64 * duration as f64) as f32;
                         let lerp = e
                             .call(LERP, &args![0.0f32, 1.0f32, start, duration, age])
                             .f64();
-                        e.mem.set_f32(data + 8, (1.0 - lerp) as f32);
+                        e.mem.set_f32(data + 8, (x87_step(1.0) - lerp).single());
                     }
-                } else if duration as f64 - fade_time as f64 <= age as f64 {
-                    let fraction = ((duration as f64 - fade_time as f64) / duration as f64) as f32;
+                } else if (x87_step(duration as f64) - fade_time as f64).value() <= age as f64 {
+                    let fraction =
+                        ((x87_step(duration as f64) - fade_time as f64) / duration as f64).single();
                     let start = (fraction as f64 * duration as f64) as f32;
                     let lerp = e
                         .call(LERP, &args![0.0f32, 1.0f32, start, duration, age])
                         .f64();
-                    e.mem.set_f32(data + 8, (1.0 - lerp) as f32);
+                    e.mem.set_f32(data + 8, (x87_step(1.0) - lerp).single());
                 }
                 e.with_stack(0x10, |e, update_data| {
                     e.call(UPDATE_DATA_CONSTRUCT, &args![update_data, age, 1u32, 0u32]);
@@ -314,7 +316,9 @@ pub fn fn_004de600(e: &mut Engine) {
     e.call(0x004d_e8b0, &engine_core::args![flare_mult]);
     let fade_in = e.call(0x004d_e8d0, &[]).f32();
     if (fade_in as f64) < e.mem.f64(ONE) {
-        let raised = (frame_time as f64 / e.mem.f64(FLARE_FADE_IN_SECONDS) + fade_in as f64) as f32;
+        let raised = (x87_step(frame_time as f64) / e.mem.f64(FLARE_FADE_IN_SECONDS)
+            + fade_in as f64)
+            .single();
         let capped = e.call(MIN, &args![1.0f32, raised]).f32();
         e.call(0x004d_e8c0, &engine_core::args![capped]);
     }

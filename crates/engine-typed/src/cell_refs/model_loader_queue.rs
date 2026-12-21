@@ -2,7 +2,6 @@ use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
-
 // Typed from 004483a0
 /// The loaded file the map at `this + 0x24` has for `name` (virtual
 /// function 8), or 0. (The engine map names this `LoadedFile::IncRefCount`,

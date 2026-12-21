@@ -1,4 +1,5 @@
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -2974,11 +2975,11 @@ fn scroll_and_render_noise(
         (TESWaterForm::fTexScroll2G, direction2, 0x004e_4470, speed2),
     ];
     for (field, direction, trig, speed) in rows {
-        let angle = (direction as f64 * to_radians) as f32;
+        let angle = (x87_step(direction as f64) * to_radians).single();
         let trig_value = e.call(trig, &args![angle]).f32() as f64;
         let speed_value = speed(e, water_form) as f64;
         let old = e.get(water_form, field);
-        let new = ((speed_value * time_step as f64) * trig_value + old as f64) as f32;
+        let new = ((x87_step(speed_value) * time_step as f64) * trig_value + old as f64).single();
         e.set(water_form, field, new);
     }
     for field in [
@@ -5250,7 +5251,7 @@ pub fn tes_water_system_update_water_sounds(e: &mut Engine, this: Ptr<TESWaterSy
                     )
                     .into_ret()
                     .f32();
-                    fraction = ((tolerance - distance as f64) / tolerance) as f32;
+                    fraction = ((x87_step(tolerance) - distance as f64) / tolerance).single();
                 } else {
                     fraction = 0.0;
                 }
@@ -5291,7 +5292,7 @@ pub fn tes_water_system_update_water_sounds(e: &mut Engine, this: Ptr<TESWaterSy
             let minus_one: f64 = e.global(MINUS_ONE_DOUBLE);
             let ten: f64 = e.global(TEN);
             let mut count = 0u32;
-            let step = ((radius as f64 * two) / (points as f64 - one)) as f32;
+            let step = ((x87_step(radius as f64) * two) / (x87_step(points as f64) - one)).single();
             let position = typed_call!(
                 crate::dispatch::FAMILY,
                 0x0043_6aa0,
@@ -5312,13 +5313,15 @@ pub fn tes_water_system_update_water_sounds(e: &mut Engine, this: Ptr<TESWaterSy
                     .addr();
                     copy_words(e, position, sample, 3);
                     e.mem.set_f32(land_height, 0.0);
-                    let x = (radius as f64 * minus_one
-                        + i as f64 * step as f64
-                        + e.mem.f32(sample) as f64) as f32;
+                    let x = (x87_step(radius as f64) * minus_one
+                        + x87_step(i as f64) * step as f64
+                        + e.mem.f32(sample) as f64)
+                        .single();
                     e.mem.set_f32(sample, x);
-                    let y = (radius as f64 * minus_one
-                        + j as f64 * step as f64
-                        + e.mem.f32(sample + 4) as f64) as f32;
+                    let y = (x87_step(radius as f64) * minus_one
+                        + x87_step(j as f64) * step as f64
+                        + e.mem.f32(sample + 4) as f64)
+                        .single();
                     e.mem.set_f32(sample + 4, y);
 
                     let mut inside_cached_cell = false;
@@ -5451,7 +5454,7 @@ pub fn tes_water_system_update_water_sounds(e: &mut Engine, this: Ptr<TESWaterSy
                         )
                         .into_ret()
                         .f32();
-                        let z = (top as f64 + ten) as f32;
+                        let z = (x87_step(top as f64) + ten).single();
                         let at = typed_call!(
                             leaf::FAMILY,
                             0x0041_6870,
@@ -5500,7 +5503,8 @@ pub fn tes_water_system_update_water_sounds(e: &mut Engine, this: Ptr<TESWaterSy
             .addr();
             let value = (e.mem.f32(sum + 4) as f64 - e.mem.f32(position + 4) as f64) as f32;
             e.mem.set_f32(sum + 4, value);
-            fraction = ((count as f64 * two) / (points as f64 * points as f64)) as f32;
+            fraction = ((x87_step(count as f64) * two) / (x87_step(points as f64) * points as f64))
+                .single();
             if water_skipped(e) {
                 fraction = 0.0;
             } else {
@@ -5521,7 +5525,7 @@ pub fn tes_water_system_update_water_sounds(e: &mut Engine, this: Ptr<TESWaterSy
                     )
                     .into_ret()
                     .f32();
-                    let weight = ((tolerance - distance as f64) / tolerance) as f32;
+                    let weight = ((x87_step(tolerance) - distance as f64) / tolerance).single();
                     fraction = (weight as f64 * fraction as f64) as f32;
                 } else {
                     fraction = 0.0;
@@ -5535,7 +5539,7 @@ pub fn tes_water_system_update_water_sounds(e: &mut Engine, this: Ptr<TESWaterSy
         }
         e.inline_helper()
             .call(0x004e_7560, &engine_core::args![sum]);
-        let remaining = one - fraction as f64;
+        let remaining = (x87_step(one) - fraction as f64).value();
         let radius = typed_call!(
             crate::cell_refs::FAMILY,
             0x004e_7600,
@@ -5589,7 +5593,7 @@ pub fn tes_water_system_update_water_sounds(e: &mut Engine, this: Ptr<TESWaterSy
                 let location = e.vcall(player, REFERENCE_GET_LOCATION_VIRTUAL, &[]).u32();
                 copy_words(e, location, player_point, 3);
                 let ten: f64 = e.global(TEN);
-                let raised = (e.mem.f32(player_point + 8) as f64 + ten) as f32;
+                let raised = (x87_step(e.mem.f32(player_point + 8) as f64) + ten).single();
                 e.mem.set_f32(player_point + 8, raised);
                 let (x, y) = (e.mem.f32(sum), e.mem.f32(sum + 4));
                 typed_call!(
@@ -7431,7 +7435,7 @@ pub fn tes_water_system_update_water_displacement_simulation(
             moved = true;
             for offset in [0, 4] {
                 let coordinate = e.mem.f32(player_point + offset);
-                let scaled = (coordinate as f64 / grid) as f32;
+                let scaled = (x87_step(coordinate as f64) / grid).single();
                 let floored = typed_call!(
                     crate::crt::FAMILY,
                     0x0040_6cc0,
@@ -7439,8 +7443,10 @@ pub fn tes_water_system_update_water_displacement_simulation(
                 )
                 .into_ret()
                 .f32();
-                e.mem
-                    .set_f32(player_point + offset, (floored as f64 * grid) as f32);
+                e.mem.set_f32(
+                    player_point + offset,
+                    (x87_step(floored as f64) * grid).single(),
+                );
             }
         }
 
@@ -7759,11 +7765,11 @@ pub fn fn_004e9550(e: &mut Engine, this: Ptr<TESWaterSystem>) {
         .f32();
         let hundred = e.global::<f64>(ONE_HUNDRED);
         e.mem
-            .set_f32(frustum + 0x14, (span as f64 + hundred) as f32);
+            .set_f32(frustum + 0x14, (x87_step(span as f64) + hundred).single());
 
         // The camera sits above the highest plane at the player's x and y.
         let fifty = e.global::<f64>(FIFTY);
-        let eye_height = (top as f64 + fifty) as f32;
+        let eye_height = (x87_step(top as f64) + fifty).single();
         let player = e.global::<u32>(PLAYER_CHARACTER);
         let position = e.vcall(player, REFERENCE_GET_LOCATION_VIRTUAL, &[]).u32();
         let player_y = e.mem.f32(position + 4);

@@ -1,4 +1,5 @@
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -5790,14 +5791,16 @@ pub fn middle_high_process_process_flee(e: &mut Engine, this: Ptr<MiddleHighProc
         return;
     }
     let factor = e.global::<f64>(MINUS_ONE_DOUBLE);
-    let back = (typed_call!(
-        crate::scripts::FAMILY,
-        0x0084_d030,
-        crate::scripts::run::float_at_c(e, crate::word_as(GLOBAL_TIME_DATA))
-    )
-    .into_ret()
-    .f64()
-        * factor) as f32;
+    let back = (x87_step(
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x0084_d030,
+            crate::scripts::run::float_at_c(e, crate::word_as(GLOBAL_TIME_DATA))
+        )
+        .into_ret()
+        .f64(),
+    ) * factor)
+        .single();
     typed_call!(
         crate::ai::FAMILY,
         0x0089_8250,
@@ -5861,7 +5864,8 @@ pub fn middle_high_process_process_flee(e: &mut Engine, this: Ptr<MiddleHighProc
             )
             .into_ret()
             .f64();
-            e.mem.set_f32(p + 0xa4, (countdown - passed) as f32);
+            e.mem
+                .set_f32(p + 0xa4, (x87_step(countdown) - passed).single());
         }
         if door == 0 {
             typed_call!(
@@ -6053,14 +6057,16 @@ pub fn middle_high_process_process_flee(e: &mut Engine, this: Ptr<MiddleHighProc
                 crate::word_as(0u32)
             )
         );
-        let undo = (typed_call!(
-            crate::pathing::FAMILY,
-            0x006c_a4e0,
-            crate::pathing::builder_accessors::initial_heading(e, crate::word_as(flee))
-        )
-        .into_ret()
-        .f64()
-            * factor) as f32;
+        let undo = (x87_step(
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x006c_a4e0,
+                crate::pathing::builder_accessors::initial_heading(e, crate::word_as(flee))
+            )
+            .into_ret()
+            .f64(),
+        ) * factor)
+            .single();
         typed_call!(
             crate::ai::FAMILY,
             0x0089_8250,
@@ -9492,7 +9498,8 @@ pub fn middle_high_process_update_ov2(
                             .into_ret()
                             .bool());
                 }
-                2 => go_on = typed_call!(
+                2 => {
+                    go_on = typed_call!(
                     crate::ai::FAMILY,
                     0x0091_d810,
                     crate::ai::middle_high_process::middle_high_process_process_activate_one_hour(
@@ -9501,8 +9508,9 @@ pub fn middle_high_process_update_ov2(
                         crate::word_as(actor)
                     )
                 )
-                .into_ret()
-                .bool(),
+                    .into_ret()
+                    .bool()
+                }
                 5 => {
                     go_on = e
                         .inline_helper()
@@ -12658,7 +12666,8 @@ fn knock_by_velocity(e: &mut Engine, actor: u32, point: [u32; 3], strength: f32)
 /// `(strength / *divisor) * *factor` in extended precision, stored as a
 /// `float`.
 fn scaled_strength(e: &mut Engine, strength: f32, divisor: u32, factor: u32) -> f32 {
-    ((f64::from(strength) / f64::from(e.mem.f32(divisor))) * f64::from(e.mem.f32(factor))) as f32
+    ((x87_step(f64::from(strength)) / f64::from(e.mem.f32(divisor))) * f64::from(e.mem.f32(factor)))
+        .single()
 }
 
 // Typed from 00920150
@@ -13024,7 +13033,7 @@ fn knock_state_get_up_wait(e: &mut Engine, p: u32, actor: u32, animation: u32) {
     let elapsed = if !(before > hour) {
         (f64::from(hour) - f64::from(before)) as f32
     } else {
-        ((f64::from(before) + e.global::<f64>(HOURS_WRAP)) - f64::from(hour)) as f32
+        ((x87_step(f64::from(before)) + e.global::<f64>(HOURS_WRAP)) - f64::from(hour)).single()
     };
     let scale = typed_call!(
         crate::save::FAMILY,
@@ -13033,7 +13042,7 @@ fn knock_state_get_up_wait(e: &mut Engine, p: u32, actor: u32, animation: u32) {
     )
     .into_ret()
     .f64();
-    let first_threshold = scale * e.global::<f64>(KNOCK_HOURS_FIRST);
+    let first_threshold = (x87_step(scale) * e.global::<f64>(KNOCK_HOURS_FIRST)).value();
     let past_first = f64::from(elapsed) > first_threshold;
     let scale = typed_call!(
         crate::save::FAMILY,
@@ -13042,7 +13051,7 @@ fn knock_state_get_up_wait(e: &mut Engine, p: u32, actor: u32, animation: u32) {
     )
     .into_ret()
     .f64();
-    let second_threshold = scale * e.global::<f64>(KNOCK_HOURS_SECOND);
+    let second_threshold = (x87_step(scale) * e.global::<f64>(KNOCK_HOURS_SECOND)).value();
     let past_second = f64::from(elapsed) > second_threshold;
     let fatigue = actor_fatigue(e, actor);
     if !(fatigue >= e.global::<f64>(ZERO_DOUBLE)) {
@@ -14801,7 +14810,8 @@ fn get_up_start_exit(e: &mut Engine, p: u32, actor: u32, animation: u32, sleepin
     )
     .into_ret()
     .f64();
-    let lowered = ((fatigue + e.global::<f64>(TEN)) * e.global::<f64>(MINUS_ONE_DOUBLE)) as f32;
+    let lowered =
+        ((x87_step(fatigue) + e.global::<f64>(TEN)) * e.global::<f64>(MINUS_ONE_DOUBLE)).single();
     e.vcall(
         actor,
         0x3ac,

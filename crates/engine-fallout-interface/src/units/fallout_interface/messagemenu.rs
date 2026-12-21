@@ -19,6 +19,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::types::BSStringT;
+use engine_core::x87::x87_step;
 
 /// `MessageMenu::pMe` (Xbox PDB static): the menu singleton.
 const MESSAGE_MENU: u32 = 0x011d_a4f0;
@@ -636,7 +637,8 @@ fn create_finish(e: &mut Engine, root: u32, top_menu_set: bool) -> bool {
             .call(SETTING_FLOAT_POINTER, &args![SETTING_011D3BC8])
             .u32();
         let value = e.mem.f32(setting);
-        let opacity = (fld_fstp(value) as f64 * e.global::<f64>(TWO_FIFTY_FIVE_DOUBLE)) as f32;
+        let opacity =
+            (x87_step(fld_fstp(value) as f64) * e.global::<f64>(TWO_FIFTY_FIVE_DOUBLE)).single();
         let me = menu_object(e);
         let tile = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, me));
         let background = e
@@ -950,7 +952,7 @@ pub fn message_menu_load_next_message(e: &mut Engine, this: Ptr<MessageMenu>) {
         let id = e.call(TEXT_TO_TRAIT, &args![HORIZONTAL_BUFFER_NAME]).u32();
         let menu_tile = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, this));
         let margin = get_float(e, menu_tile, id);
-        let margin_twice = margin as f64 * 2.0;
+        let margin_twice = (x87_step(margin as f64) * 2.0).value();
         let width_override = e.get(cur, MessageMenuEntry::uiWidthOverride);
         let override_float = width_override as f32;
         let audio = cur.at(MessageMenuEntry::strAudioOverride);
@@ -1138,7 +1140,7 @@ pub fn message_menu_load_next_message(e: &mut Engine, this: Ptr<MessageMenu>) {
             set_string(e, icon_tile, TRAIT_ICON_STRING, icon, true);
             let icon_tile = tile_of(e, menu_object(e), 2);
             set_int(e, icon_tile, TRAIT_VISIBLE, 1);
-            let plus = (height_sum as f64 + e.global::<f64>(ONE_TWENTY_DOUBLE)) as f32;
+            let plus = (x87_step(height_sum as f64) + e.global::<f64>(ONE_TWENTY_DOUBLE)).single();
             height_sum = if width_override > 0 {
                 e.call(FLOAT_MIN_OF, &args![plus, override_float]).f32()
             } else {
@@ -1150,7 +1152,7 @@ pub fn message_menu_load_next_message(e: &mut Engine, this: Ptr<MessageMenu>) {
         }
 
         // The width of the button list.
-        let wide = (widest as f64 + e.global::<f64>(EIGHTY_DOUBLE)) as f32;
+        let wide = (x87_step(widest as f64) + e.global::<f64>(EIGHTY_DOUBLE)).single();
         let list_width = if width_override > 0 {
             e.call(FLOAT_MIN_OF, &args![wide, override_float]).f32()
         } else {
@@ -1173,7 +1175,7 @@ pub fn message_menu_load_next_message(e: &mut Engine, this: Ptr<MessageMenu>) {
         let room = if width_override > 0 {
             let screen = e.call(SCREEN_WIDTH_FLOAT, &args![]).f64();
             let divisor = e.call(SCREEN_WIDTH_INT, &args![]).f64();
-            ((width_override as f64 / divisor) * screen) as f32
+            ((x87_step(width_override as f64) / divisor) * screen).single()
         } else {
             let id = e.call(TEXT_TO_TRAIT, &args![MAX_MENU_WIDTH_NAME]).u32();
             let menu_tile = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, this));
@@ -1184,7 +1186,7 @@ pub fn message_menu_load_next_message(e: &mut Engine, this: Ptr<MessageMenu>) {
         if e.call(IS_TRUE_TRAIT, &args![icon_tile, TRAIT_VISIBLE])
             .bool()
         {
-            room = (room as f64 - e.global::<f64>(ONE_TWENTY_DOUBLE)) as f32;
+            room = (x87_step(room as f64) - e.global::<f64>(ONE_TWENTY_DOUBLE)).single();
         }
         let message_tile = tile_of(e, menu_object(e), 3);
         set_float(e, message_tile, TRAIT_WIDTH, room, true);
@@ -1200,7 +1202,8 @@ pub fn message_menu_load_next_message(e: &mut Engine, this: Ptr<MessageMenu>) {
         );
         let measured_width = e.mem.f32(local(0x1b0));
         let lines = e.mem.f32(local(0x1b0) + 8);
-        height_sum = ((margin_twice + measured_width as f64) + height_sum as f64) as f32;
+        height_sum =
+            ((x87_step(margin_twice) + measured_width as f64) + height_sum as f64).single();
         let style = if lines as f64 > e.global::<f64>(ONE_DOUBLE) {
             1
         } else {
@@ -1227,10 +1230,10 @@ pub fn message_menu_load_next_message(e: &mut Engine, this: Ptr<MessageMenu>) {
             let screen = e.call(SCREEN_WIDTH_FLOAT, &args![]).f64();
             let divisor = e.call(SCREEN_WIDTH_INT, &args![]).f64();
             let width = e.get(cur, MessageMenuEntry::uiWidthOverride) as f64;
-            let menu_width = ((width / divisor) * screen) as f32;
+            let menu_width = ((x87_step(width) / divisor) * screen).single();
             let screen = e.call(SCREEN_WIDTH_FLOAT, &args![]).f64();
             let border = e.call(MARGIN_WIDTH, &args![]).f64();
-            let limit = (screen - border * 2.0) as f32;
+            let limit = (x87_step(screen) - x87_step(border) * 2.0).single();
             e.call(FLOAT_MIN_OF, &args![menu_width, limit]).f32()
         };
         let outer = tile_of(e, menu_object(e), 0);
@@ -1286,26 +1289,26 @@ fn place_message(e: &mut Engine, this: u32, cur: Ptr<MessageMenuEntry>) {
     let outer = tile_of(e, menu_object(e), 0);
     let height = get_float(e, outer, TRAIT_HEIGHT);
     let two = e.global::<f64>(TWO_DOUBLE);
-    let mut x = ((screen_x as f64 - width as f64) / two) as f32;
-    let mut y = ((screen_y as f64 - height as f64) / two) as f32;
+    let mut x = ((x87_step(screen_x as f64) - width as f64) / two).single();
+    let mut y = ((x87_step(screen_y as f64) - height as f64) / two).single();
     let x_override = e.get(cur, MessageMenuEntry::iXPosOverride);
     if x_override > -1 {
         let divisor = e.call(SCREEN_WIDTH_INT, &args![]).f64();
-        let wanted = ((x_override as f64 / divisor) * screen_x as f64) as f32;
+        let wanted = ((x87_step(x_override as f64) / divisor) * screen_x as f64).single();
         let border = e.call(MARGIN_WIDTH, &args![]).f32();
         x = e.call(FLOAT_MAX_OF, &args![wanted, border]).f32();
         let border = e.call(MARGIN_WIDTH, &args![]).f64();
-        let limit = ((screen_x as f64 - width as f64) - border) as f32;
+        let limit = ((x87_step(screen_x as f64) - width as f64) - border).single();
         x = e.call(FLOAT_MIN_OF, &args![x, limit]).f32();
     }
     let y_override = e.get(cur, MessageMenuEntry::iYPosOverride);
     if y_override > -1 {
         let divisor = e.call(SCREEN_HEIGHT_INT, &args![]).f64();
-        let wanted = ((y_override as f64 / divisor) * screen_y as f64) as f32;
+        let wanted = ((x87_step(y_override as f64) / divisor) * screen_y as f64).single();
         let border = e.call(MARGIN_HEIGHT, &args![]).f32();
         y = e.call(FLOAT_MAX_OF, &args![wanted, border]).f32();
         let border = e.call(MARGIN_HEIGHT, &args![]).f64();
-        let limit = ((screen_y as f64 - height as f64) - border) as f32;
+        let limit = ((x87_step(screen_y as f64) - height as f64) - border).single();
         y = e.call(FLOAT_MIN_OF, &args![y, limit]).f32();
     }
     let outer = tile_of(e, menu_object(e), 0);

@@ -39,9 +39,24 @@ fn with_chunk_stack<R>(e: &mut Engine, size: u32, body: impl FnOnce(&mut Engine,
 /// The `EDID` case of both loads: the chunk (at most 0x200 bytes) read into
 /// a stack block of the chunk's size, handed to vtable `+0x134`.
 fn load_editor_id(e: &mut Engine, this: Ptr, file: Ptr) {
-    let size = typed_call!(crate::forms::FAMILY, 0x0040_1660, crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))).into_ret().u32();
+    let size = typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1660,
+        crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
+    )
+    .into_ret()
+    .u32();
     with_chunk_stack(e, size, |e, block| {
-        typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(block), crate::word_as(0x200u32)));
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0047_2890,
+            crate::forms::plugin_loading::read_sized_chunk(
+                e,
+                crate::word_as(file),
+                crate::word_as(block),
+                crate::word_as(0x200u32)
+            )
+        );
         e.vcall(this.addr(), SET_EDITOR_ID_SLOT, &args![block]);
     });
 }
@@ -53,16 +68,42 @@ fn load_editor_id(e: &mut Engine, this: Ptr, file: Ptr) {
 /// object a new `ContainerItemExtra` (allocation failure leaves null) loaded
 /// from the file, and forgets it.
 fn load_leveled_object(e: &mut Engine, this: Ptr, file: Ptr, last_object: u32) {
-    let tag = typed_call!(crate::forms::FAMILY, 0x0047_26b0, crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))).into_ret().u32();
+    let tag = typed_call!(
+        crate::forms::FAMILY,
+        0x0047_26b0,
+        crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+    )
+    .into_ret()
+    .u32();
     if tag == CHUNK_COED {
         if e.global::<u32>(last_object) != 0 {
-            let block = typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, crate::word_as(0xcu32))).into_ret().u32();
+            let block = typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1000,
+                crate::crt::crt_a::operator_new(e, crate::word_as(0xcu32))
+            )
+            .into_ret()
+            .u32();
             let extra = if block != 0 {
-                typed_call!(crate::forms::FAMILY, 0x0040_e690, crate::forms::container_item_extra::construct(e, crate::word_as(block))).into_ret().u32()
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_e690,
+                    crate::forms::container_item_extra::construct(e, crate::word_as(block))
+                )
+                .into_ret()
+                .u32()
             } else {
                 0
             };
-            typed_call!(crate::forms::FAMILY, 0x0040_e780, crate::forms::container_item_extra::load(e, crate::word_as(extra), crate::word_as(file)));
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0040_e780,
+                crate::forms::container_item_extra::load(
+                    e,
+                    crate::word_as(extra),
+                    crate::word_as(file)
+                )
+            );
             let object = e.global::<u32>(last_object);
             e.mem.set_u32(object.wrapping_add(8), extra);
             e.set_global::<u32>(last_object, 0);
@@ -70,15 +111,60 @@ fn load_leveled_object(e: &mut Engine, this: Ptr, file: Ptr, last_object: u32) {
     } else if tag == CHUNK_LVLO {
         e.with_stack(0xc, |e, data| {
             let data = data.addr();
-            typed_call!(crate::crt::FAMILY, 0x0040_3d30, crate::crt::mem::memset_wrapper(e, crate::word_as(data), crate::word_as(0u32), crate::word_as(0xcu32)));
-            typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(data), crate::word_as(0xcu32)));
-            if typed_call!(crate::forms::FAMILY, 0x0040_1680, crate::forms::lifecycle::tes_file_get_b_must_endian_convert(e, crate::word_as(file))).into_ret().bool() {
-                typed_call!(crate::forms::FAMILY, 0x0048_8510, crate::forms::leveled_list::swap_record(e, crate::word_as(data)));
+            typed_call!(
+                crate::crt::FAMILY,
+                0x0040_3d30,
+                crate::crt::mem::memset_wrapper(
+                    e,
+                    crate::word_as(data),
+                    crate::word_as(0u32),
+                    crate::word_as(0xcu32)
+                )
+            );
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0047_2890,
+                crate::forms::plugin_loading::read_sized_chunk(
+                    e,
+                    crate::word_as(file),
+                    crate::word_as(data),
+                    crate::word_as(0xcu32)
+                )
+            );
+            if typed_call!(
+                crate::forms::FAMILY,
+                0x0040_1680,
+                crate::forms::lifecycle::tes_file_get_b_must_endian_convert(
+                    e,
+                    crate::word_as(file)
+                )
+            )
+            .into_ret()
+            .bool()
+            {
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_8510,
+                    crate::forms::leveled_list::swap_record(e, crate::word_as(data))
+                );
             }
             let form = e.mem.u32(data + 4);
             let count = u32::from(e.mem.u16(data + 8));
             let level = u32::from(e.mem.u16(data));
-            let object = typed_call!(crate::forms::FAMILY, 0x0048_7a60, crate::forms::leveled_list::add_object(e, crate::word_as(this.addr().wrapping_add(0x30)), crate::word_as(level), crate::word_as(count), crate::word_as(form), crate::word_as(0u32))).into_ret().u32();
+            let object = typed_call!(
+                crate::forms::FAMILY,
+                0x0048_7a60,
+                crate::forms::leveled_list::add_object(
+                    e,
+                    crate::word_as(this.addr().wrapping_add(0x30)),
+                    crate::word_as(level),
+                    crate::word_as(count),
+                    crate::word_as(form),
+                    crate::word_as(0u32)
+                )
+            )
+            .into_ret()
+            .u32();
             e.set_global::<u32>(last_object, object);
         });
     }
@@ -88,9 +174,26 @@ fn load_leveled_object(e: &mut Engine, this: Ptr, file: Ptr, last_object: u32) {
 fn load_chance_none(e: &mut Engine, this: Ptr, file: Ptr) {
     e.with_stack(4, |e, byte| {
         e.mem.set_u8(byte.addr(), 0);
-        typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(byte), crate::word_as(0u32)));
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0047_2890,
+            crate::forms::plugin_loading::read_sized_chunk(
+                e,
+                crate::word_as(file),
+                crate::word_as(byte),
+                crate::word_as(0u32)
+            )
+        );
         let chance = u32::from(e.mem.u8(byte.addr()));
-        typed_call!(crate::extra_data::FAMILY, 0x0042_e680, crate::extra_data::more_setters::set_byte_c(e, crate::word_as(this.addr().wrapping_add(0x30)), crate::word_as(chance)));
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0042_e680,
+            crate::extra_data::more_setters::set_byte_c(
+                e,
+                crate::word_as(this.addr().wrapping_add(0x30)),
+                crate::word_as(chance)
+            )
+        );
     });
 }
 
@@ -99,7 +202,15 @@ fn load_chance_none(e: &mut Engine, this: Ptr, file: Ptr) {
 fn load_chance_global(e: &mut Engine, this: Ptr, file: Ptr) {
     e.with_stack(4, |e, word| {
         e.mem.set_u32(word.addr(), 0);
-        typed_call!(crate::forms::FAMILY, 0x0047_27f0, crate::forms::operations::tes_file_get_chunk_data(e, crate::word_as(file), crate::word_as(word)));
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0047_27f0,
+            crate::forms::operations::tes_file_get_chunk_data(
+                e,
+                crate::word_as(file),
+                crate::word_as(word)
+            )
+        );
         let value = e.mem.u32(word.addr());
         e.mem.set_u32(this.addr().wrapping_add(0x40), value);
     });
@@ -117,12 +228,30 @@ fn load_chance_global(e: &mut Engine, this: Ptr, file: Ptr) {
 /// block of its size, unpacked with `00403570`'s word). At the end
 /// `00484ab0` with 0; answers true.
 pub fn fn_0050af60(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
-    if typed_call!(crate::forms::FAMILY, 0x0047_2660, crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))).into_ret().u8() != 0x2c {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2660,
+        crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+    )
+    .into_ret()
+    .u8()
+        != 0x2c
+    {
         return false;
     }
-    typed_call!(crate::forms::FAMILY, 0x0048_5110, crate::forms::tesform::load_form(e, crate::word_as(this), crate::word_as(file)));
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5110,
+        crate::forms::tesform::load_form(e, crate::word_as(this), crate::word_as(file))
+    );
     loop {
-        let tag = typed_call!(crate::forms::FAMILY, 0x0047_26b0, crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))).into_ret().u32();
+        let tag = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        )
+        .into_ret()
+        .u32();
         match tag {
             CHUNK_EDID => load_editor_id(e, this, file),
             CHUNK_OBND => {
@@ -131,7 +260,16 @@ pub fn fn_0050af60(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             CHUNK_COED | CHUNK_LVLO => load_leveled_object(e, this, file, LAST_LEV_CREATURE_OBJECT),
             CHUNK_LVLD => load_chance_none(e, this, file),
             CHUNK_LVLF => {
-                typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(this.addr().wrapping_add(0x3d)), crate::word_as(0u32)));
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_2890,
+                    crate::forms::plugin_loading::read_sized_chunk(
+                        e,
+                        crate::word_as(file),
+                        crate::word_as(this.addr().wrapping_add(0x3d)),
+                        crate::word_as(0u32)
+                    )
+                );
             }
             CHUNK_LVLG => load_chance_global(e, this, file),
             CHUNK_MODL | CHUNK_MODT | CHUNK_MODD | CHUNK_MOSD => {
@@ -143,10 +281,36 @@ pub fn fn_0050af60(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 e.call(LOAD_MODEL_CHUNK, &args![model, file]);
             }
             CHUNK_MODS => {
-                let size = typed_call!(crate::forms::FAMILY, 0x0040_1660, crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))).into_ret().u32();
+                let size = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1660,
+                    crate::forms::records::get_tes_file_m_actual_chunk_size(
+                        e,
+                        crate::word_as(file)
+                    )
+                )
+                .into_ret()
+                .u32();
                 with_chunk_stack(e, size, |e, block| {
-                    typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(block), crate::word_as(size)));
-                    let word = u32::from(typed_call!(crate::magic::FAMILY, 0x0040_3570, crate::magic::alchemy_item::form_version(e, crate::word_as(file))).into_ret().u16());
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_2890,
+                        crate::forms::plugin_loading::read_sized_chunk(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(block),
+                            crate::word_as(size)
+                        )
+                    );
+                    let word = u32::from(
+                        typed_call!(
+                            crate::magic::FAMILY,
+                            0x0040_3570,
+                            crate::magic::alchemy_item::form_version(e, crate::word_as(file))
+                        )
+                        .into_ret()
+                        .u16(),
+                    );
                     e.call(
                         UNPACK_TEXTURE_SWAP,
                         &args![this.addr().wrapping_add(0x4c), block, size, word],
@@ -155,11 +319,22 @@ pub fn fn_0050af60(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             _ => {}
         }
-        if !typed_call!(crate::forms::FAMILY, 0x0047_26f0, crate::forms::components::tes_file_next_chunk(e, crate::word_as(file))).into_ret().bool() {
+        if !typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26f0,
+            crate::forms::components::tes_file_next_chunk(e, crate::word_as(file))
+        )
+        .into_ret()
+        .bool()
+        {
             break;
         }
     }
-    typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), crate::word_as(0u32)));
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_4ab0,
+        crate::forms::tesform::set_flag_8(e, crate::word_as(this), crate::word_as(0u32))
+    );
     true
 }
 
@@ -171,12 +346,30 @@ pub fn fn_0050af60(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
 /// `LVLF`, `LVLG` and `LVLO`/`COED` (remembering the last object in its own
 /// static), `00484ab0` with 0 at the end; answers true.
 pub fn fn_0050b560(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
-    if typed_call!(crate::forms::FAMILY, 0x0047_2660, crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))).into_ret().u8() != 0x34 {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2660,
+        crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+    )
+    .into_ret()
+    .u8()
+        != 0x34
+    {
         return false;
     }
-    typed_call!(crate::forms::FAMILY, 0x0048_5110, crate::forms::tesform::load_form(e, crate::word_as(this), crate::word_as(file)));
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5110,
+        crate::forms::tesform::load_form(e, crate::word_as(this), crate::word_as(file))
+    );
     loop {
-        let tag = typed_call!(crate::forms::FAMILY, 0x0047_26b0, crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))).into_ret().u32();
+        let tag = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        )
+        .into_ret()
+        .u32();
         match tag {
             CHUNK_EDID => load_editor_id(e, this, file),
             CHUNK_OBND => {
@@ -185,16 +378,36 @@ pub fn fn_0050b560(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             CHUNK_COED | CHUNK_LVLO => load_leveled_object(e, this, file, LAST_LEV_ITEM_OBJECT),
             CHUNK_LVLD => load_chance_none(e, this, file),
             CHUNK_LVLF => {
-                typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(this.addr().wrapping_add(0x3d)), crate::word_as(0u32)));
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_2890,
+                    crate::forms::plugin_loading::read_sized_chunk(
+                        e,
+                        crate::word_as(file),
+                        crate::word_as(this.addr().wrapping_add(0x3d)),
+                        crate::word_as(0u32)
+                    )
+                );
             }
             CHUNK_LVLG => load_chance_global(e, this, file),
             _ => {}
         }
-        if !typed_call!(crate::forms::FAMILY, 0x0047_26f0, crate::forms::components::tes_file_next_chunk(e, crate::word_as(file))).into_ret().bool() {
+        if !typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26f0,
+            crate::forms::components::tes_file_next_chunk(e, crate::word_as(file))
+        )
+        .into_ret()
+        .bool()
+        {
             break;
         }
     }
-    typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), crate::word_as(0u32)));
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_4ab0,
+        crate::forms::tesform::set_flag_8(e, crate::word_as(this), crate::word_as(0u32))
+    );
     true
 }
 
@@ -207,11 +420,22 @@ const LIST_HEAD: u32 = 0x0071_7e50;
 
 /// A new form list (`operator new(8)`, `0096a2d0`), or null when the allocation fails.
 fn new_form_list(e: &mut Engine) -> u32 {
-    let block = typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, crate::word_as(8u32))).into_ret().u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, crate::word_as(8u32))
+    )
+    .into_ret()
+    .u32();
     if block == 0 {
         0
     } else {
-        typed_call!(crate::ai::FAMILY, 0x0096_a2d0, crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(block))).addr()
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0096_a2d0,
+            crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(block))
+        )
+        .addr()
     }
 }
 
@@ -222,12 +446,30 @@ fn new_form_list(e: &mut Engine) -> u32 {
 /// `LVLG` (the chance global), `LVLO`/`COED` (objects and their extras, the last object
 /// kept in `011c8f98`); at the end `00484ab0` with 0; true.
 pub fn fn_0050ba30(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
-    if typed_call!(crate::forms::FAMILY, 0x0047_2660, crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))).into_ret().u8() != 0x4c {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2660,
+        crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+    )
+    .into_ret()
+    .u8()
+        != 0x4c
+    {
         return false;
     }
-    typed_call!(crate::forms::FAMILY, 0x0048_5110, crate::forms::tesform::load_form(e, crate::word_as(this), crate::word_as(file)));
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5110,
+        crate::forms::tesform::load_form(e, crate::word_as(this), crate::word_as(file))
+    );
     loop {
-        let tag = typed_call!(crate::forms::FAMILY, 0x0047_26b0, crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))).into_ret().u32();
+        let tag = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        )
+        .into_ret()
+        .u32();
         match tag {
             CHUNK_EDID => load_editor_id(e, this, file),
             CHUNK_OBND => {
@@ -236,16 +478,36 @@ pub fn fn_0050ba30(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             CHUNK_COED | CHUNK_LVLO => load_leveled_object(e, this, file, LAST_TYPE_4C_OBJECT),
             CHUNK_LVLD => load_chance_none(e, this, file),
             CHUNK_LVLF => {
-                typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(this.addr().wrapping_add(0x3d)), crate::word_as(0u32)));
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_2890,
+                    crate::forms::plugin_loading::read_sized_chunk(
+                        e,
+                        crate::word_as(file),
+                        crate::word_as(this.addr().wrapping_add(0x3d)),
+                        crate::word_as(0u32)
+                    )
+                );
             }
             CHUNK_LVLG => load_chance_global(e, this, file),
             _ => {}
         }
-        if !typed_call!(crate::forms::FAMILY, 0x0047_26f0, crate::forms::components::tes_file_next_chunk(e, crate::word_as(file))).into_ret().bool() {
+        if !typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26f0,
+            crate::forms::components::tes_file_next_chunk(e, crate::word_as(file))
+        )
+        .into_ret()
+        .bool()
+        {
             break;
         }
     }
-    typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), crate::word_as(0u32)));
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_4ab0,
+        crate::forms::tesform::set_flag_8(e, crate::word_as(this), crate::word_as(0u32))
+    );
     true
 }
 
@@ -275,7 +537,14 @@ pub fn fn_0050bd60(
     e.mem.set_u16(count, 0);
     let chance = e.vcall(list, 0x10, &args![]).u8();
     if i32::from(chance) > 0 {
-        let roll = typed_call!(crate::forms::FAMILY, 0x0048_7f50, crate::forms::leveled_list::random_number(e)).into_ret().u32() % 100;
+        let roll = typed_call!(
+            crate::forms::FAMILY,
+            0x0048_7f50,
+            crate::forms::leveled_list::random_number(e)
+        )
+        .into_ret()
+        .u32()
+            % 100;
         if (roll as i32) < i32::from(chance) {
             return;
         }
@@ -292,19 +561,53 @@ pub fn fn_0050bd60(
         let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let entry = e.mem.u32(item);
         let entry_form = e.mem.u32(entry);
-        let cast = typed_call!(crate::crt::FAMILY, 0x00ec_43fb, crate::crt::rtti::rt_dyn_cast(e, crate::word_as(entry_form), crate::word_as(0u32), crate::word_as(0x0118_3028u32), crate::word_as(0x0118_3140u32), crate::word_as(0u32))).into_ret().u32();
+        let cast = typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_43fb,
+            crate::crt::rtti::rt_dyn_cast(
+                e,
+                crate::word_as(entry_form),
+                crate::word_as(0u32),
+                crate::word_as(0x0118_3028u32),
+                crate::word_as(0x0118_3140u32),
+                crate::word_as(0u32)
+            )
+        )
+        .into_ret()
+        .u32();
         let entry_level = i32::from(e.mem.u16(entry + 6));
         if entry_level > i32::from(level) {
             break;
         }
         if cast != 0 {
-            let skill = typed_call!(crate::magic::FAMILY, 0x0040_65e0, crate::magic::effect_item_list::associated_skill(e, crate::word_as(cast + 0xc))).into_ret().u32();
-            if typed_call!(crate::magic::FAMILY, 0x0040_ca30, crate::magic::fields::return_constant_1(e, crate::word_as(skill))).into_ret().u32() != owner {
+            let skill = typed_call!(
+                crate::magic::FAMILY,
+                0x0040_65e0,
+                crate::magic::effect_item_list::associated_skill(e, crate::word_as(cast + 0xc))
+            )
+            .into_ret()
+            .u32();
+            if typed_call!(
+                crate::magic::FAMILY,
+                0x0040_ca30,
+                crate::magic::fields::return_constant_1(e, crate::word_as(skill))
+            )
+            .into_ret()
+            .u32()
+                != owner
+            {
                 break;
             }
         }
         if entry_level > best_level
-            && (best_level == 0 || !typed_call!(crate::forms::FAMILY, 0x0048_77e0, crate::forms::leveled_list::all_levels(e, crate::word_as(list))).into_ret().bool())
+            && (best_level == 0
+                || !typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_77e0,
+                    crate::forms::leveled_list::all_levels(e, crate::word_as(list))
+                )
+                .into_ret()
+                .bool())
         {
             run = 1;
             best_node = node;
@@ -317,7 +620,14 @@ pub fn fn_0050bd60(
     if best_node == 0 {
         return;
     }
-    let mut steps = typed_call!(crate::forms::FAMILY, 0x0048_7f50, crate::forms::leveled_list::random_number(e)).into_ret().u32() % run;
+    let mut steps = typed_call!(
+        crate::forms::FAMILY,
+        0x0048_7f50,
+        crate::forms::leveled_list::random_number(e)
+    )
+    .into_ret()
+    .u32()
+        % run;
     let mut node = best_node;
     while steps != 0 {
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
@@ -331,14 +641,39 @@ pub fn fn_0050bd60(
     let mut picked = e.mem.u32(entry);
     let mut number = e.mem.u16(entry + 4);
     let entry_form = e.mem.u32(entry);
-    let nested = typed_call!(crate::crt::FAMILY, 0x00ec_43fb, crate::crt::rtti::rt_dyn_cast(e, crate::word_as(entry_form), crate::word_as(0u32), crate::word_as(0x0118_3028u32), crate::word_as(0x0118_7818u32), crate::word_as(0u32))).into_ret().u32();
+    let nested = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(entry_form),
+            crate::word_as(0u32),
+            crate::word_as(0x0118_3028u32),
+            crate::word_as(0x0118_7818u32),
+            crate::word_as(0u32)
+        )
+    )
+    .into_ret()
+    .u32();
     if nested != 0 && recurse != 0 {
         e.with_stack(8, |e, locals| {
             let inner_form = locals.addr();
             let inner_count = inner_form + 4;
             e.mem.set_u32(inner_form, 0);
             e.mem.set_u16(inner_count, 0);
-            typed_call!(crate::forms::FAMILY, 0x0050_bd60, crate::forms::leveled_picks::fn_0050bd60(e, crate::word_as(Ptr::<()>::new(nested)), crate::word_as(owner), crate::word_as(level), crate::word_as(inner_form), crate::word_as(inner_count), crate::word_as(recurse)));
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0050_bd60,
+                crate::forms::leveled_picks::fn_0050bd60(
+                    e,
+                    crate::word_as(Ptr::<()>::new(nested)),
+                    crate::word_as(owner),
+                    crate::word_as(level),
+                    crate::word_as(inner_form),
+                    crate::word_as(inner_count),
+                    crate::word_as(recurse)
+                )
+            );
             picked = e.mem.u32(inner_form);
             number = (u32::from(number).wrapping_mul(u32::from(e.mem.u16(inner_count)))) as u16;
         });
@@ -355,12 +690,37 @@ pub fn fn_0050bf90(e: &mut Engine, this: Ptr, owner: u32, level: u16) -> u32 {
         let count = form + 4;
         e.mem.set_u32(form, 0);
         e.mem.set_u16(count, 0);
-        typed_call!(crate::forms::FAMILY, 0x0050_bd60, crate::forms::leveled_picks::fn_0050bd60(e, crate::word_as(this), crate::word_as(owner), crate::word_as(level), crate::word_as(form), crate::word_as(count), crate::word_as(1)));
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0050_bd60,
+            crate::forms::leveled_picks::fn_0050bd60(
+                e,
+                crate::word_as(this),
+                crate::word_as(owner),
+                crate::word_as(level),
+                crate::word_as(form),
+                crate::word_as(count),
+                crate::word_as(1)
+            )
+        );
         let picked = e.mem.u32(form);
         if picked == 0 {
             return 0;
         }
-        typed_call!(crate::crt::FAMILY, 0x00ec_43fb, crate::crt::rtti::rt_dyn_cast(e, crate::word_as(picked), crate::word_as(0u32), crate::word_as(0x0118_3028u32), crate::word_as(0x0118_3060u32), crate::word_as(0u32))).into_ret().u32()
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_43fb,
+            crate::crt::rtti::rt_dyn_cast(
+                e,
+                crate::word_as(picked),
+                crate::word_as(0u32),
+                crate::word_as(0x0118_3028u32),
+                crate::word_as(0x0118_3060u32),
+                crate::word_as(0u32)
+            )
+        )
+        .into_ret()
+        .u32()
     })
 }
 
@@ -376,7 +736,13 @@ pub fn fn_0050c1d0(e: &mut Engine, this: Ptr, actor: u32) -> u32 {
         let entry_word = local.addr();
         let mut index = 0i32;
         while index < 6 {
-            let owner = typed_call!(crate::magic::FAMILY, 0x0040_ca10, crate::magic::methods::object_get_2(e, crate::word_as(index as u32))).into_ret().u32();
+            let owner = typed_call!(
+                crate::magic::FAMILY,
+                0x0040_ca10,
+                crate::magic::methods::object_get_2(e, crate::word_as(index as u32))
+            )
+            .into_ret()
+            .u32();
             let value = e.vcall(actor + 0xa4, 8, &args![owner]).u32();
             let forms = e
                 .inline_helper()
@@ -392,19 +758,49 @@ pub fn fn_0050c1d0(e: &mut Engine, this: Ptr, actor: u32) -> u32 {
                     if result == 0 {
                         result = new_form_list(e);
                     } else {
-                        add = !typed_call!(crate::forms::FAMILY, 0x005f_65d0, crate::forms::record_values::get_offset(e, crate::word_as(result), crate::word_as(entry_word))).into_ret().bool();
+                        add = !typed_call!(
+                            crate::forms::FAMILY,
+                            0x005f_65d0,
+                            crate::forms::record_values::get_offset(
+                                e,
+                                crate::word_as(result),
+                                crate::word_as(entry_word)
+                            )
+                        )
+                        .into_ret()
+                        .bool();
                     }
                     if add {
-                        typed_call!(crate::forms::FAMILY, 0x005a_e3d0, crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(e, crate::word_as(result), crate::word_as(entry_word)));
+                        typed_call!(
+                            crate::forms::FAMILY,
+                            0x005a_e3d0,
+                            crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+                                e,
+                                crate::word_as(result),
+                                crate::word_as(entry_word)
+                            )
+                        );
                     }
                 }
                 node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
             }
             if forms != 0 {
-                typed_call!(crate::scene::FAMILY, 0x0047_0470, crate::scene::containers::list_clear(e, crate::word_as(forms)));
+                typed_call!(
+                    crate::scene::FAMILY,
+                    0x0047_0470,
+                    crate::scene::containers::list_clear(e, crate::word_as(forms))
+                );
             }
             if forms != 0 {
-                typed_call!(crate::scene::FAMILY, 0x0047_02f0, crate::scene::containers::list_delete(e, crate::word_as(forms), crate::word_as(1u32)));
+                typed_call!(
+                    crate::scene::FAMILY,
+                    0x0047_02f0,
+                    crate::scene::containers::list_delete(
+                        e,
+                        crate::word_as(forms),
+                        crate::word_as(1u32)
+                    )
+                );
             }
             index += 1;
         }

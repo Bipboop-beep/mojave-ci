@@ -16,6 +16,7 @@ use engine_core::abi::RetVal;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::x87_quiet;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 image! {
@@ -397,7 +398,7 @@ pub fn fn_00962950(e: &mut Engine, this: Ptr<PlayerCharacter>, target: u32) -> b
             super::actor_update::height(e, crate::word_as(player))
         ));
         let scale: f64 = e.global(EYE_HEIGHT_SCALE);
-        let raised = height * scale + f64::from(e.mem.f32(origin + 8));
+        let raised = (x87_step(height) * scale + f64::from(e.mem.f32(origin + 8))).value();
         e.mem.set_f32(origin + 8, to_float(raised));
         typed_call!(
             crate::interface::FAMILY,
@@ -3166,9 +3167,9 @@ fn aim_offsets_in_frame(
                 0x0045_7990,
                 crate::pathing::point::length(e, crate::word_as(vec_v))
             );
-            let squares = to_float(
-                f64::from(radius) * f64::from(radius) + f64::from(length) * f64::from(length),
-            );
+            let squares = (x87_step(f64::from(radius)) * f64::from(radius)
+                + x87_step(f64::from(length)) * f64::from(length))
+            .single();
             let hypotenuse = typed_call!(
                 crate::pathing::FAMILY,
                 0x0045_79e0,
@@ -3181,9 +3182,11 @@ fn aim_offsets_in_frame(
                 crate::forms::operations::random_float(e, 0.0f32, crate::word_as(tau))
             );
             let cosine = typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::teswater_query_2(e, crate::word_as(angle)); registers angle).f64();
-            jitter_heading = to_float(cosine * (f64::from(radius) / f64::from(hypotenuse)));
+            jitter_heading =
+                (x87_step(cosine) * (x87_step(f64::from(radius)) / f64::from(hypotenuse))).single();
             let sine = typed_call!(crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::teswater_query_3(e, crate::word_as(angle)); registers angle).f64();
-            jitter_pitch = to_float(sine * (f64::from(radius) / f64::from(hypotenuse)));
+            jitter_pitch =
+                (x87_step(sine) * (x87_step(f64::from(radius)) / f64::from(hypotenuse))).single();
         }
     } else {
         let targeted = typed_call!(FAMILY, 0x00963730, fn_00963730(e, this)).addr();
@@ -3398,7 +3401,7 @@ fn aim_offsets_in_frame(
         setting_float(e, AIM_LIMIT_DEFAULT_SETTING)
     };
     let degrees: f64 = e.global(DEGREES_TO_RADIANS);
-    limit = to_float(f64::from(limit) * degrees);
+    limit = (x87_step(f64::from(limit)) * degrees).single();
     heading_delta = clamp_symmetric(heading_delta, limit);
     pitch_delta = clamp_symmetric(pitch_delta, limit);
     let weapon = current_weapon(e, this);
@@ -3464,9 +3467,9 @@ fn aim_offsets_in_frame(
                     0.0
                 };
                 let spread = setting_float(e, MULTI_PROJECTILE_SPREAD_SETTING);
-                heading_delta = to_float(
-                    f64::from(spread) * f64::from(heading_extra) + f64::from(heading_delta),
-                );
+                heading_delta = (x87_step(f64::from(spread)) * f64::from(heading_extra)
+                    + f64::from(heading_delta))
+                .single();
                 let pitch_extra = if actor != 0 {
                     typed_call!(
                         crate::cell_refs::FAMILY,
@@ -3480,15 +3483,16 @@ fn aim_offsets_in_frame(
                     0.0
                 };
                 let spread = setting_float(e, MULTI_PROJECTILE_SPREAD_SETTING);
-                pitch_delta =
-                    to_float(f64::from(spread) * f64::from(pitch_extra) + f64::from(pitch_delta));
+                pitch_delta = (x87_step(f64::from(spread)) * f64::from(pitch_extra)
+                    + f64::from(pitch_delta))
+                .single();
             }
         }
     }
     if in_vats_target && e.mem.u8(vats_action + 4) == 0 {
         let degrees: f64 = e.global(DEGREES_TO_RADIANS);
         let jitter_limit =
-            to_float(f64::from(setting_float(e, VATS_JITTER_LIMIT_SETTING)) * degrees);
+            (x87_step(f64::from(setting_float(e, VATS_JITTER_LIMIT_SETTING))) * degrees).single();
         jitter_heading = clamp_symmetric(jitter_heading, jitter_limit);
         jitter_pitch = clamp_symmetric(jitter_pitch, jitter_limit);
         heading_delta = to_float(f64::from(heading_delta) + f64::from(jitter_heading));

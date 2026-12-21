@@ -34,7 +34,6 @@ layout! {
     }
 }
 
-
 /// The member offsets of the two arrays (`BSSimpleArray<NiPointer<..>, 1024>`, 0x10 bytes)
 /// and the two `NiPointer`s.
 const PARTICLE_PROPERTY_ARRAY: u32 = 0x38;
@@ -59,11 +58,30 @@ const RTTI_01183108: u32 = 0x0118_3108;
 /// the model loader and the node's item's name (its first word's `+4`), then the next node
 /// (`+4`).
 fn walk_addon_models(e: &mut Engine, shader: u32, mut model: impl FnMut(&mut Engine, u32, u32)) {
-    if shader == 0 || typed_call!(crate::ai::FAMILY, 0x005a_29b0, crate::ai::fields::middle_high_process_get_last_idle_played(e, crate::word_as(shader))).addr() == 0 {
+    if shader == 0
+        || typed_call!(
+            crate::ai::FAMILY,
+            0x005a_29b0,
+            crate::ai::fields::middle_high_process_get_last_idle_played(e, crate::word_as(shader))
+        )
+        .addr()
+            == 0
+    {
         return;
     }
-    let source = typed_call!(crate::ai::FAMILY, 0x005a_29b0, crate::ai::fields::middle_high_process_get_last_idle_played(e, crate::word_as(shader))).addr();
-    let mut node = typed_call!(crate::magic::FAMILY, 0x0040_9140, crate::magic::enchantment_item::plus_1c(e, crate::word_as(source))).into_ret().u32();
+    let source = typed_call!(
+        crate::ai::FAMILY,
+        0x005a_29b0,
+        crate::ai::fields::middle_high_process_get_last_idle_played(e, crate::word_as(shader))
+    )
+    .addr();
+    let mut node = typed_call!(
+        crate::magic::FAMILY,
+        0x0040_9140,
+        crate::magic::enchantment_item::plus_1c(e, crate::word_as(source))
+    )
+    .into_ret()
+    .u32();
     while node != 0 {
         if typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
             break;
@@ -79,7 +97,20 @@ fn walk_addon_models(e: &mut Engine, shader: u32, mut model: impl FnMut(&mut Eng
 /// `ModelLoader::LoadFile` on the model loader with a model name and the words 0, 1, 0, 0, 0
 /// (the order the six stack words take).
 fn load_model(e: &mut Engine, loader: u32, name: u32) {
-    typed_call!(crate::cell_refs::FAMILY, 0x0044_7080, crate::cell_refs::model_requests::model_loader_load_file(e, crate::word_as(loader), crate::word_as(name), crate::word_as(0u32), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32)));
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_7080,
+        crate::cell_refs::model_requests::model_loader_load_file(
+            e,
+            crate::word_as(loader),
+            crate::word_as(name),
+            crate::word_as(0u32),
+            crate::word_as(1u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    );
 }
 const PARTICLE_STEP_00BA52D0: u32 = 0x00ba_52d0;
 const NODE_ARGUMENT_011A9448: u32 = 0x011a_9448;
@@ -110,7 +141,17 @@ fn store_float(e: &mut Engine, address: u32, value: f64) {
 /// The item `index` of the array at `this + array` held through its
 /// `NiPointer` (`006a7ad0`, `00559450`).
 fn array_item(e: &mut Engine, this: u32, array: u32, index: u32) -> u32 {
-    let slot = typed_call!(crate::pathing::FAMILY, 0x006a_7ad0, crate::pathing::search::element(e, crate::word_as(this.wrapping_add(array)), crate::word_as(index))).into_ret().u32();
+    let slot = typed_call!(
+        crate::pathing::FAMILY,
+        0x006a_7ad0,
+        crate::pathing::search::element(
+            e,
+            crate::word_as(this.wrapping_add(array)),
+            crate::word_as(index)
+        )
+    )
+    .into_ret()
+    .u32();
     typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot))
 }
 
@@ -146,27 +187,101 @@ pub fn fn_0081f580(
     lifetime: f32,
 ) -> Ptr<MagicShaderHitEffect> {
     let base = this.addr();
-    typed_call!(crate::magic::FAMILY, 0x0081_b700, crate::magic::methods::magic_hit_effect_constructor(e, crate::word_as(this), crate::word_as(target), crate::word_as(0u32)));
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0081_b700,
+        crate::magic::methods::magic_hit_effect_constructor(
+            e,
+            crate::word_as(this),
+            crate::word_as(target),
+            crate::word_as(0u32)
+        )
+    );
     e.mem.set_u32(base, MAGIC_SHADER_HIT_EFFECT_VTABLE);
-    typed_call!(crate::magic::FAMILY, 0x0082_2530, crate::magic::lifecycle::magicshaderhiteffect_construct(e, crate::word_as(Ptr::<()>::new(base.wrapping_add(PARTICLE_PROPERTY_ARRAY)))));
-    typed_call!(crate::animation::FAMILY, 0x0063_3c90, crate::animation::queued::pointer_init(e, crate::word_as(base.wrapping_add(PARTICLE_NODE)), crate::word_as(0u32)));
-    typed_call!(crate::magic::FAMILY, 0x0082_2580, crate::magic::lifecycle::magicshaderhiteffect_construct_2(e, crate::word_as(Ptr::<()>::new(base.wrapping_add(ADD_ON_OBJECTS)))));
-    typed_call!(crate::animation::FAMILY, 0x0063_3c90, crate::animation::queued::pointer_init(e, crate::word_as(base.wrapping_add(TEX_EFFECT_DATA)), crate::word_as(0u32)));
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0082_2530,
+        crate::magic::lifecycle::magicshaderhiteffect_construct(
+            e,
+            crate::word_as(Ptr::<()>::new(base.wrapping_add(PARTICLE_PROPERTY_ARRAY)))
+        )
+    );
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0063_3c90,
+        crate::animation::queued::pointer_init(
+            e,
+            crate::word_as(base.wrapping_add(PARTICLE_NODE)),
+            crate::word_as(0u32)
+        )
+    );
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0082_2580,
+        crate::magic::lifecycle::magicshaderhiteffect_construct_2(
+            e,
+            crate::word_as(Ptr::<()>::new(base.wrapping_add(ADD_ON_OBJECTS)))
+        )
+    );
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0063_3c90,
+        crate::animation::queued::pointer_init(
+            e,
+            crate::word_as(base.wrapping_add(TEX_EFFECT_DATA)),
+            crate::word_as(0u32)
+        )
+    );
     e.set(this, MagicShaderHitEffect::pEffectData, shader);
     e.set(this, MagicShaderHitEffect::fAlphaTimer, 0);
-    typed_call!(crate::scene::FAMILY, 0x0066_b0d0, crate::scene::helpers::pointer_assign(e, crate::word_as(base.wrapping_add(TEX_EFFECT_DATA)), crate::word_as(0u32)));
-    typed_call!(crate::scene::FAMILY, 0x0066_b0d0, crate::scene::helpers::pointer_assign(e, crate::word_as(base.wrapping_add(PARTICLE_NODE)), crate::word_as(0u32)));
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(
+            e,
+            crate::word_as(base.wrapping_add(TEX_EFFECT_DATA)),
+            crate::word_as(0u32)
+        )
+    );
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(
+            e,
+            crate::word_as(base.wrapping_add(PARTICLE_NODE)),
+            crate::word_as(0u32)
+        )
+    );
     e.set(this, MagicShaderHitEffect::bWeaponEnchantment, 0);
     e.set(this, MagicShaderHitEffect::pWornObject, 0);
     e.set(this, MagicShaderHitEffect::fAddonAlpha, 1.0f32.to_bits());
     e.set(this, MagicShaderHitEffect::fAddonScale, 1.0f32.to_bits());
     let player = e.mem.u32(PLAYER);
     if e.get(this, MagicShaderHitEffect::pTarget) == player {
-        let has_node = typed_call!(crate::ai::FAMILY, 0x0095_0bb0, crate::ai::actor_update::player_3d(e, crate::word_as(player), crate::word_as(0u32))).into_ret().u32() != 0;
+        let has_node = typed_call!(
+            crate::ai::FAMILY,
+            0x0095_0bb0,
+            crate::ai::actor_update::player_3d(e, crate::word_as(player), crate::word_as(0u32))
+        )
+        .into_ret()
+        .u32()
+            != 0;
         let third_person = has_node && {
             let player = e.mem.u32(PLAYER);
-            let node = typed_call!(crate::ai::FAMILY, 0x0095_0bb0, crate::ai::actor_update::player_3d(e, crate::word_as(player), crate::word_as(0u32))).into_ret().u32();
-            !typed_call!(crate::forms::FAMILY, 0x0045_6610, crate::forms::unplaced_members::flag_bit_0(e, crate::word_as(node))).into_ret().bool()
+            let node = typed_call!(
+                crate::ai::FAMILY,
+                0x0095_0bb0,
+                crate::ai::actor_update::player_3d(e, crate::word_as(player), crate::word_as(0u32))
+            )
+            .into_ret()
+            .u32();
+            !typed_call!(
+                crate::forms::FAMILY,
+                0x0045_6610,
+                crate::forms::unplaced_members::flag_bit_0(e, crate::word_as(node))
+            )
+            .into_ret()
+            .bool()
         };
         e.set(
             this,
@@ -248,40 +363,100 @@ pub fn magic_shader_hit_effect_update(
                 }
                 && {
                     let target = e.get(this, MagicShaderHitEffect::pTarget);
-                    let alpha = typed_call!(crate::ai::FAMILY, 0x008c_4850, crate::ai::actor_magic::alpha_mult(e, crate::word_as(target))).into_ret().st0;
+                    let alpha = typed_call!(
+                        crate::ai::FAMILY,
+                        0x008c_4850,
+                        crate::ai::actor_magic::alpha_mult(e, crate::word_as(target))
+                    )
+                    .into_ret()
+                    .st0;
                     alpha > e.global::<f64>(ALPHA_LIMIT_0106D508)
                 };
             if lowered {
                 let lower = x87_quiet_bits(e.global::<u32>(LOWER_ALPHA_0106682C));
                 let target = e.get(this, MagicShaderHitEffect::pTarget);
-                typed_call!(crate::ai::FAMILY, 0x008c_4890, crate::ai::actor_magic::set_alpha_mult(e, crate::word_as(target), crate::word_as(lower)));
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x008c_4890,
+                    crate::ai::actor_magic::set_alpha_mult(
+                        e,
+                        crate::word_as(target),
+                        crate::word_as(lower)
+                    )
+                );
                 let target = e.get(this, MagicShaderHitEffect::pTarget);
-                typed_call!(crate::ai::FAMILY, 0x008c_4640, crate::ai::actor_magic::update_alpha(e, crate::word_as(target)));
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x008c_4640,
+                    crate::ai::actor_magic::update_alpha(e, crate::word_as(target))
+                );
             }
         }
         let target = e.get(this, MagicShaderHitEffect::pTarget);
         let node = e.vcall(target, 0x1d0, &[]).u32();
-        scale = if typed_call!(crate::draw_f::FAMILY, 0x0043_b300, crate::draw_f::helpers::is_kind_of(e, crate::word_as(NODE_TEST_ARGUMENT_011F9140), crate::word_as(node))).into_ret().bool()
+        scale = if typed_call!(
+            crate::draw_f::FAMILY,
+            0x0043_b300,
+            crate::draw_f::helpers::is_kind_of(
+                e,
+                crate::word_as(NODE_TEST_ARGUMENT_011F9140),
+                crate::word_as(node)
+            )
+        )
+        .into_ret()
+        .bool()
         {
-            x87_store32(typed_call!(crate::pathing::FAMILY, 0x006d_2c40, crate::pathing::pathfind_accessors::max_distance(e, crate::word_as(node))).into_ret().st0)
+            x87_store32(
+                typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006d_2c40,
+                    crate::pathing::pathfind_accessors::max_distance(e, crate::word_as(node))
+                )
+                .into_ret()
+                .st0,
+            )
         } else {
             let target = e.get(this, MagicShaderHitEffect::pTarget);
             x87_store32(e.vcall(target, 0x420, &[]).st0)
         };
         let target = e.get(this, MagicShaderHitEffect::pTarget);
-        let alpha = x87_store32(typed_call!(crate::ai::FAMILY, 0x008c_4850, crate::ai::actor_magic::alpha_mult(e, crate::word_as(target))).into_ret().st0);
+        let alpha = x87_store32(
+            typed_call!(
+                crate::ai::FAMILY,
+                0x008c_4850,
+                crate::ai::actor_magic::alpha_mult(e, crate::word_as(target))
+            )
+            .into_ret()
+            .st0,
+        );
         if x87_load32(alpha) > zero {
             scale = x87_store32(x87_div(x87_load32(scale), x87_m32(alpha)));
         }
     }
     if array_count(e, base, PARTICLE_PROPERTY_ARRAY) != 0
-        && typed_call!(crate::forms::FAMILY, 0x0052_aa80, crate::forms::fallout_shared::word_differs(e, crate::word_as(base.wrapping_add(PARTICLE_NODE)), crate::word_as(0u32))).into_ret().bool()
+        && typed_call!(
+            crate::forms::FAMILY,
+            0x0052_aa80,
+            crate::forms::fallout_shared::word_differs(
+                e,
+                crate::word_as(base.wrapping_add(PARTICLE_NODE)),
+                crate::word_as(0u32)
+            )
+        )
+        .into_ret()
+        .bool()
     {
         let mut total = 0u32;
         let mut index = 0;
         while index < array_count(e, base, PARTICLE_PROPERTY_ARRAY) {
             let property = array_item(e, base, PARTICLE_PROPERTY_ARRAY, index);
-            let rate = typed_call!(crate::pathing::FAMILY, 0x006a_78f0, crate::pathing::navmesh_search::center_radius(e, crate::word_as(property))).into_ret().st0;
+            let rate = typed_call!(
+                crate::pathing::FAMILY,
+                0x006a_78f0,
+                crate::pathing::navmesh_search::center_radius(e, crate::word_as(property))
+            )
+            .into_ret()
+            .st0;
             let step = e.call(PARTICLE_STEP_00BA52D0, &[]).u32();
             total = x87_store32(x87_add(x87_mul(f64::from(step), rate), x87_m32(total)));
             index += 1;
@@ -290,7 +465,19 @@ pub fn magic_shader_hit_effect_update(
         let timer = x87_quiet_bits(e.get(this, MagicShaderHitEffect::fAlphaTimer));
         let finished = u32::from(e.get(this, MagicShaderHitEffect::bFinished));
         let mut remaining = x87_store32(
-            typed_call!(crate::forms::FAMILY, 0x0050_7da0, crate::forms::operations::query_in_order_4(e, crate::word_as(shader), crate::word_as(x87_quiet_bits(total)), crate::word_as(x87_quiet_bits(seconds)), crate::word_as(timer), crate::word_as(finished))).into_ret()
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0050_7da0,
+                crate::forms::operations::query_in_order_4(
+                    e,
+                    crate::word_as(shader),
+                    crate::word_as(x87_quiet_bits(total)),
+                    crate::word_as(x87_quiet_bits(seconds)),
+                    crate::word_as(timer),
+                    crate::word_as(finished)
+                )
+            )
+            .into_ret()
             .st0,
         );
         if x87_load32(remaining) > zero {
@@ -301,18 +488,64 @@ pub fn magic_shader_hit_effect_update(
             let step = e.call(PARTICLE_STEP_00BA52D0, &[]).u32();
             let step = x87_store32(f64::from(step));
             let part = x87_store32(
-                typed_call!(crate::draw_f::FAMILY, 0x0040_ebd0, crate::draw_f::helpers::float_min(e, crate::word_as(x87_quiet_bits(remaining)), crate::word_as(step))).into_ret()
-                    .st0,
+                typed_call!(
+                    crate::draw_f::FAMILY,
+                    0x0040_ebd0,
+                    crate::draw_f::helpers::float_min(
+                        e,
+                        crate::word_as(x87_quiet_bits(remaining)),
+                        crate::word_as(step)
+                    )
+                )
+                .into_ret()
+                .st0,
             );
             remaining = x87_store32(x87_sub(x87_load32(remaining), x87_m32(part)));
             let property = array_item(e, base, PARTICLE_PROPERTY_ARRAY, index);
             let step = e.call(PARTICLE_STEP_00BA52D0, &[]).u32();
             let share = x87_store32(x87_div(x87_m32(part), f64::from(step)));
-            typed_call!(crate::magic::FAMILY, 0x0082_1600, crate::magic::methods::magicshaderhiteffect_set_step(e, crate::word_as(Ptr::<()>::new(property)), crate::word_as(x87_quiet_bits(share))));
-            typed_call!(crate::magic::FAMILY, 0x0082_1620, crate::magic::methods::magicshaderhiteffect_set_step_2(e, crate::word_as(Ptr::<()>::new(property)), crate::word_as(f32::from_bits(x87_quiet_bits(scale)))));
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0082_1600,
+                crate::magic::methods::magicshaderhiteffect_set_step(
+                    e,
+                    crate::word_as(Ptr::<()>::new(property)),
+                    crate::word_as(x87_quiet_bits(share))
+                )
+            );
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0082_1620,
+                crate::magic::methods::magicshaderhiteffect_set_step_2(
+                    e,
+                    crate::word_as(Ptr::<()>::new(property)),
+                    crate::word_as(f32::from_bits(x87_quiet_bits(scale)))
+                )
+            );
             let timer = x87_quiet_bits(e.get(this, MagicShaderHitEffect::fAlphaTimer));
-            typed_call!(crate::shader::FAMILY, 0x00ba_7b60, crate::shader::particle_data::update(e, crate::word_as(property), crate::word_as(timer), crate::word_as(0u32), crate::word_as(1u32)));
-            if typed_call!(crate::cell_refs::FAMILY, 0x004f_d380, crate::cell_refs::records::tes_world_space_get_parent_world_simple(e, crate::word_as(property))).into_ret().i32() > 0 {
+            typed_call!(
+                crate::shader::FAMILY,
+                0x00ba_7b60,
+                crate::shader::particle_data::update(
+                    e,
+                    crate::word_as(property),
+                    crate::word_as(timer),
+                    crate::word_as(0u32),
+                    crate::word_as(1u32)
+                )
+            );
+            if typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004f_d380,
+                crate::cell_refs::records::tes_world_space_get_parent_world_simple(
+                    e,
+                    crate::word_as(property)
+                )
+            )
+            .into_ret()
+            .i32()
+                > 0
+            {
                 done = 0;
             }
             index += 1;
@@ -322,12 +555,30 @@ pub fn magic_shader_hit_effect_update(
             let finished = e.get(this, MagicShaderHitEffect::bFinished) != 0;
             let alpha_time = if !finished {
                 f64::from(
-                    typed_call!(crate::magic::FAMILY, 0x0082_1640, crate::magic::fields::magicshaderhiteffect_read_f32_at_134(e, crate::word_as(Ptr::<()>::new(shader)))).into_ret().f32(),
+                    typed_call!(
+                        crate::magic::FAMILY,
+                        0x0082_1640,
+                        crate::magic::fields::magicshaderhiteffect_read_f32_at_134(
+                            e,
+                            crate::word_as(Ptr::<()>::new(shader))
+                        )
+                    )
+                    .into_ret()
+                    .f32(),
                 )
             } else {
                 x87_mul(
                     f64::from(
-                        typed_call!(crate::magic::FAMILY, 0x0082_1660, crate::magic::fields::magicshaderhiteffect_read_f32_at_138(e, crate::word_as(Ptr::<()>::new(shader)))).into_ret().f32(),
+                        typed_call!(
+                            crate::magic::FAMILY,
+                            0x0082_1660,
+                            crate::magic::fields::magicshaderhiteffect_read_f32_at_138(
+                                e,
+                                crate::word_as(Ptr::<()>::new(shader))
+                            )
+                        )
+                        .into_ret()
+                        .f32(),
                     ),
                     e.global::<f64>(MINUS_ONE_DOUBLE),
                 )
@@ -344,11 +595,26 @@ pub fn magic_shader_hit_effect_update(
             }
             let shader = e.get(this, MagicShaderHitEffect::pEffectData);
             let scale_time = if e.get(this, MagicShaderHitEffect::bFinished) == 0 {
-                typed_call!(crate::magic::FAMILY, 0x0081_33b0, crate::magic::magic_bolt_projectile::fn_008133b0(e, crate::word_as(shader))).into_ret().st0
+                typed_call!(
+                    crate::magic::FAMILY,
+                    0x0081_33b0,
+                    crate::magic::magic_bolt_projectile::fn_008133b0(e, crate::word_as(shader))
+                )
+                .into_ret()
+                .st0
             } else {
                 x87_mul(
                     f64::from(
-                        typed_call!(crate::magic::FAMILY, 0x0082_16a0, crate::magic::fields::magicshaderhiteffect_read_f32_at_148(e, crate::word_as(Ptr::<()>::new(shader)))).into_ret().f32(),
+                        typed_call!(
+                            crate::magic::FAMILY,
+                            0x0082_16a0,
+                            crate::magic::fields::magicshaderhiteffect_read_f32_at_148(
+                                e,
+                                crate::word_as(Ptr::<()>::new(shader))
+                            )
+                        )
+                        .into_ret()
+                        .f32(),
                     ),
                     e.global::<f64>(MINUS_ONE_DOUBLE),
                 )
@@ -363,14 +629,43 @@ pub fn magic_shader_hit_effect_update(
             let one = 1.0f32.to_bits();
             let shader = e.get(this, MagicShaderHitEffect::pEffectData);
             let full = if e.get(this, MagicShaderHitEffect::bFinished) == 0 {
-                x87_store32(typed_call!(crate::cell_refs::FAMILY, 0x0056_7470, crate::cell_refs::refr_ownership::base_scale(e, crate::word_as(shader))).into_ret().st0)
+                x87_store32(
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0056_7470,
+                        crate::cell_refs::refr_ownership::base_scale(e, crate::word_as(shader))
+                    )
+                    .into_ret()
+                    .st0,
+                )
             } else {
                 x87_store32(f64::from(
-                    typed_call!(crate::magic::FAMILY, 0x0082_1680, crate::magic::fields::magicshaderhiteffect_read_f32_at_140(e, crate::word_as(Ptr::<()>::new(shader)))).into_ret().f32(),
+                    typed_call!(
+                        crate::magic::FAMILY,
+                        0x0082_1680,
+                        crate::magic::fields::magicshaderhiteffect_read_f32_at_140(
+                            e,
+                            crate::word_as(Ptr::<()>::new(shader))
+                        )
+                    )
+                    .into_ret()
+                    .f32(),
                 ))
             };
             let smallest = x87_quiet_bits(e.global::<u32>(ADDON_SCALE_01013EA4));
-            let low = x87_store32(typed_call!(crate::draw_f::FAMILY, 0x0040_4010, crate::draw_f::helpers::float_max(e, crate::word_as(smallest), crate::word_as(full))).into_ret().st0);
+            let low = x87_store32(
+                typed_call!(
+                    crate::draw_f::FAMILY,
+                    0x0040_4010,
+                    crate::draw_f::helpers::float_max(
+                        e,
+                        crate::word_as(smallest),
+                        crate::word_as(full)
+                    )
+                )
+                .into_ret()
+                .st0,
+            );
             let low = x87_quiet_bits(low);
             let size = x87_store32(x87_add(
                 x87_mul(
@@ -384,9 +679,25 @@ pub fn magic_shader_hit_effect_update(
                 let object = array_item(e, base, ADD_ON_OBJECTS, index);
                 let alpha = x87_quiet_bits(e.get(this, MagicShaderHitEffect::fAddonAlpha));
                 let node = e.vcall(object, 0xc, &[]).u32();
-                typed_call!(crate::shader::FAMILY, 0x00b6_bb30, crate::shader::shader_util::fade_alpha(e, crate::word_as(node), crate::word_as(alpha)));
+                typed_call!(
+                    crate::shader::FAMILY,
+                    0x00b6_bb30,
+                    crate::shader::shader_util::fade_alpha(
+                        e,
+                        crate::word_as(node),
+                        crate::word_as(alpha)
+                    )
+                );
                 let object = array_item(e, base, ADD_ON_OBJECTS, index);
-                typed_call!(crate::animation::FAMILY, 0x0044_0490, crate::animation::bone::set_scale(e, crate::word_as(object), crate::word_as(x87_quiet_bits(size))));
+                typed_call!(
+                    crate::animation::FAMILY,
+                    0x0044_0490,
+                    crate::animation::bone::set_scale(
+                        e,
+                        crate::word_as(object),
+                        crate::word_as(x87_quiet_bits(size))
+                    )
+                );
                 index += 1;
             }
         }
@@ -441,10 +752,27 @@ pub fn magic_shader_hit_effect_update(
 /// value (through `FLD`/`FSTP`) and 1.0 to `0040ebd0`, its answer stored
 /// as a `float` with 0.0 to `00404010`, that answer stored as a `float`.
 fn fade_clamp(e: &mut Engine, value: u32) -> u32 {
-    let smaller = typed_call!(crate::draw_f::FAMILY, 0x0040_ebd0, crate::draw_f::helpers::float_min(e, crate::word_as(1.0f32.to_bits()), crate::word_as(x87_quiet_bits(value)))).into_ret()
-        .st0;
+    let smaller = typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_ebd0,
+        crate::draw_f::helpers::float_min(
+            e,
+            crate::word_as(1.0f32.to_bits()),
+            crate::word_as(x87_quiet_bits(value))
+        )
+    )
+    .into_ret()
+    .st0;
     let smaller = x87_store32(smaller);
-    x87_store32(typed_call!(crate::draw_f::FAMILY, 0x0040_4010, crate::draw_f::helpers::float_max(e, crate::word_as(0u32), crate::word_as(smaller))).into_ret().st0)
+    x87_store32(
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_4010,
+            crate::draw_f::helpers::float_max(e, crate::word_as(0u32), crate::word_as(smaller))
+        )
+        .into_ret()
+        .st0,
+    )
 }
 
 // Typed from 008216c0
@@ -463,7 +791,15 @@ pub fn magic_shader_hit_effect_reset_alpha_timer(e: &mut Engine, this: Ptr<Magic
         let second = x87_quiet_bits(e.mem.u32(texture.wrapping_add(0x48)));
         let texture = held(e, base, TEX_EFFECT_DATA);
         let first = x87_quiet_bits(e.mem.u32(texture.wrapping_add(0x38)));
-        alpha = x87_store32(typed_call!(crate::draw_f::FAMILY, 0x0040_4010, crate::draw_f::helpers::float_max(e, crate::word_as(first), crate::word_as(second))).into_ret().st0);
+        alpha = x87_store32(
+            typed_call!(
+                crate::draw_f::FAMILY,
+                0x0040_4010,
+                crate::draw_f::helpers::float_max(e, crate::word_as(first), crate::word_as(second))
+            )
+            .into_ret()
+            .st0,
+        );
     }
     if e.get(this, MagicShaderHitEffect::bWeaponEnchantment) != 0 {
         alpha = 0;
@@ -473,24 +809,58 @@ pub fn magic_shader_hit_effect_reset_alpha_timer(e: &mut Engine, this: Ptr<Magic
         e.mem.set_u32(texture.wrapping_add(0x48), 0);
     }
     let shader = e.get(this, MagicShaderHitEffect::pEffectData);
-    let full = typed_call!(crate::ai::FAMILY, 0x009a_7c40, crate::ai::combat_utilities::los::float_at_6c(e, crate::word_as(shader))).into_ret().st0;
+    let full = typed_call!(
+        crate::ai::FAMILY,
+        0x009a_7c40,
+        crate::ai::combat_utilities::los::float_at_6c(e, crate::word_as(shader))
+    )
+    .into_ret()
+    .st0;
     // FCOMPP; TEST AH,5; JP: the scaled time only when alpha < full.
     let timer = if x87_load32(alpha) < full {
         let shader = e.get(this, MagicShaderHitEffect::pEffectData);
-        let time = typed_call!(crate::interface::FAMILY, 0x0075_9450, crate::interface::fields::computersmenu_read_f32_at_2c(e, crate::word_as(shader))).into_ret().st0;
+        let time = typed_call!(
+            crate::interface::FAMILY,
+            0x0075_9450,
+            crate::interface::fields::computersmenu_read_f32_at_2c(e, crate::word_as(shader))
+        )
+        .into_ret()
+        .st0;
         let shader = e.get(this, MagicShaderHitEffect::pEffectData);
-        let full = typed_call!(crate::ai::FAMILY, 0x009a_7c40, crate::ai::combat_utilities::los::float_at_6c(e, crate::word_as(shader))).into_ret().st0;
+        let full = typed_call!(
+            crate::ai::FAMILY,
+            0x009a_7c40,
+            crate::ai::combat_utilities::los::float_at_6c(e, crate::word_as(shader))
+        )
+        .into_ret()
+        .st0;
         x87_store32(x87_mul(x87_div(x87_m32(alpha), full), time))
     } else {
         let shader = e.get(this, MagicShaderHitEffect::pEffectData);
-        x87_store32(typed_call!(crate::interface::FAMILY, 0x0075_9450, crate::interface::fields::computersmenu_read_f32_at_2c(e, crate::word_as(shader))).into_ret().st0)
+        x87_store32(
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0075_9450,
+                crate::interface::fields::computersmenu_read_f32_at_2c(e, crate::word_as(shader))
+            )
+            .into_ret()
+            .st0,
+        )
     };
     e.set(this, MagicShaderHitEffect::fAlphaTimer, timer);
     let mut index = 0;
     while index < array_count(e, base, PARTICLE_PROPERTY_ARRAY) {
         let timer = x87_quiet_bits(e.get(this, MagicShaderHitEffect::fAlphaTimer));
         let property = array_item(e, base, PARTICLE_PROPERTY_ARRAY, index);
-        typed_call!(crate::shader::FAMILY, 0x00ba_6cf0, crate::shader::particle_property::shift_birth_times(e, crate::word_as(property), crate::word_as(timer)));
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00ba_6cf0,
+            crate::shader::particle_property::shift_birth_times(
+                e,
+                crate::word_as(property),
+                crate::word_as(timer)
+            )
+        );
         index += 1;
     }
 }
@@ -519,42 +889,122 @@ pub fn magic_shader_hit_effect_update_position(e: &mut Engine, this: Ptr<MagicSh
     e.with_stack(0xe8, |e, frame| {
         let ebp = frame.addr().wrapping_add(0xe8);
         let local = |offset: u32| ebp.wrapping_sub(offset);
-        let target = typed_call!(crate::pathing::FAMILY, 0x0044_1110, crate::pathing::location::world_space(e, crate::word_as(base))).into_ret().u32();
+        let target = typed_call!(
+            crate::pathing::FAMILY,
+            0x0044_1110,
+            crate::pathing::location::world_space(e, crate::word_as(base))
+        )
+        .into_ret()
+        .u32();
         let is_player = target == e.mem.u32(PLAYER);
         let own = is_player && e.mem.u32(PLAYER) != 0 && {
             let player = e.mem.u32(PLAYER);
-            typed_call!(crate::magic::FAMILY, 0x0082_0bf0, crate::magic::fields::magicshaderhiteffect_read_u32_at_6a4(e, crate::word_as(Ptr::<()>::new(player)))).into_ret().u32()
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0082_0bf0,
+                crate::magic::fields::magicshaderhiteffect_read_u32_at_6a4(
+                    e,
+                    crate::word_as(Ptr::<()>::new(player))
+                )
+            )
+            .into_ret()
+            .u32()
                 == base
         };
         let first_person = is_player
             && e.mem.u32(PLAYER) != 0
             && {
                 let player = e.mem.u32(PLAYER);
-                typed_call!(crate::ai::FAMILY, 0x0095_0bb0, crate::ai::actor_update::player_3d(e, crate::word_as(player), crate::word_as(0u32))).into_ret().u32() != 0
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x0095_0bb0,
+                    crate::ai::actor_update::player_3d(
+                        e,
+                        crate::word_as(player),
+                        crate::word_as(0u32)
+                    )
+                )
+                .into_ret()
+                .u32()
+                    != 0
             }
             && {
                 let player = e.mem.u32(PLAYER);
-                let node = typed_call!(crate::ai::FAMILY, 0x0095_0bb0, crate::ai::actor_update::player_3d(e, crate::word_as(player), crate::word_as(0u32))).into_ret().u32();
-                typed_call!(crate::forms::FAMILY, 0x0045_6610, crate::forms::unplaced_members::flag_bit_0(e, crate::word_as(node))).into_ret().bool()
+                let node = typed_call!(
+                    crate::ai::FAMILY,
+                    0x0095_0bb0,
+                    crate::ai::actor_update::player_3d(
+                        e,
+                        crate::word_as(player),
+                        crate::word_as(0u32)
+                    )
+                )
+                .into_ret()
+                .u32();
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0045_6610,
+                    crate::forms::unplaced_members::flag_bit_0(e, crate::word_as(node))
+                )
+                .into_ret()
+                .bool()
             };
         let node = if e.get(this, MagicShaderHitEffect::bWeaponEnchantment) == 0 {
             if is_player {
                 let player = e.mem.u32(PLAYER);
-                typed_call!(crate::ai::FAMILY, 0x0095_0bb0, crate::ai::actor_update::player_3d(e, crate::word_as(player), crate::word_as(0u32))).into_ret().u32()
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x0095_0bb0,
+                    crate::ai::actor_update::player_3d(
+                        e,
+                        crate::word_as(player),
+                        crate::word_as(0u32)
+                    )
+                )
+                .into_ret()
+                .u32()
             } else {
                 let target = e.get(this, MagicShaderHitEffect::pTarget);
                 e.vcall(target, 0x1d0, &[]).u32()
             }
         } else {
-            typed_call!(crate::magic::FAMILY, 0x0082_0c10, crate::magic::effect_updates::set_player_attachment(e, crate::word_as(this), crate::word_as(local(0x11)), crate::word_as(local(0x11)), crate::word_as(local(0x10)), crate::word_as(local(0x18)), crate::word_as(local(0x1c))));
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0082_0c10,
+                crate::magic::effect_updates::set_player_attachment(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(local(0x11)),
+                    crate::word_as(local(0x11)),
+                    crate::word_as(local(0x10)),
+                    crate::word_as(local(0x18)),
+                    crate::word_as(local(0x1c))
+                )
+            );
             e.mem.u32(local(0x1c))
         };
         let particle_node = base.wrapping_add(PARTICLE_NODE);
-        if typed_call!(crate::forms::FAMILY, 0x0052_aa80, crate::forms::fallout_shared::word_differs(e, crate::word_as(particle_node), crate::word_as(0u32))).into_ret().bool()
+        if typed_call!(
+            crate::forms::FAMILY,
+            0x0052_aa80,
+            crate::forms::fallout_shared::word_differs(
+                e,
+                crate::word_as(particle_node),
+                crate::word_as(0u32)
+            )
+        )
+        .into_ret()
+        .bool()
             && node != 0
         {
             let source = if e.get(this, MagicShaderHitEffect::bWeaponEnchantment) != 0 {
-                typed_call!(crate::forms::FAMILY, 0x0046_1130, crate::forms::unplaced_members::member_68(e, crate::word_as(node))).into_ret().u32()
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0046_1130,
+                    crate::forms::unplaced_members::member_68(e, crate::word_as(node))
+                )
+                .into_ret()
+                .u32()
             } else {
                 NODE_ARGUMENT_011A9448
             };
@@ -566,21 +1016,80 @@ pub fn magic_shader_hit_effect_update_position(e: &mut Engine, this: Ptr<MagicSh
             if !own {
                 let first_view = first_person && {
                     let player = e.mem.u32(PLAYER);
-                    typed_call!(crate::ai::FAMILY, 0x0095_0bb0, crate::ai::actor_update::player_3d(e, crate::word_as(player), crate::word_as(1u32))).into_ret().u32() != 0
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x0095_0bb0,
+                        crate::ai::actor_update::player_3d(
+                            e,
+                            crate::word_as(player),
+                            crate::word_as(1u32)
+                        )
+                    )
+                    .into_ret()
+                    .u32()
+                        != 0
                 };
                 if !first_view {
-                    let position = typed_call!(crate::draw::FAMILY, 0x0045_bb80, crate::draw::packet::world_translate(e, crate::word_as(node))).into_ret().u32();
+                    let position = typed_call!(
+                        crate::draw::FAMILY,
+                        0x0045_bb80,
+                        crate::draw::packet::world_translate(e, crate::word_as(node))
+                    )
+                    .into_ret()
+                    .u32();
                     let object = held(e, base, PARTICLE_NODE);
-                    typed_call!(crate::animation::FAMILY, 0x0044_0460, crate::animation::bone::set_translate(e, crate::word_as(object), crate::word_as(position)));
+                    typed_call!(
+                        crate::animation::FAMILY,
+                        0x0044_0460,
+                        crate::animation::bone::set_translate(
+                            e,
+                            crate::word_as(object),
+                            crate::word_as(position)
+                        )
+                    );
                     let object = held(e, base, PARTICLE_NODE);
-                    typed_call!(crate::cell_refs::FAMILY, 0x0043_fa80, crate::cell_refs::reference_lifecycle::modelloader_initialize_count(e, crate::word_as(object), crate::word_as(rotation)));
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0043_fa80,
+                        crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                            e,
+                            crate::word_as(object),
+                            crate::word_as(rotation)
+                        )
+                    );
                 } else {
                     let player = e.mem.u32(PLAYER);
-                    let view = typed_call!(crate::ai::FAMILY, 0x0095_0bb0, crate::ai::actor_update::player_3d(e, crate::word_as(player), crate::word_as(1u32))).into_ret().u32();
-                    let attach = typed_call!(crate::dispatch::FAMILY, 0x0065_3270, crate::dispatch::scene::cast_if(e, crate::word_as(NODE_LOOKUP_ARGUMENT_011F4428), crate::word_as(view))).into_ret().u32();
+                    let view = typed_call!(
+                        crate::ai::FAMILY,
+                        0x0095_0bb0,
+                        crate::ai::actor_update::player_3d(
+                            e,
+                            crate::word_as(player),
+                            crate::word_as(1u32)
+                        )
+                    )
+                    .into_ret()
+                    .u32();
+                    let attach = typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0065_3270,
+                        crate::dispatch::scene::cast_if(
+                            e,
+                            crate::word_as(NODE_LOOKUP_ARGUMENT_011F4428),
+                            crate::word_as(view)
+                        )
+                    )
+                    .into_ret()
+                    .u32();
                     if attach != 0 {
                         let object = held(e, base, PARTICLE_NODE);
-                        let parent = typed_call!(crate::ai::FAMILY, 0x0096_11e0, crate::ai::actor_frame::word_at_18(e, crate::word_as(object))).into_ret().u32();
+                        let parent = typed_call!(
+                            crate::ai::FAMILY,
+                            0x0096_11e0,
+                            crate::ai::actor_frame::word_at_18(e, crate::word_as(object))
+                        )
+                        .into_ret()
+                        .u32();
                         if attach != parent {
                             let object = held(e, base, PARTICLE_NODE);
                             e.vcall(attach, 0xdc, &args![object, 1u32]);
@@ -588,46 +1097,207 @@ pub fn magic_shader_hit_effect_update_position(e: &mut Engine, this: Ptr<MagicSh
                     }
                     if first_person {
                         let object = held(e, base, PARTICLE_NODE);
-                        let parent = typed_call!(crate::ai::FAMILY, 0x0096_11e0, crate::ai::actor_frame::word_at_18(e, crate::word_as(object))).into_ret().u32();
-                        let parent_rotation = typed_call!(crate::forms::FAMILY, 0x0046_1130, crate::forms::unplaced_members::member_68(e, crate::word_as(parent))).into_ret().u32();
-                        let inverse = typed_call!(crate::scene::FAMILY, 0x004b_45b0, crate::scene::maths::inverse(e, crate::word_as(parent_rotation), crate::word_as(local(0x78)))).addr();
-                        let product = typed_call!(crate::dispatch::FAMILY, 0x0043_f8d0, crate::dispatch::math::multiply(e, crate::word_as(inverse), crate::word_as(local(0x9c)), crate::word_as(rotation))).addr();
+                        let parent = typed_call!(
+                            crate::ai::FAMILY,
+                            0x0096_11e0,
+                            crate::ai::actor_frame::word_at_18(e, crate::word_as(object))
+                        )
+                        .into_ret()
+                        .u32();
+                        let parent_rotation = typed_call!(
+                            crate::forms::FAMILY,
+                            0x0046_1130,
+                            crate::forms::unplaced_members::member_68(e, crate::word_as(parent))
+                        )
+                        .into_ret()
+                        .u32();
+                        let inverse = typed_call!(
+                            crate::scene::FAMILY,
+                            0x004b_45b0,
+                            crate::scene::maths::inverse(
+                                e,
+                                crate::word_as(parent_rotation),
+                                crate::word_as(local(0x78))
+                            )
+                        )
+                        .addr();
+                        let product = typed_call!(
+                            crate::dispatch::FAMILY,
+                            0x0043_f8d0,
+                            crate::dispatch::math::multiply(
+                                e,
+                                crate::word_as(inverse),
+                                crate::word_as(local(0x9c)),
+                                crate::word_as(rotation)
+                            )
+                        )
+                        .addr();
                         let object = held(e, base, PARTICLE_NODE);
-                        typed_call!(crate::cell_refs::FAMILY, 0x0043_fa80, crate::cell_refs::reference_lifecycle::modelloader_initialize_count(e, crate::word_as(object), crate::word_as(product)));
+                        typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x0043_fa80,
+                            crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                                e,
+                                crate::word_as(object),
+                                crate::word_as(product)
+                            )
+                        );
                         let object = held(e, base, PARTICLE_NODE);
-                        let parent = typed_call!(crate::ai::FAMILY, 0x0096_11e0, crate::ai::actor_frame::word_at_18(e, crate::word_as(object))).into_ret().u32();
-                        let parent_position =
-                            typed_call!(crate::draw::FAMILY, 0x0045_bb80, crate::draw::packet::world_translate(e, crate::word_as(parent))).into_ret().u32();
-                        let position = typed_call!(crate::draw::FAMILY, 0x0045_bb80, crate::draw::packet::world_translate(e, crate::word_as(node))).into_ret().u32();
-                        let offset = typed_call!(crate::pathing::FAMILY, 0x0043_9ef0, crate::pathing::point::subtract(e, crate::word_as(position), crate::word_as(local(0xcc)), crate::word_as(parent_position))).addr();
+                        let parent = typed_call!(
+                            crate::ai::FAMILY,
+                            0x0096_11e0,
+                            crate::ai::actor_frame::word_at_18(e, crate::word_as(object))
+                        )
+                        .into_ret()
+                        .u32();
+                        let parent_position = typed_call!(
+                            crate::draw::FAMILY,
+                            0x0045_bb80,
+                            crate::draw::packet::world_translate(e, crate::word_as(parent))
+                        )
+                        .into_ret()
+                        .u32();
+                        let position = typed_call!(
+                            crate::draw::FAMILY,
+                            0x0045_bb80,
+                            crate::draw::packet::world_translate(e, crate::word_as(node))
+                        )
+                        .into_ret()
+                        .u32();
+                        let offset = typed_call!(
+                            crate::pathing::FAMILY,
+                            0x0043_9ef0,
+                            crate::pathing::point::subtract(
+                                e,
+                                crate::word_as(position),
+                                crate::word_as(local(0xcc)),
+                                crate::word_as(parent_position)
+                            )
+                        )
+                        .addr();
                         let object = held(e, base, PARTICLE_NODE);
-                        let parent = typed_call!(crate::ai::FAMILY, 0x0096_11e0, crate::ai::actor_frame::word_at_18(e, crate::word_as(object))).into_ret().u32();
-                        let parent_rotation = typed_call!(crate::forms::FAMILY, 0x0046_1130, crate::forms::unplaced_members::member_68(e, crate::word_as(parent))).into_ret().u32();
-                        let inverse = typed_call!(crate::scene::FAMILY, 0x004b_45b0, crate::scene::maths::inverse(e, crate::word_as(parent_rotation), crate::word_as(local(0xc0)))).addr();
-                        let local_position = typed_call!(crate::dispatch::FAMILY, 0x004b_4500, crate::dispatch::math::rotate(e, crate::word_as(inverse), crate::word_as(local(0xd8)), crate::word_as(offset))).addr();
+                        let parent = typed_call!(
+                            crate::ai::FAMILY,
+                            0x0096_11e0,
+                            crate::ai::actor_frame::word_at_18(e, crate::word_as(object))
+                        )
+                        .into_ret()
+                        .u32();
+                        let parent_rotation = typed_call!(
+                            crate::forms::FAMILY,
+                            0x0046_1130,
+                            crate::forms::unplaced_members::member_68(e, crate::word_as(parent))
+                        )
+                        .into_ret()
+                        .u32();
+                        let inverse = typed_call!(
+                            crate::scene::FAMILY,
+                            0x004b_45b0,
+                            crate::scene::maths::inverse(
+                                e,
+                                crate::word_as(parent_rotation),
+                                crate::word_as(local(0xc0))
+                            )
+                        )
+                        .addr();
+                        let local_position = typed_call!(
+                            crate::dispatch::FAMILY,
+                            0x004b_4500,
+                            crate::dispatch::math::rotate(
+                                e,
+                                crate::word_as(inverse),
+                                crate::word_as(local(0xd8)),
+                                crate::word_as(offset)
+                            )
+                        )
+                        .addr();
                         let object = held(e, base, PARTICLE_NODE);
-                        typed_call!(crate::animation::FAMILY, 0x0044_0460, crate::animation::bone::set_translate(e, crate::word_as(object), crate::word_as(local_position)));
+                        typed_call!(
+                            crate::animation::FAMILY,
+                            0x0044_0460,
+                            crate::animation::bone::set_translate(
+                                e,
+                                crate::word_as(object),
+                                crate::word_as(local_position)
+                            )
+                        );
                         let block = local(0x50);
-                        typed_call!(crate::game_update::FAMILY, 0x0043_d410, crate::game_update::frame::update_data_new(e, crate::word_as(block), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32)));
+                        typed_call!(
+                            crate::game_update::FAMILY,
+                            0x0043_d410,
+                            crate::game_update::frame::update_data_new(
+                                e,
+                                crate::word_as(block),
+                                crate::word_as(0u32),
+                                crate::word_as(0u32),
+                                crate::word_as(0u32)
+                            )
+                        );
                         let object = held(e, base, PARTICLE_NODE);
-                        typed_call!(crate::scene::FAMILY, 0x00a5_9c60, crate::scene::walk::update(e, crate::word_as(object), crate::word_as(block)));
+                        typed_call!(
+                            crate::scene::FAMILY,
+                            0x00a5_9c60,
+                            crate::scene::walk::update(
+                                e,
+                                crate::word_as(object),
+                                crate::word_as(block)
+                            )
+                        );
                     } else {
                         // Not reached: this branch needs the first-person flag
                         // the enclosing test already required.
                         let object = held(e, base, PARTICLE_NODE);
-                        typed_call!(crate::cell_refs::FAMILY, 0x0043_fa80, crate::cell_refs::reference_lifecycle::modelloader_initialize_count(e, crate::word_as(object), crate::word_as(rotation)));
-                        let position = typed_call!(crate::draw::FAMILY, 0x0045_bb80, crate::draw::packet::world_translate(e, crate::word_as(node))).into_ret().u32();
+                        typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x0043_fa80,
+                            crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                                e,
+                                crate::word_as(object),
+                                crate::word_as(rotation)
+                            )
+                        );
+                        let position = typed_call!(
+                            crate::draw::FAMILY,
+                            0x0045_bb80,
+                            crate::draw::packet::world_translate(e, crate::word_as(node))
+                        )
+                        .into_ret()
+                        .u32();
                         let object = held(e, base, PARTICLE_NODE);
-                        typed_call!(crate::animation::FAMILY, 0x0044_0460, crate::animation::bone::set_translate(e, crate::word_as(object), crate::word_as(position)));
+                        typed_call!(
+                            crate::animation::FAMILY,
+                            0x0044_0460,
+                            crate::animation::bone::set_translate(
+                                e,
+                                crate::word_as(object),
+                                crate::word_as(position)
+                            )
+                        );
                     }
                 }
             }
         }
         if first_person || own {
-            typed_call!(crate::magic::FAMILY, 0x0081_bc70, crate::magic::methods::magichiteffect_invoke_effect_object(e, crate::word_as(base), crate::word_as(0u32)));
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0081_bc70,
+                crate::magic::methods::magichiteffect_invoke_effect_object(
+                    e,
+                    crate::word_as(base),
+                    crate::word_as(0u32)
+                )
+            );
         } else {
             let object = held(e, base, PARTICLE_NODE);
-            typed_call!(crate::magic::FAMILY, 0x0081_bc70, crate::magic::methods::magichiteffect_invoke_effect_object(e, crate::word_as(base), crate::word_as(object)));
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0081_bc70,
+                crate::magic::methods::magichiteffect_invoke_effect_object(
+                    e,
+                    crate::word_as(base),
+                    crate::word_as(object)
+                )
+            );
         }
     });
 }
@@ -644,22 +1314,85 @@ pub fn magic_shader_hit_effect_load_game(
     second: u32,
 ) {
     let base = this.addr();
-    typed_call!(crate::magic::FAMILY, 0x0081_bde0, crate::magic::methods::magic_hit_effect_load_game(e, crate::word_as(base), crate::word_as(first), crate::word_as(second)));
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0081_bde0,
+        crate::magic::methods::magic_hit_effect_load_game(
+            e,
+            crate::word_as(base),
+            crate::word_as(first),
+            crate::word_as(second)
+        )
+    );
     let save_load = e.mem.u32(SAVE_LOAD_GAME);
-    typed_call!(crate::forms::FAMILY, 0x0085_79e0, crate::forms::operations::tessaveloadgame_invoke_memcpy_2(e, crate::word_as(save_load), crate::word_as(base.wrapping_add(0x34)), crate::word_as(4u32)));
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0085_79e0,
+        crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+            e,
+            crate::word_as(save_load),
+            crate::word_as(base.wrapping_add(0x34)),
+            crate::word_as(4u32)
+        )
+    );
     let save_load = e.mem.u32(SAVE_LOAD_GAME);
-    if typed_call!(crate::ai::FAMILY, 0x008d_f040, crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(save_load))).into_ret().u8() < 0x37 {
+    if typed_call!(
+        crate::ai::FAMILY,
+        0x008d_f040,
+        crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(save_load))
+    )
+    .into_ret()
+    .u8()
+        < 0x37
+    {
         return;
     }
     let save_load = e.mem.u32(SAVE_LOAD_GAME);
-    typed_call!(crate::forms::FAMILY, 0x0085_79e0, crate::forms::operations::tessaveloadgame_invoke_memcpy_2(e, crate::word_as(save_load), crate::word_as(base.wrapping_add(0x28)), crate::word_as(1u32)));
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0085_79e0,
+        crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+            e,
+            crate::word_as(save_load),
+            crate::word_as(base.wrapping_add(0x28)),
+            crate::word_as(1u32)
+        )
+    );
     e.with_stack(4, |e, id| {
         let save_load = e.mem.u32(SAVE_LOAD_GAME);
-        typed_call!(crate::forms::FAMILY, 0x0085_7aa0, crate::forms::actor_forms::tes_save_load_game_load_numeric_id(e, crate::word_as(save_load), crate::word_as(id), crate::word_as(4u32)));
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_7aa0,
+            crate::forms::actor_forms::tes_save_load_game_load_numeric_id(
+                e,
+                crate::word_as(save_load),
+                crate::word_as(id),
+                crate::word_as(4u32)
+            )
+        );
         let value = e.mem.u32(id.addr());
         if value != 0 {
-            let form = typed_call!(crate::forms::FAMILY, 0x0048_39c0, crate::forms::tesform::form_by_id(e, crate::word_as(value))).into_ret().u32();
-            let worn = typed_call!(crate::crt::FAMILY, 0x00ec_43fb, crate::crt::rtti::rt_dyn_cast(e, crate::word_as(form), crate::word_as(0u32), crate::word_as(TYPE_TES_FORM), crate::word_as(RTTI_01183108), crate::word_as(0u32))).into_ret().u32();
+            let form = typed_call!(
+                crate::forms::FAMILY,
+                0x0048_39c0,
+                crate::forms::tesform::form_by_id(e, crate::word_as(value))
+            )
+            .into_ret()
+            .u32();
+            let worn = typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_43fb,
+                crate::crt::rtti::rt_dyn_cast(
+                    e,
+                    crate::word_as(form),
+                    crate::word_as(0u32),
+                    crate::word_as(TYPE_TES_FORM),
+                    crate::word_as(RTTI_01183108),
+                    crate::word_as(0u32)
+                )
+            )
+            .into_ret()
+            .u32();
             e.set(this, MagicShaderHitEffect::pWornObject, worn);
         }
     });
@@ -668,10 +1401,25 @@ pub fn magic_shader_hit_effect_load_game(
 /// This module's functions by address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
-        entry!(0x0081_f580, fn_0081f580(Ptr<MagicShaderHitEffect>, u32, u32, f32) -> Ptr<MagicShaderHitEffect>),
-        entry!(0x0082_0f30, magic_shader_hit_effect_update(Ptr<MagicShaderHitEffect>, f32) -> u8),
-        entry!(0x0082_16c0, magic_shader_hit_effect_reset_alpha_timer(Ptr<MagicShaderHitEffect>)),
-        entry!(0x0082_17e0, magic_shader_hit_effect_update_position(Ptr<MagicShaderHitEffect>)),
-        entry!(0x0082_1ed0, magic_shader_hit_effect_load_game(Ptr<MagicShaderHitEffect>, u32, u32)),
+        entry!(
+            0x0081_f580,
+            fn_0081f580(Ptr<MagicShaderHitEffect>, u32, u32, f32) -> Ptr<MagicShaderHitEffect>
+        ),
+        entry!(
+            0x0082_0f30,
+            magic_shader_hit_effect_update(Ptr<MagicShaderHitEffect>, f32) -> u8
+        ),
+        entry!(
+            0x0082_16c0,
+            magic_shader_hit_effect_reset_alpha_timer(Ptr<MagicShaderHitEffect>)
+        ),
+        entry!(
+            0x0082_17e0,
+            magic_shader_hit_effect_update_position(Ptr<MagicShaderHitEffect>)
+        ),
+        entry!(
+            0x0082_1ed0,
+            magic_shader_hit_effect_load_game(Ptr<MagicShaderHitEffect>, u32, u32)
+        ),
     ]
 }

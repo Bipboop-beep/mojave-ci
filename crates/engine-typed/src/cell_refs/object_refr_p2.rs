@@ -1,4 +1,5 @@
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -2197,11 +2198,12 @@ pub fn fn_0056a4a0(e: &mut Engine, this: Ptr<TESObjectREFR>, _unused: u32) {
                 e.mem.set_f32(data + DECAL_FLOAT_3C, height);
                 let divisor: f64 = e.global(BYTE_DIVISOR);
                 let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, holder));
-                let high = (f64::from((form >> 16) & 0xff) / divisor) as f32;
+                let high = (x87_step(f64::from((form >> 16) & 0xff)) / divisor).single();
                 let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, holder));
-                let middle = (f64::from(((form & 0xffff) >> 8) & 0xff) / divisor) as f32;
+                let middle =
+                    (x87_step(f64::from(((form & 0xffff) >> 8) & 0xff)) / divisor).single();
                 let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, holder));
-                let low = (f64::from(form & 0xff) / divisor) as f32;
+                let low = (x87_step(f64::from(form & 0xff)) / divisor).single();
                 let colour = typed_call!(
                     leaf::FAMILY,
                     0x0041_6870,
@@ -2276,7 +2278,7 @@ pub fn fn_0056a4a0(e: &mut Engine, this: Ptr<TESObjectREFR>, _unused: u32) {
                 .into_ret()
                 .f32();
                 let factor: f64 = e.global(DECAL_SIZE_FACTOR);
-                let size = ((f64::from(cells) * factor) * f64::from(scale)) as f32;
+                let size = ((x87_step(f64::from(cells)) * factor) * f64::from(scale)).single();
                 e.mem.set_f32(data + DECAL_FLOAT_38, size);
                 e.mem.set_f32(data + DECAL_FLOAT_3C, size);
                 let depth: f32 = e.global(DECAL_FLOAT_40_DEFAULT);

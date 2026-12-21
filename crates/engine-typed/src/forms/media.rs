@@ -22,6 +22,7 @@ use super::actor_base_data::node_item as list_item;
 use super::{tesform, FAMILY};
 use crate::{crt, pathing, scene};
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::x87::{
     x87_add, x87_load32, x87_m32, x87_mul, x87_quiet, x87_quiet_bits, x87_store32, x87_sub,
 };
@@ -404,7 +405,8 @@ pub fn controller_update(e: &mut Engine, this: Ptr, flag: u8) -> u8 {
         e.mem.set_u8(base + 0x34, busy);
     }
     if e.mem.u8(base + 0x34) != 0 {
-        let delay = f64::from(e.mem.f32(base + 0x7c)) * e.global::<f64>(THOUSAND);
+        let delay =
+            (x87_step(f64::from(e.mem.f32(base + 0x7c))) * e.global::<f64>(THOUSAND)).value();
         let until = f64::from(now) + delay;
         e.mem.set_u32(base + 0x24, fistp_truncate_low(until));
     }

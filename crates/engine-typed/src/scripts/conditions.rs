@@ -18,6 +18,7 @@ use crate::{dispatch, game_update};
 use engine_core::abi::RetVal;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 // ---- Exe data, globals and virtual slots ------------------------------------------------
@@ -1010,7 +1011,7 @@ fn get_los_player_case(e: &mut Engine, player: Ptr, target: Ptr, result: Ptr) {
         let mut heights = [0f32; 3];
         for (slot, fraction) in heights.iter_mut().zip(fractions) {
             let fraction: f64 = e.global(fraction);
-            *slot = crate::native::to_float(height as f64 * fraction + eye_z as f64);
+            *slot = (x87_step(height as f64) * fraction + eye_z as f64).single();
         }
 
         let tes: u32 = e.global(TES);

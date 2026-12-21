@@ -2,7 +2,6 @@ use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
-
 // `SurgeryMenu` (Xbox PDB; the PC offsets are the code's): the animation state (+0x28),
 // the tiles (`pTiles`, +0x2c), the tool location (+0x74), the burning flag (+0x90), the
 // two sound handles (+0x94, +0xa0), the pain (+0xac), the current damaged part (+0xc0)
@@ -45,7 +44,13 @@ fn node_item(e: &mut Engine, node: u32) -> u32 {
 /// handles (+0x94, +0xa0) stopped and released.
 pub fn surgery_menu_close(e: &mut Engine) {
     let class = e.call(0x007e_1970, &[]).u32();
-    let tile = typed_call!(crate::dispatch::FAMILY, 0x00a0_9030, crate::dispatch::tile_graph::get_menu_by_class(e, crate::word_as(class))).into_ret().u32();
+    let tile = typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_9030,
+        crate::dispatch::tile_graph::get_menu_by_class(e, crate::word_as(class))
+    )
+    .into_ret()
+    .u32();
     if tile == 0 {
         return;
     }
@@ -53,30 +58,95 @@ pub fn surgery_menu_close(e: &mut Engine) {
         // The handle locals at `EBP - 0x1c` and `EBP - 0x2c`.
         e.with_stack(0x18, |e, frame| {
             let (sound, found) = (frame.addr() + 0xc, frame.addr());
-            typed_call!(crate::extra_data::FAMILY, 0x0041_a250, crate::extra_data::access::sound_handle_init(e, crate::word_as(sound)));
-            let audio = typed_call!(crate::game_update::FAMILY, 0x0045_3a70, crate::game_update::readers::audio(e)).into_ret().u32();
+            typed_call!(
+                crate::extra_data::FAMILY,
+                0x0041_a250,
+                crate::extra_data::access::sound_handle_init(e, crate::word_as(sound))
+            );
+            let audio = typed_call!(
+                crate::game_update::FAMILY,
+                0x0045_3a70,
+                crate::game_update::readers::audio(e)
+            )
+            .into_ret()
+            .u32();
             let handle = e
                 .call(
                     GET_SOUND_HANDLE_BY_NAME,
                     &args![audio, found, EXIT_SOUND, 0x121u32],
                 )
                 .u32();
-            typed_call!(crate::extra_data::FAMILY, 0x0041_8900, crate::extra_data::access::sound_handle_copy(e, crate::word_as(sound), crate::word_as(handle)));
-            typed_call!(crate::dispatch::FAMILY, 0x0048_3710, crate::dispatch::refs::nothing_1(e, crate::word_as(found)));
-            typed_call!(crate::bs_audio::FAMILY, 0x00ad_8830, crate::bs_audio::handle::play(e, crate::word_as(sound), crate::word_as(0u32)));
-            typed_call!(crate::dispatch::FAMILY, 0x0070_0320, crate::dispatch::tile::set_int(e, crate::word_as(tile), crate::word_as(0x1772u32), crate::word_as(1u32)));
+            typed_call!(
+                crate::extra_data::FAMILY,
+                0x0041_8900,
+                crate::extra_data::access::sound_handle_copy(
+                    e,
+                    crate::word_as(sound),
+                    crate::word_as(handle)
+                )
+            );
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0048_3710,
+                crate::dispatch::refs::nothing_1(e, crate::word_as(found))
+            );
+            typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8830,
+                crate::bs_audio::handle::play(e, crate::word_as(sound), crate::word_as(0u32))
+            );
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0070_0320,
+                crate::dispatch::tile::set_int(
+                    e,
+                    crate::word_as(tile),
+                    crate::word_as(0x1772u32),
+                    crate::word_as(1u32)
+                )
+            );
             let me = e.global::<u32>(SURGERY_MENU_ME);
-            typed_call!(crate::dispatch::FAMILY, 0x00a1_d910, crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(me)));
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a1_d910,
+                crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(me))
+            );
             walk_list(e, LIMB_WOUNDS, |e, node| {
                 let wound = node_item(e, node);
                 let limb = e.mem.u32(wound + 4);
-                typed_call!(crate::interface::FAMILY, 0x007e_5810, crate::interface::character_menus::surgery_menu_reset_limb(e, crate::word_as(limb)));
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x007e_5810,
+                    crate::interface::character_menus::surgery_menu_reset_limb(
+                        e,
+                        crate::word_as(limb)
+                    )
+                );
                 true
             });
-            let manager = typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::platform_swap_word(e)).into_ret().u32();
+            let manager = typed_call!(
+                crate::game_update::FAMILY,
+                0x004b_7210,
+                crate::game_update::readers::platform_swap_word(e)
+            )
+            .into_ret()
+            .u32();
             let menu_tile = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, manager));
-            typed_call!(crate::dispatch::FAMILY, 0x0070_0320, crate::dispatch::tile::set_int(e, crate::word_as(menu_tile), crate::word_as(0xfa9u32), crate::word_as(0xffu32)));
-            typed_call!(crate::dispatch::FAMILY, 0x0048_3710, crate::dispatch::refs::nothing_1(e, crate::word_as(sound)));
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0070_0320,
+                crate::dispatch::tile::set_int(
+                    e,
+                    crate::word_as(menu_tile),
+                    crate::word_as(0xfa9u32),
+                    crate::word_as(0xffu32)
+                )
+            );
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0048_3710,
+                crate::dispatch::refs::nothing_1(e, crate::word_as(sound))
+            );
         });
     }
     e.inline_helper().call(0x007e_5170, &[]);
@@ -93,7 +163,5 @@ pub fn surgery_menu_close(e: &mut Engine) {
 
 /// This module's functions by address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
-    vec![
-        entry!(0x007e_1980, surgery_menu_close()),
-    ]
+    vec![entry!(0x007e_1980, surgery_menu_close())]
 }

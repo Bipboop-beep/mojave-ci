@@ -1,4 +1,5 @@
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -1182,7 +1183,7 @@ pub fn fn_007eb7f0(e: &mut Engine, point: u32) -> f32 {
     let x = e.mem.f32(point) as f64;
     let y = e.mem.f32(point + 4) as f64;
     let z = e.mem.f32(point + 8) as f64;
-    let squared = (x * x + y * y + z * z) as f32;
+    let squared = (x87_step(x) * x + x87_step(y) * y + x87_step(z) * z).single();
     let bits = squared.to_bits();
     if bits == 0 {
         return 0.0;
@@ -2293,7 +2294,7 @@ fn queued_shot_fails(
 /// `[+0xF4] + [+0xF0]` of the menu (queued total and clip ammo) as x87
 /// adds them.
 fn queued_ammo(e: &Engine, menu: u32) -> f64 {
-    load_f32(e, menu + 0xf4) as f64 + load_f32(e, menu + 0xf0) as f64
+    (x87_step(load_f32(e, menu + 0xf4) as f64) + load_f32(e, menu + 0xf0) as f64).value()
 }
 
 /// The `BSSimpleList` node of the target parts of `reference`'s target
@@ -3183,7 +3184,7 @@ pub fn vats_menu_do_idle(e: &mut Engine, this: Ptr<VatsMenu>) {
         );
     } else {
         let full = (points / base_points) as f32;
-        let left = ((points - queued_cost as f64) / base_points) as f32;
+        let left = ((x87_step(points) - queued_cost as f64) / base_points).single();
         let (bar, ghost) = (e.mem.u32(m + 0x4c), e.mem.u32(m + 0x50));
         typed_call!(
             crate::interface::FAMILY,
@@ -3383,7 +3384,7 @@ pub fn vats_menu_do_idle(e: &mut Engine, this: Ptr<VatsMenu>) {
         let reload = e
             .call(ACTION_POINTS_COST, &args![9u32, 1u32, 0.0f32, 0u32])
             .f64();
-        cost = (reload + cost as f64) as f32;
+        cost = (x87_step(reload) + cost as f64).single();
     }
     let player = e.global::<u32>(PLAYER);
     let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, player));
@@ -3725,7 +3726,7 @@ fn do_idle_queue_attack(
             limb_set = true;
         } else if count > 0 {
             let hundred = e.global::<f64>(DOUBLE_HUNDRED);
-            let share = (hundred / count as f64) as f32;
+            let share = (x87_step(hundred) / count as f64).single();
             let one = 1.0f32.to_bits();
             let bounded = typed_call!(
                 crate::draw_f::FAMILY,
@@ -3738,7 +3739,7 @@ fn do_idle_queue_attack(
             )
             .into_ret()
             .f64();
-            let pick = ftol(e, bounded / share as f64);
+            let pick = ftol(e, (x87_step(bounded) / share as f64).value());
             let mut index = 0i32;
             let reference = e.global::<u32>(TARGET_REFERENCE);
             let mut node = target_parts(e, this, reference);
@@ -3843,8 +3844,9 @@ fn do_idle_queue_attack(
     let reference = e.global::<u32>(TARGET_REFERENCE);
     e.mem.set_u32(command + 0xc, reference);
     e.mem.set_f32(command + 0x20, quiet_f32(cost));
-    let palm = (setting_float(e, SETTING_PARALYZE_PALM_CHANCE) as f64
-        * e.global::<f64>(DOUBLE_HUNDRED)) as f32;
+    let palm = (x87_step(setting_float(e, SETTING_PARALYZE_PALM_CHANCE) as f64)
+        * e.global::<f64>(DOUBLE_HUNDRED))
+    .single();
     let hundred = load_f32(e, FLOAT_HUNDRED).to_bits();
     let roll = typed_call!(
         crate::forms::FAMILY,
@@ -3981,7 +3983,8 @@ fn do_idle_queue_attack(
         .into_ret()
         .u32();
         let bonus = e.mem.i32(address).wrapping_mul(hits);
-        chance = (bonus as f64 / e.global::<f64>(DOUBLE_HUNDRED) + chance as f64) as f32;
+        chance =
+            (x87_step(bonus as f64) / e.global::<f64>(DOUBLE_HUNDRED) + chance as f64).single();
     }
     let always_hit = {
         let address = typed_call!(
@@ -6077,7 +6080,7 @@ pub fn fn_007f0ea0(e: &mut Engine, this: Ptr<VatsMenu>) {
             } else {
                 let hundred = e.global::<f64>(DOUBLE_HUNDRED);
                 let percent = if repeated > 0 && e.mem.u8(m + 0x104) != 0 {
-                    let scaled = load_f32(e, part + 0x28) as f64 * hundred;
+                    let scaled = (x87_step(load_f32(e, part + 0x28) as f64) * hundred).value();
                     let address = typed_call!(
                         crate::multibound::FAMILY,
                         0x0043_d4d0,
@@ -6089,9 +6092,9 @@ pub fn fn_007f0ea0(e: &mut Engine, this: Ptr<VatsMenu>) {
                     .into_ret()
                     .u32();
                     let bonus = e.mem.i32(address).wrapping_mul(repeated);
-                    ftol(e, bonus as f64 + scaled)
+                    ftol(e, (x87_step(bonus as f64) + scaled).value())
                 } else {
-                    let scaled = load_f32(e, part + 0x28) as f64 * hundred;
+                    let scaled = (x87_step(load_f32(e, part + 0x28) as f64) * hundred).value();
                     ftol(e, scaled)
                 };
                 let limited = typed_call!(
@@ -6723,28 +6726,34 @@ pub fn fn_007f1840(e: &mut Engine, this: Ptr<VatsMenu>) {
         if guard & 1 == 0 {
             e.set_global::<u32>(LAYOUT_GUARD, guard | 1);
             let width = e.call(SCREEN_WIDTH, &[]).f64();
-            let value = ftol(e, width / e.global::<f64>(DOUBLE_TWO));
+            let value = ftol(e, (x87_step(width) / e.global::<f64>(DOUBLE_TWO)).value());
             e.set_global::<i32>(LAYOUT_HALF_WIDTH, value);
         }
         let guard = e.global::<u32>(LAYOUT_GUARD);
         if guard & 2 == 0 {
             e.set_global::<u32>(LAYOUT_GUARD, guard | 2);
             let height = e.call(SIZE_00715DA0, &[]).f64();
-            let value = ftol(e, height / e.global::<f64>(DOUBLE_TWO));
+            let value = ftol(e, (x87_step(height) / e.global::<f64>(DOUBLE_TWO)).value());
             e.set_global::<i32>(LAYOUT_HALF_HEIGHT, value);
         }
         let guard = e.global::<u32>(LAYOUT_GUARD);
         if guard & 4 == 0 {
             e.set_global::<u32>(LAYOUT_GUARD, guard | 4);
             let size = e.call(SIZE_007177C0, &[]).f64();
-            let value = ftol(e, size + size + e.global::<f64>(DOUBLE_HUNDRED));
+            let value = ftol(
+                e,
+                (x87_step(size) + size + e.global::<f64>(DOUBLE_HUNDRED)).value(),
+            );
             e.set_global::<i32>(LAYOUT_LEFT, value);
         }
         let guard = e.global::<u32>(LAYOUT_GUARD);
         if guard & 8 == 0 {
             e.set_global::<u32>(LAYOUT_GUARD, guard | 8);
             let size = e.call(SIZE_00717820, &[]).f64();
-            let value = ftol(e, size + size + e.global::<f64>(DOUBLE_HUNDRED));
+            let value = ftol(
+                e,
+                (x87_step(size) + size + e.global::<f64>(DOUBLE_HUNDRED)).value(),
+            );
             e.set_global::<i32>(LAYOUT_TOP, value);
         }
         let guard = e.global::<u32>(LAYOUT_GUARD);
@@ -6752,7 +6761,10 @@ pub fn fn_007f1840(e: &mut Engine, this: Ptr<VatsMenu>) {
             e.set_global::<u32>(LAYOUT_GUARD, guard | 0x10);
             let width = e.call(SCREEN_WIDTH, &[]).f64();
             let left = e.global::<i32>(LAYOUT_LEFT) as f64;
-            let value = ftol(e, width - left - e.global::<f64>(DOUBLE_FIFTY));
+            let value = ftol(
+                e,
+                (x87_step(width) - left - e.global::<f64>(DOUBLE_FIFTY)).value(),
+            );
             e.set_global::<i32>(LAYOUT_RIGHT, value);
         }
         let guard = e.global::<u32>(LAYOUT_GUARD);
@@ -6760,7 +6772,8 @@ pub fn fn_007f1840(e: &mut Engine, this: Ptr<VatsMenu>) {
             e.set_global::<u32>(LAYOUT_GUARD, guard | 0x20);
             let height = e.call(SIZE_00715DA0, &[]).f64();
             let size = e.call(SIZE_00717820, &[]).f64();
-            let remaining = height - size * e.global::<f64>(DOUBLE_TWO);
+            let remaining =
+                (x87_step(height) - x87_step(size) * e.global::<f64>(DOUBLE_TWO)).value();
             let menu = vats_menu(e);
             let bar = e.mem.u32(menu + 0x6c);
             let bar_height = typed_call!(
@@ -6875,9 +6888,9 @@ pub fn fn_007f1840(e: &mut Engine, this: Ptr<VatsMenu>) {
                 );
             }
             let width = e.call(SCREEN_WIDTH, &[]).f64();
-            let x = (width * load_f32(e, part) as f64) as f32;
+            let x = (x87_step(width) * load_f32(e, part) as f64).single();
             e.mem.set_f32(part, x);
-            let flipped = 1.0 - load_f32(e, part + 4) as f64;
+            let flipped = (x87_step(1.0) - load_f32(e, part + 4) as f64).value();
             let height = e.call(SIZE_00715DA0, &[]).f64();
             e.mem.set_f32(part + 4, (height * flipped) as f32);
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix));
@@ -6962,7 +6975,7 @@ pub fn fn_007f1840(e: &mut Engine, this: Ptr<VatsMenu>) {
                 )
                 .into_ret()
                 .f64();
-                let fraction = (health / e.global::<f64>(DOUBLE_HUNDRED)) as f32;
+                let fraction = (x87_step(health) / e.global::<f64>(DOUBLE_HUNDRED)).single();
                 set_meter_percent(e, part, fraction);
             } else if body_part != 0 {
                 let name = typed_call!(
@@ -6987,7 +7000,8 @@ pub fn fn_007f1840(e: &mut Engine, this: Ptr<VatsMenu>) {
                 .u32();
                 let owner = e.global::<u32>(TARGET_REFERENCE) + 0xa4;
                 let condition = e.vcall(owner, 0x08, &args![value]).i32();
-                let fraction = (condition as f64 / e.global::<f64>(DOUBLE_HUNDRED)) as f32;
+                let fraction =
+                    (x87_step(condition as f64) / e.global::<f64>(DOUBLE_HUNDRED)).single();
                 set_meter_percent(e, part, fraction);
             } else if item_form != 0 {
                 let name = typed_call!(
@@ -7036,7 +7050,7 @@ pub fn fn_007f1840(e: &mut Engine, this: Ptr<VatsMenu>) {
                 )
                 .into_ret()
                 .f64();
-                let fraction = (health / maximum as f64) as f32;
+                let fraction = (x87_step(health) / maximum as f64).single();
                 set_meter_percent(e, part, fraction);
             }
             // `TEST AH,5; JNP` (below 0.0) and `TEST AH,0x41; JZ` (above
@@ -7114,13 +7128,13 @@ pub fn fn_007f1840(e: &mut Engine, this: Ptr<VatsMenu>) {
                     0 | 1 => {
                         let column = ftol(e, x);
                         let offset = if above(y, half_height) { 100 } else { -100 };
-                        (column, ftol(e, offset as f64 + y))
+                        (column, ftol(e, (x87_step(offset as f64) + y).value()))
                     }
                     2..=11 | 13 => {
                         let offset = if above(x, half_width) { 100 } else { -100 };
-                        let column = ftol(e, offset as f64 + x);
+                        let column = ftol(e, (x87_step(offset as f64) + x).value());
                         let offset = if above(y, half_height) { 50 } else { -50 };
-                        (column, ftol(e, offset as f64 + y))
+                        (column, ftol(e, (x87_step(offset as f64) + y).value()))
                     }
                     _ => {
                         let column = ftol(e, x);
@@ -7317,8 +7331,9 @@ pub fn fn_007f1840(e: &mut Engine, this: Ptr<VatsMenu>) {
                         .into_ret()
                         .bool()
                         {
-                            let x =
-                                (load_f32(e, second) as f64 + e.global::<f64>(DOUBLE_ONE)) as f32;
+                            let x = (x87_step(load_f32(e, second) as f64)
+                                + e.global::<f64>(DOUBLE_ONE))
+                            .single();
                             e.mem.set_f32(second, x);
                         }
                         for axis in [0u32, 4] {
@@ -7334,7 +7349,9 @@ pub fn fn_007f1840(e: &mut Engine, this: Ptr<VatsMenu>) {
                             )
                             .into_ret()
                             .f64();
-                            let centre = (gap / e.global::<f64>(DOUBLE_TWO) + lower as f64) as f32;
+                            let centre = (x87_step(gap) / e.global::<f64>(DOUBLE_TWO)
+                                + lower as f64)
+                                .single();
                             e.mem.set_f32(middle + axis, centre);
                         }
                         push_from_middle(e, first, middle, limits, scratch);
@@ -7673,7 +7690,9 @@ pub fn vats_menu_update_ammo(e: &mut Engine, this: Ptr<VatsMenu>) -> bool {
                     }
                 }
                 7 | 8 => {
-                    let left = (load_f32(e, m + 0xf0) as f64 - e.global::<f64>(DOUBLE_ONE)) as f32;
+                    let left = (x87_step(load_f32(e, m + 0xf0) as f64)
+                        - e.global::<f64>(DOUBLE_ONE))
+                    .single();
                     let left = not_negative(e, left);
                     e.mem.set_f32(m + 0xf0, left);
                 }
@@ -7735,7 +7754,7 @@ pub fn vats_menu_update_ammo(e: &mut Engine, this: Ptr<VatsMenu>) -> bool {
             )
             .into_ret()
             .f64();
-            let fraction = (health / maximum as f64) as f32;
+            let fraction = (x87_step(health) / maximum as f64).single();
             let value = clamp_unit(e, fraction);
             let meter = e.mem.u32(m + 0x64);
             typed_call!(
@@ -8662,7 +8681,7 @@ fn scan(e: &mut Engine, this: Ptr<VatsMenu>) -> bool {
                         let part = node_part(e, node);
                         // `TEST AH,0x41; JP`: the average when not above 0.0.
                         if at_most(load_f32(e, part + 0x28) as f64, double_zero(e)) {
-                            let average = sum as f64 / count as f64;
+                            let average = (x87_step(sum as f64) / count as f64).value();
                             let part = node_part(e, node);
                             e.mem.set_f32(part + 0x28, average as f32);
                         }
@@ -9286,9 +9305,21 @@ pub fn fn_007f51b0(e: &mut Engine, _this: Ptr<VatsMenu>, matrix: u32) {
         let y = load_f32(e, direction + 4) as f64;
         let z = load_f32(e, direction + 8) as f64;
         let rows = [
-            [y * y + z * z, -x * y, -x * z],
-            [-x * y, x * x + z * z, -y * z],
-            [-x * z, -y * z, x * x + y * y],
+            [
+                (x87_step(y) * y + x87_step(z) * z).value(),
+                (-x87_step(x) * y).value(),
+                (-x87_step(x) * z).value(),
+            ],
+            [
+                (-x87_step(x) * y).value(),
+                (x87_step(x) * x + x87_step(z) * z).value(),
+                (-x87_step(y) * z).value(),
+            ],
+            [
+                (-x87_step(x) * z).value(),
+                (-x87_step(y) * z).value(),
+                (x87_step(x) * x + x87_step(y) * y).value(),
+            ],
         ];
         for (index, values) in rows.iter().enumerate() {
             for (column, value) in values.iter().enumerate() {
@@ -11449,7 +11480,9 @@ fn create_body(e: &mut Engine, frame: Ptr) -> bool {
     )
     .into_ret()
     .f64() as f32;
-    let threshold = (1.0 - load_f32(e, fortune) as f64 * e.global::<f64>(DOUBLE_HALF)) as f32;
+    let threshold = (x87_step(1.0)
+        - x87_step(load_f32(e, fortune) as f64) * e.global::<f64>(DOUBLE_HALF))
+    .single();
     // `TEST AH,0x41; JNZ` then `FCOMPP; TEST AH,1; JNZ`.
     if above(load_f32(e, stranger) as f64, double_zero(e)) && threshold as f64 >= roll as f64 {
         cache_default_object(e, STRANGER_FORM, 7);
@@ -11504,7 +11537,7 @@ fn create_body(e: &mut Engine, frame: Ptr) -> bool {
     let mut node = LIST_011DB150;
     let player = e.global::<u32>(PLAYER);
     let angle = e.vcall(player, 0x2bc, &args![0u32]).f64();
-    let facing = (angle * e.global::<f64>(DOUBLE_DEGREES)) as f32;
+    let facing = (x87_step(angle) * e.global::<f64>(DOUBLE_DEGREES)).single();
     let position = frame_slot_create(frame, 0x88);
     let player = e.global::<u32>(PLAYER);
     let source = e.vcall(player, 0x1f4, &[]).u32();
@@ -11584,16 +11617,17 @@ fn create_body(e: &mut Engine, frame: Ptr) -> bool {
         };
         let half_turn = e.global::<f64>(DOUBLE_180);
         let folded = if above(angle as f64, half_turn) {
-            e.global::<f64>(DOUBLE_360) - angle as f64
+            (x87_step(e.global::<f64>(DOUBLE_360)) - angle as f64).value()
         } else {
             angle as f64
         };
-        let desire =
-            (e.global::<f64>(DOUBLE_40) / divisor + (half_turn - folded) / half_turn) as f32;
+        let desire = (x87_step(e.global::<f64>(DOUBLE_40)) / divisor
+            + (x87_step(half_turn) - folded) / half_turn)
+            .single();
         let item = node_part(e, node);
         e.mem.set_f32(item + 0x14, desire);
         let folded = if above(angle as f64, half_turn) {
-            e.global::<f64>(DOUBLE_360) - angle as f64
+            (x87_step(e.global::<f64>(DOUBLE_360)) - angle as f64).value()
         } else {
             angle as f64
         } as f32;
@@ -11785,7 +11819,7 @@ fn create_body(e: &mut Engine, frame: Ptr) -> bool {
         return false;
     }
     let left = width.wrapping_sub(margin_x.wrapping_mul(2)) as f64;
-    let value = (left - tile_float(e, root, 0xfb1) + e.global::<f64>(DOUBLE_30)) as f32;
+    let value = (x87_step(left) - tile_float(e, root, 0xfb1) + e.global::<f64>(DOUBLE_30)).single();
     tile_set_float(e, root, 0xfa1, value);
     let top = height.wrapping_sub(margin_y.wrapping_mul(2)) as f64;
     let value = (top - tile_float(e, root, 0xfb0)) as f32;
@@ -11868,7 +11902,7 @@ fn create_body(e: &mut Engine, frame: Ptr) -> bool {
     e.mem.set_u32(menu + 0x64, meter);
     menu_set_int(e, 0x64, original_x, 0x5a);
     let tile = menu_tile(e, 0x5c);
-    let value = (tile_float(e, tile, 0xfa2) + e.global::<f64>(DOUBLE_THREE)) as f32;
+    let value = (x87_step(tile_float(e, tile, 0xfa2)) + e.global::<f64>(DOUBLE_THREE)).single();
     let tile = menu_tile(e, 0x64);
     tile_set_float(e, tile, 0xfa2, value);
     let tile = menu_tile(e, 0x64);
@@ -11902,7 +11936,7 @@ fn create_body(e: &mut Engine, frame: Ptr) -> bool {
     let menu = vats_menu(e);
     e.mem.set_u32(menu + 0x68, background);
     let tile = menu_tile(e, 0x5c);
-    let value = (tile_float(e, tile, 0xfa2) + e.global::<f64>(DOUBLE_THREE)) as f32;
+    let value = (x87_step(tile_float(e, tile, 0xfa2)) + e.global::<f64>(DOUBLE_THREE)).single();
     let tile = menu_tile(e, 0x68);
     tile_set_float(e, tile, 0xfa2, value);
     menu_brightness(e, 0x68, 4);
@@ -12117,7 +12151,9 @@ fn create_body(e: &mut Engine, frame: Ptr) -> bool {
         return false;
     }
     let half = width.wrapping_div(2) as f64;
-    let value = (half - tile_float(e, root, 0xfb1) / e.global::<f64>(DOUBLE_TWO)) as f32;
+    let value = (x87_step(half)
+        - x87_step(tile_float(e, root, 0xfb1)) / e.global::<f64>(DOUBLE_TWO))
+    .single();
     tile_set_float(e, root, 0xfa1, value);
     let row = height
         .wrapping_sub(margin_y.wrapping_mul(2))
@@ -12148,7 +12184,7 @@ fn create_body(e: &mut Engine, frame: Ptr) -> bool {
     let value = tile_float(e, root, 0xfb1) as f32;
     let tile = menu_tile(e, 0x88);
     tile_set_float(e, tile, 0xfb1, value);
-    let value = (tile_float(e, root, 0xfb0) + e.global::<f64>(DOUBLE_FIVE)) as f32;
+    let value = (x87_step(tile_float(e, root, 0xfb0)) + e.global::<f64>(DOUBLE_FIVE)).single();
     let tile = menu_tile(e, 0x88);
     tile_set_float(e, tile, 0xfb0, value);
     let menu = vats_menu(e);
@@ -12308,13 +12344,13 @@ fn create_finish(e: &mut Engine, frame: u32, read: u32, menu_object: u32, depth:
     .into_ret()
     .f64() as f32;
     let hours = ftol(e, hour as f64) as i8;
-    let fraction = (hour as f64 - hours as f64) * e.global::<f64>(DOUBLE_60);
+    let fraction = ((x87_step(hour as f64) - hours as f64) * e.global::<f64>(DOUBLE_60)).value();
     ftol(e, fraction);
     let twelve = e.global::<f64>(DOUBLE_12);
     let clock = if (hours as f64) < e.global::<f64>(DOUBLE_ONE) {
         twelve
     } else if above(hours as f64, twelve) {
-        hours as f64 - twelve
+        (x87_step(hours as f64) - twelve).value()
     } else {
         hours as f64
     };

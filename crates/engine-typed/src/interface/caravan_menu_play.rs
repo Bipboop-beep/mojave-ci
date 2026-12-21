@@ -105,7 +105,13 @@ fn array_size(e: &mut Engine, array: u32) -> u32 {
 
 /// The address of element `index` of a `BSSimpleArray` (`006a7ad0`).
 fn array_slot(e: &mut Engine, array: u32, index: u32) -> u32 {
-    typed_call!(crate::pathing::FAMILY, 0x006a_7ad0, crate::pathing::search::element(e, crate::word_as(array), crate::word_as(index))).into_ret().u32()
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006a_7ad0,
+        crate::pathing::search::element(e, crate::word_as(array), crate::word_as(index))
+    )
+    .into_ret()
+    .u32()
 }
 
 /// Element `index` of a `BSSimpleArray` (the word at [`array_slot`]).
@@ -131,12 +137,28 @@ fn track_geometry(e: &Engine, menu: u32, track: u32, row: u32) -> u32 {
 
 /// A float trait of a tile (`00a011b0`, result in ST0).
 fn float_trait(e: &mut Engine, tile: u32, trait_id: u32) -> f64 {
-    typed_call!(crate::dispatch::FAMILY, 0x00a0_11b0, crate::dispatch::tile::get_float(e, crate::word_as(tile), crate::word_as(trait_id))).into_ret().f64()
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_11b0,
+        crate::dispatch::tile::get_float(e, crate::word_as(tile), crate::word_as(trait_id))
+    )
+    .into_ret()
+    .f64()
 }
 
 /// `00a012d0(tile, trait, value, 1)` with the float's bit pattern.
 fn set_float_bits(e: &mut Engine, tile: u32, trait_id: u32, bits: u32) {
-    typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(tile), crate::word_as(trait_id), crate::word_as(bits), crate::word_as(1u32)));
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_12d0,
+        crate::dispatch::tile::set_float(
+            e,
+            crate::word_as(tile),
+            crate::word_as(trait_id),
+            crate::word_as(bits),
+            crate::word_as(1u32)
+        )
+    );
 }
 
 /// `004bc1f0(object, 0.0, 0.0, z)`: the object's local translation.
@@ -148,8 +170,24 @@ fn set_translate(e: &mut Engine, object: u32, z_bits: u32) {
 /// block)`.
 fn update_object(e: &mut Engine, object: u32) {
     e.with_stack(0xc, |e, block| {
-        let data = typed_call!(crate::game_update::FAMILY, 0x0043_d410, crate::game_update::frame::update_data_new(e, crate::word_as(block), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32))).into_ret().u32();
-        typed_call!(crate::scene::FAMILY, 0x00a5_9c60, crate::scene::walk::update(e, crate::word_as(object), crate::word_as(data)));
+        let data = typed_call!(
+            crate::game_update::FAMILY,
+            0x0043_d410,
+            crate::game_update::frame::update_data_new(
+                e,
+                crate::word_as(block),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
+        )
+        .into_ret()
+        .u32();
+        typed_call!(
+            crate::scene::FAMILY,
+            0x00a5_9c60,
+            crate::scene::walk::update(e, crate::word_as(object), crate::word_as(data))
+        );
     });
 }
 /// `double` 100.0 (`01017a40`).
@@ -196,19 +234,42 @@ fn track_info(menu: u32, track: u32) -> u32 {
 /// The word +0xb4 of element `index` of a card array (`008d80e0`).
 fn card_b4(e: &mut Engine, array: u32, index: u32) -> u32 {
     let card = array_element(e, array, index);
-    typed_call!(crate::ai::FAMILY, 0x008d_80e0, crate::ai::operations::dialogue_package_get_target_of_conversation(e, crate::word_as(card))).addr()
+    typed_call!(
+        crate::ai::FAMILY,
+        0x008d_80e0,
+        crate::ai::operations::dialogue_package_get_target_of_conversation(e, crate::word_as(card))
+    )
+    .addr()
 }
 
 /// The word +0xb8 of element `index` of a card array (`004036b0`).
 fn card_b8(e: &mut Engine, array: u32, index: u32) -> u32 {
     let card = array_element(e, array, index);
-    typed_call!(crate::magic::FAMILY, 0x0040_36b0, crate::magic::alchemy_item::cost_override(e, crate::word_as(card))).into_ret().u32()
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_36b0,
+        crate::magic::alchemy_item::cost_override(e, crate::word_as(card))
+    )
+    .into_ret()
+    .u32()
 }
 
 /// `MIN_OF(MAX_OF(low, value), high)`, as the exe calls them.
 fn clamp_calls(e: &mut Engine, low: i32, value: i32, high: i32) -> i32 {
-    let raised = typed_call!(crate::forms::FAMILY, 0x0064_7b70, crate::forms::methods::object_get_3(e, crate::word_as(low), crate::word_as(value))).into_ret().i32();
-    typed_call!(crate::forms::FAMILY, 0x004a_8f20, crate::forms::methods::object_get_2(e, crate::word_as(raised), crate::word_as(high))).into_ret().i32()
+    let raised = typed_call!(
+        crate::forms::FAMILY,
+        0x0064_7b70,
+        crate::forms::methods::object_get_3(e, crate::word_as(low), crate::word_as(value))
+    )
+    .into_ret()
+    .i32();
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004a_8f20,
+        crate::forms::methods::object_get_2(e, crate::word_as(raised), crate::word_as(high))
+    )
+    .into_ret()
+    .i32()
 }
 /// The format and prefix the texture path is built with (`%s%s`,
 /// `Textures\`).
@@ -243,9 +304,22 @@ fn is_top_menu(e: &mut Engine, this: Ptr<CaravanMenu>) -> bool {
 /// (made with `00438170`, released with `004381b0`).
 fn sequence_by_name(e: &mut Engine, manager: u32, name: u32) -> u32 {
     e.with_stack(4, |e, fixed| {
-        let slot = typed_call!(crate::cell_refs::FAMILY, 0x0043_8170, crate::cell_refs::methods::fixed_string_construct(e, crate::word_as(fixed), crate::word_as(name))).addr();
+        let slot = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_8170,
+            crate::cell_refs::methods::fixed_string_construct(
+                e,
+                crate::word_as(fixed),
+                crate::word_as(name)
+            )
+        )
+        .addr();
         let sequence = e.call(GET_SEQUENCE, &args![manager, slot]).u32();
-        typed_call!(crate::cell_refs::FAMILY, 0x0043_81b0, crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(fixed)));
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_81b0,
+            crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(fixed))
+        );
         sequence
     })
 }
@@ -286,14 +360,28 @@ const TUTORIAL_INDEX: u32 = 0xe7c;
 /// release).
 fn play_sound(e: &mut Engine, name: u32) {
     e.with_stack(0xc, |e, handle| {
-        let audio = typed_call!(crate::game_update::FAMILY, 0x0045_3a70, crate::game_update::readers::audio(e)).into_ret().u32();
+        let audio = typed_call!(
+            crate::game_update::FAMILY,
+            0x0045_3a70,
+            crate::game_update::readers::audio(e)
+        )
+        .into_ret()
+        .u32();
         // 00740a6b: `00ad7550` takes three words (RET 0xc); the pushed 0 is the word of
         // `00ad8830` (RET 4).
         let sound = e
             .call(SOUND_HANDLE_BY_NAME, &args![audio, handle, name, 0x121u32])
             .u32();
-        typed_call!(crate::bs_audio::FAMILY, 0x00ad_8830, crate::bs_audio::handle::play(e, crate::word_as(sound), crate::word_as(0u32)));
-        typed_call!(crate::dispatch::FAMILY, 0x0048_3710, crate::dispatch::refs::nothing_1(e, crate::word_as(handle)));
+        typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(sound), crate::word_as(0u32))
+        );
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0048_3710,
+            crate::dispatch::refs::nothing_1(e, crate::word_as(handle))
+        );
     });
 }
 
@@ -301,21 +389,55 @@ fn play_sound(e: &mut Engine, name: u32) {
 fn poke_value(e: &mut Engine, this: Ptr<CaravanMenu>, index: u32) {
     let value_trait = e.global::<u32>(UT_VALUE);
     let target = tile(e, this, index);
-    typed_call!(crate::dispatch::FAMILY, 0x00a0_1290, crate::dispatch::tile::poke(e, crate::word_as(target), crate::word_as(value_trait), crate::word_as(1.0f32.to_bits())));
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1290,
+        crate::dispatch::tile::poke(
+            e,
+            crate::word_as(target),
+            crate::word_as(value_trait),
+            crate::word_as(1.0f32.to_bits())
+        )
+    );
 }
 
 /// Sets the `_Value` trait of tile `index` from an integer.
 fn set_value(e: &mut Engine, this: Ptr<CaravanMenu>, index: u32, value: u32) {
     let value_trait = e.global::<u32>(UT_VALUE);
     let target = tile(e, this, index);
-    typed_call!(crate::dispatch::FAMILY, 0x0070_0320, crate::dispatch::tile::set_int(e, crate::word_as(target), crate::word_as(value_trait), crate::word_as(value)));
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0070_0320,
+        crate::dispatch::tile::set_int(
+            e,
+            crate::word_as(target),
+            crate::word_as(value_trait),
+            crate::word_as(value)
+        )
+    );
 }
 
 /// Sets string trait `0xfc4` of tile `index` to setting `setting`'s text.
 fn set_caption(e: &mut Engine, this: Ptr<CaravanMenu>, index: u32, setting: u32) {
-    let text = typed_call!(crate::game_update::FAMILY, 0x0040_3df0, crate::game_update::readers::setting_string(e, crate::word_as(setting))).into_ret().u32();
+    let text = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3df0,
+        crate::game_update::readers::setting_string(e, crate::word_as(setting))
+    )
+    .into_ret()
+    .u32();
     let target = tile(e, this, index);
-    typed_call!(crate::dispatch::FAMILY, 0x00a0_1350, crate::dispatch::tile::set_string(e, crate::word_as(target), crate::word_as(0xfc4u32), crate::word_as(text), crate::word_as(1u32)));
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1350,
+        crate::dispatch::tile::set_string(
+            e,
+            crate::word_as(target),
+            crate::word_as(0xfc4u32),
+            crate::word_as(text),
+            crate::word_as(1u32)
+        )
+    );
 }
 
 /// The opponent's betting limit: its funds times `fBetPercentage` plus that
@@ -329,9 +451,25 @@ fn opponent_limit(e: &mut Engine) -> i32 {
     let funds = f64::from(e.mem.i32(menu + NPC_TOTAL_FUNDS));
     let scale = x87_mul(funds, x87_m32(e.mem.u32(menu + BET_PERCENTAGE)));
     let player = e.global::<u32>(PLAYER);
-    let skill = typed_call!(crate::forms::FAMILY, 0x0066_ef50, crate::forms::actorvalue::actor_value_owner_get_clamped_actor_float_value(e, crate::word_as(player.wrapping_add(0xa4)), crate::word_as(0x20u32))).into_ret().f64();
+    let skill = typed_call!(
+        crate::forms::FAMILY,
+        0x0066_ef50,
+        crate::forms::actorvalue::actor_value_owner_get_clamped_actor_float_value(
+            e,
+            crate::word_as(player.wrapping_add(0xa4)),
+            crate::word_as(0x20u32)
+        )
+    )
+    .into_ret()
+    .f64();
     let bonus = x87_mul(x87_div(skill, e.global::<f64>(HUNDRED_DOUBLE)), scale);
-    typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, x87_add(bonus, base))).into_ret().i32()
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_62c0,
+        crate::crt::math::ftol2_sse(e, x87_add(bonus, base))
+    )
+    .into_ret()
+    .i32()
 }
 /// The sounds of a valid and an invalid track selection.
 const TOGGLE_TRACK_SOUND: u32 = 0x0107_1728;
@@ -364,23 +502,49 @@ const JOKER_LOCATIONS: u32 = 0xa7c;
 /// `ModelLoader`'s release of the model at `path` (`0045a5e0`).
 fn release_model(e: &mut Engine, path: u32) {
     let loader = e.global::<u32>(MODEL_LOADER);
-    typed_call!(crate::cell_refs::FAMILY, 0x0045_a5e0, crate::cell_refs::tes_p2::fn_0045a5e0(e, crate::word_as(loader), crate::word_as(path)));
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_a5e0,
+        crate::cell_refs::tes_p2::fn_0045a5e0(e, crate::word_as(loader), crate::word_as(path))
+    );
 }
 
 /// `008454f0(array, 1)` when the array has elements.
 fn release_if_filled(e: &mut Engine, array: u32) {
     if array_size(e, array) > 0 {
-        typed_call!(crate::dispatch::FAMILY, 0x0084_54f0, crate::dispatch::refs::array_clear(e, crate::word_as(array), crate::word_as(1u32)));
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0084_54f0,
+            crate::dispatch::refs::array_clear(e, crate::word_as(array), crate::word_as(1u32))
+        );
     }
 }
 
 /// Culls `node` (`00450f90(node, 1)`) and updates it with a zeroed stack
 /// update-data block (`0043d410`, then `00a59c60(node, block)`).
 fn cull_and_update(e: &mut Engine, node: u32) {
-    typed_call!(crate::scene::FAMILY, 0x0045_0f90, crate::scene::trees::set_app_culled(e, crate::word_as(node), crate::word_as(1u32)));
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0045_0f90,
+        crate::scene::trees::set_app_culled(e, crate::word_as(node), crate::word_as(1u32))
+    );
     e.with_stack(0xc, |e, block| {
-        typed_call!(crate::game_update::FAMILY, 0x0043_d410, crate::game_update::frame::update_data_new(e, crate::word_as(block), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32)));
-        typed_call!(crate::scene::FAMILY, 0x00a5_9c60, crate::scene::walk::update(e, crate::word_as(node), crate::word_as(block)));
+        typed_call!(
+            crate::game_update::FAMILY,
+            0x0043_d410,
+            crate::game_update::frame::update_data_new(
+                e,
+                crate::word_as(block),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
+        );
+        typed_call!(
+            crate::scene::FAMILY,
+            0x00a5_9c60,
+            crate::scene::walk::update(e, crate::word_as(node), crate::word_as(block))
+        );
     });
 }
 
@@ -430,9 +594,23 @@ fn mark_meter_card(e: &mut Engine, this: Ptr<CaravanMenu>, value: u32) {
     let trait_id = e.global::<u32>(UT_CURRENT_VALUE);
     let meter = tile(e, this, 0xf);
     let current = float_trait(e, meter, trait_id);
-    let index = typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, current)).into_ret().u32();
+    let index = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_62c0,
+        crate::crt::math::ftol2_sse(e, current)
+    )
+    .into_ret()
+    .u32();
     let card = array_element(e, this.addr() + DECK_ARRAY, index);
-    typed_call!(crate::pathing::FAMILY, 0x006e_2b50, crate::pathing::requests::set_cant_open_doors(e, crate::word_as(card), crate::word_as(value)));
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_2b50,
+        crate::pathing::requests::set_cant_open_doors(
+            e,
+            crate::word_as(card),
+            crate::word_as(value)
+        )
+    );
 }
 
 /// Shows `iCardsInDeck` on tile 8 (`Tile::Poke` 1.0, then the value).
@@ -452,7 +630,15 @@ fn show_cards_in_deck(e: &mut Engine, this: Ptr<CaravanMenu>) {
 fn append_word(e: &mut Engine, array: u32, value: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), value);
-        typed_call!(crate::ai::FAMILY, 0x007c_b2e0, crate::ai::components::hitdata_update_array_reserve_slot(e, crate::word_as(array), crate::word_as(slot)));
+        typed_call!(
+            crate::ai::FAMILY,
+            0x007c_b2e0,
+            crate::ai::components::hitdata_update_array_reserve_slot(
+                e,
+                crate::word_as(array),
+                crate::word_as(slot)
+            )
+        );
     });
 }
 
@@ -463,7 +649,16 @@ fn take_selected_hand_card(e: &mut Engine, this: Ptr<CaravanMenu>) -> u32 {
     let deck_card = e.get(this, CaravanMenu::iSelectedDeckCard) as u32;
     let card = array_element(e, menu + PLAYER_HAND, deck_card);
     let deck_card = e.get(this, CaravanMenu::iSelectedDeckCard) as u32;
-    typed_call!(crate::ai::FAMILY, 0x006b_f8f0, crate::ai::methods::bs_simple_array_item_change_remove(e, crate::word_as(menu + PLAYER_HAND), crate::word_as(deck_card), crate::word_as(1u32)));
+    typed_call!(
+        crate::ai::FAMILY,
+        0x006b_f8f0,
+        crate::ai::methods::bs_simple_array_item_change_remove(
+            e,
+            crate::word_as(menu + PLAYER_HAND),
+            crate::word_as(deck_card),
+            crate::word_as(1u32)
+        )
+    );
     card
 }
 
@@ -477,7 +672,16 @@ fn draw_into_hand(e: &mut Engine, this: Ptr<CaravanMenu>) -> u32 {
     let card = take_selected_hand_card(e, this);
     append_word(e, menu + PLAYER_HAND, next);
     let next_index = word_at(e, menu, NEXT_PLAYER_CARD);
-    typed_call!(crate::ai::FAMILY, 0x006b_f8f0, crate::ai::methods::bs_simple_array_item_change_remove(e, crate::word_as(menu + PLAYER_DECK), crate::word_as(next_index), crate::word_as(1u32)));
+    typed_call!(
+        crate::ai::FAMILY,
+        0x006b_f8f0,
+        crate::ai::methods::bs_simple_array_item_change_remove(
+            e,
+            crate::word_as(menu + PLAYER_DECK),
+            crate::word_as(next_index),
+            crate::word_as(1u32)
+        )
+    );
     card
 }
 
@@ -489,10 +693,24 @@ fn next_player_card(e: &mut Engine, this: Ptr<CaravanMenu>) {
         e.mem.set_i32(menu + NEXT_PLAYER_CARD, -1);
     } else {
         let size = array_size(e, menu + PLAYER_DECK);
-        let next = typed_call!(crate::ai::FAMILY, 0x0094_4460, crate::ai::operations::playercharacter_query_in_order(e, crate::word_as(0u32), crate::word_as(size))).into_ret().u32();
+        let next = typed_call!(
+            crate::ai::FAMILY,
+            0x0094_4460,
+            crate::ai::operations::playercharacter_query_in_order(
+                e,
+                crate::word_as(0u32),
+                crate::word_as(size)
+            )
+        )
+        .into_ret()
+        .u32();
         e.mem.set_u32(menu + NEXT_PLAYER_CARD, next);
     }
-    typed_call!(crate::interface::FAMILY, 0x0074_d190, crate::interface::caravan_menu::fn_0074d190(e, crate::word_as(this), crate::word_as(1u8)));
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0074_d190,
+        crate::interface::caravan_menu::fn_0074d190(e, crate::word_as(this), crate::word_as(1u8))
+    );
 }
 
 /// `pCardTracks[iSelectedTrack][iSelectedRow]`.
@@ -512,7 +730,17 @@ fn gamepad_accept(e: &mut Engine, this: Ptr<CaravanMenu>, handled: &mut bool) ->
             let old = e.get(this, CaravanMenu::iPlayerAnte);
             let npc_ante = e.get(this, CaravanMenu::iNPCAnte);
             let funds = e.get(this, CaravanMenu::iTotalFunds);
-            let ante = typed_call!(crate::forms::FAMILY, 0x004a_8f20, crate::forms::methods::object_get_2(e, crate::word_as(npc_ante), crate::word_as(funds))).into_ret().i32();
+            let ante = typed_call!(
+                crate::forms::FAMILY,
+                0x004a_8f20,
+                crate::forms::methods::object_get_2(
+                    e,
+                    crate::word_as(npc_ante),
+                    crate::word_as(funds)
+                )
+            )
+            .into_ret()
+            .i32();
             e.set(this, CaravanMenu::iPlayerAnte, ante);
             poke_value(e, this, 5);
             let ante = e.get(me(e), CaravanMenu::iPlayerAnte) as u32;
@@ -520,9 +748,33 @@ fn gamepad_accept(e: &mut Engine, this: Ptr<CaravanMenu>, handled: &mut bool) ->
             *handled = true;
             let limit = opponent_limit(e);
             let change = e.get(this, CaravanMenu::iPlayerAnte).wrapping_sub(old);
-            typed_call!(crate::interface::FAMILY, 0x0074_a2c0, crate::interface::caravan_menu::caravan_menu_update_betting_ui(e, crate::word_as(this), crate::word_as(limit), crate::word_as(change)));
-            typed_call!(crate::interface::FAMILY, 0x0074_9740, crate::interface::caravan_menu::caravan_menu_update_caravan_flags(e, crate::word_as(this)));
-            typed_call!(crate::interface::FAMILY, 0x0074_9a40, crate::interface::caravan_menu::caravan_menu_update_tile_alpha(e, crate::word_as(this), crate::word_as(-1i32)));
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0074_a2c0,
+                crate::interface::caravan_menu::caravan_menu_update_betting_ui(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(limit),
+                    crate::word_as(change)
+                )
+            );
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0074_9740,
+                crate::interface::caravan_menu::caravan_menu_update_caravan_flags(
+                    e,
+                    crate::word_as(this)
+                )
+            );
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0074_9a40,
+                crate::interface::caravan_menu::caravan_menu_update_tile_alpha(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(-1i32)
+                )
+            );
         }
         1 => {
             let in_deck = e.get(this, CaravanMenu::iCardsInDeck).wrapping_add(1);
@@ -533,8 +785,28 @@ fn gamepad_accept(e: &mut Engine, this: Ptr<CaravanMenu>, handled: &mut bool) ->
             e.set(this, CaravanMenu::eGameState, CA_DECK_FLIP_ANIM);
         }
         2 => {
-            if typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_TRACK_SETUP))).into_ret().bool()
-                && !typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_SELECT_TRACK))).into_ret().bool()
+            if typed_call!(
+                crate::interface::FAMILY,
+                0x0074_0f10,
+                crate::interface::caravan_menu::caravan_menu_has_flag(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(CAF_TRACK_SETUP)
+                )
+            )
+            .into_ret()
+            .bool()
+                && !typed_call!(
+                    crate::interface::FAMILY,
+                    0x0074_0f10,
+                    crate::interface::caravan_menu::caravan_menu_has_flag(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(CAF_SELECT_TRACK)
+                    )
+                )
+                .into_ret()
+                .bool()
             {
                 e.set(this, CaravanMenu::iSelectedTrack, 0);
                 e.set(this, CaravanMenu::iSelectedRow, 0);
@@ -550,48 +822,189 @@ fn gamepad_accept(e: &mut Engine, this: Ptr<CaravanMenu>, handled: &mut bool) ->
                 if e.get(this, CaravanMenu::iSelectedTrack) < 3 {
                     let track = e.get(this, CaravanMenu::iSelectedTrack);
                     let row = e.get(this, CaravanMenu::iSelectedRow);
-                    typed_call!(crate::interface::FAMILY, 0x0074_e6d0, crate::interface::caravan_menu::caravan_menu_select_track_card(e, crate::word_as(this), crate::word_as(track), crate::word_as(row)));
+                    typed_call!(
+                        crate::interface::FAMILY,
+                        0x0074_e6d0,
+                        crate::interface::caravan_menu::caravan_menu_select_track_card(
+                            e,
+                            crate::word_as(this),
+                            crate::word_as(track),
+                            crate::word_as(row)
+                        )
+                    );
                 }
-                typed_call!(crate::interface::FAMILY, 0x0074_e480, crate::interface::caravan_menu::caravan_menu_select_deck_card(e, crate::word_as(this), crate::word_as(1u8)));
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x0074_e480,
+                    crate::interface::caravan_menu::caravan_menu_select_deck_card(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(1u8)
+                    )
+                );
                 play_sound(e, ADD_TO_TRACK_SOUND);
-                typed_call!(crate::interface::FAMILY, 0x0074_9a40, crate::interface::caravan_menu::caravan_menu_update_tile_alpha(e, crate::word_as(this), crate::word_as(-1i32)));
-                typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_SELECT_TRACK), crate::word_as(1u8)));
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x0074_9a40,
+                    crate::interface::caravan_menu::caravan_menu_update_tile_alpha(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(-1i32)
+                    )
+                );
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x0073_bab0,
+                    crate::interface::caravan_menu::caravan_menu_set_flag(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(CAF_SELECT_TRACK),
+                        crate::word_as(1u8)
+                    )
+                );
                 *handled = true;
-            } else if !typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_SELECT_TRACK))).into_ret().bool()
+            } else if !typed_call!(
+                crate::interface::FAMILY,
+                0x0074_0f10,
+                crate::interface::caravan_menu::caravan_menu_has_flag(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(CAF_SELECT_TRACK)
+                )
+            )
+            .into_ret()
+            .bool()
             {
                 play_sound(e, ADD_TO_TRACK_SOUND);
-                typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_SELECT_TRACK), crate::word_as(1u8)));
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x0073_bab0,
+                    crate::interface::caravan_menu::caravan_menu_set_flag(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(CAF_SELECT_TRACK),
+                        crate::word_as(1u8)
+                    )
+                );
                 e.set(this, CaravanMenu::iSelectedTrack, 0);
                 e.set(this, CaravanMenu::iSelectedRow, 0);
                 e.set(this, CaravanMenu::iSelectedColumn, 0);
-                typed_call!(crate::interface::FAMILY, 0x0074_f360, crate::interface::caravan_menu::caravan_menu_handle_track_selection(e, crate::word_as(this), crate::word_as(0i32), crate::word_as(0i32)));
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x0074_f360,
+                    crate::interface::caravan_menu::caravan_menu_handle_track_selection(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(0i32),
+                        crate::word_as(0i32)
+                    )
+                );
                 *handled = true;
-            } else if typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_DESTROY_TRACK))).into_ret().bool()
+            } else if typed_call!(
+                crate::interface::FAMILY,
+                0x0074_0f10,
+                crate::interface::caravan_menu::caravan_menu_has_flag(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(CAF_DESTROY_TRACK)
+                )
+            )
+            .into_ret()
+            .bool()
             {
                 let track = e.get(this, CaravanMenu::iSelectedTrack) as u32;
-                typed_call!(crate::interface::FAMILY, 0x0074_ed40, crate::interface::caravan_menu::caravan_menu_deselect_whole_track(e, crate::word_as(this), crate::word_as(track)));
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x0074_ed40,
+                    crate::interface::caravan_menu::caravan_menu_deselect_whole_track(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(track)
+                    )
+                );
                 let track = e.get(this, CaravanMenu::iSelectedTrack) as u32;
                 e.mem.set_u32(track_info(menu, track) + 8, 0);
                 e.set(this, CaravanMenu::eGameState, CA_GAME_DISCARDTRACK_ANIM);
                 return true;
-            } else if typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_SELECT_TRACK))).into_ret().bool()
+            } else if typed_call!(
+                crate::interface::FAMILY,
+                0x0074_0f10,
+                crate::interface::caravan_menu::caravan_menu_has_flag(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(CAF_SELECT_TRACK)
+                )
+            )
+            .into_ret()
+            .bool()
             {
-                if typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_TRACK_SETUP))).into_ret().bool()
+                if typed_call!(
+                    crate::interface::FAMILY,
+                    0x0074_0f10,
+                    crate::interface::caravan_menu::caravan_menu_has_flag(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(CAF_TRACK_SETUP)
+                    )
+                )
+                .into_ret()
+                .bool()
                 {
-                    typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_SELECT_TRACK), crate::word_as(0u8)));
-                    typed_call!(crate::interface::FAMILY, 0x0074_edd0, crate::interface::caravan_menu::caravan_menu_deselect_track_card(e, crate::word_as(this)));
+                    typed_call!(
+                        crate::interface::FAMILY,
+                        0x0073_bab0,
+                        crate::interface::caravan_menu::caravan_menu_set_flag(
+                            e,
+                            crate::word_as(this),
+                            crate::word_as(CAF_SELECT_TRACK),
+                            crate::word_as(0u8)
+                        )
+                    );
+                    typed_call!(
+                        crate::interface::FAMILY,
+                        0x0074_edd0,
+                        crate::interface::caravan_menu::caravan_menu_deselect_track_card(
+                            e,
+                            crate::word_as(this)
+                        )
+                    );
                     e.set(this, CaravanMenu::eGameState, CA_GAME_INTRO_DEAL_ANIM);
                     let card = take_selected_hand_card(e, this);
                     let row = selected_track_row(e, this);
                     append_word(e, row, card);
                 } else {
-                    typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_SELECT_TRACK), crate::word_as(0u8)));
-                    typed_call!(crate::interface::FAMILY, 0x0074_edd0, crate::interface::caravan_menu::caravan_menu_deselect_track_card(e, crate::word_as(this)));
+                    typed_call!(
+                        crate::interface::FAMILY,
+                        0x0073_bab0,
+                        crate::interface::caravan_menu::caravan_menu_set_flag(
+                            e,
+                            crate::word_as(this),
+                            crate::word_as(CAF_SELECT_TRACK),
+                            crate::word_as(0u8)
+                        )
+                    );
+                    typed_call!(
+                        crate::interface::FAMILY,
+                        0x0074_edd0,
+                        crate::interface::caravan_menu::caravan_menu_deselect_track_card(
+                            e,
+                            crate::word_as(this)
+                        )
+                    );
                     e.set(this, CaravanMenu::eGameState, CA_GAME_PLACECARD_ANIM);
                     if e.mem.i32(menu + NEXT_PLAYER_CARD) == -1 {
                         for name in EMPTY_DECK_OBJECTS {
                             let hand = word_at(e, menu, HAND_GEOMETRY);
-                            let node = typed_call!(crate::dispatch::FAMILY, 0x004a_ae30, crate::dispatch::forward::bipedanim_forward_find_object_by_name(e, crate::word_as(hand), crate::word_as(name))).addr();
+                            let node = typed_call!(
+                                crate::dispatch::FAMILY,
+                                0x004a_ae30,
+                                crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                                    e,
+                                    crate::word_as(hand),
+                                    crate::word_as(name)
+                                )
+                            )
+                            .addr();
                             if node != 0 {
                                 cull_and_update(e, node);
                             }
@@ -652,20 +1065,60 @@ pub fn caravan_menu_do_gamepad(
 ) -> bool {
     let menu = this.addr();
     let mut handled = false;
-    if typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_DISABLE_ALLCONTROLS))).into_ret().bool()
+    if typed_call!(
+        crate::interface::FAMILY,
+        0x0074_0f10,
+        crate::interface::caravan_menu::caravan_menu_has_flag(
+            e,
+            crate::word_as(this),
+            crate::word_as(CAF_DISABLE_ALLCONTROLS)
+        )
+    )
+    .into_ret()
+    .bool()
         || e.get(this, CaravanMenu::bTutorial) != 0
-        || !typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_ISONTOP))).into_ret().bool()
+        || !typed_call!(
+            crate::interface::FAMILY,
+            0x0074_0f10,
+            crate::interface::caravan_menu::caravan_menu_has_flag(
+                e,
+                crate::word_as(this),
+                crate::word_as(CAF_ISONTOP)
+            )
+        )
+        .into_ret()
+        .bool()
     {
         return e.get(this, CaravanMenu::eGameState) == 3;
     }
-    if typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_AI))).into_ret().bool()
+    if typed_call!(
+        crate::interface::FAMILY,
+        0x0074_0f10,
+        crate::interface::caravan_menu::caravan_menu_has_flag(
+            e,
+            crate::word_as(this),
+            crate::word_as(CAF_AI)
+        )
+    )
+    .into_ret()
+    .bool()
         || e.get(this, CaravanMenu::eGameState) != 0
     {
         return false;
     }
     match button {
         9 => {
-            if typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_DISABLE_A))).into_ret().bool()
+            if typed_call!(
+                crate::interface::FAMILY,
+                0x0074_0f10,
+                crate::interface::caravan_menu::caravan_menu_has_flag(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(CAF_DISABLE_A)
+                )
+            )
+            .into_ret()
+            .bool()
             {
                 return false;
             }
@@ -674,21 +1127,64 @@ pub fn caravan_menu_do_gamepad(
             }
         }
         11 => {
-            if typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_DISABLE_X))).into_ret().bool()
+            if typed_call!(
+                crate::interface::FAMILY,
+                0x0074_0f10,
+                crate::interface::caravan_menu::caravan_menu_has_flag(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(CAF_DISABLE_X)
+                )
+            )
+            .into_ret()
+            .bool()
             {
                 return false;
             }
             results_close(e, this, &mut handled);
             match e.get(this, CaravanMenu::eActiveMenu) {
                 0 => {
-                    typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_DISABLE_ALLCONTROLS), crate::word_as(1u8)));
-                    typed_call!(crate::interface::FAMILY, 0x0074_9740, crate::interface::caravan_menu::caravan_menu_update_caravan_flags(e, crate::word_as(this)));
-                    typed_call!(crate::interface::FAMILY, 0x0074_9a40, crate::interface::caravan_menu::caravan_menu_update_tile_alpha(e, crate::word_as(this), crate::word_as(-1i32)));
+                    typed_call!(
+                        crate::interface::FAMILY,
+                        0x0073_bab0,
+                        crate::interface::caravan_menu::caravan_menu_set_flag(
+                            e,
+                            crate::word_as(this),
+                            crate::word_as(CAF_DISABLE_ALLCONTROLS),
+                            crate::word_as(1u8)
+                        )
+                    );
+                    typed_call!(
+                        crate::interface::FAMILY,
+                        0x0074_9740,
+                        crate::interface::caravan_menu::caravan_menu_update_caravan_flags(
+                            e,
+                            crate::word_as(this)
+                        )
+                    );
+                    typed_call!(
+                        crate::interface::FAMILY,
+                        0x0074_9a40,
+                        crate::interface::caravan_menu::caravan_menu_update_tile_alpha(
+                            e,
+                            crate::word_as(this),
+                            crate::word_as(-1i32)
+                        )
+                    );
                     let left = e
                         .get(this, CaravanMenu::iTotalFunds)
                         .wrapping_sub(e.get(this, CaravanMenu::iPlayerAnte));
                     if left > 0 {
-                        typed_call!(crate::interface::FAMILY, 0x007a_ba00, crate::interface::quantity_menu::quantity_menu_create(e, crate::word_as(left), crate::word_as(ITEM_SELECT_CALLBACK), crate::word_as(0x7fff_ffffu32)));
+                        typed_call!(
+                            crate::interface::FAMILY,
+                            0x007a_ba00,
+                            crate::interface::quantity_menu::quantity_menu_create(
+                                e,
+                                crate::word_as(left),
+                                crate::word_as(ITEM_SELECT_CALLBACK),
+                                crate::word_as(0x7fff_ffffu32)
+                            )
+                        );
                     }
                     handled = true;
                 }
@@ -704,7 +1200,17 @@ pub fn caravan_menu_do_gamepad(
             }
         }
         12 => {
-            if typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_DISABLE_Y))).into_ret().bool()
+            if typed_call!(
+                crate::interface::FAMILY,
+                0x0074_0f10,
+                crate::interface::caravan_menu::caravan_menu_has_flag(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(CAF_DISABLE_Y)
+                )
+            )
+            .into_ret()
+            .bool()
             {
                 return false;
             }
@@ -714,7 +1220,14 @@ pub fn caravan_menu_do_gamepad(
                     if e.get(this, CaravanMenu::iPlayerAnte) > 0
                         || e.get(this, CaravanMenu::iNPCAnte) == 0
                     {
-                        typed_call!(crate::interface::FAMILY, 0x0073_d850, crate::interface::caravan_menu::caravan_menu_prepare_deck_menu(e, crate::word_as(this)));
+                        typed_call!(
+                            crate::interface::FAMILY,
+                            0x0073_d850,
+                            crate::interface::caravan_menu::caravan_menu_prepare_deck_menu(
+                                e,
+                                crate::word_as(this)
+                            )
+                        );
                         play_sound(e, MENU_OK_SOUND);
                     }
                     handled = true;
@@ -730,7 +1243,17 @@ pub fn caravan_menu_do_gamepad(
         }
         15 => {
             results_close(e, this, &mut handled);
-            if typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_DISABLE_LB))).into_ret().bool()
+            if typed_call!(
+                crate::interface::FAMILY,
+                0x0074_0f10,
+                crate::interface::caravan_menu::caravan_menu_has_flag(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(CAF_DISABLE_LB)
+                )
+            )
+            .into_ret()
+            .bool()
             {
                 return false;
             }
@@ -740,7 +1263,17 @@ pub fn caravan_menu_do_gamepad(
         }
         16 => {
             results_close(e, this, &mut handled);
-            if typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_DISABLE_RB))).into_ret().bool()
+            if typed_call!(
+                crate::interface::FAMILY,
+                0x0074_0f10,
+                crate::interface::caravan_menu::caravan_menu_has_flag(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(CAF_DISABLE_RB)
+                )
+            )
+            .into_ret()
+            .bool()
             {
                 return false;
             }
@@ -751,16 +1284,46 @@ pub fn caravan_menu_do_gamepad(
         }
         13 => {
             results_close(e, this, &mut handled);
-            if typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_DISABLE_LT))).into_ret().bool()
+            if typed_call!(
+                crate::interface::FAMILY,
+                0x0074_0f10,
+                crate::interface::caravan_menu::caravan_menu_has_flag(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(CAF_DISABLE_LT)
+                )
+            )
+            .into_ret()
+            .bool()
             {
                 return false;
             }
             let active = e.get(this, CaravanMenu::eActiveMenu);
             if active == 2
-                && !typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_SELECT_TRACK))).into_ret().bool()
+                && !typed_call!(
+                    crate::interface::FAMILY,
+                    0x0074_0f10,
+                    crate::interface::caravan_menu::caravan_menu_has_flag(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(CAF_SELECT_TRACK)
+                    )
+                )
+                .into_ret()
+                .bool()
                 && array_size(e, menu + PLAYER_DECK) > 0
             {
-                let state = if typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_TRACK_SETUP))).into_ret().bool()
+                let state = if typed_call!(
+                    crate::interface::FAMILY,
+                    0x0074_0f10,
+                    crate::interface::caravan_menu::caravan_menu_has_flag(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(CAF_TRACK_SETUP)
+                    )
+                )
+                .into_ret()
+                .bool()
                 {
                     0xc
                 } else {
@@ -777,26 +1340,90 @@ pub fn caravan_menu_do_gamepad(
         }
         14 => {
             results_close(e, this, &mut handled);
-            if typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_DISABLE_RT))).into_ret().bool()
+            if typed_call!(
+                crate::interface::FAMILY,
+                0x0074_0f10,
+                crate::interface::caravan_menu::caravan_menu_has_flag(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(CAF_DISABLE_RT)
+                )
+            )
+            .into_ret()
+            .bool()
             {
                 return false;
             }
             let active = e.get(this, CaravanMenu::eActiveMenu);
             if active == 2
-                && !typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_SELECT_TRACK))).into_ret().bool()
-                && !typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_TRACK_SETUP))).into_ret().bool()
+                && !typed_call!(
+                    crate::interface::FAMILY,
+                    0x0074_0f10,
+                    crate::interface::caravan_menu::caravan_menu_has_flag(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(CAF_SELECT_TRACK)
+                    )
+                )
+                .into_ret()
+                .bool()
+                && !typed_call!(
+                    crate::interface::FAMILY,
+                    0x0074_0f10,
+                    crate::interface::caravan_menu::caravan_menu_has_flag(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(CAF_TRACK_SETUP)
+                    )
+                )
+                .into_ret()
+                .bool()
             {
-                typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_DESTROY_TRACK), crate::word_as(1u8)));
-                typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_SELECT_TRACK), crate::word_as(1u8)));
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x0073_bab0,
+                    crate::interface::caravan_menu::caravan_menu_set_flag(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(CAF_DESTROY_TRACK),
+                        crate::word_as(1u8)
+                    )
+                );
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x0073_bab0,
+                    crate::interface::caravan_menu::caravan_menu_set_flag(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(CAF_SELECT_TRACK),
+                        crate::word_as(1u8)
+                    )
+                );
                 e.set(this, CaravanMenu::iSelectedTrack, 0);
                 let track = e.get(this, CaravanMenu::iSelectedTrack) as u32;
-                typed_call!(crate::interface::FAMILY, 0x0074_ecb0, crate::interface::caravan_menu::caravan_menu_select_whole_track(e, crate::word_as(this), crate::word_as(track)));
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x0074_ecb0,
+                    crate::interface::caravan_menu::caravan_menu_select_whole_track(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(track)
+                    )
+                );
             }
         }
         5 | 6 | 17 | 18 => results_close(e, this, &mut handled),
         _ => {}
     }
-    typed_call!(crate::interface::FAMILY, 0x0074_9a40, crate::interface::caravan_menu::caravan_menu_update_tile_alpha(e, crate::word_as(this), crate::word_as(-1i32)));
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0074_9a40,
+        crate::interface::caravan_menu::caravan_menu_update_tile_alpha(
+            e,
+            crate::word_as(this),
+            crate::word_as(-1i32)
+        )
+    );
     handled
 }
 
@@ -817,41 +1444,137 @@ fn gamepad_random_deck(e: &mut Engine, this: Ptr<CaravanMenu>) {
         let mut index = 0i32;
         while index < count {
             e.mem.set_i32(counter, index);
-            typed_call!(crate::ai::FAMILY, 0x007c_b2e0, crate::ai::components::hitdata_update_array_reserve_slot(e, crate::word_as(indexes), crate::word_as(counter)));
+            typed_call!(
+                crate::ai::FAMILY,
+                0x007c_b2e0,
+                crate::ai::components::hitdata_update_array_reserve_slot(
+                    e,
+                    crate::word_as(indexes),
+                    crate::word_as(counter)
+                )
+            );
             let card = array_element(e, menu + DECK_ARRAY, index as u32);
-            typed_call!(crate::pathing::FAMILY, 0x006e_2b50, crate::pathing::requests::set_cant_open_doors(e, crate::word_as(card), crate::word_as(0u32)));
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x006e_2b50,
+                crate::pathing::requests::set_cant_open_doors(
+                    e,
+                    crate::word_as(card),
+                    crate::word_as(0u32)
+                )
+            );
             e.set(this, CaravanMenu::iCardsInDeck, 0);
             index += 1;
         }
         let draws = if count > 0x1e {
-            typed_call!(crate::ai::FAMILY, 0x0094_4460, crate::ai::operations::playercharacter_query_in_order(e, crate::word_as(0x1eu32), crate::word_as(count))).into_ret().i32()
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0094_4460,
+                crate::ai::operations::playercharacter_query_in_order(
+                    e,
+                    crate::word_as(0x1eu32),
+                    crate::word_as(count)
+                )
+            )
+            .into_ret()
+            .i32()
         } else {
             0x1e
         };
         for _ in 0..draws.max(0) {
             let size = array_size(e, indexes);
-            let pick = typed_call!(crate::ai::FAMILY, 0x0094_4460, crate::ai::operations::playercharacter_query_in_order(e, crate::word_as(0u32), crate::word_as(size))).into_ret().u32();
+            let pick = typed_call!(
+                crate::ai::FAMILY,
+                0x0094_4460,
+                crate::ai::operations::playercharacter_query_in_order(
+                    e,
+                    crate::word_as(0u32),
+                    crate::word_as(size)
+                )
+            )
+            .into_ret()
+            .u32();
             let drawn = array_element(e, indexes, pick);
-            typed_call!(crate::ai::FAMILY, 0x006b_f8f0, crate::ai::methods::bs_simple_array_item_change_remove(e, crate::word_as(indexes), crate::word_as(pick), crate::word_as(1u32)));
+            typed_call!(
+                crate::ai::FAMILY,
+                0x006b_f8f0,
+                crate::ai::methods::bs_simple_array_item_change_remove(
+                    e,
+                    crate::word_as(indexes),
+                    crate::word_as(pick),
+                    crate::word_as(1u32)
+                )
+            );
             let card = array_element(e, menu + DECK_ARRAY, drawn);
-            if typed_call!(crate::interface::FAMILY, 0x0073_cb80, crate::interface::caravan_menu::fn_0073cb80(e, crate::word_as(Ptr::<()>::new(card)))).into_ret().u8()
+            if typed_call!(
+                crate::interface::FAMILY,
+                0x0073_cb80,
+                crate::interface::caravan_menu::fn_0073cb80(
+                    e,
+                    crate::word_as(Ptr::<()>::new(card))
+                )
+            )
+            .into_ret()
+            .u8()
                 == 0
             {
                 let in_deck = e.get(this, CaravanMenu::iCardsInDeck).wrapping_add(1);
                 e.set(this, CaravanMenu::iCardsInDeck, in_deck);
                 let card = array_element(e, menu + DECK_ARRAY, drawn);
-                typed_call!(crate::pathing::FAMILY, 0x006e_2b50, crate::pathing::requests::set_cant_open_doors(e, crate::word_as(card), crate::word_as(1u32)));
+                typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006e_2b50,
+                    crate::pathing::requests::set_cant_open_doors(
+                        e,
+                        crate::word_as(card),
+                        crate::word_as(1u32)
+                    )
+                );
             }
         }
-        typed_call!(crate::dispatch::FAMILY, 0x0084_54f0, crate::dispatch::refs::array_clear(e, crate::word_as(indexes), crate::word_as(1u32)));
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0084_54f0,
+            crate::dispatch::refs::array_clear(e, crate::word_as(indexes), crate::word_as(1u32))
+        );
         show_cards_in_deck(e, this);
-        typed_call!(crate::interface::FAMILY, 0x0074_9740, crate::interface::caravan_menu::caravan_menu_update_caravan_flags(e, crate::word_as(this)));
-        typed_call!(crate::interface::FAMILY, 0x0074_9a40, crate::interface::caravan_menu::caravan_menu_update_tile_alpha(e, crate::word_as(this), crate::word_as(-1i32)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0074_9740,
+            crate::interface::caravan_menu::caravan_menu_update_caravan_flags(
+                e,
+                crate::word_as(this)
+            )
+        );
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0074_9a40,
+            crate::interface::caravan_menu::caravan_menu_update_tile_alpha(
+                e,
+                crate::word_as(this),
+                crate::word_as(-1i32)
+            )
+        );
         let trait_id = e.global::<u32>(UT_CURRENT_VALUE);
         let meter = tile(e, this, 0xf);
         let current = float_trait(e, meter, trait_id);
-        let first = typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, current)).into_ret().i32();
-        typed_call!(crate::interface::FAMILY, 0x0074_b700, crate::interface::caravan_menu::caravan_menu_swap_deck_building_textures(e, crate::word_as(this), crate::word_as(first), crate::word_as(0u8)));
+        let first = typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_62c0,
+            crate::crt::math::ftol2_sse(e, current)
+        )
+        .into_ret()
+        .i32();
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0074_b700,
+            crate::interface::caravan_menu::caravan_menu_swap_deck_building_textures(
+                e,
+                crate::word_as(this),
+                crate::word_as(first),
+                crate::word_as(0u8)
+            )
+        );
         e.call(INT_ARRAY_DESTRUCT, &args![indexes]);
     });
 }
@@ -923,7 +1646,21 @@ fn load_formatted_model(e: &mut Engine, words: &[u32]) -> u32 {
         call.extend_from_slice(words);
         e.call(PRINT_BOUNDED, &call);
         let loader = e.global::<u32>(MODEL_LOADER);
-        typed_call!(crate::cell_refs::FAMILY, 0x0044_7080, crate::cell_refs::model_requests::model_loader_load_file(e, crate::word_as(loader), crate::word_as(buffer), crate::word_as(0u32), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32))).addr()
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_7080,
+            crate::cell_refs::model_requests::model_loader_load_file(
+                e,
+                crate::word_as(loader),
+                crate::word_as(buffer),
+                crate::word_as(0u32),
+                crate::word_as(1u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
+        )
+        .addr()
     })
 }
 
@@ -939,7 +1676,13 @@ fn attach_to_root(e: &mut Engine, menu: u32, offset: u32) {
 fn detach_last_child(e: &mut Engine) {
     let root = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, MONEY_ROOT));
     let root_again = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, MONEY_ROOT));
-    let count = typed_call!(crate::dispatch::FAMILY, 0x0045_3470, crate::dispatch::scene::esize_of_children(e, crate::word_as(root_again))).into_ret().u32();
+    let count = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_3470,
+        crate::dispatch::scene::esize_of_children(e, crate::word_as(root_again))
+    )
+    .into_ret()
+    .u32();
     e.vcall(root, 0xf0, &args![count.wrapping_sub(1)]);
 }
 
@@ -965,24 +1708,74 @@ fn detach_last_child(e: &mut Engine) {
 pub fn caravan_menu_prepare_game_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
     let menu = this.addr();
     let player = e.global::<u32>(PLAYER);
-    let second = typed_call!(crate::interface::FAMILY, 0x0073_cbc0, crate::interface::caravan_menu::fn_0073cbc0(e, crate::word_as(Ptr::<()>::new(player)))).into_ret().u32();
+    let second = typed_call!(
+        crate::interface::FAMILY,
+        0x0073_cbc0,
+        crate::interface::caravan_menu::fn_0073cbc0(e, crate::word_as(Ptr::<()>::new(player)))
+    )
+    .into_ret()
+    .u32();
     let player = e.global::<u32>(PLAYER);
-    let first = typed_call!(crate::interface::FAMILY, 0x0073_cba0, crate::interface::caravan_menu::fn_0073cba0(e, crate::word_as(Ptr::<()>::new(player)))).into_ret().u32();
-    typed_call!(crate::scene::FAMILY, 0x0047_0470, crate::scene::containers::list_clear(e, crate::word_as(second)));
-    typed_call!(crate::scene::FAMILY, 0x0047_0470, crate::scene::containers::list_clear(e, crate::word_as(first)));
+    let first = typed_call!(
+        crate::interface::FAMILY,
+        0x0073_cba0,
+        crate::interface::caravan_menu::fn_0073cba0(e, crate::word_as(Ptr::<()>::new(player)))
+    )
+    .into_ret()
+    .u32();
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0047_0470,
+        crate::scene::containers::list_clear(e, crate::word_as(second))
+    );
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0047_0470,
+        crate::scene::containers::list_clear(e, crate::word_as(first))
+    );
     let mut index = 0u32;
     while index < array_size(e, menu + DECK_ARRAY) {
         let card = array_element(e, menu + DECK_ARRAY, index);
-        if typed_call!(crate::interface::FAMILY, 0x0073_cb80, crate::interface::caravan_menu::fn_0073cb80(e, crate::word_as(Ptr::<()>::new(card)))).into_ret().u8()
+        if typed_call!(
+            crate::interface::FAMILY,
+            0x0073_cb80,
+            crate::interface::caravan_menu::fn_0073cb80(e, crate::word_as(Ptr::<()>::new(card)))
+        )
+        .into_ret()
+        .u8()
             != 0
         {
             let slot = array_slot(e, menu + DECK_ARRAY, index);
-            typed_call!(crate::forms::FAMILY, 0x005a_e3d0, crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(e, crate::word_as(second), crate::word_as(slot)));
+            typed_call!(
+                crate::forms::FAMILY,
+                0x005a_e3d0,
+                crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+                    e,
+                    crate::word_as(second),
+                    crate::word_as(slot)
+                )
+            );
             let slot = array_slot(e, menu + DECK_ARRAY, index);
-            typed_call!(crate::ai::FAMILY, 0x007c_b2e0, crate::ai::components::hitdata_update_array_reserve_slot(e, crate::word_as(menu + PLAYER_DECK), crate::word_as(slot)));
+            typed_call!(
+                crate::ai::FAMILY,
+                0x007c_b2e0,
+                crate::ai::components::hitdata_update_array_reserve_slot(
+                    e,
+                    crate::word_as(menu + PLAYER_DECK),
+                    crate::word_as(slot)
+                )
+            );
         } else {
             let slot = array_slot(e, menu + DECK_ARRAY, index);
-            typed_call!(crate::forms::FAMILY, 0x005a_e3d0, crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(e, crate::word_as(first), crate::word_as(slot)));
+            typed_call!(
+                crate::forms::FAMILY,
+                0x005a_e3d0,
+                crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+                    e,
+                    crate::word_as(first),
+                    crate::word_as(slot)
+                )
+            );
         }
         index += 1;
     }
@@ -997,7 +1790,15 @@ pub fn caravan_menu_prepare_game_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
         }
         let node = word_at(e, menu, DECK_PARAM);
         let data = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-        typed_call!(crate::ai::FAMILY, 0x007c_b2e0, crate::ai::components::hitdata_update_array_reserve_slot(e, crate::word_as(menu + NPC_DECK), crate::word_as(data)));
+        typed_call!(
+            crate::ai::FAMILY,
+            0x007c_b2e0,
+            crate::ai::components::hitdata_update_array_reserve_slot(
+                e,
+                crate::word_as(menu + NPC_DECK),
+                crate::word_as(data)
+            )
+        );
         let node = word_at(e, menu, DECK_PARAM);
         let next = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         e.mem.set_u32(menu + DECK_PARAM, next);
@@ -1005,15 +1806,52 @@ pub fn caravan_menu_prepare_game_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
     for _ in 0..8 {
         for (deck, hand) in [(PLAYER_DECK, PLAYER_HAND), (NPC_DECK, NPC_HAND)] {
             let size = array_size(e, menu + deck);
-            let pick = typed_call!(crate::ai::FAMILY, 0x0094_4460, crate::ai::operations::playercharacter_query_in_order(e, crate::word_as(0u32), crate::word_as(size))).into_ret().u32();
+            let pick = typed_call!(
+                crate::ai::FAMILY,
+                0x0094_4460,
+                crate::ai::operations::playercharacter_query_in_order(
+                    e,
+                    crate::word_as(0u32),
+                    crate::word_as(size)
+                )
+            )
+            .into_ret()
+            .u32();
             let slot = array_slot(e, menu + deck, pick);
-            typed_call!(crate::ai::FAMILY, 0x007c_b2e0, crate::ai::components::hitdata_update_array_reserve_slot(e, crate::word_as(menu + hand), crate::word_as(slot)));
-            typed_call!(crate::ai::FAMILY, 0x009a_4320, crate::ai::methods::bs_simple_array_body_part_move_items(e, crate::word_as(menu + deck), crate::word_as(pick), crate::word_as(1u32)));
+            typed_call!(
+                crate::ai::FAMILY,
+                0x007c_b2e0,
+                crate::ai::components::hitdata_update_array_reserve_slot(
+                    e,
+                    crate::word_as(menu + hand),
+                    crate::word_as(slot)
+                )
+            );
+            typed_call!(
+                crate::ai::FAMILY,
+                0x009a_4320,
+                crate::ai::methods::bs_simple_array_body_part_move_items(
+                    e,
+                    crate::word_as(menu + deck),
+                    crate::word_as(pick),
+                    crate::word_as(1u32)
+                )
+            );
         }
     }
     for (deck, next) in [(PLAYER_DECK, NEXT_PLAYER_CARD), (NPC_DECK, NEXT_NPC_CARD)] {
         let size = array_size(e, menu + deck);
-        let pick = typed_call!(crate::ai::FAMILY, 0x0094_4460, crate::ai::operations::playercharacter_query_in_order(e, crate::word_as(0u32), crate::word_as(size))).into_ret().u32();
+        let pick = typed_call!(
+            crate::ai::FAMILY,
+            0x0094_4460,
+            crate::ai::operations::playercharacter_query_in_order(
+                e,
+                crate::word_as(0u32),
+                crate::word_as(size)
+            )
+        )
+        .into_ret()
+        .u32();
         e.mem.set_u32(menu + next, pick);
     }
     e.mem.set_u32(menu + DECK_PARAM, 0);
@@ -1021,7 +1859,15 @@ pub fn caravan_menu_prepare_game_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
     for index in 0..0x60 {
         e.mem.set_u32(menu + DECK_FACE_SHADERS + 4 * index, 0);
     }
-    typed_call!(crate::dispatch::FAMILY, 0x0084_54f0, crate::dispatch::refs::array_clear(e, crate::word_as(menu + DECK_ARRAY), crate::word_as(1u32)));
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0084_54f0,
+        crate::dispatch::refs::array_clear(
+            e,
+            crate::word_as(menu + DECK_ARRAY),
+            crate::word_as(1u32)
+        )
+    );
     e.mem.set_u32(menu + INACTIVE_DECK_ANIM_MANAGER, 0);
     e.mem.set_u32(menu + ACTIVE_DECK_ANIM_MANAGER, 0);
     for index in 0..6 {
@@ -1073,7 +1919,11 @@ pub fn caravan_menu_prepare_game_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
     attach_to_root(e, menu, HAND_GEOMETRY + 4);
     for grid in 0..6 {
         let object = word_at(e, menu, TRACK_GRIDS + 4 * grid);
-        typed_call!(crate::scene::FAMILY, 0x0045_0f90, crate::scene::trees::set_app_culled(e, crate::word_as(object), crate::word_as(1u32)));
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0045_0f90,
+            crate::scene::trees::set_app_culled(e, crate::word_as(object), crate::word_as(1u32))
+        );
         let object = word_at(e, menu, TRACK_GRIDS + 4 * grid);
         update_object(e, object);
     }
@@ -1092,7 +1942,16 @@ pub fn caravan_menu_prepare_game_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
     }
     for hand in 0..2u32 {
         let model = word_at(e, menu, HAND_GEOMETRY + 4 * hand);
-        let manager = typed_call!(crate::scene::FAMILY, 0x00a5_c570, crate::scene::passes::get_controller(e, crate::word_as(model), crate::word_as(CONTROLLER_MANAGER_RTTI))).addr();
+        let manager = typed_call!(
+            crate::scene::FAMILY,
+            0x00a5_c570,
+            crate::scene::passes::get_controller(
+                e,
+                crate::word_as(model),
+                crate::word_as(CONTROLLER_MANAGER_RTTI)
+            )
+        )
+        .addr();
         if manager == 0 {
             continue;
         }
@@ -1111,14 +1970,35 @@ pub fn caravan_menu_prepare_game_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
             e.mem.set_u32(menu + offset, sequence);
         }
         let manager = word_at(e, menu, manager_offset);
-        typed_call!(crate::animation::FAMILY, 0x0048_fef0, crate::animation::anim_object::deactivate_all(e, crate::word_as(manager), crate::word_as(0u32)));
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0048_fef0,
+            crate::animation::anim_object::deactivate_all(
+                e,
+                crate::word_as(manager),
+                crate::word_as(0u32)
+            )
+        );
         let model = word_at(e, menu, HAND_GEOMETRY + 4 * hand);
-        typed_call!(crate::nimain::FAMILY, 0x00a6_d2d0, crate::nimain::time_controller::start_animations(e, crate::word_as(model)));
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_d2d0,
+            crate::nimain::time_controller::start_animations(e, crate::word_as(model))
+        );
     }
     for track in 0..6u32 {
         for row in 0..7u32 {
             let model = track_geometry(e, menu, track, row);
-            let manager = typed_call!(crate::scene::FAMILY, 0x00a5_c570, crate::scene::passes::get_controller(e, crate::word_as(model), crate::word_as(CONTROLLER_MANAGER_RTTI))).addr();
+            let manager = typed_call!(
+                crate::scene::FAMILY,
+                0x00a5_c570,
+                crate::scene::passes::get_controller(
+                    e,
+                    crate::word_as(model),
+                    crate::word_as(CONTROLLER_MANAGER_RTTI)
+                )
+            )
+            .addr();
             if manager == 0 {
                 continue;
             }
@@ -1131,42 +2011,169 @@ pub fn caravan_menu_prepare_game_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
                 e.mem.set_u32(sequences + offset, sequence);
             }
             let manager = word_at(e, menu, manager_offset);
-            typed_call!(crate::animation::FAMILY, 0x0048_fef0, crate::animation::anim_object::deactivate_all(e, crate::word_as(manager), crate::word_as(0u32)));
+            typed_call!(
+                crate::animation::FAMILY,
+                0x0048_fef0,
+                crate::animation::anim_object::deactivate_all(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(0u32)
+                )
+            );
             for pair in 0..4u32 {
                 let sequence = e.mem.u32(sequences + pair * 8);
-                typed_call!(crate::interface::FAMILY, 0x0074_08d0, crate::interface::caravan_menu::fn_007408d0(e, crate::word_as(Ptr::<()>::new(sequence)), crate::word_as(2i32)));
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x0074_08d0,
+                    crate::interface::caravan_menu::fn_007408d0(
+                        e,
+                        crate::word_as(Ptr::<()>::new(sequence)),
+                        crate::word_as(2i32)
+                    )
+                );
                 let sequence = e.mem.u32(sequences + pair * 8 + 4);
-                typed_call!(crate::interface::FAMILY, 0x0074_08d0, crate::interface::caravan_menu::fn_007408d0(e, crate::word_as(Ptr::<()>::new(sequence)), crate::word_as(2i32)));
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x0074_08d0,
+                    crate::interface::caravan_menu::fn_007408d0(
+                        e,
+                        crate::word_as(Ptr::<()>::new(sequence)),
+                        crate::word_as(2i32)
+                    )
+                );
             }
             let model = track_geometry(e, menu, track, row);
-            typed_call!(crate::nimain::FAMILY, 0x00a6_d2d0, crate::nimain::time_controller::start_animations(e, crate::word_as(model)));
-            typed_call!(crate::dispatch::FAMILY, 0x0084_54f0, crate::dispatch::refs::array_clear(e, crate::word_as(card_track(menu, track, row)), crate::word_as(1u32)));
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_d2d0,
+                crate::nimain::time_controller::start_animations(e, crate::word_as(model))
+            );
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0084_54f0,
+                crate::dispatch::refs::array_clear(
+                    e,
+                    crate::word_as(card_track(menu, track, row)),
+                    crate::word_as(1u32)
+                )
+            );
         }
     }
     e.with_stack(0xc, |e, block| {
-        let data = typed_call!(crate::game_update::FAMILY, 0x0043_d410, crate::game_update::frame::update_data_new(e, crate::word_as(block), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32))).into_ret().u32();
+        let data = typed_call!(
+            crate::game_update::FAMILY,
+            0x0043_d410,
+            crate::game_update::frame::update_data_new(
+                e,
+                crate::word_as(block),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
+        )
+        .into_ret()
+        .u32();
         let root = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, MONEY_ROOT));
-        typed_call!(crate::scene::FAMILY, 0x00a5_9c60, crate::scene::walk::update(e, crate::word_as(root), crate::word_as(data)));
+        typed_call!(
+            crate::scene::FAMILY,
+            0x00a5_9c60,
+            crate::scene::walk::update(e, crate::word_as(root), crate::word_as(data))
+        );
     });
     for track in 0..6u32 {
         let info = track_info(menu, track);
         e.mem.set_u32(info + 8, 0);
         e.mem.set_u32(info + 4, 5);
         e.mem.set_u32(info, 0);
-        typed_call!(crate::interface::FAMILY, 0x0074_ee70, crate::interface::caravan_menu::caravan_menu_update_track_value(e, crate::word_as(this), crate::word_as(track)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0074_ee70,
+            crate::interface::caravan_menu::caravan_menu_update_track_value(
+                e,
+                crate::word_as(this),
+                crate::word_as(track)
+            )
+        );
     }
-    typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_TRACK_SETUP), crate::word_as(1u8)));
-    typed_call!(crate::interface::FAMILY, 0x0074_d730, crate::interface::caravan_menu::caravan_menu_update_game_hand_textures(e, crate::word_as(this), crate::word_as(1u8), crate::word_as(1u32)));
-    typed_call!(crate::interface::FAMILY, 0x0074_d730, crate::interface::caravan_menu::caravan_menu_update_game_hand_textures(e, crate::word_as(this), crate::word_as(0u8), crate::word_as(1u32)));
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0073_bab0,
+        crate::interface::caravan_menu::caravan_menu_set_flag(
+            e,
+            crate::word_as(this),
+            crate::word_as(CAF_TRACK_SETUP),
+            crate::word_as(1u8)
+        )
+    );
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0074_d730,
+        crate::interface::caravan_menu::caravan_menu_update_game_hand_textures(
+            e,
+            crate::word_as(this),
+            crate::word_as(1u8),
+            crate::word_as(1u32)
+        )
+    );
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0074_d730,
+        crate::interface::caravan_menu::caravan_menu_update_game_hand_textures(
+            e,
+            crate::word_as(this),
+            crate::word_as(0u8),
+            crate::word_as(1u32)
+        )
+    );
     e.mem.set_u32(menu + SELECTED_CARD, 0);
     e.mem.set_u32(menu + SELECTED_OBJECT, 0);
     e.mem.set_u32(menu + SELECTED_SHADOW, 0);
-    typed_call!(crate::interface::FAMILY, 0x0073_bb10, crate::interface::caravan_menu::caravan_menu_clear_flags(e, crate::word_as(this)));
-    typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_AI), crate::word_as(1u8)));
-    typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_DISABLE_ALLCONTROLS), crate::word_as(1u8)));
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0073_bb10,
+        crate::interface::caravan_menu::caravan_menu_clear_flags(e, crate::word_as(this))
+    );
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0073_bab0,
+        crate::interface::caravan_menu::caravan_menu_set_flag(
+            e,
+            crate::word_as(this),
+            crate::word_as(CAF_AI),
+            crate::word_as(1u8)
+        )
+    );
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0073_bab0,
+        crate::interface::caravan_menu::caravan_menu_set_flag(
+            e,
+            crate::word_as(this),
+            crate::word_as(CAF_DISABLE_ALLCONTROLS),
+            crate::word_as(1u8)
+        )
+    );
     e.with_stack(0x104, |e, buffer| {
-        let lost = typed_call!(crate::interface::FAMILY, 0x0074_0960, crate::interface::caravan_menu::fn_00740960(e, crate::word_as(Ptr::<()>::new(e.global::<u32>(PLAYER))))).into_ret().u32();
-        let won = typed_call!(crate::interface::FAMILY, 0x0074_0940, crate::interface::caravan_menu::fn_00740940(e, crate::word_as(Ptr::<()>::new(e.global::<u32>(PLAYER))))).into_ret().u32();
+        let lost = typed_call!(
+            crate::interface::FAMILY,
+            0x0074_0960,
+            crate::interface::caravan_menu::fn_00740960(
+                e,
+                crate::word_as(Ptr::<()>::new(e.global::<u32>(PLAYER)))
+            )
+        )
+        .into_ret()
+        .u32();
+        let won = typed_call!(
+            crate::interface::FAMILY,
+            0x0074_0940,
+            crate::interface::caravan_menu::fn_00740940(
+                e,
+                crate::word_as(Ptr::<()>::new(e.global::<u32>(PLAYER)))
+            )
+        )
+        .into_ret()
+        .u32();
         e.call(
             PRINT_BOUNDED,
             &args![buffer, 0x104u32, GAMES_FORMAT, won, lost],
@@ -1175,13 +2182,41 @@ pub fn caravan_menu_prepare_game_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
         let pot = e.mem.u32(menu + ANTE).wrapping_shl(1);
         set_value(e, this, 16, pot);
         poke_value(e, this, 17);
-        let winnings = typed_call!(crate::interface::FAMILY, 0x0074_0900, crate::interface::caravan_menu::fn_00740900(e, crate::word_as(Ptr::<()>::new(e.global::<u32>(PLAYER))))).into_ret().u32();
-        let losses = typed_call!(crate::interface::FAMILY, 0x0074_0920, crate::interface::caravan_menu::fn_00740920(e, crate::word_as(Ptr::<()>::new(e.global::<u32>(PLAYER))))).into_ret().u32();
+        let winnings = typed_call!(
+            crate::interface::FAMILY,
+            0x0074_0900,
+            crate::interface::caravan_menu::fn_00740900(
+                e,
+                crate::word_as(Ptr::<()>::new(e.global::<u32>(PLAYER)))
+            )
+        )
+        .into_ret()
+        .u32();
+        let losses = typed_call!(
+            crate::interface::FAMILY,
+            0x0074_0920,
+            crate::interface::caravan_menu::fn_00740920(
+                e,
+                crate::word_as(Ptr::<()>::new(e.global::<u32>(PLAYER)))
+            )
+        )
+        .into_ret()
+        .u32();
         set_value(e, this, 17, winnings.wrapping_sub(losses));
         poke_value(e, this, 18);
         let value_trait = e.global::<u32>(UT_VALUE);
         let target = tile(e, this, 18);
-        typed_call!(crate::dispatch::FAMILY, 0x00a0_1350, crate::dispatch::tile::set_string(e, crate::word_as(target), crate::word_as(value_trait), crate::word_as(buffer), crate::word_as(1u32)));
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1350,
+            crate::dispatch::tile::set_string(
+                e,
+                crate::word_as(target),
+                crate::word_as(value_trait),
+                crate::word_as(buffer),
+                crate::word_as(1u32)
+            )
+        );
     });
     for index in [26u32, 27, 28, 23, 24, 25] {
         poke_value(e, this, index);
@@ -1197,7 +2232,16 @@ pub fn caravan_menu_prepare_game_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
     e.set(this, CaravanMenu::eActiveMenu, 2);
     e.set(this, CaravanMenu::eGameState, CA_CAMERA_TO_GAME_ANIM);
     let game_tiles = tile(e, this, 2);
-    let child = typed_call!(crate::dispatch::FAMILY, 0x00a0_3da0, crate::dispatch::tile::child_by_name(e, crate::word_as(game_tiles), crate::word_as(GAME_INFO_RECT))).addr();
+    let child = typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3da0,
+        crate::dispatch::tile::child_by_name(
+            e,
+            crate::word_as(game_tiles),
+            crate::word_as(GAME_INFO_RECT)
+        )
+    )
+    .addr();
     if child != 0 {
         let value = float_trait(e, child, 0xfb1);
         let value = x87_store32(x87_add(value, e.global::<f64>(INFO_RECT_GROWTH)));
@@ -1205,17 +2249,38 @@ pub fn caravan_menu_prepare_game_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
         let width = float_trait(e, child, 0xfa1);
         let width = x87_store32(x87_sub(width, e.global::<f64>(INFO_RECT_GROWTH)));
         set_float_bits(e, child, 0xfa1, x87_quiet_bits(width));
-        typed_call!(crate::dispatch::FAMILY, 0x00a0_7530, crate::dispatch::tile_graph::add_needs_update(e, crate::word_as(child), crate::word_as(0x11u32)));
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_7530,
+            crate::dispatch::tile_graph::add_needs_update(
+                e,
+                crate::word_as(child),
+                crate::word_as(0x11u32)
+            )
+        );
     }
     set_caption(e, this, 22, GAME_BUTTON_SETTING);
     for (index, visible) in [(0u32, 0u32), (1, 0), (2, 1), (3, 0)] {
         let target = tile(e, this, index);
-        typed_call!(crate::dispatch::FAMILY, 0x0070_0320, crate::dispatch::tile::set_int(e, crate::word_as(target), crate::word_as(0xfa3u32), crate::word_as(visible)));
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0070_0320,
+            crate::dispatch::tile::set_int(
+                e,
+                crate::word_as(target),
+                crate::word_as(0xfa3u32),
+                crate::word_as(visible)
+            )
+        );
     }
     for (index, setting) in GAME_CAPTIONS {
         set_caption(e, this, index, setting);
     }
-    typed_call!(crate::interface::FAMILY, 0x0074_9740, crate::interface::caravan_menu::caravan_menu_update_caravan_flags(e, crate::word_as(this)));
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0074_9740,
+        crate::interface::caravan_menu::caravan_menu_update_caravan_flags(e, crate::word_as(this))
+    );
 }
 
 /// The `CaravanAIPackage` setters the opponent's move code uses (`this`,
@@ -1365,15 +2430,35 @@ fn setup_move(e: &mut Engine, this: Ptr<CaravanMenu>, package: u32) {
             discard_face(e);
         } else {
             let first = npc_card(e, this, 0).wrapping_sub(6);
-            let mut closest = typed_call!(crate::dispatch::FAMILY, 0x00ec_7d40, crate::dispatch::methods::object_get_2(e, crate::word_as(first))).into_ret().i32();
+            let mut closest = typed_call!(
+                crate::dispatch::FAMILY,
+                0x00ec_7d40,
+                crate::dispatch::methods::object_get_2(e, crate::word_as(first))
+            )
+            .into_ret()
+            .i32();
             set(e, PACKAGE_SET_DECK_CARD, 0);
             let mut index = 0u32;
             while index < array_size(e, hand) {
                 let value = npc_card(e, this, index).wrapping_sub(6);
-                if typed_call!(crate::dispatch::FAMILY, 0x00ec_7d40, crate::dispatch::methods::object_get_2(e, crate::word_as(value))).into_ret().i32() < closest {
+                if typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00ec_7d40,
+                    crate::dispatch::methods::object_get_2(e, crate::word_as(value))
+                )
+                .into_ret()
+                .i32()
+                    < closest
+                {
                     set(e, PACKAGE_SET_DECK_CARD, index);
                     let value = npc_card(e, this, index).wrapping_sub(6);
-                    closest = typed_call!(crate::dispatch::FAMILY, 0x00ec_7d40, crate::dispatch::methods::object_get_2(e, crate::word_as(value))).into_ret().i32();
+                    closest = typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00ec_7d40,
+                        crate::dispatch::methods::object_get_2(e, crate::word_as(value))
+                    )
+                    .into_ret()
+                    .i32();
                 }
                 index += 1;
             }
@@ -1409,9 +2494,27 @@ fn setup_move(e: &mut Engine, this: Ptr<CaravanMenu>, package: u32) {
 /// deleted.
 pub fn fn_0074fdc0(e: &mut Engine, this: Ptr<CaravanMenu>, out: u32) -> u32 {
     for track in 0..6 {
-        typed_call!(crate::interface::FAMILY, 0x0074_ee70, crate::interface::caravan_menu::caravan_menu_update_track_value(e, crate::word_as(this), crate::word_as(track)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0074_ee70,
+            crate::interface::caravan_menu::caravan_menu_update_track_value(
+                e,
+                crate::word_as(this),
+                crate::word_as(track)
+            )
+        );
     }
-    if typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_TRACK_SETUP))).into_ret().bool()
+    if typed_call!(
+        crate::interface::FAMILY,
+        0x0074_0f10,
+        crate::interface::caravan_menu::caravan_menu_has_flag(
+            e,
+            crate::word_as(this),
+            crate::word_as(CAF_TRACK_SETUP)
+        )
+    )
+    .into_ret()
+    .bool()
     {
         e.with_stack(0x1c, |e, package| {
             setup_move(e, this, package.addr());
@@ -1425,9 +2528,23 @@ pub fn fn_0074fdc0(e: &mut Engine, this: Ptr<CaravanMenu>, out: u32) -> u32 {
     e.with_stack(0x24, |e, frame| {
         let slot = frame.addr();
         let result = frame.addr() + 4;
-        let block = typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, crate::word_as(0x10u32))).into_ret().u32();
+        let block = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, crate::word_as(0x10u32))
+        )
+        .into_ret()
+        .u32();
         let candidates = if block != 0 {
-            typed_call!(crate::interface::FAMILY, 0x0075_3110, crate::interface::caravan_menu::fn_00753110(e, crate::word_as(Ptr::<()>::new(block)))).addr()
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0075_3110,
+                crate::interface::caravan_menu::fn_00753110(
+                    e,
+                    crate::word_as(Ptr::<()>::new(block))
+                )
+            )
+            .addr()
         } else {
             0
         };
@@ -1444,13 +2561,35 @@ pub fn fn_0074fdc0(e: &mut Engine, this: Ptr<CaravanMenu>, out: u32) -> u32 {
         if array_size(e, candidates) == 0 {
             fallback_moves(e, this, &search);
         }
-        typed_call!(crate::interface::FAMILY, 0x0072_9970, crate::interface::lifecycle::recipemenu_invoke_qsort(e, crate::word_as(candidates), crate::word_as(PACKAGE_COMPARE)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0072_9970,
+            crate::interface::lifecycle::recipemenu_invoke_qsort(
+                e,
+                crate::word_as(candidates),
+                crate::word_as(PACKAGE_COMPARE)
+            )
+        );
         let first = array_element(e, candidates, 0);
-        let top = typed_call!(crate::ai::FAMILY, 0x0096_11e0, crate::ai::actor_frame::word_at_18(e, crate::word_as(first))).into_ret().u32();
+        let top = typed_call!(
+            crate::ai::FAMILY,
+            0x0096_11e0,
+            crate::ai::actor_frame::word_at_18(e, crate::word_as(first))
+        )
+        .into_ret()
+        .u32();
         let mut index = 0u32;
         while index < array_size(e, candidates) {
             let package = array_element(e, candidates, index);
-            if typed_call!(crate::ai::FAMILY, 0x0096_11e0, crate::ai::actor_frame::word_at_18(e, crate::word_as(package))).into_ret().u32() != top {
+            if typed_call!(
+                crate::ai::FAMILY,
+                0x0096_11e0,
+                crate::ai::actor_frame::word_at_18(e, crate::word_as(package))
+            )
+            .into_ret()
+            .u32()
+                != top
+            {
                 break;
             }
             index += 1;
@@ -1460,11 +2599,35 @@ pub fn fn_0074fdc0(e: &mut Engine, this: Ptr<CaravanMenu>, out: u32) -> u32 {
             let value = e.mem.u32(best + 4 * word);
             e.mem.set_u32(result + 4 * word, value);
         }
-        while !typed_call!(crate::scene::FAMILY, 0x0076_b610, crate::scene::helpers::word_8_is_zero(e, crate::word_as(candidates))).into_ret().bool() {
-            let last = typed_call!(crate::pathing::FAMILY, 0x006f_2270, crate::pathing::unplaced_a_011::array_last_element(e, crate::word_as(candidates))).into_ret().u32();
+        while !typed_call!(
+            crate::scene::FAMILY,
+            0x0076_b610,
+            crate::scene::helpers::word_8_is_zero(e, crate::word_as(candidates))
+        )
+        .into_ret()
+        .bool()
+        {
+            let last = typed_call!(
+                crate::pathing::FAMILY,
+                0x006f_2270,
+                crate::pathing::unplaced_a_011::array_last_element(e, crate::word_as(candidates))
+            )
+            .into_ret()
+            .u32();
             let package = e.mem.u32(last);
-            typed_call!(crate::interface::FAMILY, 0x0075_3140, crate::interface::caravan_menu::fn_00753140(e, crate::word_as(Ptr::<()>::new(candidates))));
-            typed_call!(crate::draw_f::FAMILY, 0x0040_1030, crate::draw_f::memory::operator_delete(e, crate::word_as(package)));
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0075_3140,
+                crate::interface::caravan_menu::fn_00753140(
+                    e,
+                    crate::word_as(Ptr::<()>::new(candidates))
+                )
+            );
+            typed_call!(
+                crate::draw_f::FAMILY,
+                0x0040_1030,
+                crate::draw_f::memory::operator_delete(e, crate::word_as(package))
+            );
         }
         if candidates != 0 {
             e.vcall(candidates, 0, &args![1u32]);
@@ -1483,7 +2646,15 @@ fn npc_track_moves(e: &mut Engine, this: Ptr<CaravanMenu>, search: &MoveSearch, 
     let hand = menu + NPC_HAND;
     let level = e.mem.i32(menu + DIFF_LEVEL);
     let value = track_total(e, this, track);
-    if typed_call!(crate::interface::FAMILY, 0x0075_2df0, crate::interface::caravan_menu::fn_00752df0(e, crate::word_as(this), crate::word_as(value))).into_ret().i32() < 0 {
+    if typed_call!(
+        crate::interface::FAMILY,
+        0x0075_2df0,
+        crate::interface::caravan_menu::fn_00752df0(e, crate::word_as(this), crate::word_as(value))
+    )
+    .into_ret()
+    .i32()
+        < 0
+    {
         let mut index = 0u32;
         while index < array_size(e, hand) {
             search.set(e, PACKAGE_SET_DECK_CARD, index);
@@ -1496,8 +2667,19 @@ fn npc_track_moves(e: &mut Engine, this: Ptr<CaravanMenu>, search: &MoveSearch, 
                             row += 1;
                             continue;
                         }
-                        let doubled = typed_call!(crate::interface::FAMILY, 0x0074_f600, crate::interface::caravan_menu::fn_0074f600(e, crate::word_as(this), crate::word_as(track), crate::word_as(row))).into_ret().i32()
-                            .wrapping_add(track_total(e, this, track));
+                        let doubled = typed_call!(
+                            crate::interface::FAMILY,
+                            0x0074_f600,
+                            crate::interface::caravan_menu::fn_0074f600(
+                                e,
+                                crate::word_as(this),
+                                crate::word_as(track),
+                                crate::word_as(row)
+                            )
+                        )
+                        .into_ret()
+                        .i32()
+                        .wrapping_add(track_total(e, this, track));
                         if typed_call!(crate::interface::FAMILY, 0x0075_2df0, crate::interface::caravan_menu::fn_00752df0(e, crate::word_as(this), crate::word_as(doubled))).into_ret().i32()
                             < 1
                             && typed_call!(crate::interface::FAMILY, 0x0074_f6c0, crate::interface::caravan_menu::caravan_menu_is_valid_card_placement(e, crate::word_as(this), crate::word_as(track as i32), crate::word_as(row as i32), crate::word_as(index as i32), crate::word_as(1u8))).into_ret().bool()
@@ -1517,8 +2699,32 @@ fn npc_track_moves(e: &mut Engine, this: Ptr<CaravanMenu>, search: &MoveSearch, 
                 search.set(e, PACKAGE_SET_ROW, row);
                 if row != 7 {
                     let total = npc_card(e, this, index).wrapping_add(track_total(e, this, track));
-                    if typed_call!(crate::interface::FAMILY, 0x0075_2df0, crate::interface::caravan_menu::fn_00752df0(e, crate::word_as(this), crate::word_as(total))).into_ret().i32() < 1
-                        && typed_call!(crate::interface::FAMILY, 0x0074_f6c0, crate::interface::caravan_menu::caravan_menu_is_valid_card_placement(e, crate::word_as(this), crate::word_as(track as i32), crate::word_as(row as i32), crate::word_as(index as i32), crate::word_as(1u8))).into_ret().bool()
+                    if typed_call!(
+                        crate::interface::FAMILY,
+                        0x0075_2df0,
+                        crate::interface::caravan_menu::fn_00752df0(
+                            e,
+                            crate::word_as(this),
+                            crate::word_as(total)
+                        )
+                    )
+                    .into_ret()
+                    .i32()
+                        < 1
+                        && typed_call!(
+                            crate::interface::FAMILY,
+                            0x0074_f6c0,
+                            crate::interface::caravan_menu::caravan_menu_is_valid_card_placement(
+                                e,
+                                crate::word_as(this),
+                                crate::word_as(track as i32),
+                                crate::word_as(row as i32),
+                                crate::word_as(index as i32),
+                                crate::word_as(1u8)
+                            )
+                        )
+                        .into_ret()
+                        .bool()
                     {
                         search.set_goal(e, this, total);
                         search.set(e, PACKAGE_SET_PRIORITY, total as u32);
@@ -1531,7 +2737,15 @@ fn npc_track_moves(e: &mut Engine, this: Ptr<CaravanMenu>, search: &MoveSearch, 
         }
         return;
     }
-    if typed_call!(crate::interface::FAMILY, 0x0075_2df0, crate::interface::caravan_menu::fn_00752df0(e, crate::word_as(this), crate::word_as(value))).into_ret().i32() == 0 {
+    if typed_call!(
+        crate::interface::FAMILY,
+        0x0075_2df0,
+        crate::interface::caravan_menu::fn_00752df0(e, crate::word_as(this), crate::word_as(value))
+    )
+    .into_ret()
+    .i32()
+        == 0
+    {
         let facing = track_total(e, this, 5 - track);
         if value < facing && facing < 0x1b {
             contested_track_moves(e, this, search, track, value, level);
@@ -1540,7 +2754,15 @@ fn npc_track_moves(e: &mut Engine, this: Ptr<CaravanMenu>, search: &MoveSearch, 
         }
         return;
     }
-    if typed_call!(crate::interface::FAMILY, 0x0075_2df0, crate::interface::caravan_menu::fn_00752df0(e, crate::word_as(this), crate::word_as(value))).into_ret().i32() > 0 {
+    if typed_call!(
+        crate::interface::FAMILY,
+        0x0075_2df0,
+        crate::interface::caravan_menu::fn_00752df0(e, crate::word_as(this), crate::word_as(value))
+    )
+    .into_ret()
+    .i32()
+        > 0
+    {
         let mut index = 0u32;
         while index < array_size(e, hand) {
             search.set(e, PACKAGE_SET_DECK_CARD, index);
@@ -1548,9 +2770,33 @@ fn npc_track_moves(e: &mut Engine, this: Ptr<CaravanMenu>, search: &MoveSearch, 
             if card > 10 && card == 0xc {
                 for row in 0..7u32 {
                     search.set(e, PACKAGE_SET_ROW, row);
-                    let row_value = typed_call!(crate::interface::FAMILY, 0x0074_f600, crate::interface::caravan_menu::fn_0074f600(e, crate::word_as(this), crate::word_as(track), crate::word_as(row))).into_ret().i32();
+                    let row_value = typed_call!(
+                        crate::interface::FAMILY,
+                        0x0074_f600,
+                        crate::interface::caravan_menu::fn_0074f600(
+                            e,
+                            crate::word_as(this),
+                            crate::word_as(track),
+                            crate::word_as(row)
+                        )
+                    )
+                    .into_ret()
+                    .i32();
                     if value.wrapping_sub(row_value) < 0x1b
-                        && typed_call!(crate::interface::FAMILY, 0x0074_f6c0, crate::interface::caravan_menu::caravan_menu_is_valid_card_placement(e, crate::word_as(this), crate::word_as(track as i32), crate::word_as(row as i32), crate::word_as(index as i32), crate::word_as(1u8))).into_ret().bool()
+                        && typed_call!(
+                            crate::interface::FAMILY,
+                            0x0074_f6c0,
+                            crate::interface::caravan_menu::caravan_menu_is_valid_card_placement(
+                                e,
+                                crate::word_as(this),
+                                crate::word_as(track as i32),
+                                crate::word_as(row as i32),
+                                crate::word_as(index as i32),
+                                crate::word_as(1u8)
+                            )
+                        )
+                        .into_ret()
+                        .bool()
                     {
                         let lowered = value.wrapping_sub(row_value);
                         search.set_goal(e, this, lowered);
@@ -1591,7 +2837,18 @@ fn contested_track_moves(
                     if array_size(e, card_track(menu, 5 - track, row)) == 0 {
                         break;
                     }
-                    let row_value = typed_call!(crate::interface::FAMILY, 0x0074_f600, crate::interface::caravan_menu::fn_0074f600(e, crate::word_as(this), crate::word_as(5 - track), crate::word_as(row))).into_ret().i32();
+                    let row_value = typed_call!(
+                        crate::interface::FAMILY,
+                        0x0074_f600,
+                        crate::interface::caravan_menu::fn_0074f600(
+                            e,
+                            crate::word_as(this),
+                            crate::word_as(5 - track),
+                            crate::word_as(row)
+                        )
+                    )
+                    .into_ret()
+                    .i32();
                     if row_value <= gap {
                         continue;
                     }
@@ -1604,7 +2861,20 @@ fn contested_track_moves(
                         lowered.wrapping_add(0x4b)
                     };
                     search.set(e, PACKAGE_SET_PRIORITY, priority as u32);
-                    if typed_call!(crate::interface::FAMILY, 0x0074_f6c0, crate::interface::caravan_menu::caravan_menu_is_valid_card_placement(e, crate::word_as(this), crate::word_as(track as i32), crate::word_as(row as i32), crate::word_as(index as i32), crate::word_as(1u8))).into_ret().bool()
+                    if typed_call!(
+                        crate::interface::FAMILY,
+                        0x0074_f6c0,
+                        crate::interface::caravan_menu::caravan_menu_is_valid_card_placement(
+                            e,
+                            crate::word_as(this),
+                            crate::word_as(track as i32),
+                            crate::word_as(row as i32),
+                            crate::word_as(index as i32),
+                            crate::word_as(1u8)
+                        )
+                    )
+                    .into_ret()
+                    .bool()
                     {
                         search.set_goal(e, this, value);
                         search.set(e, PACKAGE_SET_ACTION, DESTROYPLAYER);
@@ -1630,7 +2900,20 @@ fn contested_track_moves(
                 search.set(e, PACKAGE_SET_PRIORITY, priority as u32);
                 search.set(e, PACKAGE_SET_ACTION, BUILDTRACK);
             }
-            if typed_call!(crate::interface::FAMILY, 0x0074_f6c0, crate::interface::caravan_menu::caravan_menu_is_valid_card_placement(e, crate::word_as(this), crate::word_as(track as i32), crate::word_as(row as i32), crate::word_as(index as i32), crate::word_as(1u8))).into_ret().bool()
+            if typed_call!(
+                crate::interface::FAMILY,
+                0x0074_f6c0,
+                crate::interface::caravan_menu::caravan_menu_is_valid_card_placement(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(track as i32),
+                    crate::word_as(row as i32),
+                    crate::word_as(index as i32),
+                    crate::word_as(1u8)
+                )
+            )
+            .into_ret()
+            .bool()
             {
                 search.set_goal(e, this, total);
                 search.keep(e, row, index, track);
@@ -1658,7 +2941,20 @@ fn joker_moves(
         if array_size(e, card_track(menu, track, row)) == 0 {
             break;
         }
-        if !typed_call!(crate::interface::FAMILY, 0x0074_f6c0, crate::interface::caravan_menu::caravan_menu_is_valid_card_placement(e, crate::word_as(this), crate::word_as(track as i32), crate::word_as(row as i32), crate::word_as(index as i32), crate::word_as(1u8))).into_ret().bool()
+        if !typed_call!(
+            crate::interface::FAMILY,
+            0x0074_f6c0,
+            crate::interface::caravan_menu::caravan_menu_is_valid_card_placement(
+                e,
+                crate::word_as(this),
+                crate::word_as(track as i32),
+                crate::word_as(row as i32),
+                crate::word_as(index as i32),
+                crate::word_as(1u8)
+            )
+        )
+        .into_ret()
+        .bool()
         {
             continue;
         }
@@ -1666,12 +2962,34 @@ fn joker_moves(
         let mut sums = [0i32; 6];
         if joker_value == 1 {
             for (other, sum) in sums.iter_mut().enumerate() {
-                *sum = typed_call!(crate::interface::FAMILY, 0x0075_2cb0, crate::interface::caravan_menu::fn_00752cb0(e, crate::word_as(this), crate::word_as(other as u32), crate::word_as(joker_value))).into_ret().i32();
+                *sum = typed_call!(
+                    crate::interface::FAMILY,
+                    0x0075_2cb0,
+                    crate::interface::caravan_menu::fn_00752cb0(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(other as u32),
+                        crate::word_as(joker_value)
+                    )
+                )
+                .into_ret()
+                .i32();
             }
         } else {
             for (other, sum) in sums.iter_mut().enumerate() {
                 let first = card_b4(e, card_track(menu, track, row), 0);
-                *sum = typed_call!(crate::interface::FAMILY, 0x0075_2d40, crate::interface::caravan_menu::fn_00752d40(e, crate::word_as(this), crate::word_as(other as u32), crate::word_as(first))).into_ret().u32() as i32;
+                *sum = typed_call!(
+                    crate::interface::FAMILY,
+                    0x0075_2d40,
+                    crate::interface::caravan_menu::fn_00752d40(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(other as u32),
+                        crate::word_as(first)
+                    )
+                )
+                .into_ret()
+                .u32() as i32;
             }
         }
         sums[track as usize] = sums[track as usize].wrapping_add(joker_value);
@@ -1682,7 +3000,20 @@ fn joker_moves(
                 .wrapping_sub(total(e, 5 - track))
                 .wrapping_sub(sums[5 - track as usize]);
             if score > 0
-                && typed_call!(crate::interface::FAMILY, 0x0074_f6c0, crate::interface::caravan_menu::caravan_menu_is_valid_card_placement(e, crate::word_as(this), crate::word_as(track as i32), crate::word_as(row as i32), crate::word_as(index as i32), crate::word_as(1u8))).into_ret().bool()
+                && typed_call!(
+                    crate::interface::FAMILY,
+                    0x0074_f6c0,
+                    crate::interface::caravan_menu::caravan_menu_is_valid_card_placement(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(track as i32),
+                        crate::word_as(row as i32),
+                        crate::word_as(index as i32),
+                        crate::word_as(1u8)
+                    )
+                )
+                .into_ret()
+                .bool()
             {
                 search.set(e, PACKAGE_SET_PRIORITY, score.wrapping_add(0x32) as u32);
                 search.set(e, PACKAGE_SET_ACTION, USEJOKER);
@@ -1711,32 +3042,111 @@ fn joker_moves(
                     0x19i32.wrapping_sub(0x15i32.wrapping_sub(own.wrapping_sub(own_sum))),
                 );
             }
-            if typed_call!(crate::interface::FAMILY, 0x0075_2df0, crate::interface::caravan_menu::fn_00752df0(e, crate::word_as(this), crate::word_as(own))).into_ret().i32() >= 0 {
+            if typed_call!(
+                crate::interface::FAMILY,
+                0x0075_2df0,
+                crate::interface::caravan_menu::fn_00752df0(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(own)
+                )
+            )
+            .into_ret()
+            .i32()
+                >= 0
+            {
                 if own < 0x1b && own.wrapping_sub(own_sum) < 0x15 {
                     score = score.wrapping_sub(0x15i32.wrapping_sub(own).wrapping_sub(own_sum));
                 }
                 if own < 0x1b && leads[pair as usize] < 0 {
                     let player = total(e, pair).wrapping_sub(player_sum);
-                    if typed_call!(crate::interface::FAMILY, 0x0075_2df0, crate::interface::caravan_menu::fn_00752df0(e, crate::word_as(this), crate::word_as(player))).into_ret().i32() == 0 {
+                    if typed_call!(
+                        crate::interface::FAMILY,
+                        0x0075_2df0,
+                        crate::interface::caravan_menu::fn_00752df0(
+                            e,
+                            crate::word_as(this),
+                            crate::word_as(player)
+                        )
+                    )
+                    .into_ret()
+                    .i32()
+                        == 0
+                    {
                         score = score.wrapping_sub(leads[pair as usize].wrapping_add(0x19));
                     }
                 }
-                if typed_call!(crate::interface::FAMILY, 0x0075_2df0, crate::interface::caravan_menu::fn_00752df0(e, crate::word_as(this), crate::word_as(own))).into_ret().i32() > 0 {
+                if typed_call!(
+                    crate::interface::FAMILY,
+                    0x0075_2df0,
+                    crate::interface::caravan_menu::fn_00752df0(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(own)
+                    )
+                )
+                .into_ret()
+                .i32()
+                    > 0
+                {
                     let lowered = own.wrapping_sub(own_sum);
-                    if typed_call!(crate::interface::FAMILY, 0x0075_2df0, crate::interface::caravan_menu::fn_00752df0(e, crate::word_as(this), crate::word_as(lowered))).into_ret().i32()
+                    if typed_call!(
+                        crate::interface::FAMILY,
+                        0x0075_2df0,
+                        crate::interface::caravan_menu::fn_00752df0(
+                            e,
+                            crate::word_as(this),
+                            crate::word_as(lowered)
+                        )
+                    )
+                    .into_ret()
+                    .i32()
                         <= 0
                     {
                         score = score.wrapping_add(lowered);
                     }
                 }
             }
-            if typed_call!(crate::interface::FAMILY, 0x0075_2df0, crate::interface::caravan_menu::fn_00752df0(e, crate::word_as(this), crate::word_as(own))).into_ret().i32() > 0 && own_sum > 0 {
+            if typed_call!(
+                crate::interface::FAMILY,
+                0x0075_2df0,
+                crate::interface::caravan_menu::fn_00752df0(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(own)
+                )
+            )
+            .into_ret()
+            .i32()
+                > 0
+                && own_sum > 0
+            {
                 let lowered = own.wrapping_sub(own_sum);
-                if typed_call!(crate::interface::FAMILY, 0x0075_2df0, crate::interface::caravan_menu::fn_00752df0(e, crate::word_as(this), crate::word_as(lowered))).into_ret().i32()
+                if typed_call!(
+                    crate::interface::FAMILY,
+                    0x0075_2df0,
+                    crate::interface::caravan_menu::fn_00752df0(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(lowered)
+                    )
+                )
+                .into_ret()
+                .i32()
                     == 0
                 {
                     score = score.wrapping_add(lowered).wrapping_add(0x19);
-                } else if typed_call!(crate::interface::FAMILY, 0x0075_2df0, crate::interface::caravan_menu::fn_00752df0(e, crate::word_as(this), crate::word_as(lowered))).into_ret().i32()
+                } else if typed_call!(
+                    crate::interface::FAMILY,
+                    0x0075_2df0,
+                    crate::interface::caravan_menu::fn_00752df0(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(lowered)
+                    )
+                )
+                .into_ret()
+                .i32()
                     < 0
                 {
                     score = score.wrapping_add(lowered);
@@ -1745,8 +3155,29 @@ fn joker_moves(
                 }
             }
             let player = total(e, pair);
-            if typed_call!(crate::interface::FAMILY, 0x0075_2df0, crate::interface::caravan_menu::fn_00752df0(e, crate::word_as(this), crate::word_as(player))).into_ret().i32() == 0
-                && typed_call!(crate::interface::FAMILY, 0x0075_2df0, crate::interface::caravan_menu::fn_00752df0(e, crate::word_as(this), crate::word_as(player.wrapping_sub(player_sum)))).into_ret().i32()
+            if typed_call!(
+                crate::interface::FAMILY,
+                0x0075_2df0,
+                crate::interface::caravan_menu::fn_00752df0(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(player)
+                )
+            )
+            .into_ret()
+            .i32()
+                == 0
+                && typed_call!(
+                    crate::interface::FAMILY,
+                    0x0075_2df0,
+                    crate::interface::caravan_menu::fn_00752df0(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(player.wrapping_sub(player_sum))
+                    )
+                )
+                .into_ret()
+                .i32()
                     < 0
             {
                 score = 0x2ei32
@@ -1755,7 +3186,20 @@ fn joker_moves(
                     .wrapping_add(score);
             }
             if score > 0
-                && typed_call!(crate::interface::FAMILY, 0x0074_f6c0, crate::interface::caravan_menu::caravan_menu_is_valid_card_placement(e, crate::word_as(this), crate::word_as(track as i32), crate::word_as(row as i32), crate::word_as(index as i32), crate::word_as(1u8))).into_ret().bool()
+                && typed_call!(
+                    crate::interface::FAMILY,
+                    0x0074_f6c0,
+                    crate::interface::caravan_menu::caravan_menu_is_valid_card_placement(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(track as i32),
+                        crate::word_as(row as i32),
+                        crate::word_as(index as i32),
+                        crate::word_as(1u8)
+                    )
+                )
+                .into_ret()
+                .bool()
             {
                 search.set(e, PACKAGE_SET_PRIORITY, score as u32);
                 search.set(e, PACKAGE_SET_ACTION, USEJOKER);
@@ -1785,11 +3229,45 @@ fn sold_track_moves(
             if npc_card(e, this, index) == 0xe {
                 for row in 0..7u32 {
                     search.set(e, PACKAGE_SET_ROW, row);
-                    let row_value = typed_call!(crate::interface::FAMILY, 0x0074_f600, crate::interface::caravan_menu::fn_0074f600(e, crate::word_as(this), crate::word_as(track), crate::word_as(row))).into_ret().i32();
+                    let row_value = typed_call!(
+                        crate::interface::FAMILY,
+                        0x0074_f600,
+                        crate::interface::caravan_menu::fn_0074f600(
+                            e,
+                            crate::word_as(this),
+                            crate::word_as(track),
+                            crate::word_as(row)
+                        )
+                    )
+                    .into_ret()
+                    .i32();
                     let doubled = value.wrapping_add(row_value.wrapping_mul(2));
-                    if typed_call!(crate::interface::FAMILY, 0x0075_2df0, crate::interface::caravan_menu::fn_00752df0(e, crate::word_as(this), crate::word_as(doubled))).into_ret().i32()
+                    if typed_call!(
+                        crate::interface::FAMILY,
+                        0x0075_2df0,
+                        crate::interface::caravan_menu::fn_00752df0(
+                            e,
+                            crate::word_as(this),
+                            crate::word_as(doubled)
+                        )
+                    )
+                    .into_ret()
+                    .i32()
                         < 1
-                        && typed_call!(crate::interface::FAMILY, 0x0074_f6c0, crate::interface::caravan_menu::caravan_menu_is_valid_card_placement(e, crate::word_as(this), crate::word_as(track as i32), crate::word_as(row as i32), crate::word_as(index as i32), crate::word_as(1u8))).into_ret().bool()
+                        && typed_call!(
+                            crate::interface::FAMILY,
+                            0x0074_f6c0,
+                            crate::interface::caravan_menu::caravan_menu_is_valid_card_placement(
+                                e,
+                                crate::word_as(this),
+                                crate::word_as(track as i32),
+                                crate::word_as(row as i32),
+                                crate::word_as(index as i32),
+                                crate::word_as(1u8)
+                            )
+                        )
+                        .into_ret()
+                        .bool()
                     {
                         search.set_goal(e, this, doubled);
                         search.set(e, PACKAGE_SET_PRIORITY, doubled as u32);
@@ -1801,10 +3279,35 @@ fn sold_track_moves(
         } else {
             let row = first_empty_row(e, this, track);
             search.set(e, PACKAGE_SET_ROW, row);
-            if typed_call!(crate::interface::FAMILY, 0x0074_f6c0, crate::interface::caravan_menu::caravan_menu_is_valid_card_placement(e, crate::word_as(this), crate::word_as(track as i32), crate::word_as(row as i32), crate::word_as(index as i32), crate::word_as(1u8))).into_ret().bool()
+            if typed_call!(
+                crate::interface::FAMILY,
+                0x0074_f6c0,
+                crate::interface::caravan_menu::caravan_menu_is_valid_card_placement(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(track as i32),
+                    crate::word_as(row as i32),
+                    crate::word_as(index as i32),
+                    crate::word_as(1u8)
+                )
+            )
+            .into_ret()
+            .bool()
             {
                 let total = card.wrapping_add(track_total(e, this, track));
-                if typed_call!(crate::interface::FAMILY, 0x0075_2df0, crate::interface::caravan_menu::fn_00752df0(e, crate::word_as(this), crate::word_as(total))).into_ret().i32() < 1 {
+                if typed_call!(
+                    crate::interface::FAMILY,
+                    0x0075_2df0,
+                    crate::interface::caravan_menu::fn_00752df0(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(total)
+                    )
+                )
+                .into_ret()
+                .i32()
+                    < 1
+                {
                     let total = card.wrapping_add(track_total(e, this, track));
                     search.set_goal(e, this, total);
                     search.set(e, PACKAGE_SET_PRIORITY, total as u32);
@@ -1839,15 +3342,46 @@ fn player_track_moves(e: &mut Engine, this: Ptr<CaravanMenu>, search: &MoveSearc
                 }
                 match npc_card(e, this, index) {
                     0xc => {
-                        let row_value = typed_call!(crate::interface::FAMILY, 0x0074_f600, crate::interface::caravan_menu::fn_0074f600(e, crate::word_as(this), crate::word_as(track), crate::word_as(row))).into_ret().i32();
+                        let row_value = typed_call!(
+                            crate::interface::FAMILY,
+                            0x0074_f600,
+                            crate::interface::caravan_menu::fn_0074f600(
+                                e,
+                                crate::word_as(this),
+                                crate::word_as(track),
+                                crate::word_as(row)
+                            )
+                        )
+                        .into_ret()
+                        .i32();
                         let left = track_total(e, this, track).wrapping_sub(row_value);
-                        let side = typed_call!(crate::interface::FAMILY, 0x0075_2df0, crate::interface::caravan_menu::fn_00752df0(e, crate::word_as(this), crate::word_as(track_total(e, this, track)))).into_ret().i32();
+                        let side = typed_call!(
+                            crate::interface::FAMILY,
+                            0x0075_2df0,
+                            crate::interface::caravan_menu::fn_00752df0(
+                                e,
+                                crate::word_as(this),
+                                crate::word_as(track_total(e, this, track))
+                            )
+                        )
+                        .into_ret()
+                        .i32();
                         if side == 0 {
                             let priority = 0x1ai32.wrapping_sub(left).wrapping_add(0x19);
                             search.set(e, PACKAGE_SET_PRIORITY, priority as u32);
                             search.set(e, PACKAGE_SET_ACTION, DESTROYPLAYER);
                             search.keep(e, row, index, track);
-                        } else if typed_call!(crate::interface::FAMILY, 0x0075_2df0, crate::interface::caravan_menu::fn_00752df0(e, crate::word_as(this), crate::word_as(track_total(e, this, track)))).into_ret().i32()
+                        } else if typed_call!(
+                            crate::interface::FAMILY,
+                            0x0075_2df0,
+                            crate::interface::caravan_menu::fn_00752df0(
+                                e,
+                                crate::word_as(this),
+                                crate::word_as(track_total(e, this, track))
+                            )
+                        )
+                        .into_ret()
+                        .i32()
                             < 0
                         {
                             let priority = 0x1ai32.wrapping_sub(left);
@@ -1857,9 +3391,32 @@ fn player_track_moves(e: &mut Engine, this: Ptr<CaravanMenu>, search: &MoveSearc
                         }
                     }
                     0xe => {
-                        let pushed = typed_call!(crate::interface::FAMILY, 0x0074_f600, crate::interface::caravan_menu::fn_0074f600(e, crate::word_as(this), crate::word_as(track), crate::word_as(row))).into_ret().i32()
-                            .wrapping_add(track_total(e, this, track));
-                        if typed_call!(crate::interface::FAMILY, 0x0075_2df0, crate::interface::caravan_menu::fn_00752df0(e, crate::word_as(this), crate::word_as(pushed))).into_ret().i32() == 1 {
+                        let pushed = typed_call!(
+                            crate::interface::FAMILY,
+                            0x0074_f600,
+                            crate::interface::caravan_menu::fn_0074f600(
+                                e,
+                                crate::word_as(this),
+                                crate::word_as(track),
+                                crate::word_as(row)
+                            )
+                        )
+                        .into_ret()
+                        .i32()
+                        .wrapping_add(track_total(e, this, track));
+                        if typed_call!(
+                            crate::interface::FAMILY,
+                            0x0075_2df0,
+                            crate::interface::caravan_menu::fn_00752df0(
+                                e,
+                                crate::word_as(this),
+                                crate::word_as(pushed)
+                            )
+                        )
+                        .into_ret()
+                        .i32()
+                            == 1
+                        {
                             search.set(e, PACKAGE_SET_PRIORITY, pushed.wrapping_sub(1) as u32);
                             search.set(e, PACKAGE_SET_ACTION, DESTROYPLAYER);
                             search.keep(e, row, index, track);
@@ -1897,7 +3454,16 @@ fn queen_move(
             leaf::array_element(e, card_track(menu, track, row), 0u32)
         );
         let card = e.mem.u32(slot);
-        typed_call!(crate::ai::FAMILY, 0x008d_80e0, crate::ai::operations::dialogue_package_get_target_of_conversation(e, crate::word_as(card))).into_ret().i32()
+        typed_call!(
+            crate::ai::FAMILY,
+            0x008d_80e0,
+            crate::ai::operations::dialogue_package_get_target_of_conversation(
+                e,
+                crate::word_as(card)
+            )
+        )
+        .into_ret()
+        .i32()
     };
     let last = first_of(e, row - 1);
     let before = first_of(e, row - 2);
@@ -1946,7 +3512,19 @@ fn fallback_moves(e: &mut Engine, this: Ptr<CaravanMenu>, search: &MoveSearch) {
     search.new_package(e);
     for track in 3..6u32 {
         let total = track_total(e, this, track);
-        if typed_call!(crate::interface::FAMILY, 0x0075_2df0, crate::interface::caravan_menu::fn_00752df0(e, crate::word_as(this), crate::word_as(total))).into_ret().i32() == 0 {
+        if typed_call!(
+            crate::interface::FAMILY,
+            0x0075_2df0,
+            crate::interface::caravan_menu::fn_00752df0(
+                e,
+                crate::word_as(this),
+                crate::word_as(total)
+            )
+        )
+        .into_ret()
+        .i32()
+            == 0
+        {
             continue;
         }
         search.set(e, PACKAGE_SET_TRACK, track);
@@ -2090,41 +3668,100 @@ fn reset_idle_time(e: &mut Engine) {
 
 /// `0047aab0(manager, sequence, 0, 0, 1.0, 0.0, 0)`.
 fn idle_activate(e: &mut Engine, manager: u32, sequence: u32) {
-    typed_call!(crate::forms::FAMILY, 0x0047_aab0, crate::forms::components::bgsopencloseform_invoke_sequence_activate(e, crate::word_as(manager), crate::word_as(sequence), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(1.0f32.to_bits()), crate::word_as(0.0f32.to_bits()), crate::word_as(0u32)));
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_aab0,
+        crate::forms::components::bgsopencloseform_invoke_sequence_activate(
+            e,
+            crate::word_as(manager),
+            crate::word_as(sequence),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(1.0f32.to_bits()),
+            crate::word_as(0.0f32.to_bits()),
+            crate::word_as(0u32)
+        )
+    );
 }
 
 /// `0047b220(manager, sequence, 0.0)`.
 fn idle_deactivate(e: &mut Engine, manager: u32, sequence: u32) {
-    typed_call!(crate::game_update::FAMILY, 0x0047_b220, crate::game_update::cell_frame::manager_finish_sequence(e, crate::word_as(manager), crate::word_as(sequence), crate::word_as(0u32)));
+    typed_call!(
+        crate::game_update::FAMILY,
+        0x0047_b220,
+        crate::game_update::cell_frame::manager_finish_sequence(
+            e,
+            crate::word_as(manager),
+            crate::word_as(sequence),
+            crate::word_as(0u32)
+        )
+    );
 }
 
 /// `0043d410(block, time, 1, 0)`: an update-data block; answers the block.
 fn idle_update_data(e: &mut Engine, block: u32, time_bits: u32) -> u32 {
-    typed_call!(crate::game_update::FAMILY, 0x0043_d410, crate::game_update::frame::update_data_new(e, crate::word_as(block), crate::word_as(time_bits), crate::word_as(1u32), crate::word_as(0u32))).into_ret().u32()
+    typed_call!(
+        crate::game_update::FAMILY,
+        0x0043_d410,
+        crate::game_update::frame::update_data_new(
+            e,
+            crate::word_as(block),
+            crate::word_as(time_bits),
+            crate::word_as(1u32),
+            crate::word_as(0u32)
+        )
+    )
+    .into_ret()
+    .u32()
 }
 
 /// `00a59c60(object, block)`.
 fn idle_update(e: &mut Engine, object: u32, block: u32) {
-    typed_call!(crate::scene::FAMILY, 0x00a5_9c60, crate::scene::walk::update(e, crate::word_as(object), crate::word_as(block)));
+    typed_call!(
+        crate::scene::FAMILY,
+        0x00a5_9c60,
+        crate::scene::walk::update(e, crate::word_as(object), crate::word_as(block))
+    );
 }
 
 /// `00a59c60(0043b4a0(00559450(011d91e4), 0), block)`.
 fn idle_update_model(e: &mut Engine, block: u32) {
     let root = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, MONEY_ROOT));
-    let node = typed_call!(crate::dispatch::FAMILY, 0x0043_b4a0, crate::dispatch::scene::child(e, crate::word_as(root), crate::word_as(0u32))).addr();
-    typed_call!(crate::scene::FAMILY, 0x00a5_9c60, crate::scene::walk::update(e, crate::word_as(node), crate::word_as(block)));
+    let node = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_b4a0,
+        crate::dispatch::scene::child(e, crate::word_as(root), crate::word_as(0u32))
+    )
+    .addr();
+    typed_call!(
+        crate::scene::FAMILY,
+        0x00a5_9c60,
+        crate::scene::walk::update(e, crate::word_as(node), crate::word_as(block))
+    );
 }
 
 /// `00508100(sequence)`, then `FLD [idle timer]; FCOMPP; TEST AH,1`: the
 /// timer has reached the sequence's float (ordered, not below).
 fn idle_sequence_reached(e: &mut Engine, sequence: u32) -> bool {
-    let end = typed_call!(crate::forms::FAMILY, 0x0050_8100, crate::forms::fields::read_f32_at_30(e, crate::word_as(sequence))).into_ret().f64();
+    let end = typed_call!(
+        crate::forms::FAMILY,
+        0x0050_8100,
+        crate::forms::fields::read_f32_at_30(e, crate::word_as(sequence))
+    )
+    .into_ret()
+    .f64();
     idle_time(e) >= end
 }
 
 /// The same with `TEST AH,0x41`: the timer is past the sequence's float.
 fn idle_sequence_passed(e: &mut Engine, sequence: u32) -> bool {
-    let end = typed_call!(crate::forms::FAMILY, 0x0050_8100, crate::forms::fields::read_f32_at_30(e, crate::word_as(sequence))).into_ret().f64();
+    let end = typed_call!(
+        crate::forms::FAMILY,
+        0x0050_8100,
+        crate::forms::fields::read_f32_at_30(e, crate::word_as(sequence))
+    )
+    .into_ret()
+    .f64();
     idle_time(e) > end
 }
 
@@ -2134,20 +3771,63 @@ fn idle_sequence_passed(e: &mut Engine, sequence: u32) -> bool {
 /// its result in `bTutorial`, marks it shown (`007185e0`) and keeps the
 /// index in `iTutorial`.
 fn idle_tutorial(e: &mut Engine, this: Ptr<CaravanMenu>, index: u32, editor_id: u32) {
-    let interface = typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::platform_swap_word(e)).into_ret().u32();
-    if typed_call!(crate::interface::FAMILY, 0x0071_8840, crate::interface::menu_navigation::interfacemanager_get_tutorial_message_count(e, crate::word_as(interface.wrapping_add(0x4d4)), crate::word_as(index))).into_ret().bool()
+    let interface = typed_call!(
+        crate::game_update::FAMILY,
+        0x004b_7210,
+        crate::game_update::readers::platform_swap_word(e)
+    )
+    .into_ret()
+    .u32();
+    if typed_call!(
+        crate::interface::FAMILY,
+        0x0071_8840,
+        crate::interface::menu_navigation::interfacemanager_get_tutorial_message_count(
+            e,
+            crate::word_as(interface.wrapping_add(0x4d4)),
+            crate::word_as(index)
+        )
+    )
+    .into_ret()
+    .bool()
     {
         return;
     }
     let form = e.call(FORM_BY_EDITOR_ID, &args![editor_id]).u32();
-    let message = typed_call!(crate::crt::FAMILY, 0x00ec_43fb, crate::crt::rtti::rt_dyn_cast(e, crate::word_as(form), crate::word_as(0u32), crate::word_as(CAST_SOURCE_TYPE), crate::word_as(CAST_TARGET_TYPE), crate::word_as(0u32))).into_ret().u32();
+    let message = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(form),
+            crate::word_as(0u32),
+            crate::word_as(CAST_SOURCE_TYPE),
+            crate::word_as(CAST_TARGET_TYPE),
+            crate::word_as(0u32)
+        )
+    )
+    .into_ret()
+    .u32();
     if message == 0 {
         return;
     }
     let shown = e.call(TUTORIAL_MENU_CREATE, &args![message, 0u32]).u8();
     e.set(this, CaravanMenu::bTutorial, shown);
-    let interface = typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::platform_swap_word(e)).into_ret().u32();
-    typed_call!(crate::interface::FAMILY, 0x0071_85e0, crate::interface::menu_navigation::interfacemanager_clear_tutorial_message_count(e, crate::word_as(interface.wrapping_add(0x4d4)), crate::word_as(index)));
+    let interface = typed_call!(
+        crate::game_update::FAMILY,
+        0x004b_7210,
+        crate::game_update::readers::platform_swap_word(e)
+    )
+    .into_ret()
+    .u32();
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0071_85e0,
+        crate::interface::menu_navigation::interfacemanager_clear_tutorial_message_count(
+            e,
+            crate::word_as(interface.wrapping_add(0x4d4)),
+            crate::word_as(index)
+        )
+    );
     e.mem.set_u32(this.addr() + TUTORIAL_INDEX, index);
 }
 
@@ -2155,9 +3835,25 @@ fn idle_tutorial(e: &mut Engine, this: Ptr<CaravanMenu>, index: u32, editor_id: 
 /// manager's tile (`004b7210`, its word +0x28).
 fn idle_reset_interface_tile(e: &mut Engine) {
     let full = x87_quiet_bits(e.global::<u32>(TRACK_ALPHA));
-    let interface = typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::platform_swap_word(e)).into_ret().u32();
+    let interface = typed_call!(
+        crate::game_update::FAMILY,
+        0x004b_7210,
+        crate::game_update::readers::platform_swap_word(e)
+    )
+    .into_ret()
+    .u32();
     let target = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, interface));
-    typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(target), crate::word_as(0xfa9u32), crate::word_as(full), crate::word_as(1u32)));
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_12d0,
+        crate::dispatch::tile::set_float(
+            e,
+            crate::word_as(target),
+            crate::word_as(0xfa9u32),
+            crate::word_as(full),
+            crate::word_as(1u32)
+        )
+    );
 }
 
 /// Sets the deck meter (tile 15) to `index` (`00a012d0` with flag 0) and
@@ -2166,10 +3862,35 @@ fn idle_set_meter(e: &mut Engine, this: Ptr<CaravanMenu>, index: i32) {
     let value = x87_store32(f64::from(index));
     let trait_id = e.global::<u32>(UT_CURRENT_VALUE);
     let meter = tile(e, this, 0xf);
-    typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(meter), crate::word_as(trait_id), crate::word_as(value), crate::word_as(0u32)));
-    let set_in_code = typed_call!(crate::dispatch::FAMILY, 0x00a0_1860, crate::dispatch::text_traits::lookup(e, crate::word_as(SET_IN_CODE_TRAIT_NAME))).into_ret().u32();
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_12d0,
+        crate::dispatch::tile::set_float(
+            e,
+            crate::word_as(meter),
+            crate::word_as(trait_id),
+            crate::word_as(value),
+            crate::word_as(0u32)
+        )
+    );
+    let set_in_code = typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1860,
+        crate::dispatch::text_traits::lookup(e, crate::word_as(SET_IN_CODE_TRAIT_NAME))
+    )
+    .into_ret()
+    .u32();
     let meter = tile(e, this, 0xf);
-    typed_call!(crate::dispatch::FAMILY, 0x00a0_1290, crate::dispatch::tile::poke(e, crate::word_as(meter), crate::word_as(set_in_code), crate::word_as(1.0f32.to_bits())));
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1290,
+        crate::dispatch::tile::poke(
+            e,
+            crate::word_as(meter),
+            crate::word_as(set_in_code),
+            crate::word_as(1.0f32.to_bits())
+        )
+    );
 }
 
 /// The deck meter's `_current_value` (tile 15), in ST0.
@@ -2245,7 +3966,16 @@ fn idle_show_deck_count(e: &mut Engine, this: Ptr<CaravanMenu>, side: u32) {
     let menu = this.addr();
     let value_trait = e.global::<u32>(UT_VALUE);
     let target = e.mem.u32(menu.wrapping_add(side.wrapping_mul(4)) + 0xa4);
-    typed_call!(crate::dispatch::FAMILY, 0x00a0_1290, crate::dispatch::tile::poke(e, crate::word_as(target), crate::word_as(value_trait), crate::word_as(1.0f32.to_bits())));
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1290,
+        crate::dispatch::tile::poke(
+            e,
+            crate::word_as(target),
+            crate::word_as(value_trait),
+            crate::word_as(1.0f32.to_bits())
+        )
+    );
     let count = if side == 0 {
         array_size(e, menu + PLAYER_DECK)
     } else {
@@ -2262,26 +3992,65 @@ fn idle_select_last_hand_card(e: &mut Engine, this: Ptr<CaravanMenu>) {
     let menu = this.addr();
     let size = array_size(e, menu + PLAYER_HAND);
     e.mem.set_u32(menu + 0xe2c, size.wrapping_sub(1));
-    typed_call!(crate::interface::FAMILY, 0x0074_e480, crate::interface::caravan_menu::caravan_menu_select_deck_card(e, crate::word_as(this), crate::word_as(0u8)));
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0074_e480,
+        crate::interface::caravan_menu::caravan_menu_select_deck_card(
+            e,
+            crate::word_as(this),
+            crate::word_as(0u8)
+        )
+    );
 }
 
 /// With `CAF_TRACK_SETUP`, sets `CAF_DISABLE_A` when the selected hand
 /// card's word +0xb4 is over 10.
 fn idle_check_hand_card(e: &mut Engine, this: Ptr<CaravanMenu>) {
     let menu = this.addr();
-    if typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_TRACK_SETUP))).into_ret().bool()
+    if typed_call!(
+        crate::interface::FAMILY,
+        0x0074_0f10,
+        crate::interface::caravan_menu::caravan_menu_has_flag(
+            e,
+            crate::word_as(this),
+            crate::word_as(CAF_TRACK_SETUP)
+        )
+    )
+    .into_ret()
+    .bool()
     {
         let selected = e.mem.u32(menu + 0xe2c);
         if card_b4(e, menu + PLAYER_HAND, selected) as i32 > 10 {
-            typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_DISABLE_A), crate::word_as(1u8)));
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0073_bab0,
+                crate::interface::caravan_menu::caravan_menu_set_flag(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(CAF_DISABLE_A),
+                    crate::word_as(1u8)
+                )
+            );
         }
     }
 }
 
 /// `UpdateCaravanFlags`, then `UpdateTileAlpha(-1)`.
 fn idle_refresh(e: &mut Engine, this: Ptr<CaravanMenu>) {
-    typed_call!(crate::interface::FAMILY, 0x0074_9740, crate::interface::caravan_menu::caravan_menu_update_caravan_flags(e, crate::word_as(this)));
-    typed_call!(crate::interface::FAMILY, 0x0074_9a40, crate::interface::caravan_menu::caravan_menu_update_tile_alpha(e, crate::word_as(this), crate::word_as(-1i32)));
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0074_9740,
+        crate::interface::caravan_menu::caravan_menu_update_caravan_flags(e, crate::word_as(this))
+    );
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0074_9a40,
+        crate::interface::caravan_menu::caravan_menu_update_tile_alpha(
+            e,
+            crate::word_as(this),
+            crate::word_as(-1i32)
+        )
+    );
 }
 
 /// The stick and key input of one `DoIdle` call (`[EBP-0x14]`,
@@ -2342,8 +4111,23 @@ fn idle_decks_reached(e: &mut Engine, menu: u32, slot: u32) -> bool {
 
 /// `SwapDeckBuildingTextures(ftol(meter value + offset), 0)`.
 fn idle_swap_deck_textures(e: &mut Engine, this: Ptr<CaravanMenu>, value: f64) {
-    let index = typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, value)).into_ret().i32();
-    typed_call!(crate::interface::FAMILY, 0x0074_b700, crate::interface::caravan_menu::caravan_menu_swap_deck_building_textures(e, crate::word_as(this), crate::word_as(index), crate::word_as(0u8)));
+    let index = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_62c0,
+        crate::crt::math::ftol2_sse(e, value)
+    )
+    .into_ret()
+    .i32();
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0074_b700,
+        crate::interface::caravan_menu::caravan_menu_swap_deck_building_textures(
+            e,
+            crate::word_as(this),
+            crate::word_as(index),
+            crate::word_as(0u8)
+        )
+    );
 }
 
 /// The deck building states' end: state 0, both deck sequences of `slot`
@@ -2351,7 +4135,16 @@ fn idle_swap_deck_textures(e: &mut Engine, this: Ptr<CaravanMenu>, value: f64) {
 fn idle_finish_decks(e: &mut Engine, this: Ptr<CaravanMenu>, slot: u32) {
     e.set(this, CaravanMenu::eGameState, 0);
     idle_deactivate_decks(e, this.addr(), slot);
-    typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_DISABLE_ALLCONTROLS), crate::word_as(0u8)));
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0073_bab0,
+        crate::interface::caravan_menu::caravan_menu_set_flag(
+            e,
+            crate::word_as(this),
+            crate::word_as(CAF_DISABLE_ALLCONTROLS),
+            crate::word_as(0u8)
+        )
+    );
     idle_refresh(e, this);
 }
 
@@ -2359,8 +4152,25 @@ fn idle_finish_decks(e: &mut Engine, this: Ptr<CaravanMenu>, slot: u32) {
 /// `CAF_DISABLE_ALLCONTROLS` set, alpha refreshed.
 fn idle_start_decks(e: &mut Engine, this: Ptr<CaravanMenu>, slot: u32) {
     idle_activate_decks(e, this.addr(), slot);
-    typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_DISABLE_ALLCONTROLS), crate::word_as(1u8)));
-    typed_call!(crate::interface::FAMILY, 0x0074_9a40, crate::interface::caravan_menu::caravan_menu_update_tile_alpha(e, crate::word_as(this), crate::word_as(-1i32)));
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0073_bab0,
+        crate::interface::caravan_menu::caravan_menu_set_flag(
+            e,
+            crate::word_as(this),
+            crate::word_as(CAF_DISABLE_ALLCONTROLS),
+            crate::word_as(1u8)
+        )
+    );
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0074_9a40,
+        crate::interface::caravan_menu::caravan_menu_update_tile_alpha(
+            e,
+            crate::word_as(this),
+            crate::word_as(-1i32)
+        )
+    );
 }
 
 /// Decrements `iNumSteps`.
@@ -2415,8 +4225,24 @@ fn do_idle_frame(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
             return;
         }
         let index = e.mem.u32(menu + TUTORIAL_INDEX);
-        let interface = typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::platform_swap_word(e)).into_ret().u32();
-        if !typed_call!(crate::interface::FAMILY, 0x0071_8840, crate::interface::menu_navigation::interfacemanager_get_tutorial_message_count(e, crate::word_as(interface.wrapping_add(0x4d4)), crate::word_as(index))).into_ret().bool()
+        let interface = typed_call!(
+            crate::game_update::FAMILY,
+            0x004b_7210,
+            crate::game_update::readers::platform_swap_word(e)
+        )
+        .into_ret()
+        .u32();
+        if !typed_call!(
+            crate::interface::FAMILY,
+            0x0071_8840,
+            crate::interface::menu_navigation::interfacemanager_get_tutorial_message_count(
+                e,
+                crate::word_as(interface.wrapping_add(0x4d4)),
+                crate::word_as(index)
+            )
+        )
+        .into_ret()
+        .bool()
         {
             return;
         }
@@ -2427,8 +4253,23 @@ fn do_idle_frame(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         e.set_global::<u32>(IDLE_TIME_STATE, 0);
         e.mem.set_u32(menu + SELECTION_DELAY, 0);
     } else if on_top {
-        typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_ISONTOP), crate::word_as(1u8)));
-        let tick = typed_call!(crate::scene::FAMILY, 0x0082_5c00, crate::scene::frame::word_at_14(e, crate::word_as(IDLE_TICK_SOURCE))).into_ret().u32();
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0073_bab0,
+            crate::interface::caravan_menu::caravan_menu_set_flag(
+                e,
+                crate::word_as(this),
+                crate::word_as(CAF_ISONTOP),
+                crate::word_as(1u8)
+            )
+        );
+        let tick = typed_call!(
+            crate::scene::FAMILY,
+            0x0082_5c00,
+            crate::scene::frame::word_at_14(e, crate::word_as(IDLE_TICK_SOURCE))
+        )
+        .into_ret()
+        .u32();
         let elapsed = tick.wrapping_sub(e.get(this, CaravanMenu::uiPrevIdleTick)) as i32;
         if e.global::<u32>(IDLE_TIME_STATE) == e.get(this, CaravanMenu::eGameState) as u32 {
             let seconds = x87_div(f64::from(elapsed), e.global::<f64>(TICKS_PER_SECOND));
@@ -2438,7 +4279,16 @@ fn do_idle_frame(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
             reset_idle_time(e);
         }
     } else {
-        typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_ISONTOP), crate::word_as(0u8)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0073_bab0,
+            crate::interface::caravan_menu::caravan_menu_set_flag(
+                e,
+                crate::word_as(this),
+                crate::word_as(CAF_ISONTOP),
+                crate::word_as(0u8)
+            )
+        );
         return;
     }
     let mut input = IdleInput {
@@ -2447,17 +4297,67 @@ fn do_idle_frame(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         x_bits: 0,
         y_bits: 0,
     };
-    typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::platform_swap_word(e));
-    let pad = typed_call!(crate::game_update::FAMILY, 0x004b_71d0, crate::game_update::readers::platform_swap(e)).into_ret().bool();
+    typed_call!(
+        crate::game_update::FAMILY,
+        0x004b_7210,
+        crate::game_update::readers::platform_swap_word(e)
+    );
+    let pad = typed_call!(
+        crate::game_update::FAMILY,
+        0x004b_71d0,
+        crate::game_update::readers::platform_swap(e)
+    )
+    .into_ret()
+    .bool();
     if pad {
         let owner = e.global::<u32>(CONTROLS_OWNER);
-        let controls = typed_call!(crate::game_update::FAMILY, 0x0087_7720, crate::game_update::readers::controls(e, crate::word_as(owner))).into_ret().u32();
-        input.x = typed_call!(crate::game_update::FAMILY, 0x00a2_3390, crate::game_update::controls::axis_value(e, crate::word_as(controls), crate::word_as(0u32), crate::word_as(7u32))).into_ret().i32();
+        let controls = typed_call!(
+            crate::game_update::FAMILY,
+            0x0087_7720,
+            crate::game_update::readers::controls(e, crate::word_as(owner))
+        )
+        .into_ret()
+        .u32();
+        input.x = typed_call!(
+            crate::game_update::FAMILY,
+            0x00a2_3390,
+            crate::game_update::controls::axis_value(
+                e,
+                crate::word_as(controls),
+                crate::word_as(0u32),
+                crate::word_as(7u32)
+            )
+        )
+        .into_ret()
+        .i32();
         let owner = e.global::<u32>(CONTROLS_OWNER);
-        let controls = typed_call!(crate::game_update::FAMILY, 0x0087_7720, crate::game_update::readers::controls(e, crate::word_as(owner))).into_ret().u32();
-        input.y = typed_call!(crate::game_update::FAMILY, 0x00a2_3390, crate::game_update::controls::axis_value(e, crate::word_as(controls), crate::word_as(0u32), crate::word_as(8u32))).into_ret().i32();
+        let controls = typed_call!(
+            crate::game_update::FAMILY,
+            0x0087_7720,
+            crate::game_update::readers::controls(e, crate::word_as(owner))
+        )
+        .into_ret()
+        .u32();
+        input.y = typed_call!(
+            crate::game_update::FAMILY,
+            0x00a2_3390,
+            crate::game_update::controls::axis_value(
+                e,
+                crate::word_as(controls),
+                crate::word_as(0u32),
+                crate::word_as(8u32)
+            )
+        )
+        .into_ret()
+        .i32();
         let x_float = x87_store32(f64::from(input.x));
-        let magnitude = typed_call!(crate::animation::FAMILY, 0x0040_8820, crate::animation::bone::abs_of(e, crate::word_as(x_float))).into_ret().f64();
+        let magnitude = typed_call!(
+            crate::animation::FAMILY,
+            0x0040_8820,
+            crate::animation::bone::abs_of(e, crate::word_as(x_float))
+        )
+        .into_ret()
+        .f64();
         let dead_zone = left_stick_dead_zone(e, 0x0074_16d6, STICK_DEAD_ZONE);
         if magnitude <= e.global::<f64>(dead_zone) {
             input.x = 0;
@@ -2465,7 +4365,13 @@ fn do_idle_frame(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         let range = e.global::<f64>(STICK_RANGE);
         input.x_bits = x87_store32(x87_div(f64::from(input.x), range));
         let y_float = x87_store32(f64::from(input.y));
-        let magnitude = typed_call!(crate::animation::FAMILY, 0x0040_8820, crate::animation::bone::abs_of(e, crate::word_as(y_float))).into_ret().f64();
+        let magnitude = typed_call!(
+            crate::animation::FAMILY,
+            0x0040_8820,
+            crate::animation::bone::abs_of(e, crate::word_as(y_float))
+        )
+        .into_ret()
+        .f64();
         let dead_zone = left_stick_dead_zone(e, 0x0074_1705, STICK_DEAD_ZONE);
         if magnitude <= e.global::<f64>(dead_zone) {
             input.y = 0;
@@ -2473,17 +4379,42 @@ fn do_idle_frame(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         let range = e.global::<f64>(STICK_RANGE);
         input.y_bits = x87_store32(x87_div(f64::from(input.y.wrapping_neg()), range));
     }
-    let tick = typed_call!(crate::scene::FAMILY, 0x0082_5c00, crate::scene::frame::word_at_14(e, crate::word_as(IDLE_TICK_SOURCE))).into_ret().u32();
+    let tick = typed_call!(
+        crate::scene::FAMILY,
+        0x0082_5c00,
+        crate::scene::frame::word_at_14(e, crate::word_as(IDLE_TICK_SOURCE))
+    )
+    .into_ret()
+    .u32();
     e.set(this, CaravanMenu::uiPrevIdleTick, tick);
     let state = e.get(this, CaravanMenu::eGameState);
     e.set_global::<u32>(IDLE_TIME_STATE, state as u32);
     if !on_top || e.get(this, CaravanMenu::eActiveMenu) == 1 {
         idle_reset_interface_tile(e);
     }
-    if typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_MARKFORCLOSE))).into_ret().bool()
+    if typed_call!(
+        crate::interface::FAMILY,
+        0x0074_0f10,
+        crate::interface::caravan_menu::caravan_menu_has_flag(
+            e,
+            crate::word_as(this),
+            crate::word_as(CAF_MARKFORCLOSE)
+        )
+    )
+    .into_ret()
+    .bool()
     {
         if on_top {
-            typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_MARKFORCLOSE), crate::word_as(0u8)));
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0073_bab0,
+                crate::interface::caravan_menu::caravan_menu_set_flag(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(CAF_MARKFORCLOSE),
+                    crate::word_as(0u8)
+                )
+            );
             e.set(this, CaravanMenu::eGameState, 0x16);
         }
         return;
@@ -2492,7 +4423,16 @@ fn do_idle_frame(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         && e.get(this, CaravanMenu::eGameState) == 0
         && idle_time(e) > e.global::<f64>(ONE_DOUBLE)
     {
-        typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_DISABLE_ALLCONTROLS), crate::word_as(0u8)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0073_bab0,
+            crate::interface::caravan_menu::caravan_menu_set_flag(
+                e,
+                crate::word_as(this),
+                crate::word_as(CAF_DISABLE_ALLCONTROLS),
+                crate::word_as(0u8)
+            )
+        );
     }
     match e.get(this, CaravanMenu::eGameState) as u32 {
         0 => idle_input(e, this, &mut input),
@@ -2516,8 +4456,24 @@ fn do_idle_frame(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         0x13 => idle_next_joker(e, this),
         0x15 => idle_next_turn(e, this, ebp),
         0x16 => {
-            typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_DISABLE_ALLCONTROLS), crate::word_as(1u8)));
-            typed_call!(crate::interface::FAMILY, 0x0074_0980, crate::interface::caravan_menu::caravan_menu_prepare_results_menu(e, crate::word_as(this)));
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0073_bab0,
+                crate::interface::caravan_menu::caravan_menu_set_flag(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(CAF_DISABLE_ALLCONTROLS),
+                    crate::word_as(1u8)
+                )
+            );
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0074_0980,
+                crate::interface::caravan_menu::caravan_menu_prepare_results_menu(
+                    e,
+                    crate::word_as(this)
+                )
+            );
             e.set(this, CaravanMenu::eGameState, 3);
         }
         0x17 => idle_closing(e, this),
@@ -2530,16 +4486,41 @@ fn do_idle_frame(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
 /// menu tile's trait `0x1772` to 1 (`00700320`), starts the fade-out,
 /// clears `pMe`, fades out at once when `011d9200` was set, and sets it.
 fn idle_closing(e: &mut Engine, this: Ptr<CaravanMenu>) {
-    if typed_call!(crate::forms::FAMILY, 0x0059_bb30, crate::forms::unplaced_a_005::creature_notes_misc::word_at_24(e, crate::word_as(this))).into_ret().u32() == 2 {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0059_bb30,
+        crate::forms::unplaced_a_005::creature_notes_misc::word_at_24(e, crate::word_as(this))
+    )
+    .into_ret()
+    .u32()
+        == 2
+    {
         return;
     }
     idle_reset_interface_tile(e);
     let menu_tile = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, this));
-    typed_call!(crate::dispatch::FAMILY, 0x0070_0320, crate::dispatch::tile::set_int(e, crate::word_as(menu_tile), crate::word_as(0x1772u32), crate::word_as(1u32)));
-    typed_call!(crate::dispatch::FAMILY, 0x00a1_d910, crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(this)));
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0070_0320,
+        crate::dispatch::tile::set_int(
+            e,
+            crate::word_as(menu_tile),
+            crate::word_as(0x1772u32),
+            crate::word_as(1u32)
+        )
+    );
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_d910,
+        crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(this))
+    );
     e.set_global::<u32>(CARAVAN_MENU, 0);
     if e.global::<u8>(CLOSE_FADED_BYTE) != 0 {
-        typed_call!(crate::dispatch::FAMILY, 0x00a1_d9e0, crate::dispatch::menu_archive::hide_now(e, crate::word_as(this)));
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_d9e0,
+            crate::dispatch::menu_archive::hide_now(e, crate::word_as(this))
+        );
     }
     e.set_global::<u8>(CLOSE_FADED_BYTE, 1);
 }
@@ -2555,8 +4536,25 @@ fn idle_deck_intro(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         let manager = e.mem.u32(menu + CAMERA_ANIM_MANAGER);
         let sequence = e.mem.u32(menu + CAMERA_ANIMATIONS);
         idle_activate(e, manager, sequence);
-        typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_DISABLE_ALLCONTROLS), crate::word_as(1u8)));
-        typed_call!(crate::interface::FAMILY, 0x0074_9a40, crate::interface::caravan_menu::caravan_menu_update_tile_alpha(e, crate::word_as(this), crate::word_as(-1i32)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0073_bab0,
+            crate::interface::caravan_menu::caravan_menu_set_flag(
+                e,
+                crate::word_as(this),
+                crate::word_as(CAF_DISABLE_ALLCONTROLS),
+                crate::word_as(1u8)
+            )
+        );
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0074_9a40,
+            crate::interface::caravan_menu::caravan_menu_update_tile_alpha(
+                e,
+                crate::word_as(this),
+                crate::word_as(-1i32)
+            )
+        );
     }
     let block = ebp - 0x38;
     let bits = idle_time_bits(e);
@@ -2570,8 +4568,25 @@ fn idle_deck_intro(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     let manager = e.mem.u32(menu + CAMERA_ANIM_MANAGER);
     let sequence = e.mem.u32(menu + CAMERA_ANIMATIONS);
     idle_deactivate(e, manager, sequence);
-    typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_DISABLE_ALLCONTROLS), crate::word_as(0u8)));
-    typed_call!(crate::interface::FAMILY, 0x0074_9a40, crate::interface::caravan_menu::caravan_menu_update_tile_alpha(e, crate::word_as(this), crate::word_as(-1i32)));
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0073_bab0,
+        crate::interface::caravan_menu::caravan_menu_set_flag(
+            e,
+            crate::word_as(this),
+            crate::word_as(CAF_DISABLE_ALLCONTROLS),
+            crate::word_as(0u8)
+        )
+    );
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0074_9a40,
+        crate::interface::caravan_menu::caravan_menu_update_tile_alpha(
+            e,
+            crate::word_as(this),
+            crate::word_as(-1i32)
+        )
+    );
     idle_tutorial(e, this, 0x1f, HELP_DECK_BUILDING);
 }
 
@@ -2603,8 +4618,21 @@ fn idle_game_intro(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         let manager = e.mem.u32(menu + CAMERA_ANIM_MANAGER);
         let sequence = e.mem.u32(menu + CAMERA_ANIMATIONS + 4);
         idle_activate(e, manager, sequence);
-        typed_call!(crate::interface::FAMILY, 0x0073_bb10, crate::interface::caravan_menu::caravan_menu_clear_flags(e, crate::word_as(this)));
-        typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_DISABLE_ALLCONTROLS), crate::word_as(1u8)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0073_bb10,
+            crate::interface::caravan_menu::caravan_menu_clear_flags(e, crate::word_as(this))
+        );
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0073_bab0,
+            crate::interface::caravan_menu::caravan_menu_set_flag(
+                e,
+                crate::word_as(this),
+                crate::word_as(CAF_DISABLE_ALLCONTROLS),
+                crate::word_as(1u8)
+            )
+        );
         let manager = e.mem.u32(menu + HAND_ANIM_MANAGER);
         let sequence = e.mem.u32(menu + 0x294);
         idle_activate(e, manager, sequence);
@@ -2613,7 +4641,15 @@ fn idle_game_intro(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         idle_activate(e, manager, sequence);
         e.mem.set_u32(menu + SELECTION_DELAY, 0);
         play_sound(e, START_MATCH_SOUND);
-        typed_call!(crate::interface::FAMILY, 0x0074_9a40, crate::interface::caravan_menu::caravan_menu_update_tile_alpha(e, crate::word_as(this), crate::word_as(-1i32)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0074_9a40,
+            crate::interface::caravan_menu::caravan_menu_update_tile_alpha(
+                e,
+                crate::word_as(this),
+                crate::word_as(-1i32)
+            )
+        );
     }
     let blocks = [ebp - 0x54, ebp - 0x48, ebp - 0x60];
     for block in blocks {
@@ -2646,24 +4682,65 @@ fn idle_game_intro(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     let manager = e.mem.u32(menu + HAND_ANIM_MANAGER + 4);
     let sequence = e.mem.u32(menu + 0x2ac);
     idle_deactivate(e, manager, sequence);
-    typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_TRACK_SETUP), crate::word_as(1u8)));
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0073_bab0,
+        crate::interface::caravan_menu::caravan_menu_set_flag(
+            e,
+            crate::word_as(this),
+            crate::word_as(CAF_TRACK_SETUP),
+            crate::word_as(1u8)
+        )
+    );
     let x_slot = ebp - 0x68;
     let y_slot = ebp - 0x64;
     e.mem.set_u32(x_slot, 0);
     e.mem.set_u32(y_slot, 0);
     let root = tile(e, this, 2);
     let width = float_trait(e, root, 0xfb1);
-    let width = typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, width)).into_ret().i32();
+    let width = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_62c0,
+        crate::crt::math::ftol2_sse(e, width)
+    )
+    .into_ret()
+    .i32();
     let grids = e.mem.u32(menu + TRACK_GRIDS);
-    let node = typed_call!(crate::dispatch::FAMILY, 0x004a_ae30, crate::dispatch::forward::bipedanim_forward_find_object_by_name(e, crate::word_as(grids), crate::word_as(FIRST_SELECT_NAME))).addr();
+    let node = typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_ae30,
+        crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+            e,
+            crate::word_as(grids),
+            crate::word_as(FIRST_SELECT_NAME)
+        )
+    )
+    .addr();
     let tolerance = x87_quiet_bits(e.global::<u32>(PROJECTION_TOLERANCE));
-    let point = typed_call!(crate::draw::FAMILY, 0x0045_bb80, crate::draw::packet::world_translate(e, crate::word_as(node))).into_ret().u32();
+    let point = typed_call!(
+        crate::draw::FAMILY,
+        0x0045_bb80,
+        crate::draw::packet::world_translate(e, crate::word_as(node))
+    )
+    .into_ret()
+    .u32();
     let camera = typed_call!(
         leaf::FAMILY,
         0x0055_9450,
         leaf::word_at_0(e, CAMERA_POINTER)
     );
-    typed_call!(crate::nimain::FAMILY, 0x00a6_fc50, crate::nimain::camera::world_pt_to_screen_pt(e, crate::word_as(camera), crate::word_as(point), crate::word_as(x_slot), crate::word_as(y_slot), crate::word_as(tolerance)));
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_fc50,
+        crate::nimain::camera::world_pt_to_screen_pt(
+            e,
+            crate::word_as(camera),
+            crate::word_as(point),
+            crate::word_as(x_slot),
+            crate::word_as(y_slot),
+            crate::word_as(tolerance)
+        )
+    );
     let left = x87_sub(
         x87_mul(f64::from(width), x87_m32(e.mem.u32(x_slot))),
         e.global::<f64>(TRACK_RECT_LEFT),
@@ -2681,8 +4758,22 @@ fn idle_game_intro(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     idle_place_track_rect(e, this, 0x1a, x_slot);
     for name in [NPC_TRACK_RECT_NAME, PLAYER_TRACK_RECT_NAME] {
         let root = tile(e, this, 2);
-        let rect = typed_call!(crate::dispatch::FAMILY, 0x00a0_8b20, crate::dispatch::tile::find_by_path(e, crate::word_as(root), crate::word_as(name))).addr();
-        typed_call!(crate::dispatch::FAMILY, 0x0070_0320, crate::dispatch::tile::set_int(e, crate::word_as(rect), crate::word_as(0xfa3u32), crate::word_as(1u32)));
+        let rect = typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_8b20,
+            crate::dispatch::tile::find_by_path(e, crate::word_as(root), crate::word_as(name))
+        )
+        .addr();
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0070_0320,
+            crate::dispatch::tile::set_int(
+                e,
+                crate::word_as(rect),
+                crate::word_as(0xfa3u32),
+                crate::word_as(1u32)
+            )
+        );
     }
     idle_refresh(e, this);
     e.set(this, CaravanMenu::eGameState, 0x15);
@@ -2701,8 +4792,25 @@ fn idle_results_intro(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         let manager = e.mem.u32(menu + CAMERA_ANIM_MANAGER);
         let sequence = e.mem.u32(menu + CAMERA_ANIMATIONS + 8);
         idle_activate(e, manager, sequence);
-        typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_DISABLE_ALLCONTROLS), crate::word_as(1u8)));
-        typed_call!(crate::interface::FAMILY, 0x0074_9a40, crate::interface::caravan_menu::caravan_menu_update_tile_alpha(e, crate::word_as(this), crate::word_as(-1i32)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0073_bab0,
+            crate::interface::caravan_menu::caravan_menu_set_flag(
+                e,
+                crate::word_as(this),
+                crate::word_as(CAF_DISABLE_ALLCONTROLS),
+                crate::word_as(1u8)
+            )
+        );
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0074_9a40,
+            crate::interface::caravan_menu::caravan_menu_update_tile_alpha(
+                e,
+                crate::word_as(this),
+                crate::word_as(-1i32)
+            )
+        );
     }
     let block = ebp - 0x80;
     let bits = idle_time_bits(e);
@@ -2717,7 +4825,16 @@ fn idle_results_intro(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     let manager = e.mem.u32(menu + CAMERA_ANIM_MANAGER);
     let sequence = e.mem.u32(menu + CAMERA_ANIMATIONS + 8);
     idle_deactivate(e, manager, sequence);
-    typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_AI), crate::word_as(0u8)));
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0073_bab0,
+        crate::interface::caravan_menu::caravan_menu_set_flag(
+            e,
+            crate::word_as(this),
+            crate::word_as(CAF_AI),
+            crate::word_as(0u8)
+        )
+    );
     set_caption(e, this, 0x23, RESULTS_CAPTION_SETTING);
     idle_refresh(e, this);
 }
@@ -2729,7 +4846,16 @@ fn idle_results_intro(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
 fn idle_money_drop(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     let menu = this.addr();
     if idle_time_is_zero(e) {
-        typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_DISABLE_ALLCONTROLS), crate::word_as(1u8)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0073_bab0,
+            crate::interface::caravan_menu::caravan_menu_set_flag(
+                e,
+                crate::word_as(this),
+                crate::word_as(CAF_DISABLE_ALLCONTROLS),
+                crate::word_as(1u8)
+            )
+        );
         play_sound(e, FUNDS_DROP_SOUND);
     }
     let mut index = e.mem.u32(menu + BILL_INDEX_TO_ANIM);
@@ -2749,7 +4875,16 @@ fn idle_money_drop(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         index = index.wrapping_add(1);
     }
     if idle_time(e) > e.global::<f64>(ONE_DOUBLE) {
-        typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_DISABLE_ALLCONTROLS), crate::word_as(0u8)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0073_bab0,
+            crate::interface::caravan_menu::caravan_menu_set_flag(
+                e,
+                crate::word_as(this),
+                crate::word_as(CAF_DISABLE_ALLCONTROLS),
+                crate::word_as(0u8)
+            )
+        );
         let bills = array_size(e, menu + LIST_OF_BILLS);
         e.mem.set_u32(menu + BILL_INDEX_TO_ANIM, bills);
         let coins = array_size(e, menu + LIST_OF_COINS);
@@ -2837,10 +4972,27 @@ fn idle_add_remove(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         return;
     }
     e.set(this, CaravanMenu::eGameState, 0);
-    typed_call!(crate::interface::FAMILY, 0x0074_af70, crate::interface::caravan_menu::fn_0074af70(e, crate::word_as(this), crate::word_as(0xbu32)));
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0074_af70,
+        crate::interface::caravan_menu::fn_0074af70(
+            e,
+            crate::word_as(this),
+            crate::word_as(0xbu32)
+        )
+    );
     idle_update_decks(e, this, [ebp - 0x178, ebp - 0x16c, ebp - 0x184], false);
     idle_deactivate_decks(e, menu, 2);
-    typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_DISABLE_ALLCONTROLS), crate::word_as(0u8)));
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0073_bab0,
+        crate::interface::caravan_menu::caravan_menu_set_flag(
+            e,
+            crate::word_as(this),
+            crate::word_as(CAF_DISABLE_ALLCONTROLS),
+            crate::word_as(0u8)
+        )
+    );
     idle_refresh(e, this);
 }
 
@@ -2884,7 +5036,16 @@ fn idle_change_deck_back(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     let value = idle_meter_value(e, this);
     idle_swap_deck_textures(e, this, value);
     idle_deactivate_decks(e, menu, 4);
-    typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_DISABLE_ALLCONTROLS), crate::word_as(0u8)));
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0073_bab0,
+        crate::interface::caravan_menu::caravan_menu_set_flag(
+            e,
+            crate::word_as(this),
+            crate::word_as(CAF_DISABLE_ALLCONTROLS),
+            crate::word_as(0u8)
+        )
+    );
     idle_refresh(e, this);
     e.mem.set_u32(menu + PENDING_KEY, 0);
 }
@@ -2906,7 +5067,15 @@ fn idle_deck_wipe(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         return;
     }
     e.set(this, CaravanMenu::eGameState, 0);
-    typed_call!(crate::interface::FAMILY, 0x0074_af70, crate::interface::caravan_menu::fn_0074af70(e, crate::word_as(this), crate::word_as(0xbu32)));
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0074_af70,
+        crate::interface::caravan_menu::fn_0074af70(
+            e,
+            crate::word_as(this),
+            crate::word_as(0xbu32)
+        )
+    );
     idle_update_decks(e, this, [ebp - 0x1c0, ebp - 0x1b4, ebp - 0x1cc], true);
     let manager = e.mem.u32(menu + ACTIVE_DECK_ANIM_MANAGER);
     let sequence = e.mem.u32(menu + ACTIVE_DECK_ANIMATIONS + 0x14);
@@ -2915,15 +5084,41 @@ fn idle_deck_wipe(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     let sequence = e.mem.u32(menu + INACTIVE_DECK_ANIMATIONS + 0x14);
     idle_deactivate(e, manager, sequence);
     e.mem.set_u8(menu + BYTE_E86, 1);
-    typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_AI), crate::word_as(1u8)));
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0073_bab0,
+        crate::interface::caravan_menu::caravan_menu_set_flag(
+            e,
+            crate::word_as(this),
+            crate::word_as(CAF_AI),
+            crate::word_as(1u8)
+        )
+    );
     idle_refresh(e, this);
-    typed_call!(crate::interface::FAMILY, 0x0073_ea90, crate::interface::caravan_menu_play::caravan_menu_prepare_game_menu(e, crate::word_as(this)));
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0073_ea90,
+        crate::interface::caravan_menu_play::caravan_menu_prepare_game_menu(
+            e,
+            crate::word_as(this)
+        )
+    );
 }
 
 /// `CAF_AI` as the side index (0 the player, 1 the opponent).
 fn idle_side(e: &mut Engine, this: Ptr<CaravanMenu>) -> u32 {
     u32::from(
-        typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_AI))).into_ret().bool(),
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0074_0f10,
+            crate::interface::caravan_menu::caravan_menu_has_flag(
+                e,
+                crate::word_as(this),
+                crate::word_as(CAF_AI)
+            )
+        )
+        .into_ret()
+        .bool(),
     )
 }
 
@@ -2945,21 +5140,70 @@ fn idle_redraw_hand(
 ) {
     let menu = this.addr();
     let filled = if array_size(e, menu + 0xc24) != 0
-        && !typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_AI))).into_ret().bool()
+        && !typed_call!(
+            crate::interface::FAMILY,
+            0x0074_0f10,
+            crate::interface::caravan_menu::caravan_menu_has_flag(
+                e,
+                crate::word_as(this),
+                crate::word_as(CAF_AI)
+            )
+        )
+        .into_ret()
+        .bool()
     {
         true
     } else {
         array_size(e, menu + 0xc94) != 0
-            && typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_AI))).into_ret().bool()
+            && typed_call!(
+                crate::interface::FAMILY,
+                0x0074_0f10,
+                crate::interface::caravan_menu::caravan_menu_has_flag(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(CAF_AI)
+                )
+            )
+            .into_ret()
+            .bool()
     };
     if filled {
         let setup = u32::from(
-            typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_TRACK_SETUP))).into_ret().bool(),
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0074_0f10,
+                crate::interface::caravan_menu::caravan_menu_has_flag(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(CAF_TRACK_SETUP)
+                )
+            )
+            .into_ret()
+            .bool(),
         );
         let player = u8::from(
-            !typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_AI))).into_ret().bool(),
+            !typed_call!(
+                crate::interface::FAMILY,
+                0x0074_0f10,
+                crate::interface::caravan_menu::caravan_menu_has_flag(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(CAF_AI)
+                )
+            )
+            .into_ret()
+            .bool(),
         );
-        typed_call!(crate::interface::FAMILY, 0x0074_d730, crate::interface::caravan_menu::caravan_menu_update_game_hand_textures(e, crate::word_as(this), crate::word_as(player), crate::word_as(setup)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0074_d730,
+            crate::interface::caravan_menu::caravan_menu_update_game_hand_textures(
+                e,
+                crate::word_as(this),
+                crate::word_as(player),
+                crate::word_as(setup)
+            )
+        );
         let manager = hand_manager(e, menu, side);
         let sequence = e.mem.u32(hand_animation(menu, side, 1));
         idle_activate(e, manager, sequence);
@@ -2970,18 +5214,56 @@ fn idle_redraw_hand(
         let sequence = e.mem.u32(hand_animation(menu, side, 1));
         idle_deactivate(e, manager, sequence);
         if from_deal
-            && !typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_AI))).into_ret().bool()
+            && !typed_call!(
+                crate::interface::FAMILY,
+                0x0074_0f10,
+                crate::interface::caravan_menu::caravan_menu_has_flag(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(CAF_AI)
+                )
+            )
+            .into_ret()
+            .bool()
             && array_size(e, menu + 0xc24) != 0
             && array_size(e, menu + 0xc94) != 0
         {
-            typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_TRACK_SETUP), crate::word_as(0u8)));
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0073_bab0,
+                crate::interface::caravan_menu::caravan_menu_set_flag(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(CAF_TRACK_SETUP),
+                    crate::word_as(0u8)
+                )
+            );
             idle_tutorial(e, this, 0x21, HELP_CONTRACT_WAR);
         }
     } else {
         let player = u8::from(
-            !typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_AI))).into_ret().bool(),
+            !typed_call!(
+                crate::interface::FAMILY,
+                0x0074_0f10,
+                crate::interface::caravan_menu::caravan_menu_has_flag(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(CAF_AI)
+                )
+            )
+            .into_ret()
+            .bool(),
         );
-        typed_call!(crate::interface::FAMILY, 0x0074_d730, crate::interface::caravan_menu::caravan_menu_update_game_hand_textures(e, crate::word_as(this), crate::word_as(player), crate::word_as(1u32)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0074_d730,
+            crate::interface::caravan_menu::caravan_menu_update_game_hand_textures(
+                e,
+                crate::word_as(this),
+                crate::word_as(player),
+                crate::word_as(1u32)
+            )
+        );
         let manager = hand_manager(e, menu, side);
         let sequence = e.mem.u32(start_animation(menu, side, 0));
         idle_activate(e, manager, sequence);
@@ -2993,7 +5275,15 @@ fn idle_redraw_hand(
         idle_deactivate(e, manager, sequence);
     }
     let manager = hand_manager(e, menu, side);
-    typed_call!(crate::animation::FAMILY, 0x0048_fef0, crate::animation::anim_object::deactivate_all(e, crate::word_as(manager), crate::word_as(0u32)));
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0048_fef0,
+        crate::animation::anim_object::deactivate_all(
+            e,
+            crate::word_as(manager),
+            crate::word_as(0u32)
+        )
+    );
 }
 
 /// State 11 (`CA_GAME_INTRO_DEAL_ANIM`): the selected start card is dealt
@@ -3010,7 +5300,11 @@ fn idle_intro_deal(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         return;
     }
     if idle_time_is_zero(e) {
-        typed_call!(crate::interface::FAMILY, 0x0074_df90, crate::interface::caravan_menu::fn_0074df90(e, crate::word_as(this)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0074_df90,
+            crate::interface::caravan_menu::fn_0074df90(e, crate::word_as(this))
+        );
         let manager = hand_manager(e, menu, side);
         let selected = e.mem.u32(menu + 0xe2c);
         let sequence = e.mem.u32(start_animation(menu, side, selected));
@@ -3019,9 +5313,26 @@ fn idle_intro_deal(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         let sequence = selected_track_animation(e, menu);
         idle_activate(e, manager, sequence);
         if side == 0 {
-            typed_call!(crate::interface::FAMILY, 0x0074_e480, crate::interface::caravan_menu::caravan_menu_select_deck_card(e, crate::word_as(this), crate::word_as(1u8)));
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0074_e480,
+                crate::interface::caravan_menu::caravan_menu_select_deck_card(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(1u8)
+                )
+            );
         }
-        typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_DISABLE_ALLCONTROLS), crate::word_as(1u8)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0073_bab0,
+            crate::interface::caravan_menu::caravan_menu_set_flag(
+                e,
+                crate::word_as(this),
+                crate::word_as(CAF_DISABLE_ALLCONTROLS),
+                crate::word_as(1u8)
+            )
+        );
         e.mem.set_u32(menu + SELECTION_DELAY, 0);
         play_sound(e, CONFIRM_ADD_TO_DECK_SOUND);
     }
@@ -3078,9 +5389,26 @@ fn idle_discard_card(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         let sequence = e.mem.u32(start_animation(menu, side, selected));
         idle_activate(e, manager, sequence);
         if side == 0 {
-            typed_call!(crate::interface::FAMILY, 0x0074_e480, crate::interface::caravan_menu::caravan_menu_select_deck_card(e, crate::word_as(this), crate::word_as(1u8)));
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0074_e480,
+                crate::interface::caravan_menu::caravan_menu_select_deck_card(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(1u8)
+                )
+            );
         }
-        typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_DISABLE_ALLCONTROLS), crate::word_as(1u8)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0073_bab0,
+            crate::interface::caravan_menu::caravan_menu_set_flag(
+                e,
+                crate::word_as(this),
+                crate::word_as(CAF_DISABLE_ALLCONTROLS),
+                crate::word_as(1u8)
+            )
+        );
         e.mem.set_u32(menu + SELECTION_DELAY, 0);
         play_sound(e, REMOVE_CARD_SOUND);
     }
@@ -3104,19 +5432,43 @@ fn idle_discard_card(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     }
     idle_show_deck_count(e, this, side);
     idle_refresh(e, this);
-    if typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_AI))).into_ret().bool()
+    if typed_call!(
+        crate::interface::FAMILY,
+        0x0074_0f10,
+        crate::interface::caravan_menu::caravan_menu_has_flag(
+            e,
+            crate::word_as(this),
+            crate::word_as(CAF_AI)
+        )
+    )
+    .into_ret()
+    .bool()
     {
         e.set(this, CaravanMenu::eGameState, 0x15);
     } else {
         e.set(this, CaravanMenu::eGameState, 0);
-        typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_DISABLE_ALLCONTROLS), crate::word_as(0u8)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0073_bab0,
+            crate::interface::caravan_menu::caravan_menu_set_flag(
+                e,
+                crate::word_as(this),
+                crate::word_as(CAF_DISABLE_ALLCONTROLS),
+                crate::word_as(0u8)
+            )
+        );
     }
 }
 
 /// The word +0xb4 of `pSelectedCard` (`008d80e0`).
 fn selected_card_b4(e: &mut Engine, menu: u32) -> u32 {
     let card = e.mem.u32(menu + SELECTED_CARD);
-    typed_call!(crate::ai::FAMILY, 0x008d_80e0, crate::ai::operations::dialogue_package_get_target_of_conversation(e, crate::word_as(card))).addr()
+    typed_call!(
+        crate::ai::FAMILY,
+        0x008d_80e0,
+        crate::ai::operations::dialogue_package_get_target_of_conversation(e, crate::word_as(card))
+    )
+    .addr()
 }
 
 /// State 13 (`CA_GAME_PLACECARD_ANIM`): the selected hand card (or, with
@@ -3142,7 +5494,11 @@ fn idle_place_card(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         return;
     }
     if idle_time_is_zero(e) {
-        typed_call!(crate::interface::FAMILY, 0x0074_df90, crate::interface::caravan_menu::fn_0074df90(e, crate::word_as(this)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0074_df90,
+            crate::interface::caravan_menu::fn_0074df90(e, crate::word_as(this))
+        );
         let next = if side == 0 {
             e.mem.u32(menu + NEXT_PLAYER_CARD)
         } else {
@@ -3161,9 +5517,26 @@ fn idle_place_card(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         let sequence = selected_track_animation(e, menu);
         idle_activate(e, manager, sequence);
         if side == 0 {
-            typed_call!(crate::interface::FAMILY, 0x0074_e480, crate::interface::caravan_menu::caravan_menu_select_deck_card(e, crate::word_as(this), crate::word_as(1u8)));
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0074_e480,
+                crate::interface::caravan_menu::caravan_menu_select_deck_card(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(1u8)
+                )
+            );
         }
-        typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_DISABLE_ALLCONTROLS), crate::word_as(1u8)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0073_bab0,
+            crate::interface::caravan_menu::caravan_menu_set_flag(
+                e,
+                crate::word_as(this),
+                crate::word_as(CAF_DISABLE_ALLCONTROLS),
+                crate::word_as(1u8)
+            )
+        );
         e.mem.set_u32(menu + SELECTION_DELAY, 0);
         play_sound(e, CONFIRM_ADD_TO_TRACK_SOUND);
     }
@@ -3196,12 +5569,41 @@ fn idle_place_card(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     let sequence = selected_track_animation(e, menu);
     idle_deactivate(e, manager, sequence);
     let setup = u32::from(
-        typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_TRACK_SETUP))).into_ret().bool(),
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0074_0f10,
+            crate::interface::caravan_menu::caravan_menu_has_flag(
+                e,
+                crate::word_as(this),
+                crate::word_as(CAF_TRACK_SETUP)
+            )
+        )
+        .into_ret()
+        .bool(),
     );
     let player = u8::from(
-        !typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_AI))).into_ret().bool(),
+        !typed_call!(
+            crate::interface::FAMILY,
+            0x0074_0f10,
+            crate::interface::caravan_menu::caravan_menu_has_flag(
+                e,
+                crate::word_as(this),
+                crate::word_as(CAF_AI)
+            )
+        )
+        .into_ret()
+        .bool(),
     );
-    typed_call!(crate::interface::FAMILY, 0x0074_d730, crate::interface::caravan_menu::caravan_menu_update_game_hand_textures(e, crate::word_as(this), crate::word_as(player), crate::word_as(setup)));
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0074_d730,
+        crate::interface::caravan_menu::caravan_menu_update_game_hand_textures(
+            e,
+            crate::word_as(this),
+            crate::word_as(player),
+            crate::word_as(setup)
+        )
+    );
     let manager = hand_manager(e, menu, side);
     let sequence = e.mem.u32(hand_animation(menu, side, 1));
     idle_activate(e, manager, sequence);
@@ -3262,7 +5664,15 @@ fn idle_collect_jokers(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
             };
             if matches && (track != e.mem.u32(menu + 0xe30) || row != e.mem.u32(menu + 0xe34)) {
                 let locations = menu.wrapping_add(track << 4) + JOKER_LOCATIONS;
-                typed_call!(crate::ai::FAMILY, 0x007c_b2e0, crate::ai::components::hitdata_update_array_reserve_slot(e, crate::word_as(locations), crate::word_as(row_slot)));
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x007c_b2e0,
+                    crate::ai::components::hitdata_update_array_reserve_slot(
+                        e,
+                        crate::word_as(locations),
+                        crate::word_as(row_slot)
+                    )
+                );
             }
             let row = e.mem.u32(row_slot);
             e.mem.set_u32(row_slot, row.wrapping_add(1));
@@ -3308,9 +5718,26 @@ fn idle_redraw_card(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
             play_sound(e, ADD_REMOVE_CARD_SOUND);
         }
         if side == 0 {
-            typed_call!(crate::interface::FAMILY, 0x0074_e480, crate::interface::caravan_menu::caravan_menu_select_deck_card(e, crate::word_as(this), crate::word_as(1u8)));
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0074_e480,
+                crate::interface::caravan_menu::caravan_menu_select_deck_card(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(1u8)
+                )
+            );
         }
-        typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_DISABLE_ALLCONTROLS), crate::word_as(1u8)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0073_bab0,
+            crate::interface::caravan_menu::caravan_menu_set_flag(
+                e,
+                crate::word_as(this),
+                crate::word_as(CAF_DISABLE_ALLCONTROLS),
+                crate::word_as(1u8)
+            )
+        );
         e.mem.set_u32(menu + SELECTION_DELAY, 0);
     }
     let bits = idle_time_bits(e);
@@ -3322,7 +5749,16 @@ fn idle_redraw_card(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     if !idle_sequence_reached(e, sequence) {
         return;
     }
-    typed_call!(crate::interface::FAMILY, 0x0074_d730, crate::interface::caravan_menu::caravan_menu_update_game_hand_textures(e, crate::word_as(this), crate::word_as(u8::from(side == 0)), crate::word_as(0u32)));
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0074_d730,
+        crate::interface::caravan_menu::caravan_menu_update_game_hand_textures(
+            e,
+            crate::word_as(this),
+            crate::word_as(u8::from(side == 0)),
+            crate::word_as(0u32)
+        )
+    );
     let manager = hand_manager(e, menu, side);
     let selected = e.mem.u32(menu + 0xe2c);
     let sequence = e
@@ -3345,12 +5781,40 @@ fn idle_redraw_card(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     e.mem.set_u32(menu + 0xe2c, size.wrapping_sub(1));
     idle_check_hand_card(e, this);
     let opponent_side = side == 1
-        && !typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_TRACK_SETUP))).into_ret().bool();
+        && !typed_call!(
+            crate::interface::FAMILY,
+            0x0074_0f10,
+            crate::interface::caravan_menu::caravan_menu_has_flag(
+                e,
+                crate::word_as(this),
+                crate::word_as(CAF_TRACK_SETUP)
+            )
+        )
+        .into_ret()
+        .bool();
     if opponent_side
         || (side == 0
-            && typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_TRACK_SETUP))).into_ret().bool())
+            && typed_call!(
+                crate::interface::FAMILY,
+                0x0074_0f10,
+                crate::interface::caravan_menu::caravan_menu_has_flag(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(CAF_TRACK_SETUP)
+                )
+            )
+            .into_ret()
+            .bool())
     {
-        typed_call!(crate::interface::FAMILY, 0x0074_e480, crate::interface::caravan_menu::caravan_menu_select_deck_card(e, crate::word_as(this), crate::word_as(0u8)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0074_e480,
+            crate::interface::caravan_menu::caravan_menu_select_deck_card(
+                e,
+                crate::word_as(this),
+                crate::word_as(0u8)
+            )
+        );
     }
 }
 
@@ -3442,7 +5906,16 @@ fn idle_discard_track(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     if idle_time_is_zero(e) {
         e.mem.set_u32(menu + 0xe38, 4);
         idle_next_column_down(e, menu, 0, &mut count);
-        typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_DISABLE_ALLCONTROLS), crate::word_as(1u8)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0073_bab0,
+            crate::interface::caravan_menu::caravan_menu_set_flag(
+                e,
+                crate::word_as(this),
+                crate::word_as(CAF_DISABLE_ALLCONTROLS),
+                crate::word_as(1u8)
+            )
+        );
         e.mem.set_u32(menu + SELECTION_DELAY, 0);
         play_sound(e, REMOVE_CARD_SOUND);
     }
@@ -3461,17 +5934,61 @@ fn idle_discard_track(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     }
     for row in 0..7 {
         let track = e.mem.u32(menu + 0xe30);
-        typed_call!(crate::dispatch::FAMILY, 0x0084_54f0, crate::dispatch::refs::array_clear(e, crate::word_as(card_track(menu, track, row)), crate::word_as(1u32)));
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0084_54f0,
+            crate::dispatch::refs::array_clear(
+                e,
+                crate::word_as(card_track(menu, track, row)),
+                crate::word_as(1u32)
+            )
+        );
     }
     e.set(this, CaravanMenu::eGameState, 0x15);
-    if typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_AI))).into_ret().bool()
+    if typed_call!(
+        crate::interface::FAMILY,
+        0x0074_0f10,
+        crate::interface::caravan_menu::caravan_menu_has_flag(
+            e,
+            crate::word_as(this),
+            crate::word_as(CAF_AI)
+        )
+    )
+    .into_ret()
+    .bool()
     {
         idle_select_last_hand_card(e, this);
     }
     let track = e.mem.u32(menu + 0xe30);
-    typed_call!(crate::interface::FAMILY, 0x0074_ee70, crate::interface::caravan_menu::caravan_menu_update_track_value(e, crate::word_as(this), crate::word_as(track)));
-    typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_DESTROY_TRACK), crate::word_as(0u8)));
-    typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_SELECT_TRACK), crate::word_as(0u8)));
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0074_ee70,
+        crate::interface::caravan_menu::caravan_menu_update_track_value(
+            e,
+            crate::word_as(this),
+            crate::word_as(track)
+        )
+    );
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0073_bab0,
+        crate::interface::caravan_menu::caravan_menu_set_flag(
+            e,
+            crate::word_as(this),
+            crate::word_as(CAF_DESTROY_TRACK),
+            crate::word_as(0u8)
+        )
+    );
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0073_bab0,
+        crate::interface::caravan_menu::caravan_menu_set_flag(
+            e,
+            crate::word_as(this),
+            crate::word_as(CAF_SELECT_TRACK),
+            crate::word_as(0u8)
+        )
+    );
 }
 
 /// Moves the selected track's rows from `first` up by one (rows 0 to 5):
@@ -3482,16 +5999,42 @@ fn idle_shift_rows(e: &mut Engine, this: Ptr<CaravanMenu>, first: i32) {
     let mut row = first;
     while row < 6 {
         let track = e.mem.u32(menu + 0xe30);
-        typed_call!(crate::dispatch::FAMILY, 0x0084_54f0, crate::dispatch::refs::array_clear(e, crate::word_as(card_track(menu, track, row as u32)), crate::word_as(1u32)));
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0084_54f0,
+            crate::dispatch::refs::array_clear(
+                e,
+                crate::word_as(card_track(menu, track, row as u32)),
+                crate::word_as(1u32)
+            )
+        );
         let track = e.mem.u32(menu + 0xe30);
         let source = card_track(menu, track, row.wrapping_add(1) as u32);
         let mut index = 0u32;
         while index < array_size(e, source) {
             let slot = array_slot(e, source, index);
             let track = e.mem.u32(menu + 0xe30);
-            typed_call!(crate::ai::FAMILY, 0x007c_b2e0, crate::ai::components::hitdata_update_array_reserve_slot(e, crate::word_as(card_track(menu, track, row as u32)), crate::word_as(slot)));
+            typed_call!(
+                crate::ai::FAMILY,
+                0x007c_b2e0,
+                crate::ai::components::hitdata_update_array_reserve_slot(
+                    e,
+                    crate::word_as(card_track(menu, track, row as u32)),
+                    crate::word_as(slot)
+                )
+            );
             let track = e.mem.u32(menu + 0xe30);
-            typed_call!(crate::interface::FAMILY, 0x0074_e220, crate::interface::caravan_menu::fn_0074e220(e, crate::word_as(this), crate::word_as(track), crate::word_as(row as u32), crate::word_as(index)));
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0074_e220,
+                crate::interface::caravan_menu::fn_0074e220(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(track),
+                    crate::word_as(row as u32),
+                    crate::word_as(index)
+                )
+            );
             index = index.wrapping_add(1);
         }
         row += 1;
@@ -3515,7 +6058,16 @@ fn idle_remove_row(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     if idle_time_is_zero(e) {
         e.mem.set_u32(menu + 0xe38, 4);
         idle_next_column_down(e, menu, u32::MAX, &mut count);
-        typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_DISABLE_ALLCONTROLS), crate::word_as(1u8)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0073_bab0,
+            crate::interface::caravan_menu::caravan_menu_set_flag(
+                e,
+                crate::word_as(this),
+                crate::word_as(CAF_DISABLE_ALLCONTROLS),
+                crate::word_as(1u8)
+            )
+        );
     }
     let first = e.mem.u32(menu + 0xe34);
     idle_update_track_rows(e, menu, first, ebp - 0x474);
@@ -3533,12 +6085,30 @@ fn idle_remove_row(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         reset_idle_time(e);
         return;
     }
-    if !typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_JOKER))).into_ret().bool()
+    if !typed_call!(
+        crate::interface::FAMILY,
+        0x0074_0f10,
+        crate::interface::caravan_menu::caravan_menu_has_flag(
+            e,
+            crate::word_as(this),
+            crate::word_as(CAF_JOKER)
+        )
+    )
+    .into_ret()
+    .bool()
     {
         let first = e.mem.i32(menu + 0xe34);
         idle_shift_rows(e, this, first);
         let track = e.mem.u32(menu + 0xe30);
-        typed_call!(crate::dispatch::FAMILY, 0x0084_54f0, crate::dispatch::refs::array_clear(e, crate::word_as(card_track(menu, track, 6)), crate::word_as(1u32)));
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0084_54f0,
+            crate::dispatch::refs::array_clear(
+                e,
+                crate::word_as(card_track(menu, track, 6)),
+                crate::word_as(1u32)
+            )
+        );
     } else {
         let mut more = true;
         let mut start = e.mem.i32(menu + 0xe34);
@@ -3546,7 +6116,16 @@ fn idle_remove_row(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
             idle_shift_rows(e, this, start);
             let track = e.mem.u32(menu + 0xe30);
             let locations = menu.wrapping_add(track << 4) + JOKER_LOCATIONS;
-            typed_call!(crate::ai::FAMILY, 0x006b_f8f0, crate::ai::methods::bs_simple_array_item_change_remove(e, crate::word_as(locations), crate::word_as(0u32), crate::word_as(1u32)));
+            typed_call!(
+                crate::ai::FAMILY,
+                0x006b_f8f0,
+                crate::ai::methods::bs_simple_array_item_change_remove(
+                    e,
+                    crate::word_as(locations),
+                    crate::word_as(0u32),
+                    crate::word_as(1u32)
+                )
+            );
             let track = e.mem.u32(menu + 0xe30);
             let locations = menu.wrapping_add(track << 4) + JOKER_LOCATIONS;
             if array_size(e, locations) != 0 {
@@ -3595,7 +6174,16 @@ fn idle_restore_row(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         if count == 0 {
             skip = true;
         }
-        typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_DISABLE_ALLCONTROLS), crate::word_as(1u8)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0073_bab0,
+            crate::interface::caravan_menu::caravan_menu_set_flag(
+                e,
+                crate::word_as(this),
+                crate::word_as(CAF_DISABLE_ALLCONTROLS),
+                crate::word_as(1u8)
+            )
+        );
     }
     if !skip {
         let first = e.mem.u32(menu + 0xe34);
@@ -3618,8 +6206,26 @@ fn idle_restore_row(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
             reset_idle_time(e);
         } else {
             let track = e.mem.u32(menu + 0xe30);
-            typed_call!(crate::interface::FAMILY, 0x0074_ee70, crate::interface::caravan_menu::caravan_menu_update_track_value(e, crate::word_as(this), crate::word_as(track)));
-            if typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_JOKER))).into_ret().bool()
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0074_ee70,
+                crate::interface::caravan_menu::caravan_menu_update_track_value(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(track)
+                )
+            );
+            if typed_call!(
+                crate::interface::FAMILY,
+                0x0074_0f10,
+                crate::interface::caravan_menu::caravan_menu_has_flag(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(CAF_JOKER)
+                )
+            )
+            .into_ret()
+            .bool()
             {
                 e.set(this, CaravanMenu::eGameState, 0x13);
             } else {
@@ -3627,7 +6233,11 @@ fn idle_restore_row(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
             }
         }
     }
-    typed_call!(crate::interface::FAMILY, 0x0074_9740, crate::interface::caravan_menu::caravan_menu_update_caravan_flags(e, crate::word_as(this)));
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0074_9740,
+        crate::interface::caravan_menu::caravan_menu_update_caravan_flags(e, crate::word_as(this))
+    );
 }
 
 /// State 19: the next track with joker locations (from `iSelectedTrack`)
@@ -3635,7 +6245,16 @@ fn idle_restore_row(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
 /// without one state 0x15 and `CAF_JOKER` cleared.
 fn idle_next_joker(e: &mut Engine, this: Ptr<CaravanMenu>) {
     let menu = this.addr();
-    typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_JOKER), crate::word_as(1u8)));
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0073_bab0,
+        crate::interface::caravan_menu::caravan_menu_set_flag(
+            e,
+            crate::word_as(this),
+            crate::word_as(CAF_JOKER),
+            crate::word_as(1u8)
+        )
+    );
     while e.mem.i32(menu + 0xe30) < 6 {
         let track = e.mem.u32(menu + 0xe30);
         let locations = menu.wrapping_add(track << 4) + JOKER_LOCATIONS;
@@ -3647,7 +6266,16 @@ fn idle_next_joker(e: &mut Engine, this: Ptr<CaravanMenu>) {
     }
     if e.mem.i32(menu + 0xe30) >= 6 {
         e.set(this, CaravanMenu::eGameState, 0x15);
-        typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_JOKER), crate::word_as(0u8)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0073_bab0,
+            crate::interface::caravan_menu::caravan_menu_set_flag(
+                e,
+                crate::word_as(this),
+                crate::word_as(CAF_JOKER),
+                crate::word_as(0u8)
+            )
+        );
     } else {
         let track = e.mem.u32(menu + 0xe30);
         let locations = menu.wrapping_add(track << 4) + JOKER_LOCATIONS;
@@ -3697,13 +6325,47 @@ fn idle_input(e: &mut Engine, this: Ptr<CaravanMenu>, input: &mut IdleInput) {
         2 => idle_game_input(e, this, input),
         3 => {
             let owner = e.global::<u32>(CONTROLS_OWNER);
-            let controls = typed_call!(crate::game_update::FAMILY, 0x0087_7720, crate::game_update::readers::controls(e, crate::word_as(owner))).into_ret().u32();
-            let mut pressed = typed_call!(crate::game_update::FAMILY, 0x00a2_3a50, crate::game_update::controls::mouse_state(e, crate::word_as(controls), crate::word_as(0u32), crate::word_as(1u32))).into_ret().u32()
+            let controls = typed_call!(
+                crate::game_update::FAMILY,
+                0x0087_7720,
+                crate::game_update::readers::controls(e, crate::word_as(owner))
+            )
+            .into_ret()
+            .u32();
+            let mut pressed = typed_call!(
+                crate::game_update::FAMILY,
+                0x00a2_3a50,
+                crate::game_update::controls::mouse_state(
+                    e,
+                    crate::word_as(controls),
+                    crate::word_as(0u32),
+                    crate::word_as(1u32)
+                )
+            )
+            .into_ret()
+            .u32()
                 != 0;
             if !pressed {
                 let owner = e.global::<u32>(CONTROLS_OWNER);
-                let controls = typed_call!(crate::game_update::FAMILY, 0x0087_7720, crate::game_update::readers::controls(e, crate::word_as(owner))).into_ret().u32();
-                pressed = typed_call!(crate::game_update::FAMILY, 0x00a2_3a50, crate::game_update::controls::mouse_state(e, crate::word_as(controls), crate::word_as(1u32), crate::word_as(1u32))).into_ret().u32()
+                let controls = typed_call!(
+                    crate::game_update::FAMILY,
+                    0x0087_7720,
+                    crate::game_update::readers::controls(e, crate::word_as(owner))
+                )
+                .into_ret()
+                .u32();
+                pressed = typed_call!(
+                    crate::game_update::FAMILY,
+                    0x00a2_3a50,
+                    crate::game_update::controls::mouse_state(
+                        e,
+                        crate::word_as(controls),
+                        crate::word_as(1u32),
+                        crate::word_as(1u32)
+                    )
+                )
+                .into_ret()
+                .u32()
                     != 0;
             }
             if pressed {
@@ -3726,9 +6388,21 @@ fn idle_deck_input(e: &mut Engine, this: Ptr<CaravanMenu>, input: &mut IdleInput
     let menu = this.addr();
     if input.x != 0 {
         let value = idle_meter_value(e, this);
-        let magnitude = typed_call!(crate::pathing::FAMILY, 0x0040_8840, crate::pathing::point::abs(e, crate::word_as(x87_quiet_bits(input.x_bits)))).into_ret().f64();
+        let magnitude = typed_call!(
+            crate::pathing::FAMILY,
+            0x0040_8840,
+            crate::pathing::point::abs(e, crate::word_as(x87_quiet_bits(input.x_bits)))
+        )
+        .into_ret()
+        .f64();
         let sum = x87_add(x87_div(x87_m32(input.x_bits), magnitude), value);
-        let index = typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, sum)).into_ret().i32();
+        let index = typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_62c0,
+            crate::crt::math::ftol2_sse(e, sum)
+        )
+        .into_ret()
+        .i32();
         if index >= 0 && (index as u32) < e.get(this, CaravanMenu::iTotalCards) {
             e.set(this, CaravanMenu::iNumSteps, 1);
             idle_set_meter(e, this, index);
@@ -3740,9 +6414,22 @@ fn idle_deck_input(e: &mut Engine, this: Ptr<CaravanMenu>, input: &mut IdleInput
             e.set(this, CaravanMenu::eGameState, next);
         }
     }
-    if !typed_call!(crate::game_update::FAMILY, 0x004b_71d0, crate::game_update::readers::platform_swap(e)).into_ret().bool() {
+    if !typed_call!(
+        crate::game_update::FAMILY,
+        0x004b_71d0,
+        crate::game_update::readers::platform_swap(e)
+    )
+    .into_ret()
+    .bool()
+    {
         let interface = e.global::<u32>(CARAVAN_INTERFACE);
-        let level = typed_call!(crate::sky::FAMILY, 0x0063_9aa0, crate::sky::precipitation::float_at_48(e, crate::word_as(interface))).into_ret().f64();
+        let level = typed_call!(
+            crate::sky::FAMILY,
+            0x0063_9aa0,
+            crate::sky::precipitation::float_at_48(e, crate::word_as(interface))
+        )
+        .into_ret()
+        .f64();
         if level == e.global::<f64>(ZERO_DOUBLE)
             && e.mem.u8(menu + BYTE_E85) != 0
             && e.get(this, CaravanMenu::eActiveMenu) == 1
@@ -3750,7 +6437,13 @@ fn idle_deck_input(e: &mut Engine, this: Ptr<CaravanMenu>, input: &mut IdleInput
             e.set(this, CaravanMenu::iNumSteps, 0);
             e.mem.set_u8(menu + BYTE_E85, 0);
             let value = idle_meter_value(e, this);
-            let current = typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, value)).into_ret().i32();
+            let current = typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_62c0,
+                crate::crt::math::ftol2_sse(e, value)
+            )
+            .into_ret()
+            .i32();
             let moved = current.wrapping_sub(e.get(this, CaravanMenu::iPrevValue));
             // `XOR EDX,EDX; JZ`: the compiler's jump past this block is
             // always taken, so the block never runs.
@@ -3775,14 +6468,35 @@ fn idle_deck_input(e: &mut Engine, this: Ptr<CaravanMenu>, input: &mut IdleInput
             e.set(this, CaravanMenu::iPrevValue, current);
         } else if e.mem.u8(menu + BYTE_E85) == 0 {
             let interface = e.global::<u32>(CARAVAN_INTERFACE);
-            let level = typed_call!(crate::sky::FAMILY, 0x0063_9aa0, crate::sky::precipitation::float_at_48(e, crate::word_as(interface))).into_ret().f64();
+            let level = typed_call!(
+                crate::sky::FAMILY,
+                0x0063_9aa0,
+                crate::sky::precipitation::float_at_48(e, crate::word_as(interface))
+            )
+            .into_ret()
+            .f64();
             if level > e.global::<f64>(ZERO_DOUBLE) {
                 let value = idle_meter_value(e, this);
-                let current = typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, value)).into_ret().i32();
+                let current = typed_call!(
+                    crate::crt::FAMILY,
+                    0x00ec_62c0,
+                    crate::crt::math::ftol2_sse(e, value)
+                )
+                .into_ret()
+                .i32();
                 e.set(this, CaravanMenu::iPrevValue, current);
                 e.mem.set_u8(menu + BYTE_E85, 1);
                 let interface = e.global::<u32>(CARAVAN_INTERFACE);
-                let position = typed_call!(crate::interface::FAMILY, 0x0074_7d00, crate::interface::caravan_menu::fn_00747d00(e, crate::word_as(Ptr::<()>::new(interface)))).into_ret().i32();
+                let position = typed_call!(
+                    crate::interface::FAMILY,
+                    0x0074_7d00,
+                    crate::interface::caravan_menu::fn_00747d00(
+                        e,
+                        crate::word_as(Ptr::<()>::new(interface))
+                    )
+                )
+                .into_ret()
+                .i32();
                 e.set(this, CaravanMenu::iPrevXLocation, position);
             }
         }
@@ -3809,7 +6523,13 @@ fn idle_deck_input(e: &mut Engine, this: Ptr<CaravanMenu>, input: &mut IdleInput
         return;
     }
     let value = idle_meter_value(e, this);
-    let index = typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, x87_add(value, f64::from(input.x)))).into_ret().i32();
+    let index = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_62c0,
+        crate::crt::math::ftol2_sse(e, x87_add(value, f64::from(input.x)))
+    )
+    .into_ret()
+    .i32();
     if index >= 0 && (index as u32) < e.get(this, CaravanMenu::iTotalCards) {
         idle_set_meter(e, this, index);
         let next = i32::from(input.x <= 0) + 5;
@@ -3827,21 +6547,63 @@ fn idle_deck_input(e: &mut Engine, this: Ptr<CaravanMenu>, input: &mut IdleInput
 fn idle_meter_drag(e: &mut Engine, this: Ptr<CaravanMenu>) {
     let width = e.call(SCREEN_WIDTH, &args![]).f64();
     let total = f64::from(e.get(this, CaravanMenu::iTotalCards));
-    let step = typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, x87_div(width, total))).into_ret().i32();
+    let step = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_62c0,
+        crate::crt::math::ftol2_sse(e, x87_div(width, total))
+    )
+    .into_ret()
+    .i32();
     let interface = e.global::<u32>(CARAVAN_INTERFACE);
-    typed_call!(crate::interface::FAMILY, 0x0074_7d00, crate::interface::caravan_menu::fn_00747d00(e, crate::word_as(Ptr::<()>::new(interface))));
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0074_7d00,
+        crate::interface::caravan_menu::fn_00747d00(e, crate::word_as(Ptr::<()>::new(interface)))
+    );
     let interface = e.global::<u32>(CARAVAN_INTERFACE);
-    let position = typed_call!(crate::interface::FAMILY, 0x0074_7d00, crate::interface::caravan_menu::fn_00747d00(e, crate::word_as(Ptr::<()>::new(interface)))).into_ret().i32();
+    let position = typed_call!(
+        crate::interface::FAMILY,
+        0x0074_7d00,
+        crate::interface::caravan_menu::fn_00747d00(e, crate::word_as(Ptr::<()>::new(interface)))
+    )
+    .into_ret()
+    .i32();
     let mut moved = position.wrapping_sub(e.get(this, CaravanMenu::iPrevXLocation));
     moved = moved.wrapping_div(step.wrapping_neg());
     if moved != 0 {
         let total = e.get(this, CaravanMenu::iTotalCards);
         let target = e.get(this, CaravanMenu::iPrevValue).wrapping_add(moved);
-        let raised = typed_call!(crate::forms::FAMILY, 0x0064_7b70, crate::forms::methods::object_get_3(e, crate::word_as(target), crate::word_as(0u32))).into_ret().i32();
-        let clamped = typed_call!(crate::forms::FAMILY, 0x004a_8f20, crate::forms::methods::object_get_2(e, crate::word_as(raised), crate::word_as(total))).into_ret().i32();
+        let raised = typed_call!(
+            crate::forms::FAMILY,
+            0x0064_7b70,
+            crate::forms::methods::object_get_3(e, crate::word_as(target), crate::word_as(0u32))
+        )
+        .into_ret()
+        .i32();
+        let clamped = typed_call!(
+            crate::forms::FAMILY,
+            0x004a_8f20,
+            crate::forms::methods::object_get_2(e, crate::word_as(raised), crate::word_as(total))
+        )
+        .into_ret()
+        .i32();
         idle_set_meter(e, this, clamped);
-        if typed_call!(crate::dispatch::FAMILY, 0x00ec_7d40, crate::dispatch::methods::object_get_2(e, crate::word_as(moved))).into_ret().i32() < 5 {
-            let steps = typed_call!(crate::dispatch::FAMILY, 0x00ec_7d40, crate::dispatch::methods::object_get_2(e, crate::word_as(moved))).into_ret().i32();
+        if typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_7d40,
+            crate::dispatch::methods::object_get_2(e, crate::word_as(moved))
+        )
+        .into_ret()
+        .i32()
+            < 5
+        {
+            let steps = typed_call!(
+                crate::dispatch::FAMILY,
+                0x00ec_7d40,
+                crate::dispatch::methods::object_get_2(e, crate::word_as(moved))
+            )
+            .into_ret()
+            .i32();
             e.set(this, CaravanMenu::iNumSteps, steps);
             e.set(this, CaravanMenu::eGameState, i32::from(moved <= 0) + 5);
         } else {
@@ -3853,14 +6615,32 @@ fn idle_meter_drag(e: &mut Engine, this: Ptr<CaravanMenu>) {
 /// The step of a stick float: 0.0 within 0.01 (`01031148`), else the
 /// float over its magnitude; truncated.
 fn idle_stick_step(e: &mut Engine, bits: u32) -> i32 {
-    let magnitude = typed_call!(crate::pathing::FAMILY, 0x0040_8840, crate::pathing::point::abs(e, crate::word_as(x87_quiet_bits(bits)))).into_ret().f64();
+    let magnitude = typed_call!(
+        crate::pathing::FAMILY,
+        0x0040_8840,
+        crate::pathing::point::abs(e, crate::word_as(x87_quiet_bits(bits)))
+    )
+    .into_ret()
+    .f64();
     let step = if magnitude < e.global::<f64>(STICK_THRESHOLD) {
         0.0
     } else {
-        let magnitude = typed_call!(crate::pathing::FAMILY, 0x0040_8840, crate::pathing::point::abs(e, crate::word_as(x87_quiet_bits(bits)))).into_ret().f64();
+        let magnitude = typed_call!(
+            crate::pathing::FAMILY,
+            0x0040_8840,
+            crate::pathing::point::abs(e, crate::word_as(x87_quiet_bits(bits)))
+        )
+        .into_ret()
+        .f64();
         x87_div(x87_m32(bits), magnitude)
     };
-    typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, step)).into_ret().i32()
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_62c0,
+        crate::crt::math::ftol2_sse(e, step)
+    )
+    .into_ret()
+    .i32()
 }
 
 /// The game menu's input: in state 0 the pending key gives the steps; any
@@ -3884,15 +6664,37 @@ fn idle_game_input(e: &mut Engine, this: Ptr<CaravanMenu>, input: &mut IdleInput
         return;
     }
     e.mem.set_u32(menu + SELECTION_DELAY, idle_time_bits(e));
-    if !typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_SELECT_TRACK))).into_ret().bool()
+    if !typed_call!(
+        crate::interface::FAMILY,
+        0x0074_0f10,
+        crate::interface::caravan_menu::caravan_menu_has_flag(
+            e,
+            crate::word_as(this),
+            crate::word_as(CAF_SELECT_TRACK)
+        )
+    )
+    .into_ret()
+    .bool()
     {
-        let magnitude = typed_call!(crate::pathing::FAMILY, 0x0040_8840, crate::pathing::point::abs(e, crate::word_as(x87_quiet_bits(input.x_bits)))).into_ret().f64();
+        let magnitude = typed_call!(
+            crate::pathing::FAMILY,
+            0x0040_8840,
+            crate::pathing::point::abs(e, crate::word_as(x87_quiet_bits(input.x_bits)))
+        )
+        .into_ret()
+        .f64();
         let selected = e.mem.i32(menu + 0xe2c);
         let step = x87_add(
             x87_div(x87_m32(input.x_bits), magnitude),
             f64::from(selected),
         );
-        let selected = typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, step)).into_ret().i32();
+        let selected = typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_62c0,
+            crate::crt::math::ftol2_sse(e, step)
+        )
+        .into_ret()
+        .i32();
         e.mem.set_u32(menu + 0xe2c, selected as u32);
         let size = array_size(e, menu + PLAYER_HAND) as i32;
         if e.mem.i32(menu + 0xe2c) > size.wrapping_sub(1) {
@@ -3901,26 +6703,89 @@ fn idle_game_input(e: &mut Engine, this: Ptr<CaravanMenu>, input: &mut IdleInput
             e.mem.set_u32(menu + 0xe2c, size.wrapping_sub(1) as u32);
         }
         play_sound(e, SWITCH_CARD_SOUND);
-        typed_call!(crate::interface::FAMILY, 0x0074_e480, crate::interface::caravan_menu::caravan_menu_select_deck_card(e, crate::word_as(this), crate::word_as(0u8)));
-        let high = typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_TRACK_SETUP))).into_ret().bool()
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0074_e480,
+            crate::interface::caravan_menu::caravan_menu_select_deck_card(
+                e,
+                crate::word_as(this),
+                crate::word_as(0u8)
+            )
+        );
+        let high = typed_call!(
+            crate::interface::FAMILY,
+            0x0074_0f10,
+            crate::interface::caravan_menu::caravan_menu_has_flag(
+                e,
+                crate::word_as(this),
+                crate::word_as(CAF_TRACK_SETUP)
+            )
+        )
+        .into_ret()
+        .bool()
             && {
                 let selected = e.mem.u32(menu + 0xe2c);
                 card_b4(e, menu + PLAYER_HAND, selected) as i32 > 10
             };
-        typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_DISABLE_A), crate::word_as(u8::from(high))));
-        typed_call!(crate::interface::FAMILY, 0x0074_9a40, crate::interface::caravan_menu::caravan_menu_update_tile_alpha(e, crate::word_as(this), crate::word_as(-1i32)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0073_bab0,
+            crate::interface::caravan_menu::caravan_menu_set_flag(
+                e,
+                crate::word_as(this),
+                crate::word_as(CAF_DISABLE_A),
+                crate::word_as(u8::from(high))
+            )
+        );
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0074_9a40,
+            crate::interface::caravan_menu::caravan_menu_update_tile_alpha(
+                e,
+                crate::word_as(this),
+                crate::word_as(-1i32)
+            )
+        );
         return;
     }
-    if typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_TRACK_SETUP))).into_ret().bool()
+    if typed_call!(
+        crate::interface::FAMILY,
+        0x0074_0f10,
+        crate::interface::caravan_menu::caravan_menu_has_flag(
+            e,
+            crate::word_as(this),
+            crate::word_as(CAF_TRACK_SETUP)
+        )
+    )
+    .into_ret()
+    .bool()
     {
         return;
     }
     let x_step = idle_stick_step(e, input.x_bits);
     let y_step = idle_stick_step(e, input.y_bits);
-    if typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_DESTROY_TRACK))).into_ret().bool()
+    if typed_call!(
+        crate::interface::FAMILY,
+        0x0074_0f10,
+        crate::interface::caravan_menu::caravan_menu_has_flag(
+            e,
+            crate::word_as(this),
+            crate::word_as(CAF_DESTROY_TRACK)
+        )
+    )
+    .into_ret()
+    .bool()
     {
         let track = e.mem.u32(menu + 0xe30);
-        typed_call!(crate::interface::FAMILY, 0x0074_ed40, crate::interface::caravan_menu::caravan_menu_deselect_whole_track(e, crate::word_as(this), crate::word_as(track)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0074_ed40,
+            crate::interface::caravan_menu::caravan_menu_deselect_whole_track(
+                e,
+                crate::word_as(this),
+                crate::word_as(track)
+            )
+        );
         let track = e.mem.i32(menu + 0xe30).wrapping_add(x_step);
         e.mem.set_u32(menu + 0xe30, track as u32);
         let track = e.mem.i32(menu + 0xe30);
@@ -3928,9 +6793,26 @@ fn idle_game_input(e: &mut Engine, this: Ptr<CaravanMenu>, input: &mut IdleInput
         e.mem.set_u32(menu + 0xe30, clamped as u32);
         play_sound(e, TOGGLE_TRACK_SOUND);
         let track = e.mem.u32(menu + 0xe30);
-        typed_call!(crate::interface::FAMILY, 0x0074_ecb0, crate::interface::caravan_menu::caravan_menu_select_whole_track(e, crate::word_as(this), crate::word_as(track)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0074_ecb0,
+            crate::interface::caravan_menu::caravan_menu_select_whole_track(
+                e,
+                crate::word_as(this),
+                crate::word_as(track)
+            )
+        );
     } else {
-        typed_call!(crate::interface::FAMILY, 0x0074_f360, crate::interface::caravan_menu::caravan_menu_handle_track_selection(e, crate::word_as(this), crate::word_as(x_step), crate::word_as(y_step)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0074_f360,
+            crate::interface::caravan_menu::caravan_menu_handle_track_selection(
+                e,
+                crate::word_as(this),
+                crate::word_as(x_step),
+                crate::word_as(y_step)
+            )
+        );
     }
 }
 
@@ -3951,8 +6833,24 @@ fn idle_game_input(e: &mut Engine, this: Ptr<CaravanMenu>, input: &mut IdleInput
 /// byte `011d9184` the package is printed.
 fn idle_next_turn(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     let menu = this.addr();
-    typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_AI), crate::word_as(1u8)));
-    if typed_call!(crate::interface::FAMILY, 0x0075_2e20, crate::interface::caravan_menu::caravan_menu_is_game_over(e, crate::word_as(this))).into_ret().bool() {
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0073_bab0,
+        crate::interface::caravan_menu::caravan_menu_set_flag(
+            e,
+            crate::word_as(this),
+            crate::word_as(CAF_AI),
+            crate::word_as(1u8)
+        )
+    );
+    if typed_call!(
+        crate::interface::FAMILY,
+        0x0075_2e20,
+        crate::interface::caravan_menu::caravan_menu_is_game_over(e, crate::word_as(this))
+    )
+    .into_ret()
+    .bool()
+    {
         e.set(this, CaravanMenu::eGameState, 0x16);
         return;
     }
@@ -3962,22 +6860,74 @@ fn idle_next_turn(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         e.mem.set_u32(menu + 0xe30, 0);
         e.mem.set_u32(menu + SELECTED_CARD, 0);
         e.mem.set_u32(menu + SELECTED_OBJECT, 0);
-        typed_call!(crate::interface::FAMILY, 0x0074_e480, crate::interface::caravan_menu::caravan_menu_select_deck_card(e, crate::word_as(this), crate::word_as(0u8)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0074_e480,
+            crate::interface::caravan_menu::caravan_menu_select_deck_card(
+                e,
+                crate::word_as(this),
+                crate::word_as(0u8)
+            )
+        );
         let toggled = u8::from(e.mem.u8(menu + BYTE_E86) == 0);
         e.mem.set_u8(menu + BYTE_E86, toggled);
         e.set(this, CaravanMenu::eGameState, 0);
-        typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_DISABLE_ALLCONTROLS), crate::word_as(0u8)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0073_bab0,
+            crate::interface::caravan_menu::caravan_menu_set_flag(
+                e,
+                crate::word_as(this),
+                crate::word_as(CAF_DISABLE_ALLCONTROLS),
+                crate::word_as(0u8)
+            )
+        );
         idle_refresh(e, this);
-        typed_call!(crate::interface::FAMILY, 0x0073_bab0, crate::interface::caravan_menu::caravan_menu_set_flag(e, crate::word_as(this), crate::word_as(CAF_AI), crate::word_as(0u8)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0073_bab0,
+            crate::interface::caravan_menu::caravan_menu_set_flag(
+                e,
+                crate::word_as(this),
+                crate::word_as(CAF_AI),
+                crate::word_as(0u8)
+            )
+        );
         return;
     }
     e.mem.set_u8(menu + BYTE_E86, 0);
     let package = ebp - 0x31c;
-    typed_call!(crate::interface::FAMILY, 0x0074_fdc0, crate::interface::caravan_menu_play::fn_0074fdc0(e, crate::word_as(this), crate::word_as(package))).into_ret().u32();
-    if typed_call!(crate::interface::FAMILY, 0x0074_0f10, crate::interface::caravan_menu::caravan_menu_has_flag(e, crate::word_as(this), crate::word_as(CAF_TRACK_SETUP))).into_ret().bool()
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0074_fdc0,
+        crate::interface::caravan_menu_play::fn_0074fdc0(
+            e,
+            crate::word_as(this),
+            crate::word_as(package)
+        )
+    )
+    .into_ret()
+    .u32();
+    if typed_call!(
+        crate::interface::FAMILY,
+        0x0074_0f10,
+        crate::interface::caravan_menu::caravan_menu_has_flag(
+            e,
+            crate::word_as(this),
+            crate::word_as(CAF_TRACK_SETUP)
+        )
+    )
+    .into_ret()
+    .bool()
     {
         if array_size(e, package) == 6 {
-            let card = typed_call!(crate::scene::FAMILY, 0x0082_5c00, crate::scene::frame::word_at_14(e, crate::word_as(package))).into_ret().u32();
+            let card = typed_call!(
+                crate::scene::FAMILY,
+                0x0082_5c00,
+                crate::scene::frame::word_at_14(e, crate::word_as(package))
+            )
+            .into_ret()
+            .u32();
             e.mem.set_u32(menu + 0xe2c, card);
             let selected = e.mem.u32(menu + 0xe2c);
             let chosen = array_element(e, menu + NPC_HAND, selected);
@@ -3989,14 +6939,58 @@ fn idle_next_turn(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
             let discarded = array_element(e, menu + NPC_HAND, selected);
             e.mem.set_u32(ebp - 0x320, discarded);
             let selected = e.mem.u32(menu + 0xe2c);
-            typed_call!(crate::ai::FAMILY, 0x006b_f8f0, crate::ai::methods::bs_simple_array_item_change_remove(e, crate::word_as(menu + NPC_HAND), crate::word_as(selected), crate::word_as(1u32)));
-            typed_call!(crate::ai::FAMILY, 0x007c_b2e0, crate::ai::components::hitdata_update_array_reserve_slot(e, crate::word_as(menu + NPC_HAND), crate::word_as(ebp - 0x324)));
+            typed_call!(
+                crate::ai::FAMILY,
+                0x006b_f8f0,
+                crate::ai::methods::bs_simple_array_item_change_remove(
+                    e,
+                    crate::word_as(menu + NPC_HAND),
+                    crate::word_as(selected),
+                    crate::word_as(1u32)
+                )
+            );
+            typed_call!(
+                crate::ai::FAMILY,
+                0x007c_b2e0,
+                crate::ai::components::hitdata_update_array_reserve_slot(
+                    e,
+                    crate::word_as(menu + NPC_HAND),
+                    crate::word_as(ebp - 0x324)
+                )
+            );
             let next = e.mem.u32(menu + NEXT_NPC_CARD);
-            typed_call!(crate::ai::FAMILY, 0x006b_f8f0, crate::ai::methods::bs_simple_array_item_change_remove(e, crate::word_as(menu + NPC_DECK), crate::word_as(next), crate::word_as(1u32)));
+            typed_call!(
+                crate::ai::FAMILY,
+                0x006b_f8f0,
+                crate::ai::methods::bs_simple_array_item_change_remove(
+                    e,
+                    crate::word_as(menu + NPC_DECK),
+                    crate::word_as(next),
+                    crate::word_as(1u32)
+                )
+            );
             let remaining = array_size(e, menu + NPC_DECK);
-            let next = typed_call!(crate::ai::FAMILY, 0x0094_4460, crate::ai::operations::playercharacter_query_in_order(e, crate::word_as(0u32), crate::word_as(remaining))).into_ret().u32();
+            let next = typed_call!(
+                crate::ai::FAMILY,
+                0x0094_4460,
+                crate::ai::operations::playercharacter_query_in_order(
+                    e,
+                    crate::word_as(0u32),
+                    crate::word_as(remaining)
+                )
+            )
+            .into_ret()
+            .u32();
             e.mem.set_u32(menu + NEXT_NPC_CARD, next);
-            typed_call!(crate::interface::FAMILY, 0x0074_d190, crate::interface::caravan_menu::fn_0074d190(e, crate::word_as(this), crate::word_as(0u8)));
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0074_d190,
+                crate::interface::caravan_menu::fn_0074d190(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(0u8)
+                )
+            );
             e.mem.set_u8(menu + BYTE_E86, 1);
             e.set(this, CaravanMenu::eGameState, 0xc);
         } else {
@@ -4008,7 +7002,13 @@ fn idle_next_turn(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
                 track -= 1;
             }
             e.mem.set_u32(menu + 0xe30, track as u32);
-            let card = typed_call!(crate::scene::FAMILY, 0x0082_5c00, crate::scene::frame::word_at_14(e, crate::word_as(package))).into_ret().u32();
+            let card = typed_call!(
+                crate::scene::FAMILY,
+                0x0082_5c00,
+                crate::scene::frame::word_at_14(e, crate::word_as(package))
+            )
+            .into_ret()
+            .u32();
             e.mem.set_u32(menu + 0xe2c, card);
             e.mem.set_u32(menu + 0xe34, 0);
             let row = e.mem.u32(menu + 0xe34);
@@ -4017,25 +7017,72 @@ fn idle_next_turn(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
             let selected = e.mem.u32(menu + 0xe2c);
             let chosen = array_element(e, menu + NPC_HAND, selected);
             e.mem.set_u32(menu + SELECTED_CARD, chosen);
-            typed_call!(crate::magic::FAMILY, 0x0041_fd00, crate::magic::fields::non_actor_magic_caster_set_current_spell(e, crate::word_as(package), crate::word_as(track as u32)));
-            typed_call!(crate::cell_refs::FAMILY, 0x0043_7730, crate::cell_refs::records::set_extra_say_to_topic_info_p_topic(e, crate::word_as(package), crate::word_as(0u32)));
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0041_fd00,
+                crate::magic::fields::non_actor_magic_caster_set_current_spell(
+                    e,
+                    crate::word_as(package),
+                    crate::word_as(track as u32)
+                )
+            );
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_7730,
+                crate::cell_refs::records::set_extra_say_to_topic_info_p_topic(
+                    e,
+                    crate::word_as(package),
+                    crate::word_as(0u32)
+                )
+            );
             if e.global::<u8>(CREATE_BYTE) != 0 {
-                typed_call!(crate::interface::FAMILY, 0x0073_b730, crate::interface::caravan_menu::caravan_ai_package_print_what_is_he_thinking(e, crate::word_as(Ptr::<()>::new(package)), crate::word_as(menu + NPC_HAND)));
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x0073_b730,
+                    crate::interface::caravan_menu::caravan_ai_package_print_what_is_he_thinking(
+                        e,
+                        crate::word_as(Ptr::<()>::new(package)),
+                        crate::word_as(menu + NPC_HAND)
+                    )
+                );
             }
             let selected = e.mem.u32(menu + 0xe2c);
             let placed = array_element(e, menu + NPC_HAND, selected);
             e.mem.set_u32(ebp - 0x328, placed);
             let selected = e.mem.u32(menu + 0xe2c);
-            typed_call!(crate::ai::FAMILY, 0x006b_f8f0, crate::ai::methods::bs_simple_array_item_change_remove(e, crate::word_as(menu + NPC_HAND), crate::word_as(selected), crate::word_as(1u32)));
+            typed_call!(
+                crate::ai::FAMILY,
+                0x006b_f8f0,
+                crate::ai::methods::bs_simple_array_item_change_remove(
+                    e,
+                    crate::word_as(menu + NPC_HAND),
+                    crate::word_as(selected),
+                    crate::word_as(1u32)
+                )
+            );
             let row = e.mem.u32(menu + 0xe34);
-            typed_call!(crate::ai::FAMILY, 0x007c_b2e0, crate::ai::components::hitdata_update_array_reserve_slot(e, crate::word_as(card_track(menu, track as u32, row)), crate::word_as(ebp - 0x328)));
+            typed_call!(
+                crate::ai::FAMILY,
+                0x007c_b2e0,
+                crate::ai::components::hitdata_update_array_reserve_slot(
+                    e,
+                    crate::word_as(card_track(menu, track as u32, row)),
+                    crate::word_as(ebp - 0x328)
+                )
+            );
             e.set(this, CaravanMenu::eGameState, 0xb);
         }
         return;
     }
     if array_size(e, package) == 6 {
         if e.mem.u32(menu + NEXT_NPC_CARD) != u32::MAX {
-            let card = typed_call!(crate::scene::FAMILY, 0x0082_5c00, crate::scene::frame::word_at_14(e, crate::word_as(package))).into_ret().u32();
+            let card = typed_call!(
+                crate::scene::FAMILY,
+                0x0082_5c00,
+                crate::scene::frame::word_at_14(e, crate::word_as(package))
+            )
+            .into_ret()
+            .u32();
             e.mem.set_u32(menu + 0xe2c, card);
             let next = e.mem.u32(menu + NEXT_NPC_CARD);
             let drawn = array_element(e, menu + NPC_DECK, next);
@@ -4044,21 +7091,78 @@ fn idle_next_turn(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
             let discarded = array_element(e, menu + NPC_HAND, selected);
             e.mem.set_u32(ebp - 0x330, discarded);
             let selected = e.mem.u32(menu + 0xe2c);
-            typed_call!(crate::ai::FAMILY, 0x006b_f8f0, crate::ai::methods::bs_simple_array_item_change_remove(e, crate::word_as(menu + NPC_HAND), crate::word_as(selected), crate::word_as(1u32)));
-            typed_call!(crate::ai::FAMILY, 0x007c_b2e0, crate::ai::components::hitdata_update_array_reserve_slot(e, crate::word_as(menu + NPC_HAND), crate::word_as(ebp - 0x334)));
+            typed_call!(
+                crate::ai::FAMILY,
+                0x006b_f8f0,
+                crate::ai::methods::bs_simple_array_item_change_remove(
+                    e,
+                    crate::word_as(menu + NPC_HAND),
+                    crate::word_as(selected),
+                    crate::word_as(1u32)
+                )
+            );
+            typed_call!(
+                crate::ai::FAMILY,
+                0x007c_b2e0,
+                crate::ai::components::hitdata_update_array_reserve_slot(
+                    e,
+                    crate::word_as(menu + NPC_HAND),
+                    crate::word_as(ebp - 0x334)
+                )
+            );
             let next = e.mem.u32(menu + NEXT_NPC_CARD);
-            typed_call!(crate::ai::FAMILY, 0x006b_f8f0, crate::ai::methods::bs_simple_array_item_change_remove(e, crate::word_as(menu + NPC_DECK), crate::word_as(next), crate::word_as(1u32)));
+            typed_call!(
+                crate::ai::FAMILY,
+                0x006b_f8f0,
+                crate::ai::methods::bs_simple_array_item_change_remove(
+                    e,
+                    crate::word_as(menu + NPC_DECK),
+                    crate::word_as(next),
+                    crate::word_as(1u32)
+                )
+            );
             idle_draw_next_npc_card(e, menu);
-            typed_call!(crate::interface::FAMILY, 0x0074_d190, crate::interface::caravan_menu::fn_0074d190(e, crate::word_as(this), crate::word_as(0u8)));
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0074_d190,
+                crate::interface::caravan_menu::fn_0074d190(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(0u8)
+                )
+            );
         } else {
-            let card = typed_call!(crate::scene::FAMILY, 0x0082_5c00, crate::scene::frame::word_at_14(e, crate::word_as(package))).into_ret().u32();
+            let card = typed_call!(
+                crate::scene::FAMILY,
+                0x0082_5c00,
+                crate::scene::frame::word_at_14(e, crate::word_as(package))
+            )
+            .into_ret()
+            .u32();
             e.mem.set_u32(menu + 0xe2c, card);
             let selected = e.mem.u32(menu + 0xe2c);
             let discarded = array_element(e, menu + NPC_HAND, selected);
             e.mem.set_u32(ebp - 0x338, discarded);
             let selected = e.mem.u32(menu + 0xe2c);
-            typed_call!(crate::ai::FAMILY, 0x006b_f8f0, crate::ai::methods::bs_simple_array_item_change_remove(e, crate::word_as(menu + NPC_HAND), crate::word_as(selected), crate::word_as(1u32)));
-            typed_call!(crate::interface::FAMILY, 0x0074_d190, crate::interface::caravan_menu::fn_0074d190(e, crate::word_as(this), crate::word_as(0u8)));
+            typed_call!(
+                crate::ai::FAMILY,
+                0x006b_f8f0,
+                crate::ai::methods::bs_simple_array_item_change_remove(
+                    e,
+                    crate::word_as(menu + NPC_HAND),
+                    crate::word_as(selected),
+                    crate::word_as(1u32)
+                )
+            );
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0074_d190,
+                crate::interface::caravan_menu::fn_0074d190(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(0u8)
+                )
+            );
         }
         e.set(this, CaravanMenu::eGameState, 0xe);
         return;
@@ -4080,26 +7184,103 @@ fn idle_next_turn(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         let placed = array_element(e, menu + NPC_HAND, selected);
         e.mem.set_u32(ebp - 0x33c, placed);
         let selected = e.mem.u32(menu + 0xe2c);
-        typed_call!(crate::ai::FAMILY, 0x006b_f8f0, crate::ai::methods::bs_simple_array_item_change_remove(e, crate::word_as(menu + NPC_HAND), crate::word_as(selected), crate::word_as(1u32)));
-        typed_call!(crate::ai::FAMILY, 0x007c_b2e0, crate::ai::components::hitdata_update_array_reserve_slot(e, crate::word_as(menu + NPC_HAND), crate::word_as(ebp - 0x340)));
+        typed_call!(
+            crate::ai::FAMILY,
+            0x006b_f8f0,
+            crate::ai::methods::bs_simple_array_item_change_remove(
+                e,
+                crate::word_as(menu + NPC_HAND),
+                crate::word_as(selected),
+                crate::word_as(1u32)
+            )
+        );
+        typed_call!(
+            crate::ai::FAMILY,
+            0x007c_b2e0,
+            crate::ai::components::hitdata_update_array_reserve_slot(
+                e,
+                crate::word_as(menu + NPC_HAND),
+                crate::word_as(ebp - 0x340)
+            )
+        );
         if e.global::<u8>(CREATE_BYTE) != 0 {
-            typed_call!(crate::interface::FAMILY, 0x0073_b730, crate::interface::caravan_menu::caravan_ai_package_print_what_is_he_thinking(e, crate::word_as(Ptr::<()>::new(package)), crate::word_as(menu + NPC_HAND)));
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0073_b730,
+                crate::interface::caravan_menu::caravan_ai_package_print_what_is_he_thinking(
+                    e,
+                    crate::word_as(Ptr::<()>::new(package)),
+                    crate::word_as(menu + NPC_HAND)
+                )
+            );
         }
         let next = e.mem.u32(menu + NEXT_NPC_CARD);
-        typed_call!(crate::ai::FAMILY, 0x006b_f8f0, crate::ai::methods::bs_simple_array_item_change_remove(e, crate::word_as(menu + NPC_DECK), crate::word_as(next), crate::word_as(1u32)));
+        typed_call!(
+            crate::ai::FAMILY,
+            0x006b_f8f0,
+            crate::ai::methods::bs_simple_array_item_change_remove(
+                e,
+                crate::word_as(menu + NPC_DECK),
+                crate::word_as(next),
+                crate::word_as(1u32)
+            )
+        );
         idle_draw_next_npc_card(e, menu);
         let track = e.mem.u32(menu + 0xe30);
         let row = e.mem.u32(menu + 0xe34);
-        typed_call!(crate::ai::FAMILY, 0x007c_b2e0, crate::ai::components::hitdata_update_array_reserve_slot(e, crate::word_as(card_track(menu, track, row)), crate::word_as(ebp - 0x33c)));
-        typed_call!(crate::interface::FAMILY, 0x0074_d190, crate::interface::caravan_menu::fn_0074d190(e, crate::word_as(this), crate::word_as(0u8)));
+        typed_call!(
+            crate::ai::FAMILY,
+            0x007c_b2e0,
+            crate::ai::components::hitdata_update_array_reserve_slot(
+                e,
+                crate::word_as(card_track(menu, track, row)),
+                crate::word_as(ebp - 0x33c)
+            )
+        );
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0074_d190,
+            crate::interface::caravan_menu::fn_0074d190(
+                e,
+                crate::word_as(this),
+                crate::word_as(0u8)
+            )
+        );
     } else {
         let blocks = [ebp - 0x354, ebp - 0x360, ebp - 0x36c, ebp - 0x378];
         for (name, block) in NPC_DECK_OBJECTS.into_iter().zip(blocks) {
             let root = e.mem.u32(menu + HAND_GEOMETRY + 4);
-            let object = typed_call!(crate::dispatch::FAMILY, 0x004a_ae30, crate::dispatch::forward::bipedanim_forward_find_object_by_name(e, crate::word_as(root), crate::word_as(name))).addr();
+            let object = typed_call!(
+                crate::dispatch::FAMILY,
+                0x004a_ae30,
+                crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                    e,
+                    crate::word_as(root),
+                    crate::word_as(name)
+                )
+            )
+            .addr();
             if object != 0 {
-                typed_call!(crate::scene::FAMILY, 0x0045_0f90, crate::scene::trees::set_app_culled(e, crate::word_as(object), crate::word_as(1u32)));
-                typed_call!(crate::game_update::FAMILY, 0x0043_d410, crate::game_update::frame::update_data_new(e, crate::word_as(block), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32)));
+                typed_call!(
+                    crate::scene::FAMILY,
+                    0x0045_0f90,
+                    crate::scene::trees::set_app_culled(
+                        e,
+                        crate::word_as(object),
+                        crate::word_as(1u32)
+                    )
+                );
+                typed_call!(
+                    crate::game_update::FAMILY,
+                    0x0043_d410,
+                    crate::game_update::frame::update_data_new(
+                        e,
+                        crate::word_as(block),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32)
+                    )
+                );
                 idle_update(e, object, block);
             }
         }
@@ -4108,13 +7289,38 @@ fn idle_next_turn(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         let placed = array_element(e, menu + NPC_HAND, selected);
         e.mem.set_u32(ebp - 0x348, placed);
         let selected = e.mem.u32(menu + 0xe2c);
-        typed_call!(crate::ai::FAMILY, 0x006b_f8f0, crate::ai::methods::bs_simple_array_item_change_remove(e, crate::word_as(menu + NPC_HAND), crate::word_as(selected), crate::word_as(1u32)));
+        typed_call!(
+            crate::ai::FAMILY,
+            0x006b_f8f0,
+            crate::ai::methods::bs_simple_array_item_change_remove(
+                e,
+                crate::word_as(menu + NPC_HAND),
+                crate::word_as(selected),
+                crate::word_as(1u32)
+            )
+        );
         if e.global::<u8>(CREATE_BYTE) != 0 {
-            typed_call!(crate::interface::FAMILY, 0x0073_b730, crate::interface::caravan_menu::caravan_ai_package_print_what_is_he_thinking(e, crate::word_as(Ptr::<()>::new(package)), crate::word_as(menu + NPC_HAND)));
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0073_b730,
+                crate::interface::caravan_menu::caravan_ai_package_print_what_is_he_thinking(
+                    e,
+                    crate::word_as(Ptr::<()>::new(package)),
+                    crate::word_as(menu + NPC_HAND)
+                )
+            );
         }
         let track = e.mem.u32(menu + 0xe30);
         let row = e.mem.u32(menu + 0xe34);
-        typed_call!(crate::ai::FAMILY, 0x007c_b2e0, crate::ai::components::hitdata_update_array_reserve_slot(e, crate::word_as(card_track(menu, track, row)), crate::word_as(ebp - 0x348)));
+        typed_call!(
+            crate::ai::FAMILY,
+            0x007c_b2e0,
+            crate::ai::components::hitdata_update_array_reserve_slot(
+                e,
+                crate::word_as(card_track(menu, track, row)),
+                crate::word_as(ebp - 0x348)
+            )
+        );
     }
     e.set(this, CaravanMenu::eGameState, 0xd);
 }
@@ -4126,7 +7332,17 @@ fn idle_draw_next_npc_card(e: &mut Engine, menu: u32) {
         e.mem.set_u32(menu + NEXT_NPC_CARD, u32::MAX);
     } else {
         let remaining = array_size(e, menu + NPC_DECK);
-        let next = typed_call!(crate::ai::FAMILY, 0x0094_4460, crate::ai::operations::playercharacter_query_in_order(e, crate::word_as(0u32), crate::word_as(remaining))).into_ret().u32();
+        let next = typed_call!(
+            crate::ai::FAMILY,
+            0x0094_4460,
+            crate::ai::operations::playercharacter_query_in_order(
+                e,
+                crate::word_as(0u32),
+                crate::word_as(remaining)
+            )
+        )
+        .into_ret()
+        .u32();
         e.mem.set_u32(menu + NEXT_NPC_CARD, next);
     }
 }
@@ -4137,13 +7353,25 @@ fn idle_select_package_target(e: &mut Engine, this: Ptr<CaravanMenu>, package: u
     let menu = this.addr();
     let track = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, package));
     e.mem.set_u32(menu + 0xe30, track);
-    let row = typed_call!(crate::facegen::FAMILY, 0x0044_edb0, crate::facegen::keyframe::word_at_10(e, crate::word_as(package))).into_ret().u32();
+    let row = typed_call!(
+        crate::facegen::FAMILY,
+        0x0044_edb0,
+        crate::facegen::keyframe::word_at_10(e, crate::word_as(package))
+    )
+    .into_ret()
+    .u32();
     e.mem.set_u32(menu + 0xe34, row);
     let track = e.mem.u32(menu + 0xe30);
     let row = e.mem.u32(menu + 0xe34);
     let count = array_size(e, card_track(menu, track, row));
     e.mem.set_u32(menu + 0xe38, count);
-    let card = typed_call!(crate::scene::FAMILY, 0x0082_5c00, crate::scene::frame::word_at_14(e, crate::word_as(package))).into_ret().u32();
+    let card = typed_call!(
+        crate::scene::FAMILY,
+        0x0082_5c00,
+        crate::scene::frame::word_at_14(e, crate::word_as(package))
+    )
+    .into_ret()
+    .u32();
     e.mem.set_u32(menu + 0xe2c, card);
     let selected = e.mem.u32(menu + 0xe2c);
     let chosen = array_element(e, menu + NPC_HAND, selected);
@@ -4163,9 +7391,24 @@ impl MoveSearch {
     /// A new zeroed package (`operator new(0x1c)`, `memset`), or 0 when the
     /// allocation fails.
     fn new_package(&self, e: &mut Engine) {
-        let block = typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, crate::word_as(0x1cu32))).into_ret().u32();
+        let block = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, crate::word_as(0x1cu32))
+        )
+        .into_ret()
+        .u32();
         let package = if block != 0 {
-            typed_call!(crate::crt::FAMILY, 0x00ec_61c0, crate::crt::mem::memset(e, crate::word_as(block), crate::word_as(0u32), crate::word_as(0x1cu32)));
+            typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_61c0,
+                crate::crt::mem::memset(
+                    e,
+                    crate::word_as(block),
+                    crate::word_as(0u32),
+                    crate::word_as(0x1cu32)
+                )
+            );
             block
         } else {
             0
@@ -4177,14 +7420,32 @@ impl MoveSearch {
     fn set_goal(&self, e: &mut Engine, this: Ptr<CaravanMenu>, goal: i32) {
         let package = self.package(e);
         e.mem.set_i32(package, goal);
-        let side = typed_call!(crate::interface::FAMILY, 0x0075_2df0, crate::interface::caravan_menu::fn_00752df0(e, crate::word_as(this), crate::word_as(goal))).into_ret().i32();
+        let side = typed_call!(
+            crate::interface::FAMILY,
+            0x0075_2df0,
+            crate::interface::caravan_menu::fn_00752df0(
+                e,
+                crate::word_as(this),
+                crate::word_as(goal)
+            )
+        )
+        .into_ret()
+        .i32();
         let package = self.package(e);
         e.mem.set_i32(package + 4, side);
     }
 
     /// Appends the package (through its stack slot) to the candidates.
     fn append(&self, e: &mut Engine) {
-        typed_call!(crate::ai::FAMILY, 0x007c_b2e0, crate::ai::components::hitdata_update_array_reserve_slot(e, crate::word_as(self.candidates), crate::word_as(self.slot)));
+        typed_call!(
+            crate::ai::FAMILY,
+            0x007c_b2e0,
+            crate::ai::components::hitdata_update_array_reserve_slot(
+                e,
+                crate::word_as(self.candidates),
+                crate::word_as(self.slot)
+            )
+        );
     }
 
     /// Appends the package and starts a new one at the same row, hand card
@@ -4201,9 +7462,15 @@ impl MoveSearch {
 /// This module's functions by address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
-        entry!(0x0073_ea90, caravan_menu_prepare_game_menu(Ptr<CaravanMenu>)),
+        entry!(
+            0x0073_ea90,
+            caravan_menu_prepare_game_menu(Ptr<CaravanMenu>)
+        ),
         entry!(0x0074_1500, caravan_menu_do_idle(Ptr<CaravanMenu>)),
-        entry!(0x0074_7d30, caravan_menu_do_gamepad(Ptr<CaravanMenu>, i32, u32) -> bool),
+        entry!(
+            0x0074_7d30,
+            caravan_menu_do_gamepad(Ptr<CaravanMenu>, i32, u32) -> bool
+        ),
         entry!(0x0074_fdc0, fn_0074fdc0(Ptr<CaravanMenu>, u32) -> u32),
     ]
 }

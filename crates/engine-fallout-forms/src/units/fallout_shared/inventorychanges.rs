@@ -59,6 +59,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 use super::extradatalist::{list_item, list_next};
 use crate::types::NiTMap;
@@ -10081,14 +10082,14 @@ pub fn fn_004d0900(e: &mut Engine, this: Ptr<InventoryChanges>, with_mods: u8) -
             let object = list_item(e, node);
             let count = e.mem.u32(object) as i32;
             if entry == 0 {
-                total = (count as f64 * weight as f64 + total as f64) as f32;
+                total = (x87_step(count as f64) * weight as f64 + total as f64).single();
             } else {
                 let number = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, entry))
                     .into_ret()
                     .i32()
                     .wrapping_add(count);
                 if number != 0 {
-                    total = (number as f64 * weight as f64 + total as f64) as f32;
+                    total = (x87_step(number as f64) * weight as f64 + total as f64).single();
                 }
             }
         }
@@ -10173,8 +10174,9 @@ pub fn fn_004d0900(e: &mut Engine, this: Ptr<InventoryChanges>, with_mods: u8) -
                         }
                         cursor = list_next(e, cursor);
                     }
-                    weight = (count.wrapping_sub(modded) as f64 * weight as f64
-                        + modded as f64 * mod_weight as f64) as f32;
+                    weight = (x87_step(count.wrapping_sub(modded) as f64) * weight as f64
+                        + x87_step(modded as f64) * mod_weight as f64)
+                        .single();
                 } else if is_weapon {
                     weight = (count as f64 * weight as f64) as f32;
                 }
@@ -10187,7 +10189,7 @@ pub fn fn_004d0900(e: &mut Engine, this: Ptr<InventoryChanges>, with_mods: u8) -
                     count -= 1;
                 }
                 if count > 0 && !is_weapon {
-                    total = (count as f64 * weight as f64 + total as f64) as f32;
+                    total = (x87_step(count as f64) * weight as f64 + total as f64).single();
                 } else if count != 0 {
                     total = (total as f64 + weight as f64) as f32;
                 }
@@ -10366,7 +10368,7 @@ pub fn fn_004d1180(e: &mut Engine, this: Ptr<InventoryChanges>, actor: u32) -> f
                     }
                 }
             }
-            total = (count as f64 * weight as f64 + total as f64) as f32;
+            total = (x87_step(count as f64) * weight as f64 + total as f64).single();
         }
         node = list_next(e, node);
     }

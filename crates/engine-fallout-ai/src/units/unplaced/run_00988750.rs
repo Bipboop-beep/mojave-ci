@@ -17,6 +17,7 @@
 use crate::prelude::*;
 use crate::units::fallout_ai::combatgroup::{CombatGroup, CombatTarget};
 use crate::units::fallout_ai::highprocess::DetectionState;
+use engine_core::x87::x87_step;
 
 /// `0044ddc0`: a `BSSimpleArray`'s size (thiscall).
 #[cfg(test)]
@@ -428,7 +429,7 @@ fn update_target(
         let one: f64 = e.global(ONE);
         if since < one {
             let value = setting(e, LEVEL_SETTING);
-            best_level = ftol(e, value as f64 + one);
+            best_level = ftol(e, (x87_step(value as f64) + one).value());
         }
     }
 
@@ -531,16 +532,18 @@ fn update_target(
         }
         let radius: f32 = if max_event_level > 0 {
             let floor = x87_quiet_bits(e.global::<u32>(RADIUS_FLOOR));
-            let scaled = (max_event_level as f64 / e.global::<f64>(LEVEL_DIVISOR)) as f32;
+            let scaled =
+                (x87_step(max_event_level as f64) / e.global::<f64>(LEVEL_DIVISOR)).single();
             let larger = e
                 .call(FLOAT_MAX, &args![x87_quiet_bits(scaled.to_bits()), floor])
                 .f64();
-            (larger + e.global::<f64>(RADIUS_BASE)) as f32
+            (x87_step(larger) + e.global::<f64>(RADIUS_BASE)).single()
         } else {
             let threshold = level_setting_int(e);
             let difference = max_event_level.wrapping_sub(threshold);
-            (difference as f64 / e.global::<f64>(LOW_LEVEL_DIVISOR)
-                + e.global::<f64>(LOW_RADIUS_BASE)) as f32
+            (x87_step(difference as f64) / e.global::<f64>(LOW_LEVEL_DIVISOR)
+                + e.global::<f64>(LOW_RADIUS_BASE))
+            .single()
         };
         e.call(LOCATION_INIT, &args![frame + SEARCH_LOCATION]);
         let space = e.call(GET_SPACE, &args![target]).u32();

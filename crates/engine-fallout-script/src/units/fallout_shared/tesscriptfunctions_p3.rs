@@ -26,6 +26,7 @@
 use super::tesscriptfunctions::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 // ---- Callees outside the unit (by exe address) -----------------------------
 
@@ -1343,7 +1344,7 @@ pub fn fn_005c4b30(
         slot += 1;
         let step = e.global::<f64>(RING_ANGLE_STEP);
         let start = e.call(0x005c_5420, &[]).f32();
-        let mut angle = (start as f64 * step) as f32;
+        let mut angle = (x87_step(start as f64) * step).single();
         for _ in 0..8 {
             let radius = e.global::<f32>(RING_RADIUS);
             let y = e.call(0x005c_53d0, &engine_core::args![angle]).f32();
@@ -1363,7 +1364,7 @@ pub fn fn_005c4b30(
                 .u32();
             copy_point3(e, ring + 12 * slot, sum);
             slot += 1;
-            angle = (angle as f64 + step) as f32;
+            angle = (x87_step(angle as f64) + step).single();
         }
 
         let form_type = e.call(FORM_TYPE, &args![form_addr]).u32();
@@ -1452,10 +1453,10 @@ pub fn fn_005c4b30(
                 let source = e.vcall(this_addr, 0x1f4, &args![]).u32();
                 copy_point3(e, from, source);
                 let height = e.global::<f64>(PICK_HEIGHT);
-                let from_z = (e.mem.f32(from + 8) as f64 + height) as f32;
+                let from_z = (x87_step(e.mem.f32(from + 8) as f64) + height).single();
                 e.mem.set_f32(from + 8, from_z);
                 copy_point3(e, to, ring + 12 * ring_index);
-                let to_z = (e.mem.f32(to + 8) as f64 + height) as f32;
+                let to_z = (x87_step(e.mem.f32(to + 8) as f64) + height).single();
                 e.mem.set_f32(to + 8, to_z);
                 e.call(PICK_SET_START, &args![pick, from]);
                 e.call(PICK_SET_END, &args![pick, to]);

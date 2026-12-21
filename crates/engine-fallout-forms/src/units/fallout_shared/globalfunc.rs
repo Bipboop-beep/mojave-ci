@@ -52,6 +52,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::types::{NiAVObject, NiPoint3, NiTMap};
+use engine_core::x87::x87_step;
 
 // ---------------------------------------------------------------------
 // Constants of the exe's data read by the code (value in the exe).
@@ -891,8 +892,8 @@ fn segment_against_rect(
         0x0041_6870,
         leaf::point3_new(e, second_hit, float_max, float_max, float_max)
     );
-    let slope = ((y2 - y1) / (x2 - x1)) as f32;
-    let intercept = (y2 - x2 * slope as f64) as f32;
+    let slope = ((x87_step(y2) - y1) / (x87_step(x2) - x1)).single();
+    let intercept = (x87_step(y2) - x87_step(x2) * slope as f64).single();
     let (m, b) = (slope as f64, intercept as f64);
     let mut hits = 0;
     // Left edge.

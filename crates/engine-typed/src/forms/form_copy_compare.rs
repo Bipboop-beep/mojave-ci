@@ -6,7 +6,20 @@ const TYPE_TES_OBJECT_ARMO: u32 = 0x0118_3a34;
 
 /// `form` cast to `TESObjectARMO`, or 0.
 fn cast_to_armo(e: &mut Engine, form: u32) -> u32 {
-    typed_call!(crate::crt::FAMILY, 0x00ec_43fb, crate::crt::rtti::rt_dyn_cast(e, crate::word_as(form), crate::word_as(0u32), crate::word_as(TYPE_TES_FORM), crate::word_as(TYPE_TES_OBJECT_ARMO), crate::word_as(0u32))).into_ret().u32()
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(form),
+            crate::word_as(0u32),
+            crate::word_as(TYPE_TES_FORM),
+            crate::word_as(TYPE_TES_OBJECT_ARMO),
+            crate::word_as(0u32)
+        )
+    )
+    .into_ret()
+    .u32()
 }
 
 /// The word at the item address `006815c0` answers for `node`.
@@ -33,7 +46,11 @@ pub fn fn_00513fa0(e: &mut Engine, this: Ptr, source: u32) {
         return;
     }
     let at = this.addr();
-    typed_call!(crate::forms::FAMILY, 0x0048_51b0, crate::forms::tesform::copy_all_components(e, crate::word_as(this), crate::word_as(source)));
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_51b0,
+        crate::forms::tesform::copy_all_components(e, crate::word_as(this), crate::word_as(source))
+    );
     for offset in [0x178, 0x17c, 0x180] {
         let word = e.mem.u32(other.wrapping_add(offset));
         e.mem.set_u32(at + offset, word);
@@ -42,14 +59,30 @@ pub fn fn_00513fa0(e: &mut Engine, this: Ptr, source: u32) {
         let mut node = e.mem.u32(at + 0x188);
         while node != 0 && node_item(e, node) != 0 {
             let item = node_item(e, node);
-            typed_call!(crate::draw_f::FAMILY, 0x0040_1030, crate::draw_f::memory::operator_delete(e, crate::word_as(item)));
+            typed_call!(
+                crate::draw_f::FAMILY,
+                0x0040_1030,
+                crate::draw_f::memory::operator_delete(e, crate::word_as(item))
+            );
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         }
         let list = e.mem.u32(at + 0x188);
-        typed_call!(crate::scene::FAMILY, 0x0047_0470, crate::scene::containers::list_clear(e, crate::word_as(list)));
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0047_0470,
+            crate::scene::containers::list_clear(e, crate::word_as(list))
+        );
         let list = e.mem.u32(at + 0x188);
         if list != 0 {
-            typed_call!(crate::scene::FAMILY, 0x0047_02f0, crate::scene::containers::list_delete(e, crate::word_as(list), crate::word_as(1u32)));
+            typed_call!(
+                crate::scene::FAMILY,
+                0x0047_02f0,
+                crate::scene::containers::list_delete(
+                    e,
+                    crate::word_as(list),
+                    crate::word_as(1u32)
+                )
+            );
         }
     }
     let owns = e.mem.u8(other.wrapping_add(0x18c));
@@ -59,11 +92,22 @@ pub fn fn_00513fa0(e: &mut Engine, this: Ptr, source: u32) {
         e.mem.set_u32(at + 0x188, list);
         return;
     }
-    let block = typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, crate::word_as(8u32))).into_ret().u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, crate::word_as(8u32))
+    )
+    .into_ret()
+    .u32();
     let list = if block == 0 {
         0
     } else {
-        typed_call!(crate::ai::FAMILY, 0x0096_a2d0, crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(block))).addr()
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0096_a2d0,
+            crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(block))
+        )
+        .addr()
     };
     e.mem.set_u32(at + 0x188, list);
     if e.mem.u32(other.wrapping_add(0x188)) == 0 {
@@ -76,11 +120,22 @@ pub fn fn_00513fa0(e: &mut Engine, this: Ptr, source: u32) {
         if entry == 0 || e.mem.u32(entry) == 0 {
             continue;
         }
-        let block = typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, crate::word_as(0xcu32))).into_ret().u32();
+        let block = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, crate::word_as(0xcu32))
+        )
+        .into_ret()
+        .u32();
         let copy = if block == 0 {
             0
         } else {
-            typed_call!(crate::forms::FAMILY, 0x0051_3d60, crate::forms::lifecycle::tesobjectarmo_clear_field_4(e, crate::word_as(block))).addr()
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0051_3d60,
+                crate::forms::lifecycle::tesobjectarmo_clear_field_4(e, crate::word_as(block))
+            )
+            .addr()
         };
         for offset in [0, 4, 8] {
             let word = e.mem.u32(entry + offset);
@@ -89,7 +144,15 @@ pub fn fn_00513fa0(e: &mut Engine, this: Ptr, source: u32) {
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), copy);
             let list = e.mem.u32(at + 0x188);
-            typed_call!(crate::forms::FAMILY, 0x005a_e3d0, crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(e, crate::word_as(list), crate::word_as(slot)));
+            typed_call!(
+                crate::forms::FAMILY,
+                0x005a_e3d0,
+                crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+                    e,
+                    crate::word_as(list),
+                    crate::word_as(slot)
+                )
+            );
         });
     }
 }
@@ -109,11 +172,33 @@ pub fn fn_00514220(e: &mut Engine, this: Ptr, form: u32) -> bool {
     if other == 0 {
         return true;
     }
-    if typed_call!(crate::forms::FAMILY, 0x0048_5270, crate::forms::tesform::compare_all_components(e, crate::word_as(this), crate::word_as(other))).into_ret().bool() {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5270,
+        crate::forms::tesform::compare_all_components(
+            e,
+            crate::word_as(this),
+            crate::word_as(other)
+        )
+    )
+    .into_ret()
+    .bool()
+    {
         return true;
     }
     let at = this.addr();
-    let order = typed_call!(crate::crt::FAMILY, 0x00ec_4835, crate::crt::mem::memcmp(e, crate::word_as(at + 0x178), crate::word_as(other.wrapping_add(0x178)), crate::word_as(0xcu32))).into_ret().u32();
+    let order = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_4835,
+        crate::crt::mem::memcmp(
+            e,
+            crate::word_as(at + 0x178),
+            crate::word_as(other.wrapping_add(0x178)),
+            crate::word_as(0xcu32)
+        )
+    )
+    .into_ret()
+    .u32();
     if order != 0 {
         return true;
     }

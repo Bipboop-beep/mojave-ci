@@ -8,6 +8,7 @@ use super::water::{
 use engine_core::prelude::*;
 use engine_core::typed::leaf;
 use engine_core::x87::x87_quiet;
+use engine_core::x87::x87_step;
 
 // ---------------------------------------------------------------------------
 // Constants (from the original translation's layout! block and const list)
@@ -297,7 +298,7 @@ pub fn splash_enter_water(e: &mut Engine, this: Ptr, object: u32, water_height: 
         }
         let factor = setting_float(e, 0x011d_00a8);
         let mut strength =
-            crate::native::to_float(f64::from(factor) * f64::from(speed) + f64::from(mass));
+            (x87_step(f64::from(factor)) * f64::from(speed) + f64::from(mass)).single();
         if f64::from(fld(e, at(0x20))) > e.global::<f64>(ZERO) {
             let scale = setting_float(e, 0x011d_0ab4);
             strength = crate::native::to_float(f64::from(strength) * f64::from(scale));
@@ -1669,13 +1670,13 @@ fn buoyancy_apply(
     let top = component(e, at(0x40), 2);
     let bottom = component(e, bounds, 2);
     let height = crate::native::to_float(f64::from(top) - f64::from(bottom));
-    let quarter = f64::from(height) * e.global::<f64>(QUARTER);
+    let quarter = (x87_step(f64::from(height)) * e.global::<f64>(QUARTER)).value();
     let low = crate::native::to_float(f64::from(component(e, bounds, 2)) + quarter);
-    let most = f64::from(height) * e.global::<f64>(EIGHTY_FIVE_HUNDREDTHS);
+    let most = (x87_step(f64::from(height)) * e.global::<f64>(EIGHTY_FIVE_HUNDREDTHS)).value();
     let high = crate::native::to_float(f64::from(component(e, bounds, 2)) + most);
     let level = f64::from(x87_quiet(level));
-    let ratio =
-        crate::native::to_float((level - f64::from(low)) / (f64::from(high) - f64::from(low)));
+    let ratio = ((x87_step(level) - f64::from(low)) / (x87_step(f64::from(high)) - f64::from(low)))
+        .single();
     let zero = e.global::<f64>(ZERO);
     let ratio = f64::from(ratio);
     if ratio <= zero {
@@ -1768,11 +1769,13 @@ fn buoyancy_apply(
         let shortest = extreme_axis(e, at(0x140), false);
         let long = component(e, at(0x140), longest);
         let short = component(e, at(0x140), shortest);
-        let short = f64::from(short) * e.global::<f64>(ONE_AND_A_HALF);
+        let short = (x87_step(f64::from(short)) * e.global::<f64>(ONE_AND_A_HALF)).value();
         if f64::from(long) > short {
             let long = component(e, at(0x140), longest);
             let short = component(e, at(0x140), shortest);
-            let tilt = (f64::from(long) / f64::from(short)) * e.global::<f64>(ONE_TENTH);
+            let tilt = ((x87_step(f64::from(long)) / f64::from(short))
+                * e.global::<f64>(ONE_TENTH))
+            .value();
             let sign =
                 f64::from(typed_call!(super::FAMILY, 0x0063_1070, water_sign(e, factor); inline));
             let arm = sign * tilt;
@@ -1815,7 +1818,7 @@ fn buoyancy_apply(
     );
     typed_call!(super::FAMILY, 0x0063_1140, apply_force_at_point(e, body, delta, at(0xd0), at(0x100)); inline);
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, at(0x190)));
-    let weight = crate::native::to_float(f64::from(mass) * e.global::<f64>(MINUS_ONE));
+    let weight = (x87_step(f64::from(mass)) * e.global::<f64>(MINUS_ONE)).single();
     typed_call!(
         crate::scripts::FAMILY,
         0x005d_bf20,

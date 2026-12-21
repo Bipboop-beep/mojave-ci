@@ -2,7 +2,6 @@ use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
-
 // Typed from 007cc5f0
 /// Whether menu class `class` is one of the 20 classes the start menu hides
 /// when it opens over them (the compiler's byte-table switch over
@@ -35,7 +34,5 @@ pub fn fn_007cc5f0(_e: &mut Engine, class: u32) -> bool {
 
 /// This module's functions by address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
-    vec![
-        entry!(0x007c_c5f0, fn_007cc5f0(u32) -> bool),
-    ]
+    vec![entry!(0x007c_c5f0, fn_007cc5f0(u32) -> bool)]
 }

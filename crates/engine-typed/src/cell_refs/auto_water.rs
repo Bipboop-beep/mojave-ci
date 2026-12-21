@@ -1,7 +1,7 @@
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
 
 // Typed from 0049db60
 /// `BGSAutoWater::GeneratePolygons` (Xbox PDB): joins the accumulated line
@@ -14,22 +14,62 @@ pub fn bg_auto_water_generate_polygons(e: &mut Engine, cell: Ptr) {
         let offset: Ptr = Ptr::new(scratch.addr() + 28);
         let cursor: Ptr = Ptr::new(scratch.addr() + 40);
         let polygon_slot: Ptr = Ptr::new(scratch.addr() + 44);
-        typed_call!(crate::scene::FAMILY, 0x0040_4eb0, crate::scene::helpers::scope_enter(e, crate::word_as(timer), crate::word_as(0x1d), crate::word_as(1), crate::word_as(0x0101_e018), crate::word_as(0x20a)));
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0040_4eb0,
+            crate::scene::helpers::scope_enter(
+                e,
+                crate::word_as(timer),
+                crate::word_as(0x1d),
+                crate::word_as(1),
+                crate::word_as(0x0101_e018),
+                crate::word_as(0x20a)
+            )
+        );
         loop {
             let points = e.mem.u32(0x011c_57ac);
             if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, points)) == 0 {
                 break;
             }
-            let allocation = typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, crate::word_as(0x10))).into_ret().u32();
+            let allocation = typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1000,
+                crate::crt::crt_a::operator_new(e, crate::word_as(0x10))
+            )
+            .into_ret()
+            .u32();
             let chain = if allocation == 0 {
                 0
             } else {
-                typed_call!(crate::scene::FAMILY, 0x0049_f1c0, crate::scene::containers::point_array_new(e, crate::word_as(allocation))).addr()
+                typed_call!(
+                    crate::scene::FAMILY,
+                    0x0049_f1c0,
+                    crate::scene::containers::point_array_new(e, crate::word_as(allocation))
+                )
+                .addr()
             };
             for index in [0, 1] {
                 let points = e.mem.u32(0x011c_57ac);
-                let point = typed_call!(crate::pathing::FAMILY, 0x006a_7af0, crate::pathing::navmesh::entry_12_of(e, crate::word_as(points), crate::word_as(index))).into_ret().u32();
-                typed_call!(crate::pathing::FAMILY, 0x0049_f210, crate::pathing::pathfind_array_entries::parent_space_node_add(e, crate::word_as(chain), crate::word_as(point)));
+                let point = typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006a_7af0,
+                    crate::pathing::navmesh::entry_12_of(
+                        e,
+                        crate::word_as(points),
+                        crate::word_as(index)
+                    )
+                )
+                .into_ret()
+                .u32();
+                typed_call!(
+                    crate::pathing::FAMILY,
+                    0x0049_f210,
+                    crate::pathing::pathfind_array_entries::parent_space_node_add(
+                        e,
+                        crate::word_as(chain),
+                        crate::word_as(point)
+                    )
+                );
             }
             let points = e.mem.u32(0x011c_57ac);
             e.inline_helper()
@@ -50,7 +90,17 @@ pub fn bg_auto_water_generate_polygons(e: &mut Engine, cell: Ptr) {
                         [(first, index), (second, index.wrapping_add(1))]
                     {
                         let points = e.mem.u32(0x011c_57ac);
-                        let point = typed_call!(crate::pathing::FAMILY, 0x006a_7af0, crate::pathing::navmesh::entry_12_of(e, crate::word_as(points), crate::word_as(point_index))).into_ret().u32();
+                        let point = typed_call!(
+                            crate::pathing::FAMILY,
+                            0x006a_7af0,
+                            crate::pathing::navmesh::entry_12_of(
+                                e,
+                                crate::word_as(points),
+                                crate::word_as(point_index)
+                            )
+                        )
+                        .into_ret()
+                        .u32();
                         copy_point(e, destination, Ptr::new(point));
                     }
                     // The four extension cases are ordered: tail in either direction,
@@ -71,16 +121,55 @@ pub fn bg_auto_water_generate_polygons(e: &mut Engine, cell: Ptr) {
                         let neighbor = if end == 0x006c_ed90 {
                             let count =
                                 typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, chain));
-                            typed_call!(crate::pathing::FAMILY, 0x006a_7af0, crate::pathing::navmesh::entry_12_of(e, crate::word_as(chain), crate::word_as(count.wrapping_sub(2)))).into_ret().u32()
+                            typed_call!(
+                                crate::pathing::FAMILY,
+                                0x006a_7af0,
+                                crate::pathing::navmesh::entry_12_of(
+                                    e,
+                                    crate::word_as(chain),
+                                    crate::word_as(count.wrapping_sub(2))
+                                )
+                            )
+                            .into_ret()
+                            .u32()
                         } else {
-                            typed_call!(crate::pathing::FAMILY, 0x006a_7af0, crate::pathing::navmesh::entry_12_of(e, crate::word_as(chain), crate::word_as(1))).into_ret().u32()
+                            typed_call!(
+                                crate::pathing::FAMILY,
+                                0x006a_7af0,
+                                crate::pathing::navmesh::entry_12_of(
+                                    e,
+                                    crate::word_as(chain),
+                                    crate::word_as(1)
+                                )
+                            )
+                            .into_ret()
+                            .u32()
                         };
-                        if typed_call!(crate::dispatch::FAMILY, 0x0049_e2f0, crate::dispatch::math::points_close(e, crate::word_as(candidate), crate::word_as(neighbor), crate::word_as(tolerance))).into_ret().bool()
+                        if typed_call!(
+                            crate::dispatch::FAMILY,
+                            0x0049_e2f0,
+                            crate::dispatch::math::points_close(
+                                e,
+                                crate::word_as(candidate),
+                                crate::word_as(neighbor),
+                                crate::word_as(tolerance)
+                            )
+                        )
+                        .into_ret()
+                        .bool()
                         {
                             continue;
                         }
                         if end == 0x006c_ed90 {
-                            typed_call!(crate::pathing::FAMILY, 0x0049_f210, crate::pathing::pathfind_array_entries::parent_space_node_add(e, crate::word_as(chain), crate::word_as(candidate)));
+                            typed_call!(
+                                crate::pathing::FAMILY,
+                                0x0049_f210,
+                                crate::pathing::pathfind_array_entries::parent_space_node_add(
+                                    e,
+                                    crate::word_as(chain),
+                                    crate::word_as(candidate)
+                                )
+                            );
                         } else {
                             e.inline_helper()
                                 .call(0x0049_f270, &args![chain, 0u32, candidate]);
@@ -112,31 +201,95 @@ pub fn bg_auto_water_generate_polygons(e: &mut Engine, cell: Ptr) {
                 }
                 continue;
             }
-            let allocation = typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, crate::word_as(0x40))).into_ret().u32();
+            let allocation = typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1000,
+                crate::crt::crt_a::operator_new(e, crate::word_as(0x40))
+            )
+            .into_ret()
+            .u32();
             let polygon = if allocation == 0 {
                 0
             } else {
-                typed_call!(crate::geometry::FAMILY, 0x00c4_cba0, crate::geometry::polygon::with_points(e, crate::word_as(allocation), crate::word_as(chain))).addr()
+                typed_call!(
+                    crate::geometry::FAMILY,
+                    0x00c4_cba0,
+                    crate::geometry::polygon::with_points(
+                        e,
+                        crate::word_as(allocation),
+                        crate::word_as(chain)
+                    )
+                )
+                .addr()
             };
-            if typed_call!(crate::forms::FAMILY, 0x0059_bb30, crate::forms::unplaced_a_005::creature_notes_misc::word_at_24(e, crate::word_as(polygon))).into_ret().u32() as i32 <= 2 {
+            if typed_call!(
+                crate::forms::FAMILY,
+                0x0059_bb30,
+                crate::forms::unplaced_a_005::creature_notes_misc::word_at_24(
+                    e,
+                    crate::word_as(polygon)
+                )
+            )
+            .into_ret()
+            .u32() as i32
+                <= 2
+            {
                 if polygon != 0 {
-                    typed_call!(crate::geometry::FAMILY, 0x0049_e3e0, crate::geometry::polygon::delete(e, crate::word_as(polygon), crate::word_as(1)));
+                    typed_call!(
+                        crate::geometry::FAMILY,
+                        0x0049_e3e0,
+                        crate::geometry::polygon::delete(
+                            e,
+                            crate::word_as(polygon),
+                            crate::word_as(1)
+                        )
+                    );
                 }
             } else {
-                typed_call!(crate::geometry::FAMILY, 0x00c4_cf00, crate::geometry::polygon::flatten(e, crate::word_as(polygon)));
-                typed_call!(crate::geometry::FAMILY, 0x00c4_cf80, crate::geometry::polygon::triangulate(e, crate::word_as(polygon)));
+                typed_call!(
+                    crate::geometry::FAMILY,
+                    0x00c4_cf00,
+                    crate::geometry::polygon::flatten(e, crate::word_as(polygon))
+                );
+                typed_call!(
+                    crate::geometry::FAMILY,
+                    0x00c4_cf80,
+                    crate::geometry::polygon::triangulate(e, crate::word_as(polygon))
+                );
                 if e.mem.u32(0x011c_57b0) == 0 {
-                    let allocation = typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, crate::word_as(12))).into_ret().u32();
+                    let allocation = typed_call!(
+                        crate::crt::FAMILY,
+                        0x0040_1000,
+                        crate::crt::crt_a::operator_new(e, crate::word_as(12))
+                    )
+                    .into_ret()
+                    .u32();
                     let list = if allocation == 0 {
                         0
                     } else {
-                        typed_call!(crate::animation::FAMILY, 0x0048_f200, crate::animation::anim_object::list_construct(e, crate::word_as(allocation))).addr()
+                        typed_call!(
+                            crate::animation::FAMILY,
+                            0x0048_f200,
+                            crate::animation::anim_object::list_construct(
+                                e,
+                                crate::word_as(allocation)
+                            )
+                        )
+                        .addr()
                     };
                     e.mem.set_u32(0x011c_57b0, list);
                 }
                 e.mem.set_u32(polygon_slot.addr(), polygon);
                 let list = e.mem.u32(0x011c_57b0);
-                typed_call!(crate::main_unit::FAMILY, 0x0076_b660, crate::main_unit::methods::ni_t_pointer_list_base_add_head(e, crate::word_as(list), crate::word_as(polygon_slot)));
+                typed_call!(
+                    crate::main_unit::FAMILY,
+                    0x0076_b660,
+                    crate::main_unit::methods::ni_t_pointer_list_base_add_head(
+                        e,
+                        crate::word_as(list),
+                        crate::word_as(polygon_slot)
+                    )
+                );
             }
         }
         if e.mem.u32(0x011c_57b0) != 0 {
@@ -144,24 +297,82 @@ pub fn bg_auto_water_generate_polygons(e: &mut Engine, cell: Ptr) {
             let mut outer = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, list));
             while outer != 0 {
                 let list = e.mem.u32(0x011c_57b0);
-                let next_outer = typed_call!(crate::multibound::FAMILY, 0x007b_52d0, crate::multibound::getters::next_position(e, crate::word_as(list), crate::word_as(outer))).into_ret().u32();
+                let next_outer = typed_call!(
+                    crate::multibound::FAMILY,
+                    0x007b_52d0,
+                    crate::multibound::getters::next_position(
+                        e,
+                        crate::word_as(list),
+                        crate::word_as(outer)
+                    )
+                )
+                .into_ret()
+                .u32();
                 let list = e.mem.u32(0x011c_57b0);
-                let payload = typed_call!(crate::multibound::FAMILY, 0x0063_17a0, crate::multibound::getters::item_address(e, crate::word_as(list), crate::word_as(outer))).into_ret().u32();
+                let payload = typed_call!(
+                    crate::multibound::FAMILY,
+                    0x0063_17a0,
+                    crate::multibound::getters::item_address(
+                        e,
+                        crate::word_as(list),
+                        crate::word_as(outer)
+                    )
+                )
+                .into_ret()
+                .u32();
                 let first_polygon = e.mem.u32(payload);
                 let list = e.mem.u32(0x011c_57b0);
                 let mut inner = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, list));
                 while inner != 0 {
                     let list = e.mem.u32(0x011c_57b0);
-                    let next_inner = typed_call!(crate::multibound::FAMILY, 0x007b_52d0, crate::multibound::getters::next_position(e, crate::word_as(list), crate::word_as(inner))).into_ret().u32();
+                    let next_inner = typed_call!(
+                        crate::multibound::FAMILY,
+                        0x007b_52d0,
+                        crate::multibound::getters::next_position(
+                            e,
+                            crate::word_as(list),
+                            crate::word_as(inner)
+                        )
+                    )
+                    .into_ret()
+                    .u32();
                     let list = e.mem.u32(0x011c_57b0);
-                    let payload = typed_call!(crate::multibound::FAMILY, 0x0063_17a0, crate::multibound::getters::item_address(e, crate::word_as(list), crate::word_as(inner))).into_ret().u32();
+                    let payload = typed_call!(
+                        crate::multibound::FAMILY,
+                        0x0063_17a0,
+                        crate::multibound::getters::item_address(
+                            e,
+                            crate::word_as(list),
+                            crate::word_as(inner)
+                        )
+                    )
+                    .into_ret()
+                    .u32();
                     let second_polygon = e.mem.u32(payload);
                     if first_polygon != second_polygon
-                        && typed_call!(crate::cell_refs::FAMILY, 0x0049_eed0, crate::cell_refs::auto_water::fn_0049eed0(e, crate::word_as(Ptr::<()>::new(first_polygon)), crate::word_as(Ptr::<()>::new(second_polygon)))).into_ret().bool()
+                        && typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x0049_eed0,
+                            crate::cell_refs::auto_water::fn_0049eed0(
+                                e,
+                                crate::word_as(Ptr::<()>::new(first_polygon)),
+                                crate::word_as(Ptr::<()>::new(second_polygon))
+                            )
+                        )
+                        .into_ret()
+                        .bool()
                     {
                         e.mem.set_u32(cursor.addr(), outer);
                         let list = e.mem.u32(0x011c_57b0);
-                        typed_call!(crate::cell_refs::FAMILY, 0x0049_f590, crate::cell_refs::methods::bgsautowater_update_step_2(e, crate::word_as(Ptr::<()>::new(list)), crate::word_as(cursor)));
+                        typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x0049_f590,
+                            crate::cell_refs::methods::bgsautowater_update_step_2(
+                                e,
+                                crate::word_as(Ptr::<()>::new(list)),
+                                crate::word_as(cursor)
+                            )
+                        );
                         break;
                     }
                     inner = next_inner;
@@ -169,7 +380,11 @@ pub fn bg_auto_water_generate_polygons(e: &mut Engine, cell: Ptr) {
                 outer = next_outer;
             }
         }
-        typed_call!(crate::scene::FAMILY, 0x0040_4ee0, crate::scene::helpers::scope_leave(e, crate::word_as(timer)));
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0040_4ee0,
+            crate::scene::helpers::scope_leave(e, crate::word_as(timer))
+        );
     });
 }
 
@@ -184,19 +399,77 @@ fn polygon_endpoint_equal(e: &mut Engine, first: Ptr, chain: u32, getter: u32) -
     // PC pushes the tolerance before calling the endpoint getter.
     let tolerance = e.global::<f32>(0x0101_3ea4);
     let second = e.call(getter, &args![chain]).u32();
-    typed_call!(crate::dispatch::FAMILY, 0x0049_e2f0, crate::dispatch::math::points_close(e, crate::word_as(first), crate::word_as(second), crate::word_as(tolerance))).into_ret().bool()
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0049_e2f0,
+        crate::dispatch::math::points_close(
+            e,
+            crate::word_as(first),
+            crate::word_as(second),
+            crate::word_as(tolerance)
+        )
+    )
+    .into_ret()
+    .bool()
 }
 
 // The PC callers leave water height and Y on the stack across GetLand calls;
 // GetWorldOffsetForBlock takes only (land, output, 0), then 00416870 consumes XYZ.
 fn auto_water_cell_offset(e: &mut Engine, cell: Ptr, output: Ptr) {
-    let height = typed_call!(crate::cell_refs::FAMILY, 0x0054_71e0, crate::cell_refs::reference_updates::tes_object_cell_get_water_height(e, crate::word_as(cell))).into_ret().f32();
+    let height = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_71e0,
+        crate::cell_refs::reference_updates::tes_object_cell_get_water_height(
+            e,
+            crate::word_as(cell)
+        )
+    )
+    .into_ret()
+    .f32();
     e.with_stack(24, |e, points| {
-        let land = typed_call!(crate::cell_refs::FAMILY, 0x0054_6fb0, crate::cell_refs::reference_lifecycle::tes_object_cell_get_land(e, crate::word_as(cell))).addr();
-        let first = typed_call!(crate::cell_refs::FAMILY, 0x0053_5b30, crate::cell_refs::tesland::tes_object_land_get_world_offset_for_block(e, crate::word_as(land), crate::word_as(points), crate::word_as(0))).into_ret().u32();
+        let land = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_6fb0,
+            crate::cell_refs::reference_lifecycle::tes_object_cell_get_land(
+                e,
+                crate::word_as(cell)
+            )
+        )
+        .addr();
+        let first = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0053_5b30,
+            crate::cell_refs::tesland::tes_object_land_get_world_offset_for_block(
+                e,
+                crate::word_as(land),
+                crate::word_as(points),
+                crate::word_as(0)
+            )
+        )
+        .into_ret()
+        .u32();
         let y = e.mem.f32(first + 4);
-        let land = typed_call!(crate::cell_refs::FAMILY, 0x0054_6fb0, crate::cell_refs::reference_lifecycle::tes_object_cell_get_land(e, crate::word_as(cell))).addr();
-        let second = typed_call!(crate::cell_refs::FAMILY, 0x0053_5b30, crate::cell_refs::tesland::tes_object_land_get_world_offset_for_block(e, crate::word_as(land), crate::word_as(points.addr() + 12), crate::word_as(0))).into_ret().u32();
+        let land = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_6fb0,
+            crate::cell_refs::reference_lifecycle::tes_object_cell_get_land(
+                e,
+                crate::word_as(cell)
+            )
+        )
+        .addr();
+        let second = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0053_5b30,
+            crate::cell_refs::tesland::tes_object_land_get_world_offset_for_block(
+                e,
+                crate::word_as(land),
+                crate::word_as(points.addr() + 12),
+                crate::word_as(0)
+            )
+        )
+        .into_ret()
+        .u32();
         let x = e.mem.f32(second);
         typed_call!(
             leaf::FAMILY,
@@ -211,26 +484,69 @@ fn auto_water_cell_offset(e: &mut Engine, cell: Ptr, output: Ptr) {
 /// triangle with water, collects corner and boundary points, then sorts and
 /// pairs the four boundary arrays into the global line-segment array.
 pub fn bg_auto_water_gather_line_segments(e: &mut Engine, cell: Ptr) {
-    let land = typed_call!(crate::cell_refs::FAMILY, 0x0054_6fb0, crate::cell_refs::reference_lifecycle::tes_object_cell_get_land(e, crate::word_as(cell))).addr();
-    let height = typed_call!(crate::cell_refs::FAMILY, 0x0054_71e0, crate::cell_refs::reference_updates::tes_object_cell_get_water_height(e, crate::word_as(cell))).into_ret().f32();
+    let land = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_6fb0,
+        crate::cell_refs::reference_lifecycle::tes_object_cell_get_land(e, crate::word_as(cell))
+    )
+    .addr();
+    let height = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_71e0,
+        crate::cell_refs::reference_updates::tes_object_cell_get_water_height(
+            e,
+            crate::word_as(cell)
+        )
+    )
+    .into_ret()
+    .f32();
     if e.mem.u32(0x011c_57ac) == 0 {
-        let allocation = typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, crate::word_as(0x10))).into_ret().u32();
+        let allocation = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, crate::word_as(0x10))
+        )
+        .into_ret()
+        .u32();
         let array = if allocation == 0 {
             0
         } else {
-            typed_call!(crate::scene::FAMILY, 0x0049_f1c0, crate::scene::containers::point_array_new(e, crate::word_as(allocation))).addr()
+            typed_call!(
+                crate::scene::FAMILY,
+                0x0049_f1c0,
+                crate::scene::containers::point_array_new(e, crate::word_as(allocation))
+            )
+            .addr()
         };
         e.mem.set_u32(0x011c_57ac, array);
     } else {
         let array = e.mem.u32(0x011c_57ac);
-        typed_call!(crate::dispatch::FAMILY, 0x0084_54f0, crate::dispatch::refs::array_clear(e, crate::word_as(array), crate::word_as(1)));
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0084_54f0,
+            crate::dispatch::refs::array_clear(e, crate::word_as(array), crate::word_as(1))
+        );
     }
     if land == 0 {
         return;
     }
-    let loaded = typed_call!(crate::game_update::FAMILY, 0x0045_cb90, crate::game_update::tes_settings::held_word_set(e, crate::word_as(land))).into_ret().bool();
+    let loaded = typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_cb90,
+        crate::game_update::tes_settings::held_word_set(e, crate::word_as(land))
+    )
+    .into_ret()
+    .bool();
     if !loaded {
-        typed_call!(crate::cell_refs::FAMILY, 0x0053_5b90, crate::cell_refs::tesland::tes_object_land_load_vertices(e, crate::word_as(land), crate::word_as(0)));
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0053_5b90,
+            crate::cell_refs::tesland::tes_object_land_load_vertices(
+                e,
+                crate::word_as(land),
+                crate::word_as(0)
+            )
+        );
     }
     e.with_stack(0xa0, |e, scratch| {
         let boundaries = scratch;
@@ -537,7 +853,7 @@ pub fn bg_auto_water_generate_placeable_water(e: &mut Engine, cell: Ptr) {
                     let mut half_extents = [0.0f32; 3];
                     for axis in [2, 1, 0] {
                         let divisor = e.global::<f64>(0x0101_1590);
-                        let half = ((maximum[axis] as f64 - minimum[axis] as f64) / divisor) as f32;
+                        let half = ((x87_step(maximum[axis] as f64) - minimum[axis] as f64) / divisor).single();
                         half_extents[axis] = typed_call!(crate::pathing::FAMILY, 0x0040_8840, crate::pathing::point::abs(e, crate::word_as(half))).into_ret().f32();
                     }
                     typed_call!(
@@ -607,12 +923,31 @@ pub fn bg_auto_water_generate_placeable_water(e: &mut Engine, cell: Ptr) {
 pub fn fn_0049eed0(e: &mut Engine, collection: Ptr, target: Ptr) -> bool {
     let mut index = 0i32;
     loop {
-        let count = typed_call!(crate::forms::FAMILY, 0x0059_bb30, crate::forms::unplaced_a_005::creature_notes_misc::word_at_24(e, crate::word_as(collection))).into_ret().u32() as i32;
+        let count = typed_call!(
+            crate::forms::FAMILY,
+            0x0059_bb30,
+            crate::forms::unplaced_a_005::creature_notes_misc::word_at_24(
+                e,
+                crate::word_as(collection)
+            )
+        )
+        .into_ret()
+        .u32() as i32;
         if index >= count {
             return false;
         }
         let array = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, collection));
-        let point = typed_call!(crate::pathing::FAMILY, 0x006a_7af0, crate::pathing::navmesh::entry_12_of(e, crate::word_as(array), crate::word_as(index as u32))).into_ret().u32();
+        let point = typed_call!(
+            crate::pathing::FAMILY,
+            0x006a_7af0,
+            crate::pathing::navmesh::entry_12_of(
+                e,
+                crate::word_as(array),
+                crate::word_as(index as u32)
+            )
+        )
+        .into_ret()
+        .u32();
         let equal = e.with_stack(0x18, |e, scratch| {
             for offset in [0, 4, 8] {
                 let word = e.mem.u32(point.wrapping_add(offset));
@@ -623,10 +958,30 @@ pub fn fn_0049eed0(e: &mut Engine, collection: Ptr, target: Ptr) -> bool {
             // signalling NaN is quieted).
             let x = x87_quiet_bits(e.mem.u32(scratch.addr()));
             let y = x87_quiet_bits(e.mem.u32(scratch.addr().wrapping_add(4)));
-            typed_call!(crate::dispatch::FAMILY, 0x0045_2dc0, crate::dispatch::math::point2_new(e, crate::word_as(pair), crate::word_as(x), crate::word_as(y)));
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0045_2dc0,
+                crate::dispatch::math::point2_new(
+                    e,
+                    crate::word_as(pair),
+                    crate::word_as(x),
+                    crate::word_as(y)
+                )
+            );
             let x_word = e.mem.u32(pair.addr());
             let y_word = e.mem.u32(pair.addr().wrapping_add(4));
-            typed_call!(crate::geometry::FAMILY, 0x00c4_e0a0, crate::geometry::polygon::contains(e, crate::word_as(target), crate::word_as(x_word), crate::word_as(y_word))).into_ret().bool()
+            typed_call!(
+                crate::geometry::FAMILY,
+                0x00c4_e0a0,
+                crate::geometry::polygon::contains(
+                    e,
+                    crate::word_as(target),
+                    crate::word_as(x_word),
+                    crate::word_as(y_word)
+                )
+            )
+            .into_ret()
+            .bool()
         });
         if equal {
             return true;
@@ -681,8 +1036,25 @@ pub fn bg_auto_water_which_cell_edge(e: &mut Engine, cell: Ptr, x: f32, y: f32, 
             Ptr::new(scratch.addr().wrapping_add(0x44)),
         ];
 
-        let land = typed_call!(crate::cell_refs::FAMILY, 0x0054_6fb0, crate::cell_refs::reference_lifecycle::tes_object_cell_get_land(e, crate::word_as(cell))).addr();
-        typed_call!(crate::cell_refs::FAMILY, 0x0053_5b30, crate::cell_refs::tesland::tes_object_land_get_world_offset_for_block(e, crate::word_as(land), crate::word_as(offset), crate::word_as(0)));
+        let land = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_6fb0,
+            crate::cell_refs::reference_lifecycle::tes_object_cell_get_land(
+                e,
+                crate::word_as(cell)
+            )
+        )
+        .addr();
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0053_5b30,
+            crate::cell_refs::tesland::tes_object_land_get_world_offset_for_block(
+                e,
+                crate::word_as(land),
+                crate::word_as(offset),
+                crate::word_as(0)
+            )
+        );
         for (address, value) in [
             (point.addr(), x),
             (point.addr().wrapping_add(4), y),
@@ -690,20 +1062,45 @@ pub fn bg_auto_water_which_cell_edge(e: &mut Engine, cell: Ptr, x: f32, y: f32, 
         ] {
             e.mem.set_f32(address, value);
         }
-        typed_call!(crate::pathing::FAMILY, 0x0063_c8a0, crate::pathing::point::add_to(e, crate::word_as(point), crate::word_as(offset)));
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x0063_c8a0,
+            crate::pathing::point::add_to(e, crate::word_as(point), crate::word_as(offset))
+        );
 
         for (corner_index, corner) in corners.into_iter().enumerate() {
-            let y_index = typed_call!(crate::game_update::FAMILY, 0x0054_4c60, crate::game_update::frame::cell_grid_y(e, crate::word_as(cell))).into_ret().u32();
+            let y_index = typed_call!(
+                crate::game_update::FAMILY,
+                0x0054_4c60,
+                crate::game_update::frame::cell_grid_y(e, crate::word_as(cell))
+            )
+            .into_ret()
+            .u32();
             let y_units = y_index
                 .wrapping_mul(0x1000)
                 .wrapping_add(if corner_index >= 2 { 0x1000 } else { 0 });
             let y_coordinate = y_units as i32 as f32;
-            let x_index = typed_call!(crate::game_update::FAMILY, 0x0054_4c30, crate::game_update::frame::cell_grid_x(e, crate::word_as(cell))).into_ret().u32();
+            let x_index = typed_call!(
+                crate::game_update::FAMILY,
+                0x0054_4c30,
+                crate::game_update::frame::cell_grid_x(e, crate::word_as(cell))
+            )
+            .into_ret()
+            .u32();
             let x_units = x_index
                 .wrapping_mul(0x1000)
                 .wrapping_add(if corner_index & 1 != 0 { 0x1000 } else { 0 });
             let x_coordinate = x_units as i32 as f32;
-            typed_call!(crate::dispatch::FAMILY, 0x0045_2dc0, crate::dispatch::math::point2_new(e, crate::word_as(corner), crate::word_as(x_coordinate), crate::word_as(y_coordinate)));
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0045_2dc0,
+                crate::dispatch::math::point2_new(
+                    e,
+                    crate::word_as(corner),
+                    crate::word_as(x_coordinate),
+                    crate::word_as(y_coordinate)
+                )
+            );
         }
 
         let corner_matches = |e: &Engine, corner: Ptr| {

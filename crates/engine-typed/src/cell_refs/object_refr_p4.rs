@@ -1,4 +1,5 @@
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -2273,7 +2274,8 @@ pub fn tes_object_refr_set_location_on_reference(
 /// Raises the `Z` of the `NiPoint3` at `vector` by 10.0 (`01020758`),
 /// rounding to `float`.
 fn raise_height(e: &mut Engine, vector: u32) {
-    let height = f64::from(e.mem.f32(vector + 8)) + e.global::<f64>(0x0102_0758);
+    let height =
+        (x87_step(f64::from(e.mem.f32(vector + 8))) + e.global::<f64>(0x0102_0758)).value();
     e.mem.set_f32(vector + 8, height as f32);
 }
 

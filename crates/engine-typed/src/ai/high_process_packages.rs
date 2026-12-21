@@ -1,4 +1,5 @@
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -211,7 +212,6 @@ layout! {
     }
 }
 
-
 /// The global holding the `PlayerCharacter` pointer.
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
 /// The frame-time timer object whose `0084d030` returns the elapsed time.
@@ -273,11 +273,32 @@ pub fn high_process_calculate_move_mode(
     run_flag: u8,
     walk_flag: u8,
 ) -> u32 {
-    typed_call!(crate::ai::FAMILY, 0x0088_46e0, crate::ai::actor_frame::mover_flags(e, crate::word_as(actor)));
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0088_46e0,
+        crate::ai::actor_frame::mover_flags(e, crate::word_as(actor))
+    );
     let package = e
         .vcall(this.addr(), SLOT_GET_PACKAGE_THAT_IS_RUNNING, &args![])
         .u32();
-    if typed_call!(crate::cell_refs::FAMILY, 0x0043_7bf0, crate::cell_refs::methods::extradataobjects_test_reference_kind_2(e, crate::word_as(actor))).into_ret().bool() || typed_call!(crate::cell_refs::FAMILY, 0x0043_7bd0, crate::cell_refs::methods::extradataobjects_test_reference_kind(e, crate::word_as(actor))).into_ret().bool() {
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_7bf0,
+        crate::cell_refs::methods::extradataobjects_test_reference_kind_2(e, crate::word_as(actor))
+    )
+    .into_ret()
+    .bool()
+        || typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_7bd0,
+            crate::cell_refs::methods::extradataobjects_test_reference_kind(
+                e,
+                crate::word_as(actor)
+            )
+        )
+        .into_ret()
+        .bool()
+    {
         return 0;
     }
     // 008daa6f: JIP's G62 (a fix) replaces the three run tests: the seam answers the move mode
@@ -292,9 +313,31 @@ pub fn high_process_calculate_move_mode(
         Some(0) => {}
         Some(mode) => return mode,
         None => {
-            if typed_call!(crate::ai::FAMILY, 0x008d_8220, crate::ai::fields::middle_high_process_is_current_weapon_grenade(e, crate::word_as(actor))).into_ret().bool()
-                || (package != 0 && typed_call!(crate::forms::FAMILY, 0x0067_a480, crate::forms::package_flags::pack_flag_2000(e, crate::word_as(package))).into_ret().bool())
-                || typed_call!(crate::ai_queries::FAMILY, 0x0049_3bb0, crate::ai_queries::queries::byte_at_104(e, crate::word_as(actor))).into_ret().bool()
+            if typed_call!(
+                crate::ai::FAMILY,
+                0x008d_8220,
+                crate::ai::fields::middle_high_process_is_current_weapon_grenade(
+                    e,
+                    crate::word_as(actor)
+                )
+            )
+            .into_ret()
+            .bool()
+                || (package != 0
+                    && typed_call!(
+                        crate::forms::FAMILY,
+                        0x0067_a480,
+                        crate::forms::package_flags::pack_flag_2000(e, crate::word_as(package))
+                    )
+                    .into_ret()
+                    .bool())
+                || typed_call!(
+                    crate::ai_queries::FAMILY,
+                    0x0049_3bb0,
+                    crate::ai_queries::queries::byte_at_104(e, crate::word_as(actor))
+                )
+                .into_ret()
+                .bool()
             {
                 return 0x201;
             }
@@ -306,7 +349,13 @@ pub fn high_process_calculate_move_mode(
     if walk_flag != 0 {
         return 0x101;
     }
-    let mode = typed_call!(crate::ai::FAMILY, 0x0088_46e0, crate::ai::actor_frame::mover_flags(e, crate::word_as(actor))).into_ret().u32();
+    let mode = typed_call!(
+        crate::ai::FAMILY,
+        0x0088_46e0,
+        crate::ai::actor_frame::mover_flags(e, crate::word_as(actor))
+    )
+    .into_ret()
+    .u32();
     if mode & 0x200 != 0 {
         if walk_limit > distance {
             0x101
@@ -372,7 +421,18 @@ pub fn high_process_setup_special_idle(
     if state != 0 && state != 4 && state != 9 {
         return false;
     }
-    if typed_call!(crate::cell_refs::FAMILY, 0x0043_7bf0, crate::cell_refs::methods::extradataobjects_test_reference_kind_2(e, crate::word_as(target))).into_ret().bool() && idle == 0 {
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_7bf0,
+        crate::cell_refs::methods::extradataobjects_test_reference_kind_2(
+            e,
+            crate::word_as(target)
+        )
+    )
+    .into_ret()
+    .bool()
+        && idle == 0
+    {
         return false;
     }
     if e.vcall(target, ACTOR_SLOT_PAUSED_B, &args![]).bool()
@@ -380,37 +440,136 @@ pub fn high_process_setup_special_idle(
     {
         return false;
     }
-    if typed_call!(crate::ai_queries::FAMILY, 0x0093_44a0, crate::ai_queries::queries::current_package(e, crate::word_as(target))).into_ret().u32() != 0 {
-        let package = typed_call!(crate::ai_queries::FAMILY, 0x0093_44a0, crate::ai_queries::queries::current_package(e, crate::word_as(target))).into_ret().u32();
-        if typed_call!(crate::ai::FAMILY, 0x008d_ade0, crate::ai::fields::highprocess_test_bit_24_at_1c(e, crate::word_as(Ptr::<()>::new(package)))).into_ret().bool()
+    if typed_call!(
+        crate::ai_queries::FAMILY,
+        0x0093_44a0,
+        crate::ai_queries::queries::current_package(e, crate::word_as(target))
+    )
+    .into_ret()
+    .u32()
+        != 0
+    {
+        let package = typed_call!(
+            crate::ai_queries::FAMILY,
+            0x0093_44a0,
+            crate::ai_queries::queries::current_package(e, crate::word_as(target))
+        )
+        .into_ret()
+        .u32();
+        if typed_call!(
+            crate::ai::FAMILY,
+            0x008d_ade0,
+            crate::ai::fields::highprocess_test_bit_24_at_1c(
+                e,
+                crate::word_as(Ptr::<()>::new(package))
+            )
+        )
+        .into_ret()
+        .bool()
         {
             return false;
         }
     }
-    let done_playing = typed_call!(crate::animation::FAMILY, 0x0049_85f0, crate::animation::special::special_idle_done_playing(e, crate::word_as(animation))).into_ret().bool();
+    let done_playing = typed_call!(
+        crate::animation::FAMILY,
+        0x0049_85f0,
+        crate::animation::special::special_idle_done_playing(e, crate::word_as(animation))
+    )
+    .into_ret()
+    .bool();
     if !(done_playing || idle != 0 || player_pointer(e) == target || start_anyway != 0) {
         return false;
     }
-    if check_conditions != 0 && idle != 0 && typed_call!(crate::dispatch::FAMILY, 0x0043_6aa0, crate::dispatch::refs::position(e, crate::word_as(idle))).addr() != 0 {
+    if check_conditions != 0
+        && idle != 0
+        && typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_6aa0,
+            crate::dispatch::refs::position(e, crate::word_as(idle))
+        )
+        .addr()
+            != 0
+    {
         let subject = e.vcall(process, SLOT_GET_TARGET, &args![]).u32();
-        let conditions = typed_call!(crate::dispatch::FAMILY, 0x0043_6aa0, crate::dispatch::refs::position(e, crate::word_as(idle))).addr();
-        if !typed_call!(crate::scripts::FAMILY, 0x0068_0c30, crate::scripts::condition::condition_is_true(e, crate::word_as(conditions), crate::word_as(target), crate::word_as(subject))).into_ret().bool()
+        let conditions = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_6aa0,
+            crate::dispatch::refs::position(e, crate::word_as(idle))
+        )
+        .addr();
+        if !typed_call!(
+            crate::scripts::FAMILY,
+            0x0068_0c30,
+            crate::scripts::condition::condition_is_true(
+                e,
+                crate::word_as(conditions),
+                crate::word_as(target),
+                crate::word_as(subject)
+            )
+        )
+        .into_ret()
+        .bool()
         {
             idle = 0;
         }
     }
-    if idle != 0 && !typed_call!(crate::ai::FAMILY, 0x008b_2010, crate::ai::actor_update::can_use_idle(e, crate::word_as(target), crate::word_as(idle))).into_ret().bool() {
+    if idle != 0
+        && !typed_call!(
+            crate::ai::FAMILY,
+            0x008b_2010,
+            crate::ai::actor_update::can_use_idle(e, crate::word_as(target), crate::word_as(idle))
+        )
+        .into_ret()
+        .bool()
+    {
         idle = 0;
     }
     if idle == 0
-        && !typed_call!(crate::animation::FAMILY, 0x0049_8f80, crate::animation::special::special_idle_working_ov3(e, crate::word_as(animation))).into_ret().bool()
-        && (typed_call!(crate::ai::FAMILY, 0x008a_7570, crate::ai::actor_steps::anim_action(e, crate::word_as(target))).into_ret().i32() == -1 || play_type == 2)
+        && !typed_call!(
+            crate::animation::FAMILY,
+            0x0049_8f80,
+            crate::animation::special::special_idle_working_ov3(e, crate::word_as(animation))
+        )
+        .into_ret()
+        .bool()
+        && (typed_call!(
+            crate::ai::FAMILY,
+            0x008a_7570,
+            crate::ai::actor_steps::anim_action(e, crate::word_as(target))
+        )
+        .into_ret()
+        .i32()
+            == -1
+            || play_type == 2)
     {
         let subject = e.vcall(process, SLOT_GET_TARGET, &args![]).u32();
         let manager = e.global::<u32>(0x011c_b6a0);
-        idle = typed_call!(crate::forms::FAMILY, 0x0060_0950, crate::forms::idle_manager::idle_to_play(e, crate::word_as(manager), crate::word_as(actor), crate::word_as(subject))).into_ret().u32();
+        idle = typed_call!(
+            crate::forms::FAMILY,
+            0x0060_0950,
+            crate::forms::idle_manager::idle_to_play(
+                e,
+                crate::word_as(manager),
+                crate::word_as(actor),
+                crate::word_as(subject)
+            )
+        )
+        .into_ret()
+        .u32();
     }
-    if idle == 0 || typed_call!(crate::animation::FAMILY, 0x0049_8d30, crate::animation::special::special_idle_working(e, crate::word_as(animation), crate::word_as(idle))).into_ret().bool() {
+    if idle == 0
+        || typed_call!(
+            crate::animation::FAMILY,
+            0x0049_8d30,
+            crate::animation::special::special_idle_working(
+                e,
+                crate::word_as(animation),
+                crate::word_as(idle)
+            )
+        )
+        .into_ret()
+        .bool()
+    {
         return false;
     }
     e.set(this, HighProcess::pIdleToPlay, Ptr::<()>::new(idle));
@@ -465,7 +624,13 @@ const SOUND_CALLBACK_PLAIN: u32 = 0x0093_5cc0;
 /// Copies the greet timer setting (`011cd450`) into `fGreetingTimer`
 /// (+0x330).
 fn greet_reset_greeting_timer(e: &mut Engine, process: u32) {
-    let setting = typed_call!(crate::game_update::FAMILY, 0x0040_3e20, crate::game_update::readers::setting_float(e, crate::word_as(GREET_TIMER_SETTING))).into_ret().u32();
+    let setting = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3e20,
+        crate::game_update::readers::setting_float(e, crate::word_as(GREET_TIMER_SETTING))
+    )
+    .into_ret()
+    .u32();
     let value = e.mem.f32(setting);
     e.mem.set_f32(process + 0x330, value);
 }
@@ -484,7 +649,13 @@ fn greet_notify_dialog_target(e: &mut Engine, g: &Greet) {
 fn greet_play_idles(e: &mut Engine, g: &Greet, response: u32) {
     let animation = e.vcall(g.actor, ACTOR_SLOT_ANIMATION, &args![]).u32();
     if animation != 0 {
-        let idle = typed_call!(crate::ai::FAMILY, 0x0096_11e0, crate::ai::actor_frame::word_at_18(e, crate::word_as(response))).into_ret().u32();
+        let idle = typed_call!(
+            crate::ai::FAMILY,
+            0x0096_11e0,
+            crate::ai::actor_frame::word_at_18(e, crate::word_as(response))
+        )
+        .into_ret()
+        .u32();
         if idle != 0 {
             e.vcall(
                 g.process,
@@ -500,7 +671,13 @@ fn greet_play_idles(e: &mut Engine, g: &Greet, response: u32) {
             .bool()
             || e.vcall(g.dialog, ACTOR_SLOT_IS_ACTOR, &args![]).bool())
     {
-        let idle = typed_call!(crate::pathing::FAMILY, 0x0044_1110, crate::pathing::location::world_space(e, crate::word_as(response))).into_ret().u32();
+        let idle = typed_call!(
+            crate::pathing::FAMILY,
+            0x0044_1110,
+            crate::pathing::location::world_space(e, crate::word_as(response))
+        )
+        .into_ret()
+        .u32();
         if idle != 0 {
             let target_process =
                 typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, g.dialog));
@@ -519,9 +696,34 @@ fn greet_start_voice(e: &mut Engine, g: &Greet, response: u32) {
     let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, response));
     let name = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form));
     e.with_stack(0x10, |e, handle| {
-        let started = typed_call!(crate::ai::FAMILY, 0x0093_3150, crate::ai::mobile_object::play_sound_id(e, crate::word_as(g.actor), crate::word_as(handle), crate::word_as(name), crate::word_as(0u32), crate::word_as(0x4000_0102u32), crate::word_as(1u32))).addr();
-        typed_call!(crate::extra_data::FAMILY, 0x0041_8900, crate::extra_data::access::sound_handle_copy(e, crate::word_as(g.process + 0x314), crate::word_as(started)));
-        typed_call!(crate::dispatch::FAMILY, 0x0048_3710, crate::dispatch::refs::nothing_1(e, crate::word_as(handle)));
+        let started = typed_call!(
+            crate::ai::FAMILY,
+            0x0093_3150,
+            crate::ai::mobile_object::play_sound_id(
+                e,
+                crate::word_as(g.actor),
+                crate::word_as(handle),
+                crate::word_as(name),
+                crate::word_as(0u32),
+                crate::word_as(0x4000_0102u32),
+                crate::word_as(1u32)
+            )
+        )
+        .addr();
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0041_8900,
+            crate::extra_data::access::sound_handle_copy(
+                e,
+                crate::word_as(g.process + 0x314),
+                crate::word_as(started)
+            )
+        );
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0048_3710,
+            crate::dispatch::refs::nothing_1(e, crate::word_as(handle))
+        );
     });
 }
 
@@ -529,7 +731,16 @@ fn greet_start_voice(e: &mut Engine, g: &Greet, response: u32) {
 /// `callback` with the actor's name word (`0084e3a0`).
 fn greet_set_sound_callback(e: &mut Engine, g: &Greet, callback: u32) {
     let name = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, g.actor));
-    typed_call!(crate::bs_audio::FAMILY, 0x00ad_8e60, crate::bs_audio::handle::set_completion_callback(e, crate::word_as(g.process + 0x314), crate::word_as(callback), crate::word_as(name)));
+    typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8e60,
+        crate::bs_audio::handle::set_completion_callback(
+            e,
+            crate::word_as(g.process + 0x314),
+            crate::word_as(callback),
+            crate::word_as(name)
+        )
+    );
 }
 
 /// The calls the first greeting, the next response and the running greeting
@@ -538,16 +749,39 @@ fn greet_set_sound_callback(e: &mut Engine, g: &Greet, callback: u32) {
 /// the first greeting and the next response (`008dc3bc` / `008dd383` push 1),
 /// 0 for the running greeting (`008dca31` pushes 0).
 fn greet_speak(e: &mut Engine, g: &Greet, response: u32, word_11: u32) -> f32 {
-    let idle = typed_call!(crate::pathing::FAMILY, 0x0044_1110, crate::pathing::location::world_space(e, crate::word_as(response))).into_ret().u32();
-    let kind = typed_call!(crate::ai::FAMILY, 0x0096_11e0, crate::ai::actor_frame::word_at_18(e, crate::word_as(response))).into_ret().u32();
+    let idle = typed_call!(
+        crate::pathing::FAMILY,
+        0x0044_1110,
+        crate::pathing::location::world_space(e, crate::word_as(response))
+    )
+    .into_ret()
+    .u32();
+    let kind = typed_call!(
+        crate::ai::FAMILY,
+        0x0096_11e0,
+        crate::ai::actor_frame::word_at_18(e, crate::word_as(response))
+    )
+    .into_ret()
+    .u32();
     let node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, response));
-    let magic = typed_call!(crate::magic::FAMILY, 0x0040_48e0, crate::magic::methods::effectitem_query_offset(e, crate::word_as(node))).into_ret().u32();
+    let magic = typed_call!(
+        crate::magic::FAMILY,
+        0x0040_48e0,
+        crate::magic::methods::effectitem_query_offset(e, crate::word_as(node))
+    )
+    .into_ret()
+    .u32();
     let name = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, response));
     let count = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, response));
     // 008dc409 / 008dca7e / 008dd3d0: `00460140` takes no stack word (plain RET);
     // the pushed process + 0x314 is the second word of the actor's +0x284
     // (`008a20d0`, RET 0x34).
-    let holder = typed_call!(crate::dispatch::FAMILY, 0x0046_0140, crate::dispatch::refs::at_10(e, crate::word_as(response))).addr();
+    let holder = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0046_0140,
+        crate::dispatch::refs::at_10(e, crate::word_as(response))
+    )
+    .addr();
     let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
     e.vcall(
         g.actor,
@@ -574,8 +808,22 @@ fn greet_speak(e: &mut Engine, g: &Greet, response: u32, word_11: u32) -> f32 {
 
 /// `00543c30` of the response and `008a5cf0` of the actor with it.
 fn greet_mark_response(e: &mut Engine, g: &Greet, response: u32) {
-    let flag = typed_call!(crate::cell_refs::FAMILY, 0x0054_3c30, crate::cell_refs::records::get_tes_object_cell_c_cell_flags(e, crate::word_as(response))).into_ret().u8();
-    typed_call!(crate::ai::FAMILY, 0x008a_5cf0, crate::ai::actor_alert::set_use_emotion(e, crate::word_as(g.actor), crate::word_as(flag as u32)));
+    let flag = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_3c30,
+        crate::cell_refs::records::get_tes_object_cell_c_cell_flags(e, crate::word_as(response))
+    )
+    .into_ret()
+    .u8();
+    typed_call!(
+        crate::ai::FAMILY,
+        0x008a_5cf0,
+        crate::ai::actor_alert::set_use_emotion(
+            e,
+            crate::word_as(g.actor),
+            crate::word_as(flag as u32)
+        )
+    );
 }
 
 /// The block that tells the engine nobody answers: with a say-to greeting the
@@ -585,13 +833,35 @@ fn greet_mark_response(e: &mut Engine, g: &Greet, response: u32) {
 fn greet_no_response(e: &mut Engine, g: &Greet) {
     let t = g.process;
     if g.say_to != 0 {
-        let extra = typed_call!(crate::scripts::FAMILY, 0x005d_43c0, crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(g.actor))).into_ret().u32();
+        let extra = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(g.actor)
+            )
+        )
+        .into_ret()
+        .u32();
         e.call(0x005a_c750, &args![g.topic, extra, 0x40000u32]);
     }
     let package = e.vcall(t, SLOT_GET_CURRENT_PACKAGE, &args![]).u32();
     if package != 0
-        && typed_call!(crate::ai_queries::FAMILY, 0x0041_ca90, crate::ai_queries::queries::package_type(e, crate::word_as(package))).into_ret().u32() == 0xf
-        && typed_call!(crate::forms::FAMILY, 0x0067_2710, crate::forms::package::dialogue_say_to(e, crate::word_as(package))).into_ret().bool()
+        && typed_call!(
+            crate::ai_queries::FAMILY,
+            0x0041_ca90,
+            crate::ai_queries::queries::package_type(e, crate::word_as(package))
+        )
+        .into_ret()
+        .u32()
+            == 0xf
+        && typed_call!(
+            crate::forms::FAMILY,
+            0x0067_2710,
+            crate::forms::package::dialogue_say_to(e, crate::word_as(package))
+        )
+        .into_ret()
+        .bool()
     {
         e.vcall(t, 0x118, &args![1u32]);
         e.vcall(
@@ -616,7 +886,13 @@ fn greet_tail(e: &mut Engine, g: &Greet) {
     e.vcall(t, SLOT_SET_EXTRA_HEAD_TRACK, &args![g.dialog]);
     if actor_state(e, g.actor) == 0
         && g.dialog != 0
-        && typed_call!(crate::ai::FAMILY, 0x008a_40e0, crate::ai::actor_p3::fn_008a40e0(e, crate::word_as(g.actor), crate::word_as(g.dialog))).into_ret().bool()
+        && typed_call!(
+            crate::ai::FAMILY,
+            0x008a_40e0,
+            crate::ai::actor_p3::fn_008a40e0(e, crate::word_as(g.actor), crate::word_as(g.dialog))
+        )
+        .into_ret()
+        .bool()
     {
         e.vcall(t, SLOT_SET_FORCE_ROTATE, &args![1u32]);
     }
@@ -639,16 +915,47 @@ fn greet_respond(e: &mut Engine, g: &Greet, response: u32, counter_mark: bool) {
         greet_play_idles(e, g, response);
         greet_start_voice(e, g, response);
         if g.say_to != 0 {
-            typed_call!(crate::cell_refs::FAMILY, 0x0057_ad20, crate::cell_refs::components::tesobjectrefr_set_say_to_topic(e, crate::word_as(g.actor), crate::word_as(g.topic)));
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_ad20,
+                crate::cell_refs::components::tesobjectrefr_set_say_to_topic(
+                    e,
+                    crate::word_as(g.actor),
+                    crate::word_as(g.topic)
+                )
+            );
             let current = e.mem.u32(t + 0x3e4);
             let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, current));
-            typed_call!(crate::cell_refs::FAMILY, 0x0057_ace0, crate::cell_refs::components::tesobjectrefr_set_say_to_topic_info(e, crate::word_as(g.actor), crate::word_as(id)));
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_ace0,
+                crate::cell_refs::components::tesobjectrefr_set_say_to_topic_info(
+                    e,
+                    crate::word_as(g.actor),
+                    crate::word_as(id)
+                )
+            );
             let mark = if counter_mark {
-                typed_call!(crate::ai::FAMILY, 0x008d_d860, crate::ai::lifecycle::query_plus_44(e, crate::word_as(g.actor))).into_ret().u32().wrapping_add(1)
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x008d_d860,
+                    crate::ai::lifecycle::query_plus_44(e, crate::word_as(g.actor))
+                )
+                .into_ret()
+                .u32()
+                .wrapping_add(1)
             } else {
                 1
             };
-            typed_call!(crate::cell_refs::FAMILY, 0x0057_ad60, crate::cell_refs::components::tesobjectrefr_invoke_extra_set_say_to_other(e, crate::word_as(g.actor), crate::word_as(mark)));
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_ad60,
+                crate::cell_refs::components::tesobjectrefr_invoke_extra_set_say_to_other(
+                    e,
+                    crate::word_as(g.actor),
+                    crate::word_as(mark)
+                )
+            );
             greet_set_sound_callback(e, g, SOUND_CALLBACK_SAY_TO);
             e.mem.set_u8(t + 0x29d, 0);
         } else {
@@ -668,23 +975,62 @@ fn greet_respond(e: &mut Engine, g: &Greet, response: u32, counter_mark: bool) {
         e.mem.set_u8(t + 0x32c, 1);
         if e.mem.u8(t + 0x29d) != 0 && e.mem.u8(t + 0x3d0) == 0 {
             greet_set_sound_callback(e, g, SOUND_CALLBACK_SAY_TO);
-            typed_call!(crate::cell_refs::FAMILY, 0x0057_ad20, crate::cell_refs::components::tesobjectrefr_set_say_to_topic(e, crate::word_as(g.actor), crate::word_as(g.topic)));
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_ad20,
+                crate::cell_refs::components::tesobjectrefr_set_say_to_topic(
+                    e,
+                    crate::word_as(g.actor),
+                    crate::word_as(g.topic)
+                )
+            );
             let current = e.mem.u32(t + 0x3e4);
             let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, current));
-            typed_call!(crate::cell_refs::FAMILY, 0x0057_ace0, crate::cell_refs::components::tesobjectrefr_set_say_to_topic_info(e, crate::word_as(g.actor), crate::word_as(id)));
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_ace0,
+                crate::cell_refs::components::tesobjectrefr_set_say_to_topic_info(
+                    e,
+                    crate::word_as(g.actor),
+                    crate::word_as(id)
+                )
+            );
             let mark = if counter_mark {
-                typed_call!(crate::ai::FAMILY, 0x008d_d860, crate::ai::lifecycle::query_plus_44(e, crate::word_as(g.actor))).into_ret().u32().wrapping_add(1)
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x008d_d860,
+                    crate::ai::lifecycle::query_plus_44(e, crate::word_as(g.actor))
+                )
+                .into_ret()
+                .u32()
+                .wrapping_add(1)
             } else {
                 1
             };
-            typed_call!(crate::cell_refs::FAMILY, 0x0057_ad60, crate::cell_refs::components::tesobjectrefr_invoke_extra_set_say_to_other(e, crate::word_as(g.actor), crate::word_as(mark)));
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_ad60,
+                crate::cell_refs::components::tesobjectrefr_invoke_extra_set_say_to_other(
+                    e,
+                    crate::word_as(g.actor),
+                    crate::word_as(mark)
+                )
+            );
             e.mem.set_u8(t + 0x29d, 0);
             e.mem.set_u8(a + 0x80, 0);
         }
     }
     let held = e.mem.u32(t + 0x368);
     if held != 0 && e.mem.u8(t + 0x3d0) == 0 {
-        typed_call!(crate::interface::FAMILY, 0x0083_c850, crate::interface::dialogue_item::dialogue_item_run_result(e, crate::word_as(held), crate::word_as(0u32)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0083_c850,
+            crate::interface::dialogue_item::dialogue_item_run_result(
+                e,
+                crate::word_as(held),
+                crate::word_as(0u32)
+            )
+        );
     }
 }
 
@@ -692,11 +1038,21 @@ fn greet_respond(e: &mut Engine, g: &Greet, response: u32, counter_mark: bool) {
 /// current procedure maps to 1 in the procedure table (`011a3ff0`).
 fn greet_end_movement_if_needed(e: &mut Engine, g: &Greet, package: u32) {
     if !g.creature_like && package != 0 {
-        let kind = typed_call!(crate::ai::FAMILY, 0x0096_11e0, crate::ai::actor_frame::word_at_18(e, crate::word_as(package))).into_ret().u32();
+        let kind = typed_call!(
+            crate::ai::FAMILY,
+            0x0096_11e0,
+            crate::ai::actor_frame::word_at_18(e, crate::word_as(package))
+        )
+        .into_ret()
+        .u32();
         let procedure = e.vcall(g.process, 0x280, &args![]).u32();
         let table = e.mem.u32(0x011a_3ff0 + kind.wrapping_mul(4));
         if e.mem.u32(table.wrapping_add(procedure.wrapping_mul(4))) == 1 {
-            typed_call!(crate::ai::FAMILY, 0x0087_faa0, crate::ai::actor_core_values::end_movement(e, crate::word_as(g.actor)));
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0087_faa0,
+                crate::ai::actor_core_values::end_movement(e, crate::word_as(g.actor))
+            );
         }
     }
 }
@@ -708,21 +1064,54 @@ fn greet_end_movement_if_needed(e: &mut Engine, g: &Greet, package: u32) {
 fn greet_continue_running(e: &mut Engine, g: &Greet, done: &mut bool) {
     let t = g.process;
     let a = g.actor;
-    typed_call!(crate::ai::FAMILY, 0x0093_4250, crate::ai::mobile_object_dialogue::stop_current_dialogue(e, crate::word_as(g.actor)));
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0093_4250,
+        crate::ai::mobile_object_dialogue::stop_current_dialogue(e, crate::word_as(g.actor))
+    );
     if g.reuse_held_topic == 0 {
         if e.mem.u32(t + 0x368) != 0 {
             let held = e.mem.u32(t + 0x368);
             if held != 0 {
-                typed_call!(crate::scripts::FAMILY, 0x005c_90d0, crate::scripts::dialogue::dialogue_item_scalar_deleting_destructor(e, crate::word_as(held), crate::word_as(1u32)));
+                typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005c_90d0,
+                    crate::scripts::dialogue::dialogue_item_scalar_deleting_destructor(
+                        e,
+                        crate::word_as(held),
+                        crate::word_as(1u32)
+                    )
+                );
             }
             e.mem.set_u32(t + 0x368, 0);
             e.mem.set_u32(t + 0x454, 0);
         }
-        let item = typed_call!(crate::forms::FAMILY, 0x0061_b320, crate::forms::record_values::tes_topic_create_dialogue_item(e, crate::word_as(g.topic), crate::word_as(g.actor), crate::word_as(g.dialog), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(1u32))).into_ret().u32();
+        let item = typed_call!(
+            crate::forms::FAMILY,
+            0x0061_b320,
+            crate::forms::record_values::tes_topic_create_dialogue_item(
+                e,
+                crate::word_as(g.topic),
+                crate::word_as(g.actor),
+                crate::word_as(g.dialog),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(1u32)
+            )
+        )
+        .into_ret()
+        .u32();
         e.mem.set_u32(t + 0x3e4, item);
         if e.mem.u32(t + 0x3e4) != 0 {
             let item = e.mem.u32(t + 0x3e4);
-            typed_call!(crate::interface::FAMILY, 0x0083_c7b0, crate::interface::dialogue_item::dialogue_item_first_response(e, crate::word_as(item)));
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0083_c7b0,
+                crate::interface::dialogue_item::dialogue_item_first_response(
+                    e,
+                    crate::word_as(item)
+                )
+            );
             e.mem.set_u32(t + 0x368, item);
             e.mem.set_u32(t + 0x454, item);
         } else {
@@ -734,22 +1123,69 @@ fn greet_continue_running(e: &mut Engine, g: &Greet, done: &mut bool) {
     }
     if e.mem.u32(t + 0x368) != 0 {
         let held = e.mem.u32(t + 0x368);
-        typed_call!(crate::interface::FAMILY, 0x0083_c850, crate::interface::dialogue_item::dialogue_item_run_result(e, crate::word_as(held), crate::word_as(0u32)));
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0083_c850,
+            crate::interface::dialogue_item::dialogue_item_run_result(
+                e,
+                crate::word_as(held),
+                crate::word_as(0u32)
+            )
+        );
     }
     if e.mem.u32(t + 0x3e4) == 0 {
         if g.say_to != 0 {
-            let extra = typed_call!(crate::scripts::FAMILY, 0x005d_43c0, crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(g.actor))).into_ret().u32();
+            let extra = typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_43c0,
+                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                    e,
+                    crate::word_as(g.actor)
+                )
+            )
+            .into_ret()
+            .u32();
             e.call(0x005a_c750, &args![g.topic, extra, 0x40000u32]);
-            typed_call!(crate::cell_refs::FAMILY, 0x0057_ad20, crate::cell_refs::components::tesobjectrefr_set_say_to_topic(e, crate::word_as(g.actor), crate::word_as(0u32)));
-            let extra = typed_call!(crate::scripts::FAMILY, 0x005d_43c0, crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(g.actor))).into_ret().u32();
-            typed_call!(crate::extra_data::FAMILY, 0x0042_edb0, crate::extra_data::more_setters::remove_say_to(e, crate::word_as(extra)));
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_ad20,
+                crate::cell_refs::components::tesobjectrefr_set_say_to_topic(
+                    e,
+                    crate::word_as(g.actor),
+                    crate::word_as(0u32)
+                )
+            );
+            let extra = typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_43c0,
+                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                    e,
+                    crate::word_as(g.actor)
+                )
+            )
+            .into_ret()
+            .u32();
+            typed_call!(
+                crate::extra_data::FAMILY,
+                0x0042_edb0,
+                crate::extra_data::more_setters::remove_say_to(e, crate::word_as(extra))
+            );
             e.vcall(t, SLOT_SET_DOING_SAY_TO, &args![0u32]);
         }
         return;
     }
     greet_notify_dialog_target(e, g);
     let item = e.mem.u32(t + 0x3e4);
-    let response = typed_call!(crate::interface::FAMILY, 0x0083_c820, crate::interface::dialogue_item::dialogue_item_get_current_response(e, crate::word_as(item))).into_ret().u32();
+    let response = typed_call!(
+        crate::interface::FAMILY,
+        0x0083_c820,
+        crate::interface::dialogue_item::dialogue_item_get_current_response(
+            e,
+            crate::word_as(item)
+        )
+    )
+    .into_ret()
+    .u32();
     if response == 0 {
         return;
     }
@@ -760,16 +1196,52 @@ fn greet_continue_running(e: &mut Engine, g: &Greet, done: &mut bool) {
         let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, response));
         let name = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form));
         e.with_stack(0x10, |e, handle| {
-            typed_call!(crate::ai::FAMILY, 0x0093_3150, crate::ai::mobile_object::play_sound_id(e, crate::word_as(g.actor), crate::word_as(handle), crate::word_as(name), crate::word_as(0u32), crate::word_as(0x4000_0102u32), crate::word_as(1u32)));
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0093_3150,
+                crate::ai::mobile_object::play_sound_id(
+                    e,
+                    crate::word_as(g.actor),
+                    crate::word_as(handle),
+                    crate::word_as(name),
+                    crate::word_as(0u32),
+                    crate::word_as(0x4000_0102u32),
+                    crate::word_as(1u32)
+                )
+            );
             // BSAudioManager::QInstance (Xbox PDB); the result is unused.
             e.call(0x00ad_9060, &args![]);
             if g.say_to != 0 {
-                typed_call!(crate::cell_refs::FAMILY, 0x0057_ad20, crate::cell_refs::components::tesobjectrefr_set_say_to_topic(e, crate::word_as(g.actor), crate::word_as(g.topic)));
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_ad20,
+                    crate::cell_refs::components::tesobjectrefr_set_say_to_topic(
+                        e,
+                        crate::word_as(g.actor),
+                        crate::word_as(g.topic)
+                    )
+                );
                 let current = e.mem.u32(t + 0x3e4);
                 let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, current));
-                typed_call!(crate::cell_refs::FAMILY, 0x0057_ace0, crate::cell_refs::components::tesobjectrefr_set_say_to_topic_info(e, crate::word_as(g.actor), crate::word_as(id)));
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_ace0,
+                    crate::cell_refs::components::tesobjectrefr_set_say_to_topic_info(
+                        e,
+                        crate::word_as(g.actor),
+                        crate::word_as(id)
+                    )
+                );
                 let mark = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, response));
-                typed_call!(crate::cell_refs::FAMILY, 0x0057_ad60, crate::cell_refs::components::tesobjectrefr_invoke_extra_set_say_to_other(e, crate::word_as(g.actor), crate::word_as(mark)));
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_ad60,
+                    crate::cell_refs::components::tesobjectrefr_invoke_extra_set_say_to_other(
+                        e,
+                        crate::word_as(g.actor),
+                        crate::word_as(mark)
+                    )
+                );
                 greet_set_sound_callback(e, g, SOUND_CALLBACK_SAY_TO);
                 e.mem.set_u8(t + 0x29d, 0);
             } else {
@@ -777,13 +1249,47 @@ fn greet_continue_running(e: &mut Engine, g: &Greet, done: &mut bool) {
             }
             e.mem.set_u8(a + 0x7f, 0);
             waiting = false;
-            let extra = typed_call!(crate::scripts::FAMILY, 0x005d_43c0, crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(g.actor))).into_ret().u32();
+            let extra = typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_43c0,
+                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                    e,
+                    crate::word_as(g.actor)
+                )
+            )
+            .into_ret()
+            .u32();
             e.call(0x005a_c750, &args![g.topic, extra, 0x40000u32]);
-            typed_call!(crate::cell_refs::FAMILY, 0x0057_ad20, crate::cell_refs::components::tesobjectrefr_set_say_to_topic(e, crate::word_as(g.actor), crate::word_as(0u32)));
-            let extra = typed_call!(crate::scripts::FAMILY, 0x005d_43c0, crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(g.actor))).into_ret().u32();
-            typed_call!(crate::extra_data::FAMILY, 0x0042_edb0, crate::extra_data::more_setters::remove_say_to(e, crate::word_as(extra)));
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_ad20,
+                crate::cell_refs::components::tesobjectrefr_set_say_to_topic(
+                    e,
+                    crate::word_as(g.actor),
+                    crate::word_as(0u32)
+                )
+            );
+            let extra = typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_43c0,
+                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                    e,
+                    crate::word_as(g.actor)
+                )
+            )
+            .into_ret()
+            .u32();
+            typed_call!(
+                crate::extra_data::FAMILY,
+                0x0042_edb0,
+                crate::extra_data::more_setters::remove_say_to(e, crate::word_as(extra))
+            );
             e.vcall(t, SLOT_SET_DOING_SAY_TO, &args![0u32]);
-            typed_call!(crate::dispatch::FAMILY, 0x0048_3710, crate::dispatch::refs::nothing_1(e, crate::word_as(handle)));
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0048_3710,
+                crate::dispatch::refs::nothing_1(e, crate::word_as(handle))
+            );
         });
     }
     greet_mark_response(e, g, response);
@@ -796,13 +1302,43 @@ fn greet_continue_running(e: &mut Engine, g: &Greet, done: &mut bool) {
             typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, t + 0x314));
             greet_set_sound_callback(e, g, SOUND_CALLBACK_SAY_TO);
             let current = e.mem.u32(t + 0x3e4);
-            let procedure = typed_call!(crate::facegen::FAMILY, 0x0044_edb0, crate::facegen::keyframe::word_at_10(e, crate::word_as(current))).into_ret().u32();
-            typed_call!(crate::cell_refs::FAMILY, 0x0057_ad20, crate::cell_refs::components::tesobjectrefr_set_say_to_topic(e, crate::word_as(g.actor), crate::word_as(procedure)));
+            let procedure = typed_call!(
+                crate::facegen::FAMILY,
+                0x0044_edb0,
+                crate::facegen::keyframe::word_at_10(e, crate::word_as(current))
+            )
+            .into_ret()
+            .u32();
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_ad20,
+                crate::cell_refs::components::tesobjectrefr_set_say_to_topic(
+                    e,
+                    crate::word_as(g.actor),
+                    crate::word_as(procedure)
+                )
+            );
             let current = e.mem.u32(t + 0x3e4);
             let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, current));
-            typed_call!(crate::cell_refs::FAMILY, 0x0057_ace0, crate::cell_refs::components::tesobjectrefr_set_say_to_topic_info(e, crate::word_as(g.actor), crate::word_as(id)));
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_ace0,
+                crate::cell_refs::components::tesobjectrefr_set_say_to_topic_info(
+                    e,
+                    crate::word_as(g.actor),
+                    crate::word_as(id)
+                )
+            );
             let mark = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, response));
-            typed_call!(crate::cell_refs::FAMILY, 0x0057_ad60, crate::cell_refs::components::tesobjectrefr_invoke_extra_set_say_to_other(e, crate::word_as(g.actor), crate::word_as(mark)));
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_ad60,
+                crate::cell_refs::components::tesobjectrefr_invoke_extra_set_say_to_other(
+                    e,
+                    crate::word_as(g.actor),
+                    crate::word_as(mark)
+                )
+            );
             e.mem.set_u8(t + 0x29d, 0);
             e.mem.set_u8(a + 0x80, 0);
         }
@@ -828,13 +1364,26 @@ fn greet_continue_running(e: &mut Engine, g: &Greet, done: &mut bool) {
     e.vcall(t, SLOT_SET_EXTRA_HEAD_TRACK, &args![g.dialog]);
     if actor_state(e, g.actor) == 0
         && g.dialog != 0
-        && typed_call!(crate::ai::FAMILY, 0x008a_40e0, crate::ai::actor_p3::fn_008a40e0(e, crate::word_as(g.actor), crate::word_as(g.dialog))).into_ret().bool()
+        && typed_call!(
+            crate::ai::FAMILY,
+            0x008a_40e0,
+            crate::ai::actor_p3::fn_008a40e0(e, crate::word_as(g.actor), crate::word_as(g.dialog))
+        )
+        .into_ret()
+        .bool()
     {
         e.vcall(t, SLOT_SET_FORCE_ROTATE, &args![1u32]);
     }
-    let frame = typed_call!(crate::scripts::FAMILY, 0x0084_d030, crate::scripts::run::float_at_c(e, crate::word_as(FRAME_TIMER))).into_ret().f64();
+    let frame = typed_call!(
+        crate::scripts::FAMILY,
+        0x0084_d030,
+        crate::scripts::run::float_at_c(e, crate::word_as(FRAME_TIMER))
+    )
+    .into_ret()
+    .f64();
     let delay = e.mem.f32(t + 0x310);
-    e.mem.set_f32(t + 0x310, (f64::from(delay) - frame) as f32);
+    e.mem
+        .set_f32(t + 0x310, (x87_step(f64::from(delay)) - frame).single());
     if g.dialog != 0 {
         greet_reset_greeting_timer(e, t);
     }
@@ -845,12 +1394,34 @@ fn greet_continue_running(e: &mut Engine, g: &Greet, done: &mut bool) {
 /// `m_pSayToDialogueTopic`, and says its first response.
 fn greet_new_greeting(e: &mut Engine, g: &Greet) {
     let t = g.process;
-    let item = typed_call!(crate::forms::FAMILY, 0x0061_b320, crate::forms::record_values::tes_topic_create_dialogue_item(e, crate::word_as(g.topic), crate::word_as(g.actor), crate::word_as(g.dialog), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(1u32))).into_ret().u32();
+    let item = typed_call!(
+        crate::forms::FAMILY,
+        0x0061_b320,
+        crate::forms::record_values::tes_topic_create_dialogue_item(
+            e,
+            crate::word_as(g.topic),
+            crate::word_as(g.actor),
+            crate::word_as(g.dialog),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(1u32)
+        )
+    )
+    .into_ret()
+    .u32();
     e.mem.set_u32(t + 0x3e4, item);
     if e.mem.u32(t + 0x368) != 0 {
         let held = e.mem.u32(t + 0x368);
         if held != 0 {
-            typed_call!(crate::scripts::FAMILY, 0x005c_90d0, crate::scripts::dialogue::dialogue_item_scalar_deleting_destructor(e, crate::word_as(held), crate::word_as(1u32)));
+            typed_call!(
+                crate::scripts::FAMILY,
+                0x005c_90d0,
+                crate::scripts::dialogue::dialogue_item_scalar_deleting_destructor(
+                    e,
+                    crate::word_as(held),
+                    crate::word_as(1u32)
+                )
+            );
         }
         e.mem.set_u32(t + 0x454, 0);
         e.mem.set_u32(t + 0x368, 0);
@@ -866,9 +1437,22 @@ fn greet_new_greeting(e: &mut Engine, g: &Greet) {
     }
     greet_notify_dialog_target(e, g);
     let item = e.mem.u32(t + 0x3e4);
-    typed_call!(crate::interface::FAMILY, 0x0083_c7b0, crate::interface::dialogue_item::dialogue_item_first_response(e, crate::word_as(item)));
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0083_c7b0,
+        crate::interface::dialogue_item::dialogue_item_first_response(e, crate::word_as(item))
+    );
     let item = e.mem.u32(t + 0x3e4);
-    let response = typed_call!(crate::interface::FAMILY, 0x0083_c820, crate::interface::dialogue_item::dialogue_item_get_current_response(e, crate::word_as(item))).into_ret().u32();
+    let response = typed_call!(
+        crate::interface::FAMILY,
+        0x0083_c820,
+        crate::interface::dialogue_item::dialogue_item_get_current_response(
+            e,
+            crate::word_as(item)
+        )
+    )
+    .into_ret()
+    .u32();
     if response != 0 {
         greet_respond(e, g, response, false);
     }
@@ -887,9 +1471,16 @@ fn greet_idle(e: &mut Engine, g: &Greet, done: &mut bool) {
     let a = g.actor;
     let timer = e.mem.f32(t + 0x310);
     if f64::from(timer) > e.global::<f64>(0x0101_2060) {
-        let frame = typed_call!(crate::scripts::FAMILY, 0x0084_d030, crate::scripts::run::float_at_c(e, crate::word_as(FRAME_TIMER))).into_ret().f64();
+        let frame = typed_call!(
+            crate::scripts::FAMILY,
+            0x0084_d030,
+            crate::scripts::run::float_at_c(e, crate::word_as(FRAME_TIMER))
+        )
+        .into_ret()
+        .f64();
         let timer = e.mem.f32(t + 0x310);
-        e.mem.set_f32(t + 0x310, (f64::from(timer) - frame) as f32);
+        e.mem
+            .set_f32(t + 0x310, (x87_step(f64::from(timer)) - frame).single());
     } else {
         *done = true;
     }
@@ -904,16 +1495,49 @@ fn greet_idle(e: &mut Engine, g: &Greet, done: &mut bool) {
     // the types in [`GREET_PACKAGE_TYPES_THAT_KEEP_FACING`].
     let rotate = e.vcall(t, 0x688, &args![]).bool()
         || !(g.stop == 0
-            || !typed_call!(crate::ai::FAMILY, 0x008a_40e0, crate::ai::actor_p3::fn_008a40e0(e, crate::word_as(a), crate::word_as(0u32))).into_ret().bool()
+            || !typed_call!(
+                crate::ai::FAMILY,
+                0x008a_40e0,
+                crate::ai::actor_p3::fn_008a40e0(e, crate::word_as(a), crate::word_as(0u32))
+            )
+            .into_ret()
+            .bool()
             || g.creature_like
             || actor_state(e, a) != 0
-            || typed_call!(crate::ai::FAMILY, 0x008a_3b30, crate::ai::actor_p3::fn_008a3b30(e, crate::word_as(a))).into_ret().bool()
-            || typed_call!(crate::ai::FAMILY, 0x008b_3bd0, crate::ai::actor_update::is_pathing(e, crate::word_as(a))).into_ret().bool()
+            || typed_call!(
+                crate::ai::FAMILY,
+                0x008a_3b30,
+                crate::ai::actor_p3::fn_008a3b30(e, crate::word_as(a))
+            )
+            .into_ret()
+            .bool()
+            || typed_call!(
+                crate::ai::FAMILY,
+                0x008b_3bd0,
+                crate::ai::actor_update::is_pathing(e, crate::word_as(a))
+            )
+            .into_ret()
+            .bool()
             || (package != 0
-                && GREET_PACKAGE_TYPES_THAT_KEEP_FACING
-                    .iter()
-                    .any(|&kind| typed_call!(crate::ai_queries::FAMILY, 0x0041_ca90, crate::ai_queries::queries::package_type(e, crate::word_as(package))).into_ret().u32() == kind)));
-    if rotate && typed_call!(crate::ai::FAMILY, 0x008a_40e0, crate::ai::actor_p3::fn_008a40e0(e, crate::word_as(a), crate::word_as(0u32))).into_ret().bool() {
+                && GREET_PACKAGE_TYPES_THAT_KEEP_FACING.iter().any(|&kind| {
+                    typed_call!(
+                        crate::ai_queries::FAMILY,
+                        0x0041_ca90,
+                        crate::ai_queries::queries::package_type(e, crate::word_as(package))
+                    )
+                    .into_ret()
+                    .u32()
+                        == kind
+                })));
+    if rotate
+        && typed_call!(
+            crate::ai::FAMILY,
+            0x008a_40e0,
+            crate::ai::actor_p3::fn_008a40e0(e, crate::word_as(a), crate::word_as(0u32))
+        )
+        .into_ret()
+        .bool()
+    {
         e.vcall(t, SLOT_SET_EXTRA_HEAD_TRACK, &args![g.dialog]);
         // 008dcf79: the actor's +0x1f4 (`008ae4c0`, plain RET) takes no stack word; the
         // pushed 0 is the last word of `008bb520` (RET 0x10), after the position.
@@ -921,7 +1545,18 @@ fn greet_idle(e: &mut Engine, g: &Greet, done: &mut bool) {
         let x = e.mem.u32(position);
         let y = e.mem.u32(position + 4);
         let z = e.mem.u32(position + 8);
-        typed_call!(crate::ai::FAMILY, 0x008b_b520, crate::ai::actor_p6::rotate_towards(e, crate::word_as(g.actor), crate::word_as(x), crate::word_as(y), crate::word_as(z), crate::word_as(0u32)));
+        typed_call!(
+            crate::ai::FAMILY,
+            0x008b_b520,
+            crate::ai::actor_p6::rotate_towards(
+                e,
+                crate::word_as(g.actor),
+                crate::word_as(x),
+                crate::word_as(y),
+                crate::word_as(z),
+                crate::word_as(0u32)
+            )
+        );
     }
 }
 
@@ -932,13 +1567,29 @@ fn greet_next_response(e: &mut Engine, g: &mut Greet) {
     let t = g.process;
     let a = g.actor;
     let item = e.mem.u32(t + 0x3e4);
-    if item == 0 || !typed_call!(crate::interface::FAMILY, 0x0083_c7e0, crate::interface::dialogue_item::dialogue_item_next_response(e, crate::word_as(item))).into_ret().bool() {
+    if item == 0
+        || !typed_call!(
+            crate::interface::FAMILY,
+            0x0083_c7e0,
+            crate::interface::dialogue_item::dialogue_item_next_response(e, crate::word_as(item))
+        )
+        .into_ret()
+        .bool()
+    {
         // 008dd623: nothing left to say.
         e.mem.set_u32(t + 0x3e4, 0);
         if e.mem.u32(t + 0x368) != 0 {
             let held = e.mem.u32(t + 0x368);
             if held != 0 {
-                typed_call!(crate::scripts::FAMILY, 0x005c_90d0, crate::scripts::dialogue::dialogue_item_scalar_deleting_destructor(e, crate::word_as(held), crate::word_as(1u32)));
+                typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005c_90d0,
+                    crate::scripts::dialogue::dialogue_item_scalar_deleting_destructor(
+                        e,
+                        crate::word_as(held),
+                        crate::word_as(1u32)
+                    )
+                );
             }
         }
         e.mem.set_u32(t + 0x368, 0);
@@ -948,9 +1599,22 @@ fn greet_next_response(e: &mut Engine, g: &mut Greet) {
         e.mem.set_u8(t + 0x32c, 0);
         let package = e.vcall(t, SLOT_GET_PACKAGE_THAT_IS_RUNNING, &args![]).u32();
         if package != 0
-            && typed_call!(crate::ai_queries::FAMILY, 0x0041_ca90, crate::ai_queries::queries::package_type(e, crate::word_as(package))).into_ret().u32() == 0xf
+            && typed_call!(
+                crate::ai_queries::FAMILY,
+                0x0041_ca90,
+                crate::ai_queries::queries::package_type(e, crate::word_as(package))
+            )
+            .into_ret()
+            .u32()
+                == 0xf
             && e.mem.u32(t + 0x40) == player_pointer(e)
-            && typed_call!(crate::forms::FAMILY, 0x0067_2710, crate::forms::package::dialogue_say_to(e, crate::word_as(package))).into_ret().bool()
+            && typed_call!(
+                crate::forms::FAMILY,
+                0x0067_2710,
+                crate::forms::package::dialogue_say_to(e, crate::word_as(package))
+            )
+            .into_ret()
+            .bool()
         {
             e.vcall(
                 t,
@@ -959,8 +1623,18 @@ fn greet_next_response(e: &mut Engine, g: &mut Greet) {
             );
         }
         let player = player_pointer(e);
-        typed_call!(crate::game_update::FAMILY, 0x0095_3ce0, crate::game_update::player_steps::reset_greet(e, crate::word_as(player)));
-        let talker = typed_call!(crate::ai::FAMILY, 0x008a_2ed0, crate::ai::actor_p3::fn_008a2ed0(e, crate::word_as(g.actor))).into_ret().u32();
+        typed_call!(
+            crate::game_update::FAMILY,
+            0x0095_3ce0,
+            crate::game_update::player_steps::reset_greet(e, crate::word_as(player))
+        );
+        let talker = typed_call!(
+            crate::ai::FAMILY,
+            0x008a_2ed0,
+            crate::ai::actor_p3::fn_008a2ed0(e, crate::word_as(g.actor))
+        )
+        .into_ret()
+        .u32();
         let mut talker_actor = 0u32;
         if talker != 0 && e.vcall(talker, ACTOR_SLOT_IS_ACTOR, &args![]).bool() {
             talker_actor = talker;
@@ -980,7 +1654,16 @@ fn greet_next_response(e: &mut Engine, g: &mut Greet) {
         return;
     }
     let item = e.mem.u32(t + 0x3e4);
-    let response = typed_call!(crate::interface::FAMILY, 0x0083_c820, crate::interface::dialogue_item::dialogue_item_get_current_response(e, crate::word_as(item))).into_ret().u32();
+    let response = typed_call!(
+        crate::interface::FAMILY,
+        0x0083_c820,
+        crate::interface::dialogue_item::dialogue_item_get_current_response(
+            e,
+            crate::word_as(item)
+        )
+    )
+    .into_ret()
+    .u32();
     if response == 0 {
         return;
     }
@@ -991,7 +1674,13 @@ fn greet_next_response(e: &mut Engine, g: &mut Greet) {
     e.mem.set_u32(t + 0x370, g.dialog);
     e.mem.set_u8(t + 0x29d, 1);
     let item = e.mem.u32(t + 0x3e4);
-    g.topic = typed_call!(crate::facegen::FAMILY, 0x0044_edb0, crate::facegen::keyframe::word_at_10(e, crate::word_as(item))).into_ret().u32();
+    g.topic = typed_call!(
+        crate::facegen::FAMILY,
+        0x0044_edb0,
+        crate::facegen::keyframe::word_at_10(e, crate::word_as(item))
+    )
+    .into_ret()
+    .u32();
     if e.mem.u32(t + 0x3e4) == 0 {
         // 008dd551: no item (not reachable in practice).
         greet_no_response(e, g);
@@ -1045,20 +1734,52 @@ pub fn high_process_process_greet(
         creature_like: false,
         dialog: 0,
     };
-    if typed_call!(crate::ai_queries::FAMILY, 0x0049_3bb0, crate::ai_queries::queries::byte_at_104(e, crate::word_as(actor))).into_ret().bool() {
+    if typed_call!(
+        crate::ai_queries::FAMILY,
+        0x0049_3bb0,
+        crate::ai_queries::queries::byte_at_104(e, crate::word_as(actor))
+    )
+    .into_ret()
+    .bool()
+    {
         g.creature_like = true;
     }
     if say_to != 0 {
         e.mem.set_u8(t + 0x459, 1);
     }
     let current = e.vcall(t, SLOT_GET_CURRENT_PACKAGE, &args![]).u32();
-    if current != 0 && typed_call!(crate::ai::FAMILY, 0x005f_36f0, crate::ai::movement::word_at_34(e, crate::word_as(current))).into_ret().u32() != 0 {
+    if current != 0
+        && typed_call!(
+            crate::ai::FAMILY,
+            0x005f_36f0,
+            crate::ai::movement::word_at_34(e, crate::word_as(current))
+        )
+        .into_ret()
+        .u32()
+            != 0
+    {
         g.can_greet = 0;
     }
-    g.dialog = typed_call!(crate::cell_refs::FAMILY, 0x004f_d380, crate::cell_refs::records::tes_world_space_get_parent_world_simple(e, crate::word_as(actor))).addr();
+    g.dialog = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004f_d380,
+        crate::cell_refs::records::tes_world_space_get_parent_world_simple(
+            e,
+            crate::word_as(actor)
+        )
+    )
+    .addr();
     if e.vcall(t, SLOT_GET_RUN_ONCE_PACKAGE, &args![]).u32() != 0 {
         let run_once = e.vcall(t, SLOT_GET_RUN_ONCE_PACKAGE, &args![]).u32();
-        if typed_call!(crate::ai_queries::FAMILY, 0x0041_ca90, crate::ai_queries::queries::package_type(e, crate::word_as(run_once))).into_ret().u32() == 0x1a {
+        if typed_call!(
+            crate::ai_queries::FAMILY,
+            0x0041_ca90,
+            crate::ai_queries::queries::package_type(e, crate::word_as(run_once))
+        )
+        .into_ret()
+        .u32()
+            == 0x1a
+        {
             g.can_greet = 0;
         }
     }
@@ -1070,7 +1791,14 @@ pub fn high_process_process_greet(
     }
     if g.dialog != 0 {
         let player = player_pointer(e);
-        typed_call!(crate::ai::FAMILY, 0x008d_d880, crate::ai::fields::player_character_write_u8_at_6cc(e, crate::word_as(Ptr::<()>::new(player))));
+        typed_call!(
+            crate::ai::FAMILY,
+            0x008d_d880,
+            crate::ai::fields::player_character_write_u8_at_6cc(
+                e,
+                crate::word_as(Ptr::<()>::new(player))
+            )
+        );
     }
     if e.mem.u8(t + 0x3d0) != 0 {
         return;
@@ -1089,17 +1817,43 @@ pub fn high_process_process_greet(
     } else {
         greet_idle(e, &g, &mut done);
     }
-    if done && e.mem.u8(t + 0x3d0) == 0 && !typed_call!(crate::bs_audio::FAMILY, 0x00ad_8930, crate::bs_audio::handle::is_playing(e, crate::word_as(t + 0x314))).into_ret().bool() {
+    if done
+        && e.mem.u8(t + 0x3d0) == 0
+        && !typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8930,
+            crate::bs_audio::handle::is_playing(e, crate::word_as(t + 0x314))
+        )
+        .into_ret()
+        .bool()
+    {
         greet_next_response(e, &mut g);
     }
-    typed_call!(crate::cell_refs::FAMILY, 0x0057_bd60, crate::cell_refs::fields::tesobjectrefr_write_u32_at_70(e, crate::word_as(actor), crate::word_as(0u32)));
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_bd60,
+        crate::cell_refs::fields::tesobjectrefr_write_u32_at_70(
+            e,
+            crate::word_as(actor),
+            crate::word_as(0u32)
+        )
+    );
 }
 
 /// This module's functions by address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
-        entry!(0x008d_aa20, high_process_calculate_move_mode(Ptr<HighProcess>, Ptr, f32, f32, f32, u8, u8) -> u32),
-        entry!(0x008d_ab40, high_process_setup_special_idle(Ptr<HighProcess>, Ptr, Ptr, i32, u8, u8, u8) -> bool),
-        entry!(0x008d_be30, high_process_process_greet(Ptr<HighProcess>, Ptr, Ptr, u32, u8, u8, u8)),
+        entry!(
+            0x008d_aa20,
+            high_process_calculate_move_mode(Ptr<HighProcess>, Ptr, f32, f32, f32, u8, u8) -> u32
+        ),
+        entry!(
+            0x008d_ab40,
+            high_process_setup_special_idle(Ptr<HighProcess>, Ptr, Ptr, i32, u8, u8, u8) -> bool
+        ),
+        entry!(
+            0x008d_be30,
+            high_process_process_greet(Ptr<HighProcess>, Ptr, Ptr, u32, u8, u8, u8)
+        ),
     ]
 }

@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// The pointer at `011dea3c` (other units name it the player character
 /// pointer; `00595600` calls `00969930`, `00595d10` and slot `0x1f4` on it).
@@ -381,7 +382,9 @@ pub fn fn_00595600(e: &mut Engine, this: Ptr, flag: u8) -> u8 {
         e.mem.set_u8(base + 0x34, busy);
     }
     if e.mem.u8(base + 0x34) != 0 {
-        let delay = f64::from(e.mem.f32(base + 0x7c)) * e.global::<f64>(THOUSAND_01017B70);
+        let delay = (x87_step(f64::from(e.mem.f32(base + 0x7c)))
+            * e.global::<f64>(THOUSAND_01017B70))
+        .value();
         let until = f64::from(now) + delay;
         e.mem.set_u32(base + 0x24, fistp_truncate_low(until));
     }

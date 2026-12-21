@@ -26,9 +26,24 @@ const CHUNK_COED: u32 = 0x4445_4f43;
 /// `EDID`: the game takes a stack buffer as large as the chunk, reads at most
 /// 0x200 bytes into it and gives it to vtable slot 0x134.
 fn load_editor_id(e: &mut Engine, object: u32, file: Ptr) {
-    let size = typed_call!(crate::forms::FAMILY, 0x0040_1660, crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))).into_ret().u32();
+    let size = typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1660,
+        crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
+    )
+    .into_ret()
+    .u32();
     let buffer = e.mem.alloc(size.max(1));
-    typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(0x200u32)));
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2890,
+        crate::forms::plugin_loading::read_sized_chunk(
+            e,
+            crate::word_as(file),
+            crate::word_as(buffer),
+            crate::word_as(0x200u32)
+        )
+    );
     e.vcall(object, SLOT_SET_EDITOR_ID, &args![buffer]);
     e.mem.free(buffer);
 }
@@ -43,14 +58,45 @@ fn load_editor_id(e: &mut Engine, object: u32, file: Ptr) {
 /// byte-swapped by `0050a120` when the file swaps). Returns true.
 pub fn fn_00509f80(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     let base = this.addr();
-    if typed_call!(crate::forms::FAMILY, 0x0047_2660, crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))).into_ret().u8() != 0x24 {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2660,
+        crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+    )
+    .into_ret()
+    .u8()
+        != 0x24
+    {
         return false;
     }
-    typed_call!(crate::crt::FAMILY, 0x0040_3d30, crate::crt::mem::memset_wrapper(e, crate::word_as(base + 0x48), crate::word_as(0u32), crate::word_as(0x20u32)));
-    typed_call!(crate::forms::FAMILY, 0x0048_5110, crate::forms::tesform::load_form(e, crate::word_as(this), crate::word_as(file)));
-    typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), crate::word_as(0u32)));
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_3d30,
+        crate::crt::mem::memset_wrapper(
+            e,
+            crate::word_as(base + 0x48),
+            crate::word_as(0u32),
+            crate::word_as(0x20u32)
+        )
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5110,
+        crate::forms::tesform::load_form(e, crate::word_as(this), crate::word_as(file))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_4ab0,
+        crate::forms::tesform::set_flag_8(e, crate::word_as(this), crate::word_as(0u32))
+    );
     loop {
-        let chunk = typed_call!(crate::forms::FAMILY, 0x0047_26b0, crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))).into_ret().u32();
+        let chunk = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        )
+        .into_ret()
+        .u32();
         if chunk == 0 {
             break;
         }
@@ -59,7 +105,17 @@ pub fn fn_00509f80(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 e.vcall(base, SLOT_LOAD_BOUND, &args![file]);
             }
             CHUNK_DATA => {
-                typed_call!(crate::forms::FAMILY, 0x0048_61f0, crate::forms::tesform::load_data(e, crate::word_as(this), crate::word_as(file), crate::word_as(base + 0x48), crate::word_as(0x20u32)));
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_61f0,
+                    crate::forms::tesform::load_data(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(file),
+                        crate::word_as(base + 0x48),
+                        crate::word_as(0x20u32)
+                    )
+                );
             }
             CHUNK_EDID => load_editor_id(e, base, file),
             CHUNK_MODL | CHUNK_MODT => {
@@ -68,10 +124,32 @@ pub fn fn_00509f80(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             _ => {}
         }
-        if chunk == CHUNK_DATA && typed_call!(crate::forms::FAMILY, 0x0040_1680, crate::forms::lifecycle::tes_file_get_b_must_endian_convert(e, crate::word_as(file))).into_ret().bool() {
-            typed_call!(crate::forms::FAMILY, 0x0050_a120, crate::forms::file_records::invoke_offset(e, crate::word_as(base + 0x48)));
+        if chunk == CHUNK_DATA
+            && typed_call!(
+                crate::forms::FAMILY,
+                0x0040_1680,
+                crate::forms::lifecycle::tes_file_get_b_must_endian_convert(
+                    e,
+                    crate::word_as(file)
+                )
+            )
+            .into_ret()
+            .bool()
+        {
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0050_a120,
+                crate::forms::file_records::invoke_offset(e, crate::word_as(base + 0x48))
+            );
         }
-        if !typed_call!(crate::forms::FAMILY, 0x0047_26f0, crate::forms::components::tes_file_next_chunk(e, crate::word_as(file))).into_ret().bool() {
+        if !typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26f0,
+            crate::forms::components::tes_file_next_chunk(e, crate::word_as(file))
+        )
+        .into_ret()
+        .bool()
+        {
             break;
         }
     }
@@ -105,44 +183,136 @@ const PENDING_LEVELED_ENTRY: u32 = 0x011c_8e64;
 /// At the end clears form flag bit 0 and returns true.
 pub fn fn_0050a930(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     let base = this.addr();
-    if typed_call!(crate::forms::FAMILY, 0x0047_2660, crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))).into_ret().u8() != 0x2d {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2660,
+        crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+    )
+    .into_ret()
+    .u8()
+        != 0x2d
+    {
         return false;
     }
-    typed_call!(crate::forms::FAMILY, 0x0048_5110, crate::forms::tesform::load_form(e, crate::word_as(this), crate::word_as(file)));
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5110,
+        crate::forms::tesform::load_form(e, crate::word_as(this), crate::word_as(file))
+    );
     loop {
-        let chunk = typed_call!(crate::forms::FAMILY, 0x0047_26b0, crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))).into_ret().u32();
+        let chunk = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        )
+        .into_ret()
+        .u32();
         match chunk {
             CHUNK_EDID => load_editor_id(e, base, file),
             CHUNK_OBND => {
                 e.vcall(base, SLOT_LOAD_BOUND, &args![file]);
             }
             CHUNK_LVLO | CHUNK_COED => {
-                let tag = typed_call!(crate::forms::FAMILY, 0x0047_26b0, crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))).into_ret().u32();
+                let tag = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_26b0,
+                    crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+                )
+                .into_ret()
+                .u32();
                 if tag == CHUNK_COED {
                     let pending = e.global::<u32>(PENDING_LEVELED_ENTRY);
                     if pending != 0 {
-                        let block = typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, crate::word_as(0xcu32))).into_ret().u32();
+                        let block = typed_call!(
+                            crate::crt::FAMILY,
+                            0x0040_1000,
+                            crate::crt::crt_a::operator_new(e, crate::word_as(0xcu32))
+                        )
+                        .into_ret()
+                        .u32();
                         let extra = if block != 0 {
-                            typed_call!(crate::forms::FAMILY, 0x0040_e690, crate::forms::container_item_extra::construct(e, crate::word_as(block))).into_ret().u32()
+                            typed_call!(
+                                crate::forms::FAMILY,
+                                0x0040_e690,
+                                crate::forms::container_item_extra::construct(
+                                    e,
+                                    crate::word_as(block)
+                                )
+                            )
+                            .into_ret()
+                            .u32()
                         } else {
                             0
                         };
-                        typed_call!(crate::forms::FAMILY, 0x0040_e780, crate::forms::container_item_extra::load(e, crate::word_as(extra), crate::word_as(file)));
+                        typed_call!(
+                            crate::forms::FAMILY,
+                            0x0040_e780,
+                            crate::forms::container_item_extra::load(
+                                e,
+                                crate::word_as(extra),
+                                crate::word_as(file)
+                            )
+                        );
                         let pending = e.global::<u32>(PENDING_LEVELED_ENTRY);
                         e.mem.set_u32(pending + 8, extra);
                         e.set_global::<u32>(PENDING_LEVELED_ENTRY, 0);
                     }
                 } else if tag == CHUNK_LVLO {
                     let entry = e.with_stack(0xc, |e, local| {
-                        typed_call!(crate::crt::FAMILY, 0x0040_3d30, crate::crt::mem::memset_wrapper(e, crate::word_as(local), crate::word_as(0u32), crate::word_as(0xcu32)));
-                        typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(local), crate::word_as(0xcu32)));
-                        if typed_call!(crate::forms::FAMILY, 0x0040_1680, crate::forms::lifecycle::tes_file_get_b_must_endian_convert(e, crate::word_as(file))).into_ret().bool() {
-                            typed_call!(crate::forms::FAMILY, 0x0048_8510, crate::forms::leveled_list::swap_record(e, crate::word_as(local)));
+                        typed_call!(
+                            crate::crt::FAMILY,
+                            0x0040_3d30,
+                            crate::crt::mem::memset_wrapper(
+                                e,
+                                crate::word_as(local),
+                                crate::word_as(0u32),
+                                crate::word_as(0xcu32)
+                            )
+                        );
+                        typed_call!(
+                            crate::forms::FAMILY,
+                            0x0047_2890,
+                            crate::forms::plugin_loading::read_sized_chunk(
+                                e,
+                                crate::word_as(file),
+                                crate::word_as(local),
+                                crate::word_as(0xcu32)
+                            )
+                        );
+                        if typed_call!(
+                            crate::forms::FAMILY,
+                            0x0040_1680,
+                            crate::forms::lifecycle::tes_file_get_b_must_endian_convert(
+                                e,
+                                crate::word_as(file)
+                            )
+                        )
+                        .into_ret()
+                        .bool()
+                        {
+                            typed_call!(
+                                crate::forms::FAMILY,
+                                0x0048_8510,
+                                crate::forms::leveled_list::swap_record(e, crate::word_as(local))
+                            );
                         }
                         let level = u32::from(e.mem.u16(local.addr()));
                         let form = e.mem.u32(local.addr() + 4);
                         let count = u32::from(e.mem.u16(local.addr() + 8));
-                        typed_call!(crate::forms::FAMILY, 0x0048_7a60, crate::forms::leveled_list::add_object(e, crate::word_as(base + 0x30), crate::word_as(level), crate::word_as(count), crate::word_as(form), crate::word_as(0u32))).into_ret().u32()
+                        typed_call!(
+                            crate::forms::FAMILY,
+                            0x0048_7a60,
+                            crate::forms::leveled_list::add_object(
+                                e,
+                                crate::word_as(base + 0x30),
+                                crate::word_as(level),
+                                crate::word_as(count),
+                                crate::word_as(form),
+                                crate::word_as(0u32)
+                            )
+                        )
+                        .into_ret()
+                        .u32()
                     });
                     e.set_global::<u32>(PENDING_LEVELED_ENTRY, entry);
                 }
@@ -150,18 +320,52 @@ pub fn fn_0050a930(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             CHUNK_LVLD => {
                 let value = e.with_stack(4, |e, local| {
                     e.mem.set_u8(local.addr(), 0);
-                    typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(local), crate::word_as(0u32)));
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_2890,
+                        crate::forms::plugin_loading::read_sized_chunk(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(local),
+                            crate::word_as(0u32)
+                        )
+                    );
                     e.mem.u8(local.addr())
                 });
-                typed_call!(crate::extra_data::FAMILY, 0x0042_e680, crate::extra_data::more_setters::set_byte_c(e, crate::word_as(base + 0x30), crate::word_as(u32::from(value))));
+                typed_call!(
+                    crate::extra_data::FAMILY,
+                    0x0042_e680,
+                    crate::extra_data::more_setters::set_byte_c(
+                        e,
+                        crate::word_as(base + 0x30),
+                        crate::word_as(u32::from(value))
+                    )
+                );
             }
             CHUNK_LVLF => {
-                typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(base + 0x3d), crate::word_as(0u32)));
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_2890,
+                    crate::forms::plugin_loading::read_sized_chunk(
+                        e,
+                        crate::word_as(file),
+                        crate::word_as(base + 0x3d),
+                        crate::word_as(0u32)
+                    )
+                );
             }
             CHUNK_LVLG => {
                 let value = e.with_stack(4, |e, local| {
                     e.mem.set_u32(local.addr(), 0);
-                    typed_call!(crate::forms::FAMILY, 0x0047_27f0, crate::forms::operations::tes_file_get_chunk_data(e, crate::word_as(file), crate::word_as(local)));
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_27f0,
+                        crate::forms::operations::tes_file_get_chunk_data(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(local)
+                        )
+                    );
                     e.mem.u32(local.addr())
                 });
                 e.mem.set_u32(base + 0x40, value);
@@ -171,20 +375,57 @@ pub fn fn_0050a930(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 e.call(MODEL_LOAD_MODEL_CHUNK, &args![model, file]);
             }
             CHUNK_MODS => {
-                let size = typed_call!(crate::forms::FAMILY, 0x0040_1660, crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))).into_ret().u32();
+                let size = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1660,
+                    crate::forms::records::get_tes_file_m_actual_chunk_size(
+                        e,
+                        crate::word_as(file)
+                    )
+                )
+                .into_ret()
+                .u32();
                 let buffer = e.mem.alloc(size.max(1));
-                typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(size)));
-                let version = u32::from(typed_call!(crate::magic::FAMILY, 0x0040_3570, crate::magic::alchemy_item::form_version(e, crate::word_as(file))).into_ret().u16());
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_2890,
+                    crate::forms::plugin_loading::read_sized_chunk(
+                        e,
+                        crate::word_as(file),
+                        crate::word_as(buffer),
+                        crate::word_as(size)
+                    )
+                );
+                let version = u32::from(
+                    typed_call!(
+                        crate::magic::FAMILY,
+                        0x0040_3570,
+                        crate::magic::alchemy_item::form_version(e, crate::word_as(file))
+                    )
+                    .into_ret()
+                    .u16(),
+                );
                 e.call(0x0048_a7b0, &args![base + 0x4c, buffer, size, version]);
                 e.mem.free(buffer);
             }
             _ => {}
         }
-        if !typed_call!(crate::forms::FAMILY, 0x0047_26f0, crate::forms::components::tes_file_next_chunk(e, crate::word_as(file))).into_ret().bool() {
+        if !typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26f0,
+            crate::forms::components::tes_file_next_chunk(e, crate::word_as(file))
+        )
+        .into_ret()
+        .bool()
+        {
             break;
         }
     }
-    typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), crate::word_as(0u32)));
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_4ab0,
+        crate::forms::tesform::set_flag_8(e, crate::word_as(this), crate::word_as(0u32))
+    );
     true
 }
 
@@ -196,11 +437,35 @@ pub fn fn_0050a930(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
 /// (`FUCOMPP`, a NaN differs) and the bytes of 0x1D0, 0x1D8, 0x1E0.
 pub fn fn_0050a2a0(e: &mut Engine, this: Ptr, other: u32) -> bool {
     let ours = this.addr();
-    let theirs = typed_call!(crate::crt::FAMILY, 0x00ec_43fb, crate::crt::rtti::rt_dyn_cast(e, crate::word_as(other), crate::word_as(0u32), crate::word_as(0x0118_3028u32), crate::word_as(0x0118_a260u32), crate::word_as(0u32))).into_ret().u32();
+    let theirs = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(other),
+            crate::word_as(0u32),
+            crate::word_as(0x0118_3028u32),
+            crate::word_as(0x0118_a260u32),
+            crate::word_as(0u32)
+        )
+    )
+    .into_ret()
+    .u32();
     if theirs == 0 {
         return true;
     }
-    if typed_call!(crate::forms::FAMILY, 0x0048_5270, crate::forms::tesform::compare_all_components(e, crate::word_as(this), crate::word_as(theirs))).into_ret().bool() {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5270,
+        crate::forms::tesform::compare_all_components(
+            e,
+            crate::word_as(this),
+            crate::word_as(theirs)
+        )
+    )
+    .into_ret()
+    .bool()
+    {
         return true;
     }
     for slot in [0x180u32, 0x188, 0x190] {

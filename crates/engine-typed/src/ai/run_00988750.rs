@@ -1,6 +1,7 @@
 use engine_core::prelude::*;
 use engine_core::types::BSSimpleArray;
 use engine_core::units::crt::glue::alloca16_esp;
+use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -690,7 +691,7 @@ fn update_target(
         let one: f64 = e.global(ONE);
         if since < one {
             let value = setting(e, LEVEL_SETTING);
-            best_level = ftol(e, value as f64 + one);
+            best_level = ftol(e, (x87_step(value as f64) + one).value());
         }
     }
 
@@ -852,7 +853,8 @@ fn update_target(
         }
         let radius: f32 = if max_event_level > 0 {
             let floor = x87_quiet_bits(e.global::<u32>(RADIUS_FLOOR));
-            let scaled = (max_event_level as f64 / e.global::<f64>(LEVEL_DIVISOR)) as f32;
+            let scaled =
+                (x87_step(max_event_level as f64) / e.global::<f64>(LEVEL_DIVISOR)).single();
             let larger = typed_call!(
                 crate::draw_f::FAMILY,
                 0x0040_ebd0,
@@ -864,12 +866,13 @@ fn update_target(
             )
             .into_ret()
             .f64();
-            (larger + e.global::<f64>(RADIUS_BASE)) as f32
+            (x87_step(larger) + e.global::<f64>(RADIUS_BASE)).single()
         } else {
             let threshold = level_setting_int(e);
             let difference = max_event_level.wrapping_sub(threshold);
-            (difference as f64 / e.global::<f64>(LOW_LEVEL_DIVISOR)
-                + e.global::<f64>(LOW_RADIUS_BASE)) as f32
+            (x87_step(difference as f64) / e.global::<f64>(LOW_LEVEL_DIVISOR)
+                + e.global::<f64>(LOW_RADIUS_BASE))
+            .single()
         };
         typed_call!(
             crate::forms::FAMILY,

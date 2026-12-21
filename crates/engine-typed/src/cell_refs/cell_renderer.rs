@@ -69,7 +69,13 @@ const MOVIE_PLAYER: u32 = 0x0126_fac4;
 
 /// The `int` value getter (`004503f0`).
 fn setting_value(e: &mut Engine, setting: u32) -> i32 {
-    typed_call!(crate::cell_refs::FAMILY, 0x0045_03f0, crate::cell_refs::methods::tes_query_setting_value_address_int(e, crate::word_as(setting))).into_ret().i32()
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_03f0,
+        crate::cell_refs::methods::tes_query_setting_value_address_int(e, crate::word_as(setting))
+    )
+    .into_ret()
+    .i32()
 }
 
 /// Places and sizes the window as `Renderer::Init` and `004dc360` do:
@@ -129,7 +135,15 @@ pub fn fn_004dc120(e: &mut Engine, this: Ptr, selector: u32) -> Ptr {
 /// the window (or records the failure with `004dc330`) and re-initializes
 /// the interface. Does nothing without a renderer or a requested size.
 pub fn fn_004dc360(e: &mut Engine) {
-    if typed_call!(crate::forms::FAMILY, 0x004b_c3f0, crate::forms::methods::read_global_global_pointer_slot(e)).into_ret().u32() == 0 {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x004b_c3f0,
+        crate::forms::methods::read_global_global_pointer_slot(e)
+    )
+    .into_ret()
+    .u32()
+        == 0
+    {
         return;
     }
     let requested_width = e.global::<i32>(REQUESTED_WIDTH);
@@ -137,23 +151,80 @@ pub fn fn_004dc360(e: &mut Engine) {
     if requested_width == 0 || requested_height == 0 {
         return;
     }
-    let accumulator = typed_call!(crate::render::FAMILY, 0x00b4_f5c0, crate::render::passes::shader_accumulator(e)).into_ret().u32();
-    typed_call!(crate::dispatch::FAMILY, 0x00b6_31d0, crate::dispatch::unplaced_b_g4_a::fn_00b631d0(e, crate::word_as(accumulator)));
-    typed_call!(crate::game_update::FAMILY, 0x0045_ce80, crate::game_update::tes_settings::set_word_4_through(e, crate::word_as(I_SIZE_W), crate::word_as(requested_width)));
-    typed_call!(crate::game_update::FAMILY, 0x0045_ce80, crate::game_update::tes_settings::set_word_4_through(e, crate::word_as(I_SIZE_H), crate::word_as(requested_height)));
+    let accumulator = typed_call!(
+        crate::render::FAMILY,
+        0x00b4_f5c0,
+        crate::render::passes::shader_accumulator(e)
+    )
+    .into_ret()
+    .u32();
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00b6_31d0,
+        crate::dispatch::unplaced_b_g4_a::fn_00b631d0(e, crate::word_as(accumulator))
+    );
+    typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_ce80,
+        crate::game_update::tes_settings::set_word_4_through(
+            e,
+            crate::word_as(I_SIZE_W),
+            crate::word_as(requested_width)
+        )
+    );
+    typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_ce80,
+        crate::game_update::tes_settings::set_word_4_through(
+            e,
+            crate::word_as(I_SIZE_H),
+            crate::word_as(requested_height)
+        )
+    );
     // FILD / FIDIV: signed 32-bit operands.
     let ratio = requested_height as f64 / requested_width as f64;
     let four_by_three: f64 = e.global(FOUR_BY_THREE);
     e.set_global(NOT_FOUR_BY_THREE, (ratio != four_by_three) as u8);
     let movie_player = e.global::<u32>(MOVIE_PLAYER);
-    typed_call!(crate::draw::FAMILY, 0x00ec_25e0, crate::draw::movie::stop(e, crate::word_as(movie_player)));
+    typed_call!(
+        crate::draw::FAMILY,
+        0x00ec_25e0,
+        crate::draw::movie::stop(e, crate::word_as(movie_player))
+    );
     e.call(INTERFACE_SHUTDOWN, &args![]);
     e.call(0x004d_c560, &[]);
     e.call(0x004d_c590, &[]);
-    let renderer = typed_call!(crate::forms::FAMILY, 0x004b_c3f0, crate::forms::methods::read_global_global_pointer_slot(e)).into_ret().u32();
-    typed_call!(crate::scene::FAMILY, 0x004d_c540, crate::scene::frame::assign_at_8(e, crate::word_as(renderer), crate::word_as(0u32)));
-    let renderer = typed_call!(crate::forms::FAMILY, 0x004b_c3f0, crate::forms::methods::read_global_global_pointer_slot(e)).into_ret().u32();
-    let rebuilt = typed_call!(crate::shader::FAMILY, 0x00e7_3eb0, crate::shader::dx9_renderer_ops::recreate(e, crate::word_as(renderer), crate::word_as(requested_width), crate::word_as(requested_height))).into_ret().u32()
+    let renderer = typed_call!(
+        crate::forms::FAMILY,
+        0x004b_c3f0,
+        crate::forms::methods::read_global_global_pointer_slot(e)
+    )
+    .into_ret()
+    .u32();
+    typed_call!(
+        crate::scene::FAMILY,
+        0x004d_c540,
+        crate::scene::frame::assign_at_8(e, crate::word_as(renderer), crate::word_as(0u32))
+    );
+    let renderer = typed_call!(
+        crate::forms::FAMILY,
+        0x004b_c3f0,
+        crate::forms::methods::read_global_global_pointer_slot(e)
+    )
+    .into_ret()
+    .u32();
+    let rebuilt = typed_call!(
+        crate::shader::FAMILY,
+        0x00e7_3eb0,
+        crate::shader::dx9_renderer_ops::recreate(
+            e,
+            crate::word_as(renderer),
+            crate::word_as(requested_width),
+            crate::word_as(requested_height)
+        )
+    )
+    .into_ret()
+    .u32()
         != 0;
     if rebuilt {
         let window_object = e.global::<u32>(WINDOW_OBJECT);
@@ -162,21 +233,61 @@ pub fn fn_004dc360(e: &mut Engine) {
         let bottom = setting_value(e, I_SIZE_H);
         place_window(e, window, right, bottom);
     } else {
-        typed_call!(crate::cell_refs::FAMILY, 0x004d_c330, crate::cell_refs::methods::renderer_clear(e, crate::word_as(MESSAGE_RECREATE)));
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004d_c330,
+            crate::cell_refs::methods::renderer_clear(e, crate::word_as(MESSAGE_RECREATE))
+        );
     }
-    typed_call!(crate::dispatch::FAMILY, 0x00a6_2030, crate::dispatch::unplaced_b_g2::texture_palette_clear_all(e));
-    typed_call!(crate::shader::FAMILY, 0x00b5_78a0, crate::shader::manager::restore_device(e));
-    let accumulator = typed_call!(crate::render::FAMILY, 0x00b4_f5c0, crate::render::passes::shader_accumulator(e)).into_ret().u32();
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a6_2030,
+        crate::dispatch::unplaced_b_g2::texture_palette_clear_all(e)
+    );
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_78a0,
+        crate::shader::manager::restore_device(e)
+    );
+    let accumulator = typed_call!(
+        crate::render::FAMILY,
+        0x00b4_f5c0,
+        crate::render::passes::shader_accumulator(e)
+    )
+    .into_ret()
+    .u32();
     let renderer = typed_call!(
         leaf::FAMILY,
         0x0055_9450,
         leaf::word_at_0(e, RENDERER_POINTER)
     );
-    typed_call!(crate::scene::FAMILY, 0x004d_c540, crate::scene::frame::assign_at_8(e, crate::word_as(renderer), crate::word_as(accumulator)));
-    let object = typed_call!(crate::game_update::FAMILY, 0x0045_c670, crate::game_update::readers::world_root(e)).into_ret().u32();
-    typed_call!(crate::culling::FAMILY, 0x00c5_2520, crate::culling::scene_graph::reset_port(e, crate::word_as(object)));
-    typed_call!(crate::cell_refs::FAMILY, 0x004d_c5c0, crate::cell_refs::components::renderer_invoke_menu_scene_graph(e));
-    typed_call!(crate::cell_refs::FAMILY, 0x004d_c650, crate::cell_refs::components::renderer_invoke_menu_3d_scene_graph(e));
+    typed_call!(
+        crate::scene::FAMILY,
+        0x004d_c540,
+        crate::scene::frame::assign_at_8(e, crate::word_as(renderer), crate::word_as(accumulator))
+    );
+    let object = typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_c670,
+        crate::game_update::readers::world_root(e)
+    )
+    .into_ret()
+    .u32();
+    typed_call!(
+        crate::culling::FAMILY,
+        0x00c5_2520,
+        crate::culling::scene_graph::reset_port(e, crate::word_as(object))
+    );
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_c5c0,
+        crate::cell_refs::components::renderer_invoke_menu_scene_graph(e)
+    );
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_c650,
+        crate::cell_refs::components::renderer_invoke_menu_3d_scene_graph(e)
+    );
     e.call(INTERFACE_INIT, &args![0u32]);
     e.call(AFTER_RESIZE_F, &args![]);
     e.call(AFTER_RESIZE_G, &args![]);
@@ -226,32 +337,77 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
     let screen_height = e.call(IMPORT_GET_SYSTEM_METRICS, &args![SM_CYSCREEN]).u32();
     let screen_aspect = x87_store32(x87_div(f64::from(screen_width), f64::from(screen_height)));
     if e.call(0x004d_ce30, &[]).u32() == 0 {
-        typed_call!(crate::cell_refs::FAMILY, 0x004d_c330, crate::cell_refs::methods::renderer_clear(e, crate::word_as(MESSAGE_NO_DEVICE)));
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004d_c330,
+            crate::cell_refs::methods::renderer_clear(e, crate::word_as(MESSAGE_NO_DEVICE))
+        );
         return found;
     }
     let adapter_index = e.call(0x004d_c210, &[]).i32() as u32;
-    let adapter = typed_call!(crate::cell_refs::FAMILY, 0x004d_cdb0, crate::cell_refs::operations::renderer_query_adapter_list_pointer(e, crate::word_as(adapter_index))).into_ret().u32();
+    let adapter = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_cdb0,
+        crate::cell_refs::operations::renderer_query_adapter_list_pointer(
+            e,
+            crate::word_as(adapter_index)
+        )
+    )
+    .into_ret()
+    .u32();
     if adapter == 0 {
-        typed_call!(crate::cell_refs::FAMILY, 0x004d_c330, crate::cell_refs::methods::renderer_clear(e, crate::word_as(MESSAGE_BAD_ADAPTER)));
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004d_c330,
+            crate::cell_refs::methods::renderer_clear(e, crate::word_as(MESSAGE_BAD_ADAPTER))
+        );
         return found;
     }
     let adapter = Ptr::<()>::new(adapter);
     found = e.call(FULL_SCREEN_MODE, &[]).u8();
     if found == 0 {
-        found = typed_call!(crate::cell_refs::FAMILY, 0x004d_cd30, crate::cell_refs::operations::renderer_query_in_order(e, crate::word_as(adapter), crate::word_as(1u32))).into_ret().u8();
+        found = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004d_cd30,
+            crate::cell_refs::operations::renderer_query_in_order(
+                e,
+                crate::word_as(adapter),
+                crate::word_as(1u32)
+            )
+        )
+        .into_ret()
+        .u8();
         if found == 0 {
-            typed_call!(crate::cell_refs::FAMILY, 0x004d_c330, crate::cell_refs::methods::renderer_clear(e, crate::word_as(MESSAGE_NO_WINDOWED)));
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004d_c330,
+                crate::cell_refs::methods::renderer_clear(e, crate::word_as(MESSAGE_NO_WINDOWED))
+            );
         }
     }
     if found != 0 {
         found = 0;
-        let mut index = u32::from(typed_call!(crate::cell_refs::FAMILY, 0x004d_cce0, crate::cell_refs::lifecycle::renderer_query_callee(e, crate::word_as(adapter))).into_ret().u16());
+        let mut index = u32::from(
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004d_cce0,
+                crate::cell_refs::lifecycle::renderer_query_callee(e, crate::word_as(adapter))
+            )
+            .into_ret()
+            .u16(),
+        );
         let mut best = index.wrapping_add(1);
         // A local the code compares mode heights with; never set but to 0.
         let floor = 0u32;
         let tolerance = e.global::<f64>(ASPECT_TOLERANCE);
         let near = |e: &mut Engine, bits: u32| -> bool {
-            let distance = typed_call!(crate::pathing::FAMILY, 0x0040_8840, crate::pathing::point::abs(e, crate::word_as(x87_quiet_bits(bits)))).into_ret().st0;
+            let distance = typed_call!(
+                crate::pathing::FAMILY,
+                0x0040_8840,
+                crate::pathing::point::abs(e, crate::word_as(x87_quiet_bits(bits)))
+            )
+            .into_ret()
+            .st0;
             distance < tolerance
         };
         loop {
@@ -260,7 +416,17 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
             if previous == 0 || found != 0 {
                 break;
             }
-            let mode = typed_call!(crate::cell_refs::FAMILY, 0x004d_cd00, crate::cell_refs::components::renderer_get_step(e, crate::word_as(adapter), crate::word_as(index))).into_ret().u32();
+            let mode = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004d_cd00,
+                crate::cell_refs::components::renderer_get_step(
+                    e,
+                    crate::word_as(adapter),
+                    crate::word_as(index)
+                )
+            )
+            .into_ret()
+            .u32();
             if e.mem.u32(mode.wrapping_add(8)) < 0x20 {
                 continue;
             }
@@ -313,7 +479,18 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
                     if other_ratio
                         && e.mem.u32(mode.wrapping_add(4)) > e.call(0x004d_c200, &[]).i32() as u32
                         && (best
-                            > u32::from(typed_call!(crate::cell_refs::FAMILY, 0x004d_cce0, crate::cell_refs::lifecycle::renderer_query_callee(e, crate::word_as(adapter))).into_ret().u16())
+                            > u32::from(
+                                typed_call!(
+                                    crate::cell_refs::FAMILY,
+                                    0x004d_cce0,
+                                    crate::cell_refs::lifecycle::renderer_query_callee(
+                                        e,
+                                        crate::word_as(adapter)
+                                    )
+                                )
+                                .into_ret()
+                                .u16(),
+                            )
                             || e.mem.u32(mode.wrapping_add(4)) > floor)
                     {
                         best = index;
@@ -321,20 +498,82 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
                 }
             } else if e.call(0x004d_c1f0, &[]).i32() as u32 == e.mem.u32(mode)
                 && e.call(0x004d_c200, &[]).i32() <= e.mem.u32(mode.wrapping_add(4)) as i32
-                && best > u32::from(typed_call!(crate::cell_refs::FAMILY, 0x004d_cce0, crate::cell_refs::lifecycle::renderer_query_callee(e, crate::word_as(adapter))).into_ret().u16())
+                && best
+                    > u32::from(
+                        typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x004d_cce0,
+                            crate::cell_refs::lifecycle::renderer_query_callee(
+                                e,
+                                crate::word_as(adapter)
+                            )
+                        )
+                        .into_ret()
+                        .u16(),
+                    )
             {
                 best = index;
             }
         }
-        if found == 0 && best > u32::from(typed_call!(crate::cell_refs::FAMILY, 0x004d_cce0, crate::cell_refs::lifecycle::renderer_query_callee(e, crate::word_as(adapter))).into_ret().u16()) {
-            typed_call!(crate::cell_refs::FAMILY, 0x004d_c330, crate::cell_refs::methods::renderer_clear(e, crate::word_as(MESSAGE_RESOLUTION)));
-        } else if found == 0
-            && best <= u32::from(typed_call!(crate::cell_refs::FAMILY, 0x004d_cce0, crate::cell_refs::lifecycle::renderer_query_callee(e, crate::word_as(adapter))).into_ret().u16())
+        if found == 0
+            && best
+                > u32::from(
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x004d_cce0,
+                        crate::cell_refs::lifecycle::renderer_query_callee(
+                            e,
+                            crate::word_as(adapter)
+                        )
+                    )
+                    .into_ret()
+                    .u16(),
+                )
         {
-            let mode = typed_call!(crate::cell_refs::FAMILY, 0x004d_cd00, crate::cell_refs::components::renderer_get_step(e, crate::word_as(adapter), crate::word_as(best))).into_ret().u32();
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004d_c330,
+                crate::cell_refs::methods::renderer_clear(e, crate::word_as(MESSAGE_RESOLUTION))
+            );
+        } else if found == 0
+            && best
+                <= u32::from(
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x004d_cce0,
+                        crate::cell_refs::lifecycle::renderer_query_callee(
+                            e,
+                            crate::word_as(adapter)
+                        )
+                    )
+                    .into_ret()
+                    .u16(),
+                )
+        {
+            let mode = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004d_cd00,
+                crate::cell_refs::components::renderer_get_step(
+                    e,
+                    crate::word_as(adapter),
+                    crate::word_as(best)
+                )
+            )
+            .into_ret()
+            .u32();
             let width = e.mem.u32(mode);
             e.set_global(RENDER_WIDTH, width);
-            let mode = typed_call!(crate::cell_refs::FAMILY, 0x004d_cd00, crate::cell_refs::components::renderer_get_step(e, crate::word_as(adapter), crate::word_as(best))).into_ret().u32();
+            let mode = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004d_cd00,
+                crate::cell_refs::components::renderer_get_step(
+                    e,
+                    crate::word_as(adapter),
+                    crate::word_as(best)
+                )
+            )
+            .into_ret()
+            .u32();
             let height = e.mem.u32(mode.wrapping_add(4));
             e.set_global(RENDER_HEIGHT, height);
             found = 1;
@@ -343,7 +582,18 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
     }
     if found != 0 {
         found = 0;
-        let caps = typed_call!(crate::cell_refs::FAMILY, 0x004d_c120, crate::cell_refs::cell_renderer::fn_004dc120(e, crate::word_as(adapter), crate::word_as(1))).into_ret().ptr::<()>().addr();
+        let caps = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004d_c120,
+            crate::cell_refs::cell_renderer::fn_004dc120(
+                e,
+                crate::word_as(adapter),
+                crate::word_as(1)
+            )
+        )
+        .into_ret()
+        .ptr::<()>()
+        .addr();
         if caps != 0 && e.call(0x004d_cda0, &[]).u32() as u8 != 0 {
             let flags = e.mem.u32(caps.wrapping_add(CAPS_FLAGS_OFFSET));
             found = u8::from(flags & 0x1_0000 != 0);
@@ -362,10 +612,24 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
                     let pixel = e.mem.u32(caps.wrapping_add(CAPS_PIXEL_SHADER_OFFSET)) & 0xffff;
                     e.set_global(SHADER_MANAGER_WORD_A, pixel);
                 } else {
-                    typed_call!(crate::cell_refs::FAMILY, 0x004d_c330, crate::cell_refs::methods::renderer_clear(e, crate::word_as(MESSAGE_SHADER_VERSIONS)));
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x004d_c330,
+                        crate::cell_refs::methods::renderer_clear(
+                            e,
+                            crate::word_as(MESSAGE_SHADER_VERSIONS)
+                        )
+                    );
                 }
             } else {
-                typed_call!(crate::cell_refs::FAMILY, 0x004d_c330, crate::cell_refs::methods::renderer_clear(e, crate::word_as(MESSAGE_NO_HARDWARE_TL)));
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004d_c330,
+                    crate::cell_refs::methods::renderer_clear(
+                        e,
+                        crate::word_as(MESSAGE_NO_HARDWARE_TL)
+                    )
+                );
             }
             let flags = e.mem.u32(caps.wrapping_add(CAPS_FLAGS_OFFSET));
             let patches = u32::from(flags & 0x100_0000 != 0);
@@ -374,11 +638,29 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
         } else {
             e.set_global(SHADER_MANAGER_WORD_B, 0u32);
             e.set_global(SHADER_MANAGER_WORD_A, 0u32);
-            let force = typed_call!(crate::game_update::FAMILY, 0x0040_8d60, crate::game_update::readers::setting_byte(e, crate::word_as(B_FORCE_1X_SHADERS))).into_ret().u32();
+            let force = typed_call!(
+                crate::game_update::FAMILY,
+                0x0040_8d60,
+                crate::game_update::readers::setting_byte(e, crate::word_as(B_FORCE_1X_SHADERS))
+            )
+            .into_ret()
+            .u32();
             let force = u32::from(e.mem.u8(force));
             let word_b: u32 = e.global(SHADER_MANAGER_WORD_B);
             let word_a: u32 = e.global(SHADER_MANAGER_WORD_A);
-            typed_call!(crate::shader::FAMILY, 0x00b4_f710, crate::shader::manager::configure_device(e, crate::word_as(word_a), crate::word_as(word_b), crate::word_as(force), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32)));
+            typed_call!(
+                crate::shader::FAMILY,
+                0x00b4_f710,
+                crate::shader::manager::configure_device(
+                    e,
+                    crate::word_as(word_a),
+                    crate::word_as(word_b),
+                    crate::word_as(force),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32)
+                )
+            );
             if e.call(0x004d_cda0, &[]).u32() as u8 == 0 {
                 found = 1;
             }
@@ -394,7 +676,13 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
 pub fn fn_004dd150(e: &mut Engine, base: f32, exponent: f32) -> f32 {
     let base = x87_load32(base.to_bits());
     let exponent = x87_load32(exponent.to_bits());
-    let result = typed_call!(crate::crt::FAMILY, 0x00ec_9ac0, crate::crt::math_a::pow(e, base, exponent)).into_ret().st0;
+    let result = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_9ac0,
+        crate::crt::math_a::pow(e, base, exponent)
+    )
+    .into_ret()
+    .st0;
     f32::from_bits(x87_quiet_bits(x87_store32(result)))
 }
 
@@ -505,7 +793,16 @@ pub fn fn_004dd2c0(
         let word = |e: &Engine, offset: u32| e.mem.u32(at(offset));
         // The code clears every local first; the frame is zero already except
         // for the SLS map record, which it clears with memset.
-        typed_call!(crate::crt::FAMILY, 0x00ec_61c0, crate::crt::mem::memset(e, crate::word_as(at(SLOT_SLS_MAP - 4)), crate::word_as(0u32), crate::word_as(0x4cu32)));
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_61c0,
+            crate::crt::mem::memset(
+                e,
+                crate::word_as(at(SLOT_SLS_MAP - 4)),
+                crate::word_as(0u32),
+                crate::word_as(0x4cu32)
+            )
+        );
         if info.is_null() || count_out.is_null() || entries_out.is_null() {
             return 0;
         }
@@ -555,13 +852,28 @@ pub fn fn_004dd2c0(
             return 0;
         }
         let records_size = word(e, SLOT_ADAPTER_COUNT).wrapping_mul(ADAPTER_RECORD_SIZE);
-        let records = typed_call!(crate::dispatch::FAMILY, 0x004d_d240, crate::dispatch::forward::renderer_forward(e, crate::word_as(records_size))).into_ret().u32();
+        let records = typed_call!(
+            crate::dispatch::FAMILY,
+            0x004d_d240,
+            crate::dispatch::forward::renderer_forward(e, crate::word_as(records_size))
+        )
+        .into_ret()
+        .u32();
         e.mem.set_u32(at(SLOT_ADAPTER_RECORDS), records);
         if records == 0 {
             return 0;
         }
         let records_size = word(e, SLOT_ADAPTER_COUNT).wrapping_mul(ADAPTER_RECORD_SIZE);
-        typed_call!(crate::crt::FAMILY, 0x0040_3d30, crate::crt::mem::memset_wrapper(e, crate::word_as(records), crate::word_as(0u32), crate::word_as(records_size)));
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_3d30,
+            crate::crt::mem::memset_wrapper(
+                e,
+                crate::word_as(records),
+                crate::word_as(0u32),
+                crate::word_as(records_size)
+            )
+        );
         let records_size = word(e, SLOT_ADAPTER_COUNT).wrapping_mul(ADAPTER_RECORD_SIZE);
         if e.call(adapter_info, &args![records, records_size]).u32() != 0 {
             return 0;
@@ -675,7 +987,14 @@ pub fn fn_004dd2c0(
                     let mut target: i32 = 0;
                     while target < word(e, SLOT_TARGET_COUNT) as i32 {
                         let bit = target_bit(target);
-                        typed_call!(crate::cell_refs::FAMILY, 0x004d_d270, crate::cell_refs::methods::renderer_update_free(e, crate::word_as(at(SLOT_MODES))));
+                        typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x004d_d270,
+                            crate::cell_refs::methods::renderer_update_free(
+                                e,
+                                crate::word_as(at(SLOT_MODES))
+                            )
+                        );
                         let display = target_display(e, target);
                         let status = e
                             .call(
@@ -722,7 +1041,16 @@ pub fn fn_004dd2c0(
                             if e.mem.u32(entries_out.addr()) == 0 {
                                 let size =
                                     word(e, SLOT_TARGET_COUNT).wrapping_mul(DISPLAY_ENTRY_SIZE);
-                                let block = typed_call!(crate::dispatch::FAMILY, 0x004d_d240, crate::dispatch::forward::renderer_forward(e, crate::word_as(size))).into_ret().u32();
+                                let block = typed_call!(
+                                    crate::dispatch::FAMILY,
+                                    0x004d_d240,
+                                    crate::dispatch::forward::renderer_forward(
+                                        e,
+                                        crate::word_as(size)
+                                    )
+                                )
+                                .into_ret()
+                                .u32();
                                 e.mem.set_u32(entries_out.addr(), block);
                                 if e.mem.u32(entries_out.addr()) == 0 {
                                     result = 0;
@@ -731,7 +1059,16 @@ pub fn fn_004dd2c0(
                                 let size =
                                     word(e, SLOT_TARGET_COUNT).wrapping_mul(DISPLAY_ENTRY_SIZE);
                                 let block = e.mem.u32(entries_out.addr());
-                                typed_call!(crate::crt::FAMILY, 0x0040_3d30, crate::crt::mem::memset_wrapper(e, crate::word_as(block), crate::word_as(0u32), crate::word_as(size)));
+                                typed_call!(
+                                    crate::crt::FAMILY,
+                                    0x0040_3d30,
+                                    crate::crt::mem::memset_wrapper(
+                                        e,
+                                        crate::word_as(block),
+                                        crate::word_as(0u32),
+                                        crate::word_as(size)
+                                    )
+                                );
                             }
                             sls_target = 0;
                             while sls_target < word(e, SLOT_SLS_TARGET_COUNT) as i32 {
@@ -958,7 +1295,11 @@ pub fn fn_004dd2c0(
             SLOT_TARGETS,
             SLOT_ADAPTER_RECORDS,
         ] {
-            typed_call!(crate::cell_refs::FAMILY, 0x004d_d270, crate::cell_refs::methods::renderer_update_free(e, crate::word_as(at(slot))));
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004d_d270,
+                crate::cell_refs::methods::renderer_update_free(e, crate::word_as(at(slot)))
+            );
         }
         let destroy = e
             .call(
@@ -971,9 +1312,25 @@ pub fn fn_004dd2c0(
         }
         e.call(IMPORT_FREE_LIBRARY, &args![module]);
         if result == 0 {
-            typed_call!(crate::cell_refs::FAMILY, 0x004d_d2a0, crate::cell_refs::lifecycle::renderer_query_adl_free_slot(e, crate::word_as(entries_out)));
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004d_d2a0,
+                crate::cell_refs::lifecycle::renderer_query_adl_free_slot(
+                    e,
+                    crate::word_as(entries_out)
+                )
+            );
             e.mem.set_u32(count_out.addr(), 0);
-            typed_call!(crate::crt::FAMILY, 0x0040_3d30, crate::crt::mem::memset_wrapper(e, crate::word_as(info), crate::word_as(0u32), crate::word_as(4u32)));
+            typed_call!(
+                crate::crt::FAMILY,
+                0x0040_3d30,
+                crate::crt::mem::memset_wrapper(
+                    e,
+                    crate::word_as(info),
+                    crate::word_as(0u32),
+                    crate::word_as(4u32)
+                )
+            );
         }
         result
     })
@@ -1052,7 +1409,19 @@ pub fn fn_004de100(e: &mut Engine) {
             }
         }
         let info = at(SETUP_INFO);
-        let result = typed_call!(crate::cell_refs::FAMILY, 0x004d_d2c0, crate::cell_refs::cell_renderer::fn_004dd2c0(e, crate::word_as(display), crate::word_as(Ptr::<()>::new(info)), crate::word_as(Ptr::<()>::new(at(SETUP_COUNT))), crate::word_as(Ptr::<()>::new(at(SETUP_ENTRIES))))).into_ret().i32();
+        let result = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004d_d2c0,
+            crate::cell_refs::cell_renderer::fn_004dd2c0(
+                e,
+                crate::word_as(display),
+                crate::word_as(Ptr::<()>::new(info)),
+                crate::word_as(Ptr::<()>::new(at(SETUP_COUNT))),
+                crate::word_as(Ptr::<()>::new(at(SETUP_ENTRIES)))
+            )
+        )
+        .into_ret()
+        .i32();
         if result != 1 {
             e.call(PRINTF, &args![EYEFINITY_QUERY_FAILED, display]);
             return;
@@ -1095,7 +1464,14 @@ pub fn fn_004de100(e: &mut Engine) {
                 e.set_global(EYEFINITY_THIRD_WIDTH_011C70F0, copy);
             }
         }
-        typed_call!(crate::cell_refs::FAMILY, 0x004d_d2a0, crate::cell_refs::lifecycle::renderer_query_adl_free_slot(e, crate::word_as(Ptr::<()>::new(at(SETUP_ENTRIES)))));
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004d_d2a0,
+            crate::cell_refs::lifecycle::renderer_query_adl_free_slot(
+                e,
+                crate::word_as(Ptr::<()>::new(at(SETUP_ENTRIES)))
+            )
+        );
     })
 }
 /// `255.0` (`double`): the gamma ramp's step divisor.
@@ -1114,7 +1490,17 @@ fn gamma_ramp_entry(e: &mut Engine, index: u16) -> u16 {
     let gamma = f32::from_bits(x87_quiet_bits(e.global::<u32>(GAMMA)));
     let steps: f64 = e.global(RAMP_STEPS_0101E568);
     let level = x87_store32(x87_div(f64::from(index), steps));
-    let curve = typed_call!(crate::dispatch::FAMILY, 0x004d_d130, crate::dispatch::forward::renderer_forward_powf(e, crate::word_as(f32::from_bits(x87_quiet_bits(level))), crate::word_as(gamma))).into_ret().f32();
+    let curve = typed_call!(
+        crate::dispatch::FAMILY,
+        0x004d_d130,
+        crate::dispatch::forward::renderer_forward_powf(
+            e,
+            crate::word_as(f32::from_bits(x87_quiet_bits(level))),
+            crate::word_as(gamma)
+        )
+    )
+    .into_ret()
+    .f32();
     let scale: f64 = e.global(RAMP_SCALE_010217D0);
     let half: f64 = e.global(HALF_01011588);
     let value = x87_add(x87_mul(f64::from(curve), scale), half);
@@ -1131,7 +1517,15 @@ fn gamma_ramp_entry(e: &mut Engine, index: u16) -> u16 {
 pub fn fn_004dcef0(e: &mut Engine) {
     e.set_global(GAMMA_CHANGED, 0u8);
     let gamma = x87_quiet_bits(e.global::<u32>(GAMMA));
-    typed_call!(crate::cell_refs::FAMILY, 0x004e_d780, crate::cell_refs::lifecycle::teswater_query_setting_store_float(e, crate::word_as(F_GAMMA), crate::word_as(gamma)));
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004e_d780,
+        crate::cell_refs::lifecycle::teswater_query_setting_store_float(
+            e,
+            crate::word_as(F_GAMMA),
+            crate::word_as(gamma)
+        )
+    );
     e.with_stack(GAMMA_RAMP_SIZE, |e, ramp| {
         let base = ramp.addr();
         let mut index = 0u16;
@@ -1152,7 +1546,13 @@ pub fn fn_004dcef0(e: &mut Engine) {
         )
         .into_ret()
         .ptr::<()>();
-        let device: Ptr = typed_call!(crate::cell_refs::FAMILY, 0x004d_c020, crate::cell_refs::fields::renderer_read_u32_at_288(e, crate::word_as(renderer))).into_ret().ptr();
+        let device: Ptr = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004d_c020,
+            crate::cell_refs::fields::renderer_read_u32_at_288(e, crate::word_as(renderer))
+        )
+        .into_ret()
+        .ptr();
         e.vcall(device.addr(), 0x54, &args![0u32, 1u32, ramp]);
     });
 }

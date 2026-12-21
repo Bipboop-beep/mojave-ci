@@ -31,6 +31,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::types::{NiPoint3, NiTPointerList};
+use engine_core::x87::x87_step;
 
 // ---------------------------------------------------------------------
 // Layouts
@@ -1075,17 +1076,17 @@ pub fn bgs_decal_manager_issue_decal_occlusion_query(
         // Frustum: half width and half height scaled by the target's scale.
         let two = e.global::<f64>(TWO);
         let width = e.call(DECAL_WIDTH_GETTER, &args![decal]).f32();
-        let half_width = width as f64 / two;
+        let half_width = (x87_step(width as f64) / two).value();
         let node = e.call(0x004a_0330, &engine_core::args![decal]).u32();
         let target_scale = e.call(TARGET_SCALE, &args![node]).f32();
-        let right = ((1.0 / target_scale as f64) * half_width) as f32;
+        let right = ((x87_step(1.0) / target_scale as f64) * half_width).single();
         let height = e.call(0x004a_0d90, &engine_core::args![decal]).f32();
-        let half_height = height as f64 / two;
+        let half_height = (x87_step(height as f64) / two).value();
         let node = e.call(0x004a_0330, &engine_core::args![decal]).u32();
         let target_scale = e.call(TARGET_SCALE, &args![node]).f32();
-        let top = ((1.0 / target_scale as f64) * half_height) as f32;
+        let top = ((x87_step(1.0) / target_scale as f64) * half_height).single();
         let depth = e.call(0x004a_0db0, &engine_core::args![decal]).f32();
-        let far = (depth as f64 + e.global::<f64>(FAR_MARGIN)) as f32;
+        let far = (x87_step(depth as f64) + e.global::<f64>(FAR_MARGIN)).single();
         let frustum = f + FRUSTUM;
         e.call(FRUSTUM_CONSTRUCTOR, &args![frustum, 0u32]);
         e.mem.set_u8(frustum + 0x18, 1);
@@ -1912,9 +1913,10 @@ pub fn bgs_decal_manager_add_geometry_decal_recurse(
                 let size_a = e.mem.f32(p + 0x38);
                 let size_b = e.mem.f32(p + 0x3c);
                 let larger = if size_b < size_a { size_a } else { size_b };
-                let reach = larger as f64 + extent as f64;
-                let sum = (e.mem.f32(offset) as f64 + e.mem.f32(offset + 4) as f64)
-                    + e.mem.f32(offset + 8) as f64;
+                let reach = (x87_step(larger as f64) + extent as f64).value();
+                let sum = ((x87_step(e.mem.f32(offset) as f64) + e.mem.f32(offset + 4) as f64)
+                    + e.mem.f32(offset + 8) as f64)
+                    .value();
                 let quotient = reach * reach / value_5c as f64;
                 // TEST AH,1; JNZ: below and NaN go on to the next entry (004a1d99).
                 quotient >= sum
@@ -2546,7 +2548,7 @@ pub fn fn_004a2d50(e: &mut Engine, this: Ptr<BGSDecalEmitter>) {
         let end_time = e.call(EFFECT_END_TIME, &args![effect]).f64();
         let effect = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, effect_slot));
         let time = e.call(EFFECT_TIME, &args![effect]).f64();
-        let lowered = ((end_time / time) * drop) as f32;
+        let lowered = ((x87_step(end_time) / time) * drop).single();
         let z = e.mem.f32(ray_end + 8);
         e.mem
             .set_f32(ray_end + 8, (z as f64 + lowered as f64) as f32);

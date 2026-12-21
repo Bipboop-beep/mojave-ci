@@ -7,6 +7,7 @@ use crate::{
     ai_queries, cell_refs, dispatch, draw, extra_data, game_update, native::to_float, save, scene,
 };
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 
 const PLAYER: u32 = 0x011d_ea3c;
 const CALENDAR: u32 = 0x011d_e7b8;
@@ -100,7 +101,8 @@ fn fade(e: &mut Engine, sky: u32) {
         let elapsed = now.wrapping_sub(e.mem.u32(sky + 0x104));
         let seconds = f64::from(transition::setting(e, 0x011c_cc34));
         let millis = e.global::<f64>(0x0101_7b70);
-        let remaining = 1.0 - f64::from(elapsed) / (seconds * millis);
+        let remaining =
+            (x87_step(1.0) - x87_step(f64::from(elapsed)) / (x87_step(seconds) * millis)).value();
         e.mem.set_f32(sky + 0x100, to_float(remaining));
     }
     if f64::from(e.mem.f32(sky + 0x100)) < zero {

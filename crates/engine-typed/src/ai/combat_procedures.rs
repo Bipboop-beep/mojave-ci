@@ -4,6 +4,7 @@ use super::components::{
     component_timer_start,
 };
 use crate::native::Real;
+use engine_core::x87::x87_step;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 pub(super) fn controller(e: &Engine, procedure: Ptr) -> Ptr {
@@ -300,10 +301,11 @@ pub fn combatgroup_query_distance_squared(e: &mut Engine, this: Ptr, location: P
         crate::draw_f::helpers::float_min(e, crate::word_as(distance), crate::word_as(cap))
     );
     let divisor = e.mem.f64(GLOBAL_2);
-    let mut score = crate::native::to_float(f64::from(remaining) - (f64::from(distance) / divisor));
+    let mut score =
+        (x87_step(f64::from(remaining)) - (x87_step(f64::from(distance)) / divisor)).single();
     if e.mem.u32(this.byte_add(I_TARGET_ID).addr()) != 0 {
         let bonus = e.mem.f64(GLOBAL_3);
-        score = crate::native::to_float(f64::from(score) + bonus);
+        score = (x87_step(f64::from(score)) + bonus).single();
     }
     score
 }

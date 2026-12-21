@@ -11,6 +11,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 layout! {
     /// `MiddleHighProcess` (Xbox PDB), 0x25C bytes (base classes
@@ -3810,7 +3811,7 @@ pub fn middle_high_process_process_flee(e: &mut Engine, this: Ptr<MiddleHighProc
         return;
     }
     let factor = e.global::<f64>(MINUS_ONE_DOUBLE);
-    let back = (e.call(FLOAT_C, &args![GLOBAL_TIME_DATA]).f64() * factor) as f32;
+    let back = (x87_step(e.call(FLOAT_C, &args![GLOBAL_TIME_DATA]).f64()) * factor).single();
     e.call(FLEE_ADD_FLOAT_90, &args![flee, back.to_bits()]);
     let distance = e
         .call(
@@ -3832,7 +3833,8 @@ pub fn middle_high_process_process_flee(e: &mut Engine, this: Ptr<MiddleHighProc
         let countdown = f64::from(e.mem.f32(p + 0xa4));
         if countdown > 0.0 || countdown.is_nan() {
             let passed = e.call(FLOAT_C, &args![GLOBAL_TIME_DATA]).f64();
-            e.mem.set_f32(p + 0xa4, (countdown - passed) as f32);
+            e.mem
+                .set_f32(p + 0xa4, (x87_step(countdown) - passed).single());
         }
         if door == 0 {
             e.call(FLEE_FIND_TELEPORT_DOOR, &args![flee, actor, avoided]);
@@ -3880,7 +3882,7 @@ pub fn middle_high_process_process_flee(e: &mut Engine, this: Ptr<MiddleHighProc
             }
         }
         e.call(FLEE_SET_BYTE_94, &args![flee, 0u32]);
-        let undo = (e.call(FLEE_FLOAT_90, &args![flee]).f64() * factor) as f32;
+        let undo = (x87_step(e.call(FLEE_FLOAT_90, &args![flee]).f64()) * factor).single();
         e.call(FLEE_ADD_FLOAT_90, &args![flee, undo.to_bits()]);
     }
     if !e.call(ACTOR_IS_PATHING_COMPLETE, &args![actor]).bool() {
@@ -8582,7 +8584,8 @@ fn knock_by_velocity(e: &mut Engine, actor: u32, point: [u32; 3], strength: f32)
 /// `(strength / *divisor) * *factor` in extended precision, stored as a
 /// `float`.
 fn scaled_strength(e: &mut Engine, strength: f32, divisor: u32, factor: u32) -> f32 {
-    ((f64::from(strength) / f64::from(e.mem.f32(divisor))) * f64::from(e.mem.f32(factor))) as f32
+    ((x87_step(f64::from(strength)) / f64::from(e.mem.f32(divisor))) * f64::from(e.mem.f32(factor)))
+        .single()
 }
 
 // Translated from 00920150 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -8741,13 +8744,13 @@ fn knock_state_get_up_wait(e: &mut Engine, p: u32, actor: u32, animation: u32) {
     let elapsed = if !(before > hour) {
         (f64::from(hour) - f64::from(before)) as f32
     } else {
-        ((f64::from(before) + e.global::<f64>(HOURS_WRAP)) - f64::from(hour)) as f32
+        ((x87_step(f64::from(before)) + e.global::<f64>(HOURS_WRAP)) - f64::from(hour)).single()
     };
     let scale = e.call(CALENDAR_GET_TIME_SCALE, &args![CALENDAR]).f64();
-    let first_threshold = scale * e.global::<f64>(KNOCK_HOURS_FIRST);
+    let first_threshold = (x87_step(scale) * e.global::<f64>(KNOCK_HOURS_FIRST)).value();
     let past_first = f64::from(elapsed) > first_threshold;
     let scale = e.call(CALENDAR_GET_TIME_SCALE, &args![CALENDAR]).f64();
-    let second_threshold = scale * e.global::<f64>(KNOCK_HOURS_SECOND);
+    let second_threshold = (x87_step(scale) * e.global::<f64>(KNOCK_HOURS_SECOND)).value();
     let past_second = f64::from(elapsed) > second_threshold;
     let fatigue = actor_fatigue(e, actor);
     if !(fatigue >= e.global::<f64>(ZERO_DOUBLE)) {
@@ -9899,7 +9902,8 @@ fn get_up_start_exit(e: &mut Engine, p: u32, actor: u32, animation: u32, sleepin
         put_default_outfit_back(e, p, actor);
     }
     let fatigue = e.call(ACTOR_CALL_00893500, &args![actor]).f64();
-    let lowered = ((fatigue + e.global::<f64>(TEN)) * e.global::<f64>(MINUS_ONE_DOUBLE)) as f32;
+    let lowered =
+        ((x87_step(fatigue) + e.global::<f64>(TEN)) * e.global::<f64>(MINUS_ONE_DOUBLE)).single();
     e.vcall(
         actor,
         0x3ac,
