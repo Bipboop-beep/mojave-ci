@@ -104,7 +104,7 @@ fn install_ni_allocator(e: &mut Engine, oom: bool) {
         if oom {
             ret(0)
         } else {
-            let n = e.mem.u32(a[1]).min(0x400).max(4);
+            let n = e.mem.u32(a[1]).clamp(4, 0x400);
             ret(e.mem.alloc(n))
         }
     });
@@ -1181,14 +1181,14 @@ fn unplaced_b_g5_texture_transform_and_stage_arrays() {
                 0.719_125,
                 0.0,
                 -0.618_034,
-                1.414_213_5,
+                std::f32::consts::SQRT_2,
                 -0.271_828,
                 0.0,
                 0.577_350_3,
                 -1.732_050_8,
                 0.866_025_4,
                 0.0,
-                3.141_592_7,
+                std::f32::consts::PI,
                 -2.718_281_7,
                 1.618_034,
                 1.0,

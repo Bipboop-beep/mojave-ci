@@ -2090,20 +2090,22 @@ fn skin_instance_deform() {
                 [2.113, 0.319, -0.647],
             ];
             for (i, v) in verts.iter().enumerate() {
-                for j in 0..3 {
-                    e.mem
-                        .set_u32(positions + (i as u32) * 12 + (j as u32) * 4, v[j].to_bits());
+                for (j, &component) in v.iter().enumerate() {
+                    e.mem.set_u32(
+                        positions + (i as u32) * 12 + (j as u32) * 4,
+                        component.to_bits(),
+                    );
                     e.mem.set_u32(
                         normals + (i as u32) * 12 + (j as u32) * 4,
-                        (v[j] * 0.471 + 0.13).to_bits(),
+                        (component * 0.471 + 0.13).to_bits(),
                     );
                     e.mem.set_u32(
                         normals + count * 12 + (i as u32) * 12 + (j as u32) * 4,
-                        (v[j] * -0.613 + 0.29).to_bits(),
+                        (component * -0.613 + 0.29).to_bits(),
                     );
                     e.mem.set_u32(
                         normals + count * 24 + (i as u32) * 12 + (j as u32) * 4,
-                        (v[j] * 0.289 - 0.51).to_bits(),
+                        (component * 0.289 - 0.51).to_bits(),
                     );
                 }
             }

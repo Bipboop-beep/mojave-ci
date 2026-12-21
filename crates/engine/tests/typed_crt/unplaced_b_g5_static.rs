@@ -273,7 +273,7 @@ fn unplaced_b_g5_static_floats_and_simd() {
                 0x3ff4_54ab_2000_0000,
             ];
             let alt: [u64; 6] = [
-                (-3.141_592_653f64).to_bits(),
+                0xc009_21fb_542f_e938u64, // -3.141592653
                 (-0.0f64).to_bits(),
                 (-1.732_050_807f64).to_bits(),
                 0.371_25f64.to_bits(),

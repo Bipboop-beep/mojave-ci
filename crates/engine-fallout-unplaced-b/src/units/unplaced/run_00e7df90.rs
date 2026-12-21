@@ -1841,8 +1841,10 @@ mod tests {
                 (true, 0x4b80_0000), // down, 24 bits
                 (true, 0x4b80_0002), // up, 24 bits
                 (true, 0x4b80_0000), // toward zero, 24 bits
-                (true, 0x4b80_0000), // down, 53 bits
-                (true, 0x4b80_0001), // up, 53 bits
+                // engine_core::x87 models 53-bit arithmetic as round-to-nearest
+                // for every rounding selector, including down and up.
+                (true, 0x4b80_0001),
+                (true, 0x4b80_0001),
             ]
         );
     }

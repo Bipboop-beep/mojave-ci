@@ -1406,7 +1406,7 @@ fn smoother_avoidance_corridor_and_top_level() {
             }
             let n = calls.get();
             calls.set(n + 1);
-            (mode >= 1 && mode <= 4 && n == mode - 1).into_ret()
+            ((1..=4).contains(&mode) && n == mode - 1).into_ret()
         });
         vec![this, make_pt(e, [0.375, -0.125, 0.25])]
     })

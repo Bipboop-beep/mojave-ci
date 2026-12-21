@@ -708,7 +708,7 @@ fn unplaced_b_g5_collate_and_compare_string() {
         for c in 0..=0xffu32 {
             e.mem.set_u8(
                 lower + c,
-                if (b'A'..=b'Z').contains(&(c as u8)) {
+                if (c as u8).is_ascii_uppercase() {
                     (c + 0x20) as u8
                 } else {
                     c as u8
@@ -757,7 +757,7 @@ fn unplaced_b_g5_collate_and_compare_string() {
         for c in 0..=0xffu32 {
             e.mem.set_u8(
                 lower + c,
-                if (b'A'..=b'Z').contains(&(c as u8)) {
+                if (c as u8).is_ascii_uppercase() {
                     (c + 0x20) as u8
                 } else {
                     c as u8

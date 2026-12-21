@@ -106,7 +106,7 @@ fn map_havok_constants(e: &mut Engine) {
         e.mem.set_u32(0x0101_7d10 + 4 * i, 0x7fff_ffff);
     }
     e.mem.set_f32(0x0102_2958, 10000.0);
-    e.mem.set_f32(0x010c_4df8, 1.0471976);
+    e.mem.set_f32(0x010c_4df8, std::f32::consts::FRAC_PI_3);
     e.mem.set_f32(0x010c_71b0, 0.0);
     e.mem.set_f32(0x010c_71b4, 0.0);
     e.mem.set_f32(0x010c_71b8, 0.0);
@@ -672,7 +672,7 @@ fn havok_character_poses_and_constraints() {
             let second = alloc_sentinel(e, 0x10);
             let table = e.mem.alloc(0x2000);
             e.mem.set_u32(second, table);
-            e.mem.set_u32(table + 1 * 0x50 + 0x16c8, 0x0390_0540);
+            e.mem.set_u32(table + 0x50 + 0x16c8, 0x0390_0540);
             e.register(0x0390_0540, |_, _| Ret::default());
             let mode = c.word(0);
             let e0 = alloc_sentinel(e, 0x40);

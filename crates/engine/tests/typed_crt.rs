@@ -1858,11 +1858,6 @@ fn memchr_stops_at_the_byte() {
         .assert_same();
 }
 
-fn locale_stand_in(e: &mut Engine, tag: u32, a: &[u32]) -> Ret {
-    log(e, tag, a[0]);
-    ret(a[0] ^ a[1] ^ 0x5a)
-}
-
 /// A page-sized block for the long copies.
 const BIG: u32 = 0x0506_0000;
 
