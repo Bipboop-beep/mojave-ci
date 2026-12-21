@@ -140,24 +140,22 @@ pub fn fn_0084ff30(e: &mut Engine, _this: Ptr, path: u32) {
 /// larger first: -1 when `first`'s is larger, 1 when it is smaller, else 0. The high words
 /// are compared first, then the low words, unsigned.
 pub fn fn_0084fbe0(e: &mut Engine, first: Ptr, second: Ptr) -> i32 {
-    // The two locals: `first`'s value at +0 (low, high), `second`'s at +8.
+    // The two locals: `first`'s value at +8 (low, high), `second`'s at +0.
     e.with_stack(0x10, |e, locals| {
         let l = locals.addr();
-        e.call(0x0084_fc50, &engine_core::args![first, Ptr::<()>::new(l)]);
         e.call(
             0x0084_fc50,
-            &engine_core::args![second, Ptr::<()>::new(l + 8)],
+            &engine_core::args![first, Ptr::<()>::new(l + 8)],
         );
-        let (first_low, first_high) = (e.mem.u32(l), e.mem.u32(l + 4));
-        let (second_low, second_high) = (e.mem.u32(l + 8), e.mem.u32(l + 0xc));
-        if first_high > second_high {
+        e.call(0x0084_fc50, &engine_core::args![second, Ptr::<()>::new(l)]);
+        if e.mem.u32(l + 0xc) > e.mem.u32(l + 4) {
             -1
-        } else if first_high < second_high {
+        } else if e.mem.u32(l + 0xc) < e.mem.u32(l + 4) {
             1
-        } else if first_low > second_low {
+        } else if e.mem.u32(l + 8) > e.mem.u32(l) {
             -1
         } else {
-            i32::from(first_low < second_low)
+            i32::from(e.mem.u32(l + 8) < e.mem.u32(l))
         }
     })
 }

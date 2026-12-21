@@ -2982,7 +2982,9 @@ pub fn processlists_send_actors_yell_alarm(
             list_push_value(e, list, actor);
         }
     }
-    e.call(0x0083_fd60, &args![list, 0x0097_0ee0u32]);
+    if list != 0 {
+        e.call(0x0083_fd60, &args![list, 0x0097_0ee0u32]);
+    }
     list
 }
 

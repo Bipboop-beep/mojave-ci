@@ -1334,6 +1334,7 @@ pub fn fn_00851330(e: &mut Engine, this: Ptr<BGSSaveLoadManager>) {
         e.call(FIND_CLOSE, &args![handle]);
         let list = e.get(this, BGSSaveLoadManager::pSaveGameList);
         e.call(LIST_SORT, &args![list, FILE_ENTRY_COMPARE]);
+        let list = e.get(this, BGSSaveLoadManager::pSaveGameList);
         let head = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
         let first = e.mem.u32(head);
         if first != 0 && e.get(this, BGSSaveLoadManager::iCurrentSaveGameNumber) <= 1 {
@@ -1343,10 +1344,11 @@ pub fn fn_00851330(e: &mut Engine, this: Ptr<BGSSaveLoadManager>) {
                 && !e.call(FILE_ENTRY_IS_AUTOSAVE, &args![first]).bool()
                 && !e.call(FILE_ENTRY_TEST_B, &args![first]).bool()
             {
+                let current = e.get(this, BGSSaveLoadManager::iCurrentSaveGameNumber);
                 e.set(
                     this,
                     BGSSaveLoadManager::iCurrentSaveGameNumber,
-                    number.wrapping_add(1),
+                    current.wrapping_add(1),
                 );
             }
         }

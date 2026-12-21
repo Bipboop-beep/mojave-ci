@@ -501,7 +501,21 @@ fn vats_draw_target_and_list_diff() {
         e.register_double(VT_FN + 4, move |_, _| root_obj.into_ret());
         e.register_double(VT_FN + 8, |_, _| 0u32.into_ret());
         e.register_double(VT_FN + 12, |_, _| 0x6100u32.into_ret());
-        e.register_double(VT_FN + 16, |_, _| 0x6200u32.into_ret());
+        // The resolver can change the active key or one of the additional part keys.
+        let lookup = e.mem.alloc(4);
+        e.mem.set_u32(lookup, 0);
+        e.register_double(VT_FN + 16, move |e, _| {
+            if mode_case == 3 {
+                let step = e.mem.u32(lookup);
+                e.mem.set_u32(lookup, step + 1);
+                if step == 0 {
+                    e.mem.set_u32(this + 0x23c, 5);
+                } else if step == 1 {
+                    e.mem.set_u32(this + 0x244, 6);
+                }
+            }
+            0x6200u32.into_ret()
+        });
         e.register_double(VT_FN + 20, |_, a| (0x6300 + (a[1] & 0xf)).into_ret());
         e.register_double(0x0043_c4b0, |_, _| 0x7000u32.into_ret());
         e.register_double(0x0045_c670, |_, _| 0x7100u32.into_ret());
@@ -513,7 +527,11 @@ fn vats_draw_target_and_list_diff() {
         e.register_double(0x0045_6610, |_, _| 0u32.into_ret());
         e.register_double(0x0045_0f90, |_, _| Ret::default());
         e.register_double(0x0041_81e0, move |_, _| base_obj.into_ret());
-        e.register_double(0x005e_50f0, |_, a| {
+        e.register_double(0x005e_50f0, move |e, a| {
+            if mode_case == 3 {
+                let step = e.mem.u32(lookup);
+                assert_eq!(a[1], [5, 6, 2][step as usize - 1]);
+            }
             if a[1] == 2 { 0u32 } else { 0x6400 + a[1] }.into_ret()
         });
         e.register_double(0x007f_a950, |_, a| (a[0] + 0x10).into_ret());
@@ -541,7 +559,7 @@ fn vats_draw_target_and_list_diff() {
         .family_with_doubles(&engine_typed::multibound::MULTIBOUND)
         .family_with_doubles(&engine_typed::scene::SCENE)
         .family_with_doubles(&engine_typed::shader::SHADER)
-        .inputs(&[Input::Of(&[0, 3])])
+        .inputs(&[Input::Of(&[0, 1, 3])])
         .setup(|e, c: &Case| {
             let this = alloc_sentinel(e, 0x300);
             e.mem.set_i32(this + 0xc, c.word(0) as i32);
@@ -711,7 +729,7 @@ fn vats_hide_and_restore_parts_diff() {
         .family_with_doubles(&engine_typed::extra_data::EXTRA_DATA)
         .family_with_doubles(&engine_typed::forms::FORMS)
         .family_with_doubles(&engine_typed::scene::SCENE)
-        .inputs(&[Input::Of(&[0, 1, 3, 5, 0xe, 99])])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 0xe, 0xf, 99])])
         .setup(move |e, c: &Case| setup_parts(e, c.word(0)))
         .run()
         .assert_same();
@@ -726,7 +744,7 @@ fn vats_hide_and_restore_parts_diff() {
         .family_with_doubles(&engine_typed::extra_data::EXTRA_DATA)
         .family_with_doubles(&engine_typed::forms::FORMS)
         .family_with_doubles(&engine_typed::scene::SCENE)
-        .inputs(&[Input::Of(&[0, 2, 0xe, 99])])
+        .inputs(&[Input::Of(&[0, 2, 0xe, 0xf, 99])])
         .setup(move |e, c: &Case| setup_parts(e, c.word(0)))
         .run()
         .assert_same();
@@ -852,7 +870,7 @@ impl BeamDiff for Diff {
             .family_with_doubles(&engine_typed::scripts::SCRIPTS)
             .family_with_doubles(&engine_typed::shader::SHADER)
             .control_words(ROUNDING_BY_THREAD)
-            .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+            .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     }
 }
 
@@ -888,7 +906,8 @@ fn beam_projectile_finish_load_game_diff() {
         e.mem.set_u16(target_list, 2);
         e.mem.set_u32(target_list + 4, 0x101);
         e.mem.set_u32(target_list + 8, 0x102);
-        e.mem.set_u32(pending + 0x20, target_list);
+        e.mem
+            .set_u32(pending + 0x20, if mode == 6 { 0 } else { target_list });
         e.mem.set_f32(this + 0x88, 1.625);
         e.mem.set_u32(this + 0xa8, 0x8000);
         e.mem.set_u32(this + 0xac, if mode == 3 { 2 } else { 1 });
@@ -910,15 +929,19 @@ fn beam_projectile_finish_load_game_diff() {
         e.register_double(0x0093_06d0, move |_, _| {
             if mode == 0 { 0u32 } else { 0x5300 }.into_ret()
         });
-        e.register_double(0x0091_85e0, move |_, _| proc_obj.into_ret());
+        e.register_double(0x0091_85e0, move |_, _| {
+            if mode == 5 { 0 } else { proc_obj }.into_ret()
+        });
         e.register_double(0x0093_1ed0, |_, a| a[1].into_ret());
         e.register_double(0x004a_3a20, |_, _| 9u32.into_ret());
         e.register_double(0x004b_5260, move |_, _| {
-            if mode == 3 { 0x5400u32 } else { 0 }.into_ret()
+            if mode == 3 || mode == 7 { 0x5400u32 } else { 0 }.into_ret()
         });
         let collision_object = alloc_sentinel(e, 0x10);
         e.mem.set_u32(collision_object + 8, 0);
-        e.register_double(0x006f_a820, move |_, _| collision_object.into_ret());
+        e.register_double(0x006f_a820, move |_, _| {
+            if mode == 7 { 0 } else { collision_object }.into_ret()
+        });
         e.register_double(0x005d_be10, |_, _| 5u32.into_ret());
         e.register_double(0x0070_c440, |e, a| {
             e.mem.set_u32(a[1], 0x22);
@@ -984,7 +1007,7 @@ fn magic_target_update_effects_of_kind_diff() {
     .family_with_doubles(&engine_typed::magic::MAGIC)
     .family_with_doubles(&engine_typed::multibound::MULTIBOUND)
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, c: &Case| {
         map_vats_globals(e);
         let mode = c.word(0);
@@ -1012,8 +1035,8 @@ fn magic_target_update_effects_of_kind_diff() {
         e.mem.set_u32(n2, eff2);
         e.mem.set_u32(n2 + 4, n3);
         let n1 = alloc_sentinel(e, 8);
-        e.mem.set_u32(n1, eff1);
-        e.mem.set_u32(n1 + 4, n2);
+        e.mem.set_u32(n1, if mode >= 6 { 0 } else { eff1 });
+        e.mem.set_u32(n1 + 4, if mode == 7 { 0 } else { n2 });
         e.register_double(VT_FN, move |_, _| ref_obj.into_ret());
         e.register_double(VT_FN + 4, move |_, _| n1.into_ret());
         e.register_double(VT_FN + 8, move |_, _| u32::from(mode != 0).into_ret());
@@ -1022,7 +1045,9 @@ fn magic_target_update_effects_of_kind_diff() {
         e.register_double(0x008d_6f30, move |_, _| {
             if mode == 3 { 0u32 } else { 0x6100 }.into_ret()
         });
-        e.register_double(0x0054_5cb0, |_, _| 0x6200u32.into_ret());
+        e.register_double(0x0054_5cb0, move |_, _| {
+            if mode == 5 { 0u32 } else { 0x6200 }.into_ret()
+        });
         e.register_double(0x0080_4560, move |e, a| {
             assert_eq!(a[0], eff1);
             if mode == 4 {
@@ -1061,8 +1086,8 @@ fn menu_topic_construct_destruct_responses_diff() {
     .family_with_doubles(&engine_typed::multibound::MULTIBOUND)
     .family_with_doubles(&engine_typed::pathing::PATHING)
     .inputs(&[
-        Input::Of(&[0, 1, 2, 3]), // 0=general, 1=refusal+topic name, 2=info name, 3=component name
-        Input::Of(&[0, 1]),       // use_refusal
+        Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),
+        Input::Of(&[0, 1]), // use_refusal
     ])
     .setup(|e, c: &Case| {
         map_vats_globals(e);
@@ -1076,7 +1101,9 @@ fn menu_topic_construct_destruct_responses_diff() {
         let topic = alloc_sentinel(e, 0x60);
         let info = alloc_sentinel(e, 0x60);
         let choice_list = alloc_sentinel(e, 8);
-        e.mem.set_u32(choice_list, 0x5555);
+        e.mem
+            .set_u32(choice_list, if mode == 6 { 0 } else { 0x5555 });
+        e.mem.set_u32(topic + 0xc, if mode == 2 { 0xfd } else { 0 });
         e.mem.set_u32(choice_list + 4, 0);
         e.register_double(VT_FN, move |_, _| {
             if mode == 1 { 3u32 } else { 10u32 }.into_ret()
@@ -1092,10 +1119,14 @@ fn menu_topic_construct_destruct_responses_diff() {
             a[0].into_ret()
         });
         e.register_double(0x0061_9df0, move |_, _| u32::from(mode == 0).into_ret());
-        e.register_double(0x0061_9b40, |_, _| 0u32.into_ret());
+        e.register_double(0x0061_9b40, move |_, _| u32::from(mode == 7).into_ret());
         e.register_double(0x0061_f260, move |_, _| u32::from(mode == 2).into_ret());
-        e.register_double(0x0061_a2d0, |_, _| 0x6100u32.into_ret());
-        e.register_double(0x0061_a720, |_, _| 0x6200u32.into_ret());
+        e.register_double(0x0061_a2d0, move |_, _| {
+            if mode == 6 { 0u32 } else { 0x6100 }.into_ret()
+        });
+        e.register_double(0x0061_a720, move |_, _| {
+            if mode == 7 { 0u32 } else { 0x6200 }.into_ret()
+        });
         e.register_double(0x0061_9d00, |_, _| 0x6300u32.into_ret());
 
         e.register_double(0x006a_9540, |_, _| 0x6400u32.into_ret());
@@ -1104,7 +1135,9 @@ fn menu_topic_construct_destruct_responses_diff() {
         e.register_double(0x0040_8da0, |_, _| 0x6600u32.into_ret());
         e.register_double(0x0040_37f0, |_, _| 1u32.into_ret());
         e.register_double(0x0040_37d0, |_, _| Ret::default());
-        e.register_double(0x009e_32d0, |_, _| 0x6700u32.into_ret());
+        e.register_double(0x009e_32d0, move |_, _| {
+            if mode == 7 { 0u32 } else { 0x6700 }.into_ret()
+        });
         e.register_double(0x0041_3f40, move |_, _| choice_list.into_ret());
         e.register_double(0x0067_33e0, |_, _| 0x100u32.into_ret());
         e.register_double(0x0061_a310, move |_, _| topic.into_ret());
@@ -1126,11 +1159,17 @@ fn menu_topic_construct_destruct_responses_diff() {
         // 0061e760 (dispatch::forward::spellitem_forward) forwards to 0061e780.
         e.register_double(0x0061_e780, |_, _| Ret::default());
         // 0083d8b0 calls 004048e0 / 004037b0 / 004037f0; since base BSStringT is empty (0), 0083d8b0 just returns empty.
-        e.register_double(0x0040_48e0, |_, _| 0u32.into_ret());
         e.register_double(0x0040_47f0, |_, _| Ret::default());
         e.register_double(0x0040_39c0, |_, _| Ret::default());
 
-        vec![this, 0x100, topic, info, 0x200, c.word(1)]
+        vec![
+            this,
+            0x100,
+            if mode == 4 { 0 } else { topic },
+            if mode == 5 { 0 } else { info },
+            0x200,
+            c.word(1),
+        ]
     })
     .run()
     .assert_same();
@@ -1144,14 +1183,15 @@ fn menu_topic_construct_destruct_responses_diff() {
     .family_with_doubles(&engine_typed::magic::MAGIC)
     .family_with_doubles(&engine_typed::scene::SCENE)
     .family_with_doubles(&engine_typed::sky::SKY)
-    .inputs(&[Input::Of(&[0, 1])])
+    .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c: &Case| {
         let this = alloc_sentinel(e, 0x30);
-        e.mem.set_u8(this + 0x24, c.word(0) as u8);
+        e.mem.set_u8(this + 0x24, u8::from(c.word(0) == 1));
         let n2 = alloc_sentinel(e, 8);
         e.mem.set_u32(n2, 0x5200);
         e.mem.set_u32(n2 + 4, 0);
-        e.mem.set_u32(this + 0xc, 0x5100);
+        e.mem
+            .set_u32(this + 0xc, if c.word(0) == 2 { 0 } else { 0x5100 });
         e.mem.set_u32(this + 0x10, n2);
         e.register_double(0x0083_c720, |_, a| a[0].into_ret());
         e.register_double(0x0063_f7b0, |e, a| {
@@ -1281,16 +1321,23 @@ fn bs_simple_list_sort_and_save_helpers_diff() {
         .dispatch()
         .family_with_doubles(&engine_typed::ai::AI)
         .family_with_doubles(&engine_typed::magic::MAGIC)
-        .inputs(&[Input::Of(&[0, 1])])
+        .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c: &Case| {
             map_vats_globals(e);
             e.map(0x011f_7000, 0x1000);
-            register_allocator_stubs(e, false);
+            register_allocator_stubs(e, c.word(0) == 2);
             let vt = make_vtable(e, 0x20, &[(0xc, VT_FN)]);
             e.mem.set_u32(0x011f_72e8, 1);
             e.mem.set_u32(0x011f_72a0, vt);
             let ans = c.word(0);
-            e.register_double(VT_FN, move |_, _| ans.into_ret());
+            e.register_double(VT_FN, move |e, _| {
+                if ans == 2 {
+                    assert_eq!(e.mem.u32(0x011d_e134), 0);
+                    let replacement = alloc_sentinel(e, 0x38);
+                    e.mem.set_u32(0x011d_e134, replacement);
+                }
+                ans.into_ret()
+            });
             e.register_double(0x0040_37b0, |e, a| {
                 e.mem.set_u32(a[0], 0);
                 e.mem.set_u32(a[0] + 4, 0);

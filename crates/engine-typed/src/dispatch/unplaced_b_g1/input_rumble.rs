@@ -248,6 +248,7 @@ pub fn node_list_destruct(e: &mut Engine, this: u32) -> u32 {
     while e.mem.u32(this + 4) != 0 {
         let first = e.mem.u32(this + 4);
         let next = e.mem.u32(first + 4);
+        let first = e.mem.u32(this + 4);
         e.mem.set_u32(first + 4, 0);
         let node = e.mem.u32(this + 4);
         if node != 0 {
@@ -294,7 +295,14 @@ pub fn rumble_attach_channel(e: &mut Engine, this: u32, which: u32, block: u32) 
 /// Evaluates rumble waveform `block` for kind 0 (clamped constant) or kind 1 (periodic wave via `00a26a50`).
 pub fn rumble_eval_kind(e: &mut Engine, this: u32, block: u32, value: u32) -> u16 {
     match e.mem.u32(block + 4) {
-        0 => u16::try_from(e.mem.u32(block)).unwrap_or(0xffff),
+        0 => {
+            if e.mem.u32(block) > 0xffff {
+                0xffff
+            } else {
+                let bytes = e.mem.u32(block).to_le_bytes();
+                u16::from_le_bytes([bytes[0], bytes[1]])
+            }
+        }
         1 => typed_call!(FAMILY, 0x00a2_6a50, rumble_eval_wave(e, this, block, value)),
         _ => 0,
     }
@@ -337,11 +345,12 @@ pub fn rumble_step_channel(e: &mut Engine, this: u32, which: u32, state: u32, va
     let period = e.mem.u32(block + 0xc);
     let half = x87_store32(x87_div(f64::from(period), e.mem.f64(TWO_DOUBLE)));
     let phase = x87_store32(f64::from(e.mem.u32(channel + 0xc) % e.mem.u32(block + 0xc)));
-    let mirrored = which != 0 && e.mem.u8(block + 0x10) != 0;
+    let is_mirrored = |e: &Engine| which != 0 && e.mem.u8(block + 0x10) != 0;
     let amount = |e: &Engine| f64::from(e.mem.u32(block));
     let rising = || x87_div(x87_load32(phase), x87_m32(half));
     let falling = || x87_div(x87_sub(x87_load32(phase), x87_m32(half)), x87_m32(half));
     let square_level = |e: &Engine| {
+        let mirrored = is_mirrored(e);
         let past_half = x87_load32(half) < x87_load32(phase);
         if past_half != mirrored {
             e.mem.u16(block)
@@ -352,6 +361,7 @@ pub fn rumble_step_channel(e: &mut Engine, this: u32, which: u32, state: u32, va
     let level = match e.mem.u32(block + 4) {
         1 => square_level(e),
         2 => {
+            let mirrored = is_mirrored(e);
             let time = f64::from(e.mem.u32(channel + 0xc));
             let ramp = if !mirrored {
                 if x87_load32(half) > time {
@@ -369,6 +379,7 @@ pub fn rumble_step_channel(e: &mut Engine, this: u32, which: u32, state: u32, va
             square_level(e)
         }
         3 => {
+            let mirrored = is_mirrored(e);
             let up = x87_load32(half) > x87_load32(phase);
             let scaled = match (mirrored, up) {
                 (false, true) => x87_mul(amount(e), rising()),

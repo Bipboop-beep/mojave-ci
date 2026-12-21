@@ -3442,15 +3442,17 @@ pub fn send_actors_yell_alarm(e: &mut Engine, this: Ptr, reference: u32, nodes: 
             list_push_value(e, list, actor);
         }
     }
-    engine_core::typed_call!(
-        crate::dispatch::FAMILY,
-        0x0083_fd60,
-        crate::dispatch::unplaced_b_g1::vats_camera::bs_simple_list_sort(
-            e,
-            Ptr::new(list),
-            0x0097_0ee0u32
-        )
-    );
+    if list != 0 {
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0083_fd60,
+            crate::dispatch::unplaced_b_g1::vats_camera::bs_simple_list_sort(
+                e,
+                Ptr::new(list),
+                0x0097_0ee0u32
+            )
+        );
+    }
     list
 }
 

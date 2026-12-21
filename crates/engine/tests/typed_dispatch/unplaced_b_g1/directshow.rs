@@ -313,7 +313,9 @@ fn media_sample_release_time_properties_diff() {
         directshow::media_sample_set_properties(Ptr, u32, Ptr) -> u32
     ))
     .dispatch()
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
+    .inputs(&[Input::Of(&[
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
+    ])])
     .setup(|e, c: &Case| {
         map_ds_globals(e);
         let mode = c.word(0);
@@ -373,7 +375,20 @@ fn media_sample_release_time_properties_diff() {
                 e.mem.set_u32(prop + 0x24, 0);
                 (0x30, prop) // null media_type
             }
-            9 => (8, prop), // size 8 branch
+            9 => (8, prop),
+            12 => {
+                e.mem.set_u32(prop + 8, 8);
+                e.register_double(0x00fd_f460, |_, _| 0u32.into_ret());
+                (0x30, prop)
+            }
+            13 => {
+                e.mem.set_u32(prop + 8, 0);
+                (0x18, prop)
+            }
+            14 => {
+                e.mem.set_u32(prop, 4);
+                (0x30, prop)
+            } // size 8 branch
             10 => {
                 e.mem.set_u32(prop + 0x8, 0x18);
                 (0x30, prop) // full copy + replace old_mt
@@ -558,12 +573,12 @@ fn base_allocator_methods_diff() {
         e.mem.set_u32(this + 0x30, 4);
         let req = alloc_sentinel(e, 0x10);
         e.mem.set_u32(req, 4);
-        e.mem.set_u32(req + 4, if mode == 5 { 100 } else { 128 });
+        e.mem.set_u32(req + 4, if mode == 5 { 100 } else { 124 });
         e.mem.set_u32(
             req + 8,
             match mode {
                 1 => 0,
-                2 => 3,
+                2 => 0x2_0000,
                 _ => 16,
             },
         );
@@ -850,7 +865,7 @@ fn enum_and_agree_media_types_diff() {
         let receiver = make_obj(e, 0x20, recv_vt);
         let enum_vt = make_vtable(e, 0x20, &[(0xc, VT_FN), (0x14, VT_FN + 4)]);
         let enumerator = make_obj(e, 0x10, enum_vt);
-        let step_cell = e.mem.alloc(4);
+        let step_cell = e.mem.alloc(8);
         e.mem.set_u32(step_cell, 0);
         let mt_req = alloc_sentinel(e, 0x48);
         for i in 0..4u32 {
@@ -875,6 +890,7 @@ fn enum_and_agree_media_types_diff() {
                 e.mem
                     .set_u32(mt + i * 4, if s == 0 { 0x999 } else { 0x111 + i });
             }
+            e.mem.set_u32(step_cell + 4, a[2]);
             e.mem.set_u32(a[2], mt);
             e.mem.set_u32(a[3], 1);
             0u32.into_ret()
@@ -883,6 +899,9 @@ fn enum_and_agree_media_types_diff() {
         e.register_double(VT_FN + 16, move |e, _| {
             let s = e.mem.u32(step_cell);
             if s == 2 {
+                let slot = e.mem.u32(step_cell + 4);
+                let replacement = e.mem.alloc(0x48);
+                e.mem.set_u32(slot, replacement);
                 0x8004_020eu32.into_ret()
             } else if mode == 2 {
                 0u32.into_ret()
@@ -1162,7 +1181,9 @@ fn async_output_pin_and_io_diff() {
             ],
         );
         let sample = make_obj(e, 0x48, vt_sample);
-        e.register_double(VT_FN, |_, _| 4096u64.into_ret());
+        e.register_double(VT_FN, move |_, _| {
+            if mode == 5 { 4000u64 } else { 4096 }.into_ret()
+        });
         e.register_double(VT_FN + 4, |_, _| 512u32.into_ret());
         e.register_double(VT_FN + 8, move |e, a| {
             if mode == 3 {
@@ -1175,7 +1196,11 @@ fn async_output_pin_and_io_diff() {
             if mode == 1 {
                 return 0x8000_4005u32.into_ret();
             }
-            let end_bytes: u64 = if mode == 2 { 5000 } else { 2048 };
+            let end_bytes: u64 = match mode {
+                2 => 5000,
+                5 => 4096,
+                _ => 2048,
+            };
             e.mem.set_u64(a[1], 512 * 10_000_000);
             e.mem.set_u64(a[2], end_bytes * 10_000_000);
             0u32.into_ret()
@@ -1201,7 +1226,7 @@ fn async_output_pin_and_io_diff() {
         directshow::async_output_pin_request(Ptr, Ptr, u32) -> u32
     ))
     .dispatch()
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(move |e, c: &Case| {
         let mode = c.word(0);
         let (pin, sample) = setup_pin(e, mode);
@@ -1215,7 +1240,7 @@ fn async_output_pin_and_io_diff() {
         directshow::async_output_pin_sync_read_aligned(Ptr, Ptr) -> u32
     ))
     .dispatch()
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(move |e, c: &Case| {
         let mode = c.word(0);
         let (pin, sample) = setup_pin(e, mode);

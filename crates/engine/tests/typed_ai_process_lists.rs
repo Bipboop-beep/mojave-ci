@@ -3017,18 +3017,25 @@ fn process_lists_p2_alarms_and_packages() {
     .common()
     .goes_by_address(&[0x005d_43c0, 0x0043_d4d0])
     .goes_by_address(&[0x008d_6f30, 0x0042_5fd0, 0x0041_8460, 0x0083_fd60])
-    .inputs(&[Input::Of(&SEEDS[..16])])
+    .inputs(&[Input::Of(&SEEDS[..16]), Input::Flag])
     .setup(|e, case| {
         let lists = world(e, case.word(0));
         p2_more(e);
         with_processes(e, lists);
         e.mem.set_u32(lists + 0x20, 0);
-        e.mem.set_u32(lists + 0x30, 8);
+        let failed = case.word(1) != 0;
+        e.mem.set_u32(lists + 0x30, if failed { 0 } else { 8 });
         let reference = e.mem.u32(e.mem.u32(lists + 8));
         const ALARM_TARGET: u32 = 0xc;
         e.mem.set_u32(reference + ALARM_TARGET, e.mem.u32(PLAYER));
         let nodes = e.mem.alloc(8);
         append(e, nodes, e.mem.u32(e.mem.u32(lists + 8) + 4));
+        if failed {
+            e.register(0x0040_1000, |_, _| ret(0));
+            e.register(0x0083_fd60, |_, _| {
+                panic!("cannot sort a missing alarm list")
+            });
+        }
         vec![lists, reference, nodes]
     })
     .run()

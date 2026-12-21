@@ -260,14 +260,14 @@ fn wide_bytes(count: u32) -> u32 {
 /// length, `operator new`, `memcpy` of the characters and the terminator)
 /// and returns the block, or 0 when the allocation failed. Shared by
 /// `009f9e50` and `009fc890`, which inline the same code.
-fn duplicate_name(e: &mut Engine, name: Ptr) -> u32 {
+fn duplicate_name(e: &mut Engine, name: Ptr, slot: u32) {
     let count = e.call(0x009f_d080, &args![name]).u32().wrapping_add(1);
     let block = e.call(OPERATOR_NEW, &args![wide_bytes(count)]).u32();
+    e.mem.set_u32(slot, block);
     if block != 0 {
         // LEA ECX,[ESI + ESI*1]: the copy size wraps instead.
         e.call(MEMCPY, &args![block, name, count.wrapping_add(count)]);
     }
-    block
 }
 
 // Translated from 009f996e (decompiled, FalloutNV.exe 1.4.0.525)
@@ -518,8 +518,7 @@ pub fn fn_009f9e50(e: &mut Engine, this: Ptr, owner: Ptr, name: Ptr) -> u32 {
         set_field(e, this, 0x30, 0);
     }
     if !name.is_null() {
-        let block = duplicate_name(e, name);
-        set_field(e, this, 0x30, block);
+        duplicate_name(e, name, this.addr().wrapping_add(0x30));
     }
     leave(e, section);
     0
@@ -1225,15 +1224,19 @@ pub fn fn_009fbfc0(
             )
             .u32();
         while hr == 0 {
-            let fetched = Ptr::<()>::new(e.mem.u32(type_slot.addr()));
-            let result;
-            if !media_type.is_null()
-                && e.call(TYPE_TEST_009F9A80, &args![fetched, media_type])
+            let matches = if media_type.is_null() {
+                true
+            } else {
+                let fetched = Ptr::<()>::new(e.mem.u32(type_slot.addr()));
+                e.call(TYPE_TEST_009F9A80, &args![fetched, media_type])
                     .u32()
-                    == 0
-            {
+                    != 0
+            };
+            let result;
+            if !matches {
                 result = VFW_E_NO_ACCEPTABLE_TYPES;
             } else {
+                let fetched = Ptr::<()>::new(e.mem.u32(type_slot.addr()));
                 result = e
                     .inline_helper()
                     .call(0x009f_bf00, &args![this, receiver, fetched])
@@ -1242,6 +1245,7 @@ pub fn fn_009fbfc0(
                     kept = result;
                 }
             }
+            let fetched = Ptr::<()>::new(e.mem.u32(type_slot.addr()));
             e.call(0x009f_9cb0, &engine_core::args![fetched]);
             if result == 0 {
                 return 0;
@@ -1278,6 +1282,7 @@ pub fn fn_009fc0b0(e: &mut Engine, this: Ptr, receiver: Ptr, media_type: Ptr) ->
             .u32();
     }
     e.with_stack(4, |e, enumerator_slot| {
+        e.mem.set_u32(enumerator_slot.addr(), 0);
         let mut result = VFW_E_NO_ACCEPTABLE_TYPES;
         let mut pass: u32 = 0;
         while pass < 2 {
@@ -1474,8 +1479,7 @@ pub fn fn_009fc890(
     set_field(e, this, 0x8c, 0x7fff_ffff);
     e.mem.set_f64(this.addr().wrapping_add(0x90), 1.0);
     if !name.is_null() {
-        let block = duplicate_name(e, name);
-        set_field(e, this, 0x14, block);
+        duplicate_name(e, name, this.addr().wrapping_add(0x14));
     }
     this
 }
@@ -3944,8 +3948,9 @@ pub fn fn_009faa20(e: &mut Engine, this: Ptr, size: u32, properties: Ptr) -> u32
         }
         set_field(e, this, 0x3c, copy);
     }
+    let has_type = field(e, this, 0x3c) != 0;
     let flags = field(e, this, 0x4);
-    let flags = if field(e, this, 0x3c) != 0 {
+    let flags = if has_type {
         flags | 0x8
     } else {
         flags & 0xffff_fff7
@@ -4734,8 +4739,9 @@ pub fn fn_009fc480(e: &mut Engine, this: Ptr, sample: Ptr) -> u32 {
     if field(e, this, 0x28) != 0 {
         e.call(0x009f_ae70, &engine_core::args![back(this, 0xc)]);
     }
+    let pending = field(e, this, 0x48) != 0;
     let free = field(e, this, 0x20);
-    let release = if field(e, this, 0x48) != 0 && free == field(e, this, 0x30) {
+    let release = if pending && free == field(e, this, 0x30) {
         e.vcall(back(this, 0xc).addr(), 0x10, &args![]);
         set_field(e, this, 0x48, 0);
         true

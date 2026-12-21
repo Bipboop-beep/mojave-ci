@@ -105,13 +105,14 @@ fn vats_switches_parts(e: &Engine, at: u32, flag: u8, mode: u32) -> bool {
     ((e.mem.u8(at + 0x129) != 0 && e.mem.u8(at + 0x2b4) == 0) || flag != 0) && mode != 1
 }
 
-fn vats_body_part_node(e: &mut Engine, object: u32, key: u32) -> u32 {
+fn vats_body_part_node(e: &mut Engine, object: u32, key_slot: u32) -> u32 {
     let base = typed_call!(
         crate::extra_data::FAMILY,
         0x0041_81e0,
         crate::extra_data::access::save_form(e, object)
     );
     let data = e.vcall(base, 0x180, &[]).u32();
+    let key = e.mem.u32(key_slot);
     let part = typed_call!(
         crate::forms::FAMILY,
         0x005e_50f0,
@@ -311,7 +312,11 @@ pub fn vats_manager_destruct(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(at + 0x1bc + i * 4, 0);
         e.mem.set_u32(at + 0x1fc + i * 4, 0);
         for array in [0x16cu32, 0x12c] {
-            vats_delete_effect(e, at, array, i);
+            if e.mem.u32(at + array + i * 4) != 0 {
+                vats_delete_effect(e, at, array, i);
+            } else {
+                e.mem.set_u32(at + array + i * 4, 0);
+            }
         }
     }
     typed_call!(
@@ -425,8 +430,8 @@ pub fn vats_manager_on_idle(e: &mut Engine, this: Ptr) {
         );
         e.call(OVERRIDE_LOCK, &args![lock]);
         e.with_stack(8, |e, words| {
-            let first = words.addr();
-            let second = words.addr() + 4;
+            let first = words.addr() + 4;
+            let second = words.addr();
             let effect = e.mem.u32(at + 0x16c + i * 4);
             if typed_call!(
                 crate::multibound::FAMILY,
@@ -511,7 +516,10 @@ pub fn vats_visibility_ratio(e: &mut Engine, this: Ptr, index: u32, out: u32) ->
     let slot = at.wrapping_add(index.wrapping_mul(4));
     let count = e.mem.u32(slot + 0x1bc);
     let ratio = if count != 0 {
-        x87_div(f64::from(e.mem.u32(slot + 0x1fc)), f64::from(count))
+        x87_div(
+            f64::from(e.mem.u32(slot + 0x1fc)),
+            f64::from(e.mem.u32(slot + 0x1bc)),
+        )
     } else {
         0.0
     };
@@ -754,8 +762,8 @@ pub fn vats_draw_target(e: &mut Engine, this: Ptr, flag: u8, mode: u32) {
         );
         if e.vcall(e.mem.u32(at + 4), 0x100, &[]).bool() {
             let object = e.mem.u32(at + 4);
-            let key = e.mem.u32(at + 0x23c);
-            let part = vats_body_part_node(e, object, key);
+            let key_slot = at + 0x23c;
+            let part = vats_body_part_node(e, object, key_slot);
             if part != 0 {
                 typed_call!(
                     crate::shader::FAMILY,
@@ -766,10 +774,8 @@ pub fn vats_draw_target(e: &mut Engine, this: Ptr, flag: u8, mode: u32) {
             if e.mem.i32(at + 0x240) > 0 {
                 let mut i = 0i32;
                 while i < e.mem.i32(at + 0x240) {
-                    let key = e
-                        .mem
-                        .u32(at.wrapping_add((i as u32).wrapping_mul(4)) + 0x244);
-                    let part = vats_body_part_node(e, object, key);
+                    let key_slot = at.wrapping_add((i as u32).wrapping_mul(4)) + 0x244;
+                    let part = vats_body_part_node(e, object, key_slot);
                     if part != 0 {
                         typed_call!(
                             crate::shader::FAMILY,
@@ -834,6 +840,7 @@ pub fn vats_draw_list(e: &mut Engine, this: Ptr) {
         0x0045_c670,
         crate::game_update::readers::world_root(e)
     );
+    let _actor = e.mem.u32(at + 4);
     let accumulator = typed_call!(
         crate::ai::FAMILY,
         0x008d_80e0,
@@ -1050,6 +1057,7 @@ pub fn vats_hide_other_parts(e: &mut Engine, this: Ptr) {
         return;
     }
     let actor = e.mem.u32(at + 4);
+    let _selected = e.mem.u32(at + 0x23c);
     let root = e.vcall(e.mem.u32(at + 4), 0x1d0, &[]).u32();
     vats_walk_skins(e, root, 1, |e, instance| {
         let mut part = 0i32;
@@ -1092,8 +1100,8 @@ pub fn vats_hide_other_parts(e: &mut Engine, this: Ptr) {
     if actor != 0 && e.mem.u32(at + 0x23c) == 0 {
         let mut part = 0i32;
         while part < 0xf {
-            let key = e.mem.u32(at + 0x23c);
-            let node = vats_body_part_node(e, actor, key);
+            let key_slot = at + 0x23c;
+            let node = vats_body_part_node(e, actor, key_slot);
             if node != 0 && part as u32 == e.mem.u32(at + 0x23c) {
                 typed_call!(
                     crate::scene::FAMILY,
@@ -1155,6 +1163,7 @@ pub fn vats_restore_parts(e: &mut Engine, this: Ptr) {
             crate::dispatch::methods::invoke_biped_entry(e, this, actor, slot, 1u8)
         );
     }
+    let _selected = e.mem.u32(at + 0x23c);
     let root = e.vcall(e.mem.u32(at + 4), 0x1d0, &[]).u32();
     vats_walk_skins(e, root, 0, |e, instance| {
         let mut part = 0i32;
@@ -1182,8 +1191,8 @@ pub fn vats_restore_parts(e: &mut Engine, this: Ptr) {
     if actor != 0 && e.mem.u32(at + 0x23c) == 0 {
         let mut part = 0i32;
         while part < 0xf {
-            let key = e.mem.u32(at + 0x23c);
-            let node = vats_body_part_node(e, actor, key);
+            let key_slot = at + 0x23c;
+            let node = vats_body_part_node(e, actor, key_slot);
             if node != 0 {
                 typed_call!(
                     crate::scene::FAMILY,
@@ -1206,8 +1215,8 @@ pub fn vats_flush_queries(e: &mut Engine, this: Ptr) {
             e.mem.set_u32(out.addr(), 0);
             for array in [0x12cu32, 0x16c] {
                 let field = at + array + i * 4;
-                let effect = e.mem.u32(field);
-                if effect != 0 {
+                if e.mem.u32(field) != 0 {
+                    let effect = e.mem.u32(field);
                     typed_call!(
                         crate::multibound::FAMILY,
                         0x00c4_edf0,
@@ -1233,7 +1242,7 @@ pub fn vats_flush_queries(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00802880
-/// Formats up to 5 comma-separated entry names per batch into a 512-byte stack buffer and passes each to `callback`.
+/// Formats up to 5 space-separated entry names per batch into a 512-byte stack buffer and passes each to `callback`.
 pub fn debug_table_list_names(e: &mut Engine, this: Ptr, callback: u32) {
     let at = this.addr();
     e.with_stack(0x200, |e, buffer| {
@@ -2105,23 +2114,21 @@ pub fn save_entry_compare_desc(e: &mut Engine, first: Ptr, second: Ptr) -> i32 {
         typed_call!(
             FAMILY,
             0x0084_fc50,
-            crate::dispatch::lifecycle::initialize_field_2c(e, first, Ptr::new(l))
+            crate::dispatch::lifecycle::initialize_field_2c(e, first, Ptr::new(l + 8))
         );
         typed_call!(
             FAMILY,
             0x0084_fc50,
-            crate::dispatch::lifecycle::initialize_field_2c(e, second, Ptr::new(l + 8))
+            crate::dispatch::lifecycle::initialize_field_2c(e, second, Ptr::new(l))
         );
-        let (first_low, first_high) = (e.mem.u32(l), e.mem.u32(l + 4));
-        let (second_low, second_high) = (e.mem.u32(l + 8), e.mem.u32(l + 0xc));
-        if first_high > second_high {
+        if e.mem.u32(l + 0xc) > e.mem.u32(l + 4) {
             -1
-        } else if first_high < second_high {
+        } else if e.mem.u32(l + 0xc) < e.mem.u32(l + 4) {
             1
-        } else if first_low > second_low {
+        } else if e.mem.u32(l + 8) > e.mem.u32(l) {
             -1
         } else {
-            i32::from(first_low < second_low)
+            i32::from(e.mem.u32(l + 8) < e.mem.u32(l))
         }
     })
 }

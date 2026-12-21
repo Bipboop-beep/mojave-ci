@@ -842,7 +842,6 @@ fn ops_world(e: &mut Engine) {
         FILE_ENTRY_CONSTRUCT,
         FILE_ENTRY_LOAD,
         LIST_ADD_HEAD,
-        LIST_SORT,
         LIST_CLEAR,
         LIST_DELETE,
     ] {
@@ -1767,10 +1766,35 @@ fn save_00851330() {
                 e.mem.set_u32(a[0], node);
                 Ret::default()
             });
-            e.register(FILE_ENTRY_SAVE_NUMBER, |_, _| ret(5));
+            e.mem.set_u32(OPS + 8, manager);
+            e.register(LIST_COUNT, |e, a| ret(u32::from(e.mem.u32(a[0]) != 0)));
+            // Replace the manager's list during the sort. Its old head is still live.
+            e.register(0x0076_53f0, |e, _| {
+                if e.mem.u32(OPS) == 2 {
+                    let replacement = e.mem.alloc(8);
+                    let entry = e.mem.alloc(0x7c);
+                    e.mem.set_u32(replacement, entry);
+                    let manager = e.mem.u32(OPS + 8);
+                    e.mem.set_u32(manager, replacement);
+                    e.mem.set_u32(OPS + 12, entry);
+                }
+                Ret::default()
+            });
+            e.register(FILE_ENTRY_SAVE_NUMBER, |e, a| {
+                if e.mem.u32(OPS) == 2 {
+                    assert_eq!(a[0], e.mem.u32(OPS + 12));
+                }
+                ret(5)
+            });
             e.register(FILE_ENTRY_TEST_A, |_, _| ret(0));
             e.register(FILE_ENTRY_IS_AUTOSAVE, |_, _| ret(0));
-            e.register(FILE_ENTRY_TEST_B, |_, _| ret(0));
+            e.register(FILE_ENTRY_TEST_B, |e, _| {
+                if e.mem.u32(OPS) == 2 {
+                    let manager = e.mem.u32(OPS + 8);
+                    e.mem.set_u32(manager + 8, u32::MAX);
+                }
+                ret(0)
+            });
             vec![manager]
         })
         .goes_by_address(MANAGER_BY_ADDRESS)

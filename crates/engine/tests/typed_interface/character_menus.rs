@@ -5944,7 +5944,7 @@ fn character_surgery_menu_update_tool_location() {
 #[test]
 fn character_surgery_menu_update_flesh() {
     Diff::new(entry!(0x007e_2de0, character_menus::surgery_menu_update_flesh(Ptr) -> f32))
-        .goes_by_address(&[0x00a6_fc50, 0x00a7_1080])
+        .goes_by_address(&[0x00a6_fc50, 0x00a7_1080, LIST_SORT])
         .goes_by_address(CHARACTER_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
