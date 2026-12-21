@@ -624,7 +624,9 @@ fn deflate_init2() {
         unplaced_b_g3::deflate_init2(u32, i32, i32, i32, i32, i32, u32, i32) -> i32
     ))
     .with(check)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
+    .inputs(&[Input::Of(&[
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
+    ])])
     .setup(|e, c| {
         init_zlib_env(e);
         let mode = c.word(0);
@@ -655,11 +657,93 @@ fn deflate_init2() {
             4 => vec![stream, 6, 8, 9, 1, 0, bad_ver, 0x38],        // version error
             5 => vec![stream, 6, 8, 9, 1, 0, VERSION_STRING, 0x34], // stream_size error
             6 => vec![stream, 10, 8, 9, 1, 0, VERSION_STRING, 0x38], // bad level
-            _ => vec![stream, 6, 8, 7, 1, 0, VERSION_STRING, 0x38], // bad wbits
+            7 => vec![stream, 6, 8, 7, 1, 0, VERSION_STRING, 0x38],
+            9 => vec![stream, 6, 8, 9, 1, 0, 0, 0x38],
+            10 => vec![stream, 6, 8, 9, 0, 0, VERSION_STRING, 0x38],
+            11 => vec![stream, 6, 8, 9, 10, 0, VERSION_STRING, 0x38],
+            12 => vec![stream, 6, 7, 9, 1, 0, VERSION_STRING, 0x38],
+            13 => vec![stream, 6, 8, 32, 1, 0, VERSION_STRING, 0x38],
+            14 => vec![stream, (-2i32) as u32, 8, 9, 1, 0, VERSION_STRING, 0x38],
+            15 => vec![stream, 6, 8, 9, 1, u32::MAX, VERSION_STRING, 0x38],
+            16 => vec![stream, 6, 8, 9, 1, 4, VERSION_STRING, 0x38],
+            _ => vec![stream, 9, 8, 15, 9, 3, VERSION_STRING, 0x38],
         }
     })
     .run()
     .assert_same();
+}
+
+#[test]
+fn deflate_init2_callbacks() {
+    use std::{cell::RefCell, rc::Rc};
+
+    const ALLOC: u32 = 0x0e93_0000;
+    const RELEASE: u32 = 0x0e93_0100;
+    const CONTEXT: u32 = 0x5140_0000;
+    const REQUESTS: [(u32, u32); 5] = [(1, 0x16b8), (512, 2), (512, 2), (256, 2), (128, 4)];
+
+    // One trace per engine. Failure of the state allocation returns immediately.
+    // Later failures still request all buffers before freeing in reverse order.
+    let traces = Rc::new(RefCell::new(Vec::new()));
+    let runs = Rc::clone(&traces);
+    Diff::new(entry!(
+        0x00b4_6390,
+        unplaced_b_g3::deflate_init2(u32, i32, i32, i32, i32, i32, u32, i32) -> i32
+    ))
+    .with(check)
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
+    .setup(move |e, case| {
+        init_zlib_env(e);
+        let fail = case.word(0);
+        let stream = e.mem.alloc(0x38);
+        fill_sentinel(e, stream, 0x38);
+        e.mem.set_u32(stream + 0x20, ALLOC);
+        e.mem.set_u32(stream + 0x24, RELEASE);
+        e.mem.set_u32(stream + 0x28, CONTEXT);
+        let blocks = Rc::new(RefCell::new(Vec::new()));
+        let released = Rc::new(RefCell::new(Vec::new()));
+        runs.borrow_mut()
+            .push((fail, Rc::clone(&blocks), Rc::clone(&released)));
+        for (index, (count, size)) in REQUESTS.into_iter().enumerate() {
+            let blocks = Rc::clone(&blocks);
+            let step = index as u32;
+            e.register_double(ALLOC + step * 4, move |e, args| {
+                assert_eq!(blocks.borrow().len(), index);
+                assert_eq!(args, &[CONTEXT + step, count, size]);
+                e.mem.set_u32(stream + 0x20, ALLOC + (step + 1) * 4);
+                e.mem.set_u32(stream + 0x28, CONTEXT + step + 1);
+                let block = if fail == step {
+                    0
+                } else {
+                    e.mem.alloc(count * size)
+                };
+                blocks.borrow_mut().push(block);
+                block.into_ret()
+            });
+        }
+        e.register_double(RELEASE, move |e, args| {
+            let context = CONTEXT + 5 + released.borrow().len() as u32;
+            assert_eq!(args[0], context);
+            assert_eq!(e.mem.u32(stream + 0x18), e.mem.u32(MESSAGE_TABLE + 24));
+            released.borrow_mut().push(args[1]);
+            e.mem.set_u32(stream + 0x28, context + 1);
+            Ret::default()
+        });
+        vec![stream, 6, 8, 9, 1, 0, VERSION_STRING, 0x38]
+    })
+    .run()
+    .assert_same();
+    for (fail, blocks, released) in traces.borrow().iter() {
+        let blocks = blocks.borrow();
+        assert_eq!(blocks.len(), if *fail == 0 { 1 } else { 5 });
+        let expected: Vec<_> = blocks
+            .iter()
+            .rev()
+            .copied()
+            .filter(|&p| p != 0 && *fail < 5)
+            .collect();
+        assert_eq!(*released.borrow(), expected);
+    }
 }
 
 #[test]
