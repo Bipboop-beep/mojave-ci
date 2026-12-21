@@ -146,7 +146,6 @@ const ACTOR_VALUE_TO_INDEX: u32 = 0x0066_ec10;
 const ADVANCEMENT_ONE_DOUBLE: u32 = 0x0101_2070;
 const ADVANCEMENT_ZERO_DOUBLE: u32 = 0x0101_2060;
 const ANIMATING_TEXT_BUFFER: u32 = 0x0045_8b50;
-const ANIMATING_TEXT_CONNECT: u32 = 0x006f_fe80;
 const ANIMATING_TEXT_UPDATE: u32 = 0x006f_fea0;
 const ASPECT_LIMIT: u32 = 0x0107_6e60;
 const AVAILABLE_PERKS: u32 = 0xc4;
@@ -466,7 +465,6 @@ const STACKING_TYPE_TWO: u32 = 0x0107_04e8;
 const START_FLOAT_MAX: u32 = 0x0101_6970;
 const START_MENU: u32 = 0x011d_aac0;
 const START_MENU_CLASS: u32 = 0x3f5;
-const START_MENU_CLASS_GETTER: u32 = 0x0070_ede0;
 const START_RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const START_SETTING_STRING: u32 = 0x0040_3df0;
 const START_TRAIT_STRING: u32 = 4036;
@@ -983,7 +981,11 @@ fn finish_hacking_create(e: &mut Engine, reference: u32, root: u32, menu: u32, d
         )
         .addr();
         let text = me_hacking(e).wrapping_add(ENTRY_TEXT);
-        e.call(ANIMATING_TEXT_CONNECT, &args![text, string, visible]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x006f_fe80,
+            super::unplaced_a_012::animating_text_set_pair(e, Ptr::new(text), string, visible)
+        );
         let setting = LINE_INTERVAL_SETTINGS[1];
         let word = engine_core::typed_call!(
             crate::multibound::FAMILY,
@@ -1465,7 +1467,11 @@ fn make_password_file_body(e: &mut Engine, this: Ptr<HackingMenu>, text: Ptr) {
     )
     .addr();
     let entry = e.mem.u32(base + IO_LINES + 0xc);
-    e.call(ANIMATING_TEXT_CONNECT, &args![entry, 0u32, value]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x006f_fe80,
+        super::unplaced_a_012::animating_text_set_pair(e, Ptr::new(entry), 0u32, value)
+    );
     let mut line_index = 4u32;
     let mut g = 0u32;
     while g < e.get(this, HackingMenu::iTotGuesses) {
@@ -2699,7 +2705,12 @@ fn start_menu_create_inner_body(
                 crate::game_update::readers::platform_swap_word(e)
             );
             let entry = engine_core::typed_call!(crate::interface::FAMILY, 0x00714f70, crate::interface::framed::interface_manager_get_enter_stack(e, crate::word_as(manager), crate::word_as(depth)); registers manager, depth).u32();
-            if e.call(START_MENU_CLASS_GETTER, &args![]).u32() == entry {
+            if engine_core::typed_call!(
+                super::FAMILY,
+                0x0070_ede0,
+                super::unplaced_a_012::constant_menu_id_3f5(e)
+            ) == entry
+            {
                 break;
             }
             let enabled = {
@@ -5435,7 +5446,11 @@ pub fn construct_terminal_io(
         crate::dispatch::tile::get_value(e, crate::word_as(tile), crate::word_as(TRAIT_STRING))
     )
     .addr();
-    e.call(ANIMATING_TEXT_CONNECT, &args![this, string, visible]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x006f_fe80,
+        super::unplaced_a_012::animating_text_set_pair(e, this.cast(), string, visible)
+    );
     if kind == 1 {
         let menu = me_hacking(e);
         let intro = hacking_tile(e, menu, 0);
@@ -8639,7 +8654,13 @@ pub fn start_choose_help(e: &mut Engine) {
             crate::game_update::readers::platform_swap_word(e)
         );
         let entry = engine_core::typed_call!(crate::interface::FAMILY, 0x00714f70, crate::interface::framed::interface_manager_get_enter_stack(e, crate::word_as(manager), crate::word_as(depth)); registers manager, depth).u32();
-        if entry == e.call(START_MENU_CLASS_GETTER, &args![]).u32() {
+        if entry
+            == engine_core::typed_call!(
+                super::FAMILY,
+                0x0070_ede0,
+                super::unplaced_a_012::constant_menu_id_3f5(e)
+            )
+        {
             break;
         }
         let mut index = 0x29;

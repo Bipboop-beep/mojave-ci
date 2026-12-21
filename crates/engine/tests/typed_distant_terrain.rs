@@ -10,6 +10,8 @@ mod terrain_chunk;
 mod terrain_node;
 #[path = "typed_distant_terrain/tree_block.rs"]
 mod tree_block;
+#[path = "typed_distant_terrain/unplaced_a_012.rs"]
+mod unplaced_a_012;
 #[path = "typed_distant_terrain/world.rs"]
 mod world;
 

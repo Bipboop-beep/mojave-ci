@@ -669,7 +669,11 @@ pub fn container_menu_do_wheel_move(e: &mut Engine, this: Ptr, id: i32, _unused_
         0x004b_7210,
         crate::game_update::readers::platform_swap_word(e)
     );
-    let direction = e.call(0x0070_ec70, &args![interface]).i32();
+    let direction = engine_core::typed_call!(
+        super::FAMILY,
+        0x0070_ec70,
+        super::unplaced_a_012::truncated_float_at_44(e, Ptr::new(interface))
+    );
     let first = if id != 1 { VALUE } else { 0u32 };
     let button = if direction < 0 {
         first

@@ -4075,27 +4075,34 @@ fn linked_message_queue_push() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .family(&pathing::PATHING)
+    .family(&engine_core::typed::leaf::LEAVES)
+    .family(&engine_typed::dispatch::DISPATCH)
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         let queue = e.mem.alloc(0x14);
         let head = e.mem.alloc(12);
-        let pool = e.mem.alloc(8);
+        let pool = e.mem.alloc(12);
         let node = e.mem.alloc(12);
-        e.mem.set_u32(node + 8, 0xaabbccdd);
-        e.mem.set_u32(pool, node);
-        e.mem.set_u32(pool + 4, u32::from(case.word(0) == 2));
+        let message = e.mem.alloc(8);
+        e.mem.set_u32(message, 0x1122_3344);
+        e.mem.set_u32(message + 4, 0x5566_7788);
+        e.mem.set_u32(node + 8, 0);
+        e.mem.set_u32(pool + 4, 0);
+        e.mem
+            .set_u32(pool + 8, if case.word(0) == 2 { node } else { 0 });
         e.mem
             .set_u32(queue + 8, if case.word(0) == 0 { 0 } else { pool });
         e.mem
             .set_u32(queue + 12, if case.word(1) == 0 { 0 } else { head });
         e.mem.set_u32(queue + 16, head + 8);
-        // The node allocation's free list pop (006ecd0e) and message copy (006ecd23).
-        e.register(0x006e_cd60, |e, a| {
-            e.mem.set_u32(a[1], e.mem.u32(a[0]));
-            ret(e.mem.u32(a[0] + 4))
+        e.register(0x00fd_f1bc, |e, a| {
+            let old = e.mem.u32(a[0]);
+            if old == a[2] {
+                e.mem.set_u32(a[0], a[1]);
+            }
+            ret(old)
         });
-        e.register(0x006e_ce00, |_, _| ret(0));
-        vec![queue, 0x1234]
+        vec![queue, message]
     })
     .run()
     .assert_same();
@@ -21484,12 +21491,11 @@ fn sm_dtor_d220() {
             ] {
                 e.register(body, |_, _| Ret::default());
             }
-            e.register(0x006f_2bb0, |_, _| Ret::default());
             e.map(0x2000, 0x1000);
             for i in 0..8 {
                 e.mem.set_u32(0x2000 + 4 * i, 0x6000 + 4 * i);
             }
-            let this = e.mem.alloc(0xb0);
+            let this = e.mem.alloc(0xb8);
             for offset in [0x40u32, 0x54, 0x68, 0x7c, 0x90] {
                 let a = array(e, 0x2000, 2, 8);
                 e.mem.set_u32(this + offset, a);
@@ -22217,7 +22223,6 @@ fn sm_location_scrap_delete_3050() {
     .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         stand_ins(e);
-        e.register(0x006f_2bb0, |_, _| Ret::default());
         e.register(0x0040_1030, |_, _| Ret::default());
         vec![e.mem.alloc(0x14), case.word(1)]
     })
@@ -32597,10 +32602,11 @@ fn solver_stubs(e: &mut Engine) {
         ret(0)
     });
     e.register_double(0x0040_1000, |e, a| ret(e.mem.alloc(a[0].max(4))));
-    e.register_double(0x006e_d100, |e, x| {
-        log(e, 0x6ed100, x[0]);
-        ret(0)
-    });
+    e.map(0x0101_e000, 0x1000);
+    e.mem.set_f32(0x0101_e340, 32.0);
+    for addr in [0x00aa_53f0, 0x006f_2630, 0x006f_2750, 0x006f_2510] {
+        e.register(addr, |_, _| Ret::default());
+    }
     // The path builder's build and the smoother's smooth answer from the case's second word.
     e.register_double(0x006e_d530, |e, a| {
         log(e, 0x6ed530, a[0]);
@@ -38632,7 +38638,11 @@ fn pb26_search(e: &mut Engine, found: u32) {
     e.register_double(VT_FN + 0x210c, move |_, _| ret(found));
     // The info scrap array's destructor `006cf340` is a pathing member: it runs for real.
     // NAVMESH_SEARCH_DESTRUCT
-    e.register(0x006e_d100, |_, _| Ret::default()); // PATH_SMOOTHER_CONSTRUCT
+    e.map(0x0101_e000, 0x1000);
+    e.mem.set_f32(0x0101_e340, 32.0);
+    for addr in [0x00aa_53f0, 0x006f_2630, 0x006f_2750, 0x006f_2510] {
+        e.register(addr, |_, _| Ret::default());
+    }
     e.register_double(0x006e_d530, |_, _| ret(1)); // PATH_SMOOTHER_RUN
                                                    // POV_SMOOTHER_RUN
                                                    // TELEPORT_DOOR_SEARCH_BUILD_NODE_PATH
@@ -39502,6 +39512,7 @@ fn pb26_smooth() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
+    .family_with_doubles(&engine_typed::draw_f::DRAW_F)
     .plain(0x006c_d8a0)
     .goes_by_address(&[0x006f_25d0, 0x006f_26f0, 0x006f_2810])
     .inputs(&[
@@ -39515,10 +39526,8 @@ fn pb26_smooth() {
     .setup(|e, _| {
         let (this, request, _) = pb26_builder(e, &[0, 0], 0, 1);
         pb26_search(e, 1);
-        // The path-smoother setting on (id `011d7434`, looked up through the settings
-        // stand-in): the smoother branch, whose construct and run are `pb26_search`'s
-        // stand-ins. With it off the POV smoother runs, and it reads triangle handles the
-        // empty arrays here don't have (a null navmesh, which the exe would fault on too).
+        // Use the real path smoother constructor with the thread heap from pb26_search.
+        // The POV alternative needs triangle handles that the empty arrays lack.
         e.mem.set_u8(SETTINGS + 0x34, 1);
         let search_data = e.mem.alloc(4 * 4);
         let path_data = e.mem.alloc(4 * 4);
@@ -64668,3 +64677,5 @@ fn navmesh_search_run_search_fills_start_and_goal_and_builds_the_path() {
 
 #[path = "typed_pathing/path_messages.rs"]
 mod path_messages;
+#[path = "typed_pathing/unplaced_a_012.rs"]
+mod unplaced_a_012;

@@ -21,6 +21,7 @@ pub mod terrain_chunk;
 pub mod terrain_manager;
 pub mod terrain_node;
 pub mod tree_block;
+pub mod unplaced_a_012;
 
 pub const FAMILY: FamilyId = FamilyId::new(54);
 
@@ -40,6 +41,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(terrain_chunk::funcs());
     all.extend(terrain_manager::funcs());
     all.extend(runs::funcs());
+    all.extend(unplaced_a_012::funcs());
     all
 }
 

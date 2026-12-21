@@ -118,8 +118,6 @@ pub(crate) const DEALLOCATE: u32 = 0x00aa_4060;
 
 pub(crate) const REALLOCATE: u32 = 0x00aa_4150;
 
-pub(crate) const TEXT_DATA_CONSTRUCTOR: u32 = 0x0075_9330;
-
 pub(crate) const FONT_MANAGER_INSTANCE: u32 = 0x011f_33f8;
 
 pub(crate) const ZERO_DOUBLE: u32 = 0x0101_2060;
@@ -1318,9 +1316,19 @@ pub fn create_text(
         let cursor = locals.addr() + 0x28;
         let w = e.mem.i32(width.addr());
         let h = e.mem.i32(height.addr());
-        e.call(
-            TEXT_DATA_CONSTRUCTOR,
-            &args![data_ptr, w, h, line_start, line_end, u32::from(separator)],
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0075_9330,
+            crate::interface::unplaced_a_012::font_text_data_ctor(
+                e,
+                data_ptr.cast(),
+                crate::word_as(w),
+                crate::word_as(h),
+                crate::word_as(line_start),
+                crate::word_as(line_end),
+                u32::from(separator),
+            );
+            words data_ptr, w, h, line_start, line_end, u32::from(separator)
         );
         let source = e.mem.u32(text.addr());
         typed_call!(FAMILY,0x00a1_2fb0,prep_text(e,this,source,data_ptr));

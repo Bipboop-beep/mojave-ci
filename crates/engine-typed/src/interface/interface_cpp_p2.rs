@@ -222,11 +222,7 @@ pub fn fn_00705b70(e: &mut Engine, first: u8, second: u8, third: u8, _menu_id: i
     if ready_manager(e).is_none() {
         return;
     }
-    for (setter, byte) in [
-        (0x0070_b790, first),
-        (0x0070_b810, second),
-        (0x0070_b870, third),
-    ] {
+    for (slot, byte) in [(0u8, first), (1, second), (2, third)] {
         let clamped = typed_call!(
             super::FAMILY,
             0x0070_5c40,
@@ -234,7 +230,26 @@ pub fn fn_00705b70(e: &mut Engine, first: u8, second: u8, third: u8, _menu_id: i
         );
         let value = smaller(4, clamped);
         let current = manager(e);
-        e.call(setter, &args![current, value]);
+        match slot {
+            0 => typed_call!(
+                super::FAMILY,
+                0x0070_b790,
+                super::unplaced_a_012::set_stats_page_byte(e, Ptr::new(current), crate::word_as(value));
+                words current, value
+            ),
+            1 => typed_call!(
+                super::FAMILY,
+                0x0070_b810,
+                super::unplaced_a_012::set_inventory_page_byte(e, Ptr::new(current), crate::word_as(value));
+                words current, value
+            ),
+            _ => typed_call!(
+                super::FAMILY,
+                0x0070_b870,
+                super::unplaced_a_012::set_map_page_byte(e, Ptr::new(current), crate::word_as(value));
+                words current, value
+            ),
+        }
     }
 }
 

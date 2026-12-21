@@ -24,7 +24,6 @@ const INFO_HANDLE_ARRAY_CONSTRUCT: u32 = 0x006c_fa00;
 const INFO_HANDLE_ARRAY_DESTRUCT: u32 = 0x006c_fac0;
 const LARGE_RADIUS: u32 = 0x0106_c948;
 const PATHING_LOCATION_SIZE: u32 = 0x28;
-const PATH_SMOOTHER_CONSTRUCT: u32 = 0x006e_d100;
 const PATH_SMOOTHER_RUN: u32 = 0x006e_d530;
 const POINT: u32 = 0x011f_426c;
 const POV_SEARCH_DESTRUCT: u32 = 0x0069_e200;
@@ -481,7 +480,11 @@ pub fn smooth(
         }
         if setting_bool(e, SETTING_SMOOTHER) {
             let smoother = f.at(-0x21d4);
-            e.call(PATH_SMOOTHER_CONSTRUCT, &args![smoother]);
+            typed_call!(
+                FAMILY,
+                0x006e_d100,
+                super::unplaced_a_012::smoother_state_ctor(e, Ptr::new(smoother))
+            );
             let goal_point = location_point(e, goal, f.at(-0x42fc));
             let start_point = location_point(e, start, f.at(-0x4308));
             let sol = solution(e, this);

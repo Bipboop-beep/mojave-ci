@@ -34,6 +34,7 @@ pub mod operations;
 pub mod records;
 pub mod resource_management;
 pub mod unit;
+pub mod unplaced_a_012;
 
 /// This family's bit: what each `typed_call!` of it names.
 pub const FAMILY: FamilyId = FamilyId::new(56);
@@ -62,5 +63,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     funcs.extend(components::funcs());
     funcs.extend(records::funcs());
     funcs.extend(resource_management::funcs());
+    funcs.extend(unplaced_a_012::funcs());
     funcs
 }
