@@ -595,8 +595,9 @@ fn stand_ins_all(e: &mut Engine, render: bool, dispatch: bool, draw: bool) {
     if !render {
         e.register(0x00b7_dde0, |_, _| ret(0));
     }
-    for addr in [0x00b7_a870, 0x00b6_3320] {
-        e.register(addr, |_, _| ret(0));
+    e.register(0x00b7_a870, |_, _| ret(0));
+    if !dispatch {
+        e.register(0x00b6_3320, |_, _| ret(0));
     }
     // `_atexit` and `__onexit` under it are the CRT family's, so they run: translated on one side,
     // typed on the other where a test names the family.

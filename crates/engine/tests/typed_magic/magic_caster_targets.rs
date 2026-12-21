@@ -486,12 +486,11 @@ fn find_targets_applies_the_spell() {
         const ALCHEMY_TYPE: u32 = 0x0118_30cc;
         const ITEM: u32 = 0x0c;
         const FIRST_EFFECT: u32 = 0x10;
-        const SETTING: u32 = 0x14;
         let alchemy = e.mem.alloc(0xd8);
-        let item = e.mem.alloc(0x20);
+        let item = e.mem.alloc(0x30);
         let active = object(e, &[(0, 0x0300_004d)]);
-        let setting = e.mem.alloc(0x40);
-        e.mem.set_u32(item + SETTING, setting);
+        // The alchemy path consults the setting's archetype and its actor value flags.
+        super::item_setting(e, item, 0);
         e.mem.set_u32(active + ITEM, item);
         if w & 0x20 != 0 {
             e.mem.set_u32(spell + FIRST_EFFECT, item);
