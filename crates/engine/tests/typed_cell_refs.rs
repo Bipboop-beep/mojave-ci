@@ -21515,7 +21515,7 @@ fn xd_cell_objects_destructor_bodies() {
         extra_data::cell_objects::fn_0040ed30(u32)
     ))
     .extra_data_case()
-    .ignore_calls(&[0x0066_b0d0, 0x0045_cec0])
+    .family(&engine_typed::scene::SCENE)
     .inputs(&[Input::Word])
     .setup(xd_cell_destructor_setup)
     .run()
@@ -21525,7 +21525,7 @@ fn xd_cell_objects_destructor_bodies() {
         extra_data::cell_objects::fn_0040ee70(u32)
     ))
     .extra_data_case()
-    .ignore_calls(&[0x0066_b0d0, 0x0045_cec0])
+    .family(&engine_typed::scene::SCENE)
     .inputs(&[Input::Word])
     .setup(xd_cell_destructor_setup)
     .run()
@@ -21535,7 +21535,6 @@ fn xd_cell_objects_destructor_bodies() {
         extra_data::cell_objects::fn_0040f210(u32)
     ))
     .extra_data_case()
-    .ignore_calls(&[0x0066_b0d0, 0x0045_cec0])
     .inputs(&[Input::Word])
     .setup(xd_cell_destructor_setup)
     .run()
@@ -21545,7 +21544,7 @@ fn xd_cell_objects_destructor_bodies() {
         extra_data::cell_objects::fn_0040f500(u32)
     ))
     .extra_data_case()
-    .ignore_calls(&[0x0066_b0d0, 0x0045_cec0])
+    .family(&engine_typed::scene::SCENE)
     .inputs(&[Input::Word])
     .setup(xd_cell_destructor_setup)
     .run()
@@ -21577,7 +21576,7 @@ fn xd_cell_objects_scalar_deleting_destructors() {
         extra_data::cell_objects::extra_cell3d_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .extra_data_case()
-    .ignore_calls(&[0x0066_b0d0, 0x0045_cec0])
+    .family(&engine_typed::scene::SCENE)
     .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word, Input::Flag])
     .setup(xd_cell_deleter_setup)
@@ -21588,7 +21587,7 @@ fn xd_cell_objects_scalar_deleting_destructors() {
         extra_data::cell_objects::extra_havok_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .extra_data_case()
-    .ignore_calls(&[0x0066_b0d0, 0x0045_cec0])
+    .family(&engine_typed::scene::SCENE)
     .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word, Input::Flag])
     .setup(xd_cell_deleter_setup)
@@ -21599,7 +21598,6 @@ fn xd_cell_objects_scalar_deleting_destructors() {
         extra_data::cell_objects::extra_cell_impact_swap_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .extra_data_case()
-    .ignore_calls(&[0x0066_b0d0, 0x0045_cec0])
     .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word, Input::Flag])
     .setup(xd_cell_deleter_setup)
@@ -21613,7 +21611,7 @@ fn xd_cell_objects_scalar_deleting_destructors() {
         ) -> u32
     ))
     .extra_data_case()
-    .ignore_calls(&[0x0066_b0d0, 0x0045_cec0])
+    .family(&engine_typed::scene::SCENE)
     .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word, Input::Flag])
     .setup(xd_cell_deleter_setup)
@@ -21624,7 +21622,6 @@ fn xd_cell_objects_scalar_deleting_destructors() {
         extra_data::cell_objects::extra_seen_data_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .extra_data_case()
-    .ignore_calls(&[0x0066_b0d0, 0x0045_cec0])
     .goes_by_address(&[0x0040_1030])
     .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word, Input::Flag])
@@ -21645,6 +21642,45 @@ fn xd_cell_objects_scalar_deleting_destructors() {
     .goes_by_address(&[0x0058_f010])
     .run()
     .assert_same();
+}
+
+/// The 3D, Havok world and canopy mask data with objects in their pointers: each release counts one
+/// down through `NiPointer`'s own functions, and the last one deletes the object.
+#[test]
+fn xd_cell_objects_release_what_they_hold() {
+    let bodies = [
+        entry!(0x0040_ed30, extra_data::cell_objects::fn_0040ed30(u32)),
+        entry!(0x0040_ee70, extra_data::cell_objects::fn_0040ee70(u32)),
+        entry!(0x0040_f500, extra_data::cell_objects::fn_0040f500(u32)),
+    ];
+    for body in bodies {
+        Diff::new(body)
+            .extra_list_case()
+            .family(&EXTRA_DATA)
+            .family(&engine_typed::scene::SCENE)
+            // The base destructor is done in place.
+            .ignore_calls(&[0x0040_ecb0])
+            // The references of each held object, 0 for a null pointer.
+            .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2, 3])])
+            .setup(|e, case| {
+                xd_cell_world(e);
+                let this = junk(e, 0x20);
+                for (slot, references) in [(0xc, case.word(0)), (0x10, case.word(1))] {
+                    let held = if references == 0 {
+                        0
+                    } else {
+                        xd_counted_object(e)
+                    };
+                    if held != 0 {
+                        e.mem.set_u32(held + 4, references);
+                    }
+                    e.mem.set_u32(this + slot, held);
+                }
+                vec![this]
+            })
+            .run()
+            .assert_same();
+    }
 }
 
 #[test]
