@@ -416,7 +416,7 @@ pub fn angle_of(e: &mut Engine, this: Ptr) -> f64 {
     engine_core::typed_call!(
         crate::scene::FAMILY,
         0x004b_5570,
-        crate::scene::unplaced_a_004::atan2f_outer(e, f32::from_bits(y), f32::from_bits(x)); registers y, x
+        crate::scene::unplaced_a_004::atan2f_outer(e, crate::word_as(y), crate::word_as(x)); registers y, x
     ).f64()
 }
 

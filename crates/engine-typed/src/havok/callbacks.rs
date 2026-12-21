@@ -1817,7 +1817,8 @@ pub fn empty_callback_35(_e: &mut Engine, _unused_0: u32) {}
 pub fn hk_load_velocity_accumulators(_e: &mut Engine, _unused_1: u32) {}
 
 // Typed from 00dd4b00
-pub fn empty_callback_36(_e: &mut Engine) {}
+/// The MOPP compiler supplies its receiver. The empty body also accepts calls without it.
+pub fn empty_callback_36(_e: &mut Engine, _compiler: engine_core::abi::Unread) {}
 
 // Typed from 00dd51e0
 pub fn hkp_mopp_shape_mediator_set_splitting_plane_directions(
@@ -3574,7 +3575,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00dc_eb80, hkp_physics_system_with_contacts_clone(Ptr) -> u32),
         entry!(0x00dc_ed30, hkp_breakable_constraint_data_cleanup_loaded(Ptr) -> u32),
         entry!(0x00dc_ee70, hk_load_velocity_accumulators(u32)),
-        entry!(0x00dd_4b00, empty_callback_36()),
+        entry!(0x00dd_4b00, empty_callback_36(engine_core::abi::Unread)),
         entry!(0x00dd_51e0, hkp_mopp_shape_mediator_set_splitting_plane_directions(Ptr, u32, u32)),
         entry!(0x00de_1d10, hk_display_convex_build_geometry(Ptr)),
         entry!(0x00de_8140, empty_callback_37(Ptr)),

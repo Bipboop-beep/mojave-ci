@@ -1527,10 +1527,15 @@ fn empty_from_00da0960() {
     .with_leaf(1)
     .run()
     .assert_same();
-    Diff::new(entry!(0x00dd_4b00, callbacks::empty_callback_36()))
-        .with_leaf(0)
+    for words in [0, 1] {
+        Diff::new(entry!(
+            0x00dd_4b00,
+            callbacks::empty_callback_36(engine_core::abi::Unread)
+        ))
+        .with_leaf(words)
         .run()
         .assert_same();
+    }
     Diff::new(entry!(
         0x00dd_51e0,
         callbacks::hkp_mopp_shape_mediator_set_splitting_plane_directions(Ptr, u32, u32)
