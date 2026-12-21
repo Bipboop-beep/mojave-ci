@@ -5810,8 +5810,8 @@ fn message_dialogue_fade(
                     now.wrapping_add(milliseconds),
                     0,
                     decibels,
-                    0.0,
-                    0.0
+                    0.0f32,
+                    0.0f32
                 ],
             );
         }

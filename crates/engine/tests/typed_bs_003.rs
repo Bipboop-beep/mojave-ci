@@ -2325,6 +2325,11 @@ mod lifecycle {
             a[0].into_ret()
         });
         e.register_double(0x00ad_b1a0, move |e, a| {
+            if kind == 13 {
+                // The manager and eight stack words, including three single-precision coordinates.
+                assert_eq!(a.len(), 9);
+                assert_eq!(&a[7..], &[0, 0]);
+            }
             if mode == 0 && matches!(kind, 9 | 10 | 12) {
                 assert_eq!(a[2], if kind == 12 { 47 } else { 46 });
                 assert_eq!(&a[7..9], &[0xffc0_0345, 0x7fc0_9876]);
@@ -2516,6 +2521,7 @@ mod lifecycle {
         ])
         .goes_by_address(&[
             0x00ad_b1a0,
+            0x00ad_a5d0,
             0x006e_5cc0,
             0x0045_cec0,
             0x00ad_cd80,
