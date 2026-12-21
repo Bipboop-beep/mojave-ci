@@ -1810,7 +1810,6 @@ const FLASH_REFERENCE: u32 = 0x1c;
 /// (`00716440`: the float at `011ac3a0`), the projectile's flash duration (`00507e10`) and the
 /// enable timer's reset (the float at `0101e2bc`).
 const SET_HIDDEN: u32 = 0x0045_0f90;
-const UPDATE_LIGHT: u32 = 0x009b_b8a0;
 const VATS_STATE: u32 = 0x011f_2250;
 const TIMER_RATE: u32 = 0x011a_c3a0;
 const ENABLE_TIMER_RESET: u32 = 0x0101_e2bc;

@@ -64,7 +64,6 @@ const COORD_ELEMENT_CONSTRUCT: u32 = 0x0044_9610;
 const COORD_ELEMENT_DESTRUCT: u32 = 0x0044_9680;
 const STRING_FORMAT: u32 = 0x0040_6f60;
 const FORMAT_TEXT: u32 = 0x0040_6d00;
-const SWAP_TEXTURES: u32 = 0x0048_afe0;
 
 /// Virtual table slots used in head LOD swap and head build/update.
 const SLOT_MODEL_DATA: u32 = 0x1c;

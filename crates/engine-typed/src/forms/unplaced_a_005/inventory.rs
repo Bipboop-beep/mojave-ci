@@ -29,7 +29,6 @@ const CELL_ADD_ACTIVE_REF: u32 = 0x0054_5560;
 const CELL_REMOVE_ACTIVE_REF: u32 = 0x0054_5590;
 const SCRIPT_RUN: u32 = 0x005a_c1e0;
 const SCRIPT_SET_ACTION_FLAG: u32 = 0x005a_c750;
-const PLAYER_NOTIFY: u32 = 0x005f_5950;
 
 /// Virtual slot `0x100` (`IsActor` / mobile check).
 const SLOT_IS_ACTOR: u32 = 0x100;

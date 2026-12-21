@@ -51,8 +51,6 @@ const DISTANCE_BETWEEN_FACING_ACTORS: u32 = 0x009a_64d0;
 const ALCHEMY_MAGNITUDE_SCALE: u32 = 0x008b_ebb0;
 const ALCHEMY_DURATION_SCALE: u32 = 0x008b_ec80;
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
-
-const SET_IDLE: u32 = 0x0068_9920;
 /// The player reference pointer.
 const PLAYER: u32 = 0x011d_ea3c;
 /// Game settings `fMagicDefaultTouchDistance`, `fMagicAreaScale`,

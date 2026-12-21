@@ -128,7 +128,6 @@ const SOUND_HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
 const SOUND_HANDLE_SET_VOLUME: u32 = 0x00ad_89e0;
 const CLAMP_MIN_4DD150: u32 = 0x004d_d150;
 const MATRIX_MAKE_ROTATION: u32 = 0x004a_0c90;
-const CREATE_SPLASH_EFFECT: u32 = 0x0068_9210;
 
 /// Actor slots: the update hook (0x44c), the 3D object (0x1d0), the animation (0x1e4), the
 /// position (0x1f4), the follow object (0x20c), the creature test (0x21c), the state test (0x22c),

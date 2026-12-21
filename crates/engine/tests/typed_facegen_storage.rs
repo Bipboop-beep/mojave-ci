@@ -2,7 +2,6 @@
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
-use engine_typed::facegen::vectors;
 
 trait Storage {
     fn reserve(self, limit: u32, allocate: u32) -> Diff;

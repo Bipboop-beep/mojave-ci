@@ -1,6 +1,6 @@
 //! Pick result initialization and collision layer masks for ray collectors.
 use super::FAMILY;
-use engine_core::{args, typed_call, Engine, Ptr};
+use engine_core::{typed_call, Engine, Ptr};
 
 // Typed from 0062a290
 pub fn reset_collector(e: &mut Engine, this: Ptr) {

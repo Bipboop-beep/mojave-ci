@@ -26,7 +26,6 @@ const RTTI_TES_CREATURE: u32 = 0x0118_3a00;
 
 /// Unconverted callees retained as address calls.
 const PLUS_FOUR: u32 = 0x0071_7e50;
-const NPC_CLEAN_UP: u32 = 0x0060_1750;
 const TOPIC_QUEST_LIST: u32 = 0x005d_8a70;
 const ENTRY_INFO: u32 = 0x0061_9f20;
 const DATA_HANDLER_TOPICS: u32 = 0x0046_12e0;

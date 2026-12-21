@@ -371,9 +371,6 @@ const RAY_CONSTRUCT: u32 = 0x004a_3c20;
 const MATRIX_ROTATION: u32 = 0x004a_0c90;
 const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
 const RAY_SET_START: u32 = 0x004a_3da0;
-/// `004b4f00` (unnamed): `thiscall`; the body's transform; `00632b40` (`RET 4`) copies it
-/// into a 0x40-byte local; `hkRotation::renormalize` (`00cb2fc0`, engine map).
-const TRANSFORM_FROM: u32 = 0x0063_2b40;
 
 /// `00553fc0` (unnamed): `cdecl` (vector, point); `0062aea0` (unnamed): `thiscall`,
 /// normalizes the vector.

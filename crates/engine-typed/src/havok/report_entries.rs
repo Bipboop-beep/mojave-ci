@@ -1,6 +1,6 @@
 //! Eight-byte report entries and the Havok error handler's lookup table.
 use super::FAMILY;
-use engine_core::{args, typed_call, Engine, Ptr};
+use engine_core::{typed_call, Engine, Ptr};
 
 // Typed from 00626560
 pub fn construct_map(e: &mut Engine, this: Ptr, source: u32) -> Ptr {

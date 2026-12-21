@@ -34,9 +34,7 @@ const STRAIGHTENED_PATH: u32 = 0xa4;
 
 /// Translated-only and overridable callees kept as `e.call`.
 const POINT_EQUAL: u32 = 0x0043_90c0;
-const HANDLE_CONSTRUCT: u32 = 0x0062_40d0;
 const LOCATION_FROM_POINT_AND_LOCATION: u32 = 0x006d_d0d0;
-const SCRAP_ARRAY_CONSTRUCT: u32 = 0x006f_2510;
 const NODE_LOCATION: u32 = 0x0071_7e50;
 const SCRAP_ALLOCATE: u32 = 0x00aa_54a0;
 

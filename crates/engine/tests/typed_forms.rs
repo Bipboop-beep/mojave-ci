@@ -19385,7 +19385,6 @@ mod record_values;
 
 #[test]
 fn alchemy_item_forwards_list_membership() {
-    use engine_typed::forms::fallout_shared;
     Diff::new(entry!(
         0x0040_2990,
         engine_typed::forms::unplaced_a_001::form_set_listed_flag_wrapper(Ptr, u8)

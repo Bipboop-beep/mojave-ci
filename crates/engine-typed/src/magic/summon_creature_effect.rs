@@ -38,8 +38,6 @@ const SPECIAL_IDLE_SUMMON_EFFECT: u32 = 0x0107_c308;
 const HIT: u32 = 0x0103_275c;
 /// The float the direction is scaled by (`0101e6ec`; also the smallest bound size).
 const SMALLEST_BOUND_SCALE: u32 = 0x0101_e6ec;
-
-const PARTICLE_SET_NAME: u32 = 0x0068_9920;
 /// The creature's vtable slots: +0x22C (one word, here 0: a byte), +0xC4 (one word, here 1),
 /// +0x100 (no stack words: whether it is an actor), +0x1FC (one word, here 0), +0x260 (no
 /// stack words).

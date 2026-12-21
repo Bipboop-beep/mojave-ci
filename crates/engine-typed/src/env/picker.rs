@@ -12,7 +12,6 @@ const COMPARED_FORM: u32 = 0x011c_a240;
 const ACTOR_SLOT_100: u32 = 0x100;
 const ACTOR_SLOT_1D0: u32 = 0x1d0;
 const ACTOR_SLOT_4BC: u32 = 0x4bc;
-const BODY_TRANSFORM: u32 = 0x004b_4f00;
 const RAY_INPUT_CONSTRUCT: u32 = 0x004a_3c20;
 const WORLD_CAST_RAY_SLOT: u32 = 0xc8;
 const LAST_GROUND_VALUE: u32 = 0x011c_c5ec;

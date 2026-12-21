@@ -38,9 +38,6 @@ const RTTI_BGS_DEBRIS: u32 = 0x0118_61f4;
 // Non-native or overridable callees called by address.
 const SET_FORM_TYPE: u32 = 0x004f_15a0; // overridable
 const LIST_COUNT_5AE380: u32 = 0x005a_e380;
-const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
-const UNPACK_TEXTURE_SWAP: u32 = 0x0048_a7b0;
-const LOAD_TEXTURE_CHUNK: u32 = 0x0048_e3d0;
 
 const AMMO_FORM_TYPE: u8 = 0x29;
 const CHUNK_FULL: u32 = 0x4c4c_5546;
