@@ -12,6 +12,7 @@ use engine_typed::animation::ANIMATION;
 use engine_typed::crt::CRT;
 use engine_typed::dispatch::DISPATCH;
 use engine_typed::draw_f::DRAW_F;
+use engine_typed::lockfree::LOCKFREE;
 use engine_typed::scene::SCENE;
 use engine_typed::sky::layout::Precipitation;
 use engine_typed::sky::{
@@ -366,7 +367,8 @@ fn texture_request_is_queued() {
     Diff::new(entry!(0x0063_fb70, run_0063fb70::texture_request(u32, u32)))
         .family(&SKY)
         .family(&CRT)
-        .goes_by_address(&[0x00af_4200, 0x00c3_ce60, 0x00c3_cee0, 0x00c3_cf60])
+        .family_with_doubles(&LOCKFREE)
+        .goes_by_address(&[0x00af_4200])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             e.register(0x00af_4200, |_, _| Ret::default());
@@ -1027,7 +1029,7 @@ fn clouds_update_rig(e: &mut Engine, scenario: u32) -> Vec<u32> {
     e.map(ONE_OVER_255, 8);
     e.set_global(ONE_OVER_255, 1.0f64 / 255.0);
     e.map(LAYER_OFFSETS, 16);
-    e.map(0x0000_5000, 0x34);
+    e.map(0x0000_5000, 0x38);
     e.mem.set_f32(0x0000_5004, 10.0);
 
     let sky = e.mem.alloc(0x138);
@@ -1128,7 +1130,8 @@ fn clouds_update_moves_blends_and_hides_the_layers() {
             0x0043_8170,
             0x009c_8680,
         ])
-        .goes_by_address(&[0x0040_4820, 0x0043_81b0, 0x00c3_ce60, 0x00c3_cee0, 0x00c3_cf60])
+        .family_with_doubles(&LOCKFREE)
+        .goes_by_address(&[0x0040_4820, 0x0043_81b0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .setup(|e, case| clouds_update_rig(e, case.word(0)))
         .run()
@@ -2189,6 +2192,8 @@ fn atmosphere_update_sets_the_fog_and_the_camera() {
         0x0063_35d0,
         atmosphere::atmosphere_update(Ptr, u32, f32)
     ))
+    .family_with_doubles(&SKY)
+    .family(&engine_typed::havok::HAVOK)
     .goes_by_address(&[
         0x00b5_5540,
         0x00b5_5520,
@@ -2196,11 +2201,6 @@ fn atmosphere_update_sets_the_fog_and_the_camera() {
         0x0092_3000,
         0x006a_b360,
         0x0041_4430,
-        0x0063_3b40,
-        0x0063_3bf0,
-        0x0063_3c40,
-        0x0063_3c20,
-        0x0063_3c60,
         0x00a6_faf0,
         0x0045_c670,
         0x0055_8310,
@@ -2239,7 +2239,6 @@ fn atmosphere_update_sets_the_fog_and_the_camera() {
                 0x008d_6f30,
                 0x0045_bbe0,
                 0x005a_8080,
-                0x0062_4700,
                 0x0050_d100,
                 0x009c_1a50,
                 0x005a_8080,
@@ -2322,8 +2321,7 @@ fn atmosphere_update_sets_the_fog_and_the_camera() {
         e.mem.set_u32(sky + 0xb4, 0x3f80_0000);
         e.register(0x0047_6c90, |e, a| e.mem.u32(a[0] + 0xf8).into_ret());
         for (address, offset) in [
-            (0x0062_4700, 0x48u32),
-            (0x0050_d100, 0x9c),
+            (0x0050_d100, 0x9cu32),
             (0x009c_1a50, 0x90),
             (0x005a_8080, 0x3c),
             (0x0092_3000, 0xd4),
@@ -2374,7 +2372,7 @@ fn atmosphere_update_sets_the_fog_and_the_camera() {
         words.extend(case.words().into_iter().skip(1));
         words
     })
-    .goes_by_address(&[0x0057_b0a0, 0x0062_4700])
+    .goes_by_address(&[0x0057_b0a0])
     .run()
     .assert_same();
 }

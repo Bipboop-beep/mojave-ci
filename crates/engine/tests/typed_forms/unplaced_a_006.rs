@@ -7,29 +7,24 @@ use engine_core::typed::leaf;
 use engine_typed::ai::AI;
 use engine_typed::cell_refs::CELL_REFS;
 use engine_typed::crt::CRT;
+use engine_typed::dispatch::DISPATCH;
+use engine_typed::draw_f::DRAW_F;
 use engine_typed::forms::{unplaced_a_006, FORMS};
 use engine_typed::havok::blend_controller::NiTLargeArray;
 use engine_typed::interface::INTERFACE;
 use engine_typed::magic::MAGIC;
 use engine_typed::multibound::MULTIBOUND;
+use engine_typed::scene::SCENE;
 use engine_typed::scripts::SCRIPTS;
 use engine_typed::shader::layout::NiTArray;
 
-const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
-const SENTINEL: u8 = 0x6b;
+#[path = "../unplaced_a_006/fixtures.rs"]
+mod fixtures;
+use fixtures::{alloc_sentinel, make_log, push_log};
 
-/// Fractional, asymmetric, signed-zero, subnormal, quiet-NaN and signaling-NaN float bits.
-const FLOAT_BITS: &[u32] = &[
-    0x3fb0_0000, // 1.375
-    0xc028_0000, // -2.625
-    0x3ea0_0000, // 0.3125
-    0x3e2a_aaab, // ~1/6
-    0x8000_0000, // -0.0
-    0x0000_0001, // smallest positive subnormal
-    0x7fc0_1234, // qNaN
-    0x7f80_0001, // +sNaN
-    0xff80_0007, // -sNaN
-];
+#[path = "../unplaced_a_006/floats.rs"]
+mod floats;
+use floats::{FLOAT_BITS, ROUNDING_BY_THREAD};
 
 const DATA_HANDLER_GLOBAL: u32 = 0x011c_3f2c;
 const EDITOR_ID_MAP_GLOBAL: u32 = 0x011c_54c8;
@@ -50,50 +45,6 @@ const CLEAR_RESPONSES: u32 = 0x0061_cad0;
 const LIST_PUT_BEFORE: u32 = 0x005a_e3d0;
 
 const VT_BASE: u32 = 0x00fe_7000;
-
-fn alloc_sentinel(e: &mut Engine, size: u32) -> u32 {
-    let addr = e.mem.alloc(size);
-    for i in 0..size {
-        e.mem.set_u8(addr + i, SENTINEL);
-    }
-    addr
-}
-
-fn make_log(e: &mut Engine) -> u32 {
-    let log = alloc_sentinel(e, 0x400);
-    e.mem.set_u32(log, 0);
-    log
-}
-
-fn push_log(e: &mut Engine, log: u32, tag: u32, a: u32, b: u32) {
-    let n = e.mem.u32(log);
-    if n < 0x40 {
-        e.mem.set_u32(log + 4 + n * 12, tag);
-        e.mem.set_u32(log + 8 + n * 12, a);
-        e.mem.set_u32(log + 12 + n * 12, b);
-        e.mem.set_u32(log, n + 1);
-    }
-}
-
-fn forms_diff(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry).family(&FORMS)
-}
-
-fn forms_float_diff(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .family(&FORMS)
-        .control_words(ROUNDING_BY_THREAD)
-}
-
-fn forms_leaf_diff(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry).family(&FORMS).family(&leaf::LEAVES)
-}
-
-fn forms_delete_diff(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .family(&FORMS)
-        .goes_by_address(&[0x0040_1030, 0x004e_de70])
-}
 
 /// Registers the standard unconverted list/array helpers used by topic functions.
 fn register_topic_list_helpers(e: &mut Engine) {
@@ -168,29 +119,29 @@ fn setup_creature_vtable(e: &mut Engine, log: u32, v58: u32, v180: u32, v188: u3
     e.mem.set_u32(vt + 0x184, f184);
     e.mem.set_u32(vt + 0x188, f188);
     e.mem.set_u32(vt + 0x18c, f18c);
-    e.register(f58, move |e, a| {
+    e.register_double(f58, move |e, a| {
         push_log(e, log, 0x58, a[0], v58);
         e.mem.u32(a[0] + 0x10).into_ret()
     });
-    e.register(f5c, move |e, a| {
+    e.register_double(f5c, move |e, a| {
         push_log(e, log, 0x5c, a[0], a[1]);
         e.mem.set_u32(a[0] + 0x10, a[1]);
         Ret::default()
     });
-    e.register(f180, move |e, a| {
+    e.register_double(f180, move |e, a| {
         push_log(e, log, 0x180, a[0], v180);
         e.mem.u32(a[0] + 0x160).into_ret()
     });
-    e.register(f184, move |e, a| {
+    e.register_double(f184, move |e, a| {
         push_log(e, log, 0x184, a[0], a[1]);
         e.mem.set_u32(a[0] + 0x160, a[1]);
         Ret::default()
     });
-    e.register(f188, move |e, a| {
+    e.register_double(f188, move |e, a| {
         push_log(e, log, 0x188, a[0], v188);
         e.mem.u32(a[0] + 0x164).into_ret()
     });
-    e.register(f18c, move |e, a| {
+    e.register_double(f18c, move |e, a| {
         push_log(e, log, 0x18c, a[0], a[1]);
         e.mem.set_u32(a[0] + 0x164, a[1]);
         Ret::default()
@@ -306,12 +257,12 @@ fn creature_copy_handles_cast_branches_sounds_and_floats() {
                 Ret::default()
             });
             e.register(PLUS_FOUR, |_, a| a[0].wrapping_add(4).into_ret());
-            e.register(SET_FLOAT_134, move |e, a| {
+            e.register_double(SET_FLOAT_134, move |e, a| {
                 push_log(e, log, 0x7780, a[0], a[1]);
                 e.mem.set_u32(a[0] + 0x134, a[1]);
                 Ret::default()
             });
-            e.register(SET_WORD_14C, move |e, a| {
+            e.register_double(SET_WORD_14C, move |e, a| {
                 push_log(e, log, 0x8bb0, a[0], a[1]);
                 e.mem.set_u32(a[0] + 0x14c, a[1]);
                 Ret::default()
@@ -324,7 +275,8 @@ fn creature_copy_handles_cast_branches_sounds_and_floats() {
 
 #[test]
 fn creature_byte_130_reads_field() {
-    forms_diff(entry!(0x005f_9ad0, unplaced_a_006::creature_byte_130(Ptr) -> u8))
+    Diff::new(entry!(0x005f_9ad0, unplaced_a_006::creature_byte_130(Ptr) -> u8))
+        .family(&FORMS)
         .inputs(&[Input::Of(&[0x00, 0x01, 0x5a, 0xff])])
         .setup(|e, case| {
             let this = alloc_sentinel(e, 0x140);
@@ -337,7 +289,8 @@ fn creature_byte_130_reads_field() {
 
 #[test]
 fn creature_set_byte_130_writes_only_target_byte() {
-    forms_diff(entry!(0x005f_9af0, unplaced_a_006::creature_set_byte_130(Ptr, u8)))
+    Diff::new(entry!(0x005f_9af0, unplaced_a_006::creature_set_byte_130(Ptr, u8)))
+        .family(&FORMS)
         .inputs(&[Input::Of(&[0x00, 0x01, 0x7f, 0xff])])
         .setup(|e, case| {
             let this = alloc_sentinel(e, 0x140);
@@ -349,10 +302,12 @@ fn creature_set_byte_130_writes_only_target_byte() {
 
 #[test]
 fn creature_set_float_138_quiets_snan_and_stores() {
-    forms_float_diff(entry!(
+    Diff::new(entry!(
         0x005f_9b10,
         unplaced_a_006::creature_set_float_138(Ptr, f32)
     ))
+    .family(&FORMS)
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(FLOAT_BITS)])
     .setup(|e, case| {
         let this = alloc_sentinel(e, 0x140);
@@ -364,7 +319,8 @@ fn creature_set_float_138_quiets_snan_and_stores() {
 
 #[test]
 fn creature_word_14c_reads_field() {
-    forms_diff(entry!(0x005f_9b30, unplaced_a_006::creature_word_14c(Ptr) -> u32))
+    Diff::new(entry!(0x005f_9b30, unplaced_a_006::creature_word_14c(Ptr) -> u32))
+        .family(&FORMS)
         .inputs(&[Input::Of(&[0, 1, 0x1234_5678, 0xffff_ffff])])
         .setup(|e, case| {
             let this = alloc_sentinel(e, 0x160);
@@ -377,7 +333,8 @@ fn creature_word_14c_reads_field() {
 
 #[test]
 fn creature_member_12c_adds_offset() {
-    forms_diff(entry!(0x005f_9b70, unplaced_a_006::creature_member_12c(Ptr) -> Ptr))
+    Diff::new(entry!(0x005f_9b70, unplaced_a_006::creature_member_12c(Ptr) -> Ptr))
+        .family(&FORMS)
         .inputs(&[Input::Of(&[0x1000, 0x1234_5000, 0xffff_ff00])])
         .run()
         .assert_same();
@@ -455,7 +412,7 @@ fn creature_compare_checks_every_field_and_float_branch() {
             u32::from(s == 1).into_ret()
         });
         e.register_double(0x0046_1580, move |_, _| {
-            u32::from(matches!(s, 12..=15)).into_ret()
+            u32::from(matches!(s, 12..=15 | 20)).into_ret()
         });
         e.register_double(0x005f_91d0, move |_, args| {
             let is_a = args[0] == a;
@@ -484,7 +441,8 @@ fn creature_compare_checks_every_field_and_float_branch() {
 
 #[test]
 fn set_word_14_writes_field() {
-    forms_diff(entry!(0x0060_0ab0, unplaced_a_006::set_word_14(Ptr, u32)))
+    Diff::new(entry!(0x0060_0ab0, unplaced_a_006::set_word_14(Ptr, u32)))
+        .family(&FORMS)
         .inputs(&[Input::Of(&[0, 1, 0xdead_beef, 0xffff_ffff])])
         .setup(|e, case| {
             let this = alloc_sentinel(e, 0x20);
@@ -496,11 +454,12 @@ fn set_word_14_writes_field() {
 
 #[test]
 fn idle_array_destruct_sets_vtable_and_frees_base() {
-    forms_diff(entry!(
+    Diff::new(entry!(
         0x0060_0b90,
         unplaced_a_006::idle_array_destruct(Ptr<NiTArray>)
     ))
-    .goes_by_address(&[0x004e_de70])
+    .family(&FORMS)
+    .family_with_doubles(&DISPATCH)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         let log = make_log(e);
@@ -511,7 +470,7 @@ fn idle_array_destruct_sets_vtable_and_frees_base() {
             alloc_sentinel(e, 0x10)
         };
         e.mem.set_u32(this + 4, buf);
-        e.register(0x004e_de70, move |e, a| {
+        e.register_double(0x004e_de70, move |e, a| {
             push_log(e, log, 0xde70, a[0], 0);
             Ret::default()
         });
@@ -528,7 +487,7 @@ fn idle_array_compact_packs_shrinks_and_handles_empty() {
         unplaced_a_006::idle_array_compact(Ptr<NiTArray>)
     ))
     .family_with_doubles(&FORMS)
-    .goes_by_address(&[0x004e_de70])
+    .family_with_doubles(&DISPATCH)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let log = make_log(e);
@@ -566,7 +525,7 @@ fn idle_array_compact_packs_shrinks_and_handles_empty() {
             push_log(e, log, 0xafc0, a[0], 0);
             fresh.into_ret()
         });
-        e.register(0x004e_de70, move |e, a| {
+        e.register_double(0x004e_de70, move |e, a| {
             push_log(e, log, 0xde70, a[0], 0);
             Ret::default()
         });
@@ -580,7 +539,7 @@ fn setup_tesnpc_destruct_env(e: &mut Engine, flag4: bool) -> u32 {
     let log = make_log(e);
     let this = alloc_sentinel(e, 0x220);
     e.map(NPC_REGISTRY_OBJECT, 0x20);
-    e.register(NPC_CLEAN_UP, move |e, a| {
+    e.register_double(NPC_CLEAN_UP, move |e, a| {
         push_log(e, log, 0x1750, a[0], 0);
         Ret::default()
     });
@@ -596,24 +555,24 @@ fn setup_tesnpc_destruct_env(e: &mut Engine, flag4: bool) -> u32 {
         push_log(e, log, 0x77b0, a[0], 0);
         Ret::default()
     });
-    e.register(0x0090_5330, move |e, a| {
+    e.register_double(0x0090_5330, move |e, a| {
         push_log(e, log, 0x5330, a[0], e.mem.u32(a[1]));
         Ret::default()
     });
-    e.register(0x0046_ffb0, move |e, a| {
+    e.register_double(0x0046_ffb0, move |e, a| {
         push_log(e, log, 0xffb0, a[0], 0);
         Ret::default()
     });
-    e.register(0x0045_cec0, move |e, a| {
+    e.register_double(0x0045_cec0, move |e, a| {
         push_log(e, log, 0xcec0, a[0], 0);
         Ret::default()
     });
-    e.register(0x00ec_5fce, move |e, a| {
+    e.register_double(0x00ec_5fce, move |e, a| {
         push_log(e, log, 0x5fce, a[0], a[1]);
         push_log(e, log, 0x5fcf, a[2], a[3]);
         Ret::default()
     });
-    e.register(0x0040_1030, move |e, a| {
+    e.register_double(0x0040_1030, move |e, a| {
         push_log(e, log, 0x1030, a[0], 0);
         Ret::default()
     });
@@ -627,13 +586,11 @@ fn tesnpc_deleting_destruct_respects_delete_bit() {
         unplaced_a_006::tesnpc_deleting_destruct(Ptr, u32) -> Ptr
     ))
     .family_with_doubles(&FORMS)
-    .goes_by_address(&[
-        0x0040_1030,
-        0x0090_5330,
-        0x0046_ffb0,
-        0x0045_cec0,
-        0x00ec_5fce,
-    ])
+    .family_with_doubles(&AI)
+    .family_with_doubles(&CRT)
+    .family_with_doubles(&DISPATCH)
+    .family_with_doubles(&DRAW_F)
+    .family_with_doubles(&SCENE)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let this = setup_tesnpc_destruct_env(e, case.word(0) & 2 != 0);
@@ -650,7 +607,6 @@ fn tesnpc_facegen_array_destruct_forwards_to_0060b9b0() {
         unplaced_a_006::tesnpc_facegen_array_destruct(Ptr)
     ))
     .family_with_doubles(&FORMS)
-    .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, _| {
         let log = make_log(e);
         let this = alloc_sentinel(e, 0x20);
@@ -671,7 +627,11 @@ fn tesnpc_destruct_body_writes_vtables_and_tears_down_members() {
         unplaced_a_006::tesnpc_destruct_body(Ptr)
     ))
     .family_with_doubles(&FORMS)
-    .goes_by_address(&[0x0090_5330, 0x0046_ffb0, 0x0045_cec0, 0x00ec_5fce])
+    .family_with_doubles(&AI)
+    .family_with_doubles(&CRT)
+    .family_with_doubles(&DISPATCH)
+    .family_with_doubles(&DRAW_F)
+    .family_with_doubles(&SCENE)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = setup_tesnpc_destruct_env(e, case.word(0) != 0);
@@ -683,7 +643,8 @@ fn tesnpc_destruct_body_writes_vtables_and_tears_down_members() {
 
 #[test]
 fn member_at_1dc_adds_offset() {
-    forms_diff(entry!(0x0060_2170, unplaced_a_006::member_at_1dc(Ptr) -> u32))
+    Diff::new(entry!(0x0060_2170, unplaced_a_006::member_at_1dc(Ptr) -> u32))
+        .family(&FORMS)
         .inputs(&[Input::Of(&[0x1000, 0x1234_5000, 0xffff_ff00])])
         .run()
         .assert_same();
@@ -691,7 +652,8 @@ fn member_at_1dc_adds_offset() {
 
 #[test]
 fn topic_info_word_20_reads_u16() {
-    forms_diff(entry!(0x0061_9a70, unplaced_a_006::topic_info_word_20(Ptr) -> u16))
+    Diff::new(entry!(0x0061_9a70, unplaced_a_006::topic_info_word_20(Ptr) -> u16))
+        .family(&FORMS)
         .inputs(&[Input::Of(&[0, 1, 0x7fff, 0xbeef])])
         .setup(|e, case| {
             let this = alloc_sentinel(e, 0x30);
@@ -713,11 +675,13 @@ fn make_topic_info(e: &mut Engine, vt: u32, flag_25: u8, said_22: u8, fg_word: u
 
 #[test]
 fn topic_reset_quest_infos_clears_matching_entries_only() {
-    forms_leaf_diff(entry!(
+    Diff::new(entry!(
         0x0061_9a90,
         unplaced_a_006::topic_reset_quest_infos(Ptr, u32)
     ))
-    .goes_by_address(&[0x0061_9b40])
+    .family(&FORMS)
+    .family(&leaf::LEAVES)
+    .family_with_doubles(&MAGIC)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let log = make_log(e);
@@ -725,7 +689,7 @@ fn topic_reset_quest_infos_clears_matching_entries_only() {
         let vt = alloc_sentinel(e, 0x60);
         let f4c = VT_BASE + 0x4c;
         e.mem.set_u32(vt + 0x4c, f4c);
-        e.register(f4c, move |e, a| {
+        e.register_double(f4c, move |e, a| {
             push_log(e, log, 0x4c, a[0], a[1]);
             Ret::default()
         });
@@ -750,10 +714,11 @@ fn topic_reset_quest_infos_clears_matching_entries_only() {
 
 #[test]
 fn topic_info_flag_bit_2_tests_bit() {
-    forms_diff(entry!(
+    Diff::new(entry!(
         0x0061_9b20,
         unplaced_a_006::topic_info_flag_bit_2(Ptr) -> bool
     ))
+    .family(&FORMS)
     .inputs(&[Input::Of(&[0x00, 0x04, 0xfb, 0xff])])
     .setup(|e, case| {
         let this = alloc_sentinel(e, 0x30);
@@ -766,11 +731,13 @@ fn topic_info_flag_bit_2_tests_bit() {
 
 #[test]
 fn reset_all_topics_for_quest_walks_data_handler_list() {
-    forms_leaf_diff(entry!(
+    Diff::new(entry!(
         0x0061_9b60,
         unplaced_a_006::reset_all_topics_for_quest(u32)
     ))
-    .goes_by_address(&[0x0061_9b40])
+    .family(&FORMS)
+    .family(&leaf::LEAVES)
+    .family_with_doubles(&MAGIC)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let log = make_log(e);
@@ -778,7 +745,7 @@ fn reset_all_topics_for_quest_walks_data_handler_list() {
         let vt = alloc_sentinel(e, 0x60);
         let f4c = VT_BASE + 0x4c;
         e.mem.set_u32(vt + 0x4c, f4c);
-        e.register(f4c, move |e, a| {
+        e.register_double(f4c, move |e, a| {
             push_log(e, log, 0x4c, a[0], a[1]);
             Ret::default()
         });
@@ -809,10 +776,12 @@ fn reset_all_topics_for_quest_walks_data_handler_list() {
 
 #[test]
 fn topic_has_quest_entry_handles_empty_flag_and_match() {
-    forms_leaf_diff(entry!(
+    Diff::new(entry!(
         0x0061_9bc0,
         unplaced_a_006::topic_has_quest_entry(Ptr, u32, u8) -> bool
     ))
+    .family(&FORMS)
+    .family(&leaf::LEAVES)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         register_topic_list_helpers(e);
@@ -844,10 +813,12 @@ fn topic_has_quest_entry_handles_empty_flag_and_match() {
 
 #[test]
 fn topic_find_entry_for_info_scans_entries_and_arrays() {
-    forms_leaf_diff(entry!(
+    Diff::new(entry!(
         0x0061_9c50,
         unplaced_a_006::topic_find_entry_for_info(Ptr, u32) -> u32
     ))
+    .family(&FORMS)
+    .family(&leaf::LEAVES)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         register_topic_list_helpers(e);
@@ -918,10 +889,11 @@ fn topic_find_quest_for_info_handles_null_redirect_and_scan() {
 
 #[test]
 fn topic_flag_bit_0_tests_bit() {
-    forms_diff(entry!(
+    Diff::new(entry!(
         0x0061_9df0,
         unplaced_a_006::topic_flag_bit_0(Ptr) -> bool
     ))
+    .family(&FORMS)
     .inputs(&[Input::Of(&[0x00, 0x01, 0xfe, 0xff])])
     .setup(|e, case| {
         let this = alloc_sentinel(e, 0x30);
@@ -934,10 +906,12 @@ fn topic_flag_bit_0_tests_bit() {
 
 #[test]
 fn topic_quest_infos_matches_quest_and_null_guard() {
-    forms_leaf_diff(entry!(
+    Diff::new(entry!(
         0x0061_9f70,
         unplaced_a_006::topic_quest_infos(Ptr, u32) -> u32
     ))
+    .family(&FORMS)
+    .family(&leaf::LEAVES)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         register_topic_list_helpers(e);
@@ -977,7 +951,9 @@ fn topic_quest_infos_matches_quest_and_null_guard() {
 
 #[test]
 fn topic_index_infos_writes_low_indices_and_skips_nulls() {
-    forms_leaf_diff(entry!(0x0061_9fe0, unplaced_a_006::topic_index_infos(Ptr)))
+    Diff::new(entry!(0x0061_9fe0, unplaced_a_006::topic_index_infos(Ptr)))
+        .family(&FORMS)
+        .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| match case.word(0) {
             0 => vec![0],
@@ -997,8 +973,10 @@ fn topic_index_infos_writes_low_indices_and_skips_nulls() {
 fn create_default_topics_populates_tables_and_honors_jg_seam() {
     Diff::new(entry!(0x0061_a040, unplaced_a_006::create_default_topics()))
         .family_with_doubles(&FORMS)
-        .goes_by_address(&[0x0040_4eb0, 0x0040_4ee0, 0x0040_1000, 0x0047_0200])
-        .inputs(&[Input::Of(&[0, 1, 2])])
+        .family_with_doubles(&CRT)
+        .family_with_doubles(&SCENE)
+        .inputs(&[Input::Of(&[0, 1, 2, 3])])
+        .expect_stops(|case| case.word(0) == 3)
         .setup(|e, case| {
             let scenario = case.word(0);
             let log = make_log(e);
@@ -1016,11 +994,11 @@ fn create_default_topics_populates_tables_and_honors_jg_seam() {
             let f134 = VT_BASE + 0x84;
             e.mem.set_u32(vt + 0x128, f128);
             e.mem.set_u32(vt + 0x134, f134);
-            e.register(f128, move |e, a| {
+            e.register_double(f128, move |e, a| {
                 push_log(e, log, 0x128, a[0], a[1]);
                 Ret::default()
             });
-            e.register(f134, move |e, a| {
+            e.register_double(f134, move |e, a| {
                 push_log(e, log, 0x134, a[0], a[1]);
                 Ret::default()
             });
@@ -1049,15 +1027,18 @@ fn create_default_topics_populates_tables_and_honors_jg_seam() {
             e.mem.set_u32(TOPIC_COUNTS + 3 * 4, 1);
             e.mem.set_u32(TOPIC_ARRAYS + 3 * 4, tbl3);
 
-            e.register(0x0040_4eb0, move |e, a| {
+            e.register_double(0x0040_4eb0, move |e, a| {
                 push_log(e, log, 0x4eb0, a[1], a[4]);
                 Ret::default()
             });
-            e.register(0x0040_4ee0, move |e, _| {
+            e.register_double(0x0040_4ee0, move |e, _| {
                 push_log(e, log, 0x4ee0, 0, 0);
                 Ret::default()
             });
-            e.register(0x0040_1000, move |e, a| {
+            e.register_double(0x0040_1000, move |e, a| {
+                if scenario == 3 {
+                    return 0u32.into_ret();
+                }
                 let blk = alloc_sentinel(e, a[0].max(0x48));
                 e.mem.set_u32(blk, vt);
                 blk.into_ret()
@@ -1076,7 +1057,7 @@ fn create_default_topics_populates_tables_and_honors_jg_seam() {
                 push_log(e, log, 0x1780, a[0], a[1]);
                 Ret::default()
             });
-            e.register(0x0047_0200, move |e, a| {
+            e.register_double(0x0047_0200, move |e, a| {
                 push_log(e, log, 0x0200, a[1], a[2]);
                 Ret::default()
             });
@@ -1096,8 +1077,8 @@ fn create_default_topics_populates_tables_and_honors_jg_seam() {
 
 #[test]
 fn clear_default_topics_nulls_only_topic_slots_across_eight_kinds() {
-    forms_diff(entry!(0x0061_a270, unplaced_a_006::clear_default_topics()))
-        .inputs(&[Input::Of(&[0, 1])])
+    Diff::new(entry!(0x0061_a270, unplaced_a_006::clear_default_topics()))
+        .family(&FORMS)
         .setup(|e, _| {
             e.map(TOPIC_COUNTS, 8 * 4);
             e.map(TOPIC_ARRAYS, 8 * 4);
@@ -1124,11 +1105,12 @@ fn clear_default_topics_nulls_only_topic_slots_across_eight_kinds() {
 
 #[test]
 fn time64_wrapper_forwards_to_crt_time64() {
-    forms_diff(entry!(
+    Diff::new(entry!(
         0x0061_b9d0,
         unplaced_a_006::time64_wrapper(Ptr) -> u64
     ))
-    .goes_by_address(&[0x00ec_adda])
+    .family(&FORMS)
+    .family_with_doubles(&CRT)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let out = if case.word(0) == 0 {
@@ -1160,7 +1142,7 @@ fn setup_topic_sort_env(e: &mut Engine, log: u32) -> u32 {
     let vt = alloc_sentinel(e, 0xa0);
     let f88 = VT_BASE + 0x88;
     e.mem.set_u32(vt + 0x88, f88);
-    e.register(f88, move |e, a| {
+    e.register_double(f88, move |e, a| {
         push_log(e, log, 0x88, a[0], 0);
         Ret::default()
     });
@@ -1178,10 +1160,12 @@ fn setup_topic_sort_env(e: &mut Engine, log: u32) -> u32 {
 
 #[test]
 fn sort_topics_for_quest_filters_and_sorts_list() {
-    forms_leaf_diff(entry!(
+    Diff::new(entry!(
         0x0061_ba10,
         unplaced_a_006::sort_topics_for_quest(u32) -> bool
     ))
+    .family(&FORMS)
+    .family(&leaf::LEAVES)
     .family(&INTERFACE)
     .family(&SCRIPTS)
     .family(&MULTIBOUND)
@@ -1229,10 +1213,12 @@ fn sort_topics_for_quest_filters_and_sorts_list() {
 
 #[test]
 fn topic_sort_quest_entries_sorts_descending_with_null_quest() {
-    forms_leaf_diff(entry!(
+    Diff::new(entry!(
         0x0061_ba90,
         unplaced_a_006::topic_sort_quest_entries(Ptr) -> bool
     ))
+    .family(&FORMS)
+    .family(&leaf::LEAVES)
     .family(&INTERFACE)
     .family(&SCRIPTS)
     .family(&MULTIBOUND)
@@ -1272,10 +1258,11 @@ fn topic_sort_quest_entries_sorts_descending_with_null_quest() {
 
 #[test]
 fn form_kind_is_46_member_tests_byte() {
-    forms_diff(entry!(
+    Diff::new(entry!(
         0x0061_bbd0,
         unplaced_a_006::form_kind_is_46_member(Ptr, u8) -> bool
     ))
+    .family(&FORMS)
     .inputs(&[Input::Of(&[0x1000]), Input::Of(&[0x00, 0x45, 0x46, 0x47, 0xff])])
     .run()
     .assert_same();
@@ -1283,10 +1270,11 @@ fn form_kind_is_46_member_tests_byte() {
 
 #[test]
 fn form_kind_is_46_tests_byte() {
-    forms_diff(entry!(
+    Diff::new(entry!(
         0x0061_bbf0,
         unplaced_a_006::form_kind_is_46(u8) -> bool
     ))
+    .family(&FORMS)
     .inputs(&[Input::Of(&[0x00, 0x45, 0x46, 0x47, 0xff])])
     .run()
     .assert_same();
@@ -1319,7 +1307,7 @@ fn large_array_insert_handles_grow_set_at_grow_and_shift() {
     ))
     .family_with_doubles(&FORMS)
     .family(&CRT)
-    .goes_by_address(&[0x0086_4240, 0x004e_de70])
+    .family_with_doubles(&DISPATCH)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let log = make_log(e);
@@ -1338,15 +1326,15 @@ fn large_array_insert_handles_grow_set_at_grow_and_shift() {
         e.register_double(0x0096_afc0, |e, a| {
             alloc_sentinel(e, a[0].max(1) * 4).into_ret()
         });
-        e.register(0x004e_de70, move |e, a| {
+        e.register_double(0x004e_de70, move |e, a| {
             push_log(e, log, 0xde70, a[0], 0);
             Ret::default()
         });
-        e.register(0x0086_4240, move |e, a| {
+        e.register_double(0x0086_4240, move |e, a| {
             push_log(e, log, 0x4240, a[1], e.mem.u32(a[2]));
             Ret::default()
         });
-        e.register(LARGE_ARRAY_SET_SIZE, move |e, a| {
+        e.register_double(LARGE_ARRAY_SET_SIZE, move |e, a| {
             let new_max = a[1];
             let old_base = e.mem.u32(a[0] + 4);
             let old_size = e.mem.u32(a[0] + 0xc);
@@ -1368,17 +1356,17 @@ fn large_array_insert_handles_grow_set_at_grow_and_shift() {
 
 #[test]
 fn topic_clear_text_runs_noop_and_assigns_empty_string() {
-    forms_diff(entry!(0x0061_bcd0, unplaced_a_006::topic_clear_text(Ptr)))
-        .goes_by_address(&[0x0048_3710, 0x0061_9010])
-        .inputs(&[Input::Of(&[0, 1])])
+    Diff::new(entry!(0x0061_bcd0, unplaced_a_006::topic_clear_text(Ptr)))
+        .family(&FORMS)
+        .family_with_doubles(&DISPATCH)
         .setup(|e, _| {
             let log = make_log(e);
             let this = alloc_sentinel(e, 0x20);
-            e.register(0x0048_3710, move |e, a| {
+            e.register_double(0x0048_3710, move |e, a| {
                 push_log(e, log, 0x3710, a[0], 0);
                 Ret::default()
             });
-            e.register(0x0061_9010, move |e, a| {
+            e.register_double(0x0061_9010, move |e, a| {
                 push_log(e, log, 0x9010, a[0], a[1]);
                 Ret::default()
             });
@@ -1390,11 +1378,12 @@ fn topic_clear_text_runs_noop_and_assigns_empty_string() {
 
 #[test]
 fn large_array_destruct_restores_vtable_and_frees_base() {
-    forms_diff(entry!(
+    Diff::new(entry!(
         0x0061_bcf0,
         unplaced_a_006::large_array_destruct(Ptr<NiTLargeArray>)
     ))
-    .goes_by_address(&[0x004e_de70])
+    .family(&FORMS)
+    .family_with_doubles(&DISPATCH)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let log = make_log(e);
@@ -1405,7 +1394,7 @@ fn large_array_destruct_restores_vtable_and_frees_base() {
             alloc_sentinel(e, 0x10)
         };
         e.mem.set_u32(this + 4, base);
-        e.register(0x004e_de70, move |e, a| {
+        e.register_double(0x004e_de70, move |e, a| {
             push_log(e, log, 0xde70, a[0], 0);
             Ret::default()
         });
@@ -1417,10 +1406,11 @@ fn large_array_destruct_restores_vtable_and_frees_base() {
 
 #[test]
 fn large_array_set_at_covers_all_size_and_esize_transitions() {
-    forms_diff(entry!(
+    Diff::new(entry!(
         0x0061_bd20,
         unplaced_a_006::large_array_set_at(Ptr<NiTLargeArray>, u32, Ptr)
     ))
+    .family(&FORMS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
         let arr = build_large_array(e, &[0, 0x1111, 0x2222], 6, 2);
@@ -1447,7 +1437,7 @@ fn large_array_compact_packs_reallocates_and_handles_empty() {
         unplaced_a_006::large_array_compact(Ptr<NiTLargeArray>)
     ))
     .family_with_doubles(&FORMS)
-    .goes_by_address(&[0x004e_de70])
+    .family_with_doubles(&DISPATCH)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let log = make_log(e);
@@ -1461,7 +1451,7 @@ fn large_array_compact_packs_reallocates_and_handles_empty() {
             push_log(e, log, 0xafc0, a[0], 0);
             fresh.into_ret()
         });
-        e.register(0x004e_de70, move |e, a| {
+        e.register_double(0x004e_de70, move |e, a| {
             push_log(e, log, 0xde70, a[0], 0);
             Ret::default()
         });
@@ -1473,16 +1463,16 @@ fn large_array_compact_packs_reallocates_and_handles_empty() {
 
 #[test]
 fn info_link_array_destruct_writes_vtable_and_clears() {
-    forms_diff(entry!(
+    Diff::new(entry!(
         0x0061_bf50,
         unplaced_a_006::info_link_array_destruct(Ptr)
     ))
-    .goes_by_address(&[0x0084_54f0])
-    .inputs(&[Input::Of(&[0, 1])])
+    .family(&FORMS)
+    .family_with_doubles(&DISPATCH)
     .setup(|e, _| {
         let log = make_log(e);
         let this = alloc_sentinel(e, 0x18);
-        e.register(0x0084_54f0, move |e, a| {
+        e.register_double(0x0084_54f0, move |e, a| {
             push_log(e, log, 0x54f0, a[0], a[1]);
             Ret::default()
         });
@@ -1494,20 +1484,24 @@ fn info_link_array_destruct_writes_vtable_and_clears() {
 
 #[test]
 fn large_array_deleting_destruct_respects_delete_bit() {
-    forms_delete_diff(entry!(
+    Diff::new(entry!(
         0x0061_c090,
         unplaced_a_006::large_array_deleting_destruct(Ptr, u32) -> Ptr
     ))
+    .family(&FORMS)
+    .family_with_doubles(&DRAW_F)
+    .family_with_doubles(&DISPATCH)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let log = make_log(e);
         let this = alloc_sentinel(e, 0x18);
-        e.mem.set_u32(this + 4, alloc_sentinel(e, 8));
-        e.register(0x004e_de70, move |e, a| {
+        let buffer = alloc_sentinel(e, 8);
+        e.mem.set_u32(this + 4, buffer);
+        e.register_double(0x004e_de70, move |e, a| {
             push_log(e, log, 0xde70, a[0], 0);
             Ret::default()
         });
-        e.register(0x0040_1030, move |e, a| {
+        e.register_double(0x0040_1030, move |e, a| {
             push_log(e, log, 0x1030, a[0], 0);
             Ret::default()
         });
@@ -1519,20 +1513,22 @@ fn large_array_deleting_destruct_respects_delete_bit() {
 
 #[test]
 fn large_primitive_array_deleting_destruct_respects_delete_bit() {
-    forms_diff(entry!(
+    Diff::new(entry!(
         0x0061_c0c0,
         unplaced_a_006::large_primitive_array_deleting_destruct(Ptr, u32) -> Ptr
     ))
-    .goes_by_address(&[0x0061_8940, 0x0040_1030])
+    .family(&FORMS)
+    .family_with_doubles(&DISPATCH)
+    .family_with_doubles(&DRAW_F)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let log = make_log(e);
         let this = alloc_sentinel(e, 0x18);
-        e.register(0x0061_8940, move |e, a| {
+        e.register_double(0x0061_8940, move |e, a| {
             push_log(e, log, 0x8940, a[0], 0);
             Ret::default()
         });
-        e.register(0x0040_1030, move |e, a| {
+        e.register_double(0x0040_1030, move |e, a| {
             push_log(e, log, 0x1030, a[0], 0);
             Ret::default()
         });
@@ -1544,14 +1540,15 @@ fn large_primitive_array_deleting_destruct_respects_delete_bit() {
 
 #[test]
 fn topic_info_mark_said_respects_flag_bit_4() {
-    forms_diff(entry!(0x0061_f220, unplaced_a_006::topic_info_mark_said(Ptr)))
+    Diff::new(entry!(0x0061_f220, unplaced_a_006::topic_info_mark_said(Ptr)))
+        .family(&FORMS)
         .inputs(&[Input::Of(&[0x00, 0x0f, 0x10, 0xff])])
         .setup(|e, case| {
             let log = make_log(e);
             let vt = alloc_sentinel(e, 0x60);
             let f48 = VT_BASE + 0x48;
             e.mem.set_u32(vt + 0x48, f48);
-            e.register(f48, move |e, a| {
+            e.register_double(f48, move |e, a| {
                 push_log(e, log, 0x48, a[0], a[1]);
                 Ret::default()
             });
@@ -1566,10 +1563,11 @@ fn topic_info_mark_said_respects_flag_bit_4() {
 
 #[test]
 fn topic_info_flag_bit_4_tests_bit() {
-    forms_diff(entry!(
+    Diff::new(entry!(
         0x0061_f260,
         unplaced_a_006::topic_info_flag_bit_4(Ptr) -> bool
     ))
+    .family(&FORMS)
     .inputs(&[Input::Of(&[0x00, 0x10, 0xef, 0xff])])
     .setup(|e, case| {
         let this = alloc_sentinel(e, 0x30);
@@ -1582,17 +1580,17 @@ fn topic_info_flag_bit_4_tests_bit() {
 
 #[test]
 fn topic_info_clear_said_once_zeroes_byte_and_calls_vtable_4c() {
-    forms_diff(entry!(
+    Diff::new(entry!(
         0x0061_f280,
         unplaced_a_006::topic_info_clear_said_once(Ptr)
     ))
-    .inputs(&[Input::Of(&[0, 1])])
+    .family(&FORMS)
     .setup(|e, _| {
         let log = make_log(e);
         let vt = alloc_sentinel(e, 0x60);
         let f4c = VT_BASE + 0x4c;
         e.mem.set_u32(vt + 0x4c, f4c);
-        e.register(f4c, move |e, a| {
+        e.register_double(f4c, move |e, a| {
             push_log(e, log, 0x4c, a[0], a[1]);
             Ret::default()
         });
@@ -1606,10 +1604,11 @@ fn topic_info_clear_said_once_zeroes_byte_and_calls_vtable_4c() {
 
 #[test]
 fn topic_info_difficulty_threshold_reads_all_five_settings_and_default() {
-    forms_diff(entry!(
+    Diff::new(entry!(
         0x0061_f2b0,
         unplaced_a_006::topic_info_difficulty_threshold(Ptr) -> u32
     ))
+    .family(&FORMS)
     .family(&MULTIBOUND)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 0xffff_ffff])])
     .setup(|e, case| {
@@ -1634,10 +1633,11 @@ fn topic_info_difficulty_threshold_reads_all_five_settings_and_default() {
 
 #[test]
 fn topic_info_set_word_20_writes_u16() {
-    forms_diff(entry!(
+    Diff::new(entry!(
         0x0061_f340,
         unplaced_a_006::topic_info_set_word_20(Ptr, u16)
     ))
+    .family(&FORMS)
     .inputs(&[Input::Of(&[0, 1, 0x7fff, 0xbeef])])
     .setup(|e, case| {
         let this = alloc_sentinel(e, 0x30);
@@ -1649,20 +1649,35 @@ fn topic_info_set_word_20_writes_u16() {
 
 #[test]
 fn list_insert_ordered_covers_empty_dup_before_tail_and_guards() {
-    forms_leaf_diff(entry!(
+    Diff::new(entry!(
         0x0061_f360,
         unplaced_a_006::list_insert_ordered(u32, Ptr)
     ))
-    .goes_by_address(&[0x0090_5820])
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
+    .family(&FORMS)
+    .family(&leaf::LEAVES)
+    .family_with_doubles(&AI)
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
         let log = make_log(e);
-        e.register(LIST_PUT_BEFORE, move |e, a| {
-            push_log(e, log, 0xe3d0, a[0], e.mem.u32(a[1]));
+        e.register_double(LIST_PUT_BEFORE, move |e, a| {
+            let value = e.mem.u32(a[1]);
+            push_log(e, log, 0xe3d0, a[0], value);
+            if e.mem.u32(a[0]) != 0 {
+                let next = alloc_sentinel(e, 8);
+                e.mem.set_u32(next, e.mem.u32(a[0]));
+                e.mem.set_u32(next + 4, e.mem.u32(a[0] + 4));
+                e.mem.set_u32(a[0] + 4, next);
+            }
+            e.mem.set_u32(a[0], value);
             Ret::default()
         });
-        e.register(0x0090_5820, move |e, a| {
-            push_log(e, log, 0x5820, a[0], e.mem.u32(a[1]));
+        e.register_double(0x0090_5820, move |e, a| {
+            let value = e.mem.u32(a[1]);
+            push_log(e, log, 0x5820, a[0], value);
+            let tail = alloc_sentinel(e, 8);
+            e.mem.set_u32(tail, value);
+            e.mem.set_u32(tail + 4, 0);
+            e.mem.set_u32(a[0] + 4, tail);
             Ret::default()
         });
         let list = alloc_sentinel(e, 8);
@@ -1689,6 +1704,11 @@ fn list_insert_ordered_covers_empty_dup_before_tail_and_guards() {
                 build_list_nodes(e, list, &[0x90, 0x40]);
                 vec![0x05, list]
             }
+            6 => {
+                // Reach an empty node after a non-empty prefix.
+                build_list_nodes(e, list, &[0x90, 0]);
+                vec![0x05, list]
+            }
             _ => {
                 // high-bit unsigned value (> 0x8000_0000) beats 0x7fff_ffff
                 build_list_nodes(e, list, &[0x7fff_ffff, 0x10]);
@@ -1702,7 +1722,8 @@ fn list_insert_ordered_covers_empty_dup_before_tail_and_guards() {
 
 #[test]
 fn u32_less_compares_unsigned() {
-    forms_diff(entry!(0x0061_f420, unplaced_a_006::u32_less(u32, u32) -> bool))
+    Diff::new(entry!(0x0061_f420, unplaced_a_006::u32_less(u32, u32) -> bool))
+        .family(&FORMS)
         .inputs(&[
             Input::Of(&[0, 1, 0x7fff_ffff, 0x8000_0000, u32::MAX]),
             Input::Of(&[0, 1, 0x7fff_ffff, 0x8000_0000, u32::MAX]),
@@ -1713,15 +1734,15 @@ fn u32_less_compares_unsigned() {
 
 #[test]
 fn topic_info_clear_responses_forwards_this() {
-    forms_diff(entry!(
+    Diff::new(entry!(
         0x0061_f440,
         unplaced_a_006::topic_info_clear_responses(Ptr)
     ))
-    .inputs(&[Input::Of(&[0, 1])])
+    .family(&FORMS)
     .setup(|e, _| {
         let log = make_log(e);
         let this = alloc_sentinel(e, 0x10);
-        e.register(CLEAR_RESPONSES, move |e, a| {
+        e.register_double(CLEAR_RESPONSES, move |e, a| {
             push_log(e, log, 0xcad0, a[0], 0);
             Ret::default()
         });
@@ -1733,10 +1754,12 @@ fn topic_info_clear_responses_forwards_this() {
 
 #[test]
 fn matrix3_set_entry_stores_quieted_float_at_row_col() {
-    forms_float_diff(entry!(
+    Diff::new(entry!(
         0x0064_2660,
         unplaced_a_006::matrix3_set_entry(Ptr, u32, u32, f32)
     ))
+    .family(&FORMS)
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0, 1, 2]),
         Input::Of(&[0, 1, 2]),
