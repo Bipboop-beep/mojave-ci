@@ -2469,6 +2469,9 @@ fn fn_00705b70_diff() {
         CALLEES,
         &[0x0070_5c40],
     )
+    // The stats page now reaches all three actor-value lookups. The arena
+    // logs their words and typed_forms_actorvalue exercises the direct calls.
+    .goes_by_address(&[0x0066_e9b0, 0x0066_e9f0, 0x0066_ea20])
     .run()
     .assert_same();
 }

@@ -893,12 +893,13 @@ pub fn update_trees(e: &mut Engine, this: Ptr<BGSTerrainNode>, position: Ptr<NiP
                         let level = e.get(this, BGSTerrainNode::level);
                         let x = e.get(this, BGSTerrainNode::base_x) as u16 as u32;
                         let y = e.get(this, BGSTerrainNode::base_y) as u16 as u32;
+                        let owner = this.addr();
                         typed_call!(
                             FAMILY, 0x006f_7540,
                             super::unplaced_a_012::tree_block_ctor(
-                                e, Ptr::new(storage), this.addr(), level, crate::word_as(x), crate::word_as(y)
+                                e, Ptr::new(storage), owner, level, crate::word_as(x), crate::word_as(y)
                             );
-                            words storage, this, level, x, y
+                            words storage, owner, level, x, y
                         ).cast()
                     };
                     e.set(this, BGSTerrainNode::tree_block, trees);
