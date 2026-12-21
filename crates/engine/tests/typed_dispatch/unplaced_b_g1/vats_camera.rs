@@ -1063,6 +1063,20 @@ fn magic_target_update_effects_of_kind_diff() {
     .assert_same();
 }
 
+fn topic_string(e: &mut Engine, at: u32, text: &[u8]) {
+    let len = u16::try_from(text.len()).unwrap();
+    let buffer = if text.is_empty() {
+        0
+    } else {
+        let buffer = alloc_sentinel(e, u32::from(len) + 1);
+        e.mem.set_cstr(buffer, text);
+        buffer
+    };
+    e.mem.set_u32(at, buffer);
+    e.mem.set_u16(at + 4, len);
+    e.mem.set_u16(at + 6, len);
+}
+
 #[test]
 fn menu_topic_construct_destruct_responses_diff() {
     Diff::new(entry!(
@@ -1078,13 +1092,13 @@ fn menu_topic_construct_destruct_responses_diff() {
     ))
     .dispatch()
     .family_with_doubles(&engine_typed::ai::AI)
-    .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
+    .family(&engine_typed::cell_refs::CELL_REFS)
     .family_with_doubles(&engine_typed::extra_data::EXTRA_DATA)
     .family_with_doubles(&engine_typed::forms::FORMS)
     .family_with_doubles(&engine_typed::interface::INTERFACE)
-    .family_with_doubles(&engine_typed::magic::MAGIC)
+    .family(&engine_typed::magic::MAGIC)
     .family_with_doubles(&engine_typed::multibound::MULTIBOUND)
-    .family_with_doubles(&engine_typed::pathing::PATHING)
+    .family(&engine_typed::pathing::PATHING)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),
         Input::Of(&[0, 1]), // use_refusal
@@ -1108,11 +1122,6 @@ fn menu_topic_construct_destruct_responses_diff() {
         e.register_double(VT_FN, move |_, _| {
             if mode == 1 { 3u32 } else { 10u32 }.into_ret()
         });
-        e.register_double(0x0040_37b0, |e, a| {
-            e.mem.set_u32(a[0], 0);
-            e.mem.set_u32(a[0] + 4, 0);
-            a[0].into_ret()
-        });
         e.register_double(0x0096_a2d0, |e, a| {
             e.mem.set_u32(a[0], 0);
             e.mem.set_u32(a[0] + 4, 0);
@@ -1120,7 +1129,8 @@ fn menu_topic_construct_destruct_responses_diff() {
         });
         e.mem.set_u8(topic + 0x25, u8::from(mode == 0));
         e.mem.set_u8(info + 0x25, if mode == 2 { 0x10 } else { 0 });
-        e.register_double(0x0061_9b40, move |_, _| u32::from(mode == 7).into_ret());
+        let seen = mode == 7;
+        e.mem.set_u8(info + 0x22, u8::from(seen));
 
         // The refusal topic owns a two-info quest. Mode 4 returns a valid
         // match that is absent from that quest, so the scan falls through.
@@ -1150,18 +1160,23 @@ fn menu_topic_construct_destruct_responses_diff() {
             if mode == 7 { 0u32 } else { matching }.into_ret()
         });
 
-        e.register_double(0x006a_9540, |_, _| 0x6400u32.into_ret());
-        e.register_double(0x0043_8470, |_, _| 1u32.into_ret());
-        e.register_double(0x0046_10d0, |_, _| 0x6500u32.into_ret());
-        e.register_double(0x0040_8da0, |_, _| 0x6600u32.into_ret());
-        e.register_double(0x0040_37f0, |_, _| 1u32.into_ret());
-        e.register_double(0x0040_37d0, |_, _| Ret::default());
         e.register_double(0x009e_32d0, move |_, _| {
             if mode == 7 { 0u32 } else { 0x6700 }.into_ret()
         });
         e.register_double(0x0041_3f40, move |_, _| choice_list.into_ret());
         e.register_double(0x0067_33e0, |_, _| 0x100u32.into_ret());
-        e.register_double(0x0061_a310, move |_, _| topic.into_ret());
+        // The owner lookup follows text selection and removal of braced directions.
+        e.register_double(0x0061_a310, move |e, _| {
+            let expected: &[u8] = match mode {
+                1 => b"Topic",
+                2 => b"Info",
+                _ => b"Hi",
+            };
+            assert_eq!(e.mem.cstr(e.mem.u32(this)), expected);
+            assert_eq!(usize::from(e.mem.u16(this + 4)), expected.len());
+            assert_eq!(e.mem.u8(this + 0x25), u8::from(!seen));
+            topic.into_ret()
+        });
         e.register_double(0x0044_dee0, |e, a| {
             e.mem.set_u32(a[0], 0);
             a[0].into_ret()
@@ -1172,19 +1187,10 @@ fn menu_topic_construct_destruct_responses_diff() {
             e.mem.set_u32(a[0], 0);
             Ret::default()
         });
-        // Setup fields read by dispatch::methods (0083de40, 0083de60, 0083dea0) and object_callbacks (0083d8b0).
-        // Make topic + 0x34 and info + 0x28 valid pointers for 0083de40/dea0/de60.
-        let s_buf = e.mem.alloc(8);
-        e.mem.set_cstr(s_buf, b"Hi");
-        e.mem.set_u32(topic + 0x34, s_buf);
-        e.mem.set_u16(topic + 0x38, if mode == 1 { 2 } else { 0 });
-        e.mem.set_u32(info + 0x28, s_buf);
-        e.mem.set_u16(info + 0x2c, if mode == 2 { 2 } else { 0 });
-        // 0061e760 (dispatch::forward::spellitem_forward) forwards to 0061e780.
+        topic_string(e, topic + 0x1c, b"H{nod}i");
+        topic_string(e, topic + 0x34, if mode == 1 { b"Topic" } else { b"" });
+        topic_string(e, info + 0x28, if mode == 2 { b"Info" } else { b"" });
         e.register_double(0x0061_e780, |_, _| Ret::default());
-        // 0083d8b0 calls 004048e0 / 004037b0 / 004037f0; since base BSStringT is empty (0), 0083d8b0 just returns empty.
-        e.register_double(0x0040_47f0, |_, _| Ret::default());
-        e.register_double(0x0040_39c0, |_, _| Ret::default());
 
         vec![
             this,
@@ -1204,7 +1210,7 @@ fn menu_topic_construct_destruct_responses_diff() {
     ))
     .dispatch()
     .family_with_doubles(&engine_typed::interface::INTERFACE)
-    .family_with_doubles(&engine_typed::magic::MAGIC)
+    .family(&engine_typed::magic::MAGIC)
     .family_with_doubles(&engine_typed::scene::SCENE)
     .family_with_doubles(&engine_typed::sky::SKY)
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -1232,7 +1238,8 @@ fn menu_topic_construct_destruct_responses_diff() {
             Ret::default()
         });
         e.register_double(0x0046_ffb0, |_, _| Ret::default());
-        e.register_double(0x0040_37d0, |_, _| Ret::default());
+        register_allocator_stubs(e, false);
+        topic_string(e, this, if c.word(0) == 1 { b"" } else { b"Owned" });
         vec![this]
     })
     .run()
@@ -1347,7 +1354,7 @@ fn bs_simple_list_sort_and_save_helpers_diff() {
     Diff::new(entry!(0x0084_fc70, vats_camera::save_load_manager_init()))
         .dispatch()
         .family_with_doubles(&engine_typed::ai::AI)
-        .family_with_doubles(&engine_typed::magic::MAGIC)
+        .family(&engine_typed::magic::MAGIC)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c: &Case| {
             map_vats_globals(e);
@@ -1364,11 +1371,6 @@ fn bs_simple_list_sort_and_save_helpers_diff() {
                     e.mem.set_u32(0x011d_e134, replacement);
                 }
                 ans.into_ret()
-            });
-            e.register_double(0x0040_37b0, |e, a| {
-                e.mem.set_u32(a[0], 0);
-                e.mem.set_u32(a[0] + 4, 0);
-                a[0].into_ret()
             });
             e.register_double(0x008d_8040, |_, _| Ret::default());
             vec![]
