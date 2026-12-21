@@ -76,10 +76,10 @@ const MAKE_SPLATTER_NODE: u32 = 0x004e_08a0;
 const LINK_NODE_559A70: u32 = 0x0055_9a70;
 const MAP_CLEAR_438AF0: u32 = 0x0043_8af0;
 
-const CONTROLLER_RTTI_A: u32 = 0x011f_36bc;
-const CONTROLLER_RTTI_B: u32 = 0x011f_36e4;
+const MULTI_TARGET_TRANSFORM_RTTI: u32 = 0x011f_36bc;
+const TREAD_TRANSFORM_RTTI: u32 = 0x011f_36e4;
 const INVALID_LINK_INDEX: u32 = 0x0109_6320;
-const FIND_LINK_43B3B0: u32 = 0x0043_b3b0;
+const FIND_TRANSFORM_LINK: u32 = 0x0043_b3b0;
 
 const FLOAT_ZERO_BITS: u32 = 0;
 const FLOAT_ONE_BITS: u32 = 0x3f80_0000;
@@ -135,7 +135,7 @@ pub fn report_user_computer_name(e: &mut Engine, text: u32) {
                 crate::forms::FAMILY,
                 0x0046_4f30,
                 crate::forms::fields::tesdatahandler_return_self(e, USER_NAME_BUF);
-                words USER_NAME_BUF, 0u32
+                words USER_NAME_BUF; unused 0u32
             );
             typed_call!(
                 crate::crt::FAMILY,
@@ -1972,25 +1972,25 @@ pub fn controllers_clear_object_links(e: &mut Engine, this: Ptr, value: u32) {
         let first = typed_call!(
             crate::dispatch::FAMILY,
             0x0065_3270,
-            crate::dispatch::scene::cast_if(e, CONTROLLER_RTTI_A, ctrl)
+            crate::dispatch::scene::cast_if(e, MULTI_TARGET_TRANSFORM_RTTI, ctrl)
         );
         let second = typed_call!(
             crate::dispatch::FAMILY,
             0x0065_3270,
-            crate::dispatch::scene::cast_if(e, CONTROLLER_RTTI_B, ctrl)
+            crate::dispatch::scene::cast_if(e, TREAD_TRANSFORM_RTTI, ctrl)
         );
         if first != 0 {
             typed_call!(
                 FAMILY,
                 0x004f_0640,
-                clear_object_links_0043b3b0(e, Ptr::new(first), value)
+                clear_transform_target_links(e, Ptr::new(first), value)
             );
         }
         if second != 0 {
             typed_call!(
                 FAMILY,
                 0x004f_06d0,
-                clear_object_links_00a35910(e, Ptr::new(second), value)
+                clear_tread_target_links(e, Ptr::new(second), value)
             );
         }
         ctrl = typed_call!(
@@ -2002,11 +2002,10 @@ pub fn controllers_clear_object_links(e: &mut Engine, this: Ptr, value: u32) {
 }
 
 // Typed from 004f0640
-/// Recursively clears `this`'s link to `object` (`0043b3b0` / `0043b320`) and
-/// descends into every child of `object` when vtable slot `+0xc` yields a node.
-pub fn clear_object_links_0043b3b0(e: &mut Engine, this: Ptr, object: u32) {
+/// Clears the transform controller's target for this object and each descendant.
+pub fn clear_transform_target_links(e: &mut Engine, this: Ptr, object: u32) {
     if object != 0 {
-        let index = e.call(FIND_LINK_43B3B0, &args![this, object]).u16();
+        let index = e.call(FIND_TRANSFORM_LINK, &args![this, object]).u16();
         if index != e.global::<u16>(INVALID_LINK_INDEX) {
             typed_call!(
                 crate::cell_refs::FAMILY,
@@ -2041,16 +2040,15 @@ pub fn clear_object_links_0043b3b0(e: &mut Engine, this: Ptr, object: u32) {
         typed_call!(
             FAMILY,
             0x004f_0640,
-            clear_object_links_0043b3b0(e, this, child)
+            clear_transform_target_links(e, this, child)
         );
         idx = idx.wrapping_add(1);
     }
 }
 
 // Typed from 004f06d0
-/// Recursively clears `this`'s link to `object` (`00a35910` / `00a35fc0`) and
-/// descends into every child of `object` when vtable slot `+0xc` yields a node.
-pub fn clear_object_links_00a35910(e: &mut Engine, this: Ptr, object: u32) {
+/// Clears the tread controller's target for this object and each descendant.
+pub fn clear_tread_target_links(e: &mut Engine, this: Ptr, object: u32) {
     if object != 0 {
         let index = typed_call!(
             crate::animation::FAMILY,
@@ -2086,7 +2084,7 @@ pub fn clear_object_links_00a35910(e: &mut Engine, this: Ptr, object: u32) {
         typed_call!(
             FAMILY,
             0x004f_06d0,
-            clear_object_links_00a35910(e, this, child)
+            clear_tread_target_links(e, this, child)
         );
         idx = idx.wrapping_add(1);
     }
@@ -2152,7 +2150,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x004e_dc60, texture_type_array_destruct(Ptr)),
         entry!(0x004e_dcc0, filter_mode_array_destruct(Ptr)),
         entry!(0x004f_05c0, controllers_clear_object_links(Ptr, u32)),
-        entry!(0x004f_0640, clear_object_links_0043b3b0(Ptr, u32)),
-        entry!(0x004f_06d0, clear_object_links_00a35910(Ptr, u32)),
+        entry!(0x004f_0640, clear_transform_target_links(Ptr, u32)),
+        entry!(0x004f_06d0, clear_tread_target_links(Ptr, u32)),
     ]
 }

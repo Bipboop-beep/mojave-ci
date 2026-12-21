@@ -69,7 +69,7 @@ const MAKE_SPLATTER_NODE: u32 = 0x004e_08a0;
 const LINK_NODE_559A70: u32 = 0x0055_9a70;
 const MAP_CLEAR_438AF0: u32 = 0x0043_8af0;
 const INVALID_LINK_INDEX: u32 = 0x0109_6320;
-const FIND_LINK_43B3B0: u32 = 0x0043_b3b0;
+const FIND_TRANSFORM_LINK: u32 = 0x0043_b3b0;
 
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const NI_ALLOCATE: u32 = 0x00aa_13e0;
@@ -1630,74 +1630,84 @@ fn list_push_item() {
         .assert_same();
 }
 
-fn run_map_destruct_diff(diff: Diff) {
-    diff.family(&SCENE)
-        .family_with_doubles(&dispatch::DISPATCH)
-        .inputs(&[Input::Flag])
-        .setup(|e, case| {
-            e.register(MAP_CLEAR_438AF0, |e, a| {
-                e.mem.set_u32(a[0] + 0xc, 0);
-                Ret::default()
-            });
-            e.register_double(0x00aa_10f0, |e, a| {
-                if a[0] != 0 {
-                    e.mem.set_u32(a[0], 0xdead_b000);
-                }
-                Ret::default()
-            });
-            let map = patterned(e, 0x14);
-            let buckets = if case.word(0) != 0 {
-                patterned(e, 0x10)
-            } else {
-                0
-            };
-            e.mem.set_u32(map + 8, buckets);
-            vec![map]
-        })
+trait MapDestructorCases {
+    fn map_destructor(self) -> Diff;
+}
+
+impl MapDestructorCases for Diff {
+    fn map_destructor(self) -> Diff {
+        self.family(&SCENE)
+            .family_with_doubles(&dispatch::DISPATCH)
+            .inputs(&[Input::Flag])
+            .setup(|e, case| {
+                e.register(MAP_CLEAR_438AF0, |e, a| {
+                    e.mem.set_u32(a[0] + 0xc, 0);
+                    Ret::default()
+                });
+                e.register_double(0x00aa_10f0, |e, a| {
+                    if a[0] != 0 {
+                        e.mem.set_u32(a[0], 0xdead_b000);
+                    }
+                    Ret::default()
+                });
+                let map = patterned(e, 0x14);
+                let buckets = if case.word(0) != 0 {
+                    patterned(e, 0x10)
+                } else {
+                    0
+                };
+                e.mem.set_u32(map + 8, buckets);
+                vec![map]
+            })
+    }
+}
+
+#[test]
+fn map_destruct_31f4() {
+    Diff::new(entry!(0x004e_d9d0, u4::map_destruct_31f4(Ptr)))
+        .map_destructor()
         .run()
         .assert_same();
 }
 
 #[test]
-fn map_destruct_31f4() {
-    run_map_destruct_diff(Diff::new(entry!(0x004e_d9d0, u4::map_destruct_31f4(Ptr))));
-}
-
-#[test]
 fn map_base_destruct_3254() {
-    run_map_destruct_diff(Diff::new(entry!(
-        0x004e_da30,
-        u4::map_base_destruct_3254(Ptr)
-    )));
+    Diff::new(entry!(0x004e_da30, u4::map_base_destruct_3254(Ptr)))
+        .map_destructor()
+        .run()
+        .assert_same();
 }
 
 #[test]
 fn map_destruct_3214() {
-    run_map_destruct_diff(Diff::new(entry!(0x004e_dad0, u4::map_destruct_3214(Ptr))));
+    Diff::new(entry!(0x004e_dad0, u4::map_destruct_3214(Ptr)))
+        .map_destructor()
+        .run()
+        .assert_same();
 }
 
 #[test]
 fn map_base_destruct_3274() {
-    run_map_destruct_diff(Diff::new(entry!(
-        0x004e_db30,
-        u4::map_base_destruct_3274(Ptr)
-    )));
+    Diff::new(entry!(0x004e_db30, u4::map_base_destruct_3274(Ptr)))
+        .map_destructor()
+        .run()
+        .assert_same();
 }
 
 #[test]
 fn wading_water_map_destruct() {
-    run_map_destruct_diff(Diff::new(entry!(
-        0x004e_dbd0,
-        u4::wading_water_map_destruct(Ptr)
-    )));
+    Diff::new(entry!(0x004e_dbd0, u4::wading_water_map_destruct(Ptr)))
+        .map_destructor()
+        .run()
+        .assert_same();
 }
 
 #[test]
 fn wading_water_map_base_destruct() {
-    run_map_destruct_diff(Diff::new(entry!(
-        0x004e_dc30,
-        u4::wading_water_map_base_destruct(Ptr)
-    )));
+    Diff::new(entry!(0x004e_dc30, u4::wading_water_map_base_destruct(Ptr)))
+        .map_destructor()
+        .run()
+        .assert_same();
 }
 
 #[test]
@@ -1799,7 +1809,7 @@ fn controllers_clear_object_links() {
             }
             .into_ret()
         });
-        e.register(FIND_LINK_43B3B0, |_, _| 2u32.into_ret());
+        e.register(FIND_TRANSFORM_LINK, |_, _| 2u32.into_ret());
         e.register_double(0x0043_b320, |_, _| Ret::default());
         e.register_double(0x00a3_5910, |_, _| 3u32.into_ret());
         e.register_double(0x00a3_5fc0, |_, _| Ret::default());
@@ -1813,14 +1823,14 @@ fn controllers_clear_object_links() {
 }
 
 #[test]
-fn clear_object_links_0043b3b0() {
+fn clear_transform_target_links() {
     const NODE_VT: u32 = 0x030a_0000;
     const LEAF_VT: u32 = 0x030a_0100;
     const SELF_FN: u32 = 0x030a_1000;
     const NULL_FN: u32 = 0x030a_1010;
     Diff::new(entry!(
         0x004f_0640,
-        u4::clear_object_links_0043b3b0(Ptr, u32)
+        u4::clear_transform_target_links(Ptr, u32)
     ))
     .family(&SCENE)
     .family(&leaf::LEAVES)
@@ -1845,7 +1855,7 @@ fn clear_object_links_0043b3b0() {
             1 => make_scene_node(e, NODE_VT, &[leaf_hit, leaf_miss]),
             _ => 0,
         };
-        e.register_double(FIND_LINK_43B3B0, move |_, a| {
+        e.register_double(FIND_TRANSFORM_LINK, move |_, a| {
             if a[1] == leaf_hit { 4u32 } else { 0xffffu32 }.into_ret()
         });
         e.register_double(0x0043_b320, |e, a| {
@@ -1859,47 +1869,44 @@ fn clear_object_links_0043b3b0() {
 }
 
 #[test]
-fn clear_object_links_00a35910() {
+fn clear_tread_target_links() {
     const NODE_VT: u32 = 0x030b_0000;
     const LEAF_VT: u32 = 0x030b_0100;
     const SELF_FN: u32 = 0x030b_1000;
     const NULL_FN: u32 = 0x030b_1010;
-    Diff::new(entry!(
-        0x004f_06d0,
-        u4::clear_object_links_00a35910(Ptr, u32)
-    ))
-    .family(&SCENE)
-    .family(&leaf::LEAVES)
-    .family(&dispatch::DISPATCH)
-    .family_with_doubles(&animation::ANIMATION)
-    .inputs(&[Input::Of(&[0, 1, 2])])
-    // Even a null object reaches the virtual node query.
-    .expect_stops(|case| case.word(0) == 2)
-    .setup(|e, case| {
-        map_page(e, INVALID_LINK_INDEX);
-        e.set_global::<u16>(INVALID_LINK_INDEX, 0xffff);
-        map_page(e, NODE_VT);
-        e.mem.set_u32(NODE_VT + 0xc, SELF_FN);
-        e.mem.set_u32(LEAF_VT + 0xc, NULL_FN);
-        e.register(SELF_FN, |_, a| a[0].into_ret());
-        e.register(NULL_FN, |_, _| 0u32.into_ret());
+    Diff::new(entry!(0x004f_06d0, u4::clear_tread_target_links(Ptr, u32)))
+        .family(&SCENE)
+        .family(&leaf::LEAVES)
+        .family(&dispatch::DISPATCH)
+        .family_with_doubles(&animation::ANIMATION)
+        .inputs(&[Input::Of(&[0, 1, 2])])
+        // Even a null object reaches the virtual node query.
+        .expect_stops(|case| case.word(0) == 2)
+        .setup(|e, case| {
+            map_page(e, INVALID_LINK_INDEX);
+            e.set_global::<u16>(INVALID_LINK_INDEX, 0xffff);
+            map_page(e, NODE_VT);
+            e.mem.set_u32(NODE_VT + 0xc, SELF_FN);
+            e.mem.set_u32(LEAF_VT + 0xc, NULL_FN);
+            e.register(SELF_FN, |_, a| a[0].into_ret());
+            e.register(NULL_FN, |_, _| 0u32.into_ret());
 
-        let leaf_hit = make_scene_node(e, LEAF_VT, &[]);
-        let leaf_miss = make_scene_node(e, LEAF_VT, &[]);
-        let root = match case.word(0) {
-            0 => leaf_miss,
-            1 => make_scene_node(e, NODE_VT, &[leaf_hit, leaf_miss]),
-            _ => 0,
-        };
-        e.register_double(0x00a3_5910, move |_, a| {
-            if a[1] == leaf_hit { 5u32 } else { 0xffffu32 }.into_ret()
-        });
-        e.register_double(0x00a3_5fc0, |e, a| {
-            e.mem.set_u32(a[0] + 4, a[1]);
-            Ret::default()
-        });
-        vec![patterned(e, 0x20), root]
-    })
-    .run()
-    .assert_same();
+            let leaf_hit = make_scene_node(e, LEAF_VT, &[]);
+            let leaf_miss = make_scene_node(e, LEAF_VT, &[]);
+            let root = match case.word(0) {
+                0 => leaf_miss,
+                1 => make_scene_node(e, NODE_VT, &[leaf_hit, leaf_miss]),
+                _ => 0,
+            };
+            e.register_double(0x00a3_5910, move |_, a| {
+                if a[1] == leaf_hit { 5u32 } else { 0xffffu32 }.into_ret()
+            });
+            e.register_double(0x00a3_5fc0, |e, a| {
+                e.mem.set_u32(a[0] + 4, a[1]);
+                Ret::default()
+            });
+            vec![patterned(e, 0x20), root]
+        })
+        .run()
+        .assert_same();
 }

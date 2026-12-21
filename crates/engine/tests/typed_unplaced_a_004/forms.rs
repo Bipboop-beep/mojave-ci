@@ -535,82 +535,82 @@ fn polygon_clear() {
         .assert_same();
 }
 
-fn run_polygon_bound_diff(diff: Diff, cache_offset: u32, cached_val: f32) {
-    diff.family(&FORMS)
-        .family(&pathing::PATHING)
-        .family(&leaf::LEAVES)
-        .control_words(ROUNDING_BY_THREAD)
-        .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
-        .setup(move |e, case| {
-            install_polygon_globals(e);
-            let poly = match case.word(0) {
-                0 => {
-                    let p = make_polygon(e, &[(1.25, -2.5)], 0);
-                    e.mem.set_f32(p + cache_offset, cached_val);
-                    p
-                }
-                1 => make_polygon(e, &[], 0),
-                3 | 4 => {
-                    let nan = f32::from_bits(if case.word(0) == 3 {
-                        0x7f80_0001
-                    } else {
-                        0xffc0_1234
-                    });
-                    let p = make_polygon(e, &[(nan, nan), (2.125, -3.75), (nan, nan)], 0);
-                    e.mem.set_u32(p + cache_offset, nan.to_bits());
-                    p
-                }
-                _ => make_polygon(
-                    e,
-                    &[
-                        (1.375, -2.625),
-                        (-3.125, 4.875),
-                        (2.75, 0.375),
-                        (-0.5, -5.25),
-                    ],
-                    0,
-                ),
-            };
-            vec![poly]
-        })
+trait PolygonBoundCases {
+    fn polygon_bound(self, cache_offset: u32, cached_val: f32) -> Diff;
+}
+
+impl PolygonBoundCases for Diff {
+    fn polygon_bound(self, cache_offset: u32, cached_val: f32) -> Diff {
+        self.family(&FORMS)
+            .family(&pathing::PATHING)
+            .family(&leaf::LEAVES)
+            .control_words(ROUNDING_BY_THREAD)
+            .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+            .setup(move |e, case| {
+                install_polygon_globals(e);
+                let poly = match case.word(0) {
+                    0 => {
+                        let p = make_polygon(e, &[(1.25, -2.5)], 0);
+                        e.mem.set_f32(p + cache_offset, cached_val);
+                        p
+                    }
+                    1 => make_polygon(e, &[], 0),
+                    3 | 4 => {
+                        let nan = f32::from_bits(if case.word(0) == 3 {
+                            0x7f80_0001
+                        } else {
+                            0xffc0_1234
+                        });
+                        let p = make_polygon(e, &[(nan, nan), (2.125, -3.75), (nan, nan)], 0);
+                        e.mem.set_u32(p + cache_offset, nan.to_bits());
+                        p
+                    }
+                    _ => make_polygon(
+                        e,
+                        &[
+                            (1.375, -2.625),
+                            (-3.125, 4.875),
+                            (2.75, 0.375),
+                            (-0.5, -5.25),
+                        ],
+                        0,
+                    ),
+                };
+                vec![poly]
+            })
+    }
+}
+
+#[test]
+fn polygon_min_x() {
+    Diff::new(entry!(0x004f_7e80, u4::polygon_min_x(Ptr) -> f64))
+        .polygon_bound(0x10, -1.75)
         .run()
         .assert_same();
 }
 
 #[test]
-fn polygon_min_x() {
-    run_polygon_bound_diff(
-        Diff::new(entry!(0x004f_7e80, u4::polygon_min_x(Ptr) -> f64)),
-        0x10,
-        -1.75,
-    );
-}
-
-#[test]
 fn polygon_max_x() {
-    run_polygon_bound_diff(
-        Diff::new(entry!(0x004f_7f10, u4::polygon_max_x(Ptr) -> f64)),
-        0x18,
-        9.375,
-    );
+    Diff::new(entry!(0x004f_7f10, u4::polygon_max_x(Ptr) -> f64))
+        .polygon_bound(0x18, 9.375)
+        .run()
+        .assert_same();
 }
 
 #[test]
 fn polygon_min_y() {
-    run_polygon_bound_diff(
-        Diff::new(entry!(0x004f_7fa0, u4::polygon_min_y(Ptr) -> f64)),
-        0x14,
-        -4.125,
-    );
+    Diff::new(entry!(0x004f_7fa0, u4::polygon_min_y(Ptr) -> f64))
+        .polygon_bound(0x14, -4.125)
+        .run()
+        .assert_same();
 }
 
 #[test]
 fn polygon_max_y() {
-    run_polygon_bound_diff(
-        Diff::new(entry!(0x004f_8030, u4::polygon_max_y(Ptr) -> f64)),
-        0x1c,
-        7.625,
-    );
+    Diff::new(entry!(0x004f_8030, u4::polygon_max_y(Ptr) -> f64))
+        .polygon_bound(0x1c, 7.625)
+        .run()
+        .assert_same();
 }
 
 #[test]
