@@ -329,11 +329,7 @@ pub fn multi_bound_marker_data_intersects_cell(
                                             Ptr::new(corner_vectors.addr() + vertex as u32 * 0x0c),
                                         );
                                         write_vector(e, second, end);
-                                        if e.call(
-                                            VECTOR_MULTIBOUND_INTERSECT,
-                                            &args![bounds, first, second, output],
-                                        )
-                                        .bool()
+                                        if engine_core::typed_call!(crate::forms::FAMILY, 0x004b_1e80, crate::forms::global_functions::fn_004b1e80(e, crate::word_as(bounds), crate::word_as(first), crate::word_as(second), crate::word_as(output)))
                                         {
                                             return true;
                                         }

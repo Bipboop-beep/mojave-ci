@@ -82,11 +82,18 @@ pub fn activate_22f0(e: &mut Engine, this: Ptr, activator: u32) -> bool {
         return false;
     }
     let reference = e.mem.u32(this.addr() + 0x38);
-    e.call(
-        REFR_ACTIVATE,
-        &args![reference, activator, 0u32, 0u32, 1u32],
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_3170,
+        crate::cell_refs::object_refr_p4::tes_object_refr_activate(
+            e,
+            crate::word_as(reference),
+            crate::word_as(activator),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(1u32)
+        )
     )
-    .bool()
 }
 
 // Typed from 006e2330

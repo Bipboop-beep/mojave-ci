@@ -255,7 +255,17 @@ pub fn idle(e: &mut Engine, menu: Ptr) {
             0x00a2_4660,
             game_update::controls::control_state(e, input, 0x1c, 1)
         ) != 0
-        || e.call(0x0071_7a40, &args![9u32, 1u32]).u32() == 2
+        || engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0071_7a40,
+            crate::interface::interface_manager_p2::interface_manager_check_menu_button(
+                e,
+                crate::word_as(9u32),
+                crate::word_as(1u32)
+            )
+        ))
+        .u32()
+            == 2
     {
         typed_call!(FAMILY, 0x0075_f750, close(e); inline);
     }

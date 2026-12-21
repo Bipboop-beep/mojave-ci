@@ -241,7 +241,11 @@ pub fn fn_005113f0(
         let mut node = 0u32;
         if reference != 0 && e.vcall(reference, 0x1d0, &[]).u32() != 0 {
             let root = e.vcall(reference, 0x1d0, &[]).u32();
-            let name = e.call(SOUND_NODE_NAME, &[]).u32();
+            let name = engine_core::typed_call!(
+                crate::animation::FAMILY,
+                0x004e_f990,
+                crate::animation::anim_group_sequence::global_word(e)
+            );
             node = e.vcall(root, 0x9c, &args![name]).u32();
         }
         let position = if node != 0 {
@@ -317,7 +321,11 @@ pub fn fn_005113f0(
         .into_ret()
         .u32();
         e.with_stack(0xc, |e, handle| {
-            let audio = e.call(AUDIO_INSTANCE, &[]).u32();
+            let audio = engine_core::typed_call!(
+                crate::game_update::FAMILY,
+                0x0045_3a70,
+                crate::game_update::readers::audio(e)
+            );
             e.call(
                 GET_SOUND_HANDLE_BY_FILENAME,
                 &args![audio, handle, name, flags, sound],

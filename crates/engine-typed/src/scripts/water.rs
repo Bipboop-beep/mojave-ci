@@ -479,9 +479,16 @@ fn modify_water_shader(e: &mut Engine, a: ScriptArgs, buffer: u32, value: f32) {
                 0x0070_ec90,
                 crate::multibound::getters::word_at_64(e, crate::word_as(tes))
             );
-            e.call(
-                WATER_SYSTEM_TOGGLE_LOD,
-                &args![water_system, 1u32, 1u32, 1u32],
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004e_6370,
+                crate::cell_refs::water::fn_004e6370(
+                    e,
+                    crate::word_as(water_system),
+                    crate::word_as(1u32),
+                    crate::word_as(1u32),
+                    crate::word_as(1u32)
+                )
             );
         }
         console_print(e, &args![MSG_TOGGLE_LOD_WATER]);
@@ -530,7 +537,11 @@ fn time_water_generation(e: &mut Engine) {
             0x0045_7070,
             crate::cell_refs::tes::tes_get_current_cell(e, crate::word_as(tes))
         );
-        let name = e.call(CELL_GET_NAME, &args![cell]).u32();
+        let name = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_1cb0,
+            crate::cell_refs::tes_rest::fn_00451cb0(e, crate::word_as(cell))
+        );
         e.call(
             SPRINTF_S,
             &args![
@@ -633,8 +644,16 @@ pub fn script_toggle_water_system(e: &mut Engine, _args: ScriptArgs) -> bool {
             0x0070_ec90,
             crate::multibound::getters::word_at_64(e, crate::word_as(tes))
         );
-        e.call(WATER_SYSTEM_DISABLE, &args![water, 1u32, 0u32])
-            .bool()
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_6620,
+            crate::cell_refs::water::fn_004e6620(
+                e,
+                crate::word_as(water),
+                crate::word_as(1u32),
+                crate::word_as(0u32)
+            )
+        )
     } else {
         console_print(e, &args![MSG_WATER_SYSTEM_ON]);
         let tes = e.global::<u32>(TES_SINGLETON);

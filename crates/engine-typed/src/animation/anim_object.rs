@@ -2414,7 +2414,11 @@ fn text_keys_of(e: &mut Engine, sequence: u32) -> (u32, u32) {
 
 /// The text of text key `entry` (`NiFixedString` to `const char*`).
 fn text_key_text(e: &mut Engine, entry: u32) -> u32 {
-    let text = e.call(TEXT_KEY_TEXT, &args![entry]).u32();
+    let text = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(entry))
+    );
     typed_call!(
         crate::dispatch::FAMILY,
         0x0043_b1b0,

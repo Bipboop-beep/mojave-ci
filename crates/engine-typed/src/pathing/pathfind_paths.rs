@@ -443,7 +443,11 @@ pub fn pathing_build_low_path(
                         let owner = e
                             .call(REFERENCE_GET_POSITION_OWNER, &args![reference])
                             .u32();
-                        let position = e.call(NODE_LOCATION, &args![owner]).u32();
+                        let position = engine_core::typed_call!(
+                            crate::ai::FAMILY,
+                            0x0071_7e50,
+                            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(owner))
+                        );
                         copy_words(e, entry + 4, position, 3);
                         e.call(PATH_DOOR_ADD, &args![path.addr() + 0x10, entry]);
                         low_path_step(e, path, infos, index + 1, at(-0x41a0));
@@ -1505,7 +1509,15 @@ pub fn fn_006d62e0(e: &mut Engine, request: Ptr, results: Ptr) -> u32 {
             )
         );
         let mut has_actor_location = true;
-        if e.call(POINT3_EQUALS, &args![at(-0x2c), ZERO_VECTOR]).bool() {
+        if engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_90c0,
+            crate::cell_refs::multiboundmarkerdata::multi_bound_marker_data_extents_equal(
+                e,
+                crate::word_as(at(-0x2c)),
+                crate::word_as(ZERO_VECTOR)
+            )
+        ) {
             copy_words(e, at(-0x2c), at(-0x20), 3);
             has_actor_location = false;
         }

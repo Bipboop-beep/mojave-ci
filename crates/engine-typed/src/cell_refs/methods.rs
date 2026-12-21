@@ -286,8 +286,16 @@ pub fn door_teleport_data_compare(e: &mut Engine, this: Ptr, other: Ptr) -> bool
     if mine != theirs {
         return true;
     }
-    let theirs = e.call(0x0071_7e50, &args![other]).u32();
-    let mine = e.call(0x0071_7e50, &args![this]).u32();
+    let theirs = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(other))
+    );
+    let mine = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(this))
+    );
     if engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_9090, crate::cell_refs::operations::multi_bound_marker_data_differs(e, crate::word_as(mine), crate::word_as(theirs)); registers mine, theirs).u8() != 0 {
         return true;
     }
@@ -1927,9 +1935,16 @@ pub fn bgs_decal_emitter_update_decal_manager_instance(
         crate::cell_refs::operations::initialize_globals(e)
     ))
     .ptr::<()>();
-    e.call(
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
         0x004a_10d0,
-        &args![manager, placement, decal_type, u32::from(force)],
+        crate::cell_refs::bgsdecalmanager::bgs_decal_manager_add_decal(
+            e,
+            crate::word_as(manager),
+            crate::word_as(placement),
+            crate::word_as(decal_type),
+            crate::word_as(u32::from(force))
+        )
     );
 }
 
@@ -4076,7 +4091,15 @@ pub fn tes_object_refr_set_scale(e: &mut Engine, reference: Ptr, scale: f32) {
     if reference.addr() == 0 {
         return;
     }
-    e.call(0x0056_7490, &args![reference, scale]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_7490,
+        crate::cell_refs::refr_models::fn_00567490(
+            e,
+            crate::word_as(reference),
+            crate::word_as(scale)
+        )
+    );
     e.vcall(reference.addr(), SLOT, &args![1u32]);
 }
 

@@ -292,7 +292,7 @@ fn blend_into_node(e: &mut Engine, this: u32, node: u32, hk: u32, flag: bool, so
             e.mem.set_f32(scaled + 4 * lane, scaled_lane(value, scale));
         }
         e.mem.set_f32(scaled + 0xc, 0.0);
-        e.call(TRANSFORM_ROTATION_OUT, &args![buffer, transform]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_dff0, crate::cell_refs::refr_updates::fn_0056dff0(e, crate::word_as(buffer), crate::word_as(transform)));
         typed_call!(
             crate::havok::FAMILY,
             0x00cb_26e0,

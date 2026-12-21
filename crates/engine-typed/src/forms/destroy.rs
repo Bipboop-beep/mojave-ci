@@ -1406,7 +1406,11 @@ pub fn testopicinfo_scalar_deleting_destructor_1(e: &mut Engine, this: Ptr, flag
 
 // Typed from 0061ce10
 pub fn testopicinfo_scalar_deleting_destructor_2(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0061_ceb0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_ceb0,
+        crate::forms::topic_info::destructor(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

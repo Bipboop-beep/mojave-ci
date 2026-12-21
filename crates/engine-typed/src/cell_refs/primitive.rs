@@ -221,7 +221,11 @@ pub fn bgs_primitive_sphere_set_radius(e: &mut Engine, this: Ptr, radius: f32) {
         if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, t + 0x2c)) == 0 {
             return;
         }
-        e.call(BOUND_CONSTRUCT_006240D0, &args![bound]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_40d0,
+            crate::havok::collision_listener::construct_record(e, crate::word_as(bound))
+        );
         let made = typed_call!(
             leaf::FAMILY,
             0x0041_6870,

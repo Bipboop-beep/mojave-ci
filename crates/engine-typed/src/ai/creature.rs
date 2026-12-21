@@ -90,7 +90,11 @@ pub fn fn_008d4ab0(e: &mut Engine, this: Ptr, form: u32) -> bool {
 fn remove_named(e: &mut Engine, node: u32, getter: u32) {
     let name = e.call(getter, &args![]).u32();
     let object = e.vcall(node, 0x8c, &args![name]).u32();
-    e.call(REMOVE_HAVOK_FROM_SCENE_GRAPH, &args![object]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_bc10,
+        crate::env::collision::remove_havok(e, crate::word_as(object))
+    );
 }
 
 // Typed from 008d4b60

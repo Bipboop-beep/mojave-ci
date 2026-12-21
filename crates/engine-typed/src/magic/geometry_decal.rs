@@ -652,7 +652,11 @@ pub fn fn_00687d90(
             } else {
                 0
             };
-            let name = e.call(0x0068_8460, &[]).u32();
+            let name = engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0068_8460,
+                crate::magic::fields::bstempeffectgeometrydecal_read_transient_name_word(e)
+            );
             typed_call!(
                 crate::nimain::FAMILY,
                 0x00a5_b950,
@@ -1309,7 +1313,15 @@ pub fn fn_00685ef0(e: &mut Engine, this: Ptr) {
         let spin = local(0x80);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, spin));
         let rotation = x87_quiet_bits(e.mem.u32(base + 0x54));
-        e.call(MATRIX_ANGLE_004A0C90, &args![spin, rotation]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_0c90,
+            crate::cell_refs::bgsdecalmanager::fn_004a0c90(
+                e,
+                crate::word_as(spin),
+                crate::word_as(rotation)
+            )
+        );
         let facing = typed_call!(
             crate::geometry::FAMILY,
             0x00c4_b600,
@@ -2276,7 +2288,15 @@ pub fn fn_00683c10(e: &mut Engine, this: Ptr) {
         let spin = local(0xbc);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, spin));
         let rotation = x87_quiet_bits(e.mem.u32(base + 0x54));
-        e.call(MATRIX_ANGLE_004A0C90, &args![spin, rotation]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_0c90,
+            crate::cell_refs::bgsdecalmanager::fn_004a0c90(
+                e,
+                crate::word_as(spin),
+                crate::word_as(rotation)
+            )
+        );
         let facing = typed_call!(
             crate::geometry::FAMILY,
             0x00c4_b600,

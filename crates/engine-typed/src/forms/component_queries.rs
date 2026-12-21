@@ -874,7 +874,11 @@ fn component_clear_stage_items(e: &mut Engine, this: Ptr) {
         let stage = component_list_item(e, node);
         if stage != 0 {
             engine_core::typed_call!(crate::forms::FAMILY, 0x0067_fdb0, crate::forms::schedule::set_day_of_week(e, crate::word_as(stage), 0u8); words stage, 0u32);
-            let mut entry_node = e.call(0x0071_7e50, &args![stage]).u32();
+            let mut entry_node = engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0071_7e50,
+                crate::ai::baseprocess::fn_00717e50(e, crate::word_as(stage))
+            );
             while entry_node != 0 {
                 let entry = component_list_item(e, entry_node);
                 let object = if entry != 0 {
@@ -1641,7 +1645,11 @@ engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4650, crate::forms::tesfor
         engine_core::typed::leaf::form_flag_800(e, reference)
     )) != 0
     {
-        e.call(0x0057_3f40, &args![reference]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_3f40,
+            crate::cell_refs::object_refr_p4::fn_00573f40(e, crate::word_as(reference))
+        );
     }
     engine_core::typed_call!(
         crate::ai::FAMILY,
@@ -1853,7 +1861,11 @@ pub fn tesmodel_get_primary_table(e: &mut Engine, index: u32) -> u32 {
 
 // Typed from 0048d330
 pub fn tes_spell_list_save(e: &mut Engine, this: Ptr) {
-    let spells = e.call(0x0071_7e50, &args![this]).u32();
+    let spells = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(this))
+    );
     component_save_list_ids(e, spells);
     let leveled = engine_core::typed_call!(
         crate::animation::FAMILY,
@@ -1884,8 +1896,16 @@ pub fn tes_spell_list_copy_component(e: &mut Engine, this: Ptr, other: u32) {
         return;
     }
     engine_core::typed_call!(crate::forms::FAMILY,0x0048_d0f0,crate::forms::spell_lists::clear(e,crate::word_as(this)); inline);
-    let from = e.call(0x0071_7e50, &args![source]).u32();
-    let to = e.call(0x0071_7e50, &args![this]).u32();
+    let from = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(source))
+    );
+    let to = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(this))
+    );
     component_copy_items(e, from, to);
     let from = engine_core::typed_call!(
         crate::animation::FAMILY,
@@ -1904,7 +1924,11 @@ pub fn tes_spell_list_copy_component(e: &mut Engine, this: Ptr, other: u32) {
 
 // Typed from 0048d830
 pub fn tesspelllist_test_spell_list(e: &mut Engine, this: Ptr, spell: u32) -> bool {
-    let node = e.call(0x0071_7e50, &args![this]).u32();
+    let node = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(this))
+    );
     component_list_holds(e, node, spell)
 }
 
@@ -2605,7 +2629,11 @@ pub fn inventory_changes_remove_gold(
     const FIELD_8: u32 = 8;
     let container = engine_core::typed_call!(crate::dispatch::FAMILY, 0x004b_ffb0, crate::dispatch::refs::container_of(e, this); inline);
     let mut node = if container != 0 {
-        e.call(0x0071_7e50, &args![container]).u32()
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(container))
+        )
     } else {
         0u32
     };
@@ -3772,7 +3800,15 @@ pub fn tes_object_book_init_item(e: &mut Engine, this: Ptr) {
                 crate::word_as(this)
             )
         );
-        e.call(0x0047_b6a0, &args![base + FIELD_B4, this]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_b6a0,
+            crate::forms::bgspickupputdownsounds::bgs_pickup_putdown_sounds_init_item(
+                e,
+                crate::word_as(base + FIELD_B4),
+                crate::word_as(this)
+            )
+        );
     };
     if e.mem.i8(base + FIELD_C1) != (-1) {
         let skill = e.mem.u8(base + FIELD_C1);
@@ -4933,14 +4969,22 @@ pub fn bgs_message_init_item(e: &mut Engine, this: Ptr) {
             crate::forms::inventory_updates::tesdatahandler_get_offset(e)
         );
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_b2b0, crate::cell_refs::methods::message_handler_inc_disable_warning_count(e, 1u8); words 1u32);
-        e.call(0x004f_ffe0, &args![0u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004f_ffe0,
+            crate::forms::terminal::set_thread_word(e, crate::word_as(0u32))
+        );
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_b2b0, crate::cell_refs::methods::message_handler_inc_disable_warning_count(e, 0u8); words 0u32);
         let after = engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0046_e8a0,
             crate::forms::inventory_updates::tesdatahandler_get_offset(e)
         );
-        e.call(0x004f_ffe0, &args![before]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004f_ffe0,
+            crate::forms::terminal::set_thread_word(e, crate::word_as(before))
+        );
         if after != 0 {
             let form_id = engine_core::typed_call!(
                 engine_core::typed::leaf::FAMILY,
@@ -6022,7 +6066,15 @@ pub fn tesnpc_clone_3d(e: &mut Engine, this: Ptr, reference: Ptr) -> Ptr {
             .addr()
                 != 0
             {
-                e.call(0x004a_ad00, &args![biped, model]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004a_ad00,
+                    crate::cell_refs::biped_anim::biped_anim_init_root(
+                        e,
+                        crate::word_as(biped),
+                        crate::word_as(model)
+                    )
+                );
                 component_update_model_properties(e, model);
             }
         } else {
@@ -6853,7 +6905,11 @@ pub fn tes_test_topic_quest_list(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         0x0046_00f0,
         crate::forms::lifecycle::tesdatahandler_get_b_master_save(e, crate::word_as(tes))
     );
-    let mut node = e.call(0x005d_8a70, &args![this]).u32();
+    let mut node = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005d_8a70,
+        crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(this))
+    );
     while node != 0 {
         let slot = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
@@ -6874,7 +6930,11 @@ pub fn tes_test_topic_quest_list(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             0x0072_6070,
             engine_core::typed::leaf::word_at_4(e, node)
         );
-        let infos = e.call(0x0071_7e50, &args![entry]).u32();
+        let infos = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(entry))
+        );
         let count = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
             0x0084_e3a0,

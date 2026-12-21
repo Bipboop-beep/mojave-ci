@@ -779,7 +779,11 @@ pub fn list_box_option_sort(e: &mut Engine, this: Ptr, argument: u32) {
             argument
         )
     );
-    e.call(0x007d_8f10, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007d_8f10,
+        crate::interface::menu_lists::option_synchronize(e, crate::word_as(this))
+    );
 }
 
 // Typed from 007d9f90

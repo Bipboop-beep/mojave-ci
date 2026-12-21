@@ -1333,7 +1333,7 @@ pub fn fallout_radio_pipboy_update(e: &mut Engine, force: u32) {
             engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8830, crate::bs_audio::handle::play(e,crate::word_as(temporary),crate::word_as(0u32)));
             let station = pipboy_station(e);
             let reference = e.mem.u32(station);
-            let name = e.call(REFERENCE_NAME, &args![reference]).u32();
+            let name = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0055_d520, crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(reference)));
             let format = typed_call!(
                 crate::game_update::FAMILY,
                 0x0040_3df0,
@@ -1347,10 +1347,7 @@ pub fn fallout_radio_pipboy_update(e: &mut Engine, force: u32) {
             let text = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, message));
             let hud = e.global::<u32>(HUD);
             let time = x87_quiet_bits(e.global::<u32>(MESSAGE_TIME));
-            e.call(
-                HUD_SHOW,
-                &args![hud, text, 0u32, DISCOVERY_TEXT, 0u32, time, 0u32],
-            );
+            engine_core::typed_call!(crate::interface::FAMILY, 0x0077_5380, crate::interface::hud_main_menu::fn_00775380(e, crate::word_as(hud), crate::word_as(text), crate::word_as(0u32), crate::word_as(DISCOVERY_TEXT), crate::word_as(0u32), crate::word_as(time), crate::word_as(0u32)));
             typed_call!(
                 crate::dispatch::FAMILY,
                 0x0048_3710,
@@ -1856,7 +1853,11 @@ fn update_stations_in<R: Real>(e: &mut Engine, full: u8) {
             }
             node = next_of(e, node);
         }
-        e.call(FLOAT_LIST_CLEAR, &args![ranges]);
+        engine_core::typed_call!(
+            crate::audio::FAMILY,
+            0x0083_7410,
+            crate::audio::run_008373f0::fn_00837410(e, crate::word_as(ranges))
+        );
         typed_call!(
             crate::scene::FAMILY,
             0x0047_0470,
@@ -1904,7 +1905,11 @@ fn play_discovery_sound(e: &mut Engine, handle: u32) {
 /// Formats the station's name with the setting `011d4348` into the string
 /// and shows it as a message.
 fn show_discovery(e: &mut Engine, text: u32, reference: u32) {
-    let name = e.call(REFERENCE_NAME, &args![reference]).u32();
+    let name = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_d520,
+        crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(reference))
+    );
     let format = typed_call!(
         crate::dispatch::FAMILY,
         0x004c_69f0,
@@ -2049,7 +2054,16 @@ fn start_response(e: &mut Engine, station: u32) {
                 )
             );
             let info = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, response));
-            e.call(RUN_RESULT, &args![info, 0u32, reference]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0061_f170,
+                crate::forms::topic_info::run_result(
+                    e,
+                    crate::word_as(info),
+                    crate::word_as(0u32),
+                    crate::word_as(reference)
+                )
+            );
         }
     }
     let conversation = e.mem.u32(station + 4);

@@ -849,7 +849,11 @@ pub fn magic_caster_explode_actor(
                 crate::scripts::fields::tesscriptfunctions_read_verbose_messages(e)
             ) != 0)
         {
-            let name = e.call(ACTOR_NAME, &args![actor]).u32();
+            let name = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_d520,
+                crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(actor))
+            );
             let value = x87_load32(force);
             e.call(CONSOLE_PRINT, &args![TEXT_EXPLOSION, value, name]);
         }
@@ -921,7 +925,11 @@ pub fn magic_caster_run_explosion_los_pick(
         e.mem.set_u32(target.wrapping_add(8), raised);
         let pick = at(0xd0);
         let filter = at(0xd4);
-        e.call(PICK_CONSTRUCT, &args![pick]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3c20,
+            crate::cell_refs::decal_picks::fn_004a3c20(e, crate::word_as(pick))
+        );
         typed_call!(
             crate::dispatch::FAMILY,
             0x008c_71b0,
@@ -974,8 +982,24 @@ pub fn magic_caster_run_explosion_los_pick(
                 crate::word_as(word)
             )
         );
-        e.call(PICK_SET_FROM, &args![pick, point]);
-        e.call(PICK_SET_TO, &args![pick, target]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3da0,
+            crate::cell_refs::decal_picks::fn_004a3da0(
+                e,
+                crate::word_as(pick),
+                crate::word_as(point)
+            )
+        );
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3eb0,
+            crate::cell_refs::decal_picks::fn_004a3eb0(
+                e,
+                crate::word_as(pick),
+                crate::word_as(target)
+            )
+        );
         !e.vcall(world, 0xc8, &args![pick]).bool()
     })
 }

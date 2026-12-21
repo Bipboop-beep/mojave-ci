@@ -941,7 +941,16 @@ pub fn fn_00997cf0(e: &mut Engine, this: Ptr<CombatState>) {
                         crate::word_as(theirs)
                     )
                 );
-                let distance = e.call(0x0052_7a40, &args![mine, theirs]).f64();
+                let distance = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0052_7a40,
+                    crate::forms::forms_016::bgs_world_location_get_distance_squared(
+                        e,
+                        crate::word_as(mine),
+                        crate::word_as(theirs)
+                    )
+                ))
+                .f64();
                 let range = e.get(this, CombatState::fBetterWeaponOutOfRangeDistance) as f64;
                 if range * range > distance {
                     typed_call!(
@@ -1064,8 +1073,16 @@ fn update_location_target(
         )
         .addr();
         let lt = current_location_target(e, this);
-        e.call(0x0052_7ac0, &args![lt.addr() + 8, mine, scale])
-            .f32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0052_7ac0,
+            crate::forms::forms_016::fn_00527ac0(
+                e,
+                crate::word_as(lt.addr() + 8),
+                crate::word_as(mine),
+                crate::word_as(scale)
+            )
+        )
     });
 
     let mut near_override = false;
@@ -1773,7 +1790,15 @@ pub fn fn_009993c0(e: &mut Engine, this: Ptr<CombatState>) {
                     crate::word_as(theirs)
                 )
             );
-            distance = e.call(0x0052_7a40, &args![mine, theirs]).f32();
+            distance = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0052_7a40,
+                crate::forms::forms_016::bgs_world_location_get_distance_squared(
+                    e,
+                    crate::word_as(mine),
+                    crate::word_as(theirs)
+                )
+            );
         }
         typed_call!(
             crate::ai::FAMILY,

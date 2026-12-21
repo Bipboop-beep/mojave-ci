@@ -471,7 +471,11 @@ pub(super) fn log_actor_message(e: &mut Engine, actor: Ptr, format: u32) {
     let name = if e.call(0x0047_4cb0, &args![actor]).u32() != 0 {
         e.vcall(actor.addr(), 0x130, &args![]).u32()
     } else {
-        e.call(0x0055_d520, &args![actor]).u32()
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_d520,
+            crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(actor))
+        )
     };
     let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, actor));
     e.call(LOG_MESSAGE, &args![format, form_id, name]);

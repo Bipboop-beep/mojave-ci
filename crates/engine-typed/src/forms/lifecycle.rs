@@ -702,7 +702,11 @@ pub fn bgs_message_icon_destruct(e: &mut Engine, this: Ptr) {
 
 // Typed from 0047a290
 pub fn bgsmessageicon_load_texture_chunk(e: &mut Engine, icon: Ptr, file: Ptr) {
-    let texture = e.call(0x0071_7e50, &args![icon]).u32();
+    let texture = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(icon))
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0048_e3d0,
@@ -1935,7 +1939,11 @@ pub fn pre_subclass_window_destruct(e: &mut Engine, this: Ptr) {
         0x0048_3710,
         crate::dispatch::refs::nothing_1(e, crate::word_as(this))
     );
-    e.call(0x0050_1050, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_1050,
+        crate::forms::terminal::clear_items(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00500910
@@ -5128,7 +5136,11 @@ pub fn teswaterform_construct_2(e: &mut Engine, this: Ptr) -> Ptr {
         )
     );
     e.call(0x004f_15a0, &args![this, ARGUMENT_2]);
-    e.call(0x0057_ef10, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0057_ef10,
+        crate::forms::water_form::init_values(e, crate::word_as(this))
+    );
     e.mem.set_u32(base + OFFSET_154, 0);
     e.mem.set_u32(base + OFFSET_158, 0);
     e.mem.set_u32(base + FIELD_15C, VALUE);
@@ -8135,7 +8147,15 @@ pub fn tes_topic_info_add_topic_list(e: &mut Engine, this: Ptr) {
     )
     .addr();
     let player = e.mem.u32(PLAYER);
-    e.call(0x0095_27b0, &args![player, list]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0095_27b0,
+        crate::ai::player_character_p2::fn_009527b0(
+            e,
+            crate::word_as(player),
+            crate::word_as(list)
+        )
+    );
 }
 
 // Typed from 006444e0
@@ -8299,7 +8319,15 @@ pub fn packagedatapatrol_init_item(e: &mut Engine, this: Ptr, owner: Ptr) {
             crate::word_as(ARGUMENT_2)
         )
     );
-    e.call(0x0067_e190, &args![this.addr() + OFFSET_4, owner]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0067_e190,
+        crate::forms::packageeventaction::package_event_action_init_item(
+            e,
+            crate::word_as(this.addr() + OFFSET_4),
+            crate::word_as(owner)
+        )
+    );
 }
 
 // Typed from 0067d9c0

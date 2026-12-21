@@ -90,7 +90,11 @@ pub fn automatic_name(e: &mut Engine, game: Ptr, out: Ptr) {
     let player: u32 = e.global(0x011d_ea3c);
     temporary(e, 8, |e, text| {
         new_location(e, text);
-        let name = e.call(0x0055_d520, &args![player]).u32();
+        let name = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_d520,
+            crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(player))
+        );
         let location = location_text(e, player, text, true);
         let suffix = Ptr::<()>::new(e.mem.alloc(8));
         let filename = Ptr::<()>::new(e.mem.alloc(260));
@@ -293,7 +297,11 @@ pub fn write_header(e: &mut Engine, game: Ptr, file: Ptr, name: Ptr) {
     temporary(e, 64, |e, frame| {
         write_signature(e, game, file);
         let player: u32 = e.global(0x011d_ea3c);
-        let player_name = e.call(0x0055_d520, &args![player]).u32();
+        let player_name = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_d520,
+            crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(player))
+        );
         let name_size = label_length(e, player_name).wrapping_add(1) as u8;
         e.mem.set_u8(frame.addr(), name_size);
         let rank = player_rank(e, player);

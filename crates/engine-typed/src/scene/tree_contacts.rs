@@ -394,7 +394,11 @@ impl Contact {
         let body = store_fields(e, sound, point);
         e.mem.set_u32(sound + SOUND_BODIES, body);
         e.mem.set_u32(sound + SOUND_BODIES + 4, 0);
-        e.call(PLAY_COLLISION_SOUND, &args![sound]);
+        engine_core::typed_call!(
+            crate::audio::FAMILY,
+            0x0083_7550,
+            crate::audio::impactmixer::impact_mixer_play_collision_sound(e, crate::word_as(sound))
+        );
     }
 
     /// Gives the body new velocities in random directions, where it has any to speak of, and rustles.
@@ -590,9 +594,21 @@ pub fn normalize(e: &mut Engine, this: Ptr) {
 /// `hkContactPoint`'s position, normal and distance (`thiscall(this, position, normal, distance)`,
 /// `RET 0xc`).
 pub fn set_contact_point(e: &mut Engine, this: Ptr, position: u32, normal: u32, distance: f32) {
-    e.call(VECTOR_COPY, &args![this, position]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3f10,
+        crate::cell_refs::decal_picks::fn_004a3f10(
+            e,
+            crate::word_as(this),
+            crate::word_as(position)
+        )
+    );
     let at = this.addr() + CONTACT_NORMAL;
-    e.call(VECTOR_COPY, &args![at, normal]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3f10,
+        crate::cell_refs::decal_picks::fn_004a3f10(e, crate::word_as(at), crate::word_as(normal))
+    );
     let lane = typed_call!(
         dispatch::FAMILY,
         0x0056_0d30,

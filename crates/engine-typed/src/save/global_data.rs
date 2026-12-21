@@ -61,7 +61,11 @@ const EFFECT_TIME: u32 = 0x011c_3c08;
 pub fn bgs_save_load_global_data_save_global_data(e: &mut Engine, kind: u32, buffer: u32) -> bool {
     match kind {
         0 => {
-            e.call(MISC_STATS_SAVE, &args![buffer]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004d_5fa0,
+                crate::forms::miscstats::fn_004d5fa0(e, crate::word_as(buffer))
+            );
         }
         1 => engine_core::typed_call!(
             crate::save::FAMILY,
@@ -532,7 +536,11 @@ pub fn fn_0084c270(e: &mut Engine, flag: u8) {
 pub fn bgs_save_load_global_data_load_global_data(e: &mut Engine, kind: u32, buffer: u32) -> bool {
     match kind {
         0 => {
-            e.call(MISC_STATS_LOAD_GAME, &args![buffer]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004d_6020,
+                crate::forms::miscstats::misc_stat_manager_load_game(e, crate::word_as(buffer))
+            );
         }
         1 => engine_core::typed_call!(crate::save::FAMILY, 0x0084_c5a0, fn_0084c5a0(e, buffer)),
         2 => {
@@ -813,7 +821,7 @@ pub fn fn_0084c2a0(e: &mut Engine, first: u32, end: u32, flag: u8) {
 pub fn fn_0084c330(e: &mut Engine, kind: u32, buffer: u32, flag: u8) -> bool {
     match kind {
         0 => {
-            e.call(MISC_STATS_REVERT, &args![buffer]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x004d_60c0, crate::forms::run_004d60c0::fn_004d60c0(e); words buffer);
             true
         }
         2 => {
@@ -1347,10 +1355,7 @@ pub fn fn_0084c5a0(e: &mut Engine, buffer: u32) {
                     typed_call!(crate::ai::FAMILY, 0x0093_cce0, crate::ai::components::player_character_position_player_exterior(e, crate::word_as(player), crate::word_as(p[0]), crate::word_as(p[1]), crate::word_as(p[2]), crate::word_as(r[0]), crate::word_as(r[1]), crate::word_as(r[2]), crate::word_as(space), true); words player, p[0], p[1], p[2], r[0], r[1], r[2], space, 1u32);
                 } else if cell != 0 {
                     let player: u32 = e.global(PLAYER);
-                    e.call(
-                        POSITION_PLAYER,
-                        &args![player, p[0], p[1], p[2], r[0], r[1], r[2], cell, 1u32],
-                    );
+                    engine_core::typed_call!(crate::ai::FAMILY, 0x0093_c200, crate::ai::player_character::player_character_position_player(e, crate::word_as(player), crate::word_as(p[0]), crate::word_as(p[1]), crate::word_as(p[2]), crate::word_as(r[0]), crate::word_as(r[1]), crate::word_as(r[2]), crate::word_as(cell), crate::word_as(1u32)));
                 } else {
                     placed = false;
                 }
@@ -1387,7 +1392,7 @@ pub fn fn_0084c5a0(e: &mut Engine, buffer: u32) {
                     }
                     if cell != 0 {
                         let player: u32 = e.global(PLAYER);
-                        e.call(CENTER_ON_CELL, &args![player, 0u32, cell]);
+                        engine_core::typed_call!(crate::ai::FAMILY, 0x0093_db60, crate::ai::player_character::player_character_center_on_cell(e, crate::word_as(player), crate::word_as(0u32), crate::word_as(cell)));
                     }
                 }
             }

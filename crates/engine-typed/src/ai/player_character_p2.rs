@@ -1036,7 +1036,12 @@ pub fn fn_0094cae0(e: &mut Engine, this: Ptr<PlayerCharacter>, cell: Ptr) {
     if e.hook_users(engine_core::extend::Hook::PCCellChange) != 0 {
         e.site(0x0094_cb35, &[parent]);
     }
-    if e.call(0x0094_dba0, &[]).u8() == 0 {
+    if engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0094_dba0,
+        crate::ai::fields::playercharacter_read_skip_water_height_flag(e)
+    ) == 0
+    {
         let water = if cell != 0
             && typed_call!(
                 crate::scene::FAMILY,
@@ -1059,7 +1064,11 @@ pub fn fn_0094cae0(e: &mut Engine, this: Ptr<PlayerCharacter>, cell: Ptr) {
         } else {
             e.global::<f32>(NO_WATER_HEIGHT)
         };
-        e.call(0x0062_f8f0, &args![water]);
+        engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_f8f0,
+            crate::env::water::set_contact_height(e, crate::word_as(water))
+        );
     }
     let extra = typed_call!(
         crate::scripts::FAMILY,
@@ -1124,11 +1133,11 @@ pub fn fn_0094cae0(e: &mut Engine, this: Ptr<PlayerCharacter>, cell: Ptr) {
                 typed_call!(crate::game_update::FAMILY, 0x0045_43c0, crate::game_update::cell_frame::cell_havok_world(e, crate::word_as(current))).into_ret().u32() != 0
             } {
                 let value = e.call(getter, &args![]).f32();
-                if e.call(0x0062_2a70, &args![value, 0u32]).u32() != 0 {
+                if engine_core::typed_call!(crate::havok::FAMILY, 0x0062_2a70, crate::havok::decal_caster::cached_caster(e, crate::word_as(value), crate::word_as(0u32))) != 0 {
                     let current = typed_call!(crate::ai_queries::FAMILY, 0x008d_6f30, crate::ai_queries::queries::word_at_40(e, crate::word_as(player))).into_ret().u32();
                     let lighting = typed_call!(crate::game_update::FAMILY, 0x0045_43c0, crate::game_update::cell_frame::cell_havok_world(e, crate::word_as(current))).into_ret().u32();
                     let value = e.call(getter, &args![]).f32();
-                    let decal = e.call(0x0062_2a70, &args![value, 1u32]).u32();
+                    let decal = engine_core::typed_call!(crate::havok::FAMILY, 0x0062_2a70, crate::havok::decal_caster::cached_caster(e, crate::word_as(value), crate::word_as(1u32)));
                     typed_call!(crate::havok::FAMILY, 0x0062_31a0, crate::havok::decal_caster::decal_caster_add(e, crate::word_as(decal), crate::word_as(lighting)));
                 }
             }
@@ -1220,7 +1229,7 @@ pub fn fn_0094cae0(e: &mut Engine, this: Ptr<PlayerCharacter>, cell: Ptr) {
         e.call(0x0044_6b50, &args![loader, 0u32]);
         let climate = typed_call!(crate::cell_refs::FAMILY, 0x0054_75b0, crate::cell_refs::components::tesobjectcell_query_cell_flag_80(e, crate::word_as(cell))).into_ret().u32();
         let sky = typed_call!(crate::game_update::FAMILY, 0x0046_dd00, crate::game_update::cell_frame::sky_instance(e)).into_ret().u32();
-        e.call(0x0063_c8f0, &args![sky, climate, 0u32]);
+        engine_core::typed_call!(crate::sky::FAMILY, 0x0063_c8f0, crate::sky::state::set_climate(e, crate::word_as(sky), crate::word_as(climate), crate::word_as(0u32)));
         let weather = typed_call!(crate::cell_refs::FAMILY, 0x0054_7680, crate::cell_refs::components::tesobjectcell_query_world_space_get_cell_form(e, crate::word_as(cell))).addr();
         let weather = typed_call!(crate::scripts::FAMILY, 0x0050_0940, crate::scripts::run::plus_18(e, crate::word_as(weather))).into_ret().u32();
         typed_call!(crate::shader::FAMILY, 0x00b4_f430, crate::shader::manager::update_image_space(e, crate::word_as(weather)));
@@ -1894,7 +1903,7 @@ pub fn player_character_load_3d(e: &mut Engine, this: Ptr<PlayerCharacter>, flag
             Some(model) => model,
             None => {
                 let path = setting_text(e, MODEL_PATH_SETTING);
-                let path = e.call(IDENTITY, &args![path, 0u32]).u32();
+                let path = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(path)); words path ; unused 0u32);
                 let loader = e.global::<u32>(MODEL_LOADER_POINTER);
                 let model = typed_call!(crate::cell_refs::FAMILY, 0x0044_7080, crate::cell_refs::model_requests::model_loader_load_file(e, crate::word_as(loader), crate::word_as(path), crate::word_as(3u32), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32))).addr();
                 typed_call!(crate::dispatch::FAMILY, 0x0054_68b0, crate::dispatch::forward::tesobjectcell_forward_node_set_flag_bits_2(e, crate::word_as(model), crate::word_as(1u32)));
@@ -1903,9 +1912,9 @@ pub fn player_character_load_3d(e: &mut Engine, this: Ptr<PlayerCharacter>, flag
         };
         typed_call!(crate::scene::FAMILY, 0x0066_b0d0, crate::scene::helpers::pointer_assign(e, crate::word_as(player + 0x694), crate::word_as(model)));
         for (name, slot) in [
-            (e.call(0x0094_ead0, &[]).u32(), NODE_BY_EAD0_SLOT),
-            (e.call(0x0094_eae0, &[]).u32(), NODE_CAMERA_1ST_SLOT),
-            (e.call(0x0094_eac0, &[]).u32(), NODE_BIP_SLOT),
+            (engine_core::typed_call!(crate::ai::FAMILY, 0x0094_ead0, crate::ai::fields::playercharacter_read_node_name_ead0(e)), NODE_BY_EAD0_SLOT),
+            (engine_core::typed_call!(crate::ai::FAMILY, 0x0094_eae0, crate::ai::fields::playercharacter_read_node_name_eae0(e)), NODE_CAMERA_1ST_SLOT),
+            (engine_core::typed_call!(crate::ai::FAMILY, 0x0094_eac0, crate::ai::fields::playercharacter_read_node_name_eac0(e)), NODE_BIP_SLOT),
         ] {
             let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, player + 0x694));
             let found = e.vcall(node, 0x9c, &args![name]).u32();
@@ -1971,11 +1980,11 @@ pub fn player_character_load_3d(e: &mut Engine, this: Ptr<PlayerCharacter>, flag
         typed_call!(crate::animation::FAMILY, 0x0049_6080, crate::animation::anim_object::clear_group(e, crate::word_as(current), crate::word_as(0u32), crate::word_as(0.0f32)));
 
         let path = setting_text(e, MODEL_PATH_SETTING);
-        let path = e.call(IDENTITY, &args![path, 0u32]).u32();
+        let path = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(path)); words path ; unused 0u32);
         let loader = e.global::<u32>(MODEL_LOADER_POINTER);
         let list = typed_call!(crate::cell_refs::FAMILY, 0x0044_7330, crate::cell_refs::model_requests::model_loader_build_kf_file_list(e, crate::word_as(loader), crate::word_as(path), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(0xcu32))).into_ret().u32();
         let path = setting_text(e, MODEL_PATH_SETTING);
-        let path = e.call(IDENTITY, &args![path, 0u32]).u32();
+        let path = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(path)); words path ; unused 0u32);
         let buffer = frame.addr() + 0xb0;
         typed_call!(crate::crt::FAMILY, 0x0040_6d30, crate::crt::game_wrappers::strcpy_s(e, crate::word_as(buffer), crate::word_as(0x104u32), crate::word_as(path)));
         let last_separator = typed_call!(crate::dispatch::FAMILY, 0x0040_ab30, crate::dispatch::forward::magicitem_forward_crt_strrchr(e, crate::word_as(buffer), crate::word_as(0x5cu32))).addr();
@@ -2021,7 +2030,7 @@ pub fn player_character_load_3d(e: &mut Engine, this: Ptr<PlayerCharacter>, flag
         e.vcall(player, 0x1c4, &args![]);
         let controller = typed_call!(crate::ai::FAMILY, 0x0093_06d0, crate::ai::mobile_object::char_controller(e, crate::word_as(player))).into_ret().u32();
         let proxy = if controller != 0 {
-            e.call(0x0062_1ad0, &args![controller]).u32()
+            engine_core::typed_call!(crate::havok::FAMILY, 0x0062_1ad0, crate::havok::camera_caster::controller_world(e, crate::word_as(controller)))
         } else {
             0
         };
@@ -2950,7 +2959,12 @@ pub fn player_character_resurrect(
     .into_ret()
     .u32();
     let high = if block != 0 {
-        e.call(0x008d_7510, &args![block]).u32()
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x008d_7510,
+            crate::ai::high_process::high_process_high_process(e, crate::word_as(block))
+        )
+        .addr()
     } else {
         0
     };
@@ -3106,7 +3120,11 @@ pub fn player_character_clone_inventory_3d(e: &mut Engine, this: Ptr<PlayerChara
 fn clone_inventory_3d_create(e: &mut Engine, this: Ptr<PlayerCharacter>) -> bool {
     let player = this.addr();
     let slot = player + 0x69c;
-    let saved_flag = e.call(0x0095_1900, &[]).u8();
+    let saved_flag = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0095_1900,
+        crate::ai::fields::playercharacter_read_inventory_clone_flag(e)
+    );
     typed_call!(
         crate::ai::FAMILY,
         0x0095_1910,
@@ -3426,7 +3444,11 @@ fn clone_inventory_3d_create(e: &mut Engine, this: Ptr<PlayerCharacter>) -> bool
         for name_getter in [0u32, 1u32] {
             let model = pointer_target(e, slot);
             let name = if name_getter == 0 {
-                e.call(0x0095_1920, &[]).u32()
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0095_1920,
+                    crate::ai::fields::playercharacter_read_node_name_1(e)
+                )
             } else {
                 typed_call!(
                     crate::animation::FAMILY,
@@ -3708,7 +3730,11 @@ fn clone_inventory_3d_create(e: &mut Engine, this: Ptr<PlayerCharacter>) -> bool
             )
         );
         let model = pointer_target(e, slot);
-        let name = e.call(0x0095_1930, &[]).u32();
+        let name = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0095_1930,
+            crate::ai::fields::playercharacter_read_node_name_2(e)
+        );
         let found = e.vcall(model, 0x9c, &args![name]).u32();
         if found != 0 {
             typed_call!(
@@ -3851,7 +3877,11 @@ pub fn fn_00951940(e: &mut Engine, _this: Ptr, node: u32) {
         }
         controller = next;
     }
-    e.call(0x0062_bc90, &args![node, 0u32]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_bc90,
+        crate::env::collision::set_collision(e, crate::word_as(node), crate::word_as(0u32))
+    );
     let mut index = 0u32;
     while index
         < typed_call!(
@@ -5300,7 +5330,11 @@ pub fn player_character_focus_on_actor(
                         )
                     );
                 }
-                e.call(0x0062_40d0, &args![bound]);
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x0062_40d0,
+                    crate::havok::collision_listener::construct_record(e, crate::word_as(bound))
+                );
                 if head != 0 {
                     let world_bound =
                         typed_call!(leaf::FAMILY, 0x0043_d450, leaf::world_bound(e, head));
@@ -8657,7 +8691,11 @@ pub fn fn_00956f70(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32, secon
             }
         }
         if save_version(e) >= 0x6f {
-            e.call(0x0043_8af0, &args![player + 0x854]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0043_8af0,
+                crate::forms::shared_queries::clear_buckets(e, crate::word_as(player + 0x854))
+            );
             let count = load_value(e, player, 2);
             let mut index = 0;
             while index < count {
@@ -8722,7 +8760,16 @@ pub fn fn_00956f70(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32, secon
             let quest = load_cast_form(e, id, RTTI_LOAD_QUEST);
             e.mem.set_u32(player + 0x6b8, quest);
             if quest != 0 {
-                e.call(0x0060_f110, &args![quest, player + 0x6c4, player + 0x6bc]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0060_f110,
+                    crate::forms::quest_log::set_quest_targets(
+                        e,
+                        crate::word_as(quest),
+                        crate::word_as(player + 0x6c4),
+                        crate::word_as(player + 0x6bc)
+                    )
+                );
             }
         } else {
             e.mem.set_u32(player + 0x6b8, 0);
@@ -8916,7 +8963,11 @@ pub fn fn_00956f70(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32, secon
                 );
             }
             if fire_node != 0 && fire_node == matching {
-                e.call(0x005f_7050, &args![fire_node]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x005f_7050,
+                    crate::forms::shared_queries::load_sound_paths(e, crate::word_as(fire_node))
+                );
             }
         }
         if save_version(e) >= 0x45 {
@@ -11053,7 +11104,15 @@ pub fn fn_0095c9c0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
         .bool()
     });
     if wanted {
-        e.call(0x0056_7490, &args![this, 1.0f32]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_7490,
+            crate::cell_refs::refr_models::fn_00567490(
+                e,
+                crate::word_as(this),
+                crate::word_as(1.0f32)
+            )
+        );
     }
     e.set_global(SAVED_FORM_011E0784, 0u32);
     e.set_global(SAVED_FORM_011E078C, 0u32);
@@ -11316,7 +11375,7 @@ pub fn fn_0095c9c0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
         0x0052_4d70,
         crate::forms::file_records::tesobjectweap_clear_offset(e, crate::word_as(this))
     );
-    e.call(0x005a_ae20, &args![buffer]);
+    engine_core::typed_call!(crate::scripts::FAMILY, 0x005a_ae20, crate::scripts::tesscript::fn_005aae20(e); words buffer);
 }
 
 /// This module's functions by address.

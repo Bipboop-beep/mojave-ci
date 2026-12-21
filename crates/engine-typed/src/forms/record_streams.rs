@@ -1315,7 +1315,11 @@ pub fn update_list_head(e: &mut Engine, this: Ptr, owner: u32, level: u16) -> u3
             0x0048_78a0,
             crate::forms::leveled_list::use_all(e, crate::word_as(list))
         ) {
-            let mut node = e.call(0x0071_7e50, &args![list]).u32();
+            let mut node = engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0071_7e50,
+                crate::ai::baseprocess::fn_00717e50(e, crate::word_as(list))
+            );
             while node != 0 {
                 let item = engine_core::typed_call!(
                     engine_core::typed::leaf::FAMILY,
@@ -2126,7 +2130,15 @@ pub fn tessaveloadgame_update_reference_apply_havok_block(
     );
     let value_read = u32::from(e.mem.u16(value));
     e.mem.free(value);
-    e.call(0x0056_0530, &args![reference, value_read]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_0530,
+        crate::cell_refs::object_refr::fn_00560530(
+            e,
+            crate::word_as(reference),
+            crate::word_as(value_read)
+        )
+    );
     e.mem
         .set_u32(this.byte_add(M_P_BUFFER).addr(), saved.addr());
 }

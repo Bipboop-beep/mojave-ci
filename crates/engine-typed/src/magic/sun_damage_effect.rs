@@ -392,11 +392,18 @@ pub fn sun_set_hit_effect(e: &mut Engine, this: Ptr, on: u8) {
         } else {
             let reference = target_reference(e, this);
             let float = x87_quiet_bits(e.global::<u32>(HIT_EFFECT_FLOAT));
-            e.call(
-                SHADER_HIT_EFFECT_CONSTRUCTOR,
-                &args![block, reference, shader, float],
+            engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0081_f580,
+                crate::magic::shader_hit_effect::fn_0081f580(
+                    e,
+                    crate::word_as(block),
+                    crate::word_as(reference),
+                    crate::word_as(shader),
+                    crate::word_as(float)
+                )
             )
-            .u32()
+            .addr()
         };
         if e.vcall(effect, SLOT_C4, &args![]).bool() {
             engine_core::typed_call!(

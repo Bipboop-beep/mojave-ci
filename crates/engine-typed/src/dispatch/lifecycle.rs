@@ -1549,7 +1549,12 @@ pub fn ni_material_resource_set_field_28(e: &mut Engine, this: Ptr, value: u32) 
 // Typed from 00f48900
 pub fn initialize_globals(e: &mut Engine) {
     const GLOBAL: u32 = 0x011c_8fa1;
-    let result = e.call(0x0050_e6c0, &args![]).u8();
+    let result = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_e6c0,
+        crate::forms::run_0050de20::fn_0050e6c0(e)
+    ))
+    .u8();
     e.mem.set_u8(GLOBAL, result);
 }
 

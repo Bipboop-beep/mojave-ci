@@ -110,7 +110,15 @@ pub fn fn_00590350(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 } else {
                     object + TEXTURE_OFFSET
                 };
-                e.call(LOAD_TEXTURE_CHUNK, &args![texture, file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_e3d0,
+                    crate::forms::record_loaders::load_texture(
+                        e,
+                        crate::word_as(texture),
+                        crate::word_as(file)
+                    )
+                );
             }
             _ => {}
         }

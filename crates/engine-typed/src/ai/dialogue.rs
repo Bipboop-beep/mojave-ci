@@ -40,7 +40,11 @@ fn cooldown(e: &mut Engine, controller: Ptr, kind: u32, sub: u32) -> Ptr {
             0x0098_4230,
             fields::run_member_address_at_b0(e, state)
         ),
-        (2, 5) => Ptr::new(e.call(0x0062_4700, &args![group]).u32()),
+        (2, 5) => Ptr::new(engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_4700,
+            crate::havok::unplaced_a_006::island_entities_array(e, crate::word_as(group))
+        )),
         (2, _) => Ptr::NULL,
         (4, _) => Ptr::new(typed_call!(
             FAMILY,

@@ -1189,7 +1189,11 @@ pub fn recipe_menu_create(e: &mut Engine, crafter: u32, category: u32) -> u32 {
         e.call(PRINT_MESSAGE, &args![0x12u32, NULL_VENDOR_TEXT]);
         return 0;
     }
-    let class = e.call(0x0072_73e0, &[]).u32();
+    let class = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0072_73e0,
+        crate::interface::fields::recipemenu_return_constant_2(e)
+    );
     let old = typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_9030,
@@ -1232,7 +1236,13 @@ pub fn recipe_menu_create(e: &mut Engine, crafter: u32, category: u32) -> u32 {
     e.set_global(TILE_011D8EB4, 0u32);
     if me(e) != 0 {
         let class = e.vcall(me(e), 0x34, &args![]).u32();
-        if class == e.call(0x0072_73e0, &[]).u32() {
+        if class
+            == engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0072_73e0,
+                crate::interface::fields::recipemenu_return_constant_2(e)
+            )
+        {
             return finish_create(e, root, crafter, category);
         }
     }
@@ -1507,11 +1517,19 @@ pub fn recipe_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
             let index = e.global::<u32>(FILTER_INDEX_0119FBF4).wrapping_add(step);
             e.set_global(FILTER_INDEX_0119FBF4, index);
             if (e.global::<u32>(FILTER_INDEX_0119FBF4) as i32) < -1 {
-                let array = e.call(0x0072_6f10, &[]).u32();
+                let array = engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0072_6f10,
+                    crate::interface::fields::recipemenu_return_constant_1(e)
+                );
                 let count = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array));
                 e.set_global(FILTER_INDEX_0119FBF4, count.wrapping_sub(1));
             } else {
-                let array = e.call(0x0072_6f10, &[]).u32();
+                let array = engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0072_6f10,
+                    crate::interface::fields::recipemenu_return_constant_1(e)
+                );
                 let count = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array));
                 if e.global::<u32>(FILTER_INDEX_0119FBF4) >= count {
                     e.set_global(FILTER_INDEX_0119FBF4, 0xffff_ffffu32);
@@ -1542,7 +1560,11 @@ pub fn recipe_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
                 );
             } else {
                 let index = e.global::<u32>(FILTER_INDEX_0119FBF4);
-                let array = e.call(0x0072_6f10, &[]).u32();
+                let array = engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0072_6f10,
+                    crate::interface::fields::recipemenu_return_constant_1(e)
+                );
                 let entry = typed_call!(
                     crate::pathing::FAMILY,
                     0x006a_7ad0,
@@ -1614,7 +1636,11 @@ pub fn recipe_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
         }
         8 => {
             e.set_global(INGREDIENTS_FOCUSED_011D8EA5, 0u8);
-            e.call(0x0072_7430, &[]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0072_7430,
+                crate::interface::operations::recipe_menu_close(e)
+            );
         }
         _ => {}
     }
@@ -1696,7 +1722,11 @@ pub fn fn_00727680(e: &mut Engine, this: Ptr, _unused_1: u32, category: u32) {
         if word != 0 {
             e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), word);
-                let array = e.call(0x0072_6f10, &[]).u32();
+                let array = engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0072_6f10,
+                    crate::interface::fields::recipemenu_return_constant_1(e)
+                );
                 let index = typed_call!(
                     crate::dispatch::FAMILY,
                     0x0071_9b20,
@@ -1710,10 +1740,18 @@ pub fn fn_00727680(e: &mut Engine, this: Ptr, _unused_1: u32, category: u32) {
                 )
                 .into_ret()
                 .u32();
-                let array = e.call(0x0072_6f10, &[]).u32();
+                let array = engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0072_6f10,
+                    crate::interface::fields::recipemenu_return_constant_1(e)
+                );
                 let count = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array));
                 if index >= count {
-                    let array = e.call(0x0072_6f10, &[]).u32();
+                    let array = engine_core::typed_call!(
+                        crate::interface::FAMILY,
+                        0x0072_6f10,
+                        crate::interface::fields::recipemenu_return_constant_1(e)
+                    );
                     typed_call!(
                         crate::ai::FAMILY,
                         0x007c_b2e0,
@@ -2856,9 +2894,19 @@ pub fn fn_007284f0(e: &mut Engine, count: i32) {
         let item = node_item(e, node);
         let form = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, item));
         if !seen_first {
-            e.call(
-                RECIPE_EVENT_005F5950,
-                &args![0xcu32, 1u32, form, 0u32, 0u32, 0u32, 0u32],
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005f_5950,
+                crate::forms::challenge::count_event(
+                    e,
+                    crate::word_as(0xcu32),
+                    crate::word_as(1u32),
+                    crate::word_as(form),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32)
+                )
             );
             if typed_call!(
                 crate::dispatch::FAMILY,
@@ -3116,7 +3164,11 @@ pub fn fn_007284f0(e: &mut Engine, count: i32) {
     {
         return;
     }
-    e.call(0x0072_7430, &[]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0072_7430,
+        crate::interface::operations::recipe_menu_close(e)
+    );
 }
 
 /// The message `fn_007284f0` shows for an output given (`0x728933` to `0x7289FC`): "`name`
@@ -3588,7 +3640,16 @@ pub fn fn_00728da0(e: &mut Engine, _this: Ptr, form: u32, holder: u32) {
     )
     .into_ret()
     .u8();
-    let weight = e.call(GET_FORM_WEIGHT, &args![form, u32::from(flag)]).f64();
+    let weight = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_ebc0,
+        crate::forms::record_values::form_weight(
+            e,
+            crate::word_as(form),
+            crate::word_as(u32::from(flag))
+        )
+    ))
+    .f64();
     let weight = x87_store32(weight);
     if form == 0 || holder == 0 {
         return;

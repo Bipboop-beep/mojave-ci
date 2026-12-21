@@ -77,7 +77,11 @@ pub fn find_slots(
 ) -> bool {
     let base = search.addr();
     let occupied = if location == 0 {
-        e.call(0x0098_2630, &args![search, node]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0098_2630,
+            crate::ai::run_00982610::fn_00982630(e, crate::word_as(search), crate::word_as(node))
+        );
         0
     } else {
         let target = Ptr::new(location);

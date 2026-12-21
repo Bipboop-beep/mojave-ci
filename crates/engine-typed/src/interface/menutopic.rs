@@ -699,10 +699,10 @@ pub fn menu_topic_manager_initialize(
             );
             let speaker = e.get(this, MenuTopicManager::pSpeaker);
             let info = word_at_18(e, greeting);
-            e.call(RUN_RESULT, &args![info, 0u32, speaker]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0061_f170, crate::forms::topic_info::run_result(e, crate::word_as(info), crate::word_as(0u32), crate::word_as(speaker)));
         } else {
             let speaker = e.get(this, MenuTopicManager::pSpeaker);
-            let name = e.call(REFERENCE_NAME, &args![speaker]).u32();
+            let name = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0055_d520, crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(speaker)));
             e.call(REPORT_MESSAGE, &args![6u32, NO_GREETING_FORMAT, name]);
         }
         typed_call!(
@@ -743,7 +743,16 @@ pub fn menu_topic_manager_process_current_topic(e: &mut Engine, this: Ptr<MenuTo
     }
     if info != 0 {
         let speaker = e.get(this, MenuTopicManager::pSpeaker);
-        e.call(RUN_RESULT, &args![info, 0u32, speaker]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_f170,
+            crate::forms::topic_info::run_result(
+                e,
+                crate::word_as(info),
+                crate::word_as(0u32),
+                crate::word_as(speaker)
+            )
+        );
     }
 }
 

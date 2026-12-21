@@ -86,9 +86,16 @@ pub fn run_queued(e: &mut Engine) {
                             typed_call!(FAMILY, 0x0056_f930, helpers::reference_for_3d(e, node));
                         if reference != 0 && e.call(PARENT_CELL, &args![reference]).u32() != 0 {
                             let cell = e.call(PARENT_CELL, &args![reference]).u32();
-                            e.call(
-                                CELL_UPDATE_FOR_REFERENCE,
-                                &args![cell, reference, 1u32, 0u32],
+                            engine_core::typed_call!(
+                                crate::cell_refs::FAMILY,
+                                0x0054_a070,
+                                crate::cell_refs::cell_updates::fn_0054a070(
+                                    e,
+                                    crate::word_as(cell),
+                                    crate::word_as(reference),
+                                    crate::word_as(1u32),
+                                    crate::word_as(0u32)
+                                )
                             );
                             let node =
                                 typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));

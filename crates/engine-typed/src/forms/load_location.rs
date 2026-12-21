@@ -22,7 +22,15 @@ fn actor_location(e: &mut Engine, buffer: Ptr, actor: Ptr, teleport: bool) -> bo
     }
     super::save_maps::temporary(e, 24, |e, out| {
         let position = e.vcall(actor.addr(), 0x170, &args![out]).u32();
-        e.call(0x0057_5830, &args![actor, position]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5830,
+            crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(
+                e,
+                crate::word_as(actor),
+                crate::word_as(position)
+            )
+        );
         let rotation = e.vcall(actor.addr(), 0x16c, &args![out.byte_add(12)]).u32();
         let yaw = e.mem.f32(rotation.wrapping_add(8));
         typed_call!(
@@ -34,7 +42,16 @@ fn actor_location(e: &mut Engine, buffer: Ptr, actor: Ptr, teleport: bool) -> bo
     if teleport {
         loading(e, buffer, 1);
     }
-    e.call(0x0057_3800, &args![actor, cell, world]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_3800,
+        crate::cell_refs::object_refr_p4::tes_object_refr_move_ref_to_new_space(
+            e,
+            crate::word_as(actor),
+            crate::word_as(cell),
+            crate::word_as(world)
+        )
+    );
     if teleport {
         loading(e, buffer, 0);
     }
@@ -65,7 +82,15 @@ fn starting_location(e: &mut Engine, reference: Ptr) -> bool {
         super::save_maps::temporary(e, 24, |e, out| {
             e.vcall(reference.addr(), 0x170, &args![out]);
             e.vcall(reference.addr(), 0x16c, &args![out.byte_add(12)]);
-            e.call(0x0057_5830, &args![reference, out]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_5830,
+                crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(
+                    e,
+                    crate::word_as(reference),
+                    crate::word_as(out)
+                )
+            );
             let [x, y, z] = [12, 16, 20].map(|offset| e.mem.u32(out.addr() + offset));
             typed_call!(
                 cell_refs::FAMILY,
@@ -84,7 +109,16 @@ fn starting_location(e: &mut Engine, reference: Ptr) -> bool {
         let cell = cast_form(e, space, 0x0118_3fb4);
         let world = cast_form(e, space, 0x0118_3fd0);
         if cell != 0 || world != 0 {
-            e.call(0x0057_3800, &args![reference, cell, world]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_3800,
+                crate::cell_refs::object_refr_p4::tes_object_refr_move_ref_to_new_space(
+                    e,
+                    crate::word_as(reference),
+                    crate::word_as(cell),
+                    crate::word_as(world)
+                )
+            );
             return true;
         }
     }
@@ -119,7 +153,15 @@ fn move_controller(e: &mut Engine, reference: Ptr, position: Ptr) {
             scripts::operations::tesscriptfunctions_test_limit(e, Ptr::new(controller))
         )
     {
-        e.call(0x0056_20e0, &args![controller, position]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_20e0,
+            crate::cell_refs::object_refr::bhk_character_controller_set_position(
+                e,
+                crate::word_as(controller),
+                crate::word_as(position)
+            )
+        );
     }
 }
 fn sync_node(e: &mut Engine, reference: Ptr, node: Ptr) {

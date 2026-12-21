@@ -500,7 +500,11 @@ pub fn saved_form_data_get_form_name(e: &mut Engine, this: Ptr, dst: Ptr, size: 
         0
     };
     let name = if object != 0 {
-        e.call(0x0055d520, &args![object]).u32()
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_d520,
+            crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(object))
+        )
     } else {
         typed_call!(
             crate::forms::FAMILY,

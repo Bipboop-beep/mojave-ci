@@ -402,7 +402,17 @@ pub fn tk_create_spring(e: &mut Engine, this: Ptr) {
         let distance = x87_quiet_bits(field(e, this, HOLD_DISTANCE));
         let reference = field(e, this, REFERENCE);
         let player = e.global::<u32>(PLAYER);
-        e.call(0x0095_f930, &args![player, reference, 3u32, distance]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0095_f930,
+            crate::ai::player_character_p3::player_character_create_mouse_spring(
+                e,
+                crate::word_as(player),
+                crate::word_as(reference),
+                crate::word_as(3u32),
+                crate::word_as(distance)
+            )
+        );
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, local(0x28)));
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, local(0x34)));
         let player = e.global::<u32>(PLAYER);
@@ -498,8 +508,18 @@ pub fn tk_create_spring(e: &mut Engine, this: Ptr) {
                 crate::magic::effect_setting::effect_shader(e, crate::word_as(setting))
             );
             let reference = field(e, this, REFERENCE);
-            e.call(0x0081_f580, &args![memory, reference, shader, scale])
-                .u32()
+            engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0081_f580,
+                crate::magic::shader_hit_effect::fn_0081f580(
+                    e,
+                    crate::word_as(memory),
+                    crate::word_as(reference),
+                    crate::word_as(shader),
+                    crate::word_as(scale)
+                )
+            )
+            .addr()
         } else {
             0
         };
@@ -812,7 +832,15 @@ pub fn tk_let_go(e: &mut Engine, this: Ptr) {
         crate::forms::operations::globalfunc_query_3(e, crate::word_as(object))
     );
     if e.mem.u8(this.addr() + THROW) == 0 {
-        e.call(0x0056_15d0, &args![reference, 0x011f_426cu32]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_15d0,
+            crate::cell_refs::object_refr::fn_005615d0(
+                e,
+                crate::word_as(reference),
+                crate::word_as(0x011f_426cu32)
+            )
+        );
         return;
     }
     e.with_stack(0x80, |e, frame| {

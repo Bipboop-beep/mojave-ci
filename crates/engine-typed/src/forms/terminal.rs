@@ -408,10 +408,21 @@ fn id_and_name(e: &mut Engine, terminal: u32) -> (u32, u32) {
 /// disabled and the thread word cleared around it, the word put back to the warning count from
 /// before, and a warning when the count after is not 0. Flag 8 set.
 pub fn init_item(e: &mut Engine, this: u32) {
-    if e.call(FLAG_8_TEST, &args![this]).u8() != 0 {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_13e0,
+        crate::dispatch::form_words::flag_8(e, crate::word_as(this))
+    ))
+    .u8()
+        != 0
+    {
         return;
     }
-    e.call(ACTIVATOR_INIT_ITEM, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_0770,
+        crate::forms::component_queries::tes_object_acti_init_item(e, crate::word_as(this))
+    );
     e.with_stack(4, |e, id_at| {
         let id_at = id_at.addr();
         let password = e.mem.u32(this.wrapping_add(PASSWORD));
@@ -453,12 +464,34 @@ pub fn init_item(e: &mut Engine, this: u32) {
                 (SCRIPT_INIT_ITEM, RESULT_SCRIPT, FORMAT_SCRIPT_ERRORS),
                 (CONDITIONS_INIT_ITEM, CONDITIONS, FORMAT_CONDITION_ERRORS),
             ] {
-                let before = e.call(WARNING_COUNT, &args![]).u32();
-                e.call(DISABLE_WARNINGS, &args![1u32]);
+                let before = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0046_e8a0,
+                    crate::forms::inventory_updates::tesdatahandler_get_offset(e)
+                );
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_b2b0,
+                    crate::cell_refs::methods::message_handler_inc_disable_warning_count(
+                        e,
+                        crate::word_as(1u32)
+                    )
+                );
                 typed_call!(FAMILY, 0x004f_ffe0, set_thread_word(e, 0));
                 e.call(callee, &args![item.wrapping_add(offset), this]);
-                e.call(DISABLE_WARNINGS, &args![0u32]);
-                let errors = e.call(WARNING_COUNT, &args![]).u32();
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_b2b0,
+                    crate::cell_refs::methods::message_handler_inc_disable_warning_count(
+                        e,
+                        crate::word_as(0u32)
+                    )
+                );
+                let errors = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0046_e8a0,
+                    crate::forms::inventory_updates::tesdatahandler_get_offset(e)
+                );
                 typed_call!(FAMILY, 0x004f_ffe0, set_thread_word(e, before));
                 if errors != 0 {
                     let (id, name) = id_and_name(e, this);
@@ -490,13 +523,25 @@ fn component(this: u32, offset: u32) -> u32 {
 /// A chunk word read into the stack word at `at`, zeroed first.
 fn chunk_word(e: &mut Engine, file: u32, at: u32) -> u32 {
     e.mem.set_u32(at, 0);
-    e.call(GET_CHUNK_WORD, &args![file, at]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_27f0,
+        crate::forms::operations::tes_file_get_chunk_data(
+            e,
+            crate::word_as(file),
+            crate::word_as(at)
+        )
+    );
     e.mem.u32(at)
 }
 
 /// The chunk's size.
 fn chunk_size(e: &mut Engine, file: u32) -> u32 {
-    e.call(CHUNK_SIZE, &args![file]).u32()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1660,
+        crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
+    )
 }
 
 /// `SCRO`/`SCRV`: a new referenced object (null when the allocation fails) kept at `object_at`,
@@ -522,13 +567,29 @@ fn load_referenced_object(
         0
     };
     e.mem.set_u32(object_at, object);
-    e.call(GET_CHUNK_WORD, &args![file, value_at]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_27f0,
+        crate::forms::operations::tes_file_get_chunk_data(
+            e,
+            crate::word_as(file),
+            crate::word_as(value_at)
+        )
+    );
     let value = e.mem.u32(value_at);
     e.mem.set_u32(object.wrapping_add(field), value);
     let list = item
         .wrapping_add(RESULT_SCRIPT)
         .wrapping_add(REFERENCED_OBJECTS);
-    e.call(LIST_ADD_TAIL, &args![list, object_at]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0090_5820,
+        crate::ai::actor_state::highprocess_update_operator_new(
+            e,
+            crate::word_as(list),
+            crate::word_as(object_at)
+        )
+    );
 }
 
 // Typed from 00500000
@@ -554,41 +615,109 @@ pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
         let scrv_object_at = word_at.wrapping_add(0xc);
         let scrv_value_at = word_at.wrapping_add(0x10);
         loop {
-            let chunk = e.call(GET_TES_CHUNK, &args![file]).u32();
+            let chunk = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0047_26b0,
+                crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+            );
             if chunk == 0 {
                 break;
             }
             match chunk {
                 SIG_DNAM => {
                     let at = this.wrapping_add(DIFFICULTY);
-                    e.call(GET_CHUNK_DATA, &args![file, at, 4u32]);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_2890,
+                        crate::forms::plugin_loading::read_sized_chunk(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(at),
+                            crate::word_as(4u32)
+                        )
+                    );
                 }
                 SIG_SLSD | SIG_SCVR => {
-                    if e.call(GET_TES_CHUNK, &args![file]).u32() == SIG_SLSD {
+                    if engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_26b0,
+                        crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+                    ) == SIG_SLSD
+                    {
                         let block = operator_new(e, VARIABLE_SIZE);
                         let variable = if block != 0 {
-                            e.call(VARIABLE_CONSTRUCT, &args![block]).u32()
+                            engine_core::typed_call!(
+                                crate::forms::FAMILY,
+                                0x005e_28b0,
+                                crate::forms::run_005e::construct_script_variable(
+                                    e,
+                                    crate::word_as(block)
+                                )
+                            )
+                            .addr()
                         } else {
                             0
                         };
                         e.mem.set_u32(CURRENT_VARIABLE, variable);
                         let variable = e.mem.u32(CURRENT_VARIABLE);
-                        e.call(VARIABLE_LOAD, &args![variable, file]);
+                        engine_core::typed_call!(
+                            crate::scripts::FAMILY,
+                            0x005e_2a20,
+                            crate::scripts::run_manager::script_variable_load(
+                                e,
+                                crate::word_as(variable),
+                                crate::word_as(file)
+                            )
+                        );
                         let list = e
                             .call(VARIABLE_LIST, &args![item.wrapping_add(RESULT_SCRIPT)])
                             .u32();
-                        e.call(LIST_ADD_TAIL, &args![list, CURRENT_VARIABLE]);
+                        engine_core::typed_call!(
+                            crate::ai::FAMILY,
+                            0x0090_5820,
+                            crate::ai::actor_state::highprocess_update_operator_new(
+                                e,
+                                crate::word_as(list),
+                                crate::word_as(CURRENT_VARIABLE)
+                            )
+                        );
                     } else if e.mem.u32(CURRENT_VARIABLE) != 0 {
                         let size = chunk_size(e, file);
                         e.with_stack(size, |e, buffer| {
-                            e.call(GET_CHUNK_DATA, &args![file, buffer, NAME_MAX]);
+                            engine_core::typed_call!(
+                                crate::forms::FAMILY,
+                                0x0047_2890,
+                                crate::forms::plugin_loading::read_sized_chunk(
+                                    e,
+                                    crate::word_as(file),
+                                    crate::word_as(buffer),
+                                    crate::word_as(NAME_MAX)
+                                )
+                            );
                             let name = e.mem.u32(CURRENT_VARIABLE).wrapping_add(VARIABLE_NAME);
-                            e.call(STRING_SET, &args![name, buffer, 0u32]);
+                            engine_core::typed_call!(
+                                crate::magic::FAMILY,
+                                0x0040_37f0,
+                                crate::magic::effect_processing::bs_string_set(
+                                    e,
+                                    crate::word_as(name),
+                                    crate::word_as(buffer),
+                                    crate::word_as(0u32)
+                                )
+                            );
                         });
                     }
                 }
                 SIG_MODD | SIG_MODL | SIG_MOSD | SIG_MODT => {
-                    e.call(MODEL_LOAD, &args![component(this, MODEL), file]);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_92d0,
+                        crate::forms::models::load_model(
+                            e,
+                            crate::word_as(component(this, MODEL)),
+                            crate::word_as(file)
+                        )
+                    );
                 }
                 SIG_SCDA => {
                     let size = chunk_size(e, file);
@@ -598,24 +727,67 @@ pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
                             0x0040_3d30,
                             crt::mem::memset_wrapper(e, buffer, 0, size)
                         );
-                        e.call(GET_CHUNK_DATA, &args![file, buffer, 0u32]);
+                        engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x0047_2890,
+                            crate::forms::plugin_loading::read_sized_chunk(
+                                e,
+                                crate::word_as(file),
+                                crate::word_as(buffer),
+                                crate::word_as(0u32)
+                            )
+                        );
                         let script = item.wrapping_add(RESULT_SCRIPT);
-                        e.call(SET_COMPILE_DATA, &args![script, size, buffer]);
+                        engine_core::typed_call!(
+                            crate::scripts::FAMILY,
+                            0x005a_ae70,
+                            crate::scripts::tesscript::script_set_compile_data(
+                                e,
+                                crate::word_as(script),
+                                crate::word_as(size),
+                                crate::word_as(buffer)
+                            )
+                        );
                     });
                 }
                 SIG_CTDA => {
                     if item != 0 {
                         let conditions = item.wrapping_add(CONDITIONS);
-                        e.call(CONDITIONS_LOAD, &args![conditions, file]);
+                        engine_core::typed_call!(
+                            crate::scripts::FAMILY,
+                            0x0068_0960,
+                            crate::scripts::condition::condition_load(
+                                e,
+                                crate::word_as(conditions),
+                                crate::word_as(file)
+                            )
+                        );
                     }
                 }
                 SIG_DESC => {
-                    e.call(DESCRIPTION_LOAD, &args![component(this, DESCRIPTION), file]);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_2d50,
+                        crate::forms::methods::tes_description_load_description_data(
+                            e,
+                            crate::word_as(component(this, DESCRIPTION)),
+                            crate::word_as(file)
+                        )
+                    );
                 }
                 SIG_EDID => {
                     let size = chunk_size(e, file);
                     e.with_stack(size, |e, buffer| {
-                        e.call(GET_CHUNK_DATA, &args![file, buffer, NAME_MAX]);
+                        engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x0047_2890,
+                            crate::forms::plugin_loading::read_sized_chunk(
+                                e,
+                                crate::word_as(file),
+                                crate::word_as(buffer),
+                                crate::word_as(NAME_MAX)
+                            )
+                        );
                         e.vcall(this, SLOT_SET_EDITOR_ID, &args![buffer]);
                     });
                 }
@@ -623,32 +795,84 @@ pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
                     e.vcall(this, SLOT_LOAD_BOUND, &args![file]);
                 }
                 SIG_DSTD | SIG_DEST => {
-                    e.call(
-                        DESTRUCTIBLE_LOAD,
-                        &args![component(this, DESTRUCTIBLE), file],
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_81e0,
+                        crate::forms::impact_records::bgs_destructible_object_form_load_chunk(
+                            e,
+                            crate::word_as(component(this, DESTRUCTIBLE)),
+                            crate::word_as(file)
+                        )
                     );
                 }
                 SIG_SCRI => {
                     let script = chunk_word(e, file, word_at);
-                    e.call(SCRIPT_SET, &args![this.wrapping_add(SCRIPT), script]);
-                    e.call(
-                        SCRIPTABLE_INIT_ITEM,
-                        &args![this.wrapping_add(SCRIPT), this],
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x006e_cd40,
+                        crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                            e,
+                            crate::word_as(this.wrapping_add(SCRIPT)),
+                            crate::word_as(script)
+                        )
+                    );
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_cd90,
+                        crate::forms::inventory_updates::tes_scriptable_form_init_item(
+                            e,
+                            crate::word_as(this.wrapping_add(SCRIPT)),
+                            crate::word_as(this)
+                        )
                     );
                 }
                 SIG_FULL => {
-                    e.call(FULL_NAME_LOAD, &args![component(this, FULL_NAME), file]);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_7050,
+                        crate::forms::form_components::load_full_name(
+                            e,
+                            crate::word_as(component(this, FULL_NAME)),
+                            crate::word_as(file)
+                        )
+                    );
                 }
                 SIG_ANAM => {
                     if item != 0 {
                         let at = item.wrapping_add(ITEM_FLAGS);
-                        e.call(GET_CHUNK_DATA, &args![file, at, 1u32]);
+                        engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x0047_2890,
+                            crate::forms::plugin_loading::read_sized_chunk(
+                                e,
+                                crate::word_as(file),
+                                crate::word_as(at),
+                                crate::word_as(1u32)
+                            )
+                        );
                     }
                 }
                 SIG_SCHR => {
                     let header = header_of(e, item.wrapping_add(RESULT_SCRIPT));
-                    e.call(GET_CHUNK_DATA, &args![file, header, 0u32]);
-                    if e.call(FILE_NEEDS_SWAP, &args![file]).u8() != 0 {
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_2890,
+                        crate::forms::plugin_loading::read_sized_chunk(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(header),
+                            crate::word_as(0u32)
+                        )
+                    );
+                    if engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0040_1680,
+                        crate::forms::lifecycle::tes_file_get_b_must_endian_convert(
+                            e,
+                            crate::word_as(file)
+                        )
+                    ) != 0
+                    {
                         let header = header_of(e, item.wrapping_add(RESULT_SCRIPT));
                         typed_call!(
                             extra_data::FAMILY,
@@ -681,15 +905,41 @@ pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
                     if item != 0 {
                         let size = chunk_size(e, file);
                         e.with_stack(size, |e, buffer| {
-                            e.call(GET_CHUNK_DATA, &args![file, buffer, 0u32]);
+                            engine_core::typed_call!(
+                                crate::forms::FAMILY,
+                                0x0047_2890,
+                                crate::forms::plugin_loading::read_sized_chunk(
+                                    e,
+                                    crate::word_as(file),
+                                    crate::word_as(buffer),
+                                    crate::word_as(0u32)
+                                )
+                            );
                             let text = item.wrapping_add(RESULT_TEXT);
-                            e.call(STRING_SET, &args![text, buffer, 0u32]);
+                            engine_core::typed_call!(
+                                crate::magic::FAMILY,
+                                0x0040_37f0,
+                                crate::magic::effect_processing::bs_string_set(
+                                    e,
+                                    crate::word_as(text),
+                                    crate::word_as(buffer),
+                                    crate::word_as(0u32)
+                                )
+                            );
                         });
                     }
                 }
                 SIG_SNAM => {
                     let sound = chunk_word(e, file, word_at);
-                    e.call(SET_SOUND, &args![this, sound]);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x004f_ebb0,
+                        crate::forms::fields::bgstalkingactivator_write_u32_at_74(
+                            e,
+                            crate::word_as(this),
+                            crate::word_as(sound)
+                        )
+                    );
                 }
                 SIG_SCRO => {
                     load_referenced_object(
@@ -714,22 +964,47 @@ pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
                 SIG_MODS => {
                     let size = chunk_size(e, file);
                     e.with_stack(size, |e, buffer| {
-                        e.call(GET_CHUNK_DATA, &args![file, buffer, size]);
+                        engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x0047_2890,
+                            crate::forms::plugin_loading::read_sized_chunk(
+                                e,
+                                crate::word_as(file),
+                                crate::word_as(buffer),
+                                crate::word_as(size)
+                            )
+                        );
                         let swaps = typed_call!(
                             magic::FAMILY,
                             0x0040_3570,
                             magic::alchemy_item::form_version(e, Ptr::new(file))
                         );
-                        e.call(
-                            TEXTURE_SWAPS_LOAD,
-                            &args![this.wrapping_add(MODEL), buffer, size, u32::from(swaps)],
+                        engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x0048_a7b0,
+                            crate::forms::texture_swaps::unpack(
+                                e,
+                                crate::word_as(this.wrapping_add(MODEL)),
+                                crate::word_as(buffer),
+                                crate::word_as(size),
+                                crate::word_as(u32::from(swaps))
+                            )
                         );
                     });
                 }
                 SIG_ITXT => {
                     let size = chunk_size(e, file);
                     e.with_stack(size, |e, buffer| {
-                        e.call(GET_CHUNK_DATA, &args![file, buffer, 0u32]);
+                        engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x0047_2890,
+                            crate::forms::plugin_loading::read_sized_chunk(
+                                e,
+                                crate::word_as(file),
+                                crate::word_as(buffer),
+                                crate::word_as(0u32)
+                            )
+                        );
                         let block = operator_new(e, ITEM_SIZE);
                         let new_item = if block != 0 {
                             typed_call!(
@@ -744,14 +1019,30 @@ pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
                         } else {
                             0
                         };
-                        e.call(STRING_SET, &args![new_item, buffer, 0u32]);
+                        engine_core::typed_call!(
+                            crate::magic::FAMILY,
+                            0x0040_37f0,
+                            crate::magic::effect_processing::bs_string_set(
+                                e,
+                                crate::word_as(new_item),
+                                crate::word_as(buffer),
+                                crate::word_as(0u32)
+                            )
+                        );
                         typed_call!(FAMILY, 0x0050_1170, add_item(e, this, new_item));
                         item = new_item;
                     });
                 }
                 _ => {}
             }
-            if e.call(NEXT_CHUNK, &args![file]).u8() == 0 {
+            if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0047_26f0,
+                crate::forms::components::tes_file_next_chunk(e, crate::word_as(file))
+            ))
+            .u8()
+                == 0
+            {
                 break;
             }
         }
@@ -802,18 +1093,56 @@ fn swap_difficulty(e: &mut Engine, this: u32) {
 /// script and the conditions. `CloseForm`.
 pub fn save(e: &mut Engine, this: u32) {
     typed_call!(FAMILY, 0x0048_55a0, tesform::start_form(e, this));
-    e.call(FULL_NAME_SAVE, &args![this.wrapping_add(FULL_NAME)]);
-    e.call(
-        MODEL_SAVE,
-        &args![this.wrapping_add(MODEL), SIG_MODL, SIG_MODT, SIG_MODS],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_7010,
+        crate::forms::methods::tes_full_name_save(e, crate::word_as(this.wrapping_add(FULL_NAME)))
     );
-    e.call(SCRIPTABLE_SAVE, &args![this.wrapping_add(SCRIPT)]);
-    e.call(DESTRUCTIBLE_SAVE, &args![this.wrapping_add(DESTRUCTIBLE)]);
-    e.call(DESCRIPTION_SAVE, &args![this.wrapping_add(DESCRIPTION)]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_a520,
+        crate::forms::file_records::tes_model_texture_swap_save(
+            e,
+            crate::word_as(this.wrapping_add(MODEL)),
+            crate::word_as(SIG_MODL),
+            crate::word_as(SIG_MODT),
+            crate::word_as(SIG_MODS)
+        )
+    );
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cca0,
+        crate::forms::record_loaders::save_script(e, crate::word_as(this.wrapping_add(SCRIPT)))
+    );
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_7f20,
+        crate::forms::impact_records::bgs_destructible_object_form_save(
+            e,
+            crate::word_as(this.wrapping_add(DESTRUCTIBLE))
+        )
+    );
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_2cb0,
+        crate::forms::operations::tes_description_save(
+            e,
+            crate::word_as(this.wrapping_add(DESCRIPTION))
+        )
+    );
     let sound = e.mem.u32(this.wrapping_add(SOUND));
     save_form_id(e, sound, SIG_SNAM);
-    if e.call(GET_PASSWORD, &args![this]).u32() != 0 {
-        let password = e.call(GET_PASSWORD, &args![this]).u32();
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d400,
+        crate::forms::fields::read_u32_at_a0(e, crate::word_as(this))
+    ) != 0
+    {
+        let password = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004f_d400,
+            crate::forms::fields::read_u32_at_a0(e, crate::word_as(this))
+        );
         save_form_id(e, password, SIG_PNAM);
     }
     if e.mem.u8(BIG_ENDIAN) != 0 {
@@ -844,8 +1173,22 @@ pub fn save(e: &mut Engine, this: u32) {
         save_form_id(e, note, SIG_INAM);
         let submenu = e.mem.u32(item.wrapping_add(SUBMENU));
         save_form_id(e, submenu, SIG_TNAM);
-        e.call(RESULT_SCRIPT_SAVE, &args![item.wrapping_add(RESULT_SCRIPT)]);
-        e.call(CONDITIONS_SAVE, &args![item.wrapping_add(CONDITIONS)]);
+        engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_be00,
+            crate::scripts::tesscript::script_save_result_script(
+                e,
+                crate::word_as(item.wrapping_add(RESULT_SCRIPT))
+            )
+        );
+        engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x0068_0910,
+            crate::scripts::condition::condition_save(
+                e,
+                crate::word_as(item.wrapping_add(CONDITIONS))
+            )
+        );
     }
     typed_call!(FAMILY, 0x0048_5680, tesform::close_form(e, this));
 }
@@ -861,7 +1204,11 @@ pub fn copy(e: &mut Engine, this: u32, other: u32) {
     if source == 0 {
         return;
     }
-    let password = e.call(GET_PASSWORD, &args![source]).u32();
+    let password = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d400,
+        crate::forms::fields::read_u32_at_a0(e, crate::word_as(source))
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0050_0a20,
@@ -894,13 +1241,19 @@ pub fn copy(e: &mut Engine, this: u32, other: u32) {
         } else {
             0
         };
-        e.call(STRING_COPY, &args![mine, theirs]);
-        e.call(
-            STRING_COPY,
-            &args![
-                mine.wrapping_add(RESULT_TEXT),
-                theirs.wrapping_add(RESULT_TEXT)
-            ],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_1c10,
+            crate::forms::lifecycle::query(e, crate::word_as(mine), crate::word_as(theirs))
+        );
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_1c10,
+            crate::forms::lifecycle::query(
+                e,
+                crate::word_as(mine.wrapping_add(RESULT_TEXT)),
+                crate::word_as(theirs.wrapping_add(RESULT_TEXT))
+            )
         );
         let note = e.mem.u32(theirs.wrapping_add(DISPLAY_NOTE));
         e.mem.set_u32(mine.wrapping_add(DISPLAY_NOTE), note);
@@ -908,24 +1261,36 @@ pub fn copy(e: &mut Engine, this: u32, other: u32) {
         e.mem.set_u32(mine.wrapping_add(SUBMENU), submenu);
         let flags = e.mem.u8(theirs.wrapping_add(ITEM_FLAGS));
         e.mem.set_u8(mine.wrapping_add(ITEM_FLAGS), flags);
-        e.call(
-            RESULT_SCRIPT_COPY,
-            &args![
-                mine.wrapping_add(RESULT_SCRIPT),
-                theirs.wrapping_add(RESULT_SCRIPT)
-            ],
+        engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_a420,
+            crate::scripts::tesscript::script_copy_result_script(
+                e,
+                crate::word_as(mine.wrapping_add(RESULT_SCRIPT)),
+                crate::word_as(theirs.wrapping_add(RESULT_SCRIPT))
+            )
         );
-        e.call(
-            CONDITIONS_COPY,
-            &args![
-                mine.wrapping_add(CONDITIONS),
-                theirs.wrapping_add(CONDITIONS),
-                0u32
-            ],
+        engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x0068_0a70,
+            crate::scripts::condition::condition_list_copy(
+                e,
+                crate::word_as(mine.wrapping_add(CONDITIONS)),
+                crate::word_as(theirs.wrapping_add(CONDITIONS)),
+                crate::word_as(0u32)
+            )
         );
         typed_call!(FAMILY, 0x0050_1170, add_item(e, this, mine));
     }
-    e.call(ACTIVATOR_COPY, &args![this, source]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_1120,
+        crate::forms::file_records::tes_object_acti_invoke_form(
+            e,
+            crate::word_as(this),
+            crate::word_as(source)
+        )
+    );
 }
 
 // Typed from 00500e60
@@ -938,8 +1303,18 @@ pub fn compare(e: &mut Engine, this: u32, other: u32) -> bool {
     if source == 0 {
         return true;
     }
-    let mine = e.call(GET_PASSWORD, &args![this]).u32();
-    if mine != e.call(GET_PASSWORD, &args![source]).u32() {
+    let mine = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d400,
+        crate::forms::fields::read_u32_at_a0(e, crate::word_as(this))
+    );
+    if mine
+        != engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004f_d400,
+            crate::forms::fields::read_u32_at_a0(e, crate::word_as(source))
+        )
+    {
         return true;
     }
     if typed_call!(
@@ -957,8 +1332,20 @@ pub fn compare(e: &mut Engine, this: u32, other: u32) -> bool {
     }
     let mut my_node = menu_items(e, this);
     let mut their_node = menu_items(e, source);
-    let my_count = e.call(LIST_COUNT, &args![my_node]).u32();
-    if my_count != e.call(LIST_COUNT, &args![their_node]).u32() {
+    let my_count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(my_node))
+    ))
+    .u32();
+    if my_count
+        != engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x005a_e380,
+            crate::ai::vats::vats_get_count(e, crate::word_as(their_node))
+        ))
+        .u32()
+    {
         return true;
     }
     while their_node != 0 && !node_empty(e, their_node) && my_node != 0 && !node_empty(e, my_node) {
@@ -966,22 +1353,48 @@ pub fn compare(e: &mut Engine, this: u32, other: u32) -> bool {
         let theirs = e.mem.u32(theirs_at);
         let mine_at = node_item(my_node);
         let mine = e.mem.u32(mine_at);
-        if e.call(STRING_DIFFERS, &args![mine, theirs]).u8() != 0 {
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_1c30,
+            crate::forms::operations::text_differs(e, crate::word_as(mine), crate::word_as(theirs))
+        ))
+        .u8()
+            != 0
+        {
             return true;
         }
         let (my_text, their_text) = (
             mine.wrapping_add(RESULT_TEXT),
             theirs.wrapping_add(RESULT_TEXT),
         );
-        if e.call(STRING_DIFFERS, &args![my_text, their_text]).u8() != 0 {
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_1c30,
+            crate::forms::operations::text_differs(
+                e,
+                crate::word_as(my_text),
+                crate::word_as(their_text)
+            )
+        ))
+        .u8()
+            != 0
+        {
             return true;
         }
         let (my_script, their_script) = (
             mine.wrapping_add(RESULT_SCRIPT),
             theirs.wrapping_add(RESULT_SCRIPT),
         );
-        if e.call(RESULT_SCRIPTS_DIFFER, &args![my_script, their_script])
-            .u8()
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_b240,
+            crate::scripts::tesscript::script_compare_result_scripts(
+                e,
+                crate::word_as(my_script),
+                crate::word_as(their_script)
+            )
+        ))
+        .u8()
             != 0
         {
             return true;
@@ -990,8 +1403,16 @@ pub fn compare(e: &mut Engine, this: u32, other: u32) -> bool {
             mine.wrapping_add(CONDITIONS),
             theirs.wrapping_add(CONDITIONS),
         );
-        if e.call(CONDITIONS_DIFFER, &args![my_conditions, their_conditions])
-            .u8()
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x0068_0b70,
+            crate::scripts::condition::condition_lists_differ(
+                e,
+                crate::word_as(my_conditions),
+                crate::word_as(their_conditions)
+            )
+        ))
+        .u8()
             != 0
         {
             return true;
@@ -1007,7 +1428,13 @@ pub fn compare(e: &mut Engine, this: u32, other: u32) -> bool {
         their_node = node_next(e, their_node);
         my_node = node_next(e, my_node);
     }
-    e.call(ACTIVATOR_DIFFERS, &args![this, source]).u8() != 0
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_11e0,
+        crate::forms::run_005110e0::fn_005111e0(e, crate::word_as(this), crate::word_as(source))
+    ))
+    .u8()
+        != 0
 }
 
 // Typed from 00501050
@@ -1018,7 +1445,11 @@ pub fn clear_items(e: &mut Engine, this: u32) {
     while !node_empty(e, list) {
         let item_at = node_item(list);
         let item = e.mem.u32(item_at);
-        e.call(LIST_REMOVE_FIRST, &args![list]);
+        engine_core::typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(list))
+        );
         if item != 0 {
             typed_call!(
                 crate::forms::FAMILY,
@@ -1040,7 +1471,15 @@ pub fn add_item(e: &mut Engine, this: u32, item: u32) {
     e.with_stack(4, |e, item_at| {
         e.mem.set_u32(item_at.addr(), item);
         let list = this.wrapping_add(MENU_ITEMS);
-        e.call(LIST_ADD_TAIL, &args![list, item_at]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5820,
+            crate::ai::actor_state::highprocess_update_operator_new(
+                e,
+                crate::word_as(list),
+                crate::word_as(item_at)
+            )
+        );
     });
 }
 
@@ -1071,7 +1510,14 @@ pub fn hack_lock_level(e: &mut Engine, this: u32, reference: u32) -> u32 {
         )
     } else {
         let player = e.mem.u32(PLAYER);
-        u32::from(e.call(PLAYER_LEVEL, &args![player]).u16())
+        u32::from(
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0087_f9f0,
+                crate::ai::actor_core_values::base_calculated_level(e, crate::word_as(player))
+            ))
+            .u16(),
+        )
     };
     let multiplier_at = setting_value(HACK_LEVEL_MULT);
     let multiplier = x87_load32(e.mem.u32(multiplier_at));
@@ -1089,7 +1535,11 @@ pub fn hack_lock_level(e: &mut Engine, this: u32, reference: u32) -> u32 {
 fn show_skill_message(e: &mut Engine, terminal: u32, reference: u32, icon: u32, sound: bool) {
     e.with_stack(8, |e, text| {
         let text = text.addr();
-        e.call(STRING_CONSTRUCT, &args![text]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37b0,
+            crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(text))
+        );
         let one = x87_store32(1.0);
         let minimum = typed_call!(
             FAMILY,
@@ -1097,10 +1547,33 @@ fn show_skill_message(e: &mut Engine, terminal: u32, reference: u32, icon: u32, 
             min_skill_to_hack(e, terminal, reference)
         );
         let minimum = x87_store32(minimum);
-        let rounded = e.call(SKILL_ROUND, &args![minimum, one]).f64();
+        let rounded = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_d510,
+            crate::forms::inventory_stacks::round_to_multiple(
+                e,
+                crate::word_as(minimum),
+                crate::word_as(one)
+            )
+        ))
+        .f64();
         let skill = truncate(e, rounded);
-        let name = e.call(ACTOR_VALUE_NAME, &args![ACTOR_VALUE_SCIENCE]).u32();
-        let format = e.call(SETTING_TEXT, &args![SKILL_MESSAGE_SETTING]).u32();
+        let name = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0066_e950,
+            crate::forms::actorvalue::actor_value_get_actor_value_name(
+                e,
+                crate::word_as(ACTOR_VALUE_SCIENCE)
+            )
+        );
+        let format = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x004c_69f0,
+            crate::dispatch::forward::inventorychanges_forward_string_object_to_chars(
+                e,
+                crate::word_as(SKILL_MESSAGE_SETTING)
+            )
+        );
         e.call(STRING_FORMAT, &args![text, format, name, skill]);
         let value = x87_quiet_bits(e.mem.u32(MESSAGE_FLOAT));
         let shown = chars(e, text);
@@ -1108,7 +1581,11 @@ fn show_skill_message(e: &mut Engine, terminal: u32, reference: u32, icon: u32, 
         if sound {
             play_popup_sound(e);
         }
-        e.call(STRING_DESTRUCT, &args![text]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(text))
+        );
     });
 }
 
@@ -1128,7 +1605,11 @@ fn play_popup_sound(e: &mut Engine) {
                 &args![audio, handle, POPUP_SOUND, POPUP_SOUND_FLAGS],
             )
             .u32();
-        e.call(SOUND_PLAY, &args![got, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(got), crate::word_as(0u32))
+        );
         typed_call!(
             dispatch::FAMILY,
             0x0048_3710,
@@ -1171,7 +1652,15 @@ pub fn activate(
     ) {
         return false;
     }
-    if e.call(GET_OPEN_STATE, &args![reference]).u32() == OPEN {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_b250,
+        crate::forms::file_records::bgs_open_close_form_get_open_state(
+            e,
+            crate::word_as(reference)
+        )
+    ) == OPEN
+    {
         e.vcall(
             this.wrapping_add(OPEN_CLOSE),
             0,
@@ -1203,7 +1692,18 @@ pub fn activate(
         return false;
     }
     if owner_of(e, reference) != 0
-        && e.call(IS_AN_OWNER, &args![reference, activator, 1u32]).u8() == 0
+        && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_85e0,
+            crate::cell_refs::scene_effects::tes_object_refr_is_an_owner(
+                e,
+                crate::word_as(reference),
+                crate::word_as(activator),
+                crate::word_as(1u32)
+            )
+        ))
+        .u8()
+            == 0
         && !typed_call!(
             crate::forms::FAMILY,
             0x0050_15d0,
@@ -1240,10 +1740,27 @@ pub fn activate(
             let value = x87_load32(e.mem.u32(value_at));
             let amount = truncate(e, value);
             let player = e.mem.u32(PLAYER);
-            e.call(REWARD_KARMA, &args![player, amount]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0094_fd30,
+                crate::ai::player_character_p2::player_character_reward_karma(
+                    e,
+                    crate::word_as(player),
+                    crate::word_as(amount)
+                )
+            );
         }
     }
-    e.call(HANDLE_ACTIVATE, &args![reference, activator, 0u32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_a560,
+        crate::forms::bgsopencloseform::bgs_open_close_form_handle_activate(
+            e,
+            crate::word_as(reference),
+            crate::word_as(activator),
+            crate::word_as(0u32)
+        )
+    );
     true
 }
 
@@ -1274,7 +1791,16 @@ pub fn handle_open_finish(e: &mut Engine, this: u32, reference: u32, activator: 
         let terminal = this.wrapping_sub(OPEN_CLOSE);
         show_skill_message(e, terminal, reference, ICON_SAD, false);
     }
-    e.call(HANDLE_ACTIVATE, &args![reference, activator, 0u32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_a560,
+        crate::forms::bgsopencloseform::bgs_open_close_form_handle_activate(
+            e,
+            crate::word_as(reference),
+            crate::word_as(activator),
+            crate::word_as(0u32)
+        )
+    );
 }
 
 // Typed from 00501760

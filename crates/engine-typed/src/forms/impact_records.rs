@@ -850,7 +850,15 @@ fn carry_over_transform(e: &mut Engine, reference: Ptr, old_transform: u32, new_
         0x0063_c8a0,
         crate::pathing::point::add_to(e, crate::word_as(difference), crate::word_as(position))
     );
-    e.call(0x0057_5830, &args![reference, difference]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5830,
+        crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(
+            e,
+            crate::word_as(reference),
+            crate::word_as(difference)
+        )
+    );
     {
         let arg0 = reference;
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_2020, crate::cell_refs::reference_lifecycle::tes_object_refr_update_3d_position(e, crate::word_as(arg0)); registers arg0)
@@ -968,7 +976,30 @@ fn create_explosion_near_bound(e: &mut Engine, reference: Ptr, holder: u32, expl
     for i in 0..9 {
         words.push(e.mem.u32(orientation + 4 * i));
     }
-    let created = e.call(CREATE_EXPLOSION, &words).u32();
+    let created = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_c9c0,
+        crate::ai::explosion::fn_009ac9c0(
+            e,
+            crate::word_as(words[0]),
+            crate::word_as(words[1]),
+            crate::word_as(words[2]),
+            crate::word_as(words[3]),
+            crate::word_as(words[4]),
+            crate::word_as(words[5]),
+            crate::word_as(words[6]),
+            crate::word_as(words[7]),
+            crate::word_as(words[8]),
+            crate::word_as(words[9]),
+            crate::word_as(words[10]),
+            crate::word_as(words[11]),
+            crate::word_as(words[12]),
+            crate::word_as(words[13]),
+            crate::word_as(words[14]),
+            crate::word_as(words[15])
+        )
+    )
+    .addr();
     if is_projectile_like
         && created != 0
         && engine_core::typed_call!(
@@ -2232,12 +2263,16 @@ fn snap_geometry(
             )
         ) {
             let kept_distance = e.mem.f32(found + 8);
-            if e.call(
-                FLOATS_NEAR,
-                &args![nearest_distance, kept_distance, tolerance],
-            )
-            .bool()
-            {
+            if engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0040_eb10,
+                crate::forms::run_0040ea20::fn_0040eb10(
+                    e,
+                    crate::word_as(nearest_distance),
+                    crate::word_as(kept_distance),
+                    crate::word_as(tolerance)
+                )
+            ) {
                 partner = e.mem.u32(found);
                 true
             } else {
@@ -2247,9 +2282,17 @@ fn snap_geometry(
             true
         };
         if record {
-            e.call(
-                POINT_MAP_SET_AT,
-                &args![map, nearest, second_index, partner, distance_bits],
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_9a20,
+                crate::forms::global_functions::fn_004b9a20(
+                    e,
+                    crate::word_as(map),
+                    crate::word_as(nearest),
+                    crate::word_as(second_index),
+                    crate::word_as(partner),
+                    crate::word_as(distance_bits)
+                )
             );
         }
     }
@@ -2262,7 +2305,17 @@ fn snap_geometry(
     );
     e.mem.set_u32(iterator, position);
     while position != 0 {
-        e.call(POINT_MAP_NEXT, &args![map, iterator, key, value]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_9bf0,
+            crate::forms::global_functions::fn_004b9bf0(
+                e,
+                crate::word_as(map),
+                crate::word_as(iterator),
+                crate::word_as(key),
+                crate::word_as(value)
+            )
+        );
         position = e.mem.u32(iterator);
         let first_index = e.mem.u32(key);
         let second_index = e.mem.u32(value);
@@ -3122,7 +3175,18 @@ pub fn apply_stage_damage(
                     0x008d_6f30,
                     crate::ai_queries::queries::word_at_40(e, crate::word_as(reference))
                 );
-                e.call(SPAWN_DEBRIS, &args![debris, word, copy, count, scale]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004f_a6f0,
+                    crate::forms::run_004fa1a0::fn_004fa6f0(
+                        e,
+                        crate::word_as(debris),
+                        crate::word_as(word),
+                        crate::word_as(copy),
+                        crate::word_as(count),
+                        crate::word_as(scale)
+                    )
+                );
                 e.mem.free(copy);
             }
         }
@@ -3302,7 +3366,29 @@ pub fn create_stage_explosions(
         for i in 0..9 {
             words.push(e.mem.u32(transform + 4 * i));
         }
-        e.call(CREATE_EXPLOSION, &words);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009a_c9c0,
+            crate::ai::explosion::fn_009ac9c0(
+                e,
+                crate::word_as(words[0]),
+                crate::word_as(words[1]),
+                crate::word_as(words[2]),
+                crate::word_as(words[3]),
+                crate::word_as(words[4]),
+                crate::word_as(words[5]),
+                crate::word_as(words[6]),
+                crate::word_as(words[7]),
+                crate::word_as(words[8]),
+                crate::word_as(words[9]),
+                crate::word_as(words[10]),
+                crate::word_as(words[11]),
+                crate::word_as(words[12]),
+                crate::word_as(words[13]),
+                crate::word_as(words[14]),
+                crate::word_as(words[15])
+            )
+        );
         created += 1;
     }
     let children = e.vcall(node.addr(), 0xc, &args![]).u32();
@@ -3362,9 +3448,17 @@ pub fn bgs_destructible_object_form_spawn_debris_at_debris_nodes(
             0x008d_6f30,
             crate::ai_queries::queries::word_at_40(e, crate::word_as(reference))
         );
-        e.call(
-            SPAWN_DEBRIS,
-            &args![debris, word, translation, count, scale],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004f_a6f0,
+            crate::forms::run_004fa1a0::fn_004fa6f0(
+                e,
+                crate::word_as(debris),
+                crate::word_as(word),
+                crate::word_as(translation),
+                crate::word_as(count),
+                crate::word_as(scale)
+            )
         );
         spawned += 1;
     }
@@ -5629,9 +5723,14 @@ pub fn tes_object_weap_init_item(e: &mut Engine, this: Ptr<TesObjectWeap>) {
         let arg1 = weapon;
         engine_core::typed_call!(crate::forms::FAMILY, 0x0047_b8e0, crate::forms::file_records::bgs_repair_item_list_init_item(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
     };
-    e.call(
-        PICKUP_PUTDOWN_SOUNDS_INIT_ITEM,
-        &args![weapon + PICKUP_PUTDOWN_SOUNDS, weapon],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_b6a0,
+        crate::forms::bgspickupputdownsounds::bgs_pickup_putdown_sounds_init_item(
+            e,
+            crate::word_as(weapon + PICKUP_PUTDOWN_SOUNDS),
+            crate::word_as(weapon)
+        )
     );
 
     let id = e.call(GET_PROJECTILE, &args![this, 0u32]).u32();
@@ -6848,8 +6947,20 @@ pub fn compare_weather(e: &mut Engine, this: Ptr<TESWeather>, form: u32) -> bool
     }
     let mut theirs = source.wrapping_add(0x1f8);
     let mut mine = base.wrapping_add(0x1f8);
-    let their_count = e.call(WEATHER_LIST_COUNT, &args![theirs]).u32();
-    if their_count != e.call(WEATHER_LIST_COUNT, &args![mine]).u32() {
+    let their_count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(theirs))
+    ))
+    .u32();
+    if their_count
+        != engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x005a_e380,
+            crate::ai::vats::vats_get_count(e, crate::word_as(mine))
+        ))
+        .u32()
+    {
         return true;
     }
     while theirs != 0 && mine != 0 {
@@ -8264,8 +8375,20 @@ pub fn compare_races(e: &mut Engine, this: Ptr, other: u32) -> bool {
     for hair in [true, false] {
         let mut node = race_feature_list(e, source, hair);
         let list = race_feature_list(e, this.addr(), hair);
-        let mine = e.call(LIST_COUNT, &args![list]).u32();
-        if mine != e.call(LIST_COUNT, &args![node]).u32() {
+        let mine = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x005a_e380,
+            crate::ai::vats::vats_get_count(e, crate::word_as(list))
+        ))
+        .u32();
+        if mine
+            != engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x005a_e380,
+                crate::ai::vats::vats_get_count(e, crate::word_as(node))
+            ))
+            .u32()
+        {
             return true;
         }
         while node != 0 {
@@ -9307,8 +9430,15 @@ pub fn combat_formulas_get_weapon_shots_per_second(
             ) {
                 1
             } else {
-                e.call(WEAPON_GET_CLIP_ROUNDS, &args![weapon, mod_flag_2 as u32])
-                    .i32()
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004f_e160,
+                    crate::forms::bgsprojectile::tes_object_weap_get_form_clip_rounds(
+                        e,
+                        crate::word_as(weapon),
+                        crate::word_as(mod_flag_2 as u32)
+                    )
+                )
             };
             let per_clip = to_float(reload_time as f64 / clip as f64);
             let combined = to_float((1.0 / shots_per_second as f64) + per_clip as f64);

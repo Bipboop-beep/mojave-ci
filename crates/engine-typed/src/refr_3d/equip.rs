@@ -27,7 +27,11 @@ pub fn fn_00571760(e: &mut Engine, this: Ptr, item: u32) {
     if get_3d(e, me) == 0 {
         return;
     }
-    let name = e.call(0x0055_d520, &args![me]).u32();
+    let name = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_d520,
+        crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(me))
+    );
     if (engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_7750,
@@ -73,7 +77,16 @@ pub fn fn_00571760(e: &mut Engine, this: Ptr, item: u32) {
             });
         }
         if biped != 0 {
-            e.call(0x004a_b750, &args![biped, item, slots]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_b750,
+                crate::cell_refs::biped_anim::fn_004ab750(
+                    e,
+                    crate::word_as(biped),
+                    crate::word_as(item),
+                    crate::word_as(slots)
+                )
+            );
         }
         biped = typed_call!(crate::ai::FAMILY, 0x0095_0b00, crate::ai::methods::player_character_get_biped(e, crate::word_as(player), 0u8); words player, 0u32);
         if typed_call!(
@@ -158,7 +171,16 @@ pub fn fn_00571760(e: &mut Engine, this: Ptr, item: u32) {
     let part = match jip_part {
         Some(part) => part,
         None if biped != 0 => {
-            e.call(0x004a_b750, &args![biped, item, slots]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_b750,
+                crate::cell_refs::biped_anim::fn_004ab750(
+                    e,
+                    crate::word_as(biped),
+                    crate::word_as(item),
+                    crate::word_as(slots)
+                )
+            );
             0
         }
         // the biped part of the item is embedded at +0x3c
@@ -166,7 +188,18 @@ pub fn fn_00571760(e: &mut Engine, this: Ptr, item: u32) {
         None => 0,
     };
     if part != 0 {
-        e.call(0x004a_eed0, &args![item, part, 5u32, me, 0u32]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_eed0,
+            crate::cell_refs::biped_anim::biped_anim_load_and_attach_add_on(
+                e,
+                crate::word_as(item),
+                crate::word_as(part),
+                crate::word_as(5u32),
+                crate::word_as(me),
+                crate::word_as(0u32)
+            )
+        );
         let loading = e.global::<u32>(GLOBAL_LOADING_OBJECT);
         if !typed_call!(
             crate::extra_data::FAMILY,
@@ -377,7 +410,16 @@ pub fn tes_object_refr_remove_weapon(e: &mut Engine, this: Ptr) {
     }
     if me == e.global::<u32>(GLOBAL_PLAYER) {
         biped = typed_call!(crate::ai::FAMILY, 0x0095_0b00, crate::ai::methods::player_character_get_biped(e, crate::word_as(player), 1u8); words player, 1u32);
-        e.call(0x009c_8950, &args![0x011f_2250u32, 0u32, 1u32]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009c_8950,
+            crate::ai::vats::vats_quit_vats_playback(
+                e,
+                crate::word_as(0x011f_2250u32),
+                crate::word_as(0u32),
+                crate::word_as(1u32)
+            )
+        );
         if biped != 0 {
             typed_call!(
                 crate::cell_refs::FAMILY,

@@ -3428,7 +3428,15 @@ pub fn bgs_terminal_is_terminal_ref_in_use(e: &mut Engine, reference: u32) -> bo
     {
         return false;
     }
-    !e.call(0x0056_8260, &args![object, 1u32]).bool()
+    !engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8260,
+        crate::cell_refs::object_refr_p2::tes_object_refr_has_free_marker(
+            e,
+            crate::word_as(object),
+            crate::word_as(1u32)
+        )
+    )
 }
 
 // Typed from 00501870
@@ -3571,7 +3579,15 @@ pub fn tes_casino_chips_init_item(e: &mut Engine, this: Ptr) {
             crate::word_as(this)
         )
     );
-    e.call(0x0047_b6a0, &args![base + FIELD_88, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_b6a0,
+        crate::forms::bgspickupputdownsounds::bgs_pickup_putdown_sounds_init_item(
+            e,
+            crate::word_as(base + FIELD_88),
+            crate::word_as(this)
+        )
+    );
     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
 }
 
@@ -4449,7 +4465,16 @@ pub fn tes_object_cont_handle_open_finish(e: &mut Engine, _this: Ptr, reference:
         return;
     }
     engine_core::typed_call!(crate::interface::FAMILY, 0x0070_9470, crate::interface::interface_cpp_p2::interface_queue_menu_create(e, 1u32, crate::word_as(reference), 0u32, 0u32, 1u32); words 1u32, reference, 0u32, 0u32, 1u32; unused 0u32);
-    e.call(0x0047_a560, &args![reference, actor, 0u32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_a560,
+        crate::forms::bgsopencloseform::bgs_open_close_form_handle_activate(
+            e,
+            crate::word_as(reference),
+            crate::word_as(actor),
+            crate::word_as(0u32)
+        )
+    );
 }
 
 // Typed from 005173d0
@@ -4680,7 +4705,15 @@ pub fn tes_object_imod_init_item(e: &mut Engine, this: Ptr) {
         0x0048_aa80,
         crate::forms::texture_swaps::resolve(e, crate::word_as(base + MODEL), crate::word_as(this))
     );
-    e.call(0x0047_b6a0, &args![base + SOUNDS, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_b6a0,
+        crate::forms::bgspickupputdownsounds::bgs_pickup_putdown_sounds_init_item(
+            e,
+            crate::word_as(base + SOUNDS),
+            crate::word_as(this)
+        )
+    );
     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
 }
 
@@ -5464,7 +5497,16 @@ pub fn ni_form_array_get_index_for_form(e: &mut Engine, this: Ptr, form: u32) ->
     if array == 0 {
         return u32::MAX;
     }
-    e.call(0x004d_6100, &args![array, form]).u32()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_6100,
+        crate::cell_refs::niformarray::ni_form_array_get_index_for_form(
+            e,
+            crate::word_as(array),
+            crate::word_as(form)
+        )
+    ))
+    .u32()
 }
 
 // Typed from 0058bcc0
@@ -5881,7 +5923,15 @@ pub fn tes_caravan_card_init_item(e: &mut Engine, this: Ptr) {
             crate::word_as(this)
         )
     );
-    e.call(0x0047_b6a0, &args![base + FIELD_8C, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_b6a0,
+        crate::forms::bgspickupputdownsounds::bgs_pickup_putdown_sounds_init_item(
+            e,
+            crate::word_as(base + FIELD_8C),
+            crate::word_as(this)
+        )
+    );
     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
 }
 
@@ -5906,7 +5956,15 @@ pub fn tes_caravan_money_init_item(e: &mut Engine, this: Ptr) {
             crate::word_as(this)
         )
     );
-    e.call(0x0047_b6a0, &args![base + FIELD_80, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_b6a0,
+        crate::forms::bgspickupputdownsounds::bgs_pickup_putdown_sounds_init_item(
+            e,
+            crate::word_as(base + FIELD_80),
+            crate::word_as(this)
+        )
+    );
     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
 }
 
@@ -6183,7 +6241,11 @@ pub fn bgs_entry_point_function_data_activate_choice_init_item(
         crate::forms::inventory_updates::tesdatahandler_get_offset(e)
     );
     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_b2b0, crate::cell_refs::methods::message_handler_inc_disable_warning_count(e, 1u8); words 1u32);
-    e.call(0x004f_ffe0, &args![0u32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_ffe0,
+        crate::forms::terminal::set_thread_word(e, crate::word_as(0u32))
+    );
     engine_core::typed_call!(
         crate::scripts::FAMILY,
         0x005a_b400,
@@ -6199,7 +6261,11 @@ pub fn bgs_entry_point_function_data_activate_choice_init_item(
         0x0046_e8a0,
         crate::forms::inventory_updates::tesdatahandler_get_offset(e)
     );
-    e.call(0x004f_ffe0, &args![saved]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_ffe0,
+        crate::forms::terminal::set_thread_word(e, crate::word_as(saved))
+    );
     if errors != 0 {
         let owner_id = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
@@ -7253,7 +7319,16 @@ pub fn ni_form_array_get_index_for_form_2(e: &mut Engine, this: Ptr, form: u32) 
     if children == 0 {
         return u32::MAX;
     }
-    e.call(0x004d_6100, &args![children, form]).u32()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_6100,
+        crate::cell_refs::niformarray::ni_form_array_get_index_for_form(
+            e,
+            crate::word_as(children),
+            crate::word_as(form)
+        )
+    ))
+    .u32()
 }
 
 // Typed from 005ff770

@@ -164,7 +164,11 @@ pub fn script_get_offers_service_condition_function(
     }
     // "%s is not offering services" / "%s  is offering services"
     if let Some(format) = trace_choice(e, result, 0x0103_5c10, 0x0103_5c2c) {
-        let name = e.call(REF_GET_NAME, &args![actor]).u32();
+        let name = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_d520,
+            crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(actor))
+        );
         e.call(DEBUG_PRINT, &args![format, name]);
     }
     true
@@ -612,7 +616,11 @@ pub fn script_is_actor_evil_condition_function(
         }
         // "%s  is not evil " / "%s  is evil "
         if let Some(format) = trace_choice(e, result, 0x0103_5db0, 0x0103_5dc4) {
-            let name = e.call(REF_GET_NAME, &args![actor]).u32();
+            let name = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_d520,
+                crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(actor))
+            );
             e.call(DEBUG_PRINT, &args![format, name]);
         }
     }
@@ -640,7 +648,11 @@ pub fn script_is_actor_victim_condition_function(
         }
         // "%s  is not a crime victim " / "%s  crime victim "
         if let Some(format) = trace_choice(e, result, 0x0103_5dd4, 0x0103_5df0) {
-            let name = e.call(REF_GET_NAME, &args![actor]).u32();
+            let name = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_d520,
+                crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(actor))
+            );
             e.call(DEBUG_PRINT, &args![format, name]);
         }
     }

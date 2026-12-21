@@ -347,7 +347,11 @@ fn append_viewer_string(e: &mut Engine, strings: Ptr, slot: Ptr) {
     let capacity = e.mem.u16(strings.addr() + 8) as u32;
     if count >= capacity {
         let grow = e.mem.u16(strings.addr() + 0xe) as u32 + count;
-        e.call(0x0096_ad30, &args![strings, grow]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_ad30,
+            crate::ai::run_0096ad00::fn_0096ad30(e, crate::word_as(strings), crate::word_as(grow))
+        );
     }
     engine_core::typed_call!(
         crate::process::FAMILY,
@@ -988,7 +992,15 @@ fn ray_test(
         ) != 0);
         let scale = e.mem.u32(holder + 0x18);
         if !scaled || scale == 1.0f32.to_bits() {
-            e.call(NI_TO_HAVOK, &args![frame + 0x20, node + 0x68]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_df80,
+                crate::cell_refs::refr_updates::ni2hk(
+                    e,
+                    crate::word_as(frame + 0x20),
+                    crate::word_as(node + 0x68)
+                )
+            );
             if engine_core::typed_call!(
                 crate::draw_f::FAMILY,
                 0x0043_b300,

@@ -208,7 +208,11 @@ pub fn script_is_actor_detected(e: &mut Engine, a: ScriptArgs) -> bool {
             } else {
                 MSG_DETECTED
             };
-            let name = e.call(0x0055_d520, &args![actor]).u32();
+            let name = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_d520,
+                crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(actor))
+            );
             commands::console_print(e, &args![format, name]);
         }
     }
@@ -519,7 +523,11 @@ pub fn script_queue_player_menu(e: &mut Engine, a: ScriptArgs) -> bool {
     if commands::player(e).addr() == 0 {
         return true;
     }
-    e.call(0x005d_a540, &args![a]).bool()
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_a540,
+        crate::scripts::script_functions_p7::fn_005da540(e, crate::word_as(a))
+    )
 }
 
 // Typed from 005cfc50

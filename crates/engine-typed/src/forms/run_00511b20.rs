@@ -108,7 +108,15 @@ pub fn fn_00511b20(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             CHUNK_MODL | CHUNK_MODD | CHUNK_MOSD | CHUNK_MODT => {
                 let model = if base == 0 { 0 } else { base + 0x18 };
-                e.call(LOAD_MODEL_CHUNK, &args![model, file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_92d0,
+                    crate::forms::models::load_model(
+                        e,
+                        crate::word_as(model),
+                        crate::word_as(file)
+                    )
+                );
             }
             CHUNK_MODS => {
                 let size = typed_call!(
@@ -140,9 +148,16 @@ pub fn fn_00511b20(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     )
                     .into_ret()
                     .u16();
-                    e.call(
-                        UNPACK_TEXTURE_SWAP,
-                        &args![base + 0x18, buffer, size, u32::from(word)],
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_a7b0,
+                        crate::forms::texture_swaps::unpack(
+                            e,
+                            crate::word_as(base + 0x18),
+                            crate::word_as(buffer),
+                            crate::word_as(size),
+                            crate::word_as(u32::from(word))
+                        )
                     );
                 });
             }

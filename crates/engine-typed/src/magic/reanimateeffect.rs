@@ -247,7 +247,7 @@ pub fn reanimate_effect_copy(e: &mut Engine, this: Ptr<ReanimateEffect>) -> u32 
             )
         )
         .into_ret()
-        .ptr()
+        .ptr::<()>()
         .addr()
     } else {
         0
@@ -745,9 +745,21 @@ fn rise(
         0x0056_df00,
         crate::cell_refs::lifecycle::tesobjectrefr_query(e, crate::word_as(target_rotation))
     );
-    e.call(CONVERT_0056DFF0, &args![target_rotation, rotation]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_dff0,
+        crate::cell_refs::refr_updates::fn_0056dff0(
+            e,
+            crate::word_as(target_rotation),
+            crate::word_as(rotation)
+        )
+    );
     let start = local(0x110);
-    e.call(QUATERNION_CONSTRUCT_006240D0, &args![start]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_40d0,
+        crate::havok::collision_listener::construct_record(e, crate::word_as(start))
+    );
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0056_1500,
@@ -768,7 +780,11 @@ fn rise(
         )
     );
     let blended = local(0x130);
-    e.call(QUATERNION_CONSTRUCT_006240D0, &args![blended]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_40d0,
+        crate::havok::collision_listener::construct_record(e, crate::word_as(blended))
+    );
     let fraction = x87_quiet_bits(e.mem.u32(local(0x24)));
     typed_call!(
         crate::havok::FAMILY,

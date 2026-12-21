@@ -304,7 +304,12 @@ pub fn tesnpc_compare(e: &mut Engine, this: Ptr<TESNPC>, other: Ptr) -> bool {
     )
     .into_ret()
     .u32();
-    let own_count = e.call(0x005a_e380, &args![own_parts]).u32();
+    let own_count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(own_parts))
+    ))
+    .u32();
     let other_parts = typed_call!(
         crate::forms::FAMILY,
         0x0060_2170,
@@ -312,7 +317,12 @@ pub fn tesnpc_compare(e: &mut Engine, this: Ptr<TESNPC>, other: Ptr) -> bool {
     )
     .into_ret()
     .u32();
-    let other_count = e.call(0x005a_e380, &args![other_parts]).u32();
+    let other_count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(other_parts))
+    ))
+    .u32();
     if own_count != other_count {
         return true;
     }
@@ -779,7 +789,15 @@ pub fn tesnpc_load(e: &mut Engine, this: Ptr<TESNPC>, file: Ptr) -> bool {
             }
             TAG_MODL | TAG_MODT => {
                 let component = component_of(base, COMPONENT_MODEL);
-                e.call(MODEL_LOAD_CHUNK, &args![component, file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_92d0,
+                    crate::forms::models::load_model(
+                        e,
+                        crate::word_as(component),
+                        crate::word_as(file)
+                    )
+                );
             }
             TAG_SCRI => {
                 let script = chunk_word(e, file_addr);
@@ -1685,7 +1703,16 @@ pub fn fn_00606540(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr, biped: Ptr, fo
             0x0072_6070,
             leaf::word_at_4(e, this.addr() + COMPONENT_RACE)
         );
-        e.call(0x004a_b250, &args![biped, race, female]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_b250,
+            crate::cell_refs::biped_anim::fn_004ab250(
+                e,
+                crate::word_as(biped),
+                crate::word_as(race),
+                crate::word_as(female)
+            )
+        );
     }
     let cast = typed_call!(
         crate::crt::FAMILY,
@@ -2068,10 +2095,7 @@ pub fn fn_0060be80(
 ) {
     with_argument_words(e, &[first, last, destination_end], 0, |e, words| {
         let tag = overload_tag(e, &[words, words + 8]);
-        e.call(
-            COPY_BACKWARD,
-            &args![first, last, destination_end, tag_byte & 0xff, tag, 0u32],
-        );
+        engine_core::typed_call!(crate::scripts::FAMILY, 0x0060_c290, crate::scripts::quest::fn_0060c290(e, crate::word_as(first), crate::word_as(last), crate::word_as(destination_end)); words first, last, destination_end ; unused tag_byte & 0xff, tag, 0u32);
     });
 }
 

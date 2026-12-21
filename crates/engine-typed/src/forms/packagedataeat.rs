@@ -85,7 +85,16 @@ pub fn tes_eat_package_data_copy(e: &mut Engine, this: Ptr, other: Ptr) {
         };
         e.mem.set_u32(base + 4, location);
         let theirs = e.mem.u32(cast + 4);
-        e.call(LOCATION_COPY, &args![location, theirs, 0u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_f4d0,
+            crate::forms::package_location::copy_location(
+                e,
+                crate::word_as(location),
+                crate::word_as(theirs),
+                crate::word_as(0u32)
+            )
+        );
     }
 }
 

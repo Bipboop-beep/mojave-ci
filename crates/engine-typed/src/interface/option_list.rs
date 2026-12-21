@@ -123,7 +123,15 @@ fn adjacent(e: &mut Engine, list: u32, up: bool) -> Option<u32> {
     let node = match (at, up) {
         (0, true) => typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, list)),
         (0, false) => typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, list)),
-        (_, true) => e.call(0x007b_5300, &args![list, at]).u32(),
+        (_, true) => engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x007b_5300,
+            crate::dispatch::unplaced_a_011::list_node_item(
+                e,
+                crate::word_as(list),
+                crate::word_as(at)
+            )
+        ),
         (_, false) => typed_call!(
             multibound::FAMILY,
             0x007b_52d0,
@@ -148,7 +156,11 @@ pub fn navigate(e: &mut Engine, list: u32, button: i32) -> bool {
             0x0073_ac90,
             super::interface_ranges::fn_0073ac90(e, Ptr::new(list))
         )),
-        16 => Some(e.call(0x007b_5370, &args![list]).u32()),
+        16 => Some(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x007b_5370,
+            crate::dispatch::unplaced_a_011::list_tail_item_ptr(e, crate::word_as(list))
+        )),
         _ => return false,
     };
     let focus = list + 32;
@@ -199,7 +211,15 @@ fn node_item(e: &mut Engine, list: u32, node: u32) -> u32 {
 fn position_remaining(e: &mut Engine, list: u32, cursor: u32) {
     while e.mem.u32(cursor) != 0 {
         let at = e.mem.u32(cursor);
-        let prior = e.call(0x007b_5300, &args![list, at]).u32();
+        let prior = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x007b_5300,
+            crate::dispatch::unplaced_a_011::list_node_item(
+                e,
+                crate::word_as(list),
+                crate::word_as(at)
+            )
+        );
         let above = if prior == 0 {
             0
         } else {
@@ -246,7 +266,14 @@ pub fn remove_option(e: &mut Engine, list: u32, id: u32) {
             if e.mem.u32(list + 32) == item {
                 let following = e.mem.u32(cursor);
                 let replacement = if following == 0 {
-                    let tail = e.call(0x007b_5370, &args![list]).u32();
+                    let tail = engine_core::typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x007b_5370,
+                        crate::dispatch::unplaced_a_011::list_tail_item_ptr(
+                            e,
+                            crate::word_as(list)
+                        )
+                    );
                     e.mem.u32(tail)
                 } else {
                     node_item(e, list, following)
@@ -280,7 +307,15 @@ fn insert_and_place(e: &mut Engine, list: Ptr, item: u32, before: u32) -> u32 {
         let cursor = frame.addr() + 4;
         e.mem.set_u32(frame.addr(), item);
         if before == 0 {
-            e.call(0x004e_d8c0, &args![list, frame]);
+            engine_core::typed_call!(
+                crate::scene::FAMILY,
+                0x004e_d8c0,
+                crate::scene::unplaced_a_004::list_push_item(
+                    e,
+                    crate::word_as(list),
+                    crate::word_as(frame)
+                )
+            );
         } else {
             typed_call!(
                 crate::main_unit::FAMILY,

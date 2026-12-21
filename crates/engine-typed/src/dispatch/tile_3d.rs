@@ -449,7 +449,11 @@ pub fn remove_properties(e: &mut Engine, this: Ptr<Tile3D>, node: Ptr) {
             crate::word_as(2u32)
         )
     );
-    e.call(CHILDREN_COMPACT, &args![node.addr() + 0x9c]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_fc80,
+        crate::cell_refs::biped_anim::fn_004afc80(e, crate::word_as(node.addr() + 0x9c))
+    );
     typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_fe50,

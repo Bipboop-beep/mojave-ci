@@ -1834,7 +1834,7 @@ fn print_procedure_message(e: &mut Engine, this: u32, actor: u32, format: u32) {
     let entry = e
         .mem
         .u32(PROCEDURE_TYPE_NAMES.wrapping_add(kind.wrapping_mul(4)));
-    let type_name = e.call(NAME_00464F30, &args![entry, 0u32]).u32();
+    let type_name = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(entry)); words entry ; unused 0u32);
     let name = typed_call!(
         crate::cell_refs::FAMILY,
         0x0055_d520,

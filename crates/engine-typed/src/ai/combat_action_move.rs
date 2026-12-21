@@ -84,8 +84,18 @@ pub fn combat_action_move_start_movement_procedure(e: &mut Engine, controller: u
                 .into_ret()
                 .f64(),
             );
-            e.call(PROCEDURE_009D69F0, &args![block, target, value, word])
-                .u32()
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009d_69f0,
+                crate::ai::run_009d69f0::fn_009d69f0(
+                    e,
+                    crate::word_as(block),
+                    crate::word_as(target),
+                    crate::word_as(value),
+                    crate::word_as(word)
+                )
+            )
+            .addr()
         } else {
             0
         }

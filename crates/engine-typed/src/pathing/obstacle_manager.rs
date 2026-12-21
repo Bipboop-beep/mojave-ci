@@ -910,7 +910,14 @@ pub fn clear_all_obstacles(e: &mut Engine, this: Ptr) {
                 scene::containers::list_clear(e, Ptr::new(base + field))
             );
         }
-        e.call(UPDATE_LIST_CLEAR_ADDR, &args![base + OBSTACLES_UPDATE_LIST]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004e_e920,
+            crate::forms::run_004ee920::fn_004ee920(
+                e,
+                crate::word_as(base + OBSTACLES_UPDATE_LIST)
+            )
+        );
         e.call(QUEUE_CLEAR, &args![base + QUEUE_ADD, 0u32]);
         e.call(QUEUE_CLEAR, &args![base + QUEUE_REMOVE, 0u32]);
         if e.mem.u8(base + B_DRAW_OBSTACLES) != 0 {

@@ -277,7 +277,15 @@ pub fn bhk_collision_object_hk_to_ni_transform(e: &mut Engine, this: Ptr<BhkColl
                 crate::word_as(transform)
             )
         );
-        e.call(BODY_GET_TRANSLATION, &args![body, transform + 0x24]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_0bc0,
+            crate::cell_refs::object_refr::bhk_rigid_body_get_position(
+                e,
+                crate::word_as(body),
+                crate::word_as(transform + 0x24)
+            )
+        );
         e.vcall(this.addr(), 0xb8, &args![transform]);
     });
 }

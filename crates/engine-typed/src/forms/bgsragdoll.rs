@@ -296,7 +296,15 @@ pub fn bgs_ragdoll_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             // MODL, MODT
             0x4c44_4f4d | 0x5444_4f4d => {
                 let model = if this.is_null() { 0 } else { base + 0x18 };
-                e.call(LOAD_MODEL_CHUNK, &args![model, file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_92d0,
+                    crate::forms::models::load_model(
+                        e,
+                        crate::word_as(model),
+                        crate::word_as(file)
+                    )
+                );
             }
             // DATA
             0x4154_4144 => {

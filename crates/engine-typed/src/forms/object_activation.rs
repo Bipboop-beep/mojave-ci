@@ -34,10 +34,22 @@ fn reference_lock(e: &mut Engine, reference: Ptr) -> u32 {
     )
 }
 fn lock_engaged(e: &mut Engine, lock: u32) -> bool {
-    lock != 0 && e.call(0x0050_21a0, &args![lock]).bool()
+    lock != 0
+        && engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_21a0,
+            crate::forms::unplaced_a_004::flag_bit_0_at_8(e, crate::word_as(lock))
+        )
 }
 fn release_lock(e: &mut Engine, reference: Ptr) {
-    let extra = e.call(0x0056_91f0, &args![reference]).u32();
+    let extra = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_91f0,
+        crate::cell_refs::object_refr_p2::tes_object_refr_get_extra_lock(
+            e,
+            crate::word_as(reference)
+        )
+    );
     if extra != 0 {
         typed_call!(
             FAMILY,
@@ -125,11 +137,29 @@ fn unlock_with_key(e: &mut Engine, reference: Ptr, lock: u32, guard: u32) {
     });
     let unlocking = e.global::<u32>(guard);
     let player = e.global::<u32>(PLAYER);
-    e.call(0x0057_3170, &args![unlocking, player, 0u32, 0u32, 1u32]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_3170,
+        crate::cell_refs::object_refr_p4::tes_object_refr_activate(
+            e,
+            crate::word_as(unlocking),
+            crate::word_as(player),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(1u32)
+        )
+    );
     e.set_global(guard, 0u32);
 }
 fn pick_lock(e: &mut Engine, reference: Ptr, door: bool) {
-    let extra = e.call(0x0056_91f0, &args![reference]).u32();
+    let extra = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_91f0,
+        crate::cell_refs::object_refr_p2::tes_object_refr_get_extra_lock(
+            e,
+            crate::word_as(reference)
+        )
+    );
     e.with_stack(4, |e, bonus| {
         e.mem.set_f32(bonus.addr(), 0.0);
         let player = e.global::<u32>(PLAYER);
@@ -399,7 +429,16 @@ pub fn activate_container(
         {
             e.vcall(form.addr() + 0x84, 0, &args![reference, actor]);
         } else {
-            e.call(0x0047_a560, &args![reference, actor, 0u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0047_a560,
+                crate::forms::bgsopencloseform::bgs_open_close_form_handle_activate(
+                    e,
+                    crate::word_as(reference),
+                    crate::word_as(actor),
+                    crate::word_as(0u32)
+                )
+            );
         }
         return true;
     }
@@ -427,8 +466,20 @@ pub fn activate_container(
     true
 }
 fn move_npc(e: &mut Engine, activator: Ptr, data: u32, cell: u32, world: u32) {
-    let position = e.call(0x0071_7e50, &args![data]).u32();
-    e.call(0x0057_5830, &args![activator, position]);
+    let position = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(data))
+    );
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5830,
+        crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(
+            e,
+            crate::word_as(activator),
+            crate::word_as(position)
+        )
+    );
     let tes = e.global::<u32>(0x011d_ea10);
     let pitch = if cell != 0
         && typed_call!(
@@ -464,7 +515,16 @@ fn move_npc(e: &mut Engine, activator: Ptr, data: u32, cell: u32, world: u32) {
             ai::actor_melee::set_force_update_quest(e, Ptr::new(actor), 0u8)
         );
     }
-    e.call(0x0057_3800, &args![activator, cell, world]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_3800,
+        crate::cell_refs::object_refr_p4::tes_object_refr_move_ref_to_new_space(
+            e,
+            crate::word_as(activator),
+            crate::word_as(cell),
+            crate::word_as(world)
+        )
+    );
 }
 fn move_player(e: &mut Engine, player: u32, door: Ptr, reference: Ptr) {
     if typed_call!(
@@ -618,9 +678,15 @@ pub fn activate_door(
     }
     if data == 0 || actor == 0 {
         release_lock(e, reference);
-        e.call(
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
             0x0047_a560,
-            &args![reference, activator, component(door, 0x70)],
+            crate::forms::bgsopencloseform::bgs_open_close_form_handle_activate(
+                e,
+                crate::word_as(reference),
+                crate::word_as(activator),
+                crate::word_as(component(door, 0x70))
+            )
         );
         return true;
     }

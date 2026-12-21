@@ -366,10 +366,19 @@ pub fn script_stop_magic_effect(e: &mut Engine, a: ScriptArgs) -> bool {
         }
     }
     if echo_enabled(e) {
-        if e.call(GET_REFERENCE_NAME, &args![this_obj]).u32() == 0 {
+        if engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_d520,
+            crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(this_obj))
+        ) == 0
+        {
             console_print(e, &args![MSG_EFFECT_REMOVED_UNNAMED]);
         } else {
-            let name = e.call(GET_REFERENCE_NAME, &args![this_obj]).u32();
+            let name = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_d520,
+                crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(this_obj))
+            );
             console_print(e, &args![MSG_EFFECT_REMOVED, name]);
         }
     }
@@ -679,7 +688,11 @@ pub fn script_is_in_dangerous_water_function(e: &mut Engine, a: ScriptArgs) -> b
 /// saved animation and the saved Havok data from its extra data list. Always succeeds.
 pub fn script_reset_3d_state_function(e: &mut Engine, a: ScriptArgs) -> bool {
     if !a.this_obj.is_null() {
-        e.call(REFERENCE_UNLOAD_3D, &args![a.this_obj]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_f970,
+            crate::cell_refs::object_refr::fn_0055f970(e, crate::word_as(a.this_obj))
+        );
         let list = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
@@ -901,7 +914,11 @@ pub fn script_set_item_value_function(e: &mut Engine, a: ScriptArgs) -> bool {
                     )
                 );
                 if echo_enabled(e) {
-                    let name = e.call(GET_REFERENCE_NAME, &args![a.this_obj]).u32();
+                    let name = engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0055_d520,
+                        crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(a.this_obj))
+                    );
                     console_print(e, &args![MSG_SET_ITEM_VALUE, name, value]);
                 }
                 typed_call!(
@@ -995,7 +1012,11 @@ pub fn fn_005d3f10(e: &mut Engine, a: ScriptArgs) -> bool {
         }
     }
     if echo_enabled(e) {
-        let name = e.call(GET_REFERENCE_NAME, &args![this_obj]).u32();
+        let name = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_d520,
+            crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(this_obj))
+        );
         console_print(e, &args![MSG_REFRACTION_SET, name, f64::from(value)]);
     }
     true
@@ -1171,7 +1192,11 @@ pub fn script_delete_reference(e: &mut Engine, a: ScriptArgs) -> bool {
         if reference.is_null() {
             console_print(e, &args![MSG_NO_REFERENCE_TO_FLUSH]);
         } else {
-            let name = e.call(GET_REFERENCE_NAME, &args![reference]).u32();
+            let name = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_d520,
+                crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(reference))
+            );
             console_print(e, &args![MSG_DELETING_REFERENCE, name]);
         }
     }

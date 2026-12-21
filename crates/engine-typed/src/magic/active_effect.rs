@@ -1025,7 +1025,14 @@ pub fn fn_00804560(e: &mut Engine, this: Ptr<ActiveEffect>, seconds: f32) {
                             )
                         );
                     } else {
-                        let hit_effects = e.call(MAGIC_HIT_EFFECT_INSTANTIATE, &args![this]).u32();
+                        let hit_effects = engine_core::typed_call!(
+                            crate::magic::FAMILY,
+                            0x0081_b8e0,
+                            crate::magic::magichiteffect::magic_hit_effect_instantiate_hit_effects(
+                                e,
+                                crate::word_as(this)
+                            )
+                        );
                         e.set(this, ActiveEffect::pHitEffects, hit_effects);
                     }
                 }
@@ -1089,7 +1096,14 @@ pub fn fn_00804560(e: &mut Engine, this: Ptr<ActiveEffect>, seconds: f32) {
             {
                 if hit_effects_due {
                     release_hit_effects(e, this);
-                    let hit_effects = e.call(MAGIC_HIT_EFFECT_INSTANTIATE, &args![this]).u32();
+                    let hit_effects = engine_core::typed_call!(
+                        crate::magic::FAMILY,
+                        0x0081_b8e0,
+                        crate::magic::magichiteffect::magic_hit_effect_instantiate_hit_effects(
+                            e,
+                            crate::word_as(this)
+                        )
+                    );
                     e.set(this, ActiveEffect::pHitEffects, hit_effects);
                     typed_call!(FAMILY, 0x0080_4ba0, fn_00804ba0(e, this, 0x40));
                 }

@@ -797,7 +797,15 @@ pub fn bgs_projectile_load(e: &mut Engine, this: Ptr<BGSProjectile>, file: Ptr) 
             }
             CHUNK_MODL | CHUNK_MODT => {
                 let model = component(object, MODEL);
-                e.call(MODEL_LOAD_MODEL_CHUNK, &args![model, file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_92d0,
+                    crate::forms::models::load_model(
+                        e,
+                        crate::word_as(model),
+                        crate::word_as(file)
+                    )
+                );
             }
             CHUNK_VNAM => {
                 let level = e.with_stack(4, |e, slot| {
@@ -897,7 +905,13 @@ pub fn bgs_projectile_save(e: &mut Engine, this: Ptr<BGSProjectile>) {
         };
         e.mem.set_u32(object + offset, id);
     }
-    if e.call(SWAP_ON_SAVE, &[]).bool() {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1500,
+        crate::forms::fields::read_byte_order_flag(e)
+    ))
+    .bool()
+    {
         e.inline_helper()
             .call(0x004f_ccf0, &engine_core::args![data_block(this)]);
     }
@@ -911,7 +925,13 @@ pub fn bgs_projectile_save(e: &mut Engine, this: Ptr<BGSProjectile>) {
             crate::word_as(DATA_SIZE)
         )
     );
-    if e.call(SWAP_ON_SAVE, &[]).bool() {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1500,
+        crate::forms::fields::read_byte_order_flag(e)
+    ))
+    .bool()
+    {
         e.inline_helper()
             .call(0x004f_ccf0, &engine_core::args![data_block(this)]);
     }
@@ -996,7 +1016,11 @@ pub fn fn_004fdf60(e: &mut Engine, this: Ptr<BGSProjectile>) -> bool {
     )
     .into_ret()
     .u32();
-    let random = e.call(RANDOM, &[]).u32();
+    let random = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_7f50,
+        crate::forms::leveled_list::random_number(e)
+    );
     random % 100 < threshold
 }
 

@@ -816,9 +816,16 @@ pub fn reload(e: &mut Engine, this: Ptr, weapon: u32, mode: i32, flag: u8) -> bo
         } else {
             0
         };
-        let rounds = e
-            .call(CLIP_ROUNDS, &args![weapon, u32::from(modifier)])
-            .u32();
+        let rounds = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004f_e160,
+            crate::forms::bgsprojectile::tes_object_weap_get_form_clip_rounds(
+                e,
+                crate::word_as(weapon),
+                crate::word_as(u32::from(modifier))
+            )
+        ))
+        .u32();
         if rounds != typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, change))
             && count != typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, change))
         {
@@ -881,9 +888,26 @@ pub fn reload(e: &mut Engine, this: Ptr, weapon: u32, mode: i32, flag: u8) -> bo
                 crate::forms::operations::inventorychanges_test_in_order(e, crate::word_as(weapon))
             );
         let take_rounds = !uses_ammo
-            || (e.call(CLIP_ROUNDS, &args![weapon, u32::from(flag)]).i32()) < count as i32;
+            || (engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004f_e160,
+                crate::forms::bgsprojectile::tes_object_weap_get_form_clip_rounds(
+                    e,
+                    crate::word_as(weapon),
+                    crate::word_as(u32::from(flag))
+                )
+            )) < count as i32;
         let count = if take_rounds {
-            e.call(CLIP_ROUNDS, &args![weapon, u32::from(flag)]).u32()
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004f_e160,
+                crate::forms::bgsprojectile::tes_object_weap_get_form_clip_rounds(
+                    e,
+                    crate::word_as(weapon),
+                    crate::word_as(u32::from(flag))
+                )
+            ))
+            .u32()
         } else {
             count
         };
@@ -1026,9 +1050,15 @@ pub fn ammo_clip_percent(e: &mut Engine, this: Ptr) -> f32 {
     }
     let weapon = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, held));
     let modifier = e.call(HAS_MOD, &args![held, 2u32]).u8();
-    let rounds = e
-        .call(CLIP_ROUNDS, &args![weapon, u32::from(modifier)])
-        .i32();
+    let rounds = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_e160,
+        crate::forms::bgsprojectile::tes_object_weap_get_form_clip_rounds(
+            e,
+            crate::word_as(weapon),
+            crate::word_as(u32::from(modifier))
+        )
+    );
     let clip = x87_store32(f64::from(rounds));
     let count = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, change)) as i32;
     let count = x87_store32(f64::from(count));
@@ -1215,7 +1245,15 @@ pub fn use_ammo(e: &mut Engine, this: Ptr, amount: u32) -> u32 {
             );
         }
         if typed_call!(FAMILY, 0x0056_6950, movement::force_next_update(e, this)) != 0 {
-            e.call(0x008d_5cb0, &args![actor, 7u32]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x008d_5cb0,
+                crate::ai::followerbarks::follower_barks_trigger_follower_bark(
+                    e,
+                    crate::word_as(actor),
+                    crate::word_as(7u32)
+                )
+            );
         }
     }
     left

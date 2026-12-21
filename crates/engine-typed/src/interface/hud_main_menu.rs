@@ -1094,7 +1094,18 @@ fn set_info_item_details(
                 .into_ret()
                 .bool();
                 let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
-                quiet_f32(e.call(0x0048_ebc0, &args![form, uses_weight]).f64() as f32)
+                quiet_f32(
+                    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_ebc0,
+                        crate::forms::record_values::form_weight(
+                            e,
+                            crate::word_as(form),
+                            crate::word_as(uses_weight)
+                        )
+                    ))
+                    .f64() as f32,
+                )
             };
             if form_type == 0x28 && f64::from(weight) >= e.global::<f64>(0x0102_0758) {
                 e.with_stack(4, |e, factor| {
@@ -4471,7 +4482,15 @@ pub fn hud_main_menu_set_info_for_ref(
         .into_ret()
         .u32();
         if terminal {
-            if !e.call(0x0050_1ae0, &args![terminal_base, reference]).bool() {
+            if !engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0050_1ae0,
+                crate::forms::terminal::is_unlocked(
+                    e,
+                    crate::word_as(terminal_base),
+                    crate::word_as(reference)
+                )
+            ) {
                 let owner = typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0056_7790,
@@ -4569,7 +4588,14 @@ pub fn hud_main_menu_set_info_for_ref(
     if e.jg_events() {
         e.site(0x0077_6010, &[reference.addr()]);
     }
-    let target_type = e.call(0x0057_9280, &args![reference]).u32();
+    let target_type = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_9280,
+        crate::cell_refs::refr_queries::tes_object_refr_get_target_type(
+            e,
+            crate::word_as(reference)
+        )
+    );
     if target_type == 3 || target_type == 5 {
         let marker_found = e.with_stack(0x20, |e, marker| {
             e.mem.set_u32(marker.addr(), 0);
@@ -4829,7 +4855,15 @@ pub fn hud_main_menu_set_info_for_ref(
         true
     };
     let terminal_level = if terminal {
-        e.call(0x0050_11a0, &args![terminal_base, reference]).u32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_11a0,
+            crate::forms::terminal::hack_lock_level(
+                e,
+                crate::word_as(terminal_base),
+                crate::word_as(reference)
+            )
+        )
     } else {
         0
     };
@@ -5487,7 +5521,14 @@ pub fn hud_main_menu_set_info_for_ref(
         display_mask |= 4;
     }
 
-    let inventory_target_type = e.call(0x0057_9280, &args![reference]).u32();
+    let inventory_target_type = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_9280,
+        crate::cell_refs::refr_queries::tes_object_refr_get_target_type(
+            e,
+            crate::word_as(reference)
+        )
+    );
     let mut marked_actor = false;
     if actor {
         let player = current_player(e);
@@ -8413,7 +8454,15 @@ pub fn hud_main_menu_update_hotkeys_wheel(e: &mut Engine, this: Ptr<HUDMainMenu>
                     let item = if inventory == 0 {
                         0
                     } else {
-                        e.call(0x004b_f4b0, &args![inventory, index]).u32()
+                        engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x004b_f4b0,
+                            crate::forms::inventory_changes::fn_004bf4b0(
+                                e,
+                                crate::word_as(inventory),
+                                crate::word_as(index)
+                            )
+                        )
                     };
                     let mut icon = 0;
                     if item == 0 {
@@ -8659,7 +8708,15 @@ pub fn hud_main_menu_update_hotkeys_wheel(e: &mut Engine, this: Ptr<HUDMainMenu>
         let item = if inventory == 0 {
             0
         } else {
-            e.call(0x004b_f4b0, &args![inventory, highlighted]).u32()
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_f4b0,
+                crate::forms::inventory_changes::fn_004bf4b0(
+                    e,
+                    crate::word_as(inventory),
+                    crate::word_as(highlighted)
+                )
+            )
         };
         let mut icon = 0;
         if item == 0 {
@@ -9602,7 +9659,7 @@ fn fn_0077f0d0_in(e: &mut Engine) {
             )
         );
         let token = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, cancellation));
-        e.call(0x00b6_c0d0, &args![scene, token, 0_u32]);
+        engine_core::typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(scene), crate::word_as(token)); words scene, token ; unused 0_u32);
         typed_call!(
             crate::scene::FAMILY,
             0x004a_0fd0,

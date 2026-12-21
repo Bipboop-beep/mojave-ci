@@ -101,7 +101,15 @@ pub fn forward_two_words(e: &mut Engine, this: Ptr, first: u32, second: u32) {
             crate::word_as(first)
         )
     );
-    e.call(FORWARD_SECOND, &args![this.addr() + 0x30, second]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3f10,
+        crate::cell_refs::decal_picks::fn_004a3f10(
+            e,
+            crate::word_as(this.addr() + 0x30),
+            crate::word_as(second)
+        )
+    );
 }
 
 // Typed from 008cddb0
@@ -178,7 +186,12 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     let process = if block == 0 {
         0
     } else {
-        e.call(HIGH_PROCESS_CONSTRUCT, &args![block]).u32()
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x008d_7510,
+            crate::ai::high_process::high_process_high_process(e, crate::word_as(block))
+        )
+        .addr()
     };
     e.mem.set_u32(at + PROCESS, process);
     e.mem.set_u32(at + COLLISION, 0);
@@ -920,7 +933,15 @@ pub fn hit_ground(e: &mut Engine, this: Ptr, body: Ptr) -> bool {
         crate::animation::bone::set_translate(e, crate::word_as(node), crate::word_as(point))
     );
     let point = e.mem.u32(at + COLLISION) + COLLISION_POINT;
-    e.call(SET_LOCATION_ON_REFERENCE, &args![this, point]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5830,
+        crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(
+            e,
+            crate::word_as(this),
+            crate::word_as(point)
+        )
+    );
     e.with_stack(8, |e, frame| {
         let filter = frame.addr() + 4;
         let fresh = frame.addr();
@@ -1138,7 +1159,7 @@ pub fn hit_bounce(e: &mut Engine, this: Ptr, body: Ptr) -> bool {
             )
         )
         .addr();
-        e.call(SET_LINEAR_VELOCITY, &args![body, launch]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_15d0, crate::cell_refs::object_refr::fn_005615d0(e, crate::word_as(body), crate::word_as(launch)));
 
         let inverse = local(0x34);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, inverse));
@@ -1235,7 +1256,7 @@ pub fn hit_bounce(e: &mut Engine, this: Ptr, body: Ptr) -> bool {
             )
         )
         .addr();
-        e.call(SET_ANGULAR_VELOCITY, &args![body, turned]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_1630, crate::cell_refs::object_refr::fn_00561630(e, crate::word_as(body), crate::word_as(turned)));
     });
     let node = e.vcall(at, 0x1d0, &[]).u32();
     let object = { let arg0 = node; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_5260, crate::forms::impact_records::find_first_collision_object(e, crate::word_as(arg0)); registers arg0) }.u32();
@@ -1342,7 +1363,15 @@ pub fn hit_fall(e: &mut Engine, this: Ptr, body: Ptr) -> bool {
         }
     });
     let velocity = e.mem.u32(at + COLLISION) + COLLISION_VELOCITY;
-    e.call(SET_LINEAR_VELOCITY, &args![body, velocity]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_15d0,
+        crate::cell_refs::object_refr::fn_005615d0(
+            e,
+            crate::word_as(body),
+            crate::word_as(velocity)
+        )
+    );
     let owner = typed_call!(
         crate::dispatch::FAMILY,
         0x0062_0b80,
@@ -1824,7 +1853,15 @@ pub fn place_controller(e: &mut Engine, this: Ptr, shooter: Ptr, value: f32) {
         if world == 0 {
             return;
         }
-        e.call(SET_CONTROLLER_POSITION, &args![controller, position]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_20e0,
+            crate::cell_refs::object_refr::bhk_character_controller_set_position(
+                e,
+                crate::word_as(controller),
+                crate::word_as(position)
+            )
+        );
         // `moved` is set on every path above, so the exe's branch to
         // `bhkWorld::UpdatePosition` below never runs; it is kept as the exe has it.
         if moved {
@@ -2072,7 +2109,7 @@ fn update_flight(e: &mut Engine, this: Ptr, node: u32, seconds_bits: u32) -> boo
                         )
                     )
                     .addr();
-                    e.call(SET_LOCATION_ON_REFERENCE, &args![this, location]);
+                    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_5830, crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(e, crate::word_as(this), crate::word_as(location)));
                 }
                 e.mem.set_u32(at + STATE, next);
                 return true;
@@ -2151,7 +2188,15 @@ fn follow_collidee(e: &mut Engine, this: Ptr, node: u32) {
             0x0045_bb80,
             crate::draw::packet::world_translate(e, crate::word_as(node))
         );
-        e.call(SET_LOCATION_ON_REFERENCE, &args![this, location]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5830,
+            crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(
+                e,
+                crate::word_as(this),
+                crate::word_as(location)
+            )
+        );
         let mut cell = 0;
         let collidee = e.mem.u32(e.mem.u32(at + COLLISION) + COLLISION_COLLIDEE);
         if collidee != 0 {
@@ -2530,7 +2575,15 @@ fn actor_hit(
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, heading));
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, pitch));
     let angle = e.vcall(at, 0x2bc, &args![0u32]).f64();
-    e.call(ANGLE_SET, &args![heading, x87_store32(angle)]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_0c90,
+        crate::cell_refs::bgsdecalmanager::fn_004a0c90(
+            e,
+            crate::word_as(heading),
+            crate::word_as(x87_store32(angle))
+        )
+    );
     let looking = typed_call!(
         super::FAMILY,
         0x0093_1d70,

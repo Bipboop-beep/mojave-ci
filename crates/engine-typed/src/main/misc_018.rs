@@ -1267,7 +1267,16 @@ pub fn screenshot_take_save_game_screen_shot(
             .call(FTOL, &args![f64::from(height_now) * f64::from(ratio)])
             .u32();
         let player = e.global::<u32>(PLAYER_POINTER);
-        e.call(PLAYER_UPDATE_CAMERA, &args![player, 0u32, 0u32]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0094_ae40,
+            crate::ai::player_character::player_character_update_camera(
+                e,
+                crate::word_as(player),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
+        );
         let remaining = to_float(1.0 - f64::from(ratio));
         let float_owner = typed_call!(
             crate::game_update::FAMILY,
@@ -1297,7 +1306,16 @@ pub fn screenshot_take_save_game_screen_shot(
             crate::scripts::fields::tesscriptfunctions_read_u8_at_6(e, crate::word_as(main_object))
         ) != 0
         {
-            e.call(PLAYER_METHOD_9466D0, &args![player, 0.0f32, 1u32]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0094_66d0,
+                crate::ai::player_character::fn_009466d0(
+                    e,
+                    crate::word_as(player),
+                    crate::word_as(0.0f32),
+                    crate::word_as(1u32)
+                )
+            );
         }
         let rendering_system = typed_call!(
             crate::cell_refs::FAMILY,

@@ -263,7 +263,11 @@ pub fn check_reactions(e: &mut Engine) {
     while node != 0 {
         let faction = item(e, node);
         if faction != 0 {
-            let mut link = e.call(0x0071_7e50, &args![faction + 0x24]).u32();
+            let mut link = engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0071_7e50,
+                crate::ai::baseprocess::fn_00717e50(e, crate::word_as(faction + 0x24))
+            );
             while link != 0 {
                 let reaction = item(e, link);
                 if reaction != 0 {

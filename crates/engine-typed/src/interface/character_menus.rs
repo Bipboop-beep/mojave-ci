@@ -1176,7 +1176,15 @@ fn animation_sequence(e: &mut Engine, this: Ptr, manager: u32, local: u32) -> u3
         )
     )
     .addr();
-    let sequence = e.call(SEQUENCE_LOOKUP, &args![manager, fixed]).u32();
+    let sequence = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_a520,
+        crate::forms::bgsopencloseform::fn_0047a520(
+            e,
+            crate::word_as(manager),
+            crate::word_as(fixed)
+        )
+    );
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_81b0,
@@ -1329,7 +1337,16 @@ fn change_value(
             .u32();
             let index = index(e);
             let player = e.mem.u32(BOOK_PLAYER);
-            e.call(SET_ACTOR_BASE_VALUE, &args![player, index, changed]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0093_a7c0,
+                crate::ai::player_character::player_character_set_actor_base_value(
+                    e,
+                    crate::word_as(player),
+                    crate::word_as(index),
+                    crate::word_as(changed)
+                )
+            );
         }
     } else {
         let changed = super::bits(engine_core::typed_call!(
@@ -1339,7 +1356,16 @@ fn change_value(
         ));
         let index = index(e);
         let player = e.mem.u32(BOOK_PLAYER);
-        e.call(SET_ACTOR_BASE_VALUE, &args![player, index, changed]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0093_a7c0,
+            crate::ai::player_character::player_character_set_actor_base_value(
+                e,
+                crate::word_as(player),
+                crate::word_as(index),
+                crate::word_as(changed)
+            )
+        );
     }
 }
 
@@ -2926,7 +2952,15 @@ fn sequence_by_name(e: &mut Engine, manager: u32, name: u32) -> u32 {
             )
         )
         .addr();
-        let sequence = e.call(SEQUENCE_BY_NAME, &args![manager, made]).u32();
+        let sequence = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_a520,
+            crate::forms::bgsopencloseform::fn_0047a520(
+                e,
+                crate::word_as(manager),
+                crate::word_as(made)
+            )
+        );
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_81b0,
@@ -3348,7 +3382,15 @@ fn turn_sequence(e: &mut Engine, this: u32, controller: u32) -> u32 {
     let page = e.mem.u32(this + STATE);
     let name = e.mem.u32(table.wrapping_add(page.wrapping_mul(4)));
     with_fixed_string(e, name, |e, string| {
-        e.call(SEQUENCE_BY_NAME, &args![controller, string]).u32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_a520,
+            crate::forms::bgsopencloseform::fn_0047a520(
+                e,
+                crate::word_as(controller),
+                crate::word_as(string)
+            )
+        )
     })
 }
 
@@ -3631,10 +3673,7 @@ pub fn race_sex_menu_close(e: &mut Engine) {
                 if engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_40a0, crate::dispatch::tile_graph::is_visible(e, crate::word_as(tile)); registers tile).u8() != 0 {
                     let tile = e.mem.u32(e.global::<u32>(RACE_SEX_MENU_ME) + 0x8c);
                     let interface = engine_core::typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::platform_swap_word(e));
-                    e.call(
-                        SET_CURRENT_FOCUS_TARGET,
-                        &args![interface, tile, 0xfc3u32, 1u32],
-                    );
+                    engine_core::typed_call!(crate::interface::FAMILY, 0x0071_5860, crate::interface::interface_manager::interface_manager_set_current_focus_target(e, crate::word_as(interface), crate::word_as(tile), crate::word_as(0xfc3u32), crate::word_as(1u32)));
                 } else {
                     let me: u32 = e.global(RACE_SEX_MENU_ME);
                     let index = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::interface::FAMILY, 0x007d_cc00, crate::interface::stats_menu::fn_007dcc00(e, crate::word_as(me)))).u32();
@@ -3717,7 +3756,12 @@ pub fn race_sex_menu_do_still_down(e: &mut Engine, this: Ptr<RaceSexMenu>, butto
         0x004b_7210,
         crate::game_update::readers::platform_swap_word(e)
     );
-    let x = e.call(POINTER_X, &args![interface]).f32();
+    let x = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0076_97f0,
+        crate::interface::hacking_menu::fn_007697f0(e, crate::word_as(interface))
+    ))
+    .f32();
     let delta = narrow(x as f64 - e.mem.f32(base + 0xb8) as f64);
     if delta as f64 == e.global::<f64>(ZERO_DOUBLE) {
         return;
@@ -3824,7 +3868,12 @@ pub fn race_sex_menu_do_still_down(e: &mut Engine, this: Ptr<RaceSexMenu>, butto
             0x004b_7210,
             crate::game_update::readers::platform_swap_word(e)
         );
-        let x = e.call(POINTER_X, &args![interface]).f32();
+        let x = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0076_97f0,
+            crate::interface::hacking_menu::fn_007697f0(e, crate::word_as(interface))
+        ))
+        .f32();
         e.mem.set_f32(base + 0xb8, x);
     }
 }
@@ -4760,7 +4809,7 @@ pub fn race_sex_menu_rotate_player(
         if current == wrapped && force & 0xff == 0 {
             0
         } else {
-            e.call(MATRIX_SET_ROTATION, &args![matrix, wrapped]);
+            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_0c90, crate::cell_refs::bgsdecalmanager::fn_004a0c90(e, crate::word_as(matrix), crate::word_as(wrapped)));
             crate::dispatch::copy_words(e, IDENTITY_MATRIX, scale, 9);
             for row in 0..3u32 {
                 let player_base = e.mem.u32(base + 0xd8);
@@ -4831,7 +4880,17 @@ pub fn race_sex_menu_zoom_player(
     let y = narrow(place(e, 0xb0, 0xa4));
     let x = narrow(place(e, 0xac, 0xa0));
     let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0xd4));
-    e.call(SET_TRANSLATE, &args![node, x, y, z]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_c1f0,
+        crate::forms::run_004baf10::fn_004bc1f0(
+            e,
+            crate::word_as(node),
+            crate::word_as(x),
+            crate::word_as(y),
+            crate::word_as(z)
+        )
+    );
     e.inline_helper()
         .call(0x007b_1ae0, &engine_core::args![this]);
     1
@@ -5971,7 +6030,7 @@ pub fn slot_machine_menu_prepare_3d_elements(e: &mut Engine, this: Ptr<SlotMachi
         let angle = x87_quiet_bits(e.global::<u32>(MODEL_ROTATION));
         engine_core::typed_call!(crate::forms::FAMILY, 0x0052_4ac0, crate::forms::impact_records::nimatrix3_make_x_rotation(e, crate::word_as(first), crate::word_as(angle)); registers first, angle);
         let angle = x87_quiet_bits(e.global::<u32>(MODEL_ROTATION));
-        e.call(ROTATION, &args![second, angle]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_0c90, crate::cell_refs::bgsdecalmanager::fn_004a0c90(e, crate::word_as(second), crate::word_as(angle)));
         let made = e
             .call(SLOTS_MATRIX_MULTIPLY, &args![first, product, second])
             .u32();
@@ -5981,7 +6040,17 @@ pub fn slot_machine_menu_prepare_3d_elements(e: &mut Engine, this: Ptr<SlotMachi
     let x = x87_quiet_bits(e.global::<u32>(MODEL_X));
     let y = x87_quiet_bits(e.global::<u32>(MODEL_Y));
     let node = model(e);
-    e.call(SET_TRANSLATE, &args![node, x, y, 0.0f32.to_bits()]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_c1f0,
+        crate::forms::run_004baf10::fn_004bc1f0(
+            e,
+            crate::word_as(node),
+            crate::word_as(x),
+            crate::word_as(y),
+            crate::word_as(0.0f32.to_bits())
+        )
+    );
     reset_model_translate(e);
     let machine = e.get(this, SlotMachineMenu::pSlotMachineGeometry);
     let manager = e
@@ -6214,7 +6283,15 @@ pub fn slot_machine_menu_do_click(
                 .u32();
             e.set(this, SlotMachineMenu::eSpinResult, drawn as i32);
             let result = e.get(this, SlotMachineMenu::eSpinResult) as u32;
-            let lucky = e.call(LUCK, &args![this, result]).bool();
+            let lucky = engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x007c_58f0,
+                crate::interface::run_007c58f0::fn_007c58f0(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(result)
+                )
+            );
             e.set(this, SlotMachineMenu::bLucky, lucky);
             let result = typed_call!(crate::interface::FAMILY, 0x007c_5760, crate::interface::character_menus::slot_machine_menu_interpret_spin(e, this); inline);
             e.set(this, SlotMachineMenu::eSpinResult, result as i32);
@@ -6855,9 +6932,16 @@ pub fn special_book_menu_init_book(e: &mut Engine, this: Ptr) {
     );
     let geometry = e.mem.u32(book(e) + BOOK_GEOMETRY);
     let z = x87_quiet_bits(e.mem.u32(BOOK_ROTATION_Z));
-    e.call(
-        SET_ROTATION,
-        &args![geometry, 0.0f32.to_bits(), 0.0f32.to_bits(), z],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_c1f0,
+        crate::forms::run_004baf10::fn_004bc1f0(
+            e,
+            crate::word_as(geometry),
+            crate::word_as(0.0f32.to_bits()),
+            crate::word_as(0.0f32.to_bits()),
+            crate::word_as(z)
+        )
     );
     let geometry = e.mem.u32(book(e) + BOOK_GEOMETRY);
     let angle = x87_quiet_bits(e.mem.u32(BOOK_ANGLE));
@@ -6891,7 +6975,15 @@ pub fn special_book_menu_init_book(e: &mut Engine, this: Ptr) {
     if node != 0 {
         let controller = node;
         let sequence = with_fixed_string(e, FORWARD_TEXT, |e, string| {
-            e.call(SEQUENCE_BY_NAME, &args![controller, string]).u32()
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0047_a520,
+                crate::forms::bgsopencloseform::fn_0047a520(
+                    e,
+                    crate::word_as(controller),
+                    crate::word_as(string)
+                )
+            )
         });
         if sequence != 0 {
             start_sequence(e, controller, sequence);
@@ -7051,7 +7143,7 @@ pub fn special_book_menu_init_camera(e: &mut Engine, _this: Ptr) -> u32 {
         e.mem.set_u32(local(ebp, -0x44), top);
         e.mem.set_u8(local(ebp, -0x34), 0);
         engine_core::typed_call!(crate::culling::FAMILY, 0x00a6_faf0, crate::culling::camera::set_view_frustum(e, crate::word_as(camera), crate::word_as(frustum)));
-        e.call(SET_ROTATION, &args![camera, zero, zero, one]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x004b_c1f0, crate::forms::run_004baf10::fn_004bc1f0(e, crate::word_as(camera), crate::word_as(zero), crate::word_as(zero), crate::word_as(one)));
         let translation = local(ebp, -0x18);
         engine_core::typed_call!(crate::game_update::FAMILY, 0x0043_d410, crate::game_update::frame::update_data_new(e, crate::word_as(translation), crate::word_as(zero), 0u8, 0u8); words translation, zero, 0u32, 0u32);
         engine_core::typed_call!(crate::scene::FAMILY, 0x00a5_9c60, crate::scene::walk::update(e, crate::word_as(camera), crate::word_as(translation)));
@@ -7593,7 +7685,16 @@ pub fn surgery_menu_do_idle(e: &mut Engine, this: Ptr) {
         0x004b_71d0,
         crate::game_update::readers::platform_swap(e)
     ) {
-        if e.call(CHECK_MENU_BUTTON, &args![9u32, 1u32]).i32() == 2 {
+        if engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0071_7a40,
+            crate::interface::interface_manager_p2::interface_manager_check_menu_button(
+                e,
+                crate::word_as(9u32),
+                crate::word_as(1u32)
+            )
+        ) == 2
+        {
             let tile = e.mem.u32(base + 0x44);
             let x = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_11b0, crate::dispatch::tile::get_float(e, crate::word_as(tile), crate::word_as(0xfa1u32)); registers tile, 0xfa1u32).f64();
             e.mem.set_u32(base + 0x74, x87_store32(x));
@@ -7601,7 +7702,16 @@ pub fn surgery_menu_do_idle(e: &mut Engine, this: Ptr) {
             let y = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_11b0, crate::dispatch::tile::get_float(e, crate::word_as(tile), crate::word_as(0xfa2u32)); registers tile, 0xfa2u32).f64();
             e.mem.set_u32(base + 0x78, x87_store32(y));
         }
-        if e.call(CHECK_MENU_BUTTON, &args![9u32, 1u32]).i32() == 0 {
+        if engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0071_7a40,
+            crate::interface::interface_manager_p2::interface_manager_check_menu_button(
+                e,
+                crate::word_as(9u32),
+                crate::word_as(1u32)
+            )
+        ) == 0
+        {
             typed_call!(crate::interface::FAMILY, 0x007e_3890, crate::interface::character_menus::surgery_menu_update_tool_location(e, this, true); inline);
             typed_call!(crate::interface::FAMILY, 0x007e_28b0, crate::interface::character_menus::surgery_menu_burn_flesh(e, this); inline);
         } else {
@@ -7911,20 +8021,18 @@ pub fn surgery_menu_update_flesh(e: &mut Engine, this: Ptr) -> f32 {
         let mut burning = false;
         let cursor = local(0x18);
         let list = e.mem.u32(wound);
-        if e.call(LIST_COUNT, &args![list]).u32() > 1 {
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::ai::FAMILY, 0x005a_e380, crate::ai::vats::vats_get_count(e, crate::word_as(list)))).u32() > 1 {
             let list = e.mem.u32(wound);
-            let _corners = e
-                .call(LIST_COUNT, &args![list])
-                .u32()
+            let _corners = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::ai::FAMILY, 0x005a_e380, crate::ai::vats::vats_get_count(e, crate::word_as(list)))).u32()
                 .wrapping_shl(1);
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, cursor));
             let (x, y) = (e.mem.u32(base + 0x74), e.mem.u32(base + 0x78));
             e.mem.set_u32(cursor, x);
             e.mem.set_u32(cursor + 4, y);
-            let width = e.call(GET_SCREEN_WIDTH, &args![]).f64();
+            let width = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::interface::FAMILY, 0x0071_5d40, crate::interface::interface_manager::interface_manager_get_screen_width(e))).f64();
             let x = x87_store32(x87_div(x87_m32(e.mem.u32(cursor)), width));
             e.mem.set_u32(cursor, x);
-            let height = e.call(GET_SCREEN_HEIGHT, &args![]).f64();
+            let height = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::interface::FAMILY, 0x0071_5da0, crate::interface::interface_manager::fn_00715da0(e))).f64();
             let y = x87_store32(x87_div(x87_m32(e.mem.u32(cursor + 4)), height));
             e.mem.set_u32(cursor + 4, y);
 
@@ -8072,7 +8180,7 @@ pub fn surgery_menu_update_flesh(e: &mut Engine, this: Ptr) -> f32 {
         let y = x87_quiet_bits(e.mem.u32(wobble + 4));
         let limb = e.mem.u32(wound + 4);
         let skin = limb_skin(e, this, base, limb);
-        e.call(SURGERY_SET_TRANSLATE, &args![skin, x, y, x87_store32(1.0)]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x004b_c1f0, crate::forms::run_004baf10::fn_004bc1f0(e, crate::word_as(skin), crate::word_as(x), crate::word_as(y), crate::word_as(x87_store32(1.0))));
         let data = local(0x1fc);
         engine_core::typed_call!(crate::game_update::FAMILY, 0x0043_d410, crate::game_update::frame::update_data_new(e, crate::word_as(data), crate::word_as(x87_store32(0.0)), 0u8, 0u8); words data, x87_store32(0.0), 0u32, 0u32);
         let limb = e.mem.u32(wound + 4);
@@ -8222,10 +8330,7 @@ pub fn surgery_menu_update_tool_location(e: &mut Engine, this: Ptr, burning: boo
             let height = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_13d0, crate::dispatch::tile::absolute_x(e, crate::word_as(tile)); registers tile).f64();
             let screen = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004d_c1f0, crate::cell_refs::fields::renderer_read_render_width(e));
             let down = x87_store32(x87_mul(x87_div(height, f64::from(screen)), x87_m32(scale)));
-            e.call(
-                SET_CURSOR_POSITION,
-                &args![manager, q(down), q(across)],
-            );
+            engine_core::typed_call!(crate::interface::FAMILY, 0x0071_51b0, crate::interface::interface_manager::fn_007151b0(e, crate::word_as(manager), crate::word_as(q(down)), crate::word_as(q(across))));
         } else {
             e.mem.set_u8(base + 0x90, 0);
             e.mem.set_u32(base + 0x84, x87_store32(0.0));
@@ -8269,11 +8374,11 @@ pub fn surgery_menu_place_tool_in_window(e: &mut Engine, this: Ptr, x: i32, y: i
             screen_point(e, center, center_x, center_x + 4);
             screen_point(e, edge, edge_x, edge_x + 4);
             for point in [center_x, edge_x] {
-                let width = e.call(GET_SCREEN_WIDTH, &args![]).f64();
+                let width = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::interface::FAMILY, 0x0071_5d40, crate::interface::interface_manager::interface_manager_get_screen_width(e))).f64();
                 let x = x87_store32(x87_mul(width, x87_m32(e.mem.u32(point))));
                 e.mem.set_u32(point, x);
                 let flipped = x87_sub(1.0, x87_load32(e.mem.u32(point + 4)));
-                let height = e.call(GET_SCREEN_HEIGHT, &args![]).f64();
+                let height = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::interface::FAMILY, 0x0071_5da0, crate::interface::interface_manager::fn_00715da0(e))).f64();
                 e.mem
                     .set_u32(point + 4, x87_store32(x87_mul(height, flipped)));
             }
@@ -8342,11 +8447,11 @@ pub fn is_surgery_window_open(e: &mut Engine, this: Ptr) -> bool {
             screen_point(e, center, center_x, center_x + 4);
             screen_point(e, edge, edge_x, edge_x + 4);
             for point in [center_x, edge_x] {
-                let width = e.call(GET_SCREEN_WIDTH, &args![]).f64();
+                let width = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::interface::FAMILY, 0x0071_5d40, crate::interface::interface_manager::interface_manager_get_screen_width(e))).f64();
                 let x = x87_store32(x87_mul(width, x87_m32(e.mem.u32(point))));
                 e.mem.set_u32(point, x);
                 let flipped = x87_sub(1.0, x87_load32(e.mem.u32(point + 4)));
-                let height = e.call(GET_SCREEN_HEIGHT, &args![]).f64();
+                let height = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::interface::FAMILY, 0x0071_5da0, crate::interface::interface_manager::fn_00715da0(e))).f64();
                 e.mem
                     .set_u32(point + 4, x87_store32(x87_mul(height, flipped)));
             }
@@ -8596,10 +8701,10 @@ pub fn surgery_menu_sort_sequence_by_cursor_distance(
         let (x, y) = (e.mem.u32(me + 0x74), e.mem.u32(me + 0x78));
         e.mem.set_u32(cursor, x);
         e.mem.set_u32(cursor + 4, y);
-        let width = e.call(GET_SCREEN_WIDTH, &args![]).f64();
+        let width = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::interface::FAMILY, 0x0071_5d40, crate::interface::interface_manager::interface_manager_get_screen_width(e))).f64();
         let x = x87_store32(x87_div(x87_m32(e.mem.u32(cursor)), width));
         e.mem.set_u32(cursor, x);
-        let height = e.call(GET_SCREEN_HEIGHT, &args![]).f64();
+        let height = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::interface::FAMILY, 0x0071_5da0, crate::interface::interface_manager::fn_00715da0(e))).f64();
         let y = x87_store32(x87_div(x87_m32(e.mem.u32(cursor + 4)), height));
         e.mem.set_u32(cursor + 4, y);
         let camera_set = |e: &mut Engine| {
@@ -8960,7 +9065,7 @@ pub fn surgery_menu_place_decal(e: &mut Engine, _this: Ptr, x: f32, y: f32, good
                 &args![form, 0u32, CAST_SOURCE, CAST_TARGET, 0u32],
             )
             .u32();
-        e.call(DECAL_DATA_CONSTRUCT, &args![decal]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_37b0, crate::cell_refs::bgsdecalmanager::fn_004a37b0(e, crate::word_as(decal)));
         for i in 0..3 {
             let word = e.mem.u32(hit + 4 * i);
             e.mem.set_u32(decal + 4 * i, word);
@@ -9006,7 +9111,7 @@ pub fn surgery_menu_place_decal(e: &mut Engine, _this: Ptr, x: f32, y: f32, good
         e.mem.set_u8(local(0x17), 1);
         e.mem.set_u8(local(0x15), 0);
         let manager = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0049_fef0, crate::cell_refs::operations::initialize_globals(e)).addr();
-        e.call(ADD_DECAL, &args![manager, decal, 1u32, 1u32]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_10d0, crate::cell_refs::bgsdecalmanager::bgs_decal_manager_add_decal(e, crate::word_as(manager), crate::word_as(decal), crate::word_as(1u32), crate::word_as(1u32)));
         typed_call!(
             crate::collision::FAMILY,
             0x00e9_8fa0,

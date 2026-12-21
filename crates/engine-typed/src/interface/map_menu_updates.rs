@@ -540,7 +540,11 @@ pub fn map_menu_do_click(e: &mut Engine, this: Ptr<MapMenu>, id: i32, tile: u32)
                     crate::word_as(1u32)
                 )
             );
-            e.call(0x0079_aba0, &[]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0079_aba0,
+                crate::interface::map_menu_p2::map_menu_update_menu(e)
+            );
             let interface = typed_call!(
                 crate::game_update::FAMILY,
                 0x004b_7210,
@@ -1334,7 +1338,15 @@ fn do_click_note(e: &mut Engine, this: Ptr<MapMenu>, tile: u32) {
                         crate::word_as(1u32)
                     )
                 );
-                e.call(NOTE_SET_READ_005E9300, &args![note, 1u32]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x005e_9300,
+                    crate::forms::bgsnote::fn_005e9300(
+                        e,
+                        crate::word_as(note),
+                        crate::word_as(1u32)
+                    )
+                );
             }
             if audio_note && (!same || !stopped) {
                 play_note(e, this, note, handle.addr());
@@ -1830,7 +1842,11 @@ fn do_click_marker(e: &mut Engine, this: Ptr<MapMenu>, id: i32, tile: u32) {
                 // `and eax, 4000h`), so it never does and the click still travels. The shipped
                 // DLL is matched: nothing here (the intended blocking is a candidate fixes row).
                 let player = e.mem.u32(PLAYER_011DEA3C);
-                if e.call(PLAYER_FLAG_0093D660, &args![player]).bool() {
+                if engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0093_d660,
+                    crate::ai::player_character::fn_0093d660(e, crate::word_as(player))
+                ) {
                     offer_fast_travel(e, this, id, tile);
                     return;
                 }
@@ -2497,12 +2513,26 @@ pub fn map_menu_do_gamepad(
             }
         }
         10 => {
-            e.call(INTERFACE_PLAY_MENU_SOUND, &args![0x24u32]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0071_7280,
+                crate::interface::interface_manager_p2::interface_manager_play_menu_sound(
+                    e,
+                    crate::word_as(0x24u32)
+                )
+            );
             e.call(SET_INVENTORY_MENU_VISIBLE, &args![1u32, 0u32, 1u32]);
             handled = true;
         }
         11 => {
-            e.call(INTERFACE_PLAY_MENU_SOUND, &args![0x24u32]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0071_7280,
+                crate::interface::interface_manager_p2::interface_manager_play_menu_sound(
+                    e,
+                    crate::word_as(0x24u32)
+                )
+            );
             e.call(SET_STATS_MENU_VISIBLE, &args![1u32, 0u32]);
             handled = true;
         }
@@ -3137,7 +3167,11 @@ fn set_label_traits(e: &mut Engine, label: u32, x: u32, y: u32, companion: u32, 
             crate::word_as(1u32)
         )
     );
-    let name = e.call(STATION_NAME_0055D520, &args![companion]).u32();
+    let name = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_d520,
+        crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(companion))
+    );
     typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_1350,
@@ -3436,7 +3470,11 @@ fn add_companion_marker(e: &mut Engine, this: Ptr<MapMenu>, companion: u32, path
         )
     );
     e.with_stack(0x40, |e, text| {
-        let name = e.call(STATION_NAME_0055D520, &args![tracked]).u32();
+        let name = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_d520,
+            crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(tracked))
+        );
         e.call(SPRINTF, &args![text, NAME_MARKER_FORMAT, name]);
         e.call(TILE_TEXT_SETTER_00707E10, &args![marker, text]);
     });
@@ -3504,7 +3542,11 @@ fn add_companion_marker(e: &mut Engine, this: Ptr<MapMenu>, companion: u32, path
         crate::dispatch::tile_graph::build_tile(e, crate::word_as(0x387u32))
     )
     .addr();
-    let name = e.call(STATION_NAME_0055D520, &args![companion]).u32();
+    let name = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_d520,
+        crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(companion))
+    );
     let map = e.get(this, MapMenu::pMapTile);
     e.vcall(label, 4, &args![map, name, 0u32]);
     let x_id = e.mem.u32(TRAIT_X);
@@ -3531,7 +3573,11 @@ fn add_companion_marker(e: &mut Engine, this: Ptr<MapMenu>, companion: u32, path
             crate::word_as(1u32)
         )
     );
-    let name = e.call(STATION_NAME_0055D520, &args![tracked]).u32();
+    let name = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_d520,
+        crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(tracked))
+    );
     e.call(TILE_TEXT_SETTER_00707E10, &args![label, name]);
     set_label_traits(e, label, x, y, companion, false);
     typed_call!(

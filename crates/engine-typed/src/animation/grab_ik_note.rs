@@ -240,7 +240,15 @@ fn append_viewer_string(e: &mut Engine, strings: Ptr, slot: u32, text: u32) {
     e.mem.set_u32(slot, text);
     if size >= u32::from(e.mem.u16(strings.addr().wrapping_add(8))) {
         let step = u32::from(e.mem.u16(strings.addr().wrapping_add(0xe)));
-        e.call(STRINGS_SET_SIZE, &args![strings, step.wrapping_add(size)]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_ad30,
+            crate::ai::run_0096ad00::fn_0096ad30(
+                e,
+                crate::word_as(strings),
+                crate::word_as(step.wrapping_add(size))
+            )
+        );
     }
     e.call(STRINGS_SET_AT, &args![strings, size, slot]);
 }

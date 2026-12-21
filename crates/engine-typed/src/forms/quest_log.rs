@@ -62,7 +62,11 @@ fn clear_stage_list(e: &mut Engine, mut node: u32, reverting: bool) {
                 0x0067_fdb0,
                 schedule::set_day_of_week(e, stage, 0u8)
             );
-            let mut cursor = e.call(0x0071_7e50, &args![stage]).u32();
+            let mut cursor = engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0071_7e50,
+                crate::ai::baseprocess::fn_00717e50(e, crate::word_as(stage))
+            );
             while cursor != 0 {
                 let entry = item(e, cursor);
                 if entry != 0 {
@@ -123,7 +127,11 @@ pub fn reset_quest(e: &mut Engine, quest: Ptr) {
         );
         e.mem.set_u32(field, fresh.addr());
     }
-    e.call(0x0061_9b60, &args![quest]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_9b60,
+        crate::forms::unplaced_a_006::reset_all_topics_for_quest(e, crate::word_as(quest))
+    );
     let flag = typed_call!(FAMILY, 0x0060_d8d0, methods::test_quest_flags_2(e, quest));
     typed_call!(
         scripts::FAMILY,
@@ -199,7 +207,15 @@ pub fn fill_quest_log(e: &mut Engine, list: Ptr, quest: u32, matched: u8, front:
                 if (matched != u8::from(state) && any == 0) || contains_slot(e, seen, quest_slot) {
                     continue;
                 }
-                e.call(0x005a_e3d0, &args![seen, quest_slot]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x005a_e3d0,
+                    crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+                        e,
+                        crate::word_as(seen),
+                        crate::word_as(quest_slot)
+                    )
+                );
             }
             if typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, objective)) == 0
                 || typed_call!(
@@ -217,7 +233,15 @@ pub fn fill_quest_log(e: &mut Engine, list: Ptr, quest: u32, matched: u8, front:
                     ai::actor_state::highprocess_update_operator_new(e, list, objective_slot)
                 );
             } else {
-                e.call(0x005a_e3d0, &args![list, objective_slot]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x005a_e3d0,
+                    crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+                        e,
+                        crate::word_as(list),
+                        crate::word_as(objective_slot)
+                    )
+                );
             }
         }
         clear_list(e, seen);
@@ -240,7 +264,12 @@ fn target_enabled(e: &mut Engine, entry: u32) -> bool {
         0x0061_01b0,
         scripts::quest_records::quest_target_get_reference(e, Ptr::new(entry), 0u8)
     );
-    let conditions = e.call(0x0071_7e50, &args![entry]).ptr::<()>();
+    let conditions = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(entry))
+    ))
+    .ptr::<()>();
     typed_call!(
         scripts::FAMILY,
         0x0068_0c30,
@@ -367,8 +396,17 @@ pub fn quest_save_size(e: &mut Engine, quest: Ptr, flags: u32) -> u16 {
         while node != 0 {
             let stage = item(e, node);
             if stage != 0 {
-                let items = e.call(0x0071_7e50, &args![stage]).u32();
-                let count = e.call(0x005a_e380, &args![items]).u16();
+                let items = engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0071_7e50,
+                    crate::ai::baseprocess::fn_00717e50(e, crate::word_as(stage))
+                );
+                let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x005a_e380,
+                    crate::ai::vats::vats_get_count(e, crate::word_as(items))
+                ))
+                .u16();
                 size = size.wrapping_add(3).wrapping_add(count.wrapping_mul(5));
             }
             node = next_node(e, node);
@@ -528,7 +566,11 @@ fn write_stage(e: &mut Engine, buffer: Ptr, stage: Ptr) {
         0x0086_5f20,
         crate::save::savegame_buffer::start_variable_value(e, buffer)
     );
-    let mut node = e.call(0x0071_7e50, &args![stage]).u32();
+    let mut node = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(stage))
+    );
     let mut count = 0u32;
     while node != 0 {
         let entry = item(e, node);
@@ -860,7 +902,11 @@ fn save_old_stage(e: &mut Engine, quest: Ptr, stage: Ptr, frame: Ptr) {
     e.mem.set_u8(count.addr(), 0);
     let count_at = position_in_save(e);
     save_form_byte(e, quest, count);
-    let mut node = e.call(0x0071_7e50, &args![stage]).u32();
+    let mut node = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(stage))
+    );
     while node != 0 {
         let entry = item(e, node);
         if entry != 0 {

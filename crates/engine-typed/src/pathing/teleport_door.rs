@@ -1155,7 +1155,11 @@ pub fn get_node_connections(e: &mut Engine, this: Ptr, node: u32, neighbours: Pt
                         crate::word_as(door)
                     )
                 );
-                let position = e.call(LINK_POSITION, &args![data]).u32();
+                let position = engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0071_7e50,
+                    crate::ai::baseprocess::fn_00717e50(e, crate::word_as(data))
+                );
                 let target = found_node + DoorNode::position.off;
                 for i in 0..3 {
                     let value = e.mem.u32(position + 4 * i);

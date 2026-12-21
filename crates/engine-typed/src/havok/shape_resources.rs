@@ -1064,7 +1064,15 @@ fn set_viewer_string_inline(e: &mut Engine, strings: u32, text: u32) {
     let index = u32::from(e.mem.u16(strings + 0xa));
     if index >= u32::from(e.mem.u16(strings + 8)) {
         let step = u32::from(e.mem.u16(strings + 0xe));
-        e.call(STRIPS_STRINGS_GROW, &args![strings, step + index]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_ad30,
+            crate::ai::run_0096ad00::fn_0096ad30(
+                e,
+                crate::word_as(strings),
+                crate::word_as(step + index)
+            )
+        );
     }
     let data = e.mem.u32(strings + 4);
     let size = u32::from(e.mem.u16(strings + 0xa));
@@ -1347,9 +1355,23 @@ fn update_holder_in_frame(
             != 0
     {
         let stick = me + 0x24;
-        if e.call(POINT_EQUAL, &args![stick, ZERO_VECTOR]).bool()
-            && e.call(POINT_EQUAL, &args![stick, ZERO_VECTOR]).bool()
-        {
+        if engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_90c0,
+            crate::cell_refs::multiboundmarkerdata::multi_bound_marker_data_extents_equal(
+                e,
+                crate::word_as(stick),
+                crate::word_as(ZERO_VECTOR)
+            )
+        ) && engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_90c0,
+            crate::cell_refs::multiboundmarkerdata::multi_bound_marker_data_extents_equal(
+                e,
+                crate::word_as(stick),
+                crate::word_as(ZERO_VECTOR)
+            )
+        ) {
             let mut index = 0i32;
             loop {
                 let count = engine_core::typed_call!(
@@ -1417,7 +1439,15 @@ fn update_holder_in_frame(
                     }
                 }
                 index += 1;
-                if !e.call(POINT_EQUAL, &args![stick, ZERO_VECTOR]).bool() {
+                if !engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_90c0,
+                    crate::cell_refs::multiboundmarkerdata::multi_bound_marker_data_extents_equal(
+                        e,
+                        crate::word_as(stick),
+                        crate::word_as(ZERO_VECTOR)
+                    )
+                ) {
                     break;
                 }
             }

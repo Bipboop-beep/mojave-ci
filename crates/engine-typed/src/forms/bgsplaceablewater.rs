@@ -128,7 +128,15 @@ pub fn fn_004fc540(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             CHUNK_MODL | CHUNK_MODT => {
                 let model = if base == 0 { 0 } else { base + 0x30 };
-                e.call(MODEL_LOAD_MODEL_CHUNK, &args![model, file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_92d0,
+                    crate::forms::models::load_model(
+                        e,
+                        crate::word_as(model),
+                        crate::word_as(file)
+                    )
+                );
             }
             CHUNK_DATA => {
                 let value = e.with_stack(8, |e, block| {

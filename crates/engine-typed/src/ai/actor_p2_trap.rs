@@ -507,7 +507,7 @@ pub fn weapon_hit_effects(e: &mut Engine, this: Ptr, damage: f32, hit: Ptr, atta
             set_vector_words(e, direction, vector_words(e, negated));
         }
         let record = at(0xfc);
-        e.call(0x004a_37b0, &args![record]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_37b0, crate::cell_refs::bgsdecalmanager::fn_004a37b0(e, crate::word_as(record)));
         set_vector_words(e, record, vector_words(e, start));
         set_vector_words(e, record + 0xc, vector_words(e, direction));
         e.mem.set_u32(record + 0x28, weapon_node);
@@ -641,7 +641,11 @@ fn float_variable(e: &mut Engine, locals: u32, index: u32) -> u32 {
 
 /// `this = source` for a four-lane vector (`004a3f10`).
 fn assign(e: &mut Engine, this: u32, source: u32) {
-    e.call(0x004a_3f10, &args![this, source]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3f10,
+        crate::cell_refs::decal_picks::fn_004a3f10(e, crate::word_as(this), crate::word_as(source))
+    );
 }
 
 /// The length of the vector's root (`00630b40` into `out`, then `004586d0`), as `ST0`.
@@ -1004,7 +1008,7 @@ pub fn do_trap(e: &mut Engine, this: Ptr, trap: Ptr, trap_data: Ptr) {
                 let speed = f64::from(typed_call!(crate::cell_refs::FAMILY, 0x0045_86d0, crate::cell_refs::tes_p2::fn_004586d0(e, crate::word_as(scaled))));
                 e.mem.set_u32(record + 0xc, x87_store32(speed));
                 e.mem.set_u32(record + 0x18, actor.wrapping_add(number));
-                e.call(0x0083_7550, &args![record]);
+                engine_core::typed_call!(crate::audio::FAMILY, 0x0083_7550, crate::audio::impactmixer::impact_mixer_play_collision_sound(e, crate::word_as(record)));
             }
         }
         typed_call!(

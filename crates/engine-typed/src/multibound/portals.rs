@@ -159,7 +159,15 @@ fn add_to_list(e: &mut Engine, list: u32, object: u32) {
     if object != 0 {
         let item = new_item(e, list);
         e.mem.set_u32(item.wrapping_add(8), object);
-        e.call(0x0055_9a70, &args![list, item]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_9a70,
+            crate::cell_refs::cell_queries::fn_00559a70(
+                e,
+                crate::word_as(list),
+                crate::word_as(item)
+            )
+        );
     }
 }
 fn with_copy(e: &mut Engine, node: u32, work: impl FnOnce(&mut Engine, Ptr)) {

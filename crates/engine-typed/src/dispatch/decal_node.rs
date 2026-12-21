@@ -218,7 +218,11 @@ pub fn free_list(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// The list's destructor (`thiscall(this)`): the list emptied (`004ee920`) and its item holder
 /// released (`0045cec0`).
 pub fn destroy_list(e: &mut Engine, this: Ptr) {
-    e.call(LIST_CLEAR, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004e_e920,
+        crate::forms::run_004ee920::fn_004ee920(e, crate::word_as(this))
+    );
     typed_call!(
         crate::dispatch::FAMILY,
         0x0045_cec0,
@@ -473,7 +477,11 @@ pub fn create_clone(e: &mut Engine, _this: u32, _unused: u32) -> u32 {
 pub fn clear_and_detach(e: &mut Engine, this: u32) {
     let list = e.mem.u32(at(this, DECAL_LIST));
     if list != 0 {
-        e.call(LIST_CLEAR, &args![list]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004e_e920,
+            crate::forms::run_004ee920::fn_004ee920(e, crate::word_as(list))
+        );
     }
     let mut index = 0u32;
     while index

@@ -3274,10 +3274,10 @@ fn fire_aim_at_target(e: &mut Engine, shot: &mut Fire, spread: &mut f32) -> Opti
     let setting = e.mem.f32(setting);
     let radians: f64 = e.global(DEGREES_TO_RADIANS);
     *spread =
-        ((x87_step(stat as f64) * setting as f64) * radians + x87_step() * spread as f64).single();
+        ((x87_step(stat as f64) * setting as f64) * radians + x87_step(*spread as f64)).single();
     let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, shot.actor));
     let recoil = e.vcall(process, PROCESS_RECOIL_SLOT, &[]).f32();
-    *spread = (x87_step() * spread as f64 + recoil as f64).single();
+    *spread = (x87_step(*spread as f64) + recoil as f64).single();
     Some(target)
 }
 

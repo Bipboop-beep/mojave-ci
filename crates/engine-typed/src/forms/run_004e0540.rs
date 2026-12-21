@@ -1151,7 +1151,12 @@ fn water_update(e: &mut Engine, this: Ptr, camera: u32) {
             let word = x87_quiet_bits(e.global::<u32>(0x011f_f3a4));
             e.set_global(0x011f_f3b4, word);
         }
-        if e.call(0x004e_2180, &[]).u8() != 0 {
+        if engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004e_2180,
+            crate::forms::fields::read_water_underwater(e)
+        ) != 0
+        {
             e.set_global(0x011f_f3b4, 0u32);
         }
         let owner: u32 = e.global(WATER_OWNER);
@@ -1196,7 +1201,11 @@ fn water_update(e: &mut Engine, this: Ptr, camera: u32) {
                 )
             );
             e.set_global(WATER_REFRESH, 0u8);
-            if e.call(0x004e_2160, &[]).u8() != 0
+            if engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004e_2160,
+                crate::forms::methods::query_setting_value(e)
+            ) != 0
                 && typed_call!(
                     crate::cell_refs::FAMILY,
                     0x004d_c060,

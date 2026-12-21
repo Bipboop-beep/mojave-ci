@@ -247,7 +247,11 @@ pub fn bgssaveloadheader_save_header(e: &mut Engine, file: Ptr) {
         save_data(e, base + FRAME_MANAGER_WORD, 4);
 
         let player = e.global::<u32>(PLAYER_POINTER);
-        let player_name = e.call(PLAYER_NAME, &args![player]).u32();
+        let player_name = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_d520,
+            crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(player))
+        );
         typed_call!(
             crate::save::FAMILY,
             0x0086_5e70,

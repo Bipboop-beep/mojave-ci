@@ -437,7 +437,17 @@ fn add_line(e: &mut Engine, menu: Ptr<Credits>, text: Ptr, font: u32) {
     });
     let x = x87_store32(f64::from(e.get(menu, Credits::x)));
     let y = x87_store32(f64::from(e.get(menu, Credits::y)));
-    e.call(0x004b_c1f0, &args![shape, x, 0u32, y]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_c1f0,
+        crate::forms::run_004baf10::fn_004bc1f0(
+            e,
+            crate::word_as(shape),
+            crate::word_as(x),
+            crate::word_as(0u32),
+            crate::word_as(y)
+        )
+    );
     let node = root(e, menu);
     e.vcall(node, 0xdc, &args![shape, 1u32]);
     line_break(e, menu, font);

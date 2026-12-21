@@ -2323,7 +2323,15 @@ pub fn build_first_tangent(
         let mut locations: Vec<u32> = Vec::new();
         let matrix = f.wrapping_sub(0x130);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, p(matrix)));
-        e.call(MATRIX_FROM_HEADING, &args![matrix, heading]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_0c90,
+            crate::cell_refs::bgsdecalmanager::fn_004a0c90(
+                e,
+                crate::word_as(matrix),
+                crate::word_as(heading)
+            )
+        );
         let forward = f.wrapping_sub(0x7c);
         typed_call!(
             crate::dispatch::FAMILY,
@@ -2747,7 +2755,15 @@ pub fn first_tangent_back(
         let mut locations: Vec<u32> = Vec::new();
         let matrix = f.wrapping_sub(0x70);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, p(matrix)));
-        e.call(MATRIX_FROM_HEADING, &args![matrix, heading]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_0c90,
+            crate::cell_refs::bgsdecalmanager::fn_004a0c90(
+                e,
+                crate::word_as(matrix),
+                crate::word_as(heading)
+            )
+        );
         let forward = f.wrapping_sub(0x18);
         typed_call!(
             crate::dispatch::FAMILY,
@@ -3542,9 +3558,16 @@ pub fn path_array_remove(e: &mut Engine, this: Ptr, index: u32, count: u32, shri
         );
         let new_buffer = e.vcall(this, 4, &args![new_capacity]).u32();
         let old_buffer = e.mem.u32(this + 4);
-        e.call(
-            PATH_ELEMENTS_COPY,
-            &args![this, new_buffer, old_buffer, index],
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009a_3b20,
+            crate::ai::run_009a3a80::fn_009a3b20(
+                e,
+                crate::word_as(this),
+                crate::word_as(new_buffer),
+                crate::word_as(old_buffer),
+                crate::word_as(index)
+            )
         );
         let buffer = e.mem.u32(this + 4);
         typed_call!(
@@ -3559,16 +3582,20 @@ pub fn path_array_remove(e: &mut Engine, this: Ptr, index: u32, count: u32, shri
         );
         let size = e.mem.u32(this + 8);
         let buffer = e.mem.u32(this + 4);
-        e.call(
-            PATH_ELEMENTS_COPY,
-            &args![
-                this,
-                index.wrapping_mul(0x14).wrapping_add(new_buffer),
-                buffer
-                    .wrapping_add(index.wrapping_mul(0x14))
-                    .wrapping_add(count.wrapping_mul(0x14)),
-                size - count
-            ],
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009a_3b20,
+            crate::ai::run_009a3a80::fn_009a3b20(
+                e,
+                crate::word_as(this),
+                crate::word_as(index.wrapping_mul(0x14).wrapping_add(new_buffer)),
+                crate::word_as(
+                    buffer
+                        .wrapping_add(index.wrapping_mul(0x14))
+                        .wrapping_add(count.wrapping_mul(0x14))
+                ),
+                crate::word_as(size - count)
+            )
         );
         typed_call!(
             FAMILY,
@@ -3591,16 +3618,20 @@ pub fn path_array_remove(e: &mut Engine, this: Ptr, index: u32, count: u32, shri
         );
         let size = e.mem.u32(this + 8);
         let buffer = e.mem.u32(this + 4);
-        e.call(
-            PATH_ELEMENTS_COPY,
-            &args![
-                this,
-                index.wrapping_mul(0x14).wrapping_add(buffer),
-                buffer
-                    .wrapping_add(index.wrapping_mul(0x14))
-                    .wrapping_add(count.wrapping_mul(0x14)),
-                size - index - count
-            ],
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009a_3b20,
+            crate::ai::run_009a3a80::fn_009a3b20(
+                e,
+                crate::word_as(this),
+                crate::word_as(index.wrapping_mul(0x14).wrapping_add(buffer)),
+                crate::word_as(
+                    buffer
+                        .wrapping_add(index.wrapping_mul(0x14))
+                        .wrapping_add(count.wrapping_mul(0x14))
+                ),
+                crate::word_as(size - index - count)
+            )
         );
     }
     let size = e.mem.u32(this + 8);

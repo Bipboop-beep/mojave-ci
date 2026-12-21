@@ -162,23 +162,7 @@ pub fn fn_004fa6f0(e: &mut Engine, this: Ptr, target: u32, point: u32, count: u3
                         if block != 0 {
                             let angle = x87_quiet_bits(e.global::<u32>(0x0102_49d8));
                             let name = e.mem.u32(entry + 0x4);
-                            e.call(
-                                0x0068_2b00,
-                                &args![
-                                    block,
-                                    target,
-                                    angle,
-                                    name,
-                                    0u32,
-                                    point,
-                                    direction,
-                                    world_point,
-                                    world_point,
-                                    x87_quiet_bits(scale_bits),
-                                    0u32,
-                                    0u32
-                                ],
-                            );
+                            engine_core::typed_call!(crate::magic::FAMILY, 0x0068_2b00, crate::magic::temp_effects::bstempeffectdebris_construct_from_direction(e, crate::word_as(block), crate::word_as(target), crate::word_as(angle), crate::word_as(name), crate::word_as(0u32), crate::word_as(point), crate::word_as(direction), crate::word_as(world_point), crate::word_as(world_point), crate::word_as(x87_quiet_bits(scale_bits)), crate::word_as(0u32), crate::word_as(0u32)));
                         }
                     } else {
                         let scaled = x87_store32(x87_mul(

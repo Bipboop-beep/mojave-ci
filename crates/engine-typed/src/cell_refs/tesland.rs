@@ -533,7 +533,15 @@ pub fn tes_object_land_initialize_statics(e: &mut Engine) {
         let texture_set = e.global::<u32>(DEFAULT_TEXTURE_SET);
         let handler = e.global::<u32>(DATA_HANDLER);
         let word = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, handler));
-        e.call(DATA_HANDLER_ADD_TEXTURE_SET, &args![word, texture_set]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0051_0130,
+            crate::forms::run_0050fe50::fn_00510130(
+                e,
+                crate::word_as(word),
+                crate::word_as(texture_set)
+            )
+        );
 
         // The default land texture.
         let memory = typed_call!(
@@ -779,7 +787,17 @@ pub fn fn_00533f40(e: &mut Engine, this: u32, map: u32) {
 
 // Typed from 00533fb0
 pub fn fn_00533fb0(e: &mut Engine, this: u32, value: u16) {
-    e.call(PROPERTY_SET_MODE, &args![this, value as u32, 0xeu32, 1u32]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_9360,
+        crate::cell_refs::multiboundmarkerdata::ni_alpha_property_update_flags(
+            e,
+            crate::word_as(this),
+            crate::word_as(value as u32),
+            crate::word_as(0xeu32),
+            crate::word_as(1u32)
+        )
+    );
 }
 
 // ---- Cell accessors and flags ---------------------------------------------
@@ -3965,7 +3983,11 @@ pub fn fn_00539060(e: &mut Engine, this: u32, form: u32) -> u8 {
         0x0040_1170,
         crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
     ));
-    if !e.call(TYPE_IS_REFERENCE_KIND, &args![kind]).bool() {
+    if !engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_48a0,
+        crate::cell_refs::cell_flags::fn_005548a0(e, crate::word_as(kind))
+    ) {
         let cell = e.vcall(child_cell, CHILD_CELL_PARENT_SLOT, &args![]).u32();
         return e.vcall(cell, CELL_SLOT_REFERENCE_CHECK, &args![form]).u8();
     }

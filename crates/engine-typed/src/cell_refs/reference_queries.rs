@@ -855,10 +855,30 @@ pub fn queued_character_queue_models(e: &mut Engine, this: Ptr) {
         }
         if biped != 0 {
             let reference = Ptr::<()>::new(e.mem.u32(this.byte_add(P_REF).addr()));
-            e.call(0x0060_6540, &args![base_form, reference, biped, 0u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0060_6540,
+                crate::forms::npc::fn_00606540(
+                    e,
+                    crate::word_as(base_form),
+                    crate::word_as(reference),
+                    crate::word_as(biped),
+                    crate::word_as(0u32)
+                )
+            );
             let priority = u32::from(engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_cc60, crate::cell_refs::model_requests::task_priority_byte(e, crate::word_as(this)); inline)).u8());
             let helmet_slot = this.byte_add(SP_QUEUED_HELMET);
-            e.call(0x004a_bd30, &args![biped, priority, helmet_slot, this]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_bd30,
+                crate::cell_refs::biped_anim::fn_004abd30(
+                    e,
+                    crate::word_as(biped),
+                    crate::word_as(priority),
+                    crate::word_as(helmet_slot),
+                    crate::word_as(this)
+                )
+            );
             let priority = u32::from(engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_cc60, crate::cell_refs::model_requests::task_priority_byte(e, crate::word_as(this)); inline)).u8());
             let head_slot = this.byte_add(SP_QUEUED_HEAD);
             let loader = e.mem.u32(MODEL_LOADER);
@@ -2680,19 +2700,21 @@ pub fn tes_object_cell_save_game_test(e: &mut Engine, this: Ptr) {
             );
             if changes != 0 {
                 let player = e.mem.u32(PLAYER_POINTER);
-                e.call(
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
                     0x004c_e380,
-                    &args![
-                        changes,
-                        current,
-                        player,
-                        0u32,
-                        0u32,
-                        1u32,
-                        0u32,
-                        u32::MAX,
-                        0u32
-                    ],
+                    crate::forms::inventorychanges::fn_004ce380(
+                        e,
+                        crate::word_as(changes),
+                        crate::word_as(current),
+                        crate::word_as(player),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32),
+                        crate::word_as(1u32),
+                        crate::word_as(0u32),
+                        crate::word_as(u32::MAX),
+                        crate::word_as(0u32)
+                    )
                 );
             }
             if ((!actor.is_null())
@@ -2761,7 +2783,11 @@ pub fn tes_object_cell_save_game_test(e: &mut Engine, this: Ptr) {
                     )
                 );
             }
-            e.call(0x0055_5c20, &args![]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0055_5c20,
+                crate::forms::local_map_seen::fn_00555c20(e)
+            );
         }
         cursor = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
@@ -3197,7 +3223,15 @@ pub fn tes_object_cell_adjust_coord_for_north_rotation(
                 let word = e.mem.u32(IDENTITY_ROTATION + VALUE * index);
                 e.mem.set_u32(matrix.addr() + VALUE * index, word);
             }
-            e.call(0x004a_0c90, &args![matrix, angle]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_0c90,
+                crate::cell_refs::bgsdecalmanager::fn_004a0c90(
+                    e,
+                    crate::word_as(matrix),
+                    crate::word_as(angle)
+                )
+            );
             let result = engine_core::typed_call!(
                 crate::scene::FAMILY,
                 0x004b_3ae0,

@@ -716,7 +716,12 @@ pub fn save_sound_data(e: &mut Engine, this: Ptr) {
         (SOUND_INCIDENTALS, SOUND_BATTLE_CHUNK),
         (SOUND_MEMBERS + SOUND_LIST, SOUND_CHUNK),
     ] {
-        let count = e.call(LIST_COUNT, &args![this.byte_add(offset)]).u32();
+        let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x005a_e380,
+            crate::ai::vats::vats_get_count(e, crate::word_as(this.byte_add(offset)))
+        ))
+        .u32();
         if count == 0 {
             continue;
         }
@@ -1133,9 +1138,15 @@ pub fn derived_data(e: &mut Engine, this: Ptr, kind: u32, point: u32, world: u32
             }
         } else if !overriding {
             if result != 0 {
-                let count = e
-                    .call(LIST_COUNT, &args![new_list.wrapping_add(LIST_HEAD)])
-                    .u32();
+                let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x005a_e380,
+                    crate::ai::vats::vats_get_count(
+                        e,
+                        crate::word_as(new_list.wrapping_add(LIST_HEAD))
+                    )
+                ))
+                .u32();
                 e.vcall(result, BLEND_SLOT, &args![data, count]);
             } else {
                 result = e.vcall(data, COPY_SLOT, &[]).u32();
@@ -1910,7 +1921,12 @@ pub fn save_region_game(e: &mut Engine) {
 // Typed from 004f20b0
 pub fn save_imposter_data(e: &mut Engine, this: Ptr) {
     typed_call!(FAMILY, 0x004f_14c0, save_data(e, this));
-    let count = e.call(LIST_COUNT, &args![this.byte_add(DATA_LIST)]).u32();
+    let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(this.byte_add(DATA_LIST)))
+    ))
+    .u32();
     if count == 0 {
         return;
     }
@@ -3637,7 +3653,14 @@ pub fn add_data(e: &mut Engine, this: Ptr, data: u32) -> bool {
 
 // Typed from 004f3400
 pub fn clear_data_list(e: &mut Engine, this: Ptr) {
-    while e.call(LIST_COUNT, &args![this]).u32() != 0 {
+    while engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(this))
+    ))
+    .u32()
+        != 0
+    {
         let item = node_item(e, this.addr());
         typed_call!(
             crate::sky::FAMILY,
@@ -4497,7 +4520,16 @@ pub fn points_match(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
         let tolerance = x87_quiet_bits(e.global::<u32>(TOLERANCE));
         let theirs = point_coordinate(e, other, second);
         let mine = point_coordinate(e, this, second);
-        if !e.call(NEAR_EQUAL, &args![mine, theirs, tolerance]).bool() {
+        if !engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0040_eb10,
+            crate::forms::run_0040ea20::fn_0040eb10(
+                e,
+                crate::word_as(mine),
+                crate::word_as(theirs),
+                crate::word_as(tolerance)
+            )
+        ) {
             return false;
         }
     }
@@ -4512,6 +4544,14 @@ pub fn point_and_value_match(e: &mut Engine, this: Ptr, other: Ptr, value: f32) 
     let tolerance = x87_quiet_bits(e.global::<u32>(TOLERANCE));
     let own = x87_quiet_bits(e.mem.u32(this.addr().wrapping_add(POINT_VALUE)));
     let value = x87_quiet_bits(value.to_bits());
-    e.call(NEAR_EQUAL, &args![value, own, tolerance]).bool()
-        && typed_call!(FAMILY, 0x004f_70b0, points_match(e, other, this))
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0040_eb10,
+        crate::forms::run_0040ea20::fn_0040eb10(
+            e,
+            crate::word_as(value),
+            crate::word_as(own),
+            crate::word_as(tolerance)
+        )
+    ) && typed_call!(FAMILY, 0x004f_70b0, points_match(e, other, this))
 }

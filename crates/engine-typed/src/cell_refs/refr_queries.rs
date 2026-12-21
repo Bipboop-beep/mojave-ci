@@ -132,7 +132,11 @@ pub fn tes_object_refr_get_target_type(e: &mut Engine, this: Ptr) -> u32 {
         0x19 => 6,
         0x1b => 2,
         0x1c => {
-            let name = e.call(0x0055_d520, &args![me]).u32();
+            let name = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_d520,
+                crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(me))
+            );
             if typed_call!(
                 crate::forms::FAMILY,
                 0x0044_a670,

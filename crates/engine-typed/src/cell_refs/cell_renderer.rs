@@ -192,8 +192,16 @@ pub fn fn_004dc360(e: &mut Engine) {
         crate::draw::movie::stop(e, crate::word_as(movie_player))
     );
     e.call(INTERFACE_SHUTDOWN, &args![]);
-    e.call(0x004d_c560, &[]);
-    e.call(0x004d_c590, &[]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_c560,
+        crate::cell_refs::methods::renderer_read_global(e)
+    );
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_c590,
+        crate::cell_refs::methods::renderer_read_global_2(e)
+    );
     let renderer = typed_call!(
         crate::forms::FAMILY,
         0x004b_c3f0,
@@ -336,7 +344,12 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
     let screen_width = e.call(IMPORT_GET_SYSTEM_METRICS, &args![SM_CXSCREEN]).u32();
     let screen_height = e.call(IMPORT_GET_SYSTEM_METRICS, &args![SM_CYSCREEN]).u32();
     let screen_aspect = x87_store32(x87_div(f64::from(screen_width), f64::from(screen_height)));
-    if e.call(0x004d_ce30, &[]).u32() == 0 {
+    if engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_ce30,
+        crate::cell_refs::methods::renderer_initialize_globals(e)
+    ) == 0
+    {
         typed_call!(
             crate::cell_refs::FAMILY,
             0x004d_c330,
@@ -344,7 +357,11 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
         );
         return found;
     }
-    let adapter_index = e.call(0x004d_c210, &[]).i32() as u32;
+    let adapter_index = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_c210,
+        crate::cell_refs::components::renderer_query_i_adapter(e)
+    ) as u32;
     let adapter = typed_call!(
         crate::cell_refs::FAMILY,
         0x004d_cdb0,
@@ -364,7 +381,11 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
         return found;
     }
     let adapter = Ptr::<()>::new(adapter);
-    found = e.call(FULL_SCREEN_MODE, &[]).u8();
+    found = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_6e10,
+        crate::cell_refs::methods::modelloader_query_setting_value_pointer(e)
+    );
     if found == 0 {
         found = typed_call!(
             crate::cell_refs::FAMILY,
@@ -430,7 +451,11 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
             if e.mem.u32(mode.wrapping_add(8)) < 0x20 {
                 continue;
             }
-            let format = e.call(0x004d_c270, &[]).u32();
+            let format = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004d_c270,
+                crate::cell_refs::fields::renderer_read_renderer_arg_5(e)
+            );
             let format = e
                 .inline_helper()
                 .call(0x004d_cbe0, &engine_core::args![format])
@@ -438,7 +463,12 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
             if e.mem.u32(mode.wrapping_add(0xc)) != format {
                 continue;
             }
-            if e.call(FULL_SCREEN_MODE, &[]).u8() == 0 {
+            if engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_6e10,
+                crate::cell_refs::methods::modelloader_query_setting_value_pointer(e)
+            ) == 0
+            {
                 found = 1;
                 break;
             }
@@ -460,14 +490,33 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
                 }
             };
             if matched {
-                if e.call(0x004d_c1f0, &[]).i32() as u32 == e.mem.u32(mode)
-                    && e.call(0x004d_c200, &[]).i32() as u32 == e.mem.u32(mode.wrapping_add(4))
+                if engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004d_c1f0,
+                    crate::cell_refs::fields::renderer_read_render_width(e)
+                ) as u32
+                    == e.mem.u32(mode)
+                    && engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x004d_c200,
+                        crate::cell_refs::fields::renderer_read_render_height(e)
+                    ) as u32
+                        == e.mem.u32(mode.wrapping_add(4))
                 {
                     found = 1;
                     break;
                 }
-                if e.call(FULL_SCREEN_MODE, &[]).u8() != 0
-                    && e.call(0x004d_c1f0, &[]).i32() as u32 == e.mem.u32(mode)
+                if engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0044_6e10,
+                    crate::cell_refs::methods::modelloader_query_setting_value_pointer(e)
+                ) != 0
+                    && engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x004d_c1f0,
+                        crate::cell_refs::fields::renderer_read_render_width(e)
+                    ) as u32
+                        == e.mem.u32(mode)
                 {
                     let difference = x87_store32(x87_sub(x87_load32(aspect), five_by_four));
                     let other_ratio = if near(e, difference) {
@@ -477,7 +526,12 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
                         true
                     };
                     if other_ratio
-                        && e.mem.u32(mode.wrapping_add(4)) > e.call(0x004d_c200, &[]).i32() as u32
+                        && e.mem.u32(mode.wrapping_add(4))
+                            > engine_core::typed_call!(
+                                crate::cell_refs::FAMILY,
+                                0x004d_c200,
+                                crate::cell_refs::fields::renderer_read_render_height(e)
+                            ) as u32
                         && (best
                             > u32::from(
                                 typed_call!(
@@ -496,8 +550,17 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
                         best = index;
                     }
                 }
-            } else if e.call(0x004d_c1f0, &[]).i32() as u32 == e.mem.u32(mode)
-                && e.call(0x004d_c200, &[]).i32() <= e.mem.u32(mode.wrapping_add(4)) as i32
+            } else if engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004d_c1f0,
+                crate::cell_refs::fields::renderer_read_render_width(e)
+            ) as u32
+                == e.mem.u32(mode)
+                && engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004d_c200,
+                    crate::cell_refs::fields::renderer_read_render_height(e)
+                ) <= e.mem.u32(mode.wrapping_add(4)) as i32
                 && best
                     > u32::from(
                         typed_call!(
@@ -594,16 +657,33 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
         .into_ret()
         .ptr::<()>()
         .addr();
-        if caps != 0 && e.call(0x004d_cda0, &[]).u32() as u8 != 0 {
+        if caps != 0
+            && engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x004d_cda0,
+                crate::dispatch::forward::renderer_forward_setting_bool_value(e)
+            ) as u8
+                != 0
+        {
             let flags = e.mem.u32(caps.wrapping_add(CAPS_FLAGS_OFFSET));
             found = u8::from(flags & 0x1_0000 != 0);
             if found != 0 {
                 let vertex = e.mem.u32(caps.wrapping_add(CAPS_VERTEX_SHADER_OFFSET)) & 0xffff;
-                let ok = if vertex < e.call(0x004d_cd90, &[]).u32() {
+                let ok = if vertex
+                    < engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x004d_cd90,
+                        crate::cell_refs::fields::renderer_read_shader_manager_word_b(e)
+                    ) {
                     false
                 } else {
                     let pixel = e.mem.u32(caps.wrapping_add(CAPS_PIXEL_SHADER_OFFSET)) & 0xffff;
-                    pixel >= e.call(0x004d_cd80, &[]).u32()
+                    pixel
+                        >= engine_core::typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x004d_cd80,
+                            crate::cell_refs::fields::renderer_read_shader_manager_word_a(e)
+                        )
                 };
                 found = u8::from(ok);
                 if ok {
@@ -633,7 +713,13 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
             }
             let flags = e.mem.u32(caps.wrapping_add(CAPS_FLAGS_OFFSET));
             let patches = u32::from(flags & 0x100_0000 != 0);
-            let many = u32::from(e.call(0x004d_c2b0, &[]).i32() > 1);
+            let many = u32::from(
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004d_c2b0,
+                    crate::cell_refs::components::renderer_query_i_n_patches(e)
+                ) > 1,
+            );
             e.set_global(RENDER_TARGET_ADJUST_FLAG, (patches & many) as u8);
         } else {
             e.set_global(SHADER_MANAGER_WORD_B, 0u32);
@@ -661,7 +747,13 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
                     crate::word_as(0u32)
                 )
             );
-            if e.call(0x004d_cda0, &[]).u32() as u8 == 0 {
+            if engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x004d_cda0,
+                crate::dispatch::forward::renderer_forward_setting_bool_value(e)
+            ) as u8
+                == 0
+            {
                 found = 1;
             }
         }

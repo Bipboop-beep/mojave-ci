@@ -26,7 +26,15 @@ pub fn construct_phantom_listener(e: &mut Engine, this: Ptr) -> Ptr {
 }
 // Typed from 0062d680
 pub fn construct_bhk_listener(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x0061_f4d0, &args![this, 0u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0061_f4d0,
+        crate::havok::unplaced_a_006::bhk_entity_listener_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(0u32)
+        )
+    );
     let phantom = this.addr().wrapping_add(0x14);
     typed_call!(FAMILY,0x0062_d6f0,construct_phantom_listener(e,Ptr::new(phantom)); inline);
     e.mem.set_u32(this.addr(), 0x0104_e3a4);

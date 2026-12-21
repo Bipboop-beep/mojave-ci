@@ -322,7 +322,12 @@ pub fn magic_projectile_construct(e: &mut Engine, this: Ptr) -> Ptr {
     )
     .addr();
     let process = if memory != 0 {
-        e.call(HIGH_PROCESS_CONSTRUCT, &args![memory]).u32()
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x008d_7510,
+            crate::ai::high_process::high_process_high_process(e, crate::word_as(memory))
+        )
+        .addr()
     } else {
         0
     };

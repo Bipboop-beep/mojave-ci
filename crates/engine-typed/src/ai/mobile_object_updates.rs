@@ -355,7 +355,7 @@ pub fn mobile_object_init_havok(e: &mut Engine, this: Ptr<MobileObject>) {
                         let transformed = typed_call!(crate::cell_refs::FAMILY, 0x004a_3a20, crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(current))).into_ret().u32();
                         typed_call!(crate::scripts::FAMILY, 0x0059_ce80, crate::scripts::conditions::fn_0059ce80(e, crate::word_as(words), crate::word_as(transformed)));
                         let object = e.mem.u32(words.addr());
-                        e.call(0x0062_6cb0, &args![shape, object]);
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x0062_6cb0, crate::havok::melee_casters::apply_filter(e, crate::word_as(shape), crate::word_as(object)));
                     });
                 }
             }
@@ -617,7 +617,16 @@ pub fn mobile_object_init_havok(e: &mut Engine, this: Ptr<MobileObject>) {
                         0x0041_6870,
                         leaf::point3_new(e, velocity, 0.0f32, 0.0f32, z)
                     );
-                    e.call(0x0062_b8d0, &args![geometry, velocity, 1u32]);
+                    engine_core::typed_call!(
+                        crate::env::FAMILY,
+                        0x0062_b8d0,
+                        crate::env::velocity::change_linear(
+                            e,
+                            crate::word_as(geometry),
+                            crate::word_as(velocity),
+                            crate::word_as(1u32)
+                        )
+                    );
                 });
             }
         }
@@ -1092,7 +1101,12 @@ pub fn fn_009344d0(
                     );
                 }
                 let duration = if !lip.is_null() {
-                    let first = e.call(0x004d_5a90, &args![lip]).f64();
+                    let first = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x004d_5a90,
+                        crate::cell_refs::run_004d5930::fn_004d5a90(e, crate::word_as(lip))
+                    ))
+                    .f64();
                     let second = typed_call!(
                         crate::ai::FAMILY,
                         0x008a_2d20,
@@ -1119,7 +1133,12 @@ pub fn fn_009344d0(
                             crate::word_as(0u32)
                         )
                     );
-                    let first = e.call(0x004d_5a90, &args![lip]).f64();
+                    let first = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x004d_5a90,
+                        crate::cell_refs::run_004d5930::fn_004d5a90(e, crate::word_as(lip))
+                    ))
+                    .f64();
                     let second = typed_call!(
                         crate::ai::FAMILY,
                         0x008a_2d20,

@@ -568,7 +568,15 @@ impl Search {
                 crate::word_as(self.grid)
             )
         );
-        e.call(0x009d_9ec0, &args![request, pointer]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x009d_9ec0,
+            crate::dispatch::unplaced_b_g2::assign_pointer_b0(
+                e,
+                crate::word_as(request),
+                crate::word_as(pointer)
+            )
+        );
         typed_call!(
             crate::dispatch::FAMILY,
             0x0045_cec0,
@@ -982,7 +990,11 @@ impl Search {
                 0x0043_a3f0,
                 crate::cell_refs::methods::teleportdata_get_space(e, crate::word_as(teleport))
             );
-            let point = e.call(0x0071_7e50, &args![teleport]).u32();
+            let point = engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0071_7e50,
+                crate::ai::baseprocess::fn_00717e50(e, crate::word_as(teleport))
+            );
             if !self.request_goal(e, 0x454, point, space, 0, |_, _| {}) {
                 self.fail(e, NO_PATH_THROUGH_DOOR);
                 typed_call!(

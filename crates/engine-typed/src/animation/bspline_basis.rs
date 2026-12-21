@@ -174,7 +174,15 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     let size = u32::from(e.mem.u16(strings.addr().wrapping_add(STRINGS_SIZE)));
     if size >= u32::from(e.mem.u16(strings.addr().wrapping_add(STRINGS_CAPACITY))) {
         let step = u32::from(e.mem.u16(strings.addr().wrapping_add(STRINGS_STEP)));
-        e.call(STRINGS_GROW, &args![strings, step + size]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_ad30,
+            crate::ai::run_0096ad00::fn_0096ad30(
+                e,
+                crate::word_as(strings),
+                crate::word_as(step + size)
+            )
+        );
     }
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), text);

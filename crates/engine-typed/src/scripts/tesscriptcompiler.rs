@@ -3442,7 +3442,12 @@ fn compile_value_parameter(
             line_put_u16(e, line, u16::from(code));
         }
         0x29 => {
-            let stat = e.call(MISC_STAT_BY_NAME, &args![word]).u32();
+            let stat = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004d_5eb0,
+                crate::forms::miscstats::misc_stat_manager_get_id_by_name(e, crate::word_as(word))
+            ))
+            .u32();
             if stat == 0x2b {
                 return Some(p.fail(e, TEXT_INVALID_MISC_STAT));
             }

@@ -2225,7 +2225,11 @@ fn update_tile_scissor(e: &mut Engine, this: Ptr<Tile>, flag: bool, result: &mut
         let (scale_x, scale_y, width, height) = scissor_scale(e, this);
         let (left, top, right, bottom) = scissor_rectangle(e, window, scale_x, scale_y);
         let model = e.get(this, Tile::spModel).addr();
-        e.call(NI_ARRAY_COMPACT, &args![model + 0x9c]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_fc80,
+            crate::cell_refs::biped_anim::fn_004afc80(e, crate::word_as(model + 0x9c))
+        );
         typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_fe50,
@@ -4920,7 +4924,15 @@ pub fn hibernate(e: &mut Engine, tile: Ptr<Tile>) {
     )
     .addr();
     e.mem.set_u32(node + 8, tile.addr());
-    e.call(LIST_ADD_NODE_TAIL, &args![HIBERNATING_TILES_LIST, node]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_9a70,
+        crate::cell_refs::cell_queries::fn_00559a70(
+            e,
+            crate::word_as(HIBERNATING_TILES_LIST),
+            crate::word_as(node)
+        )
+    );
     let flags = e.get(tile, Tile::uiFlags) | FLAG_HIBERNATED;
     e.set(tile, Tile::uiFlags, flags & !FLAG_PROMOTED);
 }
@@ -4999,7 +5011,11 @@ pub fn re_clip_children(
         ) && !e.get(child, Tile::spModel).is_null()
         {
             let model = e.get(child, Tile::spModel).addr();
-            e.call(NI_ARRAY_COMPACT, &args![model + 0x9c]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_fc80,
+                crate::cell_refs::biped_anim::fn_004afc80(e, crate::word_as(model + 0x9c))
+            );
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004a_fe50,

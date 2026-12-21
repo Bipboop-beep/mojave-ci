@@ -629,7 +629,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
             let size = u32::from(e.mem.u16(strings + 0xa));
             if size >= u32::from(e.mem.u16(strings + 8)) {
                 let step = u32::from(e.mem.u16(strings + 0xe));
-                e.call(STRINGS_GROW, &args![strings, step + size]);
+                engine_core::typed_call!(crate::ai::FAMILY, 0x0096_ad30, crate::ai::run_0096ad00::fn_0096ad30(e, crate::word_as(strings), crate::word_as(step + size)));
             }
             e.call(STRINGS_SET_AT, &args![strings, size, slot]);
         };

@@ -1481,7 +1481,11 @@ pub fn vats_get_line_of_sight(
 /// keeps a byte next to the collector that would end the loop early; nothing in the function sets
 /// it, so it is always clear.
 fn cast_line_of_sight_ray(e: &mut Engine, blocks: &RayBlocks, actor: u32, base: u32) -> bool {
-    e.call(RAY_QUERY_CONSTRUCTOR, &args![blocks.query]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3c20,
+        crate::cell_refs::decal_picks::fn_004a3c20(e, crate::word_as(blocks.query))
+    );
     typed_call!(
         crate::dispatch::FAMILY,
         0x008c_71b0,
@@ -1553,8 +1557,24 @@ fn cast_line_of_sight_ray(e: &mut Engine, blocks: &RayBlocks, actor: u32, base: 
             crate::word_as(filter_word)
         )
     );
-    e.call(RAY_QUERY_SET_FROM, &args![blocks.query, blocks.from]);
-    e.call(RAY_QUERY_SET_TO, &args![blocks.query, blocks.to]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3da0,
+        crate::cell_refs::decal_picks::fn_004a3da0(
+            e,
+            crate::word_as(blocks.query),
+            crate::word_as(blocks.from)
+        )
+    );
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3eb0,
+        crate::cell_refs::decal_picks::fn_004a3eb0(
+            e,
+            crate::word_as(blocks.query),
+            crate::word_as(blocks.to)
+        )
+    );
     typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_3a70,

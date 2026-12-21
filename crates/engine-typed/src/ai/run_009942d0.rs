@@ -114,13 +114,21 @@ pub fn fn_00994350(
                         found = true;
                         break;
                     }
-                    other = e.call(NODE_NEXT, &args![other]).u32();
+                    other = engine_core::typed_call!(
+                        crate::env::FAMILY,
+                        0x0062_d990,
+                        crate::env::trap::next_trigger(e, crate::word_as(other))
+                    );
                 }
                 if !found {
                     same = false;
                     break;
                 }
-                node = e.call(NODE_NEXT, &args![node]).u32();
+                node = engine_core::typed_call!(
+                    crate::env::FAMILY,
+                    0x0062_d990,
+                    crate::env::trap::next_trigger(e, crate::word_as(node))
+                );
             }
         }
 
@@ -365,9 +373,17 @@ pub fn fn_00994350(
                         return false;
                     }
                 }
-                other = e.call(NODE_NEXT, &args![other]).u32();
+                other = engine_core::typed_call!(
+                    crate::env::FAMILY,
+                    0x0062_d990,
+                    crate::env::trap::next_trigger(e, crate::word_as(other))
+                );
             }
-            node = e.call(NODE_NEXT, &args![node]).u32();
+            node = engine_core::typed_call!(
+                crate::env::FAMILY,
+                0x0062_d990,
+                crate::env::trap::next_trigger(e, crate::word_as(node))
+            );
         }
         later = later.wrapping_add(1);
     }

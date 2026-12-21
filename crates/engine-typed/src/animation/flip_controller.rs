@@ -625,7 +625,12 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u16(object.wrapping_add(TEXTURES_GROW_BY), 1);
     e.mem.set_u16(object.wrapping_add(TEXTURES_SIZE), 0);
     e.mem.set_u16(object.wrapping_add(TEXTURES_ESIZE), 0);
-    let base = e.call(POINTER_ARRAY_ALLOCATE, &args![1u32]).u32();
+    let base = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x005e_0ba0,
+        crate::cell_refs::biped_anim::fn_005e0ba0(e, crate::word_as(1u32))
+    )
+    .addr();
     e.mem.set_u32(object.wrapping_add(TEXTURES_BASE), base);
     e.mem
         .set_u32(object.wrapping_add(TEXTURES), TEXTURE_OBJECT_ARRAY_VTABLE);

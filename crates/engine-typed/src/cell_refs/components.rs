@@ -1328,7 +1328,11 @@ pub fn extradataobjects_destruct_8(e: &mut Engine, this: Ptr, flags: u32) -> Ptr
 
 // Typed from 004366f0
 pub fn extradataobjects_destruct_9(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0043_6720, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_6720,
+        crate::cell_refs::extra_data_objects::fn_00436720(e, crate::word_as(this))
+    );
     component_delete_when_asked(e, this, flags);
     this
 }
@@ -1378,7 +1382,15 @@ pub fn extra_talking_actor_extra_talking_actor(
     e.mem
         .set_u32(this.byte_add(P_TALK_OBJECT).addr(), object.addr());
     let location = e.vcall(source.addr(), SLOT, &args![]).u32();
-    e.call(0x0057_5830, &args![object, location]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5830,
+        crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(
+            e,
+            crate::word_as(object),
+            crate::word_as(location)
+        )
+    );
     this
 }
 
@@ -2085,7 +2097,15 @@ pub fn bgs_primitive_sphere_set_radii(e: &mut Engine, this: Ptr, radii: Ptr) {
         let bits = e.mem.u32(radii.addr());
         engine_core::x87::x87_quiet_bits(bits)
     };
-    e.call(0x004a_78e0, &args![this, f32::from_bits(radius)]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_78e0,
+        crate::cell_refs::primitive::bgs_primitive_sphere_set_radius(
+            e,
+            crate::word_as(this),
+            crate::word_as(f32::from_bits(radius))
+        )
+    );
 }
 
 // Typed from 004aaca0
@@ -2098,7 +2118,15 @@ pub fn biped_anim_biped_anim(e: &mut Engine, this: Ptr, requester: Ptr, root: Pt
     e.mem
         .set_u32(this.byte_add(M_P_REQUESTER).addr(), requester.addr());
     if !root.is_null() {
-        e.call(0x004a_ad00, &args![this, root]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_ad00,
+            crate::cell_refs::biped_anim::biped_anim_init_root(
+                e,
+                crate::word_as(this),
+                crate::word_as(root)
+            )
+        );
     }
     this
 }
@@ -2364,7 +2392,17 @@ pub fn tes_water_system_enable_water_system(e: &mut Engine, this: Ptr) -> bool {
     e.mem.set_u8(WATER_REQUEST_FLAG, 1u8);
     if (e.mem.u8(WATER_ENABLED) == 0) && component_setting_flag(e, SETTING_USE_WATER) {
         e.mem.set_u8(WATER_ENABLED, 1u8);
-        e.call(0x004e_6370, &args![this, true, false, false]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_6370,
+            crate::cell_refs::water::fn_004e6370(
+                e,
+                crate::word_as(this),
+                crate::word_as(true),
+                crate::word_as(false),
+                crate::word_as(false)
+            )
+        );
         return true;
     }
     false
@@ -3266,9 +3304,16 @@ pub fn tesobjectcell_update_world_space_water_height(e: &mut Engine, this: Ptr, 
             crate::cell_refs::tes::fn_004536e0(e, crate::word_as(world))
         );
         let tolerance = e.mem.f32(WATER_HEIGHT_TOLERANCE);
-        if e.call(0x0040_eb10, &args![default_height, height, tolerance])
-            .bool()
-        {
+        if engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0040_eb10,
+            crate::forms::run_0040ea20::fn_0040eb10(
+                e,
+                crate::word_as(default_height),
+                crate::word_as(height),
+                crate::word_as(tolerance)
+            )
+        ) {
             let unset = e.mem.f32(DEFAULT_WATER_HEIGHT);
             e.mem.set_f32(this.byte_add(F_WATER_HEIGHT).addr(), unset);
             return;
@@ -3571,7 +3616,11 @@ pub fn tesobjectcell_destruct_3(e: &mut Engine, this: Ptr) {
     const NI_T_MAP_REFERENCE_NODE_VTABLE: u32 = 0x0102_f2f8;
     {
         e.mem.set_u32(this.addr(), NI_T_MAP_REFERENCE_NODE_VTABLE);
-        e.call(0x0043_8af0, &args![this]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0043_8af0,
+            crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+        );
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0055_8f80,
@@ -3595,7 +3644,11 @@ pub fn tesobjectcell_destruct_4(e: &mut Engine, this: Ptr) {
     const NI_T_MAP_FORM_REFERENCE_VTABLE: u32 = 0x0102_f318;
     {
         e.mem.set_u32(this.addr(), NI_T_MAP_FORM_REFERENCE_VTABLE);
-        e.call(0x0043_8af0, &args![this]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0043_8af0,
+            crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+        );
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0055_9080,
@@ -3619,7 +3672,11 @@ pub fn tesobjectcell_destruct_5(e: &mut Engine, this: Ptr) {
     const NI_T_MAP_MULTI_BOUND_VTABLE: u32 = 0x0102_f338;
     {
         e.mem.set_u32(this.addr(), NI_T_MAP_MULTI_BOUND_VTABLE);
-        e.call(0x0043_8af0, &args![this]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0043_8af0,
+            crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+        );
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0055_9230,
@@ -4786,7 +4843,16 @@ pub fn tes_object_refr_update_sound_call_back(e: &mut Engine, this: Ptr) {
             )
         ))
     {
-        e.call(0x0061_f170, &args![info, 1u32, me]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_f170,
+            crate::forms::topic_info::run_result(
+                e,
+                crate::word_as(info),
+                crate::word_as(1u32),
+                crate::word_as(me)
+            )
+        );
     }
     let script = e.mem.u32(say_to + FIELD_10);
     if script != 0 {

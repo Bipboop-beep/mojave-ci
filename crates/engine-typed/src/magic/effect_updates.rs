@@ -866,9 +866,11 @@ fn finish_model_with_animations(e: &mut Engine, form: u32, count: i32) {
             }
             let model = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
             let model_path = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, model));
-            let names = e
-                .call(MEMBER_LIST_AT_4, &args![form.wrapping_add(0x114)])
-                .u32();
+            let names = engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0071_7e50,
+                crate::ai::baseprocess::fn_00717e50(e, crate::word_as(form.wrapping_add(0x114)))
+            );
             e.with_stack(PATH_BUFFER_SIZE, |e, buffer| {
                 let buffer = buffer.addr();
                 engine_core::typed_call!(
@@ -1009,7 +1011,11 @@ fn finish_model_with_animations(e: &mut Engine, form: u32, count: i32) {
                             &engine_core::args![Ptr::<()>::new(buffer), 0x5cu32],
                         )
                         .u32();
-                    let mut node = e.call(MEMBER_LIST_AT_4, &args![animation]).u32();
+                    let mut node = engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0071_7e50,
+                        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(animation))
+                    );
                     while node != 0 {
                         e.mem.set_u8(folder_end.wrapping_add(1), 0);
                         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
@@ -1049,7 +1055,15 @@ fn hit_effect_sequence(e: &mut Engine, manager: u32) -> u32 {
         let name = e
             .call(STRING_CONSTRUCTOR, &args![string, HIT_EFFECT_IDLE])
             .u32();
-        let sequence = e.call(GET_SEQUENCE, &args![manager, name]).u32();
+        let sequence = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_a520,
+            crate::forms::bgsopencloseform::fn_0047a520(
+                e,
+                crate::word_as(manager),
+                crate::word_as(name)
+            )
+        );
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_81b0,
@@ -1287,9 +1301,11 @@ fn preload_model_with_animations(e: &mut Engine, form: u32) {
     let first_path = e.vcall(model, SLOT_MODEL_PATH, &args![]).u32();
     load_model_file(e, first_path);
     let model_path = e.vcall(model, SLOT_MODEL_PATH, &args![]).u32();
-    let list = e
-        .call(MEMBER_LIST_AT_4, &args![form.wrapping_add(0x114)])
-        .u32();
+    let list = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(form.wrapping_add(0x114)))
+    );
     engine_core::typed_call!(
         crate::crt::FAMILY,
         0x0040_6d30,
@@ -1420,7 +1436,11 @@ fn preload_model_with_animations(e: &mut Engine, form: u32) {
                 &engine_core::args![Ptr::<()>::new(path_buffer), 0x5cu32],
             )
             .u32();
-        let mut node = e.call(MEMBER_LIST_AT_4, &args![animation]).u32();
+        let mut node = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(animation))
+        );
         while node != 0 {
             e.mem.set_u8(folder_end.wrapping_add(1), 0);
             let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
@@ -1560,7 +1580,16 @@ fn stop_texture_shader(e: &mut Engine, this: Ptr<MagicShaderHitEffect>, target: 
         leaf::word_at_0(e, this.addr().wrapping_add(TEX_EFFECT_DATA))
     );
     let shader = e.get(this, MagicShaderHitEffect::pEffectData);
-    e.call(STOP_TEXTURE_SHADER, &args![shader, target, data]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_7c90,
+        crate::forms::effect_shader::stop_texture_shader(
+            e,
+            crate::word_as(shader),
+            crate::word_as(target),
+            crate::word_as(data)
+        )
+    );
 }
 
 fn store_plane(e: &mut Engine, scratch: u32, destination: u32, normal: [f32; 3], constant: f32) {
@@ -1714,9 +1743,11 @@ fn unload_model_with_animations(e: &mut Engine, form: u32, unload: u8) {
         let first_path = e.vcall(model, SLOT_MODEL_PATH, &args![]).u32();
         release_model_file(e, first_path, unload);
         let model_path = e.vcall(model, SLOT_MODEL_PATH, &args![]).u32();
-        let list = e
-            .call(MEMBER_LIST_AT_4, &args![form.wrapping_add(0x114)])
-            .u32();
+        let list = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(form.wrapping_add(0x114)))
+        );
         engine_core::typed_call!(
             crate::crt::FAMILY,
             0x0040_6d30,
@@ -1845,7 +1876,11 @@ fn unload_model_with_animations(e: &mut Engine, form: u32, unload: u8) {
             folder_end = e
                 .call(0x0040_ab30, &engine_core::args![buffer, 0x5cu32])
                 .u32();
-            let mut node = e.call(MEMBER_LIST_AT_4, &args![animation]).u32();
+            let mut node = engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0071_7e50,
+                crate::ai::baseprocess::fn_00717e50(e, crate::word_as(animation))
+            );
             while node != 0 {
                 e.mem.set_u8(folder_end.wrapping_add(1), 0);
                 let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
@@ -2925,7 +2960,7 @@ pub fn create_particle(
         let angle = x87_store32(angle);
         let spin = local(0x58);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, spin));
-        e.call(MATRIX, &args![spin, x87_quiet_bits(angle)]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_0c90, crate::cell_refs::bgsdecalmanager::fn_004a0c90(e, crate::word_as(spin), crate::word_as(x87_quiet_bits(angle))));
         let facing = engine_core::typed_call!(crate::geometry::FAMILY, 0x00c4_b8a0, crate::geometry::utilities::rotation_transposed(e, crate::word_as(local(0x8c)), crate::word_as(direction_x), crate::word_as(direction_y), crate::word_as(direction_z))).addr();
         let rotation = local(0x34);
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x0043_f8d0, crate::dispatch::math::multiply(e, crate::word_as(facing), crate::word_as(rotation), crate::word_as(spin)));
@@ -3182,7 +3217,7 @@ pub fn turn_emitters(e: &mut Engine, this: Ptr, node: u32) {
         engine_core::typed_call!(crate::magic::FAMILY, 0x0068_abb0, crate::magic::operations::ni_t_array_construct(e, crate::word_as(array), crate::word_as(10u32), crate::word_as(1u32)); words array, 10u32, 1u32);
         let count = local(0x20);
         e.mem.set_u32(count, 0);
-        e.call(COLLECT, &args![this, node, array, count]);
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0068_a8f0, crate::magic::temp_effects::fn_0068a8f0(e, crate::word_as(this), crate::word_as(node), crate::word_as(array), crate::word_as(count)));
         let mut i = 0u32;
         while i < engine_core::typed_call!(crate::dispatch::FAMILY, 0x0065_8930, crate::dispatch::scene::array_size(e, crate::word_as(array)); registers array).u32() {
             let slot = typed_call!(leaf::FAMILY, 0x0087_7a30, leaf::array_element(e, array, i));
@@ -3636,7 +3671,15 @@ pub fn bstempeffectsimpledecal_process_geometry(
     let turn = frame.take(36);
     construct_empty(e, turn);
     let angle = e.get(this, Decal::fRotation);
-    e.call(MATRIX_MAKE_Z_ROTATION, &args![turn, angle]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_0c90,
+        crate::cell_refs::bgsdecalmanager::fn_004a0c90(
+            e,
+            crate::word_as(turn),
+            crate::word_as(angle)
+        )
+    );
     let product = frame.take(36);
     let result = engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -4916,15 +4959,30 @@ pub fn bstempeffectsimpledecal_create_debug_box(
     let normal = t + Decal::pDecalNormal.off;
     for component in 0..3u32 {
         let value = e.mem.f32(normal + 4 * component);
-        if e.call(FLOAT_NEARLY_EQUAL, &args![value, 0.0f32, tolerance])
-            .bool()
-        {
+        if engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0040_eb10,
+            crate::forms::run_0040ea20::fn_0040eb10(
+                e,
+                crate::word_as(value),
+                crate::word_as(0.0f32),
+                crate::word_as(tolerance)
+            )
+        ) {
             e.mem.set_f32(normal + 4 * component, 0.0);
         }
     }
     let direction = frame.take(12);
     crate::dispatch::copy_words(e, normal, direction, 3);
-    if e.call(POINT3_EQUALS, &args![direction, ZERO_POINT]).bool() {
+    if engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_90c0,
+        crate::cell_refs::multiboundmarkerdata::multi_bound_marker_data_extents_equal(
+            e,
+            crate::word_as(direction),
+            crate::word_as(ZERO_POINT)
+        )
+    ) {
         crate::dispatch::copy_words(e, t + Decal::pVector.off, direction, 3);
         let matrix = frame.take(36);
         construct_empty(e, matrix);
@@ -4975,7 +5033,15 @@ pub fn bstempeffectsimpledecal_create_debug_box(
     let turn = frame.take(36);
     construct_empty(e, turn);
     let angle = e.get(this, Decal::fRotation);
-    e.call(MATRIX_MAKE_Z_ROTATION, &args![turn, -angle]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_0c90,
+        crate::cell_refs::bgsdecalmanager::fn_004a0c90(
+            e,
+            crate::word_as(turn),
+            crate::word_as(-angle)
+        )
+    );
     if e.get(this, Decal::bModelSpace) {
         let target = ni_pointer_get(e, t + Decal::spTargetNode.off);
         let translate = engine_core::typed_call!(
@@ -6131,7 +6197,7 @@ pub fn magic_shader_hit_effect_init(e: &mut Engine, this: Ptr<MagicShaderHitEffe
             );
             let node = e.mem.u32(at(FRAME_NODE));
             let shader = e.get(this, MagicShaderHitEffect::pEffectData);
-            e.call(START_TEXTURE_SHADER, &args![shader, node, data]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0050_7b40, crate::forms::effect_shader::start_texture_shader(e, crate::word_as(shader), crate::word_as(node), crate::word_as(data)));
         }
         let first_property = |e: &mut Engine| {
             let slot = engine_core::typed_call!(crate::pathing::FAMILY, 0x006a_7ad0, crate::pathing::search::element(e, crate::word_as(particles), 0u32));

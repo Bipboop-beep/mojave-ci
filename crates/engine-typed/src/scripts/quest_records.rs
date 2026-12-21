@@ -42,7 +42,11 @@ pub fn stage_cleanup(e: &mut Engine, this: Ptr) {
 
 // Typed from 0060f2c0
 pub fn stage_find_item(e: &mut Engine, this: Ptr, value: u8) -> u32 {
-    let mut node = e.call(STAGE_ITEM_LIST, &args![this]).u32();
+    let mut node = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(this))
+    );
     while node != 0 {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let item = e.mem.u32(slot);
@@ -67,7 +71,11 @@ pub fn stage_find_item(e: &mut Engine, this: Ptr, value: u8) -> u32 {
 /// when there is one ([`stage_item_deleting_destructor`] with 1) and removes the first node
 /// (`0063f7b0`).
 pub fn stage_clear_item_list(e: &mut Engine, this: Ptr) {
-    let list = e.call(STAGE_ITEM_LIST, &args![this]).u32();
+    let list = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(this))
+    );
     if list == 0 {
         return;
     }
@@ -242,8 +250,17 @@ pub fn quest_target_init_item(e: &mut Engine, this: Ptr, quest: Ptr) {
             }
         });
     }
-    if e.call(CONDITIONS_OF, &args![this]).u32() != 0 {
-        let conditions = e.call(CONDITIONS_OF, &args![this]).u32();
+    if engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(this))
+    ) != 0
+    {
+        let conditions = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(this))
+        );
         typed_call!(
             crate::scripts::FAMILY,
             0x0068_0a20,

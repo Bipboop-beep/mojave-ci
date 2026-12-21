@@ -209,8 +209,12 @@ pub fn cell_location_name(e: &mut Engine, cell: u32) -> u32 {
 
 // Typed from 00454400
 pub fn reference_count(e: &mut Engine, cell: u32) -> u32 {
-    e.call(LIST_COUNT, &args![cell.wrapping_add(CELL_REFERENCES)])
-        .u32()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(cell.wrapping_add(CELL_REFERENCES)))
+    ))
+    .u32()
 }
 
 // Typed from 00454420

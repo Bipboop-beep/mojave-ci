@@ -259,7 +259,11 @@ pub fn middle_high_process_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0091_4610, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0091_4610,
+        crate::ai::middle_high_process::middle_high_process_destructor(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -306,7 +310,11 @@ pub fn modifierlist_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags:
 
 // Typed from 009398a0
 pub fn player_character_vector_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0093_98d0, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0093_98d0,
+        crate::ai::player_character::fn_009398d0(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -362,7 +370,11 @@ pub fn beam_projectile_scalar_deleting_destructor(e: &mut Engine, this: Ptr, fla
 
 // Typed from 0097ab00
 pub fn combataction_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0097_9c80, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0097_9c80,
+        crate::ai::run_00979510::fn_00979c80(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -486,7 +498,11 @@ pub fn ni_t_map_base_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags
 
 // Typed from 00984af0
 pub fn scalar_deleting_destructor_75(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0098_4290, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0098_4290,
+        crate::ai::run_00984290::fn_00984290(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -556,7 +572,11 @@ pub fn ni_t_map_base_actor_int64_scalar_deleting_destructor(
 
 // Typed from 009a3ec0
 pub fn combat_target_map_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x009a_3ef0, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_3ef0,
+        crate::ai::combattargetmap::fn_009a3ef0(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

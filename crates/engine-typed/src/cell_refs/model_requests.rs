@@ -732,7 +732,17 @@ fn build_kf_file_list_from_disk(e: &mut Engine, this: Ptr, path: u32, locomotion
                 );
                 if hurt != 0 {
                     let manager = e.global::<u32>(IDLE_MANAGER);
-                    e.call(ADD_ROOT_IDLE_ARRAY, &args![manager, directory, hurt, 1u32]);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0060_0170,
+                        crate::forms::idle_manager::add_root_idle_array(
+                            e,
+                            crate::word_as(manager),
+                            crate::word_as(directory),
+                            crate::word_as(hurt),
+                            crate::word_as(1u32)
+                        )
+                    );
                     while !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, hurt)) {
                         let item = node_item(e, hurt);
                         engine_core::typed_call!(
@@ -755,7 +765,17 @@ fn build_kf_file_list_from_disk(e: &mut Engine, this: Ptr, path: u32, locomotion
             });
         }
         let manager = e.global::<u32>(IDLE_MANAGER);
-        e.call(ADD_ROOT_IDLE_ARRAY, &args![manager, path, list, 0u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0060_0170,
+            crate::forms::idle_manager::add_root_idle_array(
+                e,
+                crate::word_as(manager),
+                crate::word_as(path),
+                crate::word_as(list),
+                crate::word_as(0u32)
+            )
+        );
         list
     })
 }
@@ -1487,12 +1507,16 @@ fn queue_idle_animations(
         );
         let list = new_list(e);
         let idle_manager = e.global::<u32>(IDLE_MANAGER);
-        let roots = e
-            .call(
-                GET_ROOT_FILENAME_LIST,
-                &args![idle_manager, directory, 0u32],
+        let roots = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0060_0700,
+            crate::forms::idle_manager::root_filename_list(
+                e,
+                crate::word_as(idle_manager),
+                crate::word_as(directory),
+                crate::word_as(0u32)
             )
-            .u32();
+        );
         let loader = e.global::<u32>(TASKS_LOADER);
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
@@ -1775,7 +1799,11 @@ fn queue_special_animations(
     animation: u32,
 ) {
     let list = new_list(e);
-    let mut node = e.call(LIST_HEAD_OF_OBJECT, &args![animation]).u32();
+    let mut node = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(animation))
+    );
     while node != 0 {
         let item = node_item(e, node);
         let size = engine_core::typed_call!(
@@ -1892,7 +1920,15 @@ pub(crate) fn queued_kf_run_in_context(e: &mut Engine, this: Ptr<QueuedKF>) {
     let slot = kf_model_pointer(this);
     let name = kf_file_name(e, this);
     let owner = e.global::<u32>(FILE_MAP_OWNER);
-    let found = e.call(FIND_KF_MODEL, &args![owner, name]).u32();
+    let found = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_83e0,
+        crate::cell_refs::model_loader_queue::fn_004483e0(
+            e,
+            crate::word_as(owner),
+            crate::word_as(name)
+        )
+    );
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0044_b070,
@@ -2849,7 +2885,16 @@ pub fn finish_keyframe_model(e: &mut Engine, this: Ptr<KFModel>, name: u32) {
     }
 
     let sequence = ni_pointer_get(e, sequence_slot);
-    let group: Ptr = e.call(LOAD_ANIM_GROUP, &args![sequence, name]).ptr();
+    let group: Ptr = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x005f_3a20,
+        crate::cell_refs::anim_group::fn_005f3a20(
+            e,
+            crate::word_as(sequence),
+            crate::word_as(name)
+        )
+    ))
+    .ptr();
     engine_core::typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,
@@ -3412,9 +3457,16 @@ pub fn queued_helmet_attach(e: &mut Engine, this: Ptr<QueuedHelmet>) {
             if helmet_slot_has_no_item(e, this, biped, face_model, clone, index) {
                 continue;
             }
-            e.call(
-                BIPED_ANIM_ATTACH_HELMET,
-                &args![biped, face_model, clone, index],
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_eb20,
+                crate::cell_refs::biped_anim::biped_anim_attach_helmet(
+                    e,
+                    crate::word_as(biped),
+                    crate::word_as(face_model),
+                    crate::word_as(clone),
+                    crate::word_as(index)
+                )
             );
         }
     }
@@ -4132,7 +4184,16 @@ pub fn model_loader_model_loader(e: &mut Engine, this: Ptr<ModelLoader>) -> Ptr<
 
 // Typed from 00442aa0
 pub fn model_loader_destructor(e: &mut Engine, this: Ptr<ModelLoader>) {
-    e.call(OUTPUT_MODEL_MAP_CONTENTS, &args![this, 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_3270,
+        crate::cell_refs::model_loader_tasks::model_loader_output_model_map_contents(
+            e,
+            crate::word_as(this),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    );
     let model_map = e.get(this, ModelLoader::pModelMap);
     if e.vcall(model_map.addr(), 0x44, &args![]).u32() != 0 {
         let mut left = 0u32;
@@ -5320,16 +5381,13 @@ pub fn model_loader_build_kf_file_list(
         engine_core::typed_call!(crate::scene::FAMILY, 0x0040_4eb0, crate::scene::helpers::scope_enter(e, crate::word_as(scope), crate::word_as(REPLACEMENT_CONTEXT), 1u8, crate::word_as(TASKS_MODEL_LOADER_SOURCE), crate::word_as(KF_LIST_SOURCE_LINE)); words scope, REPLACEMENT_CONTEXT, 1u32, TASKS_MODEL_LOADER_SOURCE, KF_LIST_SOURCE_LINE);
         let manager = e.global::<u32>(IDLE_MANAGER);
         let known = manager != 0
-            && e.call(GET_ROOT_FILENAME_LIST, &args![manager, path, 0u32])
-                .u32()
+            && engine_core::typed_call!(crate::forms::FAMILY, 0x0060_0700, crate::forms::idle_manager::root_filename_list(e, crate::word_as(manager), crate::word_as(path), crate::word_as(0u32)))
                 != 0;
         let result = if known {
             let mut list = 0;
             if creature == ROOT_LIST_COUNT {
                 for index in 0..ROOT_LIST_COUNT {
-                    let source = e
-                        .call(GET_ROOT_FILENAME_LIST, &args![manager, path, index])
-                        .u32();
+                    let source = engine_core::typed_call!(crate::forms::FAMILY, 0x0060_0700, crate::forms::idle_manager::root_filename_list(e, crate::word_as(manager), crate::word_as(path), crate::word_as(index)));
                     if list == 0 {
                         list = {let parameters=args![this, source, 0]; e.inline_helper().call(0x0044_7850,&parameters).u32()};
                     } else {
@@ -5337,18 +5395,12 @@ pub fn model_loader_build_kf_file_list(
                     }
                 }
             } else if creature != 0 && append_creature != 0 {
-                let source = e
-                    .call(GET_ROOT_FILENAME_LIST, &args![manager, path, 0u32])
-                    .u32();
+                let source = engine_core::typed_call!(crate::forms::FAMILY, 0x0060_0700, crate::forms::idle_manager::root_filename_list(e, crate::word_as(manager), crate::word_as(path), crate::word_as(0u32)));
                 list = {let parameters=args![this, source, 0]; e.inline_helper().call(0x0044_7850,&parameters).u32()};
-                let source = e
-                    .call(GET_ROOT_FILENAME_LIST, &args![manager, path, creature])
-                    .u32();
+                let source = engine_core::typed_call!(crate::forms::FAMILY, 0x0060_0700, crate::forms::idle_manager::root_filename_list(e, crate::word_as(manager), crate::word_as(path), crate::word_as(creature)));
                 {let parameters=args![this, source, list]; e.inline_helper().call(0x0044_7850,&parameters).u32()};
             } else {
-                let source = e
-                    .call(GET_ROOT_FILENAME_LIST, &args![manager, path, creature])
-                    .u32();
+                let source = engine_core::typed_call!(crate::forms::FAMILY, 0x0060_0700, crate::forms::idle_manager::root_filename_list(e, crate::word_as(manager), crate::word_as(path), crate::word_as(creature)));
                 list = {let parameters=args![this, source, 0]; e.inline_helper().call(0x0044_7850,&parameters).u32()};
             }
             list

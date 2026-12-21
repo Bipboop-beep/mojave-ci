@@ -1759,7 +1759,16 @@ pub fn fn_00872570(e: &mut Engine, release: u8) -> u8 {
                 0x0070_ec90,
                 crate::multibound::getters::word_at_64(e, crate::word_as(world))
             );
-            e.call(0x004e_6620, &args![water, 1u32, 0u32]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004e_6620,
+                crate::cell_refs::water::fn_004e6620(
+                    e,
+                    crate::word_as(water),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32)
+                )
+            );
             let world = e.mem.u32(WORLD_OBJECT);
             let water = typed_call!(
                 crate::multibound::FAMILY,
@@ -1878,7 +1887,11 @@ pub fn fn_00872940(e: &mut Engine, this: Ptr, target: u32) {
         );
     }
     if is_menu_visible(e, 0x432) {
-        e.call(0x0079_48d0, &[]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0079_48d0,
+            crate::interface::lovetestermenu::fn_007948d0(e)
+        );
     }
 
     if typed_call!(FAMILY, 0x0087_09f0, fn_008709f0(e)) != 0 {
@@ -2704,7 +2717,16 @@ pub fn main_init_start_cell(e: &mut Engine, cell_name: u32, position: u32) {
     );
     if run {
         let world = e.mem.u32(WORLD_OBJECT);
-        e.call(0x0045_15a0, &args![world, position, 1u32]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_15a0,
+            crate::cell_refs::tes_rest::fn_004515a0(
+                e,
+                crate::word_as(world),
+                crate::word_as(position),
+                crate::word_as(1u32)
+            )
+        );
         let world = e.mem.u32(WORLD_OBJECT);
         let grid = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, world));
         typed_call!(
@@ -5128,7 +5150,15 @@ pub fn fn_00877e10(e: &mut Engine, this: Ptr<NiTArray>, index: u32, value_slot: 
     let capacity = e.get(this, NiTArray::m_usMaxSize) as u32;
     if index >= capacity {
         let grow_by = e.get(this, NiTArray::m_usGrowBy) as u32;
-        e.call(0x0096_ad30, &args![this, grow_by.wrapping_add(index)]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_ad30,
+            crate::ai::run_0096ad00::fn_0096ad30(
+                e,
+                crate::word_as(this),
+                crate::word_as(grow_by.wrapping_add(index))
+            )
+        );
     }
     typed_call!(FAMILY, 0x0087_7e50, fn_00877e50(e, this, index, value_slot));
     index

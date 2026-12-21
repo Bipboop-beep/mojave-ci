@@ -436,7 +436,15 @@ fn own_shape(e: &mut Engine, ebp: u32, me: u32, world: u32) {
     );
     let position = e.vcall(me, SLOT_POSITION, &args![]).u32();
     havok_vector(e, position_vector, position);
-    e.call(QUATERNION_FROM_NODE, &args![rotation, local_rotation]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_1500,
+        crate::cell_refs::object_refr::fn_00561500(
+            e,
+            crate::word_as(rotation),
+            crate::word_as(local_rotation)
+        )
+    );
     let body = water_body(e, me, cinfo, position_vector, rotation);
     typed_call!(
         FAMILY,

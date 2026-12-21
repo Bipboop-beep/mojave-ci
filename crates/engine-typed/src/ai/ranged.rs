@@ -95,7 +95,7 @@ pub fn update(e: &mut Engine, this: Ptr) {
         }
         let projectile = e.call(0x0052_5a90, &args![weapon, attacker]).u32();
         let automatic = u8::from(typed_call!(crate::forms::FAMILY,0x0052_4b40,crate::forms::operations::tesobjectweap_address_of_data(e, crate::word_as(weapon))));
-        let bursts = automatic != 0 || e.call(0x0064_5c80, &args![weapon]).bool();
+        let bursts = automatic != 0 || engine_core::typed_call!(crate::forms::FAMILY, 0x0064_5c80, crate::forms::unplaced_a_009::weapon_has_flag_0x200(e, crate::word_as(weapon)));
         let mut too_close = false;
         typed_call!(super::FAMILY,0x009d_1c90,super::combat_behavior::calculate_targeted_point(e, crate::word_as(this), crate::word_as(Ptr::<()>::new(targeted)), 0u32); inline);
         let object = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, attacker));
@@ -142,7 +142,7 @@ pub fn update(e: &mut Engine, this: Ptr) {
             copy_point(e, targeted, t + TARGETED_POINT);
         }
         if typed_call!(super::FAMILY,0x0097_fb20,super::fields::combatcontroller_read_u8_at_71(e, crate::word_as(combat_state))).to_le_bytes()[0] != 0
-            && e.call(0x0097_ee90, &args![combat_state]).bool()
+            && engine_core::typed_call!(crate::ai::FAMILY, 0x0097_ee90, crate::ai::run_0097ee60::fn_0097ee90(e, crate::word_as(combat_state)))
             && can_fire
         {
             match e.mem.u32(t+16) {
@@ -261,7 +261,7 @@ pub fn update(e: &mut Engine, this: Ptr) {
             };
             match jip {
                 Some(ready) => ready & 0xff != 0,
-                None => e.call(0x0097_ee90, &args![combat_state]).bool(),
+                None => engine_core::typed_call!(crate::ai::FAMILY, 0x0097_ee90, crate::ai::run_0097ee60::fn_0097ee90(e, crate::word_as(combat_state))),
             }
         } {
             let manager = e.global::<u32>(DIALOGUE_MANAGER);
@@ -308,7 +308,7 @@ pub fn update(e: &mut Engine, this: Ptr) {
                 && !(typed_call!(super::FAMILY,0x008b_3c10,super::actor_pathing::waiting_for_path(e, crate::word_as(combat_state))).to_le_bytes()[0] != 0)
                 && (typed_call!(super::FAMILY,0x0097_fb20,super::fields::combatcontroller_read_u8_at_71(e, crate::word_as(combat_state))).to_le_bytes()[0] != 0
                     || (typed_call!(super::FAMILY,0x0099_8980,super::combat_procedures::combatstate_test_time_stamp_elapsed(e, crate::word_as(combat_state)))
-                        && e.call(0x0097_ee90, &args![combat_state]).bool()));
+                        && engine_core::typed_call!(crate::ai::FAMILY, 0x0097_ee90, crate::ai::run_0097ee60::fn_0097ee90(e, crate::word_as(combat_state)))));
             if look {
                 if typed_call!(crate::cell_refs::FAMILY,0x0043_9090,crate::cell_refs::operations::multi_bound_marker_data_differs(e, crate::word_as(t + TARGETED_POINT), crate::word_as(DEFAULT_POINT)))
                     || typed_call!(super::FAMILY,0x0099_abc0,super::combat_procedures::combat_state_get_last_seen_target_firing_location(e, crate::word_as(combat_state), crate::word_as(t + TARGETED_POINT)))
@@ -322,8 +322,7 @@ pub fn update(e: &mut Engine, this: Ptr) {
             }
             return;
         }
-        if e.call(0x0043_90c0, &args![t + TARGETED_POINT, DEFAULT_POINT])
-            .bool()
+        if engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_90c0, crate::cell_refs::multiboundmarkerdata::multi_bound_marker_data_extents_equal(e, crate::word_as(t + TARGETED_POINT), crate::word_as(DEFAULT_POINT)))
         {
             copy_point(e, targeted, t + TARGETED_POINT);
         }
@@ -348,7 +347,7 @@ pub fn update(e: &mut Engine, this: Ptr) {
             ready = e.vcall(object, SLOT_TEST_438, &args![attacker]).bool();
             let group = typed_call!(crate::extra_data::FAMILY,0x0043_01b0,crate::extra_data::objects::sequence_word(e, animation, crate::word_as(4u32)));
             if typed_call!(crate::animation::FAMILY,0x005f_25d0,crate::animation::anim_group::category_9(e, crate::word_as(u32::from(group)))) {
-                let state = e.call(0x0070_f490, &args![animation, 4u32]).i32();
+                let state = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::interface::FAMILY, 0x0070_f490, crate::interface::interface_manager::fn_0070f490(e, crate::word_as(animation), crate::word_as(4u32)))).i32();
                 if !(1..2).contains(&state) {
                     animation_ok = false;
                 }
@@ -360,7 +359,7 @@ pub fn update(e: &mut Engine, this: Ptr) {
             let object = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, attacker));
             let kind = e.vcall(object, SLOT_FIRE_KIND, &args![]).i32();
             if kind == -1
-                || (kind == 4 && e.call(0x0070_f490, &args![animation, 4u32]).u32() == 3)
+                || (kind == 4 && engine_core::typed_call!(crate::interface::FAMILY, 0x0070_f490, crate::interface::interface_manager::fn_0070f490(e, crate::word_as(animation), crate::word_as(4u32))) == 3)
             {
                 fire = true;
             }
@@ -482,8 +481,8 @@ f64::from(typed_call!(super::FAMILY,0x009a_7e00,super::combat_utilities::los::co
         let attack = match direction_attack(direction) {
             Some(attack) => attack,
             None => {
-                if weapon != 0 && e.call(0x0051_f5f0, &args![weapon]).u32() != 0xff {
-                    e.call(0x0051_f5f0, &args![weapon]).u32()
+                if weapon != 0 && engine_core::typed_call!(crate::forms::FAMILY, 0x0051_f5f0, crate::forms::unplaced_a_005::weapons::byte_at_11d(e, crate::word_as(weapon))) != 0xff {
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0051_f5f0, crate::forms::unplaced_a_005::weapons::byte_at_11d(e, crate::word_as(weapon)))
                 } else {
                     0x20
                 }
@@ -499,7 +498,7 @@ f64::from(typed_call!(super::FAMILY,0x009a_7e00,super::combat_utilities::los::co
                 f64::from(typed_call!(super::FAMILY,0x009d_1b30,super::methods::combatprocedureattackranged_get_step_2(e, style))),
                 low_scale,
             ));
-            let high_scale = e.call(0x0064_5c60, &args![weapon]).f64();
+            let high_scale = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0064_5c60, crate::forms::unplaced_a_009::weapon_refraction_a(e, crate::word_as(weapon)))).f64();
             let controller = combat_procedures::controller(e,this).addr();
             let style = typed_call!(super::FAMILY,0x0098_0070,super::fields::combatcontroller_read_u32_at_f4(e, crate::word_as(controller)));
             let high = x87_store32(x87_mul(

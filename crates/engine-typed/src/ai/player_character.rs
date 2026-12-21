@@ -1894,7 +1894,11 @@ fn copy_matrix(e: &mut Engine, destination: u32, source: u32) {
 /// The spell target the player's `MagicTarget` base is asked about: the
 /// object `0093ccd0` returns, at +0x18 (0 when there is none).
 fn magic_source(e: &mut Engine) -> u32 {
-    let object = e.call(0x0093_ccd0, &[]).u32();
+    let object = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0093_ccd0,
+        crate::ai::fields::playercharacter_read_global_u32_1(e)
+    );
     if object == 0 {
         0
     } else {
@@ -2307,9 +2311,29 @@ fn position_player_in_frame(
             .bool()
             {
                 let pipboy = e.call(0x0070_5990, &args![]).u32();
-                e.call(0x007f_a310, &args![pipboy, 1u32, 0u32, 1u32]);
+                engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x007f_a310,
+                    crate::interface::pipboy::show_light(
+                        e,
+                        crate::word_as(pipboy),
+                        crate::word_as(1u32),
+                        crate::word_as(0u32),
+                        crate::word_as(1u32)
+                    )
+                );
                 let pipboy = e.call(0x0070_5990, &args![]).u32();
-                e.call(0x007f_a310, &args![pipboy, 0u32, 0u32, 1u32]);
+                engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x007f_a310,
+                    crate::interface::pipboy::show_light(
+                        e,
+                        crate::word_as(pipboy),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32),
+                        crate::word_as(1u32)
+                    )
+                );
                 let source = magic_source(e);
                 typed_call!(
                     crate::magic::FAMILY,
@@ -2358,7 +2382,11 @@ fn position_player_in_frame(
         )
         .into_ret()
         .u32();
-        e.call(0x0063_d060, &args![sky]);
+        engine_core::typed_call!(
+            crate::sky::FAMILY,
+            0x0063_d060,
+            crate::sky::state::reset_weather(e, crate::word_as(sky))
+        );
     }
     typed_call!(
         crate::cell_refs::FAMILY,
@@ -2396,7 +2424,17 @@ fn position_player_in_frame(
                 crate::io_tasks::io_manager_load_queued_priority(e, crate::word_as(io))
             );
             let fader = e.global::<u32>(FADER_MANAGER);
-            e.call(0x0070_0960, &args![fader, 1u32, 0.0f32, 0u32]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_0960,
+                crate::interface::faders::create(
+                    e,
+                    crate::word_as(fader),
+                    crate::word_as(1u32),
+                    crate::word_as(0.0f32),
+                    crate::word_as(0u32)
+                )
+            );
         }
     }
 
@@ -3553,7 +3591,12 @@ pub fn player_character_fast_travel(e: &mut Engine, this: Ptr<PlayerCharacter>, 
             crate::word_as(destination)
         )
     );
-    if e.call(0x0093_d4f0, &[]).u8() != 0 {
+    if engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0093_d4f0,
+        crate::dispatch::forward::playercharacter_forward(e)
+    ) != 0
+    {
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0045_aee0,
@@ -3594,7 +3637,11 @@ pub fn player_character_fast_travel(e: &mut Engine, this: Ptr<PlayerCharacter>, 
     )
     .into_ret()
     .u32();
-    e.call(0x0063_e8f0, &args![sky, 1u32]);
+    engine_core::typed_call!(
+        crate::sky::FAMILY,
+        0x0063_e8f0,
+        crate::sky::weather_fields::set_fast_travel(e, crate::word_as(sky), crate::word_as(1u32))
+    );
     e.set_global::<u8>(FAST_TRAVELLING, 1);
     let world_space = typed_call!(
         crate::cell_refs::FAMILY,
@@ -3641,8 +3688,17 @@ pub fn player_character_fast_travel(e: &mut Engine, this: Ptr<PlayerCharacter>, 
     )
     .into_ret()
     .u32();
-    e.call(0x0063_e8f0, &args![sky, 0u32]);
-    if e.call(0x0093_d4f0, &[]).u8() != 0 {
+    engine_core::typed_call!(
+        crate::sky::FAMILY,
+        0x0063_e8f0,
+        crate::sky::weather_fields::set_fast_travel(e, crate::word_as(sky), crate::word_as(0u32))
+    );
+    if engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0093_d4f0,
+        crate::dispatch::forward::playercharacter_forward(e)
+    ) != 0
+    {
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0045_aee0,
@@ -4346,8 +4402,18 @@ fn add_temp_effect(e: &mut Engine, actor: u32, target: u32) {
     .u32();
     let effect = if block != 0 {
         let strength: f32 = e.global(TIMER_RESET);
-        e.call(0x0081_f580, &args![block, actor, target, strength])
-            .u32()
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0081_f580,
+            crate::magic::shader_hit_effect::fn_0081f580(
+                e,
+                crate::word_as(block),
+                crate::word_as(actor),
+                crate::word_as(target),
+                crate::word_as(strength)
+            )
+        )
+        .addr()
     } else {
         0
     };
@@ -4451,8 +4517,18 @@ pub fn fn_0093df50(e: &mut Engine, this: Ptr<PlayerCharacter>) {
                 .into_ret()
                 .u32();
                 let effect = if block != 0 {
-                    e.call(0x0081_f580, &args![block, actor, target, strength])
-                        .u32()
+                    engine_core::typed_call!(
+                        crate::magic::FAMILY,
+                        0x0081_f580,
+                        crate::magic::shader_hit_effect::fn_0081f580(
+                            e,
+                            crate::word_as(block),
+                            crate::word_as(actor),
+                            crate::word_as(target),
+                            crate::word_as(strength)
+                        )
+                    )
+                    .addr()
                 } else {
                     0
                 };
@@ -4931,7 +5007,12 @@ pub fn player_character_construct(
         .into_ret()
         .u32();
         let process = if block != 0 {
-            e.call(0x008d_7510, &args![block]).u32()
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x008d_7510,
+                crate::ai::high_process::high_process_high_process(e, crate::word_as(block))
+            )
+            .addr()
         } else {
             0
         };
@@ -5000,7 +5081,11 @@ pub fn player_character_construct(
         let effects = new_list(e);
         e.set(this, PlayerCharacter::pActiveEffectList, Ptr::new(effects));
 
-        e.call(0x0093_0c70, &args![this]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0093_0c70,
+            crate::ai::mobile_object_updates::mobile_object_init_havok(e, crate::word_as(this))
+        );
         let camera_owner: Ptr = typed_call!(
             crate::ai::FAMILY,
             0x0093_06d0,
@@ -7241,9 +7326,15 @@ fn angles_from_camera(e: &mut Engine, target: [u32; 3]) -> [f32; 3] {
     .u32();
     let origin = read_words(e, position);
     e.with_stack(12, |e, out| {
-        e.call(
+        typed_call!(
+            crate::ai::FAMILY,
             0x009a_8af0,
-            &args![out, origin[0], origin[1], origin[2], target[0], target[1], target[2]],
+            crate::ai::combat_utilities::projection::get_angle_to_projected_point_ov2(
+                e,
+                out,
+                crate::ai::combat_utilities::PointArg(origin),
+                crate::ai::combat_utilities::PointArg(target)
+            )
         );
         read_floats(e, out.addr())
     })
@@ -7428,7 +7519,16 @@ fn look_at_vats_action_target(e: &mut Engine, this: Ptr<PlayerCharacter>, flags:
             aim[2] = (raised as f32).to_bits();
         }
         let angles = e.with_stack(12, |e, out| {
-            e.call(0x009a_88e0, &args![out, this, aim[0], aim[1], aim[2]]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x009a_88e0,
+                crate::ai::combat_utilities::projection::get_angle_to_projected_point(
+                    e,
+                    crate::word_as(out),
+                    crate::word_as(this),
+                    crate::ai::combat_utilities::PointArg(aim)
+                )
+            );
             read_floats(e, out.addr())
         });
         e.vcall(this.addr(), 0x2c4, &args![angles[2]]);
@@ -7721,7 +7821,12 @@ fn aim_at_actor(
             0x0074_7d00,
             crate::interface::caravan_menu::fn_00747d00(e, crate::word_as(input))
         );
-        let selected = e.call(0x0073_b020, &args![input]).i32();
+        let selected = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0073_b020,
+            crate::interface::book::cursor_y(e, crate::word_as(input))
+        ))
+        .i32();
         if selected >= 0 {
             let menu_value = typed_call!(
                 crate::interface::FAMILY,
@@ -12518,9 +12623,19 @@ pub fn fn_00948310(e: &mut Engine, this: Ptr<PlayerCharacter>) -> bool {
         if started && dialogue {
             let manager = e.global::<u32>(COMBAT_DIALOGUE_MANAGER);
             let player = e.global::<u32>(PLAYER_SINGLETON);
-            e.call(
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
                 0x0098_39b0,
-                &args![manager, player, 0u32, 2u32, 1u32, 0u32, 0u32],
+                crate::ai::dialogue::start_line(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(player),
+                    crate::word_as(0u32),
+                    crate::word_as(2u32),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32)
+                )
             );
         }
         e.set_global(ATTACK_QUEUED, 0u32);
@@ -12734,8 +12849,17 @@ fn camera_distance_in_frame(
         let result = frame + CAMERA_PICK_RESULT;
         copy_point(e, pick_direction, anchor);
         copy_point(e, pick_origin, current);
-        e.call(0x0062_1c40, &args![result]);
-        if e.call(0x0062_1440, &args![caster]).u32() == 0 {
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_1c40,
+            crate::havok::camera_caster::construct_contact(e, crate::word_as(result))
+        );
+        if engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_1440,
+            crate::env::cast::caster_world(e, crate::word_as(caster))
+        ) == 0
+        {
             let controller = typed_call!(
                 crate::ai::FAMILY,
                 0x0093_06d0,
@@ -12751,11 +12875,23 @@ fn camera_distance_in_frame(
                 )
                 .into_ret()
                 .u32();
-                e.call(0x0062_1ad0, &args![controller]).u32()
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x0062_1ad0,
+                    crate::havok::camera_caster::controller_world(e, crate::word_as(controller))
+                )
             } else {
                 0
             };
-            e.call(0x0062_1370, &args![caster, shape]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_1370,
+                crate::havok::cell_mopp::set_caster_world(
+                    e,
+                    crate::word_as(caster),
+                    crate::word_as(shape)
+                )
+            );
         }
         let hit_something = typed_call!(
             crate::havok::FAMILY,
@@ -13674,7 +13810,11 @@ fn first_person_camera(e: &mut Engine, this: Ptr<PlayerCharacter>, frame: &mut C
     }
     let caster = e.mem.u32(at(this, 0x21c));
     if caster != 0
-        && e.call(0x0062_1440, &args![caster]).u32() != 0
+        && engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_1440,
+            crate::env::cast::caster_world(e, crate::word_as(caster))
+        ) != 0
         && typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS_OBJECT)) != 4
     {
         typed_call!(
@@ -14380,7 +14520,20 @@ fn camera_tail(
         .into_ret()
         .f32();
         let [dx, dy, dz] = read_words(e, facing);
-        e.call(0x0057_d0a0, &args![px, py, pz, dx, dy, dz, adjusted]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0057_d0a0,
+            crate::forms::grass_points::fn_0057d0a0(
+                e,
+                crate::word_as(px),
+                crate::word_as(py),
+                crate::word_as(pz),
+                crate::word_as(dx),
+                crate::word_as(dy),
+                crate::word_as(dz),
+                crate::word_as(adjusted)
+            )
+        );
         let flat = frame.point();
         let built = point_new(e, flat, x, y, 0.0);
         copy_words(e, LISTENER_POINT, built, 3);

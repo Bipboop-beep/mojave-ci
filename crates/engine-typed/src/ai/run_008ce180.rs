@@ -58,7 +58,11 @@ pub fn remove_arrows(
     added_only: bool,
 ) {
     let mut removed = 0i32;
-    let list = e.call(PROCESS_LIST_OBJECT, &args![PROCESS_LISTS]).u32();
+    let list = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(PROCESS_LISTS))
+    );
     let mut index = 0u32;
     while removed < count
         && index

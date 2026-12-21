@@ -34,7 +34,11 @@ fn virtual_node(e: &mut Engine, sol: u32, index: u32) -> u32 {
 /// Whether the node at `index` has a cell that passes `00450ff0`.
 fn node_cell_passes(e: &mut Engine, sol: u32, index: u32) -> bool {
     let node = virtual_node(e, sol, index);
-    let location = e.call(NODE_LOCATION, &args![node]).u32();
+    let location = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(node))
+    );
     let cell: u32 = typed_call!(
         FAMILY,
         0x006d_d4f0,

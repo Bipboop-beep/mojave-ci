@@ -56,7 +56,11 @@ fn find_location(e: &mut Engine, p: Ptr, location: Ptr) -> bool {
 }
 fn set_ranges(e: &mut Engine, p: Ptr, request: Ptr) {
     let min = range(e, p, 0x14);
-    e.call(0x0050_7610, &args![request, min]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_7610,
+        crate::forms::unplaced_a_004::set_float_b0(e, crate::word_as(request), crate::word_as(min))
+    );
     let max = range(e, p, 0x18);
     typed_call!(
         pathing::FAMILY,

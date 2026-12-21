@@ -160,9 +160,14 @@ pub(super) fn add_viewer_string(e: &mut Engine, strings: Ptr, string: u32) {
     let capacity = u32::from(e.mem.u16(base.wrapping_add(8)));
     if size >= capacity {
         let grow_by = u32::from(e.mem.u16(base.wrapping_add(0xe)));
-        e.call(
-            VIEWER_STRINGS_GROW,
-            &args![strings, grow_by.wrapping_add(size)],
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_ad30,
+            crate::ai::run_0096ad00::fn_0096ad30(
+                e,
+                crate::word_as(strings),
+                crate::word_as(grow_by.wrapping_add(size))
+            )
         );
     }
     e.with_stack(4, |e, value| {

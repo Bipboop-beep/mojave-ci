@@ -1395,7 +1395,15 @@ fn load_payload(
             let extra = marked_or_new(e, this, marks, kind);
             if word_at(e, extra, 0x0c) == 0 {
                 let data = new_object(e, 0x20, |e, block| {
-                    e.call(TELEPORT_NEW, &args![block]).u32()
+                    engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0043_a160,
+                        crate::cell_refs::teleport_data::door_teleport_data_door_teleport_data(
+                            e,
+                            crate::word_as(block)
+                        )
+                    )
+                    .addr()
                 });
                 e.mem.set_u32(extra.wrapping_add(0x0c), data);
             }

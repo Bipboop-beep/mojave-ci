@@ -81,7 +81,12 @@ pub fn selected_ammo(e: &mut Engine, component: Ptr) -> u32 {
     let list = ammo_list(e, component);
     let index = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, list));
     let first = ammo_head(e, component);
-    let count = e.call(0x005a_e380, &args![first]).u32();
+    let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(first))
+    ))
+    .u32();
     let mut node = ammo_head(e, component);
     if index < count {
         for _ in 0..index {
@@ -627,7 +632,11 @@ fn add_faction_item(e: &mut Engine, form: Ptr, value: u32, reaction: bool) {
     e.with_stack(4, |e, item| {
         e.mem.set_u32(item.addr(), value);
         let list = if reaction {
-            e.call(0x0071_7e50, &args![form.addr() + 0x24]).u32()
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0071_7e50,
+                crate::ai::baseprocess::fn_00717e50(e, crate::word_as(form.addr() + 0x24))
+            )
         } else {
             typed_call!(
                 crate::multibound::FAMILY,
@@ -672,7 +681,11 @@ fn faction_flags(e: &mut Engine, form: Ptr, file: Ptr) {
             super::lifecycle::tes_file_get_b_must_endian_convert(e, file)
         ) != 0
         {
-            e.call(0x0050_3210, &args![flags]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0050_3210,
+                crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(flags))
+            );
         }
     }
 }

@@ -349,14 +349,24 @@ pub fn save_size(e: &mut Engine, this: u32, flags: u32, reference: u32) -> u16 {
                 let packages = cast_extra(e, extra, RTTI_EXTRA_RUN_ONCE_PACKS);
                 size = size.wrapping_add(2);
                 let list = word_at(e, packages, EXTRA_PAYLOAD);
-                let count = e.call(LIST_COUNT, &args![list]).u32();
+                let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x005a_e380,
+                    crate::ai::vats::vats_get_count(e, crate::word_as(list))
+                ))
+                .u32();
                 low_half(count.wrapping_mul(5))
             }
             // The followers: an id each and a count.
             0x1d => {
                 let followers = cast_extra(e, extra, RTTI_EXTRA_FOLLOWER);
                 let list = word_at(e, followers, EXTRA_PAYLOAD);
-                let count = e.call(LIST_COUNT, &args![list]).u32();
+                let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x005a_e380,
+                    crate::ai::vats::vats_get_count(e, crate::word_as(list))
+                ))
+                .u32();
                 low_half(count.wrapping_mul(4)).wrapping_add(2)
             }
             // The lock, with change flag 0x1000: its level, key id and flags.
@@ -365,7 +375,11 @@ pub fn save_size(e: &mut Engine, this: u32, flags: u32, reference: u32) -> u16 {
             0x2b if flags & 0x2_0000 != 0 => {
                 let teleport = cast_extra(e, extra, RTTI_EXTRA_TELEPORT);
                 let data = word_at(e, teleport, EXTRA_PAYLOAD);
-                e.call(TELEPORT_SAVE_SIZE, &args![data]).u16()
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_a8f0,
+                    crate::cell_refs::teleport_data::fn_0043a8f0(e, crate::word_as(data))
+                )
             }
             // The item dropper and the head track target: an id.
             0x39 | 0x46 => 4,
@@ -771,7 +785,15 @@ pub fn load_game(e: &mut Engine, this: u32, flags: u32, _unused: u32, reference:
             // The teleport, with change flag 0x20000: new data loaded by its class.
             0x2b if flags & 0x2_0000 != 0 => {
                 let data = new_object(e, 0x20, |e, block| {
-                    e.call(TELEPORT_NEW, &args![block]).u32()
+                    engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0043_a160,
+                        crate::cell_refs::teleport_data::door_teleport_data_door_teleport_data(
+                            e,
+                            crate::word_as(block)
+                        )
+                    )
+                    .addr()
                 });
                 engine_core::typed_call!(
                     crate::cell_refs::FAMILY,
@@ -790,7 +812,15 @@ pub fn load_game(e: &mut Engine, this: u32, flags: u32, _unused: u32, reference:
                     if reference == 0 {
                         typed_call!(FAMILY, 0x0041_9fb0, access::set_scale(e, this, scale));
                     } else {
-                        e.call(REFERENCE_SET_SCALE, &args![reference, scale]);
+                        engine_core::typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x0056_7490,
+                            crate::cell_refs::refr_models::fn_00567490(
+                                e,
+                                crate::word_as(reference),
+                                crate::word_as(scale)
+                            )
+                        );
                     }
                 }
             }

@@ -319,7 +319,17 @@ fn release_model(e: &mut Engine, path: u32) {
 
 /// `004bc1f0(x, y, z)` on a node (its local translation).
 fn set_translate(e: &mut Engine, node: u32, x: u32, y: u32, z: u32) {
-    e.call(SET_TRANSLATE, &args![node, x, y, z]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_c1f0,
+        crate::forms::run_004baf10::fn_004bc1f0(
+            e,
+            crate::word_as(node),
+            crate::word_as(x),
+            crate::word_as(y),
+            crate::word_as(z)
+        )
+    );
 }
 
 /// The model node moved to the origin: a point from (0.0, 0, 0) (`0043d410`) given to
@@ -952,7 +962,15 @@ pub fn roulette_menu_shift_wheel_texture(e: &mut Engine, this: Ptr, number: u32)
             let value = e.global::<u32>(IDENTITY_MATRIX + 4 * word);
             e.mem.set_u32(matrix.addr() + 4 * word, value);
         }
-        e.call(ROTATION, &args![matrix, x87_quiet_bits(angle)]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_0c90,
+            crate::cell_refs::bgsdecalmanager::fn_004a0c90(
+                e,
+                crate::word_as(matrix),
+                crate::word_as(x87_quiet_bits(angle))
+            )
+        );
         let table = e.mem.u32(base.wrapping_add(TABLE_GEOMETRY));
         let wheel = typed_call!(
             crate::dispatch::FAMILY,
@@ -1825,7 +1843,12 @@ fn input(e: &Engine) -> u32 {
 /// call's `ST0` kept as a `double`).
 fn mouse_axis(e: &mut Engine, value: i32) -> u32 {
     let value = f64::from(value);
-    let width = e.call(SCREEN_WIDTH, &args![]).f64();
+    let width = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_5d40,
+        crate::interface::interface_manager::interface_manager_get_screen_width(e)
+    ))
+    .f64();
     let other = f64::from(typed_call!(
         crate::interface::FAMILY,
         0x0070_6e50,
@@ -2859,7 +2882,15 @@ pub fn roulette_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
                 )
                 .addr();
                 let manager = e.mem.u32(base.wrapping_add(TABLE_ANIM_MANAGER));
-                let sequence = e.call(SEQUENCE_BY_NAME, &args![manager, made]).u32();
+                let sequence = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_a520,
+                    crate::forms::bgsopencloseform::fn_0047a520(
+                        e,
+                        crate::word_as(manager),
+                        crate::word_as(made)
+                    )
+                );
                 e.mem.set_u32(
                     base.wrapping_add(TABLE_ANIMATIONS + 4 * super::word(index)),
                     sequence,

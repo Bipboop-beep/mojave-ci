@@ -374,9 +374,14 @@ pub fn summon_start(e: &mut Engine, this: Ptr) {
                 words[6], words[7], words[8], words[9], words[10], words[11]
         )
         .u32();
-        e.call(
-            PARTICLE_SET_NAME,
-            &args![particle, SPECIAL_IDLE_SUMMON_EFFECT],
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0068_9920,
+            crate::magic::temp_effects::bs_temp_effect_particle_play_sequence(
+                e,
+                crate::word_as(particle),
+                crate::word_as(SPECIAL_IDLE_SUMMON_EFFECT)
+            )
         );
         let animation = engine_core::typed_call!(
             crate::animation::FAMILY,
@@ -649,7 +654,15 @@ pub fn summon_score_spot(e: &mut Engine, reference: u32, spot: u32) -> f32 {
             e.mem.set_u32(local(0x60) + 4 * i, word);
         }
         let z_rotation = x87_quiet_bits(e.mem.u32(local(0x1c)));
-        e.call(MATRIX_FROM_ANGLE, &args![local(0x60), z_rotation]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_0c90,
+            crate::cell_refs::bgsdecalmanager::fn_004a0c90(
+                e,
+                crate::word_as(local(0x60)),
+                crate::word_as(z_rotation)
+            )
+        );
         engine_core::typed_call!(
             crate::scene::FAMILY,
             0x004b_45b0,
@@ -912,7 +925,7 @@ pub fn summon_fits(e: &mut Engine, this: Ptr, _unused: u32, spot: u32) -> bool {
                 let pick_word = local(0x954);
                 let from = local(0x960);
                 let to = local(0x96c);
-                e.call(PICK_CONSTRUCT, &args![pick]);
+                engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_3c20, crate::cell_refs::decal_picks::fn_004a3c20(e, crate::word_as(pick)));
                 engine_core::typed_call!(
                     crate::dispatch::FAMILY,
                     0x008c_71b0,
@@ -950,8 +963,8 @@ pub fn summon_fits(e: &mut Engine, this: Ptr, _unused: u32, spot: u32) -> bool {
                     e.global::<f64>(MINIMUM_BOUND),
                 );
                 e.mem.set_u32(to + 8, x87_store32(raised));
-                e.call(PICK_FROM, &args![pick, from]);
-                e.call(PICK_TO, &args![pick, to]);
+                engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_3da0, crate::cell_refs::decal_picks::fn_004a3da0(e, crate::word_as(pick), crate::word_as(from)));
+                engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_3eb0, crate::cell_refs::decal_picks::fn_004a3eb0(e, crate::word_as(pick), crate::word_as(to)));
                 let tes: u32 = e.global(TES);
                 engine_core::typed_call!(
                     crate::cell_refs::FAMILY,
@@ -1062,9 +1075,14 @@ pub fn summon_do_summon(e: &mut Engine, this: Ptr, _unused: u32) {
         if e.vcall(reference, SLOT_IS_ACTOR, &args![]).bool() {
             e.mem.set_u32(base + SUMMONED_CREATURE, reference);
             let creature = e.mem.u32(base + SUMMONED_CREATURE);
-            e.call(
-                SET_LOCATION_ON_REFERENCE,
-                &args![creature, base + APPEAR_LOCATION],
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_5830,
+                crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(
+                    e,
+                    crate::word_as(creature),
+                    crate::word_as(base + APPEAR_LOCATION)
+                )
             );
             let creature = e.mem.u32(base + SUMMONED_CREATURE);
             e.vcall(creature, SLOT_1FC, &args![0u32]);
@@ -1084,7 +1102,11 @@ pub fn summon_do_summon(e: &mut Engine, this: Ptr, _unused: u32) {
             let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, creature));
             e.vcall(process, PROCESS_SLOT_694, &args![1u32]);
         } else {
-            let name = e.call(REFERENCE_NAME, &args![actor]).u32();
+            let name = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_d520,
+                crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(actor))
+            );
             e.call(PRINT, &args![SUMMONED_A_NON_ACTOR, name]);
             engine_core::typed_call!(
                 crate::cell_refs::FAMILY,

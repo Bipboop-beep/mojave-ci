@@ -1679,7 +1679,11 @@ pub fn vats_menu_close(e: &mut Engine) {
         return;
     }
     if e.mem.u8(vats_menu(e) + 0xfb) == 0 {
-        let audio = e.call(AUDIO_INSTANCE, &[]).u32();
+        let audio = engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0045_3a70,
+            crate::game_update::readers::audio(e)
+        );
         typed_call!(
             crate::dispatch::FAMILY,
             0x007e_c380,
@@ -1688,7 +1692,11 @@ pub fn vats_menu_close(e: &mut Engine) {
     }
     let menu = vats_menu(e);
     e.mem.set_u8(menu + 0xfb, 1);
-    let class = e.call(0x007e_b8c0, &[]).u32();
+    let class = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007e_b8c0,
+        crate::interface::fields::vatsmenu_return_constant(e)
+    );
     let menu_tile = typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_9030,
@@ -1722,9 +1730,17 @@ pub fn vats_menu_close(e: &mut Engine) {
                 crate::scene::containers::list_clear(e, crate::word_as(LIST_011DB124))
             );
         }
-        let object = e.call(OBJECT_004B7210, &[]).u32();
+        let object = engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x004b_7210,
+            crate::game_update::readers::platform_swap_word(e)
+        );
         e.call(UPDATE_0070BC20, &args![object]);
-        let audio = e.call(AUDIO_INSTANCE, &[]).u32();
+        let audio = engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0045_3a70,
+            crate::game_update::readers::audio(e)
+        );
         e.call(END_ALL_SOUNDS_OF_TYPE, &args![audio, 0x100u32]);
         let save_load = e.global::<u32>(SAVE_LOAD_GAME);
         if !typed_call!(
@@ -1964,7 +1980,11 @@ pub fn vats_menu_show_target_limb(e: &mut Engine, forced: u8) {
         let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, player));
         if !e.vcall(process, 0x1a8, &[]).bool() {
             play_sound_local(e, GET_SOUND_HANDLE_BY_NAME_ON_AUDIO, |e| {
-                let audio = e.call(AUDIO_INSTANCE, &[]).u32();
+                let audio = engine_core::typed_call!(
+                    crate::game_update::FAMILY,
+                    0x0045_3a70,
+                    crate::game_update::readers::audio(e)
+                );
                 (audio, TEXT_UI_VATS_SELECT_TARGET_PART)
             });
         }
@@ -2145,8 +2165,16 @@ fn double_zero(e: &Engine) -> f64 {
 /// `004b7210` (its object is not used) then `004b71d0`: whether the
 /// gamepad interface is in use.
 fn gamepad_in_use(e: &mut Engine) -> bool {
-    e.call(OBJECT_004B7210, &[]);
-    e.call(GAMEPAD_IN_USE, &[]).bool()
+    engine_core::typed_call!(
+        crate::game_update::FAMILY,
+        0x004b_7210,
+        crate::game_update::readers::platform_swap_word(e)
+    );
+    engine_core::typed_call!(
+        crate::game_update::FAMILY,
+        0x004b_71d0,
+        crate::game_update::readers::platform_swap(e)
+    )
 }
 
 /// `TILE_SET_INT(trait, value)` on the tile at `offset` of `menu`.
@@ -2745,8 +2773,11 @@ pub fn vats_menu_do_idle(e: &mut Engine, this: Ptr<VatsMenu>) {
             != 0
             && typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS)) != 1
         {
-            let excepted =
-                e.call(GAMEPAD_IN_USE, &[]).bool() && matches!(key_low, 0xa | 0xb | 0x11);
+            let excepted = engine_core::typed_call!(
+                crate::game_update::FAMILY,
+                0x004b_71d0,
+                crate::game_update::readers::platform_swap(e)
+            ) && matches!(key_low, 0xa | 0xb | 0x11);
             if !excepted {
                 typed_call!(
                     crate::ai::FAMILY,
@@ -3001,13 +3032,21 @@ pub fn vats_menu_do_idle(e: &mut Engine, this: Ptr<VatsMenu>) {
         0x007e_c3a0,
         crate::interface::vatsmenu::vats_menu_show_target_limb(e, crate::word_as(0))
     );
-    let object = e.call(OBJECT_004B7210, &[]).u32();
+    let object = engine_core::typed_call!(
+        crate::game_update::FAMILY,
+        0x004b_7210,
+        crate::game_update::readers::platform_swap_word(e)
+    );
     typed_call!(
         crate::interface::FAMILY,
         0x0074_7d00,
         crate::interface::caravan_menu::fn_00747d00(e, crate::word_as(object))
     );
-    e.call(OBJECT_0073B020, &args![object]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0073_b020,
+        crate::interface::book::cursor_y(e, crate::word_as(object))
+    );
     init_static_size(e, 1, STATIC_SCREEN_WIDTH, SCREEN_WIDTH);
     init_static_size(e, 2, STATIC_SIZE_00715DA0, SIZE_00715DA0);
     init_static_size(e, 4, STATIC_SIZE_007177C0, SIZE_007177C0);
@@ -3136,7 +3175,13 @@ pub fn vats_menu_do_idle(e: &mut Engine, this: Ptr<VatsMenu>) {
         3 => queued_cost = load_f32(e, SPECIAL_TWO_COST),
         _ => {}
     }
-    if e.call(IS_GOD_MODE, &[]).bool() {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0095_26b0,
+        crate::ai::methods::player_character_is_god_mode(e)
+    ))
+    .bool()
+    {
         cost = 0.0;
         queued_cost = 0.0;
     }
@@ -3273,14 +3318,17 @@ pub fn vats_menu_do_idle(e: &mut Engine, this: Ptr<VatsMenu>) {
         }
         return;
     }
-    let blocked = !e.call(GAMEPAD_IN_USE, &[]).bool()
-        && typed_call!(
-            crate::interface::FAMILY,
-            0x007f_6af0,
-            crate::interface::vatsmenu::fn_007f6af0(e, crate::word_as(m))
-        )
-        .into_ret()
-        .bool();
+    let blocked = !engine_core::typed_call!(
+        crate::game_update::FAMILY,
+        0x004b_71d0,
+        crate::game_update::readers::platform_swap(e)
+    ) && typed_call!(
+        crate::interface::FAMILY,
+        0x007f_6af0,
+        crate::interface::vatsmenu::fn_007f6af0(e, crate::word_as(m))
+    )
+    .into_ret()
+    .bool();
     let limb = e.mem.u32(m + 0x100);
     // `TEST AH,0x41; JNZ`: no chance (not above 0.0) goes to 007ee961.
     if blocked || !above(load_f32(e, limb + 0x28) as f64, double_zero(e)) {
@@ -3442,7 +3490,11 @@ pub fn vats_menu_do_idle(e: &mut Engine, this: Ptr<VatsMenu>) {
                 e,
                 GET_SOUND_HANDLE_BY_NAME_ON_AUDIO,
                 |e| {
-                    let audio = e.call(AUDIO_INSTANCE, &[]).u32();
+                    let audio = engine_core::typed_call!(
+                        crate::game_update::FAMILY,
+                        0x0045_3a70,
+                        crate::game_update::readers::audio(e)
+                    );
                     (audio, TEXT_UI_VATS_ENTER_FAIL)
                 },
                 |e| show_hud_message(e, SETTING_MESSAGE_ZERO_CHANCE),
@@ -3460,7 +3512,11 @@ pub fn vats_menu_do_idle(e: &mut Engine, this: Ptr<VatsMenu>) {
             // `TEST AH,0x44; JP`: no queued ammo left (equal to 0.0).
             show_hud_message(e, SETTING_MESSAGE_NO_AMMO);
             play_sound_local(e, GET_SOUND_HANDLE_BY_NAME_ON_AUDIO, |e| {
-                let audio = e.call(AUDIO_INSTANCE, &[]).u32();
+                let audio = engine_core::typed_call!(
+                    crate::game_update::FAMILY,
+                    0x0045_3a70,
+                    crate::game_update::readers::audio(e)
+                );
                 (audio, TEXT_UI_VATS_ENTER_FAIL)
             });
         }
@@ -4102,7 +4158,11 @@ fn current_limb_of(e: &Engine, menu: u32) -> u32 {
 fn play_into_handle(e: &mut Engine, handle: u32, name: u32) {
     e.with_stack(0xc, |e, temporary| {
         let temporary = temporary.addr();
-        let audio = e.call(AUDIO_INSTANCE, &[]).u32();
+        let audio = engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0045_3a70,
+            crate::game_update::readers::audio(e)
+        );
         let fetched = e
             .call(
                 GET_SOUND_HANDLE_BY_NAME_ON_AUDIO,
@@ -4521,7 +4581,11 @@ pub fn vats_menu_do_wheel_move(
     _unused_1: u32,
     _unused_2: u32,
 ) {
-    let object = e.call(OBJECT_004B7210, &[]).u32();
+    let object = engine_core::typed_call!(
+        crate::game_update::FAMILY,
+        0x004b_7210,
+        crate::game_update::readers::platform_swap_word(e)
+    );
     let wheel = typed_call!(
         crate::interface::FAMILY,
         0x0070_ec70,
@@ -4730,7 +4794,13 @@ pub fn vats_menu_update_queued_action_list(
         if action == 0x16 && typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS)) == 2 {
             e.call(CLOSE_VATS_MENU, &[]);
         }
-        if !e.call(IS_GOD_MODE, &[]).bool() {
+        if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0095_26b0,
+            crate::ai::methods::player_character_is_god_mode(e)
+        ))
+        .bool()
+        {
             let player = e.global::<u32>(PLAYER);
             let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, player));
             let equipped = e.vcall(process, 0x148, &[]).u32();
@@ -4826,7 +4896,11 @@ pub fn vats_menu_update_queued_action_list(
             )
         );
         play_sound_local(e, GET_SOUND_HANDLE_BY_NAME_ON_AUDIO, |e| {
-            let audio = e.call(AUDIO_INSTANCE, &[]).u32();
+            let audio = engine_core::typed_call!(
+                crate::game_update::FAMILY,
+                0x0045_3a70,
+                crate::game_update::readers::audio(e)
+            );
             (audio, TEXT_UI_MENU_CANCEL)
         });
     } else {
@@ -5322,7 +5396,11 @@ fn point_on_screen(e: &mut Engine, point: u32) -> bool {
         e.mem.set_f32(x, 0.0);
         e.mem.set_f32(y, 0.0);
         let epsilon = load_f32(e, SCREEN_EPSILON).to_bits();
-        let holder = e.call(CAMERA_HOLDER, &[]).u32();
+        let holder = engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0045_c670,
+            crate::game_update::readers::world_root(e)
+        );
         let camera = typed_call!(
             crate::multibound::FAMILY,
             0x0066_29f0,
@@ -6731,21 +6809,35 @@ pub fn fn_007f1840(e: &mut Engine, this: Ptr<VatsMenu>) {
         let guard = e.global::<u32>(LAYOUT_GUARD);
         if guard & 1 == 0 {
             e.set_global::<u32>(LAYOUT_GUARD, guard | 1);
-            let width = e.call(SCREEN_WIDTH, &[]).f64();
+            let width = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0071_5d40,
+                crate::interface::interface_manager::interface_manager_get_screen_width(e)
+            ))
+            .f64();
             let value = ftol(e, (x87_step(width) / e.global::<f64>(DOUBLE_TWO)).value());
             e.set_global::<i32>(LAYOUT_HALF_WIDTH, value);
         }
         let guard = e.global::<u32>(LAYOUT_GUARD);
         if guard & 2 == 0 {
             e.set_global::<u32>(LAYOUT_GUARD, guard | 2);
-            let height = e.call(SIZE_00715DA0, &[]).f64();
+            let height = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0071_5da0,
+                crate::interface::interface_manager::fn_00715da0(e)
+            ))
+            .f64();
             let value = ftol(e, (x87_step(height) / e.global::<f64>(DOUBLE_TWO)).value());
             e.set_global::<i32>(LAYOUT_HALF_HEIGHT, value);
         }
         let guard = e.global::<u32>(LAYOUT_GUARD);
         if guard & 4 == 0 {
             e.set_global::<u32>(LAYOUT_GUARD, guard | 4);
-            let size = e.call(SIZE_007177C0, &[]).f64();
+            let size = engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0071_77c0,
+                crate::interface::interface_manager_p2::fn_007177c0(e)
+            );
             let value = ftol(
                 e,
                 (x87_step(size) + size + e.global::<f64>(DOUBLE_HUNDRED)).value(),
@@ -6755,7 +6847,11 @@ pub fn fn_007f1840(e: &mut Engine, this: Ptr<VatsMenu>) {
         let guard = e.global::<u32>(LAYOUT_GUARD);
         if guard & 8 == 0 {
             e.set_global::<u32>(LAYOUT_GUARD, guard | 8);
-            let size = e.call(SIZE_00717820, &[]).f64();
+            let size = engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0071_7820,
+                crate::interface::control::interfacemanager_query_record(e)
+            );
             let value = ftol(
                 e,
                 (x87_step(size) + size + e.global::<f64>(DOUBLE_HUNDRED)).value(),
@@ -6765,7 +6861,12 @@ pub fn fn_007f1840(e: &mut Engine, this: Ptr<VatsMenu>) {
         let guard = e.global::<u32>(LAYOUT_GUARD);
         if guard & 0x10 == 0 {
             e.set_global::<u32>(LAYOUT_GUARD, guard | 0x10);
-            let width = e.call(SCREEN_WIDTH, &[]).f64();
+            let width = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0071_5d40,
+                crate::interface::interface_manager::interface_manager_get_screen_width(e)
+            ))
+            .f64();
             let left = e.global::<i32>(LAYOUT_LEFT) as f64;
             let value = ftol(
                 e,
@@ -6776,8 +6877,17 @@ pub fn fn_007f1840(e: &mut Engine, this: Ptr<VatsMenu>) {
         let guard = e.global::<u32>(LAYOUT_GUARD);
         if guard & 0x20 == 0 {
             e.set_global::<u32>(LAYOUT_GUARD, guard | 0x20);
-            let height = e.call(SIZE_00715DA0, &[]).f64();
-            let size = e.call(SIZE_00717820, &[]).f64();
+            let height = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0071_5da0,
+                crate::interface::interface_manager::fn_00715da0(e)
+            ))
+            .f64();
+            let size = engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0071_7820,
+                crate::interface::control::interfacemanager_query_record(e)
+            );
             let remaining =
                 (x87_step(height) - x87_step(size) * e.global::<f64>(DOUBLE_TWO)).value();
             let menu = vats_menu(e);
@@ -6872,7 +6982,11 @@ pub fn fn_007f1840(e: &mut Engine, this: Ptr<VatsMenu>) {
                     e.mem.set_u32(part + 0x14 + 4 * word, value);
                 }
                 let epsilon = load_f32(e, SCREEN_EPSILON).to_bits();
-                let holder = e.call(CAMERA_HOLDER, &[]).u32();
+                let holder = engine_core::typed_call!(
+                    crate::game_update::FAMILY,
+                    0x0045_c670,
+                    crate::game_update::readers::world_root(e)
+                );
                 let camera = typed_call!(
                     crate::multibound::FAMILY,
                     0x0066_29f0,
@@ -6893,11 +7007,21 @@ pub fn fn_007f1840(e: &mut Engine, this: Ptr<VatsMenu>) {
                     )
                 );
             }
-            let width = e.call(SCREEN_WIDTH, &[]).f64();
+            let width = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0071_5d40,
+                crate::interface::interface_manager::interface_manager_get_screen_width(e)
+            ))
+            .f64();
             let x = (x87_step(width) * load_f32(e, part) as f64).single();
             e.mem.set_f32(part, x);
             let flipped = (x87_step(1.0) - load_f32(e, part + 4) as f64).value();
-            let height = e.call(SIZE_00715DA0, &[]).f64();
+            let height = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0071_5da0,
+                crate::interface::interface_manager::fn_00715da0(e)
+            ))
+            .f64();
             e.mem.set_f32(part + 4, (height * flipped) as f32);
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix));
             typed_call!(
@@ -7064,12 +7188,22 @@ pub fn fn_007f1840(e: &mut Engine, this: Ptr<VatsMenu>) {
             let x = load_f32(e, part) as f64;
             let off_screen = x < double_zero(e)
                 || {
-                    let width = e.call(SCREEN_WIDTH, &[]).f64();
+                    let width = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::interface::FAMILY,
+                        0x0071_5d40,
+                        crate::interface::interface_manager::interface_manager_get_screen_width(e)
+                    ))
+                    .f64();
                     x > width
                 }
                 || (load_f32(e, part + 4) as f64) < double_zero(e)
                 || {
-                    let height = e.call(SIZE_00715DA0, &[]).f64();
+                    let height = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::interface::FAMILY,
+                        0x0071_5da0,
+                        crate::interface::interface_manager::fn_00715da0(e)
+                    ))
+                    .f64();
                     load_f32(e, part + 4) as f64 > height
                 };
             if off_screen {
@@ -8046,7 +8180,11 @@ pub fn fn_007f3070(e: &mut Engine, this: Ptr<VatsMenu>) {
             let rotated = stick + 0xc;
             let direction = rotated + 0xc;
             let difference = direction + 0xc;
-            let holder = e.call(CAMERA_HOLDER, &[]).u32();
+            let holder = engine_core::typed_call!(
+                crate::game_update::FAMILY,
+                0x0045_c670,
+                crate::game_update::readers::world_root(e)
+            );
             let camera = typed_call!(
                 crate::multibound::FAMILY,
                 0x0066_29f0,
@@ -8224,7 +8362,11 @@ pub fn fn_007f3070(e: &mut Engine, this: Ptr<VatsMenu>) {
     .u32()
         != 0
         || {
-            let object = e.call(OBJECT_004B7210, &[]).u32();
+            let object = engine_core::typed_call!(
+                crate::game_update::FAMILY,
+                0x004b_7210,
+                crate::game_update::readers::platform_swap_word(e)
+            );
             let wheel = typed_call!(
                 crate::interface::FAMILY,
                 0x0070_ec70,
@@ -8283,7 +8425,11 @@ pub fn fn_007f3070(e: &mut Engine, this: Ptr<VatsMenu>) {
     .u32()
         != 0
         || {
-            let object = e.call(OBJECT_004B7210, &[]).u32();
+            let object = engine_core::typed_call!(
+                crate::game_update::FAMILY,
+                0x004b_7210,
+                crate::game_update::readers::platform_swap_word(e)
+            );
             let wheel = typed_call!(
                 crate::interface::FAMILY,
                 0x0070_ec70,
@@ -9097,7 +9243,11 @@ pub fn fn_007f4c50(e: &mut Engine, _this: Ptr<VatsMenu>, left: u8) {
         e,
         GET_SOUND_HANDLE_BY_NAME_ON_AUDIO,
         |e| {
-            let audio = e.call(AUDIO_INSTANCE, &[]).u32();
+            let audio = engine_core::typed_call!(
+                crate::game_update::FAMILY,
+                0x0045_3a70,
+                crate::game_update::readers::audio(e)
+            );
             (audio, TEXT_UI_VATS_SELECT_TARGET)
         },
         |e| {
@@ -9289,7 +9439,11 @@ pub fn fn_007f51b0(e: &mut Engine, _this: Ptr<VatsMenu>, matrix: u32) {
     e.with_stack(0x18, |e, block| {
         let direction = block.addr();
         let row = direction + 0xc;
-        let holder = e.call(CAMERA_HOLDER, &[]).u32();
+        let holder = engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0045_c670,
+            crate::game_update::readers::world_root(e)
+        );
         let camera = typed_call!(
             crate::multibound::FAMILY,
             0x0066_29f0,
@@ -9447,10 +9601,18 @@ struct Ray {
 
 /// Builds the ray up to its start point (see [`Ray`]).
 fn ray_begin(e: &mut Engine, ray: &Ray) {
-    e.call(QUERY_CONSTRUCT_4A3C20, &args![ray.input]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3c20,
+        crate::cell_refs::decal_picks::fn_004a3c20(e, crate::word_as(ray.input))
+    );
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, ray.from));
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, ray.to));
-    let holder = e.call(CAMERA_HOLDER, &[]).u32();
+    let holder = engine_core::typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_c670,
+        crate::game_update::readers::world_root(e)
+    );
     let camera = typed_call!(
         crate::multibound::FAMILY,
         0x0066_29f0,
@@ -9535,7 +9697,15 @@ fn ray_begin(e: &mut Engine, ray: &Ray) {
             crate::word_as(ray.collector)
         )
     );
-    e.call(QUERY_4A3DA0, &args![ray.input, ray.from]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3da0,
+        crate::cell_refs::decal_picks::fn_004a3da0(
+            e,
+            crate::word_as(ray.input),
+            crate::word_as(ray.from)
+        )
+    );
 }
 
 /// Casts the ray (the player's cell's world, slot `0xC8`); whether it hit.
@@ -9624,7 +9794,11 @@ fn project_inside(e: &mut Engine, point: u32, x: u32, y: u32) -> bool {
     e.mem.set_f32(x, 0.0);
     e.mem.set_f32(y, 0.0);
     let epsilon = load_f32(e, SCREEN_EPSILON).to_bits();
-    let holder = e.call(CAMERA_HOLDER, &[]).u32();
+    let holder = engine_core::typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_c670,
+        crate::game_update::readers::world_root(e)
+    );
     let camera = typed_call!(
         crate::multibound::FAMILY,
         0x0066_29f0,
@@ -9714,7 +9888,7 @@ pub fn fn_007f52c0(e: &mut Engine) -> bool {
     e.with_stack(TARGETS_FRAME, |e, block| {
         let frame = block.addr();
         let mut seen = false;
-        let holder = e.call(CAMERA_HOLDER, &[]).u32();
+        let holder = engine_core::typed_call!(crate::game_update::FAMILY, 0x0045_c670, crate::game_update::readers::world_root(e));
         let camera = typed_call!(crate::multibound::FAMILY, 0x0066_29f0, crate::multibound::getters::multibound_of(e, crate::word_as(holder))).into_ret().u32();
         typed_call!(crate::culling::FAMILY, 0x00a7_0ba0, crate::culling::camera::world_to_camera(e, crate::word_as(camera)));
         let player = e.global::<u32>(PLAYER);
@@ -9815,7 +9989,7 @@ pub fn fn_007f52c0(e: &mut Engine) -> bool {
                     }
                     let epsilon = load_f32(e, SCREEN_EPSILON).to_bits();
                     let point = typed_call!(crate::draw::FAMILY, 0x0045_bb80, crate::draw::packet::world_translate(e, crate::word_as(found))).into_ret().u32();
-                    let holder = e.call(CAMERA_HOLDER, &[]).u32();
+                    let holder = engine_core::typed_call!(crate::game_update::FAMILY, 0x0045_c670, crate::game_update::readers::world_root(e));
                     let camera = typed_call!(crate::multibound::FAMILY, 0x0066_29f0, crate::multibound::getters::multibound_of(e, crate::word_as(holder))).into_ret().u32();
                     typed_call!(crate::nimain::FAMILY, 0x00a6_fc50, crate::nimain::camera::world_pt_to_screen_pt(e, crate::word_as(camera), crate::word_as(point), crate::word_as(x), crate::word_as(y), crate::word_as(epsilon)));
                     let zero = double_zero(e);
@@ -10042,7 +10216,7 @@ pub fn fn_007f52c0(e: &mut Engine) -> bool {
                             typed_call!(leaf::FAMILY, 0x0043_d450, leaf::world_bound(e, scene));
                         let centre =
                             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, bound));
-                        e.call(QUERY_4A3EB0, &args![ray.input, centre]);
+                        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_3eb0, crate::cell_refs::decal_picks::fn_004a3eb0(e, crate::word_as(ray.input), crate::word_as(centre)));
                         let reference = node_part(e, node);
                         let scene = e.vcall(reference, 0x1d0, &[]).u32();
                         let bound =
@@ -10090,17 +10264,17 @@ pub fn fn_007f52c0(e: &mut Engine) -> bool {
             };
             ray_begin(e, &ray);
             let direction_out = frame_slot(frame, 0x9bc);
-            let holder = e.call(CAMERA_HOLDER, &[]).u32();
+            let holder = engine_core::typed_call!(crate::game_update::FAMILY, 0x0045_c670, crate::game_update::readers::world_root(e));
             let camera = typed_call!(crate::multibound::FAMILY, 0x0066_29f0, crate::multibound::getters::multibound_of(e, crate::word_as(holder))).into_ret().u32();
             let direction = typed_call!(crate::draw::FAMILY, 0x0045_bba0, crate::draw::packet::rotation_column_0(e, crate::word_as(camera), crate::word_as(direction_out))).into_ret().u32();
-            e.call(QUERY_4A3EB0, &args![ray.input, direction]);
+            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_3eb0, crate::cell_refs::decal_picks::fn_004a3eb0(e, crate::word_as(ray.input), crate::word_as(direction)));
             let length = if interior {
                 setting_float(e, SETTING_SNEAK_MAX_DISTANCE) as f64
             } else {
                 let multiplier = setting_float(e, SETTING_SNEAK_EXTERIOR_MULT) as f64;
                 multiplier * setting_float(e, SETTING_SNEAK_MAX_DISTANCE) as f64
             } as f32;
-            let holder = e.call(CAMERA_HOLDER, &[]).u32();
+            let holder = engine_core::typed_call!(crate::game_update::FAMILY, 0x0045_c670, crate::game_update::readers::world_root(e));
             let camera = typed_call!(crate::multibound::FAMILY, 0x0066_29f0, crate::multibound::getters::multibound_of(e, crate::word_as(holder))).into_ret().u32();
             let direction = typed_call!(crate::draw::FAMILY, 0x0045_bba0, crate::draw::packet::rotation_column_0(e, crate::word_as(camera), crate::word_as(frame_slot(frame, 0x9e4)))).into_ret().u32();
             let scaled = typed_call!(crate::dispatch::FAMILY, 0x0045_bb20, crate::dispatch::math::times(e, crate::word_as(direction), crate::word_as(frame_slot(frame, 0x9d8)), crate::word_as(length))).addr();
@@ -10282,7 +10456,11 @@ pub fn fn_007f6af0(e: &mut Engine, this: Ptr<VatsMenu>) -> bool {
         let scaled = pick_slot(frame, 0x108);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, ray.from));
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, ray.to));
-        let object = e.call(OBJECT_004B7210, &[]).u32();
+        let object = engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x004b_7210,
+            crate::game_update::readers::platform_swap_word(e)
+        );
         let value = typed_call!(
             crate::interface::FAMILY,
             0x0079_2760,
@@ -10291,7 +10469,11 @@ pub fn fn_007f6af0(e: &mut Engine, this: Ptr<VatsMenu>) -> bool {
         .into_ret()
         .f64();
         let second = ftol(e, value);
-        let object = e.call(OBJECT_004B7210, &[]).u32();
+        let object = engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x004b_7210,
+            crate::game_update::readers::platform_swap_word(e)
+        );
         let value = typed_call!(
             crate::ai::FAMILY,
             0x009a_9350,
@@ -10300,7 +10482,11 @@ pub fn fn_007f6af0(e: &mut Engine, this: Ptr<VatsMenu>) -> bool {
         .into_ret()
         .f64();
         let first = ftol(e, value);
-        let holder = e.call(CAMERA_HOLDER, &[]).u32();
+        let holder = engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0045_c670,
+            crate::game_update::readers::world_root(e)
+        );
         let camera = typed_call!(
             crate::multibound::FAMILY,
             0x0066_29f0,
@@ -10321,7 +10507,11 @@ pub fn fn_007f6af0(e: &mut Engine, this: Ptr<VatsMenu>) -> bool {
                 crate::word_as(0u32)
             )
         );
-        e.call(QUERY_CONSTRUCT_4A3C20, &args![ray.input]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3c20,
+            crate::cell_refs::decal_picks::fn_004a3c20(e, crate::word_as(ray.input))
+        );
         typed_call!(
             crate::havok::FAMILY,
             0x00c8_2870,
@@ -10382,7 +10572,15 @@ pub fn fn_007f6af0(e: &mut Engine, this: Ptr<VatsMenu>) -> bool {
                 crate::word_as(filter)
             )
         );
-        e.call(QUERY_4A3DA0, &args![ray.input, ray.from]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3da0,
+            crate::cell_refs::decal_picks::fn_004a3da0(
+                e,
+                crate::word_as(ray.input),
+                crate::word_as(ray.from)
+            )
+        );
         let end = typed_call!(
             crate::dispatch::FAMILY,
             0x0045_bb20,
@@ -11190,7 +11388,11 @@ fn create_body(e: &mut Engine, frame: Ptr) -> bool {
     e.set_global::<u8>(FLAG_011DB0B2, 0);
     e.set_global::<u8>(FLAG_011DB0B3, 0);
     e.set_global::<u8>(FLAG_011DB0B1, 0);
-    let class = e.call(0x007e_b8c0, &[]).u32();
+    let class = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007e_b8c0,
+        crate::interface::fields::vatsmenu_return_constant(e)
+    );
     let class_tile = typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_9030,
@@ -11393,8 +11595,17 @@ fn create_body(e: &mut Engine, frame: Ptr) -> bool {
         let reference = node_reference(e, LIST_011DB150);
         e.set_global::<u32>(TARGET_REFERENCE, reference);
     }
-    let object = e.call(OBJECT_004B7210, &[]).u32();
-    let depth = e.call(GET_MAXIMUM_DEPTH, &[]).f64() as f32;
+    let object = engine_core::typed_call!(
+        crate::game_update::FAMILY,
+        0x004b_7210,
+        crate::game_update::readers::platform_swap_word(e)
+    );
+    let depth = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1530,
+        crate::dispatch::tile_graph::get_maximum_depth(e)
+    ))
+    .f64() as f32;
     let path = typed_call!(
         crate::cell_refs::FAMILY,
         0x0058_6150,
@@ -11417,7 +11628,14 @@ fn create_body(e: &mut Engine, frame: Ptr) -> bool {
         crate::dispatch::tile_graph::get_menu(e, crate::word_as(read))
     )
     .addr();
-    if menu_object == 0 || e.vcall(menu_object, 0x34, &[]).u32() != e.call(0x007e_b8c0, &[]).u32() {
+    if menu_object == 0
+        || e.vcall(menu_object, 0x34, &[]).u32()
+            != engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x007e_b8c0,
+                crate::interface::fields::vatsmenu_return_constant(e)
+            )
+    {
         // 007eb787
         if menu_object != 0
             && typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, menu_object)) != 0
@@ -11754,13 +11972,31 @@ fn create_body(e: &mut Engine, frame: Ptr) -> bool {
             crate::word_as(0u32)
         )
     );
-    let width = e.call(SCREEN_WIDTH, &[]).f64();
+    let width = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_5d40,
+        crate::interface::interface_manager::interface_manager_get_screen_width(e)
+    ))
+    .f64();
     let width = ftol(e, width);
-    let height = e.call(SIZE_00715DA0, &[]).f64();
+    let height = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_5da0,
+        crate::interface::interface_manager::fn_00715da0(e)
+    ))
+    .f64();
     let height = ftol(e, height);
-    let margin_x = e.call(SIZE_007177C0, &[]).f64();
+    let margin_x = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_77c0,
+        crate::interface::interface_manager_p2::fn_007177c0(e)
+    );
     let margin_x = ftol(e, margin_x);
-    let margin_y = e.call(SIZE_00717820, &[]).f64();
+    let margin_y = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_7820,
+        crate::interface::control::interfacemanager_query_record(e)
+    );
     let margin_y = ftol(e, margin_y);
     let original_x = typed_call!(
         crate::dispatch::FAMILY,
@@ -11795,7 +12031,11 @@ fn create_body(e: &mut Engine, frame: Ptr) -> bool {
     )
     .into_ret()
     .u32();
-    let audio = e.call(AUDIO_INSTANCE, &[]).u32();
+    let audio = engine_core::typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_3a70,
+        crate::game_update::readers::audio(e)
+    );
     typed_call!(
         crate::dispatch::FAMILY,
         0x007e_b8a0,
@@ -12460,13 +12700,21 @@ fn create_finish(e: &mut Engine, frame: u32, read: u32, menu_object: u32, depth:
     {
         menu_set_int(e, 0x40, 0xfa3, 0);
     }
-    let class = e.call(0x007e_b8c0, &[]).u32();
+    let class = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007e_b8c0,
+        crate::interface::fields::vatsmenu_return_constant(e)
+    );
     let message = if e.call(OBJECT_00709D40, &[]).bool() {
         0x1b
     } else {
         0x15
     };
-    let manager = e.call(OBJECT_004B7210, &[]).u32() + 0x4d4;
+    let manager = engine_core::typed_call!(
+        crate::game_update::FAMILY,
+        0x004b_7210,
+        crate::game_update::readers::platform_swap_word(e)
+    ) + 0x4d4;
     typed_call!(
         crate::interface::FAMILY,
         0x0071_8630,

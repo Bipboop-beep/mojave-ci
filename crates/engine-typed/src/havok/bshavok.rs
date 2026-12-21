@@ -64,7 +64,15 @@ pub(crate) fn add_viewer_string(e: &mut Engine, list: u32, text: u32) {
     let capacity = e.mem.u16(list + 8) as u32;
     if index >= capacity {
         let grow_by = e.mem.u16(list + 0xe) as u32;
-        e.call(ARRAY_GROW, &args![list, grow_by + index]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_ad30,
+            crate::ai::run_0096ad00::fn_0096ad30(
+                e,
+                crate::word_as(list),
+                crate::word_as(grow_by + index)
+            )
+        );
     }
     e.with_stack(4, |e, value| {
         e.mem.set_u32(value.addr(), text);

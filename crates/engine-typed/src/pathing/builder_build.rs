@@ -107,7 +107,11 @@ pub(crate) fn virtual_node(e: &mut Engine, solution: u32, index: u32) -> u32 {
 
 /// The node's `Location` (+4).
 pub(crate) fn node_location(e: &mut Engine, node: u32) -> u32 {
-    e.call(NODE_LOCATION, &args![node]).u32()
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(node))
+    )
 }
 
 /// `005c3420`: copies the location's point into `out` and returns `out`.

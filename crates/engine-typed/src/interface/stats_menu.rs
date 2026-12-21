@@ -532,7 +532,11 @@ pub fn stats_menu_do_idle(e: &mut Engine, this: Ptr) {
         super::interface_cpp::interface_get_pipboy(e)
     );
     if e.mem.u8(pipboy.wrapping_add(in_place::PIPBOY_QUERY)) != 0 {
-        if e.call(IS_IN_PIPBOY_MENU, &args![]).bool() {
+        if engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0071_78a0,
+            crate::interface::interface_manager_p2::interface_manager_is_in_pipboy_menu(e)
+        ) {
             let time = e.call(TIME, &args![]).u32();
             if time >= e.mem.u32(NEXT_UPDATE) {
                 typed_call!(super::FAMILY, 0x007d_db00, fn_007ddb00(e, this));
@@ -1117,7 +1121,7 @@ pub fn stats_menu_update_player_name(e: &mut Engine) {
         ))
         .u16();
         let label = in_place::setting_text(e, LEVEL_SETTING);
-        let name = e.call(PLAYER_NAME, &args![player]).u32();
+        let name = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0055_d520, crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(player)));
         engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, NAME_FORMAT, name, label, u32::from(level)]); words text, NAME_FORMAT, name, label, u32::from(level));
         let string = e.mem.u32(text);
         set_text(e, field(e, menu, 0xfc), TRAIT_STRING, string);
@@ -3154,7 +3158,16 @@ pub fn stats_menu_create(e: &mut Engine) -> u32 {
     } else {
         1000
     };
-    e.call(TILE_SET_INTEGER_VALUE, &args![tile, 0x1006u32, stage_limit]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_5c60,
+        crate::interface::interface_manager::fn_00715c60(
+            e,
+            crate::word_as(tile),
+            crate::word_as(0x1006u32),
+            crate::word_as(stage_limit)
+        )
+    );
     e.with_stack(0xc, |e, frame| {
         let text = frame.addr();
         create_body(e, tile, text, text.wrapping_add(8));
@@ -3656,7 +3669,14 @@ pub fn stats_menu_do_gamepad(e: &mut Engine, this: Ptr, key: u32, value: f32) ->
         return true;
     }
     if (key == 0xd || key == 0xe) && value >= 1.0 {
-        e.call(PLAY_MENU_SOUND, &args![0x24u32]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0071_7280,
+            crate::interface::interface_manager_p2::interface_manager_play_menu_sound(
+                e,
+                crate::word_as(0x24u32)
+            )
+        );
         if key == 0xd {
             typed_call!(
                 super::FAMILY,

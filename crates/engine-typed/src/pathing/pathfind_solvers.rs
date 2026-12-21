@@ -601,7 +601,11 @@ pub fn fn_006d0be0(
             let first_node = e.call(SOLUTION_NODE_AT, &args![solution, 0u32]).u32();
             let second_node = e.call(SOLUTION_NODE_AT, &args![solution, 1u32]).u32();
             if first_node != 0 && second_node != 0 {
-                let first_location = e.call(NODE_LOCATION, &args![first_node]).u32();
+                let first_location = engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0071_7e50,
+                    crate::ai::baseprocess::fn_00717e50(e, crate::word_as(first_node))
+                );
                 let first_copy = at(-0x42f8);
                 typed_call!(
                     FAMILY,
@@ -612,7 +616,11 @@ pub fn fn_006d0be0(
                         Ptr::<PathingLocation>::new(first_location)
                     )
                 );
-                let second_location = e.call(NODE_LOCATION, &args![second_node]).u32();
+                let second_location = engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0071_7e50,
+                    crate::ai::baseprocess::fn_00717e50(e, crate::word_as(second_node))
+                );
                 let second_copy = at(-0x42c4);
                 typed_call!(
                     FAMILY,
@@ -2405,7 +2413,11 @@ pub fn fn_006d2c80(
         let mut index = 1u32;
         while e.call(SOLUTION_NODE_COUNT, &args![solution]).u32() > index {
             let node = e.call(SOLUTION_NODE_AT, &args![solution, index]).u32();
-            let node_location = e.call(NODE_LOCATION, &args![node]).u32();
+            let node_location = engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0071_7e50,
+                crate::ai::baseprocess::fn_00717e50(e, crate::word_as(node))
+            );
             let next = at(-0x188);
             typed_call!(
                 FAMILY,

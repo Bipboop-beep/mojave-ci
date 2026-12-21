@@ -1079,7 +1079,7 @@ pub mod bgstalkingactivator {
                             _ => {}
                         }
                         if in_range {
-                            e.call(LIST_ADD, &args![stations, station_slot]);
+                            engine_core::typed_call!(crate::forms::FAMILY, 0x005a_e3d0, crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(e, crate::word_as(stations), crate::word_as(station_slot)));
                             if !distances.is_null() {
                                 typed_call!(
                                     crate::forms::FAMILY,
@@ -2135,7 +2135,12 @@ pub mod bgstextureusemap {
                 crate::magic::lifecycle::calendar_get_date_string(e, text)
             );
             // TEX_USER_DATA (Xbox PDB): ulTextureSize +4, UserList +8.
-            let users = e.call(LIST_COUNT, &args![data + 8]).u32();
+            let users = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x005a_e380,
+                crate::ai::vats::vats_get_count(e, crate::word_as(data + 8))
+            ))
+            .u32();
             let size = e.mem.u32(data + 4);
             let object = e.vcall(texture, 0x9c, &[]).u32();
             let texture_text = typed_call!(

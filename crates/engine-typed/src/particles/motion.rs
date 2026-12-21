@@ -261,7 +261,15 @@ pub fn set_wind(e: &mut Engine, strength: f32, angle: f32) {
     e.with_stack(0x3c, |e, frame| {
         let matrix = Ptr::new(frame.addr() + 12);
         super::shared::write_point(e, frame.addr(), [0, quiet(speed), 0]);
-        e.call(0x004a_0c90, &args![matrix, quiet(angle.to_bits())]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_0c90,
+            crate::cell_refs::bgsdecalmanager::fn_004a0c90(
+                e,
+                crate::word_as(matrix),
+                crate::word_as(quiet(angle.to_bits()))
+            )
+        );
         let result = typed_call!(
             scene::FAMILY,
             0x004b_3ae0,

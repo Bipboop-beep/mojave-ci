@@ -293,7 +293,15 @@ pub fn fn_0071e3f0(e: &mut Engine) {
 // Typed from 0071e400
 /// The constructor body: the table at `011f3508` grown to `0x54` entries (`0096ad30`).
 pub fn fn_0071e400(e: &mut Engine, _this: Ptr) {
-    e.call(MENU_TABLE_GROW, &args![MENU_TABLE, MENU_TABLE_COUNT]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0096_ad30,
+        crate::ai::run_0096ad00::fn_0096ad30(
+            e,
+            crate::word_as(MENU_TABLE),
+            crate::word_as(MENU_TABLE_COUNT)
+        )
+    );
 }
 
 /// `CreateMenuByClass`'s switch on the class (`0x3e9..=0x43c`): the block's size and the
@@ -1204,7 +1212,15 @@ fn reload_with_timer(e: &mut Engine, tile: u32) -> u32 {
         crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
     )
     .addr();
-    e.call(NEW_TIMER, &args![menu, delay.to_bits()]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_64c0,
+        crate::interface::interface_manager::interface_manager_new_timer(
+            e,
+            crate::word_as(menu),
+            crate::word_as(delay.to_bits())
+        )
+    );
     let menu = engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_3c90,

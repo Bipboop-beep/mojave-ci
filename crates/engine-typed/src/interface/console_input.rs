@@ -1335,10 +1335,33 @@ fn idle_run_command(e: &mut Engine, this: Ptr<MenuConsole>, ebp: u32, interface:
         return;
     }
     if starts_with_b(e, ebp, EXIT_MENUS_COMMAND, 0xa) {
-        let mut top = e.call(0x0071_4f00, &args![interface]).u32();
+        let mut top = engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0071_4f00,
+            crate::interface::interface_manager::interface_manager_get_enter_stack_top(
+                e,
+                crate::word_as(interface)
+            )
+        );
         while top != 0 {
-            e.call(0x0071_4fd0, &args![interface, top, 0u32]);
-            top = e.call(0x0071_4f00, &args![interface]).u32();
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0071_4fd0,
+                crate::interface::interface_manager::interface_manager_pop_from_enter_stack(
+                    e,
+                    crate::word_as(interface),
+                    crate::word_as(top),
+                    crate::word_as(0u32)
+                )
+            );
+            top = engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0071_4f00,
+                crate::interface::interface_manager::interface_manager_get_enter_stack_top(
+                    e,
+                    crate::word_as(interface)
+                )
+            );
         }
         return;
     }
@@ -1508,7 +1531,11 @@ fn idle_tag(e: &mut Engine, ebp: u32, interface: u32) {
     // name, while its row is on).
     let name = match e.site(0x0071_b748, &[object]) {
         Some(name) => name,
-        None => e.call(0x0055_d520, &args![object]).u32(),
+        None => engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_d520,
+            crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(object))
+        ),
     };
     e.call(STRING_FORMAT, &args![text, TAG_FORMAT, name, form_id]);
     let key = e.vcall(object, 0x1d0, &args![]).u32();

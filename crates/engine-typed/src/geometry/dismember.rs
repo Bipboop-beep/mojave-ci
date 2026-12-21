@@ -129,9 +129,14 @@ pub(super) fn add_viewer_string(e: &mut Engine, strings: Ptr<NiTArray>, slot: u3
     let index = u32::from(e.get(strings, NiTArray::m_usSize));
     if index >= u32::from(e.get(strings, NiTArray::m_usMaxSize)) {
         let grow = u32::from(e.get(strings, NiTArray::m_usGrowBy));
-        e.call(
-            STRING_ARRAY_SET_SIZE,
-            &args![strings, grow.wrapping_add(index)],
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_ad30,
+            crate::ai::run_0096ad00::fn_0096ad30(
+                e,
+                crate::word_as(strings),
+                crate::word_as(grow.wrapping_add(index))
+            )
         );
     }
     typed_call!(
@@ -495,10 +500,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: This, strings: Ptr<NiTArray>) {
             let at = e.get(strings, NiTArray::m_usSize);
             if at >= e.get(strings, NiTArray::m_usMaxSize) {
                 let grow = u32::from(e.get(strings, NiTArray::m_usGrowBy));
-                e.call(
-                    STRING_ARRAY_SET_SIZE,
-                    &args![strings, grow.wrapping_add(u32::from(at))],
-                );
+                engine_core::typed_call!(crate::ai::FAMILY, 0x0096_ad30, crate::ai::run_0096ad00::fn_0096ad30(e, crate::word_as(strings), crate::word_as(grow.wrapping_add(u32::from(at)))));
             }
             let element = |e: &Engine| {
                 let base = e.get(strings, NiTArray::m_pBase);

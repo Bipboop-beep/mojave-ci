@@ -722,7 +722,16 @@ fn move_out_of_cell(e: &mut Engine, actor: u32) {
             0x0054_ddd0,
             cell_refs::cell_members::world_space(e, cell)
         );
-        e.call(0x0057_3800, &args![actor, 0u32, world_space]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_3800,
+            crate::cell_refs::object_refr_p4::tes_object_refr_move_ref_to_new_space(
+                e,
+                crate::word_as(actor),
+                crate::word_as(0u32),
+                crate::word_as(world_space)
+            )
+        );
     }
 }
 
@@ -1299,7 +1308,15 @@ fn lip_synch_step(e: &mut Engine, actor: u32, animation: u32) {
     }
     let process = process_of(e, actor);
     let lip_synch = lip_synch_of(e, process);
-    let fraction = e.call(0x004d_50e0, &args![lip_synch, count]).f32();
+    let fraction = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_50e0,
+        crate::cell_refs::run_004d50e0::fn_004d50e0(
+            e,
+            crate::word_as(lip_synch),
+            crate::word_as(count)
+        )
+    );
     typed_call!(
         crate::animation::FAMILY,
         0x0049_bdc0,

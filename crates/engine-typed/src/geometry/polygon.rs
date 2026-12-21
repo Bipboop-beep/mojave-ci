@@ -508,7 +508,18 @@ pub fn triangulate(e: &mut Engine, this: Ptr) {
         // 00c4d029: the first point is copied once, before the loop (whose head is 00c4d04c).
         copy_point(e, first, 0);
         loop {
-            if e.call(POINT_EQUALS, &args![current, first]).u8() != 0 {
+            if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_90c0,
+                crate::cell_refs::multiboundmarkerdata::multi_bound_marker_data_extents_equal(
+                    e,
+                    crate::word_as(current),
+                    crate::word_as(first)
+                )
+            ))
+            .u8()
+                != 0
+            {
                 break;
             }
             if e.get(order_ptr, SimpleArray::size) <= 3 {

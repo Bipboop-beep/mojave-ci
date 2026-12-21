@@ -50,7 +50,15 @@ fn player_base(e: &mut Engine) -> u32 {
 }
 fn learned(e: &mut Engine, spell: u32) {
     let player: u32 = e.global(PLAYER);
-    e.call(0x0094_c6c0, &args![player, spell]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0094_c6c0,
+        crate::ai::player_character_p2::player_character_spell_learned(
+            e,
+            crate::word_as(player),
+            crate::word_as(spell)
+        )
+    );
 }
 // Typed from 0048d170
 pub fn add(e: &mut Engine, owner: Ptr, spell: u32) -> bool {
@@ -64,7 +72,15 @@ pub fn add(e: &mut Engine, owner: Ptr, spell: u32) -> bool {
             return None;
         }
         let list = spells(e, owner);
-        e.call(0x005a_e3d0, &args![list, slot]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005a_e3d0,
+            crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+                e,
+                crate::word_as(list),
+                crate::word_as(slot)
+            )
+        );
         Some(e.mem.u32(slot.addr()))
     });
     let Some(added) = added else { return false };
@@ -234,7 +250,12 @@ pub fn old_size(e: &mut Engine, list: Ptr, flags: u32) -> u16 {
     let mut size: u16 = if blocks(e) { 8 } else { 2 };
     for offset in [4, 12] {
         let head = list.addr().wrapping_add(offset);
-        let count = e.call(0x005a_e380, &args![head]).u16();
+        let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x005a_e380,
+            crate::ai::vats::vats_get_count(e, crate::word_as(head))
+        ))
+        .u16();
         size = size.wrapping_add(count.wrapping_mul(4));
     }
     if reports(e) {
@@ -293,15 +314,28 @@ fn load_id(e: &mut Engine, list: Ptr, id: Ptr) {
     let level = lookup_as(e, LEVELED);
     e.mem.set_u32(id.addr() + 8, level);
     if spell != 0 {
-        e.call(
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
             0x005a_e3d0,
-            &args![list.addr().wrapping_add(4), id.byte_add(4)],
+            crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+                e,
+                crate::word_as(list.addr().wrapping_add(4)),
+                crate::word_as(id.byte_add(4))
+            )
         );
     } else if level != 0 {
         let head = list.addr().wrapping_add(12);
         let slot = id.byte_add(8);
         if version(e) >= 0x47 || !contains(e, head, slot) {
-            e.call(0x005a_e3d0, &args![head, slot]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005a_e3d0,
+                crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+                    e,
+                    crate::word_as(head),
+                    crate::word_as(slot)
+                )
+            );
         }
     } else {
         let key = e.mem.u32(id.addr());

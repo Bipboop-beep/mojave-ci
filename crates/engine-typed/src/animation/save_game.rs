@@ -109,7 +109,15 @@ fn saved_sequence(e: &mut Engine, this: Ptr<Animation>, owner: Ptr) -> (u32, u32
         return (0, 0);
     }
     let lookup = typed_call!(FAMILY, 0x0049_9b80, fn_00499b80(e));
-    let sequence = e.call(SEQUENCE_LOOKUP, &args![cast, lookup]).u32();
+    let sequence = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_a520,
+        crate::forms::bgsopencloseform::fn_0047a520(
+            e,
+            crate::word_as(cast),
+            crate::word_as(lookup)
+        )
+    );
     (cast, sequence)
 }
 

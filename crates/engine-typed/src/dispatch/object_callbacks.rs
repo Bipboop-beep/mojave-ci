@@ -198,7 +198,15 @@ fn component_append_viewer_string(e: &mut Engine, strings: u32, text: u32) -> u3
     let max = u32::from(e.mem.u16(strings + FIELD_8));
     if size >= max {
         let grow = u32::from(e.mem.u16(strings + FIELD_E));
-        e.call(0x0096_ad30, &args![strings, grow + size]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_ad30,
+            crate::ai::run_0096ad00::fn_0096ad30(
+                e,
+                crate::word_as(strings),
+                crate::word_as(grow + size)
+            )
+        );
     }
     e.with_stack(FRAME_BYTES, |e, slot| {
 e.mem.set_u32(slot.addr(), text);

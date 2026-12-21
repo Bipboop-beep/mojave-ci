@@ -210,7 +210,12 @@ pub fn magic_projectile_magic_projectile(
     .into_ret()
     .u32();
     let process = if block != 0 {
-        e.call(HIGH_PROCESS_CONSTRUCT, &args![block]).u32()
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x008d_7510,
+            crate::ai::high_process::high_process_high_process(e, crate::word_as(block))
+        )
+        .addr()
     } else {
         0
     };
@@ -313,7 +318,12 @@ pub fn magic_projectile_process(e: &mut Engine, this: Ptr<MagicProjectile>, _unu
     }
     e.set(this, MagicProjectile::fLastUpdate, x87_quiet_bits(now));
     let fader = e.mem.u32(FADER_MANAGER);
-    let alpha = e.call(GET_FADER_ALPHA, &args![fader, 1u32]).st0;
+    let alpha = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_14e0,
+        crate::interface::faders::alpha(e, crate::word_as(fader), crate::word_as(1u32))
+    ))
+    .st0;
     // FCOMP with 0.0; TEST AH,0x41; JNZ: on unless alpha > 0.0.
     if alpha > zero {
         return;
@@ -545,7 +555,11 @@ pub fn fn_0081e570(e: &mut Engine, this: Ptr<MagicProjectile>, _unused_0: u32) -
             crate::word_as(1u32)
         )
     );
-    let name = e.call(EXTRA_DATA_NAME_00448A80, &[]).u32();
+    let name = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_8a80,
+        crate::cell_refs::fields::modelloader_read_addon_node_name(e)
+    );
     let extra = typed_call!(
         crate::scene::FAMILY,
         0x00a5_bdd0,
@@ -657,7 +671,11 @@ pub fn magic_projectile_check_shot_behind_wall(e: &mut Engine, this: Ptr<MagicPr
         let eye = local(0xdc);
         let start = local(0xe8);
         let ray = local(0xf4);
-        e.call(RAY_QUERY_CONSTRUCT, &args![query]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3c20,
+            crate::cell_refs::decal_picks::fn_004a3c20(e, crate::word_as(query))
+        );
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, eye));
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, start));
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, ray));
@@ -743,7 +761,15 @@ pub fn magic_projectile_check_shot_behind_wall(e: &mut Engine, this: Ptr<MagicPr
                 crate::word_as(word)
             )
         );
-        e.call(RAY_SET_FROM, &args![query, eye]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3da0,
+            crate::cell_refs::decal_picks::fn_004a3da0(
+                e,
+                crate::word_as(query),
+                crate::word_as(eye)
+            )
+        );
         let to = typed_call!(
             crate::pathing::FAMILY,
             0x0043_9e90,
@@ -755,7 +781,15 @@ pub fn magic_projectile_check_shot_behind_wall(e: &mut Engine, this: Ptr<MagicPr
             )
         )
         .addr();
-        e.call(RAY_SET_TO, &args![query, to]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3eb0,
+            crate::cell_refs::decal_picks::fn_004a3eb0(
+                e,
+                crate::word_as(query),
+                crate::word_as(to)
+            )
+        );
         let collector = local(0x450);
         typed_call!(
             crate::cell_refs::FAMILY,

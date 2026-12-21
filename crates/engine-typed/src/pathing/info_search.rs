@@ -868,7 +868,11 @@ fn add_door_connection(
                 crate::word_as(destination)
             )
         );
-        let there = e.call(PLUS_4, &args![teleport]).u32();
+        let there = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(teleport))
+        );
         let first = distance(e, there, from);
         let teleport = engine_core::typed_call!(
             crate::cell_refs::FAMILY,
@@ -878,7 +882,11 @@ fn add_door_connection(
                 crate::word_as(door)
             )
         );
-        let here = e.call(PLUS_4, &args![teleport]).u32();
+        let here = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(teleport))
+        );
         let second = distance(e, to, here);
         // Every step stores its float and reloads it, so each is one `f32` operation.
         let mut value = to_float(second + first);

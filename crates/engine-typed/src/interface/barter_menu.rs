@@ -548,9 +548,15 @@ pub fn list_box_item_change_filter(e: &mut Engine, this: Ptr<ListBox>, filter: u
     }
     let num_filtered = e.mem.u32(FILTER_TRAIT.cache);
     let container = e.get(this, ListBox::pContainerRect);
-    e.call(
-        TILE_SET_INTEGER_VALUE,
-        &args![container, num_filtered, filtered_count],
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_5c60,
+        crate::interface::interface_manager::fn_00715c60(
+            e,
+            crate::word_as(container),
+            crate::word_as(num_filtered),
+            crate::word_as(filtered_count)
+        )
     );
     typed_call!(
         crate::interface::FAMILY,
@@ -695,9 +701,16 @@ pub fn list_box_item_change_restore_list_state(e: &mut Engine, this: Ptr<ListBox
     let index = super::bits(index);
     let tile = e.vcall(this.addr(), 0x14, &args![index, 0u32]).u32();
     let owner = in_place::manager(e);
-    e.call(
-        SET_CURRENT_FOCUS_TARGET,
-        &args![owner, tile, 0xfc3u32, u32::from(focus)],
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_5860,
+        crate::interface::interface_manager::interface_manager_set_current_focus_target(
+            e,
+            crate::word_as(owner),
+            crate::word_as(tile),
+            crate::word_as(0xfc3u32),
+            crate::word_as(u32::from(focus))
+        )
     );
     e.vcall(this.addr(), 0, &args![tile]);
     if typed_call!(
@@ -1315,7 +1328,14 @@ fn finish_barter_create(
             crate::word_as(me + 0x98)
         )
     );
-    e.call(MANAGER_PLAY_MENU_SOUND, &args![0x24u32]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_7280,
+        crate::interface::interface_manager_p2::interface_manager_play_menu_sound(
+            e,
+            crate::word_as(0x24u32)
+        )
+    );
     let me = barter_menu(e).addr();
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -1669,7 +1689,16 @@ fn refresh_group(
     vendor_side: bool,
 ) {
     let base = this.addr();
-    e.call(GET_ITEM_GROUP, &args![inventory, form, group]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004d_4b00,
+        crate::forms::inventorychanges::inventory_changes_get_item_group(
+            e,
+            crate::word_as(inventory),
+            crate::word_as(form),
+            crate::word_as(group)
+        )
+    );
     typed_call!(
         crate::interface::FAMILY,
         0x0071_a200,
@@ -2012,9 +2041,16 @@ pub fn fn_0072dc30(e: &mut Engine, this: Ptr<BarterMenu>, form: u32) {
                     crate::dispatch::unplaced_a_011::vcall_slot_14_zero_zero(e, Ptr::new(current))
                 );
                 let owner = in_place::manager(e);
-                e.call(
-                    SET_CURRENT_FOCUS_TARGET,
-                    &args![owner, tile, 0xfc3u32, 1u32],
+                engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0071_5860,
+                    crate::interface::interface_manager::interface_manager_set_current_focus_target(
+                        e,
+                        crate::word_as(owner),
+                        crate::word_as(tile),
+                        crate::word_as(0xfc3u32),
+                        crate::word_as(1u32)
+                    )
                 );
             }
         }
@@ -2468,7 +2504,11 @@ pub fn barter_menu_remove_stolen_items(e: &mut Engine, _unused_1: u32, item: u32
                 {
                     crate::forms::unplaced_a_005::prepend(e, list, entry_local);
                 }
-                e.call(REFERENCE_DESTRUCT, &args![reference]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0055_a430,
+                    crate::cell_refs::object_refr::fn_0055a430(e, crate::word_as(reference))
+                );
             }
             node = next_node(e, node);
         }
@@ -3690,7 +3730,11 @@ pub fn barter_menu_set_filter_mode_title(e: &mut Engine, this: Ptr<BarterMenu>, 
                     copy_setting(e, 0x011d_4378);
                 } else {
                     let vendor = e.get(this, BarterMenu::pVendorRef);
-                    let name = e.call(REFERENCE_NAME, &args![vendor]).u32();
+                    let name = engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0055_d520,
+                        crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(vendor))
+                    );
                     typed_call!(
                         crate::crt::FAMILY,
                         0x0040_6d30,
@@ -3825,9 +3869,17 @@ pub fn barter_menu_do_idle(e: &mut Engine, this: Ptr<BarterMenu>) {
     if e.global::<u32>(BARTER_CURRENT_ITEM) != 0 && item_kind(e) == 0x28 {
         let item = e.global::<u32>(BARTER_CURRENT_ITEM);
         let tiles = [0x60u32, 0x64, 0x68].map(|offset| e.mem.u32(base + offset));
-        e.call(
-            SHOW_ITEM_STATS,
-            &args![tiles[0], tiles[1], tiles[2], item, 0u32],
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0071_9790,
+            crate::interface::interface_manager_p2::fn_00719790(
+                e,
+                crate::word_as(tiles[0]),
+                crate::word_as(tiles[1]),
+                crate::word_as(tiles[2]),
+                crate::word_as(item),
+                crate::word_as(0u32)
+            )
         );
         return;
     }
@@ -3853,7 +3905,18 @@ pub fn barter_menu_do_idle(e: &mut Engine, this: Ptr<BarterMenu>) {
         0
     };
     let item = e.global::<u32>(BARTER_CURRENT_ITEM);
-    e.call(SHOW_ITEM_STATS, &args![first, second, 0u32, item, 0u32]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_9790,
+        crate::interface::interface_manager_p2::fn_00719790(
+            e,
+            crate::word_as(first),
+            crate::word_as(second),
+            crate::word_as(0u32),
+            crate::word_as(item),
+            crate::word_as(0u32)
+        )
+    );
 }
 
 /// Whether a tile's `"_enabled"` trait (looked up by `Tile::AddUserTrait` each time) is

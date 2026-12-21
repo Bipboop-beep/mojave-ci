@@ -231,7 +231,15 @@ pub fn segment_line(
     c: Ptr<NiPoint3>,
     d: Ptr<NiPoint3>,
 ) -> Ptr<NiPoint3> {
-    if e.call(POINT_EQUALS, &args![a, b]).bool() {
+    if engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_90c0,
+        crate::cell_refs::multiboundmarkerdata::multi_bound_marker_data_extents_equal(
+            e,
+            crate::word_as(a),
+            crate::word_as(b)
+        )
+    ) {
         copy_point(e, a, result);
         return result;
     }

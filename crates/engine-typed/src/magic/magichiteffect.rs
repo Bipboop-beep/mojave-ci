@@ -220,7 +220,14 @@ pub fn magic_hit_effect_instantiate_hit_effects(e: &mut Engine, effect: u32) -> 
         )
         .into_ret()
         .u32();
-        let humanoid = creature != 0 && e.call(IS_HUMANOID_CREATURE, &args![creature]).u8() != 0;
+        let humanoid = creature != 0
+            && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005f_bf20,
+                crate::forms::creature::is_humanoid(e, crate::word_as(creature))
+            ))
+            .u8()
+                != 0;
         if !humanoid && cast != 0 {
             e.vcall(cast, 0x218, &args![]);
         }

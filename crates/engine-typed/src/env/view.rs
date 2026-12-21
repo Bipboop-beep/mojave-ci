@@ -226,7 +226,15 @@ pub fn copy_transform(e: &mut Engine, dest: Ptr, source: Ptr) -> Ptr {
                 0x004b_4cf0,
                 dispatch::scene::plane(e, dest, row)
             );
-            e.call(0x004a_3f10, &args![to, temporary(row)]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_3f10,
+                crate::cell_refs::decal_picks::fn_004a3f10(
+                    e,
+                    crate::word_as(to),
+                    crate::word_as(temporary(row))
+                )
+            );
         }
     });
     dest

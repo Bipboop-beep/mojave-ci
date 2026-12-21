@@ -801,7 +801,15 @@ pub fn update(e: &mut Engine, this: Ptr, time: f32, target: u32, out: Ptr) -> bo
                     return false;
                 }
                 let angle = negated(e.mem.u32(scale_word));
-                e.call(MATRIX_MAKE_Z_ROTATION, &args![product, angle]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004a_0c90,
+                    crate::cell_refs::bgsdecalmanager::fn_004a0c90(
+                        e,
+                        crate::word_as(product),
+                        crate::word_as(angle)
+                    )
+                );
                 let result = e
                     .call(MATRIX_TIMES_MATRIX, &args![rotation, rolled, product])
                     .u32();
@@ -1072,7 +1080,15 @@ fn add_viewer_string(e: &mut Engine, strings: u32, slot: u32) {
     let size = u32::from(e.mem.u16(strings.wrapping_add(0xa)));
     if size >= u32::from(e.mem.u16(strings.wrapping_add(8))) {
         let step = u32::from(e.mem.u16(strings.wrapping_add(0xe)));
-        e.call(VIEWER_STRINGS_GROW, &args![strings, step + size]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_ad30,
+            crate::ai::run_0096ad00::fn_0096ad30(
+                e,
+                crate::word_as(strings),
+                crate::word_as(step + size)
+            )
+        );
     }
     e.call(VIEWER_STRINGS_SET_AT, &args![strings, size, slot]);
 }

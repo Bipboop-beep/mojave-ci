@@ -972,13 +972,21 @@ pub(crate) fn move_water_lights(e: &mut Engine, this: u32, source_list: u32, rem
 /// Whether a `float` coordinate is finite and not a NaN, by the CRT's
 /// `_finite` (`00ec7595`) and `_isnan` (`00ec75b1`), which take a `double`.
 pub(crate) fn is_not_finite(e: &mut Engine, bits: u32) -> bool {
-    let value = f32::from_bits(bits) as f64;
-    e.call(CRT_FINITE, &args![value]).i32() == 0
+    let value = (f32::from_bits(bits) as f64).to_bits();
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_7595,
+        crate::crt::math::finite(e, value as u32, (value >> 32) as u32)
+    ) == 0
 }
 
 pub(crate) fn is_nan_float(e: &mut Engine, bits: u32) -> bool {
-    let value = f32::from_bits(bits) as f64;
-    e.call(CRT_ISNAN, &args![value]).i32() != 0
+    let value = (f32::from_bits(bits) as f64).to_bits();
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_75b1,
+        crate::crt::math::isnan(e, value as u32, (value >> 32) as u32)
+    ) != 0
 }
 
 /// `_finite` on all three, then `_isnan` on all three, as `InitItem` tests
@@ -2025,8 +2033,17 @@ pub fn fn_0055a430(e: &mut Engine, this: Ptr<TESObjectREFR>) {
     }
     // Interface::... (cdecl)
     e.call(0x0070_5b30, &args![this]);
-    if e.call(0x0055_ac70, &[]).u32() == me {
-        e.call(0x0055_ac80, &[]);
+    if engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_ac70,
+        crate::cell_refs::fields::tesobjectrefr_read_global_u32(e)
+    ) == me
+    {
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_ac80,
+            crate::cell_refs::methods::tesobjectrefr_initialize_globals_global_last_refr(e)
+        );
     }
     let data_handler = global_ptr(e, GLOBAL_DATA_HANDLER);
     if !typed_call!(
@@ -3457,7 +3474,11 @@ pub fn tes_object_refr_copy(e: &mut Engine, this: Ptr<TESObjectREFR>, source: Pt
     )
     .into_ret()
     .f32();
-    e.call(0x0056_7490, &args![this, scale]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_7490,
+        crate::cell_refs::refr_models::fn_00567490(e, crate::word_as(this), crate::word_as(scale))
+    );
     if dirty {
         e.vcall(me, 0x1cc, &args![0u32, 1u32]);
     }
@@ -3643,7 +3664,17 @@ pub fn tes_object_refr_copy(e: &mut Engine, this: Ptr<TESObjectREFR>, source: Pt
             {
                 let node = get_3d(e, me);
                 let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this));
-                e.call(0x0050_d810, &args![base, this, node, 0u32]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0050_d810,
+                    crate::forms::lights::generate(
+                        e,
+                        crate::word_as(base),
+                        crate::word_as(this),
+                        crate::word_as(node),
+                        crate::word_as(0u32)
+                    )
+                );
             }
         }
         let open = typed_call!(
@@ -4088,7 +4119,8 @@ pub fn tes_object_refr_init_item(e: &mut Engine, this: Ptr<TESObjectREFR>) {
         return;
     }
     let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this));
-    if e.call(0x004f_ede0, &args![base, 0u32]).bool() {
+    if engine_core::typed_call!(crate::forms::FAMILY, 0x004f_ede0, crate::forms::operations::bgs_talking_activator_is_radio_station(e, crate::word_as(base)); words base ; unused 0u32)
+    {
         typed_call!(
             crate::forms::FAMILY,
             0x004f_f150,
@@ -4113,7 +4145,11 @@ pub fn tes_object_refr_init_item(e: &mut Engine, this: Ptr<TESObjectREFR>) {
             crate::word_as(1u32)
         )
     );
-    e.call(0x004f_ffe0, &args![0u32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_ffe0,
+        crate::forms::terminal::set_thread_word(e, crate::word_as(0u32))
+    );
 
     let base = e.get(data, OBJ_REFR::pObjectReference);
     if !base.is_null() {
@@ -4310,7 +4346,15 @@ pub fn tes_object_refr_init_item(e: &mut Engine, this: Ptr<TESObjectREFR>) {
                     )
                 );
             });
-            e.call(0x0056_7490, &args![this, 1.0f32]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_7490,
+                crate::cell_refs::refr_models::fn_00567490(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(1.0f32)
+                )
+            );
         }
         let world = typed_call!(
             crate::cell_refs::FAMILY,
@@ -4735,7 +4779,11 @@ pub fn tes_object_refr_init_item(e: &mut Engine, this: Ptr<TESObjectREFR>) {
     )
     .into_ret()
     .u32();
-    e.call(0x004f_ffe0, &args![warnings_before]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_ffe0,
+        crate::forms::terminal::set_thread_word(e, crate::word_as(warnings_before))
+    );
     if warnings != 0 {
         report_init_item_errors(e, this);
     }
@@ -4864,7 +4912,11 @@ pub fn fn_0055e250(e: &mut Engine, this: Ptr<TESObjectREFR>, form: Ptr) -> bool 
     )
     .into_ret()
     .u32();
-    if !e.call(0x0055_48a0, &args![kind]).bool() {
+    if !engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_48a0,
+        crate::cell_refs::cell_flags::fn_005548a0(e, crate::word_as(kind))
+    ) {
         let cell = save_parent_cell(e, this);
         return e.vcall(cell, 0x3c, &args![form]).bool();
     }
@@ -6023,7 +6075,15 @@ pub fn tes_object_refr_load_game(
                 )
             );
             let scale = e.get(this, TESObjectREFR::fRefScale);
-            e.call(SET_SCALE, &args![this, scale]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_7490,
+                crate::cell_refs::refr_models::fn_00567490(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(scale)
+                )
+            );
         }
         if flags & 0x40_0000 != 0 {
             copy_open_state_flag(e, me);
@@ -6246,7 +6306,14 @@ pub fn fn_0055f240(e: &mut Engine, this: Ptr<TESObjectREFR>, flags: u32) {
     .into_ret()
     .bool()
     {
-        if flags & 0x40_0000 != 0 && !e.call(SAVE_LOAD_TEST_632CE0, &args![save_load]).bool() {
+        if flags & 0x40_0000 != 0
+            && !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::env::FAMILY,
+                0x0063_2ce0,
+                crate::env::cast::pick_result(e, crate::word_as(save_load))
+            ))
+            .bool()
+        {
             copy_open_state_flag(e, me);
         }
         if typed_call!(
@@ -9081,7 +9148,15 @@ pub fn fn_005623d0(e: &mut Engine, this: Ptr<TESObjectREFR>, buffer: Ptr) {
             )
         );
         let scale = e.mem.f32(me + 0x3c);
-        e.call(SET_SCALE, &args![this, scale]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_7490,
+            crate::cell_refs::refr_models::fn_00567490(
+                e,
+                crate::word_as(this),
+                crate::word_as(scale)
+            )
+        );
     }
     let mask = extra_change_mask(actor);
     if buffer_changed(e, BUFFER_CHANGE_FLAGS, buffer.addr(), mask) {
@@ -9610,7 +9685,12 @@ pub fn fn_005629a0(e: &mut Engine, this: Ptr<TESObjectREFR>, buffer: Ptr) {
     }
     if get_3d(e, me) != 0 {
         let obj3d = get_3d(e, me);
-        if e.call(SHOULD_3D_RAGDOLL, &args![this, obj3d]).bool() && !is_actor(e, me) {
+        if engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_c3c0,
+            crate::env::cast::should_ragdoll(e, crate::word_as(this), crate::word_as(obj3d))
+        ) && !is_actor(e, me)
+        {
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0057_7330,

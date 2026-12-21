@@ -305,7 +305,15 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiParticleMeshes>, strings: 
     let index = u32::from(e.mem.u16(list + 0xa));
     if index >= u32::from(e.mem.u16(list + 8)) {
         let grow = u32::from(e.mem.u16(list + 0xe));
-        e.call(STRING_ARRAY_SET_SIZE, &args![strings, grow + index]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_ad30,
+            crate::ai::run_0096ad00::fn_0096ad30(
+                e,
+                crate::word_as(strings),
+                crate::word_as(grow + index)
+            )
+        );
     }
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), text);

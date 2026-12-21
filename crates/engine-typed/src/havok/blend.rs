@@ -157,7 +157,15 @@ pub(super) fn append_viewer_string(e: &mut Engine, strings: u32, text: u32) {
     let capacity = u32::from(e.mem.u16(strings + 8));
     if size >= capacity {
         let step = u32::from(e.mem.u16(strings + 0xe));
-        e.call(STRINGS_GROW, &args![strings, step + size]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_ad30,
+            crate::ai::run_0096ad00::fn_0096ad30(
+                e,
+                crate::word_as(strings),
+                crate::word_as(step + size)
+            )
+        );
     }
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), text);
@@ -697,7 +705,15 @@ pub fn bhk_blend_collision_object_set_bip_transform(
                 crate::ai::run_008cfbc0::object_byte(e, crate::word_as(body))
             ) != 0)
         {
-            e.call(RIGID_BODY_GET_POSITION, &args![body, new_position]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_0bc0,
+                crate::cell_refs::object_refr::bhk_rigid_body_get_position(
+                    e,
+                    crate::word_as(body),
+                    crate::word_as(new_position)
+                )
+            );
             engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0056_0c20,

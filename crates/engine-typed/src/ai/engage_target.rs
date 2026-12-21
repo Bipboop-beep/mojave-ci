@@ -141,7 +141,11 @@ fn hold_or_crouch(e: &mut Engine, this: Ptr) {
     let crouch = typed_call!(super::FAMILY, 0x009d_4f50, super::combat_behavior::combatprocedureengagetarget_test_controller_byte_d4(e, crate::word_as(this)); inline)
         && {
             let half = constant_bits(e, HALF_FLOAT);
-            e.call(RANDOM_CHANCE, &args![half]).bool()
+            engine_core::typed_call!(
+                crate::scene::FAMILY,
+                0x004d_ff00,
+                crate::scene::unplaced_a_004::random_chance(e, crate::word_as(half))
+            )
         };
     if crouch {
         typed_call!(
@@ -300,11 +304,7 @@ pub fn update(e: &mut Engine, this: Ptr) {
                             );
                             let side = constant_bits(e, TWENTY_FOUR_FLOAT);
                             let kind = if beyond_max { 4u32 } else { 8 };
-                            if e.call(
-                                FIND_BEST_DODGE_LOCATION,
-                                &args![combat_state, location, kind, 0u32, distance, side],
-                            )
-                            .bool()
+                            if engine_core::typed_call!(crate::ai::FAMILY, 0x0099_e190, crate::ai::combatstate::combat_state_find_best_dodge_location(e, crate::word_as(combat_state), crate::word_as(location), crate::word_as(kind), crate::word_as(0u32), crate::word_as(distance), crate::word_as(side)))
                             {
                                 let request = ebp - 0x2a4;
                                 if !dodge_path(
@@ -367,11 +367,7 @@ pub fn update(e: &mut Engine, this: Ptr) {
                                         0x0084_e3a0,
                                         leaf::word_at_c(e, target_location)
                                     );
-                                    e.call(
-                                        STATE_CHECK_LOCATION,
-                                        &args![combat_state, point, space, 1u32, 0u32],
-                                    )
-                                    .bool()
+                                    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::dispatch::FAMILY, 0x009a_0260, crate::dispatch::unplaced_b_g2::combat_state_check_movement_point(e, crate::word_as(combat_state), crate::word_as(point), crate::word_as(space), crate::word_as(1u32), crate::word_as(0u32)))).bool()
                                 };
                             if found {
                                 let request = ebp - 0x41c;
@@ -416,7 +412,7 @@ pub fn update(e: &mut Engine, this: Ptr) {
                 }
                 if sideways && {
                     let quarter = constant_bits(e, QUARTER_FLOAT);
-                    !e.call(RANDOM_CHANCE, &args![quarter]).bool()
+                    !engine_core::typed_call!(crate::scene::FAMILY, 0x004d_ff00, crate::scene::unplaced_a_004::random_chance(e, crate::word_as(quarter)))
                 } {
 
                     let seen = typed_call!(super::FAMILY, 0x0097_fb20, super::fields::combatcontroller_read_u8_at_71(e, crate::word_as(combat_state)));
@@ -434,11 +430,7 @@ pub fn update(e: &mut Engine, this: Ptr) {
                     let location = ebp - 0x440;
                     typed_call!(super::FAMILY, 0x0097_ee20, super::methods::bgs_world_location_initialize(e, crate::word_as(location)));
                     let side = constant_bits(e, TWENTY_FOUR_FLOAT);
-                    if e.call(
-                        FIND_BEST_DODGE_LOCATION,
-                        &args![combat_state, location, 3u32, 0u32, distance, side],
-                    )
-                    .bool()
+                    if engine_core::typed_call!(crate::ai::FAMILY, 0x0099_e190, crate::ai::combatstate::combat_state_find_best_dodge_location(e, crate::word_as(combat_state), crate::word_as(location), crate::word_as(3u32), crate::word_as(0u32), crate::word_as(distance), crate::word_as(side)))
                     {
                         let request = ebp - 0x504;
                         if !dodge_path(e, this, attacker, request, location, ebp - 0x450, distance)
@@ -458,7 +450,7 @@ pub fn update(e: &mut Engine, this: Ptr) {
                 if typed_call!(super::FAMILY, 0x009d_4f50, super::combat_behavior::combatprocedureengagetarget_test_controller_byte_d4(e, crate::word_as(this)); inline) {
                     if typed_call!(crate::game_update::FAMILY, 0x0049_97b0, crate::game_update::readers::is_walking(e, attacker)) {
                         let half = constant_bits(e, HALF_FLOAT);
-                        if e.call(RANDOM_CHANCE, &args![half]).bool() {
+                        if engine_core::typed_call!(crate::scene::FAMILY, 0x004d_ff00, crate::scene::unplaced_a_004::random_chance(e, crate::word_as(half))) {
                             e.mem.set_u32(this.addr() + 0x10, 2);
                         } else {
                             typed_call!(super::FAMILY, 0x0099_6e40, super::operations::combat_procedure_clear_move_mode(e, crate::word_as(t)));
@@ -580,12 +572,7 @@ pub fn update(e: &mut Engine, this: Ptr) {
                                 0x0084_e3a0,
                                 leaf::word_at_c(e, attacker_location)
                             );
-                            if !e
-                                .call(
-                                    STATE_CHECK_LOCATION,
-                                    &args![combat_state, goal, space, 0u32, 0u32],
-                                )
-                                .bool()
+                            if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::dispatch::FAMILY, 0x009a_0260, crate::dispatch::unplaced_b_g2::combat_state_check_movement_point(e, crate::word_as(combat_state), crate::word_as(goal), crate::word_as(space), crate::word_as(0u32), crate::word_as(0u32)))).bool()
                             {
                                 e.mem.set_i8(this.addr() + 0x33, -1);
                             } else {

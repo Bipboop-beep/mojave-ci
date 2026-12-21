@@ -17,7 +17,11 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
 
 fn swap_if_needed(e: &mut Engine, data: Ptr) {
     if typed_call!(FAMILY, 0x0040_1500, fields::read_byte_order_flag(e)) != 0 {
-        e.call(0x0050_3210, &args![data]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_3210,
+            crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(data))
+        );
     }
 }
 
@@ -160,7 +164,17 @@ pub fn attach_model(e: &mut Engine, model: Ptr, biped: u32, sex: u32, slot: u32)
         0x00ec_43fb,
         crt::rtti::rt_dyn_cast(e, model.addr(), 0u32, 0x0118_3978u32, 0x0118_3028u32, 0u32)
     );
-    e.call(0x004a_bad0, &args![biped, form, path, slot]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_bad0,
+        crate::cell_refs::biped_anim::fn_004abad0(
+            e,
+            crate::word_as(biped),
+            crate::word_as(form),
+            crate::word_as(path),
+            crate::word_as(slot)
+        )
+    );
     if !has_path(e, model.byte_add(0xc4)) {
         return;
     }

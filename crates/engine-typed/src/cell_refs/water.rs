@@ -1160,7 +1160,12 @@ fn in_interior(e: &mut Engine) -> bool {
 
 /// `byte [0x011c7a59]`: the flag `004e2180` returns.
 fn water_skipped(e: &mut Engine) -> bool {
-    e.call(WATER_SKIPPED_FLAG, &[]).bool()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004e_2180,
+        crate::forms::fields::read_water_underwater(e)
+    ))
+    .bool()
 }
 
 /// Calls `visit` for every item of an `NiTPointerList`, the way every loop
@@ -1252,7 +1257,11 @@ fn return_rendered_texture(e: &mut Engine, slot: u32) -> bool {
         return false;
     }
     let texture = pointer_in_slot(e, slot);
-    let manager = e.call(TEXTURE_MANAGER, &[]).u32();
+    let manager = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_0ea0,
+        crate::cell_refs::fields::bgsdecalmanager_read_texture_manager(e)
+    );
     typed_call!(
         crate::shader::FAMILY,
         0x00b6_da10,
@@ -1407,13 +1416,21 @@ pub fn tes_water_system_update_placeable_water(
         if !e.get(group, PlaceableWaterGroup::bRenderGroup) || water_skipped(e) {
             return;
         }
-        e.call(
-            MAP_REMOVE_ALL,
-            &args![address_of(this, TESWaterSystem::ReflectionRefMap)],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0043_8af0,
+            crate::forms::shared_queries::clear_buckets(
+                e,
+                crate::word_as(address_of(this, TESWaterSystem::ReflectionRefMap))
+            )
         );
-        e.call(
-            MAP_REMOVE_ALL,
-            &args![address_of(this, TESWaterSystem::DepthRefMap)],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0043_8af0,
+            crate::forms::shared_queries::clear_buckets(
+                e,
+                crate::word_as(address_of(this, TESWaterSystem::DepthRefMap))
+            )
         );
         e.call(
             LIST_REMOVE_ALL,
@@ -1591,9 +1608,13 @@ pub fn tes_water_system_update_placeable_water(
     // the duration and restored afterwards.
     render_depth_maps(e, this, viewer);
 
-    e.call(
-        MAP_REMOVE_ALL,
-        &args![address_of(this, TESWaterSystem::WaterTypeUpdateMap)],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(
+            e,
+            crate::word_as(address_of(this, TESWaterSystem::WaterTypeUpdateMap))
+        )
     );
     for_each_list_item(e, group_list, |e, item| {
         let group: Ptr<PlaceableWaterGroup> = Ptr::new(item);
@@ -1903,7 +1924,11 @@ fn needs_depth_for_reference(e: &mut Engine, reference: u32, base_form: u32) -> 
     .into_ret()
     .bool()
     {
-        let object = e.call(0x004e_3260, &[]).u32();
+        let object = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_3260,
+            crate::cell_refs::fields::teswater_return_constant_1(e)
+        );
         return !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, object));
     }
     false
@@ -2001,7 +2026,11 @@ fn render_depth_maps(e: &mut Engine, this: Ptr<TESWaterSystem>, viewer: Ptr) {
                 crate::word_as(0.0f32)
             )
         );
-        let renderer = e.call(RENDERER, &[]).u32();
+        let renderer = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_0e90,
+            crate::cell_refs::methods::bgsdecalmanager_read_global_query_texture_format(e)
+        );
         e.vcall(
             renderer,
             RENDERER_GET_CLEAR_COLOR,
@@ -2011,7 +2040,11 @@ fn render_depth_maps(e: &mut Engine, this: Ptr<TESWaterSystem>, viewer: Ptr) {
             let word = e.mem.u32(DEPTH_CLEAR_COLOR + 4 * i);
             e.mem.set_u32(depth_color + 4 * i, word);
         }
-        let renderer = e.call(RENDERER, &[]).u32();
+        let renderer = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_0e90,
+            crate::cell_refs::methods::bgsdecalmanager_read_global_query_texture_format(e)
+        );
         e.vcall(renderer, RENDERER_SET_CLEAR_COLOR, &args![depth_color]);
         let translate = typed_call!(
             crate::draw::FAMILY,
@@ -2083,7 +2116,11 @@ fn render_depth_maps(e: &mut Engine, this: Ptr<TESWaterSystem>, viewer: Ptr) {
                     crate::word_as(stencil & 0xffff)
                 )
             );
-            e.call(BATCH_RENDERER_END_PASS, &[]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b9_88e0,
+                crate::shader::batch::end_pass(e)
+            );
             e.set_global(LAST_DEPTH_STENCIL_MASK, stencil);
             e.with_stack(SHADER_PARAM_SIZE, |e, param| {
                 typed_call!(
@@ -2126,7 +2163,11 @@ fn render_depth_maps(e: &mut Engine, this: Ptr<TESWaterSystem>, viewer: Ptr) {
                     )
                 );
                 let texture = pointer_in_slot(e, DEPTH_MAP);
-                let renderer = e.call(RENDERER, &[]).u32();
+                let renderer = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004a_0e90,
+                    crate::cell_refs::methods::bgsdecalmanager_read_global_query_texture_format(e)
+                );
                 let manager = typed_call!(
                     crate::game_update::FAMILY,
                     0x004e_3270,
@@ -2157,7 +2198,11 @@ fn render_depth_maps(e: &mut Engine, this: Ptr<TESWaterSystem>, viewer: Ptr) {
                         crate::word_as(stencil & 0xffff)
                     )
                 );
-                e.call(RENDER_TARGET_RESET, &[]);
+                engine_core::typed_call!(
+                    crate::shader::FAMILY,
+                    0x00b6_b790,
+                    crate::shader::render_targets::leave_mode(e)
+                );
                 first_group = false;
                 typed_call!(
                     crate::shader::FAMILY,
@@ -2167,7 +2212,11 @@ fn render_depth_maps(e: &mut Engine, this: Ptr<TESWaterSystem>, viewer: Ptr) {
             });
         });
 
-        let renderer = e.call(RENDERER, &[]).u32();
+        let renderer = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_0e90,
+            crate::cell_refs::methods::bgsdecalmanager_read_global_query_texture_format(e)
+        );
         e.vcall(
             renderer,
             RENDERER_SET_CLEAR_COLOR,
@@ -2485,7 +2534,13 @@ pub fn tes_water_system_update_water_shader_properties_ov2(
     let value = float_getter(e, 0x0088_5d70, water_form);
     e.set_global(WATER_SHADER_FLOAT, value);
 
-    if water_skipped(e) || e.call(0x004e_3c40, &[]).u8() != 0 {
+    if water_skipped(e)
+        || engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_3c40,
+            crate::cell_refs::fields::teswater_read_water_flag(e)
+        ) != 0
+    {
         let fog_far = float_getter(e, 0x0050_7b20, water_form);
         e.set(property, WaterShaderProperty::fFogFar, fog_far);
         let far = float_getter(e, 0x0050_7b20, water_form);
@@ -2690,7 +2745,11 @@ fn update_water_form_for_reference(e: &mut Engine, this: Ptr<TESWaterSystem>, re
     }
     let water_form: Ptr<TESWaterForm> = Ptr::new(water_form_address);
 
-    let flush_object = e.call(0x004e_4680, &[]).u32();
+    let flush_object = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004e_4680,
+        crate::cell_refs::fields::teswater_read_flush_object(e)
+    );
     if typed_call!(
         crate::cell_refs::FAMILY,
         0x004e_4690,
@@ -2700,7 +2759,11 @@ fn update_water_form_for_reference(e: &mut Engine, this: Ptr<TESWaterSystem>, re
     .u8()
         == 0
     {
-        let flush_object = e.call(0x004e_4680, &[]).u32();
+        let flush_object = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_4680,
+            crate::cell_refs::fields::teswater_read_flush_object(e)
+        );
         typed_call!(
             crate::shader::FAMILY,
             0x00b9_b7f0,
@@ -2843,8 +2906,16 @@ fn update_water_form_for_reference(e: &mut Engine, this: Ptr<TESWaterSystem>, re
         let noise = pointer_in_slot(e, noise_height_map);
         let height = e.vcall(noise, TEXTURE_HEIGHT_VIRTUAL, &[]).u32();
         e.set_global(NOISE_HEIGHT, height);
-        let renderer = e.call(RENDERER, &[]).u32();
-        let manager = e.call(TEXTURE_MANAGER, &[]).u32();
+        let renderer = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_0e90,
+            crate::cell_refs::methods::bgsdecalmanager_read_global_query_texture_format(e)
+        );
+        let manager = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_0ea0,
+            crate::cell_refs::fields::bgsdecalmanager_read_texture_manager(e)
+        );
         let created = typed_call!(
             crate::shader::FAMILY,
             0x00b6_e110,
@@ -3038,7 +3109,11 @@ fn scroll_and_render_noise(
         e,
         address_of(property, WaterShaderProperty::spNoiseHeightMap),
     );
-    let renderer = e.call(RENDERER, &[]).u32();
+    let renderer = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_0e90,
+        crate::cell_refs::methods::bgsdecalmanager_read_global_query_texture_format(e)
+    );
     let manager = typed_call!(
         crate::game_update::FAMILY,
         0x004e_3270,
@@ -3745,7 +3820,11 @@ pub fn fn_004e4c80(
     if full_reflections {
         e.mem.set_u8(property + 0x62, 1);
     }
-    let property_type = e.call(WATER_PROPERTY_TYPE, &[]).u32();
+    let property_type = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_8220,
+        crate::cell_refs::fields::extradataobjects_return_constant(e)
+    );
     typed_call!(
         crate::nimain::FAMILY,
         0x00a5_b230,
@@ -3807,7 +3886,11 @@ pub fn fn_004e4c80(
             crate::word_as(3u32)
         )
     );
-    let property_type = e.call(AUTO_WATER_PROPERTY_TYPE, &[]).u32();
+    let property_type = engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_9660,
+        crate::scripts::fields::tesscriptfunctions_return_constant(e)
+    );
     typed_call!(
         crate::nimain::FAMILY,
         0x00a5_b230,
@@ -3834,7 +3917,11 @@ pub fn fn_004e4c80(
         crate::cell_refs::world_terrain::inherited_distant_water(e, crate::word_as(world_space))
     )
     .addr();
-    let water_form = e.call(GET_PLACEABLE_LOD_WATER, &args![owner]).u32();
+    let water_form = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0058_0330,
+        crate::forms::water_form::placeable_lod_water(e, crate::word_as(owner))
+    );
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0057_5690,
@@ -5004,8 +5091,17 @@ pub fn fn_004e6620(
         return_rendered_texture(e, WADING_WATER_HEIGHT_MAP);
         assign_slot(e, WADING_WATER_HEIGHT_MAP, 0);
 
-        if e.call(0x004e_69d0, &[]).u32() != 0 {
-            let object = e.call(0x004e_69d0, &[]).u32();
+        if engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_69d0,
+            crate::cell_refs::fields::teswater_read_water_render_object(e)
+        ) != 0
+        {
+            let object = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004e_69d0,
+                crate::cell_refs::fields::teswater_read_water_render_object(e)
+            );
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004e_6a00,
@@ -5015,7 +5111,11 @@ pub fn fn_004e6620(
                     crate::word_as(0u32)
                 )
             );
-            let object = e.call(0x004e_69d0, &[]).u32();
+            let object = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004e_69d0,
+                crate::cell_refs::fields::teswater_read_water_render_object(e)
+            );
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004e_69e0,
@@ -5025,7 +5125,11 @@ pub fn fn_004e6620(
                     crate::word_as(0u32)
                 )
             );
-            let object = e.call(0x004e_69d0, &[]).u32();
+            let object = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004e_69d0,
+                crate::cell_refs::fields::teswater_read_water_render_object(e)
+            );
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004e_6a20,
@@ -5036,17 +5140,35 @@ pub fn fn_004e6620(
                 )
             );
         }
-        if e.call(0x004e_6a70, &[]).u32() != 0 {
-            let effect = e.call(0x004e_6a70, &[]).u32();
+        if engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_6a70,
+            crate::cell_refs::fields::teswater_read_water_fft_effect(e)
+        ) != 0
+        {
+            let effect = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004e_6a70,
+                crate::cell_refs::fields::teswater_read_water_fft_effect(e)
+            );
             typed_call!(
                 crate::shader::FAMILY,
                 0x00ba_1250,
                 crate::shader::water_fft::free_texture_memory(e, crate::word_as(effect))
             );
         }
-        if e.call(0x004e_6a60, &[]).u32() != 0 {
-            let object = e.call(0x004e_6a60, &[]).u32();
-            e.call(WATER_OBJECT_EMPTY_CALL, &args![object]);
+        if engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_6a60,
+            crate::cell_refs::fields::teswater_read_water_object(e)
+        ) != 0
+        {
+            let object = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004e_6a60,
+                crate::cell_refs::fields::teswater_read_water_object(e)
+            );
+            engine_core::typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words object);
         }
         let sound = address_of(this, TESWaterSystem::WaterSound);
         if typed_call!(
@@ -5063,8 +5185,17 @@ pub fn fn_004e6620(
                 crate::bs_audio::handle::release(e, crate::word_as(sound))
             );
         }
-        if e.call(0x004e_69d0, &[]).u32() != 0 {
-            let object = e.call(0x004e_69d0, &[]).u32();
+        if engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_69d0,
+            crate::cell_refs::fields::teswater_read_water_render_object(e)
+        ) != 0
+        {
+            let object = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004e_69d0,
+                crate::cell_refs::fields::teswater_read_water_render_object(e)
+            );
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004e_6a40,
@@ -5827,7 +5958,11 @@ pub fn tes_water_system_update_water_sounds(e: &mut Engine, this: Ptr<TESWaterSy
                     let water_sound_b = water_sound(e);
                     let sound_number =
                         typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, water_sound_b));
-                    let audio = e.call(AUDIO_INSTANCE, &[]).u32();
+                    let audio = engine_core::typed_call!(
+                        crate::game_update::FAMILY,
+                        0x0045_3a70,
+                        crate::game_update::readers::audio(e)
+                    );
                     let created = e
                         .call(
                             AUDIO_GET_SOUND_HANDLE,
@@ -6414,7 +6549,11 @@ fn add_accumulator_task(
 ) {
     let accumulator = pointer_in_slot(e, sorter_slot);
     let camera = pointer_in_slot(e, camera_slot);
-    let renderer = e.call(0x004e_a970, &[]).u32();
+    let renderer = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004e_a970,
+        crate::cell_refs::fields::teswater_return_constant_2(e)
+    );
     typed_call!(
         crate::shader::FAMILY,
         0x00ba_3390,
@@ -6432,7 +6571,11 @@ fn add_accumulator_task(
             crate::word_as(0u32)
         )
     );
-    let renderer = e.call(0x004e_a970, &[]).u32();
+    let renderer = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004e_a970,
+        crate::cell_refs::fields::teswater_return_constant_2(e)
+    );
     typed_call!(
         crate::shader::FAMILY,
         0x00ba_30f0,
@@ -6572,7 +6715,11 @@ pub fn fn_004e8160(
             );
         }
     });
-    let root = e.call(0x004e_7ff0, &[]).u32();
+    let root = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004e_7ff0,
+        crate::cell_refs::methods::teswater_read_global_water_root_slot(e)
+    );
     e.vcall(root, NODE_ATTACH_CHILD, &args![shape, 1u32]);
     let memory = typed_call!(
         crate::crt::FAMILY,
@@ -6866,7 +7013,11 @@ pub fn tes_water_system_add_ripple(
                 e.set_global(WADING_MAP_CREATED_FLAG, 1u8);
             }
             let quad_size = setting_float(e, SETTING_WADING_WATER_QUAD_SIZE);
-            let root = e.call(0x004e_7ff0, &[]).u32();
+            let root = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004e_7ff0,
+                crate::cell_refs::methods::teswater_read_global_water_root_slot(e)
+            );
             let geometry = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004e_8160,
@@ -6990,7 +7141,12 @@ pub fn tes_water_system_add_ripple(
 /// Whether `bUseWaterDisplacements` is on and some group passes
 /// `fn_004e83e0` (no Xbox PDB name).
 pub fn fn_004e8950(e: &mut Engine, this: Ptr<TESWaterSystem>) -> bool {
-    if e.call(0x004e_89e0, &[]).u8() == 0 {
+    if engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004e_89e0,
+        crate::cell_refs::methods::teswater_query_setting_value(e)
+    ) == 0
+    {
         return false;
     }
     let group_list = this.at(TESWaterSystem::PlaceableWaterGroupList).addr();
@@ -7145,7 +7301,11 @@ fn update_wading_actor(
     let geometry_slot = address_of(group, PlaceableWaterGroup::spWadingWaterGeometry);
     if pointer_in_slot(e, geometry_slot) == 0 {
         let quad_size = setting_float(e, SETTING_WADING_WATER_QUAD_SIZE);
-        let root = e.call(0x004e_7ff0, &[]).u32();
+        let root = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_7ff0,
+            crate::cell_refs::methods::teswater_read_global_water_root_slot(e)
+        );
         let geometry = typed_call!(
             crate::cell_refs::FAMILY,
             0x004e_8160,
@@ -7273,7 +7433,11 @@ pub fn tes_water_system_update_water_displacement_simulation(
             if pointer_in_slot(e, geometry_slot) == 0 {
                 return;
             }
-            let root = e.call(0x004e_7ff0, &[]).u32();
+            let root = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004e_7ff0,
+                crate::cell_refs::methods::teswater_read_global_water_root_slot(e)
+            );
             let geometry = pointer_in_slot(e, geometry_slot);
             e.vcall(root, NODE_DETACH_CHILD, &args![geometry]);
             assign_slot(e, geometry_slot, 0);
@@ -7285,8 +7449,16 @@ pub fn tes_water_system_update_water_displacement_simulation(
         return;
     }
 
-    if !e.call(0x004e_9510, &[]).bool() {
-        e.call(RENDER_TARGET_RESET, &[]);
+    if !engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004e_9510,
+        crate::cell_refs::methods::teswater_test_render_global_object(e)
+    ) {
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_b790,
+            crate::shader::render_targets::leave_mode(e)
+        );
     }
     if pointer_in_slot(e, WADING_WATER_HEIGHT_MAP) == 0 {
         let texture = typed_call!(
@@ -7326,8 +7498,16 @@ pub fn tes_water_system_update_water_displacement_simulation(
             crate::cell_refs::water::fn_004e9550(e, crate::word_as(this))
         );
     }
-    if !e.call(0x004e_9510, &[]).bool() {
-        e.call(RENDER_TARGET_RESET, &[]);
+    if !engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004e_9510,
+        crate::cell_refs::methods::teswater_test_render_global_object(e)
+    ) {
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_b790,
+            crate::shader::render_targets::leave_mode(e)
+        );
     }
 
     // The first group with wading geometry (or the last group). The game
@@ -7661,7 +7841,11 @@ pub fn tes_water_system_update_water_displacement_simulation(
             }
             let first = pointer_in_slot(e, WADING_WATER_HEIGHT_MAP);
             let second = pointer_in_slot(e, WADING_WATER_HEIGHT_MAP);
-            let renderer = e.call(RENDERER, &[]).u32();
+            let renderer = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_0e90,
+                crate::cell_refs::methods::bgsdecalmanager_read_global_query_texture_format(e)
+            );
             let manager = typed_call!(
                 crate::game_update::FAMILY,
                 0x004e_3270,
@@ -7836,7 +8020,11 @@ pub fn fn_004e9550(e: &mut Engine, this: Ptr<TESWaterSystem>) {
         )
         .into_ret()
         .u32();
-        let object = e.call(RENDER_GLOBAL_OBJECT, &[]).u32();
+        let object = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_c4b0,
+            crate::cell_refs::fields::model_loader_renderer(e)
+        );
         typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_0dd0,
@@ -7865,7 +8053,11 @@ pub fn fn_004e9550(e: &mut Engine, this: Ptr<TESWaterSystem>) {
                 crate::word_as(camera)
             )
         );
-        let object = e.call(RENDER_GLOBAL_OBJECT, &[]).u32();
+        let object = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_c4b0,
+            crate::cell_refs::fields::model_loader_renderer(e)
+        );
         typed_call!(
             crate::draw::FAMILY,
             0x004e_9bb0,
@@ -8107,7 +8299,14 @@ fn setup_group_reflections(
     group: Ptr<PlaceableWaterGroup>,
     low_detail: bool,
 ) {
-    if !e.call(WATER_SHADER_ENABLED, &[]).bool() || viewer == 0 {
+    if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004e_2160,
+        crate::forms::methods::query_setting_value(e)
+    ))
+    .bool()
+        || viewer == 0
+    {
         return;
     }
     let camera_slot = address_of(group, PlaceableWaterGroup::spReflectionCamera);
@@ -8359,9 +8558,17 @@ fn setup_group_reflections(
                 .into_ret()
                 .u32();
                 if terrain != 0 {
-                    let terrain_ready = e.call(TERRAIN_READY, &[]).bool();
+                    let terrain_ready = engine_core::typed_call!(
+                        crate::distant_terrain::FAMILY,
+                        0x006f_d150,
+                        crate::distant_terrain::runs::current_world_has_lod(e)
+                    );
                     if !in_interior(e) && terrain_ready {
-                        e.call(TERRAIN_STEP_FIRST, &[]);
+                        engine_core::typed_call!(
+                            crate::distant_terrain::FAMILY,
+                            0x006f_d1a0,
+                            crate::distant_terrain::runs::select_persistent_chunks(e)
+                        );
                         if base_form != 0
                             && typed_call!(
                                 crate::cell_refs::FAMILY,
@@ -8378,7 +8585,11 @@ fn setup_group_reflections(
                             terrain_a_added = true;
                             add_terrain_object(e, terrain, 0x004e_a9a0, static_objects);
                         }
-                        e.call(TERRAIN_STEP_SECOND, &[]);
+                        engine_core::typed_call!(
+                            crate::distant_terrain::FAMILY,
+                            0x006f_d1b0,
+                            crate::distant_terrain::runs::restore_chunk_visibility(e)
+                        );
                         if base_form != 0
                             && typed_call!(
                                 crate::cell_refs::FAMILY,
@@ -8486,7 +8697,11 @@ fn setup_group_reflections(
                 .into_ret()
                 .bool()
             {
-                let mut node = e.call(0x004e_3260, &[]).u32();
+                let mut node = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004e_3260,
+                    crate::cell_refs::fields::teswater_return_constant_1(e)
+                );
                 while node != 0
                     && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node))
                 {
@@ -8703,7 +8918,14 @@ pub fn fn_004eaa00(e: &mut Engine, this: Ptr<TESWaterSystem>, viewer: u32) {
 
 /// The body of `fn_004eaa00`.
 fn setup_world_reflections(e: &mut Engine, this: Ptr<TESWaterSystem>, viewer: u32) {
-    if !e.call(WATER_SHADER_ENABLED, &[]).bool() || viewer == 0 {
+    if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004e_2160,
+        crate::forms::methods::query_setting_value(e)
+    ))
+    .bool()
+        || viewer == 0
+    {
         return;
     }
     assign_new_camera(e, WORLD_REFLECTION_CAMERA);
@@ -8754,7 +8976,11 @@ fn setup_world_reflections(e: &mut Engine, this: Ptr<TESWaterSystem>, viewer: u3
             );
         }
         if current_world_space(e) != 0 {
-            let object = e.call(POINTER_STATIC_011DEB7C, &[]).u32();
+            let object = engine_core::typed_call!(
+                crate::game_update::FAMILY,
+                0x0045_c670,
+                crate::game_update::readers::world_root(e)
+            );
             list_add_head(e, static_objects, object);
         }
     } else {
@@ -8781,11 +9007,23 @@ fn setup_world_reflections(e: &mut Engine, this: Ptr<TESWaterSystem>, viewer: u3
             .into_ret()
             .u32();
             if terrain != 0 {
-                let terrain_ready = e.call(TERRAIN_READY, &[]).bool();
+                let terrain_ready = engine_core::typed_call!(
+                    crate::distant_terrain::FAMILY,
+                    0x006f_d150,
+                    crate::distant_terrain::runs::current_world_has_lod(e)
+                );
                 if !in_interior(e) && terrain_ready {
-                    e.call(TERRAIN_STEP_FIRST, &[]);
+                    engine_core::typed_call!(
+                        crate::distant_terrain::FAMILY,
+                        0x006f_d1a0,
+                        crate::distant_terrain::runs::select_persistent_chunks(e)
+                    );
                     add_terrain_object(e, terrain, 0x004e_a9a0, static_objects);
-                    e.call(TERRAIN_STEP_SECOND, &[]);
+                    engine_core::typed_call!(
+                        crate::distant_terrain::FAMILY,
+                        0x006f_d1b0,
+                        crate::distant_terrain::runs::restore_chunk_visibility(e)
+                    );
                     add_terrain_object(e, terrain, 0x004e_a9c0, static_objects);
                     add_terrain_object(e, terrain, 0x004e_a9e0, static_objects);
                 }
@@ -8835,7 +9073,14 @@ pub fn fn_004eaf80(e: &mut Engine, _unused_0: u32, viewer: u32) {
 
 /// The body of `fn_004eaf80`.
 fn setup_sky_reflections(e: &mut Engine, viewer: u32) {
-    if !e.call(WATER_SHADER_ENABLED, &[]).bool() || viewer == 0 {
+    if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004e_2160,
+        crate::forms::methods::query_setting_value(e)
+    ))
+    .bool()
+        || viewer == 0
+    {
         return;
     }
     assign_new_camera(e, SKY_REFLECTION_CAMERA);
@@ -8920,7 +9165,13 @@ fn finish_group_interior(
     this: Ptr<TESWaterSystem>,
     group: Ptr<PlaceableWaterGroup>,
 ) {
-    if !e.call(WATER_SHADER_ENABLED, &[]).bool() {
+    if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004e_2160,
+        crate::forms::methods::query_setting_value(e)
+    ))
+    .bool()
+    {
         return;
     }
     let camera_slot = address_of(group, PlaceableWaterGroup::spReflectionCamera);
@@ -8945,16 +9196,32 @@ fn finish_group_interior(
                 crate::word_as(0.0f32)
             )
         );
-        let renderer = e.call(RENDERER, &[]).u32();
+        let renderer = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_0e90,
+            crate::cell_refs::methods::bgsdecalmanager_read_global_query_texture_format(e)
+        );
         e.vcall(renderer, RENDERER_GET_CLEAR_COLOR, &args![original]);
         copy_words(e, original, transparent, 4);
         e.mem.set_f32(transparent + 12, 0.0);
-        let renderer = e.call(RENDERER, &[]).u32();
+        let renderer = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_0e90,
+            crate::cell_refs::methods::bgsdecalmanager_read_global_query_texture_format(e)
+        );
         e.vcall(renderer, RENDERER_SET_CLEAR_COLOR, &args![transparent]);
 
         if pointer_in_slot(e, map_slot) == 0 {
-            let renderer = e.call(RENDERER, &[]).u32();
-            let manager = e.call(TEXTURE_MANAGER, &[]).u32();
+            let renderer = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_0e90,
+                crate::cell_refs::methods::bgsdecalmanager_read_global_query_texture_format(e)
+            );
+            let manager = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_0ea0,
+                crate::cell_refs::fields::bgsdecalmanager_read_texture_manager(e)
+            );
             let texture = typed_call!(
                 crate::shader::FAMILY,
                 0x00b6_e110,
@@ -8972,9 +9239,17 @@ fn finish_group_interior(
             .u32();
             assign_slot(e, map_slot, texture);
         }
-        let terrain_ready = e.call(TERRAIN_READY, &[]).bool();
+        let terrain_ready = engine_core::typed_call!(
+            crate::distant_terrain::FAMILY,
+            0x006f_d150,
+            crate::distant_terrain::runs::current_world_has_lod(e)
+        );
         if !in_interior(e) && terrain_ready {
-            e.call(TERRAIN_TOGGLE_ONE, &[]);
+            engine_core::typed_call!(
+                crate::distant_terrain::FAMILY,
+                0x006f_d1c0,
+                crate::distant_terrain::runs::enable_terrain_flag(e)
+            );
         }
         let texture = pointer_in_slot(e, map_slot);
         let stopped = typed_call!(
@@ -9001,7 +9276,11 @@ fn finish_group_interior(
         )
         .into_ret()
         .u32();
-        let object = e.call(RENDER_GLOBAL_OBJECT, &[]).u32();
+        let object = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_c4b0,
+            crate::cell_refs::fields::model_loader_renderer(e)
+        );
         typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_0dd0,
@@ -9014,7 +9293,11 @@ fn finish_group_interior(
         let stage = e
             .get(group, PlaceableWaterGroup::iReflectionThreadStage)
             .wrapping_add(1);
-        let renderer = e.call(0x004e_a970, &[]).u32();
+        let renderer = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_a970,
+            crate::cell_refs::fields::teswater_return_constant_2(e)
+        );
         typed_call!(
             crate::shader::FAMILY,
             0x00ba_3130,
@@ -9026,7 +9309,11 @@ fn finish_group_interior(
             )
         );
         let camera = pointer_in_slot(e, camera_slot);
-        let object = e.call(RENDER_GLOBAL_OBJECT, &[]).u32();
+        let object = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_c4b0,
+            crate::cell_refs::fields::model_loader_renderer(e)
+        );
         typed_call!(
             crate::draw::FAMILY,
             0x004e_9bb0,
@@ -9093,17 +9380,29 @@ fn finish_group_interior(
         );
         let sorter = pointer_in_slot(e, sorter_slot);
         let camera = pointer_in_slot(e, camera_slot);
-        e.call(RENDER_ACCUMULATED_SCENE, &args![camera, sorter, 0u32]);
+        engine_core::typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(camera), crate::word_as(sorter)); words camera, sorter ; unused 0u32);
         typed_call!(
             crate::draw::FAMILY,
             0x004e_b510,
             crate::draw::group_c::release_clip_planes(e, crate::word_as(0))
         );
-        e.call(RENDER_TARGET_RESET, &[]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_b790,
+            crate::shader::render_targets::leave_mode(e)
+        );
         if !in_interior(e) && terrain_ready {
-            e.call(TERRAIN_TOGGLE_ZERO, &[]);
+            engine_core::typed_call!(
+                crate::distant_terrain::FAMILY,
+                0x006f_d1e0,
+                crate::distant_terrain::runs::disable_terrain_flag(e)
+            );
         }
-        let renderer = e.call(RENDERER, &[]).u32();
+        let renderer = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_0e90,
+            crate::cell_refs::methods::bgsdecalmanager_read_global_query_texture_format(e)
+        );
         e.vcall(renderer, RENDERER_SET_CLEAR_COLOR, &args![original]);
         assign_slot(e, camera_slot, 0);
     });
@@ -9142,8 +9441,16 @@ fn in_allocation_scope(e: &mut Engine, line: u32, body: impl FnOnce(&mut Engine)
 /// 0)` (`00b6e110`): the game fetches the renderer, then the texture
 /// manager.
 fn create_rendered_texture(e: &mut Engine, kind: u32) -> u32 {
-    let renderer = e.call(RENDERER, &[]).u32();
-    let manager = e.call(TEXTURE_MANAGER, &[]).u32();
+    let renderer = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_0e90,
+        crate::cell_refs::methods::bgsdecalmanager_read_global_query_texture_format(e)
+    );
+    let manager = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_0ea0,
+        crate::cell_refs::fields::bgsdecalmanager_read_texture_manager(e)
+    );
     typed_call!(
         crate::shader::FAMILY,
         0x00b6_e110,
@@ -9176,17 +9483,29 @@ fn set_transparent_clear_color(e: &mut Engine, original: u32, transparent: u32) 
             crate::word_as(0.0f32)
         )
     );
-    let renderer = e.call(RENDERER, &[]).u32();
+    let renderer = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_0e90,
+        crate::cell_refs::methods::bgsdecalmanager_read_global_query_texture_format(e)
+    );
     e.vcall(renderer, RENDERER_GET_CLEAR_COLOR, &args![original]);
     copy_words(e, original, transparent, 4);
     e.mem.set_f32(transparent + 12, 0.0);
-    let renderer = e.call(RENDERER, &[]).u32();
+    let renderer = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_0e90,
+        crate::cell_refs::methods::bgsdecalmanager_read_global_query_texture_format(e)
+    );
     e.vcall(renderer, RENDERER_SET_CLEAR_COLOR, &args![transparent]);
 }
 
 /// Gives the clear colour at `original` back to the renderer.
 fn restore_clear_color(e: &mut Engine, original: u32) {
-    let renderer = e.call(RENDERER, &[]).u32();
+    let renderer = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_0e90,
+        crate::cell_refs::methods::bgsdecalmanager_read_global_query_texture_format(e)
+    );
     e.vcall(renderer, RENDERER_SET_CLEAR_COLOR, &args![original]);
 }
 
@@ -9223,7 +9542,11 @@ fn give_camera_data_to_render_object(e: &mut Engine, camera_slot: u32) {
     )
     .into_ret()
     .u32();
-    let object = e.call(RENDER_GLOBAL_OBJECT, &[]).u32();
+    let object = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_c4b0,
+        crate::cell_refs::fields::model_loader_renderer(e)
+    );
     typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_0dd0,
@@ -9237,7 +9560,11 @@ fn give_camera_data_to_render_object(e: &mut Engine, camera_slot: u32) {
 
 /// `MTRenderingSystem::SetThreadStage`-like `00ba3130(system, 1, stage)`.
 fn set_thread_stage_one(e: &mut Engine, stage: i32) {
-    let system = e.call(0x004e_a970, &[]).u32();
+    let system = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004e_a970,
+        crate::cell_refs::fields::teswater_return_constant_2(e)
+    );
     typed_call!(
         crate::shader::FAMILY,
         0x00ba_3130,
@@ -9313,7 +9640,11 @@ fn draw_reflection_pass(
     let plane = scratch;
     build_world_water_plane(e, plane, scratch + 0x10, scratch + 0x1c);
     let camera = pointer_in_slot(e, camera_slot);
-    let object = e.call(RENDER_GLOBAL_OBJECT, &[]).u32();
+    let object = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_c4b0,
+        crate::cell_refs::fields::model_loader_renderer(e)
+    );
     typed_call!(
         crate::draw::FAMILY,
         0x004e_9bb0,
@@ -9337,13 +9668,17 @@ fn draw_reflection_pass(
     );
     let sorter = pointer_in_slot(e, sorter_slot);
     let camera = pointer_in_slot(e, camera_slot);
-    e.call(RENDER_ACCUMULATED_SCENE, &args![camera, sorter, 0u32]);
+    engine_core::typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(camera), crate::word_as(sorter)); words camera, sorter ; unused 0u32);
     typed_call!(
         crate::draw::FAMILY,
         0x004e_b510,
         crate::draw::group_c::release_clip_planes(e, crate::word_as(0))
     );
-    e.call(RENDER_TARGET_RESET, &[]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_b790,
+        crate::shader::render_targets::leave_mode(e)
+    );
 }
 
 /// The blur the world reflection is drawn through (`bUseWaterReflectionBlur`):
@@ -9416,7 +9751,11 @@ fn blur_world_reflection(e: &mut Engine, scratch: u32) {
     );
     let texture_a = pointer_in_slot(e, WORLD_REFLECTION_MAP);
     let texture_b = pointer_in_slot(e, WORLD_REFLECTION_MAP);
-    let renderer = e.call(RENDERER, &[]).u32();
+    let renderer = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_0e90,
+        crate::cell_refs::methods::bgsdecalmanager_read_global_query_texture_format(e)
+    );
     let manager = typed_call!(
         crate::game_update::FAMILY,
         0x004e_3270,
@@ -9438,7 +9777,11 @@ fn blur_world_reflection(e: &mut Engine, scratch: u32) {
             crate::word_as(1u32)
         )
     );
-    let texture_manager = e.call(TEXTURE_MANAGER, &[]).u32();
+    let texture_manager = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_0ea0,
+        crate::cell_refs::fields::bgsdecalmanager_read_texture_manager(e)
+    );
     typed_call!(
         crate::shader::FAMILY,
         0x00b6_da10,
@@ -9816,7 +10159,11 @@ fn setup_depth_for_reference(
         .bool()
     {
         let static_objects = address_of(group, PlaceableWaterGroup::StaticDepthObjects);
-        let mut node = e.call(0x004e_c7b0, &[]).u32();
+        let mut node = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_c7b0,
+            crate::cell_refs::fields::teswater_return_constant_3(e)
+        );
         while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
             let object = {
                 let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
@@ -9855,7 +10202,13 @@ pub fn fn_004eb540(e: &mut Engine, this: Ptr<TESWaterSystem>) {
 
 /// The body of `fn_004eb540`.
 fn finish_world_reflections(e: &mut Engine, this: Ptr<TESWaterSystem>) {
-    if !e.call(WATER_SHADER_ENABLED, &[]).bool() || pointer_in_slot(e, WORLD_REFLECTION_CAMERA) == 0
+    if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004e_2160,
+        crate::forms::methods::query_setting_value(e)
+    ))
+    .bool()
+        || pointer_in_slot(e, WORLD_REFLECTION_CAMERA) == 0
     {
         return;
     }
@@ -9867,10 +10220,17 @@ fn finish_world_reflections(e: &mut Engine, this: Ptr<TESWaterSystem>) {
             let texture = create_rendered_texture(e, 9);
             assign_slot(e, WORLD_REFLECTION_MAP, texture);
         }
-        let terrain_ready = e.call(TERRAIN_READY, &[]).bool()
-            && !setting_flag(e, SETTING_FORCE_HIGH_DETAIL_REFLECTIONS);
+        let terrain_ready = engine_core::typed_call!(
+            crate::distant_terrain::FAMILY,
+            0x006f_d150,
+            crate::distant_terrain::runs::current_world_has_lod(e)
+        ) && !setting_flag(e, SETTING_FORCE_HIGH_DETAIL_REFLECTIONS);
         if !in_interior(e) && terrain_ready {
-            e.call(TERRAIN_TOGGLE_ONE, &[]);
+            engine_core::typed_call!(
+                crate::distant_terrain::FAMILY,
+                0x006f_d1c0,
+                crate::distant_terrain::runs::enable_terrain_flag(e)
+            );
         }
         stop_into_render_target(e, WORLD_REFLECTION_MAP);
         give_camera_data_to_render_object(e, WORLD_REFLECTION_CAMERA);
@@ -9909,7 +10269,11 @@ fn finish_world_reflections(e: &mut Engine, this: Ptr<TESWaterSystem>) {
             frame + 0x20,
         );
         if !in_interior(e) && terrain_ready {
-            e.call(TERRAIN_TOGGLE_ZERO, &[]);
+            engine_core::typed_call!(
+                crate::distant_terrain::FAMILY,
+                0x006f_d1e0,
+                crate::distant_terrain::runs::disable_terrain_flag(e)
+            );
         }
         restore_clear_color(e, original);
         assign_slot(e, WORLD_REFLECTION_CAMERA, 0);
@@ -9934,7 +10298,14 @@ pub fn fn_004ebbe0(e: &mut Engine, this: Ptr<TESWaterSystem>) {
 
 /// The body of `fn_004ebbe0`.
 fn finish_sky_reflections(e: &mut Engine, this: Ptr<TESWaterSystem>) {
-    if !e.call(WATER_SHADER_ENABLED, &[]).bool() || pointer_in_slot(e, SKY_REFLECTION_CAMERA) == 0 {
+    if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004e_2160,
+        crate::forms::methods::query_setting_value(e)
+    ))
+    .bool()
+        || pointer_in_slot(e, SKY_REFLECTION_CAMERA) == 0
+    {
         return;
     }
     e.with_stack(0x50, |e, frame| {
@@ -9945,9 +10316,17 @@ fn finish_sky_reflections(e: &mut Engine, this: Ptr<TESWaterSystem>) {
             let texture = create_rendered_texture(e, 9);
             assign_slot(e, SKY_REFLECTION_MAP, texture);
         }
-        let terrain_ready = e.call(TERRAIN_READY, &[]).bool();
+        let terrain_ready = engine_core::typed_call!(
+            crate::distant_terrain::FAMILY,
+            0x006f_d150,
+            crate::distant_terrain::runs::current_world_has_lod(e)
+        );
         if !in_interior(e) && terrain_ready {
-            e.call(TERRAIN_TOGGLE_ONE, &[]);
+            engine_core::typed_call!(
+                crate::distant_terrain::FAMILY,
+                0x006f_d1c0,
+                crate::distant_terrain::runs::enable_terrain_flag(e)
+            );
         }
         stop_into_render_target(e, SKY_REFLECTION_MAP);
         give_camera_data_to_render_object(e, SKY_REFLECTION_CAMERA);
@@ -9961,7 +10340,11 @@ fn finish_sky_reflections(e: &mut Engine, this: Ptr<TESWaterSystem>) {
             frame + 0x20,
         );
         if !in_interior(e) && terrain_ready {
-            e.call(TERRAIN_TOGGLE_ZERO, &[]);
+            engine_core::typed_call!(
+                crate::distant_terrain::FAMILY,
+                0x006f_d1e0,
+                crate::distant_terrain::runs::disable_terrain_flag(e)
+            );
         }
         restore_clear_color(e, original);
         assign_slot(e, SKY_REFLECTION_CAMERA, 0);
@@ -10001,7 +10384,14 @@ fn setup_group_depth(
     viewer: u32,
     group: Ptr<PlaceableWaterGroup>,
 ) {
-    if !e.call(WATER_SHADER_ENABLED, &[]).bool() || viewer == 0 {
+    if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004e_2160,
+        crate::forms::methods::query_setting_value(e)
+    ))
+    .bool()
+        || viewer == 0
+    {
         return;
     }
     let camera_slot = address_of(group, PlaceableWaterGroup::spDepthCamera);
@@ -10173,7 +10563,11 @@ fn setup_group_depth(
     let stage = e.get(group, PlaceableWaterGroup::iDepthThreadStage);
     let sorter = pointer_in_slot(e, sorter_slot);
     let camera = pointer_in_slot(e, camera_slot);
-    let system = e.call(0x004e_a970, &[]).u32();
+    let system = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004e_a970,
+        crate::cell_refs::fields::teswater_return_constant_2(e)
+    );
     typed_call!(
         crate::shader::FAMILY,
         0x00ba_3390,
@@ -10192,7 +10586,11 @@ fn setup_group_depth(
         )
     );
     let stage = e.get(group, PlaceableWaterGroup::iDepthThreadStage);
-    let system = e.call(0x004e_a970, &[]).u32();
+    let system = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004e_a970,
+        crate::cell_refs::fields::teswater_return_constant_2(e)
+    );
     typed_call!(
         crate::shader::FAMILY,
         0x00ba_30f0,
@@ -10237,14 +10635,25 @@ fn finish_group_depth(
 ) {
     let camera_slot = address_of(group, PlaceableWaterGroup::spDepthCamera);
     let sorter_slot = address_of(group, PlaceableWaterGroup::spDepthSorter);
-    if !e.call(WATER_SHADER_ENABLED, &[]).bool() || pointer_in_slot(e, camera_slot) == 0 {
+    if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004e_2160,
+        crate::forms::methods::query_setting_value(e)
+    ))
+    .bool()
+        || pointer_in_slot(e, camera_slot) == 0
+    {
         return;
     }
     give_camera_data_to_render_object(e, camera_slot);
     let stage = e.get(group, PlaceableWaterGroup::iDepthThreadStage);
     set_thread_stage_one(e, stage.wrapping_add(1));
     let camera = pointer_in_slot(e, camera_slot);
-    let object = e.call(RENDER_GLOBAL_OBJECT, &[]).u32();
+    let object = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_c4b0,
+        crate::cell_refs::fields::model_loader_renderer(e)
+    );
     typed_call!(
         crate::draw::FAMILY,
         0x004e_9bb0,
@@ -10326,7 +10735,11 @@ fn finish_group_depth(
         crate::shader::state::set_stencil_write_mask(e, crate::word_as(0u32), crate::word_as(1u32))
     );
     let camera = pointer_in_slot(e, camera_slot);
-    let object = e.call(RENDER_GLOBAL_OBJECT, &[]).u32();
+    let object = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_c4b0,
+        crate::cell_refs::fields::model_loader_renderer(e)
+    );
     typed_call!(
         crate::draw::FAMILY,
         0x004e_9bb0,
@@ -10370,13 +10783,17 @@ fn finish_group_depth(
     );
     let sorter = pointer_in_slot(e, sorter_slot);
     let camera = pointer_in_slot(e, camera_slot);
-    e.call(RENDER_ACCUMULATED_SCENE, &args![camera, sorter, 0u32]);
+    engine_core::typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(camera), crate::word_as(sorter)); words camera, sorter ; unused 0u32);
     typed_call!(
         crate::draw::FAMILY,
         0x004e_b510,
         crate::draw::group_c::release_clip_planes(e, crate::word_as(0))
     );
-    let renderer = e.call(RENDERER, &[]).u32();
+    let renderer = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_0e90,
+        crate::cell_refs::methods::bgsdecalmanager_read_global_query_texture_format(e)
+    );
     let device = typed_call!(
         crate::cell_refs::FAMILY,
         0x004e_caf0,
@@ -10422,7 +10839,14 @@ pub fn fn_004ecb60(
     _unused_3: u32,
     stencil_mask: u16,
 ) {
-    if !e.call(WATER_SHADER_ENABLED, &[]).bool() || viewer == 0 {
+    if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004e_2160,
+        crate::forms::methods::query_setting_value(e)
+    ))
+    .bool()
+        || viewer == 0
+    {
         return;
     }
     e.set_global(WADING_RENDER_ACTIVE_FLAG, 1u8);
@@ -10491,7 +10915,11 @@ pub fn fn_004ecb60(
         )
         .into_ret()
         .u32();
-        let object = e.call(RENDER_GLOBAL_OBJECT, &[]).u32();
+        let object = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_c4b0,
+            crate::cell_refs::fields::model_loader_renderer(e)
+        );
         typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_0dd0,
@@ -10567,7 +10995,11 @@ pub fn fn_004ecb60(
                 crate::word_as(camera)
             )
         );
-        let object = e.call(RENDER_GLOBAL_OBJECT, &[]).u32();
+        let object = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_c4b0,
+            crate::cell_refs::fields::model_loader_renderer(e)
+        );
         typed_call!(
             crate::draw::FAMILY,
             0x004e_9bb0,
@@ -10799,7 +11231,11 @@ pub fn fn_004ecef0(
         let plane = frame + 0x100;
         let transformed = frame + 0x110;
         let axes = frame + 0x120;
-        let renderer = e.call(RENDERER, &[]).u32();
+        let renderer = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_0e90,
+            crate::cell_refs::methods::bgsdecalmanager_read_global_query_texture_format(e)
+        );
         let view_source = typed_call!(
             crate::cell_refs::FAMILY,
             0x004e_d1f0,
@@ -10828,11 +11264,19 @@ pub fn fn_004ecef0(
                 0x0041_6870,
                 leaf::point3_new(e, axis, x, y, z)
             );
-            let eye = e.call(0x004e_d180, &[]).u32();
+            let eye = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004e_d180,
+                crate::cell_refs::fields::ni_point3_return_constant(e)
+            );
             let dot = typed_call!(leaf::FAMILY, 0x004b_6190, leaf::point3_dot(e, eye, point));
             e.mem.set_f32(view + 0x30 + 4 * column, -dot);
         }
-        let renderer = e.call(RENDERER, &[]).u32();
+        let renderer = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_0e90,
+            crate::cell_refs::methods::bgsdecalmanager_read_global_query_texture_format(e)
+        );
         let projection_source = typed_call!(
             crate::cell_refs::FAMILY,
             0x004e_d210,
@@ -10889,7 +11333,11 @@ pub fn fn_004ecef0(
             )
         );
         copy_words(e, transformed, plane, 4);
-        let object = e.call(RENDER_GLOBAL_OBJECT, &[]).u32();
+        let object = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_c4b0,
+            crate::cell_refs::fields::model_loader_renderer(e)
+        );
         e.inline_helper()
             .call(0x004e_d190, &args![object, 0u32, 1u32, plane]);
     });
@@ -10938,7 +11386,11 @@ pub fn fn_004ed3e0(e: &mut Engine, this: Ptr<PlaceableWaterGroup>) {
             // The word at +4 of the texture is its reference count.
             if typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, texture)) == 2 {
                 let texture = pointer_in_slot(e, map_slot);
-                let manager = e.call(TEXTURE_MANAGER, &[]).u32();
+                let manager = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004a_0ea0,
+                    crate::cell_refs::fields::bgsdecalmanager_read_texture_manager(e)
+                );
                 typed_call!(
                     crate::shader::FAMILY,
                     0x00b6_da10,
@@ -10962,7 +11414,11 @@ pub fn fn_004ed3e0(e: &mut Engine, this: Ptr<PlaceableWaterGroup>) {
     );
     let geometry_slot = address_of(this, PlaceableWaterGroup::spWadingWaterGeometry);
     if pointer_in_slot(e, geometry_slot) != 0 {
-        let root = e.call(0x004e_7ff0, &[]).u32();
+        let root = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_7ff0,
+            crate::cell_refs::methods::teswater_read_global_water_root_slot(e)
+        );
         let geometry = pointer_in_slot(e, geometry_slot);
         e.vcall(root, NODE_DETACH_CHILD, &args![geometry]);
         assign_slot(e, geometry_slot, 0);

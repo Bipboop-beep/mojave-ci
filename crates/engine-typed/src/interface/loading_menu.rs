@@ -819,7 +819,12 @@ pub fn fn_007887a0(e: &mut Engine, this: Ptr<LoadingMenu>) {
             );
         }
     }
-    if e.call(0x0078_8aa0, &[]).u8() != 0 {
+    if engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0078_8aa0,
+        crate::interface::fields::loadingmenu_read_switch_byte(e)
+    ) != 0
+    {
         typed_call!(
             crate::interface::FAMILY,
             0x0078_8a90,
@@ -2344,7 +2349,11 @@ fn second_pass_held(e: &mut Engine, this: Ptr<LoadingMenu>) -> bool {
     };
     match jip {
         Some(held) => held != 0,
-        None => e.call(0x0078_a930, &[]).bool(),
+        None => engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0078_a930,
+            crate::interface::fields::loadingmenu_read_list_locked(e)
+        ),
     }
 }
 
@@ -3590,7 +3599,13 @@ pub fn loading_menu_show_changes(e: &mut Engine) {
         decals_end(e);
         return;
     }
-    if e.mem.u8(DO_TILE_UPDATE) != 0 && !e.call(0x0078_d1f0, &[]).bool() {
+    if e.mem.u8(DO_TILE_UPDATE) != 0
+        && !engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0078_d1f0,
+            crate::interface::operations::loadingmenu_test_redraw_lock(e)
+        )
+    {
         typed_call!(
             crate::main_unit::FAMILY,
             0x0082_f1f0,

@@ -331,7 +331,11 @@ pub fn load_texture_array(e: &mut Engine, array: Ptr, owner: u32, file: Ptr) {
         );
     }
     init_array(e, array);
-    let mut node = e.call(0x0071_7e50, &args![owner]).u32();
+    let mut node = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(owner))
+    );
     let mut index = 0;
     let mut offset = 4;
     while index < e.mem.u32(array.addr()) {

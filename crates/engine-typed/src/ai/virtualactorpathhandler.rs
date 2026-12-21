@@ -595,9 +595,17 @@ pub fn virtual_actor_path_handler_use_door_at_node(
     this: Ptr<VirtualActorPathHandler>,
     point: u32,
 ) -> i32 {
-    if e.call(DOORS_TELEPORT, &[]).bool() {
+    if engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008c_7aa0,
+        crate::ai::actor_update::thread_is_special(e)
+    ) {
         let actor = e.get(this, VirtualActorPathHandler::pActor);
-        let manager = e.call(DOOR_MANAGER, &[]).u32();
+        let manager = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0045_37b0,
+            crate::ai::actor_update::current_object(e)
+        );
         typed_call!(
             crate::task_queue::FAMILY,
             0x0087_b650,
@@ -609,7 +617,11 @@ pub fn virtual_actor_path_handler_use_door_at_node(
             )
         );
         let actor = e.get(this, VirtualActorPathHandler::pActor);
-        let manager = e.call(DOOR_MANAGER, &[]).u32();
+        let manager = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0045_37b0,
+            crate::ai::actor_update::current_object(e)
+        );
         typed_call!(
             crate::task_queue::FAMILY,
             0x0087_b190,

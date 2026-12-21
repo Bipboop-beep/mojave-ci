@@ -46,8 +46,14 @@ fn faction_list_head(e: &mut Engine, actor: u32) -> u32 {
         0x0041_81e0,
         extra_data::access::save_form(e, actor)
     );
-    e.call(0x005d_8a70, &args![form.wrapping_add(FACTIONS)])
-        .u32()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005d_8a70,
+        crate::forms::script_functions_p7::fn_005d8a70(
+            e,
+            crate::word_as(form.wrapping_add(FACTIONS))
+        )
+    )
 }
 
 /// The faction changes of the reference's extra data list (`0042e800`), or 0.
@@ -607,7 +613,11 @@ pub fn faction_fight_reaction(e: &mut Engine, this: Ptr, other: Ptr, player_flag
 /// `0084e3a0` read first, the name `0055d520`); the capacity is returned.
 fn overflow(e: &mut Engine, this: Ptr, capacity: u32) -> u32 {
     let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
-    let name = e.call(0x0055_d520, &args![this]).u32();
+    let name = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_d520,
+        crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(this))
+    );
     e.call(
         0x005b_5e40,
         &args![3u32, OVERFLOW_MESSAGE, capacity, name, form_id],

@@ -65,7 +65,16 @@ fn has_attack(e: &mut Engine, damage: Ptr) -> bool {
                 .vcall(damage.addr().wrapping_sub(0x30), 0x14, &args![])
                 .u32();
             let map = e.global::<u32>(0x011c_b6a0);
-            let list = e.call(0x0060_0700, &args![map, model, 1u32]).u32();
+            let list = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0060_0700,
+                crate::forms::idle_manager::root_filename_list(
+                    e,
+                    crate::word_as(map),
+                    crate::word_as(model),
+                    crate::word_as(1u32)
+                )
+            );
             let present = list != 0 && super::actor_base_data::node_item(e, list) != 0;
             e.mem.set_u8(state, u8::from(present));
         }
@@ -344,7 +353,16 @@ fn resolve_sound_source(e: &mut Engine, creature: Ptr) {
     let (id, source) = resolve_member(e, creature, 0x128, raw, 0x0118_3a00);
     if source == 0 {
         missing_member(e, creature, 0x0104_95e0, id);
-    } else if source == base || e.call(0x0059_bb30, &args![source + 0x30]).u32() != 0 {
+    } else if source == base
+        || engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0059_bb30,
+            crate::forms::unplaced_a_005::creature_notes_misc::word_at_24(
+                e,
+                crate::word_as(source + 0x30)
+            )
+        ) != 0
+    {
         let own = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, creature));
         let name = e.vcall(base, 0x130, &[]).u32();
         let source = e.mem.u32(base + 0x128);
@@ -514,7 +532,15 @@ fn equip_weapon(e: &mut Engine, creature: Ptr, reference: u32, item: u32) {
         return;
     }
     let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
-    if !e.call(0x0057_5400, &args![reference, form]).bool() {
+    if !engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0057_5400,
+        crate::forms::unplaced_a_005::inventory::ref_is_wearing_object(
+            e,
+            crate::word_as(reference),
+            crate::word_as(form)
+        )
+    ) {
         let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
         e.vcall(reference, 0x184, &args![form, 1u32, 0u32, 0u32]);
     }

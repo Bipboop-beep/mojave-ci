@@ -1192,7 +1192,15 @@ pub fn ammo_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             CHUNK_MODL | CHUNK_MODD | CHUNK_MOSD | CHUNK_MODT => {
                 let model = component_ptr(object, 0x3c);
-                e.call(LOAD_MODEL_CHUNK, &args![model, file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_92d0,
+                    crate::forms::models::load_model(
+                        e,
+                        crate::word_as(model),
+                        crate::word_as(file)
+                    )
+                );
             }
             CHUNK_DAT2 => {
                 let dat2 = object.wrapping_add(0xb0);
@@ -1301,7 +1309,15 @@ pub fn ammo_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             CHUNK_ICON => {
                 let icon = component_ptr(object, 0x5c);
-                e.call(LOAD_TEXTURE_CHUNK, &args![icon, file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_e3d0,
+                    crate::forms::record_loaders::load_texture(
+                        e,
+                        crate::word_as(icon),
+                        crate::word_as(file)
+                    )
+                );
             }
             CHUNK_MICO => {
                 let mico = component_ptr(object, 0x68);
@@ -1333,9 +1349,16 @@ pub fn ammo_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         0x0040_3570,
                         crate::magic::alchemy_item::form_version(e, Ptr::new(file.addr()))
                     );
-                    e.call(
-                        UNPACK_TEXTURE_SWAP,
-                        &args![object.wrapping_add(0x3c), buffer, size, u32::from(version)],
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_a7b0,
+                        crate::forms::texture_swaps::unpack(
+                            e,
+                            crate::word_as(object.wrapping_add(0x3c)),
+                            crate::word_as(buffer),
+                            crate::word_as(size),
+                            crate::word_as(u32::from(version))
+                        )
                     );
                 });
             }

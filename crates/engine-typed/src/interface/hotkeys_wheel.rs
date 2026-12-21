@@ -146,7 +146,15 @@ fn is_trait_true(e: &mut Engine, tile: u32, trait_id: i32) -> bool {
 
 /// `InterfaceManager::CheckMenuButton` (cdecl: button, flag).
 fn check_menu_button(e: &mut Engine, button: u32) -> i32 {
-    e.call(CHECK_MENU_BUTTON, &args![button, 0u32]).i32()
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_7a40,
+        crate::interface::interface_manager_p2::interface_manager_check_menu_button(
+            e,
+            crate::word_as(button),
+            crate::word_as(0u32)
+        )
+    )
 }
 
 /// The first extra data list of an inventory entry: the first item of the list its first word
@@ -303,7 +311,7 @@ pub fn hotkeys_wheel_update_hotkey_list(e: &mut Engine, this: Ptr) {
         let text = frame.addr() + 0x2c;
         in_place::empty_string(e, text);
         if inventory != 0 {
-            let entries = e.call(HOTKEY_ENTRIES, &args![inventory, 0u32, 7u32]).u32();
+            let entries = engine_core::typed_call!(crate::forms::FAMILY, 0x004b_f660, crate::forms::inventory_changes::fn_004bf660(e, crate::word_as(inventory), crate::word_as(0u32), crate::word_as(7u32)));
             for index in 0..HOTKEY_COUNT {
                 if index as i32 == SKIPPED_HOTKEY {
                     continue;
@@ -443,7 +451,15 @@ pub fn fn_007019e0(e: &mut Engine, this: Ptr, entry: u32) {
         return;
     }
     let hotkey = e.mem.i32(this.addr().wrapping_add(LAST_HIGHLIGHTED));
-    let old = e.call(HOTKEY_ENTRY, &args![inventory, hotkey]).u32();
+    let old = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_f4b0,
+        crate::forms::inventory_changes::fn_004bf4b0(
+            e,
+            crate::word_as(inventory),
+            crate::word_as(hotkey)
+        )
+    );
     let extra = first_extra_data(e, entry);
     if old != 0 {
         let hotkey = e.mem.i32(this.addr().wrapping_add(LAST_HIGHLIGHTED));
@@ -651,7 +667,15 @@ pub fn fn_00701e80(e: &mut Engine, this: Ptr) {
     );
     let entry = if inventory != 0 {
         let hotkey = e.mem.i32(this.addr().wrapping_add(LAST_HIGHLIGHTED));
-        e.call(HOTKEY_ENTRY, &args![inventory, hotkey]).u32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_f4b0,
+            crate::forms::inventory_changes::fn_004bf4b0(
+                e,
+                crate::word_as(inventory),
+                crate::word_as(hotkey)
+            )
+        )
     } else {
         0
     };

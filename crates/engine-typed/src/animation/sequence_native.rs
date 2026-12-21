@@ -236,7 +236,11 @@ pub fn ni_sequence_load_binary(e: &mut Engine, this: Ptr<NiSequence>, stream: u3
         read_word(e, stream, local, argument);
         let names = t.wrapping_add(NAMES);
         let count = e.mem.u32(local);
-        e.call(NAMES_SET_SIZE, &args![names, count]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_ad30,
+            crate::ai::run_0096ad00::fn_0096ad30(e, crate::word_as(names), crate::word_as(count))
+        );
         let mut index = 0u32;
         while index < e.mem.u32(local) {
             e.mem.set_u32(argument, 0);
@@ -399,7 +403,15 @@ pub fn fn_00a47a20(e: &mut Engine, this: Ptr<NiSequence>, name: u32, controller:
         let names = t.wrapping_add(NAMES);
         if index >= u32::from(e.mem.u16(t.wrapping_add(NAMES + ARRAY_CAPACITY))) {
             let step = u32::from(e.mem.u16(names.wrapping_add(ARRAY_GROW_BY)));
-            e.call(NAMES_SET_SIZE, &args![names, step + index]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0096_ad30,
+                crate::ai::run_0096ad00::fn_0096ad30(
+                    e,
+                    crate::word_as(names),
+                    crate::word_as(step + index)
+                )
+            );
         }
         e.call(NAMES_SET_AT, &args![names, index, slot]);
         e.mem.set_u32(slot, controller);
@@ -532,7 +544,15 @@ pub fn fn_00a47bd0(
     } else {
         e.set(this, NiSequence::m_pcName, 0);
     }
-    e.call(NAMES_SET_SIZE, &args![t.wrapping_add(NAMES), size]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0096_ad30,
+        crate::ai::run_0096ad00::fn_0096ad30(
+            e,
+            crate::word_as(t.wrapping_add(NAMES)),
+            crate::word_as(size)
+        )
+    );
     e.mem
         .set_u16(t.wrapping_add(NAMES + ARRAY_GROW_BY), low_half(step));
     e.call(

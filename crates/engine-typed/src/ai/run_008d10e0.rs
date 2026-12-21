@@ -107,7 +107,15 @@ fn reset_contact(e: &mut Engine, this: Ptr, entry: u32, vector: u32) {
             crate::word_as(this)
         )
     );
-    e.call(VECTOR_COPY, &args![entry + 0x10, velocity]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3f10,
+        crate::cell_refs::decal_picks::fn_004a3f10(
+            e,
+            crate::word_as(entry + 0x10),
+            crate::word_as(velocity)
+        )
+    );
     let set = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0055_32a0,
@@ -121,7 +129,11 @@ fn reset_contact(e: &mut Engine, this: Ptr, entry: u32, vector: u32) {
         )
     ))
     .u32();
-    e.call(VECTOR_COPY, &args![entry, set]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3f10,
+        crate::cell_refs::decal_picks::fn_004a3f10(e, crate::word_as(entry), crate::word_as(set))
+    );
 }
 
 // Typed from 008d1180

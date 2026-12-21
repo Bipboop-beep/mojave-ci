@@ -55,8 +55,16 @@ fn local_offset(e: &mut Engine, top: u32, source: Ptr, body: Ptr, change: Change
     let inverse = Ptr::new(top - 0xb0);
     let arrow = Ptr::new(top - 0xf0);
     let relative = Ptr::new(top - 0x130);
-    e.call(0x0056_ded0, &args![world]);
-    e.call(0x0056_ded0, &args![inverse]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_ded0,
+        crate::cell_refs::refr_updates::fn_0056ded0(e, crate::word_as(world))
+    );
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_ded0,
+        crate::cell_refs::refr_updates::fn_0056ded0(e, crate::word_as(inverse))
+    );
     // The two translations use different call boundaries for construction.
     match change {
         Change::Lodge => {
@@ -77,7 +85,11 @@ fn local_offset(e: &mut Engine, top: u32, source: Ptr, body: Ptr, change: Change
             );
         }
     }
-    e.call(0x0056_ded0, &args![relative]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_ded0,
+        crate::cell_refs::refr_updates::fn_0056ded0(e, crate::word_as(relative))
+    );
     e.vcall(body.addr(), 0xf4, &args![world]);
     typed_call!(
         havok::FAMILY,
@@ -253,7 +265,15 @@ pub fn lodge(e: &mut Engine, source: Ptr, object: Ptr) {
                 typed_call!(super::FAMILY,0x0062_ab20,super::shape::dynamic_mass(e,body);inline);
             e.mem.set_u32(record.wrapping_add(8), x87_store32(mass));
             e.mem.set_u32(record.wrapping_add(12), 0);
-            e.call(0x005a_e3d0, &args![RECORDS, slot]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005a_e3d0,
+                crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+                    e,
+                    crate::word_as(RECORDS),
+                    crate::word_as(slot)
+                )
+            );
         }
         adjust(e, top, slot, body, source, Change::Lodge);
     });

@@ -258,9 +258,19 @@ pub fn combatgroup_update_time_stamp_zero(e: &mut Engine, this: Ptr, target: Ptr
         );
         e.mem.set_u8(first_flag.addr(), 0);
         e.mem.set_u8(second_flag.addr(), 0);
-        e.call(
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
             0x0098_87b0,
-            &args![this, 0u32, target, level, stamp, first_flag, second_flag],
+            crate::ai::run_00988750::fn_009887b0(
+                e,
+                crate::word_as(this),
+                crate::word_as(0u32),
+                crate::word_as(target),
+                crate::word_as(level),
+                crate::word_as(stamp),
+                crate::word_as(first_flag),
+                crate::word_as(second_flag)
+            )
         );
         e.mem.i32(level.addr())
     })
@@ -1770,7 +1780,17 @@ pub fn update_move_items(e: &mut Engine, this: Ptr, capacity: u32, count: u32) {
         } else {
             let buffer = e.vcall(this_word, SLOT, &args![capacity]).u32();
             let old = e.mem.u32(this.byte_add(P_BUFFER).addr());
-            e.call(0x009a_3b20, &args![this, buffer, old, count]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009a_3b20,
+                crate::ai::run_009a3a80::fn_009a3b20(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(buffer),
+                    crate::word_as(old),
+                    crate::word_as(count)
+                )
+            );
             engine_core::typed_call!(
                 crate::pathing::FAMILY,
                 0x006a_8500,

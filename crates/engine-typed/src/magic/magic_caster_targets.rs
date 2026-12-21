@@ -1061,7 +1061,15 @@ fn area_effect_shader(
             )
         ))
         .u32();
-        e.call(SET_IDLE, &args![shader, TEXT_SPECIAL_IDLE_AREA_EFFECT]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0068_9920,
+            crate::magic::temp_effects::bs_temp_effect_particle_play_sequence(
+                e,
+                crate::word_as(shader),
+                crate::word_as(TEXT_SPECIAL_IDLE_AREA_EFFECT)
+            )
+        );
         if typed_call!(
             crate::animation::FAMILY,
             0x0049_0e40,
@@ -1556,7 +1564,11 @@ pub fn magic_caster_get_touch_target(e: &mut Engine, this: Ptr) -> u32 {
         &mut best,
         &mut best_distance,
     );
-    let actors = e.call(HIGH_ACTORS, &args![PROCESS_LISTS]).u32();
+    let actors = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(PROCESS_LISTS))
+    );
     let mut index = 0u32;
     while index
         < typed_call!(
@@ -1704,7 +1716,11 @@ pub fn fn_00818ce0(
         );
     let radius = x87_store32(x87_mul(setting_load(e, AREA_FACTOR), f64::from(largest)));
     let caster_actor = actor_of(e, this);
-    let actors = e.call(HIGH_ACTORS, &args![PROCESS_LISTS]).u32();
+    let actors = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(PROCESS_LISTS))
+    );
     e.with_stack(0x10, |e, locals| {
         let point = locals.addr();
         let slot = point.wrapping_add(0xc);

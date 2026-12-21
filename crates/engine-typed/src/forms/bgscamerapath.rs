@@ -194,7 +194,16 @@ pub fn fn_0058a450(e: &mut Engine, this: Ptr) {
             let roots = e.mem.u32(ROOT_PATHS);
             let roots = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, roots));
             if roots != 0 {
-                let index = e.call(ARRAY_INDEX_OF, &args![roots, this]).u32();
+                let index = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004d_6100,
+                    crate::cell_refs::niformarray::ni_form_array_get_index_for_form(
+                        e,
+                        crate::word_as(roots),
+                        crate::word_as(this)
+                    )
+                ))
+                .u32();
                 if index != 0xffff_ffff {
                     let next = e
                         .call(ARRAY_FORM_AT, &args![roots, index.wrapping_add(1)])
@@ -337,7 +346,16 @@ pub fn bgs_camera_path_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     {
         let roots = e.mem.u32(ROOT_PATHS);
         let roots = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, roots));
-        let index = e.call(ARRAY_INDEX_OF, &args![roots, this]).u32();
+        let index = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004d_6100,
+            crate::cell_refs::niformarray::ni_form_array_get_index_for_form(
+                e,
+                crate::word_as(roots),
+                crate::word_as(this)
+            )
+        ))
+        .u32();
         if index != 0xffff_ffff {
             typed_call!(
                 crate::scene::FAMILY,
@@ -450,7 +468,15 @@ pub fn bgs_camera_path_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     e.mem.set_u32(base + PREVIOUS_OFFSET, previous);
                 });
                 let roots = e.mem.u32(ROOT_PATHS);
-                e.call(0x005f_fbf0, &args![roots, this]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x005f_fbf0,
+                    crate::forms::idle_manager::add_loaded_idle(
+                        e,
+                        crate::word_as(roots),
+                        crate::word_as(this)
+                    )
+                );
             }
             CHUNK_SNAM => {
                 e.with_stack(8, |e, words| {
@@ -635,7 +661,16 @@ pub fn bgs_camera_path_init_parents(e: &mut Engine, this: Ptr) -> bool {
         return false;
     }
     if previous != 0 {
-        let mut at = e.call(ARRAY_INDEX_OF, &args![array, previous]).u32();
+        let mut at = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004d_6100,
+            crate::cell_refs::niformarray::ni_form_array_get_index_for_form(
+                e,
+                crate::word_as(array),
+                crate::word_as(previous)
+            )
+        ))
+        .u32();
         if at != 0xffff_ffff {
             at = at.wrapping_add(1);
         }

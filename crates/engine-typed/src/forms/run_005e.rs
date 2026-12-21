@@ -1584,7 +1584,7 @@ pub fn note_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     e.mem.set_u8(byte.addr(), 0);
                     engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(byte), crate::word_as(1u32)); registers file, byte, 1u32);
                     let note_type = u32::from(e.mem.u8(byte.addr()));
-                    e.call(NOTE_SET_TYPE, &args![this, note_type]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x005e_8f90, crate::forms::bgsnote::fn_005e8f90(e, crate::word_as(this), crate::word_as(note_type)));
                 });
             }
             CHUNK_ONAM => {

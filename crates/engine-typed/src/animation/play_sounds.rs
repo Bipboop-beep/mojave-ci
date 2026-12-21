@@ -157,7 +157,11 @@ fn keys(e: &mut Engine, sequence: Ptr, actor: Ptr, at: &dyn Fn(u32) -> u32) {
     let mut index = 0u32;
     while index < e.mem.u32(count_slot) {
         let key = text_keys.wrapping_add(index.wrapping_mul(8));
-        let text_handle = e.call(KEY_TEXT, &args![key]).u32();
+        let text_handle = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(key))
+        );
         let text = typed_call!(
             crate::dispatch::FAMILY,
             0x0043_b1b0,
@@ -339,7 +343,15 @@ fn key_play(
             == 0
         {
             let player = e.mem.u32(PLAYER);
-            e.call(PLAY_HIT_SHADER, &args![player, actor]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0096_2290,
+                crate::ai::player_character_p3::player_character_play_impact_based_hit_shader(
+                    e,
+                    crate::word_as(player),
+                    crate::word_as(actor)
+                )
+            );
         }
     }
     let mut sound = 0u32;

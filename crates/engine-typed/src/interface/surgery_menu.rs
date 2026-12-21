@@ -43,7 +43,11 @@ fn node_item(e: &mut Engine, node: u32) -> u32 {
 /// manager's menu tile's 0xfa9 to 255. Then `Shutdown3DElements`, and both sound
 /// handles (+0x94, +0xa0) stopped and released.
 pub fn surgery_menu_close(e: &mut Engine) {
-    let class = e.call(0x007e_1970, &[]).u32();
+    let class = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007e_1970,
+        crate::interface::fields::surgerymenu_return_constant(e)
+    );
     let tile = typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_9030,

@@ -180,7 +180,15 @@ pub(super) fn find_sequence(e: &mut Engine, manager: u32, text: u32) -> u32 {
             )
         )
         .addr();
-        let sequence = e.call(FIND_SEQUENCE, &args![manager, name_pointer]).u32();
+        let sequence = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_a520,
+            crate::forms::bgsopencloseform::fn_0047a520(
+                e,
+                crate::word_as(manager),
+                crate::word_as(name_pointer)
+            )
+        );
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_81b0,
@@ -338,9 +346,14 @@ fn restart_flight_sound(e: &mut Engine, this: Ptr) {
 fn update_light(e: &mut Engine, this: Ptr, time: f32) {
     let light = e.mem.u32(this.addr().wrapping_add(0xc0));
     if light != 0 {
-        e.call(
-            MAGIC_LIGHT_UPDATE,
-            &args![light, x87_quiet_bits(time.to_bits())],
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0081_c320,
+            crate::magic::magiclight::fn_0081c320(
+                e,
+                crate::word_as(light),
+                crate::word_as(x87_quiet_bits(time.to_bits()))
+            )
         );
     }
 }
@@ -363,12 +376,23 @@ pub fn magic_ball_projectile_constructor(
     location: u32,
     light: u32,
 ) -> Ptr {
-    e.call(
-        MAGIC_PROJECTILE_CONSTRUCTOR,
-        &args![
-            this, word_1, word_2, word_3, word_4, first_x, first_y, first_z, second_x, second_y,
-            second_z
-        ],
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0081_dd00,
+        crate::magic::magicprojectile::magic_projectile_magic_projectile(
+            e,
+            crate::word_as(this),
+            crate::word_as(word_1),
+            crate::word_as(word_2),
+            crate::word_as(word_3),
+            crate::word_as(word_4),
+            crate::word_as(first_x),
+            crate::word_as(first_y),
+            crate::word_as(first_z),
+            crate::word_as(second_x),
+            crate::word_as(second_y),
+            crate::word_as(second_z)
+        )
     );
     let base = this.addr();
     e.mem.set_u32(base, MAGIC_BALL_PROJECTILE_VTABLE);
@@ -407,7 +431,15 @@ pub fn magic_ball_projectile_constructor(
             crate::refr_3d::set_3d::fn_00570f70(e, crate::word_as(this), crate::word_as(location))
         );
     } else {
-        e.call(PROJECTILE_WITHOUT_LOCATION, &args![this, 0u32]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0081_e570,
+            crate::magic::magicprojectile::fn_0081e570(
+                e,
+                crate::word_as(this),
+                crate::word_as(0u32)
+            )
+        );
     }
     typed_call!(FAMILY, 0x0080_fcf0, magic_ball_projectile_init_3d(e, this));
     typed_call!(FAMILY, 0x0080_feb0, fn_0080feb0(e, this));
@@ -450,7 +482,14 @@ pub fn magic_ball_projectile_constructor(
         );
         e.mem.set_u32(base.wrapping_add(0xc0), light);
     }
-    e.call(CHECK_SHOT_BEHIND_WALL, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0081_eba0,
+        crate::magic::magicprojectile::magic_projectile_check_shot_behind_wall(
+            e,
+            crate::word_as(this)
+        )
+    );
     if caster_reference(e, this) != e.mem.u32(PLAYER) {
         let value = setting_bits(e, COUNT_SETTING);
         typed_call!(FAMILY, 0x0080_fae0, fn_0080fae0(e, f32::from_bits(value)));
@@ -779,7 +818,15 @@ pub fn fn_0080feb0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(position.addr(), x);
         e.mem.set_u32(position.addr().wrapping_add(4), y);
         e.mem.set_u32(position.addr().wrapping_add(8), z);
-        e.call(CONTROLLER_SET_POSITION, &args![controller, position]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_20e0,
+            crate::cell_refs::object_refr::bhk_character_controller_set_position(
+                e,
+                crate::word_as(controller),
+                crate::word_as(position)
+            )
+        );
     });
     if changed {
         let layer = e.with_stack(4, |e, filter| {
@@ -1305,7 +1352,15 @@ pub fn fn_00810aa0(
         e.mem.set_u32(point, x);
         e.mem.set_u32(point.wrapping_add(4), y);
         e.mem.set_u32(point.wrapping_add(8), z);
-        e.call(SET_LOCATION_ON_REFERENCE, &args![this, point]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5830,
+            crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(
+                e,
+                crate::word_as(this),
+                crate::word_as(point)
+            )
+        );
         let node = node(e, this);
         if node != 0 {
             let transform = typed_call!(

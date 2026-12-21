@@ -173,7 +173,12 @@ pub fn initialize(e: &mut Engine, sky: u32, root: u32, argument: u32) {
         replace_root(e, sky + 4, root);
         super::delete_component(e, sky + 0x20);
         let atmosphere = replace(e, sky + 0x20, 0x1c, |e, block| {
-            e.call(0x0063_3080, &args![block]).ptr()
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::sky::FAMILY,
+                0x0063_3080,
+                crate::sky::unplaced_a_006::atmosphere_construct(e, crate::word_as(block))
+            ))
+            .ptr()
         });
         let current = pointer_get(e, sky + 4);
         e.vcall(atmosphere, 0x10, &args![current, argument]);

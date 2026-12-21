@@ -410,7 +410,12 @@ fn load_counter_effect(e: &mut Engine, this: Ptr<EffectSetting>, file: Ptr) {
         }
         let list = this.byte_add(COUNTER_EFFECTS);
         crate::forms::unplaced_a_005::prepend(e, list, effect_at);
-        let count = e.call(LIST_COUNT, &args![list]).u16();
+        let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x005a_e380,
+            crate::ai::vats::vats_get_count(e, crate::word_as(list))
+        ))
+        .u16();
         e.set(
             this,
             EffectSetting::iNumCounterEffects,

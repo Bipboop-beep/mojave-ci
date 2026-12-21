@@ -1031,9 +1031,15 @@ fn walk_room_entry(
     if data == 0 {
         return;
     }
-    if e.call(REFERENCE_CHECKS_ROOM_DATA, &args![reference, data])
-        .bool()
-        && !w.update_all
+    if engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_95a0,
+        crate::cell_refs::object_refr_p2::fn_005695a0(
+            e,
+            crate::word_as(reference),
+            crate::word_as(data)
+        )
+    ) && !w.update_all
     {
         let parent = typed_call!(
             crate::ai_queries::FAMILY,
@@ -1496,7 +1502,7 @@ pub fn tes_object_cell_calc_ref_center_point(e: &mut Engine, this: Ptr<TESObject
                             let start = e
                                 .vcall(item.addr(), REFERENCE_SLOT_170, &args![f + 0x60])
                                 .u32();
-                            e.call(REFERENCE_SET_LOCATION, &args![item, start]);
+                            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_5830, crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(e, crate::word_as(item), crate::word_as(start)));
                             if outside {
                                 let sum = typed_call!(crate::pathing::FAMILY, 0x0043_9e90, crate::pathing::point::add(e, crate::word_as(min), crate::word_as(f + 0x70), crate::word_as(max))).addr();
                                 let center =
@@ -1524,7 +1530,7 @@ pub fn tes_object_cell_calc_ref_center_point(e: &mut Engine, this: Ptr<TESObject
                             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, f + 0xb0));
                             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, f + 0xbc));
                             typed_call!(crate::cell_refs::FAMILY, 0x0054_cfd0, crate::cell_refs::scene_effects::tes_object_cell_get_coc_placement_info(e, crate::word_as(this), crate::word_as(Ptr::<()>::new(f + 0xb0)), crate::word_as(Ptr::<()>::new(f + 0xbc))));
-                            e.call(REFERENCE_SET_LOCATION, &args![item, f + 0xb0]);
+                            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_5830, crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(e, crate::word_as(item), crate::word_as(f + 0xb0)));
                             include = false;
                         }
                     }

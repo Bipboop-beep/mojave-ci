@@ -1135,9 +1135,14 @@ fn set_angle_then_location(e: &mut Engine, reference: u32, data: u32) {
             crate::word_as(z)
         )
     );
-    e.call(
-        REFERENCE_SET_LOCATION,
-        &args![reference, data + REFERENCE_DATA_LOCATION],
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5830,
+        crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(
+            e,
+            crate::word_as(reference),
+            crate::word_as(data + REFERENCE_DATA_LOCATION)
+        )
     );
 }
 
@@ -1163,9 +1168,14 @@ fn load_created_reference(
         )
         .u32();
     if e.get(data, ReferenceInitialData::cCreatedReferenceFlags) & 4 != 0 {
-        e.call(
-            REFERENCE_SET_LOCATION,
-            &args![reference, data.addr() + REFERENCE_DATA_LOCATION],
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5830,
+            crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(
+                e,
+                crate::word_as(reference),
+                crate::word_as(data.addr() + REFERENCE_DATA_LOCATION)
+            )
         );
         let angle = data.addr() + REFERENCE_DATA_ANGLE;
         let (x, y, z) = (e.mem.u32(angle), e.mem.u32(angle + 4), e.mem.u32(angle + 8));
@@ -1332,9 +1342,15 @@ fn load_moved_reference(
                 crate::ai_queries::queries::word_at_40(e, crate::word_as(reference))
             );
             if cell_form != parent {
-                e.call(
-                    REFERENCE_MOVE_TO_NEW_SPACE,
-                    &args![reference, cell_form, 0u32],
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_3800,
+                    crate::cell_refs::object_refr_p4::tes_object_refr_move_ref_to_new_space(
+                        e,
+                        crate::word_as(reference),
+                        crate::word_as(cell_form),
+                        crate::word_as(0u32)
+                    )
                 );
             }
         } else if e.mem.u32(world) != 0 {
@@ -1370,9 +1386,15 @@ fn load_moved_reference(
                 };
                 if move_it {
                     let world_space = e.mem.u32(world);
-                    e.call(
-                        REFERENCE_MOVE_TO_NEW_SPACE,
-                        &args![reference, 0u32, world_space],
+                    engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0057_3800,
+                        crate::cell_refs::object_refr_p4::tes_object_refr_move_ref_to_new_space(
+                            e,
+                            crate::word_as(reference),
+                            crate::word_as(0u32),
+                            crate::word_as(world_space)
+                        )
                     );
                 }
             } else {

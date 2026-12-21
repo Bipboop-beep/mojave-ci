@@ -722,7 +722,11 @@ const LAST_COLLISION_POSITION: u32 = 0x011d_d958;
 /// A body's dynamic mass, or the `float` at `0101712c` without a body.
 fn body_mass(e: &mut Engine, body: u32) -> u32 {
     if body != 0 {
-        x87_store32(e.call(GET_DYNAMIC_MASS, &args![body]).f64())
+        x87_store32(engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_ab20,
+            crate::env::shape::dynamic_mass(e, crate::word_as(body))
+        ))
     } else {
         x87_quiet_bits(e.global::<u32>(MISSING_BODY_MASS))
     }
@@ -1205,7 +1209,11 @@ fn collision_sound_body(e: &mut Engine, collision: u32) {
                 e.mem.set_u32(position, first);
             }
             if steps > 0x100 {
-                e.call(MAP_REMOVE_ALL, &args![COLLISION_TIMES]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0043_8af0,
+                    crate::forms::shared_queries::clear_buckets(e, crate::word_as(COLLISION_TIMES))
+                );
                 e.mem.set_u32(position, 0);
             }
         }
@@ -1326,7 +1334,11 @@ struct WeaponSound {
 /// handles also get min/max distances from the sounds' bytes and the
 /// position again.
 pub fn fn_0083ac30(e: &mut Engine, weapon: u32, actor: u32, object: u32, first_person: u8) {
-    if !e.call(0x0083_9da0, &[]).bool() {
+    if !engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x0083_9da0,
+        crate::main_unit::fields::impactmixer_read_mixer_flags(e)
+    ) {
         return;
     }
     e.with_stack(0x18, |e, handles| {

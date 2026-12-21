@@ -606,7 +606,15 @@ fn load_chunk(e: &mut Engine, this: u32, file: u32, chunk: u32) {
                 CHUNK_POEA => EVENT_ACTIONS[1],
                 _ => EVENT_ACTIONS[2],
             };
-            e.call(EVENT_ACTION_LOAD, &args![at(this, offset), file]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0067_dd20,
+                crate::forms::packageeventaction::package_event_action_load(
+                    e,
+                    crate::word_as(at(this, offset)),
+                    crate::word_as(file)
+                )
+            );
         }
         _ => {}
     }

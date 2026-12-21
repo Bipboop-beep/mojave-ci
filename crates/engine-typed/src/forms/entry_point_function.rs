@@ -410,7 +410,12 @@ pub fn add_random_value(
     let target = e.mem.u32(arguments);
     let second = x87_store32(data_second_value(e, data));
     let value = x87_store32(data_value(e, data));
-    let random = e.call(RANDOM_FLOAT, &args![value, second]).f64();
+    let random = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_6b70,
+        crate::forms::operations::random_float(e, crate::word_as(value), crate::word_as(second))
+    ))
+    .f64();
     let sum = x87_add(random, x87_m32(e.mem.u32(target)));
     e.mem.set_u32(target, x87_store32(sum));
 }
@@ -571,7 +576,12 @@ fn add_entry_item(e: &mut Engine, target: u32, entry: u32, form: u32) {
                 0x0041_8800,
                 extra_data::access::script(e, extra)
             );
-            let locals = e.call(SCRIPT_LOCALS, &args![own]).u32();
+            let locals = engine_core::typed_call!(
+                crate::scripts::FAMILY,
+                0x005a_bf60,
+                crate::scripts::tesscript::fn_005abf60(e, crate::word_as(own))
+            )
+            .addr();
             typed_call!(
                 extra_data::FAMILY,
                 0x0041_9f80,
@@ -611,14 +621,35 @@ pub fn add_leveled_items(
     }
     let target = e.mem.u32(arguments);
     e.with_stack(CONTAINER_SIZE, |e, container| {
-        e.call(CONTAINER_CONSTRUCT, &args![container]);
-        let list = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, data));
-        e.call(
-            LEVELED_LIST_FILL,
-            &args![list.wrapping_add(LEVELED_LIST_AT), subject, container],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_1610,
+            crate::forms::lifecycle::tes_container_tes_container(e, crate::word_as(container))
         );
-        let changes = e.call(INVENTORY_CHANGES, &args![target]).u32();
-        let mut node = e.call(CONTAINER_ENTRIES, &args![container]).u32();
+        let list = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, data));
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_8350,
+            crate::forms::leveled_list::add_for_reference(
+                e,
+                crate::word_as(list.wrapping_add(LEVELED_LIST_AT)),
+                crate::word_as(subject),
+                crate::word_as(container)
+            )
+        );
+        let changes = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_f220,
+            crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                e,
+                crate::word_as(target)
+            )
+        );
+        let mut node = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(container))
+        );
         if changes != 0 {
             while node != 0 {
                 if typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
@@ -640,7 +671,11 @@ pub fn add_leveled_items(
                 node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
             }
         }
-        e.call(CONTAINER_DESTRUCT, &args![container]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_1680,
+            crate::forms::operations::tescontainer_destruct(e, crate::word_as(container))
+        );
     });
 }
 
@@ -675,7 +710,13 @@ pub fn add_activate_choice(
     if first == 0 || data == 0 {
         return;
     }
-    if e.call(RUNS_SCRIPT, &args![data]).bool() {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005f_5930,
+        crate::forms::methods::get_offset_13(e, crate::word_as(data))
+    ))
+    .bool()
+    {
         let script = result_script(e, data);
         if script != 0 {
             e.call(SCRIPT_RUN, &args![script, second, 0u32, 0u32, 0u32]);
@@ -683,7 +724,15 @@ pub fn add_activate_choice(
     } else {
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), data);
-            e.call(ADD_CHOICE, &args![first, slot]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005a_e3d0,
+                crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+                    e,
+                    crate::word_as(first),
+                    crate::word_as(slot)
+                )
+            );
         });
     }
 }
@@ -824,7 +873,11 @@ pub fn two_value_save(e: &mut Engine, this: u32) {
         let second = float_word(e, this.wrapping_add(SECOND_VALUE));
         e.mem.set_u32(buffer.wrapping_add(4), second);
         if e.mem.u8(BIG_ENDIAN) != 0 {
-            e.call(SWAP_TWO_WORDS, &args![buffer]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0046_2230,
+                crate::forms::lifecycle::tesdatahandler_invoke_swap_word(e, crate::word_as(buffer))
+            );
         }
         typed_call!(
             FAMILY,
@@ -832,7 +885,11 @@ pub fn two_value_save(e: &mut Engine, this: u32) {
             tesform::add_chunk_data(e, CHUNK_EPFD, buffer, 8)
         );
         if e.mem.u8(BIG_ENDIAN) != 0 {
-            e.call(SWAP_TWO_WORDS, &args![buffer]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0046_2230,
+                crate::forms::lifecycle::tesdatahandler_invoke_swap_word(e, crate::word_as(buffer))
+            );
         }
     });
 }
@@ -848,9 +905,22 @@ pub fn two_value_load(e: &mut Engine, this: u32, file: u32) -> bool {
     }
     e.with_stack(8, |e, buffer| {
         let buffer = buffer.addr();
-        e.call(GET_CHUNK_DATA, &args![file, buffer, size]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_2890,
+            crate::forms::plugin_loading::read_sized_chunk(
+                e,
+                crate::word_as(file),
+                crate::word_as(buffer),
+                crate::word_as(size)
+            )
+        );
         if file_swaps(e, file) {
-            e.call(SWAP_TWO_WORDS, &args![buffer]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0046_2230,
+                crate::forms::lifecycle::tesdatahandler_invoke_swap_word(e, crate::word_as(buffer))
+            );
         }
         let first = float_word(e, buffer);
         e.mem.set_u32(this.wrapping_add(VALUE), first);
@@ -892,9 +962,26 @@ pub fn leveled_list_load(e: &mut Engine, this: u32, file: u32) -> bool {
     let id = e.with_stack(4, |e, local| {
         let local = local.addr();
         e.mem.set_u32(local, 0);
-        e.call(GET_CHUNK_DATA, &args![file, local, 0u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_2890,
+            crate::forms::plugin_loading::read_sized_chunk(
+                e,
+                crate::word_as(file),
+                crate::word_as(local),
+                crate::word_as(0u32)
+            )
+        );
         if file_swaps(e, file) {
-            e.call(SWAP_WORD, &args![local, 0u32]);
+            engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1080,
+                crate::crt::game_wrappers::swap_word_in_place(
+                    e,
+                    crate::word_as(local),
+                    crate::word_as(0u32)
+                )
+            );
         }
         e.mem.u32(local)
     });
@@ -969,7 +1056,15 @@ pub fn activate_choice_duplicate(e: &mut Engine, this: u32) -> u32 {
     );
     let source = result_script(e, this);
     let destination = result_script(e, copy);
-    e.call(SCRIPT_COPY, &args![destination, source]);
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005a_a420,
+        crate::scripts::tesscript::script_copy_result_script(
+            e,
+            crate::word_as(destination),
+            crate::word_as(source)
+        )
+    );
     let word = e.mem.u16(this.wrapping_add(CHOICE_WORD));
     e.mem.set_u16(copy.wrapping_add(CHOICE_WORD), word);
     copy
@@ -994,11 +1089,27 @@ fn load_referenced_object(e: &mut Engine, file: u32, script: u32, field: u32) {
         let object_at = locals.addr();
         let value_at = object_at.wrapping_add(4);
         e.mem.set_u32(object_at, object);
-        e.call(GET_CHUNK_WORD, &args![file, value_at]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_27f0,
+            crate::forms::operations::tes_file_get_chunk_data(
+                e,
+                crate::word_as(file),
+                crate::word_as(value_at)
+            )
+        );
         let value = e.mem.u32(value_at);
         e.mem.set_u32(object.wrapping_add(field), value);
         let list = script.wrapping_add(REFERENCED_OBJECTS);
-        e.call(LIST_ADD_TAIL, &args![list, object_at]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5820,
+            crate::ai::actor_state::highprocess_update_operator_new(
+                e,
+                crate::word_as(list),
+                crate::word_as(object_at)
+            )
+        );
     });
 }
 
@@ -1013,29 +1124,77 @@ fn load_referenced_object(e: &mut Engine, file: u32, script: u32, field: u32) {
 /// The stack buffers are the chunk's size rounded up to 16 bytes (`__alloca_probe_16`).
 pub fn activate_choice_load(e: &mut Engine, this: u32, file: u32) -> bool {
     let script = this.wrapping_add(RESULT_SCRIPT);
-    let chunk = e.call(GET_TES_CHUNK, &args![file]).u32();
+    let chunk = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_26b0,
+        crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+    );
     match chunk {
         CHUNK_SCRO => load_referenced_object(e, file, script, REFERENCED_FORM),
         CHUNK_SCRV => load_referenced_object(e, file, script, REFERENCED_VARIABLE),
         CHUNK_SLSD | CHUNK_SCVR => {
-            if e.call(GET_TES_CHUNK, &args![file]).u32() == CHUNK_SLSD {
+            if engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0047_26b0,
+                crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+            ) == CHUNK_SLSD
+            {
                 let block = operator_new(e, VARIABLE_SIZE);
                 let variable = if block == 0 {
                     0
                 } else {
-                    e.call(VARIABLE_CONSTRUCT, &args![block]).u32()
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x005e_28b0,
+                        crate::forms::run_005e::construct_script_variable(e, crate::word_as(block))
+                    )
+                    .addr()
                 };
                 e.mem.set_u32(CURRENT_VARIABLE, variable);
                 let variable = e.mem.u32(CURRENT_VARIABLE);
-                e.call(VARIABLE_LOAD, &args![variable, file]);
+                engine_core::typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005e_2a20,
+                    crate::scripts::run_manager::script_variable_load(
+                        e,
+                        crate::word_as(variable),
+                        crate::word_as(file)
+                    )
+                );
                 let list = script.wrapping_add(VARIABLES);
-                e.call(LIST_ADD_TAIL, &args![list, CURRENT_VARIABLE]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5820,
+                    crate::ai::actor_state::highprocess_update_operator_new(
+                        e,
+                        crate::word_as(list),
+                        crate::word_as(CURRENT_VARIABLE)
+                    )
+                );
             } else if e.mem.u32(CURRENT_VARIABLE) != 0 {
                 let size = chunk_size(e, file);
                 e.with_stack(alloca_size(size), |e, buffer| {
-                    e.call(GET_CHUNK_DATA, &args![file, buffer, NAME_MAX]);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_2890,
+                        crate::forms::plugin_loading::read_sized_chunk(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(buffer),
+                            crate::word_as(NAME_MAX)
+                        )
+                    );
                     let name = e.mem.u32(CURRENT_VARIABLE).wrapping_add(VARIABLE_NAME);
-                    e.call(STRING_SET, &args![name, buffer, 0u32]);
+                    engine_core::typed_call!(
+                        crate::magic::FAMILY,
+                        0x0040_37f0,
+                        crate::magic::effect_processing::bs_string_set(
+                            e,
+                            crate::word_as(name),
+                            crate::word_as(buffer),
+                            crate::word_as(0u32)
+                        )
+                    );
                 });
             }
         }
@@ -1045,7 +1204,16 @@ pub fn activate_choice_load(e: &mut Engine, this: u32, file: u32) -> bool {
                 0x0050_0940,
                 scripts::run::plus_18(e, Ptr::new(script))
             );
-            e.call(GET_CHUNK_DATA, &args![file, header, 0u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0047_2890,
+                crate::forms::plugin_loading::read_sized_chunk(
+                    e,
+                    crate::word_as(file),
+                    crate::word_as(header),
+                    crate::word_as(0u32)
+                )
+            );
             if file_swaps(e, file) {
                 let header = typed_call!(
                     scripts::FAMILY,
@@ -1067,14 +1235,41 @@ pub fn activate_choice_load(e: &mut Engine, this: u32, file: u32) -> bool {
                     0x0040_3d30,
                     crt::mem::memset_wrapper(e, buffer, 0, size)
                 );
-                e.call(GET_CHUNK_DATA, &args![file, buffer, 0u32]);
-                e.call(SET_COMPILE_DATA, &args![script, size, buffer]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_2890,
+                    crate::forms::plugin_loading::read_sized_chunk(
+                        e,
+                        crate::word_as(file),
+                        crate::word_as(buffer),
+                        crate::word_as(0u32)
+                    )
+                );
+                engine_core::typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005a_ae70,
+                    crate::scripts::tesscript::script_set_compile_data(
+                        e,
+                        crate::word_as(script),
+                        crate::word_as(size),
+                        crate::word_as(buffer)
+                    )
+                );
             });
         }
         CHUNK_EPF2 => {
             let size = chunk_size(e, file);
             e.with_stack(alloca_size(size), |e, buffer| {
-                e.call(GET_CHUNK_DATA, &args![file, buffer, 0u32]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_2890,
+                    crate::forms::plugin_loading::read_sized_chunk(
+                        e,
+                        crate::word_as(file),
+                        crate::word_as(buffer),
+                        crate::word_as(0u32)
+                    )
+                );
                 typed_call!(
                     crate::forms::FAMILY,
                     0x005e_6c60,
@@ -1087,7 +1282,15 @@ pub fn activate_choice_load(e: &mut Engine, this: u32, file: u32) -> bool {
             });
         }
         CHUNK_EPF3 => {
-            e.call(GET_CHUNK_HALF, &args![file, this.wrapping_add(CHOICE_WORD)]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0047_2840,
+                crate::forms::operations::tes_file_get_chunk_data_ov2(
+                    e,
+                    crate::word_as(file),
+                    crate::word_as(this.wrapping_add(CHOICE_WORD))
+                )
+            );
         }
         _ => {}
     }

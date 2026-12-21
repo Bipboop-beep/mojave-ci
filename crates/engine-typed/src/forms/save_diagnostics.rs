@@ -76,7 +76,15 @@ fn place_above_player(e: &mut Engine, base: u32) {
         let z = location.addr() + 8;
         e.mem
             .set_u32(z, x87_store32(f64::from(e.mem.f32(z)) + offset));
-        e.call(0x0057_5830, &args![placed, location]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5830,
+            crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(
+                e,
+                crate::word_as(placed),
+                crate::word_as(location)
+            )
+        );
     });
 }
 // Typed from 00861f20
@@ -122,7 +130,15 @@ fn repair_position(e: &mut Engine, r: Ptr) {
         if cell != 0 || world != 0 {
             temporary(e, 24, |e, out| {
                 let pos = e.vcall(actor, 0x170, &args![out]).u32();
-                e.call(0x0057_5830, &args![r, pos]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_5830,
+                    crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(
+                        e,
+                        crate::word_as(r),
+                        crate::word_as(pos)
+                    )
+                );
                 let angle = e.vcall(actor, 0x16c, &args![out.byte_add(12)]).u32();
                 let yaw = e.mem.f32(angle + 8);
                 typed_call!(
@@ -130,7 +146,16 @@ fn repair_position(e: &mut Engine, r: Ptr) {
                     0x0057_57d0,
                     cell_refs::components::z_angle(e, r, yaw)
                 );
-                e.call(0x0057_3800, &args![r, cell, world]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_3800,
+                    crate::cell_refs::object_refr_p4::tes_object_refr_move_ref_to_new_space(
+                        e,
+                        crate::word_as(r),
+                        crate::word_as(cell),
+                        crate::word_as(world)
+                    )
+                );
             });
         }
         return;
@@ -142,13 +167,29 @@ fn repair_position(e: &mut Engine, r: Ptr) {
         crate::dispatch::extra::get_extra_data(e, Ptr::new(list), 15u8)
     );
     if start.is_null() {
-        e.call(0x0057_5830, &args![r, DEFAULT]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5830,
+            crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(
+                e,
+                crate::word_as(r),
+                crate::word_as(DEFAULT)
+            )
+        );
         return;
     }
     temporary(e, 24, |e, out| {
         e.vcall(actor, 0x170, &args![out]);
         e.vcall(actor, 0x16c, &args![out.byte_add(12)]);
-        e.call(0x0057_5830, &args![r, out]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5830,
+            crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(
+                e,
+                crate::word_as(r),
+                crate::word_as(out)
+            )
+        );
         restore_angles(e, r, out.addr() + 12);
         let list = super::load_location::extra_list(e, r);
         let space = typed_call!(
@@ -160,7 +201,16 @@ fn repair_position(e: &mut Engine, r: Ptr) {
             let cell = super::ammunition::cast_form(e, space, 0x0118_3fb4);
             let world = super::ammunition::cast_form(e, space, 0x0118_3fd0);
             if cell != 0 || world != 0 {
-                e.call(0x0057_3800, &args![r, cell, world]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_3800,
+                    crate::cell_refs::object_refr_p4::tes_object_refr_move_ref_to_new_space(
+                        e,
+                        crate::word_as(r),
+                        crate::word_as(cell),
+                        crate::word_as(world)
+                    )
+                );
             }
         }
     });

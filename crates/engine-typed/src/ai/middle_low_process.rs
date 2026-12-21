@@ -1021,7 +1021,11 @@ fn show_procedure_text(e: &mut Engine, process: u32, actor: u32, format: u32) {
     let kind = u32::from_ne_bytes(procedure(e, package).to_ne_bytes());
     // The name through `00464f30`, which answers its argument.
     let procedure_name = e.mem.u32(0x0119_bcb0u32.wrapping_add(kind.wrapping_mul(4)));
-    let actor_name = e.call(0x0055_d520, &args![actor]).u32();
+    let actor_name = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_d520,
+        crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(actor))
+    );
     e.with_stack(0x130, |e, text| {
         e.call(
             0x00ec_623a,
@@ -1187,9 +1191,22 @@ fn update_reach_object(e: &mut Engine, process: u32, actor: u32, package: u32) {
     }
     if e.mem.u32(package.wrapping_add(0x1c)) & 0x1_0000 != 0 {
         let player_character = e.mem.u32(PLAYER);
-        if !e.call(0x0096_2720, &args![player_character, actor]).bool() {
+        if !engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_2720,
+            crate::ai::player_character_p3::fn_00962720(
+                e,
+                crate::word_as(player_character),
+                crate::word_as(actor)
+            )
+        ) {
             let player_character = e.mem.u32(PLAYER);
-            let count = e.call(0x0096_2620, &args![player_character]).i32();
+            let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0096_2620,
+                crate::ai::player_character_p3::fn_00962620(e, crate::word_as(player_character))
+            ))
+            .i32();
             // The setting at `011cdad0`'s value (`0043d4d0`: +4, the setting is not null).
             if count < e.mem.i32(0x011c_dad4) {
                 e.call(0x0067_4f30, &args![package, 0u32]);

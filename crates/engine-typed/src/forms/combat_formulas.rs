@@ -171,7 +171,11 @@ fn double(e: &Engine, addr: u32) -> f64 {
 }
 
 fn random(e: &mut Engine) -> u32 {
-    e.call(RANDOM, &[]).u32()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_7f50,
+        crate::forms::leveled_list::random_number(e)
+    )
 }
 
 fn player(e: &Engine) -> u32 {
@@ -188,7 +192,11 @@ fn actor_value_owner(actor: u32) -> u32 {
 }
 
 fn weapon_type(e: &mut Engine, weapon: u32) -> i32 {
-    e.call(WEAPON_TYPE, &args![weapon]).i32()
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_6390,
+        crate::cell_refs::methods::modelloader_get_current_weapon(e, crate::word_as(weapon))
+    )
 }
 
 fn is_melee(e: &mut Engine, weapon: u32) -> bool {
@@ -216,7 +224,15 @@ fn float_max(e: &mut Engine, a: f32, b: f32) -> f32 {
 }
 
 fn actor_value(e: &mut Engine, owner: u32, index: u32) -> f64 {
-    e.call(ACTOR_VALUE, &args![owner, index]).f64()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0066_ef50,
+        crate::forms::actorvalue::actor_value_owner_get_clamped_actor_float_value(
+            e,
+            crate::word_as(owner),
+            crate::word_as(index)
+        )
+    )
 }
 
 /// `HandleEntryPoint(entry, forms.., &value)` over a float local starting at `start`: the value
@@ -260,7 +276,11 @@ pub fn power_attack_roll(
     if suppress {
         return false;
     }
-    let chance = e.call(STYLE_POWER_ATTACK_CHANCE, &args![style]).u8() as i8;
+    let chance = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_24b0,
+        crate::cell_refs::fields::tesobjectcell_read_u8_at_8c(e, crate::word_as(style))
+    ) as i8;
     let chance = f64::from(chance);
     if chance == double(e, DOUBLE_ZERO) {
         return false;
@@ -332,18 +352,35 @@ pub fn dodge_decision(
     mask: u16,
 ) -> u16 {
     let back_mult = if back_attacking {
-        e.call(STYLE_DODGE_BACK_DURING_ATTACK_MULT, &args![style])
-            .f64()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_36e0,
+            crate::cell_refs::tes::fn_004536e0(e, crate::word_as(style))
+        ))
+        .f64()
     } else {
-        e.call(STYLE_DODGE_BACK_NO_ATTACK_MULT, &args![style]).f64()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_3700,
+            crate::cell_refs::tes::fn_00453700(e, crate::word_as(style))
+        ))
+        .f64()
     };
     let mut back = dodge_roll(e, store(back_mult));
     let forward_mult = if forward_attacking {
-        e.call(STYLE_DODGE_FORWARD_ATTACKING_MULT, &args![style])
-            .f64()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0097_9260,
+            crate::ai::fields::read_f32_at_d4(e, crate::word_as(style))
+        ))
+        .f64()
     } else {
-        e.call(STYLE_DODGE_FORWARD_NOT_ATTACKING_MULT, &args![style])
-            .f64()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0088_5bd0,
+            crate::ai::actor_p2_speed::float_d8(e, crate::word_as(style))
+        ))
+        .f64()
     };
     let mut forward = dodge_roll(e, store(forward_mult));
     if mask & 2 != 0 || no_back {
@@ -435,13 +472,16 @@ pub fn dismember_roll(
         e.mem.set_u8(dismember, 1);
     }
     if target != 0 && (e.mem.u8(explode) != 0 || e.mem.u8(dismember) != 0) {
-        let (explode_value, dismember_value) =
-            match e.call(DISMEMBER_OVERRIDE, &args![target]).u32() {
-                1 => (0, 1),
-                2 => (1, 0),
-                3 => (0, 0),
-                _ => return,
-            };
+        let (explode_value, dismember_value) = match engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x008a_16b0,
+            crate::ai::actor_p3::fn_008a16b0(e, crate::word_as(target))
+        ) {
+            1 => (0, 1),
+            2 => (1, 0),
+            3 => (0, 0),
+            _ => return,
+        };
         e.mem.set_u8(explode, explode_value);
         e.mem.set_u8(dismember, dismember_value);
     }
@@ -475,7 +515,11 @@ pub fn vats_chance_to_hit(
 ) -> f32 {
     let mut chance = 0.0;
     let destructible = target != 0
-        && e.call(REFERENCE_FLAG_TEST, &args![target]).bool()
+        && engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_2370,
+            crate::cell_refs::fields::tes_test_bit_24_at_8(e, crate::word_as(target))
+        )
         && !e.vcall(target, SLOT_IS_ACTOR, &[]).bool();
     let grenade = e.vcall(target, SLOT_IS_GRENADE, &[]).bool();
     let target_owner = if target != 0 && e.vcall(target, SLOT_IS_ACTOR, &[]).bool() {
@@ -484,7 +528,11 @@ pub fn vats_chance_to_hit(
         0
     };
     let mut base_value = if projectile != 0 {
-        f64::from(e.call(PROJECTILE_BYTE, &args![projectile]).u8())
+        f64::from(engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_c980,
+            crate::scripts::fields::tesscriptfunctions_read_u8_at_64(e, crate::word_as(projectile))
+        ))
     } else if ammo != 0 {
         f64::from(typed_call!(
             crate::forms::FAMILY,
@@ -556,7 +604,11 @@ pub fn vats_chance_to_hit(
                 return 0.0;
             }
         }
-        if e.call(WEAPON_IS_THROWN, &args![weapon]).bool() {
+        if engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004c_0bf0,
+            crate::forms::operations::inventorychanges_test_in_order(e, crate::word_as(weapon))
+        ) {
             let range = store(f64::from(typed_call!(
                 crate::forms::FAMILY,
                 0x0064_6f50,
@@ -619,13 +671,18 @@ pub fn vats_chance_to_hit(
                 log_line(e, log, LOG_ARM_CONDITION, &[arm, skill_part, chance]);
             }
         } else {
-            if e.call(WEAPON_IS_GUN_3_TO_9, &args![weapon]).bool()
-                && typed_call!(
-                    crate::forms::FAMILY,
-                    0x0064_7790,
-                    crate::forms::fields::combatformulas_test_bit_5_at_12c(e, Ptr::new(weapon))
+            if engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004c_0c60,
+                crate::forms::component_queries::inventorychanges_get_weapon_type_2(
+                    e,
+                    crate::word_as(weapon)
                 )
-            {
+            ) && typed_call!(
+                crate::forms::FAMILY,
+                0x0064_7790,
+                crate::forms::fields::combatformulas_test_bit_5_at_12c(e, Ptr::new(weapon))
+            ) {
                 let range = typed_call!(
                     crate::forms::FAMILY,
                     0x0064_6f50,
@@ -636,13 +693,34 @@ pub fn vats_chance_to_hit(
                 }
             }
             let mut spread_factor = 1.0;
-            if e.call(WEAPON_IS_GUN_3_TO_9, &args![weapon]).bool() {
-                let spread = e.call(WEAPON_SPREAD, &args![weapon, 0u32]).f64();
+            if engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004c_0c60,
+                crate::forms::component_queries::inventorychanges_get_weapon_type_2(
+                    e,
+                    crate::word_as(weapon)
+                )
+            ) {
+                let spread = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0052_4b80,
+                    crate::forms::component_queries::tesobjectweap_query_data(
+                        e,
+                        crate::word_as(weapon),
+                        crate::word_as(0u32)
+                    )
+                ))
+                .f64();
                 spread_factor = store(x87_add(spread, x87_m32(spread_bonus.to_bits())));
             }
             let angle = x87_mul(spread_factor, setting_operand(e, VATS_SPREAD_MULT));
             let angle = store32(x87_mul(angle, double(e, DOUBLE_DEGREES_TO_RADIANS)));
-            let tangent = e.call(TANGENT, &args![angle]).f64();
+            let tangent = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0057_dd70,
+                crate::forms::fallout_shared::sqrt_estimate(e, crate::word_as(angle))
+            ))
+            .f64();
             let radius = store(x87_mul(tangent, x87_m32(distance.to_bits())));
             let area = store(x87_mul(x87_mul(radius, radius), double(e, DOUBLE_PI)));
             let bound = x87_load32(bound_size.to_bits());

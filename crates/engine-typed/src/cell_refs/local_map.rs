@@ -1229,7 +1229,15 @@ fn turn_to_north(e: &mut Engine, this: u32, matrix: u32, north: u32, product: u3
         let word = e.global::<u32>(IDENTITY_MATRIX + 4 * i);
         e.mem.set_u32(north + 4 * i, word);
     }
-    e.call(MATRIX_FROM_ANGLE, &args![north, f32::from_bits(angle)]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_0c90,
+        crate::cell_refs::bgsdecalmanager::fn_004a0c90(
+            e,
+            crate::word_as(north),
+            crate::word_as(f32::from_bits(angle))
+        )
+    );
     let result = typed_call!(
         dispatch::FAMILY,
         0x0043_f8d0,

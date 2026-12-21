@@ -548,7 +548,11 @@ fn geometry<R: Real>(e: &mut Engine, this: Ptr<LosMap>) -> u32 {
         leaf::point3_new(e, local(0xd0), one, one, one)
     );
     let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, material));
-    e.call(MATERIAL_SET_COLOR, &args![target, color]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_c450,
+        crate::forms::run_004bc3d0::fn_004bc450(e, crate::word_as(target), crate::word_as(color))
+    );
     let alpha = pushed_float(e, ALPHA);
     let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, material));
     typed_call!(
@@ -718,7 +722,17 @@ fn geometry<R: Real>(e: &mut Engine, this: Ptr<LosMap>) -> u32 {
             let height = circle_height::<R>(e.mem.u32(this.addr() + 0x44), k, step);
             let x = pushed_float(e, this.addr() + 0x3c);
             let y = pushed_float(e, this.addr() + 0x40);
-            e.call(SET_TRANSLATE_XYZ, &args![circle, x, y, height]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_c1f0,
+                crate::forms::run_004baf10::fn_004bc1f0(
+                    e,
+                    crate::word_as(circle),
+                    crate::word_as(x),
+                    crate::word_as(y),
+                    crate::word_as(height)
+                )
+            );
             e.vcall(circles, ATTACH_CHILD_SLOT, &args![circle, 1u32]);
         }
         let size = pushed_float(e, MARKER_SIZE);

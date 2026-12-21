@@ -1346,7 +1346,15 @@ pub fn init_item(e: &mut Engine, this: u32) {
         );
     }
     for action in EVENT_ACTIONS {
-        e.call(EVENT_ACTION_INIT_ITEM, &args![at(this, action), this]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_e190,
+            crate::forms::packageeventaction::package_event_action_init_item(
+                e,
+                crate::word_as(at(this, action)),
+                crate::word_as(this)
+            )
+        );
     }
 
     if engine_core::typed_call!(

@@ -315,9 +315,15 @@ pub fn weapon_copy(e: &mut Engine, this: Ptr, source: Ptr) {
     );
 
     for index in 1u8..=7 {
-        let value = e
-            .call(WEAP_GET_MOD_MODEL, &args![weapon, u32::from(index)])
-            .u32();
+        let value = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_b500,
+            crate::cell_refs::biped_anim::fn_004ab500(
+                e,
+                crate::word_as(weapon),
+                crate::word_as(u32::from(index))
+            )
+        );
         typed_call!(
             FAMILY,
             0x0052_14d0,

@@ -824,9 +824,16 @@ pub fn bgsautowater_forward_2(e: &mut Engine, this: Ptr, value: u16) {
     const ARGUMENT_3: u32 = 0xf000;
     const ARGUMENT_4: u32 = 0xc;
     const BGSAUTOWATER_FORWARD_2_TARGET: u32 = 0x0043_9360;
-    e.call(
-        BGSAUTOWATER_FORWARD_2_TARGET,
-        &args![this, u32::from(value), ARGUMENT_3, ARGUMENT_4],
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_9360,
+        crate::cell_refs::multiboundmarkerdata::ni_alpha_property_update_flags(
+            e,
+            crate::word_as(this),
+            crate::word_as(u32::from(value)),
+            crate::word_as(ARGUMENT_3),
+            crate::word_as(ARGUMENT_4)
+        )
     );
 }
 
@@ -835,9 +842,16 @@ pub fn bgsautowater_forward_3(e: &mut Engine, this: Ptr, value: u16) {
     const ARGUMENT_3: u32 = 0x380;
     const ARGUMENT_4: u32 = 7;
     const BGSAUTOWATER_FORWARD_3_TARGET: u32 = 0x0043_9360;
-    e.call(
-        BGSAUTOWATER_FORWARD_3_TARGET,
-        &args![this, u32::from(value), ARGUMENT_3, ARGUMENT_4],
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_9360,
+        crate::cell_refs::multiboundmarkerdata::ni_alpha_property_update_flags(
+            e,
+            crate::word_as(this),
+            crate::word_as(u32::from(value)),
+            crate::word_as(ARGUMENT_3),
+            crate::word_as(ARGUMENT_4)
+        )
     );
 }
 
@@ -846,9 +860,16 @@ pub fn bgsautowater_forward_4(e: &mut Engine, this: Ptr, value: u16) {
     const ARGUMENT_3: u32 = 0x70;
     const ARGUMENT_4: u32 = 4;
     const BGSAUTOWATER_FORWARD_4_TARGET: u32 = 0x0043_9360;
-    e.call(
-        BGSAUTOWATER_FORWARD_4_TARGET,
-        &args![this, u32::from(value), ARGUMENT_3, ARGUMENT_4],
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_9360,
+        crate::cell_refs::multiboundmarkerdata::ni_alpha_property_update_flags(
+            e,
+            crate::word_as(this),
+            crate::word_as(u32::from(value)),
+            crate::word_as(ARGUMENT_3),
+            crate::word_as(ARGUMENT_4)
+        )
     );
 }
 
@@ -857,9 +878,16 @@ pub fn bgsautowater_forward_5(e: &mut Engine, this: Ptr, value: u16) {
     const ARGUMENT_3: u32 = 0xc00;
     const ARGUMENT_4: u32 = 0xa;
     const BGSAUTOWATER_FORWARD_5_TARGET: u32 = 0x0043_9360;
-    e.call(
-        BGSAUTOWATER_FORWARD_5_TARGET,
-        &args![this, u32::from(value), ARGUMENT_3, ARGUMENT_4],
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_9360,
+        crate::cell_refs::multiboundmarkerdata::ni_alpha_property_update_flags(
+            e,
+            crate::word_as(this),
+            crate::word_as(u32::from(value)),
+            crate::word_as(ARGUMENT_3),
+            crate::word_as(ARGUMENT_4)
+        )
     );
 }
 
@@ -882,8 +910,15 @@ pub fn bgsautowater_forward_6(e: &mut Engine, this: Ptr, value: u8) {
 // Typed from 0049f830
 pub fn bgsautowater_forward_7(e: &mut Engine, first: u32, second: u32) -> bool {
     const BGSAUTOWATER_FORWARD_7_TARGET: u32 = 0x0043_90c0;
-    e.call(BGSAUTOWATER_FORWARD_7_TARGET, &args![first, second])
-        .bool()
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_90c0,
+        crate::cell_refs::multiboundmarkerdata::multi_bound_marker_data_extents_equal(
+            e,
+            crate::word_as(first),
+            crate::word_as(second)
+        )
+    )
 }
 
 // Typed from 0049fa80
@@ -1159,14 +1194,15 @@ pub fn renderer_forward_setting_bool_value(e: &mut Engine) -> u32 {
 // Typed from 004dd130
 pub fn renderer_forward_powf(e: &mut Engine, base: f32, exponent: f32) -> f32 {
     const RENDERER_FORWARD_POWF_TARGET: u32 = 0x004d_d150;
-    e.call(
-        RENDERER_FORWARD_POWF_TARGET,
-        &args![
-            engine_core::x87::x87_quiet(base),
-            engine_core::x87::x87_quiet(exponent)
-        ],
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_d150,
+        crate::cell_refs::cell_renderer::fn_004dd150(
+            e,
+            crate::word_as(engine_core::x87::x87_quiet(base)),
+            crate::word_as(engine_core::x87::x87_quiet(exponent))
+        )
     )
-    .f32()
 }
 
 // Typed from 004dd240
@@ -2959,7 +2995,11 @@ pub fn bgs_entry_point_perk_entry_remove_perk_entry(
 // Typed from 005ec1f0
 pub fn bgsquestobjective_forward(e: &mut Engine, this: Ptr) {
     const BGSQUESTOBJECTIVE_FORWARD_TARGET: u32 = 0x005e_c460;
-    e.call(BGSQUESTOBJECTIVE_FORWARD_TARGET, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005e_c460,
+        crate::forms::bgsquestobjective::fn_005ec460(e, crate::word_as(this))
+    );
 }
 
 // Typed from 005edaf0
@@ -3418,7 +3458,11 @@ pub fn tesidlemanager_forward(e: &mut Engine, this: Ptr) {
 // Typed from 00600d70
 pub fn tesidlemanager_forward_2(e: &mut Engine, this: Ptr) {
     const TESIDLEMANAGER_FORWARD_2_TARGET: u32 = 0x0060_0d90;
-    e.call(TESIDLEMANAGER_FORWARD_2_TARGET, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0060_0d90,
+        crate::forms::idle_manager::string_template_map_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 006055d0
@@ -3567,8 +3611,12 @@ pub fn testopicinfo_forward_to_member_string_set(e: &mut Engine, this: Ptr, text
 // Typed from 0061e760
 pub fn spellitem_forward(e: &mut Engine, this: Ptr, wrapper: Ptr) -> Ptr {
     const SPELLITEM_FORWARD_TARGET: u32 = 0x0061_e780;
-    e.call(SPELLITEM_FORWARD_TARGET, &args![this, wrapper])
-        .ptr()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_e780,
+        crate::forms::topic_info::response_list(e, crate::word_as(this), crate::word_as(wrapper))
+    ))
+    .ptr()
 }
 
 // Typed from 0061eb40
@@ -4098,7 +4146,11 @@ pub fn forward_to_member_9(e: &mut Engine, this: Ptr) {
 // Typed from 008373f0
 pub fn forward_16(e: &mut Engine, this: Ptr) {
     const FORWARD_16_TARGET: u32 = 0x0083_7410;
-    e.call(FORWARD_16_TARGET, &args![this]);
+    engine_core::typed_call!(
+        crate::audio::FAMILY,
+        0x0083_7410,
+        crate::audio::run_008373f0::fn_00837410(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0083e0a0
@@ -4546,9 +4598,14 @@ pub fn middlehighprocess_forward_to_member_controller_set_value_450(
 ) {
     const OFFSET: u32 = 0x450;
     const MIDDLEHIGHPROCESS_FORWARD_TO_MEMBER_CONTROLLER_SET_VALUE_450_TARGET: u32 = 0x004a_3f10;
-    e.call(
-        MIDDLEHIGHPROCESS_FORWARD_TO_MEMBER_CONTROLLER_SET_VALUE_450_TARGET,
-        &args![this.wrapping_add(OFFSET), value],
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3f10,
+        crate::cell_refs::decal_picks::fn_004a3f10(
+            e,
+            crate::word_as(this.wrapping_add(OFFSET)),
+            crate::word_as(value)
+        )
     );
 }
 
@@ -4931,7 +4988,11 @@ pub fn combatactions_forward_to_member_list_remove_3(e: &mut Engine, this: Ptr, 
 // Typed from 0097c470
 pub fn combatactions_forward(e: &mut Engine, this: Ptr) {
     const COMBATACTIONS_FORWARD_TARGET: u32 = 0x0097_9c80;
-    e.call(COMBATACTIONS_FORWARD_TARGET, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0097_9c80,
+        crate::ai::run_00979510::fn_00979c80(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0097fd40

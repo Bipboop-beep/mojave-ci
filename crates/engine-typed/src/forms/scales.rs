@@ -213,7 +213,14 @@ fn equipment_penalty(e: &mut Engine, weapon: u32, armor: u32, ignore_weapon: boo
             penalty = x87_store32(x87_add(0.0, x87_m32(setting(e, id))));
         }
     }
-    if weapon != 0 && !ignore_weapon && e.call(0x0064_6cb0, &args![weapon]).bool() {
+    if weapon != 0
+        && !ignore_weapon
+        && engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0064_6cb0,
+            crate::forms::combat_formulas::two_handed(e, crate::word_as(weapon))
+        )
+    {
         let id = if weapon_kind(e, weapon) == 8 || weapon_kind(e, weapon) == 9 {
             0x011d_09ac
         } else if weapon_kind(e, weapon) != 2 {

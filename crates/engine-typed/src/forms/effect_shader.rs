@@ -285,7 +285,11 @@ fn scale_by_count(e: &mut Engine, at: u32) {
     if !at_most_one || x87_m32(e.mem.u32(at)) <= e.mem.f64(DOUBLE_ZERO) {
         return;
     }
-    let count = e.call(SCALE_COUNT, &args![]).u32();
+    let count = engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_52d0,
+        crate::shader::effect_passes::element_count(e)
+    );
     let product = x87_mul(f64::from(count), x87_m32(e.mem.u32(at)));
     e.mem.set_u32(at, x87_store32(product));
 }
@@ -298,14 +302,25 @@ fn scale_by_count(e: &mut Engine, at: u32) {
 /// (the textures), `DATA` (the shader data through `TESForm::LoadData`, swapped before and after
 /// when the file needs it). Then the two scales, and true.
 pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
-    if e.call(GET_TES_FORM, &args![file]).u8() != FORM_TYPE {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2660,
+        crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+    ))
+    .u8()
+        != FORM_TYPE
+    {
         return false;
     }
     e.vcall(this, SLOT_18, &args![]);
     typed_call!(FAMILY, 0x0048_5110, tesform::load_form(e, this, file));
     typed_call!(FAMILY, 0x0048_4ab0, tesform::set_flag_8(e, this, false));
     loop {
-        let chunk = e.call(GET_TES_CHUNK, &args![file]).u32();
+        let chunk = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        );
         if chunk == 0 {
             break;
         }
@@ -313,7 +328,16 @@ pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
             SIG_EDID => {
                 let size = e.mem.u32(file.wrapping_add(FILE_CHUNK_SIZE_AT));
                 e.with_stack(size, |e, name| {
-                    e.call(GET_CHUNK_DATA, &args![file, name, EDITOR_ID_MAX]);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_2890,
+                        crate::forms::plugin_loading::read_sized_chunk(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(name),
+                            crate::word_as(EDITOR_ID_MAX)
+                        )
+                    );
                     e.vcall(this, SLOT_SET_EDITOR_ID, &args![name]);
                 });
             }
@@ -326,7 +350,15 @@ pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
                     SIG_ICO2 => PARTICLE_TEXTURE,
                     _ => HOLES_TEXTURE,
                 };
-                e.call(LOAD_TEXTURE_CHUNK, &args![this.wrapping_add(texture), file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_e3d0,
+                    crate::forms::record_loaders::load_texture(
+                        e,
+                        crate::word_as(this.wrapping_add(texture)),
+                        crate::word_as(file)
+                    )
+                );
             }
             SIG_DATA => {
                 let data = this.wrapping_add(DATA);
@@ -344,7 +376,11 @@ pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
             }
             _ => {}
         }
-        if !e.call(NEXT_CHUNK, &args![file]).bool() {
+        if !engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26f0,
+            crate::forms::components::tes_file_next_chunk(e, crate::word_as(file))
+        ) {
             break;
         }
     }
@@ -367,19 +403,38 @@ pub fn save(e: &mut Engine, this: u32) {
         (HOLES_TEXTURE, SIG_NAM7),
     ] {
         let texture = this.wrapping_add(offset);
-        if e.call(TEXTURE_NAME_LENGTH, &args![texture]).u32() == 0 {
-            let size = e
-                .call(TEXTURE_NAME_LENGTH, &args![texture])
-                .u32()
-                .wrapping_add(1);
-            let text = e.call(STRING_TEXT_OR_EMPTY, &args![texture]).u32();
+        if engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_cee0,
+            crate::forms::component_parts::string_part_length(e, crate::word_as(texture))
+        ) == 0
+        {
+            let size = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_cee0,
+                crate::forms::component_parts::string_part_length(e, crate::word_as(texture))
+            )
+            .wrapping_add(1);
+            let text = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0040_8da0,
+                crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(texture))
+            );
             typed_call!(
                 FAMILY,
                 0x0048_56f0,
                 tesform::add_chunk_array(e, tag, text, size)
             );
         } else {
-            e.call(TEXTURE_SAVE, &args![texture, tag]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_e370,
+                crate::forms::methods::tes_texture_save(
+                    e,
+                    crate::word_as(texture),
+                    crate::word_as(tag)
+                )
+            );
         }
     }
     let at = this.wrapping_add(DATA_FORM);
@@ -524,7 +579,15 @@ pub fn data_defaults(e: &mut Engine, this: u32) {
 pub fn data_swap(e: &mut Engine, this: u32) {
     for offset in (4..=0x130).step_by(4) {
         if offset != NOT_SWAPPED {
-            e.call(SWAP_WORD, &args![this.wrapping_add(offset), 0u32]);
+            engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1080,
+                crate::crt::game_wrappers::swap_word_in_place(
+                    e,
+                    crate::word_as(this.wrapping_add(offset)),
+                    crate::word_as(0u32)
+                )
+            );
         }
     }
 }
@@ -568,7 +631,15 @@ pub fn setup_particle_shader(e: &mut Engine, this: u32, target: u32, word: u32) 
         )
     );
     let value = float_word(e, this.wrapping_add(0x9c));
-    e.call(SET_7C, &args![target, value]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0058_4150,
+        crate::cell_refs::records::set_tes_world_space_f_lod_water_height(
+            e,
+            crate::word_as(target),
+            crate::word_as(value)
+        )
+    );
     let value = float_at(e, this.wrapping_add(0xa0));
     typed_call!(
         crate::forms::FAMILY,
@@ -576,9 +647,25 @@ pub fn setup_particle_shader(e: &mut Engine, this: u32, target: u32, word: u32) 
         crate::forms::methods::teseffectshader_set_offset(e, Ptr::new(target), value.to_bits())
     );
     let value = float_word(e, this.wrapping_add(0xa4));
-    e.call(SET_84, &args![target, value]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_b8c0,
+        crate::forms::fallout_shared::set_float_84(
+            e,
+            crate::word_as(target),
+            crate::word_as(value)
+        )
+    );
     let value = float_word(e, this.wrapping_add(0xa8));
-    e.call(SET_8C, &args![target, value]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0081_0550,
+        crate::magic::magic_ball_projectile::fn_00810550(
+            e,
+            crate::word_as(target),
+            crate::word_as(value)
+        )
+    );
     let value = float_at(e, this.wrapping_add(0xf8));
     typed_call!(
         pathing::FAMILY,
@@ -598,7 +685,15 @@ pub fn setup_particle_shader(e: &mut Engine, this: u32, target: u32, word: u32) 
         crate::forms::lifecycle::teseffectshader_initialize_field_9c(e, Ptr::new(target), x, y, z)
     );
     let value = float_word(e, this.wrapping_add(0xfc));
-    e.call(SET_A8, &args![target, value]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0050_75f0,
+        crate::ai::fields::low_process_set_death_time(
+            e,
+            crate::word_as(target),
+            crate::word_as(value)
+        )
+    );
     let value = float_at(e, this.wrapping_add(0x100));
     typed_call!(
         ai::FAMILY,
@@ -606,7 +701,15 @@ pub fn setup_particle_shader(e: &mut Engine, this: u32, target: u32, word: u32) 
         ai::mobile_object::set_float_ac(e, Ptr::new(target), value)
     );
     let value = float_word(e, this.wrapping_add(0x104));
-    e.call(SET_B0, &args![target, value]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_7610,
+        crate::forms::unplaced_a_004::set_float_b0(
+            e,
+            crate::word_as(target),
+            crate::word_as(value)
+        )
+    );
     let value = float_at(e, this.wrapping_add(0x108));
     typed_call!(
         pathing::FAMILY,
@@ -615,11 +718,35 @@ pub fn setup_particle_shader(e: &mut Engine, this: u32, target: u32, word: u32) 
     );
     // `FILD qword` of the zero-extended word, `FSTP float`.
     let value = x87_store32(f64::from(e.mem.u32(this.wrapping_add(0x12c))));
-    e.call(SET_134, &args![target, value]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_7780,
+        crate::forms::unplaced_a_005::weapons::set_float_134(
+            e,
+            crate::word_as(target),
+            crate::word_as(value)
+        )
+    );
     let value = x87_store32(f64::from(e.mem.u32(this.wrapping_add(0x130))));
-    e.call(SET_138, &args![target, value]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005f_9b10,
+        crate::forms::unplaced_a_006::creature_set_float_138(
+            e,
+            crate::word_as(target),
+            crate::word_as(value)
+        )
+    );
     let value = float_word(e, this.wrapping_add(0x128));
-    e.call(SET_148, &args![target, value]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_77a0,
+        crate::forms::unplaced_a_005::weapons::set_float_148(
+            e,
+            crate::word_as(target),
+            crate::word_as(value)
+        )
+    );
     e.with_stack(0x60, |e, locals| {
         // Three colours made, then the three divided.
         let scratch = locals.addr();
@@ -657,7 +784,15 @@ pub fn setup_particle_shader(e: &mut Engine, this: u32, target: u32, word: u32) 
         pathing::cover_request::set_max_cover_distance(e, Ptr::new(target), value)
     );
     let value = float_word(e, this.wrapping_add(0xf4));
-    e.call(SET_C0, &args![target, value]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_76c0,
+        crate::forms::unplaced_a_004::set_float_c0(
+            e,
+            crate::word_as(target),
+            crate::word_as(value)
+        )
+    );
     let value = float_at(e, this.wrapping_add(0xc4));
     typed_call!(
         crate::forms::FAMILY,
@@ -665,9 +800,25 @@ pub fn setup_particle_shader(e: &mut Engine, this: u32, target: u32, word: u32) 
         crate::forms::methods::teseffectshader_set_offset_2(e, Ptr::new(target), value.to_bits())
     );
     let value = float_word(e, this.wrapping_add(0xc8));
-    e.call(SET_F8, &args![target, value]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0073_3fd0,
+        crate::interface::blackjack_menu::fn_00733fd0(
+            e,
+            crate::word_as(target),
+            crate::word_as(value)
+        )
+    );
     let value = float_word(e, this.wrapping_add(0xcc));
-    e.call(SET_FC, &args![target, value]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_7700,
+        crate::forms::unplaced_a_004::set_float_fc(
+            e,
+            crate::word_as(target),
+            crate::word_as(value)
+        )
+    );
     let value = float_at(e, this.wrapping_add(0xd0));
     typed_call!(
         crate::forms::FAMILY,
@@ -681,7 +832,15 @@ pub fn setup_particle_shader(e: &mut Engine, this: u32, target: u32, word: u32) 
         pathing::pathfind_cover::set_cover_search_info(e, Ptr::new(target), value)
     );
     let value = e.mem.u32(this.wrapping_add(0x84));
-    e.call(SET_DATA_FORM, &args![target, value]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0050_5e50,
+        crate::ai::fields::middle_high_process_set_last_idle_played(
+            e,
+            crate::word_as(target),
+            crate::word_as(value)
+        )
+    );
     let value = e.mem.u32(this.wrapping_add(0x7c));
     typed_call!(
         crate::forms::FAMILY,
@@ -742,10 +901,19 @@ pub fn texture_effect_data(e: &mut Engine, this: u32, node: u32, first: u32, sec
     let data = if block == 0 {
         0
     } else {
-        e.call(EFFECT_DATA_CONSTRUCT, &args![block]).u32()
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_68b0,
+            crate::shader::group_storage::construct(e, crate::word_as(block))
+        )
+        .addr()
     };
     let fill = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, this));
-    let edge = e.call(SECOND_COLOR, &args![this]).u32();
+    let edge = engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0068_a830,
+        crate::magic::fields::bstempeffectparticle_read_u32_at_50(e, crate::word_as(this))
+    );
     pointer_assign(e, data.wrapping_add(8), 0);
     e.with_stack(0x40, |e, locals| {
         let scratch = locals.addr();
@@ -781,11 +949,19 @@ pub fn texture_effect_data(e: &mut Engine, this: u32, node: u32, first: u32, sec
         pathing::location::world_space(e, Ptr::new(this))
     );
     e.mem.set_u32(data.wrapping_add(0x5c), value);
-    let value = e.call(WORD_AT_74, &args![this]).u32();
+    let value = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d3a0,
+        crate::forms::fields::read_u32_at_74(e, crate::word_as(this))
+    );
     e.mem.set_u32(data.wrapping_add(0x60), value);
     let value = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this));
     e.mem.set_u32(data.wrapping_add(0x64), value);
-    let value = e.call(WORD_AT_24, &args![this]).u32();
+    let value = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0059_bb30,
+        crate::forms::unplaced_a_005::creature_notes_misc::word_at_24(e, crate::word_as(this))
+    );
     e.mem.set_u32(data.wrapping_add(0x68), value);
     pointer_assign(e, data.wrapping_add(8), first);
     pointer_assign(e, data.wrapping_add(0x6c), second);
@@ -847,7 +1023,11 @@ fn texturing_name(e: &mut Engine, property: u32) -> u32 {
         0x0041_3f40,
         extra_data::records::plane_center(e, property)
     );
-    e.call(STRING_TEXT, &args![holder]).u32()
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_b1b0,
+        crate::dispatch::forward::modelloader_forward(e, crate::word_as(holder))
+    )
 }
 
 /// A node's children (slot +0xc) with `visit` on each, while the index is below their count.
@@ -912,13 +1092,32 @@ pub fn start_texture_shader(e: &mut Engine, this: u32, node: u32, data: u32) {
             apply = false;
         } else {
             let name = texturing_name(e, texturing);
-            if e.call(TEXT_COMPARE, &args![name, TEXT_SKIN]).u32() != 0 {
+            if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_8b20,
+                crate::dispatch::forward::forward_strcmp(
+                    e,
+                    crate::word_as(name),
+                    crate::word_as(TEXT_SKIN)
+                )
+            ))
+            .u32()
+                != 0
+            {
                 apply = false;
             }
         }
     }
     if apply {
-        e.call(SET_TEXTURE_EFFECT_DATA, &args![property, data]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_75c0,
+            crate::shader::lighting_textures::set_effect_data(
+                e,
+                crate::word_as(property),
+                crate::word_as(data)
+            )
+        );
     }
 }
 
@@ -941,8 +1140,22 @@ pub fn stop_texture_shader(e: &mut Engine, this: u32, node: u32, data: u32) {
         return;
     }
     let property = lighting_property(e, node);
-    if property != 0 && e.call(TEXTURE_EFFECT_DATA, &args![property]).u32() == data {
-        e.call(SET_TEXTURE_EFFECT_DATA, &args![property, 0u32]);
+    if property != 0
+        && engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_7d80,
+            crate::forms::methods::get_offset_7(e, crate::word_as(property))
+        ) == data
+    {
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_75c0,
+            crate::shader::lighting_textures::set_effect_data(
+                e,
+                crate::word_as(property),
+                crate::word_as(0u32)
+            )
+        );
     }
 }
 

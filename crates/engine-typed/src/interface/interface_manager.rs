@@ -999,7 +999,7 @@ pub fn interface_manager_initialize(e: &mut Engine, phase: i32, flag: u8) {
                 )
             )
             .into_ret()
-            .ptr()
+            .ptr::<()>()
             .cast()
         });
         e.set_global(MANAGER_SINGLETON, manager.addr());
@@ -1092,8 +1092,16 @@ pub fn interface_manager_construct(
         )
     );
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, base + 0x104));
-    e.call(HUD_EFFECT_MANAGER_CONSTRUCT, &args![base + 0x178]);
-    e.call(VATS_EFFECT_MANAGER_CONSTRUCT, &args![base + 0x1dc]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007f_7610,
+        crate::interface::packing::construct_hud(e, crate::word_as(base + 0x178))
+    );
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007f_fec0,
+        crate::interface::vats_effects::construct(e, crate::word_as(base + 0x1dc))
+    );
     typed_call!(
         crate::ai::FAMILY,
         0x0096_a2d0,
@@ -1326,7 +1334,12 @@ pub fn interface_manager_construct(
             crate::interface::menu_manager::menu_manager_instance(e, crate::word_as(1u32))
         );
         let view_caster = construct_new(e, OPERATOR_NEW, 0xc, |e, block| {
-            e.call(VIEW_CASTER_CONSTRUCT, &args![block]).ptr()
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::env::FAMILY,
+                0x0063_19e0,
+                crate::env::view::construct(e, crate::word_as(block))
+            ))
+            .ptr()
         });
         e.set(this, InterfaceManager::pViewCaster, view_caster.addr());
         let timers = construct_new(e, OPERATOR_NEW, 0x14, |e, block| {
@@ -1444,8 +1457,16 @@ pub fn interface_manager_destruct(e: &mut Engine, this: Ptr<InterfaceManager>) {
         delete_virtual(e, reticle);
     }
     e.set(this, InterfaceManager::pTargetReticle, 0);
-    e.call(0x0070_ad30, &[]);
-    e.call(0x0070_acb0, &[]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_ad30,
+        crate::interface::components::interfacemanager_destruct(e)
+    );
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_acb0,
+        crate::interface::operations::interfacemanager_initialize_globals(e)
+    );
     typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_dae0,
@@ -1505,7 +1526,11 @@ pub fn interface_manager_destruct(e: &mut Engine, this: Ptr<InterfaceManager>) {
         0x00a0_0a30,
         crate::dispatch::tile_graph::free_trait_list(e)
     );
-    e.call(0x0070_aca0, &[]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0070_aca0,
+        crate::dispatch::forward::interfacemanager_forward_pointer_list_remove_all(e)
+    );
     let view_caster = e.get(this, InterfaceManager::pViewCaster);
     if view_caster != 0 {
         typed_call!(
@@ -2253,7 +2278,15 @@ pub fn interface_manager_idle(e: &mut Engine, this: Ptr<InterfaceManager>) {
             )
             .into_ret()
             .u32();
-            e.call(PIPBOY_UPDATE_LIGHT_EFFECT, &args![pipboy, tick as f32]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x007f_a540,
+                crate::interface::pipboy::update_light(
+                    e,
+                    crate::word_as(pipboy),
+                    crate::word_as(tick as f32)
+                )
+            );
         }
         typed_call!(
             crate::interface::FAMILY,
@@ -2444,7 +2477,13 @@ fn idle_pointer_blocked(e: &mut Engine, _this: Ptr<InterfaceManager>) -> bool {
     {
         return true;
     }
-    if is_top_menu(e, 0x3ea) && e.call(0x0070_ed30, &[]).bool() {
+    if is_top_menu(e, 0x3ea)
+        && engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_ed30,
+            crate::interface::methods::inventory_menu_is_keyring_open(e)
+        )
+    {
         return true;
     }
     if typed_call!(
@@ -4072,7 +4111,16 @@ fn idle_gamepad_events(e: &mut Engine, this: Ptr<InterfaceManager>, state: &mut 
                 consumed = if code == 0x29 {
                     false
                 } else {
-                    e.call(MENU_CONSOLE_IDLE, &args![state.console, key]).bool()
+                    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::interface::FAMILY,
+                        0x0071_b210,
+                        crate::interface::console_input::menu_console_idle(
+                            e,
+                            crate::word_as(state.console),
+                            crate::word_as(key)
+                        )
+                    ))
+                    .bool()
                 };
                 if consumed {
                     key = translate_controls_events(e, this, slot);
@@ -5749,14 +5797,17 @@ pub fn fn_0070f4e0(e: &mut Engine, this: Ptr<InterfaceManager>, callback: u32, v
     if e.global::<u8>(PLAYER_BUSY_FLAG) != 0 {
         return;
     }
-    if e.call(WEAPON_STATE_FLOAT, &args![WEAPON_STATE_OBJECT])
-        .f64()
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::ai::FAMILY, 0x008d_1cf0, crate::ai::run_008d1b30::value(e); words WEAPON_STATE_OBJECT)).f64()
         != 0.0
     {
         return;
     }
     let owner = e.global::<u32>(FLAGS_OWNER_8804);
-    if e.call(FLAGS_QUERY_00701450, &args![owner, 1u32]).bool() {
+    if engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_1450,
+        crate::interface::faders::opaque(e, crate::word_as(owner), crate::word_as(1u32))
+    ) {
         return;
     }
     if value != 0 {
@@ -8186,7 +8237,7 @@ fn pick_lock_and_door_lines(
                     );
                 }
             }
-            let line = e.call(TRIM_TEXT, &args![buffer, 0u32]).u32();
+            let line = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(buffer)); words buffer ; unused 0u32);
             pick_line(e, text, y, line_height, &args![line]);
         });
     }
@@ -8887,7 +8938,11 @@ fn pick_tile_search(
     root: u32,
     pick: Ptr,
 ) -> u32 {
-    e.call(NI_PICK_SET_BYTE_10, &args![pick, 0u32]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0063_2d20,
+        crate::env::cast::set_pick_mode(e, crate::word_as(pick), crate::word_as(0u32))
+    );
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0045_8b30,
@@ -9343,7 +9398,7 @@ pub fn interface_manager_create_scene_graph(
         let mut graph = existing;
         if graph == 0 {
             graph = construct_new(e, NI_ALLOC, 0xc0, |e, block| {
-                let name = e.call(PASS_THROUGH, &args![name, 0u32]).u32();
+                let name = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(name)); words name ; unused 0u32);
                 typed_call!(
                     crate::dispatch::FAMILY,
                     0x0087_8610,
@@ -9720,7 +9775,7 @@ fn finish_menus(e: &mut Engine, this: Ptr<InterfaceManager>, scene: u32, culling
     )
     .into_ret()
     .u32();
-    e.call(ACCUMULATE_FINISH, &args![camera, accumulator, 0u32]);
+    engine_core::typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(camera), crate::word_as(accumulator)); words camera, accumulator ; unused 0u32);
     typed_call!(
         crate::scene::FAMILY,
         0x004a_0fd0,
@@ -10601,7 +10656,7 @@ fn render_menus_in(e: &mut Engine, this: Ptr<InterfaceManager>) {
                 let node = typed_call!(crate::scene::FAMILY, 0x0055_85e0, crate::scene::frame::held_at_8(e, crate::word_as(renderer))).into_ret().u32();
                 typed_call!(crate::animation::FAMILY, 0x0063_3c90, crate::animation::queued::pointer_init(e, crate::word_as(holder), crate::word_as(node)));
                 if typed_call!(crate::magic::FAMILY, 0x0068_3a60, crate::magic::fields::bstempeffectgeometrydecal_read_global_u32(e)).into_ret().u32() != 0 {
-                    if e.call(0x0071_4a00, &[]).bool() {
+                    if engine_core::typed_call!(crate::interface::FAMILY, 0x0071_4a00, crate::interface::methods::interfacemanager_read_global_worker_object(e)) {
                         typed_call!(crate::geometry::FAMILY, 0x00a8_1a80, crate::geometry::nimain_lifecycle::flush_interface_object(e));
                     }
                     typed_call!(crate::interface::FAMILY, 0x0071_4960, crate::interface::operations::interfacemanager_query_worker_object(e, crate::word_as(0xffff_ffffu32)));
@@ -10616,7 +10671,7 @@ fn render_menus_in(e: &mut Engine, this: Ptr<InterfaceManager>) {
                     reset_render_pass(e);
                 }
                 if typed_call!(crate::magic::FAMILY, 0x0068_3a60, crate::magic::fields::bstempeffectgeometrydecal_read_global_u32(e)).into_ret().u32() != 0 {
-                    e.call(0x0071_4900, &[]);
+                    engine_core::typed_call!(crate::interface::FAMILY, 0x0071_4900, crate::interface::operations::interfacemanager_read_global(e));
                 }
                 typed_call!(crate::dispatch::FAMILY, 0x0045_cec0, crate::dispatch::refs::release_held(e, crate::word_as(holder)));
             });
@@ -11323,7 +11378,13 @@ pub fn fn_007154b0(e: &mut Engine, this: Ptr<InterfaceManager>, event: i32, key:
     )
     .into_ret()
     .u32();
-    if character == 0x1b && !e.call(0x0071_5770, &[]).bool() {
+    if character == 0x1b
+        && !engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0071_5770,
+            crate::interface::methods::interfacemanager_xui_is_up(e)
+        )
+    {
         0
     } else if character == 8 {
         typed_call!(
@@ -11960,7 +12021,11 @@ pub fn interface_manager_update_all_timers(e: &mut Engine, this: Ptr<InterfaceMa
         .i32();
         let elapsed = if state == 4 {
             let time = frame_time(e);
-            let rate = e.call(0x0071_6440, &[]).f32() as f64;
+            let rate = engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0071_6440,
+                crate::interface::fields::interfacemanager_read_timer_rate(e)
+            ) as f64;
             time / rate + elapsed
         } else {
             frame_time(e) + elapsed

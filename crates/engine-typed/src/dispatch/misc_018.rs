@@ -173,7 +173,15 @@ pub fn ni_t_array_set_at_grow(e: &mut Engine, this: Ptr, index: u32, element: u3
     let size = u32::from(e.mem.u16(this.addr() + 8));
     if index >= size {
         let grow = u32::from(e.mem.u16(this.addr() + 0xe));
-        e.call(ARRAY_SET_SIZE, &args![this, grow.wrapping_add(index)]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_ad30,
+            crate::ai::run_0096ad00::fn_0096ad30(
+                e,
+                crate::word_as(this),
+                crate::word_as(grow.wrapping_add(index))
+            )
+        );
     }
     typed_call!(
         crate::process::FAMILY,
@@ -816,10 +824,7 @@ pub fn seen_data_draw_seen_data(e: &mut Engine, this: Ptr, node: u32, origin: u3
                 let z = x87_quiet_bits(e.mem.u32(point + 8));
                 let y = x87_store32(x87_add(x87_load32(e.mem.u32(point + 4)), x87_m32(half)));
                 let x = x87_store32(x87_add(x87_load32(e.mem.u32(point)), x87_m32(half)));
-                e.call(
-                    PLACE_RECTANGLE,
-                    &args![rectangle, x87_quiet_bits(x), x87_quiet_bits(y), z],
-                );
+                engine_core::typed_call!(crate::forms::FAMILY, 0x004b_c1f0, crate::forms::run_004baf10::fn_004bc1f0(e, crate::word_as(rectangle), crate::word_as(x87_quiet_bits(x)), crate::word_as(x87_quiet_bits(y)), crate::word_as(z)));
             }
             bit = bit.wrapping_add(1);
         }

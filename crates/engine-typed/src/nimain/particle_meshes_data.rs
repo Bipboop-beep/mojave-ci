@@ -383,7 +383,15 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiParticleMeshesData>, strin
         let count = u32::from(e.mem.u16(strings.addr() + 0xa));
         if count >= u32::from(e.mem.u16(strings.addr() + 8)) {
             let grow_by = u32::from(e.mem.u16(strings.addr() + 0xe));
-            e.call(ARRAY_SET_SIZE, &args![strings, grow_by + count]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0096_ad30,
+                crate::ai::run_0096ad00::fn_0096ad30(
+                    e,
+                    crate::word_as(strings),
+                    crate::word_as(grow_by + count)
+                )
+            );
         }
         typed_call!(
             crate::process::FAMILY,

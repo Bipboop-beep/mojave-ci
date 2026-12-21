@@ -442,7 +442,12 @@ pub fn fit_tree(e: &mut Engine, this: Ptr, node: u32, length: f32, size: f32) {
         let divisor = if x87_load32(size.to_bits()) > zero {
             x87_quiet_bits(size.to_bits())
         } else {
-            let value = e.call(GEOMETRY_SIZE, &args![this, node]).f64();
+            let value = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0097_9840,
+                crate::ai::run_00979510::fn_00979840(e, crate::word_as(this), crate::word_as(node))
+            ))
+            .f64();
             x87_store32(value)
         };
         let divisor = x87_quiet_bits(divisor);

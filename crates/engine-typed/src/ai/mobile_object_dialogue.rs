@@ -744,7 +744,16 @@ pub fn stop_current_dialogue(e: &mut Engine, this: Ptr) {
                 0x0057_9200,
                 crate::cell_refs::fields::tesobjectrefr_test_bit_3_at_25(e, crate::word_as(topic))
             ) {
-                e.call(0x0061_f170, &args![topic, 1u32, this]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0061_f170,
+                    crate::forms::topic_info::run_result(
+                        e,
+                        crate::word_as(topic),
+                        crate::word_as(1u32),
+                        crate::word_as(this)
+                    )
+                );
             }
             let extras = extras_of(e, this);
             e.call(0x005a_c750, &args![script, extras, 0x40000u32]);
@@ -1460,7 +1469,15 @@ fn controller_of(e: &mut Engine, object: u32) -> u32 {
 /// The talk sequence's state on the controller (`0047a520`), or 0.
 fn talk_sequence_of(e: &mut Engine, controller: u32) -> u32 {
     let sequence = typed_call!(FAMILY, 0x0093_5ef0, talk_sequence(e));
-    e.call(0x0047_a520, &args![controller, sequence]).u32()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_a520,
+        crate::forms::bgsopencloseform::fn_0047a520(
+            e,
+            crate::word_as(controller),
+            crate::word_as(sequence)
+        )
+    )
 }
 
 /// The talk sequence ended on the controller: `0049bf10` with 0.0, then the manager's finish
@@ -1737,7 +1754,16 @@ fn finish_topic(e: &mut Engine, this: u32) {
             crate::cell_refs::fields::tesobjectrefr_test_bit_3_at_25(e, crate::word_as(topic))
         )
     {
-        e.call(0x0061_f170, &args![topic, 1u32, this]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_f170,
+            crate::forms::topic_info::run_result(
+                e,
+                crate::word_as(topic),
+                crate::word_as(1u32),
+                crate::word_as(this)
+            )
+        );
     }
     if last {
         let extras = extras_of(e, this);
@@ -1843,7 +1869,11 @@ fn show_dialogue(e: &mut Engine, this: u32) {
                 ) != 0)
                 {
                     let text = response_text(e, response);
-                    let name = e.call(0x0055_d520, &args![this]).u32();
+                    let name = engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0055_d520,
+                        crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(this))
+                    );
                     e.with_stack(264, |e, buffer| {
                         e.call(0x00ec_623a, &args![buffer, NAMED_SUBTITLE, name, text]);
                         show_subtitle(e, this, Subtitle::Given(buffer.addr()));
@@ -2083,7 +2113,16 @@ fn step_talk_sequence(e: &mut Engine, this: u32, controller: u32, acquired: u32)
     }
     let process = process_of(e, this);
     let response = e.vcall(process, 0x748, &[]).u32();
-    let value = e.call(0x004d_50e0, &args![response, steps]).f64();
+    let value = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_50e0,
+        crate::cell_refs::run_004d50e0::fn_004d50e0(
+            e,
+            crate::word_as(response),
+            crate::word_as(steps)
+        )
+    ))
+    .f64();
     let mut value = x87_store32(value);
     if x87_load32(value) < double_at(e, ACTIVATOR_FLOOR) {
         value = quiet_at(e, ACTIVATOR_FLOOR_VALUE);

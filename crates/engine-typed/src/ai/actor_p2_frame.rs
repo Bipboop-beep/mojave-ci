@@ -131,7 +131,14 @@ pub fn change_process_level(e: &mut Engine, this: Ptr) -> bool {
             }
             let process = process_of(e, actor);
             if e.vcall(process, PROCESS_SLOT_LEVEL_STATE, &[]).u32() == 5 {
-                e.call(REFERENCE_DISABLE, &args![this]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_4400,
+                    crate::cell_refs::object_refr_p4::tes_object_refr_disable(
+                        e,
+                        crate::word_as(this)
+                    )
+                );
                 return false;
             }
         }
@@ -409,7 +416,11 @@ pub fn reset_loaded_animations(e: &mut Engine, this: Ptr) {
             .addr();
             if slash != 0 {
                 e.mem.set_u8(slash, 0);
-                let folder = e.call(FOLDER_OF, &args![files]).u32();
+                let folder = engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0071_7e50,
+                    crate::ai::baseprocess::fn_00717e50(e, crate::word_as(files))
+                );
                 typed_call!(
                     crate::animation::FAMILY,
                     0x0049_0330,
@@ -608,7 +619,15 @@ pub fn update_3d_position(e: &mut Engine, this: Ptr) {
             );
         }
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, rotation));
-        e.call(MAKE_ROTATION, &args![rotation, heading]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_0c90,
+            crate::cell_refs::bgsdecalmanager::fn_004a0c90(
+                e,
+                crate::word_as(rotation),
+                crate::word_as(heading)
+            )
+        );
         if controller != 0 {
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, second));
             for make in [MAKE_X_ROTATION, MAKE_Y_ROTATION] {
@@ -712,7 +731,17 @@ pub fn update_3d_position(e: &mut Engine, this: Ptr) {
         0x008d_6f30,
         ai_queries::queries::word_at_40(e, actor)
     );
-    e.call(CELL_UPDATE_REFERENCE, &args![cell, this, 1u32, dismembered]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_a070,
+        crate::cell_refs::cell_updates::fn_0054a070(
+            e,
+            crate::word_as(cell),
+            crate::word_as(this),
+            crate::word_as(1u32),
+            crate::word_as(dismembered)
+        )
+    );
     if typed_call!(
         game_update::FAMILY,
         0x0049_38e0,

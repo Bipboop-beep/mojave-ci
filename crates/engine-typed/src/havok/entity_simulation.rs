@@ -1602,7 +1602,17 @@ pub fn hkp_all_cd_point_collector_sort_hits(e: &mut Engine, this: Ptr) {
     if size > 1 {
         let data = Ptr::<()>::new(e.mem.u32(hits.addr()));
         let comparison = this.addr() & MASK;
-        e.call(0x009b_2ed0, &args![data, 0i32, size - 1, comparison]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009b_2ed0,
+            crate::ai::explosion::fn_009b2ed0(
+                e,
+                crate::word_as(data),
+                crate::word_as(0i32),
+                crate::word_as(size - 1),
+                crate::word_as(comparison)
+            )
+        );
     }
 }
 

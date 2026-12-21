@@ -103,7 +103,15 @@ fn position_model(e: &mut Engine, model: Ptr, top: u32) {
             f32::from_bits(angle)
         )
     );
-    e.call(0x004a_0c90, &args![tilt, angle]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_0c90,
+        crate::cell_refs::bgsdecalmanager::fn_004a0c90(
+            e,
+            crate::word_as(tilt),
+            crate::word_as(angle)
+        )
+    );
     let rotation = typed_call!(
         dispatch::FAMILY,
         0x0043_f8d0,
@@ -118,7 +126,17 @@ fn position_model(e: &mut Engine, model: Ptr, top: u32) {
     }
     let z = setting(e, 0x011d_b62c);
     let y = setting(e, 0x011d_b614);
-    e.call(0x004b_c1f0, &args![model, quiet(x), y, z]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_c1f0,
+        crate::forms::run_004baf10::fn_004bc1f0(
+            e,
+            crate::word_as(model),
+            crate::word_as(quiet(x)),
+            crate::word_as(y),
+            crate::word_as(z)
+        )
+    );
     update(e, model, top - 0x24);
 }
 fn projection(e: &mut Engine, camera: Ptr, frustum: u32) {
@@ -137,7 +155,15 @@ fn projection(e: &mut Engine, camera: Ptr, frustum: u32) {
     let near = setting(e, 0x0120_3144);
     e.mem.set_u32(frustum + 16, near);
     let ratio = x87_store32(x87_div(x87_load32(e.mem.u32(frustum + 20)), x87_m32(near)));
-    e.call(0x0050_7700, &args![camera, quiet(ratio)]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_7700,
+        crate::forms::unplaced_a_004::set_float_fc(
+            e,
+            crate::word_as(camera),
+            crate::word_as(quiet(ratio))
+        )
+    );
     let width = if e.mem.u8(WIDE) != 0 {
         e.global::<i32>(0x011f_9434)
     } else {
@@ -308,7 +334,17 @@ fn position_root(e: &mut Engine, menu: Ptr) {
     }
     let x = quiet(e.global::<u32>(0x0107_8bb0));
     let node = root(e, menu);
-    e.call(0x004b_c1f0, &args![node, x, 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_c1f0,
+        crate::forms::run_004baf10::fn_004bc1f0(
+            e,
+            crate::word_as(node),
+            crate::word_as(x),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    );
 }
 fn finish_screen(e: &mut Engine, menu: Ptr, model: Ptr, color: u32) {
     let bound = typed_call!(leaf::FAMILY, 0x0043_d450, leaf::world_bound(e, model));

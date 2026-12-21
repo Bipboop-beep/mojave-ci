@@ -858,10 +858,30 @@ fn load_indexed_part(
             .bool()
             {
                 let texture = element(race + 0x230, 0x60, sex, 0xc, part);
-                e.call(LOAD_TEXTURE_CHUNK, &args![texture, file]);
-            } else if e.call(IS_MODEL_CHUNK, &args![chunk]).bool() {
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_e3d0,
+                    crate::forms::record_loaders::load_texture(
+                        e,
+                        crate::word_as(texture),
+                        crate::word_as(file)
+                    )
+                );
+            } else if engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_9280,
+                crate::forms::models::is_model_chunk(e, crate::word_as(chunk))
+            ) {
                 let model = element(race + 0xb0, 0xc0, sex, 0x18, part);
-                e.call(LOAD_MODEL_CHUNK, &args![model, file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_92d0,
+                    crate::forms::models::load_model(
+                        e,
+                        crate::word_as(model),
+                        crate::word_as(file)
+                    )
+                );
             }
         }
         return;
@@ -876,15 +896,35 @@ fn load_indexed_part(
         .bool()
         {
             let texture = element(race + 0x2f0, 0x24, sex, 0xc, index);
-            e.call(LOAD_TEXTURE_CHUNK, &args![texture, file]);
-        } else if e.call(IS_MODEL_CHUNK, &args![chunk]).bool() {
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_e3d0,
+                crate::forms::record_loaders::load_texture(
+                    e,
+                    crate::word_as(texture),
+                    crate::word_as(file)
+                )
+            );
+        } else if engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_9280,
+            crate::forms::models::is_model_chunk(e, crate::word_as(chunk))
+        ) {
             let model = element(race + 0x338, 0x48, sex, 0x18, index);
-            e.call(LOAD_MODEL_CHUNK, &args![model, file]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_92d0,
+                crate::forms::models::load_model(e, crate::word_as(model), crate::word_as(file))
+            );
         }
     }
     if index == 3 {
         let model = element(race + 0x3c8, 0x18, sex, 0, 0);
-        e.call(LOAD_MODEL_CHUNK, &args![model, file]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_92d0,
+            crate::forms::models::load_model(e, crate::word_as(model), crate::word_as(file))
+        );
     }
 }
 
@@ -1062,7 +1102,11 @@ pub fn tes_race_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 }
                 e.with_stack(4, |e, slot| {
                     e.mem.set_u32(slot.addr(), block);
-                    let list = e.call(0x0071_7e50, &args![race + 0x40]).u32();
+                    let list = engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0071_7e50,
+                        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(race + 0x40))
+                    );
                     typed_call!(
                         crate::ai::FAMILY,
                         0x0090_5820,
@@ -1424,7 +1468,12 @@ fn add_sex_marker(e: &mut Engine, sex: u32) {
 fn save_form_list(e: &mut Engine, list: u32, tag: u32) {
     let mut node = list;
     let mut index = 0u32;
-    let count = e.call(LIST_COUNT, &args![node]).u32();
+    let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(node))
+    ))
+    .u32();
     let (size, overflow) = count.overflowing_mul(4);
     let block = typed_call!(
         crate::crt::FAMILY,
@@ -1625,8 +1674,19 @@ pub fn fn_00611e50(e: &mut Engine, this: Ptr) {
         0x0048_d330,
         crate::forms::component_queries::tes_spell_list_save(e, crate::word_as(base + 0x2c))
     );
-    e.call(REACTION_SAVE, &args![base + 0x40]);
-    if e.call(SAVE_SWAPS_BYTES, &[]).u32() as u8 != 0 {
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_bb70,
+        crate::forms::reactions::save_records(e, crate::word_as(base + 0x40))
+    );
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1500,
+        crate::forms::fields::read_byte_order_flag(e)
+    ))
+    .u32() as u8
+        != 0
+    {
         e.inline_helper().call(0x0061_1db0, &args![base + 0x50]);
     }
     typed_call!(
@@ -1639,7 +1699,14 @@ pub fn fn_00611e50(e: &mut Engine, this: Ptr) {
             crate::word_as(0x24u32)
         )
     );
-    if e.call(SAVE_SWAPS_BYTES, &[]).u32() as u8 != 0 {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1500,
+        crate::forms::fields::read_byte_order_flag(e)
+    ))
+    .u32() as u8
+        != 0
+    {
         e.inline_helper().call(0x0061_1db0, &args![base + 0x50]);
     }
     for (offset, tag) in [(0x504u32, CHUNK_ONAM), (0x508, CHUNK_YNAM)] {

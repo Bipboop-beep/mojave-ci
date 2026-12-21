@@ -656,7 +656,12 @@ pub fn fn_0053f1e0(
 /// capacity (`0062a100`) is smaller, reserves (`hkArrayUtil::_reserve`) the
 /// larger of twice the capacity and `size`, with element size 1.
 pub fn fn_00540bc0(e: &mut Engine, this: Ptr, allocator: u32, size: i32) {
-    let capacity = e.call(HK_ARRAY_CAPACITY, &args![this]).i32();
+    let capacity = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_a100,
+        crate::havok::arrays::word_capacity(e, crate::word_as(this))
+    ))
+    .i32();
     if capacity < size {
         let doubled = capacity.wrapping_shl(1);
         let wanted = if size < doubled { doubled } else { size };

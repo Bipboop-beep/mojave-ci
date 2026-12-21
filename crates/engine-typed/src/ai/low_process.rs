@@ -857,7 +857,17 @@ pub fn update_package_target_for_combat(
             return false;
         }
         e.mem.set_u32(data.wrapping_add(4), 1);
-    } else if !e.call(PATROL_SET_NEXT_REFERENCE, &args![data, 1u32]).bool() {
+    } else if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009f_2ea0,
+        crate::ai::ai_059::patrol_actor_package_data_set_next_reference_for_patrol(
+            e,
+            crate::word_as(data),
+            crate::word_as(1u32)
+        )
+    ))
+    .bool()
+    {
         return false;
     }
     set_patrol_extra_target(e, data, actor);
@@ -1621,9 +1631,16 @@ pub fn process_patrol_at_ref(e: &mut Engine, this: Ptr, actor: Ptr, data: Ptr, t
     );
     let mut left = to_float(loaded(time.to_bits()) - f64::from(wait));
     if f64::from(left) > e.mem.f64(ZERO_DOUBLE) {
-        if !e
-            .call(PATROL_SET_NEXT_REFERENCE, &args![data_word, 1u32])
-            .bool()
+        if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009f_2ea0,
+            crate::ai::ai_059::patrol_actor_package_data_set_next_reference_for_patrol(
+                e,
+                crate::word_as(data_word),
+                crate::word_as(1u32)
+            )
+        ))
+        .bool()
         {
             add_to_procedure_index_running_slot(e, process, actor.addr(), 1);
             return 0.0;
@@ -2269,7 +2286,17 @@ pub fn process_remove_worn(e: &mut Engine, this: Ptr, actor: u32, advance: u8) {
     };
     if npc != 0 {
         let worn = e.vcall(actor, 0x1e8, &[]).u32();
-        e.call(NPC_INIT_DEFAULT_WORN, &args![npc, actor, worn, 1u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0060_6540,
+            crate::forms::npc::fn_00606540(
+                e,
+                crate::word_as(npc),
+                crate::word_as(actor),
+                crate::word_as(worn),
+                crate::word_as(1u32)
+            )
+        );
     } else if creature != 0 {
         engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -2367,9 +2394,15 @@ pub fn process_sandbox(e: &mut Engine, this: Ptr, actor: Ptr) {
                     crate::word_as(next)
                 )
             );
-            e.call(
-                REFERENCE_MOVE_TO_NEW_SPACE,
-                &args![actor, next_cell, world_space],
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_3800,
+                crate::cell_refs::object_refr_p4::tes_object_refr_move_ref_to_new_space(
+                    e,
+                    crate::word_as(actor),
+                    crate::word_as(next_cell),
+                    crate::word_as(world_space)
+                )
             );
         }
         return;
@@ -4592,10 +4625,23 @@ pub fn process_follow(
         let package = current_package(e, process);
         if e.mem.u32(package.wrapping_add(PACKAGE_FLAGS)) & PACKAGE_FOLLOW_FLAG != 0 {
             let player = e.mem.u32(PLAYER);
-            if e.call(PLAYER_FOLLOWER_TEST, &args![player, actor]).bool() {
+            if engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0096_2720,
+                crate::ai::player_character_p3::fn_00962720(
+                    e,
+                    crate::word_as(player),
+                    crate::word_as(actor)
+                )
+            ) {
                 return;
             }
-            let count = e.call(PLAYER_FOLLOWER_COUNT, &args![player]).i32();
+            let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0096_2620,
+                crate::ai::player_character_p3::fn_00962620(e, crate::word_as(player))
+            ))
+            .i32();
             if count >= e.mem.i32(FOLLOW_LIMIT_SETTING.wrapping_add(4)) {
                 return;
             }
@@ -6555,9 +6601,17 @@ pub fn process_activate(e: &mut Engine, this: Ptr, actor: Ptr, acquire: u8) -> b
             }
         }
         if !e.vcall(target(e), 0x100, &[]).bool() || dead_object {
-            e.call(
-                REFERENCE_ACTIVATE,
-                &args![target(e), actor, 1u32, amount, count],
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_3170,
+                crate::cell_refs::object_refr_p4::tes_object_refr_activate(
+                    e,
+                    crate::word_as(target(e)),
+                    crate::word_as(actor),
+                    crate::word_as(1u32),
+                    crate::word_as(amount),
+                    crate::word_as(count)
+                )
             );
             drop_acquire_object(e, process);
             add_to_procedure_index_running_slot(e, process, actor, 2);
@@ -6576,9 +6630,17 @@ pub fn process_activate(e: &mut Engine, this: Ptr, actor: Ptr, acquire: u8) -> b
                     );
                 } else if e.mem.u8(object.wrapping_add(8)) != 0 {
                     let amount = e.mem.u32(object.wrapping_add(4));
-                    e.call(
-                        REFERENCE_ACTIVATE,
-                        &args![target(e), actor, 1u32, amount, count],
+                    engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0057_3170,
+                        crate::cell_refs::object_refr_p4::tes_object_refr_activate(
+                            e,
+                            crate::word_as(target(e)),
+                            crate::word_as(actor),
+                            crate::word_as(1u32),
+                            crate::word_as(amount),
+                            crate::word_as(count)
+                        )
                     );
                     drop_acquire_object(e, process);
                 }
@@ -6588,9 +6650,17 @@ pub fn process_activate(e: &mut Engine, this: Ptr, actor: Ptr, acquire: u8) -> b
             }
         }
     } else if !e.vcall(target(e), 0x100, &[]).bool() {
-        e.call(
-            REFERENCE_ACTIVATE,
-            &args![target(e), actor, 0u32, 0u32, 1u32],
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_3170,
+            crate::cell_refs::object_refr_p4::tes_object_refr_activate(
+                e,
+                crate::word_as(target(e)),
+                crate::word_as(actor),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(1u32)
+            )
         );
     } else if procedure(e, package) == 2 {
         let other = e.mem.u32(actor.wrapping_add(0x68));
@@ -6891,7 +6961,15 @@ fn move_to_package_location(e: &mut Engine, actor: u32, package: u32) -> (u32, u
         let point = e
             .call(GET_LOCATION_COORD, &args![package, temp, actor])
             .u32();
-        e.call(REFERENCE_SET_LOCATION, &args![actor, point]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5830,
+            crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(
+                e,
+                crate::word_as(actor),
+                crate::word_as(point)
+            )
+        );
     });
     let cell = e.call(PACKAGE_LOCATION_CELL, &args![package, actor]).u32();
     let space = e
@@ -6929,7 +7007,15 @@ fn enumerate_doors(e: &mut Engine, actor: u32, callback: u32) {
 /// world space.
 fn place_at(e: &mut Engine, actor: u32, reference: u32) -> (u32, u32) {
     let position = e.vcall(reference, 0x1f4, &[]).u32();
-    e.call(REFERENCE_SET_LOCATION, &args![actor, position]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5830,
+        crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(
+            e,
+            crate::word_as(actor),
+            crate::word_as(position)
+        )
+    );
     (
         parent_cell(e, reference),
         engine_core::typed_call!(
@@ -7059,14 +7145,22 @@ pub fn update_missed_packages(e: &mut Engine, this: Ptr, mobile: Ptr, flag: u8) 
                             };
                             if reference != 0 && form_flags(e, reference) & 0x20 == 0 {
                                 let position = e.vcall(reference, 0x1f4, &[]).u32();
-                                e.call(REFERENCE_SET_LOCATION, &args![actor, position]);
+                                engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_5830, crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(e, crate::word_as(actor), crate::word_as(position)));
                                 set_angle = true;
                                 if !e.vcall(reference, 0x100, &[]).bool()
                                     && form_flags(e, reference) & (0x800 | 0x20) == 0
                                 {
-                                    e.call(
-                                        REFERENCE_ACTIVATE,
-                                        &args![reference, actor, 0u32, 0u32, 1u32],
+                                    engine_core::typed_call!(
+                                        crate::cell_refs::FAMILY,
+                                        0x0057_3170,
+                                        crate::cell_refs::object_refr_p4::tes_object_refr_activate(
+                                            e,
+                                            crate::word_as(reference),
+                                            crate::word_as(actor),
+                                            crate::word_as(0u32),
+                                            crate::word_as(0u32),
+                                            crate::word_as(1u32)
+                                        )
                                     );
                                 }
                                 cell = parent_cell(e, reference);
@@ -7159,7 +7253,16 @@ pub fn update_missed_packages(e: &mut Engine, this: Ptr, mobile: Ptr, flag: u8) 
                         )
                     );
                 }
-                e.call(REFERENCE_MOVE_TO_NEW_SPACE, &args![actor, cell, space]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_3800,
+                    crate::cell_refs::object_refr_p4::tes_object_refr_move_ref_to_new_space(
+                        e,
+                        crate::word_as(actor),
+                        crate::word_as(cell),
+                        crate::word_as(space)
+                    )
+                );
                 clear_current_package_slot(e, process);
                 clear_current_data_slot(e, process, actor);
             }

@@ -54,7 +54,17 @@ fn image_node(e: &mut Engine, menu: Ptr, width: i32) -> Ptr {
     };
     let x = x87_store32(f64::from(origin.wrapping_sub(offset)));
     let z = x87_store32(f64::from(e.mem.i32(menu.byte_add(0x4c).addr())));
-    e.call(0x004b_c1f0, &args![node, x, 0u32, z]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_c1f0,
+        crate::forms::run_004baf10::fn_004bc1f0(
+            e,
+            crate::word_as(node),
+            crate::word_as(x),
+            crate::word_as(0u32),
+            crate::word_as(z)
+        )
+    );
     let property = screen::alpha_property(e);
     screen::attach(e, node, property);
     node
@@ -105,7 +115,11 @@ fn surface(e: &mut Engine, shape: Ptr, texture: u32, alpha: f32) {
         )
     });
     const COLOR: u32 = 0x011a_9b7c;
-    e.call(0x004b_c450, &args![material, COLOR]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_c450,
+        crate::forms::run_004bc3d0::fn_004bc450(e, crate::word_as(material), crate::word_as(COLOR))
+    );
     typed_call!(
         dispatch::FAMILY,
         0x0045_34f0,

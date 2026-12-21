@@ -469,7 +469,7 @@ pub fn tes_object_refr_activate(
             )
             .into_ret()
             .u32();
-            let verb = e.call(0x0046_4f30, &args![verb_source, 0u32]).u32();
+            let verb = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(verb_source)); words verb_source ; unused 0u32);
             let activator_base =
                 typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, activator));
             let activator_name = typed_call!(
@@ -1343,7 +1343,11 @@ pub fn fn_00573f40(e: &mut Engine, this: Ptr<TESObjectREFR>) {
     let cell = parent_cell(e, me);
     if cell != 0 && is_actor(e, me) {
         let cell = parent_cell(e, me);
-        e.call(0x0054_5590, &args![cell, me]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_5590,
+            crate::cell_refs::cell_object::fn_00545590(e, crate::word_as(cell), crate::word_as(me))
+        );
     }
     let list = extra_list(e, me);
     let ash_pile = typed_call!(
@@ -1604,7 +1608,11 @@ pub fn fn_00573f40(e: &mut Engine, this: Ptr<TESObjectREFR>) {
     .f64()
         > e.global::<f64>(0x0101_2060)
     {
-        e.call(0x0057_43f0, &[]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_43f0,
+            crate::cell_refs::fields::tesobjectrefr_write_global_u8_1(e)
+        );
     }
     let mut node = typed_call!(
         crate::cell_refs::FAMILY,
@@ -1763,8 +1771,22 @@ pub fn tes_object_refr_disable(e: &mut Engine, this: Ptr<TESObjectREFR>) {
                 0x0082_4970,
                 crate::magic::magic_target::dispel_all(e, crate::word_as(actor + 0x94))
             );
-            if e.call(0x0057_0f60, &[]).u32() as i32 > 0 {
-                e.call(0x008c_ddd0, &args![me, 1u32]);
+            if engine_core::typed_call!(
+                crate::refr_3d::FAMILY,
+                0x0057_0f60,
+                crate::refr_3d::set_3d::fn_00570f60(e)
+            ) as i32
+                > 0
+            {
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x008c_ddd0,
+                    crate::ai::attached_arrows::delete_attached(
+                        e,
+                        crate::word_as(me),
+                        crate::word_as(1u32)
+                    )
+                );
             }
             let current_player = player(e);
             typed_call!(
@@ -1799,7 +1821,15 @@ pub fn tes_object_refr_disable(e: &mut Engine, this: Ptr<TESObjectREFR>) {
                 .bool()
             {
                 let cell = parent_cell(e, me);
-                e.call(0x0054_5560, &args![cell, me]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_5560,
+                    crate::cell_refs::cell_object::fn_00545560(
+                        e,
+                        crate::word_as(cell),
+                        crate::word_as(me)
+                    )
+                );
             }
             if e.vcall(actor, 0x2e8, &args![]).bool() {
                 typed_call!(

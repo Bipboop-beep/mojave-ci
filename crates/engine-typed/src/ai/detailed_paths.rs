@@ -965,7 +965,11 @@ fn other_at_path_end(e: &mut Engine, this: Ptr<H>, other: u32, block: Ptr) -> Op
         crate::pathing::smoother_pov::last_node(e, crate::word_as(path))
     )
     .addr();
-    let location = e.call(PLUS_4, &args![node]).u32();
+    let location = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(node))
+    );
     engine_core::typed_call!(
         crate::pathing::FAMILY,
         0x006d_cc40,
@@ -1036,7 +1040,11 @@ fn request_of(e: &mut Engine, this: Ptr<H>) -> u32 {
 }
 
 fn reset_move_delta(e: &mut Engine, this: Ptr<H>) {
-    e.call(RESET_MOVE_DELTA, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009e_8790,
+        crate::ai::detailed_path_handler::fn_009e8790(e, crate::word_as(this))
+    );
 }
 
 fn resolve_form(e: &mut Engine, id: u32, target: u32) -> u32 {
@@ -1181,7 +1189,7 @@ fn tether_to_path_end(e: &mut Engine, this: Ptr<H>) {
             crate::pathing::smoother_pov::last_node(e, crate::word_as(path))
         )
         .addr();
-        let location = e.call(PLUS_4, &args![node]).u32();
+        let location = engine_core::typed_call!(crate::ai::FAMILY, 0x0071_7e50, crate::ai::baseprocess::fn_00717e50(e, crate::word_as(node)));
         let copied = engine_core::typed_call!(crate::scripts::FAMILY, 0x005c_3420, crate::scripts::quest_commands::copy_position_words(e, crate::word_as(location), crate::word_as(local)); registers location, local).u32();
         copy_point(e, this.addr() + H::TetherTargetPoint.off, copied);
     });
@@ -1262,7 +1270,11 @@ fn update_request_new_path(e: &mut Engine, this: Ptr<H>) -> Option<u32> {
                 0x009d_db30,
                 super::actor_mover::last_node(e, crate::word_as(path))
             );
-            e.call(PLUS_4, &args![last]).u32()
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0071_7e50,
+                crate::ai::baseprocess::fn_00717e50(e, crate::word_as(last))
+            )
         } else {
             let current = request_of(e, this);
             engine_core::typed_call!(
@@ -1588,7 +1600,15 @@ pub fn init(e: &mut Engine, this: Ptr<H>, start_distance: f32, update_seconds: f
         }
     }
 
-    if e.call(CHECK_GOAL_REACHED, &args![this]).u32() == 0 {
+    if engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009e_8000,
+        crate::ai::detailed_path_handler::detailed_actor_path_handler_check_goal_reached(
+            e,
+            crate::word_as(this)
+        )
+    ) == 0
+    {
         let heading = e.with_stack(12, |e, target| {
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, target));
             let have_look_at = !e.get(this, H::bIgnoreLookAtPoint) && {
@@ -1693,7 +1713,14 @@ pub fn update(e: &mut Engine, this: Ptr<H>, seconds: f32) -> u32 {
         super::actor_core_packages::can_move(e, crate::word_as(actor))
     ) {
         if path_of(e, this) != 0 {
-            let goal = e.call(CHECK_GOAL_REACHED, &args![this]).u32();
+            let goal = engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009e_8000,
+                crate::ai::detailed_path_handler::detailed_actor_path_handler_check_goal_reached(
+                    e,
+                    crate::word_as(this)
+                )
+            );
             if goal == 5 {
                 reset_move_delta(e, this);
                 e.set(this, H::eState, STATE_DONE);
@@ -1750,7 +1777,14 @@ pub fn update(e: &mut Engine, this: Ptr<H>, seconds: f32) -> u32 {
     }
 
     if !e.get(this, H::bRotateMode) && !e.get(this, H::bWaitingForUpdate) {
-        let goal = e.call(CHECK_GOAL_REACHED, &args![this]).u32();
+        let goal = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009e_8000,
+            crate::ai::detailed_path_handler::detailed_actor_path_handler_check_goal_reached(
+                e,
+                crate::word_as(this)
+            )
+        );
         if goal != 0
             && (goal != 5
                 || typed_call!(
@@ -2044,7 +2078,7 @@ pub fn update(e: &mut Engine, this: Ptr<H>, seconds: f32) -> u32 {
                 let difference = block.byte_add(12);
                 let path = path_of(e, this);
                 let source = engine_core::typed_call!(crate::pathing::FAMILY, 0x006b_05a0, crate::pathing::smoother_pov::last_node(e, crate::word_as(path))).addr();
-                let point = e.call(PLUS_4, &args![source]).u32();
+                let point = engine_core::typed_call!(crate::ai::FAMILY, 0x0071_7e50, crate::ai::baseprocess::fn_00717e50(e, crate::word_as(source)));
                 let goal = engine_core::typed_call!(crate::scripts::FAMILY, 0x005c_3420, crate::scripts::quest_commands::copy_position_words(e, crate::word_as(point), crate::word_as(goal)); registers point, goal).u32();
                 let location = actor_location(e, this);
                 let difference = engine_core::typed_call!(crate::pathing::FAMILY, 0x0043_9ef0, crate::pathing::point::subtract(e, crate::word_as(location), crate::word_as(difference), crate::word_as(goal))).addr();
@@ -2245,9 +2279,9 @@ pub fn update_while_player_waits(e: &mut Engine, this: Ptr<H>, _unused_1: u32) -
         let along = block.byte_add(0x24);
         let path = path_of(e, this);
         let source = engine_core::typed_call!(crate::pathing::FAMILY, 0x006b_05a0, crate::pathing::smoother_pov::last_node(e, crate::word_as(path))).addr();
-        let location = e.call(PLUS_4, &args![source]).u32();
+        let location = engine_core::typed_call!(crate::ai::FAMILY, 0x0071_7e50, crate::ai::baseprocess::fn_00717e50(e, crate::word_as(source)));
         engine_core::typed_call!(crate::scripts::FAMILY, 0x005c_3420, crate::scripts::quest_commands::copy_position_words(e, crate::word_as(location), crate::word_as(destination)); registers location, destination);
-        let angle_source = e.call(PLUS_2C, &args![source]).u32();
+        let angle_source = engine_core::typed_call!(crate::forms::FAMILY, 0x005d_8a70, crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(source)));
         let mut heading = crate::native::to_float(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_13c0, crate::forms::operations::get_z_angle_from_vector(e, crate::word_as(angle_source)); registers angle_source).f64());
         let cell = engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_d4f0, crate::pathing::location::cell(e, crate::word_as(location)));
         let worldspace = engine_core::typed_call!(crate::pathing::FAMILY, 0x0044_1110, crate::pathing::location::world_space(e, crate::word_as(location)));
@@ -2290,11 +2324,11 @@ pub fn update_while_player_waits(e: &mut Engine, this: Ptr<H>, _unused_1: u32) -
                 } else {
                     let path = path_of(e, this);
                     let node = engine_core::typed_call!(crate::pathing::FAMILY, 0x006e_7970, crate::pathing::solution::current_node(e, crate::word_as(path), crate::word_as(count.wrapping_sub(2)))).addr();
-                    let point = e.call(PLUS_4, &args![node]).u32();
+                    let point = engine_core::typed_call!(crate::ai::FAMILY, 0x0071_7e50, crate::ai::baseprocess::fn_00717e50(e, crate::word_as(node)));
                     engine_core::typed_call!(crate::scripts::FAMILY, 0x005c_3420, crate::scripts::quest_commands::copy_position_words(e, crate::word_as(point), crate::word_as(first)); registers point, first);
                     let path = path_of(e, this);
                     let node = engine_core::typed_call!(crate::pathing::FAMILY, 0x006e_7970, crate::pathing::solution::current_node(e, crate::word_as(path), crate::word_as(count.wrapping_sub(1)))).addr();
-                    let point = e.call(PLUS_4, &args![node]).u32();
+                    let point = engine_core::typed_call!(crate::ai::FAMILY, 0x0071_7e50, crate::ai::baseprocess::fn_00717e50(e, crate::word_as(node)));
                     engine_core::typed_call!(crate::scripts::FAMILY, 0x005c_3420, crate::scripts::quest_commands::copy_position_words(e, crate::word_as(point), crate::word_as(second)); registers point, second);
                     engine_core::typed_call!(crate::pathing::FAMILY, 0x0043_9ef0, crate::pathing::point::subtract(e, crate::word_as(second), crate::word_as(along), crate::word_as(first)));
                     heading = crate::native::to_float(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_13c0, crate::forms::operations::get_z_angle_from_vector(e, crate::word_as(along)); registers along).f64());
@@ -2350,9 +2384,18 @@ pub fn handle_door_opening(e: &mut Engine, this: Ptr<H>) -> u32 {
                         crate::ai::detailed_paths::is_door_in_path(e, this, id)
                     ) {
                         let actor = e.get(this, H::pActor);
-                        if e.call(REFERENCE_ACTIVATE, &args![door, actor, 0u32, 0u32, 1u32])
-                            .bool()
-                        {
+                        if engine_core::typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x0057_3170,
+                            crate::cell_refs::object_refr_p4::tes_object_refr_activate(
+                                e,
+                                crate::word_as(door),
+                                crate::word_as(actor),
+                                crate::word_as(0u32),
+                                crate::word_as(0u32),
+                                crate::word_as(1u32)
+                            )
+                        ) {
                             e.set(this, H::pCurrentDoor, Ptr::new(door));
                             engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_4db0, crate::cell_refs::refr_lifecycle::set_targeted(e, crate::word_as(door), 1u8); words door, 1u32);
                             e.set(this, H::eDoorState, 1);
@@ -2956,7 +2999,11 @@ pub fn compute_path_passes_through_players_area(e: &mut Engine, this: Ptr<H>) ->
         if node == 0 {
             continue;
         }
-        let location = e.call(PLUS_4, &args![node]).u32();
+        let location = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(node))
+        );
         if by_cell {
             if cell
                 == engine_core::typed_call!(
@@ -3319,7 +3366,11 @@ pub fn get_next_node_location(e: &mut Engine, this: Ptr<H>, result: Ptr) -> Ptr 
         )
         .addr()
     };
-    let location = e.call(PLUS_4, &args![node]).u32();
+    let location = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(node))
+    );
     engine_core::typed_call!(crate::scripts::FAMILY, 0x005c_3420, crate::scripts::quest_commands::copy_position_words(e, crate::word_as(location), crate::word_as(result)); registers location, result);
     result
 }
@@ -3347,7 +3398,7 @@ pub fn get_node_location(e: &mut Engine, this: Ptr<H>, index: u32, result: Ptr) 
             crate::pathing::solution::current_node(e, crate::word_as(path), crate::word_as(index))
         )
         .addr();
-        let location = e.call(PLUS_4, &args![node]).u32();
+        let location = engine_core::typed_call!(crate::ai::FAMILY, 0x0071_7e50, crate::ai::baseprocess::fn_00717e50(e, crate::word_as(node)));
         let copied = engine_core::typed_call!(crate::scripts::FAMILY, 0x005c_3420, crate::scripts::quest_commands::copy_position_words(e, crate::word_as(location), crate::word_as(local)); registers location, local).u32();
         copy_point(e, result.addr(), copied);
     });
@@ -3742,7 +3793,7 @@ pub fn turn_toward_heading(e: &mut Engine, this: Ptr<H>, seconds: f32, scale_out
                 } else if path_of(e, this) != 0 && request_of(e, this) != 0 {
                     let path = path_of(e, this);
                     let node = engine_core::typed_call!(crate::pathing::FAMILY, 0x006b_05a0, crate::pathing::smoother_pov::last_node(e, crate::word_as(path))).addr();
-                    let point = e.call(PLUS_4, &args![node]).u32();
+                    let point = engine_core::typed_call!(crate::ai::FAMILY, 0x0071_7e50, crate::ai::baseprocess::fn_00717e50(e, crate::word_as(node)));
                     let end = engine_core::typed_call!(crate::scripts::FAMILY, 0x005c_3420, crate::scripts::quest_commands::copy_position_words(e, crate::word_as(point), crate::word_as(goal)); registers point, goal).u32();
                     let location = actor_location(e, this);
                     let offset = engine_core::typed_call!(crate::pathing::FAMILY, 0x0043_9ef0, crate::pathing::point::subtract(e, crate::word_as(location), crate::word_as(goal_offset), crate::word_as(end))).addr();

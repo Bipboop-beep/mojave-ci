@@ -329,7 +329,14 @@ pub fn sleep_wait_menu_do_click(e: &mut Engine, this: Ptr, id: i32, _tile: u32) 
     let base = this.addr();
     match id {
         CASE => {
-            e.call(0x0071_7280, &args![1u32]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0071_7280,
+                crate::interface::interface_manager_p2::interface_manager_play_menu_sound(
+                    e,
+                    crate::word_as(1u32)
+                )
+            );
             let in_bed = e.mem.u8(base + SLEEPING_IN_BED) != 0;
             let save = (in_bed && component_setting_set(e, SETTING))
                 || ((e.mem.u8(base + SLEEPING_IN_BED) == 0) && component_setting_set(e, SETTING_2));
@@ -436,7 +443,14 @@ pub fn sleep_wait_menu_do_click(e: &mut Engine, this: Ptr, id: i32, _tile: u32) 
             );
         }
         CASE_2 => {
-            e.call(0x0071_7280, &args![ARGUMENT_3]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0071_7280,
+                crate::interface::interface_manager_p2::interface_manager_play_menu_sound(
+                    e,
+                    crate::word_as(ARGUMENT_3)
+                )
+            );
             let player = e.mem.u32(PLAYER);
             engine_core::typed_call!(crate::scripts::FAMILY, 0x005c_1a00, crate::scripts::lifecycle::tesscriptfunctions_initialize_field_654(e, crate::word_as(player), 0u32, 0u8); words player, 0u32, 0u32);
             engine_core::typed_call!(

@@ -1035,7 +1035,11 @@ pub fn visit_search_locations(e: &mut Engine, group: Ptr, position: Ptr) {
             0x0041_6870,
             leaf::point3_new(e, scale, 1.0, 1.0, z)
         );
-        let count = e.call(0x0098_8750, &args![group]).u32();
+        let count = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0098_8750,
+            crate::ai::run_00988750::fn_00988750(e, crate::word_as(group))
+        );
         let cap = e.mem.f64(0x0101_db88);
         let nearby = |e: &mut Engine, location: Ptr| {
             f64::from(engine_core::typed_call!(
@@ -1050,7 +1054,15 @@ pub fn visit_search_locations(e: &mut Engine, group: Ptr, position: Ptr) {
             )) < limit
         };
         for index in 0..count {
-            let entry = Ptr::new(e.call(0x0098_8770, &args![group, index]).u32());
+            let entry = Ptr::new(engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0098_8770,
+                crate::ai::run_00988750::fn_00988770(
+                    e,
+                    crate::word_as(group),
+                    crate::word_as(index)
+                )
+            ));
             if !nearby(e, entry) {
                 continue;
             }

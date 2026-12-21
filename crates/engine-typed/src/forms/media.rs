@@ -2482,8 +2482,18 @@ pub fn controller_differs(e: &mut Engine, this: Ptr, form: u32) -> bool {
         if list_item(e, other + offset) == 0 || list_item(e, base + offset) == 0 {
             return true;
         }
-        let theirs = e.call(LIST_COUNT, &args![other + offset]).u32();
-        let mine = e.call(LIST_COUNT, &args![base + offset]).u32();
+        let theirs = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x005a_e380,
+            crate::ai::vats::vats_get_count(e, crate::word_as(other + offset))
+        ))
+        .u32();
+        let mine = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x005a_e380,
+            crate::ai::vats::vats_get_count(e, crate::word_as(base + offset))
+        ))
+        .u32();
         if theirs != mine {
             return true;
         }

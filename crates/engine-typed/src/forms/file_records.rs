@@ -1262,7 +1262,11 @@ pub fn tesspelllist_update_spell_list(e: &mut Engine, this: Ptr, spell: u32) {
     const FRAME_BYTES: u32 = 4;
     e.with_stack(FRAME_BYTES, |e, slot| {
         e.mem.set_u32(slot.addr(), spell);
-        let list = e.call(0x0071_7e50, &args![this]).u32();
+        let list = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(this))
+        );
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0090_5330,
@@ -3821,7 +3825,15 @@ pub fn tes_object_misc_init_item(e: &mut Engine, this: Ptr) {
             crate::word_as(this)
         )
     );
-    e.call(0x0047_b6a0, &args![base + FIELD_9C, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_b6a0,
+        crate::forms::bgspickupputdownsounds::bgs_pickup_putdown_sounds_init_item(
+            e,
+            crate::word_as(base + FIELD_9C),
+            crate::word_as(this)
+        )
+    );
     let loaded = e.mem.u32(base + FIELD_A8);
     if loaded != 0 {
         let id = e.with_stack(FRAME_BYTES, |e, slot| {

@@ -362,7 +362,18 @@ fn contact_event(e: &mut Engine, actor: u32, contact: u32) {
             actor_p7::construct_hit_data_pointer(e, word_as(slot), word_as(hit_data))
         );
         let hit = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
-        e.call(0x009b_58d0, &args![hit, reference, actor, damage, contact]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009b_58d0,
+            crate::ai::hitdata::hit_data_initialize_impact_data(
+                e,
+                crate::word_as(hit),
+                crate::word_as(reference),
+                crate::word_as(actor),
+                crate::word_as(damage),
+                crate::word_as(contact)
+            )
+        );
         let hit = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
         typed_call!(
             FAMILY,
@@ -422,7 +433,14 @@ pub fn condition_modified(
     if e.vcall(actor, 0x360, &[]).u8() != 0 && falls && index != 0x48 {
         if crippled {
             let hud = e.mem.u32(HUD_MAIN_MENU);
-            e.call(0x0077_eaf0, &args![hud]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0077_eaf0,
+                crate::interface::hud_main_menu::hud_main_menu_show_crippled_guy(
+                    e,
+                    crate::word_as(hud)
+                )
+            );
             typed_call!(
                 FAMILY,
                 0x008a_7d50,
@@ -546,24 +564,30 @@ fn limb_message(e: &mut Engine, actor: u32, index: i32) {
                     200u32
                 )
             );
-            let actor_name = e.call(0x0055_d520, &args![actor]).u32();
+            let actor_name = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_d520,
+                crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(actor))
+            );
             e.call(
                 0x0040_6d00,
                 &args![message, 500u32, 0x0101_2058u32, actor_name, limb_text],
             );
             let time = moved_float(e, MESSAGE_TIME);
             let hud = e.mem.u32(HUD_MAIN_MENU);
-            e.call(
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
                 0x0077_5380,
-                &args![
-                    hud,
-                    message,
-                    1u32,
-                    0x0103_a830u32,
-                    0x0102_5cc4u32,
-                    time,
-                    0u32
-                ],
+                crate::interface::hud_main_menu::fn_00775380(
+                    e,
+                    crate::word_as(hud),
+                    crate::word_as(message),
+                    crate::word_as(1u32),
+                    crate::word_as(0x0103_a830u32),
+                    crate::word_as(0x0102_5cc4u32),
+                    crate::word_as(time),
+                    crate::word_as(0u32)
+                )
             );
         });
     });
@@ -1559,7 +1583,11 @@ fn repick_group(e: &mut Engine, actor: u32, group: u32, animation: u32, step: u3
 /// table's word of `00446390`) and the first-person 3D shown unless the temporary first person
 /// holds (`00950460`), or the wobble cleared and the 3D hidden unless the player's byte +0x650.
 fn player_view(e: &mut Engine, actor: u32, sights: u8) {
-    e.call(0x0077_1700, &args![1u32]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0077_1700,
+        crate::interface::hud_main_menu::hud_main_menu_set_menu_mode(e, crate::word_as(1u32))
+    );
     e.with_stack(4, |e, local| {
         e.mem.set_f32(local.addr(), 1.0);
         let process = process_of(e, actor);
@@ -1930,7 +1958,15 @@ pub fn start_use_weapon_package(
         e.mem.set_u8(data.wrapping_add(0x10), 1);
         e.mem.set_u8(data.wrapping_add(0x11), 0);
         e.mem.set_u16(data.wrapping_add(0x12), 1);
-        e.call(0x0067_d470, &args![data, attack]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_d470,
+            crate::forms::packagedatauseweapon::tes_use_weapon_package_data_set_attack_target(
+                e,
+                crate::word_as(data),
+                crate::word_as(attack)
+            )
+        );
         e.mem.set_u16(data.wrapping_add(0x14), range);
         e.mem.set_u16(data.wrapping_add(0x16), range);
         let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
@@ -2075,10 +2111,20 @@ pub fn register_karma_callback(e: &mut Engine, this: Ptr) {
 /// timer restarted; then the process's slot 0x1dc when its slot 0x4bc answers 0 and 0x30c holds.
 pub fn start_greeting_player(e: &mut Engine, this: Ptr, other: u32) {
     let actor = this.addr();
-    if other == 0 || e.call(0x005d_8a70, &args![other]).u32() == 0 {
+    if other == 0
+        || engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005d_8a70,
+            crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(other))
+        ) == 0
+    {
         return;
     }
-    let owner = e.call(0x005d_8a70, &args![other]).u32();
+    let owner = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005d_8a70,
+        crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(other))
+    );
     if typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, owner))
         || process_of(e, actor) == 0
     {

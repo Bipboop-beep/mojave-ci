@@ -103,7 +103,17 @@ fn flag(e: &Engine, at: u32) -> bool {
 /// accumulator is refreshed.
 pub fn update_player(e: &mut Engine, this: u32) {
     let player = e.mem.u32(PLAYER);
-    if e.call(PLAYER_POSITION_REQUEST, &args![player]).u8() != 0 {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0093_bea0,
+        crate::ai::player_character::player_character_handle_position_player_request(
+            e,
+            crate::word_as(player)
+        )
+    ))
+    .u8()
+        != 0
+    {
         return;
     }
     if flag(e, IN_MENU)
@@ -114,7 +124,11 @@ pub fn update_player(e: &mut Engine, this: u32) {
         )
     {
         let player = e.mem.u32(PLAYER);
-        e.call(PLAYER_MENU_UPDATE, &args![player]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0094_81d0,
+            crate::ai::player_character::fn_009481d0(e, crate::word_as(player))
+        );
         return;
     }
     if flag(e, this.wrapping_add(MAIN_FLY_CAMERA)) {
@@ -123,7 +137,16 @@ pub fn update_player(e: &mut Engine, this: u32) {
             let freeze = u32::from(e.mem.u8(this.wrapping_add(MAIN_FREEZE_TIME)));
             let seconds = timer_seconds(e);
             let player = e.mem.u32(PLAYER);
-            e.call(PLAYER_FLY_CAMERA, &args![player, seconds, freeze]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0094_66d0,
+                crate::ai::player_character::fn_009466d0(
+                    e,
+                    crate::word_as(player),
+                    crate::word_as(seconds),
+                    crate::word_as(freeze)
+                )
+            );
         }
         return;
     }

@@ -205,7 +205,15 @@ fn append_string(e: &mut Engine, strings: Ptr, slot: Ptr, value: u32) {
     e.mem.set_u32(slot.addr(), value);
     if index >= u32::from(e.mem.u16(base.wrapping_add(8))) {
         let grow_by = u32::from(e.mem.u16(base.wrapping_add(14)));
-        e.call(0x0096_ad30, &args![strings, index + grow_by]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_ad30,
+            crate::ai::run_0096ad00::fn_0096ad30(
+                e,
+                crate::word_as(strings),
+                crate::word_as(index + grow_by)
+            )
+        );
     }
     typed_call!(
         crate::process::FAMILY,

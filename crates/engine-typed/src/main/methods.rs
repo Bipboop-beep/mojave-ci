@@ -678,7 +678,11 @@ pub fn bgs_movie_player_check_continue_playing(e: &mut Engine, this: Ptr, skip: 
 pub fn query_running_package(e: &mut Engine, this: Ptr) -> u8 {
     const SLOT: u32 = 0x20;
     const SLOT_2: u32 = 0x1c;
-    let package = e.call(0x0071_7e50, &args![this]).u32();
+    let package = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(this))
+    );
     if package == 0 {
         return 0;
     }

@@ -478,7 +478,11 @@ pub fn tesscriptfunctions_create(e: &mut Engine) -> bool {
 pub fn tesscriptfunctions_create_2(e: &mut Engine) -> bool {
     const PLAYER: u32 = 0x011d_ea3c;
     if e.mem.u32(PLAYER) != 0 {
-        e.call(0x007e_6990, &args![]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x007e_6990,
+            crate::interface::traitmenu::trait_menu_create(e)
+        );
     }
     true
 }

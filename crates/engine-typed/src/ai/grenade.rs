@@ -272,12 +272,15 @@ pub fn update_grenade(e: &mut Engine, p: Ptr) {
     if e.mem.u8(fixed) == 0 && e.mem.u32(attacking) == 0 {
         e.mem.set_u8(p.byte_add(0x30).addr(), 0);
     }
-    if !e.call(0x0097_ee90, &args![state]).bool()
-        || typed_call!(
-            FAMILY,
-            0x008b_3c10,
-            super::actor_pathing::waiting_for_path(e, state)
-        ) != 0
+    if !engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0097_ee90,
+        crate::ai::run_0097ee60::fn_0097ee90(e, crate::word_as(state))
+    ) || typed_call!(
+        FAMILY,
+        0x008b_3c10,
+        super::actor_pathing::waiting_for_path(e, state)
+    ) != 0
     {
         if e.mem.u32(attacking) != 0 {
             clear_aim(e, p);
@@ -295,7 +298,17 @@ pub fn update_grenade(e: &mut Engine, p: Ptr) {
                 0x008a_7570,
                 super::actor_steps::anim_action(e, actor)
             ) != 4
-                || e.call(0x0070_f490, &args![animation, 4u32]).i32() > 2)
+                || engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0070_f490,
+                    crate::interface::interface_manager::fn_0070f490(
+                        e,
+                        crate::word_as(animation),
+                        crate::word_as(4u32)
+                    )
+                ))
+                .i32()
+                    > 2)
         {
             return;
         }

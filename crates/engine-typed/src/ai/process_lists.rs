@@ -1899,7 +1899,11 @@ fn lock_leave(e: &mut Engine, lock: u32) {
 /// Returns `this`.
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(PROCESS_ARRAY_CONSTRUCT, &args![base.wrapping_add(4)]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a850,
+        crate::ai::run_0096a850::fn_0096a850(e, crate::word_as(base.wrapping_add(4)))
+    );
     for list in [GLOBAL_TEMP_EFFECT_LIST, MAGIC_EFFECT_LIST] {
         typed_call!(
             crate::dispatch::FAMILY,
@@ -3833,7 +3837,14 @@ pub fn update_combat_targets(e: &mut Engine, _this: Ptr, target: u32, keep_packa
                     0x0041_81e0,
                     crate::extra_data::access::save_form(e, crate::word_as(actor))
                 );
-                let factions = e.call(0x005d_8a70, &args![base.wrapping_add(0x30)]).u32();
+                let factions = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x005d_8a70,
+                    crate::forms::script_functions_p7::fn_005d8a70(
+                        e,
+                        crate::word_as(base.wrapping_add(0x30))
+                    )
+                );
                 let extra = actor.wrapping_add(EXTRA_LIST);
                 let record = typed_call!(
                     crate::extra_data::FAMILY,
@@ -3956,7 +3967,15 @@ pub fn actor_wants_reference(e: &mut Engine, this: Ptr, reference: u32) -> bool 
         }
         if actor != 0
             && e.vcall(actor, 0x218, &[]).bool()
-            && e.call(0x008a_81e0, &args![actor, reference]).u32() == 3
+            && engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x008a_81e0,
+                crate::ai::run_008a81e0::fn_008a81e0(
+                    e,
+                    crate::word_as(actor),
+                    crate::word_as(reference)
+                )
+            ) == 3
         {
             let mut excused = false;
             if (typed_call!(
@@ -4264,7 +4283,17 @@ pub fn end_interrupt_for_reference(e: &mut Engine, this: Ptr, reference: u32) {
             continue;
         }
         let player_ref = e.mem.u32(PLAYER);
-        if e.call(0x0095_4a70, &args![player_ref, actor, 0u32]).bool()
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0095_4a70,
+            crate::ai::player_character_p2::fn_00954a70(
+                e,
+                crate::word_as(player_ref),
+                crate::word_as(actor),
+                crate::word_as(0u32)
+            )
+        ))
+        .bool()
             || (typed_call!(
                 FAMILY,
                 0x0056_6950,
@@ -4870,7 +4899,11 @@ pub fn actors_detecting_reference(e: &mut Engine, this: Ptr, reference: u32) -> 
             .call(0x0097_1c30, &args![this, actor, 0x15u32, 0u32])
             .u32();
         count = if source != 0 {
-            e.call(LIST_COUNT, &args![source]).i32()
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x005a_e380,
+                crate::ai::vats::vats_get_count(e, crate::word_as(source))
+            )
         } else {
             0
         };
@@ -5151,13 +5184,30 @@ const MANAGER_CALL: u32 = 0x00c3_dfa0;
 /// `TESObjectREFR::GetFirstFreeMarkerIndex(1)` (Xbox PDB, `005682c0`) of a piece of furniture;
 /// -1 when none is free.
 fn first_free_marker(e: &mut Engine, furniture: u32) -> i32 {
-    e.call(0x0056_82c0, &args![furniture, 1u32]).i32()
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_82c0,
+        crate::cell_refs::object_refr_p2::tes_object_refr_get_first_free_marker_index(
+            e,
+            crate::word_as(furniture),
+            crate::word_as(1u32)
+        )
+    )
 }
 
 /// `TESObjectREFR::GetMarkerAtIndex(index, data)` (Xbox PDB, `00568500`): whether the marker can
 /// be used with the process's marker data.
 fn marker_usable(e: &mut Engine, furniture: u32, index: i32, data: u32) -> bool {
-    e.call(0x0056_8500, &args![furniture, index, data]).bool()
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8500,
+        crate::cell_refs::object_refr_p2::tes_object_refr_get_marker_at_index(
+            e,
+            crate::word_as(furniture),
+            crate::word_as(index),
+            crate::word_as(data)
+        )
+    )
 }
 
 /// Whether `furniture` can be used by `actor`: it has no owner (`TESObjectREFR::GetOwner`,
@@ -5555,7 +5605,15 @@ pub fn place_actors_in_beds_or_chairs(e: &mut Engine, this: Ptr) {
                         crate::word_as(position.addr())
                     )
                 );
-                e.call(SET_POSITION, &args![actor, position.addr()]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_5830,
+                    crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(
+                        e,
+                        crate::word_as(actor),
+                        crate::word_as(position.addr())
+                    )
+                );
             });
             engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
@@ -6282,7 +6340,13 @@ pub fn fn_00974e90(e: &mut Engine, this: Ptr, kind: u32, test: u32) -> bool {
                 0x0096_11e0,
                 super::actor_frame::word_at_18(e, Ptr::new(effect))
             );
-            if owner != 0 && e.call(0x0062_1b00, &args![effect]).f32() < best_value {
+            if owner != 0
+                && engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x0062_1b00,
+                    crate::havok::decal_caster::float_at_10(e, crate::word_as(effect))
+                ) < best_value
+            {
                 let texture = crate::forms::unplaced_a_005::read_word_24(e, owner);
                 if texture != 0 {
                     let texture = crate::forms::unplaced_a_005::read_word_24(e, owner);
@@ -6305,7 +6369,14 @@ pub fn fn_00974e90(e: &mut Engine, this: Ptr, kind: u32, test: u32) -> bool {
         return false;
     }
     e.vcall(best, 0xc4, &[]);
-    e.call(0x0082_16c0, &args![best]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0082_16c0,
+        crate::magic::shader_hit_effect::magic_shader_hit_effect_reset_alpha_timer(
+            e,
+            crate::word_as(best)
+        )
+    );
     true
 }
 
@@ -6895,13 +6966,21 @@ pub fn fn_00975c50(e: &mut Engine, this: Ptr, _unused_0: u32) {
         0x0049_fef0,
         crate::cell_refs::operations::initialize_globals(e)
     );
-    e.call(0x004a_42a0, &[]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_42a0,
+        crate::cell_refs::decal_picks::fn_004a42a0(e)
+    );
 }
 
 // Typed from 00975cf0
 /// Runs `004ee920` on the object at `011d6a30` and clears the word at `011d6a20`.
 pub fn fn_00975cf0(e: &mut Engine) {
-    e.call(0x004e_e920, &args![0x011d_6a30u32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004e_e920,
+        crate::forms::run_004ee920::fn_004ee920(e, crate::word_as(0x011d_6a30u32))
+    );
     e.set_global(0x011d_6a20, 0u32);
 }
 
@@ -7470,13 +7549,7 @@ pub fn fn_009777a0(e: &mut Engine, this: Ptr) {
                                         e.mem.u32(position.wrapping_add(8)),
                                     );
                                     let float_max: u32 = e.global(LARGEST_FLOAT);
-                                    e.call(
-                                        0x0090_42a0,
-                                        &args![
-                                            process, actor, x, y, z, radius, float_max, amount,
-                                            reference, 0u32
-                                        ],
-                                    );
+                                    engine_core::typed_call!(crate::ai::FAMILY, 0x0090_42a0, crate::ai::high_process_updates::high_process_add_avoid_pathing_area(e, crate::word_as(process), crate::word_as(actor), crate::word_as(x), crate::word_as(y), crate::word_as(z), crate::word_as(radius), crate::word_as(float_max), crate::word_as(amount), crate::word_as(reference), crate::word_as(0u32)));
                                 } else if !engine_core::abi::RetVal::into_ret(typed_call!(
                                     FAMILY,
                                     0x008b_3bb0,

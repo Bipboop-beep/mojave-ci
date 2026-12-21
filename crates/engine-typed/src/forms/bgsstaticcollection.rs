@@ -111,7 +111,15 @@ pub fn bgs_static_collection_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool 
                 } else {
                     object + MODEL_OFFSET
                 };
-                e.call(LOAD_MODEL_CHUNK, &args![model, file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_92d0,
+                    crate::forms::models::load_model(
+                        e,
+                        crate::word_as(model),
+                        crate::word_as(file)
+                    )
+                );
             }
             CHUNK_MODS => {
                 let size = typed_call!(
@@ -143,9 +151,16 @@ pub fn bgs_static_collection_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool 
                     )
                     .into_ret()
                     .u16();
-                    e.call(
-                        UNPACK_TEXTURE_SWAP,
-                        &args![object + MODEL_OFFSET, buffer, size, u32::from(word)],
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_a7b0,
+                        crate::forms::texture_swaps::unpack(
+                            e,
+                            crate::word_as(object + MODEL_OFFSET),
+                            crate::word_as(buffer),
+                            crate::word_as(size),
+                            crate::word_as(u32::from(word))
+                        )
                     );
                 });
             }

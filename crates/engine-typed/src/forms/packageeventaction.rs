@@ -580,7 +580,11 @@ pub fn package_event_action_init_item(e: &mut Engine, this: Ptr<PackageEventActi
     if e.get(this, PackageEventAction::pResultScript) == 0 {
         return;
     }
-    let kept = e.call(WARNING_COUNT, &[]).u32();
+    let kept = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_e8a0,
+        crate::forms::inventory_updates::tesdatahandler_get_offset(e)
+    );
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_b2b0,
@@ -589,7 +593,11 @@ pub fn package_event_action_init_item(e: &mut Engine, this: Ptr<PackageEventActi
             crate::word_as(1u32)
         )
     );
-    e.call(SET_WARNING_COUNT, &args![0u32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_ffe0,
+        crate::forms::terminal::set_thread_word(e, crate::word_as(0u32))
+    );
     let script = e.get(this, PackageEventAction::pResultScript);
     typed_call!(
         crate::forms::FAMILY,
@@ -623,8 +631,16 @@ pub fn package_event_action_init_item(e: &mut Engine, this: Ptr<PackageEventActi
             crate::word_as(0u32)
         )
     );
-    let errors = e.call(WARNING_COUNT, &[]).u32();
-    e.call(SET_WARNING_COUNT, &args![kept]);
+    let errors = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_e8a0,
+        crate::forms::inventory_updates::tesdatahandler_get_offset(e)
+    );
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_ffe0,
+        crate::forms::terminal::set_thread_word(e, crate::word_as(kept))
+    );
     if errors != 0 {
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, owner));
         let name = e.vcall(owner.addr(), 0x130, &[]).u32();

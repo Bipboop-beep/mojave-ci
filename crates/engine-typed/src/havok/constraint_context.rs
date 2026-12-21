@@ -1247,7 +1247,15 @@ pub fn bhk_shape_collection_get_viewer_strings(e: &mut Engine, this: Ptr, string
     let size = u32::from(e.mem.u16(array + FIELD_A));
     if size >= u32::from(e.mem.u16(array + FIELD_8)) {
         let grow_by = u32::from(e.mem.u16(array + FIELD_E));
-        e.call(0x0096_ad30, &args![array, grow_by + size]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_ad30,
+            crate::ai::run_0096ad00::fn_0096ad30(
+                e,
+                crate::word_as(array),
+                crate::word_as(grow_by + size)
+            )
+        );
     }
     e.with_stack(FRAME_BYTES, |e, slot| {
         e.mem.set_u32(slot.addr(), text);
@@ -1515,7 +1523,15 @@ pub fn bhk_spring_damper_constraint_motor_get_viewer_strings(
     let size = u32::from(e.mem.u16(array + FIELD_A));
     if size >= u32::from(e.mem.u16(array + FIELD_8)) {
         let grow_by = u32::from(e.mem.u16(array + FIELD_E));
-        e.call(0x0096_ad30, &args![array, grow_by + size]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_ad30,
+            crate::ai::run_0096ad00::fn_0096ad30(
+                e,
+                crate::word_as(array),
+                crate::word_as(grow_by + size)
+            )
+        );
     }
     e.with_stack(FRAME_BYTES, |e, slot| {
         e.mem.set_u32(slot.addr(), text);
@@ -3883,7 +3899,15 @@ pub fn bhk_height_field_shape_get_viewer_strings(e: &mut Engine, this: Ptr, stri
     let capacity = u32::from(e.mem.u16(strings.addr() + FIELD_8));
     if size >= capacity {
         let step = u32::from(e.mem.u16(strings.addr() + FIELD_E));
-        e.call(0x0096_ad30, &args![strings, step + size]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_ad30,
+            crate::ai::run_0096ad00::fn_0096ad30(
+                e,
+                crate::word_as(strings),
+                crate::word_as(step + size)
+            )
+        );
     }
     e.with_stack(FRAME_BYTES, |e, slot| {
         e.mem.set_u32(slot.addr(), text);

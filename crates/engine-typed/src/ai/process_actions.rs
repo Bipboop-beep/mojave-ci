@@ -917,7 +917,16 @@ pub fn high_process_process_searchfor_target(e: &mut Engine, this: Ptr, actor: P
     }
     e.vcall(process, SLOT_4, &args![1u32]);
     e.with_stack(FRAME_BYTES, |e, location| {
-        e.call(0x009f_6900, &args![search, location, actor]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009f_6900,
+            crate::ai::searchpackage::search_package_calculate_location_to_examine(
+                e,
+                crate::word_as(search),
+                crate::word_as(location),
+                crate::word_as(actor)
+            )
+        );
         let target = e.mem.u32(process + LOW_TARGET);
         let world_space = engine_core::typed_call!(
             crate::cell_refs::FAMILY,
@@ -2013,7 +2022,7 @@ pub fn player_character_set_slow_mo_camera(
                 !(engine_core::typed_call!(crate::game_update::FAMILY, 0x004e_af60, crate::game_update::readers::third_person(e, crate::word_as(player))) != 0)
             };
             e.mem.set_u8(GLOBAL, u8::from(flag));
-            e.call(0x009c_a2c0, &args![VATS_OBJECT, mode, extra]);
+            engine_core::typed_call!(crate::ai::FAMILY, 0x009c_a2c0, crate::ai::vats::fn_009ca2c0(e, crate::word_as(VATS_OBJECT), crate::word_as(mode), crate::word_as(extra)));
             if (engine_core::typed_call!(super::FAMILY, 0x008b_bc10, super::actor_p6::iron_sights(e, crate::word_as(this))) != 0) {
                 engine_core::typed_call!(crate::interface::FAMILY, 0x0070_9c40, crate::interface::interface_cpp_p3::interface_set_gun_scope_visible(e, 0u8); words 0u32);
             }
@@ -2596,7 +2605,17 @@ pub fn ni_matrix3_update_in_order(e: &mut Engine, this: Ptr) {
     if f64::from(f32::from_bits(engine_core::x87::x87_quiet_bits(length))) < e.mem.f64(DOUBLE_ONE) {
         length = 1.0f32.to_bits();
     }
-    e.call(0x0097_9a70, &args![this, node, length, 0.0f32]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0097_9a70,
+        crate::ai::run_00979510::fn_00979a70(
+            e,
+            crate::word_as(this),
+            crate::word_as(node),
+            crate::word_as(length),
+            crate::word_as(0.0f32)
+        )
+    );
 }
 
 // Typed from 00979280
@@ -3325,7 +3344,11 @@ pub fn combat_controller_creature_attack_value(e: &mut Engine, this: Ptr) -> i32
             )
         );
         if creature != 0 {
-            let skill = e.call(0x008d_46f0, &args![creature]).f64();
+            let skill = engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x008d_46f0,
+                crate::ai::creature::fn_008d46f0(e, crate::word_as(creature))
+            );
             value = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::crt::FAMILY,
                 0x00ec_62c0,

@@ -103,9 +103,19 @@ fn choose(e: &mut Engine, sky: u32) -> u32 {
         0x0054_54d0,
         cell_refs::fields::tesobjectcell_read_u32_at_760(e, Ptr::new(player))
     );
-    if !area.is_null() && e.call(0x0059_bb30, &args![area]).u32() != 0 && e.mem.u32(sky + MODE) != 2
+    if !area.is_null()
+        && engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0059_bb30,
+            crate::forms::unplaced_a_005::creature_notes_misc::word_at_24(e, crate::word_as(area))
+        ) != 0
+        && e.mem.u32(sky + MODE) != 2
     {
-        e.call(0x0059_bb30, &args![area]).u32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0059_bb30,
+            crate::forms::unplaced_a_005::creature_notes_misc::word_at_24(e, crate::word_as(area))
+        )
     } else {
         default
     }

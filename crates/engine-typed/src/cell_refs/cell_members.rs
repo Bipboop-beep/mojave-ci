@@ -722,7 +722,11 @@ pub fn editor_id(e: &mut Engine, this: u32) -> u32 {
         return text(e);
     }
     if is_interior(e, this) {
-        e.call(INTERIOR_NAME, &args![this]).u32()
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_1cb0,
+            crate::cell_refs::tes_rest::fn_00451cb0(e, crate::word_as(this))
+        )
     } else {
         typed_call!(
             game_update::FAMILY,

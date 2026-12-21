@@ -810,7 +810,11 @@ pub fn play_collision_sound(
                 )
             );
         }
-        e.call(0x0083_7550, &args![at]);
+        engine_core::typed_call!(
+            crate::audio::FAMILY,
+            0x0083_7550,
+            crate::audio::impactmixer::impact_mixer_play_collision_sound(e, crate::word_as(at))
+        );
     });
 }
 
@@ -821,7 +825,16 @@ pub fn play_collision_sound(
 fn leave_furniture(e: &mut Engine, actor: u32, process: u32) {
     let marker_id = e.vcall(process, 0x4c4, &args![]).u32();
     let furniture = e.vcall(process, 0x4c8, &args![]).u32();
-    e.call(0x0056_8020, &args![furniture, marker_id, 0u32]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8020,
+        crate::cell_refs::object_refr_p2::tes_object_refr_set_marker_used(
+            e,
+            crate::word_as(furniture),
+            crate::word_as(marker_id),
+            crate::word_as(0u32)
+        )
+    );
     let anim = typed_call!(
         FAMILY,
         0x008b_70d0,
@@ -1192,7 +1205,7 @@ pub fn move_group(
             } else {
                 e.vcall(actor, 0x2a8, &args![pos]);
             }
-            e.call(0x0057_5830, &args![actor, pos]);
+            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_5830, crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(e, crate::word_as(actor), crate::word_as(pos)));
             travelled = x87_store32(x87_add(x87_load32(travelled), x87_m32(radius)));
             if cell != 0 && cell_loaded(e, cell) {
                 typed_call!(crate::cell_refs::FAMILY, 0x0057_57d0, crate::cell_refs::components::z_angle(e, crate::word_as(actor), crate::word_as(pushed(angle))));
@@ -1213,7 +1226,7 @@ pub fn move_group(
                     )
                 );
             }
-            e.call(0x0057_3800, &args![actor, cell, world_space]);
+            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_3800, crate::cell_refs::object_refr_p4::tes_object_refr_move_ref_to_new_space(e, crate::word_as(actor), crate::word_as(cell), crate::word_as(world_space)));
             if actor != leader {
                 let follower_process = process(e, actor);
                 typed_call!(

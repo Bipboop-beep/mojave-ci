@@ -2426,7 +2426,14 @@ impl ItemOwner {
                 break;
             }
         }
-        if e.call(0x005a_e380, &args![effects.wrapping_add(4)]).u32() == 0 {
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x005a_e380,
+            crate::ai::vats::vats_get_count(e, crate::word_as(effects.wrapping_add(4)))
+        ))
+        .u32()
+            == 0
+        {
             let name = item_name(e, item);
             let id = typed_call!(
                 engine_core::typed::leaf::FAMILY,
@@ -2702,7 +2709,15 @@ impl DefaultClass {
         e.vcall(e.mem.u32(slot), 0xc8, &args![0u32]);
         let handler = Ptr::new(e.mem.u32(0x011c_3f2c));
         let list = self.collection(e, handler);
-        e.call(0x005a_e3d0, &args![list, slot]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005a_e3d0,
+            crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+                e,
+                crate::word_as(list),
+                crate::word_as(slot)
+            )
+        );
     }
 }
 

@@ -3,7 +3,12 @@ use engine_core::typed::leaf;
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
 fn process_array(e: &mut Engine) -> Ptr {
-    e.call(0x0071_7e50, &args![0x011e_0e80u32]).ptr()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(0x011e_0e80u32))
+    ))
+    .ptr()
 }
 
 /// The cast can adjust the pointer. The first flag test belongs to the original

@@ -102,7 +102,14 @@ pub fn script_player_spell_book(e: &mut Engine) -> bool {
     );
     let mut added = 0u32;
     while node != 0 {
-        if e.call(0x005a_e380, &args![node]).u32() == 0 {
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x005a_e380,
+            crate::ai::vats::vats_get_count(e, crate::word_as(node))
+        ))
+        .u32()
+            == 0
+        {
             break;
         }
         if list_item(e, node) != 0 {
@@ -363,9 +370,19 @@ pub fn script_toggle_grass_function(e: &mut Engine) -> bool {
                 e.mem.u32(vector + FIELD_4),
                 e.mem.u32(vector + FIELD_8),
             ];
-            e.call(
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
                 0x0057_d0a0,
-                &args![words[0], words[1], words[2], start[0], start[1], start[2], 0.0f32],
+                crate::forms::grass_points::fn_0057d0a0(
+                    e,
+                    crate::word_as(words[0]),
+                    crate::word_as(words[1]),
+                    crate::word_as(words[2]),
+                    crate::word_as(start[0]),
+                    crate::word_as(start[1]),
+                    crate::word_as(start[2]),
+                    crate::word_as(0.0f32)
+                )
             );
         }
     }
@@ -865,7 +882,15 @@ pub fn script_set_pos_base(e: &mut Engine, reference: Ptr, axis: u8, value: f32)
         Z_AXIS => e.mem.set_f32(vector + Z_OFFSET, value),
         _ => {}
     };
-    e.call(0x0057_5830, &args![reference, vector]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5830,
+        crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(
+            e,
+            crate::word_as(reference),
+            crate::word_as(vector)
+        )
+    );
     let mobile = e
         .call(
             0x00ec_43fb,
@@ -889,7 +914,15 @@ pub fn script_set_pos_base(e: &mut Engine, reference: Ptr, axis: u8, value: f32)
                 .call(0x005c_0860, &args![Ptr::<()>::new(controller)])
                 .bool())
         {
-            e.call(0x0056_20e0, &args![controller, vector]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_20e0,
+                crate::cell_refs::object_refr::bhk_character_controller_set_position(
+                    e,
+                    crate::word_as(controller),
+                    crate::word_as(vector)
+                )
+            );
         }
     }
     let node = e.vcall(object, NODE_SLOT, &args![]).u32();

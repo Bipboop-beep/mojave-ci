@@ -575,7 +575,11 @@ pub fn update_compass(
 
     // The map markers.
     let me = player(e);
-    let mut marker = e.call(PLAYER_MARKERS, &args![me]).u32();
+    let mut marker = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0094_8030,
+        crate::ai::player_character::fn_00948030(e, crate::word_as(me))
+    );
     let me = player(e);
     let player_position = position_of(e, me);
     let width = e.mem.i32(hud(e) + HUD_WIDTH);
@@ -923,8 +927,18 @@ pub fn update_compass(
     let scale = float_setting(e, TICK_RANGE_SCALE);
     let second = narrow(exact(setting(e, TICK_RANGE)) * f64::from(scale));
     let second_squared = second * second;
-    let mut count = e.call(LIST_COUNT, &args![vats]).u32();
-    let all = e.call(LIST_COUNT, &args![vats]).u32();
+    let mut count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(vats))
+    ))
+    .u32();
+    let all = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(vats))
+    ))
+    .u32();
     if all > setting(e, TICK_CAP) as u32 {
         typed_call!(
             crate::dispatch::FAMILY,

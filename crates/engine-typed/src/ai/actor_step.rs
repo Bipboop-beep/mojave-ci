@@ -856,7 +856,11 @@ fn weapon_form_setup(e: &mut Engine, actor: u32) {
         0x004c_0c30,
         crate::forms::component_queries::inventorychanges_get_weapon_type(e, crate::word_as(form))
     ) {
-        e.call(WEAPON_FORM_PREPARE, &args![form, actor]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0052_3150,
+            crate::forms::weapon::fn_00523150(e, crate::word_as(form), crate::word_as(actor))
+        );
         let process = process_of(e, actor);
         let entry = weapon_entry(e, process);
         let (first, second) = if entry != 0 {
@@ -1041,7 +1045,15 @@ pub fn update_3d_model(e: &mut Engine, this: Ptr, actor: Ptr) {
             0x0059_8040,
             crate::forms::media::level_float(e, crate::word_as(actor))
         );
-        e.call(SET_SCALE_VALUE, &args![actor, value]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_7490,
+            crate::cell_refs::refr_models::fn_00567490(
+                e,
+                crate::word_as(actor),
+                crate::word_as(value)
+            )
+        );
     }
     clear_update_flags_slot(e, process);
     if actor != player {
@@ -1781,9 +1793,17 @@ pub fn update_reparent_weapon(e: &mut Engine, this: Ptr, actor: u32) {
         let animation = actor_frame::animation_of(e, actor);
         let bones = e.vcall(actor, 0x1e8, &[]).u32();
         let drawn = e.mem.u8(process.wrapping_add(0x135));
-        e.call(
-            REPARENT_WEAPON,
-            &args![process, u32::from(drawn), bones, animation, actor],
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0092_3960,
+            crate::ai::middle_high_process::middle_high_process_reparent_weapon(
+                e,
+                crate::word_as(process),
+                crate::word_as(u32::from(drawn)),
+                crate::word_as(bones),
+                crate::word_as(animation),
+                crate::word_as(actor)
+            )
         );
     }
     e.mem.set_u8(process.wrapping_add(0xe2), 0);
@@ -1887,7 +1907,11 @@ pub fn flash_update(e: &mut Engine, this: Ptr, elapsed: f32, reference: Ptr) {
         e.mem.set_u8(flash.wrapping_add(FLASH_MPS_ENABLED), 0);
     }
     if e.mem.u8(flash.wrapping_add(FLASH_UPDATE_LIGHT)) != 0 {
-        e.call(UPDATE_LIGHT, &args![flash]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009b_b8a0,
+            crate::ai::ai_059::muzzle_flash_update_light(e, crate::word_as(flash))
+        );
     }
     // The elapsed time stays the stored float argument (`[EBP+8]`), which the x87 takes as a memory
     // operand (`FDIVR`/`FSUB float`): of a NaN pair a quiet one wins over a signalling one, else
@@ -2403,9 +2427,17 @@ fn activate_reference(e: &mut Engine, process: u32, actor: u32) {
     let reference = e.mem.u32(at);
     e.mem.set_u32(at, 0);
     if reference != 0 {
-        e.call(
-            REFERENCE_ACTIVATE,
-            &args![reference, actor, 0u32, 0u32, 1u32],
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_3170,
+            crate::cell_refs::object_refr_p4::tes_object_refr_activate(
+                e,
+                crate::word_as(reference),
+                crate::word_as(actor),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(1u32)
+            )
         );
     }
 }
@@ -2545,7 +2577,14 @@ pub fn fade_update(e: &mut Engine, this: Ptr, actor: u32) -> bool {
             set_alpha(e, process, alpha);
             if f64::from(alpha) < zero {
                 set_alpha(e, process, 0.0);
-                e.call(REFERENCE_DISABLE, &args![actor]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_4400,
+                    crate::cell_refs::object_refr_p4::tes_object_refr_disable(
+                        e,
+                        crate::word_as(actor)
+                    )
+                );
             }
         }
         _ => {}

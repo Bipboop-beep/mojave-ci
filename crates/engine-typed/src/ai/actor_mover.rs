@@ -2892,7 +2892,16 @@ fn replace_and_place(e: &mut Engine, this: Ptr, actor: u32, player: u32, frame: 
                 )
             );
             let cell = parent_cell(e, player);
-            e.call(MOVE_REF_TO_NEW_SPACE, &args![actor, cell, space]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_3800,
+                crate::cell_refs::object_refr_p4::tes_object_refr_move_ref_to_new_space(
+                    e,
+                    crate::word_as(actor),
+                    crate::word_as(cell),
+                    crate::word_as(space)
+                )
+            );
             e.vcall(actor, 0x2a8, &args![target]);
         } else {
             typed_call!(
@@ -2949,7 +2958,15 @@ pub fn move_actor_to_location(e: &mut Engine, this: Ptr, position: Ptr) -> bool 
     } else {
         e.vcall(actor, 0x2a8, &args![position]);
     }
-    e.call(SET_LOCATION_ON_REFERENCE, &args![actor, position]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5830,
+        crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(
+            e,
+            crate::word_as(actor),
+            crate::word_as(position)
+        )
+    );
     let world_space = engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0057_5d70,
@@ -2966,7 +2983,16 @@ pub fn move_actor_to_location(e: &mut Engine, this: Ptr, position: Ptr) -> bool 
         .call(GET_CELL_FROM_WORLD_COORD, &args![world_space, position])
         .u32();
     if cell != cell_at {
-        e.call(MOVE_REF_TO_NEW_SPACE, &args![actor, 0u32, world_space]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_3800,
+            crate::cell_refs::object_refr_p4::tes_object_refr_move_ref_to_new_space(
+                e,
+                crate::word_as(actor),
+                crate::word_as(0u32),
+                crate::word_as(world_space)
+            )
+        );
     }
     if e.call(GET_DESIRED_PROCESS_LEVEL, &args![actor]).u32() != 0 {
         return true;

@@ -46,7 +46,11 @@ pub fn fn_00519040(e: &mut Engine, this: Ptr, reference: u32) -> u32 {
     .u32()
         != 0
     {
-        let audio = e.call(BS_AUDIO_INSTANCE, &[]).u32();
+        let audio = engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0045_3a70,
+            crate::game_update::readers::audio(e)
+        );
         if !typed_call!(
             crate::scripts::FAMILY,
             0x005b_b4d0,
@@ -79,7 +83,11 @@ pub fn fn_00519040(e: &mut Engine, this: Ptr, reference: u32) -> u32 {
             )
             .into_ret()
             .u32();
-            let audio = e.call(BS_AUDIO_INSTANCE, &[]).u32();
+            let audio = engine_core::typed_call!(
+                crate::game_update::FAMILY,
+                0x0045_3a70,
+                crate::game_update::readers::audio(e)
+            );
             e.call(BS_AUDIO_PRECACHE, &args![audio, name, 0x121u32, sound]);
         }
     }
@@ -164,7 +172,11 @@ pub fn fn_00519040(e: &mut Engine, this: Ptr, reference: u32) -> u32 {
             );
             e.vcall(created, 0x98, &args![node]);
         }
-        let name = e.call(BSX_NAME, &[]).u32();
+        let name = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_8a80,
+            crate::cell_refs::fields::modelloader_read_addon_node_name(e)
+        );
         let mut flags = typed_call!(
             crate::scene::FAMILY,
             0x00a5_bdd0,
@@ -189,7 +201,11 @@ pub fn fn_00519040(e: &mut Engine, this: Ptr, reference: u32) -> u32 {
             } else {
                 0
             };
-            let name = e.call(BSX_NAME, &[]).u32();
+            let name = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_8a80,
+                crate::cell_refs::fields::modelloader_read_addon_node_name(e)
+            );
             typed_call!(
                 crate::nimain::FAMILY,
                 0x00a5_bc40,

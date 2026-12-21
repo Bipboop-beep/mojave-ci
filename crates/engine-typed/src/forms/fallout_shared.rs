@@ -4767,7 +4767,12 @@ pub fn music_init_item(e: &mut Engine, this: u32) {
     let index = if typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list)) {
         0
     } else {
-        let count = e.call(LIST_COUNT, &args![list]).u32();
+        let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x005a_e380,
+            crate::ai::vats::vats_get_count(e, crate::word_as(list))
+        ))
+        .u32();
         engine_core::abi::RetVal::into_ret(typed_call!(
             crate::ai::FAMILY,
             0x0094_4460,
@@ -5028,7 +5033,12 @@ pub fn music_scan_folder(e: &mut Engine, this: u32) {
 /// an empty slot.
 pub fn music_file_to_play(e: &mut Engine, this: u32) -> u32 {
     let list = at(this, 0x28);
-    let count = e.call(LIST_COUNT, &args![list]).u32();
+    let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(list))
+    ))
+    .u32();
     if typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list)) && count == 0 {
         return typed_call!(
             crate::cell_refs::FAMILY,
@@ -5041,7 +5051,12 @@ pub fn music_file_to_play(e: &mut Engine, this: u32) -> u32 {
         return e.mem.u32(slot);
     }
     let mut node = list;
-    let count = e.call(LIST_COUNT, &args![list]).u32();
+    let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(list))
+    ))
+    .u32();
     let mut index = engine_core::abi::RetVal::into_ret(typed_call!(
         crate::ai::FAMILY,
         0x0094_4460,
@@ -5648,8 +5663,20 @@ pub fn compare_messages(e: &mut Engine, this: u32, form: u32) -> bool {
         crate::dispatch::refs::position(e, crate::word_as(other))
     )
     .addr();
-    let count = e.call(LIST_COUNT, &args![mine]).u32();
-    if count != e.call(LIST_COUNT, &args![theirs]).u32() {
+    let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(mine))
+    ))
+    .u32();
+    if count
+        != engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x005a_e380,
+            crate::ai::vats::vats_get_count(e, crate::word_as(theirs))
+        ))
+        .u32()
+    {
         return true;
     }
     while theirs != 0

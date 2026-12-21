@@ -231,8 +231,15 @@ fn location_name(
 ) -> bool {
     let cached_world = e.global::<u32>(LOCATION_CACHE_WORLD);
     if cached_world == this.addr()
-        && e.call(POINT_EQUAL, &args![LOCATION_CACHE_POINT, point])
-            .bool()
+        && engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_90c0,
+            crate::cell_refs::multiboundmarkerdata::multi_bound_marker_data_extents_equal(
+                e,
+                crate::word_as(LOCATION_CACHE_POINT),
+                crate::word_as(point)
+            )
+        )
     {
         let text = typed_call!(
             leaf::FAMILY,
@@ -401,7 +408,12 @@ fn location_name(
     .u32()
         == 0
     {
-        let text = e.call(0x0058_6980, &[]).u32();
+        let text = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0058_6980,
+            crate::dispatch::forward::tesworldspace_forward_default_location_text(e)
+        )
+        .addr();
         typed_call!(
             crate::magic::FAMILY,
             0x0040_37f0,

@@ -248,7 +248,17 @@ fn pose(e: &mut Engine, base: u32, tile: Ptr, data: u32) {
     );
     let player = held(e, base + 0xfc);
     let height = e.global::<f32>(0x0102_caf8);
-    e.call(0x004b_c1f0, &args![player, 0.0f32, height, 0.0f32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_c1f0,
+        crate::forms::run_004baf10::fn_004bc1f0(
+            e,
+            crate::word_as(player),
+            crate::word_as(0.0f32),
+            crate::word_as(height),
+            crate::word_as(0.0f32)
+        )
+    );
     let player = Ptr::new(held(e, base + 0xfc));
     typed_call!(
         cell_refs::FAMILY,
@@ -311,7 +321,15 @@ fn edge(e: &mut Engine, angle: f32) -> f32 {
 fn camera_projection(e: &mut Engine, slot: u32, frustum: u32) {
     let ratio = depth_ratio(e, frustum);
     let camera = held(e, slot);
-    e.call(0x0050_7700, &args![camera, ratio]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_7700,
+        crate::forms::unplaced_a_004::set_float_fc(
+            e,
+            crate::word_as(camera),
+            crate::word_as(ratio)
+        )
+    );
     let angle = field_of_view(e);
     for offset in [0, 4, 12, 8] {
         let value = edge(e, angle);
@@ -590,7 +608,15 @@ fn place_geometry(e: &mut Engine, menu: Ptr, node: Ptr, frame: u32) {
         0x0043_f850,
         cell_refs::model_requests::ni_matrix3_make_y_rotation(e, Ptr::new(turn), angle)
     );
-    e.call(0x004a_0c90, &args![tilt, angle]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_0c90,
+        crate::cell_refs::bgsdecalmanager::fn_004a0c90(
+            e,
+            crate::word_as(tilt),
+            crate::word_as(angle)
+        )
+    );
     let matrix = typed_call!(
         dispatch::FAMILY,
         0x0043_f8d0,
@@ -618,7 +644,17 @@ fn place_geometry(e: &mut Engine, menu: Ptr, node: Ptr, frame: u32) {
     } else {
         setting(e, 0x011d_b594)
     };
-    e.call(0x004b_c1f0, &args![node, depth, y, z]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_c1f0,
+        crate::forms::run_004baf10::fn_004bc1f0(
+            e,
+            crate::word_as(node),
+            crate::word_as(depth),
+            crate::word_as(y),
+            crate::word_as(z)
+        )
+    );
     update_data(e, frame + 0x1f8);
     update(e, node.addr(), frame + 0x1f8);
 }
@@ -626,7 +662,15 @@ fn menu_camera(e: &mut Engine, menu: Ptr, frame: u32) {
     let camera = super::terminal::make_camera(e, frame + 0x1e8, frame + 0x180);
     let frustum = frame + 0x164;
     let ratio = depth_ratio(e, frustum);
-    e.call(0x0050_7700, &args![camera, ratio]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_7700,
+        crate::forms::unplaced_a_004::set_float_fc(
+            e,
+            crate::word_as(camera),
+            crate::word_as(ratio)
+        )
+    );
     let width = if e.mem.u8(0x011f_9426) != 0 {
         e.global::<i32>(0x011f_9434)
     } else {

@@ -481,7 +481,15 @@ pub fn load_chunk(e: &mut Engine, this: u32, file: u32, buffer: u32) {
                     typed_call!(FAMILY, 0x0041_9250, access::set_map_marker(e, list, member));
                 },
             );
-            e.call(MAP_MARKER_DATA_LOAD, &args![marker, file]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_8ca0,
+                crate::cell_refs::mapmarkerdata::map_marker_data_load(
+                    e,
+                    crate::word_as(marker),
+                    crate::word_as(file)
+                )
+            );
         }
         T_MMRK => {
             let marker = member_or_new(
@@ -849,9 +857,14 @@ pub fn load_chunk(e: &mut Engine, this: u32, file: u32, buffer: u32) {
                 0x0047_26f0,
                 crate::forms::components::tes_file_next_chunk(e, crate::word_as(file))
             );
-            e.call(
-                PACKAGE_EVENT_ACTION_LOAD,
-                &args![patrol.wrapping_add(4), file],
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0067_dd20,
+                crate::forms::packageeventaction::package_event_action_load(
+                    e,
+                    crate::word_as(patrol.wrapping_add(4)),
+                    crate::word_as(file)
+                )
             );
         }
         T_XIBS => {
@@ -1001,7 +1014,17 @@ fn load_ragdoll(e: &mut Engine, this: u32, file: u32) {
         list_add(e, this, extra);
     }
     let ragdoll = word_at(e, extra, EXTRA_PAYLOAD);
-    if !e.call(RAGDOLL_DATA_LOAD, &args![ragdoll, file]).bool() {
+    if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_94a0,
+        crate::cell_refs::ragdolldata::fn_004d94a0(
+            e,
+            crate::word_as(ragdoll),
+            crate::word_as(file)
+        )
+    ))
+    .bool()
+    {
         e.call(LOG_MESSAGE, &args![MESSAGE_BAD_RAGDOLL]);
         list_remove(e, this, extra, true);
     }

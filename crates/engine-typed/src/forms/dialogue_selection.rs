@@ -198,7 +198,15 @@ impl Candidates {
             self.stopped = true;
             return Decision::Stop;
         }
-        e.call(0x005a_e3d0, &args![self.list, self.slot()]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005a_e3d0,
+            crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+                e,
+                crate::word_as(self.list),
+                crate::word_as(self.slot())
+            )
+        );
         self.count = self.count.wrapping_add(1);
         Decision::Continue
     }
@@ -339,7 +347,16 @@ fn collect_infos(e: &mut Engine, entry: u32, infos: Ptr) {
         }
         let record = info_record(e, links, index);
         let info = e.mem.u32(record + 4);
-        e.call(0x0061_bc10, &args![infos, position, info]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_bc10,
+            crate::forms::unplaced_a_006::large_array_insert(
+                e,
+                crate::word_as(infos),
+                crate::word_as(position),
+                crate::word_as(info)
+            )
+        );
     }
 }
 
@@ -411,7 +428,12 @@ pub fn pick_topic_info(
     exclude: u32,
 ) -> u32 {
     let original = topic.addr();
-    let topic = if !topic.is_null() && e.call(0x0061_9df0, &args![topic]).bool() {
+    let topic = if !topic.is_null()
+        && engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_9df0,
+            crate::forms::unplaced_a_006::topic_flag_bit_0(e, crate::word_as(topic))
+        ) {
         typed_call!(FAMILY,0x0061_a2d0,super::record_values::tes_topic_get_topic(e,1u32,5i32); inline)
     } else {
         topic
@@ -429,7 +451,11 @@ pub fn pick_topic_info(
     };
     e.with_stack(16, |e, list| {
         let mut candidates = Candidates::new(e, list);
-        let mut node = e.call(0x005d_8a70, &args![topic]).u32();
+        let mut node = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005d_8a70,
+            crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(topic))
+        );
         while node != 0 && node_item(e, node) != 0 && !candidates.stopped {
             let entry = node_item(e, node);
             let quest = e.mem.u32(entry);

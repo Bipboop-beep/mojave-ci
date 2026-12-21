@@ -631,7 +631,12 @@ pub fn start_alarm(
         let count = if entry == 0 {
             0
         } else {
-            e.call(ENTRY_COUNT, &args![entry]).u32()
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x005a_e380,
+                crate::ai::vats::vats_get_count(e, crate::word_as(entry))
+            ))
+            .u32()
         };
         e.vcall(reference_process, 0x348, &args![count]);
         if reference != 0 {
@@ -1094,7 +1099,15 @@ pub fn steal_alarm(
     if karma_penalty {
         let penalty = setting_float_bits(e, SETTING_STEAL_KARMA_PENALTY);
         let amount = middle_low_process::truncate(e, x87_load32(penalty));
-        e.call(REWARD_KARMA, &args![player, amount]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0094_fd30,
+            crate::ai::player_character_p2::player_character_reward_karma(
+                e,
+                crate::word_as(player),
+                crate::word_as(amount)
+            )
+        );
     }
     if witness == 0 || e.vcall(witness, 0x320, &[]).bool() {
         return;
@@ -1524,8 +1537,16 @@ pub fn attack_alarm(e: &mut Engine, this: Ptr, attacker: Ptr, minor: bool, _unre
         .i32()
             == 0
         {
-            let attacker_name = e.call(REFERENCE_NAME, &args![attacker]).u32();
-            let victim_name = e.call(REFERENCE_NAME, &args![actor]).u32();
+            let attacker_name = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_d520,
+                crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(attacker))
+            );
+            let victim_name = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_d520,
+                crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(actor))
+            );
             e.with_stack(0x134, |e, buffer| {
                 e.call(
                     SPRINTF,
@@ -1722,7 +1743,11 @@ pub fn faction_attacks_player(
             .mem
             .u32(actors.wrapping_add(unsigned(index).wrapping_mul(4)));
         let player = e.mem.u32(PLAYER);
-        e.call(LEVEL_TOWARD_ACTOR, &args![actor, player]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x008a_8230,
+            crate::ai::run_008a81e0::fn_008a8230(e, crate::word_as(actor), crate::word_as(player))
+        );
         typed_call!(
             FAMILY,
             0x008c_1010,
@@ -1730,7 +1755,17 @@ pub fn faction_attacks_player(
         );
         if !e.vcall(actor, 0x320, &[]).bool() {
             let player = e.mem.u32(PLAYER);
-            if e.call(LEVEL_TOWARD_ACTOR, &args![actor, player]).i32() > 0
+            if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x008a_8230,
+                crate::ai::run_008a81e0::fn_008a8230(
+                    e,
+                    crate::word_as(actor),
+                    crate::word_as(player)
+                )
+            ))
+            .i32()
+                > 0
                 && typed_call!(
                     FAMILY,
                     0x008c_1010,
@@ -2452,7 +2487,11 @@ pub fn fake_weapon_hit_sound(
         e.mem.set_f32(at.wrapping_add(0xc), x87_quiet(strength));
         e.mem
             .set_u32(at.wrapping_add(0x18), actor.wrapping_add(offset));
-        e.call(IMPACT_MIXER_PLAY_COLLISION_SOUND, &args![at]);
+        engine_core::typed_call!(
+            crate::audio::FAMILY,
+            0x0083_7550,
+            crate::audio::impactmixer::impact_mixer_play_collision_sound(e, crate::word_as(at))
+        );
     });
 }
 

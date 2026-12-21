@@ -278,7 +278,15 @@ pub fn add(e: &mut Engine, model: Ptr, name: u32, index: i32, texture: u32) {
         e.mem.set_i32(entry + 4, index);
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), entry);
-            e.call(0x005a_e3d0, &args![model.addr() + 0x18, slot]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005a_e3d0,
+                crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+                    e,
+                    crate::word_as(model.addr() + 0x18),
+                    crate::word_as(slot)
+                )
+            );
         });
     }
     e.mem.set_u32(entry, texture);

@@ -94,26 +94,27 @@ pub fn high_process_enter_combat(
         let timer = setting_float(e, RE_EQUIP_ARMOR_SETTING);
         e.mem.set_f32(base + 0x3a4, timer);
     }
-    e.call(
-        MIDDLE_HIGH_ENTER_COMBAT,
-        &args![
-            this,
-            actor,
-            target,
-            u32::from(flag_2),
-            u32::from(flag_3),
-            word_4,
-            u32::from(flag_5),
-            u32::from(flag_6),
-            u32::from(flag_7),
-            u32::from(flag_8),
-            u32::from(flag_9),
-            u32::from(flag_10),
-            u32::from(flag_11),
-            word_12
-        ],
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0091_6880,
+        crate::ai::middle_high_process::middle_high_process_enter_combat(
+            e,
+            crate::word_as(this),
+            crate::word_as(actor),
+            crate::word_as(target),
+            crate::word_as(u32::from(flag_2)),
+            crate::word_as(u32::from(flag_3)),
+            crate::word_as(word_4),
+            crate::word_as(u32::from(flag_5)),
+            crate::word_as(u32::from(flag_6)),
+            crate::word_as(u32::from(flag_7)),
+            crate::word_as(u32::from(flag_8)),
+            crate::word_as(u32::from(flag_9)),
+            crate::word_as(u32::from(flag_10)),
+            crate::word_as(u32::from(flag_11)),
+            crate::word_as(word_12)
+        )
     )
-    .bool()
 }
 
 /// This module's functions by address.

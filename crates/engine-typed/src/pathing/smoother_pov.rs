@@ -1856,7 +1856,11 @@ pub fn write_solution(e: &mut Engine, this: Ptr, retry_failed: u8) {
         }
         let solution = e.mem.u32(s + SOLUTION);
         let node = e.call(LAST_NODE, &args![solution]).u32();
-        let point = e.call(NODE_FIELD, &args![node]).u32();
+        let point = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005d_8a70,
+            crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(node))
+        );
         copy3(e, l.at(0xd8), point);
         let heading_to = typed_call!(crate::forms::FAMILY, 0x004b_13c0, crate::forms::operations::get_z_angle_from_vector(e, crate::word_as(l.at(0xd8))); registers l.at(0xd8)).f64() as f32;
         let request = e.mem.u32(s + REQUEST);
@@ -1938,7 +1942,11 @@ fn add_crossing(e: &mut Engine, s: u32, l: Frame) {
         return;
     }
     let node = e.call(LAST_NODE, &args![solution]).u32();
-    let field = e.call(LAST_NODE_FIELD, &args![node]).u32();
+    let field = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(node))
+    );
     let point = typed_call!(
         crate::scripts::FAMILY,
         0x005c_3420,
@@ -1957,7 +1965,11 @@ fn add_crossing(e: &mut Engine, s: u32, l: Frame) {
     }
     if e.mem.u8(s + UNDER_WATER) != 0 {
         let node = e.call(LAST_NODE, &args![solution]).u32();
-        let field = e.call(LAST_NODE_FIELD, &args![node]).u32();
+        let field = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(node))
+        );
         let cell = e.call(PATHING_LOCATION_GET_CELL, &args![field]).u32();
         let tes = e.mem.u32(TES_SINGLETON);
         let water = typed_call!(
@@ -4276,7 +4288,17 @@ pub fn link_grow(e: &mut Engine, this: Ptr, capacity: u32, size: u32) {
     } else {
         let fresh = e.vcall(p, 4, &args![capacity]).u32();
         let old = e.mem.u32(p + 4);
-        e.call(MOVE_LINKS, &args![this, fresh, old, size]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004a_9b50,
+            crate::forms::scene_info::move_entries(
+                e,
+                crate::word_as(this),
+                crate::word_as(fresh),
+                crate::word_as(old),
+                crate::word_as(size)
+            )
+        );
         e.call(RELEASE_BUFFER, &args![this]);
         e.mem.set_u32(p + 4, fresh);
     }

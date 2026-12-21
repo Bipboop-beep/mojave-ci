@@ -223,7 +223,15 @@ fn append_card(e: &mut Engine, deck: Ptr, file: Ptr) {
                 interface::small_units::fn_00726c60(e, Ptr::new(list), value)
             );
         } else {
-            e.call(0x005a_e3d0, &args![list, value]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005a_e3d0,
+                crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+                    e,
+                    crate::word_as(list),
+                    crate::word_as(value)
+                )
+            );
         }
     });
 }
@@ -244,7 +252,11 @@ pub fn load_deck(e: &mut Engine, deck: Ptr, file: Ptr) -> bool {
                 lifecycle::tes_file_get_b_must_endian_convert(e, file)
             ) != 0
             {
-                e.call(0x0050_3210, &args![data]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0050_3210,
+                    crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(data))
+                );
             }
         }
         CARD => append_card(e, deck, file),

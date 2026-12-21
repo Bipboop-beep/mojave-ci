@@ -239,7 +239,15 @@ pub fn tes_object_refr_get_delta_for_angle(e: &mut Engine, this: Ptr, out: Ptr, 
             leaf::point3_new(e, vector, 0.0f32, 1.0f32, 0.0f32)
         );
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix));
-        e.call(0x004a_0c90, &args![matrix, clamped]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_0c90,
+            crate::cell_refs::bgsdecalmanager::fn_004a0c90(
+                e,
+                crate::word_as(matrix),
+                crate::word_as(clamped)
+            )
+        );
         let rotated = e
             .call(0x004b_4500, &args![matrix, rotated_copy, vector])
             .u32();

@@ -1563,7 +1563,11 @@ pub fn script_run_delayed_script_actions_on_references(e: &mut Engine) {
                 0x0063_f7b0,
                 crate::sky::runs::pop_first_node(e, crate::word_as(REFERENCES_TO_ENABLE))
             );
-            e.call(REFERENCE_ENABLE, &args![reference]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_3f40,
+                crate::cell_refs::object_refr_p4::fn_00573f40(e, crate::word_as(reference))
+            );
         }
         while !list_is_empty(e, REFERENCES_TO_DISABLE) {
             let reference = list_item(e, REFERENCES_TO_DISABLE);
@@ -1572,7 +1576,14 @@ pub fn script_run_delayed_script_actions_on_references(e: &mut Engine) {
                 0x0063_f7b0,
                 crate::sky::runs::pop_first_node(e, crate::word_as(REFERENCES_TO_DISABLE))
             );
-            e.call(REFERENCE_DISABLE, &args![reference]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_4400,
+                crate::cell_refs::object_refr_p4::tes_object_refr_disable(
+                    e,
+                    crate::word_as(reference)
+                )
+            );
         }
         let mut node = REFERENCES_TO_FADE_DISABLE;
         while node != 0 && !list_is_empty(e, node) {
@@ -1585,7 +1596,14 @@ pub fn script_run_delayed_script_actions_on_references(e: &mut Engine) {
                 0
             };
             if target == 0 || !typed_call!(FAMILY, 0x005a_a8c0, fn_005aa8c0(e, Ptr::new(target))) {
-                e.call(REFERENCE_DISABLE, &args![reference]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_4400,
+                    crate::cell_refs::object_refr_p4::tes_object_refr_disable(
+                        e,
+                        crate::word_as(reference)
+                    )
+                );
                 e.with_stack(4, |e, slot| {
                     e.mem.set_u32(slot.addr(), reference);
                     engine_core::typed_call!(
@@ -2050,7 +2068,19 @@ pub fn fn_005ab040(e: &mut Engine, this: Ptr<Script>, buffer: Ptr<ScriptCompileD
         0x005d_43e0,
         crate::scripts::commands::fn_005d43e0(e, crate::word_as(this))
     );
-    if e.call(LIST_COUNT, &args![other]).u32() != e.call(LIST_COUNT, &args![own]).u32() {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(other))
+    ))
+    .u32()
+        != engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x005a_e380,
+            crate::ai::vats::vats_get_count(e, crate::word_as(own))
+        ))
+        .u32()
+    {
         return true;
     }
     while other != 0 && own != 0 {
@@ -2083,7 +2113,19 @@ pub fn fn_005ab040(e: &mut Engine, this: Ptr<Script>, buffer: Ptr<ScriptCompileD
         0x005d_43c0,
         crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
-    if e.call(LIST_COUNT, &args![other]).u32() != e.call(LIST_COUNT, &args![own]).u32() {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(other))
+    ))
+    .u32()
+        != engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x005a_e380,
+            crate::ai::vats::vats_get_count(e, crate::word_as(own))
+        ))
+        .u32()
+    {
         return true;
     }
     while other != 0 && own != 0 {

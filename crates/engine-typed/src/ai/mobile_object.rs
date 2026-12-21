@@ -288,7 +288,15 @@ pub(super) fn actor_value(e: &mut Engine, object: u32, index: u32) -> i32 {
 /// The z rotation by the object's heading into `matrix` (`004a0c90`).
 fn heading_matrix(e: &mut Engine, object: u32, matrix: u32) {
     let heading = heading_of(e, object);
-    e.call(0x004a_0c90, &args![matrix, heading]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_0c90,
+        crate::cell_refs::bgsdecalmanager::fn_004a0c90(
+            e,
+            crate::word_as(matrix),
+            crate::word_as(heading)
+        )
+    );
 }
 
 /// `vector` turned by `matrix` (`004b4500` into `out`), back into `vector`.
@@ -536,7 +544,7 @@ pub fn move_by(e: &mut Engine, this: Ptr, delta: f32, input: u32, flags: u32) ->
             turn(e, at(0x36c), at(0x378), input);
             add_to(e, at(0x30), input);
         }
-        e.call(0x0057_5830, &args![object, at(0x30)]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_5830, crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(e, crate::word_as(object), crate::word_as(at(0x30))));
         controller
     })
 }
@@ -1380,7 +1388,11 @@ pub fn destructor(e: &mut Engine, this: Ptr) {
     if e.mem.u8(at(object, 0x81)) != 0 {
         e.mem.set_u32(at(object, 0x40), 0);
     }
-    e.call(0x0055_a430, &args![object]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_a430,
+        crate::cell_refs::object_refr::fn_0055a430(e, crate::word_as(object))
+    );
 }
 
 /// The actor's process's target (its slot 0x3d0) cleared (slot 0x3d4 with 0) when it is `this`'s
@@ -1424,7 +1436,11 @@ fn notify_actor(e: &mut Engine, actor: u32, this: u32) {
 /// whose dialogue target ([`word_at_d2c`]) is closed (`00524d70`) when it is `this`.
 pub fn clean_up_other_mobile_objects(e: &mut Engine, this: Ptr, notify: u8) {
     let object = this.addr();
-    let lists = e.call(0x0071_7e50, &args![PROCESS_LISTS]).u32();
+    let lists = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(PROCESS_LISTS))
+    );
     let array = Ptr::new(lists);
     let mut index = 0;
     while index
@@ -1885,7 +1901,7 @@ pub fn sync_controller_world(e: &mut Engine, this: Ptr, _unused: u32) {
                 0x0043_6aa0,
                 dispatch::refs::position(e, this)
             );
-            e.call(0x0056_20e0, &args![controller, position]);
+            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_20e0, crate::cell_refs::object_refr::bhk_character_controller_set_position(e, crate::word_as(controller), crate::word_as(position)));
             let process = process_of(e, object);
             if level_of(e, process) == 0
                 && object != e.mem.u32(PLAYER)
@@ -2418,7 +2434,15 @@ fn high_level(e: &mut Engine, object: u32) -> bool {
 /// The save's size: 1, the reference's (`0055e730`) and the process's (its slot 0x548), as a word.
 pub fn save_size(e: &mut Engine, this: Ptr, output: Ptr) -> u16 {
     let object = this.addr();
-    let base = e.call(0x0055_e730, &args![object, output]).u16();
+    let base = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_e730,
+        crate::cell_refs::object_refr::fn_0055e730(
+            e,
+            crate::word_as(object),
+            crate::word_as(output)
+        )
+    );
     let mut count = 1u16.wrapping_add(base);
     let process = process_of(e, object);
     if process != 0 {
@@ -2442,7 +2466,15 @@ pub fn save_game(e: &mut Engine, this: Ptr, output: Ptr) {
             forms::tesform::save_game_data_old(e, object, byte.addr(), 1)
         );
     });
-    e.call(0x0055_e940, &args![object, output]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_e940,
+        crate::cell_refs::object_refr::tes_object_refr_save_game(
+            e,
+            crate::word_as(object),
+            crate::word_as(output)
+        )
+    );
     let process = process_of(e, object);
     if process != 0 {
         e.vcall(process, 0x550, &args![output, object]);
@@ -2500,7 +2532,16 @@ pub fn load_game(e: &mut Engine, this: Ptr, input: Ptr, flags: Ptr) {
             e.vcall(object, 0x1cc, &args![0u32, 1u32]);
         }
     }
-    e.call(0x0055_ec40, &args![object, input, flags]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_ec40,
+        crate::cell_refs::object_refr::tes_object_refr_load_game(
+            e,
+            crate::word_as(object),
+            crate::word_as(input),
+            crate::word_as(flags)
+        )
+    );
     let process = process_of(e, object);
     if process != 0 {
         e.vcall(process, 0x558, &args![input, flags, object]);
@@ -2512,7 +2553,16 @@ pub fn load_game(e: &mut Engine, this: Ptr, input: Ptr, flags: Ptr) {
 /// slot 0x560).
 pub fn init_load_game(e: &mut Engine, this: Ptr, input: Ptr, flags: Ptr) {
     let object = this.addr();
-    e.call(0x0055_f5f0, &args![object, input, flags]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_f5f0,
+        crate::cell_refs::object_refr::fn_0055f5f0(
+            e,
+            crate::word_as(object),
+            crate::word_as(input),
+            crate::word_as(flags)
+        )
+    );
     let process = process_of(e, object);
     if process != 0 {
         e.vcall(process, 0x560, &args![input, flags, object]);
@@ -2529,7 +2579,16 @@ pub fn init_load_game(e: &mut Engine, this: Ptr, input: Ptr, flags: Ptr) {
 /// ([`demote`] through slot 0x248). Then the process's (its slot 0x564).
 pub fn finish_init_load_game(e: &mut Engine, this: Ptr, flags: u32, input: Ptr) {
     let object = this.addr();
-    e.call(0x0055_f780, &args![object, flags, input]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_f780,
+        crate::cell_refs::object_refr::tes_object_refr_finish_init_load_game(
+            e,
+            crate::word_as(object),
+            crate::word_as(flags),
+            crate::word_as(input)
+        )
+    );
     let actor = Ptr::new(runtime_cast(e, object, TYPE_MOBILE_OBJECT, TYPE_ACTOR));
     let ragdolled = !actor.is_null()
         && (typed_call!(
@@ -2576,7 +2635,15 @@ pub fn finish_init_load_game(e: &mut Engine, this: Ptr, flags: u32, input: Ptr) 
             );
             e.with_stack(12, |e, copied| {
                 copy3(e, copied.addr(), position.addr());
-                e.call(0x0056_20e0, &args![controller, copied]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0056_20e0,
+                    crate::cell_refs::object_refr::bhk_character_controller_set_position(
+                        e,
+                        crate::word_as(controller),
+                        crate::word_as(copied)
+                    )
+                );
             });
         }
     }
@@ -2635,7 +2702,15 @@ pub fn reset_from_flags(e: &mut Engine, this: Ptr, flags: u32) {
             dispatch::refs::nothing_1(e, object)
         );
     }
-    e.call(0x0055_f240, &args![object, flags]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_f240,
+        crate::cell_refs::object_refr::fn_0055f240(
+            e,
+            crate::word_as(object),
+            crate::word_as(flags)
+        )
+    );
     let process = process_of(e, object);
     if process != 0 {
         e.vcall(process, 0x56c, &args![flags, object]);
@@ -2705,7 +2780,15 @@ pub fn save_game_ov2(e: &mut Engine, this: Ptr, buffer: Ptr) {
             )
         );
     });
-    e.call(0x0056_2230, &args![object, buffer]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_2230,
+        crate::cell_refs::object_refr::tes_object_refr_save_game_ov2(
+            e,
+            crate::word_as(object),
+            crate::word_as(buffer)
+        )
+    );
     for (offset, size) in [
         (0x84, 1u32),
         (0x85, 1),
@@ -2756,7 +2839,15 @@ pub fn save_game_ov2(e: &mut Engine, this: Ptr, buffer: Ptr) {
 /// a reference not being deleted goes to its desired level ([`set_process_level`]).
 pub fn finish_load_ov2(e: &mut Engine, this: Ptr, buffer: Ptr) {
     let object = this.addr();
-    e.call(0x0056_27c0, &args![object, buffer]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_27c0,
+        crate::cell_refs::object_refr::tes_object_refr_finish_load_game(
+            e,
+            crate::word_as(object),
+            crate::word_as(buffer)
+        )
+    );
     let process = process_of(e, object);
     if process != 0 {
         e.vcall(process, 0x570, &args![buffer]);
@@ -2825,7 +2916,15 @@ pub fn finish_load_ov2(e: &mut Engine, this: Ptr, buffer: Ptr) {
 /// callback unset, speaking, the sound and voice files done, the emotion used, the rest cleared).
 pub fn reset_voice_ov2(e: &mut Engine, this: Ptr, buffer: Ptr) {
     let object = this.addr();
-    e.call(0x0056_29a0, &args![object, buffer]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_29a0,
+        crate::cell_refs::object_refr::fn_005629a0(
+            e,
+            crate::word_as(object),
+            crate::word_as(buffer)
+        )
+    );
     let process = process_of(e, object);
     if process != 0 {
         e.vcall(process, 0x568, &args![buffer]);

@@ -121,7 +121,15 @@ fn move_body_to_other(e: &mut Engine, node: Ptr, other: Ptr, collision: u32, bod
         let vector = frame.addr() + 0x50;
         let quaternion = frame.addr() + 0x60;
         let product = frame.addr() + 0x70;
-        e.call(NI_TO_HK_TRANSFORM, &args![transform, node.addr() + 0x34]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_df80,
+            crate::cell_refs::refr_updates::ni2hk(
+                e,
+                crate::word_as(transform),
+                crate::word_as(node.addr() + 0x34)
+            )
+        );
         let bias = read_vector(e, GLOBAL_QUATERNION_BIAS);
         let rotation = read_vector(e, body + 0x20);
         let position = read_vector(e, body + 0x30);

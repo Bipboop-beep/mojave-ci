@@ -11,7 +11,11 @@ fn component_masters_list(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 pub(super) fn component_reaction_list(e: &mut Engine, this: Ptr) -> u32 {
-    e.call(0x0071_7e50, &args![this]).u32()
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(this))
+    )
 }
 
 pub(super) fn component_node_item(e: &mut Engine, node: u32) -> u32 {

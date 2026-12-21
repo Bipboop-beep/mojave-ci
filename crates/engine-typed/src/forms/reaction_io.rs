@@ -20,7 +20,12 @@ pub fn save_size(e: &mut Engine, owner: Ptr, flags: u32) -> u16 {
     }
     let overhead: u16 = if blocks(e) { 8 } else { 2 };
     let list = reactions::list(e, owner);
-    let count = e.call(0x005a_e380, &args![list]).u16();
+    let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(list))
+    ))
+    .u16();
     let bytes = overhead.wrapping_add(count.wrapping_mul(8));
     if reports(e) {
         report(e, SOURCE, u32::from(bytes), 0x557, 0x0101_2cb0, 0x0101_2c78)

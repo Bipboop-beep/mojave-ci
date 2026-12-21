@@ -860,7 +860,11 @@ pub fn fn_00850a90(e: &mut Engine, this: Ptr) {
 // Typed from 00850b40
 pub fn fn_00850b40(e: &mut Engine, buffer: Ptr) {
     let player = e.global::<u32>(PLAYER);
-    let player_name = e.call(PLAYER_NAME, &args![player]).u32();
+    let player_name = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_d520,
+        crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(player))
+    );
     e.call(
         FORMAT,
         &args![
@@ -1030,8 +1034,26 @@ pub fn fn_00850c20(e: &mut Engine, _unused_this: Ptr) {
         crate::game_update::readers::word_8_set(e, crate::word_as(VATS))
     ) {
         // `VATS::QuitVATSPlayback(1, 0)` and `VATS::SetMode(0, 0)`.
-        e.call(0x009c_8950, &args![VATS, 1u32, 0u32]);
-        e.call(0x009c_6c30, &args![VATS, 0u32, 0u32]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009c_8950,
+            crate::ai::vats::vats_quit_vats_playback(
+                e,
+                crate::word_as(VATS),
+                crate::word_as(1u32),
+                crate::word_as(0u32)
+            )
+        );
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009c_6c30,
+            crate::ai::vats::vats_set_mode(
+                e,
+                crate::word_as(VATS),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
+        );
     }
     // `BSTimer::SetGlobalTimeMultiplier(1.0, true)`.
     engine_core::typed_call!(
@@ -1144,7 +1166,11 @@ pub fn fn_00850d60(e: &mut Engine, _unused_this: Ptr) {
         0x004b_a8d0,
         crate::game_update::grid_cell_array::fn_004ba8d0(e, crate::word_as(grid))
     );
-    e.call(0x009c_a410, &args![VATS]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009c_a410,
+        crate::ai::vats::vats_clear_command_list(e, crate::word_as(VATS))
+    );
 
     let player = e.global::<u32>(PLAYER);
     let world_space = engine_core::typed_call!(
@@ -1688,7 +1714,12 @@ pub fn fn_00851620(e: &mut Engine, this: Ptr, entry: Ptr) {
         typed_call!(FAMILY, 0x0085_15f0, fn_008515f0(e, Ptr::new(removed), 1));
     }
     let list = e.mem.u32(this.addr());
-    let count = e.call(LIST_COUNT, &args![list]).u32();
+    let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(list))
+    ))
+    .u32();
     e.mem.set_u32(this.addr() + 0x04, count);
 }
 
@@ -1754,7 +1785,11 @@ pub fn bgssaveloadmanager_generate_save_file_name(
         let location = base.addr();
         let play_time = location + PATH_SIZE;
         let player = e.global::<u32>(PLAYER);
-        let player_name = e.call(PLAYER_NAME, &args![player]).u32();
+        let player_name = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_d520,
+            crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(player))
+        );
         typed_call!(
             FAMILY,
             0x0085_1b40,

@@ -227,7 +227,11 @@ fn kind_is_permanent(e: &mut Engine, item: u32) -> bool {
 /// second list)` with every node's data word.
 fn for_each_effect(e: &mut Engine, actor: u32, mut visit: impl FnMut(&mut Engine, u32, bool)) {
     let base = base_form(e, actor);
-    let mut node = e.call(FIRST_NODE, &args![base.wrapping_add(0x7c)]).u32();
+    let mut node = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(base.wrapping_add(0x7c)))
+    );
     while node != 0 {
         let effect = node_value(e, node);
         visit(e, effect, false);
@@ -235,7 +239,11 @@ fn for_each_effect(e: &mut Engine, actor: u32, mut visit: impl FnMut(&mut Engine
     }
     let mut node = if e.vcall(actor, 0x37c, &[]).u32() != 0 {
         let owner = e.vcall(actor, 0x37c, &[]).u32();
-        e.call(FIRST_NODE, &args![owner.wrapping_add(0x2c)]).u32()
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(owner.wrapping_add(0x2c)))
+        )
     } else {
         0
     };
@@ -393,7 +401,15 @@ pub fn eat(e: &mut Engine, this: Ptr, item: Ptr, extra: Ptr, consume_now: bool) 
         }
     } else {
         let player = player(e);
-        if e.call(ADD_EAT_DRINK_ITEM, &args![player, effects]).bool() {
+        if engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0095_d0b0,
+            crate::ai::player_character_p3::player_character_add_eat_drink_item(
+                e,
+                crate::word_as(player),
+                crate::word_as(effects)
+            )
+        ) {
             finish_use(e, actor, item.addr(), extra.addr());
         }
     }
@@ -669,14 +685,22 @@ pub fn cast_permanent_magic(e: &mut Engine, this: Ptr, from_worn_items: bool) {
     let caster = actor.wrapping_add(MAGIC_CASTER);
     if !from_worn_items {
         let base = base_form(e, actor);
-        let mut node = e.call(FIRST_NODE, &args![base.wrapping_add(0x7c)]).u32();
+        let mut node = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(base.wrapping_add(0x7c)))
+        );
         while node != 0 {
             cast_list_entry(e, actor, node);
             node = next_node(e, node);
         }
         let mut node = if e.vcall(actor, 0x37c, &[]).u32() != 0 {
             let owner = e.vcall(actor, 0x37c, &[]).u32();
-            e.call(FIRST_NODE, &args![owner.wrapping_add(0x2c)]).u32()
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0071_7e50,
+                crate::ai::baseprocess::fn_00717e50(e, crate::word_as(owner.wrapping_add(0x2c)))
+            )
         } else {
             0
         };
@@ -1097,7 +1121,15 @@ fn node_interpolator(e: &mut Engine, node: u32) -> (u32, u32) {
         0x0049_9b80,
         crate::animation::save_game::fn_00499b80(e)
     );
-    let interpolator = e.call(0x0047_a520, &args![controller, word]).u32();
+    let interpolator = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_a520,
+        crate::forms::bgsopencloseform::fn_0047a520(
+            e,
+            crate::word_as(controller),
+            crate::word_as(word)
+        )
+    );
     (controller, interpolator)
 }
 
@@ -1372,7 +1404,11 @@ pub fn caster_start_target(e: &mut Engine, this: Ptr, target: Ptr) {
     }
     if e.mem.u32(light_at) != 0 {
         let light = e.mem.u32(light_at);
-        e.call(0x0081_c320, &args![light, 0.0f32]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0081_c320,
+            crate::magic::magiclight::fn_0081c320(e, crate::word_as(light), crate::word_as(0.0f32))
+        );
     }
 }
 
@@ -1841,7 +1877,18 @@ fn add_hit_shader(e: &mut Engine, target: u32, id: u32) {
         crate::crt::ni_file::allocate(e, 0x6cu32)
     );
     let shader = if memory != 0 {
-        e.call(0x0081_f580, &args![memory, actor, id, 0.0f32]).u32()
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0081_f580,
+            crate::magic::shader_hit_effect::fn_0081f580(
+                e,
+                crate::word_as(memory),
+                crate::word_as(actor),
+                crate::word_as(id),
+                crate::word_as(0.0f32)
+            )
+        )
+        .addr()
     } else {
         0
     };
@@ -1898,7 +1945,14 @@ pub fn target_list_slot_38(e: &mut Engine, this: Ptr, value: u32) {
         .vcall(this.addr().wrapping_add(MAGIC_TARGET), 8, &[])
         .u32();
     while node != 0 {
-        if e.call(0x005a_e380, &args![node]).u32() == 0 {
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x005a_e380,
+            crate::ai::vats::vats_get_count(e, crate::word_as(node))
+        ))
+        .u32()
+            == 0
+        {
             break;
         }
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));

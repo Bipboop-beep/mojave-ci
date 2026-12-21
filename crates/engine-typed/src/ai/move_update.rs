@@ -476,8 +476,11 @@ fn update_follow_target(e: &mut Engine, f: &MoveFrame) -> bool {
     {
         if !retarget
             && f.target != 0
-            && e.call(COMBAT_STATE_COVER_CHECK_DUE, &args![f.combat_state])
-                .bool()
+            && engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0097_ee90,
+                crate::ai::run_0097ee60::fn_0097ee90(e, crate::word_as(f.combat_state))
+            )
         {
             let cover = typed_call!(
                 super::FAMILY,
@@ -1074,8 +1077,11 @@ fn update_hiding(e: &mut Engine, f: &MoveFrame) {
             }
         }
         if !leave
-            && e.call(COMBAT_STATE_COVER_CHECK_DUE, &args![f.combat_state])
-                .bool()
+            && engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0097_ee90,
+                crate::ai::run_0097ee60::fn_0097ee90(e, crate::word_as(f.combat_state))
+            )
             && typed_call!(
                 super::FAMILY,
                 0x008d_7f80,

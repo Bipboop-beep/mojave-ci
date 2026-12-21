@@ -1447,7 +1447,11 @@ pub fn keeps_state_on_load(e: &mut Engine, this: Ptr, flags: u32) -> bool {
 /// (its word at +0x17) still have 0x10000000 and the actor's slot 0x1e4 answers 0, that flag
 /// cleared (`005621f0`).
 pub fn clear_change_flag_without_animation(e: &mut Engine, this: Ptr, buffer: u32) {
-    e.call(REFERENCE_BUFFER_STEP, &args![this, buffer]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_2140,
+        crate::cell_refs::object_refr::fn_00562140(e, crate::word_as(this), crate::word_as(buffer))
+    );
     if e.mem.u32(buffer.wrapping_add(CHANGE_FLAGS)) & ANIMATION_CHANGED != 0
         && e.vcall(this.addr(), 0x1e4, &[]).u32() == 0
     {

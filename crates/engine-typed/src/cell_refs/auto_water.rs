@@ -621,25 +621,20 @@ pub fn bg_auto_water_gather_line_segments(e: &mut Engine, cell: Ptr) {
                 for (edge_index, (a, b)) in [(0, 1), (0, 2), (1, 2)].into_iter().enumerate() {
                     let result = typed_call!(crate::pathing::FAMILY, 0x006b_9a10, crate::pathing::geometry::segment_plane(e, crate::word_as(vertices[a]), crate::word_as(vertices[b]), crate::word_as(water_point), crate::word_as(normal), crate::word_as(intersection))).into_ret().u32() as i32;
                     if result == 1 {
-                        let first_equal = e
-                            .call(0x0043_90c0, &args![vertices[a], intersection])
-                            .bool();
+                        let first_equal = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_90c0, crate::cell_refs::multiboundmarkerdata::multi_bound_marker_data_extents_equal(e, crate::word_as(vertices[a]), crate::word_as(intersection)));
                         // The third edge's first-endpoint match rejects unconditionally;
                         // the second-endpoint test is conditional on previous matches.
                         let mut accepted = true;
                         if edge_index == 2 {
                             if first_equal
-                                || (e
-                                    .call(0x0043_90c0, &args![vertices[b], intersection])
-                                    .bool()
+                                || (engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_90c0, crate::cell_refs::multiboundmarkerdata::multi_bound_marker_data_extents_equal(e, crate::word_as(vertices[b]), crate::word_as(intersection)))
                                     && (endpoint_seen || coplanar_seen))
                             {
                                 accepted = false;
                             }
                         } else {
                             let endpoint_equal = first_equal
-                                || e.call(0x0043_90c0, &args![vertices[b], intersection])
-                                    .bool();
+                                || engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_90c0, crate::cell_refs::multiboundmarkerdata::multi_bound_marker_data_extents_equal(e, crate::word_as(vertices[b]), crate::word_as(intersection)));
                             if endpoint_equal {
                                 if edge_index == 0 {
                                     endpoint_seen = true;

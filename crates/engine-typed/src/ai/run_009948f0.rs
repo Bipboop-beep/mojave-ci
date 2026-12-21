@@ -211,7 +211,15 @@ pub fn fn_00994bd0(e: &mut Engine, this: Ptr, controller: u32, make_debug_window
                     .u8()
                         != 0
                     {
-                        value = e.call(RESOLVE_VALUE, &args![node, value]).u32();
+                        value = engine_core::typed_call!(
+                            crate::ai::FAMILY,
+                            0x0098_4470,
+                            crate::ai::factories::indexed_state(
+                                e,
+                                crate::word_as(node),
+                                crate::word_as(value)
+                            )
+                        );
                     }
                     let state = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, item));
                     if typed_call!(
@@ -271,7 +279,11 @@ pub fn fn_00994bd0(e: &mut Engine, this: Ptr, controller: u32, make_debug_window
                             )
                         );
                     }
-                    list = e.call(NODE_NEXT, &args![list]).u32();
+                    list = engine_core::typed_call!(
+                        crate::env::FAMILY,
+                        0x0062_d990,
+                        crate::env::trap::next_trigger(e, crate::word_as(list))
+                    );
                 }
                 typed_call!(
                     crate::ai::FAMILY,

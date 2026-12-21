@@ -41,8 +41,18 @@ fn value(e: &mut Engine, tile: Ptr, id: i32) -> f64 {
 
 // Typed from 0073b020
 pub fn cursor_y(e: &mut Engine, interface: Ptr) -> u64 {
-    let height = e.call(0x0071_5da0, &[]).f64();
-    let second = e.call(0x0071_5da0, &[]).f64();
+    let height = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_5da0,
+        crate::interface::interface_manager::fn_00715da0(e)
+    ))
+    .f64();
+    let second = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_5da0,
+        crate::interface::interface_manager::fn_00715da0(e)
+    ))
+    .f64();
     let center = x87_div(second, e.global::<f64>(0x0101_1590));
     let y = x87_m32(e.mem.u32(interface.addr() + 0x34));
     let cursor = x87_sub(height, x87_add(center, y));
@@ -124,7 +134,14 @@ fn turn_page(e: &mut Engine, book: Ptr<BookMenu>, interface: u32) {
         let sound = truncate(e, sound);
         if sound != 0 {
             manager(e);
-            e.call(0x0071_7280, &args![sound]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0071_7280,
+                crate::interface::interface_manager_p2::interface_manager_play_menu_sound(
+                    e,
+                    crate::word_as(sound)
+                )
+            );
         }
     }
 }
@@ -271,7 +288,14 @@ pub fn create(e: &mut Engine, book: u32, reference: u32) -> u32 {
     } else {
         0x1a
     };
-    e.call(0x0071_7280, &args![sound]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_7280,
+        crate::interface::interface_manager_p2::interface_manager_play_menu_sound(
+            e,
+            crate::word_as(sound)
+        )
+    );
     typed_call!(
         dispatch::FAMILY,
         0x00a1_dc20,

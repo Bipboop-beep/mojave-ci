@@ -725,7 +725,16 @@ pub fn water_stages(e: &mut Engine, _this: Ptr) {
             let sky = child(e, root(e));
             let world = e.mem.u32(WORLD);
             let water = e.call(0x0070_ec90, &args![world]).u32();
-            e.call(0x004e_1bc0, &args![water, sky, scene]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004e_1bc0,
+                crate::forms::run_004e0540::fn_004e1bc0(
+                    e,
+                    crate::word_as(water),
+                    crate::word_as(sky),
+                    crate::word_as(scene)
+                )
+            );
             engine_core::typed_call!(crate::forms::FAMILY, 0x005f_9af0, crate::forms::unplaced_a_006::creature_set_byte_130(e, crate::word_as(scene), crate::word_as(u32::from(saved_flag))); registers scene, u32::from(saved_flag));
         } else {
             e.set_global(0x011f_f104, 0u8);

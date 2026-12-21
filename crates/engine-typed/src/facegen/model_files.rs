@@ -958,9 +958,17 @@ fn queue_from_data(e: &mut Engine, npc: u32, data: u32, a2: u32, a3: u32) {
             );
         }
 
-        if e.call(HEAD_PART_TEXTURE, &args![npc, 0u32, head_buffer, 0x104u32])
-            .bool()
-        {
+        if engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0060_4310,
+            crate::forms::npc::tesnpc_get_head_part_mod_texture_file_name(
+                e,
+                crate::word_as(npc),
+                crate::word_as(0u32),
+                crate::word_as(head_buffer),
+                crate::word_as(0x104u32)
+            )
+        ) {
             queue_texture(e, head_buffer, a2, a3);
         }
 

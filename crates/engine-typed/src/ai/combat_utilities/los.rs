@@ -47,8 +47,16 @@ fn projectile_los_segment(
     picked: u32,
     hit_slot: u32,
 ) {
-    e.call(PICK_DATA_SET_START, &args![pick, start]);
-    e.call(PICK_DATA_SET_END, &args![pick, end]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3da0,
+        crate::cell_refs::decal_picks::fn_004a3da0(e, crate::word_as(pick), crate::word_as(start))
+    );
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3eb0,
+        crate::cell_refs::decal_picks::fn_004a3eb0(e, crate::word_as(pick), crate::word_as(end))
+    );
     let cell = typed_call!(
         ai_queries::FAMILY,
         0x008d_6f30,
@@ -189,7 +197,7 @@ pub fn calculate_projectile_los(
         let collector = local(0x360);
         let pick = local(0x410);
         typed_call!(crate::cell_refs::FAMILY, 0x004a_3a70, crate::cell_refs::operations::bgsdecalmanager_construct(e, crate::word_as(collector)));
-        e.call(PICK_DATA_CONSTRUCT, &args![pick]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_3c20, crate::cell_refs::decal_picks::fn_004a3c20(e, crate::word_as(pick)));
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_3f70, crate::cell_refs::reference_lifecycle::initialize_frame_bytes(e, crate::word_as(pick), crate::word_as(e.mem.u32(filter))));
         typed_call!(
             crate::cell_refs::FAMILY,
@@ -701,7 +709,11 @@ pub fn calculate_los(
         }
         let pick = local(0xe0);
         let filter = local(0xe4);
-        e.call(PICK_DATA_CONSTRUCT, &args![pick]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3c20,
+            crate::cell_refs::decal_picks::fn_004a3c20(e, crate::word_as(pick))
+        );
         typed_call!(
             FAMILY,
             0x0093_1ed0,
@@ -754,8 +766,24 @@ pub fn calculate_los(
                 crate::word_as(e.mem.u32(filter))
             )
         );
-        e.call(PICK_DATA_SET_START, &args![pick, start]);
-        e.call(PICK_DATA_SET_END, &args![pick, end]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3da0,
+            crate::cell_refs::decal_picks::fn_004a3da0(
+                e,
+                crate::word_as(pick),
+                crate::word_as(start)
+            )
+        );
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3eb0,
+            crate::cell_refs::decal_picks::fn_004a3eb0(
+                e,
+                crate::word_as(pick),
+                crate::word_as(end)
+            )
+        );
         let cell = typed_call!(
             ai_queries::FAMILY,
             0x008d_6f30,

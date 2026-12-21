@@ -278,7 +278,7 @@ fn make_obstacle_root(e: &mut Engine, this: Ptr) {
             leaf::point3_new(e, color, 1.0f32, 0.0f32, 1.0f32)
         );
         let material = pointer_get(e, material_slot);
-        e.call(MATERIAL_SET_COLOR, &args![material, magenta]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x004b_c450, crate::forms::run_004bc3d0::fn_004bc450(e, crate::word_as(material), crate::word_as(magenta)));
         let alpha_value = e.global::<f32>(DEBUG_BOX_ALPHA);
         let material = pointer_get(e, material_slot);
         typed_call!(

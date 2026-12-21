@@ -317,7 +317,15 @@ pub fn viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
         e.mem.set_u32(element.addr(), text);
         if size >= capacity {
             let grow = u32::from(e.get(array, NiTArray::m_usGrowBy));
-            e.call(ARRAY_SET_SIZE, &args![strings, grow.wrapping_add(size)]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0096_ad30,
+                crate::ai::run_0096ad00::fn_0096ad30(
+                    e,
+                    crate::word_as(strings),
+                    crate::word_as(grow.wrapping_add(size))
+                )
+            );
         }
         typed_call!(
             crate::process::FAMILY,

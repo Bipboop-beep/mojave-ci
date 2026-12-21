@@ -59,7 +59,15 @@ pub fn fn_0051b280(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         match chunk {
             MODL | MODD | MOSD | MODT => {
                 let model = if base != 0 { base + 0x30 } else { 0 };
-                e.call(0x0048_92d0, &args![model, file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_92d0,
+                    crate::forms::models::load_model(
+                        e,
+                        crate::word_as(model),
+                        crate::word_as(file)
+                    )
+                );
             }
             OBND => {
                 e.vcall(base, 0xe0, &args![file]);
@@ -119,7 +127,17 @@ pub fn fn_0051b280(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 .into_ret()
                 .u32()
                     & 0xffff;
-                e.call(0x0048_a7b0, &args![base + 0x30, buffer, size, swap_flags]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_a7b0,
+                    crate::forms::texture_swaps::unpack(
+                        e,
+                        crate::word_as(base + 0x30),
+                        crate::word_as(buffer),
+                        crate::word_as(size),
+                        crate::word_as(swap_flags)
+                    )
+                );
                 e.mem.free(buffer);
             }
             BRUS => {

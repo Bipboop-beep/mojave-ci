@@ -98,7 +98,11 @@ pub fn ni_t_string_template_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0040_5250, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_5250,
+        crate::magic::effect_item::fn_00405250(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

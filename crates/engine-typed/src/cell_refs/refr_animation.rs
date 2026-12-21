@@ -866,7 +866,15 @@ fn find_sequence(e: &mut Engine, manager: u32, name_global: u32) -> u32 {
             )
         )
         .addr();
-        let sequence = e.call(MANAGER_FIND_SEQUENCE, &args![manager, handle]).u32();
+        let sequence = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_a520,
+            crate::forms::bgsopencloseform::fn_0047a520(
+                e,
+                crate::word_as(manager),
+                crate::word_as(handle)
+            )
+        );
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_81b0,
@@ -951,7 +959,14 @@ fn controller_manager(e: &mut Engine, this: u32, node: u32) {
     }
     let mut open_state_set = 0u8;
     let base = base_form(e, this);
-    if e.call(OPEN_CLOSE_TEST, &args![base]).bool() {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_a490,
+        crate::forms::bgsopencloseform::bgs_open_close_form_is_open_close_form(
+            e,
+            crate::word_as(base)
+        )
+    ) {
         let mut open = u8::from(typed_call!(
             game_update::FAMILY,
             0x0057_2d30,
@@ -1098,7 +1113,11 @@ fn actor_state(e: &mut Engine, this: u32, actor: u32, biped: u32, animation: u32
         );
         let named = if is_actor(e, this) { this } else { 0 };
         let lily = if is_actor(e, this) && force_next_update(e, named) {
-            let text = e.call(ACTOR_NAME_TEXT, &args![named]).u32();
+            let text = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_d520,
+                crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(named))
+            );
             (engine_core::typed_call!(
                 crate::crt::FAMILY,
                 0x00ec_7750,

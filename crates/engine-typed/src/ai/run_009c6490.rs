@@ -102,7 +102,11 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
 /// [`construct`] builds. Runs `009c6ba0` (engine map `VATS::ClearData`) on `this`, the
 /// member destructor `0045cec0` on +0x34 and the base destructor `0046ffb0` on `this`.
 pub fn destruct(e: &mut Engine, this: Ptr) {
-    e.call(CLEAR_DATA, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009c_6ba0,
+        crate::ai::vats::vats_clear_data(e, crate::word_as(this))
+    );
     typed_call!(
         crate::dispatch::FAMILY,
         0x0045_cec0,
@@ -332,7 +336,7 @@ pub fn contact_listener(e: &mut Engine, this: Ptr, _unused_1: u32, hit: u32) {
                     let direction = at(0x154);
                     let matrix = at(0x178);
                     let looking = at(0x19c);
-                    e.call(RAY_CONSTRUCT, &args![ray]);
+                    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_3c20, crate::cell_refs::decal_picks::fn_004a3c20(e, crate::word_as(ray)));
                     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, start));
                     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, end));
                     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, direction));
@@ -341,7 +345,7 @@ pub fn contact_listener(e: &mut Engine, this: Ptr, _unused_1: u32, hit: u32) {
                     e.mem.write(start, &words);
                     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix));
                     let facing = e.vcall(projectile, 0x2bc, &args![0u32]).f64();
-                    e.call(MATRIX_ROTATION, &args![matrix, x87_store32(facing)]);
+                    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_0c90, crate::cell_refs::bgsdecalmanager::fn_004a0c90(e, crate::word_as(matrix), crate::word_as(x87_store32(facing))));
                     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, looking));
                     let look = typed_call!(
                         super::FAMILY,
@@ -383,7 +387,7 @@ pub fn contact_listener(e: &mut Engine, this: Ptr, _unused_1: u32, hit: u32) {
                     .addr();
                     let words = e.mem.bytes(scaled, 0xc);
                     e.mem.write(end, &words);
-                    e.call(RAY_SET_START, &args![ray, start]);
+                    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_3da0, crate::cell_refs::decal_picks::fn_004a3da0(e, crate::word_as(ray), crate::word_as(start)));
                     typed_call!(
                         crate::interface::FAMILY,
                         0x007f_68a0,

@@ -451,7 +451,17 @@ pub fn light_effect_attach_light(e: &mut Engine, this: Ptr) {
     ));
     let z = x87_store32(x87_add(x87_mul(scale, x87_m32(e.mem.u32(z_value))), height));
     let current = light(e, this);
-    e.call(LIGHT_SET_TRANSLATE, &args![current, x, y, z]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_c1f0,
+        crate::forms::run_004baf10::fn_004bc1f0(
+            e,
+            crate::word_as(current),
+            crate::word_as(x),
+            crate::word_as(y),
+            crate::word_as(z)
+        )
+    );
     let parent = if actor == e.mem.u32(PLAYER) {
         let player = e.mem.u32(PLAYER);
         typed_call!(

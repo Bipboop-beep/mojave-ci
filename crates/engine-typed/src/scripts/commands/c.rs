@@ -236,14 +236,23 @@ fn print_quest_log(e: &mut Engine, quest: u32, flag: u32) {
                     crate::forms::methods::get_mask_2(e, crate::word_as(date))
                 ))
                 .u16() as u32;
-                let month = e.call(DATE_GET_MONTH_INDEX, &args![date]).u32();
+                let month = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_10a0,
+                    crate::forms::run_004b0cf0::fn_004b10a0(e, crate::word_as(date))
+                );
                 let month_string = e.mem.u32(MONTH_TABLE + 4 * month);
                 let month_name = typed_call!(
                     crate::game_update::FAMILY,
                     0x0040_3df0,
                     crate::game_update::readers::setting_string(e, crate::word_as(month_string))
                 );
-                let day = e.call(DATE_GET_DAY, &args![date]).u16() as u32;
+                let day = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_1070,
+                    crate::forms::run_004b0cf0::fn_004b1070(e, crate::word_as(date))
+                ))
+                .u16() as u32;
                 console_print(e, &[FORMAT_DATE, day, month_name, word_2]);
                 let field_6c = typed_call!(
                     crate::forms::FAMILY,
@@ -416,7 +425,16 @@ pub fn script_lock_function(e: &mut Engine, a: ScriptArgs) -> bool {
         0x0057_2d30,
         crate::game_update::script_blocks::has_action(e, crate::word_as(this), 4u32)
     ) {
-        e.call(SET_OPEN_STATE, &args![this, 0u32, 1u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_aec0,
+            crate::forms::bgsopencloseform::bgs_open_close_form_set_open_state(
+                e,
+                crate::word_as(this),
+                crate::word_as(0u32),
+                crate::word_as(1u32)
+            )
+        );
     }
     let mut lock = typed_call!(
         crate::cell_refs::FAMILY,
@@ -490,7 +508,11 @@ pub fn script_lock_function(e: &mut Engine, a: ScriptArgs) -> bool {
         e.vcall(this, 0xc8, &args![1u32]);
     }
     if echo_enabled(e) {
-        let name = e.call(REFERENCE_GET_NAME, &args![this]).u32();
+        let name = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_d520,
+            crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(this))
+        );
         console_print(e, &[FORMAT_LOCKED, name, level]);
     }
     true
@@ -549,11 +571,19 @@ pub fn script_unlock_function(e: &mut Engine, a: ScriptArgs) -> bool {
                 0x0050_1b40,
                 crate::forms::methods::invoke_record(e, crate::word_as(form), crate::word_as(this))
             );
-            e.call(TERMINAL_LOCK_OUT, &args![this, 0u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0050_1930,
+                crate::forms::terminal::lock_out(e, crate::word_as(this), crate::word_as(0u32))
+            );
         }
     }
     if echo_enabled(e) {
-        let name = e.call(REFERENCE_GET_NAME, &args![this]).u32();
+        let name = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_d520,
+            crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(this))
+        );
         console_print(e, &[FORMAT_UNLOCKED, name]);
     }
     true
@@ -1143,7 +1173,15 @@ pub fn script_move_to_function_base(
                 e.mem
                     .set_u32(location.addr() + 4 * super::word_index(i), *word);
             }
-            e.call(SET_LOCATION_ON_REFERENCE, &args![reference, location]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_5830,
+                crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(
+                    e,
+                    crate::word_as(reference),
+                    crate::word_as(location)
+                )
+            );
             let tes = e.mem.u32(0x011d_ea10);
             if cell != 0
                 && typed_call!(
@@ -1248,7 +1286,16 @@ pub fn script_move_to_function_base(
                     )
                 );
             }
-            e.call(MOVE_REF_TO_NEW_SPACE, &args![reference, cell, world_space]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_3800,
+                crate::cell_refs::object_refr_p4::tes_object_refr_move_ref_to_new_space(
+                    e,
+                    crate::word_as(reference),
+                    crate::word_as(cell),
+                    crate::word_as(world_space)
+                )
+            );
             if typed_call!(
                 crate::ai_queries::FAMILY,
                 0x008d_6f30,
@@ -1281,7 +1328,15 @@ pub fn script_move_to_function_base(
                     crate::ai::mobile_object::char_controller(e, crate::word_as(reference))
                 );
                 if controller != 0 {
-                    e.call(CHAR_CONTROLLER_SET_POSITION, &args![controller, location]);
+                    engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0056_20e0,
+                        crate::cell_refs::object_refr::bhk_character_controller_set_position(
+                            e,
+                            crate::word_as(controller),
+                            crate::word_as(location)
+                        )
+                    );
                 }
             }
             if is_actor {
@@ -1311,7 +1366,15 @@ pub fn script_move_to_function_base(
             }
         });
     }
-    e.call(CHECK_FOR_QUEST_TARGET_UPDATE, &args![player, reference]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0095_2c30,
+        crate::ai::player_character_p2::player_character_check_for_quest_target_update(
+            e,
+            crate::word_as(player),
+            crate::word_as(reference)
+        )
+    );
 }
 
 // Typed from 005ccf50
@@ -1598,7 +1661,17 @@ pub fn fn_005cd650(e: &mut Engine, a: ScriptArgs) -> bool {
         // by the mark). While the hook has no user: one load.
         e.site(0x005c_d736, &args![form, actor, value, 1u32]);
         let mark = e.mark_caller(engine_core::extend::Hook::LockEquipment, 0x005c_d736);
-        e.call(NPC_REFRESH_WORN, &args![form, actor, value, 1u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0060_6540,
+            crate::forms::npc::fn_00606540(
+                e,
+                crate::word_as(form),
+                crate::word_as(actor),
+                crate::word_as(value),
+                crate::word_as(1u32)
+            )
+        );
         drop(mark);
     }
     true
@@ -1627,7 +1700,15 @@ pub fn script_select_player_spell_function(e: &mut Engine, a: ScriptArgs) -> boo
             )
         );
     } else {
-        e.call(PLAYER_SELECT_BOOK, &args![player, book]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0094_c950,
+            crate::ai::player_character_p2::fn_0094c950(
+                e,
+                crate::word_as(player),
+                crate::word_as(book)
+            )
+        );
     }
     if echo_enabled(e) {
         let name = if spell == 0 {

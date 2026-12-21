@@ -816,7 +816,7 @@ pub fn init_ray_casts(e: &mut Engine, this: Ptr<PathingSearchRayCast>) -> bool {
         let block = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00553320, crate::cell_refs::cell_state::allocate_aligned(e, crate::word_as(0x10u32), crate::word_as(0xb0u32)); registers 0x10u32, 0xb0u32).u32();
         let place = e.call(PLACEMENT, &args![0xb0u32, block]).u32();
         let pick = if place != 0 {
-            e.call(PICK_DATA_CONSTRUCT, &args![place]).u32()
+            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_3c20, crate::cell_refs::decal_picks::fn_004a3c20(e, crate::word_as(place))).addr()
         } else {
             0
         };
@@ -1029,9 +1029,17 @@ pub fn single_cast(e: &mut Engine, this: Ptr<PathingSearchRayCast>, start: Ptr, 
         count.wrapping_add(1),
     );
     let pick = e.get(this, PathingSearchRayCast::pick_data);
-    e.call(PICK_DATA_SET_FROM, &args![pick, start]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3da0,
+        crate::cell_refs::decal_picks::fn_004a3da0(e, crate::word_as(pick), crate::word_as(start))
+    );
     let pick = e.get(this, PathingSearchRayCast::pick_data);
-    e.call(PICK_DATA_SET_TO, &args![pick, end]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3eb0,
+        crate::cell_refs::decal_picks::fn_004a3eb0(e, crate::word_as(pick), crate::word_as(end))
+    );
     let pick = e.get(this, PathingSearchRayCast::pick_data);
     let world = e.get(this, PathingSearchRayCast::havok_world);
     !e.vcall(world.addr(), 0xc8, &args![pick]).bool()

@@ -766,7 +766,14 @@ pub fn contact_point_added(e: &mut Engine, this: Ptr, event: Ptr) {
             let second = (i32::from(e.mem.u8(sound.wrapping_add(0x15)) as i8)).wrapping_add(1);
             e.mem
                 .set_u32(sound.wrapping_add(0x18), first.wrapping_mul(second) as u32);
-            e.call(0x0083_7550, &args![sound]);
+            engine_core::typed_call!(
+                crate::audio::FAMILY,
+                0x0083_7550,
+                crate::audio::impactmixer::impact_mixer_play_collision_sound(
+                    e,
+                    crate::word_as(sound)
+                )
+            );
         }
         let (first_body, first) = entity_reference(e, first_root);
         let (second_body, second) = entity_reference(e, second_root);
@@ -866,14 +873,22 @@ pub fn destroy_contact(e: &mut Engine, this: Ptr) {
 pub fn construct_cell_listener(e: &mut Engine, this: Ptr) -> Ptr {
     typed_call!(FAMILY, 0x0062_41c0, construct_cell_listener_base(e, this));
     let second = this.addr().wrapping_add(4);
-    e.call(0x0061_f580, &args![second]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0061_f580,
+        crate::havok::unplaced_a_006::hkp_entity_listener_construct(e, crate::word_as(second))
+    );
     e.mem.set_u32(this.addr(), 0x0104_de00);
     e.mem.set_u32(second, 0x0104_dde4);
     this
 }
 // Typed from 00624190
 pub fn delete_cell_listener(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0062_4230, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_4230,
+        crate::havok::unplaced_a_006::fo_island_listener_destruct(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         typed_call!(
             crate::draw_f::FAMILY,

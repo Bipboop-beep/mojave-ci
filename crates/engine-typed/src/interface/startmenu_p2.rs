@@ -782,7 +782,16 @@ pub fn start_menu_finish_prep_save_load(e: &mut Engine, this: Ptr<StartMenu>) {
                     .into_ret()
                     .bool()
                 {
-                    e.call(LIST_REMOVE_AT, &args![list, index, 0u32]);
+                    engine_core::typed_call!(
+                        crate::interface::FAMILY,
+                        0x007d_80f0,
+                        crate::interface::menu_lists::remove_file_at(
+                            e,
+                            crate::word_as(list),
+                            crate::word_as(index),
+                            crate::word_as(0u32)
+                        )
+                    );
                     count = count.wrapping_sub(1);
                 }
             }
@@ -883,8 +892,20 @@ pub fn start_menu_finish_prep_save_load(e: &mut Engine, this: Ptr<StartMenu>) {
             crate::word_as(true)
         )
     );
-    e.call(SAVE_LOAD_LIST_FILTER, &args![list, SAVE_LOAD_FILTER_FN]);
-    if e.call(INTERFACE_ACTIVE, &[]).bool() {
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007d_8450,
+        crate::interface::menu_lists::filter_files(
+            e,
+            crate::word_as(list),
+            crate::word_as(SAVE_LOAD_FILTER_FN)
+        )
+    );
+    if engine_core::typed_call!(
+        crate::game_update::FAMILY,
+        0x004b_71d0,
+        crate::game_update::readers::platform_swap(e)
+    ) {
         let tile = typed_call!(
             crate::dispatch::FAMILY,
             0x007d_6e90,
@@ -892,7 +913,11 @@ pub fn start_menu_finish_prep_save_load(e: &mut Engine, this: Ptr<StartMenu>) {
         )
         .into_ret()
         .ptr::<()>();
-        let manager = e.call(INTERFACE_MANAGER, &[]).u32();
+        let manager = engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x004b_7210,
+            crate::game_update::readers::platform_swap_word(e)
+        );
         typed_call!(
             crate::interface::FAMILY,
             0x0071_5860,
@@ -933,7 +958,12 @@ pub fn start_menu_finish_prep_save_load(e: &mut Engine, this: Ptr<StartMenu>) {
         );
     }
     e.set(this, StartMenu::fSaveLoadThreshold, 0.0);
-    let item_count = e.call(LIST_ITEM_COUNT, &args![list]).u32();
+    let item_count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007d_87b0,
+        crate::interface::menu_lists::file_visible_rows(e, crate::word_as(list))
+    ))
+    .u32();
     typed_call!(
         crate::interface::FAMILY,
         0x0073_14c0,
@@ -1173,14 +1203,23 @@ pub fn start_menu_populate_options_list_box(e: &mut Engine, this: Ptr<StartMenu>
         let user_option = Ptr::<StartMenuUserOption>::new(array_item(e, USER_OPTIONS_ARRAY, index));
         if e.get(user_option, StartMenuUserOption::pfChangeFn) == CONTROLLER_OPTION_CHANGE_FN_B {
             e.set(this, StartMenu::field_1cc, item);
-            let active = e.call(INTERFACE_ACTIVE, &[]).u8();
+            let active = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::game_update::FAMILY,
+                0x004b_71d0,
+                crate::game_update::readers::platform_swap(e)
+            ))
+            .u8();
             let menu = instance(e);
             let enabled_trait = e.get(menu, StartMenu::ENABLED_TRAIT);
             set_int(e, item, enabled_trait, active as i32);
         }
         let user_option = Ptr::<StartMenuUserOption>::new(array_item(e, USER_OPTIONS_ARRAY, index));
         if e.get(user_option, StartMenuUserOption::pfChangeFn) == GAMEPAD_OPTION_CHANGE_FN {
-            let xui_up = e.call(XUI_IS_UP, &[]).bool();
+            let xui_up = engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x0070_edf0,
+                crate::dispatch::xui::xui_up(e)
+            );
             let setting_pointer = e.global::<u32>(OBJECT_POINTER_011DEA3C);
             let usable = !xui_up
                 && setting_pointer != 0
@@ -1410,7 +1449,11 @@ pub fn fn_007d48a0(e: &mut Engine, this: Ptr<StartMenu>, dialog_mode: u32, layou
     .f64();
     let sum = float_to_int(e, sum);
     let low = sum.wrapping_sub(top);
-    let unit = e.call(INTERFACE_UNIT_SIZE, &[]).f64();
+    let unit = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_77c0,
+        crate::interface::interface_manager_p2::fn_007177c0(e)
+    );
     // The difference is converted as a 64-bit integer whose high word is 0,
     // i.e. as an unsigned 32-bit value.
     let first = float_to_int(e, f64::from(low as u32) - unit);
@@ -1474,16 +1517,24 @@ pub fn start_menu_update_highlighted_save_game_info(e: &mut Engine, this: Ptr<St
     if entry != 0 {
         let screenshot_tile = tile_of(e, this, TILE_SCREENSHOT);
         let name_tile = tile_of(e, this, TILE_PLAYER_NAME);
-        if e.call(INTERFACE_ACTIVE, &[]).bool()
-            && typed_call!(
-                crate::cell_refs::FAMILY,
-                0x0045_4af0,
-                crate::cell_refs::tes::fn_00454af0(e, crate::word_as(FLAG_SETTING_OBJECT))
-            )
-            .into_ret()
-            .bool()
+        if engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x004b_71d0,
+            crate::game_update::readers::platform_swap(e)
+        ) && typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_4af0,
+            crate::cell_refs::tes::fn_00454af0(e, crate::word_as(FLAG_SETTING_OBJECT))
+        )
+        .into_ret()
+        .bool()
         {
-            let timer = e.call(IDLE_TIMER_GET, &[]).u32();
+            let timer = engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x007c_b710,
+                crate::interface::methods::startmenu_construct(e)
+            )
+            .addr();
             typed_call!(
                 crate::interface::FAMILY,
                 0x007d_5120,
@@ -1648,8 +1699,17 @@ pub fn start_menu_update_highlighted_save_game_info(e: &mut Engine, this: Ptr<St
                 );
             });
         }
-    } else if e.call(INTERFACE_ACTIVE, &[]).bool() {
-        let timer = e.call(IDLE_TIMER_GET, &[]).u32();
+    } else if engine_core::typed_call!(
+        crate::game_update::FAMILY,
+        0x004b_71d0,
+        crate::game_update::readers::platform_swap(e)
+    ) {
+        let timer = engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x007c_b710,
+            crate::interface::methods::startmenu_construct(e)
+        )
+        .addr();
         typed_call!(
             crate::interface::FAMILY,
             0x007c_f5c0,
@@ -1723,7 +1783,11 @@ pub fn fn_007d52a0(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
             0x007d_61e0,
             &engine_core::args![this, TILE_OPTIONS_CONTAINER, true, alpha, confirm_value],
         );
-        let active = e.call(INTERFACE_ACTIVE, &[]).bool();
+        let active = engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x004b_71d0,
+            crate::game_update::readers::platform_swap(e)
+        );
         let device_button = tile_of(e, this, TILE_DEVICE_BUTTON);
         set_int(e, device_button, TRAIT_1004, !active as i32);
     } else if remap_waiting(e, this) && !e.call(IS_CONSOLE_VISIBLE, &[]).bool() {
@@ -1947,7 +2011,11 @@ pub fn fn_007d52a0(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
                     .i32();
                     let mut accepted = false;
                     if source != -1 {
-                        let now = e.call(TICK_COUNT, &[]).u32();
+                        let now = engine_core::typed_call!(
+                            crate::game_update::FAMILY,
+                            0x0045_7fe0,
+                            crate::game_update::readers::ticks(e)
+                        );
                         if now >= e.global::<u32>(REMAP_INPUT_DEADLINE) {
                             let controls_object = controls(e);
                             accepted = typed_call!(
@@ -2058,17 +2126,20 @@ pub fn fn_007d52a0(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
             set_flag(e, this, FLAG_OPTIONS_DIRTY, true);
         }
     }
-    if e.call(INTERFACE_ACTIVE, &[]).bool()
-        && typed_call!(
-            crate::interface::FAMILY,
-            0x007c_e8f0,
-            crate::interface::control::start_menu_waiting_for_control_remap_button_press(
-                e,
-                crate::word_as(this)
-            )
+    if engine_core::typed_call!(
+        crate::game_update::FAMILY,
+        0x004b_71d0,
+        crate::game_update::readers::platform_swap(e)
+    ) && typed_call!(
+        crate::interface::FAMILY,
+        0x007c_e8f0,
+        crate::interface::control::start_menu_waiting_for_control_remap_button_press(
+            e,
+            crate::word_as(this)
         )
-        .into_ret()
-        .bool()
+    )
+    .into_ret()
+    .bool()
     {
         let controls_object = controls(e);
         let axis_a = typed_call!(
@@ -2231,7 +2302,7 @@ pub fn fn_007d5830(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
                     0x007d_61e0,
                     &engine_core::args![this, TILE_MAIN_TITLE, true, TRAIT_0FA9, 1.0f32],
                 );
-                e.call(FN_0078D2D0, &args![1u32]);
+                engine_core::typed_call!(crate::interface::FAMILY, 0x0078_d2d0, crate::interface::operations::loadingmenu_read_global(e); words 1u32);
             } else if f64::from(alpha) == one {
                 e.inline_helper().call(0x007d_6550, &args![this]);
                 let cell = typed_call!(
@@ -2342,7 +2413,11 @@ pub fn fn_007d5830(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
                 == 1
             {
                 set_flag(e, this, FLAG_DLC_WAIT_MESSAGE, false);
-                e.call(DLC_FINISH, &[]);
+                engine_core::typed_call!(
+                    crate::archives::FAMILY,
+                    0x00af_59f0,
+                    crate::archives::registry::build_name_tables(e)
+                );
                 e.inline_helper().call(0x007d_69f0, &args![]);
             }
         }
@@ -2408,7 +2483,11 @@ pub fn start_menu_save_load_idle(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
         return false;
     }
     if get_flag(e, this, FLAG_SAVE_WAIT_MESSAGE) {
-        let now = e.call(TICK_COUNT, &[]).u32();
+        let now = engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0045_7fe0,
+            crate::game_update::readers::ticks(e)
+        );
         e.set_global(SAVE_WAIT_DEADLINE, now.wrapping_add(0xbb8));
         set_flag(e, this, FLAG_SAVE_WAIT_MESSAGE, false);
         set_flag(e, this, FLAG_SAVE_WAIT_SAVING, true);
@@ -2468,10 +2547,18 @@ pub fn start_menu_save_load_idle(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
                 set_flag(e, this, FLAG_SAVE_SAVING, false);
             }
         }
-        let now = e.call(TICK_COUNT, &[]).u32();
+        let now = engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0045_7fe0,
+            crate::game_update::readers::ticks(e)
+        );
         let deadline = e.global::<u32>(SAVE_WAIT_DEADLINE);
         if now >= deadline && now.wrapping_sub(deadline) >= 0x3e8 {
-            let renewed = e.call(TICK_COUNT, &[]).u32();
+            let renewed = engine_core::typed_call!(
+                crate::game_update::FAMILY,
+                0x0045_7fe0,
+                crate::game_update::readers::ticks(e)
+            );
             e.set_global(SAVE_WAIT_DEADLINE, renewed.wrapping_add(0x3e8));
         }
         if now >= e.global::<u32>(SAVE_WAIT_DEADLINE) {
@@ -2549,7 +2636,12 @@ pub fn start_menu_save_load_idle(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
         let scroll = tile_value(e, scroll_bar, current_value) as f32;
         let threshold = e.get(this, StartMenu::fSaveLoadThreshold);
         if threshold < scroll {
-            let count = e.call(LIST_ITEM_COUNT, &args![list]).u32();
+            let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x007d_87b0,
+                crate::interface::menu_lists::file_visible_rows(e, crate::word_as(list))
+            ))
+            .u32();
             let start = float_to_int(e, f64::from(count) + f64::from(threshold));
             let end = float_to_int(e, f64::from(scroll) - f64::from(threshold)).wrapping_add(start);
             typed_call!(
@@ -2590,8 +2682,17 @@ pub fn start_menu_save_load_idle(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
             e.vcall(this.addr(), 0x0c, &args![4u32, 0u32]);
         }
     }
-    if e.call(INTERFACE_ACTIVE, &[]).bool() {
-        let timer = e.call(IDLE_TIMER_GET, &[]).u32();
+    if engine_core::typed_call!(
+        crate::game_update::FAMILY,
+        0x004b_71d0,
+        crate::game_update::readers::platform_swap(e)
+    ) {
+        let timer = engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x007c_b710,
+            crate::interface::methods::startmenu_construct(e)
+        )
+        .addr();
         if typed_call!(
             crate::interface::FAMILY,
             0x007d_5eb0,
@@ -2614,7 +2715,12 @@ pub fn start_menu_save_load_idle(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
                     &engine_core::args![this, TILE_SCREENSHOT, true, TRAIT_0FA9, fade_value],
                 );
             }
-            let timer = e.call(IDLE_TIMER_GET, &[]).u32();
+            let timer = engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x007c_b710,
+                crate::interface::methods::startmenu_construct(e)
+            )
+            .addr();
             typed_call!(
                 crate::interface::FAMILY,
                 0x007c_f5c0,

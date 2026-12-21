@@ -1121,7 +1121,11 @@ pub fn script_pick_ref_by_id_function(e: &mut Engine, a: ScriptArgs) -> bool {
         &args![string, FORMAT_PICKED_REFERENCE, name, form_id],
     );
     let line = setting_value(e, PICK_REF_LINE_SETTING) - 1;
-    let lines = e.call(0x005b_d5b0, &[]).u32();
+    let lines = engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_d5b0,
+        crate::scripts::fields::tesscriptfunctions_read_debug_line_array(e)
+    );
     let entry = typed_call!(
         crate::scripts::FAMILY,
         0x005b_d5c0,
@@ -3032,7 +3036,11 @@ fn render_option(e: &mut Engine, this_obj: Ptr, text: u32) {
                 );
             } else if starts_with_no_case(e, OPTION_SH, text, 2) {
                 if e.mem.u8(text + 2) == 0 {
-                    let enabled = e.call(0x005b_f7b0, &[]).bool();
+                    let enabled = engine_core::typed_call!(
+                        crate::scripts::FAMILY,
+                        0x005b_f7b0,
+                        crate::scripts::methods::tesscriptfunctions_read_global_2(e)
+                    );
                     typed_call!(
                         crate::scripts::FAMILY,
                         0x005b_f770,
@@ -3771,7 +3779,11 @@ fn decal_request_for_reference(e: &mut Engine, reference: Ptr, camera: u32, requ
         0
     };
     if location == 0 {
-        let owner = e.call(0x005c_02f0, &[]).u32();
+        let owner = engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_02f0,
+            crate::scripts::fields::tesscriptfunctions_read_global_u32(e)
+        );
         found = typed_call!(
             crate::forms::FAMILY,
             0x004f_b7a0,
@@ -4942,7 +4954,11 @@ pub fn script_play_explosion_function(e: &mut Engine, a: ScriptArgs) -> bool {
         if manager == 0 {
             play_explosion_error(e, a, MSG_PLAY_EXPLOSION_NO_MANAGER, false);
         } else {
-            let name = e.call(0x005c_1490, &[]).u32();
+            let name = engine_core::typed_call!(
+                crate::scripts::FAMILY,
+                0x005c_1490,
+                crate::scripts::fields::tesscriptfunctions_read_area_effect_sequence_name(e)
+            );
             let sequence = typed_call!(
                 crate::forms::FAMILY,
                 0x0047_a520,

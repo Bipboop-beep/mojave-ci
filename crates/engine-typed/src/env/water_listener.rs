@@ -151,7 +151,18 @@ fn add_ripple(e: &mut Engine, position: u32) {
             crate::multibound::getters::word_at_64(e, Ptr::new(tes))
         );
         // ADD_RIPPLE (0x004e8510) is not yet converted.
-        e.call(0x004e_8510, &args![water_system, x, y, z, size.to_bits()]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_8510,
+            crate::cell_refs::water::tes_water_system_add_ripple(
+                e,
+                crate::word_as(water_system),
+                crate::word_as(x),
+                crate::word_as(y),
+                crate::word_as(z),
+                crate::word_as(size.to_bits())
+            )
+        );
     } else {
         let queue = typed_call!(
             crate::ai::FAMILY,
@@ -305,8 +316,15 @@ pub fn splash_enter_water(e: &mut Engine, this: Ptr, object: u32, water_height: 
         }
         let position = at(0x14);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, position));
-        // 0x0056_0bc0 (position getter) is not yet converted.
-        e.call(0x0056_0bc0, &args![object, position]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_0bc0,
+            crate::cell_refs::object_refr::bhk_rigid_body_get_position(
+                e,
+                crate::word_as(object),
+                crate::word_as(position)
+            )
+        );
         e.mem.set_f32(at(4), x87_quiet(water_height));
         let tes = e.global::<u32>(TES_POINTER);
         let mut splash = typed_call!(
@@ -539,8 +557,15 @@ fn splash_effect(e: &mut Engine, rotation: u32, volume: f32, x: f32, y: f32, z: 
         0x004a_4240,
         crate::cell_refs::operations::query_elapsed_time_owner(e)
     );
-    // 0x004a_0c90 (rotation setter) is not yet converted.
-    e.call(0x004a_0c90, &args![rotation, angle.to_bits()]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_0c90,
+        crate::cell_refs::bgsdecalmanager::fn_004a0c90(
+            e,
+            crate::word_as(rotation),
+            crate::word_as(angle.to_bits())
+        )
+    );
     let matrix: Vec<u32> = (0..9).map(|i| e.mem.u32(rotation + 4 * i)).collect();
     let setting = typed_call!(
         crate::game_update::FAMILY,
@@ -689,7 +714,6 @@ fn update_bodies(e: &mut Engine, this: Ptr, delta: f32, point: u32, level: u32, 
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, point));
     let player = e.global::<u32>(PLAYER_POINTER);
     let head = e.vcall(player, 0x1f4, &args![]).u32();
-    // 0x004a_3e00 (vector copy from pointer) is not yet converted.
     typed_call!(
         crate::dispatch::FAMILY,
         0x004a_3e00,
@@ -713,7 +737,6 @@ fn update_bodies(e: &mut Engine, this: Ptr, delta: f32, point: u32, level: u32, 
         if e.mem.u8(flag) != 0 || node == 0 {
             break;
         }
-        // 0x004a_4460 (list end test) is not yet converted.
         if typed_call!(
             crate::scene::FAMILY,
             0x004a_4460,
@@ -723,7 +746,6 @@ fn update_bodies(e: &mut Engine, this: Ptr, delta: f32, point: u32, level: u32, 
         }
         let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let entity = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, item));
-        // 0x0062_0b80 (entity body getter) is not yet converted.
         let body = typed_call!(
             crate::dispatch::FAMILY,
             0x0062_0b80,
@@ -758,7 +780,6 @@ fn update_bodies(e: &mut Engine, this: Ptr, delta: f32, point: u32, level: u32, 
                 );
                 e.mem.set_f32(level, height);
                 if status == 1 {
-                    // 0x0057_b200 (REFERENCE_IN_WATER) is not yet converted.
                     if !typed_call!(
                         crate::cell_refs::FAMILY,
                         0x0057_b200,
@@ -829,7 +850,6 @@ fn update_bodies(e: &mut Engine, this: Ptr, delta: f32, point: u32, level: u32, 
             let list = target + COLLIDABLES;
             let mut index = 0u32;
             while index < typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, list)) {
-                // 0x006a_7ad0 (array element address) is not yet converted.
                 let slot = typed_call!(
                     crate::pathing::FAMILY,
                     0x006a_7ad0,
@@ -906,8 +926,17 @@ fn update_bodies(e: &mut Engine, this: Ptr, delta: f32, point: u32, level: u32, 
         let next = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, zone + 4));
         zone = if next == 0 { 0 } else { next - 4 };
     }
-    // 0x0063_1370 is not yet converted.
-    e.call(0x0063_1370, &args![this.addr(), 0u32, 1u32, 0u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0063_1370,
+        crate::havok::unplaced_a_006::water_listener_prune_contacts(
+            e,
+            crate::word_as(this.addr()),
+            crate::word_as(0u32),
+            crate::word_as(1u32),
+            crate::word_as(0u32)
+        )
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -991,8 +1020,17 @@ pub fn contact_point_added(e: &mut Engine, this: Ptr, event: u32) -> bool {
         )
     );
     water_group_call(e, 0x0087_b4a0, 0x004e_5c80, water, target, 0);
-    // 0x0063_1370 is not yet converted.
-    e.call(0x0063_1370, &args![this.addr(), target, 0u32, 1u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0063_1370,
+        crate::havok::unplaced_a_006::water_listener_prune_contacts(
+            e,
+            crate::word_as(this.addr()),
+            crate::word_as(target),
+            crate::word_as(0u32),
+            crate::word_as(1u32)
+        )
+    );
     true
 }
 
@@ -1237,8 +1275,16 @@ pub fn carry_out_removal(e: &mut Engine, this: Ptr, removal: u32) {
             0x0062_e970,
             splash_enter_water(e, this, body, height)
         );
-        // 0x0062_8f30 (OBJECT_SET_LAYER) is not yet converted.
-        e.call(0x0062_8f30, &args![body, 0x80u32, 0u32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_8f30,
+            crate::havok::unplaced_a_006::set_or_clear_flags_10(
+                e,
+                crate::word_as(body),
+                crate::word_as(0x80u32),
+                crate::word_as(0u32)
+            )
+        );
     }
     let target = e.mem.u32(removal + QR_PTARGET);
     if zone != 0 {
@@ -1354,8 +1400,12 @@ pub fn water_test(
     e.with_stack(0x80, |e, frame| {
         let base = frame.addr() + 0x80;
         let at = move |offset: u32| base - offset;
-        // 0x004b_4ec0 (body position getter) is not yet converted.
-        let source = e.call(0x004b_4ec0, &args![body]).u32();
+        let source = engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004b_4ec0,
+            crate::scene::unplaced_a_004::motion_position_from_part(e, crate::word_as(body))
+        )
+        .addr();
         typed_call!(
             crate::dispatch::FAMILY,
             0x004a_3c90,
@@ -1504,8 +1554,12 @@ pub fn buoyancy_of(
         let base = frame.addr() + 0x240;
         let at = move |offset: u32| base - offset;
         let mut result = 0;
-        // 0x004b_4ec0 (body position getter) is not yet converted.
-        let source = e.call(0x004b_4ec0, &args![body]).u32();
+        let source = engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004b_4ec0,
+            crate::scene::unplaced_a_004::motion_position_from_part(e, crate::word_as(body))
+        )
+        .addr();
         typed_call!(
             crate::dispatch::FAMILY,
             0x004a_3c90,
@@ -1543,8 +1597,16 @@ pub fn buoyancy_of(
                 );
                 result = 2;
             }
-            // 0x0062_8f30 (OBJECT_SET_LAYER) is not yet converted.
-            e.call(0x0062_8f30, &args![object, layer, 0u32]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_8f30,
+                crate::havok::unplaced_a_006::set_or_clear_flags_10(
+                    e,
+                    crate::word_as(object),
+                    crate::word_as(layer),
+                    crate::word_as(0u32)
+                )
+            );
             return result;
         }
         let state = typed_call!(
@@ -1570,7 +1632,16 @@ pub fn buoyancy_of(
             0x0056_31e0,
             crate::cell_refs::operations::tesobjectrefr_test(e, Ptr::new(object), layer)
         ) {
-            e.call(0x0062_8f30, &args![object, layer, 1u32]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_8f30,
+                crate::havok::unplaced_a_006::set_or_clear_flags_10(
+                    e,
+                    crate::word_as(object),
+                    crate::word_as(layer),
+                    crate::word_as(1u32)
+                )
+            );
             let height = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0045_87d0,
@@ -1640,7 +1711,6 @@ fn buoyancy_apply(
         0x0048_3710,
         crate::dispatch::refs::nothing_1(e, shape)
     );
-    // 0x0046_0140 (shape centre getter) is not yet converted.
     let centre = typed_call!(
         crate::dispatch::FAMILY,
         0x0046_0140,
@@ -1652,7 +1722,6 @@ fn buoyancy_apply(
         0x004a_3c90,
         crate::dispatch::math::copy_16(e, Ptr::new(at(0x70)), Ptr::new(centre))
     );
-    // 0x0056_0dc0 (body velocity getter) is not yet converted.
     let velocity = typed_call!(
         crate::collision::FAMILY,
         0x0056_0dc0,
@@ -1664,8 +1733,12 @@ fn buoyancy_apply(
         0x004a_3c90,
         crate::dispatch::math::copy_16(e, Ptr::new(at(0x80)), Ptr::new(velocity))
     );
-    // 0x004b_4ea0 (body mass getter) is not yet converted.
-    let mass = e.call(0x004b_4ea0, &args![body]).f32();
+    let mass = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_4ea0,
+        crate::scene::unplaced_a_004::motion_get_mass(e, crate::word_as(body))
+    ))
+    .f32();
     let bounds = at(0x50);
     let top = component(e, at(0x40), 2);
     let bottom = component(e, bounds, 2);
@@ -1687,7 +1760,6 @@ fn buoyancy_apply(
         );
         return false;
     }
-    // 0x0062_b310 (buoyancy factor getter) is not yet converted.
     let mut factor = crate::native::to_float(typed_call!(
         super::FAMILY,
         0x0062_b310,
@@ -1713,7 +1785,6 @@ fn buoyancy_apply(
             0x0045_86d0,
             crate::cell_refs::tes_p2::fn_004586d0(e, Ptr::new(term))
         );
-        // 0x0040_8840 (pathing abs, f64 result) is not yet converted.
         let speed = typed_call!(crate::pathing::FAMILY, 0x0040_8840, crate::pathing::point::abs(e, speed); registers speed).f64();
         if f64::from(fld(e, DEPTH_LIMIT)) > speed {
             damp_velocity = false;
@@ -1722,7 +1793,6 @@ fn buoyancy_apply(
     let factor = -x87_quiet(factor);
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, at(0xd0)));
     let lift = crate::native::to_float(f64::from(factor) * f64::from(mass));
-    // 0x005d_bf20 (VECTOR_FROM_FLOAT) is not yet converted.
     typed_call!(
         crate::scripts::FAMILY,
         0x005d_bf20,
@@ -1730,7 +1800,6 @@ fn buoyancy_apply(
     );
     typed_call!(super::FAMILY, 0x0063_0ae0, scale_buoyancy(e, at(0xd0), at(0xf0), at(0x70)); inline);
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, at(0x100)));
-    // 0x00c9_c380 (body shape query) is not yet converted.
     if typed_call!(
         crate::havok::FAMILY,
         0x00c9_c380,
@@ -1742,13 +1811,11 @@ fn buoyancy_apply(
             0x0043_7c10,
             crate::cell_refs::methods::extradataobjects_construct_2(e, Ptr::new(at(0x120)))
         );
-        // 0x00c8_d390 is not yet converted.
         typed_call!(
             crate::havok::FAMILY,
             0x00c8_d390,
             crate::havok::ragdoll_motion::get_aabb_local(e, Ptr::new(object), Ptr::new(at(0x120)))
         );
-        // 0x0055_32a0 is not yet converted.
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0055_32a0,
@@ -1786,7 +1853,6 @@ fn buoyancy_apply(
             )
             .addr();
             e.mem.set_f32(slot, crate::native::to_float(arm));
-            // 0x0062_40d0 is not yet converted.
             typed_call!(
                 crate::havok::FAMILY,
                 0x0062_40d0,
@@ -1795,7 +1861,6 @@ fn buoyancy_apply(
             e.vcall(object, 0xd8, &args![at(0x180)]);
             typed_call!(super::FAMILY, 0x0063_0bb0, rotate_buoyancy(e, at(0x100), at(0x180), at(0x130)); inline);
             let point = typed_call!(super::FAMILY, 0x0063_10c0, super::water::body_position(e, body); inline);
-            // 0x0055_3f70 is not yet converted.
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0055_3f70,
@@ -1803,13 +1868,28 @@ fn buoyancy_apply(
             );
         } else {
             let point = typed_call!(super::FAMILY, 0x0063_10c0, super::water::body_position(e, body); inline);
-            // 0x004a_3f10 is not yet converted.
-            e.call(0x004a_3f10, &args![at(0x100), point]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_3f10,
+                crate::cell_refs::decal_picks::fn_004a3f10(
+                    e,
+                    crate::word_as(at(0x100)),
+                    crate::word_as(point)
+                )
+            );
         }
     } else {
         let point =
             typed_call!(super::FAMILY, 0x0063_10c0, super::water::body_position(e, body); inline);
-        e.call(0x004a_3f10, &args![at(0x100), point]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3f10,
+            crate::cell_refs::decal_picks::fn_004a3f10(
+                e,
+                crate::word_as(at(0x100)),
+                crate::word_as(point)
+            )
+        );
     }
     typed_call!(
         crate::dispatch::FAMILY,
@@ -1870,7 +1950,6 @@ fn buoyancy_apply(
             0x005d_bf20,
             crate::scripts::command_queries::axis_vector(e, Ptr::new(at(0x200)), scale)
         );
-        // 0x0062_7920 (VECTOR_MULTIPLY) is not yet converted.
         typed_call!(
             crate::havok::FAMILY,
             0x0062_7920,
@@ -1884,14 +1963,12 @@ fn buoyancy_apply(
     )
     .addr();
     e.mem.set_f32(slot, x87_quiet(vertical));
-    // 0x0056_16d0 (body velocity setter) is not yet converted.
     typed_call!(
         crate::havok::FAMILY,
         0x0056_16d0,
         crate::havok::keyframe::rigid_set_linear_velocity(e, Ptr::new(body), Ptr::new(linear))
     );
     let angular = at(0x210);
-    // 0x0056_0e50 (body angular velocity getter) is not yet converted.
     let spin = typed_call!(
         crate::dispatch::FAMILY,
         0x0056_0e50,
@@ -1914,7 +1991,6 @@ fn buoyancy_apply(
         0x0062_7920,
         crate::havok::area_bound::scale_by(e, Ptr::new(angular), Ptr::new(at(0x230)))
     );
-    // 0x0056_1800 (body angular velocity setter) is not yet converted.
     typed_call!(
         crate::havok::FAMILY,
         0x0056_1800,

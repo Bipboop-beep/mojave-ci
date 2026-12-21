@@ -1751,7 +1751,12 @@ pub fn modifier_list_get_save_size(e: &mut Engine, this: Ptr<ModifierList>) -> u
     if per_modifier == 0 {
         return 0;
     }
-    let items = e.call(LIST_COUNT, &args![this]).u32();
+    let items = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(this))
+    ))
+    .u32();
     size = (u32::from(size)
         .wrapping_add(u32::from(per_modifier).wrapping_mul(items))
         .wrapping_add(2)) as u16;
@@ -1853,7 +1858,11 @@ pub fn modifier_list_save_game_ov2(e: &mut Engine, this: Ptr<ModifierList>, buff
 
 // Typed from 00937d70
 pub fn construct_modifier_collection(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(BUILD_FAST_SLOTS, &args![]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0093_7fd0,
+        crate::ai::run_00937fd0::fn_00937fd0(e)
+    );
     if e.mem.u32(FAST_SLOT_COUNT) == 0 {
         e.mem.set_u32(this.addr(), 0);
         return this;
@@ -2399,7 +2408,16 @@ pub fn update_combat_controller(e: &mut Engine, this: Ptr<CombatController>) {
                 0x0097_e330,
                 super::lifecycle::combat_planner_construct(e, crate::word_as(planner))
             );
-            let plan = e.call(PLANNER_PLAN, &args![planner, this, 0u32]).u32();
+            let plan = engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0099_4bd0,
+                crate::ai::run_009948f0::fn_00994bd0(
+                    e,
+                    crate::word_as(planner),
+                    crate::word_as(this),
+                    crate::word_as(0u32)
+                )
+            );
             e.set(this, CombatController::pCombatPlan, Ptr::new(plan));
             let goal = if !e.get(this, CombatController::pCombatPlan).is_null() {
                 let plan = e.get(this, CombatController::pCombatPlan);
@@ -2776,7 +2794,16 @@ pub fn set_combat_target(e: &mut Engine, this: Ptr<CombatController>, target: Pt
         let attacker = attacker_of(e, this);
         let old = e.get(this, CombatController::pTarget);
         let map = target_map(e);
-        e.call(0x009a_4120, &args![map, old, attacker]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009a_4120,
+            crate::ai::combattargetmap::fn_009a4120(
+                e,
+                crate::word_as(map),
+                crate::word_as(old),
+                crate::word_as(attacker)
+            )
+        );
     }
     let previous = e.get(this, CombatController::pTarget);
     e.set(this, CombatController::pTarget, target);
@@ -2869,7 +2896,11 @@ pub fn set_combat_target(e: &mut Engine, this: Ptr<CombatController>, target: Pt
                 == 0
             {
                 let state = e.get(this, CombatController::pCombatState);
-                e.call(0x0099_7cf0, &args![state]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0099_7cf0,
+                    crate::ai::combatstate::fn_00997cf0(e, crate::word_as(state))
+                );
             }
         }
         typed_call!(
@@ -7028,7 +7059,11 @@ pub fn update_spectator_package(e: &mut Engine, this: Ptr, actor: Ptr) {
             continue;
         }
         changed = true;
-        e.call(THREAT_REFRESH, &args![threat]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009f_6d50,
+            crate::ai::run_009f6c90::fn_009f6d50(e, crate::word_as(threat))
+        );
         index = index.wrapping_add(1);
     }
     if changed {

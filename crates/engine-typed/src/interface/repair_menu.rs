@@ -759,7 +759,14 @@ pub fn repair_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
     };
     let base = this.addr();
     if id == 0xc {
-        e.call(PLAY_MENU_SOUND, &args![0x24u32]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0071_7280,
+            crate::interface::interface_manager_p2::interface_manager_play_menu_sound(
+                e,
+                crate::word_as(0x24u32)
+            )
+        );
         typed_call!(
             crate::interface::FAMILY,
             0x0070_48f0,
@@ -1762,9 +1769,16 @@ pub fn repair_menu_init_repair_menu(e: &mut Engine, item: u32) {
         let list = me(e) + REPAIR_LIST;
         let target = e.vcall(list, 0x14, &args![1u32, 0u32]).u32();
         let interface = in_place::manager(e);
-        e.call(
-            SET_CURRENT_FOCUS_TARGET,
-            &args![interface, target, 0xfc3u32, 1u32],
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0071_5860,
+            crate::interface::interface_manager::interface_manager_set_current_focus_target(
+                e,
+                crate::word_as(interface),
+                crate::word_as(target),
+                crate::word_as(0xfc3u32),
+                crate::word_as(1u32)
+            )
         );
     }
     let list = me(e) + REPAIR_LIST;
@@ -1847,7 +1861,16 @@ pub fn repair_menu_update(e: &mut Engine) {
         );
         let broken = broken_item(e);
         let form = e.mem.u32(broken.wrapping_add(8));
-        e.call(GET_REPAIR_ITEM_GROUP, &args![changes, form, list]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004d_4bd0,
+            crate::forms::inventorychanges::inventory_changes_get_repair_item_group(
+                e,
+                crate::word_as(changes),
+                crate::word_as(form),
+                crate::word_as(list)
+            )
+        );
         let mut node = list.addr();
         while node != 0 && node_item(e, node) != 0 {
             update_entry(e, node);

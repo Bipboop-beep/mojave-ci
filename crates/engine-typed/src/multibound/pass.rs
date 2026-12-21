@@ -515,7 +515,11 @@ fn offer_held_object(e: &mut Engine, camera: u32, scene: u32, process: Ptr) {
 /// `00b5f170(scene, object, word, planes, flag)` with the culling process's planes (`005d8a70`) and
 /// its word +0xc (`0084e3a0`), read in that order.
 fn offer(e: &mut Engine, scene: u32, process: Ptr, object: u32, flag: u32) {
-    let planes = e.call(PROCESS_PLANES, &args![process]).u32();
+    let planes = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005d_8a70,
+        crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(process))
+    );
     let word = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, process));
     engine_core::typed_call!(
         crate::shader::FAMILY,

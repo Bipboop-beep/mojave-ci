@@ -942,7 +942,12 @@ pub fn fn_004ce380(
         )
         .into_ret()
         .u32();
-        let biped = e.call(GET_FORM_AS_BIPED_MODEL, &args![form]).u32();
+        let biped = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_0db0,
+            crate::forms::biped::model_of(e, crate::word_as(form))
+        )
+        .addr();
         let skipped = (has_skip && form_in_skip_list(e, skip_list, form))
             || (type_filter > -1 && form != 0 && form_type_of(e, form) as i32 != type_filter);
         if skipped {
@@ -1272,7 +1277,12 @@ pub fn fn_004ce380(
             continue;
         }
         let entry_form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, entry));
-        let biped = e.call(GET_FORM_AS_BIPED_MODEL, &args![entry_form]).u32();
+        let biped = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_0db0,
+            crate::forms::biped::model_of(e, crate::word_as(entry_form))
+        )
+        .addr();
         if biped != 0
             && !typed_call!(
                 crate::forms::FAMILY,
@@ -1757,7 +1767,7 @@ pub fn fn_004d0900(e: &mut Engine, this: Ptr<InventoryChanges>, with_mods: u8) -
         if !e.vcall(form, FORM_EXCLUDED_SLOT, &args![]).bool() {
             let mut weight;
             if form_type_of(e, form) == FORM_TYPE_WEAPON && entry != 0 {
-                let with_mod = e.call(0x004b_da70, &args![Ptr::new(entry), 4]).bool();
+                let with_mod = e.call(0x004b_da70, &args![entry, 4]).bool();
                 weight = e
                     .inline_helper()
                     .call(0x004b_e380, &args![form, with_mod as u8])
@@ -1829,7 +1839,7 @@ pub fn fn_004d0900(e: &mut Engine, this: Ptr<InventoryChanges>, with_mods: u8) -
             }
             if form_type_of(e, form) == FORM_TYPE_WEAPON {
                 is_weapon = true;
-                let with_mod = e.call(0x004b_da70, &args![Ptr::new(entry), 4]).bool();
+                let with_mod = e.call(0x004b_da70, &args![entry, 4]).bool();
                 mod_weight = e
                     .inline_helper()
                     .call(0x004b_e380, &args![form, with_mod as u8])
@@ -1954,16 +1964,7 @@ pub fn fn_004d0900(e: &mut Engine, this: Ptr<InventoryChanges>, with_mods: u8) -
         let previous = e.get(this, InventoryChanges::fpreviousContainerWeight);
         let current = e.get(this, InventoryChanges::fcontainerweight);
         let difference = (current as f64 - previous as f64) as f32;
-        e.call(
-            ACTOR_WEIGHT_CHANGED,
-            &args![
-                sub_object,
-                0x2eu32,
-                previous.to_bits(),
-                difference.to_bits(),
-                0u32
-            ],
-        );
+        engine_core::typed_call!(crate::ai::FAMILY, 0x008b_a2f0, crate::ai::actor_p6::surprised_message(e, crate::word_as(sub_object), crate::word_as(0x2eu32), crate::word_as(previous.to_bits())); words sub_object, 0x2eu32, previous.to_bits() ; unused difference.to_bits(), 0u32);
     }
     e.get(this, InventoryChanges::fcontainerweight)
 }
@@ -1994,7 +1995,7 @@ pub fn fn_004d1180(e: &mut Engine, this: Ptr<InventoryChanges>, actor: u32) -> f
         {
             let mut weight;
             if form_type_of(e, form) == FORM_TYPE_WEAPON {
-                let with_mod = e.call(0x004b_da70, &args![Ptr::new(entry), 4]).bool();
+                let with_mod = e.call(0x004b_da70, &args![entry, 4]).bool();
                 weight = e
                     .inline_helper()
                     .call(0x004b_e380, &args![form, with_mod as u8])
@@ -2077,7 +2078,12 @@ fn skipped_by_item_filter(e: &mut Engine, form: u32) -> bool {
     if e.vcall(form, FORM_EXCLUDED_SLOT, &args![]).bool() {
         return true;
     }
-    let biped = e.call(GET_FORM_AS_BIPED_MODEL, &args![form]).u32();
+    let biped = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_0db0,
+        crate::forms::biped::model_of(e, crate::word_as(form))
+    )
+    .addr();
     if biped != 0
         && !typed_call!(
             crate::forms::FAMILY,
@@ -2360,7 +2366,19 @@ pub fn inventory_changes_get_repair_item_group(
         };
         let accepted = match jip {
             Some(answer) => answer as u8 != 0,
-            None => e.call(REPAIR_ITEM_TEST, &args![item_form, form]).u8() != 0,
+            None => {
+                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_bb50,
+                    crate::forms::shared_queries::repair_compatible(
+                        e,
+                        crate::word_as(item_form),
+                        crate::word_as(form)
+                    )
+                ))
+                .u8()
+                    != 0
+            }
         };
         if accepted {
             list_call_with_item(e, LIST_ADD, list, item);

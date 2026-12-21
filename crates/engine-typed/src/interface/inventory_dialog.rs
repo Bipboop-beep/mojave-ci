@@ -952,7 +952,17 @@ fn close_companion(e: &mut Engine) {
         let reference = e.get(menu(e), ContainerMenu::pContainerRef);
         let word = e.vcall(reference, 0x1e8, &args![]).u32();
         let reference = e.get(menu(e), ContainerMenu::pContainerRef);
-        e.call(NPC_INIT_WORN, &args![base, reference, word, 1u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0060_6540,
+            crate::forms::npc::fn_00606540(
+                e,
+                crate::word_as(base),
+                crate::word_as(reference),
+                crate::word_as(word),
+                crate::word_as(1u32)
+            )
+        );
     }
     if reset_state {
         let reference = e.get(menu(e), ContainerMenu::pContainerRef);
@@ -1568,9 +1578,17 @@ fn finish_idle(e: &mut Engine, this: Ptr<InventoryMenu>) {
         let second = inventory_tile_at(e, me_addr, 0x64);
         let third = inventory_tile_at(e, me_addr, 0x68);
         let item = inventory_current_item(e);
-        e.call(
-            INVENTORY_SET_ITEM_CARD,
-            &args![first, second, third, item, 0u32],
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0071_9790,
+            crate::interface::interface_manager_p2::fn_00719790(
+                e,
+                crate::word_as(first),
+                crate::word_as(second),
+                crate::word_as(third),
+                crate::word_as(item),
+                crate::word_as(0u32)
+            )
         );
     } else if tab == 0x19 {
         let has_dt = inventory_current_item(e) != 0
@@ -1598,9 +1616,17 @@ fn finish_idle(e: &mut Engine, this: Ptr<InventoryMenu>) {
             0
         };
         let item = inventory_current_item(e);
-        e.call(
-            INVENTORY_SET_ITEM_CARD,
-            &args![first, second, 0u32, item, 0u32],
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0071_9790,
+            crate::interface::interface_manager_p2::fn_00719790(
+                e,
+                crate::word_as(first),
+                crate::word_as(second),
+                crate::word_as(0u32),
+                crate::word_as(item),
+                crate::word_as(0u32)
+            )
         );
     }
     let tile = inventory_tile_at(e, me_addr, 0x30);
@@ -1617,9 +1643,17 @@ fn finish_idle(e: &mut Engine, this: Ptr<InventoryMenu>) {
     };
     let last = inventory_tile_at(e, me_addr, 0x7c);
     let item = inventory_current_item(e);
-    e.call(
-        INVENTORY_SET_ITEM_CARD,
-        &args![first, last, 0u32, item, 0u32],
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_9790,
+        crate::interface::interface_manager_p2::fn_00719790(
+            e,
+            crate::word_as(first),
+            crate::word_as(last),
+            crate::word_as(0u32),
+            crate::word_as(item),
+            crate::word_as(0u32)
+        )
     );
 }
 
@@ -2353,7 +2387,16 @@ fn rebuild_group(e: &mut Engine, changes: u32, node: u32) {
             crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(group))
         );
         let object = node_item(e, node);
-        e.call(INVENTORY_GET_ITEM_GROUP, &args![changes, object, group]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004d_4b00,
+            crate::forms::inventorychanges::inventory_changes_get_item_group(
+                e,
+                crate::word_as(changes),
+                crate::word_as(object),
+                crate::word_as(group)
+            )
+        );
         let object = node_item(e, node);
         engine_core::typed_call!(
             crate::interface::FAMILY,
@@ -2609,9 +2652,16 @@ fn restore_current_list(e: &mut Engine, this: Ptr<ContainerMenu>) {
             0x004b_7210,
             crate::game_update::readers::platform_swap_word(e)
         );
-        e.call(
-            SET_FOCUS_TARGET,
-            &args![interface, highlighted, 0xfc3u32, 1u32],
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0071_5860,
+            crate::interface::interface_manager::interface_manager_set_current_focus_target(
+                e,
+                crate::word_as(interface),
+                crate::word_as(highlighted),
+                crate::word_as(0xfc3u32),
+                crate::word_as(1u32)
+            )
         );
     }
 }
@@ -4932,7 +4982,16 @@ pub fn container_menu_update_item_in_list(
             crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(group))
         );
         if changes != 0 && form != 0 && list != 0 {
-            e.call(GET_ITEM_GROUP, &args![changes, form, group]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004d_4b00,
+                crate::forms::inventorychanges::inventory_changes_get_item_group(
+                    e,
+                    crate::word_as(changes),
+                    crate::word_as(form),
+                    crate::word_as(group)
+                )
+            );
             engine_core::typed_call!(
                 crate::interface::FAMILY,
                 0x0071_a200,
@@ -5450,7 +5509,11 @@ pub fn container_menu_item_select_callback(e: &mut Engine, count: i32) {
                 0x0040_3df0,
                 crate::game_update::readers::setting_string(e, 0x011d_2628u32)
             );
-            let name = e.call(REFERENCE_NAME, &args![actor]).u32();
+            let name = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_d520,
+                crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(actor))
+            );
             e.call(
                 PRINT_BOUNDED,
                 &args![text, 0x104u32, ITEM_NAME_FORMAT, name, setting],
@@ -5606,7 +5669,11 @@ pub fn container_menu_set_filter_mode_title(e: &mut Engine, this: Ptr<ContainerM
                     Some(0x011d_4378u32)
                 } else {
                     let reference = e.get(this, ContainerMenu::pContainerRef);
-                    let name = e.call(REFERENCE_NAME, &args![reference]).u32();
+                    let name = engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0055_d520,
+                        crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(reference))
+                    );
                     typed_call!(
                         crate::interface::FAMILY,
                         0x0075_e8c0,
@@ -6292,10 +6359,25 @@ pub fn dialog_menu_create(e: &mut Engine, speaker: u32, passed: u32, target: u32
     e.mem.set_u8(menu + 0x130, third_person);
     let menu = open_menu(e);
     if e.mem.u32(menu + 0x2c) != 2 {
-        e.call(PLAYER_MODEL_SWITCH, &args![player(e), 1u32]);
-        e.call(
-            PLAYER_FOCUS_ON_ACTOR,
-            &args![player(e), speaker, 0.0f32.to_bits(), 1u32],
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0095_1a10,
+            crate::ai::player_character_p2::fn_00951a10(
+                e,
+                crate::word_as(player(e)),
+                crate::word_as(1u32)
+            )
+        );
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0095_3060,
+            crate::ai::player_character_p2::player_character_focus_on_actor(
+                e,
+                crate::word_as(player(e)),
+                crate::word_as(speaker),
+                crate::word_as(0.0f32.to_bits()),
+                crate::word_as(1u32)
+            )
         );
     }
     let menu = open_menu(e);
@@ -6421,7 +6503,11 @@ pub fn dialog_menu_create(e: &mut Engine, speaker: u32, passed: u32, target: u32
     let menu = open_menu(e);
     let root = menu_tile(e, menu);
     dialog_set_int(e, root, subtitles, u32::from(show));
-    let name = e.call(REFERENCE_NAME, &args![speaker]).u32();
+    let name = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_d520,
+        crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(speaker))
+    );
     let menu = open_menu(e);
     let name_tile = e.mem.u32(menu + 0x34);
     engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1350, crate::dispatch::tile::set_string(e, crate::word_as(name_tile), crate::word_as(0xfc4u32), crate::word_as(name), 1u8); words name_tile, 0xfc4u32, name, 1u32);
@@ -6570,7 +6656,16 @@ pub fn dialog_menu_close(e: &mut Engine) {
                 crate::cell_refs::fields::tesobjectrefr_test_bit_3_at_25(e, crate::word_as(info))
             )
         {
-            e.call(INFO_RUN_RESULT, &args![info, 1u32, speaker]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0061_f170,
+                crate::forms::topic_info::run_result(
+                    e,
+                    crate::word_as(info),
+                    crate::word_as(1u32),
+                    crate::word_as(speaker)
+                )
+            );
             engine_core::typed_call!(
                 crate::forms::FAMILY,
                 0x0061_f150,
@@ -7034,11 +7129,27 @@ pub fn dialog_menu_do_idle(e: &mut Engine, this: Ptr<DialogMenu>) {
                 e.set_global(VATS_ENDED_FLAG, 1u8);
                 let first_person = u8::from(e.get(this, DialogMenu::bIsIn3rdPerson) == 0);
                 e.set_global(VATS_ENDED_THIRD_PERSON, first_person);
-                e.call(
-                    PLAYER_FOCUS_ON_ACTOR,
-                    &args![player(e), speaker_of(e), 0.0f32.to_bits(), 1u32],
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0095_3060,
+                    crate::ai::player_character_p2::player_character_focus_on_actor(
+                        e,
+                        crate::word_as(player(e)),
+                        crate::word_as(speaker_of(e)),
+                        crate::word_as(0.0f32.to_bits()),
+                        crate::word_as(1u32)
+                    )
                 );
-                e.call(PLAYER_UPDATE_CAMERA, &args![player(e), 0u32, 0u32]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0094_ae40,
+                    crate::ai::player_character::player_character_update_camera(
+                        e,
+                        crate::word_as(player(e)),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32)
+                    )
+                );
                 let instance = e.get(this, DialogMenu::pDepthOfFieldInstance);
                 engine_core::typed_call!(
                     crate::sky::FAMILY,
@@ -7087,11 +7198,27 @@ pub fn dialog_menu_do_idle(e: &mut Engine, this: Ptr<DialogMenu>) {
     let zoom_bits = e.mem.u32(this.addr() + 0x128);
     let zoom = x87_store32(x87_mul(x87_load32(zoom_bits), scale));
     let speaker = speaker_of(e);
-    e.call(
-        PLAYER_FOCUS_ON_ACTOR,
-        &args![player(e), speaker, x87_quiet_bits(zoom), closing],
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0095_3060,
+        crate::ai::player_character_p2::player_character_focus_on_actor(
+            e,
+            crate::word_as(player(e)),
+            crate::word_as(speaker),
+            crate::word_as(x87_quiet_bits(zoom)),
+            crate::word_as(closing)
+        )
     );
-    e.call(PLAYER_UPDATE_CAMERA, &args![player(e), 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0094_ae40,
+        crate::ai::player_character::player_character_update_camera(
+            e,
+            crate::word_as(player(e)),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    );
     let setting = setting_float_bits(e, DIALOG_IDLE_DELAY);
     let zoom_bits = e.mem.u32(this.addr() + 0x128);
     let value = x87_store32(x87_mul(x87_load32(setting), x87_m32(zoom_bits)));
@@ -7224,7 +7351,7 @@ pub fn dialog_menu_load_next_screen(e: &mut Engine, this: Ptr<DialogMenu>, chall
             {
                 let speaker = e.get(this, DialogMenu::pSpeaker);
                 let info: u32 = e.global(LAST_INFO);
-                e.call(INFO_RUN_RESULT, &args![info, 1u32, speaker]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0061_f170, crate::forms::topic_info::run_result(e, crate::word_as(info), crate::word_as(1u32), crate::word_as(speaker)));
                 let object =
                     typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, topics_of(e)));
                 let player = player(e);
@@ -8419,7 +8546,7 @@ pub fn inventory_menu_is_item_repairable(
             .call(INVENTORY_GET_INVENTORY_CHANGES, &args![player])
             .u32();
         let own_extra = inventory_first_extra_list(e, item);
-        e.call(GET_REPAIR_ITEM_GROUP, &args![changes, object, group]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x004d_4bd0, crate::forms::inventorychanges::inventory_changes_get_repair_item_group(e, crate::word_as(changes), crate::word_as(object), crate::word_as(group)));
         let mut repairable = false;
         let mut node = group.addr();
         while node != 0 {
@@ -8532,9 +8659,17 @@ pub fn inventory_menu_do_idle(e: &mut Engine, this: Ptr<InventoryMenu>) {
             for offset in [0x78u32, 0x80] {
                 let tile = inventory_tile_at(e, me_addr, offset);
                 let item = inventory_current_item(e);
-                e.call(
-                    INVENTORY_SET_ITEM_CARD,
-                    &args![0u32, 0u32, tile, item, 1u32],
+                engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0071_9790,
+                    crate::interface::interface_manager_p2::fn_00719790(
+                        e,
+                        crate::word_as(0u32),
+                        crate::word_as(0u32),
+                        crate::word_as(tile),
+                        crate::word_as(item),
+                        crate::word_as(1u32)
+                    )
                 );
             }
         }
@@ -8630,12 +8765,26 @@ pub fn inventory_menu_do_gamepad(
             handled = true;
         }
         0xd => {
-            e.call(INVENTORY_PLAY_MENU_SOUND, &args![0x24u32]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0071_7280,
+                crate::interface::interface_manager_p2::interface_manager_play_menu_sound(
+                    e,
+                    crate::word_as(0x24u32)
+                )
+            );
             engine_core::typed_call!(crate::interface::FAMILY, 0x0070_4c10, crate::interface::interface_cpp::interface_set_stats_menu_visible(e, 1u8, 0u8); words 1u32, 0u32);
             handled = true;
         }
         0xe => {
-            e.call(INVENTORY_PLAY_MENU_SOUND, &args![0x24u32]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0071_7280,
+                crate::interface::interface_manager_p2::interface_manager_play_menu_sound(
+                    e,
+                    crate::word_as(0x24u32)
+                )
+            );
             engine_core::typed_call!(crate::interface::FAMILY, 0x0070_4170, crate::interface::interface_cpp::interface_set_map_menu_visible(e, 1u8, 0u8); words 1u32, 0u32);
             handled = true;
         }

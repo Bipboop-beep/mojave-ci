@@ -233,7 +233,16 @@ fn skipped_by_ranges(e: &mut Engine, item: u32, ranges: Ranges) -> bool {
         return true;
     }
     limit_is_set(e, limit_b)
-        && (!same_limit(limit_a, limit_b) || !e.call(POINTS_EQUAL, &args![point_a, point_b]).bool())
+        && (!same_limit(limit_a, limit_b)
+            || !engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_90c0,
+                crate::cell_refs::multiboundmarkerdata::multi_bound_marker_data_extents_equal(
+                    e,
+                    crate::word_as(point_a),
+                    crate::word_as(point_b)
+                )
+            ))
         && out_of_range(e, item, point_b, limit_b)
 }
 
@@ -396,7 +405,11 @@ fn teleport_position(e: &mut Engine, cell: u32, item: u32, out: u32) -> bool {
     if data == 0 {
         return false;
     }
-    let at = e.call(TELEPORT_POSITION, &args![data]).u32();
+    let at = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(data))
+    );
     e.with_stack(VECTOR_SIZE, |e, local| {
         copy_vector(e, local.addr(), at);
         let usable = is_interior(e, cell) || holds_point(e, cell, local.addr());
@@ -610,7 +623,11 @@ fn note_door(e: &mut Engine, item: u32, ranges: Ranges, doors: u32) {
         let room = room_left(e, item, ranges);
         if e.global::<u32>(WALK_BEST_WORLD) == 0 || e.global::<f32>(WALK_BEST_ROOM) < room {
             e.set_global(WALK_BEST_ROOM, room.to_bits());
-            let at = e.call(TELEPORT_POSITION, &args![teleport]).u32();
+            let at = engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0071_7e50,
+                crate::ai::baseprocess::fn_00717e50(e, crate::word_as(teleport))
+            );
             copy_vector(e, WALK_BEST_POSITION, at);
             e.set_global(WALK_BEST_WORLD, world);
         }
@@ -640,7 +657,11 @@ fn walk_through(e: &mut Engine, door: u32, ranges: Ranges, callback: u32, contex
             crate::word_as(door)
         )
     );
-    let at = e.call(TELEPORT_POSITION, &args![teleport]).u32();
+    let at = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(teleport))
+    );
     let target = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_a2b0,
@@ -989,7 +1010,15 @@ fn respawn(e: &mut Engine, cell: u32, actor: u32) {
                 && holds_point(e, cell, placed.addr())
         };
         if back {
-            e.call(SET_LOCATION, &args![actor, placed]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_5830,
+                crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(
+                    e,
+                    crate::word_as(actor),
+                    crate::word_as(placed)
+                )
+            );
             e.with_stack(VECTOR_SIZE, |e, buffer| {
                 let rotation = e.vcall(actor, SLOT_START_ROTATION, &args![buffer]).u32();
                 let words = [0, 4, 8].map(|at| e.mem.u32(rotation.wrapping_add(at)));
@@ -1389,7 +1418,15 @@ pub fn new_marker_reference(e: &mut Engine, this: u32, source: u32) -> u32 {
         } else {
             0
         };
-        e.call(SET_LOCATION, &args![reference, at]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5830,
+            crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(
+                e,
+                crate::word_as(reference),
+                crate::word_as(at)
+            )
+        );
         let marker = e.global::<u32>(MARKER_FORM);
         typed_call!(
             crate::cell_refs::FAMILY,

@@ -124,7 +124,15 @@ fn destination(
                 )
             );
             if assign {
-                e.call(0x0043_90c0, &args![result, moved]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_90c0,
+                    crate::cell_refs::multiboundmarkerdata::multi_bound_marker_data_extents_equal(
+                        e,
+                        crate::word_as(result),
+                        crate::word_as(moved)
+                    )
+                );
             }
         }
         copy_xyz(e, result, out);

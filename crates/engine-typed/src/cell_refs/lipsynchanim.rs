@@ -309,7 +309,7 @@ pub fn fn_004d5570(e: &mut Engine, data: u32, size: u32) -> u32 {
             )
         )
         .into_ret()
-        .ptr()
+        .ptr::<()>()
         .addr()
     } else {
         0

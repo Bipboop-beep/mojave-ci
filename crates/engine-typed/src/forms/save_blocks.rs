@@ -125,7 +125,15 @@ fn controller_block(e: &mut Engine, game: Ptr, mobile: Ptr, process: u32, block:
         );
     });
     if e.vcall(process, 0x28c, &args![]).u32() != 0 {
-        e.call(0x0092_6690, &args![process, mobile]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0092_6690,
+            crate::ai::middle_high_process_p2::fn_00926690(
+                e,
+                crate::word_as(process),
+                crate::word_as(mobile)
+            )
+        );
     } else if !(typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, mobile))
         && typed_call!(leaf::FAMILY, 0x0044_0da0, leaf::form_flag_800(e, mobile)))
     {

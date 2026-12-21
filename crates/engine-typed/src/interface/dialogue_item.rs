@@ -298,7 +298,16 @@ pub fn dialogue_item_run_result(e: &mut Engine, this: Ptr<DialogueItem>, value: 
     );
     let speaker = e.get(this, DialogueItem::pSpeaker);
     let info = e.get(this, DialogueItem::pInfo);
-    e.call(RUN_RESULT, &args![info, value, speaker]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_f170,
+        crate::forms::topic_info::run_result(
+            e,
+            crate::word_as(info),
+            crate::word_as(value),
+            crate::word_as(speaker)
+        )
+    );
 }
 
 // Typed from 0083c900

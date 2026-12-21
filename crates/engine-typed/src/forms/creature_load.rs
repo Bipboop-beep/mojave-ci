@@ -111,7 +111,11 @@ fn load_container(e: &mut Engine, form: Ptr, file: Ptr) {
 fn load_ai(e: &mut Engine, form: Ptr, file: Ptr) {
     read_block(e, file, 0x14, |e, slot, convert| {
         if convert {
-            e.call(0x0050_3240, &args![slot]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0050_3240,
+                crate::forms::unplaced_a_004::ammo_swap_dat2(e, crate::word_as(slot))
+            );
         }
         let block = slot.addr();
         if version(e, file) < 4 && e.mem.u8(block) > 1 {
@@ -159,7 +163,11 @@ fn load_actor_data(e: &mut Engine, form: Ptr, file: Ptr) {
 fn load_faction(e: &mut Engine, form: Ptr, file: Ptr) {
     read_block(e, file, 8, |e, slot, convert| {
         if convert {
-            e.call(0x0050_3210, &args![slot]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0050_3210,
+                crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(slot))
+            );
         }
         let faction = e.mem.u32(slot.addr());
         let rank = u32::from(e.mem.u8(slot.addr() + 4));
@@ -333,7 +341,15 @@ fn load_value(e: &mut Engine, form: Ptr, file: Ptr, tag: &[u8; 4]) {
         }
         b"CNAM" => {
             let value = word(e, file);
-            e.call(0x005f_8bb0, &args![form, value]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005f_8bb0,
+                crate::forms::unplaced_a_005::creature_notes_misc::set_word_14c(
+                    e,
+                    crate::word_as(form),
+                    crate::word_as(value)
+                )
+            );
         }
         b"LNAM" => {
             let value = word(e, file);

@@ -162,7 +162,15 @@ pub fn stop_particles(e: &mut Engine, node: u32) {
                 cell_refs::scenegraph::get_property(e, child, 2i32)
             );
             if property != 0 {
-                e.call(0x004b_c450, &args![property, 0x011f_4998u32]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_c450,
+                    crate::forms::run_004bc3d0::fn_004bc450(
+                        e,
+                        crate::word_as(property),
+                        crate::word_as(0x011f_4998u32)
+                    )
+                );
             }
         }
     }
@@ -504,7 +512,15 @@ pub fn model_node(e: &mut Engine, form: Ptr, argument: u32) -> u32 {
     {
         new_node(e)
     } else {
-        e.call(0x0050_fe50, &args![form, argument]).u32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_fe50,
+            crate::forms::run_0050fe50::fn_0050fe50(
+                e,
+                crate::word_as(form),
+                crate::word_as(argument)
+            )
+        )
     };
     if object == 0 || e.vcall(object, 0xc, &[]).u32() != 0 {
         return object;

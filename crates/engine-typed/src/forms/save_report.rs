@@ -62,7 +62,11 @@ fn form_name(e: &mut Engine, form: u32) -> u32 {
     let mut name = if reference == 0 {
         0
     } else {
-        e.call(0x0055_d520, &args![reference]).u32()
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_d520,
+            crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(reference))
+        )
     };
     if marker != 0 && empty(e, name) {
         name = typed_call!(

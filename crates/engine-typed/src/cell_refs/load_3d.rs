@@ -594,7 +594,12 @@ fn set_up_3d(e: &mut Engine, this: u32, addon: u8, loading: bool, frame: Ptr, en
     } {
         creature = this;
         let node = held(e, slot);
-        let flag = e.call(CREATURE_NODE_FLAG, &args![creature, node]).u8();
+        let flag = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x008d_4ab0,
+            crate::ai::creature::fn_008d4ab0(e, crate::word_as(creature), crate::word_as(node))
+        ))
+        .u8();
         e.vcall(creature, SLOT_CREATURE_FLAG, &args![u32::from(flag)]);
     }
     if addon != 0 {
@@ -808,7 +813,15 @@ fn set_up_3d(e: &mut Engine, this: u32, addon: u8, loading: bool, frame: Ptr, en
         0x0042_2a40,
         extra_data::followers::restore_saved_animation(e, list, this)
     );
-    e.call(AFTER_ANIMATION, &args![this, 0u32]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_a4a0,
+        crate::cell_refs::object_refr_p2::fn_0056a4a0(
+            e,
+            crate::word_as(this),
+            crate::word_as(0u32)
+        )
+    );
     let node = held(e, slot);
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
@@ -930,7 +943,11 @@ fn set_up_actor(e: &mut Engine, actor: u32, creature: u32, loading: bool, frame:
         e.vcall(acquired, SLOT_ACQUIRED_STEP, &args![]);
     }
     if creature != 0 {
-        e.call(CREATURE_STEP, &args![creature]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x008d_4b60,
+            crate::ai::creature::creature_check_missing_limbs(e, crate::word_as(creature))
+        );
     }
     let tes = e.global::<u32>(TES_POINTER);
     if typed_call!(
@@ -1067,7 +1084,15 @@ fn knock_down(e: &mut Engine, actor: u32, frame: Ptr) {
         extra_data::objects::angles_of(e, actor)
     );
     let heading = x87_quiet_bits(e.mem.u32(angles + ANGLE_Z));
-    e.call(ROTATION_ABOUT_Z, &args![rotation, heading]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_0c90,
+        crate::cell_refs::bgsdecalmanager::fn_004a0c90(
+            e,
+            crate::word_as(rotation),
+            crate::word_as(heading)
+        )
+    );
     let direction = local(frame, KNOCK_DIRECTION);
     typed_call!(
         leaf::FAMILY,

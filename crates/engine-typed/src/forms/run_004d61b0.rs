@@ -124,7 +124,7 @@ fn insert_list_strings(e: &mut Engine, this: u32, item: u32, list: u32) {
             leaf::array_element(e, list, index)
         );
         let string = e.mem.u32(entry);
-        let text = e.call(ITEM_TEXT, &args![string, 0u32]).u32();
+        let text = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(string)); words string ; unused 0u32);
         e.mem.set_u32(item + 0x18, text);
         e.mem.set_u32(item + 0x20, 6);
         e.mem.set_u32(item + 0x24, 6);
@@ -154,7 +154,7 @@ fn copy_object_name(e: &mut Engine, object: u32, buffer: u32) {
 
 /// The group item the listers start with: an item `text` (image 5) under `parent`.
 fn insert_group(e: &mut Engine, this: u32, item: u32, parent: u32, text: u32) -> u32 {
-    let shown = e.call(ITEM_TEXT, &args![text, 0u32]).u32();
+    let shown = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text ; unused 0u32);
     e.mem.set_u32(item + 0x18, shown);
     e.mem.set_u32(item + 0x20, 5);
     e.mem.set_u32(item + 0x24, 5);
@@ -175,7 +175,7 @@ fn insert_named_object(
     list: u32,
 ) -> u32 {
     copy_object_name(e, object, buffer);
-    let shown = e.call(ITEM_TEXT, &args![buffer, 0u32]).u32();
+    let shown = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(buffer)); words buffer ; unused 0u32);
     e.mem.set_u32(item + 0x18, shown);
     e.mem.set_u32(item + 0x20, image);
     e.mem.set_u32(item + 0x24, image);
@@ -375,7 +375,7 @@ pub fn fn_004d66d0(e: &mut Engine, this: Ptr, parent: u32, object: Ptr) {
                 )
             );
         }
-        let shown = e.call(ITEM_TEXT, &args![text, 0u32]).u32();
+        let shown = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text ; unused 0u32);
         e.mem.set_u32(item + 0x18, shown);
         let image = if e.vcall(object, 0xc, &args![]).u32() != 0 {
             3
@@ -426,7 +426,7 @@ pub fn fn_004d66d0(e: &mut Engine, this: Ptr, parent: u32, object: Ptr) {
         );
         // [EBP+8]: the parent item, replaced by the object's own item.
         let own_item = e.mem.u32(item);
-        let shown = e.call(ITEM_TEXT, &args![0x0102_0e5cu32, 0u32]).u32();
+        let shown = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(0x0102_0e5cu32)); words 0x0102_0e5cu32 ; unused 0u32);
         e.mem.set_u32(item + 0x18, shown);
         e.mem.set_u32(item + 0x20, 5);
         e.mem.set_u32(item + 0x24, 5);
@@ -1213,7 +1213,7 @@ pub fn fn_004d7df0(e: &mut Engine, this: Ptr, parent: u32, object: Ptr) {
         e.mem.set_u32(item + 0x2c, object);
         let group = insert_group(e, base, item, parent, 0x0102_0ebc);
         copy_object_name(e, collision, buffer);
-        let shown = e.call(ITEM_TEXT, &args![buffer, 0u32]).u32();
+        let shown = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(buffer)); words buffer ; unused 0u32);
         e.mem.set_u32(item + 0x18, shown);
         e.mem.set_u32(item + 0x20, 0);
         e.mem.set_u32(item + 0x24, 0);
@@ -1558,7 +1558,7 @@ pub fn fn_004d8830(e: &mut Engine, this: Ptr, parent: u32, controller: u32) {
                         SPRINTF_S,
                         &args![text, 0x100u32, 0x0102_0efcu32, u32::from(index), name],
                     );
-                    let shown = e.call(ITEM_TEXT, &args![text, 0u32]).u32();
+                    let shown = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text ; unused 0u32);
                     e.mem.set_u32(item + 0x18, shown);
                     let created = insert_item(e, base, item);
                     typed_call!(
@@ -1754,7 +1754,7 @@ pub fn fn_004d8b90(e: &mut Engine, this: Ptr, parent: u32, sequence: u32) {
                 &args![text, 0x100u32, 0x0102_0f2cu32, name, state, count],
             );
         }
-        let shown = e.call(ITEM_TEXT, &args![text, 0u32]).u32();
+        let shown = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text ; unused 0u32);
         e.mem.set_u32(item + 0x18, shown);
         e.mem.set_u32(item + 0x20, 5);
         e.mem.set_u32(item + 0x24, 5);

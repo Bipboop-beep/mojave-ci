@@ -322,7 +322,11 @@ pub fn fn_004aa5d0(e: &mut Engine, this: Ptr<BGSTextureUseMap>) {
             );
         }
     });
-    e.call(MAP_REMOVE_ALL, &args![map]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(map))
+    );
 }
 
 // Typed from 004aa720

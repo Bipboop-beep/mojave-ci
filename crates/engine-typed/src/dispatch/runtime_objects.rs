@@ -702,7 +702,15 @@ pub fn ni_t_array_update_array_set_size(e: &mut Engine, this: Ptr, value: Ptr) -
     }
     if size >= u32::from(e.mem.u16(this.byte_add(M_US_MAX_SIZE).addr())) {
         let grow_by = u32::from(e.mem.u16(this.byte_add(M_US_GROW_BY).addr()));
-        e.call(0x0096_ad30, &args![this, grow_by.wrapping_add(size)]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_ad30,
+            crate::ai::run_0096ad00::fn_0096ad30(
+                e,
+                crate::word_as(this),
+                crate::word_as(grow_by.wrapping_add(size))
+            )
+        );
     }
     engine_core::typed_call!(
         crate::process::FAMILY,
@@ -1105,7 +1113,15 @@ pub fn get_viewer_strings_update_base_get_viewer_strings(
     let max = u32::from(e.mem.u16(strings.byte_add(M_US_MAX_SIZE).addr()));
     if size >= max {
         let grow = u32::from(e.mem.u16(strings.byte_add(M_US_GROW_BY).addr()));
-        e.call(0x0096_ad30, &args![strings, grow + size]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_ad30,
+            crate::ai::run_0096ad00::fn_0096ad30(
+                e,
+                crate::word_as(strings),
+                crate::word_as(grow + size)
+            )
+        );
     }
     e.with_stack(FRAME_BYTES, |e, slot| {
         e.mem.set_u32(slot.addr(), text);

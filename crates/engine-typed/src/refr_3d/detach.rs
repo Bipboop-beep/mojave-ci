@@ -337,7 +337,15 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
         let base = base_form(e, me);
         if form_type(e, base) == 0x23 {
             let cell = e.mem.u32(me + 0x40);
-            e.call(0x0054_56e0, &args![cell, me]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_56e0,
+                crate::cell_refs::cell_object::fn_005456e0(
+                    e,
+                    crate::word_as(cell),
+                    crate::word_as(me)
+                )
+            );
             engine_core::typed_call!(crate::havok::FAMILY, 0x0063_12d0, crate::havok::unplaced_a_006::water_listener_remove_zone(e, crate::word_as(lighting), crate::word_as(me)); registers lighting, me);
         }
     }

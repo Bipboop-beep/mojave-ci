@@ -462,7 +462,11 @@ fn close_loading_menu(e: &mut Engine) {
         crate::interface::interface_cpp_p2::interface_close_loading_menu(e)
     );
     if typed_call!(FAMILY, 0x0045_8030, fn_00458030(e)) != 0x18 {
-        e.call(HUD_MODE_SET, &args![2u32]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0077_1700,
+            crate::interface::hud_main_menu::hud_main_menu_set_menu_mode(e, crate::word_as(2u32))
+        );
     }
 }
 
@@ -1453,7 +1457,12 @@ pub fn fn_00459100(e: &mut Engine, this: Ptr<TES>) -> u16 {
         crate::forms::fields::teslight_member_address_at_9c(e, crate::word_as(this))
     );
     size = size.wrapping_add(4);
-    let count = e.call(LIST_COUNT, &args![list]).u32();
+    let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(list))
+    ))
+    .u32();
     size = (u32::from(size).wrapping_add(count.wrapping_mul(6))) as u16;
     if typed_call!(
         crate::ai::FAMILY,
@@ -1662,7 +1671,12 @@ pub fn tes_save_game(e: &mut Engine, this: Ptr<TES>) {
             0x0050_d100,
             crate::forms::fields::teslight_member_address_at_9c(e, crate::word_as(this))
         );
-        let count = e.call(LIST_COUNT, &args![node]).u32();
+        let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x005a_e380,
+            crate::ai::vats::vats_get_count(e, crate::word_as(node))
+        ))
+        .u32();
         e.mem.set_u32(count_cell, count);
         typed_call!(
             crate::forms::FAMILY,
@@ -2206,7 +2220,11 @@ pub fn tes_run_cell_test(e: &mut Engine, this: Ptr<TES>, mode: u32) {
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
     let handler: u32 = e.global(DATA_HANDLER);
-    e.call(DATA_HANDLER_PREPARE_INTERIORS, &args![handler]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_19b0,
+        crate::forms::data_handler::fn_004619b0(e, crate::word_as(handler))
+    );
     let handler: u32 = e.global(DATA_HANDLER);
     let count = typed_call!(
         crate::forms::FAMILY,
@@ -2279,7 +2297,16 @@ pub fn tes_test_cell(e: &mut Engine, _this: Ptr<TES>, cell: Ptr, mode: u32, star
         crate::game_update::readers::ticks(e)
     );
     let player: u32 = e.global(PLAYER_CHARACTER);
-    e.call(CENTER_ON_CELL, &args![player, 0u32, cell]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0093_db60,
+        crate::ai::player_character::player_character_center_on_cell(
+            e,
+            crate::word_as(player),
+            crate::word_as(0u32),
+            crate::word_as(cell)
+        )
+    );
     let io_manager: u32 = e.global(IO_MANAGER);
     engine_core::typed_call!(
         crate::io_tasks::FAMILY,

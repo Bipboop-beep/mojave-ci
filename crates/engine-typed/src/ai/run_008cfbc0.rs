@@ -240,7 +240,11 @@ pub fn ray(
                 crate::word_as(output)
             )
         );
-        e.call(0x0056_ded0, &args![transform]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_ded0,
+            crate::cell_refs::refr_updates::fn_0056ded0(e, crate::word_as(transform))
+        );
         let mut own_transform = true;
         if typed_call!(
             crate::draw_f::FAMILY,
@@ -269,7 +273,15 @@ pub fn ray(
                     0x0046_1130,
                     crate::forms::unplaced_members::member_68(e, crate::word_as(node))
                 );
-                e.call(0x0056_df80, &args![transform, rotation]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0056_df80,
+                    crate::cell_refs::refr_updates::ni2hk(
+                        e,
+                        crate::word_as(transform),
+                        crate::word_as(rotation)
+                    )
+                );
                 if typed_call!(
                     crate::draw_f::FAMILY,
                     0x0043_b300,
@@ -277,7 +289,14 @@ pub fn ray(
                 ) {
                     let local_transform = local(0x180);
                     let product = local(0x1c0);
-                    e.call(0x0056_ded0, &args![local_transform]);
+                    engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0056_ded0,
+                        crate::cell_refs::refr_updates::fn_0056ded0(
+                            e,
+                            crate::word_as(local_transform)
+                        )
+                    );
                     engine_core::typed_call!(
                         crate::env::FAMILY,
                         0x0063_2b40,

@@ -235,7 +235,11 @@ pub fn non_actor_magic_caster_destroy(e: &mut Engine, this: Ptr) {
 /// (from the index `005de0f0` gives) of the object `00717e50` answers for `011e0e80`; then the
 /// player, when there is one, through `008c4f10`.
 pub fn drop_caster_from_holders(e: &mut Engine, this: Ptr) {
-    let lists = e.call(LISTS_OBJECT, &args![LISTS_OWNER]).u32();
+    let lists = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(LISTS_OWNER))
+    );
     let mut index = 0u32;
     while index
         < engine_core::typed_call!(

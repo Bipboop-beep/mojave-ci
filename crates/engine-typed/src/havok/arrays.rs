@@ -96,7 +96,15 @@ pub fn construct_elements(e: &mut Engine, first: u32, count: i32, value: u32, _t
     let mut index = 0i32;
     while index < count {
         let element = ((index as u32) << 4).wrapping_add(first);
-        e.call(ELEMENT_CONSTRUCT, &args![element, value]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3f10,
+            crate::cell_refs::decal_picks::fn_004a3f10(
+                e,
+                crate::word_as(element),
+                crate::word_as(value)
+            )
+        );
         index += 1;
     }
 }

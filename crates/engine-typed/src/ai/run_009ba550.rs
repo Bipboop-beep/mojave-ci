@@ -234,7 +234,11 @@ pub fn impact_handling(e: &mut Engine, this: Ptr<MissileProjectile>) {
         leaf::word_at_20(e, REFERENCE_HOLDER)
     ) == this_addr
     {
-        e.call(0x009c_8c40, &args![REFERENCE_HOLDER, 0u32]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009c_8c40,
+            crate::ai::vats::fn_009c8c40(e, crate::word_as(REFERENCE_HOLDER), crate::word_as(0u32))
+        );
     }
     let stick_time = x87_quiet(e.global::<f32>(STICK_TIME));
     e.set(this, MissileProjectile::fStickTime, stick_time);
@@ -363,7 +367,15 @@ pub fn impact_handling(e: &mut Engine, this: Ptr<MissileProjectile>) {
                             crate::word_as(direction.addr())
                         )
                     );
-                    e.call(0x0057_5830, &args![this, location.addr()]);
+                    engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0057_5830,
+                        crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(
+                            e,
+                            crate::word_as(this),
+                            crate::word_as(location.addr())
+                        )
+                    );
                 });
             });
         });

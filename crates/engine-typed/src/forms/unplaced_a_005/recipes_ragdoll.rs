@@ -670,9 +670,21 @@ pub fn recipe_compare(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
         recipe_outputs_list,
     ] {
         let mine_list = list_of(e, this);
-        let mine_count = e.call(LIST_COUNT, &args![mine_list]).u32();
+        let mine_count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x005a_e380,
+            crate::ai::vats::vats_get_count(e, crate::word_as(mine_list))
+        ))
+        .u32();
         let their_list = list_of(e, other_ptr);
-        if mine_count != e.call(LIST_COUNT, &args![their_list]).u32() {
+        if mine_count
+            != engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x005a_e380,
+                crate::ai::vats::vats_get_count(e, crate::word_as(their_list))
+            ))
+            .u32()
+        {
             return true;
         }
     }

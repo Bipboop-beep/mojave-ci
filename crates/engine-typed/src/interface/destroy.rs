@@ -4,7 +4,11 @@ use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 // Typed from 0070a100
 pub fn interface_manager_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0070_a920, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_a920,
+        crate::interface::interface_manager::interface_manager_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -198,7 +202,11 @@ pub fn hacking_menu_terminal_io_scalar_deleting_destructor(
 
 // Typed from 0076be00
 pub fn hud_main_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0076_be30, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0076_be30,
+        crate::interface::hud_main_menu::fn_0076be30(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -244,7 +252,11 @@ pub fn list_box_bgs_perk_scalar_deleting_destructor(e: &mut Engine, this: Ptr, f
 
 // Typed from 00788770
 pub fn loading_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0078_87a0, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0078_87a0,
+        crate::interface::loading_menu::fn_007887a0(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -352,7 +364,11 @@ pub fn sleep_wait_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, fla
 
 // Typed from 007c0840
 pub fn slot_machine_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x007c_0870, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007c_0870,
+        crate::interface::slotmachinemenu::fn_007c0870(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

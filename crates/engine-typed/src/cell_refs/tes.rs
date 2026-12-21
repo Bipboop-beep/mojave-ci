@@ -449,7 +449,16 @@ pub fn tes_update_current_grid_cell(e: &mut Engine, this: Ptr<TES>, pos: Ptr, fl
                 0u8
             )
         );
-        e.call(0x0045_15a0, &args![this, pos, 0u32]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_15a0,
+            crate::cell_refs::tes_rest::fn_004515a0(
+                e,
+                crate::word_as(this),
+                crate::word_as(pos),
+                crate::word_as(0u32)
+            )
+        );
         return true;
     }
     let x_value = e.mem.f32(pos.addr());
@@ -700,9 +709,23 @@ pub fn tes_update_current_grid_cell(e: &mut Engine, this: Ptr<TES>, pos: Ptr, fl
     {
         let _timed = Timed::main(Hitch::GridCancelNs);
         let loader = exterior_cell_loader(e);
-        e.call(0x0052_8110, &args![loader]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0052_8110,
+            crate::cell_refs::exterior_loader::fn_00528110(e, crate::word_as(loader))
+        );
         let loader = exterior_cell_loader(e);
-        if e.call(0x0052_81f0, &args![loader]).u32() != 0 {
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0052_81f0,
+            crate::cell_refs::exterior_loader::exterior_cell_loader_try_cancel_tasks(
+                e,
+                crate::word_as(loader)
+            )
+        ))
+        .u32()
+            != 0
+        {
             let loader = exterior_cell_loader(e);
             e.call(0x0052_82d0, &args![loader]);
         }
@@ -1028,16 +1051,7 @@ pub fn tes_grid_array_load(e: &mut Engine, this: Ptr<TES>) {
         while x < grids_to_load(e) {
             let mut y = 0u32;
             while y < grids_to_load(e) {
-                e.call(
-                    0x0045_1a50,
-                    &args![
-                        this,
-                        x,
-                        y,
-                        origin_x.wrapping_add(x as i32),
-                        origin_y.wrapping_add(y as i32)
-                    ],
-                );
+                engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0045_1a50, crate::cell_refs::tes_rest::tes_load_grid_cell(e, crate::word_as(this), crate::word_as(x), crate::word_as(y), crate::word_as(origin_x.wrapping_add(x as i32)), crate::word_as(origin_y.wrapping_add(y as i32))));
                 let world_space = typed_call!(
                     crate::multibound::FAMILY,
                     0x004f_d3e0,
@@ -1753,7 +1767,16 @@ pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
             e.set(this, TES::iSaveGridX, grid_x);
             let grid_y = e.get(this, TES::iCurrentGridY);
             e.set(this, TES::iSaveGridY, grid_y);
-            e.call(0x0045_0dd0, &args![this, 1u32, 0u32]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_0dd0,
+                crate::cell_refs::tes_rest::tes_cull_grid_cells(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32)
+                )
+            );
         }
         let x_value = e.mem.f32(pos.addr());
         let cell_x = typed_call!(
@@ -2329,7 +2352,16 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
                     e.set(this, TES::iCurrentGridX, save_x);
                     let save_y = e.get(this, TES::iSaveGridY);
                     e.set(this, TES::iCurrentGridY, save_y);
-                    e.call(0x0045_0dd0, &args![this, 0u32, pos.addr()]);
+                    engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0045_0dd0,
+                        crate::cell_refs::tes_rest::tes_cull_grid_cells(
+                            e,
+                            crate::word_as(this),
+                            crate::word_as(0u32),
+                            crate::word_as(pos.addr())
+                        )
+                    );
                 } else {
                     e.set(this, TES::iCurrentGridX, 0x7fff_ffff);
                     e.set(this, TES::iCurrentGridY, 0x7fff_ffff);
@@ -2535,17 +2567,19 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
             e.global::<u32>(SCENE_POINT + 4),
             e.global::<u32>(SCENE_POINT + 8),
         ];
-        e.call(
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
             0x0057_d0a0,
-            &args![
-                point_words[0],
-                point_words[1],
-                point_words[2],
-                global_words[0],
-                global_words[1],
-                global_words[2],
-                1.0f32
-            ],
+            crate::forms::grass_points::fn_0057d0a0(
+                e,
+                crate::word_as(point_words[0]),
+                crate::word_as(point_words[1]),
+                crate::word_as(point_words[2]),
+                crate::word_as(global_words[0]),
+                crate::word_as(global_words[1]),
+                crate::word_as(global_words[2]),
+                crate::word_as(1.0f32)
+            )
         );
     });
     typed_call!(
@@ -3125,7 +3159,11 @@ pub fn tes_test_all_cells(e: &mut Engine, this: Ptr<TES>, mode: i32) {
 
 /// What `TestAllCells` does to begin walking the interior cells.
 fn start_interior_walk(e: &mut Engine, handler: u32) {
-    e.call(DATA_HANDLER_PREPARE_INTERIORS, &args![handler]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_19b0,
+        crate::forms::data_handler::fn_004619b0(e, crate::word_as(handler))
+    );
     let count = typed_call!(
         crate::forms::FAMILY,
         0x0046_1960,
@@ -3303,7 +3341,14 @@ fn test_visit_cell(e: &mut Engine, this: Ptr<TES>, cell: u32, started: u32) {
         )
     );
     let player: u32 = e.global(PLAYER_CHARACTER);
-    e.call(PLAYER_HANDLE_POSITION_REQUEST, &args![player]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0093_bea0,
+        crate::ai::player_character::player_character_handle_position_player_request(
+            e,
+            crate::word_as(player)
+        )
+    );
     let io_manager: u32 = e.global(IO_MANAGER);
     engine_core::typed_call!(
         crate::io_tasks::FAMILY,
@@ -3377,14 +3422,27 @@ fn test_print_cell(e: &mut Engine, cell: u32, elapsed: f32) {
         0x0040_37b0,
         crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(m_number))
     );
-    e.call(
-        SCENE_INFO_TOTALS,
-        &args![total_time, second_value, 1u32, 1u32],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004a_8bb0,
+        crate::forms::run_004a8b00::fn_004a8bb0(
+            e,
+            crate::word_as(total_time),
+            crate::word_as(second_value),
+            crate::word_as(1u32),
+            crate::word_as(1u32)
+        )
     );
     let second_word = e.mem.u32(second_value);
-    e.call(
-        SCENE_INFO_BUILD_M_NUMBER,
-        &args![second_word, m_number, 0u32],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004a_9120,
+        crate::forms::scene_info::build_m_number_string(
+            e,
+            crate::word_as(second_word),
+            crate::word_as(m_number),
+            crate::word_as(0u32)
+        )
     );
     let mut portals = false;
     let holder = typed_call!(

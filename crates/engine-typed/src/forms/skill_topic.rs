@@ -57,7 +57,11 @@ pub fn skills_differ(e: &mut Engine, skill: Ptr, source: Ptr) -> bool {
     {
         return true;
     }
-    let payload = e.call(0x005d_8a70, &args![other]).u32();
+    let payload = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005d_8a70,
+        crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(other))
+    );
     if typed_call!(
         crt::FAMILY,
         0x00ec_4835,
@@ -79,7 +83,11 @@ pub fn set_editor_id(e: &mut Engine, topic: Ptr, id: Ptr) -> bool {
 }
 
 fn delete_infos(e: &mut Engine, entry: u32) {
-    let array = e.call(0x0071_7e50, &args![entry]).u32();
+    let array = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(entry))
+    );
     let count = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, array));
     for index in 0..count {
         let info = e.call(0x0061_9f20, &args![entry, index]).u32();
@@ -87,10 +95,31 @@ fn delete_infos(e: &mut Engine, entry: u32) {
             continue;
         }
         e.with_stack(4, |e, out| {
-            let array = e.call(0x0071_7e50, &args![entry]).u32();
-            e.call(0x0061_bd20, &args![array, index, out]);
+            let array = engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0071_7e50,
+                crate::ai::baseprocess::fn_00717e50(e, crate::word_as(entry))
+            );
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0061_bd20,
+                crate::forms::unplaced_a_006::large_array_set_at(
+                    e,
+                    crate::word_as(array),
+                    crate::word_as(index),
+                    crate::word_as(out)
+                )
+            );
         });
-        e.call(0x0061_f340, &args![info, 0xffffu32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_f340,
+            crate::forms::unplaced_a_006::topic_info_set_word_20(
+                e,
+                crate::word_as(info),
+                crate::word_as(0xffffu32)
+            )
+        );
         e.vcall(info, 0x10, &args![1u32]);
     }
 }
@@ -100,7 +129,11 @@ pub fn destroy_topic(e: &mut Engine, topic: Ptr) {
     let base = topic.addr();
     e.mem.set_u32(base, 0x0104_d19c);
     e.mem.set_u32(base + 0x18, 0x0104_d188);
-    let list = e.call(0x005d_8a70, &args![topic]).u32();
+    let list = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005d_8a70,
+        crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(topic))
+    );
     if list != 0 {
         // Removing the first item keeps the head node in place.
         loop {
@@ -239,7 +272,11 @@ fn default_topic(e: &mut Engine, topic: Ptr) {
 }
 
 fn clear_topic_entries(e: &mut Engine, topic: Ptr) {
-    let mut node = e.call(0x005d_8a70, &args![topic]).u32();
+    let mut node = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005d_8a70,
+        crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(topic))
+    );
     while node != 0 {
         let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         if e.mem.u32(item) == 0 {
@@ -313,12 +350,40 @@ pub fn load_topic(e: &mut Engine, topic: Ptr, file: Ptr) -> bool {
                 let entry = typed_call!(FAMILY, 0x0061_95d0, quest_entry(e, topic, quest, 0u32));
                 if entry != 0 {
                     current = entry;
-                    let array = e.call(0x0071_7e50, &args![entry]).u32();
+                    let array = engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0071_7e50,
+                        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(entry))
+                    );
                     let n = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array));
-                    let array = e.call(0x0071_7e50, &args![entry]).u32();
-                    e.call(0x0086_4280, &args![array, n.wrapping_add(100)]);
-                    let array = e.call(0x0071_7e50, &args![entry]).u32();
-                    e.call(0x0060_0ab0, &args![array, 10u32]);
+                    let array = engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0071_7e50,
+                        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(entry))
+                    );
+                    engine_core::typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0086_4280,
+                        crate::dispatch::unplaced_b_g2::large_array_set_size(
+                            e,
+                            crate::word_as(array),
+                            crate::word_as(n.wrapping_add(100))
+                        )
+                    );
+                    let array = engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0071_7e50,
+                        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(entry))
+                    );
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0060_0ab0,
+                        crate::forms::unplaced_a_006::set_word_14(
+                            e,
+                            crate::word_as(array),
+                            crate::word_as(10u32)
+                        )
+                    );
                 }
             }
             b"INFC" => {
@@ -386,7 +451,11 @@ fn resolve_form(e: &mut Engine, id: u32, kind: u32) -> u32 {
 }
 
 pub(super) fn infos_of(e: &mut Engine, entry: u32) -> u32 {
-    e.call(0x0071_7e50, &args![entry]).u32()
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(entry))
+    )
 }
 
 pub(super) fn info_count(e: &mut Engine, infos: u32) -> u32 {
@@ -501,9 +570,21 @@ fn initialize_infos(e: &mut Engine, entry: u32) {
     if infos == 0 {
         return;
     }
-    e.call(0x0061_bdc0, &args![infos]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_bdc0,
+        crate::forms::unplaced_a_006::large_array_compact(e, crate::word_as(infos))
+    );
     let count = info_count(e, infos);
-    e.call(0x0086_4280, &args![infos, count]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0086_4280,
+        crate::dispatch::unplaced_b_g2::large_array_set_size(
+            e,
+            crate::word_as(infos),
+            crate::word_as(count)
+        )
+    );
     for index in 0..info_count(e, infos) {
         let info = info_at(e, infos, index);
         if info != 0 {
@@ -518,7 +599,15 @@ fn initialize_infos(e: &mut Engine, entry: u32) {
                 )
             );
             e.vcall(info, 0x88, &[]);
-            e.call(0x0061_f340, &args![info, index & 0xffff]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0061_f340,
+                crate::forms::unplaced_a_006::topic_info_set_word_20(
+                    e,
+                    crate::word_as(info),
+                    crate::word_as(index & 0xffff)
+                )
+            );
         }
     }
 }
@@ -533,7 +622,11 @@ pub fn initialize_topic(e: &mut Engine, topic: Ptr) {
     ) {
         return;
     }
-    let mut node = e.call(0x005d_8a70, &args![topic]).u32();
+    let mut node = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005d_8a70,
+        crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(topic))
+    );
     while node != 0 && node_item(e, node) != 0 {
         let entry = node_item(e, node);
         if entry != 0 {
@@ -588,7 +681,11 @@ pub fn quest_entry(e: &mut Engine, topic: Ptr, quest: u32, _unused: u32) -> u32 
     if quest == 0 {
         return 0;
     }
-    let mut node = e.call(0x005d_8a70, &args![topic]).u32();
+    let mut node = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005d_8a70,
+        crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(topic))
+    );
     let mut found = 0;
     while node != 0 && node_item(e, node) != 0 && found == 0 {
         let candidate = node_item(e, node);
@@ -615,7 +712,12 @@ pub fn quest_entry(e: &mut Engine, topic: Ptr, quest: u32, _unused: u32) -> u32 
     e.mem.set_u32(entry, quest);
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), entry);
-        let list = e.call(0x005d_8a70, &args![topic]).ptr();
+        let list = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005d_8a70,
+            crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(topic))
+        ))
+        .ptr();
         typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,

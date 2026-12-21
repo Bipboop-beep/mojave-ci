@@ -456,7 +456,11 @@ fn rays(e: &mut Engine, sight: &Sight, eye_level: u8) -> bool {
     ) {
         return false;
     }
-    e.call(PICK_CONSTRUCT, &args![pick]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3c20,
+        crate::cell_refs::decal_picks::fn_004a3c20(e, crate::word_as(pick))
+    );
     let ignored = if target != 0 && e.vcall(target, 0xfc, &[]).u8() != 0 {
         target
     } else {
@@ -487,7 +491,11 @@ fn rays(e: &mut Engine, sight: &Sight, eye_level: u8) -> bool {
         let word = e.mem.u32(position.wrapping_add(at));
         e.mem.set_u32(end + at, word);
     }
-    e.call(PICK_SET_START, &args![pick, start]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3da0,
+        crate::cell_refs::decal_picks::fn_004a3da0(e, crate::word_as(pick), crate::word_as(start))
+    );
     let filter = ray_filter(e, actor, sight.at(0x1a0), sight.at(0x1a4));
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
@@ -676,11 +684,27 @@ fn rays(e: &mut Engine, sight: &Sight, eye_level: u8) -> bool {
                 0x0045_bb80,
                 draw::packet::world_translate(e, aim)
             );
-            e.call(PICK_SET_END, &args![pick, at]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_3eb0,
+                crate::cell_refs::decal_picks::fn_004a3eb0(
+                    e,
+                    crate::word_as(pick),
+                    crate::word_as(at)
+                )
+            );
         } else {
             let height = ray_height(extent, share, base_height);
             e.mem.set_u32(end + 8, height);
-            e.call(PICK_SET_END, &args![pick, end]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_3eb0,
+                crate::cell_refs::decal_picks::fn_004a3eb0(
+                    e,
+                    crate::word_as(pick),
+                    crate::word_as(end)
+                )
+            );
         }
         let counter = e.mem.u32(RAY_COUNTER).wrapping_add(1);
         e.mem.set_u32(RAY_COUNTER, counter);
@@ -793,7 +817,11 @@ pub fn point_in_sight(
         ) {
             return false;
         }
-        e.call(PICK_CONSTRUCT, &args![pick]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3c20,
+            crate::cell_refs::decal_picks::fn_004a3c20(e, crate::word_as(pick))
+        );
         typed_call!(
             crate::havok::FAMILY,
             0x0062_a190,
@@ -809,8 +837,24 @@ pub fn point_in_sight(
             0x0059_ceb0,
             crate::scripts::conditions::fn_0059ceb0(e, crate::word_as(pick), crate::word_as(query))
         );
-        e.call(PICK_SET_START, &args![pick, start]);
-        e.call(PICK_SET_END, &args![pick, point]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3da0,
+            crate::cell_refs::decal_picks::fn_004a3da0(
+                e,
+                crate::word_as(pick),
+                crate::word_as(start)
+            )
+        );
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3eb0,
+            crate::cell_refs::decal_picks::fn_004a3eb0(
+                e,
+                crate::word_as(pick),
+                crate::word_as(point)
+            )
+        );
         let filter = ray_filter(e, actor, under(0x184), under(0x188));
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,

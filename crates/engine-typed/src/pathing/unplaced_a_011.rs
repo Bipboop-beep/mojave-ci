@@ -206,7 +206,17 @@ fn crosses_2d(e: &mut Engine, a: u32, b: u32, c: u32, d: u32) -> bool {
 
 #[inline]
 fn same_point(e: &mut Engine, pt: u32, other: u32) -> bool {
-    e.call(POINT_EQUAL, &args![pt, other]).u8() != 0
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_90c0,
+        crate::cell_refs::multiboundmarkerdata::multi_bound_marker_data_extents_equal(
+            e,
+            crate::word_as(pt),
+            crate::word_as(other)
+        )
+    ))
+    .u8()
+        != 0
 }
 
 #[inline]
@@ -675,9 +685,16 @@ pub fn unique_vert_construct(e: &mut Engine, this: Ptr, heap: u32) -> Ptr {
             leaf::same_word(e, base.wrapping_add(offset))
         );
     }
-    e.call(
-        SCRAP_ARRAY_CONSTRUCT,
-        &args![base.wrapping_add(0x2c), 0u32, 0u32, heap],
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x006f_2510,
+        crate::ai::ai_059::fn_006f2510(
+            e,
+            crate::word_as(base.wrapping_add(0x2c)),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(heap)
+        )
     );
     this
 }
@@ -770,7 +787,14 @@ pub fn alloc_bounds_edge(e: &mut Engine, this: Ptr) -> u32 {
 // Typed from 006ee050
 /// Constructs a `BoundsEdge` by initializing its edge handle at `+8` (`thiscall`).
 pub fn bounds_edge_construct(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(HANDLE_CONSTRUCT, &args![this.addr().wrapping_add(8)]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_40d0,
+        crate::havok::collision_listener::construct_record(
+            e,
+            crate::word_as(this.addr().wrapping_add(8))
+        )
+    );
     this
 }
 
@@ -801,7 +825,14 @@ pub fn path_edge_construct(e: &mut Engine, this: Ptr) -> Ptr {
             leaf::same_word(e, base.wrapping_add(offset))
         );
     }
-    e.call(HANDLE_CONSTRUCT, &args![base.wrapping_add(0x3c)]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_40d0,
+        crate::havok::collision_listener::construct_record(
+            e,
+            crate::word_as(base.wrapping_add(0x3c))
+        )
+    );
     this
 }
 
@@ -2700,7 +2731,11 @@ pub fn apply_obstacle_avoidance(e: &mut Engine, this: Ptr) {
                 e.mem.set_u32(obs.wrapping_add(4 * w), val);
             }
             let node = at(0x60);
-            e.call(HANDLE_CONSTRUCT, &args![node]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_40d0,
+                crate::havok::collision_listener::construct_record(e, crate::word_as(node))
+            );
             let center = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, obs));
             copy_point(e, node, center);
             let radius = x87_store32(
@@ -2987,7 +3022,11 @@ fn solution_point(e: &mut Engine, this: Ptr, index: u32, out: u32) -> u32 {
         0x006e_7970,
         solution::current_node(e, crate::word_as(sol), index)
     );
-    let loc = e.call(NODE_LOCATION, &args![node]).u32();
+    let loc = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(node))
+    );
     typed_call!(
         scripts::FAMILY,
         0x005c_3420,

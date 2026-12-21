@@ -74,7 +74,11 @@ fn release_arrows(e: &mut Engine, entity: u32, check_flags: bool) {
         0x0056_f930,
         crate::scene::helpers::reference_for_3d(e, node)
     );
-    let list = Ptr::<()>::new(e.call(0x0071_7e50, &args![0x011e_0e80u32]).u32());
+    let list = Ptr::<()>::new(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(0x011e_0e80u32))
+    ));
     let mut index = 0u32;
     while index
         < typed_call!(

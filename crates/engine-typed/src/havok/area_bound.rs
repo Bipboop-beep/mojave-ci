@@ -807,8 +807,24 @@ pub fn build_walls(e: &mut Engine, this: Ptr<LoadedAreaBound>, cell: u32, bounds
                     )
                 );
             }
-            e.call(VECTOR_COPY, &args![aabb + AABB_MAXIMUM, corners[0]]);
-            e.call(VECTOR_COPY, &args![aabb, corners[1]]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_3f10,
+                crate::cell_refs::decal_picks::fn_004a3f10(
+                    e,
+                    crate::word_as(aabb + AABB_MAXIMUM),
+                    crate::word_as(corners[0])
+                )
+            );
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_3f10,
+                crate::cell_refs::decal_picks::fn_004a3f10(
+                    e,
+                    crate::word_as(aabb),
+                    crate::word_as(corners[1])
+                )
+            );
             typed_call!(
                 FAMILY,
                 0x0062_81a0,
@@ -879,13 +895,19 @@ fn assign(e: &mut Engine, at: u32, object: u32) {
 // Typed from 006281a0
 /// `hkAabb`'s assignment (`thiscall(this, from)`, `RET 4`).
 pub fn copy_box(e: &mut Engine, this: Ptr, from: Ptr) -> Ptr {
-    e.call(VECTOR_COPY, &args![this, from]);
-    e.call(
-        VECTOR_COPY,
-        &args![
-            this.addr().wrapping_add(AABB_MAXIMUM),
-            from.addr().wrapping_add(AABB_MAXIMUM)
-        ],
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3f10,
+        crate::cell_refs::decal_picks::fn_004a3f10(e, crate::word_as(this), crate::word_as(from))
+    );
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3f10,
+        crate::cell_refs::decal_picks::fn_004a3f10(
+            e,
+            crate::word_as(this.addr().wrapping_add(AABB_MAXIMUM)),
+            crate::word_as(from.addr().wrapping_add(AABB_MAXIMUM))
+        )
     );
     this
 }
@@ -989,9 +1011,9 @@ pub fn loaded_bounds(
             }
         }
 
-        e.call(VECTOR_COPY, &args![out, minimum]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_3f10, crate::cell_refs::decal_picks::fn_004a3f10(e, crate::word_as(out), crate::word_as(minimum)));
         let out_maximum = out.addr().wrapping_add(AABB_MAXIMUM);
-        e.call(VECTOR_COPY, &args![out_maximum, maximum]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_3f10, crate::cell_refs::decal_picks::fn_004a3f10(e, crate::word_as(out_maximum), crate::word_as(maximum)));
         let x = component(e, maximum, 0);
         if x87_load32(e.mem.u32(x)) == e.global::<f64>(MAXIMUM_EMPTY) {
             return false;
@@ -1047,7 +1069,11 @@ fn mopp_boxes(e: &mut Engine, world: u32, cell: u32, boxes: Boxes) {
             if e.vcall(wrapper, SLOT_HAVOK_WORLD, &args![]).u32() != 0 {
                 collidable_box(e, world, Ptr::new(of), boxes);
             } else {
-                e.call(TRANSFORM_CONSTRUCT, &args![boxes.transform]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0056_ded0,
+                    crate::cell_refs::refr_updates::fn_0056ded0(e, crate::word_as(boxes.transform))
+                );
                 let wrapper = body(e, index);
                 e.vcall(wrapper, SLOT_TRANSFORM, &args![boxes.transform]);
                 let wrapper = body(e, index);

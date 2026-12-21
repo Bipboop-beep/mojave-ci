@@ -74,7 +74,11 @@ fn component_setting_on(e: &mut Engine, setting: u32) -> bool {
 }
 
 pub(super) fn component_list_head(e: &mut Engine, container: u32) -> u32 {
-    e.call(0x0071_7e50, &args![container]).u32()
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(container))
+    )
 }
 
 fn component_node_is_empty(e: &mut Engine, node: u32) -> bool {
@@ -292,7 +296,15 @@ pub fn add_setting(e: &mut Engine, this: Ptr, setting: u32) {
         }
         e.with_stack(4, |e, value| {
             e.mem.set_u32(value.addr(), setting);
-            e.call(0x005a_e3d0, &args![head, value]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005a_e3d0,
+                crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+                    e,
+                    crate::word_as(head),
+                    crate::word_as(value)
+                )
+            );
         });
     });
 }
@@ -890,7 +902,11 @@ pub fn tes_container_compare_component(e: &mut Engine, this: Ptr, other: Ptr) ->
         );
     }
     let head = component_list_head(e, theirs);
-    e.call(0x005a_e380, &args![head]).i32() != matched
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(head))
+    ) != matched
 }
 
 // Typed from 00481e10
@@ -1198,13 +1214,23 @@ pub fn tes_model_texture_swap_compare_component(e: &mut Engine, this: Ptr, other
         0x0050_0940,
         crate::scripts::run::plus_18(e, crate::word_as(source))
     );
-    let theirs = e.call(0x005a_e380, &args![list]).u32();
+    let theirs = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(list))
+    ))
+    .u32();
     let list = engine_core::typed_call!(
         crate::scripts::FAMILY,
         0x0050_0940,
         crate::scripts::run::plus_18(e, crate::word_as(this))
     );
-    let mine = e.call(0x005a_e380, &args![list]).u32();
+    let mine = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(list))
+    ))
+    .u32();
     if theirs != mine {
         return true;
     }
@@ -1513,7 +1539,11 @@ pub fn tes_spell_list_compare_component(e: &mut Engine, this: Ptr, other: u32) -
         return true;
     }
     let mut count = 0u32;
-    let mut node = e.call(0x0071_7e50, &args![this]).u32();
+    let mut node = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(this))
+    );
     while node != 0 {
         let item = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
@@ -1537,8 +1567,19 @@ pub fn tes_spell_list_compare_component(e: &mut Engine, this: Ptr, other: u32) -
             engine_core::typed::leaf::word_at_4(e, node)
         );
     }
-    let list = e.call(0x0071_7e50, &args![source]).u32();
-    if e.call(0x005a_e380, &args![list]).u32() != count {
+    let list = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(source))
+    );
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(list))
+    ))
+    .u32()
+        != count
+    {
         return true;
     }
     let mut count = 0u32;
@@ -1582,7 +1623,13 @@ pub fn tes_spell_list_compare_component(e: &mut Engine, this: Ptr, other: u32) -
         crate::animation::transform::rotate_of(e, crate::word_as(source))
     )
     .addr();
-    e.call(0x005a_e380, &args![list]).u32() != count
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(list))
+    ))
+    .u32()
+        != count
 }
 
 // Typed from 004a4650
@@ -1892,9 +1939,21 @@ pub fn test_first_node(e: &mut Engine, this: Ptr, other: u32) -> bool {
         0x0040_9140,
         crate::magic::enchantment_item::plus_1c(e, crate::word_as(cast))
     );
-    let their_count = e.call(0x005a_e380, &args![theirs]).u32();
+    let their_count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(theirs))
+    ))
+    .u32();
     let list = this.addr() + FIELD_1C;
-    if their_count != e.call(0x005a_e380, &args![list]).u32() {
+    if their_count
+        != engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x005a_e380,
+            crate::ai::vats::vats_get_count(e, crate::word_as(list))
+        ))
+        .u32()
+    {
         return true;
     }
     let mut ours = list;
@@ -2062,7 +2121,16 @@ pub fn bgs_talking_activator_activate(
         return true;
     }
     if activator.addr() == e.mem.u32(PLAYER) {
-        e.call(0x009c_8950, &args![VATS, 0u32, 0u32]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009c_8950,
+            crate::ai::vats::vats_quit_vats_playback(
+                e,
+                crate::word_as(VATS),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
+        );
         let temp_ref = e.mem.u32(this.addr() + FIELD_90);
         engine_core::typed_call!(
             crate::interface::FAMILY,
@@ -2369,13 +2437,25 @@ pub fn tes_ammo_compare_with_form(e: &mut Engine, this: Ptr, other: Ptr) -> bool
         0x0092_3000,
         crate::ai::actor_step::member_at_d4(e, crate::word_as(this))
     );
-    let mine = e.call(0x005a_e380, &args![list]).u32();
+    let mine = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(list))
+    ))
+    .u32();
     let list = engine_core::typed_call!(
         crate::ai::FAMILY,
         0x0092_3000,
         crate::ai::actor_step::member_at_d4(e, crate::word_as(cast))
     );
-    if mine != e.call(0x005a_e380, &args![list]).u32() {
+    if mine
+        != engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x005a_e380,
+            crate::ai::vats::vats_get_count(e, crate::word_as(list))
+        ))
+        .u32()
+    {
         return true;
     }
     let mut mine = engine_core::typed_call!(
@@ -2910,9 +2990,21 @@ pub fn bgslistform_test_list_count(e: &mut Engine, this: Ptr, other: Ptr) -> boo
         return true;
     }
     let list = component_list_of_forms(e, this.addr());
-    let count = e.call(0x005a_e380, &args![list]).u32();
+    let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(list))
+    ))
+    .u32();
     let other_list = component_list_of_forms(e, other);
-    if count != e.call(0x005a_e380, &args![other_list]).u32() {
+    if count
+        != engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x005a_e380,
+            crate::ai::vats::vats_get_count(e, crate::word_as(other_list))
+        ))
+        .u32()
+    {
         return true;
     }
     let mut node = component_list_of_forms(e, this.addr());
@@ -3383,13 +3475,23 @@ pub fn tesloadscreen_test_list_count(e: &mut Engine, this: Ptr, other: u32) -> b
         return true;
     }
     let mut node = source.wrapping_add(LOCATIONS_OFFSET);
-    let mine = e
-        .call(
-            0x005a_e380,
-            &args![this.addr().wrapping_add(LOCATIONS_OFFSET)],
+    let mine = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(
+            e,
+            crate::word_as(this.addr().wrapping_add(LOCATIONS_OFFSET))
         )
-        .u32();
-    if mine != e.call(0x005a_e380, &args![node]).u32() {
+    ))
+    .u32();
+    if mine
+        != engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x005a_e380,
+            crate::ai::vats::vats_get_count(e, crate::word_as(node))
+        ))
+        .u32()
+    {
         return true;
     }
     while (node != 0)
@@ -4171,7 +4273,7 @@ pub fn tes_condition_update_frame_bytes(e: &mut Engine, this: Ptr, targets: u32)
             engine_core::typed::leaf::word_at_4(e, node)
         );
         let reference = engine_core::typed_call!(crate::scripts::FAMILY, 0x0061_01b0, crate::scripts::quest_records::quest_target_get_reference(e, crate::word_as(target), 0u8); words target, 0u32).addr();
-        let condition = e.call(0x0071_7e50, &args![target]).u32();
+        let condition = engine_core::typed_call!(crate::ai::FAMILY, 0x0071_7e50, crate::ai::baseprocess::fn_00717e50(e, crate::word_as(target)));
         if engine_core::typed_call!(crate::scripts::FAMILY, 0x0068_0c30, crate::scripts::condition::condition_is_true(e, crate::word_as(condition), crate::word_as(reference), 0u32))
         {
             let flag = engine_core::typed_call!(crate::scripts::FAMILY, 0x0061_0190, crate::scripts::quest_records::quest_target_flag_bit_0(e, crate::word_as(target)); registers target).u8();
@@ -4204,7 +4306,11 @@ pub fn tescreature_update_offset(e: &mut Engine, this: Ptr, biped: u32) {
     if (e.mem.u8(base + FIELD_150) != 0) || (biped == 0) {
         return;
     }
-    let mut node = e.call(0x0071_7e50, &args![base + FIELD_64]).u32();
+    let mut node = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(base + FIELD_64))
+    );
     while node != 0 {
         let item = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
@@ -4221,7 +4327,7 @@ pub fn tescreature_update_offset(e: &mut Engine, this: Ptr, biped: u32) {
                     let value = engine_core::typed_call!(crate::forms::FAMILY, 0x0052_2c00, crate::forms::unplaced_a_005::weapons::holder_at_35c_if_flagged(e, crate::word_as(weapon)));
                     if engine_core::typed_call!(crate::dispatch::FAMILY, 0x004a_ae30, crate::dispatch::forward::bipedanim_forward_find_object_by_name(e, crate::word_as(biped), crate::word_as(value))).addr() == 0 {
                         engine_core::typed_call!(crate::forms::FAMILY, 0x0048_1790, crate::forms::actor_inventory::remove_item(e, crate::word_as(base + FIELD_64), crate::word_as(entry)); registers base + FIELD_64, entry);
-                        node = e.call(0x0071_7e50, &args![base + FIELD_64]).u32();
+                        node = engine_core::typed_call!(crate::ai::FAMILY, 0x0071_7e50, crate::ai::baseprocess::fn_00717e50(e, crate::word_as(base + FIELD_64)));
                         removed = true;
                     }
                 }
@@ -4495,8 +4601,24 @@ pub fn ni_form_array_invoke_loose_idle_array(e: &mut Engine, this: Ptr) {
         crate::forms::records::tes_idle_form_c_anim_data_bit_6_set(e, crate::word_as(idle))
     ) {
         let manager = e.mem.u32(IDLE_MANAGER);
-        let array = e.call(0x0060_0690, &args![manager, idle]).u32();
-        let index = e.call(0x004d_6100, &args![array, idle]).i32();
+        let array = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0060_0690,
+            crate::forms::idle_manager::loose_idle_array_of_model(
+                e,
+                crate::word_as(manager),
+                crate::word_as(idle)
+            )
+        );
+        let index = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004d_6100,
+            crate::cell_refs::niformarray::ni_form_array_get_index_for_form(
+                e,
+                crate::word_as(array),
+                crate::word_as(idle)
+            )
+        );
         if index != (-1) {
             component_remove_at(e, array, u32::from_ne_bytes(index.to_ne_bytes()));
         }
@@ -4525,12 +4647,28 @@ pub fn ni_form_array_invoke_loose_idle_array(e: &mut Engine, this: Ptr) {
         )
     } else {
         let manager = e.mem.u32(IDLE_MANAGER);
-        e.call(0x0060_05c0, &args![manager, idle]).u32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0060_05c0,
+            crate::forms::idle_manager::root_idle_array_of_model(
+                e,
+                crate::word_as(manager),
+                crate::word_as(idle)
+            )
+        )
     };
     if array == 0 {
         return;
     }
-    let index = e.call(0x004d_6100, &args![array, idle]).i32();
+    let index = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_6100,
+        crate::cell_refs::niformarray::ni_form_array_get_index_for_form(
+            e,
+            crate::word_as(array),
+            crate::word_as(idle)
+        )
+    );
     if index == (-1) {
         return;
     }
@@ -4898,7 +5036,16 @@ pub fn tes_topic_create_dialogue_item(
                 0x0084_e3a0,
                 engine_core::typed::leaf::word_at_c(e, item)
             );
-            e.call(0x0061_f170, &args![current, 0u32, speaker]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0061_f170,
+                crate::forms::topic_info::run_result(
+                    e,
+                    crate::word_as(current),
+                    crate::word_as(0u32),
+                    crate::word_as(speaker)
+                )
+            );
             let current = engine_core::typed_call!(
                 engine_core::typed::leaf::FAMILY,
                 0x0084_e3a0,

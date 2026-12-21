@@ -392,8 +392,16 @@ pub fn tes_object_refr_get_first_free_marker_index(
     if kind == 0x27 {
         let furniture = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, me));
         for index in 0..FURNITURE_MARKER_LIMIT {
-            if e.call(FURNITURE_MARKER_ENABLED, &args![furniture, index])
-                .u8()
+            if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0050_9450,
+                crate::forms::record_loaders::marker_enabled(
+                    e,
+                    crate::word_as(furniture),
+                    crate::word_as(index)
+                )
+            ))
+            .u8()
                 == 0
             {
                 continue;
@@ -714,8 +722,16 @@ pub fn tes_object_refr_get_closest_free_marker(
         let indices = e.mem.alloc(count * 4);
         let mut candidates = 0u32;
         for index in 0..count {
-            if e.call(FURNITURE_MARKER_ENABLED, &args![furniture, index])
-                .u8()
+            if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0050_9450,
+                crate::forms::record_loaders::marker_enabled(
+                    e,
+                    crate::word_as(furniture),
+                    crate::word_as(index)
+                )
+            ))
+            .u8()
                 == 0
             {
                 continue;
@@ -1715,7 +1731,11 @@ pub fn tes_object_refr_redraw_ref_links(
             );
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         }
-        e.call(VISITED_REMOVE_ALL, &args![own]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0043_8af0,
+            crate::forms::shared_queries::clear_buckets(e, crate::word_as(own))
+        );
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0057_c780,
@@ -2210,7 +2230,11 @@ pub fn fn_0056a4a0(e: &mut Engine, this: Ptr<TESObjectREFR>, _unused: u32) {
                     leaf::point3_new(e, pointer + 0x10, low, middle, high)
                 );
                 copy_vector(e, colour, data + DECAL_COLOUR);
-                let depth = e.call(HOLDER_FLOAT_D, &args![holder]).f32();
+                let depth = engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x0062_1b00,
+                    crate::havok::decal_caster::float_at_10(e, crate::word_as(holder))
+                );
                 e.mem.set_f32(data + DECAL_FLOAT_40, depth);
                 let karma = typed_call!(
                     crate::forms::FAMILY,

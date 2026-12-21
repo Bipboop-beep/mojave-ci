@@ -362,7 +362,16 @@ pub fn is_weapon_out(e: &mut Engine, this: Ptr) -> u8 {
         if actor == e.mem.u32(PLAYER)
             && typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS_STATE)) == 4
         {
-            e.call(VATS_END_PLAYBACK, &args![VATS_STATE, 0u32, 0u32]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009c_8950,
+                crate::ai::vats::vats_quit_vats_playback(
+                    e,
+                    crate::word_as(VATS_STATE),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32)
+                )
+            );
         }
         return 0;
     }

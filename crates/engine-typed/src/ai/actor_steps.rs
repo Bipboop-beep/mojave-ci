@@ -489,7 +489,17 @@ pub fn value_with_bonuses(e: &mut Engine, this: Ptr, value: u32) -> f32 {
     let player = owner.wrapping_sub(VALUE_OWNER);
     let mut sum = e.vcall(owner, 0x4, &args![value]).f64();
     for kind in 0..3u32 {
-        let bonus = e.call(0x0094_c3d0, &args![player, kind, value]).f64();
+        let bonus = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0094_c3d0,
+            crate::ai::player_character::fn_0094c3d0(
+                e,
+                crate::word_as(player),
+                crate::word_as(kind),
+                crate::word_as(value)
+            )
+        ))
+        .f64();
         sum = x87_add(bonus, sum);
     }
     f32::from_bits(x87_store32(sum))

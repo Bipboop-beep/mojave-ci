@@ -163,7 +163,11 @@ pub fn world_add(e: &mut Engine, this: Ptr, object: Ptr) -> u8 {
 /// (`thiscall(cinfo, source)`, `RET 4`).
 pub fn cinfo_set_position(e: &mut Engine, this: Ptr, source: Ptr) {
     let to = this.addr().wrapping_add(CINFO_POSITION);
-    e.call(COPY_VECTOR4, &args![to, source]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3f10,
+        crate::cell_refs::decal_picks::fn_004a3f10(e, crate::word_as(to), crate::word_as(source))
+    );
 }
 
 // Typed from 0056d320
@@ -177,7 +181,11 @@ pub fn cinfo_set_rotation(e: &mut Engine, this: Ptr, source: Ptr) {
 // Typed from 0056d340
 /// The 16-byte vector `source` copied to `this` (`thiscall(this, source)`, `RET 4`).
 pub fn copy_vector4(e: &mut Engine, this: Ptr, source: Ptr) {
-    e.call(COPY_VECTOR4, &args![this, source]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3f10,
+        crate::cell_refs::decal_picks::fn_004a3f10(e, crate::word_as(this), crate::word_as(source))
+    );
 }
 
 // Typed from 0056d360

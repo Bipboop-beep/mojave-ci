@@ -539,9 +539,14 @@ fn append_viewer_string(e: &mut Engine, strings: u32, text: u32) {
     let size = u32::from(e.mem.u16(strings.wrapping_add(0xa)));
     if size >= u32::from(e.mem.u16(strings.wrapping_add(8))) {
         let step = u32::from(e.mem.u16(strings.wrapping_add(0xe)));
-        e.call(
-            VIEWER_STRINGS_GROW,
-            &args![strings, step.wrapping_add(size)],
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_ad30,
+            crate::ai::run_0096ad00::fn_0096ad30(
+                e,
+                crate::word_as(strings),
+                crate::word_as(step.wrapping_add(size))
+            )
         );
     }
     e.with_stack(4, |e, slot| {
@@ -3637,7 +3642,15 @@ pub fn ni_controller_sequence_get_viewer_strings(
                 let slot = u32::from(e.mem.u16(array.wrapping_add(0xa)));
                 if slot >= u32::from(e.mem.u16(array.wrapping_add(8))) {
                     let step = u32::from(e.mem.u16(array.wrapping_add(0xe)));
-                    e.call(VIEWER_STRINGS_GROW, &args![array, step.wrapping_add(slot)]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0096_ad30,
+                        crate::ai::run_0096ad00::fn_0096ad30(
+                            e,
+                            crate::word_as(array),
+                            crate::word_as(step.wrapping_add(slot))
+                        )
+                    );
                 }
                 let count = e.mem.u16(array.wrapping_add(0xc));
                 let elements = e.mem.u32(array.wrapping_add(4));

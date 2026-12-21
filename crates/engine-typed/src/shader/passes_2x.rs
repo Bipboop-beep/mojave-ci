@@ -103,7 +103,15 @@ fn material_is_black(e: &mut Engine, geometry: u32) -> bool {
     if colour == 0 {
         colour = material + 0x28;
     }
-    e.call(COLOUR_COMPARE, &args![colour, BLACK]).bool()
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_90c0,
+        crate::cell_refs::multiboundmarkerdata::multi_bound_marker_data_extents_equal(
+            e,
+            crate::word_as(colour),
+            crate::word_as(BLACK)
+        )
+    )
 }
 
 /// `1.0 > value` as `FLD1; FCOMP [value]; TEST AH,0x41; JZ` tests it.

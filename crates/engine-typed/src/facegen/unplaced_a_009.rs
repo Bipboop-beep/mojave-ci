@@ -2222,7 +2222,15 @@ pub fn build_head_geometry(e: &mut Engine, head: u32, skinned: u32, data: u32, r
                 let object = held(e, geometry);
                 let node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, iterator));
                 let part = e.mem.u32(node).wrapping_add(0x24);
-                e.call(SWAP_TEXTURES, &args![part, object]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_afe0,
+                    crate::forms::texture_swaps::apply(
+                        e,
+                        crate::word_as(part),
+                        crate::word_as(object)
+                    )
+                );
                 name_geometry(e, frame.at(0xcc), ACCESSORY_NAME, geometry);
             }
             iterator = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, iterator));

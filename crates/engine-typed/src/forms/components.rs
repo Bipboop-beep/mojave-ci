@@ -2787,21 +2787,22 @@ pub fn inventorychanges_query(
     filter: i32,
     mode: i32,
 ) -> f32 {
-    e.call(
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
         0x004c_e380,
-        &args![
-            this,
-            actor,
-            target,
-            set_owner,
-            flag_b,
-            strip_owner,
-            quiet,
-            filter,
-            u32::from_ne_bytes(mode.to_ne_bytes())
-        ],
+        crate::forms::inventorychanges::fn_004ce380(
+            e,
+            crate::word_as(this),
+            crate::word_as(actor),
+            crate::word_as(target),
+            crate::word_as(set_owner),
+            crate::word_as(flag_b),
+            crate::word_as(strip_owner),
+            crate::word_as(quiet),
+            crate::word_as(filter),
+            crate::word_as(u32::from_ne_bytes(mode.to_ne_bytes()))
+        )
     )
-    .f32()
 }
 
 // Typed from 004d61b0
@@ -3105,7 +3106,11 @@ pub fn bgstalkingactivator_test_activator_differs(e: &mut Engine, this: Ptr, oth
     if source == 0 {
         return true;
     }
-    if e.call(0x0051_11e0, &args![this, other]).bool() {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_11e0,
+        crate::forms::run_005110e0::fn_005111e0(e, crate::word_as(this), crate::word_as(other))
+    ) {
         return true;
     }
     let mine = engine_core::typed_call!(
@@ -4469,7 +4474,11 @@ pub fn ni_t_string_template_map_idle_anim_root_p_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     {
-        e.call(0x0060_0d90, &args![this]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0060_0d90,
+            crate::forms::idle_manager::string_template_map_destruct(e, crate::word_as(this))
+        );
         if (flags & 1) != 0 {
             engine_core::typed_call!(
                 crate::draw_f::FAMILY,

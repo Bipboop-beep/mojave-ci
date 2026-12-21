@@ -252,7 +252,15 @@ pub fn load_door(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
             let id = local_id(e, file);
             let copy = e.mem.alloc(4);
             e.mem.set_u32(copy, id);
-            e.call(0x005a_e3d0, &args![base + 0x88, copy]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005a_e3d0,
+                crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+                    e,
+                    crate::word_as(base + 0x88),
+                    crate::word_as(copy)
+                )
+            );
             e.mem.free(copy);
         }
         _ => {}
@@ -363,8 +371,20 @@ pub fn door_differs(e: &mut Engine, form: Ptr, other: u32) -> bool {
     }
     let mut node = destinations(e, Ptr::new(source));
     let list = destinations(e, form);
-    let count = e.call(0x005a_e380, &args![list]).u32();
-    if count != e.call(0x005a_e380, &args![node]).u32() {
+    let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(list))
+    ))
+    .u32();
+    if count
+        != engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x005a_e380,
+            crate::ai::vats::vats_get_count(e, crate::word_as(node))
+        ))
+        .u32()
+    {
         return true;
     }
     while occupied(e, node) {

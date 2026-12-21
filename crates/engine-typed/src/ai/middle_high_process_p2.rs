@@ -2656,9 +2656,17 @@ pub fn middle_high_process_load_game_ov2(
                 && name_has_lily(e, actor)
             {
                 let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, actor));
-                e.call(
-                    CREATURE_INIT_DEFAULT_WORN,
-                    &args![base, actor, 1u32, 1u32, 0u32],
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x005f_9e00,
+                    crate::forms::creature::init_default_worn(
+                        e,
+                        crate::word_as(base),
+                        crate::word_as(actor),
+                        crate::word_as(1u32),
+                        crate::word_as(1u32),
+                        crate::word_as(0u32)
+                    )
                 );
                 let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
                 let animation = typed_call!(
@@ -3553,7 +3561,7 @@ pub fn middle_high_process_load_char_controller(
                 typed_call!(crate::env::FAMILY, 0x0062_9670, crate::env::loadedareabound::fn_00629670(e, crate::word_as(controller + 0x410), crate::word_as(0x0800_0000u32), crate::word_as(1u32)));
             }
             typed_call!(crate::ai::FAMILY, 0x008e_2680, crate::ai::actor_p7::set_word_3f0(e, crate::word_as(controller), crate::word_as(0u32)));
-            let next = e.call(CONTROLLER_NEXT_VALUE, &[]).u32();
+            let next = engine_core::typed_call!(crate::scene::FAMILY, 0x0045_8b20, crate::scene::frame::zero_vector(e)).addr();
             typed_call!(crate::magic::FAMILY, 0x0080_fb00, crate::magic::magic_ball_projectile::fn_0080fb00(e, crate::word_as(controller), crate::word_as(next)));
             typed_call!(crate::cell_refs::FAMILY, 0x0055_32a0, crate::cell_refs::cell_state::create_vector(e, crate::word_as(value), crate::word_as(0.0f32), crate::word_as(0.0f32), crate::word_as(1.0f32), crate::word_as(0.0f32)));
             typed_call!(crate::dispatch::FAMILY, 0x0092_8d00, crate::dispatch::forward::middlehighprocess_forward_to_member_controller_set_value_450(e, crate::word_as(controller), crate::word_as(value)));
@@ -3735,8 +3743,18 @@ pub fn middle_high_process_refresh_magic_shader_effects(
             let effect = if memory != 0 {
                 let rate = x87_quiet_bits(e.global::<u32>(MINUS_ONE));
                 let form = e.vcall(p, 0x574, &[]).u32();
-                e.call(SHADER_EFFECT_CONSTRUCT, &args![memory, actor, form, rate])
-                    .u32()
+                engine_core::typed_call!(
+                    crate::magic::FAMILY,
+                    0x0081_f580,
+                    crate::magic::shader_hit_effect::fn_0081f580(
+                        e,
+                        crate::word_as(memory),
+                        crate::word_as(actor),
+                        crate::word_as(form),
+                        crate::word_as(rate)
+                    )
+                )
+                .addr()
             } else {
                 0
             };
@@ -3829,11 +3847,18 @@ pub fn middle_high_process_refresh_magic_shader_effects(
                     .u32();
                     current = if memory != 0 {
                         let rate = x87_quiet_bits(e.global::<u32>(MINUS_ONE));
-                        e.call(
-                            SHADER_EFFECT_CONSTRUCT,
-                            &args![memory, player, wanted, rate],
+                        engine_core::typed_call!(
+                            crate::magic::FAMILY,
+                            0x0081_f580,
+                            crate::magic::shader_hit_effect::fn_0081f580(
+                                e,
+                                crate::word_as(memory),
+                                crate::word_as(player),
+                                crate::word_as(wanted),
+                                crate::word_as(rate)
+                            )
                         )
-                        .u32()
+                        .addr()
                     } else {
                         0
                     };
@@ -4459,11 +4484,23 @@ pub fn fn_00929960(e: &mut Engine, this: Ptr<MiddleHighProcess>, actor: u32, for
         } else if mode == 0 {
             e.mem.set_u32(p + 0x194, previous);
             if previous == 0 {
-                let index = e.call(RAND, &[]).u32() % count;
+                let index = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::crt::FAMILY,
+                    0x00ec_adb8,
+                    crate::crt::math::rand(e)
+                ))
+                .u32()
+                    % count;
                 select_idle(e, p, array, index);
             } else {
                 while previous == e.mem.u32(p + 0x194) && count > 1 {
-                    let index = e.call(RAND, &[]).u32() % count;
+                    let index = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::crt::FAMILY,
+                        0x00ec_adb8,
+                        crate::crt::math::rand(e)
+                    ))
+                    .u32()
+                        % count;
                     select_idle(e, p, array, index);
                 }
             }
@@ -4787,7 +4824,12 @@ fn sandbox_start_path(e: &mut Engine, p: u32, actor: u32, data: u32, reference: 
     )
     .into_ret()
     .u32() as f32;
-    let limit = e.call(PATHING_SPEED_LIMIT, &[]).f64() as f32;
+    let limit = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_25d0,
+        crate::pathing::requests::default_target_radius(e)
+    ))
+    .f64() as f32;
     let speed = typed_call!(
         crate::draw_f::FAMILY,
         0x0040_4010,
@@ -5569,7 +5611,12 @@ pub fn middle_high_process_process_movement_blocked(
     )
     .into_ret()
     .f64();
-    let value = e.call(PROCESS_TIME_VALUE, &args![area]).f64();
+    let value = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_1b00,
+        crate::havok::decal_caster::float_at_10(e, crate::word_as(area))
+    ))
+    .f64();
     let difference = (hour - value) as f32;
     let difference_bits = x87_quiet_bits(difference.to_bits());
     let distance = typed_call!(
@@ -5638,12 +5685,22 @@ fn patrol_radius(e: &mut Engine, p: u32, actor: u32, reference: u32) -> f32 {
     .u32()
         == 0x30
     {
-        radius = e.call(PATHING_SPEED_LIMIT, &[]).f64() as f32;
+        radius = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006e_25d0,
+            crate::pathing::requests::default_target_radius(e)
+        ))
+        .f64() as f32;
         return radius;
     }
     let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
     if base == e.global::<u32>(ACTIVATE_FORM_A) {
-        radius = e.call(PATHING_SPEED_LIMIT, &[]).f64() as f32;
+        radius = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006e_25d0,
+            crate::pathing::requests::default_target_radius(e)
+        ))
+        .f64() as f32;
     }
     let package = e.vcall(p, 0x22c, &[]).u32();
     if package != 0 {
@@ -5994,7 +6051,17 @@ pub fn middle_high_process_process_patrol_at_ref(
     .into_ret()
     .u32();
     if reference == 0 {
-        if e.call(PATROL_SET_NEXT_REFERENCE, &args![data, 1u32]).bool() {
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009f_2ea0,
+            crate::ai::ai_059::patrol_actor_package_data_set_next_reference_for_patrol(
+                e,
+                crate::word_as(data),
+                crate::word_as(1u32)
+            )
+        ))
+        .bool()
+        {
             e.vcall(p, 0x858, &args![actor, data]);
         } else {
             e.vcall(p, 0x284, &args![u32::MAX]);
@@ -6070,7 +6137,17 @@ pub fn middle_high_process_process_patrol_at_ref(
         {
             return;
         }
-        if e.call(PATROL_SET_NEXT_REFERENCE, &args![data, 1u32]).bool() {
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009f_2ea0,
+            crate::ai::ai_059::patrol_actor_package_data_set_next_reference_for_patrol(
+                e,
+                crate::word_as(data),
+                crate::word_as(1u32)
+            )
+        ))
+        .bool()
+        {
             e.vcall(p, 0x858, &args![actor, data]);
         } else {
             e.vcall(p, 0x288, &args![actor, 1u32]);
@@ -6339,12 +6416,31 @@ pub fn middle_high_process_update_armor_worn(
             .u8()
                 != 0
             {
-                let fills_first = e
-                    .call(BIPED_FILLS_SLOT, &args![biped, 1u32, 0u32, 0u32])
-                    .u8();
+                let fills_first = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_0af0,
+                    crate::forms::biped::fills_slot(
+                        e,
+                        crate::word_as(biped),
+                        crate::word_as(1u32),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32)
+                    )
+                ))
+                .u8();
                 if fills_first != 0
-                    || e.call(BIPED_FILLS_SLOT, &args![biped, 0u32, 0u32, 0u32])
-                        .u8()
+                    || engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_0af0,
+                        crate::forms::biped::fills_slot(
+                            e,
+                            crate::word_as(biped),
+                            crate::word_as(0u32),
+                            crate::word_as(0u32),
+                            crate::word_as(0u32)
+                        )
+                    ))
+                    .u8()
                         != 0
                 {
                     e.mem.set_u8(p + 0x129, 1);
@@ -6360,11 +6456,31 @@ pub fn middle_high_process_update_armor_worn(
             .into_ret()
             .u8()
                 != 0
-                && e.call(BIPED_FILLS_SLOT, &args![biped, 1u32, 0u32, 0u32])
-                    .u8()
+                && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_0af0,
+                    crate::forms::biped::fills_slot(
+                        e,
+                        crate::word_as(biped),
+                        crate::word_as(1u32),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32)
+                    )
+                ))
+                .u8()
                     == 0
-                && e.call(BIPED_FILLS_SLOT, &args![biped, 0u32, 0u32, 0u32])
-                    .u8()
+                && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_0af0,
+                    crate::forms::biped::fills_slot(
+                        e,
+                        crate::word_as(biped),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32)
+                    )
+                ))
+                .u8()
                     == 0
             {
                 e.mem.set_u8(p + 0x127, 1);

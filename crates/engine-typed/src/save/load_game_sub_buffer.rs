@@ -629,7 +629,15 @@ pub fn bgs_load_game_sub_buffer_load_char_controller(e: &mut Engine, this: Ptr, 
             ) != 0
             {
                 let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, form));
-                e.call(PROCESS_LOAD_CHAR_CONTROLLER, &args![process, buffer]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0092_8a50,
+                    crate::ai::middle_high_process_p2::middle_high_process_load_char_controller(
+                        e,
+                        crate::word_as(process),
+                        crate::word_as(buffer)
+                    )
+                );
             } else {
                 warn_with_form(e, WARNING_NO_CHAR_CONTROLLER, form);
             }
@@ -652,7 +660,15 @@ pub fn bgs_load_game_sub_buffer_load_havok_data(e: &mut Engine, this: Ptr, form:
         bgs_load_game_sub_buffer_create_load_form_buffer(e, this, form)
     );
     if e.vcall(form, 0xf0, &args![]).bool() {
-        e.call(REFERENCE_LOAD_HAVOK_DATA, &args![form, buffer]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_2ed0,
+            crate::cell_refs::object_refr::tes_object_refr_load_havok_data(
+                e,
+                crate::word_as(form),
+                crate::word_as(buffer)
+            )
+        );
     } else {
         warn_with_form(e, WARNING_NOT_A_REFERENCE, form);
     }

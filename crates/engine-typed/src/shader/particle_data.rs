@@ -871,7 +871,15 @@ pub fn viewer_strings(e: &mut Engine, this: Ptr<Particles>, strings: u32) {
         e.mem.set_u32(element.addr(), text);
         if size >= capacity {
             let grow = u32::from(e.get(array, NiTArray::m_usGrowBy));
-            e.call(ARRAY_SET_SIZE, &args![strings, grow.wrapping_add(size)]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0096_ad30,
+                crate::ai::run_0096ad00::fn_0096ad30(
+                    e,
+                    crate::word_as(strings),
+                    crate::word_as(grow.wrapping_add(size))
+                )
+            );
         }
         typed_call!(
             crate::process::FAMILY,
@@ -907,7 +915,12 @@ pub fn construct(e: &mut Engine, this: Ptr<Particles>) -> Ptr<Particles> {
     e.mem.set_u16(array + 0xe, 10);
     e.mem.set_u16(array + 0xa, 0);
     e.mem.set_u16(array + 0xc, 0);
-    let elements = e.call(POINTER_ARRAY_ALLOCATE, &args![10u32]).u32();
+    let elements = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x005e_0ba0,
+        crate::cell_refs::biped_anim::fn_005e0ba0(e, crate::word_as(10u32))
+    )
+    .addr();
     e.mem.set_u32(array + 4, elements);
     e.mem.set_u32(array, 0x0101_fbd4u32);
     let texture = e.get(this, Particles::spBaseTexture);
@@ -1095,5 +1108,9 @@ pub fn collect_targets(e: &mut Engine, this: Ptr<Particles>, object: u32) {
         2 => add_target(e, this, object),
         _ => {}
     }
-    e.call(TARGET_ARRAY_COMPACT, &args![array]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_fc80,
+        crate::cell_refs::biped_anim::fn_004afc80(e, crate::word_as(array))
+    );
 }

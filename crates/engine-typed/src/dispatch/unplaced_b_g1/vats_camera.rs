@@ -1751,11 +1751,16 @@ pub fn menu_topic_construct(
             .addr();
             let matching = if refusal_topic != 0 {
                 let player = e.global::<u32>(PLAYER);
-                e.call(
-                    UNTYPED_TOPIC_GET_MATCHING_INFO,
-                    &args![refusal_topic, speaker, player],
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0061_a720,
+                    crate::forms::operations::matching_info(
+                        e,
+                        crate::word_as(refusal_topic),
+                        crate::word_as(speaker),
+                        crate::word_as(player)
+                    )
                 )
-                .u32()
             } else {
                 0
             };
@@ -2049,7 +2054,12 @@ pub fn menu_topic_build_responses(
 // Typed from 0083fd60
 /// Sorts a `BSSimpleList` using a stack-allocated pointer array and `compare`, rebuilding the list nodes.
 pub fn bs_simple_list_sort(e: &mut Engine, this: Ptr, compare: u32) {
-    let count = e.call(UNTYPED_LIST_COUNT, &args![this]).u32();
+    let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(this))
+    ))
+    .u32();
     let size = count.wrapping_mul(4).wrapping_add(4);
     e.with_stack(size.wrapping_add(15) & !15, |e, block| {
         let items = block.addr();

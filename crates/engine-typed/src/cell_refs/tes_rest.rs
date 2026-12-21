@@ -760,7 +760,12 @@ pub fn tes_tes(
     let save_load = if save_load == 0 {
         0
     } else {
-        e.call(0x0085_6380, &args![save_load]).u32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_6380,
+            crate::forms::save_manager::construct(e, crate::word_as(save_load))
+        )
+        .addr()
     };
     e.set_global(SAVE_LOAD_GAME, save_load);
     typed_call!(
@@ -1003,8 +1008,19 @@ pub fn tes_tes(
         let b: f32 = e.global(0x0101_786c);
         let c: f32 = e.global(0x0101_3974);
         let d: f32 = e.global(0x0101_7870);
-        e.call(0x0062_6fd0, &args![loaded_area_bound, a, b, c, d])
-            .u32()
+        engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_6fd0,
+            crate::env::loadedareabound::construct_bound(
+                e,
+                crate::word_as(loaded_area_bound),
+                crate::word_as(a),
+                crate::word_as(b),
+                crate::word_as(c),
+                crate::word_as(d)
+            )
+        )
+        .addr()
     };
     typed_call!(
         crate::scene::FAMILY,
@@ -1399,9 +1415,17 @@ pub fn tes_cull_grid_cells(e: &mut Engine, this: Ptr<TES>, detach: u8, _unused: 
     if data_handler == 0 {
         return;
     }
-    let world = e.call(0x0045_1010, &[]).u32();
+    let world = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_1010,
+        crate::cell_refs::methods::tes_read_global_exterior_world(e)
+    );
     if world != 0 {
-        let world = e.call(0x0045_1010, &[]).u32();
+        let world = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_1010,
+            crate::cell_refs::methods::tes_read_global_exterior_world(e)
+        );
         if detach != 0 {
             typed_call!(
                 crate::havok::FAMILY,
@@ -1493,9 +1517,17 @@ pub fn tes_cull_grid_cells(e: &mut Engine, this: Ptr<TES>, detach: u8, _unused: 
         }
         x += 1;
     }
-    let world = e.call(0x0045_1010, &[]).u32();
+    let world = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_1010,
+        crate::cell_refs::methods::tes_read_global_exterior_world(e)
+    );
     if world != 0 {
-        let world = e.call(0x0045_1010, &[]).u32();
+        let world = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_1010,
+            crate::cell_refs::methods::tes_read_global_exterior_world(e)
+        );
         if detach != 0 {
             typed_call!(
                 crate::havok::FAMILY,
@@ -1776,17 +1808,19 @@ pub fn fn_004512c0(e: &mut Engine, this: Ptr<TES>, pos: Ptr, reload: u8) {
                 e.global::<u32>(POINT_011A9478 + 4),
                 e.global::<u32>(POINT_011A9478 + 8),
             ];
-            e.call(
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
                 0x0057_d0a0,
-                &args![
-                    point_words[0],
-                    point_words[1],
-                    point_words[2],
-                    global_words[0],
-                    global_words[1],
-                    global_words[2],
-                    1.0f32
-                ],
+                crate::forms::grass_points::fn_0057d0a0(
+                    e,
+                    crate::word_as(point_words[0]),
+                    crate::word_as(point_words[1]),
+                    crate::word_as(point_words[2]),
+                    crate::word_as(global_words[0]),
+                    crate::word_as(global_words[1]),
+                    crate::word_as(global_words[2]),
+                    crate::word_as(1.0f32)
+                )
             );
         });
         typed_call!(
@@ -1806,7 +1840,17 @@ pub fn fn_004512c0(e: &mut Engine, this: Ptr<TES>, pos: Ptr, reload: u8) {
             let fader_manager: u32 = e.global(FADER_MANAGER);
             // `FaderManager::CreateFader` (Xbox PDB): the trailing 0 is the
             // word the code pushed before reading the setting.
-            e.call(0x0070_0960, &args![fader_manager, 1u32, seconds, 0u32]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_0960,
+                crate::interface::faders::create(
+                    e,
+                    crate::word_as(fader_manager),
+                    crate::word_as(1u32),
+                    crate::word_as(seconds),
+                    crate::word_as(0u32)
+                )
+            );
         }
         typed_call!(
             crate::cell_refs::FAMILY,
@@ -1996,7 +2040,11 @@ pub fn fn_004515a0(e: &mut Engine, this: Ptr<TES>, pos: Ptr, flag: u8) {
             crate::word_as(flag)
         )
     );
-    e.call(0x0062_f460, &args![]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_f460,
+        crate::env::water::refresh_levels(e)
+    );
 }
 
 // Typed from 004516d0
@@ -2502,7 +2550,11 @@ fn grid_steps_bring_up(e: &mut Engine, limit: usize) {
     if grid_steps_pending(e) == 0 {
         return;
     }
-    let world = e.call(0x0045_1010, &[]).u32();
+    let world = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_1010,
+        crate::cell_refs::methods::tes_read_global_exterior_world(e)
+    );
     if world != 0 {
         typed_call!(
             crate::havok::FAMILY,
@@ -2520,7 +2572,11 @@ fn grid_steps_bring_up(e: &mut Engine, limit: usize) {
         }
         done += 1;
     }
-    let world = e.call(0x0045_1010, &[]).u32();
+    let world = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_1010,
+        crate::cell_refs::methods::tes_read_global_exterior_world(e)
+    );
     if world != 0 {
         typed_call!(
             crate::havok::FAMILY,

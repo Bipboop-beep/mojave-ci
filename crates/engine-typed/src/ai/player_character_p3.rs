@@ -2648,7 +2648,12 @@ fn create_mouse_spring_in_frame(
         .bool()
         {
             // Skips the whole search.
-        } else if e.call(FUNCTION_00703430, &args![]).bool() && e.call(0x0096_0510, &[]).u32() != 0
+        } else if e.call(FUNCTION_00703430, &args![]).bool()
+            && engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0096_0510,
+                crate::ai::fields::playercharacter_read_global_u32_2(e)
+            ) != 0
         {
             let vector = f.at(0xffff_fe50);
             e.call(FUNCTION_007033D0, &args![vector]);
@@ -2690,7 +2695,11 @@ fn create_mouse_spring_in_frame(
                     crate::word_as(vector)
                 )
             );
-            let owner = e.call(0x0096_0510, &[]).u32();
+            let owner = engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0096_0510,
+                crate::ai::fields::playercharacter_read_global_u32_2(e)
+            );
             hit_object = typed_call!(
                 crate::dispatch::FAMILY,
                 0x004a_e750,
@@ -2701,7 +2710,11 @@ fn create_mouse_spring_in_frame(
             hit_found = true;
         } else {
             let ray = f.at(0xffff_fea0);
-            e.call(FUNCTION_004A3C20, &args![ray]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_3c20,
+                crate::cell_refs::decal_picks::fn_004a3c20(e, crate::word_as(ray))
+            );
             typed_call!(
                 crate::dispatch::FAMILY,
                 0x008c_71b0,
@@ -2757,7 +2770,15 @@ fn create_mouse_spring_in_frame(
                     crate::word_as(filter_word)
                 )
             );
-            e.call(FUNCTION_004A3DA0, &args![ray, eye_position]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_3da0,
+                crate::cell_refs::decal_picks::fn_004a3da0(
+                    e,
+                    crate::word_as(ray),
+                    crate::word_as(eye_position)
+                )
+            );
             let reach = e.get(this, PlayerCharacter::fGrabDistance);
             let end = typed_call!(
                 crate::dispatch::FAMILY,
@@ -3102,7 +3123,11 @@ fn create_mouse_spring_in_frame(
             let b = setting_float(e, SETTING_011D0048);
             let c = setting_float(e, SETTING_011D0220);
             let d = setting_float(e, SETTING_011D0E4C);
-            let weight = e.call(FUNCTION_0062C300, &args![node]).f32();
+            let weight = engine_core::typed_call!(
+                crate::env::FAMILY,
+                0x0062_c300,
+                crate::env::impact::tree_mass(e, crate::word_as(node))
+            );
             let clamped = typed_call!(
                 crate::draw_f::FAMILY,
                 0x0040_4010,
@@ -3366,7 +3391,11 @@ fn create_mouse_spring_in_frame(
         crate::cell_refs::methods::tesobjectcell_invoke_holder_get_world(e, crate::word_as(cell))
     );
     let node = e.vcall(obj, 0x1d0, &args![]).u32();
-    let weight = e.call(FUNCTION_0062C300, &args![node]).f32();
+    let weight = engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_c300,
+        crate::env::impact::tree_mass(e, crate::word_as(node))
+    );
     e.set(this, PlayerCharacter::fGrabObjectWeight, weight);
 }
 /// `(extra list)`: the extra data object whose `+0xc` list the walkers read.
@@ -3827,7 +3856,11 @@ fn drop_position_in_frame(
         }
         let mut spot_found = false;
         let ray = f.at(0xffff_fe80);
-        e.call(FUNCTION_004A3C20, &args![ray]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3c20,
+            crate::cell_refs::decal_picks::fn_004a3c20(e, crate::word_as(ray))
+        );
         typed_call!(
             crate::dispatch::FAMILY,
             0x008c_71b0,
@@ -3883,7 +3916,15 @@ fn drop_position_in_frame(
                 crate::word_as(filter_word)
             )
         );
-        e.call(FUNCTION_004A3DA0, &args![ray, eye_position]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3da0,
+            crate::cell_refs::decal_picks::fn_004a3da0(
+                e,
+                crate::word_as(ray),
+                crate::word_as(eye_position)
+            )
+        );
         let total = (reach as f64 + object_size as f64) as f32;
         let end = typed_call!(
             crate::dispatch::FAMILY,
@@ -4163,8 +4204,16 @@ fn drop_position_in_frame(
                 )
             );
             let pair_collector = f.at(0xffff_f940);
-            e.call(FUNCTION_0062D350, &args![pair_collector]);
-            e.call(FUNCTION_0062D310, &args![pair_collector]);
+            engine_core::typed_call!(
+                crate::env::FAMILY,
+                0x0062_d350,
+                crate::env::trap::construct_all_pairs(e, crate::word_as(pair_collector))
+            );
+            engine_core::typed_call!(
+                crate::env::FAMILY,
+                0x0062_d310,
+                crate::env::trap::reset_all_pairs(e, crate::word_as(pair_collector))
+            );
             typed_call!(
                 crate::havok::FAMILY,
                 0x0062_3150,
@@ -4198,7 +4247,11 @@ fn drop_position_in_frame(
             if typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, bodies)) == 0 {
                 found = true;
             }
-            e.call(FUNCTION_0062D4B0, &args![pair_collector]);
+            engine_core::typed_call!(
+                crate::env::FAMILY,
+                0x0062_d4b0,
+                crate::env::trap::destroy_all_pairs(e, crate::word_as(pair_collector))
+            );
             typed_call!(
                 crate::havok::FAMILY,
                 0x00c9_eec0,

@@ -860,7 +860,12 @@ pub fn biped_anim_recursively_remove_all_decal_placement_vector_data_from_weapon
         .inline_helper()
         .call(0x004a_b230, &args![this, 1u32])
         .ptr::<()>();
-    let key: Ptr = e.call(0x004a_b220, &[]).ptr::<()>();
+    let key: Ptr = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_b220,
+        crate::cell_refs::fields::bipedanim_read_extra_data_key(e)
+    ))
+    .ptr::<()>();
     let extra = typed_call!(
         crate::scene::FAMILY,
         0x00a5_bdd0,
@@ -896,7 +901,12 @@ pub fn biped_anim_recursively_remove_all_decal_placement_vector_data_from_weapon
             .u32();
             stack_free(e, key_slot);
             if found != 0 {
-                let key: Ptr = e.call(0x004a_b220, &[]).ptr::<()>();
+                let key: Ptr = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004a_b220,
+                    crate::cell_refs::fields::bipedanim_read_extra_data_key(e)
+                ))
+                .ptr::<()>();
                 typed_call!(
                     crate::nimain::FAMILY,
                     0x00a5_be90,
@@ -1162,7 +1172,12 @@ pub fn fn_004ab750(e: &mut Engine, this: Ptr<BipedAnim>, form: Ptr, flags: u8) {
 /// slot (when `004af950` says so).
 pub fn fn_004abad0(e: &mut Engine, this: Ptr<BipedAnim>, form: Ptr, item: Ptr, slot: u32) {
     let mut item = item;
-    let biped_model = e.call(GET_FORM_AS_BIPED_MODEL, &args![form]).ptr::<()>();
+    let biped_model = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_0db0,
+        crate::forms::biped::model_of(e, crate::word_as(form))
+    ))
+    .ptr::<()>();
     let race = dynamic_cast(e, form, TYPE_TES_FORM, TYPE_TES_RACE);
     let buffer = stack_alloc(e, 0x104);
     let mut replace_item = false;
@@ -1196,9 +1211,17 @@ pub fn fn_004abad0(e: &mut Engine, this: Ptr<BipedAnim>, form: Ptr, item: Ptr, s
     }
     if !biped_model.is_null() {
         for index in 0..SLOT_COUNT {
-            let fills = e
-                .call(FILLS_BIPED_SLOT, &args![biped_model, index, 0u32, 0u32])
-                .bool();
+            let fills = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_0af0,
+                crate::forms::biped::fills_slot(
+                    e,
+                    crate::word_as(biped_model),
+                    crate::word_as(index),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32)
+                )
+            );
             if fills && e.get(object(this, index), BipedObject::pParent) != form {
                 let current = e.get(object(this, index), BipedObject::pParent);
                 if !current.is_null()
@@ -1222,9 +1245,17 @@ pub fn fn_004abad0(e: &mut Engine, this: Ptr<BipedAnim>, form: Ptr, item: Ptr, s
             }
         }
         for index in 0..SLOT_COUNT {
-            if e.call(FILLS_BIPED_SLOT, &args![biped_model, index, 1u32, 0u32])
-                .bool()
-            {
+            if engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_0af0,
+                crate::forms::biped::fills_slot(
+                    e,
+                    crate::word_as(biped_model),
+                    crate::word_as(index),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32)
+                )
+            ) {
                 if replace_item {
                     item = typed_call!(
                         crate::cell_refs::FAMILY,
@@ -1315,8 +1346,17 @@ pub fn fn_004abd30(e: &mut Engine, this: Ptr<BipedAnim>, first: u32, second: Ptr
             .u32();
             if is_face_gen_slot(e, this, slot)
                 && setting_text_set(e, SETTING_FACE)
-                && e.call(SETTING_BYTE_VALUE, &[]).bool()
-                && e.call(0x004a_bfa0, &[]).bool()
+                && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_faf0,
+                    crate::cell_refs::methods::modelloader_query_setting_byte_pointer(e)
+                ))
+                .bool()
+                && engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004a_bfa0,
+                    crate::cell_refs::components::bipedanim_test_setting_pair_first(e)
+                )
             {
                 typed_call!(
                     crate::cell_refs::FAMILY,
@@ -1380,7 +1420,12 @@ pub fn fn_004abd30(e: &mut Engine, this: Ptr<BipedAnim>, first: u32, second: Ptr
                 )
             );
             let form = e.get(object(this, slot), BipedObject::pParent);
-            let biped_model = e.call(GET_FORM_AS_BIPED_MODEL, &args![form]).u32();
+            let biped_model = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_0db0,
+                crate::forms::biped::model_of(e, crate::word_as(form))
+            )
+            .addr();
             if biped_model != 0 {
                 let path = typed_call!(
                     crate::forms::FAMILY,
@@ -1766,8 +1811,17 @@ fn load_part(
         && is_face_gen_slot(e, this, slot)
         && requester.addr() != player
         && setting_text_set(e, SETTING_FACE)
-        && e.call(SETTING_BYTE_VALUE, &[]).bool()
-        && e.call(0x004a_bfa0, &[]).bool()
+        && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_faf0,
+            crate::cell_refs::methods::modelloader_query_setting_byte_pointer(e)
+        ))
+        .bool()
+        && engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_bfa0,
+            crate::cell_refs::components::bipedanim_test_setting_pair_first(e)
+        )
     {
         typed_call!(
             crate::cell_refs::FAMILY,
@@ -1873,7 +1927,11 @@ fn load_part(
             e.vcall(part.addr(), 0x1c, &[]).u32()
         };
         if swap != 0 {
-            e.call(SWAP_TEXTURES, &args![swap, node]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_afe0,
+                crate::forms::texture_swaps::apply(e, crate::word_as(swap), crate::word_as(node))
+            );
         }
         let parent_form = e.get(current, BipedObject::pParent);
         if !parent_form.is_null() && e.vcall(parent_form.addr(), 0xac, &[]).bool() {
@@ -2088,7 +2146,12 @@ fn apply_face_gen(e: &mut Engine, requester: Ptr, face: Ptr, geometry: Ptr) {
             crate::word_as(coords)
         )
     );
-    let setting_on = e.call(SETTING_BYTE_VALUE, &[]).bool();
+    let setting_on = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_faf0,
+        crate::cell_refs::methods::modelloader_query_setting_byte_pointer(e)
+    ))
+    .bool();
     if !setting_on
         || typed_call!(
             crate::facegen::FAMILY,
@@ -2543,7 +2606,12 @@ pub fn biped_anim_attach_skinned_object(
             }
         }
     }
-    let key: Ptr = e.call(0x004a_b220, &[]).ptr::<()>();
+    let key: Ptr = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_b220,
+        crate::cell_refs::fields::bipedanim_read_extra_data_key(e)
+    ))
+    .ptr::<()>();
     let extra = typed_call!(
         crate::scene::FAMILY,
         0x00a5_bdd0,
@@ -2557,7 +2625,12 @@ pub fn biped_anim_attach_skinned_object(
             .call(0x004a_b230, &args![this, 1u32])
             .ptr::<()>();
         if !weapon_bone.is_null() {
-            let key: Ptr = e.call(0x004a_b220, &[]).ptr::<()>();
+            let key: Ptr = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_b220,
+                crate::cell_refs::fields::bipedanim_read_extra_data_key(e)
+            ))
+            .ptr::<()>();
             typed_call!(
                 crate::nimain::FAMILY,
                 0x00a5_be90,
@@ -2568,7 +2641,12 @@ pub fn biped_anim_attach_skinned_object(
                 )
             );
         }
-        let key: Ptr = e.call(0x004a_b220, &[]).ptr::<()>();
+        let key: Ptr = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_b220,
+            crate::cell_refs::fields::bipedanim_read_extra_data_key(e)
+        ))
+        .ptr::<()>();
         typed_call!(
             crate::nimain::FAMILY,
             0x00a5_bc40,
@@ -3033,7 +3111,13 @@ fn attach_face_gen(e: &mut Engine, requester: Ptr, face: Ptr, child: Ptr, handle
             crate::word_as(coords)
         )
     );
-    if e.call(SETTING_BYTE_VALUE, &[]).bool() {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_faf0,
+        crate::cell_refs::methods::modelloader_query_setting_byte_pointer(e)
+    ))
+    .bool()
+    {
         typed_call!(
             crate::facegen::FAMILY,
             0x0065_a970,
@@ -3375,7 +3459,12 @@ pub fn biped_anim_attach_to_parent(
     let mut extra: Ptr = Ptr::NULL;
     let mut parent: Ptr = Ptr::NULL;
     if !source.is_null() {
-        let key: Ptr = e.call(0x004a_e780, &[]).ptr::<()>();
+        let key: Ptr = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_e780,
+            crate::cell_refs::fields::bipedanim_read_parent_node_key(e)
+        ))
+        .ptr::<()>();
         extra = typed_call!(
             crate::scene::FAMILY,
             0x00a5_bdd0,
@@ -3385,7 +3474,12 @@ pub fn biped_anim_attach_to_parent(
         .ptr::<()>();
     }
     if extra.is_null() {
-        let key: Ptr = e.call(0x004a_e780, &[]).ptr::<()>();
+        let key: Ptr = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_e780,
+            crate::cell_refs::fields::bipedanim_read_parent_node_key(e)
+        ))
+        .ptr::<()>();
         extra = typed_call!(
             crate::scene::FAMILY,
             0x00a5_bdd0,
@@ -4021,7 +4115,11 @@ pub fn biped_anim_load_and_attach_add_on(
     // Virtual slot 0x1c of the model: the texture swap.
     let swap = e.vcall(model.addr(), 0x1c, &[]).u32();
     if swap != 0 {
-        e.call(SWAP_TEXTURES, &args![swap, copy]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_afe0,
+            crate::forms::texture_swaps::apply(e, crate::word_as(swap), crate::word_as(copy))
+        );
     }
     if !form.is_null() && e.vcall(form.addr(), 0xac, &[]).bool() {
         typed_call!(
@@ -4049,7 +4147,12 @@ pub fn biped_anim_load_and_attach_add_on(
             crate::word_as(copy)
         )
     );
-    let key: Ptr = e.call(0x004a_b220, &[]).ptr::<()>();
+    let key: Ptr = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_b220,
+        crate::cell_refs::fields::bipedanim_read_extra_data_key(e)
+    ))
+    .ptr::<()>();
     let extra = typed_call!(
         crate::scene::FAMILY,
         0x00a5_bdd0,
@@ -4066,7 +4169,12 @@ pub fn biped_anim_load_and_attach_add_on(
     );
     if !ni_pointer_get(e, held).is_null() {
         let value = ni_pointer_get(e, held);
-        let key: Ptr = e.call(0x004a_b220, &[]).ptr::<()>();
+        let key: Ptr = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_b220,
+            crate::cell_refs::fields::bipedanim_read_extra_data_key(e)
+        ))
+        .ptr::<()>();
         typed_call!(
             crate::nimain::FAMILY,
             0x00a5_bc40,
@@ -4387,10 +4495,10 @@ pub fn biped_anim_adjust_skin_complexion(
         .into_ret()
         .u32();
         let slot_name = e.global::<u32>(SLOT_NAMES.wrapping_add(skin.wrapping_mul(4)));
-        let slot_text = e.call(IDENTITY_TEXT, &args![slot_name, 1u32]).u32();
-        let sex = e.call(ACTOR_BASE_SEX, &args![npc, 0u32, slot_text]).u32();
+        let slot_text = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(slot_name)); words slot_name ; unused 1u32);
+        let sex = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x005f_0cc0, crate::forms::actor_base::get_sex(e, crate::word_as(npc)); words npc ; unused 0u32, slot_text)).u32();
         let sex_name = e.global::<u32>(SEX_NAMES.wrapping_add(sex.wrapping_mul(4)));
-        let sex_text = e.call(IDENTITY_TEXT, &args![sex_name, 0u32]).u32();
+        let sex_text = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(sex_name)); words sex_name ; unused 0u32);
         e.call(
             LOG,
             &args![MISSING_RACE_TEXTURE_FORMAT, sex_text, slot_text, race_name],
@@ -4535,14 +4643,33 @@ pub fn fn_004afc80(e: &mut Engine, this: Ptr) {
             let null_handle = stack_alloc(e, 4);
             ni_pointer_new(e, null_handle, Ptr::new(0));
             let slot = base.wrapping_add(index * 4);
-            let present = e.call(NI_POINTER_DIFFERS, &args![slot, null_handle]).bool();
+            let present = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::env::FAMILY,
+                0x0063_1820,
+                crate::env::water_listener::first_words_differ(
+                    e,
+                    crate::word_as(slot),
+                    crate::word_as(null_handle)
+                )
+            ))
+            .bool();
             ni_pointer_release(e, null_handle);
             stack_free(e, null_handle);
             if present {
                 let base = e.mem.u32(block_at);
                 let target = base.wrapping_add((kept & 0xffff) * 4);
                 let source = base.wrapping_add(index * 4);
-                if e.call(NI_POINTER_DIFFERS, &args![target, source]).bool() {
+                if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::env::FAMILY,
+                    0x0063_1820,
+                    crate::env::water_listener::first_words_differ(
+                        e,
+                        crate::word_as(target),
+                        crate::word_as(source)
+                    )
+                ))
+                .bool()
+                {
                     typed_call!(
                         crate::ai::FAMILY,
                         0x006e_5cc0,

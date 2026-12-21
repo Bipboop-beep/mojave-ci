@@ -221,7 +221,13 @@ pub fn trait_menu_create(e: &mut Engine) -> u32 {
     e.set_global(TRAIT_MENU_ME, menu);
     if menu != 0 {
         let class = e.vcall(menu, 0x34, &args![]).u32();
-        if class == e.call(0x007e_6dc0, &[]).u32() {
+        if class
+            == engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x007e_6dc0,
+                crate::interface::fields::traitmenu_return_constant(e)
+            )
+        {
             return create_contents(e, root);
         }
     }
@@ -528,7 +534,13 @@ fn offer_perk(e: &mut Engine, perk: u32) -> bool {
     {
         return false;
     }
-    if !e.call(PERK_CHECK_5EB5E0, &args![perk]).bool() {
+    if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005e_b5e0,
+        crate::forms::perk::player_sex_matches(e, crate::word_as(perk))
+    ))
+    .bool()
+    {
         return false;
     }
     let setting = typed_call!(
@@ -653,7 +665,16 @@ pub fn trait_menu_do_enter(e: &mut Engine, this: Ptr, id: u32, tile: u32) {
         )
         .into_ret()
         .u32();
-        e.call(PERK_BUILD_DESCRIPTION, &args![perk, buffer, size]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005e_bac0,
+            crate::forms::perk::build_description(
+                e,
+                crate::word_as(perk),
+                crate::word_as(buffer),
+                crate::word_as(size)
+            )
+        );
         let text_tile = tile_at(e, base, 3);
         typed_call!(
             crate::dispatch::FAMILY,

@@ -435,7 +435,11 @@ pub fn update_barks(e: &mut Engine) {
                         crate::word_as(kind)
                     )
                 );
-                e.call(BARK_SAY, &args![entry]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x008d_6050,
+                    crate::ai::followerbarks::fn_008d6050(e, crate::word_as(entry))
+                );
             } else if e.mem.u32(entry.wrapping_add(0xc)) <= now {
                 remove = true;
             } else {

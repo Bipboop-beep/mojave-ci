@@ -595,7 +595,11 @@ pub fn projectile_check_shot_behind_wall(e: &mut Engine, this: Ptr<Projectile>) 
         let filter = at(0x114);
         let collector = at(0x440);
         let distance = at(0x44c);
-        e.call(0x004a_3c20, &args![pick]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3c20,
+            crate::cell_refs::decal_picks::fn_004a3c20(e, crate::word_as(pick))
+        );
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, eye));
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, position));
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, ray));
@@ -671,7 +675,15 @@ pub fn projectile_check_shot_behind_wall(e: &mut Engine, this: Ptr<Projectile>) 
                 crate::word_as(filter_word)
             )
         );
-        e.call(0x004a_3da0, &args![pick, eye]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3da0,
+            crate::cell_refs::decal_picks::fn_004a3da0(
+                e,
+                crate::word_as(pick),
+                crate::word_as(eye)
+            )
+        );
         typed_call!(
             crate::interface::FAMILY,
             0x007f_68a0,
@@ -2141,7 +2153,11 @@ fn cast_node(e: &mut Engine, pick: u32, node: u32, phantoms_only: u8, ebp: u32) 
         }
     }
     let transform = ebp - 0x60;
-    e.call(0x0056_ded0, &args![transform]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_ded0,
+        crate::cell_refs::refr_updates::fn_0056ded0(e, crate::word_as(transform))
+    );
     if typed_call!(
         crate::draw_f::FAMILY,
         0x0043_b300,
@@ -2171,7 +2187,15 @@ fn cast_node(e: &mut Engine, pick: u32, node: u32, phantoms_only: u8, ebp: u32) 
                 0x0046_1130,
                 crate::forms::unplaced_members::member_68(e, crate::word_as(node))
             );
-            e.call(0x0056_df80, &args![transform, node_transform]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_df80,
+                crate::cell_refs::refr_updates::ni2hk(
+                    e,
+                    crate::word_as(transform),
+                    crate::word_as(node_transform)
+                )
+            );
             if typed_call!(
                 crate::draw_f::FAMILY,
                 0x0043_b300,
@@ -2179,7 +2203,11 @@ fn cast_node(e: &mut Engine, pick: u32, node: u32, phantoms_only: u8, ebp: u32) 
             ) {
                 let motion = ebp - 0xb0;
                 let copy = ebp - 0xf0;
-                e.call(0x0056_ded0, &args![motion]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0056_ded0,
+                    crate::cell_refs::refr_updates::fn_0056ded0(e, crate::word_as(motion))
+                );
                 engine_core::typed_call!(
                     crate::env::FAMILY,
                     0x0063_2b40,
@@ -2529,7 +2557,15 @@ pub fn fn_009c6160(e: &mut Engine, this: Ptr<Projectile>, _unused_0: u32) {
                 crate::dispatch::refs::position(e, crate::word_as(this))
             )
             .addr();
-            e.call(0x0056_20e0, &args![controller, position]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_20e0,
+                crate::cell_refs::object_refr::bhk_character_controller_set_position(
+                    e,
+                    crate::word_as(controller),
+                    crate::word_as(position)
+                )
+            );
         }
         if typed_call!(
             crate::magic::FAMILY,
@@ -2968,7 +3004,15 @@ pub fn fn_009bbef0(
         e.mem.set_u32(location.addr(), x);
         e.mem.set_u32(location.addr() + 4, y);
         e.mem.set_u32(location.addr() + 8, z);
-        e.call(0x0057_5830, &args![this, location]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5830,
+            crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(
+                e,
+                crate::word_as(this),
+                crate::word_as(location)
+            )
+        );
     });
     typed_call!(
         crate::cell_refs::FAMILY,
@@ -3379,7 +3423,11 @@ pub fn fn_009bc470(e: &mut Engine, this: Ptr<Projectile>) {
         );
     }
     if typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, VATS)) == this.addr() {
-        e.call(0x009c_8c40, &args![VATS, 0u32]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009c_8c40,
+            crate::ai::vats::fn_009c8c40(e, crate::word_as(VATS), crate::word_as(0u32))
+        );
     }
     if test_flags(e, this, 0x80) {
         let list = typed_call!(
@@ -3716,7 +3764,11 @@ pub fn fn_009bd780(e: &mut Engine, shooter: u32, base_object: u32) -> Ptr<Projec
     let mut found = 0u32;
     let mut index = 0u32;
     while found == 0 {
-        let list = e.call(0x0071_7e50, &args![PROCESS_LISTS]).u32();
+        let list = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(PROCESS_LISTS))
+        );
         if index
             >= typed_call!(
                 crate::process::FAMILY,
@@ -3726,7 +3778,11 @@ pub fn fn_009bd780(e: &mut Engine, shooter: u32, base_object: u32) -> Ptr<Projec
         {
             break;
         }
-        let list = e.call(0x0071_7e50, &args![PROCESS_LISTS]).u32();
+        let list = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(PROCESS_LISTS))
+        );
         let object = typed_call!(
             crate::dispatch::FAMILY,
             0x0096_8670,
@@ -3754,7 +3810,15 @@ pub fn fn_009bd780(e: &mut Engine, shooter: u32, base_object: u32) -> Ptr<Projec
 
 // Typed from 009bd830
 pub fn fn_009bd830(e: &mut Engine, this: Ptr, value: u32) -> bool {
-    e.call(0x0055_af90, &args![this, value]).bool()
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_af90,
+        crate::cell_refs::object_refr::tes_object_refr_load(
+            e,
+            crate::word_as(this),
+            crate::word_as(value)
+        )
+    )
 }
 
 // Typed from 009bd860
@@ -4148,7 +4212,11 @@ fn debug_reference_name(e: &mut Engine, reference: u32) -> u32 {
     if e.call(0x0047_4cb0, &args![reference]).u32() != 0 {
         e.vcall(reference, 0x130, &args![]).u32()
     } else {
-        e.call(0x0055_d520, &args![reference]).u32()
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_d520,
+            crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(reference))
+        )
     }
 }
 
@@ -4509,7 +4577,18 @@ fn fill_impact(
                 0x0070_ec90,
                 crate::multibound::getters::word_at_64(e, crate::word_as(tes))
             );
-            e.call(0x004e_8510, &args![water, x, y, z, size]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004e_8510,
+                crate::cell_refs::water::tes_water_system_add_ripple(
+                    e,
+                    crate::word_as(water),
+                    crate::word_as(x),
+                    crate::word_as(y),
+                    crate::word_as(z),
+                    crate::word_as(size)
+                )
+            );
         } else {
             let queue = typed_call!(
                 super::FAMILY,
@@ -4796,7 +4875,11 @@ pub fn fn_009bc8f0(e: &mut Engine, this: Ptr<Projectile>) {
         crate::dispatch::form_words::byte_at_4(e, crate::word_as(this))
     )) == 0x3E
     {
-        e.call(0x007f_6a20, &args![this]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x007f_6a20,
+            crate::interface::vatsmenu::fn_007f6a20(e, crate::word_as(this))
+        );
     }
     let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
     let game: u32 = e.global(0x011c_3f2c);
@@ -4807,7 +4890,11 @@ pub fn fn_009bc8f0(e: &mut Engine, this: Ptr<Projectile>) {
     ) {
         e.vcall(this.addr(), 0xC4, &args![1u32]);
     } else {
-        e.call(0x0057_4400, &args![this]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_4400,
+            crate::cell_refs::object_refr_p4::tes_object_refr_disable(e, crate::word_as(this))
+        );
     }
 }
 
@@ -5317,7 +5404,7 @@ fn draw_launch_debug(e: &mut Engine, this: Ptr<Projectile>) {
         );
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, rotation));
         let heading = to_float(e.vcall(this.addr(), 0x2BC, &args![0u32]).f64());
-        e.call(0x004a_0c90, &args![rotation, heading]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_0c90, crate::cell_refs::bgsdecalmanager::fn_004a0c90(e, crate::word_as(rotation), crate::word_as(heading)));
         debug_color(e, color, [1.0, 1.0, 0.0, alpha]);
         let forward = typed_call!(
             leaf::FAMILY,
@@ -5438,7 +5525,12 @@ pub fn fn_009bda10(e: &mut Engine, this: Ptr<Projectile>) {
     if new_process {
         let block = allocate(e, 0x46C);
         let process = if block != 0 {
-            e.call(0x008d_7510, &args![block]).u32()
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x008d_7510,
+                crate::ai::high_process::high_process_high_process(e, crate::word_as(block))
+            )
+            .addr()
         } else {
             0
         };
@@ -6295,7 +6387,15 @@ fn add_character_controller(
         e.mem.set_u32(point, x);
         e.mem.set_u32(point + 4, y);
         e.mem.set_f32(point + 8, z);
-        e.call(0x0056_20e0, &args![controller, point]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_20e0,
+            crate::cell_refs::object_refr::bhk_character_controller_set_position(
+                e,
+                crate::word_as(controller),
+                crate::word_as(point)
+            )
+        );
         if reposition {
             e.call(0x0070_c440, &args![controller, filter_info]);
             let filter = typed_call!(
@@ -6871,7 +6971,7 @@ fn apply_update_force(e: &mut Engine, this: Ptr<Projectile>, time: f32) {
             0x009a_6080,
             super::methods::query_called_around(e, crate::word_as(world))
         );
-        e.call(0x004a_3f10, &args![force, gravity]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_3f10, crate::cell_refs::decal_picks::fn_004a3f10(e, crate::word_as(force), crate::word_as(gravity)));
         typed_call!(
             crate::scripts::FAMILY,
             0x005d_bf20,
@@ -7014,7 +7114,15 @@ pub fn fn_009bffb0(e: &mut Engine, this: Ptr<ImpactData>) -> Ptr<ImpactData> {
     e.set(this, ImpactData::bDoDamage, true);
     e.set(this, ImpactData::pCollidee, 0);
     copy_point(e, this.addr() + 4, ZERO_POINT);
-    e.call(0x0043_90c0, &args![this.byte_add(0x10), ZERO_POINT]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_90c0,
+        crate::cell_refs::multiboundmarkerdata::multi_bound_marker_data_extents_equal(
+            e,
+            crate::word_as(this.byte_add(0x10)),
+            crate::word_as(ZERO_POINT)
+        )
+    );
     e.set(this, ImpactData::pTargetWorldObject, 0);
     e.set(this, ImpactData::eMaterial, 0x24);
     e.set(this, ImpactData::eDamageLimb, 0xFFFF_FFFF);
@@ -7435,14 +7543,14 @@ pub fn projectile_run_target_pick(e: &mut Engine, this: Ptr<Projectile>) -> bool
         let color = at(0x58C);
         let line_end = at(0x598);
 
-        e.call(0x004a_3c20, &args![pick]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_3c20, crate::cell_refs::decal_picks::fn_004a3c20(e, crate::word_as(pick)));
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, start));
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, direction));
         let position = e.vcall(this.addr(), 0x1F4, &args![]).u32();
         copy_point(e, start, position);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, heading));
         let angle = to_float(e.vcall(this.addr(), 0x2BC, &args![0u32]).f64());
-        e.call(0x004a_0c90, &args![heading, angle]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_0c90, crate::cell_refs::bgsdecalmanager::fn_004a0c90(e, crate::word_as(heading), crate::word_as(angle)));
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, tilt));
         let looking = to_float(typed_call!(
             super::FAMILY,
@@ -7748,7 +7856,7 @@ pub fn projectile_run_target_pick(e: &mut Engine, this: Ptr<Projectile>) -> bool
                 crate::word_as(word)
             )
         );
-        e.call(0x004a_3da0, &args![pick, start]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_3da0, crate::cell_refs::decal_picks::fn_004a3da0(e, crate::word_as(pick), crate::word_as(start)));
         typed_call!(
             crate::interface::FAMILY,
             0x007f_68a0,
@@ -8388,7 +8496,11 @@ fn refine_hit(e: &mut Engine, frame: u32, pick: u32, node: u32, take: bool) -> b
     let direction = at(0x1A8);
     let filter = at(0x1AC);
     let collector = at(0x4D0);
-    e.call(0x004a_3c20, &args![short_pick]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3c20,
+        crate::cell_refs::decal_picks::fn_004a3c20(e, crate::word_as(short_pick))
+    );
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, start));
     typed_call!(
         crate::cell_refs::FAMILY,
@@ -8424,7 +8536,15 @@ fn refine_hit(e: &mut Engine, frame: u32, pick: u32, node: u32, take: bool) -> b
             crate::word_as(word)
         )
     );
-    e.call(0x004a_3da0, &args![short_pick, start]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3da0,
+        crate::cell_refs::decal_picks::fn_004a3da0(
+            e,
+            crate::word_as(short_pick),
+            crate::word_as(start)
+        )
+    );
     typed_call!(
         crate::interface::FAMILY,
         0x007f_68a0,
@@ -8744,7 +8864,11 @@ pub fn fn_009c1aa0(e: &mut Engine, this: Ptr, source: u32) -> Ptr {
 
 // Typed from 009c1b00
 pub fn fn_009c1b00(e: &mut Engine, this: Ptr, source: u32) -> Ptr {
-    e.call(0x004a_3f10, &args![this, source]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3f10,
+        crate::cell_refs::decal_picks::fn_004a3f10(e, crate::word_as(this), crate::word_as(source))
+    );
     let fraction = x87_quiet(e.mem.f32(source + 0x10));
     e.mem.set_f32(this.addr() + 0x10, fraction);
     let word = e.mem.u32(source + 0x14);
@@ -9013,7 +9137,18 @@ fn damage_collidee(
                 )
             );
             let hit = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
-            e.call(0x009b_5650, &args![hit, 0u32, collidee, 0u32, this]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009b_5650,
+                crate::ai::hitdata::hit_data_initialize_hit_data_ov4(
+                    e,
+                    crate::word_as(hit),
+                    crate::word_as(0u32),
+                    crate::word_as(collidee),
+                    crate::word_as(0u32),
+                    crate::word_as(this)
+                )
+            );
             target_alive = !e.vcall(collidee, 0x22C, &args![0u32]).bool();
             let hit = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
             typed_call!(
@@ -9609,14 +9744,39 @@ fn add_impact_decals(
             0x0056_f930,
             crate::scene::helpers::reference_for_3d(e, crate::word_as(object))
         );
-        if !single && !(reference != 0 && e.call(0x004a_1060, &args![reference, 1u32]).bool()) {
+        if !single
+            && !(reference != 0
+                && engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004a_1060,
+                    crate::cell_refs::bgsdecalmanager::fn_004a1060(
+                        e,
+                        crate::word_as(reference),
+                        crate::word_as(1u32)
+                    )
+                ))
+        {
             continue;
         }
         let [x, y, z] = point_words(e, location.addr());
         let tes: u32 = e.global(TES);
-        let manager = e.call(0x0045_19d0, &args![tes, x, y, z]).u32();
+        let manager = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_19d0,
+            crate::cell_refs::tes_rest::fn_004519d0(
+                e,
+                crate::word_as(tes),
+                crate::word_as(x),
+                crate::word_as(y),
+                crate::word_as(z)
+            )
+        );
         let decal = at(0x22C);
-        e.call(0x004a_37b0, &args![decal]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_37b0,
+            crate::cell_refs::bgsdecalmanager::fn_004a37b0(e, crate::word_as(decal))
+        );
         copy_point(e, decal, decal_location);
         copy_point(e, decal + 0xC, unit_normal);
         let size = x87_quiet(e.get(this, Projectile::fDecalSize));
@@ -10445,7 +10605,7 @@ fn explode_projectile(e: &mut Engine, this: Ptr<Projectile>) {
             let impact = e.mem.u32(item);
             let angle = to_float(typed_call!(crate::cell_refs::FAMILY, 0x004a_4240, crate::cell_refs::operations::query_elapsed_time_owner(e); registers ).f64());
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, heading));
-            e.call(0x004a_0c90, &args![heading, x87_quiet(angle)]);
+            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_0c90, crate::cell_refs::bgsdecalmanager::fn_004a0c90(e, crate::word_as(heading), crate::word_as(x87_quiet(angle))));
             let [nx, ny, nz] = point_words(e, impact + 0x10);
             let matrix = engine_core::typed_call!(crate::geometry::FAMILY, 0x00c4_b8a0, crate::geometry::utilities::rotation_transposed(e, crate::word_as(normal_rotation), crate::word_as(nx), crate::word_as(ny), crate::word_as(nz))).addr();
             for offset in (0..0x24).step_by(4) {
@@ -10522,7 +10682,7 @@ fn explode_projectile(e: &mut Engine, this: Ptr<Projectile>) {
         for offset in (0..0x24).step_by(4) {
             words.push(e.mem.u32(rotation + offset));
         }
-        let explosion = e.call(0x009a_c9c0, &words).u32();
+        let explosion = engine_core::typed_call!(crate::ai::FAMILY, 0x009a_c9c0, crate::ai::explosion::fn_009ac9c0(e, crate::word_as(words[0]), crate::word_as(words[1]), crate::word_as(words[2]), crate::word_as(words[3]), crate::word_as(words[4]), crate::word_as(words[5]), crate::word_as(words[6]), crate::word_as(words[7]), crate::word_as(words[8]), crate::word_as(words[9]), crate::word_as(words[10]), crate::word_as(words[11]), crate::word_as(words[12]), crate::word_as(words[13]), crate::word_as(words[14]), crate::word_as(words[15]))).addr();
         if explosion != 0
             && !typed_call!(
                 leaf::FAMILY,
@@ -10841,7 +11001,11 @@ pub fn fn_009c39e0(e: &mut Engine, this: Ptr<Projectile>) -> bool {
     }
     let mut index = 0u32;
     loop {
-        let list = e.call(0x0071_7e50, &args![PROCESS_LISTS]).u32();
+        let list = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(PROCESS_LISTS))
+        );
         if index
             >= typed_call!(
                 crate::process::FAMILY,
@@ -10851,7 +11015,11 @@ pub fn fn_009c39e0(e: &mut Engine, this: Ptr<Projectile>) -> bool {
         {
             break;
         }
-        let list = e.call(0x0071_7e50, &args![PROCESS_LISTS]).u32();
+        let list = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(PROCESS_LISTS))
+        );
         candidate = typed_call!(
             crate::dispatch::FAMILY,
             0x0096_8670,

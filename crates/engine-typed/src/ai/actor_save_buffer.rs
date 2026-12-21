@@ -607,7 +607,11 @@ fn check_equipment(e: &mut Engine, this: Ptr) {
         && e.vcall(this.addr(), 0x21c, &args![]).bool()
         && typed_call!(FAMILY, 0x0056_6950, movement::force_next_update(e, this)) != 0
     {
-        let name = e.call(0x0055_d520, &args![this]).u32();
+        let name = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_d520,
+            crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(this))
+        );
         if (engine_core::typed_call!(
             crate::crt::FAMILY,
             0x00ec_7750,
@@ -1145,7 +1149,11 @@ pub fn package_offers_services(e: &mut Engine, this: Ptr) -> bool {
 pub fn is_in_combatant_faction(e: &mut Engine, this: Ptr) -> bool {
     let mut found = false;
     let base = base_form(e, this);
-    let mut node = e.call(0x005d_8a70, &args![base.wrapping_add(0x30)]).u32();
+    let mut node = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005d_8a70,
+        crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(base.wrapping_add(0x30)))
+    );
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,

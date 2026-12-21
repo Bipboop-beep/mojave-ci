@@ -54,7 +54,11 @@ pub fn construct_setting(e: &mut Engine, this: Ptr, name: u32, value: f32) -> Pt
 
 // Typed from 00632f60
 pub fn delete_setting(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0063_2f90, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0063_2f90,
+        crate::havok::unplaced_a_006::blend_setting_destruct(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         typed_call!(
             crate::draw_f::FAMILY,

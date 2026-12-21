@@ -139,7 +139,12 @@ pub fn fn_004de600(e: &mut Engine) {
         )
         .addr();
         if child != 0 {
-            let tag: Ptr = e.call(0x004d_e890, &[]).ptr();
+            let tag: Ptr = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004d_e890,
+                crate::forms::fields::read_splatter_tag(e)
+            ))
+            .ptr();
             let extra = typed_call!(
                 crate::scene::FAMILY,
                 0x00a5_bdd0,
@@ -244,7 +249,11 @@ pub fn fn_004de600(e: &mut Engine) {
         0x004d_e8b0,
         crate::forms::fields::write_flare_mult(e, crate::word_as(flare_mult))
     );
-    let fade_in = e.call(0x004d_e8d0, &[]).f32();
+    let fade_in = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004d_e8d0,
+        crate::forms::fields::read_flare_fade_in(e)
+    );
     if (fade_in as f64) < e.mem.f64(ONE) {
         let raised = (x87_step(frame_time as f64) / e.mem.f64(FLARE_FADE_IN_SECONDS)
             + fade_in as f64)

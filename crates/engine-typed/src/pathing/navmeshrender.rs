@@ -355,7 +355,15 @@ fn set_up_material(e: &mut Engine, slot: u32, alpha: f32) {
     let material = new_material(e);
     pointer_assign(e, slot, material);
     let target = deref(e, slot);
-    e.call(NI_MATERIAL_SET_AMBIENT, &args![target, COLOUR_WHITE]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_c450,
+        crate::forms::run_004bc3d0::fn_004bc450(
+            e,
+            crate::word_as(target),
+            crate::word_as(COLOUR_WHITE)
+        )
+    );
     let target = deref(e, slot);
     typed_call!(
         crate::magic::FAMILY,

@@ -1021,15 +1021,17 @@ pub fn fn_00963790(e: &mut Engine, this: Ptr<PlayerCharacter>, perk: u32, rank: 
         if data != 0 && e.mem.u32(data) == perk {
             let old_rank = e.mem.u8(data + 4);
             if old_rank != rank {
-                e.call(
-                    PERK_RANK_CHANGED,
-                    &args![
-                        perk,
-                        this,
-                        u32::from(old_rank),
-                        u32::from(rank),
-                        u32::from(companion)
-                    ],
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x005e_b6a0,
+                    crate::forms::perk::apply_ranks(
+                        e,
+                        crate::word_as(perk),
+                        crate::word_as(this),
+                        crate::word_as(u32::from(old_rank)),
+                        crate::word_as(u32::from(rank)),
+                        crate::word_as(u32::from(companion))
+                    )
                 );
                 e.mem.set_u8(data + 4, rank);
                 if companion == 0 {
@@ -1064,9 +1066,17 @@ pub fn fn_00963790(e: &mut Engine, this: Ptr<PlayerCharacter>, perk: u32, rank: 
             crate::forms::unplaced_a_005::prepend(e, list, cell);
         }
     });
-    e.call(
-        PERK_RANK_CHANGED,
-        &args![perk, this, 0u32, u32::from(rank), u32::from(companion)],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005e_b6a0,
+        crate::forms::perk::apply_ranks(
+            e,
+            crate::word_as(perk),
+            crate::word_as(this),
+            crate::word_as(0u32),
+            crate::word_as(u32::from(rank)),
+            crate::word_as(u32::from(companion))
+        )
     );
     if companion == 0 {
         typed_call!(
@@ -1528,8 +1538,12 @@ pub fn fn_00966a40(e: &mut Engine) -> f32 {
 
 // Typed from 00966a50
 pub fn fn_00966a50(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
-    e.call(LIST_COUNT, &args![this.addr() + NOTES_LIST_OFFSET])
-        .u32()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(this.addr() + NOTES_LIST_OFFSET))
+    ))
+    .u32()
 }
 
 // Typed from 00966a70
@@ -1678,22 +1692,28 @@ pub fn player_character_get_terminal_access(
         crate::forms::FAMILY,
         0x0050_1870,
         crate::forms::methods::bgs_terminal_is_hacked(e, crate::word_as(terminal))
-    ) || e.call(TERMINAL_IS_UNLOCKED, &args![form, terminal]).bool()
-    {
+    ) || engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_1ae0,
+        crate::forms::terminal::is_unlocked(e, crate::word_as(form), crate::word_as(terminal))
+    ) {
         return 1;
     }
-    if e.call(TERMINAL_IS_LOCKED_OUT, &args![terminal]).bool()
-        || engine_core::abi::RetVal::into_ret(typed_call!(
-            crate::forms::FAMILY,
-            0x0050_1a30,
-            crate::forms::components::bgs_terminal_get_raw_difficulty(
-                e,
-                crate::word_as(form),
-                crate::word_as(terminal)
-            )
-        ))
-        .u32()
-            == 5
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_1990,
+        crate::forms::terminal::is_locked_out(e, crate::word_as(terminal))
+    ) || engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::forms::FAMILY,
+        0x0050_1a30,
+        crate::forms::components::bgs_terminal_get_raw_difficulty(
+            e,
+            crate::word_as(form),
+            crate::word_as(terminal)
+        )
+    ))
+    .u32()
+        == 5
     {
         return 2;
     }
@@ -1701,9 +1721,16 @@ pub fn player_character_get_terminal_access(
     let skill = e
         .call(ACTOR_VALUE_GET_CLAMPED, &args![owner, 0x28u32])
         .f32();
-    if e.call(TERMINAL_IS_HACK_ELIGIBLE, &args![form, terminal, skill])
-        .bool()
-    {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_1760,
+        crate::forms::terminal::is_hack_eligible(
+            e,
+            crate::word_as(form),
+            crate::word_as(terminal),
+            crate::word_as(skill)
+        )
+    ) {
         3
     } else {
         4

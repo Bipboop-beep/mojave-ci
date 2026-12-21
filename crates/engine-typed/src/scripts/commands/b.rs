@@ -352,7 +352,16 @@ pub fn script_pick_idle_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let process = saved_acquire_object(e, actor);
     let word = e.vcall(process, 0x128, &args![]).u32();
     let manager = e.mem.u32(IDLE_MANAGER);
-    let idle = e.call(GET_IDLE_TO_PLAY, &args![manager, actor, word]).u32();
+    let idle = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0060_0950,
+        crate::forms::idle_manager::idle_to_play(
+            e,
+            crate::word_as(manager),
+            crate::word_as(actor),
+            crate::word_as(word)
+        )
+    );
     if idle == 0 {
         return true;
     }
@@ -489,7 +498,12 @@ pub fn script_show_quest_targets_function(e: &mut Engine, _a: ScriptArgs) -> boo
     if list == 0 {
         console_print(e, &[MSG_NO_CURRENT_TARGETS]);
     } else {
-        let count = e.call(LIST_COUNT_NON_EMPTY, &args![list]).u32();
+        let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x005a_e380,
+            crate::ai::vats::vats_get_count(e, crate::word_as(list))
+        ))
+        .u32();
         console_print(e, &[FORMAT_CURRENT_TARGETS, count]);
     }
     let mut number = 1;

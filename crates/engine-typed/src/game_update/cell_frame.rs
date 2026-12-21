@@ -530,7 +530,15 @@ pub fn world_terrain_manager(e: &mut Engine, world: u32) -> u32 {
 /// take `which` from (`00586340`), else the parent (read again).
 pub fn world_parent_for(e: &mut Engine, world: u32, which: i32) -> u32 {
     if e.mem.u32(world.wrapping_add(WORLD_PARENT)) != 0
-        && !e.call(WORLD_USES_PARENT, &args![world, which]).bool()
+        && !engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0058_6340,
+            crate::cell_refs::worldspace::fn_00586340(
+                e,
+                crate::word_as(world),
+                crate::word_as(which)
+            )
+        )
     {
         return 0;
     }
@@ -909,7 +917,15 @@ fn finish_sequences(e: &mut Engine, reference: u32, controller: u32) {
                     0x0057_8a30,
                     reference_set_last_finished_sequence(e, reference, name)
                 );
-                e.call(DOOR_OPEN_CLOSE, &args![reference, sequence]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_ac70,
+                    crate::forms::bgsopencloseform::fn_0047ac70(
+                        e,
+                        crate::word_as(reference),
+                        crate::word_as(sequence)
+                    )
+                );
             } else {
                 unfinished = unfinished.wrapping_add(1);
             }

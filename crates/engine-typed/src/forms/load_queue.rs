@@ -119,7 +119,20 @@ fn reset_camera(e: &mut Engine) {
         cell_refs::fields::tes_write_grid_flag_2(e, 0u8)
     );
     let [a, b, c] = [0, 4, 8].map(|offset| e.mem.u32(0x011a_9478 + offset));
-    e.call(0x0057_d0a0, &args![x, y, z, a, b, c, 1.0f32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0057_d0a0,
+        crate::forms::grass_points::fn_0057d0a0(
+            e,
+            crate::word_as(x),
+            crate::word_as(y),
+            crate::word_as(z),
+            crate::word_as(a),
+            crate::word_as(b),
+            crate::word_as(c),
+            crate::word_as(1.0f32)
+        )
+    );
     typed_call!(
         cell_refs::FAMILY,
         0x0045_1590,
@@ -155,14 +168,31 @@ fn place_actor(e: &mut Engine, actor: u32) {
                 rotation
             )
         );
-        e.call(0x0057_5830, &args![actor, position]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5830,
+            crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(
+                e,
+                crate::word_as(actor),
+                crate::word_as(position)
+            )
+        );
         let [x, y, z] = [0, 4, 8].map(|offset| e.mem.u32(rotation.addr() + offset));
         typed_call!(
             cell_refs::FAMILY,
             0x0057_5700,
             cell_refs::components::tesobjectrefr_angle(e, Ptr::new(actor), x, y, z)
         );
-        e.call(0x0057_3800, &args![actor, cell, 0u32]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_3800,
+            crate::cell_refs::object_refr_p4::tes_object_refr_move_ref_to_new_space(
+                e,
+                crate::word_as(actor),
+                crate::word_as(cell),
+                crate::word_as(0u32)
+            )
+        );
     });
 }
 fn place_pending(e: &mut Engine, game: Ptr, list: Ptr) {
@@ -227,7 +257,15 @@ impl Pending {
                 let actor = cast_form(e, form, 0x0118_46d4);
                 e.mem.set_u32(self.slot.addr(), actor);
                 if actor != 0 && unplaced(e, actor) {
-                    e.call(0x005a_e3d0, &args![self.list, self.slot]);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x005a_e3d0,
+                        crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+                            e,
+                            crate::word_as(self.list),
+                            crate::word_as(self.slot)
+                        )
+                    );
                 }
             }
             typed_call!(

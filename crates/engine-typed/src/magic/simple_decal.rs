@@ -288,7 +288,15 @@ pub fn fn_0068cb60(
                 let created = if block == 0 {
                     0
                 } else {
-                    e.call(DECAL_VERTEX_CONSTRUCT, &args![block]).u32()
+                    engine_core::typed_call!(
+                        crate::havok::FAMILY,
+                        0x0062_40d0,
+                        crate::havok::collision_listener::construct_record(
+                            e,
+                            crate::word_as(block)
+                        )
+                    )
+                    .addr()
                 };
                 let temp_vertices = e.get(this, Decal::pTempVertexArray).addr();
                 copy_words(e, created, temp_vertices + 12 * next as u32, 3);

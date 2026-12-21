@@ -67,7 +67,11 @@ pub fn request_door_travel(e: &mut Engine, door: Ptr, reference: Ptr) {
             unplaced_members::construct_record(e, block)
         )
     };
-    let position = e.call(0x0071_7e50, &args![data]).u32();
+    let position = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(data))
+    );
     copy_three_words(e, position, request.wrapping_add(8));
     let rotation = typed_call!(
         dispatch::FAMILY,
@@ -158,7 +162,12 @@ pub fn choose_destination(e: &mut Engine, door: Ptr, reference: u32, _unused: u3
             super::lifecycle::construct_10(e, map, 0x25u32)
         );
         let list = destinations(e, door);
-        let count = e.call(0x005a_e380, &args![list]).u32();
+        let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x005a_e380,
+            crate::ai::vats::vats_get_count(e, crate::word_as(list))
+        ))
+        .u32();
         let player = e.global::<u32>(PLAYER);
         let preferred = typed_call!(
             ai::FAMILY,
@@ -299,7 +308,15 @@ pub fn update_door_followers(e: &mut Engine) {
         } else {
             e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), actor);
-                e.call(0x005a_e3d0, &args![leaving, slot]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x005a_e3d0,
+                    crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+                        e,
+                        crate::word_as(leaving),
+                        crate::word_as(slot)
+                    )
+                );
             });
         }
     });

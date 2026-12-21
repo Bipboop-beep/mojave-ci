@@ -352,7 +352,11 @@ pub fn magic_shader_hit_effect_update(
     let target = e.get(this, MagicShaderHitEffect::pTarget);
     if e.vcall(target, 0x100, &[]).bool()
         && e.get(this, MagicShaderHitEffect::pEffectData)
-            != e.call(SKIPPED_SHADER_0080D0D0, &[]).u32()
+            != engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0080_d0d0,
+                crate::magic::hit_effects::shader_word(e)
+            )
     {
         if held(e, base, TEX_EFFECT_DATA) != 0 {
             let texture = held(e, base, TEX_EFFECT_DATA);
@@ -457,7 +461,11 @@ pub fn magic_shader_hit_effect_update(
             )
             .into_ret()
             .st0;
-            let step = e.call(PARTICLE_STEP_00BA52D0, &[]).u32();
+            let step = engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00ba_52d0,
+                crate::shader::effect_passes::element_count(e)
+            );
             total = x87_store32(x87_add(x87_mul(f64::from(step), rate), x87_m32(total)));
             index += 1;
         }
@@ -485,7 +493,11 @@ pub fn magic_shader_hit_effect_update(
         }
         let mut index = 0;
         while index < array_count(e, base, PARTICLE_PROPERTY_ARRAY) {
-            let step = e.call(PARTICLE_STEP_00BA52D0, &[]).u32();
+            let step = engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00ba_52d0,
+                crate::shader::effect_passes::element_count(e)
+            );
             let step = x87_store32(f64::from(step));
             let part = x87_store32(
                 typed_call!(
@@ -502,7 +514,11 @@ pub fn magic_shader_hit_effect_update(
             );
             remaining = x87_store32(x87_sub(x87_load32(remaining), x87_m32(part)));
             let property = array_item(e, base, PARTICLE_PROPERTY_ARRAY, index);
-            let step = e.call(PARTICLE_STEP_00BA52D0, &[]).u32();
+            let step = engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00ba_52d0,
+                crate::shader::effect_passes::element_count(e)
+            );
             let share = x87_store32(x87_div(x87_m32(part), f64::from(step)));
             typed_call!(
                 crate::magic::FAMILY,
@@ -708,16 +724,18 @@ pub fn magic_shader_hit_effect_update(
         let timer = x87_quiet_bits(e.get(this, MagicShaderHitEffect::fAlphaTimer));
         let texture = held(e, base, TEX_EFFECT_DATA);
         let shader = e.get(this, MagicShaderHitEffect::pEffectData);
-        e.call(
-            SHADER_TEXTURE_UPDATE_00507E30,
-            &args![
-                shader,
-                texture,
-                x87_quiet_bits(seconds),
-                timer,
-                age,
-                finished
-            ],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_7e30,
+            crate::forms::run_00507d80::fn_00507e30(
+                e,
+                crate::word_as(shader),
+                crate::word_as(texture),
+                crate::word_as(x87_quiet_bits(seconds)),
+                crate::word_as(timer),
+                crate::word_as(age),
+                crate::word_as(finished)
+            )
         );
         for offset in [0x18u32, 0x28] {
             let field = held(e, base, TEX_EFFECT_DATA).wrapping_add(offset);

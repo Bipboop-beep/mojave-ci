@@ -157,7 +157,15 @@ pub fn tes_dialogue_package_data_load_game(
     if has_location != 0 {
         let location = new_package_location(e);
         e.set(this, TESDialoguePackageData::pTargetLocation, location);
-        e.call(PACKAGE_LOCATION_LOAD_GAME, &args![location, buffer]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_fbe0,
+            crate::forms::location_save::load_game(
+                e,
+                crate::word_as(location),
+                crate::word_as(buffer)
+            )
+        );
     }
 }
 

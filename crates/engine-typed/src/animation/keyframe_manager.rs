@@ -550,7 +550,15 @@ fn append(e: &mut Engine, array: u32, slot: u32) {
     let size = u32::from(e.mem.u16(array.wrapping_add(0xa)));
     if size >= u32::from(e.mem.u16(array.wrapping_add(8))) {
         let step = u32::from(e.mem.u16(array.wrapping_add(0xe)));
-        e.call(ARRAY_GROW, &args![array, step.wrapping_add(size)]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_ad30,
+            crate::ai::run_0096ad00::fn_0096ad30(
+                e,
+                crate::word_as(array),
+                crate::word_as(step.wrapping_add(size))
+            )
+        );
     }
     e.call(ARRAY_SET_AT, &args![array, size, slot]);
 }
@@ -562,7 +570,15 @@ fn set_at_grow(e: &mut Engine, array: u32, value: u32) {
     let index = u32::from(e.mem.u16(array.wrapping_add(0xa)));
     if index >= u32::from(e.mem.u16(array.wrapping_add(8))) {
         let step = u32::from(e.mem.u16(array.wrapping_add(0xe)));
-        e.call(ARRAY_GROW, &args![array, step.wrapping_add(index)]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_ad30,
+            crate::ai::run_0096ad00::fn_0096ad30(
+                e,
+                crate::word_as(array),
+                crate::word_as(step.wrapping_add(index))
+            )
+        );
     }
     let used = array.wrapping_add(0xc);
     if index >= u32::from(e.mem.u16(array.wrapping_add(0xa))) {

@@ -64,10 +64,22 @@ pub fn fn_0056eab0(e: &mut Engine, this: Ptr) {
     with_frame(e, |e, f| {
         let mut shape = 0u32;
         // 0056ded0: constructor of the unused local at ebp-0x70
-        e.call(0x0056_ded0, &args![f.at(-0x70)]);
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_ded0,
+            crate::cell_refs::refr_updates::fn_0056ded0(e, crate::word_as(f.at(-0x70)))
+        ));
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, f.at(-0x80)));
         // 00567490(this, 1.0f) and node->00440490(1.0f)
-        e.call(0x0056_7490, &args![me, 1.0f32]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_7490,
+            crate::cell_refs::refr_models::fn_00567490(
+                e,
+                crate::word_as(me),
+                crate::word_as(1.0f32)
+            )
+        );
         let node = node_of(e, me);
         typed_call!(
             crate::animation::FAMILY,
@@ -349,9 +361,21 @@ pub fn fn_0056f140(e: &mut Engine, this: Ptr) {
         return;
     }
     with_frame(e, |e, f| {
-        e.call(0x0056_ded0, &args![f.at(-0x70)]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_ded0,
+            crate::cell_refs::refr_updates::fn_0056ded0(e, crate::word_as(f.at(-0x70)))
+        );
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, f.at(-0x80)));
-        e.call(0x0056_7490, &args![me, 1.0f32]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_7490,
+            crate::cell_refs::refr_models::fn_00567490(
+                e,
+                crate::word_as(me),
+                crate::word_as(1.0f32)
+            )
+        );
         let node = node_of(e, me);
         typed_call!(
             crate::animation::FAMILY,

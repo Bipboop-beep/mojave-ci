@@ -2165,7 +2165,7 @@ pub fn tes_object_cell_save(e: &mut Engine, this: Ptr<TESObjectCELL>, file: Ptr)
 pub fn tes_object_cell_save_references(e: &mut Engine, this: Ptr<TESObjectCELL>, file: Ptr) {
     e.with_stack(0x10, |e, array| {
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0055_94b0, crate::cell_refs::operations::ni_t_array_construct(e, crate::word_as(array), crate::word_as(0u32), crate::word_as(1u32)); words array, 0u32, 1u32);
-        e.call(NI_ARRAY_SET_SIZE, &args![array, 0x32u32]);
+        engine_core::typed_call!(crate::ai::FAMILY, 0x0096_ad30, crate::ai::run_0096ad00::fn_0096ad30(e, crate::word_as(array), crate::word_as(0x32u32)));
         engine_core::typed_call!(crate::forms::FAMILY, 0x0055_9490, crate::forms::unplaced_a_005::creature_notes_misc::set_u16_at_0e(e, crate::word_as(array), crate::word_as(0x32u32)); words array, 0x32u32);
         engine_core::typed_call!(crate::game_update::FAMILY, 0x0054_1ac0, crate::game_update::cells::cell_lock_enter(e, crate::word_as(this)));
         let mut node = reference_list(e, this.cast());
@@ -2480,7 +2480,11 @@ pub fn tes_object_cell_init_item(e: &mut Engine, this: Ptr<TESObjectCELL>) {
         ))
         .u32();
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_b2b0, crate::cell_refs::methods::message_handler_inc_disable_warning_count(e, 1u8); words 1u32);
-        e.call(ERROR_COUNT_SET, &args![0u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004f_ffe0,
+            crate::forms::terminal::set_thread_word(e, crate::word_as(0u32))
+        );
         engine_core::typed_call!(
             crate::extra_data::FAMILY,
             0x0041_6be0,
@@ -2540,7 +2544,11 @@ pub fn tes_object_cell_init_item(e: &mut Engine, this: Ptr<TESObjectCELL>) {
             crate::forms::inventory_updates::tesdatahandler_get_offset(e)
         ))
         .u32();
-        e.call(ERROR_COUNT_SET, &args![saved_errors]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004f_ffe0,
+            crate::forms::terminal::set_thread_word(e, crate::word_as(saved_errors))
+        );
         if errors != 0 {
             report_init_errors(e, this);
         }
@@ -4841,7 +4849,7 @@ pub fn build_interior_world(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                 let gravity: f32 = e.global(GRAVITY_Z);
                 e.with_stack(16, |e, vector| {
                     let vector = typed_call!(crate::cell_refs::FAMILY, 0x0055_32a0, crate::cell_refs::cell_state::create_vector(e, vector, 0.0, 0.0, gravity, 0.0));
-                    e.call(CINFO_SET_GRAVITY, &args![cinfo.byte_add(0x10), vector]);
+                    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_3f10, crate::cell_refs::decal_picks::fn_004a3f10(e, crate::word_as(cinfo.byte_add(0x10)), crate::word_as(vector)));
                 });
                 let size: f32 = e.global(BROAD_PHASE_SIZE);
                 engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_0db0, crate::havok::world_shapes::initialize(e, crate::word_as(cinfo), crate::word_as(size)));
@@ -4900,7 +4908,7 @@ pub fn build_interior_world(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                 engine_core::typed_call!(crate::havok::FAMILY, 0x0062_42a0, crate::havok::unplaced_a_006::fo_island_listener_attach(e, crate::word_as(singleton), crate::word_as(held)); registers singleton, held);
                 e.with_stack(12, |e, center| {
                     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, center));
-                    e.call(CELL_REFERENCE_CENTER, &args![this, center]);
+                    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_c030, crate::cell_refs::cell_updates::tes_object_cell_calc_ref_center_point(e, crate::word_as(this), crate::word_as(center)));
                     engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_8750, crate::havok::world_shapes::bhkworld_update_global(e, crate::word_as(world), crate::word_as(center)));
                 });
                 let setting = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0045_4ae0, crate::cell_refs::tes::fn_00454ae0(e));
@@ -5057,7 +5065,7 @@ pub fn build_exterior_world(e: &mut Engine, centre: Ptr) -> Ptr {
             let gravity: f32 = e.global(GRAVITY_Z);
             e.with_stack(16, |e, vector| {
                 let vector = typed_call!(crate::cell_refs::FAMILY, 0x0055_32a0, crate::cell_refs::cell_state::create_vector(e, vector, 0.0, 0.0, gravity, 0.0));
-                e.call(CINFO_SET_GRAVITY, &args![cinfo.byte_add(0x10), vector]);
+                engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_3f10, crate::cell_refs::decal_picks::fn_004a3f10(e, crate::word_as(cinfo.byte_add(0x10)), crate::word_as(vector)));
             });
             let size: f32 = e.global(EXTERIOR_BROAD_PHASE_SIZE);
             let scaled = engine_core::typed_call!(crate::dispatch::FAMILY, 0x004a_3e90, crate::dispatch::math::havok_scale(e, crate::word_as(size)));
@@ -6499,7 +6507,7 @@ pub fn tes_object_cell_render_test_cell(e: &mut Engine, cell: Ptr, config: Ptr, 
                 }
             } else {
                 let list = engine_core::typed_call!(crate::ai::FAMILY, 0x0096_04f0, crate::ai::fields::playercharacter_member_address_at_ac(e, crate::word_as(cell))).addr();
-                let count = e.call(LIST_COUNT, &args![list]).u32();
+                let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::ai::FAMILY, 0x005a_e380, crate::ai::vats::vats_get_count(e, crate::word_as(list)))).u32();
                 e.call(DEBUG_PRINT_LINE, &args![TESTING_POSITIONS_FORMAT, count]);
                 let mut node = engine_core::typed_call!(crate::ai::FAMILY, 0x0096_04f0, crate::ai::fields::playercharacter_member_address_at_ac(e, crate::word_as(cell))).addr();
                 while node != 0
@@ -6556,7 +6564,7 @@ pub fn render_test_views(e: &mut Engine, cell: Ptr, position: Ptr, config: Ptr) 
                 typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, z_rotation));
                 let factor: f64 = e.global(DEGREES_TO_RADIANS);
                 let angle = crate::native::to_float(f64::from(z_degrees) * factor);
-                e.call(ROTATION_MATRIX_BUILD, &args![z_rotation, angle]);
+                engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_0c90, crate::cell_refs::bgsdecalmanager::fn_004a0c90(e, crate::word_as(z_rotation), crate::word_as(angle)));
                 z_degrees += 0x2d;
                 engine_core::typed_call!(
                     crate::dispatch::FAMILY,

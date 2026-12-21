@@ -563,13 +563,17 @@ pub fn threat_score(
     });
     let reach_sq = x87_mul(x87_load32(reach), x87_m32(reach));
     if f64::from(f32::from_bits(dist_sq)) < reach_sq {
-        let weight = e
-            .call(
-                THREAT_WEIGHT,
-                &args![this, other, x87_quiet_bits(fallback.to_bits())],
+        let weight = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009a_49b0,
+            crate::ai::run_009a4960::fn_009a49b0(
+                e,
+                crate::word_as(this),
+                crate::word_as(other),
+                crate::word_as(x87_quiet_bits(fallback.to_bits()))
             )
-            .f32()
-            .to_bits();
+        )
+        .to_bits();
         let reach_sq = x87_mul(x87_load32(reach), x87_m32(reach));
         let ratio = x87_div(x87_m32(dist_sq), reach_sq);
         let scaled = x87_mul(x87_m32(weight), x87_sub(1.0, ratio));
@@ -685,9 +689,17 @@ pub fn threat_avoid_node(
         let radius = e.get(this, CombatThreat::radius).to_bits();
         let reach = x87_store32(x87_mul(x87_load32(radius), x87_m32(scale)));
         let weight = x87_quiet_bits(
-            e.call(THREAT_WEIGHT, &args![this, other, 0.0f32])
-                .f32()
-                .to_bits(),
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009a_49b0,
+                crate::ai::run_009a4960::fn_009a49b0(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(other),
+                    crate::word_as(0.0f32)
+                )
+            )
+            .to_bits(),
         );
         let length = x87_quiet_bits(
             typed_call!(

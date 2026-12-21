@@ -722,7 +722,11 @@ fn load_chunk(e: &mut Engine, this: Ptr<TesObjectWeap>, file: Ptr, chunk: u32) {
         }
         CHUNK_MODL | CHUNK_MODD | CHUNK_MOSD | CHUNK_MODT => {
             let model = if weapon == 0 { 0 } else { weapon + MODEL };
-            e.call(MODEL_LOAD_MODEL_CHUNK, &args![model, file]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_92d0,
+                crate::forms::models::load_model(e, crate::word_as(model), crate::word_as(file))
+            );
         }
         CHUNK_MODS => {
             let size = typed_call!(
@@ -750,15 +754,30 @@ fn load_chunk(e: &mut Engine, this: Ptr<TesObjectWeap>, file: Ptr, chunk: u32) {
             )
             .into_ret()
             .u16();
-            e.call(
-                UNPACK_TEXTURE_SWAP,
-                &args![weapon + MODEL, buffer, size, version],
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_a7b0,
+                crate::forms::texture_swaps::unpack(
+                    e,
+                    crate::word_as(weapon + MODEL),
+                    crate::word_as(buffer),
+                    crate::word_as(size),
+                    crate::word_as(version)
+                )
             );
             e.mem.free(buffer);
         }
         CHUNK_ICON => {
             let component = if weapon == 0 { 0 } else { weapon + ICON };
-            e.call(TEXTURE_LOAD_CHUNK, &args![component, file]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_e3d0,
+                crate::forms::record_loaders::load_texture(
+                    e,
+                    crate::word_as(component),
+                    crate::word_as(file)
+                )
+            );
         }
         CHUNK_MICO => {
             let component = if weapon == 0 {
@@ -1323,7 +1342,11 @@ fn apply_ammo_effect(e: &mut Engine, this: Ptr<TesObjectWeap>, ammo: u32, player
             frame + FIRE_AMMO_CHANCE
         ],
     );
-    let roll = (e.call(RANDOM_INTEGER, &[]).u32() % 100) as f32;
+    let roll = (engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_7f50,
+        crate::forms::leveled_list::random_number(e)
+    ) % 100) as f32;
     if effect == 0 {
         return;
     }
@@ -1679,7 +1702,11 @@ fn fire_from_node(e: &mut Engine, shot: &mut Fire) {
                     }
                 }
             }
-            let camera = e.call(0x0052_4c90, &[]).u32();
+            let camera = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0052_4c90,
+                crate::forms::methods::tesobjectweap_read_global(e)
+            );
             if aiming && camera != 0 {
                 if e.global::<u32>(SIGHT_OFFSET_GUARD) & 1 == 0 {
                     let guard: u32 = e.global(SIGHT_OFFSET_GUARD);
@@ -1764,9 +1791,16 @@ fn fire_from_node(e: &mut Engine, shot: &mut Fire) {
     if setting_flag(e, SETTING_LASER_SIGHTS) {
         fire_debug_cylinder(e, shot);
     }
-    e.call(
-        FIRE_EFFECTS,
-        &args![shot.this, shot.reference, shot.node, shot.is_player as u32],
+    engine_core::typed_call!(
+        crate::audio::FAMILY,
+        0x0083_ac30,
+        crate::audio::impactmixer::fn_0083ac30(
+            e,
+            crate::word_as(shot.this),
+            crate::word_as(shot.reference),
+            crate::word_as(shot.node),
+            crate::word_as(shot.is_player as u32)
+        )
     );
 }
 
@@ -1789,7 +1823,11 @@ fn fire_debug_cylinder(e: &mut Engine, shot: &Fire) {
     if parent == 0 {
         return;
     }
-    let name = e.call(0x0052_4cb0, &[]).u32();
+    let name = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0052_4cb0,
+        crate::forms::fields::tesobjectweap_read_global_u32_1(e)
+    );
     let existing = e.vcall(parent, NODE_FIND_CHILD_SLOT, &args![name]).u32();
     typed_call!(
         crate::animation::FAMILY,
@@ -1838,7 +1876,11 @@ fn fire_debug_cylinder(e: &mut Engine, shot: &Fire) {
                 crate::word_as(cylinder)
             )
         );
-        let name = e.call(0x0052_4cb0, &[]).u32();
+        let name = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0052_4cb0,
+            crate::forms::fields::tesobjectweap_read_global_u32_1(e)
+        );
         let object = ni_pointer_get(e, pointer);
         typed_call!(
             crate::nimain::FAMILY,
@@ -2103,10 +2145,10 @@ fn fire_aim_at_target(e: &mut Engine, shot: &mut Fire, spread: &mut f32) -> Opti
     let setting = e.mem.f32(setting);
     let radians: f64 = e.global(DEGREES_TO_RADIANS);
     *spread =
-        ((x87_step(stat as f64) * setting as f64) * radians + x87_step() * spread as f64).single();
+        ((x87_step(stat as f64) * setting as f64) * radians + x87_step(*spread as f64)).single();
     let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, shot.actor));
     let recoil = e.vcall(process, PROCESS_RECOIL_SLOT, &[]).f32();
-    *spread = (x87_step() * spread as f64 + recoil as f64).single();
+    *spread = (x87_step(*spread as f64) + recoil as f64).single();
     Some(target)
 }
 
@@ -2166,7 +2208,11 @@ fn fire_debug_box(e: &mut Engine, shot: &Fire) {
     if holder == 0 {
         return;
     }
-    let name = e.call(0x0052_4cc0, &[]).u32();
+    let name = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0052_4cc0,
+        crate::forms::fields::tesobjectweap_read_global_u32_2(e)
+    );
     let existing = e.vcall(holder, NODE_FIND_CHILD_SLOT, &args![name]).u32();
     typed_call!(
         crate::animation::FAMILY,
@@ -2224,7 +2270,11 @@ fn fire_debug_box(e: &mut Engine, shot: &Fire) {
         0x0066_b0d0,
         crate::scene::helpers::pointer_assign(e, crate::word_as(pointer), crate::word_as(line))
     );
-    let name = e.call(0x0052_4cc0, &[]).u32();
+    let name = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0052_4cc0,
+        crate::forms::fields::tesobjectweap_read_global_u32_2(e)
+    );
     let object = ni_pointer_get(e, pointer);
     typed_call!(
         crate::nimain::FAMILY,
@@ -2977,7 +3027,15 @@ fn fire_vats_cost(e: &mut Engine, shot: &Fire, vats_action: u32, ap_shot: bool, 
         e.set_global(VATS_FIRE_ACCUMULATOR, (accumulator as f64 - one) as f32);
     }
     if !ap_shot && e.mem.u8(vats_action + VATS_ACTION_SHOTS) == 0 {
-        e.call(VATS_FINISH_ATTACK, &args![VATS_OBJECT, projectile]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009c_8c40,
+            crate::ai::vats::fn_009c8c40(
+                e,
+                crate::word_as(VATS_OBJECT),
+                crate::word_as(projectile)
+            )
+        );
     }
 }
 

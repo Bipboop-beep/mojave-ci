@@ -121,7 +121,17 @@ fn fade_menu_node(
         0x0056_c7f0,
         scene::helpers::held_at_2c(e, Ptr::new(tile))
     );
-    e.call(RECURSIVE_FADE, &args![this, node, first, second]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_2450,
+        crate::interface::interface_manager::interface_manager_recursive_fade(
+            e,
+            crate::word_as(this),
+            crate::word_as(node),
+            crate::word_as(first),
+            crate::word_as(second)
+        )
+    );
 }
 
 // Typed from 006ffe10
@@ -226,7 +236,12 @@ pub fn cursor_scale_ratio(e: &mut Engine) -> f32 {
         0x0070_6e20,
         interface_cpp_p2::fn_00706e20(e)
     ));
-    let divisor = e.call(SCREEN_HEIGHT_FN, &args![]).f64();
+    let divisor = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_5da0,
+        crate::interface::interface_manager::fn_00715da0(e)
+    ))
+    .f64();
     f32::from_bits(x87_quiet_bits(x87_store32(x87_div(dividend, divisor))))
 }
 
@@ -299,28 +314,48 @@ pub fn has_flag_bit3_at_4(e: &mut Engine, this: Ptr) -> u32 {
 // Typed from 00711e20
 /// Returns negative half of screen width (`-00715d40() / 2.0`).
 pub fn neg_half_screen_width(e: &mut Engine) -> f32 {
-    let width = e.call(SCREEN_WIDTH_FN, &[]).f64();
+    let width = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_5d40,
+        crate::interface::interface_manager::interface_manager_get_screen_width(e)
+    ))
+    .f64();
     half_extent(e, -width)
 }
 
 // Typed from 00711e40
 /// Returns positive half of screen width (`00715d40() / 2.0`).
 pub fn half_screen_width(e: &mut Engine) -> f32 {
-    let width = e.call(SCREEN_WIDTH_FN, &[]).f64();
+    let width = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_5d40,
+        crate::interface::interface_manager::interface_manager_get_screen_width(e)
+    ))
+    .f64();
     half_extent(e, width)
 }
 
 // Typed from 00711e60
 /// Returns negative half of screen height (`-00715da0() / 2.0`).
 pub fn neg_half_screen_height(e: &mut Engine) -> f32 {
-    let height = e.call(SCREEN_HEIGHT_FN, &[]).f64();
+    let height = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_5da0,
+        crate::interface::interface_manager::fn_00715da0(e)
+    ))
+    .f64();
     half_extent(e, -height)
 }
 
 // Typed from 00711e80
 /// Returns positive half of screen height (`00715da0() / 2.0`).
 pub fn half_screen_height(e: &mut Engine) -> f32 {
-    let height = e.call(SCREEN_HEIGHT_FN, &[]).f64();
+    let height = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_5da0,
+        crate::interface::interface_manager::fn_00715da0(e)
+    ))
+    .f64();
     half_extent(e, height)
 }
 
@@ -401,7 +436,14 @@ pub fn interface_manager_update_fades(e: &mut Engine, this: Ptr) {
             );
             let finished = f64::from(curve) == f64::from_bits(e.mem.u64(DOUBLE_ONE));
             let kind = crate::forms::unplaced_a_005::read_word_24(e, menu);
-            let top = e.call(ENTER_STACK_TOP, &args![at]).u32();
+            let top = engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0071_4f00,
+                crate::interface::interface_manager::interface_manager_get_enter_stack_top(
+                    e,
+                    crate::word_as(at)
+                )
+            );
             let first = typed_call!(
                 FAMILY,
                 0x0071_4f70,
@@ -764,7 +806,11 @@ pub fn string_list_push_back(e: &mut Engine, this: Ptr<NiTPointerList>, text: Pt
             text.addr()
         )
     );
-    e.call(LIST_ADD_TAIL_FN, &args![this, node]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_9a70,
+        crate::cell_refs::cell_queries::fn_00559a70(e, crate::word_as(this), crate::word_as(node))
+    );
 }
 
 // Typed from 0071dfa0

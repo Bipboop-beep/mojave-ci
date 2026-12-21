@@ -256,7 +256,11 @@ fn log_refusal(
         NULL_NAME
     } else {
         let stats = stats_object(e, this);
-        e.call(REFERENCE_NAME, &args![stats]).u32()
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_d520,
+            crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(stats))
+        )
     };
     let item = item_of(e, effect);
     with_effect_name(e, item, |e, effect_name| {
@@ -497,7 +501,11 @@ fn log_added(e: &mut Engine, stats: u32, spell: u32, effect: u32) {
     let target = if stats == 0 {
         NULL_NAME
     } else {
-        e.call(REFERENCE_NAME, &args![stats]).u32()
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_d520,
+            crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(stats))
+        )
     };
     let item = item_of(e, effect);
     let item_duration = e.call(ITEM_GET_DURATION, &args![item]).u32();

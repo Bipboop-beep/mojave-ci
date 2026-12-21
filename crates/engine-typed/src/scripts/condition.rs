@@ -852,7 +852,16 @@ fn describe_owner(e: &mut Engine, owner: u32, buffer: Ptr, bounded: bool) {
                 0x0040_37b0,
                 crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(text))
             );
-            e.call(GET_INFO_DISPLAY_TEXT, &args![info, text, 0u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0061_e2b0,
+                crate::forms::topic_info::display_text(
+                    e,
+                    crate::word_as(info),
+                    crate::word_as(text),
+                    crate::word_as(0u32)
+                )
+            );
             let topic_id = if topic != 0 {
                 typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, topic))
             } else {

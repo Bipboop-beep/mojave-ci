@@ -324,8 +324,16 @@ pub fn fn_004619b0(e: &mut Engine, this: Ptr<TESDataHandler>) {
             let slot = typed_call!(leaf::FAMILY, 0x0087_7a30, leaf::array_element(e, cells, j));
             let candidate = e.mem.u32(slot);
             if best != 0 && candidate != 0 {
-                let best_key = e.call(CELL_SORT_KEY, &args![best]).u32();
-                let candidate_key = e.call(CELL_SORT_KEY, &args![candidate]).u32();
+                let best_key = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_1cb0,
+                    crate::cell_refs::tes_rest::fn_00451cb0(e, crate::word_as(best))
+                );
+                let candidate_key = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_1cb0,
+                    crate::cell_refs::tes_rest::fn_00451cb0(e, crate::word_as(candidate))
+                );
                 if e.call(STRING_COMPARE, &args![candidate_key, best_key])
                     .i32()
                     < 0
@@ -458,7 +466,11 @@ pub fn fn_00463070(e: &mut Engine, this: Ptr<TESDataHandler>, flag: u8) -> bool 
     .addr();
     if e.get(this, TESDataHandler::bSaveLoadGame) {
         let active = e.get(this, TESDataHandler::pActiveFile).addr();
-        e.call(FILE_OPEN_HEADER, &args![active]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_1400,
+            crate::forms::plugin_loading::load_plugin_header(e, crate::word_as(active))
+        );
         let files: Ptr = typed_call!(
             crate::forms::FAMILY,
             0x0045_dfc0,
@@ -487,7 +499,11 @@ pub fn fn_00463070(e: &mut Engine, this: Ptr<TESDataHandler>, flag: u8) -> bool 
         .into_ret()
         .bool()
         {
-            e.call(FILE_OPEN_HEADER, &args![file]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0047_1400,
+                crate::forms::plugin_loading::load_plugin_header(e, crate::word_as(file))
+            );
             let files: Ptr = typed_call!(
                 crate::forms::FAMILY,
                 0x0045_dfc0,
@@ -1081,7 +1097,11 @@ pub fn fn_00463070(e: &mut Engine, this: Ptr<TESDataHandler>, flag: u8) -> bool 
         let list = list_of(e, this, getter);
         call_slot_88(e, list, NullItem::Skip);
     }
-    e.call(FACTION_CHECK_REACTIONS, &args![]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005f_d850,
+        crate::forms::factions::check_reactions(e)
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0046_fb50,
@@ -1680,7 +1700,30 @@ pub fn fn_0046a190(
             let word = e.mem.u32(matrix.addr() + 4 * i);
             words.push(word);
         }
-        e.call(EXPLOSION_CREATE, &words).u32()
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009a_c9c0,
+            crate::ai::explosion::fn_009ac9c0(
+                e,
+                crate::word_as(words[0]),
+                crate::word_as(words[1]),
+                crate::word_as(words[2]),
+                crate::word_as(words[3]),
+                crate::word_as(words[4]),
+                crate::word_as(words[5]),
+                crate::word_as(words[6]),
+                crate::word_as(words[7]),
+                crate::word_as(words[8]),
+                crate::word_as(words[9]),
+                crate::word_as(words[10]),
+                crate::word_as(words[11]),
+                crate::word_as(words[12]),
+                crate::word_as(words[13]),
+                crate::word_as(words[14]),
+                crate::word_as(words[15])
+            )
+        )
+        .addr()
     });
     if target_cell == 0 && world_space != 0 {
         typed_call!(

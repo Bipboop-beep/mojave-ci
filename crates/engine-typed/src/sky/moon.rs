@@ -628,7 +628,7 @@ pub fn moon_initialize(e: &mut Engine, this: Ptr, root: Ptr, _unused_2: u32) {
             for slot in [0x10u32, 0x14] {
                 let height = x87_quiet_bits(e.global::<u32>(MESH_HEIGHT));
                 let mesh = pointer_get(e, t + slot);
-                e.call(SET_TRANSLATE, &args![mesh, 0.0f32, height, 0.0f32]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x004b_c1f0, crate::forms::run_004baf10::fn_004bc1f0(e, crate::word_as(mesh), crate::word_as(0.0f32), crate::word_as(height), crate::word_as(0.0f32)));
                 let mesh = pointer_get(e, t + slot);
                 engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_fa80, crate::cell_refs::reference_lifecycle::modelloader_initialize_count(e, crate::word_as(mesh), crate::word_as(rotation.addr())));
             }
@@ -892,7 +892,7 @@ pub fn moon_update(e: &mut Engine, this: Ptr, sky: Ptr, time: f32) {
                 x87_load32(offset),
                 e.global::<f64>(DEGREES_TO_RADIANS),
             ));
-            e.call(MAKE_SECOND_ROTATION, &args![second, x87_quiet_bits(angle)]);
+            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_0c90, crate::cell_refs::bgsdecalmanager::fn_004a0c90(e, crate::word_as(second), crate::word_as(x87_quiet_bits(angle))));
             let combined = typed_call!(
                 dispatch::FAMILY,
                 0x0043_f8d0,

@@ -134,7 +134,11 @@ pub fn vcall_slot_a0_or_zero(e: &mut Engine, _this: Ptr, object: u32) -> u8 {
 /// frees the bucket array at `+0x8` (`00aa10f0`).
 fn destroy_ni_tmap(e: &mut Engine, this: Ptr, vtable: u32) {
     e.mem.set_u32(this.addr(), vtable);
-    e.call(MAP_REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let buckets = e.mem.u32(this.addr().wrapping_add(8));
     typed_call!(
         dispatch::FAMILY,
@@ -388,10 +392,32 @@ pub fn cmd_start_package_or_activate(
                 scripts::tesscript::script_is_pending_fade_disabled_reference(e, other)
             );
         if refused {
-            e.call(REFR_ACTIVATE, &args![this_obj, target, 0u32, 0u32, 1u32]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_3170,
+                crate::cell_refs::object_refr_p4::tes_object_refr_activate(
+                    e,
+                    crate::word_as(this_obj),
+                    crate::word_as(target),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(1u32)
+                )
+            );
         } else if actor == e.global::<u32>(PLAYER_GLOBAL) {
             let player: u32 = e.global(PLAYER_GLOBAL);
-            e.call(REFR_ACTIVATE, &args![other, player, 0u32, 0u32, 1u32]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_3170,
+                crate::cell_refs::object_refr_p4::tes_object_refr_activate(
+                    e,
+                    crate::word_as(other),
+                    crate::word_as(player),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(1u32)
+                )
+            );
         } else if typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor)) != 0
             && typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, other)) != 0
         {
@@ -594,7 +620,11 @@ fn parse_text_key_number(e: &mut Engine, sequence: u32, note: u32, extra_off: u3
     }
     let packed = e.mem.u32(note.wrapping_add(8));
     let key = keys.wrapping_add((packed & 0xff).wrapping_mul(8));
-    let part = e.call(KEY_PART, &args![key]).u32();
+    let part = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(key))
+    );
     let text = typed_call!(
         dispatch::FAMILY,
         0x0043_b1b0,
@@ -731,7 +761,15 @@ fn handle_typed_note(
     let note_type = e.mem.u8(note.wrapping_add(4));
     match note_type {
         0..=3 => {
-            e.call(PLAY_FOOTSTEP, &args![reference, u32::from(note_type)]);
+            engine_core::typed_call!(
+                crate::audio::FAMILY,
+                0x0083_7cc0,
+                crate::audio::impactmixer::impact_mixer_play_footstep(
+                    e,
+                    crate::word_as(reference),
+                    crate::word_as(u32::from(note_type))
+                )
+            );
         }
         4..=6 | 23..=30 => {
             if !e.vcall(reference, 0x100, &[]).bool()
@@ -747,7 +785,11 @@ fn handle_typed_note(
             } else {
                 u32::from(e.mem.u8(note.wrapping_add(4))) - 0xb
             };
-            let sound = e.call(PICK_CREATURE_SOUND, &args![base, kind]).u32();
+            let sound = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005f_92d0,
+                crate::forms::creature::pick_sound(e, crate::word_as(base), crate::word_as(kind))
+            );
             let pos = ref_position(e, reference);
             if sound == 0 || !sound_in_range(e, sound, pos) {
                 return frequency;
@@ -781,7 +823,15 @@ fn handle_typed_note(
             });
         }
         9 | 10 => {
-            e.call(PLAY_EFFECT_NOTE, &args![reference, u32::from(note_type)]);
+            engine_core::typed_call!(
+                crate::audio::FAMILY,
+                0x0083_a930,
+                crate::audio::impactmixer::fn_0083a930(
+                    e,
+                    crate::word_as(reference),
+                    crate::word_as(u32::from(note_type))
+                )
+            );
         }
         11 => {
             if sequence != 0 {
@@ -789,7 +839,15 @@ fn handle_typed_note(
                     let strength = x87_store32(raw);
                     if x87_load32(strength) > e.global::<f64>(CONST_ZERO_F64) {
                         let pt = e.vcall(reference, 0x1f4, &[]).u32();
-                        e.call(SHAKE_CAMERA, &args![x87_quiet_bits(strength), pt]);
+                        engine_core::typed_call!(
+                            crate::ai::FAMILY,
+                            0x008d_1960,
+                            crate::ai::camera_shake::shake(
+                                e,
+                                crate::word_as(x87_quiet_bits(strength)),
+                                crate::word_as(pt)
+                            )
+                        );
                     }
                 }
             }
@@ -819,7 +877,15 @@ fn handle_typed_note(
         }
         13 => {
             let player: u32 = e.global(PLAYER_GLOBAL);
-            e.call(PLAY_IMPACT_HIT_SHADER, &args![player, reference]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0096_2290,
+                crate::ai::player_character_p3::player_character_play_impact_based_hit_shader(
+                    e,
+                    crate::word_as(player),
+                    crate::word_as(reference)
+                )
+            );
         }
         16 => {
             if !e.vcall(reference, 0x100, &[]).bool() {
@@ -881,7 +947,15 @@ fn handle_typed_note(
             }
             let armor_form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, armor));
             let kind = u32::from(e.mem.u8(note.wrapping_add(4)));
-            let sound = e.call(ARMOR_NOTE_SOUND, &args![armor_form, kind]).u32();
+            let sound = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0051_2d40,
+                crate::forms::entry_list_lookup::fn_00512d40(
+                    e,
+                    crate::word_as(armor_form),
+                    crate::word_as(kind)
+                )
+            );
             let pos = ref_position(e, reference);
             if sound != 0 && sound_in_range(e, sound, pos) {
                 e.with_stack(0x20, |e, locals| {

@@ -205,7 +205,11 @@ fn save_one(e: &mut Engine, list: u32, extra: u32, kind: u8) {
             );
         }),
         0x14 => {
-            e.call(RAGDOLL_DATA_SAVE, &args![value]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004d_93c0,
+                crate::cell_refs::ragdolldata::rag_doll_data_save(e, crate::word_as(value))
+            );
         }
         // EXTRA_PACKAGESTARTLOC: the location as a form id, then the three words at +0x10.
         // The record's constructor (`006d5320`) stores nothing: in place.
@@ -453,7 +457,12 @@ fn save_one(e: &mut Engine, list: u32, extra: u32, kind: u8) {
 /// EXTRA_REGIONLIST: the regions as an array of form ids.
 fn save_regions(e: &mut Engine, regions: u32) {
     let mut node = if regions == 0 { 0 } else { regions + 4 };
-    let count = e.call(LIST_COUNT, &args![node]).u32();
+    let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(node))
+    ))
+    .u32();
     if count == 0 {
         return;
     }
@@ -560,7 +569,12 @@ fn save_primitive(e: &mut Engine, primitive: u32) {
 /// EXTRA_ROOM_REF_DATA: the count of linked portals with the master flag in bit 16, then each linked
 /// room as a form id.
 fn save_rooms(e: &mut Engine, data: u32) {
-    let mut count = e.call(LIST_COUNT, &args![data.wrapping_add(8)]).u32();
+    let mut count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(data.wrapping_add(8)))
+    ))
+    .u32();
     if e.mem.u8(data.wrapping_add(0x10)) != 0 {
         count |= 0x10000;
     }

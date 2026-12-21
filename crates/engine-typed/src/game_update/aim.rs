@@ -389,11 +389,19 @@ fn in_frame(e: &mut Engine, f: Frame, this: u32) {
     e.mem.set_u32(this.wrapping_add(TARGET_ACTOR), 0);
     let mut index = 0u32;
     loop {
-        let lists = e.call(LISTS, &args![PROCESS_LISTS]).u32();
+        let lists = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(PROCESS_LISTS))
+        );
         if index >= e.call(COUNT, &args![lists, 0u32]).u32() {
             break;
         }
-        let lists = e.call(LISTS, &args![PROCESS_LISTS]).u32();
+        let lists = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(PROCESS_LISTS))
+        );
         let actor = typed_call!(
             dispatch::FAMILY,
             0x0096_8670,
@@ -406,7 +414,11 @@ fn in_frame(e: &mut Engine, f: Frame, this: u32) {
     if e.hook_users(engine_core::extend::Hook::SetPCTarget) != 0 {
         e.site(JIP_SET_PC_TARGET, &[this]);
     }
-    e.call(PICK_DATA_NEW, &args![f.at(0xffff_fea0)]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3c20,
+        crate::cell_refs::decal_picks::fn_004a3c20(e, crate::word_as(f.at(0xffff_fea0)))
+    );
     typed_call!(
         crate::havok::FAMILY,
         0x0062_a190,
@@ -447,7 +459,15 @@ fn in_frame(e: &mut Engine, f: Frame, this: u32) {
         let z = e.mem.f32(origin.wrapping_add(8));
         e.mem.set_f32(origin.wrapping_add(8), lift + z);
         let heading = e.vcall(this, 0x2bc, &args![0u32]).f32();
-        e.call(Z_ROTATION, &args![f.at(0xffff_fde4), heading]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_0c90,
+            crate::cell_refs::bgsdecalmanager::fn_004a0c90(
+                e,
+                crate::word_as(f.at(0xffff_fde4)),
+                crate::word_as(heading)
+            )
+        );
         let looking = e.call(LOOKING, &args![this]).f32();
         {
             let arg0 = f.at(0xffff_fdc0);
@@ -514,8 +534,24 @@ fn in_frame(e: &mut Engine, f: Frame, this: u32) {
         let sum = add(e, rotated, f.at(0xffff_fd24), origin);
         copy_words(e, sum, direction, 3);
     }
-    e.call(PICK_FROM, &args![f.at(0xffff_fea0), origin]);
-    e.call(PICK_TO, &args![f.at(0xffff_fea0), direction]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3da0,
+        crate::cell_refs::decal_picks::fn_004a3da0(
+            e,
+            crate::word_as(f.at(0xffff_fea0)),
+            crate::word_as(origin)
+        )
+    );
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3eb0,
+        crate::cell_refs::decal_picks::fn_004a3eb0(
+            e,
+            crate::word_as(f.at(0xffff_fea0)),
+            crate::word_as(direction)
+        )
+    );
     e.call(LAYER_OF, &args![this, f.at(0xffff_fd14)]);
     typed_call!(
         dispatch::FAMILY,

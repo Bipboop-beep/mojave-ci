@@ -630,7 +630,15 @@ pub fn can_use_idle(e: &mut Engine, this: Ptr, idle: u32) -> bool {
             0x0057_15d0,
             crate::refr_3d::set_3d::tes_object_refr_get_model(e, crate::word_as(this))
         );
-        e.call(0x0060_07f0, &args![model, directory]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0060_07f0,
+            crate::forms::idle_manager::idle_dir_name(
+                e,
+                crate::word_as(model),
+                crate::word_as(directory)
+            )
+        );
         for finder in [0x0060_0560u32, 0x0060_0630] {
             let manager = e.mem.u32(IDLE_MANAGER);
             let array = e.call(finder, &args![manager, directory]).u32();

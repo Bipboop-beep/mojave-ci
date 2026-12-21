@@ -279,7 +279,11 @@ fn absent_reference(e: &mut Engine, owner: Ptr, id: u32, formats: [u32; 3]) {
 }
 // Typed from 00488570
 pub fn resolve_leveled(e: &mut Engine, list: Ptr, owner: Ptr) {
-    let mut node = e.call(0x0071_7e50, &args![list]).u32();
+    let mut node = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(list))
+    );
     let file = if owner.is_null() {
         0
     } else {

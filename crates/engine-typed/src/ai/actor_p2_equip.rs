@@ -584,7 +584,16 @@ pub fn equip_object(
                     0x0096_27f0,
                     super::playercharacter_p3::fn_009627f0(e, crate::word_as(player))
                 );
-                e.call(PLAYER_AMMO_SWAP_HELPER, &args![player, 0u32, 1u32]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0094_62c0,
+                    crate::ai::player_character::player_character_ammo_swap_helper(
+                        e,
+                        crate::word_as(player),
+                        crate::word_as(0u32),
+                        crate::word_as(1u32)
+                    )
+                );
             }
             e.vcall(actor, 0x3c4, &[]);
             typed_call!(
@@ -789,7 +798,15 @@ pub fn equip_object(
                     effect_item_list::can_be_poison(e, Ptr::new(form.wrapping_add(0x3c)))
                 ) {
                     if is_player {
-                        e.call(PLAYER_POISON_CHOICE, &args![player, form]);
+                        engine_core::typed_call!(
+                            crate::ai::FAMILY,
+                            0x0095_e6f0,
+                            crate::ai::player_character_p3::fn_0095e6f0(
+                                e,
+                                crate::word_as(player),
+                                crate::word_as(form)
+                            )
+                        );
                         return;
                     }
                 } else {
@@ -1012,7 +1029,15 @@ pub fn put_in_chair_bed_quick(
             0x0056_8650,
             crate::cell_refs::reference_updates::tesobjectrefr_get_offset(e, crate::word_as(at))
         );
-        e.call(MATRIX_MAKE_ROTATION, &args![matrix, angle]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_0c90,
+            crate::cell_refs::bgsdecalmanager::fn_004a0c90(
+                e,
+                crate::word_as(matrix),
+                crate::word_as(angle)
+            )
+        );
         let result = typed_call!(
             dispatch::FAMILY,
             0x004b_4500,
@@ -1030,7 +1055,16 @@ pub fn put_in_chair_bed_quick(
         }
         let process = process_of(e, actor);
         e.vcall(process, 0x284, &args![2u32]);
-        e.call(SET_MARKER_USED, &args![reference, marker_user, 1u32]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_8020,
+            crate::cell_refs::object_refr_p2::tes_object_refr_set_marker_used(
+                e,
+                crate::word_as(reference),
+                crate::word_as(marker_user),
+                crate::word_as(1u32)
+            )
+        );
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, at));
         let position = typed_call!(
             pathing::FAMILY,
@@ -1046,7 +1080,15 @@ pub fn put_in_chair_bed_quick(
         e.vcall(actor, 0x2a8, &args![position]);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, at));
         let controller = typed_call!(FAMILY, 0x0093_06d0, mobile_object::char_controller(e, this));
-        e.call(CONTROLLER_SET_POSITION, &args![controller, at]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_20e0,
+            crate::cell_refs::object_refr::bhk_character_controller_set_position(
+                e,
+                crate::word_as(controller),
+                crate::word_as(at)
+            )
+        );
         let animation = e.vcall(actor, 0x1e4, &[]).u32();
         typed_call!(
             crate::animation::FAMILY,
@@ -1123,8 +1165,16 @@ pub fn put_in_chair_bed_quick(
             }
             1
         } else {
-            let furniture_name = e.call(REFERENCE_FULL_NAME, &args![reference]).u32();
-            let actor_name = e.call(REFERENCE_FULL_NAME, &args![actor]).u32();
+            let furniture_name = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_d520,
+                crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(reference))
+            );
+            let actor_name = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_d520,
+                crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(actor))
+            );
             e.call(
                 LOG_MESSAGE,
                 &args![NO_ANIMATION_FORMAT, actor_name, furniture_name],
@@ -1365,7 +1415,7 @@ pub fn un_equip_object(
                         )
                     );
                 }
-                e.call(PLAYER_REMOVE_QUEUED_ENCHANTMENT, &args![player, form, list]);
+                engine_core::typed_call!(crate::ai::FAMILY, 0x0095_eb10, crate::ai::player_character_p3::player_character_remove_queued_enchantment(e, crate::word_as(player), crate::word_as(form)); words player, form ; unused list);
                 if flag_c != 0 {
                     typed_call!(
                         FAMILY,

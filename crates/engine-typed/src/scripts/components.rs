@@ -180,7 +180,12 @@ pub fn tesscriptfunctions_construct(e: &mut Engine, this: Ptr, max_size: u16, gr
         e.mem.set_u16(this.byte_add(M_US_E_SIZE).addr(), 0);
         if e.mem.u16(this.byte_add(M_US_MAX_SIZE).addr()) > 0 {
             let max = u32::from(e.mem.u16(this.byte_add(M_US_MAX_SIZE).addr()));
-            let block = e.call(0x005e_0ba0, &args![max]).u32();
+            let block = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x005e_0ba0,
+                crate::cell_refs::biped_anim::fn_005e0ba0(e, crate::word_as(max))
+            )
+            .addr();
             e.mem.set_u32(this.byte_add(M_P_BASE).addr(), block);
         } else {
             e.mem.set_u32(this.byte_add(M_P_BASE).addr(), 0);

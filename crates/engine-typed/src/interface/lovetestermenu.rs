@@ -421,7 +421,14 @@ pub fn love_tester_menu_create(e: &mut Engine, points: u32) {
         crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
     )
     .addr();
-    if found != 0 && e.vcall(found, 0x34, &args![]).u32() == e.call(0x0079_1740, &[]).u32() {
+    if found != 0
+        && e.vcall(found, 0x34, &args![]).u32()
+            == engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0079_1740,
+                crate::interface::fields::lovetestermenu_return_constant(e)
+            )
+    {
         typed_call!(
             crate::dispatch::FAMILY,
             0x00a1_dc70,
@@ -573,7 +580,11 @@ fn free_page(e: &mut Engine, buttons: u32, texts: u32) {
 /// items freed, the bulbs and glows cleared, and, while the instance exists, the tile gets
 /// `00700320(0x1772, 1)` and the menu fades out (`Menu::StartFadeOut`).
 pub fn fn_007917a0(e: &mut Engine) {
-    let id = e.call(0x0079_1740, &[]).u32();
+    let id = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0079_1740,
+        crate::interface::fields::lovetestermenu_return_constant(e)
+    );
     let tile = typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_9030,
@@ -1704,7 +1715,7 @@ fn fn_007948d0_in(e: &mut Engine) {
             )
         );
         let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, node));
-        e.call(RENDER_00B6C0D0, &args![camera, held, 0u32]);
+        engine_core::typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(camera), crate::word_as(held)); words camera, held ; unused 0u32);
         typed_call!(
             crate::scene::FAMILY,
             0x004a_0fd0,
@@ -2428,7 +2439,7 @@ fn new_text_item(e: &mut Engine, refresh: u32, name: u32, second_name: u32, valu
         )
     )
     .into_ret()
-    .ptr()
+    .ptr::<()>()
     .addr()
 }
 
@@ -3162,7 +3173,11 @@ pub fn love_tester_menu_init_machine(e: &mut Engine, this: Ptr) {
                 crate::word_as(Ptr::<()>::new(instance))
             )
         );
-        e.call(0x0079_5c60, &[]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0079_5c60,
+            crate::interface::operations::love_tester_menu_next_page(e)
+        );
     });
 }
 

@@ -1994,8 +1994,23 @@ pub fn follow_target(e: &mut Engine, this: u32, actor: u32, flag: u8) -> u32 {
             if result == player {
                 let process = process_of(e, actor);
                 let chosen = e.vcall(process, SLOT_PROCESS_52C, &args![]).u32();
-                if chosen != player && !e.call(PLAYER_FOLLOWER_TEST, &args![player, actor]).bool() {
-                    let count = e.call(PLAYER_FOLLOWER_COUNT, &args![player]).i32();
+                if chosen != player
+                    && !engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0096_2720,
+                        crate::ai::player_character_p3::fn_00962720(
+                            e,
+                            crate::word_as(player),
+                            crate::word_as(actor)
+                        )
+                    )
+                {
+                    let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0096_2620,
+                        crate::ai::player_character_p3::fn_00962620(e, crate::word_as(player))
+                    ))
+                    .i32();
                     let limit =
                         i32::from_ne_bytes(setting(e, FOLLOWER_LIMIT_SETTING).to_ne_bytes());
                     if count > limit {

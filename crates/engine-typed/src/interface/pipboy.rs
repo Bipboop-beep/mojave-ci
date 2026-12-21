@@ -381,8 +381,16 @@ pub fn pick_screen(
     ));
     if screen(e, manager) == 0
         || (0..3).any(|i| pointer(e, manager.addr() + 0xe8 + 4 * i) == 0)
-        || !e.call(0x0071_78a0, &[]).bool()
-        || !e.call(0x0071_7920, &[]).bool()
+        || !engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0071_78a0,
+            crate::interface::interface_manager_p2::interface_manager_is_in_pipboy_menu(e)
+        )
+        || !engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0071_7920,
+            crate::interface::interface_manager_p2::interface_manager_is_pipboy_menu_topmost(e)
+        )
         || pointer(e, manager.addr() + 0xd8) == 0
     {
         return 0;

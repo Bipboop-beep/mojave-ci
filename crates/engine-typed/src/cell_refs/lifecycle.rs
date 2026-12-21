@@ -865,7 +865,11 @@ pub fn model_loader_invoke_2(e: &mut Engine, this: Ptr) {
 pub fn bipedanim_call_member_field_9c(e: &mut Engine, node: Ptr) {
     const FIELD_9C: u32 = 0x9c;
     let array = node.byte_add(FIELD_9C);
-    e.call(0x004a_fc80, &args![array]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_fc80,
+        crate::cell_refs::biped_anim::fn_004afc80(e, crate::word_as(array))
+    );
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_fe50,
@@ -1979,7 +1983,11 @@ pub fn ni_t_pointer_list_base_add_tail(e: &mut Engine, this: Ptr, item: u32) {
             crate::word_as(item)
         )
     );
-    e.call(0x0055_9a70, &args![this, node]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_9a70,
+        crate::cell_refs::cell_queries::fn_00559a70(e, crate::word_as(this), crate::word_as(node))
+    );
 }
 
 // Typed from 0057c700

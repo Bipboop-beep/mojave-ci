@@ -437,10 +437,18 @@ pub fn delete_effect_item(e: &mut Engine, this: Ptr<EffectItem>, flags: u32) -> 
 /// side, as long as this one has nodes, and the answer is true at the first pair of effects (both
 /// non-null) that `004042a0` says differ, false at the end.
 pub fn differs(e: &mut Engine, this: Ptr<EffectItemList>, other: u32) -> bool {
-    let other_count = e.call(LIST_COUNT, &args![other.wrapping_add(4)]).u32();
-    let count = e
-        .call(LIST_COUNT, &args![this.at(EffectItemList::effects)])
-        .u32();
+    let other_count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(other.wrapping_add(4)))
+    ))
+    .u32();
+    let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(this.at(EffectItemList::effects)))
+    ))
+    .u32();
     if other_count != count {
         return true;
     }

@@ -67,10 +67,26 @@ fn quiet(value: f32) -> f32 {
 /// controller's position, its state and its world's sync; then the location of the loaded 3D's
 /// node (the loaded data's +0x14) when there is one.
 pub fn set_location(e: &mut Engine, this: Ptr, location: u32) {
-    e.call(0x0057_5830, &args![this, location]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5830,
+        crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(
+            e,
+            crate::word_as(this),
+            crate::word_as(location)
+        )
+    );
     let controller = typed_call!(FAMILY, 0x0093_06d0, mobile_object::char_controller(e, this));
     if controller != 0 {
-        e.call(0x0056_20e0, &args![controller, location]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_20e0,
+            crate::cell_refs::object_refr::bhk_character_controller_set_position(
+                e,
+                crate::word_as(controller),
+                crate::word_as(location)
+            )
+        );
         let status = e.call(0x0045_8b20, &[]).u32();
         typed_call!(
             crate::magic::FAMILY,

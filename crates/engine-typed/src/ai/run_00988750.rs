@@ -735,30 +735,34 @@ fn update_target(
                     e.call(SET_ACTION_FLAG, &args![action, flags, 0x8000u32]);
                 }
             }
-            e.call(
-                START_DIALOGUE,
-                &args![
-                    dialogue_manager(e),
-                    best_actor,
-                    target,
-                    4u32,
-                    3u32,
-                    1u32,
-                    0u32
-                ],
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0098_39b0,
+                crate::ai::dialogue::start_line(
+                    e,
+                    crate::word_as(dialogue_manager(e)),
+                    crate::word_as(best_actor),
+                    crate::word_as(target),
+                    crate::word_as(4u32),
+                    crate::word_as(3u32),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32)
+                )
             );
         } else {
-            e.call(
-                START_DIALOGUE,
-                &args![
-                    dialogue_manager(e),
-                    best_actor,
-                    target,
-                    4u32,
-                    9u32,
-                    1u32,
-                    0u32
-                ],
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0098_39b0,
+                crate::ai::dialogue::start_line(
+                    e,
+                    crate::word_as(dialogue_manager(e)),
+                    crate::word_as(best_actor),
+                    crate::word_as(target),
+                    crate::word_as(4u32),
+                    crate::word_as(9u32),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32)
+                )
             );
         }
     }

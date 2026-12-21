@@ -460,7 +460,12 @@ pub fn combatgroup_query_member_count_2(e: &mut Engine, this: Ptr, actor: Ptr) -
         super::methods::bs_simple_array_get_offset(e, crate::word_as(this))
     );
     for index in 0..members {
-        let member = e.call(0x0098_8790, &args![this, index]).ptr::<()>();
+        let member = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0098_8790,
+            crate::ai::run_00988750::fn_00988790(e, crate::word_as(this), crate::word_as(index))
+        ))
+        .ptr::<()>();
         let member_actor = Ptr::<()>::new(e.mem.u32(member.addr()));
         let process = e.vcall(member_actor.addr(), SLOT, &args![]).u32();
         if (actor == member_actor) && (process != 0) {
@@ -519,7 +524,12 @@ pub fn combatgroup_query_member_count_3(e: &mut Engine, this: Ptr, actor: Ptr) -
     );
     let mut counted = 0u32;
     for index in 0..members {
-        let member = e.call(0x0098_8790, &args![this, index]).ptr::<()>();
+        let member = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0098_8790,
+            crate::ai::run_00988750::fn_00988790(e, crate::word_as(this), crate::word_as(index))
+        ))
+        .ptr::<()>();
         let member_actor = Ptr::<()>::new(e.mem.u32(member.addr()));
         let process = e.vcall(member_actor.addr(), SLOT, &args![]).u32();
         if (actor == member_actor) && (process != 0) {
@@ -1200,8 +1210,11 @@ pub fn combat_state_build_covered_move_request(e: &mut Engine, this: Ptr, reques
         )
     );
     if target != 0 {
-        if e.call(0x0097_ee90, &args![this]).bool()
-            && (e.mem.u8(this.byte_add(B_TARGET_SPACE_DIFFERENT).addr()) == 0)
+        if engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0097_ee90,
+            crate::ai::run_0097ee60::fn_0097ee90(e, crate::word_as(this))
+        ) && (e.mem.u8(this.byte_add(B_TARGET_SPACE_DIFFERENT).addr()) == 0)
         {
             let position = e.vcall(target, SLOT_2, &args![]).u32();
             engine_core::typed_call!(
@@ -3140,9 +3153,15 @@ pub fn aim_at_target(e: &mut Engine, this: Ptr) -> bool {
     const FIFTEEN_FLOAT: u32 = 0x0101_e580;
     const RADIANS_PER_DEGREE_DOUBLE: u32 = 0x0102_3128;
     let t = this.addr();
-    if e.call(0x0043_90c0, &args![t + TARGETED_POINT, DEFAULT_POINT])
-        .bool()
-    {
+    if engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_90c0,
+        crate::cell_refs::multiboundmarkerdata::multi_bound_marker_data_extents_equal(
+            e,
+            crate::word_as(t + TARGETED_POINT),
+            crate::word_as(DEFAULT_POINT)
+        )
+    ) {
         return false;
     }
     let attacker = engine_core::typed_call!(
@@ -3825,8 +3844,12 @@ pub fn flee_package_should_shut_down(e: &mut Engine, this: Ptr) -> bool {
     const AVOID_LIST: u32 = 0x98;
     const FRAME_BYTES: u32 = 4;
     const PLAYER: u32 = 0x011d_ea3c;
-    if e.call(0x005a_e380, &args![this.addr().wrapping_add(AVOID_LIST)])
-        .u32()
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(this.addr().wrapping_add(AVOID_LIST)))
+    ))
+    .u32()
         != 1
     {
         return false;

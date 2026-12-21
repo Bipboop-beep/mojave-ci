@@ -278,7 +278,15 @@ pub fn fn_0050af60(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 } else {
                     this.addr().wrapping_add(0x4c)
                 };
-                e.call(LOAD_MODEL_CHUNK, &args![model, file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_92d0,
+                    crate::forms::models::load_model(
+                        e,
+                        crate::word_as(model),
+                        crate::word_as(file)
+                    )
+                );
             }
             CHUNK_MODS => {
                 let size = typed_call!(
@@ -311,9 +319,16 @@ pub fn fn_0050af60(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         .into_ret()
                         .u16(),
                     );
-                    e.call(
-                        UNPACK_TEXTURE_SWAP,
-                        &args![this.addr().wrapping_add(0x4c), block, size, word],
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_a7b0,
+                        crate::forms::texture_swaps::unpack(
+                            e,
+                            crate::word_as(this.addr().wrapping_add(0x4c)),
+                            crate::word_as(block),
+                            crate::word_as(size),
+                            crate::word_as(word)
+                        )
                     );
                 });
             }
@@ -552,7 +567,11 @@ pub fn fn_0050bd60(
     let mut run = 1u32;
     let mut best_level = 0i32;
     let mut best_node = 0u32;
-    let mut node = e.call(LIST_HEAD, &args![list]).u32();
+    let mut node = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(list))
+    );
     while node != 0 {
         let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         if e.mem.u32(item) == 0 {

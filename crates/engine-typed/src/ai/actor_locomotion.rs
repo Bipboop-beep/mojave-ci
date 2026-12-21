@@ -125,7 +125,15 @@ pub fn move_delta(e: &mut Engine, this: Ptr, out: Ptr) -> bool {
             let rotation = scratch.addr();
             let result = rotation.wrapping_add(0x30);
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, rotation));
-            e.call(0x004a_0c90, &args![rotation, angle]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_0c90,
+                crate::cell_refs::bgsdecalmanager::fn_004a0c90(
+                    e,
+                    crate::word_as(rotation),
+                    crate::word_as(angle)
+                )
+            );
             let rotated = typed_call!(
                 scene::FAMILY,
                 0x004b_3ae0,

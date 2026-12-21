@@ -487,7 +487,11 @@ pub fn damage_equipment(e: &mut Engine, this: Ptr, entry: Ptr, amount: f32, _unu
         let location = e
             .call(ARMOR_LOCATION_NAME, &args![armor.wrapping_add(0x30)])
             .u32();
-        let name = e.call(REFERENCE_FULL_NAME, &args![this]).u32();
+        let name = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_d520,
+            crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(this))
+        );
         e.call(
             PRINT_LINE,
             &args![
@@ -731,7 +735,7 @@ fn drop_destroyed_weapon(e: &mut Engine, this: Ptr, entry: Ptr, weapon: u32, arm
             for word in 0..9 {
                 words.push(e.mem.u32(matrix + 4 * word));
             }
-            e.call(LAUNCH_PROJECTILE, &words);
+            engine_core::typed_call!(crate::ai::FAMILY, 0x009a_c9c0, crate::ai::explosion::fn_009ac9c0(e, crate::word_as(words[0]), crate::word_as(words[1]), crate::word_as(words[2]), crate::word_as(words[3]), crate::word_as(words[4]), crate::word_as(words[5]), crate::word_as(words[6]), crate::word_as(words[7]), crate::word_as(words[8]), crate::word_as(words[9]), crate::word_as(words[10]), crate::word_as(words[11]), crate::word_as(words[12]), crate::word_as(words[13]), crate::word_as(words[14]), crate::word_as(words[15])));
         } else if typed_call!(
             FAMILY,
             0x008a_16d0,
@@ -767,7 +771,7 @@ fn drop_destroyed_weapon(e: &mut Engine, this: Ptr, entry: Ptr, weapon: u32, arm
                 );
             }
             if typed_call!(FAMILY, 0x0056_6950, movement::force_next_update(e, this)) != 0 {
-                e.call(TRIGGER_FOLLOWER_BARK, &args![this, 8u32]);
+                engine_core::typed_call!(crate::ai::FAMILY, 0x008d_5cb0, crate::ai::followerbarks::follower_barks_trigger_follower_bark(e, crate::word_as(this), crate::word_as(8u32)));
             }
         }
         if typed_call!(

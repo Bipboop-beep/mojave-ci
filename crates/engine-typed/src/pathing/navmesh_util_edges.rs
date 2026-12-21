@@ -126,7 +126,15 @@ pub fn nav_mesh_find_interecting_edge2(
             let next = if edge + 1 == 3 { 0 } else { edge + 1 };
             let from = points.index(edge as u32, 12);
             let to = points.index(next as u32, 12);
-            if e.call(POINT3_EQUALS, &args![from, to]).bool() {
+            if engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_90c0,
+                crate::cell_refs::multiboundmarkerdata::multi_bound_marker_data_extents_equal(
+                    e,
+                    crate::word_as(from),
+                    crate::word_as(to)
+                )
+            ) {
                 continue;
             }
             let hit = typed_call!(

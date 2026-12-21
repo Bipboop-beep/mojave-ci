@@ -549,8 +549,16 @@ fn unload_old_3d(e: &mut Engine, f: &Frame, me: u32, actor: u32, old: u32) {
             crate::cell_refs::scene_effects::visit_valid_nodes(e, crate::word_as(name))
         ));
     }
-    e.call(0x0056_8480, &args![me]);
-    e.call(0x009c_9e90, &args![0x011f_2250u32, me]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8480,
+        crate::cell_refs::object_refr_p2::fn_00568480(e, crate::word_as(me))
+    );
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009c_9e90,
+        crate::ai::vats::fn_009c9e90(e, crate::word_as(0x011f_2250u32), crate::word_as(me))
+    );
     if !typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, me)) {
         let loading = e.global::<u32>(GLOBAL_LOADING_OBJECT);
         if typed_call!(
@@ -990,7 +998,11 @@ fn attach_creature_models(e: &mut Engine, me: u32, base: u32, node: u32) {
         0x005f_a0a0,
         crate::forms::methods::tes_creature_init_worn(e, crate::word_as(base), crate::word_as(me))
     );
-    let mut list = e.call(0x0071_7e50, &args![base + 0x114]).u32();
+    let mut list = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(base + 0x114))
+    );
     while list != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list)) {
         with_frame(e, |e, f| {
             let path = typed_call!(
@@ -1135,11 +1147,30 @@ fn attach_creature_models(e: &mut Engine, me: u32, base: u32, node: u32) {
                         let parent = e.call(NODE_PARENT, &args![found]).u32();
                         e.vcall(parent, 0xdc, &args![cloned, 1u32]);
                     }
-                    e.call(0x004a_de40, &args![node, cloned, 0u32, 1u32]);
+                    engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x004a_de40,
+                        crate::cell_refs::biped_anim::biped_anim_attach_to_skeleton(
+                            e,
+                            crate::word_as(node),
+                            crate::word_as(cloned),
+                            crate::word_as(0u32),
+                            crate::word_as(1u32)
+                        )
+                    );
                 } else {
-                    e.call(
+                    engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
                         0x004a_e250,
-                        &args![node, cloned, 0u32, 0u32, 0xffff_ffffu32, 0u32],
+                        crate::cell_refs::biped_anim::biped_anim_attach_to_parent(
+                            e,
+                            crate::word_as(node),
+                            crate::word_as(cloned),
+                            crate::word_as(0u32),
+                            crate::word_as(0u32),
+                            crate::word_as(0xffff_ffffu32),
+                            crate::word_as(0u32)
+                        )
                     );
                 }
                 typed_call!(

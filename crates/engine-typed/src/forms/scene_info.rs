@@ -287,7 +287,12 @@ fn memory_estimate(e: &mut Engine, data: u32) -> u32 {
         crate::forms::operations::bgssceneinfo_get_offset_2(e, Ptr::new(data))
     ) & 0xffff;
     let mut total = 0u32;
-    if e.call(HAS_UVS, &args![data]).u32() != 0 {
+    if engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0049_ec60,
+        crate::cell_refs::methods::bgsautowater_get_step_3(e, crate::word_as(data))
+    ) != 0
+    {
         total = total.wrapping_add(count.wrapping_mul(12));
     }
     if typed_call!(
@@ -393,25 +398,80 @@ pub fn count_cell(e: &mut Engine, this: u32, cell: u32) {
                     );
                     let reference = e.mem.u32(slot);
                     let parent = parent_cell(e, reference);
-                    e.call(MAP_GET_AT, &args![cell_map, parent, flag]);
-                    let seen = e
-                        .call(MAP_GET_AT, &args![reference_map, reference, flag])
-                        .bool();
+                    engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0057_c850,
+                        crate::cell_refs::reference_updates::tesobjectrefr_get_slot_2(
+                            e,
+                            crate::word_as(cell_map),
+                            crate::word_as(parent),
+                            crate::word_as(flag)
+                        )
+                    );
+                    let seen = engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0057_c850,
+                        crate::cell_refs::reference_updates::tesobjectrefr_get_slot_2(
+                            e,
+                            crate::word_as(reference_map),
+                            crate::word_as(reference),
+                            crate::word_as(flag)
+                        )
+                    );
                     if !seen && parent_cell(e, reference) == cell {
                         add(e, this, SCENE_DATA + COUNT_CELL_REFERENCES, 1);
-                        e.call(MAP_SET_AT, &args![reference_map, reference, 1u32]);
+                        engine_core::typed_call!(
+                            crate::save::FAMILY,
+                            0x0084_d310,
+                            crate::save::global_data::fn_0084d310(
+                                e,
+                                crate::word_as(reference_map),
+                                crate::word_as(reference),
+                                crate::word_as(1u32)
+                            )
+                        );
                     }
                     let parent = parent_cell(e, reference);
-                    e.call(MAP_SET_AT, &args![cell_map, parent, 1u32]);
+                    engine_core::typed_call!(
+                        crate::save::FAMILY,
+                        0x0084_d310,
+                        crate::save::global_data::fn_0084d310(
+                            e,
+                            crate::word_as(cell_map),
+                            crate::word_as(parent),
+                            crate::word_as(1u32)
+                        )
+                    );
                     inner = inner_next;
                 }
-                e.call(MAP_GET_AT, &args![cell_map, cell, flag]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_c850,
+                    crate::cell_refs::reference_updates::tesobjectrefr_get_slot_2(
+                        e,
+                        crate::word_as(cell_map),
+                        crate::word_as(cell),
+                        crate::word_as(flag)
+                    )
+                );
             }
-            e.call(MAP_REMOVE_ALL, &args![cell_map]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0043_8af0,
+                crate::forms::shared_queries::clear_buckets(e, crate::word_as(cell_map))
+            );
             node = next;
         }
 
-        let mut node = e.call(FIRST_OBJECT, &args![cell]).u32();
+        let mut node = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_5710,
+            crate::cell_refs::reference_streams::tesobjectcell_get_p_loaded_data(
+                e,
+                crate::word_as(cell)
+            )
+        )
+        .addr();
         while node != 0 && e.mem.u32(node) != 0 {
             let form = e.mem.u32(node);
             let owner = e.vcall(form, SLOT_OWNER, &[]).u32();
@@ -431,7 +491,11 @@ pub fn count_cell(e: &mut Engine, this: u32, cell: u32) {
             node = next_node(e, node);
         }
 
-        e.call(MAP_REMOVE_ALL, &args![reference_map]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0043_8af0,
+            crate::forms::shared_queries::clear_buckets(e, crate::word_as(reference_map))
+        );
         typed_call!(
             extra_data::FAMILY,
             0x0042_fe80,
@@ -453,29 +517,72 @@ pub fn count_cell(e: &mut Engine, this: u32, cell: u32) {
 /// scene data collected into the array's entry, and is released.
 pub fn collect_addon_nodes(e: &mut Engine, this: u32) {
     let handler = e.mem.u32(DATA_HANDLER);
-    let count = e.call(ADDON_COUNT, &args![handler]).u32();
+    let count = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_a120,
+        crate::cell_refs::tes_p2::fn_0045a120(e, crate::word_as(handler))
+    );
     e.with_stack(ADDON_FRAME, |e, frame| {
         let path = frame.addr();
         let entry = frame.addr() + FRAME_ENTRY;
         for index in 0..count {
-            e.call(SCENE_DATA_CLEAR, &args![entry]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004a_7c80,
+                crate::forms::lifecycle::scene_info_data_struct_query_memset(
+                    e,
+                    crate::word_as(entry)
+                )
+            );
             typed_call!(
                 FAMILY,
                 0x004a_9690,
                 insert_entry(e, ADDON_NODES, index, entry)
             );
             let handler = e.mem.u32(DATA_HANDLER);
-            let addon = e.call(ADDON_AT, &args![handler, index]).u32();
+            let addon = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0046_17e0,
+                crate::forms::components::tes_data_handler_get_addon_node(
+                    e,
+                    crate::word_as(handler),
+                    crate::word_as(index)
+                )
+            )
+            .addr();
             if addon == 0 {
                 continue;
             }
             let name = addon.wrapping_add(ADDON_NAME);
-            if e.call(HAS_NAME, &args![name]).u32() == 0 {
+            if engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_cee0,
+                crate::forms::component_parts::string_part_length(e, crate::word_as(name))
+            ) == 0
+            {
                 continue;
             }
-            e.call(STRING_COPY, &args![path, PATH_SIZE, MESHES]);
+            engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x0040_6d30,
+                crate::crt::game_wrappers::strcpy_s(
+                    e,
+                    crate::word_as(path),
+                    crate::word_as(PATH_SIZE),
+                    crate::word_as(MESHES)
+                )
+            );
             let text = e.vcall(name, SLOT_NAME_TEXT, &[]).u32();
-            e.call(STRING_APPEND, &args![path, PATH_SIZE, text]);
+            engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x0040_6d50,
+                crate::crt::game_wrappers::strcat_s(
+                    e,
+                    crate::word_as(path),
+                    crate::word_as(PATH_SIZE),
+                    crate::word_as(text)
+                )
+            );
             let loader = e.mem.u32(MODEL_LOADER);
             let model = e
                 .call(
@@ -484,7 +591,11 @@ pub fn collect_addon_nodes(e: &mut Engine, this: u32) {
                 )
                 .u32();
             if model != 0 {
-                if !e.call(MODEL_REJECTED, &args![model]).bool() {
+                if !engine_core::typed_call!(
+                    crate::particles::FAMILY,
+                    0x00c5_11f0,
+                    crate::particles::manager::check_master(e, crate::word_as(model))
+                ) {
                     let data = addon_entry(e, index);
                     let root = cast(e, TYPE_ADDON_ROOT, model);
                     typed_call!(
@@ -494,7 +605,15 @@ pub fn collect_addon_nodes(e: &mut Engine, this: u32) {
                     );
                 }
                 let loader = e.mem.u32(MODEL_LOADER);
-                e.call(RELEASE_MODEL, &args![loader, path]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_a5e0,
+                    crate::cell_refs::tes_p2::fn_0045a5e0(
+                        e,
+                        crate::word_as(loader),
+                        crate::word_as(path)
+                    )
+                );
             }
         }
     });
@@ -507,8 +626,16 @@ pub fn collect_addon_nodes(e: &mut Engine, this: u32) {
 /// graph below `node` collected into it (`descend` passed on); the texture tracker emptied when
 /// [`clears_texture_tracker`] says so.
 pub fn collect_from_node(e: &mut Engine, this: u32, node: u32, with_addons: u32, descend: u32) {
-    e.call(MAP_REMOVE_ALL, &args![ACTOR_MAP]);
-    e.call(MAP_REMOVE_ALL, &args![LIGHT_MAP]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(ACTOR_MAP))
+    );
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(LIGHT_MAP))
+    );
     if crt::low_byte(with_addons) != 0 && e.mem.u8(INCLUDE_ADDONS) != 0 && addon_entry_count(e) == 0
     {
         typed_call!(FAMILY, 0x004a_80c0, collect_addon_nodes(e, this));
@@ -526,7 +653,11 @@ pub fn collect_from_node(e: &mut Engine, this: u32, node: u32, with_addons: u32,
         0x004a_82c0,
         crate::forms::fields::bgssceneinfo_read_clear_texture_tracker(e)
     ) {
-        e.call(MAP_REMOVE_ALL, &args![TEXTURE_TRACKER]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0043_8af0,
+            crate::forms::shared_queries::clear_buckets(e, crate::word_as(TEXTURE_TRACKER))
+        );
     }
 }
 
@@ -597,7 +728,11 @@ pub fn collect_recursive(
         }
     }
     let tes = e.mem.u32(TES);
-    e.call(TES_UPDATE, &args![tes]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_a1c0,
+        crate::cell_refs::tes_p2::fn_0045a1c0(e, crate::word_as(tes))
+    );
 }
 
 /// [`collect_recursive`] for a node: true when the walk ends here, without the `TES` call.
@@ -615,13 +750,22 @@ fn collect_node(
         0x0041_3f40,
         extra_data::records::plane_center(e, as_node)
     );
-    if e.call(NAME_TEXT, &args![name_slot]).u32() != 0 {
+    if engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_b1b0,
+        crate::dispatch::forward::modelloader_forward(e, crate::word_as(name_slot))
+    ) != 0
+    {
         let name_slot = typed_call!(
             extra_data::FAMILY,
             0x0041_3f40,
             extra_data::records::plane_center(e, as_node)
         );
-        let name = e.call(NAME_TEXT, &args![name_slot]).u32();
+        let name = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b1b0,
+            crate::dispatch::forward::modelloader_forward(e, crate::word_as(name_slot))
+        );
         let differs = typed_call!(
             crt::FAMILY,
             0x00ec_7ec0,
@@ -637,10 +781,25 @@ fn collect_node(
         draw_f::helpers::is_kind_of(e, TYPE_ADDON_NODE, Ptr::new(as_node))
     ) {
         let addon_node = cast(e, TYPE_ADDON_NODE, as_node);
-        let index = crt::signed(e.call(ADDON_INDEX, &args![addon_node]).u32());
+        let index = crt::signed(
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009e_e040,
+                crate::ai::operations::dialogue_package_get_actor_started_conversation(
+                    e,
+                    crate::word_as(addon_node)
+                )
+            )
+            .addr(),
+        );
         if index >= 0 {
             let handler = e.mem.u32(DATA_HANDLER);
-            if index < crt::signed(e.call(ADDON_COUNT, &args![handler]).u32())
+            if index
+                < crt::signed(engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_a120,
+                    crate::cell_refs::tes_p2::fn_0045a120(e, crate::word_as(handler))
+                ))
                 && index < crt::signed(addon_entry_count(e))
             {
                 for slot in 4..16u32 {
@@ -669,7 +828,17 @@ fn collect_node(
             dispatch::refs::word_cc(e, Ptr::new(reference_node))
         )
         .addr();
-        if reference != 0 && !e.call(IS_DELETED, &args![reference]).bool() {
+        if reference != 0
+            && !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_4ed0,
+                crate::cell_refs::methods::modelloader_query_reference_process_slot(
+                    e,
+                    crate::word_as(reference)
+                )
+            ))
+            .bool()
+        {
             add(e, data, COUNT_REFERENCES, 1);
             if typed_call!(
                 cell_refs::FAMILY,
@@ -681,7 +850,15 @@ fn collect_node(
                 let id = form_id(e, form);
                 let known = e.with_stack(4, |e, key| {
                     e.mem.set_u32(key.addr(), id);
-                    e.call(LIST_CONTAINS, &args![ANIMATED_FORMS, key]).bool()
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x005f_65d0,
+                        crate::forms::record_values::get_offset(
+                            e,
+                            crate::word_as(ANIMATED_FORMS),
+                            crate::word_as(key)
+                        )
+                    )
                 });
                 if !known {
                     add(e, data, COUNT_ANIMATED, 1);
@@ -689,11 +866,26 @@ fn collect_node(
                     let id = form_id(e, form);
                     e.with_stack(4, |e, key| {
                         e.mem.set_u32(key.addr(), id);
-                        e.call(LIST_ADD_TAIL, &args![ANIMATED_FORMS, key]);
+                        engine_core::typed_call!(
+                            crate::ai::FAMILY,
+                            0x0090_5820,
+                            crate::ai::actor_state::highprocess_update_operator_new(
+                                e,
+                                crate::word_as(ANIMATED_FORMS),
+                                crate::word_as(key)
+                            )
+                        );
                     });
                 }
             }
-            let extra = e.call(EXTRA_DATA, &args![reference]).u32();
+            let extra = engine_core::typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_43c0,
+                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                    e,
+                    crate::word_as(reference)
+                )
+            );
             let mut decal = typed_call!(
                 extra_data::FAMILY,
                 0x0041_f050,
@@ -704,12 +896,23 @@ fn collect_node(
                 decal = next_node(e, decal);
             }
             let form = base_form(e, reference);
-            let form_type = crt::signed(e.call(FORM_TYPE, &args![form]).u32());
+            let form_type = crt::signed(
+                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0040_1170,
+                    crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+                ))
+                .u32(),
+            );
             if MARKER_TYPES.contains(&form_type) {
                 add(e, data, COUNT_MARKERS, 1);
                 stop_below = true;
             }
-            let owner = e.call(NODE_OWNER, &args![node]).u32();
+            let owner = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004a_8b00,
+                crate::forms::methods::query_pointer_getter(e, crate::word_as(node))
+            );
             if owner != 0 {
                 let holder = typed_call!(
                     distant_terrain::FAMILY,
@@ -844,24 +1047,68 @@ fn collect_geometry(e: &mut Engine, data: u32, geometry: u32, parent: u32) {
 
     let geometry_data = e.vcall(geometry, SLOT_GEOMETRY_DATA, &[]).u32();
     if geometry_data != 0 {
-        let vertices = e.call(VERTICES, &args![geometry_data]).u32() & 0xffff;
+        let vertices = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_1ff0,
+            crate::cell_refs::methods::bgsdecalmanager_query_object_of_node(
+                e,
+                crate::word_as(geometry_data)
+            )
+        ))
+        .u32()
+            & 0xffff;
         add(e, data, COUNT_VERTICES, vertices);
         let estimate = memory_estimate(e, geometry_data);
         add(e, data, COUNT_MEMORY, estimate);
     }
 
-    if e.call(ADDITIONAL_DATA, &args![geometry]).u32() != 0 {
-        let additional = e.call(ADDITIONAL_DATA, &args![geometry]).u32();
+    if engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_95f0,
+        crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(geometry))
+    )
+    .addr()
+        != 0
+    {
+        let additional = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_95f0,
+            crate::cell_refs::methods::tesobjectcell_address_of_offset_2(
+                e,
+                crate::word_as(geometry)
+            )
+        )
+        .addr();
         let streams = typed_call!(
             dispatch::FAMILY,
             0x004a_8a90,
             dispatch::scene::next_controller(e, Ptr::new(additional))
         );
         let mut index = 0u32;
-        while streams != 0 && index < e.call(STREAM_COUNT, &args![streams]).u32() {
+        while streams != 0
+            && index
+                < engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00a7_27b0,
+                    crate::nimain::additional_geometry_data::get_data_block_count(
+                        e,
+                        crate::word_as(streams)
+                    )
+                ))
+                .u32()
+        {
             let size = e.with_stack(4, |e, size| {
                 e.mem.set_u32(size.addr(), 0);
-                e.call(STREAM_SIZE, &args![streams, index, size]);
+                engine_core::typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00a7_2550,
+                    crate::nimain::additional_geometry_data::get_data_block(
+                        e,
+                        crate::word_as(streams),
+                        crate::word_as(index),
+                        crate::word_as(size)
+                    )
+                );
                 e.mem.u32(size.addr())
             });
             add(e, data, COUNT_MEMORY, size);
@@ -1159,7 +1406,12 @@ fn map_base_construct(e: &mut Engine, this: u32, vtable: u32, buckets: u32) -> u
     e.mem.set_u32(this.wrapping_add(BUCKETS), buckets);
     e.mem.set_u32(this.wrapping_add(COUNT), 0);
     let size = e.mem.u32(this.wrapping_add(BUCKETS)) << 2;
-    let table = e.call(ALLOCATE, &args![size]).u32();
+    let table = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(size))
+    )
+    .addr();
     e.mem.set_u32(this.wrapping_add(TABLE), table);
     let table = e.mem.u32(this.wrapping_add(TABLE));
     let size = e.mem.u32(this.wrapping_add(BUCKETS)) << 2;

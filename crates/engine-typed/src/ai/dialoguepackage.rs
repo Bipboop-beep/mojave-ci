@@ -829,7 +829,11 @@ fn other_speaks(e: &mut Engine, this: Ptr, speaker: u32, ebp: u32) {
             // The exe builds the flags as `0x104 | 2`.
             let flags = 0x104u32 | 2;
             let handle = ebp - 0x298;
-            let audio = e.call(0x0045_3a70, &[]).u32();
+            let audio = engine_core::typed_call!(
+                crate::game_update::FAMILY,
+                0x0045_3a70,
+                crate::game_update::readers::audio(e)
+            );
             let made = e
                 .call(0x00ad_7480, &args![audio, handle, file, flags, 0u32])
                 .u32();
@@ -855,8 +859,22 @@ fn other_speaks(e: &mut Engine, this: Ptr, speaker: u32, ebp: u32) {
             ];
             // `BSSoundHandle::SetMinMax` (engine map) gets `005790b0`'s
             // `float` first and `005790d0`'s second; `005790d0` runs first.
-            let second = x87_store32(e.call(0x0057_90d0, &[]).f64());
-            let first = x87_store32(e.call(0x0057_90b0, &[]).f64());
+            let second = x87_store32(
+                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_90d0,
+                    crate::cell_refs::methods::tesobjectrefr_query_object_sound_range_max(e)
+                ))
+                .f64(),
+            );
+            let first = x87_store32(
+                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_90b0,
+                    crate::cell_refs::methods::tesobjectrefr_query_object_sound_range_min(e)
+                ))
+                .f64(),
+            );
             typed_call!(
                 crate::bs_audio::FAMILY,
                 0x00ad_8be0,

@@ -100,7 +100,11 @@ fn notify_cell_if_needed(
         0x008d_6f30,
         ai_queries::queries::word_at_40(e, reference)
     );
-    e.call(CELL_ADD_ACTIVE_REF, &args![cell, this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_5560,
+        crate::cell_refs::cell_object::fn_00545560(e, crate::word_as(cell), crate::word_as(this))
+    );
 }
 
 // Typed from 00574900
@@ -234,9 +238,19 @@ pub fn ref_equip_item(
     let changes = get_inventory_changes(e, this);
     if this.addr() == e.global::<u32>(PLAYER_GLOBAL) {
         for kind in [10u32, 6] {
-            e.call(
-                PLAYER_NOTIFY,
-                &args![kind, count, item, 0u32, 0u32, 0u32, 0u32],
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005f_5950,
+                crate::forms::challenge::count_event(
+                    e,
+                    crate::word_as(kind),
+                    crate::word_as(count),
+                    crate::word_as(item),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32)
+                )
             );
         }
     }
@@ -286,14 +300,34 @@ pub fn ref_pick_up_item(
     });
     if reference == e.mem.u32(PLAYER_GLOBAL) {
         let base_form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, item));
-        e.call(
-            PLAYER_NOTIFY,
-            &args![10u32, count, base_form, 0u32, 0u32, 0u32, 0u32],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_5950,
+            crate::forms::challenge::count_event(
+                e,
+                crate::word_as(10u32),
+                crate::word_as(count),
+                crate::word_as(base_form),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
         );
         let base_form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, item));
-        e.call(
-            PLAYER_NOTIFY,
-            &args![6u32, count, base_form, 0u32, 0u32, 0u32, 0u32],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_5950,
+            crate::forms::challenge::count_event(
+                e,
+                crate::word_as(6u32),
+                crate::word_as(count),
+                crate::word_as(base_form),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
         );
     }
     let item_list = extra_data_list(e, item.addr());
@@ -529,13 +563,33 @@ pub fn ref_add_item(e: &mut Engine, this: Ptr, item: Ptr, extra_list: u32, count
         ) != 0
     });
     if reference == e.mem.u32(PLAYER_GLOBAL) {
-        e.call(
-            PLAYER_NOTIFY,
-            &args![10u32, count, item, 0u32, 0u32, 0u32, 0u32],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_5950,
+            crate::forms::challenge::count_event(
+                e,
+                crate::word_as(10u32),
+                crate::word_as(count),
+                crate::word_as(item),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
         );
-        e.call(
-            PLAYER_NOTIFY,
-            &args![6u32, count, item, 0u32, 0u32, 0u32, 0u32],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_5950,
+            crate::forms::challenge::count_event(
+                e,
+                crate::word_as(6u32),
+                crate::word_as(count),
+                crate::word_as(item),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
         );
     }
     {
@@ -742,7 +796,15 @@ pub fn ref_remove_item(
             0x008d_6f30,
             ai_queries::queries::word_at_40(e, reference)
         );
-        e.call(CELL_REMOVE_ACTIVE_REF, &args![cell, this]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_5590,
+            crate::cell_refs::cell_object::fn_00545590(
+                e,
+                crate::word_as(cell),
+                crate::word_as(this)
+            )
+        );
     }
     result
 }

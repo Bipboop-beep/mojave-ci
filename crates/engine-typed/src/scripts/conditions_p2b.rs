@@ -745,7 +745,11 @@ pub fn script_get_aggro_radius_violated_condition_function(
             }
         }
         if trace_enabled(e) {
-            let name = e.call(REF_GET_NAME, &args![reference]).u32();
+            let name = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_d520,
+                crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(reference))
+            );
             // "%s does not have his aggro radius violated " /
             // "%s has his aggro radius violated "
             let format = if e.mem.f64(result.addr()) > 0.0 {
@@ -787,7 +791,11 @@ pub fn script_get_concussed_condition_function(
         // 005a50a1: above zero prints "%s is concussed" (010361d8), else "%s is not concussed "
         // (010361c0).
         if let Some(format) = trace_choice(e, result, 0x0103_61c0, 0x0103_61d8) {
-            let name = e.call(REF_GET_NAME, &args![actor]).u32();
+            let name = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_d520,
+                crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(actor))
+            );
             e.call(DEBUG_PRINT, &args![format, name]);
         }
     }
@@ -831,7 +839,11 @@ pub fn script_get_radiation_level_condition_function(
     }
     if trace_enabled(e) {
         let value = e.mem.f64(result.addr());
-        let name = e.call(REF_GET_NAME, &args![actor]).u32();
+        let name = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_d520,
+            crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(actor))
+        );
         // "%s radiation level is %.2f"
         e.call(DEBUG_PRINT, &args![0x0103_61e8u32, name, value]);
     }
@@ -1181,7 +1193,11 @@ pub fn script_get_ignore_crime_condition_function(
     // 005a5a0b: above zero prints "%s is ignoring crime" (010363bc), else
     // "%s is not ignoring crime" (010363a0).
     if let Some(format) = trace_choice(e, result, 0x0103_63a0, 0x0103_63bc) {
-        let name = e.call(REF_GET_NAME, &args![reference]).u32();
+        let name = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_d520,
+            crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(reference))
+        );
         e.call(DEBUG_PRINT, &args![format, name]);
     }
     true
@@ -1259,7 +1275,11 @@ pub fn script_get_force_hit_reaction_condition_function(
         set_result(e, result, value as f64);
         if trace_enabled(e) {
             let value = e.mem.f64(result.addr());
-            let name = e.call(REF_GET_NAME, &args![actor]).u32();
+            let name = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_d520,
+                crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(actor))
+            );
             // "GetForceHitReactionConditionFunction: %s >> %0.2f"
             e.call(DEBUG_PRINT, &args![0x0103_6408u32, name, value]);
         }

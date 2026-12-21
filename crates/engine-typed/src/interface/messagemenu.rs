@@ -427,7 +427,11 @@ pub fn message_menu_create(e: &mut Engine) -> bool {
     .into_ret()
     .u32();
     let mut top_menu_set = false;
-    let class = e.call(0x007a_8de0, &[]).u32();
+    let class = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007a_8de0,
+        crate::interface::fields::messagemenu_return_constant(e)
+    );
     let old = typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_9030,
@@ -467,7 +471,13 @@ pub fn message_menu_create(e: &mut Engine) -> bool {
     if menu_object(e) != 0 {
         let me = menu_object(e);
         let class_of = e.vcall(me, 0x34, &args![]).u32();
-        if class_of == e.call(0x007a_8de0, &[]).u32() {
+        if class_of
+            == engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x007a_8de0,
+                crate::interface::fields::messagemenu_return_constant(e)
+            )
+        {
             return create_finish(e, root, top_menu_set);
         }
     }
@@ -533,7 +543,14 @@ fn create_finish(e: &mut Engine, root: u32, top_menu_set: bool) -> bool {
             crate::word_as(BUTTON_TEMPLATE)
         )
     );
-    if !e.call(0x007a_92a0, &[]).ptr::<()>().is_null() {
+    if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007a_92a0,
+        crate::interface::components::messagemenu_read_global_entry_list(e)
+    ))
+    .ptr::<()>()
+    .is_null()
+    {
         let me = menu_object(e);
         typed_call!(
             crate::interface::FAMILY,
@@ -1011,7 +1028,12 @@ fn queue_entry(e: &mut Engine, entry: Ptr<MessageMenuEntry>, slot: u32) {
 /// (first float of its 3-float result); the modal entries are put on the
 /// enter stack, the others taken off it.
 pub fn message_menu_load_next_message(e: &mut Engine, this: Ptr<MessageMenu>) {
-    let cur = e.call(0x007a_92a0, &[]).ptr();
+    let cur = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007a_92a0,
+        crate::interface::components::messagemenu_read_global_entry_list(e)
+    ))
+    .ptr();
     if cur.is_null() {
         return;
     }
@@ -1864,10 +1886,27 @@ pub fn message_menu_do_click(e: &mut Engine, this: Ptr<MessageMenu>, id: i32, ti
         .u32();
         e.mem.set_u8(singleton + 0xe4, value as u8);
         e.set_global(CHECK_FOR_DELETION, 1u8);
-        if !e.call(0x007a_92a0, &[]).ptr::<()>().is_null() {
-            let current = e.call(0x007a_92a0, &[]).ptr();
+        if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x007a_92a0,
+            crate::interface::components::messagemenu_read_global_entry_list(e)
+        ))
+        .ptr::<()>()
+        .is_null()
+        {
+            let current = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x007a_92a0,
+                crate::interface::components::messagemenu_read_global_entry_list(e)
+            ))
+            .ptr();
             if e.get(current, MessageMenuEntry::fpResultCallback) != 0 {
-                let current = e.call(0x007a_92a0, &[]).ptr();
+                let current = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x007a_92a0,
+                    crate::interface::components::messagemenu_read_global_entry_list(e)
+                ))
+                .ptr();
                 let callback = e.get(current, MessageMenuEntry::fpResultCallback);
                 e.call(callback, &args![]);
             }
@@ -1925,11 +1964,21 @@ pub fn message_menu_do_idle(e: &mut Engine, this: Ptr<MessageMenu>) {
     .into_ret()
     .u32();
     e.set_global(IDLE_LAST_TIME, now);
-    let current: Ptr = e.call(0x007a_92a0, &[]).ptr();
+    let current: Ptr = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007a_92a0,
+        crate::interface::components::messagemenu_read_global_entry_list(e)
+    ))
+    .ptr();
     if current.is_null() {
         return;
     }
-    let current: Ptr = e.call(0x007a_92a0, &[]).ptr();
+    let current: Ptr = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007a_92a0,
+        crate::interface::components::messagemenu_read_global_entry_list(e)
+    ))
+    .ptr();
     if typed_call!(
         crate::interface::FAMILY,
         0x007a_9280,
@@ -1980,7 +2029,12 @@ pub fn message_menu_do_idle(e: &mut Engine, this: Ptr<MessageMenu>) {
     .u32()
         == 1
     {
-        let entry = e.call(0x007a_92a0, &[]).ptr();
+        let entry = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x007a_92a0,
+            crate::interface::components::messagemenu_read_global_entry_list(e)
+        ))
+        .ptr();
         if e.get(this, MessageMenu::uiMessageStartTime) == 0 {
             let now = typed_call!(
                 crate::scene::FAMILY,
@@ -2035,10 +2089,22 @@ pub fn message_menu_do_idle(e: &mut Engine, this: Ptr<MessageMenu>) {
 /// object behind `01202d74` is told the context first and `fn_007aa6a0`
 /// sets its flag).
 pub fn fn_007aa5c0(e: &mut Engine) {
-    if e.call(0x007a_92a0, &[]).ptr::<()>().is_null() {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007a_92a0,
+        crate::interface::components::messagemenu_read_global_entry_list(e)
+    ))
+    .ptr::<()>()
+    .is_null()
+    {
         return;
     }
-    let current = e.call(0x007a_92a0, &[]).ptr();
+    let current = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007a_92a0,
+        crate::interface::components::messagemenu_read_global_entry_list(e)
+    ))
+    .ptr();
     let context = e.get(current, MessageMenuEntry::iWarningContext);
     let object: u32 = e.global(OBJECT_POINTER_01202D74);
     typed_call!(
@@ -2262,7 +2328,15 @@ pub fn fn_007aa720(e: &mut Engine, choices: u32, object: u32) -> bool {
         }
 
         // The reference's own choice.
-        let target_type = e.call(REFR_GET_TARGET_TYPE, &args![object]).i32();
+        let target_type = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_9280,
+            crate::cell_refs::refr_queries::tes_object_refr_get_target_type(
+                e,
+                crate::word_as(object)
+            )
+        ))
+        .i32();
         let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, object));
         let form_type = typed_call!(
             crate::dispatch::FAMILY,

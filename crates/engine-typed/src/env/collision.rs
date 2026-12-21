@@ -203,7 +203,11 @@ fn sample_box(e: &mut Engine, top: u32, body: u32, point: u32) {
 
 fn into_node_space(e: &mut Engine, top: u32, body: u32, node: Ptr, point: u32) {
     let transform = Ptr::new(top - 0xf0);
-    e.call(0x0056_ded0, &args![transform]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_ded0,
+        crate::cell_refs::refr_updates::fn_0056ded0(e, crate::word_as(transform))
+    );
     typed_call!(
         havok::FAMILY,
         0x00c8_d280,
@@ -215,7 +219,15 @@ fn into_node_space(e: &mut Engine, top: u32, body: u32, node: Ptr, point: u32) {
         0x0047_6a80,
         dispatch::math::transform_new(e, local)
     );
-    e.call(0x0062_4ad0, &args![local, transform]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_4ad0,
+        crate::havok::unplaced_a_006::hk_to_ni_transform_copy(
+            e,
+            crate::word_as(local),
+            crate::word_as(transform)
+        )
+    );
     e.mem.set_f32(top - 0xf4, 1.0);
     let inverse = Ptr::new(top - 0x158);
     typed_call!(

@@ -128,7 +128,16 @@ fn move_exterior(e: &mut Engine, reference: u32, world: u32, data: Ptr) {
         is_interior(e, current)
     };
     if interior || parent(e, reference) != cell {
-        e.call(0x0057_3800, &args![reference, 0u32, world]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_3800,
+            crate::cell_refs::object_refr_p4::tes_object_refr_move_ref_to_new_space(
+                e,
+                crate::word_as(reference),
+                crate::word_as(0u32),
+                crate::word_as(world)
+            )
+        );
     } else if cell == 0 && !persists(e, reference) {
         e.call(0x005b_5e40, &args![0x0108_0c48u32]);
     }
@@ -210,7 +219,15 @@ pub fn load_initial(e: &mut Engine, game: Ptr, form: Ptr, flags: u32) {
         if reference == e.global::<u32>(0x011d_ea3c) {
             return;
         }
-        e.call(0x0057_5830, &args![reference, data.byte_add(4)]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5830,
+            crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(
+                e,
+                crate::word_as(reference),
+                crate::word_as(data.byte_add(4))
+            )
+        );
         typed_call!(
             FAMILY,
             0x0086_24e0,
@@ -221,7 +238,16 @@ pub fn load_initial(e: &mut Engine, game: Ptr, form: Ptr, flags: u32) {
         let world = cast_form(e, place, WORLD);
         if cell != 0 {
             if cell != parent(e, reference) {
-                e.call(0x0057_3800, &args![reference, cell, 0u32]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_3800,
+                    crate::cell_refs::object_refr_p4::tes_object_refr_move_ref_to_new_space(
+                        e,
+                        crate::word_as(reference),
+                        crate::word_as(cell),
+                        crate::word_as(0u32)
+                    )
+                );
             }
         } else if world != 0 {
             move_exterior(e, reference, world, data);

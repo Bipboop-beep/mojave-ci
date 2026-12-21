@@ -91,7 +91,15 @@ pub fn script_change_inventory_slot(e: &mut Engine, a: ScriptArgs) -> bool {
                 0u8, crate::word_as(option != 0), crate::word_as(slot), crate::word_as(extra)
             ); words changes, a.this_obj, item, 0u32, flag != 0, 0u32, option != 0, slot, extra);
         let player = commands::player(e);
-        e.call(0x0095_2c30, &args![player, a.this_obj]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0095_2c30,
+            crate::ai::player_character_p2::player_character_check_for_quest_target_update(
+                e,
+                crate::word_as(player),
+                crate::word_as(a.this_obj)
+            )
+        );
     }
     true
 }
@@ -103,22 +111,32 @@ pub fn script_change_inventory_item(e: &mut Engine, a: ScriptArgs) -> bool {
     };
     let changes = inventory_changes(e, a.this_obj.addr());
     if changes != 0 {
-        e.call(
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
             0x004c_e380,
-            &args![
-                changes,
-                a.this_obj,
-                item,
-                0u32,
-                flag != 0,
-                0u32,
-                option != 0,
-                u32::MAX,
-                0u32
-            ],
+            crate::forms::inventorychanges::fn_004ce380(
+                e,
+                crate::word_as(changes),
+                crate::word_as(a.this_obj),
+                crate::word_as(item),
+                crate::word_as(0u32),
+                crate::word_as(flag != 0),
+                crate::word_as(0u32),
+                crate::word_as(option != 0),
+                crate::word_as(u32::MAX),
+                crate::word_as(0u32)
+            )
         );
         let player = commands::player(e);
-        e.call(0x0095_2c30, &args![player, a.this_obj]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0095_2c30,
+            crate::ai::player_character_p2::player_character_check_for_quest_target_update(
+                e,
+                crate::word_as(player),
+                crate::word_as(a.this_obj)
+            )
+        );
     }
     true
 }
@@ -135,7 +153,15 @@ pub fn script_remove_contained_reference(e: &mut Engine, a: ScriptArgs) -> bool 
         &args![base, 0u32, 1u32, 0u32, 1u32, 0u32, 0u32, 0u32, 1u32, 0u32],
     );
     let player = commands::player(e);
-    e.call(0x0095_2c30, &args![player, a.this_obj]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0095_2c30,
+        crate::ai::player_character_p2::player_character_check_for_quest_target_update(
+            e,
+            crate::word_as(player),
+            crate::word_as(a.this_obj)
+        )
+    );
     if typed_call!(
         crate::interface::FAMILY,
         0x0070_2360,
@@ -320,11 +346,23 @@ pub fn script_show_head_track_target(e: &mut Engine, a: ScriptArgs) -> bool {
         );
         if commands::echo_enabled(e) {
             if target != 0 {
-                let target_name = e.call(0x0055_d520, &args![target]).u32();
-                let name = e.call(0x0055_d520, &args![actor]).u32();
+                let target_name = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0055_d520,
+                    crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(target))
+                );
+                let name = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0055_d520,
+                    crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(actor))
+                );
                 commands::console_print(e, &args![MSG_LOOKING_AT, name, target_name]);
             } else {
-                let name = e.call(0x0055_d520, &args![actor]).u32();
+                let name = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0055_d520,
+                    crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(actor))
+                );
                 commands::console_print(e, &args![MSG_NOT_LOOKING_AT_ANYONE, name]);
             }
         }
@@ -530,7 +568,18 @@ pub fn script_set_open_state(e: &mut Engine, a: ScriptArgs) -> bool {
             (state < 3, 0x0101_abac)
         };
         if activate {
-            e.call(0x0057_3170, &args![reference, 0u32, 0u32, 0u32, 1u32]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_3170,
+                crate::cell_refs::object_refr_p4::tes_object_refr_activate(
+                    e,
+                    crate::word_as(reference),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(1u32)
+                )
+            );
         }
         typed_call!(
             crate::game_update::FAMILY,
@@ -698,7 +747,11 @@ pub fn script_get_weapon_health(e: &mut Engine, a: ScriptArgs) -> bool {
         let health = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_cdb0, crate::forms::component_queries::item_change_get_item_health(e, crate::word_as(item), crate::word_as(0u32)); words item, 0u32)).f64();
         commands::console_print(e, &args![MSG_WEAPON_HEALTH, health]);
     } else {
-        let name = e.call(0x0055_d520, &args![actor]).u32();
+        let name = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_d520,
+            crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(actor))
+        );
         commands::console_print(e, &args![MSG_NO_WEAPON, name]);
     }
     true
@@ -1017,7 +1070,7 @@ pub fn script_fire_weapon(e: &mut Engine, a: ScriptArgs) -> bool {
         return false;
     };
     if !a.this_obj.is_null() {
-        if weapon != 0 && typed_call!(crate::dispatch::FAMILY, 0x0040_1170, crate::dispatch::form_words::byte_at_4(e, crate::word_as(weapon)); registers weapon).u32() == 0x28 { if typed_call!(crate::ai::FAMILY, 0x008c_7aa0, crate::ai::actor_update::thread_is_special(e)) { let queue = typed_call!(crate::ai::FAMILY, 0x0045_37b0, crate::ai::actor_update::current_object(e)); typed_call!(crate::task_queue::FAMILY, 0x0087_aa40, crate::task_queue::interface::task_queue_interface_queue_weapon_fire(e, crate::word_as(queue), crate::word_as(weapon), crate::word_as(a.this_obj))); } else { e.call(0x0052_3150, &args![weapon, a.this_obj]); } } else { let name = e.vcall(a.script_obj.addr(), GET_NAME, &args![]).u32(); e.call(0x005b_5e40, &args![MSG_FIRE_WEAPON_NON_WEAPON, name]); }
+        if weapon != 0 && typed_call!(crate::dispatch::FAMILY, 0x0040_1170, crate::dispatch::form_words::byte_at_4(e, crate::word_as(weapon)); registers weapon).u32() == 0x28 { if typed_call!(crate::ai::FAMILY, 0x008c_7aa0, crate::ai::actor_update::thread_is_special(e)) { let queue = typed_call!(crate::ai::FAMILY, 0x0045_37b0, crate::ai::actor_update::current_object(e)); typed_call!(crate::task_queue::FAMILY, 0x0087_aa40, crate::task_queue::interface::task_queue_interface_queue_weapon_fire(e, crate::word_as(queue), crate::word_as(weapon), crate::word_as(a.this_obj))); } else { engine_core::typed_call!(crate::forms::FAMILY, 0x0052_3150, crate::forms::weapon::fn_00523150(e, crate::word_as(weapon), crate::word_as(a.this_obj))); } } else { let name = e.vcall(a.script_obj.addr(), GET_NAME, &args![]).u32(); e.call(0x005b_5e40, &args![MSG_FIRE_WEAPON_NON_WEAPON, name]); }
     }
     true
 }

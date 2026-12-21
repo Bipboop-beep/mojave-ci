@@ -1908,7 +1908,17 @@ pub fn remove_file_node(e: &mut Engine, list: Ptr, node: u32, previous: u32) -> 
                 0x004b_7210,
                 crate::game_update::readers::platform_swap_word(e)
             );
-            e.call(0x0071_5860, &args![manager, selected, 0xfc3u32, 1u32]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0071_5860,
+                crate::interface::interface_manager::interface_manager_set_current_focus_target(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(selected),
+                    crate::word_as(0xfc3u32),
+                    crate::word_as(1u32)
+                )
+            );
         }
     }
     if e.mem.u32(list.addr() + CONTAINER) != 0 {
@@ -2022,7 +2032,16 @@ pub fn filter_files(e: &mut Engine, list: Ptr, predicate: u32) {
         node = node_next(e, node);
     }
     let container = e.mem.u32(list.addr() + CONTAINER);
-    e.call(0x0071_5c60, &args![container, id, hidden]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_5c60,
+        crate::interface::interface_manager::fn_00715c60(
+            e,
+            crate::word_as(container),
+            crate::word_as(id),
+            crate::word_as(hidden)
+        )
+    );
     typed_call!(
         crate::interface::FAMILY,
         0x007d_9d50,

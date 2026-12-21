@@ -391,7 +391,15 @@ pub fn character_proxy_point_query(
             0x0062_1a40,
             camera_caster::character_proxy_hk_position(e, subject)
         );
-        e.call(SET_FROM_HK, &args![second, hk_position]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3f10,
+            crate::cell_refs::decal_picks::fn_004a3f10(
+                e,
+                crate::word_as(second),
+                crate::word_as(hk_position)
+            )
+        );
 
         let process = e.mem.u32(PLAYER_PROCESS_GLOBAL);
         let controller = typed_call!(
@@ -463,14 +471,22 @@ pub fn character_proxy_point_query(
             0x0043_b560,
             dispatch::scene::loaded_handle(e, Ptr::new(member))
         );
-        let holder = e.call(PROXY_HOLDER, &args![subject]).u32();
+        let holder = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_1a90,
+            crate::havok::camera_caster::contact_shape(e, crate::word_as(subject))
+        );
         let model_second = typed_call!(
             dispatch::FAMILY,
             0x0046_0140,
             dispatch::refs::at_10(e, Ptr::new(holder))
         )
         .addr();
-        let proxy = e.call(PROXY_CELL_HANDLE, &args![subject]).u32();
+        let proxy = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_1ad0,
+            crate::havok::camera_caster::controller_world(e, crate::word_as(subject))
+        );
         if proxy != 0 {
             typed_call!(FAMILY, 0x0062_19c0, proxy_touch_world_slot(e, proxy));
             let cell = typed_call!(
@@ -544,12 +560,24 @@ pub fn character_proxy_point_query(
                 );
                 if function != 0 {
                     let saved = x87_store32(
-                        e.call(CONTROLLER_READ_FLOAT, &args![controller_object])
-                            .f64(),
+                        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                            crate::havok::FAMILY,
+                            0x0062_1b00,
+                            crate::havok::decal_caster::float_at_10(
+                                e,
+                                crate::word_as(controller_object)
+                            )
+                        ))
+                        .f64(),
                     );
-                    e.call(
-                        CONTROLLER_WRITE_FLOAT,
-                        &args![controller_object, x87_quiet_bits(first_float)],
+                    engine_core::typed_call!(
+                        crate::havok::FAMILY,
+                        0x0062_1b20,
+                        crate::havok::decal_caster::set_float_at_10(
+                            e,
+                            crate::word_as(controller_object),
+                            crate::word_as(x87_quiet_bits(first_float))
+                        )
                     );
                     e.call(
                         function,
@@ -565,9 +593,14 @@ pub fn character_proxy_point_query(
                         0x0056_09f0,
                         cell_refs::fields::tesobjectrefr_read_i8(e, Ptr::new(result))
                     );
-                    e.call(
-                        CONTROLLER_WRITE_FLOAT,
-                        &args![controller_object, x87_quiet_bits(saved)],
+                    engine_core::typed_call!(
+                        crate::havok::FAMILY,
+                        0x0062_1b20,
+                        crate::havok::decal_caster::set_float_at_10(
+                            e,
+                            crate::word_as(controller_object),
+                            crate::word_as(x87_quiet_bits(saved))
+                        )
                     );
                 }
             }
@@ -937,7 +970,14 @@ pub fn fo_island_listener_on_deactivate(e: &mut Engine, _this: Ptr, island: Ptr)
                 );
                 e.with_stack(0x40, |e, transform| {
                     e.with_stack(0x34, |e, ni_transform| {
-                        e.call(STACK_TRANSFORM_CONSTRUCT, &args![transform]);
+                        engine_core::typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x0056_ded0,
+                            crate::cell_refs::refr_updates::fn_0056ded0(
+                                e,
+                                crate::word_as(transform)
+                            )
+                        );
                         typed_call!(
                             dispatch::FAMILY,
                             0x0047_6a80,
@@ -1038,11 +1078,16 @@ pub fn clear_active_island_counter(e: &mut Engine) {
 // Typed from 00624be0
 /// Adjusts `this` by `-4` and tail-jumps to `FOIslandActivationListener`'s deleting destructor `00624190`.
 pub fn fo_island_listener_entity_deleting_thunk(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
-    e.call(
-        ISLAND_DELETING_DTOR,
-        &args![this.addr().wrapping_sub(4), flags],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_4190,
+        crate::havok::collision_listener::delete_cell_listener(
+            e,
+            crate::word_as(this.addr().wrapping_sub(4)),
+            crate::word_as(flags)
+        )
     )
-    .u32()
+    .addr()
 }
 
 // Typed from 006286f0
@@ -1100,8 +1145,24 @@ pub fn loaded_area_bound_update(e: &mut Engine, this: Ptr) {
                 area_bound::set_minimum(e, min, min, object_box)
             );
         }
-        e.call(SET_FROM_HK, &args![bounds, min]);
-        e.call(SET_FROM_HK, &args![bounds.byte_add(0x10), max]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3f10,
+            crate::cell_refs::decal_picks::fn_004a3f10(
+                e,
+                crate::word_as(bounds),
+                crate::word_as(min)
+            )
+        );
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3f10,
+            crate::cell_refs::decal_picks::fn_004a3f10(
+                e,
+                crate::word_as(bounds.byte_add(0x10)),
+                crate::word_as(max)
+            )
+        );
         let cell = e.mem.u32(t + 0x20);
         let cell_object = typed_call!(
             game_update::FAMILY,
@@ -1429,7 +1490,15 @@ pub fn aabb_contains_box(e: &mut Engine, this: Ptr, out: Ptr, other: Ptr) -> Ptr
             cell_refs::tes_p2::fn_00458990(e, both, 7)
         )
     });
-    e.call(STORE_CONTAINMENT_FLAG, &args![out, u32::from(inside)]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_2570,
+        crate::havok::cell_mopp::construct_bool(
+            e,
+            crate::word_as(out),
+            crate::word_as(u32::from(inside))
+        )
+    );
     out
 }
 
@@ -1445,7 +1514,11 @@ pub fn loaded_area_bound_clear(e: &mut Engine, this: Ptr) {
             scene::helpers::pointer_assign(e, Ptr::new(t + index * 4 + 8), Ptr::new(0))
         );
     }
-    e.call(AREA_LIST_TEARDOWN, &args![t + 0x24]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(t + 0x24))
+    );
 }
 
 // Typed from 00628df0
@@ -1494,7 +1567,12 @@ pub fn loaded_area_bound_check_phantoms(
                     dispatch::refs::store_word(e, type_word, word)
                 );
                 if typed_call!(FAMILY, 0x0043_b4d0, filter::layer_of(e, type_word)) == 0x1e {
-                    let reference = e.call(FIND_COLLIDABLE_REF, &args![object]).u32();
+                    let reference = engine_core::typed_call!(
+                        crate::env::FAMILY,
+                        0x0062_b4e0,
+                        crate::env::shape::collidable_reference(e, crate::word_as(object))
+                    )
+                    .addr();
                     if reference != 0 && e.vcall(reference, REFR_SLOT_100, &[]).bool() {
                         typed_call!(
                             env::FAMILY,
@@ -1551,7 +1629,7 @@ pub fn loaded_area_bound_warp_body(e: &mut Engine, this: Ptr, reference: u32, ou
             0x0043_b560,
             dispatch::scene::loaded_handle(e, Ptr::new(reference))
         );
-        let collidable = e.call(FIND_COLLIDABLE_REF, &args![model]).u32();
+        let collidable = engine_core::typed_call!(crate::env::FAMILY, 0x0062_b4e0, crate::env::shape::collidable_reference(e, crate::word_as(model))).addr();
         let jip = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
             e.site(0x0062_9006, &[collidable])
         } else {
@@ -1566,7 +1644,7 @@ pub fn loaded_area_bound_warp_body(e: &mut Engine, this: Ptr, reference: u32, ou
                     0x0068_15c0,
                     leaf::same_word(e, at(0x28))
                 );
-                e.call(STACK_TRANSFORM_CONSTRUCT, &args![at(0x70)]);
+                engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_ded0, crate::cell_refs::refr_updates::fn_0056ded0(e, crate::word_as(at(0x70))));
             }
         }
         e.vcall(reference, 0xf4, &args![at(0x70)]);
@@ -1724,7 +1802,7 @@ pub fn loaded_area_bound_warp_body(e: &mut Engine, this: Ptr, reference: u32, ou
                     0x0068_15c0,
                     leaf::same_word(e, position)
                 );
-                e.call(STACK_TRANSFORM_CONSTRUCT, &args![at(0x180)]);
+                engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_ded0, crate::cell_refs::refr_updates::fn_0056ded0(e, crate::word_as(at(0x180))));
                 e.vcall(reference, 0xf4, &args![at(0x180)]);
                 typed_call!(
                     dispatch::FAMILY,
@@ -1770,7 +1848,7 @@ pub fn loaded_area_bound_warp_body(e: &mut Engine, this: Ptr, reference: u32, ou
                         env::loadedareabound::fn_006299c0(e, Ptr::new(out), element)
                     );
                 }
-                e.call(REFERENCE_SET_POSITION, &args![actor, position]);
+                engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_10f0, crate::cell_refs::object_refr::fn_005610f0(e, crate::word_as(actor), crate::word_as(position)));
                 let small = f32::from_bits(x87_quiet_bits(e.global::<u32>(SMALL_Z_BUMP_GLOBAL)));
                 typed_call!(
                     cell_refs::FAMILY,
@@ -1876,7 +1954,7 @@ pub fn loaded_area_bound_warp_body(e: &mut Engine, this: Ptr, reference: u32, ou
             );
             let raised = x87_add(x87_load32(e.mem.u32(height)), x87_m32(lift));
             e.mem.set_u32(height, x87_store32(raised));
-            e.call(REFERENCE_SET_POSITION, &args![reference, at(0x28)]);
+            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_10f0, crate::cell_refs::object_refr::fn_005610f0(e, crate::word_as(reference), crate::word_as(at(0x28))));
             let small = f32::from_bits(x87_quiet_bits(e.global::<u32>(SMALL_Z_BUMP_GLOBAL)));
             typed_call!(
                 cell_refs::FAMILY,
@@ -1984,7 +2062,11 @@ pub fn water_zone_construct(e: &mut Engine, this: Ptr, reference: u32, second: u
 // Typed from 006312d0
 /// Removes the water zone looked up by `key` from every tracked reference's extra data and from `this + 0x14`.
 pub fn water_listener_remove_zone(e: &mut Engine, this: Ptr, key: u32) {
-    let object = e.call(WATER_ZONE_FIND, &args![key]).u32();
+    let object = engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_fe80,
+        crate::env::water::water_entry(e, crate::word_as(key))
+    );
     if object == 0 {
         return;
     }
@@ -2027,7 +2109,15 @@ pub fn water_listener_remove_zone(e: &mut Engine, this: Ptr, key: u32) {
             zone_target::next_entry(e, Ptr::new(node))
         );
     }
-    e.call(WATER_ZONE_REMOVE, &args![this.addr() + 0x14, object]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_05e0,
+        crate::havok::zone_target::discard_target(
+            e,
+            crate::word_as(this.addr() + 0x14),
+            crate::word_as(object)
+        )
+    );
 }
 
 // Typed from 00631370
@@ -2055,7 +2145,15 @@ pub fn water_listener_prune_contacts(
         let triple = e.mem.u32(item_slot);
         let first = e.mem.u32(triple);
         if e.vcall(first, REFR_GET_3D, &args![]).u32() == 0 {
-            e.call(WATER_PAIR_TAKE_BACK, &args![this, triple]);
+            engine_core::typed_call!(
+                crate::env::FAMILY,
+                0x0062_fc70,
+                crate::env::water_listener::carry_out_removal(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(triple)
+                )
+            );
             unlink_water_node(e, list, node);
             typed_call!(
                 draw_f::FAMILY,
@@ -2095,7 +2193,15 @@ pub fn water_listener_prune_contacts(
             }
             if selected {
                 if keep == 0 {
-                    e.call(WATER_PAIR_TAKE_BACK, &args![this, triple]);
+                    engine_core::typed_call!(
+                        crate::env::FAMILY,
+                        0x0062_fc70,
+                        crate::env::water_listener::carry_out_removal(
+                            e,
+                            crate::word_as(this),
+                            crate::word_as(triple)
+                        )
+                    );
                 }
                 unlink_water_node(e, list, node);
                 typed_call!(
@@ -2128,7 +2234,12 @@ pub fn ni_pointer_list_push_front(e: &mut Engine, this: Ptr, source: Ptr) {
     ) {
         let block = typed_call!(crt::FAMILY, 0x0040_1000, crt::crt_a::operator_new(e, 8)).addr();
         let node = if block != 0 {
-            e.call(HISTORY_NODE_CONSTRUCT, &args![block, this]).u32()
+            engine_core::typed_call!(
+                crate::env::FAMILY,
+                0x0063_17f0,
+                crate::env::water::construct_link(e, crate::word_as(block), crate::word_as(this))
+            )
+            .addr()
         } else {
             0
         };
@@ -2147,7 +2258,11 @@ pub fn ni_pointer_list_push_front(e: &mut Engine, this: Ptr, source: Ptr) {
 /// Destroys a `SettingT<BlendSettingCollection>`, unregistering via collection slot `+8` and calling `00404950`.
 pub fn blend_setting_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), BLEND_SETTING_VTABLE);
-    let collection = e.call(BLEND_SETTING_COLLECTION, &[]).u32();
+    let collection = engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0063_2e20,
+        crate::env::blend::collection(e)
+    );
     e.vcall(collection, 0x8, &args![this]);
     typed_call!(
         magic::FAMILY,
@@ -2165,7 +2280,11 @@ pub fn blend_setting_construct(e: &mut Engine, this: Ptr, name: u32, value: u32)
         magic::lifecycle::effectitem_construct(e, this, Ptr::new(name), value)
     );
     e.mem.set_u32(this.addr(), BLEND_SETTING_VTABLE);
-    let collection = e.call(BLEND_SETTING_COLLECTION, &[]).u32();
+    let collection = engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0063_2e20,
+        crate::env::blend::collection(e)
+    );
     e.vcall(collection, 0x4, &args![this]);
     this
 }

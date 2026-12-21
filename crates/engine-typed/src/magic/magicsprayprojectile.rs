@@ -54,7 +54,11 @@ pub fn magic_spray_projectile_magic_spray_projectile(
     e.mem.set_u32(base, MAGIC_SPRAY_PROJECTILE_VTABLE);
     e.mem
         .set_u32(base.wrapping_add(0x18), MAGIC_SPRAY_PROJECTILE_VTABLE_18);
-    e.call(INIT_HAVOK, &args![base]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0093_0c70,
+        crate::ai::mobile_object_updates::mobile_object_init_havok(e, crate::word_as(base))
+    );
     this
 }
 

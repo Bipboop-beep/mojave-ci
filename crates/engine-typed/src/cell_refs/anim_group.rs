@@ -922,7 +922,11 @@ pub fn fn_005f3a20(e: &mut Engine, sequence: Ptr, filename: Ptr) -> Ptr {
             let mut stop_notes = false;
             for key_index in 0..note_count {
                 let key = note_keys + key_index * 8;
-                let handle = e.call(0x0071_7e50, &args![key]).u32();
+                let handle = engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0071_7e50,
+                    crate::ai::baseprocess::fn_00717e50(e, crate::word_as(key))
+                );
                 let note_string = frame.addr() + 0x1b0;
                 typed_call!(
                     crate::forms::FAMILY,

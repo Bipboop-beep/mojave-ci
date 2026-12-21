@@ -1256,14 +1256,14 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                         let target_ref = reference_for_3d(e, target);
                         if !is_landscape
                             && (target_ref == 0
-                                || !e.call(0x004a_1060, &args![target_ref, 1u32]).bool())
+                                || !engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_1060, crate::cell_refs::bgsdecalmanager::fn_004a1060(e, crate::word_as(target_ref), crate::word_as(1u32))))
                         {
                             continue;
                         }
                         let tes = e.mem.u32(TES);
                         let at = point_at(e, contact);
-                        let spot = e.call(0x0045_19d0, &args![tes, at[0], at[1], at[2]]).u32();
-                        e.call(0x004a_37b0, &args![decal_info]);
+                        let spot = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0045_19d0, crate::cell_refs::tes_rest::fn_004519d0(e, crate::word_as(tes), crate::word_as(at[0]), crate::word_as(at[1]), crate::word_as(at[2])));
+                        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_37b0, crate::cell_refs::bgsdecalmanager::fn_004a37b0(e, crate::word_as(decal_info)));
                         copy_point(e, decal_info, decal_origin);
                         copy_point(e, decal_info + 0xc, decal_direction);
                         e.mem.set_u32(decal_info + 0x38, size.to_bits());
@@ -1650,7 +1650,7 @@ pub fn eye_vector(e: &mut Engine, this: Ptr, position: Ptr, direction: Ptr, offs
         let product = frame.addr() + 0x60;
         same_word(e, matrix);
         let heading = stored(e.vcall(actor, 0x2bc, &args![0u32]).f64());
-        e.call(0x004a_0c90, &args![matrix, heading]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_0c90, crate::cell_refs::bgsdecalmanager::fn_004a0c90(e, crate::word_as(matrix), crate::word_as(heading)));
         if actor == e.mem.u32(PLAYER) {
             same_word(e, x_rotation);
             let looking = typed_call!(FAMILY, 0x0093_1d70, movement::looking(e, this));

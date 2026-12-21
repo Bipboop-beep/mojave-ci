@@ -374,7 +374,17 @@ pub fn fn_00739970(e: &mut Engine, this: Ptr, flag: u8) {
         zero
     };
     let geometry = e.mem.u32(this.addr() + 0xdbc);
-    e.call(SET_FLOATS, &args![geometry, zero, zero, last]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_c1f0,
+        crate::forms::run_004baf10::fn_004bc1f0(
+            e,
+            crate::word_as(geometry),
+            crate::word_as(zero),
+            crate::word_as(zero),
+            crate::word_as(last)
+        )
+    );
 }
 
 /// The shoe's count after a shuffle: 0x34 a deck.
@@ -1856,7 +1866,17 @@ fn set_chip_heights(e: &mut Engine, this: Ptr, heights: &[(u32, ChipHeight)]) {
         };
         let chip = e.mem.u32(base + offset);
         let zero = x87_store32(0.0);
-        e.call(SET_FLOATS, &args![chip, zero, zero, bits]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_c1f0,
+            crate::forms::run_004baf10::fn_004bc1f0(
+                e,
+                crate::word_as(chip),
+                crate::word_as(zero),
+                crate::word_as(zero),
+                crate::word_as(bits)
+            )
+        );
     }
 }
 
@@ -2290,7 +2310,7 @@ pub fn black_jack_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
                 )
                 .addr();
                 let controller = e.mem.u32(base + set.controller);
-                let sequence = e.call(SEQUENCE, &args![controller, fixed]).u32();
+                let sequence = engine_core::typed_call!(crate::forms::FAMILY, 0x0047_a520, crate::forms::bgsopencloseform::fn_0047a520(e, crate::word_as(controller), crate::word_as(fixed)));
                 e.mem.set_u32(base + offset, sequence);
                 engine_core::typed_call!(
                     crate::cell_refs::FAMILY,

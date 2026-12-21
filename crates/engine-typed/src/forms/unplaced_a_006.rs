@@ -198,7 +198,11 @@ pub fn creature_copy(e: &mut Engine, this: Ptr, source: u32) {
         0x0040_1460,
         crt::mem::memcpy_wrapper(e, Ptr::new(t + 0x12c), from, 4)
     );
-    let ptr_30 = e.call(PLUS_FOUR, &args![creature + 0x30]).u32();
+    let ptr_30 = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(creature + 0x30))
+    );
     let word_34 = e.mem.u32(ptr_30);
     e.mem.set_u32(t + 0x34, word_34);
 
@@ -627,7 +631,11 @@ pub fn tesnpc_destruct_body(e: &mut Engine, this: Ptr) {
     for (offset, vtable) in TESNPC_VTABLES {
         e.mem.set_u32(base + offset, vtable);
     }
-    e.call(NPC_CLEAN_UP, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0060_1750,
+        crate::forms::actor_inventory::clear_npc_face(e, crate::word_as(this))
+    );
     if typed_call!(
         FAMILY,
         0x0046_1580,
@@ -763,7 +771,11 @@ pub fn topic_has_quest_entry(e: &mut Engine, this: Ptr, quest: u32, flag: u8) ->
     if quest == 0 {
         return false;
     }
-    let mut node = e.call(TOPIC_QUEST_LIST, &args![this]).u32();
+    let mut node = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005d_8a70,
+        crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(this))
+    );
     loop {
         if node == 0 {
             return false;
@@ -774,7 +786,11 @@ pub fn topic_has_quest_entry(e: &mut Engine, this: Ptr, quest: u32, flag: u8) ->
         let entry = actor_base_data::node_item(e, node);
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         if e.mem.u32(entry) == quest {
-            let infos = e.call(PLUS_FOUR, &args![entry]).u32();
+            let infos = engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0071_7e50,
+                crate::ai::baseprocess::fn_00717e50(e, crate::word_as(entry))
+            );
             let count = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, infos));
             return count > 0 || flag == 0;
         }
@@ -784,7 +800,11 @@ pub fn topic_has_quest_entry(e: &mut Engine, this: Ptr, quest: u32, flag: u8) ->
 // Typed from 00619c50
 /// Finds the per-quest entry in `this` whose info array contains `info`, or 0.
 pub fn topic_find_entry_for_info(e: &mut Engine, this: Ptr, info: u32) -> u32 {
-    let mut node = e.call(TOPIC_QUEST_LIST, &args![this]).u32();
+    let mut node = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005d_8a70,
+        crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(this))
+    );
     loop {
         if node == 0 {
             return 0;
@@ -794,7 +814,11 @@ pub fn topic_find_entry_for_info(e: &mut Engine, this: Ptr, info: u32) -> u32 {
         }
         let entry = actor_base_data::node_item(e, node);
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
-        let infos = e.call(PLUS_FOUR, &args![entry]).u32();
+        let infos = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(entry))
+        );
         let count = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, infos));
         let mut index = 0u32;
         while index < count {
@@ -824,7 +848,11 @@ pub fn topic_find_quest_for_info(e: &mut Engine, this: Ptr, info: u32) -> u32 {
             topic_find_quest_for_info(e, topic, info)
         );
     }
-    let mut node = e.call(TOPIC_QUEST_LIST, &args![this]).u32();
+    let mut node = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005d_8a70,
+        crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(this))
+    );
     loop {
         if node == 0 {
             return 0;
@@ -834,7 +862,11 @@ pub fn topic_find_quest_for_info(e: &mut Engine, this: Ptr, info: u32) -> u32 {
         }
         let entry = actor_base_data::node_item(e, node);
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
-        let infos = e.call(PLUS_FOUR, &args![entry]).u32();
+        let infos = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(entry))
+        );
         let count = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, infos));
         let mut index = 0u32;
         while index < count {
@@ -855,7 +887,11 @@ pub fn topic_flag_bit_0(e: &mut Engine, this: Ptr) -> bool {
 // Typed from 00619f70
 /// Returns the info array (`+4`) of `this`'s first per-quest entry matching `quest` (with `+0x2c == 0` when null).
 pub fn topic_quest_infos(e: &mut Engine, this: Ptr, quest: u32) -> u32 {
-    let mut node = e.call(TOPIC_QUEST_LIST, &args![this]).u32();
+    let mut node = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005d_8a70,
+        crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(this))
+    );
     while node != 0 {
         if actor_base_data::node_item(e, node) == 0 {
             break;
@@ -863,7 +899,11 @@ pub fn topic_quest_infos(e: &mut Engine, this: Ptr, quest: u32) -> u32 {
         let entry = actor_base_data::node_item(e, node);
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         if e.mem.u32(entry) == quest && (quest != 0 || e.mem.u32(entry + 0x2c) == 0) {
-            return e.call(PLUS_FOUR, &args![entry]).u32();
+            return engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0071_7e50,
+                crate::ai::baseprocess::fn_00717e50(e, crate::word_as(entry))
+            );
         }
     }
     0
@@ -1050,11 +1090,23 @@ pub fn sort_topics_for_quest(e: &mut Engine, filter: u32) -> bool {
 /// Calls vtable `+0x88` on `this`, then bubble-sorts its per-quest list descending by `005c3bd0` key.
 pub fn topic_sort_quest_entries(e: &mut Engine, this: Ptr) -> bool {
     e.vcall(this.addr(), 0x88, &args![]);
-    let list = e.call(TOPIC_QUEST_LIST, &args![this]).u32();
-    let count = e.call(LIST_COUNT, &args![list]).i32();
+    let list = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005d_8a70,
+        crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(this))
+    );
+    let count = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(list))
+    );
     let mut pass = 0i32;
     while pass < count.wrapping_sub(1) {
-        let mut node = e.call(TOPIC_QUEST_LIST, &args![this]).u32();
+        let mut node = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005d_8a70,
+            crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(this))
+        );
         while node != 0 && actor_base_data::node_item(e, node) != 0 {
             if typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node)) != 0 {
                 let first = actor_base_data::node_item(e, node);
@@ -1405,7 +1457,11 @@ pub fn u32_less(_e: &mut Engine, a: u32, b: u32) -> bool {
 // Typed from 0061f440
 /// Forwards `this` to `0061cad0` to clear a topic info response list.
 pub fn topic_info_clear_responses(e: &mut Engine, this: Ptr) {
-    e.call(CLEAR_RESPONSES, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_cad0,
+        crate::forms::topic_info::clear_responses(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00642660

@@ -120,7 +120,15 @@ pub fn fn_00509f80(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             CHUNK_EDID => load_editor_id(e, base, file),
             CHUNK_MODL | CHUNK_MODT => {
                 let model = if base == 0 { 0 } else { base + 0x30 };
-                e.call(MODEL_LOAD_MODEL_CHUNK, &args![model, file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_92d0,
+                    crate::forms::models::load_model(
+                        e,
+                        crate::word_as(model),
+                        crate::word_as(file)
+                    )
+                );
             }
             _ => {}
         }
@@ -372,7 +380,15 @@ pub fn fn_0050a930(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             CHUNK_MODL | CHUNK_MODT | CHUNK_MODD | CHUNK_MOSD => {
                 let model = if base == 0 { 0 } else { base + 0x4c };
-                e.call(MODEL_LOAD_MODEL_CHUNK, &args![model, file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_92d0,
+                    crate::forms::models::load_model(
+                        e,
+                        crate::word_as(model),
+                        crate::word_as(file)
+                    )
+                );
             }
             CHUNK_MODS => {
                 let size = typed_call!(
@@ -405,7 +421,17 @@ pub fn fn_0050a930(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     .into_ret()
                     .u16(),
                 );
-                e.call(0x0048_a7b0, &args![base + 0x4c, buffer, size, version]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_a7b0,
+                    crate::forms::texture_swaps::unpack(
+                        e,
+                        crate::word_as(base + 0x4c),
+                        crate::word_as(buffer),
+                        crate::word_as(size),
+                        crate::word_as(version)
+                    )
+                );
                 e.mem.free(buffer);
             }
             _ => {}

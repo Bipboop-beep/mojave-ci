@@ -245,7 +245,11 @@ pub fn add_occluder(e: &mut Engine, this: Ptr, occluder: u32) {
         .call(OCCLUDER_NODE_ALLOCATE, &args![list.wrapping_add(8)])
         .u32();
     e.mem.set_u32(node.wrapping_add(8), occluder);
-    e.call(OCCLUDER_NODE_INSERT, &args![list, node]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_9a70,
+        crate::cell_refs::cell_queries::fn_00559a70(e, crate::word_as(list), crate::word_as(node))
+    );
 }
 
 // Typed from 00c39ad0

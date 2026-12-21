@@ -1457,7 +1457,7 @@ pub fn lock_pick_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
                 let angle = x87_quiet_bits(e.global::<u32>(LOCK_TILT));
                 { let arg0 = tilt; let arg1 = angle; engine_core::typed_call!(crate::forms::FAMILY, 0x0052_4ac0, crate::forms::impact_records::nimatrix3_make_x_rotation(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) };
                 let angle = x87_quiet_bits(e.global::<u32>(LOCK_TILT));
-                e.call(MATRIX_ROTATION_4A0C90, &args![turn, angle]);
+                engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_0c90, crate::cell_refs::bgsdecalmanager::fn_004a0c90(e, crate::word_as(turn), crate::word_as(angle)));
                 let rotation = typed_call!(
                     crate::dispatch::FAMILY,
                     0x0043_f8d0,
@@ -1484,9 +1484,16 @@ pub fn lock_pick_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
     });
     let x = x87_quiet_bits(e.global::<u32>(LOCK_MODEL_X));
     let node = lock_model(e);
-    e.call(
-        NODE_SET_TRANSLATE_XYZ,
-        &args![node, x, 0.0f32.to_bits(), 0.0f32.to_bits()],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_c1f0,
+        crate::forms::run_004baf10::fn_004bc1f0(
+            e,
+            crate::word_as(node),
+            crate::word_as(x),
+            crate::word_as(0.0f32.to_bits()),
+            crate::word_as(0.0f32.to_bits())
+        )
     );
     e.with_stack(0xc, |e, data| {
         typed_call!(
@@ -1643,7 +1650,15 @@ fn sequence_by_name(e: &mut Engine, manager: u32, name: u32) -> u32 {
             )
         )
         .addr();
-        let sequence = e.call(GET_SEQUENCE_BY_NAME, &args![manager, fixed]).u32();
+        let sequence = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_a520,
+            crate::forms::bgsopencloseform::fn_0047a520(
+                e,
+                crate::word_as(manager),
+                crate::word_as(fixed)
+            )
+        );
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_81b0,
@@ -2253,7 +2268,12 @@ pub fn lock_pick_menu_rotate_lockpick(e: &mut Engine, this: Ptr) {
         let device = controls_device(e);
         let axis = e.call(CONTROL_MOUSE_AXIS, &args![device, 1u32]).i32();
         let axis = f64::from(axis);
-        let width = e.call(INTERFACE_SCREEN_WIDTH, &args![]).f64();
+        let width = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0071_5d40,
+            crate::interface::interface_manager::interface_manager_get_screen_width(e)
+        ))
+        .f64();
         let mouse = f64::from(typed_call!(
             crate::interface::FAMILY,
             0x0070_6e50,
@@ -3145,7 +3165,15 @@ fn open_lock(e: &mut Engine, base: u32) {
                 let amount_at = setting_float(e, KARMA_SETTING);
                 let amount = ftol(e, x87_load32(e.mem.u32(amount_at)));
                 let player = e.global::<u32>(PLAYER);
-                e.call(REWARD_KARMA, &args![player, super::bits(amount)]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0094_fd30,
+                    crate::ai::player_character_p2::player_character_reward_karma(
+                        e,
+                        crate::word_as(player),
+                        crate::word_as(super::bits(amount))
+                    )
+                );
             }
         }
     }
@@ -3174,7 +3202,18 @@ fn open_lock(e: &mut Engine, base: u32) {
     }
     let player = e.global::<u32>(PLAYER);
     let target = e.mem.u32(base + LOCK_TARGET);
-    e.call(ACTIVATE, &args![target, player, 0u32, 0u32, 1u32]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_3170,
+        crate::cell_refs::object_refr_p4::tes_object_refr_activate(
+            e,
+            crate::word_as(target),
+            crate::word_as(player),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(1u32)
+        )
+    );
     let target = e.mem.u32(base + LOCK_TARGET);
     if e.mem.u8(target.wrapping_add(4)) == 0x1c {
         let player = e.global::<u32>(PLAYER);

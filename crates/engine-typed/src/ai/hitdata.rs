@@ -530,18 +530,20 @@ pub fn hit_data_determine_outcome(e: &mut Engine, this: Ptr<HitData>) {
             } else {
                 0
             };
-            e.call(
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
                 0x0064_6e50,
-                &args![
-                    owner,
-                    weapon,
-                    chance,
-                    0u32,
-                    0u32,
-                    u32::from(explodes),
-                    dismember,
-                    explode
-                ],
+                crate::forms::combat_formulas::dismember_roll(
+                    e,
+                    crate::word_as(owner),
+                    crate::word_as(weapon),
+                    crate::word_as(chance),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(u32::from(explodes)),
+                    crate::word_as(dismember),
+                    crate::word_as(explode)
+                )
             );
         }
         if e.mem.u8(dismember) != 0 {
@@ -1681,7 +1683,15 @@ fn limb_ray(e: &mut Engine, hit: Ptr<HitData>, parts: u32, ebp: u32) -> Option<u
     if caster != 0 {
         let aggressor = e.get(hit, HitData::pAggressor);
         let not_player = u32::from(aggressor != e.mem.u32(PLAYER_011DEA3C));
-        let cast = e.call(0x0062_6dd0, &args![not_player, 1u32]).u32();
+        let cast = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_6dd0,
+            crate::havok::melee_casters::lookup(
+                e,
+                crate::word_as(not_player),
+                crate::word_as(1u32)
+            )
+        );
         let source = typed_call!(
             crate::game_update::FAMILY,
             0x0045_43c0,
@@ -1698,7 +1708,17 @@ fn limb_ray(e: &mut Engine, hit: Ptr<HitData>, parts: u32, ebp: u32) -> Option<u
                 crate::word_as(source)
             )
         );
-        e.call(0x0062_6b30, &args![cast, start, eye_vector, length]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_6b30,
+            crate::havok::melee_casters::cast(
+                e,
+                crate::word_as(cast),
+                crate::word_as(start),
+                crate::word_as(eye_vector),
+                crate::word_as(length)
+            )
+        );
         let collector = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, cast));
         let result = typed_call!(
             crate::havok::FAMILY,
@@ -1751,7 +1771,11 @@ fn limb_ray(e: &mut Engine, hit: Ptr<HitData>, parts: u32, ebp: u32) -> Option<u
                 .into_ret()
                 .u32();
                 let local = ebp - 0x140;
-                e.call(0x0063_2d40, &args![local, entry]);
+                engine_core::typed_call!(
+                    crate::env::FAMILY,
+                    0x0063_2d40,
+                    crate::env::cast::copy_contact(e, crate::word_as(local), crate::word_as(entry))
+                );
                 let collidable = e.mem.u32(ebp - 0xf8);
                 let body = typed_call!(
                     crate::forms::FAMILY,
@@ -2011,7 +2035,11 @@ fn pick_limb(e: &mut Engine, hit: Ptr<HitData>, parts: u32, random: Ptr, ebp: u3
     }
     let ray = ebp - 0x1c0;
     let origin = ebp - 0x1d0;
-    e.call(0x0062_40d0, &args![ray]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_40d0,
+        crate::havok::collision_listener::construct_record(e, crate::word_as(ray))
+    );
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, origin));
     typed_call!(
         crate::dispatch::FAMILY,
@@ -2131,7 +2159,17 @@ fn apply_part(e: &mut Engine, hit: Ptr<HitData>, part: u32) {
         0
     };
     let damage = x87_quiet_bits(e.get(hit, HitData::fHealthDamage));
-    let limb_damage = e.call(0x0064_7a30, &args![owner, part, damage]).f64();
+    let limb_damage = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_7a30,
+        crate::forms::scales::health_percentage(
+            e,
+            crate::word_as(owner),
+            crate::word_as(part),
+            crate::word_as(damage)
+        )
+    ))
+    .f64();
     e.set(hit, HitData::fTargetedLimbDamage, x87_store32(limb_damage));
     let target = e.get(hit, HitData::pTarget);
     if e.vcall(target, 0x360, &args![]).bool() {

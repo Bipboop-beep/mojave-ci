@@ -769,7 +769,11 @@ fn component_of(source: u32, offset: u32) -> u32 {
 }
 
 fn container_list_head(e: &mut Engine, container: u32) -> u32 {
-    e.call(ADDRESS_OF_4, &args![container]).u32()
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(container))
+    )
 }
 
 fn copy_child_data(e: &mut Engine, child: u32, copy: u32, pointer: u32) {
@@ -798,7 +802,15 @@ fn copy_extra_onto_dropped(e: &mut Engine, dropped: u32, split: u32) {
         0x0041_8860,
         crate::extra_data::access::scale(e, crate::word_as(split))
     );
-    e.call(REFERENCE_SET_SCALE, &args![dropped, scale]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_7490,
+        crate::cell_refs::refr_models::fn_00567490(
+            e,
+            crate::word_as(dropped),
+            crate::word_as(scale)
+        )
+    );
     let list = reference_extra_list(e, dropped);
     engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_2490, crate::extra_data::copy::copy_list_for_reference(e, crate::word_as(list), crate::word_as(split), true); words list, split, 1u32);
     let list = reference_extra_list(e, dropped);
@@ -905,7 +917,15 @@ fn drop_referenced_item(
         0x0041_8860,
         crate::extra_data::access::scale(e, crate::word_as(*split))
     );
-    e.call(REFERENCE_SET_SCALE, &args![*result, scale]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_7490,
+        crate::cell_refs::refr_models::fn_00567490(
+            e,
+            crate::word_as(*result),
+            crate::word_as(scale)
+        )
+    );
     let list = reference_extra_list(e, *result);
     engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_2490, crate::extra_data::copy::copy_list_for_reference(e, crate::word_as(list), crate::word_as(*split), crate::word_as(other_is_null as u32)); words list, *split, other_is_null as u32);
     let list = reference_extra_list(e, *result);
@@ -1090,7 +1110,13 @@ fn fill_item_from_entry(
                 == e.get(this, InventoryChanges::pRef).addr());
         if copy_lists && e.mem.u32(entry) != 0 && {
             let head = e.mem.u32(entry);
-            e.call(LIST_COUNT_NONNULL, &args![head]).u32() != 0
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x005a_e380,
+                crate::ai::vats::vats_get_count(e, crate::word_as(head))
+            ))
+            .u32()
+                != 0
         } {
             if e.mem.u32(result) == 0 {
                 let node = new_list_node(e);
@@ -2413,7 +2439,12 @@ fn run_form_scripts(
         );
         return;
     }
-    let listed = e.call(LIST_COUNT_NONNULL, &args![head]).u32() as i32;
+    let listed = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(head))
+    ))
+    .u32() as i32;
     let missing = entry_number(e, entry) - listed;
     let mut cursor = head;
     while cursor != 0 && list_item(e, cursor) != 0 {
@@ -2565,7 +2596,14 @@ fn trim_extra_lists(e: &mut Engine, entry: u32, total: u32) {
     if list == 0 || list_item(e, list) == 0 {
         return;
     }
-    while total < e.call(LIST_COUNT_NONNULL, &args![list]).u32() {
+    while total
+        < engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x005a_e380,
+            crate::ai::vats::vats_get_count(e, crate::word_as(list))
+        ))
+        .u32()
+    {
         let popped = list_item(e, list);
         list_pop_head(e, list);
         if popped != 0 {
@@ -4582,7 +4620,14 @@ pub fn add_object(e: &mut Engine, this: Ptr<InventoryChanges>, form: u32, extra:
                 && e.mem.u32(entry) != 0
             {
                 let head = e.mem.u32(entry);
-                if e.call(LIST_COUNT_NONNULL, &args![head]).u32() != 0 {
+                if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x005a_e380,
+                    crate::ai::vats::vats_get_count(e, crate::word_as(head))
+                ))
+                .u32()
+                    != 0
+                {
                     let first = list_item(e, head);
                     if engine_core::typed_call!(
                         crate::extra_data::FAMILY,
@@ -6257,7 +6302,15 @@ pub fn remove_items(
                             );
                             let value = e.mem.f32(reward);
                             let amount = float_to_int(e, value as f64);
-                            e.call(PLAYER_REWARD_KARMA, &args![player, amount]);
+                            engine_core::typed_call!(
+                                crate::ai::FAMILY,
+                                0x0094_fd30,
+                                crate::ai::player_character_p2::player_character_reward_karma(
+                                    e,
+                                    crate::word_as(player),
+                                    crate::word_as(amount)
+                                )
+                            );
                         }
                         engine_core::typed_call!(crate::ai::FAMILY, 0x0096_6a70, crate::ai::playercharacter_p3::player_character_add_note(e, crate::word_as(player), crate::word_as(form), 1u8); words player, form, 1u32);
                     } else {
@@ -6371,7 +6424,11 @@ pub fn best_ammunition(
         let mut best_container_form = 0u32;
         let mut best_changes_form = 0u32;
         let container = typed_call!(crate::dispatch::FAMILY,0x004b_ffb0,crate::dispatch::refs::container_of(e,this.cast()); inline);
-        let mut node = e.call(CONTAINER_OBJECT_LIST, &args![container]).u32();
+        let mut node = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(container))
+        );
         while node != 0 {
             let object = list_item(e, node);
             let mut ammo = 0u32;
@@ -6573,7 +6630,11 @@ pub fn best_weapon(
             delete_item_change(e, worn);
         }
         let container = typed_call!(crate::dispatch::FAMILY,0x004b_ffb0,crate::dispatch::refs::container_of(e,this.cast()); inline);
-        let mut node = e.call(CONTAINER_OBJECT_LIST, &args![container]).u32();
+        let mut node = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(container))
+        );
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0066_ef50,
@@ -6890,7 +6951,11 @@ pub fn best_slot_armor(
             delete_item_change(e, worn);
         }
         let container = typed_call!(crate::dispatch::FAMILY,0x004b_ffb0,crate::dispatch::refs::container_of(e,this.cast()); inline);
-        let mut node = e.call(CONTAINER_OBJECT_LIST, &args![container]).u32();
+        let mut node = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(container))
+        );
 
         while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
             let object = list_item(e, node);
@@ -7040,7 +7105,11 @@ pub fn visible_stack_count(e: &mut Engine, this: Ptr<InventoryChanges>, include_
     let container = typed_call!(crate::dispatch::FAMILY,0x004b_ffb0,crate::dispatch::refs::container_of(e,this.cast()); inline);
     if container != 0 {
         let container = typed_call!(crate::dispatch::FAMILY,0x004b_ffb0,crate::dispatch::refs::container_of(e,this.cast()); inline);
-        let mut node = e.call(CONTAINER_OBJECT_LIST, &args![container]).u32();
+        let mut node = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(container))
+        );
         while node != 0 && list_item(e, node) != 0 {
             let mut object = list_item(e, node);
             let form = e.mem.u32(object + 4);
@@ -7378,7 +7447,13 @@ pub fn stack_by_index(e: &mut Engine, this: Ptr<InventoryChanges>, index: i32) -
                                 == e.get(this, InventoryChanges::pRef).addr());
                         if copy_lists && e.mem.u32(entry) != 0 && {
                             let head = e.mem.u32(entry);
-                            e.call(LIST_COUNT_NONNULL, &args![head]).u32() != 0
+                            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                                crate::ai::FAMILY,
+                                0x005a_e380,
+                                crate::ai::vats::vats_get_count(e, crate::word_as(head))
+                            ))
+                            .u32()
+                                != 0
                         } {
                             if e.mem.u32(result) == 0 {
                                 let node = new_list_node(e);
@@ -7470,7 +7545,18 @@ pub fn stack_by_index(e: &mut Engine, this: Ptr<InventoryChanges>, index: i32) -
                                     && e.mem.u32(entry) != 0
                                     && {
                                         let head = e.mem.u32(entry);
-                                        e.call(LIST_COUNT_NONNULL, &args![head]).u32() != 0
+                                        engine_core::abi::RetVal::into_ret(
+                                            engine_core::typed_call!(
+                                                crate::ai::FAMILY,
+                                                0x005a_e380,
+                                                crate::ai::vats::vats_get_count(
+                                                    e,
+                                                    crate::word_as(head)
+                                                )
+                                            ),
+                                        )
+                                        .u32()
+                                            != 0
                                     }
                                 {
                                     if e.mem.u32(result) == 0 {
@@ -7799,7 +7885,13 @@ pub fn inventory_changes_get_next_oei_fast_inventory_item(
                                 && e.mem.u32(entry) != 0
                                 && {
                                     let head = e.mem.u32(entry);
-                                    e.call(LIST_COUNT_NONNULL, &args![head]).u32() != 0
+                                    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                                        crate::ai::FAMILY,
+                                        0x005a_e380,
+                                        crate::ai::vats::vats_get_count(e, crate::word_as(head))
+                                    ))
+                                    .u32()
+                                        != 0
                                 }
                             {
                                 if e.mem.u32(created) == 0 {
@@ -7997,7 +8089,11 @@ pub fn inventory_changes_get_next_oei_fast_inventory_item(
 pub fn trim_loaded_stacks(e: &mut Engine, this: Ptr<InventoryChanges>) {
     let player = e.global::<u32>(PLAYER_GLOBAL);
     let container = typed_call!(crate::dispatch::FAMILY,0x004b_ffb0,crate::dispatch::refs::container_of(e,this.cast()); inline);
-    let mut node = e.call(CONTAINER_OBJECT_LIST, &args![container]).u32();
+    let mut node = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(container))
+    );
 
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         let object = list_item(e, node);
@@ -8172,7 +8268,13 @@ pub fn trim_loaded_stacks(e: &mut Engine, this: Ptr<InventoryChanges>) {
             };
             if total > 0 && entry != 0 && e.mem.u32(entry) != 0 && {
                 let head = e.mem.u32(entry);
-                e.call(LIST_COUNT_NONNULL, &args![head]).u32() != 0
+                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x005a_e380,
+                    crate::ai::vats::vats_get_count(e, crate::word_as(head))
+                ))
+                .u32()
+                    != 0
             } {
                 trim_extra_lists(e, entry, total as u32);
             }
@@ -8332,7 +8434,11 @@ pub fn copy_container_objects(
 ) {
     with_scope_guard(e, 0x26b7, |e| {
         let container = typed_call!(crate::dispatch::FAMILY,0x004b_ffb0,crate::dispatch::refs::container_of(e,this.cast()); inline);
-        let mut node = e.call(CONTAINER_OBJECT_LIST, &args![container]).u32();
+        let mut node = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(container))
+        );
         while node != 0 && list_item(e, node) != 0 {
             let object = list_item(e, node);
             let object_form = e.mem.u32(object + 4);
@@ -9503,9 +9609,9 @@ pub fn copy_template(e: &mut Engine, this: Ptr, template: Ptr) {
         }
         if uses(e, 7) {
             engine_core::typed_call!(crate::forms::FAMILY, 0x0048_70f0, crate::forms::form_components::copy_full_name(e, crate::word_as(component + 0xa0), crate::word_as(component_of(source, COMPONENT_FULL_NAME))));
-            let own_flags = e.call(0x0071_7e50, &args![this]).u32();
+            let own_flags = engine_core::typed_call!(crate::ai::FAMILY, 0x0071_7e50, crate::ai::baseprocess::fn_00717e50(e, crate::word_as(this)));
             let own = e.mem.u32(own_flags) & 0xef9f_5df5;
-            let their_flags = e.call(0x0071_7e50, &args![base_data]).u32();
+            let their_flags = engine_core::typed_call!(crate::ai::FAMILY, 0x0071_7e50, crate::ai::baseprocess::fn_00717e50(e, crate::word_as(base_data)));
             let theirs = e.mem.u32(their_flags) & 0x1060_a20a;
             engine_core::typed_call!(crate::forms::FAMILY, 0x0047_dd30, crate::forms::actor_base_data::set_base_flags(e, crate::word_as(this), crate::word_as(own | theirs)));
         }
@@ -9887,7 +9993,15 @@ pub fn tesnpc_replace_ref_model(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr) {
             let parameters = args![this, actor, Ptr::<()>::new(biped), 0];
             e.inline_helper().call(0x0060_6540, &parameters);
         };
-        e.call(0x004a_c1e0, &args![biped, 0u32]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_c1e0,
+            crate::cell_refs::biped_anim::biped_anim_load_biped_parts(
+                e,
+                crate::word_as(biped),
+                crate::word_as(0u32)
+            )
+        );
         if node != 0 {
             refresh_node(e, node);
         }
@@ -9903,7 +10017,16 @@ pub fn apply_worn_items(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr, biped: Pt
         0x0072_6070,
         leaf::word_at_4(e, this.addr() + COMPONENT_RACE)
     );
-    e.call(0x004a_b250, &args![biped, race, female]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_b250,
+        crate::cell_refs::biped_anim::fn_004ab250(
+            e,
+            crate::word_as(biped),
+            crate::word_as(race),
+            crate::word_as(female)
+        )
+    );
     if !actor.is_null() && process_of(e, actor.addr()) != 0 {
         let process = process_of(e, actor.addr());
         e.vcall(process, 0x468, &args![1u32]);
@@ -9924,7 +10047,15 @@ pub fn apply_worn_items(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr, biped: Pt
         let process = process_of(e, actor.addr());
         e.vcall(process, 0x470, &args![]);
     }
-    e.call(0x004a_c1e0, &args![biped, 1u32]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_c1e0,
+        crate::cell_refs::biped_anim::biped_anim_load_biped_parts(
+            e,
+            crate::word_as(biped),
+            crate::word_as(1u32)
+        )
+    );
     let node = e.vcall(actor.addr(), 0x1d0, &args![]).u32();
     if node != 0 {
         refresh_node(e, node);
@@ -11746,7 +11877,11 @@ impl Activation {
             crate::game_update::readers::setting_string(e, crate::word_as(setting))
         );
         let name = match speaker {
-            Speaker::Target => e.call(0x0055_d520, &args![self.target]).u32(),
+            Speaker::Target => engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_d520,
+                crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(self.target))
+            ),
             Speaker::Npc => engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0040_8da0,
@@ -11946,7 +12081,16 @@ impl Activation {
                 crate::ai::movement::force_next_update(e, crate::word_as(t))
             ) != 0)
         {
-            e.call(VATS_QUIT_PLAYBACK, &args![VATS_OBJECT, 0u32, 0u32]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009c_8950,
+                crate::ai::vats::vats_quit_vats_playback(
+                    e,
+                    crate::word_as(VATS_OBJECT),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32)
+                )
+            );
             self.queue_menu(e, 4, t, 0, 0, 1);
             return true;
         }
@@ -12330,7 +12474,16 @@ impl Activation {
                 if subject == player {
                     subject = t;
                 }
-                e.call(VATS_QUIT_PLAYBACK, &args![VATS_OBJECT, 0u32, 0u32]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x009c_8950,
+                    crate::ai::vats::vats_quit_vats_playback(
+                        e,
+                        crate::word_as(VATS_OBJECT),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32)
+                    )
+                );
                 self.queue_menu(e, 4, subject, menu_data, 0, 1);
             } else {
                 let process = process_of(e, t);
@@ -12450,7 +12603,16 @@ impl Activation {
                 let process = process_of(e, a);
                 e.vcall(process, 0x614, &args![0x400u32]);
             }
-            e.call(VATS_QUIT_PLAYBACK, &args![VATS_OBJECT, 0u32, 0u32]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009c_8950,
+                crate::ai::vats::vats_quit_vats_playback(
+                    e,
+                    crate::word_as(VATS_OBJECT),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32)
+                )
+            );
             let mut subject = a;
             if subject == player {
                 subject = t;
@@ -12953,7 +13115,11 @@ fn swap_npc_data(e: &mut Engine, data: u32) {
     }
 }
 fn save_appearance(e: &mut Engine, npc: Ptr<TESNPC>) {
-    let mut node = e.call(0x0060_2170, &args![npc]).u32();
+    let mut node = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0060_2170,
+        crate::forms::unplaced_a_006::member_at_1dc(e, crate::word_as(npc))
+    );
     while node != 0 && !node_is_empty(e, node) {
         let part = node_item(e, node);
         npc_reference(e, b"PNAM", part);

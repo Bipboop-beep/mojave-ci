@@ -541,9 +541,16 @@ pub fn fn_0071aaa0(e: &mut Engine, this: Ptr, node: u32, previous: u32) -> bool 
         e.mem.set_u32(at.wrapping_add(HIGHLIGHTED), highlight);
         if highlight != 0 {
             let manager = in_place::manager(e);
-            e.call(
-                SET_FOCUS_TARGET,
-                &args![manager, highlight, TRAIT_FOCUS, 1u32],
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0071_5860,
+                crate::interface::interface_manager::interface_manager_set_current_focus_target(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(highlight),
+                    crate::word_as(TRAIT_FOCUS),
+                    crate::word_as(1u32)
+                )
             );
         }
     }

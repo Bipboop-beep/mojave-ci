@@ -268,7 +268,7 @@ pub fn add_debug_sphere(e: &mut Engine, this: Ptr) {
                 crate::word_as(PROPERTY_ARGUMENT)
             )
         );
-        e.call(PROPERTY_POINT, &args![property, zero_point]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x004b_c450, crate::forms::run_004bc3d0::fn_004bc450(e, crate::word_as(property), crate::word_as(zero_point)));
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_9410,

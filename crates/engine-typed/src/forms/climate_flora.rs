@@ -83,7 +83,15 @@ pub fn default_climate(e: &mut Engine, form: Ptr) {
             );
             e.call(0x005b_5e40, &args![0x0102_d758u32]);
         } else {
-            e.call(0x005a_e3d0, &args![list, slot]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005a_e3d0,
+                crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+                    e,
+                    crate::word_as(list),
+                    crate::word_as(slot)
+                )
+            );
         }
     });
 }
@@ -149,7 +157,17 @@ fn give_ingredient(e: &mut Engine, actor: u32, ingredient: u32) {
         cell_refs::script::form_script(e, ingredient)
     );
     if script == 0 {
-        e.call(0x0057_4fa0, &args![actor, ingredient, 0u32, 1u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0057_4fa0,
+            crate::forms::unplaced_a_005::inventory::ref_add_item(
+                e,
+                crate::word_as(actor),
+                crate::word_as(ingredient),
+                crate::word_as(0u32),
+                crate::word_as(1u32)
+            )
+        );
         return;
     }
     let block = typed_call!(

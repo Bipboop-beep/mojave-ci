@@ -7,7 +7,11 @@ pub fn fo_rendered_menu_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const RENDERED_TERMINAL_VTABLE: u32 = 0x0106_ebe4;
     const FIELD_D8: u32 = 0xd8;
     const FIELD_E4: u32 = 0xe4;
-    e.call(0x007f_aa20, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007f_aa20,
+        crate::interface::run_007fa8d0::fn_007faa20(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), RENDERED_TERMINAL_VTABLE);
     engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
@@ -525,7 +529,14 @@ pub fn book_menu_close(e: &mut Engine, this: Ptr) {
     } else {
         VALUE_2
     };
-    e.call(0x0071_7280, &args![sound]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_7280,
+        crate::interface::interface_manager_p2::interface_manager_play_menu_sound(
+            e,
+            crate::word_as(sound)
+        )
+    );
 }
 
 // Typed from 007533b0
@@ -1264,7 +1275,11 @@ pub fn messagemenu_read_global(e: &mut Engine) {
             .u32();
         let perk = Ptr::<()>::new(e.mem.u32(element));
         let object = e.mem.u32(perk.byte_add(P_ACTIVATED_OBJECT).addr());
-        let count = e.call(0x0077_8930, &args![object]).i32();
+        let count = engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0077_8930,
+            crate::interface::hud_main_menu::fn_00778930(e, crate::word_as(object))
+        );
         let player = e.mem.u32(PLAYER);
         let element = e
             .call(
@@ -1274,7 +1289,18 @@ pub fn messagemenu_read_global(e: &mut Engine) {
             .u32();
         let perk = Ptr::<()>::new(e.mem.u32(element));
         let object = e.mem.u32(perk.byte_add(P_ACTIVATED_OBJECT).addr());
-        e.call(0x0057_3170, &args![object, player, 0u32, 0u32, count]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_3170,
+            crate::cell_refs::object_refr_p4::tes_object_refr_activate(
+                e,
+                crate::word_as(object),
+                crate::word_as(player),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(count)
+            )
+        );
     }
     engine_core::typed_call!(crate::dispatch::FAMILY, 0x0084_54f0, crate::dispatch::refs::array_clear(e, crate::word_as(PERK_ACTIVATIONS), 1u8); words PERK_ACTIVATIONS, 1u32);
 }
@@ -1638,14 +1664,34 @@ pub fn menu_option_list_focus(e: &mut Engine, this: Ptr, focus: bool) -> u8 {
             0x004b_7210,
             crate::game_update::readers::platform_swap_word(e)
         );
-        e.call(0x0071_5860, &args![interface, tile, ARGUMENT, 1u32]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0071_5860,
+            crate::interface::interface_manager::interface_manager_set_current_focus_target(
+                e,
+                crate::word_as(interface),
+                crate::word_as(tile),
+                crate::word_as(ARGUMENT),
+                crate::word_as(1u32)
+            )
+        );
     } else {
         let interface = engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
             crate::game_update::readers::platform_swap_word(e)
         );
-        e.call(0x0071_5860, &args![interface, 0u32, ARGUMENT, 1u32]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0071_5860,
+            crate::interface::interface_manager::interface_manager_set_current_focus_target(
+                e,
+                crate::word_as(interface),
+                crate::word_as(0u32),
+                crate::word_as(ARGUMENT),
+                crate::word_as(1u32)
+            )
+        );
         e.mem.set_u32(this.byte_add(P_HIGHLIGHTED).addr(), 0);
     }
     1
@@ -2367,7 +2413,11 @@ pub fn vats_menu_destruct(e: &mut Engine, this: Ptr) {
         0x0070_10e0,
         crate::interface::faders::remove(e, engine_core::Ptr::new(fader), 0, false)
     );
-    e.call(0x007f_6920, &args![]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007f_6920,
+        crate::interface::vatsmenu::fn_007f6920(e)
+    );
     let holder = e.mem.u32(STATIC);
     let object = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,

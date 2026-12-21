@@ -204,7 +204,7 @@ pub fn play_jump_on_test(e: &mut Engine, this: Ptr) -> u32 {
         mobile_object::scale_controller(e, this)
     );
     if answer != 0 {
-        e.call(0x0083_8780, &args![this, 0u32]);
+        engine_core::typed_call!(crate::audio::FAMILY, 0x0083_8780, crate::audio::impactmixer::impact_mixer_play_jump(e, crate::word_as(this)); words this ; unused 0u32);
     }
     answer
 }

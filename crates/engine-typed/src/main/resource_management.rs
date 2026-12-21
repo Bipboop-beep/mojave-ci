@@ -1651,8 +1651,16 @@ pub fn fallout_audio_update_region_sounds(e: &mut Engine) {
     {
         fade_out_and_release(e, UNDERWATER_LOOP, 300);
     }
-    e.call(IMPACT_MIXER_INIT_FOOTSTEPS, &[]);
-    e.call(IMPACT_MIXER_UPDATE, &[]);
+    engine_core::typed_call!(
+        crate::audio::FAMILY,
+        0x0083_9ab0,
+        crate::audio::impactmixer::impact_mixer_init_footsteps(e)
+    );
+    engine_core::typed_call!(
+        crate::audio::FAMILY,
+        0x0083_9d30,
+        crate::audio::impactmixer::fn_00839d30(e)
+    );
     if e.global::<u8>(REGION_UPDATE_DISABLED) != 0 {
         return;
     }
@@ -3355,7 +3363,15 @@ pub fn finish_form_entry(e: &mut Engine, _this: Ptr, entry: u32) {
 
             if saved != scale {
                 let value = engine_core::typed_call!(crate::forms::FAMILY, 0x0059_8040, crate::forms::media::level_float(e, crate::word_as(refr)); registers refr).f64();
-                e.call(REFERENCE_SET_SCALE, &args![refr, x87_store32(value)]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0056_7490,
+                    crate::cell_refs::refr_models::fn_00567490(
+                        e,
+                        crate::word_as(refr),
+                        crate::word_as(x87_store32(value))
+                    )
+                );
             }
         }
         if engine_core::typed_call!(

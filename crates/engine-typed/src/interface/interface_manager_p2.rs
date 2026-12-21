@@ -313,7 +313,11 @@ pub fn fn_007177c0(e: &mut Engine) -> f64 {
 /// `00717890()` divided by the `float` `00715da0()` returns, rounded to
 /// `float`.
 pub fn interface_manager_get_menu_height(e: &mut Engine) -> f32 {
-    let height = e.call(0x0071_7890, &[]).i32();
+    let height = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_7890,
+        crate::interface::fields::interfacemanager_read_integer(e)
+    );
     let divisor = st0(typed_call!(
         crate::interface::FAMILY,
         0x0071_5da0,
@@ -602,7 +606,7 @@ pub fn interface_manager_do_gamepad(
                 if tile != 0 {
                     let words = args![this, tile, 0xfc3u32, 1u32];
                     if !(e.jg_events() && e.site(0x0071_8059, &words).is_some()) {
-                        e.call(0x0071_5860, &words);
+                        engine_core::typed_call!(crate::interface::FAMILY, 0x0071_5860, crate::interface::interface_manager::interface_manager_set_current_focus_target(e, crate::word_as(words[0]), crate::word_as(words[1]), crate::word_as(words[2]), crate::word_as(words[3])));
                     }
                     e.vcall(handler, 0x10, &args![]);
                     return true;

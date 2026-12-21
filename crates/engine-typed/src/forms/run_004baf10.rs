@@ -1036,7 +1036,7 @@ fn render_mask(e: &mut Engine, this: u32, ebp: u32) {
     );
     let accumulator = pointer_get(e, at(ebp, POINTER_G));
     let camera = pointer_get(e, at(ebp, POINTER_E));
-    e.call(RENDER_ACCUMULATED, &args![camera, accumulator, 0u32]);
+    engine_core::typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(camera), crate::word_as(accumulator)); words camera, accumulator ; unused 0u32);
     typed_call!(
         crate::shader::FAMILY,
         0x00b6_b790,
@@ -1067,7 +1067,7 @@ fn render_mask(e: &mut Engine, this: u32, ebp: u32) {
         0x0045_1570,
         crate::dispatch::forward::tes_forward(e, crate::word_as(rendered))
     );
-    let default_accumulator = e.call(GET_ACCUMULATOR, &args![1u32]).u32();
+    let default_accumulator = engine_core::typed_call!(crate::render::FAMILY, 0x00b4_f5c0, crate::render::passes::shader_accumulator(e); words 1u32);
     typed_call!(
         crate::forms::FAMILY,
         0x004b_c4a0,

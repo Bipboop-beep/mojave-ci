@@ -93,7 +93,11 @@ pub fn projectiles_step(e: &mut Engine, this: Ptr, _unused: u32) {
             if e.vcall(object, SLOT_0X224, &args![]).bool() {
                 e.vcall(object, SLOT_0X314, &args![]);
             } else if e.vcall(object, SLOT_0X220, &args![]).bool() {
-                e.call(0x009a_e6e0, &args![object]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x009a_e6e0,
+                    crate::ai::explosion::explosion_apply_effects(e, crate::word_as(object))
+                );
             }
         }
         index = index.wrapping_add(1);

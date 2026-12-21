@@ -267,7 +267,11 @@ const HEAD_TRACK_TARGET_TIMER: u32 = 0x418;
 /// translated. Returns `this`.
 pub fn high_process_high_process(e: &mut Engine, this: Ptr<HighProcess>) -> Ptr<HighProcess> {
     let base = this.addr();
-    e.call(BASE_CONSTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0091_3fe0,
+        crate::ai::middle_high_process::fn_00913fe0(e, crate::word_as(this))
+    );
     e.mem.set_u32(base, HIGH_PROCESS_VTABLE);
     // The four `StartCombatStates` lists: AggroList, GroupsToHelpList,
     // TargetToAddList, SpectatorList.

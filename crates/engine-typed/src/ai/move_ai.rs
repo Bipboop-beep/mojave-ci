@@ -571,7 +571,11 @@ pub fn display_move(e: &mut Engine, p: Ptr, printer: u32, x: u32, y: u32) {
         let name = if e.call(0x0047_4cb0, &args![target]).u32() != 0 {
             e.vcall(target, 0x130, &[]).u32()
         } else {
-            e.call(0x0055_d520, &args![target]).u32()
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_d520,
+                crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(target))
+            )
         };
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, target));
         e.vcall(

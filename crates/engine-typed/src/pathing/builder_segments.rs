@@ -158,7 +158,15 @@ pub fn build_detailed_path(
         e.set(solution_ptr, PathingSolution::first_loaded, first);
         let last = e.mem.i32(f.at(-0x14));
         e.set(solution_ptr, PathingSolution::last_loaded, last);
-        let built = e.call(0x006c_a850, &args![this, segment_word]).bool();
+        let built = engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006c_a850,
+            crate::pathing::pathbuilder_rest::fn_006ca850(
+                e,
+                crate::word_as(this),
+                crate::word_as(segment_word)
+            )
+        );
         if !built && e.call(SOLUTION_CURRENT_NODE_COUNT, &args![sol]).u32() == 0 {
             return false;
         }
@@ -466,7 +474,15 @@ pub fn build_segments(e: &mut Engine, this: Ptr<PathBuilder>, _unused_1: u32) ->
         let segments = f.at(-0x24);
         let heap = scrap_heap(e, this);
         e.call(SEGMENT_SCRAP_ARRAY_CONSTRUCT, &args![segments, 0, 0, heap]);
-        if !e.call(0x006c_a500, &args![this, segments]).bool() {
+        if !engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006c_a500,
+            crate::pathing::pathbuilder_rest::fn_006ca500(
+                e,
+                crate::word_as(this),
+                crate::word_as(segments)
+            )
+        ) {
             e.call(SEGMENT_SCRAP_ARRAY_DESTRUCT, &args![segments]);
             return false;
         }
@@ -504,7 +520,16 @@ pub fn build_segments(e: &mut Engine, this: Ptr<PathBuilder>, _unused_1: u32) ->
                     }
                 }
                 let (first, last) = (e.mem.u32(segment), e.mem.u32(segment + 4));
-                built = e.call(0x006c_b950, &args![this, first, last]).bool();
+                built = engine_core::typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006c_b950,
+                    crate::pathing::pathbuilder_rest::fn_006cb950(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(first),
+                        crate::word_as(last)
+                    )
+                );
                 if !built && !lenient {
                     e.call(SEGMENT_SCRAP_ARRAY_DESTRUCT, &args![segments]);
                     return false;
@@ -558,9 +583,18 @@ fn add_resolved_location(
             e.call(APPEND_LOCATION, &args![out, location]);
             1
         }
-        2 => e
-            .call(0x006c_b050, &args![this, location, out, flag, edges])
-            .i32(),
+        2 => engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006c_b050,
+            crate::pathing::pathbuilder_rest::path_builder_build_path_to_valid_nav_mesh_triangle(
+                e,
+                crate::word_as(this),
+                crate::word_as(location),
+                crate::word_as(out),
+                crate::word_as(flag),
+                crate::word_as(edges)
+            )
+        ),
         _ => 2,
     }
 }
@@ -602,9 +636,17 @@ pub fn segment_start_location(
                     0x006d_cbb0,
                     super::location::new(e, Ptr::new(location))
                 );
-                if e.call(0x006c_de50, &args![this, previous, node, location])
-                    .bool()
-                {
+                if engine_core::typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006c_de50,
+                    crate::pathing::pathbuilder_rest::fn_006cde50(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(previous),
+                        crate::word_as(node),
+                        crate::word_as(location)
+                    )
+                ) {
                     e.call(APPEND_LOCATION, &args![out, location]);
                     typed_call!(
                         crate::forms::FAMILY,
@@ -679,9 +721,17 @@ pub fn segment_end_location(
                     0x006d_cbb0,
                     super::location::new(e, Ptr::new(location))
                 );
-                if e.call(0x006c_e2d0, &args![this, node, next, location])
-                    .bool()
-                {
+                if engine_core::typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006c_e2d0,
+                    crate::pathing::pathbuilder_rest::fn_006ce2d0(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(node),
+                        crate::word_as(next),
+                        crate::word_as(location)
+                    )
+                ) {
                     let node_loc = node_location(e, node);
                     typed_call!(
                         FAMILY,
@@ -814,8 +864,7 @@ pub fn segment_end_location(
                     }
                     edge_index += 1;
                 }
-                e.call(0x006c_b050, &args![this, location, out, false, edges])
-                    .i32()
+                engine_core::typed_call!(crate::pathing::FAMILY, 0x006c_b050, crate::pathing::pathbuilder_rest::path_builder_build_path_to_valid_nav_mesh_triangle(e, crate::word_as(this), crate::word_as(location), crate::word_as(out), crate::word_as(false), crate::word_as(edges)))
             }
             _ => 2,
         }

@@ -308,7 +308,16 @@ pub fn tes_use_weapon_package_data_copy(
         e.set(this, TESUseWeaponPackageData::pTargetLocation, location);
         let theirs = e.get(other, TESUseWeaponPackageData::pTargetLocation);
         let mine = e.get(this, TESUseWeaponPackageData::pTargetLocation);
-        e.call(LOCATION_COPY, &args![mine, theirs, 0u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_f4d0,
+            crate::forms::package_location::copy_location(
+                e,
+                crate::word_as(mine),
+                crate::word_as(theirs),
+                crate::word_as(0u32)
+            )
+        );
     }
     for offset in FLAG_BYTES {
         let value = e.mem.u8(cast + offset);
@@ -580,7 +589,15 @@ pub fn tes_use_weapon_package_data_load_game(
             let location = new_object(e, 0xc, LOCATION_CONSTRUCT);
             e.set(this, TESUseWeaponPackageData::pTargetLocation, location);
             let location = e.get(this, TESUseWeaponPackageData::pTargetLocation);
-            e.call(LOCATION_LOAD_GAME, &args![location, buffer]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0067_fbe0,
+                crate::forms::location_save::load_game(
+                    e,
+                    crate::word_as(location),
+                    crate::word_as(buffer)
+                )
+            );
         }
     });
 }

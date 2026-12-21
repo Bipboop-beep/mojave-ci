@@ -87,7 +87,7 @@ fn build_hinge(
             0
         };
         copy_words(e, rigid_b + 0xf0, transform_b, 16);
-        e.call(NI_TO_HAVOK_TRANSFORM, &args![ni_out, node_a + 0x68]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_df80, crate::cell_refs::refr_updates::ni2hk(e, crate::word_as(ni_out), crate::word_as(node_a + 0x68)));
         typed_call!(FAMILY,0x00cb_2fc0, crate::havok::entity_simulation::hk_rotation_renormalize(e, Ptr::new(transform_a)));
         typed_call!(FAMILY,0x00cb_2fc0, crate::havok::entity_simulation::hk_rotation_renormalize(e, Ptr::new(transform_b)));
         let data = e.mem.u32(info + 4);

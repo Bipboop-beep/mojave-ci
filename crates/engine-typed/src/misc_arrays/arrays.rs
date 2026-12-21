@@ -481,7 +481,14 @@ pub fn fn_00869e90(
         max_size,
         grow_by,
         ARRAY_VTABLE_TEMP_EFFECTS,
-        |e, max| e.call(POINTER_ARRAY_ALLOCATE, &args![max]).u32(),
+        |e, max| {
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x005e_0ba0,
+                crate::cell_refs::biped_anim::fn_005e0ba0(e, crate::word_as(max))
+            )
+            .addr()
+        },
     )
 }
 

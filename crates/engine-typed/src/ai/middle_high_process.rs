@@ -2407,7 +2407,16 @@ fn cancel_queued_file(e: &mut Engine, item: u32) {
     if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, item + 0x14)) != 0 {
         let file = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, item + 0x14));
         let manager = e.global::<u32>(TASK_MANAGER);
-        e.call(TRY_CANCEL_TASK, &args![manager, file, 0u32]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0052_8870,
+            crate::cell_refs::exterior_loader::fn_00528870(
+                e,
+                crate::word_as(manager),
+                crate::word_as(file),
+                crate::word_as(0u32)
+            )
+        );
     }
 }
 
@@ -2694,9 +2703,17 @@ pub fn middle_high_process_process_remove_worn(
             &args![npc, actor, first, second, u32::from(keep_flag), 1u32],
         );
     } else if creature != 0 {
-        e.call(
-            CREATURE_INIT_DEFAULT_WORN,
-            &args![creature, actor, first, second, 1u32],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_9e00,
+            crate::forms::creature::init_default_worn(
+                e,
+                crate::word_as(creature),
+                crate::word_as(actor),
+                crate::word_as(first),
+                crate::word_as(second),
+                crate::word_as(1u32)
+            )
         );
     }
     if actor != 0 && typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor)) != 0 {
@@ -4594,7 +4611,11 @@ fn take_furniture(e: &mut Engine, p: u32, remove_random: bool) {
         )
         .into_ret()
         .u32();
-        let random = e.call(RANDOM, &[]).u32();
+        let random = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_7f50,
+            crate::forms::leveled_list::random_number(e)
+        );
         let mut index = random % count;
         if (index as i32) >= (count as i32) {
             index = count;
@@ -4830,9 +4851,17 @@ fn reset_outfit(e: &mut Engine, p: u32, actor: u32) {
             &args![npc, actor, 1u32, second, 0u32, 1u32],
         );
     } else if creature != 0 {
-        e.call(
-            CREATURE_INIT_DEFAULT_WORN,
-            &args![creature, actor, 1u32, second, 1u32],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_9e00,
+            crate::forms::creature::init_default_worn(
+                e,
+                crate::word_as(creature),
+                crate::word_as(actor),
+                crate::word_as(1u32),
+                crate::word_as(second),
+                crate::word_as(1u32)
+            )
         );
     }
 }
@@ -7944,7 +7973,13 @@ pub fn middle_high_process_update(e: &mut Engine, this: Ptr<MiddleHighProcess>, 
                 }
                 if word(e, p, 0x40) == 0 {
                     e.vcall(p, 0x288, &args![mover, 1u32]);
-                    if !e.call(ACTOR_IS_PATHING_COMPLETE, &a).bool() {
+                    if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x008b_3bb0,
+                        crate::ai::actor_pathing::is_pathing_complete(e, crate::word_as(a[0]))
+                    ))
+                    .bool()
+                    {
                         e.vcall(p, 0x294, &a);
                     }
                 }
@@ -9453,7 +9488,11 @@ pub fn middle_high_process_update_ov2(
                         location = word(e, p, 0x44);
                     }
                     if e.vcall(actor, 0x214, &[]).u32() != 0 {
-                        let current = e.call(MOBILE_GET_CURRENT_PACKAGE, &a).u32();
+                        let current = engine_core::typed_call!(
+                            crate::ai_queries::FAMILY,
+                            0x0093_44a0,
+                            crate::ai_queries::queries::current_package(e, crate::word_as(a[0]))
+                        );
                         if !package_reached(e, current, actor) {
                             e.vcall(p, 0x2ac, &a);
                         }
@@ -10182,9 +10221,17 @@ fn reset_outfit_by_kind(e: &mut Engine, p: u32, actor: u32) {
         .into_ret()
         .u32();
         if creature != 0 {
-            e.call(
-                CREATURE_INIT_DEFAULT_WORN,
-                &args![creature, actor, 1u32, second, 1u32],
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005f_9e00,
+                crate::forms::creature::init_default_worn(
+                    e,
+                    crate::word_as(creature),
+                    crate::word_as(actor),
+                    crate::word_as(1u32),
+                    crate::word_as(second),
+                    crate::word_as(1u32)
+                )
             );
         }
     }
@@ -11753,7 +11800,11 @@ fn precache_sound(e: &mut Engine, fallback: u32, kind: u32, sound: u32) {
     )
     .into_ret()
     .u32();
-    let audio = e.call(AUDIO_INSTANCE, &[]).u32();
+    let audio = engine_core::typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_3a70,
+        crate::game_update::readers::audio(e)
+    );
     e.call(AUDIO_PRECACHE, &args![audio, mapped, kind, fallback]);
 }
 
@@ -11953,9 +12004,17 @@ pub fn middle_high_process_process_acquire(
             .into_ret()
             .u32();
             if creature != 0 {
-                e.call(
-                    CREATURE_INIT_DEFAULT_WORN,
-                    &args![creature, actor, 1u32, 1u32, 1u32],
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x005f_9e00,
+                    crate::forms::creature::init_default_worn(
+                        e,
+                        crate::word_as(creature),
+                        crate::word_as(actor),
+                        crate::word_as(1u32),
+                        crate::word_as(1u32),
+                        crate::word_as(1u32)
+                    )
                 );
             }
         } else {
@@ -12420,8 +12479,16 @@ pub fn middle_high_process_knock_explosion(
     strength: f32,
 ) {
     let p = this.addr();
-    if e.call(AI_THREAD_CHECK_008C7AA0, &[]).bool() {
-        let interface = e.call(TASK_QUEUE_INTERFACE, &[]).u32();
+    if engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008c_7aa0,
+        crate::ai::actor_update::thread_is_special(e)
+    ) {
+        let interface = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0045_37b0,
+            crate::ai::actor_update::current_object(e)
+        );
         typed_call!(
             crate::task_queue::FAMILY,
             0x0087_b090,
@@ -12560,9 +12627,16 @@ pub fn middle_high_process_knock_explosion(
                     crate::word_as(point.addr())
                 )
             );
-            e.call(
-                ADD_EXPLOSION_IMPULSE,
-                &args![holder, impulse.addr(), x_word(strength.to_bits()), 0u32],
+            engine_core::typed_call!(
+                crate::env::FAMILY,
+                0x0062_b660,
+                crate::env::collision::explosion(
+                    e,
+                    crate::word_as(holder),
+                    crate::word_as(impulse.addr()),
+                    crate::word_as(x_word(strength.to_bits())),
+                    crate::word_as(0u32)
+                )
             );
         });
     });
@@ -13080,7 +13154,16 @@ fn knock_state_get_up_wait(e: &mut Engine, p: u32, actor: u32, animation: u32) {
     let saved = e.mem.u8(p + 0x13c);
     e.mem.set_u8(p + 0x13c, 3);
     let manager = e.global::<u32>(IDLE_MANAGER);
-    let idle = e.call(GET_IDLE_TO_PLAY, &args![manager, actor, 0u32]).u32();
+    let idle = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0060_0950,
+        crate::forms::idle_manager::idle_to_play(
+            e,
+            crate::word_as(manager),
+            crate::word_as(actor),
+            crate::word_as(0u32)
+        )
+    );
     e.mem.set_u8(p + 0x13c, saved);
     clear_face_animation(e, actor, 0);
     e.mem.set_u8(p + 0x13c, 5);
@@ -13231,7 +13314,16 @@ fn knock_state_play_get_up(e: &mut Engine, p: u32, actor: u32, animation: u32) {
         return;
     }
     let manager = e.global::<u32>(IDLE_MANAGER);
-    let idle = e.call(GET_IDLE_TO_PLAY, &args![manager, actor, 0u32]).u32();
+    let idle = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0060_0950,
+        crate::forms::idle_manager::idle_to_play(
+            e,
+            crate::word_as(manager),
+            crate::word_as(actor),
+            crate::word_as(0u32)
+        )
+    );
     if idle != 0 {
         typed_call!(
             crate::animation::FAMILY,
@@ -13407,7 +13499,11 @@ fn align_ragdoll_to_node(e: &mut Engine, p: u32, actor: u32, holder: u32, node: 
     )
     .into_ret()
     .u32();
-    let size = e.call(GLOBAL_CALL_008A30F0, &[]).u32();
+    let size = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008a_30f0,
+        crate::ai::actor_p3::fn_008a30f0(e)
+    );
     let mut child = typed_call!(
         crate::refr_3d::FAMILY,
         0x0057_1530,
@@ -13421,7 +13517,11 @@ fn align_ragdoll_to_node(e: &mut Engine, p: u32, actor: u32, holder: u32, node: 
     .into_ret()
     .u32();
     if child == 0 {
-        let name = e.call(0x0092_0b60, &[]).u32();
+        let name = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0092_0b60,
+            crate::ai::fields::middlehighprocess_read_knock_node_name_first(e)
+        );
         child = typed_call!(
             crate::dispatch::FAMILY,
             0x004a_de00,
@@ -13434,7 +13534,11 @@ fn align_ragdoll_to_node(e: &mut Engine, p: u32, actor: u32, holder: u32, node: 
         .addr();
     }
     if child == 0 {
-        let name = e.call(0x0092_0b70, &[]).u32();
+        let name = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0092_0b70,
+            crate::ai::fields::middlehighprocess_read_knock_node_name_second(e)
+        );
         child = typed_call!(
             crate::dispatch::FAMILY,
             0x004a_de00,
@@ -13483,7 +13587,11 @@ fn align_ragdoll_to_node(e: &mut Engine, p: u32, actor: u32, holder: u32, node: 
         .into_ret()
         .bool()
         {
-            let size = e.call(GLOBAL_CALL_005A07F0, &[]).u32();
+            let size = engine_core::typed_call!(
+                crate::scripts::FAMILY,
+                0x005a_07f0,
+                crate::scripts::conditions::fn_005a07f0(e)
+            );
             let related = typed_call!(
                 crate::refr_3d::FAMILY,
                 0x0057_1530,
@@ -13801,8 +13909,16 @@ pub fn middle_high_process_set_sit_sleep_state(
 /// `(holder, flag, 1, 0)` through the task queue when `008c7aa0` answers
 /// true, directly through `00c69fc0` otherwise.
 fn update_holder(e: &mut Engine, holder: u32, flag: u32) {
-    if e.call(AI_THREAD_CHECK_008C7AA0, &[]).bool() {
-        let queue = e.call(TASK_QUEUE_INTERFACE, &[]).u32();
+    if engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008c_7aa0,
+        crate::ai::actor_update::thread_is_special(e)
+    ) {
+        let queue = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0045_37b0,
+            crate::ai::actor_update::current_object(e)
+        );
         typed_call!(
             crate::task_queue::FAMILY,
             0x0087_b300,
@@ -13940,8 +14056,16 @@ fn set_furniture_marker_reserved(e: &mut Engine, p: u32, reserved: u32) {
 fn furniture_idle(e: &mut Engine, p: u32, actor: u32) -> u32 {
     let manager = e.global::<u32>(IDLE_MANAGER);
     let furniture = word(e, p, 0x140);
-    e.call(GET_IDLE_TO_PLAY, &args![manager, actor, furniture])
-        .u32()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0060_0950,
+        crate::forms::idle_manager::idle_to_play(
+            e,
+            crate::word_as(manager),
+            crate::word_as(actor),
+            crate::word_as(furniture)
+        )
+    )
 }
 
 /// The marker offset (+0x148) handed to slot 0x2A8 of the actor.
@@ -14879,9 +15003,17 @@ fn put_default_outfit_back(e: &mut Engine, p: u32, actor: u32) {
         .into_ret()
         .u32();
         if creature != 0 {
-            e.call(
-                CREATURE_CALL_005F9E00,
-                &args![creature, actor, 1u32, keep, 1u32],
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005f_9e00,
+                crate::forms::creature::init_default_worn(
+                    e,
+                    crate::word_as(creature),
+                    crate::word_as(actor),
+                    crate::word_as(1u32),
+                    crate::word_as(keep),
+                    crate::word_as(1u32)
+                )
             );
         }
     }
@@ -15868,7 +16000,11 @@ fn weapon_idle_sound(e: &mut Engine, draw: u8, weapon: u32, actor: u32) {
             )
             .into_ret()
             .u32();
-            let audio = e.call(AUDIO_INSTANCE, &[]).u32();
+            let audio = engine_core::typed_call!(
+                crate::game_update::FAMILY,
+                0x0045_3a70,
+                crate::game_update::readers::audio(e)
+            );
             let created = e
                 .call(
                     AUDIO_GET_SOUND_HANDLE_BY_FILENAME,

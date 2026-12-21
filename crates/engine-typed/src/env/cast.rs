@@ -89,7 +89,11 @@ pub fn caster_world(e: &mut Engine, caster: Ptr) -> u32 {
         0x00c8_7a40,
         crate::havok::bodies::world_of(e, Ptr::new(phantom))
     );
-    e.call(0x0062_1480, &args![world]).u32()
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_1480,
+        crate::havok::unplaced_a_006::bhk_world_from_hk_world(e, crate::word_as(world))
+    )
 }
 
 // Typed from 0062c3c0

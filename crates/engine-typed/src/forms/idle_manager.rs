@@ -91,14 +91,38 @@ fn word_slot(base: u32, offset: u32, index: u32) -> u32 {
 
 /// Copies `path` into the 0x80-byte buffer and puts `"IdleAnims"` after its last backslash.
 fn idle_anims_key(e: &mut Engine, buffer: u32, path: u32) {
-    e.call(STRING_COPY, &args![buffer, KEY_SIZE, path]);
-    let separator = e.call(STRRCHR, &args![buffer, BACKSLASH]).u32();
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6d30,
+        crate::crt::game_wrappers::strcpy_s(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(KEY_SIZE),
+            crate::word_as(path)
+        )
+    );
+    let separator = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_ab30,
+        crate::dispatch::forward::magicitem_forward_crt_strrchr(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(BACKSLASH)
+        )
+    )
+    .addr();
     let room = KEY_SIZE
         .wrapping_sub(separator.wrapping_sub(buffer))
         .wrapping_sub(1);
-    e.call(
-        STRING_COPY,
-        &args![separator.wrapping_add(1), room, IDLE_ANIMS_TEXT],
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6d30,
+        crate::crt::game_wrappers::strcpy_s(
+            e,
+            crate::word_as(separator.wrapping_add(1)),
+            crate::word_as(room),
+            crate::word_as(IDLE_ANIMS_TEXT)
+        )
     );
 }
 
@@ -131,7 +155,16 @@ pub fn add_root_filename_list(e: &mut Engine, this: u32, list: u32) {
                         );
                         if e.mem.u32(weapon.addr()) == LEFT_HAND_WEAPON {
                             let file = e.mem.u32(name.addr());
-                            let separator = e.call(STRRCHR_CRT, &args![file, BACKSLASH]).u32();
+                            let separator = engine_core::typed_call!(
+                                crate::crt::FAMILY,
+                                0x00ec_6e30,
+                                crate::crt::unplaced_b_g5::strrchr(
+                                    e,
+                                    crate::word_as(file),
+                                    crate::word_as(BACKSLASH)
+                                )
+                            )
+                            .addr();
                             if separator != 0 {
                                 let file_name = separator.wrapping_add(1);
                                 let mut left_hand = false;
@@ -163,13 +196,33 @@ pub fn add_root_filename_list(e: &mut Engine, this: u32, list: u32) {
                             let made = if block == 0 {
                                 0
                             } else {
-                                e.call(LIST_CONSTRUCT, &args![block]).u32()
+                                engine_core::typed_call!(
+                                    crate::ai::FAMILY,
+                                    0x0096_a2d0,
+                                    crate::ai::playercharacter_p4::fn_0096a2d0(
+                                        e,
+                                        crate::word_as(block)
+                                    )
+                                )
+                                .addr()
                             };
                             e.mem.set_u32(slot, made);
                         }
                         let target = e.mem.u32(slot);
-                        e.call(LIST_ADD, &args![target, name]);
-                        e.call(LIST_REMOVE_HEAD, &args![list]);
+                        engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x005a_e3d0,
+                            crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+                                e,
+                                crate::word_as(target),
+                                crate::word_as(name)
+                            )
+                        );
+                        engine_core::typed_call!(
+                            crate::sky::FAMILY,
+                            0x0063_f7b0,
+                            crate::sky::runs::pop_first_node(e, crate::word_as(list))
+                        );
                     }
                 });
             });
@@ -191,9 +244,14 @@ pub fn add_loaded_idle(e: &mut Engine, this: u32, idle: u32) {
     }
     e.with_stack(4, |e, item| {
         e.mem.set_u32(item.addr(), idle);
-        e.call(
-            IDLE_ARRAY_ADD,
-            &args![this.wrapping_add(MANAGER_LOADED_IDLE_ARRAY), item],
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_a610,
+            crate::ai::playercharacter_p4::fn_0096a610(
+                e,
+                crate::word_as(this.wrapping_add(MANAGER_LOADED_IDLE_ARRAY)),
+                crate::word_as(item)
+            )
         );
     });
 }
@@ -239,7 +297,13 @@ pub fn init_loaded_idles(e: &mut Engine, this: u32) {
     let mut index = 0u32;
     while index < count {
         let idle = loaded_idle(e, array, index);
-        if idle == 0 || e.call(FORM_TEST_4013E0, &args![idle]).bool() {
+        if idle == 0
+            || engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_13e0,
+                crate::dispatch::form_words::flag_8(e, crate::word_as(idle))
+            )
+        {
             clear_loaded_idle(e, array, index);
         } else {
             e.vcall(idle, SLOT_IDLE_INIT, &args![]);
@@ -249,12 +313,22 @@ pub fn init_loaded_idles(e: &mut Engine, this: u32) {
     let mut index = 0u32;
     while index < count {
         let idle = loaded_idle(e, array, index);
-        if idle != 0 && e.call(IDLE_FORM_INIT_PARENTS, &args![idle]).bool() {
+        if idle != 0
+            && engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005f_edb0,
+                crate::forms::idle_order::insert_idle(e, crate::word_as(idle))
+            )
+        {
             clear_loaded_idle(e, array, index);
         }
         index += 1;
     }
-    e.call(IDLE_ARRAY_COMPACT, &args![array]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0060_0bc0,
+        crate::forms::unplaced_a_006::idle_array_compact(e, crate::word_as(array))
+    );
     e.mem.set_u8(this.wrapping_add(MANAGER_INITIALIZED), 1);
 }
 
@@ -295,7 +369,11 @@ fn release_file_lists(e: &mut Engine, root: u32, clear: bool) {
                     draw_f::memory::operator_delete(e, Ptr::new(name))
                 );
                 let list = e.mem.u32(slot);
-                e.call(LIST_REMOVE_HEAD, &args![list]);
+                engine_core::typed_call!(
+                    crate::sky::FAMILY,
+                    0x0063_f7b0,
+                    crate::sky::runs::pop_first_node(e, crate::word_as(list))
+                );
             }
             let list = e.mem.u32(slot);
             if list != 0 {
@@ -368,7 +446,11 @@ pub fn release_all(e: &mut Engine, this: u32) {
         index += 1;
     }
     e.call(IDLE_ARRAY_REMOVE_ALL, &args![array]);
-    e.call(MAP_REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00600030
@@ -378,9 +460,17 @@ pub fn clear_root_forms(e: &mut Engine, this: u32) {
     for_each_root(e, this, |e, root, _| {
         let loose = root.wrapping_add(ROOT_LOOSE_IDLE_ARRAY);
         delete_forms(e, root);
-        e.call(FORM_ARRAY_CLEAR, &args![root]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0086_3db0,
+            crate::forms::component_queries::tessaveloadgame_release(e, crate::word_as(root))
+        );
         delete_forms(e, loose);
-        e.call(FORM_ARRAY_CLEAR, &args![loose]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0086_3db0,
+            crate::forms::component_queries::tessaveloadgame_release(e, crate::word_as(loose))
+        );
     });
 }
 
@@ -484,7 +574,11 @@ pub fn add_root_idle_array_of_model(e: &mut Engine, this: u32, model: u32) -> u3
         return 0;
     }
     e.with_stack(PATH_SIZE, |e, name| {
-        let path = e.call(MODEL_GET_MODEL, &args![model]).u32();
+        let path = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_95b0,
+            crate::forms::component_queries::tes_model_get_model(e, crate::word_as(model))
+        );
         typed_call!(FAMILY, 0x0060_07f0, idle_dir_name(e, path, name.addr()));
         typed_call!(
             FAMILY,
@@ -529,7 +623,11 @@ pub fn root_idle_array_of_model(e: &mut Engine, this: u32, model: u32) -> u32 {
         return 0;
     }
     e.with_stack(MODEL_PATH_FRAME, |e, directory| {
-        let path = e.call(MODEL_GET_MODEL, &args![model]).u32();
+        let path = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_95b0,
+            crate::forms::component_queries::tes_model_get_model(e, crate::word_as(model))
+        );
         typed_call!(
             FAMILY,
             0x0060_07f0,
@@ -563,7 +661,11 @@ pub fn loose_idle_array_of_model(e: &mut Engine, this: u32, model: u32) -> u32 {
         return 0;
     }
     e.with_stack(PATH_SIZE, |e, name| {
-        let path = e.call(MODEL_GET_MODEL, &args![model]).u32();
+        let path = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_95b0,
+            crate::forms::component_queries::tes_model_get_model(e, crate::word_as(model))
+        );
         typed_call!(FAMILY, 0x0060_07f0, idle_dir_name(e, path, name.addr()));
         typed_call!(FAMILY, 0x0060_0630, loose_idle_array(e, this, name.addr()))
     })
@@ -606,8 +708,25 @@ pub fn idle_dir_name(e: &mut Engine, model: u32, out: u32) {
         return;
     }
     e.with_stack(PATH_SIZE, |e, copy| {
-        e.call(STRING_COPY, &args![copy, PATH_SIZE, model]);
-        let part = e.call(STRING_FIND, &args![copy, IDLE_ANIMS_TEXT]).u32();
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x0040_6d30,
+            crate::crt::game_wrappers::strcpy_s(
+                e,
+                crate::word_as(copy),
+                crate::word_as(PATH_SIZE),
+                crate::word_as(model)
+            )
+        );
+        let part = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_12f0,
+            crate::forms::component_members::find_substring(
+                e,
+                crate::word_as(copy),
+                crate::word_as(IDLE_ANIMS_TEXT)
+            )
+        );
         if part != 0 {
             let length = typed_call!(
                 FAMILY,
@@ -615,13 +734,49 @@ pub fn idle_dir_name(e: &mut Engine, model: u32, out: u32) {
                 debug_string::text_length(e, IDLE_ANIMS_TEXT)
             );
             e.mem.set_u8(part.wrapping_add(length), 0);
-            e.call(STRING_COPY, &args![out, PATH_SIZE, copy]);
+            engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x0040_6d30,
+                crate::crt::game_wrappers::strcpy_s(
+                    e,
+                    crate::word_as(out),
+                    crate::word_as(PATH_SIZE),
+                    crate::word_as(copy)
+                )
+            );
         } else {
-            let separator = e.call(STRRCHR, &args![copy, BACKSLASH]).u32();
+            let separator = engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_ab30,
+                crate::dispatch::forward::magicitem_forward_crt_strrchr(
+                    e,
+                    crate::word_as(copy),
+                    crate::word_as(BACKSLASH)
+                )
+            )
+            .addr();
             if separator != 0 {
                 e.mem.set_u8(separator.wrapping_add(1), 0);
-                e.call(STRING_COPY, &args![out, PATH_SIZE, copy]);
-                e.call(STRING_APPEND, &args![out, PATH_SIZE, IDLE_ANIMS_TEXT]);
+                engine_core::typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_6d30,
+                    crate::crt::game_wrappers::strcpy_s(
+                        e,
+                        crate::word_as(out),
+                        crate::word_as(PATH_SIZE),
+                        crate::word_as(copy)
+                    )
+                );
+                engine_core::typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_6d50,
+                    crate::crt::game_wrappers::strcat_s(
+                        e,
+                        crate::word_as(out),
+                        crate::word_as(PATH_SIZE),
+                        crate::word_as(IDLE_ANIMS_TEXT)
+                    )
+                );
             }
         }
     });
@@ -636,7 +791,11 @@ pub fn idle_to_play(e: &mut Engine, this: u32, actor: u32, word: u32) -> u32 {
     let mut result = 0u32;
     if actor != 0 {
         e.with_stack(PATH_SIZE, |e, name| {
-            let path = e.call(REFERENCE_GET_MODEL, &args![actor]).u32();
+            let path = engine_core::typed_call!(
+                crate::refr_3d::FAMILY,
+                0x0057_15d0,
+                crate::refr_3d::set_3d::tes_object_refr_get_model(e, crate::word_as(actor))
+            );
             typed_call!(FAMILY, 0x0060_07f0, idle_dir_name(e, path, name.addr()));
             let process = e.vcall(actor, SLOT_PROCESS, &args![]).u32();
             let root = typed_call!(FAMILY, 0x0060_0560, root_idle_array(e, this, name.addr()));
@@ -668,8 +827,19 @@ pub fn idle_to_play(e: &mut Engine, this: u32, actor: u32, word: u32) -> u32 {
         });
     }
     if result != 0
-        && e.call(IDLE_FORM_TEST_5FF1D0, &args![result]).bool()
-        && !e.call(IDLE_FORM_CHECK_IDLE_FILE, &args![result]).bool()
+        && engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_f1d0,
+            crate::forms::records::tes_idle_form_c_anim_data_bit_7_set(e, crate::word_as(result))
+        )
+        && !engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_f280,
+            crate::forms::entry_conditions::tes_idle_form_check_idle_file(
+                e,
+                crate::word_as(result)
+            )
+        )
     {
         result = 0;
     }
@@ -690,7 +860,11 @@ pub fn string_template_map_destruct(e: &mut Engine, this: u32) {
                 let current = item;
                 item = e.mem.u32(current);
                 let key = e.mem.u32(current.wrapping_add(ITEM_KEY));
-                e.call(MAP_FREE, &args![key]);
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00aa_10f0,
+                    crate::dispatch::object_callbacks::release(e, crate::word_as(key))
+                );
             }
             bucket = bucket.wrapping_add(1);
         }

@@ -768,9 +768,16 @@ pub fn merge_morph_data_from(
         if skip_unset == 0 {
             let value = get(e, source, i);
             let tolerance = e.global::<u32>(TOLERANCE);
-            if e.call(NEARLY_EQUAL, &args![value, 0.0f32, tolerance])
-                .bool()
-            {
+            if engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0040_eb10,
+                crate::forms::run_0040ea20::fn_0040eb10(
+                    e,
+                    crate::word_as(value),
+                    crate::word_as(0.0f32),
+                    crate::word_as(tolerance)
+                )
+            ) {
                 i += 1;
                 continue;
             }

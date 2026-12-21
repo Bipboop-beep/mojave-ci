@@ -27,7 +27,11 @@ pub fn fn_009f6d50(e: &mut Engine, this: Ptr) {
     let p = this.addr();
     let actor = e.mem.u32(p);
     let time = if actor != 0 {
-        e.call(CURRENT_TICKS, &[]).u32()
+        engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0045_7fe0,
+            crate::game_update::readers::ticks(e)
+        )
     } else {
         e.mem.u32(p + 0xc)
     };

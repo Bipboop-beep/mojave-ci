@@ -1523,7 +1523,16 @@ pub fn hacking_menu_make_guess_block(e: &mut Engine, this: Ptr) {
         0x0044_ddc0,
         engine_core::typed::leaf::word_at_8(e, base + GUESS_TILES)
     );
-    e.call(0x0071_5c60, &args![tile, ARGUMENT, count]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_5c60,
+        crate::interface::interface_manager::fn_00715c60(
+            e,
+            crate::word_as(tile),
+            crate::word_as(ARGUMENT),
+            crate::word_as(count)
+        )
+    );
     e.with_stack(FRAME_BYTES, |e, slot| {
         e.mem.set_u32(slot.addr(), tile);
         engine_core::typed_call!(
@@ -2428,7 +2437,11 @@ pub fn fo_rendered_menu_race_sex_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const FIELD_11C: u32 = 0x11c;
     const FIELD_140: u32 = 0x140;
     let base = this.addr();
-    e.call(0x007f_aa20, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007f_aa20,
+        crate::interface::run_007fa8d0::fn_007faa20(e, crate::word_as(this))
+    );
     e.mem.set_u32(base, RENDERED_MENU_VTABLE);
     e.call(
         0x00ec_782f,
@@ -2805,7 +2818,11 @@ pub fn startmenu_destruct(e: &mut Engine, this: Ptr) {
                 crate::word_as(VOLUME_OBJECT)
             )
         );
-        e.call(0x0077_e430, &args![volume]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0077_e430,
+            crate::interface::hud_main_menu::fn_0077e430(e, crate::word_as(volume))
+        );
     }
     let audio = engine_core::typed_call!(
         crate::game_update::FAMILY,

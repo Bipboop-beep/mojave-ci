@@ -37,7 +37,11 @@ fn show_message(e: &mut Engine, actor: u32, setting: u32, icon: u32) {
         0x0040_3df0,
         game_update::readers::setting_string(e, setting)
     );
-    let name = e.call(0x0055_d520, &args![actor]).u32();
+    let name = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_d520,
+        crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(actor))
+    );
     e.with_stack(0x134, |e, line| {
         e.call(0x00ec_623a, &args![line, 0x0101_2058u32, name, text]);
         let time = x87_quiet_bits(e.global::<u32>(0x0101_62c0));
@@ -324,7 +328,16 @@ fn stop_audio(e: &mut Engine) {
 }
 
 fn quit_playback(e: &mut Engine) {
-    e.call(0x009c_8950, &args![0x011f_2250u32, 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009c_8950,
+        crate::ai::vats::vats_quit_vats_playback(
+            e,
+            crate::word_as(0x011f_2250u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    );
 }
 
 fn conversation_menu(e: &mut Engine, pair: &Encounter, argument: u32) {
@@ -461,18 +474,19 @@ fn dialogue_allowed(e: &mut Engine, pair: &Encounter) -> bool {
 fn run_dialogue(e: &mut Engine, pair: &Encounter, topic: u32, dialogue: u32) -> bool {
     let actor = pair.actor;
     let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, dialogue));
-    if e.call(0x0061_9df0, &args![id]).bool()
-        && typed_call!(
-            interface::FAMILY,
-            0x0083_c7b0,
-            interface::dialogue_item::dialogue_item_first_response(e, Ptr::new(dialogue))
-        )
-        && !typed_call!(
-            interface::FAMILY,
-            0x0083_c7e0,
-            interface::dialogue_item::dialogue_item_next_response(e, Ptr::new(dialogue))
-        )
-    {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_9df0,
+        crate::forms::unplaced_a_006::topic_flag_bit_0(e, crate::word_as(id))
+    ) && typed_call!(
+        interface::FAMILY,
+        0x0083_c7b0,
+        interface::dialogue_item::dialogue_item_first_response(e, Ptr::new(dialogue))
+    ) && !typed_call!(
+        interface::FAMILY,
+        0x0083_c7e0,
+        interface::dialogue_item::dialogue_item_next_response(e, Ptr::new(dialogue))
+    ) {
         typed_call!(
             cell_refs::FAMILY,
             0x0057_b7c0,

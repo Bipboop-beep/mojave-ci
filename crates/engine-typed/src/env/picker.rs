@@ -47,7 +47,12 @@ impl Cast {
         .addr();
         let filter_word = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, word));
         e.mem.set_u32(at(0x550), filter_word);
-        let body_transform = e.call(BODY_TRANSFORM, &args![group]).u32();
+        let body_transform = engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004b_4f00,
+            crate::scene::unplaced_a_004::motion_member_at_10(e, crate::word_as(group))
+        )
+        .addr();
         typed_call!(crate::env::FAMILY,0x0063_2b40,crate::env::view::copy_transform(e,Ptr::new(transform),Ptr::new(body_transform));inline);
         typed_call!(
             crate::havok::FAMILY,
@@ -262,7 +267,11 @@ impl Ground {
                 self.nearest = x87_quiet(distance);
             } else {
                 self.casts += 1;
-                e.call(RAY_INPUT_CONSTRUCT, &args![ray_input]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004a_3c20,
+                    crate::cell_refs::decal_picks::fn_004a3c20(e, crate::word_as(ray_input))
+                );
                 let holder = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, this));
                 let word_pointer = typed_call!(
                     crate::dispatch::FAMILY,
@@ -476,7 +485,7 @@ pub fn pick(
         e.mem.set_u32(at(0x44c), radius);
         let radius = x87_quiet_bits(e.mem.u32(CAST_RADIUS));
         e.mem.set_u32(at(0x450), radius);
-        e.call(CAST_INPUT_SET_END, &args![cast_input, target4]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_3f10, crate::cell_refs::decal_picks::fn_004a3f10(e, crate::word_as(cast_input), crate::word_as(target4)));
         typed_call!(crate::env::FAMILY,0x0063_2df0,crate::env::cast::set_cast_layers(e,Ptr::new(this));inline);
         let phantom = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, this));
         typed_call!(crate::havok::FAMILY,0x00c9_eba0,crate::havok::camera_caster::world_linear_cast(e,phantom,origin4,cast_input,collector,0u32));

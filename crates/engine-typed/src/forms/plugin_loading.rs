@@ -3610,7 +3610,15 @@ fn load_record(
                 form = if memory == 0 {
                     0
                 } else {
-                    e.call(TOPIC_INFO_CONSTRUCT, &args![memory, 0u32]).u32()
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0061_ccd0,
+                        crate::forms::topic_info::construct(
+                            e,
+                            crate::word_as(memory),
+                            crate::word_as(0u32)
+                        )
+                    )
                 };
             }
             e.set_global(LOADING_TOPIC_INFO, form);
@@ -4494,7 +4502,15 @@ fn place_reference(
     ) {
         engine_core::typed_call!(crate::forms::FAMILY, 0x0048_46a0, crate::forms::tesform::set_destructible(e, crate::word_as(reference), true); words reference, 1u32);
     }
-    e.call(REFERENCE_SET_LOCATION, &args![reference, position]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5830,
+        crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(
+            e,
+            crate::word_as(reference),
+            crate::word_as(position)
+        )
+    );
     let rotation_x = e.mem.u32(rotation.addr());
     let rotation_y = e.mem.u32(rotation.addr() + 4);
     let rotation_z = e.mem.u32(rotation.addr() + 8);
@@ -5722,7 +5738,11 @@ fn setting_is_set(e: &mut Engine, setting: u32) -> bool {
 }
 
 fn sort_list_by_name(e: &mut Engine, list: u32) {
-    let count = e.call(LIST_COUNT, &args![list]).i32();
+    let count = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(list))
+    );
     let mut pass = 0i32;
     while pass < count - 1 {
         let mut node = list;

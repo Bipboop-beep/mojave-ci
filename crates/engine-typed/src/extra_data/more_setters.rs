@@ -237,7 +237,13 @@ pub fn info_general_topic(e: &mut Engine, this: u32, argument: u32) -> u32 {
 // Typed from 0042dff0
 /// Whether the simple list at +0xc of the menu topic has no item (its count, `005ae380`, 0).
 pub fn topic_is_empty(e: &mut Engine, this: u32) -> bool {
-    e.call(LIST_COUNT, &args![this.wrapping_add(0x0c)]).u32() == 0
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(this.wrapping_add(0x0c)))
+    ))
+    .u32()
+        == 0
 }
 
 // Typed from 0042e010

@@ -930,7 +930,12 @@ pub fn fn_0060bef0(e: &mut Engine, this: Ptr<NiTArray>, max_size: u32) {
         e.set(this, NiTArray::m_pBase, 0);
     } else {
         let count = u32::from(e.get(this, NiTArray::m_usMaxSize));
-        let new = e.call(NI_POINTER_ARRAY_ALLOCATE, &args![count]).u32();
+        let new = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x005e_0ba0,
+            crate::cell_refs::biped_anim::fn_005e0ba0(e, crate::word_as(count))
+        )
+        .addr();
         e.set(this, NiTArray::m_pBase, new);
         let mut index: u16 = 0;
         while index < e.get(this, NiTArray::m_usSize) {

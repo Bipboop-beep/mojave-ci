@@ -284,7 +284,12 @@ pub fn explosion_initialize(e: &mut Engine, this: Ptr) {
         let process = if allocation.is_null() {
             Ptr::NULL
         } else {
-            e.call(0x008d_7510, &args![allocation]).ptr::<()>()
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x008d_7510,
+                crate::ai::high_process::high_process_high_process(e, crate::word_as(allocation))
+            ))
+            .ptr::<()>()
         };
         e.mem.set_u32(this.addr() + 0x68, process.addr());
     }
@@ -350,7 +355,12 @@ pub fn explosion_initialize(e: &mut Engine, this: Ptr) {
             };
             let modifier: Ptr = match jip {
                 Some(modifier) => Ptr::new(modifier),
-                None => e.call(0x009a_d630, &[]).ptr(),
+                None => engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x009a_d630,
+                    crate::ai::methods::tes_image_space_modifier_get_explosion_in_face(e)
+                ))
+                .ptr(),
             };
             typed_call!(
                 crate::cell_refs::FAMILY,
@@ -668,7 +678,7 @@ pub fn explosion_initialize(e: &mut Engine, this: Ptr) {
                             crate::dispatch::refs::word_cc(e, crate::word_as(this))
                         )
                         .into_ret()
-                        .ptr();
+                        .ptr::<()>();
                         let base = typed_call!(
                             crate::extra_data::FAMILY,
                             0x0041_81e0,
@@ -747,7 +757,15 @@ pub fn explosion_initialize(e: &mut Engine, this: Ptr) {
                 .u32();
                 let shake =
                     ((e.mem.f32(this.addr() + 0x94) as f64) * (e.mem.f32(setting) as f64)) as f32;
-                e.call(0x008d_1960, &args![shake, position]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x008d_1960,
+                    crate::ai::camera_shake::shake(
+                        e,
+                        crate::word_as(shake),
+                        crate::word_as(position)
+                    )
+                );
             }
 
             let cell = typed_call!(
@@ -849,7 +867,31 @@ pub fn explosion_initialize(e: &mut Engine, this: Ptr) {
                 effect_args.extend(matrix_words);
                 effect_args.extend(xyz);
                 effect_args.extend([effect_radius.to_bits(), 7, 0]);
-                e.call(0x0068_9210, &effect_args);
+                engine_core::typed_call!(
+                    crate::magic::FAMILY,
+                    0x0068_9210,
+                    crate::magic::temp_effects::bs_temp_effect_particle_create(
+                        e,
+                        crate::word_as(effect_args[0]),
+                        crate::word_as(effect_args[1]),
+                        crate::word_as(effect_args[2]),
+                        crate::word_as(effect_args[3]),
+                        crate::word_as(effect_args[4]),
+                        crate::word_as(effect_args[5]),
+                        crate::word_as(effect_args[6]),
+                        crate::word_as(effect_args[7]),
+                        crate::word_as(effect_args[8]),
+                        crate::word_as(effect_args[9]),
+                        crate::word_as(effect_args[10]),
+                        crate::word_as(effect_args[11]),
+                        crate::word_as(effect_args[12]),
+                        crate::word_as(effect_args[13]),
+                        crate::word_as(effect_args[14]),
+                        crate::word_as(effect_args[15]),
+                        crate::word_as(effect_args[16]),
+                        crate::word_as(effect_args[17])
+                    )
+                );
 
                 let handle = Ptr::<()>::new(frame.addr() + 0x38);
                 typed_call!(
@@ -1979,7 +2021,23 @@ pub fn explosion_ctor_ov2(
             for index in 0..9 {
                 words.push(e.global::<u32>(0x011a_9448 + index * 4));
             }
-            e.call(0x0056_fa90, &words);
+            engine_core::typed_call!(
+                crate::refr_3d::FAMILY,
+                0x0056_fa90,
+                crate::refr_3d::collision::tes_object_refr_set_orientation(
+                    e,
+                    crate::word_as(words[0]),
+                    crate::word_as(words[1]),
+                    crate::word_as(words[2]),
+                    crate::word_as(words[3]),
+                    crate::word_as(words[4]),
+                    crate::word_as(words[5]),
+                    crate::word_as(words[6]),
+                    crate::word_as(words[7]),
+                    crate::word_as(words[8]),
+                    crate::word_as(words[9])
+                )
+            );
         }
     }
     e.mem.set_u32(this.addr() + 0xe4, 0);
@@ -2539,7 +2597,7 @@ pub fn fn_009b0920(e: &mut Engine, this: Ptr, rigid_body: Ptr) {
             crate::dispatch::refs::word_cc(e, crate::word_as(this))
         )
         .into_ret()
-        .ptr()
+        .ptr::<()>()
         .is_null()
         {
             let proxy = typed_call!(
@@ -3279,7 +3337,16 @@ pub fn fn_009b2940(e: &mut Engine, this: Ptr) -> bool {
                         if (index as i32) >= count {
                             break;
                         }
-                        let entry = e.call(0x0062_6660, &args![collector, index]).ptr::<()>();
+                        let entry = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                            crate::havok::FAMILY,
+                            0x0062_6660,
+                            crate::havok::report_entries::element(
+                                e,
+                                crate::word_as(collector),
+                                crate::word_as(index)
+                            )
+                        ))
+                        .ptr::<()>();
                         let collidable_slot = Ptr::<()>::new(entry.addr() + 4);
                         let collidable_source = Ptr::<()>::new(e.mem.u32(collidable_slot.addr()));
                         let collidable: Ptr = typed_call!(
@@ -3378,7 +3445,11 @@ pub fn fn_009b2ed0(e: &mut Engine, records: Ptr, mut first: i32, last: i32, stat
         let swap = Ptr::<()>::new(temporary.addr() + 0x80);
         let comparator = Ptr::<()>::new(temporary.addr() + 0x100);
         e.mem.set_u8(comparator.addr(), state);
-        e.call(0x0062_1c40, &args![pivot]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_1c40,
+            crate::havok::camera_caster::construct_contact(e, crate::word_as(pivot))
+        );
         loop {
             let mut low = first;
             let mut high = last;
@@ -3416,7 +3487,11 @@ pub fn fn_009b2ed0(e: &mut Engine, records: Ptr, mut first: i32, last: i32, stat
                 }
                 if high >= low {
                     if high != low {
-                        e.call(0x0062_1c40, &args![swap]);
+                        engine_core::typed_call!(
+                            crate::havok::FAMILY,
+                            0x0062_1c40,
+                            crate::havok::camera_caster::construct_contact(e, crate::word_as(swap))
+                        );
                         typed_call!(
                             crate::havok::FAMILY,
                             0x0062_12c0,
@@ -3650,7 +3725,11 @@ fn explosion_scan_contact(
             crate::word_as(frame.point(0x4c0))
         )
     );
-    e.call(0x004a_3c20, &args![frame.point(0x570)]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3c20,
+        crate::cell_refs::decal_picks::fn_004a3c20(e, crate::word_as(frame.point(0x570)))
+    );
 
     let position = e.vcall(this.addr(), 0x1f4, &args![]).u32();
     copy_explosion_point(e, frame.at(0x57c), position);
@@ -3720,7 +3799,15 @@ fn explosion_scan_contact(
         .addr();
         copy_explosion_point(e, frame.at(0x594), scaled);
     }
-    e.call(0x004a_3da0, &args![frame.point(0x570), frame.point(0x57c)]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3da0,
+        crate::cell_refs::decal_picks::fn_004a3da0(
+            e,
+            crate::word_as(frame.point(0x570)),
+            crate::word_as(frame.point(0x57c))
+        )
+    );
     typed_call!(
         crate::interface::FAMILY,
         0x007f_68a0,
@@ -4266,8 +4353,20 @@ fn explosion_emit_decals(
         .into_ret()
         .f32(),
     );
-    let caster = e.call(0x0062_2a70, &args![magnitude, 1u32]).u32();
-    e.call(0x0062_33c0, &args![caster, 0u32]);
+    let caster = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_2a70,
+        crate::havok::decal_caster::cached_caster(
+            e,
+            crate::word_as(magnitude),
+            crate::word_as(1u32)
+        )
+    );
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_33c0,
+        crate::havok::decal_caster::choose_layers(e, crate::word_as(caster), crate::word_as(0u32))
+    );
     typed_call!(
         crate::dispatch::FAMILY,
         0x004a_1a10,
@@ -4420,7 +4519,11 @@ fn explosion_decal_for_hit(
     )
     .into_ret()
     .u32();
-    let hit = e.call(0x0062_e150, &args![iterator, index]).u32();
+    let hit = engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_e150,
+        crate::env::trap::element_address(e, crate::word_as(iterator), crate::word_as(index))
+    );
     let object = e.mem.u32(hit + 8);
     if object == 0 {
         return;
@@ -4433,7 +4536,11 @@ fn explosion_decal_for_hit(
     )
     .into_ret()
     .u32();
-    let hit = e.call(0x0062_e150, &args![iterator, index]).u32();
+    let hit = engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_e150,
+        crate::env::trap::element_address(e, crate::word_as(iterator), crate::word_as(index))
+    );
     let material = e.mem.u32(hit + 12);
     if material == u32::MAX {
         let pointer = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, object));
@@ -4447,7 +4554,11 @@ fn explosion_decal_for_hit(
         if shape == 0 {
             return;
         }
-        part = e.call(0x0062_05a0, &args![shape]).u32();
+        part = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_05a0,
+            crate::havok::zone_target::material_index(e, crate::word_as(shape))
+        );
     } else {
         let pointer = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, object));
         let shape = typed_call!(
@@ -4990,7 +5101,7 @@ pub fn explosion_apply_effects(e: &mut Engine, this: Ptr) {
                 let row = records
                     .addr()
                     .wrapping_add((index as u32).wrapping_mul(0x70));
-                e.call(0x0063_2d40, &args![frame.point(0xc0), row]);
+                engine_core::typed_call!(crate::env::FAMILY, 0x0063_2d40, crate::env::cast::copy_contact(e, crate::word_as(frame.point(0xc0)), crate::word_as(row)));
                 typed_call!(
                     leaf::FAMILY,
                     0x0068_15c0,
@@ -5024,7 +5135,7 @@ pub fn explosion_apply_effects(e: &mut Engine, this: Ptr) {
             let row = records
                 .addr()
                 .wrapping_add((index as u32).wrapping_mul(0x70));
-            e.call(0x0063_2d40, &args![frame.point(0x180), row]);
+            engine_core::typed_call!(crate::env::FAMILY, 0x0063_2d40, crate::env::cast::copy_contact(e, crate::word_as(frame.point(0x180)), crate::word_as(row)));
             let collidable = e.mem.u32(frame.at(0x138));
             if collidable != 0 {
                 let object_3d = typed_call!(crate::forms::FAMILY, 0x004b_5820, crate::forms::file_records::get_av_object_for_collidable(e, crate::word_as(collidable))).into_ret().u32();
@@ -5762,7 +5873,11 @@ pub fn explosion_run_los_pick(
 
         let ray = at(0x140);
         let id = at(0x144);
-        e.call(0x004a_3c20, &args![ray]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3c20,
+            crate::cell_refs::decal_picks::fn_004a3c20(e, crate::word_as(ray))
+        );
         typed_call!(
             crate::dispatch::FAMILY,
             0x008c_71b0,
@@ -5859,8 +5974,24 @@ pub fn explosion_run_los_pick(
                 crate::word_as(e.mem.u32(id))
             )
         );
-        e.call(0x004a_3da0, &args![ray, position]);
-        e.call(0x004a_3eb0, &args![ray, at(0x88)]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3da0,
+            crate::cell_refs::decal_picks::fn_004a3da0(
+                e,
+                crate::word_as(ray),
+                crate::word_as(position)
+            )
+        );
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3eb0,
+            crate::cell_refs::decal_picks::fn_004a3eb0(
+                e,
+                crate::word_as(ray),
+                crate::word_as(at(0x88))
+            )
+        );
 
         typed_call!(
             crate::cell_refs::FAMILY,
@@ -5904,7 +6035,15 @@ pub fn explosion_run_los_pick(
                         crate::word_as(at(0x870))
                     )
                 );
-                e.call(0x004a_3eb0, &args![ray, at(0x88) + probe * 12]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004a_3eb0,
+                    crate::cell_refs::decal_picks::fn_004a3eb0(
+                        e,
+                        crate::word_as(ray),
+                        crate::word_as(at(0x88) + probe * 12)
+                    )
+                );
                 e.vcall(world, 0xc8, &args![ray]);
                 explosion_los_scan(e, this, ebp, position, 0x8e0, 0x8ec, 0x8f8, false);
                 typed_call!(

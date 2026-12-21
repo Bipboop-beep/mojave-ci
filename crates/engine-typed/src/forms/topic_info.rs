@@ -278,7 +278,12 @@ fn set_flag_8(e: &mut Engine, form: u32, flag: u32) {
 
 /// `004013e0` (`TESForm`'s flag test).
 fn form_flag_test(e: &mut Engine, form: u32) -> u8 {
-    e.call(0x0040_13e0, &args![form]).u8()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_13e0,
+        crate::dispatch::form_words::flag_8(e, crate::word_as(form))
+    ))
+    .u8()
 }
 
 /// The temporary form test (`004077c0`, in place: flag 0x4000 of the word at +8).
@@ -382,7 +387,12 @@ pub fn clear_responses(e: &mut Engine, this: u32) {
 fn new_response(e: &mut Engine) -> u32 {
     let memory = operator_new(e, RESPONSE_SIZE);
     if memory != 0 {
-        e.call(RESPONSE_CONSTRUCT, &args![memory]).u32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_6ce0,
+            crate::forms::operations::get_response_list_construct(e, crate::word_as(memory))
+        )
+        .addr()
     } else {
         0
     }
@@ -398,7 +408,15 @@ pub fn copy_responses(e: &mut Engine, this: u32, first: u32) {
     let mut source = first;
     while source != 0 {
         let copy = new_response(e);
-        e.call(RESPONSE_COPY, &args![copy, source]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_74d0,
+            crate::forms::operations::tesresponse_invoke_memcpy(
+                e,
+                crate::word_as(copy),
+                crate::word_as(source)
+            )
+        );
         if previous != 0 {
             typed_call!(
                 crate::forms::FAMILY,
@@ -432,14 +450,43 @@ pub fn link_last(e: &mut Engine, this: u32, response: u32) {
 /// emptied, then the text of each response of the info's list with `" | "` after each that has a
 /// next; only the first with a nonzero byte.
 pub fn display_text(e: &mut Engine, this: u32, string: u32, first_only: u8) {
-    e.call(STRING_SET, &args![string, 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(string),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    );
     let list = typed_call!(FAMILY, 0x0061_e780, response_list(e, this, 0u32));
     let mut response = word_at_0(e, list);
     while response != 0 {
-        let text = e.call(GET_RESPONSE_TEXT, &args![response]).u32();
-        e.call(STRING_APPEND, &args![string, text]);
+        let text = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_6de0,
+            crate::forms::methods::tes_response_get_response_text(e, crate::word_as(response))
+        );
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_4820,
+            crate::magic::operations::bs_string_append(
+                e,
+                crate::word_as(string),
+                crate::word_as(text)
+            )
+        );
         if next_response(e, response) != 0 {
-            e.call(STRING_APPEND, &args![string, RESPONSE_SEPARATOR]);
+            engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0040_4820,
+                crate::magic::operations::bs_string_append(
+                    e,
+                    crate::word_as(string),
+                    crate::word_as(RESPONSE_SEPARATOR)
+                )
+            );
         }
         if first_only != 0 {
             break;
@@ -476,25 +523,64 @@ pub fn response_list(e: &mut Engine, this: u32, list: u32) -> u32 {
     if file == 0 || e.mem.u32(this.wrapping_add(INFO_FILE_OFFSET)) == 0 {
         return target;
     }
-    let file = e.call(GET_THREAD_SAFE_FILE, &args![file]).u32();
+    let file = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_39b0,
+        crate::forms::file_records::tes_file_get_thread_safe_file(e, crate::word_as(file))
+    )
+    .addr();
     let offset = e.mem.u32(this.wrapping_add(INFO_FILE_OFFSET));
-    if e.call(SET_OFFSET, &args![file, offset]).u8() == 0 {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_23a0,
+        crate::forms::plugin_loading::set_offset(e, crate::word_as(file), crate::word_as(offset))
+    ))
+    .u8()
+        == 0
+    {
         return target;
     }
-    if e.call(GET_TES_FORM, &args![file]).u8() != INFO_FORM_TYPE {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2660,
+        crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+    ))
+    .u8()
+        != INFO_FORM_TYPE
+    {
         return target;
     }
     let mut response = 0u32;
     loop {
-        let tag = e.call(GET_TES_CHUNK, &args![file]).u32();
+        let tag = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        );
         if tag == 0 {
             break;
         }
         match tag {
             CHUNK_TRDT => {
                 response = new_response(e);
-                e.call(RESPONSE_LOAD, &args![response, file]);
-                e.call(RESPONSE_INIT_ITEM, &args![response, this]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0061_7530,
+                    crate::forms::operations::tes_response_load(
+                        e,
+                        crate::word_as(response),
+                        crate::word_as(file)
+                    )
+                );
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0061_7580,
+                    crate::forms::voice_paths::init_response(
+                        e,
+                        crate::word_as(response),
+                        crate::word_as(this)
+                    )
+                );
                 typed_call!(
                     crate::forms::FAMILY,
                     0x0061_cc60,
@@ -502,9 +588,25 @@ pub fn response_list(e: &mut Engine, this: u32, list: u32) -> u32 {
                 );
             }
             CHUNK_NAM1 if response != 0 => {
-                let size = e.call(CHUNK_SIZE, &args![file]).u32();
+                let size = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1660,
+                    crate::forms::records::get_tes_file_m_actual_chunk_size(
+                        e,
+                        crate::word_as(file)
+                    )
+                );
                 e.with_stack(size, |e, buffer| {
-                    e.call(GET_CHUNK_DATA, &args![file, buffer, size]);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_2890,
+                        crate::forms::plugin_loading::read_sized_chunk(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(buffer),
+                            crate::word_as(size)
+                        )
+                    );
                     let buffer = buffer.addr();
                     typed_call!(
                         crate::dispatch::FAMILY,
@@ -531,7 +633,14 @@ pub fn response_list(e: &mut Engine, this: u32, list: u32) -> u32 {
             }
             _ => {}
         }
-        if e.call(NEXT_CHUNK, &args![file]).u8() == 0 {
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26f0,
+            crate::forms::components::tes_file_next_chunk(e, crate::word_as(file))
+        ))
+        .u8()
+            == 0
+        {
             break;
         }
     }
@@ -545,7 +654,15 @@ fn read_idle(e: &mut Engine, info: u32, file: u32) -> u32 {
     e.with_stack(4, |e, id_slot| {
         let slot = id_slot.addr();
         e.mem.set_u32(slot, 0);
-        e.call(GET_CHUNK_WORD, &args![file, slot]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_27f0,
+            crate::forms::operations::tes_file_get_chunk_data(
+                e,
+                crate::word_as(file),
+                crate::word_as(slot)
+            )
+        );
         add_compile_index(e, slot, file);
         let mut idle = 0u32;
         let id = e.mem.u32(slot);
@@ -567,14 +684,26 @@ fn read_idle(e: &mut Engine, info: u32, file: u32) -> u32 {
 fn warn_with_description(e: &mut Engine, info: u32, id: u32, format: u32, size: u32) {
     let topic = owner_topic(e, info);
     let quest = if topic != 0 {
-        e.call(TOPIC_QUEST, &args![topic, info]).u32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_9d00,
+            crate::forms::unplaced_a_006::topic_find_quest_for_info(
+                e,
+                crate::word_as(topic),
+                crate::word_as(info)
+            )
+        )
     } else {
         0
     };
     e.with_stack(size, |e, buffer| {
         e.with_stack(8, |e, text| {
             let text = text.addr();
-            e.call(STRING_CONSTRUCT, &args![text]);
+            engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37b0,
+                crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(text))
+            );
             typed_call!(
                 FAMILY,
                 0x0061_e2b0,
@@ -607,7 +736,11 @@ fn warn_with_description(e: &mut Engine, info: u32, id: u32, format: u32, size: 
                 e.call(SPRINTF, &args![buffer, FORMAT_INFO, info_id, characters]);
             }
             e.call(LOG_WARNING, &args![format, id, buffer]);
-            e.call(STRING_DESTRUCT, &args![text]);
+            engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37d0,
+                crate::magic::lifecycle::destruct(e, crate::word_as(text))
+            );
         });
     });
 }
@@ -652,11 +785,23 @@ fn resolve_list(
         });
         if found == 0 {
             if node_next(e, node) != 0 || previous == 0 {
-                e.call(NODE_REMOVE, &args![node]);
+                engine_core::typed_call!(
+                    crate::sky::FAMILY,
+                    0x0063_f7b0,
+                    crate::sky::runs::pop_first_node(e, crate::word_as(node))
+                );
             } else {
                 e.with_stack(4, |e, copy| {
                     e.mem.set_u32(copy.addr(), id);
-                    e.call(NODE_REMOVE_AFTER, &args![previous, copy]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0090_5330,
+                        crate::ai::combat_behavior::remove_list_item_by_pointer(
+                            e,
+                            crate::word_as(previous),
+                            crate::word_as(copy)
+                        )
+                    );
                 });
                 node = node_next(e, previous);
             }
@@ -757,7 +902,14 @@ pub fn construct(e: &mut Engine, this: u32, kind: u32) -> u32 {
     }
     let conditions = this.wrapping_add(INFO_CONDITIONS);
     typed_call!(FAMILY, 0x0068_0890, conditions::construct(e, conditions));
-    e.call(STRING_CONSTRUCT, &args![this.wrapping_add(INFO_PROMPT)]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37b0,
+        crate::magic::lifecycle::calendar_get_date_string(
+            e,
+            crate::word_as(this.wrapping_add(INFO_PROMPT))
+        )
+    );
     empty_list(e, this.wrapping_add(INFO_TOPICS));
     typed_call!(
         crate::forms::FAMILY,
@@ -791,7 +943,11 @@ pub fn destructor(e: &mut Engine, this: u32) {
         0x0046_ffb0,
         scene::containers::list_destruct(e, Ptr::new(this.wrapping_add(INFO_TOPICS)))
     );
-    e.call(STRING_DESTRUCT, &args![this.wrapping_add(INFO_PROMPT)]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(this.wrapping_add(INFO_PROMPT)))
+    );
     let conditions = this.wrapping_add(INFO_CONDITIONS);
     typed_call!(FAMILY, 0x0068_08b0, conditions::destruct(e, conditions));
     typed_call!(FAMILY, 0x0048_3630, tesform::destructor(e, this));
@@ -799,7 +955,11 @@ pub fn destructor(e: &mut Engine, this: u32) {
 
 /// `0087ce80` with a word.
 fn set_linked_form(e: &mut Engine, info: u32, value: u32) {
-    e.call(SET_LINKED_FORM, &args![info, value]);
+    engine_core::typed_call!(
+        crate::task_queue::FAMILY,
+        0x0087_ce80,
+        crate::task_queue::interface::fn_0087ce80(e, crate::word_as(info), crate::word_as(value))
+    );
 }
 
 /// `n` bytes from `at` zeroed (`00403d30`).
@@ -813,7 +973,11 @@ fn fill_zero(e: &mut Engine, at: u32, n: u32) {
 
 /// The info's index (`00619a70`, in `AX`).
 fn info_index(e: &mut Engine, info: u32) -> u16 {
-    e.call(INFO_INDEX, &args![info]).u16()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_9a70,
+        crate::forms::unplaced_a_006::topic_info_word_20(e, crate::word_as(info))
+    )
 }
 
 // Typed from 0061cff0
@@ -846,11 +1010,28 @@ pub fn clear_data(e: &mut Engine, this: u32) {
         );
         typed_call!(FAMILY, 0x0061_d250, clear_topics(e, this));
         e.with_stack(STACK_SCRIPT_SIZE, |e, script| {
-            e.call(SCRIPT_CONSTRUCT, &args![script]);
-            e.call(SCRIPT_COPY, &args![RESULT_SCRIPTS, script]);
-            e.call(
-                SCRIPT_COPY,
-                &args![RESULT_SCRIPTS + RESULT_SCRIPT_SIZE, script],
+            engine_core::typed_call!(
+                crate::scripts::FAMILY,
+                0x005a_a0f0,
+                crate::scripts::tesscript::script_script(e, crate::word_as(script))
+            );
+            engine_core::typed_call!(
+                crate::scripts::FAMILY,
+                0x005a_a420,
+                crate::scripts::tesscript::script_copy_result_script(
+                    e,
+                    crate::word_as(RESULT_SCRIPTS),
+                    crate::word_as(script)
+                )
+            );
+            engine_core::typed_call!(
+                crate::scripts::FAMILY,
+                0x005a_a420,
+                crate::scripts::tesscript::script_copy_result_script(
+                    e,
+                    crate::word_as(RESULT_SCRIPTS + RESULT_SCRIPT_SIZE),
+                    crate::word_as(script)
+                )
             );
             e.call(SCRIPT_DESTRUCT, &args![script]);
         });
@@ -902,11 +1083,23 @@ pub fn leave_topic(e: &mut Engine, this: u32, topic: u32) {
     if info_index(e, this) == NO_INDEX {
         return;
     }
-    let holder = e.call(TOPIC_INFO_HOLDER, &args![topic, this]).u32();
+    let holder = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_9c50,
+        crate::forms::unplaced_a_006::topic_find_entry_for_info(
+            e,
+            crate::word_as(topic),
+            crate::word_as(this)
+        )
+    );
     if holder == 0 {
         return;
     }
-    let array = e.call(HOLDER_INFOS, &args![holder]).u32();
+    let array = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(holder))
+    );
     let index = u32::from(info_index(e, this));
     let element = array_element(e, array, index);
     if e.mem.u32(element) == this {
@@ -924,8 +1117,16 @@ pub fn leave_topic(e: &mut Engine, this: u32, topic: u32) {
             index += 1;
         }
     }
-    e.call(INFOS_AFTER_REMOVE, &args![array]);
-    e.call(INFOS_SETTLE, &args![array]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_bdc0,
+        crate::forms::unplaced_a_006::large_array_compact(e, crate::word_as(array))
+    );
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_9fe0,
+        crate::forms::unplaced_a_006::topic_index_infos(e, crate::word_as(array))
+    );
 }
 
 // Typed from 0061d250
@@ -940,7 +1141,11 @@ pub fn clear_topics(e: &mut Engine, this: u32) {
         if typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list)) {
             break;
         }
-        e.call(NODE_REMOVE, &args![list]);
+        engine_core::typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(list))
+        );
     }
 }
 
@@ -977,7 +1182,11 @@ pub fn init_item(e: &mut Engine, this: u32) {
         },
         |e, id| warn_with_description(e, this, id, FORMAT_NO_TOPIC, INFO_DESCRIPTION_SIZE),
     );
-    let speaker = e.call(SPEAKER, &args![this]).u32();
+    let speaker = engine_core::typed_call!(
+        crate::sky::FAMILY,
+        0x0063_9b40,
+        crate::sky::precipitation::word_at_3c(e, crate::word_as(this))
+    );
     if speaker != 0 {
         let cast_speaker = e.with_stack(4, |e, slot| {
             let slot = slot.addr();
@@ -992,15 +1201,40 @@ pub fn init_item(e: &mut Engine, this: u32) {
     }
     if at_0x18(e, this) != 0 {
         let conditions = at_0x18(e, this);
-        e.call(CONDITION_INIT_ITEM, &args![conditions, this]);
+        engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x0068_0a20,
+            crate::scripts::condition::condition_init_item(
+                e,
+                crate::word_as(conditions),
+                crate::word_as(this)
+            )
+        );
     }
-    if e.call(CONVERSATION_DATA, &args![this]).u32() != 0 {
-        let data = e.call(CONVERSATION_DATA, &args![this]).u32();
+    if engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009e_32d0,
+        crate::ai::fields::detailedactorpathhandler_read_u32_at_38(e, crate::word_as(this))
+    ) != 0
+    {
+        let data = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009e_32d0,
+            crate::ai::fields::detailedactorpathhandler_read_u32_at_38(e, crate::word_as(this))
+        );
         typed_call!(FAMILY, 0x0061_c360, conversation_init_item(e, data, this));
     }
     let mut response = word_at_0(e, SHARED_RESPONSES);
     while response != 0 {
-        e.call(RESPONSE_INIT_ITEM, &args![response, this]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_7580,
+            crate::forms::voice_paths::init_response(
+                e,
+                crate::word_as(response),
+                crate::word_as(this)
+            )
+        );
         response = next_response(e, response);
     }
     if e.mem.u32(this.wrapping_add(INFO_WORD_40)) != 0 {
@@ -1021,7 +1255,15 @@ pub fn init_item(e: &mut Engine, this: u32) {
 fn chunk_word(e: &mut Engine, file: u32) -> u32 {
     e.with_stack(4, |e, word| {
         e.mem.set_u32(word.addr(), 0);
-        e.call(GET_CHUNK_WORD, &args![file, word]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_27f0,
+            crate::forms::operations::tes_file_get_chunk_data(
+                e,
+                crate::word_as(file),
+                crate::word_as(word)
+            )
+        );
         e.mem.u32(word.addr())
     })
 }
@@ -1029,15 +1271,32 @@ fn chunk_word(e: &mut Engine, file: u32) -> u32 {
 /// `Load`'s conversation chunks: the conversation data made when missing, then the chunk's word
 /// appended (through a stack copy) to the data's list `link`.
 fn load_conversation_link(e: &mut Engine, this: u32, file: u32, link: Link) {
-    if e.call(CONVERSATION_DATA, &args![this]).u32() == 0 {
+    if engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009e_32d0,
+        crate::ai::fields::detailedactorpathhandler_read_u32_at_38(e, crate::word_as(this))
+    ) == 0
+    {
         typed_call!(FAMILY, 0x0061_e180, set_conversation(e, this, 0u32));
     }
     let value = chunk_word(e, file);
     e.with_stack(4, |e, copy| {
         e.mem.set_u32(copy.addr(), value);
-        let data = e.call(CONVERSATION_DATA, &args![this]).u32();
+        let data = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009e_32d0,
+            crate::ai::fields::detailedactorpathhandler_read_u32_at_38(e, crate::word_as(this))
+        );
         let target = conversation_list(e, link, data);
-        e.call(LIST_APPEND, &args![target, copy]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5820,
+            crate::ai::actor_state::highprocess_update_operator_new(
+                e,
+                crate::word_as(target),
+                crate::word_as(copy)
+            )
+        );
     });
 }
 
@@ -1048,11 +1307,26 @@ fn load_conversation_link(e: &mut Engine, this: u32, file: u32, link: Link) {
 /// `RNAM`, `KNAM`, `ANAM`, `DNAM`). A data byte of 3 becomes 0, and unless the form's flag 0x20 is
 /// set the info goes into the current topic, with a warning when that fails. Answers true.
 pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
-    if e.call(GET_TES_FORM, &args![file]).u8() != INFO_FORM_TYPE {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2660,
+        crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+    ))
+    .u8()
+        != INFO_FORM_TYPE
+    {
         return false;
     }
-    if !e.call(GET_OPTIMIZED_FILE, &args![file]).bool() {
-        let offset = e.call(RECORD_OFFSET, &args![file]).u32();
+    if !engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_1ca0,
+        crate::forms::operations::tes_file_get_optimized_file(e, crate::word_as(file))
+    ) {
+        let offset = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0046_7bb0,
+            crate::forms::fields::tesdatahandler_read_u32_at_264(e, crate::word_as(file))
+        );
         e.mem.set_u32(this.wrapping_add(INFO_FILE_OFFSET), offset);
     }
     let data = this.wrapping_add(INFO_DATA);
@@ -1063,23 +1337,52 @@ pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
         e.mem.set_u32(topic, 0);
         typed_call!(FAMILY, 0x0048_5110, tesform::load_form(e, this, file));
         loop {
-            let chunk = e.call(GET_TES_CHUNK, &args![file]).u32();
+            let chunk = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0047_26b0,
+                crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+            );
             if chunk == 0 {
                 break;
             }
             match chunk {
                 CHUNK_CTDA => {
                     let conditions = at_0x18(e, this);
-                    e.call(CONDITION_LOAD, &args![conditions, file]);
+                    engine_core::typed_call!(
+                        crate::scripts::FAMILY,
+                        0x0068_0960,
+                        crate::scripts::condition::condition_load(
+                            e,
+                            crate::word_as(conditions),
+                            crate::word_as(file)
+                        )
+                    );
                 }
                 CHUNK_PNAM => {
-                    e.call(GET_CHUNK_WORD, &args![file, previous]);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_27f0,
+                        crate::forms::operations::tes_file_get_chunk_data(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(previous)
+                        )
+                    );
                     if e.mem.u32(previous) != 0 {
                         add_compile_index(e, previous, file);
                     }
                 }
                 CHUNK_DATA => {
-                    e.call(GET_CHUNK_DATA, &args![file, data, 4u32]);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_2890,
+                        crate::forms::plugin_loading::read_sized_chunk(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(data),
+                            crate::word_as(4u32)
+                        )
+                    );
                     if i32::from(e.mem.u8(data) as i8) >= 8 {
                         e.vcall(this, SLOT_INFO_C4, &args![1u32]);
                     }
@@ -1092,11 +1395,27 @@ pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
                     e.with_stack(4, |e, copy| {
                         e.mem.set_u32(copy.addr(), value);
                         let list = topics(e, this);
-                        e.call(LIST_APPEND, &args![list, copy]);
+                        engine_core::typed_call!(
+                            crate::ai::FAMILY,
+                            0x0090_5820,
+                            crate::ai::actor_state::highprocess_update_operator_new(
+                                e,
+                                crate::word_as(list),
+                                crate::word_as(copy)
+                            )
+                        );
                     });
                 }
                 CHUNK_QSTI => {
-                    e.call(GET_CHUNK_WORD, &args![file, topic]);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_27f0,
+                        crate::forms::operations::tes_file_get_chunk_data(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(topic)
+                        )
+                    );
                     add_compile_index(e, topic, file);
                 }
                 CHUNK_TCLT => load_conversation_link(e, this, file, Link::To),
@@ -1104,7 +1423,16 @@ pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
                 CHUNK_TCFU => load_conversation_link(e, this, file, Link::FollowUp),
                 CHUNK_RNAM => {
                     e.with_stack(0x100, |e, buffer| {
-                        e.call(GET_CHUNK_DATA, &args![file, buffer, 0x100u32]);
+                        engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x0047_2890,
+                            crate::forms::plugin_loading::read_sized_chunk(
+                                e,
+                                crate::word_as(file),
+                                crate::word_as(buffer),
+                                crate::word_as(0x100u32)
+                            )
+                        );
                         let buffer = buffer.addr();
                         typed_call!(
                             crate::dispatch::FAMILY,
@@ -1127,11 +1455,27 @@ pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
                 }
                 CHUNK_DNAM => {
                     let difficulty = e.with_stack(4, |e, word| {
-                        e.call(GET_CHUNK_WORD, &args![file, word]);
+                        engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x0047_27f0,
+                            crate::forms::operations::tes_file_get_chunk_data(
+                                e,
+                                crate::word_as(file),
+                                crate::word_as(word)
+                            )
+                        );
                         e.mem.u32(word.addr())
                     });
                     if difficulty < 6 {
-                        e.call(SET_DIFFICULTY, &args![this, difficulty]);
+                        engine_core::typed_call!(
+                            crate::ai::FAMILY,
+                            0x008d_8040,
+                            crate::ai::records::low_process_set_generic_location(
+                                e,
+                                crate::word_as(this),
+                                crate::word_as(difficulty)
+                            )
+                        );
                     }
                     if e.mem.u32(this.wrapping_add(INFO_DIFFICULTY)) == 0 {
                         e.mem.set_u32(this.wrapping_add(INFO_DIFFICULTY), 1);
@@ -1139,7 +1483,11 @@ pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
                 }
                 _ => {}
             }
-            if !e.call(NEXT_CHUNK, &args![file]).bool() {
+            if !engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0047_26f0,
+                crate::forms::components::tes_file_next_chunk(e, crate::word_as(file))
+            ) {
                 break;
             }
         }
@@ -1216,7 +1564,20 @@ pub fn may_say(e: &mut Engine, this: u32, first: u32, second: u32, third: u32, s
     if form_flag_20(e, this) {
         return 0;
     }
-    if e.call(INFO_FLAG_BIT_2, &args![this]).bool() && e.call(INFO_BYTE_TEST, &args![this]).bool() {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_9b20,
+        crate::forms::unplaced_a_006::topic_info_flag_bit_2(e, crate::word_as(this))
+    ) && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0061_9b40,
+        crate::magic::fields::bs_temp_effect_debris_get_is_foreground_effect(
+            e,
+            crate::word_as(this)
+        )
+    ))
+    .bool()
+    {
         return 0;
     }
     let kind = typed_call!(
@@ -1249,22 +1610,42 @@ pub fn may_say(e: &mut Engine, this: u32, first: u32, second: u32, third: u32, s
     }
     let mut passes = 1u8;
     if second != 0 {
-        let conditions = e.call(SECOND_CONDITIONS, &args![second]).u32();
-        passes = e
-            .call(
-                CONDITION_IS_TRUE,
-                &args![conditions, third, speaker, first, 0u32],
+        let conditions = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_5760,
+            crate::forms::fields::member_address_at_54(e, crate::word_as(second))
+        )
+        .addr();
+        passes = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x0068_0c60,
+            crate::scripts::condition::condition_is_true_ov2(
+                e,
+                crate::word_as(conditions),
+                crate::word_as(third),
+                crate::word_as(speaker),
+                crate::word_as(first),
+                crate::word_as(0u32)
             )
-            .u8();
+        ))
+        .u8();
     }
     if passes == 0 {
         return 0;
     }
     let conditions = at_0x18(e, this);
-    e.call(
-        CONDITION_IS_TRUE,
-        &args![conditions, third, speaker, first, 0u32],
-    )
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x0068_0c60,
+        crate::scripts::condition::condition_is_true_ov2(
+            e,
+            crate::word_as(conditions),
+            crate::word_as(third),
+            crate::word_as(speaker),
+            crate::word_as(first),
+            crate::word_as(0u32)
+        )
+    ))
     .u8()
 }
 
@@ -1285,11 +1666,34 @@ fn result_referenced_object(e: &mut Engine, script: u32, file: u32, offset: u32)
     e.with_stack(8, |e, slots| {
         let slots = slots.addr();
         e.mem.set_u32(slots, entry);
-        e.call(GET_CHUNK_WORD, &args![file, slots.wrapping_add(4)]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_27f0,
+            crate::forms::operations::tes_file_get_chunk_data(
+                e,
+                crate::word_as(file),
+                crate::word_as(slots.wrapping_add(4))
+            )
+        );
         let value = e.mem.u32(slots.wrapping_add(4));
         e.mem.set_u32(entry.wrapping_add(offset), value);
-        let list = e.call(AT_0X44, &args![script]).u32();
-        e.call(LIST_APPEND, &args![list, slots]);
+        let list = engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(script)
+            )
+        );
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5820,
+            crate::ai::actor_state::highprocess_update_operator_new(
+                e,
+                crate::word_as(list),
+                crate::word_as(slots)
+            )
+        );
     });
 }
 
@@ -1307,9 +1711,21 @@ pub fn result_script(e: &mut Engine, this: u32, index: u32) -> u32 {
     }
     e.mem.set_u32(RESULT_SCRIPTS_INFO, this);
     e.with_stack(STACK_SCRIPT_SIZE, |e, empty| {
-        e.call(SCRIPT_CONSTRUCT, &args![empty]);
+        engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_a0f0,
+            crate::scripts::tesscript::script_script(e, crate::word_as(empty))
+        );
         for script in [RESULT_SCRIPTS, RESULT_SCRIPTS + RESULT_SCRIPT_SIZE] {
-            e.call(SCRIPT_COPY, &args![script, empty]);
+            engine_core::typed_call!(
+                crate::scripts::FAMILY,
+                0x005a_a420,
+                crate::scripts::tesscript::script_copy_result_script(
+                    e,
+                    crate::word_as(script),
+                    crate::word_as(empty)
+                )
+            );
             typed_call!(FAMILY, 0x0048_4490, tesform::set_temporary(e, script));
             let header = at_0x18(e, script);
             e.mem.set_u8(header.wrapping_add(0x10), 0);
@@ -1322,7 +1738,11 @@ pub fn result_script(e: &mut Engine, this: u32, index: u32) -> u32 {
 
 /// `GetResultScript`'s read after the scripts are emptied.
 fn read_result_scripts(e: &mut Engine, this: u32) {
-    if !e.call(HAS_RESULT_SCRIPTS, &args![this]).bool() {
+    if !engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_8d70,
+        crate::forms::fields::test_bit_13_at_8(e, crate::word_as(this))
+    ) {
         return;
     }
     set_flag_8(e, RESULT_SCRIPTS, 0);
@@ -1331,17 +1751,37 @@ fn read_result_scripts(e: &mut Engine, this: u32) {
     if file == 0 || e.mem.u32(this.wrapping_add(INFO_FILE_OFFSET)) == 0 {
         return;
     }
-    let file = e.call(GET_THREAD_SAFE_FILE, &args![file]).u32();
+    let file = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_39b0,
+        crate::forms::file_records::tes_file_get_thread_safe_file(e, crate::word_as(file))
+    )
+    .addr();
     let offset = e.mem.u32(this.wrapping_add(INFO_FILE_OFFSET));
-    if !e.call(SET_OFFSET, &args![file, offset]).bool() {
+    if !engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_23a0,
+        crate::forms::plugin_loading::set_offset(e, crate::word_as(file), crate::word_as(offset))
+    ) {
         return;
     }
-    if e.call(GET_TES_FORM, &args![file]).u8() != INFO_FORM_TYPE {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2660,
+        crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+    ))
+    .u8()
+        != INFO_FORM_TYPE
+    {
         return;
     }
     let mut current = 0u32;
     loop {
-        let chunk = e.call(GET_TES_CHUNK, &args![file]).u32();
+        let chunk = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        );
         if chunk == 0 {
             break;
         }
@@ -1351,34 +1791,107 @@ fn read_result_scripts(e: &mut Engine, this: u32) {
         match chunk {
             CHUNK_NEXT => current = current.wrapping_add(1),
             CHUNK_SLSD | CHUNK_SCVR => {
-                if e.call(GET_TES_CHUNK, &args![file]).u32() == CHUNK_SLSD {
+                if engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_26b0,
+                    crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+                ) == CHUNK_SLSD
+                {
                     let block = operator_new(e, 0x20);
                     let variable = if block != 0 {
-                        e.call(VARIABLE_CONSTRUCT, &args![block]).u32()
+                        engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x005e_28b0,
+                            crate::forms::run_005e::construct_script_variable(
+                                e,
+                                crate::word_as(block)
+                            )
+                        )
+                        .addr()
                     } else {
                         0
                     };
                     e.mem.set_u32(RESULT_VARIABLE, variable);
                     let variable = e.mem.u32(RESULT_VARIABLE);
-                    e.call(VARIABLE_LOAD, &args![variable, file]);
-                    let list = e.call(AT_0X4C, &args![script]).u32();
-                    e.call(LIST_APPEND, &args![list, RESULT_VARIABLE]);
+                    engine_core::typed_call!(
+                        crate::scripts::FAMILY,
+                        0x005e_2a20,
+                        crate::scripts::run_manager::script_variable_load(
+                            e,
+                            crate::word_as(variable),
+                            crate::word_as(file)
+                        )
+                    );
+                    let list = engine_core::typed_call!(
+                        crate::scripts::FAMILY,
+                        0x005d_43e0,
+                        crate::scripts::commands::fn_005d43e0(e, crate::word_as(script))
+                    );
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0090_5820,
+                        crate::ai::actor_state::highprocess_update_operator_new(
+                            e,
+                            crate::word_as(list),
+                            crate::word_as(RESULT_VARIABLE)
+                        )
+                    );
                 } else if e.mem.u32(RESULT_VARIABLE) != 0 {
-                    let size = e.call(CHUNK_SIZE, &args![file]).u32();
+                    let size = engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0040_1660,
+                        crate::forms::records::get_tes_file_m_actual_chunk_size(
+                            e,
+                            crate::word_as(file)
+                        )
+                    );
                     e.with_stack(size.wrapping_add(15) & !15, |e, buffer| {
-                        e.call(GET_CHUNK_DATA, &args![file, buffer, NAME_MAXIMUM]);
+                        engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x0047_2890,
+                            crate::forms::plugin_loading::read_sized_chunk(
+                                e,
+                                crate::word_as(file),
+                                crate::word_as(buffer),
+                                crate::word_as(NAME_MAXIMUM)
+                            )
+                        );
                         let variable = e.mem.u32(RESULT_VARIABLE);
-                        e.call(
-                            STRING_SET,
-                            &args![variable.wrapping_add(0x18), buffer, 0u32],
+                        engine_core::typed_call!(
+                            crate::magic::FAMILY,
+                            0x0040_37f0,
+                            crate::magic::effect_processing::bs_string_set(
+                                e,
+                                crate::word_as(variable.wrapping_add(0x18)),
+                                crate::word_as(buffer),
+                                crate::word_as(0u32)
+                            )
                         );
                     });
                 }
             }
             CHUNK_SCHR => {
                 let header = at_0x18(e, script);
-                e.call(GET_CHUNK_DATA, &args![file, header, 0u32]);
-                if e.call(FILE_NEEDS_SWAP, &args![file]).bool() {
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_2890,
+                    crate::forms::plugin_loading::read_sized_chunk(
+                        e,
+                        crate::word_as(file),
+                        crate::word_as(header),
+                        crate::word_as(0u32)
+                    )
+                );
+                if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1680,
+                    crate::forms::lifecycle::tes_file_get_b_must_endian_convert(
+                        e,
+                        crate::word_as(file)
+                    )
+                ))
+                .bool()
+                {
                     let header = at_0x18(e, script);
                     typed_call!(
                         extra_data::FAMILY,
@@ -1388,25 +1901,67 @@ fn read_result_scripts(e: &mut Engine, this: u32) {
                 }
             }
             CHUNK_SCDA => {
-                let size = e.call(CHUNK_SIZE, &args![file]).u32();
+                let size = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1660,
+                    crate::forms::records::get_tes_file_m_actual_chunk_size(
+                        e,
+                        crate::word_as(file)
+                    )
+                );
                 e.with_stack(size.wrapping_add(15) & !15, |e, buffer| {
                     fill_zero(e, buffer.addr(), size);
-                    e.call(GET_CHUNK_DATA, &args![file, buffer, 0u32]);
-                    e.call(SET_COMPILE_DATA, &args![script, size, buffer]);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_2890,
+                        crate::forms::plugin_loading::read_sized_chunk(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(buffer),
+                            crate::word_as(0u32)
+                        )
+                    );
+                    engine_core::typed_call!(
+                        crate::scripts::FAMILY,
+                        0x005a_ae70,
+                        crate::scripts::tesscript::script_set_compile_data(
+                            e,
+                            crate::word_as(script),
+                            crate::word_as(size),
+                            crate::word_as(buffer)
+                        )
+                    );
                 });
             }
             CHUNK_SCRO => result_referenced_object(e, script, file, 0x8),
             CHUNK_SCRV => result_referenced_object(e, script, file, 0xc),
             _ => {}
         }
-        if !e.call(NEXT_CHUNK, &args![file]).bool() {
+        if !engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26f0,
+            crate::forms::components::tes_file_next_chunk(e, crate::word_as(file))
+        ) {
             break;
         }
     }
-    e.call(SCRIPT_INIT_ITEM, &args![RESULT_SCRIPTS, this]);
-    e.call(
-        SCRIPT_INIT_ITEM,
-        &args![RESULT_SCRIPTS + RESULT_SCRIPT_SIZE, this],
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005a_b400,
+        crate::scripts::tesscript::script_init_item(
+            e,
+            crate::word_as(RESULT_SCRIPTS),
+            crate::word_as(this)
+        )
+    );
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005a_b400,
+        crate::scripts::tesscript::script_init_item(
+            e,
+            crate::word_as(RESULT_SCRIPTS + RESULT_SCRIPT_SIZE),
+            crate::word_as(this)
+        )
     );
 }
 
@@ -1423,10 +1978,24 @@ pub fn run_result(e: &mut Engine, this: u32, index: u32, reference: u32) {
         e.site(0x0061_f184, &[this, index, reference]);
     }
     let script = typed_call!(FAMILY, 0x0061_eb60, result_script(e, this, index));
-    if e.call(PROCESS_SCRIPTS, &[]).bool() && script != 0 {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005a_c740,
+        crate::scripts::tesscript::script_get_process_scripts(e)
+    ))
+    .bool()
+        && script != 0
+    {
         let header = at_0x18(e, script);
         if e.mem.u32(header.wrapping_add(8)) != 0 {
-            let list = e.call(AT_0X44, &args![reference]).u32();
+            let list = engine_core::typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_43c0,
+                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                    e,
+                    crate::word_as(reference)
+                )
+            );
             let locals = typed_call!(
                 extra_data::FAMILY,
                 0x0041_8830,
@@ -1435,10 +2004,26 @@ pub fn run_result(e: &mut Engine, this: u32, index: u32, reference: u32) {
             e.call(SCRIPT_RUN, &args![script, reference, locals, 0u32, 1u32]);
         }
     }
-    e.call(RESULT_PREPARE, &args![this]);
-    if e.call(RESULT_TEST, &args![this]).bool() && e.vcall(reference, SLOT_REFERENCE_FC, &[]).bool()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_f220,
+        crate::forms::unplaced_a_006::topic_info_mark_said(e, crate::word_as(this))
+    );
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_aef0,
+        crate::forms::methods::testopic_get_offset_3(e, crate::word_as(this))
+    ) && e.vcall(reference, SLOT_REFERENCE_FC, &[]).bool()
     {
-        e.call(REFERENCE_RUN_INFO, &args![reference, this]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0093_5920,
+            crate::ai::mobile_object_dialogue::add_said_once(
+                e,
+                crate::word_as(reference),
+                crate::word_as(this)
+            )
+        );
     }
 }
 
@@ -1456,7 +2041,15 @@ fn append_items(e: &mut Engine, mut node: u32, list_of: impl Fn(&mut Engine) -> 
         e.mem.set_u32(slot, item);
         node = node_next(e, node);
         let list = list_of(e);
-        e.call(LIST_APPEND, &args![list, slot]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5820,
+            crate::ai::actor_state::highprocess_update_operator_new(
+                e,
+                crate::word_as(list),
+                crate::word_as(slot)
+            )
+        );
     }
 }
 
@@ -1468,7 +2061,11 @@ pub fn conversation_copy(e: &mut Engine, this: u32, _info: u32, other: u32) {
     if other == 0 {
         return;
     }
-    e.call(CONVERSATION_EMPTY, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_c330,
+        crate::forms::lifecycle::invoke_field_8(e, crate::word_as(this))
+    );
     e.with_stack(8, |e, locals| {
         let first = locals.addr();
         let second = first.wrapping_add(4);
@@ -1487,7 +2084,15 @@ pub fn conversation_copy(e: &mut Engine, this: u32, _info: u32, other: u32) {
             }
             node = node_next(e, node);
             let list = follow_up(e, this);
-            e.call(LIST_APPEND, &args![list, second]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5820,
+                crate::ai::actor_state::highprocess_update_operator_new(
+                    e,
+                    crate::word_as(list),
+                    crate::word_as(second)
+                )
+            );
         }
     });
 }
@@ -1584,7 +2189,15 @@ pub fn detailed_string(e: &mut Engine, this: u32, string: u32) {
         }
         e.mem.set_u8(quest_part, 0);
         if topic != 0 && form_flag_test(e, this) != 0 {
-            let quest = e.call(TOPIC_QUEST, &args![topic, this]).u32();
+            let quest = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0061_9d00,
+                crate::forms::unplaced_a_006::topic_find_quest_for_info(
+                    e,
+                    crate::word_as(topic),
+                    crate::word_as(this)
+                )
+            );
             if quest != 0 {
                 let id = form_id(e, quest);
                 let name = e.vcall(quest, SLOT_QUEST_NAME, &[]).u32();
@@ -1595,7 +2208,11 @@ pub fn detailed_string(e: &mut Engine, this: u32, string: u32) {
         let list = typed_call!(FAMILY, 0x0061_e780, response_list(e, this, 0u32));
         let response = word_at_0(e, list);
         if response != 0 {
-            let text = e.call(GET_RESPONSE_TEXT, &args![response]).u32();
+            let text = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0061_6de0,
+                crate::forms::methods::tes_response_get_response_text(e, crate::word_as(response))
+            );
             e.call(SPRINTF, &args![text_part, FORMAT_TEXT, text]);
         }
         let id = form_id(e, this);
@@ -1607,7 +2224,14 @@ pub fn detailed_string(e: &mut Engine, this: u32, string: u32) {
                 ai::base_process::empty_name(e, Ptr::new(this))
             ),
         };
-        let kind = e.call(FORM_TEXT_AT_440E30, &args![this]).u32();
+        let kind = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_0e30,
+            crate::cell_refs::reference_updates::modelloader_get_c_form_type(
+                e,
+                crate::word_as(this)
+            )
+        );
         e.call(
             STRING_PRINTF,
             &args![
@@ -1672,13 +2296,31 @@ pub fn save_flags(e: &mut Engine, this: u32, buffer: u32) {
 pub fn copy_conditions(e: &mut Engine, this: u32, source: u32) {
     let target = this.wrapping_add(INFO_CONDITIONS);
     if source != 0 {
-        e.call(CONDITIONS_COPY, &args![target, source, this]);
+        engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x0068_0a70,
+            crate::scripts::condition::condition_list_copy(
+                e,
+                crate::word_as(target),
+                crate::word_as(source),
+                crate::word_as(this)
+            )
+        );
         return;
     }
     e.with_stack(8, |e, empty| {
         let empty = empty.addr();
         typed_call!(FAMILY, 0x0068_0890, conditions::construct(e, empty));
-        e.call(CONDITIONS_COPY, &args![target, empty, this]);
+        engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x0068_0a70,
+            crate::scripts::condition::condition_list_copy(
+                e,
+                crate::word_as(target),
+                crate::word_as(empty),
+                crate::word_as(this)
+            )
+        );
         typed_call!(FAMILY, 0x0068_08b0, conditions::destruct(e, empty));
     });
 }
@@ -1719,7 +2361,15 @@ pub fn copy(e: &mut Engine, this: u32, form: u32) {
     let mut response = word_at_0(e, list);
     while response != 0 {
         let copy = new_response(e);
-        e.call(RESPONSE_COPY, &args![copy, response]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_74d0,
+            crate::forms::operations::tesresponse_invoke_memcpy(
+                e,
+                crate::word_as(copy),
+                crate::word_as(response)
+            )
+        );
         let list = typed_call!(FAMILY, 0x0061_e780, response_list(e, this, 0u32));
         typed_call!(
             crate::forms::FAMILY,
@@ -1757,20 +2407,57 @@ pub fn copy(e: &mut Engine, this: u32, form: u32) {
         0x0080_41a0,
         ai::actor_frame::generic_location(e, Ptr::new(source))
     );
-    e.call(SET_DIFFICULTY, &args![this, location]);
-    let speaker = e.call(SPEAKER, &args![source]).u32();
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008d_8040,
+        crate::ai::records::low_process_set_generic_location(
+            e,
+            crate::word_as(this),
+            crate::word_as(location)
+        )
+    );
+    let speaker = engine_core::typed_call!(
+        crate::sky::FAMILY,
+        0x0063_9b40,
+        crate::sky::precipitation::word_at_3c(e, crate::word_as(source))
+    );
     set_speaker(e, this, speaker);
     for index in 0..2u32 {
         let from = typed_call!(FAMILY, 0x0061_eb60, result_script(e, source, index));
         let to = typed_call!(FAMILY, 0x0061_eb60, result_script(e, this, index));
-        e.call(SCRIPT_COPY, &args![to, from]);
+        engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_a420,
+            crate::scripts::tesscript::script_copy_result_script(
+                e,
+                crate::word_as(to),
+                crate::word_as(from)
+            )
+        );
     }
     let info_index = u32::from(info_index(e, source));
-    e.call(SET_INFO_INDEX, &args![this, info_index]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_f340,
+        crate::forms::unplaced_a_006::topic_info_set_word_20(
+            e,
+            crate::word_as(this),
+            crate::word_as(info_index)
+        )
+    );
     let conditions = at_0x18(e, source);
     typed_call!(FAMILY, 0x0061_e0f0, copy_conditions(e, this, conditions));
-    if e.call(CONVERSATION_DATA, &args![source]).u32() != 0 {
-        let data = e.call(CONVERSATION_DATA, &args![source]).u32();
+    if engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009e_32d0,
+        crate::ai::fields::detailedactorpathhandler_read_u32_at_38(e, crate::word_as(source))
+    ) != 0
+    {
+        let data = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009e_32d0,
+            crate::ai::fields::detailedactorpathhandler_read_u32_at_38(e, crate::word_as(source))
+        );
         typed_call!(FAMILY, 0x0061_e180, set_conversation(e, this, data));
     }
     let location = typed_call!(
@@ -1778,7 +2465,15 @@ pub fn copy(e: &mut Engine, this: u32, form: u32) {
         0x0067_33e0,
         multibound::getters::word_at_48(e, Ptr::new(source))
     );
-    e.call(SET_SECOND_GENERIC_LOCATION, &args![this, location]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0067_3400,
+        crate::ai::fields::low_process_set_second_generic_location(
+            e,
+            crate::word_as(this),
+            crate::word_as(location)
+        )
+    );
     let flag = u32::from(form_flag_test(e, source));
     set_flag_8(e, this, flag);
 }

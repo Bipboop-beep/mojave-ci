@@ -359,7 +359,11 @@ pub fn bgs_open_close_form_handle_activate(
         if manager == 0 {
             break 'controller;
         }
-        let name = e.call(0x0047_a500, &[]).u32();
+        let name = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_a500,
+            crate::forms::fields::bgsopencloseform_read_open_sequence_name(e)
+        );
         let open = typed_call!(
             crate::forms::FAMILY,
             0x0047_a520,
@@ -371,7 +375,11 @@ pub fn bgs_open_close_form_handle_activate(
         )
         .into_ret()
         .u32();
-        let name = e.call(0x0047_a510, &[]).u32();
+        let name = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_a510,
+            crate::forms::fields::bgsopencloseform_read_close_sequence_name(e)
+        );
         let close = typed_call!(
             crate::forms::FAMILY,
             0x0047_a520,
@@ -499,8 +507,16 @@ pub fn bgs_open_close_form_handle_activate(
             }
             if remove {
                 let node = reference_3d(e, reference);
-                if e.call(USE_TASK_QUEUE, &[]).bool() {
-                    let queue = e.call(TASK_QUEUE, &[]).u32();
+                if engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x008c_7aa0,
+                    crate::ai::actor_update::thread_is_special(e)
+                ) {
+                    let queue = engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0045_37b0,
+                        crate::ai::actor_update::current_object(e)
+                    );
                     typed_call!(
                         crate::task_queue::FAMILY,
                         0x0087_b140,
@@ -580,7 +596,11 @@ pub fn bgs_open_close_form_handle_activate(
                 let by_player = activator == e.mem.u32(PLAYER);
                 let flags = if by_player { 0x8000_0121u32 } else { 0x102 };
                 let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, sound));
-                let audio = e.call(AUDIO_INSTANCE, &[]).u32();
+                let audio = engine_core::typed_call!(
+                    crate::game_update::FAMILY,
+                    0x0045_3a70,
+                    crate::game_update::readers::audio(e)
+                );
                 let made = e
                     .call(
                         GET_SOUND_HANDLE_BY_NUMERIC_ID,
@@ -786,8 +806,16 @@ pub fn fn_0047ac70(e: &mut Engine, reference: u32, sequence: u32) {
         }
     }
     if setting_on(e, SETTING_011D7188) && base_form_type(e, reference) == DOOR_FORM_TYPE {
-        if e.call(USE_TASK_QUEUE, &[]).bool() {
-            let queue = e.call(TASK_QUEUE, &[]).u32();
+        if engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x008c_7aa0,
+            crate::ai::actor_update::thread_is_special(e)
+        ) {
+            let queue = engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0045_37b0,
+                crate::ai::actor_update::current_object(e)
+            );
             let target = if opened {
                 QUEUE_0087B540
             } else {
@@ -795,7 +823,12 @@ pub fn fn_0047ac70(e: &mut Engine, reference: u32, sequence: u32) {
             };
             e.call(target, &args![queue, reference]);
         } else {
-            let manager = e.call(OBSTACLE_MANAGER, &[]).u32();
+            let manager = engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                0x006c_0720,
+                crate::pathing::obstacle_manager::instance(e)
+            )
+            .addr();
             let target = if opened {
                 OBSTACLE_DOOR_OPEN
             } else {
@@ -843,10 +876,17 @@ pub fn bgs_open_close_form_set_open_state(
     {
         return 0;
     }
-    if e.call(USE_TASK_QUEUE, &[]).bool()
-        && e.inline_helper().call(0x0047_b200, &[]).u32() != reference
+    if engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008c_7aa0,
+        crate::ai::actor_update::thread_is_special(e)
+    ) && e.inline_helper().call(0x0047_b200, &[]).u32() != reference
     {
-        let queue = e.call(TASK_QUEUE, &[]).u32();
+        let queue = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0045_37b0,
+            crate::ai::actor_update::current_object(e)
+        );
         typed_call!(
             crate::task_queue::FAMILY,
             0x0087_b600,
@@ -865,7 +905,11 @@ pub fn bgs_open_close_form_set_open_state(
     let manager = controller_manager(e, reference);
     let mut done = 0u8;
     if manager != 0 {
-        let name = e.call(0x0047_a500, &[]).u32();
+        let name = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_a500,
+            crate::forms::fields::bgsopencloseform_read_open_sequence_name(e)
+        );
         let open_sequence = typed_call!(
             crate::forms::FAMILY,
             0x0047_a520,
@@ -877,7 +921,11 @@ pub fn bgs_open_close_form_set_open_state(
         )
         .into_ret()
         .u32();
-        let name = e.call(0x0047_a510, &[]).u32();
+        let name = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_a510,
+            crate::forms::fields::bgsopencloseform_read_close_sequence_name(e)
+        );
         let close_sequence = typed_call!(
             crate::forms::FAMILY,
             0x0047_a520,
@@ -1050,7 +1098,12 @@ pub fn bgs_open_close_form_set_open_state(
         .u32()
             == 0
     {
-        let manager = e.call(OBSTACLE_MANAGER, &[]).u32();
+        let manager = engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006c_0720,
+            crate::pathing::obstacle_manager::instance(e)
+        )
+        .addr();
         let target = if open != 0 {
             OBSTACLE_DOOR_OPEN
         } else {

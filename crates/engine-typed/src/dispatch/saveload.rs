@@ -515,7 +515,15 @@ fn body(e: &mut Engine, this: u32, queue: u32, frame: u32) {
                 );
             }
             if reference != 0 {
-                e.call(REFERENCE_MOVE_TO_LOCATION, &args![reference, 0u32]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0056_1ef0,
+                    crate::cell_refs::object_refr::tes_object_refr_move_to_editor_location(
+                        e,
+                        crate::word_as(reference),
+                        crate::word_as(0u32)
+                    )
+                );
             }
         }
     }

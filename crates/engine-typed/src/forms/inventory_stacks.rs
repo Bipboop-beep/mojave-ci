@@ -232,7 +232,14 @@ fn copy_lists_for_duplicate(e: &mut Engine, entry: u32, new_item: u32, keep_scri
         return;
     }
     let head = e.mem.u32(entry);
-    if e.call(LIST_COUNT_NONNULL, &args![head]).u32() == 0 {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(head))
+    ))
+    .u32()
+        == 0
+    {
         return;
     }
     let mut node = e.mem.u32(entry);
@@ -304,7 +311,11 @@ fn find_object_by_kind(
     matches: &mut dyn FnMut(&mut Engine, u32) -> bool,
 ) -> u32 {
     let container = typed_call!(crate::dispatch::FAMILY, 0x004b_ffb0, crate::dispatch::refs::container_of(e,crate::word_as(this)); inline);
-    let mut node = e.call(CONTAINER_OBJECT_LIST, &args![container]).u32();
+    let mut node = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(container))
+    );
     let mut found = 0u32;
     while node != 0 && found == 0 && node_item(e, node) != 0 {
         let object = node_item(e, node);
@@ -2308,7 +2319,11 @@ pub fn inventory_changes_get_best_food(e: &mut Engine, this: Ptr<InventoryChange
     with_scope_guard(e, 0x1afa, |e| {
         let mut alchemy = 0u32;
         let container = typed_call!(crate::dispatch::FAMILY, 0x004b_ffb0, crate::dispatch::refs::container_of(e,crate::word_as(this)); inline);
-        let mut node = e.call(CONTAINER_OBJECT_LIST, &args![container]).u32();
+        let mut node = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(container))
+        );
         while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
             let object = node_item(e, node);
             let form = e.mem.u32(object + 4);
@@ -2357,7 +2372,11 @@ pub fn inventory_changes_get_gold_amount(e: &mut Engine, this: Ptr<InventoryChan
     let mut gold = 0i32;
     let container = typed_call!(crate::dispatch::FAMILY, 0x004b_ffb0, crate::dispatch::refs::container_of(e,crate::word_as(this)); inline);
     let mut node = if container != 0 {
-        e.call(CONTAINER_OBJECT_LIST, &args![container]).u32()
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(container))
+        )
     } else {
         0
     };
@@ -2505,7 +2524,14 @@ pub fn inventory_changes_remove_stolen_items(
                         ))
                 {
                     let list = e.mem.u32(item);
-                    if e.call(LIST_COUNT_NONNULL, &args![list]).u32() <= 1 {
+                    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x005a_e380,
+                        crate::ai::vats::vats_get_count(e, crate::word_as(list))
+                    ))
+                    .u32()
+                        <= 1
+                    {
                         done = true;
                     } else {
                         merge_all = true;
@@ -2551,7 +2577,11 @@ pub fn leveled_item_form(e: &mut Engine, this: Ptr<InventoryChanges>, leveled: u
         return result;
     }
     let container = typed_call!(crate::dispatch::FAMILY, 0x004b_ffb0, crate::dispatch::refs::container_of(e,crate::word_as(this)); inline);
-    let mut node = e.call(CONTAINER_OBJECT_LIST, &args![container]).u32();
+    let mut node = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(container))
+    );
     let mut position = 0i32;
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         let object = node_item(e, node);
@@ -2622,7 +2652,11 @@ pub fn inventory_changes_duplicate_all_items(
         return;
     }
     let container = typed_call!(crate::dispatch::FAMILY, 0x004b_ffb0, crate::dispatch::refs::container_of(e,crate::word_as(this)); inline);
-    let mut node = e.call(CONTAINER_OBJECT_LIST, &args![container]).u32();
+    let mut node = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(container))
+    );
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         let object = node_item(e, node);
         let form = e.mem.u32(object + 4);
@@ -2725,7 +2759,11 @@ pub fn inventory_changes_duplicate_all_items(
 pub fn lookup_by_form_id(e: &mut Engine, this: Ptr<InventoryChanges>, form_id: u32) -> bool {
     let mut total = 0i32;
     let container = typed_call!(crate::dispatch::FAMILY, 0x004b_ffb0, crate::dispatch::refs::container_of(e,crate::word_as(this)); inline);
-    let mut node = e.call(CONTAINER_OBJECT_LIST, &args![container]).u32();
+    let mut node = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(container))
+    );
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         let object = node_item(e, node);
         let form = e.mem.u32(object + 4);
@@ -2784,7 +2822,11 @@ pub fn lookup_by_form_id(e: &mut Engine, this: Ptr<InventoryChanges>, form_id: u
 pub fn find_script_on_form(e: &mut Engine, this: Ptr<InventoryChanges>) -> bool {
     let mut found = false;
     let container = typed_call!(crate::dispatch::FAMILY, 0x004b_ffb0, crate::dispatch::refs::container_of(e,crate::word_as(this)); inline);
-    let mut node = e.call(CONTAINER_OBJECT_LIST, &args![container]).u32();
+    let mut node = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(container))
+    );
     while node != 0 && node_item(e, node) != 0 && !found {
         let object = node_item(e, node);
         let form = e.mem.u32(object + 4);
@@ -2822,7 +2864,7 @@ pub fn find_scripted_item(e: &mut Engine, this: Ptr<InventoryChanges>) -> bool {
         engine_core::typed_call!(crate::forms::FAMILY, 0x004d_4de0, crate::forms::operations::inventorychanges_construct(e, crate::word_as(map), 0x25u32));
         let mut found = false;
         let container = typed_call!(crate::dispatch::FAMILY, 0x004b_ffb0, crate::dispatch::refs::container_of(e,crate::word_as(this)); inline);
-        let mut node = e.call(CONTAINER_OBJECT_LIST, &args![container]).u32();
+        let mut node = engine_core::typed_call!(crate::ai::FAMILY, 0x0071_7e50, crate::ai::baseprocess::fn_00717e50(e, crate::word_as(container)));
         while node != 0
             && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node))
             && !found
@@ -2882,7 +2924,11 @@ pub fn inventory_changes_get_inventory_item(
     let entry = typed_call!(crate::dispatch::FAMILY, 0x004b_fba0, crate::dispatch::refs::entry_for(e,crate::word_as(this),crate::word_as(form),crate::word_as(1),crate::word_as(reference_id)); inline);
     if entry == 0 {
         let container = typed_call!(crate::dispatch::FAMILY, 0x004b_ffb0, crate::dispatch::refs::container_of(e,crate::word_as(this)); inline);
-        let mut node = e.call(CONTAINER_OBJECT_LIST, &args![container]).u32();
+        let mut node = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(container))
+        );
         while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
             let object = node_item(e, node);
             if e.mem.u32(object + 4) == form {
@@ -2912,7 +2958,14 @@ pub fn inventory_changes_get_inventory_item(
     let entry_lists = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, entry));
     if entry_lists != 0 {
         let list = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, entry));
-        if e.call(LIST_COUNT_NONNULL, &args![list]).u32() != 0 {
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x005a_e380,
+            crate::ai::vats::vats_get_count(e, crate::word_as(list))
+        ))
+        .u32()
+            != 0
+        {
             if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, result)) == 0 {
                 let node = new_list_node(e);
                 e.mem.set_u32(result, node);
@@ -2958,7 +3011,11 @@ pub fn sum_inventory_value(
 ) -> i32 {
     let mut total = 0i32;
     let container = typed_call!(crate::dispatch::FAMILY, 0x004b_ffb0, crate::dispatch::refs::container_of(e,crate::word_as(this)); inline);
-    let mut node = e.call(CONTAINER_OBJECT_LIST, &args![container]).u32();
+    let mut node = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(container))
+    );
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         let object = node_item(e, node);
         let form = e.mem.u32(object + 4);
@@ -3080,7 +3137,11 @@ pub fn find_leveled_position(e: &mut Engine, this: Ptr<InventoryChanges>, positi
 // Typed from 004d1440
 pub fn collect_leveled_objects(e: &mut Engine, this: Ptr<InventoryChanges>) {
     let container = typed_call!(crate::dispatch::FAMILY, 0x004b_ffb0, crate::dispatch::refs::container_of(e,crate::word_as(this)); inline);
-    let mut node = e.call(CONTAINER_OBJECT_LIST, &args![container]).u32();
+    let mut node = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(container))
+    );
     let mut index = 0i32;
     let owner = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, this));
     let level = if e.vcall(owner, 0x100, &args![]).bool() {
@@ -3135,7 +3196,11 @@ pub fn collect_leveled_objects(e: &mut Engine, this: Ptr<InventoryChanges>) {
 // Typed from 004d1610
 pub fn convert_container_objects(e: &mut Engine, this: Ptr<InventoryChanges>) {
     let container = typed_call!(crate::dispatch::FAMILY, 0x004b_ffb0, crate::dispatch::refs::container_of(e,crate::word_as(this)); inline);
-    let mut node = e.call(CONTAINER_OBJECT_LIST, &args![container]).u32();
+    let mut node = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(container))
+    );
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         let object = node_item(e, node);
         node = node_next(e, node);
@@ -3237,7 +3302,11 @@ pub fn collect_leveled_extras(e: &mut Engine, this: Ptr<InventoryChanges>) {
 // Typed from 004d1960
 pub fn collect_scripted_stacks(e: &mut Engine, this: Ptr<InventoryChanges>) {
     let container = typed_call!(crate::dispatch::FAMILY, 0x004b_ffb0, crate::dispatch::refs::container_of(e,crate::word_as(this)); inline);
-    let mut node = e.call(CONTAINER_OBJECT_LIST, &args![container]).u32();
+    let mut node = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(container))
+    );
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         let object = node_item(e, node);
         let form = e.mem.u32(object + 4);
@@ -3687,7 +3756,11 @@ pub fn visit_item_stacks(
 ) -> i32 {
     let mut offered = 0i32;
     let container = typed_call!(crate::dispatch::FAMILY, 0x004b_ffb0, crate::dispatch::refs::container_of(e,crate::word_as(this)); inline);
-    let mut node = e.call(CONTAINER_OBJECT_LIST, &args![container]).u32();
+    let mut node = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(container))
+    );
     while node != 0 {
         let object = node_item(e, node);
         node = node_next(e, node);

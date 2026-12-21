@@ -65,7 +65,11 @@ pub fn fn_007e66a0(e: &mut Engine, this: Ptr<TextEditMenu>, button: i32, tile: u
                 crate::word_as(0u32)
             )
         );
-        e.call(0x007e_65b0, &[]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x007e_65b0,
+            crate::interface::operations::initialize_globals(e)
+        );
     }
 }
 

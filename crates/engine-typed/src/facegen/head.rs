@@ -483,7 +483,11 @@ pub fn apply_coordinates(
                 )
             );
             // The word the iterator answers is kept in a local nothing reads.
-            let word = e.call(ITERATOR_STRIDE_WORD, &args![iterator]).u32();
+            let word = engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0071_7e50,
+                crate::ai::baseprocess::fn_00717e50(e, crate::word_as(iterator))
+            );
             let _stride = e.mem.u32(word);
             vertices = pointer_get(e, iterator);
         }

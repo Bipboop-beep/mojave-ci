@@ -2747,7 +2747,7 @@ pub fn vertex_position_and_normal(
                 e.with_stack(12, |e, position| {
                     engine_core::typed_call!(crate::pathing::FAMILY, 0x0043_9e90, crate::pathing::point::add(e, crate::word_as(vertex), crate::word_as(position), crate::word_as(centre)));
                     e.mem.set_u32(position.addr() + 8, 0);
-                    let same = e.call(NI_POINT3_SAME_XY, &args![position, grid]).bool();
+                    let same = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_90c0, crate::cell_refs::multiboundmarkerdata::multi_bound_marker_data_extents_equal(e, crate::word_as(position), crate::word_as(grid)));
                     if same {
                         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0053_4390, crate::cell_refs::tesland::fn_00534390(e, crate::word_as(this), crate::word_as::<u32>(quadrant), crate::word_as(nearest), crate::word_as(out_position)));
                         copy_land_snapshot(e, out_position.addr(), out_normal.addr(), 3);
@@ -5596,8 +5596,16 @@ pub fn add_multi_bound_ref(e: &mut Engine, this: Ptr<TESWorldSpace>, reference: 
         let mut y = low_y;
         while y <= high_y {
             if (x != own_x || y != own_y)
-                && e.call(MULTIBOUND_INTERSECTS_CELL, &args![reference, x, y])
-                    .bool()
+                && engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_9940,
+                    crate::cell_refs::multiboundmarkerdata::multi_bound_marker_data_intersects_cell(
+                        e,
+                        crate::word_as(reference),
+                        crate::word_as(x),
+                        crate::word_as(y)
+                    )
+                )
             {
                 if e.get(this, TESWorldSpace::pOverlappedMultiboundMap)
                     .is_null()

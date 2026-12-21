@@ -199,12 +199,27 @@ fn queue_cell(
     )
     .into_ret()
     .u32();
-    e.call(
-        COLLECT_SCENE_DATA_FROM_NODE,
-        &args![scene_info, node, with_addons as u32, 0],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004a_8230,
+        crate::forms::scene_info::collect_from_node(
+            e,
+            crate::word_as(scene_info),
+            crate::word_as(node),
+            crate::word_as(with_addons as u32),
+            crate::word_as(0)
+        )
     );
     if finish_first {
-        e.call(SCENE_INFO_FINISH, &args![scene_info, cell]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004a_7d20,
+            crate::forms::scene_info::count_cell(
+                e,
+                crate::word_as(scene_info),
+                crate::word_as(cell)
+            )
+        );
     }
     let node = typed_call!(
         crate::multibound::FAMILY,
@@ -225,7 +240,15 @@ fn queue_cell(
         )
     );
     if !finish_first {
-        e.call(SCENE_INFO_FINISH, &args![scene_info, cell]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004a_7d20,
+            crate::forms::scene_info::count_cell(
+                e,
+                crate::word_as(scene_info),
+                crate::word_as(cell)
+            )
+        );
     }
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), scene_info);
@@ -414,7 +437,11 @@ pub fn fn_004a8bb0(
             let sum = size as f64 + e.mem.f32(total_count.addr()) as f64;
             e.mem.set_f32(total_count.addr(), sum as f32);
         }
-        e.call(MAP_REMOVE_ALL, &args![WALKED_TABLE]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0043_8af0,
+            crate::forms::shared_queries::clear_buckets(e, crate::word_as(WALKED_TABLE))
+        );
         typed_call!(
             crate::scene::FAMILY,
             0x0046_ffb0,

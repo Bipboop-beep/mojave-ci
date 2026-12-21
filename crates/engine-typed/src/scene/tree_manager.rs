@@ -300,7 +300,15 @@ pub(super) fn set_material_colour(e: &mut Engine, index: u32, material: u32, col
             dispatch::refs::nothing_2(e, material, colour)
         );
     } else {
-        e.call(SET_EMITTANCE, &args![material, colour]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_c450,
+            crate::forms::run_004bc3d0::fn_004bc450(
+                e,
+                crate::word_as(material),
+                crate::word_as(colour)
+            )
+        );
     }
 }
 
@@ -624,7 +632,11 @@ fn tree_for(
     let seed = if reference == 0 {
         1
     } else {
-        e.call(REFERENCE_TREE_SEED, &args![reference]).u32()
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_92d0,
+            crate::cell_refs::object_refr_p2::fn_005692d0(e, crate::word_as(reference))
+        )
     };
     let singleton = manager(e);
     typed_call!(FAMILY, 0x0066_4b50, model(e, singleton, form, seed, held));

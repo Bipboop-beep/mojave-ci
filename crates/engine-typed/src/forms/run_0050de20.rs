@@ -167,7 +167,11 @@ pub fn fn_0050de60(e: &mut Engine, this: Ptr, node: u32, fade: u32, owner: u32) 
             }
             // `local = -1` (stored, never read).
             let advance = |e: &mut Engine, phase: f32, scale: u32, base: u32| -> f32 {
-                let random = f64::from(e.call(RANDOM, &[]).u32());
+                let random = f64::from(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_7f50,
+                    crate::forms::leveled_list::random_number(e)
+                ));
                 let share = x87_div(random, e.global::<f64>(scale));
                 let factor = x87_add(share, e.global::<f64>(base));
                 let moved = x87_mul(factor, x87_m32(step.to_bits()));
@@ -306,9 +310,17 @@ pub fn fn_0050de60(e: &mut Engine, this: Ptr, node: u32, fade: u32, owner: u32) 
                     crate::word_as(copied(x))
                 )
             );
-            if e.call(MANAGED, &[]).bool() {
+            if engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x008c_7aa0,
+                crate::ai::actor_update::thread_is_special(e)
+            ) {
                 let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, argument));
-                let manager = e.call(MANAGER, &[]).u32();
+                let manager = engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0045_37b0,
+                    crate::ai::actor_update::current_object(e)
+                );
                 typed_call!(
                     crate::task_queue::FAMILY,
                     0x0087_ad50,
@@ -521,7 +533,11 @@ pub fn fn_0050de60(e: &mut Engine, this: Ptr, node: u32, fade: u32, owner: u32) 
                         // Reached only when a callee set these flags since
                         // the start (both were clear there); the exe reads
                         // them again here.
-                        let share = e.call(RANDOM, &[]).u32() % 0x4b;
+                        let share = engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x0048_7f50,
+                            crate::forms::leveled_list::random_number(e)
+                        ) % 0x4b;
                         let value = x87_mul(
                             x87_add(
                                 x87_mul(f64::from(share), e.global::<f64>(ONE_HUNDREDTH)),

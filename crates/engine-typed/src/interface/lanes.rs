@@ -1238,7 +1238,15 @@ pub fn special_book_menu_create_ov2(e: &mut Engine, points: u32) {
     e.mem.set_u32(SPECIAL_BOOK_MENU, menu);
     let complete = e.with_stack(FRAME_BYTES, |e, missing| {
         let book = e.mem.u32(SPECIAL_BOOK_MENU);
-        let complete = e.call(0x0079_1750, &args![book, missing]).bool();
+        let complete = engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0079_1750,
+            crate::interface::lovetestermenu::fn_00791750(
+                e,
+                crate::word_as(book),
+                crate::word_as(missing)
+            )
+        );
         if !complete {
             let index = e.mem.u32(missing.addr());
             e.call(0x005b_5e40, &args![CREATION_FAILED_TEXT, index]);
@@ -1451,9 +1459,27 @@ pub fn start_menu_set_save_game_screenshot(e: &mut Engine, this: Ptr, entry: u32
         )
     );
     let width = e.vcall(screenshot, SLOT, &args![]).u32();
-    e.call(0x0071_5c60, &args![tile, TRAIT_0FB0, width]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_5c60,
+        crate::interface::interface_manager::fn_00715c60(
+            e,
+            crate::word_as(tile),
+            crate::word_as(TRAIT_0FB0),
+            crate::word_as(width)
+        )
+    );
     let height = e.vcall(screenshot, SLOT_2, &args![]).u32();
-    e.call(0x0071_5c60, &args![tile, TRAIT_0FB1, height]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_5c60,
+        crate::interface::interface_manager::fn_00715c60(
+            e,
+            crate::word_as(tile),
+            crate::word_as(TRAIT_0FB1),
+            crate::word_as(height)
+        )
+    );
     let image_slot = engine_core::typed_call!(
         crate::interface::FAMILY,
         0x007d_5280,

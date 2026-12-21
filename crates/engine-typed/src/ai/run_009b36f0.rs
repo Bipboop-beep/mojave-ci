@@ -203,7 +203,7 @@ pub fn ray_test(e: &mut Engine, this: Ptr) -> bool {
         let looking = at(0x130);
         let filter = at(0x158);
         let ends = at(0x198);
-        e.call(RAY_CONSTRUCT, &args![ray]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_3c20, crate::cell_refs::decal_picks::fn_004a3c20(e, crate::word_as(ray)));
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, position));
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, direction));
         let source_position = e.vcall(p, 0x1f4, &[]).u32();
@@ -211,7 +211,7 @@ pub fn ray_test(e: &mut Engine, this: Ptr) -> bool {
         e.mem.write(position, &words);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, rotation));
         let facing = e.vcall(p, 0x2bc, &args![0u32]).f64();
-        e.call(MATRIX_ROTATION, &args![rotation, x87_store32(facing)]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_0c90, crate::cell_refs::bgsdecalmanager::fn_004a0c90(e, crate::word_as(rotation), crate::word_as(x87_store32(facing))));
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, looking));
         let look = typed_call!(
             super::FAMILY,
@@ -424,7 +424,7 @@ pub fn ray_test(e: &mut Engine, this: Ptr) -> bool {
         e.mem.write(at(0x174), &words);
         let filter_word = e.mem.u32(filter);
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_3f70, crate::cell_refs::reference_lifecycle::initialize_frame_bytes(e, crate::word_as(ray), crate::word_as(filter_word)));
-        e.call(RAY_SET_START, &args![ray, position]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_3da0, crate::cell_refs::decal_picks::fn_004a3da0(e, crate::word_as(ray), crate::word_as(position)));
         let mut index = 0i32;
         while index < 4 {
             let ray_end = ends + (index as u32) * 0xc;
@@ -1102,7 +1102,7 @@ pub fn grenade_update(e: &mut Engine, this: Ptr, time: f32) {
         );
         let attached = typed_call!(FAMILY, 0x009b_4440, attached_reference(e, this));
         let position = e.vcall(attached, 0x1f4, &[]).u32();
-        e.call(SET_LOCATION_ON_REFERENCE, &args![this, position]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_5830, crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(e, crate::word_as(this), crate::word_as(position)));
     }
     typed_call!(
         super::FAMILY,

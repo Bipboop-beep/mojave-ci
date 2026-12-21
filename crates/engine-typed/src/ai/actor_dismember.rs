@@ -376,7 +376,29 @@ pub fn spawn_part_model(
             let mut words = vec![explosion, 0, 0, place];
             words.extend(impact_point);
             words.extend(matrix);
-            e.call(0x009a_c9c0, &words);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009a_c9c0,
+                crate::ai::explosion::fn_009ac9c0(
+                    e,
+                    crate::word_as(words[0]),
+                    crate::word_as(words[1]),
+                    crate::word_as(words[2]),
+                    crate::word_as(words[3]),
+                    crate::word_as(words[4]),
+                    crate::word_as(words[5]),
+                    crate::word_as(words[6]),
+                    crate::word_as(words[7]),
+                    crate::word_as(words[8]),
+                    crate::word_as(words[9]),
+                    crate::word_as(words[10]),
+                    crate::word_as(words[11]),
+                    crate::word_as(words[12]),
+                    crate::word_as(words[13]),
+                    crate::word_as(words[14]),
+                    crate::word_as(words[15])
+                )
+            );
         }
         let object = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, part));
         if object != 0 && typed_call!(FAMILY, 0x008b_4380, part_byte_66(e, Ptr::new(part))) != 0 {
@@ -398,13 +420,25 @@ pub fn spawn_part_model(
             ));
             let place = parent_cell(e, actor);
             let object = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, part));
-            e.call(
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
                 0x004f_a6f0,
-                &args![object, place, impact + 0x24, count, value],
+                crate::forms::run_004fa1a0::fn_004fa6f0(
+                    e,
+                    crate::word_as(object),
+                    crate::word_as(place),
+                    crate::word_as(impact + 0x24),
+                    crate::word_as(count),
+                    crate::word_as(value)
+                )
             );
         }
     }
-    let path_owner = e.call(0x005d_8a70, &args![part]).u32();
+    let path_owner = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005d_8a70,
+        crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(part))
+    );
     if typed_call!(
         crate::forms::FAMILY,
         0x0048_cee0,
@@ -414,7 +448,11 @@ pub fn spawn_part_model(
     {
         return 0;
     }
-    let path_owner = e.call(0x005d_8a70, &args![part]).u32();
+    let path_owner = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005d_8a70,
+        crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(part))
+    );
     let path = e.vcall(path_owner, 0x14, &[]).u32();
     let loader = e.mem.u32(MODEL_LOADER);
     let model = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
@@ -530,7 +568,11 @@ pub fn spawn_part_model(
             clone
         });
     }
-    let path_owner = e.call(0x005d_8a70, &args![part]).u32();
+    let path_owner = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005d_8a70,
+        crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(part))
+    );
     let path = e.vcall(path_owner, 0x14, &[]).u32();
     let loader = e.mem.u32(MODEL_LOADER);
     typed_call!(
@@ -960,18 +1002,20 @@ pub fn dismember(
             let (first, second) = (bytes.addr(), bytes.addr() + 1);
             e.mem.set_u8(first, outcome_20);
             e.mem.set_u8(second, outcome_40);
-            e.call(
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
                 0x0064_6e50,
-                &args![
-                    value_owner,
-                    source,
-                    part_chance,
-                    chance,
-                    limit,
-                    u32::from(part_flag),
-                    first,
-                    second
-                ],
+                crate::forms::combat_formulas::dismember_roll(
+                    e,
+                    crate::word_as(value_owner),
+                    crate::word_as(source),
+                    crate::word_as(part_chance),
+                    crate::word_as(chance),
+                    crate::word_as(limit),
+                    crate::word_as(u32::from(part_flag)),
+                    crate::word_as(first),
+                    crate::word_as(second)
+                )
             );
             (e.mem.u8(first), e.mem.u8(second))
         });

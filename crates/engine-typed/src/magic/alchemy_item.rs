@@ -415,7 +415,15 @@ pub fn init_item(e: &mut Engine, this: Ptr<AlchemyItem>) {
         0x0040_c9d0,
         crate::magic::methods::magic_item_object_init_item(e, crate::word_as(this))
     );
-    e.call(SOUNDS_INIT, &args![at(SOUNDS), this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_b6a0,
+        crate::forms::bgspickupputdownsounds::bgs_pickup_putdown_sounds_init_item(
+            e,
+            crate::word_as(at(SOUNDS)),
+            crate::word_as(this)
+        )
+    );
     let item = addiction(e, this);
     if item != 0 {
         let (id, cast) = resolve(e, this, item, TYPE_SPELL_ITEM);

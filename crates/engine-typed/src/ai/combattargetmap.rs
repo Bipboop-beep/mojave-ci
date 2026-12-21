@@ -68,7 +68,11 @@ pub fn fn_009a3ef0(e: &mut Engine, this: Ptr) {
             }
         }
     });
-    e.call(MAP_REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(
         crate::ai::FAMILY,
         0x009a_4420,

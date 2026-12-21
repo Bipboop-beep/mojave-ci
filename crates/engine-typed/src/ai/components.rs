@@ -1347,7 +1347,16 @@ pub fn player_character_position_player_exterior(
             )
         ))
         .u32();
-        e.call(0x0093_d500, &args![this, Ptr::<()>::new(cell), world_space]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0093_d500,
+            crate::ai::player_character::player_character_clear_cells_if_target_not_loaded(
+                e,
+                crate::word_as(this),
+                crate::word_as(Ptr::<()>::new(cell)),
+                crate::word_as(world_space)
+            )
+        );
         if cell == 0 {
             cell = e
                 .call(0x0058_5b30, &args![world_space, cell_x, cell_y])
@@ -1365,19 +1374,21 @@ pub fn player_character_position_player_exterior(
     }
     if cell != 0 {
         let player = e.mem.u32(PLAYER_SINGLETON);
-        e.call(
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
             0x0093_c200,
-            &args![
-                Ptr::<()>::new(player),
-                position_x,
-                position_y,
-                position_z,
-                rotation_x,
-                rotation_y,
-                rotation_z,
-                Ptr::<()>::new(cell),
-                reset_weather
-            ],
+            crate::ai::player_character::player_character_position_player(
+                e,
+                crate::word_as(Ptr::<()>::new(player)),
+                crate::word_as(position_x),
+                crate::word_as(position_y),
+                crate::word_as(position_z),
+                crate::word_as(rotation_x),
+                crate::word_as(rotation_y),
+                crate::word_as(rotation_z),
+                crate::word_as(Ptr::<()>::new(cell)),
+                crate::word_as(reset_weather)
+            )
         );
     }
 }
@@ -1703,7 +1714,15 @@ pub fn combat_action_attack_grenade_flush_target_can_execute(
         return false;
     }
     let state = component_controller_state(e, controller);
-    e.call(0x0099_ac20, &args![state, ARGUMENT]).bool()
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0099_ac20,
+        crate::ai::combatstate::combat_state_find_combat_location(
+            e,
+            crate::word_as(state),
+            crate::word_as(ARGUMENT)
+        )
+    )
 }
 
 // Typed from 0097bd00
@@ -1725,7 +1744,15 @@ pub fn combatactions_test_find_combat_location(
     word: u32,
 ) -> bool {
     let state = component_controller_state(e, controller);
-    e.call(0x0099_ac20, &args![state, word]).bool()
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0099_ac20,
+        crate::ai::combatstate::combat_state_find_combat_location(
+            e,
+            crate::word_as(state),
+            crate::word_as(word)
+        )
+    )
 }
 
 // Typed from 0097c150
@@ -2160,7 +2187,11 @@ pub fn query_resolve_value(e: &mut Engine, this: Ptr, value: i32, fallback: i32)
     if value == (-1) {
         value = fallback;
     }
-    if e.call(0x0099_4830, &args![value]).bool() {
+    if engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0099_4830,
+        crate::ai::run_009942d0::fn_00994830(e, crate::word_as(value))
+    ) {
         value = engine_core::typed_call!(
             super::FAMILY,
             0x0098_4470,
@@ -2530,8 +2561,16 @@ pub fn combatstate_invoke_in_order(e: &mut Engine, this: Ptr) {
     .u32()
         == 0
     {
-        e.call(0x0099_7cf0, &args![this]);
-        e.call(0x0099_8a50, &args![this]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0099_7cf0,
+            crate::ai::combatstate::fn_00997cf0(e, crate::word_as(this))
+        );
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0099_8a50,
+            crate::ai::combatstate::fn_00998a50(e, crate::word_as(this))
+        );
     } else {
         engine_core::typed_call!(
             super::FAMILY,
@@ -2558,21 +2597,27 @@ pub fn combatstate_invoke_controller_group(e: &mut Engine, this: Ptr) {
             0x004f_b070,
             crate::forms::bgs_explosion::word_at_80(e, crate::word_as(controller))
         );
-        e.call(
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
             0x0098_87b0,
-            &args![
-                group,
-                attacker,
-                target,
-                this.addr().wrapping_add(ARGUMENT),
-                this.addr().wrapping_add(ARGUMENT_2),
-                this.addr().wrapping_add(ARGUMENT_3),
-                this.addr().wrapping_add(ARGUMENT_4)
-            ],
+            crate::ai::run_00988750::fn_009887b0(
+                e,
+                crate::word_as(group),
+                crate::word_as(attacker),
+                crate::word_as(target),
+                crate::word_as(this.addr().wrapping_add(ARGUMENT)),
+                crate::word_as(this.addr().wrapping_add(ARGUMENT_2)),
+                crate::word_as(this.addr().wrapping_add(ARGUMENT_3)),
+                crate::word_as(this.addr().wrapping_add(ARGUMENT_4))
+            )
         );
     }
     if e.mem.u8(this.byte_add(B_INVENTORY_DIRTY).addr()) != 0 {
-        e.call(0x0099_93c0, &args![this]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0099_93c0,
+            crate::ai::combatstate::fn_009993c0(e, crate::word_as(this))
+        );
     }
     component_update_strength_and_threat_ratio(e, this);
 }
@@ -2694,7 +2739,11 @@ pub fn combatstate_test_p_combat_controller(e: &mut Engine, this: Ptr) -> bool {
     const LIMIT: u8 = 2;
     let target = component_target(e, this);
     if target != 0 {
-        if e.call(0x0097_ee90, &args![this]).bool() {
+        if engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0097_ee90,
+            crate::ai::run_0097ee60::fn_0097ee90(e, crate::word_as(this))
+        ) {
             return true;
         }
         let controller = e.mem.u32(this.byte_add(P_COMBAT_CONTROLLER).addr());
@@ -2904,7 +2953,11 @@ pub fn invoke_format_into(e: &mut Engine, this: Ptr, buffer: u32, size: u32, val
         value = e.mem.u32(this.addr() + FIELD_4);
     }
     let kind = e.mem.u32(this.addr());
-    let value_name = e.call(0x009a_a1b0, &args![kind, value]).u32();
+    let value_name = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_a1b0,
+        crate::ai::run_009aa120::fn_009aa1b0(e, crate::word_as(kind), crate::word_as(value))
+    );
     let state_name = engine_core::typed_call!(
         crate::ai::FAMILY,
         0x009a_a120,
@@ -2990,7 +3043,11 @@ pub fn hit_data_initialize_hit_data_ov5(
     e.mem.set_u32(hit.byte_add(F_HEALTH_DAMAGE).addr(), damage);
     e.mem.set_u32(hit.byte_add(F_TOTAL_DAMAGE).addr(), damage);
     component_reduce_damage(e, hit, 0);
-    e.call(0x009b_73d0, &args![hit]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009b_73d0,
+        crate::ai::hitdata::hit_data_determine_outcome(e, crate::word_as(hit))
+    );
 }
 
 // Typed from 009bb6d0

@@ -855,9 +855,19 @@ pub fn compare_component(e: &mut Engine, this: u32, other: u32) -> bool {
         return true;
     }
     let my_list = faction_list_head(this);
-    let my_count = e.call(LIST_COUNT_ITEMS, &args![my_list]).u32();
+    let my_count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(my_list))
+    ))
+    .u32();
     let their_list = faction_list_head(cast);
-    let their_count = e.call(LIST_COUNT_ITEMS, &args![their_list]).u32();
+    let their_count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(their_list))
+    ))
+    .u32();
     if my_count != their_count {
         return true;
     }
@@ -1139,8 +1149,16 @@ pub fn init_item(e: &mut Engine, this: u32, form: u32) {
     let near_default = |e: &mut Engine, index: u32| -> bool {
         let karma = e.mem.f32(at(this, KARMA));
         let default = e.mem.f32(DEFAULT_ALIGNMENT_VALUES + 4 * index);
-        e.call(FLOATS_NEAR, &args![karma, default, tolerance])
-            .bool()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0040_eb10,
+            crate::forms::run_0040ea20::fn_0040eb10(
+                e,
+                crate::word_as(karma),
+                crate::word_as(default),
+                crate::word_as(tolerance)
+            )
+        )
     };
     let new_karma = if near_default(e, 1) {
         let base = setting_float(e, KARMA_GOOD);
@@ -1475,9 +1493,12 @@ pub fn save_size(e: &mut Engine, this: u32, flags: u32) -> u16 {
         size = size.wrapping_add(0x18);
     }
     size = size.wrapping_add(2);
-    let count = e
-        .call(LIST_COUNT_ITEMS, &args![at(this, FACTION_LIST)])
-        .u32();
+    let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(at(this, FACTION_LIST)))
+    ))
+    .u32();
     size = size.wrapping_add(low_half(count.wrapping_mul(5)));
     if save_debug_enabled(e) {
         log_save_function(

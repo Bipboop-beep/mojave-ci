@@ -4159,7 +4159,11 @@ pub fn combatmanager_invoke_in_order(e: &mut Engine, this: Ptr, _unused_1: u32) 
         0x0099_1310,
         crate::ai::combat_behavior::destruct(e, crate::word_as(this), crate::word_as(1u32))
     );
-    e.call(0x0099_11c0, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0099_11c0,
+        crate::ai::run_00990f20::fn_009911c0(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00993880

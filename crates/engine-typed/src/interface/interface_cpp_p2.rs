@@ -488,8 +488,17 @@ pub fn interface_set_info_for_ref(e: &mut Engine, reference: u32, b: u8, c: u8) 
     if ready_manager(e).is_none() {
         return 0;
     }
-    e.call(0x0077_5a00, &args![reference, b as u32, c as u32])
-        .u8()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0077_5a00,
+        crate::interface::hud_main_menu::hud_main_menu_set_info_for_ref(
+            e,
+            crate::word_as(reference),
+            crate::word_as(b as u32),
+            crate::word_as(c as u32)
+        )
+    ))
+    .u8()
 }
 
 /// Removes the tile whose pointer is at `tile_slot` from `list` (`0057c730`)
@@ -598,7 +607,11 @@ pub fn interface_close_all_support_menus(e: &mut Engine, _unused_0: u32) {
                 }
                 0x432 => {
                     if cast_tile_menu(e, tile, MENU_432_TYPE) != 0 {
-                        e.call(MENU_432_CLOSE, &[]);
+                        engine_core::typed_call!(
+                            crate::interface::FAMILY,
+                            0x0079_17a0,
+                            crate::interface::lovetestermenu::fn_007917a0(e)
+                        );
                     }
                     remove_tile_and_delete(e, list, tile_slot);
                 }
@@ -773,9 +786,14 @@ pub fn fn_007066d0(e: &mut Engine, stream: u32) {
             fn_00706810(e, current.wrapping_add(MANAGER_SUBOBJECT))
         );
         e.mem.set_i32(length, size);
-        e.call(
-            SUBOBJECT_GET_STRING,
-            &args![current.wrapping_add(MANAGER_SUBOBJECT), text],
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0071_87a0,
+            crate::interface::interface_manager_p2::fn_007187a0(
+                e,
+                crate::word_as(current.wrapping_add(MANAGER_SUBOBJECT)),
+                crate::word_as(text)
+            )
         );
         typed_call!(
             crate::save::FAMILY,
@@ -969,9 +987,14 @@ pub fn interface_load_game(e: &mut Engine, stream: u32) {
                 )
             );
             let current = manager(e);
-            e.call(
-                SUBOBJECT_SET_STRING,
-                &args![current.wrapping_add(MANAGER_SUBOBJECT), text],
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0071_8890,
+                crate::interface::interface_manager_p2::fn_00718890(
+                    e,
+                    crate::word_as(current.wrapping_add(MANAGER_SUBOBJECT)),
+                    crate::word_as(text)
+                )
             );
         } else {
             typed_call!(
@@ -1099,7 +1122,17 @@ pub fn fn_00706ae0(e: &mut Engine) {
             unit::interface_in_dialog_with(e)
         );
         let object = e.mem.u32(FINISH_OBJECT);
-        e.call(0x0095_3060, &args![object, value, 0.0f32, 1u32]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0095_3060,
+            crate::ai::player_character_p2::player_character_focus_on_actor(
+                e,
+                crate::word_as(object),
+                crate::word_as(value),
+                crate::word_as(0.0f32),
+                crate::word_as(1u32)
+            )
+        );
         typed_call!(
             crate::interface::FAMILY,
             0x0083_e510,
@@ -1111,7 +1144,11 @@ pub fn fn_00706ae0(e: &mut Engine) {
         0x0070_5780,
         unit::interface_close_vats_menu(e)
     );
-    e.call(0x007f_6920, &[]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007f_6920,
+        crate::interface::vatsmenu::fn_007f6920(e)
+    );
     typed_call!(
         super::FAMILY,
         0x0070_6320,
@@ -1293,14 +1330,22 @@ pub fn fn_00706dd0(e: &mut Engine, value: u8) {
 /// `Interface::GetScreenHeight` (Xbox PDB): the `float` `00715da0` returns
 /// in `ST0`.
 pub fn interface_get_screen_height(e: &mut Engine) -> f32 {
-    e.call(0x0071_5da0, &[]).f32()
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_5da0,
+        crate::interface::interface_manager::fn_00715da0(e)
+    )
 }
 
 // Typed from 00706e00
 /// `Interface::GetScreenWidth` (Xbox PDB): the `float`
 /// `InterfaceManager::GetScreenWidth` (`00715d40`) returns in `ST0`.
 pub fn interface_get_screen_width(e: &mut Engine) -> f32 {
-    e.call(0x0071_5d40, &[]).f32()
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_5d40,
+        crate::interface::interface_manager::interface_manager_get_screen_width(e)
+    )
 }
 
 // Typed from 00706e10
@@ -1375,14 +1420,29 @@ pub fn fn_00706f20(_e: &mut Engine) -> u32 {
 /// `Interface::PlayMenuSound` (Xbox PDB): `InterfaceManager::PlayMenuSound`
 /// (`00717280`, `cdecl`) with the sound id.
 pub fn interface_play_menu_sound(e: &mut Engine, sound: u32) {
-    e.call(0x0071_7280, &args![sound]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_7280,
+        crate::interface::interface_manager_p2::interface_manager_play_menu_sound(
+            e,
+            crate::word_as(sound)
+        )
+    );
 }
 
 // Typed from 00706f50
 /// `Interface::NewTimer` (Xbox PDB): `InterfaceManager::NewTimer`
 /// (`007164c0`, `cdecl`) with the word and the `float`.
 pub fn interface_new_timer(e: &mut Engine, id: u32, seconds: f32) {
-    e.call(0x0071_64c0, &args![id, seconds]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_64c0,
+        crate::interface::interface_manager::interface_manager_new_timer(
+            e,
+            crate::word_as(id),
+            crate::word_as(seconds)
+        )
+    );
 }
 
 // Typed from 00706f70
@@ -1390,7 +1450,14 @@ pub fn interface_new_timer(e: &mut Engine, id: u32, seconds: f32) {
 /// UpdateAllTimers` (`00716320`) on the manager.
 pub fn interface_update_all_timers(e: &mut Engine) {
     let current = manager(e);
-    e.call(0x0071_6320, &args![current]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_6320,
+        crate::interface::interface_manager::interface_manager_update_all_timers(
+            e,
+            crate::word_as(current)
+        )
+    );
 }
 
 // Typed from 00706f90
@@ -1410,7 +1477,16 @@ pub fn interface_clear_timer(e: &mut Engine, id: u32) {
 /// AddToEnterStack` (`00714d90`) on the manager.
 pub fn interface_add_to_enter_stack(e: &mut Engine, menu_id: u32) -> u32 {
     let current = manager(e);
-    e.call(0x0071_4d90, &args![current, menu_id]).u32()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_4d90,
+        crate::interface::interface_manager::interface_manager_add_to_enter_stack(
+            e,
+            crate::word_as(current),
+            crate::word_as(menu_id)
+        )
+    ))
+    .u32()
 }
 
 // Typed from 00706fd0
@@ -1419,7 +1495,17 @@ pub fn interface_add_to_enter_stack(e: &mut Engine, menu_id: u32) -> u32 {
 /// byte flag.
 pub fn interface_pop_from_enter_stack(e: &mut Engine, menu_id: u32, flag: u8) -> u32 {
     let current = manager(e);
-    e.call(0x0071_4fd0, &args![current, menu_id, flag]).u32()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_4fd0,
+        crate::interface::interface_manager::interface_manager_pop_from_enter_stack(
+            e,
+            crate::word_as(current),
+            crate::word_as(menu_id),
+            crate::word_as(flag)
+        )
+    ))
+    .u32()
 }
 
 // Typed from 00706ff0
@@ -1428,7 +1514,17 @@ pub fn interface_pop_from_enter_stack(e: &mut Engine, menu_id: u32, flag: u8) ->
 /// word `0xfc3` and the flag 1.
 pub fn interface_set_current_focus_target(e: &mut Engine, tile: u32) {
     let current = manager(e);
-    e.call(0x0071_5860, &args![current, tile, 0xfc3u32, 1u32]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_5860,
+        crate::interface::interface_manager::interface_manager_set_current_focus_target(
+            e,
+            crate::word_as(current),
+            crate::word_as(tile),
+            crate::word_as(0xfc3u32),
+            crate::word_as(1u32)
+        )
+    );
 }
 
 // Typed from 00707010
@@ -1436,7 +1532,17 @@ pub fn interface_set_current_focus_target(e: &mut Engine, tile: u32) {
 /// (`00712450`) on the manager with the tile and the two floats.
 pub fn interface_recursive_fade(e: &mut Engine, tile: u32, from: f32, to: f32) {
     let current = manager(e);
-    e.call(0x0071_2450, &args![current, tile, from, to]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_2450,
+        crate::interface::interface_manager::interface_manager_recursive_fade(
+            e,
+            crate::word_as(current),
+            crate::word_as(tile),
+            crate::word_as(from),
+            crate::word_as(to)
+        )
+    );
 }
 
 // Typed from 00707040
@@ -1548,7 +1654,11 @@ pub fn interface_find_text_replacement_string(
     }
     if !found && name_is(e, name, PC_NAME_TEXT) {
         let owner = e.mem.u32(TEXT_OWNER);
-        let text = e.call(0x0055_d520, &args![owner]).u32();
+        let text = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_d520,
+            crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(owner))
+        );
         copy_text(e, dest, size, text);
         found = true;
     }
@@ -2267,7 +2377,14 @@ pub fn interface_is_in_rendered_menu(e: &mut Engine) -> bool {
 /// The manager's `bIsInRenderedMenu` (Xbox PDB, byte at `+0x168`) is set or
 /// `InterfaceManager::IsInPipboyMenu` (`007178a0`) says so.
 pub fn fn_007079f0(e: &mut Engine, this: u32) -> bool {
-    e.mem.u8(this.wrapping_add(0x168)) != 0 || e.call(MANAGER_IS_IN_PIPBOY_MENU, &[]).u8() != 0
+    e.mem.u8(this.wrapping_add(0x168)) != 0
+        || engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0071_78a0,
+            crate::interface::interface_manager_p2::interface_manager_is_in_pipboy_menu(e)
+        ))
+        .u8()
+            != 0
 }
 
 // Typed from 00707a30
@@ -2304,7 +2421,14 @@ pub fn interface_get_current_rendered_menu(e: &mut Engine) -> u32 {
 /// `InterfaceManager::IsInPipboyMenu` (`007178a0`) says so, otherwise its
 /// `pCurrentRenderedMenu` (`+0x16c`).
 pub fn fn_00707af0(e: &mut Engine, this: u32) -> u32 {
-    if e.call(MANAGER_IS_IN_PIPBOY_MENU, &[]).u8() != 0 {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_78a0,
+        crate::interface::interface_manager_p2::interface_manager_is_in_pipboy_menu(e)
+    ))
+    .u8()
+        != 0
+    {
         e.mem.u32(this.wrapping_add(0x174))
     } else {
         e.mem.u32(this.wrapping_add(0x16c))
@@ -3415,10 +3539,23 @@ pub fn interface_handle_queued_menu_open(e: &mut Engine) {
                 6 => {
                     created = e.call(START_MENU_CREATE, &args![1u32, 0u32]).bool();
                     if created {
-                        e.call(HUD_SET_MENU_MODE, &args![4u32]);
+                        engine_core::typed_call!(
+                            crate::interface::FAMILY,
+                            0x0077_1700,
+                            crate::interface::hud_main_menu::hud_main_menu_set_menu_mode(
+                                e,
+                                crate::word_as(4u32)
+                            )
+                        );
                     }
                 }
-                7 => created = e.call(MESSAGE_MENU_CREATE, &[]).bool(),
+                7 => {
+                    created = engine_core::typed_call!(
+                        crate::interface::FAMILY,
+                        0x007a_8ba0,
+                        crate::interface::messagemenu::message_menu_create(e)
+                    )
+                }
                 8 => {
                     let first = e.mem.u32(QUEUE_FIRST);
                     let wheel = e
@@ -3501,7 +3638,11 @@ pub fn interface_handle_queued_menu_open(e: &mut Engine) {
         if e.mem.u32(current.wrapping_add(0x4bc)) == 0 || message_kind == 6 || message_kind == 7 {
             let mut created = false;
             if message_kind == 7 {
-                created = e.call(MESSAGE_MENU_CREATE, &[]).bool();
+                created = engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x007a_8ba0,
+                    crate::interface::messagemenu::message_menu_create(e)
+                );
             }
             if created {
                 e.mem.set_u32(MESSAGE_QUEUE_KIND, 0);
@@ -3748,7 +3889,11 @@ pub fn fn_00709b30(e: &mut Engine) {
 // Typed from 00709b40
 /// Static wrapper: calls `0077f0d0` (the HUD menu).
 pub fn fn_00709b40(e: &mut Engine) {
-    e.call(HUD_MAIN_MENU_FN, &[]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0077_f0d0,
+        crate::interface::hud_main_menu::fn_0077f0d0(e)
+    );
 }
 
 /// This file's typed functions, by exe address.

@@ -137,7 +137,15 @@ pub fn find(e: &mut Engine, this: Ptr, velocity0: Ptr, velocity1: Ptr) {
         finish(e, base, INTERSECTION_TOUCH, 0, velocity0, velocity1);
         return;
     }
-    if e.call(POINTS_EQUAL, &args![velocity0, velocity1]).bool() {
+    if engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_90c0,
+        crate::cell_refs::multiboundmarkerdata::multi_bound_marker_data_extents_equal(
+            e,
+            crate::word_as(velocity0),
+            crate::word_as(velocity1)
+        )
+    ) {
         finish(e, base, INTERSECTION_NONE, no_contact, velocity0, velocity1);
         return;
     }

@@ -163,7 +163,17 @@ fn set_float_bits(e: &mut Engine, tile: u32, trait_id: u32, bits: u32) {
 
 /// `004bc1f0(object, 0.0, 0.0, z)`: the object's local translation.
 fn set_translate(e: &mut Engine, object: u32, z_bits: u32) {
-    e.call(SET_LOCAL_TRANSLATE, &args![object, 0u32, 0u32, z_bits]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_c1f0,
+        crate::forms::run_004baf10::fn_004bc1f0(
+            e,
+            crate::word_as(object),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(z_bits)
+        )
+    );
 }
 
 /// `0043d410(block, 0.0, 0, 0)` on a stack block, then `00a59c60(object,
@@ -314,7 +324,15 @@ fn sequence_by_name(e: &mut Engine, manager: u32, name: u32) -> u32 {
             )
         )
         .addr();
-        let sequence = e.call(GET_SEQUENCE, &args![manager, slot]).u32();
+        let sequence = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_a520,
+            crate::forms::bgsopencloseform::fn_0047a520(
+                e,
+                crate::word_as(manager),
+                crate::word_as(slot)
+            )
+        );
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_81b0,
@@ -583,7 +601,11 @@ fn results_close(e: &mut Engine, this: Ptr<CaravanMenu>, handled: &mut bool) {
     if e.get(this, CaravanMenu::eActiveMenu) == 3 {
         *handled = true;
         if is_top_menu(e, this) {
-            e.call(0x0073_ca50, &[]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0073_ca50,
+                crate::interface::caravan_menu::caravan_menu_close(e)
+            );
         }
     }
 }
@@ -619,9 +641,15 @@ fn show_cards_in_deck(e: &mut Engine, this: Ptr<CaravanMenu>) {
     let in_deck = e.get(this, CaravanMenu::iCardsInDeck);
     let value_trait = e.global::<u32>(UT_VALUE);
     let deck_tile = tile(e, this, 8);
-    e.call(
-        SET_TRAIT_FROM_UNSIGNED,
-        &args![deck_tile, value_trait, in_deck],
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_5c60,
+        crate::interface::interface_manager::fn_00715c60(
+            e,
+            crate::word_as(deck_tile),
+            crate::word_as(value_trait),
+            crate::word_as(in_deck)
+        )
     );
 }
 
@@ -2227,7 +2255,16 @@ pub fn caravan_menu_prepare_game_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
         let size = array_size(e, menu + deck);
         let value_trait = e.global::<u32>(UT_VALUE);
         let target = tile(e, this, index);
-        e.call(SET_TRAIT_FROM_UNSIGNED, &args![target, value_trait, size]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0071_5c60,
+            crate::interface::interface_manager::fn_00715c60(
+                e,
+                crate::word_as(target),
+                crate::word_as(value_trait),
+                crate::word_as(size)
+            )
+        );
     }
     e.set(this, CaravanMenu::eActiveMenu, 2);
     e.set(this, CaravanMenu::eGameState, CA_CAMERA_TO_GAME_ANIM);
@@ -3810,7 +3847,16 @@ fn idle_tutorial(e: &mut Engine, this: Ptr<CaravanMenu>, index: u32, editor_id: 
     if message == 0 {
         return;
     }
-    let shown = e.call(TUTORIAL_MENU_CREATE, &args![message, 0u32]).u8();
+    let shown = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007e_8890,
+        crate::interface::tutorialmenu::tutorial_menu_create(
+            e,
+            crate::word_as(message),
+            crate::word_as(0u32)
+        )
+    ))
+    .u8();
     e.set(this, CaravanMenu::bTutorial, shown);
     let interface = typed_call!(
         crate::game_update::FAMILY,
@@ -3983,7 +4029,16 @@ fn idle_show_deck_count(e: &mut Engine, this: Ptr<CaravanMenu>, side: u32) {
     };
     let value_trait = e.global::<u32>(UT_VALUE);
     let target = e.mem.u32(menu.wrapping_add(side.wrapping_mul(4)) + 0xa4);
-    e.call(SET_TRAIT_FROM_UNSIGNED, &args![target, value_trait, count]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_5c60,
+        crate::interface::interface_manager::fn_00715c60(
+            e,
+            crate::word_as(target),
+            crate::word_as(value_trait),
+            crate::word_as(count)
+        )
+    );
 }
 
 /// Selects the player's last hand card (`SelectDeckCard(0)` with
@@ -6545,7 +6600,12 @@ fn idle_deck_input(e: &mut Engine, this: Ptr<CaravanMenu>, input: &mut IdleInput
 /// over the negated step moves the meter, clamped to 0 and `iTotalCards`
 /// (states 5 or 6 with the steps for under 5, 8 or 9 otherwise).
 fn idle_meter_drag(e: &mut Engine, this: Ptr<CaravanMenu>) {
-    let width = e.call(SCREEN_WIDTH, &args![]).f64();
+    let width = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_5d40,
+        crate::interface::interface_manager::interface_manager_get_screen_width(e)
+    ))
+    .f64();
     let total = f64::from(e.get(this, CaravanMenu::iTotalCards));
     let step = typed_call!(
         crate::crt::FAMILY,

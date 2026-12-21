@@ -505,7 +505,18 @@ pub fn update_child_activates(e: &mut Engine, this: u32) -> bool {
         if timer < due {
             if new_timer >= due {
                 let child = e.mem.u32(record);
-                e.call(ACTIVATE, &args![child, this, 0u32, 0u32, 1u32]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_3170,
+                    crate::cell_refs::object_refr_p4::tes_object_refr_activate(
+                        e,
+                        crate::word_as(child),
+                        crate::word_as(this),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32),
+                        crate::word_as(1u32)
+                    )
+                );
             } else {
                 pending = true;
             }

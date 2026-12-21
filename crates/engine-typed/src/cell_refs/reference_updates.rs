@@ -426,7 +426,11 @@ pub fn model_loader_queue_creature_parts(
         return;
     }
     let part = creature.addr() + FIELD_114;
-    let list = e.call(0x0071_7e50, &args![part]).u32();
+    let list = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(part))
+    );
     let model_path = e.vcall(model.addr(), SLOT, &args![]).u32();
     e.with_stack(PATH_BUFFER_SIZE, |e, directory| {
         engine_core::typed_call!(
@@ -684,7 +688,15 @@ pub fn bgsprimitive_query_point3_scaled(e: &mut Engine, kind: u32, size: Ptr, wo
             }
             CASE => {
                 let first = engine_core::x87::x87_quiet_bits(e.mem.u32(s));
-                e.call(0x004a_5100, &args![first, word]).u32()
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004a_5100,
+                    crate::cell_refs::primitive::fn_004a5100(
+                        e,
+                        crate::word_as(first),
+                        crate::word_as(word)
+                    )
+                )
             }
             CASE_2 => {
                 let x = engine_core::x87::x87_quiet_bits(e.mem.u32(s));
@@ -1917,7 +1929,15 @@ pub fn tesobjectrefr_query_get_extra_list(e: &mut Engine, this: Ptr, flag: u8) -
             crate::extra_data::access::container_changes(e, crate::word_as(extra))
         );
         if list != 0 {
-            value = e.call(0x004d_0900, &args![list, flag]).f32();
+            value = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004d_0900,
+                crate::forms::inventorychanges::fn_004d0900(
+                    e,
+                    crate::word_as(list),
+                    crate::word_as(flag)
+                )
+            );
         } else {
             let container = engine_core::typed_call!(
                 crate::cell_refs::FAMILY,

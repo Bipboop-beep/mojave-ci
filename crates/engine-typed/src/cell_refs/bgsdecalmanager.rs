@@ -951,7 +951,7 @@ pub fn bgs_decal_manager_issue_decal_occlusion_query(
             )
         )
         .into_ret()
-        .ptr()
+        .ptr::<()>()
         .addr();
         let (nx, ny, nz) = (
             e.mem.u32(negated),
@@ -1329,8 +1329,16 @@ pub fn bgs_decal_manager_issue_decal_occlusion_query(
         }
 
         if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, this)) == 0 {
-            let format = e.call(0x004a_0e90, &[]).u32();
-            let manager = e.call(0x004a_0ea0, &[]).u32();
+            let format = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_0e90,
+                crate::cell_refs::methods::bgsdecalmanager_read_global_query_texture_format(e)
+            );
+            let manager = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_0ea0,
+                crate::cell_refs::fields::bgsdecalmanager_read_texture_manager(e)
+            );
             let texture = typed_call!(
                 crate::shader::FAMILY,
                 0x00b6_e110,
@@ -1497,7 +1505,7 @@ pub fn bgs_decal_manager_issue_decal_occlusion_query(
         );
         let accumulator = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, accum_slot));
         let camera = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, camera_slot));
-        e.call(RENDER_ACCUMULATED, &args![camera, accumulator, 0u32]);
+        engine_core::typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(camera), crate::word_as(accumulator)); words camera, accumulator ; unused 0u32);
         typed_call!(
             crate::scene::FAMILY,
             0x004a_0fd0,
@@ -1678,7 +1686,11 @@ fn add_decal_type_1(
                 e.mem.u64(frequency) as i64 as f64 * e.global::<f64>(MICROSECOND);
             e.call(QUERY_PERFORMANCE_COUNTER, &args![start]);
         }
-        let limit = e.call(0x004a_19f0, &[]).f32();
+        let limit = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_19f0,
+            crate::dispatch::forward::bgsdecalmanager_forward_setting_float_value(e)
+        );
         let within = (length < limit) != (length == limit);
         if within || e.mem.u8(p + 0x77) != 0 || force {
             if setting_flag(e, SETTING_DEBUG_LOG) {
@@ -1714,7 +1726,11 @@ fn add_decal_type_1(
 /// within the limit (`fn_004a1a00`) and the skinned-decal count is under
 /// its cap, or `force` is set.
 fn projected_decal_allowed(e: &mut Engine, distance: f32, force: bool) -> bool {
-    let limit = e.call(0x004a_1a00, &[]).f32();
+    let limit = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_1a00,
+        crate::dispatch::forward::bgsdecalmanager_forward_setting_float_value_2(e)
+    );
     let within = (distance < limit) != (distance == limit);
     if within {
         let cap = setting_int(e, SETTING_MAX_SKIN_DECALS) as u32;
@@ -1849,7 +1865,15 @@ fn add_decal_type_2(
         )
         .into_ret()
         .f32();
-        let caster = e.call(DECAL_CASTER_CREATE, &args![radius, 1u32]).u32();
+        let caster = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_2a70,
+            crate::havok::decal_caster::cached_caster(
+                e,
+                crate::word_as(radius),
+                crate::word_as(1u32)
+            )
+        );
         e.set_global(DECAL_CASTER, caster);
     }
     let caster = e.global::<u32>(DECAL_CASTER);
@@ -1951,7 +1975,7 @@ fn add_decal_type_2(
                 )
             )
             .into_ret()
-            .ptr()
+            .ptr::<()>()
             .addr();
             let fallback_scale = e.global::<f32>(FALLBACK_SCALE);
             let pushed = typed_call!(
@@ -2027,13 +2051,28 @@ fn add_decal_type_2(
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, position));
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, normal));
             let caster = e.global::<u32>(DECAL_CASTER);
-            let object = e.call(DECAL_CASTER_HIT_OBJECT, &args![caster, index]).u32();
+            let object = engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_3290,
+                crate::havok::decal_caster::hit_object(
+                    e,
+                    crate::word_as(caster),
+                    crate::word_as(index)
+                )
+            );
             if object == 0 {
                 continue;
             }
-            e.call(
-                DECAL_CASTER_HIT_DATA,
-                &args![caster, index, position, normal],
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_3370,
+                crate::havok::decal_caster::copy_hit_vectors(
+                    e,
+                    crate::word_as(caster),
+                    crate::word_as(index),
+                    crate::word_as(position),
+                    crate::word_as(normal)
+                )
             );
             typed_call!(
                 crate::dispatch::FAMILY,
@@ -2391,7 +2430,7 @@ pub fn bgs_decal_manager_add_geometry_decal_recurse(
                     )
                 )
                 .into_ret()
-                .ptr();
+                .ptr::<()>();
                 copy_words(e, offset, result.addr(), 3);
                 let size_a = e.mem.f32(p + 0x38);
                 let size_b = e.mem.f32(p + 0x3c);
@@ -2930,7 +2969,28 @@ fn projected_decals(e: &mut Engine, p: u32, target: u32, second: u32) -> Option<
             words.push(e.mem.u32(p + 0x38));
             words.push(e.mem.u32(p + 0x44));
             words.push(e.mem.u32(p + 0x6c));
-            e.call(GEOMETRY_DECAL_CONSTRUCTOR, &words).u32()
+            engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0068_3900,
+                crate::magic::geometry_decal::fn_00683900(
+                    e,
+                    crate::word_as(words[0]),
+                    crate::word_as(words[1]),
+                    crate::word_as(words[2]),
+                    crate::word_as(words[3]),
+                    crate::word_as(words[4]),
+                    crate::word_as(words[5]),
+                    crate::word_as(words[6]),
+                    crate::word_as(words[7]),
+                    crate::word_as(words[8]),
+                    crate::word_as(words[9]),
+                    crate::word_as(words[10]),
+                    crate::word_as(words[11]),
+                    crate::word_as(words[12]),
+                    crate::word_as(words[13])
+                )
+            )
+            .addr()
         } else {
             0
         };
@@ -2987,7 +3047,11 @@ fn projected_decals(e: &mut Engine, p: u32, target: u32, second: u32) -> Option<
                     0
                 };
                 e.mem.set_u32(p + 0x50, skin_node);
-                let value = e.call(0x004a_2c60, &[]).u32();
+                let value = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004a_2c60,
+                    crate::cell_refs::fields::bgsdecalmanager_read_skin_node_value(e)
+                );
                 let skin_node = e.mem.u32(p + 0x50);
                 typed_call!(
                     crate::nimain::FAMILY,
@@ -3194,7 +3258,7 @@ fn projected_decals(e: &mut Engine, p: u32, target: u32, second: u32) -> Option<
                                 e.with_stack(0x0c, |e, direction| {
                                     let direction = direction.addr();
                                     let adjusted =
-                                        typed_call!(crate::pathing::FAMILY, 0x004a_0bd0, crate::pathing::point::negated(e, crate::word_as(Ptr::<()>::new(p + 0x0c)), crate::word_as(Ptr::<()>::new(direction)))).into_ret().ptr()
+                                        typed_call!(crate::pathing::FAMILY, 0x004a_0bd0, crate::pathing::point::negated(e, crate::word_as(Ptr::<()>::new(p + 0x0c)), crate::word_as(Ptr::<()>::new(direction)))).into_ret().ptr::<()>()
                                             .addr();
                                     let lifetime = typed_call!(crate::cell_refs::FAMILY, 0x0045_0410, crate::cell_refs::methods::tes_query_setting_value_address_float(e, crate::word_as(SETTING_DECAL_LIFETIME))).into_ret().f32();
                                     let mut words = vec![memory, e.mem.u32(p + 0x48)];
@@ -3210,7 +3274,7 @@ fn projected_decals(e: &mut Engine, p: u32, target: u32, second: u32) -> Option<
                                     1.0f32.put(&mut words);
                                     words.push(e.mem.u32(p + 0x44));
                                     words.push(e.mem.u32(p + 0x6c));
-                                    e.call(GEOMETRY_DECAL_CONSTRUCTOR, &words).u32()
+                                    engine_core::typed_call!(crate::magic::FAMILY, 0x0068_3900, crate::magic::geometry_decal::fn_00683900(e, crate::word_as(words[0]), crate::word_as(words[1]), crate::word_as(words[2]), crate::word_as(words[3]), crate::word_as(words[4]), crate::word_as(words[5]), crate::word_as(words[6]), crate::word_as(words[7]), crate::word_as(words[8]), crate::word_as(words[9]), crate::word_as(words[10]), crate::word_as(words[11]), crate::word_as(words[12]), crate::word_as(words[13]))).addr()
                                 })
                             } else {
                                 0
@@ -3318,7 +3382,12 @@ pub fn fn_004a2d50(e: &mut Engine, this: Ptr<BGSDecalEmitter>) {
         return;
     }
     let effect = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, effect_slot));
-    let end_time = e.call(EFFECT_END_TIME, &args![effect]).f64();
+    let end_time = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_1b00,
+        crate::havok::decal_caster::float_at_10(e, crate::word_as(effect))
+    ))
+    .f64();
     let effect = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, effect_slot));
     let time = typed_call!(
         crate::facegen::FAMILY,
@@ -3412,8 +3481,24 @@ pub fn fn_004a2d50(e: &mut Engine, this: Ptr<BGSDecalEmitter>) {
         )
         .into_ret()
         .f32();
-        let caster = e.call(DECAL_CASTER_CREATE, &args![size, 1u32]).u32();
-        e.call(DECAL_CASTER_SET_FLAG, &args![caster, 0u32]);
+        let caster = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_2a70,
+            crate::havok::decal_caster::cached_caster(
+                e,
+                crate::word_as(size),
+                crate::word_as(1u32)
+            )
+        );
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_33c0,
+            crate::havok::decal_caster::choose_layers(
+                e,
+                crate::word_as(caster),
+                crate::word_as(0u32)
+            )
+        );
         typed_call!(
             crate::dispatch::FAMILY,
             0x004a_1a10,
@@ -3447,7 +3532,11 @@ pub fn fn_004a2d50(e: &mut Engine, this: Ptr<BGSDecalEmitter>) {
         } else {
             0
         };
-        e.call(RAY_COMMAND_CONSTRUCTOR, &args![command]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3c20,
+            crate::cell_refs::decal_picks::fn_004a3c20(e, crate::word_as(command))
+        );
         if world == 0 {
             return;
         }
@@ -3519,7 +3608,12 @@ pub fn fn_004a2d50(e: &mut Engine, this: Ptr<BGSDecalEmitter>) {
         .u32();
         let drop = -(e.mem.f32(pointer) as f64);
         let effect = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, effect_slot));
-        let end_time = e.call(EFFECT_END_TIME, &args![effect]).f64();
+        let end_time = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_1b00,
+            crate::havok::decal_caster::float_at_10(e, crate::word_as(effect))
+        ))
+        .f64();
         let effect = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, effect_slot));
         let time = typed_call!(
             crate::facegen::FAMILY,
@@ -3622,8 +3716,24 @@ pub fn fn_004a2d50(e: &mut Engine, this: Ptr<BGSDecalEmitter>) {
                 crate::word_as(filter_word)
             )
         );
-        e.call(RAY_COMMAND_SET_FROM, &args![command, position]);
-        e.call(RAY_COMMAND_SET_TO, &args![command, ray_end]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3da0,
+            crate::cell_refs::decal_picks::fn_004a3da0(
+                e,
+                crate::word_as(command),
+                crate::word_as(position)
+            )
+        );
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3eb0,
+            crate::cell_refs::decal_picks::fn_004a3eb0(
+                e,
+                crate::word_as(command),
+                crate::word_as(ray_end)
+            )
+        );
         typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_3a70,
@@ -3784,7 +3894,7 @@ fn emit_decal(
         )
     )
     .into_ret()
-    .ptr()
+    .ptr::<()>()
     .addr();
     typed_call!(
         crate::pathing::FAMILY,

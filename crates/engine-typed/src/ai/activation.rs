@@ -32,7 +32,11 @@ pub fn show_activation(e: &mut Engine, p: Ptr, printer: Ptr, x: u32, y: u32) {
         e.vcall(current, 0x130, &[]).u32()
     } else {
         let current = target(e, p);
-        e.call(0x0055_d520, &args![current]).u32()
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_d520,
+            crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(current))
+        )
     };
     let current = target(e, p);
     let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, current));
@@ -65,7 +69,12 @@ fn reached_grab(e: &mut Engine, anim: Ptr) -> bool {
     if name == 0 {
         return false;
     }
-    let separator = e.call(0x00ec_6e30, &args![name, 0x5fu32]).u32();
+    let separator = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_6e30,
+        crate::crt::unplaced_b_g5::strrchr(e, crate::word_as(name), crate::word_as(0x5fu32))
+    )
+    .addr();
     let grab = if separator == 0 {
         0
     } else {
@@ -141,9 +150,17 @@ fn take_items(e: &mut Engine, p: Ptr, state: Ptr, actor: u32) {
             if held != 0 {
                 let item = e.mem.u32(at);
                 let object = target(e, p);
-                e.call(
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
                     0x0057_3170,
-                    &args![object, actor, 1u32, item, held.unsigned_abs()],
+                    crate::cell_refs::object_refr_p4::tes_object_refr_activate(
+                        e,
+                        crate::word_as(object),
+                        crate::word_as(actor),
+                        crate::word_as(1u32),
+                        crate::word_as(item),
+                        crate::word_as(held.unsigned_abs())
+                    )
                 );
             }
         }
@@ -244,7 +261,18 @@ pub fn update_activation(e: &mut Engine, p: Ptr) {
         if form == e.mem.u32(p.byte_add(0x14).addr()) {
             before_transfer(e, combat, p);
             let reference = target(e, p);
-            e.call(0x0057_3170, &args![reference, actor, 1u32, 0u32, 1u32]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_3170,
+                crate::cell_refs::object_refr_p4::tes_object_refr_activate(
+                    e,
+                    crate::word_as(reference),
+                    crate::word_as(actor),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32),
+                    crate::word_as(1u32)
+                )
+            );
         } else {
             take_items(e, p, combat, actor);
         }
@@ -256,7 +284,11 @@ pub fn update_activation(e: &mut Engine, p: Ptr) {
         {
             return;
         }
-        e.call(0x0099_93c0, &args![combat]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0099_93c0,
+            crate::ai::combatstate::fn_009993c0(e, crate::word_as(combat))
+        );
     }
     if e.mem.u8(state) == 2 {
         e.mem.set_u8(state, 3);

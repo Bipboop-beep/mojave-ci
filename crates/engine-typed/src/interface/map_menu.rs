@@ -170,7 +170,16 @@ fn filter(
     }
     let num_filtered = e.mem.u32(guard.wrapping_sub(4));
     let container = e.mem.u32(at.wrapping_add(CONTAINER));
-    e.call(TILE_SET_COUNT, &args![container, num_filtered, filtered]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_5c60,
+        crate::interface::interface_manager::fn_00715c60(
+            e,
+            crate::word_as(container),
+            crate::word_as(num_filtered),
+            crate::word_as(filtered)
+        )
+    );
     template::set_total_list_height_of(e, of, this);
     if kept >= 0 && e.mem.u32(at.wrapping_add(HIGHLIGHTED)) == 0 {
         let tile = e.vcall(at, TILE_AT_SLOT, &args![kept, 0u32]).u32();
@@ -407,9 +416,16 @@ pub fn fn_007a3580(e: &mut Engine, this: Ptr, focus: u8) {
     let chosen = super::bits(super::low_dword_signed(fistp_chop64(f64::from(chosen))));
     let tile = e.vcall(at, TILE_AT_SLOT, &args![chosen, 0u32]).u32();
     let manager = in_place::manager(e);
-    e.call(
-        SET_FOCUS_TARGET,
-        &args![manager, tile, TRAIT_FOCUS, u32::from(focus)],
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_5860,
+        crate::interface::interface_manager::interface_manager_set_current_focus_target(
+            e,
+            crate::word_as(manager),
+            crate::word_as(tile),
+            crate::word_as(TRAIT_FOCUS),
+            crate::word_as(u32::from(focus))
+        )
     );
     e.vcall(at, HIGHLIGHT_SLOT, &args![tile]);
     if e.call(MANAGER_STATE_TEST, &[]).bool() {

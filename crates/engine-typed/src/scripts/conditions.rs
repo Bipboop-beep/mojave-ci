@@ -922,7 +922,11 @@ fn get_los_player_case(e: &mut Engine, player: Ptr, target: Ptr, result: Ptr) {
             e.mem.set_u32(ray_origin + 4 * i, word);
         }
         // The pick data (a 0xb0-byte object, constructed by 004a3c20).
-        e.call(0x004a_3c20, &args![pick_data]);
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3c20,
+            crate::cell_refs::decal_picks::fn_004a3c20(e, crate::word_as(pick_data))
+        ));
         e.mem.set_u32(filter_target, 0);
         if e.vcall(target.addr(), VSLOT_IS_MOBILE_OBJECT, &args![])
             .bool()
@@ -952,7 +956,15 @@ fn get_los_player_case(e: &mut Engine, player: Ptr, target: Ptr, result: Ptr) {
             let word = e.mem.u32(position + 4 * i);
             e.mem.set_u32(ray_end + 4 * i, word);
         }
-        e.call(0x004a_3da0, &args![pick_data, ray_origin]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3da0,
+            crate::cell_refs::decal_picks::fn_004a3da0(
+                e,
+                crate::word_as(pick_data),
+                crate::word_as(ray_origin)
+            )
+        );
         typed_call!(
             crate::ai::FAMILY,
             0x0093_1ed0,
@@ -1017,7 +1029,15 @@ fn get_los_player_case(e: &mut Engine, player: Ptr, target: Ptr, result: Ptr) {
         let tes: u32 = e.global(TES);
         for height in heights {
             e.mem.set_f32(ray_end_z, height);
-            e.call(0x004a_3eb0, &args![pick_data, ray_end]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_3eb0,
+                crate::cell_refs::decal_picks::fn_004a3eb0(
+                    e,
+                    crate::word_as(pick_data),
+                    crate::word_as(ray_end)
+                )
+            );
             let picked = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0045_8420,
@@ -1097,8 +1117,16 @@ pub fn script_get_los_condition_function(
     }
     if trace_enabled(e) {
         let sees = e.mem.f64(result.addr()) != 0.0;
-        let target_name = e.call(REF_GET_NAME, &args![target]).u32();
-        let viewer_name = e.call(REF_GET_NAME, &args![viewer]).u32();
+        let target_name = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_d520,
+            crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(target))
+        );
+        let viewer_name = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_d520,
+            crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(viewer))
+        );
         // "%s sees %s" / "%s can't see %s"
         let format = if sees { 0x0103_4eb4u32 } else { 0x0103_4ea4 };
         e.call(DEBUG_PRINT, &args![format, viewer_name, target_name]);
@@ -1260,7 +1288,15 @@ pub fn script_get_locked_condition_function(
                     // BGSTerminal::IsUnlocked, or JIP's answer (G70)
                     let unlocked = match jip_terminal_unlocked(e, terminal, reference.addr()) {
                         Some(unlocked) => unlocked != 0,
-                        None => e.call(0x0050_1ae0, &args![terminal, reference]).bool(),
+                        None => engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x0050_1ae0,
+                            crate::forms::terminal::is_unlocked(
+                                e,
+                                crate::word_as(terminal),
+                                crate::word_as(reference)
+                            )
+                        ),
                     };
                     if !unlocked {
                         set_result(e, result, 1.0);
@@ -1320,12 +1356,29 @@ pub fn script_get_lock_level_condition_function(
                 let terminal =
                     typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
                 // BGSTerminal::IsUnlocked
-                if e.call(0x0050_1ae0, &args![terminal, reference]).bool() {
+                if engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0050_1ae0,
+                    crate::forms::terminal::is_unlocked(
+                        e,
+                        crate::word_as(terminal),
+                        crate::word_as(reference)
+                    )
+                ) {
                     let minus_one: f64 = e.global(0x0101_a6b0);
                     set_result(e, result, minus_one);
                 } else {
                     // BGSTerminal::GetHackDifficultyLockLevel
-                    let level = e.call(0x0050_11a0, &args![terminal, reference]).i32();
+                    let level = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0050_11a0,
+                        crate::forms::terminal::hack_lock_level(
+                            e,
+                            crate::word_as(terminal),
+                            crate::word_as(reference)
+                        )
+                    ))
+                    .i32();
                     set_result(e, result, level as f64);
                 }
             }
@@ -1536,7 +1589,12 @@ pub fn script_same_faction_condition_function(
     );
     if actor_base != 0 && other_base != 0 {
         // The faction list of the actor's base data (+0x30).
-        let mut node = e.call(0x005d_8a70, &args![actor_base + 0x30]).ptr::<()>();
+        let mut node = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005d_8a70,
+            crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(actor_base + 0x30))
+        ))
+        .ptr::<()>();
         while !node.is_null()
             && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node))
             && e.mem.f64(result.addr()) != 1.0
@@ -3968,8 +4026,16 @@ pub fn script_get_disposition_condition_function(
         }
         if trace_enabled(e) {
             let value = e.mem.f64(result.addr());
-            let target_name = e.call(REF_GET_NAME, &args![target]).u32();
-            let actor_name = e.call(REF_GET_NAME, &args![actor]).u32();
+            let target_name = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_d520,
+                crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(target))
+            );
+            let actor_name = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_d520,
+                crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(actor))
+            );
             // "%.20s disposition to %.20s is %.1f"
             e.call(
                 DEBUG_PRINT,
@@ -4002,7 +4068,11 @@ pub fn script_get_unconscious_condition_function(
             set_result(e, result, 1.0);
         }
         if trace_enabled(e) {
-            let name = e.call(REF_GET_NAME, &args![actor]).u32();
+            let name = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_d520,
+                crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(actor))
+            );
             let format = if e.mem.f64(result.addr()) == 0.0 {
                 0x0103_5494u32 // "%s is not unconscious"
             } else {
@@ -4036,7 +4106,11 @@ pub fn script_get_restrained_condition_function(
             set_result(e, result, 1.0);
         }
         if trace_enabled(e) {
-            let name = e.call(REF_GET_NAME, &args![actor]).u32();
+            let name = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_d520,
+                crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(actor))
+            );
             let format = if e.mem.f64(result.addr()) == 0.0 {
                 0x0103_54c0u32 // "%s is not restrained"
             } else {
@@ -5321,8 +5395,16 @@ pub fn script_get_detection_level_condition_function(
             set_result(e, result, level as f64);
             if trace_enabled(e) {
                 let value = e.mem.f64(result.addr());
-                let target_name = e.call(REF_GET_NAME, &args![target]).u32();
-                let actor_name = e.call(REF_GET_NAME, &args![actor]).u32();
+                let target_name = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0055_d520,
+                    crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(target))
+                );
+                let actor_name = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0055_d520,
+                    crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(actor))
+                );
                 // "%s detects %s at level %.02f"
                 e.call(
                     DEBUG_PRINT,

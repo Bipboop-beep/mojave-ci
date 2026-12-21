@@ -593,7 +593,14 @@ pub fn companion_wheel_menu_do_click(
             true
         }
         11 => {
-            e.call(PLAY_MENU_SOUND, &args![1u32]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0071_7280,
+                crate::interface::interface_manager_p2::interface_manager_play_menu_sound(
+                    e,
+                    crate::word_as(1u32)
+                )
+            );
             typed_call!(super::FAMILY, 0x0075_5270, companion_wheel_menu_close(e, 1));
             return;
         }
@@ -606,7 +613,14 @@ pub fn companion_wheel_menu_do_click(
             companion_wheel_menu_set_button_as_highlighted(e, this, id, 1)
         );
     }
-    e.call(PLAY_MENU_SOUND, &args![1u32]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_7280,
+        crate::interface::interface_manager_p2::interface_manager_play_menu_sound(
+            e,
+            crate::word_as(1u32)
+        )
+    );
 }
 
 // Typed from 00755660
@@ -1439,7 +1453,11 @@ pub fn companion_wheel_menu_run_follower_command_script(
         return;
     }
     for which in [0u32, 1] {
-        let script = e.call(INFO_GET_RESULT_SCRIPT, &args![info, which]).u32();
+        let script = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_eb60,
+            crate::forms::topic_info::result_script(e, crate::word_as(info), crate::word_as(which))
+        );
         if script == 0 {
             continue;
         }
@@ -1637,7 +1655,16 @@ fn package_word_free(e: &mut Engine, package: u32) -> bool {
 /// The dialogue menu queued for `target` (`VATS::QuitVATSPlayback(0, 0)`, then
 /// `Interface::QueueMenuCreate(4, target, word, 0, 1, 0)`).
 fn queue_dialogue(e: &mut Engine, target: u32, word: u32) {
-    e.call(VATS_QUIT_PLAYBACK, &args![VATS, 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009c_8950,
+        crate::ai::vats::vats_quit_vats_playback(
+            e,
+            crate::word_as(VATS),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    );
     typed_call!(crate::interface::FAMILY, 0x0070_9470, crate::interface::interface_cpp_p2::interface_queue_menu_create(e, 4u32, crate::word_as(target), crate::word_as(word), 0u32, 1u32); words 4u32, target, word, 0u32, 1u32; unused 0u32);
 }
 
@@ -1749,7 +1776,11 @@ fn fallback_message(e: &mut Engine, companion: u32, speaker: u32) {
         return;
     }
     let text = setting_string(e, MESSAGE_SETTING);
-    let name = e.call(REFERENCE_NAME, &args![companion]).u32();
+    let name = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_d520,
+        crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(companion))
+    );
     e.with_stack(0xc8, |e, buffer| {
         e.call(SPRINTF, &args![buffer, TWO_STRINGS_FORMAT, name, text]);
         let seconds = x87_quiet_bits(e.mem.u32(MESSAGE_SECONDS));

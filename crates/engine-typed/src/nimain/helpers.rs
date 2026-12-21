@@ -352,9 +352,14 @@ pub(crate) fn store_viewer_string_inline(e: &mut Engine, strings: u32, text: u32
     let index = e.mem.u16(strings + 0xa);
     if index >= e.mem.u16(strings + 8) {
         let grow = u32::from(e.mem.u16(strings + 0xe));
-        e.call(
-            STRING_ARRAY_SET_SIZE,
-            &args![strings, grow.wrapping_add(u32::from(index))],
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_ad30,
+            crate::ai::run_0096ad00::fn_0096ad30(
+                e,
+                crate::word_as(strings),
+                crate::word_as(grow.wrapping_add(u32::from(index)))
+            )
         );
     }
     let element = |e: &Engine| {

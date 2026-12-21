@@ -86,7 +86,14 @@ pub fn differs(e: &mut Engine, list: Ptr, other: u32) -> bool {
     {
         return false;
     }
-    let count = |e: &mut Engine, head: u32| e.call(0x005a_e380, &args![head]).u32();
+    let count = |e: &mut Engine, head: u32| {
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x005a_e380,
+            crate::ai::vats::vats_get_count(e, crate::word_as(head))
+        ))
+        .u32()
+    };
     if count(e, list.addr()) != count(e, other) {
         return true;
     }
@@ -195,7 +202,12 @@ fn entry_field(e: &mut Engine, node: u32, offset: u32) -> u32 {
 }
 // Typed from 00582380
 pub fn save_list(e: &mut Engine, list: Ptr, tag: u32) {
-    let count = e.call(0x005a_e380, &args![list]).u32();
+    let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(list))
+    ))
+    .u32();
     if count == 0 {
         return;
     }
@@ -247,7 +259,15 @@ fn load_entry(e: &mut Engine, list: Ptr, file: Ptr, at: u32, slot: Ptr) {
     compile_id(e, at, file);
     let entry = new_entry(e);
     e.mem.set_u32(slot.addr(), entry);
-    e.call(0x005a_e3d0, &args![list, slot]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005a_e3d0,
+        crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+            e,
+            crate::word_as(list),
+            crate::word_as(slot)
+        )
+    );
     let head = node_item(e, list.addr());
     let weather = resolve_id(e, at, 0x0118_629c);
     e.mem.set_u32(head, weather);
@@ -291,7 +311,15 @@ pub fn load_list(e: &mut Engine, list: Ptr, file: Ptr, owner: Ptr) {
             load_entry(e, list, file, array_at(array, i), slot);
         }
     });
-    e.call(0x0083_fd60, &args![list, 0x0058_2be0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0083_fd60,
+        crate::dispatch::unplaced_b_g1::vats_camera::bs_simple_list_sort(
+            e,
+            crate::word_as(list),
+            crate::word_as(0x0058_2be0u32)
+        )
+    );
     super::models::free(e, array);
 }
 

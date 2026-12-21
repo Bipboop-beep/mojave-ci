@@ -156,7 +156,11 @@ fn at(this: u32, offset: u32) -> u32 {
 
 /// The word swap (`00401080` with 0) on the word at `at`.
 fn swap_word(e: &mut Engine, at: u32) {
-    e.call(SWAP_WORD, &args![at, 0u32]);
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1080,
+        crate::crt::game_wrappers::swap_word_in_place(e, crate::word_as(at), crate::word_as(0u32))
+    );
 }
 
 /// Whether `file` must swap what it reads (`00401680`).
@@ -192,14 +196,27 @@ pub fn init_values(e: &mut Engine, this: u32) {
     e.mem.set_u8(at(this, ALPHA), 0x4b);
     e.mem.set_u8(at(this, FLAGS), 0);
     e.mem.set_u32(at(this, SOUND), 0);
-    e.call(STRING_SET, &args![at(this, MATERIAL), 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(at(this, MATERIAL)),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    );
     let data = typed_call!(
         crate::forms::FAMILY,
         0x0057_eef0,
         crate::forms::fields::teswaterform_member_address_at_84(e, Ptr::new(this))
     )
     .addr();
-    e.call(SHADER_DATA_DEFAULTS, &args![data]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0057_e9c0,
+        crate::forms::fallout_shared::water_shader_defaults(e, crate::word_as(data))
+    );
     for i in 0..3 {
         e.mem.set_u32(at(this, WEATHER_CONTROL + 4 * i), 0);
     }
@@ -221,7 +238,16 @@ fn swap_shader_data_for(e: &mut Engine, this: u32, file: u32) {
 fn with_chunk_buffer(e: &mut Engine, file: u32, limit: u32, f: impl FnOnce(&mut Engine, u32)) {
     let size = chunk_size(e, file);
     e.with_stack(size, |e, buffer| {
-        e.call(FILE_GET_CHUNK_DATA_SIZED, &args![file, buffer, limit]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_2890,
+            crate::forms::plugin_loading::read_sized_chunk(
+                e,
+                crate::word_as(file),
+                crate::word_as(buffer),
+                crate::word_as(limit)
+            )
+        );
         f(e, buffer.addr());
     });
 }
@@ -229,7 +255,15 @@ fn with_chunk_buffer(e: &mut Engine, file: u32, limit: u32, f: impl FnOnce(&mut 
 /// A word read with `TESFile::GetChunkData` into a stack word.
 fn chunk_word(e: &mut Engine, file: u32) -> u32 {
     e.with_stack(4, |e, word| {
-        e.call(FILE_GET_CHUNK_DATA, &args![file, word]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_27f0,
+            crate::forms::operations::tes_file_get_chunk_data(
+                e,
+                crate::word_as(file),
+                crate::word_as(word)
+            )
+        );
         e.mem.u32(word.addr())
     })
 }
@@ -246,14 +280,23 @@ fn chunk_word(e: &mut Engine, file: u32) -> u32 {
 /// `MNAM` (the material string, read whole into a stack buffer), `NNAM` (the noise texture),
 /// `SNAM` (`004febd0`'s word) and `XNAM` (the spell). Returns true.
 pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
-    let record = e.call(FILE_GET_FORM_TYPE, &args![file]).u8();
+    let record = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2660,
+        crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+    ))
+    .u8();
     if u32::from(record) != RECORD_WATR {
         return false;
     }
     typed_call!(FAMILY, 0x0048_5110, tesform::load_form(e, this, file));
     typed_call!(FAMILY, 0x0048_4ab0, tesform::set_flag_8(e, this, false));
     loop {
-        let chunk = e.call(FILE_GET_CHUNK, &args![file]).u32();
+        let chunk = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        );
         if chunk == 0 {
             break;
         }
@@ -266,7 +309,15 @@ pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
             }
             SIG_FULL => {
                 let full_name = if this == 0 { 0 } else { at(this, FULL_NAME) };
-                e.call(FULL_NAME_LOAD, &args![full_name, file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_7050,
+                    crate::forms::form_components::load_full_name(
+                        e,
+                        crate::word_as(full_name),
+                        crate::word_as(file)
+                    )
+                );
             }
             SIG_DATA => {
                 let size = chunk_size(e, file);
@@ -289,32 +340,64 @@ pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
                     e.mem.set_u32(at(scale, 0xc), 1.0f32.to_bits());
                     copy_float(e, FLOAT_HALF, at(scale, 0x10));
                     copy_float(e, FLOAT_QUARTER, at(scale, 0x14));
-                    e.call(ATTACK_DAMAGE_SET, &args![at(this, ATTACK_DAMAGE), 0u32]);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_ff50,
+                        crate::forms::component_members::set_attack_damage(
+                            e,
+                            crate::word_as(at(this, ATTACK_DAMAGE)),
+                            crate::word_as(0u32)
+                        )
+                    );
                 }
             }
             SIG_DNAM => {
-                e.call(
-                    FILE_GET_CHUNK_DATA_SIZED,
-                    &args![file, at(this, SHADER_DATA), SHADER_DATA_SIZE],
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_2890,
+                    crate::forms::plugin_loading::read_sized_chunk(
+                        e,
+                        crate::word_as(file),
+                        crate::word_as(at(this, SHADER_DATA)),
+                        crate::word_as(SHADER_DATA_SIZE)
+                    )
                 );
                 swap_shader_data_for(e, this, file);
             }
             SIG_ANAM => {
-                e.call(
-                    FILE_GET_CHUNK_DATA_SIZED,
-                    &args![file, at(this, ALPHA), 1u32],
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_2890,
+                    crate::forms::plugin_loading::read_sized_chunk(
+                        e,
+                        crate::word_as(file),
+                        crate::word_as(at(this, ALPHA)),
+                        crate::word_as(1u32)
+                    )
                 );
             }
             SIG_FNAM => {
-                e.call(
-                    FILE_GET_CHUNK_DATA_SIZED,
-                    &args![file, at(this, FLAGS), 1u32],
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_2890,
+                    crate::forms::plugin_loading::read_sized_chunk(
+                        e,
+                        crate::word_as(file),
+                        crate::word_as(at(this, FLAGS)),
+                        crate::word_as(1u32)
+                    )
                 );
             }
             SIG_GNAM => {
-                e.call(
-                    FILE_GET_CHUNK_DATA_SIZED,
-                    &args![file, at(this, WEATHER_CONTROL), 0xcu32],
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_2890,
+                    crate::forms::plugin_loading::read_sized_chunk(
+                        e,
+                        crate::word_as(file),
+                        crate::word_as(at(this, WEATHER_CONTROL)),
+                        crate::word_as(0xcu32)
+                    )
                 );
                 if file_swaps(e, file) {
                     for i in 0..3 {
@@ -323,14 +406,39 @@ pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
                 }
             }
             SIG_MNAM => with_chunk_buffer(e, file, 0, |e, buffer| {
-                e.call(STRING_SET, &args![at(this, MATERIAL), buffer, 0u32]);
+                engine_core::typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_37f0,
+                    crate::magic::effect_processing::bs_string_set(
+                        e,
+                        crate::word_as(at(this, MATERIAL)),
+                        crate::word_as(buffer),
+                        crate::word_as(0u32)
+                    )
+                );
             }),
             SIG_NNAM => {
-                e.call(TEXTURE_LOAD_CHUNK, &args![at(this, NOISE_TEXTURE), file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_e3d0,
+                    crate::forms::record_loaders::load_texture(
+                        e,
+                        crate::word_as(at(this, NOISE_TEXTURE)),
+                        crate::word_as(file)
+                    )
+                );
             }
             SIG_SNAM => {
                 let word = chunk_word(e, file);
-                e.call(SNAM_STORE, &args![this, word]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004f_ebd0,
+                    crate::forms::fields::bgstalkingactivator_write_u32_at_7c(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(word)
+                    )
+                );
             }
             SIG_XNAM => {
                 let word = chunk_word(e, file);
@@ -342,7 +450,11 @@ pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
             }
             _ => {}
         }
-        if !e.call(FILE_NEXT_CHUNK, &args![file]).bool() {
+        if !engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26f0,
+            crate::forms::components::tes_file_next_chunk(e, crate::word_as(file))
+        ) {
             break;
         }
     }
@@ -395,7 +507,11 @@ fn resolve_form(e: &mut Engine, this: u32, field: u32, target: u32, message: u32
 /// magnitude as the radiation damage (later ones overwrite), and each of code 0x10 without it the
 /// health restoration. Then form flag 0x8 set.
 pub fn init_item(e: &mut Engine, this: u32) {
-    if e.call(FLAG_8_SET, &args![this]).bool() {
+    if engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_13e0,
+        crate::dispatch::form_words::flag_8(e, crate::word_as(this))
+    ) {
         return;
     }
     if e.mem.u32(at(this, SOUND)) != 0 {
@@ -437,28 +553,72 @@ fn walk_effects(e: &mut Engine, this: u32, spell: u32) {
         );
         let effect = e.mem.u32(item_at);
         let mut matched = false;
-        if e.call(EFFECT_CODE, &args![effect]).u32() == 0x36 {
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_3ea0,
+            crate::magic::operations::effectitem_query_i_actor_value(e, crate::word_as(effect))
+        ))
+        .u32()
+            == 0x36
+        {
             let setting = typed_call!(
                 scene::FAMILY,
                 0x0082_5c00,
                 scene::frame::word_at_14(e, Ptr::new(effect))
             );
-            if e.call(SETTING_FLAG, &args![setting, 4u32]).bool() {
+            if engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_3e60,
+                crate::dispatch::forward::effectitem_forward(
+                    e,
+                    crate::word_as(setting),
+                    crate::word_as(4u32)
+                )
+            ) {
                 radiation = effect;
-                let magnitude = e.call(EFFECT_MAGNITUDE, &args![radiation]).u32();
+                let magnitude = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_4390,
+                    crate::magic::operations::effect_item_get_magnitude(
+                        e,
+                        crate::word_as(radiation)
+                    )
+                ))
+                .u32();
                 e.mem.set_u32(at(this, RADIATION_DAMAGE), magnitude);
                 matched = true;
             }
         }
-        if !matched && e.call(EFFECT_CODE, &args![effect]).u32() == 0x10 {
+        if !matched
+            && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0040_3ea0,
+                crate::magic::operations::effectitem_query_i_actor_value(e, crate::word_as(effect))
+            ))
+            .u32()
+                == 0x10
+        {
             let setting = typed_call!(
                 scene::FAMILY,
                 0x0082_5c00,
                 scene::frame::word_at_14(e, Ptr::new(effect))
             );
-            if !e.call(SETTING_FLAG, &args![setting, 4u32]).bool() {
+            if !engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_3e60,
+                crate::dispatch::forward::effectitem_forward(
+                    e,
+                    crate::word_as(setting),
+                    crate::word_as(4u32)
+                )
+            ) {
                 health = effect;
-                let magnitude = e.call(EFFECT_MAGNITUDE, &args![health]).u32();
+                let magnitude = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_4390,
+                    crate::magic::operations::effect_item_get_magnitude(e, crate::word_as(health))
+                ))
+                .u32();
                 e.mem.set_u32(at(this, HEALTH_RESTORATION), magnitude);
             }
         }
@@ -485,7 +645,11 @@ fn saves_big_endian(e: &mut Engine) -> bool {
 /// `TESForm::CloseForm`.
 pub fn save(e: &mut Engine, this: u32) {
     typed_call!(FAMILY, 0x0048_55a0, tesform::start_form(e, this));
-    e.call(FULL_NAME_SAVE, &args![at(this, FULL_NAME)]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_7010,
+        crate::forms::methods::tes_full_name_save(e, crate::word_as(at(this, FULL_NAME)))
+    );
     let length = e
         .call(TEXTURE_NAME_LENGTH, &args![at(this, NOISE_TEXTURE)])
         .u32()
@@ -610,8 +774,20 @@ pub fn copy(e: &mut Engine, this: u32, source: u32) {
     )
     .addr();
     copy_memory(e, to, from, SHADER_DATA_SIZE);
-    let word = e.call(SNAM_GET, &args![other]).u32();
-    e.call(SNAM_STORE, &args![this, word]);
+    let word = engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_7840,
+        crate::magic::effect_setting::enchant_effect(e, crate::word_as(other))
+    );
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_ebd0,
+        crate::forms::fields::bgstalkingactivator_write_u32_at_7c(
+            e,
+            crate::word_as(this),
+            crate::word_as(word)
+        )
+    );
     let spell = typed_call!(
         crate::forms::FAMILY,
         0x0057_fed0,
@@ -689,8 +865,18 @@ pub fn compare(e: &mut Engine, this: u32, other: u32) -> bool {
     {
         return true;
     }
-    let own = e.call(SNAM_GET, &args![this]).u32();
-    if own != e.call(SNAM_GET, &args![other]).u32() {
+    let own = engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_7840,
+        crate::magic::effect_setting::enchant_effect(e, crate::word_as(this))
+    );
+    if own
+        != engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_7840,
+            crate::magic::effect_setting::enchant_effect(e, crate::word_as(other))
+        )
+    {
         return true;
     }
     let own = typed_call!(
@@ -750,7 +936,12 @@ fn new_placeable(e: &mut Engine) -> u32 {
     if block == 0 {
         return 0;
     }
-    e.call(PLACEABLE_CONSTRUCT, &args![block]).u32()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_c1b0,
+        crate::forms::lifecycle::bgsplaceablewater_bgsplaceablewater(e, crate::word_as(block))
+    )
+    .addr()
 }
 
 /// The placeable water's name: `text` copied into a stack buffer of `size` bytes (0x104 of them
@@ -776,7 +967,15 @@ pub fn placeable_auto_water(e: &mut Engine, this: u32) -> u32 {
         let p = e.mem.u32(slot);
         typed_call!(FAMILY, 0x0048_4490, tesform::set_temporary(e, p));
         let p = e.mem.u32(slot);
-        e.call(PLACEABLE_SET_C450, &args![p, 1u32]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x004f_c450,
+            crate::dispatch::forward::bgsplaceablewater_forward_set_flag_bits_7(
+                e,
+                crate::word_as(p),
+                crate::word_as(1u32)
+            )
+        );
         let p = e.mem.u32(slot);
         typed_call!(
             crate::dispatch::FAMILY,
@@ -784,7 +983,15 @@ pub fn placeable_auto_water(e: &mut Engine, this: u32) -> u32 {
             crate::dispatch::forward::teswaterform_forward_placeable_set_flag_3(e, Ptr::new(p), 1)
         );
         let p = e.mem.u32(slot);
-        e.call(PLACEABLE_SET_C3A0, &args![p, 1u32]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x004f_c3a0,
+            crate::dispatch::forward::bgsplaceablewater_forward_set_flag_bits_3(
+                e,
+                crate::word_as(p),
+                crate::word_as(1u32)
+            )
+        );
         let p = e.mem.u32(slot);
         typed_call!(
             crate::dispatch::FAMILY,
@@ -799,7 +1006,15 @@ pub fn placeable_auto_water(e: &mut Engine, this: u32) -> u32 {
         );
         name_placeable(e, slot, 0x10c, PLACEABLE_AUTO_NAME);
         let p = e.mem.u32(slot);
-        e.call(PLACEABLE_SET_WATER, &args![p, this]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0058_9f50,
+            crate::forms::records::set_bgs_acoustic_space_e_env_type(
+                e,
+                crate::word_as(p),
+                crate::word_as(this)
+            )
+        );
     }
     e.mem.u32(slot)
 }
@@ -824,9 +1039,25 @@ pub fn placeable_lod_water(e: &mut Engine, this: u32) -> u32 {
             crate::dispatch::forward::teswaterform_forward_placeable_set_flag_7(e, Ptr::new(p), 1)
         );
         let p = e.mem.u32(slot);
-        e.call(PLACEABLE_SET_C360, &args![p, true]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x004f_c360,
+            crate::dispatch::forward::bgsplaceablewater_forward_set_flag_bits(
+                e,
+                crate::word_as(p),
+                crate::word_as(true)
+            )
+        );
         let p = e.mem.u32(slot);
-        e.call(PLACEABLE_SET_C3E0, &args![p, false]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x004f_c3e0,
+            crate::dispatch::forward::bgsplaceablewater_forward_set_flag_bits_5(
+                e,
+                crate::word_as(p),
+                crate::word_as(false)
+            )
+        );
         let p = e.mem.u32(slot);
         typed_call!(
             crate::dispatch::FAMILY,
@@ -834,9 +1065,25 @@ pub fn placeable_lod_water(e: &mut Engine, this: u32) -> u32 {
             crate::dispatch::forward::teswaterform_forward_placeable_set_flag_4(e, Ptr::new(p), 0)
         );
         let p = e.mem.u32(slot);
-        e.call(PLACEABLE_SET_C380, &args![p, false]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x004f_c380,
+            crate::dispatch::forward::bgsplaceablewater_forward_set_flag_bits_2(
+                e,
+                crate::word_as(p),
+                crate::word_as(false)
+            )
+        );
         let p = e.mem.u32(slot);
-        e.call(PLACEABLE_SET_C3A0, &args![p, true]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x004f_c3a0,
+            crate::dispatch::forward::bgsplaceablewater_forward_set_flag_bits_3(
+                e,
+                crate::word_as(p),
+                crate::word_as(true)
+            )
+        );
         let p = e.mem.u32(slot);
         typed_call!(
             crate::dispatch::FAMILY,
@@ -850,7 +1097,15 @@ pub fn placeable_lod_water(e: &mut Engine, this: u32) -> u32 {
             crate::dispatch::forward::teswaterform_forward_placeable_set_flag_2(e, Ptr::new(p), 0)
         );
         let p = e.mem.u32(slot);
-        e.call(PLACEABLE_SET_C3C0, &args![p, true]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x004f_c3c0,
+            crate::dispatch::forward::bgsplaceablewater_forward_set_flag_bits_4(
+                e,
+                crate::word_as(p),
+                crate::word_as(true)
+            )
+        );
         let p = e.mem.u32(slot);
         typed_call!(
             crate::dispatch::FAMILY,
@@ -865,7 +1120,15 @@ pub fn placeable_lod_water(e: &mut Engine, this: u32) -> u32 {
         );
         name_placeable(e, slot, NAME_SIZE, PLACEABLE_LOD_NAME);
         let p = e.mem.u32(slot);
-        e.call(PLACEABLE_SET_WATER, &args![p, this]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0058_9f50,
+            crate::forms::records::set_bgs_acoustic_space_e_env_type(
+                e,
+                crate::word_as(p),
+                crate::word_as(this)
+            )
+        );
     }
     e.mem.u32(slot)
 }

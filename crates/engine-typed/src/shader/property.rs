@@ -227,7 +227,15 @@ pub(super) fn add_viewer_string(e: &mut Engine, strings: u32, text: u32) {
     let index = u32::from(e.mem.u16(strings + 0xa));
     if index >= u32::from(e.mem.u16(strings + 8)) {
         let grow = u32::from(e.mem.u16(strings + 0xe));
-        e.call(ARRAY_SET_SIZE, &args![strings, grow.wrapping_add(index)]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_ad30,
+            crate::ai::run_0096ad00::fn_0096ad30(
+                e,
+                crate::word_as(strings),
+                crate::word_as(grow.wrapping_add(index))
+            )
+        );
     }
     e.with_stack(4, |e, element| {
         e.mem.set_u32(element.addr(), text);

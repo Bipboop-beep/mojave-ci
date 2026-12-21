@@ -345,7 +345,15 @@ pub fn ensure_target_entry(e: &mut Engine, listener: Ptr, source: u32, key: u32)
 // Typed from 006205c0
 pub fn assign_target_member(e: &mut Engine, entry: Ptr, value: u32) {
     let member = entry.addr().wrapping_add(32);
-    e.call(0x004a_3f10, &args![member, value]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3f10,
+        crate::cell_refs::decal_picks::fn_004a3f10(
+            e,
+            crate::word_as(member),
+            crate::word_as(value)
+        )
+    );
 }
 
 // Typed from 00620720
@@ -567,7 +575,15 @@ fn initialize_contact(e: &mut Engine, pair: Ptr, zone: u32, target: Ptr) {
                 0x0056_0dc0,
                 crate::collision::body::linear_velocity_of(e, contact)
             );
-            e.call(0x004a_3f10, &args![vector, velocity]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_3f10,
+                crate::cell_refs::decal_picks::fn_004a3f10(
+                    e,
+                    crate::word_as(vector),
+                    crate::word_as(velocity)
+                )
+            );
             if let Some(material) = pair_material(e, contact, pair.addr()) {
                 typed_call!(
                     crate::task_queue::FAMILY,

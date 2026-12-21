@@ -161,7 +161,12 @@ pub fn set_nine_flags(e: &mut Engine, this: Ptr) {
         0x0041_81e0,
         crate::extra_data::access::save_form(e, crate::word_as(this))
     );
-    let first = e.call(FIRST_TEST, &args![object]).u8();
+    let first = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_df60,
+        crate::forms::bgsprojectile::fn_004fdf60(e, crate::word_as(object))
+    ))
+    .u8();
     let second = if in_state_four {
         0u8
     } else {

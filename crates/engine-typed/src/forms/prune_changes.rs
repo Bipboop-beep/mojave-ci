@@ -88,7 +88,15 @@ impl Location {
             let list = e.mem.u32(out.addr());
             temporary(e, 4, |e, item| {
                 e.mem.set_u32(item.addr(), coords);
-                e.call(0x005a_e3d0, &args![list, item]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x005a_e3d0,
+                    crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+                        e,
+                        crate::word_as(list),
+                        crate::word_as(item)
+                    )
+                );
             });
         });
     }

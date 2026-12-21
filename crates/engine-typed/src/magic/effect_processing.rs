@@ -2139,7 +2139,16 @@ fn component_stop_texture_shader(e: &mut Engine, this: Ptr, target: u32) {
         engine_core::typed::leaf::word_at_0(e, this.addr().wrapping_add(TEX_EFFECT_DATA))
     );
     let shader = e.mem.u32(this.byte_add(P_EFFECT_DATA).addr());
-    e.call(0x0050_7c90, &args![shader, target, data]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_7c90,
+        crate::forms::effect_shader::stop_texture_shader(
+            e,
+            crate::word_as(shader),
+            crate::word_as(target),
+            crate::word_as(data)
+        )
+    );
 }
 
 fn component_array_count(e: &mut Engine, this: u32, array: u32) -> u32 {

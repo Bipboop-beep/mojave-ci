@@ -1504,7 +1504,16 @@ pub fn tes_object_refr_get_radius(e: &mut Engine, this: Ptr) -> f32 {
                         0x0042_2320,
                         crate::extra_data::followers::radius(e, crate::word_as(list))
                     );
-                    if e.call(0x0040_eb10, &args![radius, 0.0f32, epsilon]).bool() {
+                    if engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0040_eb10,
+                        crate::forms::run_0040ea20::fn_0040eb10(
+                            e,
+                            crate::word_as(radius),
+                            crate::word_as(0.0f32),
+                            crate::word_as(epsilon)
+                        )
+                    ) {
                         let setting = engine_core::typed_call!(
                             crate::multibound::FAMILY,
                             0x0043_d4d0,
@@ -1528,7 +1537,16 @@ pub fn tes_object_refr_get_radius(e: &mut Engine, this: Ptr) -> f32 {
                             0x0042_2320,
                             crate::extra_data::followers::radius(e, crate::word_as(list))
                         );
-                        if e.call(0x0040_eb10, &args![radius, 0.0f32, epsilon]).bool() {
+                        if engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x0040_eb10,
+                            crate::forms::run_0040ea20::fn_0040eb10(
+                                e,
+                                crate::word_as(radius),
+                                crate::word_as(0.0f32),
+                                crate::word_as(epsilon)
+                            )
+                        ) {
                             radius = e.mem.f32(RADIUS_FAR);
                         }
                     }
@@ -1576,7 +1594,15 @@ pub fn tes_object_refr_add_teleport(e: &mut Engine, this: Ptr) -> u32 {
         teleport = if block == 0 {
             0
         } else {
-            e.call(0x0043_a160, &args![block]).u32()
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_a160,
+                crate::cell_refs::teleport_data::door_teleport_data_door_teleport_data(
+                    e,
+                    crate::word_as(block)
+                )
+            )
+            .addr()
         };
         let list = super::load_3d::extra_list(e, me);
         engine_core::typed_call!(
@@ -1874,7 +1900,15 @@ pub fn tes_object_refr_get_multi_bound(e: &mut Engine, this: Ptr) -> u32 {
         crate::extra_data::followers::multi_bound(e, crate::word_as(list))
     );
     if bound == 0 {
-        bound = e.call(0x0043_9490, &args![me]).u32();
+        bound = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_9490,
+            crate::cell_refs::multiboundmarkerdata::multi_bound_marker_data_create_for_ref(
+                e,
+                crate::word_as(me)
+            )
+        )
+        .addr();
         let list = super::load_3d::extra_list(e, me);
         engine_core::typed_call!(
             crate::extra_data::FAMILY,
@@ -2485,7 +2519,15 @@ pub fn tesobjectrefr_invoke_block_bytes(e: &mut Engine, this: Ptr) {
             crate::dispatch::scene::plane(e, crate::word_as(this), crate::word_as(row))
         )
         .addr();
-        e.call(0x004a_3f10, &args![row_address, zero]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3f10,
+            crate::cell_refs::decal_picks::fn_004a3f10(
+                e,
+                crate::word_as(row_address),
+                crate::word_as(zero)
+            )
+        );
     }
     e.mem.free(zero);
 }
@@ -2678,7 +2720,17 @@ pub fn check_within_multi_bound_task_run(e: &mut Engine, this: Ptr) {
     e.mem.set_u8(flag, 1);
     let other = super::reference_lifecycle::component_first_dword(e, me + FIELD_20);
     let target = super::reference_lifecycle::component_first_dword(e, me + FIELD_1C);
-    let result = e.call(0x0056_9670, &args![target, other, flag, 1u32]).u8();
+    let result = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_9670,
+        crate::cell_refs::object_refr_p2::fn_00569670(
+            e,
+            crate::word_as(target),
+            crate::word_as(other),
+            crate::word_as(flag),
+            crate::word_as(1u32)
+        )
+    );
     e.mem.set_u8(me + FIELD_24, result);
     e.mem.free(flag);
 }
@@ -2804,7 +2856,11 @@ pub fn tesworldspace_test_record_type_check(e: &mut Engine, record_type: u8) -> 
     if (record_type == LIMIT) || (record_type == LIMIT_2) {
         true
     } else {
-        e.call(0x0055_48a0, &args![record_type]).bool()
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_48a0,
+            crate::cell_refs::cell_flags::fn_005548a0(e, crate::word_as(record_type))
+        )
     }
 }
 

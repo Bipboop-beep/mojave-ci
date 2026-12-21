@@ -82,7 +82,7 @@ fn compact(e: &mut Engine, sky: u32) -> u32 {
             } else {
                 e.with_stack(4, |e, slot| {
                     e.mem.set_u32(slot.addr(), sound);
-                    e.call(0x005a_e3d0, &args![head, slot]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x005a_e3d0, crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(e, crate::word_as(head), crate::word_as(slot)));
                 });
             }
             node = next(e, node);

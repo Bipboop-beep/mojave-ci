@@ -748,7 +748,17 @@ fn local_map_tile(e: &mut Engine, frame: &LocalMapFrame, index: i32) {
     };
     let y = offset(tile_y, e);
     let x = offset(tile_x, e);
-    e.call(NODE_SET_LOCAL_TRANSLATE_XYZ, &args![shape, x, y, 0.0f32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_c1f0,
+        crate::forms::run_004baf10::fn_004bc1f0(
+            e,
+            crate::word_as(shape),
+            crate::word_as(x),
+            crate::word_as(y),
+            crate::word_as(0.0f32)
+        )
+    );
 
     if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, texture_slot)) != 0 {
         let block = engine_core::typed_call!(
@@ -1089,7 +1099,11 @@ fn player_removed_message(e: &mut Engine, item: u32, count: i32, silent: u32) {
 fn print_actor_processing(e: &mut Engine, actor: u32) {
     if echo_enabled(e) {
         let state = on_off(e.mem.u8(actor + ACTOR_AI_FLAG) != 0);
-        let name = e.call(REFR_GET_NAME_TEXT, &args![actor]).u32();
+        let name = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_d520,
+            crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(actor))
+        );
         console_print(e, &args![MSG_PROCESSING_IS, name, state]);
     }
 }
@@ -1540,7 +1554,7 @@ pub fn add_item(e: &mut Engine, a: ScriptArgs) -> bool {
         {
             let extra = e.vcall(a.this_obj.addr(), 0x1e8, &args![]).u32();
             let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, a.this_obj));
-            e.call(NPC_UPDATE_BIPED, &args![base, a.this_obj, extra, 1u32]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0060_6540, crate::forms::npc::fn_00606540(e, crate::word_as(base), crate::word_as(a.this_obj), crate::word_as(extra), crate::word_as(1u32)));
         }
         engine_core::typed_call!(crate::forms::FAMILY, 0x0048_1680, crate::forms::operations::tescontainer_destruct(e, crate::word_as(container)));
     });
@@ -1706,7 +1720,15 @@ pub fn transfer_items(e: &mut Engine, a: ScriptArgs) -> bool {
         &args![base, worn, 1u32, 0u32, 0u32, extra, 0u32, 0u32, 1u32, 0u32],
     );
     let player = player(e).addr();
-    e.call(CHECK_QUEST_TARGET_UPDATE, &args![player, a.this_obj]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0095_2c30,
+        crate::ai::player_character_p2::player_character_check_for_quest_target_update(
+            e,
+            crate::word_as(player),
+            crate::word_as(a.this_obj)
+        )
+    );
     if a.containing_obj.addr() == player && e.site(0x005b_54e7, &[]).is_none() {
         engine_core::typed_call!(
             crate::interface::FAMILY,
@@ -1840,10 +1862,37 @@ pub fn script_activate_function(e: &mut Engine, a: ScriptArgs) -> bool {
                 crate::game_update::script_blocks::has_action(e, crate::word_as(a.this_obj), 1u32)
             );
             if !had_action {
-                e.call(SET_ACTION, &args![a.this_obj, 1u32]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_2d50,
+                    crate::cell_refs::object_refr_p4::fn_00572d50(
+                        e,
+                        crate::word_as(a.this_obj),
+                        crate::word_as(1u32)
+                    )
+                );
             }
-            e.call(SET_ACTION, &args![a.this_obj, 2u32]);
-            e.call(ACTIVATE, &args![a.this_obj, target, 0u32, 0u32, 1u32]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_2d50,
+                crate::cell_refs::object_refr_p4::fn_00572d50(
+                    e,
+                    crate::word_as(a.this_obj),
+                    crate::word_as(2u32)
+                )
+            );
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_3170,
+                crate::cell_refs::object_refr_p4::tes_object_refr_activate(
+                    e,
+                    crate::word_as(a.this_obj),
+                    crate::word_as(target),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(1u32)
+                )
+            );
             engine_core::typed_call!(
                 crate::game_update::FAMILY,
                 0x0057_2db0,
@@ -1865,7 +1914,18 @@ pub fn script_activate_function(e: &mut Engine, a: ScriptArgs) -> bool {
                 );
             }
         } else {
-            e.call(ACTIVATE, &args![a.this_obj, target, 0u32, 0u32, 1u32]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_3170,
+                crate::cell_refs::object_refr_p4::tes_object_refr_activate(
+                    e,
+                    crate::word_as(a.this_obj),
+                    crate::word_as(target),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(1u32)
+                )
+            );
         }
     }
     let depth = e.mem.u32(tls + TLS_ACTIVATE_DEPTH);
@@ -1943,9 +2003,15 @@ pub fn script_output_mem_stats(e: &mut Engine, a: ScriptArgs) -> bool {
     e.call(BS_FILE_OPEN, &args![model_file, 0u32, 0u32]);
     let model_loader = e.global::<u32>(MODEL_LOADER);
     if model_loader != 0 {
-        e.call(
-            MODEL_LOADER_OUTPUT_MODEL_MAP,
-            &args![model_loader, model_file, 0u32],
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_3270,
+            crate::cell_refs::model_loader_tasks::model_loader_output_model_map_contents(
+                e,
+                crate::word_as(model_loader),
+                crate::word_as(model_file),
+                crate::word_as(0u32)
+            )
         );
     }
     if engine_core::typed_call!(
@@ -2354,9 +2420,22 @@ pub fn script_output_texture_use_map(e: &mut Engine, a: ScriptArgs) -> bool {
     );
     if !a.this_obj.is_null() && e.vcall(a.this_obj.addr(), 0x1d0, &args![]).u32() != 0 {
         let node = e.vcall(a.this_obj.addr(), 0x1d0, &args![]).u32();
-        e.call(TEXTURE_USE_MAP_ADD_NODE, &args![map, node, 1u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004a_a3d0,
+            crate::forms::run_004aa340::fn_004aa3d0(
+                e,
+                crate::word_as(map),
+                crate::word_as(node),
+                crate::word_as(1u32)
+            )
+        );
     } else {
-        e.call(TEXTURE_USE_MAP_ADD_SCENE, &args![map, 1u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004a_abb0,
+            crate::forms::run_004aabb0::fn_004aabb0(e, crate::word_as(map), crate::word_as(1u32))
+        );
     }
     if engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -2377,7 +2456,11 @@ pub fn script_output_texture_use_map(e: &mut Engine, a: ScriptArgs) -> bool {
         0x0040_37b0,
         crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(text))
     );
-    let mut size = e.call(TEXTURE_USE_MAP_TOTAL_SIZE, &args![map]).u32();
+    let mut size = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004a_a890,
+        crate::forms::run_004aa340::fn_004aa890(e, crate::word_as(map))
+    );
     if size > 0x10_0000 {
         size >>= 20;
         engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, FORMAT_MB, size]); words text, FORMAT_MB, size);
@@ -2538,7 +2621,11 @@ pub fn script_output_archive_profile(e: &mut Engine, a: ScriptArgs) -> bool {
 pub fn refresh_singletons(e: &mut Engine) -> bool {
     for preferences in [false, true] {
         let singleton = ini_collection(e, preferences);
-        let plus_4 = e.call(PLUS_4, &args![singleton]).u32();
+        let plus_4 = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(singleton))
+        );
         let singleton = ini_collection(e, preferences);
         engine_core::typed_call!(
             crate::scripts::FAMILY,
@@ -2814,7 +2901,15 @@ pub fn toggle_seen_data(e: &mut Engine) -> bool {
                 e.with_stack(36, |e, matrix| {
                     let identity = e.mem.bytes(IDENTITY_MATRIX, 36);
                     e.mem.write(matrix.addr(), &identity);
-                    e.call(NI_MATRIX_FROM_Z_ANGLE, &args![matrix, angle]);
+                    engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x004a_0c90,
+                        crate::cell_refs::bgsdecalmanager::fn_004a0c90(
+                            e,
+                            crate::word_as(matrix),
+                            crate::word_as(angle)
+                        )
+                    );
                     typed_call!(
                         crate::cell_refs::FAMILY,
                         0x0043_fa80,
@@ -3060,7 +3155,15 @@ pub fn script_test_local_map(e: &mut Engine, a: ScriptArgs) -> bool {
             crate::extra_data::objects::angles_of(e, crate::word_as(player))
         );
         let angle = to_float(f64::from(e.mem.f32(data + 8)) + north);
-        e.call(NI_MATRIX_FROM_Z_ANGLE, &args![matrix, angle]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_0c90,
+            crate::cell_refs::bgsdecalmanager::fn_004a0c90(
+                e,
+                crate::word_as(matrix),
+                crate::word_as(angle)
+            )
+        );
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_fa80,
@@ -3099,7 +3202,17 @@ pub fn script_test_code(e: &mut Engine, a: ScriptArgs) -> bool {
         let size = outputs.addr() + 4;
         e.mem.set_f32(outputs.addr(), 0.0);
         e.mem.set_f32(size, 0.0);
-        e.call(LOADED_AREA_TEXTURE_BYTES, &args![outputs, size, 1u32, 0u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004a_8bb0,
+            crate::forms::run_004a8b00::fn_004a8bb0(
+                e,
+                crate::word_as(outputs),
+                crate::word_as(size),
+                crate::word_as(1u32),
+                crate::word_as(0u32)
+            )
+        );
         let bytes = e.mem.f32(size);
         let megabytes = to_float(f64::from(bytes) / e.global::<f64>(DOUBLE_MEGABYTE));
         e.mem.set_f32(size, megabytes);
@@ -3140,7 +3253,11 @@ pub fn script_toggle_collision_function(e: &mut Engine, a: ScriptArgs) -> bool {
         engine_core::typed_call!(crate::pathing::FAMILY, 0x0069_3ef0, crate::pathing::navmesh_loadsave::info_flag_10(e, crate::word_as(a.this_obj), crate::word_as(u32::from(now_set))); words a.this_obj, u32::from(now_set));
         if echo_enabled(e) {
             let state = on_off(!now_set);
-            let name = e.call(REFR_GET_NAME_TEXT, &args![a.this_obj]).u32();
+            let name = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_d520,
+                crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(a.this_obj))
+            );
             console_print(e, &args![MSG_REF_COLLISION, name, state]);
         }
     } else {
@@ -3250,7 +3367,11 @@ pub fn script_set_target_refraction(e: &mut Engine, a: ScriptArgs) -> bool {
         }
     }
     if echo_enabled(e) {
-        let name = e.call(REFR_GET_NAME_TEXT, &args![this_obj]).u32();
+        let name = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_d520,
+            crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(this_obj))
+        );
         console_print(e, &args![MSG_REFRACTION_SET, name, f64::from(power)]);
     }
     true
@@ -3296,7 +3417,11 @@ pub fn script_set_target_refraction_fire(e: &mut Engine, a: ScriptArgs) -> bool 
                 )
             );
             if echo_enabled(e) {
-                let name = e.call(REFR_GET_NAME_TEXT, &args![a.this_obj]).u32();
+                let name = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0055_d520,
+                    crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(a.this_obj))
+                );
                 console_print(
                     e,
                     &args![MSG_REFRACTION_FIRE_SET, name, f64::from(power), period],
@@ -3547,7 +3672,11 @@ pub fn show_reference_graph(e: &mut Engine, a: ScriptArgs) -> bool {
         add_splatter_scene(e, window);
         return true;
     }
-    let name = e.call(REFR_GET_NAME_TEXT, &args![a.this_obj]).u32();
+    let name = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_d520,
+        crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(a.this_obj))
+    );
     let player = e.global::<u32>(PLAYER);
     if a.this_obj.addr() == player {
         let window = new_scene_graph_window(e, |e| {
@@ -3640,7 +3769,15 @@ pub fn show_world_graph(e: &mut Engine, a: ScriptArgs) -> bool {
         let object = e
             .vcall(a.this_obj.addr(), REFR_GET_TARGET_SLOT, &args![])
             .u32();
-        e.call(SCENE_GRAPH_WINDOW_FILL, &args![window, object]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004d_65a0,
+            crate::forms::run_004d61b0::fn_004d65a0(
+                e,
+                crate::word_as(window),
+                crate::word_as(object)
+            )
+        );
     }
     add_interface_scenes(e, window, TITLE_RENDERED_MENU_3D);
     add_splatter_scene(e, window);
@@ -4120,7 +4257,7 @@ pub fn create_marker(e: &mut Engine, a: ScriptArgs) -> bool {
                 e.with_stack(36, |e, rotation| {
                     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, rotation));
                     let angle = e.global::<f32>(FLOAT_HALF_PI);
-                    e.call(NI_MATRIX_FROM_Z_ANGLE, &args![rotation, angle]);
+                    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_0c90, crate::cell_refs::bgsdecalmanager::fn_004a0c90(e, crate::word_as(rotation), crate::word_as(angle)));
                     e.with_stack(36, |e, product| {
                         let result = e
                             .call(NI_MATRIX_MULTIPLY, &args![matrix, product, rotation])
@@ -4498,7 +4635,7 @@ pub fn script_set_minimal_use_function(e: &mut Engine, a: ScriptArgs) -> bool {
             let door = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, a.this_obj));
             engine_core::typed_call!(crate::forms::FAMILY, 0x0051_8030, crate::forms::methods::tesobjectdoor_clear_offset(e, crate::word_as(door), crate::word_as((flag != 0) as u32)); words door, (flag != 0) as u32);
             let player = e.global::<u32>(QUERY_PLAYER);
-            e.call(QUERY_CHECK_QUEST_TARGET_UPDATE, &args![player, player]);
+            engine_core::typed_call!(crate::ai::FAMILY, 0x0095_2c30, crate::ai::player_character_p2::player_character_check_for_quest_target_update(e, crate::word_as(player), crate::word_as(player)));
             return true;
         }
     }
@@ -4563,8 +4700,17 @@ pub fn script_show_quest_stages_function(e: &mut Engine, a: ScriptArgs) -> bool 
                     crate::word_as(buffer)
                 )
             );
-            if e.call(QUERY_PLUS_4, &args![stage]).u32() != 0 {
-                let items = e.call(QUERY_PLUS_4, &args![stage]).u32();
+            if engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0071_7e50,
+                crate::ai::baseprocess::fn_00717e50(e, crate::word_as(stage))
+            ) != 0
+            {
+                let items = engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0071_7e50,
+                    crate::ai::baseprocess::fn_00717e50(e, crate::word_as(stage))
+                );
                 if typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, items)) != 0 {
                     engine_core::typed_call!(
                         crate::magic::FAMILY,
@@ -4575,7 +4721,11 @@ pub fn script_show_quest_stages_function(e: &mut Engine, a: ScriptArgs) -> bool 
                             crate::word_as(TEXT_OPEN_PAREN)
                         )
                     );
-                    let mut item_node = e.call(QUERY_PLUS_4, &args![stage]).u32();
+                    let mut item_node = engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0071_7e50,
+                        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(stage))
+                    );
                     while item_node != 0 {
                         let cell =
                             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, item_node));
@@ -4766,7 +4916,11 @@ pub fn mark_matching_references(e: &mut Engine, a: ScriptArgs) -> bool {
     if a.this_obj.is_null() {
         return true;
     }
-    let list = e.call(QUERY_PLUS_4, &args![REFERENCE_LIST_OWNER]).u32();
+    let list = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(REFERENCE_LIST_OWNER))
+    );
     let mut index = typed_call!(crate::process::FAMILY,0x005d_e0f0,crate::process::array::level_head(e,Ptr::new(list),0u32); inline);
     while index
         < engine_core::typed_call!(
@@ -4790,7 +4944,11 @@ pub fn mark_matching_references(e: &mut Engine, a: ScriptArgs) -> bool {
 pub fn visit_matching_references(e: &mut Engine, _a: ScriptArgs) -> bool {
     let mut index = 0u32;
     loop {
-        let list = e.call(QUERY_PLUS_4, &args![REFERENCE_LIST_OWNER]).u32();
+        let list = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(REFERENCE_LIST_OWNER))
+        );
         if index
             >= engine_core::typed_call!(
                 crate::process::FAMILY,
@@ -4800,7 +4958,11 @@ pub fn visit_matching_references(e: &mut Engine, _a: ScriptArgs) -> bool {
         {
             break;
         }
-        let list = e.call(QUERY_PLUS_4, &args![REFERENCE_LIST_OWNER]).u32();
+        let list = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(REFERENCE_LIST_OWNER))
+        );
         let query_reference = engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0096_8670,
@@ -5252,7 +5414,12 @@ pub fn script_get_dlc_count_function(e: &mut Engine, a: ScriptArgs) -> bool {
     )
     .addr();
     let count = if list != 0 {
-        e.call(LIST_COUNT_NON_NULL, &args![list]).u32() as f64
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x005a_e380,
+            crate::ai::vats::vats_get_count(e, crate::word_as(list))
+        ))
+        .u32() as f64
     } else {
         0.0
     };

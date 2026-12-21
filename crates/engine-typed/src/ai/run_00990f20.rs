@@ -178,7 +178,11 @@ pub fn fn_00990f20(e: &mut Engine) {
         );
         let manager = new_object(e, 0x3c, 0x0099_1080, &[]);
         e.set_global(COMBAT_MANAGER, manager);
-        e.call(0x0097_a990, &args![]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0097_a990,
+            crate::ai::combat_actions::initialize_actions(e)
+        );
         typed_call!(
             crate::ai::FAMILY,
             0x0098_4a50,
@@ -289,7 +293,11 @@ pub fn fn_00991600(e: &mut Engine, this: Ptr<CombatManager>, skip_member_pass: u
                 crate::forms::unplaced_a_006::idle_array_compact(e, crate::word_as(manager))
             );
             let targeting_map = e.get(this, CombatManager::pLocalActorTargetingMap);
-            e.call(0x0043_8af0, &args![targeting_map]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0043_8af0,
+                crate::forms::shared_queries::clear_buckets(e, crate::word_as(targeting_map))
+            );
         }
     }
     if skip_member_pass == 0 {

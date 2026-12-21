@@ -739,8 +739,18 @@ pub fn activate_ref_compare(e: &mut Engine, this: u32, other: u32) -> bool {
     }
     let mine = this.wrapping_add(OWN_LIST);
     let theirs = cast.wrapping_add(OWN_LIST);
-    let my_count = e.call(LIST_COUNT, &args![mine]).u32();
-    let their_count = e.call(LIST_COUNT, &args![theirs]).u32();
+    let my_count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(mine))
+    ))
+    .u32();
+    let their_count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(theirs))
+    ))
+    .u32();
     if my_count != their_count {
         return true;
     }
@@ -1065,10 +1075,18 @@ pub fn lit_water_init_item(e: &mut Engine, this: u32, owner: u32) {
 /// and each of the other list's entries with an entry of the same reference here (`00434410`) of
 /// the same first `size` bytes. True when they differ.
 fn entries_differ(e: &mut Engine, this: u32, other_list: u32, size: u32) -> bool {
-    let my_count = e
-        .call(LIST_COUNT, &args![this.wrapping_add(OWN_LIST)])
-        .u32();
-    let their_count = e.call(LIST_COUNT, &args![other_list]).u32();
+    let my_count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(this.wrapping_add(OWN_LIST)))
+    ))
+    .u32();
+    let their_count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(other_list))
+    ))
+    .u32();
     if my_count != their_count {
         return true;
     }
@@ -1260,8 +1278,18 @@ pub fn water_light_drop(e: &mut Engine, this: u32) {
 /// The water light and lit water `Compare`s after their cast: as many entries (`005ae380`), and
 /// each reference of the other list in this one (`005f65d0` in place). True when they differ.
 fn references_differ(e: &mut Engine, mine: u32, theirs: u32) -> bool {
-    let my_count = e.call(LIST_COUNT, &args![mine]).u32();
-    let their_count = e.call(LIST_COUNT, &args![theirs]).u32();
+    let my_count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(mine))
+    ))
+    .u32();
+    let their_count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(theirs))
+    ))
+    .u32();
     if my_count != their_count {
         return true;
     }

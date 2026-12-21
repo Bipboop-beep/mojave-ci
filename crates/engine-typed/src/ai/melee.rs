@@ -757,7 +757,11 @@ pub fn update_dodge(e: &mut Engine, p: Ptr) {
             scripts::fields::tesscriptfunctions_read_verbose_messages(e)
         ) != 0
         {
-            let name = e.call(0x0055_d520, &args![actor]).u32();
+            let name = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_d520,
+                crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(actor))
+            );
             e.call(0x0070_3c00, &args![0x0109_0cc0u32, name]);
         }
         end_maneuver(e, p);
@@ -979,7 +983,11 @@ fn start_dodge(e: &mut Engine, p: Ptr, actor: Ptr, idle: bool, ranged: bool) {
             } else {
                 0x0109_0c9c
             };
-            let name = e.call(0x0055_d520, &args![actor]).u32();
+            let name = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_d520,
+                crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(actor))
+            );
             e.call(0x0070_3c00, &args![0x0109_0c60u32, name, label]);
         }
         return;
@@ -1427,7 +1435,11 @@ fn report_power_choice(e: &mut Engine, p: Ptr, actor: Ptr, attack: u32, point: P
         super::components::combatcontroller_test_in_order(e, owner, attack, point)
     ) {
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, actor.addr()));
-        let name = e.call(0x0055_d520, &args![actor]).u32();
+        let name = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_d520,
+            crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(actor))
+        );
         e.call(0x005b_5e40, &args![0x0109_0d24u32, name, id, attack]);
     }
     if typed_call!(
@@ -1444,7 +1456,11 @@ fn report_power_choice(e: &mut Engine, p: Ptr, actor: Ptr, attack: u32, point: P
             0x60 => 0x0109_0cb0,
             _ => 0x0109_0d04,
         };
-        let name = e.call(0x0055_d520, &args![actor]).u32();
+        let name = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_d520,
+            crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(actor))
+        );
         e.call(0x0070_3c00, &args![0x0109_0ce4u32, name, label]);
     }
 }
@@ -1825,8 +1841,19 @@ fn shout_chance(e: &mut Engine, p: Ptr, actor: Ptr, enemy: Ptr, recoiling: bool)
         actor_p3::actor_get_fatigue_percentage(e, actor.cast())
     );
     let rules = style(e, p);
-    e.call(0x0064_4810, &args![rules, fatigue, recoiling, down, 0u32])
-        .u8()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_4810,
+        crate::forms::combat_formulas::power_attack_roll(
+            e,
+            crate::word_as(rules),
+            crate::word_as(fatigue),
+            crate::word_as(recoiling),
+            crate::word_as(down),
+            crate::word_as(0u32)
+        )
+    ))
+    .u8()
 }
 
 fn step_reach(e: &mut Engine, p: Ptr, reach: f32) -> f32 {
@@ -1880,7 +1907,16 @@ pub fn pick_attack(
     let close = within_reach(e, p, facing, reach);
     if attacking {
         let animation = e.vcall(actor.addr(), 0x1e4, &[]).u32();
-        if e.call(0x0070_f490, &args![animation, 4u32]).u32() != 3 {
+        if engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_f490,
+            crate::interface::interface_manager::fn_0070f490(
+                e,
+                crate::word_as(animation),
+                crate::word_as(4u32)
+            )
+        ) != 3
+        {
             return 0xff;
         }
     }
@@ -1907,7 +1943,11 @@ pub fn pick_attack(
     }
     if !attacking {
         if weapon != 0 {
-            let group = e.call(0x0051_f5f0, &args![weapon]).u32();
+            let group = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0051_f5f0,
+                crate::forms::unplaced_a_005::weapons::byte_at_11d(e, crate::word_as(weapon))
+            );
             if group != 0xff {
                 return group;
             }
@@ -1923,8 +1963,18 @@ pub fn pick_attack(
     let chosen = match direction {
         0x33..=0x38 => 0x26 + 6 * u32::from(direction - 0x33),
         0x6c => 0x1a,
-        _ if weapon != 0 && e.call(0x0051_f5f0, &args![weapon]).u32() != 0xff => {
-            e.call(0x0051_f5f0, &args![weapon]).u32()
+        _ if weapon != 0
+            && engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0051_f5f0,
+                crate::forms::unplaced_a_005::weapons::byte_at_11d(e, crate::word_as(weapon))
+            ) != 0xff =>
+        {
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0051_f5f0,
+                crate::forms::unplaced_a_005::weapons::byte_at_11d(e, crate::word_as(weapon))
+            )
         }
         _ => 0x20,
     };
@@ -2177,7 +2227,15 @@ pub fn decide_combat(e: &mut Engine, p: Ptr) {
         0x005f_2540,
         animation::anim_group::is_attack(e, group)
     );
-    let can_chain = e.call(0x0070_f490, &args![animation, 4u32]).u32() == 3;
+    let can_chain = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_f490,
+        crate::interface::interface_manager::fn_0070f490(
+            e,
+            crate::word_as(animation),
+            crate::word_as(4u32)
+        )
+    ) == 3;
     let enemy_attacking = typed_call!(FAMILY, 0x0089_4900, actor_steps::is_attacking(e, target));
     let target_active = typed_call!(
         ai_queries::FAMILY,
@@ -2472,7 +2530,15 @@ pub fn probe_movement(e: &mut Engine, limits: Ptr, actor: u32, direction: u32) -
         let matrix = frame.byte_add(0xdc);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix.addr()));
         let heading = e.vcall(actor, 0x2bc, &args![0u32]).f64();
-        e.call(0x004a_0c90, &args![matrix, x87_store32(heading)]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_0c90,
+            crate::cell_refs::bgsdecalmanager::fn_004a0c90(
+                e,
+                crate::word_as(matrix),
+                crate::word_as(x87_store32(heading))
+            )
+        );
         let (width, length) = movement_extents(e, who);
         let moves = typed_call!(FAMILY, 0x0088_46e0, actor_frame::mover_flags(e, who));
         // Back, forward, left, right. The frame keeps a separate point and two

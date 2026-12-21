@@ -610,7 +610,12 @@ pub fn construct_list_base(e: &mut Engine, this: Ptr, capacity: u16, grow_by: u1
     let block = if stored == 0 {
         0
     } else {
-        e.call(0x005e_0ba0, &args![u32::from(stored)]).u32()
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x005e_0ba0,
+            crate::cell_refs::biped_anim::fn_005e0ba0(e, crate::word_as(u32::from(stored)))
+        )
+        .addr()
     };
     e.mem.set_u32(base.wrapping_add(4), block);
     this
@@ -781,7 +786,7 @@ pub fn place_grid(e: &mut Engine, this: Ptr, world: u32, position: Ptr, _flags: 
  e.mem.set_u32(point,px);
  e.mem.set_u32(point.wrapping_add(4),py);
  e.mem.set_u32(point.wrapping_add(8),z);
- e.call(0x0056_10f0,&args![object,point]);
+ engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_10f0, crate::cell_refs::object_refr::fn_005610f0(e, crate::word_as(object), crate::word_as(point)));
  typed_call!(crate::cell_refs::FAMILY,0x0056_1150,crate::cell_refs::reference_lifecycle::ni_quaternion_invoke_quaternion_construct(e,Ptr::new(object),Ptr::new(rotation)));
  dx=x87_store32(x87_add(x87_load32(dx),step));
  }

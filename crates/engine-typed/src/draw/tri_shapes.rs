@@ -293,7 +293,15 @@ fn add_viewer_string(e: &mut Engine, strings: u32, slot: u32) {
     let index = u32::from(e.mem.u16(strings + STRINGS_COUNT));
     if index >= u32::from(e.mem.u16(strings + STRINGS_CAPACITY)) {
         let grow = u32::from(e.mem.u16(strings + STRINGS_GROWTH));
-        e.call(STRINGS_SET_SIZE, &args![strings, grow.wrapping_add(index)]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_ad30,
+            crate::ai::run_0096ad00::fn_0096ad30(
+                e,
+                crate::word_as(strings),
+                crate::word_as(grow.wrapping_add(index))
+            )
+        );
     }
     typed_call!(
         crate::process::FAMILY,

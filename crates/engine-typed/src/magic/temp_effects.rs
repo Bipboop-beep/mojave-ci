@@ -581,7 +581,15 @@ pub fn bs_temp_effect_particle_play_sequence(e: &mut Engine, this: Ptr, name: u3
             )
         )
         .addr();
-        let sequence = e.call(MANAGER_SEQUENCE, &args![manager, text]).u32();
+        let sequence = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_a520,
+            crate::forms::bgsopencloseform::fn_0047a520(
+                e,
+                crate::word_as(manager),
+                crate::word_as(text)
+            )
+        );
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_81b0,
@@ -1071,7 +1079,16 @@ pub fn bs_temp_effect_particle_load_game(e: &mut Engine, this: Ptr) -> u8 {
                                 0x0055_9450,
                                 leaf::word_at_0(e, base + FIELD_18)
                             );
-                            e.call(MANAGER_LOAD, &args![manager, object, minus_one]);
+                            engine_core::typed_call!(
+                                crate::cell_refs::FAMILY,
+                                0x0055_ffa0,
+                                crate::cell_refs::object_refr::fn_0055ffa0(
+                                    e,
+                                    crate::word_as(manager),
+                                    crate::word_as(object),
+                                    crate::word_as(minus_one)
+                                )
+                            );
                         } else {
                             loaded = 0;
                         }

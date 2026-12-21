@@ -171,12 +171,29 @@ pub fn multi_bound_marker_data_save(e: &mut Engine, this: Ptr) {
 
 // Typed from 00439060
 pub fn multi_bound_marker_data_compare(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    other.is_null() || (!e.call(0x0043_90c0, &args![this, other]).bool())
+    other.is_null()
+        || (!engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_90c0,
+            crate::cell_refs::multiboundmarkerdata::multi_bound_marker_data_extents_equal(
+                e,
+                crate::word_as(this),
+                crate::word_as(other)
+            )
+        ))
 }
 
 // Typed from 00439090
 pub fn multi_bound_marker_data_differs(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    !e.call(0x0043_90c0, &args![this, other]).bool()
+    !engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_90c0,
+        crate::cell_refs::multiboundmarkerdata::multi_bound_marker_data_extents_equal(
+            e,
+            crate::word_as(this),
+            crate::word_as(other)
+        )
+    )
 }
 
 // Typed from 00439150
@@ -227,21 +244,51 @@ pub fn ni_alpha_property_destruct(e: &mut Engine, this: Ptr) {
 // Typed from 00439340
 pub fn ni_alpha_property_set_field_1(e: &mut Engine, this: Ptr, value: u16) {
     const ARGUMENT_3: u16 = 0x1e;
-    e.call(0x0043_9360, &args![this, value, ARGUMENT_3, 1u32]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_9360,
+        crate::cell_refs::multiboundmarkerdata::ni_alpha_property_update_flags(
+            e,
+            crate::word_as(this),
+            crate::word_as(value),
+            crate::word_as(ARGUMENT_3),
+            crate::word_as(1u32)
+        )
+    );
 }
 
 // Typed from 00439390
 pub fn ni_alpha_property_set_field_5(e: &mut Engine, this: Ptr, value: u16) {
     const ARGUMENT_3: u16 = 0x1e0;
     const ARGUMENT_4: u32 = 5;
-    e.call(0x0043_9360, &args![this, value, ARGUMENT_3, ARGUMENT_4]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_9360,
+        crate::cell_refs::multiboundmarkerdata::ni_alpha_property_update_flags(
+            e,
+            crate::word_as(this),
+            crate::word_as(value),
+            crate::word_as(ARGUMENT_3),
+            crate::word_as(ARGUMENT_4)
+        )
+    );
 }
 
 // Typed from 004393e0
 pub fn ni_alpha_property_set_field_10(e: &mut Engine, this: Ptr, value: u16) {
     const ARGUMENT_3: u16 = 0x1c00;
     const ARGUMENT_4: u32 = 0xa;
-    e.call(0x0043_9360, &args![this, value, ARGUMENT_3, ARGUMENT_4]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_9360,
+        crate::cell_refs::multiboundmarkerdata::ni_alpha_property_update_flags(
+            e,
+            crate::word_as(this),
+            crate::word_as(value),
+            crate::word_as(ARGUMENT_3),
+            crate::word_as(ARGUMENT_4)
+        )
+    );
 }
 
 // Typed from 0043a210
@@ -295,7 +342,11 @@ pub fn door_teleport_data_get_teleport_world_location(
         0x0043_a3f0,
         crate::cell_refs::methods::teleportdata_get_space(e, crate::word_as(this))
     );
-    let position = e.call(0x0071_7e50, &args![this]).u32();
+    let position = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_a3c0,
@@ -326,7 +377,11 @@ pub fn teleportdata_update_set_first_word(e: &mut Engine, this: Ptr, other: Ptr)
             crate::word_as(door)
         )
     );
-    let position = e.call(0x0071_7e50, &args![other]).u32();
+    let position = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(other))
+    );
     engine_core::typed_call!(
         crate::pathing::FAMILY,
         0x006f_4ed0,
@@ -1158,7 +1213,15 @@ pub fn queued_kf_finish(e: &mut Engine, this: Ptr) {
                 0x0045_cd60,
                 engine_core::typed::leaf::word_at_28(e, this)
             );
-            let found = e.call(0x0044_83e0, &args![owner, name]).u32();
+            let found = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_83e0,
+                crate::cell_refs::model_loader_queue::fn_004483e0(
+                    e,
+                    crate::word_as(owner),
+                    crate::word_as(name)
+                )
+            );
             engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0044_b070,
@@ -2982,8 +3045,19 @@ pub fn bgs_decal_manager_invoke_in_order(e: &mut Engine, this: Ptr) {
         0x004a_0010,
         crate::cell_refs::methods::initialize_globals_counter(e)
     );
-    e.call(0x004a_0030, &args![this]);
-    e.call(0x004a_03f0, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_0030,
+        crate::cell_refs::bgsdecalmanager::bgs_decal_manager_update_simple_decals(
+            e,
+            crate::word_as(this)
+        )
+    );
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_03f0,
+        crate::cell_refs::bgsdecalmanager::fn_004a03f0(e, crate::word_as(this))
+    );
 }
 
 // Typed from 004a0dd0
@@ -3174,13 +3248,25 @@ pub fn hk_length_call_member_default_length_vector(e: &mut Engine, this: Ptr, to
         )
     );
     let m_to = this.byte_add(M_TO);
-    e.call(0x004a_3f10, &args![m_to, to]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3f10,
+        crate::cell_refs::decal_picks::fn_004a3f10(e, crate::word_as(m_to), crate::word_as(to))
+    );
 }
 
 // Typed from 004a3f90
 pub fn hk_length_call_member_hk_length(e: &mut Engine, this: Ptr, vector: Ptr) {
     const HK_LENGTH: u32 = 0x90;
-    e.call(0x004a_3f10, &args![this.byte_add(HK_LENGTH), vector]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3f10,
+        crate::cell_refs::decal_picks::fn_004a3f10(
+            e,
+            crate::word_as(this.byte_add(HK_LENGTH)),
+            crate::word_as(vector)
+        )
+    );
 }
 
 // Typed from 004a4040
@@ -3591,7 +3677,7 @@ pub fn bipedanim_update_must_defer(
     const MODEL_LOADER: u32 = 0x011c_3b3c;
     let clone = Ptr::<()>::new(e.mem.u32(entry.byte_add(P_PART_CLONE).addr()));
     if !clone.is_null() {
-        e.call(0x004a_b130, &args![this, clone]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_b130, crate::cell_refs::biped_anim::biped_anim_recursively_remove_all_decal_placement_vector_data_from_weapon_bone(e, crate::word_as(this), crate::word_as(clone)));
         if !engine_core::typed_call!(
             crate::ai::FAMILY,
             0x008c_7aa0,
@@ -3729,7 +3815,11 @@ pub fn lip_synch_anim_load_from_file(e: &mut Engine, path: u32) -> u32 {
     let file = e
         .call(0x00af_df20, &args![path, 0u32, ARGUMENT, ARGUMENT_2])
         .u32();
-    e.call(0x004d_5350, &args![file]).u32()
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_5350,
+        crate::cell_refs::lipsynchanim::lip_synch_anim_load_from_file_ov2(e, crate::word_as(file))
+    )
 }
 
 // Typed from 004d9ab0
@@ -3861,7 +3951,16 @@ pub fn tes_water_system_remove_tes_object_from_water_group(
     if group == 0 {
         return;
     }
-    e.call(0x004e_5e50, &args![this, object, group]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004e_5e50,
+        crate::cell_refs::water::tes_water_system_remove_tes_object_from_water_group_ov2(
+            e,
+            crate::word_as(this),
+            crate::word_as(object),
+            crate::word_as(group)
+        )
+    );
 }
 
 // Typed from 004e7730
@@ -3874,19 +3973,20 @@ pub fn teswater_query_4(
     normals: bool,
     colors: bool,
 ) -> u32 {
-    e.call(
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
         0x004e_7770,
-        &args![
-            this.addr(),
-            size,
-            size,
-            ignored_word,
-            texture_scale,
-            normals,
-            colors
-        ],
+        crate::cell_refs::water::tes_water_system_create_quad_data(
+            e,
+            crate::word_as(this.addr()),
+            crate::word_as(size),
+            crate::word_as(size),
+            crate::word_as(ignored_word),
+            crate::word_as(texture_scale),
+            crate::word_as(normals),
+            crate::word_as(colors)
+        )
     )
-    .u32()
 }
 
 // Typed from 004ea980
@@ -4522,13 +4622,21 @@ pub fn tes_object_cell_is_form_cell_child(e: &mut Engine, form: Ptr) -> u8 {
             0x0048_6890,
             crate::forms::tesform::form_type_from_string(e, crate::word_as(first))
         );
-        u8::from(e.call(0x0055_48a0, &args![kind.to_le_bytes()[0]]).bool())
+        u8::from(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_48a0,
+            crate::cell_refs::cell_flags::fn_005548a0(e, crate::word_as(kind.to_le_bytes()[0]))
+        ))
     }
 }
 
 // Typed from 00554880
 pub fn tesobjectcell_test(e: &mut Engine, _unused_0: Ptr, kind: u8) -> bool {
-    e.call(0x0055_48a0, &args![kind]).bool()
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_48a0,
+        crate::cell_refs::cell_flags::fn_005548a0(e, crate::word_as(kind))
+    )
 }
 
 // Typed from 00554910
@@ -4709,7 +4817,15 @@ pub fn add_tail_update_list_allocate_node(e: &mut Engine, this: Ptr, element: Pt
     );
     let value = e.mem.u32(element.addr());
     e.mem.set_u32(node + FIELD_8, value);
-    e.call(0x0055_9a70, &args![this, Ptr::<()>::new(node)]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_9a70,
+        crate::cell_refs::cell_queries::fn_00559a70(
+            e,
+            crate::word_as(this),
+            crate::word_as(Ptr::<()>::new(node))
+        )
+    );
 }
 
 // Typed from 00559810
@@ -5050,7 +5166,11 @@ pub fn tes_object_refr_get_linked_door_teleport_position(e: &mut Engine, this: P
                 )
             );
             if door_link != 0 {
-                return e.call(0x0071_7e50, &args![door_link]).u32();
+                return engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0071_7e50,
+                    crate::ai::baseprocess::fn_00717e50(e, crate::word_as(door_link))
+                );
             }
         }
     }
@@ -5077,7 +5197,11 @@ pub fn tes_object_refr_get_lock_level(e: &mut Engine, this: Ptr) -> u32 {
 
 // Typed from 00569250
 pub fn tes_object_refr_lock(e: &mut Engine, this: Ptr) {
-    let lock = e.call(0x0056_91f0, &args![this]).u32();
+    let lock = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_91f0,
+        crate::cell_refs::object_refr_p2::tes_object_refr_get_extra_lock(e, crate::word_as(this))
+    );
     if lock != 0 {
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
@@ -5100,7 +5224,11 @@ pub fn tes_object_refr_lock(e: &mut Engine, this: Ptr) {
 
 // Typed from 005692a0
 pub fn tes_object_refr_un_lock(e: &mut Engine, this: Ptr) {
-    let lock = e.call(0x0056_91f0, &args![this]).u32();
+    let lock = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_91f0,
+        crate::cell_refs::object_refr_p2::tes_object_refr_get_extra_lock(e, crate::word_as(this))
+    );
     if lock != 0 {
         engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -5135,7 +5263,15 @@ pub fn tesobjectrefr_construct(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn tesobjectrefr_construct_2(e: &mut Engine, this: Ptr) -> Ptr {
     const ARGUMENT_2: u32 = 0x1d;
     const VTABLE_HKP_PHANTOM_CALLBACK_SHAPE: u32 = 0x0103_0570;
-    e.call(0x0056_d640, &args![this, ARGUMENT_2]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_d640,
+        crate::cell_refs::refr_updates::fn_0056d640(
+            e,
+            crate::word_as(this),
+            crate::word_as(ARGUMENT_2)
+        )
+    );
     e.mem
         .set_u32(this.addr(), VTABLE_HKP_PHANTOM_CALLBACK_SHAPE);
     this

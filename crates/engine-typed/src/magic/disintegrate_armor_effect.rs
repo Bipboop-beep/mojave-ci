@@ -177,7 +177,11 @@ pub fn disintegrate_armor_effect_start(e: &mut Engine, this: Ptr<DisintegrateArm
             0x004b_e2d0,
             crate::forms::operations::item_change_get_full_name(e, crate::word_as(armor))
         );
-        let actor_name = e.call(ACTOR_NAME, &args![actor]).u32();
+        let actor_name = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_d520,
+            crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(actor))
+        );
         e.call(
             MESSAGE,
             &args![ARMOR_DAMAGE_FORMAT, actor_name, item_name, magnitude],

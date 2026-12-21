@@ -415,7 +415,11 @@ pub fn file_count(e: &mut Engine, this: u32) -> i32 {
         0x0046_0140,
         dispatch::refs::at_10(e, Ptr::new(this))
     );
-    e.call(LIST_COUNT_NON_NULL, &args![list]).i32()
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x005a_e380,
+        crate::ai::vats::vats_get_count(e, crate::word_as(list))
+    )
 }
 
 // Typed from 00550500
@@ -497,7 +501,11 @@ pub fn load_temp_data_from_file(e: &mut Engine, this: u32, file: u32) -> bool {
             0x0048_6890,
             forms::tesform::form_type_from_string(e, tag)
         );
-        if !e.call(CELL_CHILD_TYPE_TEST, &args![kind]).bool() {
+        if !engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_48a0,
+            crate::cell_refs::cell_flags::fn_005548a0(e, crate::word_as(kind))
+        ) {
             break;
         }
         let id = record_form_id(e, file);
@@ -1008,7 +1016,11 @@ pub fn find_land_data_in_file(e: &mut Engine, file: u32) -> bool {
             0x0047_2660,
             crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
         );
-        if !e.call(CELL_CHILD_TYPE_TEST, &args![kind]).bool() {
+        if !engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_48a0,
+            crate::cell_refs::cell_flags::fn_005548a0(e, crate::word_as(kind))
+        ) {
             return false;
         }
         if typed_call!(

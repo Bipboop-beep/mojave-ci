@@ -1079,7 +1079,15 @@ pub fn bs_face_gen_binary_file_open_for_read(
         let map = e.global::<u32>(LOADED_FILE_MAP);
         let loaded = if map != 0 {
             let chars = string_chars(e, name);
-            e.call(LOADED_FILE_LOOKUP, &args![map, chars]).u32()
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_83a0,
+                crate::cell_refs::model_loader_queue::fn_004483a0(
+                    e,
+                    crate::word_as(map),
+                    crate::word_as(chars)
+                )
+            )
         } else {
             0
         };

@@ -790,7 +790,11 @@ fn idle_read_note(e: &mut Engine, at: u32) {
             let id = static_id(e, TRAIT_TEXT_ALPHA);
             set_float(e, tile, id, alpha);
             let note = e.mem.u32(slot);
-            e.call(NOTE_SET_READ, &args![note, 1u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005e_9300,
+                crate::forms::bgsnote::fn_005e9300(e, crate::word_as(note), crate::word_as(1u32))
+            );
             e.mem.set_u32(at.wrapping_add(NOTE_ENTER_TIME), 0);
         }
     });
@@ -805,7 +809,11 @@ fn idle_show_position(e: &mut Engine, at: u32) {
         return;
     }
     let manager = in_place::manager(e);
-    let cursor_x = e.call(CURSOR_X, &args![manager]).f64();
+    let cursor_x = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0076_97f0,
+        crate::interface::hacking_menu::fn_007697f0(e, crate::word_as(manager))
+    );
     let left = absolute_x(e, owner(e, map_tile(e, at, 6)));
     let mut x = x87_store32(x87_sub(cursor_x, left));
     let manager = in_place::manager(e);
@@ -904,7 +912,16 @@ pub fn map_menu_calculate_player_marker_space(
                     )
                 );
             if !skip {
-                e.call(ADJUST_MAP_MARKER_COORD, &args![marker, point, 1u32]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0058_8e40,
+                    crate::cell_refs::worldspace::tes_world_space_adjust_map_marker_coord(
+                        e,
+                        crate::word_as(marker),
+                        crate::word_as(point),
+                        crate::word_as(1u32)
+                    )
+                );
                 let made = e
                     .call(
                         0x006d_cea0,
@@ -1023,7 +1040,11 @@ fn centre_cursor_tile(e: &mut Engine) {
     if !manager_busy(e) {
         let two: f64 = e.global(TWO_DOUBLE);
         let manager = in_place::manager(e);
-        let cursor_x = e.call(CURSOR_X, &args![manager]).f64();
+        let cursor_x = engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0076_97f0,
+            crate::interface::hacking_menu::fn_007697f0(e, crate::word_as(manager))
+        );
         let left = absolute_x(e, owner(e, map_tile(e, singleton(e), 6)));
         let x = x87_sub(cursor_x, left);
         let width = get_float64(e, map_tile(e, singleton(e), 6), 0xfb1);
@@ -1091,7 +1112,18 @@ pub fn map_menu_set_player_marker_callback(e: &mut Engine) {
             let space = field(e, menu, MARKER_SPACE);
             let [x, y, z] = point_at(e, menu.wrapping_add(MARKER_POINT));
             let player = e.mem.u32(PLAYER);
-            e.call(SET_PLAYER_MAP_MARKER, &args![player, x, y, z, space]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0095_2e60,
+                crate::ai::player_character_p2::player_character_set_player_map_marker(
+                    e,
+                    crate::word_as(player),
+                    crate::word_as(x),
+                    crate::word_as(y),
+                    crate::word_as(z),
+                    crate::word_as(space)
+                )
+            );
             if result == 0 {
                 let menu = singleton(e);
                 typed_call!(
@@ -2034,7 +2066,16 @@ pub fn map_menu_world_to_map_coord(
         let point = point.addr();
         set_point_at(e, point, [x, y, z]);
         if space != 0 && page(e, at) == WORLD_PAGE {
-            e.call(ADJUST_MAP_MARKER_COORD, &args![space, point, 0u32]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0058_8e40,
+                crate::cell_refs::worldspace::tes_world_space_adjust_map_marker_coord(
+                    e,
+                    crate::word_as(space),
+                    crate::word_as(point),
+                    crate::word_as(0u32)
+                )
+            );
         }
         (e.mem.u32(point), e.mem.u32(point.wrapping_add(4)))
     });
@@ -2082,7 +2123,16 @@ pub fn map_menu_map_to_world_coord(
         let point = point.addr();
         set_point_at(e, point, [world_x, world_y, 0]);
         if space != 0 && page(e, at) == WORLD_PAGE {
-            e.call(ADJUST_MAP_MARKER_COORD, &args![space, point, 1u32]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0058_8e40,
+                crate::cell_refs::worldspace::tes_world_space_adjust_map_marker_coord(
+                    e,
+                    crate::word_as(space),
+                    crate::word_as(point),
+                    crate::word_as(1u32)
+                )
+            );
         }
         point_at(e, point)
     });
@@ -2187,7 +2237,17 @@ fn zoom_cell_grid(e: &mut Engine, map: u32, magnification: u32) {
             let half = x87_div(x87_load32(cell_size), two);
             let x = x87_add(x87_mul(f64::from(column), x87_m32(cell_size)), half);
             let x = x87_quiet_bits(x87_store32(x));
-            e.call(NODE_SET_TRANSLATE, &args![cell, x, 0u32, y]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_c1f0,
+                crate::forms::run_004baf10::fn_004bc1f0(
+                    e,
+                    crate::word_as(cell),
+                    crate::word_as(x),
+                    crate::word_as(0u32),
+                    crate::word_as(y)
+                )
+            );
             e.with_stack(0x24, |e, update_data| {
                 e.call(UPDATE_DATA_NEW, &args![update_data, 0u32, 0u32, 0u32]);
                 typed_call!(
@@ -2400,10 +2460,28 @@ pub fn map_menu_update_world_map(e: &mut Engine, this: Ptr) {
         set_string(e, map_tile(e, at, 4), 0xfcc, texture);
         let width = e.mem.u32(data);
         let tile = map_tile(e, at, 4);
-        e.call(TILE_SET_COUNT, &args![tile, 0xfcdu32, width]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0071_5c60,
+            crate::interface::interface_manager::fn_00715c60(
+                e,
+                crate::word_as(tile),
+                crate::word_as(0xfcdu32),
+                crate::word_as(width)
+            )
+        );
         let height = e.mem.u32(data.wrapping_add(4));
         let tile = map_tile(e, at, 4);
-        e.call(TILE_SET_COUNT, &args![tile, 0xfceu32, height]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0071_5c60,
+            crate::interface::interface_manager::fn_00715c60(
+                e,
+                crate::word_as(tile),
+                crate::word_as(0xfceu32),
+                crate::word_as(height)
+            )
+        );
         e.mem.set_u8(TEXTURE_CLEARED, 0);
         e.mem.set_u8(at.wrapping_add(ROOT_CHANGED), 0);
     }
@@ -2463,7 +2541,11 @@ pub fn map_menu_update_world_map(e: &mut Engine, this: Ptr) {
             );
         }
     }
-    e.call(ADD_MAP_ICONS, &args![at]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0079_dbb0,
+        crate::interface::map_menu_updates::map_menu_add_map_icons(e, crate::word_as(at))
+    );
 }
 
 /// `MapMenu::AddMapIcons` (translated: extenders hook it).
@@ -2758,7 +2840,11 @@ pub fn map_menu_update_local_map(e: &mut Engine, this: Ptr) {
                 node = next(e, node);
             }
         }
-        e.call(ADD_MAP_ICONS, &args![at]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0079_dbb0,
+            crate::interface::map_menu_updates::map_menu_add_map_icons(e, crate::word_as(at))
+        );
     }
     set_int(e, map_tile(e, at, 2), 0xfa3, 1);
     set_int(e, map_tile(e, at, 3), 0xfa3, 1);
@@ -3226,7 +3312,11 @@ fn map_extent(e: &mut Engine, at: u32, id: i32, fraction: u32) -> u32 {
 fn set_label_traits(e: &mut Engine, label: u32, x: u32, y: u32, companion: u32) {
     set_float(e, label, 0xfa1, x87_quiet_bits(x));
     set_float(e, label, 0xfa2, x87_quiet_bits(y));
-    let name = e.call(STATION_NAME, &args![companion]).u32();
+    let name = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_d520,
+        crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(companion))
+    );
     set_string(e, label, 0xfc4, name);
     let width = float_constant(e, LABEL_WIDTH_FLOAT);
     set_float(e, label, 0xfba, width);
@@ -3307,14 +3397,22 @@ pub fn map_menu_update_companion_markers(e: &mut Engine, this: Ptr) {
             e.call(TELEPORT_PATH_CONSTRUCT, &args![path]);
             let tracked = companion_tracked(e, at, companion, path);
             let label = if tracked != 0 {
-                let name = e.call(STATION_NAME, &args![tracked]).u32();
+                let name = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0055_d520,
+                    crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(tracked))
+                );
                 child_by_name(e, field(e, at, MAP_TILE), name)
             } else {
                 0
             };
             let current = label != 0 && get_string(e, label, 0xfc4) != 0 && {
                 let text = get_string(e, label, 0xfc4);
-                let name = e.call(STATION_NAME, &args![companion]).u32();
+                let name = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0055_d520,
+                    crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(companion))
+                );
                 e.call(TEXT_COMPARE_NAMES, &args![name, text]).u32() == 0
             };
             if current {
@@ -3330,7 +3428,11 @@ pub fn map_menu_update_companion_markers(e: &mut Engine, this: Ptr) {
 fn update_companion_label(e: &mut Engine, at: u32, companion: u32, tracked: u32, label: u32) {
     let marker = e.with_stack(0x40, |e, text| {
         let name = if tracked != 0 {
-            e.call(STATION_NAME, &args![tracked]).u32()
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_d520,
+                crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(tracked))
+            )
         } else {
             0
         };
@@ -4118,7 +4220,17 @@ fn local_map_step(e: &mut Engine, save: u8, position: u32) {
     let half = x87_div(f64::from(cell_size), two);
     let across = x87_add(f64::from(cell_size.wrapping_mul(offsets.0)), half);
     let across = x87_quiet_bits(x87_store32(across));
-    e.call(NODE_SET_TRANSLATE, &args![shape, across, 0u32, along]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_c1f0,
+        crate::forms::run_004baf10::fn_004bc1f0(
+            e,
+            crate::word_as(shape),
+            crate::word_as(across),
+            crate::word_as(0u32),
+            crate::word_as(along)
+        )
+    );
     e.call(AV_OBJECT_UPDATE_PROPERTIES, &args![shape]);
     let node = in_place::tile_node(e, map_tile(e, singleton(e), 2));
     e.vcall(node, ATTACH_CHILD_SLOT, &args![shape, 1u32]);
@@ -4431,9 +4543,19 @@ fn make_shape(e: &mut Engine, position: u32, cell_size: i32, uv_scale: u32) -> u
     if memory == 0 {
         return 0;
     }
-    let height = e.call(SCREEN_HEIGHT, &args![]).f64();
+    let height = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_5da0,
+        crate::interface::interface_manager::fn_00715da0(e)
+    ))
+    .f64();
     let height = super::bits(ftol2(e, height));
-    let width = e.call(SCREEN_WIDTH, &args![]).f64();
+    let width = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_5d40,
+        crate::interface::interface_manager::interface_manager_get_screen_width(e)
+    ))
+    .f64();
     let width = super::bits(ftol2(e, width));
     engine_core::typed_call!(crate::scene::FAMILY, 0x00c5_cf30, crate::scene::bsscissortrishape::bs_scissor_tri_shape_bs_scissor_tri_shape(e,crate::word_as(memory),crate::word_as(vertices & 0xffff),crate::word_as(positions),crate::word_as(normals),crate::word_as(colors),crate::word_as(uvs),crate::word_as(1u32),crate::word_as(0u32),crate::word_as(((QUADS * QUADS) << 1) as u32),crate::word_as(indices),crate::word_as(0u32),crate::word_as(0u32),crate::word_as(width),crate::word_as(height)); registers memory,
             vertices & 0xffff,

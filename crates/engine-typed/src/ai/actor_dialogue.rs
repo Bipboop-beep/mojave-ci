@@ -1099,7 +1099,7 @@ pub fn scale_weapon_node(e: &mut Engine, this: Ptr) {
         ))
         .u32();
         let name = e.mem.u32(NODE_NAMES.wrapping_add(kind.wrapping_mul(4)));
-        let name = e.call(WEAPON_NODE_NAME, &args![name, time, matrix]).u32();
+        let name = engine_core::typed_call!(crate::ai::FAMILY, 0x008d_6970, crate::ai::gunwobble::fn_008d6970(e, crate::word_as(name), crate::word_as(time), crate::word_as(matrix)));
         if name == 0 {
             return;
         }

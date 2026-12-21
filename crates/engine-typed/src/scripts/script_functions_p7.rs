@@ -1197,7 +1197,11 @@ pub fn fn_005daf90(e: &mut Engine, a: ScriptArgs) -> bool {
 /// Clears the word at `011dcfa8` ([`fn_005db280`]) and succeeds; none of
 /// the eight words is read.
 pub fn fn_005db270(e: &mut Engine, _unused_args: ScriptArgs) -> bool {
-    e.call(0x005d_b280, &[]);
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_b280,
+        crate::scripts::fields::tesscriptfunctions_write_word_at_11dcfa8_2(e)
+    );
     true
 }
 

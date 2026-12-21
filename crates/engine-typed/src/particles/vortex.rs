@@ -398,7 +398,18 @@ pub fn update(e: &mut Engine, this: Ptr, time: u32, data: Ptr) {
     if f32::from_bits(e.mem.u32(t + MAGNITUDE)) == 0.0 || e.mem.u16(d + DATA_ACTIVE) == 0 {
         return;
     }
-    if e.call(POINT_EQUALS, &args![t + DIRECTION, POINT_ZERO]).u8() != 0 {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_90c0,
+        crate::cell_refs::multiboundmarkerdata::multi_bound_marker_data_extents_equal(
+            e,
+            crate::word_as(t + DIRECTION),
+            crate::word_as(POINT_ZERO)
+        )
+    ))
+    .u8()
+        != 0
+    {
         return;
     }
     if e.mem.u32(t + FIELD_OBJECT) == 0 {

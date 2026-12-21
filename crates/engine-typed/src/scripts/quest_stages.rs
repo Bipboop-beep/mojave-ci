@@ -318,8 +318,17 @@ fn load_referenced_object(e: &mut Engine, this: Ptr, file: Ptr, field: u32) {
 /// next quest form ID (+0x70) is adjusted to the quest's file, looked up, cast to `TESQuest`
 /// (with a warning when that fails) and stored back (`0057bd60`).
 pub fn stage_item_init_item(e: &mut Engine, this: Ptr, quest: Ptr, stage: Ptr) {
-    if e.call(CONDITIONS_OF, &args![this]).u32() != 0 {
-        let conditions = e.call(CONDITIONS_OF, &args![this]).u32();
+    if engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0071_7e50,
+        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(this))
+    ) != 0
+    {
+        let conditions = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(this))
+        );
         typed_call!(
             FAMILY,
             0x0068_0a20,
@@ -332,7 +341,11 @@ pub fn stage_item_init_item(e: &mut Engine, this: Ptr, quest: Ptr, stage: Ptr) {
         crate::forms::inventory_updates::tesdatahandler_get_offset(e)
     );
     typed_call!(crate::cell_refs::FAMILY, 0x0043_b2b0, crate::cell_refs::methods::message_handler_inc_disable_warning_count(e, 1u8); words 1u32);
-    e.call(SET_ERROR_COUNT, &args![0u32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_ffe0,
+        crate::forms::terminal::set_thread_word(e, crate::word_as(0u32))
+    );
     let script = typed_call!(
         crate::animation::FAMILY,
         0x0048_d150,
@@ -354,7 +367,11 @@ pub fn stage_item_init_item(e: &mut Engine, this: Ptr, quest: Ptr, stage: Ptr) {
         0x0046_e8a0,
         crate::forms::inventory_updates::tesdatahandler_get_offset(e)
     );
-    e.call(SET_ERROR_COUNT, &args![saved_errors]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_ffe0,
+        crate::forms::terminal::set_thread_word(e, crate::word_as(saved_errors))
+    );
     if errors != 0 {
         let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, quest));
         let editor_id = e.vcall(quest.addr(), SLOT_EDITOR_ID, &args![]).u32();
@@ -448,7 +465,11 @@ pub fn stage_item_set_done(e: &mut Engine, this: Ptr, force: u8) {
     }
     if force == 0 {
         let player: u32 = e.global(PLAYER);
-        let conditions = e.call(CONDITIONS_OF, &args![this]).u32();
+        let conditions = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0071_7e50,
+            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(this))
+        );
         if !typed_call!(
             FAMILY,
             0x0068_0c30,

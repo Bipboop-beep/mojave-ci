@@ -1397,7 +1397,7 @@ pub fn tes_construct(e: &mut Engine, this: Ptr) {
         let water_system = if block == 0 {
             0u32
         } else {
-            e.call(0x004e_1650, &args![block]).u32()
+            engine_core::typed_call!(crate::forms::FAMILY, 0x004e_1650, crate::forms::run_004e0540::fn_004e1650(e, crate::word_as(block))).addr()
         };
         e.mem.set_u32(
             this.byte_add(P_WATER_SYSTEM).addr(),
@@ -2960,7 +2960,15 @@ pub fn ni_quaternion_invoke_quaternion_construct(e: &mut Engine, this: Ptr, quat
             0x0062_40d0,
             crate::havok::collision_listener::construct_record(e, crate::word_as(scratch))
         );
-        e.call(0x0056_1500, &args![scratch, quaternion]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_1500,
+            crate::cell_refs::object_refr::fn_00561500(
+                e,
+                crate::word_as(scratch),
+                crate::word_as(quaternion)
+            )
+        );
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x0056_11c0,
@@ -3318,7 +3326,14 @@ pub fn tesobjectrefr_invoke_buffer_load_string(e: &mut Engine, this: Ptr, buffer
                 0x007a_f430,
                 engine_core::typed::leaf::word_at_20(e, this)
             );
-            if e.call(0x0047_a490, &args![base]).bool() {
+            if engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0047_a490,
+                crate::forms::bgsopencloseform::bgs_open_close_form_is_open_close_form(
+                    e,
+                    crate::word_as(base)
+                )
+            ) {
                 if e.call(0x0040_4dc0, &args![name, TEXT_OPEN_SIDE]).u32() == 0 {
                     engine_core::typed_call!(
                         crate::crt::FAMILY,

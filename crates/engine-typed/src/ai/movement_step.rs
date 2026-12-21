@@ -332,7 +332,15 @@ fn follow_path(e: &mut Engine, actor: u32, player: u32, delta: f32) {
         {
             // `006815c0` on the matrix: made in place. The heading: the angles' third (+0x2c).
             let heading = quiet(e.mem.f32(actor.wrapping_add(0x2c)));
-            e.call(0x004a_0c90, &args![matrix, heading]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_0c90,
+                crate::cell_refs::bgsdecalmanager::fn_004a0c90(
+                    e,
+                    crate::word_as(matrix),
+                    crate::word_as(heading)
+                )
+            );
             let turned = rotate(e, matrix, turned, vector);
             let position = actor_frame::position_of(e, actor);
             let at = typed_call!(
@@ -340,7 +348,15 @@ fn follow_path(e: &mut Engine, actor: u32, player: u32, delta: f32) {
                 0x0043_9e90,
                 pathing::point::add(e, Ptr::new(position), Ptr::new(moved), Ptr::new(turned))
             );
-            e.call(0x0057_5830, &args![actor, at]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_5830,
+                crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(
+                    e,
+                    crate::word_as(actor),
+                    crate::word_as(at)
+                )
+            );
         } else if slot_target(e, actor, 0x250) == ACTOR_MOVE {
             typed_call!(
                 FAMILY,
@@ -507,7 +523,15 @@ fn dead_ragdoll(e: &mut Engine, actor: u32, collision: u32) {
             let scratch = base.addr() + 0x30;
             // `006815c0` on the matrix: made in place.
             let heading = heading(e, actor);
-            e.call(0x004a_0c90, &args![matrix, heading]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_0c90,
+                crate::cell_refs::bgsdecalmanager::fn_004a0c90(
+                    e,
+                    crate::word_as(matrix),
+                    crate::word_as(heading)
+                )
+            );
             // `00416870`: the point (0, 1, 0), in place.
             e.mem.set_u32(direction, 0);
             e.mem.set_f32(direction + 4, 1.0);
@@ -880,7 +904,15 @@ pub fn bip_step(e: &mut Engine, this: Ptr, vector: u32) -> bool {
         let matrix = base.addr();
         let result = base.addr() + 0x24;
         // `006815c0` on the matrix: made in place.
-        e.call(0x004a_0c90, &args![matrix, heading]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_0c90,
+            crate::cell_refs::bgsdecalmanager::fn_004a0c90(
+                e,
+                crate::word_as(matrix),
+                crate::word_as(heading)
+            )
+        );
         let turned = e.call(0x004b_3ae0, &args![result, vector, matrix]).u32();
         copy3(e, vector, turned);
     });
@@ -967,7 +999,15 @@ pub fn set_proxy_value(e: &mut Engine, this: Ptr, value: u32) {
 // Typed from 00887b20
 /// `value` handed to the sub-object at +0x40 (`004a3f10`).
 pub fn set_value_40(e: &mut Engine, this: Ptr, value: u32) {
-    e.call(0x004a_3f10, &args![this.addr().wrapping_add(0x40), value]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3f10,
+        crate::cell_refs::decal_picks::fn_004a3f10(
+            e,
+            crate::word_as(this.addr().wrapping_add(0x40)),
+            crate::word_as(value)
+        )
+    );
 }
 
 // Typed from 00887b40

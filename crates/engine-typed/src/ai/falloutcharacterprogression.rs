@@ -118,8 +118,16 @@ pub fn character_progression_force_level(e: &mut Engine, this: Ptr, level: u32) 
             crate::word_as(this)
         )
     );
-    e.call(UPDATE_PLAYER_NAME, &[]);
-    e.call(UPDATE_PLAYER_TITLE, &[]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007d_f4e0,
+        crate::interface::stats_menu::stats_menu_update_player_name(e)
+    );
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007d_f5d0,
+        crate::interface::stats_menu::stats_menu_update_player_title(e)
+    );
 }
 
 /// This module's functions by address.

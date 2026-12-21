@@ -461,7 +461,11 @@ pub fn effectitem_destruct_3(e: &mut Engine, this: Ptr) {
 
 // Typed from 00405230
 pub fn effectitem_invoke(e: &mut Engine, this: Ptr) {
-    e.call(0x0040_5250, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_5250,
+        crate::magic::effect_item::fn_00405250(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00405310
@@ -986,9 +990,17 @@ pub fn bs_temp_effect_geometry_decal_initialize(e: &mut Engine, this: Ptr) {
                     )
                 );
                 if (skin != 0) && (e.vcall(skin, SLOT, &args![]).u8() != 0) {
-                    e.call(0x0068_3c10, &args![this]);
+                    engine_core::typed_call!(
+                        crate::magic::FAMILY,
+                        0x0068_3c10,
+                        crate::magic::geometry_decal::fn_00683c10(e, crate::word_as(this))
+                    );
                 } else {
-                    e.call(0x0068_5ef0, &args![this]);
+                    engine_core::typed_call!(
+                        crate::magic::FAMILY,
+                        0x0068_5ef0,
+                        crate::magic::geometry_decal::fn_00685ef0(e, crate::word_as(this))
+                    );
                 }
             }
         }
@@ -1188,7 +1200,16 @@ pub fn magic_light_magic_light(e: &mut Engine, this: Ptr, form: u32, parent: u32
     e.mem.set_u8(this.byte_add(B_FADE_IN).addr(), 0);
     e.mem.set_u32(this.byte_add(F_FADE_TIMER).addr(), 0);
     e.mem.set_u32(this.byte_add(F_FADE_TARGET_TIME).addr(), 0);
-    e.call(0x0081_c030, &args![this, form, parent]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0081_c030,
+        crate::magic::magiclight::magic_light_init(
+            e,
+            crate::word_as(this),
+            crate::word_as(form),
+            crate::word_as(parent)
+        )
+    );
     this
 }
 
