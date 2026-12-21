@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 use std::cmp::Ordering;
 
@@ -532,7 +533,7 @@ pub fn pred_gsk_cylinder_agent3_process(
             let a = f64::from(x87_quiet(e.mem.f32(params + 0x18)));
             let b = f64::from(x87_quiet(e.mem.f32(params + 0x1c)));
             let low = (a * scale64) as f32;
-            let high = ((b * scale64) + f64::from(offset)) as f32;
+            let high = ((x87_step(b) * scale64) + f64::from(offset)).single();
             let first_limit = if high > low { low } else { high };
             let fits = matches!(
                 f64::from(first_limit).partial_cmp(&threshold_value),
@@ -542,7 +543,7 @@ pub fn pred_gsk_cylinder_agent3_process(
                 let c = f64::from(x87_quiet(e.mem.f32(params + 0x28)));
                 let d = f64::from(x87_quiet(e.mem.f32(params + 0x2c)));
                 let low = (c * scale64) as f32;
-                let high = (f64::from(offset) + (d * scale64)) as f32;
+                let high = (x87_step(f64::from(offset)) + (x87_step(d) * scale64)).single();
                 let second_limit = if high > low { low } else { high };
                 e.call(
                     TIME_OF_IMPACT,

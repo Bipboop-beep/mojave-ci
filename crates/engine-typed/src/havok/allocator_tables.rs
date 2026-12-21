@@ -4,6 +4,7 @@ use super::components::{
     component_router_allocator_2,
 };
 use crate::native::Real;
+use engine_core::x87::x87_step;
 
 /// `$e` with `R` the running thread's x87 stack: [`crate::native::Main24`] on main (24 bits, a
 /// double memory operand exact and the exponent kept until a store), `f64` on the Havok threads.
@@ -3101,7 +3102,7 @@ pub fn hkp_compressed_sampled_height_field_shape_get_height_at_impl(
     let sample = e.mem.u16(data.wrapping_add(index.wrapping_mul(STRIDE)));
     let scale = e.mem.f32(base + FIELD_74);
     let offset = e.mem.f32(base + FIELD_70);
-    crate::native::to_float((f64::from(sample) * f64::from(scale)) + f64::from(offset))
+    ((x87_step(f64::from(sample)) * f64::from(scale)) + f64::from(offset)).single()
 }
 
 // Typed from 00e015d0
@@ -4292,8 +4293,7 @@ pub fn take_object(e: &mut Engine, this: Ptr, body: u32) {
         .set_u32(data.wrapping_add(size.wrapping_mul(STRIDE)), body);
     let size = e.mem.u32(list + FIELD_4).wrapping_add(1);
     e.mem.set_u32(list + FIELD_4, size);
-    let scaled =
-        crate::native::to_float(f64::from(e.mem.f32(body + FIELD_1AC)) * e.mem.f64(HUNDRED));
+    let scaled = (x87_step(f64::from(e.mem.f32(body + FIELD_1AC))) * e.mem.f64(HUNDRED)).single();
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00ca_88e0,

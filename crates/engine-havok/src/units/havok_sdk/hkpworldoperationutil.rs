@@ -35,6 +35,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 // ---------------------------------------------------------------------------------------
 // Callees outside this file, by address.
@@ -2302,7 +2303,7 @@ pub fn hkp_world_operation_util_replace_motion_object(
                         e.call(WORLD_GET_CURRENT_TIME, &args![world_addr]).f32()
                     } else {
                         let start = e.mem.f32(copy + 0x5c);
-                        (1.0f64 / rate as f64 + start as f64) as f32
+                        (x87_step(1.0f64) / rate as f64 + start as f64).single()
                     };
                     e.call(
                         FREEZE_MOTION_STATE,

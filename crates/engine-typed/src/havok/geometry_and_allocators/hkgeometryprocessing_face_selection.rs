@@ -1,6 +1,8 @@
 use crate::havok::FAMILY;
+use crate::native::{Main24, Real};
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 const HALF_PI_DOUBLE: u32 = 0x0103_0f38;
 
 const MINUS_ONE_FLOAT: u32 = 0x0101_2054;
@@ -101,126 +103,144 @@ use crate::havok::mesh_geometry::geometry_shufps as shufps;
 
 const LARGEST_DISTANCE: u32 = 0x0104_da48;
 
+/// A float store and its reload: the value rounded to a float.
+fn kept(v: Main24) -> Main24 {
+    Main24::load(v.store())
+}
+
 // Typed from 00de9650
 pub fn square_to_direction(e: &mut Engine, input: u32, out: u32) {
-    let two = e.mem.f64(TWO_DOUBLE);
-    let minus_one = e.mem.f32(MINUS_ONE_FLOAT);
-    let round = crate::native::to_float;
-    let x = f64::from(round(f64::from(e.mem.f32(input)) * two - 1.0));
-    let y = f64::from(round(f64::from(e.mem.f32(input + 4)) * two - 1.0));
-    let sum = f64::from(round(x + y));
-    let difference = f64::from(round(y - x));
-    let stored = |v: f64| f64::from(round(v));
+    let load = |e: &Engine, at: u32| Main24::load(e.mem.u32(at));
+    let one = Main24::ONE;
+    let two = Main24::narrow(e.mem.f64(TWO_DOUBLE));
+    let minus_one = load(e, MINUS_ONE_FLOAT);
+    // Every step rounds at the thread's precision, and the kept values to a float as well.
+    let x = kept(load(e, input) * two - one);
+    let y = kept(load(e, input + 4) * two - one);
+    let sum = kept(y + x);
+    let difference = kept(y - x);
     // Fold each quadrant at its diagonal. The radius is stored before division.
-    let (radius, sign, ratio) = if y >= 0.0 {
-        if x >= 0.0 {
-            if sum <= 1.0 {
-                (sum, 1.0, y / sum)
+    let (radius, sign, ratio) = if y >= Main24::ZERO {
+        if x >= Main24::ZERO {
+            if sum <= one {
+                (sum, one, y / sum)
             } else {
-                let r = stored(two - sum);
-                (r, minus_one, (1.0 - x) / r)
+                let r = kept(two - sum);
+                (r, minus_one, (one - x) / r)
             }
-        } else if difference <= 1.0 {
-            (difference, 1.0, 1.0 - x / difference)
+        } else if difference <= one {
+            (difference, one, one - x / difference)
         } else {
-            let r = stored(two - difference);
-            (r, minus_one, 1.0 + (1.0 - y) / r)
+            let r = kept(two - difference);
+            (r, minus_one, (one - y) / r + one)
         }
-    } else if x < 0.0 {
-        if sum >= f64::from(minus_one) {
+    } else if x < Main24::ZERO {
+        if sum >= minus_one {
             let r = -sum;
-            (r, 1.0, two - y / r)
+            (r, one, two - y / r)
         } else {
-            let r = stored(sum + two);
-            (r, minus_one, (1.0 + x) / r + two)
+            let r = kept(sum + two);
+            (r, minus_one, (x + one) / r + two)
         }
     } else {
-        let three = e.mem.f64(THREE_DOUBLE);
-        if difference >= f64::from(minus_one) {
+        let three = Main24::narrow(e.mem.f64(THREE_DOUBLE));
+        if difference >= minus_one {
             let r = -difference;
-            (r, 1.0, x / r + three)
+            (r, one, x / r + three)
         } else {
-            let r = stored(difference + two);
-            (r, minus_one, (1.0 + y) / r + three)
+            let r = kept(difference + two);
+            (r, minus_one, (y + one) / r + three)
         }
     };
-    let angle = if radius == 0.0 {
+    let angle = if radius == Main24::ZERO {
         0.0
     } else {
-        stored(stored(ratio) * e.mem.f64(HALF_PI_DOUBLE))
+        kept(kept(ratio) * Main24::narrow(e.mem.f64(HALF_PI_DOUBLE))).wide()
     };
-    let square = stored(radius * radius);
-    let argument = stored(two - square);
-    let root = stored(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,argument); registers argument).f64());
-    let length = stored(root * radius);
-    let cosine_term = round(stored(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_9f70, crate::crt::trig::ci_cos(e,angle); registers angle).f64()) * length);
-    let sine_term = round(stored(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_a0a0, crate::crt::trig::ci_sin(e,angle); registers angle).f64()) * length);
-    let third = round((1.0 - square) * f64::from(sign));
+    let square = kept(radius * radius);
+    let argument = kept(two - square).wide();
+    let returned = |v: Ret| kept(Main24::narrow(v.f64()));
+    let root = returned(
+        engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,argument); registers argument),
+    );
+    let length = kept(root * radius);
+    let cosine = returned(
+        engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_9f70, crate::crt::trig::ci_cos(e,angle); registers angle),
+    );
+    let cosine_term = (cosine * length).store();
+    let sine = returned(
+        engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_a0a0, crate::crt::trig::ci_sin(e,angle); registers angle),
+    );
+    let sine_term = (sine * length).store();
+    let third = ((one - square) * sign).store();
+    let last = e.mem.f32(ZERO_SCALAR);
     store_vec4(
         e,
         out,
-        [cosine_term, sine_term, third, e.mem.f32(ZERO_SCALAR)],
+        [
+            f32::from_bits(cosine_term),
+            f32::from_bits(sine_term),
+            f32::from_bits(third),
+            last,
+        ],
     );
 }
 
 // Typed from 00de98c0
 pub fn direction_to_square(e: &mut Engine, input: u32, out: u32) {
-    let one = e.mem.f64(ONE_DOUBLE);
-    let two = e.mem.f64(TWO_DOUBLE);
-    let minus_one = e.mem.f32(MINUS_ONE_FLOAT);
+    let load = |e: &Engine, at: u32| Main24::load(e.mem.u32(at));
+    let one = Main24::ONE;
+    let one_double = Main24::narrow(e.mem.f64(ONE_DOUBLE));
+    let two = Main24::narrow(e.mem.f64(TWO_DOUBLE));
+    let minus_one = load(e, MINUS_ONE_FLOAT);
     let y = super::quiet(e.mem.f32(input + 4));
     let x_coordinate = super::quiet(e.mem.f32(input));
-    let angle = f64::from(engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_ff80, crate::havok::matrix_and_memory_ops::hkmathtypes_computation::hk_math_atan2f_approximation(e,crate::word_as(y),crate::word_as(x_coordinate)); registers y, x_coordinate).f32());
-    let round = crate::native::to_float;
-    let a = f64::from(round((angle + angle) / e.mem.f64(ANGLE_DIVISOR_DOUBLE)));
-    let z = f64::from(e.mem.f32(input + 8));
-    let lower = z < 0.0;
-    let squared = round(if lower { z + one } else { 1.0 - z });
-    let radius = f64::from(round(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,f64::from(squared)); registers f64::from(squared)).f64()));
+    let angle = Main24::narrow(f64::from(engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_ff80, crate::havok::matrix_and_memory_ops::hkmathtypes_computation::hk_math_atan2f_approximation(e,crate::word_as(y),crate::word_as(x_coordinate)); registers y, x_coordinate).f32()));
+    let a = kept((angle + angle) / Main24::narrow(e.mem.f64(ANGLE_DIVISOR_DOUBLE)));
+    let z = load(e, input + 8);
+    let lower = z < Main24::ZERO;
+    let squared = kept(if lower { z + one_double } else { one - z }).wide();
+    let radius = kept(Main24::narrow(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,squared); registers squared).f64()));
     // The second coordinate uses the first stored float in the lower hemisphere.
     let (u, v) = if lower {
-        if a >= 0.0 {
-            if a <= 1.0 {
-                let u = round(1.0 - radius * a);
-                (u, round((two - radius) - f64::from(u)))
+        if a >= Main24::ZERO {
+            if a <= one {
+                let u = kept(one - a * radius);
+                (u, kept(two - radius - u))
             } else {
-                let u = round((two - a) * radius - one);
-                (u, round((two - radius) + f64::from(u)))
+                let u = kept((two - a) * radius - one_double);
+                (u, kept(two - radius + u))
             }
-        } else if a >= f64::from(minus_one) {
-            let u = round(a * radius + one);
-            (u, round((radius - two) + f64::from(u)))
+        } else if a >= minus_one {
+            let u = kept(a * radius + one_double);
+            (u, kept(radius - two + u))
         } else {
-            let u = round((a + two) * radius - one);
-            (u, round((radius - two) - f64::from(u)))
+            let u = kept((a + two) * radius - one_double);
+            (u, kept(radius - two - u))
         }
-    } else if a >= 0.0 {
-        if a < 1.0 {
-            let v = round(a * radius);
-            (round(radius - f64::from(v)), v)
+    } else if a >= Main24::ZERO {
+        if a < one {
+            let v = kept(a * radius);
+            (kept(radius - v), v)
         } else {
-            let v = round((two - a) * radius);
-            (round(f64::from(v) - radius), v)
+            let v = kept((two - a) * radius);
+            (kept(v - radius), v)
         }
-    } else if a > f64::from(minus_one) {
-        let v = round(a * radius);
-        (round(radius + f64::from(v)), v)
+    } else if a > minus_one {
+        let v = kept(a * radius);
+        (kept(radius + v), v)
     } else {
-        let v = round((a + two) * -radius);
-        (round(-(radius + f64::from(v))), v)
+        let v = kept((a + two) * -radius);
+        (kept(-(radius + v)), v)
     };
-    let half = e.mem.f64(HALF_DOUBLE);
-    let first = round((f64::from(u) + 1.0) * half);
-    let second = round((1.0 + f64::from(v)) * half);
+    let half = Main24::narrow(e.mem.f64(HALF_DOUBLE));
+    let first = ((u + one) * half).store();
+    let second = ((one + v) * half).store();
+    let zero = e.mem.f32(ZERO_SCALAR);
     store_vec4(
         e,
         out,
-        [
-            first,
-            second,
-            e.mem.f32(ZERO_SCALAR),
-            e.mem.f32(ZERO_SCALAR),
-        ],
+        [f32::from_bits(first), f32::from_bits(second), zero, zero],
     );
 }
 
@@ -393,7 +413,7 @@ pub fn segment_distance(
     // Round the determinant and numerator separately before dividing.
     let a64 = f64::from(a_dot);
     let b64 = f64::from(b_dot);
-    let denominator = crate::native::to_float(a64 * f64::from(e_dot) - b64 * b64);
+    let denominator = (x87_step(a64) * f64::from(e_dot) - x87_step(b64) * b64).single();
     if denominator.abs().partial_cmp(&e.mem.f32(PARALLEL_EPSILON))
         != Some(std::cmp::Ordering::Greater)
     {
@@ -401,7 +421,7 @@ pub fn segment_distance(
         e.mem.set_f32(along_ab, 0.0);
         return super::quiet(e.mem.f32(LARGEST_DISTANCE));
     }
-    let numerator = crate::native::to_float(a64 * f64::from(q_dot) - b64 * f64::from(p_dot));
+    let numerator = (x87_step(a64) * f64::from(q_dot) - x87_step(b64) * f64::from(p_dot)).single();
     let stored_s =
         crate::native::to_float(-f64::from(numerator) / f64::from(denominator)).clamp(0.0, 1.0);
     e.mem.set_f32(along_cd, stored_s);

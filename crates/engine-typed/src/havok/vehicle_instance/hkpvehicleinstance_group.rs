@@ -11,6 +11,7 @@ use crate::havok::vehicle_controls::hkpvehicleraycastbatchingmanager_group::rese
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 
 type Vec4 = [f32; 4];
 
@@ -37,7 +38,7 @@ fn add_weighted(
     let old = f64::from(e.mem.f32(output_slot));
     e.mem.set_f32(
         output_slot,
-        crate::native::to_float(parameter * f64::from(weighted) + old),
+        (x87_step(parameter) * f64::from(weighted) + old).single(),
     );
 }
 
@@ -124,10 +125,10 @@ pub fn hkp_vehicle_instance_apply_suspension_forces_at_wheel(
             let mass = engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_6430, crate::havok::mopp_compilation::hkpmotion_sdk::hkp_motion_get_mass(e,crate::word_as(Ptr::<()>::new(motion))); registers Ptr::<()>::new(motion)).f32();
             let allowed = e.mem.f32(entry + 0x20);
             let limit =
-                crate::native::to_float((f64::from(allowed) * f64::from(mass)) * f64::from(factor));
+                ((x87_step(f64::from(allowed)) * f64::from(mass)) * f64::from(factor)).single();
             let scaled = load_vec(e, local);
             let length_squared = sum_of_three(mulps(scaled, scaled));
-            if f64::from(length_squared) > f64::from(limit) * f64::from(limit) {
+            if f64::from(length_squared) > (x87_step(f64::from(limit)) * f64::from(limit)).value() {
                 let root = crate::native::to_float(
                     engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,f64::from(length_squared)); registers f64::from(length_squared)).f64(),
                 );
@@ -210,7 +211,9 @@ pub fn hkp_vehicle_instance_get_axle_params_from_wheel(
     };
     e.mem.set_u8(output + 0x50, flag);
     let entry = wheel_params(e, t, wheel);
-    let last = (f64::from(reciprocal) * f64::from(e.mem.f32(entry + 0x18))) * f64::from(factor_4c);
+    let last = ((x87_step(f64::from(reciprocal)) * f64::from(e.mem.f32(entry + 0x18)))
+        * f64::from(factor_4c))
+    .value();
     let old = f64::from(e.mem.f32(output + 0x4c));
     e.mem
         .set_f32(output + 0x4c, crate::native::to_float(last + old));

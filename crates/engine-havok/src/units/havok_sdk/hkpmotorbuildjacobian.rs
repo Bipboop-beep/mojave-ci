@@ -7,6 +7,7 @@
 //! without a store is computed in `f64` and rounded to `float` only where the exe stores.
 
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// The `double` 1.1920929e-07 (`FLT_EPSILON`) the Jacobian steps add.
 const EPSILON: u32 = 0x010c_9300;
@@ -273,11 +274,11 @@ pub fn hk1d_linear_velocity_motor_commit_jacobian(
     cursor: Ptr,
 ) {
     let (block, state) = (block.addr(), state.addr());
-    let product = fld(e, state + 8) * fld(e, block);
+    let product = (x87_step(fld(e, state + 8)) * fld(e, block)).value();
     e.mem.set_f32(begin.addr() + 0xc, product as f32);
     let record = e.mem.u32(cursor.addr());
     let epsilon: f64 = e.global(EPSILON);
-    let first = (fld(e, record) + epsilon) as f32;
+    let first = (x87_step(fld(e, record)) + epsilon).single();
     e.mem.set_f32(record, first);
     e.mem.set_u8(record, 0xa);
     e.mem.set_u32(cursor.addr(), record + 0x50);

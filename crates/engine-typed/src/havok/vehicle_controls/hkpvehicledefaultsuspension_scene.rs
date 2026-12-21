@@ -1,5 +1,6 @@
 use super::HkpVehicleDefaultSuspension;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 // Typed from 00e397f0
 pub fn calc_suspension(
     e: &mut Engine,
@@ -43,7 +44,7 @@ pub fn calc_suspension(
             let stretch = x87_quiet(crate::native::to_float(length - compression));
             let strength = f64::from(e.mem.f32(springs));
             let factor = f64::from(e.mem.f32(record + 8));
-            let spring = crate::native::to_float(f64::from(stretch) * strength * factor);
+            let spring = (x87_step(f64::from(stretch)) * strength * factor).single();
             let speed = x87_quiet(e.mem.f32(record + 4));
             let damping_at = if speed < 0.0 {
                 springs + 4
@@ -51,8 +52,9 @@ pub fn calc_suspension(
                 springs + 8
             };
             let damping = x87_quiet(e.mem.f32(damping_at));
-            let net =
-                crate::native::to_float(f64::from(spring) - f64::from(speed) * f64::from(damping));
+            let net = (x87_step(f64::from(spring))
+                - x87_step(f64::from(speed)) * f64::from(damping))
+            .single();
             let force = crate::native::to_float(f64::from(x87_quiet(net)) * mass);
             e.mem.set_f32(force_at, force);
         }

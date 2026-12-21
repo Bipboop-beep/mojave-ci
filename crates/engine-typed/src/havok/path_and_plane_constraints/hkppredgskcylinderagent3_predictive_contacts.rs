@@ -1,6 +1,7 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 use std::cmp::Ordering;
 const CHECK_AGAIN_LIMIT: u32 = 0x0101_ffa0;
 
@@ -83,7 +84,7 @@ fn contact_points(
     let count = e.mem.u8(agent_data + 0xe);
     store_bits(e, f + PROCESS_NORMAL_COPY, normal);
     let sum =
-        crate::native::to_float((f64::from(tolerance) + f64::from(radius_a)) + f64::from(radius_b));
+        ((x87_step(f64::from(tolerance)) + f64::from(radius_a)) + f64::from(radius_b)).single();
     e.mem.set_f32(f + PROCESS_THRESHOLD, sum);
 
     e.mem.set_f32(
@@ -355,7 +356,7 @@ pub fn pred_gsk_cylinder_agent3_process(
             let a = f64::from(x87_quiet(e.mem.f32(params + 0x18)));
             let b = f64::from(x87_quiet(e.mem.f32(params + 0x1c)));
             let low = crate::native::to_float(a * scale64);
-            let high = crate::native::to_float((b * scale64) + f64::from(offset));
+            let high = ((x87_step(b) * scale64) + f64::from(offset)).single();
             let first_limit = if high > low { low } else { high };
             let fits = matches!(
                 f64::from(first_limit).partial_cmp(&threshold_value),
@@ -365,7 +366,7 @@ pub fn pred_gsk_cylinder_agent3_process(
                 let c = f64::from(x87_quiet(e.mem.f32(params + 0x28)));
                 let d = f64::from(x87_quiet(e.mem.f32(params + 0x2c)));
                 let low = crate::native::to_float(c * scale64);
-                let high = crate::native::to_float(f64::from(offset) + (d * scale64));
+                let high = (x87_step(f64::from(offset)) + (x87_step(d) * scale64)).single();
                 let second_limit = if high > low { low } else { high };
                 engine_core::typed_call!(crate::havok::FAMILY, 0x00db_60c0, crate::havok::constraint_tools::continuous_impact_havok::find_impact(e,crate::word_as(agent),crate::word_as(scale),crate::word_as(first_limit),crate::word_as(second_limit),crate::word_as(agent_data),crate::word_as(separating),crate::word_as(output)));
                 finished = true;

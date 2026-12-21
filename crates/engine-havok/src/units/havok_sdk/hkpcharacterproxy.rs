@@ -30,6 +30,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::x87::rsqrt_estimate;
+use engine_core::x87::x87_step;
 
 /// `hkMemoryRouter` lookup (`00c85750`, no arguments).
 const MEMORY_ROUTER: u32 = 0x00c8_5750;
@@ -709,7 +710,7 @@ pub fn fn_00cacc50(
     let length = x87_quiet(length_squared.sqrt());
     let cosine = (along as f64 / length as f64) as f32;
     let travelled = (keep_distance as f64 / -(cosine as f64)) as f32;
-    let t = (fraction as f64 - travelled as f64 / length as f64) as f32;
+    let t = (x87_step(fraction as f64) - x87_step(travelled as f64) / length as f64).single();
     let upper = if t < 1.0 { t } else { 1.0 };
     let zero: f64 = e.global(DOUBLE_ZERO);
     let blend = if (upper as f64) < zero { 0.0 } else { upper };
@@ -775,8 +776,10 @@ pub fn hkp_character_proxy_extract_surface_constraint_info(
         let velocity = load4(e, r + 0x10);
         let rate = x87_quiet(e.mem.f32(r + 0xc));
         let along = dot3(velocity, plane);
-        e.mem
-            .set_f32(r + 0xc, (rate as f64 - along as f64 * time as f64) as f32);
+        e.mem.set_f32(
+            r + 0xc,
+            (x87_step(rate as f64) - x87_step(along as f64) * time as f64).single(),
+        );
         if e.mem.u8(owner + 0xe8) == 5 {
             e.mem.set_u32(r + 0x30, 2);
         }
@@ -832,7 +835,7 @@ pub fn fn_00cafd90(e: &mut Engine, this: Ptr<HkpCharacterProxy>, hit: Ptr, other
     let second = other.addr();
     let dot = dot3(load4(e, first + 0x10), load4(e, second + 0x10));
     let flat = (1.0f64 - dot as f64) as f32;
-    let angle_term = (sensitivity as f64 * sensitivity as f64 * flat as f64) as f32;
+    let angle_term = (x87_step(sensitivity as f64) * sensitivity as f64 * flat as f64).single();
     let gap = (e.mem.f32(first + 0x1c) as f64 - e.mem.f32(second + 0x1c) as f64) as f32;
     let gap_squared = (gap as f64 * gap as f64) as f32;
     let mut velocity_first = [0.0f32; 4];
@@ -857,7 +860,8 @@ pub fn fn_00cafd90(e: &mut Engine, this: Ptr<HkpCharacterProxy>, hit: Ptr, other
     let squared = dot3(difference, difference);
     let tenth: f64 = e.global(DOUBLE_TENTH);
     let ten: f64 = e.global(DOUBLE_TEN);
-    ((squared as f64 * tenth + angle_term as f64 * ten) + gap_squared as f64) as f32
+    ((x87_step(squared as f64) * tenth + x87_step(angle_term as f64) * ten) + gap_squared as f64)
+        .single()
 }
 
 /// Frees an `hkArray`'s heap storage through the allocator's slot 0x10 (when the capacity
@@ -1879,8 +1883,9 @@ pub fn fn_00cae7f0(e: &mut Engine, this: Ptr<HkpCharacterProxy>, collector: Ptr)
             let word = e.mem.u32(input + offset);
             e.mem.set_u32(f + 0x10 + offset, word);
         }
-        let widened =
-            ((tolerance + e.mem.f32(me + 0x58) as f64) + e.mem.f32(f + 0x18) as f64) as f32;
+        let widened = ((x87_step(tolerance) + e.mem.f32(me + 0x58) as f64)
+            + e.mem.f32(f + 0x18) as f64)
+            .single();
         for offset in [0x20u32, 0x30, 0x40] {
             copy_bytes(e, f + 0x10 + offset, input + offset, 16);
         }

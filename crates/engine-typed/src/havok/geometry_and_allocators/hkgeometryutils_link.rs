@@ -1,6 +1,7 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 type Vec4 = [f32; 4];
 
 const AXIS_REFERENCE: u32 = 0x010c_71a0;
@@ -128,8 +129,8 @@ pub fn hk_geometry_utils_create_capsule_geometry(
         // The x87 scalars: half the length as a double, and its float roundings.
         let length_double = f64::from(x87_quiet(length));
         let half_double: f64 = e.global(HALF_DOUBLE);
-        let negative_half_length = crate::native::to_float((-length_double) * half_double);
-        let half_length_double = length_double * half_double;
+        let negative_half_length = ((-x87_step(length_double)) * half_double).single();
+        let half_length_double = (x87_step(length_double) * half_double).value();
         let half_length = crate::native::to_float(half_length_double);
         let bottom_centre = [zero, zero, negative_half_length, zero];
         let top_centre = [zero, zero, half_length, zero];
@@ -199,7 +200,7 @@ pub fn hk_geometry_utils_create_capsule_geometry(
         };
         // The angle of side `j`: `2 pi j / sides`.
         let side_angle = |j: i32| {
-            let turn = (f64::from(j) / f64::from(sides_float)) * pi;
+            let turn = ((x87_step(f64::from(j)) / f64::from(sides_float)) * pi).value();
             turn + turn
         };
         // The top pole.
@@ -208,7 +209,8 @@ pub fn hk_geometry_utils_create_capsule_geometry(
         // The top hemisphere, from the ring nearest the pole down to the equator.
         let mut ring = half_sides.wrapping_sub(1);
         while ring >= 0 {
-            let angle = ((f64::from(ring) / f64::from(half_float)) * pi) * half_double;
+            let angle =
+                (((x87_step(f64::from(ring)) / f64::from(half_float)) * pi) * half_double).value();
             let q = turn(e, frame + 0x150, y_axis_at, angle);
             let ring_vector = rotate_vector(e, q, x_axis);
             if sides > 0 {
@@ -239,7 +241,8 @@ pub fn hk_geometry_utils_create_capsule_geometry(
         // The bottom hemisphere, from the equator down.
         let mut ring = 0;
         while ring < half_sides {
-            let angle = ((-f64::from(ring) / f64::from(half_float)) * pi) * half_double;
+            let angle =
+                (((-x87_step(f64::from(ring)) / f64::from(half_float)) * pi) * half_double).value();
             let q = turn(e, frame + 0x90, y_axis_at, angle);
             let ring_vector = rotate_vector(e, q, x_axis);
             if sides > 0 {

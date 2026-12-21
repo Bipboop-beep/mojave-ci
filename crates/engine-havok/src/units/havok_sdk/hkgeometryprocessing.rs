@@ -417,37 +417,37 @@ impl X87 {
 
     /// `ST(dst) = ST(dst) + ST(src)` (`FADD`).
     pub(crate) fn add(&mut self, dst: usize, src: usize) {
-        let value = self.st(dst) + self.st(src);
+        let value = engine_core::x87::x87_add(self.st(dst), self.st(src));
         self.set(dst, value);
     }
 
     /// `ST(dst) = ST(dst) - ST(src)` (`FSUB`).
     pub(crate) fn sub(&mut self, dst: usize, src: usize) {
-        let value = self.st(dst) - self.st(src);
+        let value = engine_core::x87::x87_sub(self.st(dst), self.st(src));
         self.set(dst, value);
     }
 
     /// `ST(dst) = ST(src) - ST(dst)` (`FSUBR`).
     pub(crate) fn subr(&mut self, dst: usize, src: usize) {
-        let value = self.st(src) - self.st(dst);
+        let value = engine_core::x87::x87_sub(self.st(src), self.st(dst));
         self.set(dst, value);
     }
 
     /// `ST(dst) = ST(dst) * ST(src)` (`FMUL`).
     pub(crate) fn mul(&mut self, dst: usize, src: usize) {
-        let value = self.st(dst) * self.st(src);
+        let value = engine_core::x87::x87_mul(self.st(dst), self.st(src));
         self.set(dst, value);
     }
 
     /// `ST(dst) = ST(dst) / ST(src)` (`FDIV`).
     pub(crate) fn div(&mut self, dst: usize, src: usize) {
-        let value = self.st(dst) / self.st(src);
+        let value = engine_core::x87::x87_div(self.st(dst), self.st(src));
         self.set(dst, value);
     }
 
     /// `ST(dst) = ST(src) / ST(dst)` (`FDIVR`).
     pub(crate) fn divr(&mut self, dst: usize, src: usize) {
-        let value = self.st(src) / self.st(dst);
+        let value = engine_core::x87::x87_div(self.st(src), self.st(dst));
         self.set(dst, value);
     }
 
@@ -489,25 +489,25 @@ impl X87 {
 
     /// `FADD m`: `ST0 = ST0 + operand`.
     pub(crate) fn add_m(&mut self, operand: f64) {
-        let value = self.st(0) + operand;
+        let value = engine_core::x87::x87_add(self.st(0), operand);
         self.set(0, value);
     }
 
     /// `FSUB m`: `ST0 = ST0 - operand`.
     pub(crate) fn sub_m(&mut self, operand: f64) {
-        let value = self.st(0) - operand;
+        let value = engine_core::x87::x87_sub(self.st(0), operand);
         self.set(0, value);
     }
 
     /// `FMUL m`: `ST0 = ST0 * operand`.
     pub(crate) fn mul_m(&mut self, operand: f64) {
-        let value = self.st(0) * operand;
+        let value = engine_core::x87::x87_mul(self.st(0), operand);
         self.set(0, value);
     }
 
     /// `FDIV m`: `ST0 = ST0 / operand`.
     pub(crate) fn div_m(&mut self, operand: f64) {
-        let value = self.st(0) / operand;
+        let value = engine_core::x87::x87_div(self.st(0), operand);
         self.set(0, value);
     }
 
@@ -534,13 +534,13 @@ impl X87 {
 
     /// `FDIVR m`: `ST0 = operand / ST0`.
     pub(crate) fn divr_m(&mut self, operand: f64) {
-        let value = operand / self.st(0);
+        let value = engine_core::x87::x87_div(operand, self.st(0));
         self.set(0, value);
     }
 
     /// `FSUBR m`: `ST0 = operand - ST0`.
     pub(crate) fn subr_m(&mut self, operand: f64) {
-        let value = operand - self.st(0);
+        let value = engine_core::x87::x87_sub(operand, self.st(0));
         self.set(0, value);
     }
 }

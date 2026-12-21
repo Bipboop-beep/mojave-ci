@@ -1,4 +1,5 @@
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 fn clamp_unit(value: f32) -> f32 {
     value.clamp(0.0, 1.0)
 }
@@ -121,12 +122,12 @@ pub fn hk1d_linear_velocity_motor_commit_jacobian(
     cursor: Ptr,
 ) {
     let (block, state) = (block.addr(), state.addr());
-    let product = fld(e, state + 8) * fld(e, block);
+    let product = (x87_step(fld(e, state + 8)) * fld(e, block)).value();
     e.mem
         .set_f32(begin.addr() + 0xc, crate::native::to_float(product));
     let record = e.mem.u32(cursor.addr());
     let epsilon: f64 = e.global(EPSILON);
-    let first = crate::native::to_float(fld(e, record) + epsilon);
+    let first = (x87_step(fld(e, record)) + epsilon).single();
     e.mem.set_f32(record, first);
     e.mem.set_u8(record, 0xa);
     e.mem.set_u32(cursor.addr(), record + 0x50);

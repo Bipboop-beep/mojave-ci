@@ -1,3 +1,4 @@
+use engine_core::x87::x87_step;
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
 pub(super) fn component_projectile_at(e: &mut Engine, gun: u32, index: u32) -> u32 {
@@ -855,7 +856,7 @@ pub fn hkp_dashpot_action_apply_action(e: &mut Engine, this: Ptr, step_info: Ptr
     let delta = e.mem.f32(step_info.addr() + FIELD_8);
     let (entity_a, entity_b) = (e.mem.u32(me + FIELD_18), e.mem.u32(me + FIELD_1C));
     let time_scale = e.mem.f64(TIME_SCALE);
-    let scaled = crate::native::to_float(f64::from(delta) * time_scale);
+    let scaled = (x87_step(f64::from(delta)) * time_scale).single();
     e.with_stack(FRAME_BYTES, |e, block| {
         let (world_b, world_a, reaction) = (
             block.addr(),
@@ -1652,7 +1653,7 @@ pub fn calc_main_steering_angle(
                 / f64::from(engine_core::x87::x87_quiet(speed)),
         );
         let angle = f64::from(engine_core::x87::x87_quiet(e.mem.f32(output.addr())));
-        let scaled = crate::native::to_float((angle * f64::from(scale)) * f64::from(scale));
+        let scaled = ((x87_step(angle) * f64::from(scale)) * f64::from(scale)).single();
         e.mem.set_f32(output.addr(), scaled);
     }
 }

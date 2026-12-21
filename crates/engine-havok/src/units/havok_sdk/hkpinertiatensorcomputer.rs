@@ -15,6 +15,7 @@ use crate::units::havok_sdk::hkpsphereshape::{
     copy_vec, load_bits, load_vec, maxps, minps, store_bits, store_vec, sum3, Vec4, HALF_F32,
     SIGN_MASK,
 };
+use engine_core::x87::x87_step;
 
 /// `hkMatrix3::setMul` (second overload, `00cd55b0`): `this = a * b`.
 const MATRIX_SET_MUL: u32 = 0x00cd_55b0;
@@ -710,16 +711,18 @@ pub fn hkp_inertia_tensor_computer_compute_convex_hull_mass_properties(
             e.call(HULL_DESTRUCT, &args![hull]);
             return 1;
         }
-        let mut margin = (f64::from(e.global::<f32>(MARGIN_SEED)) / e.mem.f64(FIVE_D)) as f32;
+        let mut margin =
+            (x87_step(f64::from(e.global::<f32>(MARGIN_SEED))) / e.mem.f64(FIVE_D)).single();
         let mut surplus = 0.0f32;
         if e.call(HULL_DIMENSIONS, &args![hull]).u32() == 3 {
             e.call(HULL_BUILD_MASS, &args![hull]);
             if 0.0 < radius {
                 let area = e.call(HULL_SURFACE_AREA, &args![hull]).f64();
                 let r = f64::from(radius);
-                let shell = (area * r) as f32;
-                let ball = r * ((r * e.mem.f64(FOUR_PI_D)) * r);
-                surplus = (f64::from(shell) + ball / e.mem.f64(THREE_D)) as f32;
+                let shell = (x87_step(area) * r).single();
+                let ball = (x87_step(r) * ((x87_step(r) * e.mem.f64(FOUR_PI_D)) * r)).value();
+                surplus =
+                    (x87_step(f64::from(shell)) + x87_step(ball) / e.mem.f64(THREE_D)).single();
             }
         }
         loop {
@@ -745,11 +748,12 @@ pub fn hkp_inertia_tensor_computer_compute_convex_hull_mass_properties(
             copy_vec(e, rows + 0x10 * row, out + INERTIA + 0x10 * row);
         }
         let volume = e.call(HULL_VOLUME, &args![hull]).f64();
-        let total = (volume + f64::from(surplus)) as f32;
+        let total = (x87_step(volume) + f64::from(surplus)).single();
         e.mem.set_f32(out + VOLUME, total);
         e.mem.set_f32(out + MASS, 1.0);
         if 0.0 < total && 0.0 < surplus {
-            let factor = (f64::from(surplus) / f64::from(total) + e.mem.f64(ONE_D)) as f32;
+            let factor =
+                (x87_step(f64::from(surplus)) / f64::from(total) + e.mem.f64(ONE_D)).single();
             store_vec(e, vector, [factor, 0.0, 0.0, 0.0]);
             e.call(MATRIX_SCALE, &args![out + INERTIA, vector]);
         }
@@ -798,8 +802,8 @@ pub fn hkp_inertia_tensor_computer_compute_sphere_surface_mass_properties(
     let factor = e.mem.f64(SPHERE_VOLUME_FACTOR);
     let r = f64::from(radius);
     let t = f64::from(inner);
-    let outer_volume = (((r * factor) * r) * r) as f32;
-    let inner_volume = (((factor * t) * t) * t) as f32;
+    let outer_volume = (((x87_step(r) * factor) * r) * r).single();
+    let inner_volume = (((x87_step(factor) * t) * t) * t).single();
     e.with_stack(0xa0, |e, frame| {
         let (outer, hollow) = (frame.addr(), frame.addr() + 0x50);
         e.inline_helper()
@@ -807,7 +811,9 @@ pub fn hkp_inertia_tensor_computer_compute_sphere_surface_mass_properties(
         e.inline_helper()
             .call(0x00ce_ba60, &args![inner, inner_volume, hollow]);
         subtract_record(e, outer, hollow, out);
-        let scale = (f64::from(mass) / (f64::from(outer_volume) - f64::from(inner_volume))) as f32;
+        let scale = (x87_step(f64::from(mass))
+            / (x87_step(f64::from(outer_volume)) - f64::from(inner_volume)))
+        .single();
         e.inline_helper().call(0x00ce_bfd0, &args![out, scale]);
     });
     0
@@ -857,9 +863,10 @@ pub fn hkp_inertia_tensor_computer_compute_box_surface_mass_properties(
     let reduce = |half: f32| (f64::from(half) - f64::from(thickness)) as f32;
     let inner = [reduce(x), reduce(y), reduce(z)];
     let eight = e.mem.f64(EIGHT);
-    let outer_volume = (((f64::from(x) * eight) * f64::from(y)) * f64::from(z)) as f32;
-    let inner_volume =
-        (((eight * f64::from(inner[0])) * f64::from(inner[1])) * f64::from(inner[2])) as f32;
+    let outer_volume = (((x87_step(f64::from(x)) * eight) * f64::from(y)) * f64::from(z)).single();
+    let inner_volume = (((x87_step(eight) * f64::from(inner[0])) * f64::from(inner[1]))
+        * f64::from(inner[2]))
+    .single();
     e.with_stack(0xd0, |e, frame| {
         let (inner_extents, outer, hollow) =
             (frame.addr(), frame.addr() + 0x10, frame.addr() + 0x60);
@@ -879,7 +886,9 @@ pub fn hkp_inertia_tensor_computer_compute_box_surface_mass_properties(
         )
         .u32();
         subtract_record(e, outer, hollow, out);
-        let scale = (f64::from(mass) / (f64::from(outer_volume) - f64::from(inner_volume))) as f32;
+        let scale = (x87_step(f64::from(mass))
+            / (x87_step(f64::from(outer_volume)) - f64::from(inner_volume)))
+        .single();
         e.call(0x00ce_bfd0, &engine_core::args![Ptr::<()>::new(out), scale]);
     });
     0
@@ -1061,7 +1070,8 @@ pub fn internal_inertia_tensor_computer_comp_volume_integrals(
                             accumulate(
                                 e,
                                 t + base + 4 * lane,
-                                f64::from(unit[lane as usize]) * load(e, factor),
+                                (x87_step(f64::from(unit[lane as usize])) * load(e, factor))
+                                    .value(),
                             );
                         }
                     }
@@ -1071,11 +1081,19 @@ pub fn internal_inertia_tensor_computer_comp_volume_integrals(
     }
     let half = e.mem.f64(HALF_D);
     for offset in [0x68, 0x6c, 0x70, 0x80, 0x84, 0x88] {
-        store(e, t + offset, load(e, t + offset) * half);
+        store(
+            e,
+            t + offset,
+            (x87_step(load(e, t + offset)) * half).value(),
+        );
     }
     let three = e.mem.f64(THREE_D);
     for offset in [0x74, 0x78, 0x7c] {
-        store(e, t + offset, load(e, t + offset) / three);
+        store(
+            e,
+            t + offset,
+            (x87_step(load(e, t + offset)) / three).value(),
+        );
     }
 }
 
@@ -1951,11 +1969,12 @@ pub fn hkp_inertia_tensor_computer_compute_capsule_volume_mass_properties(
         e.mem.set_u32(array, buffer);
         e.mem.set_u32(array + 8, 0x8000_0003);
         let (r, l, m) = (f64::from(radius), f64::from(length), f64::from(mass));
-        let sphere_volume = (((r * e.mem.f64(SPHERE_VOLUME_FACTOR)) * r) * r) as f32;
-        let cylinder_volume = (((r * e.mem.f64(PI_D)) * r) * l) as f32;
+        let sphere_volume = (((x87_step(r) * e.mem.f64(SPHERE_VOLUME_FACTOR)) * r) * r).single();
+        let cylinder_volume = (((x87_step(r) * e.mem.f64(PI_D)) * r) * l).single();
         let total = (f64::from(cylinder_volume) + f64::from(sphere_volume)) as f32;
-        let sphere_mass = ((f64::from(sphere_volume) * m) / f64::from(total)) as f32;
-        let cylinder_mass = ((f64::from(cylinder_volume) * m) / f64::from(total)) as f32;
+        let sphere_mass = ((x87_step(f64::from(sphere_volume)) * m) / f64::from(total)).single();
+        let cylinder_mass =
+            ((x87_step(f64::from(cylinder_volume)) * m) / f64::from(total)).single();
         // The cylinder.
         let slot = push_element(e, array);
         let (ip, ip_z) = cylinder_diagonal(e, radius, length);
@@ -1975,8 +1994,8 @@ pub fn hkp_inertia_tensor_computer_compute_capsule_volume_mass_properties(
             (rotation, mid),
         );
         // The two hemispheres.
-        let half_mass = (f64::from(sphere_mass) * e.mem.f64(HALF_D)) as f32;
-        let half_volume = (f64::from(sphere_volume) * e.mem.f64(HALF_D)) as f32;
+        let half_mass = (x87_step(f64::from(sphere_mass)) * e.mem.f64(HALF_D)).single();
+        let half_volume = (x87_step(f64::from(sphere_volume)) * e.mem.f64(HALF_D)).single();
         let half_length = l * e.mem.f64(HALF_D);
         // The signed half length along the axis and the double giving the centre of mass.
         let hemispheres = [
@@ -1987,7 +2006,7 @@ pub fn hkp_inertia_tensor_computer_compute_capsule_volume_mass_properties(
             store_vec(e, offset, [0.0, 0.0, half, 0.0]);
             e.call(SET_ROTATED_DIR, &args![offset, rows, offset]);
             let moved = load_vec(e, offset);
-            let centre_z = (f64::from(radius) * e.mem.f64(centre_factor)) as f32;
+            let centre_z = (x87_step(f64::from(radius)) * e.mem.f64(centre_factor)).single();
             let translation: Vec4 = std::array::from_fn(|lane| mid[lane] + moved[lane]);
             for row in 0..3 {
                 zero_vector(e, record + INERTIA + 0x10 * row);
@@ -2061,7 +2080,7 @@ pub fn hkp_inertia_tensor_computer_compute_cylinder_volume_mass_properties(
         let sum = add(va, vb);
         let mid: Vec4 = std::array::from_fn(|lane| half * sum[lane]);
         let (r, l) = (f64::from(radius), f64::from(length));
-        let volume = (((r * e.mem.f64(PI_D)) * r) * l) as f32;
+        let volume = (((x87_step(r) * e.mem.f64(PI_D)) * r) * l).single();
         let mass_q = x87_quiet(mass);
         e.mem.set_u32(array, buffer);
         e.mem.set_u32(array + 8, 0x8000_0001);
@@ -2149,7 +2168,7 @@ pub fn fn_00cefb90(
             } else if length < limit {
                 e.global::<f32>(TINY_AREA)
             } else {
-                (f64::from(length) * e.mem.f64(HALF_D)) as f32
+                (x87_step(f64::from(length)) * e.mem.f64(HALF_D)).single()
             };
             e.mem.set_f32(weights.wrapping_add(4 * face), weight);
             total = (f64::from(weight) + f64::from(total)) as f32;
@@ -2161,7 +2180,8 @@ pub fn fn_00cefb90(
                 store_vec(e, corners + 0x10 * word, corner);
             }
             let weight = e.mem.f32(weights.wrapping_add(4 * face));
-            let part = ((f64::from(weight) * f64::from(mass_q)) / f64::from(total)) as f32;
+            let part =
+                ((x87_step(f64::from(weight)) * f64::from(mass_q)) / f64::from(total)).single();
             for step in 0..5 {
                 zero_vector(e, record + 0x10 * step);
             }

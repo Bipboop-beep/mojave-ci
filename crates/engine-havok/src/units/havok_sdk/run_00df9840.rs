@@ -15,6 +15,7 @@
 //! and +0x6c the number of points of the simplex.
 
 use crate::x87::rsqrt_estimate;
+use engine_core::x87::x87_step;
 
 #[allow(unused_imports)]
 use crate::prelude::*;
@@ -474,7 +475,7 @@ pub fn fn_00df9fe0(e: &mut Engine, this: Ptr, out: Ptr, status: Ptr) -> bool {
                         x * y
                     }));
                     let bound = (epsilon as f64 * norm_squared as f64) as f32;
-                    let accepted = bound as f64 >= side as f64 * side as f64;
+                    let accepted = bound as f64 >= (x87_step(side as f64) * side as f64).value();
                     if !accepted {
                         e.mem.set_u32(status.addr(), 0);
                         return false;
@@ -568,7 +569,9 @@ pub fn fn_00df9fe0(e: &mut Engine, this: Ptr, out: Ptr, status: Ptr) -> bool {
                     store_vec(e, out.addr(), unit);
                     let norm1 = v0[2].abs() + (v0[1].abs() + v0[0].abs());
                     let tiny: f64 = e.global(TINY);
-                    let t_value = (norm1 as f64 / (norm1 as f64 + norm1 as f64 + tiny)) as f32;
+                    let t_value = (x87_step(norm1 as f64)
+                        / (x87_step(norm1 as f64) + norm1 as f64 + tiny))
+                        .single();
                     let ones = load_vec(e, ONES);
                     let first_points = e.mem.u32(t + 0x60);
                     let a0 = load_vec(e, first_points);

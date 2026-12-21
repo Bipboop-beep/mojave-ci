@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 use super::hkpboxmotion::{add, mul};
 use super::hkpsphereshape::{copy_vec, load_bits, load_vec, store_bits, store_vec};
@@ -123,7 +124,7 @@ pub fn hkp_vehicle_data_init(e: &mut Engine, this: Ptr, wheel_transforms: u32, c
     );
     let inertia = [weighted[0], weighted[1], weighted[2], 1.0];
     let mass = e.call(GET_MASS, &args![chassis + 0xe0]).f64();
-    let inverse_mass = (1.0f64 / mass) as f32;
+    let inverse_mass = (x87_step(1.0f64) / mass).single();
     let scaled = mul([inverse_mass; 4], inertia);
     store_vec(e, data + 0x180, scaled);
     e.with_stack(FRAME_SIZE, |e, frame| {
@@ -178,7 +179,8 @@ pub fn hkp_vehicle_data_init(e: &mut Engine, this: Ptr, wheel_transforms: u32, c
             store_vec(e, description + axle.wrapping_mul(0x10), moved);
             // The product stays in extended precision for the addition and is rounded to
             // `float` when stored; the `double` here holds the 48-bit product exactly.
-            let product = f64::from(e.mem.f32(wheel + 4)) * f64::from(e.mem.f32(wheel));
+            let product =
+                (x87_step(f64::from(e.mem.f32(wheel + 4))) * f64::from(e.mem.f32(wheel))).value();
             let sum_address = description + DESCRIPTION_AXLE_SUMS + axle.wrapping_mul(4);
             let sum = product + f64::from(e.mem.f32(sum_address));
             e.mem.set_f32(sum_address, sum as f32);

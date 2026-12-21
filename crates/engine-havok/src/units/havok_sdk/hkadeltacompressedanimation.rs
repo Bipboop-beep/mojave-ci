@@ -24,6 +24,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::units::havok_sdk::hkpconvexradiusviewer::time_stamp_low;
+use engine_core::x87::x87_step;
 
 /// `TlsGetValue` import slot and the TLS index of the profiling record stream (`0126835c`).
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
@@ -959,7 +960,9 @@ pub fn sample_partial_with_data_chunks(
         for value in 0..float_count {
             let at = block_buffer.wrapping_add(index.wrapping_mul(4));
             let target = out.wrapping_add(4 * value);
-            let added = f64::from(e.mem.f32(at)) * f64::from(delta) + f64::from(e.mem.f32(target));
+            let added = (x87_step(f64::from(e.mem.f32(at))) * f64::from(delta)
+                + f64::from(e.mem.f32(target)))
+            .value();
             e.mem.set_f32(target, added as f32);
             index = index.wrapping_add(step);
         }
@@ -1109,7 +1112,9 @@ pub fn sample_partial_tracks(
         for value in 0..float_count {
             let at = following.wrapping_add(index.wrapping_mul(4));
             let target = out.wrapping_add(4 * value);
-            let added = f64::from(e.mem.f32(at)) * f64::from(delta) + f64::from(e.mem.f32(target));
+            let added = (x87_step(f64::from(e.mem.f32(at))) * f64::from(delta)
+                + f64::from(e.mem.f32(target)))
+            .value();
             e.mem.set_f32(target, added as f32);
             index = index.wrapping_add(e.mem.u32(a + BLOCK_SIZE));
         }

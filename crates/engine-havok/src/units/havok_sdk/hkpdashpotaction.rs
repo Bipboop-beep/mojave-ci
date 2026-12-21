@@ -11,6 +11,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 use super::hkpsphereshape::{load_vec, profile_record, store_vec, zip_with, PROFILE_END};
 
@@ -115,7 +116,7 @@ pub fn hkp_dashpot_action_apply_action(e: &mut Engine, this: Ptr, step_info: Ptr
     let delta = e.mem.f32(step_info.addr() + 8);
     let (entity_a, entity_b) = (e.mem.u32(me + 0x18), e.mem.u32(me + 0x1c));
     let time_scale: f64 = e.global(TIME_SCALE);
-    let scaled = (f64::from(delta) * time_scale) as f32;
+    let scaled = (x87_step(f64::from(delta)) * time_scale).single();
     e.with_stack(0x30, |e, block| {
         let (world_b, world_a, reaction) = (block.addr(), block.addr() + 0x10, block.addr() + 0x20);
         e.call(

@@ -14,6 +14,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::types::BSSimpleList;
+use engine_core::x87::x87_step;
 
 /// Per-thread word the Havok-allocating functions set to 0x10 (`TLS + 0x2b4`).
 const SCOPE_WORD: u32 = 0x2b4;
@@ -388,7 +389,7 @@ pub fn bhk_rigid_body_cinfo_scale(e: &mut Engine, this: Ptr<BhkRigidBodyCinfo>, 
         let value = e.mem.f32(at);
         e.mem.set_f32(at, scale * value);
     }
-    let cube = ((scale as f64 * scale as f64) * scale as f64) as f32;
+    let cube = ((x87_step(scale as f64) * scale as f64) * scale as f64).single();
     for column in [0x70u32, 0x80, 0x90] {
         for lane in 0..3 {
             let at = base + column + 4 * lane;

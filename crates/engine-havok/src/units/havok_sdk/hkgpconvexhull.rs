@@ -7,6 +7,7 @@ use crate::units::havok_sdk::hkpsphereshape::{
     copy_vec, inverse_length, load_bits, load_vec, maxps, minps, profile_record, rcp_estimate,
     shufps, store_vec, sum3, unpckhps, zip_with, Vec4, PROFILE_END, SIGN_MASK, ZERO_F32,
 };
+use engine_core::x87::x87_step;
 
 /// The memory router (`0x00c8_5750`): its field `+0x10` is the allocator the block is freed through.
 const MEMORY_ROUTER: u32 = 0x00c8_5750;
@@ -714,13 +715,13 @@ pub fn fn_00d75920(
         let extent = sub(high, low);
         let squares = mul(extent, extent);
         let length = sum3(squares).sqrt();
-        let step = ((fld(margin) * half_double) * fld(length)) as f32;
+        let step = ((x87_step(fld(margin)) * half_double) * fld(length)).single();
         let spread = [step, step, step, e.mem.f32(ZERO_F32)];
         low = sub(low, spread);
         high = add(spread, high);
     }
     if scale != 1.0 {
-        let half_scale = (half_double * fld(scale)) as f32;
+        let half_scale = (x87_step(half_double) * fld(scale)).single();
         let extent = sub(high, low);
         let reach = mul(splat(half_scale), extent);
         let centre = mul(splat(e.mem.f32(HALF_FLOAT)), add(high, low));
@@ -3042,7 +3043,7 @@ const REFERENCE_SCALE_DOUBLE: u32 = 0x0101_db80;
 /// by `00c90940`). The temporary arrays are released through the allocator.
 pub fn fn_00d79ab0(e: &mut Engine, hull: Ptr<HkgpConvexHull>, points: Ptr, out: Ptr, radius: f32) {
     let margin: f64 = e.global(WIDTH_MARGIN_DOUBLE);
-    let sum = (fld(radius) + fld(radius) + margin) as f32;
+    let sum = (x87_step(fld(radius)) + fld(radius) + margin).single();
     let width = if fld(sum) < margin {
         x87_quiet(e.global::<f32>(WIDTH_MINIMUM_FLOAT))
     } else {
@@ -3050,7 +3051,7 @@ pub fn fn_00d79ab0(e: &mut Engine, hull: Ptr<HkgpConvexHull>, points: Ptr, out: 
     };
     let squared = (fld(width) * fld(width)) as f32;
     let half_double: f64 = e.global(HALF_DOUBLE);
-    let extent = ((-fld(width)) * half_double) as f32;
+    let extent = ((-x87_step(fld(width))) * half_double).single();
     let half_float = e.mem.f32(HALF_FLOAT);
     e.with_stack(0x20, |e, block| {
         let centres = block.addr();
@@ -3180,8 +3181,9 @@ pub fn fn_00d79ab0(e: &mut Engine, hull: Ptr<HkgpConvexHull>, points: Ptr, out: 
                                                     .u32();
                                                 reference = x87_quiet(e.mem.f32(found));
                                             }
-                                            let scaled = fld(reference)
-                                                * e.global::<f64>(REFERENCE_SCALE_DOUBLE);
+                                            let scaled = (x87_step(fld(reference))
+                                                * e.global::<f64>(REFERENCE_SCALE_DOUBLE))
+                                            .value();
                                             if scaled < fld(distance) {
                                                 walk = e.mem.i32(candidates + 4);
                                             }
@@ -5977,7 +5979,9 @@ pub fn hkgp_convex_hull_impl_get_oriented_rectangle(
                         ],
                     )
                     .f32();
-                let volume = ((fld(e.mem.f32(high)) - fld(e.mem.f32(low))) * fld(product)) as f32;
+                let volume = ((x87_step(fld(e.mem.f32(high))) - fld(e.mem.f32(low)))
+                    * fld(product))
+                .single();
                 if fld(volume) < fld(best_volume) {
                     best_width = width;
                     copy_vec(e, sizes, size_out.addr());
@@ -5992,7 +5996,7 @@ pub fn hkgp_convex_hull_impl_get_oriented_rectangle(
         }
     });
     let half: f64 = e.global(HALF_DOUBLE);
-    let third = (fld(e.mem.f32(size_out.addr() + 8)) * half) as f32;
+    let third = (x87_step(fld(e.mem.f32(size_out.addr() + 8))) * half).single();
     e.mem.set_f32(size_out.addr() + 8, third);
     let negated = -x87_quiet(e.mem.f32(size_out.addr() + 8));
     let axis = load_vec(e, frame_out.addr() + 0x20);

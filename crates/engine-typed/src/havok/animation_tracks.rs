@@ -12,6 +12,7 @@ use super::height_field_bv_tree::allocator as memory_allocator;
 use super::sdk::{add4, load4, mul4, store4, sub4, Lanes as Vec4};
 use engine_core::estimate::rcp;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 use engine_core::x87::{rsqrt_estimate, x87_quiet, x87_quiet_bits};
 
 struct TrackContext {
@@ -197,8 +198,9 @@ pub(in crate::havok) fn and_bits(v: Vec4, mask: [u32; 4]) -> Vec4 {
 
 #[allow(clippy::cast_possible_truncation)]
 fn blend(first: f32, second: f32, first_weight: f32, second_weight: f32) -> f32 {
-    (f64::from(second) * f64::from(second_weight) + f64::from(first) * f64::from(first_weight))
-        as f32
+    (x87_step(f64::from(second)) * f64::from(second_weight)
+        + x87_step(f64::from(first)) * f64::from(first_weight))
+    .single()
 }
 
 fn bone_count(e: &Engine, pose: u32) -> i32 {
@@ -715,7 +717,7 @@ fn initialize_in_frame(
         blocks = 1;
     }
     let duration = f64::from(e.mem.f32(this + 0xc));
-    let frame_time = duration / f64::from(frames.wrapping_sub(1));
+    let frame_time = (x87_step(duration) / f64::from(frames.wrapping_sub(1))).value();
     let tracks = e.mem.u32(this + 0x10);
     let float_tracks = e.mem.u32(this + 0x14);
     e.mem.set_u32(this + 0x2c, blocks as u32);
@@ -748,7 +750,8 @@ fn initialize_in_frame(
             let last_frame = frames_in_block.wrapping_sub(1);
             let mut cursor = e.mem.u32(this + 0x78);
             let frame_count = e.mem.u32(this + 0x28).wrapping_sub(1) as i32;
-            let step = f64::from(e.mem.f32(this + 0xc)) / f64::from(frame_count);
+            let step =
+                (x87_step(f64::from(e.mem.f32(this + 0xc))) / f64::from(frame_count)).value();
             let header = e.mem.u32(this + 0x34);
             let ramp_end = (step * f64::from(last_frame)) as f32;
             engine_core::typed_call!(
@@ -2952,7 +2955,7 @@ pub fn decompress(
             let unit = 1u32 << (width & 31);
             e.mem.set_u32(parameters, width);
             let negated = -f64::from(f32::from_bits(minimum));
-            let value = (negated * f64::from(unit as i32)) / f64::from(f32::from_bits(range));
+            let value = ((x87_step(negated) * f64::from(unit as i32)) / f64::from(f32::from_bits(range))).value();
             let mut quantised = fistp_truncate_low(value);
             e.mem.set_u32(parameters + 4, quantised);
             if quantised == unit {
@@ -3055,7 +3058,7 @@ pub fn sample_wavelet_chunks(
             for row in 0..count {
                 let low = f64::from(e.mem.f32(cell(table, row, block_size, column)));
                 let high = f64::from(e.mem.f32(cell(table, row, block_size, column) + 4));
-                let value = (high * f64::from(time) + low * f64::from(rest)) as f32;
+                let value = (x87_step(high) * f64::from(time) + x87_step(low) * f64::from(rest)).single();
                 e.mem
                     .set_f32(result.wrapping_add(row.wrapping_mul(4)), value);
             }
@@ -3073,7 +3076,7 @@ pub fn sample_wavelet_chunks(
             for row in 0..count {
                 let high = f64::from(e.mem.f32(cell(table, row, block_size, 0)));
                 let at = result.wrapping_add(row.wrapping_mul(4));
-                let value = (high * f64::from(time) + f64::from(e.mem.f32(at))) as f32;
+                let value = (x87_step(high) * f64::from(time) + f64::from(e.mem.f32(at))).single();
                 e.mem.set_f32(at, value);
             }
         }
@@ -3307,7 +3310,7 @@ pub fn hka_wavelet_compressed_animation_sample_partial_tracks(
                 let this_value = f64::from(x87_quiet(
                     e.mem.f32(source.wrapping_add(index.wrapping_mul(4))),
                 ));
-                let value = (next * delta + this_value * rest) as f32;
+                let value = (x87_step(next) * delta + x87_step(this_value) * rest).single();
                 e.mem
                     .set_f32(result.wrapping_add(row.wrapping_mul(4)), value);
                 index = index.wrapping_add(e.mem.u32(t + 0x2c));
@@ -3354,7 +3357,7 @@ pub fn hka_wavelet_compressed_animation_sample_partial_tracks(
                 ));
                 let at = result.wrapping_add(row.wrapping_mul(4));
                 let sum = f64::from(x87_quiet(e.mem.f32(at)));
-                e.mem.set_f32(at, (value * delta + sum) as f32);
+                e.mem.set_f32(at, (x87_step(value) * delta + sum).single());
                 index = index.wrapping_add(e.mem.u32(t + 0x2c));
             }
             if second != table {
@@ -3789,7 +3792,7 @@ pub fn write_quantized_track(e: &mut Engine, this: Ptr, first: u32, second: u32,
         let scale = f64::from(e.mem.f32(this + 0xc));
         let frames = e.mem.u32(this + 0x28).wrapping_sub(1) as i32;
         let half = e.mem.f64(HALF_F64);
-        let key = truncate_to_int((value / scale) * f64::from(frames) + half);
+        let key = truncate_to_int(((x87_step(value) / scale) * f64::from(frames) + half).value());
         push_back_byte(e, array, key.to_le_bytes()[0]);
     }
 }
@@ -4007,11 +4010,14 @@ pub fn evaluate_basis(e: &mut Engine, time: f32, degree: i32, knots: u32, points
             frame[RIGHT + step] = (knot(e, degree - 1 + j) - time) as f32;
             frame[SAVED] = 0.0;
             for r in 0..step {
-                let sum = f64::from(frame[RIGHT + r + 1]) + f64::from(frame[LEFT + step - r]);
+                let sum = (x87_step(f64::from(frame[RIGHT + r + 1]))
+                    + f64::from(frame[LEFT + step - r]))
+                .value();
                 frame[TEMPORARY] = (f64::from(frame[BASIS + r]) / sum) as f32;
                 let temporary = f64::from(frame[TEMPORARY]);
-                frame[BASIS + r] =
-                    (f64::from(frame[RIGHT + r + 1]) * temporary + f64::from(frame[SAVED])) as f32;
+                frame[BASIS + r] = (x87_step(f64::from(frame[RIGHT + r + 1])) * temporary
+                    + f64::from(frame[SAVED]))
+                .single();
                 frame[SAVED] = (temporary * f64::from(frame[LEFT + step - r])) as f32;
             }
             frame[BASIS + step] = frame[SAVED];
@@ -4137,15 +4143,14 @@ pub fn fill_static_lanes(
                     let fraction = if kind == 0 {
                         let step = f64::from(e.mem.u8(data));
                         data = data.wrapping_add(1);
-                        step / 255.0
+                        (x87_step(step) / 255.0).value()
                     } else {
                         let step = f64::from(e.mem.u16(data));
                         data = data.wrapping_add(2);
-                        step / 65535.0
+                        (x87_step(step) / 65535.0).value()
                     };
                     let [minimum, maximum] = bounds[lane as usize];
-                    let value = ((f64::from(maximum) - f64::from(minimum)) * fraction
-                        + f64::from(minimum)) as f32;
+                    let value = ((x87_step(f64::from(maximum)) - f64::from(minimum)) * fraction + f64::from(minimum)).single();
                     e.mem.set_f32(target + 4 * lane, value);
                 }
                 for lane in 0..4u32 {
@@ -4484,7 +4489,10 @@ pub fn hka_spline_compressed_animation_get_block_and_time(
     let fraction = (f64::from(sum) * f64::from(e.mem.f32(this + 0x40))) as f32;
     e.mem.set_f32(fraction_out, fraction);
     let frames = e.mem.u32(this + 0x30).wrapping_sub(1);
-    let scaled = f64::from(fraction) * f64::from(e.mem.f32(this + 0x3c)) * f64::from(frames as i32);
+    let scaled = (x87_step(f64::from(fraction))
+        * f64::from(e.mem.f32(this + 0x3c))
+        * f64::from(frames as i32))
+    .value();
     e.mem.set_u8(
         byte_out,
         engine_core::x87::fistp_chop(scaled).to_le_bytes()[0],
@@ -5024,7 +5032,9 @@ pub fn sample_delta_chunks(
         for value in 0..float_count {
             let at = block_buffer.wrapping_add(index.wrapping_mul(4));
             let target = out.wrapping_add(4 * value);
-            let added = f64::from(e.mem.f32(at)) * f64::from(delta) + f64::from(e.mem.f32(target));
+            let added = (x87_step(f64::from(e.mem.f32(at))) * f64::from(delta)
+                + f64::from(e.mem.f32(target)))
+            .value();
             e.mem.set_f32(target, added as f32);
             index = index.wrapping_add(step);
         }
@@ -5148,7 +5158,9 @@ pub fn sample_partial_tracks(
         for value in 0..float_count {
             let at = following.wrapping_add(index.wrapping_mul(4));
             let target = out.wrapping_add(4 * value);
-            let added = f64::from(e.mem.f32(at)) * f64::from(delta) + f64::from(e.mem.f32(target));
+            let added = (x87_step(f64::from(e.mem.f32(at))) * f64::from(delta)
+                + f64::from(e.mem.f32(target)))
+            .value();
             e.mem.set_f32(target, added as f32);
             index = index.wrapping_add(e.mem.u32(a + BLOCK_SIZE));
         }

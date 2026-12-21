@@ -1,4 +1,5 @@
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 const IDENTITY_ROTATION: u32 = 0x010c_71b0;
 
 const ONE_F32: u32 = 0x0101_2068;
@@ -64,11 +65,11 @@ pub fn track_analysis_recompose(e: &mut Engine, analysis: Ptr, transforms: u32, 
                 let x = f64::from(e.mem.f32(out + 0x10));
                 let y = f64::from(e.mem.f32(out + 0x14));
                 let z = f64::from(e.mem.f32(out + 0x18));
-                let squared = crate::native::to_float(x * x + y * y + z * z);
+                let squared = (x87_step(x) * x + x87_step(y) * y + x87_step(z) * z).single();
                 let remainder = if squared > 1.0 {
                     0.0
                 } else {
-                    1.0 - f64::from(squared)
+                    (x87_step(1.0) - f64::from(squared)).value()
                 };
                 let root = crate::native::to_float(
                     engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,f64::from(crate::native::to_float(remainder))); registers f64::from(crate::native::to_float(remainder)))
