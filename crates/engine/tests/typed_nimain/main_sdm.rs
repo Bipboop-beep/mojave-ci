@@ -53,7 +53,7 @@ fn main_sdm_init_and_construct() {
             0x00a8_fa50,
             0x00a7_4da0,
         ])
-        .control_words(&[MAIN_THREAD])
+        .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             object_world(e);

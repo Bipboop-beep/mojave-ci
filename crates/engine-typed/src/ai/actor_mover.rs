@@ -2162,7 +2162,9 @@ pub fn compute_move_delta(e: &mut Engine, this: Ptr) {
                     actor_p3::actor_get_current_speed(e, Ptr::new(actor))
                 ));
                 let frame_time = f64::from(fpu_copy(e.mem.f32(GLOBAL_TIMER_OBJECT + 0xc)));
-                let step = (frame_time * speed) as f32;
+                let step = f32::from_bits(engine_core::x87::x87_store32(
+                    engine_core::x87::x87_mul(frame_time, speed),
+                ));
                 let built = frame + 0x14;
                 let step_point = typed_call!(
                     leaf::FAMILY,

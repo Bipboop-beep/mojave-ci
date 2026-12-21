@@ -2291,7 +2291,9 @@ pub fn fn_009ddc00(e: &mut Engine, this: Ptr<ActorMover>) {
                 let frame_time = e
                     .call(GLOBAL_TIMER_FLOAT, &args![GLOBAL_TIMER_OBJECT])
                     .f64();
-                let step = (frame_time * speed) as f32;
+                let step = f32::from_bits(engine_core::x87::x87_store32(
+                    engine_core::x87::x87_mul(frame_time, speed),
+                ));
                 let built = frame + 0x14;
                 let step_point = typed_call!(
                     leaf::FAMILY,
