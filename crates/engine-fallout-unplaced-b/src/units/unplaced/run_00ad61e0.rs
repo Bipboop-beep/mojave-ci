@@ -37,7 +37,9 @@ const VECTOR_LAST: u32 = 0x10;
 const VECTOR_END: u32 = 0x14;
 
 /// The number of strings between two addresses (signed division).
-fn string_count(first: u32, last: u32) -> u32 {
+fn string_count(e: &Engine, vector: u32, end: u32) -> u32 {
+    let last = e.mem.u32(vector + end);
+    let first = e.mem.u32(vector + VECTOR_FIRST);
     ((last.wrapping_sub(first) as i32) / STRING_SIZE as i32) as u32
 }
 
@@ -68,17 +70,12 @@ pub fn fn_00ad61e0(e: &mut Engine, this: u32, other: u32) -> u32 {
     if this == other {
         return this;
     }
-    let other_first = e.mem.u32(other + VECTOR_FIRST);
-    let other_last = e.mem.u32(other + VECTOR_LAST);
-    if string_count(other_first, other_last) == 0 {
+    if string_count(e, other, VECTOR_LAST) == 0 {
         e.call(VECTOR_CLEAR, &[this]);
         return this;
     }
-    let wanted = string_count(other_first, other_last);
-    let have = string_count(
-        e.mem.u32(this + VECTOR_FIRST),
-        e.mem.u32(this + VECTOR_LAST),
-    );
+    let wanted = string_count(e, other, VECTOR_LAST);
+    let have = string_count(e, this, VECTOR_LAST);
     if wanted <= have {
         let first = e.mem.u32(this + VECTOR_FIRST);
         let other_last = e.mem.u32(other + VECTOR_LAST);
@@ -88,30 +85,21 @@ pub fn fn_00ad61e0(e: &mut Engine, this: u32, other: u32) -> u32 {
             .u32();
         let last = e.mem.u32(this + VECTOR_LAST);
         destroy_strings(e, copied, last);
-        let count = string_count(
-            e.mem.u32(other + VECTOR_FIRST),
-            e.mem.u32(other + VECTOR_LAST),
-        );
+        let count = string_count(e, other, VECTOR_LAST);
         let end = count
             .wrapping_mul(STRING_SIZE)
             .wrapping_add(e.mem.u32(this + VECTOR_FIRST));
         e.mem.set_u32(this + VECTOR_LAST, end);
         return this;
     }
-    let wanted = string_count(
-        e.mem.u32(other + VECTOR_FIRST),
-        e.mem.u32(other + VECTOR_LAST),
-    );
+    let wanted = string_count(e, other, VECTOR_LAST);
     let capacity = if e.mem.u32(this + VECTOR_FIRST) == 0 {
         0
     } else {
-        string_count(e.mem.u32(this + VECTOR_FIRST), e.mem.u32(this + VECTOR_END))
+        string_count(e, this, VECTOR_END)
     };
     if wanted <= capacity {
-        let have = string_count(
-            e.mem.u32(this + VECTOR_FIRST),
-            e.mem.u32(this + VECTOR_LAST),
-        );
+        let have = string_count(e, this, VECTOR_LAST);
         let middle = have
             .wrapping_mul(STRING_SIZE)
             .wrapping_add(e.mem.u32(other + VECTOR_FIRST));
@@ -142,14 +130,11 @@ pub fn fn_00ad61e0(e: &mut Engine, this: u32, other: u32) -> u32 {
         let first = e.mem.u32(this + VECTOR_FIRST);
         destroy_strings(e, first, last);
         // The code also divides the storage size here and never uses it.
-        let _capacity = string_count(e.mem.u32(this + VECTOR_FIRST), e.mem.u32(this + VECTOR_END));
+        let _capacity = string_count(e, this, VECTOR_END);
         let first = e.mem.u32(this + VECTOR_FIRST);
         e.call(FREE, &[first]);
     }
-    let count = string_count(
-        e.mem.u32(other + VECTOR_FIRST),
-        e.mem.u32(other + VECTOR_LAST),
-    );
+    let count = string_count(e, other, VECTOR_LAST);
     if e.call(VECTOR_ALLOCATE, &[this, count]).u8() != 0 {
         let first = e.mem.u32(this + VECTOR_FIRST);
         let other_last = e.mem.u32(other + VECTOR_LAST);
@@ -352,12 +337,21 @@ mod tests {
         assert_eq!(e.call(0x00ad_61e0, &[this, this]).u32(), this);
         assert_eq!(e.call_log.take().unwrap().len(), 1);
         let empty = vector(&mut e, 0x5000, 0, 0);
+        e.register(VECTOR_CLEAR, |e, a| {
+            let first = e.mem.u32(a[0] + VECTOR_FIRST);
+            e.mem.set_u32(a[0] + VECTOR_LAST, first);
+            0u32.into_ret()
+        });
         e.call_log = Some(vec![]);
         assert_eq!(e.call(0x00ad_61e0, &[this, empty]).u32(), this);
-        assert_eq!(
-            calls(&e.call_log.take().unwrap(), VECTOR_CLEAR),
-            vec![vec![this]]
-        );
+        let log = e.call_log.take().unwrap();
+        assert_eq!(calls(&log, VECTOR_CLEAR), vec![vec![this]]);
+        assert!(calls(&log, VECTOR_ALLOCATE).is_empty());
+        assert!(calls(&log, COPY_STRINGS).is_empty());
+        assert!(calls(&log, STRING_ASSIGN).is_empty());
+        assert_eq!(e.mem.u32(this + VECTOR_FIRST), 0x1000);
+        assert_eq!(e.mem.u32(this + VECTOR_LAST), 0x1000);
+        assert_eq!(e.mem.u32(this + VECTOR_END), 0x1038);
     }
 
     #[test]
@@ -424,6 +418,10 @@ mod tests {
                 assert_eq!(e.mem.u32(this + VECTOR_LAST), 0x9038);
             } else {
                 assert!(calls(&log, STRING_ASSIGN).is_empty());
+                assert!(calls(&log, COPY_STRINGS).is_empty());
+                assert_eq!(e.mem.u32(this + VECTOR_FIRST), 0x1000);
+                assert_eq!(e.mem.u32(this + VECTOR_LAST), 0x101c);
+                assert_eq!(e.mem.u32(this + VECTOR_END), 0x101c);
             }
         }
         // An empty vector without storage frees nothing.
@@ -433,7 +431,11 @@ mod tests {
         let other = vector(&mut e, 0x5000, 1, 1);
         e.call_log = Some(vec![]);
         e.call(0x00ad_61e0, &[this, other]);
-        assert!(calls(&e.call_log.take().unwrap(), FREE).is_empty());
+        let log = e.call_log.take().unwrap();
+        assert!(calls(&log, FREE).is_empty());
+        assert_eq!(calls(&log, VECTOR_ALLOCATE), vec![vec![this, 1]]);
+        assert!(calls(&log, STRING_ASSIGN).is_empty());
+        assert_eq!(e.mem.u32(this + VECTOR_LAST), 0);
     }
 
     #[test]

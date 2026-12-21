@@ -273,7 +273,9 @@ const VECTOR_FIRST: u32 = 0xc;
 const VECTOR_LAST: u32 = 0x10;
 const VECTOR_END: u32 = 0x14;
 
-fn string_span_count(first: u32, last: u32) -> u32 {
+fn string_span_count(e: &Engine, vector: u32, end: u32) -> u32 {
+    let last = e.mem.u32(vector + end);
+    let first = e.mem.u32(vector + VECTOR_FIRST);
     ((last.wrapping_sub(first) as i32) / STRING_SIZE as i32) as u32
 }
 
@@ -359,9 +361,7 @@ pub fn fn_00ad61e0(e: &mut Engine, this: u32, other: u32) -> u32 {
     if this == other {
         return this;
     }
-    let other_first = e.mem.u32(other + VECTOR_FIRST);
-    let other_last = e.mem.u32(other + VECTOR_LAST);
-    if string_span_count(other_first, other_last) == 0 {
+    if string_span_count(e, other, VECTOR_LAST) == 0 {
         typed_call!(
             crate::facegen::FAMILY,
             0x00ac_ac40,
@@ -369,11 +369,8 @@ pub fn fn_00ad61e0(e: &mut Engine, this: u32, other: u32) -> u32 {
         );
         return this;
     }
-    let wanted = string_span_count(other_first, other_last);
-    let have = string_span_count(
-        e.mem.u32(this + VECTOR_FIRST),
-        e.mem.u32(this + VECTOR_LAST),
-    );
+    let wanted = string_span_count(e, other, VECTOR_LAST);
+    let have = string_span_count(e, this, VECTOR_LAST);
     if wanted <= have {
         let first = e.mem.u32(this + VECTOR_FIRST);
         let other_last = e.mem.u32(other + VECTOR_LAST);
@@ -385,30 +382,21 @@ pub fn fn_00ad61e0(e: &mut Engine, this: u32, other: u32) -> u32 {
         );
         let last = e.mem.u32(this + VECTOR_LAST);
         tidy_string_range(e, copied, last);
-        let count = string_span_count(
-            e.mem.u32(other + VECTOR_FIRST),
-            e.mem.u32(other + VECTOR_LAST),
-        );
+        let count = string_span_count(e, other, VECTOR_LAST);
         let end = count
             .wrapping_mul(STRING_SIZE)
             .wrapping_add(e.mem.u32(this + VECTOR_FIRST));
         e.mem.set_u32(this + VECTOR_LAST, end);
         return this;
     }
-    let wanted = string_span_count(
-        e.mem.u32(other + VECTOR_FIRST),
-        e.mem.u32(other + VECTOR_LAST),
-    );
+    let wanted = string_span_count(e, other, VECTOR_LAST);
     let capacity = if e.mem.u32(this + VECTOR_FIRST) == 0 {
         0
     } else {
-        string_span_count(e.mem.u32(this + VECTOR_FIRST), e.mem.u32(this + VECTOR_END))
+        string_span_count(e, this, VECTOR_END)
     };
     if wanted <= capacity {
-        let have = string_span_count(
-            e.mem.u32(this + VECTOR_FIRST),
-            e.mem.u32(this + VECTOR_LAST),
-        );
+        let have = string_span_count(e, this, VECTOR_LAST);
         let middle = have
             .wrapping_mul(STRING_SIZE)
             .wrapping_add(e.mem.u32(other + VECTOR_FIRST));
@@ -442,8 +430,7 @@ pub fn fn_00ad61e0(e: &mut Engine, this: u32, other: u32) -> u32 {
         let last = e.mem.u32(this + VECTOR_LAST);
         let first = e.mem.u32(this + VECTOR_FIRST);
         tidy_string_range(e, first, last);
-        let _capacity =
-            string_span_count(e.mem.u32(this + VECTOR_FIRST), e.mem.u32(this + VECTOR_END));
+        let _capacity = string_span_count(e, this, VECTOR_END);
         let first = e.mem.u32(this + VECTOR_FIRST);
         typed_call!(
             crate::draw_f::FAMILY,
@@ -451,10 +438,7 @@ pub fn fn_00ad61e0(e: &mut Engine, this: u32, other: u32) -> u32 {
             crate::draw_f::memory::operator_delete(e, Ptr::new(first))
         );
     }
-    let count = string_span_count(
-        e.mem.u32(other + VECTOR_FIRST),
-        e.mem.u32(other + VECTOR_LAST),
-    );
+    let count = string_span_count(e, other, VECTOR_LAST);
     if typed_call!(
         crate::facegen::FAMILY,
         0x00ac_ed20,
