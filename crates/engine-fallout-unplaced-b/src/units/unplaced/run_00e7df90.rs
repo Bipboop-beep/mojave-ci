@@ -1823,27 +1823,27 @@ mod tests {
         e.mem.set_u32(matrix + 0x20, 0.6f32.to_bits());
 
         let prev = engine_core::x87::control_word();
-        engine_core::x87::set_control_word(0x007f);
-        assert!(fn_00e7df90(&mut e, 1, Ptr::new(matrix)));
-        let main24 = e.global::<u32>(MATRIX_RESULT);
-
-        engine_core::x87::set_control_word(0x027f);
-        assert!(fn_00e7df90(&mut e, 1, Ptr::new(matrix)));
-        let nearest53 = e.global::<u32>(MATRIX_RESULT);
-
-        engine_core::x87::set_control_word(0x087f);
-        assert!(fn_00e7df90(&mut e, 1, Ptr::new(matrix)));
-        let up53 = e.global::<u32>(MATRIX_RESULT);
-
-        engine_core::x87::set_control_word(0x047f);
-        assert!(fn_00e7df90(&mut e, 1, Ptr::new(matrix)));
-        let down53 = e.global::<u32>(MATRIX_RESULT);
+        let results = [0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f, 0x067f, 0x0a7f].map(|word| {
+            engine_core::x87::set_control_word(word);
+            let ok = fn_00e7df90(&mut e, 1, Ptr::new(matrix));
+            (ok, e.global::<u32>(MATRIX_RESULT))
+        });
         engine_core::x87::set_control_word(prev);
 
-        assert_eq!(main24, 0x4b80_0000);
-        assert_eq!(nearest53, 0x4b80_0001);
-        assert_ne!(main24, nearest53);
-        assert_eq!(up53, 0x4b80_0001);
-        assert_eq!(down53, 0x4b80_0000);
+        // At 2^24 the next binary32 value is two units away. Rounding upward
+        // after each 0.6 addition advances twice. At 53 bits only the store
+        // rounds the sum to binary32, advancing once.
+        assert_eq!(
+            results,
+            [
+                (true, 0x4b80_0000), // nearest, 24 bits
+                (true, 0x4b80_0001), // nearest, 53 bits
+                (true, 0x4b80_0000), // down, 24 bits
+                (true, 0x4b80_0002), // up, 24 bits
+                (true, 0x4b80_0000), // toward zero, 24 bits
+                (true, 0x4b80_0000), // down, 53 bits
+                (true, 0x4b80_0001), // up, 53 bits
+            ]
+        );
     }
 }

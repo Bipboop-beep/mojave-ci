@@ -744,8 +744,18 @@ mod n079_tests {
         e.call_log = Some(vec![]);
         e.call(0x00aa_9fb0, &[this]);
         let log = e.call_log.take().unwrap();
-        assert_eq!(log[1], (IMPORT_ENTER_CRITICAL_SECTION, vec![this + 0x20d8]));
-        assert_eq!(log[2], (IMPORT_LEAVE_CRITICAL_SECTION, vec![this + 0x20d8]));
+        assert_eq!(
+            log,
+            vec![
+                (0x00aa_9fb0, vec![this]),
+                (IMPORT_ENTER_CRITICAL_SECTION, vec![this + 0x20d8]),
+                (0x00aa_a0d0, vec![this, blocks[0]]),
+                (0x00aa_a0d0, vec![this, blocks[1]]),
+                (0x00aa_a0d0, vec![this, blocks[2]]),
+                (0x00aa_a0d0, vec![this, blocks[1]]),
+                (IMPORT_LEAVE_CRITICAL_SECTION, vec![this + 0x20d8]),
+            ]
+        );
         assert_eq!(e.mem.bytes(this, 0x2100), before);
     }
 
