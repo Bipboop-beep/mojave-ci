@@ -178,8 +178,20 @@ fn deleted(e: &mut Engine, a: &[u32]) -> Ret {
 }
 fn listener_args(e: &mut Engine, flags: u32, offset: u32) -> Vec<u32> {
     let base = marked_block(e);
-    e.register(0x0062_e860, |e, a| {
-        e.mem.set_u32(a[0] + 8, 0);
+    let table = marked_block(e);
+    e.mem.set_u32(base + 0x18, 0);
+    e.mem.set_u32(base + 0x34, 0);
+    e.mem.set_u32(base + 0x0c, 0);
+    e.mem.set_u32(base + 0x10, 0);
+    e.register_double(0x0063_1370, move |e, a| {
+        assert_eq!(a, [base, 0, 0, 0]);
+        assert_eq!(e.mem.u32(base), 0x0104_e450);
+        assert_eq!(e.mem.u32(base + 0x14), 0x0104_e440);
+        e.mem.set_u32(base + 0x20, table);
+        Ret::default()
+    });
+    e.register_double(0x004e_e920, move |_, a| {
+        assert_eq!(a, [base + 12]);
         Ret::default()
     });
     e.register_double(0x0040_1030, deleted);
@@ -188,9 +200,25 @@ fn listener_args(e: &mut Engine, flags: u32, offset: u32) -> Vec<u32> {
 
 const FLAGS: &[u32] = &[0, 1, 2, 3, 0xffff_fffe];
 #[test]
+fn destroy_listener() {
+    Diff::new(entry!(0x0062_e860, water::destroy_listener(Ptr)))
+        .family(&env::ENV)
+        .family(&engine_typed::havok::HAVOK)
+        .family(&engine_typed::cell_refs::CELL_REFS)
+        .family(&engine_typed::dispatch::DISPATCH)
+        .goes_by_address(&[0x0040_1030, 0x004e_e920, 0x0063_1370])
+        .setup(|e, _| vec![listener_args(e, 0, 0)[0]])
+        .run()
+        .assert_same();
+}
+#[test]
 fn delete_listener() {
     Diff::new(entry!(0x0062_e750, water::delete_listener(Ptr,u32) -> Ptr))
-        .goes_by_address(&[0x0040_1030])
+        .family(&env::ENV)
+        .family(&engine_typed::havok::HAVOK)
+        .family(&engine_typed::cell_refs::CELL_REFS)
+        .family(&engine_typed::dispatch::DISPATCH)
+        .goes_by_address(&[0x0040_1030, 0x004e_e920, 0x0063_1370])
         .inputs(&[Input::Of(FLAGS)])
         .setup(|e, c| listener_args(e, c.word(0), 0))
         .run()
@@ -200,7 +228,10 @@ fn delete_listener() {
 fn delete_zone_listener() {
     Diff::new(entry!(0x0063_1840, water::delete_zone_listener(u32,u32) -> u32))
         .family(&env::ENV)
-        .goes_by_address(&[0x0040_1030])
+        .family(&engine_typed::havok::HAVOK)
+        .family(&engine_typed::cell_refs::CELL_REFS)
+        .family(&engine_typed::dispatch::DISPATCH)
+        .goes_by_address(&[0x0040_1030, 0x004e_e920, 0x0063_1370])
         .inputs(&[Input::Of(FLAGS)])
         .setup(|e, c| listener_args(e, c.word(0), 0x14))
         .run()

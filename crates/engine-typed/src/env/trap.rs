@@ -490,7 +490,11 @@ pub fn release_hit_buffer(e: &mut Engine, array: Ptr) {
             0x004a_4840,
             crate::forms::lifecycle::query_thread_memory_router(e, tag, array.addr())
         );
-        e.call(0x0062_e350, &args![array, allocator]);
+        typed_call!(
+            FAMILY,
+            0x0062_e350,
+            release_hit_array(e, array, Ptr::new(allocator))
+        );
     });
 }
 // Typed from 0062e170
@@ -1071,8 +1075,71 @@ pub fn update_listener(e: &mut Engine, this: Ptr, seconds: f32) {
     }
 }
 
+// Typed from 0062e350
+pub fn release_hit_array(e: &mut Engine, array: Ptr, allocator: Ptr) {
+    const BORROWED: u32 = 0x8000_0000;
+    typed_call!(
+        havok::FAMILY,
+        0x0062_6870,
+        havok::bodies::clear_count(e, array)
+    );
+    let flags = array.addr() + 8;
+    if e.mem.u32(flags) & BORROWED == 0 {
+        let capacity = typed_call!(
+            havok::FAMILY,
+            0x0062_a100,
+            havok::arrays::word_capacity(e, array)
+        );
+        let data = e.mem.u32(array.addr());
+        typed_call!(
+            havok::FAMILY,
+            0x0066_db70,
+            havok::arrays::free_block(e, allocator, data, capacity)
+        );
+    }
+    e.mem.set_u32(array.addr(), 0);
+    e.mem.set_u32(flags, BORROWED);
+}
+
+// Typed from 0062e3a0
+pub fn delete_listener_from_phantom(e: &mut Engine, phantom: Ptr, flags: u32) -> u32 {
+    let listener = Ptr::new(phantom.addr().wrapping_sub(0x1c));
+    typed_call!(FAMILY, 0x0062_d870, delete_listener(e, listener, flags)).addr()
+}
+
+// Typed from 0062e3b0
+pub fn delete_listener_from_bhk(e: &mut Engine, bhk: Ptr, flags: u32) -> u32 {
+    let listener = Ptr::new(bhk.addr().wrapping_sub(8));
+    typed_call!(FAMILY, 0x0062_d870, delete_listener(e, listener, flags)).addr()
+}
+
+// Typed from 0062e3c0
+pub fn delete_bhk_from_phantom(e: &mut Engine, listener: Ptr, flags: u32) -> u32 {
+    let owner = Ptr::new(listener.addr().wrapping_sub(0x14));
+    typed_call!(FAMILY, 0x0062_d6c0, delete_bhk(e, owner, flags)).addr()
+}
+
+// Typed from 0062e940
+pub fn remove_collidable_entity(e: &mut Engine, listener: Ptr, collidable: Ptr) {
+    let entity = typed_call!(
+        crate::forms::FAMILY,
+        0x004b_5a80,
+        crate::forms::operations::globalfunc_query_3(e, collidable)
+    );
+    typed_call!(
+        havok::FAMILY,
+        0x00c9_a520,
+        havok::world_shapes::bhk_entity_listener_remove_entity(e, listener, entity)
+    );
+}
+
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0062_e350, release_hit_array(Ptr, Ptr)),
+        entry!(0x0062_e940, remove_collidable_entity(Ptr, Ptr)),
+        entry!(0x0062_e3a0,delete_listener_from_phantom(Ptr,u32)->u32),
+        entry!(0x0062_e3b0,delete_listener_from_bhk(Ptr,u32)->u32),
+        entry!(0x0062_e3c0,delete_bhk_from_phantom(Ptr,u32)->u32),
         entry!(0x0062_db40, find_trigger(Ptr, u32) -> Ptr),
         entry!(0x0062_df60, find_reference(Ptr, u32) -> Ptr),
         entry!(0x0062_d6f0, construct_phantom_listener(Ptr) -> Ptr),

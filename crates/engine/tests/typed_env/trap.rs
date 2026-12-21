@@ -192,9 +192,10 @@ fn collector_fixture(e: &mut Engine) -> u32 {
         e.mem.set_u32(a[0] + 4, a[1]);
         Ret::default()
     });
-    e.register_double(0x0062_e350, move |e, a| {
-        assert_eq!(a[1], allocator);
-        e.mem.set_u32(a[0] + 4, 0);
+    e.mem.set_u32(table + 16, 0x0f01_0024);
+    e.register_double(0x0f01_0024, move |e, a| {
+        assert_eq!(a[0], allocator);
+        e.mem.set_u32(allocator + 4, a[1]);
         Ret::default()
     });
     object(e)
@@ -1376,4 +1377,90 @@ impl TrapCases for Diff {
             .family(&engine_typed::forms::FORMS)
             .family(&engine_typed::dispatch::DISPATCH)
     }
+}
+
+#[test]
+fn release_hit_array() {
+    Diff::new(entry!(0x0062_e350, trap::release_hit_array(Ptr, Ptr)))
+        .family(&havok::HAVOK)
+        .inputs(&[Input::Of(&[0, 4, 0x4000_0004, 0x8000_0004, 0xffff_ffff])])
+        .setup(|e, c| {
+            let array = object(e);
+            let allocator = object(e);
+            let table = object(e);
+            let data = object(e);
+            let flags = c.word(0);
+            e.mem.set_u32(array, data);
+            e.mem.set_u32(array + 4, 3);
+            e.mem.set_u32(array + 8, flags);
+            e.mem.set_u32(allocator, table);
+            e.mem.set_u32(table + 16, 0x0f01_4000);
+            e.register_double(0x0f01_4000, move |e, a| {
+                assert_eq!(flags >> 31, 0);
+                assert_eq!(e.mem.u32(array + 4), 0);
+                assert_eq!(a, [allocator, data, (flags & 0x3fff_ffff) << 4]);
+                e.mem.set_u32(data, 0xdead_beef);
+                Ret::default()
+            });
+            vec![array, allocator]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn remove_collidable_entity() {
+    Diff::new(entry!(
+        0x0062_e940,
+        trap::remove_collidable_entity(Ptr, Ptr)
+    ))
+    .goes_by_address(&[0x004b_5a80, 0x00c9_a520])
+    .inputs(&[Input::Of(&[0, 1])])
+    .setup(|e, c| {
+        let listener = object(e);
+        let collidable = object(e);
+        let entity = if c.word(0) == 0 { 0 } else { object(e) };
+        e.register_double(0x004b_5a80, move |_, a| {
+            assert_eq!(a, [collidable]);
+            entity.into_ret()
+        });
+        e.register_double(0x00c9_a520, move |e, a| {
+            assert_eq!(a, [listener, entity]);
+            e.mem.set_u32(listener + 4, entity);
+            Ret::default()
+        });
+        vec![listener, collidable]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn delete_listener_from_phantom() {
+    Diff::new(entry!(0x0062_e3a0,trap::delete_listener_from_phantom(Ptr,u32)->u32))
+        .listener_cases()
+        .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2, 3, 0xffff_ffff])])
+        .setup(|e, c| vec![listener_fixture(e, c.word(0)) + 28, c.word(1)])
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn delete_listener_from_bhk() {
+    Diff::new(entry!(0x0062_e3b0,trap::delete_listener_from_bhk(Ptr,u32)->u32))
+        .listener_cases()
+        .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2, 3, 0xffff_ffff])])
+        .setup(|e, c| vec![listener_fixture(e, c.word(0)) + 8, c.word(1)])
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn delete_bhk_from_phantom() {
+    Diff::new(entry!(0x0062_e3c0,trap::delete_bhk_from_phantom(Ptr,u32)->u32))
+        .listener_cases()
+        .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2, 3, 0xffff_ffff])])
+        .setup(|e, c| vec![listener_fixture(e, c.word(0)) + 20, c.word(1)])
+        .run()
+        .assert_same();
 }

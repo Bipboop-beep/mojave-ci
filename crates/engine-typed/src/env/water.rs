@@ -114,9 +114,38 @@ fn delete_if_owned(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     this
 }
 
+// Typed from 0062e860
+pub fn destroy_listener(e: &mut Engine, listener: Ptr) {
+    let zone = listener.byte_add(0x14);
+    e.mem.set_u32(listener.addr(), 0x0104_e450);
+    e.mem.set_u32(zone.addr(), 0x0104_e440);
+    e.call(0x0063_1370, &args![listener, 0u32, 0u32, 0u32]);
+    let levels = e.mem.u32(listener.addr() + 0x20);
+    typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_1030,
+        crate::draw_f::memory::operator_delete(e, Ptr::new(levels))
+    );
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_da00,
+        crate::cell_refs::cell_walks::visited_cells_drop(e, listener.addr() + 0x34)
+    );
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_0110,
+        crate::havok::zone_target::listener_destructor_body(e, zone)
+    );
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_45d0,
+        crate::cell_refs::operations::tesobjectcell_invoke_2(e, listener)
+    );
+}
+
 // Typed from 0062e750
 pub fn delete_listener(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0062_e860, &args![this]);
+    typed_call!(super::FAMILY, 0x0062_e860, destroy_listener(e, this));
     delete_if_owned(e, this, flags)
 }
 
@@ -827,6 +856,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0063_10c0, body_position(u32) -> u32),
         entry!(0x0063_1100, apply_force(u32, f32, u32)),
         entry!(0x0063_1140, apply_force_at_point(u32, f32, u32, u32)),
+        entry!(0x0062_e860, destroy_listener(Ptr)),
         entry!(0x0062_e750, delete_listener(Ptr,u32) -> Ptr),
         entry!(0x0063_1840, delete_zone_listener(u32,u32) -> u32),
         entry!(0x0063_1750, construct_collidables(Ptr) -> Ptr),
