@@ -2365,7 +2365,8 @@ mod bhkrigidbodyt_object {
                 args![this, 0u32].to_vec()
             })
             .goes_by_address(&[0x00aa_13e0, 0x00a5_ecb0, 0x0045_8620])
-            .run()
+            .goes_by_address(&[0x0062_4b10])
+.run()
             .assert_same();
     }
 

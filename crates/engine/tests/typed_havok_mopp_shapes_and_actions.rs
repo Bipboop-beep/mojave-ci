@@ -875,7 +875,8 @@ mod bhkmousespringaction_service {
         let word = e.tls() + 0x2b4;
         e.mem.set_u32(word, 0x77);
 args![this, created].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x004b_4f40])
+.run().assert_same();
     }
 
     #[test]

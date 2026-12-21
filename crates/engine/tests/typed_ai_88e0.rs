@@ -829,6 +829,7 @@ fn cut_limb_cuts() {
         .goes_by_address(&[0x0043_9f50, 0x00cb_dcb0])
         .goes_by_address(&[0x00cb_e240])
         .goes_by_address(&[0x00a5_b950, 0x00a5_d2c0])
+        .goes_by_address(&[0x004b_4f00])
         .run()
         .assert_same();
 }

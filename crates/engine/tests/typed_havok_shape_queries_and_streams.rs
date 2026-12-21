@@ -1405,6 +1405,7 @@ mod bhkshapephantom_service {
             args![this, array].to_vec()
         })
         .goes_by_address(&[0x0096_ae90, 0x0045_8620, 0x00a5_9af0])
+        .goes_by_address(&[0x0062_4b10])
         .run()
         .assert_same();
     }
