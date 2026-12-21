@@ -33,16 +33,12 @@ const TOPIC_COUNTS: u32 = 0x0119_a41c;
 const TOPIC_ARRAYS: u32 = 0x0119_a43c;
 
 const PLUS_FOUR: u32 = 0x0071_7e50;
-const SET_FLOAT_134: u32 = 0x0050_7780;
-const SET_WORD_14C: u32 = 0x005f_8bb0;
 const NPC_CLEAN_UP: u32 = 0x0060_1750;
 const TOPIC_QUEST_LIST: u32 = 0x005d_8a70;
 const ENTRY_INFO: u32 = 0x0061_9f20;
 const DATA_HANDLER_TOPICS: u32 = 0x0046_12e0;
 const LIST_COUNT: u32 = 0x005a_e380;
-const LARGE_ARRAY_SET_SIZE: u32 = 0x0086_4280;
 const CLEAR_RESPONSES: u32 = 0x0061_cad0;
-const LIST_PUT_BEFORE: u32 = 0x005a_e3d0;
 
 const VT_BASE: u32 = 0x00fe_7000;
 
@@ -253,16 +249,6 @@ fn creature_copy_handles_cast_branches_sounds_and_floats() {
                 Ret::default()
             });
             e.register(PLUS_FOUR, |_, a| a[0].wrapping_add(4).into_ret());
-            e.register_double(SET_FLOAT_134, move |e, a| {
-                push_log(e, log, 0x7780, a[0], a[1]);
-                e.mem.set_u32(a[0] + 0x134, a[1]);
-                Ret::default()
-            });
-            e.register_double(SET_WORD_14C, move |e, a| {
-                push_log(e, log, 0x8bb0, a[0], a[1]);
-                e.mem.set_u32(a[0] + 0x14c, a[1]);
-                Ret::default()
-            });
             vec![this, src]
         })
         .run()
@@ -1349,7 +1335,7 @@ fn large_array_insert_handles_grow_set_at_grow_and_shift() {
         let index = match case.word(0) {
             0 => 5, // index > size -> SetAtGrow
             1 => 1, // mid insert, fits without grow
-            2 => 0, // front insert, triggers LARGE_ARRAY_SET_SIZE
+            2 => 0, // front insert, exercises the native resize and releases old storage
             _ => 1, // compacts holes first, then grows and inserts
         };
         e.register_double(0x0096_afc0, |e, a| {
@@ -1361,20 +1347,6 @@ fn large_array_insert_handles_grow_set_at_grow_and_shift() {
         });
         e.register_double(0x0086_4240, move |e, a| {
             push_log(e, log, 0x4240, a[1], e.mem.u32(a[2]));
-            Ret::default()
-        });
-        e.register_double(LARGE_ARRAY_SET_SIZE, move |e, a| {
-            let new_max = a[1];
-            let old_base = e.mem.u32(a[0] + 4);
-            let old_size = e.mem.u32(a[0] + 0xc);
-            let fresh = alloc_sentinel(e, new_max.max(1) * 4);
-            for i in 0..old_size.min(new_max) {
-                let w = e.mem.u32(old_base + i * 4);
-                e.mem.set_u32(fresh + i * 4, w);
-            }
-            e.mem.set_u32(a[0] + 4, fresh);
-            e.mem.set_u32(a[0] + 8, new_max);
-            push_log(e, log, 0x4280, a[0], new_max);
             Ret::default()
         });
         vec![arr, index, 0x9999]
@@ -1685,24 +1657,15 @@ fn list_insert_ordered_covers_empty_dup_before_tail_and_guards() {
         0x0061_f360,
         unplaced_a_006::list_insert_ordered(u32, Ptr)
     ))
+    .family(&SCENE)
+    .family_with_doubles(&CRT)
     .family(&FORMS)
     .family(&leaf::LEAVES)
     .family_with_doubles(&AI)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
         let log = make_log(e);
-        e.register_double(LIST_PUT_BEFORE, move |e, a| {
-            let value = e.mem.u32(a[1]);
-            push_log(e, log, 0xe3d0, a[0], value);
-            if e.mem.u32(a[0]) != 0 {
-                let next = alloc_sentinel(e, 8);
-                e.mem.set_u32(next, e.mem.u32(a[0]));
-                e.mem.set_u32(next + 4, e.mem.u32(a[0] + 4));
-                e.mem.set_u32(a[0] + 4, next);
-            }
-            e.mem.set_u32(a[0], value);
-            Ret::default()
-        });
+        e.register_double(0x0040_1000, |e, a| alloc_sentinel(e, a[0]).into_ret());
         e.register_double(0x0090_5820, move |e, a| {
             let value = e.mem.u32(a[1]);
             push_log(e, log, 0x5820, a[0], value);
@@ -1717,7 +1680,7 @@ fn list_insert_ordered_covers_empty_dup_before_tail_and_guards() {
             0 => vec![0, list], // value == 0
             1 => vec![0x50, 0], // list == 0
             2 => {
-                // empty list -> LIST_PUT_BEFORE at head
+                // empty list -> prepend at head
                 build_list_nodes(e, list, &[]);
                 vec![0x50, list]
             }
@@ -1727,7 +1690,7 @@ fn list_insert_ordered_covers_empty_dup_before_tail_and_guards() {
                 vec![0x50, list]
             }
             4 => {
-                // insert before smaller element -> LIST_PUT_BEFORE at mid node
+                // insert before smaller element -> prepend at mid node
                 build_list_nodes(e, list, &[0x90, 0x40, 0x10]);
                 vec![0x60, list]
             }

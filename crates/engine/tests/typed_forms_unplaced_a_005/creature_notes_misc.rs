@@ -35,10 +35,6 @@ fn record_20_alloc_and_init() {
     .family(&magic::MAGIC)
     .setup(|e, _| {
         let obj = alloc_filled(e, 0x20);
-        e.register_double(0x0060_0ab0, |e, a| {
-            e.mem.set_u32(a[0].wrapping_add(0x10), a[1]);
-            Ret::default()
-        });
         vec![obj]
     })
     .run()
@@ -63,10 +59,6 @@ fn record_20_alloc_and_init() {
             } else {
                 0u32.into_ret()
             }
-        });
-        e.register_double(0x0060_0ab0, |e, a| {
-            e.mem.set_u32(a[0].wrapping_add(0x10), a[1]);
-            Ret::default()
         });
         vec![
             0x1111_0001,

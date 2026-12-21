@@ -38,7 +38,6 @@ const VTABLE_BHK_SPHERE_REP_SHAPE: u32 = 0x0103_0b0c;
 
 /// Non-native and overridable callees kept as `e.call`.
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
-const SETTER_00600AB0: u32 = 0x0060_0ab0;
 const PARSE_PARAMETERS: u32 = 0x005a_ccb0;
 const REFR_ACTIVATE: u32 = 0x0057_3170;
 const ARMOR_NOTE_SOUND: u32 = 0x0051_2d40;
@@ -77,7 +76,11 @@ fn apply_six_setters(e: &mut Engine, object: Ptr, vals: [u32; 6]) {
         0x0041_fd00,
         magic::fields::non_actor_magic_caster_set_current_spell(e, object, vals[3])
     );
-    e.call(SETTER_00600AB0, &args![object, vals[4]]);
+    typed_call!(
+        FAMILY,
+        0x0060_0ab0,
+        super::super::unplaced_a_006::set_word_14(e, object, vals[4])
+    );
     typed_call!(
         cell_refs::FAMILY,
         0x0043_7730,

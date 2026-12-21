@@ -26,16 +26,12 @@ const RTTI_TES_CREATURE: u32 = 0x0118_3a00;
 
 /// Unconverted callees retained as address calls.
 const PLUS_FOUR: u32 = 0x0071_7e50;
-const SET_FLOAT_134: u32 = 0x0050_7780;
-const SET_WORD_14C: u32 = 0x005f_8bb0;
 const NPC_CLEAN_UP: u32 = 0x0060_1750;
 const TOPIC_QUEST_LIST: u32 = 0x005d_8a70;
 const ENTRY_INFO: u32 = 0x0061_9f20;
 const DATA_HANDLER_TOPICS: u32 = 0x0046_12e0;
 const LIST_COUNT: u32 = 0x005a_e380;
-const LARGE_ARRAY_SET_SIZE: u32 = 0x0086_4280;
 const CLEAR_RESPONSES: u32 = 0x0061_cad0;
-const LIST_PUT_BEFORE: u32 = 0x005a_e3d0;
 
 /// Globals read by topic, form and NPC helpers.
 const DATA_HANDLER_GLOBAL: u32 = 0x011c_3f2c;
@@ -228,7 +224,11 @@ pub fn creature_copy(e: &mut Engine, this: Ptr, source: u32) {
         0x0082_1640,
         magic::fields::magicshaderhiteffect_read_f32_at_134(e, Ptr::new(creature))
     );
-    e.call(SET_FLOAT_134, &args![this, f_134.to_bits()]);
+    typed_call!(
+        FAMILY,
+        0x0050_7780,
+        super::unplaced_a_005::weapons::set_float_134(e, this, f_134)
+    );
 
     let f_13c = typed_call!(
         cell_refs::FAMILY,
@@ -297,7 +297,11 @@ pub fn creature_copy(e: &mut Engine, this: Ptr, source: u32) {
         0x005f_9b30,
         creature_word_14c(e, Ptr::new(creature))
     );
-    e.call(SET_WORD_14C, &args![this, word_14c]);
+    typed_call!(
+        FAMILY,
+        0x005f_8bb0,
+        super::unplaced_a_005::creature_notes_misc::set_word_14c(e, this, word_14c)
+    );
 
     let paired = typed_call!(
         ai::FAMILY,
@@ -1135,9 +1139,14 @@ pub fn large_array_insert(e: &mut Engine, this: Ptr<NiTLargeArray>, index: u32, 
     let needed = e.get(this, NiTLargeArray::m_uiSize).wrapping_add(1);
     if e.get(this, NiTLargeArray::m_uiMaxSize) < needed {
         let grow_by = e.get(this, NiTLargeArray::m_uiGrowBy);
-        e.call(
-            LARGE_ARRAY_SET_SIZE,
-            &args![this, needed.wrapping_add(grow_by)],
+        typed_call!(
+            dispatch::FAMILY,
+            0x0086_4280,
+            dispatch::unplaced_b_g2::large_array_set_size(
+                e,
+                Ptr::new(this.addr()),
+                needed.wrapping_add(grow_by)
+            )
         );
     }
     let size = e.get(this, NiTLargeArray::m_uiSize);
@@ -1363,7 +1372,7 @@ pub fn list_insert_ordered(e: &mut Engine, value: u32, list: Ptr) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), value);
         if typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list)) {
-            e.call(LIST_PUT_BEFORE, &args![list, slot]);
+            super::unplaced_a_005::prepend(e, list, slot);
             return;
         }
         let mut node = list.addr();
@@ -1377,7 +1386,7 @@ pub fn list_insert_ordered(e: &mut Engine, value: u32, list: Ptr) {
                 return;
             }
             if typed_call!(FAMILY, 0x0061_f420, u32_less(e, item, current)) {
-                e.call(LIST_PUT_BEFORE, &args![node, slot]);
+                super::unplaced_a_005::prepend(e, node, slot);
                 return;
             }
             if typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node)) == 0 {
