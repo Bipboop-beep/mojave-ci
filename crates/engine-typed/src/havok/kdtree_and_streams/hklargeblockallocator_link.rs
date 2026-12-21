@@ -68,7 +68,7 @@ pub fn hk_large_block_allocator_alloc_large(e: &mut Engine, this: Ptr, size: u32
                 let mask = (doubled.wrapping_neg() | doubled) & word(e, base + 8);
                 node = 0;
                 if mask != 0 {
-                    let lowest = mask.isolate_lowest_one();
+                    let lowest = mask & mask.wrapping_neg();
                     let bin = typed_call!(FAMILY,0x00dd_7e70, crate::havok::kdtree_and_streams::hklargeblockallocator_dispatch::is_the_base_two_logarithm_of_a_power_of_two(e, lowest));
                     node = word(e, bin_address(base, bin));
                 }

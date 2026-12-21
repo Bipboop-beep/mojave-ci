@@ -461,7 +461,7 @@ pub fn split_tree_entries(
         };
         let half_word = |words: &[u32; 4], index: u32| -> u16 {
             let word = words[(index / 2) as usize];
-            if index.is_multiple_of(2) {
+            if index % 2 == 0 {
                 u16::from_le_bytes([word.to_le_bytes()[0], word.to_le_bytes()[1]])
             } else {
                 (word >> 16) as u16

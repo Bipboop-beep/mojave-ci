@@ -4,7 +4,7 @@ const SAME_DISTANCE: u32 = 0x0101_7d00;
 use crate::havok::mesh_geometry::compare_flags;
 
 pub(in crate::havok) fn test_parity_even(ah: u8, mask: u8) -> bool {
-    (ah & mask).count_ones().is_multiple_of(2)
+    (ah & mask).count_ones() % 2 == 0
 }
 
 // Typed from 00ddce80
