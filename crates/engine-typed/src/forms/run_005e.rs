@@ -27,7 +27,15 @@ const ARRAY_VTABLE: u32 = 0x0103_d418;
 /// Sets the name (`004f8ac0` with `name`), then calls the object's vtable +0x18 with `flag` and
 /// answers what it answers (the call is the last instruction before the return).
 pub fn set_name_then_slot(e: &mut Engine, this: Ptr, name: u32, flag: u8) -> u32 {
-    e.call(0x004f_8ac0, &args![this, name]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_8ac0,
+        crate::forms::unplaced_a_004::addon_set_name_buffer(
+            e,
+            crate::word_as(this),
+            crate::word_as(name)
+        )
+    );
     e.vcall(this.addr(), 0x18, &args![u32::from(flag)]).u32()
 }
 

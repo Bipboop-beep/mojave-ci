@@ -114,7 +114,6 @@ const SCALE_FLOAT: u32 = 0x0101_77e8;
 const HUNDRED: u32 = 0x0101_7a40;
 const TENTH: u32 = 0x0101_ffa0;
 /// `004b4d50` (unnamed): `thiscall`, four floats (`RET 0x10`); sets a 16-byte vector.
-const VECTOR_SET: u32 = 0x004b_4d50;
 /// `TESHavokUtilities::AddVelocity` (`0062b8d0`, Xbox PDB): `cdecl`, three words.
 const ADD_VELOCITY: u32 = 0x0062_b8d0;
 /// The point `0x011f426c` (three words) the code copies as a zero point.
@@ -1183,7 +1182,7 @@ pub fn grenade_impact(
                         let tenth = f64::from_bits(e.mem.u64(TENTH));
                         factor = x87_store32(x87_add(x87_load32(factor), tenth));
                         let f = x87_quiet_bits(factor);
-                        e.call(VECTOR_SET, &args![vector, f, f, f, 0.0f32.to_bits()]);
+                        engine_core::typed_call!(crate::scene::FAMILY, 0x004b_4d50, crate::scene::unplaced_a_004::store_four_floats_raw(e, crate::word_as(vector), crate::word_as(f), crate::word_as(f), crate::word_as(f), crate::word_as(0.0f32.to_bits())));
                         let other = typed_call!(
                             crate::collision::FAMILY,
                             0x0056_0d80,

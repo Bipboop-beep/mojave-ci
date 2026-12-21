@@ -88,7 +88,6 @@ const REGION_LIST_HEAD: u32 = 4;
 const SLOT_DATA_TYPE: u32 = 0x10;
 const SLOT_DATA_ENABLED: u32 = 0x20;
 /// The scale one area of a region gives at the target (`thiscall(area, target, float)`).
-const REGION_AREA_SCALE: u32 = 0x004f_8560;
 /// The largest float (`01016970`), and the doubles 0.0 (`01012060`) and 1.0 (`01012070`).
 const FLOAT_MAX: u32 = 0x0101_6970;
 const DOUBLE_ZERO: u32 = 0x0101_2060;
@@ -314,7 +313,16 @@ fn fold_area_scale(e: &mut Engine, area_node: u32, target: u32, accumulated: f32
     let id = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, area));
     let id = to_float(f64::from(id));
     let area = node_item(e, area_node);
-    let scale = e.call(REGION_AREA_SCALE, &args![area, target, id]).f64();
+    let scale = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_8560,
+        crate::forms::unplaced_a_004::polygon_edge_scale(
+            e,
+            crate::word_as(area),
+            crate::word_as(target),
+            crate::word_as(id)
+        )
+    );
     let mut scale = f32::from_bits(x87_store32(scale));
     if f64::from(scale) > e.global::<f64>(DOUBLE_ONE) {
         scale = 1.0;

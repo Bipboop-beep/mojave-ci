@@ -3779,7 +3779,11 @@ pub fn bgs_destructible_object_form_save(e: &mut Engine, this: Ptr<BGSDestructib
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0
     {
-        e.call(0x0050_3210, &args![header]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_3210,
+            crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(header))
+        );
     }
     engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -3797,7 +3801,11 @@ pub fn bgs_destructible_object_form_save(e: &mut Engine, this: Ptr<BGSDestructib
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0
     {
-        e.call(0x0050_3210, &args![header]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_3210,
+            crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(header))
+        );
     }
     e.mem.free(header);
 
@@ -3960,7 +3968,11 @@ pub fn bgs_destructible_object_form_load_chunk(
                 )
             ) != 0
             {
-                e.call(0x0050_3210, &args![header]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0050_3210,
+                    crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(header))
+                );
             }
             let health = e.mem.u32(header);
             e.set(data, DestructibleObjectData::iHealth, health);

@@ -291,7 +291,7 @@ pub fn fn_00502cd0(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             _ => {}
         }
         if chunk == CHUNK_DATA && e.call(SWAP_FLAG, &args![file]).bool() {
-            fn_00503210(e, Ptr::new(object + DATA_OFFSET));
+            e.call(0x0050_3210, &args![object + DATA_OFFSET]);
         }
         if !e.call(NEXT_CHUNK, &args![file]).bool() {
             break;

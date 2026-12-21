@@ -1729,9 +1729,21 @@ pub fn tesobjectrefr_update_field_10(e: &mut Engine, this: Ptr) {
     const OFFSET_20: u32 = 0x20;
     const OFFSET_14: u32 = 0x14;
     const OFFSET_28: u32 = 0x28;
-    e.call(0x004b_4fc0, &args![this]);
-    e.call(0x004b_4fc0, &args![this.addr() + OFFSET_10]);
-    e.call(0x004b_4fc0, &args![this.addr() + OFFSET_20]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_4fc0,
+        crate::scene::unplaced_a_004::vec4_zero_fill(e, crate::word_as(this))
+    );
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_4fc0,
+        crate::scene::unplaced_a_004::vec4_zero_fill(e, crate::word_as(this.addr() + OFFSET_10))
+    );
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_4fc0,
+        crate::scene::unplaced_a_004::vec4_zero_fill(e, crate::word_as(this.addr() + OFFSET_20))
+    );
     e.mem.set_f32(this.addr(), 1.0);
     e.mem.set_f32(this.addr() + OFFSET_14, 1.0);
     e.mem.set_f32(this.addr() + OFFSET_28, 1.0);
@@ -1741,15 +1753,37 @@ pub fn tesobjectrefr_update_field_10(e: &mut Engine, this: Ptr) {
 pub fn tesobjectrefr_query_field_10(e: &mut Engine, this: Ptr) -> Ptr {
     const OFFSET_10: u32 = 0x10;
     const OFFSET_20: u32 = 0x20;
-    e.call(0x004b_4fa0, &args![this]);
-    e.call(0x004b_4fa0, &args![this.addr() + OFFSET_10]);
-    e.call(0x004b_4fa0, &args![this.addr() + OFFSET_20]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_4fa0,
+        crate::scene::unplaced_a_004::vec4_default_construct(e, crate::word_as(this))
+    );
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_4fa0,
+        crate::scene::unplaced_a_004::vec4_default_construct(
+            e,
+            crate::word_as(this.addr() + OFFSET_10)
+        )
+    );
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_4fa0,
+        crate::scene::unplaced_a_004::vec4_default_construct(
+            e,
+            crate::word_as(this.addr() + OFFSET_20)
+        )
+    );
     this
 }
 
 // Typed from 0056e900
 pub fn tesobjectrefr_query_3(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x004b_5020, &args![this]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_5020,
+        crate::scene::unplaced_a_004::clear_first_word_after_self(e, crate::word_as(this))
+    );
     this
 }
 

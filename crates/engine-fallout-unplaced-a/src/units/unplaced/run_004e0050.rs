@@ -206,7 +206,7 @@ const UPDATE_00A59C60: u32 = 0x00a5_9c60;
 /// [`fn_004e0320`] answers, the vtable `01022a24`, then the four words at `values` into
 /// +0xc..+0x18. Answers `this`.
 pub fn fn_004e04e0(e: &mut Engine, this: Ptr, values: Ptr) -> Ptr {
-    let tag = fn_004e0320(e);
+    let tag = e.call(0x004e_0320, &[]).u32();
     e.call(EXTRA_BASE_CONSTRUCT, &args![this, tag]);
     let base = this.addr();
     e.mem.set_u32(base, SPLATTER_DATA_VTABLE);
@@ -268,7 +268,7 @@ pub fn fn_004e0330(e: &mut Engine, request: u32, duration: u32) {
         let data = if block == 0 {
             0
         } else {
-            fn_004e04e0(e, Ptr::new(block), Ptr::new(values)).addr()
+            e.call(0x004e_04e0, &args![block, values]).u32()
         };
         e.call(ADD_EXTRA_DATA, &args![node, data]);
         let text = e.call(STRING_CONSTRUCT, &args![name, ROOT_NAME]).u32();

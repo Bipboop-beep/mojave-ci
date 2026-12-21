@@ -1877,7 +1877,6 @@ const PROCESS_SLOT_368: u32 = 0x368;
 const PROCESS_SLOT_3F8: u32 = 0x3f8;
 const PROCESS_SLOT_6DC: u32 = 0x6dc;
 /// `004dff00` (cdecl, one `float`): a chance roll, true when it succeeds.
-const CHANCE_ROLL: u32 = 0x004d_ff00;
 /// Form test used to choose between name sources (`00474cb0`).
 const FORM_HAS_EDITOR_NAME: u32 = 0x0047_4cb0;
 /// Reference name accessor (`0055d520`).
@@ -2114,7 +2113,11 @@ pub fn actor_queue_attack(e: &mut Engine, this: Ptr<Actor>, anim_group: u32) -> 
                     )
                 ))
                 .f32();
-                if e.call(CHANCE_ROLL, &args![jam_multiplier]).bool() {
+                if engine_core::typed_call!(
+                    crate::scene::FAMILY,
+                    0x004d_ff00,
+                    crate::scene::unplaced_a_004::random_chance(e, crate::word_as(jam_multiplier))
+                ) {
                     let jam_group = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                         crate::forms::FAMILY,
                         0x0051_e2a0,
@@ -4137,7 +4140,14 @@ pub fn actor_start_attack(e: &mut Engine, this: Ptr<Actor>, anim_group: u32) -> 
                 let zero: f64 = e.global(ZERO_DOUBLE);
                 if jam_multiplier > zero {
                     let jam_multiplier = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0064_77b0, crate::forms::impact_records::combat_formulas_get_weapon_condition_jam_mult(e, crate::word_as(condition)))).f32();
-                    if e.call(CHANCE_ROLL, &args![jam_multiplier]).bool() {
+                    if engine_core::typed_call!(
+                        crate::scene::FAMILY,
+                        0x004d_ff00,
+                        crate::scene::unplaced_a_004::random_chance(
+                            e,
+                            crate::word_as(jam_multiplier)
+                        )
+                    ) {
                         take_special_group = true;
                     }
                 }
@@ -5620,7 +5630,11 @@ pub fn actor_pick_animations(e: &mut Engine, this: Ptr<Actor>, arg_2: f32, arg_3
                     let zero: f64 = e.global(ZERO_DOUBLE);
                     if chance > zero {
                         let chance = { let arg0 = condition; engine_core::typed_call!(crate::forms::FAMILY, 0x0064_77e0, crate::forms::impact_records::jam_multipliers(e, crate::word_as(arg0)); registers arg0) }.f32();
-                        if e.call(CHANCE_ROLL, &args![chance]).bool() {
+                        if engine_core::typed_call!(
+                            crate::scene::FAMILY,
+                            0x004d_ff00,
+                            crate::scene::unplaced_a_004::random_chance(e, crate::word_as(chance))
+                        ) {
                             let attack_group =
                                 engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                                     crate::forms::FAMILY,
@@ -18831,7 +18845,11 @@ fn hit_me_death(e: &mut Engine, s: &mut HitMe) {
                 .into_ret()
                 .u32();
                 let chance = e.mem.f32(chance);
-                if e.call(CHANCE_ROLL, &args![chance]).bool() {
+                if engine_core::typed_call!(
+                    crate::scene::FAMILY,
+                    0x004d_ff00,
+                    crate::scene::unplaced_a_004::random_chance(e, crate::word_as(chance))
+                ) {
                     s.flag_64 = true;
                 }
             }

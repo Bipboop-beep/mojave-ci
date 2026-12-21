@@ -189,12 +189,19 @@ pub fn ni_t_array_set_at_grow(e: &mut Engine, this: Ptr, index: u32, element: u3
 }
 
 /// Called with 0 before the collection keeps a file.
-const COLLECTION_RESET: u32 = 0x004f_8ac0;
 
 // Typed from 004f8a60
 /// Runs `004f8ac0(this, 0)`, then keeps the file at `+0x108`.
 pub fn fn_004f8a60(e: &mut Engine, this: Ptr, file: u32) {
-    e.call(COLLECTION_RESET, &args![this, 0u32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_8ac0,
+        crate::forms::unplaced_a_004::addon_set_name_buffer(
+            e,
+            crate::word_as(this),
+            crate::word_as(0u32)
+        )
+    );
     e.mem.set_u32(this.addr() + 0x108, file);
 }
 
@@ -282,7 +289,6 @@ pub fn game_setting_collection_read_setting(e: &mut Engine, this: Ptr, setting: 
 }
 
 /// The collection's setting for a lookup result.
-const COLLECTION_FIND_SETTING: u32 = 0x004f_8a30;
 
 // Typed from 004f89c0
 /// `GameSettingCollection::ReadSetting_ov2`: keeps the file, looks the setting up and, when
@@ -297,7 +303,15 @@ pub fn game_setting_collection_read_setting_ov2(
     let mut read = 0;
     typed_call!(FAMILY, 0x004f_8a60, fn_004f8a60(e, this, file));
     let key = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(name)); words name; unused 0u32);
-    let setting = e.call(COLLECTION_FIND_SETTING, &args![this, key]).u32();
+    let setting = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_8a30,
+        crate::forms::unplaced_a_004::addon_map_lookup_value(
+            e,
+            crate::word_as(this),
+            crate::word_as(key)
+        )
+    );
     if setting != 0 {
         read = e.vcall(this.addr(), 0x14, &args![setting]).u8();
     }

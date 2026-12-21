@@ -189,7 +189,7 @@ impl Faces for Diff {
             .family(&leaf::LEAVES)
             .family(&dispatch::DISPATCH)
             .family(&game_update::GAME_UPDATE)
-            .family(&scene::SCENE)
+            .family_with_doubles(&scene::SCENE)
             .family(&multibound::MULTIBOUND)
             .family(&engine_typed::interface::INTERFACE)
             // `Update`'s stack local (`006815c0` answers its `this`): the typed version has none.

@@ -178,7 +178,7 @@ pub fn fn_004f81e0(e: &mut Engine, this: Ptr, check_count: u8) -> bool {
     if check_count != 0 && count(e, this) < 3 {
         return false;
     }
-    !fn_004f8220(e, this, 1)
+    !e.call(0x004f_8220, &args![this, 1u32]).bool()
 }
 
 // Translated from 004f8220 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -253,16 +253,16 @@ pub fn fn_004f8360(e: &mut Engine, this: Ptr, point: u32) -> bool {
     let px = coordinate(e, POINT_FIRST_006A7F50, point);
     let py_bits = x87_store32(e.call(POINT_SECOND_006B9130, &args![point]).f64());
     let py = x87_load32(py_bits);
-    if px < fn_004f7e80(e, this) {
+    if px < e.call(0x004f_7e80, &args![this]).f64() {
         return false;
     }
-    if px > fn_004f7f10(e, this) {
+    if px > e.call(0x004f_7f10, &args![this]).f64() {
         return false;
     }
-    if py < fn_004f7fa0(e, this) {
+    if py < e.call(0x004f_7fa0, &args![this]).f64() {
         return false;
     }
-    if py > fn_004f8030(e, this) {
+    if py > e.call(0x004f_8030, &args![this]).f64() {
         return false;
     }
     let head = this.addr();
@@ -356,7 +356,7 @@ pub fn fn_004f7ca0(e: &mut Engine, this: Ptr, point: u32, distance: u32) -> bool
         e.call(NODE_STORE_005AE3D0, &args![this, slot]);
         e.mem.u32(slot.addr())
     });
-    if fn_004f8220(e, this, 0) {
+    if e.call(0x004f_8220, &args![this, 0u32]).bool() {
         e.call(REMOVE_HEAD_0063F7B0, &args![this]);
         return false;
     }
@@ -412,12 +412,15 @@ pub fn fn_004f80c0(e: &mut Engine, this: Ptr, target: u32) -> u32 {
         if e.mem.u8(target + 0xc) != 0 {
             let item = item_of(e, node);
             let copy = e.call(POINT_COPY_004F7130, &args![item, 0u32]).u32();
-            if !fn_004f7ca0(e, Ptr::new(target), copy, 0.0f32.to_bits()) {
+            if !e
+                .call(0x004f_7ca0, &args![target, copy, 0.0f32.to_bits()])
+                .bool()
+            {
                 e.call(DEALLOCATE, &args![copy]);
             }
         } else {
             let item = item_of(e, node);
-            fn_004f7ca0(e, Ptr::new(target), item, 0.0f32.to_bits());
+            e.call(0x004f_7ca0, &args![target, item, 0.0f32.to_bits()]);
         }
         node = next_of(e, node);
     }
@@ -453,7 +456,7 @@ pub fn fn_004f8560(e: &mut Engine, this: Ptr, point: u32, radius: u32) -> f64 {
             return x87_load32(e.mem.u32(cache + 0xc));
         }
     }
-    let inside = fn_004f8360(e, this, point);
+    let inside = e.call(0x004f_8360, &args![this, point]).bool();
     if point == 0 || !inside {
         return 0.0;
     }
@@ -519,7 +522,7 @@ pub fn fn_004f8560(e: &mut Engine, this: Ptr, point: u32, radius: u32) -> f64 {
     let cache = if block == 0 {
         0
     } else {
-        fn_004f87e0(e, Ptr::new(block)).addr()
+        e.call(0x004f_87e0, &args![block]).u32()
     };
     e.mem.set_u32(base + 8, cache);
     let cache = e.mem.u32(base + 8);

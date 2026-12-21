@@ -45,16 +45,19 @@ fn matching_property(e: &mut Engine, object: u32) -> Option<u32> {
 /// signalling NaNs are passed quiet); its `ST0` result stays this
 /// function's result.
 pub fn fn_004b5570(e: &mut Engine, y: f32, x: f32) -> f32 {
-    fn_004b5590(e, x87_quiet(y), x87_quiet(x))
+    f32::from_bits(x87_store32(
+        e.call(0x004b_5590, &args![x87_quiet(y), x87_quiet(x)])
+            .f64(),
+    ))
 }
 
 // Translated from 004b5590 (PC disassembly, FalloutNV.exe 1.4.0.525)
 /// (`cdecl`.) `atan2(y, x)` in double precision (`00ec9760`), rounded to a
 /// float.
 pub fn fn_004b5590(e: &mut Engine, y: f32, x: f32) -> f32 {
-    let y = f64::from(x87_quiet(y));
-    let x = f64::from(x87_quiet(x));
-    e.call(ATAN2, &args![y, x]).f32()
+    let y = x87_load32(y.to_bits());
+    let x = x87_load32(x.to_bits());
+    f32::from_bits(x87_store32(e.call(ATAN2, &args![y, x]).f64()))
 }
 
 // Translated from 004b55c0 (PC disassembly, FalloutNV.exe 1.4.0.525)
@@ -88,7 +91,7 @@ pub fn fn_004b55e0(e: &mut Engine, node: u32) -> u32 {
         let child = e.call(CHILD_AT, &args![node, index]).u32();
         if child != 0 {
             if e.vcall(child, 0x0c, &[]).u32() != 0 {
-                found = fn_004b55e0(e, child);
+                found = e.call(0x004b_55e0, &args![child]).u32();
             } else if e.vcall(child, 0x18, &[]).u32() != 0 {
                 if let Some(property) = matching_property(e, child) {
                     return property;
@@ -129,7 +132,7 @@ pub fn fn_004b5710(e: &mut Engine, node: u32) -> u32 {
         }
         index -= 1;
     }
-    fn_004b55e0(e, node)
+    e.call(0x004b_55e0, &args![node]).u32()
 }
 
 /// This unit's translated functions, by exe address.
@@ -184,6 +187,20 @@ mod tests {
         assert_eq!(r, ((-2.0f64).atan2(0.5)) as f32);
         let log = e.call_log.take().unwrap();
         assert!(log.contains(&(ATAN2, args![-2.0f64, 0.5f64].to_vec())));
+    }
+
+    #[test]
+    fn atan2_inner_quiets_signalling_nan_inputs() {
+        let mut e = Engine::new();
+        atan2_double(&mut e);
+        e.call_log = Some(vec![]);
+        let r = e.call(0x004b_5590, &[0x7f80_0001, 0x3f80_0000]).f32();
+        assert!(r.is_nan());
+        let log = e.call_log.take().unwrap();
+        let words = &log.iter().find(|c| c.0 == ATAN2).unwrap().1;
+        let y = f64::from_bits(u64::from(words[0]) | u64::from(words[1]) << 32);
+        assert!(y.is_nan());
+        assert_eq!(y.to_bits() >> 51 & 1, 1, "quiet");
     }
 
     #[test]

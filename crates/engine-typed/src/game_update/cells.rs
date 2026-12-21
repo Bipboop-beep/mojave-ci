@@ -33,7 +33,6 @@ const FORM_TYPE_SKIPPED: u32 = 0x25;
 /// The form flags word (+8) and its flag 0x800.
 const FORM_FLAGS: u32 = 8;
 const FORM_FLAG_800: u32 = 0x800;
-const SOUND_CHANCE_TEST: u32 = 0x004d_ff00;
 const REFERENCE_DISTANCE: u32 = 0x0057_23b0;
 const PLAYER: u32 = 0x011d_ea3c;
 const SOUND_CHANCE_DIVISOR: u32 = 0x0101_79e0;
@@ -266,7 +265,11 @@ fn reference_sound(e: &mut Engine, reference: u32) {
     #[allow(clippy::cast_possible_truncation)]
     // The quotient stored as a float, as the exe passes it.
     let chance = (f64::from(chance) / divisor) as f32;
-    if !e.call(SOUND_CHANCE_TEST, &args![chance]).bool() {
+    if !engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004d_ff00,
+        crate::scene::unplaced_a_004::random_chance(e, crate::word_as(chance))
+    ) {
         return;
     }
     let name = typed_call!(

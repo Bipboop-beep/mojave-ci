@@ -474,7 +474,6 @@ const CALL_FOR_HELP_RADIUS_SETTING: u32 = 0x011c_dbec;
 const CHECK_TO_TALK_FIRST_SETTING: u32 = 0x011c_d328;
 const CHECK_TO_TALK_SECOND_SETTING: u32 = 0x011c_d038;
 const CLEAR_TALK_TO_LIST_SETTING: u32 = 0x011c_dcd8;
-const CLOSE_POINT_SET_LIMIT: u32 = 0x0050_7610;
 const COLLECTOR_CONSTRUCTOR: u32 = 0x0062_d350;
 const COLLECTOR_DESTRUCTOR: u32 = 0x0062_d4b0;
 const COLLECTOR_ENTRY: u32 = 0x0062_e150;
@@ -482,7 +481,6 @@ const COLLECTOR_RESET: u32 = 0x0062_d310;
 const COMBAT_MANAGER_POINTER: u32 = 0x011f_1958;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
 const COVER_REQUEST_FLOAT: u32 = 0x0102_36e0;
-const COVER_SET_SNEAK_HEIGHT: u32 = 0x0050_76c0;
 const CREATURE_INIT_DEFAULT_WORN: u32 = 0x005f_9e00;
 const CRIME_WORD_AT_24: u32 = 0x0059_bb30;
 const DATA_HANDLER: u32 = 0x011c_3f2c;
@@ -580,7 +578,6 @@ const FLEE_RADIUS_EXTERIOR: u32 = 0x011c_f998;
 const FLEE_RADIUS_INTERIOR: u32 = 0x011c_e570;
 const FLEE_REQUEST_FIRST_FLOAT: u32 = 0x0101_7868;
 const FLEE_REQUEST_SECOND_FLOAT: u32 = 0x0101_3dc0;
-const FLEE_REQUEST_SET_DISTANCE: u32 = 0x0050_7610;
 const FLEE_REQUEST_SIZE: u32 = 0xbc;
 const FLEE_TIMER_HIGH_SETTING: u32 = 0x011c_d18c;
 const FLEE_TIMER_LOW_SETTING: u32 = 0x011c_d008;
@@ -750,7 +747,6 @@ const PLAYER_ACTOR_LIMIT_SETTING: u32 = 0x011c_dad0;
 const PLAYER_KNOWS_ACTOR: u32 = 0x0096_2720;
 const PLAYER_LEVEL_SETTING: u32 = 0x011c_dad0;
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
-const POINT_TO_SCALED_VECTOR: u32 = 0x004b_4e50;
 const PROCEDURE_TABLE: u32 = 0x011a_3ff0;
 const PROCEDURE_TYPE_FIELD: u32 = 0x18;
 const PROCESS_AGGRO_LIST: u32 = 0x274;
@@ -2842,7 +2838,7 @@ fn ambush_find_cover(
                 let height = engine_core::typed_call!(super::FAMILY, 0x0088_53a0, super::actor_update::height(e, crate::word_as(actor)));
                 engine_core::typed_call!(crate::forms::FAMILY, 0x0051_b840, crate::forms::fallout_shared::set_float_6c(e, crate::word_as(request), crate::word_as(height)));
                 let sneak = engine_core::typed_call!(super::FAMILY, 0x0088_54d0, super::actor_p2_speed::sneak_height(e, crate::word_as(actor), false); words actor, 0u32);
-                e.call(COVER_SET_SNEAK_HEIGHT, &args![request, sneak]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0050_76c0, crate::forms::unplaced_a_004::set_float_c0(e, crate::word_as(request), crate::word_as(sneak)));
                 let flag = e.call(ACTOR_COVER_FLAG, &args![actor]).u8();
                 engine_core::typed_call!(crate::animation::FAMILY, 0x008e_eaa0, crate::animation::bs_group::animation_skip_update(e, crate::word_as(request), crate::word_as(u32::from(flag))); words request, u32::from(flag));
                 e.with_stack(0x10, |e, array| {
@@ -7154,7 +7150,7 @@ fn flee_stages(
                     crate::word_as(word)
                 )
             );
-            e.call(FLEE_REQUEST_SET_DISTANCE, &args![request, flee_distance]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0050_7610, crate::forms::unplaced_a_004::set_float_b0(e, crate::word_as(request), crate::word_as(flee_distance)));
             flee_request_speed(e, request, a);
             flee_request_location(e, request, flee);
             engine_core::typed_call!(
@@ -7346,7 +7342,7 @@ fn flee_stages(
                     flee_request_speed(e, request, a);
                     flee_request_form_byte(e, request, a);
                     flee_request_radius(e, request, flee, a);
-                    e.call(FLEE_REQUEST_SET_DISTANCE, &args![request, flee_distance]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0050_7610, crate::forms::unplaced_a_004::set_float_b0(e, crate::word_as(request), crate::word_as(flee_distance)));
                     let word = engine_core::typed_call!(crate::ai::FAMILY, 0x009f_1440, crate::ai::combat_coordination::add_avoidance_sphere(e, crate::word_as(flee)); registers flee).u32();
                     engine_core::typed_call!(
                         crate::pathing::FAMILY,
@@ -7650,7 +7646,7 @@ fn flee_to_door(
         flee_request_speed(e, request, a);
         flee_request_form_byte(e, request, a);
         flee_request_radius(e, request, flee, a);
-        e.call(FLEE_REQUEST_SET_DISTANCE, &args![request, flee_distance]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0050_7610, crate::forms::unplaced_a_004::set_float_b0(e, crate::word_as(request), crate::word_as(flee_distance)));
         let word = engine_core::typed_call!(crate::ai::FAMILY, 0x009f_1440, crate::ai::combat_coordination::add_avoidance_sphere(e, crate::word_as(flee)); registers flee).u32();
         engine_core::typed_call!(
             crate::pathing::FAMILY,
@@ -12966,7 +12962,15 @@ fn wander_request_with_limit(e: &mut Engine, target: u32, cell: u32, radius: f32
             0x0040_ebd0,
             crate::draw_f::helpers::float_min(e, crate::word_as(ceiling), crate::word_as(scaled))
         );
-        e.call(CLOSE_POINT_SET_LIMIT, &args![request, limit]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_7610,
+            crate::forms::unplaced_a_004::set_float_b0(
+                e,
+                crate::word_as(request),
+                crate::word_as(limit)
+            )
+        );
         engine_core::typed_call!(
             crate::pathing::FAMILY,
             0x006e_5ee0,
@@ -15191,7 +15195,7 @@ pub fn attach_shape_phantom(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) 
                 let shape_word = engine_core::typed_call!(crate::dispatch::FAMILY, 0x004a_e750, crate::dispatch::scene::character_proxy(e, crate::word_as(box_shape)));
                 e.mem.set_u32(info.addr() + 4, shape_word);
                 let position = e.vcall(a, ACTOR_SLOT_POSITION, &args![]).u32();
-                e.call(POINT_TO_SCALED_VECTOR, &args![info.addr() + 0x50, position]);
+                engine_core::typed_call!(crate::scene::FAMILY, 0x004b_4e50, crate::scene::unplaced_a_004::scale_vec3_zero_w(e, crate::word_as(info.addr() + 0x50), crate::word_as(position)));
                 let memory = engine_core::typed_call!(crate::crt::FAMILY, 0x00aa_13e0, crate::crt::ni_file::allocate(e, crate::word_as(PHANTOM_SIZE)));
                 let phantom = if memory != 0 {
                     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_e2d0, crate::cell_refs::components::bhk_simple_shape_phantom_bhk_simple_shape_phantom(e, crate::word_as(memory), crate::word_as(info))).addr()
@@ -18799,7 +18803,7 @@ pub fn process_wander(
                     with_close_point_request(e, target.addr(), own_cell, |e, request| {
                         let limit =
                             crate::native::to_float(f64::from(radius) / e.global::<f64>(WANDER_RADIUS_DIVISOR));
-                        e.call(CLOSE_POINT_SET_LIMIT, &args![request, limit]);
+                        engine_core::typed_call!(crate::forms::FAMILY, 0x0050_7610, crate::forms::unplaced_a_004::set_float_b0(e, crate::word_as(request), crate::word_as(limit)));
                         engine_core::typed_call!(crate::pathing::FAMILY, 0x006e_5ee0, crate::pathing::requests::opt_set_max(e, crate::word_as(request), crate::word_as(radius)));
                         engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_33c0, crate::pathing::pathfind_solvers_c::random_point_near_origin(e, crate::word_as(request), crate::word_as(goal)));
 
@@ -20890,7 +20894,7 @@ pub fn wander_one_hour(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, _unus
         }
         with_close_point_request(e, position.addr(), cell, |e, request| {
             let limit = e.global::<f32>(WANDER_LIMIT_FLOAT);
-            e.call(CLOSE_POINT_SET_LIMIT, &args![request, limit]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0050_7610, crate::forms::unplaced_a_004::set_float_b0(e, crate::word_as(request), crate::word_as(limit)));
             let distance = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0067_6280, crate::forms::package_place::location_radius_for(e, crate::word_as(package), crate::word_as(actor))))
                 .u32();
             let radius = crate::native::to_float(f64::from(distance));
@@ -26726,7 +26730,7 @@ pub fn process_avoid_area(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
                 let avoid_array = e.vcall(process, 0x254, &args![actor]).u32();
                 engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_61e0, crate::pathing::pathfind_cover_objects::set_avoid_node_array(e, crate::word_as(request), crate::word_as(avoid_array)));
                 let radius = e.mem.f32(FLEE_REQUEST_SECOND_FLOAT);
-                e.call(0x0050_7610, &args![request, radius]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0050_7610, crate::forms::unplaced_a_004::set_float_b0(e, crate::word_as(request), crate::word_as(radius)));
                 engine_core::typed_call!(crate::dispatch::FAMILY, 0x008d_f000, crate::dispatch::forward::highprocess_forward_to_member(e, crate::word_as(request)));
                 engine_core::typed_call!(super::FAMILY, 0x008b_b630, super::actor_p6::set_pathfinding_flee(e, crate::word_as(actor), crate::word_as(request)));
                 engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_ad70, crate::pathing::pathfind_solvers_a::request_base_destruct(e, crate::word_as(request)));

@@ -525,8 +525,24 @@ pub fn bhk_mouse_spring_action_copy_cinfo(e: &mut Engine, this: Ptr, info: u32) 
         e.mem.set_u32(info + to, bits);
     }
     if havok != 0 {
-        e.call(0x004b_4db0, &args![info + FIELD_10, havok + FIELD_20]);
-        e.call(0x004b_4db0, &args![info + FIELD_20, havok + FIELD_30]);
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004b_4db0,
+            crate::scene::unplaced_a_004::load_four_lane_floats(
+                e,
+                crate::word_as(info + FIELD_10),
+                crate::word_as(havok + FIELD_20)
+            )
+        );
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004b_4db0,
+            crate::scene::unplaced_a_004::load_four_lane_floats(
+                e,
+                crate::word_as(info + FIELD_20),
+                crate::word_as(havok + FIELD_30)
+            )
+        );
         let bits = engine_core::x87::x87_quiet_bits(e.mem.u32(havok + FIELD_48));
         e.mem.set_u32(info + FIELD_38, bits);
     } else {
@@ -1764,7 +1780,15 @@ pub fn bhkmotoraction_update_unary_copy_cinfo(e: &mut Engine, this: Ptr, info: u
     } else {
         DEFAULT_VECTOR
     };
-    e.call(0x004b_4db0, &args![info + FIELD_10, vector]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_4db0,
+        crate::scene::unplaced_a_004::load_four_lane_floats(
+            e,
+            crate::word_as(info + FIELD_10),
+            crate::word_as(vector)
+        )
+    );
     let gain = if havok != 0 {
         engine_core::x87::x87_quiet_bits(e.mem.u32(havok + FIELD_34))
     } else {

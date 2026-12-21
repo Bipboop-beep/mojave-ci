@@ -90,7 +90,7 @@ const ENTRY_VALUE: u32 = 0x006a_7f50;
 /// first entry whose object's text (`00717e50`, then `0043b1b0`) is set and matches `text`
 /// in its first `length` characters, ignoring case (`_strnicmp`). Every other path returns
 /// 0.0.
-pub fn fn_004b6220(e: &mut Engine, form: u32, name: u32, text: u32) -> f32 {
+pub fn fn_004b6220(e: &mut Engine, form: u32, name: u32, text: u32) -> f64 {
     if form == 0 {
         return 0.0;
     }
@@ -123,7 +123,7 @@ pub fn fn_004b6220(e: &mut Engine, form: u32, name: u32, text: u32) -> f32 {
         let entry_object = e.call(ENTRY_OBJECT, &args![entry]).u32();
         let entry_text = e.call(OBJECT_TEXT, &args![entry_object]).u32();
         if entry_text != 0 && e.call(STRNICMP, &args![entry_text, text, length]).u32() == 0 {
-            return e.call(ENTRY_VALUE, &args![entry]).f32();
+            return e.call(ENTRY_VALUE, &args![entry]).f64();
         }
         index = index.wrapping_add(1);
     }
@@ -134,7 +134,7 @@ pub fn fn_004b6220(e: &mut Engine, form: u32, name: u32, text: u32) -> f32 {
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
         entry!(0x004b_61d0, fn_004b61d0(u32, u32, u32, u32, f32) -> u8),
-        entry!(0x004b_6220, fn_004b6220(u32, u32, u32) -> f32),
+        entry!(0x004b_6220, fn_004b6220(u32, u32, u32) -> f64),
     ]
 }
 
@@ -235,5 +235,17 @@ mod tests {
             .unwrap()
             .iter()
             .all(|c| c.0 != NAME_LOCAL_CONSTRUCT));
+    }
+
+    #[test]
+    fn fn_004b6220_preserves_full_st0_from_entry_value() {
+        let mut e = lookup_fixture([0, 0x6000]);
+        let exact = 1.0f64 / 3.0;
+        e.register_double(ENTRY_VALUE, move |_, _| Ret {
+            st0: exact,
+            ..Ret::default()
+        });
+        let got = e.call(0x004b_6220, &args![0x10u32, 0x20u32, 0x30u32]).f64();
+        assert_eq!(got.to_bits(), exact.to_bits());
     }
 }

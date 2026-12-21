@@ -305,7 +305,6 @@ const MAGIC_MODEL_HIT_EFFECT_CONSTRUCT: u32 = 0x0081_c720;
 const MAGIC_MODEL_HIT_EFFECT_SIZE: u32 = 0x3c;
 const MAGIC_SHADER_HIT_EFFECT_CONSTRUCT: u32 = 0x0081_f580;
 const MAGIC_SHADER_HIT_EFFECT_SIZE: u32 = 0x6c;
-const MATRIX_ELEMENT: u32 = 0x004b_55c0;
 const MEGABYTE: u32 = 0x0101_ece0;
 const MESSAGE_DURATION: u32 = 0x0101_62c0;
 const MESSAGE_ICON: u32 = 0x0102_08e0;
@@ -1805,7 +1804,7 @@ pub fn place_at_reference(
                     1u32
                 };
                 for axis in 0..3u32 {
-                    let value = e.call(MATRIX_ELEMENT, &args![matrix, axis, column]).f32();
+                    let value = engine_core::typed_call!(crate::scene::FAMILY, 0x004b_55c0, crate::scene::unplaced_a_004::matrix3_element(e, crate::word_as(matrix), crate::word_as(axis), crate::word_as(column)));
                     e.mem.set_f32(offset + 4 * axis, value);
                 }
                 engine_core::typed_call!(crate::pathing::FAMILY, 0x0043_9180, crate::pathing::point::scale_by(e, crate::word_as(offset), distance as f32));

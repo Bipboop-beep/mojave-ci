@@ -382,8 +382,6 @@ const INTERFACE_MANAGER: u32 = 0x011d_8a80;
 
 const NI_ARRAY_COMPACT: u32 = 0x004a_fc80;
 
-const LIST_ADD_TAIL: u32 = 0x004e_d8c0;
-
 const LIST_ADD_NODE_TAIL: u32 = 0x0055_9a70;
 
 const VTABLE_FLOAT_ACTION: u32 = 0x0109_4c2c;
@@ -4865,7 +4863,15 @@ pub fn add_dirty_tile(e: &mut Engine, tile: Ptr<Tile>) {
     if e.get(tile, Tile::uiFlags) & FLAG_DIRTY == 0 {
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), tile.addr());
-            e.call(LIST_ADD_TAIL, &args![DIRTY_TILES_LIST, slot]);
+            engine_core::typed_call!(
+                crate::scene::FAMILY,
+                0x004e_d8c0,
+                crate::scene::unplaced_a_004::list_push_item(
+                    e,
+                    crate::word_as(DIRTY_TILES_LIST),
+                    crate::word_as(slot)
+                )
+            );
         });
         let flags = e.get(tile, Tile::uiFlags);
         e.set(tile, Tile::uiFlags, flags | FLAG_DIRTY);

@@ -65,7 +65,6 @@ fn scope_restore(e: &mut Engine, guard: u32) {
 /// (`AddAccumTask` `00ba3390`).
 const PLAYER_NODE: u32 = 0x0095_0bb0;
 pub(super) const ACCUMULATE_SCENE: u32 = 0x00b6_bee0;
-const LIST_PUSH: u32 = 0x004e_d8c0;
 const LIST_REMOVE_ALL: u32 = 0x004e_d900;
 const MT_SYSTEM: u32 = 0x0120_0088;
 /// The profiler scope's source file name.
@@ -254,7 +253,11 @@ pub fn camera_motion(e: &mut Engine, camera: u32) {
 /// `NiTPointerList::AddTail` of `value` through the cell (`004ed8c0` takes the cell's address).
 fn push(e: &mut Engine, list: u32, cell: u32, value: u32) {
     e.mem.set_u32(cell, value);
-    e.call(LIST_PUSH, &args![list, cell]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004e_d8c0,
+        crate::scene::unplaced_a_004::list_push_item(e, crate::word_as(list), crate::word_as(cell))
+    );
 }
 
 /// `node` pushed when it is set and its flag is clear.

@@ -1209,7 +1209,11 @@ pub fn script_get_locked_condition_function(
             ) {
                 let two: f64 = e.global(0x0101_1590);
                 set_result(e, result, two);
-            } else if e.call(0x0050_21a0, &args![lock]).bool() {
+            } else if engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0050_21a0,
+                crate::forms::unplaced_a_004::flag_bit_0_at_8(e, crate::word_as(lock))
+            ) {
                 set_result(e, result, 1.0);
             }
         } else {

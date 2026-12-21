@@ -376,10 +376,8 @@ const BUTTON_IMAGES: [(ImagePath, u32); 10] = [
     (ImagePath::Language(0x0107_4bc8), 0x1dc),
     (ImagePath::Language(0x0107_4bb8), 0x1e0),
 ];
-const SET_CAMERA_SCALE: u32 = 0x0050_7700;
 const MENU_CAMERA: u32 = 0x011d_a9d0;
 const CAMERA_DEGREES: u32 = 0x0102_3128;
-const CAMERA_FAR: u32 = 0x0050_7700;
 const CAMERA_FAR_SETTING: u32 = 0x0120_3144;
 const CAMERA_FOV_SETTING: u32 = 0x0120_3150;
 const CAMERA_HALF: u32 = 0x0107_0c80;
@@ -534,7 +532,6 @@ const NO_DATA_MESSAGE: u32 = 0x0107_6694;
 const NO_SYMBOLS_MESSAGE: u32 = 0x0107_6700;
 const NUMBERED_FORMAT: u32 = 0x0107_4c4c;
 const NUMBER_IMAGE: u32 = 0x0107_4c6c;
-const OBJECT_CLEAR: u32 = 0x004d_ef90;
 const ONE: u32 = 0x0101_2070;
 const ONE_DOUBLE: u32 = 0x0101_2070;
 const OPTION_LIST_ADD_SLIDER: u32 = 0x007b_3ca0;
@@ -589,7 +586,6 @@ const SCREEN_TOLERANCE: u32 = 0x0107_18c0;
 const SEQUENCE_BY_NAME: u32 = 0x0047_a520;
 const SEQUENCE_LOOKUP: u32 = 0x0047_a520;
 const SEQUENCE_UPDATE: u32 = 0x00a3_4ba0;
-const SETTINGS_FIND: u32 = 0x004f_8a90;
 const CHIP_SETTING: u32 = 0x011d_3e08;
 const SETTING_3528: u32 = 0x011d_3528;
 const SETTING_FOR_CAPTION_A: u32 = 0x011d_35c4;
@@ -4502,7 +4498,7 @@ pub fn race_sex_menu_on_hair_color_slider_change(
                 e.call(STRING_FORMAT, &args![text, FORMAT_HAIR_COLOR_INT, value]);
                 let name = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, text));
                 let settings = engine_core::typed_call!(crate::magic::FAMILY, 0x0040_4a70, crate::magic::methods::effectitem_read_global(e)).addr();
-                e.call(SETTINGS_FIND, &args![settings, name, found.addr() + 4]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x004f_8a90, crate::forms::unplaced_a_004::addon_map_get_at(e, crate::word_as(settings), crate::word_as(name), crate::word_as(found.addr() + 4)));
                 let value = e
                     .inline_helper()
                     .call(0x007b_3740, &engine_core::args![Ptr::<()>::new(option)])
@@ -4510,7 +4506,7 @@ pub fn race_sex_menu_on_hair_color_slider_change(
                 e.call(STRING_FORMAT, &args![text, FORMAT_HAIR_COLOR_NAME, value]);
                 let name = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, text));
                 let settings = engine_core::typed_call!(crate::magic::FAMILY, 0x0040_4a70, crate::magic::methods::effectitem_read_global(e)).addr();
-                e.call(SETTINGS_FIND, &args![settings, name, found.addr()]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x004f_8a90, crate::forms::unplaced_a_004::addon_map_get_at(e, crate::word_as(settings), crate::word_as(name), crate::word_as(found.addr())));
                 (e.mem.u32(found.addr() + 4), e.mem.u32(found.addr()))
             };
             let caption = engine_core::typed_call!(crate::game_update::FAMILY, 0x0040_3df0, crate::game_update::readers::setting_string(e, crate::word_as(name_setting)));
@@ -6139,7 +6135,7 @@ pub fn create_slot_camera(e: &mut Engine, _this: Ptr) -> u32 {
             x87_load32(e.mem.u32(at(-0x38))),
             x87_m32(e.mem.u32(at(-0x3c))),
         ));
-        e.call(SET_CAMERA_SCALE, &args![camera, x87_quiet_bits(ratio)]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0050_7700, crate::forms::unplaced_a_004::set_float_fc(e, crate::word_as(camera), crate::word_as(x87_quiet_bits(ratio))));
         let width = if e.global::<u8>(WINDOWED) != 0 {
             e.global::<u32>(WIDTH) as i32
         } else {
@@ -6581,7 +6577,11 @@ pub fn special_book_menu_close(e: &mut Engine) {
         0x0045_0b80,
         crate::multibound::getters::shadow_scene_node(e, 1u32)
     );
-    e.call(OBJECT_CLEAR, &args![object]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004d_ef90,
+        crate::scene::unplaced_a_004::node_clear_temp_effects(e, crate::word_as(object))
+    );
     let object = engine_core::typed_call!(
         crate::multibound::FAMILY,
         0x0045_0b80,
@@ -7025,10 +7025,7 @@ pub fn special_book_menu_init_camera(e: &mut Engine, _this: Ptr) -> u32 {
             x87_load32(e.mem.u32(local(ebp, -0x38))),
             x87_m32(e.mem.u32(local(ebp, -0x3c))),
         ));
-        e.call(
-            CAMERA_FAR,
-            &args![camera, x87_quiet_bits(quotient)],
-        );
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0050_7700, crate::forms::unplaced_a_004::set_float_fc(e, crate::word_as(camera), crate::word_as(x87_quiet_bits(quotient))));
         let width = if e.mem.u8(VIEWPORT_FLAG) != 0 {
             e.mem.u32(VIEWPORT_WIDTH)
         } else {

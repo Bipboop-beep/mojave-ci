@@ -2791,9 +2791,33 @@ pub fn bhk_plane_shape_copy_cinfo(e: &mut Engine, this: Ptr, cinfo: Ptr) {
         return;
     }
     let cinfo = cinfo.addr();
-    e.call(0x004b_4db0, &args![cinfo + FIELD_30, havok + FIELD_20]);
-    e.call(0x004b_4db0, &args![cinfo + FIELD_20, havok + FIELD_30]);
-    e.call(0x004b_4db0, &args![cinfo + FIELD_10, havok + FIELD_10]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_4db0,
+        crate::scene::unplaced_a_004::load_four_lane_floats(
+            e,
+            crate::word_as(cinfo + FIELD_30),
+            crate::word_as(havok + FIELD_20)
+        )
+    );
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_4db0,
+        crate::scene::unplaced_a_004::load_four_lane_floats(
+            e,
+            crate::word_as(cinfo + FIELD_20),
+            crate::word_as(havok + FIELD_30)
+        )
+    );
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_4db0,
+        crate::scene::unplaced_a_004::load_four_lane_floats(
+            e,
+            crate::word_as(cinfo + FIELD_10),
+            crate::word_as(havok + FIELD_10)
+        )
+    );
 }
 
 // Typed from 00ccba20

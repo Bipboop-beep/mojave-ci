@@ -4777,7 +4777,7 @@ pub fn choose_cover_candidate(
         engine_core::typed_call!(crate::forms::FAMILY, 0x0051_b840, crate::forms::fallout_shared::set_float_6c(e, crate::word_as(cover_request), crate::word_as(value)));
         let value = engine_core::typed_call!(super::FAMILY, 0x0099_e040, super::fields::combatstate_read_f32_at_bc(e, crate::word_as(Ptr::<()>::new(request))))
             .to_bits();
-        e.call(0x0050_76c0, &args![cover_request, value]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0050_76c0, crate::forms::unplaced_a_004::set_float_c0(e, crate::word_as(cover_request), crate::word_as(value)));
         let value = f64::from(
             engine_core::typed_call!(super::FAMILY, 0x0099_e040, super::fields::combatstate_read_f32_at_bc(e, crate::word_as(Ptr::<()>::new(request)))),
         );

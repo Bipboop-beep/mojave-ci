@@ -24,7 +24,6 @@ const CALL_TYPES: u32 = 0x8;
 const OBJ_REFR: u32 = 0x4;
 const PAIR_SIZE: u32 = 8;
 /// `IBSAnimNoteReceiver`'s destructor (`004b0530`).
-const INTERFACE_DESTRUCT: u32 = 0x004b_0530;
 
 fn at(this: u32, offset: u32) -> u32 {
     this.wrapping_add(offset)
@@ -55,14 +54,22 @@ pub fn destructor(e: &mut Engine, this: u32) {
         );
     }
     typed_call!(FAMILY, 0x004b_05b0, destroy_array(e, Ptr::new(array)));
-    e.call(INTERFACE_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_0530,
+        crate::scene::unplaced_a_004::vtable_destructor_4b0530(e, crate::word_as(this))
+    );
 }
 
 // Typed from 004b0550
 /// `IBSAnimNoteReceiver::scalar deleting destructor` (`thiscall(this, flags)`): the base
 /// destructor (`004b0530`), then `operator delete` when bit 0 of `flags` is set. Returns `this`.
 pub fn interface_scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    e.call(INTERFACE_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_0530,
+        crate::scene::unplaced_a_004::vtable_destructor_4b0530(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         typed_call!(
             draw_f::FAMILY,

@@ -378,8 +378,6 @@ const PERK_UPDATE_CALLBACK: u32 = 0x0078_6240;
 const PLAIN_FORMAT: u32 = 0x0101_9f08;
 const PLAYER: u32 = 0x011d_ea3c;
 const PLAY_MENU_SOUND: u32 = 0x0071_7280;
-const POINTER_LIST_ADD: u32 = 0x004e_d8c0;
-const POINTER_LIST_ADD_TAIL: u32 = 0x004e_d8c0;
 const POINTER_LIST_REMOVE_ALL: u32 = 0x004e_d900;
 const POINTER_LIST_REMOVE_HEAD: u32 = 0x007b_5390;
 const POINTER_LIST_REMOVE_TAIL: u32 = 0x004e_df00;
@@ -2751,7 +2749,15 @@ fn start_menu_create_inner_body(
                         );
                         let cell = frame + 0x60;
                         e.mem.set_u32(cell, tile);
-                        e.call(POINTER_LIST_ADD, &args![SCRIPT_LIST, cell]);
+                        engine_core::typed_call!(
+                            crate::scene::FAMILY,
+                            0x004e_d8c0,
+                            crate::scene::unplaced_a_004::list_push_item(
+                                e,
+                                crate::word_as(SCRIPT_LIST),
+                                crate::word_as(cell)
+                            )
+                        );
                     }
                 }
             }
@@ -4249,7 +4255,15 @@ pub fn terminal_scroll_log(e: &mut Engine, this: Ptr<HackingMenu>, count: u32, l
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1350, crate::dispatch::tile::set_string(e, crate::word_as(tile), crate::word_as(TRAIT_STRING), crate::word_as(text), 1u8); words tile, TRAIT_STRING, text, 1u32);
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), tile);
-            e.call(POINTER_LIST_ADD_TAIL, &args![list, slot]);
+            engine_core::typed_call!(
+                crate::scene::FAMILY,
+                0x004e_d8c0,
+                crate::scene::unplaced_a_004::list_push_item(
+                    e,
+                    crate::word_as(list),
+                    crate::word_as(slot)
+                )
+            );
         });
         i += 1;
     }

@@ -24,7 +24,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// Unnamed (`004b4db0`, `this` = the four floats written, `(vector)`): converts the four lanes
 /// of the vector at its argument.
-const COPY_VECTOR: u32 = 0x004b_4db0;
 /// Interns a string (`00a5b690`, cdecl `(text)`, answers the handle) and `_atexit`.
 const INTERN_STRING: u32 = 0x00a5_b690;
 /// Unnamed (`00a5b950`, `this` = the geometry, `(pointer to a string handle)`): stores the
@@ -244,7 +243,15 @@ pub fn bhk_box_shape_create_cinfo(e: &mut Engine, this: Ptr, created: Ptr) -> u3
                 )
             );
             let source = half_extents(e, this.addr());
-            e.call(COPY_VECTOR, &args![cinfo + 0x10, source]);
+            engine_core::typed_call!(
+                crate::scene::FAMILY,
+                0x004b_4db0,
+                crate::scene::unplaced_a_004::load_four_lane_floats(
+                    e,
+                    crate::word_as(cinfo + 0x10),
+                    crate::word_as(source)
+                )
+            );
         }
     }
     let cinfo = e.mem.u32(this.addr() + 0xc);

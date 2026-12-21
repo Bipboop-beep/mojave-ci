@@ -106,7 +106,6 @@ const NI_COLOR_A_DEFAULT_CONSTRUCT: u32 = 0x004a_7800;
 /// `NiColorA(r, g, b, a)`.
 const NI_COLOR_A_CONSTRUCT: u32 = 0x0041_4430;
 const NI_MATERIAL_SET_AMBIENT: u32 = 0x004b_c450;
-const NI_NODE_CLEAR_CHILDREN: u32 = 0x004d_ef90;
 /// The slot of `NiNode::AttachChild(child, firstAvailable)` and of `DetachChild(child)`.
 const SLOT_ATTACH_CHILD: u32 = 0xdc;
 const SLOT_DETACH_CHILD: u32 = 0xe8;
@@ -679,7 +678,11 @@ pub fn set_draw(e: &mut Engine, this: Ptr<NavMeshRender>, draw: u8) {
             update_root(e, update_data);
         } else {
             let root = deref(e, ROOT_DRAW_NODE);
-            e.call(NI_NODE_CLEAR_CHILDREN, &args![root]);
+            engine_core::typed_call!(
+                crate::scene::FAMILY,
+                0x004d_ef90,
+                crate::scene::unplaced_a_004::node_clear_temp_effects(e, crate::word_as(root))
+            );
             let root = deref(e, ROOT_DRAW_NODE);
             typed_call!(
                 crate::scene::FAMILY,

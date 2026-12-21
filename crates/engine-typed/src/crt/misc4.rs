@@ -40,14 +40,20 @@ const INCONSISTENCY_HOOK: u32 = 0x0126_fe10;
 const ABORT_BEHAVIOR: u32 = 0x011c_1cac;
 const ERROR_MODE: u32 = 0x0126_fdb4;
 /// The float `atan2` worker (`004b5570`, cdecl: two floats; the result in `ST0`).
-const ATAN2_FLOAT_WORKER: u32 = 0x004b_5570;
 
 // Typed from 004b5550
 /// The float `atan2` (cdecl: y, x as floats): the worker (`004b5570`) on copies of both, which
 /// `FLD`/`FSTP` pass on quiet when they are signalling NaNs; its `ST0` is the result.
 pub fn atan2_float(e: &mut Engine, y: f32, x: f32) -> f32 {
-    e.call(ATAN2_FLOAT_WORKER, &args![x87_quiet(y), x87_quiet(x)])
-        .f32()
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_5570,
+        crate::scene::unplaced_a_004::atan2f_outer(
+            e,
+            crate::word_as(x87_quiet(y)),
+            crate::word_as(x87_quiet(x))
+        )
+    )
 }
 
 // Typed from 00ec60fa

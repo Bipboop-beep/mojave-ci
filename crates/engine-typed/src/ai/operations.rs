@@ -3890,9 +3890,14 @@ pub fn explosion_query_offset(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
             crate::word_as(source)
         )
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
         0x004b_4e50,
-        &args![this.addr() + FIELD_30, source.addr() + FIELD_24],
+        crate::scene::unplaced_a_004::scale_vec3_zero_w(
+            e,
+            crate::word_as(this.addr() + FIELD_30),
+            crate::word_as(source.addr() + FIELD_24)
+        )
     );
     this
 }

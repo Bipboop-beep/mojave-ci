@@ -25,7 +25,6 @@ const TAG_MODL: u32 = 0x4c44_4f4d;
 const TAG_MODT: u32 = 0x5444_4f4d;
 const TAG_MODS: u32 = 0x5344_4f4d;
 const TAG_ICON: u32 = 0x4e4f_4349;
-const SWAP_WORD: u32 = 0x0050_3210;
 /// The `MagicItem` slot of the chunk tag (`GetChunkID`).
 const SLOT_CHUNK_ID: u32 = 0x24;
 /// The data in the subobject (object + 0x9c) and its size.
@@ -87,7 +86,11 @@ pub fn save_data(e: &mut Engine, this: u32) {
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
-        e.call(SWAP_WORD, &args![data]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_3210,
+            crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(data))
+        );
     }
     let tag = e.vcall(this, SLOT_CHUNK_ID, &[]).u32();
     typed_call!(
@@ -101,7 +104,11 @@ pub fn save_data(e: &mut Engine, this: u32) {
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
-        e.call(SWAP_WORD, &args![data]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_3210,
+            crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(data))
+        );
     }
 }
 

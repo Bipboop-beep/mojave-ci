@@ -15,7 +15,6 @@ use engine_core::{args, typed_call, Engine};
 /// The 2D point helpers: `004e8880` subtracts (`thiscall`: out, other), `00532fd0` scales
 /// (`cdecl`: out, scale, vector), `004dfe30` adds (`thiscall`: out, other). No typed family
 /// holds them, so they stay calls by address.
-const POINT2_ADD: u32 = 0x004d_fe30;
 /// `004390c0`: whether two points are equal (`thiscall`, one word).
 const POINT_EQUALS: u32 = 0x0043_90c0;
 
@@ -161,7 +160,16 @@ pub fn segment_line_2d(
                 crate::word_as(direction)
             )
         );
-        e.call(POINT2_ADD, &args![c, point, scaled_slot]);
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004d_fe30,
+            crate::scene::unplaced_a_004::point2_add(
+                e,
+                crate::word_as(c),
+                crate::word_as(point),
+                crate::word_as(scaled_slot)
+            )
+        );
         // FMUL; FCOMP 0.0; TEST AH,0x41; JNZ: the crossing point when the product is not above
         // zero (a NaN goes to the ends).
         if !product_above_zero(side_b, side_a) {

@@ -19,7 +19,6 @@ const DECAL_VERTEX_NEW: u32 = 0x0062_40d0;
 const VECTOR_CONSTRUCT: u32 = 0x0040_1050;
 const ARC_NEW: u32 = 0x0058_8c50;
 const POINT2_SCALED: u32 = 0x0053_2fd0;
-const POINT2_ADD: u32 = 0x004d_fe30;
 
 /// `ReturnThis` (`006815c0`) on a word.
 #[inline(always)]
@@ -559,8 +558,17 @@ pub fn crossing(
             .call(POINT2_SCALED, &args![locals.byte_add(8), t, difference])
             .u32();
         let r = Ptr::<Point2>::new(
-            e.call(POINT2_ADD, &args![p1, locals.byte_add(0x10), s])
-                .u32(),
+            engine_core::typed_call!(
+                crate::scene::FAMILY,
+                0x004d_fe30,
+                crate::scene::unplaced_a_004::point2_add(
+                    e,
+                    crate::word_as(p1),
+                    crate::word_as(locals.byte_add(0x10)),
+                    crate::word_as(s)
+                )
+            )
+            .addr(),
         );
         let x = e.get(r, Point2::x);
         let y = e.get(r, Point2::y);

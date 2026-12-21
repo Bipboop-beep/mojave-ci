@@ -1598,7 +1598,15 @@ pub fn fn_00707330(e: &mut Engine, name: u32) -> i32 {
         crate::magic::methods::effectitem_read_global(e)
     )
     .addr();
-    let wanted = e.call(0x004f_8a30, &args![settings, name]).u32();
+    let wanted = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_8a30,
+        crate::forms::unplaced_a_004::addon_map_lookup_value(
+            e,
+            crate::word_as(settings),
+            crate::word_as(name)
+        )
+    );
     let mut index = 0u32;
     while index < 0x1c && e.mem.u32(TEXT_TABLE + 4 * index) != wanted {
         index += 1;
@@ -1675,7 +1683,15 @@ pub fn fn_007073d0(e: &mut Engine, name: u32, dest: u32) -> bool {
             crate::magic::methods::effectitem_read_global(e)
         )
         .addr();
-        let mut setting = e.call(0x004f_8a30, &args![settings, buffer]).u32();
+        let mut setting = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004f_8a30,
+            crate::forms::unplaced_a_004::addon_map_lookup_value(
+                e,
+                crate::word_as(settings),
+                crate::word_as(buffer)
+            )
+        );
         if setting == 0 {
             typed_call!(
                 crate::crt::FAMILY,

@@ -2867,7 +2867,11 @@ pub fn tes_ammo_save(e: &mut Engine, this: Ptr) {
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0
     {
-        e.call(0x0050_3210, &args![base + FIELD_A8]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_3210,
+            crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(base + FIELD_A8))
+        );
     }
     engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -2885,7 +2889,11 @@ pub fn tes_ammo_save(e: &mut Engine, this: Ptr) {
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0
     {
-        e.call(0x0050_3210, &args![base + FIELD_A8]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_3210,
+            crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(base + FIELD_A8))
+        );
     }
     let projectile = e.mem.u32(base + FIELD_B4);
     let consumed = e.mem.u32(base + FIELD_BC);
@@ -2917,7 +2925,11 @@ pub fn tes_ammo_save(e: &mut Engine, this: Ptr) {
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0
     {
-        e.call(0x0050_3240, &args![base + FIELD_B0]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_3240,
+            crate::forms::unplaced_a_004::ammo_swap_dat2(e, crate::word_as(base + FIELD_B0))
+        );
     }
     engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -2935,7 +2947,11 @@ pub fn tes_ammo_save(e: &mut Engine, this: Ptr) {
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0
     {
-        e.call(0x0050_3240, &args![base + FIELD_B0]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_3240,
+            crate::forms::unplaced_a_004::ammo_swap_dat2(e, crate::word_as(base + FIELD_B0))
+        );
     }
     e.mem.set_u32(base + FIELD_B4, projectile);
     e.mem.set_u32(base + FIELD_BC, consumed);
@@ -5643,7 +5659,11 @@ pub fn tes_form_invoke_rank_list(e: &mut Engine, this: Ptr) {
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
-        e.call(0x0050_3210, &args![base + FIELD_34]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_3210,
+            crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(base + FIELD_34))
+        );
     }
     engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -5661,7 +5681,11 @@ pub fn tes_form_invoke_rank_list(e: &mut Engine, this: Ptr) {
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
-        e.call(0x0050_3210, &args![base + FIELD_34]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_3210,
+            crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(base + FIELD_34))
+        );
     }
     let mut index = 0u32;
     let mut node = engine_core::typed_call!(

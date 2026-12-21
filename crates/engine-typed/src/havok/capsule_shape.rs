@@ -33,7 +33,6 @@ const DISPLAY_CAPSULE_CONSTRUCT: u32 = 0x00d2_2dc0;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// The vector copy (`004b4db0`, thiscall on the destination, one stack word: the source) the
 /// Cinfo copy uses for the end points.
-const COPY_VECTOR: u32 = 0x004b_4db0;
 /// The shared zero vector the Cinfo copy takes when there is no Havok capsule.
 const ZERO_VECTOR: u32 = 0x0126_7e30;
 /// `NiGetViewerString` (`00a7d330`, cdecl: name) and the string array's resize (`0096ad30`)
@@ -230,9 +229,25 @@ pub fn bhk_capsule_shape_copy_cinfo(
         )
     );
     let source = end_point_source(e, this.addr(), HAVOK_VERTEX_A);
-    e.call(COPY_VECTOR, &args![cinfo.addr() + CINFO_VERTEX_A, source]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_4db0,
+        crate::scene::unplaced_a_004::load_four_lane_floats(
+            e,
+            crate::word_as(cinfo.addr() + CINFO_VERTEX_A),
+            crate::word_as(source)
+        )
+    );
     let source = end_point_source(e, this.addr(), HAVOK_VERTEX_B);
-    e.call(COPY_VECTOR, &args![cinfo.addr() + CINFO_VERTEX_B, source]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_4db0,
+        crate::scene::unplaced_a_004::load_four_lane_floats(
+            e,
+            crate::word_as(cinfo.addr() + CINFO_VERTEX_B),
+            crate::word_as(source)
+        )
+    );
 }
 
 // Typed from 00caae30
@@ -425,9 +440,25 @@ pub fn bhk_capsule_shape_build_display_geometry(
             )
         );
         let source = end_point_source(e, this.addr(), HAVOK_VERTEX_A);
-        e.call(COPY_VECTOR, &args![base + CINFO_VERTEX_A, source]);
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004b_4db0,
+            crate::scene::unplaced_a_004::load_four_lane_floats(
+                e,
+                crate::word_as(base + CINFO_VERTEX_A),
+                crate::word_as(source)
+            )
+        );
         let source = end_point_source(e, this.addr(), HAVOK_VERTEX_B);
-        e.call(COPY_VECTOR, &args![base + CINFO_VERTEX_B, source]);
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004b_4db0,
+            crate::scene::unplaced_a_004::load_four_lane_floats(
+                e,
+                crate::word_as(base + CINFO_VERTEX_B),
+                crate::word_as(source)
+            )
+        );
         let router = typed_call!(
             crate::havok::FAMILY,
             0x00c8_5750,

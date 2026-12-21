@@ -1241,7 +1241,11 @@ pub fn ni_a_sin(e: &mut Engine, x: f32) -> f64 {
         -(f64::from(limit))
     } else {
         if (f64::from(x)) < one {
-            e.call(0x004b_5510, &args![x]).f64()
+            f64::from(engine_core::typed_call!(
+                crate::scene::FAMILY,
+                0x004b_5510,
+                crate::scene::unplaced_a_004::asinf_outer(e, crate::word_as(x))
+            ))
         } else {
             f64::from(limit)
         }
@@ -2731,7 +2735,15 @@ pub fn tes_object_cont_can_activate(
         0x0056_9160,
         crate::cell_refs::components::tes_object_refr_get_lock(e, crate::word_as(reference))
     );
-    if (lock == 0) || ((e.call(0x0050_21a0, &args![lock]).u32().to_le_bytes()[0]) == 0) {
+    if (lock == 0)
+        || ((u32::from(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_21a0,
+            crate::forms::unplaced_a_004::flag_bit_0_at_8(e, crate::word_as(lock))
+        ))
+        .to_le_bytes()[0])
+            == 0)
+    {
         return true;
     }
     if (actor != e.mem.u32(PLAYER))

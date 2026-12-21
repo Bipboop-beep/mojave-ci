@@ -35,7 +35,6 @@ const DEFAULT_POINT: u32 = 0x011f_426c;
 /// `ModelLoader::ReleaseModel` (`ECX` = the loader; model, 0, 1).
 /// The `ModelLoader*` global.
 const MODEL_LOADER: u32 = 0x011c_3b3c;
-const MAGIC_NODE_STOP: u32 = 0x004d_ef90;
 /// `"Cannot Cast"` (the state's unused second word).
 const TEXT_CANNOT_CAST: u32 = 0x0107_acf0;
 /// `"CAST: Spell is disabled"`, `"CAST: Already Casting Spell"`, `"Release Cast"` (state
@@ -400,7 +399,11 @@ pub fn magic_caster_interrupt_cast(e: &mut Engine, this: Ptr) {
             ) != 0
         {
             stopped = true;
-            e.call(MAGIC_NODE_STOP, &args![node]);
+            engine_core::typed_call!(
+                crate::scene::FAMILY,
+                0x004d_ef90,
+                crate::scene::unplaced_a_004::node_clear_temp_effects(e, crate::word_as(node))
+            );
         }
         let light = e.mem.u32(this.addr().wrapping_add(4));
         let object = light;

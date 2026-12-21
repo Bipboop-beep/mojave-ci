@@ -679,7 +679,11 @@ pub fn ni_t_pointer_map_tes_object_refr_p_tes_object_refr_p_scalar_deleting_dest
     this: u32,
     flags: u32,
 ) -> u32 {
-    e.call(0x004e_d9d0, &args![this]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004e_d9d0,
+        crate::scene::unplaced_a_004::map_destruct_31f4(e, crate::word_as(this))
+    );
     release_after_destruction(e, Ptr::new(this), flags, Storage::Operator).addr()
 }
 
@@ -689,7 +693,11 @@ pub fn ni_t_pointer_map_tes_water_form_p_bool_scalar_deleting_destructor(
     this: u32,
     flags: u32,
 ) -> u32 {
-    e.call(0x004e_dad0, &args![this]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004e_dad0,
+        crate::scene::unplaced_a_004::map_destruct_3214(e, crate::word_as(this))
+    );
     release_after_destruction(e, Ptr::new(this), flags, Storage::Operator).addr()
 }
 
@@ -699,7 +707,11 @@ pub fn ni_t_pointer_map_tes_object_refr_p_wading_water_data_p_scalar_deleting_de
     this: u32,
     flags: u32,
 ) -> u32 {
-    e.call(0x004e_dbd0, &args![this]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004e_dbd0,
+        crate::scene::unplaced_a_004::wading_water_map_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, Ptr::new(this), flags, Storage::Operator).addr()
 }
 
@@ -709,7 +721,11 @@ pub fn ni_t_map_base_tes_object_refr_p_tes_object_refr_p_scalar_deleting_destruc
     this: u32,
     flags: u32,
 ) -> u32 {
-    e.call(0x004e_da30, &args![this]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004e_da30,
+        crate::scene::unplaced_a_004::map_base_destruct_3254(e, crate::word_as(this))
+    );
     release_after_destruction(e, Ptr::new(this), flags, Storage::Operator).addr()
 }
 
@@ -719,7 +735,11 @@ pub fn ni_t_map_base_tes_water_form_p_bool_scalar_deleting_destructor(
     this: u32,
     flags: u32,
 ) -> u32 {
-    e.call(0x004e_db30, &args![this]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004e_db30,
+        crate::scene::unplaced_a_004::map_base_destruct_3274(e, crate::word_as(this))
+    );
     release_after_destruction(e, Ptr::new(this), flags, Storage::Operator).addr()
 }
 
@@ -729,7 +749,11 @@ pub fn ni_t_map_base_tes_object_refr_p_wading_water_data_p_scalar_deleting_destr
     this: u32,
     flags: u32,
 ) -> u32 {
-    e.call(0x004e_dc30, &args![this]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004e_dc30,
+        crate::scene::unplaced_a_004::wading_water_map_base_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, Ptr::new(this), flags, Storage::Operator).addr()
 }
 

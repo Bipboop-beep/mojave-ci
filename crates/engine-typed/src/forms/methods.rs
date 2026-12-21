@@ -2325,7 +2325,12 @@ pub fn globalfunc_query_body_of_object(e: &mut Engine, this: Ptr) -> f32 {
     if body == 0 {
         0.0
     } else {
-        e.call(0x004b_4ea0, &args![body]).f32()
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004b_4ea0,
+            crate::scene::unplaced_a_004::motion_get_mass(e, crate::word_as(body))
+        )
+        .f32()
     }
 }
 
@@ -2727,7 +2732,11 @@ pub fn initialize_globals(e: &mut Engine) {
         0x0055_9450,
         engine_core::typed::leaf::word_at_0(e, SPLATTER_OBJECT)
     );
-    e.call(0x004d_ef90, &args![object]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004d_ef90,
+        crate::scene::unplaced_a_004::node_clear_temp_effects(e, crate::word_as(object))
+    );
     e.mem.set_u32(SPLATTER_WORD, 0);
 }
 
@@ -7827,7 +7836,7 @@ pub fn tes_reputation_save(e: &mut Engine, this: Ptr) {
         )
     );
     if (engine_core::typed_call!(crate::forms::FAMILY, 0x0040_1500, crate::forms::fields::read_byte_order_flag(e); registers ).u32().to_le_bytes()[0]) != 0 {
-        e.call(0x0050_3210, &args![base + FIELD_40]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0050_3210, crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(base + FIELD_40)));
     }
     engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -7840,7 +7849,7 @@ pub fn tes_reputation_save(e: &mut Engine, this: Ptr) {
         )
     );
     if (engine_core::typed_call!(crate::forms::FAMILY, 0x0040_1500, crate::forms::fields::read_byte_order_flag(e); registers ).u32().to_le_bytes()[0]) != 0 {
-        e.call(0x0050_3210, &args![base + FIELD_40]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0050_3210, crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(base + FIELD_40)));
     }
     engine_core::typed_call!(
         crate::forms::FAMILY,

@@ -647,7 +647,14 @@ pub fn init_lighting_property(e: &mut Engine, this: Ptr, node: Ptr) {
                             )
                         )) != 0
                     {
-                        property = e.call(0x004b_5710, &args![grandchildren]).u32();
+                        property = engine_core::typed_call!(
+                            crate::scene::FAMILY,
+                            0x004b_5710,
+                            crate::scene::unplaced_a_004::find_shader_property_backward(
+                                e,
+                                crate::word_as(grandchildren)
+                            )
+                        );
                         if property != 0 {
                             chosen = grandchildren;
                         }
@@ -661,7 +668,11 @@ pub fn init_lighting_property(e: &mut Engine, this: Ptr, node: Ptr) {
         }
     }
     if property == 0 {
-        property = e.call(0x004b_5710, &args![chosen]).u32();
+        property = engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004b_5710,
+            crate::scene::unplaced_a_004::find_shader_property_backward(e, crate::word_as(chosen))
+        );
     }
     e.vcall(process, 0x4fc, &args![property]);
 }

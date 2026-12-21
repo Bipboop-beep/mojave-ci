@@ -28,7 +28,6 @@ const REQUEST_SAVE_GAME: u32 = 0x006e_3230;
 const REQUEST_LOAD_GAME: u32 = 0x006e_34f0;
 const GET_MIN_DISTANCE: u32 = 0x006d_2c20;
 const GET_MAX_DISTANCE: u32 = 0x006d_2c40;
-const SET_MIN_DISTANCE: u32 = 0x0050_7610;
 /// The default minimum distance (`128.0f`, `0101e704`) and maximum distance (`2048.0f`,
 /// `01018bfc`).
 const DEFAULT_MIN_DISTANCE: u32 = 0x0101_e704;
@@ -278,12 +277,14 @@ pub fn close_point_copy_to(
 ) {
     e.call(REQUEST_COPY_TO, &args![this, destination]);
     let minimum = e.get(this, PathingRequestClosePoint::fMinDistance);
-    e.call(
-        SET_MIN_DISTANCE,
-        &args![
-            destination,
-            f32::from_bits(x87_quiet_bits(minimum.to_bits()))
-        ],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_7610,
+        crate::forms::unplaced_a_004::set_float_b0(
+            e,
+            crate::word_as(destination),
+            crate::word_as(f32::from_bits(x87_quiet_bits(minimum.to_bits())))
+        )
     );
     let maximum = e.get(this, PathingRequestClosePoint::fMaxDistance);
     typed_call!(
@@ -667,7 +668,11 @@ pub fn opt_copy_to(e: &mut Engine, this: Ptr<PathingRequestOptimalLocation>, oth
     let base = this.addr();
     e.call(REQUEST_COPY_TO, &args![this, other]);
     let value = x87_quiet_bits(e.mem.u32(base + 0xb0));
-    e.call(SET_MIN_DISTANCE, &args![other, value]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_7610,
+        crate::forms::unplaced_a_004::set_float_b0(e, crate::word_as(other), crate::word_as(value))
+    );
     let value = f32::from_bits(x87_quiet_bits(e.mem.u32(base + 0xb4)));
     typed_call!(FAMILY, 0x006e_5ee0, opt_set_max(e, other, value));
     let value = x87_quiet_bits(e.mem.u32(base + 0xb8));

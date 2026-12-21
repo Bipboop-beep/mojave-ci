@@ -830,7 +830,7 @@ pub fn do_trap(e: &mut Engine, this: Ptr, trap: Ptr, trap_data: Ptr) {
                 )
                 .addr();
                 assign(e, velocity, first);
-                let second = e.call(0x004b_4ec0, &args![body]).u32();
+                let second = engine_core::typed_call!(crate::scene::FAMILY, 0x004b_4ec0, crate::scene::unplaced_a_004::motion_position_from_part(e, crate::word_as(body))).addr();
                 assign(e, position, second);
             }
             new_vector(e, direction);

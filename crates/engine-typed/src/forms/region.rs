@@ -96,7 +96,6 @@ const OWNING_REGION_LISTS: u32 = 0x011c_7fc8;
 const REGION_DELETE_SLOT: u32 = 0x10;
 const CAST_FORM: u32 = 0x0118_3028;
 const CAST_LIST_FORM: u32 = 0x0118_6350;
-const SWAP_WORD: u32 = 0x0050_3210;
 const SAVE_WEATHER: u32 = 0x0058_2380;
 const HEADER_SIZE: u32 = 8;
 const HEADER_PRIORITY_BYTE: u32 = 5;
@@ -111,7 +110,6 @@ const WARNING: u32 = 0x005b_5e40;
 const WEATHER_WARNING: u32 = 0x0102_3e40;
 const MINUS_ONE: u32 = 0x0101_2054;
 const POINT_SIZE: u32 = 8;
-const POINT_LIST_CLEAR: u32 = 0x004f_7dd0;
 const POINT_LIST_ARRAY: u32 = 8;
 const POINT_LIST_MIN: u32 = 0x10;
 const POINT_LIST_MAX: u32 = 0x18;
@@ -129,7 +127,6 @@ const HIDDEN_MASK: u32 = 0x1000_0000;
 const REGION_DATA: u32 = 0x18;
 const REGION_POINTS: u32 = 0x1c;
 const CURRENT_WEATHER: u32 = 0x24;
-const DELETE_POINT_LIST: u32 = 0x004f_0a10;
 const CAST_DATA: u32 = 0x0118_99cc;
 const CAST_WEATHER: u32 = 0x0118_99e8;
 const IMPOSTER_CHUNK: u32 = 0x4449_4452;
@@ -189,7 +186,6 @@ const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 const FORMAT_PREFS_SIZE: u32 = SECOND_WORD * 3;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const REGION_LIST_SIZE: u32 = 0x10;
-const POINT_LIST_CONTAINS: u32 = 0x004f_8360;
 const SOUND_RECORD_SIZE: u32 = SECOND_WORD * 3;
 const SOUND_RECORD_CONSTRUCT: u32 = 0x004f_4830;
 const SOUND_TYPE_CHUNK: u32 = 0x4f4d_4452;
@@ -220,7 +216,6 @@ const POINT_IN_FRAME: u32 = CHANCE_FRAME_SIZE - POINT_SIZE;
 const BATTLE_PICK_SITE: u32 = 0x004f_4f90;
 const INCIDENTAL_ID_SITE: u32 = 0x004f_49ab;
 const BATTLE_ID_SITE: u32 = 0x004f_49d2;
-const VALIDATE_POINTS: u32 = 0x004f_81e0;
 
 // Typed from 004f4f90
 pub fn pick_battle_media(e: &mut Engine, this: Ptr) -> Ptr {
@@ -621,7 +616,15 @@ pub fn load_region(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     );
     while node != 0 && node_item(e, node) != 0 {
         let list = node_item(e, node);
-        if e.call(VALIDATE_POINTS, &args![list, 1u32]).bool() {
+        if engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004f_81e0,
+            crate::forms::unplaced_a_004::polygon_is_valid(
+                e,
+                crate::word_as(list),
+                crate::word_as(1u32)
+            )
+        ) {
             node = next_node(e, node);
             continue;
         }
@@ -644,7 +647,15 @@ pub fn load_region(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             );
             let list = e.mem.u32(item.addr());
             if list != 0 {
-                e.call(DELETE_POINT_LIST, &args![list, DELETE_FLAG]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004f_0a10,
+                    crate::forms::unplaced_a_004::region_point_list_deleting_destructor(
+                        e,
+                        crate::word_as(list),
+                        crate::word_as(DELETE_FLAG)
+                    )
+                );
             }
         });
         node = typed_call!(
@@ -799,7 +810,14 @@ pub fn load_sound_data(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     )
                 ) != 0
                 {
-                    e.call(SWAP_WORD, &args![this.byte_add(SOUND_MEMBERS)]);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0050_3210,
+                        crate::forms::unplaced_a_004::ammo_swap_data(
+                            e,
+                            crate::word_as(this.byte_add(SOUND_MEMBERS))
+                        )
+                    );
                 }
                 typed_call!(
                     FAMILY,
@@ -1052,7 +1070,15 @@ pub fn derived_data(e: &mut Engine, this: Ptr, kind: u32, point: u32, world: u32
             );
             while lists != 0 && node_item(e, lists) != 0 {
                 let list = node_item(e, lists);
-                if e.call(POINT_LIST_CONTAINS, &args![list, point]).bool() {
+                if engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004f_8360,
+                    crate::forms::unplaced_a_004::polygon_contains_point(
+                        e,
+                        crate::word_as(list),
+                        crate::word_as(point)
+                    )
+                ) {
                     typed_call!(
                         FAMILY,
                         0x004f_6600,
@@ -2336,7 +2362,15 @@ pub fn clear_region(e: &mut Engine, this: Ptr) {
             0x0063_f7b0,
             crate::sky::runs::pop_first_node(e, crate::word_as(lists))
         );
-        e.call(DELETE_POINT_LIST, &args![item, DELETE_FLAG]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004f_0a10,
+            crate::forms::unplaced_a_004::region_point_list_deleting_destructor(
+                e,
+                crate::word_as(item),
+                crate::word_as(DELETE_FLAG)
+            )
+        );
         let lists = e.mem.u32(this.addr().wrapping_add(REGION_POINTS));
         item = node_item(e, lists);
     }
@@ -2419,7 +2453,7 @@ pub fn load_region_data(e: &mut Engine, this: Ptr, file: Ptr, region: Ptr) -> bo
                     )
                 ) != 0)
                 {
-                    e.call(SWAP_WORD, &args![header]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0050_3210, crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(header)));
                 }
                 let kind = e.mem.u32(header.addr());
                 let data = e
@@ -2822,7 +2856,11 @@ pub fn construct_point_list(e: &mut Engine, this: Ptr, kind: u8) -> Ptr {
 
 // Typed from 004f7740
 pub fn destruct_point_list(e: &mut Engine, this: Ptr) {
-    e.call(POINT_LIST_CLEAR, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_7dd0,
+        crate::forms::unplaced_a_004::polygon_clear(e, crate::word_as(this))
+    );
     let array = e.mem.u32(this.addr().wrapping_add(POINT_LIST_ARRAY));
     if array != 0 {
         finish_delete(e, Ptr::new(array), DELETE_FLAG);
@@ -3098,7 +3136,11 @@ pub fn save_data(e: &mut Engine, this: Ptr) {
         e.mem
             .set_u8(header.addr().wrapping_add(HEADER_PRIORITY_BYTE), priority);
         if super::tesform::is_big_endian(e) {
-            e.call(SWAP_WORD, &args![header]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0050_3210,
+                crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(header))
+            );
         }
         typed_call!(
             FAMILY,
@@ -3106,7 +3148,11 @@ pub fn save_data(e: &mut Engine, this: Ptr) {
             super::tesform::add_chunk_data(e, DATA_CHUNK, header.addr(), HEADER_SIZE)
         );
         if super::tesform::is_big_endian(e) {
-            e.call(SWAP_WORD, &args![header]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0050_3210,
+                crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(header))
+            );
         }
     });
 }

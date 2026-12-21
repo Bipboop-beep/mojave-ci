@@ -58,7 +58,6 @@ const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 const GLOBAL_MAP_BASE_VTABLE: u32 = 0x0107_f734;
 const GLOBAL_MAP_VTABLE: u32 = 0x0107_f714;
 const EFFECT_TIME: u32 = 0x011c_3c08;
-const REVERT_SECOND: u32 = 0x004d_efb0;
 
 // Typed from 0084bcd0
 /// `BGSSaveLoadGlobalData::SaveGlobalData` (Xbox PDB; `cdecl (type, buffer)`): saves one global
@@ -1738,7 +1737,11 @@ pub fn bgs_save_load_global_data_revert_effects(e: &mut Engine) {
         0x004e_0870,
         crate::forms::methods::initialize_globals(e)
     );
-    e.call(REVERT_SECOND, &args![]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004d_efb0,
+        crate::scene::unplaced_a_004::splatter_reset(e)
+    );
     let object = typed_call!(
         crate::cell_refs::FAMILY,
         0x0045_a190,

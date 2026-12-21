@@ -17,7 +17,6 @@ use engine_core::{args, typed_call, Engine, Ptr};
 /// The save writer's "target is big-endian" byte (`00401500`'s `MOV AL,[0x011c54ba]`).
 const BIG_ENDIAN: u32 = 0x011c_54ba;
 /// The byte swaps of other units: a word, the word at +4, two words.
-const SWAP_WORD_AT: u32 = 0x0050_3210;
 /// `BSSimpleList::Count`.
 const LIST_COUNT: u32 = 0x005a_e380;
 /// Other units' savers, constructors and string calls.
@@ -112,7 +111,11 @@ fn copy_bytes(e: &mut Engine, source: u32, target: u32, bytes: u32) {
 
 /// The byte swaps the adds take, each a call of its function.
 fn swap_word(e: &mut Engine, at: u32) {
-    e.call(SWAP_WORD_AT, &args![at]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_3210,
+        crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(at))
+    );
 }
 fn swap_word_4(e: &mut Engine, at: u32) {
     typed_call!(

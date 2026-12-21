@@ -35,7 +35,6 @@ const FOG_COLOR_C: u32 = 0x011f_f900;
 /// The `float` and `double` the fog colour scale divides.
 const COLOR_SCALE_NUMERATOR: u32 = 0x011f_9190;
 const COLOR_SCALE_DENOMINATOR: u32 = 0x0104_ebc0;
-const CAMERA_SET_FLOAT: u32 = 0x0050_7700;
 
 /// A `float` read with `FLD dword` and pushed with `FSTP dword` (the bit pattern, quieted).
 fn pushed_float(e: &Engine, addr: u32) -> u32 {
@@ -562,7 +561,15 @@ pub fn atmosphere_update(e: &mut Engine, this: Ptr, sky: u32, time: f32) {
         }
         e.mem.set_u32(copy + 0x14, x87_quiet_bits(far));
         let ratio = x87_store32(x87_div(new_far, x87_m32(e.mem.u32(copy + 0x10))));
-        e.call(CAMERA_SET_FLOAT, &args![camera, x87_quiet_bits(ratio)]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_7700,
+            crate::forms::unplaced_a_004::set_float_fc(
+                e,
+                crate::word_as(camera),
+                crate::word_as(x87_quiet_bits(ratio))
+            )
+        );
         typed_call!(
             culling::FAMILY,
             0x00a6_faf0,

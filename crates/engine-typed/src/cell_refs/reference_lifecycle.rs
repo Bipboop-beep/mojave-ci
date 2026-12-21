@@ -1462,7 +1462,15 @@ pub fn bgsdecalmanager_update_singleton_getter(e: &mut Engine, object: u32) {
             crate::cell_refs::operations::initialize_globals(e)
         )
         .addr();
-        e.call(0x004e_d8c0, &args![singleton + FIELD_14, slot]);
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004e_d8c0,
+            crate::scene::unplaced_a_004::list_push_item(
+                e,
+                crate::word_as(singleton + FIELD_14),
+                crate::word_as(slot)
+            )
+        );
     });
 }
 
@@ -3401,7 +3409,15 @@ pub fn tesobjectrefr_invoke_frame_bytes(e: &mut Engine, this: Ptr, half_extents:
             0x0056_e860,
             crate::cell_refs::operations::tesobjectrefr_query_offset_4(e, crate::word_as(cinfo))
         );
-        e.call(0x004b_4db0, &args![cinfo.addr() + FIELD_10, half_extents]);
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004b_4db0,
+            crate::scene::unplaced_a_004::load_four_lane_floats(
+                e,
+                crate::word_as(cinfo.addr() + FIELD_10),
+                crate::word_as(half_extents)
+            )
+        );
         e.vcall(this.addr(), SLOT, &args![cinfo]);
     });
 }

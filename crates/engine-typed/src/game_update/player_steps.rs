@@ -132,7 +132,6 @@ const MINUS_ONE_FLOAT: u32 = 0x0101_2054;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 const FIND_REFERENCE_FOR_3D: u32 = 0x0056_f930;
 const NODE_DETACH: u32 = 0x0045_0f90;
-const BORDER_CONTAINS: u32 = 0x004f_8360;
 const RETURN_TO_GOOD_POSITION: u32 = 0x0094_dbe0;
 const MODEL_SWITCH: u32 = 0x0095_1a10;
 const VALUE_PART: u32 = 0x0094_c3d0;
@@ -550,7 +549,16 @@ pub fn check_border_region(e: &mut Engine, this: u32) {
                 );
                 while list != 0 && !node_is_end(e, list) {
                     let border = e.mem.u32(list);
-                    if e.call(BORDER_CONTAINS, &args![border, point]).u8() != 0 {
+                    if u8::from(engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x004f_8360,
+                        crate::forms::unplaced_a_004::polygon_contains_point(
+                            e,
+                            crate::word_as(border),
+                            crate::word_as(point)
+                        )
+                    )) != 0
+                    {
                         return true;
                     }
                     list = e.mem.u32(list.wrapping_add(4));

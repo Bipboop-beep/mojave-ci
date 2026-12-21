@@ -125,10 +125,8 @@ const NI_FREE: u32 = 0x00aa_1460;
 /// destructor (`00a7b300`).
 const CONSTRUCT: u32 = 0x0064_9680;
 const LIST_REMOVE_HEAD: u32 = 0x007b_5390;
-const LIST_ADD_TAIL: u32 = 0x004e_d8c0;
 /// `00653dc0` (cdecl `(values, count, flag)`): fills a float array.
 const FILL_VALUES: u32 = 0x0065_3dc0;
-const RANDOM_CHANCE: u32 = 0x004d_ff00;
 /// The points' equality (`004390c0`) and inequality (`00439090`).
 const POINT_EQUAL: u32 = 0x0043_90c0;
 
@@ -262,7 +260,11 @@ fn random_float(e: &mut Engine, min: u32, max: u32) -> u32 {
 /// The chance test (`004dff00`) on the float constant at `constant`.
 fn random_chance(e: &mut Engine, constant: u32) -> bool {
     let chance = x87_quiet_bits(e.mem.u32(constant));
-    e.call(RANDOM_CHANCE, &args![chance]).bool()
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004d_ff00,
+        crate::scene::unplaced_a_004::random_chance(e, crate::word_as(chance))
+    )
 }
 
 /// A float constant moved through the x87 (`FLD dword` / `FSTP dword`).
@@ -1792,7 +1794,15 @@ pub fn copy(e: &mut Engine, this: Ptr) -> Ptr {
             };
             e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), added);
-                e.call(LIST_ADD_TAIL, &args![copy.wrapping_add(list), slot]);
+                engine_core::typed_call!(
+                    crate::scene::FAMILY,
+                    0x004e_d8c0,
+                    crate::scene::unplaced_a_004::list_push_item(
+                        e,
+                        crate::word_as(copy.wrapping_add(list)),
+                        crate::word_as(slot)
+                    )
+                );
             });
             item = typed_call!(
                 multibound::FAMILY,

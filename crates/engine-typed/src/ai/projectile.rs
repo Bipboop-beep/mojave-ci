@@ -6094,7 +6094,7 @@ fn add_physical_projectile(
             let rx = x87_quiet(e.mem.f32(rotated));
             let ry = x87_quiet(e.mem.f32(rotated + 4));
             let rz = x87_quiet(e.mem.f32(rotated + 8));
-            e.call(0x004b_4d50, &args![velocity, rx, ry, rz, 0.0f32]);
+            engine_core::typed_call!(crate::scene::FAMILY, 0x004b_4d50, crate::scene::unplaced_a_004::store_four_floats_raw(e, crate::word_as(velocity), crate::word_as(rx), crate::word_as(ry), crate::word_as(rz), crate::word_as(0.0f32)));
             typed_call!(
                 crate::havok::FAMILY,
                 0x0056_1800,
@@ -9197,7 +9197,19 @@ pub fn fn_009c20e0(
                     crate::forms::methods::tesobjectweap_read_global(e)
                 );
                 let [x, y, z] = point_words(e, location.addr());
-                if !e.call(0x004b_61d0, &args![x, y, z, camera, size]).bool() {
+                if !(engine_core::typed_call!(
+                    crate::scene::FAMILY,
+                    0x004b_61d0,
+                    crate::scene::unplaced_a_004::test_point_in_frustum(
+                        e,
+                        crate::word_as(x),
+                        crate::word_as(y),
+                        crate::word_as(z),
+                        crate::word_as(camera),
+                        crate::word_as(size)
+                    )
+                ) != 0)
+                {
                     visible = false;
                 }
             }

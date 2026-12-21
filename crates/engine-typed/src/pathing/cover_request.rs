@@ -63,7 +63,6 @@ const ZERO_POINT: u32 = 0x011f_426c;
 /// The setters `CopyTo` calls on the other request outside this unit: the threat (`006dad40`, a
 /// point), the crouch height (`005076c0`, a float) and the result count (`004030d0`).
 const SET_THREAT: u32 = 0x006d_ad40;
-const SET_CROUCH_HEIGHT: u32 = 0x0050_76c0;
 const SET_MAX_RESULTS: u32 = 0x0040_30d0;
 /// `PathingLocation::SaveGame` / `LoadGame` (engine map), `RET 4`.
 const LOCATION_SAVE_GAME: u32 = 0x006d_ef40;
@@ -194,7 +193,15 @@ pub fn cover_copy_to(e: &mut Engine, this: Ptr<PathingRequestCover>, other: Ptr)
     e.call(REQUEST_COPY_TO, &args![this, other]);
     e.call(SET_THREAT, &args![other, base + 0xb0]);
     let crouch = float_copy(e, base + 0xc0);
-    e.call(SET_CROUCH_HEIGHT, &args![other, crouch]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_76c0,
+        crate::forms::unplaced_a_004::set_float_c0(
+            e,
+            crate::word_as(other),
+            crate::word_as(crouch)
+        )
+    );
     let distance = f32::from_bits(float_copy(e, base + 0xbc));
     typed_call!(
         FAMILY,

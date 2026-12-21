@@ -36,8 +36,8 @@ pub fn fn_004f0770(e: &mut Engine, this: Ptr) -> Ptr {
     e.call(0x004f_15a0, &args![this, 0x37u32]);
     e.mem.set_u32(base + 0x20, 0x0);
     e.mem.set_u32(base + 0x24, 0x0);
-    let f1 = e.global::<f32>(0x0101_2054);
-    e.mem.set_f32(base + 0x28, f1);
+    let f1 = x87_quiet_bits(e.global::<u32>(0x0101_2054));
+    e.mem.set_u32(base + 0x28, f1);
     this
 }
 
@@ -95,7 +95,7 @@ pub fn fn_004f05c0(e: &mut Engine, this: Ptr, value: u32) {
         let first = e.call(DYNAMIC_CAST, &args![FIRST_CAST_RTTI, entry]).u32();
         let second = e.call(DYNAMIC_CAST, &args![SECOND_CAST_RTTI, entry]).u32();
         if first != 0 {
-            fn_004f0640(e, Ptr::new(first), value);
+            e.call(0x004f_0640, &args![first, value]);
         }
         if second != 0 {
             e.call(0x004f_06d0, &args![second, value]);
@@ -128,7 +128,7 @@ pub fn fn_004f0640(e: &mut Engine, this: Ptr, object: u32) {
     let mut child = 0u32;
     while child < e.call(0x0043_b480, &args![node]).u32() {
         let item = e.call(0x0043_b4a0, &args![node, child]).u32();
-        fn_004f0640(e, this, item);
+        e.call(0x004f_0640, &args![this, item]);
         child = child.wrapping_add(1);
     }
 }
@@ -146,7 +146,7 @@ pub fn fn_004f08c0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(object, 0x0102_397c);
     let first = e.mem.u32(object + 0x18);
     if first != 0 {
-        fn_004f09e0(e, Ptr::new(first), 1);
+        e.call(0x004f_09e0, &args![first, 1u32]);
     }
     if e.mem.u32(object + 0x1c) == 0 {
         e.call(0x0048_3630, &args![this]);
@@ -161,7 +161,7 @@ pub fn fn_004f08c0(e: &mut Engine, this: Ptr) {
         }
         let list = e.mem.u32(object + 0x1c);
         e.call(0x0063_f7b0, &args![list]);
-        fn_004f0a10(e, Ptr::new(element), 1);
+        e.call(0x004f_0a10, &args![element, 1u32]);
     }
     let list = e.mem.u32(object + 0x1c);
     if list != 0 {
@@ -189,7 +189,7 @@ pub fn fn_004f06d0(e: &mut Engine, this: Ptr, object: u32) {
     let mut child = 0u32;
     while child < e.call(0x0043_b480, &args![node]).u32() {
         let item = e.call(0x0043_b4a0, &args![node, child]).u32();
-        fn_004f06d0(e, this, item);
+        e.call(0x004f_06d0, &args![this, item]);
         child = child.wrapping_add(1);
     }
 }
@@ -565,7 +565,7 @@ mod n075_tests {
             vec![vec![0x9000, 7, 0], vec![0x9000, 7, 0]]
         );
         assert_eq!(calls(&log, 0x00a3_5910).len(), 3);
-        assert_eq!(calls(&log, 0x004f_06d0).len(), 1);
+        assert_eq!(calls(&log, 0x004f_06d0).len(), 3);
     }
 
     #[test]

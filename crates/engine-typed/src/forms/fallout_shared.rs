@@ -3978,13 +3978,21 @@ fn scatter_points(e: &mut Engine, ebp: u32) {
                 continue;
             }
             e.mem.set_f32(height, 0.0);
-            let jitter = narrow(e.call(0x004d_fea0, &args![]).f64());
+            let jitter = narrow(f64::from(engine_core::typed_call!(
+                crate::scene::FAMILY,
+                0x004d_fea0,
+                crate::scene::unplaced_a_004::random_signed_unit(e)
+            )));
             let px = narrow(
                 f64::from(jitter) * f64::from(e.mem.f32(entry + 8))
                     + f64::from(e.mem.f32(position)),
             );
             e.mem.set_f32(position, px);
-            let jitter = narrow(e.call(0x004d_fea0, &args![]).f64());
+            let jitter = narrow(f64::from(engine_core::typed_call!(
+                crate::scene::FAMILY,
+                0x004d_fea0,
+                crate::scene::unplaced_a_004::random_signed_unit(e)
+            )));
             let py = narrow(
                 f64::from(jitter) * f64::from(e.mem.f32(entry + 8))
                     + f64::from(e.mem.f32(position + 4)),

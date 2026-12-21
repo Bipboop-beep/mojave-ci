@@ -50,7 +50,6 @@ const ADJUST_HEALTH_MODIFIER: u32 = 0x0088_08a0;
 /// `hkpEntity::activate` (`00c9c1d0`); the settings `011d1884` (the force limit) and
 /// `011d1b8c` (the force scale).
 const BODY_POSITION: u32 = 0x0063_10c0;
-const BODY_MASS: u32 = 0x004b_4ea0;
 
 const CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
 const PUSH_THRESHOLD_SETTING: u32 = 0x011d_180c;
@@ -663,7 +662,14 @@ pub fn fn_00818150(
             0x004a_3e00,
             crate::dispatch::math::havok_vector(e, crate::word_as(impulse), crate::word_as(scaled))
         );
-        let mass = x87_store32(e.call(BODY_MASS, &args![body]).f64());
+        let mass = x87_store32(
+            engine_core::typed_call!(
+                crate::scene::FAMILY,
+                0x004b_4ea0,
+                crate::scene::unplaced_a_004::motion_get_mass(e, crate::word_as(body))
+            )
+            .f64(),
+        );
         let factor = at(0x70);
         typed_call!(
             crate::scripts::FAMILY,

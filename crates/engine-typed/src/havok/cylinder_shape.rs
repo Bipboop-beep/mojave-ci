@@ -24,7 +24,6 @@ use super::FAMILY;
 
 /// Copy of a `hkVector4` into a point (`004b4db0`, thiscall on the destination, one stack
 /// argument: the source).
-const COPY_VECTOR: u32 = 0x004b_4db0;
 /// `hkpCylinderShape` constructor (`00d57aa0`, `(block, a, b, radius, padding)`, RET 0x10) and
 /// the constructor `BuildDisplayGeometry` uses (`00d58510`, RET 0x14).
 const DISPLAY_SHAPE_CONSTRUCT: u32 = 0x00d5_8510;
@@ -187,13 +186,29 @@ pub fn bhk_cylinder_shape_copy_cinfo(e: &mut Engine, this: Ptr, cinfo: Ptr) {
     } else {
         DEFAULT_VECTOR
     };
-    e.call(COPY_VECTOR, &args![cinfo.addr() + 0x10, first]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_4db0,
+        crate::scene::unplaced_a_004::load_four_lane_floats(
+            e,
+            crate::word_as(cinfo.addr() + 0x10),
+            crate::word_as(first)
+        )
+    );
     let second = if shape != 0 {
         shape + 0x30
     } else {
         DEFAULT_VECTOR
     };
-    e.call(COPY_VECTOR, &args![cinfo.addr() + 0x20, second]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_4db0,
+        crate::scene::unplaced_a_004::load_four_lane_floats(
+            e,
+            crate::word_as(cinfo.addr() + 0x20),
+            crate::word_as(second)
+        )
+    );
     let radius = if shape != 0 {
         x87_quiet(typed_call!(
             crate::havok::FAMILY,

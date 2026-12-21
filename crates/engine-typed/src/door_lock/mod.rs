@@ -45,8 +45,6 @@ pub static DOOR_LOCK: Family = Family {
 /// The player pointer.
 const PLAYER: u32 = 0x011d_ea3c;
 /// A lock's `cFlags` bit 0 (`005021a0`) and `Actor::IsAlarmed` (`008a61b0`).
-const LOCK_FLAG_0: u32 = 0x0050_21a0;
-const CELL_FLAG_20: u32 = 0x0050_2180;
 /// `__RTDynamicCast` (`00ec43fb`, cdecl, five words) and the RTTI type descriptors of
 /// `TESBoundObject` and `TESActorBase`.
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -265,7 +263,14 @@ pub fn door_lock_can_actor_ignore_door_lock(
     if lock.is_null() && allow_unlocked {
         return true;
     }
-    if !lock.is_null() && !e.call(LOCK_FLAG_0, &args![lock]).bool() && allow_unlocked {
+    if !lock.is_null()
+        && !engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_21a0,
+            crate::forms::unplaced_a_004::flag_bit_0_at_8(e, crate::word_as(lock))
+        )
+        && allow_unlocked
+    {
         return true;
     }
     let player = e.global::<u32>(PLAYER);
@@ -346,7 +351,11 @@ pub fn door_lock_can_actor_ignore_door_lock(
         return true;
     }
     let teleport_cell = e.get(this, DoorLock::pTeleportDoorCell);
-    e.call(CELL_FLAG_20, &args![teleport_cell]).bool()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_2180,
+        crate::forms::unplaced_a_004::flag_bit_20_at_24(e, crate::word_as(teleport_cell))
+    )
 }
 
 // Typed from 005021c0
@@ -513,7 +522,11 @@ pub fn door_lock_can_actor_unlock_door_lock(
         return true;
     }
     let lock = e.get(this, DoorLock::pLockData);
-    if !e.call(LOCK_FLAG_0, &args![lock]).bool() {
+    if !engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_21a0,
+        crate::forms::unplaced_a_004::flag_bit_0_at_8(e, crate::word_as(lock))
+    ) {
         return true;
     }
     e.with_stack(4, |e, count| {

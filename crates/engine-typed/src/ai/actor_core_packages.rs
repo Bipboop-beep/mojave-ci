@@ -62,7 +62,6 @@ const PLAYER_WAIT_PACKAGE: u32 = 0x208;
 
 const PATHING_LOCATION_NEW: u32 = 0x006d_ce10;
 const FIND_POINT_NEAR: u32 = 0x006d_4570;
-const REQUEST_SET_RADIUS: u32 = 0x0050_7610;
 const BODY_PART_CONDITION: u32 = 0x0064_6800;
 /// JIP LN NVSE's "AI Z fix" seam in `00881860`: the move direction's height set to 0.
 const Z_FLATTEN_SEAM: u32 = 0x0088_1a9c;
@@ -538,7 +537,15 @@ pub fn move_to_navmesh_point(e: &mut Engine, this: Ptr, force: bool) -> bool {
                 pathing::requests::fill_from_actor(e, Ptr::new(request), player)
             );
             let inner = x87_quiet_bits(x87_store32(x87_mul(reach_value, one_and_half)));
-            e.call(REQUEST_SET_RADIUS, &args![request, inner]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0050_7610,
+                crate::forms::unplaced_a_004::set_float_b0(
+                    e,
+                    crate::word_as(request),
+                    crate::word_as(inner)
+                )
+            );
             let three = double_at(e, THREE_DOUBLE);
             let outer = x87_quiet_bits(x87_store32(x87_mul(reach_value, three)));
             typed_call!(

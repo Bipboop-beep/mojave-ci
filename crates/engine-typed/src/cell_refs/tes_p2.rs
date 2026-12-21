@@ -3197,7 +3197,11 @@ pub fn fn_0045b020(e: &mut Engine) {
         0x004f_92e0,
         crate::forms::methods::bgs_addon_node_sound_handle_extra_initialize_globals(e)
     );
-    e.call(0x004e_0050, &[]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004e_0050,
+        crate::scene::unplaced_a_004::spd_tag_create(e)
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x004d_e580,
@@ -3223,7 +3227,11 @@ pub fn fn_0045b050(e: &mut Engine) {
         0x004f_9360,
         crate::forms::methods::bgs_addon_node_sound_handle_extra_destruct(e)
     );
-    e.call(0x004e_00d0, &[]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004e_00d0,
+        crate::scene::unplaced_a_004::spd_tag_destroy(e)
+    );
 }
 
 // The accessors and the two grid passes at the end of the batch.
