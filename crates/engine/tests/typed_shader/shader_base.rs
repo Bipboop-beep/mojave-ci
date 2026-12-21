@@ -82,6 +82,7 @@ fn check(diff: Diff) -> Diff {
         .family_with_doubles(&engine_typed::archives::ARCHIVES)
         .family_with_doubles(&engine_core::typed::leaf::LEAVES)
         .family_with_doubles(&engine_typed::crt::CRT)
+        .goes_by_address(&[0x00af_e830])
 }
 #[test]
 fn make_path() {

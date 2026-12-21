@@ -112,6 +112,9 @@ pub mod tile_text;
 pub mod unplaced_a_011;
 pub mod unplaced_b_g1;
 pub mod unplaced_b_g2;
+pub mod unplaced_b_g4_a;
+pub mod unplaced_b_g4_b;
+pub mod unplaced_b_g4_c;
 pub mod widget;
 pub mod xui;
 
@@ -592,5 +595,8 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     funcs.extend(unplaced_a_011::funcs());
     funcs.extend(unplaced_b_g1::funcs());
     funcs.extend(unplaced_b_g2::funcs());
+    funcs.extend(unplaced_b_g4_a::funcs());
+    funcs.extend(unplaced_b_g4_b::funcs());
+    funcs.extend(unplaced_b_g4_c::funcs());
     funcs
 }

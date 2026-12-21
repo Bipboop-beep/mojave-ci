@@ -305,7 +305,7 @@ fn lighting() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00b7_ce60, deleting::delete_shadow_light_shader(Ptr, u32) -> Ptr))
-        .family(&DISPATCH)
+        .family_with_doubles(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
         .setup(object(Some(0x00b7_9de0)))

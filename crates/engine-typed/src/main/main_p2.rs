@@ -1682,7 +1682,11 @@ pub fn fn_00872570(e: &mut Engine, release: u8) -> u8 {
             crate::render::passes::shader_accumulator(e)
         );
         if accumulator != 0 {
-            e.call(0x00b6_31d0, &args![accumulator]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x00b6_31d0,
+                crate::dispatch::unplaced_b_g4_a::fn_00b631d0(e, Ptr::new(accumulator))
+            );
         }
         let world = e.mem.u32(WORLD_OBJECT);
         let grid = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, world));
@@ -4729,7 +4733,11 @@ pub fn fn_008774a0(e: &mut Engine, this: Ptr, call_interface_step: u8) {
         0x00b4_f5c0,
         crate::render::passes::shader_accumulator(e)
     );
-    e.call(0x00b6_31d0, &args![shader_manager]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00b6_31d0,
+        crate::dispatch::unplaced_b_g4_a::fn_00b631d0(e, Ptr::new(shader_manager))
+    );
     typed_call!(leaf::FAMILY, 0x0040_fbe0, leaf::nothing(e));
     typed_call!(
         crate::interface::FAMILY,

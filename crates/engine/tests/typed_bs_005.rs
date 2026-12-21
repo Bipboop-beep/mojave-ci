@@ -898,7 +898,7 @@ mod win_audio_cases {
 
                     args![].to_vec()
                 })
-                .goes_by_address(&[0x00ec_61c0, 0x00ec_658f])
+                .goes_by_address(&[AUDIO_BASE_CONSTRUCTOR, 0x00ec_61c0, 0x00ec_658f])
                 .run()
                 .assert_same();
         }
@@ -932,7 +932,7 @@ mod win_audio_cases {
 
                     args![this].to_vec()
                 })
-                .goes_by_address(&[0x00ec_61c0])
+                .goes_by_address(&[AUDIO_BASE_CONSTRUCTOR, 0x00ec_61c0])
                 .run()
                 .assert_same();
         }

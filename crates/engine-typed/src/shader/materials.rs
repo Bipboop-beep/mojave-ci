@@ -125,8 +125,6 @@ const PARALLAX_VTABLE: u32 = 0x010b_b7a8;
 const SKIN_VTABLE: u32 = 0x010b_b980;
 const HAIR_VTABLE: u32 = 0x010b_bb50;
 const SHADER_LEVEL: u32 = 0x011f_91c0;
-const DESTROY_BASE: u32 = 0x00b7_9de0;
-const RESET_BASE: u32 = 0x00be_0870;
 const HAIR_STAGES: [(u32, [u32; 3]); 5] = [
     (0, [1, 2, 1]),
     (1, [1, 2, 1]),
@@ -172,7 +170,11 @@ fn destroy_two_array_shader(
     clear_pass_table(e, table.0, table.1);
     destroy_array(e, this + second.0, second.1, PROGRAM_DELETE);
     destroy_array(e, this + 0x8c, first_count, PROGRAM_DELETE);
-    e.call(DESTROY_BASE, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00b7_9de0,
+        crate::dispatch::unplaced_b_g4_a::fn_00b79de0(e, Ptr::new(this))
+    );
 }
 fn call_each(e: &mut Engine, this: u32, offset: u32, count: u32, slot: u32) {
     for index in 0..count {
@@ -546,7 +548,11 @@ pub fn destroy_parallax(e: &mut Engine, this: Ptr) {
 // Typed from 00bcd5d0
 pub fn reset_parallax(e: &mut Engine, this: Ptr) -> bool {
     let base = this.addr();
-    e.call(RESET_BASE, &args![base]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00be_0870,
+        crate::dispatch::unplaced_b_g4_a::fn_00be0870(e, Ptr::new(base))
+    );
     clear_pointer_arrays(e, &[(base + 0x8c, 0x14), (base + 0xdc, 0x21)]);
     clear_pass_table(e, 0x0120_2230, 0x0120_22b4);
     true
@@ -1726,7 +1732,11 @@ pub fn destroy_skin(e: &mut Engine, this: Ptr) {
 // Typed from 00bcfa50
 pub fn reset_skin(e: &mut Engine, this: Ptr) -> bool {
     let base = this.addr();
-    e.call(RESET_BASE, &args![base]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00be_0870,
+        crate::dispatch::unplaced_b_g4_a::fn_00be0870(e, Ptr::new(base))
+    );
     clear_pointer_arrays(e, &[(base + 0x8c, 0x1a), (base + 0xf4, 0xd)]);
     clear_pass_table(e, 0x0120_22c0, 0x0120_2328);
     true
@@ -2060,7 +2070,11 @@ pub fn destroy_hair(e: &mut Engine, this: Ptr) {
         destroy_array(e, base + offset, count, PROGRAM_DELETE);
     }
     destroy_array(e, base + 0x8c, 2u32, PASS_DELETE);
-    e.call(DESTROY_BASE, &args![base]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00b7_9de0,
+        crate::dispatch::unplaced_b_g4_a::fn_00b79de0(e, Ptr::new(base))
+    );
 }
 
 // Typed from 00bd0f60
@@ -2071,7 +2085,11 @@ pub fn hair_rtti(_e: &mut Engine) -> Ptr {
 // Typed from 00bd0f70
 pub fn reset_hair(e: &mut Engine, this: Ptr) -> bool {
     let base = this.addr();
-    e.call(RESET_BASE, &args![base]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00be_0870,
+        crate::dispatch::unplaced_b_g4_a::fn_00be0870(e, Ptr::new(base))
+    );
     let arrays = HAIR_ARRAYS.map(|(offset, count)| (base + offset, count));
     clear_pointer_arrays(e, &arrays);
     clear_pass_table(e, base + 0x8c, base + 0x94);

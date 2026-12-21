@@ -102,7 +102,7 @@ pub fn fn_00aa9d30(e: &mut Engine, this: Ptr, block: Ptr) {
     let count = e.mem.u32(heap + HEAP_NUM_FREE_BLOCKS).wrapping_add(1);
     e.mem.set_u32(heap + HEAP_NUM_FREE_BLOCKS, count);
     let size = block_size(e, block);
-    fn_00aa9ef0(e, this, size as i32);
+    e.call(0x00aa_9ef0, &engine_core::args![this, size as i32]);
 }
 
 // Translated from 00aa9ef0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -181,7 +181,7 @@ pub fn fn_00aa9e50(e: &mut Engine, this: Ptr, list: Ptr, block: Ptr) {
         e.mem.set_u32(list + LIST_LAST, previous);
     }
     let size = block_size(e, block);
-    fn_00aa9f50(e, this, size as i32);
+    e.call(0x00aa_9f50, &engine_core::args![this, size as i32]);
     let count = e
         .mem
         .u32(this.addr() + HEAP_NUM_FREE_BLOCKS)
@@ -195,7 +195,10 @@ pub fn fn_00aa9e50(e: &mut Engine, this: Ptr, list: Ptr, block: Ptr) {
 pub fn fn_00aaa660(e: &mut Engine, this: Ptr, block: Ptr) {
     let size = block_size(e, block.addr());
     let list = free_list_for(e, this.addr(), size);
-    fn_00aa9e50(e, this, Ptr::new(list), block);
+    e.call(
+        0x00aa_9e50,
+        &engine_core::args![this, Ptr::<()>::new(list), block],
+    );
 }
 
 // Translated from 00aaa650 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -444,7 +447,7 @@ pub fn fn_00aa9fb0(e: &mut Engine, this: u32) {
     enter(e, this);
     let visit = |e: &mut Engine, mut block: u32| {
         while block != 0 {
-            fn_00aaa0d0(e, this, block);
+            e.call(0x00aa_a0d0, &engine_core::args![this, block]);
             block = e.mem.u32(block + BLOCK_FREE_NEXT);
         }
     };

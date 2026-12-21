@@ -567,8 +567,6 @@ const SKY_PASSES: [SkyPass; 11] = [
     ),
 ];
 
-const CALL: u32 = 0x00be_0870;
-
 const MINUS_ONE: u32 = 0x0101_2054;
 
 const NEAR_ONE: u32 = 0x010a_ff54;
@@ -750,7 +748,11 @@ pub fn reload(e: &mut Engine, this: Ptr) -> bool {
 // Typed from 00b89970
 pub fn bind(e: &mut Engine, this: Ptr) -> bool {
     let base = this.addr();
-    let result = e.call(CALL, &args![base]).bool();
+    let result = typed_call!(
+        crate::dispatch::FAMILY,
+        0x00be_0870,
+        crate::dispatch::unplaced_b_g4_a::fn_00be0870(e, this)
+    );
     pass_pointer_clear(e, base + 0x6c);
     result
 }

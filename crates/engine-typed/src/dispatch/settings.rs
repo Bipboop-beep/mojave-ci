@@ -83,7 +83,11 @@ pub fn write(e: &mut Engine, this: Ptr<RegSettingCollection>, setting: u32) -> b
     }
     let opened = open_if_closed(e, this, true);
     if e.get(this, RegSettingCollection::pHandle) != 0 {
-        let size = e.call(0x00c3_2fb0, &args![setting]).u32();
+        let size = typed_call!(
+            FAMILY,
+            0x00c3_2fb0,
+            super::unplaced_b_g4_b::fn_00c32fb0(e, Ptr::new(setting))
+        );
         let kind = key_type(e, name);
         written = e.with_stack(0x40, |e, buffer| {
             if kind == REG_SZ {
@@ -128,7 +132,11 @@ pub fn read(e: &mut Engine, this: Ptr<RegSettingCollection>, setting: u32) -> bo
             let type_slot = size_slot + 4;
             let text = size_slot + 8;
             let name_buffer = Ptr::new(size_slot + 0x118);
-            let size = e.call(0x00c3_2fb0, &args![setting]).u32();
+            let size = typed_call!(
+                FAMILY,
+                0x00c3_2fb0,
+                super::unplaced_b_g4_b::fn_00c32fb0(e, Ptr::new(setting))
+            );
             e.mem.set_u32(size_slot, size);
             let kind = typed_call!(FAMILY, 0x00c5_da10, value_type(e, setting));
             e.mem.set_u32(type_slot, kind);

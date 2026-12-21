@@ -1243,6 +1243,7 @@ args![this, 0x0c80_0000u32, 0x0550_0000u32, 0x0108_24fcu32, 1u32].to_vec()
         fn fn_00aa7ca0_matches() {
             Diff::new(entry!(0x00aa_7ca0,memory_heap::fn_00aa7ca0(Ptr, u32) -> u32))
                 .family(&BS_CORE)
+                .goes_by_address(&[ABSTRACT_HEAP_BUCKETS])
                 .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 0x80])])
                 .setup(|e, c| {
                     e.register(ABSTRACT_HEAP_STATS, |_, _| 0x51u32.into_ret());
@@ -1407,6 +1408,7 @@ args![this, 0x100u32, 0x80u32, 0x5000u32, 0x10000u32].to_vec()
         fn fn_00aa8ea0_matches() {
             Diff::new(entry!(0x00aa_8ea0, abstract_heap_setup::fn_00aa8ea0(Ptr)))
                 .family(&BS_CORE)
+                .goes_by_address(&[FREE_LIST_REMOVE])
                 .setup(|e, _| {
                     // Removing the block clears the list's second word.
                     e.register(FREE_LIST_REMOVE, |e, a| {

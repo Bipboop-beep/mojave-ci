@@ -61,8 +61,6 @@ const HALF: u32 = 0x0101_6248;
 
 const SHOW_NORMALS: u32 = 0x011f_9fc2;
 
-const SHADER_SETUP: u32 = 0x00b7_a870;
-
 const MAKE_PASS_TREE: u32 = 0x011f_9fc1;
 
 const PASS_TREE_OWNER: u32 = 0x011f_a008;
@@ -1052,7 +1050,11 @@ pub fn sun_occlusion(
         crate::shader::manager::get_shader(e, 1)
     )
     .addr();
-    e.call(SHADER_SETUP, &args![9, 0]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00b7_a870,
+        crate::dispatch::unplaced_b_g4_a::fn_00b7a870(e, 9u32, 0u32)
+    );
     let first = e.mem.u32(shader + 0x34);
     e.vcall(first, 0x24, &[]);
     let second = e.mem.u32(shader + 0x30);

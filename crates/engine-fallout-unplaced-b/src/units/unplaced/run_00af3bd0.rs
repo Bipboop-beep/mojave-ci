@@ -85,7 +85,11 @@ pub fn fn_00af3c40(e: &mut Engine, text: Ptr, pattern: Ptr) -> i32 {
             if s == 0 {
                 0
             } else {
-                fn_00af3c40(e, Ptr::new(s.wrapping_add(1)), Ptr::new(p))
+                e.call(
+                    0x00af_3c40,
+                    &args![Ptr::<()>::new(s.wrapping_add(1)), Ptr::<()>::new(p)],
+                )
+                .i32()
             }
         }
         b'*' => {
@@ -93,7 +97,9 @@ pub fn fn_00af3c40(e: &mut Engine, text: Ptr, pattern: Ptr) -> i32 {
                 return 1;
             }
             while e.mem.u8(s) != 0 {
-                let r = fn_00af3c40(e, Ptr::new(s), Ptr::new(p));
+                let r = e
+                    .call(0x00af_3c40, &args![Ptr::<()>::new(s), Ptr::<()>::new(p)])
+                    .i32();
                 if r != 0 {
                     return r;
                 }
@@ -114,7 +120,11 @@ pub fn fn_00af3c40(e: &mut Engine, text: Ptr, pattern: Ptr) -> i32 {
             let got = e.mem.u8(s);
             let got = fold(e, got);
             if wanted == got {
-                fn_00af3c40(e, Ptr::new(s.wrapping_add(1)), Ptr::new(p))
+                e.call(
+                    0x00af_3c40,
+                    &args![Ptr::<()>::new(s.wrapping_add(1)), Ptr::<()>::new(p)],
+                )
+                .i32()
             } else {
                 0
             }
@@ -173,7 +183,11 @@ fn match_set(e: &mut Engine, s: u32, mut p: u32) -> i32 {
                         return if negate {
                             0
                         } else {
-                            fn_00af3c40(e, Ptr::new(s.wrapping_add(1)), Ptr::new(after))
+                            e.call(
+                                0x00af_3c40,
+                                &args![Ptr::<()>::new(s.wrapping_add(1)), Ptr::<()>::new(after)],
+                            )
+                            .i32()
                         };
                     }
                     low = low.wrapping_add(1);
@@ -185,7 +199,11 @@ fn match_set(e: &mut Engine, s: u32, mut p: u32) -> i32 {
         p = p.wrapping_add(1);
     }
     if negate {
-        fn_00af3c40(e, Ptr::new(s.wrapping_add(1)), Ptr::new(after))
+        e.call(
+            0x00af_3c40,
+            &args![Ptr::<()>::new(s.wrapping_add(1)), Ptr::<()>::new(after)],
+        )
+        .i32()
     } else {
         0
     }

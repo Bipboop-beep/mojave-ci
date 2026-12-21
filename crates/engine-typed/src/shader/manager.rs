@@ -319,7 +319,16 @@ fn release_object(e: &mut Engine, object: u32) {
 
 fn create_shader(e: &mut Engine, index: u32) -> Option<u32> {
     let shader = match index {
-        1 => return Some(e.call(0x00b7_a380, &args![]).u32()),
+        1 => {
+            return Some(
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00b7_a380,
+                    crate::dispatch::unplaced_b_g4_a::fn_00b7a380(e)
+                )
+                .addr(),
+            )
+        }
         2 => typed_call!(FAMILY, 0x00ba_cf00, super::grass_programs::create(e)),
         3 => typed_call!(FAMILY, 0x00bd_5920, super::lod_passes::create(e)),
         5 => typed_call!(FAMILY, 0x00bd_2e70, super::frond::create(e)),

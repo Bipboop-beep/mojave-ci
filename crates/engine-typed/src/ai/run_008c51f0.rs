@@ -69,7 +69,11 @@ pub fn forward_to_object(e: &mut Engine, this: Ptr, value: u32) {
         crate::dispatch::scene::character_proxy(e, crate::word_as(this))
     );
     if object != 0 {
-        e.call(0x00cb_b150, &args![object, value]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00cb_b150,
+            crate::dispatch::unplaced_b_g4_b::fn_00cbb150(e, Ptr::new(object), Ptr::new(value))
+        );
     }
 }
 

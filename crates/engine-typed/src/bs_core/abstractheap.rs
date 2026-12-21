@@ -51,10 +51,6 @@ const VIRTUAL_ALLOC: u32 = 0x00fd_f114;
 const MEM_COMMIT: u32 = 0x1000;
 /// `PAGE_READWRITE`.
 const PAGE_READWRITE: u32 = 4;
-/// Removes a block from a free list (`00aa9e50`, thiscall on the heap: the list, the block).
-const FREE_LIST_REMOVE: u32 = 0x00aa_9e50;
-/// `00aa9d30` (thiscall on the heap: a block); called on a block given back to the free lists.
-const FREE_BLOCK_INSERT: u32 = 0x00aa_9d30;
 /// The message handler pointer the commit messages go to (its virtual at +0x14 takes the
 /// message type 2, the text and three zero words).
 const MESSAGE_HANDLER: u32 = 0x011f_6388;
@@ -213,12 +209,29 @@ pub fn abstract_heap_base_allocate(e: &mut Engine, this: Ptr<AbstractHeap>, size
                 continue;
             }
             let not_committed = e.mem.u32(block + 4) & NOT_COMMITTED != 0;
-            e.call(FREE_LIST_REMOVE, &args![heap, list, block]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00aa_9e50,
+                crate::dispatch::unplaced_b_g4_a::fn_00aa9e50(
+                    e,
+                    Ptr::new(heap),
+                    Ptr::new(list),
+                    Ptr::new(block)
+                )
+            );
             if spare != 0 {
                 if not_committed {
                     let length = size.wrapping_add(0x18);
                     if !commit(e, block, length) {
-                        e.call(FREE_BLOCK_INSERT, &args![heap, block]);
+                        engine_core::typed_call!(
+                            crate::dispatch::FAMILY,
+                            0x00aa_9d30,
+                            crate::dispatch::unplaced_b_g4_a::fn_00aa9d30(
+                                e,
+                                Ptr::new(heap),
+                                Ptr::new(block)
+                            )
+                        );
                         e.call(LEAVE_CRITICAL_SECTION, &args![section]);
                         return 0;
                     }
@@ -244,7 +257,15 @@ pub fn abstract_heap_base_allocate(e: &mut Engine, this: Ptr<AbstractHeap>, size
                 }
                 let count = e.get(this, AbstractHeap::iNumBlocks);
                 e.set(this, AbstractHeap::iNumBlocks, count.wrapping_add(1));
-                e.call(FREE_BLOCK_INSERT, &args![heap, rest]);
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00aa_9d30,
+                    crate::dispatch::unplaced_b_g4_a::fn_00aa9d30(
+                        e,
+                        Ptr::new(heap),
+                        Ptr::new(rest)
+                    )
+                );
                 engine_core::typed_call!(
                     crate::dispatch::FAMILY,
                     0x00aa_9bd0,
@@ -257,7 +278,15 @@ pub fn abstract_heap_base_allocate(e: &mut Engine, this: Ptr<AbstractHeap>, size
             } else if not_committed {
                 let length = size.wrapping_add(8);
                 if !commit(e, block, length) {
-                    e.call(FREE_BLOCK_INSERT, &args![heap, block]);
+                    engine_core::typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00aa_9d30,
+                        crate::dispatch::unplaced_b_g4_a::fn_00aa9d30(
+                            e,
+                            Ptr::new(heap),
+                            Ptr::new(block)
+                        )
+                    );
                     e.call(LEAVE_CRITICAL_SECTION, &args![section]);
                     return 0;
                 }

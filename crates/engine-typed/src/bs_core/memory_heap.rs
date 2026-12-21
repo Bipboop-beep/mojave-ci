@@ -220,7 +220,6 @@ pub fn fn_00aa7e70(e: &mut Engine, this: Ptr, pointer: u32) -> bool {
 const I_MEMORY_HEAP_VTABLE: u32 = 0x010a_28c8;
 /// `AbstractHeap::pName` (Xbox PDB, +4).
 const NAME: u32 = 0x04;
-const ABSTRACT_HEAP_BUCKETS: u32 = 0x00aa_a310;
 /// A block header's flag the decommit sets in its size word (+4).
 const DECOMMITTED: u32 = 0x2000_0000;
 
@@ -306,7 +305,11 @@ pub fn fn_00aa7c60(e: &mut Engine, this: Ptr, stats: u32, flag: u8) -> u32 {
 /// Write bucket details or an empty record according to heap mode.
 pub fn fn_00aa7ca0(e: &mut Engine, this: Ptr, stream: u32) -> u32 {
     if e.mem.u8(this.addr() + OWN_FLAG) == 0 {
-        e.call(ABSTRACT_HEAP_BUCKETS, &args![this, stream]).u32()
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_a310,
+            crate::dispatch::unplaced_b_g4_a::fn_00aaa310(e, this.addr(), stream)
+        )
     } else {
         write_zero_word(e, stream)
     }

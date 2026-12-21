@@ -42,10 +42,6 @@ const INLINE_RESERVE: u32 = 0xf;
 const MAX_LENGTH: u32 = 0xffff_fffe;
 /// `std::string::npos` (`010173f0`, a read-only constant).
 const NPOS: u32 = u32::MAX;
-/// `_Xran`: throws `out_of_range`.
-const OUT_OF_RANGE: u32 = 0x00ec_30e8;
-/// `_Xlen`: throws `length_error`.
-const TOO_LONG: u32 = 0x00ec_30b0;
 /// The allocator's `allocate(count)` (with the string as `ECX`).
 const ALLOCATE: u32 = 0x0065_f7a0;
 /// The allocator's `Deallocate(ptr, size)`, with the string as `ECX`.
@@ -97,7 +93,11 @@ fn length_from(e: &mut Engine, string: u32, position: u32) -> u32 {
     if size >= position {
         return size;
     }
-    e.call(OUT_OF_RANGE, &[]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_30e8,
+        crate::dispatch::unplaced_b_g4_c::fn_00ec30e8(e)
+    );
     length(e, string)
 }
 
@@ -282,7 +282,11 @@ pub fn assign_char(e: &mut Engine, left: u32, right: u32) -> u32 {
 /// emptied (`_Eos(0)`). Whether `new_length` is not 0.
 pub fn grow_storage(e: &mut Engine, this: u32, new_length: u32, trim: bool) -> bool {
     if MAX_LENGTH < new_length {
-        e.call(TOO_LONG, &[]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_30b0,
+            crate::dispatch::unplaced_b_g4_c::fn_00ec30b0(e)
+        );
     }
     if reserve(e, this) < new_length {
         let old_length = length(e, this);

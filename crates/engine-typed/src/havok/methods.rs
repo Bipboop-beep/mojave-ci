@@ -574,7 +574,11 @@ pub fn bhkutilfunctions_update_copy_elements(
         return;
     }
     let block = e.vcall(me, SLOT, &args![new_capacity]).u32();
-    e.call(0x00c7_f900, &args![block, data, count]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c7_f900,
+        crate::dispatch::unplaced_b_g4_b::fn_00c7f900(e, block, data, count)
+    );
     let old = e.mem.u32(me + FIELD_4);
     e.vcall(me, SLOT_3, &args![old]);
     e.mem.set_u32(me + FIELD_4, block);
@@ -769,9 +773,16 @@ pub fn invoke_sort_range(e: &mut Engine, this: Ptr) {
     let count = e.mem.i32(base + FIELD_14);
     if count > 1 {
         let data = e.mem.u32(base + FIELD_10);
-        e.call(
+        typed_call!(
+            crate::dispatch::FAMILY,
             0x00c8_52c0,
-            &args![data, 0u32, count.wrapping_sub(1), base & MASK],
+            crate::dispatch::unplaced_b_g4_b::fn_00c852c0(
+                e,
+                data,
+                0i32,
+                count.wrapping_sub(1),
+                base & MASK
+            )
         );
     }
 }
@@ -9267,7 +9278,11 @@ pub fn hkp_mouse_spring_action_set_mouse_position(e: &mut Engine, this: Ptr, pos
     const FIELD_8: u32 = 8;
     let action = e.mem.u32(this.addr() + FIELD_2C);
     if (action != 0) && (e.mem.u32(action + FIELD_8) != 0) {
-        e.call(0x00cb_b150, &args![action, position]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00cb_b150,
+            crate::dispatch::unplaced_b_g4_b::fn_00cbb150(e, Ptr::new(action), Ptr::new(position))
+        );
     }
 }
 

@@ -33,7 +33,7 @@ fn parameters(count: usize, seed: u32) -> Vec<u32> {
         .collect()
 }
 fn answers(diff: Diff, float: bool) -> Diff {
-    let d = diff.family(&DISPATCH);
+    let d = diff.family_with_doubles(&DISPATCH);
     let d = if float {
         d.control_words(ROUNDING_BY_THREAD)
     } else {

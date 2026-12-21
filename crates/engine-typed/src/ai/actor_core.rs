@@ -877,8 +877,18 @@ pub fn create_ragdoll_instance(
         crate::cell_refs::operations::tesobjectcell_query_argument_1(e, 0x2c0u32)
     );
     let controller = if block != 0 {
-        e.call(0x00c7_f060, &args![block, biped, loaded, name])
-            .u32()
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00c7_f060,
+            crate::dispatch::unplaced_b_g4_b::fn_00c7f060(
+                e,
+                Ptr::new(block),
+                crate::word_as(biped),
+                crate::word_as(loaded),
+                crate::word_as(name),
+            )
+        )
+        .addr()
     } else {
         0
     };

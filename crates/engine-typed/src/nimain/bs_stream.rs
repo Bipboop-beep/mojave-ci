@@ -27,7 +27,6 @@ const NI_TEXTURING_PROPERTY_RTTI: u32 = 0x011f_49a4;
 const SAVE_OBJECT_MAP_OFFSET: u32 = 0x274;
 const OBJECT_ARRAY_OFFSET: u32 = 0x1ec;
 const NODE_REFERENCES_OFFSET: u32 = 0x5c8;
-const NODE_REFERENCES_ADD: u32 = 0x00c6_4c40;
 const BS_REFERENCE_VTABLE: u32 = 0x010c_1364;
 const BS_REFERENCE_SIZE: u32 = 0xc;
 const BS_NODE_REFERENCES_VTABLE: u32 = 0x010c_13f4;
@@ -550,7 +549,16 @@ pub fn register_object(e: &mut Engine, this: Ptr, object: u32) -> u8 {
             saved = e.mem.u32(reference);
         } else {
             let references = stream_field(e, this, NODE_REFERENCES_OFFSET);
-            e.call(NODE_REFERENCES_ADD, &args![references, this, object]);
+            typed_call!(
+                dispatch::FAMILY,
+                0x00c6_4c40,
+                dispatch::unplaced_b_g4_b::fn_00c64c40(
+                    e,
+                    Ptr::new(references),
+                    this,
+                    Ptr::new(object),
+                )
+            );
         }
         let array = Ptr::<NiTLargeArray>::new(this.addr().wrapping_add(OBJECT_ARRAY_OFFSET));
         let index = e.get(array, NiTLargeArray::m_uiSize);

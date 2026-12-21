@@ -89,7 +89,11 @@ pub fn construct_system_file(
     e.mem.set_u32(base + 4, second);
     e.mem.set_u32(base + 8, third);
     e.mem.set_u8(base + 12, fourth.to_le_bytes()[0]);
-    let opened = e.call(0x00af_eac0, &args![this, path]).u32();
+    let opened = typed_call!(
+        dispatch::FAMILY,
+        0x00af_eac0,
+        dispatch::unplaced_b_g4_a::fn_00afeac0(e, this, Ptr::new(path))
+    );
     e.mem.set_u32(base, opened);
     this
 }

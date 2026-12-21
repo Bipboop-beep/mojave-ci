@@ -2,7 +2,6 @@ use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-const ARRAYS_EQUAL: u32 = 0x00cf_08c0;
 
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
@@ -44,10 +43,15 @@ pub fn bhk_multi_sphere_shape_is_equal(e: &mut Engine, this: Ptr, other: u32) ->
                 second
             )
         );
-        let equal = e
-            .call(ARRAYS_EQUAL, &args![first + 4, second + 4])
-            .u32()
-            .to_le_bytes()[0];
+        let equal = u8::from(typed_call!(
+            crate::dispatch::FAMILY,
+            0x00cf_08c0,
+            crate::dispatch::unplaced_b_g4_b::fn_00cf08c0(
+                e,
+                Ptr::new(first + 4),
+                Ptr::new(second + 4),
+            )
+        ));
         for (info, reset) in [(second, true), (first, false)] {
             let heap = allocator(e);
             e.mem.set_u32(info + 8, 0);

@@ -125,7 +125,11 @@ pub fn sample(e: &mut Engine, x: f32) -> f32 {
 // Typed from 00c5d4e0
 pub fn startup(e: &mut Engine) {
     if e.global::<u8>(REGISTRIES_STARTED) == 0 {
-        e.call(0x00c6_5530, &args![]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00c6_5530,
+            crate::dispatch::unplaced_b_g4_b::fn_00c65530(e)
+        );
         engine_core::typed_call!(
             crate::scene::FAMILY,
             0x00c5_5200,
@@ -163,7 +167,11 @@ pub fn startup(e: &mut Engine) {
 // Typed from 00c5d520
 pub fn shutdown(e: &mut Engine) {
     if e.global::<u8>(REGISTRIES_STARTED) != 0 {
-        e.call(0x00c6_55d0, &args![]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00c6_55d0,
+            crate::dispatch::unplaced_b_g4_b::fn_00c655d0(e)
+        );
         engine_core::typed_call!(
             crate::scene::FAMILY,
             0x00c5_52a0,

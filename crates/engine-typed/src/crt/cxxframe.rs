@@ -31,9 +31,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 /// `__IsExceptionObjectToBeDestroyed` (`00ec3fb3`) and `_CallCatchBlock2` (`00ec402c`).
 const CREATE_FRAME_INFO: u32 = 0x00ec_3f87;
 const CALL_CATCH_BLOCK2: u32 = 0x00ec_402c;
-/// `_CallMemberFunction1` / `2` (`00ec3cd8`).
-const CALL_MEMBER_FUNCTION: u32 = 0x00ec_3cd8;
-const GET_RANGE_OF_TRYS_TO_CHECK: u32 = 0x00ec_3f12;
 /// Where `CallCatchBlock`'s `__except` block calls `__SEH_epilog4` from: the address its `CALL`
 /// pushes.
 const AFTER_SEH_EPILOG: u32 = 0x00ec_e75f;
@@ -530,9 +527,25 @@ pub fn build_catch_object(e: &mut Engine, record: u32, node: u32, handler: u32, 
     let adjusted = adjust(e, thrown, catchable);
     let copy = e.mem.u32(catchable.wrapping_add(0x18));
     if kind == 1 {
-        e.call(CALL_MEMBER_FUNCTION, &args![target, copy, adjusted]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_3cd8,
+            crate::dispatch::unplaced_b_g4_c::call_member_function_entry(
+                e,
+                &args![target, copy, adjusted]
+            );
+            words target, copy, adjusted
+        );
     } else {
-        e.call(CALL_MEMBER_FUNCTION, &args![target, copy, adjusted, 1u32]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_3cd8,
+            crate::dispatch::unplaced_b_g4_c::call_member_function_entry(
+                e,
+                &args![target, copy, adjusted, 1u32]
+            );
+            words target, copy, adjusted, 1u32
+        );
     }
 }
 
@@ -657,12 +670,18 @@ pub fn find_handler_for_foreign_exception(
     e.with_stack(8, |e, range| {
         let end_at = range.addr();
         let start_at = end_at.wrapping_add(4);
-        let mut entry = e
-            .call(
-                GET_RANGE_OF_TRYS_TO_CHECK,
-                &args![info, depth, state, start_at, end_at],
+        let mut entry = typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_3f12,
+            crate::dispatch::unplaced_b_g4_c::get_range_of_trys_to_check(
+                e,
+                engine_core::Ptr::new(info),
+                depth as i32,
+                state,
+                engine_core::Ptr::new(start_at),
+                engine_core::Ptr::new(end_at),
             )
-            .u32();
+        );
         if e.mem.u32(start_at) >= e.mem.u32(end_at) {
             return;
         }
@@ -812,12 +831,18 @@ pub fn find_handler(
         }
         if is_cxx_throw(e, record) {
             if e.mem.u32(info.wrapping_add(0xc)) != 0 {
-                let mut entry = e
-                    .call(
-                        GET_RANGE_OF_TRYS_TO_CHECK,
-                        &args![info, depth, state, start_at, end_at],
+                let mut entry = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00ec_3f12,
+                    crate::dispatch::unplaced_b_g4_c::get_range_of_trys_to_check(
+                        e,
+                        engine_core::Ptr::new(info),
+                        depth as i32,
+                        state,
+                        engine_core::Ptr::new(start_at),
+                        engine_core::Ptr::new(end_at),
                     )
-                    .u32();
+                );
                 while e.mem.u32(start_at) < e.mem.u32(end_at) {
                     if e.mem.i32(entry) <= state && state <= e.mem.i32(entry.wrapping_add(4)) {
                         let mut handler = e.mem.u32(entry.wrapping_add(0x10));

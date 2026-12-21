@@ -63,8 +63,6 @@ const HEIGHT_SCALE: u32 = 0x0107_60f0;
 
 const ONE_BITS: u32 = 0x3f80_0000;
 
-const CALL: u32 = 0x00be_0870;
-
 const RECT_LEFT: u32 = 0x0101_2054;
 
 const RECT_WIDTH: u32 = 0x0101_62c0;
@@ -556,7 +554,11 @@ pub fn create(e: &mut Engine) -> Ptr {
 // Typed from 00bd24c0
 pub fn initialize(e: &mut Engine, this: Ptr) -> bool {
     let base = this.addr();
-    let result = e.call(CALL, &args![base]).bool();
+    let result = typed_call!(
+        crate::dispatch::FAMILY,
+        0x00be_0870,
+        crate::dispatch::unplaced_b_g4_a::fn_00be0870(e, Ptr::new(base))
+    );
     e.with_stack(0xc, |e, record| {
         let record = record.addr();
         e.mem.set_u32(record, 0);

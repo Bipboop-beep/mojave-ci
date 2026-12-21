@@ -5571,12 +5571,11 @@ pub fn forward_mem_stream_write_body(
 
 // Typed from 00ad6690
 pub fn forward_copy_strings(e: &mut Engine, first: u32, last: u32, dest: u32) -> u32 {
-    const FORWARD_COPY_STRINGS_TARGET: u32 = 0x00ad_5a80;
-    e.call(
-        FORWARD_COPY_STRINGS_TARGET,
-        &args![first, last, dest, 0u32, 0u32, 0u32],
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00ad_5a80,
+        super::unplaced_b_g4_a::fn_00ad5a80(e, first, last, dest, 0u32, 0u32, 0u32)
     )
-    .u32()
 }
 
 // Typed from 00afe590
@@ -8195,8 +8194,11 @@ pub fn forward_renderer_sdm_construct(e: &mut Engine) -> u32 {
 // Typed from 00fc791c
 pub fn forward_83(e: &mut Engine) {
     const GLOBAL_1: u32 = 0x0126_fc48;
-    const FORWARD_83_TARGET: u32 = 0x00ec_3a1b;
-    e.call(FORWARD_83_TARGET, &args![GLOBAL_1]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00ec_3a1b,
+        super::unplaced_b_g4_c::fn_00ec3a1b(e, GLOBAL_1)
+    );
 }
 
 // Typed from 00fd9bf0

@@ -16,8 +16,6 @@ const ABSTRACT_HEAP_VTABLE: u32 = 0x010a_2bbc;
 /// Import slots of `InitializeCriticalSection` and `DeleteCriticalSection`.
 const INITIALIZE_CRITICAL_SECTION: u32 = 0x00fd_f054;
 const DELETE_CRITICAL_SECTION: u32 = 0x00fd_f058;
-/// Removes a block from a free list (`thiscall(heap, list, block)`).
-const FREE_LIST_REMOVE: u32 = 0x00aa_9e50;
 
 /// `AbstractHeap` field offsets (Xbox PDB names, the PC offsets).
 const NAME: u32 = 0x04; // pName
@@ -127,12 +125,30 @@ pub fn fn_00aa8ea0(e: &mut Engine, this: Ptr) {
         let list = at + SMALL_FREE_LISTS + index * 8;
         while e.mem.u32(list + 4) != 0 {
             let block = e.mem.u32(list + 4);
-            e.call(FREE_LIST_REMOVE, &args![this, list, block]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00aa_9e50,
+                crate::dispatch::unplaced_b_g4_a::fn_00aa9e50(
+                    e,
+                    this,
+                    Ptr::new(list),
+                    Ptr::new(block)
+                )
+            );
         }
     }
     while e.mem.u32(at + LARGE_FREE_LIST + 4) != 0 {
         let block = e.mem.u32(at + LARGE_FREE_LIST + 4);
-        e.call(FREE_LIST_REMOVE, &args![this, at + LARGE_FREE_LIST, block]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_9e50,
+            crate::dispatch::unplaced_b_g4_a::fn_00aa9e50(
+                e,
+                this,
+                Ptr::new(at + LARGE_FREE_LIST),
+                Ptr::new(block)
+            )
+        );
     }
     let memory = e.mem.u32(at + MEM_HEAP);
     e.vcall(at, 0x34, &args![memory]);

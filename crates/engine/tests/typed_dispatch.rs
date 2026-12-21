@@ -62,6 +62,12 @@ mod tile_text;
 mod unplaced_b_g1;
 #[path = "typed_dispatch/unplaced_b_g2.rs"]
 mod unplaced_b_g2;
+#[path = "typed_dispatch/unplaced_b_g4_a.rs"]
+mod unplaced_b_g4_a;
+#[path = "typed_dispatch/unplaced_b_g4_b.rs"]
+mod unplaced_b_g4_b;
+#[path = "typed_dispatch/unplaced_b_g4_c.rs"]
+mod unplaced_b_g4_c;
 #[path = "typed_dispatch/xui.rs"]
 mod xui;
 /// The word the snapshot steps by.

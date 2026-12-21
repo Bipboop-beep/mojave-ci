@@ -1800,7 +1800,13 @@ pub fn initialize_offset_3(e: &mut Engine, _unused_this: Ptr, shader: Ptr, geome
 // Typed from 00c1a2f0
 pub fn query_call(e: &mut Engine, _this: Ptr, pass: u32) -> u32 {
     const MASK: u32 = 0xffff;
-    e.call(0x00b7_a870, &args![pass & MASK, 0u32]).u32()
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00b7_a870,
+        super::unplaced_b_g4_a::fn_00b7a870(e, pass & MASK, 0u32);
+        registers pass & MASK, 0u32
+    )
+    .u32()
 }
 
 // Typed from 00c1a450

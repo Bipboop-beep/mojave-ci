@@ -68,8 +68,6 @@ const PASSES: u32 = 0x0120_0ec0;
 
 const CONSTANTS: u32 = 0x0120_10f0;
 
-const SHADER_CALL: u32 = 0x00be_0870;
-
 const MODE: u32 = 0x011f_91b8;
 
 const ALWAYS_SCALE: u32 = 0x011f_941e;
@@ -1827,7 +1825,11 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
 
 // Typed from 00bbce70
 pub fn load_passes(e: &mut Engine, this: Ptr) -> bool {
-    e.call(SHADER_CALL, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00be_0870,
+        crate::dispatch::unplaced_b_g4_a::fn_00be0870(e, this)
+    );
     release_shared(e);
     true
 }

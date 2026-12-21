@@ -324,7 +324,11 @@ pub fn delete_target_group(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00b7ce60
 pub fn delete_shadow_light_shader(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00b7_9de0, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00b7_9de0,
+        super::unplaced_b_g4_a::fn_00b79de0(e, this)
+    );
     free_sized_if_deleting(e, this, flags, 0x8c)
 }
 

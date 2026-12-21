@@ -313,6 +313,7 @@ impl Fixtures for Diff {
     fn with_release_and_delete(self, address: u32) -> Diff {
         self.with_shader_doubles()
             .family(&crt::CRT)
+            .goes_by_address(&[0x00be_0870])
             .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[2, 3])])
             .setup(move |e, c| {
                 loaders::counted_objects(e);

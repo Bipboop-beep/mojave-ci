@@ -247,7 +247,7 @@ fn tree_families_but_havok(d: Diff) -> Diff {
         .family_with_doubles(&engine_typed::shader::SHADER)
         .family(&engine_typed::interface::INTERFACE)
         .family(&speedtree::SPEEDTREE)
-        .family(&dispatch::DISPATCH)
+        .family_with_doubles(&dispatch::DISPATCH)
         .family(&animation::ANIMATION)
         .family(&game_update::GAME_UPDATE)
         .family(&collision::COLLISION)

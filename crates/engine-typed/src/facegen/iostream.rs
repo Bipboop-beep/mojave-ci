@@ -65,12 +65,8 @@ const LONGEST: u32 = 0xffff_fffe;
 /// `operator new` and `operator delete` (cdecl, one word).
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
-/// `ios_base::_Ios_base_dtor` (cdecl, one word), the stream registration of `basic_ios::init`
-/// (`00ec31b3`, cdecl, one word), `locale::_Init` (`00ec36a6`) and the global locale
-/// (`00ec34d4`).
-const IOS_BASE_DTOR: u32 = 0x00ec_3205;
-const ADD_STANDARD_STREAM: u32 = 0x00ec_31b3;
-const LOCALE_INIT: u32 = 0x00ec_36a6;
+/// `ios_base::_Ios_base_dtor`, `basic_ios::init` stream registration, `locale::_Init` and
+/// the global locale (`00ec34d4`).
 /// The stream buffer's mutex (thiscall, at the buffer's `+4`) and `uncaught_exception()`.
 /// `strlen` (cdecl) and `_invalid_parameter_noinfo`.
 const STRLEN: u32 = 0x00ec_6130;
@@ -213,7 +209,11 @@ fn string_chars(e: &Engine, string: u32) -> u32 {
 /// and `_Ios_base_dtor`.
 fn destroy_ios(e: &mut Engine, ios: u32) {
     e.mem.set_u32(ios, VTABLE_IOS_BASE);
-    e.call(IOS_BASE_DTOR, &args![ios]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_3205,
+        crate::dispatch::unplaced_b_g4_c::ios_base_dtor(e, Ptr::new(ios))
+    );
 }
 
 /// The deleting destructors' free: with flag bit 0, `operator delete(object)`.
@@ -270,7 +270,11 @@ fn buffer_of(e: &Engine, stream: u32) -> u32 {
 /// `_Ios_base_dtor`, and with flag bit 0 `this` freed. Returns `this`.
 pub fn ios_base_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.mem.set_u32(this.addr(), VTABLE_IOS_BASE);
-    e.call(IOS_BASE_DTOR, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_3205,
+        crate::dispatch::unplaced_b_g4_c::ios_base_dtor(e, this)
+    );
     free_with_flag(e, flags, this.addr());
     this
 }
@@ -1074,7 +1078,11 @@ pub fn basic_ios_init(e: &mut Engine, this: Ptr, buffer: u32, add_standard: u32)
         set_bit(e, ios, BADBIT);
     }
     if add_standard.to_le_bytes()[0] != 0 {
-        e.call(ADD_STANDARD_STREAM, &args![ios]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_31b3,
+            crate::dispatch::unplaced_b_g4_c::ios_base_addstd(e, Ptr::new(ios))
+        );
     } else {
         e.mem.set_u32(ios + 4, 0);
     }
@@ -1098,7 +1106,12 @@ pub fn ios_base_init(e: &mut Engine, this: Ptr) {
     typed_call!(FAMILY, 0x00ac_9ff0, clear(e, this, 0, 0));
     let holder = e.call(OPERATOR_NEW, &args![4u32]).u32();
     if holder != 0 {
-        let implementation = e.call(LOCALE_INIT, &args![]).u32();
+        let implementation = typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_36a6,
+            crate::dispatch::unplaced_b_g4_c::locale_init(e)
+        )
+        .addr();
         e.mem.set_u32(holder, implementation);
         let global = typed_call!(
             crate::dispatch::FAMILY,

@@ -182,6 +182,7 @@ impl Common for Diff {
         self.family(&lights::LIGHTS)
             .goes_by_address(crate::SCENE_HELPERS)
             .goes_by_address(&crate::LIGHTS_CROSS)
+            .goes_by_address(&[0x00b7_a870])
             .family(&leaf::LEAVES)
             // The typed radius test takes its square root natively, not through the CRT's `_CIsqrt`.
             .ignore_calls(&[0x00ec_6040])

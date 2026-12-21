@@ -624,6 +624,7 @@ fn system_file_wrappers() {
         entry!(0x0085_26d0, search_paths::system_file_do_read(u32, u32, u32, u32, u32) -> u32),
     )
     .family(&archives::ARCHIVES)
+    .goes_by_address(&[0x00af_ecd0])
     .inputs(&[Input::Of(SEEDS)])
     .setup(wrapper_setup)
     .run()
@@ -632,6 +633,7 @@ fn system_file_wrappers() {
         entry!(0x0085_6350, search_paths::system_file_do_write(u32, u32, u32, u32, u32) -> u32),
     )
     .family(&archives::ARCHIVES)
+    .goes_by_address(&[0x00af_ede0])
     .inputs(&[Input::Of(SEEDS)])
     .setup(wrapper_setup)
     .run()

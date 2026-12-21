@@ -954,10 +954,12 @@ pub fn query_name_buffer(e: &mut Engine, text: Ptr, pattern: Ptr) -> u32 {
             e.inline_helper()
                 .call(0x00af_4070, &engine_core::args![pattern_name, pattern]);
             u32::from(
-                e.inline_helper()
-                    .call(0x00af_3c40, &args![text_name, pattern_name])
-                    .i32()
-                    == 1,
+                engine_core::typed_call!(
+                    super::FAMILY,
+                    0x00af_3c40,
+                    super::unplaced_b_g4_a::fn_00af3c40(e, text_name, pattern_name);
+                    inline
+                ) == 1,
             )
         })
     })
@@ -3519,7 +3521,11 @@ pub fn abstract_heap_update_enter_critical_section(e: &mut Engine, this: Ptr, da
         .u32(heap + HEAP_BLOCK_MEM_ALLOCATED)
         .wrapping_sub(size.wrapping_add(STEP));
     e.mem.set_u32(heap + HEAP_BLOCK_MEM_ALLOCATED, allocated);
-    e.call(0x00aa_9d30, &args![this, block]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00aa_9d30,
+        super::unplaced_b_g4_a::fn_00aa9d30(e, this, Ptr::new(block))
+    );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x00aa_9bd0,
@@ -4174,9 +4180,12 @@ pub fn fiopen(e: &mut Engine, name: Ptr, mode: u32, protection: u32) -> u32 {
         if failed != 0 {
             return 0;
         }
-        e.inline_helper()
-            .call(0x00ec_3322, &args![buffer, mode, protection])
-            .u32()
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x00ec_3322,
+            super::unplaced_b_g4_c::fiopen_wide(e, buffer, mode, protection);
+            inline
+        )
     })
 }
 

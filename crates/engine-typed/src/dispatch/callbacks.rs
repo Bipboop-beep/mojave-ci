@@ -198,7 +198,13 @@ pub fn bind_bolt_pass(e: &mut Engine, this: Ptr) -> Ret {
 
 // Typed from 00bc4600
 pub fn reset_beam(e: &mut Engine, this: Ptr) -> u32 {
-    e.call(0x00be_0870, &args![this]).u32()
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00be_0870,
+        super::unplaced_b_g4_a::fn_00be0870(e, this);
+        registers this
+    )
+    .u32()
 }
 
 // Typed from 00bc4810
