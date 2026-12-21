@@ -648,7 +648,7 @@ fn insert_float_vectors() {
             value,
         ]
     })
-    .goes_by_address(&[0x00ec_7894])
+    .goes_by_address(&[0x00ec_7894, 0x0065_d3a0])
     .run()
     .assert_same();
 }

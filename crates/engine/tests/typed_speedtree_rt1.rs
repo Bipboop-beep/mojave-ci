@@ -125,7 +125,7 @@ impl TreeDiff for Diff {
     }
 
     fn speedtree(self) -> Diff {
-        tree_families(self.family(&SPEEDTREE).family(&crt::CRT))
+        tree_families(self.family(&SPEEDTREE).family_with_doubles(&crt::CRT))
             .translation_calls_plainly(ACOS_BODY)
     }
 
