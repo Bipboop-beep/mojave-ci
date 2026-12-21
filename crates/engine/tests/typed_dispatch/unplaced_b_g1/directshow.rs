@@ -1063,6 +1063,8 @@ fn wide_strings_lists_and_allocator_factory_diff() {
         e.mem.set_u32(dst + 4, 0);
         e.mem.set_u32(dst + 8, 0);
         e.mem.set_u32(dst + 0xc, 0);
+        e.mem.set_u32(dst + 0x10, 0);
+        e.mem.set_u32(dst + 0x14, 0);
         let src = alloc_sentinel(e, 0x18);
         let n2 = alloc_sentinel(e, 0xc);
         e.mem.set_u32(n2 + 4, 0);
@@ -1117,7 +1119,14 @@ fn async_output_pin_and_io_diff() {
         let vt_file = make_vtable(
             e,
             0x20,
-            &[(0xc, VT_FN), (0x10, VT_FN + 4), (0x8, VT_FN + 24)],
+            &[
+                (0xc, VT_FN),
+                (0x10, VT_FN + 4),
+                (0x8, VT_FN + 24),
+                (4, VT_FN + 28),
+                (0x14, VT_FN + 32),
+                (0x18, VT_FN + 36),
+            ],
         );
         let file = make_obj(e, 0x10, vt_file);
         let reader = alloc_sentinel(e, 0x90);
@@ -1127,8 +1136,12 @@ fn async_output_pin_and_io_diff() {
         e.mem.set_u32(reader + 0x3c, 0);
         e.mem.set_u32(reader + 0x40, 0);
         e.mem.set_u32(reader + 0x44, 0);
+        e.mem.set_u32(reader + 0x48, 0);
+        e.mem.set_u32(reader + 0x4c, 0);
         e.mem.set_u32(reader + 0x50, 0);
         e.mem.set_u32(reader + 0x5c, 0);
+        e.mem.set_u32(reader + 0x60, 0);
+        e.mem.set_u32(reader + 0x64, 0);
         e.mem.set_u32(reader + 0x68, 0x7100);
         e.mem.set_u32(reader + 0x6c, 0x7200);
         e.mem.set_u32(reader + 0x70, 0);
@@ -1169,7 +1182,17 @@ fn async_output_pin_and_io_diff() {
         });
         e.register_double(VT_FN + 16, |_, _| 0u32.into_ret());
         e.register_double(VT_FN + 20, |_, _| 0u32.into_ret());
-        e.register_double(VT_FN + 24, |_, _| 0u32.into_ret());
+        e.register_double(VT_FN + 24, |e, a| {
+            assert_eq!(a[1], 0x8000);
+            e.mem.set_u32(a[4], a[2]);
+            0u32.into_ret()
+        });
+        e.register_double(VT_FN + 28, |_, a| {
+            assert_eq!(&a[1..], &[512, 0]);
+            0u32.into_ret()
+        });
+        e.register_double(VT_FN + 32, |_, _| Ret::default());
+        e.register_double(VT_FN + 36, |_, _| Ret::default());
         (pin, sample)
     };
 
@@ -1274,6 +1297,8 @@ fn async_output_pin_and_io_diff() {
         e.mem.set_u32(this + 0x54, 0);
         e.mem.set_u32(this + 0x58, 0);
         e.mem.set_u32(this + 0x5c, 0);
+        e.mem.set_u32(this + 0x60, 0);
+        e.mem.set_u32(this + 0x64, 0);
         e.mem.set_u32(this + 0x6c, 0x7200);
         e.mem.set_u32(this + 0x74, 0);
         if mode >= 4 {
@@ -1333,10 +1358,14 @@ fn async_output_pin_and_io_diff() {
         e.mem.set_u32(this + 0x3c, node);
         e.mem.set_u32(this + 0x40, 1);
         e.mem.set_u32(this + 0x44, 0);
+        e.mem.set_u32(this + 0x48, 0);
+        e.mem.set_u32(this + 0x4c, 0);
         e.mem.set_u32(this + 0x50, 0);
         e.mem.set_u32(this + 0x54, 0);
         e.mem.set_u32(this + 0x58, 0);
         e.mem.set_u32(this + 0x5c, 0);
+        e.mem.set_u32(this + 0x60, 0);
+        e.mem.set_u32(this + 0x64, 0);
         e.mem.set_u32(this + 0x68, 0x7100);
         e.mem.set_u32(this + 0x6c, 0x7200);
         e.mem
@@ -1386,7 +1415,8 @@ fn async_output_pin_and_io_diff() {
             map_ds_globals(e);
             let this = alloc_sentinel(e, 0x90);
             for off in [
-                0x38u32, 0x3c, 0x40, 0x44, 0x50, 0x54, 0x58, 0x5c, 0x70, 0x74, 0x80,
+                0x38u32, 0x3c, 0x40, 0x44, 0x48, 0x4c, 0x50, 0x54, 0x58, 0x5c, 0x60, 0x64, 0x70,
+                0x74, 0x80,
             ] {
                 e.mem.set_u32(this + off, 0);
             }
@@ -1431,6 +1461,8 @@ fn async_output_pin_and_io_diff() {
         e.mem.set_u32(this + 0x3c, 0);
         e.mem.set_u32(this + 0x40, 0);
         e.mem.set_u32(this + 0x44, 0);
+        e.mem.set_u32(this + 0x48, 0);
+        e.mem.set_u32(this + 0x4c, 0);
         e.mem.set_u32(this + 0x68, 0x7100);
         e.mem.set_u32(this + 0x80, 0x7500);
         e.register_double(VT_FN, |_, _| 512u32.into_ret());

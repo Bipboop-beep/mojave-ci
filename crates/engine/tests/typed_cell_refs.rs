@@ -15072,7 +15072,7 @@ fn xs_load_game_buffered_leveled_creature() {
 /// the shared array's element constructions and destructions, and the world's array and reference
 /// vtables' free and delete slots.
 const XT_NOTED: &[u32] = &[
-    0x0061_f470,
+    0x0061_e780,
     0x0061_f440,
     0x005a_e3d0,
     0x0044_bbc0,
@@ -15836,10 +15836,10 @@ fn the_part_5_worlds_reach_every_branch() {
                 reached.insert(format!("type {kind:#x} missing, new fails {fails}"));
             }
         }
-        // Observed: the topic getter run on its Diff's world, and whether it forwards (`0083df80` -> `0061f470`).
+        // Observed: the topic getter run on its Diff's world, and whether it forwards (`0083df80` -> `0061e780`).
         let mut e = Engine::new_untyped_for_test();
         let w = xd_world(&mut e, seed);
-        e.register(0x0061_f470, xs_hit::<0x0061_f470>);
+        e.register(0x0061_e780, xs_hit::<0x0061_e780>);
         let placed = place_kind(&mut e, &w, seed, 0x4d);
         let topic = match seed % 3 {
             0 => 0,
@@ -15847,7 +15847,7 @@ fn the_part_5_worlds_reach_every_branch() {
         };
         xe_hold(&mut e, placed, 0x4d, topic);
         e.call(0x0042_df90, &args![w.list, 0x1234_5678u32]);
-        let forwarded = xs_hits(&e).contains(&0x0061_f470);
+        let forwarded = xs_hits(&e).contains(&0x0061_e780);
         reached.insert(format!("topic forwarded {forwarded}"));
         for zone in 0..4u32 {
             for flag in 0..2u32 {
