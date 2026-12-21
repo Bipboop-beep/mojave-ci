@@ -681,37 +681,36 @@ fn sort_elem_addr(base: u32, index: i32) -> u32 {
 }
 
 fn swap_sort_elements(e: &mut Engine, a: u32, b: u32) {
+    let first = e.mem.u32(a + 0x18);
     let a_key = x87_quiet_bits(e.mem.u32(a + SORT_KEY_OFFSET));
-    let mut a_words = [0u32; 0x10];
-    let mut out = 0usize;
-    for w in 0..0x11u32 {
-        if w != 4 {
-            a_words[out] = e.mem.u32(a + 4 * w);
-            out += 1;
-        }
-    }
-    let a_tail = e.mem.u32(a + 0x50);
-    for w in 0..4u32 {
-        let word = e.mem.u32(b + 4 * w);
-        e.mem.set_u32(a + 4 * w, word);
+    let a_head: [u32; 4] = std::array::from_fn(|i| e.mem.u32(a + 4 * i as u32));
+    let payload: [u32; 10] = std::array::from_fn(|i| e.mem.u32(a + 0x1c + 4 * i as u32));
+    let tail = e.mem.u32(a + 0x50);
+
+    let b_head: [u32; 4] = std::array::from_fn(|i| e.mem.u32(b + 4 * i as u32));
+    for (i, word) in b_head.into_iter().enumerate() {
+        e.mem.set_u32(a + 4 * i as u32, word);
     }
     let b_key = x87_quiet_bits(e.mem.u32(b + SORT_KEY_OFFSET));
     e.mem.set_u32(a + SORT_KEY_OFFSET, b_key);
-    for w in 5..0x11u32 {
-        let word = e.mem.u32(b + 4 * w);
-        e.mem.set_u32(a + 4 * w, word);
+    let b_field = e.mem.u32(b + 0x14);
+    let a_field = e.mem.u32(a + 0x14);
+    e.mem.set_u32(a + 0x14, b_field);
+    for off in (0x18..=0x40).step_by(4).chain([0x50]) {
+        let word = e.mem.u32(b + off);
+        e.mem.set_u32(a + off, word);
     }
-    let word = e.mem.u32(b + 0x50);
-    e.mem.set_u32(a + 0x50, word);
+
     e.mem.set_u32(b + SORT_KEY_OFFSET, a_key);
-    let mut idx = 0usize;
-    for w in 0..0x11u32 {
-        if w != 4 {
-            e.mem.set_u32(b + 4 * w, a_words[idx]);
-            idx += 1;
-        }
+    for (i, word) in a_head.into_iter().enumerate() {
+        e.mem.set_u32(b + 4 * i as u32, word);
     }
-    e.mem.set_u32(b + 0x50, a_tail);
+    e.mem.set_u32(b + 0x14, a_field);
+    e.mem.set_u32(b + 0x18, first);
+    for (i, word) in payload.into_iter().enumerate() {
+        e.mem.set_u32(b + 0x1c + 4 * i as u32, word);
+    }
+    e.mem.set_u32(b + 0x50, tail);
 }
 
 // Typed from 00c852c0
@@ -720,9 +719,13 @@ pub fn fn_00c852c0(e: &mut Engine, base: u32, low: i32, high: i32, extra: u32) {
     let mut low = low;
     loop {
         let middle = low.wrapping_add(high) >> 1;
-        let pivot = x87_load32(x87_quiet_bits(
-            e.mem.u32(sort_elem_addr(base, middle) + SORT_KEY_OFFSET),
-        ));
+        let center = sort_elem_addr(base, middle);
+        // The pivot copy reads these fields even though only the key drives the scans.
+        let _ = e.mem.u32(center + 0x18);
+        let pivot = x87_load32(x87_quiet_bits(e.mem.u32(center + SORT_KEY_OFFSET)));
+        for offset in (0x1c..=0x3c).step_by(4) {
+            let _ = e.mem.u32(center + offset);
+        }
         let mut i = low;
         let mut j = high;
         loop {
@@ -767,7 +770,11 @@ pub fn fn_00c90330(_e: &mut Engine) {}
 pub fn fn_00c90340(_e: &mut Engine) {}
 
 fn three_floats_match(e: &Engine, a: u32, b: u32) -> bool {
-    (0..3).all(|i| e.mem.f32(b + 4 * i) == e.mem.f32(a + 4 * i))
+    (0..3).all(|i| {
+        let left = x87_load32(e.mem.u32(a + 4 * i));
+        let right = x87_load32(e.mem.u32(b + 4 * i));
+        left == right
+    })
 }
 
 // Typed from 00c9a620

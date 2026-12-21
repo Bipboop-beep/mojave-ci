@@ -19,29 +19,32 @@ fn element(base: u32, index: i32) -> u32 {
 /// through the FPU); the words at `+0x44`, `+0x48`, `+0x4c` and `+0x54` to
 /// `+0x5c` stay where they are.
 fn swap(e: &mut Engine, a: u32, b: u32) {
+    let first = e.mem.u32(a + 0x18);
     let a_key = x87_quiet_bits(e.mem.u32(a + KEY));
-    let a_words: Vec<u32> = (0..0x11u32)
-        .filter(|w| *w != 4)
-        .map(|w| e.mem.u32(a + 4 * w))
-        .collect();
-    let a_tail = e.mem.u32(a + 0x50);
-    for w in 0..4u32 {
-        let word = e.mem.u32(b + 4 * w);
-        e.mem.set_u32(a + 4 * w, word);
-    }
+    let a_head = e.mem.bytes(a, 16);
+    let payload: [u32; 10] = std::array::from_fn(|i| e.mem.u32(a + 0x1c + 4 * i as u32));
+    let tail = e.mem.u32(a + 0x50);
+
+    let b_head = e.mem.bytes(b, 16);
+    e.mem.write(a, &b_head);
     let b_key = x87_quiet_bits(e.mem.u32(b + KEY));
     e.mem.set_u32(a + KEY, b_key);
-    for w in 5..0x11u32 {
-        let word = e.mem.u32(b + 4 * w);
-        e.mem.set_u32(a + 4 * w, word);
+    let b_field = e.mem.u32(b + 0x14);
+    let a_field = e.mem.u32(a + 0x14);
+    e.mem.set_u32(a + 0x14, b_field);
+    for off in (0x18..=0x40).step_by(4).chain([0x50]) {
+        let word = e.mem.u32(b + off);
+        e.mem.set_u32(a + off, word);
     }
-    let word = e.mem.u32(b + 0x50);
-    e.mem.set_u32(a + 0x50, word);
+
     e.mem.set_u32(b + KEY, a_key);
-    for (w, word) in (0..0x11u32).filter(|w| *w != 4).zip(a_words) {
-        e.mem.set_u32(b + 4 * w, word);
+    e.mem.write(b, &a_head);
+    e.mem.set_u32(b + 0x14, a_field);
+    e.mem.set_u32(b + 0x18, first);
+    for (i, word) in payload.into_iter().enumerate() {
+        e.mem.set_u32(b + 0x1c + 4 * i as u32, word);
     }
-    e.mem.set_u32(b + 0x50, a_tail);
+    e.mem.set_u32(b + 0x50, tail);
 }
 
 // Translated from 00c852c0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -49,14 +52,19 @@ fn swap(e: &mut Engine, a: u32, b: u32) {
 /// of the array at `base` by the float at `+0x10`, ascending (a quicksort
 /// on the middle element's key: scans while below / above it, NaN stopping
 /// both scans; recursion on the lower part, a loop on the upper). The swap
-/// leaves the words at `+0x44..+0x4c` and `+0x54..+0x5c` in place. The
-/// pivot element's other words, which the code copies to a local it never
-/// reads, are not copied. `extra` is passed on to the recursion only.
+/// leaves the words at `+0x44..+0x4c` and `+0x54..+0x5c` in place.
+/// `extra` is passed on to the recursion only.
 pub fn fn_00c852c0(e: &mut Engine, base: u32, low: i32, high: i32, extra: u32) {
     let mut low = low;
     loop {
         let middle = low.wrapping_add(high) >> 1;
-        let pivot = x87_load32(x87_quiet_bits(e.mem.u32(element(base, middle) + KEY)));
+        let center = element(base, middle);
+        // The pivot copy reads these fields even though only the key drives the scans.
+        let _ = e.mem.u32(center + 0x18);
+        let pivot = x87_load32(x87_quiet_bits(e.mem.u32(center + KEY)));
+        for offset in (0x1c..=0x3c).step_by(4) {
+            let _ = e.mem.u32(center + offset);
+        }
         let mut i = low;
         let mut j = high;
         loop {
