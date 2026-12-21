@@ -169,6 +169,7 @@ fn anim_note_receiver_destructor() {
     .family(&animation::ANIMATION)
     .goes_by_address(BY_ADDRESS)
     .goes_by_address(&[0x004b_07e0])
+    .goes_by_address(&[0x004b_0530])
     .run()
     .assert_same();
 }
@@ -193,6 +194,7 @@ fn anim_note_receiver_scalar_deleting_destructor() {
     .family(&animation::ANIMATION)
     .goes_by_address(BY_ADDRESS)
     .goes_by_address(&[0x004b_07e0])
+    .goes_by_address(&[0x004b_0530])
     .run()
     .assert_same();
 }
@@ -213,6 +215,7 @@ fn anim_note_receiver_interface_deleting_destructor() {
     })
     .family(&animation::ANIMATION)
     .goes_by_address(BY_ADDRESS)
+    .goes_by_address(&[0x004b_0530])
     .run()
     .assert_same();
 }

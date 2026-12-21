@@ -38,6 +38,7 @@ fn set_name_then_slot() {
         e.mem.set_u32(this, 0x0060_0000);
         vec![this, case.word(0), case.word(1)]
     })
+    .goes_by_address(&[0x004f_8ac0])
     .run()
     .assert_same();
 }

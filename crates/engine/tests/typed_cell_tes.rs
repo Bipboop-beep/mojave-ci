@@ -149,6 +149,7 @@ fn fn_00452460_tests_a_form_flags_word() {
         e.mem.set_u32(form + 0x48, case.word(0));
         vec![form, case.word(0)]
     })
+    .goes_by_address(&[0x0062_4700])
     .run()
     .assert_same();
 }
