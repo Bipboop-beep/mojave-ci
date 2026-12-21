@@ -281,6 +281,7 @@ pub mod actor_state;
 pub mod actor_step;
 pub mod actor_steps;
 pub mod actor_update;
+pub mod ai_059;
 pub mod attached_arrows;
 pub mod back_up;
 pub mod base_process;
@@ -2526,6 +2527,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x009c_6440, projectile::fn_009c6440(Ptr, u32, u32) -> Ptr),
     ];
     all.extend(active_process::funcs());
+    all.extend(ai_059::funcs());
     all.extend(combat_coordination::funcs());
     all.extend(combat_decisions::funcs());
     all.extend(combat_groups::funcs());

@@ -26,3 +26,6 @@ mod process_tasks;
 const WORD: u32 = 4;
 #[path = "typed_lifecycle/snapshot.rs"]
 mod snapshot;
+
+#[path = "typed_ai/ai_059.rs"]
+mod ai_059;
