@@ -1012,8 +1012,8 @@ fn shadow_scene_node(e: &mut Engine) -> u32 {
 
 // Typed from 008f69e0
 /// `HighProcess::Update3dModel` (Xbox PDB; `thiscall(process, actor)`, the process's slot 0x464):
-/// with the process's 3D update flags (slot 0x478), the actor's slot 0x21c false and its 3D (slot
-/// 0x1d0): flags 4 or 8 rebuild the head ([`rebuild_head`]); flag 1 reloads the 3D
+/// with the process's 3D update flags (slot 0x478), an actor that is no creature (slot 0x21c) and
+/// its 3D (slot 0x1d0): flags 4 or 8 rebuild the head ([`rebuild_head`]); flag 1 reloads the 3D
 /// ([`reload_3d`]). Flag 0x10 hands `00598040`'s float to `00567490`. Then the flags are cleared
 /// (slot 0x470) and an actor that is not the player gets [`notice_target`] with 0.
 pub fn update_3d_model(e: &mut Engine, this: Ptr, actor: Ptr) {
@@ -1021,7 +1021,7 @@ pub fn update_3d_model(e: &mut Engine, this: Ptr, actor: Ptr) {
     let actor = actor.addr();
     let flags = update_flags_slot(e, process);
     let player = e.mem.u32(PLAYER);
-    let skip = actor_frame::slot_21c(e, actor);
+    let skip = actor_frame::is_creature(e, actor);
     let node = if skip || flags == 0 {
         0
     } else {
