@@ -192,13 +192,17 @@ fn unplaced_b_g5_mopp_compiler_and_settings() {
         })
         .run()
         .assert_same();
+}
 
+// The compiler (00dd4cb0) has a Diff of its own (typed_havok_mopp_compilation), so here a stand-in fills
+// the memory it would. Everything else these two reach runs.
+#[test]
+fn unplaced_b_g5_mopp_builders_around_the_compiler() {
     // 00d54a40: compile_mopp_with_mediator (all settings flag combos + copy_to non-null/null)
     Diff::new(entry!(
         0x00d5_4a40,
         u::compile_mopp_with_mediator(Ptr, u32, Ptr, Ptr) -> u32
     ))
-    // 00dd4cb0 has a Diff of its own (typed_havok_mopp_compilation).
     .family_with_doubles(&havok::HAVOK)
     .family(&crt::CRT)
     .family(&dispatch::DISPATCH)
@@ -261,8 +265,6 @@ fn unplaced_b_g5_mopp_compiler_and_settings() {
         0x00d5_4cd0,
         u::build_mopp_code(Ptr, Ptr, Ptr) -> u32
     ))
-    // The compiler's three functions have Diffs of their own (typed_havok_mopp_compilation,
-    // typed_havok_object_dispatch_helpers).
     .family_with_doubles(&havok::HAVOK)
     .family(&crt::CRT)
     .family(&dispatch::DISPATCH)
@@ -278,12 +280,14 @@ fn unplaced_b_g5_mopp_compiler_and_settings() {
             e.mem.set_u32(a[1], 0x55aa_1234);
             ret(0)
         });
+        // The shape's count, and the primitive count of each mediator (plain and cached), which the
+        // compiler's size comes from.
         e.register(0x00ff_6028, |_, _| ret(3));
-        e.register_double(0x00dd_4bf0, |e, a| {
-            e.mem.write(a[0], &[0; 0x40]);
-            ret(a[0])
-        });
-        e.register_double(0x00dd_4b80, |_, _| ret(0x40));
+        e.register(0x00ff_602c, |_, _| ret(5));
+        e.register(0x00ff_6030, |_, _| ret(7));
+        map_page(e, 0x010d_7000);
+        e.mem.set_u32(0x010d_7bb8 + 0x10, 0x00ff_602c);
+        e.mem.set_u32(0x010d_7be4 + 0x10, 0x00ff_6030);
         e.register_double(0x00dd_4cb0, |e, _| {
             let code = e.mem.alloc(0x40);
             e.mem.write(code, &[0x6b; 0x40]);
