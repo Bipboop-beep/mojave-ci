@@ -365,7 +365,7 @@ pub fn bgs_open_close_form_handle_activate(
             0x0047_a520,
             crate::forms::bgsopencloseform::fn_0047a520(
                 e,
-                crate::word_as(Ptr::new(manager)),
+                crate::word_as(Ptr::<()>::new(manager)),
                 crate::word_as(name)
             )
         )
@@ -377,7 +377,7 @@ pub fn bgs_open_close_form_handle_activate(
             0x0047_a520,
             crate::forms::bgsopencloseform::fn_0047a520(
                 e,
-                crate::word_as(Ptr::new(manager)),
+                crate::word_as(Ptr::<()>::new(manager)),
                 crate::word_as(name)
             )
         )
@@ -871,7 +871,7 @@ pub fn bgs_open_close_form_set_open_state(
             0x0047_a520,
             crate::forms::bgsopencloseform::fn_0047a520(
                 e,
-                crate::word_as(Ptr::new(manager)),
+                crate::word_as(Ptr::<()>::new(manager)),
                 crate::word_as(name)
             )
         )
@@ -883,7 +883,7 @@ pub fn bgs_open_close_form_set_open_state(
             0x0047_a520,
             crate::forms::bgsopencloseform::fn_0047a520(
                 e,
-                crate::word_as(Ptr::new(manager)),
+                crate::word_as(Ptr::<()>::new(manager)),
                 crate::word_as(name)
             )
         )

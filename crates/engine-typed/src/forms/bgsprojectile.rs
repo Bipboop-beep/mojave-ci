@@ -1074,7 +1074,7 @@ pub fn bgs_projectile_get_pre_clone_count(
             0x004f_e160,
             crate::forms::bgsprojectile::tes_object_weap_get_form_clip_rounds(
                 e,
-                crate::word_as(Ptr::new(weapon)),
+                crate::word_as(Ptr::<()>::new(weapon)),
                 crate::word_as(0)
             )
         )

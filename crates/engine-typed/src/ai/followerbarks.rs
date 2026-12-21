@@ -184,7 +184,7 @@ pub fn follower_barks_trigger_follower_bark(e: &mut Engine, speaker: u32, kind: 
             typed_call!(
                 crate::ai::FAMILY,
                 0x008d_6050,
-                crate::ai::followerbarks::fn_008d6050(e, crate::word_as(Ptr::new(new_entry)))
+                crate::ai::followerbarks::fn_008d6050(e, crate::word_as(Ptr::<()>::new(new_entry)))
             );
         }
     }

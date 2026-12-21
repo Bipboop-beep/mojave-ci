@@ -1,3 +1,4 @@
+use engine_core::abi::TailWords;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -439,7 +440,7 @@ pub fn love_tester_menu_create(e: &mut Engine, points: u32) {
                 0x0079_1750,
                 crate::interface::lovetestermenu::fn_00791750(
                     e,
-                    crate::word_as(Ptr::new(instance)),
+                    crate::word_as(Ptr::<()>::new(instance)),
                     crate::word_as(index)
                 )
             )
@@ -472,7 +473,7 @@ pub fn love_tester_menu_create(e: &mut Engine, points: u32) {
             0x0079_45f0,
             crate::interface::lovetestermenu::love_tester_menu_init_camera(
                 e,
-                crate::word_as(Ptr::new(instance))
+                crate::word_as(Ptr::<()>::new(instance))
             )
         )
         .into_ret()
@@ -1848,7 +1849,7 @@ pub fn love_tester_menu_turn_page(e: &mut Engine, this: Ptr, forward: bool) -> b
 /// Returns the button.
 ///
 /// The exception frame (`FS:[0]`) is not translated.
-pub fn love_tester_menu_actor_value_button(e: &mut Engine, words: &[u32]) -> u32 {
+pub fn love_tester_menu_actor_value_button(e: &mut Engine, words: TailWords) -> u32 {
     let button = words[0];
     typed_call!(
         crate::interface::FAMILY,
@@ -2392,7 +2393,7 @@ fn new_value_button(e: &mut Engine, words: &[u32]) -> u32 {
         0x0079_4ff0,
         crate::interface::lovetestermenu::love_tester_menu_actor_value_button(
             e,
-            crate::word_as(&all)
+            TailWords::new(&all)
         )
     )
     .into_ret()
@@ -2417,7 +2418,7 @@ fn new_text_item(e: &mut Engine, refresh: u32, name: u32, second_name: u32, valu
         0x0079_50b0,
         crate::interface::lovetestermenu::fn_007950b0(
             e,
-            crate::word_as(Ptr::new(block)),
+            crate::word_as(Ptr::<()>::new(block)),
             crate::word_as(refresh),
             crate::word_as(name),
             crate::word_as(second_name),
@@ -3149,7 +3150,7 @@ pub fn love_tester_menu_init_machine(e: &mut Engine, this: Ptr) {
             0x0079_6100,
             crate::interface::lovetestermenu::love_tester_menu_load_button_and_text_images(
                 e,
-                crate::word_as(Ptr::new(this))
+                crate::word_as(Ptr::<()>::new(this))
             )
         );
         let instance = menu(e);
@@ -3158,7 +3159,7 @@ pub fn love_tester_menu_init_machine(e: &mut Engine, this: Ptr) {
             0x0079_5e20,
             crate::interface::lovetestermenu::love_tester_menu_refresh_page(
                 e,
-                crate::word_as(Ptr::new(instance))
+                crate::word_as(Ptr::<()>::new(instance))
             )
         );
         e.call(0x0079_5c60, &[]);
@@ -3273,7 +3274,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0079_45f0, love_tester_menu_init_camera(Ptr) -> u32),
         entry!(0x0079_48d0, fn_007948d0()),
         entry!(0x0079_49f0, love_tester_menu_turn_page(Ptr, bool) -> bool),
-        entry!(0x0079_4ff0, love_tester_menu_actor_value_button(&[u32]) -> u32),
+        entry!(0x0079_4ff0, love_tester_menu_actor_value_button(TailWords) -> u32),
         entry!(0x0079_50b0, fn_007950b0(Ptr, u32, u32, u32, u32, u8, u32) -> Ptr),
         entry!(0x0079_53f0, fn_007953f0(u32)),
         entry!(0x0079_5e20, love_tester_menu_refresh_page(Ptr)),

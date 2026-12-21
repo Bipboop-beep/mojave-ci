@@ -1,3 +1,4 @@
+use super::inventory_changes::{list_item, list_next};
 use engine_core::prelude::*;
 use engine_core::types::NiTMap;
 use engine_core::x87::x87_step;
@@ -2391,10 +2392,7 @@ pub fn inventory_changes_get_item_mod_group(
         if form_type_of(e, item_form) == FORM_TYPE_WEAPON_MOD {
             let mod_form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
             for slot_bit in [1u32, 2, 4] {
-                if mod_form
-                    == e.call(0x004b_d570, &args![Ptr::new(weapon), slot_bit])
-                        .u32()
-                {
+                if mod_form == e.call(0x004b_d570, &args![weapon, slot_bit]).u32() {
                     list_call_with_item(e, LIST_ADD, list, item);
                     break;
                 }

@@ -252,7 +252,7 @@ fn create_contents(e: &mut Engine, root: u32) -> u32 {
     if !typed_call!(
         crate::interface::FAMILY,
         0x007e_6dd0,
-        crate::interface::traitmenu::fn_007e6dd0(e, crate::word_as(Ptr::new(menu)))
+        crate::interface::traitmenu::fn_007e6dd0(e, crate::word_as(Ptr::<()>::new(menu)))
     )
     .into_ret()
     .bool()
@@ -422,7 +422,7 @@ fn create_contents(e: &mut Engine, root: u32) -> u32 {
     typed_call!(
         crate::interface::FAMILY,
         0x007e_7030,
-        crate::interface::traitmenu::fn_007e7030(e, crate::word_as(Ptr::new(menu)))
+        crate::interface::traitmenu::fn_007e7030(e, crate::word_as(Ptr::<()>::new(menu)))
     );
     for (field, trait_global) in [
         (CURR_POINTS, USER_TRAIT_011DAF64),

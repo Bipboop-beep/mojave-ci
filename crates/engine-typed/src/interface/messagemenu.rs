@@ -540,7 +540,7 @@ fn create_finish(e: &mut Engine, root: u32, top_menu_set: bool) -> bool {
             0x007a_92e0,
             crate::interface::messagemenu::message_menu_load_next_message(
                 e,
-                crate::word_as(Ptr::new(me))
+                crate::word_as(Ptr::<()>::new(me))
             )
         );
     }

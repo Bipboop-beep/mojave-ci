@@ -1,3 +1,4 @@
+use engine_core::abi::TailWords;
 use engine_core::prelude::*;
 use engine_core::types::BSSimpleArray;
 #[allow(unused_imports)]
@@ -2679,7 +2680,7 @@ pub fn start_menu_user_option_user_option(
     kind: i32,
     num_settings: u32,
     arrow_spacing: u32,
-    value_strings: &[u32],
+    value_strings: TailWords,
 ) -> Ptr<StartMenuUserOption> {
     typed_call!(
         crate::interface::FAMILY,
@@ -2782,7 +2783,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
                 i32,
                 u32,
                 u32,
-                &[u32],
+                TailWords,
             ) -> Ptr<StartMenuUserOption>
         ),
     ]

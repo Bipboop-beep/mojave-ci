@@ -3583,7 +3583,7 @@ pub fn loading_menu_show_changes(e: &mut Engine) {
         == 0
     {
         typed_call!(
-            crate::main_unit::MAIN,
+            crate::main_unit::FAMILY,
             0x0082_f1f0,
             crate::main_unit::lifecycle::invoke_leave_critical_section(e, crate::word_as(section))
         );
@@ -3592,7 +3592,7 @@ pub fn loading_menu_show_changes(e: &mut Engine) {
     }
     if e.mem.u8(DO_TILE_UPDATE) != 0 && !e.call(0x0078_d1f0, &[]).bool() {
         typed_call!(
-            crate::main_unit::MAIN,
+            crate::main_unit::FAMILY,
             0x0082_f1f0,
             crate::main_unit::lifecycle::invoke_leave_critical_section(
                 e,
@@ -3600,7 +3600,7 @@ pub fn loading_menu_show_changes(e: &mut Engine) {
             )
         );
         typed_call!(
-            crate::main_unit::MAIN,
+            crate::main_unit::FAMILY,
             0x0082_f1f0,
             crate::main_unit::lifecycle::invoke_leave_critical_section(e, crate::word_as(section))
         );
@@ -3700,12 +3700,12 @@ pub fn loading_menu_show_changes(e: &mut Engine) {
     );
     decals_end(e);
     typed_call!(
-        crate::main_unit::MAIN,
+        crate::main_unit::FAMILY,
         0x0082_f1f0,
         crate::main_unit::lifecycle::invoke_leave_critical_section(e, crate::word_as(section))
     );
     typed_call!(
-        crate::main_unit::MAIN,
+        crate::main_unit::FAMILY,
         0x0082_f1f0,
         crate::main_unit::lifecycle::invoke_leave_critical_section(
             e,

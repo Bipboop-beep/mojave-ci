@@ -9,7 +9,7 @@ layout! {
         /// `pDefaultUser` (Xbox PDB): `TESForm *`.
         0x00 pDefaultUser: Ptr,
         /// `UserMap` (Xbox PDB): `NiTMap<NiTexture *, TEX_USER_DATA *>`.
-        0x04 UserMap: crate::ptr::Inline<NiTMap>,
+        0x04 UserMap: Inline<NiTMap>,
     }
 }
 
@@ -22,7 +22,7 @@ layout! {
         /// `ulTextureSize` (Xbox PDB).
         0x04 ulTextureSize: u32,
         /// `UserList` (Xbox PDB): `BSSimpleList<TESForm *>`.
-        0x08 UserList: crate::ptr::Inline<BSSimpleList>,
+        0x08 UserList: Inline<BSSimpleList>,
     }
 }
 
@@ -243,7 +243,7 @@ pub fn fn_004aa3d0(e: &mut Engine, this: Ptr<BGSTextureUseMap>, node: Ptr, flag:
                     crate::forms::run_004aa340::fn_004aa3d0(
                         e,
                         crate::word_as(this),
-                        crate::word_as(Ptr::new(child)),
+                        crate::word_as(Ptr::<()>::new(child)),
                         crate::word_as(flag)
                     )
                 );

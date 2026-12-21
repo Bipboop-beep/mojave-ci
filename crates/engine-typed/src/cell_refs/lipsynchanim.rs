@@ -303,7 +303,7 @@ pub fn fn_004d5570(e: &mut Engine, data: u32, size: u32) -> u32 {
             0x004d_4f70,
             crate::cell_refs::lipsynchanim::fn_004d4f70(
                 e,
-                crate::word_as(Ptr::new(block)),
+                crate::word_as(Ptr::<()>::new(block)),
                 crate::word_as(frames),
                 crate::word_as(start)
             )

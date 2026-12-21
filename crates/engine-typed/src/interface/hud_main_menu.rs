@@ -1550,7 +1550,7 @@ pub fn hud_main_menu_update_enemy_health(e: &mut Engine, this: Ptr<HUDMainMenu>,
             0x0077_48b0,
             crate::interface::hud_main_menu::hud_main_menu_update_meter(
                 e,
-                crate::word_as(Ptr::new(enemy_meter)),
+                crate::word_as(Ptr::<()>::new(enemy_meter)),
                 crate::word_as(0.0),
                 crate::word_as(2),
                 crate::word_as(0),
@@ -1565,7 +1565,7 @@ pub fn hud_main_menu_update_enemy_health(e: &mut Engine, this: Ptr<HUDMainMenu>,
             0x0077_48b0,
             crate::interface::hud_main_menu::hud_main_menu_update_meter(
                 e,
-                crate::word_as(Ptr::new(enemy_meter)),
+                crate::word_as(Ptr::<()>::new(enemy_meter)),
                 crate::word_as(ratio),
                 crate::word_as(2),
                 crate::word_as(i32::from(show)),
@@ -4127,7 +4127,7 @@ pub fn fn_007721c0(e: &mut Engine, this: Ptr<HUDMainMenu>) {
             0x0077_48b0,
             crate::interface::hud_main_menu::hud_main_menu_update_meter(
                 e,
-                crate::word_as(Ptr::new(health_tile)),
+                crate::word_as(Ptr::<()>::new(health_tile)),
                 crate::word_as(ratio),
                 crate::word_as(0),
                 crate::word_as(0),
@@ -4213,7 +4213,7 @@ pub fn hud_main_menu_update_status_mode_ui(
         crate::interface::hud_main_menu::fn_00773e90(
             e,
             crate::word_as(this),
-            crate::word_as(Ptr::new(radiation_tile)),
+            crate::word_as(Ptr::<()>::new(radiation_tile)),
             crate::word_as(radiation),
             crate::word_as(false)
         )
@@ -4225,7 +4225,7 @@ pub fn hud_main_menu_update_status_mode_ui(
         crate::interface::hud_main_menu::fn_00773e90(
             e,
             crate::word_as(this),
-            crate::word_as(Ptr::new(damaged_limb_tile)),
+            crate::word_as(Ptr::<()>::new(damaged_limb_tile)),
             crate::word_as(condition),
             crate::word_as(!status_mode)
         )
@@ -4249,7 +4249,7 @@ pub fn hud_main_menu_update_status_mode_ui(
                 crate::interface::hud_main_menu::fn_00773e90(
                     e,
                     crate::word_as(this),
-                    crate::word_as(Ptr::new(item)),
+                    crate::word_as(Ptr::<()>::new(item)),
                     crate::word_as(value),
                     crate::word_as(advance_blink)
                 )
@@ -5777,7 +5777,7 @@ pub fn hud_main_menu_update_quest_text(e: &mut Engine, this: Ptr<HUDMainMenu>) {
             crate::interface::hud_main_menu::hud_main_menu_handle_reminder_fade(
                 e,
                 crate::word_as(this),
-                crate::word_as(Ptr::new(reminder_tile))
+                crate::word_as(Ptr::<()>::new(reminder_tile))
             )
         );
     }

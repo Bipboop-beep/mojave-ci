@@ -11,6 +11,8 @@ layout! {
     /// Members that are objects embedded by value are `Inline<..>`: their
     /// address is what the code uses.
     pub struct PlayerCharacter: 0xE50 {
+        /// `pCurrentProcess` (Xbox PDB, `MobileObject`).
+        0x68 pCurrentProcess: Ptr,
         /// `PlayerAchievements` (Xbox PDB): three `AchievementInstance` of
         /// 0xC bytes (a flag byte, a word, a flag byte).
         0x1C8 PlayerAchievements: Inline<()>,
@@ -2201,7 +2203,7 @@ pub fn fn_0095e6f0(e: &mut Engine, this: Ptr<PlayerCharacter>, item: u32) {
         show_skill_failure_message(e, SETTING_011D2814);
         return;
     }
-    e.set(this, PlayerCharacter::pPendingPoison, item);
+    e.set(this, PlayerCharacter::pPendingPoison, Ptr::new(item));
     let name = typed_call!(
         crate::game_update::FAMILY,
         0x0040_3df0,

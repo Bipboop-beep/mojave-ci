@@ -3,7 +3,7 @@ use engine_core::prelude::*;
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 /// The item of a list node.
-fn list_item(e: &mut Engine, node: u32) -> u32 {
+pub(super) fn list_item(e: &mut Engine, node: u32) -> u32 {
     let slot = typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0068_15c0,
@@ -13,7 +13,7 @@ fn list_item(e: &mut Engine, node: u32) -> u32 {
 }
 
 /// The node after `node`.
-fn list_next(e: &mut Engine, node: u32) -> u32 {
+pub(super) fn list_next(e: &mut Engine, node: u32) -> u32 {
     typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0072_6070,

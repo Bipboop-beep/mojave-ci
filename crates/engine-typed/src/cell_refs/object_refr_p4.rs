@@ -270,7 +270,7 @@ pub fn tes_object_refr_activate(
                 0x0057_3170,
                 crate::cell_refs::object_refr_p4::tes_object_refr_activate(
                     e,
-                    crate::word_as(Ptr::new(ash_pile)),
+                    crate::word_as(Ptr::<()>::new(ash_pile)),
                     crate::word_as(activator),
                     crate::word_as(flag),
                     crate::word_as(arg_10),
@@ -1357,7 +1357,10 @@ pub fn fn_00573f40(e: &mut Engine, this: Ptr<TESObjectREFR>) {
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0057_3f40,
-            crate::cell_refs::object_refr_p4::fn_00573f40(e, crate::word_as(Ptr::new(ash_pile)))
+            crate::cell_refs::object_refr_p4::fn_00573f40(
+                e,
+                crate::word_as(Ptr::<()>::new(ash_pile))
+            )
         );
     }
     if is_actor(e, me) {
@@ -1632,7 +1635,7 @@ pub fn fn_00573f40(e: &mut Engine, this: Ptr<TESObjectREFR>) {
                 0x0057_4400,
                 crate::cell_refs::object_refr_p4::tes_object_refr_disable(
                     e,
-                    crate::word_as(Ptr::new(child))
+                    crate::word_as(Ptr::<()>::new(child))
                 )
             );
         } else {
@@ -1661,7 +1664,10 @@ pub fn fn_00573f40(e: &mut Engine, this: Ptr<TESObjectREFR>) {
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0057_3f40,
-                crate::cell_refs::object_refr_p4::fn_00573f40(e, crate::word_as(Ptr::new(child)))
+                crate::cell_refs::object_refr_p4::fn_00573f40(
+                    e,
+                    crate::word_as(Ptr::<()>::new(child))
+                )
             );
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
@@ -1728,7 +1734,7 @@ pub fn tes_object_refr_disable(e: &mut Engine, this: Ptr<TESObjectREFR>) {
             0x0057_4400,
             crate::cell_refs::object_refr_p4::tes_object_refr_disable(
                 e,
-                crate::word_as(Ptr::new(ash_pile))
+                crate::word_as(Ptr::<()>::new(ash_pile))
             )
         );
     }
@@ -2021,7 +2027,10 @@ pub fn tes_object_refr_disable(e: &mut Engine, this: Ptr<TESObjectREFR>) {
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0057_3f40,
-                crate::cell_refs::object_refr_p4::fn_00573f40(e, crate::word_as(Ptr::new(child)))
+                crate::cell_refs::object_refr_p4::fn_00573f40(
+                    e,
+                    crate::word_as(Ptr::<()>::new(child))
+                )
             );
         } else {
             typed_call!(
@@ -2029,7 +2038,7 @@ pub fn tes_object_refr_disable(e: &mut Engine, this: Ptr<TESObjectREFR>) {
                 0x0057_4400,
                 crate::cell_refs::object_refr_p4::tes_object_refr_disable(
                     e,
-                    crate::word_as(Ptr::new(child))
+                    crate::word_as(Ptr::<()>::new(child))
                 )
             );
         }
@@ -2488,7 +2497,7 @@ pub fn tes_object_refr_clamp_to_ground(e: &mut Engine, this: Ptr<TESObjectREFR>)
                     crate::cell_refs::object_refr_p4::tes_object_refr_set_location_on_reference(
                         e,
                         crate::word_as(this),
-                        crate::word_as(Ptr::new(point))
+                        crate::word_as(Ptr::<()>::new(point))
                     )
                 );
                 clamped = true;

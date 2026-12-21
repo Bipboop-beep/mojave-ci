@@ -1973,7 +1973,7 @@ pub fn vats_menu_show_target_limb(e: &mut Engine, forced: u8) {
     let damage = typed_call!(
         crate::interface::FAMILY,
         0x007f_48e0,
-        crate::interface::vatsmenu::fn_007f48e0(e, crate::word_as(Ptr::new(menu)))
+        crate::interface::vatsmenu::fn_007f48e0(e, crate::word_as(Ptr::<()>::new(menu)))
     )
     .into_ret()
     .f32();
@@ -2887,7 +2887,10 @@ pub fn vats_menu_do_idle(e: &mut Engine, this: Ptr<VatsMenu>) {
                 let damage = typed_call!(
                     crate::interface::FAMILY,
                     0x007f_48e0,
-                    crate::interface::vatsmenu::fn_007f48e0(e, crate::word_as(Ptr::new(menu)))
+                    crate::interface::vatsmenu::fn_007f48e0(
+                        e,
+                        crate::word_as(Ptr::<()>::new(menu))
+                    )
                 )
                 .into_ret()
                 .f32();
@@ -3469,7 +3472,7 @@ pub fn vats_menu_do_idle(e: &mut Engine, this: Ptr<VatsMenu>) {
     let damage = typed_call!(
         crate::interface::FAMILY,
         0x007f_48e0,
-        crate::interface::vatsmenu::fn_007f48e0(e, crate::word_as(Ptr::new(menu)))
+        crate::interface::vatsmenu::fn_007f48e0(e, crate::word_as(Ptr::<()>::new(menu)))
     )
     .into_ret()
     .f32();
@@ -4450,7 +4453,10 @@ pub fn vats_menu_do_click(e: &mut Engine, this: Ptr<VatsMenu>, id: u32, _unused_
                 let damage = typed_call!(
                     crate::interface::FAMILY,
                     0x007f_48e0,
-                    crate::interface::vatsmenu::fn_007f48e0(e, crate::word_as(Ptr::new(menu)))
+                    crate::interface::vatsmenu::fn_007f48e0(
+                        e,
+                        crate::word_as(Ptr::<()>::new(menu))
+                    )
                 )
                 .into_ret()
                 .f32();
@@ -12304,7 +12310,7 @@ fn create_finish(e: &mut Engine, frame: u32, read: u32, menu_object: u32, depth:
         0x007e_b8d0,
         crate::interface::vatsmenu::fn_007eb8d0(
             e,
-            crate::word_as(Ptr::new(menu)),
+            crate::word_as(Ptr::<()>::new(menu)),
             crate::word_as(missing)
         )
     )

@@ -52,9 +52,9 @@ layout! {
         /// `pInitialPathRequest` (Xbox PDB): `PathingRequest*`.
         0x04 pInitialPathRequest: u32,
         /// `StartLocation` (Xbox PDB): a `PathingLocation`.
-        0x08 StartLocation: Inline<super::pathfind::PathingLocation>,
+        0x08 StartLocation: Inline<super::layout::PathingLocation>,
         /// `GoalLocation` (Xbox PDB): a `PathingLocation`.
-        0x30 GoalLocation: Inline<super::pathfind::PathingLocation>,
+        0x30 GoalLocation: Inline<super::layout::PathingLocation>,
         /// `Edges` (Xbox PDB): `BSSimpleArray<NavMeshEdgeLocation>`.
         0x58 Edges: Inline<BSSimpleArray>,
     }

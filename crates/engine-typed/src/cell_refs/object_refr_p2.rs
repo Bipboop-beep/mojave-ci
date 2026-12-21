@@ -1188,7 +1188,7 @@ pub fn tes_object_refr_get_extra_lock(e: &mut Engine, this: Ptr<TESObjectREFR>) 
                 0x0056_91f0,
                 crate::cell_refs::object_refr_p2::tes_object_refr_get_extra_lock(
                     e,
-                    crate::word_as(Ptr::new(door))
+                    crate::word_as(Ptr::<()>::new(door))
                 )
             )
             .into_ret()
@@ -1312,7 +1312,7 @@ pub fn find_emittance_property(e: &mut Engine, node: Ptr) -> bool {
                 0x0056_9410,
                 crate::cell_refs::object_refr_p2::find_emittance_property(
                     e,
-                    crate::word_as(Ptr::new(child))
+                    crate::word_as(Ptr::<()>::new(child))
                 )
             )
             .into_ret()
@@ -1360,7 +1360,7 @@ pub fn tes_object_refr_check_uses_external_emittance(
             0x0056_9410,
             crate::cell_refs::object_refr_p2::find_emittance_property(
                 e,
-                crate::word_as(Ptr::new(node))
+                crate::word_as(Ptr::<()>::new(node))
             )
         )
         .into_ret()
@@ -1589,9 +1589,9 @@ pub fn fn_00569670(e: &mut Engine, object: Ptr, visitor: Ptr, found: Ptr, stop: 
                 0x0056_9670,
                 crate::cell_refs::object_refr_p2::fn_00569670(
                     e,
-                    crate::word_as(Ptr::new(child)),
-                    crate::word_as(Ptr::new(visitor)),
-                    crate::word_as(Ptr::new(found)),
+                    crate::word_as(Ptr::<()>::new(child)),
+                    crate::word_as(Ptr::<()>::new(visitor)),
+                    crate::word_as(Ptr::<()>::new(found)),
                     crate::word_as(stop)
                 )
             )
@@ -1682,9 +1682,9 @@ pub fn tes_object_refr_redraw_ref_links(
                 0x0056_9cb0,
                 crate::cell_refs::object_refr_p2::tes_object_refr_redraw_ref_links(
                     e,
-                    crate::word_as(Ptr::new(target)),
+                    crate::word_as(Ptr::<()>::new(target)),
                     crate::word_as(flag),
-                    crate::word_as(Ptr::new(visited))
+                    crate::word_as(Ptr::<()>::new(visited))
                 )
             );
         }
@@ -1708,9 +1708,9 @@ pub fn tes_object_refr_redraw_ref_links(
                 0x0056_9cb0,
                 crate::cell_refs::object_refr_p2::tes_object_refr_redraw_ref_links(
                     e,
-                    crate::word_as(Ptr::new(child)),
+                    crate::word_as(Ptr::<()>::new(child)),
                     crate::word_as(flag),
-                    crate::word_as(Ptr::new(visited))
+                    crate::word_as(Ptr::<()>::new(visited))
                 )
             );
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));

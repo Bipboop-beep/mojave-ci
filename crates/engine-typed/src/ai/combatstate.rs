@@ -2970,7 +2970,7 @@ fn find_location_of_kind(e: &mut Engine, this: Ptr<CombatState>, context: FindCo
                     e,
                     crate::word_as(this),
                     crate::word_as(weapon),
-                    crate::word_as(Ptr::new(search_info)),
+                    crate::word_as(Ptr::<()>::new(search_info)),
                     crate::word_as(cover),
                     crate::word_as(location.addr()),
                     crate::word_as(kind)
@@ -3763,7 +3763,7 @@ pub fn fn_0099b8e0(
                     crate::ai::combatstate::fn_0099c230(
                         e,
                         crate::word_as(this),
-                        crate::word_as(CoverCheck {
+                        CoverCheck {
                             cover_location: cover + 0x14,
                             out: location,
                             reservation: cover + 0x70,
@@ -3778,7 +3778,7 @@ pub fn fn_0099b8e0(
                             state,
                             distance: found_distance,
                             flag_006e43e0,
-                        })
+                        }
                     )
                 )
                 .into_ret()
@@ -4184,7 +4184,7 @@ pub fn fn_0099b8e0(
                     crate::ai::combatstate::fn_0099c230(
                         e,
                         crate::word_as(this),
-                        crate::word_as(CoverCheck {
+                        CoverCheck {
                             cover_location: entry,
                             out: location,
                             reservation,
@@ -4199,7 +4199,7 @@ pub fn fn_0099b8e0(
                             state: entry_state,
                             distance: entry_distance,
                             flag_006e43e0,
-                        })
+                        }
                     )
                 )
                 .into_ret()
@@ -4305,6 +4305,7 @@ pub fn fn_0099b8e0(
 }
 
 /// The fourteen argument words of `0099c230`, in order.
+#[derive(Clone, Copy)]
 pub struct CoverCheck {
     /// The `PathingCoverLocation` to check.
     pub cover_location: u32,
@@ -4331,6 +4332,47 @@ pub struct CoverCheck {
     pub distance: u32,
     /// The flag the search also passes to `006e43e0`.
     pub flag_006e43e0: u8,
+}
+
+impl engine_core::abi::Arg for CoverCheck {
+    const WORDS: usize = 14;
+    fn take(words: &[u32], i: &mut usize) -> Self {
+        let w: [u32; 14] = core::array::from_fn(|_| u32::take(words, i));
+        CoverCheck {
+            cover_location: w[0],
+            out: w[1],
+            reservation: w[2],
+            search_point: w[3],
+            key: w[4],
+            current_key: w[5],
+            kind: w[6],
+            attacker: w[7],
+            target: w[8],
+            minimum_distance: f32::from_bits(w[9]),
+            maximum_distance: f32::from_bits(w[10]),
+            state: w[11],
+            distance: w[12],
+            flag_006e43e0: w[13] as u8,
+        }
+    }
+    fn put(self, out: &mut Vec<u32>) {
+        out.extend_from_slice(&args![
+            self.cover_location,
+            self.out,
+            self.reservation,
+            self.search_point,
+            self.key,
+            self.current_key,
+            self.kind,
+            self.attacker,
+            self.target,
+            self.minimum_distance,
+            self.maximum_distance,
+            self.state,
+            self.distance,
+            self.flag_006e43e0
+        ]);
+    }
 }
 
 /// Stack frame of `0099c230`; a local at `EBP - k` is at

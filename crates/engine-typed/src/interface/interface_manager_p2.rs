@@ -288,7 +288,8 @@ pub fn fn_007177c0(e: &mut Engine) -> f64 {
             crate::cell_refs::FAMILY,
             0x004d_e0e0,
             crate::cell_refs::fields::renderer_read_eyefinity_view_width(e)
-        ));
+        )
+        .into_ret());
         let scale: f64 = e.global(0x0102_90c0);
         return (value * scale) as f32 as f64;
     }
@@ -317,7 +318,8 @@ pub fn interface_manager_get_menu_height(e: &mut Engine) -> f32 {
         crate::interface::FAMILY,
         0x0071_5da0,
         crate::interface::interface_manager::fn_00715da0(e)
-    ));
+    )
+    .into_ret());
     (height as f64 / divisor) as f32
 }
 
@@ -633,7 +635,8 @@ pub fn interface_manager_do_wheel_move(
         crate::interface::FAMILY,
         0x0070_ecb0,
         crate::interface::unplaced_a_012::cursor_scale_ratio(e)
-    ));
+    )
+    .into_ret());
     let mut position = (e.get(this, InterfaceManagerFields::fMouseWheel) as f64 / divisor) as f32;
     if typed_call!(
         crate::interface::FAMILY,
@@ -675,7 +678,8 @@ pub fn interface_manager_do_wheel_move(
                     crate::dispatch::FAMILY,
                     0x00a0_1440,
                     crate::dispatch::tile::absolute_y(e, crate::word_as(child))
-                ));
+                )
+                .into_ret());
                 if (position as f64) < start {
                     continue;
                 }
@@ -683,7 +687,8 @@ pub fn interface_manager_do_wheel_move(
                     crate::dispatch::FAMILY,
                     0x00a0_1440,
                     crate::dispatch::tile::absolute_y(e, crate::word_as(child))
-                ));
+                )
+                .into_ret());
                 let width = st0(typed_call!(
                     crate::dispatch::FAMILY,
                     0x00a0_11b0,
@@ -692,7 +697,8 @@ pub fn interface_manager_do_wheel_move(
                         crate::word_as(child),
                         crate::word_as(0xfb0u32)
                     )
-                ));
+                )
+                .into_ret());
                 if (position as f64) > width + start {
                     continue;
                 }
@@ -1096,7 +1102,8 @@ pub fn system_color_set_color(e: &mut Engine, this: Ptr<SystemColor>, color: Ptr
                 crate::word_as(scaled),
                 crate::word_as(1.0f32)
             )
-        ));
+        )
+        .into_ret());
         channels[channel as usize] = truncate_low_word(rounded);
     }
     let packed = typed_call!(
@@ -1142,7 +1149,7 @@ pub fn fn_00719580(e: &mut Engine, tile: Ptr) {
                 0x0071_9580,
                 crate::interface::interface_manager_p2::fn_00719580(
                     e,
-                    crate::word_as(Ptr::new(child))
+                    crate::word_as(Ptr::<()>::new(child))
                 )
             );
         }
@@ -1314,7 +1321,7 @@ pub fn fn_00719630(e: &mut Engine, this: Ptr<InterfaceManagerFields>, _unused_1:
         0x0071_9580,
         crate::interface::interface_manager_p2::fn_00719580(
             e,
-            crate::word_as(Ptr::new(menus_root))
+            crate::word_as(Ptr::<()>::new(menus_root))
         )
     );
     let menus_root = e.mem.u32(this.addr() + 0x9C);
@@ -1468,7 +1475,8 @@ pub fn fn_00719790(
                     crate::word_as(player + 0xA4),
                     crate::word_as(5u32)
                 )
-            ));
+            )
+            .into_ret());
             let limit = (actor_value + bonus as f64) as f32;
             if object != 0
                 && typed_call!(

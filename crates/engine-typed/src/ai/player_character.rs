@@ -1,5 +1,4 @@
 use engine_core::prelude::*;
-use engine_core::types::BSSimpleList;
 use engine_core::types::{BSSimpleArray, BSSimpleList, NiPoint3};
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
@@ -144,6 +143,8 @@ layout! {
     /// Members that are objects embedded by value are `Inline<..>`: their
     /// address is what the code uses.
     pub struct PlayerCharacter: 0xE50 {
+        /// `pActorMover` (Xbox PDB, `Actor`).
+        0x190 pActorMover: Ptr,
         /// `PlayerAchievements` (Xbox PDB): three `AchievementInstance` of
         /// 0xC bytes (a flag byte, a word, a flag byte).
         0x1C8 PlayerAchievements: Inline<()>,
@@ -1669,8 +1670,8 @@ pub fn player_character_handle_position_player_request(
                 0x0093_cdf0,
                 crate::ai::player_character::player_character_fast_travel(
                     e,
-                    crate::word_as(Ptr::new(player)),
-                    crate::word_as(Ptr::new(target))
+                    crate::word_as(Ptr::<()>::new(player)),
+                    crate::word_as(Ptr::<()>::new(target))
                 )
             );
             moved = true;
@@ -1985,7 +1986,7 @@ fn position_player_in_frame(
     {
         let main = e.global::<u32>(MAIN_SINGLETON);
         typed_call!(
-            crate::main_unit::MAIN,
+            crate::main_unit::FAMILY,
             0x0087_1dc0,
             crate::main_unit::main_p2::main_render_menu_background(e, crate::word_as(main))
         );
@@ -3165,7 +3166,7 @@ pub fn player_character_fast_travel(e: &mut Engine, this: Ptr<PlayerCharacter>, 
     let tes = e.global::<u32>(TES_SINGLETON);
     e.with_stack(16, |e, state| {
         typed_call!(
-            crate::main_unit::MAIN,
+            crate::main_unit::FAMILY,
             0x0087_8160,
             crate::main_unit::misc_018::fn_00878160(
                 e,
@@ -3195,17 +3196,12 @@ pub fn player_character_fast_travel(e: &mut Engine, this: Ptr<PlayerCharacter>, 
             )
         );
         typed_call!(
-            crate::main_unit::MAIN,
+            crate::main_unit::FAMILY,
             0x0087_8200,
             crate::main_unit::misc_018::fn_00878200(e, crate::word_as(state))
         );
     });
-    let mover = e
-        .get(
-            this.cast::<crate::units::fallout_ai::actor::Actor>(),
-            crate::units::fallout_ai::actor::Actor::pActorMover,
-        )
-        .addr();
+    let mover = e.get(this, PlayerCharacter::pActorMover).addr();
     typed_call!(
         crate::ai::FAMILY,
         0x009e_a3b0,
@@ -3801,7 +3797,7 @@ pub fn player_character_clear_cells_if_target_not_loaded(
     }
     e.with_stack(16, |e, state| {
         typed_call!(
-            crate::main_unit::MAIN,
+            crate::main_unit::FAMILY,
             0x0087_8160,
             crate::main_unit::misc_018::fn_00878160(
                 e,
@@ -3846,7 +3842,7 @@ pub fn player_character_clear_cells_if_target_not_loaded(
             )
         );
         typed_call!(
-            crate::main_unit::MAIN,
+            crate::main_unit::FAMILY,
             0x0087_8200,
             crate::main_unit::misc_018::fn_00878200(e, crate::word_as(state))
         );
@@ -4170,8 +4166,8 @@ pub fn player_character_center_on_cell(
                     crate::ai::player_character::player_character_clear_cells_if_target_not_loaded(
                         e,
                         crate::word_as(this),
-                        crate::word_as(Ptr::NULL),
-                        crate::word_as(Ptr::new(world_space))
+                        crate::word_as(Ptr::<()>::NULL),
+                        crate::word_as(Ptr::<()>::new(world_space))
                     )
                 );
                 let x = e.mem.u32(coordinates);
@@ -4210,8 +4206,8 @@ pub fn player_character_center_on_cell(
                     crate::ai::player_character::player_character_clear_cells_if_target_not_loaded(
                         e,
                         crate::word_as(this),
-                        crate::word_as(Ptr::new(cell)),
-                        crate::word_as(Ptr::new(world_space))
+                        crate::word_as(Ptr::<()>::new(cell)),
+                        crate::word_as(Ptr::<()>::new(world_space))
                     )
                 );
                 let y = typed_call!(
@@ -4269,7 +4265,7 @@ pub fn player_character_center_on_cell(
                     crate::word_as(r[0]),
                     crate::word_as(r[1]),
                     crate::word_as(r[2]),
-                    crate::word_as(Ptr::new(cell)),
+                    crate::word_as(Ptr::<()>::new(cell)),
                     crate::word_as(true)
                 )
             );
@@ -9433,7 +9429,7 @@ fn input_in_frame(
                     crate::word_as(this),
                     crate::word_as(time_step),
                     crate::word_as(false),
-                    crate::word_as(Ptr::new(flags)),
+                    crate::word_as(Ptr::<()>::new(flags)),
                     crate::word_as(0)
                 )
             )
@@ -13898,8 +13894,8 @@ fn third_person_camera(
         crate::ai::player_character::fn_0094a0c0(
             e,
             crate::word_as(this),
-            crate::word_as(Ptr::new(camera_point)),
-            crate::word_as(Ptr::new(anchor)),
+            crate::word_as(Ptr::<()>::new(camera_point)),
+            crate::word_as(Ptr::<()>::new(anchor)),
             crate::word_as(snap)
         )
     );

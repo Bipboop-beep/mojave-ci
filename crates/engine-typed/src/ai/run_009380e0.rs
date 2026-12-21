@@ -51,7 +51,7 @@ pub fn fn_009380e0(e: &mut Engine, object: Ptr) {
             typed_call!(
                 crate::ai::FAMILY,
                 0x0093_80e0,
-                crate::ai::run_009380e0::fn_009380e0(e, crate::word_as(Ptr::new(child)))
+                crate::ai::run_009380e0::fn_009380e0(e, crate::word_as(Ptr::<()>::new(child)))
             );
         }
         index = index.wrapping_add(1);

@@ -1,4 +1,5 @@
 use engine_core::prelude::*;
+use engine_core::x87::rsqrt_estimate;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -743,7 +744,10 @@ pub(crate) fn load_record(
                 && typed_call!(
                     crate::ai_queries::FAMILY,
                     0x0055_b980,
-                    crate::ai_queries::queries::word_at_2c(e, crate::word_as(Ptr::new(script)))
+                    crate::ai_queries::queries::word_at_2c(
+                        e,
+                        crate::word_as(Ptr::<()>::new(script))
+                    )
                 )
                 .into_ret()
                 .u32()
@@ -1264,7 +1268,7 @@ pub fn fn_0055a430(e: &mut Engine, this: Ptr<TESObjectREFR>) {
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         }
         typed_call!(
-            crate::main_unit::MAIN,
+            crate::main_unit::FAMILY,
             0x0082_f1f0,
             crate::main_unit::lifecycle::invoke_leave_critical_section(
                 e,
@@ -7431,8 +7435,8 @@ pub fn fn_00560a10(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
                 0x0056_0bc0,
                 crate::cell_refs::object_refr::bhk_rigid_body_get_position(
                     e,
-                    crate::word_as(Ptr::new(body)),
-                    crate::word_as(Ptr::new(position))
+                    crate::word_as(Ptr::<()>::new(body)),
+                    crate::word_as(Ptr::<()>::new(position))
                 )
             );
             e.inline_helper().call(
@@ -7594,8 +7598,8 @@ pub fn fn_00560e70(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
                 0x0056_10f0,
                 crate::cell_refs::object_refr::fn_005610f0(
                     e,
-                    crate::word_as(Ptr::new(body)),
-                    crate::word_as(Ptr::new(location))
+                    crate::word_as(Ptr::<()>::new(body)),
+                    crate::word_as(Ptr::<()>::new(location))
                 )
             );
             let quaternion = frame.addr();
@@ -7654,8 +7658,8 @@ pub fn fn_00560e70(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
                 0x0056_10f0,
                 crate::cell_refs::object_refr::fn_005610f0(
                     e,
-                    crate::word_as(Ptr::new(body)),
-                    crate::word_as(Ptr::new(position))
+                    crate::word_as(Ptr::<()>::new(body)),
+                    crate::word_as(Ptr::<()>::new(position))
                 )
             );
             e.inline_helper().call(
@@ -8132,7 +8136,7 @@ pub fn fn_00561500(e: &mut Engine, dest: Ptr, source: Ptr) -> Ptr {
             crate::dispatch::math::lane(e, crate::word_as(dest), crate::word_as(index as u32))
         )
         .into_ret()
-        .ptr();
+        .ptr::<()>();
         e.mem.set_f32(at.addr(), value);
     }
     dest
@@ -8530,7 +8534,7 @@ pub fn fn_00561b40(e: &mut Engine, node: Ptr, walk: Ptr<OldHavokLoadWalk>) {
     if body == 0 {
         return;
     }
-    let body = Ptr::new(body);
+    let body = Ptr::<()>::new(body);
     e.with_stack(0x80, |e, frame| {
         let position = frame.addr();
         let first = frame.addr() + 0x10;
@@ -8571,7 +8575,7 @@ pub fn fn_00561b40(e: &mut Engine, node: Ptr, walk: Ptr<OldHavokLoadWalk>) {
                 crate::cell_refs::object_refr::fn_005610f0(
                     e,
                     crate::word_as(body),
-                    crate::word_as(Ptr::new(position))
+                    crate::word_as(Ptr::<()>::new(position))
                 )
             );
             e.inline_helper()
@@ -8585,7 +8589,7 @@ pub fn fn_00561b40(e: &mut Engine, node: Ptr, walk: Ptr<OldHavokLoadWalk>) {
                 crate::cell_refs::object_refr::fn_005610f0(
                     e,
                     crate::word_as(body),
-                    crate::word_as(Ptr::new(location))
+                    crate::word_as(Ptr::<()>::new(location))
                 )
             );
             e.call(VECTOR_CONSTRUCT, &args![quaternion]);
@@ -8618,7 +8622,7 @@ pub fn fn_00561b40(e: &mut Engine, node: Ptr, walk: Ptr<OldHavokLoadWalk>) {
                 crate::cell_refs::object_refr::fn_005615d0(
                     e,
                     crate::word_as(body),
-                    crate::word_as(Ptr::new(ZERO_VECTOR))
+                    crate::word_as(Ptr::<()>::new(ZERO_VECTOR))
                 )
             );
             typed_call!(
@@ -8627,7 +8631,7 @@ pub fn fn_00561b40(e: &mut Engine, node: Ptr, walk: Ptr<OldHavokLoadWalk>) {
                 crate::cell_refs::object_refr::fn_00561630(
                     e,
                     crate::word_as(body),
-                    crate::word_as(Ptr::new(ZERO_VECTOR))
+                    crate::word_as(Ptr::<()>::new(ZERO_VECTOR))
                 )
             );
         } else {
@@ -8657,7 +8661,7 @@ pub fn fn_00561b40(e: &mut Engine, node: Ptr, walk: Ptr<OldHavokLoadWalk>) {
                 crate::cell_refs::object_refr::fn_005615d0(
                     e,
                     crate::word_as(body),
-                    crate::word_as(Ptr::new(first))
+                    crate::word_as(Ptr::<()>::new(first))
                 )
             );
             typed_call!(
@@ -8666,7 +8670,7 @@ pub fn fn_00561b40(e: &mut Engine, node: Ptr, walk: Ptr<OldHavokLoadWalk>) {
                 crate::cell_refs::object_refr::fn_00561630(
                     e,
                     crate::word_as(body),
-                    crate::word_as(Ptr::new(second))
+                    crate::word_as(Ptr::<()>::new(second))
                 )
             );
             typed_call!(
@@ -9894,7 +9898,7 @@ pub fn fn_00563220(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
     if body == 0 {
         return;
     }
-    let body = Ptr::new(body);
+    let body = Ptr::<()>::new(body);
     if node != e.get(state, BGSHavokSaveData::pCollisionRoot) {
         e.with_stack(0x20, |e, frame| {
             let position = frame.addr();
@@ -9906,7 +9910,7 @@ pub fn fn_00563220(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
                 crate::cell_refs::object_refr::bhk_rigid_body_get_position(
                     e,
                     crate::word_as(body),
-                    crate::word_as(Ptr::new(position))
+                    crate::word_as(Ptr::<()>::new(position))
                 )
             );
             e.inline_helper()
@@ -10048,7 +10052,7 @@ pub fn fn_00563380(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
     if body == 0 {
         return;
     }
-    let body = Ptr::new(body);
+    let body = Ptr::<()>::new(body);
     e.with_stack(0x80, |e, frame| {
         let position = frame.addr();
         let rotation = frame.addr() + 0x10;
@@ -10115,7 +10119,7 @@ pub fn fn_00563380(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
             crate::cell_refs::object_refr::fn_005610f0(
                 e,
                 crate::word_as(body),
-                crate::word_as(Ptr::new(position))
+                crate::word_as(Ptr::<()>::new(position))
             )
         );
         let mut active = e.get(state, BGSHavokSaveData::cFlags) & 1 != 0;
@@ -10167,7 +10171,7 @@ pub fn fn_00563380(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
                 crate::cell_refs::object_refr::fn_005615d0(
                     e,
                     crate::word_as(body),
-                    crate::word_as(Ptr::new(first))
+                    crate::word_as(Ptr::<()>::new(first))
                 )
             );
             typed_call!(
@@ -10176,7 +10180,7 @@ pub fn fn_00563380(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
                 crate::cell_refs::object_refr::fn_00561630(
                     e,
                     crate::word_as(body),
-                    crate::word_as(Ptr::new(second))
+                    crate::word_as(Ptr::<()>::new(second))
                 )
             );
             typed_call!(

@@ -995,7 +995,7 @@ pub fn interface_manager_initialize(e: &mut Engine, phase: i32, flag: u8) {
                 0x0070_a130,
                 crate::interface::interface_manager::interface_manager_construct(
                     e,
-                    crate::word_as(block.cast())
+                    crate::word_as(block.cast::<()>())
                 )
             )
             .into_ret()
@@ -5012,7 +5012,7 @@ pub fn interface_manager_update_pipboy(e: &mut Engine, this: Ptr<InterfaceManage
                     0x0070_f490,
                     crate::interface::interface_manager::fn_0070f490(
                         e,
-                        crate::word_as(Ptr::new(animation)),
+                        crate::word_as(Ptr::<()>::new(animation)),
                         crate::word_as(2)
                     )
                 )
@@ -5913,7 +5913,7 @@ pub fn interface_manager_do_gamepad_event(e: &mut Engine, this: Ptr<InterfaceMan
             // The exe's frame of `0070f6e0` (`SUB ESP,0x74` under the exception record, then the
             // record link): the released byte at `EBP-0xd` (+0x77).
             event = e.with_stack(0x84, |e, frame| {
-                let out = Ptr::new(frame.addr() + 0x77);
+                let out = Ptr::<()>::new(frame.addr() + 0x77);
                 let result = typed_call!(
                     crate::interface::FAMILY,
                     0x0071_0060,

@@ -570,7 +570,7 @@ fn play_impact(
     };
     if sound == 0
         || !typed_call!(
-            crate::main_unit::MAIN,
+            crate::main_unit::FAMILY,
             0x0082_eca0,
             crate::main_unit::resource_management::in_hearing_range(
                 e,
@@ -986,7 +986,7 @@ fn collision_sound_body(e: &mut Engine, collision: u32) {
     let position = [0, 4, 8].map(|offset| e.mem.u32(collision + offset));
     let audible = |e: &mut Engine, sound: u32| {
         typed_call!(
-            crate::main_unit::MAIN,
+            crate::main_unit::FAMILY,
             0x0082_eca0,
             crate::main_unit::resource_management::in_hearing_range(
                 e,
@@ -1547,7 +1547,7 @@ fn weapon_sound_body(e: &mut Engine, weapon: u32, actor: u32, object: u32, first
     }
     let [x, y, z] = state.position;
     let first_heard = typed_call!(
-        crate::main_unit::MAIN,
+        crate::main_unit::FAMILY,
         0x0082_eca0,
         crate::main_unit::resource_management::in_hearing_range(
             e,
@@ -1561,7 +1561,7 @@ fn weapon_sound_body(e: &mut Engine, weapon: u32, actor: u32, object: u32, first
     .into_ret()
     .bool();
     let second_heard = typed_call!(
-        crate::main_unit::MAIN,
+        crate::main_unit::FAMILY,
         0x0082_eca0,
         crate::main_unit::resource_management::in_hearing_range(
             e,
@@ -1628,7 +1628,7 @@ fn weapon_sound_body(e: &mut Engine, weapon: u32, actor: u32, object: u32, first
         );
         handle_by_name(e, record, first_sound, flags);
         state.first_byte = typed_call!(
-            crate::main_unit::MAIN,
+            crate::main_unit::FAMILY,
             0x0082_d660,
             crate::main_unit::records::get_tes_sound_i_min(e, crate::word_as(first_sound))
         )
@@ -1652,7 +1652,7 @@ fn weapon_sound_body(e: &mut Engine, weapon: u32, actor: u32, object: u32, first
         handle_by_name(e, record + 0xc, second_sound, flags);
         // The two bytes of the second sound are read and not used.
         typed_call!(
-            crate::main_unit::MAIN,
+            crate::main_unit::FAMILY,
             0x0082_d660,
             crate::main_unit::records::get_tes_sound_i_min(e, crate::word_as(second_sound))
         );
@@ -2204,7 +2204,7 @@ fn jump_land_body(e: &mut Engine, actor: u32, material: u32, handle: u32) {
         let player = e.global::<u32>(PLAYER);
         if actor == player
             && typed_call!(
-                crate::main_unit::MAIN,
+                crate::main_unit::FAMILY,
                 0x0083_97d0,
                 crate::main_unit::fields::impactmixer_read_u8_at_7c6(
                     e,
@@ -2249,7 +2249,7 @@ fn jump_land_body(e: &mut Engine, actor: u32, material: u32, handle: u32) {
         let [x, y, z] = read_point(e, position);
         let heard = |e: &mut Engine, sound: u32| {
             typed_call!(
-                crate::main_unit::MAIN,
+                crate::main_unit::FAMILY,
                 0x0082_eca0,
                 crate::main_unit::resource_management::in_hearing_range(
                     e,
@@ -2899,7 +2899,7 @@ fn movement_body(
     .into_ret()
     .u32();
     let flagged = typed_call!(
-        crate::main_unit::MAIN,
+        crate::main_unit::FAMILY,
         0x0083_8750,
         crate::main_unit::methods::impactmixer_query_flags_test(
             e,
@@ -2962,7 +2962,7 @@ fn movement_body(
     let [x, y, z] = read_point(e, point);
     let heard = |e: &mut Engine, sound: u32| {
         typed_call!(
-            crate::main_unit::MAIN,
+            crate::main_unit::FAMILY,
             0x0082_eca0,
             crate::main_unit::resource_management::in_hearing_range(
                 e,

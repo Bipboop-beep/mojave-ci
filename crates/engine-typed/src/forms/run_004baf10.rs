@@ -758,7 +758,7 @@ fn render_mask(e: &mut Engine, this: u32, ebp: u32) {
         0x004b_c1f0,
         crate::forms::run_004baf10::fn_004bc1f0(
             e,
-            crate::word_as(Ptr::new(second_node)),
+            crate::word_as(Ptr::<()>::new(second_node)),
             crate::word_as(0.0),
             crate::word_as(0.0),
             crate::word_as(1.0)

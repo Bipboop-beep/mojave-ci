@@ -2530,7 +2530,7 @@ pub fn middle_high_process_add_queued_item(
                 0x0091_3a20,
                 crate::ai::middle_high_process::fn_00913a20(
                     e,
-                    crate::word_as(Ptr::new(item)),
+                    crate::word_as(Ptr::<()>::new(item)),
                     crate::word_as(actor)
                 )
             )
@@ -4628,7 +4628,7 @@ fn take_furniture(e: &mut Engine, p: u32, remove_random: bool) {
         }
     }
     typed_call!(
-        crate::main_unit::MAIN,
+        crate::main_unit::FAMILY,
         0x0082_f1f0,
         crate::main_unit::lifecycle::invoke_leave_critical_section(
             e,

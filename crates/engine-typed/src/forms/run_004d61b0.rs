@@ -669,7 +669,7 @@ pub fn fn_004d66d0(e: &mut Engine, this: Ptr, parent: u32, object: Ptr) {
                     e,
                     crate::word_as(this),
                     crate::word_as(own_item),
-                    crate::word_as(Ptr::new(collision))
+                    crate::word_as(Ptr::<()>::new(collision))
                 )
             );
         }
@@ -699,7 +699,7 @@ pub fn fn_004d66d0(e: &mut Engine, this: Ptr, parent: u32, object: Ptr) {
                             e,
                             crate::word_as(this),
                             crate::word_as(own_item),
-                            crate::word_as(Ptr::new(child))
+                            crate::word_as(Ptr::<()>::new(child))
                         )
                     );
                 }

@@ -240,7 +240,7 @@ pub fn reanimate_effect_copy(e: &mut Engine, this: Ptr<ReanimateEffect>) -> u32 
             0x0082_65b0,
             crate::magic::reanimateeffect::fn_008265b0(
                 e,
-                crate::word_as(Ptr::new(block)),
+                crate::word_as(Ptr::<()>::new(block)),
                 crate::word_as(caster),
                 crate::word_as(spell),
                 crate::word_as(effect)

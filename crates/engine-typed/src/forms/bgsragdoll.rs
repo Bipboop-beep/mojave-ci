@@ -361,7 +361,7 @@ pub fn bgs_ragdoll_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         0x005e_f1f0,
                         crate::forms::bgsragdoll::fn_005ef1f0(
                             e,
-                            crate::word_as(Ptr::new(base + 0xe4)),
+                            crate::word_as(Ptr::<()>::new(base + 0xe4)),
                             crate::word_as(count),
                             crate::word_as(1)
                         )
@@ -372,7 +372,7 @@ pub fn bgs_ragdoll_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         0x005e_f3d0,
                         crate::forms::bgsragdoll::fn_005ef3d0(
                             e,
-                            crate::word_as(Ptr::new(base + 0x108)),
+                            crate::word_as(Ptr::<()>::new(base + 0x108)),
                             crate::word_as(count),
                             crate::word_as(1)
                         )

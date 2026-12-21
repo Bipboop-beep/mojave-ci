@@ -668,7 +668,7 @@ pub fn magic_projectile_check_shot_behind_wall(e: &mut Engine, this: Ptr<MagicPr
         copy_point(e, eye, position);
         let player = e.mem.u32(PLAYER);
         let height = typed_call!(
-            crate::main_unit::MAIN,
+            crate::main_unit::FAMILY,
             0x0070_c3b0,
             crate::main_unit::records::get_player_character_f_eye_height(e, crate::word_as(player))
         )

@@ -163,7 +163,7 @@ pub fn bgs_message_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     e.mem.u32(slot.addr())
                 });
                 typed_call!(
-                    crate::main_unit::MAIN,
+                    crate::main_unit::FAMILY,
                     0x0086_cf00,
                     crate::main_unit::unit::fn_0086cf00(
                         e,

@@ -919,7 +919,7 @@ pub fn vats_set_mode(e: &mut Engine, this: Ptr<Vats>, mode: i32, force: u8) {
                 0x009c_9ae0,
                 crate::ai::vats::fn_009c9ae0(
                     e,
-                    crate::word_as(Ptr::new(VATS_SINGLETON)),
+                    crate::word_as(Ptr::<()>::new(VATS_SINGLETON)),
                     crate::word_as(target)
                 )
             );
@@ -1275,7 +1275,7 @@ pub fn fn_009c8ac0(e: &mut Engine, this: Ptr<Vats>, out: Ptr) -> Ptr {
     if equal {
         let player = e.global::<u32>(PLAYER_POINTER);
         let height = typed_call!(
-            crate::main_unit::MAIN,
+            crate::main_unit::FAMILY,
             0x0070_c3b0,
             crate::main_unit::records::get_player_character_f_eye_height(e, crate::word_as(player))
         )
@@ -1340,7 +1340,11 @@ pub fn fn_009c8c40(e: &mut Engine, this: Ptr<Vats>, reference: u32) {
     typed_call!(
         crate::ai::FAMILY,
         0x009c_95e0,
-        crate::ai::vats::fn_009c95e0(e, crate::word_as(this), crate::word_as(Ptr::new(current)))
+        crate::ai::vats::fn_009c95e0(
+            e,
+            crate::word_as(this),
+            crate::word_as(Ptr::<()>::new(current))
+        )
     );
     let timer = e.get(this, Vats::fCameraMinTimer);
     if !parity_even(x87_compare(timer as f64, e.global::<f64>(ZERO_DOUBLE)) & 0x44) {
@@ -1878,7 +1882,7 @@ fn restore_alpha(e: &mut Engine, special_actor: u32) {
             crate::ai::actor_magic::update_alpha(e, crate::word_as(special_actor))
         );
         typed_call!(
-            crate::main_unit::MAIN,
+            crate::main_unit::FAMILY,
             0x0082_ed80,
             crate::main_unit::resource_management::fallout_audio_mysterious_stranger_appears(e)
         );
@@ -2926,7 +2930,7 @@ pub fn fn_009c7240(e: &mut Engine, this: Ptr<Vats>) {
             0x009c_9ae0,
             crate::ai::vats::fn_009c9ae0(
                 e,
-                crate::word_as(Ptr::new(VATS_SINGLETON)),
+                crate::word_as(Ptr::<()>::new(VATS_SINGLETON)),
                 crate::word_as(target)
             )
         );
@@ -3115,7 +3119,7 @@ fn update_head_command(e: &mut Engine, this: Ptr<Vats>) {
                 crate::ai::vats::vats_update_melee_attack(
                     e,
                     crate::word_as(this),
-                    crate::word_as(Ptr::new(head))
+                    crate::word_as(Ptr::<()>::new(head))
                 )
             );
         }
@@ -3210,7 +3214,7 @@ fn update_head_command(e: &mut Engine, this: Ptr<Vats>) {
                 crate::ai::vats::fn_009c95e0(
                     e,
                     crate::word_as(this),
-                    crate::word_as(Ptr::new(head))
+                    crate::word_as(Ptr::<()>::new(head))
                 )
             );
             let camera = e.get(this, Vats::pCamera);
@@ -3264,7 +3268,7 @@ fn update_head_command(e: &mut Engine, this: Ptr<Vats>) {
             crate::ai::vats::vats_is_melee_command(
                 e,
                 crate::word_as(this),
-                crate::word_as(Ptr::new(head))
+                crate::word_as(Ptr::<()>::new(head))
             )
         )
         .into_ret()
@@ -3318,7 +3322,7 @@ fn update_head_command(e: &mut Engine, this: Ptr<Vats>) {
                     crate::ai::vats::vats_is_melee_command(
                         e,
                         crate::word_as(this),
-                        crate::word_as(Ptr::new(head))
+                        crate::word_as(Ptr::<()>::new(head))
                     )
                 )
                 .into_ret()
@@ -3330,7 +3334,7 @@ fn update_head_command(e: &mut Engine, this: Ptr<Vats>) {
                         crate::ai::vats::fn_009c95e0(
                             e,
                             crate::word_as(this),
-                            crate::word_as(Ptr::new(head))
+                            crate::word_as(Ptr::<()>::new(head))
                         )
                     );
                     let actor = current_actor(e);

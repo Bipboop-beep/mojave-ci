@@ -10,6 +10,10 @@ layout! {
     /// Members that are objects embedded by value are `Inline<..>`: their
     /// address is what the code uses.
     pub struct PlayerCharacter: 0xE50 {
+        /// `pCurrentProcess` (Xbox PDB, `MobileObject`).
+        0x68 pCurrentProcess: Ptr,
+        /// `pMyKiller` (Xbox PDB, `Actor`).
+        0xC0 pMyKiller: Ptr,
         /// `PlayerAchievements` (Xbox PDB): three `AchievementInstance` of
         /// 0xC bytes (a flag byte, a word, a flag byte).
         0x1C8 PlayerAchievements: Inline<()>,
@@ -1085,7 +1089,7 @@ pub fn fn_0094cae0(e: &mut Engine, this: Ptr<PlayerCharacter>, cell: Ptr) {
             crate::scene::containers::list_clear(e, crate::word_as(player + 0x774))
         );
         typed_call!(
-            crate::main_unit::MAIN,
+            crate::main_unit::FAMILY,
             0x0082_d7c0,
             crate::main_unit::resource_management::fallout_audio_update_region_sounds(e)
         );
@@ -1977,7 +1981,7 @@ pub fn player_character_load_3d(e: &mut Engine, this: Ptr<PlayerCharacter>, flag
         let last_separator = typed_call!(crate::dispatch::FAMILY, 0x0040_ab30, crate::dispatch::forward::magicitem_forward_crt_strrchr(e, crate::word_as(buffer), crate::word_as(0x5cu32))).addr();
         let room = 0x103u32.wrapping_sub(last_separator.wrapping_sub(buffer));
         let idle_manager = e.global::<u32>(IDLE_MANAGER_POINTER);
-        if typed_call!(crate::main_unit::MAIN, 0x0083_97d0, crate::main_unit::fields::impactmixer_read_u8_at_7c6(e, crate::word_as(player))).into_ret().bool() {
+        if typed_call!(crate::main_unit::FAMILY, 0x0083_97d0, crate::main_unit::fields::impactmixer_read_u8_at_7c6(e, crate::word_as(player))).into_ret().bool() {
             typed_call!(crate::crt::FAMILY, 0x0040_6d30, crate::crt::game_wrappers::strcpy_s(e, crate::word_as(last_separator), crate::word_as(room), crate::word_as(TODDLER_SUFFIX)));
             let root = e
                 .call(0x0060_0700, &args![idle_manager, buffer, 0u32])
@@ -3283,7 +3287,7 @@ fn clone_inventory_3d_create(e: &mut Engine, this: Ptr<PlayerCharacter>) -> bool
             0x0095_1940,
             crate::ai::player_character_p2::fn_00951940(
                 e,
-                crate::word_as(this.cast()),
+                crate::word_as(this.cast::<()>()),
                 crate::word_as(model)
             )
         );
@@ -3922,7 +3926,7 @@ pub fn fn_00951a10(e: &mut Engine, this: Ptr<PlayerCharacter>, hide_first_person
     }
     if flag != 0
         && (e.vcall(player, 0x22c, &args![0u32]).bool()
-            || e.get(this, PlayerCharacter::bTemp3rdPerson) != 0)
+            || e.get(this, PlayerCharacter::bTemp3rdPerson))
     {
         return;
     }
@@ -9058,7 +9062,7 @@ pub fn fn_00958990(e: &mut Engine, this: Ptr<PlayerCharacter>, first: u32, secon
             crate::ai::player_character_p2::fn_0094c950(
                 e,
                 crate::word_as(this),
-                crate::word_as(Ptr::new(form))
+                crate::word_as(Ptr::<()>::new(form))
             )
         );
     }

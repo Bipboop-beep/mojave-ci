@@ -2858,7 +2858,7 @@ fn update_water_form_for_reference(e: &mut Engine, this: Ptr<TESWaterSystem>, re
                 crate::word_as(0u32)
             )
         );
-        assign_slot(e, form_noise_map, created.u32());
+        assign_slot(e, form_noise_map, created);
     }
     typed_call!(
         crate::ai::FAMILY,
@@ -3199,7 +3199,7 @@ fn list_add_head(e: &mut Engine, list: u32, item: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), item);
         typed_call!(
-            crate::main_unit::MAIN,
+            crate::main_unit::FAMILY,
             0x0076_b660,
             crate::main_unit::methods::ni_t_pointer_list_base_add_head(
                 e,
@@ -3231,7 +3231,7 @@ fn list_insert_before(e: &mut Engine, list: u32, position: u32, item: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), item);
         typed_call!(
-            crate::main_unit::MAIN,
+            crate::main_unit::FAMILY,
             0x007b_5330,
             crate::main_unit::methods::ni_t_pointer_list_base_insert_before(
                 e,
@@ -7001,7 +7001,7 @@ pub fn fn_004e8950(e: &mut Engine, this: Ptr<TESWaterSystem>) -> bool {
             crate::cell_refs::water::fn_004e83e0(
                 e,
                 crate::word_as(this.addr()),
-                crate::word_as(Ptr::new(group))
+                crate::word_as(Ptr::<()>::new(group))
             )
         )
         .into_ret()
@@ -10923,7 +10923,7 @@ pub fn fn_004ed3e0(e: &mut Engine, this: Ptr<PlaceableWaterGroup>) {
         0x004e_58a0,
         crate::cell_refs::water::fn_004e58a0(
             e,
-            crate::word_as(Ptr::new(system)),
+            crate::word_as(Ptr::<()>::new(system)),
             crate::word_as(this),
             crate::word_as(1),
             crate::word_as(0)

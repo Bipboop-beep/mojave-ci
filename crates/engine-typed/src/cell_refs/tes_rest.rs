@@ -716,7 +716,7 @@ pub fn tes_tes(
             typed_call!(
                 crate::task_queue::FAMILY,
                 0x00c4_4980,
-                crate::task_queue::parallel::parallel::construct(e, crate::word_as(manager))
+                crate::task_queue::parallel::construct(e, crate::word_as(manager))
             )
             .addr()
         };
@@ -1169,7 +1169,7 @@ pub fn fn_00450770(e: &mut Engine, this: Ptr<TES>) {
     typed_call!(
         crate::garbage::FAMILY,
         0x00c4_59d0,
-        crate::garbage::deferred::deferred::flush(e, crate::word_as(0u32))
+        crate::garbage::deferred::flush(e, crate::word_as(0u32))
     );
 
     let model_loader: u32 = e.global(MODEL_LOADER);
@@ -2144,8 +2144,8 @@ pub fn fn_004519d0(e: &mut Engine, this: Ptr<TES>, x: f32, y: f32, _unused: u32)
             0x0045_11e0,
             crate::cell_refs::attach::is_cell_loaded(
                 e,
-                crate::word_as(Ptr::new(tes)),
-                crate::word_as(Ptr::new(cell)),
+                crate::word_as(Ptr::<()>::new(tes)),
+                crate::word_as(Ptr::<()>::new(cell)),
                 crate::word_as(1)
             )
         )
@@ -2306,7 +2306,7 @@ pub fn tes_load_grid_cell(
     let name = typed_call!(
         crate::cell_refs::FAMILY,
         0x0045_1cb0,
-        crate::cell_refs::tes_rest::fn_00451cb0(e, crate::word_as(Ptr::new(cell)))
+        crate::cell_refs::tes_rest::fn_00451cb0(e, crate::word_as(Ptr::<()>::new(cell)))
     )
     .into_ret()
     .u32();
@@ -2643,7 +2643,7 @@ fn grid_bring_up_cell(e: &mut Engine, this: Ptr<TES>, cell: u32, flag: u8) {
     if typed_call!(
         crate::dispatch::FAMILY,
         0x0045_3470,
-        crate::dispatch::scene::esize_of_children(e, crate::word_as(Ptr::new(node)))
+        crate::dispatch::scene::esize_of_children(e, crate::word_as(Ptr::<()>::new(node)))
     )
     .into_ret()
     .u32()

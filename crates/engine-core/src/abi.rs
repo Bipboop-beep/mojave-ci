@@ -256,6 +256,49 @@ impl Arg for [u32; 16] {
     }
 }
 
+/// The words that follow a function's named arguments, as many as its caller pushed (a C `...`).
+#[derive(Clone, Copy, Debug)]
+pub struct TailWords {
+    len: usize,
+    words: [u32; TailWords::MOST],
+}
+
+impl TailWords {
+    const MOST: usize = 32;
+
+    pub fn new(given: &[u32]) -> Self {
+        let mut words = [0; Self::MOST];
+        words[..given.len()].copy_from_slice(given);
+        let len = given.len();
+        TailWords { len, words }
+    }
+}
+
+impl core::ops::Deref for TailWords {
+    type Target = [u32];
+    fn deref(&self) -> &[u32] {
+        &self.words[..self.len]
+    }
+}
+
+impl Arg for TailWords {
+    const WORDS: usize = 0;
+    fn take(words: &[u32], i: &mut usize) -> Self {
+        let tail = Self::new(&words[*i..]);
+        *i = words.len();
+        tail
+    }
+    fn put(self, out: &mut Vec<u32>) {
+        out.extend_from_slice(&self);
+    }
+    #[inline]
+    fn put_words(self, out: &mut Words) {
+        for &w in self.iter() {
+            out.push(w);
+        }
+    }
+}
+
 impl Arg for f64 {
     const WORDS: usize = 2;
     fn take(words: &[u32], i: &mut usize) -> Self {

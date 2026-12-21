@@ -16,7 +16,7 @@ pub fn fn_00837410(e: &mut Engine, this: Ptr) {
         let node = e.mem.u32(head);
         if node != 0 {
             typed_call!(
-                crate::main_unit::MAIN,
+                crate::main_unit::FAMILY,
                 0x0083_7480,
                 crate::main_unit::destroy::scalar_deleting_destructor_70(
                     e,

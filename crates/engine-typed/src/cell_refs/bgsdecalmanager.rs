@@ -825,7 +825,7 @@ pub fn fn_004a03f0(e: &mut Engine, this: Ptr<BGSDecalManager>) {
                 0x004a_2d50,
                 crate::cell_refs::bgsdecalmanager::fn_004a2d50(
                     e,
-                    crate::word_as(Ptr::new(emitter))
+                    crate::word_as(Ptr::<()>::new(emitter))
                 )
             );
             if typed_call!(
@@ -915,7 +915,7 @@ pub fn bgs_decal_manager_issue_decal_occlusion_query(
         typed_call!(
             crate::dispatch::FAMILY,
             0x004a_0c10,
-            crate::dispatch::math::normalize(e, crate::word_as(Ptr::new(direction)))
+            crate::dispatch::math::normalize(e, crate::word_as(Ptr::<()>::new(direction)))
         );
         let scale = e.global::<f32>(DIRECTION_SCALE);
         typed_call!(
@@ -946,8 +946,8 @@ pub fn bgs_decal_manager_issue_decal_occlusion_query(
             0x004a_0bd0,
             crate::pathing::point::negated(
                 e,
-                crate::word_as(Ptr::new(direction)),
-                crate::word_as(Ptr::new(f + NEGATED))
+                crate::word_as(Ptr::<()>::new(direction)),
+                crate::word_as(Ptr::<()>::new(f + NEGATED))
             )
         )
         .into_ret()
@@ -988,7 +988,7 @@ pub fn bgs_decal_manager_issue_decal_occlusion_query(
             0x004a_0c90,
             crate::cell_refs::bgsdecalmanager::fn_004a0c90(
                 e,
-                crate::word_as(Ptr::new(spin)),
+                crate::word_as(Ptr::<()>::new(spin)),
                 crate::word_as(angle)
             )
         );
@@ -1406,7 +1406,7 @@ pub fn bgs_decal_manager_issue_decal_occlusion_query(
         let camera_frustum = typed_call!(
             crate::draw::FAMILY,
             0x004a_0d10,
-            crate::draw::packet::camera_frustum(e, crate::word_as(Ptr::new(camera)))
+            crate::draw::packet::camera_frustum(e, crate::word_as(Ptr::<()>::new(camera)))
         )
         .into_ret()
         .ptr();
@@ -1606,7 +1606,7 @@ pub fn bgs_decal_manager_add_decal(
                 let target = e.mem.u32(p + 0x28);
                 if setting_flag(e, SETTING_DECALS)
                     && target != 0
-                    && !typed_call!(crate::cell_refs::FAMILY, 0x004a_19d0, crate::cell_refs::bgsdecalmanager::fn_004a19d0(e, crate::word_as(Ptr::new(target)))).into_ret().bool()
+                    && !typed_call!(crate::cell_refs::FAMILY, 0x004a_19d0, crate::cell_refs::bgsdecalmanager::fn_004a19d0(e, crate::word_as(Ptr::<()>::new(target)))).into_ret().bool()
                 {
                     e.mem.set_u8(p + 0x71, 1);
                     typed_call!(crate::cell_refs::FAMILY, 0x004a_1a70, crate::cell_refs::bgsdecalmanager::bgs_decal_manager_add_geometry_decal_recurse(e, crate::word_as(this), crate::word_as(placement))).into_ret().bool();
@@ -1635,7 +1635,10 @@ fn add_decal_type_1(
         || typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_19d0,
-            crate::cell_refs::bgsdecalmanager::fn_004a19d0(e, crate::word_as(Ptr::new(target)))
+            crate::cell_refs::bgsdecalmanager::fn_004a19d0(
+                e,
+                crate::word_as(Ptr::<()>::new(target))
+            )
         )
         .into_ret()
         .bool()
@@ -1781,7 +1784,10 @@ fn add_decal_type_2(
         && !typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_19d0,
-            crate::cell_refs::bgsdecalmanager::fn_004a19d0(e, crate::word_as(Ptr::new(target)))
+            crate::cell_refs::bgsdecalmanager::fn_004a19d0(
+                e,
+                crate::word_as(Ptr::<()>::new(target))
+            )
         )
         .into_ret()
         .bool()
@@ -1813,7 +1819,7 @@ fn add_decal_type_2(
             } else {
                 0
             };
-            if projected != 0 && !typed_call!(crate::cell_refs::FAMILY, 0x004a_19d0, crate::cell_refs::bgsdecalmanager::fn_004a19d0(e, crate::word_as(Ptr::new(node)))).into_ret().bool() {
+            if projected != 0 && !typed_call!(crate::cell_refs::FAMILY, 0x004a_19d0, crate::cell_refs::bgsdecalmanager::fn_004a19d0(e, crate::word_as(Ptr::<()>::new(node)))).into_ret().bool() {
                 e.mem.set_u32(p + 0x28, projected);
                 if projected_decal_allowed(e, distance, force) {
                     typed_call!(crate::cell_refs::FAMILY, 0x004a_2070, crate::cell_refs::bgsdecalmanager::bgs_decal_manager_add_projected_decal_recurse(e, crate::word_as(this), crate::word_as(placement))).into_ret().bool();
@@ -1831,7 +1837,7 @@ fn add_decal_type_2(
     typed_call!(
         crate::dispatch::FAMILY,
         0x004a_0c10,
-        crate::dispatch::math::normalize(e, crate::word_as(Ptr::new(p + 0x0c)))
+        crate::dispatch::math::normalize(e, crate::word_as(Ptr::<()>::new(p + 0x0c)))
     );
     if e.global::<u32>(DECAL_CASTER) == 0 {
         let size_b = e.mem.f32(p + 0x3c);
@@ -1940,8 +1946,8 @@ fn add_decal_type_2(
                 0x004a_0bd0,
                 crate::pathing::point::negated(
                     e,
-                    crate::word_as(Ptr::new(FALLBACK_VECTOR)),
-                    crate::word_as(Ptr::new(negated))
+                    crate::word_as(Ptr::<()>::new(FALLBACK_VECTOR)),
+                    crate::word_as(Ptr::<()>::new(negated))
                 )
             )
             .into_ret()
@@ -1972,7 +1978,7 @@ fn add_decal_type_2(
             typed_call!(
                 crate::dispatch::FAMILY,
                 0x004a_0c10,
-                crate::dispatch::math::normalize(e, crate::word_as(Ptr::new(sum)))
+                crate::dispatch::math::normalize(e, crate::word_as(Ptr::<()>::new(sum)))
             );
             copy_words(e, p + 0x0c, sum, 3);
             let direction = typed_call!(
@@ -2032,7 +2038,7 @@ fn add_decal_type_2(
             typed_call!(
                 crate::dispatch::FAMILY,
                 0x004a_0c10,
-                crate::dispatch::math::normalize(e, crate::word_as(Ptr::new(normal)))
+                crate::dispatch::math::normalize(e, crate::word_as(Ptr::<()>::new(normal)))
             );
             let reference = typed_call!(
                 crate::scene::FAMILY,
@@ -2044,7 +2050,10 @@ fn add_decal_type_2(
             if typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004a_19d0,
-                crate::cell_refs::bgsdecalmanager::fn_004a19d0(e, crate::word_as(Ptr::new(object)))
+                crate::cell_refs::bgsdecalmanager::fn_004a19d0(
+                    e,
+                    crate::word_as(Ptr::<()>::new(object))
+                )
             )
             .into_ret()
             .bool()
@@ -2054,7 +2063,7 @@ fn add_decal_type_2(
                     0x004a_1060,
                     crate::cell_refs::bgsdecalmanager::fn_004a1060(
                         e,
-                        crate::word_as(Ptr::new(reference)),
+                        crate::word_as(Ptr::<()>::new(reference)),
                         crate::word_as(1)
                     )
                 )
@@ -2095,7 +2104,7 @@ fn add_decal_type_2(
             .into_ret()
             .bool();
             typed_call!(
-                crate::main_unit::MAIN,
+                crate::main_unit::FAMILY,
                 0x0076_b660,
                 crate::main_unit::methods::ni_t_pointer_list_base_add_head(
                     e,
@@ -2277,7 +2286,7 @@ pub fn bgs_decal_manager_add_geometry_decal_recurse(
             0x004a_2020,
             crate::render::passes::has_flag(
                 e,
-                crate::word_as(Ptr::new(model_object)),
+                crate::word_as(Ptr::<()>::new(model_object)),
                 crate::word_as(0x1a)
             )
         )
@@ -2376,9 +2385,9 @@ pub fn bgs_decal_manager_add_geometry_decal_recurse(
                     0x004a_1f90,
                     crate::cell_refs::bgsdecalmanager::fn_004a1f90(
                         e,
-                        crate::word_as(Ptr::new(squared)),
-                        crate::word_as(Ptr::new(offset)),
-                        crate::word_as(Ptr::new(offset))
+                        crate::word_as(Ptr::<()>::new(squared)),
+                        crate::word_as(Ptr::<()>::new(offset)),
+                        crate::word_as(Ptr::<()>::new(offset))
                     )
                 )
                 .into_ret()
@@ -3185,7 +3194,7 @@ fn projected_decals(e: &mut Engine, p: u32, target: u32, second: u32) -> Option<
                                 e.with_stack(0x0c, |e, direction| {
                                     let direction = direction.addr();
                                     let adjusted =
-                                        typed_call!(crate::pathing::FAMILY, 0x004a_0bd0, crate::pathing::point::negated(e, crate::word_as(Ptr::new(p + 0x0c)), crate::word_as(Ptr::new(direction)))).into_ret().ptr()
+                                        typed_call!(crate::pathing::FAMILY, 0x004a_0bd0, crate::pathing::point::negated(e, crate::word_as(Ptr::<()>::new(p + 0x0c)), crate::word_as(Ptr::<()>::new(direction)))).into_ret().ptr()
                                             .addr();
                                     let lifetime = typed_call!(crate::cell_refs::FAMILY, 0x0045_0410, crate::cell_refs::methods::tes_query_setting_value_address_float(e, crate::word_as(SETTING_DECAL_LIFETIME))).into_ret().f32();
                                     let mut words = vec![memory, e.mem.u32(p + 0x48)];
@@ -3361,7 +3370,7 @@ pub fn fn_004a2d50(e: &mut Engine, this: Ptr<BGSDecalEmitter>) {
         typed_call!(
             crate::dispatch::FAMILY,
             0x004a_0c10,
-            crate::dispatch::math::normalize(e, crate::word_as(Ptr::new(forward)))
+            crate::dispatch::math::normalize(e, crate::word_as(Ptr::<()>::new(forward)))
         );
         let effect = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, effect_slot));
         let node = typed_call!(
@@ -3769,9 +3778,9 @@ fn emit_decal(
         0x004a_3760,
         crate::pathing::point::scaled(
             e,
-            crate::word_as(Ptr::new(scaled)),
+            crate::word_as(Ptr::<()>::new(scaled)),
             crate::word_as(fraction),
-            crate::word_as(Ptr::new(span))
+            crate::word_as(Ptr::<()>::new(span))
         )
     )
     .into_ret()
@@ -3870,7 +3879,7 @@ fn emit_decal(
                 0x004a_1060,
                 crate::cell_refs::bgsdecalmanager::fn_004a1060(
                     e,
-                    crate::word_as(Ptr::new(reference)),
+                    crate::word_as(Ptr::<()>::new(reference)),
                     crate::word_as(1)
                 )
             )
@@ -3900,7 +3909,10 @@ fn emit_decal(
     typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_37b0,
-        crate::cell_refs::bgsdecalmanager::fn_004a37b0(e, crate::word_as(Ptr::new(placement)))
+        crate::cell_refs::bgsdecalmanager::fn_004a37b0(
+            e,
+            crate::word_as(Ptr::<()>::new(placement))
+        )
     )
     .into_ret()
     .ptr();

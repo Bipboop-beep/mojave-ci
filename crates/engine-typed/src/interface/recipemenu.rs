@@ -1262,7 +1262,7 @@ fn finish_create(e: &mut Engine, root: u32, crafter: u32, category: u32) -> u32 
     if !typed_call!(
         crate::interface::FAMILY,
         0x0072_73f0,
-        crate::interface::recipemenu::fn_007273f0(e, crate::word_as(Ptr::new(me(e))))
+        crate::interface::recipemenu::fn_007273f0(e, crate::word_as(Ptr::<()>::new(me(e))))
     )
     .into_ret()
     .bool()
@@ -1462,7 +1462,7 @@ fn finish_create(e: &mut Engine, root: u32, crafter: u32, category: u32) -> u32 
         0x0072_7680,
         crate::interface::recipemenu::fn_00727680(
             e,
-            crate::word_as(Ptr::new(menu)),
+            crate::word_as(Ptr::<()>::new(menu)),
             crate::word_as(0),
             crate::word_as(category)
         )
@@ -1585,7 +1585,7 @@ pub fn recipe_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
                 0x0072_9fe0,
                 crate::interface::recipemenu::list_box_tes_recipe_filter(
                     e,
-                    crate::word_as(Ptr::new(list)),
+                    crate::word_as(Ptr::<()>::new(list)),
                     crate::word_as(FILTER_00728D60)
                 )
             );
@@ -1594,7 +1594,7 @@ pub fn recipe_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
                 0x0072_a660,
                 crate::interface::recipemenu::list_box_tes_recipe_restore_list_state(
                     e,
-                    crate::word_as(Ptr::new(list)),
+                    crate::word_as(Ptr::<()>::new(list)),
                     crate::word_as(1)
                 )
             );
@@ -1780,7 +1780,7 @@ pub fn fn_00727680(e: &mut Engine, this: Ptr, _unused_1: u32, category: u32) {
                 .u32();
                 e.call(FORMAT, &args![buffer, 0x100u32, ONE_STRING_FORMAT, name]);
             }
-            let list = Ptr::new(this.addr() + RECIPE_LIST);
+            let list = Ptr::<()>::new(this.addr() + RECIPE_LIST);
             let tile = typed_call!(
                 crate::interface::FAMILY,
                 0x0072_9ae0,
@@ -2046,7 +2046,7 @@ pub fn recipe_menu_do_enter(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
                 0x0072_a660,
                 crate::interface::recipemenu::list_box_tes_recipe_restore_list_state(
                     e,
-                    crate::word_as(Ptr::new(base + RECIPE_LIST)),
+                    crate::word_as(Ptr::<()>::new(base + RECIPE_LIST)),
                     crate::word_as(0)
                 )
             );
@@ -2542,7 +2542,7 @@ fn show_recipe(e: &mut Engine, this: Ptr, crafter: u32, selected: &mut u32) {
                         0x0072_a900,
                         crate::interface::recipemenu::list_box_tes_recipe_component_add_item(
                             e,
-                            crate::word_as(Ptr::new(base + INGREDIENT_LIST)),
+                            crate::word_as(Ptr::<()>::new(base + INGREDIENT_LIST)),
                             crate::word_as(item),
                             crate::word_as(buffer.addr()),
                             crate::word_as(0),
@@ -2569,7 +2569,7 @@ fn show_recipe(e: &mut Engine, this: Ptr, crafter: u32, selected: &mut u32) {
                     0x0072_a900,
                     crate::interface::recipemenu::list_box_tes_recipe_component_add_item(
                         e,
-                        crate::word_as(Ptr::new(base + INGREDIENT_LIST)),
+                        crate::word_as(Ptr::<()>::new(base + INGREDIENT_LIST)),
                         crate::word_as(item),
                         crate::word_as(error_text),
                         crate::word_as(0),

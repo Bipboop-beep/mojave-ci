@@ -571,7 +571,7 @@ fn dynamic_cast(e: &mut Engine, object: Ptr, source: u32, target: u32) -> Ptr {
 fn requester_npc(e: &mut Engine, requester: Ptr) -> Ptr {
     let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, requester))
         .into_ret()
-        .ptr();
+        .ptr::<()>();
     dynamic_cast(e, form, TYPE_TES_BOUND_OBJECT, TYPE_TES_NPC)
 }
 
@@ -802,7 +802,7 @@ pub fn biped_anim_init_root(e: &mut Engine, this: Ptr<BipedAnim>, root: Ptr) {
         )
     )
     .into_ret()
-    .ptr();
+    .ptr::<()>();
     e.set(this, BipedAnim::root, root_node);
     for index in 0..BONE_COUNT {
         let name = e.global::<u32>(BONE_NAMES + 4 * index);
@@ -816,7 +816,7 @@ pub fn biped_anim_init_root(e: &mut Engine, this: Ptr<BipedAnim>, root: Ptr) {
             )
         )
         .into_ret()
-        .ptr();
+        .ptr::<()>();
         let handle = stack_alloc(e, 4);
         ni_pointer_new(e, handle, found);
         let mut is_node = false;
@@ -860,7 +860,7 @@ pub fn biped_anim_recursively_remove_all_decal_placement_vector_data_from_weapon
         .inline_helper()
         .call(0x004a_b230, &args![this, 1u32])
         .ptr::<()>();
-    let key: Ptr = e.call(0x004a_b220, &[]).ptr();
+    let key: Ptr = e.call(0x004a_b220, &[]).ptr::<()>();
     let extra = typed_call!(
         crate::scene::FAMILY,
         0x00a5_bdd0,
@@ -896,7 +896,7 @@ pub fn biped_anim_recursively_remove_all_decal_placement_vector_data_from_weapon
             .u32();
             stack_free(e, key_slot);
             if found != 0 {
-                let key: Ptr = e.call(0x004a_b220, &[]).ptr();
+                let key: Ptr = e.call(0x004a_b220, &[]).ptr::<()>();
                 typed_call!(
                     crate::nimain::FAMILY,
                     0x00a5_be90,
@@ -963,7 +963,9 @@ pub fn fn_004ab250(e: &mut Engine, this: Ptr<BipedAnim>, form: Ptr, argument: u3
         let bone_index = e.global::<u32>(SLOT_BONES + 4 * slot);
         if bone_index == 0xffff_ffff || e.get(bone(this, bone_index), BipedBone::cFlags) & 1 != 0 {
             let slot = e.global::<u32>(SKIN_SLOTS + 4 * index);
-            let item = e.call(FORM_SLOT_ITEM, &args![form, argument, slot]).ptr();
+            let item = e
+                .call(FORM_SLOT_ITEM, &args![form, argument, slot])
+                .ptr::<()>();
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004a_bad0,
@@ -1235,7 +1237,7 @@ pub fn fn_004abad0(e: &mut Engine, this: Ptr<BipedAnim>, form: Ptr, item: Ptr, s
                         )
                     )
                     .into_ret()
-                    .ptr();
+                    .ptr::<()>();
                 }
                 e.set(object(this, index), BipedObject::pParent, form);
                 e.set(object(this, index), BipedObject::pPart, item);
@@ -1266,7 +1268,7 @@ pub fn fn_004abad0(e: &mut Engine, this: Ptr<BipedAnim>, form: Ptr, item: Ptr, s
                 )
             )
             .into_ret()
-            .ptr();
+            .ptr::<()>();
         }
         e.set(object(this, slot), BipedObject::pParent, form);
         e.set(object(this, slot), BipedObject::pPart, item);
@@ -1844,7 +1846,7 @@ fn load_part(
             )
         )
         .into_ret()
-        .ptr();
+        .ptr::<()>();
         ni_pointer_assign(e, handle, deep);
         ni_pointer_get(e, handle)
     } else {
@@ -1921,11 +1923,11 @@ fn load_part(
                 crate::word_as(slot),
                 crate::word_as(first_person as u8),
                 crate::word_as(has_slot_6 as u8),
-                crate::word_as(Ptr::NULL)
+                crate::word_as(Ptr::<()>::NULL)
             )
         )
         .into_ret()
-        .ptr();
+        .ptr::<()>();
         if result.is_null() {
             result = node;
             if !this.is_null() && is_face_gen_slot(e, this, slot) {
@@ -2379,7 +2381,7 @@ pub fn biped_anim_apply_skinned_objects(
                 )
             )
             .into_ret()
-            .ptr();
+            .ptr::<()>();
             if !found.is_null() {
                 ni_pointer_assign(e, attachment, found);
             } else {
@@ -2389,7 +2391,7 @@ pub fn biped_anim_apply_skinned_objects(
                     crate::ai::actor_frame::word_at_18(e, crate::word_as(root))
                 )
                 .into_ret()
-                .ptr();
+                .ptr::<()>();
                 ni_pointer_assign(e, attachment, parent);
             }
             let mut attached = Ptr::NULL;
@@ -2410,7 +2412,7 @@ pub fn biped_anim_apply_skinned_objects(
                     )
                 )
                 .into_ret()
-                .ptr();
+                .ptr::<()>();
             } else {
                 let mut index = 0;
                 while index < child_count(e, skinned_class) {
@@ -2422,7 +2424,7 @@ pub fn biped_anim_apply_skinned_objects(
                             e,
                             crate::word_as(this),
                             crate::word_as(child),
-                            crate::word_as(Ptr::NULL),
+                            crate::word_as(Ptr::<()>::NULL),
                             crate::word_as(slot),
                             crate::word_as(first_flag),
                             crate::word_as(second_flag),
@@ -2430,7 +2432,7 @@ pub fn biped_anim_apply_skinned_objects(
                         )
                     )
                     .into_ret()
-                    .ptr();
+                    .ptr::<()>();
                     index += 1;
                 }
             }
@@ -2497,7 +2499,7 @@ pub fn biped_anim_attach_skinned_object(
             )
         )
         .into_ret()
-        .ptr();
+        .ptr::<()>();
     }
     typed_call!(
         crate::animation::FAMILY,
@@ -2541,7 +2543,7 @@ pub fn biped_anim_attach_skinned_object(
             }
         }
     }
-    let key: Ptr = e.call(0x004a_b220, &[]).ptr();
+    let key: Ptr = e.call(0x004a_b220, &[]).ptr::<()>();
     let extra = typed_call!(
         crate::scene::FAMILY,
         0x00a5_bdd0,
@@ -2555,7 +2557,7 @@ pub fn biped_anim_attach_skinned_object(
             .call(0x004a_b230, &args![this, 1u32])
             .ptr::<()>();
         if !weapon_bone.is_null() {
-            let key: Ptr = e.call(0x004a_b220, &[]).ptr();
+            let key: Ptr = e.call(0x004a_b220, &[]).ptr::<()>();
             typed_call!(
                 crate::nimain::FAMILY,
                 0x00a5_be90,
@@ -2566,7 +2568,7 @@ pub fn biped_anim_attach_skinned_object(
                 )
             );
         }
-        let key: Ptr = e.call(0x004a_b220, &[]).ptr();
+        let key: Ptr = e.call(0x004a_b220, &[]).ptr::<()>();
         typed_call!(
             crate::nimain::FAMILY,
             0x00a5_bc40,
@@ -2818,7 +2820,7 @@ pub fn biped_anim_attach_skinned_object(
                             crate::ai::actor_frame::word_at_18(e, crate::word_as(node))
                         )
                         .into_ret()
-                        .ptr();
+                        .ptr::<()>();
                         node_name(e, parent)
                     } else {
                         Ptr::new(NULL_TEXT)
@@ -3133,7 +3135,7 @@ pub fn biped_anim_attach_to_skeleton(
                     )
                 )
                 .into_ret()
-                .ptr();
+                .ptr::<()>();
                 if !found.is_null() {
                     typed_call!(
                         crate::cell_refs::FAMILY,
@@ -3373,24 +3375,24 @@ pub fn biped_anim_attach_to_parent(
     let mut extra: Ptr = Ptr::NULL;
     let mut parent: Ptr = Ptr::NULL;
     if !source.is_null() {
-        let key: Ptr = e.call(0x004a_e780, &[]).ptr();
+        let key: Ptr = e.call(0x004a_e780, &[]).ptr::<()>();
         extra = typed_call!(
             crate::scene::FAMILY,
             0x00a5_bdd0,
             crate::scene::extra::get_extra_data(e, crate::word_as(source), crate::word_as(key))
         )
         .into_ret()
-        .ptr();
+        .ptr::<()>();
     }
     if extra.is_null() {
-        let key: Ptr = e.call(0x004a_e780, &[]).ptr();
+        let key: Ptr = e.call(0x004a_e780, &[]).ptr::<()>();
         extra = typed_call!(
             crate::scene::FAMILY,
             0x00a5_bdd0,
             crate::scene::extra::get_extra_data(e, crate::word_as(node), crate::word_as(key))
         )
         .into_ret()
-        .ptr();
+        .ptr::<()>();
     }
     if extra.is_null() {
         let name = node_name(e, node);
@@ -3427,7 +3429,7 @@ pub fn biped_anim_attach_to_parent(
                 )
             )
             .into_ret()
-            .ptr();
+            .ptr::<()>();
             if parent.is_null() {
                 let reference = typed_call!(
                     crate::scene::FAMILY,
@@ -3535,7 +3537,7 @@ pub fn biped_anim_attach_to_parent(
             )
         )
         .into_ret()
-        .ptr();
+        .ptr::<()>();
         if !scabbard_node.is_null() {
             e.vcall(parent.addr(), 0xdc, &args![scabbard_node, 1u32]);
             typed_call!(
@@ -3572,7 +3574,7 @@ pub fn biped_anim_attach_to_parent(
         )
     )
     .into_ret()
-    .ptr();
+    .ptr::<()>();
     if !backpack.is_null() {
         let player = e.global::<u32>(PLAYER);
         let player_node = typed_call!(
@@ -3623,7 +3625,7 @@ pub fn biped_anim_attach_to_parent(
                 )
             )
             .into_ret()
-            .ptr();
+            .ptr::<()>();
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0043_81b0,
@@ -3659,7 +3661,7 @@ pub fn biped_anim_attach_to_parent(
                         )
                     )
                     .into_ret()
-                    .ptr();
+                    .ptr::<()>();
                     if !parent.is_null() {
                         e.vcall(parent.addr(), 0xdc, &args![backpack, 1u32]);
                     }
@@ -3821,7 +3823,7 @@ pub fn biped_anim_attach_helmet(
             )
         )
         .into_ret()
-        .ptr();
+        .ptr::<()>();
         if result.is_null() {
             result = node;
             let root = e.get(this, BipedAnim::root);
@@ -3832,7 +3834,7 @@ pub fn biped_anim_attach_helmet(
                     e,
                     crate::word_as(root),
                     crate::word_as(node),
-                    crate::word_as(Ptr::NULL),
+                    crate::word_as(Ptr::<()>::NULL),
                     crate::word_as(this),
                     crate::word_as(slot),
                     crate::word_as(face_model.addr())
@@ -3945,7 +3947,7 @@ pub fn biped_anim_load_and_attach_add_on(
             crate::dispatch::scene::reference_3d(e, crate::word_as(requester))
         )
         .into_ret()
-        .ptr();
+        .ptr::<()>();
     }
     if root.is_null() {
         return Ptr::NULL;
@@ -3999,7 +4001,7 @@ pub fn biped_anim_load_and_attach_add_on(
             )
         )
         .into_ret()
-        .ptr();
+        .ptr::<()>();
         ni_pointer_assign(e, handle, deep);
         ni_pointer_get(e, handle)
     } else {
@@ -4047,14 +4049,14 @@ pub fn biped_anim_load_and_attach_add_on(
             crate::word_as(copy)
         )
     );
-    let key: Ptr = e.call(0x004a_b220, &[]).ptr();
+    let key: Ptr = e.call(0x004a_b220, &[]).ptr::<()>();
     let extra = typed_call!(
         crate::scene::FAMILY,
         0x00a5_bdd0,
         crate::scene::extra::get_extra_data(e, crate::word_as(copy), crate::word_as(key))
     )
     .into_ret()
-    .ptr();
+    .ptr::<()>();
     let held = stack_alloc(e, 4);
     ni_pointer_new(e, held, extra);
     typed_call!(
@@ -4064,7 +4066,7 @@ pub fn biped_anim_load_and_attach_add_on(
     );
     if !ni_pointer_get(e, held).is_null() {
         let value = ni_pointer_get(e, held);
-        let key: Ptr = e.call(0x004a_b220, &[]).ptr();
+        let key: Ptr = e.call(0x004a_b220, &[]).ptr::<()>();
         typed_call!(
             crate::nimain::FAMILY,
             0x00a5_bc40,
@@ -4147,7 +4149,7 @@ pub fn biped_anim_load_and_attach_add_on(
                     crate::word_as(root),
                     crate::word_as(copy),
                     crate::word_as(file),
-                    crate::word_as(Ptr::NULL),
+                    crate::word_as(Ptr::<()>::NULL),
                     crate::word_as(slot),
                     crate::word_as(0)
                 )
@@ -4177,7 +4179,7 @@ pub fn biped_anim_load_and_attach_add_on(
                             )
                         )
                         .into_ret()
-                        .ptr();
+                        .ptr::<()>();
                     }
                 }
                 if !bone_node.is_null() {
@@ -4225,7 +4227,7 @@ pub fn biped_anim_get_skin_biped_object(e: &mut Engine, node: Ptr, property: Ptr
             crate::cell_refs::methods::biped_anim_get_lighting_property(e, crate::word_as(node))
         )
         .into_ret()
-        .ptr();
+        .ptr::<()>();
     }
     if property.is_null()
         || !typed_call!(
@@ -4312,7 +4314,7 @@ pub fn biped_anim_adjust_skin_complexion(
         crate::cell_refs::methods::biped_anim_get_lighting_property(e, crate::word_as(node))
     )
     .into_ret()
-    .ptr();
+    .ptr::<()>();
     if property.is_null() {
         return;
     }
@@ -4437,7 +4439,7 @@ pub fn biped_anim_adjust_skin_complexion(
                 crate::dispatch::forward::modelloader_forward(e, crate::word_as(field))
             )
             .into_ret()
-            .ptr();
+            .ptr::<()>();
         }
         let normal = stack_alloc(e, 0x104);
         typed_call!(
@@ -4569,7 +4571,7 @@ pub fn fn_004afc80(e: &mut Engine, this: Ptr) {
             crate::cell_refs::biped_anim::fn_005e0ba0(e, crate::word_as(count as u32))
         )
         .into_ret()
-        .ptr();
+        .ptr::<()>();
         e.mem.set_u32(block_at, block.addr());
         let mut index: u32 = 0;
         while index < e.mem.u16(size_at) as u32 {

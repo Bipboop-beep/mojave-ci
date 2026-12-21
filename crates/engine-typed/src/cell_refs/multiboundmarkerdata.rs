@@ -290,7 +290,7 @@ pub fn multi_bound_marker_data_intersects_cell(
                                     0x0043_9f50,
                                     &engine_core::args![orientation, i as u32, axes[i]],
                                 );
-                                typed_call!(crate::pathing::FAMILY, 0x0043_9180, crate::pathing::point::scale_by(e, crate::word_as(axes[i].cast()), crate::word_as(scales[i]))).into_ret().ptr();
+                                typed_call!(crate::pathing::FAMILY, 0x0043_9180, crate::pathing::point::scale_by(e, crate::word_as(axes[i].cast::<()>()), crate::word_as(scales[i])));
                             }
                             let buffers = [scratch, Ptr::new(scratch.addr() + 0x0c)];
                             for (index, sign) in signs.iter().enumerate() {

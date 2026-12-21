@@ -1006,7 +1006,7 @@ pub fn explosion_initialize(e: &mut Engine, this: Ptr) {
             let value = Ptr::<()>::new(frame.addr());
             e.mem.set_u32(value.addr(), this.addr());
             typed_call!(
-                crate::main_unit::MAIN,
+                crate::main_unit::FAMILY,
                 0x0076_b660,
                 crate::main_unit::methods::ni_t_pointer_list_base_add_head(
                     e,
@@ -2660,13 +2660,13 @@ pub fn fn_009b0920(e: &mut Engine, this: Ptr, rigid_body: Ptr) {
             0x0045_bb20,
             crate::dispatch::math::times(
                 e,
-                crate::word_as(scaled_direction.u32()),
+                crate::word_as(scaled_direction.addr()),
                 crate::word_as(scaled_impulse),
                 crate::word_as(linear_scale)
             )
         );
         e.inline_helper()
-            .call(0x009b_0bf0, &args![rigid_body, scaled_direction.u32()]);
+            .call(0x009b_0bf0, &args![rigid_body, scaled_direction.addr()]);
 
         // 009b0b26..009b0b7a: three `RandomFloat(lower, 1)` draws (00476b70, the lower bound
         // read from 01012054 before each). Each result is stored into the argument slot left
@@ -2718,13 +2718,13 @@ pub fn fn_009b0920(e: &mut Engine, this: Ptr, rigid_body: Ptr) {
             0x0045_bb20,
             crate::dispatch::math::times(
                 e,
-                crate::word_as(angular_magnitude.u32()),
+                crate::word_as(angular_magnitude.addr()),
                 crate::word_as(scaled_torque),
                 crate::word_as(angular_scale)
             )
         );
         e.inline_helper()
-            .call(0x009b_0c90, &args![rigid_body, scaled_torque.u32()]);
+            .call(0x009b_0c90, &args![rigid_body, scaled_torque.addr()]);
     });
 }
 
@@ -3203,7 +3203,7 @@ pub fn fn_009b2940(e: &mut Engine, this: Ptr) -> bool {
                             e,
                             crate::word_as(position),
                             crate::word_as(first_vector),
-                            crate::word_as(first.ptr::<()>())
+                            crate::word_as(first.addr())
                         )
                     );
 
@@ -3225,7 +3225,7 @@ pub fn fn_009b2940(e: &mut Engine, this: Ptr) -> bool {
                             e,
                             crate::word_as(position),
                             crate::word_as(second_vector),
-                            crate::word_as(second.ptr::<()>())
+                            crate::word_as(second.addr())
                         )
                     );
                     typed_call!(
@@ -4963,7 +4963,7 @@ pub fn explosion_apply_effects(e: &mut Engine, this: Ptr) {
             0x0055_9450,
             leaf::word_at_0(e, frame.point(0x28))
         );
-        typed_call!(crate::ai::FAMILY, 0x009a_faf0, crate::ai::explosion::fn_009afaf0(e, crate::word_as(frame.point(0x40)), crate::word_as(collider_buffer), crate::word_as(collider_capacity))).into_ret().ptr();
+        typed_call!(crate::ai::FAMILY, 0x009a_faf0, crate::ai::explosion::fn_009afaf0(e, crate::word_as(frame.point(0x40)), crate::word_as(collider_buffer), crate::word_as(collider_capacity)));
         typed_call!(crate::havok::FAMILY, 0x00cb_d960, crate::havok::methods::initialize_globals_callback_word(e));
         let phantom = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, object + 0xa0));
         typed_call!(crate::havok::FAMILY, 0x00c9_f1e0, crate::havok::shape_queries_and_streams::bhksimpleshapephantom_object::calls_the_handler_of_each_element_from_the_last(e, crate::word_as(phantom), crate::word_as(frame.point(0x40))));
@@ -5302,7 +5302,7 @@ pub fn explosion_process_targets(e: &mut Engine, this: Ptr) {
                     crate::word_as(position[0]),
                     crate::word_as(position[1]),
                     crate::word_as(position[2]),
-                    crate::word_as(Ptr::new(actor))
+                    crate::word_as(Ptr::<()>::new(actor))
                 )
             )
             .into_ret()

@@ -377,7 +377,7 @@ pub fn fn_004d9dc0(e: &mut Engine, this: Ptr<RagDollData>, node: Ptr, placed: Pt
                 crate::cell_refs::ragdolldata::fn_004d9dc0(
                     e,
                     crate::word_as(this),
-                    crate::word_as(Ptr::new(object)),
+                    crate::word_as(Ptr::<()>::new(object)),
                     crate::word_as(placed)
                 )
             )
@@ -711,7 +711,7 @@ pub fn rag_doll_data_update_rag_doll_data_from_node(
                 crate::cell_refs::ragdolldata::rag_doll_data_update_rag_doll_data_from_node(
                     e,
                     crate::word_as(this),
-                    crate::word_as(Ptr::new(object)),
+                    crate::word_as(Ptr::<()>::new(object)),
                     crate::word_as(placed),
                     crate::word_as(u32::from(flag as u8))
                 )
@@ -778,7 +778,7 @@ pub fn rag_doll_data_create_rag_doll_bone_array(
             crate::cell_refs::ragdolldata::rag_doll_data_update_rag_doll_data_from_node(
                 e,
                 crate::word_as(this),
-                crate::word_as(Ptr::new(object)),
+                crate::word_as(Ptr::<()>::new(object)),
                 crate::word_as(placed),
                 crate::word_as(1)
             )
