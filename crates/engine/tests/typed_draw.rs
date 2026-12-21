@@ -1777,18 +1777,18 @@ fn declaration_world(
 ) -> u32 {
     stand_ins(e);
     let vt = vtable(e, &[(0xb0, WORDS_FN)]);
-    let declaration = obj(e, 0x40, vt);
+    let vertex_decl = obj(e, 0x40, vt);
     let device_vt = vtable(e, &[]);
     let device = obj(e, 0x10, device_vt);
-    set(e, declaration + 0x10, device);
+    set(e, vertex_decl + 0x10, device);
     let r = renderer_world(e, &[]);
-    set(e, declaration + 8, r.renderer);
-    set(e, declaration + 0xc, r.vertex_manager);
-    set(e, declaration + 0x14, capacity);
-    set(e, declaration + 0x1c, entries);
-    set(e, declaration + 0x20, streams);
+    set(e, vertex_decl + 8, r.renderer);
+    set(e, vertex_decl + 0xc, r.vertex_manager);
+    set(e, vertex_decl + 0x14, capacity);
+    set(e, vertex_decl + 0x1c, entries);
+    set(e, vertex_decl + 0x20, streams);
     let array = e.mem.alloc(0x10 * streams.max(1));
-    set(e, declaration + 0x24, array);
+    set(e, vertex_decl + 0x24, array);
     for s in 0..streams {
         let at = array + 0x10 * s;
         let list = e.mem.alloc(0x1c * entries.max(1));
@@ -1802,17 +1802,17 @@ fn declaration_world(
             set(e, entry + 0xc, if usage == 0x11 { 0x11 } else { 2 });
         }
     }
-    e.mem.set_u8(declaration + 0x28, modified as u8);
-    // A built declaration: a Direct3D object (its `Release` a stand-in).
+    e.mem.set_u8(vertex_decl + 0x28, modified as u8);
+    // A built vertex_decl: a Direct3D object (its `Release` a stand-in).
     let built = if built != 0 {
         obj(e, 0x10, device_vt)
     } else {
         0
     };
-    set(e, declaration + 0x30, built);
+    set(e, vertex_decl + 0x30, built);
     if capacity != 0 {
         let elements = e.mem.alloc(8 * capacity);
-        set(e, declaration + 0x2c, elements);
+        set(e, vertex_decl + 0x2c, elements);
     }
     if !e.mem.is_mapped(0x011b_ee68) {
         e.map(0x011b_e000, 0x1000);
@@ -1822,7 +1822,7 @@ fn declaration_world(
     }
     set(e, 0x011b_ee68 + 8, 2);
     set(e, 0x0126_f508 + 8, 0xc);
-    declaration
+    vertex_decl
 }
 
 /// `build_declaration` (`00e76a80`): not modified (the built one answered), or rebuilt: a built one
@@ -1888,11 +1888,11 @@ fn pack_stream() {
     ])
     .max_cases(800)
     .setup(|e, c| {
-        let declaration = declaration_world(e, 2, 5, &[0, 3, 4, 7, 15, 13, 14, 1, 0, 16], 0, 0, 0);
+        let vertex_decl = declaration_world(e, 2, 5, &[0, 3, 4, 7, 15, 13, 14, 1, 0, 16], 0, 0, 0);
         let decl_vt = vtable(e, &[]);
         let built_decl = obj(e, 0x10, decl_vt);
         set(e, RETS + 0x708, if c.word(1) != 0 { built_decl } else { 0 });
-        let renderer = e.mem.u32(declaration + 8);
+        let renderer = e.mem.u32(vertex_decl + 8);
         e.mem.set_u8(renderer + 0x5d4, c.word(2) as u8);
         set(e, RETS + 0xa8, 0x77);
         set(e, RETS + 0xa0, 4);
@@ -1952,10 +1952,10 @@ fn pack_stream() {
         set(e, buffer + 8, group);
         set(e, RETS + 0x18, chip);
         // This fixture supplies an opaque skin handle and records the packing arguments.
-        e.register(0x00a8_55f0, answer_at::<0x63c>);
+        e.register_double(0x00a8_55f0, answer_at::<0x63c>);
         let derived = if c.word(5) != 0 { 0x0de2_0000 } else { 0 };
         vec![
-            declaration,
+            vertex_decl,
             data,
             derived,
             partition,

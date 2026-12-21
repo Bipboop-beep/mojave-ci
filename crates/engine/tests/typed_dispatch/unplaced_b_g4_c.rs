@@ -1,5 +1,9 @@
 //! Differential tests for `unplaced-b-018` and `unplaced-b-019` (17 native functions in `dispatch::unplaced_b_g4_c`).
 
+#[path = "../gamebryo/configure.rs"]
+mod configure;
+use configure::Configure;
+
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::dispatch::{unplaced_b_g4_c as g4c, DISPATCH};
@@ -401,61 +405,66 @@ fn locale_and_ctype_helpers() {
         b'5' as u32,
         0x0141,
     ];
-    for case_diff in [
-        Diff::new(entry!(0x00ec_379c, g4c::tolower_ctype(i32, Ptr) -> i32)),
-        Diff::new(entry!(0x00ec_3909, g4c::toupper_ctype(i32, Ptr) -> i32)),
-    ] {
-        case_diff
-            .g4c()
-            .local_at(0x00ed_0883, 3, 4)
-            .local_at(0x00ed_0883, 5, 4)
-            .inputs(&[Input::Of(chars), Input::Of(&[0, 1, 2, 3])])
-            .setup(|e, c| {
-                let mode = c.word(1);
-                let tbl = e.mem.alloc(0x220);
-                for ch in 0..0x100u32 {
-                    let mut bits = 0u16;
-                    if (b'A' as u32..=b'Z' as u32).contains(&ch) {
-                        bits |= 1;
+    {
+        let map_case = |case_diff: Diff| {
+            case_diff
+                .g4c()
+                .local_at(0x00ed_0883, 3, 4)
+                .local_at(0x00ed_0883, 5, 4)
+                .inputs(&[Input::Of(chars), Input::Of(&[0, 1, 2, 3])])
+                .setup(|e, c| {
+                    let mode = c.word(1);
+                    let tbl = e.mem.alloc(0x220);
+                    for ch in 0..0x100u32 {
+                        let mut bits = 0u16;
+                        if (b'A' as u32..=b'Z' as u32).contains(&ch) {
+                            bits |= 1;
+                        }
+                        if (b'a' as u32..=b'z' as u32).contains(&ch) {
+                            bits |= 2;
+                        }
+                        if ch == 1 {
+                            bits |= 0x8000;
+                        }
+                        e.mem.set_u16(tbl + 2 * ch, bits);
                     }
-                    if (b'a' as u32..=b'z' as u32).contains(&ch) {
-                        bits |= 2;
-                    }
-                    if ch == 1 {
-                        bits |= 0x8000;
-                    }
-                    e.mem.set_u16(tbl + 2 * ch, bits);
-                }
-                let ctype = if mode == 0 {
-                    0
-                } else {
-                    let ct = alloc_sentinel(e, 0x10);
-                    e.mem.set_u32(ct, if mode == 1 { 0 } else { 0x409 });
-                    e.mem.set_u32(ct + 4, 1252);
-                    e.mem.set_u32(ct + 8, tbl);
-                    ct
-                };
-                let loc_handles = alloc_sentinel(e, 0x18);
-                e.mem
-                    .set_u32(loc_handles + 8, if mode == 0 { 0x409 } else { 0 });
-                e.register_double(0x00ed_0cb9, move |_, _| ret(loc_handles));
-                e.register(0x00ed_0c93, |_, _| ret(1252));
-                e.register(0x00ec_87e1, |_, a| {
-                    ret(u32::from((b'a' as u32..=b'z' as u32).contains(&a[0])))
-                });
-                e.register(0x00ec_8762, |_, a| {
-                    ret(u32::from((b'A' as u32..=b'Z' as u32).contains(&a[0])))
-                });
-                e.register_double(0x00ed_08c8, move |_, _| ret(tbl));
-                let map_ret = if mode == 3 { 2 } else { 1 };
-                e.register_double(0x00ed_0883, move |e, a| {
-                    let b0 = e.mem.u8(a[3]);
-                    e.mem.set_u8(a[5], b0 ^ 0x20);
-                    e.mem.set_u8(a[5] + 1, 0x55);
-                    ret(map_ret)
-                });
-                vec![c.word(0), ctype]
-            })
+                    let ctype = if mode == 0 {
+                        0
+                    } else {
+                        let ct = alloc_sentinel(e, 0x10);
+                        e.mem.set_u32(ct, if mode == 1 { 0 } else { 0x409 });
+                        e.mem.set_u32(ct + 4, 1252);
+                        e.mem.set_u32(ct + 8, tbl);
+                        ct
+                    };
+                    let loc_handles = alloc_sentinel(e, 0x18);
+                    e.mem
+                        .set_u32(loc_handles + 8, if mode == 0 { 0x409 } else { 0 });
+                    e.register_double(0x00ed_0cb9, move |_, _| ret(loc_handles));
+                    e.register(0x00ed_0c93, |_, _| ret(1252));
+                    e.register(0x00ec_87e1, |_, a| {
+                        ret(u32::from((b'a' as u32..=b'z' as u32).contains(&a[0])))
+                    });
+                    e.register(0x00ec_8762, |_, a| {
+                        ret(u32::from((b'A' as u32..=b'Z' as u32).contains(&a[0])))
+                    });
+                    e.register_double(0x00ed_08c8, move |_, _| ret(tbl));
+                    let map_ret = if mode == 3 { 2 } else { 1 };
+                    e.register_double(0x00ed_0883, move |e, a| {
+                        let b0 = e.mem.u8(a[3]);
+                        e.mem.set_u8(a[5], b0 ^ 0x20);
+                        e.mem.set_u8(a[5] + 1, 0x55);
+                        ret(map_ret)
+                    });
+                    vec![c.word(0), ctype]
+                })
+        };
+        Diff::new(entry!(0x00ec_379c, g4c::tolower_ctype(i32, Ptr) -> i32))
+            .with(map_case)
+            .run()
+            .assert_same();
+        Diff::new(entry!(0x00ec_3909, g4c::toupper_ctype(i32, Ptr) -> i32))
+            .with(map_case)
             .run()
             .assert_same();
     }

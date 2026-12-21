@@ -150,6 +150,18 @@ fn make_mock_surface(e: &mut Engine, unlock_counter: Option<Rc<Cell<usize>>>) ->
     )
 }
 
+trait SurfaceDiff {
+    fn surface_families(self) -> Diff;
+}
+impl SurfaceDiff for Diff {
+    fn surface_families(self) -> Diff {
+        self.family(&render::RENDER)
+            .family(&crt::CRT)
+            .family(&engine_core::typed::leaf::LEAVES)
+            .family(&shader::SHADER)
+    }
+}
+
 #[test]
 fn unplaced_b_g5_source_texture_surfaces_and_copies() {
     // 00e68010: source_texture_create_surf (pow2, non-pow2 caps, skip levels halving odd sizes, dynamic vs managed, create fail)
@@ -157,10 +169,7 @@ fn unplaced_b_g5_source_texture_surfaces_and_copies() {
         0x00e6_8010,
         u::source_texture_create_surf(Ptr, Ptr) -> bool
     ))
-    .family(&render::RENDER)
-    .family(&crt::CRT)
-    .family(&engine_core::typed::leaf::LEAVES)
-    .family(&shader::SHADER)
+    .surface_families()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
         map_page(e, 0x0126_e000);
@@ -200,10 +209,7 @@ fn unplaced_b_g5_source_texture_surfaces_and_copies() {
         0x00e6_8150,
         u::copy_pixel_data_to_surface_level(Ptr, u32, Ptr, u32)
     ))
-    .family(&render::RENDER)
-    .family(&crt::CRT)
-    .family(&engine_core::typed::leaf::LEAVES)
-    .family(&shader::SHADER)
+    .surface_families()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
         let mode = case.word(0);
@@ -259,10 +265,7 @@ fn unplaced_b_g5_source_texture_surfaces_and_copies() {
         0x00e6_82b0,
         u::source_texture_create_surf_persistent(Ptr, Ptr, u32) -> bool
     ))
-    .family(&render::RENDER)
-    .family(&crt::CRT)
-    .family(&engine_core::typed::leaf::LEAVES)
-    .family(&shader::SHADER)
+    .surface_families()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         map_page(e, 0x0126_e000);
@@ -300,10 +303,7 @@ fn unplaced_b_g5_source_texture_surfaces_and_copies() {
         0x00e6_83d0,
         u::copy_persistent_data_to_surface_level(Ptr, u32, Ptr, u32)
     ))
-    .family(&render::RENDER)
-    .family(&crt::CRT)
-    .family(&engine_core::typed::leaf::LEAVES)
-    .family(&shader::SHADER)
+    .surface_families()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, case| {
         let mode = case.word(0);
@@ -433,10 +433,7 @@ fn unplaced_b_g5_source_texture_init_update_load_and_create() {
         0x00e6_8870,
         u::source_texture_copy_to_surface(Ptr, Ptr)
     ))
-    .family(&render::RENDER)
-    .family(&crt::CRT)
-    .family(&engine_core::typed::leaf::LEAVES)
-    .family(&shader::SHADER)
+    .surface_families()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(move |e, case| {
         let mode = case.word(0);
@@ -471,10 +468,7 @@ fn unplaced_b_g5_source_texture_init_update_load_and_create() {
         0x00e6_8920,
         u::source_texture_copy_persistent_to_surface(Ptr, Ptr)
     ))
-    .family(&render::RENDER)
-    .family(&crt::CRT)
-    .family(&engine_core::typed::leaf::LEAVES)
-    .family(&shader::SHADER)
+    .surface_families()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
         let mode = case.word(0);
@@ -506,10 +500,7 @@ fn unplaced_b_g5_source_texture_init_update_load_and_create() {
 
     // 00e689d0: source_texture_update (replacement skip, unchanged skip, palette + pixel rev changed -> convert + copy)
     Diff::new(entry!(0x00e6_89d0, u::source_texture_update(Ptr)))
-        .family(&render::RENDER)
-        .family(&crt::CRT)
-        .family(&engine_core::typed::leaf::LEAVES)
-        .family(&shader::SHADER)
+        .surface_families()
         .family_with_doubles(&dispatch::DISPATCH)
         .family_with_doubles(&nimain::NIMAIN)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])

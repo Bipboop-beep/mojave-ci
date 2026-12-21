@@ -1,5 +1,9 @@
 //! Differential tests for `unplaced-b-017` (29 native functions in `dispatch::unplaced_b_g4_b`).
 
+#[path = "../gamebryo/configure.rs"]
+mod configure;
+use configure::Configure;
+
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::dispatch::{unplaced_b_g4_b as g4b, DISPATCH};
@@ -113,50 +117,58 @@ fn map_havok_constants(e: &mut Engine) {
 
 #[test]
 fn tall_grass_and_particle_loaders() {
-    for (case_diff, callee) in [
-        (
-            Diff::new(entry!(0x00c1_a500, g4b::fn_00c1a500(Ptr, u32) -> u32)),
-            0x00a7_1d30u32,
-        ),
-        (
-            Diff::new(entry!(0x00c1_a550, g4b::fn_00c1a550(Ptr, u32) -> u32)),
-            0x00a7_1d70,
-        ),
-        (
-            Diff::new(entry!(0x00c1_a6a0, g4b::fn_00c1a6a0(Ptr, u32) -> u32)),
-            0x00a7_45c0,
-        ),
-        (
-            Diff::new(entry!(0x00c1_a6f0, g4b::fn_00c1a6f0(Ptr, u32) -> u32)),
-            0x00a7_4600,
-        ),
-    ] {
+    {
+        let render_grass = |case_diff: Diff, callee: u32, render_calls_setup: Rc<Cell<u32>>| {
+            case_diff
+                .g4b_float()
+                .inputs(&[Input::Of(&[0, 3]), Input::Flag])
+                .setup(move |e, c| {
+                    let this = alloc_sentinel(e, 0x100);
+                    let bound = alloc_sentinel(e, 0x20);
+                    e.mem.set_u32(this + 0x20, bound);
+                    e.mem.set_u16(this + 0xc4, c.word(0) as u16);
+                    e.mem.set_f32(this + 0xc8, 1.375);
+                    e.mem.set_f32(this + 0xcc, -2.625);
+                    e.mem.set_f32(this + 0xd0, 0.3125);
+                    let radius = if c.word(1) != 0 {
+                        f32::from_bits(0x7f80_1234)
+                    } else {
+                        4.1875
+                    };
+                    e.mem.set_f32(this + 0xd4, radius);
+                    let cnt = Rc::clone(&render_calls_setup);
+                    e.register_double(callee, move |_, a| {
+                        cnt.set(cnt.get() + 1);
+                        ret(a[0] ^ a[1])
+                    });
+                    vec![this, 0x4321]
+                })
+        };
         let render_calls = Rc::new(Cell::new(0u32));
         let render_calls_setup = Rc::clone(&render_calls);
-        case_diff
-            .g4b_float()
-            .inputs(&[Input::Of(&[0, 3]), Input::Flag])
-            .setup(move |e, c| {
-                let this = alloc_sentinel(e, 0x100);
-                let bound = alloc_sentinel(e, 0x20);
-                e.mem.set_u32(this + 0x20, bound);
-                e.mem.set_u16(this + 0xc4, c.word(0) as u16);
-                e.mem.set_f32(this + 0xc8, 1.375);
-                e.mem.set_f32(this + 0xcc, -2.625);
-                e.mem.set_f32(this + 0xd0, 0.3125);
-                let radius = if c.word(1) != 0 {
-                    f32::from_bits(0x7f80_1234)
-                } else {
-                    4.1875
-                };
-                e.mem.set_f32(this + 0xd4, radius);
-                let cnt = Rc::clone(&render_calls_setup);
-                e.register_double(callee, move |_, a| {
-                    cnt.set(cnt.get() + 1);
-                    ret(a[0] ^ a[1])
-                });
-                vec![this, 0x4321]
-            })
+        Diff::new(entry!(0x00c1_a500, g4b::fn_00c1a500(Ptr, u32) -> u32))
+            .with(|diff| render_grass(diff, 0x00a7_1d30u32, render_calls_setup))
+            .run()
+            .assert_same();
+        assert!(render_calls.get() > 0);
+        let render_calls = Rc::new(Cell::new(0u32));
+        let render_calls_setup = Rc::clone(&render_calls);
+        Diff::new(entry!(0x00c1_a550, g4b::fn_00c1a550(Ptr, u32) -> u32))
+            .with(|diff| render_grass(diff, 0x00a7_1d70, render_calls_setup))
+            .run()
+            .assert_same();
+        assert!(render_calls.get() > 0);
+        let render_calls = Rc::new(Cell::new(0u32));
+        let render_calls_setup = Rc::clone(&render_calls);
+        Diff::new(entry!(0x00c1_a6a0, g4b::fn_00c1a6a0(Ptr, u32) -> u32))
+            .with(|diff| render_grass(diff, 0x00a7_45c0, render_calls_setup))
+            .run()
+            .assert_same();
+        assert!(render_calls.get() > 0);
+        let render_calls = Rc::new(Cell::new(0u32));
+        let render_calls_setup = Rc::clone(&render_calls);
+        Diff::new(entry!(0x00c1_a6f0, g4b::fn_00c1a6f0(Ptr, u32) -> u32))
+            .with(|diff| render_grass(diff, 0x00a7_4600, render_calls_setup))
             .run()
             .assert_same();
         assert!(render_calls.get() > 0);
@@ -520,23 +532,28 @@ fn havok_ragdoll_copy_sort_and_keys() {
             [1.31, -2.79, 0.47],
         ),
     ];
-    for case_diff in [
-        Diff::new(entry!(0x00c9_a620, g4b::fn_00c9a620(Ptr, Ptr) -> bool)),
-        Diff::new(entry!(0x00c9_a660, g4b::fn_00c9a660(Ptr, Ptr) -> bool)),
-    ] {
-        case_diff
-            .g4b_float()
-            .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]), Input::Flag])
-            .setup(move |e, c| {
-                let (ka, kb) = key_cases[c.word(0) as usize];
-                let a = alloc_sentinel(e, 0x10);
-                let b = alloc_sentinel(e, 0x10);
-                for i in 0..3 {
-                    e.mem.set_f32(a + 4 * (i as u32), ka[i]);
-                    e.mem.set_f32(b + 4 * (i as u32), kb[i]);
-                }
-                vec![a, if c.word(1) == 0 { b } else { a }]
-            })
+    {
+        let compare_keys = |case_diff: Diff| {
+            case_diff
+                .g4b_float()
+                .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]), Input::Flag])
+                .setup(move |e, c| {
+                    let (ka, kb) = key_cases[c.word(0) as usize];
+                    let a = alloc_sentinel(e, 0x10);
+                    let b = alloc_sentinel(e, 0x10);
+                    for i in 0..3 {
+                        e.mem.set_f32(a + 4 * (i as u32), ka[i]);
+                        e.mem.set_f32(b + 4 * (i as u32), kb[i]);
+                    }
+                    vec![a, if c.word(1) == 0 { b } else { a }]
+                })
+        };
+        Diff::new(entry!(0x00c9_a620, g4b::fn_00c9a620(Ptr, Ptr) -> bool))
+            .with(compare_keys)
+            .run()
+            .assert_same();
+        Diff::new(entry!(0x00c9_a660, g4b::fn_00c9a660(Ptr, Ptr) -> bool))
+            .with(compare_keys)
             .run()
             .assert_same();
     }

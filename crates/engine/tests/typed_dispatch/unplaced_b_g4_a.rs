@@ -1,5 +1,9 @@
 //! Differential tests for `unplaced-b-016` (37 native functions in `dispatch::unplaced_b_g4_a`).
 
+#[path = "../gamebryo/configure.rs"]
+mod configure;
+use configure::Configure;
+
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::dispatch::{unplaced_b_g4_a as g4a, DISPATCH};
@@ -735,42 +739,41 @@ fn wildcards_and_system_files() {
         .assert_same();
     assert!(open_calls.get() > 0);
 
-    for (case_diff, api) in [
-        (
-            Diff::new(entry!(0x00af_ecd0, g4a::fn_00afecd0(Ptr, u32, u32, u32, Ptr) -> u32)),
-            0x00fd_f080u32,
-        ),
-        (
-            Diff::new(entry!(0x00af_ede0, g4a::fn_00afede0(Ptr, u32, u32, u32, Ptr) -> u32)),
-            0x00fd_f0dc,
-        ),
-    ] {
-        case_diff
-            .g4a()
-            .local_at(api, 3, 4)
-            .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
-            .setup(move |e, c| {
-                let file = alloc_sentinel(e, 0x20);
-                let mode = c.word(0);
-                e.mem.set_u32(file + 0x10, 0x77);
-                e.mem.set_u8(file + 0xc, u8::from(mode == 0));
-                let ok = mode == 1;
-                e.register_double(api, move |e, a| {
-                    e.mem.set_u32(a[3], if ok { a[2] } else { 0 });
-                    ret(u32::from(ok))
-                });
-                let err = match mode {
-                    2 => 2u32,
-                    3 => 3,
-                    4 => 0x13,
-                    5 => 99,
-                    _ => 0,
-                };
-                e.register_double(0x00fd_f094, move |_, _| ret(err));
-                let buf = e.mem.alloc(0x20);
-                let out = alloc_sentinel(e, 8);
-                vec![file, buf, 0x14, 0, out]
-            })
+    {
+        let file_io = |case_diff: Diff, api: u32| {
+            case_diff
+                .g4a()
+                .local_at(api, 3, 4)
+                .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
+                .setup(move |e, c| {
+                    let file = alloc_sentinel(e, 0x20);
+                    let mode = c.word(0);
+                    e.mem.set_u32(file + 0x10, 0x77);
+                    e.mem.set_u8(file + 0xc, u8::from(mode == 0));
+                    let ok = mode == 1;
+                    e.register_double(api, move |e, a| {
+                        e.mem.set_u32(a[3], if ok { a[2] } else { 0 });
+                        ret(u32::from(ok))
+                    });
+                    let err = match mode {
+                        2 => 2u32,
+                        3 => 3,
+                        4 => 0x13,
+                        5 => 99,
+                        _ => 0,
+                    };
+                    e.register_double(0x00fd_f094, move |_, _| ret(err));
+                    let buf = e.mem.alloc(0x20);
+                    let out = alloc_sentinel(e, 8);
+                    vec![file, buf, 0x14, 0, out]
+                })
+        };
+        Diff::new(entry!(0x00af_ecd0, g4a::fn_00afecd0(Ptr, u32, u32, u32, Ptr) -> u32))
+            .with(|diff| file_io(diff, 0x00fd_f080u32))
+            .run()
+            .assert_same();
+        Diff::new(entry!(0x00af_ede0, g4a::fn_00afede0(Ptr, u32, u32, u32, Ptr) -> u32))
+            .with(|diff| file_io(diff, 0x00fd_f0dc))
             .run()
             .assert_same();
     }

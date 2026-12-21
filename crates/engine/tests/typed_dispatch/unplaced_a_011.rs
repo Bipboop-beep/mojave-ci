@@ -198,7 +198,9 @@ fn hud_list_and_menu_constructors() {
             e.mem.set_u32(list, old);
         }
         e.register(OPERATOR_DELETE, |_, _| Ret::default());
-        e.register_double(MEMORY_MANAGER_ALLOCATE, |e, a| alloc_filled(e, a[1]).into_ret());
+        e.register_double(MEMORY_MANAGER_ALLOCATE, |e, a| {
+            alloc_filled(e, a[1]).into_ret()
+        });
         e.register(0x005a_e380, |e, a| {
             let n = 1u32 + u32::from(e.mem.u32(a[0] + 4) != 0);
             n.into_ret()
@@ -230,7 +232,9 @@ fn hud_list_and_menu_constructors() {
             e.mem.set_u32(list, old);
         }
         e.register(OPERATOR_DELETE, |_, _| Ret::default());
-        e.register_double(MEMORY_MANAGER_ALLOCATE, |e, a| alloc_filled(e, a[1]).into_ret());
+        e.register_double(MEMORY_MANAGER_ALLOCATE, |e, a| {
+            alloc_filled(e, a[1]).into_ret()
+        });
         e.register(0x005a_e380, |e, a| {
             let n = 1u32 + u32::from(e.mem.u32(a[0] + 4) != 0);
             n.into_ret()
