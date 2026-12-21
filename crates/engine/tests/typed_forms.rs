@@ -17943,7 +17943,7 @@ fn media_media_set_construct() {
 #[test]
 fn media_controller_load() {
     Diff::new(entry!(0x0059_63d0, media::controller_load(Ptr, Ptr) -> bool))
-        .family_with_doubles(&FORMS)
+        .goes_by_address(&[0x005a_e3d0])
         .goes_by_address(&[0x0047_2890])
         .ignore_calls(&[0x0040_1660])
         .goes_by_address(&[0x0048_5110, 0x0048_4ab0])

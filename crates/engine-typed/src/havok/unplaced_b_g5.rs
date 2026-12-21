@@ -312,7 +312,7 @@ pub fn compile_mopp_with_mediator(
         typed_call!(
             super::FAMILY,
             0x00dd_4b00,
-            super::callbacks::empty_callback_36(e)
+            super::callbacks::empty_callback_36(e); words compiler
         );
         code
     })

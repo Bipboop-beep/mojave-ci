@@ -2331,7 +2331,7 @@ fn tes_object_cont_can_activate_paths() {
     Diff::new(
         entry!(0x0051_6cd0, inventory_updates::tes_object_cont_can_activate(Ptr, u32, u32, u8) -> bool),
     )
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .with_paths(
         &[
             &[Arguments(&[Sample(0), Sample(1), Zero, Zero])],

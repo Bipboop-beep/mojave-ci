@@ -410,13 +410,14 @@ fn radius_not_above<R: Real>(radius: f32, distance: f64) -> bool {
 // Typed from 006a0840
 /// The angle of the 2D vector at `this`: `004b5570(y, x)`.
 pub fn angle_of(e: &mut Engine, this: Ptr) -> f64 {
-    let x = e.mem.u32(this.addr());
-    let y = e.mem.u32(this.addr() + 4);
-    f64::from(engine_core::typed_call!(
+    let x = engine_core::x87::x87_quiet_bits(e.mem.u32(this.addr()));
+    let y = engine_core::x87::x87_quiet_bits(e.mem.u32(this.addr() + 4));
+    // Both arguments pass through the FPU. The caller returns ST0 without another store.
+    engine_core::typed_call!(
         crate::scene::FAMILY,
         0x004b_5570,
-        crate::scene::unplaced_a_004::atan2f_outer(e, crate::word_as(y), crate::word_as(x))
-    ))
+        crate::scene::unplaced_a_004::atan2f_outer(e, f32::from_bits(y), f32::from_bits(x)); registers y, x
+    ).f64()
 }
 
 // Typed from 006a06f0

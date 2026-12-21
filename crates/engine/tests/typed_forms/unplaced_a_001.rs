@@ -616,6 +616,8 @@ fn alchemy_item_constructor_and_flags() {
     .setup(|e, c| {
         e.map(super::DATA_HANDLER & !0xfff, 0x1000);
         e.map(0x011c_5000, 0x1000);
+        // TESBoundObject initializes its default bound on first construction.
+        e.map(0x011c_9000, 0x1000);
         e.map(0x011d_d000, 0x1000);
         e.map(0x011d_e000, 0x1000);
         // TESForm skips ID allocation with no handler or with the no-IDs byte set.

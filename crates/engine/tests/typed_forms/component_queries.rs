@@ -186,7 +186,7 @@ fn update_allocate_pointer_array_paths() {
         0x0040_16a0,
         component_queries::update_allocate_pointer_array(Ptr)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .with_paths(
         &[
             &[
@@ -6996,7 +6996,7 @@ fn combat_formulas_get_body_part_condition_paths() {
 #[test]
 fn construct_paths() {
     Diff::new(entry!(0x0066_e010, component_queries::construct(Ptr, u32) -> Ptr))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family(&LEAVES)
         .with_paths(
             &[

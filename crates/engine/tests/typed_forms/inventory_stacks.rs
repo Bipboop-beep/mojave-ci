@@ -4088,7 +4088,7 @@ fn inventory_convert_container_objects() {
     .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x004c_3380])
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[0x004b_ffb0])
+    .translation_calls_plainly(&[0x004b_ffb0, 0x004b_fba0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)

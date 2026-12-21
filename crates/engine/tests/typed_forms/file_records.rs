@@ -298,7 +298,7 @@ fn tesfile_update_operator_new_paths() {
         0x0047_3440,
         file_records::tesfile_update_operator_new(Ptr, Ptr)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .with_paths(
         &[
             &[Arguments(&[Sample(0), Zero])],
