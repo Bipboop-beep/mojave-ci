@@ -24,6 +24,12 @@
 use engine_core::typed::{Family, FamilyId, Threads};
 use engine_core::AbiFn;
 
+pub mod effect_item;
+pub mod effect_words;
+pub mod geometry_decal;
+pub mod shader_hit_effect;
+pub mod simple_decal;
+pub mod spell_item;
 pub mod absorb_effect;
 pub mod active_effect;
 pub mod active_effect_lifetime;
@@ -175,5 +181,11 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(operations::funcs());
     all.extend(components::funcs());
     all.extend(records::funcs());
+    all.extend(effect_item::funcs());
+    all.extend(effect_words::funcs());
+    all.extend(geometry_decal::funcs());
+    all.extend(shader_hit_effect::funcs());
+    all.extend(simple_decal::funcs());
+    all.extend(spell_item::funcs());
     all
 }

@@ -61,6 +61,27 @@
 //! [`Threads::Both`]: the code is integers (the origin's 0.0 for the vector constructor is a constant
 //! word) but for one product in [`scene`], which keeps the x87's exact helpers.
 
+pub mod anim_group;
+pub mod auto_water;
+pub mod cell_flags;
+pub mod cell_object;
+pub mod cell_queries;
+pub mod cell_renderer;
+pub mod cell_updates;
+pub mod decal_picks;
+pub mod exterior_loader;
+pub mod extra_data_objects;
+pub mod grid_cell;
+pub mod land_updates;
+pub mod model_loader;
+pub mod model_loader_queue;
+pub mod model_loader_tasks;
+pub mod primitive;
+pub mod refr_models;
+pub mod refr_queries;
+pub mod refr_updates;
+pub mod teleport_data;
+pub mod worldspace;
 pub mod attach;
 pub mod cell_file;
 pub mod cell_lighting;
@@ -483,6 +504,27 @@ entry!(0x008d_0360, answers_true(u32) -> bool),
     all.extend(reference_streams::funcs());
     all.extend(reference_updates::funcs());
     all.extend(reference_queries::funcs());
+    all.extend(anim_group::funcs());
+    all.extend(auto_water::funcs());
+    all.extend(cell_flags::funcs());
+    all.extend(cell_object::funcs());
+    all.extend(cell_queries::funcs());
+    all.extend(cell_renderer::funcs());
+    all.extend(cell_updates::funcs());
+    all.extend(decal_picks::funcs());
+    all.extend(exterior_loader::funcs());
+    all.extend(extra_data_objects::funcs());
+    all.extend(grid_cell::funcs());
+    all.extend(land_updates::funcs());
+    all.extend(model_loader::funcs());
+    all.extend(model_loader_queue::funcs());
+    all.extend(model_loader_tasks::funcs());
+    all.extend(primitive::funcs());
+    all.extend(refr_models::funcs());
+    all.extend(refr_queries::funcs());
+    all.extend(refr_updates::funcs());
+    all.extend(teleport_data::funcs());
+    all.extend(worldspace::funcs());
     all
 }
 
