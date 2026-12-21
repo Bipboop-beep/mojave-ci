@@ -123,9 +123,9 @@ pub fn fn_00522020(e: &mut Engine, this: Ptr, source: Ptr) {
     }
     let value = e.call(0x0052_15a0, &args![weapon, 0u32]).u32();
     e.call(0x0052_15d0, &args![base, value]);
-    let value = fn_00522440(e, Ptr::new(weapon), 0);
+    let value = e.call(0x0052_2440, &args![weapon, 0u32]).u32();
     e.call(0x0052_15f0, &args![base, value]);
-    let value = fn_00522470(e, Ptr::new(weapon), 0);
+    let value = e.call(0x0052_2470, &args![weapon, 0u32]).u32();
     e.call(0x005c_8a30, &args![base, value]);
     for pair in PAIRS_SECOND {
         copy_pair(e, base, weapon, pair);

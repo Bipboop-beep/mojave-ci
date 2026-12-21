@@ -200,7 +200,7 @@ fn text_key_value(e: &mut Engine, sequence: u32, note: u32, extra: u32) -> Optio
     let key = keys.wrapping_add((packed & 0xff).wrapping_mul(8));
     let part = e.call(KEY_PART, &args![key]).u32();
     let text = e.call(KEY_TEXT, &args![part]).u32();
-    let offset = (packed & 0xffff_ff00) >> 8;
+    let offset = (e.mem.u32(note + 8) & 0xffff_ff00) >> 8;
     Some(
         e.call(ATOF, &args![text.wrapping_add(offset).wrapping_add(extra)])
             .f64(),
@@ -242,9 +242,8 @@ pub fn fn_005f2b60(e: &mut Engine, this: Ptr, reference: u32, from: f32, to: f32
             start < time && end >= time
         };
         if hit {
-            let sound = e.mem.u32(note + 0xc);
-            if sound != 0 {
-                frequency = play_sound_note(e, this, reference, note, sound, has_value, frequency);
+            if e.mem.u32(note + 0xc) != 0 {
+                frequency = play_sound_note(e, this, reference, note, has_value, frequency);
             } else {
                 frequency =
                     play_typed_note(e, this, reference, note, sequence, has_value, frequency);
@@ -260,7 +259,6 @@ fn play_sound_note(
     this: Ptr,
     reference: u32,
     note: u32,
-    sound: u32,
     has_value: bool,
     frequency: u32,
 ) -> u32 {
@@ -269,14 +267,19 @@ fn play_sound_note(
         let data_a = handle + 0x10;
         let data_b = handle + 0x34;
         let data_c = handle + 0x58;
+        let sound = e.mem.u32(note + 0xc);
         let data = e.call(SOUND_DATA, &args![sound, data_a]).u32();
         let looping = e.mem.u32(data + 4) & 0x40 != 0;
+        let sound = e.mem.u32(note + 0xc);
         let data = e.call(SOUND_DATA, &args![sound, data_b]).u32();
         let flags = e.mem.u32(data + 4);
         let extra_flags = e.call(SOUND_EXTRA_FLAGS, &args![flags]).u32();
         let at = position(e, reference);
-        if extra_flags == 0 && !sound_may_play(e, sound, at) {
-            return frequency;
+        if extra_flags == 0 {
+            let sound = e.mem.u32(note + 0xc);
+            if !sound_may_play(e, sound, at) {
+                return frequency;
+            }
         }
         let frequency = adjust_frequency(e, this, reference, has_value, frequency);
         let player = e.global::<u32>(PLAYER_POINTER);
@@ -286,13 +289,15 @@ fn play_sound_note(
             0
         };
         let kind = if looping { 1u32 } else { 2 };
+        let sound_arg = e.mem.u32(note + 0xc);
         let handle_flags =
             kind | 0x100 | quiet_player | player_flag(e, reference) | extra_flags | 0x4000_0000;
-        let name = e.call(SOUND_FILE_NAME, &args![sound]).u32();
+        let sound_for_name = e.mem.u32(note + 0xc);
+        let name = e.call(SOUND_FILE_NAME, &args![sound_for_name]).u32();
         let audio = e.call(AUDIO_INSTANCE, &[]).u32();
         e.call(
             HANDLE_BY_FILE_NAME,
-            &args![audio, handle, name, handle_flags, sound],
+            &args![audio, handle, name, handle_flags, sound_arg],
         );
         set_position(e, handle, at);
         let volume = x87_store32(x87_div(
@@ -307,6 +312,7 @@ fn play_sound_note(
             HANDLE_SET_MOD_FREQUENCY,
             &args![handle, x87_quiet_bits(note_frequency)],
         );
+        let sound = e.mem.u32(note + 0xc);
         let data = e.call(SOUND_DATA, &args![sound, data_c]).u32();
         let flags = e.mem.u32(data + 4);
         let wait = e.call(SOUND_EXTRA_FLAGS, &args![flags]).u32() != 0;
@@ -839,5 +845,27 @@ mod tests {
         run(&mut e, reference, 0.0, 1.0, 0);
         assert_eq!(calls_to(&e, HANDLE_BY_ID)[0][3], 0x4020_0101);
         assert!(calls_to(&e, HANDLE_SET_POSITION).is_empty());
+    }
+
+    #[test]
+    fn sound_note_reloads_note_sound_pointer_between_calls() {
+        let (mut e, reference) = engine(&[(0.5, 0x80, 1.0f32.to_bits(), 0x0500_0000)]);
+        let note_addr = e.call(NOTE_AT, &args![0x0100_0000u32, 0u32]).u32();
+        e.register(SOUND_EXTRA_FLAGS, |_, _| word(0));
+        e.register(SOUND_FILE_NAME, |_, _| word(0x0ccc_0000));
+        e.register_double(SOUND_DATA, move |e, a| {
+            e.mem.set_u32(a[1] + 4, 0);
+            if a[0] == 0x0500_0000 {
+                e.mem.set_u32(note_addr + 0xc, 0x0500_0010);
+            }
+            word(a[1])
+        });
+        e.call_log = Some(vec![]);
+        run(&mut e, reference, 0.0, 1.0, 0);
+        let sd = calls_to(&e, SOUND_DATA);
+        assert_eq!(sd[0][0], 0x0500_0000);
+        assert_eq!(sd[1][0], 0x0500_0010);
+        assert_eq!(sd[2][0], 0x0500_0010);
+        assert_eq!(calls_to(&e, SOUND_FILE_NAME)[0][0], 0x0500_0010);
     }
 }

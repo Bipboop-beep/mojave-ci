@@ -24,8 +24,7 @@ const NODE_CONSTRUCT: u32 = 0x0047_0440;
 /// writes through the node even when the allocation or construction yields
 /// null (a fault at address 4); so does this.
 pub fn fn_005ae3d0(e: &mut Engine, this: Ptr, other: Ptr) {
-    let incoming = e.mem.u32(other.addr());
-    if incoming == 0 {
+    if e.mem.u32(other.addr()) == 0 {
         return;
     }
     if e.mem.u32(this.addr()) != 0 {
@@ -39,6 +38,7 @@ pub fn fn_005ae3d0(e: &mut Engine, this: Ptr, other: Ptr) {
         e.mem.set_u32(node + 4, first);
         e.mem.set_u32(this.addr() + 4, node);
     }
+    let incoming = e.mem.u32(other.addr());
     e.mem.set_u32(this.addr(), incoming);
 }
 
@@ -117,5 +117,24 @@ mod tests {
         // The new node holds the old head value and links to the old chain.
         assert_eq!(e.mem.u32(node), 5);
         assert_eq!(e.mem.u32(node + 4), old_first);
+    }
+
+    #[test]
+    fn reloads_other_head_after_allocating_node() {
+        let mut e = Engine::new();
+        let (this, other) = containers(&mut e, 5, 7);
+        let other_addr = other.addr();
+        e.register_double(OPERATOR_NEW, move |e, _| {
+            e.mem.set_u32(other_addr, 99);
+            e.mem.alloc(8).into_ret()
+        });
+        e.register(NODE_CONSTRUCT, |e, a| {
+            let value = e.mem.u32(a[1]);
+            e.mem.set_u32(a[0], value);
+            e.mem.set_u32(a[0] + 4, 0);
+            a[0].into_ret()
+        });
+        e.call(0x005a_e3d0, &args![this, other]);
+        assert_eq!(e.mem.u32(this.addr()), 99);
     }
 }
