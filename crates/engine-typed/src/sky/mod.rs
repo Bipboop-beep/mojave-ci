@@ -69,6 +69,8 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(stars::funcs());
     all.extend(unplaced_a_006::funcs());
     all.extend(unplaced_a_009::funcs());
+    all.extend(state::funcs());
+    all.extend(weather_fields::funcs());
     all
 }
 
