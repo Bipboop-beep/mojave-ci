@@ -606,6 +606,7 @@ fn alchemy_item_constructor_and_flags() {
         0x0040_2820,
         unplaced_a_001::alchemy_item_construct(Ptr) -> Ptr
     ))
+    .family(&engine_core::typed::leaf::LEAVES)
     .family(&forms::FORMS)
     .family(&magic::MAGIC)
     .family(&dispatch::DISPATCH)
@@ -616,6 +617,8 @@ fn alchemy_item_constructor_and_flags() {
     .setup(|e, c| {
         e.map(super::DATA_HANDLER & !0xfff, 0x1000);
         e.map(0x011c_5000, 0x1000);
+        // The embedded message icon invokes TESTexture::InitializeDataComponent via slot zero.
+        e.put_vtable(super::ICON_VTABLE, &[0x0048_e340]);
         // TESBoundObject initializes its default bound on first construction.
         e.map(0x011c_9000, 0x1000);
         e.map(0x011d_d000, 0x1000);
