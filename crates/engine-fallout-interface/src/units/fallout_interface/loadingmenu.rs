@@ -1962,9 +1962,8 @@ pub fn fn_0078abd0(e: &mut Engine, this: Ptr<LoadingMenu>) {
         setting_float(e, SETTING_INTERVAL_DEFAULT)
     };
     let time = now(e);
-    let milliseconds = truncate_to_i64_low(
-        (x87_step(interval as f64) * e.global::<f64>(MS_PER_SECOND)).value(),
-    );
+    let milliseconds =
+        truncate_to_i64_low((x87_step(interval as f64) * e.global::<f64>(MS_PER_SECOND)).value());
     e.set(
         this,
         LoadingMenu::uiNextBackgroundSwap,
