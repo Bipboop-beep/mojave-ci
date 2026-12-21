@@ -8,8 +8,7 @@ use engine_core::typed::leaf;
 use engine_typed::forms::{unplaced_a_004 as u4, FORMS};
 use engine_typed::{ai, cell_refs, crt, dispatch, draw_f, extra_data, magic, pathing, scene, sky};
 
-const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
-const FILL: u32 = 0x6b6b_6b6b;
+use super::{map_page, patterned, ROUNDING_BY_THREAD};
 
 const TES_DATA_HANDLER: u32 = 0x011c_3f2c;
 const REGION_DEFAULT_F28: u32 = 0x0101_2054;
@@ -32,19 +31,6 @@ const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 const UNPACK_TEXTURE_SWAP: u32 = 0x0048_a7b0;
 const LOAD_TEXTURE_CHUNK: u32 = 0x0048_e3d0;
 const FLAGS: &[u32] = &[0, 1, 2, u32::MAX];
-
-fn patterned(e: &mut Engine, size: u32) -> u32 {
-    let aligned = (size.max(4) + 3) & !3;
-    let ptr = e.mem.alloc(aligned);
-    for off in (0..aligned).step_by(4) {
-        e.mem.set_u32(ptr + off, FILL);
-    }
-    ptr
-}
-
-fn map_page(e: &mut Engine, addr: u32) {
-    e.map(addr & !0xfff, 0x1000);
-}
 
 fn install_alloc_doubles(e: &mut Engine, fail_on: u32) {
     let counter = e.mem.alloc(4);
@@ -172,7 +158,7 @@ fn make_list(e: &mut Engine, items: &[u32]) -> u32 {
 
 #[test]
 fn region_construct() {
-    const INIT_FLOATS: &[u32] = &[(-1.375f32).to_bits(), 0x7f80_0001];
+    const INIT_FLOATS: &[u32] = &[(-1.0f32).to_bits(), (-1.375f32).to_bits(), 0x7f80_0001];
     Diff::new(entry!(0x004f_0770, u4::region_construct(Ptr) -> Ptr))
         .family_with_doubles(&FORMS)
         .family_with_doubles(&crt::CRT)
@@ -396,6 +382,7 @@ fn region_copy() {
         .family(&ai::AI)
         .family(&sky::SKY)
         .family(&leaf::LEAVES)
+        .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Flag, Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             map_page(e, REGION_DEFAULT_F28);
@@ -448,6 +435,7 @@ fn region_validate() {
         .family_with_doubles(&FORMS)
         .family(&pathing::PATHING)
         .family(&leaf::LEAVES)
+        .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, case| {
             install_polygon_globals(e);
@@ -509,6 +497,7 @@ fn polygon_add_point() {
         .family(&FORMS)
         .family(&pathing::PATHING)
         .family(&sky::SKY)
+        .family(&scene::SCENE)
         .family_with_doubles(&draw_f::DRAW_F)
         .family(&leaf::LEAVES)
         .control_words(ROUNDING_BY_THREAD)
@@ -528,7 +517,7 @@ fn polygon_add_point() {
                 ),
                 3 => (
                     make_polygon(e, &[(0.0, 0.0), (4.25, 0.25), (4.0, 3.75)], 0),
-                    make_point(e, 2.125, -1.75),
+                    make_point(e, 5.125, 1.75),
                     0.25,
                 ),
                 4 => (
@@ -556,6 +545,7 @@ fn polygon_clear() {
     Diff::new(entry!(0x004f_7dd0, u4::polygon_clear(Ptr)))
         .family(&FORMS)
         .family(&sky::SKY)
+        .family(&scene::SCENE)
         .family_with_doubles(&draw_f::DRAW_F)
         .family(&leaf::LEAVES)
         .control_words(ROUNDING_BY_THREAD)
@@ -568,6 +558,9 @@ fn polygon_clear() {
                 .map(|i| (i as f32 * 1.375 - 0.5, i as f32 * -0.625 + 2.125))
                 .collect();
             let poly = make_polygon(e, &pts, case.word(0) as u8);
+            for offset in [0x10, 0x14, 0x18, 0x1c] {
+                e.mem.set_u32(poly + offset, super::FILL);
+            }
             vec![poly]
         })
         .run()
@@ -646,22 +639,26 @@ fn polygon_max_y() {
 fn polygon_copy() {
     Diff::new(entry!(0x004f_80c0, u4::polygon_copy(Ptr, u32) -> u32))
         .family(&FORMS)
+        .family(&ai::AI)
+        .family(&scene::SCENE)
         .family_with_doubles(&crt::CRT)
         .family_with_doubles(&draw_f::DRAW_F)
         .family(&pathing::PATHING)
         .family(&sky::SKY)
         .family(&leaf::LEAVES)
         .control_words(ROUNDING_BY_THREAD)
-        .inputs(&[Input::Flag, Input::Flag, Input::Of(&[0, 1, 2])])
+        .inputs(&[Input::Flag, Input::Flag, Input::Of(&[0, 1, 2, 3])])
+        // A missing destination is dereferenced when allocation fails.
+        .expect_stops(|case| case.word(1) == 0 && case.word(2) == 3)
         .setup(|e, case| {
             install_polygon_globals(e);
-            install_alloc_doubles(e, 0);
+            install_alloc_doubles(e, u32::from(case.word(1) == 0 && case.word(2) == 3));
             install_list_helpers(e);
             let owns = case.word(0) as u8;
             let pts: &[(f32, f32)] = match case.word(2) {
                 0 => &[(0.25, 0.5), (3.5, 0.75), (2.25, 4.125)],
-                1 => &[(0.0, 0.0), (4.0, 0.0), (0.0, 4.0), (4.0, 4.0)],
-                _ => &[],
+                1 => &[(0.125, 0.25), (4.625, 3.75), (0.375, 4.25), (4.5, 0.125)],
+                _ => &[(1.375, -2.625)],
             };
             let src = make_polygon(e, pts, owns);
             let target = if case.word(1) != 0 {
@@ -781,10 +778,17 @@ fn polygon_edge_scale() {
         .family(&pathing::PATHING)
         .family(&leaf::LEAVES)
         .control_words(ROUNDING_BY_THREAD)
-        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
+        // The cache store still runs after a failed allocation.
+        .expect_stops(|case| case.word(0) == 7)
         .setup(|e, case| {
             install_polygon_globals(e);
-            install_alloc_doubles(e, 0);
+            super::trig_fixture::install_trig(e);
+            e.register(0x0040_eb10, |_, a| {
+                let [left, right, tolerance] = [a[0], a[1], a[2]].map(f32::from_bits);
+                ((left - right).abs() <= tolerance).into_ret()
+            });
+            install_alloc_doubles(e, u32::from(case.word(0) == 7));
             install_list_helpers(e);
             // Non-convex dart shape exercises c <= t, t <= 0, and interior projection.
             let shape = &[
@@ -833,6 +837,8 @@ fn polygon_edge_scale() {
 fn polygon_cache_point_construct() {
     Diff::new(entry!(0x004f_87e0, u4::polygon_cache_point_construct(Ptr) -> Ptr))
         .family(&FORMS)
+        .family(&leaf::LEAVES)
+        .control_words(ROUNDING_BY_THREAD)
         .setup(|e, _| vec![patterned(e, 0x10)])
         .run()
         .assert_same();
@@ -1039,6 +1045,9 @@ fn ammo_load() {
     ];
     Diff::new(entry!(0x0050_2cd0, u4::ammo_load(Ptr, Ptr) -> bool))
         .family_with_doubles(&FORMS)
+        .family_with_doubles(&engine_typed::archives::ARCHIVES)
+        .family(&extra_data::EXTRA_DATA)
+        .family(&leaf::LEAVES)
         .family_with_doubles(&ai::AI)
         .family_with_doubles(&scene::SCENE)
         .family_with_doubles(&magic::MAGIC)
@@ -1070,7 +1079,7 @@ fn ammo_load() {
             }
             let ammo = patterned(e, 0x100);
             e.mem.set_u32(ammo, VTABLE);
-            let file = patterned(e, 0x410);
+            let file = e.mem.alloc(0x410);
             let mode = case.word(0);
             let swapped = u8::from(mode == 3);
             e.mem.set_u8(file + 0x299, swapped);

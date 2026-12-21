@@ -373,6 +373,7 @@ fn start_places_the_summon_effect() {
             0x008d_6f30,
         ])
         .goes_by_address(&[0x005b_9e80, 0x005c_53d0])
+        .family_with_doubles(&engine_typed::scene::SCENE)
         .inputs(&[Input::Of(words)])
         .setup(|e, c| {
             let (_, target) = world(e);

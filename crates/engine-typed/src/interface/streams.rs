@@ -861,13 +861,11 @@ pub fn fo_rendered_menu_trigger_burst(
     if e.mem.u8(SOUNDS_ACTIVE) == 0 {
         return;
     }
-    if !e
-        .call(
-            0x004d_ff00,
-            &args![engine_core::x87::x87_quiet_bits(chance.to_bits())],
-        )
-        .bool()
-    {
+    if !engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004d_ff00,
+        crate::scene::unplaced_a_004::random_chance(e, engine_core::x87::x87_quiet(chance))
+    ) {
         return;
     }
     e.with_stack(FRAME_BYTES, |e, frame| {

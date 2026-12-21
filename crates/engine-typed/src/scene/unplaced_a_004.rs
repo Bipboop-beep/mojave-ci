@@ -7,6 +7,7 @@
 //! list push (`004ed8c0`..`004edcc0`), and controller link visitors
 //! (`004f05c0`..`004f06d0`).
 
+use super::tree_geometry::copy_words;
 use super::FAMILY;
 use engine_core::abi::Ret;
 use engine_core::typed::leaf;
@@ -82,31 +83,6 @@ const FIND_LINK_43B3B0: u32 = 0x0043_b3b0;
 
 const FLOAT_ZERO_BITS: u32 = 0;
 const FLOAT_ONE_BITS: u32 = 0x3f80_0000;
-
-#[allow(clippy::cast_possible_truncation)]
-#[inline]
-fn low16(value: u32) -> u16 {
-    value as u16
-}
-
-#[allow(clippy::cast_possible_wrap)]
-#[inline]
-fn as_i32(value: u32) -> i32 {
-    value as i32
-}
-
-#[inline]
-fn array_byte_size(count: u32, elem_size: u32) -> u32 {
-    u32::try_from(u64::from(count) * u64::from(elem_size)).unwrap_or(u32::MAX)
-}
-
-#[inline]
-fn copy_u32_slice(e: &mut Engine, src: u32, dst: u32, count: u32) {
-    for idx in 0..count {
-        let word = e.mem.u32(src.wrapping_add(idx.wrapping_mul(4)));
-        e.mem.set_u32(dst.wrapping_add(idx.wrapping_mul(4)), word);
-    }
-}
 
 #[inline]
 fn signed_bits(bits: u32, negate: bool) -> u32 {
@@ -212,7 +188,12 @@ pub fn load_four_lane_floats(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
             let elem = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0045_8700,
-                crate::cell_refs::tes_p2::fn_00458700(e, source, Ptr::new(local), as_i32(idx))
+                crate::cell_refs::tes_p2::fn_00458700(
+                    e,
+                    source,
+                    Ptr::new(local),
+                    crate::word_as::<i32>(idx)
+                )
             );
             let value = typed_call!(
                 crate::cell_refs::FAMILY,
@@ -439,18 +420,18 @@ fn find_matching_shader_property(e: &mut Engine, object: u32) -> Option<u32> {
     let prop = typed_call!(
         crate::cell_refs::FAMILY,
         0x00a5_9d30,
-        crate::cell_refs::scenegraph::get_property(e, object, as_i32(kind))
+        crate::cell_refs::scenegraph::get_property(e, object, crate::word_as::<i32>(kind))
     );
     if prop == 0 {
         return None;
     }
-    let low = as_i32(typed_call!(
+    let low = crate::word_as::<i32>(typed_call!(
         crate::pathing::FAMILY,
         0x0044_1110,
         crate::pathing::location::world_space(e, Ptr::new(prop))
     ));
     if low >= 8 {
-        let high = as_i32(typed_call!(
+        let high = crate::word_as::<i32>(typed_call!(
             crate::pathing::FAMILY,
             0x0044_1110,
             crate::pathing::location::world_space(e, Ptr::new(prop))
@@ -749,14 +730,20 @@ fn alloc_constructed_array(e: &mut Engine, count: u32, elem_size: u32) -> u32 {
     let block = typed_call!(
         crate::crt::FAMILY,
         0x0040_1000,
-        crate::crt::crt_a::operator_new(e, array_byte_size(count, elem_size))
+        crate::crt::crt_a::operator_new(e, count.saturating_mul(elem_size))
     )
     .addr();
     if block != 0 {
         typed_call!(
             crate::dispatch::FAMILY,
             0x0040_1050,
-            crate::dispatch::math::construct_array(e, block, elem_size, as_i32(count), 0x0068_15c0)
+            crate::dispatch::math::construct_array(
+                e,
+                block,
+                elem_size,
+                crate::word_as::<i32>(count),
+                0x0068_15c0
+            )
         );
     }
     block
@@ -1144,7 +1131,7 @@ pub fn splatter_build_geometry(
     let triangles = typed_call!(
         crate::crt::FAMILY,
         0x0040_1000,
-        crate::crt::crt_a::operator_new(e, array_byte_size(count.wrapping_mul(6), 2))
+        crate::crt::crt_a::operator_new(e, count.wrapping_mul(6).saturating_mul(2))
     )
     .addr();
     let (pos2, uv2, tri2) = if e.global::<u8>(SPLATTER_SECOND_LAYER) != 0 {
@@ -1153,7 +1140,7 @@ pub fn splatter_build_geometry(
         let t = typed_call!(
             crate::crt::FAMILY,
             0x0040_1000,
-            crate::crt::crt_a::operator_new(e, array_byte_size(count.wrapping_mul(6), 2))
+            crate::crt::crt_a::operator_new(e, count.wrapping_mul(6).saturating_mul(2))
         )
         .addr();
         (p, u, t)
@@ -1235,15 +1222,14 @@ pub fn splatter_build_geometry(
                 depth_bits = x87_quiet_bits(other_depth_bits);
             }
 
-            let zero: f64 = e.global(DBL_ZERO);
             let ru = typed_call!(FAMILY, 0x004d_fea0, random_signed_unit(e));
-            let u_bits = if x87_load32(ru.to_bits()) > zero {
+            let u_bits = if x87_load32(ru.to_bits()) > e.global::<f64>(DBL_ZERO) {
                 FLOAT_ZERO_BITS
             } else {
                 x87_store32(e.global::<f64>(DBL_HALF))
             };
             let rv = typed_call!(FAMILY, 0x004d_fea0, random_signed_unit(e));
-            let v_bits = if x87_load32(rv.to_bits()) > zero {
+            let v_bits = if x87_load32(rv.to_bits()) > e.global::<f64>(DBL_ZERO) {
                 FLOAT_ZERO_BITS
             } else {
                 x87_store32(e.global::<f64>(DBL_HALF))
@@ -1295,7 +1281,7 @@ pub fn splatter_build_geometry(
                     )
                 )
                 .addr();
-                copy_u32_slice(e, moved, dst, 3);
+                copy_words(e, moved, dst, 3);
             };
 
             for (j, &(neg_x, neg_y, temps)) in QUAD_CORNERS.iter().enumerate() {
@@ -1327,15 +1313,16 @@ pub fn splatter_build_geometry(
                 }
             }
 
-            let half = f32::from_bits(x87_quiet_bits(e.global::<u32>(FLT_HALF)));
-            let quarter = [(half, half), (0.0, half), (half, 0.0), (0.0, 0.0)];
             let uv_base = first.wrapping_mul(8).wrapping_add(uvs);
-            for (j, ((cu, cv), temps)) in quarter.iter().zip(LAYER1_UV_TEMPS).enumerate() {
+            for (j, temps) in LAYER1_UV_TEMPS.into_iter().enumerate() {
+                let half = || f32::from_bits(x87_quiet_bits(e.global::<u32>(FLT_HALF)));
+                let cv = if j < 2 { half() } else { 0.0 };
+                let cu = if j % 2 == 0 { half() } else { 0.0 };
                 let j = u32::try_from(j).unwrap_or(0);
                 let pair = typed_call!(
                     crate::dispatch::FAMILY,
                     0x0045_2dc0,
-                    crate::dispatch::math::point2_new(e, Ptr::new(at(temps[0])), *cu, *cv)
+                    crate::dispatch::math::point2_new(e, Ptr::new(at(temps[0])), cu, cv)
                 );
                 let sum = typed_call!(
                     FAMILY,
@@ -1343,7 +1330,8 @@ pub fn splatter_build_geometry(
                     point2_add(e, pair, Ptr::new(at(temps[1])), Ptr::new(uv_offset))
                 )
                 .addr();
-                copy_u32_slice(e, sum, uv_base.wrapping_add(j.wrapping_mul(8)), 2);
+                e.mem
+                    .set_u64(uv_base.wrapping_add(j.wrapping_mul(8)), e.mem.u64(sum));
             }
             if e.global::<u8>(SPLATTER_SECOND_LAYER) != 0 {
                 let whole = [(1.0f32, 1.0f32), (0.0, 1.0), (1.0, 0.0), (0.0, 0.0)];
@@ -1356,7 +1344,8 @@ pub fn splatter_build_geometry(
                         crate::dispatch::math::point2_new(e, Ptr::new(at(temp)), *cu, *cv)
                     )
                     .addr();
-                    copy_u32_slice(e, pair, uv2_base.wrapping_add(j.wrapping_mul(8)), 2);
+                    e.mem
+                        .set_u64(uv2_base.wrapping_add(j.wrapping_mul(8)), e.mem.u64(pair));
                 }
             }
 
@@ -1364,7 +1353,7 @@ pub fn splatter_build_geometry(
             let tri_off = i.wrapping_mul(6).wrapping_mul(2);
             for (j, &k) in order.iter().enumerate() {
                 let j = u32::try_from(j).unwrap_or(0);
-                let idx16 = low16(first.wrapping_add(k));
+                let idx16 = crate::word_as::<u16>(first.wrapping_add(k));
                 e.mem.set_u16(
                     triangles
                         .wrapping_add(tri_off)
@@ -1375,7 +1364,7 @@ pub fn splatter_build_geometry(
             if e.global::<u8>(SPLATTER_SECOND_LAYER) != 0 {
                 for (j, &k) in order.iter().enumerate() {
                     let j = u32::try_from(j).unwrap_or(0);
-                    let idx16 = low16(first.wrapping_add(k));
+                    let idx16 = crate::word_as::<u16>(first.wrapping_add(k));
                     e.mem.set_u16(
                         tri2.wrapping_add(tri_off).wrapping_add(j.wrapping_mul(2)),
                         idx16,
@@ -1760,7 +1749,7 @@ pub fn splatter_add(e: &mut Engine, request: u32, duration: u32) {
         e.mem.set_u32(values.wrapping_add(8), FLOAT_ONE_BITS);
         e.mem.set_u32(values, FLOAT_ZERO_BITS);
         let zero: f64 = e.global(DBL_ZERO);
-        let dur_bits = if x87_load32(duration) > zero {
+        let dur_bits = if x87_load32(duration) > e.global::<f64>(DBL_ZERO) {
             x87_quiet_bits(duration)
         } else {
             x87_quiet_bits(read_setting_float_bits(e, SETTING_DURATION))
@@ -1855,7 +1844,7 @@ pub fn splatter_extra_data_construct(e: &mut Engine, this: Ptr, values: Ptr) -> 
     );
     let base = this.addr();
     e.mem.set_u32(base, SPLATTER_DATA_VTABLE);
-    copy_u32_slice(e, values.addr(), base.wrapping_add(0xc), 4);
+    copy_words(e, values.addr(), base.wrapping_add(0xc), 4);
     this
 }
 

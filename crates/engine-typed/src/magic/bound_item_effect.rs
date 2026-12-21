@@ -89,8 +89,6 @@ const INVENTORY_CHANGES_WEARING_OBJECT: u32 = 0x004b_fda0;
 const INVENTORY_CHANGES_GET_WORN_ITEM: u32 = 0x004c_8c10;
 /// The player pointer (`011dea3c`).
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
-/// `004b6220` (cdecl: three words, returns `ST0`; unnamed, `globalfunc`).
-const MODEL_TIME: u32 = 0x004b_6220;
 /// `"Hit"` (`0103275c`).
 const HIT_STRING: u32 = 0x0103_275c;
 /// `"SpecialIdle_HitEffect"` (`0103bdb8`).
@@ -592,12 +590,16 @@ pub fn bound_item_effect_start(e: &mut Engine, this: Ptr<BoundItemEffect>) {
     let spell_type_4 = e.vcall(spell, 0x18, &[]).u32() == 4;
     if !spell_type_4 {
         if file != 0 {
-            let time = e
-                .call(
-                    MODEL_TIME,
-                    &args![file, SPECIAL_IDLE_HIT_EFFECT_STRING, HIT_STRING],
+            let time = engine_core::typed_call!(
+                crate::scene::FAMILY,
+                0x004b_6220,
+                crate::scene::unplaced_a_004::lookup_text_key_time(
+                    e,
+                    file,
+                    SPECIAL_IDLE_HIT_EFFECT_STRING,
+                    HIT_STRING
                 )
-                .f64();
+            );
             e.mem.set_u32(this.addr() + 0xa0, x87_store32(time));
         }
     } else {

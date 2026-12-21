@@ -88,7 +88,7 @@ fn bound(e: &mut Engine, this: Ptr, offset: u32, getter: u32, smallest: bool) ->
         cached > limit
     };
     if valid {
-        return cached;
+        return x87_load32(e.mem.u32(this.addr() + offset));
     }
     let mut node = this.addr();
     while node != 0 && item_of(e, node) != 0 {
@@ -461,12 +461,10 @@ pub fn fn_004f8560(e: &mut Engine, this: Ptr, point: u32, radius: u32) -> f64 {
         return 0.0;
     }
     let one: f64 = e.global(DOUBLE_ONE);
-    if x87_load32(radius) < one && inside {
+    if x87_load32(radius) < one {
         return 1.0;
     }
     let mut best = x87_store32(x87_load32(e.global::<u32>(FLOAT_MAX)));
-    let two: f64 = e.global(DOUBLE_TWO);
-    let zero: f64 = e.global(DOUBLE_ZERO);
     let mut node = base;
     let mut done = false;
     loop {
@@ -486,13 +484,13 @@ pub fn fn_004f8560(e: &mut Engine, this: Ptr, point: u32, radius: u32) -> f64 {
         let start = item_of(e, node);
         let d = x87_store32(e.call(POINT_DISTANCE_004F7230, &args![start, end]).f64());
         let t = x87_store32(x87_add(x87_sub(x87_load32(d), x87_m32(b)), x87_m32(a)));
-        let doubled = x87_mul(x87_load32(c), two);
+        let doubled = x87_mul(x87_load32(c), e.global::<f64>(DOUBLE_TWO));
         let t = x87_store32(x87_div(x87_m32(t), doubled));
         let (t_value, c_value) = (x87_load32(t), x87_load32(c));
         // `FCOMPP` (ST0 = c), `TEST AH,0x41`, `JP`: `b` unless c is above t or unordered.
         let distance = if c_value <= t_value {
             x87_quiet_bits(b)
-        } else if x87_load32(t) <= zero {
+        } else if x87_load32(t) <= e.global::<f64>(DOUBLE_ZERO) {
             x87_quiet_bits(a)
         } else {
             x87_store32(x87_sub(x87_m32(a), x87_mul(x87_load32(t), x87_m32(t))))
@@ -998,6 +996,15 @@ mod n075_tests {
         e.register(POINT_COPY_004F7130, |_, _| Ret::default());
         let this = polygon(&mut e, &[(0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0)]);
         let p = point(&mut e, 1.0, 2.0);
+        // A square has four equal edges. Only the values after the edge
+        // measurement may contribute to the projection.
+        e.set_global(DOUBLE_TWO, 4.0f64);
+        e.set_global(DOUBLE_ZERO, 5.0f64);
+        e.register(EDGE_MEASURE_004F71F0, |e, _| {
+            e.set_global(DOUBLE_TWO, 2.0f64);
+            e.set_global(DOUBLE_ZERO, 0.0f64);
+            4.0f32.into_ret()
+        });
         // The nearest edge is 1.0 away: 1.0 / 2.0.
         let scale = e.call(0x004f_8560, &args![this, p, 2.0f32.to_bits()]).f64();
         assert_eq!(scale, 0.5);

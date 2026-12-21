@@ -11,8 +11,7 @@ use engine_typed::{
     garbage, interface, multibound, nimain, pathing, scripts, shader, sky,
 };
 
-const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
-const FILL: u32 = 0x6b6b_6b6b;
+use super::{map_page, patterned, ROUNDING_BY_THREAD};
 
 const TRANSFORM_POINTS_FN: u32 = 0x011a_a050;
 const GET_USER_NAME_IAT: u32 = 0x00fd_f014;
@@ -75,19 +74,6 @@ const FIND_LINK_43B3B0: u32 = 0x0043_b3b0;
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const NI_ALLOCATE: u32 = 0x00aa_13e0;
 
-fn patterned(e: &mut Engine, size: u32) -> u32 {
-    let aligned = (size.max(4) + 3) & !3;
-    let ptr = e.mem.alloc(aligned);
-    for off in (0..aligned).step_by(4) {
-        e.mem.set_u32(ptr + off, FILL);
-    }
-    ptr
-}
-
-fn map_page(e: &mut Engine, addr: u32) {
-    e.map(addr & !0xfff, 0x1000);
-}
-
 fn install_splatter_constants(e: &mut Engine) {
     for addr in [
         SPLATTER_ENABLED,
@@ -130,9 +116,9 @@ fn install_splatter_constants(e: &mut Engine) {
     e.set_global::<f64>(DBL_MINUS_HALF, -0.5);
     e.set_global::<f32>(FLT_HALF, 0.5);
     e.set_global::<f32>(FLT_MINUS_HALF, -0.5);
-    e.set_global::<f32>(FLT_FAR, 100.25);
-    e.set_global::<f32>(FLT_CAMERA_Z, -10.5);
-    e.set_global::<f64>(DBL_RATE_DIVISOR, 3.25);
+    e.set_global::<f32>(FLT_FAR, 10000.0);
+    e.set_global::<f32>(FLT_CAMERA_Z, 1.00001);
+    e.set_global::<f64>(DBL_RATE_DIVISOR, 0.4);
     e.mem.write(SPD_TAG_LITERAL, b"SPD\0");
     e.mem.write(ROOT_NAME_LITERAL, b"ScreenSplatterRoot\0");
 }
@@ -175,7 +161,7 @@ fn report_user_computer_name() {
         .family(&SCENE)
         .family(&leaf::LEAVES)
         .family(&forms::FORMS)
-        .family(&crt::CRT)
+        .family_with_doubles(&crt::CRT)
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             for addr in [USER_NAME_BUF, FMT_PERCENT_S, FMT_COMPUTER_NAME] {
@@ -192,6 +178,11 @@ fn report_user_computer_name() {
                 } else {
                     0u32.into_ret()
                 }
+            });
+            e.register_double(0x00ec_623a, |e, a| {
+                assert_eq!(&a[1..], &[FMT_COMPUTER_NAME, USER_NAME_BUF]);
+                e.mem.write(a[0], b"Computer Name: CourierSix\0");
+                25u32.into_ret()
             });
             let text = patterned(e, 0x20);
             e.mem.write(text, b"HeaderLine\0");
@@ -257,6 +248,7 @@ fn store_four_floats_raw() {
 fn load_four_lane_floats() {
     Diff::new(entry!(0x004b_4db0, u4::load_four_lane_floats(Ptr, Ptr) -> Ptr))
         .family(&SCENE)
+        .family(&dispatch::DISPATCH)
         .family(&cell_refs::CELL_REFS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
@@ -378,6 +370,7 @@ fn member_at_10() {
 fn construct_physics_bounds() {
     Diff::new(entry!(0x004b_4f40, u4::construct_physics_bounds(Ptr) -> Ptr))
         .family(&SCENE)
+        .family(&leaf::LEAVES)
         .family(&cell_refs::CELL_REFS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Flag])
@@ -406,6 +399,7 @@ fn construct_physics_bounds() {
 fn vec4_default_construct() {
     Diff::new(entry!(0x004b_4fa0, u4::vec4_default_construct(Ptr) -> Ptr))
         .family(&SCENE)
+        .control_words(ROUNDING_BY_THREAD)
         .setup(|e, _| vec![patterned(e, 0x10)])
         .run()
         .assert_same();
@@ -415,6 +409,7 @@ fn vec4_default_construct() {
 fn vec4_zero_fill() {
     Diff::new(entry!(0x004b_4fc0, u4::vec4_zero_fill(Ptr) -> Ptr))
         .family(&SCENE)
+        .control_words(ROUNDING_BY_THREAD)
         .setup(|e, _| vec![patterned(e, 0x10)])
         .run()
         .assert_same();
@@ -481,13 +476,24 @@ const ATAN2_X_INPUTS: &[u32] = &[
     (-0.1f32).to_bits(),
 ];
 
+fn install_asin(e: &mut Engine) {
+    e.register_double(0x00ec_9610, |_, a| {
+        use engine_core::abi::Arg;
+        f64::take(a, &mut 0).asin().into_ret()
+    });
+}
+
 #[test]
 fn asinf_outer() {
     Diff::new(entry!(0x004b_5510, u4::asinf_outer(f32) -> f32))
         .family(&SCENE)
-        .family(&crt::CRT)
+        .family_with_doubles(&crt::CRT)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(ASIN_INPUTS)])
+        .setup(|e, case| {
+            install_asin(e);
+            vec![case.word(0)]
+        })
         .run()
         .assert_same();
 }
@@ -496,20 +502,37 @@ fn asinf_outer() {
 fn asinf_inner() {
     Diff::new(entry!(0x004b_5530, u4::asinf_inner(f32) -> f32))
         .family(&SCENE)
-        .family(&crt::CRT)
+        .family_with_doubles(&crt::CRT)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(ASIN_INPUTS)])
+        .setup(|e, case| {
+            install_asin(e);
+            vec![case.word(0)]
+        })
         .run()
         .assert_same();
+}
+
+fn install_atan2(e: &mut Engine) {
+    e.register_double(0x00ec_9760, |_, a| {
+        use engine_core::abi::Arg;
+        let mut i = 0;
+        let y = f64::take(a, &mut i);
+        y.atan2(f64::take(a, &mut i)).into_ret()
+    });
 }
 
 #[test]
 fn atan2f_outer() {
     Diff::new(entry!(0x004b_5570, u4::atan2f_outer(f32, f32) -> f32))
         .family(&SCENE)
-        .family(&crt::CRT)
+        .family_with_doubles(&crt::CRT)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(ATAN2_Y_INPUTS), Input::Of(ATAN2_X_INPUTS)])
+        .setup(|e, case| {
+            install_atan2(e);
+            vec![case.word(0), case.word(1)]
+        })
         .run()
         .assert_same();
 }
@@ -518,9 +541,13 @@ fn atan2f_outer() {
 fn atan2f_inner() {
     Diff::new(entry!(0x004b_5590, u4::atan2f_inner(f32, f32) -> f32))
         .family(&SCENE)
-        .family(&crt::CRT)
+        .family_with_doubles(&crt::CRT)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(ATAN2_Y_INPUTS), Input::Of(ATAN2_X_INPUTS)])
+        .setup(|e, case| {
+            install_atan2(e);
+            vec![case.word(0), case.word(1)]
+        })
         .run()
         .assert_same();
 }
@@ -579,6 +606,7 @@ fn find_shader_property_forward() {
     const NULL_FN: u32 = 0x0304_1010;
     Diff::new(entry!(0x004b_55e0, u4::find_shader_property_forward(u32) -> u32))
         .family(&SCENE)
+        .family(&leaf::LEAVES)
         .family(&dispatch::DISPATCH)
         .family_with_doubles(&cell_refs::CELL_REFS)
         .family(&pathing::PATHING)
@@ -637,6 +665,7 @@ fn find_shader_property_backward() {
     const NULL_FN: u32 = 0x0305_1010;
     Diff::new(entry!(0x004b_5710, u4::find_shader_property_backward(u32) -> u32))
         .family(&SCENE)
+        .family(&leaf::LEAVES)
         .family(&dispatch::DISPATCH)
         .family(&multibound::MULTIBOUND)
         .family_with_doubles(&cell_refs::CELL_REFS)
@@ -813,7 +842,7 @@ fn splatter_init() {
         .family_with_doubles(&nimain::NIMAIN)
         .family_with_doubles(&sky::SKY)
         .control_words(ROUNDING_BY_THREAD)
-        .inputs(&[Input::Of(&[0, 1, 2, 3])])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
             install_splatter_constants(e);
             let mode = case.word(0);
@@ -847,13 +876,17 @@ fn splatter_init() {
             e.register_double(0x004d_ee70, move |_, _| {
                 if mode == 2 { 768u32 } else { 720u32 }.into_ret()
             });
-            let alloc_fail = mode == 3;
+            let failed_allocation = match mode {
+                3 => 2,
+                4 => 1,
+                _ => 0,
+            };
             let count = e.mem.alloc(4);
             e.mem.set_u32(count, 0);
             e.register_double(NI_ALLOCATE, move |e, a| {
                 let n = e.mem.u32(count) + 1;
                 e.mem.set_u32(count, n);
-                if alloc_fail && n == 2 {
+                if n == failed_allocation {
                     return 0u32.into_ret();
                 }
                 patterned(e, a[0]).into_ret()
@@ -1015,7 +1048,7 @@ fn splatter_build_geometry() {
     ))
     .family_with_doubles(&SCENE)
     .family_with_doubles(&crt::CRT)
-    .family(&dispatch::DISPATCH)
+    .family_with_doubles(&dispatch::DISPATCH)
     .family_with_doubles(&forms::FORMS)
     .family(&pathing::PATHING)
     .family_with_doubles(&nimain::NIMAIN)
@@ -1024,14 +1057,24 @@ fn splatter_build_geometry() {
     .family_with_doubles(&game_update::GAME_UPDATE)
     .family(&leaf::LEAVES)
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
+    // Empty geometry also covers null array allocations. Later cases fail
+    // the node, first shape/property, or second shape/property allocation.
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8]), Input::Flag])
+    .expect_stops(|case| matches!(case.word(0), 4 | 6 | 8))
     .setup(|e, case| {
         install_splatter_constants(e);
         map_page(e, NODE_VT);
         e.mem.set_u32(NODE_VT + 0xdc, ATTACH_FN);
         e.register(ATTACH_FN, |_, _| Ret::default());
 
-        e.set_global::<u8>(SPLATTER_SECOND_LAYER, case.word(1) as u8);
+        let mode = case.word(0);
+        let count = match mode {
+            0 | 3 => 0,
+            1 => 1,
+            _ => 2,
+        };
+        let second = case.word(1) != 0 || mode >= 7;
+        e.set_global::<u8>(SPLATTER_SECOND_LAYER, u8::from(second));
         e.set_global::<f32>(SPLATTER_W_RADIUS, 0.875);
         e.set_global::<f32>(SPLATTER_H_RADIUS, 0.5);
         e.set_global::<u32>(SPLATTER_TEXTURES, 0x1010);
@@ -1054,13 +1097,29 @@ fn splatter_build_geometry() {
             e.mem.set_f32(setting_val, v);
             setting_val.into_ret()
         });
-        e.register_double(OPERATOR_NEW, |e, a| patterned(e, a[0]).into_ret());
-        e.register_double(NI_ALLOCATE, |e, a| patterned(e, a[0]).into_ret());
+        e.register_double(OPERATOR_NEW, move |e, a| {
+            if mode == 3 { 0u32 } else { patterned(e, a[0]) }.into_ret()
+        });
+        let mut allocation = 0;
+        e.register_double(NI_ALLOCATE, move |e, a| {
+            allocation += 1;
+            if mode == allocation + 3 {
+                0u32
+            } else {
+                patterned(e, a[0])
+            }
+            .into_ret()
+        });
         e.register_double(0x00a5_ecb0, |e, a| {
             e.mem.set_u32(a[0], NODE_VT);
             a[0].into_ret()
         });
-        e.register_double(0x00a7_4410, |_, a| a[0].into_ret());
+        let rng_state = patterned(e, 4);
+        e.register_double(0x00a7_4410, move |e, a| {
+            assert_eq!(e.mem.u32(rng_state), count * 5);
+            assert_eq!(a[1], count * 4);
+            a[0].into_ret()
+        });
         e.register_double(0x00b8_1200, |_, a| a[0].into_ret());
         e.register_double(0x0043_9410, |_, _| Ret::default());
         e.register_double(0x00b5_7e30, |_, _| Ret::default());
@@ -1068,15 +1127,32 @@ fn splatter_build_geometry() {
             e.mem.set_u32(a[0], a[1]);
             Ret::default()
         });
-        let rng_state = patterned(e, 0x20);
-        e.mem.set_u32(rng_state, 0x1357_9bdf);
+        e.register_double(0x0047_6be0, move |e, a| {
+            assert_eq!(a[0], rng_state);
+            let draws = [
+                0x9eca_5913u32,
+                0x1133_4455,
+                0xd895_71ac,
+                0x724a_9871,
+                0xef2a_6598,
+                0x2fee_36aa,
+                0x8181_bb12,
+                0x5347_091f,
+                0xc974_6835,
+                0x1862_abcd,
+            ];
+            let i = e.mem.u32(rng_state);
+            e.mem.set_u32(rng_state, i + 1);
+            draws[i as usize].into_ret()
+        });
+        e.mem.set_u32(rng_state, 0);
         e.register_double(0x0047_6c00, move |_, _| rng_state.into_ret());
         e.register_double(0x0047_6b70, |_, a| {
             let lo = f32::from_bits(a[0]);
             let hi = f32::from_bits(a[1]);
             f64::from(lo + (hi - lo) * 0.375).into_ret()
         });
-        vec![case.word(0), 1.375f32.to_bits(), 0.625f32.to_bits()]
+        vec![count, 1.375f32.to_bits(), 0.625f32.to_bits()]
     })
     .run()
     .assert_same();
@@ -1086,6 +1162,7 @@ fn splatter_build_geometry() {
 fn matrix3_set_identity() {
     Diff::new(entry!(0x004d_fdd0, u4::matrix3_set_identity(Ptr)))
         .family(&SCENE)
+        .control_words(ROUNDING_BY_THREAD)
         .setup(|e, _| vec![patterned(e, 0x24)])
         .run()
         .assert_same();
@@ -1319,17 +1396,25 @@ fn splatter_update_frame() {
         .family_with_doubles(&forms::FORMS)
         .family(&draw_f::DRAW_F)
         .control_words(ROUNDING_BY_THREAD)
-        .inputs(&[Input::Of(&[0, 1, 2])])
+        .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             install_splatter_constants(e);
             map_page(e, OWNER_VT);
             e.mem.set_u32(OWNER_VT + 0xf0, DETACH_AT_FN);
-            e.register(DETACH_AT_FN, |_, _| Ret::default());
+            e.register(DETACH_AT_FN, |e, a| {
+                let children = e.mem.u32(a[0] + 0xa0);
+                assert_eq!(a[1], 1);
+                e.mem.set_u32(children + 4 * a[1], 0);
+                Ret::default()
+            });
             let mode = case.word(0);
             e.set_global::<u8>(SPLATTER_UPDATE_ENABLED, u8::from(mode != 0));
             e.set_global::<u32>(SPLATTER_RUNNING_TOTAL, 12);
             e.set_global::<u32>(SPD_TAG_GLOBAL, SPD_TAG_LITERAL);
-            e.set_global::<f32>(FRAME_TIMER_GLOBAL + 0xc, 0.375);
+            e.set_global::<f32>(
+                FRAME_TIMER_GLOBAL + 0xc,
+                if mode == 3 { 0.08125 } else { 0.375 },
+            );
 
             // Three child nodes: expired, fading (ratio >= threshold), and young (ratio < threshold), plus null slot.
             let n_expired = patterned(e, 0x20);
@@ -1355,7 +1440,11 @@ fn splatter_update_frame() {
             e.mem.set_f32(e_young + 0x14, 1.0);
             e.mem.set_u32(e_young + 0x18, 2);
 
-            let owner = make_scene_node(e, OWNER_VT, &[0, n_expired, n_fading, n_young]);
+            let owner = if mode == 3 {
+                make_scene_node(e, OWNER_VT, &[])
+            } else {
+                make_scene_node(e, OWNER_VT, &[0, n_expired, n_fading, n_young])
+            };
             e.set_global::<u32>(SPLATTER_NODE_OWNER, owner);
 
             e.register_double(0x00a5_bdd0, move |_, a| {
@@ -1434,7 +1523,14 @@ fn splatter_add() {
 
             let mode = case.word(0);
             e.set_global::<u8>(SPLATTER_UPDATE_ENABLED, u8::from(mode != 0));
-            e.set_global::<u32>(SPLATTER_RUNNING_TOTAL, if mode == 1 { 10 } else { 3 });
+            e.set_global::<u32>(
+                SPLATTER_RUNNING_TOTAL,
+                match mode {
+                    1 => 10,
+                    3 => 8,
+                    _ => 3,
+                },
+            );
             e.set_global::<u32>(SPD_TAG_GLOBAL, SPD_TAG_LITERAL);
             let root = patterned(e, 0x40);
             e.mem.set_u32(root, ROOT_VT);
@@ -1448,7 +1544,10 @@ fn splatter_add() {
             e.register_double(0x0040_3e20, move |_, _| dur_slot.into_ret());
 
             let node = patterned(e, 0x40);
-            e.register_double(MAKE_SPLATTER_NODE, move |_, _| node.into_ret());
+            e.register_double(MAKE_SPLATTER_NODE, move |_, a| {
+                assert_eq!(a[0], if mode == 3 { 2 } else { 5 });
+                node.into_ret()
+            });
             e.register_double(NI_ALLOCATE, move |e, a| {
                 if mode == 4 { 0 } else { patterned(e, a[0]) }.into_ret()
             });
@@ -1723,9 +1822,12 @@ fn clear_object_links_0043b3b0() {
         u4::clear_object_links_0043b3b0(Ptr, u32)
     ))
     .family(&SCENE)
+    .family(&leaf::LEAVES)
     .family(&dispatch::DISPATCH)
     .family_with_doubles(&cell_refs::CELL_REFS)
-    .inputs(&[Input::Flag])
+    .inputs(&[Input::Of(&[0, 1, 2])])
+    // Even a null object reaches the virtual node query.
+    .expect_stops(|case| case.word(0) == 2)
     .setup(|e, case| {
         map_page(e, INVALID_LINK_INDEX);
         e.set_global::<u16>(INVALID_LINK_INDEX, 0xffff);
@@ -1737,10 +1839,10 @@ fn clear_object_links_0043b3b0() {
 
         let leaf_hit = make_scene_node(e, LEAF_VT, &[]);
         let leaf_miss = make_scene_node(e, LEAF_VT, &[]);
-        let root = if case.word(0) != 0 {
-            make_scene_node(e, NODE_VT, &[leaf_hit, leaf_miss])
-        } else {
-            leaf_miss
+        let root = match case.word(0) {
+            0 => leaf_miss,
+            1 => make_scene_node(e, NODE_VT, &[leaf_hit, leaf_miss]),
+            _ => 0,
         };
         e.register_double(FIND_LINK_43B3B0, move |_, a| {
             if a[1] == leaf_hit { 4u32 } else { 0xffffu32 }.into_ret()
@@ -1766,9 +1868,12 @@ fn clear_object_links_00a35910() {
         u4::clear_object_links_00a35910(Ptr, u32)
     ))
     .family(&SCENE)
+    .family(&leaf::LEAVES)
     .family(&dispatch::DISPATCH)
     .family_with_doubles(&animation::ANIMATION)
-    .inputs(&[Input::Flag])
+    .inputs(&[Input::Of(&[0, 1, 2])])
+    // Even a null object reaches the virtual node query.
+    .expect_stops(|case| case.word(0) == 2)
     .setup(|e, case| {
         map_page(e, INVALID_LINK_INDEX);
         e.set_global::<u16>(INVALID_LINK_INDEX, 0xffff);
@@ -1780,10 +1885,10 @@ fn clear_object_links_00a35910() {
 
         let leaf_hit = make_scene_node(e, LEAF_VT, &[]);
         let leaf_miss = make_scene_node(e, LEAF_VT, &[]);
-        let root = if case.word(0) != 0 {
-            make_scene_node(e, NODE_VT, &[leaf_hit, leaf_miss])
-        } else {
-            leaf_miss
+        let root = match case.word(0) {
+            0 => leaf_miss,
+            1 => make_scene_node(e, NODE_VT, &[leaf_hit, leaf_miss]),
+            _ => 0,
         };
         e.register_double(0x00a3_5910, move |_, a| {
             if a[1] == leaf_hit { 5u32 } else { 0xffffu32 }.into_ret()

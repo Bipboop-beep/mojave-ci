@@ -66,12 +66,6 @@ const CHUNK_QNAM: u32 = 0x4d41_4e51;
 const CHUNK_YNAM: u32 = 0x4d41_4e59;
 const CHUNK_ZNAM: u32 = 0x4d41_4e5a;
 
-#[allow(clippy::cast_possible_truncation)]
-#[inline]
-fn low16(value: u32) -> u16 {
-    value as u16
-}
-
 #[inline]
 fn point_x(e: &mut Engine, point: u32) -> f64 {
     typed_call!(
@@ -420,7 +414,7 @@ pub fn region_save_size(e: &mut Engine) -> u16 {
     let count = e
         .call(LIST_COUNT_5AE380, &args![manager.wrapping_add(4)])
         .u32();
-    low16(2u32.wrapping_add(count.wrapping_mul(8)))
+    crate::word_as::<u16>(2u32.wrapping_add(count.wrapping_mul(8)))
 }
 
 fn polygon_bound(e: &mut Engine, this: Ptr, offset: u32, use_x: bool, smallest: bool) -> f64 {
@@ -438,7 +432,7 @@ fn polygon_bound(e: &mut Engine, this: Ptr, offset: u32, use_x: bool, smallest: 
         cached > limit
     };
     if is_cached {
-        return cached;
+        return x87_load32(e.mem.u32(this.addr().wrapping_add(offset)));
     }
     let mut node = this.addr();
     while node != 0 && node_item(e, node) != 0 {
@@ -816,12 +810,10 @@ pub fn polygon_edge_scale(e: &mut Engine, this: Ptr, point: u32, radius: u32) ->
         return 0.0;
     }
     let one: f64 = e.global(DOUBLE_ONE_ADDR);
-    if x87_load32(radius) < one && inside {
+    if x87_load32(radius) < one {
         return 1.0;
     }
     let mut best = x87_store32(x87_load32(e.global::<u32>(FLOAT_MAX_ADDR)));
-    let two: f64 = e.global(DOUBLE_TWO_ADDR);
-    let zero: f64 = e.global(DOUBLE_ZERO_ADDR);
     let mut node = base;
     let mut done = false;
     loop {
@@ -866,11 +858,11 @@ pub fn polygon_edge_scale(e: &mut Engine, this: Ptr, point: u32, radius: u32) ->
             .to_bits(),
         ));
         let numer = x87_store32(x87_add(x87_sub(x87_load32(d), x87_m32(b)), x87_m32(a)));
-        let denom = x87_mul(x87_load32(c), two);
+        let denom = x87_mul(x87_load32(c), e.global::<f64>(DOUBLE_TWO_ADDR));
         let t = x87_store32(x87_div(x87_m32(numer), denom));
         let dist_sq = if x87_load32(c) <= x87_load32(t) {
             x87_quiet_bits(b)
-        } else if x87_load32(t) <= zero {
+        } else if x87_load32(t) <= e.global::<f64>(DOUBLE_ZERO_ADDR) {
             x87_quiet_bits(a)
         } else {
             x87_store32(x87_sub(x87_m32(a), x87_mul(x87_load32(t), x87_m32(t))))

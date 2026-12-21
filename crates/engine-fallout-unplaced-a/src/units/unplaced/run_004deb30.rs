@@ -518,15 +518,14 @@ pub fn fn_004df040(e: &mut Engine, count: u32, width_scale: f32, depth_scale: f3
 
             // Which quarter of the texture: 0.5 when the random value is
             // not above 0.0 (NaN included), else 0.0.
-            let zero: f64 = e.global(ZERO_01012060);
             let random = e.call(0x004d_fea0, &[]).f64();
-            let u = if random > zero {
+            let u = if random > e.global::<f64>(ZERO_01012060) {
                 0.0
             } else {
                 f32::from_bits(x87_store32(e.global::<f64>(HALF_01011588)))
             };
             let random = e.call(0x004d_fea0, &[]).f64();
-            let v = if random > zero {
+            let v = if random > e.global::<f64>(ZERO_01012060) {
                 0.0
             } else {
                 f32::from_bits(x87_store32(e.global::<f64>(HALF_01011588)))
@@ -574,17 +573,17 @@ pub fn fn_004df040(e: &mut Engine, count: u32, width_scale: f32, depth_scale: f3
                 }
             }
 
-            let half = fld_copy(e.global::<f32>(HALF_01016248));
-            let quarter_corners = [(half, half), (0.0, half), (half, 0.0), (0.0, 0.0)];
             let uv_base = first.wrapping_mul(8).wrapping_add(uvs);
-            for (j, ((cu, cv), temps)) in quarter_corners.iter().zip(UV_TEMPORARIES).enumerate() {
-                let pair = e
-                    .call(POINT2_CONSTRUCT, &args![at(temps[0]), *cu, *cv])
-                    .u32();
+            for (j, temps) in UV_TEMPORARIES.into_iter().enumerate() {
+                let half = || fld_copy(e.global::<f32>(HALF_01016248));
+                let cv = if j < 2 { half() } else { 0.0 };
+                let cu = if j % 2 == 0 { half() } else { 0.0 };
+                let pair = e.call(POINT2_CONSTRUCT, &args![at(temps[0]), cu, cv]).u32();
                 let sum = e
                     .call(0x004d_fe30, &args![pair, at(temps[1]), uv_offset])
                     .u32();
-                copy_words(e, sum, uv_base.wrapping_add(8 * j as u32), 2);
+                e.mem
+                    .set_u64(uv_base.wrapping_add(8 * j as u32), e.mem.u64(sum));
             }
             if second_layer(e) {
                 let whole_corners = [(1.0f32, 1.0f32), (0.0, 1.0), (1.0, 0.0), (0.0, 0.0)];
@@ -593,7 +592,8 @@ pub fn fn_004df040(e: &mut Engine, count: u32, width_scale: f32, depth_scale: f3
                     whole_corners.iter().zip(SECOND_UV_TEMPORARIES).enumerate()
                 {
                     let pair = e.call(POINT2_CONSTRUCT, &args![at(temp), *cu, *cv]).u32();
-                    copy_words(e, pair, uv_base.wrapping_add(8 * j as u32), 2);
+                    e.mem
+                        .set_u64(uv_base.wrapping_add(8 * j as u32), e.mem.u64(pair));
                 }
             }
 
@@ -1226,6 +1226,34 @@ mod tests {
         assert_eq!(calls_to(&log, 0x0043_9410), vec![vec![shape, property]]);
         assert_eq!(calls_to(&log, 0x00b5_7e30), vec![vec![shape, 0, 0]]);
         assert_eq!(calls_to(&log, 0x0090_00dc), vec![vec![node, shape, 1]]);
+    }
+
+    #[test]
+    fn geometry_reloads_texture_constants_after_each_call() {
+        let mut e = geometry_engine(false);
+        let mut draws = 0;
+        e.register_double(RANDOM_NEXT, move |e, _| {
+            draws += 1;
+            // Both texture rolls yield 0.5, with a different threshold for each.
+            e.set_global(ZERO_01012060, if draws == 4 { 0.75f64 } else { 0.0 });
+            eax(0xc000_0000)
+        });
+        let mut pairs = 0;
+        e.register_double(POINT2_CONSTRUCT, move |e, a| {
+            e.mem.set_u32(a[0], a[1]);
+            e.mem.set_u32(a[0] + 4, a[2]);
+            pairs += 1;
+            e.set_global(HALF_01016248, 0.25f32 * pairs as f32);
+            eax(a[0])
+        });
+        e.call_log = Some(vec![]);
+        e.call(0x004d_f040, &args![1u32, 1.25f32, 0.75f32]);
+        let log = e.call_log.take().unwrap();
+        let uv = calls_to(&log, 0x00a7_4410)[0][5];
+        assert_eq!(
+            floats(&e, uv, 8),
+            vec![0.75, 0.25, 0.5, 0.5, 1.25, 0.0, 0.5, 0.0]
+        );
     }
 
     #[test]

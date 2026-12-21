@@ -295,6 +295,7 @@ fn start_loads_the_setting_model_and_reads_its_time() {
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0048_cee0, 0x0067_33e0, 0x0082_2b40])
     .goes_by_address(&[0x0040_a300])
+    .family_with_doubles(&engine_typed::scene::SCENE)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = rig(e);
