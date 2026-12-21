@@ -230,6 +230,7 @@ mod bhkdashpotaction_dispatch {
 
             args![this, cinfo].to_vec()
         })
+        .goes_by_address(&[0x004b_4db0])
         .run()
         .assert_same();
     }
