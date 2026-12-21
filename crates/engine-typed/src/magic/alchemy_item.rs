@@ -721,8 +721,3 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0040_36d0, is_water(Ptr<AlchemyItem>) -> bool),
     ]
 }
-
-pub(super) fn has_item_flag(e: &mut Engine, item: u32, mask: u32) -> bool {
-    let value = typed_call!(crate::forms::FAMILY, 0x0040_29d0, crate::forms::unplaced_a_001::alchemy_item_has_flag(e, crate::word_as(item), mask));
-    value & 0xff != 0
-}

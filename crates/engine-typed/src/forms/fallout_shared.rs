@@ -4513,19 +4513,6 @@ pub fn construct_radiation_stage(e: &mut Engine, this: u32) -> u32 {
     this
 }
 
-fn construct_threshold(e: &mut Engine, this: u32, vtable: u32, kind: u32) -> u32 {
-    typed_call!(
-        super::FAMILY,
-        0x0048_3370,
-        super::tesform::construct(e, this)
-    );
-    e.mem.set_u32(this, vtable);
-    typed_call!(crate::forms::FAMILY, 0x0040_19f0, crate::forms::unplaced_a_001::stage_data_construct(e, crate::word_as(at(this, 0x18))));
-    e.call(0x004f_15a0, &args![this, kind]);
-    typed_call!(crate::forms::FAMILY, 0x0040_1b20, crate::forms::unplaced_a_001::stage_initialize_data(e, crate::word_as(this)));
-    this
-}
-
 // Typed from 005912d0
 /// Constructor of the component at +0x18 of `BGSMusicType`: `00402d30` on the object, the vtable
 /// `01033ab8`, and `004037b0` on the string at +0x4. Returns `this`.
@@ -5345,54 +5332,6 @@ pub fn insert_radiation_stage(e: &mut Engine, stage: u32) {
     e.set_global(RADIATION_STAGES, array);
 }
 
-fn insert_threshold(e: &mut Engine, stage: u32, count_addr: u32, table_addr: u32) {
-    let new_count = low_byte(e.global::<u32>(count_addr).wrapping_add(1));
-    let array = engine_core::typed_call!(crate::forms::FAMILY, 0x0040_24e0, crate::forms::unplaced_a_001::alloc_zeroed_word_array(e, u32::from(new_count)));
-    let mut out = 0u32;
-    let mut placed = false;
-    let mut i = 0u32;
-    while i < e.global::<u32>(count_addr) {
-        let mine = typed_call!(
-            crate::scripts::FAMILY,
-            0x0050_0940,
-            crate::scripts::run::plus_18(e, crate::word_as(stage))
-        );
-        let other_stage = e
-            .mem
-            .u32(e.global::<u32>(table_addr).wrapping_add(i.wrapping_mul(4)));
-        let other = typed_call!(
-            crate::scripts::FAMILY,
-            0x0050_0940,
-            crate::scripts::run::plus_18(e, crate::word_as(other_stage))
-        );
-        if e.mem.u32(mine) > e.mem.u32(other) && !placed {
-            e.mem
-                .set_u32(array.wrapping_add(out.wrapping_mul(4)), stage);
-            out = out.wrapping_add(1);
-            placed = true;
-        }
-        let other_stage = e
-            .mem
-            .u32(e.global::<u32>(table_addr).wrapping_add(i.wrapping_mul(4)));
-        e.mem
-            .set_u32(array.wrapping_add(out.wrapping_mul(4)), other_stage);
-        out = out.wrapping_add(1);
-        i = i.wrapping_add(1);
-    }
-    if !placed {
-        e.mem
-            .set_u32(array.wrapping_add(out.wrapping_mul(4)), stage);
-    }
-    let old = e.global::<u32>(table_addr);
-    typed_call!(
-        crate::draw_f::FAMILY,
-        0x0040_1030,
-        crate::draw_f::memory::operator_delete(e, crate::word_as(old))
-    );
-    e.set_global(count_addr, u32::from(new_count));
-    e.set_global(table_addr, array);
-}
-
 // Typed from 00592110
 pub fn remove_radiation_stage(e: &mut Engine, stage: u32) {
     if e.global::<u32>(RADIATION_STAGE_COUNT) == 0 {
@@ -5980,19 +5919,6 @@ pub fn save_radiation_stage(e: &mut Engine, this: u32) {
         crate::forms::tesform::close_form(e, crate::word_as(this))
     );
 }
-/// This unit's functions, by exe address.
-#[rustfmt::skip]
-
-const HUNGER_COUNT:u32=0x011c_3198;
-const SLEEP_COUNT: u32 = 0x011c_31b0;
-
-fn threshold_entry(e: &Engine, count_addr: u32, index: u32) -> u32 {
-    if index >= e.global::<u32>(count_addr) {
-        return 0;
-    }
-    let table = e.global::<u32>(count_addr + 4);
-    e.mem.u32(table.wrapping_add(index.wrapping_mul(4)))
-}
 
 fn reached_stage(
     e: &mut Engine,
@@ -6072,66 +5998,6 @@ fn resolve_stage_spell(e: &mut Engine, this: u32, id: u32) {
         0x0050_f9a0,
         crate::forms::object::set_previous(e, crate::word_as(this), crate::word_as(spell))
     );
-}
-
-fn prepare_survival_stage(e: &mut Engine, stage: u32) -> bool {
-    if typed_call!(
-        crate::dispatch::FAMILY,
-        0x0040_13e0,
-        crate::dispatch::form_words::flag_8(e, crate::word_as(stage))
-    ) {
-        return false;
-    }
-    e.with_stack(4, |e, slot| {
-        let id = typed_call!(
-            crate::pathing::FAMILY,
-            0x0044_1110,
-            crate::pathing::location::world_space(e, crate::word_as(stage))
-        );
-        e.mem.set_u32(slot.addr(), id);
-        if id != 0 {
-            let file = typed_call!(
-                super::FAMILY,
-                0x0048_4e60,
-                super::tesform::get_file(e, stage, -1i32)
-            );
-            typed_call!(
-                super::FAMILY,
-                0x0048_5d50,
-                super::tesform::add_compile_index(e, slot.addr(), file)
-            );
-            let qualified = e.mem.u32(slot.addr());
-            resolve_stage_spell(e, stage, qualified);
-        }
-    });
-    typed_call!(
-        super::FAMILY,
-        0x0048_4ab0,
-        super::tesform::set_flag_8(e, stage, true)
-    );
-    true
-}
-
-fn clear_threshold_pair(e: &mut Engine, pair: u32) {
-    typed_call!(
-        crate::main_unit::FAMILY,
-        0x0084_3170,
-        crate::main_unit::lifecycle::bgsreconstructformsinallfilesmap_clear_field_4(
-            e,
-            engine_core::Ptr::new(pair)
-        )
-    );
-}
-
-fn release_stage_storage(e: &mut Engine, stage: u32, flags: u32) -> u32 {
-    if flags & 1 != 0 {
-        typed_call!(
-            crate::draw_f::FAMILY,
-            0x0040_1030,
-            crate::draw_f::memory::operator_delete(e, engine_core::Ptr::new(stage))
-        );
-    }
-    stage
 }
 pub fn funcs() -> Vec<(u32, engine_core::AbiFn)> {
     vec![

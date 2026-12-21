@@ -2669,109 +2669,6 @@ pub fn fill_texture_morphs(
     }
 }
 
-/// Empty all three pointers before consulting the allocator. A zero request
-/// is the only false return, even if a test double lets the length error return.
-fn reserve_empty(
-    e: &mut Engine,
-    this: Ptr,
-    count: u32,
-    stride: u32,
-    limit: impl FnOnce(&mut Engine, Ptr) -> u32,
-    allocate_block: impl FnOnce(&mut Engine, Ptr, u32) -> u32,
-) -> bool {
-    let base = this.addr();
-    clear_pointers(e, base);
-    if count == 0 {
-        return false;
-    }
-    if count > limit(e, this) {
-        typed_call!(super::FAMILY, 0x0065_f640, length_error(e));
-    } else {
-        let block = allocate_block(e, Ptr::new(base + ALLOCATOR), count);
-        e.mem.set_u32(base + FIRST, block);
-        e.mem.set_u32(base + LAST, block);
-        e.mem
-            .set_u32(base + END, block.wrapping_add(count.wrapping_mul(stride)));
-    }
-    true
-}
-
-/// Dispatch each destruction in address order, including spans crossing the
-/// end of the guest address space. The category byte is unused by this path.
-fn walk_elements(
-    e: &mut Engine,
-    mut first: u32,
-    last: u32,
-    allocator: u32,
-    stride: u32,
-    destroy_one: fn(&mut Engine, Ptr, u32),
-) {
-    while first != last {
-        destroy_one(e, Ptr::new(allocator), first);
-        first = first.wrapping_add(stride);
-    }
-}
-
-/// Scalar deleting destructors always return the original element address.
-/// Only the low flag bit permits freeing the storage after destruction.
-fn delete_after(e: &mut Engine, this: Ptr, flags: u32, teardown: fn(&mut Engine, Ptr)) -> Ptr {
-    teardown(e, this);
-    if flags & 1 != 0 {
-        typed_call!(
-            crate::draw_f::FAMILY,
-            0x0040_1030,
-            crate::draw_f::memory::operator_delete(e, this)
-        );
-    }
-    this
-}
-
-/// Destruction may update the vector, so reload the allocation boundaries
-/// before freeing the entire capacity. A shift rounds negative spans down.
-fn release_storage(
-    e: &mut Engine,
-    this: Ptr,
-    stride: u32,
-    drop_range: fn(&mut Engine, Ptr, u32, u32),
-) {
-    let base = this.addr();
-    let first = e.mem.u32(base + FIRST);
-    if first != 0 {
-        let last = e.mem.u32(base + LAST);
-        drop_range(e, this, first, last);
-        let bytes = e.mem.u32(base + END).wrapping_sub(e.mem.u32(base + FIRST));
-        let capacity = if stride.is_power_of_two() {
-            ((bytes as i32) >> stride.trailing_zeros()) as u32
-        } else {
-            elements(bytes, stride)
-        };
-        let current = e.mem.u32(base + FIRST);
-        let allocator = Ptr::new(base + ALLOCATOR);
-        typed_call!(
-            super::FAMILY,
-            0x0064_df10,
-            super::colours::deallocate(e, allocator, current, capacity)
-        );
-    }
-    clear_pointers(e, base);
-}
-
-fn release_string(e: &mut Engine, member: u32) {
-    typed_call!(
-        crate::forms::FAMILY,
-        0x0044_a540,
-        crate::forms::debug_string::destruct(e, member)
-    );
-}
-
-/// The EGM and EGT vectors share the assignment algorithm but use different allocator
-/// and iterator specializations. Each operation still dispatches to its own address.
-#[derive(Clone, Copy)]
-enum MorphStorage {
-    Deltas,
-    Plane,
-}
-
 impl MorphStorage {
     fn len(self, e: &mut Engine, v: Ptr) -> u32 {
         match self {
@@ -2861,29 +2758,6 @@ impl MorphStorage {
         }
         dst
     }
-}
-
-/// The record specialization places the destination above the two saved frame words.
-/// The dispatch tag at frame + 1 is read without first being initialized.
-fn copy_record_range(
-    e: &mut Engine,
-    first: u32,
-    last: u32,
-    destination: u32,
-    stride: u32,
-    assign_records: CopyStep,
-) -> u32 {
-    let bytes = elements(last.wrapping_sub(first), stride).wrapping_mul(stride);
-    e.with_stack(0x1c, |e, frame| {
-        let slot = frame.addr() + 0x18;
-        e.mem.set_u32(slot, destination);
-        e.mem.set_u8(frame.addr() + 3, 0);
-        e.mem.set_u8(frame.addr() + 2, 0);
-        let tag = u32::from(e.mem.u8(frame.addr() + 1));
-        let out = typed_call!(super::FAMILY, 0x0065_fe40, unwrap(e, slot));
-        assign_records(e, first, last, out, tag, 0, 0);
-    });
-    destination.wrapping_add(bytes)
 }
 
 /// This module's functions, by exe address.
