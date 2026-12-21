@@ -766,10 +766,12 @@ pub fn fn_00a25880(e: &mut Engine) {
 /// on the same singleton again (as the exe does; it never returns).
 // Translation incomplete: 00a25b00 - C++ exception unwinding (SEH frame state) is not translated.
 pub fn fn_00a25b00(e: &mut Engine, this: u32) {
-    let singleton = e.mem.u32(SINGLETON);
-    if singleton != 0 {
-        e.call(0x00a2_5b00, &[singleton]);
-        e.call(MEMORY_FREE, &[MEMORY_MANAGER, singleton]);
+    if e.mem.u32(SINGLETON) != 0 {
+        let singleton = e.mem.u32(SINGLETON);
+        if singleton != 0 {
+            e.call(0x00a2_5b00, &[singleton]);
+            e.call(MEMORY_FREE, &[MEMORY_MANAGER, singleton]);
+        }
         e.call(0x00a2_5dd0, &[this, 0]);
     }
     e.call(0x00a2_6240, &[this + 0x3ac]);
@@ -1252,6 +1254,34 @@ mod n079_tests {
         e.register(MEMORY_ALLOCATE, |_, _| 0u32.into_ret());
         e.call(0x00a2_5880, &[]);
         assert_eq!(e.mem.u32(SINGLETON), 0);
+    }
+
+    #[test]
+    fn recursive_destructor_frees_the_saved_singleton_before_clearing_the_outer_list() {
+        let mut e = Engine::new();
+        e.map(0x011f_3000, 0x1000);
+        let outer = e.mem.alloc(0x3b4);
+        let inner = e.mem.alloc(0x3b4);
+        e.mem.set_u32(outer + 0x3ac, 0x6b6b_6b6b);
+        e.mem.set_u32(inner + 0x3ac, 0x6b6b_6b6b);
+        e.mem.set_u32(SINGLETON, inner);
+        e.register_double(MEMORY_FREE, move |e, a| {
+            assert_eq!(a[1], inner);
+            assert_eq!(e.mem.u32(inner + 0x3ac), 0);
+            assert_eq!(e.mem.u32(outer + 0x3ac), 0x6b6b_6b6b);
+            0u32.into_ret()
+        });
+        e.call_log = Some(vec![]);
+        // The global must change on recursive entry for the inner call to terminate.
+        e.set_call_hook(Some(|e, addr, returning| {
+            if addr == 0x00a2_5b00 && !returning && e.call_log.as_ref().unwrap().len() == 2 {
+                e.mem.set_u32(SINGLETON, 0);
+            }
+        }));
+        e.call(0x00a2_5b00, &[outer]);
+        assert_eq!(e.mem.u32(outer + 0x3ac), 0);
+        assert_eq!(calls_to(&e, MEMORY_FREE), vec![vec![MEMORY_MANAGER, inner]]);
+        assert_eq!(calls_to(&e, 0x00a2_5dd0), vec![vec![outer, 0]]);
     }
 
     #[test]

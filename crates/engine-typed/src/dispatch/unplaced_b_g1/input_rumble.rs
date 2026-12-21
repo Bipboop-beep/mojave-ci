@@ -115,14 +115,16 @@ pub fn platform_singleton_construct(e: &mut Engine, this: u32) -> u32 {
 // Typed from 00a25b00
 /// Destructs the platform singleton: tears down any live global at `011f3634` and frees the list at +0x3AC.
 pub fn platform_singleton_destruct(e: &mut Engine, this: u32) {
-    let singleton = e.mem.u32(SINGLETON);
-    if singleton != 0 {
-        typed_call!(
-            FAMILY,
-            0x00a2_5b00,
-            platform_singleton_destruct(e, singleton)
-        );
-        component_memory_free(e, singleton);
+    if e.mem.u32(SINGLETON) != 0 {
+        let singleton = e.mem.u32(SINGLETON);
+        if singleton != 0 {
+            typed_call!(
+                FAMILY,
+                0x00a2_5b00,
+                platform_singleton_destruct(e, singleton)
+            );
+            component_memory_free(e, singleton);
+        }
         typed_call!(FAMILY, 0x00a2_5dd0, platform_ignore_value(e, this, 0u32));
     }
     typed_call!(FAMILY, 0x00a2_6240, node_list_destruct(e, this + 0x3ac));

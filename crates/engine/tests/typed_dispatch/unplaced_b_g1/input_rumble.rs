@@ -419,7 +419,8 @@ fn rumble_step_channel_diff() {
 
 #[test]
 fn list_destruction_frees_each_detached_node_once() {
-    let mut e = Engine::new();
+    let mut e = Engine::new_untyped_for_test();
+    e.typed_apply_for_test(&[&engine_typed::dispatch::DISPATCH], "dispatch");
     let head = alloc_sentinel(&mut e, 8);
     let mut nodes = Vec::new();
     let mut tail = head;
