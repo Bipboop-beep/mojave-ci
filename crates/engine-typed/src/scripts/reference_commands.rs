@@ -526,7 +526,7 @@ pub fn script_queue_player_menu(e: &mut Engine, a: ScriptArgs) -> bool {
     engine_core::typed_call!(
         crate::scripts::FAMILY,
         0x005d_a540,
-        crate::scripts::script_functions_p7::fn_005da540(e, crate::word_as(a))
+        crate::scripts::script_functions_p7::fn_005da540(e, a)
     )
 }
 

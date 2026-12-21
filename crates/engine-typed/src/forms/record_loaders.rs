@@ -4,7 +4,7 @@ use super::{
     component_queries, components, fields, file_records, form_components, inventory_updates,
     lifecycle, methods, operations, plugin_loading, records, tesform, FAMILY,
 };
-use crate::forms::perk::form_id as location_id;
+pub(crate) use crate::forms::perk::form_id as location_id;
 use crate::{ai, cell_refs, magic};
 use engine_core::prelude::*;
 

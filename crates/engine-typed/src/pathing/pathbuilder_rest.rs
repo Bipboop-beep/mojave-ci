@@ -1,6 +1,6 @@
 use crate::pathing::builder_build::copy_point;
 use crate::pathing::builder_detail::float_constant_bits;
-use crate::pathing::pathfind_solvers_b::with_frame;
+use crate::pathing::builder_build::{with_frame, Frame};
 use engine_core::prelude::*;
 use engine_core::types::BSSimpleArray;
 use engine_core::types::NiPoint3;
@@ -268,11 +268,6 @@ const PATH_MANAGER_GET_RAY_CAST_PATH_TO_NAV_MESH: u32 = 0x006e_bbf0;
 // ---------------------------------------------------------------------------
 // Frames and small helpers
 // ---------------------------------------------------------------------------
-
-/// The stack frame of a translated function: a zeroed block standing in for
-/// the game's stack, addressed by the `EBP`-relative offsets the code uses.
-#[derive(Clone, Copy)]
-struct Frame(u32);
 
 fn request(e: &Engine, this: Ptr<PathBuilder>) -> u32 {
     e.get(this, PathBuilder::pRequest)
@@ -3212,13 +3207,6 @@ pub fn fn_006ce2d0(e: &mut Engine, this: Ptr<PathBuilder>, node: u32, next: u32,
         );
         true
     })
-}
-
-impl Frame {
-    /// The address of the local at `EBP + offset`.
-    fn at(self, offset: i32) -> u32 {
-        self.0.wrapping_add(offset as u32)
-    }
 }
 
 impl AttemptLocals {
