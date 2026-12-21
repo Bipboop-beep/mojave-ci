@@ -2099,13 +2099,7 @@ fn component_bucket(table: Ptr, index: u32) -> Ptr {
 }
 
 pub(super) fn component_tree_put_byte(e: &mut Engine, state: u32, byte: u32) {
-    const TS_PENDING_BUFFER: u32 = 8;
-    const TS_PENDING: u32 = 0x14;
-    let buffer = e.mem.u32(state + TS_PENDING_BUFFER);
-    let pending = e.mem.u32(state + TS_PENDING);
-    e.mem
-        .set_u8(buffer.wrapping_add(pending), byte.to_le_bytes()[0]);
-    e.mem.set_u32(state + TS_PENDING, pending.wrapping_add(1));
+    crate::archives::unplaced_b_g3::put_byte(e, state, byte);
 }
 
 pub(super) fn component_send_bits(e: &mut Engine, state: u32, value: u32, length: i32) {

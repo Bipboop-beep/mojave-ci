@@ -826,9 +826,15 @@ const COMPRESS_VERSION: u32 = 0x011a_d7ac;
 
 /// A pending byte.
 fn tree_put_byte(e: &mut Engine, state: u32, byte: u32) {
+    append_pending(e, state, |_| byte as u8);
+}
+
+fn append_pending(e: &mut Engine, state: u32, byte: impl FnOnce(&Engine) -> u8) {
     let buffer = e.mem.u32(state + TS_PENDING_BUFFER);
     let pending = e.mem.u32(state + TS_PENDING);
-    e.mem.set_u8(buffer.wrapping_add(pending), byte as u8);
+    e.mem.set_u8(buffer.wrapping_add(pending), byte(e));
+    // The byte store can change the pending count itself.
+    let pending = e.mem.u32(state + TS_PENDING);
     e.mem.set_u32(state + TS_PENDING, pending.wrapping_add(1));
 }
 
@@ -1723,8 +1729,7 @@ pub fn fn_00b4daf0(e: &mut Engine, state: u32) {
         e.mem.set_u16(state + TS_BIT_BUFFER, 0);
         e.mem.set_u32(state + TS_BIT_COUNT, 0);
     } else if e.mem.i32(state + TS_BIT_COUNT) > 7 {
-        let byte = u32::from(e.mem.u8(state + TS_BIT_BUFFER));
-        tree_put_byte(e, state, byte);
+        append_pending(e, state, |e| e.mem.u8(state + TS_BIT_BUFFER));
         let buffer = e.mem.u16(state + TS_BIT_BUFFER) >> 8;
         e.mem.set_u16(state + TS_BIT_BUFFER, buffer);
         let held = e.mem.i32(state + TS_BIT_COUNT).wrapping_sub(8);
@@ -1743,8 +1748,7 @@ pub fn fn_00b4dbe0(e: &mut Engine, state: u32) {
         let buffer = u32::from(e.mem.u16(state + TS_BIT_BUFFER));
         tree_put_byte(e, state, buffer >> 8);
     } else if e.mem.i32(state + TS_BIT_COUNT) > 0 {
-        let byte = u32::from(e.mem.u8(state + TS_BIT_BUFFER));
-        tree_put_byte(e, state, byte);
+        append_pending(e, state, |e| e.mem.u8(state + TS_BIT_BUFFER));
     }
     e.mem.set_u16(state + TS_BIT_BUFFER, 0);
     e.mem.set_u32(state + TS_BIT_COUNT, 0);

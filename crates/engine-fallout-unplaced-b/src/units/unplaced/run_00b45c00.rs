@@ -1488,6 +1488,7 @@ fn put_byte(e: &mut Engine, state: u32, byte: u32) {
     let buffer = e.mem.u32(state + DS_PENDING_BUFFER);
     let pending = e.mem.u32(state + DS_PENDING);
     e.mem.set_u8(buffer.wrapping_add(pending), byte as u8);
+    let pending = e.mem.u32(state + DS_PENDING);
     e.mem.set_u32(state + DS_PENDING, pending.wrapping_add(1));
 }
 
@@ -1659,12 +1660,14 @@ pub fn fn_00b466b0(e: &mut Engine, stream: u32, dictionary: u32, length: u32) ->
     if stream == 0 || e.mem.u32(stream + STREAM_STATE) == 0 || dictionary == 0 {
         return -2;
     }
-    let state = e.mem.u32(stream + STREAM_STATE);
-    if e.mem.u32(state + DS_WRAP) == 2
-        || (e.mem.u32(state + DS_WRAP) == 1 && e.mem.u32(state + DS_STATUS) != STATUS_INIT)
+    let state_at = |e: &Engine| e.mem.u32(stream + STREAM_STATE);
+    if e.mem.u32(state_at(e) + DS_WRAP) == 2
+        || (e.mem.u32(state_at(e) + DS_WRAP) == 1
+            && e.mem.u32(state_at(e) + DS_STATUS) != STATUS_INIT)
     {
         return -2;
     }
+    let state = state_at(e);
     if e.mem.u32(state + DS_WRAP) != 0 {
         let adler = e.mem.u32(stream + STREAM_ADLER);
         let adler = e
@@ -1974,10 +1977,11 @@ pub fn fn_00b46b70(e: &mut Engine, stream: u32, flush: i32) -> i32 {
             for byte in [0x1fu32, 0x8b, 8, 0, 0, 0, 0, 0] {
                 put_byte(e, state, byte);
             }
-            let level = e.mem.u32(state + DS_LEVEL) as i32;
-            let flags = if level == 9 {
+            let flags = if (e.mem.u32(state + DS_LEVEL) as i32) == 9 {
                 2
-            } else if (e.mem.u32(state + DS_STRATEGY) as i32) < 2 && level >= 2 {
+            } else if (e.mem.u32(state + DS_STRATEGY) as i32) < 2
+                && (e.mem.u32(state + DS_LEVEL) as i32) >= 2
+            {
                 0
             } else {
                 4
@@ -1997,12 +2001,13 @@ pub fn fn_00b46b70(e: &mut Engine, stream: u32, flush: i32) -> i32 {
                 .wrapping_shl(4)
                 .wrapping_add(8))
             .wrapping_shl(8);
-            let level = e.mem.u32(state + DS_LEVEL) as i32;
-            let level_flags = if (e.mem.u32(state + DS_STRATEGY) as i32) >= 2 || level < 2 {
+            let level_flags = if (e.mem.u32(state + DS_STRATEGY) as i32) >= 2
+                || (e.mem.u32(state + DS_LEVEL) as i32) < 2
+            {
                 0
-            } else if level < 6 {
+            } else if (e.mem.u32(state + DS_LEVEL) as i32) < 6 {
                 1
-            } else if level == 6 {
+            } else if (e.mem.u32(state + DS_LEVEL) as i32) == 6 {
                 2
             } else {
                 3
@@ -2087,12 +2092,12 @@ pub fn fn_00b46b70(e: &mut Engine, stream: u32, flush: i32) -> i32 {
         return 1;
     }
     if e.mem.u32(state + DS_WRAP) == 2 {
-        let adler = e.mem.u32(stream + STREAM_ADLER);
         for shift in [0u32, 8, 16, 24] {
+            let adler = e.mem.u32(stream + STREAM_ADLER);
             put_byte(e, state, (adler >> shift) & 0xff);
         }
-        let total = e.mem.u32(stream + STREAM_TOTAL_IN);
         for shift in [0u32, 8, 16, 24] {
+            let total = e.mem.u32(stream + STREAM_TOTAL_IN);
             put_byte(e, state, (total >> shift) & 0xff);
         }
     } else {

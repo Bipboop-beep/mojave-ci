@@ -863,6 +863,65 @@ fn deflate() {
         .assert_same();
 }
 
+// A finished gzip stream goes straight to the trailer. The overlapping destinations
+// let each byte overwrite the next source byte, exposing a cached checksum or size.
+fn trailer_stream(e: &mut Engine, mode: u32) -> (u32, u32, u32) {
+    let stream = e.mem.alloc(0x40);
+    let state = e.mem.alloc(0x16b8);
+    let storage = e.mem.alloc(0x108);
+    // In mode 2 the final trailer byte overlaps the low byte of the output pointer.
+    let output = storage + (0x5au32.wrapping_sub(storage) & 0xff);
+    fill_sentinel(e, output, 8);
+    let pending = match mode {
+        1 => stream + 0x31,
+        2 => stream + 5,
+        _ => e.mem.alloc(8),
+    };
+    e.mem.set_u32(stream, 0);
+    e.mem.set_u32(stream + 4, 0);
+    e.mem.set_u32(stream + 8, 0x8765_4321);
+    e.mem.set_u32(stream + 0xc, output);
+    e.mem.set_u32(stream + 0x10, 8);
+    e.mem.set_u32(stream + 0x14, 0);
+    e.mem.set_u32(stream + 0x1c, state);
+    e.mem.set_u32(stream + 0x30, 0x5a34_7812);
+    e.mem.set_u32(state + 4, 0x29a);
+    e.mem.set_u32(state + 8, pending);
+    e.mem.set_u32(state + 0x10, pending);
+    e.mem.set_u32(state + 0x14, 0);
+    e.mem.set_u32(state + 0x18, 2);
+    e.mem.set_u32(state + 0x20, 0);
+    e.mem.set_u32(state + 0x6c, 0);
+    (stream, state, output)
+}
+
+#[test]
+fn deflate_trailer_reloads_each_word() {
+    Diff::new(entry!(0x00b4_6b70, unplaced_b_g3::deflate(u32, i32) -> i32))
+        .with(check)
+        .inputs(&[Input::Of(&[0, 1, 2])])
+        .setup(|e, c| vec![trailer_stream(e, c.word(0)).0, 4])
+        .run()
+        .assert_same();
+
+    for mode in 0..3 {
+        let mut e = Engine::new();
+        let (stream, state, output) = trailer_stream(&mut e, mode);
+        assert_eq!(unplaced_b_g3::deflate(&mut e, stream, 4), 1);
+        assert_eq!(
+            e.mem.u32(output),
+            if mode == 1 { 0x1212_1212 } else { 0x5a34_7812 }
+        );
+        assert_eq!(
+            e.mem.u32(output + 4),
+            if mode == 2 { 0x5a5a_5a5a } else { 0x8765_4321 }
+        );
+        assert_eq!(e.mem.u32(state + 0x14), 0);
+        assert_eq!(e.mem.u32(stream + 0x14), 8);
+        assert_eq!(e.mem.u32(stream + 0x10), 0);
+    }
+}
+
 #[test]
 fn lm_init() {
     Diff::new(entry!(0x00b4_76f0, unplaced_b_g3::lm_init(u32)))
@@ -1774,14 +1833,52 @@ fn set_data_type() {
 }
 
 #[test]
+fn pending_byte_can_overwrite_its_counter() {
+    for winding_up in [false, true] {
+        for alias in [false, true] {
+            for bits in [8, 16] {
+                let mut e = Engine::new();
+                let state = e.mem.alloc(0x16b8);
+                let pending = if alias { state + 0x14 } else { e.mem.alloc(8) };
+                e.mem.set_u32(state + 8, pending);
+                e.mem.set_u32(state + 0x14, 0);
+                e.mem.set_u16(state + 0x16b0, 0xab05);
+                e.mem.set_u32(state + 0x16b4, bits);
+                if winding_up {
+                    unplaced_b_g3::bi_windup(&mut e, state);
+                } else {
+                    unplaced_b_g3::bi_flush(&mut e, state);
+                }
+                let after_first = if alias { 6 } else { 1 };
+                assert_eq!(e.mem.u32(state + 0x14), after_first + u32::from(bits == 16));
+                if !alias {
+                    assert_eq!(e.mem.u8(pending), 5);
+                }
+                if bits == 16 {
+                    assert_eq!(e.mem.u8(pending + after_first), 0xab);
+                }
+                assert_eq!(e.mem.u32(state + 0x16b4), 0);
+                assert_eq!(
+                    e.mem.u16(state + 0x16b0),
+                    if !winding_up && bits == 8 { 0xab } else { 0 }
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn bi_flush() {
     // Tests bi_valid == 16, 8..15, and < 8.
     Diff::new(entry!(0x00b4_daf0, unplaced_b_g3::bi_flush(u32)))
         .with(check)
-        .inputs(&[Input::Of(&[0, 5, 8, 12, 16])])
+        .inputs(&[Input::Of(&[0, 5, 8, 12, 16]), Input::Flag])
         .setup(|e, c| {
             init_zlib_env(e);
             let (_, state) = init_deflate_stream(e, 6, 9, 1, 0);
+            if c.word(1) != 0 {
+                e.mem.set_u32(state + 8, state + 0x14);
+            }
             e.mem.set_u16(state + 0x16b0, 0xabcd);
             e.mem.set_i32(state + 0x16b4, c.word(0) as i32);
             vec![state]
@@ -1795,10 +1892,13 @@ fn bi_windup() {
     // Tests bi_valid > 8, 1..=8, and 0.
     Diff::new(entry!(0x00b4_dbe0, unplaced_b_g3::bi_windup(u32)))
         .with(check)
-        .inputs(&[Input::Of(&[0, 3, 8, 11])])
+        .inputs(&[Input::Of(&[0, 3, 8, 11]), Input::Flag])
         .setup(|e, c| {
             init_zlib_env(e);
             let (_, state) = init_deflate_stream(e, 6, 9, 1, 0);
+            if c.word(1) != 0 {
+                e.mem.set_u32(state + 8, state + 0x14);
+            }
             e.mem.set_u16(state + 0x16b0, 0x5a3c);
             e.mem.set_i32(state + 0x16b4, c.word(0) as i32);
             vec![state]

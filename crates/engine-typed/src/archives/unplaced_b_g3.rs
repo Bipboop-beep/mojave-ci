@@ -1214,10 +1214,16 @@ pub fn inflate_sync(e: &mut Engine, stream: u32) -> i32 {
 
 // ---- Deflate helpers & functions -------------------------------------------
 
-fn put_byte(e: &mut Engine, state: u32, byte: u32) {
-    let buf = e.mem.u32(state.wrapping_add(DS_PENDING_BUF));
+pub(crate) fn put_byte(e: &mut Engine, state: u32, byte: u32) {
+    append_pending(e, state, |_| low_u8(byte));
+}
+
+fn append_pending(e: &mut Engine, state: u32, byte: impl FnOnce(&Engine) -> u8) {
+    let buffer = e.mem.u32(state.wrapping_add(DS_PENDING_BUF));
     let pending = e.mem.u32(state.wrapping_add(DS_PENDING));
-    e.mem.set_u8(buf.wrapping_add(pending), low_u8(byte));
+    e.mem.set_u8(buffer.wrapping_add(pending), byte(e));
+    // The byte store can change the pending count itself.
+    let pending = e.mem.u32(state.wrapping_add(DS_PENDING));
     e.mem
         .set_u32(state.wrapping_add(DS_PENDING), pending.wrapping_add(1));
 }
@@ -1529,13 +1535,14 @@ pub fn deflate_set_dictionary(e: &mut Engine, stream: u32, dictionary: u32, leng
     if stream == 0 || e.mem.u32(stream.wrapping_add(STREAM_STATE)) == 0 || dict == 0 {
         return -2;
     }
-    let state = e.mem.u32(stream.wrapping_add(STREAM_STATE));
-    if e.mem.u32(state.wrapping_add(DS_WRAP)) == 2
-        || (e.mem.u32(state.wrapping_add(DS_WRAP)) == 1
-            && e.mem.u32(state.wrapping_add(DS_STATUS)) != STATUS_INIT)
+    let state_at = |e: &Engine| e.mem.u32(stream.wrapping_add(STREAM_STATE));
+    if e.mem.u32(state_at(e).wrapping_add(DS_WRAP)) == 2
+        || (e.mem.u32(state_at(e).wrapping_add(DS_WRAP)) == 1
+            && e.mem.u32(state_at(e).wrapping_add(DS_STATUS)) != STATUS_INIT)
     {
         return -2;
     }
+    let state = state_at(e);
     if e.mem.u32(state.wrapping_add(DS_WRAP)) != 0 {
         let adler = e.mem.u32(stream.wrapping_add(STREAM_CHECKSUM));
         let adler = typed_call!(FAMILY, 0x00b4_9e20, adler32(e, adler, dict, length));
@@ -1674,10 +1681,11 @@ pub fn deflate(e: &mut Engine, stream: u32, flush: i32) -> i32 {
             for b in [0x1fu32, 0x8b, 8, 0, 0, 0, 0, 0] {
                 put_byte(e, state, b);
             }
-            let level = e.mem.i32(state.wrapping_add(DS_LEVEL));
-            let flags = if level == 9 {
+            let flags = if e.mem.i32(state.wrapping_add(DS_LEVEL)) == 9 {
                 2
-            } else if e.mem.i32(state.wrapping_add(DS_STRATEGY)) < 2 && level >= 2 {
+            } else if e.mem.i32(state.wrapping_add(DS_STRATEGY)) < 2
+                && e.mem.i32(state.wrapping_add(DS_LEVEL)) >= 2
+            {
                 0
             } else {
                 4
@@ -1695,12 +1703,13 @@ pub fn deflate(e: &mut Engine, stream: u32, flush: i32) -> i32 {
                 .wrapping_shl(4)
                 .wrapping_add(8)
                 .wrapping_shl(8);
-            let level = e.mem.i32(state.wrapping_add(DS_LEVEL));
-            let level_flags = if e.mem.i32(state.wrapping_add(DS_STRATEGY)) >= 2 || level < 2 {
+            let level_flags = if e.mem.i32(state.wrapping_add(DS_STRATEGY)) >= 2
+                || e.mem.i32(state.wrapping_add(DS_LEVEL)) < 2
+            {
                 0
-            } else if level < 6 {
+            } else if e.mem.i32(state.wrapping_add(DS_LEVEL)) < 6 {
                 1
-            } else if level == 6 {
+            } else if e.mem.i32(state.wrapping_add(DS_LEVEL)) == 6 {
                 2
             } else {
                 3
@@ -1821,12 +1830,12 @@ pub fn deflate(e: &mut Engine, stream: u32, flush: i32) -> i32 {
         return 1;
     }
     if e.mem.u32(state.wrapping_add(DS_WRAP)) == 2 {
-        let adler = e.mem.u32(stream.wrapping_add(STREAM_CHECKSUM));
         for shift in [0u32, 8, 16, 24] {
+            let adler = e.mem.u32(stream.wrapping_add(STREAM_CHECKSUM));
             put_byte(e, state, (adler >> shift) & 0xff);
         }
-        let total = e.mem.u32(stream.wrapping_add(STREAM_TOTAL_IN));
         for shift in [0u32, 8, 16, 24] {
+            let total = e.mem.u32(stream.wrapping_add(STREAM_TOTAL_IN));
             put_byte(e, state, (total >> shift) & 0xff);
         }
     } else {
@@ -1907,7 +1916,10 @@ pub fn deflate_stored(e: &mut Engine, state: u32, flush: u32) -> u32 {
         .u32(state.wrapping_add(DS_PENDING_BUF_SIZE))
         .wrapping_sub(5);
     if limit > max_pending {
-        limit = max_pending;
+        limit = e
+            .mem
+            .u32(state.wrapping_add(DS_PENDING_BUF_SIZE))
+            .wrapping_sub(5);
     }
     loop {
         if e.mem.u32(state.wrapping_add(DS_LOOKAHEAD)) <= 1 {
@@ -3787,8 +3799,7 @@ pub fn bi_flush(e: &mut Engine, state: u32) {
         e.mem.set_u16(state.wrapping_add(DS_BI_BUF), 0);
         e.mem.set_u32(state.wrapping_add(DS_BI_VALID), 0);
     } else if e.mem.i32(state.wrapping_add(DS_BI_VALID)) > 7 {
-        let byte = u32::from(e.mem.u8(state.wrapping_add(DS_BI_BUF)));
-        put_byte(e, state, byte);
+        append_pending(e, state, |e| e.mem.u8(state.wrapping_add(DS_BI_BUF)));
         let buf = e.mem.u16(state.wrapping_add(DS_BI_BUF)) >> 8;
         e.mem.set_u16(state.wrapping_add(DS_BI_BUF), buf);
         let held = e.mem.i32(state.wrapping_add(DS_BI_VALID)).wrapping_sub(8);
@@ -3805,8 +3816,7 @@ pub fn bi_windup(e: &mut Engine, state: u32) {
         let buf = u32::from(e.mem.u16(state.wrapping_add(DS_BI_BUF)));
         put_byte(e, state, buf >> 8);
     } else if e.mem.i32(state.wrapping_add(DS_BI_VALID)) > 0 {
-        let byte = u32::from(e.mem.u8(state.wrapping_add(DS_BI_BUF)));
-        put_byte(e, state, byte);
+        append_pending(e, state, |e| e.mem.u8(state.wrapping_add(DS_BI_BUF)));
     }
     e.mem.set_u16(state.wrapping_add(DS_BI_BUF), 0);
     e.mem.set_u32(state.wrapping_add(DS_BI_VALID), 0);
