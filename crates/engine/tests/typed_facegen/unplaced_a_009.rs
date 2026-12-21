@@ -1590,7 +1590,7 @@ fn matrix_add_assign_transpose_sum_squares_and_string_map_ctor() {
         e.register(0x005b_5e40, |_, _| Ret::default());
         vec![a, b]
     })
-    .goes_by_address(&[0x0055_9450])
+    .family(&leaf::LEAVES)
     .run()
     .assert_same();
 
