@@ -817,7 +817,7 @@ fn fo_island_listener_on_activate_marks_and_wakes_entities() {
             Ret::default()
         });
         e.register(f100, |e, a| e.mem.u32(a[0] + 4).into_ret());
-        e.register(f150, move |_, _| u32::from(s != 4).into_ret());
+        e.register_double(f150, move |_, _| u32::from(s != 4).into_ret());
         e.register(f1d0, |_, _| 0x5555u32.into_ret());
         e.register_double(fdc, move |e, a| {
             push_log(e, log, 0xdc, a[0], a[1]);
@@ -826,13 +826,13 @@ fn fo_island_listener_on_activate_marks_and_wakes_entities() {
         e.register(0x0062_9ab0, |e, a| (e.mem.u32(a[0]) + a[1] * 4).into_ret());
         e.register(0x004b_5a50, |e, a| e.mem.u32(a[0]).into_ret());
         e.register(0x0056_f930, |_, a| a[0].into_ret());
-        e.register(0x008d_6f30, move |_, _| {
+        e.register_double(0x008d_6f30, move |_, _| {
             if s == 4 { 0u32 } else { 0x4444 }.into_ret()
         });
         e.register_double(0x0054_97a0, move |_, _| {
             if s == 5 { 0 } else { cell_obj }.into_ret()
         });
-        e.register(0x008c_7aa0, move |_, _| u32::from(s == 3).into_ret());
+        e.register_double(0x008c_7aa0, move |_, _| u32::from(s == 3).into_ret());
         e.register_double(0x0054_abd0, move |e, a| {
             push_log(e, log, 0xabd0, a[0], a[1]);
             Ret::default()
@@ -1045,7 +1045,7 @@ fn fo_island_listener_on_deactivate_covers_lighting_jip_seam_and_transform_sync(
         e.register_double(0x004b_5a80, move |_, _| {
             if s == 16 { 0 } else { body }.into_ret()
         });
-        e.register(0x0043_b300, move |_, _| u32::from(s != 17).into_ret());
+        e.register_double(0x0043_b300, move |_, _| u32::from(s != 17).into_ret());
         e.register_double(0x0047_b4d0, move |_, _| u32::from(s == 14).into_ret());
         e.register_double(0x0057_3f00, move |e, a| {
             push_log(e, log, 0x3f00, a[0], a[1]);

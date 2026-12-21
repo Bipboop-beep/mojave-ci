@@ -206,11 +206,11 @@ fn unplaced_b_g5_static_floats_and_simd() {
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[
             Input::Of(&[
-                0.371_25f32.to_bits(),
-                (-1.333_333_4f32).to_bits(),
-                16_777_215.5f32.to_bits(),
-                0.0f32.to_bits(),
-                f32::INFINITY.to_bits(),
+                0x3ebe_147b, // 0.37125
+                0xbfaa_aaab, // -1.3333334
+                0x4b80_0000, // 16777215.5
+                0x0000_0000, // 0.0
+                0x7f80_0000, // infinity
                 0x7f80_0123, // sNaN
             ]),
             Input::Of(&[0, 1]),

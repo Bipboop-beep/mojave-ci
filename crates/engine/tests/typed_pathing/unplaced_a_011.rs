@@ -928,7 +928,7 @@ fn smoother_shrinking_and_validation() {
         unplaced_a_011::shrink_all_vertices(Ptr)
     ))
     .with(with_all_smoother_families)
-    .inputs(&[Input::Of(&[0.375f32.to_bits(), 0.73125f32.to_bits()])])
+    .inputs(&[Input::Of(&[0x3ec0_0000, 0x3f3b_3333])])
     .setup(|e, c| {
         init_smoother_world(e);
         let this = make_smoother(e);

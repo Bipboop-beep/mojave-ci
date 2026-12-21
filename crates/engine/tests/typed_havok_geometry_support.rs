@@ -824,8 +824,6 @@ mod support_matrix {
         [0, 1, 2, 3].map(|i| e.mem.f32(at + 4 * i))
     }
 
-    type Log = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
-
     #[test]
     fn builds_the_matrix_and_the_normal() {
         Diff::new(entry!(

@@ -191,9 +191,9 @@ fn unplaced_b_g5_bink_quad_outlines_and_wireframe() {
     .family(&draw::DRAW)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[
-        Input::Of(&[1.375f32.to_bits(), (-13.125f32).to_bits(), 0x7f80_0123]),
-        Input::Of(&[2.625f32.to_bits(), (-7.333_333_5f32).to_bits()]),
-        Input::Of(&[0.371_25f32.to_bits(), 1.777_777_8f32.to_bits()]),
+        Input::Of(&[0x3fb0_0000, 0xc152_0000, 0x7f80_0123]),
+        Input::Of(&[0x4028_0000, 0xc0ea_aaab]),
+        Input::Of(&[0x3ebe_147b, 0x3fe3_8e39]),
     ])
     .setup(|e, case| {
         map_page(e, 0x011f_4000);
@@ -258,8 +258,8 @@ fn unplaced_b_g5_bink_quad_outlines_and_wireframe() {
     .family(&draw::DRAW)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[
-        Input::Of(&[3.141_592_7f32.to_bits(), (-11.375f32).to_bits()]),
-        Input::Of(&[0.773_125f32.to_bits(), 1.333_333_4f32.to_bits()]),
+        Input::Of(&[0x4049_0fdb, 0xc136_0000]),
+        Input::Of(&[0x3f45_eb85, 0x3faa_aaab]),
     ])
     .setup(|e, case| {
         let out = e.mem.alloc(0x120);

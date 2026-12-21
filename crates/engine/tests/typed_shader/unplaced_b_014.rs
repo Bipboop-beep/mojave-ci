@@ -82,7 +82,7 @@ fn register_interp_vtable(e: &mut Engine, always_update: bool, eval_ok: bool, ev
         Ret::default()
     });
     let mut slots = vec![0u32; 0xd8 / 4];
-    slots[0x04 / 4] = INTERP_DELETE;
+    slots[1] = INTERP_DELETE;
     slots[0x9c / 4] = INTERP_UPDATE;
     slots[0xbc / 4] = INTERP_POST_LOAD;
     slots[0xd4 / 4] = INTERP_ALWAYS_UPDATE;

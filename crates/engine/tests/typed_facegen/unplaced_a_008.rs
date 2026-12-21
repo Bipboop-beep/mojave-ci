@@ -28,9 +28,9 @@ const SENTINEL: u8 = 0x6b;
 
 /// Float bit patterns: fractional asymmetric values, negative zero, signaling NaN and quiet NaN.
 const FLOAT_BITS: [u32; 6] = [
-    1.375_f32.to_bits(),
-    (-3.141_592_5_f32).to_bits(),
-    0.000_123_45_f32.to_bits(),
+    0x3fb0_0000, // 1.375
+    0xc049_0fda, // -3.1415925
+    0x3901_725b, // 0.00012345
     0x8000_0000, // -0.0
     0x7f80_0001, // signaling NaN -> quieted by FLD/FSTP
     0x7fc1_2345, // quiet NaN with payload

@@ -454,26 +454,26 @@ fn clear_first_word_after_self() {
 }
 
 const ASIN_INPUTS: &[u32] = &[
-    (-0.875f32).to_bits(),
-    (-0.33333334f32).to_bits(),
-    0.0f32.to_bits(),
-    0.375f32.to_bits(),
-    0.7125f32.to_bits(),
-    0.9999f32.to_bits(),
+    0xbf60_0000, // -0.875
+    0xbeaa_aaab, // -0.33333334
+    0x0000_0000, // 0.0
+    0x3ec0_0000, // 0.375
+    0x3f36_6666, // 0.7125
+    0x3f7f_f972, // 0.9999
     0x7f80_0001,
 ];
 
 const ATAN2_Y_INPUTS: &[u32] = &[
-    1.375f32.to_bits(),
-    (-0.625f32).to_bits(),
-    0.33333334f32.to_bits(),
+    0x3fb0_0000, // 1.375
+    0xbf20_0000, // -0.625
+    0x3eaa_aaab, // 0.33333334
     0x7f80_0001,
 ];
 
 const ATAN2_X_INPUTS: &[u32] = &[
-    (-2.125f32).to_bits(),
-    0.75f32.to_bits(),
-    (-0.1f32).to_bits(),
+    0xc008_0000, // -2.125
+    0x3f40_0000, // 0.75
+    0xbdcc_cccd, // -0.1
 ];
 
 fn install_asin(e: &mut Engine) {
@@ -687,9 +687,7 @@ fn find_shader_property_backward() {
             e.mem.set_u32(prop_bad + 0x1c, 5);
             let mode = case.word(0);
             e.register_double(0x00a5_9d30, move |_, a| {
-                if a[0] == geom_nested && mode == 1 {
-                    prop_ok.into_ret()
-                } else if a[0] == geom_direct && mode == 2 {
+                if (a[0] == geom_nested && mode == 1) || (a[0] == geom_direct && mode == 2) {
                     prop_ok.into_ret()
                 } else {
                     prop_bad.into_ret()
@@ -1175,7 +1173,7 @@ fn point2_add() {
     const BX_BITS: &[u32] = &[
         (-2.625f32).to_bits(),
         0.1f32.to_bits(),
-        3.1415927f32.to_bits(),
+        0x4049_0fdb, // 3.1415927
     ];
     Diff::new(entry!(0x004d_fe30, u4::point2_add(Ptr, Ptr, Ptr) -> Ptr))
         .family(&SCENE)

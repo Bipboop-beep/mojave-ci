@@ -1,8 +1,6 @@
 //! Differential tests for `unplaced-b-017` (29 native functions in `dispatch::unplaced_b_g4_b`).
 
-#[path = "../gamebryo/configure.rs"]
-mod configure;
-use configure::Configure;
+use super::configure::Configure;
 
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -516,7 +514,7 @@ fn havok_ragdoll_copy_sort_and_keys() {
         .run()
         .assert_same();
 
-    let key_cases: &[([f32; 3], [f32; 3])] = &[
+    let key_cases: [([f32; 3], [f32; 3]); 8] = [
         ([1.375, -2.625, 0.3125], [1.375, -2.625, 0.3125]),
         ([1.375, -2.625, 0.3125], [1.376, -2.625, 0.3125]),
         ([1.375, -2.625, 0.3125], [1.375, -2.624, 0.3125]),
@@ -896,7 +894,7 @@ fn havok_character_poses_and_constraints() {
         .run()
         .assert_same();
 
-    let axes: &[[f32; 4]] = &[
+    let axes: [[f32; 4]; 7] = [
         [0.3125, -1.375, 2.625, 0.0],
         [2.625, 0.3125, -1.375, 0.0],
         [-1.375, 2.625, 0.1875, 0.0],

@@ -556,7 +556,7 @@ fn texture_data() {
         let pd = make_pd(e, width, height);
         let repl_pd = make_pd(e, 4, 4);
         set(e, w.texture + 0x3c, if c.word(1) == 2 { 0 } else { pd });
-        e.register(0x00ff_2f10, move |_, _| ret(repl_pd));
+        e.register_double(0x00ff_2f10, move |_, _| ret(repl_pd));
         set(e, 0x011a_9600, 0x00ff_2f10);
         let fmt_slot = e.mem.alloc(0x44);
         set(e, fmt_slot + 0xc, 21);
@@ -564,7 +564,7 @@ fn texture_data() {
         set(e, w.renderer + 0x708, fmt_slot);
         set(e, 0x011f_4748, w.renderer);
         e.register(0x00ff_2f14, |_, _| ret(1)); // converter CanConvert (+0x10)
-        e.register(0x00ff_2f18, move |_, _| ret(pd)); // converter Convert (+0x14)
+        e.register_double(0x00ff_2f18, move |_, _| ret(pd)); // converter Convert (+0x14)
         let conv_vt = vtable(e, &[(0x10, 0x00ff_2f14), (0x14, 0x00ff_2f18)]);
         let conv = obj(e, 0x20, conv_vt);
         set(e, 0x011f_4a7c, conv);
@@ -572,13 +572,13 @@ fn texture_data() {
         let d3d = obj(e, 0x20, d3d_vt);
         set(e, 0x0126_f0d8, d3d);
         let surf_bits = e.mem.alloc(0x800);
-        e.register(0x00ff_2f20, move |e, a| {
+        e.register_double(0x00ff_2f20, move |e, a| {
             set(e, a[1], 21);
             set(e, a[1] + 0x18, width);
             set(e, a[1] + 0x1c, 1);
             ret(0)
         });
-        e.register(0x00ff_2f24, move |e, a| {
+        e.register_double(0x00ff_2f24, move |e, a| {
             set(e, a[1], 0x400);
             set(e, a[1] + 4, surf_bits);
             ret(0)
@@ -594,7 +594,7 @@ fn texture_data() {
         );
         let surf = obj(e, 0x20, surf_vt);
         e.register(0x00ff_2f28, |_, _| ret(3));
-        e.register(0x00ff_2f2c, move |e, a| {
+        e.register_double(0x00ff_2f2c, move |e, a| {
             set(e, a[2], surf);
             ret(0)
         });
@@ -607,7 +607,7 @@ fn texture_data() {
             ],
         );
         let d3d_tex = obj(e, 0x40, d3d_tex_vt);
-        e.register(0x00ff_2f30, move |e, a| {
+        e.register_double(0x00ff_2f30, move |e, a| {
             set(e, a[7], d3d_tex);
             ret(0)
         });

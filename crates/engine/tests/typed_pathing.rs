@@ -39517,7 +39517,7 @@ fn pb26_smooth() {
     .translation_calls_plainly(&[0x006d_cfe0])
     .goes_by_address(&[0x006f_25d0, 0x006f_26f0, 0x006f_2810])
     .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
-    .inputs(&[Input::Of(&[0.375f32.to_bits(), 0.73125f32.to_bits()])])
+    .inputs(&[Input::Of(&[0x3ec0_0000, 0x3f3b_3333])])
     .setup(|e, case| {
         let (this, request, _) = pb26_builder(e, &[0, 0], 0, 1);
         pb26_search(e, 1);

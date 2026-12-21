@@ -2000,7 +2000,7 @@ fn set_data_type() {
             let (_, state) = init_deflate_stream(e, 6, 9, 1, 0);
             match c.word(0) {
                 0 => {
-                    e.mem.set_u16(state + 0x8c + 4 * 1, 5); // control byte
+                    e.mem.set_u16(state + 0x8c + 4, 5); // control byte
                     e.mem.set_u16(state + 0x8c + 4 * 65, 100);
                 }
                 1 => {

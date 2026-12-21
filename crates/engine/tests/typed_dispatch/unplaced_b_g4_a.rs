@@ -1,8 +1,6 @@
 //! Differential tests for `unplaced-b-016` (37 native functions in `dispatch::unplaced_b_g4_a`).
 
-#[path = "../gamebryo/configure.rs"]
-mod configure;
-use configure::Configure;
+use super::configure::Configure;
 
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
