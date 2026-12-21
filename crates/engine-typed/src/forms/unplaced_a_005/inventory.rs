@@ -17,7 +17,7 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
 /// Global pointer addresses.
 const PLAYER_GLOBAL: u32 = 0x011d_ea3c;
-const GLOBAL_011DDF38: u32 = 0x011d_df38;
+const BGS_SAVE_LOAD_GAME: u32 = 0x011d_df38;
 const DATA_HANDLER_GLOBAL: u32 = 0x011c_3f2c;
 const SAVE_LOAD_GAME_GLOBAL: u32 = 0x011d_e45c;
 
@@ -113,7 +113,7 @@ pub fn ref_byte_at_81(e: &mut Engine, this: Ptr) -> u8 {
 /// Resets a reference's inventory changes and cleans up its dropped-item list.
 pub fn ref_reset_inventory(e: &mut Engine, this: Ptr, mut keep_extras: u8) {
     let reference = this.addr();
-    let holder = e.mem.u32(GLOBAL_011DDF38);
+    let holder = e.mem.u32(BGS_SAVE_LOAD_GAME);
     if !typed_call!(
         extra_data::FAMILY,
         0x0042_ce10,

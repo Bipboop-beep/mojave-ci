@@ -12,7 +12,7 @@ use engine_typed::{
 };
 
 const PLAYER_GLOBAL: u32 = 0x011d_ea3c;
-const GLOBAL_011DDF38: u32 = 0x011d_df38;
+const BGS_SAVE_LOAD_GAME: u32 = 0x011d_df38;
 const DATA_HANDLER_GLOBAL: u32 = 0x011c_3f2c;
 const SAVE_LOAD_GAME_GLOBAL: u32 = 0x011d_e45c;
 
@@ -294,8 +294,8 @@ fn ref_reset_inventory_exercises_all_branches_and_dropped_loop() {
             e.mem.set_u32(this, vt);
             e.mem.set_u32(vt + 0x100, 0x0077_4100);
             e.register_double(0x0077_4100, move |_, _| u32::from(mode != 4).into_ret());
-            e.map(GLOBAL_011DDF38 & !0xfff, 0x1000);
-            e.set_global(GLOBAL_011DDF38, 0x0560_0000u32);
+            e.map(BGS_SAVE_LOAD_GAME & !0xfff, 0x1000);
+            e.set_global(BGS_SAVE_LOAD_GAME, 0x0560_0000u32);
             e.register_double(0x0042_ce10, move |_, _| u32::from(mode == 1).into_ret());
             e.register_double(0x0057_7de0, move |_, _| u32::from(mode == 2).into_ret());
             e.register_double(0x0055_d310, move |_, _| u32::from(mode != 0).into_ret());

@@ -2,7 +2,7 @@
 
 use super::{alloc_filled, ROUNDING_BY_THREAD};
 use engine_core::prelude::*;
-use engine_core::typed::diff::{Diff, Input};
+use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::typed::leaf;
 use engine_typed::forms::unplaced_a_005::weapons;
 use engine_typed::forms::FORMS;
@@ -39,6 +39,17 @@ fn float_setters_quiet_snans_under_all_rounding_modes() {
         })
         .run()
         .assert_same();
+}
+
+fn weapon_word_store(e: &mut Engine, case: &Case) -> Vec<u32> {
+    let this = alloc_filled(e, 0x260);
+    vec![this, case.word(0)]
+}
+
+fn weapon_word_load<const OFFSET: u32>(e: &mut Engine, case: &Case) -> Vec<u32> {
+    let this = alloc_filled(e, 0x250);
+    e.mem.set_u32(this + OFFSET, case.word(0));
+    vec![this]
 }
 
 #[test]
@@ -127,31 +138,24 @@ fn simple_weapon_getters_and_setters() {
         .run()
         .assert_same();
 
-    for (addr, f) in [
-        (
-            0x0052_15d0u32,
-            entry!(0x0052_15d0, weapons::set_word_21c(Ptr, u32)),
-        ),
-        (
-            0x0052_15f0u32,
-            entry!(0x0052_15f0, weapons::set_word_220(Ptr, u32)),
-        ),
-        (
-            0x0052_1610u32,
-            entry!(0x0052_1610, weapons::set_word_240(Ptr, u32)),
-        ),
-    ] {
-        let _ = addr;
-        Diff::new(f)
-            .family(&FORMS)
-            .inputs(&[Input::Word])
-            .setup(|e, case| {
-                let this = alloc_filled(e, 0x260);
-                vec![this, case.word(0)]
-            })
-            .run()
-            .assert_same();
-    }
+    Diff::new(entry!(0x0052_15d0, weapons::set_word_21c(Ptr, u32)))
+        .family(&FORMS)
+        .inputs(&[Input::Word])
+        .setup(weapon_word_store)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0052_15f0, weapons::set_word_220(Ptr, u32)))
+        .family(&FORMS)
+        .inputs(&[Input::Word])
+        .setup(weapon_word_store)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0052_1610, weapons::set_word_240(Ptr, u32)))
+        .family(&FORMS)
+        .inputs(&[Input::Word])
+        .setup(weapon_word_store)
+        .run()
+        .assert_same();
 
     Diff::new(entry!(0x0052_2440, weapons::word_220_or_244(Ptr, u8) -> u32))
         .family(&FORMS)
@@ -177,27 +181,36 @@ fn simple_weapon_getters_and_setters() {
         .run()
         .assert_same();
 
-    for (entry_fn, offset) in [
-        (
-            entry!(0x0052_24c0, weapons::word_at_22c(Ptr) -> u32),
-            0x22cu32,
-        ),
-        (entry!(0x0052_24e0, weapons::word_at_230(Ptr) -> u32), 0x230),
-        (entry!(0x0052_2500, weapons::word_at_234(Ptr) -> u32), 0x234),
-        (entry!(0x0052_2520, weapons::word_at_238(Ptr) -> u32), 0x238),
-        (entry!(0x0052_2540, weapons::word_at_23c(Ptr) -> u32), 0x23c),
-    ] {
-        Diff::new(entry_fn)
-            .family(&FORMS)
-            .inputs(&[Input::Word])
-            .setup(move |e, case| {
-                let this = alloc_filled(e, 0x250);
-                e.mem.set_u32(this + offset, case.word(0));
-                vec![this]
-            })
-            .run()
-            .assert_same();
-    }
+    Diff::new(entry!(0x0052_24c0, weapons::word_at_22c(Ptr) -> u32))
+        .family(&FORMS)
+        .inputs(&[Input::Word])
+        .setup(weapon_word_load::<0x22c>)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0052_24e0, weapons::word_at_230(Ptr) -> u32))
+        .family(&FORMS)
+        .inputs(&[Input::Word])
+        .setup(weapon_word_load::<0x230>)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0052_2500, weapons::word_at_234(Ptr) -> u32))
+        .family(&FORMS)
+        .inputs(&[Input::Word])
+        .setup(weapon_word_load::<0x234>)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0052_2520, weapons::word_at_238(Ptr) -> u32))
+        .family(&FORMS)
+        .inputs(&[Input::Word])
+        .setup(weapon_word_load::<0x238>)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0052_2540, weapons::word_at_23c(Ptr) -> u32))
+        .family(&FORMS)
+        .inputs(&[Input::Word])
+        .setup(weapon_word_load::<0x23c>)
+        .run()
+        .assert_same();
 
     Diff::new(entry!(0x0052_2560, weapons::word_364_or_two(Ptr, u8) -> u32))
         .family(&FORMS)

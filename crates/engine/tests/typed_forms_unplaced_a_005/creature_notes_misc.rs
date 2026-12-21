@@ -3,7 +3,7 @@
 
 use super::{alloc_filled, ROUNDING_BY_THREAD};
 use engine_core::prelude::*;
-use engine_core::typed::diff::{Diff, Input};
+use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::typed::leaf;
 use engine_typed::forms::unplaced_a_005::creature_notes_misc;
 use engine_typed::forms::FORMS;
@@ -100,56 +100,54 @@ fn vcall_slot_a0_or_zero_paths() {
     .assert_same();
 }
 
+fn map_destruction(e: &mut Engine, _: &Case) -> Vec<u32> {
+    let this = alloc_filled(e, 0x14);
+    let buckets_initial = alloc_filled(e, 0x20);
+    let buckets_updated = alloc_filled(e, 0x20);
+    let log = alloc_filled(e, 8);
+    e.mem.set_u32(this + 8, buckets_initial);
+    e.register_double(0x0043_8af0, move |e, a| {
+        // Mutate [this+8] to verify the destructor reloads it before freeing.
+        e.mem.set_u32(log, e.mem.u32(a[0]));
+        e.mem.set_u32(a[0] + 8, buckets_updated);
+        Ret::default()
+    });
+    e.register_double(0x00aa_10f0, move |e, a| {
+        e.mem.set_u32(log + 4, a[0]);
+        Ret::default()
+    });
+    vec![this]
+}
+
 #[test]
 fn ni_tmap_destructors_and_set_u16_0e() {
-    for (addr, func) in [
-        (
-            0x0055_8f80,
-            entry!(
-                0x0055_8f80,
-                creature_notes_misc::map_refr_node_destruct(Ptr)
-            ),
-        ),
-        (
-            0x0055_9080,
-            entry!(
-                0x0055_9080,
-                creature_notes_misc::map_form_refr_destruct(Ptr)
-            ),
-        ),
-        (
-            0x0055_9230,
-            entry!(
-                0x0055_9230,
-                creature_notes_misc::map_refr_multibound_destruct(Ptr)
-            ),
-        ),
-    ] {
-        let _ = addr;
-        Diff::new(func)
-            .family(&FORMS)
-            .family_with_doubles(&dispatch::DISPATCH)
-            .setup(|e, _| {
-                let this = alloc_filled(e, 0x14);
-                let buckets_initial = alloc_filled(e, 0x20);
-                let buckets_updated = alloc_filled(e, 0x20);
-                let log = alloc_filled(e, 8);
-                e.mem.set_u32(this + 8, buckets_initial);
-                e.register_double(0x0043_8af0, move |e, a| {
-                    // Mutate [this+8] to verify the destructor reloads it before freeing.
-                    e.mem.set_u32(log, e.mem.u32(a[0]));
-                    e.mem.set_u32(a[0] + 8, buckets_updated);
-                    Ret::default()
-                });
-                e.register_double(0x00aa_10f0, move |e, a| {
-                    e.mem.set_u32(log + 4, a[0]);
-                    Ret::default()
-                });
-                vec![this]
-            })
-            .run()
-            .assert_same();
-    }
+    Diff::new(entry!(
+        0x0055_8f80,
+        creature_notes_misc::map_refr_node_destruct(Ptr)
+    ))
+    .family(&FORMS)
+    .family_with_doubles(&dispatch::DISPATCH)
+    .setup(map_destruction)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x0055_9080,
+        creature_notes_misc::map_form_refr_destruct(Ptr)
+    ))
+    .family(&FORMS)
+    .family_with_doubles(&dispatch::DISPATCH)
+    .setup(map_destruction)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x0055_9230,
+        creature_notes_misc::map_refr_multibound_destruct(Ptr)
+    ))
+    .family(&FORMS)
+    .family_with_doubles(&dispatch::DISPATCH)
+    .setup(map_destruction)
+    .run()
+    .assert_same();
 
     Diff::new(entry!(
         0x0055_9490,
@@ -231,36 +229,33 @@ fn map_set_at_u8_insert_update_and_collision() {
     .assert_same();
 }
 
+fn shape_construction(e: &mut Engine, _: &Case) -> Vec<u32> {
+    e.mem.map(0x0126_8000, 0x1000);
+    e.mem.set_u32(0x0126_8250, 7);
+    e.mem.set_u32(0x0126_8274, 13);
+    let this = alloc_filled(e, 0x18);
+    e.register_double(0x0056_e6f0, |e, a| {
+        e.mem.set_u32(a[0], 0x0103_0000);
+        e.mem.set_u32(a[0] + 4, 1);
+        a[0].into_ret()
+    });
+    vec![this]
+}
+
 #[test]
 fn bhk_shape_constructors_and_simple_readers() {
-    for func in [
-        entry!(
-            0x0056_e6c0,
-            creature_notes_misc::bhk_sphere_rep_shape_construct(Ptr) -> Ptr
-        ),
-        entry!(
-            0x0056_e690,
-            creature_notes_misc::bhk_convex_shape_construct(Ptr) -> Ptr
-        ),
-    ] {
-        Diff::new(func)
-            .family(&FORMS)
-            .family_with_doubles(&havok::HAVOK)
-            .setup(|e, _| {
-                e.mem.map(0x0126_8000, 0x1000);
-                e.mem.set_u32(0x0126_8250, 7);
-                e.mem.set_u32(0x0126_8274, 13);
-                let this = alloc_filled(e, 0x18);
-                e.register_double(0x0056_e6f0, |e, a| {
-                    e.mem.set_u32(a[0], 0x0103_0000);
-                    e.mem.set_u32(a[0] + 4, 1);
-                    a[0].into_ret()
-                });
-                vec![this]
-            })
-            .run()
-            .assert_same();
-    }
+    Diff::new(entry!(0x0056_e6c0, creature_notes_misc::bhk_sphere_rep_shape_construct(Ptr) -> Ptr))
+        .family(&FORMS)
+        .family_with_doubles(&havok::HAVOK)
+        .setup(shape_construction)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0056_e690, creature_notes_misc::bhk_convex_shape_construct(Ptr) -> Ptr))
+        .family(&FORMS)
+        .family_with_doubles(&havok::HAVOK)
+        .setup(shape_construction)
+        .run()
+        .assert_same();
 
     Diff::new(entry!(0x0059_bb30, creature_notes_misc::word_at_24(Ptr) -> u32))
         .family(&FORMS)
