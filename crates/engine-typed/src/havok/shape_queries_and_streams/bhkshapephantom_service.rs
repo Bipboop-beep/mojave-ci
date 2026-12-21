@@ -5,7 +5,6 @@ use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 
-const MATRIX_FROM_TRANSFORM: u32 = 0x0062_4b10;
 
 const MATRIX_SIZE: u32 = 0x24;
 
@@ -45,7 +44,7 @@ pub fn bhk_shape_phantom_get_viewer_strings(e: &mut Engine, this: Ptr, strings: 
                     e, this, transform
                 )
             );
-            e.call(MATRIX_FROM_TRANSFORM, &args![game, transform]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4b10, crate::havok::unplaced_a_006::hk_to_ni_rotation_copy(e, crate::word_as(game), crate::word_as(transform)); registers game, transform);
             engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0045_8620, crate::cell_refs::tes_p2::fn_00458620(e,crate::word_as(game.addr() + MATRIX_SIZE),crate::word_as(transform.addr() + 0x30)));
             let text = e
                 .call(MATRIX_GET_VIEWER_STRING, &args![game, ROTATION_LABEL])

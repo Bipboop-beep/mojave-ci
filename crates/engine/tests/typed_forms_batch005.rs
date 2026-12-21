@@ -1762,7 +1762,7 @@ fn head_part_init_item() {
             let (part, _) = hp_init_world(e, &[0x1, 0x12, 0x3]);
             vec![part]
         })
-        .goes_by_address(&[0x0090_5330])
+        .goes_by_address(&[0x0062_4700, 0x0090_5330])
         .run()
         .assert_same();
 }
@@ -1806,7 +1806,7 @@ fn head_part_save() {
             e.mem.set_u32(this + 0x4c, next);
             vec![this]
         })
-        .goes_by_address(&[0x0048_a520])
+        .goes_by_address(&[0x0048_a520, 0x0062_4700])
         .run()
         .assert_same();
 }

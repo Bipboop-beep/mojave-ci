@@ -1967,7 +1967,6 @@ fn conditions_from_005fd550() {
     Diff::new(entry!(0x0060_0f10, components::ni_t_map_idle_anim_root_p_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_paths(&[&[Arguments(&[Sample(0), Bits(1)]), Answer(0x0060_0e50, &[Sample(2)]), Answer(0x0040_1030, &[Sample(3)])], &[Arguments(&[Sample(0), Zero]), Answer(0x0060_0e50, &[Sample(2)])]], false).run().assert_same();
     Diff::new(entry!(0x0060_0f40, components::ni_t_string_template_map_idle_anim_root_p_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_paths(&[&[Arguments(&[Sample(0), Bits(1)]), Answer(0x0060_0d90, &[Sample(2)]), Answer(0x0040_1030, &[Sample(3)])], &[Arguments(&[Sample(0), Zero]), Answer(0x0060_0d90, &[Sample(2)])]], false).run().assert_same();
     Diff::new(entry!(0x0060_0f70, components::destruct_5(Ptr, u32) -> Ptr))
-        .family(&FORMS)
         .with_paths(
             &[
                 &[
@@ -2781,7 +2780,6 @@ fn queries_from_004615a0() {
     Diff::new(
         entry!(0x0046_1980, components::tesdatahandler_query_cell_array_compact(Ptr, u32) -> u32),
     )
-    .family(&FORMS)
     .family(&LEAVES)
     .with_paths(
         &[&[

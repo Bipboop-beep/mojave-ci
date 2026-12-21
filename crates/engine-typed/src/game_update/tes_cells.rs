@@ -7,7 +7,6 @@ use engine_core::{args, typed_call, Engine, Ptr};
 
 const LOADED_DATA: u32 = 0x64;
 const LOADED_FLAGS: u32 = 0x10;
-const FORM_FLAGS_ADDRESS: u32 = 0x0062_4700;
 const TREE_UPDATE_FLAG: u32 = 0x0119_b8c8;
 const ALLOW_UNUSED_PURGE: u32 = 0xb5;
 const CLEANUP_LOCK: u32 = 0x011f_4480;
@@ -62,7 +61,7 @@ pub fn is_cell_water(e: &mut Engine, base: u32) -> bool {
 
 // Typed from 00452460
 pub fn form_has_flags(e: &mut Engine, form: u32, mask: u32) -> bool {
-    let flags = e.call(FORM_FLAGS_ADDRESS, &args![form]).u32();
+    let flags = engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4700, crate::havok::unplaced_a_006::island_entities_array(e, crate::word_as(form)); registers form).u32();
     e.mem.u32(flags) & mask != 0
 }
 

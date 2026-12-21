@@ -123,7 +123,6 @@ const TERRAIN_FLAG: u32 = 0x28;
 /// The pending list `005524f0` appends to under its lock, and its add (by address).
 const PENDING_LOCK: u32 = 0x011c_a1a0;
 const PENDING_LIST: u32 = 0x011c_a174;
-const PENDING_LIST_ADD: u32 = 0x0063_1540;
 /// The task queue's enable byte (`readers::setting_byte` of `011df1b8`) and its queue
 /// (`011df1c4`); the queueing of a task (`0087d160`, by address) and the second task's tag.
 const QUEUE_ENABLED: u32 = 0x011d_f1b8;
@@ -570,7 +569,7 @@ pub fn queue_pending(e: &mut Engine, node: u32) {
             0x0063_3c90,
             animation::queued::pointer_init(e, slot, Ptr::new(node))
         );
-        e.call(PENDING_LIST_ADD, &args![PENDING_LIST, slot]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x0063_1540, crate::havok::unplaced_a_006::ni_pointer_list_push_front(e, crate::word_as(PENDING_LIST), crate::word_as(slot)); registers PENDING_LIST, slot);
         typed_call!(
             dispatch::FAMILY,
             0x0045_cec0,

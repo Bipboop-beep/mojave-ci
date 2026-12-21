@@ -19260,5 +19260,7 @@ mod plugin_loading;
 mod record_streams;
 #[path = "typed_forms/record_values.rs"]
 mod record_values;
+#[path = "typed_forms/unplaced_a_006.rs"]
+mod unplaced_a_006;
 #[path = "typed_forms/unplaced_a_009.rs"]
 mod unplaced_a_009;

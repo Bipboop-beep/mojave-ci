@@ -242,10 +242,7 @@ pub fn tesdatahandler_query_topic_info_list_function(
     argument: u32,
 ) -> u32 {
     const LIST_TOPIC_INFOS: u32 = 0x110;
-    e.call(
-        0x0061_f360,
-        &args![argument, this.byte_add(LIST_TOPIC_INFOS)],
-    )
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0061_f360, crate::forms::unplaced_a_006::list_insert_ordered(e, crate::word_as(argument), crate::word_as(this.byte_add(LIST_TOPIC_INFOS))); registers argument, this.byte_add(LIST_TOPIC_INFOS))
     .u32()
 }
 
@@ -7469,7 +7466,7 @@ pub fn idle_anim_root_construct(e: &mut Engine, this: Ptr, path: Ptr) -> Ptr {
         0x0086_4280,
         crate::dispatch::unplaced_b_g2::large_array_set_size(e, crate::word_as(this), 1u32)
     );
-    e.call(0x0060_0ab0, &args![this, 1u32]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0060_0ab0, crate::forms::unplaced_a_006::set_word_14(e, crate::word_as(this), crate::word_as(1u32)); registers this, 1u32);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0086_4280,
@@ -7479,7 +7476,7 @@ pub fn idle_anim_root_construct(e: &mut Engine, this: Ptr, path: Ptr) -> Ptr {
             1u32
         )
     );
-    e.call(0x0060_0ab0, &args![base + ROOT_LOOSE_IDLE_ARRAY, 1u32]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0060_0ab0, crate::forms::unplaced_a_006::set_word_14(e, crate::word_as(base + ROOT_LOOSE_IDLE_ARRAY), crate::word_as(1u32)); registers base + ROOT_LOOSE_IDLE_ARRAY, 1u32);
     engine_core::typed_call!(
         crate::crt::FAMILY,
         0x0040_3d30,

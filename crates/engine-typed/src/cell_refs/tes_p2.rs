@@ -2039,7 +2039,7 @@ pub fn fn_00459750(e: &mut Engine, this: Ptr<TES>) {
         }
     }
     let bound = ni_pointer_get(e, Ptr::new(this.addr() + 0xc0));
-    e.call(0x0062_8da0, &args![bound]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x0062_8da0, crate::havok::unplaced_a_006::loaded_area_bound_clear(e, crate::word_as(bound)); registers bound);
 }
 
 // Typed from 00459840

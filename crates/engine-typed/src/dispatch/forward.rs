@@ -3388,8 +3388,7 @@ pub fn adjust_and_forward_27(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
 
 // Typed from 005ffbd0
 pub fn tesidlemanager_forward(e: &mut Engine, this: Ptr) {
-    const TESIDLEMANAGER_FORWARD_TARGET: u32 = 0x0060_0b90;
-    e.call(TESIDLEMANAGER_FORWARD_TARGET, &args![this]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0060_0b90, crate::forms::unplaced_a_006::idle_array_destruct(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00600d70
@@ -3502,8 +3501,7 @@ pub fn forward_10(e: &mut Engine, this: Ptr) {
 
 // Typed from 00618940
 pub fn run_forward(e: &mut Engine, this: Ptr) {
-    const RUN_FORWARD_TARGET: u32 = 0x0061_bcf0;
-    e.call(RUN_FORWARD_TARGET, &args![this]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0061_bcf0, crate::forms::unplaced_a_006::large_array_destruct(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 006189a0

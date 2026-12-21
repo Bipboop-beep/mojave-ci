@@ -28372,6 +28372,8 @@ mod symmetric_agents;
 mod vector_geometry;
 #[path = "typed_havok/world_shapes.rs"]
 mod world_shapes;
+#[path = "typed_havok/unplaced_a_006.rs"]
+mod unplaced_a_006;
 
 #[test]
 fn filter_phantom_pair() {

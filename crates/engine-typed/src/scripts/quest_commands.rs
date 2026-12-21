@@ -245,7 +245,6 @@ const DIALOG_TEXT_OFF: u32 = 0x0103_99b8;
 const DIALOG_TEXT_ON: u32 = 0x0103_99bc;
 const DOUBLE_RADIANS_PER_DEGREE: u32 = 0x0102_3128;
 const EFFECT_MODEL_STRING_OFFSET: u32 = 0x18;
-const RESET_DIALOGUE_ELEMENT: u32 = 0x0061_f280;
 const EMPTY_STRING: u32 = 0x0101_1584;
 const EQUIPPED_TEXT_GLOBAL: u32 = 0x011d_2a0c;
 const EXTRA_TYPE_SECURITRON_FACE: u32 = 0x8f;
@@ -5138,7 +5137,7 @@ pub fn reset_dialogue_flags(e: &mut Engine) -> bool {
                         );
                         let element = e.mem.u32(slot);
                         if element != 0 {
-                            e.call(RESET_DIALOGUE_ELEMENT, &args![element]);
+                            engine_core::typed_call!(crate::forms::FAMILY, 0x0061_f280, crate::forms::unplaced_a_006::topic_info_clear_said_once(e, crate::word_as(element)); registers element);
                         }
                     }
                 }

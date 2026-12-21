@@ -1436,7 +1436,7 @@ pub fn bhk_entity_listener_add_entity(e: &mut Engine, this: Ptr, entity: u32) {
         e.call(0x00fd_f1c0, &args![entity + FIELD_4]);
         e.with_stack(FRAME_BYTES, |e, cell| {
             e.mem.set_u32(cell.addr(), entity);
-            e.call(0x0063_1540, &args![this.addr() + FIELD_C, cell]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x0063_1540, crate::havok::unplaced_a_006::ni_pointer_list_push_front(e, crate::word_as(this.addr() + FIELD_C), crate::word_as(cell)); registers this.addr() + FIELD_C, cell);
         });
         super::inertia_vectors::component_release_ni_object(e, entity);
     }

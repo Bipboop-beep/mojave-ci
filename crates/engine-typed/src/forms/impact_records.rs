@@ -8699,7 +8699,7 @@ pub fn tes_race_get_face_gen_data(
     );
     e.mem.set_u32(data + 0xe0, value);
     if npc != 0 && !players_own {
-        let mut node = e.call(0x0060_2170, &args![npc]).u32();
+        let mut node = engine_core::typed_call!(crate::forms::FAMILY, 0x0060_2170, crate::forms::unplaced_a_006::member_at_1dc(e, crate::word_as(npc)); registers npc).u32();
         while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
             let item_data = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             let item = e.mem.u32(item_data);
@@ -8708,7 +8708,7 @@ pub fn tes_race_get_face_gen_data(
                 e.mem.set_u32(slot.addr(), item);
                 e.call(APPEND_FACE_DATA, &args![data + 0xe4, slot]);
             });
-            let mut extra = e.call(0x0062_4700, &args![item]).u32();
+            let mut extra = engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4700, crate::havok::unplaced_a_006::island_entities_array(e, crate::word_as(item)); registers item).u32();
             while extra != 0
                 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, extra))
             {

@@ -108,7 +108,7 @@ pub fn fn_0061ba10(e: &mut Engine, filter: u32) -> bool {
         };
         if runs {
             let item = node_item(e, node);
-            ok = fn_0061ba90(e, Ptr::new(item));
+            ok = e.call(0x0061_ba90, &args![item]).bool();
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
@@ -174,7 +174,7 @@ pub fn fn_0061ba90(e: &mut Engine, this: Ptr) -> bool {
 /// growBy)`, `00864280`) when full, moves the words from `index` up by one,
 /// counts the new word in both counts and stores it.
 pub fn fn_0061bc10(e: &mut Engine, this: Ptr<NiTLargeArray>, index: u32, value: u32) {
-    fn_0061bdc0(e, this);
+    e.call(0x0061_bdc0, &args![this]);
     if index > e.get(this, NiTLargeArray::m_uiSize) {
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), value);
@@ -278,7 +278,7 @@ pub fn fn_0061bdc0(e: &mut Engine, this: Ptr<NiTLargeArray>) {
 /// A vtable slot (`0104d2bc`; unnamed in the engine map; `ECX` not read, one byte word,
 /// `RET 4`): [`fn_0061bbf0`] on the byte.
 pub fn fn_0061bbd0(e: &mut Engine, _this: Ptr, kind: u8) -> bool {
-    fn_0061bbf0(e, kind)
+    e.call(0x0061_bbf0, &args![kind]).bool()
 }
 
 // Translated from 0061bbf0 (decompiled, FalloutNV.exe 1.4.0.525)

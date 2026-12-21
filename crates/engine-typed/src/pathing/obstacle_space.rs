@@ -25,7 +25,6 @@ const CELL_IS_IN_STATE_SIX: u32 = 0x0045_0ff0;
 const FLOAT_TO_INT: u32 = 0x00ec_62c0;
 const HAVOK_TRANSFORM_BUILD: u32 = 0x0063_2b40;
 const TRANSFORM_DEFAULT: u32 = 0x0047_6a80;
-const TRANSFORM_FROM_HAVOK: u32 = 0x0062_4ad0;
 const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x0040_1050;
 const MATRIX_TIMES_POINT: u32 = 0x004b_4500;
 const MATRIX_TIMES_MATRIX: u32 = 0x0043_f8d0;
@@ -400,7 +399,7 @@ pub fn prepare_obstacle(e: &mut Engine, data: u32) -> bool {
         e.call(HAVOK_TRANSFORM_BUILD, &args![transform_source, source]);
         e.call(TRANSFORM_DEFAULT, &args![transform]);
         e.mem.set_f32(transform_scale, 1.0);
-        e.call(TRANSFORM_FROM_HAVOK, &args![transform, transform_source]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4ad0, crate::havok::unplaced_a_006::hk_to_ni_transform_copy(e, crate::word_as(transform), crate::word_as(transform_source)); registers transform, transform_source);
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_7c10,

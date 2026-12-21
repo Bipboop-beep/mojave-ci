@@ -2525,7 +2525,7 @@ pub fn fn_009c6160(e: &mut Engine, this: Ptr<Projectile>, _unused_0: u32) {
         };
         current = if object != 0 {
             let world = e.vcall(object, 0x94, &args![]).u32();
-            e.call(0x0062_1480, &args![world]).u32()
+            engine_core::typed_call!(crate::havok::FAMILY, 0x0062_1480, crate::havok::unplaced_a_006::bhk_world_from_hk_world(e, crate::word_as(world)); registers world).u32()
         } else {
             0
         };

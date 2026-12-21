@@ -8899,7 +8899,7 @@ pub fn tes_object_refr_remove_from_all_water(e: &mut Engine, this: Ptr, flag: u8
                             crate::word_as(me)
                         )
                     );
-                    e.call(0x0063_1370, &args![listener, me, 0u32, 1u32]);
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x0063_1370, crate::havok::unplaced_a_006::water_listener_prune_contacts(e, crate::word_as(listener), crate::word_as(me), crate::word_as(0u32), crate::word_as(1u32)); registers listener, me, 0u32, 1u32);
                 }
             }
         }

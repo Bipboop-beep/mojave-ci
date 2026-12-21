@@ -25,7 +25,6 @@ const TYPE_CAMERA_PATH: u32 = 0x0118_c268;
 /// `"DefaultCameraPath"`.
 const DEFAULT_PATH_NAME: u32 = 0x0103_2730;
 /// `0061bc10` (`thiscall`, `RET 8`): inserts a form into a form array at an index.
-const ARRAY_INSERT: u32 = 0x0061_bc10;
 
 /// `__RTDynamicCast(form, 0, TESForm, BGSCameraPath, 0)`.
 fn as_camera_path(e: &mut Engine, form: u32) -> u32 {
@@ -88,7 +87,7 @@ pub fn bgs_camera_path_manager_create_default_path(e: &mut Engine, this: Ptr) {
     e.vcall(path, 0x134, &args![DEFAULT_PATH_NAME]);
     let path = e.mem.u32(DEFAULT_PATH);
     let count = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
-    e.call(ARRAY_INSERT, &args![this, count, path]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0061_bc10, crate::forms::unplaced_a_006::large_array_insert(e, crate::word_as(this), crate::word_as(count), crate::word_as(path)); registers this, count, path);
 }
 
 // Typed from 0058b960
@@ -141,7 +140,7 @@ pub fn fn_0058b970(e: &mut Engine, this: Ptr) {
         }
         i += 1;
     }
-    e.call(0x0060_0bc0, &args![paths]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0060_0bc0, crate::forms::unplaced_a_006::idle_array_compact(e, crate::word_as(paths)); registers paths);
 }
 
 // Typed from 0058ba40

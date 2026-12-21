@@ -2043,7 +2043,7 @@ pub fn destruct_6(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 004fc2e0
 pub fn bgsplaceablewater_construct(e: &mut Engine, this: Ptr) {
-    let flags = e.call(0x0062_4700, &args![this]).u32();
+    let flags = engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4700, crate::havok::unplaced_a_006::island_entities_array(e, crate::word_as(this)); registers this).u32();
     engine_core::typed_call!(
         crate::main_unit::FAMILY,
         0x0084_3170,
@@ -3687,7 +3687,7 @@ pub fn invoke_setter(e: &mut Engine, this: Ptr, index: u32) {
         crate::scene::containers::words_remove_at(e, crate::word_as(array), crate::word_as(index))
     );
     let array = e.mem.u32(this.addr() + FORM_ARRAY);
-    e.call(0x0061_bdc0, &args![array]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0061_bdc0, crate::forms::unplaced_a_006::large_array_compact(e, crate::word_as(array)); registers array);
 }
 
 // Typed from 0058b7d0
@@ -4831,7 +4831,7 @@ pub fn invoke_set_idle_previous(e: &mut Engine, this: Ptr, index: u32) {
         )
     );
     let children = e.mem.u32(this.addr() + FIELD_40);
-    e.call(0x0061_bdc0, &args![children]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0061_bdc0, crate::forms::unplaced_a_006::large_array_compact(e, crate::word_as(children)); registers children);
 }
 
 // Typed from 005ff5d0
@@ -5290,7 +5290,7 @@ pub fn tes_response_load(e: &mut Engine, this: Ptr, file: Ptr) {
 pub fn destruct_9(e: &mut Engine, this: Ptr) {
     const FIELD_1C: u32 = 0x1c;
     const FIELD_4: u32 = 4;
-    e.call(0x0061_bf50, &args![this.addr() + FIELD_1C]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0061_bf50, crate::forms::unplaced_a_006::info_link_array_destruct(e, crate::word_as(this.addr() + FIELD_1C)); registers this.addr() + FIELD_1C);
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0061_8920,

@@ -50,7 +50,6 @@ const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
 const NAME_TEXT: u32 = 0x010c_3ccc;
 
-const NI_MATRIX_FROM_ROTATION: u32 = 0x0062_4b10;
 
 const VSLOT_ATTACH_CHILD: u32 = 0xdc;
 
@@ -165,7 +164,7 @@ pub fn bhk_rigid_body_t_create_display_geometry(e: &mut Engine, this: Ptr, paren
         e.with_stack(0x10, |e, vector| {
             copy_vector(e, vector.addr(), me + 0x30);
             e.with_stack(0x24, |e, matrix| {
-                e.call(NI_MATRIX_FROM_ROTATION, &args![matrix, rotation]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4b10, crate::havok::unplaced_a_006::hk_to_ni_rotation_copy(e, crate::word_as(matrix), crate::word_as(rotation)); registers matrix, rotation);
                 e.with_stack(0xc, |e, point| {
                     engine_core::typed_call!(
                         crate::cell_refs::FAMILY,

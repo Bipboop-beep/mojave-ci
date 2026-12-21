@@ -187,7 +187,7 @@ pub fn init_item(e: &mut Engine, this: Ptr) {
         return;
     }
     e.call(0x0048_aa80, &args![part + 0x24, this]);
-    let mut node = e.call(0x0062_4700, &args![this]).u32();
+    let mut node = engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4700, crate::havok::unplaced_a_006::island_entities_array(e, crate::word_as(this)); registers this).u32();
     let mut previous = 0u32;
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         let data = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
@@ -284,7 +284,7 @@ pub fn save(e: &mut Engine, this: Ptr) {
         0x0048_58f0,
         tesform::add_chunk_byte(e, CHUNK_DATA, flags)
     );
-    let mut node = e.call(0x0062_4700, &args![this]).u32();
+    let mut node = engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4700, crate::havok::unplaced_a_006::island_entities_array(e, crate::word_as(this)); registers this).u32();
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let extra_part = e.mem.u32(item);

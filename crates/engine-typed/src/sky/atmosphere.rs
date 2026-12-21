@@ -24,7 +24,6 @@ const NODE_RTTI: u32 = 0x011f_4a40;
 const ATMOSPHERE_PATH: u32 = 0x0104_eba0;
 const CANNOT_LOAD_MESSAGE: u32 = 0x0104_eb7c;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
-const SKY_COLOR_1: u32 = 0x0062_4700;
 /// The player (a pointer global), its parent cell (`+0x40`) and the relevant water height; a
 /// node's world position (`0045bb80`).
 const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
@@ -366,7 +365,7 @@ pub fn atmosphere_update(e: &mut Engine, this: Ptr, sky: u32, time: f32) {
         }
         if under_water {
             for to in [FOG_COLOR_A, FOG_COLOR_B, FOG_COLOR_C] {
-                store_color(e, |e| e.call(SKY_COLOR_1, &args![sky]).u32(), to);
+                store_color(e, |e| engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4700, crate::havok::unplaced_a_006::island_entities_array(e, crate::word_as(sky)); registers sky).u32(), to);
             }
         } else {
             store_color(
@@ -462,7 +461,7 @@ pub fn atmosphere_update(e: &mut Engine, this: Ptr, sky: u32, time: f32) {
             let denominator = e.global::<f64>(COLOR_SCALE_DENOMINATOR);
             let scale = x87_store32(x87_div(numerator, denominator));
             e.with_stack(12, |e, result| {
-                let color = e.call(SKY_COLOR_1, &args![sky]).u32();
+                let color = engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4700, crate::havok::unplaced_a_006::island_entities_array(e, crate::word_as(sky)); registers sky).u32();
                 let scaled = typed_call!(
                     FAMILY,
                     0x0063_3b40,
@@ -478,7 +477,7 @@ pub fn atmosphere_update(e: &mut Engine, this: Ptr, sky: u32, time: f32) {
                 typed_call!(FAMILY, 0x0063_3bf0, fog_set_color(e, Ptr::new(fog), scaled));
             });
         } else {
-            let color = e.call(SKY_COLOR_1, &args![sky]).u32();
+            let color = engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4700, crate::havok::unplaced_a_006::island_entities_array(e, crate::word_as(sky)); registers sky).u32();
             let fog = pointer_get(e, base + 0xc);
             typed_call!(FAMILY, 0x0063_3bf0, fog_set_color(e, Ptr::new(fog), color));
         }

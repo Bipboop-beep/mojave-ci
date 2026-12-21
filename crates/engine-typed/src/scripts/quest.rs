@@ -237,7 +237,7 @@ pub fn fn_0060c9c0(e: &mut Engine, this: Ptr<TESQuest>, enable: u8) {
 /// Thunk: moves `this` back by 0xdc and jumps to `00601370`, which answers a word in `EAX`. The
 /// stack word is passed on unchanged.
 pub fn fn_0060c440(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
-    e.call(0x0060_1370, &args![this.addr().wrapping_sub(0xdc), flags])
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0060_1370, crate::forms::unplaced_a_006::tesnpc_deleting_destruct(e, crate::word_as(this.addr().wrapping_sub(0xdc)), crate::word_as(flags)); registers this.addr().wrapping_sub(0xdc), flags)
         .u32()
 }
 

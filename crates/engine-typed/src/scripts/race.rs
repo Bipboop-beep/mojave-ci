@@ -318,7 +318,7 @@ pub fn race_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(race + 0x2c, 0x0104_b46c);
     e.mem.set_u32(race + 0x40, 0x0104_b458);
     typed_call!(FAMILY, 0x0061_0ac0, race_clear_data(e, this));
-    e.call(0x0060_13a0, &args![race + 0x514]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0060_13a0, crate::forms::unplaced_a_006::tesnpc_facegen_array_destruct(e, crate::word_as(race + 0x514)); registers race + 0x514);
     typed_call!(
         crate::magic::FAMILY,
         0x0040_37d0,

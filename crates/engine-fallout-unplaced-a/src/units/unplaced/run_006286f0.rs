@@ -150,7 +150,9 @@ pub fn fn_006288c0(e: &mut Engine, this: Ptr, out: Ptr) {
         e.with_stack(BOX_SIZE, |e, local| {
             let first = e.call(VECTOR_AT_01267E30, &[]).u32();
             let second = e.call(VECTOR_AT_01267E30, &[]).u32();
-            let made = fn_00628950(e, local, Ptr::new(second), Ptr::new(first));
+            let made = e
+                .call(0x0062_8950, &args![local, second, first])
+                .ptr::<()>();
             e.call(BOX_COPY, &args![out, made]);
         });
     }
@@ -184,7 +186,7 @@ pub fn fn_00628c50(e: &mut Engine, this: Ptr, other: Ptr) -> u32 {
         let both = locals.byte_add(0x20);
         e.call(LANES_LESS_EQUAL, &args![this, low, other.byte_add(0x10)]);
         e.call(LANES_LESS_EQUAL, &args![other, high, this.byte_add(0x10)]);
-        fn_00628cc0(e, both, low, high);
+        e.call(0x0062_8cc0, &args![both, low, high]);
         e.call(MASK_ALL_SET, &args![both, 7u32]).u32()
     })
 }
@@ -205,7 +207,7 @@ pub fn fn_00628d10(e: &mut Engine, this: Ptr, out: Ptr, other: Ptr) -> Ptr {
             LANES_LESS_EQUAL,
             &args![other.byte_add(0x10), high, this.byte_add(0x10)],
         );
-        fn_00628cc0(e, both, low, high);
+        e.call(0x0062_8cc0, &args![both, low, high]);
         e.call(MASK_ALL_SET, &args![both, 7u32]).u32() != 0
     });
     e.call(STORE_BYTE, &args![out, inside as u32]);
@@ -220,10 +222,10 @@ fn object_inside(e: &mut Engine, bounds: Ptr, object: u32, owner: u32, object_bo
     let box_source = e.call(PLUS_14, &args![object]).u32();
     e.vcall(target, 0x3c, &args![box_source, object_box]);
     let inside = e.with_stack(4, |e, flag| {
-        let result = fn_00628d10(e, bounds, flag, object_box);
+        let result = e.call(0x0062_8d10, &args![bounds, flag, object_box]).u32();
         e.call(BYTE_SET, &args![result]).bool()
     });
-    inside && fn_00628c50(e, bounds, object_box) != 0
+    inside && e.call(0x0062_8c50, &args![bounds, object_box]).u32() != 0
 }
 
 // Translated from 00628df0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -388,7 +390,7 @@ pub fn fn_006286f0(e: &mut Engine, this: Ptr) {
                 0x0055_9450,
                 leaf::word_at_0(e, t + index * 4 + 8)
             );
-            fn_006288c0(e, Ptr::new(object), object_box);
+            e.call(0x0062_88c0, &args![object, object_box]);
             e.call(VECTOR_MAX, &args![max, max, object_box.byte_add(0x10)]);
             e.call(VECTOR_MIN, &args![min, min, object_box]);
         }
@@ -404,10 +406,10 @@ pub fn fn_006286f0(e: &mut Engine, this: Ptr) {
         if data != 0 {
             let first_array = data + 0x28;
             let second_array = data + 0x34;
-            let objects = fn_006288a0(e, Ptr::new(data));
-            fn_00628df0(e, this, bounds, objects, data);
-            fn_00628980(e, this, bounds, Ptr::new(first_array));
-            fn_00628980(e, this, bounds, Ptr::new(second_array));
+            let objects = e.call(0x0062_88a0, &args![data]).u32();
+            e.call(0x0062_8df0, &args![this, bounds, objects, data]);
+            e.call(0x0062_8980, &args![this, bounds, first_array]);
+            e.call(0x0062_8980, &args![this, bounds, second_array]);
         }
     });
 }
@@ -672,7 +674,7 @@ pub fn fn_00628f30(e: &mut Engine, this: Ptr, mask: u32, set: u8) {
         let flags = e.mem.u32(this.addr() + 0x10) | mask;
         e.mem.set_u32(this.addr() + 0x10, flags);
     } else {
-        fn_00628f70(e, this, mask);
+        e.call(0x0062_8f70, &args![this, mask]);
     }
 }
 

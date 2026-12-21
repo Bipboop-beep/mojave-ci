@@ -85,7 +85,7 @@ pub fn fn_00621930(e: &mut Engine, this: u32) -> u32 {
     for offset in [0x0, 0x4, 0x8, 0xc, 0x10, 0x14] {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, this + offset));
     }
-    fn_00621990(e, this + 0x20);
+    e.call(0x0062_1990, &args![this + 0x20]);
     this
 }
 
@@ -230,33 +230,33 @@ pub fn fn_006214d0(
             typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, this + 4))
         };
 
-        fn_00621930(e, block);
+        e.call(0x0062_1930, &args![block]);
         e.call(POINT_COLLECTOR_CONSTRUCT, &args![collector]);
-        fn_006218d0(e, block, 0.0f32.to_bits());
+        e.call(0x0062_18d0, &args![block, 0.0f32.to_bits()]);
         let model_first = e.call(MODEL_LOADER_0043B560, &args![member]).u32();
         let holder = e.call(CALL_00621A90, &args![subject]).u32();
         let model_second = e.call(MEMBER_AT_10, &args![holder]).u32();
         let proxy = e.call(CALL_00621AD0, &args![subject]).u32();
         if proxy != 0 {
-            fn_006219c0(e, proxy);
+            e.call(0x0062_19c0, &args![proxy]);
             let cell = e.call(CELL_00541C80, &args![proxy]).u32();
             let source = e.call(EXPLOSION_004FB070, &args![cell]).u32();
-            fn_006219c0(e, proxy);
+            e.call(0x0062_19c0, &args![proxy]);
             if source != 0 {
                 e.call(UNLOADED_FORM_BUFFER_CONSTRUCT, &args![block, source]);
-                fn_006219c0(e, proxy);
+                e.call(0x0062_19c0, &args![proxy]);
                 let cell = e.call(CELL_00541C80, &args![proxy]).u32();
                 let other = e.call(CALL_00407840, &args![cell]).u32();
                 e.call(UNLOADED_FORM_BUFFER_CONSTRUCT, &args![block + 0xc, other]);
-                fn_006219c0(e, proxy);
-                fn_006219f0(e, member, first);
+                e.call(0x0062_19c0, &args![proxy]);
+                e.call(0x0062_19f0, &args![member, first]);
                 let controller_object = e.call(CALL_004AE6C0, &args![member]).u32();
                 let inner =
                     typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, model_second));
                 let column = e.call(MODEL_LOADER_0043B230, &args![inner]).u32();
                 let inner = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, model_first));
                 let row = e.call(MODEL_LOADER_0043B230, &args![inner]).u32();
-                let function = fn_006218f0(e, source, row, column);
+                let function = e.call(0x0062_18f0, &args![source, row, column]).u32();
                 if function != 0 {
                     let saved = e.call(READ_00621B00, &args![controller_object]).f64();
                     let saved = x87_store32(saved);

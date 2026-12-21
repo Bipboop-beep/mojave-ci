@@ -40,11 +40,11 @@ pub fn fn_00619d00(e: &mut Engine, this: Ptr, info: u32) -> u32 {
     if info == 0 {
         return 0;
     }
-    if fn_00619df0(e, this) {
+    if e.call(0x0061_9df0, &args![this]).bool() {
         let topic = e
             .call(GET_TOPIC, &args![REDIRECT_KIND, REDIRECT_INDEX])
-            .ptr();
-        return fn_00619d00(e, topic, info);
+            .u32();
+        return e.call(0x0061_9d00, &args![topic, info]).u32();
     }
     let mut node = e.call(TOPIC_QUEST_LIST, &args![this]).u32();
     loop {

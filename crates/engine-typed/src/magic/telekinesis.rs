@@ -27,7 +27,6 @@ const SET_FOUR: u32 = 0x0041_4430;
 /// `00624b10` (`cdecl`, two words: copies three rows), `00458620` (`cdecl`, two words: copies a
 /// point), `0043fa80` and `00440460` (`thiscall`, one word: store a rotation and a
 /// translation).
-const COPY_ROWS: u32 = 0x0062_4b10;
 /// `MakeTriPoint` (`004b29b0`, `cdecl`, three words) and `TES::AddTempDebugObject`
 /// (`00458e20`, `thiscall`, two words) on `TES` (`011dea10`).
 const TES: u32 = 0x011d_ea10;
@@ -44,7 +43,6 @@ const TELEKINESIS_LISTENER_VTABLE_8: u32 = 0x0107_9718;
 /// The base and member constructors `006234b0`, `0061f580`, `006c0100` and `008c71b0`
 /// (`thiscall`, one word), and the destructors `006234d0`, `00554650`, `006c0150`.
 const BASE_CONSTRUCT: u32 = 0x0062_34b0;
-const BASE_4_CONSTRUCT: u32 = 0x0061_f580;
 const BASE_DESTRUCT: u32 = 0x0062_34d0;
 
 // Typed from 00807770
@@ -118,7 +116,7 @@ fn draw_contact_side(e: &mut Engine, holder: u32, scale: u32, rows: u32, point: 
     let object = e.mem.u32(holder);
     let transform = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, object));
     let source = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, transform));
-    e.call(COPY_ROWS, &args![rows, source]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4b10, crate::havok::unplaced_a_006::hk_to_ni_rotation_copy(e, crate::word_as(rows), crate::word_as(source)); registers rows, source);
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_fa80,
@@ -380,7 +378,7 @@ pub fn telekinesis_listener_construct(
 ) -> Ptr {
     let base = this.addr();
     e.call(BASE_CONSTRUCT, &args![base]);
-    e.call(BASE_4_CONSTRUCT, &args![base.wrapping_add(4)]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x0061_f580, crate::havok::unplaced_a_006::hkp_entity_listener_construct(e, crate::word_as(base.wrapping_add(4))); registers base.wrapping_add(4));
     engine_core::typed_call!(
         crate::pathing::FAMILY,
         0x006c_0100,

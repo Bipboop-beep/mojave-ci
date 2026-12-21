@@ -822,7 +822,7 @@ pub fn dialog_menu_set_goodbye_state(e: &mut Engine, this: Ptr, topic: u32) {
         0x0096_11e0,
         crate::ai::actor_frame::word_at_18(e, crate::word_as(topic))
     );
-    if e.call(0x0061_9df0, &args![info]).bool() {
+    if engine_core::typed_call!(crate::forms::FAMILY, 0x0061_9df0, crate::forms::unplaced_a_006::topic_flag_bit_0(e, crate::word_as(info)); registers info).bool() {
         e.mem.set_u32(this.byte_add(E_GOODBYE_STATE).addr(), VALUE);
         return;
     }
@@ -1383,7 +1383,7 @@ pub fn racesexmenu_test_head_part_list(e: &mut Engine, option: u32) -> bool {
         return false;
     }
     let player_base = e.mem.u32(me + FIELD_D8);
-    let parts = e.call(0x0060_2170, &args![player_base]).u32();
+    let parts = engine_core::typed_call!(crate::forms::FAMILY, 0x0060_2170, crate::forms::unplaced_a_006::member_at_1dc(e, crate::word_as(player_base)); registers player_base).u32();
     if u8::from(engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0082_56d0,
@@ -1394,7 +1394,7 @@ pub fn racesexmenu_test_head_part_list(e: &mut Engine, option: u32) -> bool {
     }
     let me = e.mem.u32(RACE_SEX_MENU_ME);
     let player_base = e.mem.u32(me + FIELD_D8);
-    let parts = e.call(0x0060_2170, &args![player_base]).u32();
+    let parts = engine_core::typed_call!(crate::forms::FAMILY, 0x0060_2170, crate::forms::unplaced_a_006::member_at_1dc(e, crate::word_as(player_base)); registers player_base).u32();
     let first = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0068_15c0,

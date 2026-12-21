@@ -268,7 +268,6 @@ const SKIN_PARENT_NODE_NAME: u32 = 0x0101_f5f8;
 const SKIN_PROPERTY_PREFIX: u32 = 0x0104_a7bc;
 const SOURCE_FILE_NAME: u32 = 0x0102_0778;
 const SPRINTF: u32 = 0x00ec_623a;
-const TESNPC_DESTRUCT: u32 = 0x0060_13c0;
 const TES_SINGLETON: u32 = 0x011d_ea10;
 const TYPE_ACTOR: u32 = 0x0118_46d4;
 const TYPE_BGS_HEAD_PART: u32 = 0x0118_63b8;
@@ -9518,7 +9517,7 @@ pub fn copy_template(e: &mut Engine, this: Ptr, template: Ptr) {
             engine_core::typed_call!(crate::forms::FAMILY, 0x0047_cd90, crate::forms::actor_base_data::set_template_use_flags(e, crate::word_as(this), crate::word_as(flags as u32)); words this, flags as u32);
         }
         engine_core::typed_call!(crate::forms::FAMILY, 0x0047_ccc0, crate::forms::actor_base_data::set_template_use_flag_15(e, crate::word_as(this), 1u8); words this, 1u32);
-        e.call(TESNPC_DESTRUCT, &args![default_npc]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0060_13c0, crate::forms::unplaced_a_006::tesnpc_destruct_body(e, crate::word_as(default_npc)); registers default_npc);
     });
 }
 
@@ -12045,7 +12044,7 @@ impl Activation {
         }
         if dialogue != 0 {
             let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, dialogue));
-            if e.call(0x0061_9df0, &args![id]).bool()
+            if engine_core::typed_call!(crate::forms::FAMILY, 0x0061_9df0, crate::forms::unplaced_a_006::topic_flag_bit_0(e, crate::word_as(id)); registers id).bool()
                 && engine_core::typed_call!(
                     crate::interface::FAMILY,
                     0x0083_c7b0,

@@ -56,7 +56,7 @@ pub fn fn_005f9b90(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     if e.call(COMPARE_ALL_COMPONENTS, &args![this, creature]).u8() != 0 {
         return true;
     }
-    let theirs = fn_005f9b70(e, Ptr::new(creature)).addr();
+    let theirs = e.call(0x005f_9b70, &args![creature]).u32();
     if e.call(MEMCMP, &args![base + 0x12c, theirs, 4u32]).u32() != 0 {
         return true;
     }

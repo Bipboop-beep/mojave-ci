@@ -649,7 +649,7 @@ fn clear_part_flag_clears_the_byte() {
 #[test]
 fn empty_its_list_clears_the_list() {
     Diff::new(entry!(0x005e_7460, run_005e::empty_its_list(Ptr)))
-        .goes_by_address(&[0x0047_0470])
+        .goes_by_address(&[0x0047_0470, 0x0062_4700])
         .setup(|e, _| {
             e.register(0x0062_4700, |_, a| ret(a[0] + 0x100));
             e.register(0x0047_0470, |_, _| Ret::default());
@@ -684,7 +684,7 @@ fn set_two_items(e: &mut Engine, form: u32, a: u32, b: u32) {
 fn head_part_copy_copies_the_byte_and_the_list() {
     Diff::new(entry!(0x005e_78f0, run_005e::head_part_copy(Ptr, u32)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0047_0470, 0x0048_51b0, 0x005e_7790, 0x00ec_43fb])
+        .goes_by_address(&[0x0047_0470, 0x0048_51b0, 0x005e_7790, 0x0062_4700, 0x00ec_43fb])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             head_part_world(e);
@@ -711,7 +711,7 @@ fn head_part_copy_copies_the_byte_and_the_list() {
 fn head_part_compare_checks_each_item_is_held() {
     Diff::new(entry!(0x005e_79a0, run_005e::head_part_compare(Ptr, u32) -> bool))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0048_5270, 0x00ec_43fb])
+        .goes_by_address(&[0x0048_5270, 0x0062_4700, 0x00ec_43fb])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Flag, Input::Flag])
         .setup(|e, case| {
             head_part_world(e);

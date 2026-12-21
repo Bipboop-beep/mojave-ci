@@ -1709,7 +1709,7 @@ pub fn tesobjectrefr_invoke_lock_set_locked(e: &mut Engine, this: Ptr) {
 
 // Typed from 0056df00
 pub fn tesobjectrefr_query(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x0062_1990, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x0062_1990, crate::havok::unplaced_a_006::vector_triple_construct(e, crate::word_as(this)); registers this);
     this
 }
 

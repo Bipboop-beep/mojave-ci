@@ -33,7 +33,6 @@ layout! {
     }
 }
 
-const ITERATOR_DESTRUCTOR: u32 = 0x0061_f440;
 /// The `BSStringT<char>` destructor `004037d0` (`thiscall`).
 const RUN_RESULT: u32 = 0x0061_f170;
 /// `005b5e40` (`cdecl`, one word: a message) with the messages at `0107dba8` and
@@ -197,7 +196,7 @@ pub fn dialogue_item_constructor(
             );
             node = word_at_28(e, node);
         }
-        e.call(ITERATOR_DESTRUCTOR, &args![iterator]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0061_f440, crate::forms::unplaced_a_006::topic_info_clear_responses(e, crate::word_as(iterator)); registers iterator);
     });
     this
 }

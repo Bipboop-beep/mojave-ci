@@ -236,6 +236,7 @@ pub mod schedule;
 pub mod std_exceptions;
 pub mod tesform;
 pub mod unplaced_a_004;
+pub mod unplaced_a_006;
 pub mod unplaced_a_009;
 pub mod unplaced_members;
 pub mod word_vector;
@@ -1440,6 +1441,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(components::funcs());
     all.extend(records::funcs());
     all.extend(unplaced_a_004::funcs());
+    all.extend(unplaced_a_006::funcs());
     all.extend(unplaced_a_009::funcs());
     all
 }

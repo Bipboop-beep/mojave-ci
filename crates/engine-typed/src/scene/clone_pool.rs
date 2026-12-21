@@ -14,7 +14,6 @@ const CLONE_POOL_SOURCE_FILE_NAME: u32 = 0x0101_fca0;
 /// destructor (`004ad270`), `NiObject::Clone` (`00a5d2c0`) and the pool's add of a clone
 /// (`00631540`).
 const POOLS_ADD: u32 = 0x005a_e3d0;
-const POOL_ADD_CLONE: u32 = 0x0063_1540;
 /// The pool member's clear (`004ee920`).
 const POOL_MEMBER_CLEAR: u32 = 0x004e_e920;
 /// The pool's size and the frame's offsets (below EBP): the smart pointer, the cloning process,
@@ -116,7 +115,7 @@ pub fn make_clones(e: &mut Engine, this: Ptr, object: Ptr, count: u32) {
                 animation::queued::pointer_init(e, Ptr::new(pointer), Ptr::new(clone))
             );
             let pool = e.mem.u32(found);
-            e.call(POOL_ADD_CLONE, &args![pool.wrapping_add(4), pointer]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x0063_1540, crate::havok::unplaced_a_006::ni_pointer_list_push_front(e, crate::word_as(pool.wrapping_add(4)), crate::word_as(pointer)); registers pool.wrapping_add(4), pointer);
             typed_call!(
                 dispatch::FAMILY,
                 0x0045_cec0,

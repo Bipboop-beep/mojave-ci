@@ -25,7 +25,7 @@ pub fn fn_0061f260(e: &mut Engine, this: Ptr) -> bool {
 /// byte at `+0x25` is set (`0061f260`), sets the byte at `+0x22` to 1 and
 /// calls the object's virtual slot `+0x48` with `0x80000000`.
 pub fn fn_0061f220(e: &mut Engine, this: Ptr) {
-    if !fn_0061f260(e, this) {
+    if !e.call(0x0061_f260, &args![this]).bool() {
         e.mem.set_u8(this.addr().wrapping_add(0x22), 1);
         e.vcall(this.addr(), 0x48, &args![0x8000_0000u32]);
     }
@@ -88,7 +88,7 @@ pub fn fn_0061f360(e: &mut Engine, value: u32, list: Ptr) {
             if item == value {
                 return;
             }
-            if fn_0061f420(e, item, value) {
+            if e.call(0x0061_f420, &args![item, value]).bool() {
                 e.call(NODE_PUT_BEFORE, &args![node, slot]);
                 return;
             }
@@ -123,7 +123,7 @@ pub fn fn_0061f580(e: &mut Engine, this: Ptr) -> Ptr {
 /// the vtable `0104d91c`, `004ee810` on `this + 0xc`, `owner` at `+4` and
 /// the byte at `+8` set to 1. Returns `this`.
 pub fn fn_0061f4d0(e: &mut Engine, this: Ptr, owner: u32) -> Ptr {
-    fn_0061f580(e, this);
+    e.call(0x0061_f580, &args![this]);
     e.mem.set_u32(this.addr(), BHK_ENTITY_LISTENER_VTABLE);
     e.call(0x004e_e810, &args![this.addr().wrapping_add(0xc)]);
     e.mem.set_u32(this.addr().wrapping_add(4), owner);
@@ -138,7 +138,7 @@ pub fn fn_0061f4d0(e: &mut Engine, this: Ptr, owner: u32) -> Ptr {
 /// (`0061f4d0` with 0), the vtable `0104d8e8`, `0061fa10` with `0x25` on
 /// `this + 0x18`, and the byte at `+0x14` set to 1. Returns `this`.
 pub fn fn_0061f460(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_0061f4d0(e, this, 0);
+    e.call(0x0061_f4d0, &args![this, 0u32]);
     e.mem.set_u32(this.addr(), ACOUSTIC_SPACE_LISTENER_VTABLE);
     e.call(0x0061_fa10, &args![this.addr().wrapping_add(0x18), 0x25u32]);
     e.mem.set_u8(this.addr().wrapping_add(0x14), 1);

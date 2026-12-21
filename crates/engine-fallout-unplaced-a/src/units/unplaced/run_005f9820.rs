@@ -117,14 +117,14 @@ pub fn fn_005f9820(e: &mut Engine, this: Ptr, source: u32) {
     let pointer = e.call(POINTER_FROM_30, &args![creature + 0x30]).u32();
     let word = e.mem.u32(pointer);
     e.mem.set_u32(t + 0x34, word);
-    let byte = fn_005f9ad0(e, Ptr::new(creature));
-    fn_005f9af0(e, this, byte);
+    let byte = e.call(0x005f_9ad0, &args![creature]).u8();
+    e.call(0x005f_9af0, &args![this, byte]);
     let value = e.call(GET_FLOAT_134, &args![creature]).f32();
     e.call(SET_FLOAT_134, &args![this, value.to_bits()]);
     let value = e.call(GET_FLOAT_13C, &args![creature]).f32();
     e.call(SET_FLOAT_13C, &args![this, value.to_bits()]);
     let value = e.call(GET_FLOAT_138, &args![creature]).f32();
-    fn_005f9b10(e, this, value);
+    e.call(0x005f_9b10, &args![this, value]);
     let value = e.vcall(creature + 0x30, 0x58, &[]).u32();
     e.vcall(t + 0x30, 0x5c, &args![value]);
     if e.call(WORD_AT_128_IF_FLAGGED, &args![creature]).u32() != 0 {
@@ -137,7 +137,7 @@ pub fn fn_005f9820(e: &mut Engine, this: Ptr, source: u32) {
     }
     let word = e.call(WORD_FOR_154, &args![creature]).u32();
     e.mem.set_u32(t + 0x154, word);
-    let word = fn_005f9b30(e, Ptr::new(creature));
+    let word = e.call(0x005f_9b30, &args![creature]).u32();
     e.call(SET_WORD_14C, &args![this, word]);
     let word = e.call(GET_PAIRED, &args![creature]).u32();
     e.call(SET_PAIRED, &args![this, word]);

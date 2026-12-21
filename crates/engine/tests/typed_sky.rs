@@ -259,7 +259,6 @@ fn precipitation_constructor_clears_everything() {
 
 const NODE_SET_FLAG_004902F0: u32 = 0x0049_02f0;
 const ATTACH_CHILD: u32 = 0x0000_7770;
-const REQUEST_CONSTRUCT: u32 = 0x0063_fa10;
 const QUEUE_01202D98: u32 = 0x0120_2d98;
 const QUEUE_SLOT: u32 = 0x0000_7b48;
 const SHADER_MANAGER_GET_TEXTURE: u32 = 0x00b5_5840;
@@ -367,11 +366,13 @@ fn texture_request_is_queued() {
     Diff::new(entry!(0x0063_fb70, run_0063fb70::texture_request(u32, u32)))
         .family(&SKY)
         .family(&CRT)
-        .goes_by_address(&[0x00af_4200])
+        .goes_by_address(&[0x00af_4200, 0x00c3_ce60, 0x00c3_cee0, 0x00c3_cf60])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             e.register(0x00af_4200, |_, _| Ret::default());
-            e.register(REQUEST_CONSTRUCT, |_, a| a[0].into_ret());
+            e.register(0x00c3_ce60, |_, a| a[0].into_ret());
+            e.register(0x00c3_cee0, |_, _| Ret::default());
+            e.register(0x00c3_cf60, |_, _| Ret::default());
             e.register(QUEUE_SLOT, |_, _| Ret::default());
             let queue = object_with(e, 4, &[(0x48, QUEUE_SLOT)]);
             e.map(QUEUE_01202D98, 4);
@@ -958,7 +959,9 @@ fn clouds_update_rig(e: &mut Engine, scenario: u32) -> Vec<u32> {
             0x0045_0f90,
             0x00af_4200,
             0x0040_1000,
-            0x0063_fa10,
+            0x00c3_ce60,
+            0x00c3_cee0,
+            0x00c3_cf60,
             0x0000_7b48,
         ],
     );
@@ -1017,14 +1020,14 @@ fn clouds_update_rig(e: &mut Engine, scenario: u32) -> Vec<u32> {
         a[0].into_ret()
     });
     e.register(0x0040_1000, |_, _| 0x0000_5000u32.into_ret());
-    e.register(0x0063_fa10, |_, a| a[0].into_ret());
+    e.register(0x00c3_ce60, |_, a| a[0].into_ret());
     let queue = object_with(e, 4, &[(0x48, 0x0000_7b48)]);
     e.map(0x0120_2d98, 4);
     e.set_global(0x0120_2d98, queue);
     e.map(ONE_OVER_255, 8);
     e.set_global(ONE_OVER_255, 1.0f64 / 255.0);
     e.map(LAYER_OFFSETS, 16);
-    e.map(0x0000_5000, 8);
+    e.map(0x0000_5000, 0x34);
     e.mem.set_f32(0x0000_5004, 10.0);
 
     let sky = e.mem.alloc(0x138);
@@ -1125,7 +1128,7 @@ fn clouds_update_moves_blends_and_hides_the_layers() {
             0x0043_8170,
             0x009c_8680,
         ])
-        .goes_by_address(&[0x0040_4820, 0x0043_81b0])
+        .goes_by_address(&[0x0040_4820, 0x0043_81b0, 0x00c3_ce60, 0x00c3_cee0, 0x00c3_cf60])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .setup(|e, case| clouds_update_rig(e, case.word(0)))
         .run()
@@ -2371,7 +2374,7 @@ fn atmosphere_update_sets_the_fog_and_the_camera() {
         words.extend(case.words().into_iter().skip(1));
         words
     })
-    .goes_by_address(&[0x0057_b0a0])
+    .goes_by_address(&[0x0057_b0a0, 0x0062_4700])
     .run()
     .assert_same();
 }
@@ -4012,3 +4015,6 @@ fn precipitation_child_builder_without_an_emitter_or_shape() {
     .run()
     .assert_same();
 }
+
+#[path = "typed_sky/unplaced_a_006.rs"]
+mod unplaced_a_006;

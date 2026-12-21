@@ -95,18 +95,18 @@ fn unlink_node(e: &mut Engine, list: u32, node: u32) {
 /// record: true when the scaled value is strictly below it (a NaN on either side gives false,
 /// as the exe's `FCOMPP` flag test does).
 fn below_limit(e: &mut Engine, triple: u32) -> bool {
-    let vectors = e.mem.alloc(0x20);
-    e.call(VECTOR_PAIR_CONSTRUCTOR, &args![vectors]);
-    let second = e.mem.u32(triple.wrapping_add(4));
-    e.vcall(second, SLOT_FILL_VECTORS, &args![vectors]);
-    let limit_slot = e.call(DWORD_ARRAY_ELEMENT, &args![vectors, 2u32]).u32();
-    let third = e.mem.u32(triple.wrapping_add(8));
-    let record = e.vcall(third, SLOT_RECORD, &args![]).u32();
-    let value = x87_quiet_bits(e.mem.u32(record.wrapping_add(8)));
-    let scaled = e.call(FLOAT_SCALE, &args![value]).f32();
-    let limit = x87_quiet(e.mem.f32(limit_slot));
-    e.mem.free(vectors);
-    scaled < limit
+    e.with_stack(0x20, |e, vectors| {
+        e.call(VECTOR_PAIR_CONSTRUCTOR, &args![vectors]);
+        let second = e.mem.u32(triple.wrapping_add(4));
+        e.vcall(second, SLOT_FILL_VECTORS, &args![vectors]);
+        let limit_slot = e.call(DWORD_ARRAY_ELEMENT, &args![vectors, 2u32]).u32();
+        let third = e.mem.u32(triple.wrapping_add(8));
+        let record = e.vcall(third, SLOT_RECORD, &args![]).u32();
+        let value = x87_quiet_bits(e.mem.u32(record.wrapping_add(8)));
+        let scaled = e.call(FLOAT_SCALE, &args![value]).f64();
+        let limit = x87_load32(e.mem.u32(limit_slot));
+        limit > scaled
+    })
 }
 
 /// `00822510` (`ECX` = the source, one stack word), in `magicshaderhiteffect.cpp`'s range;
@@ -170,7 +170,7 @@ pub fn fn_00631180(e: &mut Engine, _this: Ptr, reference: u32, second: u32) -> u
     let zone = if block == 0 {
         0
     } else {
-        fn_00631230(e, Ptr::new(block), reference, second).addr()
+        e.call(0x0063_1230, &args![block, reference, second]).u32()
     };
     let tes: u32 = e.global(TES);
     let object = e.call(TES_OBJECT_0070EC90, &args![tes]).u32();
@@ -507,6 +507,23 @@ mod physics_work_ahead_tests {
         e.call(0x0063_1370, &args![this, 0u32, 0u8, 0u8]);
         assert_eq!(calls(&e, LIST_FIRST_NODE), vec![vec![this + 0x34]]);
         assert!(calls(&e, LIST_NEXT_NODE).is_empty());
+    }
+
+    #[test]
+    fn at_00631370_distance_uses_stack_local_and_f64_fcompp() {
+        let mut e = rig();
+        // Return an f64 slightly below 2.0f32 that rounds to 2.0f32 if narrowed to f32.
+        e.register(FLOAT_SCALE, |_, _| Ret {
+            st0: 2.0f64 - 1e-10,
+            ..Ret::default()
+        });
+        let t = target(&mut e, &[(1, 2.0f32.to_bits(), 1.0f32.to_bits())]);
+        let heap_before = e.mem.alloc(4);
+        e.call(0x0063_1370, &args![t.this, 0u32, 1u8, 0u8]);
+        // Must select the triple because f64 2.0 > (2.0 - 1e-10), and vectors must live on stack.
+        assert_eq!(calls(&e, FREE_BLOCK), vec![vec![t.triples[0]]]);
+        let vectors_addr = calls(&e, VECTOR_PAIR_CONSTRUCTOR)[0][0];
+        assert!(vectors_addr != heap_before + 4);
     }
 }
 

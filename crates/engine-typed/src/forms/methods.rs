@@ -3192,8 +3192,8 @@ pub fn tes_form_invoke_flags_address(e: &mut Engine, this: Ptr, other: u32) {
         0x0048_51b0,
         crate::forms::tesform::copy_all_components(e, crate::word_as(this), crate::word_as(cast))
     );
-    let source = e.call(0x0062_4700, &args![cast]).u32();
-    let destination = e.call(0x0062_4700, &args![this]).u32();
+    let source = engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4700, crate::havok::unplaced_a_006::island_entities_array(e, crate::word_as(cast)); registers cast).u32();
+    let destination = engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4700, crate::havok::unplaced_a_006::island_entities_array(e, crate::word_as(this)); registers this).u32();
     engine_core::typed_call!(
         crate::crt::FAMILY,
         0x0040_1460,
@@ -3239,7 +3239,7 @@ pub fn tes_form_test_flags_address(e: &mut Engine, this: Ptr, other: u32) -> boo
     {
         return true;
     }
-    let theirs = e.call(0x0062_4700, &args![cast]).u32();
+    let theirs = engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4700, crate::havok::unplaced_a_006::island_entities_array(e, crate::word_as(cast)); registers cast).u32();
     (engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_4835,
@@ -3286,11 +3286,11 @@ pub fn query_offset_2(e: &mut Engine, this: Ptr) -> u32 {
 // Typed from 004fc990
 pub fn clear(e: &mut Engine, this: Ptr, mask: u32, value: u8) {
     if value != 0 {
-        let flags = e.call(0x0062_4700, &args![this]).u32();
+        let flags = engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4700, crate::havok::unplaced_a_006::island_entities_array(e, crate::word_as(this)); registers this).u32();
         let word = e.mem.u32(flags) | mask;
         e.mem.set_u32(flags, word);
     } else {
-        let flags = e.call(0x0062_4700, &args![this]).u32();
+        let flags = engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4700, crate::havok::unplaced_a_006::island_entities_array(e, crate::word_as(this)); registers this).u32();
         let word = (!mask) & e.mem.u32(flags);
         e.mem.set_u32(flags, word);
     }
@@ -3839,8 +3839,8 @@ pub fn invoke_cast(e: &mut Engine, this: Ptr, other: u32) {
         0x0048_51b0,
         crate::forms::tesform::copy_all_components(e, crate::word_as(this), crate::word_as(cast))
     );
-    let source = e.call(0x0062_4700, &args![cast]).u32();
-    let destination = e.call(0x0062_4700, &args![this]).u32();
+    let source = engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4700, crate::havok::unplaced_a_006::island_entities_array(e, crate::word_as(cast)); registers cast).u32();
+    let destination = engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4700, crate::havok::unplaced_a_006::island_entities_array(e, crate::word_as(this)); registers this).u32();
     engine_core::typed_call!(
         crate::crt::FAMILY,
         0x0040_1460,

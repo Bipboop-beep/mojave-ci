@@ -2605,7 +2605,6 @@ fn bhk_entity_listener_add_entity_paths() {
         0x00c9_a460,
         world_shapes::bhk_entity_listener_add_entity(Ptr, u32)
     ))
-    .family(&HAVOK)
     .with_paths(
         &[
             &[

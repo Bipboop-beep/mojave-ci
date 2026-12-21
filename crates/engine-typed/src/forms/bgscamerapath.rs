@@ -28,11 +28,8 @@ const ARRAY_INDEX_OF: u32 = 0x004d_6100;
 /// `NiFormArray::GetFormAt` (engine map), `004d6170` (`RET 4`).
 const ARRAY_FORM_AT: u32 = 0x004d_6170;
 /// `0061bdc0` (`thiscall`): compacts a form array.
-const ARRAY_COMPACT: u32 = 0x0061_bdc0;
 /// `0061bc10` (`thiscall`, `RET 8`): inserts a form at an index.
-const ARRAY_INSERT: u32 = 0x0061_bc10;
 /// `0061bd20` (`thiscall`, `RET 8`): removes the entry at an index into an out word.
-const ARRAY_TAKE: u32 = 0x0061_bd20;
 const TYPE_CAMERA_PATH: u32 = 0x0118_c268;
 const TYPE_CAMERA_SHOT: u32 = 0x0118_6334;
 /// `005b5e40` (`cdecl`, variadic): writes a warning.
@@ -227,7 +224,7 @@ pub fn fn_0058a450(e: &mut Engine, this: Ptr) {
                             crate::word_as(index)
                         )
                     );
-                    e.call(ARRAY_COMPACT, &args![roots]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0061_bdc0, crate::forms::unplaced_a_006::large_array_compact(e, crate::word_as(roots)); registers roots);
                 }
             }
         }
@@ -351,7 +348,7 @@ pub fn bgs_camera_path_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     crate::word_as(index)
                 )
             );
-            e.call(ARRAY_COMPACT, &args![roots]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0061_bdc0, crate::forms::unplaced_a_006::large_array_compact(e, crate::word_as(roots)); registers roots);
         }
     }
     typed_call!(
@@ -647,7 +644,7 @@ pub fn bgs_camera_path_init_parents(e: &mut Engine, this: Ptr) -> bool {
     if index == 0xffff_ffff || typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, this)) {
         index = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, array)).wrapping_add(1);
     }
-    e.call(ARRAY_INSERT, &args![array, index, this]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0061_bc10, crate::forms::unplaced_a_006::large_array_insert(e, crate::word_as(array), crate::word_as(index), crate::word_as(this)); registers array, index, this);
     typed_call!(
         FAMILY,
         0x0058_b190,
@@ -705,18 +702,15 @@ pub fn bgs_camera_path_fix_next_paths(e: &mut Engine, this: Ptr, array: u32) {
     }
     e.with_stack(4, |e, taken| {
         e.mem.set_u32(taken.addr(), 0);
-        e.call(ARRAY_TAKE, &args![array, next_index, taken]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0061_bd20, crate::forms::unplaced_a_006::large_array_set_at(e, crate::word_as(array), crate::word_as(next_index), crate::word_as(taken)); registers array, next_index, taken);
     });
-    e.call(ARRAY_COMPACT, &args![array]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0061_bdc0, crate::forms::unplaced_a_006::large_array_compact(e, crate::word_as(array)); registers array);
     if next_index < self_index {
         skipped = skipped.wrapping_add(1);
     }
     self_index = self_index.wrapping_sub(skipped);
-    e.call(
-        ARRAY_INSERT,
-        &args![array, self_index.wrapping_add(1), next],
-    );
-    e.call(ARRAY_COMPACT, &args![array]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0061_bc10, crate::forms::unplaced_a_006::large_array_insert(e, crate::word_as(array), crate::word_as(self_index.wrapping_add(1)), crate::word_as(next)); registers array, self_index.wrapping_add(1), next);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0061_bdc0, crate::forms::unplaced_a_006::large_array_compact(e, crate::word_as(array)); registers array);
     typed_call!(
         FAMILY,
         0x0058_b190,
@@ -958,7 +952,7 @@ pub fn fn_0058a870(e: &mut Engine, this: Ptr, flag: u8, map: u32) -> u32 {
     );
     if e.mem.u32(this.addr() + CHILDREN_OFFSET) != 0 {
         let children = e.mem.u32(this.addr() + CHILDREN_OFFSET);
-        e.call(ARRAY_COMPACT, &args![children]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0061_bdc0, crate::forms::unplaced_a_006::large_array_compact(e, crate::word_as(children)); registers children);
         let children = e.mem.u32(this.addr() + CHILDREN_OFFSET);
         let count = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, children));
         let array = typed_call!(FAMILY, 0x0058_b350, fn_0058b350(e, Ptr::new(duplicate)));
@@ -985,7 +979,7 @@ pub fn fn_0058a870(e: &mut Engine, this: Ptr, flag: u8, map: u32) -> u32 {
                 .u32();
             e.with_stack(4, |e, local| {
                 e.mem.set_u32(local.addr(), copy);
-                e.call(ARRAY_TAKE, &args![array, index, local]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0061_bd20, crate::forms::unplaced_a_006::large_array_set_at(e, crate::word_as(array), crate::word_as(index), crate::word_as(local)); registers array, index, local);
             });
             index += 1;
         }

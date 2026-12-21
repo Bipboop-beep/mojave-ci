@@ -1281,7 +1281,7 @@ pub fn dialog_menu_service_end(e: &mut Engine, topic: u32) {
         .addr();
         let menu_topic = if block != 0 {
             let speaker = component_open_menu_speaker(e);
-            let value = e.call(0x0061_9d00, &args![topic, info]).u32();
+            let value = engine_core::typed_call!(crate::forms::FAMILY, 0x0061_9d00, crate::forms::unplaced_a_006::topic_find_quest_for_info(e, crate::word_as(topic), crate::word_as(info)); registers topic, info).u32();
             engine_core::typed_call!(
                 crate::dispatch::FAMILY,
                 0x0083_db00,

@@ -1553,7 +1553,6 @@ const VATS_QUIT_PLAYBACK: u32 = 0x009c_8950;
 /// The item's `0084e3a0` object and its `00619df0` (a byte), `DialogueItem::NextResponse`
 /// (`0083c7e0`), the speaker's `0057b7c0` (three words) and the item's deleting destructor
 /// (`005c90d0`, one word).
-const TOPIC_BIT_0: u32 = 0x0061_9df0;
 const REFERENCE_NAME: u32 = 0x0055_d520;
 const SPRINTF: u32 = 0x00ec_623a;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
@@ -1875,7 +1874,7 @@ fn talk_to(
     }
     if item != 0 {
         let object = e.mem.u32(item.wrapping_add(0xc));
-        let spoken = e.call(TOPIC_BIT_0, &args![object]).bool()
+        let spoken = engine_core::typed_call!(crate::forms::FAMILY, 0x0061_9df0, crate::forms::unplaced_a_006::topic_flag_bit_0(e, crate::word_as(object)); registers object).bool()
             && typed_call!(
                 crate::interface::FAMILY,
                 0x0083_c7b0,
