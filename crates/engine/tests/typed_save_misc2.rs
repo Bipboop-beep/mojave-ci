@@ -1283,6 +1283,7 @@ fn header_0084dab0_fills_the_entry() {
             let entry = e.mem.alloc(0x80);
             vec![file, entry]
         })
+        .goes_by_address(&[0x0060_0ab0])
         .run()
         .assert_same();
 }
@@ -1314,6 +1315,7 @@ fn header_0084dab0_uses_the_default_name_and_the_signed_size() {
             let entry = e.mem.alloc(0x80);
             vec![file, entry]
         })
+        .goes_by_address(&[0x0060_0ab0])
         .run()
         .assert_same();
 }

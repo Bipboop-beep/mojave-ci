@@ -1023,6 +1023,7 @@ fn script_get_locked_condition_function_is_the_translation() {
         set_answer(e, 0x0050_1ae0, u32::from(terminal == 1));
         vec![reference, 0, 0, result(e)]
     })
+    .goes_by_address(&[0x0050_21a0])
     .run()
     .assert_same();
 }

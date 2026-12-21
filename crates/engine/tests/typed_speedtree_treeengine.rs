@@ -318,6 +318,7 @@ fn move_words_accepts_empty_and_reversed_ranges() {
             };
             vec![first, last, storage]
         })
+        .goes_by_address(&[0x00ec_7ce3])
         .run()
         .assert_same();
 }
@@ -1291,6 +1292,7 @@ fn erase_word_moves_the_suffix_and_checks_the_resulting_iterator() {
             vec![this, block(e, 8, &[1, 2]), 0, position]
         })
         .expect_stops(|c| matches!(c.word(0), 0 | 4 | 5))
+        .goes_by_address(&[0x00ec_7ce3])
         .run()
         .assert_same();
 }
@@ -1612,6 +1614,7 @@ fn tree_info_parser_accepts_each_defined_tag() {
         })
         .expect_stops(|c| c.word(0) != 0)
         .goes_by_address(&[0x00ec_7894])
+        .goes_by_address(&[0x0065_d3a0])
         .run()
         .assert_same();
 }
@@ -1646,6 +1649,7 @@ fn branch_info_parser_replaces_the_old_range_and_requires_its_end() {
     })
     .expect_stops(|c| c.word(0) == 2)
     .goes_by_address(&[0x00ec_7894])
+    .goes_by_address(&[0x0065_d3a0])
     .run()
     .assert_same();
 }

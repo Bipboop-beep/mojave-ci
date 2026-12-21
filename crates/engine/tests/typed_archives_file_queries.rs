@@ -837,6 +837,7 @@ fn add_to_file_list() {
         );
         vec![names, pattern, path, case.word(1)]
     })
+    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }

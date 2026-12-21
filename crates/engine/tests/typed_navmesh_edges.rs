@@ -634,6 +634,7 @@ fn rebuild_edge_pairs() {
         vec![build_mesh(e, &vertices, &triangles)]
     })
     .goes_by_address(&[0x004b_3800])
+    .goes_by_address(&[0x0065_de30])
     .run()
     .assert_same();
 }

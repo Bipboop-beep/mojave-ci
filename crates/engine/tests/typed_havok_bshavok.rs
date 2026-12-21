@@ -1059,6 +1059,7 @@ mod capsule_shape {
             };
             vec![this_arg, cinfo]
         })
+        .goes_by_address(&[0x004b_4db0])
         .run()
         .assert_same();
     }
@@ -1226,6 +1227,7 @@ mod capsule_shape {
             set_vec(e, capsule + 0x30, [4.0, 5.0, 6.0, 9.0]);
             vec![this, 0x7000, 0x7010]
         })
+        .goes_by_address(&[0x004b_4db0])
         .run()
         .assert_same();
     }

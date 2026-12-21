@@ -530,6 +530,7 @@ fn record_vectors_resizes() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .resizes(0x38, true)
+    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
 }
@@ -582,6 +583,7 @@ fn record_vectors_erases() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .erases(0x38)
+    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
 }
@@ -618,6 +620,7 @@ fn record_vectors_inserts() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .inserts(0x38, &[1, 0, 2, 4, 0x0492_4925])
+    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
 }
@@ -637,6 +640,7 @@ fn record_vectors_copies() {
     Diff::new(entry!(0x00ac_05b0, record_vectors::copy_38(Ptr, Ptr) -> Ptr))
         .goes_by_address(BATCH_NATIVES)
         .copies(0x38)
+        .goes_by_address(&[0x00ec_7ce3])
         .run()
         .assert_same();
     Diff::new(entry!(0x00ac_34c0, record_vectors::construct_20(u32, u32)))
@@ -673,6 +677,7 @@ fn record_vectors_assignments() {
             };
             vec![this, other]
         })
+        .goes_by_address(&[0x00ec_7ce3])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -725,6 +730,7 @@ fn record_vectors_forward_assignments() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .forwards(0x38)
+    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
 }
@@ -761,6 +767,7 @@ fn record_vectors_backward_assignments() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .backwards(0x38, 3)
+    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -829,6 +836,7 @@ fn record_vectors_constructs() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .constructs(0x38, true)
+    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
 }
@@ -889,6 +897,7 @@ fn record_vectors_construct_forwarders() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .constructs(0x38, false)
+    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -933,6 +942,7 @@ fn record_vectors_fills() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .fills(0x38)
+    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
 }
