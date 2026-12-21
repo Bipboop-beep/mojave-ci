@@ -22,7 +22,7 @@ fn dot3(a: Vec4, b: Vec4) -> f32 {
 }
 
 pub(in crate::havok) fn reciprocal(value: f32) -> f32 {
-    crate::native::to_float(1.0 / f64::from(value))
+    crate::native::to_float(x87_div(1.0, f64::from(value)))
 }
 
 fn scale(s: f32, v: Vec4) -> Vec4 {
@@ -51,9 +51,7 @@ fn zxy(v: Vec4) -> Vec4 {
     [v[2], v[0], v[1], v[3]]
 }
 
-fn sum3(v: Vec4) -> f32 {
-    v[2] + (v[1] + v[0])
-}
+use crate::havok::maths::sum3;
 
 use crate::havok::bv_tree_agent3::zip_with;
 
@@ -92,10 +90,6 @@ pub fn closest_line_points(
         let products = mulps(a, b);
         add(products[2], add(products[1], products[0]))
     };
-    let fadd = |a: f64, b: f64| rounded(a + b);
-    let fsub = |a: f64, b: f64| rounded(a - b);
-    let fmul = |a: f64, b: f64| rounded(a * b);
-    let fdiv = |a: f64, b: f64| rounded(a / b);
     let stored = |value: f64| f32::from_bits(store_float(value));
     let wide = |value: f32| f64::from(value);
     let p1 = load_vec(e, from.addr());
@@ -108,26 +102,26 @@ pub fn closest_line_points(
     let along_second = dot(d2, offset);
     let first_squared = dot(d1, d1);
     let second_squared = dot(d2, d2);
-    let product = fmul(wide(second_squared), wide(first_squared));
-    let d12_squared = fmul(wide(d12), wide(d12));
-    let denominator = stored(fsub(product, d12_squared));
+    let product = x87_mul(wide(second_squared), wide(first_squared));
+    let d12_squared = x87_mul(wide(d12), wide(d12));
+    let denominator = stored(x87_sub(product, d12_squared));
     let product_stored = stored(product);
-    let sum = fadd(d12_squared, wide(product_stored.abs()));
-    let threshold = stored(fmul(sum, e.mem.f64(LINE_EPSILON)));
+    let sum = x87_add(d12_squared, wide(product_stored.abs()));
+    let threshold = stored(x87_mul(sum, e.mem.f64(LINE_EPSILON)));
     let parallel = !(threshold)
         .partial_cmp(&(denominator.abs()))
         .is_some_and(|order| order.is_lt());
     let s = if parallel {
         0.0
     } else {
-        let numerator = fsub(
-            fmul(wide(second_squared), wide(along_first)),
-            fmul(wide(along_second), wide(d12)),
+        let numerator = x87_sub(
+            x87_mul(wide(second_squared), wide(along_first)),
+            x87_mul(wide(along_second), wide(d12)),
         );
-        stored(fdiv(numerator, wide(denominator)))
+        stored(x87_div(numerator, wide(denominator)))
     };
-    let shifted = fsub(fmul(wide(d12), wide(s)), wide(along_second));
-    let t = stored(fdiv(shifted, wide(second_squared)));
+    let shifted = x87_sub(x87_mul(wide(d12), wide(s)), wide(along_second));
+    let t = stored(x87_div(shifted, wide(second_squared)));
     let point1 = addps(mulps([s; 4], d1), p1);
     let point2 = addps(mulps([t; 4], d2), p2);
     let distance = dot(subps(point1, point2), subps(point1, point2));
@@ -159,7 +153,7 @@ pub fn project_onto_plane(e: &mut Engine, shape: Ptr, point: Ptr, out: Ptr, cont
     let side = dot3(direction, perpendicular);
     let margin_slot = if 0.0 < side { 0x24 } else { 0x28 };
     let margin = x87_quiet(e.mem.f32(shape + margin_slot));
-    let radius_squared = crate::native::to_float(f64::from(radius) * f64::from(radius));
+    let radius_squared = crate::native::to_float(x87_mul(f64::from(radius), f64::from(radius)));
     if 0.0 < margin {
         let cross = vsub(
             vmul(zxy(axis), yzx(direction)),
@@ -172,20 +166,23 @@ pub fn project_onto_plane(e: &mut Engine, shape: Ptr, point: Ptr, out: Ptr, cont
             let length = square_root(e, cross_squared);
             unit = scale(reciprocal(length), cross);
             hit = dot3(unit, perpendicular);
-            let bound = f64::from(radius_squared) * f64::from(along_squared);
-            let hit_squared = crate::native::to_float(f64::from(hit) * f64::from(hit));
+            let bound = x87_mul(f64::from(radius_squared), f64::from(along_squared));
+            let hit_squared = crate::native::to_float(x87_mul(f64::from(hit), f64::from(hit)));
             if f64::from(hit_squared) <= bound {
                 perpendicular = vsub(perpendicular, scale(hit, unit));
                 hit = 0.0;
             }
         }
-        let reach = f64::from(margin) + f64::from(radius);
+        let reach = x87_add(f64::from(margin), f64::from(radius));
         let reach_squared = crate::native::to_float(reach * reach);
-        let limit = f64::from(reach_squared) * f64::from(along_squared);
-        let slack = crate::native::to_float(
-            (f64::from(offset_squared) - f64::from(hit) * f64::from(hit))
-                - f64::from(along_squared),
-        );
+        let limit = x87_mul(f64::from(reach_squared), f64::from(along_squared));
+        let slack = crate::native::to_float(x87_sub(
+            x87_sub(
+                f64::from(offset_squared),
+                x87_mul(f64::from(hit), f64::from(hit)),
+            ),
+            f64::from(along_squared),
+        ));
         if f64::from(slack) <= limit {
             if hit == 0.0 {
                 copy_vec(e, shape + 0x10, out);
@@ -194,7 +191,10 @@ pub fn project_onto_plane(e: &mut Engine, shape: Ptr, point: Ptr, out: Ptr, cont
             perpendicular = scale(hit, unit);
         }
     } else {
-        let bound = (f64::from(radius_squared) + e.mem.f64(ONE)) * f64::from(along_squared);
+        let bound = x87_mul(
+            x87_add(f64::from(radius_squared), e.mem.f64(ONE)),
+            f64::from(along_squared),
+        );
         if f64::from(offset_squared) <= bound {
             copy_vec(e, shape + 0x10, out);
             return;
@@ -203,16 +203,18 @@ pub fn project_onto_plane(e: &mut Engine, shape: Ptr, point: Ptr, out: Ptr, cont
     if 1.0 > blend {
         let perpendicular_squared = dot3(perpendicular, perpendicular);
         if perpendicular_squared >= e.mem.f32(EPSILON)
-            && e.mem.f64(ONE_THOUSANDTH) * f64::from(offset_squared)
+            && x87_mul(e.mem.f64(ONE_THOUSANDTH), f64::from(offset_squared))
                 < f64::from(perpendicular_squared)
         {
-            let ratio = crate::native::to_float(
-                f64::from(offset_squared) / f64::from(perpendicular_squared),
-            );
+            let ratio = crate::native::to_float(x87_div(
+                f64::from(offset_squared),
+                f64::from(perpendicular_squared),
+            ));
             let root = square_root(e, ratio);
-            let weight = crate::native::to_float(
-                f64::from(blend) + (1.0 - f64::from(blend)) * f64::from(root),
-            );
+            let weight = crate::native::to_float(x87_add(
+                f64::from(blend),
+                x87_mul(x87_sub(1.0, f64::from(blend)), f64::from(root)),
+            ));
             let scaled = scale(weight, perpendicular);
             let along_scaled = dot3(axis, scaled);
             let result = vadd(origin, vsub(scaled, scale(along_scaled, axis)));
@@ -283,8 +285,4 @@ pub fn intersect_three_planes(
     }
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

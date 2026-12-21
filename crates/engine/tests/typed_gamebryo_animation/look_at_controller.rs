@@ -50,6 +50,7 @@ fn look_at_controller_link_object() {
         vec![this, 0x6000]
     })
     .goes_by_address(&[0x00a6_d500])
+    .goes_by_address(&[0x00a6_3430])
     .run()
     .assert_same();
 }
@@ -413,6 +414,7 @@ fn look_at_controller_load_binary() {
         vec![this, stream]
     })
     .goes_by_address(&[0x00a6_d5e0])
+    .goes_by_address(&[0x00a6_45b0])
     .run()
     .assert_same();
 }

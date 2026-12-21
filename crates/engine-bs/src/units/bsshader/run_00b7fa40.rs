@@ -370,7 +370,7 @@ pub fn fn_00b7fa40(e: &mut Engine, this: Ptr, name: u32, data: u32, size: u32) -
 /// (`thiscall`, one word: the flags): `fn_00b7fbe0`, then with bit 0 of the flags the map goes
 /// back to the memory manager (`00aa4060` on `011f6238`). Answers `this`.
 pub fn fn_00b7fd00(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    fn_00b7fbe0(e, this);
+    e.call(0x00b7_fbe0, &args![this]).u32();
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }
@@ -382,7 +382,7 @@ pub fn fn_00b7fd00(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
 /// (`thiscall`, one word: the flags): `fn_00b7fc50`, then with bit 0 of the flags the map goes
 /// back to the memory manager (`00aa4060` on `011f6238`). Answers `this`.
 pub fn fn_00b7fd20(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    fn_00b7fc50(e, this);
+    e.call(0x00b7_fc50, &args![this]).u32();
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }
@@ -404,7 +404,9 @@ pub fn fn_00b7fd90(e: &mut Engine, this: Ptr, name: u32, data: u32, size: u32) {
         .call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0x108u32])
         .u32();
     let entry = if block != 0 {
-        fn_00b7fa40(e, Ptr::new(block), name, data, size).addr()
+        e.call(0x00b7_fa40, &args![block, name, data, size])
+            .ptr::<()>()
+            .addr()
     } else {
         0
     };

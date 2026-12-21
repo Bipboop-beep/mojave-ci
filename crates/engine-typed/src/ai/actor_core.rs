@@ -423,8 +423,19 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
         0x0041_8890,
         extra_data::access::sound(e, list, handle)
     );
-    if e.call(0x00ad_8ce0, &args![handle]).u8() != 0 {
-        e.call(0x00ad_8d10, &args![handle]);
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8ce0,
+        crate::bs_audio::handle::is_valid(e, crate::word_as(handle))
+    ))
+    .u8()
+        != 0
+    {
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8d10,
+            crate::bs_audio::handle::release(e, crate::word_as(handle))
+        );
     }
     typed_call!(
         crate::audio::FAMILY,
@@ -648,7 +659,15 @@ fn forget(e: &mut Engine, this: Ptr) {
         );
         if accumulator != 0 {
             let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, actor));
-            e.call(0x00b6_6050, &args![accumulator, id]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_6050,
+                crate::shader::accumulator_passes::remove_reference(
+                    e,
+                    crate::word_as(accumulator),
+                    crate::word_as(id)
+                )
+            );
         }
         typed_call!(
             FAMILY,

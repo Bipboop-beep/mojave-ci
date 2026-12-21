@@ -165,8 +165,9 @@ pub fn hkp_broad_phase_border_construct(
             border + 0x10
         )
     );
-    let low = [0, 4, 8].map(|offset| e.mem.u32(world + WORLD_BOUNDS_MIN + offset));
-    let high = [0, 4, 8].map(|offset| e.mem.u32(world + WORLD_BOUNDS_MAX + offset));
+    let bounds_world = e.mem.u32(border + WORLD);
+    let low = [0, 4, 8].map(|offset| e.mem.u32(bounds_world + WORLD_BOUNDS_MIN + offset));
+    let high = [0, 4, 8].map(|offset| e.mem.u32(bounds_world + WORLD_BOUNDS_MAX + offset));
     let zero = e.mem.u32(ZERO_F32);
     let faces = [
         face(zero, [high[0], low[1], low[2]], high),

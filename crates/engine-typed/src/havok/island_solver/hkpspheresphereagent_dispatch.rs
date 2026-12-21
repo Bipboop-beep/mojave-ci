@@ -46,12 +46,15 @@ struct Contact {
 }
 
 fn process_contact(e: &mut Engine, s: &Spheres, distance_squared: f32) -> Contact {
-    let radius_sum = f64::from(s.radius_a) + f64::from(s.radius_b);
+    let radius_sum = x87_add(f64::from(s.radius_a), f64::from(s.radius_b));
     let (mut normal, separation) = if distance_squared > 0.0 {
         let inverse = inverse_distance(e, distance_squared);
         (
             mul([inverse; 4], s.difference),
-            crate::native::to_float(f64::from(distance_squared) * f64::from(inverse) - radius_sum),
+            crate::native::to_float(x87_sub(
+                x87_mul(f64::from(distance_squared), f64::from(inverse)),
+                radius_sum,
+            )),
         )
     } else {
         (
@@ -67,15 +70,16 @@ fn process_contact(e: &mut Engine, s: &Spheres, distance_squared: f32) -> Contac
 fn closest_points(e: &mut Engine, body_a: Ptr, body_b: Ptr, input: Ptr, collector: Ptr) {
     profile_record(e, LABEL_SPHERE_SPHERE);
     let s = spheres(e, body_a.addr(), body_b.addr());
-    let reach = crate::native::to_float(
-        f64::from(s.radius_a) + f64::from(s.radius_b) + f64::from(e.mem.f32(input.addr() + 8)),
-    );
+    let reach = crate::native::to_float(x87_add(
+        x87_add(f64::from(s.radius_a), f64::from(s.radius_b)),
+        f64::from(e.mem.f32(input.addr() + 8)),
+    ));
     let distance_squared = sum3(mul(s.difference, s.difference));
-    let reach_squared = f64::from(reach) * f64::from(reach);
+    let reach_squared = x87_mul(f64::from(reach), f64::from(reach));
     if f64::from(distance_squared) < reach_squared {
         e.with_stack(0x28, |e, point| {
             let point = point.addr();
-            let radius_sum = f64::from(s.radius_b) + f64::from(s.radius_a);
+            let radius_sum = x87_add(f64::from(s.radius_b), f64::from(s.radius_a));
             let (mut normal, projected) = if distance_squared > 0.0 {
                 let inverse = inverse_distance(e, distance_squared);
                 (
@@ -88,7 +92,7 @@ fn closest_points(e: &mut Engine, body_a: Ptr, body_b: Ptr, input: Ptr, collecto
                 ([constant[0], constant[1], constant[2], stale], 0.0)
             };
             let position = add(mul([s.radius_b; 4], normal), s.centre_b);
-            normal[3] = crate::native::to_float(f64::from(projected) - radius_sum);
+            normal[3] = crate::native::to_float(x87_sub(f64::from(projected), radius_sum));
             store_vec(e, point, position);
             store_vec(e, point + 0x10, normal);
             e.mem.set_u32(point + 0x20, body_a.addr());
@@ -111,7 +115,7 @@ pub fn static_penetration(
     let s = spheres(e, body_a.addr(), body_b.addr());
     let radius_sum = crate::native::to_float(f64::from(s.radius_a) + f64::from(s.radius_b));
     let distance_squared = sum3(mul(s.difference, s.difference));
-    let reach_squared = f64::from(radius_sum) * f64::from(radius_sum);
+    let reach_squared = x87_mul(f64::from(radius_sum), f64::from(radius_sum));
     if f64::from(distance_squared) < reach_squared {
         e.vcall(collector.addr(), 4, &args![body_a, body_b]);
     }
@@ -130,11 +134,12 @@ pub fn process_contact_pair(
     profile_record(e, LABEL_SPHERE_SPHERE);
     let id_at = this.addr() + 0xc;
     let s = spheres(e, body_a.addr(), body_b.addr());
-    let reach = crate::native::to_float(
-        f64::from(s.radius_a) + f64::from(s.radius_b) + f64::from(e.mem.f32(input.addr() + 8)),
-    );
+    let reach = crate::native::to_float(x87_add(
+        x87_add(f64::from(s.radius_a), f64::from(s.radius_b)),
+        f64::from(e.mem.f32(input.addr() + 8)),
+    ));
     let distance_squared = sum3(mul(s.difference, s.difference));
-    let reach_squared = f64::from(reach) * f64::from(reach);
+    let reach_squared = x87_mul(f64::from(reach), f64::from(reach));
     if f64::from(distance_squared) < reach_squared {
         let record = e.mem.u32(output.addr());
         let found = process_contact(e, &s, distance_squared);

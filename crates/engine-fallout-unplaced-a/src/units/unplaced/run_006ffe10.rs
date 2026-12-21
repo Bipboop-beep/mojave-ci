@@ -14,7 +14,7 @@ const DEFAULT_WORDS: u32 = 0x0119_f278;
 /// at `+0x29` cleared.
 pub fn fn_006ffe10(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    fn_006ffe80(e, this, 0, 0);
+    e.call(0x006f_fe80, &args![this, 0u32, 0u32]);
     for word in [0u32, 4, 8] {
         let value = e.mem.u32(DEFAULT_WORDS + word);
         e.mem.set_u32(base + 0x10 + word, value);

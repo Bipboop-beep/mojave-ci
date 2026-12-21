@@ -526,6 +526,10 @@ const WORLD_SPACE_GET_TERRAIN_MANAGER: u32 = 0x0058_6170;
 const WRITE_PRIVATE_PROFILE_STRING: u32 = 0x00fd_f0bc;
 const ZERO_FILL: u32 = 0x0040_3d30;
 const COMMAND_CALLS: &[u32] = &[
+    FN_00C5AE70,
+    DLC_PACKAGE_NAME,
+    DLC_PACKAGE_TAG,
+    SET_FALLOFF_RECURSE,
     0x0040_1000,
     0x0040_1020,
     0x0040_1050,
@@ -6164,6 +6168,7 @@ fn command_read_element_vector() {
 #[test]
 fn command_script_force_terminal_back_function() {
     Diff::new(entry!(0x005d_c4e0, command_queries::script_force_terminal_back_function(ScriptArgs) -> bool))
+       .goes_by_address(&[0x00a0_3c90, 0x00a0_9030])
        .goes_by_address(COMMAND_CALLS)
 
 
@@ -6333,6 +6338,7 @@ fn command_query_player_mode() {
             8 => prepare_mode_on_6(e),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00ba_8b60])
         .run()
         .assert_same();
 }
@@ -6736,6 +6742,7 @@ fn command_dump_memory() {
             1 => prepare_the_other_memory_dump_command_configures_the_output_with_flag_one(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00aa_47c0])
         .run()
         .assert_same();
 }
@@ -6968,6 +6975,7 @@ fn command_script_set_target_refraction_fire() {
     Diff::new(
         entry!(0x005b_9b40, command_queries::script_set_target_refraction_fire(ScriptArgs) -> bool),
     )
+    .goes_by_address(&[0x00b6_8770])
     .goes_by_address(COMMAND_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
@@ -6987,6 +6995,7 @@ fn command_script_set_target_refraction_fire() {
 #[test]
 fn command_toggle_debug_marker() {
     Diff::new(entry!(0x005b_b8c0, command_queries::toggle_debug_marker(ScriptArgs) -> bool))
+        .goes_by_address(&[0x00b5_a8c0])
         .goes_by_address(COMMAND_CALLS)
         .translation_calls_plainly(&[0x005b_b9b0])
         .control_words(ROUNDING_BY_THREAD)
@@ -7071,6 +7080,7 @@ fn command_script_set_target_refraction() {
     Diff::new(
         entry!(0x005b_9950, command_queries::script_set_target_refraction(ScriptArgs) -> bool),
     )
+    .goes_by_address(&[0x00b6_8770])
     .goes_by_address(COMMAND_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
@@ -7422,6 +7432,7 @@ fn command_script_output_mem_stats() {
             2 => prepare_mem_stats_lists_the_textures_with_their_category(e),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00aa_47c0])
         .run()
         .assert_same();
 }

@@ -1,5 +1,4 @@
 use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 use crate::havok::hkp3axissweep::maxps as max4;
 use crate::havok::hkp3axissweep::minps as min4;
 use crate::havok::wind_listener::with_aligned_frame;
@@ -195,16 +194,17 @@ fn recalc_single(
         &args![motion, x87_quiet_bits(half_tolerance), out],
     );
 
-    let angle_radius = f32::from_bits(store_float(rounded(
-        x87_load32(e.mem.u32(motion + MOTION_DELTA_ANGLE_W))
-            * x87_m32(e.mem.u32(motion + MOTION_OBJECT_RADIUS)),
-    )));
+    let angle_radius = f32::from_bits(x87_mul_store32(
+        e.mem.u32(motion + MOTION_DELTA_ANGLE_W),
+        e.mem.u32(motion + MOTION_OBJECT_RADIUS),
+    ));
     let min = load_vec(e, out);
     let centre_1 = load_vec(e, motion + MOTION_CENTRE_1);
     let max = load_vec(e, out + 0x10);
 
-    let reach = f32::from_bits(store_float(rounded(
-        x87_load32(e.mem.u32(motion + MOTION_OBJECT_RADIUS)) + x87_m32(half_tolerance),
+    let reach = f32::from_bits(x87_store32(x87_add(
+        x87_load32(e.mem.u32(motion + MOTION_OBJECT_RADIUS)),
+        x87_m32(half_tolerance),
     )));
     let grown_min = sub(min, splat(angle_radius));
     let grown_max = add_lanes(splat(angle_radius), max);
@@ -404,7 +404,7 @@ pub fn hkp_entity_aabb_util_entity_batch_recalc_aabb(
 ) {
     let input = input.addr();
     let tolerance = x87_load32(e.mem.u32(input + INPUT_TOLERANCE));
-    let half_tolerance = store_float(rounded(tolerance * e.mem.f64(HALF_DOUBLE)));
+    let half_tolerance = x87_store32(x87_mul(tolerance, e.mem.f64(HALF_DOUBLE)));
     if count <= 0 {
         return;
     }
@@ -425,10 +425,6 @@ pub fn hkp_entity_aabb_util_entity_batch_recalc_aabb(
             index += 1;
         }
     });
-}
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
 }
 
 fn splat(value: f32) -> Vec4 {

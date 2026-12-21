@@ -585,6 +585,7 @@ mod bhkragdolltemplate_link {
             e.mem.set_u32(this + 0xc, VTABLE_TEMPLATE_ARRAY);
             args![this, s.stream].to_vec()
         })
+        .goes_by_address(&[0x00a6_45b0])
         .run()
         .assert_same();
     }
@@ -851,6 +852,7 @@ mod bhkragdolltemplate_object {
             }
             args![this, s.stream].to_vec()
         })
+        .goes_by_address(&[0x00a6_41f0])
         .run()
         .assert_same();
     }
@@ -887,6 +889,7 @@ mod bhkragdolltemplate_object {
             });
             args![this, 0x9000u32 + case.word(0)].to_vec()
         })
+        .goes_by_address(&[0x00a6_3430])
         .run()
         .assert_same();
     }
@@ -939,6 +942,7 @@ mod bhkragdolltemplate_object {
             put_words(e, &s, &[1 + case.word(0), 2, 3, 4, 5, 5, 0, 1, 2, 7, 13]);
             args![this, s.stream].to_vec()
         })
+        .goes_by_address(&[0x00a6_4df0])
         .run()
         .assert_same();
     }

@@ -327,7 +327,12 @@ pub fn fn_00dde880(e: &mut Engine, key: u32, object: Ptr, arg_3: u32, flags: Ptr
         e.mem.set_u32(f + 0x18, 0);
         e.mem.set_u32(f + 0x1c, 0);
         for vertex in 0..3 {
-            let welded = e.call(0x00dd_e4c0, &args![object, shape, key, vertex, arg_3, f + 0x18]).bool();
+            let welded = e
+                .call(
+                    0x00dd_e4c0,
+                    &args![object, shape, key, vertex, arg_3, f + 0x18],
+                )
+                .bool();
             if welded {
                 e.mem.set_u32(f + 0x1c, 1);
             }
@@ -370,7 +375,9 @@ pub fn fn_00dde930(e: &mut Engine, out: Ptr, key: u32, object: Ptr) -> Ptr {
         e.mem.set_u32(f + 0x18, 0);
         for vertex in 0..3 {
             let shape = e.mem.u32(f + 0x1c);
-            let found = e.call(0x00dd_e4c0, &args![object, shape, key, vertex, 0, f + 0x18]).bool();
+            let found = e
+                .call(0x00dd_e4c0, &args![object, shape, key, vertex, 0, f + 0x18])
+                .bool();
             if found {
                 e.mem.set_u8(out.addr(), 0);
                 break;

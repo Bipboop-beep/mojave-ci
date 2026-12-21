@@ -177,9 +177,18 @@ fn one_minus(value: u32) -> u32 {
 
 /// `RecursiveFade` on the node of `menu`'s tile with `first` and `second`
 /// (float bits), after setting the tile's trait 0xFA3 to `flag`.
-fn fade_menu(e: &mut Engine, this: u32, menu: u32, flag: u32, first: u32, second: u32) {
+fn fade_menu(
+    e: &mut Engine,
+    this: u32,
+    menu: u32,
+    flag: u32,
+    first: impl FnOnce() -> u32,
+    second: u32,
+) {
     let tile = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, menu));
     e.call(TILE_SET_VALUE, &args![tile, 0xfa3u32, flag]);
+    // The setter can change the rounding mode used for the unfinished fade.
+    let first = first();
     let tile = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, menu));
     let node = e.call(TILE_NODE, &args![tile]).u32();
     e.call(RECURSIVE_FADE, &args![this, node, first, second]);
@@ -267,7 +276,7 @@ pub fn fn_00711ea0(e: &mut Engine, this: Ptr) {
                         e.mem.set_u32(iterator, 0);
                     } else {
                         let zero = 0.0f32.to_bits();
-                        fade_menu(e, at, menu, 0, zero, zero);
+                        fade_menu(e, at, menu, 0, || zero, zero);
                         if water {
                             let object = e.call(WATER_OBJECT, &[]).u32();
                             e.call(WATER_SET_FADE, &args![object, zero]);
@@ -277,8 +286,7 @@ pub fn fn_00711ea0(e: &mut Engine, this: Ptr) {
                     }
                 } else {
                     e.mem.set_u8(at + 0x11, 1);
-                    let fade = one_minus(value);
-                    fade_menu(e, at, menu, 1, fade, 0.0f32.to_bits());
+                    fade_menu(e, at, menu, 1, || one_minus(value), 0.0f32.to_bits());
                     if water {
                         let fade = one_minus(value);
                         let object = e.call(WATER_OBJECT, &[]).u32();
@@ -290,7 +298,7 @@ pub fn fn_00711ea0(e: &mut Engine, this: Ptr) {
                     || (second != 0 && second == top && first == 0x3e9);
                 if finished {
                     let one = 1.0f32.to_bits();
-                    fade_menu(e, at, menu, 1, one, 0.0f32.to_bits());
+                    fade_menu(e, at, menu, 1, || one, 0.0f32.to_bits());
                     e.call(RECOMPUTE_PACKING, &args![menu, 1u32]);
                     if water {
                         let object = e.call(WATER_OBJECT, &[]).u32();
@@ -300,7 +308,7 @@ pub fn fn_00711ea0(e: &mut Engine, this: Ptr) {
                     }
                 } else {
                     e.mem.set_u8(at + 0x11, 1);
-                    fade_menu(e, at, menu, 1, value, 0.0f32.to_bits());
+                    fade_menu(e, at, menu, 1, || value, 0.0f32.to_bits());
                     if water {
                         let object = e.call(WATER_OBJECT, &[]).u32();
                         e.call(WATER_SET_FADE, &args![object, value]);

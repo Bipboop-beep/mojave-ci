@@ -17,7 +17,7 @@ const START_UNSET: u32 = 0x010e_a720;
 
 const THOUSAND: u32 = 0x0101_7b70;
 
-use crate::havok::memory_and_packfiles::hkmemorysystem_dispatch::fild_unsigned;
+use crate::havok::data_objects::fild_unsigned;
 
 fn fistp_truncated_low_word(value: f64) -> u32 {
     if value.is_nan()
@@ -131,9 +131,9 @@ pub fn hk_monitor_stream_analyzer_get_timer_limits(
                             .u32(e.mem.u32(list).wrapping_add(index.wrapping_mul(4)));
                         let value =
                             x87_load32(e.mem.u32(child.wrapping_add(selector.wrapping_mul(4))));
-                        let later = rounded(value + e.mem.f64(child + START_TIME));
+                        let later = x87_add(value, e.mem.f64(child + START_TIME));
                         let out = e.mem.u32(starts).wrapping_add(slot.wrapping_mul(4));
-                        let length = rounded(later - x87_m32(e.mem.u32(out)));
+                        let length = x87_sub(later, x87_m32(e.mem.u32(out)));
                         let length = through_float(length);
                         let longest = through_float(x87_load32(e.mem.u32(max_out)));
                         let kept = if longest < length { length } else { longest };
@@ -162,9 +162,9 @@ pub fn hk_monitor_stream_analyzer_get_timer_limits(
                     let out = e.mem.u32(starts).wrapping_add(index.wrapping_mul(4));
                     let current = e.mem.u32(out);
                     let sum = if lane < 2 {
-                        rounded(x87_load32(padding) + x87_m32(current))
+                        x87_add(x87_load32(padding), x87_m32(current))
                     } else {
-                        rounded(x87_load32(current) + x87_m32(padding))
+                        x87_add(x87_load32(current), x87_m32(padding))
                     };
                     e.mem.set_u32(out, store_float(sum));
                 }
@@ -177,7 +177,7 @@ pub fn hk_monitor_stream_analyzer_get_timer_limits(
         while frame < end {
             let index = frame.wrapping_sub(e.mem.i32(range)) as u32;
             let out = e.mem.u32(starts).wrapping_add(index.wrapping_mul(4));
-            let sum = rounded(x87_load32(padding) + x87_m32(e.mem.u32(out)));
+            let sum = x87_add(x87_load32(padding), x87_m32(e.mem.u32(out)));
             e.mem.set_u32(out, store_float(sum));
             frame = frame.wrapping_add(1);
         }
@@ -190,16 +190,16 @@ pub fn hk_monitor_stream_analyzer_get_timer_limits(
     if count != 1 {
         return;
     }
-    let quotient = rounded(x87_load32(e.mem.u32(max_out)) / e.mem.f64(THOUSAND));
+    let quotient = x87_div(x87_load32(e.mem.u32(max_out)), e.mem.f64(THOUSAND));
     let mut bits = fistp_truncated_low_word(quotient);
     for shift in [1u32, 2, 4, 8, 16] {
         bits |= bits >> shift;
     }
     let power = bits.wrapping_add(1);
     let smooth = x87_load32(e.mem.u32(SMOOTH_LIMIT));
-    let quarter = store_float(rounded(e.mem.f64(QUARTER) * smooth));
-    let scaled = store_float(rounded(e.mem.f64(THOUSAND) * fild_unsigned(e, power)));
-    let excess = store_float(rounded(x87_load32(scaled) - smooth));
+    let quarter = store_float(x87_mul(e.mem.f64(QUARTER), smooth));
+    let scaled = store_float(x87_mul(e.mem.f64(THOUSAND), fild_unsigned(e, power)));
+    let excess = store_float(x87_sub(x87_load32(scaled), smooth));
     let (excess_value, quarter_value) = (x87_load32(excess), x87_load32(quarter));
     let step = if excess_value > quarter_value {
         quarter_value
@@ -207,8 +207,9 @@ pub fn hk_monitor_stream_analyzer_get_timer_limits(
         excess_value
     };
     let step = store_float(step);
-    let moved = store_float(rounded(
-        smooth + rounded(x87_load32(step) * e.mem.f64(SMOOTHING)),
+    let moved = store_float(x87_add(
+        smooth,
+        x87_mul(x87_load32(step), e.mem.f64(SMOOTHING)),
     ));
     e.mem.set_u32(max_out, store_float(x87_load32(moved)));
     let moved = x87_load32(moved);
@@ -221,8 +222,4 @@ pub fn hk_monitor_stream_analyzer_get_timer_limits(
     e.mem.set_u32(SMOOTH_LIMIT, store_float(x87_load32(limit)));
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

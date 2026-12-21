@@ -39,8 +39,6 @@ const SCALED_TIME_RESET: u32 = 0x0109_6324;
 const STREAM_FILE_VERSION: u32 = 0xd8;
 const VERSION_10_1_0_104: u32 = 0x0a01_0068;
 
-/// `NiStream::GetObjectFromLinkID` (`00a63430`, `thiscall` on the stream).
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 /// `00653290` (`thiscall` on an object, `RET 4`: an `NiRTTI` record): the object when it is of that
 /// class (or derived), else 0; `NiColorInterpolator::ms_RTTI` (`011f3730`).
 const OBJECT_CAST: u32 = 0x0065_3290;
@@ -231,7 +229,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
         return;
     }
     let object = this.addr();
-    let data = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let data = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    );
     let block = typed_call!(
         crate::crt::FAMILY,
         0x00aa_13e0,

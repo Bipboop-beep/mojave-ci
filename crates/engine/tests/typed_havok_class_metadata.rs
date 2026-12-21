@@ -272,7 +272,16 @@ mod reflection_havok {
             vec![s.class, s.writer]
         })
         .goes_by_address(&[0x00d8_6920, 0x00d4_7490, 0x00d4_6d50, 0x00d8_6930])
-        .goes_by_address(&[0x00d6_0830, 0x00d6_0940, 0x00d6_0590, 0x00db_7600, 0x00d8_68a0, 0x00cb_10d0, 0x00d6_07b0, 0x00d6_0900])
+        .goes_by_address(&[
+            0x00d6_0830,
+            0x00d6_0940,
+            0x00d6_0590,
+            0x00db_7600,
+            0x00d8_68a0,
+            0x00cb_10d0,
+            0x00d6_07b0,
+            0x00d6_0900,
+        ])
         .run()
         .assert_same();
     }

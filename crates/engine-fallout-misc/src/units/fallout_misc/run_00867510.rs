@@ -174,10 +174,16 @@ pub fn fn_00867890(e: &mut Engine, this: Ptr<Calendar>) {
     let time_scale = e.call(FORM_LOOKUP, &args![CALENDAR_GLOBAL_FORMS[5]]).ptr();
     e.set(this, Calendar::pTimeScale, time_scale);
 
-    let hour_value = e.call(TES_GLOBAL_GET_VALUE, &args![hour]).f32();
-    let days_value = e.call(TES_GLOBAL_GET_VALUE, &args![days_passed]).f32();
+    let hour = e.get(this, Calendar::pGameHour);
+    let hour_value = X87Ext::load64(e.call(TES_GLOBAL_GET_VALUE, &args![hour]).f64()).store32();
+    let days_passed = e.get(this, Calendar::pGameDaysPassed);
+    let days_value =
+        X87Ext::load64(e.call(TES_GLOBAL_GET_VALUE, &args![days_passed]).f64()).store32();
     let hours_per_day: f64 = e.global(HOURS_PER_DAY);
-    let total_days = (hour_value as f64 / hours_per_day + days_value as f64) as f32;
+    let elapsed = x87_div(x87_load32(hour_value), hours_per_day);
+    let total_days =
+        f32::from_bits(X87Ext::load64(x87_add(elapsed, x87_m32(days_value))).store32());
+    let days_passed = e.get(this, Calendar::pGameDaysPassed);
     e.call(TES_GLOBAL_SET_VALUE, &args![days_passed, total_days]);
     e.set(this, Calendar::iMidnightsPassed, 0);
     e.call(MARK_DAYS_PASSED_STALE, &args![this]);

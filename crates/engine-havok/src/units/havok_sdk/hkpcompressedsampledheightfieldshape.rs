@@ -4,7 +4,9 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::units::havok_sdk::hkpsphereshape::{load_vec, store_vec, sum3, zip_with, Vec4};
-use crate::x87::rsqrt_estimate;
+use crate::x87::{
+    rsqrt_estimate, x87_add, x87_load32, x87_load64, x87_m32, x87_mul, x87_store32, x87_sub,
+};
 
 // Translated from 00e49510 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `hkpCompressedSampledHeightFieldShape::calcSizeForSpu` (Xbox PDB): a virtual method
@@ -43,7 +45,7 @@ const SLOT_DIAGONAL: u32 = 0x38;
 
 /// The height of the sample `(x, z)`, stored as a float.
 fn sample(e: &mut Engine, this: u32, x: u32, z: u32) -> f32 {
-    e.vcall(this, SLOT_HEIGHT, &args![x, z]).f32()
+    f32::from_bits(x87_store32(e.vcall(this, SLOT_HEIGHT, &args![x, z]).st0))
 }
 
 /// The slopes along x and z and the height at the position inside a cell.
@@ -68,25 +70,32 @@ fn cell_plane(
     frac: (f32, f32),
 ) -> Plane {
     let (fx, fz) = frac;
-    let (fx64, fz64) = (f64::from(fx), f64::from(fz));
+    let (fx_w, fz_w) = (x87_load32(fx.to_bits()), x87_load32(fz.to_bits()));
     if diagonal {
         let h00 = sample(e, this, x, z);
         let h11 = sample(e, this, x + 1, z + 1);
-        let (x_slope, z_slope) = if fz < fx {
+        let h00_w = x87_load32(h00.to_bits());
+        let h11_w = x87_load32(h11.to_bits());
+        let (x_slope, z_slope) = if fz_w < fx_w {
             let h10 = sample(e, this, x + 1, z);
+            let h10_w = x87_load32(h10.to_bits());
             (
-                (f64::from(h10) - f64::from(h00)) as f32,
-                (f64::from(h11) - f64::from(h10)) as f32,
+                f32::from_bits(x87_store32(x87_sub(h10_w, h00_w))),
+                f32::from_bits(x87_store32(x87_sub(h11_w, h10_w))),
             )
         } else {
             let h01 = sample(e, this, x, z + 1);
+            let h01_w = x87_load32(h01.to_bits());
             (
-                (f64::from(h11) - f64::from(h01)) as f32,
-                (f64::from(h01) - f64::from(h00)) as f32,
+                f32::from_bits(x87_store32(x87_sub(h11_w, h01_w))),
+                f32::from_bits(x87_store32(x87_sub(h01_w, h00_w))),
             )
         };
-        let across = f64::from(h00) + f64::from(z_slope) * fz64;
-        let height = (across + f64::from(x_slope) * fx64) as f32;
+        let across = x87_add(h00_w, x87_mul(x87_load32(z_slope.to_bits()), fz_w));
+        let height = f32::from_bits(x87_store32(x87_add(
+            across,
+            x87_mul(x87_load32(x_slope.to_bits()), fx_w),
+        )));
         return Plane {
             x_slope,
             z_slope,
@@ -96,13 +105,18 @@ fn cell_plane(
     }
     let h10 = sample(e, this, x + 1, z);
     let h01 = sample(e, this, x, z + 1);
-    let one = e.mem.f64(ONE_DOUBLE);
-    if fz64 + fx64 > one {
+    let (h10_w, h01_w) = (x87_load32(h10.to_bits()), x87_load32(h01.to_bits()));
+    let one = x87_load64(e.mem.f64(ONE_DOUBLE).to_bits());
+    if x87_add(fz_w, fx_w) > one {
         let h11 = sample(e, this, x + 1, z + 1);
-        let x_slope = (f64::from(h11) - f64::from(h01)) as f32;
-        let z_slope = (f64::from(h11) - f64::from(h10)) as f32;
-        let across = f64::from(h10) + f64::from(z_slope) * fz64;
-        let height = (across + (fx64 - one) * f64::from(x_slope)) as f32;
+        let h11_w = x87_load32(h11.to_bits());
+        let x_slope = f32::from_bits(x87_store32(x87_sub(h11_w, h01_w)));
+        let z_slope = f32::from_bits(x87_store32(x87_sub(h11_w, h10_w)));
+        let across = x87_add(h10_w, x87_mul(x87_load32(z_slope.to_bits()), fz_w));
+        let height = f32::from_bits(x87_store32(x87_add(
+            across,
+            x87_mul(x87_sub(fx_w, one), x87_load32(x_slope.to_bits())),
+        )));
         Plane {
             x_slope,
             z_slope,
@@ -111,10 +125,14 @@ fn cell_plane(
         }
     } else {
         let h00 = sample(e, this, x, z);
-        let x_slope = (f64::from(h10) - f64::from(h00)) as f32;
-        let z_slope = (f64::from(h01) - f64::from(h00)) as f32;
-        let across = f64::from(h00) + f64::from(z_slope) * fz64;
-        let height = (across + f64::from(x_slope) * fx64) as f32;
+        let h00_w = x87_load32(h00.to_bits());
+        let x_slope = f32::from_bits(x87_store32(x87_sub(h10_w, h00_w)));
+        let z_slope = f32::from_bits(x87_store32(x87_sub(h01_w, h00_w)));
+        let across = x87_add(h00_w, x87_mul(x87_load32(z_slope.to_bits()), fz_w));
+        let height = f32::from_bits(x87_store32(x87_add(
+            across,
+            x87_mul(x87_load32(x_slope.to_bits()), fx_w),
+        )));
         Plane {
             x_slope,
             z_slope,
@@ -170,8 +188,14 @@ pub fn fn_00e49530(e: &mut Engine, this: Ptr, positions: Ptr, output: Ptr) {
             let cell_z = (biased[2].to_bits() >> 6) & 0xffff;
             let in_x = (cell_x as i32) < (e.mem.u32(this + 0x10) as i32).wrapping_sub(1);
             if in_x && (cell_z as i32) < (e.mem.u32(this + 0x14) as i32).wrapping_sub(1) {
-                let frac_x = (f64::from(x87_quiet(scaled[0])) - f64::from(cell_x as i32)) as f32;
-                let frac_z = (f64::from(x87_quiet(scaled[2])) - f64::from(cell_z as i32)) as f32;
+                let frac_x = f32::from_bits(x87_store32(x87_sub(
+                    x87_load32(scaled[0].to_bits()),
+                    f64::from(cell_x as i32),
+                )));
+                let frac_z = f32::from_bits(x87_store32(x87_sub(
+                    x87_load32(scaled[2].to_bits()),
+                    f64::from(cell_z as i32),
+                )));
                 e.vcall(this, SLOT_DIAGONAL, &args![diagonal_byte]);
                 let diagonal = e.mem.u8(diagonal_byte.addr()) != 0;
                 let plane = cell_plane(e, this, diagonal, (cell_x, cell_z), (frac_x, frac_z));
@@ -189,11 +213,14 @@ pub fn fn_00e49530(e: &mut Engine, this: Ptr, positions: Ptr, output: Ptr) {
                 };
                 let unit = raw.map(|lane| factor * lane);
                 store_vec(e, out, unit);
-                let radius = f64::from(x87_quiet(e.mem.f32(cursor + 0xc)));
-                let distance = if e.mem.u8(this + 0x1c) == 0 {
-                    let height = f64::from(x87_quiet(plane.height));
-                    let slope = f64::from(x87_quiet(e.mem.f32(this + 0x24)));
-                    ((f64::from(x87_quiet(scaled[1])) - height) * slope) - radius
+                let radius = x87_m32(e.mem.u32(cursor + 0xc));
+                let distance_bits = if e.mem.u8(this + 0x1c) == 0 {
+                    let height = x87_m32(plane.height.to_bits());
+                    let slope = x87_m32(e.mem.u32(this + 0x24));
+                    x87_store32(x87_sub(
+                        x87_mul(x87_sub(x87_load32(scaled[1].to_bits()), height), slope),
+                        radius,
+                    ))
                 } else {
                     let (anchor_x, anchor_height) = plane.anchor;
                     let anchor: Vec4 = [
@@ -205,9 +232,9 @@ pub fn fn_00e49530(e: &mut Engine, this: Ptr, positions: Ptr, output: Ptr) {
                     let offset = zip_with(scaled, anchor, |q, a| q - a);
                     let weighted = zip_with(offset, load_vec(e, this + 0x20), |o, w| o * w);
                     let along = sum3(zip_with(weighted, unit, |w, n| w * n));
-                    f64::from(x87_quiet(along)) - radius
+                    x87_store32(x87_sub(x87_load32(along.to_bits()), radius))
                 };
-                e.mem.set_f32(out + 0xc, x87_quiet(distance as f32));
+                e.mem.set_u32(out + 0xc, distance_bits);
             }
             cursor += 0x10;
             out += 0x10;

@@ -166,21 +166,23 @@ fn search(e: &mut Engine, input: u32, output: u32, solver: u32) {
                 distance = 0.0;
             }
             let margin = e.mem.f32(e.mem.u32(output + 0x24) + 16 * index as u32 + 8);
-            let allowed = crate::native::to_float(f64::from(margin) + f64::from(distance));
-            if f64::from(approach) * f64::from(best_time) > f64::from(allowed) {
+            let allowed = crate::native::to_float(x87_add(f64::from(margin), f64::from(distance)));
+            if x87_mul(f64::from(approach), f64::from(best_time)) > f64::from(allowed) {
                 best_index = index;
-                best_time = crate::native::to_float(f64::from(allowed) / f64::from(approach));
+                best_time =
+                    crate::native::to_float(x87_div(f64::from(allowed), f64::from(approach)));
             }
         }
         if f64::from(best_time) > e.mem.f64(MINIMUM_ADVANCE) {
-            total = crate::native::to_float(f64::from(total) + f64::from(best_time));
+            total = crate::native::to_float(x87_add(f64::from(total), f64::from(best_time)));
             let velocity = load_vec(e, output + 0x10);
             let position = load_vec(e, output);
             store_vec(e, output, vadd(scale(best_time, velocity), position));
-            remaining = crate::native::to_float(f64::from(remaining) - f64::from(best_time));
+            remaining =
+                crate::native::to_float(x87_sub(f64::from(remaining), f64::from(best_time)));
             for entry in 0..count {
                 let record = entry_word(e, solver, entry as u32, 2);
-                let accumulated = f64::from(e.mem.f32(record + 4)) + f64::from(best_time);
+                let accumulated = x87_add(f64::from(e.mem.f32(record + 4)), f64::from(best_time));
                 e.mem
                     .set_f32(record + 4, crate::native::to_float(accumulated));
                 e.mem.set_u8(record, 1);
@@ -202,7 +204,7 @@ fn search(e: &mut Engine, input: u32, output: u32, solver: u32) {
         e.mem.set_u32(slot + 4, plane);
         e.mem.set_u32(slot + 8, record);
         e.mem.set_u32(slot, best_index as u32);
-        let margin = f64::from(e.mem.f32(record + 8)) + e.mem.f64(MARGIN_STEP);
+        let margin = x87_add(f64::from(e.mem.f32(record + 8)), e.mem.f64(MARGIN_STEP));
         e.mem
             .set_f32(record + 8, crate::native::to_float(margin + margin));
         typed_call!(FAMILY,0x00d2_3f50, crate::havok::pair_sorting_helpers::support_92_entries_are_sorted_by_key_then_by_length_group::simplex_of_one_projects_onto_its_plane(e, ptr(solver)));
@@ -289,7 +291,7 @@ pub fn two_planes_meet_in_a_line_and_the_point_is_moved_along_it(
     let first_offset = dot3(a1, a0);
     let second_offset = dot3(b1, b0);
     let along = dot3(vadd(a1, b1), line);
-    let middle = crate::native::to_float(e.mem.f64(HALF) * f64::from(along));
+    let middle = crate::native::to_float(x87_mul(e.mem.f64(HALF), f64::from(along)));
     let sum = vadd(
         vadd(scale(middle, cross), scale(first_offset, around_second)),
         scale(second_offset, around_first),
@@ -307,37 +309,54 @@ pub fn two_planes_meet_in_a_line_and_the_point_is_moved_along_it(
     let reference = load_vec(e, input + 0x30);
     let facing = dot3(reference, line);
     let distance = dot3(to_target, line);
-    let first_base =
-        crate::native::to_float(f64::from(e.mem.f32(a + 0x20)) + f64::from(e.mem.f32(b + 0x20)));
-    let distance_squared = f64::from(distance) * f64::from(distance);
-    let slot = if f64::from(distance) * f64::from(facing) > e.mem.f64(ZERO) {
+    let first_base = crate::native::to_float(x87_add(
+        f64::from(e.mem.f32(a + 0x20)),
+        f64::from(e.mem.f32(b + 0x20)),
+    ));
+    let distance_squared = x87_mul(f64::from(distance), f64::from(distance));
+    let slot = if x87_mul(f64::from(distance), f64::from(facing)) > e.mem.f64(ZERO) {
         0x24
     } else {
         0x28
     };
-    let selected = f64::from(e.mem.f32(a + slot)) + f64::from(e.mem.f32(b + slot));
-    let shifted = crate::native::to_float(f64::from(facing) * selected + f64::from(first_base));
-    let middle_offset = crate::native::to_float(f64::from(shifted) * e.mem.f64(HALF));
-    let weight_sum = f64::from(e.mem.f32(a + 0x2c)) + f64::from(e.mem.f32(b + 0x2c));
-    let weight = crate::native::to_float(e.mem.f64(HALF) * weight_sum);
+    let selected = x87_add(
+        f64::from(e.mem.f32(a + slot)),
+        f64::from(e.mem.f32(b + slot)),
+    );
+    let shifted = crate::native::to_float(x87_add(
+        x87_mul(f64::from(facing), selected),
+        f64::from(first_base),
+    ));
+    let middle_offset = crate::native::to_float(x87_mul(f64::from(shifted), e.mem.f64(HALF)));
+    let weight_sum = x87_add(
+        f64::from(e.mem.f32(a + 0x2c)),
+        f64::from(e.mem.f32(b + 0x2c)),
+    );
+    let weight = crate::native::to_float(x87_mul(e.mem.f64(HALF), weight_sum));
     let distance_squared_stored = crate::native::to_float(distance_squared);
-    let remainder = f64::from(to_target_squared) - f64::from(distance_squared_stored);
+    let remainder = x87_sub(
+        f64::from(to_target_squared),
+        f64::from(distance_squared_stored),
+    );
     let middle_squared =
-        crate::native::to_float(f64::from(middle_offset) * f64::from(middle_offset));
-    let limit = remainder * f64::from(middle_squared);
+        crate::native::to_float(x87_mul(f64::from(middle_offset), f64::from(middle_offset)));
+    let limit = x87_mul(remainder, f64::from(middle_squared));
     if limit >= f64::from(distance_squared_stored) {
         store_vec(e, out.addr(), on_line);
         return;
     }
     let mut step = distance;
-    if 1.0 > weight && e.mem.f64(ONE_THOUSANDTH) * f64::from(to_target_squared) < distance_squared {
+    if 1.0 > weight
+        && x87_mul(e.mem.f64(ONE_THOUSANDTH), f64::from(to_target_squared)) < distance_squared
+    {
         let inverse = reciprocal(distance).abs();
         let root = square_root(e, to_target_squared);
-        let ratio = crate::native::to_float(f64::from(root) * f64::from(inverse));
-        let blended = crate::native::to_float(
-            f64::from(weight) + (1.0 - f64::from(weight)) * f64::from(ratio),
-        );
-        step = crate::native::to_float(f64::from(blended) * f64::from(distance));
+        let ratio = crate::native::to_float(x87_mul(f64::from(root), f64::from(inverse)));
+        let blended = crate::native::to_float(x87_add(
+            f64::from(weight),
+            x87_mul(x87_sub(1.0, f64::from(weight)), f64::from(ratio)),
+        ));
+        step = crate::native::to_float(x87_mul(f64::from(blended), f64::from(distance)));
     }
     store_vec(e, out.addr(), vadd(scale(step, line), on_line));
 }
@@ -527,45 +546,45 @@ pub fn query(
         let (dx_value, dz_value, flag_value);
         if fz_loaded < fx_loaded {
             let h10 = height_bits(e, shape, next_x, z);
-            dx_value = rounded(x87_load32(h10) - x87_load32(base));
-            dz_value = rounded(x87_load32(far) - x87_load32(h10));
+            dx_value = x87_sub(x87_load32(h10), x87_load32(base));
+            dz_value = x87_sub(x87_load32(far), x87_load32(h10));
             flag_value = 1u32;
         } else {
             let h01 = height_bits(e, shape, x, next_z);
-            dx_value = rounded(x87_load32(far) - x87_load32(h01));
-            dz_value = rounded(x87_load32(h01) - x87_load32(base));
+            dx_value = x87_sub(x87_load32(far), x87_load32(h01));
+            dz_value = x87_sub(x87_load32(h01), x87_load32(base));
             flag_value = 0;
         }
         dx_bits = store_float(dx_value);
         dz_bits = store_float(dz_value);
         let dz_loaded = x87_load32(dz_bits);
         let dx_loaded = x87_load32(dx_bits);
-        let along_z = rounded(x87_load32(base) + rounded(dz_loaded * x87_m32(fz_bits)));
-        height = store_float(rounded(along_z + rounded(dx_loaded * x87_m32(fx_bits))));
+        let along_z = x87_add(x87_load32(base), x87_mul(dz_loaded, x87_m32(fz_bits)));
+        height = store_float(x87_add(along_z, x87_mul(dx_loaded, x87_m32(fx_bits))));
         triangle = flag_value;
     } else {
         let h10 = height_bits(e, shape, next_x, z);
         let h01 = height_bits(e, shape, x, next_z);
-        let sum = rounded(fx_loaded + x87_m32(fz_bits));
+        let sum = x87_add(fx_loaded, x87_m32(fz_bits));
         let one_double = e.mem.f64(HEIGHT_ONE_DOUBLE);
         if sum > one_double {
             let h11 = height_bits(e, shape, next_x, next_z);
-            dx_bits = store_float(rounded(x87_load32(h11) - x87_m32(h01)));
-            dz_bits = store_float(rounded(x87_load32(h11) - x87_load32(h10)));
+            dx_bits = store_float(x87_sub(x87_load32(h11), x87_m32(h01)));
+            dz_bits = store_float(x87_sub(x87_load32(h11), x87_load32(h10)));
             let dz_loaded = x87_load32(dz_bits);
             let dx_loaded = x87_load32(dx_bits);
-            let along_z = rounded(x87_load32(h10) + rounded(dz_loaded * x87_m32(fz_bits)));
-            let fx_less_one = rounded(fx_loaded - one_double);
-            height = store_float(rounded(along_z + rounded(fx_less_one * dx_loaded)));
+            let along_z = x87_add(x87_load32(h10), x87_mul(dz_loaded, x87_m32(fz_bits)));
+            let fx_less_one = x87_sub(fx_loaded, one_double);
+            height = store_float(x87_add(along_z, x87_mul(fx_less_one, dx_loaded)));
             triangle = 1;
         } else {
             let h00 = height_bits(e, shape, x, z);
-            dx_bits = store_float(rounded(x87_load32(h10) - x87_load32(h00)));
-            dz_bits = store_float(rounded(x87_load32(h01) - x87_load32(h00)));
+            dx_bits = store_float(x87_sub(x87_load32(h10), x87_load32(h00)));
+            dz_bits = store_float(x87_sub(x87_load32(h01), x87_load32(h00)));
             let dz_loaded = x87_load32(dz_bits);
             let dx_loaded = x87_load32(dx_bits);
-            let along_z = rounded(x87_load32(h00) + rounded(dz_loaded * x87_m32(fz_bits)));
-            height = store_float(rounded(along_z + rounded(dx_loaded * x87_m32(fx_bits))));
+            let along_z = x87_add(x87_load32(h00), x87_mul(dz_loaded, x87_m32(fz_bits)));
+            height = store_float(x87_add(along_z, x87_mul(dx_loaded, x87_m32(fx_bits))));
             triangle = 0;
         }
     }
@@ -577,11 +596,7 @@ pub fn query(
     e.mem.set_u32(triangle_out.addr(), triangle);
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;
 
 use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 
@@ -589,6 +604,4 @@ use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
 
 use crate::havok::bv_tree_agent3::zip_with;
 
-fn sum3(v: Vec4) -> f32 {
-    v[2] + (v[1] + v[0])
-}
+use crate::havok::maths::sum3;

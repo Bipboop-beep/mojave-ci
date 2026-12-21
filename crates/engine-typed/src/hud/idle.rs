@@ -70,7 +70,6 @@ const TARGET_TIMEOUT: u32 = 0x011c_f87c;
 const REMINDER_DELAY: u32 = 0x011d_2220;
 /// The subtitle's hold trait name (`01073474`, its id through `00a01860`).
 const HOLD_TRAIT_NAME: u32 = 0x0107_3474;
-const TRAIT_ID: u32 = 0x00a0_1860;
 
 /// The callees by address.
 const PROCESS_OF: u32 = 0x008d_6f30;
@@ -82,9 +81,6 @@ const LATE_UPDATE: u32 = 0x0077_f700;
 const SCREEN_WIDTH: u32 = 0x0071_5da0;
 const SCREEN_RIGHT: u32 = 0x0071_5d40;
 const COMPASS_WIDTH: u32 = 0x0071_77c0;
-const REACT: u32 = 0x00a0_7530;
-const FADE_FINISHED: u32 = 0x00a0_7fc0;
-const START_FADE: u32 = 0x00a0_7c60;
 const SET_TRAIT_TIME: u32 = 0x0071_5c60;
 const SNEAKING: u32 = 0x0049_97b0;
 const UPDATE_SNEAK: u32 = 0x0077_32d0;
@@ -163,11 +159,23 @@ fn alpha_of(e: &mut Engine, offset: u32) -> f32 {
 
 fn fade_finished(e: &mut Engine, offset: u32) -> bool {
     let tile = hud_tile(e, offset);
-    e.call(FADE_FINISHED, &args![tile, ALPHA]).u8() != 0
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_7fc0, crate::dispatch::tile_graph::get_fade_finished(e, crate::word_as(tile), crate::word_as(ALPHA)); registers tile, ALPHA).u8() != 0
 }
 
 fn start_fade(e: &mut Engine, tile: u32, from: f32, to: f32, duration: f32) {
-    e.call(START_FADE, &args![tile, ALPHA, from, to, duration, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_7c60,
+        crate::dispatch::tile_graph::add_fade_control(
+            e,
+            crate::word_as(tile),
+            crate::word_as(ALPHA),
+            crate::word_as(from),
+            crate::word_as(to),
+            crate::word_as(duration),
+            crate::word_as(0u32)
+        )
+    );
 }
 
 fn ticks(e: &mut Engine, clock: u32) -> u32 {
@@ -317,7 +325,11 @@ fn geometry(e: &mut Engine, this: u32) {
     set_float(e, upper, WIDTH_SET, narrow(span - f64::from(current)));
     for offset in [0x118, 0x114] {
         let tile = hud_tile(e, offset);
-        e.call(REACT, &args![tile, 1u32]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_7530,
+            crate::dispatch::tile_graph::add_needs_update(e, crate::word_as(tile), 1)
+        );
     }
     engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -369,7 +381,14 @@ fn fades(e: &mut Engine) {
             }
         }
     }
-    let hold = e.call(TRAIT_ID, &args![HOLD_TRAIT_NAME]).u32();
+    let hold = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(HOLD_TRAIT_NAME))
+        )
+        .to_ne_bytes(),
+    );
     let text = hud_tile(e, 0x64);
     if is_true(e, text, hold as i32) {
         let compass = hud_tile(e, 0x128);
@@ -385,7 +404,14 @@ fn fades(e: &mut Engine) {
                 let now = ticks(e, TIMER);
                 let tile = hud_tile(e, 0x64);
                 e.call(SET_TRAIT_TIME, &args![tile, FADE_START, now]);
-                let hold = e.call(TRAIT_ID, &args![HOLD_TRAIT_NAME]).u32();
+                let hold = u32::from_ne_bytes(
+                    engine_core::typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00a0_1860,
+                        crate::dispatch::text_traits::lookup(e, crate::word_as(HOLD_TRAIT_NAME))
+                    )
+                    .to_ne_bytes(),
+                );
                 let tile = hud_tile(e, 0x64);
                 set_int(e, tile, hold as i32, 0);
             }
@@ -567,7 +593,11 @@ fn target(e: &mut Engine, this: u32) {
         set_int(e, tile, TARGET_STATE, i32::from(perceived) + 1);
         for offset in [0x7c, 0x80, 0x84, 0x84] {
             let tile = hud_tile(e, offset);
-            e.call(REACT, &args![tile, 8u32]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_7530,
+                crate::dispatch::tile_graph::add_needs_update(e, crate::word_as(tile), 8)
+            );
         }
     }
     let enemy = e.mem.u32(this + 0x21c);

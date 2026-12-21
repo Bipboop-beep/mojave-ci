@@ -560,13 +560,18 @@ pub fn fn_00d23ca0(
 /// The wrapper `00d23f50` uses for `00d23ca0` with the first three entries' planes: no sort,
 /// `point` and `out` as given.
 fn solve_three(e: &mut Engine, context: u32, planes: [u32; 3], point: u32, out: u32) {
-    e.call(0x00d2_3ca0, &args![ptr(context),
-        ptr(planes[0]),
-        ptr(planes[1]),
-        ptr(planes[2]),
-        0,
-        ptr(point),
-        ptr(out)]);
+    e.call(
+        0x00d2_3ca0,
+        &args![
+            ptr(context),
+            ptr(planes[0]),
+            ptr(planes[1]),
+            ptr(planes[2]),
+            0,
+            ptr(point),
+            ptr(out)
+        ],
+    );
 }
 
 // Translated from 00d23f50 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -589,23 +594,31 @@ pub fn fn_00d23f50(e: &mut Engine, context: Ptr) {
         match index {
             0 => {
                 let plane = entry_word(e, ctx, 0, 1);
-                e.call(0x00d2_34e0, &args![ptr(plane),
-                    ptr(input + 0x10),
-                    ptr(output + 0x10),
-                    context]);
+                e.call(
+                    0x00d2_34e0,
+                    &args![ptr(plane), ptr(input + 0x10), ptr(output + 0x10), context],
+                );
                 return;
             }
             1 => {
                 let buffer = e.mem.alloc(0x10);
                 let second = entry_word(e, ctx, 1, 1);
-                e.call(0x00d2_34e0, &args![ptr(second), ptr(input + 0x10), ptr(buffer), context]);
+                e.call(
+                    0x00d2_34e0,
+                    &args![ptr(second), ptr(input + 0x10), ptr(buffer), context],
+                );
                 let first = entry_word(e, ctx, 0, 1);
                 if behind_plane(e, first, buffer) {
-                    e.call(0x00d2_3850, &args![context,
-                        ptr(first),
-                        ptr(second),
-                        ptr(input + 0x10),
-                        ptr(output + 0x10)]);
+                    e.call(
+                        0x00d2_3850,
+                        &args![
+                            context,
+                            ptr(first),
+                            ptr(second),
+                            ptr(input + 0x10),
+                            ptr(output + 0x10)
+                        ],
+                    );
                 } else {
                     copy_vec(e, buffer, output + 0x10);
                     copy_entry(e, ctx, 1, 0);
@@ -617,7 +630,10 @@ pub fn fn_00d23f50(e: &mut Engine, context: Ptr) {
             2 => {
                 let buffer = e.mem.alloc(0x10);
                 let third = entry_word(e, ctx, 2, 1);
-                e.call(0x00d2_34e0, &args![ptr(third), ptr(input + 0x10), ptr(buffer), context]);
+                e.call(
+                    0x00d2_34e0,
+                    &args![ptr(third), ptr(input + 0x10), ptr(buffer), context],
+                );
                 let first = entry_word(e, ctx, 0, 1);
                 let second = entry_word(e, ctx, 1, 1);
                 if !behind_plane(e, first, buffer) && !behind_plane(e, second, buffer) {
@@ -633,11 +649,16 @@ pub fn fn_00d23f50(e: &mut Engine, context: Ptr) {
                     let input = e.mem.u32(ctx + 0x38);
                     let vertex = entry_word(e, ctx, candidate, 1);
                     let third = entry_word(e, ctx, 2, 1);
-                    e.call(0x00d2_3850, &args![context,
-                        ptr(vertex),
-                        ptr(third),
-                        ptr(input + 0x10),
-                        ptr(scratch)]);
+                    e.call(
+                        0x00d2_3850,
+                        &args![
+                            context,
+                            ptr(vertex),
+                            ptr(third),
+                            ptr(input + 0x10),
+                            ptr(scratch)
+                        ],
+                    );
                     let other = entry_word(e, ctx, 1 - candidate, 1);
                     if !behind_plane(e, other, scratch) {
                         kept = Some(candidate);
@@ -652,13 +673,18 @@ pub fn fn_00d23f50(e: &mut Engine, context: Ptr) {
                         entry_word(e, ctx, 1, 1),
                         entry_word(e, ctx, 2, 1),
                     );
-                    e.call(0x00d2_3ca0, &args![context,
-                        ptr(first),
-                        ptr(second),
-                        ptr(third),
-                        1,
-                        ptr(input + 0x10),
-                        ptr(output + 0x10)]);
+                    e.call(
+                        0x00d2_3ca0,
+                        &args![
+                            context,
+                            ptr(first),
+                            ptr(second),
+                            ptr(third),
+                            1,
+                            ptr(input + 0x10),
+                            ptr(output + 0x10)
+                        ],
+                    );
                     return;
                 };
                 copy_entry(e, ctx, kept, 0);

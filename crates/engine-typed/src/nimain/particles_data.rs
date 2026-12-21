@@ -365,7 +365,7 @@ pub fn save_binary(e: &mut Engine, this: Ptr<NiParticlesData>, stream: Ptr) {
 /// the count (`m_usSize`, +0xa) is not below the capacity (`m_usMaxSize`, +8) the array first
 /// grows to count + `m_usGrowBy` (+0xe, `0096ad30`); then `0096ae90` stores it at the old
 /// count.
-pub(super) fn append_viewer_string(e: &mut Engine, strings: Ptr, slot: u32) {
+pub(crate) fn append_viewer_string(e: &mut Engine, strings: Ptr, slot: u32) {
     let count = u32::from(e.mem.u16(strings.addr() + 0xa));
     let capacity = u32::from(e.mem.u16(strings.addr() + 8));
     if count >= capacity {

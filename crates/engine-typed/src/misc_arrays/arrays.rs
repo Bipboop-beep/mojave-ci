@@ -6,9 +6,10 @@
 //! `typed_call!`, the rest by address with `e.call`.
 
 use super::FAMILY;
+use crate::nimain::helpers::{ni_alloc, ni_free};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
-use engine_core::types::NiTArray;
+use engine_core::types::{NiTArray, NiTPointerMap};
 use engine_core::{args, entry, typed_call, Engine};
 
 const REFERENCE_OBJECT_VTABLE: u32 = 0x0108_27e8;
@@ -47,10 +48,6 @@ const NC_DEACTIVATED: u32 = 0x011d_eef4;
 const CURSOR_SHOWN: u32 = 0x011a_3014;
 /// `00a23c00` (`thiscall`, `RET 4`).
 const ACTIVATE_TARGET: u32 = 0x00a2_3c00;
-/// `0070ec00` (plain `RET`, no stack words): tested on deactivation.
-const MENU_IS_OPEN: u32 = 0x0070_ec00;
-/// `Tile::GetMenuByClass` (engine map, `00a09030`, `cdecl`, one word).
-const GET_MENU_BY_CLASS: u32 = 0x00a0_9030;
 const HUD_SYSTEM: u32 = 0x011d_eb30;
 /// `00871d10` (`thiscall` on `Main`, `RET 8`): the mouse
 /// position (x, y) of `WM_MOUSEMOVE`; true when it handled it.
@@ -58,11 +55,8 @@ const MAIN_MOUSE_MOVE: u32 = 0x0087_1d10;
 /// The `IOManager` pointer (`01202d98`) and its calls `00c3e310`,
 /// `00877d30`, `00c3e340`.
 const IO_MANAGER: u32 = 0x0120_2d98;
-const IO_MANAGER_OPEN: u32 = 0x00c3_e310;
-const IO_MANAGER_CLOSE: u32 = 0x00c3_e340;
 /// The object at `011c3b3c` and its call `00449030`.
 const SOUND_SYSTEM: u32 = 0x011c_3b3c;
-const AUDIO_SYSTEM_UPDATE: u32 = 0x00b0_1130;
 
 // Typed from 0086a020
 pub fn fn_0086a020(e: &mut Engine) -> u32 {
@@ -337,7 +331,14 @@ pub fn fn_00869d40(
     max_size: u32,
     grow_by: u32,
 ) -> Ptr<NiTArray> {
-    construct_array(e, this, max_size, grow_by, ARRAY_VTABLE_ANIMATIONS, false)
+    construct_array(
+        e,
+        this,
+        max_size,
+        grow_by,
+        ARRAY_VTABLE_ANIMATIONS,
+        new_slots,
+    )
 }
 
 // Typed from 00869c90
@@ -351,6 +352,91 @@ pub fn fn_00869c90(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
         );
     }
     this
+}
+
+// Typed from 00b57f20
+pub fn next_word(e: &mut Engine, map: u32, position: u32, key: u32, value: u32) {
+    next_map_item(
+        e,
+        Ptr::new(map),
+        Ptr::new(position),
+        Ptr::new(key),
+        Ptr::new(value),
+        false,
+    );
+}
+
+pub(crate) fn next_map_item(
+    e: &mut Engine,
+    this: Ptr<NiTPointerMap>,
+    position: Ptr,
+    key: Ptr,
+    value: Ptr,
+    byte_value: bool,
+) {
+    const SLOT_HASH: u32 = 0x04;
+    let item = e.mem.u32(position.addr());
+    let item_key = e.mem.u32(item.wrapping_add(4));
+    e.mem.set_u32(key.addr(), item_key);
+    if byte_value {
+        e.mem.set_u8(value.addr(), e.mem.u8(item.wrapping_add(8)));
+    } else {
+        e.mem.set_u32(value.addr(), e.mem.u32(item.wrapping_add(8)));
+    }
+    let next = e.mem.u32(item);
+    if next != 0 {
+        e.mem.set_u32(position.addr(), next);
+        return;
+    }
+    let item_key = e.mem.u32(item.wrapping_add(4));
+    let mut bucket = e
+        .vcall(this.addr(), SLOT_HASH, &args![item_key])
+        .u32()
+        .wrapping_add(1);
+    let size = e.get(this, NiTPointerMap::m_uiHashSize);
+    if bucket < size {
+        let table = e.get(this, NiTPointerMap::m_ppkHashTable);
+        let mut slot = table.wrapping_add(bucket.wrapping_mul(4));
+        while bucket < size {
+            let first = e.mem.u32(slot);
+            if first != 0 {
+                e.mem.set_u32(position.addr(), first);
+                return;
+            }
+            bucket += 1;
+            slot = slot.wrapping_add(4);
+        }
+    }
+    e.mem.set_u32(position.addr(), 0);
+}
+
+// Typed from 00a311e0
+pub fn resize_word_set(e: &mut Engine, set: u32, size: u32) {
+    set_realloc(e, set, size, 4);
+}
+
+pub(crate) fn set_realloc(e: &mut Engine, set: u32, size: u32, stride: u32) {
+    if size == e.mem.u32(set + 4) {
+        return;
+    }
+    let array = if size != 0 {
+        let array = ni_alloc(e, size.wrapping_mul(stride));
+        let mut index = 0u32;
+        while index < e.mem.u32(set + 8) {
+            let from = e.mem.u32(set).wrapping_add(index.wrapping_mul(stride));
+            let bytes = e.mem.bytes(from, stride);
+            e.mem
+                .write(array.wrapping_add(index.wrapping_mul(stride)), &bytes);
+            index += 1;
+        }
+        array
+    } else {
+        0
+    };
+    let old = e.mem.u32(set);
+    ni_free(e, old);
+    e.mem.set_u32(set, array);
+    e.mem.set_u32(set + 4, size);
 }
 
 // Typed from 008699f0
@@ -384,7 +470,14 @@ pub fn fn_00869e90(
     max_size: u32,
     grow_by: u32,
 ) -> Ptr<NiTArray> {
-    construct_array(e, this, max_size, grow_by, ARRAY_VTABLE_TEMP_EFFECTS, true)
+    construct_array(
+        e,
+        this,
+        max_size,
+        grow_by,
+        ARRAY_VTABLE_TEMP_EFFECTS,
+        |e, max| e.call(POINTER_ARRAY_ALLOCATE, &args![max]).u32(),
+    )
 }
 
 // Typed from 00869a20
@@ -425,7 +518,11 @@ pub fn fn_00869f30(e: &mut Engine, kind: u32) {
     );
     if e.global::<u32>(IO_MANAGER) != 0 {
         let io = e.global::<u32>(IO_MANAGER);
-        e.call(IO_MANAGER_OPEN, &args![io]);
+        engine_core::typed_call!(
+            crate::io_tasks::FAMILY,
+            0x00c3_e310,
+            crate::io_tasks::fn_00c3e310(e, crate::word_as(io))
+        );
     }
     let object = e.global::<u32>(SOUND_SYSTEM);
     typed_call!(
@@ -440,13 +537,21 @@ pub fn fn_00869f30(e: &mut Engine, kind: u32) {
         crate::main_unit::main_p2::fn_00877d30(e, crate::word_as(io))
     );
     let io = e.global::<u32>(IO_MANAGER);
-    e.call(IO_MANAGER_CLOSE, &args![io]);
+    engine_core::typed_call!(
+        crate::io_tasks::FAMILY,
+        0x00c3_e340,
+        crate::io_tasks::fn_00c3e340(e, crate::word_as(io))
+    );
     let instance = typed_call!(
         crate::archives::FAMILY,
         0x00af_f100,
         crate::archives::search_paths::file_cache_singleton(e)
     );
-    e.call(AUDIO_SYSTEM_UPDATE, &args![instance]);
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00b0_1130,
+        crate::archives::file_cache::stop_worker(e, crate::word_as(instance))
+    );
     let instance = typed_call!(
         crate::archives::FAMILY,
         0x00af_f100,
@@ -487,7 +592,11 @@ pub fn fn_00869f30(e: &mut Engine, kind: u32) {
     e.vcall(tasklets, 8, &args![]);
     if e.global::<u32>(IO_MANAGER) != 0 {
         let io = e.global::<u32>(IO_MANAGER);
-        e.call(IO_MANAGER_OPEN, &args![io]);
+        engine_core::typed_call!(
+            crate::io_tasks::FAMILY,
+            0x00c3_e310,
+            crate::io_tasks::fn_00c3e310(e, crate::word_as(io))
+        );
     }
 }
 
@@ -532,6 +641,22 @@ pub fn fn_00869600(e: &mut Engine, this: Ptr) -> u32 {
 
 // Typed from 008696e0
 pub fn fn_008696e0(e: &mut Engine, this: Ptr<NiTArray>, new_max: u32) {
+    resize_slots(e, this, new_max, new_slots, |e, old| {
+        typed_call!(FAMILY, 0x0086_96c0, fn_008696c0(e, old))
+    });
+}
+
+fn new_slots(e: &mut Engine, count: u32) -> u32 {
+    typed_call!(FAMILY, 0x0086_9840, fn_00869840(e, count))
+}
+
+pub(crate) fn resize_slots(
+    e: &mut Engine,
+    this: Ptr<NiTArray>,
+    new_max: u32,
+    make_slots: fn(&mut Engine, u32) -> u32,
+    discard_slots: fn(&mut Engine, u32),
+) {
     if new_max == u32::from(e.get(this, NiTArray::m_usMaxSize)) {
         return;
     }
@@ -556,7 +681,7 @@ pub fn fn_008696e0(e: &mut Engine, this: Ptr<NiTArray>, new_max: u32) {
     e.set(this, NiTArray::m_usMaxSize, crate::crt::low_half(new_max));
     if new_max != 0 {
         let max = u32::from(e.get(this, NiTArray::m_usMaxSize));
-        let base = typed_call!(FAMILY, 0x0086_9840, fn_00869840(e, max));
+        let base = make_slots(e, max);
         e.set(this, NiTArray::m_pBase, base);
         let mut index = 0u16;
         while index < e.get(this, NiTArray::m_usSize) {
@@ -576,7 +701,7 @@ pub fn fn_008696e0(e: &mut Engine, this: Ptr<NiTArray>, new_max: u32) {
     } else {
         e.set(this, NiTArray::m_pBase, 0);
     }
-    typed_call!(FAMILY, 0x0086_96c0, fn_008696c0(e, old));
+    discard_slots(e, old);
 }
 
 // Typed from 00869b40
@@ -599,7 +724,14 @@ pub fn fn_00869aa0(
     max_size: u32,
     grow_by: u32,
 ) -> Ptr<NiTArray> {
-    construct_array(e, this, max_size, grow_by, ARRAY_VTABLE_REFERENCES, false)
+    construct_array(
+        e,
+        this,
+        max_size,
+        grow_by,
+        ARRAY_VTABLE_REFERENCES,
+        new_slots,
+    )
 }
 
 // Typed from 00869cc0
@@ -673,7 +805,14 @@ pub fn fn_00869bf0(
     max_size: u32,
     grow_by: u32,
 ) -> Ptr<NiTArray> {
-    construct_array(e, this, max_size, grow_by, ARRAY_VTABLE_BIPED_ANIMS, false)
+    construct_array(
+        e,
+        this,
+        max_size,
+        grow_by,
+        ARRAY_VTABLE_BIPED_ANIMS,
+        new_slots,
+    )
 }
 
 // Typed from 00869f00
@@ -807,13 +946,13 @@ pub fn fn_00869ce0(e: &mut Engine, this: Ptr) {
     destruct_array(e, this, ARRAY_VTABLE_ANIMATIONS);
 }
 
-fn construct_array(
+pub(crate) fn construct_array(
     e: &mut Engine,
     this: Ptr<NiTArray>,
     max_size: u32,
     grow_by: u32,
     vtable: u32,
-    pointer_array: bool,
+    make_slots: fn(&mut Engine, u32) -> u32,
 ) -> Ptr<NiTArray> {
     e.mem.set_u32(this.addr(), vtable);
     e.set(this, NiTArray::m_usMaxSize, crate::crt::low_half(max_size));
@@ -822,11 +961,7 @@ fn construct_array(
     e.set(this, NiTArray::m_usESize, 0);
     if e.get(this, NiTArray::m_usMaxSize) != 0 {
         let max = u32::from(e.get(this, NiTArray::m_usMaxSize));
-        let base = if pointer_array {
-            e.call(POINTER_ARRAY_ALLOCATE, &args![max]).u32()
-        } else {
-            typed_call!(FAMILY, 0x0086_9840, fn_00869840(e, max))
-        };
+        let base = make_slots(e, max);
         e.set(this, NiTArray::m_pBase, base);
     } else {
         e.set(this, NiTArray::m_pBase, 0);
@@ -859,9 +994,21 @@ fn deactivate(e: &mut Engine) {
         0x004f_1540,
         crate::dispatch::refs::extra_kind(e, crate::word_as(main))
     ) != 0)
-        && !e.call(MENU_IS_OPEN, &args![]).bool()
-        && e.call(GET_MENU_BY_CLASS, &args![0x3f5u32]).u32() == 0
-        && e.call(GET_MENU_BY_CLASS, &args![0x3efu32]).u32() == 0
+        && typed_call!(
+            crate::interface::FAMILY,
+            0x0070_ec00,
+            crate::interface::unplaced_a_012::is_interface_state_nonzero(e)
+        ) == 0
+        && engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_9030,
+            crate::dispatch::tile_graph::get_menu_by_class(e, crate::word_as(0x3f5u32))
+        ) == 0
+        && engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_9030,
+            crate::dispatch::tile_graph::get_menu_by_class(e, crate::word_as(0x3efu32))
+        ) == 0
     {
         typed_call!(crate::interface::FAMILY, 0x0070_9470, crate::interface::interface_cpp_p2::interface_queue_menu_create(e, 6u32, 0u32, 0u32, 0u32, 1u32); words 6u32, 0u32, 0u32, 0u32, 1u32; unused 0u32);
     }
@@ -880,6 +1027,8 @@ fn deactivate(e: &mut Engine) {
 /// The family's functions in this file, by exe address.
 pub fn funcs() -> Vec<(u32, engine_core::AbiFn)> {
     vec![
+        entry!(0x00b5_7f20, next_word(u32, u32, u32, u32)),
+        entry!(0x00a3_11e0, resize_word_set(u32, u32)),
         entry!(0x0086_99f0, fn_008699f0(Ptr, u32) -> Ptr),
         entry!(0x0086_9a70, fn_00869a70(Ptr, u32) -> Ptr),
         entry!(0x0086_9b40, fn_00869b40(Ptr, u32) -> Ptr),

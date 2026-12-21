@@ -28,9 +28,11 @@ fn cast_ray_against_cylinder(
     let closest_address = base + 0x80;
     let (vector_b_address, vector_a_address) = (base + 0x90, base + 0xa0);
 
-    let reach = crate::native::to_float(
-        f64::from(e.mem.f32(me + CYLINDER_RADIUS)) + f64::from(e.mem.f32(me + CONVEX_RADIUS)),
-    );
+    let reach_bits = x87_store32(x87_add(
+        x87_load32(e.mem.u32(me + CYLINDER_RADIUS)),
+        x87_m32(e.mem.u32(me + CONVEX_RADIUS)),
+    ));
+    let reach = f32::from_bits(reach_bits);
     let direction_u = load_vec(e, me + DIRECTION_U);
     let direction_v = load_vec(e, me + DIRECTION_V);
     let a = load_vec(e, me + VERTEX_A);
@@ -114,8 +116,10 @@ fn cast_ray_against_cylinder(
         )
     );
 
-    let reach_squared = f64::from(reach) * f64::from(reach);
-    let distance_squared = x87_quiet(e.mem.f32(distance_address));
+    let reach_wide = x87_load32(reach_bits);
+    let reach_squared = x87_mul(reach_wide, reach_wide);
+    let distance_bits = x87_quiet_bits(e.mem.u32(distance_address));
+    let distance_squared = f32::from_bits(distance_bits);
     if f64::from(distance_squared) > reach_squared {
         return false;
     }
@@ -142,12 +146,18 @@ fn cast_ray_against_cylinder(
     let entry = if perpendicular_squared == 0.0 {
         x87_quiet(e.global::<f32>(MINUS_ONE))
     } else {
-        let parameter = f64::from(x87_quiet(e.mem.f32(parameter_address)));
-        let numerator = crate::native::to_float(reach_squared - f64::from(distance_squared));
+        let parameter = x87_load32(e.mem.u32(parameter_address));
+        let numerator = f32::from_bits(x87_store32(x87_sub(
+            reach_squared,
+            x87_load32(distance_bits),
+        )));
         let inverse_perpendicular = inverse_length(e, perpendicular_squared);
         let root = x87_sqrt(e, numerator);
-        let scaled = crate::native::to_float(f64::from(root) * f64::from(inverse_perpendicular));
-        crate::native::to_float(parameter - f64::from(scaled))
+        let scaled = x87_store32(x87_mul(
+            x87_load32(root.to_bits()),
+            x87_m32(inverse_perpendicular.to_bits()),
+        ));
+        f32::from_bits(x87_store32(x87_sub(parameter, x87_load32(scaled))))
     };
 
     let nearest = e.mem.f32(out + OUT_HIT_FRACTION);
@@ -159,10 +169,17 @@ fn cast_ray_against_cylinder(
     let point = interpolate(ones, from, to, entry);
     let a_along = sum3(zip_with(axis, p0, |p, q| p * q));
     let point_along = sum3(zip_with(point, axis, |p, q| p * q));
-    let height = crate::native::to_float(f64::from(point_along) - f64::from(a_along));
+    let height_bits = x87_store32(x87_sub(
+        x87_load32(point_along.to_bits()),
+        x87_load32(a_along.to_bits()),
+    ));
+    let height = f32::from_bits(height_bits);
 
     if entry >= 0.0 && height > 0.0 && height < axis_length {
-        let fraction = crate::native::to_float(f64::from(height) / f64::from(axis_length));
+        let fraction = f32::from_bits(x87_store32(x87_div(
+            x87_load32(height_bits),
+            x87_load32(axis_length.to_bits()),
+        )));
         e.mem.set_f32(out + OUT_HIT_FRACTION, x87_quiet(entry));
         let on_axis = interpolate(ones, p0, p1, fraction);
         let normal = zip_with(point, on_axis, |p, q| p - q);
@@ -185,7 +202,10 @@ fn cast_ray_against_cylinder(
     let (side, end) = if from_along < a_along {
         (x87_quiet(e.global::<f32>(MINUS_ONE)), p0)
     } else {
-        let far_plane = crate::native::to_float(f64::from(axis_length) + f64::from(a_along));
+        let far_plane = f32::from_bits(x87_store32(x87_add(
+            x87_load32(axis_length.to_bits()),
+            x87_load32(a_along.to_bits()),
+        )));
 
         if !(far_plane)
             .partial_cmp(&(from_along))
@@ -199,21 +219,27 @@ fn cast_ray_against_cylinder(
         p * q
     }));
 
-    let plane_distance = crate::native::to_float(
-        (f64::from(to_end_along) * f64::from(side)) * std::hint::black_box(-1.0),
-    );
+    let side_wide = x87_load32(side.to_bits());
+    let plane_distance_bits = x87_store32(x87_mul(
+        x87_mul(x87_load32(to_end_along.to_bits()), side_wide),
+        -1.0,
+    ));
+    let plane_distance = f32::from_bits(plane_distance_bits);
     if plane_distance < 0.0 {
         return false;
     }
-    let negated_side = f64::from(side) * std::hint::black_box(-1.0);
-    let approach = crate::native::to_float(negated_side * f64::from(sum3(product)));
-    let scaled_nearest = f64::from(approach) * f64::from(nearest);
+    let negated_side = x87_mul(side_wide, -1.0);
+    let approach_bits = x87_store32(x87_mul(negated_side, x87_m32(sum3(product).to_bits())));
+    let scaled_nearest = x87_mul(x87_load32(approach_bits), x87_m32(nearest.to_bits()));
 
-    let plane_distance_wide = f64::from(plane_distance);
+    let plane_distance_wide = x87_load32(plane_distance_bits);
     if (scaled_nearest < plane_distance_wide) != (scaled_nearest == plane_distance_wide) {
         return false;
     }
-    let fraction = crate::native::to_float(plane_distance_wide / f64::from(approach));
+    let fraction = f32::from_bits(x87_store32(x87_div(
+        plane_distance_wide,
+        x87_load32(approach_bits),
+    )));
     let at_plane = interpolate(ones, from, to, fraction);
     let in_plane = zip_with(at_plane, end, |p, q| p - q);
     let radial_squared = sum3(zip_with(in_plane, in_plane, |p, q| p * q));
@@ -272,7 +298,7 @@ fn shuffle_zxy(v: Vec4) -> Vec4 {
 }
 
 pub(in crate::havok) fn x87_sqrt(e: &mut Engine, value: f32) -> f32 {
-    crate::native::to_float(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,f64::from(value)); registers f64::from(value)).f64())
+    f32::from_bits(x87_store32(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,f64::from(value)); registers f64::from(value)).f64()))
 }
 
 type Vec4 = [f32; 4];
@@ -294,6 +320,4 @@ pub fn hkp_cylinder_shape_cast_ray_impl(
     result
 }
 
-fn sum3(v: Vec4) -> f32 {
-    v[2] + (v[1] + v[0])
-}
+use crate::havok::maths::sum3;

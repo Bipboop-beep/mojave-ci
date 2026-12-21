@@ -32,10 +32,7 @@ fn sub4(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] - b[i])
 }
 
-fn sum3(v: Vec4) -> f32 {
-    let low = v[1] + v[0];
-    v[2] + low
-}
+use crate::havok::maths::sum3;
 
 // Typed from 00dcfec0
 pub fn run(e: &mut Engine, a: u32, b: u32, c: u32, d: u32, out_axis: u32, out_angle: u32) {
@@ -46,7 +43,7 @@ pub fn run(e: &mut Engine, a: u32, b: u32, c: u32, d: u32, out_axis: u32, out_an
     let limit = e.mem.f64(LENGTH_LIMIT);
     let flags = compare_flags(x87_load32(length.to_bits()), limit);
     let axis: Vec4 = if flags & 0x41 == 0 {
-        let inverse = f32::from_bits(store_float(rounded(1.0 / x87_load32(length.to_bits()))));
+        let inverse = f32::from_bits(store_float(x87_div(1.0, x87_load32(length.to_bits()))));
         mul4([inverse; 4], sum)
     } else {
         vb
@@ -69,8 +66,4 @@ pub fn run(e: &mut Engine, a: u32, b: u32, c: u32, d: u32, out_axis: u32, out_an
     store_vec4(e, out_axis, axis);
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

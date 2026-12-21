@@ -911,7 +911,11 @@ pub fn ni_pointer_update_stream_get_object_from_link_id(e: &mut Engine, this: Pt
     let cinfo = e.with_stack(FRAME_BYTES, |e, created| {
         e.vcall(this.addr(), SLOT, &args![created]).u32()
     });
-    let object = e.call(0x00a6_3430, &args![stream]).u32();
+    let object = engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    );
     let old = e.mem.u32(cinfo + FIELD_4);
     if old != object {
         component_release_reference(e, old);
@@ -2016,7 +2020,10 @@ pub fn hkp_sphere_motion_set_inertia_inv_local(e: &mut Engine, this: Ptr, inerti
 // Typed from 00d1e670
 pub fn hkp_box_motion_set_mass(e: &mut Engine, this: Ptr, mass: f32) {
     const SLOT: u32 = 0x10;
-    let inverse = crate::native::to_float(1.0f64 / f64::from(engine_core::x87::x87_quiet(mass)));
+    let inverse = f32::from_bits(engine_core::x87::x87_store32(engine_core::x87::x87_div(
+        1.0f64,
+        engine_core::x87::x87_load32(mass.to_bits()),
+    )));
     e.vcall(this.addr(), SLOT, &args![inverse]);
 }
 
@@ -2031,21 +2038,21 @@ pub fn hkp_box_motion_set_inertia_local(e: &mut Engine, this: Ptr, inertia: Ptr)
     let motion = this.addr();
     let matrix = inertia.addr();
     let inverse_mass = e.mem.u32((motion + INVERSE_INERTIA) + FIELD_C);
-    let x = {
-        let x = e.mem.f32(matrix);
-        crate::native::to_float(1.0f64 / f64::from(engine_core::x87::x87_quiet(x)))
-    };
-    let y = {
-        let reciprocal_x = e.mem.f32(matrix + FIELD_14);
-        crate::native::to_float(1.0f64 / f64::from(engine_core::x87::x87_quiet(reciprocal_x)))
-    };
-    let z = {
-        let reciprocal_x = e.mem.f32(matrix + FIELD_28);
-        crate::native::to_float(1.0f64 / f64::from(engine_core::x87::x87_quiet(reciprocal_x)))
-    };
-    e.mem.set_f32(motion + INVERSE_INERTIA, x);
-    e.mem.set_f32((motion + INVERSE_INERTIA) + FIELD_4, y);
-    e.mem.set_f32((motion + INVERSE_INERTIA) + FIELD_8, z);
+    let x = engine_core::x87::x87_store32(engine_core::x87::x87_div(
+        1.0f64,
+        engine_core::x87::x87_load32(e.mem.u32(matrix)),
+    ));
+    let y = engine_core::x87::x87_store32(engine_core::x87::x87_div(
+        1.0f64,
+        engine_core::x87::x87_load32(e.mem.u32(matrix + FIELD_14)),
+    ));
+    let z = engine_core::x87::x87_store32(engine_core::x87::x87_div(
+        1.0f64,
+        engine_core::x87::x87_m32(e.mem.u32(matrix + FIELD_28)),
+    ));
+    e.mem.set_u32(motion + INVERSE_INERTIA, x);
+    e.mem.set_u32((motion + INVERSE_INERTIA) + FIELD_4, y);
+    e.mem.set_u32((motion + INVERSE_INERTIA) + FIELD_8, z);
     e.mem
         .set_u32((motion + INVERSE_INERTIA) + FIELD_C, inverse_mass);
 }

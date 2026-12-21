@@ -209,7 +209,7 @@ fn renderer_transform_draw_and_lifecycle() {
         0x00e6_fda0,
         life::set_skinned_model_transform(Ptr, Ptr, Ptr, Ptr)
     ))
-    .family(&SHADER)
+    .family_with_doubles(&SHADER)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[3, 4, 5]), Input::F32])
     .float_sweep(8)
@@ -249,7 +249,7 @@ fn renderer_transform_draw_and_lifecycle() {
         0x00e7_15a0,
         life::render_geometry_passes(Ptr, Ptr, u32, u32, u32, u32, u32)
     ))
-    .family(&SHADER)
+    .family_with_doubles(&SHADER)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
         setup_lifecycle(e);
@@ -320,7 +320,7 @@ fn renderer_transform_draw_and_lifecycle() {
     .assert_same();
 
     Diff::new(entry!(0x00e7_54a0, life::renderer_construct(Ptr) -> Ptr))
-        .family(&SHADER)
+        .family_with_doubles(&SHADER)
         .goes_by_address(&[RENDERER_BASE_CONSTRUCT, NI_ALLOC, MEMSET])
         .setup(|e, _| {
             setup_lifecycle(e);
@@ -330,7 +330,7 @@ fn renderer_transform_draw_and_lifecycle() {
         .assert_same();
 
     Diff::new(entry!(0x00e7_5a70, life::renderer_destruct(Ptr)))
-        .family(&SHADER)
+        .family_with_doubles(&SHADER)
         .goes_by_address(&[
             NI_FREE,
             NI_DELETE,
@@ -419,6 +419,7 @@ fn renderer_transform_draw_and_lifecycle() {
             vec![renderer]
         })
         .goes_by_address(&[0x00e9_1fd0])
+        .goes_by_address(&[0x00a6_3520])
         .run()
         .assert_same();
 
@@ -441,8 +442,30 @@ fn renderer_transform_draw_and_lifecycle() {
                 e.mem.set_u32(0x0126_f0d8, 0);
                 e.register(0x00fd_f0b0, |_, _| 0u32.into_ret());
             }
-            e.register(STREAM_UNREG, |_, _| Ret::default());
-            e.register(STREAM_REG, |_, _| Ret::default());
+            // The DX9 fixture enables NiMain and dispatch. Let the real loader
+            // calls remove from an empty bucket and insert a node into it.
+            let loaders = e.mem.alloc(0x14);
+            let slots = e.mem.alloc(0x10);
+            let bucket = e.mem.alloc(4);
+            let free = e.mem.alloc(12);
+            let hash = e.mem.alloc(4);
+            let insert = e.mem.alloc(4);
+            e.mem.set_u32(0x011f_4784, loaders);
+            e.mem.set_u32(loaders, slots);
+            e.mem.set_u32(loaders + 4, 1);
+            e.mem.set_u32(loaders + 8, bucket);
+            e.mem.set_u32(loaders + 12, 0);
+            e.mem.set_u32(bucket, 0);
+            e.mem.set_u32(0x011c_5f58, free);
+            e.mem.set_u32(free, 0);
+            e.mem.set_u32(slots + 4, hash);
+            e.mem.set_u32(slots + 12, insert);
+            e.register_double(hash, |_, _| 0u32.into_ret());
+            e.register_double(insert, |e, a| {
+                e.mem.set_u32(a[1] + 4, a[2]);
+                e.mem.set_u32(a[1] + 8, a[3]);
+                Ret::default()
+            });
             args
         })
         .run()
@@ -452,7 +475,7 @@ fn renderer_transform_draw_and_lifecycle() {
         0x00e7_6660,
         life::declaration_add_element(Ptr, Ptr, u32) -> u32
     ))
-    .family(&SHADER)
+    .family_with_doubles(&SHADER)
     .inputs(&[Input::Of(&[0, 3, 0x11, 0x12])])
     .setup(|e, c| {
         setup_lifecycle(e);

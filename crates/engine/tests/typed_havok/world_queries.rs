@@ -5909,6 +5909,7 @@ fn world_object_is_active() {
             5 => prepare_activity_follows_the_tracker_or_the_first_child(e, 5),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00c4_3490])
         .run()
         .assert_same();
 }
@@ -6606,7 +6607,7 @@ fn world_bhk_world_init_system() {
             1 => prepare_init_system_builds_the_havok_system_once(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x00cd_0a60])
+        .goes_by_address(&[0x00cd_0a60, 0x00a6_4900])
         .run()
         .assert_same();
 }

@@ -46,13 +46,32 @@ fn build_task_collection(
     let allocator = e.mem.u32(router + 0xc);
     let map_storage = e.vcall(allocator, 4, &args![map_bytes]).u32();
     let map = frame + ENTITY_MAP;
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1830, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_construct(e,crate::word_as(map),crate::word_as(map_storage),crate::word_as(map_bytes)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_1830,
+        crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_construct(
+            e,
+            crate::word_as(map),
+            crate::word_as(map_storage),
+            crate::word_as(map_bytes)
+        )
+    );
     if count as i32 > 0 {
         for index in 0..count {
             let entity = e.mem.u32(entities.wrapping_add(4 * index));
             let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
             let allocator = e.mem.u32(router + 0x10);
-            engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(Ptr::<()>::new(map)),crate::word_as(Ptr::<()>::new(allocator)),crate::word_as(entity),crate::word_as(index)));
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00cb_1870,
+                crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(
+                    e,
+                    crate::word_as(Ptr::<()>::new(map)),
+                    crate::word_as(Ptr::<()>::new(allocator)),
+                    crate::word_as(entity),
+                    crate::word_as(index)
+                )
+            );
         }
     }
     let none = frame + NO_ENTITY_CELL;
@@ -346,7 +365,6 @@ const LABEL_MI_NUM_ENTITIES: u32 = 0x010d_3d60;
 const LABEL_MI_NUM_JACOBIANS: u32 = 0x010d_3d70;
 
 const LABEL_TT_BUILD_JAC_TASK: u32 = 0x010d_3f1c;
-
 
 const NOT_OWNED: u32 = 0x8000_0000;
 

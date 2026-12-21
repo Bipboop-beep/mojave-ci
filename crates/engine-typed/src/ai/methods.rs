@@ -1928,7 +1928,11 @@ pub fn highprocess_test_free_list_take(
     out_node: Ptr,
     message: Ptr,
 ) -> bool {
-    if !e.call(0x006e_cd60, &args![this, out_node]).bool() {
+    if !engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_cd60,
+        crate::pathing::unplaced_a_012::free_list_pop(e, this, out_node)
+    ) {
         return false;
     }
     let node = e.mem.u32(out_node.addr());
@@ -2527,7 +2531,16 @@ pub fn playercharacter_initialize_globals(e: &mut Engine) {
 pub fn playercharacter_invoke_global(e: &mut Engine, this: Ptr) {
     const GLOBAL: u32 = 0x011a_c3a8;
     let multiplier = e.mem.f32(GLOBAL);
-    e.call(0x00aa_4db0, &args![this, multiplier, 0u32]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_4db0,
+        crate::bs_core::bstimer::bs_timer_set_global_time_multiplier(
+            e,
+            crate::word_as(this),
+            crate::word_as(multiplier),
+            crate::word_as(0u32)
+        )
+    );
 }
 
 // Typed from 00944270
@@ -2565,7 +2578,7 @@ pub fn playercharacter_get_bool(e: &mut Engine, _this: Ptr) -> bool {
 // Typed from 00944480
 pub fn playercharacter_unsigned_int(e: &mut Engine, this: Ptr, low: i32, high: i32) -> i32 {
     let span = high.wrapping_sub(low);
-    let drawn = e.call(0x00aa_5230, &args![this, span]).i32();
+    let drawn = engine_core::typed_call!(crate::bs_core::FAMILY, 0x00aa_5230, crate::bs_core::bsrandom::bs_random_unsigned_int(e,crate::word_as(this),crate::word_as(span)); registers this, span).i32();
     drawn.wrapping_add(low)
 }
 
@@ -3195,7 +3208,11 @@ pub fn playercharacter_invoke_function_2(e: &mut Engine, this: Ptr, alpha: f32) 
     );
     let root = engine_core::typed_call!(super::FAMILY, 0x0095_0bb0, super::actor_update::player_3d(e, crate::word_as(this), 1u8); words this, 1u32);
     if root != 0 {
-        e.call(0x00b6_bb30, &args![root, alpha]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_bb30,
+            crate::shader::shader_util::fade_alpha(e, crate::word_as(root), crate::word_as(alpha))
+        );
     }
 }
 

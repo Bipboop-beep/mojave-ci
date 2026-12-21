@@ -119,10 +119,10 @@ pub fn hkp_ball_gun_fire_gun(e: &mut Engine, this: Ptr, world: u32, matrix: Ptr)
         e.mem.set_u8(info + 0xb4, 2);
         e.mem.set_f32(info + 0xa0, 1.0);
         // `FLD mass; FADD ST0,ST0; FSTP` then `FLD; FSTP` into the argument slot.
-        let mass = f64::from(f32::from_bits(mass_bits));
-        let double_mass = x87_quiet(crate::native::to_float(mass + mass));
-        e.mem.set_f32(f + 0x10, double_mass);
-        let double_mass = x87_quiet(e.mem.f32(f + 0x10));
+        let mass = x87_load32(mass_bits);
+        let double_mass = x87_store32(x87_add(mass, mass));
+        e.mem.set_u32(f + 0x10, double_mass);
+        let double_mass = f32::from_bits(x87_quiet_bits(e.mem.u32(f + 0x10)));
         engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_07a0, crate::havok::inertia_vectors::hkp_inertia_tensor_computer_set_shape_volume_mass_properties(e,crate::word_as(shape),crate::word_as(double_mass),crate::word_as(info)));
         let mass_bits = copy_float_bits(e, gun + BULLET_MASS);
         e.mem.set_u32(info + 0x90, mass_bits);

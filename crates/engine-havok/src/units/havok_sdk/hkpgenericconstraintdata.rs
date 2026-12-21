@@ -444,26 +444,66 @@ pub fn hatch_scheme(e: &mut Engine, _this: Ptr, schema: Ptr, info: Ptr, extra: u
 /// The routine of a scheme instruction that calls into one of this unit's functions.
 fn scheme_step(code: u32) -> Option<SchemeStep> {
     let step: SchemeStep = match code {
-        6 => |e, cursor, floats, schema, data, info, extra| { e.inline_helper().call(0x00d5_0d00, &args![cursor, floats, schema, data, info, extra]); },
+        6 => |e, cursor, floats, schema, data, info, extra| {
+            e.inline_helper().call(
+                0x00d5_0d00,
+                &args![cursor, floats, schema, data, info, extra],
+            );
+        },
         7 => |e, cursor, floats, schema, data, info, extra| {
             e.inline_helper().call(
                 0x00d5_03c0,
                 &args![cursor, floats, schema, data, info, extra],
             );
         },
-        0xc => |e, cursor, floats, schema, data, info, extra| { e.inline_helper().call(0x00d5_0d60, &args![cursor, floats, schema, data, info, extra]); },
+        0xc => |e, cursor, floats, schema, data, info, extra| {
+            e.inline_helper().call(
+                0x00d5_0d60,
+                &args![cursor, floats, schema, data, info, extra],
+            );
+        },
         0xd => |e, cursor, floats, schema, data, info, extra| {
             e.inline_helper().call(
                 0x00d5_0e10,
                 &args![cursor, floats, schema, data, info, extra],
             );
         },
-        0xe => |e, cursor, floats, schema, data, info, extra| { e.inline_helper().call(0x00d5_1410, &args![cursor, floats, schema, data, info, extra]); },
-        0xf => |e, cursor, floats, schema, data, info, extra| { e.inline_helper().call(0x00d5_1270, &args![cursor, floats, schema, data, info, extra]); },
-        0x10 => |e, cursor, floats, schema, data, info, extra| { e.inline_helper().call(0x00d5_1100, &args![cursor, floats, schema, data, info, extra]); },
-        0x11 => |e, cursor, floats, schema, data, info, extra| { e.inline_helper().call(0x00d5_1170, &args![cursor, floats, schema, data, info, extra]); },
-        0x12 => |e, cursor, floats, schema, data, info, extra| { e.inline_helper().call(0x00d5_0ec0, &args![cursor, floats, schema, data, info, extra]); },
-        0x15 => |e, cursor, floats, schema, data, info, extra| { e.inline_helper().call(0x00d5_05c0, &args![cursor, floats, schema, data, info, extra]); },
+        0xe => |e, cursor, floats, schema, data, info, extra| {
+            e.inline_helper().call(
+                0x00d5_1410,
+                &args![cursor, floats, schema, data, info, extra],
+            );
+        },
+        0xf => |e, cursor, floats, schema, data, info, extra| {
+            e.inline_helper().call(
+                0x00d5_1270,
+                &args![cursor, floats, schema, data, info, extra],
+            );
+        },
+        0x10 => |e, cursor, floats, schema, data, info, extra| {
+            e.inline_helper().call(
+                0x00d5_1100,
+                &args![cursor, floats, schema, data, info, extra],
+            );
+        },
+        0x11 => |e, cursor, floats, schema, data, info, extra| {
+            e.inline_helper().call(
+                0x00d5_1170,
+                &args![cursor, floats, schema, data, info, extra],
+            );
+        },
+        0x12 => |e, cursor, floats, schema, data, info, extra| {
+            e.inline_helper().call(
+                0x00d5_0ec0,
+                &args![cursor, floats, schema, data, info, extra],
+            );
+        },
+        0x15 => |e, cursor, floats, schema, data, info, extra| {
+            e.inline_helper().call(
+                0x00d5_05c0,
+                &args![cursor, floats, schema, data, info, extra],
+            );
+        },
         _ => return None,
     };
     Some(step)
@@ -672,8 +712,8 @@ pub fn fn_00d50ec0(
     if e.mem.f32(EPSILON) > squared {
         return;
     }
-    let dot = (f64::from(a[1]) * f64::from(b[1]) + f64::from(a[0]) * f64::from(b[0]))
-        + f64::from(a[2]) * f64::from(b[2]);
+    let product = |i: usize| x87_mul(f64::from(a[i]), f64::from(b[i]));
+    let dot = x87_add(x87_add(product(1), product(0)), product(2));
     let scale = inverse_length(e, squared);
     e.with_stack(0x20, |e, frame| {
         let block = frame.addr();
@@ -1705,6 +1745,32 @@ mod tests {
         assert_eq!(calls[0].args[1..], [r.info, r.extra]);
         assert_eq!(e.mem.u32(r.data + 0xb8), 1);
         assert_eq!(e.mem.u32(r.floats), r.float_values + 0x10);
+    }
+
+    #[test]
+    fn the_dot_rounds_before_cancellation() {
+        for (word, expected) in [(0x007f, 0.0_f32), (0x027f, 1.0)] {
+            let mut e = setup();
+            let log = new_log();
+            watch(&mut e, &log, BLOCK_BUILD, 8);
+            let r = rig(&mut e, &[0x12, 0], &[0.25, 0.75]);
+            put_floats(&mut e, r.data + 0x50, &[1.0, 4096.0, 4096.0, 0.0]);
+            put_floats(&mut e, r.data + 0x80, &[1.0, 4096.0, -4096.0, 0.0]);
+            // (2^24 + 1) - 2^24 loses the unit at 24 bits.
+            let saved = engine_core::x87::control_word();
+            engine_core::x87::set_control_word(word);
+            fn_00d50ec0(
+                &mut e,
+                Ptr::new(r.cursor),
+                Ptr::new(r.floats),
+                Ptr::new(r.schema),
+                Ptr::new(r.data),
+                Ptr::new(r.info),
+                r.extra,
+            );
+            engine_core::x87::set_control_word(saved);
+            assert_eq!(calls_at(&log, BLOCK_BUILD)[0].block[6], expected.to_bits());
+        }
     }
 
     #[test]

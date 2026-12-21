@@ -33,7 +33,6 @@ const RECREATE_CANOPY_SHADOW_MASK_TEXTURE: u32 = 0x0118_9184;
 /// exterior world's move, a cell's detach and attach, the land and cell functions of the walks.
 const GRID_CELL_SOURCE_FILE_NAME: u32 = 0x0102_06c0;
 const KILL_ALL_FLAG_OWNER: u32 = 0x011c_3f2c;
-const RETURN_RENDERED_TEXTURE: u32 = 0x00b6_da10;
 
 /// The grid's side, through its getter as the exe reads it.
 #[inline]
@@ -480,7 +479,15 @@ pub fn grid_cell_array_clear_canopy_shadow_mask_texture(e: &mut Engine, this: u3
             0x004a_0ea0,
             crate::cell_refs::fields::bgsdecalmanager_read_texture_manager(e)
         );
-        e.call(RETURN_RENDERED_TEXTURE, &args![manager, texture]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_da10,
+            crate::shader::texture_pool::give_back(
+                e,
+                crate::word_as(manager),
+                crate::word_as(texture)
+            )
+        );
         typed_call!(
             crate::scene::FAMILY,
             0x0066_b0d0,

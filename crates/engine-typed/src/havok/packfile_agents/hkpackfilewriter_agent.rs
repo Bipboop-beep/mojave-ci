@@ -82,9 +82,18 @@ const SOURCE_FILE_NAME: u32 = 0x010d_664c;
 
 fn map_insert(e: &mut Engine, map: u32, key: u32, value: u32) {
     let allocator = router_allocator(e);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(key),crate::word_as(value)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_1870,
+        crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(
+            e,
+            crate::word_as(map),
+            crate::word_as(allocator),
+            crate::word_as(key),
+            crate::word_as(value)
+        )
+    );
 }
-
 
 fn array_push(e: &mut Engine, array: u32, element: u32, write_slot: impl FnOnce(&mut Engine, u32)) {
     let allocator = router_allocator(e);

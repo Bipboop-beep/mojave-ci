@@ -36,13 +36,6 @@ const NAME_FIELD_TEXT: u32 = 0x0109_b2d8;
 const NI_SPRINTF: u32 = 0x00a3_05b0;
 const STRSTR: u32 = 0x00ec_7750;
 const FIXED_STRING_CREATE: u32 = 0x00a5_b690;
-const STREAM_LOAD_FIXED_STRING: u32 = 0x00a6_4df0;
-const STREAM_LOAD_C_STRING_AS_FIXED_STRING: u32 = 0x00a6_4ea0;
-const STREAM_READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
-const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const STREAM_GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
-const STREAM_SAVE_FIXED_STRING: u32 = 0x00a6_41f0;
 
 /// Stream field offset and version thresholds.
 const STREAM_FILE_VERSION: u32 = 0xd8;
@@ -494,19 +487,40 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiObjectNET>, stream: Ptr) {
     );
     let name_slot = this.addr() + 8;
     if e.mem.u32(stream.addr() + STREAM_FILE_VERSION) < VERSION_FIXED_STRINGS {
-        e.call(
-            STREAM_LOAD_C_STRING_AS_FIXED_STRING,
-            &args![stream, name_slot],
+        typed_call!(
+            super::FAMILY,
+            0x00a6_4ea0,
+            super::stream::load_c_string_as_fixed_string(e, stream.cast(), Ptr::new(name_slot))
         );
     } else {
-        e.call(STREAM_LOAD_FIXED_STRING, &args![stream, name_slot]);
+        typed_call!(
+            super::FAMILY,
+            0x00a6_4df0,
+            super::stream::load_fixed_string(e, stream.cast(), Ptr::new(name_slot))
+        );
     }
     if e.mem.u32(stream.addr() + STREAM_FILE_VERSION) < VERSION_EXTRA_DATA_ARRAY {
-        e.call(STREAM_READ_LINK_ID, &args![stream]);
-        e.call(STREAM_READ_LINK_ID, &args![stream]);
+        typed_call!(
+            super::FAMILY,
+            0x00a6_45b0,
+            super::stream::read_link_id(e, stream.cast())
+        );
+        typed_call!(
+            super::FAMILY,
+            0x00a6_45b0,
+            super::stream::read_link_id(e, stream.cast())
+        );
     } else {
-        e.call(STREAM_READ_MULTIPLE_LINK_IDS, &args![stream]);
-        e.call(STREAM_READ_LINK_ID, &args![stream]);
+        typed_call!(
+            super::FAMILY,
+            0x00a6_4670,
+            super::stream::read_multiple_link_ids(e, stream.cast())
+        );
+        typed_call!(
+            super::FAMILY,
+            0x00a6_45b0,
+            super::stream::read_link_id(e, stream.cast())
+        );
     }
 }
 
@@ -518,17 +532,29 @@ pub fn link_object(e: &mut Engine, this: Ptr<NiObjectNET>, stream: Ptr) {
         crate::scene::helpers::nothing(e, this.cast(), stream.addr())
     );
     if e.mem.u32(stream.addr() + STREAM_FILE_VERSION) < VERSION_EXTRA_DATA_ARRAY {
-        let linked = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+        let linked = typed_call!(
+            super::FAMILY,
+            0x00a6_3430,
+            super::stream::get_object_from_link_id(e, stream.cast())
+        );
         e.set(this, NiObjectNET::m_ppkExtra, Ptr::new(linked));
     } else {
-        let mut remaining = e.call(STREAM_GET_NUMBER_OF_LINK_IDS, &args![stream]).u32();
+        let mut remaining = typed_call!(
+            super::FAMILY,
+            0x00a6_3460,
+            super::stream::get_number_of_link_ids(e, stream.cast())
+        );
         typed_call!(
             super::FAMILY,
             0x00a5_bba0,
             set_extra_data_size(e, this, low_half(remaining))
         );
         while remaining != 0 {
-            let linked = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+            let linked = typed_call!(
+                super::FAMILY,
+                0x00a6_3430,
+                super::stream::get_object_from_link_id(e, stream.cast())
+            );
             typed_call!(
                 super::FAMILY,
                 0x00a5_bca0,
@@ -537,7 +563,11 @@ pub fn link_object(e: &mut Engine, this: Ptr<NiObjectNET>, stream: Ptr) {
             remaining -= 1;
         }
     }
-    let controller = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let controller = typed_call!(
+        super::FAMILY,
+        0x00a6_3430,
+        super::stream::get_object_from_link_id(e, stream.cast())
+    );
     assign(e, this.addr() + 0x0c, controller);
 }
 
@@ -766,7 +796,11 @@ pub fn save_binary(e: &mut Engine, this: Ptr<NiObjectNET>, stream: Ptr) {
         0x00a8_9af0,
         crate::scene::helpers::nothing(e, this.cast(), stream.addr())
     );
-    e.call(STREAM_SAVE_FIXED_STRING, &args![stream, this.addr() + 8]);
+    typed_call!(
+        super::FAMILY,
+        0x00a6_41f0,
+        super::stream::save_fixed_string(e, stream.cast(), Ptr::new(this.addr() + 8))
+    );
     let mut streamed: u32 = 0;
     let mut index: u16 = 0;
     if extra_count(e, this) != 0 {

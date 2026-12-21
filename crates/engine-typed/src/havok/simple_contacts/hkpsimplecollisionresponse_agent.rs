@@ -71,9 +71,7 @@ fn movlhps(a: Vec4, b: Vec4) -> Vec4 {
     [a[0], a[1], b[0], b[1]]
 }
 
-fn sum3(v: Vec4) -> f32 {
-    v[2] + (v[1] + v[0])
-}
+use crate::havok::maths::sum3;
 
 fn unpckhps(a: Vec4, b: Vec4) -> Vec4 {
     [a[2], b[2], a[3], b[3]]

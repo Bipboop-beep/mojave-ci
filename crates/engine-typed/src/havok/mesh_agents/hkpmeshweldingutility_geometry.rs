@@ -44,10 +44,14 @@ pub fn run_clip(
         for index in 0..count {
             let plane = load(e, planes.addr().wrapping_add(16 * index as u32));
             let w = x87_quiet(plane[3]);
-            let start_distance =
-                crate::native::to_float((w as f64) + (x87_quiet(dot3(plane, start)) as f64));
-            let end_distance =
-                crate::native::to_float((w as f64) + (x87_quiet(dot3(end, plane)) as f64));
+            let start_distance = f32::from_bits(x87_store32(x87_add(
+                f64::from(w),
+                x87_m32(dot3(plane, start).to_bits()),
+            )));
+            let end_distance = f32::from_bits(x87_store32(x87_add(
+                f64::from(w),
+                x87_m32(dot3(end, plane).to_bits()),
+            )));
             // C0 of FCOM: below zero or unordered.
             let start_below = !(start_distance)
                 .partial_cmp(&(0.0))
@@ -61,16 +65,17 @@ pub fn run_clip(
                     return result;
                 }
             }
-            let product = (end_distance as f64) * (start_distance as f64);
+            let product = x87_mul(end_distance as f64, start_distance as f64);
             if !(product)
                 .partial_cmp(&(0.0))
                 .is_some_and(|order| order.is_lt())
             {
                 continue;
             }
-            let t = crate::native::to_float(
-                (start_distance as f64) / ((start_distance as f64) - (end_distance as f64)),
-            );
+            let t = f32::from_bits(x87_store32(x87_div(
+                start_distance as f64,
+                x87_sub(start_distance as f64, end_distance as f64),
+            )));
             let t = splat(t);
             let point = add_lanes(mul(sub(ones, t), start), mul(t, end));
             if !(start_distance)
@@ -89,13 +94,15 @@ pub fn run_clip(
     let start_numerator = sum3(mul(sub(start, original), direction));
     let end_numerator = sum3(mul(sub(end, original), direction));
     e.mem.set_u8(result.addr(), 1);
-    let start_parameter = crate::native::to_float(
-        (x87_quiet(start_numerator) as f64) / (x87_quiet(length_squared) as f64),
-    );
+    let start_parameter = f32::from_bits(x87_store32(x87_div(
+        x87_load32(start_numerator.to_bits()),
+        x87_load32(length_squared.to_bits()),
+    )));
     e.mem.set_f32(out_a.addr(), start_parameter);
-    let end_parameter = crate::native::to_float(
-        (x87_quiet(end_numerator) as f64) / (x87_quiet(length_squared) as f64),
-    );
+    let end_parameter = f32::from_bits(x87_store32(x87_div(
+        x87_m32(end_numerator.to_bits()),
+        x87_load32(length_squared.to_bits()),
+    )));
     e.mem.set_f32(out_b.addr(), end_parameter);
     result
 }

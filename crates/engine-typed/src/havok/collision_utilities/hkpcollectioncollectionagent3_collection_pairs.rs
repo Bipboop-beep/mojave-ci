@@ -61,7 +61,8 @@ pub(in crate::havok) fn profile_number(e: &mut Engine, label: u32, value: i32) {
     let cursor = e.mem.u32(stream + 4);
     if cursor < e.mem.u32(stream + 0xc) {
         e.mem.set_u32(cursor, label);
-        e.mem.set_f32(cursor + 4, value as f32);
+        e.mem
+            .set_u32(cursor + 4, engine_core::x87::x87_store32(f64::from(value)));
         e.mem.set_u32(stream + 4, cursor + 8);
     }
 }

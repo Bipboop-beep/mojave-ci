@@ -852,7 +852,7 @@ fn actor_core_destruction() {
     // destructor puts in holds the actor's own stand-ins (answering 0), for the members it runs on
     // the actor after that (the interrupt package's end, the other mobile objects' clean-up).
     Diff::new(entry!(0x0087_dcb0, actor_core::destroy(Ptr)))
-        .goes_by_address(&[0x004b_f220])
+        .goes_by_address(&[0x004b_f220, 0x00b6_6050])
         .on_world(&[Input::Of(&[0, jip_patches::NPC_PERKS])], |e, w, case| {
             e.set_jip_patches(case.word(1));
             e.on_site(SiteSlot::new(Owner::Jip, 0x0087_de3f), npc_perks_seam);
@@ -868,6 +868,7 @@ fn actor_core_destruction() {
         .goes_by_address(&[0x0058_db10, 0x0082_2a80, 0x006e_bd10])
         .goes_by_address(&[0x004c_8c10])
         .goes_by_address(&[0x0057_6760])
+        .goes_by_address(&[0x00ad_8ce0, 0x00ad_8d10])
         .run()
         .assert_same();
 }

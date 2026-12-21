@@ -16,9 +16,6 @@ use engine_core::typed::leaf;
 const ACTIVE_EFFECT_VTABLE: u32 = 0x0107_935c;
 /// `PersistentSound` (Xbox PDB): the `BSSoundHandle` at +0x30.
 const PERSISTENT_SOUND: u32 = 0x30;
-const SOUND_HANDLE_IS_VALID: u32 = 0x00ad_8ce0;
-const SOUND_HANDLE_STOP: u32 = 0x00ad_88f0;
-const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
 
 // Typed from 00803d30
 pub fn construct(
@@ -138,9 +135,23 @@ fn destruct_effect(e: &mut Engine, this: Ptr<ActiveEffect>) {
         );
     }
     let sound = this.addr().wrapping_add(PERSISTENT_SOUND);
-    if e.call(SOUND_HANDLE_IS_VALID, &args![sound]).bool() {
-        e.call(SOUND_HANDLE_STOP, &args![sound]);
-        e.call(SOUND_HANDLE_RELEASE, &args![sound]);
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8ce0,
+        crate::bs_audio::handle::is_valid(e, crate::word_as(sound))
+    ))
+    .bool()
+    {
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_88f0,
+            crate::bs_audio::handle::stop(e, crate::word_as(sound))
+        );
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8d10,
+            crate::bs_audio::handle::release(e, crate::word_as(sound))
+        );
     }
     engine_core::typed_call!(
         crate::dispatch::FAMILY,

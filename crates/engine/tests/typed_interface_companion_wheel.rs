@@ -708,6 +708,7 @@ fn scalar_deleting_destructor_frees_with_bit_0() {
             CompanionWheelMenu,
         >
     ))
+    .goes_by_address(&[0x00a1_c520])
     .in_wheel(&[Arg::Menu, Arg::Byte], &[0, 1, 2, 3])
     .run()
     .assert_same();
@@ -718,6 +719,7 @@ fn destructor_talks_when_asked() {
         0x0075_4c60,
         interface::companion_wheel_menu::fn_00754c60(Ptr<CompanionWheelMenu>)
     ))
+    .goes_by_address(&[0x00a1_c520])
     .in_wheel(&[Arg::Menu], &[0, 1, 2, 3, 4, 5, 6, 7])
     .run()
     .assert_same();
@@ -728,8 +730,10 @@ fn create_companion_wheel_menu() {
         0x0075_4cf0,
         interface::companion_wheel_menu::companion_wheel_menu_create_companion_wheel_menu(u32) -> bool
     ))
+    .goes_by_address(&[0x00a0_1b00, 0x00a0_3c90, 0x00a1_dc20, 0x00a1_dc70])
     .in_wheel(&[Arg::Word], &[0, 1, 2, 3])
-    .run()
+    .goes_by_address(&[0x00ad_8830])
+.run()
     .assert_same();
 }
 #[test]
@@ -749,12 +753,20 @@ fn create_reads_the_flags_and_shows_the_wheel() {
         0x0075_4de0,
         interface::companion_wheel_menu::companion_wheel_menu_create(u32) -> u32
     ))
+    .goes_by_address(&[
+        0x00a0_1530,
+        0x00a0_1b00,
+        0x00a0_3c90,
+        0x00a1_dc20,
+        0x00a1_dc70,
+    ])
     .in_wheel(
         &[Arg::Word],
         &[
             0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0x40, 0x80, 0x100, 0x200, 0x400, 0x140,
         ],
     )
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -775,7 +787,8 @@ fn close_fades_the_bark_and_the_menu() {
         interface::companion_wheel_menu::companion_wheel_menu_close(u8)
     ))
     .in_wheel(&[Arg::Byte], &[0, 1, 2, 3, 0x40])
-    .goes_by_address(&[0x0042_ce10, 0x0097_5d10])
+    .goes_by_address(&[0x0042_ce10, 0x0097_5d10, 0x00a1_d910])
+    .goes_by_address(&[0x00ad_8da0])
     .run()
     .assert_same();
 }
@@ -807,6 +820,7 @@ fn do_idle_clears_the_subtitle_and_turns_the_stick_into_an_angle() {
     )
     .goes_by_address(&[0x00ec_7d40])
     .goes_by_address(&[0x0057_6260])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -871,6 +885,7 @@ fn set_button_as_highlighted_moves_the_selection() {
     ))
     .in_wheel(&[Arg::Menu, Arg::Int, Arg::Byte], &[0, 1, 2, 3, 4, 5, 6, 7])
     .goes_by_address(&[0x0057_6260])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -885,6 +900,7 @@ fn highlight_by_angle_snaps_and_finds_the_radial_tile() {
     ))
     .in_wheel(&[Arg::Menu, Arg::F32], &[0, 1, 2, 3, 4, 5])
     .goes_by_address(&[0x0057_6260])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -967,7 +983,9 @@ fn trade_closes_and_runs_its_command() {
         0x0075_68d0,
         interface::companion_wheel_menu::fn_007568d0(Ptr<CompanionWheelMenu>)
     ))
+    .goes_by_address(&[0x00a1_d910])
     .in_wheel(&[Arg::Menu], &[0, 1, 2, 3])
+    .goes_by_address(&[0x00ad_8da0])
     .run()
     .assert_same();
 }
@@ -977,7 +995,9 @@ fn inventory_button_opens_the_companions_inventory() {
         0x0075_6930,
         interface::companion_wheel_menu::fn_00756930(Ptr<CompanionWheelMenu>)
     ))
+    .goes_by_address(&[0x00a1_d910])
     .in_wheel(&[Arg::Menu], &[0, 1, 2, 3])
+    .goes_by_address(&[0x00ad_8da0])
     .run()
     .assert_same();
 }
@@ -987,7 +1007,9 @@ fn talk_button_marks_the_talk_and_closes() {
         0x0075_6960,
         interface::companion_wheel_menu::fn_00756960(Ptr<CompanionWheelMenu>)
     ))
+    .goes_by_address(&[0x00a1_d910])
     .in_wheel(&[Arg::Menu], &[0, 1, 2, 3])
+    .goes_by_address(&[0x00ad_8da0])
     .run()
     .assert_same();
 }
@@ -1063,6 +1085,7 @@ fn subtitle_shows_and_times() {
     )
     .goes_by_address(&[0x0045_7fe0, 0x008c_1bc0, 0x00ec_6130])
     .goes_by_address(&[0x0040_37d0, 0x0040_48e0])
+    .goes_by_address(&[0x00ad_8b30])
     .run()
     .assert_same();
 }

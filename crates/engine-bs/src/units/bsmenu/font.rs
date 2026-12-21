@@ -295,7 +295,10 @@ pub(crate) use engine_core::x87::fistp;
 
 /// `_ftol2` of a letter's `fWidth + fSpacing`.
 fn letter_advance(e: &mut Engine, letter: u32) -> i32 {
-    let advance = e.mem.f32(letter + 0x24) as f64 + e.mem.f32(letter + 0x30) as f64;
+    let advance = x87_add(
+        e.mem.f32(letter + 0x24) as f64,
+        e.mem.f32(letter + 0x30) as f64,
+    );
     ftol(e, advance)
 }
 
@@ -956,8 +959,8 @@ pub(crate) const DIMENSIONS_START: u32 = 0x011f_426c;
 /// `fWidth`, `fLeadingEdge` and `fSpacing` of the letter at `at` added in
 /// the code's order: `(lead + width) + spacing`.
 fn letter_extent(e: &Engine, at: u32) -> f32 {
-    ((e.mem.f32(at + 0x2c) as f64 + e.mem.f32(at + 0x24) as f64) + e.mem.f32(at + 0x30) as f64)
-        as f32
+    let width = x87_add(e.mem.f32(at + 0x2c) as f64, e.mem.f32(at + 0x24) as f64);
+    x87_add(width, e.mem.f32(at + 0x30) as f64) as f32
 }
 
 /// The larger of `current` and `candidate` as `FCOMPP; TEST AH,0x05; JP`
@@ -974,8 +977,9 @@ fn x87_keep_larger(current: f32, candidate: f32) -> f32 {
 /// at a time as `CalculateStringDimensions` does (`+0xA04`, `+0x9FC`,
 /// `+0xA08` from the first letter).
 fn add_dash_extent(e: &Engine, letters: u32, value: f64) -> f64 {
-    ((value + e.mem.f32(letters + 0xa04) as f64) + e.mem.f32(letters + 0x9fc) as f64)
-        + e.mem.f32(letters + 0xa08) as f64
+    let left = x87_add(value, e.mem.f32(letters + 0xa04) as f64);
+    let right = x87_add(left, e.mem.f32(letters + 0x9fc) as f64);
+    x87_add(right, e.mem.f32(letters + 0xa08) as f64)
 }
 
 layout! {
@@ -1020,7 +1024,7 @@ fn new_text_doc(e: &mut Engine, info: Ptr<ManagerTextData>) -> Ptr<TextDoc> {
     let page_num = e.get(info, ManagerTextData::iPageNum);
     let height = e.get(info, ManagerTextData::iHeight);
     let width = e.get(info, ManagerTextData::iWidth);
-    ni_tpointer_list_text_page_ni_tpointer_list(e, Ptr::new(block));
+    e.call(0x00a1_b940, &args![block]);
     let doc: Ptr<TextDoc> = Ptr::new(block);
     e.set(doc, TextDoc::iPageWidth, width);
     e.set(doc, TextDoc::iPageHeight, height);
@@ -1034,7 +1038,7 @@ fn new_text_doc(e: &mut Engine, info: Ptr<ManagerTextData>) -> Ptr<TextDoc> {
 fn store_page_measurements(e: &mut Engine, info: Ptr<ManagerTextData>, doc: Ptr<TextDoc>) {
     let pages = e.mem.u32(doc.addr() + 8) as i32;
     e.set(info, ManagerTextData::iNumPages, pages);
-    let page = font_manager_text_doc_current_page(e, doc);
+    let page = e.call(0x00a1_8ff0, &args![doc]).u32();
     if page == 0 {
         return;
     }
@@ -1165,35 +1169,42 @@ impl Hypertext {
     /// `CollectTo` into the temporary string, which is then emptied (the
     /// result is not kept).
     fn skip(&self, e: &mut Engine, stop: u32, accept: u32) {
-        font_manager_collect_to(
-            e,
-            self.this,
-            self.temporary,
-            self.buffer,
-            Ptr::new(self.pos),
-            stop,
-            accept,
-            Ptr::new(self.kind),
-            Ptr::new(self.character),
-            0,
-        );
+        e.call(
+            0x00a1_6ea0,
+            &args![
+                self.this,
+                self.temporary,
+                self.buffer,
+                self.pos,
+                stop,
+                accept,
+                self.kind,
+                self.character,
+                0u32
+            ],
+        )
+        .ptr::<BSStringT>();
         e.call(BS_STRING_SET, &args![self.temporary, 0u32, 0u32]);
     }
 
     /// `CollectTo` (collecting) assigned to `into`.
     fn collect(&self, e: &mut Engine, into: Ptr<BSStringT>, stop: u32) {
-        let r = font_manager_collect_to(
-            e,
-            self.this,
-            self.temporary,
-            self.buffer,
-            Ptr::new(self.pos),
-            stop,
-            0,
-            Ptr::new(self.kind),
-            Ptr::new(self.character),
-            1,
-        );
+        let r = e
+            .call(
+                0x00a1_6ea0,
+                &args![
+                    self.this,
+                    self.temporary,
+                    self.buffer,
+                    self.pos,
+                    stop,
+                    0u32,
+                    self.kind,
+                    self.character,
+                    1u32
+                ],
+            )
+            .ptr::<BSStringT>();
         e.call(BS_STRING_ASSIGN_FROM, &args![into, r]);
         e.call(BS_STRING_SET, &args![self.temporary, 0u32, 0u32]);
     }
@@ -1217,13 +1228,10 @@ impl Hypertext {
     /// Adds a copy of the current character to the document with the
     /// skipped space and new-page flag, which are then cleared.
     fn add_copy(&mut self, e: &mut Engine) {
-        let copy = font_manager_char_data_copy(e, self.data);
-        font_manager_text_doc_add_char(
-            e,
-            self.doc,
-            copy.addr(),
-            self.skipped as u32,
-            self.new_page,
+        let copy = e.call(0x00a1_b660, &args![self.data]).ptr::<CharData>();
+        e.call(
+            0x00a1_9a10,
+            &args![self.doc, copy.addr(), self.skipped as u32, self.new_page],
         );
         self.skipped = 0;
         self.new_page = 0;
@@ -1313,7 +1321,7 @@ impl Hypertext {
                     if matched {
                         e.set(self.data, CharData::iFontIndex, i);
                         let c = e.get(self.data, CharData::cChar);
-                        font_manager_char_data_set_char(e, self.data, c);
+                        e.call(0x00a1_b7f0, &args![self.data, c]);
                         break;
                     }
                 }
@@ -1371,7 +1379,9 @@ fn new_line_after(e: &mut Engine, line: Ptr<TextLine>, char_data: u32) -> u32 {
     let new_line = if block != 0 {
         let page = e.get(line, TextLine::pPage);
         let width = e.get(line, TextLine::iPageWidth);
-        fn_00a1bd40(e, Ptr::new(block), Ptr::new(page), char_data, 0, width).addr()
+        e.call(0x00a1_bd40, &args![block, page, char_data, 0u32, width])
+            .ptr::<TextLine>()
+            .addr()
     } else {
         0
     };
@@ -1431,7 +1441,8 @@ pub(crate) const POINTER_LIST_ADD_NODE_HEAD: u32 = 0x00a1_c270;
 /// A texture dimension as `TextDoc`'s image code scales it:
 /// `(scale * size) / dimension`, the dimension an unsigned word.
 fn scaled_uv(scale: f32, size: i32, dimension: u32) -> f32 {
-    ((scale as f64 * size as f64) / dimension as f64) as f32
+    let scaled = x87_mul(scale as f64, size as f64);
+    x87_div(scaled, dimension as f64) as f32
 }
 
 /// Releases the reference `texture` holds (the count at +4; at zero the
@@ -1506,7 +1517,7 @@ pub fn font_font(
     e.set(name, BSStringT::sLen, 0);
     e.set(name, BSStringT::sMaxLen, 0);
     let icons = this.at(Font::ButtonIcons);
-    fn_00a1bef0(e, icons);
+    e.call(0x00a1_bef0, &args![icons]);
     with_tls_scope(e, 0x0c, |e| {
         e.set(this, Font::pFontFile, 0);
         e.set(this, Font::iRefCount, 0);
@@ -1520,7 +1531,7 @@ pub fn font_font(
             }
             e.set(this, Font::iFontNum, font_num);
             if load != 0 {
-                font_load(e, this);
+                e.call(0x00a1_5320, &args![this]);
             }
         }
     });
@@ -1538,11 +1549,11 @@ pub fn fn_00a121e0(e: &mut Engine, this: Ptr<Font>) {
     e.call(DEALLOCATE, &args![MEMORY_MANAGER, block]);
     e.set_global(FONT_STATIC_BLOCK_WORD, 0u32);
     e.set_global(FONT_STATIC_BLOCK, 0u32);
-    fn_00a12300(e, this);
+    e.call(0x00a1_2300, &args![this]);
     let file = e.get(this, Font::pFontFile);
     e.call(DEALLOCATE, &args![MEMORY_MANAGER, file]);
     let icons = this.at(Font::ButtonIcons);
-    bs_simple_array_button_icon_destructor(e, icons);
+    e.call(0x00a1_bf80, &args![icons]);
     let name = this.at(Font::IconAtlasTextureName);
     e.call(BS_STRING_SET, &args![name, 0u32, 0u32]);
     e.call(
@@ -1611,15 +1622,12 @@ pub fn font_get_line_offsets(
         let manager: u32 = e.global(FONT_MANAGER_INSTANCE);
         let font_num = e.get(this, Font::iFontNum);
         e.with_stack(0x0c, |e, result| {
-            let r = font_manager_calculate_string_dimensions(
-                e,
-                Ptr::new(manager),
-                result,
-                text,
-                font_num,
-                limit,
-                line as i32,
-            );
+            let r = e
+                .call(
+                    0x00a1_b020,
+                    &args![manager, result, text, font_num, limit, line as i32],
+                )
+                .ptr::<()>();
             e.mem.f32(r.addr())
         })
     };
@@ -1693,15 +1701,15 @@ pub fn font_make_string(
 
         e.mem.set_f32(offset, e.mem.i32(width.addr()) as f32);
         let s = e.get(text, BSStringT::pString);
-        font_get_line_offsets(e, this, s, Ptr::new(offset), unused, flags, 0);
+        e.call(0x00a1_2370, &args![this, s, offset, unused, flags, 0u32]);
         e.mem
             .set_f32(cursor, (x as f64 + e.mem.f32(offset) as f64) as f32);
         e.mem.set_f32(line_y_at, x87_quiet(y));
         e.mem.set_f32(depth_at, x87_quiet(z));
         if raise != 0 {
             let data = e.get(this, Font::pFontData);
-            let rise = e.mem.f32(data + 0x850) as f64 - e.mem.f32(data) as f64;
-            let line_y = e.mem.f32(line_y_at) as f64 - (rise + rise);
+            let rise = x87_sub(e.mem.f32(data + 0x850) as f64, e.mem.f32(data) as f64);
+            let line_y = x87_sub(e.mem.f32(line_y_at) as f64, x87_add(rise, rise));
             e.mem.set_f32(line_y_at, line_y as f32);
         }
 
@@ -1721,7 +1729,9 @@ pub fn font_make_string(
             return 0;
         }
 
-        let shape = font_make_tri_shape(e, this, count, shape_arg, shape_flag);
+        let shape = e
+            .call(0x00a1_4a20, &args![this, count, shape_arg, shape_flag])
+            .u32();
         e.mem.set_f32(shape + 0x58, x87_quiet(x));
         let depth = x87_quiet(e.mem.f32(depth_at));
         e.mem.set_f32(shape + 0x5c, depth);
@@ -1750,12 +1760,12 @@ pub fn font_make_string(
                 let tab = e.global::<f32>(TAB_WIDTH_FLOAT) as f64;
                 let rem = e.call(FMOD, &args![at as f64, tab]).f64() as f32;
                 let tab_double: f64 = e.global(TAB_WIDTH_DOUBLE);
-                let next = (tab_double - rem as f64) + e.mem.f32(cursor) as f64;
+                let next = x87_add(x87_sub(tab_double, rem as f64), e.mem.f32(cursor) as f64);
                 e.mem.set_f32(cursor, next as f32);
             } else if c == b'\n' {
                 e.mem.set_f32(offset, e.mem.i32(width.addr()) as f32);
                 let s = e.get(text, BSStringT::pString);
-                font_get_line_offsets(e, this, s, Ptr::new(offset), unused, flags, i + 1);
+                e.call(0x00a1_2370, &args![this, s, offset, unused, flags, i + 1]);
                 e.mem.set_f32(cursor, x87_quiet(e.mem.f32(offset)));
                 let data = e.get(this, Font::pFontData);
                 let line_y = e.mem.f32(line_y_at) as f64 - e.mem.f32(data) as f64;
@@ -1764,24 +1774,19 @@ pub fn font_make_string(
             let s = e.get(text, BSStringT::pString);
             let c = guarded_byte(e, s, i);
             e.mem.set_u8(character, c);
-            font_convert_character(e, Ptr::new(character));
+            e.call(0x00a1_22b0, &args![character]);
             if e.mem.u8(character) as i32 > 0x100 {
                 e.mem.set_u8(character, 0);
             }
             let data = e.get(this, Font::pFontData);
             let char_letter = letter(data, e.mem.u8(character));
-            font_add_char(
-                e,
-                this,
-                char_letter,
-                index,
-                shape,
-                Ptr::new(cursor),
-                current_rect,
+            e.call(
+                0x00a1_42d0,
+                &args![this, char_letter, index, shape, cursor, current_rect],
             );
             index += 1;
             let widest = e.mem.i32(width.addr());
-            let moved = e.mem.f32(cursor) as f64 - start as f64;
+            let moved = x87_sub(e.mem.f32(cursor) as f64, start as f64);
             let travel = ftol(e, moved);
             e.mem
                 .set_i32(width.addr(), if travel > widest { travel } else { widest });
@@ -1835,7 +1840,7 @@ pub fn font_create_text(
     let line_end = if line_end == 0 { 0x7fff_ffff } else { line_end };
     let manager: u32 = e.global(FONT_MANAGER_INSTANCE);
     let font_num = e.get(this, Font::iFontNum);
-    let padding = font_manager_get_line_padding(e, Ptr::new(manager), font_num);
+    let padding = e.call(0x00a1_b3a0, &args![manager, font_num]).f32();
     // Stack locals: +0 the TextData, +0x28 the pen position (x, then 0,
     // then `y`: the point `AddChar` and `AddIcon` read).
     e.with_stack(0x34, |e, locals| {
@@ -1848,7 +1853,7 @@ pub fn font_create_text(
             &args![data_ptr, w, h, line_start, line_end, separator as u32],
         );
         let source = e.mem.u32(text.addr());
-        font_prep_text(e, this, source, data_ptr);
+        e.call(0x00a1_2fb0, &args![this, source, data_ptr]);
         let measured_width = e.get(data_ptr, TextData::iWidth);
         e.mem.set_i32(width.addr(), measured_width);
         let measured_height = e.get(data_ptr, TextData::iHeight);
@@ -1859,12 +1864,17 @@ pub fn font_create_text(
         let first = aligned_line_start(e, widths, alignment, 0).unwrap_or(0);
         e.mem.set_f32(cursor, first as f32);
         let font_data = e.get(this, Font::pFontData);
-        let top = e.mem.f32(font_data) as f64 - e.get(this, Font::fFontHeight) as f64;
+        let top = x87_sub(
+            e.mem.f32(font_data) as f64,
+            e.get(this, Font::fFontHeight) as f64,
+        );
         let y_at = cursor + 8;
-        e.mem.set_f32(y_at, (top + top) as f32);
+        e.mem.set_f32(y_at, x87_add(top, top) as f32);
         e.mem.set_f32(cursor + 4, 0.0);
         let count = e.get(data_ptr, TextData::iCharCount) as u32;
-        let shape = font_make_tri_shape(e, this, count, shape_arg, 1);
+        let shape = e
+            .call(0x00a1_4a20, &args![this, count, shape_arg, 1u32])
+            .u32();
         e.mem.set_u32(shape_out.addr(), shape);
         let position = [
             0.0f32,
@@ -1877,7 +1887,7 @@ pub fn font_create_text(
         }
         let icon_count = e.mem.u32(this.addr() + 0x4c);
         if icon_count != 0 {
-            let icons = font_make_icons_tri_shape(e, this);
+            let icons = e.call(0x00a1_4da0, &args![this]).u32();
             e.mem.set_u32(icons_out.addr(), icons);
             let icons = e.mem.u32(icons_out.addr());
             for (k, v) in position.iter().enumerate() {
@@ -1904,47 +1914,49 @@ pub fn font_create_text(
                     e.mem.set_f32(cursor, x as f32);
                 }
                 let font_data = e.get(this, Font::pFontData);
-                let step = e.mem.f32(font_data) as f64 + padding as f64;
-                let y = e.mem.f32(y_at) as f64 - step;
+                let step = x87_add(e.mem.f32(font_data) as f64, padding as f64);
+                let y = x87_sub(e.mem.f32(y_at) as f64, step);
                 e.mem.set_f32(y_at, y as f32);
             } else if c == b'\t' {
                 let at = x87_quiet(e.mem.f32(cursor));
                 let tab = e.global::<f32>(TAB_WIDTH_FLOAT) as f64;
                 let rem = e.call(FMOD, &args![at as f64, tab]).f64() as f32;
                 let tab_double: f64 = e.global(TAB_WIDTH_DOUBLE);
-                let next = (tab_double - rem as f64) + e.mem.f32(cursor) as f64;
+                let next = x87_add(x87_sub(tab_double, rem as f64), e.mem.f32(cursor) as f64);
                 e.mem.set_f32(cursor, next as f32);
             }
             let s = e.mem.u32(data_ptr.addr());
             let raw = guarded_byte(e, s, i);
             let ch = e.with_stack(4, |e, p| {
                 e.mem.set_u8(p.addr(), raw);
-                font_convert_character(e, p);
+                e.call(0x00a1_22b0, &args![p]);
                 e.mem.u8(p.addr())
             });
             let ch = if ch as i32 > 0x100 { 0 } else { ch };
             if ch == 1 {
                 if e.mem.u32(this.addr() + 0x4c) > 0 {
                     let icons = e.mem.u32(icons_out.addr());
-                    font_add_icon(e, this, icon_index, icons, Ptr::new(cursor));
+                    e.call(0x00a1_4650, &args![this, icon_index, icons, cursor]);
                     icon_index += 1;
                 }
             } else {
                 let font_data = e.get(this, Font::pFontData);
                 let shape = e.mem.u32(shape_out.addr());
-                font_add_char(
-                    e,
-                    this,
-                    letter(font_data, ch),
-                    char_index,
-                    shape,
-                    Ptr::new(cursor),
-                    shape_arg,
+                e.call(
+                    0x00a1_42d0,
+                    &args![
+                        this,
+                        letter(font_data, ch),
+                        char_index,
+                        shape,
+                        cursor,
+                        shape_arg
+                    ],
                 );
                 char_index += 1;
             }
             let widest = e.mem.i32(width.addr());
-            let moved = e.mem.f32(cursor) as f64 - start as f64;
+            let moved = x87_sub(e.mem.f32(cursor) as f64, start as f64);
             let travel = ftol(e, moved);
             e.mem
                 .set_i32(width.addr(), if travel > widest { travel } else { widest });
@@ -1957,7 +1969,7 @@ pub fn font_create_text(
             compute_geometry_bound(e, icons);
         }
         let button_icons = this.at(Font::ButtonIcons);
-        bs_simple_array_button_icon_clear(e, button_icons, 1);
+        e.call(0x00a1_bfa0, &args![button_icons, 1u32]);
         e.call(TEXT_DATA_DESTRUCTOR, &args![data_ptr]);
     });
 }
@@ -2000,7 +2012,7 @@ pub fn font_prep_text(e: &mut Engine, this: Ptr<Font>, text: u32, data: Ptr<Text
     }
     let manager: u32 = e.global(FONT_MANAGER_INSTANCE);
     let font_num = e.get(this, Font::iFontNum);
-    let padding = font_manager_get_line_padding(e, Ptr::new(manager), font_num);
+    let padding = e.call(0x00a1_b3a0, &args![manager, font_num]).f32();
     // Stack locals: +0 line width, +4 width at the break mark, +8 the
     // entity name (0x84), +0x8c the replacement (0x400), +0x48c the icon
     // name (0x108), +0x594 a copy of it (0x104), +0x698 four floats the
@@ -2107,7 +2119,7 @@ pub fn font_prep_text(e: &mut Engine, this: Ptr<Font>, text: u32, data: Ptr<Text
                             &args![icon_name, 0x104u32, GLOW_FORMAT, icon_copy],
                         );
                     }
-                    font_add_text_icon(e, this, icon_name);
+                    e.call(0x00a1_aee0, &args![this, icon_name]);
                     e.mem.set_u8(out.wrapping_add(k), 1);
                     e.mem.set_u8(out.wrapping_add(k).wrapping_add(1), 0);
                     out_len = e.call(STRLEN, &args![out]).u32();
@@ -2153,7 +2165,8 @@ pub fn font_prep_text(e: &mut Engine, this: Ptr<Font>, text: u32, data: Ptr<Text
         // FLD base line; FADD padding; FADD height.
         let next_line = |e: &Engine, height: f32| -> f32 {
             let font_data = e.mem.u32(this.addr() + 0x38);
-            ((e.mem.f32(font_data) as f64 + padding as f64) + height as f64) as f32
+            let step = x87_add(e.mem.f32(font_data) as f64, padding as f64);
+            x87_add(step, height as f64) as f32
         };
         let mut j: u32 = 0;
         while j < len && e.mem.u8(source.wrapping_add(j)) != 0 {
@@ -2183,7 +2196,7 @@ pub fn font_prep_text(e: &mut Engine, this: Ptr<Font>, text: u32, data: Ptr<Text
                 continue;
             } else {
                 e.mem.set_u8(character, c);
-                font_convert_character(e, Ptr::new(character));
+                e.call(0x00a1_22b0, &args![character]);
                 let mut ch = e.mem.u8(character);
                 let font_data = e.get(this, Font::pFontData);
                 let current = letter(font_data, ch);
@@ -2313,8 +2326,8 @@ pub fn font_prep_text(e: &mut Engine, this: Ptr<Font>, text: u32, data: Ptr<Text
                 }
                 e.mem.set_u8(dest.wrapping_add(pos), 0);
                 let font_data = e.get(this, Font::pFontData);
-                let step = e.mem.f32(font_data) as f64 + padding as f64;
-                height = (height as f64 - step) as f32;
+                let step = x87_add(e.mem.f32(font_data) as f64, padding as f64);
+                height = x87_sub(height as f64, step) as f32;
                 break;
             }
             j = j.wrapping_add(1);
@@ -2438,8 +2451,8 @@ pub fn font_add_char(
     let width = |e: &Engine| e.mem.f32(letter + 0x24) as f64;
     let top = |e: &Engine| (e.mem.f32(letter + 0x34) as f64 + e.mem.f32(pos + 8) as f64) as f32;
     let bottom = |e: &Engine| {
-        let top = e.mem.f32(letter + 0x34) as f64 + e.mem.f32(pos + 8) as f64;
-        (top - e.mem.f32(letter + 0x28) as f64) as f32
+        let top = x87_add(e.mem.f32(letter + 0x34) as f64, e.mem.f32(pos + 8) as f64);
+        x87_sub(top, e.mem.f32(letter + 0x28) as f64) as f32
     };
     let corner = |e: &Engine, right: bool, low: bool| -> [f32; 3] {
         let x = if right {
@@ -2478,7 +2491,8 @@ pub fn font_add_char(
     } else {
         0.0
     };
-    let x = (letter_width as f64 + spacing as f64) + e.mem.f32(pos) as f64;
+    let advance = x87_add(letter_width as f64, spacing as f64);
+    let x = x87_add(advance, e.mem.f32(pos) as f64);
     e.mem.set_f32(pos, x as f32);
 }
 
@@ -2525,7 +2539,8 @@ pub fn font_add_icon(e: &mut Engine, this: Ptr<Font>, index: u32, shape: u32, po
     }
     store_quad_triangles(e, data, index);
     let at = icon(e);
-    let x = (size as f64 + e.mem.f32(at + 0x0c) as f64) + e.mem.f32(pos) as f64;
+    let advance = x87_add(size as f64, e.mem.f32(at + 0x0c) as f64);
+    let x = x87_add(advance, e.mem.f32(pos) as f64);
     e.mem.set_f32(pos, x as f32);
 }
 
@@ -2631,7 +2646,7 @@ pub fn fn_00a152d0(e: &mut Engine, this: Ptr<Font>) {
         let count = e.get(this, Font::iRefCount).wrapping_sub(1);
         e.set(this, Font::iRefCount, count);
         if e.get(this, Font::iRefCount) == 0 {
-            fn_00a12300(e, this);
+            e.call(0x00a1_2300, &args![this]);
         }
     }
 }
@@ -2867,7 +2882,7 @@ pub fn font_line_break_text(
             let ch = e.with_stack(4, |e, p| {
                 let at = guarded_at(e, text, i);
                 e.mem.set_u8(p.addr(), e.mem.u8(at));
-                font_convert_character(e, p);
+                e.call(0x00a1_22b0, &args![p]);
                 e.mem.u8(p.addr())
             });
             let data = e.get(this, Font::pFontData);
@@ -2996,7 +3011,9 @@ pub fn font_manager_init(e: &mut Engine) {
     if e.global::<u32>(FONT_MANAGER_INSTANCE) == 0 {
         let block = e.call(ALLOCATE, &args![MEMORY_MANAGER, 0x24u32]).u32();
         let manager = if block != 0 {
-            font_manager_font_manager(e, Ptr::new(block)).addr()
+            e.call(0x00a1_68b0, &args![block])
+                .ptr::<FontManager>()
+                .addr()
         } else {
             0
         };
@@ -3010,7 +3027,7 @@ pub fn font_manager_init(e: &mut Engine) {
 pub fn fn_00a16850(e: &mut Engine) {
     let manager: u32 = e.global(FONT_MANAGER_INSTANCE);
     if manager != 0 {
-        fn_00a16d20(e, Ptr::new(manager));
+        e.call(0x00a1_6d20, &args![manager]);
         e.call(DEALLOCATE, &args![MEMORY_MANAGER, manager]);
         e.set_global(FONT_MANAGER_INSTANCE, 0u32);
     }
@@ -3031,7 +3048,9 @@ pub fn font_manager_font_manager(e: &mut Engine, this: Ptr<FontManager>) -> Ptr<
             let font = if block != 0 {
                 let setting = FONT_FILENAME_SETTINGS + 0x0c * (n - 1);
                 let filename: u32 = e.global(setting + 4);
-                font_font(e, Ptr::new(block), n as i32, filename, 1).addr()
+                e.call(0x00a1_2020, &args![block, n, filename, 1u32])
+                    .ptr::<Font>()
+                    .addr()
             } else {
                 0
             };
@@ -3061,7 +3080,7 @@ pub fn fn_00a16d20(e: &mut Engine, this: Ptr<FontManager>) {
         let at = this.addr() + 4 * i;
         let font = e.mem.u32(at);
         if font != 0 {
-            fn_00a121e0(e, Ptr::new(font));
+            e.call(0x00a1_21e0, &args![font]);
             e.call(DEALLOCATE, &args![MEMORY_MANAGER, font]);
         }
         e.mem.set_u32(at, 0);
@@ -3139,7 +3158,7 @@ pub fn font_manager_collect_to(
             let c = e.mem.u8(text.wrapping_add(get_pos(e)));
             e.mem.set_u8(char_out.addr(), c);
             let c = e.mem.u8(char_out.addr());
-            let kind = font_manager_get_char_type(e, this, c as i8);
+            let kind = e.call(0x00a1_6da0, &args![this, c as i8]).u32();
             if kind & 0x20 != 0 {
                 e.mem.set_u32(type_out.addr(), 0x20);
                 break;
@@ -3153,7 +3172,7 @@ pub fn font_manager_collect_to(
                 let c = e.mem.u8(text.wrapping_add(get_pos(e)));
                 e.mem.set_u8(char_out.addr(), c);
                 let c = e.mem.u8(char_out.addr());
-                let kind = font_manager_get_char_type(e, this, c as i8);
+                let kind = e.call(0x00a1_6da0, &args![this, c as i8]).u32();
                 e.mem.set_u32(type_out.addr(), kind);
                 break;
             }
@@ -3169,7 +3188,7 @@ pub fn font_manager_collect_to(
                     loop {
                         let p = get_pos(e).wrapping_add(n);
                         let next = e.mem.u8(text.wrapping_add(p));
-                        if font_manager_get_char_type(e, this, next as i8) != 0 {
+                        if e.call(0x00a1_6da0, &args![this, next as i8]).u32() != 0 {
                             break;
                         }
                         if e.mem.u8(text.wrapping_add(p).wrapping_sub(1)) == b';' {
@@ -3200,7 +3219,7 @@ pub fn font_manager_collect_to(
                             let len = e.call(STRLEN, &args![out]).u32();
                             e.mem.set_u8(out.wrapping_add(len).wrapping_sub(1), 0);
                             let font = e.mem.u32(this.addr());
-                            font_add_text_icon(e, Ptr::new(font), out + 1);
+                            e.call(0x00a1_aee0, &args![font, out + 1]);
                             e.mem.set_u8(buffer.wrapping_add(count), 1);
                             count = count.wrapping_add(1);
                         } else if first != 0 {
@@ -3256,10 +3275,12 @@ pub fn font_manager_create_text(
         e.mem.set_u32(argument.addr(), text);
         e.mem.set_u32(argument.addr() + 4, text_lengths);
         e.call(BS_STRING_ASSIGN, &args![copy, argument]);
-        let doc = font_manager_prep_text(e, this, copy, info);
+        let doc = e
+            .call(0x00a1_8a30, &args![this, copy, info])
+            .ptr::<TextDoc>();
         if !doc.is_null() {
-            font_manager_text_doc_render(e, doc, out, info);
-            fn_00a1b990(e, doc);
+            e.call(0x00a1_9060, &args![doc, out, info]);
+            e.call(0x00a1_b990, &args![doc]);
             e.call(DEALLOCATE, &args![MEMORY_MANAGER, doc]);
         }
         e.call(BS_STRING_SET, &args![copy, 0u32, 0u32]);
@@ -3276,6 +3297,11 @@ pub fn font_manager_text_doc_current_page(e: &mut Engine, this: Ptr<TextDoc>) ->
     if e.get(pages, NiTPointerList::m_uiCount) == 0 {
         return 0;
     }
+    page_at_cursor(e, this)
+}
+
+fn page_at_cursor(e: &Engine, this: Ptr<TextDoc>) -> u32 {
+    let pages = this.at(TextDoc::xPages);
     let mut remaining = e.get(this, TextDoc::iPageNum);
     let mut node = e.get(pages, NiTPointerList::m_pkHead);
     while node != 0 {
@@ -3310,13 +3336,15 @@ pub fn font_manager_text_doc_add_char(
     let page = if e.get(pages, NiTPointerList::m_uiCount) != 0 && new_page == 0 {
         let tail = e.get(pages, NiTPointerList::m_pkTail);
         let last = e.mem.u32(tail + 8);
-        fn_00a19c00(e, Ptr::new(last), char_data, skipped)
+        e.call(0x00a1_9c00, &args![last, char_data, skipped]).u32()
     } else {
         let block = e.call(ALLOCATE, &args![MEMORY_MANAGER, 0x44u32]).u32();
         if block != 0 {
             let width = e.get(this, TextDoc::iPageWidth);
             let height = e.get(this, TextDoc::iPageHeight);
-            fn_00a1bc70(e, Ptr::new(block), this, char_data, width, height).addr()
+            e.call(0x00a1_bc70, &args![block, this, char_data, width, height])
+                .ptr::<TextPage>()
+                .addr()
         } else {
             0
         }
@@ -3401,7 +3429,7 @@ pub fn font_add_text_icon(e: &mut Engine, this: Ptr<Font>, name: u32) {
             j += 1;
         }
         e.mem.set_u8(short + j, 0);
-        fn_00a14170(e, this, Ptr::new(icon), short);
+        e.call(0x00a1_4170, &args![this, icon, short]);
         let array = this.addr() + 0x44;
         let index = e.call(BUTTON_ICONS_NEW_INDEX, &args![array]).u32();
         let element = e.mem.u32(array + 4).wrapping_add(index.wrapping_shl(5));
@@ -3484,7 +3512,7 @@ pub fn font_manager_char_data_char_data(
     let advance = if x87_is_zero(width + width) {
         0.0
     } else {
-        e.mem.f32(l + 0x2c) as f64 + e.mem.f32(l + 0x30) as f64
+        x87_add(e.mem.f32(l + 0x2c) as f64, e.mem.f32(l + 0x30) as f64)
     };
     let w = ftol(e, advance);
     e.set(this, CharData::iWidth, w);
@@ -3493,7 +3521,7 @@ pub fn font_manager_char_data_char_data(
     let base = e.mem.f32(font_data) as f64;
     let rise = ftol(e, base);
     e.set(this, CharData::iRise, rise);
-    let drop = e.mem.f32(l + 0x28) as f64 - e.mem.f32(l + 0x34) as f64;
+    let drop = x87_sub(e.mem.f32(l + 0x28) as f64, e.mem.f32(l + 0x34) as f64);
     let drop = ftol(e, drop);
     e.set(this, CharData::iDrop, drop);
     e.set(this, CharData::iLeadingEdge, 0);
@@ -3519,17 +3547,20 @@ pub fn font_manager_char_data_copy(e: &mut Engine, this: Ptr<CharData>) -> Ptr<C
         let font = e.get(this, CharData::iFontIndex);
         let c = e.get(this, CharData::cChar);
         let justification = e.get(this, CharData::iJustification);
-        font_manager_char_data_char_data(
-            e,
-            Ptr::new(block),
-            font,
-            c,
-            words[0],
-            words[1],
-            words[2],
-            words[3],
-            justification,
+        e.call(
+            0x00a1_b450,
+            &args![
+                block,
+                font,
+                c,
+                words[0],
+                words[1],
+                words[2],
+                words[3],
+                justification
+            ],
         )
+        .ptr::<CharData>()
     } else {
         Ptr::NULL
     };
@@ -3568,7 +3599,7 @@ pub fn font_manager_char_data_revert_to_default(e: &mut Engine, this: Ptr<CharDa
     e.set(this, CharData::iJustification, 1);
     let name = this.at(CharData::xFilename);
     e.call(BS_STRING_SET, &args![name, 0u32, 0u32]);
-    font_manager_char_data_set_char(e, this, b' ');
+    e.call(0x00a1_b7f0, &args![this, b' ']);
 }
 
 // Translated from 00a1b7f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3589,9 +3620,9 @@ pub fn font_manager_char_data_set_char(e: &mut Engine, this: Ptr<CharData>, c: u
         let extra = if x87_is_zero(e.mem.f32(l + 0x24) as f64) {
             0.0
         } else {
-            e.mem.f32(l + 0x30) as f64 + e.mem.f32(l + 0x2c) as f64
+            x87_add(e.mem.f32(l + 0x30) as f64, e.mem.f32(l + 0x2c) as f64)
         };
-        let width = e.mem.f32(l + 0x24) as f64 + extra;
+        let width = x87_add(e.mem.f32(l + 0x24) as f64, extra);
         let width = ftol(e, width);
         e.set(this, CharData::iWidth, width);
         let index = e.get(this, CharData::iFontIndex);
@@ -3634,7 +3665,9 @@ pub fn fn_00a1b970(e: &mut Engine, this: Ptr<CharData>) {
 /// the page list.
 // Translation incomplete: 00a1b990 - C++ exception unwinding (FS:[0] frame) is not translated.
 pub fn fn_00a1b990(e: &mut Engine, this: Ptr<TextDoc>) {
-    delete_list_elements(e, this.addr(), |e, page| fn_00a1ba50(e, Ptr::new(page)));
+    delete_list_elements(e, this.addr(), |e, page| {
+        e.call(0x00a1_ba50, &args![page]);
+    });
 }
 
 // Translated from 00a1ba50 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3642,7 +3675,9 @@ pub fn fn_00a1b990(e: &mut Engine, this: Ptr<TextDoc>) {
 /// the line list.
 // Translation incomplete: 00a1ba50 - C++ exception unwinding (FS:[0] frame) is not translated.
 pub fn fn_00a1ba50(e: &mut Engine, this: Ptr<TextPage>) {
-    delete_list_elements(e, this.addr(), |e, line| fn_00a1bb10(e, Ptr::new(line)));
+    delete_list_elements(e, this.addr(), |e, line| {
+        e.call(0x00a1_bb10, &args![line]);
+    });
 }
 
 // Translated from 00a1bb10 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3691,7 +3726,7 @@ pub fn fn_00a1bc70(
         e.mem.set_u32(this.addr() + 0x20 + 4 * i, 0);
     }
     e.set(this, TextPage::iLastFontHeight, 0x23);
-    fn_00a19c00(e, this, char_data, 0);
+    e.call(0x00a1_9c00, &args![this, char_data, 0u32]);
     this
 }
 
@@ -3719,7 +3754,7 @@ pub fn fn_00a1bd40(
     e.set(this, TextLine::iRise, 0);
     e.set(this, TextLine::iDrop, 0);
     e.set(this, TextLine::iSkippedSpace, skipped);
-    fn_00a19f70(e, this, char_data, 0);
+    e.call(0x00a1_9f70, &args![this, char_data, 0u32]);
     this
 }
 
@@ -3776,7 +3811,7 @@ pub fn fn_00a1bef0(e: &mut Engine, this: Ptr<BSSimpleArray>) -> Ptr<BSSimpleArra
 /// vtable and clears the array, freeing the buffer.
 pub fn bs_simple_array_button_icon_destructor(e: &mut Engine, this: Ptr<BSSimpleArray>) {
     e.mem.set_u32(this.addr(), BUTTON_ICON_ARRAY_VTABLE);
-    bs_simple_array_button_icon_clear(e, this, 1);
+    e.call(0x00a1_bfa0, &args![this, 1u32]);
 }
 
 // Translated from 00a1bfa0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3858,7 +3893,7 @@ pub fn bs_simple_array_button_icon_scalar_deleting_destructor(
     this: Ptr<BSSimpleArray>,
     flags: u32,
 ) -> Ptr<BSSimpleArray> {
-    bs_simple_array_button_icon_destructor(e, this);
+    e.call(0x00a1_bf80, &args![this]);
     if flags & 1 != 0 {
         e.call(DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }
@@ -3913,7 +3948,7 @@ pub fn font_manager_calculate_string_dimensions(
     let letters = e.mem.u32(font_ptr(e) + 0x38).wrapping_add(FONT_LETTERS);
     let mut break_x = 0.0f32;
     let mut x = 0.0f32;
-    let padding = font_manager_get_line_padding(e, this, font);
+    let padding = e.call(0x00a1_b3a0, &args![this, font]).f32();
     let mut previous = 0.0f32;
     let mut hyphen = false;
     let mut lines: i32 = 1;
@@ -3923,7 +3958,7 @@ pub fn font_manager_calculate_string_dimensions(
         let c = e.with_stack(4, |e, p| {
             e.mem
                 .set_u8(p.addr(), e.mem.u8(text.wrapping_add(i as u32)));
-            font_convert_character(e, p);
+            e.call(0x00a1_22b0, &args![p]);
             e.mem.u8(p.addr())
         });
         let mut advance = letter_extent(e, letters.wrapping_add(c as u32 * FONT_LETTER_SIZE));
@@ -3951,7 +3986,7 @@ pub fn font_manager_calculate_string_dimensions(
         // "max_width below x" breaks, besides a newline.
         if (max_width as f64) < x as f64 || c == b'\n' {
             if !x87_above(break_x as f64, 0.0) {
-                let without = (x as f64 - advance as f64) - previous as f64;
+                let without = x87_sub(x87_sub(x as f64, advance as f64), previous as f64);
                 break_x = add_dash_extent(e, letters, without) as f32;
                 x = (advance as f64 + previous as f64) as f32;
             } else {
@@ -3960,16 +3995,18 @@ pub fn font_manager_calculate_string_dimensions(
                     if c == b'\n' {
                         x = 0.0;
                     } else {
-                        let space = (e.mem.f32(letters + 0x72c) as f64
-                            + e.mem.f32(letters + 0x724) as f64)
-                            + e.mem.f32(letters + 0x730) as f64;
-                        x = (x as f64 - space) as f32;
+                        let width = x87_add(
+                            e.mem.f32(letters + 0x72c) as f64,
+                            e.mem.f32(letters + 0x724) as f64,
+                        );
+                        let space = x87_add(width, e.mem.f32(letters + 0x730) as f64);
+                        x = x87_sub(x as f64, space) as f32;
                     }
                 }
             }
             widest = x87_keep_larger(widest, break_x);
             let base = e.mem.f32(e.mem.u32(font_ptr(e) + 0x38)) as f64;
-            height = ((padding as f64 + base) + height as f64) as f32;
+            height = x87_add(x87_add(padding as f64, base), height as f64) as f32;
             break_x = 0.0;
             lines = lines.wrapping_add(1);
         }
@@ -4011,7 +4048,9 @@ pub fn font_manager_prep_text(
     if e.get(info, ManagerTextData::iHeight) < 2 {
         e.set(info, ManagerTextData::iHeight, 0x7fff_ffff);
     }
-    let hyper = font_manager_prep_hypertext(e, this, text, info);
+    let hyper = e
+        .call(0x00a1_7390, &args![this, text, info])
+        .ptr::<TextDoc>();
     if !hyper.is_null() {
         return hyper;
     }
@@ -4022,8 +4061,12 @@ pub fn font_manager_prep_text(
         let red = x87_quiet(e.global::<f32>(DEFAULT_RED)).to_bits();
         let green = x87_quiet(e.global::<f32>(DEFAULT_GREEN)).to_bits();
         let blue = x87_quiet(e.global::<f32>(DEFAULT_BLUE)).to_bits();
-        font_manager_char_data_char_data(e, data, 0, b' ', red, green, blue, 1.0f32.to_bits(), 1);
-        font_manager_char_data_revert_to_default(e, data);
+        e.call(
+            0x00a1_b450,
+            &args![data, 0u32, b' ', red, green, blue, 1.0f32.to_bits(), 1u32],
+        )
+        .ptr::<CharData>();
+        e.call(0x00a1_b770, &args![data]);
         let font = e.get(info, ManagerTextData::iDefaultFont);
         e.set(data, CharData::iFontIndex, font);
         for k in 0..4 {
@@ -4042,15 +4085,15 @@ pub fn font_manager_prep_text(
         while i < string_length(e, text) {
             let at = guarded_at(e, text, i);
             e.mem.set_u8(character, e.mem.u8(at));
-            font_convert_character(e, Ptr::new(character));
+            e.call(0x00a1_22b0, &args![character]);
             let c = e.mem.u8(character);
             let separator = e.get(info, ManagerTextData::cLineSep) as i8 as i32;
             if c as i32 == separator {
                 skipped = skipped.wrapping_add(1);
             } else if c == b'\t' || c >= 0x20 {
-                font_manager_char_data_set_char(e, data, c);
-                let copy = font_manager_char_data_copy(e, data);
-                font_manager_text_doc_add_char(e, doc, copy.addr(), skipped as u32, 0);
+                e.call(0x00a1_b7f0, &args![data, c]);
+                let copy = e.call(0x00a1_b660, &args![data]).ptr::<CharData>();
+                e.call(0x00a1_9a10, &args![doc, copy.addr(), skipped as u32, 0u32]);
                 skipped = 0;
             }
             i += 1;
@@ -4063,7 +4106,8 @@ pub fn font_manager_prep_text(
         if !doc.is_null() {
             store_page_measurements(e, info, doc);
         }
-        fn_00a1b970(e, data);
+        let name = data.at(CharData::xFilename);
+        e.call(BS_STRING_SET, &args![name, 0u32, 0u32]);
     });
     doc
 }
@@ -4126,7 +4170,11 @@ pub fn font_manager_prep_hypertext(
         let red = x87_quiet(e.global::<f32>(DEFAULT_RED)).to_bits();
         let green = x87_quiet(e.global::<f32>(DEFAULT_GREEN)).to_bits();
         let blue = x87_quiet(e.global::<f32>(DEFAULT_BLUE)).to_bits();
-        font_manager_char_data_char_data(e, h.data, 0, b' ', red, green, blue, 1.0f32.to_bits(), 1);
+        e.call(
+            0x00a1_b450,
+            &args![h.data, 0u32, b' ', red, green, blue, 1.0f32.to_bits(), 1u32],
+        )
+        .ptr::<CharData>();
         h.skip(e, 0, 4);
         if h.kind(e) == 1 {
             h.doc = new_text_doc(e, info);
@@ -4142,12 +4190,14 @@ pub fn font_manager_prep_hypertext(
                     while k < string_length(e, h.run) {
                         let at = guarded_at(e, h.run, k);
                         let c = e.mem.u8(at);
-                        font_manager_char_data_set_char(e, h.data, c);
+                        e.call(0x00a1_b7f0, &args![h.data, c]);
                         if e.get(h.data, CharData::cChar) == 1 {
                             let font = e.mem.u32(this.addr());
                             let icon = e.mem.u32(font + 0x48).wrapping_add(h.icons.wrapping_shl(5));
-                            let advance =
-                                e.mem.f32(icon) as f64 + e.mem.f32(icon.wrapping_add(0x0c)) as f64;
+                            let advance = x87_add(
+                                e.mem.f32(icon) as f64,
+                                e.mem.f32(icon.wrapping_add(0x0c)) as f64,
+                            );
                             let width = ftol(e, advance);
                             e.set(h.data, CharData::iWidth, width);
                             h.icons = h.icons.wrapping_add(1);
@@ -4190,7 +4240,7 @@ pub fn font_manager_prep_hypertext(
                                 let c = e.mem.u8(buffer.wrapping_add(p));
                                 e.mem.set_u8(h.character, c);
                                 e.mem.set_u32(h.pos, p.wrapping_add(1));
-                                let kind = font_manager_get_char_type(e, this, c as i8);
+                                let kind = e.call(0x00a1_6da0, &args![this, c as i8]).u32();
                                 e.mem.set_u32(h.kind, kind);
                             } else {
                                 h.collect(e, h.value, 6);
@@ -4215,7 +4265,7 @@ pub fn font_manager_prep_hypertext(
                         h.skipped = 0;
                     }
                 } else if h.equals(e, h.tag, TAG_END_FONT) {
-                    font_manager_char_data_revert_to_default(e, h.data);
+                    e.call(0x00a1_b770, &args![h.data]);
                 }
             }
             e.call(BS_STRING_ASSIGN_FROM, &args![text, h.collected]);
@@ -4256,12 +4306,14 @@ pub fn fn_00a19c00(e: &mut Engine, this: Ptr<TextPage>, char_data: u32, skipped:
     let line = if e.mem.u32(page + 8) != 0 && skipped == 0 {
         let tail = e.mem.u32(page + 4);
         let last = e.mem.u32(tail + 8);
-        fn_00a19f70(e, Ptr::new(last), char_data, 0)
+        e.call(0x00a1_9f70, &args![last, char_data, 0u32]).u32()
     } else {
         let block = e.call(ALLOCATE, &args![MEMORY_MANAGER, 0x30u32]).u32();
         if block != 0 {
             let width = e.get(this, TextPage::iPageWidth);
-            fn_00a1bd40(e, Ptr::new(block), this, char_data, space, width).addr()
+            e.call(0x00a1_bd40, &args![block, this, char_data, space, width])
+                .ptr::<TextLine>()
+                .addr()
         } else {
             0
         }
@@ -4272,7 +4324,7 @@ pub fn fn_00a19c00(e: &mut Engine, this: Ptr<TextPage>, char_data: u32, skipped:
         let l = letter(font_data, e.mem.u8(char_data + 4));
         let base = e.mem.f32(font_data) as f64;
         let rise = ftol(e, base);
-        let below = e.mem.f32(l + 0x28) as f64 - e.mem.f32(l + 0x34) as f64;
+        let below = x87_sub(e.mem.f32(l + 0x28) as f64, e.mem.f32(l + 0x34) as f64);
         let drop = ftol(e, below);
         e.set(this, TextPage::iLastFontHeight, rise.wrapping_add(drop));
     }
@@ -4294,15 +4346,9 @@ pub fn fn_00a19c00(e: &mut Engine, this: Ptr<TextPage>, char_data: u32, skipped:
             let doc = e.get(this, TextPage::pDoc);
             let width = e.get(this, TextPage::iPageWidth);
             let height = e.get(this, TextPage::iPageHeight);
-            fn_00a1be10(
-                e,
-                Ptr::new(block),
-                Ptr::new(doc),
-                Ptr::new(line),
-                width,
-                height,
-            )
-            .addr()
+            e.call(0x00a1_be10, &args![block, doc, line, width, height])
+                .ptr::<TextPage>()
+                .addr()
         } else {
             0
         };
@@ -4348,7 +4394,7 @@ pub fn fn_00a19f70(e: &mut Engine, this: Ptr<TextLine>, char_data: u32, at_head:
     let char_width = e.mem.i32(char_data + 0x24);
     if e.get(this, TextLine::iWidth).wrapping_add(char_width) > e.get(this, TextLine::iPageWidth) {
         if e.mem.u8(char_data + 4) == b' ' {
-            font_manager_char_data_set_char(e, Ptr::new(char_data), 0);
+            e.call(0x00a1_b7f0, &args![char_data, 0u32]);
             return new_line_after(e, this, char_data);
         }
         let mut node = e.mem.u32(list + 4);
@@ -4359,7 +4405,7 @@ pub fn fn_00a19f70(e: &mut Engine, this: Ptr<TextLine>, char_data: u32, at_head:
         if node != 0 {
             let mut c = e.call(POINTER_LIST_REMOVE_TAIL, &args![list]).u32();
             while e.mem.u32(list + 8) != 0 && e.mem.u8(c + 4) != b' ' {
-                fn_00a19f70(e, Ptr::new(new_line), c, 1);
+                e.call(0x00a1_9f70, &args![new_line, c, 1u32]).u32();
                 c = e.call(POINTER_LIST_REMOVE_TAIL, &args![list]).u32();
                 let width = e
                     .get(this, TextLine::iWidth)
@@ -4376,17 +4422,11 @@ pub fn fn_00a19f70(e: &mut Engine, this: Ptr<TextLine>, char_data: u32, at_head:
                 let red = x87_quiet(e.global::<f32>(DEFAULT_RED)).to_bits();
                 let green = x87_quiet(e.global::<f32>(DEFAULT_GREEN)).to_bits();
                 let blue = x87_quiet(e.global::<f32>(DEFAULT_BLUE)).to_bits();
-                font_manager_char_data_char_data(
-                    e,
-                    Ptr::new(block),
-                    0,
-                    b'-',
-                    red,
-                    green,
-                    blue,
-                    1.0f32.to_bits(),
-                    1,
+                e.call(
+                    0x00a1_b450,
+                    &args![block, 0u32, b'-', red, green, blue, 1.0f32.to_bits(), 1u32],
                 )
+                .ptr::<CharData>()
                 .addr()
             } else {
                 0
@@ -4399,12 +4439,12 @@ pub fn fn_00a19f70(e: &mut Engine, this: Ptr<TextLine>, char_data: u32, at_head:
                     > e.get(this, TextLine::iPageWidth)
             {
                 let c = e.call(POINTER_LIST_REMOVE_TAIL, &args![list]).u32();
-                fn_00a19f70(e, Ptr::new(new_line), c, 1);
+                e.call(0x00a1_9f70, &args![new_line, c, 1u32]).u32();
                 moved = moved.wrapping_add(e.mem.i32(c + 0x24));
             }
             let width = e.get(this, TextLine::iWidth).wrapping_sub(moved);
             e.set(this, TextLine::iWidth, width);
-            fn_00a19f70(e, this, dash, 0);
+            e.call(0x00a1_9f70, &args![this, dash, 0u32]).u32();
         }
         return new_line;
     }
@@ -4626,7 +4666,7 @@ pub fn font_manager_make_image(
 /// cleared and the geometry list is emptied.
 // Translation incomplete: 00a19060 - C++ exception unwinding (FS:[0] frame) is not translated.
 pub fn font_manager_text_doc_render(e: &mut Engine, this: Ptr<TextDoc>, out: u32, info: u32) {
-    let page = font_manager_text_doc_current_page(e, this);
+    let page = page_at_cursor(e, this);
     if page == 0 {
         return;
     }
@@ -4645,7 +4685,7 @@ pub fn font_manager_text_doc_render(e: &mut Engine, this: Ptr<TextDoc>, out: u32
         for f in 0..8u32 {
             e.mem.set_u32(counters + 4 * f, 0);
             e.mem.set_u32(shapes + 4 * f, 0);
-            let count = font_manager_text_page_get_char_count_for_font(e, Ptr::new(page), f as i32);
+            let count = e.call(0x00a1_9b00, &args![page, f as i32]).i32();
             if count > 0 {
                 e.mem.set_f32(color, x87_quiet(e.global::<f32>(RENDER_RED)));
                 e.mem
@@ -4654,7 +4694,9 @@ pub fn font_manager_text_doc_render(e: &mut Engine, this: Ptr<TextDoc>, out: u32
                     .set_f32(color + 8, x87_quiet(e.global::<f32>(RENDER_BLUE)));
                 e.mem.set_f32(color + 12, 1.0);
                 let font = manager_font(e, f as i32);
-                let shape = font_make_tri_shape(e, Ptr::new(font), count as u32, color, 1);
+                let shape = e
+                    .call(0x00a1_4a20, &args![font, count as u32, color, 1u32])
+                    .u32();
                 e.mem.set_u32(shapes + 4 * f, shape);
                 for k in 0..3 {
                     let v: u32 = e.global(DIMENSIONS_START + 4 * k);
@@ -4667,7 +4709,7 @@ pub fn font_manager_text_doc_render(e: &mut Engine, this: Ptr<TextDoc>, out: u32
         let font = manager_font(e, 0);
         if e.mem.u32(font + 0x4c) != 0 {
             let font = manager_font(e, 0);
-            icons = font_make_icons_tri_shape(e, Ptr::new(font));
+            icons = e.call(0x00a1_4da0, &args![font]).u32();
             for k in 0..3 {
                 let v: u32 = e.global(DIMENSIONS_START + 4 * k);
                 e.mem.set_u32(icons + 0x58 + 4 * k, v);
@@ -4709,7 +4751,7 @@ pub fn font_manager_text_doc_render(e: &mut Engine, this: Ptr<TextDoc>, out: u32
                 if is_text_char(e, c) {
                     if e.mem.u8(c + 4) == 1 {
                         let first = manager_font(e, 0);
-                        font_add_icon(e, Ptr::new(first), icon_index, icons, Ptr::new(pen));
+                        e.call(0x00a1_4650, &args![first, icon_index, icons, pen]);
                         icon_index = icon_index.wrapping_add(1);
                     } else {
                         let counter = counters.wrapping_add((index as u32).wrapping_mul(4));
@@ -4720,7 +4762,7 @@ pub fn font_manager_text_doc_render(e: &mut Engine, this: Ptr<TextDoc>, out: u32
                             .u32(shapes.wrapping_add((index as u32).wrapping_mul(4)));
                         let font_data = e.mem.u32(font + 0x38);
                         let l = letter(font_data, e.mem.u8(c + 4));
-                        font_add_char(e, Ptr::new(font), l, n, shape, Ptr::new(pen), c + 8);
+                        e.call(0x00a1_42d0, &args![font, l, n, shape, pen, c + 8]);
                     }
                 } else {
                     let image = e.with_stack(8, |e, name| {
@@ -4729,21 +4771,24 @@ pub fn font_manager_text_doc_render(e: &mut Engine, this: Ptr<TextDoc>, out: u32
                         let manager: u32 = e.global(FONT_MANAGER_INSTANCE);
                         let image_width = e.mem.i32(c + 0x24);
                         let extent = e.mem.i32(c + 0x28).wrapping_add(e.mem.i32(c + 0x2c));
-                        font_manager_make_image(
-                            e,
-                            Ptr::new(manager),
-                            words[0],
-                            words[1],
-                            pen_x,
-                            y,
-                            z,
-                            image_width,
-                            extent,
+                        e.call(
+                            0x00a1_a800,
+                            &args![
+                                manager,
+                                words[0],
+                                words[1],
+                                pen_x,
+                                y,
+                                z,
+                                image_width,
+                                extent
+                            ],
                         )
+                        .u32()
                     });
                     e.mem.set_u32(slot, image);
                     if image != 0 {
-                        ni_tpointer_list_base_add_tail(e, Ptr::new(list), Ptr::new(slot));
+                        e.call(0x00a1_1c00, &args![list, slot]);
                     }
                 }
             }
@@ -4755,11 +4800,11 @@ pub fn font_manager_text_doc_render(e: &mut Engine, this: Ptr<TextDoc>, out: u32
             }
         }
         while e.mem.u32(list + 8) != 0 {
-            let shape = fn_00a1c080(e, Ptr::new(list));
+            let shape = e.call(0x00a1_c080, &args![list]).u32();
             attach_rendered(e, out, shape);
         }
         let first = manager_font(e, 0);
-        bs_simple_array_button_icon_clear(e, Ptr::new(first + 0x44), 1);
+        e.call(0x00a1_bfa0, &args![first + 0x44, 1u32]);
         e.call(POINTER_LIST_REMOVE_ALL, &args![list]);
     });
 }

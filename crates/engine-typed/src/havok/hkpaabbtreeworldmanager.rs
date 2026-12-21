@@ -217,17 +217,25 @@ fn rcp_estimate(x: f32) -> f32 {
 fn unsigned_to_float(e: &Engine, value: u32) -> f32 {
     let signed = value as i32;
     let bias = if signed < 0 {
-        f64::from(e.mem.f32(UNSIGNED_BIAS))
+        x87_m32(e.mem.u32(UNSIGNED_BIAS))
     } else {
         0.0
     };
-    crate::native::to_float(f64::from(signed) + bias)
+    f32::from_bits(x87_store32(x87_add(f64::from(signed), bias)))
 }
 
 fn create_or_reset_kd_tree(e: &mut Engine, slot: u32, info: u32) {
     let tree = e.mem.u32(slot);
     if tree != 0 {
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_78d0, crate::havok::kdtree_and_streams::hkkdtree_service::hk_kd_tree_reset(e,crate::word_as(tree),crate::word_as(info)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d9_78d0,
+            crate::havok::kdtree_and_streams::hkkdtree_service::hk_kd_tree_reset(
+                e,
+                crate::word_as(tree),
+                crate::word_as(info)
+            )
+        );
     } else {
         let allocator = router_allocator(e);
         let block = e.vcall(allocator, 4, &args![0x50u32]).u32();
@@ -574,7 +582,7 @@ pub fn hkp_aabb_tree_world_manager_destruct(e: &mut Engine, this: Ptr) {
             Ptr::new(allocator)
         )
     );
-    typed_call!(FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words base + 0x50);
+    typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words base + 0x50);
     let allocator = router_allocator(e);
     let capacity_word = e.mem.u32(base + 0x4c);
     e.mem.set_u32(base + 0x48, 0);

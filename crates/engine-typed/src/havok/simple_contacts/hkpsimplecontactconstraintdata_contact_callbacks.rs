@@ -268,6 +268,4 @@ pub fn hk_simple_contact_constraint_data_fire_callbacks(
     e.mem.set_u8(bits, e.mem.u8(bits) & 0xf6);
 }
 
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

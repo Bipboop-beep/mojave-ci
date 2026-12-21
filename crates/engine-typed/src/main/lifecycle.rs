@@ -56,7 +56,11 @@ pub fn fam_thread_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const OFFSET_44: u32 = 0x44;
     const OFFSET_48: u32 = 0x48;
     let at = this.addr();
-    e.call(0x00aa_6360, &args![this]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6360,
+        crate::bs_core::bsthread_xenon::bs_thread_bs_thread(e, crate::word_as(this))
+    );
     e.mem.set_u32(at, FAM_THREAD_VTABLE);
     engine_core::typed_call!(
         crate::ai::FAMILY,
@@ -292,7 +296,11 @@ pub fn bgsreconstructformsinallfilesmap_destruct_4(e: &mut Engine, this: Ptr) {
 pub fn bgsmovieplayer_destruct(e: &mut Engine, this: Ptr) {
     const VTABLE: u32 = 0x0108_2564;
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(0x00ec_15e0, &args![this]);
+    engine_core::typed_call!(
+        crate::draw::FAMILY,
+        0x00ec_15e0,
+        crate::draw::movie::destroy_player(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00867290

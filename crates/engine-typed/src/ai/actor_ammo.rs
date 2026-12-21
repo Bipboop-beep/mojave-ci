@@ -641,9 +641,20 @@ pub fn trigger_pain(e: &mut Engine, this: Ptr, start_dialogue: u8, show_effect: 
             let high = x87_quiet_bits(e.mem.u32(high));
             let low = setting(e, SETTING_RUMBLE_STRENGTH);
             let low = x87_quiet_bits(e.mem.u32(low));
-            e.call(
+            engine_core::typed_call!(
+                crate::bs_core::FAMILY,
                 0x00a2_55b0,
-                &args![controls, low, high, duration, 0u32, 0u32, 0u32, 0u32],
+                crate::bs_core::xcontrols::controls_rumble(
+                    e,
+                    crate::word_as(controls),
+                    crate::word_as(low),
+                    crate::word_as(high),
+                    crate::word_as(duration),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32)
+                )
             );
         }
     }

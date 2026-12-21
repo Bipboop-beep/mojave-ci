@@ -285,11 +285,6 @@ fn volumes_meet_in<R: Real>(e: &mut Engine, first: u32, second: u32) -> bool {
 // ---------------------------------------------------------------------------------------------
 // 00b9de90: a cube face of a light against a culler's camera.
 
-/// `BSCubeMapCamera`'s constructor (`00bd8290`, `RET 4`), `SetupTransformation` (`00bd7200`, `RET
-/// 4`: the face) and destructor (`00bd74a0`); the thread's word +0x2b4 (0x20 meanwhile).
-const CUBE_CAMERA_CONSTRUCT: u32 = 0x00bd_8290;
-const CUBE_CAMERA_SETUP: u32 = 0x00bd_7200;
-const CUBE_CAMERA_DESTRUCT: u32 = 0x00bd_74a0;
 const TLS_WORD_2B4: u32 = 0x2b4;
 
 /// `NiAVObject::Update` (`00a59c60`) with the exe's zeroed update data (a `float` 0.0 and five
@@ -330,16 +325,32 @@ pub fn cube_face_meets(
     let answer = e.with_stack(0x150, |e, frame| {
         let data = frame.addr();
         let camera = data + 0x10;
-        e.call(CUBE_CAMERA_CONSTRUCT, &args![camera, 0u32]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00bd_8290,
+            crate::shader::cube_camera::construct(e, crate::word_as(camera), 0)
+        );
         set_three(e, camera + 0x58, [x, y, z]);
-        e.call(CUBE_CAMERA_SETUP, &args![camera, u32::from(face)]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00bd_7200,
+            crate::shader::cube_camera::set_face(
+                e,
+                crate::word_as(camera),
+                crate::word_as(u32::from(face))
+            )
+        );
         update_with_zeros(e, camera, data);
         let answer = typed_call!(
             FAMILY,
             0x00b9_c020,
             volumes_meet(e, this, Ptr::new(source_camera), Ptr::new(camera))
         );
-        e.call(CUBE_CAMERA_DESTRUCT, &args![camera]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00bd_74a0,
+            crate::shader::cube_camera::destroy(e, crate::word_as(camera))
+        );
         answer
     });
     e.mem.set_u32(tls + TLS_WORD_2B4, saved);
@@ -643,7 +654,6 @@ const FOV_SCALE: u32 = 0x0106_c948;
 const SUN_OFFSET_SCALE: u32 = 0x0102_0758;
 const FAR_EXTRA: u32 = 0x0106_b178;
 const NEAR_SHARE: u32 = 0x0101_8a90;
-const ACCUMULATOR_SOURCE: u32 = 0x00b5_40f0;
 const NI_CAMERA_CONSTRUCT: u32 = 0x00a7_12f0;
 const SET_VIEW_FRUSTUM: u32 = 0x00a6_faf0;
 const DEPTH_PASS_FLAG: u32 = 0x011f_91b0;
@@ -887,7 +897,11 @@ fn shadow_camera<R: Real>(
     let base = this.addr();
     let accumulator_slot = base.wrapping_add(ShadowSceneLight::spShadowAccumulator.off);
     let camera_slot = base.wrapping_add(ShadowSceneLight::spShadowCamera.off);
-    let accumulator = e.call(ACCUMULATOR_SOURCE, &args![]).u32();
+    let accumulator = engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_40f0,
+        crate::shader::manager::next_accumulator(e)
+    );
     typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,
@@ -1039,15 +1053,10 @@ const RENDERER_SINGLETON: u32 = 0x011f_4748;
 const SLOT_GET_CLEAR_COLOUR: u32 = 0xb4;
 const SLOT_SET_CLEAR_COLOUR: u32 = 0xac;
 const CLEAR_COLOUR: u32 = 0x011a_9bd0;
-const CLEAR_TARGET: u32 = 0x00b6_b8d0;
 const STATE_OBJECT: u32 = 0x011f_9508;
-const RENDERER_STEP: u32 = 0x00b6_b790;
 const DEPTH_VALUE: u32 = 0x0101_62c0;
 const DEPTH_VALUE_SET: u32 = 0x0120_03c4;
 const RENDER_MANAGER: u32 = 0x011f_91ac;
-const RENDER_PASS: u32 = 0x00b9_7550;
-const DEBUG_SHOWER: u32 = 0x00b5_5560;
-const DEBUG_SHOW: u32 = 0x00bd_22c0;
 
 /// The light's translation in the camera's frame, negated: `-((t.y r.y + t.x r.x) + t.z r.z)`
 /// for a rotation row `r` (stored, then `FCHS`).
@@ -1107,7 +1116,11 @@ fn render_frustum_depth_map_in<R: Real>(
             0x00b6_b260,
             crate::scene::frame::render_target_group(e, Ptr::new(map))
         );
-        e.call(CLEAR_TARGET, &args![7u32, target]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_b8d0,
+            crate::shader::render_targets::begin_default(e, 7, crate::word_as(target))
+        );
         let renderer = e.global::<u32>(RENDERER_SINGLETON);
         e.vcall(renderer, SLOT_SET_CLEAR_COLOUR, &args![saved]);
     });
@@ -1190,7 +1203,11 @@ fn render_frustum_depth_map_in<R: Real>(
             0x10,
         );
     });
-    e.call(RENDERER_STEP, &args![]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_b790,
+        crate::shader::render_targets::leave_mode(e)
+    );
     if e.global::<u32>(DEPTH_PASS_FLAG) == 0 {
         depth_pass(e, this);
     }
@@ -1201,8 +1218,21 @@ fn render_frustum_depth_map_in<R: Real>(
             0x004b_c320,
             helpers::rendered_texture(e, Ptr::new(map), 0)
         );
-        let shower = e.call(DEBUG_SHOWER, &args![9u32]).u32();
-        e.call(DEBUG_SHOW, &args![shower, texture]);
+        let shower = engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b5_5560,
+            crate::shader::manager::get_shader(e, 9)
+        )
+        .addr();
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00bd_22c0,
+            crate::shader::debug_passes::set_texture(
+                e,
+                crate::word_as(shower),
+                crate::word_as(texture)
+            )
+        );
     }
     e.set(this, ShadowSceneLight::bClipSpacePlanesReady, 0);
 }
@@ -1248,9 +1278,19 @@ fn depth_pass(e: &mut Engine, this: Ptr<ShadowSceneLight>) {
         let shadow_map = e.get(this, ShadowSceneLight::spDynamicShadowMap);
         let state = e.global::<u32>(STATE_OBJECT);
         let manager = e.global::<u32>(RENDER_MANAGER);
-        e.call(
-            RENDER_PASS,
-            &args![manager, 0x11u32, state, shadow_map, shadow_map, list, 1u32],
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b9_7550,
+            crate::shader::image_manager::render_indexed(
+                e,
+                crate::word_as(manager),
+                0x11,
+                crate::word_as(state),
+                crate::word_as(shadow_map),
+                crate::word_as(shadow_map),
+                crate::word_as(list),
+                1
+            )
         );
         let renderer = e.global::<u32>(RENDERER);
         give_back_map(e, renderer, map);

@@ -17,10 +17,7 @@ fn sub4(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] - b[i])
 }
 
-fn sum3(v: Vec4) -> f32 {
-    let low = v[1] + v[0];
-    v[2] + low
-}
+use crate::havok::maths::sum3;
 
 fn test_parity_even(ah: u8, mask: u8) -> bool {
     (ah & mask).count_ones() & 1 == 0

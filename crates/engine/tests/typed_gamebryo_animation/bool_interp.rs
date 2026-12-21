@@ -531,6 +531,7 @@ fn bool_interp_load_binary() {
             });
             vec![this, stream]
         })
+        .goes_by_address(&[0x00a6_4620])
         .run()
         .assert_same();
 }

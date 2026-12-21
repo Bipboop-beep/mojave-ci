@@ -177,7 +177,6 @@ fn remove_duplicates_small(e: &mut Engine, first: u32, second: u32) {
 
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
-
 const NO_ALLOCATION: u32 = 0x8000_0000;
 
 fn copy_pair(e: &mut Engine, data: u32, to: u32, from: u32) {

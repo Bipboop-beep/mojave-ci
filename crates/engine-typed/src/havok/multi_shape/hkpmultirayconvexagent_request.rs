@@ -1,5 +1,6 @@
 use crate::havok::gsk_contacts::hkpgsk_callback::monitor_record;
 use crate::havok::multi_shape::hkpmultirayconvexagent_ray_contacts::load_vec;
+use crate::havok::multi_shape::hkpmultirayconvexagent_ray_contacts::ray_distance;
 use crate::havok::multi_shape::hkpmultirayconvexagent_ray_contacts::store_transformed_ray;
 use crate::havok::multi_shape::hkpmultirayconvexagent_ray_contacts::store_vec;
 use crate::havok::multi_shape::hkpmultirayconvexagent_ray_contacts::transform_point;
@@ -54,10 +55,8 @@ pub(in crate::havok) fn closest_points(e: &mut Engine, body_a: u32, body_b: u32,
                 store_vec(e, s + 0x60, normal);
                 let length = f64::from(x87_quiet(e.mem.f32(ray + 0xc)));
                 let margin = f64::from(x87_quiet(e.mem.f32(shape_a + 0x1c)));
-                let distance = crate::native::to_float(
-                    (f64::from(fraction) - e.mem.f64(DOUBLE_ONE)) * length + margin,
-                );
-                e.mem.set_f32(s + 0x6c, distance);
+                let distance = ray_distance(e, fraction, length, margin);
+                e.mem.set_u32(s + 0x6c, distance);
                 e.vcall(collector, 4, &args![s + 0x50]);
             }
             ray = ray.wrapping_add(0x20);
@@ -65,8 +64,6 @@ pub(in crate::havok) fn closest_points(e: &mut Engine, body_a: u32, body_b: u32,
     });
     monitor_record(e, LABEL_END);
 }
-
-const DOUBLE_ONE: u32 = 0x0101_2070;
 
 const LABEL_END: u32 = 0x010c_41f8;
 

@@ -18,8 +18,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 /// `DarknessEffect`'s vtable (stored by its constructor).
 const DARKNESS_EFFECT_VTABLE: u32 = 0x0107_9d2c;
 
-/// `BSShaderManager::RecursiveSetForcedDarkness` (`00b55b00`, cdecl: node, `float`).
-const RECURSIVE_SET_FORCED_DARKNESS: u32 = 0x00b5_5b00;
 /// `100.0` (`double`, `01017a40`).
 const HUNDRED: u32 = 0x0101_7a40;
 /// `0.0` (`double`, `01012060`).
@@ -56,9 +54,14 @@ fn darken(e: &mut Engine, this: u32, actor: u32) {
     }
     let darkness = darkness(e, this, actor);
     let node = e.vcall(actor, 0x1d0, &[]).u32();
-    e.call(
-        RECURSIVE_SET_FORCED_DARKNESS,
-        &args![node, x87_quiet_bits(darkness)],
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_5b00,
+        crate::shader::manager::set_forced_darkness(
+            e,
+            crate::word_as(node),
+            crate::word_as(x87_quiet_bits(darkness))
+        )
     );
 }
 
@@ -163,9 +166,14 @@ pub fn darkness_effect_finish_init_load_game(e: &mut Engine, this: Ptr, actor: u
             crate::dispatch::scene::reference_3d(e, crate::word_as(actor))
         )
         .addr();
-        e.call(
-            RECURSIVE_SET_FORCED_DARKNESS,
-            &args![node, x87_quiet_bits(darkness)],
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b5_5b00,
+            crate::shader::manager::set_forced_darkness(
+                e,
+                crate::word_as(node),
+                crate::word_as(x87_quiet_bits(darkness))
+            )
         );
     }
 }
@@ -191,7 +199,15 @@ pub fn darkness_effect_revert(e: &mut Engine, this: Ptr, actor: u32) {
             crate::dispatch::scene::reference_3d(e, crate::word_as(actor))
         )
         .addr();
-        e.call(RECURSIVE_SET_FORCED_DARKNESS, &args![node, 1.0f32]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b5_5b00,
+            crate::shader::manager::set_forced_darkness(
+                e,
+                crate::word_as(node),
+                crate::word_as(1.0f32)
+            )
+        );
     }
 }
 

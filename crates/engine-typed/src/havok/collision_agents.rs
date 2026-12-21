@@ -119,7 +119,17 @@ pub fn hkpboxmotion_construct(e: &mut Engine, this: Ptr, position: Ptr, rotation
     const COUNT: u32 = 4;
     const FIELD_C0: u32 = 0xc0;
     const VALUE_2: u32 = 4;
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_6530, crate::havok::mopp_compilation::hkpmotion_callback::construct(e,crate::word_as(this),crate::word_as(position),crate::word_as(rotation),crate::word_as(0u32)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_6530,
+        crate::havok::mopp_compilation::hkpmotion_callback::construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(position),
+            crate::word_as(rotation),
+            crate::word_as(0u32)
+        )
+    );
     let one = e.mem.u32(FLOAT_ONE);
     e.mem.set_u32(this.addr(), BOX_MOTION_VTABLE);
     e.mem.set_u8(this.addr() + FIELD_8, VALUE);

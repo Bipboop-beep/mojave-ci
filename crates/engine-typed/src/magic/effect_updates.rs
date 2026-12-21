@@ -209,7 +209,6 @@ const CLIP_ANGLE_LIMIT: u32 = 0x0119_c29c;
 const CLIP_PARAMETER_TOLERANCE: u32 = 0x0106_9ff0;
 
 const COLLECT: u32 = 0x0068_a8f0;
-const COLLECT_TARGETS: u32 = 0x00ba_8560;
 const COLOR4_CONSTRUCT: u32 = 0x0041_4430;
 const COLOR_ELEMENT_CONSTRUCTOR: u32 = 0x004a_7800;
 const CONTROLLER_MANAGER: u32 = 0x0065_3270;
@@ -268,14 +267,11 @@ const FRAME_TEXTURE_A: u32 = 0x2c;
 const FRAME_TEXTURE_B: u32 = 0x30;
 const FRAME_WEIGHTED: u32 = 0x40;
 const GEOMETRY_RTTI: u32 = 0x011f_4a20;
-const GET_ROTATION_Z_TO_VECTOR_TRANSPOSE: u32 = 0x00c4_b8a0;
 const GET_SEQUENCE: u32 = 0x0047_a520;
 const HALF: u32 = 0x0101_1588;
 const HEALTH: u32 = 0x10;
 const HIT_EFFECT_IDLE: u32 = 0x0103_bdb8;
-const INIT_PARTICLE_DATA: u32 = 0x00ba_6e00;
 
-const LIGHTING_LOAD_TEXTURE_SET: u32 = 0x00b6_6ad0;
 const LIGHTING_PROPERTY_CONSTRUCT: u32 = 0x00bb_4520;
 const LISTED_DECAL_COUNT: u32 = 0x011d_6a20;
 const LOOKUP_ARGUMENT: u32 = 0x011f_36ac;
@@ -312,7 +308,6 @@ const NO_DECAL_MESSAGE: u32 = 0x0106_9efc;
 const NO_LIGHTING_PROPERTY_CONSTRUCT: u32 = 0x00b6_fc90;
 const NO_NORMALS_MESSAGE: u32 = 0x0106_9f58;
 const TARGET_LEVEL_CAP: u32 = 0x011d_1a14;
-const OCCLUSION_QUERY_RESULT: u32 = 0x00c4_edf0;
 const ONE: u32 = 0x0101_2070;
 const ORIGIN_X: u32 = 0x011c_3c08;
 const PARTICLE_CACHE_OWNER: u32 = 0x011d_ea10;
@@ -321,7 +316,6 @@ const PARTICLE_NODE: u32 = 0x48;
 const PARTICLE_NODE_NAME: u32 = 0x0107_b7f8;
 const PARTICLE_PROCESS_LISTS: u32 = 0x011e_0e80;
 const PARTICLE_PROPERTY_ARRAY: u32 = 0x38;
-const PARTICLE_STEP: u32 = 0x00ba_52d0;
 const PATH_BUFFER_SIZE: u32 = 0x104;
 const PATH_FORMAT: u32 = 0x0101_dcc4;
 const PI_FLOAT: u32 = 0x0102_b3c8;
@@ -331,15 +325,11 @@ const PLAYER: u32 = 0x011d_ea3c;
 const PLAYER_GET_BIPED: u32 = 0x0095_0b00;
 const POINT3_EQUALS: u32 = 0x0043_90c0;
 const POINT3_SCALE: u32 = 0x0045_bb20;
-const PREPARE_OBJECT: u32 = 0x00b5_7e30;
 const PRINT: u32 = 0x005b_5e40;
 const PRINT_LINE: u32 = 0x005b_5e40;
 const PROCESS_LISTS: u32 = 0x011e_0e80;
-const PROCESS_SELECTIVE_UPDATE: u32 = 0x00c4_b500;
 const RADIATION: u32 = 0x36;
 const REMOVE_HAVOK: u32 = 0x0062_bc10;
-const ROTATION_Z_TO_VECTOR: u32 = 0x00c4_b600;
-const ROTATION_Z_TO_VECTOR_TRANSPOSE: u32 = 0x00c4_b8a0;
 const BOUND_OBJECT_RTTI: u32 = 0x0118_3108;
 const WEAPON_FORM_RTTI: u32 = 0x0118_3998;
 const REFERENCE_RTTI: u32 = 0x0118_41cc;
@@ -367,8 +357,6 @@ const CATEGORY_SECOND_LIMIT: u32 = 0x011d_1cc4;
 const CATEGORY_THIRD_LIMIT: u32 = 0x011d_1d0c;
 const SETTING_BYTE_GETTER: u32 = 0x0040_8d60;
 
-const SET_OBJECT_TYPE_RECURSE: u32 = 0x00b5_5360;
-
 const SHADER_VTABLE: u32 = 0x0107_b84c;
 const SIGN: u32 = 0x8000_0000;
 const SKELETON_TEXT: u32 = 0x0101_3458;
@@ -377,8 +365,6 @@ const SLOT_ACTOR_39C: u32 = 0x39c;
 const SLOT_ACTOR_3B4: u32 = 0x3b4;
 const SLOT_GET_ACTOR_VALUE: u32 = 0x60;
 const SLOT_MODEL_PATH: u32 = 0x14;
-const SOUND_PLAY: u32 = 0x00ad_8830;
-const SOUND_SET_OBJECT_TO_FOLLOW: u32 = 0x00ad_8f20;
 const SOUND_SET_POSITION: u32 = 0x00ad_8b60;
 const SOUND_SET_VOLUME: u32 = 0x00ad_89e0;
 const SPECIAL_ANIMS_SEPARATOR_TEXT: u32 = 0x0101_3444;
@@ -386,7 +372,7 @@ const SPECIAL_ANIMS_TEXT: u32 = 0x0101_3448;
 const START_PARTICLE_SHADER: u32 = 0x0050_77c0;
 const START_TEXTURE_SHADER: u32 = 0x0050_7b40;
 const STOP_TEXTURE_SHADER: u32 = 0x0050_7c90;
-const STREAM_LOAD: u32 = 0x00c3_a8a0;
+
 const STRING_CONSTRUCTOR: u32 = 0x0043_8170;
 const TES: u32 = 0x011d_ea10;
 const TES_SINGLETON: u32 = 0x011d_ea10;
@@ -404,7 +390,6 @@ const TWO: u32 = 0x0101_1590;
 const TWO_SIDED_PROPERTY_CONSTRUCT: u32 = 0x0049_ec80;
 const TYPE_ALCHEMY_ITEM: u32 = 0x0118_30cc;
 const TYPE_MAGIC_ITEM: u32 = 0x0118_3140;
-const UPDATE_PARTICLES: u32 = 0x00ba_7b60;
 const UPDATE_STEP: u32 = 0x0107_b7f0;
 const VALID_DECAL_COUNT: u32 = 0x011c_57ec;
 const VTABLE: u32 = 0x0106_9ddc;
@@ -1121,6 +1106,14 @@ fn new_object(e: &mut Engine, size: u32, constructor: u32, extra: &[u32]) -> u32
     );
     if memory == 0 {
         return 0;
+    }
+    if constructor == NO_LIGHTING_PROPERTY_CONSTRUCT {
+        return engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_fc90,
+            crate::shader::unlit::construct(e, engine_core::ptr::Ptr::new(memory))
+        )
+        .addr();
     }
     let mut words = vec![memory];
     words.extend_from_slice(extra);
@@ -2682,7 +2675,11 @@ pub fn place_debris_node(
         )
     );
     let node = debris_node(e, this);
-    e.call(0x00b5_5360, &args![node, 5u32]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_5360,
+        crate::shader::manager::set_object_type_recurse(e, crate::word_as(node), 5)
+    );
     {
         let parameters = args![this, attached_object];
         e.inline_helper().call(0x0068_3190, &parameters);
@@ -2775,7 +2772,15 @@ pub fn bs_temp_effect_debris_update(e: &mut Engine, this: Ptr, elapsed: f32) -> 
             x87_load32(remaining),
             x87_m32(e.mem.u32(threshold)),
         ));
-        e.call(0x00b6_bb30, &args![node, x87_quiet_bits(alpha)]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_bb30,
+            crate::shader::shader_util::fade_alpha(
+                e,
+                crate::word_as(node),
+                crate::word_as(x87_quiet_bits(alpha))
+            )
+        );
     }
     alive
 }
@@ -2875,12 +2880,7 @@ pub fn create_particle(
         let spin = local(0x58);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, spin));
         e.call(MATRIX, &args![spin, x87_quiet_bits(angle)]);
-        let facing = e
-            .call(
-                GET_ROTATION_Z_TO_VECTOR_TRANSPOSE,
-                &args![local(0x8c), direction_x, direction_y, direction_z],
-            )
-            .u32();
+        let facing = engine_core::typed_call!(crate::geometry::FAMILY, 0x00c4_b8a0, crate::geometry::utilities::rotation_transposed(e, crate::word_as(local(0x8c)), crate::word_as(direction_x), crate::word_as(direction_y), crate::word_as(direction_z))).addr();
         let rotation = local(0x34);
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x0043_f8d0, crate::dispatch::math::multiply(e, crate::word_as(facing), crate::word_as(rotation), crate::word_as(spin)));
         let node = engine_core::typed_call!(crate::multibound::FAMILY, 0x0045_6fc0, crate::multibound::getters::cell_child(e, crate::word_as(cell), 4u32));
@@ -3576,7 +3576,17 @@ pub fn bstempeffectsimpledecal_process_geometry(
         e.mem.u32(normal + 4),
         e.mem.u32(normal + 8),
     );
-    e.call(ROTATION_Z_TO_VECTOR, &args![rotation_matrix, nx, ny, nz]);
+    engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c4_b600,
+        crate::geometry::utilities::rotation(
+            e,
+            crate::word_as(rotation_matrix),
+            crate::word_as(nx),
+            crate::word_as(ny),
+            crate::word_as(nz)
+        )
+    );
     let turn = frame.take(36);
     construct_empty(e, turn);
     let angle = e.get(this, Decal::fRotation);
@@ -3856,9 +3866,15 @@ pub fn bstempeffectsimpledecal_finalize_geometry(e: &mut Engine, this: Ptr<Decal
             crate::word_as(texture_set)
         )
     );
-    e.call(
-        LIGHTING_LOAD_TEXTURE_SET,
-        &args![lighting, 0u32, shader_texture_set],
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_6ad0,
+        crate::shader::lighting_textures::load_texture_set(
+            e,
+            crate::word_as(lighting),
+            0,
+            crate::word_as(shader_texture_set)
+        )
     );
     let supported = e.vcall(lighting, 0xf4, &args![1u32, 0u32]).u32();
     if supported != 0 && !forced_no_lighting {
@@ -3913,7 +3929,7 @@ pub fn bstempeffectsimpledecal_finalize_geometry(e: &mut Engine, this: Ptr<Decal
         let shape = ni_pointer_get(e, t + Decal::sp3D.off);
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00439410, crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(e, crate::word_as(shape), crate::word_as(lighting)); registers shape, lighting);
         let shape = ni_pointer_get(e, t + Decal::sp3D.off);
-        e.call(PREPARE_OBJECT, &args![shape, 0u32, 0u32]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(shape), crate::word_as(0u32), crate::word_as(0u32)); words shape, 0u32, 0u32);
     } else {
         let no_lighting = new_object(e, 0x80, NO_LIGHTING_PROPERTY_CONSTRUCT, &[]);
         let texture_set = e.get(this, Decal::pTextureSet);
@@ -4002,7 +4018,7 @@ pub fn bstempeffectsimpledecal_finalize_geometry(e: &mut Engine, this: Ptr<Decal
             e.mem.free(color);
         }
         let shape = ni_pointer_get(e, t + Decal::sp3D.off);
-        e.call(PREPARE_OBJECT, &args![shape, 0u32, 0u32]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(shape), crate::word_as(0u32), crate::word_as(0u32)); words shape, 0u32, 0u32);
     }
 
     let name = if e.get(this, Decal::bPermanent) {
@@ -4023,7 +4039,11 @@ pub fn bstempeffectsimpledecal_finalize_geometry(e: &mut Engine, this: Ptr<Decal
     let shape = ni_pointer_get(e, t + Decal::sp3D.off);
     e.call(REMOVE_HAVOK, &args![shape]);
     let shape = ni_pointer_get(e, t + Decal::sp3D.off);
-    e.call(SET_OBJECT_TYPE_RECURSE, &args![shape, 5u32]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_5360,
+        crate::shader::manager::set_object_type_recurse(e, crate::word_as(shape), 5)
+    );
 
     if !e.get(this, Decal::bPermanent) {
         if e.get(this, Decal::bForceFade) {
@@ -4667,9 +4687,16 @@ pub fn bstempeffectsimpledecal_clip_polygon_against_plane(
 pub fn poll_occlusion_query(e: &mut Engine, this: Ptr<Decal>) -> bool {
     let query = e.get(this, Decal::pOcclusionQuery);
     let result = this.addr() + Decal::iCurrentOcclusionResult.off;
-    if !e
-        .call(OCCLUSION_QUERY_RESULT, &args![query, result, 0u32])
-        .bool()
+    if engine_core::typed_call!(
+        crate::multibound::FAMILY,
+        0x00c4_edf0,
+        crate::multibound::portals::query_status(
+            e,
+            crate::word_as(query),
+            crate::word_as(result),
+            crate::word_as(0u32)
+        )
+    ) == 0
     {
         return false;
     }
@@ -4700,9 +4727,16 @@ pub fn bstempeffectsimpledecal_create_debug_box(
                 0x0043_cfd0,
                 crate::cell_refs::methods::ni_stream_construct(e, crate::word_as(stream))
             );
-            let loaded = e
-                .call(STREAM_LOAD, &args![stream, DEBUG_BOX_PATH, 0u32])
-                .bool();
+            let loaded = engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                0x00c3_a8a0,
+                crate::nimain::bs_stream::load(
+                    e,
+                    crate::word_as(stream),
+                    crate::word_as(DEBUG_BOX_PATH),
+                    0
+                )
+            ) != 0;
             if loaded {
                 if engine_core::typed_call!(
                     crate::cell_refs::FAMILY,
@@ -4861,7 +4895,17 @@ pub fn bstempeffectsimpledecal_create_debug_box(
         e.mem.u32(direction + 4),
         e.mem.u32(direction + 8),
     );
-    e.call(ROTATION_Z_TO_VECTOR_TRANSPOSE, &args![rotation, dx, dy, dz]);
+    engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c4_b8a0,
+        crate::geometry::utilities::rotation_transposed(
+            e,
+            crate::word_as(rotation),
+            crate::word_as(dx),
+            crate::word_as(dy),
+            crate::word_as(dz)
+        )
+    );
     let turn = frame.take(36);
     construct_empty(e, turn);
     let angle = e.get(this, Decal::fRotation);
@@ -4982,7 +5026,7 @@ pub fn bstempeffectsimpledecal_create_debug_box(
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_1130, crate::cell_refs::model_requests::bs_shader_property_set_flag(e, crate::word_as(no_lighting), crate::word_as(0x30u32), crate::word_as(1u32)); registers no_lighting, 0x30u32, 1u32);
     }
     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00439410, crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(e, crate::word_as(shape), crate::word_as(no_lighting)); registers shape, no_lighting);
-    e.call(PREPARE_OBJECT, &args![shape, 0u32, 0u32]);
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(shape), crate::word_as(0u32), crate::word_as(0u32)); words shape, 0u32, 0u32);
     let lifetime = e.global::<f32>(DEBUG_BOX_LIFETIME);
     if e.get(this, Decal::bModelSpace) {
         let holder = new_object(e, 0xb0, DEBUG_HOLDER_CONSTRUCT, &[lifetime.to_bits()]);
@@ -5235,7 +5279,11 @@ pub fn magic_model_hit_effect_init(e: &mut Engine, this: Ptr<MagicModelHitEffect
     }
     e.vcall(base, 0xcc, &args![]);
     let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x30));
-    e.call(PROCESS_SELECTIVE_UPDATE, &args![object]);
+    engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c4_b500,
+        crate::geometry::utilities::selective_update(e, crate::word_as(object))
+    );
     let milliseconds = engine_core::typed_call!(
         crate::scene::FAMILY,
         0x0082_5c00,
@@ -5779,10 +5827,10 @@ pub fn magic_shader_hit_effect_init(e: &mut Engine, this: Ptr<MagicShaderHitEffe
             let z = x87_quiet_bits(e.mem.u32(position.wrapping_add(8)));
             e.call(SOUND_SET_POSITION, &args![sound, x, y, z]);
             e.call(SOUND_SET_VOLUME, &args![sound, 1.0f32.to_bits()]);
-            e.call(SOUND_PLAY, &args![sound, 1u32]);
+            engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8830, crate::bs_audio::handle::play(e,crate::word_as(sound),crate::word_as(1u32)));
             let target = e.get(this, MagicShaderHitEffect::pTarget);
             let node = e.vcall(target, 0x1d0, &args![]).u32();
-            e.call(SOUND_SET_OBJECT_TO_FOLLOW, &args![sound, node]);
+            engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8f20, crate::bs_audio::handle::set_object_to_follow(e,crate::word_as(sound),crate::word_as(node)));
             engine_core::typed_call!(crate::dispatch::FAMILY, 0x0048_3710, crate::dispatch::refs::nothing_1(e, crate::word_as(sound)));
         }
         let mut attach = true;
@@ -5852,7 +5900,7 @@ pub fn magic_shader_hit_effect_init(e: &mut Engine, this: Ptr<MagicShaderHitEffe
                     let second = x87_store32(second);
                     let value = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::draw_f::FAMILY, 0x0040_4010, crate::draw_f::helpers::float_max(e, crate::word_as(second), crate::word_as(first)))).st0;
                     let total = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, value))).i32();
-                    let step = e.call(PARTICLE_STEP, &[]).i32();
+                    let step = i32::from_ne_bytes(typed_call!(crate::shader::FAMILY, 0x00ba_52d0, crate::shader::effect_passes::element_count(e)).to_ne_bytes());
                     let mut index = 0i32;
                     while index.wrapping_mul(step) < total {
                         let alpha = x87_quiet_bits(e.get(this, MagicShaderHitEffect::fAlphaTimer));
@@ -5906,15 +5954,15 @@ pub fn magic_shader_hit_effect_init(e: &mut Engine, this: Ptr<MagicShaderHitEffe
                     }
                 }
                 let node_2 = e.mem.u32(at(FRAME_NODE_2));
-                e.call(COLLECT_TARGETS, &args![property, node_2]);
+                engine_core::typed_call!(crate::shader::FAMILY, 0x00ba_8560, crate::shader::particle_data::collect_targets(e, crate::word_as(property), crate::word_as(node_2)));
                 if restart != 0 {
-                    e.call(INIT_PARTICLE_DATA, &args![property, 0.0f32.to_bits()]);
+                    engine_core::typed_call!(crate::shader::FAMILY, 0x00ba_6e00, crate::shader::particle_data::init(e, crate::word_as(property), crate::word_as(0.0f32.to_bits())));
                     let step: f64 = e.global(UPDATE_STEP);
                     let timer = x87_load32(e.get(this, MagicShaderHitEffect::fAlphaTimer));
                     let earlier = x87_store32(x87_sub(timer, step));
-                    e.call(UPDATE_PARTICLES, &args![property, earlier, 0u32, 1u32]);
+                    engine_core::typed_call!(crate::shader::FAMILY, 0x00ba_7b60, crate::shader::particle_data::update(e, crate::word_as(property), crate::word_as(earlier), crate::word_as(0u32), crate::word_as(1u32)); words property, earlier, 0u32, 1u32);
                     let timer = x87_quiet_bits(e.get(this, MagicShaderHitEffect::fAlphaTimer));
-                    e.call(UPDATE_PARTICLES, &args![property, timer, 0u32, 1u32]);
+                    engine_core::typed_call!(crate::shader::FAMILY, 0x00ba_7b60, crate::shader::particle_data::update(e, crate::word_as(property), crate::word_as(timer), crate::word_as(0u32), crate::word_as(1u32)); words property, timer, 0u32, 1u32);
                 }
                 index += 1;
             }

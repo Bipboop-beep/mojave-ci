@@ -11,14 +11,14 @@ const SECOND_ADDEND: u32 = 0x011b_1bd0;
 const UPPER_START: u32 = 0x0105_0cb0;
 
 fn bisection_result(e: &Engine, hi: u32, lo: u32) -> f32 {
-    let sum = rounded(x87_load32(hi) + x87_m32(lo));
-    let product = rounded(e.mem.f64(HALF) * sum);
-    return_value(store_float(rounded(product - e.mem.f64(OFFSET))))
+    let sum = x87_add(x87_load32(hi), x87_m32(lo));
+    let product = x87_mul(e.mem.f64(HALF), sum);
+    return_value(store_float(x87_sub(product, e.mem.f64(OFFSET))))
 }
 
 pub(in crate::havok) fn middle(e: &Engine, hi: u32, lo: u32) -> u32 {
-    let sum = rounded(x87_load32(hi) + x87_m32(lo));
-    store_float(rounded(sum * e.mem.f64(HALF)))
+    let sum = x87_add(x87_load32(hi), x87_m32(lo));
+    store_float(x87_mul(sum, e.mem.f64(HALF)))
 }
 
 const HALF: u32 = 0x0101_1588;
@@ -65,8 +65,4 @@ pub fn the_first_bisection_keeps_raising_the_lower_bound_while_the_low_bits_stay
     bisection_result(e, hi, lo)
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

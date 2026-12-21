@@ -18,10 +18,6 @@ const VTABLE: u32 = 0x010b_eb0c;
 const OBJECT_SIZE: u32 = 0x100;
 const RTTI: u32 = 0x0120_26c8;
 
-/// Unconverted clone map and stream callees.
-const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const READ_LINK_ID: u32 = 0x00a6_45b0;
-
 /// Globals and constants.
 const HALF_DOUBLE: u32 = 0x0101_1588;
 const NUDGE_BASE: u32 = 0x0101_1590;
@@ -119,7 +115,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00c3_2610,
         super::collider_base::link_object(e, this, stream)
     );
-    let object = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let object = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    );
     e.mem
         .set_u32(this.addr().wrapping_add(COLLIDER_OBJECT), object);
 }
@@ -157,7 +157,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00c3_2840,
         super::collider_base::load_binary(e, this, stream)
     );
-    e.call(READ_LINK_ID, &args![stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_45b0,
+        crate::nimain::stream::read_link_id(e, stream.cast())
+    );
     e.with_stack(4, |e, count| {
         for offset in [0x30u32, 0x34] {
             stream_read(

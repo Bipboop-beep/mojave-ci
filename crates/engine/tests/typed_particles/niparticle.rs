@@ -36,6 +36,9 @@ impl ParticleCase for Diff {
             0x00a5_d470,
             0x00a5_d610,
             0x00a5_d6e0,
+            0x00a6_3430,
+            0x00a6_41f0,
+            0x00a6_45b0,
             0x00a6_9720,
             0x00a6_9800,
             0x00a6_98a0,
@@ -980,6 +983,7 @@ fn update_task_pool_refill_pushes_new_tasks() {
             e.mem.set_u32(pool + 0xc, 0x0bad_0000);
             vec![pool, case.word(0)]
         })
+        .goes_by_address(&[0x00a3_11e0])
         .run()
         .assert_same();
 }
@@ -1064,6 +1068,7 @@ fn update_task_take_from_pool_takes_the_first() {
             e.mem.set_u32(0x011a_eba8, case.word(1));
             vec![]
         })
+        .goes_by_address(&[0x00a3_11e0])
         .run()
         .assert_same();
 }
@@ -2953,6 +2958,50 @@ fn volume_is_equal_needs_both_or_neither_emitter_object() {
         vec![this, other]
     })
     .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn array_constructor_preserves_color_words_and_quiets_float_fields() {
+    use particles::array_emitter;
+    Diff::new(entry!(
+        0x00c6_1a10,
+        array_emitter::construct_with_settings(
+            Ptr, u32, u32, u32, f32, f32, f32, f32, f32, f32,
+            u32, u32, u32, u32, f32, f32, f32, f32,
+        ) -> Ptr
+    ))
+    .ni_particle()
+    .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
+    .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
+    .setup(|e, c| {
+        volume_stand_ins(e);
+        e.register(0x0341_2000, |_, _| Ret::default());
+        let obj = if c.word(1) == 0 {
+            0
+        } else {
+            object_with_vtable(e, 0x100, 4, |_| 0x0341_2000)
+        };
+        let mut args = vec![e.mem.alloc(0x6c), 0x9000, obj, c.word(0)];
+        args.extend([
+            0x7f80_0011,
+            0x3f00_0001,
+            2,
+            3,
+            4,
+            5,
+            0x7f80_0001,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            0xff80_0012,
+        ]);
+        args
+    })
     .run()
     .assert_same();
 }

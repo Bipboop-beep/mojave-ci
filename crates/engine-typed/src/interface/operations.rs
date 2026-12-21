@@ -117,20 +117,39 @@ pub fn interfacemanager_update_get_setting_value(e: &mut Engine, this: Ptr) {
         0x007f_a950,
         crate::ai_queries::queries::held_package(e, crate::word_as(this))
     );
-    e.call(0x00a0_4510, &args![]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_4510,
+        crate::dispatch::tile_graph::wake_tiles(e)
+    );
     e.mem.set_u8(this.addr() + FIELD_DC, 0);
     if engine_core::typed_call!(
         crate::interface::FAMILY,
         0x0070_5ea0,
         crate::interface::interface_cpp_p2::interface_is_in_game_loading_menu_open(e)
-    ) && (!e.call(0x0070_edf0, &args![]).bool())
-    {
-        let menu = e.call(0x00a0_9030, &args![ARGUMENT]).u32();
-        e.call(0x00a0_4620, &args![menu, 0u32]);
+    ) && (!engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0070_edf0,
+        crate::dispatch::xui::xui_up(e)
+    )) {
+        let menu = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_9030,
+            crate::dispatch::tile_graph::get_menu_by_class(e, crate::word_as(ARGUMENT))
+        );
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_4620,
+            crate::dispatch::tile_graph::update_children(e, crate::word_as(menu), 0)
+        );
     } else {
-        e.call(0x00a0_4200, &args![0u32]);
+        engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_4200, crate::dispatch::tile_graph::update_all(e, crate::word_as(0u32)); words 0u32);
     }
-    e.call(0x00a0_80d0, &args![]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_80d0,
+        crate::dispatch::tile_graph::update_fade_controls(e)
+    );
     engine_core::typed_call!(
         crate::interface::FAMILY,
         0x0071_3d60,
@@ -343,7 +362,11 @@ pub fn interface_manager_is_current_rendered_menu_topmost(e: &mut Engine) -> boo
         crate::game_update::readers::platform_swap_word(e)
     );
     let top = e.call(0x0071_4f00, &args![manager_now]).u32();
-    let menu = e.call(0x00a0_9030, &args![top]).u32();
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_9030,
+        crate::dispatch::tile_graph::get_menu_by_class(e, crate::word_as(top))
+    );
     let node = if menu != 0 {
         engine_core::typed_call!(
             crate::scene::FAMILY,
@@ -388,7 +411,11 @@ pub fn interface_manager_clear_menu_button(e: &mut Engine, button: i32) {
         crate::game_update::readers::controls(e, crate::word_as(object))
     );
     let mapped = e.call(0x0071_89c0, &args![button]).i32();
-    e.call(0x00a2_5560, &args![target, mapped]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00a2_5560,
+        crate::bs_core::xcontrols::fn_00a25560(e, crate::word_as(target), crate::word_as(mapped))
+    );
 }
 
 // Typed from 00718930
@@ -772,7 +799,11 @@ pub fn recipe_menu_destruct(e: &mut Engine, this: Ptr) {
         0x0072_9a70,
         crate::interface::menu_lists::destroy_recipe_list(e, Ptr::new(this.addr() + RECIPE_LIST))
     );
-    e.call(0x00a1_c520, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00727430
@@ -816,7 +847,11 @@ pub fn recipe_menu_close(e: &mut Engine) {
         )
     );
     let menu = e.mem.u32(RECIPE_MENU);
-    e.call(0x00a1_d910, &args![menu]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_d910,
+        crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(menu))
+    );
 }
 
 // Typed from 00728a30
@@ -1167,7 +1202,11 @@ pub fn credits_menu_destructor(e: &mut Engine, this: Ptr) {
         0x0045_cec0,
         crate::dispatch::refs::release_held(e, crate::word_as(this.addr().wrapping_add(STEP)))
     );
-    e.call(0x00a1_c520, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0075f600
@@ -1178,11 +1217,20 @@ pub fn creditsmenu_read_global(e: &mut Engine) {
     const TRAIT_0X1772: u32 = 0x1772;
     const START_MENU: u32 = 0x011d_aac0;
     const RECORD: u32 = 0x0200_0000;
-    let tile = e.call(0x00a0_9030, &args![CREDITS_MENU_CLASS]).u32();
+    let tile = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_9030,
+        crate::dispatch::tile_graph::get_menu_by_class(e, crate::word_as(CREDITS_MENU_CLASS))
+    );
     if tile == 0 {
         return;
     }
-    let menu = e.call(0x00a0_3c90, &args![tile]).u32();
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3c90,
+        crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+    )
+    .addr();
     if menu != 0 {
         let lock = engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -1244,7 +1292,11 @@ pub fn creditsmenu_read_global(e: &mut Engine) {
                 crate::word_as(1u32)
             )
         );
-        e.call(0x00a1_d910, &args![menu]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_d910,
+            crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(menu))
+        );
         let lock = engine_core::typed_call!(
             crate::forms::FAMILY,
             0x004b_c3f0,
@@ -1383,7 +1435,11 @@ pub fn dialog_menu_destruct(e: &mut Engine, this: Ptr) {
             crate::word_as(Ptr::<()>::new(this.addr() + FIELD_40))
         )
     );
-    e.call(0x00a1_c520, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 007624d0
@@ -1446,7 +1502,11 @@ pub fn dialog_menu_service_start(e: &mut Engine) {
         e.mem.set_u8(speaker + FIELD_7C, 1);
     }
     let menu = e.mem.u32(OPEN_MENU);
-    e.call(0x00a1_d910, &args![menu]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_d910,
+        crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(menu))
+    );
 }
 
 // Typed from 007643c0
@@ -1493,7 +1553,18 @@ pub fn list_box_int_highlight(e: &mut Engine, this: Ptr, tile: u32) -> bool {
         ) {
             return false;
         }
-        let enabled = e.call(0x00a0_0940, &args![ENABLED_TEXT, u32::MAX]).u32();
+        let enabled = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_0940,
+                crate::dispatch::tile_graph::add_user_trait(
+                    e,
+                    crate::word_as(ENABLED_TEXT),
+                    crate::word_as(u32::MAX)
+                )
+            )
+            .to_ne_bytes(),
+        );
         if !engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_1230,
@@ -1604,7 +1675,11 @@ pub fn hacking_menu_close(e: &mut Engine) {
             crate::word_as(1u32)
         )
     );
-    e.call(0x00a1_d910, &args![e.mem.u32(HACKING_MENU)]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_d910,
+        crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(e.mem.u32(HACKING_MENU)))
+    );
     let now = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0045_7fe0,
@@ -1831,7 +1906,11 @@ pub fn level_up_menu_destruct(e: &mut Engine, this: Ptr) {
         0x0072_1150,
         crate::interface::menu_manager_p2::fn_00721150(e, crate::word_as(base + SKILLS_LIST))
     );
-    e.call(0x00a1_c520, &args![base]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(base))
+    );
 }
 
 // Typed from 00786550
@@ -1893,7 +1972,18 @@ pub fn list_box_bgs_perk_highlight(e: &mut Engine, this: Ptr, tile: u32) -> bool
         ) {
             return false;
         }
-        let enabled = e.call(0x00a0_0940, &args![ENABLED_TEXT, u32::MAX]).u32();
+        let enabled = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_0940,
+                crate::dispatch::tile_graph::add_user_trait(
+                    e,
+                    crate::word_as(ENABLED_TEXT),
+                    crate::word_as(u32::MAX)
+                )
+            )
+            .to_ne_bytes(),
+        );
         if !engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_1230,
@@ -1932,7 +2022,7 @@ pub fn loadingmenu_invoke_tile_show_frame(e: &mut Engine, this: Ptr) {
     const MINUS_ONE: u32 = 0x0101_2054;
     let wheel = e.mem.u32(this.addr() + SLOT_WHEEL);
     let frame = e.mem.f32(MINUS_ONE);
-    e.call(0x00a2_0ed0, &args![wheel, frame, 0u32]);
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a2_0ed0, crate::dispatch::tile_3d::update_sequence(e, crate::word_as(wheel), crate::word_as(frame), crate::word_as(0u32)); words wheel, frame, 0u32);
 }
 
 // Typed from 0078bb40
@@ -1972,7 +2062,15 @@ pub fn loading_menu_suspend_background_thread(e: &mut Engine) {
     if e.mem.u8(thread.byte_add(B_FLAG_SUSPEND).addr()) != 0 {
         return;
     }
-    e.call(0x00aa_6560, &args![thread, 1u32]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6560,
+        crate::bs_core::bsthread_xenon::bs_thread_set_thread_priority(
+            e,
+            crate::word_as(thread),
+            crate::word_as(1u32)
+        )
+    );
     let thread = Ptr::<()>::new(e.mem.u32(LOADING_THREAD));
     e.mem.set_u8(thread.byte_add(B_FLAG_SUSPEND).addr(), 1);
     let thread = e.mem.u32(LOADING_THREAD);
@@ -2077,7 +2175,11 @@ pub fn loading_menu_thread_loading_menu_thread(e: &mut Engine, this: Ptr) -> Ptr
     const THREAD_NAME: u32 = 0x0107_409c;
     const THREAD_STACK_SIZE: u32 = 0x4000;
     const ARGUMENT: u32 = 5;
-    e.call(0x00aa_6360, &args![this]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6360,
+        crate::bs_core::bsthread_xenon::bs_thread_bs_thread(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), THREAD_VTABLE);
     engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -2098,13 +2200,44 @@ pub fn loading_menu_thread_loading_menu_thread(e: &mut Engine, this: Ptr) -> Ptr
     e.mem.set_u8(this.byte_add(B_FLAG_SUSPEND).addr(), 0);
     e.mem.set_u8(this.byte_add(B_FLAG_SUSPENDED).addr(), 0);
     e.mem.set_u8(this.byte_add(B_EXIT).addr(), 0);
-    e.call(0x00aa_6540, &args![this, THREAD_NAME]);
-    e.call(
-        0x00aa_6430,
-        &args![this, THREAD_STACK_SIZE, THREAD_NAME, 0u32],
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6540,
+        crate::bs_core::bsthread_xenon::bs_thread_set_name(
+            e,
+            crate::word_as(this),
+            crate::word_as(THREAD_NAME)
+        )
     );
-    e.call(0x00aa_6550, &args![this, ARGUMENT]);
-    e.call(0x00aa_6560, &args![this, u32::MAX]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6430,
+        crate::bs_core::bsthread_xenon::bs_thread_initialize(
+            e,
+            crate::word_as(this),
+            crate::word_as(THREAD_STACK_SIZE),
+            crate::word_as(THREAD_NAME),
+            crate::word_as(0u32)
+        )
+    );
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6550,
+        crate::bs_core::bsthread_xenon::bs_thread_set_thread_processor(
+            e,
+            crate::word_as(this),
+            crate::word_as(ARGUMENT)
+        )
+    );
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6560,
+        crate::bs_core::bsthread_xenon::bs_thread_set_thread_priority(
+            e,
+            crate::word_as(this),
+            crate::word_as(u32::MAX)
+        )
+    );
     this
 }
 
@@ -2485,7 +2618,11 @@ pub fn sleep_wait_menu_close(e: &mut Engine) {
         )
     );
     let menu = e.mem.u32(OPEN_MENU);
-    e.call(0x00a1_d910, &args![menu]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_d910,
+        crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(menu))
+    );
 }
 
 // Typed from 007c5fb0
@@ -2845,7 +2982,11 @@ pub fn initialize_globals(e: &mut Engine) {
         )
     );
     let this = Ptr::<()>::new(e.mem.u32(TEXT_EDIT_MENU));
-    e.call(0x00a1_d910, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_d910,
+        crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(this))
+    );
     e.mem.set_u32(TEXT_EDIT_MENU, 0u32);
 }
 
@@ -2955,7 +3096,12 @@ pub fn trait_select_menu_do_wheel_move(e: &mut Engine, this: Ptr, _unused_1: u32
         0x004b_7210,
         crate::game_update::readers::platform_swap_word(e)
     );
-    if e.call(0x0070_ec70, &args![manager]).i32() < 0 {
+    if engine_core::typed_call!(
+        super::FAMILY,
+        0x0070_ec70,
+        super::unplaced_a_012::truncated_float_at_44(e, Ptr::new(manager))
+    ) < 0
+    {
         let step = engine_core::x87::x87_quiet_bits(e.mem.u32(SCROLL_UP_STEP));
         engine_core::typed_call!(
             crate::interface::FAMILY,
@@ -2972,7 +3118,12 @@ pub fn trait_select_menu_do_wheel_move(e: &mut Engine, this: Ptr, _unused_1: u32
         0x004b_7210,
         crate::game_update::readers::platform_swap_word(e)
     );
-    if e.call(0x0070_ec70, &args![manager]).i32() > 0 {
+    if engine_core::typed_call!(
+        super::FAMILY,
+        0x0070_ec70,
+        super::unplaced_a_012::truncated_float_at_44(e, Ptr::new(manager))
+    ) > 0
+    {
         let step = engine_core::x87::x87_quiet_bits(e.mem.u32(SCROLL_DOWN_STEP));
         engine_core::typed_call!(
             crate::interface::FAMILY,

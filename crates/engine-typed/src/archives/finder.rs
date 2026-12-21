@@ -10,9 +10,6 @@ use crate::crt;
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// The finder's two tests (thiscall: flags, types): the loose files, the search paths.
-const LOOKS_IN_LOOSE_FILES: u32 = 0x00b0_1bc0;
-const LOOKS_IN_SEARCH_PATHS: u32 = 0x00b0_1be0;
 /// The CRT's `strstr` and `strrchr` (cdecl).
 const STRSTR: u32 = 0x00ec_7750;
 const STRRCHR: u32 = 0x00ec_6e30;
@@ -55,13 +52,9 @@ const GET_FILE_FRAME: u32 = 0x310;
 /// `"*"` and `"?"` in `.rdata`.
 const PATTERN_STAR: u32 = 0x010a_46bc;
 const PATTERN_QUESTION: u32 = 0x010a_46c0;
-/// `00b01930` (cdecl: pattern, second, list): the loose files into a list.
-const ADD_LOOSE_FILES: u32 = 0x00b0_1930;
 /// The 8-byte list's destructor (thiscall).
 const LIST_DESTRUCTOR: u32 = 0x0047_0470;
 const LIST_SIZE: u32 = 8;
-/// `00b01af0` (cdecl: path): whether the loose file exists.
-const LOOSE_FILE_EXISTS: u32 = 0x00b0_1af0;
 /// The list's add (thiscall: the address of a name pointer).
 const LIST_ADD_NAME: u32 = 0x005a_e3d0;
 const BACKSLASH: u32 = b'\\' as u32;
@@ -239,15 +232,24 @@ pub fn look_up(e: &mut Engine, this: Ptr, path: Ptr, flags: u32, types: u32) -> 
         return IN_ARCHIVE;
     }
     let flags = if search_paths_on(e) { flags } else { 0 };
-    if e.call(LOOKS_IN_LOOSE_FILES, &args![this, flags, types])
-        .bool()
+    if typed_call!(
+        FAMILY,
+        0x00b0_1bc0,
+        super::loose::allow_loose(e, Ptr::new(this), flags, types)
+    )
+    .to_le_bytes()[0]
+        != 0
         && typed_call!(crt::FAMILY, 0x00ec_bf05, crt::stdio::access(e, path, 0)) != -1
     {
         return 1;
     }
-    if !e
-        .call(LOOKS_IN_SEARCH_PATHS, &args![this, flags, types])
-        .bool()
+    if typed_call!(
+        FAMILY,
+        0x00b0_1be0,
+        super::loose::allow_search(e, Ptr::new(this), flags, types)
+    )
+    .to_le_bytes()[0]
+        == 0
     {
         return NOT_FOUND;
     }
@@ -329,7 +331,11 @@ pub fn build_file_list(e: &mut Engine, pattern: Ptr, second: u32, types: u32, li
     }
     let list = if list == 0 { new_list(e) } else { list };
     if !search_paths_on(e) {
-        e.call(ADD_LOOSE_FILES, &args![pattern, second, list]);
+        typed_call!(
+            FAMILY,
+            0x00b0_1930,
+            super::loose::add_loose_files(e, pattern.addr(), second, list)
+        );
     }
     typed_call!(
         FAMILY,
@@ -346,7 +352,8 @@ pub fn build_file_list(e: &mut Engine, pattern: Ptr, second: u32, types: u32, li
 /// up to its last `\`, then what follows the pattern's last `\`.
 pub fn plain_file_list(e: &mut Engine, pattern: u32, second: u32, types: u32, list: u32) -> u32 {
     let list = if list == 0 { new_list(e) } else { list };
-    let found = (!search_paths_on(e) && e.call(LOOSE_FILE_EXISTS, &args![pattern]).bool())
+    let found = (!search_paths_on(e)
+        && typed_call!(FAMILY, 0x00b0_1af0, super::loose::exists(e, pattern)) != 0)
         || archive_has(e, Ptr::new(pattern), types);
     if found {
         let length = typed_call!(crt::FAMILY, 0x00ec_6130, crt::string::strlen(e, second));

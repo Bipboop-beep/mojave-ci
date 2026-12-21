@@ -1,6 +1,21 @@
 //! Differential fixtures for multi-shape collisions and simulation.
 use engine as _;
 type Observations<T> = std::rc::Rc<std::cell::RefCell<Vec<T>>>;
+
+const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+
+fn check_ray_distance(e: &engine_core::Engine, contact: u32) {
+    // Hardware x87 results for (0.1f - 1) * 10 + 9.
+    let expected = match engine_core::x87::control_word() {
+        0x007f => 0,
+        0x027f => 0x3280_0000,
+        0x047f => 0xb580_0000,
+        0x087f | 0x0c7f => 0x3580_0000,
+        word => panic!("unexpected control word {word:04x}"),
+    };
+    assert_eq!(e.mem.u32(contact + 0x1c), expected);
+}
+
 mod hkpmultisphereshape_callback {
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
@@ -110,7 +125,6 @@ mod hkpmultithreadedsimulation_dispatch {
             hkpmultithreadedsimulation_dispatch::hkp_multi_threaded_simulation_construct(Ptr, u32) -> Ptr
         ))
             .goes_by_address(&[0x00d0_d020, 0x00cf_6da0, 0x00c9_0f30, 0x00d9_7070])
-            .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
             .setup(|e, case| {
@@ -207,9 +221,8 @@ mod hkpmultirayconvexagent_geometry {
             0x00d3_76b0,
             hkpmultirayconvexagent_geometry::the_constructor_makes_an_id_per_ray_and_grows_the_array_when_needed(Ptr, Ptr, u32, u32, u32) -> Ptr
         ))
-            .allow_nan_payloads()
             .max_calls(2000)
-            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4, 5])])
             .setup(|e, case| {
                 let cases = [
                     (0u32, None),
@@ -219,7 +232,7 @@ mod hkpmultirayconvexagent_geometry {
                     (8, Some(8)),
                     (9, Some(9)),
                 ];
-                let (count, _requested) = cases[0];
+                let (count, _requested) = cases[case.word(0) as usize];
 
                 e.map(0x0100_0000, 0x0030_0000);
                 store_vec(e, ONES, [1.0; 4]);
@@ -297,7 +310,7 @@ mod hkpmultirayconvexagent_geometry {
                 let this = e.mem.alloc(0x40);
                 args![this, body, 1u32, 2u32, 0x1234u32 + case.word(0)].to_vec()
             })
-            .goes_by_address(&[0x00c8_5750])
+            .goes_by_address(&[0x00c8_5750, 0x00c9_08c0])
             .run()
             .assert_same();
     }
@@ -1037,9 +1050,8 @@ mod hkppaircollisionfilter_query {
             0x00de_f3d0,
             hkppaircollisionfilter_query::looking_up_a_pair_compares_the_index_with_the_highest_one(Ptr, u32, u32, u32) -> u32
         ))
-            .allow_nan_payloads()
             .max_calls(2000)
-            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
             .setup(|e, case| {
                 e.map(ROUTER, 0x20);
                 e.mem.set_u32(ROUTER + 0x10, ALLOCATOR);
@@ -1051,15 +1063,23 @@ mod hkppaircollisionfilter_query {
                 let filter = e.mem.alloc(0x60);
                 let out = e.mem.alloc(4);
                 e.mem.set_u32(filter + MAP + 8, 7);
-                let (index, _expected) =
-                    [(7u32, 0u8), (8, 1), (0, 0), (0xffff_ffff, 0)][case.word(0) as usize];
+                let (index, a, b) = [
+                    (7u32, 10u32, 20u32),
+                    (8, 10, 20),
+                    (0, 10, 20),
+                    (0xffff_ffff, 10, 20),
+                    (8, 0, 20),
+                    (8, 10, 0),
+                    (8, 20, 10),
+                    (8, 0x8000_0001, 5),
+                ][case.word(0) as usize];
                 e.register_double(MAP_FIND_KEY, move |_, _| Ret {
                     eax: index,
                     ..Ret::default()
                 });
                 e.mem.set_u8(out, 9);
 
-                args![filter, out, 10u32, 20u32].to_vec()
+                args![filter, out, a, b].to_vec()
             })
             .goes_by_address(&[0x00cb_1c60])
             .run()
@@ -1080,11 +1100,16 @@ mod hkpmultirayconvexagent_ray_contacts {
             )
         ))
         .family(&HAVOK)
+        .control_words(super::ROUNDING_BY_THREAD)
         .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
+            e.mem.set_f64(0x0101_2070, 1.0);
+            for lane in 0..4 {
+                e.mem.set_f32(0x010e_c7f0 + 4 * lane, 1.0);
+            }
             let stream = e.mem.alloc(32);
             e.register_double(0x00fd_f044, move |_, _| stream.into_ret());
             let agent = e.mem.alloc(0x200);
@@ -1109,16 +1134,28 @@ mod hkpmultirayconvexagent_ray_contacts {
             e.mem.set_u32(owner, table);
             e.mem.set_u32(agent + 8, owner);
             e.mem.set_u32(agent + 12, ids);
+            let hit = case.word(0) >= 2;
             e.mem
-                .set_u16(ids, if case.word(0) == 0 { 7 } else { 0xffff });
+                .set_u16(ids, if case.word(0) & 1 == 0 { 7 } else { 0xffff });
+            e.mem.set_u32(output, output + 0x10);
+            e.mem.set_f32(first + 0x1c, 9.0);
+            e.mem.set_f32(rays + 12, 10.0);
             e.mem.set_u32(first + 16, rays);
             e.mem.set_u32(first + 20, 1);
             e.mem.set_f32(rays + 16, 4.0);
             e.mem.set_u32(second, table);
             e.mem.set_u32(table + 32, 0x0300_0010);
             e.mem.set_u32(table + 20, 0x0300_0014);
-            e.register_double(0x0300_0010, |e, a| {
-                e.mem.set_u8(a[1], 0);
+            e.mem.set_u32(table + 12, 0x0300_0018);
+            e.register_double(0x0300_0018, |e, a| {
+                super::check_ray_distance(e, a[6]);
+                11u32.into_ret()
+            });
+            e.register_double(0x0300_0010, move |e, a| {
+                e.mem.set_u8(a[1], u8::from(hit));
+                if hit {
+                    e.mem.set_f32(a[3] + 16, 0.1);
+                }
                 Ret::default()
             });
             e.register_double(0x0300_0014, |_, _| Ret {
@@ -1480,6 +1517,7 @@ mod hkpmultirayconvexagent_request {
         let seen: Words = Rc::new(RefCell::new(Vec::new()));
         let sink = Rc::clone(&seen);
         r.e.register_double(COLLECT, move |e, a| {
+            super::check_ray_distance(e, a[1]);
             let mut words = a.to_vec();
             if a.len() == 2 {
                 words.extend((0..10).map(|i| e.mem.u32(a[1] + 4 * i)));
@@ -1507,6 +1545,7 @@ mod hkpmultirayconvexagent_request {
             0x00d3_7280,
             hkpmultirayconvexagent_request::check_closest_points(Ptr, Ptr, u32, Ptr)
         ))
+        .control_words(super::ROUNDING_BY_THREAD)
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -1570,8 +1609,10 @@ mod hkpmultirayconvexagent_request {
                 transform_a,
                 transform_b,
             };
-            let (ray_body, target_body) = r.bodies(&TWO_RAYS[..1 + case.word(0) as usize], 0.5);
-            r.set_script(&[Some(([1.0, 2.0, 3.0, 0.5], 0.25)), None]);
+            let mut rays = TWO_RAYS;
+            rays[0][3] = 10.0;
+            let (ray_body, target_body) = r.bodies(&rays[..1 + case.word(0) as usize], 9.0);
+            r.set_script(&[Some(([1.0, 2.0, 3.0, 0.5], 0.1)), None]);
             let (collector, _seen) = collector_with_snapshot(&mut r);
             let mut words = this.to_vec();
             words.extend(args![ray_body, target_body, 0u32, collector]);
@@ -1688,6 +1729,7 @@ mod hkpmultirayconvexagent_scene {
         r.e.register_double(COLLECT, move |e, a| {
             let mut words = a.to_vec();
             if a.len() == 2 {
+                super::check_ray_distance(e, a[1]);
                 words.extend((0..10).map(|i| e.mem.u32(a[1] + 4 * i)));
             }
             sink.borrow_mut().push(words);
@@ -1716,10 +1758,11 @@ mod hkpmultirayconvexagent_scene {
                 Ptr, Ptr, Ptr, u32, Ptr
             )
         ))
+        .control_words(super::ROUNDING_BY_THREAD)
         .goes_by_address(&[0x00cb_22f0])
         .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             store_vec(e, ONES, [1.0; 4]);
@@ -1779,7 +1822,10 @@ mod hkpmultirayconvexagent_scene {
                 transform_a,
                 transform_b,
             };
-            let (ray_body, target_body) = r.bodies(&TWO_RAYS[..case.word(0) as usize], 0.0);
+            let mut rays = TWO_RAYS;
+            rays[0][3] = 10.0;
+            let (ray_body, target_body) = r.bodies(&rays[..case.word(0) as usize], 9.0);
+            r.set_script(&[Some(([1.0, 2.0, 3.0, 0.5], 0.1)), None]);
             let (collector, _seen) = collector_with_snapshot(&mut r);
             args![0x5555u32, ray_body, target_body, 0u32, collector].to_vec()
         })
@@ -1875,7 +1921,6 @@ mod hkpmultirayconvexagent_scene {
             0x00d3_77d0,
             hkpmultirayconvexagent_scene::the_registration_hands_over_two_records(Ptr)
         ))
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -2576,15 +2621,20 @@ mod hkpmultithreadedsimulation_scene {
             0x00d0_26e0,
             hkpmultithreadedsimulation_scene::mt_entity_entity_broad_phase_listener_add_collision_pair(Ptr, u32)
         ))
-            .goes_by_address(&[0x00cc_0f40])
-            .allow_nan_payloads()
+            .goes_by_address(&[0x00cc_0f40, 0x00c8_5750, 0x00c9_0940])
             .max_calls(2000)
-            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
             .setup(|e, case| {
-                let in_step: bool = false;
+                let in_step: bool = case.word(0) == 2;
                 let agent_type: u8 = 2;
 
                 memory(e);
+                e.register_double(0x00c9_0940, |e, a| {
+                    let block = e.mem.alloc(a[2] * 4);
+                    e.mem.set_u32(a[1], block);
+                    e.mem.set_u32(a[1] + 8, 4);
+                    Ret::default()
+                });
                 let world = e.mem.alloc(0x100);
                 let holder = e.mem.alloc(0x40);
                 let table = e.mem.alloc(0x2000);
@@ -2606,8 +2656,8 @@ mod hkpmultithreadedsimulation_scene {
                 e.mem.set_u32(second.2 + 0xcc, 8);
                 let pair = pair_of(
                     e,
-                    if case.word(0) == 0 { first.0 } else { second.0 },
-                    if case.word(0) == 0 { second.0 } else { first.0 },
+                    if case.word(0) == 1 { second.0 } else { first.0 },
+                    if case.word(0) == 1 { first.0 } else { second.0 },
                 );
                 let w = ListenerWorld { e, listener, pair };
                 w.e.register(ADD_AGENT, |_, _| Ret::default());
@@ -2623,15 +2673,20 @@ mod hkpmultithreadedsimulation_scene {
             0x00d0_27c0,
             hkpmultithreadedsimulation_scene::mt_entity_entity_broad_phase_listener_remove_collision_pair(Ptr, u32)
         ))
-            .goes_by_address(&[0x00cc_10b0])
-            .allow_nan_payloads()
+            .goes_by_address(&[0x00cc_10b0, 0x00c8_5750, 0x00c9_0940])
             .max_calls(2000)
-            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
             .setup(|e, case| {
-                let in_step: bool = false;
+                let in_step: bool = case.word(0) == 2;
                 let agent_type: u8 = 2;
 
                 memory(e);
+                e.register_double(0x00c9_0940, |e, a| {
+                    let block = e.mem.alloc(a[2] * 4);
+                    e.mem.set_u32(a[1], block);
+                    e.mem.set_u32(a[1] + 8, 4);
+                    Ret::default()
+                });
                 let world = e.mem.alloc(0x100);
                 let holder = e.mem.alloc(0x40);
                 let table = e.mem.alloc(0x2000);
@@ -2653,7 +2708,7 @@ mod hkpmultithreadedsimulation_scene {
                 e.mem.set_u32(second.2 + 0xcc, 8);
                 let pair = pair_of(e, first.0, second.0);
                 let w = ListenerWorld { e, listener, pair };
-                let found = 0x5150 * case.word(0);
+                let found = if case.word(0) == 1 { 0x5150 } else { 0 };
                 w.e.register_double(FIND_AGENT, move |_, _| Ret {
                     eax: found,
                     ..Ret::default()
@@ -2837,7 +2892,6 @@ mod hkpmultispheretriangleagent_sdk {
             0x00d3_89f0,
             hkpmultispheretriangleagent_sdk::registration_makes_two_records(u32)
         ))
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -2913,10 +2967,9 @@ mod hkppaircollisionfilter_sdk {
             0x00de_f1e0,
             hkppaircollisionfilter_sdk::counters_keep_their_high_half(Ptr, u32, u32) -> u32
         ))
-        .goes_by_address(&[0x00c8_5750])
-        .allow_nan_payloads()
+        .goes_by_address(&[0x00c8_5750, 0x00cb_2000])
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             e.map(ROUTER, 0x20);
             e.mem.set_u32(ROUTER + 0x10, ALLOCATOR);
@@ -2927,10 +2980,22 @@ mod hkppaircollisionfilter_sdk {
 
             let counters = counter_map(e);
             let filter = e.mem.alloc(0x60);
-            counters.borrow_mut().insert(
-                0x0000_0004_0000_0005,
-                0x1_0000_0000 + u64::from(case.word(0)),
-            );
+            match case.word(0) {
+                0 => {
+                    counters
+                        .borrow_mut()
+                        .insert(0x0000_0004_0000_0005, 0x1_0000_0000);
+                }
+                1 => {
+                    counters
+                        .borrow_mut()
+                        .insert(0x0000_0004_0000_0005, 0x1_0000_0001);
+                }
+                2 => {
+                    counters.borrow_mut().insert(0x0000_0004_0000_0005, 1);
+                }
+                _ => {}
+            }
             args![filter, 4u32, 5u32].to_vec()
         })
         .goes_by_address(&[0x00cb_1cb0, 0x00cb_1bc0])
@@ -2945,7 +3010,6 @@ mod hkppaircollisionfilter_sdk {
             hkppaircollisionfilter_sdk::counting_a_pair_up_and_down_uses_the_symmetric_key(Ptr, u32, u32) -> u32
         ))
             .goes_by_address(&[0x00c8_5750])
-            .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
             .setup(|e, case| {
@@ -3036,7 +3100,7 @@ mod hkpmultithreadedsimulation_threaded_steps {
         ))
         .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             let stream = e.mem.alloc(32);
@@ -3054,12 +3118,8 @@ mod hkpmultithreadedsimulation_threaded_steps {
             e.mem.set_u32(world + 0x1b8, violations);
             e.mem.set_u32(world + 0x94, 1);
             e.mem.set_u32(0x0126_9200, 1);
-            e.mem.set_u8(sim + 0x68, case.word(0) as u8);
+            e.mem.set_u8(sim + 0x68, (case.word(0) & 1) as u8);
             e.register_double(0x00c9_1180, |_, _| Ret {
-                eax: 0,
-                ..Ret::default()
-            });
-            e.register_double(0x00c9_10b0, |_, _| Ret {
                 eax: 0,
                 ..Ret::default()
             });
@@ -3067,10 +3127,73 @@ mod hkpmultithreadedsimulation_threaded_steps {
                 eax: 0,
                 ..Ret::default()
             });
-
-            args![sim, 0u32, 0u32].to_vec()
+            if case.word(0) < 2 {
+                e.register_double(0x00c9_10b0, |_, _| Ret::default());
+                return args![sim, 0u32, 0u32].to_vec();
+            }
+            let islands = e.mem.alloc(12);
+            let [old, high, low] = [0, 1, 2].map(|i| {
+                let island = e.mem.alloc(0x50);
+                e.mem.set_u16(island + 0x20, 0x7777);
+                e.mem.set_u32(islands + 4 * i, island);
+                island
+            });
+            let count = case.word(0);
+            e.mem.set_u32(sim + 0xb8, 1);
+            e.mem.set_u32(world + 0x28, islands);
+            e.mem.set_u32(world + 0x2c, count);
+            e.register_double(0x00dd_7d00, move |e, a| {
+                assert_eq!(a, [islands + 4, 0, 1, 0x00d0_2220]);
+                e.mem.set_u32(islands + 4, low);
+                e.mem.set_u32(islands + 8, high);
+                Ret::default()
+            });
+            e.register_double(0x00c9_10b0, move |e, _| {
+                assert_eq!(e.mem.u16(old + 0x20), 0x7777);
+                let ordered = if count == 3 { [low, high] } else { [high, low] };
+                for i in 1..count {
+                    let island = ordered[(i - 1) as usize];
+                    assert_eq!(e.mem.u32(islands + i * 4), island);
+                    assert_eq!(u32::from(e.mem.u16(island + 0x20)), i);
+                }
+                Ret::default()
+            });
+            let queue = e.mem.alloc(8);
+            let pool = e.mem.alloc(4);
+            let table = e.mem.alloc(0x14);
+            e.mem.set_u32(pool, table);
+            e.mem.set_u32(table + 12, 0x0300_0030);
+            e.mem.set_u32(table + 16, 0x0300_0034);
+            e.mem.set_u32(queue, 0x77);
+            e.register_double(0x00d0_4440, |e, a| e.mem.u32(a[0]).into_ret());
+            for (addr, offset) in [(0x00d0_49d0, 4), (0x00d0_4450, 0)] {
+                e.register_double(addr, move |e, a| {
+                    e.mem.set_u32(a[0] + offset, a[1]);
+                    Ret::default()
+                });
+            }
+            e.register_double(0x0300_0030, move |e, a| {
+                assert_eq!(a, [pool, queue, 11]);
+                assert_eq!((e.mem.u32(queue), e.mem.u32(queue + 4)), (2, 1));
+                Ret::default()
+            });
+            e.register_double(0x0300_0034, move |e, a| {
+                assert_eq!(a, [pool]);
+                assert_eq!((e.mem.u32(queue), e.mem.u32(queue + 4)), (0x77, 0));
+                Ret::default()
+            });
+            args![sim, queue, pool].to_vec()
         })
-        .goes_by_address(&[0x00c9_1180, 0x00c9_10b0, 0x00c9_1190, 0x00c9_3570])
+        .goes_by_address(&[
+            0x00c9_1180,
+            0x00c9_10b0,
+            0x00c9_1190,
+            0x00c9_3570,
+            0x00dd_7d00,
+            0x00d0_4440,
+            0x00d0_49d0,
+            0x00d0_4450,
+        ])
         .run()
         .assert_same();
     }

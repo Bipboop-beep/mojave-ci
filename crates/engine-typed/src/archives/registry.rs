@@ -32,14 +32,6 @@ pub(super) const DELETING_DESTRUCTOR: u32 = 0;
 /// The memory manager and its `Deallocate` (thiscall, one word).
 pub(super) const MEMORY_MANAGER: u32 = 0x011f_6238;
 const DEALLOCATE: u32 = 0x00aa_4060;
-/// `NiTPointerList<NiPointer<Archive>>`: append (`00afcc10`), remove (`00afc960`), empty
-/// (`00afcaf0`) and destroy (`00afc7f0`), each thiscall on the list.
-const LIST_ADD_TAIL: u32 = 0x00af_cc10;
-const LIST_REMOVE: u32 = 0x00af_c960;
-const LIST_REMOVE_ALL: u32 = 0x00af_caf0;
-const LIST_DESTRUCTOR: u32 = 0x00af_c7f0;
-/// `NiPointer<Archive>::operator=` (`00afd1b0`, thiscall on the pointer, one word).
-const POINTER_ASSIGN: u32 = 0x00af_d1b0;
 /// The archive's file name (`Archive` vtable +0x18).
 const FILE_NAME_SLOT: u32 = 0x18;
 /// The `FileFinder` pointer; its lookup is `00afe0d0`.
@@ -65,11 +57,15 @@ pub(super) fn archive_pointer(row: u32, index: u32) -> u32 {
 }
 
 fn assign_null(e: &mut Engine, pointer: u32) {
-    e.call(POINTER_ASSIGN, &args![pointer, 0u32]);
+    typed_call!(
+        FAMILY,
+        0x00af_d1b0,
+        super::records::assign(e, Ptr::new(pointer), 0)
+    );
 }
 
 /// `archive` in an `NiPointer` temporary (a reference held) handed to the list's `method`.
-fn with_held(e: &mut Engine, archive: u32, method: u32) {
+fn with_held(e: &mut Engine, archive: u32, method: impl FnOnce(&mut Engine, Ptr, Ptr)) {
     e.with_stack(4, |e, temporary| {
         let temporary = temporary.addr();
         e.mem.set_u32(temporary, archive);
@@ -78,7 +74,7 @@ fn with_held(e: &mut Engine, archive: u32, method: u32) {
             add_ref(e, held);
         }
         let head = e.mem.u32(ARCHIVE_LIST);
-        e.call(method, &args![head, temporary]);
+        method(e, Ptr::new(head), Ptr::new(temporary));
         let held = e.mem.u32(temporary);
         if held != 0 {
             release(e, held);
@@ -126,7 +122,9 @@ pub fn find_by_name(e: &mut Engine, name: Ptr) -> u32 {
 pub fn add(e: &mut Engine, archive: u32) {
     sync_direct::enter_critical_section(e, ARCHIVE_LIST_LOCK);
     if e.mem.u32(ARCHIVE_LIST) != 0 {
-        with_held(e, archive, LIST_ADD_TAIL);
+        with_held(e, archive, |e, list, item| {
+            typed_call!(FAMILY, 0x00af_cc10, super::records::append(e, list, item))
+        });
     }
     sync_direct::leave_critical_section(e, ARCHIVE_LIST_LOCK);
 }
@@ -140,7 +138,9 @@ pub fn remove(e: &mut Engine, archive: u32) -> bool {
         return false;
     }
     sync_direct::enter_critical_section(e, ARCHIVE_LIST_LOCK);
-    with_held(e, archive, LIST_REMOVE);
+    with_held(e, archive, |e, list, item| {
+        typed_call!(FAMILY, 0x00af_c960, super::records::remove(e, list, item))
+    });
     for index in 0..ARCHIVE_POINTERS_PER_ROW {
         for row in 0..2 {
             let pointer = archive_pointer(row, index);
@@ -237,10 +237,18 @@ fn free_hash_array(e: &mut Engine, holder: u32) {
 pub fn shut_down(e: &mut Engine) {
     if e.mem.u32(ARCHIVE_LIST) != 0 {
         let list = e.mem.u32(ARCHIVE_LIST);
-        e.call(LIST_REMOVE_ALL, &args![list]);
+        typed_call!(
+            FAMILY,
+            0x00af_caf0,
+            super::records::clear(e, Ptr::new(list))
+        );
         let list = e.mem.u32(ARCHIVE_LIST);
         if list != 0 {
-            e.call(LIST_DESTRUCTOR, &args![list]);
+            typed_call!(
+                FAMILY,
+                0x00af_c7f0,
+                super::records::destroy_list(e, Ptr::new(list))
+            );
             e.call(DEALLOCATE, &args![MEMORY_MANAGER, list]);
         }
         e.mem.set_u32(ARCHIVE_LIST, 0);

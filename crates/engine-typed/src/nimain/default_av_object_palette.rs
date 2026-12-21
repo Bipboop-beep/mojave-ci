@@ -38,9 +38,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 
-const STREAM_RESOLVE_LINK_ID: u32 = 0x00a6_4620;
-const STREAM_LOAD_C_STRING: u32 = 0x00a6_4ce0;
-const STREAM_SAVE_C_STRING: u32 = 0x00a6_4160;
 const FIXED_STRING_FROM_CHARS: u32 = 0x00a5_b690;
 const MAP_REMOVE_AT: u32 = 0x00aa_0250;
 const SPRINTF: u32 = 0x00ec_623a;
@@ -205,7 +202,11 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
                 )
             );
             let key = e.mem.u32(slot);
-            e.call(STREAM_SAVE_C_STRING, &args![stream, key]);
+            typed_call!(
+                super::FAMILY,
+                0x00a6_4160,
+                super::stream::save_c_string(e, stream.cast(), key)
+            );
             let object = e.mem.u32(value);
             e.vcall(stream.addr(), SLOT_SAVE_LINK_ID, &args![object]);
             name_release(e, key);
@@ -333,7 +334,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00a8_8a40,
         crate::animation::forwarding::ni_interpolator_load_binary(e, this, stream)
     );
-    let scene = e.call(STREAM_RESOLVE_LINK_ID, &args![stream]).u32();
+    let scene = typed_call!(
+        super::FAMILY,
+        0x00a6_4620,
+        super::stream::resolve_link_id(e, stream.cast())
+    );
     e.mem.set_u32(this.addr() + FIELD_SCENE, scene);
     e.with_stack(0x0c, |e, locals| {
         let count_word = locals.addr();
@@ -345,8 +350,16 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             let remaining = e.mem.u32(count_word) - 1;
             e.mem.set_u32(count_word, remaining);
             e.mem.set_u32(string, 0);
-            e.call(STREAM_LOAD_C_STRING, &args![stream, string]);
-            let object = e.call(STREAM_RESOLVE_LINK_ID, &args![stream]).u32();
+            typed_call!(
+                super::FAMILY,
+                0x00a6_4ce0,
+                super::stream::load_c_string(e, stream.cast(), Ptr::new(string))
+            );
+            let object = typed_call!(
+                super::FAMILY,
+                0x00a6_4620,
+                super::stream::resolve_link_id(e, stream.cast())
+            );
             let chars = e.mem.u32(string);
             if chars != 0 && object != 0 {
                 let fixed = e.call(FIXED_STRING_FROM_CHARS, &args![chars]).u32();

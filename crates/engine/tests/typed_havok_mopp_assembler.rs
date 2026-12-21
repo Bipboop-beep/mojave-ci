@@ -193,6 +193,8 @@ mod hkpmoppdefaultassembler_monitoring {
         }
     }
 
+    const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+
     #[test]
     fn hkp_mopp_default_assembler_find_planes() {
         Diff::new(entry!(
@@ -201,11 +203,17 @@ mod hkpmoppdefaultassembler_monitoring {
                 Ptr, Ptr, Ptr, Ptr, Ptr
             )
         ))
+        .control_words(ROUNDING_BY_THREAD)
         .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
-            let extents = [case.word(0) as f32, 0.0, 2.0];
+            let extents = match case.word(0) {
+                0 => [0.0f32, 0.0, 1.75],
+                1 => [1.3, 0.0, -2.7],
+                2 => [2.1, -1.6, 0.85],
+                _ => [0.0, -0.37, 0.0],
+            };
             install_float_doubles(e);
             map_split_constants(e);
             let this = e.mem.alloc(0x80);
@@ -216,12 +224,18 @@ mod hkpmoppdefaultassembler_monitoring {
                 e.mem.set_f32(vector + 4 * lane as u32, value);
             }
             e.mem.set_u32(node + 0x60, vector);
-            e.mem.set_f32(this + 0x3c, 2.0);
+            e.mem.set_f32(this + 0x30, 1.125);
+            e.mem.set_f32(this + 0x34, -0.625);
+            e.mem.set_f32(this + 0x38, 0.375);
+            e.mem.set_f32(this + 0x3c, 2.3);
             let outputs = e.mem.alloc(8);
-            e.mem.set_f32(this + 0x38, 1.0);
-            e.mem.set_f32(node + 0x64, 5.0);
-            e.mem.set_f32(node + 0x68, 9.0);
+            e.mem.write(outputs, &[0x6b; 8]);
+            e.mem.set_f32(node + 0x64, 5.17);
+            e.mem.set_f32(node + 0x68, 9.83);
             e.mem.set_u32(info + 0x24, 2);
+            e.mem.set_i32(info + 0x28, 3);
+            e.mem.set_i32(info + 0x2c, -2);
+            e.mem.set_i32(info + 0x30, 5);
             args![this, node, info, outputs, outputs + 4].to_vec()
         })
         .goes_by_address(&[0x00cb_fd80, 0x00cb_fef0])

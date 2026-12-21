@@ -53,7 +53,6 @@ const PLAYER: u32 = 0x011d_ea3c;
 /// handle to fill, the name, flags).
 const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
 /// `BSSoundHandle::Play` (engine map, `00ad8830`, `thiscall`, one word).
-const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 /// `"FXCrippleHead"`.
 const CRIPPLE_HEAD_SOUND: u32 = 0x0107_9c38;
 /// A byte that must be set for `GetConcussion` to answer (`0118abb1`).
@@ -254,7 +253,11 @@ pub fn concussion_effect_check_apply_concussion(
                         &args![audio, handle, CRIPPLE_HEAD_SOUND, 0x101u32],
                     )
                     .u32();
-                e.call(SOUND_HANDLE_PLAY, &args![filled, 0u32]);
+                engine_core::typed_call!(
+                    crate::bs_audio::FAMILY,
+                    0x00ad_8830,
+                    crate::bs_audio::handle::play(e, crate::word_as(filled), crate::word_as(0u32))
+                );
                 typed_call!(
                     crate::dispatch::FAMILY,
                     0x0048_3710,

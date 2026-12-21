@@ -507,7 +507,7 @@ fn set_error(e: &mut Engine, this: Ptr<NiStream>, code: u32, copy: u32, text: u3
 
 /// Appends a value to a `NiTPrimitiveSet<unsigned int>`: doubles the
 /// capacity (1 from 0) through `Realloc` when it is full.
-fn set_add(e: &mut Engine, set: Ptr<NiTPrimitiveSet>, value: u32) {
+fn set_add(e: &mut Engine, set: Ptr<NiTPrimitiveSet>, read_value: impl FnOnce(&Engine) -> u32) {
     let capacity = e.get(set, NiTPrimitiveSet::m_uiAlloced);
     if e.get(set, NiTPrimitiveSet::m_uiUsed) == capacity {
         let grown = if capacity == 0 {
@@ -519,8 +519,10 @@ fn set_add(e: &mut Engine, set: Ptr<NiTPrimitiveSet>, value: u32) {
     }
     let used = e.get(set, NiTPrimitiveSet::m_uiUsed);
     let base = e.get(set, NiTPrimitiveSet::m_pBase);
+    let value = read_value(e);
     e.mem
         .set_u32(base.wrapping_add(used.wrapping_mul(4)), value);
+    let used = e.get(set, NiTPrimitiveSet::m_uiUsed);
     e.set(set, NiTPrimitiveSet::m_uiUsed, used.wrapping_add(1));
 }
 
@@ -866,26 +868,30 @@ pub fn fn_00a636f0(e: &mut Engine, this: Ptr<NiStream>, path: Ptr) {
 /// non-empty elements, takes a reference on the new string and drops the one
 /// on the old, then stores the handle at `*value`.
 pub fn fn_00a63730(e: &mut Engine, this: Ptr<NiTLargeArray>, index: u32, value: Ptr) {
-    let handle = e.mem.u32(value.addr());
     let used = e.get(this, NiTLargeArray::m_uiSize);
-    let count = e.get(this, NiTLargeArray::m_uiESize);
     if index >= used {
         e.set(this, NiTLargeArray::m_uiSize, index.wrapping_add(1));
-        if handle != empty_handle(e) {
+        if e.mem.u32(value.addr()) != empty_handle(e) {
+            let count = e.get(this, NiTLargeArray::m_uiESize);
             e.set(this, NiTLargeArray::m_uiESize, count.wrapping_add(1));
         }
     } else {
+        let empty = empty_handle(e);
+        let occupied = e.mem.u32(value.addr()) != empty;
         let base = e.get(this, NiTLargeArray::m_pBase);
-        let old = e.mem.u32(base.wrapping_add(index.wrapping_mul(4)));
-        if handle != empty_handle(e) {
-            if old == empty_handle(e) {
-                e.set(this, NiTLargeArray::m_uiESize, count.wrapping_add(1));
-            }
-        } else if old != empty_handle(e) {
-            e.set(this, NiTLargeArray::m_uiESize, count.wrapping_sub(1));
+        let was_occupied = e.mem.u32(base.wrapping_add(index.wrapping_mul(4))) != empty;
+        if occupied != was_occupied {
+            let count = e.get(this, NiTLargeArray::m_uiESize);
+            let count = if occupied {
+                count.wrapping_add(1)
+            } else {
+                count.wrapping_sub(1)
+            };
+            e.set(this, NiTLargeArray::m_uiESize, count);
         }
     }
     let base = e.get(this, NiTLargeArray::m_pBase);
+    let handle = e.mem.u32(value.addr());
     let slot = base.wrapping_add(index.wrapping_mul(4));
     if e.mem.u32(slot) != handle {
         if handle != empty_handle(e) {
@@ -949,8 +955,8 @@ fn free_copied_keys(e: &mut Engine, this: Ptr<NiTPointerMap>) {
     if e.mem.u8(this.addr().wrapping_add(MAP_COPY_KEYS)) == 0 {
         return;
     }
-    let buckets = e.get(this, NiTPointerMap::m_uiHashSize);
-    for bucket in 0..buckets {
+    let mut bucket = 0u32;
+    while bucket < e.get(this, NiTPointerMap::m_uiHashSize) {
         let table = e.get(this, NiTPointerMap::m_ppkHashTable);
         let mut node = e.mem.u32(table.wrapping_add(bucket.wrapping_mul(4)));
         while node != 0 {
@@ -959,6 +965,7 @@ fn free_copied_keys(e: &mut Engine, this: Ptr<NiTPointerMap>) {
             free(e, key);
             node = next;
         }
+        bucket += 1;
     }
 }
 
@@ -1238,7 +1245,7 @@ pub fn fn_00a63cb0(e: &mut Engine, this: Ptr<NiStream>, object: Ptr) {
         let children = e.mem.u32(node.wrapping_add(0xa0));
         let child = e.mem.u32(children.wrapping_add(index.wrapping_mul(4)));
         if child != 0 {
-            fn_00a63cb0(e, this, Ptr::new(child));
+            e.call(0x00a6_3cb0, &args![this, child]);
         }
         index += 1;
     }
@@ -1263,7 +1270,7 @@ pub fn fn_00a63d10(e: &mut Engine, this: Ptr<NiStream>) {
             while class != 0 {
                 if class == NODE_CLASS_RECORD {
                     if e.mem.u32(object.wrapping_add(0x18)) == 0 {
-                        fn_00a63cb0(e, this, Ptr::new(object));
+                        e.call(0x00a6_3cb0, &args![this, object]);
                     }
                     break;
                 }
@@ -1281,12 +1288,17 @@ pub fn fn_00a63d10(e: &mut Engine, this: Ptr<NiStream>) {
 pub fn ni_stream_save_top_level_objects(e: &mut Engine, this: Ptr<NiStream>) {
     let top = this.at(NiStream::m_kTopObjects);
     let count = e.get(top, NiTLargeArray::m_uiSize);
-    write_u32(e, this, count);
-    for index in 0..count {
-        let base = e.get(top, NiTLargeArray::m_pBase);
-        let object = e.mem.u32(base.wrapping_add(index.wrapping_mul(4)));
-        e.vcall(this.addr(), SLOT_SAVE_LINK_ID, &args![object]);
-    }
+    e.with_stack(4, |e, local| {
+        e.mem.set_u32(local.addr(), count);
+        write_from(e, this, local.addr(), 4, 4);
+        let mut index = 0u32;
+        while index < e.mem.u32(local.addr()) {
+            let base = e.get(top, NiTLargeArray::m_pBase);
+            let object = e.mem.u32(base.wrapping_add(index.wrapping_mul(4)));
+            e.vcall(this.addr(), SLOT_SAVE_LINK_ID, &args![object]);
+            index += 1;
+        }
+    });
 }
 
 // Translated from 00a63df0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1296,10 +1308,15 @@ pub fn ni_stream_save_top_level_objects(e: &mut Engine, this: Ptr<NiStream>) {
 pub fn ni_stream_pre_save_object_size_table(e: &mut Engine, this: Ptr<NiStream>) -> u32 {
     let stream = e.get(this, NiStream::m_pkOstr);
     let position = e.vcall(stream, STREAM_SLOT_GET_POSITION, &args![]).u32();
-    let count = e.get(this.at(NiStream::m_kObjects), NiTLargeArray::m_uiSize);
-    for _ in 0..count {
-        write_u32(e, this, 0);
-    }
+    let objects = this.at(NiStream::m_kObjects);
+    e.with_stack(4, |e, placeholder| {
+        e.mem.set_u32(placeholder.addr(), 0);
+        let mut index = 0u32;
+        while index < e.get(objects, NiTLargeArray::m_uiSize) {
+            write_from(e, this, placeholder.addr(), 4, 4);
+            index += 1;
+        }
+    });
     position
 }
 
@@ -1322,11 +1339,12 @@ pub fn ni_stream_save_object_size_table(
         &args![position.wrapping_sub(current)],
     );
     let sizes = this.at(NiStream::m_kObjectSizes);
-    let count = e.get(sizes, NiTLargeArray::m_uiSize);
-    for index in 0..count {
+    let mut index = 0u32;
+    while index < e.get(sizes, NiTLargeArray::m_uiSize) {
         let base = e.get(sizes, NiTLargeArray::m_pBase);
         let size = e.mem.u32(base.wrapping_add(index.wrapping_mul(4)));
         write_u32(e, this, size);
+        index += 1;
     }
     true
 }
@@ -1371,8 +1389,12 @@ pub fn fn_00a63ee0(e: &mut Engine, this: Ptr<NiStream>) {
             } else {
                 e.mem.u32(handle.wrapping_sub(4))
             };
-            write_u32(e, this, length);
-            write_from(e, this, handle, length, 1);
+            e.with_stack(4, |e, local| {
+                e.mem.set_u32(local.addr(), length);
+                write_from(e, this, local.addr(), 4, 4);
+                let length = e.mem.u32(local.addr());
+                write_from(e, this, handle, length, 1);
+            });
             counter = counter.wrapping_add(1);
             index = counter & 0xffff;
             if index >= e.get(strings, NiTLargeArray::m_uiSize) {
@@ -1447,10 +1469,14 @@ pub fn fn_00a64160(e: &mut Engine, this: Ptr<NiStream>, string: u32) {
             length += 1;
         }
     }
-    write_u32(e, this, length);
-    if length != 0 {
-        write_from(e, this, string, length, 1);
-    }
+    e.with_stack(4, |e, local| {
+        e.mem.set_u32(local.addr(), length);
+        write_from(e, this, local.addr(), 4, 4);
+        let length = e.mem.u32(local.addr());
+        if length != 0 {
+            write_from(e, this, string, length, 1);
+        }
+    });
 }
 
 // Translated from 00a641f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1462,7 +1488,7 @@ pub fn ni_stream_save_fixed_string(e: &mut Engine, this: Ptr<NiStream>, string: 
         write_from(e, this, NO_STRING_INDEX, 4, 4);
         return;
     }
-    let index = fn_00a633f0(e, this, string);
+    let index = e.call(0x00a6_33f0, &args![this, string]).u32();
     write_u32(e, this, index);
 }
 
@@ -1540,13 +1566,14 @@ fn leave_cleanup(e: &mut Engine) {
 /// section, empties the top-level objects, the fixed strings and the sizes.
 pub fn ni_stream_remove_all_objects(e: &mut Engine, this: Ptr<NiStream>) {
     enter_cleanup(e);
-    fn_00a64250(e, this.at(NiStream::m_kTopObjects));
-    fn_00a637d0(e, this.at(NiStream::m_kFixedStrings));
+    e.call(0x00a6_4250, &args![this.at(NiStream::m_kTopObjects)]);
+    e.call(0x00a6_37d0, &args![this.at(NiStream::m_kFixedStrings)]);
     let sizes = this.at(NiStream::m_kObjectSizes);
-    let count = e.get(sizes, NiTLargeArray::m_uiSize);
-    for index in 0..count {
+    let mut index = 0u32;
+    while index < e.get(sizes, NiTLargeArray::m_uiSize) {
         let base = e.get(sizes, NiTLargeArray::m_pBase);
         e.mem.set_u32(base.wrapping_add(index.wrapping_mul(4)), 0);
+        index += 1;
     }
     e.set(sizes, NiTLargeArray::m_uiSize, 0);
     e.set(sizes, NiTLargeArray::m_uiESize, 0);
@@ -1571,8 +1598,10 @@ pub fn ni_stream_change_object(e: &mut Engine, this: Ptr<NiStream>, object: u32)
 /// `NiStream::ReadLinkID` (Xbox PDB): reads a link id and adds it to the
 /// set of link ids.
 pub fn ni_stream_read_link_id(e: &mut Engine, this: Ptr<NiStream>) {
-    let id = read_u32(e, this);
-    set_add(e, this.at(NiStream::m_kLinkIDs), id);
+    e.with_stack(4, |e, id| {
+        read_into(e, this, id.addr(), 4, 4);
+        set_add(e, this.at(NiStream::m_kLinkIDs), |e| e.mem.u32(id.addr()));
+    });
 }
 
 // Translated from 00a64620 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1593,19 +1622,27 @@ pub fn ni_stream_resolve_link_id(e: &mut Engine, this: Ptr<NiStream>) -> u32 {
 /// count (`NiFlipController::LoadBinary`, `00a4f6b3`, keeps it).
 // 00a646f5 RET: EAX is the count local on both paths (00a646d4, 00a646e7).
 pub fn ni_stream_read_multiple_link_ids(e: &mut Engine, this: Ptr<NiStream>) -> u32 {
-    let count = read_u32(e, this);
-    set_add(e, this.at(NiStream::m_kLinkIDBlocks), count);
-    for _ in 0..count {
-        ni_stream_read_link_id(e, this);
-    }
-    count // 00a646d4/00a646e7: MOV EAX,[ESP+8] (the count), left in EAX at 00a646f5.
+    e.with_stack(4, |e, local| {
+        read_into(e, this, local.addr(), 4, 4);
+        set_add(e, this.at(NiStream::m_kLinkIDBlocks), |e| {
+            e.mem.u32(local.addr())
+        });
+        let mut count = e.mem.u32(local.addr());
+        let mut index = 0u32;
+        while index < count {
+            e.call(0x00a6_45b0, &args![this]);
+            count = e.mem.u32(local.addr());
+            index += 1;
+        }
+        count
+    })
 }
 
 // Translated from 00a64700 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `NiStream::SetNumberOfLinkIDs` (Xbox PDB): adds a block size to the
 /// set of block sizes.
 pub fn ni_stream_set_number_of_link_ids(e: &mut Engine, this: Ptr<NiStream>, count: u32) {
-    set_add(e, this.at(NiStream::m_kLinkIDBlocks), count);
+    set_add(e, this.at(NiStream::m_kLinkIDBlocks), |_| count);
 }
 
 // Translated from 00a64740 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1727,8 +1764,9 @@ pub fn ni_stream_save_header(e: &mut Engine, this: Ptr<NiStream>) {
             e.with_stack(4, |e, local| {
                 e.mem.set_u8(local.addr(), prefixed);
                 write_from(e, this, local.addr(), 1, 1);
+                let length = u32::from(e.mem.u8(local.addr()));
+                write_from(e, this, text, length, 1);
             });
-            write_from(e, this, text, prefixed as u32, 1);
         }
     }
     let swap = (e.mem.u8(endian) ^ 1) as u32;
@@ -1821,7 +1859,7 @@ pub fn fn_00a64b80(e: &mut Engine, this: Ptr<NiStream>) {
 /// block sizes and their indices.
 pub fn ni_stream_free_load_data(e: &mut Engine, this: Ptr<NiStream>) {
     enter_cleanup(e);
-    fn_00a64250(e, this.at(NiStream::m_kObjects));
+    e.call(0x00a6_4250, &args![this.at(NiStream::m_kObjects)]);
     reset_link_data(e, this);
     leave_cleanup(e);
 }
@@ -1845,24 +1883,34 @@ fn reset_link_data(e: &mut Engine, this: Ptr<NiStream>) {
 /// (`00aa1070`), stores the pointer at `*out` and reads the characters;
 /// otherwise stores null.
 pub fn ni_stream_load_c_string(e: &mut Engine, this: Ptr<NiStream>, out: Ptr) {
-    let length = read_u32(e, this) as i32;
-    if length > 0 {
-        let text = ni_allocate(e, (length as u32).wrapping_add(1));
-        e.mem.set_u32(out.addr(), text);
-        read_into(e, this, text, length as u32, 1);
-        e.mem.set_u8(text.wrapping_add(length as u32), 0);
-    } else {
-        e.mem.set_u32(out.addr(), 0);
-    }
+    e.with_stack(4, |e, local| {
+        read_into(e, this, local.addr(), 4, 4);
+        let length = e.mem.u32(local.addr());
+        if (length as i32) > 0 {
+            let text = ni_allocate(e, length.wrapping_add(1));
+            let length = e.mem.u32(local.addr());
+            e.mem.set_u32(out.addr(), text);
+            read_into(e, this, text, length, 1);
+            let text = e.mem.u32(out.addr());
+            let length = e.mem.u32(local.addr());
+            e.mem.set_u8(text.wrapping_add(length), 0);
+        } else {
+            e.mem.set_u32(out.addr(), 0);
+        }
+    });
 }
 
 // Translated from 00a64d80 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Reads a length and that many characters into `destination`, then the
 /// terminator. The length is not checked against the buffer.
 pub fn fn_00a64d80(e: &mut Engine, this: Ptr<NiStream>, destination: u32) {
-    let length = read_u32(e, this);
-    read_into(e, this, destination, length, 1);
-    e.mem.set_u8(destination.wrapping_add(length), 0);
+    e.with_stack(4, |e, local| {
+        read_into(e, this, local.addr(), 4, 4);
+        let length = e.mem.u32(local.addr());
+        read_into(e, this, destination, length, 1);
+        let length = e.mem.u32(local.addr());
+        e.mem.set_u8(destination.wrapping_add(length), 0);
+    });
 }
 
 /// Replaces the handle at `*slot` with the pooled string of `text`
@@ -1979,7 +2027,7 @@ pub fn fn_00a65140(e: &mut Engine, this: Ptr<NiTLargeArray>, new_size: u32) {
     if new_size == 0 {
         e.set(this, NiTLargeArray::m_pBase, 0);
     } else {
-        let created = fn_00a63ae0(e, new_size);
+        let created = e.call(0x00a6_3ae0, &args![new_size]).u32();
         e.set(this, NiTLargeArray::m_pBase, created);
         let mut index = 0u32;
         if e.get(this, NiTLargeArray::m_uiSize) != 0 {
@@ -2062,7 +2110,7 @@ pub fn ni_stream_destructor(e: &mut Engine, this: Ptr<NiStream>) {
             e.vcall(stream, 0, &args![1u32]);
         }
     }
-    ni_stream_remove_all_objects(e, this);
+    e.call(0x00a6_44f0, &args![this]);
     let procedure = e.get(this, NiStream::m_pkBGLoadProc);
     if procedure != 0 {
         e.vcall(procedure, 0, &args![1u32]);
@@ -2294,8 +2342,7 @@ pub fn ni_stream_load_rtti(e: &mut Engine, this: Ptr<NiStream>) -> bool {
             read_into(e, this, name.addr(), length, 1);
             e.mem.set_u8(name.addr().wrapping_add(length), 0);
             let version = e.get(this, NiStream::m_uiNifFileVersion);
-            let text = e.mem.cstr(name.addr());
-            if version < 0x1401_0001 && text == b"NiControllerManager" {
+            if version < 0x1401_0001 && e.mem.cstr(name.addr()) == b"NiControllerManager" {
                 set_error(e, this, ERROR_VERSION_TOO_OLD, STRCPY_S, TEXT_OLDER_FILES);
                 return false;
             }
@@ -2312,7 +2359,7 @@ pub fn ni_stream_load_rtti(e: &mut Engine, this: Ptr<NiStream>) -> bool {
                 );
                 e.mem.set_u32(slot, 0);
             }
-            if text == b"bhkConvexListShape" {
+            if e.mem.cstr(name.addr()) == b"bhkConvexListShape" {
                 e.mem.set_u32(slot, 0);
             }
             true
@@ -2368,7 +2415,7 @@ pub fn ni_stream_load_rtti(e: &mut Engine, this: Ptr<NiStream>) -> bool {
 pub fn fn_00a65b00(e: &mut Engine, this: Ptr<NiStream>) -> bool {
     let strings = this.at(NiStream::m_kFixedStrings);
     let count = read_u32(e, this);
-    fn_00a65140(e, strings, count);
+    e.call(0x00a6_5140, &args![strings, count]);
     let longest = read_u32(e, this);
     let buffer = ni_allocate(e, longest.wrapping_add(1));
     let mut counter = 0u32;
@@ -2385,7 +2432,7 @@ pub fn fn_00a65b00(e: &mut Engine, this: Ptr<NiStream>) -> bool {
             };
             e.with_stack(4, |e, holder| {
                 e.mem.set_u32(holder.addr(), handle);
-                fn_00a63730(e, strings, index, holder);
+                e.call(0x00a6_3730, &args![strings, index, holder]);
             });
             if handle != empty_handle(e) {
                 handle_release(e, handle);
@@ -2405,17 +2452,17 @@ pub fn fn_00a65b00(e: &mut Engine, this: Ptr<NiStream>) -> bool {
 /// clean-up as `FreeLoadData`.
 fn clean_up_after_load(e: &mut Engine, this: Ptr<NiStream>) {
     enter_cleanup(e);
-    fn_00a64250(e, this.at(NiStream::m_kObjects));
+    e.call(0x00a6_4250, &args![this.at(NiStream::m_kObjects)]);
     reset_link_data(e, this);
     leave_cleanup(e);
 }
 
 /// The check each pass of the load loops makes: status 3 (suspend requested)
 /// becomes 4 and the loading thread is suspended.
-fn suspend_if_requested(e: &mut Engine, this: Ptr<NiStream>) {
-    if e.get(this, NiStream::m_eBackgroundLoadStatus) == STATUS_SUSPEND_REQUESTED {
-        e.set(this, NiStream::m_eBackgroundLoadStatus, STATUS_SUSPENDED);
+fn suspend_if_requested(e: &mut Engine, this: Ptr<NiStream>, status: u32) {
+    if status == STATUS_SUSPEND_REQUESTED {
         let thread = e.get(this, NiStream::m_pkThread);
+        e.set(this, NiStream::m_eBackgroundLoadStatus, STATUS_SUSPENDED);
         e.call(THREAD_SUSPEND, &args![thread]);
     }
 }
@@ -2442,10 +2489,10 @@ pub fn ni_stream_load_stream(e: &mut Engine, this: Ptr<NiStream>) -> bool {
     e.set(this, NiStream::m_uiPostLink, 0);
     e.set(this, NiStream::m_uiLink, 0);
     e.set(this, NiStream::m_uiLoad, 0);
-    ni_stream_remove_all_objects(e, this);
+    e.call(0x00a6_44f0, &args![this]);
     let version = e.get(this, NiStream::m_uiNifFileVersion);
     let has_class_table = version >= 0x0500_0001;
-    if has_class_table && !ni_stream_load_rtti(e, this) {
+    if has_class_table && !e.call(0x00a6_5800, &args![this]).bool() {
         return false;
     }
     if e.get(this, NiStream::m_uiNifFileVersion) > 0x1402_0004
@@ -2455,20 +2502,23 @@ pub fn ni_stream_load_stream(e: &mut Engine, this: Ptr<NiStream>) -> bool {
     {
         return false;
     }
-    if e.get(this, NiStream::m_uiNifFileVersion) > 0x1401_0000 && !fn_00a65b00(e, this) {
+    if e.get(this, NiStream::m_uiNifFileVersion) > 0x1401_0000
+        && !e.call(0x00a6_5b00, &args![this]).bool()
+    {
         return false;
     }
     if e.get(this, NiStream::m_uiNifFileVersion) > 0x0500_0005 {
-        fn_00a647f0(e, this);
+        e.call(0x00a6_47f0, &args![this]);
     }
     let objects = this.at(NiStream::m_kObjects);
     let total = e.get(objects, NiTLargeArray::m_uiMaxSize);
     while e.get(this, NiStream::m_uiLoad) < total {
-        if e.get(this, NiStream::m_eBackgroundLoadStatus) == STATUS_CANCELLED {
+        let status = e.get(this, NiStream::m_eBackgroundLoadStatus);
+        if status == STATUS_CANCELLED {
             clean_up_after_load(e, this);
             return false;
         }
-        suspend_if_requested(e, this);
+        suspend_if_requested(e, this, status);
         if has_class_table {
             let index = e.get(this, NiStream::m_uiLoad);
             let base = e.get(objects, NiTLargeArray::m_pBase);
@@ -2476,6 +2526,7 @@ pub fn ni_stream_load_stream(e: &mut Engine, this: Ptr<NiStream>) -> bool {
             if object == 0 {
                 let stream = e.get(this, NiStream::m_pkIstr);
                 e.vcall(stream, STREAM_SLOT_GET_POSITION, &args![]);
+                let index = e.get(this, NiStream::m_uiLoad);
                 let sizes = e.get(this.at(NiStream::m_kObjectSizes), NiTLargeArray::m_pBase);
                 let size = e.mem.u32(sizes.wrapping_add(index.wrapping_mul(4)));
                 let stream = e.get(this, NiStream::m_pkIstr);
@@ -2484,7 +2535,7 @@ pub fn ni_stream_load_stream(e: &mut Engine, this: Ptr<NiStream>) -> bool {
                 e.vcall(object, OBJECT_SLOT_LOAD_BINARY, &args![this]);
             }
         } else if !e.vcall(this.addr(), SLOT_LOAD_OBJECT, &args![]).bool() {
-            ni_stream_free_load_data(e, this);
+            e.call(0x00a6_4ca0, &args![this]);
             return false;
         }
         let index = e.get(this, NiStream::m_uiLoad);
@@ -2496,7 +2547,8 @@ pub fn ni_stream_load_stream(e: &mut Engine, this: Ptr<NiStream>) -> bool {
         (NiStream::m_uiPostLink, OBJECT_SLOT_POST_LINK_OBJECT),
     ] {
         while e.get(this, member) < total {
-            suspend_if_requested(e, this);
+            let status = e.get(this, NiStream::m_eBackgroundLoadStatus);
+            suspend_if_requested(e, this, status);
             let index = e.get(this, member);
             let base = e.get(objects, NiTLargeArray::m_pBase);
             let object = e.mem.u32(base.wrapping_add(index.wrapping_mul(4)));
@@ -2507,11 +2559,12 @@ pub fn ni_stream_load_stream(e: &mut Engine, this: Ptr<NiStream>) -> bool {
             e.set(this, member, index.wrapping_add(1));
         }
     }
-    if e.get(this, NiStream::m_eBackgroundLoadStatus) != STATUS_CANCELLED {
-        suspend_if_requested(e, this);
+    let status = e.get(this, NiStream::m_eBackgroundLoadStatus);
+    if status != STATUS_CANCELLED {
+        suspend_if_requested(e, this, status);
         run_post_process_functions(e, this);
         if e.get(this, NiStream::m_eBackgroundLoadStatus) != STATUS_CANCELLED {
-            fn_00a63d10(e, this);
+            e.call(0x00a6_3d10, &args![this]);
             clean_up_after_load(e, this);
             return true;
         }
@@ -2594,9 +2647,9 @@ pub fn fn_00a65f80(e: &mut Engine, this: Ptr<NiTLargeArray>, value: Ptr) -> u32 
     }
     if e.get(this, NiTLargeArray::m_uiMaxSize) <= size {
         let grow = e.get(this, NiTLargeArray::m_uiGrowBy);
-        fn_00a65140(e, this, grow.wrapping_add(size));
+        e.call(0x00a6_5140, &args![this, grow.wrapping_add(size)]);
     }
-    fn_00a63730(e, this, size, value);
+    e.call(0x00a6_3730, &args![this, size, value]);
     size
 }
 
@@ -2604,7 +2657,7 @@ pub fn fn_00a65f80(e: &mut Engine, this: Ptr<NiTLargeArray>, value: Ptr) -> u32 
 /// Scalar deleting destructor of the loader map: [`fn_00a63850`], then the
 /// object freed when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_00a66030(e: &mut Engine, this: Ptr<NiTPointerMap>, flags: u32) -> Ptr<NiTPointerMap> {
-    fn_00a63850(e, this);
+    e.call(0x00a6_3850, &args![this]);
     delete_if_flagged(e, this.addr(), flags);
     this
 }
@@ -2613,7 +2666,7 @@ pub fn fn_00a66030(e: &mut Engine, this: Ptr<NiTPointerMap>, flags: u32) -> Ptr<
 /// Scalar deleting destructor of the type name map: [`fn_00a63910`], then
 /// the object freed when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_00a66050(e: &mut Engine, this: Ptr<NiTPointerMap>, flags: u32) -> Ptr<NiTPointerMap> {
-    fn_00a63910(e, this);
+    e.call(0x00a6_3910, &args![this]);
     delete_if_flagged(e, this.addr(), flags);
     this
 }
@@ -2719,8 +2772,9 @@ pub fn ni_stream_constructor(e: &mut Engine, this: Ptr<NiStream>) -> Ptr<NiStrea
     put(e, 0x278, 0x25);
     put(e, 0x280, 0);
     let buckets = ni_allocate(e, 0x94);
+    let count = e.mem.u32(at.wrapping_add(0x278));
     put(e, 0x27c, buckets);
-    e.call(MEMSET, &args![buckets, 0u32, 0x25u32 * 4]);
+    e.call(MEMSET, &args![buckets, 0u32, count.wrapping_mul(4)]);
     put(e, 0x274, REGISTER_MAP_VTABLE_109BD54);
     put(e, 0x2a0, 0);
     put(e, 0x2a4, 0);
@@ -2755,7 +2809,7 @@ pub fn ni_stream_scalar_deleting_destructor(
     this: Ptr<NiStream>,
     flags: u32,
 ) -> Ptr<NiStream> {
-    ni_stream_destructor(e, this);
+    e.call(0x00a6_5300, &args![this]);
     delete_if_flagged(e, this.addr(), flags);
     this
 }
@@ -2807,7 +2861,7 @@ pub fn ni_stream_register_fixed_string(e: &mut Engine, this: Ptr<NiStream>, stri
             }
         }
     }
-    fn_00a65f80(e, strings, string);
+    e.call(0x00a6_5f80, &args![strings, string]);
     true
 }
 
@@ -2820,7 +2874,7 @@ pub fn ni_stream_register_fixed_string(e: &mut Engine, this: Ptr<NiStream>, stri
 /// `+0x4c`). Returns whether the class was found.
 pub fn ni_stream_load_object(e: &mut Engine, this: Ptr<NiStream>) -> bool {
     e.with_stack(0x100 + 0x100, |e, name| {
-        fn_00a64d80(e, this, name.addr());
+        e.call(0x00a6_4d80, &args![this, name.addr()]);
         let loaders = e.mem.u32(LOADERS);
         let function = e.with_stack(4, |e, function| {
             let found = e.call(MAP_GET_AT, &args![loaders, name, function]).bool();
@@ -2878,7 +2932,7 @@ pub fn fn_00a665f0(e: &mut Engine, this: Ptr<NiStream>) {
                 });
                 if !known {
                     let count = e.get(map, NiTPointerMap::m_uiCount);
-                    fn_00a643e0(e, map, name, count);
+                    e.call(0x00a6_43e0, &args![map, name, count]);
                 }
                 index += 1;
                 if index >= e.get(objects, NiTLargeArray::m_uiSize) {
@@ -2904,34 +2958,33 @@ pub fn fn_00a665f0(e: &mut Engine, this: Ptr<NiStream>) {
             let value = e.mem.u16(node.wrapping_add(8)) as u32;
             node = e.mem.u32(node);
             if node == 0 {
-                let mut next = e.vcall(map.addr(), MAP_SLOT_HASH, &args![key]).u32();
-                loop {
-                    next = next.wrapping_add(1);
-                    if hash_size <= next {
-                        node = 0;
-                        break;
-                    }
-                    node = e.mem.u32(table.wrapping_add(next.wrapping_mul(4)));
-                    if node != 0 {
-                        break;
+                let hash = e.vcall(map.addr(), MAP_SLOT_HASH, &args![key]).u32();
+                let hash_size = e.get(map, NiTPointerMap::m_uiHashSize);
+                let mut next = hash.wrapping_add(1);
+                if next < hash_size {
+                    let table = e.get(map, NiTPointerMap::m_ppkHashTable);
+                    while next < hash_size {
+                        node = e.mem.u32(table.wrapping_add(next.wrapping_mul(4)));
+                        if node != 0 {
+                            break;
+                        }
+                        next += 1;
                     }
                 }
             }
             e.mem
                 .set_u32(names.wrapping_add(value.wrapping_mul(4)), key);
         }
-        write_u16(e, this, total as u16);
-        if total as u16 != 0 {
+        e.with_stack(4, |e, count| {
+            e.mem.set_u16(count.addr(), total as u16);
+            write_from(e, this, count.addr(), 2, 2);
             let mut at = 0u32;
-            loop {
+            while at < u32::from(e.mem.u16(count.addr())) {
                 let name = e.mem.u32(names.wrapping_add(at.wrapping_mul(4)));
-                fn_00a64160(e, this, name);
+                e.call(0x00a6_4160, &args![this, name]);
                 at += 1;
-                if at >= total {
-                    break;
-                }
             }
-        }
+        });
         free(e, names);
         let mut written = 2u32;
         let mut index = 0u32;
@@ -2966,7 +3019,7 @@ pub fn fn_00a665f0(e: &mut Engine, this: Ptr<NiStream>) {
                 }
             }
         }
-        fn_00a63910(e, map);
+        e.call(0x00a6_3910, &args![map]);
     });
 }
 
@@ -2994,20 +3047,20 @@ pub fn ni_stream_save_stream(e: &mut Engine, this: Ptr<NiStream>) -> bool {
         &args![this.at(NiStream::m_kObjectSizes), count],
     );
     e.vcall(this.addr(), SLOT_SAVE_HEADER, &args![]);
-    fn_00a665f0(e, this);
+    e.call(0x00a6_65f0, &args![this]);
     let position = e
         .vcall(this.addr(), SLOT_PRE_SAVE_OBJECT_SIZE_TABLE, &args![])
         .u32();
-    fn_00a63ee0(e, this);
-    fn_00a64b80(e, this);
-    fn_00a64010(e, this);
+    e.call(0x00a6_3ee0, &args![this]);
+    e.call(0x00a6_4b80, &args![this]);
+    e.call(0x00a6_4010, &args![this]);
     let sizes = this.at(NiStream::m_kObjectSizes);
     let mut index = 0u32;
     while index < e.get(objects, NiTLargeArray::m_uiSize) {
-        let stream = e.get(this, NiStream::m_pkOstr);
-        let start = e.vcall(stream, STREAM_SLOT_GET_POSITION, &args![]).u32();
         let base = e.get(objects, NiTLargeArray::m_pBase);
         let object = e.mem.u32(base.wrapping_add(index.wrapping_mul(4)));
+        let stream = e.get(this, NiStream::m_pkOstr);
+        let start = e.vcall(stream, STREAM_SLOT_GET_POSITION, &args![]).u32();
         e.vcall(object, OBJECT_SLOT_SAVE_BINARY, &args![this]);
         let stream = e.get(this, NiStream::m_pkOstr);
         let end = e.vcall(stream, STREAM_SLOT_GET_POSITION, &args![]).u32();
@@ -3016,7 +3069,7 @@ pub fn ni_stream_save_stream(e: &mut Engine, this: Ptr<NiStream>) -> bool {
     }
     e.vcall(this.addr(), SLOT_SAVE_TOP_LEVEL_OBJECTS, &args![]);
     e.vcall(this.addr(), SLOT_SAVE_OBJECT_SIZE_TABLE, &args![position]);
-    fn_00a64250(e, objects);
+    e.call(0x00a6_4250, &args![objects]);
     e.call(MAP_REMOVE_ALL, &args![this.at(NiStream::m_kRegisterMap)]);
     true
 }
@@ -3298,6 +3351,9 @@ mod tests {
     impl Fx {
         fn new() -> Fx {
             let mut e = Engine::new();
+            for (address, function) in funcs() {
+                e.register(address, function);
+            }
             for page in [
                 0x0109_b000,
                 0x0104_4000,

@@ -132,7 +132,6 @@ const OBJECT_LOCK_COUNT: u32 = 0x011f_9ec4;
 /// new light (`00b5eca0`), a dynamic light's update (`00b5d930`), a removal (`00b5ef90`) and the
 /// list's remove-all (`00e74d40`) are the scene node family's, called typed.
 const RENDERER: u32 = 0x011f_91a8;
-const PORTAL_GRAPH_UPDATE: u32 = 0x00c5_b8d0;
 /// The node's queues: lights to add (+0xe4), to remove (+0xf0), to update (+0xfc), objects
 /// (+0x108) and objects for active lights only (+0x114); the portal graph (+0x1e0), the drained
 /// flag (+0x1fc); its light list (`lLightList` +0xb4, count +0xbc).
@@ -727,7 +726,11 @@ pub fn drain(e: &mut Engine, this: Ptr) {
     TABLE.set(outer);
     let graph = e.mem.u32(node.wrapping_add(PORTAL_GRAPH));
     if graph != 0 {
-        e.call(PORTAL_GRAPH_UPDATE, &args![graph]);
+        engine_core::typed_call!(
+            crate::multibound::FAMILY,
+            0x00c5_b8d0,
+            crate::multibound::portals::drain_queues(e, crate::word_as(graph))
+        );
     }
     for queue in [
         QUEUE_ADD,

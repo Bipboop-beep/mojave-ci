@@ -51,7 +51,6 @@ const POOL_SOURCE: u32 = 0x011a_ebac;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_FREE: u32 = 0x00aa_4060;
-const SET_REALLOC: u32 = 0x00a3_11e0;
 /// The byte at `011f5b08`: while set, `DoTask` skips the system update.
 const SKIP_UPDATE: u32 = 0x011f_5b08;
 /// The target's update slot (+0xf4) and the task's own slot +0x94.
@@ -289,7 +288,11 @@ pub fn pool_refill(e: &mut Engine, this: Ptr, count: u32) {
             } else {
                 capacity.wrapping_add(capacity)
             };
-            e.call(SET_REALLOC, &args![pool, grown]);
+            engine_core::typed_call!(
+                crate::misc_arrays::FAMILY,
+                0x00a3_11e0,
+                crate::misc_arrays::arrays::resize_word_set(e, pool, grown)
+            );
         }
         let size = e.mem.u32(pool + 8);
         let array = e.mem.u32(pool);

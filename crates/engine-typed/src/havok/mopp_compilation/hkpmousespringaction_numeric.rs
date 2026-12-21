@@ -138,8 +138,9 @@ pub fn hkp_mouse_spring_action_apply_action(e: &mut Engine, this: Ptr, step: Ptr
             )
         );
         typed_call!(FAMILY,0x00ca_0c40, crate::havok::triangle_and_weapon_shapes::support_21_adds_the_cross_product_to_the_base_contact::adds_the_cross_product_to_the_base(e, Ptr::new(entity), Ptr::new(point), Ptr::new(relative)));
-        let elasticity_step = f32::from_bits(store_float(rounded(
-            x87_load32(e.mem.u32(this + 0x44)) * x87_m32(e.mem.u32(step + 0xc)),
+        let elasticity_step = f32::from_bits(store_float(x87_mul(
+            x87_load32(e.mem.u32(this + 0x44)),
+            x87_m32(e.mem.u32(step + 0xc)),
         )));
         let scaled_difference = mul_ps([elasticity_step; 4], load_vec(e, difference));
         store_vec(e, direction, scaled_difference);
@@ -169,20 +170,20 @@ pub fn hkp_mouse_spring_action_apply_action(e: &mut Engine, this: Ptr, step: Ptr
             0x00c8_6430,
             crate::havok::mopp_compilation::hkpmotion_sdk::hkp_motion_get_mass(e, Ptr::new(motion))
         )));
-        let limit = store_float(rounded(
-            rounded(x87_load32(e.mem.u32(step + 8)) * x87_m32(mass))
-                * x87_m32(e.mem.u32(this + 0x48)),
+        let limit = store_float(x87_mul(
+            x87_mul(x87_load32(e.mem.u32(step + 8)), x87_m32(mass)),
+            x87_m32(e.mem.u32(this + 0x48)),
         ));
         let limit_loaded = x87_load32(limit);
-        let limit_squared = rounded(limit_loaded * limit_loaded);
+        let limit_squared = x87_mul(limit_loaded, limit_loaded);
         // `FCOM`: only an ordered "longer than the limit" scales the impulse.
         if x87_load32(length_squared.to_bits()) > limit_squared {
             let root = store_float(
                 engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,x87_load32(length_squared.to_bits())); registers x87_load32(length_squared.to_bits()))
                     .f64(),
             );
-            let inverse = store_float(rounded(1.0 / x87_load32(root)));
-            let factor = f32::from_bits(store_float(rounded(x87_load32(inverse) * x87_m32(limit))));
+            let inverse = store_float(x87_div(1.0, x87_load32(root)));
+            let factor = f32::from_bits(store_float(x87_mul(x87_load32(inverse), x87_m32(limit))));
             let lanes = load_vec(e, impulse);
             store_vec(e, impulse, mul_ps([factor; 4], lanes));
         }
@@ -202,11 +203,7 @@ pub fn hkp_mouse_spring_action_apply_action(e: &mut Engine, this: Ptr, step: Ptr
     });
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;
 
 fn load_vec(e: &Engine, address: u32) -> Vec4 {
     std::array::from_fn(|lane| {

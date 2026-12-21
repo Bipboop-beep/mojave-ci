@@ -38,9 +38,6 @@ const WIND_MATRICES: u32 = 4;
 const LEAF_MATRIX: u32 = 2;
 /// The two table lookups the wind matrix's angles go through (`cdecl(angle)`, `ST0`).
 const SWAY_FIRST: u32 = 0x0063_c600;
-/// Gives the tree shaders a wind matrix (`cdecl(index, angle, angle)`) and the leaves' movement
-/// (`cdecl(rock amount, rustle amount, rock time, rustle time)`).
-const SET_WIND_MATRIX: u32 = 0x00bb_2fc0;
 
 /// `fLeafRockAmountSwayInfluence`, `fLeafRustleAmountSwayInfluence`, `fLeafRockSpeedSwayInfluence` and
 /// `fLeafRustleSpeedSwayInfluence`.
@@ -250,7 +247,16 @@ pub fn update_wind(e: &mut Engine, this: Ptr<BSTreeManager>) {
         }
         let [first, second] =
             [first, second].map(|angle| x87_store32(x87_mul(x87_load32(strength), x87_m32(angle))));
-        e.call(SET_WIND_MATRIX, &args![matrix, first, second]);
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00bb_2fc0,
+            crate::shader::tree_property::translate_wind(
+                e,
+                matrix,
+                f32::from_bits(first),
+                f32::from_bits(second)
+            )
+        );
     }
 
     let [rock, rustle, rock_speed, rustle_speed] =

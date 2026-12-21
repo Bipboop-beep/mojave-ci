@@ -401,6 +401,7 @@ fn world(e: &mut Engine, seed: u32, with_process: bool) -> World {
 
 /// The other families' typed callees, by address in these tests (stand-ins or their translations).
 const BY_ADDRESS: &[u32] = &[
+    0x00c5_2960,
     0x00c7_d630,
     0x006d_2c00,
     0x0046_1130,
@@ -703,6 +704,8 @@ fn actor_p4_alert_frame_updates() {
         },
     )
     .goes_by_address(&[0x004e_44f0])
+    .goes_by_address(&[0x00ad_8930, 0x00ad_8f20, 0x00ad_8830])
+    .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
     .run()
     .assert_same();
     Diff::new(entry!(0x008a_5d10, actor_alert::frame_update(Ptr<_>, f32)))

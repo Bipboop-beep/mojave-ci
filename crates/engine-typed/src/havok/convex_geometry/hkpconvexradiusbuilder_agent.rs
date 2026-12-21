@@ -70,8 +70,8 @@ pub fn get_plane_to_surface_distance(e: &mut Engine, shape: Ptr) -> f32 {
                 for _ in 0..plane_count {
                     let products = mulps(load_vec(e, plane), point);
                     let dot = sum_of_three(products);
-                    let w = e.mem.f32(plane + 0xc);
-                    let value = crate::native::to_float(f64::from(w) + f64::from(dot));
+                    let w = x87_load32(e.mem.u32(plane + 0xc));
+                    let value = f32::from_bits(x87_store32(x87_add(w, x87_m32(dot.to_bits()))));
                     if farthest < value {
                         farthest = value;
                     }

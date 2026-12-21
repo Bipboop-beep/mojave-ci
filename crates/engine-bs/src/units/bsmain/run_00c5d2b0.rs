@@ -70,7 +70,7 @@ pub fn fn_00c5d2b0(e: &mut Engine, t: f32) -> f32 {
     let fifth = t * t * t * t * t * six;
     let fourth = t * t * t * t * fifteen;
     let third = t * t * t * ten;
-    (fifth - fourth + third) as f32
+    f32::from_bits(x87_store32(x87_add(x87_sub(fifth, fourth), third)))
 }
 
 // Translated from 00c5d300 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -150,14 +150,18 @@ pub fn fn_00c5d320(e: &mut Engine, x: f32) -> f32 {
     let fraction = (shifted as f64 - whole as f64) as f32;
     let one: f64 = e.global(ONE);
     let fraction_less_one = (fraction as f64 - one) as f32;
-    let fade = fn_00c5d2b0(e, quiet(fraction));
+    let fade = e.call(0x00c5_d2b0, &args![quiet(fraction)]).f32();
     let index = e.mem.u32(entry_address(PERMUTATION, cell));
     let gradient = e.mem.f32(entry_address(GRADIENTS, index));
     let first = (fraction as f64 * gradient as f64) as f32;
     let index = e.mem.u32(entry_address(PERMUTATION, next));
     let gradient = e.mem.f32(entry_address(GRADIENTS, index));
     let second = (fraction_less_one as f64 * gradient as f64) as f32;
-    fn_00c5d300(e, quiet(fade), quiet(first), quiet(second))
+    e.call(
+        0x00c5_d300,
+        &args![quiet(fade), quiet(first), quiet(second)],
+    )
+    .f32()
 }
 
 // Translated from 00c5d4e0 (decompiled, FalloutNV.exe 1.4.0.525)

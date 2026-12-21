@@ -31,8 +31,6 @@ const NI_INTERPOLATOR_DESTRUCTOR: u32 = 0x00a5_7010;
 /// The clone map lookup (`00a53c30`, `thiscall (map, key, &value)`, answers whether the key was
 /// `NiBlendInterpolator::InterpArrayItem::LoadBinary` (`00a377b0`, `thiscall (item, stream)`).
 const ITEM_LOAD_BINARY: u32 = 0x00a3_77b0;
-/// `NiStream::ResolveLinkID` (`00a64620`, `thiscall`).
-const STREAM_RESOLVE_LINK_ID: u32 = 0x00a6_4620;
 /// The memory manager's allocate and free (`00aa3e40`, `00aa4060`, `thiscall` on the manager at
 /// `011f6238`, one word).
 const MEMORY_MANAGER: u32 = 0x011f_6238;
@@ -787,7 +785,11 @@ fn read(e: &mut Engine, stream: Ptr, buffer: u32, size: u32, component_size: u32
 /// argument's stack word; the 4-byte priority is read into the local the exe keeps there (which
 /// held `this`).
 pub fn interp_array_item_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    let link = e.call(STREAM_RESOLVE_LINK_ID, &args![stream]).u32();
+    let link = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4620,
+        crate::nimain::stream::resolve_link_id(e, stream.cast())
+    );
     assign_ref_counted(e, this.addr(), link);
     e.with_stack(8, |e, frame| {
         let local = frame.addr();
@@ -929,7 +931,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
                 read(e, stream, at(offset), 4, argument, 4);
             }
             load_items(e);
-            let link = e.call(STREAM_RESOLVE_LINK_ID, &args![stream]).u32();
+            let link = typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_4620,
+                crate::nimain::stream::resolve_link_id(e, stream.cast())
+            );
             e.mem.set_u32(at(SINGLE_INTERPOLATOR), link);
             return;
         }
@@ -961,7 +967,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             read(e, stream, at(SINGLE_INDEX), 1, argument, 1);
         }
         if version(e) >= VERSION_SINGLE_LINK {
-            let link = e.call(STREAM_RESOLVE_LINK_ID, &args![stream]).u32();
+            let link = typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_4620,
+                crate::nimain::stream::resolve_link_id(e, stream.cast())
+            );
             e.mem.set_u32(at(SINGLE_INTERPOLATOR), link);
             read(e, stream, at(SINGLE_TIME), 4, argument, 4);
         }

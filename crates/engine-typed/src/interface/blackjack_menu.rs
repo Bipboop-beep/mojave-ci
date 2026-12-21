@@ -532,7 +532,6 @@ pub fn fn_0073ab40(e: &mut Engine, this: Ptr) {
 /// `` `eh vector destructor iterator' `` (`00ec5fce`, stdcall: array, size, count,
 /// destructor) with the card destructor `00914ae0`.
 const BLACKJACK_MENU_VTABLE: u32 = 0x0107_08fc;
-const MENU_DESTRUCT: u32 = 0x00a1_c520;
 const CARD_DESTRUCTOR: u32 = 0x0091_4ae0;
 /// The player (`PlayerCharacter *` global), `00969b20` on it, the camera holder
 /// (`011d90bc`, an `NiPointer`), `NiPointer` assignment (`0066b0d0`, `RET 4`) and
@@ -546,10 +545,7 @@ const TABLE_MESH_ONE: u32 = 0x0107_09c0;
 const TABLE_MESH_TWO: u32 = 0x0107_0988;
 const TABLE_MESH_THREE: u32 = 0x0107_0950;
 const SHADOW_SUFFIX: u32 = 0x0107_0944;
-const CULLER_BEGIN: u32 = 0x00c4_f270;
 const CAMERA_VALUE: u32 = 0x0103_0ff4;
-const ACCUMULATE_SCENE: u32 = 0x00b6_bee0;
-const CULLER_END: u32 = 0x00c4_f2d0;
 
 /// The model path of the casino's entry `index` (`00504e00`, its slot +0x14).
 fn casino_entry_path(e: &mut Engine, index: u32) -> u32 {
@@ -723,7 +719,11 @@ pub fn fn_00731800(e: &mut Engine, this: Ptr) {
             crate::word_as(CARD_DESTRUCTOR)
         )
     );
-    e.call(MENU_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00733500
@@ -762,7 +762,15 @@ fn draw_table(e: &mut Engine) {
         )
     )
     .addr();
-    e.call(CULLER_BEGIN, &args![culler, 1u32]);
+    engine_core::typed_call!(
+        crate::culling::FAMILY,
+        0x00c4_f270,
+        crate::culling::bscullingprocess::fn_00c4f270(
+            e,
+            crate::word_as(culler),
+            crate::word_as(1u32)
+        )
+    );
     let camera = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, CAMERA_HOLDER));
     let value = x87_quiet_bits(e.global::<u32>(CAMERA_VALUE));
     engine_core::typed_call!(
@@ -791,12 +799,12 @@ fn draw_table(e: &mut Engine) {
             engine_core::typed_call!(crate::multibound::FAMILY, 0x0066_29f0, crate::multibound::getters::multibound_of(e, crate::word_as(object)))
         };
         let scene = engine_core::typed_call!(crate::multibound::FAMILY, 0x0045_0b80, crate::multibound::getters::shadow_scene_node(e, 1u32));
-        e.call(ACCUMULATE_SCENE, &args![view, scene, culler]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_bee0, crate::shader::shader_util::accumulate_scene(e, crate::word_as(view), crate::word_as(scene), crate::word_as(culler)));
         let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
         engine_core::typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(view), crate::word_as(held)); words view, held; unused 0u32);
         engine_core::typed_call!(crate::scene::FAMILY, 0x004a_0fd0, crate::scene::frame::set_accumulator(e, crate::word_as(culler), engine_core::Ptr::new(0)));
         engine_core::typed_call!(crate::scene::FAMILY, 0x0066_b0d0, crate::scene::helpers::pointer_assign(e, crate::word_as(pointer), engine_core::Ptr::new(0)));
-        e.call(CULLER_END, &args![culler]);
+        engine_core::typed_call!(crate::culling::FAMILY, 0x00c4_f2d0, crate::culling::bscullingprocess::fn_00c4f2d0(e,crate::word_as(culler)));
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x0045_cec0, crate::dispatch::refs::release_held(e, crate::word_as(pointer)));
     });
 }
@@ -2363,10 +2371,6 @@ pub fn black_jack_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
     );
 }
 
-/// `Tile::GetMenuByClass` (`00a09030`, cdecl), the bet limits the menu is opened with
-/// (`0119fe40`, `0119fe3c`; named by their use: the bet is kept at or above the first
-/// and at or below the second), and the value trait id static (`011d9048`).
-const GET_MENU_BY_CLASS: u32 = 0x00a0_9030;
 const MINIMUM_BET: u32 = 0x0119_fe40;
 const MAXIMUM_BET: u32 = 0x0119_fe3c;
 const VALUE_TRAIT: u32 = 0x011d_9048;
@@ -2380,17 +2384,12 @@ const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const MESSAGE_ICON: u32 = 0x0104_9638;
 const MESSAGE_TIME: u32 = 0x0101_62c0;
 const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
-const SOUND_PLAY: u32 = 0x00ad_8830;
 const POPUP_SOUND: u32 = 0x0102_5cc4;
-const TILE_READ_FILE: u32 = 0x00a0_1b00;
 const MENU_FILE_NAME: u32 = 0x0107_0c38;
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
-const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
 const PRINT_FAILURE: u32 = 0x005b_5e40;
 const CREATION_FAILED_TEXT: u32 = 0x0107_0be0;
 const DEPTH_TRAIT_6006: u32 = 0x0107_04f0;
 const DEPTH_TRAIT_102: u32 = 0x0107_04e8;
-const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
 const SHUFFLE_SOUND: u32 = 0x0107_0bc0;
 /// `ActorValueOwner::GetClampedActorValue` (`0066ef20`, `RET 4`; on the player's
 /// +0xa4), the named child tile (`00a08b20`, cdecl) `"BJM_TotalEarningsValue"`
@@ -2399,7 +2398,6 @@ const SHUFFLE_SOUND: u32 = 0x0107_0bc0;
 const GET_CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
 const CHILD_TILE: u32 = 0x00a0_8b20;
 const EARNINGS_TILE_NAME: u32 = 0x0107_0ba8;
-const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
 
 /// Plays a sound by name through the 12-byte handle local at `handle`
 /// (`GetSoundHandleByName(handle, name, 0x121)`, `Play(0)`, the destructor).
@@ -2415,7 +2413,11 @@ fn play_sound(e: &mut Engine, handle: u32, name: u32) {
             &args![audio, handle, name, 0x121u32],
         )
         .u32();
-    e.call(SOUND_PLAY, &args![sound, 0u32]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8830,
+        crate::bs_audio::handle::play(e, crate::word_as(sound), crate::word_as(0u32))
+    );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0048_3710,
@@ -2446,9 +2448,11 @@ pub fn black_jack_menu_create(
     e.with_stack(0x510, |e, frame| {
         let ebp = frame.addr() + 0x510;
         let local = |offset: u32| ebp - offset;
-        let open = e
-            .call(GET_MENU_BY_CLASS, &args![BLACKJACK_MENU_CLASS])
-            .u32();
+        let open = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_9030,
+            crate::dispatch::tile_graph::get_menu_by_class(e, crate::word_as(BLACKJACK_MENU_CLASS))
+        );
         let manager = e.mem.u32(MANAGER_SINGLETON);
         e.set_global(CASINO, casino);
         e.set_global(MINIMUM_BET, minimum_bet);
@@ -2603,14 +2607,38 @@ pub fn black_jack_menu_create(
             crate::cell_refs::records::get_tes_world_space_p_music_type(e, crate::word_as(manager))
         )
         .addr();
-        let tile = e.call(TILE_READ_FILE, &args![file, MENU_FILE_NAME]).u32();
-        let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
+        let tile = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1b00,
+            crate::dispatch::tile_graph::read_file(
+                e,
+                crate::word_as(file),
+                crate::word_as(MENU_FILE_NAME)
+            )
+        )
+        .addr();
+        let menu = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_3c90,
+            crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+        )
+        .addr();
         e.set_global(BLACKJACK_MENU, menu);
         let me = |e: &Engine| blackjack_menu(e);
         if me(e) != 0 {
             let class = e.vcall(me(e), 0x34, &args![]).u32();
             if class == typed_call!(super::FAMILY, 0x00733f80, fn_00733f80(e)) {
-                e.call(MENU_SET_MENU_TILE, &args![me(e), tile, 0u32]);
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a1_dc70,
+                    crate::dispatch::menu_archive::set_tile(
+                        e,
+                        crate::word_as(me(e)),
+                        crate::word_as(tile),
+                        crate::word_as(0u32)
+                    );
+                    words me(e), tile, 0u32
+                );
                 if !typed_call!(super::FAMILY, 0x00733f90, fn_00733f90(e, Ptr::new(me(e)))) {
                     e.call(PRINT_FAILURE, &args![CREATION_FAILED_TEXT]);
                     return 0;
@@ -2648,7 +2676,11 @@ fn set_up_menu(e: &mut Engine, tile: u32, handle: u32, name: u32) -> u32 {
         depth == e.global::<f64>(DEPTH_TRAIT_102)
     };
     if deep {
-        let maximum = e.call(TILE_GET_MAXIMUM_DEPTH, &args![]).f64();
+        let maximum = f64::from(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1530,
+            crate::dispatch::tile_graph::get_maximum_depth(e)
+        ));
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_12d0,
@@ -2857,7 +2889,16 @@ fn set_up_menu(e: &mut Engine, tile: u32, handle: u32, name: u32) -> u32 {
         0x00732540,
         black_jack_menu_prepare_3d_elements(e, Ptr::new(me(e)))
     );
-    e.call(MENU_PREP_FOR_VISIBILITY, &args![me(e), 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc20,
+        crate::dispatch::menu_archive::prepare_visibility(
+            e,
+            crate::word_as(me(e)),
+            crate::word_as(0u32)
+        );
+        words me(e), 0u32
+    );
     let message = e.mem.u32(me(e) + 0x40);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -3354,7 +3395,6 @@ const LOSE_SOUND: u32 = 0x0107_0ce4;
 /// The menu's +0x24 (`0059bb30`; the map's folded name is `D3DTexture_LockRect`), its
 /// tile (+4, through `00726070`) and `Menu::StartFadeOut` (`00a1d910`).
 const MENU_STATE: u32 = 0x0059_bb30;
-const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 const STRING_FORMAT: u32 = 0x0040_6f60;
 const LOSS_ICON: u32 = 0x0102_08a0;
 const GAIN_ICON: u32 = 0x0103_a830;
@@ -4523,7 +4563,11 @@ fn idle_close(e: &mut Engine, this: Ptr, ebp: u32) {
             crate::word_as(1u32)
         )
     );
-    e.call(MENU_START_FADE_OUT, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_d910,
+        crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(this))
+    );
     let casino = e.global::<u32>(CASINO);
     let chip = engine_core::typed_call!(
         crate::interface::FAMILY,

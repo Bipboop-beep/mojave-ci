@@ -30,7 +30,6 @@ mod hkpentity_dispatch {
     fn listener_removal_nulls_the_first_match_or_the_element_before_the_data() {
         Diff::new(entry!(0x00c9_c140, hkpentity_dispatch::listener_removal_nulls_the_first_match_or_the_element_before_the_data(Ptr, u32)))
             .family(&HAVOK)
-            .allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Of(&[5,6,9])]).setup(|e, case| {
@@ -38,6 +37,9 @@ mod hkpentity_dispatch {
                 e.map(0x00fd_f000, 0x1000);
 
                 let entity = e.mem.alloc(0x220);
+                for offset in (0..0x220).step_by(4) {
+                    e.mem.set_u32(entity + offset, 0x6b6b_6b6b);
+                }
                 make_small_array(e, entity + 0x200, &[5, 6, 6], 4);
                 args![entity, case.word(0)].to_vec()
             })
@@ -54,15 +56,29 @@ mod hkpentity_dispatch {
             )
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[1, 3, 6])])
+        .inputs(&[
+            engine_core::typed::diff::Input::Of(&[1, 3, 6]),
+            engine_core::typed::diff::Input::Of(&[0, 1]),
+        ])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x00fd_f000, 0x1000);
 
             let owner = 0x1000;
-            let specs = [(3, 50), (1, 40), (2, 10), (1, 5), (3, 7), (2, 99), (0, 60)];
+            let specs = if case.word(1) == 0 {
+                [(3, 50), (1, 40), (2, 10), (1, 5), (3, 7), (2, 99), (0, 60)]
+            } else {
+                [
+                    (0x8000_0001, 50),
+                    (0x7fff_ffff, 40),
+                    (0x8000_0000, 0x8000_0002),
+                    (0x8000_0000, 0x7fff_ffff),
+                    (0x7fff_ffff, 7),
+                    (0x8000_0001, 0xffff_fffe),
+                    (0, 60),
+                ]
+            };
             let mut items = Vec::new();
             for (key, uid) in specs {
                 items.push((make_constraint(e, owner, key, uid).0, (key, uid)));
@@ -93,19 +109,38 @@ mod hkpentity_sdk {
 
     const SMALL_ARRAY_GROW: u32 = 0x00d0_6cb0;
 
-    fn deactivate_scene(e: &mut Engine, island_flags: u8) -> DeactivateScene {
-        e.mem.set_u32(0x0104_da48, 0x7f7f_ffee);
+    const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+
+    fn fill_pattern(e: &mut Engine, base: u32, len: u32) {
+        for offset in (0..len).step_by(4) {
+            e.mem.set_u32(base + offset, 0x6b6b_6b6b);
+        }
+    }
+
+    fn deactivate_scene(
+        e: &mut Engine,
+        island_flags: u8,
+        active_bits: u8,
+        member_count: i32,
+        limit_bits: u32,
+    ) -> DeactivateScene {
+        e.mem.set_u32(0x0104_da48, limit_bits);
         let entity = e.mem.alloc(0x220);
         let world = e.mem.alloc(0x400);
         let island = e.mem.alloc(0x80);
         let members = [e.mem.alloc(0x220), e.mem.alloc(0x220)];
+        fill_pattern(e, entity, 0x220);
+        fill_pattern(e, world, 0x400);
+        fill_pattern(e, island, 0x80);
+        fill_pattern(e, members[0], 0x220);
+        fill_pattern(e, members[1], 0x220);
         let list = e.mem.alloc(8);
         e.mem.set_u32(list, members[0]);
         e.mem.set_u32(list + 4, members[1]);
         e.mem.set_u32(island + 0x48, list);
-        e.mem.set_u32(island + 0x4c, 2);
+        e.mem.set_i32(island + 0x4c, member_count);
         e.mem.set_u8(island + 0x25, island_flags);
-        e.mem.set_u8(island + 0x26, 0b0000_0100);
+        e.mem.set_u8(island + 0x26, active_bits);
         e.mem.set_u32(entity + 8, world);
         e.mem.set_u32(entity + 0xcc, island);
         e.mem.set_u32(world + 0xb4, 0xabcd);
@@ -205,7 +240,6 @@ mod hkpentity_sdk {
     fn hkp_entity_is_active() {
         Diff::new(entry!(0x00c9_bff0, hkpentity_sdk::hkp_entity_is_active(Ptr, Ptr) -> Ptr))
             .family(&HAVOK)
-            .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 4, 8, 12])])
             .setup(|e, case| {
@@ -213,6 +247,8 @@ mod hkpentity_sdk {
                 e.map(0x00fd_f000, 0x1000);
 
                 let entity = e.mem.alloc(0x220);
+                fill_pattern(e, entity, 0x220);
+                e.mem.set_u32(entity + 0xcc, 0);
                 if case.word(0) != 0 {
                     let island = e.mem.alloc(0x80);
                     e.mem.set_u8(island + 0x26, case.word(0) as u8);
@@ -232,15 +268,25 @@ mod hkpentity_sdk {
             0x00c9_c240,
             hkpentity_sdk::hkp_entity_deactivate(Ptr)
         ))
-        .allow_nan_payloads()
+        .control_words(ROUNDING_BY_THREAD)
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 2])])
+        .inputs(&[
+            engine_core::typed::diff::Input::Of(&[0, 2]),
+            engine_core::typed::diff::Input::Of(&[0, 1, 2, 3]),
+        ])
         .goes_by_address(&[0x00cb_5420, 0x00cb_6e70])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x00fd_f000, 0x1000);
 
-            let scene = deactivate_scene(e, case.word(0) as u8);
+            let (active_bits, member_count, limit_bits) = match case.word(1) {
+                0 => (0b0000_0100, 2, 0x7f7f_ffee),
+                1 => (0b0000_0100, 0, 0x7f7f_ffee),
+                2 => (0, 2, 0x7f7f_ffee),
+                _ => (0b0000_0100, 2, 0x7f80_0001),
+            };
+            let scene =
+                deactivate_scene(e, case.word(0) as u8, active_bits, member_count, limit_bits);
             let log = new_log();
             let seen = Rc::clone(&log);
             e.register_double(SPLIT_SIMULATION_ISLAND, move |e, a| {
@@ -268,7 +314,6 @@ mod hkpentity_sdk {
             0x00c9_c540,
             hkpentity_sdk::listener_arrays_reuse_null_entries_and_grow_when_full(Ptr, u32)
         ))
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 8])])
         .goes_by_address(&[0x00d0_6cb0])
@@ -284,6 +329,7 @@ mod hkpentity_sdk {
                 Ret::default()
             });
             let entity = e.mem.alloc(0x220);
+            fill_pattern(e, entity, 0x220);
             make_small_array(e, entity + 0x200, &[7, case.word(0), 9], 3);
             args![entity, 0x55u32].to_vec()
         })
@@ -298,15 +344,32 @@ mod hkpentity_sdk {
             hkpentity_sdk::listener_add_makes_the_block_and_reuses_null_entries(Ptr, u32)
         ))
         .goes_by_address(&[0x00c8_5750])
-        .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[7, 99])])
+        .inputs(&[
+            engine_core::typed::diff::Input::Of(&[7, 99]),
+            engine_core::typed::diff::Input::Of(&[0, 1, 2]),
+        ])
         .goes_by_address(&[0x00d0_6cb0])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x00fd_f000, 0x1000);
 
             let entity = listener_scene(e);
+            fill_pattern(e, entity, 0x220);
+            e.mem.set_u32(entity + 0x214, 0);
+            match case.word(1) {
+                1 => {
+                    let block = e.mem.alloc(0x10);
+                    make_small_array(e, block + 8, &[7, 0, 9], 3);
+                    e.mem.set_u32(entity + 0x214, block);
+                }
+                2 => {
+                    let block = e.mem.alloc(0x10);
+                    make_small_array(e, block + 8, &[7, 8, 9], 3);
+                    e.mem.set_u32(entity + 0x214, block);
+                }
+                _ => {}
+            }
             args![entity, case.word(0)].to_vec()
         })
         .run()
@@ -319,9 +382,8 @@ mod hkpentity_sdk {
             0x00c9_c670,
             hkpentity_sdk::listener_remove_writes_before_the_data_when_absent(Ptr, u32)
         ))
-        .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[5, 6])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[5, 6, 7])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x00fd_f000, 0x1000);
@@ -329,10 +391,11 @@ mod hkpentity_sdk {
             let entity = listener_scene(e);
             let block = e.mem.alloc(0x10);
             let region = e.mem.alloc(0x10);
-            e.mem.set_u32(region, 0xaaaa);
+            e.mem.set_u32(region, 0x6b6b_6b6b);
             e.mem.set_u32(region + 4, 5);
+            e.mem.set_u32(region + 8, 7);
             e.mem.set_u32(block + 8, region + 4);
-            e.mem.set_u16(block + 0xc, 1);
+            e.mem.set_u16(block + 0xc, 2);
             e.mem.set_u32(entity + 0x214, block);
             args![entity, case.word(0)].to_vec()
         })
@@ -366,9 +429,11 @@ mod hkpentity_service {
             hkpentity_service::constraints_are_copied_into_the_array_masters_first(Ptr, u32)
         ))
         .goes_by_address(&[0x00c9_c380, 0x00c8_5750, 0x00c9_08c0])
-        .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[1, 2])])
+        .inputs(&[
+            engine_core::typed::diff::Input::Of(&[1, 2]),
+            engine_core::typed::diff::Input::Of(&[1, 2, 4]),
+        ])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x00fd_f000, 0x1000);
@@ -394,7 +459,12 @@ mod hkpentity_service {
             e.mem.set_u32(entity + 0xb4, slaves);
             e.mem.set_u32(entity + 0xb8, 1);
             let array = e.mem.alloc(0x10);
-            e.mem.set_u32(array + 8, 0x4000_0001);
+            let room = e.mem.alloc(0x20);
+            for offset in (0..0x20).step_by(4) {
+                e.mem.set_u32(room + offset, 0x6b6b_6b6b);
+            }
+            e.mem.set_u32(array, room);
+            e.mem.set_u32(array + 8, 0x4000_0000 | case.word(1));
             args![entity, array].to_vec()
         })
         .run()
@@ -408,7 +478,6 @@ mod hkpentity_service {
             hkpentity_service::hkp_entity_sort_constraints_slaves_deterministically(Ptr)
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[
             engine_core::typed::diff::Input::Of(&[1, 2, 3]),
@@ -427,6 +496,7 @@ mod hkpentity_service {
                 let masters = e.mem.alloc(0x60);
                 e.mem.set_u32(masters, 0xdead);
                 e.mem.set_u32(masters + 0x30, constraint);
+                e.mem.set_u16(masters + 0x30 + 0x22, 0x6b6b);
                 e.mem.set_u32(other + 0xac, masters);
                 e.mem.set_u16(other + 0xb0, 2);
                 made.push((constraint, masters, (key, uid)));
@@ -452,9 +522,8 @@ mod hkpentity_service {
             hkpentity_service::hkp_entity_deallocate_internal_arrays(Ptr)
         ))
         .goes_by_address(&[0x00c9_c140, 0x00c8_5750])
-        .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x00fd_f000, 0x1000);
@@ -467,26 +536,51 @@ mod hkpentity_service {
             let object_calls = new_log();
             record(e, &object_calls, 0x0900_0070, 0);
             let entity = e.mem.alloc(0x220);
+            let mode = case.word(0);
             e.mem
-                .set_u32(entity + 0x98, if case.word(0) == 0 { 0 } else { object });
-            make_small_array(e, entity + 0x200, &[object + 8, 0], 4);
+                .set_u32(entity + 0x98, if mode == 1 { object } else { 0 });
+            if mode == 2 {
+                make_small_array(e, entity + 0x200, &[0x1111, 0], 4);
+                e.mem.set_u32(entity + 0x64, 1);
+                e.mem.set_u32(entity + 0xb8, 1);
+                e.mem.set_u32(entity + 0xc4, 1);
+            } else {
+                make_small_array(e, entity + 0x200, &[object + 8, 0], 4);
+            }
+            let big_flag = if mode == 3 { 0x8000_0000 } else { 0 };
+            let small_flag = if mode == 3 { 0x8000 } else { 0 };
             e.mem.set_u32(entity + 0x60, 0x6000);
-            e.mem.set_u32(entity + 0x68, 2);
-            make_small_array(e, entity + 0xac, &[], 2);
+            e.mem.set_u32(entity + 0x68, 2 | big_flag);
+            if mode == 2 {
+                make_small_array(e, entity + 0xac, &[0x4444], 2);
+            } else {
+                make_small_array(e, entity + 0xac, &[], 2 | small_flag);
+            }
             e.mem.set_u32(entity + 0xb4, 0xb400);
-            e.mem.set_u32(entity + 0xbc, 3);
+            e.mem.set_u32(entity + 0xbc, 3 | big_flag);
             e.mem.set_u32(entity + 0xc0, 0xc000);
-            e.mem.set_u32(entity + 0xc8, 0x4000_0005);
-            make_small_array(e, entity + 0x208, &[], 5);
+            e.mem.set_u32(entity + 0xc8, 0x4000_0005 | big_flag);
+            if mode == 2 {
+                make_small_array(e, entity + 0x208, &[0x5555], 5);
+            } else {
+                make_small_array(e, entity + 0x208, &[], 5 | small_flag);
+            }
             let block = e.mem.alloc(0x10);
-            make_small_array(e, block, &[0], 6);
-            make_small_array(e, block + 8, &[], 7);
+            match mode {
+                2 => {
+                    make_small_array(e, block, &[0x2222], 6);
+                    make_small_array(e, block + 8, &[0x3333], 7);
+                }
+                4 => {
+                    make_small_array(e, block, &[0], 6);
+                    make_small_array(e, block + 8, &[0x3333], 7);
+                }
+                _ => {
+                    make_small_array(e, block, &[0], 6 | small_flag);
+                    make_small_array(e, block + 8, &[], 7 | small_flag);
+                }
+            }
             e.mem.set_u32(entity + 0x214, block);
-            let _first_data = e.mem.u32(block);
-            let _slot_data = e.mem.u32(entity + 0x200);
-            let _master_data = e.mem.u32(entity + 0xac);
-            let _extra_data = e.mem.u32(entity + 0x208);
-            let _second_data = e.mem.u32(block + 8);
             args![entity].to_vec()
         })
         .run()
@@ -513,7 +607,6 @@ mod hkpentity_state {
             )
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[1, 2, 3])])
         .setup(|e, case| {
@@ -533,6 +626,7 @@ mod hkpentity_state {
             assert_eq!(e.mem.u32(data - 4), 0);
             let block = e.mem.alloc(0x10);
             make_small_array(e, block, &[1, 2], 4);
+            e.mem.set_u32(e.mem.u32(block) - 4, 0x6b6b_6b6b);
             e.mem.set_u32(entity + 0x214, block);
             args![entity, case.word(0)].to_vec()
         })
@@ -547,9 +641,11 @@ mod hkpentity_state {
             hkpentity_state::listener_arrays_reuse_null_entries_and_grow_when_full(Ptr, u32)
         ))
         .goes_by_address(&[0x00c8_5750])
-        .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0x77, 0x88])])
+        .inputs(&[
+            engine_core::typed::diff::Input::Of(&[0x77, 0x88]),
+            engine_core::typed::diff::Input::Of(&[0, 1, 2]),
+        ])
         .goes_by_address(&[0x00d0_6cb0])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
@@ -576,6 +672,19 @@ mod hkpentity_state {
             assert_eq!(e.mem.u32(grown), 0);
             assert_eq!(e.mem.u32(grown + 12), 0x66);
             assert_eq!(e.mem.u16(entity + 0x204), 4);
+            match case.word(1) {
+                1 => {
+                    let block = e.mem.alloc(0x10);
+                    make_small_array(e, block, &[1, 0, 3], 3);
+                    e.mem.set_u32(entity + 0x214, block);
+                }
+                2 => {
+                    let block = e.mem.alloc(0x10);
+                    make_small_array(e, block, &[1, 2, 3], 3);
+                    e.mem.set_u32(entity + 0x214, block);
+                }
+                _ => {}
+            }
             args![entity, case.word(0)].to_vec()
         })
         .run()

@@ -189,7 +189,9 @@ fn profile_record(e: &mut Engine, label: u32) {
 
 /// The x87 square root helper on a value that is stored back as a `float`.
 fn x87_sqrt(e: &mut Engine, value: f32) -> f32 {
-    e.call(X87_SQRT, &args![f64::from(value)]).f64() as f32
+    f32::from_bits(x87_store32(
+        e.call(X87_SQRT, &args![f64::from(value)]).f64(),
+    ))
 }
 
 /// The vertex a 16-bit vertex id stands for, shared by `getSupportingVertexImpl` and
@@ -201,10 +203,12 @@ fn x87_sqrt(e: &mut Engine, value: f32) -> f32 {
 fn vertex_from_id(e: &mut Engine, this: u32, id: u32) -> Vec4 {
     let bits = id & 0xffff;
     let half: f64 = e.global(HALF_DOUBLE);
-    let scale: f32 = e.global(ID_ANGLE_SCALE);
-    let step = ((bits & 0xf) as f64 + half) as f32;
-    let first = (f64::from(step) * f64::from(scale)) as f32;
-    let remainder = (1.0 - f64::from(first) * f64::from(first)) as f32;
+    let scale_bits = e.mem.u32(ID_ANGLE_SCALE);
+    let step_bits = x87_store32(x87_add((bits & 0xf) as f64, half));
+    let first_bits = x87_mul_store32(step_bits, scale_bits);
+    let first_wide = x87_load32(first_bits);
+    let remainder = f32::from_bits(x87_store32(x87_sub(1.0, x87_mul(first_wide, first_wide))));
+    let first = f32::from_bits(first_bits);
     let second = x87_sqrt(e, remainder);
     let (mut factor_u, mut factor_v) = if bits & 0x10 != 0 {
         (second, first)
@@ -238,18 +242,28 @@ fn supporting_vertex_id(e: &mut Engine, this: u32, direction: Vec4) -> u32 {
     let span = zip_with(b, a, |p, q| p - q);
     let along_u = dot3(direction, direction_u);
     let along_v = dot3(direction, direction_v);
-    // `du^2 + dv^2` is formed in x87 and stored as a `float`.
-    let squared =
-        (f64::from(along_u) * f64::from(along_u) + f64::from(along_v) * f64::from(along_v)) as f32;
+    let u_wide = x87_load32(along_u.to_bits());
+    let v_wide = x87_load32(along_v.to_bits());
+    let squared = f32::from_bits(x87_store32(x87_add(
+        x87_mul(u_wide, u_wide),
+        x87_mul(v_wide, v_wide),
+    )));
     let tiny: f32 = e.global(TINY_LENGTH_SQUARED);
     // `FCOM` leaves C0 set for "less" and for unordered.
     let (along_v, along_u, v_not_negative) = if squared < tiny || squared.is_nan() {
         (0.0f32, 1.0f32, 1u32)
     } else {
         let length = x87_sqrt(e, squared);
-        let inverse = (1.0 / f64::from(length)) as f32;
-        let along_v = (f64::from(along_v) * f64::from(inverse)) as f32;
-        let along_u = (f64::from(inverse) * f64::from(along_u)) as f32;
+        let inverse_bits = x87_store32(x87_div(1.0, x87_load32(length.to_bits())));
+        let inverse_wide = x87_load32(inverse_bits);
+        let along_v = f32::from_bits(x87_store32(x87_mul(
+            x87_load32(along_v.to_bits()),
+            inverse_wide,
+        )));
+        let along_u = f32::from_bits(x87_store32(x87_mul(
+            inverse_wide,
+            x87_m32(along_u.to_bits()),
+        )));
         (along_v, along_u, (0.0 <= along_v) as u32)
     };
     let u_not_negative = (along_u >= 0.0) as u32;
@@ -262,11 +276,17 @@ fn supporting_vertex_id(e: &mut Engine, this: u32, direction: Vec4) -> u32 {
     };
     let along_axis = dot3(direction, span);
     let backwards = (along_axis <= 0.0) as u32;
-    let slope: f32 = e.global(INDEX_SLOPE);
-    let offset: f32 = e.global(INDEX_OFFSET);
+    let slope_bits = e.mem.u32(INDEX_SLOPE);
+    let offset_bits = e.mem.u32(INDEX_OFFSET);
     let bias: f64 = e.global(INDEX_BIAS);
-    let scaled = ((f64::from(slope) * f64::from(smaller)) - f64::from(offset)) + bias;
-    let step = fistp(scaled as f32);
+    let scaled = x87_add(
+        x87_sub(
+            x87_mul(x87_load32(slope_bits), x87_m32(smaller.to_bits())),
+            x87_m32(offset_bits),
+        ),
+        bias,
+    );
+    let step = fistp(f32::from_bits(x87_store32(scaled)));
     let high = u_is_larger + 2 * (u_not_negative + 2 * (v_not_negative + 2 * backwards));
     (high << 4).wrapping_add(step as u32)
 }
@@ -347,22 +367,27 @@ pub fn hkp_cylinder_shape_get_first_vertex(e: &mut Engine, this: Ptr, out: Ptr) 
 /// it through its child shape's slot +0x30 (`MOV EDI,EAX` at 00d5df2f).
 pub fn hkp_cylinder_shape_get_collision_spheres_impl(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
     let me = this.addr();
-    let r = x87_quiet(e.mem.f32(me + CYLINDER_RADIUS));
+    let r_bits = x87_quiet_bits(e.mem.u32(me + CYLINDER_RADIUS));
     let a = load_vec(e, me + VERTEX_A);
     let b = load_vec(e, me + VERTEX_B);
     let span = zip_with(b, a, |p, q| p - q);
     let span_squared = sum3(zip_with(span, span, |p, q| p * q));
     let four: f64 = e.global(FOUR_DOUBLE);
-    let factor = e.mem.f32(me + RADIUS_FACTOR);
+    let factor_bits = e.mem.u32(me + RADIUS_FACTOR);
+    let r_wide = x87_load32(r_bits);
     // `4 r * r` against `|B - A|^2`: `FCOMPP` then `JP` falls through for "less" and "equal".
-    let (c, end_offset) = if f64::from(r) * four * f64::from(r) <= f64::from(span_squared) {
-        ((f64::from(r) * f64::from(factor)) as f32, r)
-    } else {
-        (r, 0.0f32)
-    };
+    let (c_bits, end_offset_bits) =
+        if x87_mul(x87_mul(r_wide, four), r_wide) <= x87_load32(span_squared.to_bits()) {
+            (x87_mul_store32(r_bits, factor_bits), r_bits)
+        } else {
+            (r_bits, 0u32)
+        };
+    let c = f32::from_bits(c_bits);
+    let end_offset = f32::from_bits(end_offset_bits);
     let root_half: f64 = e.global(ROOT_HALF_DOUBLE);
-    let h = (f64::from(c) * root_half) as f32;
-    let convex_radius = x87_quiet(e.mem.f32(me + CONVEX_RADIUS));
+    let h = f32::from_bits(x87_store32(x87_mul(x87_load32(c_bits), root_half)));
+    let convex_bits = x87_quiet_bits(e.mem.u32(me + CONVEX_RADIUS));
+    let convex_radius = f32::from_bits(convex_bits);
     let direction_u = load_vec(e, me + DIRECTION_U);
     let direction_v = load_vec(e, me + DIRECTION_V);
     // `ANDPS` with the lane mask clears lane 3 and keeps the other three bit for bit.
@@ -405,7 +430,10 @@ pub fn hkp_cylinder_shape_get_collision_spheres_impl(e: &mut Engine, this: Ptr, 
         |p, q| p - q,
     );
     let negated = x87_quiet(-end_offset);
-    let radius_sum = x87_quiet((f64::from(convex_radius) + f64::from(end_offset)) as f32);
+    let radius_sum = f32::from_bits(x87_store32(x87_add(
+        x87_load32(end_offset_bits),
+        x87_load32(convex_bits),
+    )));
     store_vec(
         e,
         out.addr() + 0x100,
@@ -455,11 +483,14 @@ pub fn hkp_cylinder_shape_get_aabb_impl(
     let limit: f64 = e.global(EXTENT_LIMIT_DOUBLE);
     let mut extent = direction;
     for (slot, component) in extent.iter_mut().zip(direction).take(3) {
-        let rest = (limit - f64::from(component) * f64::from(component)) as f32;
+        let c = x87_load32(component.to_bits());
+        let rest = f32::from_bits(x87_store32(x87_sub(limit, x87_mul(c, c))));
         *slot = x87_sqrt(e, rest);
     }
-    let convex_radius = e.mem.f32(me + CONVEX_RADIUS);
-    let margin = (f64::from(convex_radius) + f64::from(tolerance)) as f32;
+    let margin = f32::from_bits(x87_store32(x87_add(
+        x87_load32(e.mem.u32(me + CONVEX_RADIUS)),
+        x87_m32(tolerance.to_bits()),
+    )));
     let radius = e.mem.f32(me + CYLINDER_RADIUS);
     let widen: Vec4 = extent.map(|lane| margin + radius * lane);
     let highest = zip_with(transformed_a, transformed_b, maxps);
@@ -522,8 +553,11 @@ fn cast_ray_against_cylinder(
     let (vector_b_address, vector_a_address) = (base + 0x90, base + 0xa0);
 
     // `FLD [radius]; FADD [m_radius]; FSTP`: rounded to a `float`.
-    let reach = (f64::from(e.mem.f32(me + CYLINDER_RADIUS))
-        + f64::from(e.mem.f32(me + CONVEX_RADIUS))) as f32;
+    let reach_bits = x87_store32(x87_add(
+        x87_load32(e.mem.u32(me + CYLINDER_RADIUS)),
+        x87_m32(e.mem.u32(me + CONVEX_RADIUS)),
+    ));
+    let reach = f32::from_bits(reach_bits);
     let direction_u = load_vec(e, me + DIRECTION_U);
     let direction_v = load_vec(e, me + DIRECTION_V);
     let a = load_vec(e, me + VERTEX_A);
@@ -598,9 +632,11 @@ fn cast_ray_against_cylinder(
             vector_b_address
         ],
     );
-    // `Rr * Rr` stays in x87 (exact) and is stored as a `double` too.
-    let reach_squared = f64::from(reach) * f64::from(reach);
-    let distance_squared = x87_quiet(e.mem.f32(distance_address));
+    // `Rr * Rr` stays in x87 and is stored as a `double` too.
+    let reach_wide = x87_load32(reach_bits);
+    let reach_squared = x87_mul(reach_wide, reach_wide);
+    let distance_bits = x87_quiet_bits(e.mem.u32(distance_address));
+    let distance_squared = f32::from_bits(distance_bits);
     if f64::from(distance_squared) > reach_squared {
         return false;
     }
@@ -627,12 +663,18 @@ fn cast_ray_against_cylinder(
     let entry = if perpendicular_squared == 0.0 {
         x87_quiet(e.global::<f32>(MINUS_ONE))
     } else {
-        let parameter = f64::from(x87_quiet(e.mem.f32(parameter_address)));
-        let numerator = (reach_squared - f64::from(distance_squared)) as f32;
+        let parameter = x87_load32(e.mem.u32(parameter_address));
+        let numerator = f32::from_bits(x87_store32(x87_sub(
+            reach_squared,
+            x87_load32(distance_bits),
+        )));
         let inverse_perpendicular = inverse_length(e, perpendicular_squared);
         let root = x87_sqrt(e, numerator);
-        let scaled = (f64::from(root) * f64::from(inverse_perpendicular)) as f32;
-        (parameter - f64::from(scaled)) as f32
+        let scaled = x87_store32(x87_mul(
+            x87_load32(root.to_bits()),
+            x87_m32(inverse_perpendicular.to_bits()),
+        ));
+        f32::from_bits(x87_store32(x87_sub(parameter, x87_load32(scaled))))
     };
     // A hit has to be nearer than the one already in the output: the `FCOMP` falls to the miss
     // for "less" and for "equal".
@@ -645,11 +687,18 @@ fn cast_ray_against_cylinder(
     let point = interpolate(ones, from, to, entry);
     let a_along = sum3(zip_with(axis, p0, |p, q| p * q));
     let point_along = sum3(zip_with(point, axis, |p, q| p * q));
-    let height = (f64::from(point_along) - f64::from(a_along)) as f32;
+    let height_bits = x87_store32(x87_sub(
+        x87_load32(point_along.to_bits()),
+        x87_load32(a_along.to_bits()),
+    ));
+    let height = f32::from_bits(height_bits);
     // Entry at or after the ray start (not "less", not unordered), above the first end plane and
     // below the second: the side of the cylinder.
     if entry >= 0.0 && height > 0.0 && height < axis_length {
-        let fraction = (f64::from(height) / f64::from(axis_length)) as f32;
+        let fraction = f32::from_bits(x87_store32(x87_div(
+            x87_load32(height_bits),
+            x87_load32(axis_length.to_bits()),
+        )));
         e.mem.set_f32(out + OUT_HIT_FRACTION, x87_quiet(entry));
         let on_axis = interpolate(ones, p0, p1, fraction);
         let normal = zip_with(point, on_axis, |p, q| p - q);
@@ -674,7 +723,10 @@ fn cast_ray_against_cylinder(
     let (side, end) = if from_along < a_along {
         (x87_quiet(e.global::<f32>(MINUS_ONE)), p0)
     } else {
-        let far_plane = (f64::from(axis_length) + f64::from(a_along)) as f32;
+        let far_plane = f32::from_bits(x87_store32(x87_add(
+            x87_load32(axis_length.to_bits()),
+            x87_load32(a_along.to_bits()),
+        )));
         // `FCOMPP` then `JP`: a miss unless the far plane is below the start (NaN is a miss).
         if !(far_plane < from_along) {
             return false;
@@ -685,22 +737,27 @@ fn cast_ray_against_cylinder(
         p * q
     }));
     // `side * g`, then `* -1.0` (a `double` constant): the distance to the plane along the axis.
-    // `black_box` keeps the multiply: LLVM folds `x * -1.0` into a negation in release builds,
-    // which flips a NaN's sign where the exe's `FMUL` passes it through.
-    let plane_distance =
-        ((f64::from(to_end_along) * f64::from(side)) * std::hint::black_box(-1.0)) as f32;
+    let side_wide = x87_load32(side.to_bits());
+    let plane_distance_bits = x87_store32(x87_mul(
+        x87_mul(x87_load32(to_end_along.to_bits()), side_wide),
+        -1.0,
+    ));
+    let plane_distance = f32::from_bits(plane_distance_bits);
     if plane_distance < 0.0 {
         return false;
     }
-    let negated_side = f64::from(side) * std::hint::black_box(-1.0);
-    let approach = (negated_side * f64::from(sum3(product))) as f32;
-    let scaled_nearest = f64::from(approach) * f64::from(nearest);
+    let negated_side = x87_mul(side_wide, -1.0);
+    let approach_bits = x87_store32(x87_mul(negated_side, x87_m32(sum3(product).to_bits())));
+    let scaled_nearest = x87_mul(x87_load32(approach_bits), x87_m32(nearest.to_bits()));
     // `FCOMP`: miss for "less" and for "equal".
-    let plane_distance_wide = f64::from(plane_distance);
+    let plane_distance_wide = x87_load32(plane_distance_bits);
     if (scaled_nearest < plane_distance_wide) != (scaled_nearest == plane_distance_wide) {
         return false;
     }
-    let fraction = (plane_distance_wide / f64::from(approach)) as f32;
+    let fraction = f32::from_bits(x87_store32(x87_div(
+        plane_distance_wide,
+        x87_load32(approach_bits),
+    )));
     let at_plane = interpolate(ones, from, to, fraction);
     let in_plane = zip_with(at_plane, end, |p, q| p - q);
     let radial_squared = sum3(zip_with(in_plane, in_plane, |p, q| p * q));
@@ -769,7 +826,7 @@ pub fn fn_00d571d0(e: &mut Engine) -> f32 {
     let limit: f32 = e.global(SEARCH_LIMIT);
     let mut value = 0.0f32;
     while fistp(value) == 0 {
-        value = (f64::from(value) + step) as f32;
+        value = f32::from_bits(x87_store32(x87_add(x87_load32(value.to_bits()), step)));
         if limit.partial_cmp(&value) != Some(std::cmp::Ordering::Greater) {
             return 1.0;
         }
@@ -783,7 +840,10 @@ fn settle_index_offset(e: &mut Engine) {
     let current: f32 = e.global(INDEX_OFFSET);
     if 0.0 > current {
         let found = e.call(0x00d571d0, &engine_core::args![]).f32();
-        e.set_global(INDEX_OFFSET, (1.0 - f64::from(found)) as f32);
+        e.set_global(
+            INDEX_OFFSET,
+            f32::from_bits(x87_store32(x87_sub(1.0, x87_load32(found.to_bits())))),
+        );
     }
 }
 
@@ -873,6 +933,7 @@ pub fn hkp_cylinder_shape_constructor(
     settle_index_offset(e);
     copy_vec(e, end_a, me + VERTEX_A);
     copy_vec(e, end_b, me + VERTEX_B);
+    let radius = x87_quiet(radius);
     e.inline_helper().call(0x00d5_73e0, &args![this, radius]);
     e.call(0x00d57220, &engine_core::args![this]);
     let factor = e.mem.u32(DEFAULT_RADIUS_FACTOR);

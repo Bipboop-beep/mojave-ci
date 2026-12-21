@@ -1,6 +1,8 @@
 //! Differential tests for `NiMaterialProperty` (`00a755f0`..`00a75a70`).
 
-use super::math_world::{object_viewer_doubles, object_world};
+use super::math_world::{
+    object_viewer_doubles, object_world, register_stream_doubles, stream_tables,
+};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::MAIN_THREAD;
@@ -19,14 +21,9 @@ const CLONE_MAP_SET_AT: u32 = 0x00b5_7ea0;
 const COLOR_DIFFERS: u32 = 0x0043_9090;
 const NI_ALLOC: u32 = 0x00aa_1070;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
-const STREAM_LOAD_FIXED: u32 = 0x00a6_4df0;
-const STREAM_LOAD_CSTR: u32 = 0x00a6_4ea0;
-const STREAM_READ_MULTI: u32 = 0x00a6_4670;
-const STREAM_READ_LINK: u32 = 0x00a6_45b0;
 const ALLOCATE: u32 = 0x00aa_13e0;
 const NI_FREE: u32 = 0x00aa_10f0;
 const SIZED_DELETE: u32 = 0x00aa_1460;
-const STREAM_GET_GROUP: u32 = 0x00a6_34e0;
 
 const FAKE_LISTENER_NOTIFY: u32 = 0x00ff_2980;
 const FAKE_DELETE_THIS: u32 = 0x00ff_2984;
@@ -47,6 +44,7 @@ fn material_property_rtti_construct_create_and_defaults() {
         .family(&NIMAIN)
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[
+            0x4080_0000, // 4.0 in the executable
             0x4120_0000, // 10.0f32
             0x7f80_0001, // signalling NaN quieted
         ])])
@@ -224,14 +222,16 @@ fn material_property_stream_equality_and_viewer_strings() {
     .inputs(&[Input::Of(&[0x19, 0x1a, 0x20])])
     .setup(|e, c| {
         object_world(e);
-        e.register(STREAM_LOAD_FIXED, |_, _| Ret::default());
-        e.register(STREAM_LOAD_CSTR, |_, _| Ret::default());
-        e.register(STREAM_READ_MULTI, |_, _| Ret::default());
-        e.register(STREAM_READ_LINK, |_, _| Ret::default());
-        e.register(STREAM_GET_GROUP, |_, _| 0u32.into_ret());
-        e.register(FAKE_READ, |e, a| {
+        // The first four 4-byte reads are `NiObject`'s group id and `NiObjectNET`'s name length,
+        // extra-data count and controller link (`NiStream`'s, the family's): 0. The rest read 1.0.
+        register_stream_doubles(e);
+        let reads = std::rc::Rc::new(std::cell::Cell::new(0u32));
+        e.register_double(FAKE_READ, move |e, a| {
+            let n = reads.get();
+            reads.set(n + 1);
+            let word = if a[2] == 4 && n < 4 { 0 } else { 0x3f80_0000 };
             for off in (0..a[2]).step_by(4) {
-                e.mem.set_u32(a[1] + off, 0x3f80_0000);
+                e.mem.set_u32(a[1] + off, word);
             }
             a[2].into_ret()
         });
@@ -241,6 +241,7 @@ fn material_property_stream_equality_and_viewer_strings() {
         let this = e.mem.alloc(0x4c);
         e.mem.set_u32(this, vt);
         let stream = e.mem.alloc(0x5c4);
+        stream_tables(e, stream);
         let input = e.mem.alloc(0x10);
         e.mem.set_u32(input + 4, 8);
         e.mem.set_u32(input + 8, FAKE_READ);

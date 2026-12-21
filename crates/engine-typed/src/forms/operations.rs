@@ -2813,11 +2813,20 @@ pub fn tes_effect_shader_start_particle_shader(
     if flag == 0 {
         return 0;
     }
-    let shader = e.call(0x00ba_68d0, &args![first, second]).u32();
+    let shader = engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_68d0,
+        crate::shader::particle_programs::start(e, crate::word_as(first), crate::word_as(second))
+    );
     e.call(0x0050_7060, &args![this, Ptr::<()>::new(shader), flag]);
-    e.call(
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
         0x00ba_6e00,
-        &args![shader, engine_core::x87::x87_quiet_bits(time)],
+        crate::shader::particle_data::init(
+            e,
+            crate::word_as(shader),
+            crate::word_as(engine_core::x87::x87_quiet_bits(time))
+        )
     );
     shader
 }

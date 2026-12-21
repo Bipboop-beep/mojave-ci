@@ -48,7 +48,7 @@ pub fn diagonalising_a_symmetric_matrix(
             0x00cd_5340,
             crate::havok::constraint_context::hkmatrix3_query_x87_sqrt(e, this)
         );
-        let threshold_bits = store_float(rounded(norm * x87_m32(epsilon.to_bits())));
+        let threshold_bits = store_float(x87_mul(norm, x87_m32(epsilon.to_bits())));
         let off_diagonal = typed_call!(
             FAMILY,
             0x00cd_53a0,
@@ -154,8 +154,4 @@ pub fn diagonalising_a_symmetric_matrix(
     })
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

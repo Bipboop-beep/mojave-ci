@@ -1422,9 +1422,6 @@ const SPELL_ARGUMENT: u32 = 0x0102_1d84;
 const MODIFIER_DEFAULT: u32 = 0x011c_9750;
 const SET_COLOR_A: u32 = 0x00b8_b540;
 const SET_COLOR_B: u32 = 0x00b8_b610;
-/// The manager calls of `00532220` that only it makes.
-const SET_BOUND_POINT: u32 = 0x00b8_b1c0;
-const SET_PAIR_BOUND_POINT: u32 = 0x00b8_bb70;
 /// The two-float point operators: `004e8880` (`this - other`) and `004dfe30` (`this + other`).
 const POINT2_SUBTRACT: u32 = 0x004e_8880;
 const POINT2_ADD: u32 = 0x004d_fe30;
@@ -1739,7 +1736,16 @@ pub fn blend_modifiers(
                 0x0043_d450,
                 leaf::world_bound(e, first_object)
             );
-            e.call(SET_BOUND_POINT, &args![manager, bound, mine_point]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b8_b1c0,
+                crate::shader::image_manager::project(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(bound),
+                    crate::word_as(mine_point)
+                )
+            );
         }
         if e.mem.u8(second + 0xe8) != 0 && second_object != 0 {
             // The exe calls slot 0xbc of the first object here.
@@ -1749,7 +1755,16 @@ pub fn blend_modifiers(
                 0x0043_d450,
                 leaf::world_bound(e, second_object)
             );
-            e.call(SET_BOUND_POINT, &args![manager, bound, their_point]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b8_b1c0,
+                crate::shader::image_manager::project(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(bound),
+                    crate::word_as(their_point)
+                )
+            );
         }
         for (modifier, at) in [(first, mine_point), (second, their_point)] {
             if e.mem.u8(modifier + 0xe8) == 0 {
@@ -1826,7 +1841,16 @@ pub fn blend_modifiers(
                 0x0043_d450,
                 leaf::world_bound(e, first_object)
             );
-            e.call(SET_PAIR_BOUND_POINT, &args![manager, bound, mine_pair]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b8_bb70,
+                crate::shader::image_manager::set_distance(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(bound),
+                    crate::word_as(mine_pair)
+                )
+            );
         }
         if e.mem.u8(second + 0x100) != 0 && second_object != 0 {
             e.vcall(second_object, 0xbc, &args![]);
@@ -1835,7 +1859,16 @@ pub fn blend_modifiers(
                 0x0043_d450,
                 leaf::world_bound(e, second_object)
             );
-            e.call(SET_PAIR_BOUND_POINT, &args![manager, bound, their_pair]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b8_bb70,
+                crate::shader::image_manager::set_distance(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(bound),
+                    crate::word_as(their_pair)
+                )
+            );
         }
         for (modifier, at, x_slot, y_slot, temporary) in [
             (first, mine_pair, 0x24u32, 0x44u32, 0x140u32),
@@ -3551,7 +3584,11 @@ fn place_cell_points(e: &mut Engine, ebp: u32) {
                             let entry = e.mem.u32(entries.wrapping_add(k * 4));
                             if entry != 0 {
                                 let item = e.mem.u32(entry + 4);
-                                if !e.call(0x00b6_17b0, &args![item, key]).bool() {
+                                if !engine_core::typed_call!(
+                                    crate::shader::FAMILY,
+                                    0x00b6_17b0,
+                                    crate::shader::grass::contains(e, item, key)
+                                ) {
                                     let entry = e.mem.u32(entries.wrapping_add(k * 4));
                                     let item = e.mem.u32(entry + 4);
                                     let form = typed_call!(
@@ -3631,7 +3668,11 @@ fn place_cell_points(e: &mut Engine, ebp: u32) {
                             0x0057_ddb0,
                             crate::forms::fallout_shared::point_key(e, crate::word_as(point))
                         );
-                        e.call(0x00b6_1370, &args![key]);
+                        engine_core::typed_call!(
+                            crate::shader::FAMILY,
+                            0x00b6_1370,
+                            crate::shader::grass::remove_key(e, key)
+                        );
                         b = b.wrapping_add(step);
                     }
                     a = a.wrapping_add(step);
@@ -3824,7 +3865,11 @@ fn scatter_points(e: &mut Engine, ebp: u32) {
     let key = e.mem.u32(ebp + 0x18);
     let land = e.mem.u32(ebp + 0x14);
     let entry = e.mem.u32(ebp + 0x30);
-    let known = e.call(0x00b6_1940, &args![entry, key]).bool();
+    let known = engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_1940,
+        crate::shader::grass::contains_object(e, entry, key)
+    );
     if known
         || !typed_call!(
             crate::cell_refs::FAMILY,
@@ -4152,18 +4197,20 @@ fn scatter_points(e: &mut Engine, ebp: u32) {
         let points = e.global::<u32>(POINT_BUFFER);
         let shades = e.global::<u32>(SHADE_BUFFER);
         let [first, second, root, entry] = [0x8, 0xc, 0x20, 0x30].map(|off| e.mem.u32(ebp + off));
-        e.call(
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
             0x00b6_2de0,
-            &args![
-                key,
-                first,
-                second,
-                root,
-                entry,
-                points,
-                shades,
-                u32::from(count)
-            ],
+            crate::shader::pass_storage::allocate_pass(
+                e,
+                crate::word_as(key),
+                crate::word_as(first),
+                crate::word_as(second),
+                crate::word_as(root),
+                crate::word_as(entry),
+                crate::word_as(points),
+                crate::word_as(shades),
+                crate::word_as(u32::from(count))
+            )
         );
     }
 }
@@ -4824,8 +4871,20 @@ pub fn music_scan_folder(e: &mut Engine, this: u32) {
     );
     let wanted = MP3_EXTENSION;
     e.mem.set_u8(finished, 0);
-    e.call(0x00b0_0820, &args![walker, folder]);
-    let mut status = e.call(0x00b0_0720, &args![walker, finished]).u32();
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00b0_0820,
+        crate::archives::file_cache::construct_search(
+            e,
+            crate::word_as(walker),
+            crate::word_as(folder)
+        )
+    );
+    let mut status = engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00b0_0720,
+        crate::archives::file_cache::next_file(e, crate::word_as(walker), crate::word_as(finished))
+    );
     while e.mem.u8(finished) == 0 && status == 0 {
         if !typed_call!(
             crate::forms::FAMILY,
@@ -4895,9 +4954,21 @@ pub fn music_scan_folder(e: &mut Engine, this: u32) {
                 e.call(LIST_ADD, &args![at(this, 0x28), new_item]);
             }
         }
-        status = e.call(0x00b0_0720, &args![walker, finished]).u32();
+        status = engine_core::typed_call!(
+            crate::archives::FAMILY,
+            0x00b0_0720,
+            crate::archives::file_cache::next_file(
+                e,
+                crate::word_as(walker),
+                crate::word_as(finished)
+            )
+        );
     }
-    e.call(0x00b0_0860, &args![walker]);
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00b0_0860,
+        crate::archives::file_cache::destroy_search(e, crate::word_as(walker))
+    );
     typed_call!(
         crate::scene::FAMILY,
         0x0040_4ee0,

@@ -492,6 +492,7 @@ fn texture_stage_pool_and_utility_extension() {
         let pool = e.mem.alloc(0x18);
         vec![pool, c.word(0)]
     })
+    .goes_by_address(&[0x00a3_11e0])
     .run()
     .assert_same();
 
@@ -546,6 +547,7 @@ fn texture_stage_pool_and_utility_extension() {
         }
         vec![slot]
     })
+    .goes_by_address(&[0x00a3_11e0])
     .run()
     .assert_same();
 

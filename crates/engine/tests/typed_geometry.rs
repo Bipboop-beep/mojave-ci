@@ -14,9 +14,18 @@
 
 use engine as _;
 
+const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+
+#[path = "gamebryo/crt_thread.rs"]
+mod crt_thread;
+#[path = "speedtree/printf_fixture.rs"]
+mod printf_fixture;
+
 #[path = "typed_dispatch/ni_allocator.rs"]
 mod ni_allocator;
 
+#[path = "typed_geometry/decal_groups.rs"]
+mod decal_groups;
 #[path = "typed_geometry/dismember.rs"]
 mod dismember;
 #[path = "typed_geometry/nimain.rs"]
@@ -31,8 +40,22 @@ mod nimain_lifecycle;
 mod nimain_texture;
 #[path = "typed_geometry/nimain_transform.rs"]
 mod nimain_transform;
+#[path = "typed_geometry/noise.rs"]
+mod noise;
+#[path = "typed_geometry/occlusion.rs"]
+mod occlusion;
+#[path = "typed_geometry/ordered.rs"]
+mod ordered;
 #[path = "typed_geometry/packed_agd.rs"]
 mod packed_agd;
+#[path = "typed_geometry/polygon.rs"]
+mod polygon;
+#[path = "typed_geometry/scene_init.rs"]
+mod scene_init;
+#[path = "typed_geometry/test_objects.rs"]
+mod test_objects;
+#[path = "typed_geometry/utilities.rs"]
+mod utilities;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::{entry, Engine};
@@ -1670,6 +1693,7 @@ fn load_binary() {
         .setup(load_world)
         .goes_by_address(&[0x00a2_9680, 0x00a6_7aa0])
         .goes_by_address(&[0x00a5_d610])
+        .goes_by_address(&[0x00a6_34e0, 0x00a6_45b0])
         .run()
         .assert_same();
 }
@@ -1700,6 +1724,7 @@ fn load_binary_short_reads() {
         })
         .goes_by_address(&[0x00a2_9680, 0x00a6_7aa0])
         .goes_by_address(&[0x00a5_d610])
+        .goes_by_address(&[0x00a6_34e0, 0x00a6_45b0])
         .run()
         .assert_same();
 }
@@ -1886,6 +1911,7 @@ fn save_binary() {
             set(e, 0x011f_4880, 0x0bad_9999);
             vec![data, s]
         })
+        .goes_by_address(&[0x00a6_34f0])
         .run()
         .assert_same();
 }
@@ -2163,7 +2189,7 @@ fn create_tangent_space() {
             let geometry = tangent_world(e, c);
             vec![geometry]
         })
-        .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00aa_13e0, 0x00b6_6810])
         .goes_by_address(&[0x00a5_be90])
         .run()
         .assert_same();
@@ -2282,7 +2308,7 @@ fn create_tangent_space_second_shape() {
             }
             vec![geometry]
         })
-        .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00aa_13e0, 0x00b6_6810])
         .goes_by_address(&[0x00a5_be90])
         .run()
         .assert_same();
@@ -3046,3 +3072,6 @@ fn pick_real_triangles() {
     .run()
     .assert_same();
 }
+
+#[path = "gamebryo/configure.rs"]
+mod configure;

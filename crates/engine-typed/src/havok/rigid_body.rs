@@ -583,7 +583,17 @@ pub fn rigid_body_shape_key_fits(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
 
 // Typed from 00ca9240
 pub fn character_motion_construct(e: &mut Engine, this: Ptr, position: Ptr, rotation: Ptr) -> Ptr {
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_6530, crate::havok::mopp_compilation::hkpmotion_callback::construct(e,crate::word_as(this),crate::word_as(position),crate::word_as(rotation),crate::word_as(0u32)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_6530,
+        crate::havok::mopp_compilation::hkpmotion_callback::construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(position),
+            crate::word_as(rotation),
+            crate::word_as(0u32)
+        )
+    );
     e.mem.set_u32(this.addr(), CHARACTER_MOTION_VTABLE);
     e.mem.set_u8(this.addr().wrapping_add(8), 7);
     this
@@ -591,7 +601,17 @@ pub fn character_motion_construct(e: &mut Engine, this: Ptr, position: Ptr, rota
 
 // Typed from 00ca9270
 pub fn sphere_motion_construct(e: &mut Engine, this: Ptr, position: Ptr, rotation: Ptr) -> Ptr {
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_6530, crate::havok::mopp_compilation::hkpmotion_callback::construct(e,crate::word_as(this),crate::word_as(position),crate::word_as(rotation),crate::word_as(0u32)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_6530,
+        crate::havok::mopp_compilation::hkpmotion_callback::construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(position),
+            crate::word_as(rotation),
+            crate::word_as(0u32)
+        )
+    );
     e.mem.set_u32(this.addr(), SPHERE_MOTION_VTABLE);
     e.mem.set_u8(this.addr().wrapping_add(8), 2);
     this
@@ -765,8 +785,24 @@ pub fn create_dynamic_rigid_motion(
     e.with_stack(8, |e, floats| {
         e.mem.set_f32(floats.addr(), first_damping);
         e.mem.set_f32(floats.addr().wrapping_add(4), second_damping);
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_9360, crate::havok::binary_serialization::hkbasetypes_geometry::hk_ufloat8_operator_assign(e,crate::word_as(motion.wrapping_add(0xbc)),crate::word_as(floats)));
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_9360, crate::havok::binary_serialization::hkbasetypes_geometry::hk_ufloat8_operator_assign(e,crate::word_as(motion.wrapping_add(0xbd)),crate::word_as(floats.byte_add(4))));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00ca_9360,
+            crate::havok::binary_serialization::hkbasetypes_geometry::hk_ufloat8_operator_assign(
+                e,
+                crate::word_as(motion.wrapping_add(0xbc)),
+                crate::word_as(floats)
+            )
+        );
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00ca_9360,
+            crate::havok::binary_serialization::hkbasetypes_geometry::hk_ufloat8_operator_assign(
+                e,
+                crate::word_as(motion.wrapping_add(0xbd)),
+                crate::word_as(floats.byte_add(4))
+            )
+        );
     });
 }
 
@@ -819,8 +855,24 @@ pub fn rigid_body_ctor(e: &mut Engine, this: Ptr, cinfo: Ptr) -> Ptr {
         } else {
             0
         };
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_9360, crate::havok::binary_serialization::hkbasetypes_geometry::hk_ufloat8_operator_assign(e,crate::word_as(built.wrapping_add(0xbc)),crate::word_as(c.wrapping_add(0xa8))));
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_9360, crate::havok::binary_serialization::hkbasetypes_geometry::hk_ufloat8_operator_assign(e,crate::word_as(built.wrapping_add(0xbd)),crate::word_as(c.wrapping_add(0xac))));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00ca_9360,
+            crate::havok::binary_serialization::hkbasetypes_geometry::hk_ufloat8_operator_assign(
+                e,
+                crate::word_as(built.wrapping_add(0xbc)),
+                crate::word_as(c.wrapping_add(0xa8))
+            )
+        );
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00ca_9360,
+            crate::havok::binary_serialization::hkbasetypes_geometry::hk_ufloat8_operator_assign(
+                e,
+                crate::word_as(built.wrapping_add(0xbd)),
+                crate::word_as(c.wrapping_add(0xac))
+            )
+        );
         typed_call!(
             crate::havok::FAMILY,
             0x00c8_6420,

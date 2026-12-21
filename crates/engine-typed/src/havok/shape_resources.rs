@@ -102,8 +102,6 @@ const FORMAT_CHILD: u32 = 0x010c_6040;
 const FORMAT_OLD_VERSION: u32 = 0x010c_5fe0;
 const FORMAT_TEXT: u32 = 0x0040_6d00;
 const FORMAT_WORLD_OBJECT: u32 = 0x010c_4430;
-const GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
-const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const GET_PROPERTY: u32 = 0x00c8_5ef0;
 const GRAVITY_FLAG: u32 = 0x0126_842c;
 const GRAVITY_SCALE_A: u32 = 0x011b_218c;
@@ -113,7 +111,6 @@ const HK_SHAPE_FLOAT: u32 = 0x011b_153c;
 const INDEX_ARRAY_VTABLE: u32 = 0x0109_b2d4;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const LIQUID_POOL_FREE: u32 = 0x00aa_4060;
-const LIST_CLEAR: u32 = 0x00b4_df30;
 const LIST_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const LIST_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const LOGGER: u32 = 0x0126_8360;
@@ -148,8 +145,6 @@ const SHAPE_VTABLE: u32 = 0x010c_a744;
 const SPEED_FACTOR_DOUBLE: u32 = 0x0101_a6b0;
 const STICK_DECAY_DOUBLE: u32 = 0x0106_b9e8;
 const STICK_DIRECTION: u32 = 0x011a_9484;
-const STREAM_FINISH_BINARY: u32 = 0x00a6_45b0;
-const STREAM_READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
 const STRIPS_CLASS_RTTI: u32 = 0x0126_82e8;
 const STRIPS_DISPLAY_NAME: u32 = 0x010c_3fdc;
 const STRIPS_HAVOK_RELEASE: u32 = 0x00c9_05b0;
@@ -788,7 +783,11 @@ fn load_old_mesh_shape(e: &mut Engine, this: Ptr<BhkNiTriStripsShape>, stream: u
         e.mem.set_u32(cinfo, 0);
         let constant = x87_quiet_bits(e.mem.u32(CINFO_FLOAT));
         e.mem.set_u32(cinfo + 4, constant);
-        e.call(STREAM_READ_MULTIPLE_LINK_IDS, &args![stream_ptr]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_4670,
+            crate::nimain::stream::read_multiple_link_ids(e, stream_ptr.cast())
+        );
         typed_call!(
             crate::havok::FAMILY,
             0x00ca_73c0,
@@ -2046,7 +2045,11 @@ pub fn bhk_ni_collision_object_load_binary(
     };
     let stream_io = e.mem.u32(stream.addr() + 0x24c);
     stream_flags(e, stream_io, 8, this);
-    e.call(STREAM_FINISH_BINARY, &args![stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_45b0,
+        crate::nimain::stream::read_link_id(e, stream.cast())
+    );
 }
 
 // Typed from 00c6c380
@@ -2267,7 +2270,11 @@ pub fn bhk_list_shape_link_object(e: &mut Engine, this: Ptr, stream: u32) {
     let (word, saved) = enter_scope(e);
     let me = this.addr();
     let info = e.with_stack(4, |e, created| e.vcall(me, 0xb4, &args![created]).u32());
-    let links = e.call(GET_NUMBER_OF_LINK_IDS, &args![stream]).u32();
+    let links = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3460,
+        crate::nimain::stream::get_number_of_link_ids(e, Ptr::new(stream))
+    );
     let array = info + 4;
     let heap = allocator(e);
     e.mem.set_u32(array + 4, 0);
@@ -2276,7 +2283,11 @@ pub fn bhk_list_shape_link_object(e: &mut Engine, this: Ptr, stream: u32) {
     e.mem.set_u32(array + 8, EMPTY_CAPACITY);
     reserve_array(e, array, links as i32);
     for _ in 0..links {
-        let mut object = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+        let mut object = typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_3430,
+            crate::nimain::stream::get_object_from_link_id(e, Ptr::new(stream))
+        );
         if object == 0 {
             continue;
         }
@@ -3076,7 +3087,11 @@ pub fn bhk_ni_tri_strips_shape_load_binary(
                 crate::word_as(stream)
             )
         );
-        e.call(STREAM_READ_MULTIPLE_LINK_IDS, &args![stream]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_4670,
+            crate::nimain::stream::read_multiple_link_ids(e, stream.cast())
+        );
         let io = e.mem.u32(stream_addr + 0x24c);
         let (count, read) = e.with_stack(8, |e, cells| {
             e.mem.set_u32(cells.addr() + 4, 4);
@@ -3247,7 +3262,11 @@ pub fn bhk_liquid_action_destruct(e: &mut Engine, this: Ptr<BhkLiquidAction>) {
                         crate::word_as(key)
                     )
                 );
-                e.call(LIST_CLEAR, &args![list]);
+                engine_core::typed_call!(
+                    crate::culling::FAMILY,
+                    0x00b4_df30,
+                    crate::culling::fade::clear_parents(e, crate::word_as(list))
+                );
                 e.call(LIQUID_POOL_FREE, &args![LIQUID_ACTION_POOL, list]);
             }
         }

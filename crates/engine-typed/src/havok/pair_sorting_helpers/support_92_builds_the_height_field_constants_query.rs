@@ -21,10 +21,10 @@ pub fn builds_the_height_field_constants(e: &mut Engine, this: Ptr, info: Ptr, f
     let corner = e.mem.u8(at + 0x20);
     e.mem.set_u8(me + 0x1c, corner);
     let zero_bits = e.mem.u32(HEIGHT_ZERO_SINGLE);
-    let width_less_one = store_float(rounded(f64::from(e.mem.i32(at + 0x10)) - 1.0));
+    let width_less_one = store_float(x87_sub(f64::from(e.mem.i32(at + 0x10)), 1.0));
     let q_bits = e.mem.u32(at + 0x18);
-    let span = store_float(rounded(x87_load32(e.mem.u32(at + 0x1c)) - x87_m32(q_bits)));
-    let depth_less_one = store_float(rounded(f64::from(e.mem.i32(at + 0x14)) - 1.0));
+    let span = store_float(x87_sub(x87_load32(e.mem.u32(at + 0x1c)), x87_m32(q_bits)));
+    let depth_less_one = store_float(x87_sub(f64::from(e.mem.i32(at + 0x14)), 1.0));
     let scale_lanes = [0u32, 1, 2, 3].map(|lane| e.mem.f32(at + lane * 4));
     let extent = [width_less_one, span, depth_less_one, zero_bits].map(f32::from_bits);
     for lane in 0..4 {
@@ -41,9 +41,9 @@ pub fn builds_the_height_field_constants(e: &mut Engine, this: Ptr, info: Ptr, f
         e.mem.set_u32(me + 0x18, minus_one);
         e.mem.set_u32(me + 0x54, minus_one);
     } else {
-        let sum = rounded(x87_load32(e.mem.u32(at + 0x1c)) + x87_m32(q_bits));
+        let sum = x87_add(x87_load32(e.mem.u32(at + 0x1c)), x87_m32(q_bits));
         let half = e.mem.f64(HEIGHT_HALF_DOUBLE);
-        let scaled = rounded(rounded(sum * half) * x87_m32(e.mem.u32(at + 4)));
+        let scaled = x87_mul(x87_mul(sum, half), x87_m32(e.mem.u32(at + 4)));
         e.mem.set_u32(me + 0x18, store_float(scaled));
     }
     for lane in 0..4 {
@@ -51,9 +51,9 @@ pub fn builds_the_height_field_constants(e: &mut Engine, this: Ptr, info: Ptr, f
         e.mem.set_u32(me + 0x20 + lane * 4, bits);
     }
     let one = 1.0f64;
-    let reciprocal_x = store_float(rounded(one / x87_load32(e.mem.u32(at))));
-    let reciprocal_y = store_float(rounded(one / x87_load32(e.mem.u32(at + 4))));
-    let reciprocal_z = store_float(rounded(one / x87_m32(e.mem.u32(at + 8))));
+    let reciprocal_x = store_float(x87_div(one, x87_load32(e.mem.u32(at))));
+    let reciprocal_y = store_float(x87_div(one, x87_load32(e.mem.u32(at + 4))));
+    let reciprocal_z = store_float(x87_div(one, x87_m32(e.mem.u32(at + 8))));
     for (lane, bits) in [reciprocal_x, reciprocal_y, reciprocal_z, zero_bits]
         .into_iter()
         .enumerate()
@@ -76,8 +76,4 @@ pub fn builds_the_height_field_constants(e: &mut Engine, this: Ptr, info: Ptr, f
     this
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

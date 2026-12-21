@@ -32,11 +32,6 @@ fn copy16(e: &mut Engine, from: u32, to: u32) {
     }
 }
 
-/// An `FLD` of a float in memory (it quiets a signalling NaN).
-fn load_float(e: &Engine, at: u32) -> f32 {
-    x87_quiet(e.mem.f32(at))
-}
-
 /// The dot product of the first three lanes the way the exe sums them: lane 1 plus lane 0,
 /// then lane 2 plus that.
 fn dot3(a: Vec4, b: Vec4) -> f32 {
@@ -89,67 +84,67 @@ pub fn hkp_iterative_linear_cast_agent_linear_cast(
         let hit = f + 0x14;
         let copy = f + 0xc4;
         let motion = f + 0x114;
-        let big = load_float(e, NO_HIT);
-        let raise = load_float(e, inp + 0x64);
+        let big = x87_store32(x87_load32(e.mem.u32(NO_HIT)));
+        let raise = x87_load32(e.mem.u32(inp + 0x64));
         for i in 0..20 {
             let word = e.mem.u32(inp + 4 * i);
             e.mem.set_u32(copy + 4 * i, word);
         }
-        let raised = (f64::from(raise) + f64::from(load_float(e, copy + 8))) as f32;
-        e.mem.set_f32(copy + 8, raised);
-        e.mem.set_f32(record + 0x2c, big);
-        e.mem.set_f32(record + 4, big);
+        let raised = x87_store32(x87_add(raise, x87_m32(e.mem.u32(copy + 8))));
+        e.mem.set_u32(copy + 8, raised);
+        e.mem.set_u32(record + 0x2c, big);
+        e.mem.set_u32(record + 4, big);
         e.mem.set_u32(record, RECORD_VTABLE);
         e.mem.set_u8(record + 8, 0);
         e.vcall(t, 0x10, &args![a1, a2, copy, record]);
         if e.mem.u8(record + 8) == 0 {
             return;
         }
-        let mut d = load_float(e, record + 0x2c);
+        let mut d = x87_load32(e.mem.u32(record + 0x2c));
         copy16(e, record + 0x10, hit);
         copy16(e, record + 0x20, hit + 0x10);
         e.mem.set_u32(hit + 0x20, a1);
         e.mem.set_u32(hit + 0x24, a2);
-        let limit = load_float(e, inp + 8);
+        let limit = x87_load32(e.mem.u32(inp + 8));
         if limit > d && out5 != 0 {
             e.vcall(out5, 4, &args![hit]);
-            d = load_float(e, record + 0x2c);
+            d = x87_load32(e.mem.u32(record + 0x2c));
         }
         let direction = ld(e, inp + 0x50);
         st(e, f + 0xb4, direction);
-        let s = x87_quiet(dot3(direction, ld(e, record + 0x20)));
-        let f1 = (f64::from(d) + f64::from(s)) as f32;
+        let s = x87_load32(dot3(direction, ld(e, record + 0x20)).to_bits());
+        let f1 = x87_load32(x87_store32(x87_add(d, s)));
         if f1 > 0.0 {
             return;
         }
-        let u = load_float(e, inp + 0x60);
-        let reach = f64::from(s) + f64::from(u);
+        let u = x87_load32(e.mem.u32(inp + 0x60));
+        let reach = x87_add(s, u);
         // daf667..daf672: `TEST AH,1; JZ` leaves only when C0 is clear, so a NaN goes on.
         let below_zero = !(reach >= e.mem.f64(ZERO_DOUBLE));
         if !below_zero {
             return;
         }
         let list = e.mem.u32(inp + 0x68);
-        if load_float(e, list) >= d {
+        if x87_load32(e.mem.u32(list)) >= d {
             if 0.0 < d {
-                let fraction = (f64::from(d) / (f64::from(d) - f64::from(f1))) as f32;
-                if load_float(e, out4 + 4) < fraction {
+                let fraction = x87_store32(x87_div(d, x87_sub(d, f1)));
+                if x87_load32(e.mem.u32(out4 + 4)) < x87_load32(fraction) {
                     return;
                 }
-                e.mem.set_f32(hit + 0x1c, fraction);
+                e.mem.set_u32(hit + 0x1c, fraction);
             } else {
-                e.mem.set_f32(hit + 0x1c, 0.0);
+                e.mem.set_u32(hit + 0x1c, x87_store32(0.0));
             }
             e.vcall(out4, 4, &args![hit]);
             return;
         }
-        let fraction = (f64::from(d) / (f64::from(d) - f64::from(f1))) as f32;
-        e.mem.set_f32(hit + 0x1c, fraction);
+        let fraction = x87_store32(x87_div(d, x87_sub(d, f1)));
+        e.mem.set_u32(hit + 0x1c, fraction);
         let second = f + 0x84;
         e.mem.set_u32(second, RECORD_VTABLE);
         e.mem.set_u8(second + 8, 0);
-        e.mem.set_f32(second + 0x2c, big);
-        e.mem.set_f32(second + 4, big);
+        e.mem.set_u32(second + 0x2c, big);
+        e.mem.set_u32(second + 4, big);
         let source_motion = e.mem.u32(a1 + 8);
         e.call(MOTION_STATE_COPY, &args![motion, source_motion]);
         let body_record = f + 0x44;
@@ -162,37 +157,38 @@ pub fn hkp_iterative_linear_cast_agent_linear_cast(
         if remaining >= 0 {
             let mut step = ld(e, f + 0xb4);
             loop {
-                e.mem.set_f32(second + 0x2c, big);
-                e.mem.set_f32(second + 4, big);
-                let current = load_float(e, hit + 0x1c);
+                e.mem.set_u32(second + 0x2c, big);
+                e.mem.set_u32(second + 4, big);
+                let current_bits = e.mem.u32(hit + 0x1c);
+                let current = x87_load32(current_bits);
                 e.mem.set_u8(second + 8, 0);
                 let state = e.mem.u32(a1 + 8);
                 let position = ld(e, state + 0x30);
-                let moved = [0, 1, 2, 3].map(|i| current * step[i] + position[i]);
+                let moved = step_lanes(f32::from_bits(x87_store32(current)), step, position);
                 st(e, motion + 0x30, moved);
                 e.vcall(t, 0x10, &args![body_record, a2, copy, second]);
                 step = ld(e, inp + 0x50);
-                let slope = x87_quiet(dot3(step, ld(e, second + 0x20)));
+                let slope = x87_load32(dot3(step, ld(e, second + 0x20)).to_bits());
                 // daf7ff..daf808: as above, a NaN goes on.
                 let negative = !(slope >= 0.0);
                 if !negative {
                     return;
                 }
-                let drop = -slope;
-                let product = (f64::from(current) * f64::from(drop)) as f32;
-                let d2 = load_float(e, second + 0x2c);
-                if f64::from(product) + f64::from(d2) > f64::from(drop) {
+                let drop = x87_load32(x87_store32(-slope));
+                let product = x87_load32(x87_store32(x87_mul(current, drop)));
+                let d2 = x87_load32(e.mem.u32(second + 0x2c));
+                if x87_add(product, d2) > drop {
                     return;
                 }
-                let refined = (f64::from(current) + f64::from(d2) / f64::from(drop)) as f32;
-                if load_float(e, out4 + 4) < refined {
+                let refined_bits = x87_store32(x87_add(current, x87_div(d2, drop)));
+                if x87_load32(e.mem.u32(out4 + 4)) < x87_load32(refined_bits) {
                     return;
                 }
                 copy16(e, second + 0x20, hit + 0x10);
-                e.mem.set_f32(hit + 0x1c, refined);
+                e.mem.set_u32(hit + 0x1c, refined_bits);
                 copy16(e, second + 0x10, hit);
                 let list_now = e.mem.u32(inp + 0x68);
-                let first = load_float(e, list_now);
+                let first = x87_load32(e.mem.u32(list_now));
                 // daf882..daf889: a NaN takes the next entry.
                 if !(first >= d2) {
                     remaining -= 1;

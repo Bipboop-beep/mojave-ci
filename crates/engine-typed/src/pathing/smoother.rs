@@ -33,7 +33,6 @@ const UNIQUE_VERT_DTOR_BODY: u32 = 0x006f_26d0;
 const UNIQUE_VERT_SCRAP_DTOR_BODY: u32 = 0x006f_26f0;
 const BOUNDS_EDGE_DTOR_BODY: u32 = 0x006f_27f0;
 const BOUNDS_EDGE_SCRAP_DTOR_BODY: u32 = 0x006f_2810;
-const LOCATION_SCRAP_DTOR_BODY: u32 = 0x006f_2bb0;
 /// `0069b940` (`thiscall`, `RET 8`: reserve, size): an array's initialisation.
 const ARRAY_B_INIT: u32 = 0x0069_b940;
 
@@ -177,7 +176,11 @@ pub fn smoother_dtor_d220(e: &mut Engine, this: Ptr) {
     release_array(e, base + 0x7c);
     release_elements(e, base, 0x90, false);
     release_array(e, base + 0x90);
-    e.call(LOCATION_SCRAP_DTOR_BODY, &args![base + 0xa4]);
+    typed_call!(
+        FAMILY,
+        0x006f_2bb0,
+        super::unplaced_a_012::location_scrap_array_dtor(e, Ptr::new(base + 0xa4))
+    );
     typed_call!(
         crate::ai::FAMILY,
         0x006f_25d0,
@@ -362,7 +365,12 @@ pub fn bounds_edge_scrap_delete_3020(e: &mut Engine, this: Ptr, flags: u32) -> P
 /// `BSScrapArray<PathingLocation,1024>`'s scalar deleting destructor (engine map;
 /// `thiscall(this, flags)`, `RET 4`): `006f2bb0`, then freed on bit 0.
 pub fn location_scrap_delete_3050(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    scalar_delete(e, this, flags, LOCATION_SCRAP_DTOR_BODY)
+    typed_call!(
+        FAMILY,
+        0x006f_2bb0,
+        super::unplaced_a_012::location_scrap_array_dtor(e, this.cast())
+    );
+    super::smoother_arrays::free_if_flagged(e, this, flags)
 }
 
 // Typed from 006f3080

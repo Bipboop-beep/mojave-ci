@@ -90,10 +90,6 @@ const SLOT_PURGE_SKIN_INSTANCE: u32 = 0x104;
 
 /// Callees not yet native and viewer-string labels.
 const AV_OBJECT_SET_COLLISION_OBJECT: u32 = 0x0062_bc90;
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
-const STREAM_LOAD_FIXED_STRING: u32 = 0x00a6_4df0;
-const STREAM_LOAD_C_STRING_AS_FIXED_STRING: u32 = 0x00a6_4ea0;
 const TEXT_GEOM_DATA: u32 = 0x0109_e154;
 const TEXT_SHADER: u32 = 0x0109_e14c;
 const TEXT_SKIN_PARTITIONS: u32 = 0x0109_e13c;
@@ -793,7 +789,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
         av_object::link_object(e, this.cast(), stream)
     );
     for offset in [FIELD_MODEL_DATA, FIELD_SKIN_INSTANCE] {
-        let object = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+        let object = typed_call!(
+            super::FAMILY,
+            0x00a6_3430,
+            super::stream::get_object_from_link_id(e, stream.cast())
+        );
         assign_ref_counted(e, base + offset, object);
     }
 }
@@ -806,8 +806,16 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00a5_a510,
         av_object::load_binary(e, this.cast(), stream)
     );
-    e.call(STREAM_READ_LINK_ID, &args![stream]);
-    e.call(STREAM_READ_LINK_ID, &args![stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a6_45b0,
+        super::stream::read_link_id(e, stream.cast())
+    );
+    typed_call!(
+        super::FAMILY,
+        0x00a6_45b0,
+        super::stream::read_link_id(e, stream.cast())
+    );
     e.with_stack(0x14, |e, locals| {
         let l = locals.addr();
         let argument = l + 0x10;
@@ -820,7 +828,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             while index < e.mem.u32(argument) {
                 let empty = empty_fixed_string(e);
                 e.mem.set_u32(l, empty);
-                e.call(STREAM_LOAD_FIXED_STRING, &args![stream, l]);
+                typed_call!(
+                    super::FAMILY,
+                    0x00a6_4df0,
+                    super::stream::load_fixed_string(e, stream.cast(), Ptr::new(l))
+                );
                 stream_io_one(e, stream, false, l + 8, 4, l + 4, 4);
                 let handle = e.mem.u32(l);
                 name_release(e, handle);
@@ -834,9 +846,17 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
                 let empty = empty_fixed_string(e);
                 e.mem.set_u32(l, empty);
                 if e.mem.u32(s + STREAM_FILE_VERSION) < FIXED_STRING_VERSION {
-                    e.call(STREAM_LOAD_C_STRING_AS_FIXED_STRING, &args![stream, l]);
+                    typed_call!(
+                        super::FAMILY,
+                        0x00a6_4ea0,
+                        super::stream::load_c_string_as_fixed_string(e, stream.cast(), Ptr::new(l))
+                    );
                 } else {
-                    e.call(STREAM_LOAD_FIXED_STRING, &args![stream, l]);
+                    typed_call!(
+                        super::FAMILY,
+                        0x00a6_4df0,
+                        super::stream::load_fixed_string(e, stream.cast(), Ptr::new(l))
+                    );
                 }
                 typed_call!(
                     crate::anim_keys::FAMILY,

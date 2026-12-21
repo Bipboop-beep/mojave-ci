@@ -512,10 +512,11 @@ pub fn refine_impact(
         let time_record = e.mem.u32(this + 0xc) + 0x50;
         let minimal = quiet_word(e, limits + 0xc);
         let stepped = x87_store32(x87_mul(float_at(e, time_record + 8), x87_load32(fraction)));
-        let longer = x87_load32(minimal) > x87_load32(stepped)
-            || x87_load32(minimal).is_nan()
-            || x87_load32(stepped).is_nan();
-        let reach = if longer { minimal } else { stepped };
+        let reach = if x87_load32(minimal) < x87_load32(stepped) {
+            stepped
+        } else {
+            minimal
+        };
         let time = x87_store32(x87_add(float_at(e, time_record), x87_load32(reach)));
         e.mem.set_u32(s + 0x2c, time);
         let best = float_at(e, result + 0x3030);

@@ -2,6 +2,18 @@
 #[path = "typed_havok/capsule_constants.rs"]
 mod capsule_constants;
 use engine as _;
+const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+trait FloatDiff {
+    fn havok_float(self) -> Self;
+}
+impl FloatDiff for engine_core::typed::diff::Diff {
+    fn havok_float(self) -> Self {
+        self.family(&engine_typed::havok::HAVOK)
+            .control_words(ROUNDING_BY_THREAD)
+            .allow_nan_payloads()
+            .max_calls(2000)
+    }
+}
 fn store_vec(e: &mut engine_core::prelude::Engine, at: u32, v: [f32; 4]) {
     for (i, x) in v.into_iter().enumerate() {
         e.mem.set_f32(at + i as u32 * 4, x);
@@ -271,22 +283,30 @@ mod hkpcollidecapsuleutil_callback {
 
     #[test]
     fn hk_collide_capsule_util_clostest_point_caps_vs_caps() {
-        Diff::new(entry!(0x00cd_6260, hkpcollidecapsuleutil_callback::hk_collide_capsule_util_clostest_point_caps_vs_caps(Ptr, f32, Ptr, f32, f32, Ptr) -> u32)).goes_by_address(&[0x00d2_2e40]).allow_nan_payloads().max_calls(2000).inputs(&[Input::Of(&[0,1,4])]).goes_by_address(&[0x00ec_6040,0x00ed_2808,0x00ed_2795,0x00ed_5ae4,0x00ed_5abb])
+        Diff::new(entry!(0x00cd_6260, hkpcollidecapsuleutil_callback::hk_collide_capsule_util_clostest_point_caps_vs_caps(Ptr, f32, Ptr, f32, f32, Ptr) -> u32)).goes_by_address(&[0x00d2_2e40]).allow_nan_payloads().max_calls(2000).control_words(crate::ROUNDING_BY_THREAD).inputs(&[Input::Of(&[0,1,2,4])]).goes_by_address(&[0x00ec_6040,0x00ed_2808,0x00ed_2795,0x00ed_5ae4,0x00ed_5abb])
             .setup(|e,case|{
 let end_a: [f32; 3] = [2.0, 0.0, 0.0];
-let reply=SegmentReply {status:0,point:[1.0,0.0,0.0],difference:[0.0,1.0,0.0],squared:1.6};
-let radii: (f32, f32, f32) = (0.5, 0.5, case.word(0) as f32 * 0.25);
+let reply=SegmentReply {status:u32::from(case.word(0)==1),point:[1.0,0.0,0.0],difference:[0.0,1.0,0.0],squared:1.31};
+let radii: (f32, f32, f32) = (0.3, 0.47, 0.23 + case.word(0) as f32 * 0.17);
 
 
         exe_constants(e);
 
-        segments(e, vec![reply]);
+        if case.word(0) == 4 {
+            e.register_double(CLOSEST_LINE_SEG_LINE_SEG, move |e, a| {
+                put(e, a[1], [0.0, 0.0, 2.0]);
+                put(e, a[4], reply.point);
+                put(e, a[4] + 0x10, reply.difference);
+                e.mem.set_f32(a[4] + 0x20, reply.squared);
+                Ret::default()
+            });
+        } else {
+            segments(e, vec![reply]);
+        }
         let a = capsule(e, [0.0, 0.0, 0.0], end_a);
         let b = capsule(e, [1.0, 1.0, -1.0], [1.0, 1.0, 1.0]);
         let out = e.mem.alloc(0x20);
-        for word in 0..8 {
-            e.mem.set_f32(out + 4 * word, 7.0);
-        }
+        e.mem.write(out, &[0x6b; 0x20]);
 args![a, radii.0, b, radii.1, radii.2, out].to_vec()
 }).run().assert_same();
     }
@@ -302,6 +322,7 @@ args![a, radii.0, b, radii.1, radii.2, out].to_vec()
         .goes_by_address(&[0x00d2_2e40])
         .allow_nan_payloads()
         .max_calls(2000)
+        .control_words(crate::ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 4])])
         .setup(|e, case| {
             exe_constants(e);
@@ -325,18 +346,29 @@ args![a, radii.0, b, radii.1, radii.2, out].to_vec()
                 ],
             );
 
-            let tri = triangle(e, [[0.0, 0.0, 0.0], [2.0, 0.0, 0.0], [4.0, 0.0, 0.0]]);
-            let scales = cache(e, [1.0, 1.0, 1.0, 1.0, 0.0]);
-            let capsule = capsule(e, [1.0, 1.0, 0.0], [1.0, 1.0, 2.0]);
+            let third = if case.word(0) == 0 {
+                [4.0, 0.0, 0.0]
+            } else {
+                [0.0, 4.0, 0.0]
+            };
+            let tri = triangle(e, [[0.0, 0.0, 0.0], [2.0, 0.0, 0.0], third]);
+            let scales = cache(e, [1.3, 0.7, 1.1, 0.9, 0.3]);
+            let start = if case.word(0) == 1 {
+                [1.1, 1.3, -0.4]
+            } else {
+                [1.4, 1.3, 0.1]
+            };
+            let capsule = capsule(e, start, [1.1, 1.3, 2.1]);
             let (out, features) = outputs(e);
+            e.mem.write(out, &[0x6b; 0x60]);
             args![
                 capsule,
-                0.5f32,
+                0.3f32,
                 tri,
-                0.0f32,
+                0.17f32,
                 scales,
-                case.word(0) as f32 * 0.25,
-                0u32,
+                case.word(0) as f32 * 0.13,
+                u32::from(case.word(0) == 4),
                 out,
                 features
             ]
@@ -356,6 +388,7 @@ mod hkpcollectioncollectionagent3_collection_pairs {
 
             .allow_nan_payloads()
             .max_calls(2000)
+            .control_words(crate::ROUNDING_BY_THREAD)
             .inputs(&[Input::Of(&[0,5])]).goes_by_address(&[0x00d2_d4b0])
             .setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
@@ -436,7 +469,10 @@ mod hkpconstraintchaindrawer_constraint_frames {
             for i in 0..2 {
                 let body = e.mem.alloc(0x140);
                 e.mem.set_u32(bodies + 4 * i, body);
-                e.mem.set_f32(body + 0x120, 2.0);
+                e.mem.set_f32(body + 0x120, 2.3 + i as f32 * 0.7);
+            }
+            for i in 0..32u32 {
+                e.mem.set_u32(points + 4 * i, 0x3e99_999a + i * 0x0001_0001);
             }
             let handler = e.mem.alloc(16);
             e.mem.set_u32(handler, vt);
@@ -484,7 +520,8 @@ mod hkpcollectioncollectionagent3_contact_features {
             .family(&HAVOK)
             .allow_nan_payloads()
             .max_calls(2000)
-            .inputs(&[Input::Of(&[0,30,50])]).setup(|e,case| {
+            .control_words(crate::ROUNDING_BY_THREAD)
+            .inputs(&[Input::Of(&[0,30,50,60])]).setup(|e,case| {
                 let body = e.mem.alloc(128);
                 let input = e.mem.alloc(128);
                 let source = e.mem.alloc(32);
@@ -499,38 +536,69 @@ mod hkpcollectioncollectionagent3_contact_features {
                 e.mem.set_u32(keys, 73);
                 e.mem.set_u32(cache, 30);
                 e.mem.set_u32(cache + 16, case.word(0));
-                args![body, 1u32, 0u32, input, out].to_vec()
+                let iter = e.mem.alloc(4);
+                if case.word(0) == 60 {
+                    e.mem.set_u32(body + 0x20, 1);
+                    e.mem.set_u32(source + 16, 0);
+                    e.map(0x0100_0000, 0x0030_0000);
+                    for lane in 0..4 {
+                        e.mem.set_u32(0x011b_6d70 + lane * 4, 0x4eff_fc00);
+                        e.mem.set_f32(input + 0x40 + lane * 4, 1.5);
+                    }
+                    let table = e.mem.alloc(0x20);
+                    let shape = e.mem.alloc(4);
+                    e.mem.set_u32(iter, table);
+                    e.mem.set_u32(shape, table);
+                    for (slot, value) in [(8, 73), (0xc, u32::MAX), (0x14, shape)] {
+                        let address = 0x0200_0100 + slot;
+                        e.mem.set_u32(table + slot, address);
+                        e.register_double(address, move |_, _| Ret { eax: value, ..Ret::default() });
+                    }
+                    e.mem.set_u32(table + 0x1c, 0x0200_011c);
+                    e.register_double(0x0200_011c, |e, a| {
+                        for lane in 0..8 {
+                            e.mem.set_f32(a[3] + lane * 4, lane as f32 + 0.25);
+                        }
+                        Ret::default()
+                    });
+                }
+                args![body, 1u32, iter, input, out].to_vec()
             })
             .run()
             .assert_same();
     }
 }
 mod hkpcollidetriangleutil_contact_features {
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
-    use engine_core::typed::diff::{Diff, Input};
+    use engine_core::typed::diff::Input;
     use engine_typed::havok::collision_utilities::hkpcollidetriangleutil_contact_features;
-    use engine_typed::havok::HAVOK;
     #[test]
     fn hkp_collide_triangle_util_closest_point_triangle() {
-        Diff::new(entry!(0x00cd_7850, hkpcollidetriangleutil_contact_features::hkp_collide_triangle_util_closest_point_triangle(Ptr, Ptr, Ptr, Ptr, Ptr) -> u32))
-            .family(&HAVOK)
-            .allow_nan_payloads()
-            .max_calls(2000)
+        engine_core::typed::diff::Diff::new(entry!(0x00cd_7850, hkpcollidetriangleutil_contact_features::hkp_collide_triangle_util_closest_point_triangle(Ptr, Ptr, Ptr, Ptr, Ptr) -> u32)).havok_float()
             .inputs(&[Input::Of(&[1,2])]).setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
-                e.mem.set_f64(0x010c_b448, 1.0);
+                e.mem.set_u64(0x0101_6978, 0x3f50_624d_e000_0000);
+                e.mem.set_u64(0x010c_b448, 0x3ff0_0418_9378_0000);
+                e.mem.set_u32(0x0101_7d00, 0x3a83_126f);
+                for lane in 0..4 {
+                    e.mem.set_u32(0x010c_44d0 + 4 * lane, 0x8000_0000);
+                    e.mem.set_u32(0x0126_7e30 + 4 * lane, 0);
+                }
                 let point = e.mem.alloc(16);
                 let triangle = e.mem.alloc(48);
                 let cache = e.mem.alloc(16);
                 let out = e.mem.alloc(64);
                 let feature = e.mem.alloc(16);
-                e.mem.set_f32(point, 0.25);
-                e.mem.set_f32(point + 4, 0.25);
-                e.mem.set_f32(point + 8, 2.0);
-                e.mem.set_f32(triangle, 1.0);
-                e.mem.set_f32(triangle + 36, case.word(0) as f32);
-                for i in [0, 4, 12] {
-                    e.mem.set_f32(cache + i, 1.0);
+                e.mem.write(out, &[0x6b; 64]);
+                e.mem.write(feature, &[0x6b; 16]);
+                e.mem.set_f32(point, 0.3);
+                e.mem.set_f32(point + 4, 0.2);
+                e.mem.set_f32(point + 8, 2.1);
+                e.mem.set_f32(triangle, 1.3);
+                e.mem.set_f32(triangle + 36, case.word(0) as f32 + 0.1);
+                for (offset, value) in [(0u32, 1.1f32), (4, 0.9), (8, 0.3), (12, 1.3)] {
+                    e.mem.set_f32(cache + offset, value);
                 }
                 args![point, triangle, cache, out, feature].to_vec()
             })
@@ -860,6 +928,7 @@ mod hkpcompressedmeshshape_geometry {
         ))
         .allow_nan_payloads()
         .max_calls(2000)
+        .control_words(crate::ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, case| {
             let cases: [(u32, usize, Option<u32>); 6] = [
@@ -871,7 +940,9 @@ mod hkpcompressedmeshshape_geometry {
                 (0, 0, None),
             ];
             let (capacity, count, _asked) = cases[case.word(0) as usize];
-            let coordinates = vec![0u16; count];
+            let coordinates: Vec<u16> = (0..count)
+                .map(|i| (i as u16).wrapping_mul(3).wrapping_add(1))
+                .collect();
             let coordinates: &[u16] = &coordinates;
             let capacity: u32 = capacity;
 
@@ -880,7 +951,7 @@ mod hkpcompressedmeshshape_geometry {
             e.mem.set_f32(LANE_W, 0.0);
             let log = new_log();
             let piece = e.mem.alloc(0x20);
-            for (lane, value) in [1.0f32, 2.0, 3.0, 4.0].into_iter().enumerate() {
+            for (lane, value) in [1.3f32, 2.7, 3.9, 4.1].into_iter().enumerate() {
                 e.mem.set_f32(piece + 4 * lane as u32, value);
             }
             let data = e.mem.alloc(0x40);
@@ -915,7 +986,7 @@ mod hkpcompressedmeshshape_geometry {
             });
             let transform = e.mem.alloc(0x40);
             let (_log, piece, array, transform) = (log, piece, array, transform);
-            args![piece, 1.0f32, transform, array].to_vec()
+            args![piece, 0.7f32, transform, array].to_vec()
         })
         .goes_by_address(&[0x00c8_5750, 0x00c9_08c0, 0x00c7_f640])
         .run()
@@ -958,10 +1029,10 @@ mod hkpcharactermovementutil_link {
         put(e, s + 0x10, [1.0, 0.0, 0.0, 0.0]);
         put(e, s + 0x20, [0.0, 1.0, 0.0, 0.0]);
         put(e, s + 0x30, [0.0, 0.0, 1.0, 0.0]);
-        put(e, s + 0x40, [1.0, 2.0, 3.0, 0.0]);
-        put(e, s + 0x50, [4.0, 2.0, 1.0, 0.0]);
+        put(e, s + 0x40, [1.1, 2.3, 3.7, 0.0]);
+        put(e, s + 0x50, [4.3, 2.1, 1.3, 0.0]);
         e.mem.set_f32(s + 0x60, limit);
-        put(e, s + 0x70, [1.0, 1.0, 1.0, 0.0]);
+        put(e, s + 0x70, [0.7, 1.3, 0.9, 0.0]);
         s
     }
 
@@ -975,9 +1046,10 @@ mod hkpcharactermovementutil_link {
             0x00d6_aef0,
             hkpcharactermovementutil_link::hkp_character_movement_util_calculate_movement(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x004b_4ab0, 0x00c7_f700])
+        .goes_by_address(&[0x004b_4ab0, 0x00c7_f700, 0x00ec_6040])
         .allow_nan_payloads()
         .max_calls(2000)
+        .control_words(crate::ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 4])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
@@ -1010,8 +1082,10 @@ mod hkpcharactermovementutil_link {
                 }
             });
 
-            let s = input(e, case.word(0) as f32 * 0.5, 100.0);
+            let limit = if case.word(0) == 0 { 10.0 } else { 1.3 };
+            let s = input(e, case.word(0) as f32 * 0.3 + 0.7, limit);
             let out = e.mem.alloc(0x10);
+            e.mem.write(out, &[0x6b; 0x10]);
             args![s, out].to_vec()
         })
         .run()
@@ -1070,7 +1144,7 @@ mod hkpcollidecapsuleutil_link {
         ])
         .allow_nan_payloads()
         .max_calls(2000)
-        .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
+        .control_words(&[0x007f, 0x027f, 0x047f, 0x067f, 0x087f, 0x0c7f])
         .inputs(&[Input::Of(&[0, 1, 4]), Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .setup(|e, case| {
             let (end, start_b, end_b) = match case.word(1) {
@@ -1194,10 +1268,10 @@ args![atom, flag].to_vec()
     }
 }
 mod hkpcollectioncollectionagent3_numeric {
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
-    use engine_core::typed::diff::{Diff, Input};
+    use engine_core::typed::diff::Input;
     use engine_typed::havok::collision_utilities::hkpcollectioncollectionagent3_numeric;
-    use engine_typed::havok::HAVOK;
     use std::cell::RefCell;
     use std::rc::Rc;
     const BOX_UPPER: u32 = 0x011b_6d70;
@@ -1266,15 +1340,13 @@ mod hkpcollectioncollectionagent3_numeric {
 
     #[test]
     fn writes_scaled_rounded_and_clamped_boxes() {
-        Diff::new(entry!(
+        engine_core::typed::diff::Diff::new(entry!(
             0x00d3_4e10,
             hkpcollectioncollectionagent3_numeric::writes_scaled_rounded_and_clamped_boxes(
                 Ptr, Ptr, Ptr, Ptr, i32, Ptr
             )
         ))
-        .family(&HAVOK)
-        .allow_nan_payloads()
-        .max_calls(2000)
+        .havok_float()
         .inputs(&[Input::Of(&[1, 2, 3])])
         .setup(|e, case| {
             let answers = vec![
@@ -1292,9 +1364,9 @@ mod hkpcollectioncollectionagent3_numeric {
             let log = new_log();
             let input = e.mem.alloc(0x100);
             e.mem.set_u32(input + 8, tolerance_bits);
-            crate::store_vec(e, input + 0x20, [0.5, 1.5, 2.5, 3.5]);
-            crate::store_vec(e, input + 0x30, [10.0, 20.0, 30.0, 40.0]);
-            crate::store_vec(e, input + 0x40, [2.0, 4.0, 8.0, 16.0]);
+            crate::store_vec(e, input + 0x20, [0.3, 1.7, 2.3, 3.1]);
+            crate::store_vec(e, input + 0x30, [10.3, 20.7, 30.1, 40.9]);
+            crate::store_vec(e, input + 0x40, [1.3, 2.7, 3.9, 5.1]);
             let block = e.mem.alloc(0x20);
             e.mem.set_u32(block + 0x10, sweep);
             e.mem.set_u32(input + 0x60, block);
@@ -1319,7 +1391,7 @@ mod hkpcollectioncollectionagent3_numeric {
                 e.mem.set_u32(keys + 4 * n as u32, key);
             }
             let out = e.mem.alloc(0x60);
-            e.mem.write(out, &[0xaa; 0x60]);
+            e.mem.write(out, &[0x6b; 0x60]);
             args![agent, s.container, body, keys, case.word(0), out].to_vec()
         })
         .run()
@@ -1586,6 +1658,10 @@ mod hkpcollidablemediator_scene {
 
     const COPY_BOUNDING_VOLUME_DATA: u32 = 0x00cf_8690;
 
+    const CLAMP_MAX: u32 = 0x011b_6d70;
+
+    const CLAMP_MIN: u32 = 0x0126_7e30;
+
     fn copy_double(e: &mut Engine) -> Log {
         let log = new_log();
         let seen = log.clone();
@@ -1641,14 +1717,20 @@ args![this, list, context].to_vec()
         ))
         .allow_nan_payloads()
         .max_calls(2000)
+        .control_words(crate::ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 0x10000, 0xffffffff])])
         .goes_by_address(&[0x00cf_8690])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
+            for lane in 0..4 {
+                e.mem.set_u32(CLAMP_MAX + 4 * lane, 0x4eff_fc00);
+                e.mem.set_u32(CLAMP_MIN + 4 * lane, 0);
+            }
 
             let (primitive, owner) = collidable(e, 1, 0, 0);
             let world = e.mem.alloc(0x80);
             let phase = e.mem.alloc(0x50);
+            let phase2 = e.mem.alloc(0x50);
             e.mem.set_u32(owner + 8, world);
             e.mem.set_u32(world + 0x78, phase);
             let shape = e.mem.alloc(4);
@@ -1656,10 +1738,16 @@ args![this, list, context].to_vec()
             e.mem.set_u32(primitive, shape);
             e.mem.set_u32(shape, table);
             e.mem.set_u32(table + 0x1c, 0x0900_0120);
+            crate::store_vec(e, phase + 0x20, [0.1; 4]);
+            crate::store_vec(e, phase + 0x30, [0.2; 4]);
             crate::store_vec(e, phase + 0x40, [1.0; 4]);
-            e.register_double(0x0900_0120, |e, a| {
-                crate::store_vec(e, a[3], [2.0; 4]);
-                crate::store_vec(e, a[3] + 0x10, [5.0; 4]);
+            crate::store_vec(e, phase2 + 0x20, [0.5, 0.5, 0.5, 0.0]);
+            crate::store_vec(e, phase2 + 0x30, [1.3, 1.7, 2.1, 0.0]);
+            crate::store_vec(e, phase2 + 0x40, [13107.0, 13106.9, 13107.1, 1.0]);
+            e.register_double(0x0900_0120, move |e, a| {
+                e.mem.set_u32(world + 0x78, phase2);
+                crate::store_vec(e, a[3], [2.0, 2.0, 2.0, 0.0]);
+                crate::store_vec(e, a[3] + 0x10, [5.4, 6.2, 7.8, 0.0]);
                 Ret::default()
             });
             let stored = [
@@ -1677,6 +1765,7 @@ args![this, list, context].to_vec()
             }
             let _log = copy_double(e);
             let out = e.mem.alloc(0x10);
+            e.mem.write(out, &[0x6b; 0x10]);
             args![0, primitive, out].to_vec()
         })
         .run()
@@ -1728,9 +1817,9 @@ mod hkpconstraintatom_sdk {
             sink.borrow_mut().push((0x00cd_55b0, a.to_vec()));
             multiplies += 1;
             if multiplies == 1 {
-                e.mem.set_f32(a[0], 2.0);
-                e.mem.set_f32(a[0] + 0x14, 3.0);
-                e.mem.set_f32(a[0] + 0x28, 4.0);
+                e.mem.set_f32(a[0], 1.7);
+                e.mem.set_f32(a[0] + 0x14, 2.3);
+                e.mem.set_f32(a[0] + 0x28, 3.9);
             }
             Ret::default()
         });
@@ -1755,7 +1844,7 @@ mod hkpconstraintatom_sdk {
 
     #[test]
     fn hkp_mass_changer_modifier_constraint_atom_collision_response_begin_callback() {
-        Diff::new(entry!(0x00d2_1e00, hkpconstraintatom_sdk::hkp_mass_changer_modifier_constraint_atom_collision_response_begin_callback(Ptr, u32, Ptr, u32, Ptr, u32))).goes_by_address(&[0x00cd_4c70]).allow_nan_payloads().max_calls(2000).inputs(&[Input::Of(&[0,1,2])]).goes_by_address(&[0x00cd_5610])
+        Diff::new(entry!(0x00d2_1e00, hkpconstraintatom_sdk::hkp_mass_changer_modifier_constraint_atom_collision_response_begin_callback(Ptr, u32, Ptr, u32, Ptr, u32))).goes_by_address(&[0x00cd_4c70]).allow_nan_payloads().max_calls(2000).control_words(crate::ROUNDING_BY_THREAD).inputs(&[Input::Of(&[0,1,2])]).goes_by_address(&[0x00cd_5610])
             .setup(|e,case|{
 
 
@@ -1764,12 +1853,13 @@ mod hkpconstraintatom_sdk {
 
         let (_log, _diagonal) = matrix_doubles(e);
         let atom = e.mem.alloc(0x40);
-        put_lanes(e, atom + 0x20, [case.word(0) as f32, 2.0, 3.0, 4.0]);
+        put_lanes(e, atom + 0x20, [case.word(0) as f32 * 0.3 + 0.1, 1.3, 2.7, 3.1]);
         put_lanes(e, atom + 0x30, [0.5, 0.5, 0.5, 2.0]);
         let body_a = e.mem.alloc(0x60);
         let body_b = e.mem.alloc(0x60);
         for body in [body_a, body_b] {
-            put_lanes(e, body + 0x40, [1.0, 2.0, 3.0, 4.0]);
+            e.mem.write(body, &[0x6b; 0x60]);
+            put_lanes(e, body + 0x40, [1.1, 2.3, 3.7, 4.9]);
         }
         e.mem.set_u32(body_a + 0x50, 0xaaaa_0000);
 args![atom, 0u32, body_a, 0u32, body_b, 0u32].to_vec()
@@ -1892,6 +1982,7 @@ mod hkpcharactermotion_state {
     }
 }
 mod hkpcharactermotion_streaming {
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_core::typed::diff::{Diff, Input};
     use engine_typed::havok::collision_utilities::hkpcharactermotion_streaming;
@@ -1899,21 +1990,20 @@ mod hkpcharactermotion_streaming {
     use engine_typed::havok::HAVOK;
     #[test]
     fn hkp_character_motion_get_inertia_local() {
-        Diff::new(entry!(
+        engine_core::typed::diff::Diff::new(entry!(
             0x00d1_ecc0,
             hkpcharactermotion_streaming::hkp_character_motion_get_inertia_local(
                 Ptr<HkpCharacterMotion>,
                 Ptr,
             )
         ))
-        .family(&HAVOK)
-        .allow_nan_payloads()
-        .max_calls(2000)
+        .havok_float()
         .inputs(&[Input::Of(&[1, 4, 8])])
         .setup(|e, case| {
             let this = e.mem.alloc(0x140);
-            e.mem.set_f32(this + 0xc0, case.word(0) as f32 * 0.125);
+            e.mem.set_f32(this + 0xc0, case.word(0) as f32 * 0.3 + 0.7);
             let out = e.mem.alloc(0x30);
+            e.mem.write(out, &[0x6b; 0x30]);
             args![this, out].to_vec()
         })
         .run()
@@ -1922,21 +2012,20 @@ mod hkpcharactermotion_streaming {
 
     #[test]
     fn hkp_character_motion_get_inertia_world() {
-        Diff::new(entry!(
+        engine_core::typed::diff::Diff::new(entry!(
             0x00d1_ed00,
             hkpcharactermotion_streaming::hkp_character_motion_get_inertia_world(
                 Ptr<HkpCharacterMotion>,
                 Ptr,
             )
         ))
-        .family(&HAVOK)
-        .allow_nan_payloads()
-        .max_calls(2000)
+        .havok_float()
         .inputs(&[Input::Of(&[1, 4, 8])])
         .setup(|e, case| {
             let this = e.mem.alloc(0x140);
-            e.mem.set_f32(this + 0xc0, case.word(0) as f32 * 0.125);
+            e.mem.set_f32(this + 0xc0, case.word(0) as f32 * 0.3 + 0.7);
             let out = e.mem.alloc(0x30);
+            e.mem.write(out, &[0x6b; 0x30]);
             args![this, out].to_vec()
         })
         .run()
@@ -2038,10 +2127,10 @@ args![0xdead, 0x1000, holders, holders + 4, case.word(0), 0x66, 0x77].to_vec()
     }
 }
 mod hkpcollidecapsuleutil_utility {
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
-    use engine_core::typed::diff::{Diff, Input};
+    use engine_core::typed::diff::Input;
     use engine_typed::havok::collision_utilities::hkpcollidecapsuleutil_utility;
-    use engine_typed::havok::HAVOK;
     fn put(e: &mut Engine, at: u32, v: [f32; 3]) {
         for (lane, c) in v.into_iter().enumerate() {
             e.mem.set_f32(at + 4 * lane as u32, c);
@@ -2051,34 +2140,33 @@ mod hkpcollidecapsuleutil_utility {
 
     #[test]
     fn the_triangle_helper_makes_the_normal_and_the_transposed_matrix() {
-        Diff::new(entry!(0x00cd_6120, hkpcollidecapsuleutil_utility::the_triangle_helper_makes_the_normal_and_the_transposed_matrix(Ptr, Ptr, Ptr, Ptr))).family(&HAVOK).allow_nan_payloads().max_calls(2000).inputs(&[Input::Of(&[1,2])]).setup(|e,case|{
+        engine_core::typed::diff::Diff::new(entry!(0x00cd_6120, hkpcollidecapsuleutil_utility::the_triangle_helper_makes_the_normal_and_the_transposed_matrix(Ptr, Ptr, Ptr, Ptr))).havok_float().inputs(&[Input::Of(&[1,2])]).setup(|e,case|{
 
 
         let triangle = e.mem.alloc(0x30);
-        for (n, vertex) in [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 1.0]]
+        for (n, vertex) in [[0.1, 0.2, 0.3], [1.3, 0.7, 0.2], [0.4, 1.7, 1.9]]
             .into_iter()
             .enumerate()
         {
             put(e, triangle + 0x10 * n as u32, vertex);
         }
         let scales = e.mem.alloc(0x14);
-        for (n, value) in [case.word(0) as f32, 3.0, 5.0, 7.0, 11.0].into_iter().enumerate() {
+        for (n, value) in [case.word(0) as f32 + 0.3, 2.7, 4.9, 6.3, 10.7].into_iter().enumerate() {
             e.mem.set_f32(scales + 4 * n as u32, value);
         }
         let matrix = e.mem.alloc(0x40);
-        for word in 0..16 {
-            e.mem.set_u32(matrix + 4 * word, 0xdead_beef);
-        }
+        e.mem.write(matrix, &[0x6b; 0x40]);
         let normal = e.mem.alloc(0x10);
+        e.mem.write(normal, &[0x6b; 0x10]);
 args![matrix, normal, triangle, scales].to_vec()
 }).run().assert_same();
     }
 }
 mod hkpcompressedsampledheightfieldshape_utility {
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
-    use engine_core::typed::diff::{Diff, Input};
+    use engine_core::typed::diff::Input;
     use engine_typed::havok::collision_utilities::hkpcompressedsampledheightfieldshape_utility;
-    use engine_typed::havok::HAVOK;
     use std::rc::Rc;
     const CELL_BIAS: u32 = 0x011b_1bd0;
 
@@ -2113,7 +2201,7 @@ mod hkpcompressedsampledheightfieldshape_utility {
     type Samples = crate::Observations<(u32, u32)>;
 
     fn height_at(x: u32, z: u32) -> f32 {
-        0.5 * x as f32 + 2.0 * z as f32 + 0.25 * (x * z) as f32
+        0.3 * x as f32 + 1.7 * z as f32 + 0.13 * (x * z) as f32
     }
 
     pub(crate) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
@@ -2126,16 +2214,18 @@ mod hkpcompressedsampledheightfieldshape_utility {
 
     #[test]
     fn collide_points_outside_the_grid_keep_the_default_vector() {
-        Diff::new(entry!(0x00e4_9530, hkpcompressedsampledheightfieldshape_utility::collide_points_outside_the_grid_keep_the_default_vector(Ptr, Ptr, Ptr))).family(&HAVOK).allow_nan_payloads().max_calls(2000).inputs(&[Input::Of(&[0,1])]).setup(|e,case|{
+        engine_core::typed::diff::Diff::new(entry!(0x00e4_9530, hkpcompressedsampledheightfieldshape_utility::collide_points_outside_the_grid_keep_the_default_vector(Ptr, Ptr, Ptr))).havok_float().inputs(&[Input::Of(&[0,1,2,3])]).setup(|e,case|{
 
         let points = [
-            [9.5, 3.0, 4.5, 0.5],
-            [2.5, 3.0, 9.5, 0.5],
-            [-1.0, 3.0, 4.5, 0.5],
-            [2.5, 3.0, 4.5, 0.5],
+            [9.5, 3.3, 4.7, 0.3],
+            [2.3, 3.1, 9.5, 0.7],
+            [-1.1, 3.7, 4.3, 0.9],
+            [2.3, 3.1, 4.7, 0.3],
+            [2.1, 2.7, 4.1, 0.5],
+            [2.6, 2.3, 4.3, 0.2],
         ];
-        let diagonal=case.word(0) as u8;
-let flagged: u8 =  0;
+        let diagonal=(case.word(0) & 1) as u8;
+let flagged = (case.word(0) >> 1) as u8;
 let points: &[[f32; 4]] =  &points;
 
 
@@ -2158,8 +2248,8 @@ let points: &[[f32; 4]] =  &points;
         e.mem.set_u32(this + 0x10, 10);
         e.mem.set_u32(this + 0x14, 10);
         e.mem.set_u8(this + 0x1c, flagged);
-        store_vec(e, this + 0x20, [1.0, 2.0, 1.0, 0.0]);
-        store_vec(e, this + 0x30, [1.0; 4]);
+        store_vec(e, this + 0x20, [1.1, 1.7, 0.9, 0.0]);
+        store_vec(e, this + 0x30, [1.1, 0.9, 1.3, 1.0]);
         store_vec(e, this + 0x40, [0.0; 4]);
         let samples = Samples::default();
         let seen = Rc::clone(&samples);
@@ -2178,7 +2268,7 @@ let points: &[[f32; 4]] =  &points;
         let out = e.mem.alloc(0x10 * points.len() as u32 + 0x10);
         for (n, point) in points.iter().enumerate() {
             store_vec(e, list + 0x10 * n as u32, *point);
-            store_vec(e, out + 0x10 * n as u32, [7.0; 4]);
+            e.mem.write(out + 0x10 * n as u32, &[0x6b; 0x10]);
         }
         let positions = e.mem.alloc(8);
         e.mem.set_u32(positions, list);

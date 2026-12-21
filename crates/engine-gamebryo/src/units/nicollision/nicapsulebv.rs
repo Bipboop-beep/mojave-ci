@@ -1349,7 +1349,7 @@ mod tests {
         e.mem.set_f64(DIRECTION_SCALE, 2.0);
         e.mem.set_f32(APPROACH_THRESHOLD, 0.0);
         e.mem.set_f64(PLANE_MARGIN, 0.001f32 as f64);
-        e.mem.set_f64(MINIMUM_MOTION, 1.0e-5);
+        e.mem.set_u64(MINIMUM_MOTION, 0x3ee4_f8b5_8000_0000);
         e.mem.set_f32(PSEUDODISTANCE_THRESHOLD, 0.0001);
         e.mem.set_f32(DERIVATIVE_TIME_STEP, 0.001);
         e.mem.set_f32(DEFAULT_AXIS_011A946C, 1.0);

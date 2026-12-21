@@ -41,14 +41,6 @@ const NAME_DIFFUSE: u32 = 0x0109_8a04;
 const NAME_SPECULAR: u32 = 0x0109_89fc;
 const NAME_EMISSIVE: u32 = 0x0109_89f0;
 
-/// Callees that stay by address: the Ni allocator (`00aa13e0`), the sized delete (`00aa1460`),
-/// the `NiTimeController` destructor (`00a6d290`), the base `CopyMembers` (`00a57620`),
-/// `LinkObject` (`00a57630`), the stream's link reads (`00a63430`, `00a645b0`), the interlocked
-/// increment/decrement imports (`00fdf1c0`, `00fdf1c4`), the parent's `GetViewerStrings`
-/// (`00a57d10`), `NiGetViewerString` (`00a7d330`) and the viewer-string array's grow
-/// (`0096ad30`) and store (`0096ae90`).
-const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const STREAM_SKIP_LINK: u32 = 0x00a6_45b0;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const PARENT_GET_VIEWER_STRINGS: u32 = 0x00a5_7d10;
@@ -204,7 +196,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         });
     }
     if e.mem.u32(s.wrapping_add(STREAM_VERSION)) < 0x0a01_0068 {
-        e.call(STREAM_SKIP_LINK, &args![stream]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_45b0,
+            crate::nimain::stream::read_link_id(e, stream.cast())
+        );
     }
 }
 
@@ -223,7 +219,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     if e.mem.u32(stream.addr().wrapping_add(STREAM_VERSION)) >= 0x0a01_0068 {
         return;
     }
-    let data = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let data = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    );
     let block = typed_call!(
         crate::crt::FAMILY,
         0x00aa_13e0,

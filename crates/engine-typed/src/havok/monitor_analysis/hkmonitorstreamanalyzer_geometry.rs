@@ -63,7 +63,7 @@ pub fn hk_monitor_stream_analyzer_write_statistics_details(
             ;
         let frames = e.mem.u32(root_children + 4);
         e.mem.set_u32(scratch, frames);
-        let inverse = store_float(rounded(1.0 /  f64::from(frames as i32)));
+        let inverse = store_float(x87_div(1.0, f64::from(frames as i32)));
         e.mem.set_u32(scalar, inverse);
         if (frames as i32) > 0 {
             let mut index = 0u32;
@@ -81,8 +81,8 @@ pub fn hk_monitor_stream_analyzer_write_statistics_details(
         let mut child = typed_call!(FAMILY,0x00e0_cb80, crate::havok::monitor_analysis::hkmonitorstreamanalyzer_dispatch::the_named_child_lookup_can_fall_back_to_the_first_child(e, node, name, 1));
         if child != 0 {
             loop {
-                let product = rounded(x87_load32(e.mem.u32(child)) *  x87_m32(e.mem.u32(scalar)));
-                let sum = rounded(product +  x87_m32(e.mem.u32(total_slot)));
+                let product = x87_mul(x87_load32(e.mem.u32(child)), x87_m32(e.mem.u32(scalar)));
+                let sum = x87_add(product, x87_m32(e.mem.u32(total_slot)));
                 e.mem.set_u32(total_slot, store_float(sum));
                 child = typed_call!(FAMILY,0x00e0_cbe0, crate::havok::monitor_analysis::hkmonitorstreamanalyzer_dispatch::the_next_named_child_lookup_starts_after_the_given_child(e, node, child, name));
                 if child == 0 {
@@ -134,14 +134,13 @@ pub fn hk_monitor_stream_analyzer_write_statistics_details(
                         let mut child = typed_call!(FAMILY,0x00e0_cb80, crate::havok::monitor_analysis::hkmonitorstreamanalyzer_dispatch::the_named_child_lookup_can_fall_back_to_the_first_child(e, frame_node, name, 1));
                         while child != 0 {
                             let sum =
-                                rounded(x87_load32(e.mem.u32(child)) +  x87_m32(e.mem.u32(scalar)));
+                                x87_add(x87_load32(e.mem.u32(child)), x87_m32(e.mem.u32(scalar)));
                             let child_name = e.mem.u32(child + NODE_NAME);
                             e.mem.set_u32(name_slot, child_name);
                             e.mem.set_u32(scalar, store_float(sum));
                             child = typed_call!(FAMILY,0x00e0_cbe0, crate::havok::monitor_analysis::hkmonitorstreamanalyzer_dispatch::the_next_named_child_lookup_starts_after_the_given_child(e, frame_node, child, name));
                         }
-                        let ratio = rounded(rounded(x87_load32(e.mem.u32(scalar)) *  e.mem.f64(BAR_SCALE)) /
-                            x87_m32(e.mem.u32(total_slot)));
+                        let ratio = x87_div(x87_mul(x87_load32(e.mem.u32(scalar)), e.mem.f64(BAR_SCALE)), x87_m32(e.mem.u32(total_slot)));
                         e.mem.set_u32(ratio_slot, store_float(ratio));
                         let bar = ftol(e, x87_load32(e.mem.u32(ratio_slot)));
                         let bar = if bar < 0 {
@@ -460,8 +459,4 @@ pub fn hk_monitor_stream_analyzer_write_statistics_details(
     });
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

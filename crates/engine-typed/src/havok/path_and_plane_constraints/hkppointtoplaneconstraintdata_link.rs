@@ -2,7 +2,6 @@ use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 use std::cmp::Ordering;
-type Vec4 = [f32; 4];
 
 const BASIS: u32 = 0x60;
 
@@ -111,6 +110,4 @@ use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
 
 use crate::havok::bv_tree_agent3::zip_with;
 
-fn sum3(v: Vec4) -> f32 {
-    v[2] + (v[1] + v[0])
-}
+use crate::havok::maths::sum3;

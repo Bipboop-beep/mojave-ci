@@ -113,6 +113,7 @@ pub mod roulette_menu;
 pub mod small_units;
 pub mod stats_menu;
 pub mod streams;
+pub mod unplaced_a_012;
 
 /// This family's bit: what each `typed_call!` of it names.
 pub const FAMILY: FamilyId = FamilyId::new(44);
@@ -176,6 +177,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(lanes::funcs());
     all.extend(streams::funcs());
     all.extend(records::funcs());
+    all.extend(unplaced_a_012::funcs());
     all
 }
 

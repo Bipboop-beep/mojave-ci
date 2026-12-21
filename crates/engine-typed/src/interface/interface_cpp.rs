@@ -238,8 +238,6 @@ pub mod in_place {
 
 use in_place::{manager, menu_by_class, ready_manager};
 
-/// `Tile::GetMenu` (Xbox PDB): the menu a tile belongs to.
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
 /// The menu id on top of the stack that means "one of the five menus in
 /// [`TOP_MENU_CANDIDATES`]".
 const TOP_PLACEHOLDER: i32 = 1;
@@ -248,14 +246,9 @@ const TOP_PLACEHOLDER: i32 = 1;
 const TOP_MENU_CANDIDATES: [i32; 5] = [0x3eb, 0x3ea, 0x40b, 0x425, 0x3ff];
 /// Byte table indexed by menu id (`011f308f + id`).
 const MENU_FLAG_TABLE: u32 = 0x011f_308f;
-/// `MoviePlayer::GetPlayingSequence` (Xbox PDB), on the movie player whose
-/// pointer is at `0126fac4`.
-const MOVIE_PLAYER_PLAYING: u32 = 0x00ec_17c0;
 /// The movie player pointer.
 const MOVIE_PLAYER: u32 = 0x0126_fac4;
 
-/// `Tile::GetChildByID` (Xbox PDB).
-const TILE_GET_CHILD_BY_ID: u32 = 0x00a0_3eb0;
 /// Trait id whose value (110.0, 111.0 or 112.0) tells the isolate code what
 /// part a tile plays (`0xfaa`).
 const TRAIT_ROLE: i32 = 0xfaa;
@@ -288,9 +281,6 @@ const MENU_INVENTORY: i32 = 0x3ea;
 const MENU_REPAIR: i32 = 0x40b;
 const MENU_ITEM_MOD: i32 = 0x425;
 const MENU_MAP: i32 = 0x3ff;
-/// `Menu::StartFadeOut` / `Menu::StartFadeIn` (Xbox PDB), on a menu.
-const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
-const MENU_START_FADE_IN: u32 = 0x00a1_db20;
 /// State the menus are put in when they are hidden.
 const MENU_STATE_HIDDEN: u32 = 4;
 /// Trait of the menus root tile that holds the id of the menu the pause
@@ -315,7 +305,6 @@ const POP_FROM_ENTER_STACK: u32 = 0x0071_4fd0;
 const ADD_TO_ENTER_STACK: u32 = 0x0071_4d90;
 const SPRINTF: u32 = 0x00ec_623a;
 /// `Controls::Poll` (Xbox PDB), on the controls object.
-const CONTROLS_POLL: u32 = 0x00a2_3010;
 /// Imports of the message pump: `PeekMessageA`, `TranslateMessage`,
 /// `DispatchMessageA` (by their import slots).
 const PEEK_MESSAGE: u32 = 0x00fd_f29c;
@@ -511,10 +500,23 @@ pub fn interface_is_top_menu_faded_in(e: &mut Engine) -> bool {
     } else {
         menu = menu_by_class(e, top);
     }
-    if menu == 0 || e.call(TILE_GET_MENU, &args![menu]).u32() == 0 {
+    if menu == 0
+        || engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_3c90,
+            crate::dispatch::tile_graph::get_menu(e, crate::word_as(menu))
+        )
+        .addr()
+            == 0
+    {
         return false;
     }
-    let inner = e.call(TILE_GET_MENU, &args![menu]).u32();
+    let inner = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3c90,
+        crate::dispatch::tile_graph::get_menu(e, crate::word_as(menu))
+    )
+    .addr();
     in_place::menu_state(e, inner) == 1
 }
 
@@ -569,8 +571,21 @@ pub fn interface_is_menu_id_visible(e: &mut Engine, menu_id: i32, mask: u32) -> 
     }
     if mask != 0 {
         let menu = menu_by_class(e, menu_id);
-        if menu != 0 && e.call(TILE_GET_MENU, &args![menu]).u32() != 0 {
-            let inner = e.call(TILE_GET_MENU, &args![menu]).u32();
+        if menu != 0
+            && engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_3c90,
+                crate::dispatch::tile_graph::get_menu(e, crate::word_as(menu))
+            )
+            .addr()
+                != 0
+        {
+            let inner = engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_3c90,
+                crate::dispatch::tile_graph::get_menu(e, crate::word_as(menu))
+            )
+            .addr();
             if in_place::menu_state(e, inner) & mask == 0 {
                 return 0;
             }
@@ -616,14 +631,22 @@ pub fn fn_00702810(e: &mut Engine) {
 /// When the manager is ready: calls `00711ea0` on it.
 pub fn fn_00702840(e: &mut Engine) {
     if let Some(manager) = ready_manager(e) {
-        e.call(0x0071_1ea0, &args![manager]);
+        typed_call!(
+            super::FAMILY,
+            0x0071_1ea0,
+            super::unplaced_a_012::interface_manager_update_fades(e, Ptr::new(manager))
+        );
     }
 }
 
 /// `MoviePlayer::GetPlayingSequence` of the global movie player.
 fn movie_playing(e: &mut Engine) -> bool {
     let player = e.mem.u32(MOVIE_PLAYER);
-    e.call(MOVIE_PLAYER_PLAYING, &args![player]).bool()
+    engine_core::typed_call!(
+        crate::draw::FAMILY,
+        0x00ec_17c0,
+        crate::draw::movie::sequence_active(e, crate::word_as(player))
+    )
 }
 
 // Typed from 00702870
@@ -795,8 +818,26 @@ pub fn interface_restore_menu_elements(e: &mut Engine) {
     let menus_root = in_place::menus_root(e, manager);
     let first = e.mem.u32(menus_root.wrapping_add(4));
     for_each_list_item(e, first, |e, menu| {
-        let child_6e = e.call(TILE_GET_CHILD_BY_ID, &args![menu, 0x6eu32]).u32();
-        let child_6f = e.call(TILE_GET_CHILD_BY_ID, &args![menu, 0x6fu32]).u32();
+        let child_6e = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_3eb0,
+            crate::dispatch::tile_graph::get_child_by_id(
+                e,
+                crate::word_as(menu),
+                crate::word_as(0x6eu32)
+            )
+        )
+        .addr();
+        let child_6f = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_3eb0,
+            crate::dispatch::tile_graph::get_child_by_id(
+                e,
+                crate::word_as(menu),
+                crate::word_as(0x6fu32)
+            )
+        )
+        .addr();
         set_tile_visible(e, menu, 1);
         if child_6e != 0 {
             set_tile_visible(e, child_6e, 1);
@@ -938,10 +979,27 @@ pub fn fn_007031e0(e: &mut Engine, reference: u32) {
             let characters = e.mem.u32(text.addr());
             let x: f32 = e.global(0x0103_a1c4);
             let minus_one: f32 = e.global(0x0101_2054);
-            let debug_text = e.call(0x00a0_d9e0, &args![1u32]).u32();
-            e.call(
+            let debug_text = typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_d9e0,
+                crate::dispatch::debug_text::instance(e, 1u8)
+            )
+            .addr();
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
                 0x00a0_f8b0,
-                &args![debug_text, characters, x, y as f32, 2u32, -1i32, minus_one, 0u32, 0u32],
+                crate::dispatch::debug_queue::print(
+                    e,
+                    crate::word_as(debug_text),
+                    crate::word_as(characters),
+                    crate::word_as(x),
+                    crate::native::to_float(f64::from(y)),
+                    crate::word_as(2u32),
+                    crate::word_as(-1i32),
+                    crate::word_as(minus_one),
+                    crate::word_as(0u32),
+                    Ptr::new(0)
+                )
             );
         }
         // The exe asks 004b7210 for the manager again after the four calls.
@@ -1041,14 +1099,32 @@ fn with_va_list_cell<R>(e: &mut Engine, words: &[u32], f: impl FnOnce(&mut Engin
 /// Starts the fade-out of the menu of `tile` (`Tile::GetMenu`, then
 /// `Menu::StartFadeOut`).
 fn menu_fade_out(e: &mut Engine, tile: u32) {
-    let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
-    e.call(MENU_START_FADE_OUT, &args![menu]);
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3c90,
+        crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+    )
+    .addr();
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_d910,
+        crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(menu))
+    );
 }
 
 /// The same with `Menu::StartFadeIn`.
 fn menu_fade_in(e: &mut Engine, tile: u32) {
-    let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
-    e.call(MENU_START_FADE_IN, &args![menu]);
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3c90,
+        crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+    )
+    .addr();
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_db20,
+        crate::dispatch::menu_archive::start_fade_in(e, crate::word_as(menu))
+    );
 }
 
 /// Writes the menu id into the menus root's [`TRAIT_CURRENT_MENU`].
@@ -1175,10 +1251,20 @@ pub fn interface_hide_menus(e: &mut Engine) {
     .map(|id| menu_by_class(e, id));
     for tile in tiles {
         if tile != 0 {
-            let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
+            let menu = engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_3c90,
+                crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+            )
+            .addr();
             e.mem
                 .set_u32(menu.wrapping_add(in_place::MENU_STATE), MENU_STATE_HIDDEN);
-            let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
+            let menu = engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_3c90,
+                crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+            )
+            .addr();
             let menu_tile = e.mem.u32(menu.wrapping_add(4));
             set_tile_int(e, menu_tile, TRAIT_ENABLED, 0);
         }
@@ -1279,7 +1365,7 @@ pub fn interface_toggle_safe_zone(e: &mut Engine, value: u32) {
 pub fn interface_set_first_chance_texture_release(e: &mut Engine) {
     if let Some(manager) = ready_manager(e) {
         typed_call!(super::FAMILY, 0x0070_3960, fn_00703960(e, manager, 1));
-        e.call(0x00a0_4200, &args![0u32]);
+        engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_4200, crate::dispatch::tile_graph::update_all(e, crate::word_as(0u32)); words 0u32);
     }
 }
 
@@ -1847,7 +1933,11 @@ pub fn show_message_and_wait(
             }
         });
         let controls = in_place::controls(e);
-        e.call(CONTROLS_POLL, &args![controls]);
+        engine_core::typed_call!(
+            crate::bs_core::FAMILY,
+            0x00a2_3010,
+            crate::bs_core::xcontrols::controls_poll(e, crate::word_as(controls))
+        );
         typed_call!(super::FAMILY, 0x0070_27e0, fn_007027e0(e));
         typed_call!(super::FAMILY, 0x0070_2810, fn_00702810(e));
         typed_call!(super::FAMILY, 0x0070_2840, fn_00702840(e));
@@ -1981,7 +2071,12 @@ pub fn interface_set_map_menu_visible(e: &mut Engine, show: u8, check_state: u8)
         );
     } else if show == 0 && visible && map != 0 {
         menu_fade_out(e, map);
-        let menu = e.call(TILE_GET_MENU, &args![map]).u32();
+        let menu = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_3c90,
+            crate::dispatch::tile_graph::get_menu(e, crate::word_as(map))
+        )
+        .addr();
         e.vcall(menu, 0x14, &args![0u32, 0u32]);
     }
     if show != 0 {
@@ -2265,7 +2360,12 @@ pub fn fn_00704af0(e: &mut Engine) {
         engine_core::typed_call!(crate::interface::FAMILY, 0x0078_2a90, crate::interface::inventory_dialog::inventory_menu_update_inventory_menu(e); registers );
     } else if typed_call!(super::FAMILY, 0x0070_4df0, fn_00704df0(e)) != 0 {
         let stats = menu_by_class(e, MENU_STATS);
-        let menu = e.call(TILE_GET_MENU, &args![stats]).u32();
+        let menu = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_3c90,
+            crate::dispatch::tile_graph::get_menu(e, crate::word_as(stats))
+        )
+        .addr();
         typed_call!(
             super::FAMILY,
             0x007d_f230,
@@ -2318,7 +2418,6 @@ const REFR_SLOT_100: u32 = 0x100;
 const RECIPE_MENU_CREATE: u32 = 0x0072_6ff0;
 /// `BSTimer::SetGlobalTimeMultiplier` (Xbox PDB) on the timer at
 /// `011f6394`: a float and a flag.
-const SET_GLOBAL_TIME_MULTIPLIER: u32 = 0x00aa_4db0;
 const GLOBAL_TIMER: u32 = 0x011f_6394;
 /// The byte set while a dialog is open (`011d9514`).
 const IN_DIALOG_FLAG: u32 = 0x011d_9514;
@@ -2343,7 +2442,6 @@ const PENDING_RACE_SEX: u32 = 5;
 /// The counter `0043d4d0` finds on `011c3ea4`: its `+4`.
 const MENU_COUNTER: u32 = 0x011c_3ea8;
 const MANAGER_CALL_A: u32 = 0x0071_33f0;
-const MANAGER_CALL_B: u32 = 0x0071_7e30;
 
 /// The menu of class `menu_id` cast to `target_type`: `GetMenuByClass`,
 /// `Tile::GetMenu` and `__RTDynamicCast`. 0 when there is no such menu or
@@ -2353,7 +2451,12 @@ fn menu_cast(e: &mut Engine, menu_id: i32, target_type: u32) -> u32 {
     if tile == 0 {
         return 0;
     }
-    let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3c90,
+        crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+    )
+    .addr();
     e.call(
         RT_DYNAMIC_CAST,
         &args![menu, 0u32, MENU_TYPE, target_type, 0u32],
@@ -2430,7 +2533,12 @@ pub fn interface_set_stats_menu_visible(e: &mut Engine, show: u8, check_state: u
         }
         if stats != 0 {
             set_current_menu(e, manager, MENU_STATS);
-            let menu = e.call(TILE_GET_MENU, &args![stats]).u32();
+            let menu = engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_3c90,
+                crate::dispatch::tile_graph::get_menu(e, crate::word_as(stats))
+            )
+            .addr();
             typed_call!(
                 super::FAMILY,
                 0x007d_cc80,
@@ -2594,9 +2702,15 @@ pub fn fn_00705050(e: &mut Engine) -> u32 {
 /// then `DialogMenu::Create` (three words) when the manager is ready, else
 /// 0.
 pub fn interface_create_dialog_menu(e: &mut Engine, first: u32, second: u32, third: u32) -> u32 {
-    e.call(
-        SET_GLOBAL_TIME_MULTIPLIER,
-        &args![GLOBAL_TIMER, 1.0f32.to_bits(), 1u32],
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_4db0,
+        crate::bs_core::bstimer::bs_timer_set_global_time_multiplier(
+            e,
+            crate::word_as(GLOBAL_TIMER),
+            crate::word_as(1.0f32.to_bits()),
+            crate::word_as(1u32)
+        )
     );
     if ready_manager(e).is_none() {
         return 0;
@@ -2832,7 +2946,12 @@ pub fn interface_update_sleeping(e: &mut Engine) -> u8 {
     let menu = if tile == 0 {
         0
     } else {
-        e.call(TILE_GET_MENU, &args![tile]).u32()
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_3c90,
+            crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+        )
+        .addr()
     };
     u8::from(
         ready_manager(e).is_some()
@@ -2991,7 +3110,11 @@ pub fn interface_is_in_pipboy_menu(e: &mut Engine) -> u8 {
 /// `00717e30` on the manager when it is ready.
 pub fn fn_00705a60(e: &mut Engine) {
     if let Some(manager) = ready_manager(e) {
-        e.call(MANAGER_CALL_B, &args![manager]);
+        typed_call!(
+            super::FAMILY,
+            0x0071_7e30,
+            super::unplaced_a_012::menu_packer_dump_forward(e, Ptr::new(manager))
+        );
     }
 }
 

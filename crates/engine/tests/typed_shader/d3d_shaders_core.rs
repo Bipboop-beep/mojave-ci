@@ -259,6 +259,7 @@ fn default_shader_pass_stages_and_misc() {
         d3d_default_shader::default_shader_open_pass(Ptr, u32, u32, u32, u32)
     ))
     .family(&SHADER)
+    .goes_by_address(&[0x00e7_ec00, 0x00aa_10f0])
     .inputs(&[Input::Flag, Input::Flag, Input::Of(&[1, 2])])
     .setup(|e, c| {
         setup_base(e);
@@ -266,16 +267,14 @@ fn default_shader_pass_stages_and_misc() {
         e.mem.set_u32(0x011b_f55c, 4);
         let pass = e.mem.alloc(0x70);
         e.mem.set_u32(pass, OBJ_VT);
-        e.mem.set_u32(pass + 0x64, c.word(2));
+        e.mem.set_u32(pass + 0x64, c.word(2) - 1);
         if c.word(1) != 0 {
             let grp = e.mem.alloc(0x14);
+            e.mem.set_u8(grp, 1);
             e.mem.set_u32(pass + 0x30, grp);
         }
         super::setup_rsg_pools(e);
-        e.register_double(0x00e8_04d0, move |e, a| {
-            e.mem.set_u32(a[0], pass);
-            Ret::default()
-        });
+        super::decal_passes::pool(e, &[pass]);
         let this = e.mem.alloc(0x60);
         vec![this, 0, 0, c.word(0), 1]
     })
@@ -669,6 +668,7 @@ fn geometry_group_manager_all_eleven() {
         }
         vec![mgr, c.word(0)]
     })
+    .goes_by_address(&[0x00a3_11e0])
     .run()
     .assert_same();
 

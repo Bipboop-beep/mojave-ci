@@ -356,13 +356,10 @@ pub fn hk_kd_tree_building_utils_build_tree_distributed(e: &mut Engine, source: 
             let leaf_data = e.mem.u32(t + 0x1c);
             let root = e.mem.u32(t);
             let built = e.vcall(source.addr(), 0xc, &args![]).u32();
-            e.call(0x00d9_d880, &args![f + 0x28,
-                root,
-                leaf_data,
-                first,
-                built,
-                counter,
-                t + 0xc]);
+            e.call(
+                0x00d9_d880,
+                &args![f + 0x28, root, leaf_data, first, built, counter, t + 0xc],
+            );
             free_scratch_entries(e, data_b, capacity_b);
         } else {
             build_in_four_parts(e, source, tree, f, root, data_b, capacity_b);

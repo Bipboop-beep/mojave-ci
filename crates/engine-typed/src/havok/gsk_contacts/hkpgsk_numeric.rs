@@ -175,8 +175,9 @@ fn movlhps(dst: Vec4, src: Vec4) -> Vec4 {
 }
 
 fn signed_square(value: f32) -> f32 {
-    let value = x87_quiet(value);
-    crate::native::to_float(f64::from(value) * f64::from(value.abs()))
+    let value = x87_load32(value.to_bits());
+    let abs = x87_m32(x87_store32(value.abs()));
+    f32::from_bits(x87_store32(x87_mul(value, abs)))
 }
 
 fn unpckhps(dst: Vec4, src: Vec4) -> Vec4 {
@@ -231,7 +232,8 @@ pub fn hkp_gsk_get_closest_feature(
         loop {
             match pc {
                 PC_TOP => {
-                    tolerance = x87_quiet(tolerance) * 2.0;
+                    let tol = x87_load32(tolerance.to_bits());
+                    tolerance = f32::from_bits(x87_store32(x87_add(tol, tol)));
                     iteration += 1;
                     previous_sum = e.mem.u32(t).wrapping_add(e.mem.u32(t + 4));
                     e.mem.set_u32(t + 0x174, 0);
@@ -620,14 +622,16 @@ pub fn hkp_gsk_get_closest_feature(
                         pc = PC_CONVERGED;
                         continue;
                     }
-                    let nn = f64::from(x87_quiet(normal_squared));
-                    let dd = x87_quiet(along);
-                    let scaled = nn * f64::from(tolerance);
-                    if f64::from(dd) * f64::from(dd.abs()) <= scaled || f64::from(tolerance) > nn {
+                    let nn = x87_load32(normal_squared.to_bits());
+                    let dd = x87_load32(along.to_bits());
+                    let tol = x87_load32(tolerance.to_bits());
+                    let scaled = x87_mul(nn, tol);
+                    let dd_abs = x87_m32(x87_store32(dd.abs()));
+                    if x87_mul(dd, dd_abs) <= scaled || tol > nn {
                         pc = PC_CONVERGED;
                         continue;
                     }
-                    let threshold = crate::native::to_float(scaled);
+                    let threshold = f32::from_bits(x87_store32(scaled));
                     let odd = iteration & 1 != 0;
                     if odd
                         && na != e.mem.u32(t + 8)

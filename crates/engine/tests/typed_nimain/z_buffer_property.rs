@@ -98,7 +98,6 @@ fn z_buffer_property_all_functions() {
     .setup(|e, c| {
         object_world(e);
         register_stream_doubles(e);
-        e.register(0x00a6_34e0, |_, _| 0u32.into_ret());
         e.register(0x00ff_331c, |_, _| Ret::default());
         let vt = e.mem.alloc(0x90);
         e.mem.set_u32(vt + 0x84, 0x00ff_331c);
@@ -111,6 +110,7 @@ fn z_buffer_property_all_functions() {
             a[2].into_ret()
         });
         let stream = make_stream(e, c.word(0), FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+        super::math_world::absorb_net_reads(e, stream);
         e.mem.set_u16(stream + 0x288, 0x00ff);
         let this = e.mem.alloc(0x1c);
         e.mem.set_u32(this, vt);

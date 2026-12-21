@@ -547,11 +547,12 @@ pub fn hk_native_packfile_utils_load_ov2(
         }
         let buffer = e.mem.u32(base);
         e.mem.set_u32(base + 4, needed);
-        let contents = e.call(0x00dc_0940, &args![data,
-            second,
-            buffer,
-            needed as i32,
-            registry]).u32();
+        let contents = e
+            .call(
+                0x00dc_0940,
+                &args![data, second, buffer, needed as i32, registry],
+            )
+            .u32();
         let found = e
             .call(
                 MAP_GET_WITH_DEFAULT,

@@ -251,7 +251,10 @@ pub fn fn_00dd6510(
             let hit = frame + 0x40;
             let mut i = 0i32;
             loop {
-                if i != i1 && i != i2 && e.call(0x00dd_6380, &args![planes, i1, i2, i, hit]).u32() == 0 {
+                if i != i1
+                    && i != i2
+                    && e.call(0x00dd_6380, &args![planes, i1, i2, i, hit]).u32() == 0
+                {
                     let vertex = load_vec4(e, hit);
                     if !seeded {
                         let far = f32::from_bits(e.mem.u32(FAR_DISTANCE));
@@ -371,7 +374,9 @@ pub fn fn_00dd66d0(
                         let tolerance = e.mem.f64(TIE_TOLERANCE);
                         let reach = x87_add(x87_load32(best), tolerance);
                         let flags = compare_flags(reach, x87_load32(distance));
-                        if flags & 0x41 == 0 && e.call(0x00dd_6380, &args![planes, i1, i2, i, hit]).u32() == 0 {
+                        if flags & 0x41 == 0
+                            && e.call(0x00dd_6380, &args![planes, i1, i2, i, hit]).u32() == 0
+                        {
                             found = 1;
                             let difference =
                                 x87_store32(x87_sub(x87_load32(distance), x87_m32(best)));
@@ -542,7 +547,12 @@ pub fn fn_00dd6a10(e: &mut Engine, edge: u32, planes: u32, edges: u32, results: 
         let i1 = e.mem.i32(edge);
         let i2 = e.mem.i32(edge + 4);
         let point = e.mem.u32(edge + 8);
-        let status = e.call(0x00dd_66d0, &args![flag, edge + 0x10, planes, i1, i2, point, local]).u32();
+        let status = e
+            .call(
+                0x00dd_66d0,
+                &args![flag, edge + 0x10, planes, i1, i2, point, local],
+            )
+            .u32();
         if e.mem.u8(status) != 0 {
             let first_record = e.mem.u32(local);
             make_room(e, results, 0x10);
@@ -710,7 +720,12 @@ pub fn fn_00dd6c10(
                 mul4(rotate_c9(pj), rotate_d2(pi)),
             );
             store_vec4(e, cross_at, cross);
-            let status = e.call(0x00dd_6510, &args![cross_at, planes, i as i32, j as i32, out_b, out_a]).u32();
+            let status = e
+                .call(
+                    0x00dd_6510,
+                    &args![cross_at, planes, i as i32, j as i32, out_b, out_a],
+                )
+                .u32();
             if status == 1 {
                 break 'rounds 1;
             }

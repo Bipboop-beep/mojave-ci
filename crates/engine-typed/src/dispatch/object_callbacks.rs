@@ -236,11 +236,25 @@ fn component_new_shader_param(e: &mut Engine, registers: u32) -> u32 {
     const ARGUMENT: u32 = 0x88;
     let block = component_memory_allocate(e, ARGUMENT);
     let param = if block != 0 {
-        e.call(0x00b8_a9e0, &args![block]).u32()
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b8_a9e0,
+            crate::shader::effect_parameters::construct(e, crate::word_as(block))
+        )
+        .addr()
     } else {
         0u32
     };
-    e.call(0x00b8_ab10, &args![param, 0u32, registers]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b8_ab10,
+        crate::shader::effect_parameters::init_map(
+            e,
+            crate::word_as(param),
+            0,
+            crate::word_as(registers)
+        )
+    );
     param
 }
 
@@ -287,7 +301,11 @@ fn component_assign_counted_at(e: &mut Engine, slot: u32, new: u32) {
 fn component_pass_steps(e: &mut Engine, first: u32, count: u32) {
     const VALUE: u32 = 4;
     for index in 0..count {
-        e.call(0x00e8_04d0, &args![first + VALUE * index]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_04d0,
+            crate::shader::decal_passes::new_pass(e, crate::word_as(first + VALUE * index))
+        );
     }
 }
 
@@ -1637,7 +1655,11 @@ pub fn volumetric_fog_shader_property_update_shader_property_viewer_strings(
     const FOG_RTTI: u32 = 0x0120_1fb0;
     const FIELD_60: u32 = 0x60;
     const FOG_COLOR_LABEL: u32 = 0x010b_abec;
-    e.call(0x00ba_9890, &args![this, strings]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_9890,
+        crate::shader::base_property::viewer_strings(e, crate::word_as(this), strings)
+    );
     let name = e.mem.u32(FOG_RTTI);
     let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     component_append_viewer_string(e, strings, text);
@@ -1654,7 +1676,11 @@ pub fn update_effect_step(e: &mut Engine, this: Ptr, manager: Ptr, _unused_2: u3
     const ARGUMENT_2: u32 = 4;
     const ARGUMENT_3: u32 = 0xc8;
     let base = this.addr();
-    e.call(0x00ba_3f90, &args![this, 1u32]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_3f90,
+        crate::shader::effect_passes::resize(e, crate::word_as(this), 1)
+    );
     {
         let arg0 = base + EFFECT_TEXTURES;
         let arg1 = ARGUMENT;
@@ -1808,8 +1834,20 @@ pub fn bs_attach_points_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
                 this.addr() + ATTACH_POINTS_ARRAY,
                 index,
             );
-            e.call(0x00a6_41f0, &args![stream, pair]);
-            e.call(0x00a6_41f0, &args![stream, pair.wrapping_add(STEP)]);
+            engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_41f0,
+                crate::nimain::stream::save_fixed_string(e, stream.cast(), Ptr::new(pair))
+            );
+            engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_41f0,
+                crate::nimain::stream::save_fixed_string(
+                    e,
+                    stream.cast(),
+                    Ptr::new(pair.wrapping_add(STEP))
+                )
+            );
             index += FIELD_1;
         }
     });
@@ -2618,6 +2656,23 @@ pub fn get_step_2(e: &mut Engine, this: Ptr, object: Ptr) -> bool {
 
 // Typed from 00a642a0
 pub fn set_at_update_allocate_node(e: &mut Engine, this: Ptr, key: u32, value: u32) {
+    store_map_value(e, this, key, value, |e, map| {
+        engine_core::typed_call!(
+            crate::draw_f::FAMILY,
+            0x0043_a010,
+            crate::draw_f::helpers::allocate_node(e, Ptr::new(map + 0xc))
+        )
+        .addr()
+    })
+}
+
+pub(crate) fn store_map_value(
+    e: &mut Engine,
+    this: Ptr,
+    key: u32,
+    value: u32,
+    allocate: fn(&mut Engine, u32) -> u32,
+) {
     const SLOT: u32 = 4;
     const BUCKETS: u32 = 8;
     const STRIDE: u32 = 4;
@@ -2642,12 +2697,7 @@ pub fn set_at_update_allocate_node(e: &mut Engine, this: Ptr, key: u32, value: u
         }
         node = e.mem.u32(node);
     }
-    let node = engine_core::typed_call!(
-        crate::draw_f::FAMILY,
-        0x0043_a010,
-        crate::draw_f::helpers::allocate_node(e, crate::word_as(map + ALLOCATOR))
-    )
-    .addr();
+    let node = allocate(e, map);
     e.vcall(map, SLOT_3, &args![node, key, value]);
     let table = e.mem.u32(map + BUCKETS);
     let slot = table.wrapping_add(bucket.wrapping_mul(STRIDE));
@@ -3118,8 +3168,17 @@ pub fn is_equal_test_base_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> boo
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a9_82f0, crate::nimain::persistent_src_texture_renderer_data::is_equal(e, crate::word_as(this), crate::word_as(other)); registers this, other).u8() != 0
 }
 
+// Typed from 00a1e240
+pub fn remove_key(e: &mut Engine, this: Ptr, key: u32) -> bool {
+    unlink_key(e, this, key)
+}
+
 // Typed from 00e91fd0
 pub fn remove_at_get_slot(e: &mut Engine, this: Ptr, key: u32) -> bool {
+    unlink_key(e, this, key)
+}
+
+fn unlink_key(e: &mut Engine, this: Ptr, key: u32) -> bool {
     const SLOT: u32 = 4;
     const BUCKETS: u32 = 8;
     const STRIDE: u32 = 4;
@@ -3657,12 +3716,30 @@ pub fn update_params_test_shader_param_set_pixel_constant(
         let third = component_quiet(e, data.wrapping_add(STEP_2));
         let second = component_quiet(e, data.wrapping_add(STEP_3));
         let first = component_quiet(e, data);
-        e.call(
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
             0x00b8_a790,
-            &args![param, 0u32, first, second, third, fourth],
+            crate::shader::effect_parameters::set_pixel(
+                e,
+                crate::word_as(param),
+                0,
+                crate::word_as(first),
+                crate::word_as(second),
+                crate::word_as(third),
+                crate::word_as(fourth)
+            )
         );
         for (index, slot) in [(1, SLOT), (INDEX, SLOT_8), (INDEX_2, SLOT_12)] {
-            e.call(0x00b8_a860, &args![param, index, frame + slot]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b8_a860,
+                crate::shader::effect_parameters::copy_pixel(
+                    e,
+                    crate::word_as(param),
+                    crate::word_as(index),
+                    crate::word_as(frame + slot)
+                )
+            );
         }
     });
     false
@@ -3853,6 +3930,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00e7_4f40, test_device_check(Ptr) -> bool),
         entry!(0x00e7_e8d0, release_initialize_renderer(Ptr)),
         entry!(0x00e9_1790, is_equal_test_base_is_equal(Ptr, Ptr) -> bool),
+        entry!(0x00a1_e240, remove_key(Ptr, u32) -> bool),
         entry!(0x00e9_1fd0, remove_at_get_slot(Ptr, u32) -> bool),
         entry!(0x00ec_3147, ios_base_tidy(Ptr)),
         entry!(0x00ec_3564, fac_tidy()),

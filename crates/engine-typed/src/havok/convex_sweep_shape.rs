@@ -20,8 +20,6 @@ use super::FAMILY;
 
 const POOL: u32 = 0x011f_6238;
 const POOL_ALLOCATE: u32 = 0x00aa_3e40;
-/// `NiStream::ResolveLinkID` (`00a64620`, `this` is the stream).
-const STREAM_RESOLVE_LINK_ID: u32 = 0x00a6_4620;
 /// The vtables of the classes the constructor passes through (RTTI-confirmed) and their
 /// live-object counts (the sweep shape's own class has none).
 const VTABLE_SHAPE: u32 = 0x0103_0bf4;
@@ -76,7 +74,11 @@ pub fn bhk_convex_sweep_shape_init_entry(e: &mut Engine, words: &[u32]) -> Ret {
 /// (`NiStream::ResolveLinkID`, `00a64620`), runs `bhkConvexShape::LoadBinary`, then calls the
 /// stream's virtual slot `0x28` with the id.
 pub fn bhk_convex_sweep_shape_load_binary(e: &mut Engine, this: Ptr, stream: u32) {
-    let link_id = e.call(STREAM_RESOLVE_LINK_ID, &args![stream]).u32();
+    let link_id = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4620,
+        crate::nimain::stream::resolve_link_id(e, Ptr::new(stream))
+    );
     typed_call!(
         FAMILY,
         0x00c9_fbc0,

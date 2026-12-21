@@ -54,6 +54,7 @@ fn deleting_destructor() {
         stub(e, &[OPERATOR_DELETE, BASE_OBJECT, GET_NODE, HAS_FLAG]);
         vec![this, case.word(0)]
     })
+    .goes_by_address(&[0x00aa_6060, 0x00aa_62e0])
     .run()
     .assert_same();
 }
@@ -127,6 +128,7 @@ fn destruct() {
             e.mem.set_u32(0x011c_6278, 0x66);
             vec![this]
         })
+        .goes_by_address(&[0x00aa_6060, 0x00aa_62e0])
         .run()
         .assert_same();
 }

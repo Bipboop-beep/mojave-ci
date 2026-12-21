@@ -16,7 +16,6 @@ const MEMORY_COMPARE: u32 = 0x00cb_1290;
 
 const MESSAGE_WRONG_PLATFORM: u32 = 0x010c_f9d8;
 
-
 const PLATFORM_LAYOUT_RULES: u32 = 0x011b_7b88;
 
 // Typed from 00d485a0

@@ -293,7 +293,6 @@ const DESTRUCTIBLE_OBJECTS: u32 = 0x011c_4104;
 const DESTRUCTIBLE_ONE: u32 = 0x0101_2070;
 const DYNAMIC_CAST: u32 = 0x0065_3270;
 const EDITOR_MARKER_NAME: u32 = 0x0102_030c;
-const EFFECT_DATA_CONSTRUCT: u32 = 0x00b6_68b0;
 const EMBEDDED_WEAPON_NODE: u32 = 0x35C;
 const ENCHANTABLE_FORM: u32 = 0x74;
 const ENDIAN_OFFSETS: [u32; 44] = [
@@ -427,7 +426,6 @@ const HUNDRED: u32 = 0x0101_7a40;
 const HUNDRED_DOUBLE: u32 = 0x0101_7a40;
 const HUNDRED_FLOAT: u32 = 0x0101_6410;
 const ICON: u32 = 0x5C;
-const IMAGE_SPACE_PARAMETERS_ENDIAN: u32 = 0x00b8_ad00;
 const IMPACT_MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 const INIT_ITEM_REFERENCES: [(u32, u32, u32); 6] = [
     // Male and female voice types (`.?AVBGSVoiceType@@`).
@@ -501,7 +499,6 @@ const MORPHER_CONTROLLER_CLASS: u32 = 0x011f_3728;
 const NAME_LENGTH: u32 = 0x0047_4cb0;
 const NOTIFIED_OBJECT: u32 = 0x011e_0e80;
 const NO_HEALTH: u32 = 0x0101_a6b0;
-const NO_LIGHTING_PROPERTY_CONSTRUCT: u32 = 0x00b6_fc90;
 const NO_MOD_MODEL_FORM_ID: u32 = 0x0017_35d4;
 const NODE_FILTER: u32 = 0x011f_2250;
 const ONE_DOUBLE: u32 = 0x0101_2070;
@@ -518,7 +515,6 @@ const POINT3_SCALED: u32 = 0x004a_3760;
 const POINT_MAP_NEXT: u32 = 0x004b_9bf0;
 const POINT_MAP_SET_AT: u32 = 0x004b_9a20;
 const POINT_NEAR_NODE: u32 = 0x004b_61d0;
-const PREPARE_OBJECT: u32 = 0x00b5_7e30;
 const PRINT_ERROR: u32 = 0x005b_5e40;
 const PROCESS_GET_WEAPON_NODE_SLOT: u32 = 0x190;
 const QUAD_BOX_INDICES: [u16; 72] = [
@@ -526,7 +522,6 @@ const QUAD_BOX_INDICES: [u16; 72] = [
     6, 4, 6, 5, 0, 1, 2, 0, 2, 3, 0, 3, 7, 0, 7, 4, 1, 0, 4, 1, 4, 5, 2, 1, 5, 2, 5, 6, 3, 2, 6, 3,
     6, 7, 4, 6, 7, 4, 5, 6,
 ];
-const RANGE_NODE_SET_CURRENT: u32 = 0x00c4_55a0;
 const REFERENCE_GET_3D_SLOT: u32 = 0x1d0;
 const REFERENCE_IS_ACTOR_SLOT: u32 = 0x100;
 const REFERENCE_NODE_SLOT: u32 = 0x20c;
@@ -632,7 +627,6 @@ const SETTING_WEAP_STRENGTH_REQ_PENALTY: u32 = 0x011c_e534;
 const SETTING_WOBBLE_TO_SKILL_CONVERSION: u32 = 0x011c_f7f8;
 const SET_FLOAT_AT_0X10: u32 = 0x0062_1b20;
 const SET_SCOPE_EFFECT: u32 = 0x0051f570;
-const SET_TEXTURE_EFFECT_DATA: u32 = 0x00b6_75c0;
 const SHELL_CASING_MODEL: u32 = 0x1D0;
 const SHELL_CASING_NODE_NAME: u32 = 0x0102_cb00;
 const SLOTS: u32 = 0x1c;
@@ -1343,14 +1337,19 @@ fn finish_shape(e: &mut Engine, shape: u32, add_property: bool) -> u32 {
         let property = if block == 0 {
             0
         } else {
-            e.call(NO_LIGHTING_PROPERTY_CONSTRUCT, &args![block]).u32()
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_fc90,
+                crate::shader::unlit::construct(e, engine_core::ptr::Ptr::new(block))
+            )
+            .addr()
         };
         {
             let arg0 = shape;
             let arg1 = property;
             engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_9410, crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
         };
-        e.call(PREPARE_OBJECT, &args![shape, 0u32, 0u32]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(shape), crate::word_as(0u32), crate::word_as(0u32)); words shape, 0u32, 0u32);
     }
     shape
 }
@@ -1721,7 +1720,12 @@ fn new_no_lighting_property(e: &mut Engine) -> u32 {
         crate::crt::ni_file::allocate(e, 0x80u32)
     );
     if block != 0 {
-        e.call(NO_LIGHTING_PROPERTY_CONSTRUCT, &args![block]).u32()
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_fc90,
+            crate::shader::unlit::construct(e, engine_core::ptr::Ptr::new(block))
+        )
+        .addr()
     } else {
         0
     }
@@ -2677,7 +2681,11 @@ fn swap_parameter_blocks(e: &mut Engine, base: u32) {
         let block = base
             .wrapping_add(index.wrapping_mul(0x98))
             .wrapping_add(0x238);
-        e.call(IMAGE_SPACE_PARAMETERS_ENDIAN, &args![block]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b8_ad00,
+            crate::shader::image_manager::endian(e, crate::word_as(block))
+        );
         index += 1;
     }
 }
@@ -3252,9 +3260,16 @@ pub fn create_stage_explosions(
         crate::draw_f::FAMILY,
         0x0043_b300,
         crate::draw_f::helpers::is_kind_of(e, 0x0120_2e7cu32, crate::word_as(node))
-    ) && e
-        .call(RANGE_NODE_SET_CURRENT, &args![node, selector])
-        .bool()
+    ) && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x00c4_55a0,
+        crate::scene::bsrangenode::bs_range_node_set_current(
+            e,
+            crate::word_as(node),
+            crate::word_as(selector)
+        )
+    ))
+    .bool()
     {
         let transform = engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -3312,9 +3327,16 @@ pub fn bgs_destructible_object_form_spawn_debris_at_debris_nodes(
         crate::draw_f::FAMILY,
         0x0043_b300,
         crate::draw_f::helpers::is_kind_of(e, 0x0120_2e84u32, crate::word_as(node))
-    ) && e
-        .call(RANGE_NODE_SET_CURRENT, &args![node, selector])
-        .bool()
+    ) && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x00c4_55a0,
+        crate::scene::bsrangenode::bs_range_node_set_current(
+            e,
+            crate::word_as(node),
+            crate::word_as(selector)
+        )
+    ))
+    .bool()
     {
         let scale = engine_core::typed_call!(
             crate::cell_refs::FAMILY,
@@ -3364,7 +3386,15 @@ pub fn bgs_destructible_object_form_update_damage_stage_nodes(
         0x0043_b300,
         crate::draw_f::helpers::is_kind_of(e, 0x0120_2e8cu32, crate::word_as(node))
     ) {
-        e.call(RANGE_NODE_SET_CURRENT, &args![node, stage]);
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x00c4_55a0,
+            crate::scene::bsrangenode::bs_range_node_set_current(
+                e,
+                crate::word_as(node),
+                crate::word_as(stage)
+            )
+        );
     }
     let children = e.vcall(node.addr(), 0xc, &args![]).u32();
     if children != 0 {
@@ -5037,7 +5067,7 @@ pub fn tint_scenegraph(e: &mut Engine, node: Ptr, colour: Ptr, effect_data: Ptr)
         if effect_data.is_null() {
             let memory = engine_core::typed_call!(crate::crt::FAMILY, 0x00aa_13e0, crate::crt::ni_file::allocate(e, 0x74u32));
             let object = if memory != 0 {
-                e.call(EFFECT_DATA_CONSTRUCT, &args![memory]).u32()
+                engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_68b0, crate::shader::group_storage::construct(e, crate::word_as(memory))).addr()
             } else {
                 0
             };
@@ -5074,7 +5104,7 @@ pub fn tint_scenegraph(e: &mut Engine, node: Ptr, colour: Ptr, effect_data: Ptr)
             .u32();
         if lighting != 0 {
             let data = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
-            e.call(SET_TEXTURE_EFFECT_DATA, &args![lighting, data]);
+            engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_75c0, crate::shader::lighting_textures::set_effect_data(e, crate::word_as(lighting), crate::word_as(data)));
         }
         let children = children_of(e, node);
         if children != 0 {
@@ -5100,7 +5130,11 @@ pub fn un_tint_scenegraph(e: &mut Engine, node: Ptr) {
     );
     let lighting = { let arg0 = CAST_CLASS; let arg1 = property; engine_core::typed_call!(crate::dispatch::FAMILY, 0x0065_3270, crate::dispatch::scene::cast_if(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) }.u32();
     if lighting != 0 {
-        e.call(SET_TEXTURE_EFFECT_DATA, &args![lighting, 0u32]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_75c0,
+            crate::shader::lighting_textures::set_effect_data(e, crate::word_as(lighting), 0)
+        );
     }
     let children = children_of(e, node);
     if children != 0 {
@@ -5245,7 +5279,7 @@ pub fn prepare_object_with_no_lighting_recurse(e: &mut Engine, object: Ptr) {
             0x00a5_a040,
             crate::scene::properties::update_properties(e, crate::word_as(object))
         );
-        e.call(PREPARE_OBJECT, &args![object, 0u32, 0u32]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(object), crate::word_as(0u32), crate::word_as(0u32)); words object, 0u32, 0u32);
         return;
     }
     let children = children_of(e, object);
@@ -6365,10 +6399,7 @@ pub fn tes_weather_load(e: &mut Engine, this: Ptr<TESWeather>, file: Ptr) -> boo
                     ) != 0)
                     {
                         for set in 0..2u32 {
-                            e.call(
-                                IMAGE_SPACE_PARAMETERS_ENDIAN,
-                                &args![base + 0x238 + set * 0x98],
-                            );
+                            engine_core::typed_call!(crate::shader::FAMILY, 0x00b8_ad00, crate::shader::image_manager::endian(e, crate::word_as(base + 0x238 + set * 0x98)));
                         }
                     }
                 }

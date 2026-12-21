@@ -1,8 +1,8 @@
 //! Differential tests for `NiAmbientLight` (`00a75c00`, `00a75c10`, `00a9b360`..`00a9b430`).
 
 use super::math_world::{
-    all_viewer_doubles, make_rtti, make_stream, make_viewer_strings, object_world, pool_world,
-    register_stream_doubles, FAKE_STREAM_REG_OBJ,
+    absorb_net_reads, all_viewer_doubles, make_rtti, make_stream, make_viewer_strings,
+    object_world, pool_world, register_stream_doubles, FAKE_STREAM_REG_OBJ,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -17,8 +17,6 @@ const LOCK_TAKE: u32 = 0x0040_fbf0;
 const POINTER_ASSIGN: u32 = 0x0066_b0d0;
 const NOTHING_STUB: u32 = 0x00a8_9af0;
 const COLORS_DIFFER: u32 = 0x0043_9090;
-const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
-const STREAM_GET_COUNT: u32 = 0x00a6_3460;
 const MATRIX_EQ: u32 = 0x004d_9ae0;
 const NEXT_INDEX_COUNTER: u32 = 0x011a_9b58;
 const NI_NEW: u32 = 0x00aa_13e0;
@@ -47,6 +45,7 @@ fn ambient_light_rtti_and_thunks() {
             register_stream_doubles(e);
             e.register(FAKE_READ, |_, a| a[2].into_ret());
             let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+            absorb_net_reads(e, stream);
             vec![e.mem.alloc(0xf0), stream]
         })
         .run()
@@ -76,8 +75,6 @@ fn ambient_light_rtti_and_thunks() {
         .setup(|e, _| {
             object_world(e);
             pool_world(e, 1);
-            e.register(STREAM_GET_COUNT, |_, _| 0u32.into_ret());
-            e.register(STREAM_GET_OBJECT, |_, _| 0u32.into_ret());
             let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
             vec![e.mem.alloc(0xf0), stream]
         })
@@ -94,6 +91,7 @@ fn ambient_light_rtti_and_thunks() {
             e.register(FAKE_WRITE, |_, a| a[2].into_ret());
             e.register(FAKE_SAVE_LINK, |_, _| Ret::default());
             let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+            absorb_net_reads(e, stream);
             vec![e.mem.alloc(0xf0), stream]
         })
         .run()

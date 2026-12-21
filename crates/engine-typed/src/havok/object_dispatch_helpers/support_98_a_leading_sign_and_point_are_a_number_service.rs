@@ -67,6 +67,4 @@ pub fn a_leading_sign_and_point_are_a_number(e: &mut Engine, reader: u32) -> f32
     })
 }
 
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

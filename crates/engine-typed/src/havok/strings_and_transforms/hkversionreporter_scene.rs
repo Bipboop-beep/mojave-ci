@@ -19,7 +19,6 @@ const REPORT_MARKER: u32 = 0x90;
 
 const STRING_BUF_PRINTF: u32 = 0x00d6_1d00;
 
-
 const STRING_BUF_SIZE: u32 = 0x8c;
 
 const VERSION_WORD_FIRST: u32 = 0x011b_5dc0;

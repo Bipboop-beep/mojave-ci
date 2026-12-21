@@ -350,12 +350,12 @@ pub fn fn_00bafd50(e: &mut Engine, this: Ptr<BSShaderData>, property: u32) {
 /// by lighting kind, and the property is attached to the geometry.
 pub fn bs_shader_data_add_shader_property(e: &mut Engine, this: Ptr<BSShaderData>, geometry: u32) {
     let base = this.addr();
-    let property = bs_shader_data_get_shader_property(e, this);
+    let property = e.call(0x00ba_f120, &args![this]).u32();
     if property == 0 {
         return;
     }
-    fn_00baf580(e, this);
-    fn_00baf640(e, this, property, geometry);
+    e.call(0x00ba_f580, &args![this]);
+    e.call(0x00ba_f640, &args![this, property, geometry]);
     let kind = e.mem.i32(property + 0x1c);
     if (8..=12).contains(&kind) {
         e.call(SETUP_00BAFA80, &args![base, property]);
@@ -374,7 +374,7 @@ pub fn bs_shader_data_add_shader_property(e: &mut Engine, this: Ptr<BSShaderData
         e.call(SETUP_00BAFCB0, &args![base, property]);
     }
     if e.mem.u32(property + 0x1c) == 0xd {
-        fn_00bafd50(e, this, property);
+        e.call(0x00ba_fd50, &args![this, property]);
         let sky = e.mem.u32(base + 0x90);
         e.mem.set_u32(property + 0x8c, sky);
     }
@@ -397,7 +397,7 @@ pub fn bs_shader_data_add_shader_property(e: &mut Engine, this: Ptr<BSShaderData
 /// `AddAlphaProperty` (`00baff20`) with bit 2.
 pub fn bs_shader_data_convert(e: &mut Engine, this: Ptr<BSShaderData>, geometry: u32, flags: u8) {
     if flags & 1 != 0 {
-        bs_shader_data_add_shader_property(e, this, geometry);
+        e.call(0x00bb_0040, &args![this, geometry]);
     }
     if flags & 2 != 0 {
         e.call(ADD_MATERIAL_PROPERTY, &args![this, geometry]);

@@ -1,3 +1,4 @@
+use crate::havok::maths::sum3;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -90,7 +91,7 @@ fn draw_triangle(e: &mut Engine, this: u32, t: u32, entity: u32, shape: u32, kin
                 [0usize, 1, 2, 3].map(|lane| f32::from_bits(normal[lane].to_bits() ^ mask[lane]));
             store(e, t + 0x90, normal);
         }
-        let dot = sum_of_three(mul(w, normal));
+        let dot = sum3(mul(w, normal));
         if x87_load32(dot.to_bits()) < dot_limit {
             continue;
         }
@@ -101,7 +102,7 @@ fn draw_triangle(e: &mut Engine, this: u32, t: u32, entity: u32, shape: u32, kin
         line(e, this, t + 0x80, t + 0x140, 0xff00_8000, id);
         let mut previous = lanes(e, t + 0xd0);
         for step in 1..=10u32 {
-            let amount = f32::from_bits(store_float(rounded(f64::from(step) / arc_steps)));
+            let amount = f32::from_bits(store_float(x87_div(f64::from(step), arc_steps)));
             let ones = lanes(e, ONES);
             let normal_now = lanes(e, t + 0x90);
             let blend = add_lanes(
@@ -155,7 +156,7 @@ fn normalised(e: &Engine, v: Lanes) -> Lanes {
     let zero = e.mem.f32(ZERO_FLOAT);
     let three = e.mem.f32(THREE_FLOAT);
     let half = e.mem.f32(HALF_FLOAT);
-    let scale = normalising_scale(sum_of_three(mul(v, v)), zero, half, three);
+    let scale = normalising_scale(sum3(mul(v, v)), zero, half, three);
     mul([scale; 4], v)
 }
 
@@ -199,12 +200,6 @@ const ZERO_FLOAT: u32 = 0x0101_1d78;
 
 use crate::havok::animation_tracks::normalising_scale;
 
-fn sum_of_three(v: Vec4) -> f32 {
-    v[2] + (v[1] + v[0])
-}
-
-type Vec4 = [f32; 4];
-
 // Typed from 00d62780
 pub fn draw_triangle_normals(e: &mut Engine, this: Ptr, source: u32) {
     crate::havok::hkpworld_k::profile_record(e, 0x010d_164c);
@@ -243,8 +238,4 @@ pub fn draw_triangle_normals(e: &mut Engine, this: Ptr, source: u32) {
     crate::havok::hkpworld_k::profile_record(e, 0x010c_41f8);
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

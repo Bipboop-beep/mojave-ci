@@ -908,6 +908,7 @@ fn deleting_destructors_close_members_and_delete_on_bit_zero() {
             }
             vec![case.word(0), case.word(1)]
         })
+        .goes_by_address(&[0x00aa_63c0])
         .run()
         .assert_same();
     Diff::new(entry!(0x008c_77c0, run_008c7790::destroy(u32)))
@@ -920,6 +921,7 @@ fn deleting_destructors_close_members_and_delete_on_bit_zero() {
             }
             vec![case.word(0)]
         })
+        .goes_by_address(&[0x00aa_63c0])
         .run()
         .assert_same();
     Diff::new(entry!(0x008c_7830, run_008c7790::delete_second(u32, u32) -> u32))
@@ -933,6 +935,7 @@ fn deleting_destructors_close_members_and_delete_on_bit_zero() {
             }
             vec![case.word(0), case.word(1)]
         })
+        .goes_by_address(&[0x00aa_63c0])
         .run()
         .assert_same();
     Diff::new(entry!(0x008c_7860, run_008c7790::destroy_second(u32)))
@@ -946,6 +949,7 @@ fn deleting_destructors_close_members_and_delete_on_bit_zero() {
             }
             vec![case.word(0)]
         })
+        .goes_by_address(&[0x00aa_63c0])
         .run()
         .assert_same();
 }
@@ -2995,6 +2999,7 @@ fn place_controller_builds_or_places_the_controller() {
         0x00c7_0c90,
         0x0064_6660,
         0x00c7_41e0,
+        0x00b6_b910,
     ])
     .goes_by_address(&[0x0052_5420])
     .goes_by_address(&[0x0085_7230])

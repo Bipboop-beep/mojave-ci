@@ -545,6 +545,7 @@ fn init_from_base() {
         let sizes = [2, 3, 4, 5, 6, 7].map(|i| case.f32(i));
         from_base_world(e, LOADINGS[case.word(0) as usize], case.word(1), sizes)
     })
+    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
 }

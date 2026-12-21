@@ -70,15 +70,11 @@ pub fn each_entry_loads_the_info_words_and_picks_the_builder_by_atoms_type(
         let float = x87_load32(e.mem.u32(cursor));
         e.mem.set_u32(cursor.wrapping_add(4), left as u32);
         let epsilon = e.mem.f64(HEADER_EPSILON);
-        let bits = store_float(rounded(float + epsilon));
+        let bits = store_float(x87_add(float, epsilon));
         e.mem.set_u32(cursor, bits);
         e.mem.set_u8(cursor, 2);
     }
     cursor
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

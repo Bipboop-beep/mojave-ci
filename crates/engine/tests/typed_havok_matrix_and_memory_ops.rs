@@ -1,5 +1,7 @@
 //! Differential fixtures for Havok matrix and memory ops.
 use engine as _;
+const HAVOK_WORDS: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+
 mod hkmathutil_callback {
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
@@ -313,19 +315,38 @@ mod hkmathtypes_computation {
 
     #[test]
     fn hk_math_atan2f_approximation() {
-        Diff::new(entry!(0x00cb_ff80, hkmathtypes_computation::hk_math_atan2f_approximation(f32, f32) -> f32))
-            .family(&HAVOK)
-            .allow_nan_payloads()
-            .max_calls(2000)
-
-            .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
-                e.map(0x0100_0000, 0x0030_0000);
-                e.set_global(0x0103_0f38, 100.0f64);
-                e.set_global(0x0101_ff40, 1000.0f64);
-                args![-1.0f32, -2.0f32+case.word(0) as f32].to_vec()
-            })
-            .run()
-            .assert_same();
+        Diff::new(entry!(
+            0x00cb_ff80,
+            hkmathtypes_computation::hk_math_atan2f_approximation(f32, f32) -> f32
+        ))
+        .family(&HAVOK)
+        .allow_nan_payloads()
+        .control_words(crate::HAVOK_WORDS)
+        .max_calls(2000)
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4, 5])])
+        .setup(|e, case| {
+            e.map(0x0100_0000, 0x0030_0000);
+            e.set_global(0x0103_0f38, 100.0f64);
+            e.set_global(0x0101_ff40, 1000.0f64);
+            let (y, x) = [
+                (-1.0_f32, -2.0_f32),
+                (-1.0, -1.0),
+                (0.37, 1.13),
+                (-1.71, 0.43),
+                (1.19, -0.83),
+                (-0.41, -1.07),
+            ][case.word(0) as usize];
+            if case.word(0) >= 2 {
+                e.set_global(0x010c_9300, 0.03125_f64);
+                e.set_global(0x010c_92f8, 0.273_f64);
+                e.set_global(0x010c_92f0, 0.071_f64);
+                e.set_global(0x0103_0f38, std::f64::consts::FRAC_PI_2);
+                e.set_global(0x0101_ff40, std::f64::consts::PI);
+            }
+            args![y, x].to_vec()
+        })
+        .run()
+        .assert_same();
     }
 }
 mod hkmap_dispatch {
@@ -477,14 +498,15 @@ mod hkmatrix3_dispatch {
         ))
         .family(&HAVOK)
         .allow_nan_payloads()
+        .control_words(crate::HAVOK_WORDS)
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             setup_constants(e);
             let columns = [
                 [2.0, 1.0, 0.0],
                 [1.0, 2.0, 0.0],
-                [0.0, 0.0, 3.0 + case.word(0) as f32],
+                [0.0, 0.0, [3.0, 4.0, 1.17][case.word(0) as usize]],
             ];
             let m = matrix(e, columns);
             args![m].to_vec()
@@ -502,14 +524,17 @@ mod hkmatrix3_dispatch {
         .family(&HAVOK)
         .goes_by_address(&[0x00ed_2808, 0x00ed_2795, 0x00ed_5ae4, 0x00ed_5abb])
         .allow_nan_payloads()
+        .control_words(crate::HAVOK_WORDS)
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             setup_constants(e);
 
-            let m = matrix(e, [[3.0, 1.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]);
+            let (a, b) =
+                [(3.0, 1.0), (3.0, 1.0), (1.37, 0.61), (-0.29, 1.13)][case.word(0) as usize];
+            let m = matrix(e, [[a, b, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]);
             let out = e.mem.alloc(16);
-            args![case.word(0), 1u32, m, out].to_vec()
+            args![u32::from(case.word(0) == 1), 1u32, m, out].to_vec()
         })
         .goes_by_address(&[0x00ec_6040])
         .run()

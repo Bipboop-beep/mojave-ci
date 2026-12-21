@@ -397,7 +397,11 @@ pub fn tesdatahandler_invoke_warnings_file_name(e: &mut Engine, _this: Ptr, code
     const HANDLER_UNRECOGNIZED_FORM_FORMAT: u32 = 0x0101_8c68;
     const HANDLER_ERROR_MESSAGE: u32 = 0x0101_8c4c;
     if code == LIMIT {
-        let file_name = e.call(0x00c3_bb80, &args![]).u32();
+        let file_name = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00c3_bb80,
+            crate::dispatch::answers::handler_path(e)
+        );
         e.call(
             0x005b_5e40,
             &args![HANDLER_UNRECOGNIZED_FORM_FORMAT, file_name],
@@ -642,7 +646,11 @@ pub fn bgsdestructibleobjectform_initialize_globals(e: &mut Engine) -> Ptr {
     let guard = e.mem.u32(RANDOM_GENERATOR_INITIALIZED);
     if (guard & 1) == 0 {
         e.mem.set_u32(RANDOM_GENERATOR_INITIALIZED, guard | 1);
-        e.call(0x00aa_5140, &args![RANDOM_GENERATOR]);
+        engine_core::typed_call!(
+            crate::bs_core::FAMILY,
+            0x00aa_5140,
+            crate::bs_core::bsrandom::bs_random_bs_random(e, crate::word_as(RANDOM_GENERATOR))
+        );
     }
     Ptr::<()>::new(RANDOM_GENERATOR)
 }
@@ -4751,7 +4759,11 @@ pub fn tes_image_space_save(e: &mut Engine, this: Ptr) {
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0
     {
-        e.call(0x00b8_ad00, &args![data]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b8_ad00,
+            crate::shader::image_manager::endian(e, crate::word_as(data))
+        );
     }
     engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -4769,7 +4781,11 @@ pub fn tes_image_space_save(e: &mut Engine, this: Ptr) {
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0
     {
-        e.call(0x00b8_ad00, &args![data]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b8_ad00,
+            crate::shader::image_manager::endian(e, crate::word_as(data))
+        );
     }
     engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -5139,7 +5155,12 @@ pub fn ni_pointer_query_ni_allocate(e: &mut Engine, this: Ptr) -> u32 {
             crate::crt::ni_file::allocate(e, crate::word_as(ARGUMENT))
         );
         let object = if block != 0 {
-            e.call(0x00c5_a9d0, &args![block]).u32()
+            engine_core::typed_call!(
+                crate::geometry::FAMILY,
+                0x00c5_a9d0,
+                crate::geometry::scene_init::portal_graph(e, crate::word_as(block))
+            )
+            .addr()
         } else {
             0u32
         };

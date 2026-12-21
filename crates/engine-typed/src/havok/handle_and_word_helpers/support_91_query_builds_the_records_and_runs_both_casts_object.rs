@@ -48,7 +48,18 @@ pub fn query_builds_the_records_and_runs_both_casts(
             e.mem.set_u32(f + 0x1c, f + 0xa4);
             e.mem.set_u32(f + 0xe4, 0);
             e.mem.set_u32(f + 0xf4, 0);
-            engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_8ca0, crate::havok::counted_block_helpers::quantized_rays_havok::cast(e,crate::word_as(f + 0xb),crate::word_as(collidable),crate::word_as(a0),crate::word_as(a0.wrapping_add(0x10)),crate::word_as(f + 0xc)));
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00d9_8ca0,
+                crate::havok::counted_block_helpers::quantized_rays_havok::cast(
+                    e,
+                    crate::word_as(f + 0xb),
+                    crate::word_as(collidable),
+                    crate::word_as(a0),
+                    crate::word_as(a0.wrapping_add(0x10)),
+                    crate::word_as(f + 0xc)
+                )
+            );
         }
         if e.mem.u8(base + 0x24) != 0 {
             let world = e.mem.u32(base + 0xc);

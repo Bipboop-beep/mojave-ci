@@ -29,10 +29,6 @@ use super::FAMILY;
 
 const POOL: u32 = 0x011f_6238;
 const POOL_ALLOCATE: u32 = 0x00aa_3e40;
-/// `NiStream` methods (`this` is the stream): `00a645b0` (unnamed, no arguments) and
-/// `GetObjectFromLinkID` (`00a63430`).
-const STREAM_UNNAMED_READ: u32 = 0x00a6_45b0;
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 /// Two unnamed cdecl helpers: `(out, matrix)` writes 36 bytes (nine floats) for the 4x4
 /// matrix (`00624b10`), and `(out, source)` writes 12 bytes (three floats, `00458620`).
 const MATRIX_TO_ROTATION: u32 = 0x0062_4b10;
@@ -308,7 +304,11 @@ pub fn bhk_convex_transform_shape_copy_members(
 /// `+8`; when the stream's byte at `+0x1E5` is not 1 swaps the transform's four words at
 /// `+0x40` and runs `bhkStream::Endian` on `cinfo + 0x10`.
 pub fn bhk_convex_transform_shape_load_binary(e: &mut Engine, this: Ptr, stream: u32) {
-    e.call(STREAM_UNNAMED_READ, &args![stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_45b0,
+        crate::nimain::stream::read_link_id(e, Ptr::new(stream))
+    );
     typed_call!(
         FAMILY,
         0x00c9_fbc0,
@@ -349,7 +349,11 @@ pub fn bhk_convex_transform_shape_save_binary(e: &mut Engine, this: Ptr, stream:
 /// the Cinfo's `+8`; then `bhkShape::LinkObject`.
 pub fn bhk_convex_transform_shape_link_object(e: &mut Engine, this: Ptr, stream: u32) {
     let cinfo = cinfo_of(e, this);
-    let linked = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let linked = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, Ptr::new(stream))
+    );
     let object = if linked != 0 {
         e.mem.u32(linked + 8)
     } else {

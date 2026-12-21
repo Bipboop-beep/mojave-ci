@@ -156,8 +156,6 @@ const ADD_REFERENCE: u32 = 0x00c9_0510;
 
 const DONT_DEALLOCATE_FLAG: u32 = 0x8000_0000;
 
-
-
 const SIM_JOB_QUEUE: u32 = 0xc0;
 
 fn element(array: u32, index: i32) -> u32 {

@@ -53,26 +53,26 @@ fn sort_if_several(e: &mut Engine, items: u32) {
 fn side_cost(e: &Engine, settings: u32, s: u32, key_offset: u32, zero_when_positive: bool) -> f32 {
     let wide = |value: f32| f64::from(x87_quiet(value));
     let key = wide(e.mem.f32(s + key_offset));
-    let middle = crate::native::to_float(rounded(
-        rounded(wide(e.mem.f32(s + 0xc)) + x87_m32(e.mem.u32(s + 8))) * HALF,
+    let middle = crate::native::to_float(x87_mul(
+        x87_add(wide(e.mem.f32(s + 0xc)), x87_m32(e.mem.u32(s + 8))),
+        HALF,
     ));
-    let offset = crate::native::to_float(rounded(key - x87_m32(middle.to_bits())));
+    let offset = crate::native::to_float(x87_sub(key, x87_m32(middle.to_bits())));
     let inverse = if (e.mem.u32(s) as i32) >= (e.mem.u32(s + 4) as i32) {
         e.mem.f32(s + 0x10)
     } else {
-        let width = crate::native::to_float(rounded(
-            wide(e.mem.f32(s + 0xc)) - x87_m32(e.mem.u32(s + 8)),
-        ));
+        let width =
+            crate::native::to_float(x87_sub(wide(e.mem.f32(s + 0xc)), x87_m32(e.mem.u32(s + 8))));
         let limit = x87_quiet(e.mem.f32(settings + 0x1c));
         let smaller = if limit < width { limit } else { width };
-        let sum = rounded(wide(width) + x87_m32(smaller.to_bits()));
+        let sum = x87_add(wide(width), x87_m32(smaller.to_bits()));
         if 0.0 < sum {
-            crate::native::to_float(rounded(1.0 / sum))
+            crate::native::to_float(x87_div(1.0, sum))
         } else {
             f32::from_bits(HUGE_COST)
         }
     };
-    let scaled = crate::native::to_float(rounded(wide(inverse) * x87_m32(offset.to_bits())));
+    let scaled = crate::native::to_float(x87_mul(wide(inverse), x87_m32(offset.to_bits())));
     let outside = if zero_when_positive {
         scaled > 0.0
     } else {
@@ -81,18 +81,19 @@ fn side_cost(e: &Engine, settings: u32, s: u32, key_offset: u32, zero_when_posit
     if outside {
         return 0.0;
     }
-    let square = crate::native::to_float(rounded(f64::from(scaled) * f64::from(scaled)));
-    let fourth = crate::native::to_float(rounded(f64::from(square) * f64::from(square)));
+    let square = crate::native::to_float(x87_mul(f64::from(scaled), f64::from(scaled)));
+    let fourth = crate::native::to_float(x87_mul(f64::from(square), f64::from(square)));
 
-    let polynomial =
-        rounded(rounded(f64::from(fourth) * THREE) + rounded(f64::from(square) * TWO_NINE));
-    let eighth = crate::native::to_float(rounded(f64::from(fourth) * f64::from(fourth)));
-    let sum = crate::native::to_float(rounded(
-        polynomial + rounded(f64::from(eighth) * FIFTEEN_HUNDRED),
+    let polynomial = x87_add(
+        x87_mul(f64::from(fourth), THREE),
+        x87_mul(f64::from(square), TWO_NINE),
+    );
+    let eighth = crate::native::to_float(x87_mul(f64::from(fourth), f64::from(fourth)));
+    let sum = crate::native::to_float(x87_add(
+        polynomial,
+        x87_mul(f64::from(eighth), FIFTEEN_HUNDRED),
     ));
-    crate::native::to_float(rounded(
-        f64::from(sum) * x87_m32(e.mem.u32(settings + 0x14)),
-    ))
+    crate::native::to_float(x87_mul(f64::from(sum), x87_m32(e.mem.u32(settings + 0x14))))
 }
 
 const FIFTEEN_HUNDRED: f64 = 1500.0;
@@ -875,5 +876,3 @@ pub fn balancing_does_nothing_without_a_tail_and_otherwise_projects_the_widest_o
         }
     }
 }
-
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;

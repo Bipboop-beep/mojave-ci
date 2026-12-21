@@ -76,8 +76,6 @@ const QUAT_TRANSFORM_LOAD_BINARY: u32 = 0x00a3_8bb0;
 const QUAT_TRANSFORM_SAVE_BINARY: u32 = 0x00a3_8b60;
 const QUAT_TRANSFORM_EQUAL: u32 = 0x00a3_91c0;
 const QUAT_TRANSFORM_GET_VIEWER_STRINGS: u32 = 0x00a3_8cb0;
-/// `NiStream::ResolveLinkID` (`thiscall`, no stack words).
-const STREAM_RESOLVE_LINK_ID: u32 = 0x00a6_4620;
 /// `NiObject`'s `RegisterStreamables` (`00aa0ad0`), `SaveBinary` (`00a95ca0`) and `IsEqual`
 /// (`00c85800`), each `thiscall` with one word; `NiKeyBasedInterpolator::GetViewerStrings`
 /// (`00a3cbf0`) and `NiInterpolator::GetSequenceInterpolator` (`00a57050`, (begin, end)).
@@ -288,7 +286,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         e.mem
             .set_u32(t.wrapping_add(ORIGINAL_TRANSLATE + 4 * word), value);
     }
-    let data = e.call(STREAM_RESOLVE_LINK_ID, &args![stream]).u32();
+    let data = engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4620,
+        crate::nimain::stream::resolve_link_id(e, stream.cast())
+    );
     assign_pointer(e, t.wrapping_add(DATA), data);
     let pose = data_of(e, this) == 0 && !transform_unset(e, t);
     e.mem.set_u8(t.wrapping_add(POSE), u8::from(pose));

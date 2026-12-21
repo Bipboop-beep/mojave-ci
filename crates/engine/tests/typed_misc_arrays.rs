@@ -471,6 +471,7 @@ fn misc_arrays_window_procedure() {
         .assert_same();
     // 00869f30: kinds other than 2 do nothing; kind 2 runs the whole shut-down.
     Diff::new(entry!(0x0086_9f30, misc_arrays::arrays::fn_00869f30(u32)))
+        .goes_by_address(&[0x00b0_1130])
         .family(&misc_arrays::MISC_ARRAYS)
         .goes_by_address(&[
             0x0044_9030,
@@ -485,14 +486,28 @@ fn misc_arrays_window_procedure() {
         .goes_by_address(&[0x0043_c4b0])
         .goes_by_address(&[0x0086_7090])
         .goes_by_address(&[0x0070_ad30, 0x0078_d050])
-        .inputs(&[Input::Of(&[0, 2])])
+        .inputs(&[Input::Of(&[0, 2]), Input::Flag])
         .setup(|e, c| {
             world(e);
             // The instances the callback asks for: a real object with a vtable.
             let instance = object(e, 0x10);
             e.mem.set_u32(ANSWER, instance);
+            if c.word(1) != 0 {
+                // Both I/O waits must use the current manager.
+                e.mem.set_u32(0x0120_2d98, instance);
+                e.register(0x00c3_e340, |e, a| {
+                    let replacement = e.mem.alloc(16);
+                    e.mem.set_u32(0x0120_2d98, replacement);
+                    slot(e, a)
+                });
+                e.register(0x00c3_e310, |e, a| {
+                    assert_eq!(a[0], e.mem.u32(0x0120_2d98));
+                    slot(e, a)
+                });
+            }
             vec![c.word(0)]
         })
+        .goes_by_address(&[0x00c3_e310, 0x00c3_e340])
         .run()
         .assert_same();
     // 0086a0a0: the main window procedure, one case per branch.
@@ -516,6 +531,30 @@ fn misc_arrays_window_procedure() {
         // Main is set, so the branches that ask for it run.
         e.mem.set_u32(0x011d_ea0c, 0x0100_3000);
         vec![c.word(0), c.word(1), c.word(2), c.word(3)]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn resize_pointer_storage() {
+    Diff::new(entry!(
+        0x00a3_11e0,
+        misc_arrays::arrays::resize_word_set(u32, u32)
+    ))
+    .family(&misc_arrays::MISC_ARRAYS)
+    .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
+    .inputs(&[Input::Of(&[0, 2, 3]), Input::Of(&[0, 2, 4, 8])])
+    .setup(|e, c| {
+        e.register(0x00aa_1070, |e, a| ret(e.mem.alloc(a[0])));
+        e.register(0x00aa_10f0, |_, _| Ret::default());
+        let capacity = c.word(0);
+        let old = if capacity == 0 {
+            0
+        } else {
+            block(e, 12, &[0x1001, 0x2002, 0x3003])
+        };
+        vec![block(e, 12, &[old, capacity, capacity.min(2)]), c.word(1)]
     })
     .run()
     .assert_same();

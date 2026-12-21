@@ -1,5 +1,4 @@
 use super::HkStreamStatisticsCollector;
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as heap_allocator;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
@@ -22,7 +21,6 @@ const CAPACITY_MASK: u32 = 0x3fff_ffff;
 const COLLECTOR_VTABLE: u32 = 0x010d_8040;
 
 const EMPTY_ARRAY_CAPACITY: u32 = 0x8000_0000;
-
 
 const SLOT_ALLOCATE_BUFFER: u32 = 0xc;
 
@@ -150,11 +148,19 @@ fn enter_object(e: &mut Engine, this: Ptr<HkStreamStatisticsCollector>, object: 
         return false;
     }
     let allocator = heap_allocator(e);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(object),crate::word_as(1u32)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_1870,
+        crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(
+            e,
+            crate::word_as(map),
+            crate::word_as(allocator),
+            crate::word_as(object),
+            crate::word_as(1u32)
+        )
+    );
     true
 }
-
-
 
 // Typed from 00ddf070
 pub fn new_node(e: &mut Engine, eax: Ptr, ebx: Ptr, parent: Ptr, first: i32, second: i32) -> Ptr {
@@ -250,12 +256,12 @@ pub fn new_node(e: &mut Engine, eax: Ptr, ebx: Ptr, parent: Ptr, first: i32, sec
     }
     let count = e.mem.u16(node.wrapping_add(0x20)).wrapping_add(1);
     e.mem.set_u16(node.wrapping_add(0x20), count);
-    let total = rounded(f64::from(first) + x87_m32(e.mem.u32(node)));
+    let total = x87_add(f64::from(first), x87_m32(e.mem.u32(node)));
     let count = e.mem.u16(node.wrapping_add(0x22)).wrapping_add(1);
     e.mem.set_u16(node.wrapping_add(0x22), count);
-    e.mem.set_u32(node, store_float(total));
-    let total = rounded(f64::from(second) + x87_m32(e.mem.u32(node.wrapping_add(4))));
-    e.mem.set_u32(node.wrapping_add(4), store_float(total));
+    e.mem.set_u32(node, x87_store32(total));
+    let total = x87_add(f64::from(second), x87_m32(e.mem.u32(node.wrapping_add(4))));
+    e.mem.set_u32(node.wrapping_add(4), x87_store32(total));
     Ptr::new(node)
 }
 
@@ -309,7 +315,16 @@ pub fn hk_stream_statistics_collector_hk_stream_statistics_collector(
     e.set(this, HkStreamStatisticsCollector::m_mapHashMod, -1);
     let map = this.addr().wrapping_add(0x20);
     let allocator = heap_allocator(e);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1fe0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(0u32)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_1fe0,
+        crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(
+            e,
+            crate::word_as(map),
+            crate::word_as(allocator),
+            crate::word_as(0u32)
+        )
+    );
     let allocator = heap_allocator(e);
     let masked = e.mem.i32(this.addr() + 0x1c) & CAPACITY_MASK as i32;
     if masked < 0 {
@@ -608,11 +623,16 @@ pub fn sum_nodes(e: &mut Engine, node: Ptr, names: Ptr) {
                 .mem
                 .u32(children.wrapping_add((index as u32).wrapping_mul(4)));
             index += 1;
-            let first = rounded(x87_load32(e.mem.u32(child)) + x87_m32(e.mem.u32(node_address)));
-            e.mem.set_u32(node_address, store_float(first));
-            let second =
-                rounded(x87_load32(e.mem.u32(child + 4)) + x87_m32(e.mem.u32(node_address + 4)));
-            e.mem.set_u32(node_address + 4, store_float(second));
+            let first = x87_add(
+                x87_load32(e.mem.u32(child)),
+                x87_m32(e.mem.u32(node_address)),
+            );
+            e.mem.set_u32(node_address, x87_store32(first));
+            let second = x87_add(
+                x87_load32(e.mem.u32(child + 4)),
+                x87_m32(e.mem.u32(node_address + 4)),
+            );
+            e.mem.set_u32(node_address + 4, x87_store32(second));
             if index >= e.mem.i32(node_address + 0x34) {
                 break;
             }
@@ -835,8 +855,4 @@ pub fn hk_stream_statistics_collector_add_object(
             )
         );
     }
-}
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
 }

@@ -2882,9 +2882,6 @@ mod hkpstiffspringdrawer_vector {
 
     const DRAW_PIVOTS: u32 = 0x00de_44c0;
 
-
-
-
     const SET_TRANSFORMED_POS: u32 = 0x00c7_f640;
 
     const UPDATE_COMMON_PARAMETERS: u32 = 0x00de_47e0;
@@ -2908,10 +2905,7 @@ mod hkpstiffspringdrawer_vector {
         e.set_global(THREE_F32, 3.0f32);
         e.set_global(HALF_F32, 0.5f32);
         let log: EventLog = Rc::new(RefCell::new(Vec::new()));
-        for address in [
-            UPDATE_COMMON_PARAMETERS,
-            DRAW_PIVOTS,
-        ] {
+        for address in [UPDATE_COMMON_PARAMETERS, DRAW_PIVOTS] {
             let double_log = Rc::clone(&log);
             e.register_double(address, move |_, a| {
                 let mut entry = vec![address];

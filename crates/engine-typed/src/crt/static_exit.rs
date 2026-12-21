@@ -74,21 +74,6 @@ fn drop_pref_setting(e: &mut Engine, setting: u32) {
     remove_setting(e, setting, super::static_settings::PREFS);
 }
 
-fn drop_map(e: &mut Engine, map: u32, derived: u32, base: u32) {
-    const DESTROY_MAP: u32 = 0x00ae_91f0;
-    const BUCKETS: u32 = 8;
-    for vtable in [derived, base] {
-        e.mem.set_u32(map, vtable);
-        e.call(DESTROY_MAP, &args![map]);
-    }
-    let buckets = e.mem.u32(map + BUCKETS);
-    engine_core::typed_call!(
-        crate::dispatch::FAMILY,
-        0x00aa_10f0,
-        crate::dispatch::object_callbacks::release(e, crate::word_as(buckets))
-    );
-}
-
 fn drop_buffer(e: &mut Engine, owner: u32) {
     const VTABLE: u32 = 0x010b_7f00;
     const RELEASE: u32 = 8;
@@ -175,14 +160,17 @@ pub fn destroy_array_9(e: &mut Engine) {
 pub fn destroy_base_1(e: &mut Engine) {
     const GLOBAL: u32 = 0x011f_32f4;
     const VTABLE: u32 = 0x0109_4d9c;
-    const DESTROY_BASE: u32 = 0x00a0_d2a0;
     e.mem.set_u32(GLOBAL, VTABLE);
-    e.call(DESTROY_BASE, &args![GLOBAL]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_d2a0,
+        crate::dispatch::menu_maps::destroy_tile_strings(e, Ptr::new(GLOBAL))
+    );
 }
 
 // Typed from 00fda020
 pub fn drop_map_1(e: &mut Engine) {
-    drop_map(e, 0x011f_3308, 0x0109_4e3c, 0x0109_4e5c);
+    crate::dispatch::menu_maps::drop_map(e, 0x011f_3308, &[0x0109_4e3c, 0x0109_4e5c]);
 }
 
 // Typed from 00fda0a0
@@ -206,21 +194,27 @@ pub fn delete_lock_1(e: &mut Engine) {
 
 // Typed from 00fda150
 pub fn destroy_global_3(e: &mut Engine) {
-    const DESTRUCTOR: u32 = 0x00ae_83e0;
     const GLOBAL: u32 = 0x011f_3348;
-    e.call(DESTRUCTOR, &args![GLOBAL]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ae_83e0,
+        crate::bs_audio::bsaudiomanager::fn_00ae83e0(e, crate::word_as(GLOBAL))
+    );
 }
 
 // Typed from 00fda170
 pub fn destroy_global_4(e: &mut Engine) {
-    const DESTRUCTOR: u32 = 0x00ae_83e0;
     const GLOBAL: u32 = 0x011f_3350;
-    e.call(DESTRUCTOR, &args![GLOBAL]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ae_83e0,
+        crate::bs_audio::bsaudiomanager::fn_00ae83e0(e, crate::word_as(GLOBAL))
+    );
 }
 
 // Typed from 00fda190
 pub fn drop_map_2(e: &mut Engine) {
-    drop_map(e, 0x011f_3358, 0x0109_4e7c, 0x0109_4e9c);
+    crate::dispatch::menu_maps::drop_map(e, 0x011f_3358, &[0x0109_4e7c, 0x0109_4e9c]);
 }
 
 // Typed from 00fda210
@@ -285,16 +279,22 @@ pub fn drop_ini_setting_11(e: &mut Engine) {
 
 // Typed from 00fda7c0
 pub fn destroy_global_5(e: &mut Engine) {
-    const DESTRUCTOR: u32 = 0x00a1_e900;
     const GLOBAL: u32 = 0x011f_34e0;
-    e.call(DESTRUCTOR, &args![GLOBAL]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_e900,
+        crate::dispatch::menu_maps::destroy_xml_strings(e, Ptr::new(GLOBAL))
+    );
 }
 
 // Typed from 00fda7e0
 pub fn destroy_global_6(e: &mut Engine) {
-    const DESTRUCTOR: u32 = 0x00a1_ec70;
     const GLOBAL: u32 = 0x011f_34f4;
-    e.call(DESTRUCTOR, &args![GLOBAL]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_ec70,
+        crate::dispatch::menu_maps::destroy_build_strings(e, Ptr::new(GLOBAL))
+    );
 }
 
 // Typed from 00fda800
@@ -947,30 +947,41 @@ pub fn release_reference_42(e: &mut Engine) {
 
 // Typed from 00fdcc30
 pub fn destroy_global_7(e: &mut Engine) {
-    const DESTRUCTOR: u32 = 0x00b5_80a0;
     const GLOBAL: u32 = 0x011f_9670_u32;
-    e.call(DESTRUCTOR, &args![GLOBAL]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_80a0,
+        crate::shader::distant::destroy_map(e, Ptr::new(GLOBAL))
+    );
 }
 
 // Typed from 00fdcc40
 pub fn destroy_global_8(e: &mut Engine) {
-    const DESTRUCTOR: u32 = 0x00b7_fbe0;
     const GLOBAL: u32 = 0x011f_965c_u32;
-    e.call(DESTRUCTOR, &args![GLOBAL]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b7_fbe0,
+        crate::shader::package::destroy_base(e, crate::word_as(GLOBAL))
+    );
 }
 
 // Typed from 00fdcc80
 pub fn destroy_global_9(e: &mut Engine) {
-    const DESTRUCTOR: u32 = 0x00b7_fbe0;
     const GLOBAL: u32 = 0x011f_9f08_u32;
-    e.call(DESTRUCTOR, &args![GLOBAL]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b7_fbe0,
+        crate::shader::package::destroy_base(e, crate::word_as(GLOBAL))
+    );
 }
 
 // Typed from 00fdcc90
 pub fn destroy_global_10(e: &mut Engine) {
-    const DESTRUCTOR: u32 = 0x00b6_0420;
-    const GLOBAL: u32 = 0x011f_9f1c_u32;
-    e.call(DESTRUCTOR, &args![GLOBAL]);
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_0420,
+        crate::shader::grass::destroy_names(e, Ptr::new(0x011f_9f1c))
+    );
 }
 
 // Typed from 00fdcca0
@@ -1227,12 +1238,16 @@ pub fn drop_ini_setting_51(e: &mut Engine) {
 pub fn destroy_three(e: &mut Engine) {
     const GLOBAL: u32 = 0x0120_2e20;
     const VTABLE: u32 = 0x010c_1c5c;
-    const DESTROY: u32 = 0x00c4_6420;
+
     const COUNT: u32 = 3;
     e.mem.set_u32(GLOBAL, VTABLE);
     let block = e.mem.u32(GLOBAL + FIRST);
     if block != 0 {
-        e.call(DESTROY, &args![block, COUNT]);
+        engine_core::typed_call!(
+            crate::garbage::FAMILY,
+            0x00c4_6420,
+            crate::garbage::deferred::destroy_slots(e, Ptr::new(block), COUNT)
+        );
     }
 }
 

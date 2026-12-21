@@ -27,16 +27,16 @@ fn factor_blocks(
         let vb = load_vec4(e, second_entry.wrapping_add(0x30));
         let sum = diagonal_sum(a, b, va, vb, b_first);
         let with_coupling = block < count.wrapping_sub(1);
-        let t1 = store_float(rounded(x87_load32(sum.to_bits()) + tiny));
-        let w1 = store_float(rounded(x87_load32(t1) + epsilon));
+        let t1 = store_float(x87_add(x87_load32(sum.to_bits()), tiny));
+        let w1 = store_float(x87_add(x87_load32(t1), epsilon));
         let mut term = store_float(0.0);
         if with_coupling {
             let vb_again = load_vec4(e, second_entry.wrapping_add(0x30));
             term = x87_quiet_bits(coupling(e, diagonal, vb_again).to_bits());
         }
         e.mem.set_u32(out.wrapping_sub(4), x87_quiet_bits(previous));
-        let product = rounded(x87_load32(previous) * x87_load32(ratio));
-        let result = rounded(x87_m32(w1) - product);
+        let product = x87_mul(x87_load32(previous), x87_load32(ratio));
+        let result = x87_sub(x87_m32(w1), product);
         e.mem.set_u32(out, store_float(result));
         let reloaded = x87_load32(e.mem.u32(out));
         let flags = compare_flags(reloaded, floor);
@@ -48,7 +48,7 @@ fn factor_blocks(
         e.mem.set_u32(out, x87_quiet_bits(previous));
         let divisor = x87_m32(e.mem.u32(out));
         let term_value = x87_load32(term);
-        let quotient = store_float(rounded(term_value / divisor));
+        let quotient = store_float(x87_div(term_value, divisor));
         e.mem.set_u32(out.wrapping_add(4), x87_quiet_bits(quotient));
         ratio = x87_quiet_bits(quotient);
         previous = store_float(term_value);
@@ -110,10 +110,7 @@ fn sub4(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] - b[i])
 }
 
-fn sum3(v: Vec4) -> f32 {
-    let low = v[1] + v[0];
-    v[2] + low
-}
+use crate::havok::maths::sum3;
 
 fn unpckhps(dst: Vec4, src: Vec4) -> Vec4 {
     [dst[2], src[2], dst[3], src[3]]
@@ -161,7 +158,7 @@ pub fn a_record_is_built_with_its_header_copied_words_and_first_block(
     let record = e.mem.u32(cursor);
     let first = e.mem.u32(record);
     let tiny = e.mem.f64(TINY_DOUBLE);
-    let word = store_float(rounded(x87_load32(first) + tiny));
+    let word = store_float(x87_add(x87_load32(first), tiny));
     e.mem.set_u32(record, word);
     e.mem.set_u32(record + 8, x87_quiet_bits(value_a.to_bits()));
     e.mem
@@ -204,8 +201,4 @@ pub fn a_record_is_built_with_its_header_copied_words_and_first_block(
     e.mem.set_u32(cursor, advanced);
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

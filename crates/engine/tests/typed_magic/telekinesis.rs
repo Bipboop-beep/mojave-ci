@@ -811,6 +811,7 @@ fn constructor_destructors_and_factory() {
             world(e);
             vec![e.mem.alloc(0x60)]
         })
+        .goes_by_address(&[0x00ad_8ce0])
         .run()
         .assert_same();
     for words in [&[0u32][..], &[1], &[3]] {
@@ -824,6 +825,7 @@ fn constructor_destructors_and_factory() {
                 world(e);
                 vec![e.mem.alloc(0x60), c.word(0)]
             })
+            .goes_by_address(&[0x00ad_8ce0])
             .run()
             .assert_same();
     }
@@ -1003,6 +1005,7 @@ fn create_spring_with_and_without_an_object() {
             vec![this]
         })
         .goes_by_address(&[0x004b_5260])
+        .goes_by_address(&[0x00b4_dec0])
         .run()
         .assert_same();
 }

@@ -296,9 +296,9 @@ pub fn bs_occlusion_plane_create_clone(e: &mut Engine, this: Plane, clone_proces
     let clone = if block.is_null() {
         Ptr::NULL
     } else {
-        bs_occlusion_plane_bs_occlusion_plane(e, block)
+        e.call(0x00c3_35d0, &args![block]).ptr()
     };
-    bs_occlusion_plane_copy_members(e, this, clone, clone_process);
+    e.call(0x00c3_37c0, &args![this, clone, clone_process]);
     clone
 }
 
@@ -431,7 +431,7 @@ pub fn bs_occlusion_plane_get_frustum_planes(
         e.mem.set_f32(view, x);
         e.mem.set_f32(view + 4, y);
         e.mem.set_f32(view + 8, z);
-        bs_occlusion_plane_get_vertices(e, this, Ptr::new(vertices));
+        e.call(0x00c3_5c10, &args![this, vertices]);
         e.mem.set_u32(out.addr() + ACTIVE_PLANES, 0x3f);
         e.call(
             NI_PLANE_FROM_POINTS,
@@ -505,8 +505,8 @@ pub fn bs_occlusion_plane_viewer_on_correct_side(
         e.mem.set_f32(view + 4, y);
         e.mem.set_f32(view + 8, z);
         e.call(NI_FRUSTUM_PLANES_CONSTRUCT, &args![frustum]);
-        bs_occlusion_plane_get_frustum_planes(e, this, x, y, z, Ptr::new(frustum));
-        bs_occlusion_plane_get_vertices(e, this, Ptr::new(vertices));
+        e.call(0x00c3_3870, &args![this, x, y, z, frustum]);
+        e.call(0x00c3_5c10, &args![this, vertices]);
         e.call(
             NI_PLANE_FROM_POINTS,
             &args![plane, vertices, vertices + 0x0c, vertices + 0x18],
@@ -568,7 +568,11 @@ pub fn fn_00c35ae0(
         }
         let constant = float_at(e, plane.addr() + 0x0c);
         let along = dot(e, normal, start.addr());
-        let t = ((constant as f64 - along) / denominator as f64) as f32;
+        let distance = x87_sub(x87_load32(constant.to_bits()), along);
+        let t = f32::from_bits(x87_store32(x87_div(
+            distance,
+            x87_m32(denominator.to_bits()),
+        )));
         if outside_unit_range(t as f64, zero, one) {
             return false;
         }
@@ -580,7 +584,7 @@ pub fn fn_00c35ae0(
             if (1 << index) & active != 0 {
                 let candidate = plane_at(planes, index);
                 let constant = float_at(e, candidate + 0x0c);
-                let value = dot(e, candidate, point) - constant as f64;
+                let value = x87_sub(dot(e, candidate, point), x87_m32(constant.to_bits()));
                 if value <= tolerance {
                     return false;
                 }
@@ -616,7 +620,11 @@ pub fn fn_00c359d0(
         }
         let constant = float_at(e, plane.addr() + 0x0c);
         let along = dot(e, normal, start.addr());
-        let t = ((constant as f64 - along) / denominator as f64) as f32;
+        let distance = x87_sub(x87_load32(constant.to_bits()), along);
+        let t = f32::from_bits(x87_store32(x87_div(
+            distance,
+            x87_m32(denominator.to_bits()),
+        )));
         if outside_unit_range(t as f64, zero, one) {
             return false;
         }
@@ -625,7 +633,7 @@ pub fn fn_00c359d0(
         let tolerance = e.global::<f64>(PLANE_TOLERANCE);
         for candidate in [plane_a, plane_b] {
             let constant = float_at(e, candidate.addr() + 0x0c);
-            let value = dot(e, candidate.addr(), point) - constant as f64;
+            let value = x87_sub(dot(e, candidate.addr(), point), x87_m32(constant.to_bits()));
             if less_or_unordered(value, tolerance) {
                 return false;
             }
@@ -664,7 +672,7 @@ pub fn bs_occlusion_plane_within_frustum(
         e.mem.set_f32(view, x);
         e.mem.set_f32(view + 4, y);
         e.mem.set_f32(view + 8, z);
-        bs_occlusion_plane_get_vertices(e, this, Ptr::new(vertices));
+        e.call(0x00c3_5c10, &args![this, vertices]);
 
         let active = e.mem.u32(planes.addr() + ACTIVE_PLANES);
         let mut masks = [0u32; 4];
@@ -692,7 +700,12 @@ pub fn bs_occlusion_plane_within_frustum(
         // True when no plane 2 to 5 lets the edge from `a` to `b` through.
         let no_crossing = |e: &mut Engine, a: Ptr, b: Ptr| {
             for index in 2..6u32 {
-                if fn_00c35ae0(e, this, a, b, Ptr::new(plane_at(planes, index)), planes) {
+                if e.call(
+                    0x00c3_5ae0,
+                    &args![this, a, b, plane_at(planes, index), planes],
+                )
+                .bool()
+                {
                     return false;
                 }
             }
@@ -714,9 +727,17 @@ pub fn bs_occlusion_plane_within_frustum(
             return true;
         }
         for index in 2..6u32 {
-            let candidate = Ptr::new(plane_at(planes, index));
-            if fn_00c35ae0(e, this, vertex(0), vertex(2), candidate, planes)
-                || fn_00c35ae0(e, this, vertex(1), vertex(3), candidate, planes)
+            let candidate = plane_at(planes, index);
+            if e.call(
+                0x00c3_5ae0,
+                &args![this, vertex(0), vertex(2), candidate, planes],
+            )
+            .bool()
+                || e.call(
+                    0x00c3_5ae0,
+                    &args![this, vertex(1), vertex(3), candidate, planes],
+                )
+                .bool()
             {
                 return true;
             }
@@ -747,7 +768,7 @@ pub fn bs_occlusion_plane_within_frustum_full_test(
 ) -> bool {
     e.with_stack(0x30, |e, stack| {
         let vertices = stack.addr();
-        bs_occlusion_plane_get_vertices(e, this, Ptr::new(vertices));
+        e.call(0x00c3_5c10, &args![this, vertices]);
         let active = e.mem.u32(planes.addr() + ACTIVE_PLANES);
         let mut masks = [0u32; 4];
         let mut inside = true;
@@ -790,7 +811,7 @@ pub fn fn_00c344c0(e: &mut Engine, this: Plane, planes: Ptr, point: Ptr) -> bool
         let plane = vertices + 0x30;
         let scaled = plane + 0x10;
         let projected = scaled + 0x0c;
-        bs_occlusion_plane_get_vertices(e, this, Ptr::new(vertices));
+        e.call(0x00c3_5c10, &args![this, vertices]);
         e.call(
             NI_PLANE_FROM_POINTS,
             &args![plane, vertices, vertices + 0x0c, vertices + 0x18],
@@ -828,7 +849,8 @@ pub fn fn_00c344c0(e: &mut Engine, this: Plane, planes: Ptr, point: Ptr) -> bool
         let x = float_at(e, projected);
         let y = float_at(e, projected + 4);
         let z = float_at(e, projected + 8);
-        bs_occlusion_plane_within_frustum(e, this, planes, 1, x, y, z)
+        e.call(0x00c3_3cf0, &args![this, planes, 1u32, x, y, z])
+            .bool()
     })
 }
 
@@ -838,7 +860,7 @@ pub fn fn_00c344c0(e: &mut Engine, this: Plane, planes: Ptr, point: Ptr) -> bool
 pub fn fn_00c347d0(e: &mut Engine, this: Plane, planes: Ptr) -> bool {
     e.with_stack(0x30, |e, stack| {
         let vertices = stack.addr();
-        bs_occlusion_plane_get_vertices(e, this, Ptr::new(vertices));
+        e.call(0x00c3_5c10, &args![this, vertices]);
         let active = e.mem.u32(planes.addr() + ACTIVE_PLANES);
         for index in 0..6u32 {
             if (1 << index) & active == 0 {
@@ -914,8 +936,9 @@ pub fn bs_occlusion_plane_test_intersection(e: &mut Engine, this: Plane, bound: 
         let reach = (cosine as f64 * radius as f64) as f32;
         // The second comparison uses the plane-normal component again
         // (`local_y`), as the game does.
-        half_x as f64 >= local_x as f64 - reach as f64
-            && half_y as f64 >= local_y as f64 - reach as f64
+        let reach = x87_m32(reach.to_bits());
+        half_x as f64 >= x87_sub(x87_load32(local_x.to_bits()), reach)
+            && half_y as f64 >= x87_sub(x87_load32(local_y.to_bits()), reach)
     })
 }
 
@@ -967,7 +990,7 @@ pub fn bs_occlusion_plane_make_debug_geom(
         e.mem.set_f32(view + 4, view_y);
         e.mem.set_f32(view + 8, view_z);
 
-        bs_occlusion_plane_get_vertices(e, this, Ptr::new(vertices));
+        e.call(0x00c3_5c10, &args![this, vertices]);
         // Far corners: each corner pushed away from the viewpoint.
         let far_distance = float_at(e, DEBUG_FAR_DISTANCE);
         for corner in 0..4u32 {
@@ -999,7 +1022,7 @@ pub fn bs_occlusion_plane_make_debug_geom(
         let line_colors = e.mem.u32(line_data + 0x28);
         let line_flags = e.mem.u32(line_data + 0x40);
 
-        let marker_alpha = alpha;
+        let marker_alpha = x87_quiet(alpha);
         let marker_color = [
             marker_alpha,
             marker_alpha,
@@ -1657,6 +1680,25 @@ mod tests {
         put3(e, block.addr(), normal);
         e.mem.set_f32(block.addr() + 0x0c, constant);
         block
+    }
+
+    #[test]
+    fn crossing_rounds_plane_distance_before_comparing() {
+        let mut e = test_engine();
+        let this = flat_plane(&mut e);
+        let (start, end) = segment(&mut e, [1., -1., 0.], [1., 1., 0.]);
+        let crossed = single_plane(&mut e, [0., 1., 0.], 0.);
+        // 1 + 2^-25 rounds to the tolerance at 24 bits, but exceeds it at 53 bits.
+        let inside = frustum(&mut e, &[([1., 0., 0.], -f32::from_bits(0x3300_0000))], 1);
+        e.set_global(PLANE_TOLERANCE, 1.0f64);
+        let saved = crate::x87::control_word();
+        let results = [0x007f, 0x027f].map(|word| {
+            crate::x87::set_control_word(word);
+            e.call(0x00c3_5ae0, &args![this, start, end, crossed, inside])
+                .bool()
+        });
+        crate::x87::set_control_word(saved);
+        assert_eq!(results, [false, true]);
     }
 
     #[test]

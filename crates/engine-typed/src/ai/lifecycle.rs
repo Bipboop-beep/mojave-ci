@@ -206,7 +206,11 @@ pub fn bs_xenon_tasklet_data_destruct(e: &mut Engine, this: Ptr) {
             crate::word_as(this.addr() + FIELD_1C)
         )
     );
-    e.call(0x00b0_0ec0, &args![this]);
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00b0_0ec0,
+        crate::archives::file_cache::destroy_tasklet_data(e, crate::word_as(this))
+    );
 }
 
 // Typed from 008c8450
@@ -407,7 +411,11 @@ pub fn ai_task_thread_constructor(e: &mut Engine, this: Ptr, thread_index: u32) 
     const OFFSET_50: u32 = 0x50;
     const FIELD_4C: u32 = 0x4c;
     const OFFSET_48: u32 = 0x48;
-    e.call(0x00aa_6360, &args![this]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6360,
+        crate::bs_core::bsthread_xenon::bs_thread_bs_thread(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), VTABLE);
     engine_core::typed_call!(
         crate::main_unit::FAMILY,
@@ -465,7 +473,11 @@ pub fn thread_context_destructor(e: &mut Engine, this: Ptr) {
         0x0055_a2d0,
         crate::forms::fallout_shared::close_handle_4(e, crate::word_as(this.addr() + OFFSET_30))
     );
-    e.call(0x00aa_63c0, &args![this]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_63c0,
+        crate::bs_core::bsthread_xenon::fn_00aa63c0(e, crate::word_as(this))
+    );
 }
 
 // Typed from 008ca350
@@ -1238,13 +1250,25 @@ pub fn lip_task_construct(e: &mut Engine, this: Ptr, manager: u32, mobile: u32, 
     const OFFSET_38: u32 = 0x38;
     const ARGUMENT_2: u32 = 4;
     let base = this.addr();
-    e.call(0x00c3_ce60, &args![this, 0u32]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_ce60,
+        crate::lockfree::queued_files::construct_entry(e, crate::word_as(this), 0u32)
+    );
     e.mem.set_u32(base, LIP_TASK_VTABLE);
     e.mem.set_u32(base + OFFSET_30, mobile);
     e.mem.set_u32(base + OFFSET_34, 0);
     e.mem.set_u32(base + OFFSET_38, manager);
-    e.call(0x00c3_cee0, &args![this, third]);
-    e.call(0x00c3_cf60, &args![this, ARGUMENT_2]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cee0,
+        crate::lockfree::queued_files::set_name(e, crate::word_as(this), crate::word_as(third))
+    );
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cf60,
+        crate::lockfree::queued_files::find_entry(e, crate::word_as(this), ARGUMENT_2)
+    );
     this
 }
 
@@ -3187,7 +3211,11 @@ pub fn combat_cover_map_construct(e: &mut Engine, this: Ptr) -> Ptr {
             engine_core::Ptr::new(0)
         )
     );
-    e.call(0x00aa_5fc0, &args![this.addr() + OFFSET_14]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_5fc0,
+        crate::bs_core::pair::fn_00aa5fc0(e, crate::word_as(this.addr() + OFFSET_14))
+    );
     this
 }
 

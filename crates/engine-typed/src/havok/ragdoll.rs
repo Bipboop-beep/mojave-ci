@@ -34,10 +34,7 @@ pub(in crate::havok) fn copy_vec(e: &mut Engine, from: u32, to: u32) {
     }
 }
 
-/// `z + (y + x)`: the `SHUFPS`/`ADDSS` sum of the first three lanes.
-fn sum3(v: Vec4) -> f32 {
-    v[2] + (v[1] + v[0])
-}
+use crate::havok::maths::sum3;
 
 /// `UNPCKLPS a, b`.
 fn unpcklps(a: Vec4, b: Vec4) -> Vec4 {

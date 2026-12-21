@@ -119,8 +119,6 @@ const IS_IN_MENU_MODE: u32 = 0x0070_2360;
 const NI_NODE_UPDATE_DOWNWARD_PASS: u32 = 0x00a5_dd70;
 const NI_NODE_UPDATE_TRANSFORM_AND_BOUNDS: u32 = 0x00a5_e0b0;
 const NI_NODE_ON_VISIBLE: u32 = 0x00a5_dbe0;
-const START_GROUPING_ALPHAS: u32 = 0x00b6_3500;
-const STOP_GROUPING_ALPHAS: u32 = 0x00b6_3090;
 /// The skin fix's callees: the node's children (`0043b480`, `0043b4a0`), a child's geometry (slot
 /// +0x1c), its skin instance (`0043fad0`), the skin data (`005585e0`), its bone count
 /// (`008041a0`), the bones (`00825c00`), a bone's name (`00413f40`) and its text (`0043b1b0`), the
@@ -645,11 +643,24 @@ pub fn on_visible(e: &mut Engine, this: Ptr, culler: u32) {
     let grouping = typed_call!(FAMILY, 0x0066_3b60, grouping(e, Ptr::new(current)));
     if grouping == 0 {
         let bound = typed_call!(leaf::FAMILY, 0x0043_d450, leaf::world_bound(e, this));
-        e.call(START_GROUPING_ALPHAS, &args![target, bound, 0u32]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_3500,
+            crate::shader::accumulator_passes::start_grouping(
+                e,
+                crate::word_as(target),
+                crate::word_as(bound),
+                0
+            )
+        );
     }
     e.call(NI_NODE_ON_VISIBLE, &args![this, culler]);
     if grouping == 0 {
-        e.call(STOP_GROUPING_ALPHAS, &args![target]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_3090,
+            crate::shader::accumulator_passes::stop_grouping(e, crate::word_as(target))
+        );
     }
 }
 

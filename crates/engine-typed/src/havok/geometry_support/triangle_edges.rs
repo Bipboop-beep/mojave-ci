@@ -37,7 +37,17 @@ fn edges_are_paired(e: &mut Engine, this: u32, map: u32) -> bool {
                 e.mem.set_u32(cell.wrapping_add(4), value | direction);
             } else {
                 let allocator = heap_allocator(e);
-                engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(key),crate::word_as(direction)));
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x00cb_1870,
+                    crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(
+                        e,
+                        crate::word_as(map),
+                        crate::word_as(allocator),
+                        crate::word_as(key),
+                        crate::word_as(direction)
+                    )
+                );
             }
             previous = current;
         }
@@ -68,7 +78,6 @@ fn edges_are_paired(e: &mut Engine, this: u32, map: u32) -> bool {
         }
     }
 }
-
 
 // Typed from 00e48e80
 pub fn two_sided_triangle_pairs_every_edge(e: &mut Engine, this: Ptr, out: u32) -> u32 {

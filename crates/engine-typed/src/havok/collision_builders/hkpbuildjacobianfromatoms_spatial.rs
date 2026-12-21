@@ -57,27 +57,42 @@ pub(super) fn spring_record(
         mul(mul(angular_b, angular_b), inverse_b),
     );
     let inertia = sum3(terms);
-    let scale_squared = crate::native::to_float(f64::from(scale) * f64::from(scale));
-    let mass_a = e.mem.f32(body_a + 0x3c);
-    let mass_b = e.mem.f32(body_b + 0x3c);
-    let epsilon: f64 = e.global(EPSILON);
-    let mass_term = crate::native::to_float(
-        (f64::from(scale_squared) * f64::from(mass_b) + f64::from(mass_a)) + epsilon,
-    );
-    let denominator = crate::native::to_float(f64::from(mass_term) + f64::from(inertia));
+    let scale_ext = x87_load32(scale.to_bits());
+    let scale_squared_bits = x87_store32(x87_mul(scale_ext, scale_ext));
+    let mass_a_bits = e.mem.u32(body_a + 0x3c);
+    let mass_b_bits = e.mem.u32(body_b + 0x3c);
+    let epsilon = x87_load64(e.mem.u64(EPSILON));
+    let mass_term_bits = x87_store32(x87_add(
+        x87_add(
+            x87_mul(x87_load32(scale_squared_bits), x87_m32(mass_b_bits)),
+            x87_m32(mass_a_bits),
+        ),
+        epsilon,
+    ));
+    let denominator_bits = x87_store32(x87_add(
+        x87_load32(mass_term_bits),
+        x87_m32(inertia.to_bits()),
+    ));
     let first_length = sum3(mul(first_difference, first_difference)).sqrt();
     let second_length = sum3(mul(second_difference, second_difference)).sqrt();
-    e.mem.set_f32(
+    e.mem.set_u32(
         record + 0x2c,
-        crate::native::to_float(f64::from(info_numerator) / f64::from(denominator)),
+        x87_store32(x87_div(
+            x87_load32(info_numerator.to_bits()),
+            x87_load32(denominator_bits),
+        )),
     );
-    let reach = crate::native::to_float(
-        f64::from(scale) * f64::from(second_length) + f64::from(first_length),
-    );
-    let excess = crate::native::to_float(f64::from(reach) - f64::from(offset));
-    e.mem.set_f32(
+    let reach_bits = x87_store32(x87_add(
+        x87_mul(x87_m32(second_length.to_bits()), scale_ext),
+        x87_m32(first_length.to_bits()),
+    ));
+    let excess_bits = x87_store32(x87_sub(x87_load32(reach_bits), x87_m32(offset.to_bits())));
+    e.mem.set_u32(
         record + 0xc,
-        crate::native::to_float(f64::from(excess) * f64::from(info_weight)),
+        x87_store32(x87_mul(
+            x87_load32(excess_bits),
+            x87_m32(info_weight.to_bits()),
+        )),
     );
     let next = e.mem.u32(cursor.addr());
     e.mem.set_u32(cursor.addr(), next.wrapping_add(0x40));

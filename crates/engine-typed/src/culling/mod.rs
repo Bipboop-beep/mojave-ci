@@ -102,8 +102,11 @@ pub(crate) fn radius_not_zero(e: &Engine, bound: Ptr<NiBound>) -> bool {
 }
 
 /// The family's functions, by exe address.
+pub mod bscompoundfrustum;
+pub mod bscullingprocess;
+
 fn funcs() -> Vec<(u32, AbiFn)> {
-    vec![
+    let mut functions = vec![
         entry!(
             0x004b_6160,
             bound::plane_distance(Ptr<NiPlane>, Ptr<NiPoint3>) -> f32
@@ -113,6 +116,24 @@ fn funcs() -> Vec<(u32, AbiFn)> {
             bound::which_side(Ptr<NiBound>, Ptr<NiPlane>) -> u32
         ),
         entry!(0x00a7_f3f0, bound::merge(Ptr<NiBound>, Ptr<NiBound>)),
+        entry!(0x00b4_dec0, fade::set_lod_type(Ptr, u32)),
+        entry!(0x00b4_dee0, fade::load_binary(Ptr, u32)),
+        entry!(0x00b4_def0,fade::register_streamables(Ptr,u32) -> bool),
+        entry!(0x00b4_df10, fade::save_binary(Ptr, u32)),
+        entry!(0x00b4_df20,fade::is_equal(Ptr,u32) -> u32),
+        entry!(0x00b4_df30, fade::clear_parents(Ptr)),
+        entry!(0x00b4_df80,fade::most_alpha(u32) -> f32),
+        entry!(0x00b4_dfb0, fade::mark_moving_sound(u32)),
+        entry!(0x00b4_dfd0, fade::set_range(Ptr, f32, f32)),
+        entry!(0x00b4_e030,fade::within_limit(Ptr,Ptr,f32) -> bool),
+        entry!(0x00b4_e150,fade::construct(Ptr) -> Ptr),
+        entry!(0x00b4_e1e0, fade::destroy(Ptr)),
+        entry!(0x00b4_e270, fade::init_sdm()),
+        entry!(0x00b4_e380, fade::shutdown_sdm()),
+        entry!(0x00b4_e3f0,fade::create_clone(Ptr,u32) -> Ptr),
+        entry!(0x00b4_eaa0,fade::create() -> Ptr),
+        entry!(0x00b4_eb10,fade::check_radius(Ptr,Ptr,u32) -> bool),
+        entry!(0x00b4_ed70, fade::viewer_strings(Ptr, Ptr)),
         entry!(0x00b4_e490, fade::on_visible(Ptr, Ptr)),
         entry!(
             0x00a5_9e00,
@@ -374,5 +395,8 @@ fn funcs() -> Vec<(u32, AbiFn)> {
                 Ptr<NiFrustumPlanes>,
             ) -> bool
         ),
-    ]
+    ];
+    functions.extend(bscompoundfrustum::registrations());
+    functions.extend(bscullingprocess::registrations());
+    functions
 }

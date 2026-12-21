@@ -9,16 +9,12 @@ pub fn adds_the_scaled_square_lengths(e: &mut Engine, base: Ptr, x: f32) -> f32 
         squares[2] + (squares[1] + squares[0])
     };
     let loaded = x87_load32(x.to_bits());
-    let squared = rounded(loaded * loaded);
+    let squared = x87_mul(loaded, loaded);
     let first = square_sum(e, base.addr() + 0xd0);
     let second = square_sum(e, base.addr() + 0xe0);
-    let product = rounded(squared * x87_m32(second.to_bits()));
-    let total = rounded(product + x87_m32(first.to_bits()));
+    let product = x87_mul(squared, x87_m32(second.to_bits()));
+    let total = x87_add(product, x87_m32(first.to_bits()));
     f32::from_bits(x87_quiet_bits(store_float(total)))
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

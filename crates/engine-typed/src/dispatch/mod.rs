@@ -66,26 +66,51 @@ use engine_core::{entry, AbiFn};
 
 use crate::culling::layout::{NiAVObject, NiMatrix3, NiNode, NiPoint3, NiTransform};
 
+pub mod answers;
+pub mod callbacks;
 pub mod components;
+pub mod debug_queue;
+pub mod debug_text;
 pub mod decal_node;
+pub mod deleting;
 pub mod extra;
+pub mod fields;
+pub mod font;
 pub mod form_words;
 pub mod forward;
 pub mod layout;
 pub mod lifecycle;
 pub mod loaded_refs;
 pub mod math;
+pub mod menu_archive;
+pub mod menu_arrays;
+pub mod menu_lifetime;
+pub mod menu_maps;
 pub mod methods;
 pub mod misc_018;
 pub mod object_callbacks;
 pub mod operations;
+pub mod platform;
+pub mod radial_tile;
 pub mod ray;
 pub mod refs;
 pub mod runtime_objects;
 pub mod saveload;
 pub mod scene;
+pub mod settings;
 pub mod string_map;
+pub mod templates;
+pub mod text_layout;
+pub mod text_traits;
 pub mod tile;
+pub mod tile_3d;
+pub mod tile_graph;
+pub mod tile_image;
+pub mod tile_menu;
+pub mod tile_rect;
+pub mod tile_text;
+pub mod widget;
+pub mod xui;
 
 use layout::{LightLock, RefObject};
 
@@ -118,6 +143,208 @@ pub(crate) fn copy_words(e: &mut engine_core::Engine, from: u32, to: u32, count:
 #[rustfmt::skip]
 fn funcs() -> Vec<(u32, AbiFn)> {
     let mut funcs = vec![
+        entry!(0x009f_f340, tile_graph::destructor(Ptr<tile_graph::Tile>)),
+        entry!(0x009f_f600, tile_graph::init(Ptr<tile_graph::Tile>, Ptr<tile_graph::Tile>, Ptr, u32)),
+        entry!(0x009f_f690, tile_graph::release(Ptr<tile_graph::Tile>)),
+        entry!(0x009f_f8a0, tile_graph::register_name(Ptr, i32)),
+        entry!(0x009f_f970, tile_graph::load_text_table()),
+        entry!(0x00a0_0940, tile_graph::add_user_trait(Ptr, i32) -> i32),
+        entry!(0x00a0_0a30, tile_graph::free_trait_list()),
+        entry!(0x00a0_0b50, tile_graph::set_menu_deleting(Ptr<tile_graph::Tile>)),
+        entry!(0x00a0_0c20, tile_graph::build_tile(u32) -> Ptr),
+        entry!(0x00a0_14b0, tile_graph::depth(Ptr<tile_graph::Tile>) -> f32),
+        entry!(0x00a0_1530, tile_graph::get_maximum_depth() -> f32),
+        entry!(0x00a0_1540, tile_graph::subtree_depth(Ptr<tile_graph::Tile>) -> f32),
+        entry!(0x00a0_1630, tile_graph::get_tile_from_node(Ptr) -> Ptr<tile_graph::Tile>),
+        entry!(0x00a0_1750, tile_graph::sever_extra_data(Ptr<tile_graph::Tile>)),
+        entry!(0x00a0_18d0, tile_graph::split_argument(Ptr, Ptr) -> i32),
+        entry!(0x00a0_1a70, tile_graph::name_for_trait(i32) -> Ptr),
+        entry!(0x00a0_1b00, tile_graph::read_file(Ptr<tile_graph::Tile>, Ptr) -> Ptr<tile_graph::Tile>),
+        entry!(0x00a0_1e20, tile_graph::parse_file(Ptr, Ptr, u32) -> Ptr<tile_graph::BuildStorage>),
+        entry!(0x00a0_2d40, tile_graph::insert_included_files(Ptr<tile_graph::XmlStorage>) -> bool),
+        entry!(0x00a0_31b0, tile_graph::build_and_name_tree(Ptr<tile_graph::Tile>, Ptr<tile_graph::TileTemplate>) -> Ptr<tile_graph::Tile>),
+        entry!(0x00a0_33b0, tile_graph::connect_traits_to_tree(Ptr<tile_graph::Tile>, Ptr<tile_graph::TileTemplate>)),
+        entry!(0x00a0_37e0, tile_graph::final_post_parse(Ptr<tile_graph::Tile>, i32, f32, u32) -> Ptr<tile_graph::Tile>),
+        entry!(0x00a0_3c60, tile_graph::get_rendered_menu(Ptr<tile_graph::Tile>) -> u8),
+        entry!(0x00a0_3c90, tile_graph::get_menu(Ptr<tile_graph::Tile>) -> Ptr),
+        entry!(0x00a0_3d40, tile_graph::get_menu_tile(Ptr<tile_graph::Tile>) -> Ptr<tile_graph::Tile>),
+        entry!(0x00a0_3eb0, tile_graph::get_child_by_id(Ptr<tile_graph::Tile>, i32) -> Ptr<tile_graph::Tile>),
+        entry!(0x00a0_3f70, tile_graph::get_first_ref_copy(Ptr<tile_graph::Tile>, i32, Ptr) -> u32),
+        entry!(0x00a0_40a0, tile_graph::is_visible(Ptr<tile_graph::Tile>) -> bool),
+        entry!(0x00a0_4100, tile_graph::ancestor_by_id(Ptr<tile_graph::Tile>) -> bool),
+        entry!(0x00a0_4150, tile_graph::delete_children(Ptr<tile_graph::Tile>)),
+        entry!(0x00a0_4200, tile_graph::update_all(bool)),
+        entry!(0x00a0_4510, tile_graph::wake_tiles()),
+        entry!(0x00a0_4620, tile_graph::update_children(Ptr<tile_graph::Tile>, u32)),
+        entry!(0x00a0_4640, tile_graph::update_tile(Ptr<tile_graph::Tile>, bool) -> bool),
+        entry!(0x00a0_6dd0, tile_graph::get_texture_atlas_info(Ptr, Ptr, Ptr, Ptr)),
+        entry!(0x00a0_74d0, tile_graph::set_needs_update(Ptr<tile_graph::Tile>, u32)),
+        entry!(0x00a0_7530, tile_graph::add_needs_update(Ptr<tile_graph::Tile>, u32)),
+        entry!(0x00a0_7580, tile_graph::get_next_dirty_tile(bool) -> Ptr<tile_graph::Tile>),
+        entry!(0x00a0_7690, tile_graph::add_dirty_tile(Ptr<tile_graph::Tile>)),
+        entry!(0x00a0_77c0, tile_graph::hibernate(Ptr<tile_graph::Tile>)),
+        entry!(0x00a0_78e0, tile_graph::check_hibernating_tiles()),
+        entry!(0x00a0_79d0, tile_graph::update_clipwindows(Ptr<tile_graph::Tile>)),
+        entry!(0x00a0_7a40, tile_graph::re_clip_children(Ptr<tile_graph::Tile>, f32, f32, f32, f32)),
+        entry!(0x00a0_7c60, tile_graph::add_fade_control(Ptr<tile_graph::Tile>, i32, f32, f32, f32, i32)),
+        entry!(0x00a0_7dc0, tile_graph::remove_fade_control(Ptr<tile_graph::Tile>, i32)),
+        entry!(0x00a0_7ed0, tile_graph::has_fade_control(Ptr<tile_graph::Tile>, i32) -> bool),
+        entry!(0x00a0_7f30, tile_graph::get_fade_end_for(Ptr<tile_graph::Tile>, i32) -> f32),
+        entry!(0x00a0_7fc0, tile_graph::get_fade_finished(Ptr<tile_graph::Tile>, i32) -> bool),
+        entry!(0x00a0_8070, tile_graph::get_fade_type(Ptr<tile_graph::Tile>, i32) -> i32),
+        entry!(0x00a0_80d0, tile_graph::update_fade_controls()),
+        entry!(0x00a0_8720, tile_graph::fade_in_3d(Ptr<tile_graph::Tile>, Ptr, f32)),
+        entry!(0x00a0_87d0, tile_graph::set_parent(Ptr<tile_graph::Tile>, Ptr<tile_graph::Tile>, Ptr<tile_graph::Tile>)),
+        entry!(0x00a0_89c0, tile_graph::get_parent_model(Ptr<tile_graph::Tile>) -> Ptr),
+        entry!(0x00a0_8a20, tile_graph::delete_model(Ptr<tile_graph::Tile>)),
+        entry!(0x00a0_8fb0, tile_graph::find_id(Ptr<tile_graph::Tile>, i32) -> Ptr<tile_graph::Tile>),
+        entry!(0x00a0_9030, tile_graph::get_menu_by_class(i32) -> u32),
+        entry!(0x00a0_9080, tile_graph::value_add_action(Ptr<tile_graph::TileValue>, i32, f32)),
+        entry!(0x00a0_9130, tile_graph::add_reference_action(Ptr<tile_graph::TileValue>, i32, Ptr<tile_graph::Tile>, i32)),
+        entry!(0x00a0_a0b0, tile_graph::get_underscore_value(Ptr<tile_graph::Tile>, i32, i32) -> Ptr),
+        entry!(0x00a0_a410, tile_graph::template_add_pair(Ptr<tile_graph::TileTemplate>, i32, Ptr, i32, bool)),
+        entry!(0x00a0_abe0, tile_graph::extra_destructor(Ptr<tile_graph::Extra>)),
+        entry!(0x00a0_b020, tile_graph::force_texture_release(Ptr<tile_graph::Tile>)),
+        entry!(0x00a0_b110, tile_graph::play_tile_sound(Ptr<tile_graph::Tile>, i32)),
+        entry!(0x00a0_b1f0, tile_graph::get_shader_property(Ptr<tile_graph::Tile>) -> Ptr),
+        entry!(0x00a0_b280, tile_graph::set_alpha_and_color(Ptr<tile_graph::Tile>, Ptr, f32, Ptr)),
+        entry!(0x00a0_b350, tile_graph::apply_system_color(Ptr<tile_graph::Tile>, i32, f32)),
+        entry!(0x00a0_b420, tile_graph::queue_system_color(Ptr<tile_graph::Tile>, Ptr, f32)),
+        entry!(0x00a0_b520, tile_graph::recursive_rotation_update(Ptr<tile_graph::Tile>)),
+        entry!(0x00a0_b950, tile_graph::make_item(i32, f32, Ptr, i32, i32) -> Ptr<tile_graph::TileTemplateItem>),
+        entry!(0x00a0_bbf0, tile_graph::text_scalar_deleting_destructor(Ptr<tile_graph::Tile>, u32) -> Ptr<tile_graph::Tile>),
+        entry!(0x00a0_bc80, tile_graph::construct_3d(Ptr<tile_graph::Tile>) -> Ptr<tile_graph::Tile>),
+        entry!(0x00a0_c220, tile_graph::init_item(Ptr<tile_graph::TileTemplateItem>, i32, f32, Ptr, u32, i32) -> Ptr<tile_graph::TileTemplateItem>),
+        entry!(0x00a0_c850, tile_graph::next_entry(Ptr<engine_core::types::NiTPointerMap>, u32, u32, u32)),
+        entry!(0x00a0_c900, tile_graph::set_at(Ptr<engine_core::types::NiTPointerMap>, u32, u32)),
+        entry!(0x00a0_c9f0, tile_graph::prepend(Ptr<engine_core::types::NiTPointerList>, Ptr)),
+        entry!(0x00a0_ca70, tile_graph::insert_after(Ptr<engine_core::types::NiTPointerList>, u32, Ptr) -> u32),
+        entry!(0x00a0_cbe0, tile_graph::bs_simple_list_fade_control_remove(Ptr<engine_core::types::BSSimpleList>, Ptr)),
+        entry!(0x00a0_d280, tile_graph::alloc_node(Ptr) -> u32),
+        entry!(0x00a0_d7c0, tile_graph::free_node(Ptr, u32)),
+        entry!(0x00a0_1860, text_traits::lookup(Ptr) -> i32),
+        entry!(0x00a0_1a20, text_traits::suffix(Ptr) -> i32),
+        entry!(0x00a1_2370, text_layout::get_line_offsets(Ptr<text_layout::Font>, u32, Ptr, u32, u32, u32)),
+        entry!(0x00a1_2460, text_layout::make_string(Ptr<text_layout::Font>, f32, f32, f32, Ptr<engine_core::types::BSStringT>, Ptr, u32, u32, u8, u8) -> u32),
+        entry!(0x00a1_2880, text_layout::create_text(Ptr<text_layout::Font>, Ptr, Ptr, Ptr, i32, i32, i32, u8, u32, Ptr, Ptr)),
+        entry!(0x00a1_2fb0, text_layout::prep_text(Ptr<text_layout::Font>, u32, Ptr<text_layout::TextData>)),
+        entry!(0x00a1_4170, text_layout::measure_icon(Ptr<text_layout::Font>, Ptr, u32)),
+        entry!(0x00a1_42d0, text_layout::add_char(Ptr<text_layout::Font>, u32, u32, u32, Ptr, u32)),
+        entry!(0x00a1_4650, text_layout::add_icon(Ptr<text_layout::Font>, u32, u32, Ptr)),
+        entry!(0x00a1_4a20, text_layout::make_tri_shape(Ptr<text_layout::Font>, u32, u32, u8) -> u32),
+        entry!(0x00a1_4da0, text_layout::make_icons_tri_shape(Ptr<text_layout::Font>) -> u32),
+        entry!(0x00a1_5320, text_layout::load(Ptr<text_layout::Font>)),
+        entry!(0x00a1_5ee0, text_layout::keep_line(u32, Ptr<engine_core::types::BSStringT>, i32)),
+        entry!(0x00a1_60c0, text_layout::line_break_text(Ptr<text_layout::Font>, Ptr<engine_core::types::BSStringT>, Ptr, Ptr, u32, u8) -> i32),
+        entry!(0x00a1_6ea0, text_layout::manager_collect_to(Ptr<text_layout::FontManager>, Ptr<engine_core::types::BSStringT>, u32, Ptr, u32, u32, Ptr, Ptr, u8) -> Ptr<engine_core::types::BSStringT>),
+        entry!(0x00a1_7390, text_layout::manager_prep_hypertext(Ptr<text_layout::FontManager>, Ptr<engine_core::types::BSStringT>, Ptr<text_layout::ManagerTextData>) -> Ptr<text_layout::TextDoc>),
+        entry!(0x00a1_8a30, text_layout::manager_prep_text(Ptr<text_layout::FontManager>, Ptr<engine_core::types::BSStringT>, u32) -> Ptr<text_layout::TextDoc>),
+        entry!(0x00a1_8f00, text_layout::manager_create_text(Ptr<text_layout::FontManager>, u32, u32, u32, u32) -> bool),
+        entry!(0x00a1_9060, text_layout::manager_text_doc_render(Ptr<text_layout::TextDoc>, u32, u32)),
+        entry!(0x00a1_9a10, text_layout::manager_text_doc_add_char(Ptr<text_layout::TextDoc>, u32, u32, u8)),
+        entry!(0x00a1_9b00, text_layout::manager_text_page_get_char_count_for_font(Ptr<text_layout::TextPage>, i32) -> i32),
+        entry!(0x00a1_9c00, text_layout::page_add_char(Ptr<text_layout::TextPage>, u32, u32) -> u32),
+        entry!(0x00a1_9f70, text_layout::line_add_char(Ptr<text_layout::TextLine>, u32, u8) -> u32),
+        entry!(0x00a1_a800, text_layout::manager_make_image(Ptr<text_layout::FontManager>, u32, u32, f32, f32, f32, i32, i32) -> u32),
+        entry!(0x00a1_aee0, text_layout::add_text_icon(Ptr<text_layout::Font>, u32)),
+        entry!(0x00a1_b020, text_layout::manager_calculate_string_dimensions(Ptr<text_layout::FontManager>, Ptr, u32, i32, f32, i32) -> Ptr),
+        entry!(0x00a1_b450, text_layout::construct_char(Ptr<text_layout::CharData>, i32, u8, u32, u32, u32, u32, i32) -> Ptr<text_layout::CharData>),
+        entry!(0x00a1_b660, text_layout::copy_char(Ptr<text_layout::CharData>) -> Ptr<text_layout::CharData>),
+        entry!(0x00a1_b7f0, text_layout::set_char(Ptr<text_layout::CharData>, u8)),
+        entry!(0x00a1_be10, text_layout::split_page(Ptr<text_layout::TextPage>, Ptr<text_layout::TextDoc>, Ptr<text_layout::TextLine>, i32, i32) -> Ptr<text_layout::TextPage>),
+        entry!(0x00a0_df80, debug_queue::tick()),
+        entry!(0x00a0_e2a0, debug_queue::reset(Ptr<debug_queue::DebugText>)),
+        entry!(0x00a0_e770, debug_queue::drain(Ptr<debug_queue::DebugText>)),
+        entry!(0x00a0_f730, debug_queue::queue_update(Ptr<debug_queue::DebugText>, u32, i32) -> i32),
+        entry!(0x00a0_f8b0, debug_queue::print(Ptr<debug_queue::DebugText>, u32, f32, f32, i32, i32, f32, i32, Ptr) -> u32),
+        entry!(0x00a0_fe20, debug_queue::create(Ptr<debug_queue::DebugText>, u32, f32, f32, i32, i32, Ptr) -> Ptr),
+        entry!(0x00a1_03e0, debug_queue::copy_at(Ptr<debug_queue::DebugText>, u32, f32, f32, i32) -> bool),
+        entry!(0x00a1_0630, debug_queue::text_at(Ptr<debug_queue::DebugText>, f32, f32, i32) -> u32),
+        entry!(0x00a1_0770, debug_queue::create_floating(u32, f32, f32, f32, u32, u32, u32, u8) -> Ptr),
+        entry!(0x00a1_0c00, debug_queue::update_floating(Ptr, u32, i32, f32) -> bool),
+        entry!(0x00a1_c4a0, menu_lifetime::construct(Ptr<menu_lifetime::Menu>) -> Ptr<menu_lifetime::Menu>),
+        entry!(0x00a1_c520, menu_lifetime::destroy(Ptr<menu_lifetime::Menu>)),
+        entry!(0x00a1_c6f0, menu_archive::init_tile_name()),
+        entry!(0x00a1_c790, menu_archive::release_tile_name()),
+        entry!(0x00a1_c800, menu_archive::clear()),
+        entry!(0x00a1_c970, menu_archive::strip_file_name(Ptr) -> Ptr),
+        entry!(0x00a1_c9b0, menu_archive::get_xml(Ptr, bool) -> Ptr<menu_archive::XmlStorage>),
+        entry!(0x00a1_ca20, menu_archive::remove_xml(Ptr, Ptr<menu_archive::Menu>)),
+        entry!(0x00a1_cb30, menu_archive::parsed_template(Ptr) -> Ptr<menu_archive::BuildStorage>),
+        entry!(0x00a1_cb80, menu_archive::read_master() -> i32),
+        entry!(0x00a1_ce70, menu_archive::compress_and_store(Ptr, Ptr) -> Ptr<menu_archive::XmlStorage>),
+        entry!(0x00a1_d280, menu_archive::read_packed() -> bool),
+        entry!(0x00a1_d410, menu_archive::write_packed() -> bool),
+        entry!(0x00a1_d910, menu_archive::start_fade_out(Ptr<menu_archive::Menu>)),
+        entry!(0x00a1_d9e0, menu_archive::hide_now(Ptr<menu_archive::Menu>)),
+        entry!(0x00a1_daa0, menu_archive::end_fade_out(Ptr<menu_archive::Menu>)),
+        entry!(0x00a1_db20, menu_archive::start_fade_in(Ptr<menu_archive::Menu>)),
+        entry!(0x00a1_dba0, menu_archive::end_fade_in(Ptr<menu_archive::Menu>)),
+        entry!(0x00a1_dc20, menu_archive::prepare_visibility(Ptr<menu_archive::Menu>, bool)),
+        entry!(0x00a1_dc70, menu_archive::set_tile(Ptr<menu_archive::Menu>, Ptr<widget::Tile>, bool)),
+        entry!(0x00a1_ddb0, menu_archive::render_template(Ptr<menu_archive::Menu>, Ptr<widget::Tile>, Ptr, Ptr<widget::Tile>) -> Ptr<widget::Tile>),
+        entry!(0x00a1_dfb0, menu_archive::max_depth() -> f32),
+        entry!(0x00a2_1a10, tile_text::init(Ptr<tile_text::TileText>, Ptr<widget::Tile>, Ptr, u32)),
+        entry!(0x00a2_1af0, tile_text::make_node(Ptr<tile_text::TileText>) -> Ptr),
+        entry!(0x00a2_25b0, tile_text::post_parse(Ptr<tile_text::TileText>, i32, f32, Ptr) -> Ptr<tile_text::TileText>),
+        entry!(0x00a2_1660, radial_tile::construct(Ptr) -> Ptr),
+        entry!(0x00a2_1690, radial_tile::destroy(Ptr) -> u32),
+        entry!(0x00a2_16b0, radial_tile::contains(Ptr, f32, f32) -> bool),
+        entry!(0x00a2_0650, tile_3d::destroy(Ptr<tile_3d::Tile3D>)),
+        entry!(0x00a2_0720, tile_3d::init(Ptr<tile_3d::Tile3D>, Ptr<widget::Tile>, Ptr, u32)),
+        entry!(0x00a2_0800, tile_3d::make_node(Ptr<tile_3d::Tile3D>) -> Ptr),
+        entry!(0x00a2_0980, tile_3d::update_nif(Ptr<tile_3d::Tile3D>)),
+        entry!(0x00a2_0ba0, tile_3d::remove_properties(Ptr<tile_3d::Tile3D>, Ptr)),
+        entry!(0x00a2_0c50, tile_3d::post_parse(Ptr<tile_3d::Tile3D>, i32, u32, u32) -> u32),
+        entry!(0x00a2_0c80, tile_3d::find_manager(Ptr<tile_3d::Tile3D>, Ptr) -> bool),
+        entry!(0x00a2_0cc0, tile_3d::play(Ptr<tile_3d::Tile3D>, Ptr) -> bool),
+        entry!(0x00a2_0ed0, tile_3d::update_sequence(Ptr<tile_3d::Tile3D>, f32, bool) -> bool),
+        entry!(0x00a2_1340, tile_3d::setup_shaders(Ptr<tile_3d::Tile3D>, Ptr)),
+        entry!(0x00a2_1570, tile_3d::set_color(Ptr<tile_3d::Tile3D>, Ptr, f32, Ptr)),
+        entry!(0x00a1_f6e0, tile_image::init(Ptr<tile_image::TileImage>, Ptr<widget::Tile>, Ptr, u32)),
+        entry!(0x00a1_f7d0, tile_image::resolve_path(Ptr, Ptr, u32, Ptr)),
+        entry!(0x00a1_fa20, tile_image::register_texture(Ptr, Ptr, Ptr, f32, Ptr)),
+        entry!(0x00a1_fd50, tile_image::make_node(Ptr<tile_image::TileImage>) -> Ptr),
+        entry!(0x00a2_0580, tile_image::post_parse(Ptr<tile_image::TileImage>, i32, u32, u32) -> u32),
+        entry!(0x00a2_0610, tile_image::set_source_texture(Ptr<tile_image::TileImage>, Ptr)),
+        entry!(0x00a1_f370, tile_rect::init(Ptr<widget::Tile>, Ptr<widget::Tile>, Ptr, u32)),
+        entry!(0x00a1_f3b0, tile_rect::make_node(Ptr<widget::Tile>) -> Ptr),
+        entry!(0x00a1_f610, tile_rect::extra(Ptr<tile_rect::TileExtra>, Ptr<widget::Tile>, Ptr) -> Ptr<tile_rect::TileExtra>),
+        entry!(0x00a1_ef30, tile_menu::init(Ptr<tile_menu::TileMenu>, Ptr<widget::Tile>, Ptr, u32)),
+        entry!(0x00a1_eff0, tile_menu::destroy(Ptr<tile_menu::TileMenu>)),
+        entry!(0x00a1_f160, tile_menu::post_parse(Ptr<tile_menu::TileMenu>, i32, f32, u32) -> Ptr<tile_menu::TileMenu>),
+        entry!(0x00a1_f310, tile_menu::force_texture_release(Ptr<tile_menu::TileMenu>)),
+        entry!(0x0070_edf0, xui::xui_up() -> bool),
+        entry!(0x00af_22d0, platform::awards() -> u32),
+        entry!(0x00af_2360, platform::start_awards() -> u32),
+        entry!(0x00af_2370, platform::stop_awards()),
+        entry!(0x00af_2420, platform::unlock(u32, u32) -> u8),
+        entry!(0x00af_2480, platform::submit_awards(u32)),
+        entry!(0x00af_25b0, platform::add_tail(Ptr, u32)),
+        entry!(0x00af_26c0, platform::dlc() -> u32),
+        entry!(0x00af_2750, platform::start_dlc() -> u32),
+        entry!(0x00af_2760, platform::stop_dlc()),
+        entry!(0x00af_27c0, platform::init_dlc(u32) -> u32),
+        entry!(0x00af_2850, platform::destroy_dlc(u32)),
+        entry!(0x00af_28f0, platform::open_store(u32, u32)),
+        entry!(0x00af_2940, platform::scan_packages(Ptr, u32, u32) -> u32),
+        entry!(0x00af_2a60, platform::clear_packages(u32, u32)),
+        entry!(0x00af_2b10, platform::report_packages(Ptr, u32, u32) -> u32),
+        entry!(0x00af_2db0, platform::update_network(u32)),
+        entry!(0x00af_2f80, platform::save_name(u32, u32) -> u8),
+        entry!(0x00af_3140, platform::start_system(u32, u32, u32, u32) -> u32),
+        entry!(0x00af_3250, platform::stop_system(u32)),
+        entry!(0x00af_3340, platform::update_system(u32)),
+        entry!(0x00af_3370, platform::change_state(u32, u32)),
+        entry!(0x00af_3470, platform::cache_drive() -> u32),
+        entry!(0x00af_34f0, platform::game_data() -> u32),
+        entry!(0x00af_35e0, platform::strings() -> u32),
+        entry!(0x00af_37d0, platform::disc_boot() -> u32),
+        entry!(0x00af_3850, platform::system_info() -> u32),
+        entry!(0x00af_3570, platform::init_strings(u32) -> u32),
+        entry!(0x00af_3680, platform::free_strings(u32)),
+        entry!(0x00af_36e0, platform::set_string(u32, u32, u32)),
+        entry!(0x00af_3aa0, platform::start_disc_boot(u32, u32, u32) -> u32),
         entry!(0x004e_e050, decal_node::construct(u32) -> u32),
         entry!(0x004e_e0d0, decal_node::get_rtti(u32) -> u32),
         entry!(0x004e_e0e0, decal_node::scalar_deleting_destructor(u32, u32) -> u32),
@@ -278,6 +505,9 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0084_b950, saveload::queue_keys_equal(Ptr, u32, u32, u32, u32) -> bool),
         entry!(0x0084_b7c0, saveload::queue_insert(Ptr, u32, u32, u32)),
         // The menus' tile values and their reaction map (Engine Optimizations, item 7).
+        entry!(0x00a0_c000, tile::literal_float(Ptr) -> f32),
+        entry!(0x00a0_c020, tile::referenced_float(Ptr) -> f32),
+        entry!(0x00a0_c060, tile::referenced_trait(Ptr) -> Ptr),
         entry!(0x00a0_1160, tile::compare_values(Ptr, Ptr) -> i32),
         entry!(0x00a0_cb90, tile::sorted_find(Ptr, u32, u32) -> i32),
         entry!(0x00ec_716d, tile::bsearch(u32, u32, u32, u32, u32) -> u32),
@@ -345,6 +575,16 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     funcs.extend(methods::funcs());
     funcs.extend(operations::funcs());
     funcs.extend(runtime_objects::funcs());
+    funcs.extend(answers::funcs());
+    funcs.extend(callbacks::funcs());
+    funcs.extend(debug_text::funcs());
+    funcs.extend(font::funcs());
+    funcs.extend(fields::funcs());
+    funcs.extend(settings::funcs());
+    funcs.extend(deleting::funcs());
+    funcs.extend(menu_arrays::funcs());
+    funcs.extend(menu_maps::funcs());
+    funcs.extend(templates::funcs());
     funcs.extend(components::funcs());
     funcs
 }

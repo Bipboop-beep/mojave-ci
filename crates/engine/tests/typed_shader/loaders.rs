@@ -2,8 +2,8 @@
 //! `run_00bb04b0`) against the translations.
 //!
 //! What stands in: the interlocked imports (counting on memory), `memset`, `MakePath`, the name
-//! formatter, the two HLSL compiles (each answering a new reference-counted object) and the two
-//! profile choosers. The shader globals and the leaf's setting bytes are plain memory.
+//! formatter and the two HLSL compiles (each answering a new reference-counted object).
+//! The native profile choosers read the shader settings from memory.
 
 use super::{ret, set, Common, VT_FN};
 use engine_core::prelude::*;
@@ -20,9 +20,8 @@ fn pages(e: &mut Engine) {
     e.map(0x011f_9000, 0x1000);
 }
 
-/// The callees' doubles, shared by every test: the interlocked imports, `memset`, `MakePath`,
-/// the formatter, the two compiles and the two profiles.
-fn stand_ins(e: &mut Engine) {
+/// The interlocked imports and the counted objects' delete slot.
+pub(super) fn counted_objects(e: &mut Engine) {
     e.register(0x00fd_f1c0, |e, a| {
         let n = e.mem.u32(a[0]).wrapping_add(1);
         e.mem.set_u32(a[0], n);
@@ -33,6 +32,13 @@ fn stand_ins(e: &mut Engine) {
         e.mem.set_u32(a[0], n);
         ret(n)
     });
+    e.map(OBJECT_VTABLE, 0x1000);
+    set(e, OBJECT_VTABLE + 4, VT_FN + 4);
+    e.register(VT_FN + 4, |_, _| Ret::default());
+}
+
+pub(super) fn stand_ins(e: &mut Engine) {
+    counted_objects(e);
     e.register(0x00ec_61c0, |e, a| {
         e.mem.write(a[0], &vec![a[1] as u8; a[2] as usize]);
         ret(a[0])
@@ -57,18 +63,13 @@ fn stand_ins(e: &mut Engine) {
     };
     e.register_double(0x00be_0fe0, move |e, a| compile(e, a, false));
     e.register_double(0x00be_1750, move |e, a| compile(e, a, true));
-    e.register(0x00b4_f3e0, |_, _| ret(0x0e56_0000));
-    e.register(0x00b4_f380, |_, a| {
-        assert_eq!(a.len(), 1);
-        ret(0x0e55_0000 + a[0])
-    });
-    e.map(OBJECT_VTABLE, 0x1000);
-    set(e, OBJECT_VTABLE + 4, VT_FN + 4);
-    e.register(VT_FN + 4, |_, _| Ret::default());
+    e.map(0x011f_9000, 0x1000);
+    set(e, 0x011f_91bc, 7);
+    set(e, 0x011f_91c0, 2);
 }
 
 /// A counted object with the stand-in vtable.
-fn counted(e: &mut Engine, count: u32) -> u32 {
+pub(super) fn counted(e: &mut Engine, count: u32) -> u32 {
     let object = e.mem.alloc(0x10);
     set(e, object, OBJECT_VTABLE);
     set(e, object + 4, count);
@@ -82,7 +83,7 @@ fn precipitation_vertex_shaders() {
         0x00bb_01c0,
         shader::loaders::precipitation_vertex_shaders(Ptr<_>)
     ))
-    .common()
+    .with_shader_doubles()
     .goes_by_address(&[0x00ec_61c0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
@@ -106,7 +107,7 @@ fn precipitation_pixel_shaders() {
         0x00bb_0360,
         shader::loaders::precipitation_pixel_shaders(Ptr<_>)
     ))
-    .common()
+    .with_shader_doubles()
     .goes_by_address(&[0x00ec_61c0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
@@ -128,7 +129,7 @@ fn leaf_shaders() {
     // The shader model, the switch byte, the multisampling byte, and whether the shader's
     // pointers hold old objects.
     Diff::new(entry!(0x00bb_13d0, shader::loaders::leaf_shaders(Ptr<_>)))
-        .common()
+        .with_shader_doubles()
         .goes_by_address(&[0x00ec_61c0])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),

@@ -186,8 +186,6 @@ fn sort_adjust_node_equality_and_streaming() {
             register_stream_doubles(e);
             e.register(CHILD_ARRAY_SET_SIZE, |_, _| Ret::default());
             let stream = make_stream(e, c.word(0), FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
-            e.register(0x00a6_3460, |_, _| Ret::default());
-            e.register(0x00a6_3430, |_, _| Ret::default());
             vec![e.mem.alloc(0xb0), stream]
         })
         .run()

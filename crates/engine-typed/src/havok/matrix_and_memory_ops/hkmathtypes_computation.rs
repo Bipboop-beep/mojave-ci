@@ -69,26 +69,26 @@ pub fn hk_math_atan2f_approximation(e: &mut Engine, y: f32, x: f32) -> f32 {
     let x_abs = x87_load32(store_float(x_loaded.abs()));
     // The angle before the sign fixes, as the value on the x87 stack.
     let (quotient_bits, second_case) = if x_abs >= y_abs {
-        let sum = store_float(rounded(x_abs + c1));
-        (store_float(rounded(y_abs / x87_m32(sum))), false)
+        let sum = store_float(x87_add(x_abs, c1));
+        (store_float(x87_div(y_abs, x87_m32(sum))), false)
     } else {
-        let sum = store_float(rounded(y_abs + c1));
-        (store_float(rounded(x_abs / x87_m32(sum))), true)
+        let sum = store_float(x87_add(y_abs, c1));
+        (store_float(x87_div(x_abs, x87_m32(sum))), true)
     };
     let q = x87_load32(quotient_bits);
-    let product = rounded(rounded(q * c2) * q);
-    let t = store_float(rounded(q - product));
-    let polynomial = rounded(q * rounded(rounded(q * c3) * q));
-    let r = rounded(x87_m32(t) - polynomial);
+    let product = x87_mul(x87_mul(q, c2), q);
+    let t = store_float(x87_sub(q, product));
+    let polynomial = x87_mul(q, x87_mul(x87_mul(q, c3), q));
+    let r = x87_sub(x87_m32(t), polynomial);
     let angle = if second_case {
         let r_float = x87_load32(store_float(r));
-        rounded(c4 - r_float)
+        x87_sub(c4, r_float)
     } else {
         r
     };
     let mut bits = store_float(angle);
     if x_loaded < 0.0 {
-        bits = store_float(rounded(c5 - x87_load32(bits)));
+        bits = store_float(x87_sub(c5, x87_load32(bits)));
     }
     let mut result = x87_load32(bits);
     if y_loaded < 0.0 {
@@ -97,8 +97,4 @@ pub fn hk_math_atan2f_approximation(e: &mut Engine, y: f32, x: f32) -> f32 {
     crate::native::to_float(result)
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

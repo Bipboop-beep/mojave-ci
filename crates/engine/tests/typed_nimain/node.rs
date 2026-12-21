@@ -2,24 +2,22 @@
 //! rounding coverage on `ApplyTransform`.
 
 use super::math_world::{
-    all_viewer_doubles, make_pointer_map, make_rtti, make_stream, make_viewer_strings,
-    object_world, register_stream_doubles, sync_doubles, with_cw, FAKE_STREAM_REG_OBJ,
-    ROUNDING_BY_THREAD, WORKER_THREAD,
+    absorb_net_reads, all_viewer_doubles, make_pointer_map, make_rtti, make_stream,
+    make_viewer_strings, object_world, register_stream_doubles, stream_links, sync_doubles,
+    with_cw, FAKE_STREAM_REG_OBJ, ROUNDING_BY_THREAD, WORKER_THREAD,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::MAIN_THREAD;
 use engine_typed::cell_refs::CELL_REFS;
 use engine_typed::nimain::{node, NIMAIN};
-use engine_typed::scene::SCENE;
+use engine_typed::scene::{value_node, SCENE};
 
 const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
 const MATRIX_TRANSPOSE_TIMES: u32 = 0x00a5_88a0;
 const AV_CONSTRUCT: u32 = 0x00a5_aa20;
 const AV_ATTACH_PARENT: u32 = 0x00a5_9d00;
 const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
-const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
-const STREAM_GET_COUNT: u32 = 0x00a6_3460;
 const MATRIX_EQ: u32 = 0x004d_9ae0;
 const POINT_DIFFERS: u32 = 0x0043_9090;
 const CHILD_ARRAY_SET_SIZE: u32 = 0x0060_bef0;
@@ -263,6 +261,7 @@ fn node_purge_cloning_and_streaming() {
                 a[2].into_ret()
             });
             let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_STREAM_SAVE_LINK);
+            absorb_net_reads(e, stream);
             e.mem.set_u32(stream + 4, 0x22);
             let this = e.mem.alloc(0xac);
             vec![this, stream]
@@ -363,6 +362,7 @@ fn node_purge_cloning_and_streaming() {
             e.register(FAKE_WRITE, |_, a| a[2].into_ret());
             e.register(FAKE_STREAM_SAVE_LINK, |_, _| Ret::default());
             let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_STREAM_SAVE_LINK);
+            absorb_net_reads(e, stream);
             e.mem.set_u32(stream + 4, 0x22);
             let this = e.mem.alloc(0xac);
             if c.word(0) != 0 {
@@ -386,32 +386,15 @@ fn node_link_viewer_insert_and_create_clone() {
             object_world(e);
             let vt = make_child_vtable(e);
             e.register(CHILD_ARRAY_SET_SIZE, |_, _| Ret::default());
-            let counts = std::rc::Rc::new(std::cell::Cell::new(0u32));
-            let first = c.word(0);
-            let cnt = counts.clone();
-            e.register_double(STREAM_GET_COUNT, move |_, _| {
-                let n = cnt.get();
-                cnt.set(n + 1);
-                match n {
-                    0 | 1 => 0,
-                    2 => first,
-                    _ => 2,
-                }
-                .into_ret()
-            });
             let linked_obj = e.mem.alloc(0x20);
             e.mem.set_u32(linked_obj, vt);
             e.mem.set_u32(linked_obj + 4, 2);
-            let objs = std::rc::Rc::new(std::cell::Cell::new(0u32));
-            let obj_cnt = objs.clone();
-            e.register_double(STREAM_GET_OBJECT, move |_, _| {
-                let n = obj_cnt.get();
-                obj_cnt.set(n + 1);
-                if n == 0 { 0 } else { linked_obj }.into_ret()
-            });
             let this = e.mem.alloc(0xac);
             e.mem.set_u32(this, vt);
             let stream = make_stream(e, c.word(1), FAKE_READ, FAKE_WRITE, FAKE_STREAM_SAVE_LINK);
+            // NiObjectNET and NiAVObject take counts of 0, then the children's count is the case's and
+            // the effects' 2; the first link names nothing, the others the linked object.
+            stream_links(e, stream, &[0, 0, c.word(0)], 2, &[0], linked_obj);
             vec![this, stream]
         })
         .run()
@@ -573,6 +556,175 @@ fn node_link_viewer_insert_and_create_clone() {
             });
             e.register(AV_CONSTRUCT, |_, a| a[0].into_ret());
             vec![]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn value_node_streams() {
+    use engine_core::typed::diff::Case;
+    use engine_typed::anim_keys::ANIM_KEYS;
+    let byte = |e: &mut Engine, c: &Case| {
+        let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_STREAM_SAVE_LINK);
+        let buffer = e.mem.alloc(4);
+        e.mem.set_u32(buffer, 0x5566_77ab);
+        for (callback, offset) in [(FAKE_READ, 0x24c), (FAKE_WRITE, 0x250)] {
+            let channel = e.mem.u32(stream + offset);
+            let done = c.word(0);
+            e.register_double(callback, move |e, a| {
+                assert_eq!(
+                    [a[0], a[1], a[2], e.mem.u32(a[3]), a[4]],
+                    [channel, buffer, 1, 1, 1]
+                );
+                if callback == FAKE_READ && done != 0 {
+                    e.mem.set_u8(buffer, 0x19);
+                }
+                e.mem.set_u32(channel + 4, u32::MAX);
+                done.into_ret()
+            });
+        }
+        vec![stream, buffer]
+    };
+    Diff::new(entry!(0x00a2_9550, value_node::write_byte(Ptr, Ptr)))
+        .family(&SCENE)
+        .inputs(&[Input::Flag])
+        .setup(byte)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a6_43b0, value_node::read_byte(Ptr, Ptr)))
+        .family(&SCENE)
+        .inputs(&[Input::Flag])
+        .setup(byte)
+        .run()
+        .assert_same();
+    let channels = |e: &mut Engine, c: &Case| {
+        object_world(e);
+        register_stream_doubles(e);
+        let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_STREAM_SAVE_LINK);
+        e.mem.set_u32(stream + 4, c.word(0));
+        e.register(FAKE_READ, |e, a| {
+            if a[2] == 1 {
+                e.mem.set_u8(a[1], 0x15);
+            } else if a[2] == 4 {
+                e.mem.set_u32(a[1], 0);
+            }
+            a[2].into_ret()
+        });
+        e.register(FAKE_WRITE, |_, a| a[2].into_ret());
+        e.register(FAKE_STREAM_SAVE_LINK, |_, _| Ret::default());
+        let ok = c.word(1);
+        e.register_double(FAKE_STREAM_REG_OBJ, move |_, _| ok.into_ret());
+        let this = e.mem.alloc(0xb8);
+        e.mem.set_u32(this + 0xac, 0x7f80_0001);
+        e.mem.set_u32(this + 0xb0, 0x8000_0042);
+        vec![this, stream]
+    };
+    Diff::new(entry!(0x00c4_38a0, value_node::load(Ptr, Ptr)))
+        .family(&SCENE)
+        .family(&NIMAIN)
+        .family(&ANIM_KEYS)
+        .goes_by_address(&[CLONE_MAP_LOOKUP])
+        .inputs(&[Input::Of(&[0x18, 0x19, 0x22]), Input::Flag])
+        .setup(channels)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c4_3900, value_node::link(Ptr, Ptr)))
+        .family(&SCENE)
+        .family(&NIMAIN)
+        .family(&ANIM_KEYS)
+        .goes_by_address(&[CLONE_MAP_LOOKUP])
+        .inputs(&[Input::Of(&[0x18, 0x19, 0x22]), Input::Flag])
+        .setup(channels)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c4_3920, value_node::register(Ptr, Ptr) -> bool))
+        .family(&SCENE)
+        .family(&NIMAIN)
+        .family(&ANIM_KEYS)
+        .goes_by_address(&[CLONE_MAP_LOOKUP])
+        .inputs(&[Input::Of(&[0x18, 0x19, 0x22]), Input::Flag])
+        .setup(channels)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c4_3950, value_node::save(Ptr, Ptr)))
+        .family(&SCENE)
+        .family(&NIMAIN)
+        .family(&ANIM_KEYS)
+        .goes_by_address(&[CLONE_MAP_LOOKUP])
+        .inputs(&[Input::Of(&[0x18, 0x19, 0x22]), Input::Flag])
+        .setup(channels)
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn value_node_equality_and_viewer() {
+    Diff::new(entry!(0x00c4_39b0, value_node::equal(Ptr, Ptr) -> bool))
+        .family(&SCENE)
+        .family(&NIMAIN)
+        .goes_by_address(&[MATRIX_EQ, POINT_DIFFERS])
+        .inputs(&[Input::Of(&[0, 1, 2, 3])])
+        .setup(|e, c| {
+            object_world(e);
+            let rtti = make_rtti(e, b"BSValueNode", 0);
+            let vt = make_child_vtable(e);
+            e.mem.set_u32(vt + 8, FAKE_RTTI_NODE);
+            e.register_double(FAKE_RTTI_NODE, move |_, _| rtti.into_ret());
+            let match_base = c.word(0) != 0;
+            e.register_double(MATRIX_EQ, move |_, _| u32::from(match_base).into_ret());
+            e.register(POINT_DIFFERS, |_, _| 0u32.into_ret());
+            let this = e.mem.alloc(0xb8);
+            let other = e.mem.alloc(0xb8);
+            for n in [this, other] {
+                e.mem.set_u32(n, vt);
+                e.mem.set_u32(n + 0xb0, 0x8123_4567);
+                e.mem.set_u8(n + 0xac, 0xa2);
+            }
+            match c.word(0) {
+                1 => e.mem.set_u32(other + 0xb0, 0x8123_4566),
+                2 => e.mem.set_u8(other + 0xac, 0x22),
+                _ => {}
+            }
+            vec![this, other]
+        })
+        .goes_by_address(&[0x00aa_10f0])
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c4_3ab0, value_node::viewer(Ptr, Ptr)))
+        .family(&NIMAIN)
+        .family(&SCENE)
+        .goes_by_address(&[STRINGS_SET_AT, 0x00aa_1070, 0x0096_a610])
+        .inputs(&[Input::Flag])
+        .setup(|e, c| {
+            object_world(e);
+            all_viewer_doubles(e);
+            for page in [0x0120_2000, 0x010c_1000, 0x0102_f000] {
+                e.map(page, 0x1000);
+            }
+            e.mem.set_u32(0x0120_2de8, 0x5151_0010);
+            let this = e.mem.alloc(0xb8);
+            e.mem.set_u32(this + 0xb0, 0x8000_0002);
+            e.mem.set_u32(this + 0xac, c.word(0));
+            vec![this, make_viewer_strings(e, 8, 2)]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn particle_manager_viewer() {
+    use engine_typed::particles::{manager, PARTICLES};
+    Diff::new(entry!(0x00c5_1570, manager::viewer(Ptr, Ptr)))
+        .family(&PARTICLES)
+        .family(&NIMAIN)
+        .goes_by_address(&[STRINGS_SET_AT, 0x00aa_1070])
+        .setup(|e, _| {
+            object_world(e);
+            all_viewer_doubles(e);
+            e.register(0x00aa_1070, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
+            e.register(0x00a3_05b0, |_, _| 0u32.into_ret());
+            vec![e.mem.alloc(0xb8), make_viewer_strings(e, 3, 2)]
         })
         .run()
         .assert_same();

@@ -33,12 +33,12 @@ fn allocate_vert_weights(e: &mut Engine) -> u32 {
 
 // Typed from 00a89b00
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> u32 {
-    let equal = typed_call!(
+    let answer = typed_call!(
         super::FAMILY,
         0x00a7_b3d0,
-        extra_data::is_equal(e, this, other)
+        extra_data::is_equal(e, this, other); registers this, other
     );
-    u32::from(equal)
+    (answer.u32() & 0xffff_ff00) | u32::from(answer.bool())
 }
 
 // Typed from 00a89b20

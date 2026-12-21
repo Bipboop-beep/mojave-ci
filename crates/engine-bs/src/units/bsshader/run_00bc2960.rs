@@ -133,7 +133,7 @@ pub fn fn_00bc2a30(e: &mut Engine, this: Ptr, cloning: u32) -> Ptr {
     let clone = if block == 0 {
         Ptr::new(0)
     } else {
-        fn_00bc2980(e, Ptr::new(block))
+        e.call(0x00bc_2980, &args![block]).ptr::<()>()
     };
     e.call(NI_NODE_COPY_MEMBERS, &args![this, clone, cloning]);
     clone

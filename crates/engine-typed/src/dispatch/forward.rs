@@ -382,10 +382,10 @@ pub fn queued_tree_model_get_description(
 
 // Typed from 0043dc50
 pub fn modelloader_forward_queued_file_destruct(e: &mut Engine, this: Ptr) {
-    const MODELLOADER_FORWARD_QUEUED_FILE_DESTRUCT_TARGET: u32 = 0x00c3_c620;
-    e.call(
-        MODELLOADER_FORWARD_QUEUED_FILE_DESTRUCT_TARGET,
-        &args![this],
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_c620,
+        crate::lockfree::queued_files::destroy(e, crate::word_as(this))
     );
 }
 
@@ -465,10 +465,10 @@ pub fn modelloader_forward_kf_iterator_base_destruct(e: &mut Engine, this: Ptr) 
 
 // Typed from 00446a40
 pub fn queued_replacement_kf_list_check_finished(e: &mut Engine, this: Ptr) {
-    const QUEUED_REPLACEMENT_KF_LIST_CHECK_FINISHED_TARGET: u32 = 0x00c3_c930;
-    e.call(
-        QUEUED_REPLACEMENT_KF_LIST_CHECK_FINISHED_TARGET,
-        &args![this],
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_c930,
+        crate::lockfree::queued_files::check_finished(e, crate::word_as(this))
     );
 }
 
@@ -623,11 +623,7 @@ pub fn bgsdestructibleobjectform_forward(e: &mut Engine, this: Ptr, flag: u8) {
 
 // Typed from 00476be0
 pub fn bgsdestructibleobjectform_forward_2(e: &mut Engine, this: Ptr) -> u32 {
-    const BGSDESTRUCTIBLEOBJECTFORM_FORWARD_2_TARGET: u32 = 0x00aa_5230;
-    e.call(
-        BGSDESTRUCTIBLEOBJECTFORM_FORWARD_2_TARGET,
-        &args![this, u32::MAX],
-    )
+    engine_core::typed_call!(crate::bs_core::FAMILY, 0x00aa_5230, crate::bs_core::bsrandom::bs_random_unsigned_int(e,crate::word_as(this),crate::word_as(u32::MAX)); registers this, u32::MAX)
     .u32()
 }
 
@@ -988,12 +984,17 @@ pub fn bgssceneinfo_forward_array_element_address(e: &mut Engine, this: Ptr, ind
 
 // Typed from 004aae30
 pub fn bipedanim_forward_find_object_by_name(e: &mut Engine, node: Ptr, name: Ptr) -> Ptr {
-    const BIPEDANIM_FORWARD_FIND_OBJECT_BY_NAME_TARGET: u32 = 0x00c4_b310;
-    e.call(
-        BIPEDANIM_FORWARD_FIND_OBJECT_BY_NAME_TARGET,
-        &args![node, name, 1u32],
-    )
-    .ptr()
+    Ptr::new(engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c4_b310,
+        crate::geometry::utilities::lookup_text(
+            e,
+            crate::word_as(node),
+            crate::word_as(name),
+            crate::word_as(1u32)
+        );
+        words node, name, 1u32
+    ))
 }
 
 // Typed from 004add50
@@ -1019,12 +1020,18 @@ pub fn bipedanim_forward_to_member_strncpy_s(
 
 // Typed from 004ade00
 pub fn ni_fixed_string_forward_get_object_by_name(e: &mut Engine, root: Ptr, name: Ptr) -> Ptr {
-    const NI_FIXED_STRING_FORWARD_GET_OBJECT_BY_NAME_TARGET: u32 = 0x00c4_b470;
-    e.call(
-        NI_FIXED_STRING_FORWARD_GET_OBJECT_BY_NAME_TARGET,
-        &args![root, name, 1u32],
+    engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c4_b470,
+        crate::geometry::utilities::lookup_handle(
+            e,
+            crate::word_as(root),
+            crate::word_as(name),
+            crate::word_as(1u32)
+        );
+        words root, name, 1u32
     )
-    .ptr()
+    .cast()
 }
 
 // Typed from 004afb00
@@ -1597,10 +1604,10 @@ pub fn teseffectshader_forward_to_member_set_pointer(e: &mut Engine, this: Ptr, 
 
 // Typed from 00507810
 pub fn tes_effect_shader_stop_particle_shader(e: &mut Engine, _this: Ptr, first: u32, second: u32) {
-    const TES_EFFECT_SHADER_STOP_PARTICLE_SHADER_TARGET: u32 = 0x00ba_6290;
-    e.call(
-        TES_EFFECT_SHADER_STOP_PARTICLE_SHADER_TARGET,
-        &args![first, second],
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_6290,
+        crate::shader::particle_programs::stop(e, crate::word_as(first), crate::word_as(second))
     );
 }
 
@@ -2868,12 +2875,7 @@ pub fn tesscriptfunctions_forward_form_flag_test(e: &mut Engine, this: Ptr) -> b
 
 // Typed from 005dfa10
 pub fn tesscriptfunctions_forward_dlc_system_utility_instance(e: &mut Engine, this: Ptr) -> u32 {
-    const TESSCRIPTFUNCTIONS_FORWARD_DLC_SYSTEM_UTILITY_INSTANCE_TARGET: u32 = 0x00af_26c0;
-    e.call(
-        TESSCRIPTFUNCTIONS_FORWARD_DLC_SYSTEM_UTILITY_INSTANCE_TARGET,
-        &args![this],
-    )
-    .u32()
+    engine_core::typed_call!(super::FAMILY, 0x00af_26c0, super::platform::dlc(e); words this)
 }
 
 // Typed from 005e6490
@@ -4381,8 +4383,11 @@ pub fn adjust_and_forward_28(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
 
 // Typed from 00905c30
 pub fn lipsyncbackgroundmanager_forward(e: &mut Engine, this: Ptr) {
-    const LIPSYNCBACKGROUNDMANAGER_FORWARD_TARGET: u32 = 0x00c3_cea0;
-    e.call(LIPSYNCBACKGROUNDMANAGER_FORWARD_TARGET, &args![this]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cea0,
+        crate::lockfree::queued_files::destroy_entry(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00905e00
@@ -5045,21 +5050,21 @@ pub fn combatmanager_forward_to_member(e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 00995870
 pub fn combatplanner_forward_to_member(e: &mut Engine, this: Ptr) -> bool {
     const OFFSET: u32 = 0x14;
-    const COMBATPLANNER_FORWARD_TO_MEMBER_TARGET: u32 = 0x00aa_6330;
-    e.call(
-        COMBATPLANNER_FORWARD_TO_MEMBER_TARGET,
-        &args![this.byte_add(OFFSET)],
-    )
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6330,
+        crate::bs_core::lock_ops::fn_00aa6330(e, crate::word_as(this.byte_add(OFFSET)))
+    ))
     .bool()
 }
 
 // Typed from 00995890
 pub fn combatplanner_forward_to_member_2(e: &mut Engine, this: Ptr) {
     const OFFSET: u32 = 0x14;
-    const COMBATPLANNER_FORWARD_TO_MEMBER_2_TARGET: u32 = 0x00aa_62e0;
-    e.call(
-        COMBATPLANNER_FORWARD_TO_MEMBER_2_TARGET,
-        &args![this.byte_add(OFFSET)],
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_62e0,
+        crate::bs_core::lock_ops::fn_00aa62e0(e, crate::word_as(this.byte_add(OFFSET)))
     );
 }
 
@@ -5140,10 +5145,13 @@ pub fn combatstate_forward_3(e: &mut Engine, this: Ptr, space: u32) {
 // Typed from 0099c210
 pub fn combatstate_forward_to_member(e: &mut Engine, this: u32) {
     const OFFSET: u32 = 0x14;
-    const COMBATSTATE_FORWARD_TO_MEMBER_TARGET: u32 = 0x00aa_6060;
-    e.call(
-        COMBATSTATE_FORWARD_TO_MEMBER_TARGET,
-        &args![this.wrapping_add(OFFSET)],
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6060,
+        crate::bs_core::bsreadwritelock::bs_read_write_lock_lock_for_write(
+            e,
+            crate::word_as(this.wrapping_add(OFFSET))
+        )
     );
 }
 
@@ -5560,14 +5568,12 @@ pub fn forward_free_2(e: &mut Engine, _unused_opaque: u32, block: u32) {
 
 // Typed from 00ba8650
 pub fn forward_32(e: &mut Engine, this: Ptr, stream: u32) -> u32 {
-    const FORWARD_32_TARGET: u32 = 0x00b6_6780;
-    e.call(FORWARD_32_TARGET, &args![this, stream]).u32()
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_6780, crate::shader::lighting_links::link(e, crate::word_as(this), crate::word_as(stream)); registers this, stream).u32()
 }
 
 // Typed from 00ba8660
 pub fn forward_33(e: &mut Engine, this: Ptr, stream: u32) -> u32 {
-    const FORWARD_33_TARGET: u32 = 0x00b6_8ed0;
-    e.call(FORWARD_33_TARGET, &args![this, stream]).u32()
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_8ed0, crate::shader::lighting_textures::save(e, crate::word_as(this), crate::word_as(stream)); registers this, stream).u32()
 }
 
 // Typed from 00ba87d0
@@ -5693,28 +5699,28 @@ pub fn bhk_world_set_hk_object(e: &mut Engine, this: Ptr, hk_object: u32) {
 // Typed from 00c66630
 pub fn bhk_on_startup_callback_delete_adjustor_8(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     const BASE_ADJUSTMENT: u32 = 8;
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::delete_six_interface_object(e, crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)), crate::word_as(flags)); words this.addr().wrapping_sub(BASE_ADJUSTMENT), flags))
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::delete_six_interface_object(e, crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)), crate::word_as(flags)); registers this.addr().wrapping_sub(BASE_ADJUSTMENT), flags))
     .ptr()
 }
 
 // Typed from 00c66640
 pub fn bhk_on_startup_callback_delete_adjustor_12(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     const BASE_ADJUSTMENT: u32 = 0xc;
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::delete_six_interface_object(e, crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)), crate::word_as(flags)); words this.addr().wrapping_sub(BASE_ADJUSTMENT), flags))
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::delete_six_interface_object(e, crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)), crate::word_as(flags)); registers this.addr().wrapping_sub(BASE_ADJUSTMENT), flags))
     .ptr()
 }
 
 // Typed from 00c66650
 pub fn bhk_on_startup_callback_delete_adjustor_16(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     const BASE_ADJUSTMENT: u32 = 0x10;
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::delete_six_interface_object(e, crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)), crate::word_as(flags)); words this.addr().wrapping_sub(BASE_ADJUSTMENT), flags))
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::delete_six_interface_object(e, crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)), crate::word_as(flags)); registers this.addr().wrapping_sub(BASE_ADJUSTMENT), flags))
     .ptr()
 }
 
 // Typed from 00c66660
 pub fn bhk_on_startup_callback_delete_adjustor_20(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     const BASE_ADJUSTMENT: u32 = 0x14;
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::delete_six_interface_object(e, crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)), crate::word_as(flags)); words this.addr().wrapping_sub(BASE_ADJUSTMENT), flags))
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::delete_six_interface_object(e, crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)), crate::word_as(flags)); registers this.addr().wrapping_sub(BASE_ADJUSTMENT), flags))
     .ptr()
 }
 

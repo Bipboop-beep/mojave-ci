@@ -179,8 +179,6 @@ pub mod in_place {
 /// `` `eh vector constructor iterator' `` (`00ec782f`, stdcall: the array, the element size, the
 /// count, the constructor and the destructor).
 const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x00ec_782f;
-/// The trait id lookup by name (`00a00940`, cdecl: the name and -1).
-const TRAIT_BY_NAME: u32 = 0x00a0_0940;
 /// The player (`PlayerCharacter *`, `011dea3c`).
 const PLAYER: u32 = 0x011d_ea3c;
 /// `NiPointer`'s destructor (`0045cec0`, `thiscall`), its assignment (`0066b0d0`, `RET 4`) and its
@@ -742,13 +740,31 @@ pub fn fn_007315e0(e: &mut Engine, this: Ptr) -> Ptr {
             CARD_DESTRUCTOR
         ],
     );
-    let label = e
-        .call(TRAIT_BY_NAME, &args![LABEL_TRAIT_NAME, 0xffff_ffffu32])
-        .u32();
+    let label = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_0940,
+            crate::dispatch::tile_graph::add_user_trait(
+                e,
+                crate::word_as(LABEL_TRAIT_NAME),
+                crate::word_as(0xffff_ffffu32)
+            )
+        )
+        .to_ne_bytes(),
+    );
     e.set_global(LABEL_TRAIT, label);
-    let value = e
-        .call(TRAIT_BY_NAME, &args![VALUE_TRAIT_NAME, 0xffff_ffffu32])
-        .u32();
+    let value = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_0940,
+            crate::dispatch::tile_graph::add_user_trait(
+                e,
+                crate::word_as(VALUE_TRAIT_NAME),
+                crate::word_as(0xffff_ffffu32)
+            )
+        )
+        .to_ne_bytes(),
+    );
     e.set_global(BLACKJACK_VALUE_TRAIT, value);
     e.mem.set_u32(base.wrapping_add(0x28), 0xa);
     e.mem.set_u32(base.wrapping_add(0x7c), 0);
@@ -872,7 +888,18 @@ pub fn fn_00753230(e: &mut Engine, this: Ptr) -> Ptr {
         super::menu_manager_p2::fn_00721060(e, Ptr::new(base.wrapping_add(0x58)))
     );
     for (name, slot) in USER_TRAITS {
-        let id = e.call(TRAIT_BY_NAME, &args![name, 0xffff_ffffu32]).u32();
+        let id = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_0940,
+                crate::dispatch::tile_graph::add_user_trait(
+                    e,
+                    crate::word_as(name),
+                    crate::word_as(0xffff_ffffu32)
+                )
+            )
+            .to_ne_bytes(),
+        );
         e.set_global(slot, id);
     }
     e.mem.set_u32(base.wrapping_add(0x48), 0);
@@ -923,16 +950,17 @@ pub fn fn_00754b40(e: &mut Engine, this: Ptr) -> Ptr {
 // run_00759eb0: the animating text's constructor.
 // ---------------------------------------------------------------------------------------------------
 
-/// `006ffe10` (`thiscall`) and `AnimatingText::ResetBuffer` (`00759f20`, `RET 4`).
-const ANIMATING_INIT: u32 = 0x006f_fe10;
-
 // Typed from 00759eb0
 /// Unnamed (`thiscall`, `RET 4`; an `AnimatingText` constructor by its last call): the `BSString`
 /// at +0 constructed, `006ffe10`, then `AnimatingText::ResetBuffer(value)`. Answers `this`. The
 /// exception frame is not translated.
 pub fn fn_00759eb0(e: &mut Engine, this: Ptr, value: u32) -> Ptr {
     crate::interface::interface_cpp::in_place::empty_string(e, this.addr());
-    e.call(ANIMATING_INIT, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x006f_fe10,
+        super::unplaced_a_012::animating_text_reset(e, this)
+    );
     typed_call!(
         crate::interface::FAMILY,
         0x0075_9f20,
@@ -1220,7 +1248,18 @@ pub fn fn_00784a40(e: &mut Engine, this: Ptr) -> Ptr {
     );
     in_place::empty_list(e, base.wrapping_add(0xc4));
     for (name, holder) in LEVEL_UP_TRAITS {
-        let id = e.call(TRAIT_BY_NAME, &args![name, 0xffff_ffffu32]).u32();
+        let id = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_0940,
+                crate::dispatch::tile_graph::add_user_trait(
+                    e,
+                    crate::word_as(name),
+                    crate::word_as(0xffff_ffffu32)
+                )
+            )
+            .to_ne_bytes(),
+        );
         e.set_global(holder, id);
     }
     this

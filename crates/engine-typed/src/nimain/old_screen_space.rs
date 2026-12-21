@@ -47,11 +47,6 @@ const POOL_SIZE: u32 = 0x18;
 const POOL_CHUNK_HEADER_SIZE: u32 = 0x0c;
 const PROPERTY_STATE_SIZE: u32 = 0x1c;
 
-const FREE_LIST_REALLOC: u32 = 0x00a3_11e0;
-const STREAM_GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const STREAM_READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
-
 const STREAM_FILE_VERSION: u32 = 0xd8;
 const VERSION_4010000: u32 = 0x0401_0000;
 const VERSION_A00010F: u32 = 0x0a00_010f;
@@ -669,10 +664,18 @@ pub fn screen_polygon_link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00a8_9af0,
         crate::scene::helpers::nothing(e, this, stream.addr())
     );
-    let mut remaining = e.call(STREAM_GET_NUMBER_OF_LINK_IDS, &args![stream]).u32();
+    let mut remaining = typed_call!(
+        super::FAMILY,
+        0x00a6_3460,
+        super::stream::get_number_of_link_ids(e, stream.cast())
+    );
     while remaining != 0 {
         remaining -= 1;
-        let obj = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+        let obj = typed_call!(
+            super::FAMILY,
+            0x00a6_3430,
+            super::stream::get_object_from_link_id(e, stream.cast())
+        );
         let state = e.mem.u32(this.addr() + FIELD_POLYGON_PROPERTIES);
         if obj == 0 {
             continue;
@@ -1019,7 +1022,11 @@ pub fn screen_polygon_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             }
         }
     });
-    e.call(STREAM_READ_MULTIPLE_LINK_IDS, &args![stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a6_4670,
+        super::stream::read_multiple_link_ids(e, stream.cast())
+    );
 }
 
 // Typed from 00a90f70
@@ -1134,7 +1141,11 @@ pub fn element_pool_grow(e: &mut Engine, this: Ptr, count: u32) {
             } else {
                 1
             };
-            e.call(FREE_LIST_REALLOC, &args![pool, grown]);
+            engine_core::typed_call!(
+                crate::misc_arrays::FAMILY,
+                0x00a3_11e0,
+                crate::misc_arrays::arrays::resize_word_set(e, pool, grown)
+            );
         }
         let used = e.mem.u32(pool + 8);
         let free = e.mem.u32(pool);

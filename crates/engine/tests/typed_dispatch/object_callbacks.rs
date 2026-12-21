@@ -3448,62 +3448,65 @@ fn is_equal_test_base_is_equal_paths() {
 
 #[test]
 fn remove_at_get_slot_paths() {
+    const PATHS: &[&[Setup]] = &[
+        &[
+            Arguments(&[At(0), Sample(1)]),
+            Region(0, 0xc),
+            Region(3, 0x14),
+            Set32(Member(0, 8), At(3)),
+            Set32(Member(3, 0x10), Zero),
+            Slot(0, 4, &[Bits(4)]),
+        ],
+        &[
+            Arguments(&[At(0), Sample(1)]),
+            Region(0, 0x10),
+            Region(3, 0x14),
+            Region(4, 8),
+            Set32(Member(0, 8), At(3)),
+            Set32(Member(3, 0x10), At(4)),
+            Set32(Member(4, 0), Bits(1)),
+            Slot(0, 4, &[Bits(4)]),
+            Slot(0, 8, &[Bits(1)]),
+            Slot(0, 0x10, &[Sample(8)]),
+            Slot(0, 0x18, &[Sample(9)]),
+        ],
+        &[
+            Arguments(&[At(0), Sample(1)]),
+            Region(0, 0xc),
+            Region(3, 0x14),
+            Region(4, 8),
+            Set32(Member(0, 8), At(3)),
+            Set32(Member(3, 0x10), At(4)),
+            Set32(Member(4, 0), Zero),
+            Slot(0, 4, &[Bits(4)]),
+            Slot(0, 8, &[Zero]),
+        ],
+        &[
+            Arguments(&[At(0), Sample(1)]),
+            Region(0, 0x10),
+            Region(3, 0x14),
+            Region(4, 8),
+            Region(7, 8),
+            Region(13, 8),
+            Set32(Member(0, 8), At(3)),
+            Set32(Member(3, 0x10), At(4)),
+            Set32(Member(4, 0), At(7)),
+            Set32(Member(7, 0), At(13)),
+            Set32(Member(13, 0), Bits(0x40)),
+            Slot(0, 4, &[Bits(4)]),
+            Slot(0, 8, &[Zero, Zero, Bits(1)]),
+            Slot(0, 0x10, &[Sample(19)]),
+            Slot(0, 0x18, &[Sample(20)]),
+        ],
+    ];
     Diff::new(entry!(0x00e9_1fd0, object_callbacks::remove_at_get_slot(Ptr, u32) -> bool))
         .family(&DISPATCH)
-        .with_paths(
-            &[
-                &[
-                    Arguments(&[At(0), Sample(1)]),
-                    Region(0, 0xc),
-                    Region(3, 0x14),
-                    Set32(Member(0, 8), At(3)),
-                    Set32(Member(3, 0x10), Zero),
-                    Slot(0, 4, &[Bits(4)]),
-                ],
-                &[
-                    Arguments(&[At(0), Sample(1)]),
-                    Region(0, 0x10),
-                    Region(3, 0x14),
-                    Region(4, 8),
-                    Set32(Member(0, 8), At(3)),
-                    Set32(Member(3, 0x10), At(4)),
-                    Set32(Member(4, 0), Bits(1)),
-                    Slot(0, 4, &[Bits(4)]),
-                    Slot(0, 8, &[Bits(1)]),
-                    Slot(0, 0x10, &[Sample(8)]),
-                    Slot(0, 0x18, &[Sample(9)]),
-                ],
-                &[
-                    Arguments(&[At(0), Sample(1)]),
-                    Region(0, 0xc),
-                    Region(3, 0x14),
-                    Region(4, 8),
-                    Set32(Member(0, 8), At(3)),
-                    Set32(Member(3, 0x10), At(4)),
-                    Set32(Member(4, 0), Zero),
-                    Slot(0, 4, &[Bits(4)]),
-                    Slot(0, 8, &[Zero]),
-                ],
-                &[
-                    Arguments(&[At(0), Sample(1)]),
-                    Region(0, 0x10),
-                    Region(3, 0x14),
-                    Region(4, 8),
-                    Region(7, 8),
-                    Region(13, 8),
-                    Set32(Member(0, 8), At(3)),
-                    Set32(Member(3, 0x10), At(4)),
-                    Set32(Member(4, 0), At(7)),
-                    Set32(Member(7, 0), At(13)),
-                    Set32(Member(13, 0), Bits(0x40)),
-                    Slot(0, 4, &[Bits(4)]),
-                    Slot(0, 8, &[Zero, Zero, Bits(1)]),
-                    Slot(0, 0x10, &[Sample(19)]),
-                    Slot(0, 0x18, &[Sample(20)]),
-                ],
-            ],
-            false,
-        )
+        .with_paths(PATHS, false)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a1_e240, object_callbacks::remove_key(Ptr, u32) -> bool))
+        .family(&DISPATCH)
+        .with_paths(PATHS, false)
         .run()
         .assert_same();
 }

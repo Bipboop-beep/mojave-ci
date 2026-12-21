@@ -45,15 +45,19 @@ fn cast_ray_against_box(e: &mut Engine, this: Ptr<HkpBoxShape>, input: Ptr, outp
                 continue;
             }
 
-            let face = x87_quiet(negated[axis]);
-            let from_lane = from[axis] as f64;
-            let to_lane = to[axis] as f64;
-
-            let start_distance = crate::native::to_float(from_lane * sign as f64 + face as f64);
-            let end_distance = crate::native::to_float(face as f64 + to_lane * sign as f64);
-            let fraction = crate::native::to_float(
-                start_distance as f64 / (start_distance as f64 - end_distance as f64),
-            );
+            let face = x87_load32(negated[axis].to_bits());
+            let sign_ext = x87_load32(sign.to_bits());
+            let from_prod = x87_mul(x87_load32(from[axis].to_bits()), sign_ext);
+            let start_distance_bits = x87_store32(x87_add(from_prod, face));
+            let start_distance = x87_load32(start_distance_bits);
+            let to_prod = x87_mul(x87_load32(to[axis].to_bits()), sign_ext);
+            let end_distance_bits = x87_store32(x87_add(face, to_prod));
+            let end_distance = x87_load32(end_distance_bits);
+            let fraction_bits = x87_store32(x87_div(
+                start_distance,
+                x87_sub(start_distance, end_distance),
+            ));
+            let fraction = f32::from_bits(x87_quiet_bits(fraction_bits));
             if start_beyond & bit != 0 {
                 if fraction >= entry {
                     entry = fraction;

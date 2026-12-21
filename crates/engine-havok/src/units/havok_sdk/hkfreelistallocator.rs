@@ -165,7 +165,9 @@ pub fn hk_free_list_allocator_hk_free_list_allocator(
     for index in 0..FREE_LIST_COUNT {
         e.mem.set_u32(base + SIZE_TABLE + index * 4, 0);
     }
-    let list = e.call(0x00d6_0020, &args![this, 0x200, 0x80, 0x1_0000]).u32();
+    let list = e
+        .call(0x00d6_0020, &args![this, 0x200, 0x80, 0x1_0000])
+        .u32();
     e.mem.set_u32(base + 0x16c, list);
     let list = e.call(0x00d6_0020, &args![this, 0x100, 0x20, 0x8000]).u32();
     e.mem.set_u32(base + 0x12c, list);
@@ -180,7 +182,9 @@ pub fn hk_free_list_allocator_hk_free_list_allocator(
         if e.mem.u32(slot) == 0 {
             let alignment = if size < 0x40 { 0x10 } else { 0x20 };
             let block_size = if size >= 0x100 { size << 4 } else { 0x1000 };
-            let list = e.call(0x00d6_0020, &args![this, size, alignment, block_size]).u32();
+            let list = e
+                .call(0x00d6_0020, &args![this, size, alignment, block_size])
+                .u32();
             e.mem.set_u32(slot, list);
         }
     }

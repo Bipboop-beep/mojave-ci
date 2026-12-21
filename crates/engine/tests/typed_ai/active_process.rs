@@ -726,6 +726,7 @@ const ZERO_DOUBLE: u32 = 0x0101_2060;
 const ZERO_DOUBLE_VALUE: u32 = 0x0101_2060;
 const Z_ANGLE_FROM_VECTOR: u32 = 0x004b_13c0;
 const ACTOR_CALLS: &[u32] = &[
+    0x00c4_f7b0,
     0x0040_1000,
     0x0040_1030,
     0x0040_1170,
@@ -12923,6 +12924,7 @@ fn actor_update_bone_detail() {
         active_process::update_bone_detail(Ptr<HighProcess>, Ptr)
     ))
     .goes_by_address(ACTOR_CALLS)
+    .goes_by_address(&[0x00c5_2960])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -13338,6 +13340,7 @@ fn actor_process_dialogue() {
         9 => prepare_test_process_dialogue_turns_the_actors_toward_each_other(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ad_8ce0])
     .run()
     .assert_same();
 }
@@ -13655,6 +13658,7 @@ fn actor_update() {
         29 => prepare_test_update_greets_the_player_who_is_detected_close_by(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ad_8ce0])
     .run()
     .assert_same();
 }

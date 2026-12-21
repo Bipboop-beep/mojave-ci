@@ -38,7 +38,6 @@ const FORMAT_SIGNED: u32 = 0x0102_0774;
 const FORMAT_UINT64: u32 = 0x010c_9328;
 const FORMAT_UNSIGNED: u32 = 0x010c_1a98;
 const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
-const OBJECT_RECORD: u32 = 0x00c4_3490;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const REQUEST_CALLBACK_TABLE: u32 = 0x011a_fe88;
 const SLOT_DISPLAY_3D_TEXT: u32 = 0x30;
@@ -54,7 +53,6 @@ const SLOT_UPDATE_BEHAVIOR: u32 = 0x1c;
 const SLOT_UPDATE_CAMERA: u32 = 0x18;
 const SLOT_UPDATE_GEOMETRY: u32 = 0x10;
 const SNPRINTF: u32 = 0x00cb_0f60;
-const STREAM_AFTER_LOAD: u32 = 0x00a6_45b0;
 const TAIL_MASK: i32 = 0x8000_01ff_u32 as i32;
 
 fn send_object_request(
@@ -91,8 +89,13 @@ fn send_object_request(
     }))
 }
 
-pub(in crate::havok) fn object_is_registered(e: &mut Engine, object: Ptr) -> bool {
-    let record = e.call(OBJECT_RECORD, &args![object]).u32();
+pub(super) fn object_is_registered(e: &mut Engine, object: Ptr) -> bool {
+    let record = engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00c4_3490,
+        crate::nimain::flags::lookup(e, object)
+    )
+    .addr();
     record != 0 && e.mem.u32(record + 0xc) & 2 != 0
 }
 
@@ -524,7 +527,11 @@ pub fn bhk_extended_mesh_shape_load_binary(e: &mut Engine, this: Ptr, stream: u3
         let reader = e.mem.u32(stream + STREAM_INPUT);
         super::bshavok::stream_transfer(e, reader, READ_SLOT, cinfo + 0x10, 0x10, Some(4), 1);
     });
-    e.call(STREAM_AFTER_LOAD, &args![stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_45b0,
+        crate::nimain::stream::read_link_id(e, Ptr::new(stream))
+    );
 }
 
 // Typed from 00ca9ce0

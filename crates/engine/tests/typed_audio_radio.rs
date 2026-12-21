@@ -711,19 +711,28 @@ fn radio_00833170() {
 
 #[test]
 fn radio_008331c0() {
+    const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
     Diff::new(entry!(
         0x008331c0,
         audio::radio::fallout_radio_pipboy_update(u32)
     ))
     .radio_world()
-    .inputs(&[Input::Flag])
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Flag, Input::Of(&[50, 37, 83, 100])])
     .setup(|e, c| {
         world(e);
         let st = station(e, 0x4000, 0);
         e.mem.set_u32(CURRENT_PIPBOY_STATION, st);
         e.mem
             .set_u32(st + 4, if c.word(0) != 0 { 0x7000 } else { 0 });
-        e.mem.set_u8(st + 4 + STATE_POWER, 50);
+        e.mem.set_u8(st + 4 + STATE_POWER, c.word(1) as u8);
+        if c.word(1) != 50 {
+            // Let the voice and static paths observe independent fractional products.
+            e.mem.set_f32(0x011f_6ef0 + 0x154, 0.713_51);
+            e.register(0x004d_d150, |_, a| {
+                f64::from(f32::from_bits(a[0])).into_ret()
+            });
+        }
         vec![c.word(0)]
     })
     .run()

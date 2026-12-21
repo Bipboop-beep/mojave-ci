@@ -31,12 +31,6 @@ const KEEP_POSITIONS_AND_INDICES: u8 = 0x11;
 const COMPRESS_FLAGS: u8 = 1;
 const NORMALS_WITH_TANGENTS: u32 = 0x1000;
 
-/// The constructors of [`WindVertices`], of the branch and leaf shader properties and of the leaf
-/// shader data, with the leaf shader data's other setters.
-const WIND_VERTICES_CONSTRUCT: u32 = 0x00bb_33c0;
-const BRANCH_PROPERTY_CONSTRUCT: u32 = 0x00bb_3070;
-const LEAF_PROPERTY_CONSTRUCT: u32 = 0x00bb_3ba0;
-const LEAF_DATA_CONSTRUCT: u32 = 0x00bb_3950;
 const SET_ROCK_SCALE: u32 = 0x0062_1b20;
 /// The `TESObjectTREE` slots of the rock and rustle speeds, and the leaf property's slots that set its
 /// texture and make the additional data of its vertices.
@@ -50,14 +44,11 @@ const PROPERTY_ADDITIONAL_DATA: u32 = 0xf4;
 /// its slot +0x100 gets and its slot +0xe4.
 const CREATE_BILLBOARD_DATA: u32 = 0x0051_c490;
 pub(super) const ATTACH_PROPERTY: u32 = 0x0043_9410;
-pub(super) const LOAD_TEXTURE_SET: u32 = 0x00b6_6ad0;
 const BILLBOARD_SET_NAME: u32 = 0x0102_bf34;
 const SHARED_TEXTURE: u32 = 0x0065_6db0;
 const PROPERTY_SLOT_100: u32 = 0x100;
 const PROPERTY_SLOT_E4: u32 = 0xe4;
-/// `BSShaderManager::PrepareObject`, the renderer, its `PrecacheGeometry` slot and what runs the
-/// precaching.
-pub(super) const PREPARE_OBJECT: u32 = 0x00b5_7e30;
+/// The renderer and its `PrecacheGeometry` slot.
 pub(super) const RENDERER: u32 = 0x0043_c4b0;
 pub(super) const PRECACHE_GEOMETRY: u32 = 0xec;
 
@@ -339,7 +330,12 @@ fn wind_register(e: &Engine, at: u32) -> f32 {
 
 fn new_wind_vertices(e: &mut Engine) -> u32 {
     new_object(e, WindVertices::SIZE, |e, block| {
-        e.call(WIND_VERTICES_CONSTRUCT, &args![block]).u32()
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00bb_33c0,
+            crate::shader::tree_property::construct_vertices(e, Ptr::new(block))
+        )
+        .addr()
     })
 }
 
@@ -655,7 +651,12 @@ fn branch_level(e: &mut Engine, this: Ptr<BSTreeModel>, level: u16, locals: Bran
     });
     let property = new_object(e, 0x108, |e, block| {
         let wind = pointer(e, locals.wind);
-        e.call(BRANCH_PROPERTY_CONSTRUCT, &args![block, wind]).u32()
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00bb_3070,
+            crate::shader::tree_property::construct_branch(e, Ptr::new(block), wind)
+        )
+        .addr()
     });
     let slot = level_slot(e, this, BSTreeModel::pspBranchShaderProperties, level);
     assign(e, slot, property);
@@ -858,7 +859,12 @@ fn leaf_textures_differ(e: &mut Engine, textures: Ptr<Textures>, maps: u16) -> b
 fn new_leaf_shader_data(e: &mut Engine, this: Ptr<BSTreeModel>, form: Ptr) {
     let held = at(this, BSTreeModel::spLeafShaderData);
     let made = new_object(e, 0x20, |e, block| {
-        e.call(LEAF_DATA_CONSTRUCT, &args![block]).u32()
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00bb_3950,
+            crate::shader::tree_property::construct_angles(e, Ptr::new(block))
+        )
+        .addr()
     });
     assign(e, held, made);
     let curve = x87_quiet(e.get(this, BSTreeModel::fCurveScalar));
@@ -978,11 +984,18 @@ fn leaf_level(
     let property = new_object(e, 0x90, |e, block| {
         let shader_data = pointer(e, at(this, BSTreeModel::spLeafShaderData));
         let wind = pointer(e, locals.wind);
-        e.call(
-            LEAF_PROPERTY_CONSTRUCT,
-            &args![block, u32::from(level), wind, shader_data],
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00bb_3ba0,
+            crate::shader::tree_property::construct_leaf(
+                e,
+                Ptr::new(block),
+                level,
+                wind,
+                shader_data
+            )
         )
-        .u32()
+        .addr()
     });
     let slot = level_slot(e, this, BSTreeModel::pspLeafShaderProperties, level);
     assign(e, slot, property);
@@ -1152,9 +1165,15 @@ fn billboard_properties(e: &mut Engine, this: Ptr<BSTreeModel>, alpha: u32) {
     });
     attach_to_billboard(e, this, lighting);
     let textures = pointer(e, at(this, BSTreeModel::spBillboardTextureSet));
-    e.call(
-        LOAD_TEXTURE_SET,
-        &args![lighting, BILLBOARD_SET_NAME, textures],
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_6ad0,
+        crate::shader::lighting_textures::load_texture_set(
+            e,
+            crate::word_as(lighting),
+            crate::word_as(BILLBOARD_SET_NAME),
+            crate::word_as(textures)
+        )
     );
     let texture = e.call(SHARED_TEXTURE, &args![]).u32();
     e.vcall(lighting, PROPERTY_SLOT_100, &args![0u32, texture]);
@@ -1163,7 +1182,7 @@ fn billboard_properties(e: &mut Engine, this: Ptr<BSTreeModel>, alpha: u32) {
         typed_call!(crate::cell_refs::FAMILY, 0x0044_1130, crate::cell_refs::model_requests::bs_shader_property_set_flag(e, Ptr::new(lighting), flag, 1); words lighting, flag, 1u32);
     }
     let shape = pointer(e, at(this, BSTreeModel::spBillboard));
-    e.call(PREPARE_OBJECT, &args![shape, 0u32, 0u32]);
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(shape), crate::word_as(0u32), crate::word_as(0u32)); words shape, 0u32, 0u32);
 }
 
 /// Has the renderer make the billboard's buffers now when its shader's type is 1 to 5.

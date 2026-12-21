@@ -77,18 +77,21 @@ pub fn the_prism_has_the_triangle_planes_and_three_side_planes(
         let edge2 = sub(v2, v1);
         store(e, o, n);
         let distance = dot3(v0, n);
-        e.mem.set_f32(
+        e.mem.set_u32(
             o + 0xc,
-            crate::native::to_float((margin as f64) - (x87_quiet(distance) as f64)),
+            x87_store32(x87_sub(f64::from(margin), x87_m32(distance.to_bits()))),
         );
         let mask = load(e, NORMAL_SIGN_MASK);
         let flipped: Lanes =
             std::array::from_fn(|lane| f32::from_bits(n[lane].to_bits() ^ mask[lane].to_bits()));
         store(e, o + 0x10, flipped);
         let flipped_distance = dot3(flipped, v0);
-        e.mem.set_f32(
+        e.mem.set_u32(
             o + 0x1c,
-            crate::native::to_float((margin as f64) - (x87_quiet(flipped_distance) as f64)),
+            x87_store32(x87_sub(
+                f64::from(margin),
+                x87_m32(flipped_distance.to_bits()),
+            )),
         );
         let sides = [(edge1, v0, 0x20u32), (edge2, v1, 0x30), (edge0, v2, 0x40)];
         for (edge, vertex, offset) in sides {
@@ -97,9 +100,9 @@ pub fn the_prism_has_the_triangle_planes_and_three_side_planes(
             let scaled = mul(splat(scale), side);
             store(e, o + offset, scaled);
             let side_distance = dot3(scaled, vertex);
-            e.mem.set_f32(
+            e.mem.set_u32(
                 o + offset + 0xc,
-                crate::native::to_float((margin as f64) - (x87_quiet(side_distance) as f64)),
+                x87_store32(x87_sub(f64::from(margin), x87_m32(side_distance.to_bits()))),
             );
         }
     });

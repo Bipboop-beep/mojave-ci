@@ -94,9 +94,11 @@ pub fn hk_cpu_world_get_closest_points_job(e: &mut Engine, second: u32, job: Ptr
             e.mem.set_u32(f + COLLECTOR + 0x14, 0);
             let target = e.mem.u32(entry);
             let object = e.mem.u32(target);
-            let width = e.mem.f32(group + 8);
-            let distance = (f64::from(e.mem.f32(job + 0x2c))
-                - f64::from(width) * e.global::<f64>(HALF)) as f32;
+            let width_bits = e.mem.u32(group + 8);
+            let distance = f32::from_bits(x87_store32(x87_sub(
+                x87_load32(e.mem.u32(job + 0x2c)),
+                x87_mul(x87_load32(width_bits), e.global::<f64>(HALF)),
+            )));
             let argument = e.mem.u32(target + 8);
             e.vcall(object, 0x1c, &args![argument, distance, f + POINTS]);
             let copied = x87_quiet_bits(e.mem.u32(job + 0x2c));

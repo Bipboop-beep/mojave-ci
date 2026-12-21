@@ -5,9 +5,18 @@ use engine_core::typed_call;
 fn map_insert(e: &mut Engine, map: u32, class: u32, bits: u32) {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     let allocator = e.mem.u32(router + 0x10);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(class),crate::word_as(bits)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_1870,
+        crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(
+            e,
+            crate::word_as(map),
+            crate::word_as(allocator),
+            crate::word_as(class),
+            crate::word_as(bits)
+        )
+    );
 }
-
 
 const CLASS_RECORD_CLASS: u32 = 0x0126_ed90;
 
@@ -47,7 +56,11 @@ fn visit_walk_members(e: &mut Engine, class: u32, map: u32, flag: u32, callback:
                     crate::havok::fields::hk_class_member_get_class(e, Ptr::new(member))
                 );
                 if member_class != 0 {
-                    typed_call!(FAMILY, 0x00e0_4af0, walk_members(e, member_class, map, flag, callback));
+                    typed_call!(
+                        FAMILY,
+                        0x00e0_4af0,
+                        walk_members(e, member_class, map, flag, callback)
+                    );
                 }
                 e.call(callback, &args![member]);
                 index = index.wrapping_add(1);
@@ -146,7 +159,11 @@ fn visit_update_class_version1_inplace(e: &mut Engine, class: u32, map: u32) {
                         0x00d8_6910,
                         crate::havok::fields::hk_class_member_get_struct_class(e, Ptr::new(member))
                     );
-                    typed_call!(FAMILY, 0x00e0_4bb0, update_class_version1_inplace(e, member_class, map));
+                    typed_call!(
+                        FAMILY,
+                        0x00e0_4bb0,
+                        update_class_version1_inplace(e, member_class, map)
+                    );
                 }
                 index = index.wrapping_add(1);
                 if index

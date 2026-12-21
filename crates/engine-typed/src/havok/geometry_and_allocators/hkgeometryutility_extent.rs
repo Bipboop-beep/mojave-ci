@@ -44,10 +44,7 @@ fn sub4(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] - b[i])
 }
 
-fn sum3(v: Vec4) -> f32 {
-    let low = v[1] + v[0];
-    v[2] + low
-}
+use crate::havok::maths::sum3;
 
 // Typed from 00d5ad90
 pub fn near_unit_coordinate(e: &mut Engine, vector: u32, epsilon: f32) -> bool {

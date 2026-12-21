@@ -658,6 +658,7 @@ fn d3d_program_cache_containers_and_io() {
         e.mem.set_u32(arr + 8, 1);
         vec![arr, c.word(0)]
     })
+    .goes_by_address(&[0x00a6_3ae0])
     .run()
     .assert_same();
 
@@ -690,6 +691,7 @@ fn d3d_program_cache_containers_and_io() {
         }
         vec![arr, slot]
     })
+    .goes_by_address(&[0x00a6_3ae0])
     .run()
     .assert_same();
 
@@ -950,6 +952,7 @@ fn d3d_program_cache_lifecycle_and_generate() {
         let dir = if c.word(2) != 0 { path } else { 0 };
         vec![this, 1, dir, c.word(0), prof_slot, path, 6, 1, 8, c.word(2)]
     })
+    .goes_by_address(&[0x00a6_3ae0])
     .run()
     .assert_same();
 

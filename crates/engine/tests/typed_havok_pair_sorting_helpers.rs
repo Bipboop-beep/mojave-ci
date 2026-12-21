@@ -1448,39 +1448,60 @@ mod support_92_closest_line_points_plane_intersections {
 
     #[test]
     fn closest_line_points() {
-        Diff::new(entry!(0x00d2_31b0, support_92_closest_line_points_plane_intersections::closest_line_points(Ptr, Ptr, Ptr, Ptr, Ptr) -> bool))
-            .family(&HAVOK)
-            .allow_nan_payloads()
-            .max_calls(2000)
+        Diff::new(entry!(
+            0x00d2_31b0,
+            support_92_closest_line_points_plane_intersections::closest_line_points(
+                Ptr, Ptr, Ptr, Ptr, Ptr
+            ) -> bool
+        ))
+        .family(&HAVOK)
+        .allow_nan_payloads()
+        .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
+        .max_calls(2000)
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+        .setup(|e, case| {
+            e.map(0x0100_0000, 0x0030_0000);
+            e.mem.set_f32(EPSILON, f32::from_bits(0x3400_0000));
+            e.mem.set_f32(PLANE_TOLERANCE, -0.001);
+            e.mem.set_f64(LINE_EPSILON, 2.0_f64.powi(-20));
+            e.mem.set_f64(HALF, 0.5);
+            e.mem.set_f64(ZERO, 0.0);
+            e.mem.set_f64(ONE, 1.0);
+            e.mem.set_f64(ONE_THOUSANDTH, f64::from(0.001_f32));
+            e.mem.set_f64(MINIMUM_ADVANCE, f64::from(0.0001_f32));
+            e.mem.set_f64(MARGIN_STEP, 2.0_f64.powi(-23));
+            e.register_double(SQUARE_ROOT, |_, a| {
+                let bits = u64::from(a[0]) | (u64::from(a[1]) << 32);
+                Ret {
+                    st0: f64::from_bits(bits).sqrt(),
+                    ..Ret::default()
+                }
+            });
+            let from = vec_at(e, [0.0, 0.0, 0.0, 0.0]);
+            let skew = case.word(0) == 2;
+            let direction = vec_at(
+                e,
+                if skew {
+                    [1.17, 0.33, -0.51, 0.0]
+                } else {
+                    [1.0, 0.0, 0.0, 0.0]
+                },
+            );
+            let other_from = vec_at(e, [2.0, 1.0, 0.0, 0.0]);
+            let other_direction = vec_at(
+                e,
+                if skew {
+                    [-0.29, 0.77, 1.09, 0.0]
+                } else {
+                    [0.0, 0.0, 1.0 + case.word(0) as f32 * 0.25, 0.0]
+                },
+            );
+            let out = e.mem.alloc(0x30);
 
-            .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
-                e.map(0x0100_0000, 0x0030_0000);
-                e.mem.set_f32(EPSILON, f32::from_bits(0x3400_0000));
-                e.mem.set_f32(PLANE_TOLERANCE, -0.001);
-                e.mem.set_f64(LINE_EPSILON, 2.0_f64.powi(-20));
-                e.mem.set_f64(HALF, 0.5);
-                e.mem.set_f64(ZERO, 0.0);
-                e.mem.set_f64(ONE, 1.0);
-                e.mem.set_f64(ONE_THOUSANDTH, f64::from(0.001_f32));
-                e.mem.set_f64(MINIMUM_ADVANCE, f64::from(0.0001_f32));
-                e.mem.set_f64(MARGIN_STEP, 2.0_f64.powi(-23));
-                e.register_double(SQUARE_ROOT, |_, a| {
-                    let bits = u64::from(a[0]) | (u64::from(a[1]) << 32);
-                    Ret {
-                        st0: f64::from_bits(bits).sqrt(),
-                        ..Ret::default()
-                    }
-                });
-                let from = vec_at(e, [0.0, 0.0, 0.0, 0.0]);
-                let direction = vec_at(e, [1.0, 0.0, 0.0, 0.0]);
-                let other_from = vec_at(e, [2.0, 1.0, 0.0, 0.0]);
-                let other_direction = vec_at(e, [0.0, 0.0, 1.0 + case.word(0) as f32 * 0.25, 0.0]);
-                let out = e.mem.alloc(0x30);
-
-                args![from, direction, other_from, other_direction, out].to_vec()
-            })
-            .run()
-            .assert_same();
+            args![from, direction, other_from, other_direction, out].to_vec()
+        })
+        .run()
+        .assert_same();
     }
 
     #[test]

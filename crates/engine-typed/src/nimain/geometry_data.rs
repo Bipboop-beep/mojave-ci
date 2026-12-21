@@ -53,9 +53,6 @@ const SLOT_IS_EQUAL: u32 = 0x5c;
 const SLOT_GET_VIEWER_STRINGS: u32 = 0x60;
 const SLOT_GET_VB_READY: u32 = 0x8c;
 
-/// Callees not yet native.
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-
 /// Viewer-string field labels.
 const LABEL_VERTICES: u32 = 0x0109_c14c;
 const LABEL_VERTEX_PTR: u32 = 0x0109_c140;
@@ -250,11 +247,12 @@ pub fn compare_vertices(e: &mut Engine, this: Ptr, first: u32, second: u32, mask
     }
     let normals = e.mem.u32(base + FIELD_NORMALS);
     if normals != 0 && mask & 2 != 0 {
-        let order = float_order(
-            e,
-            normals.wrapping_add(12 * first),
-            normals.wrapping_add(12 * second),
-            3,
+        let a = Ptr::new(normals.wrapping_add(12 * first));
+        let b = Ptr::new(normals.wrapping_add(12 * second));
+        let order = typed_call!(
+            super::FAMILY,
+            0x00a6_6970,
+            float_order_arrays(e, a, b, 3u32)
         );
         if order != 0 {
             return order;
@@ -262,11 +260,12 @@ pub fn compare_vertices(e: &mut Engine, this: Ptr, first: u32, second: u32, mask
     }
     let colors = e.mem.u32(base + FIELD_COLORS);
     if colors != 0 && mask & 4 != 0 {
-        let order = float_order(
-            e,
-            colors.wrapping_add(16 * first),
-            colors.wrapping_add(16 * second),
-            4,
+        let a = Ptr::new(colors.wrapping_add(16 * first));
+        let b = Ptr::new(colors.wrapping_add(16 * second));
+        let order = typed_call!(
+            super::FAMILY,
+            0x00a6_6970,
+            float_order_arrays(e, a, b, 4u32)
         );
         if order != 0 {
             return order;
@@ -594,7 +593,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
         crate::scene::helpers::nothing(e, this, stream.addr())
     );
     if e.mem.u32(stream.addr() + STREAM_FILE_VERSION) >= ADDITIONAL_LINK_VERSION {
-        let obj = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+        let obj = typed_call!(
+            super::FAMILY,
+            0x00a6_3430,
+            super::stream::get_object_from_link_id(e, stream.cast())
+        );
         assign_ref_counted(e, this.addr() + FIELD_ADDITIONAL_DATA, obj);
     }
 }

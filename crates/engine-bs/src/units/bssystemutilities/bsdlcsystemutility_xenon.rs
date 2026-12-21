@@ -149,7 +149,7 @@ const LIST_CLEAR_2: u32 = 0x0047_0470;
 /// ([`dlc_utility_instance`]) and answers 1 in `AL` over the rest of its answer (EAX keeps
 /// the singleton's upper three bytes).
 pub fn dlc_utility_initialize(e: &mut Engine) -> u32 {
-    let made = dlc_utility_instance(e);
+    let made = e.call(0x00af_26c0, &args![]).u32();
     (made & 0xffff_ff00) | 1
 }
 
@@ -163,7 +163,7 @@ pub fn dlc_utility_destroy(e: &mut Engine) {
     if e.global::<u32>(INSTANCE) != 0 {
         let object = e.global::<u32>(INSTANCE);
         if object != 0 {
-            fn_00af2850(e, object);
+            e.call(0x00af_2850, &args![object]);
             e.call(DEALLOCATE, &args![MEMORY_MANAGER, object]);
         }
         e.set_global::<u32>(INSTANCE, 0);
@@ -186,7 +186,7 @@ pub fn fn_00af27c0(e: &mut Engine, this: u32) -> u32 {
 /// emptied ([`fn_00af2a60`] with 0), then the lists at +0x1c (`00470470`), +0x14 and +0xc
 /// (`00ae83e0`) are cleared.
 pub fn fn_00af2850(e: &mut Engine, this: u32) {
-    fn_00af2a60(e, this, 0);
+    e.call(0x00af_2a60, &args![this, 0u32]);
     e.call(LIST_CLEAR_2, &args![this.wrapping_add(0x1c)]);
     e.call(LIST_CLEAR, &args![this.wrapping_add(0x14)]);
     e.call(LIST_CLEAR, &args![this.wrapping_add(LIST)]);

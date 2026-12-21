@@ -27,6 +27,10 @@ use engine_typed::{culling, dispatch, pathing};
 /// them).
 const SCENE_HELPERS: &[u32] = engine_typed::scene::SWITCHED_CALLEES;
 
+#[path = "typed_lifecycle/allocator.rs"]
+mod allocator;
+#[path = "typed_particles/bs_013.rs"]
+mod bs_013;
 #[path = "typed_particles/cp9_support.rs"]
 mod cp9_support;
 #[path = "typed_particles/emission.rs"]
@@ -49,8 +53,12 @@ mod gamebryo_045_ctlrs_and_gravity;
 mod gamebryo_045_mesh_emitter;
 #[path = "typed_particles/gamebryo_048.rs"]
 mod gamebryo_048;
+#[path = "typed_particles/manager.rs"]
+mod manager;
 #[path = "typed_particles/modifiers_and_ctlrs.rs"]
 mod modifiers_and_ctlrs;
+#[path = "typed_particles/motion.rs"]
+mod motion;
 #[path = "typed_particles/niparticle.rs"]
 mod niparticle;
 #[path = "typed_particles/strip_and_mesh.rs"]

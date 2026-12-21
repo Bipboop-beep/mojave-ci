@@ -1965,6 +1965,8 @@ fn bd_animation_loaders() {
         run_00a2bde0::animation_loaders_register()
     ))
     .common()
+    // NiStream's direct registration tests live in typed_nimain::stream.
+    .goes_by_address(&[0x00a6_4900, 0x00a6_4920])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.map(0x011f_3000, 0x1000);
@@ -1991,7 +1993,7 @@ fn bd_animation_loaders() {
         run_00a2bde0::animation_loaders_unregister()
     ))
     .common()
-    .goes_by_address(&[0x00a5_6df0])
+    .goes_by_address(&[0x00a6_3520, 0x00a6_3540, 0x00a5_6df0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.map(0x011f_3000, 0x1000);
@@ -3551,6 +3553,29 @@ fn anim_keys_016_stream_io_and_arrays() {
     use engine_typed::dispatch::DISPATCH;
     use engine_typed::nimain::NIMAIN;
 
+    Diff::new(entry!(0x00a3_da50, key_ops::stream_write_u32(Ptr, Ptr)))
+        .common()
+        .inputs(&[Input::Of(&[0, 2, 4])])
+        .setup(|e, case| {
+            let stream = bd_output_stream(e);
+            let output = e.mem.u32(stream + 0x250);
+            let source = e.mem.alloc(4);
+            e.mem.set_u32(source, 0x7f80_2345);
+            let bytes = case.word(0);
+            e.mem.set_u32(output + 0xc, 0x0341_0010);
+            e.register_double(0x0341_0010, move |e, a| {
+                assert_eq!(
+                    [a[0], a[1], a[2], e.mem.u32(a[3]), a[4]],
+                    [output, source, 4, 4, 1]
+                );
+                e.mem.set_u32(output + 4, u32::MAX - 2);
+                bytes.into_ret()
+            });
+            vec![stream, source]
+        })
+        .run()
+        .assert_same();
+
     Diff::new(entry!(0x00a2_6df0, key_ops::stream_read_u32(Ptr, Ptr)))
         .common()
         .setup(|e, _| {
@@ -3575,7 +3600,6 @@ fn anim_keys_016_stream_io_and_arrays() {
     Diff::new(entry!(0x00a2_6ef0, key_ops::save_float_key(Ptr, Ptr)))
         .common()
         .setup(|e, _| {
-            e.register(0x00a3_da50, |_, _| Ret::default());
             let stream = bd_output_stream(e);
             let key = e.mem.alloc(8);
             e.mem.set_f32(key, 1.0);
@@ -3669,7 +3693,6 @@ fn anim_keys_016_stream_io_and_arrays() {
     .common()
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
-        e.register(0x00a3_da50, |_, _| Ret::default());
         let stream = bd_output_stream(e);
         let keys = key_array(e, case.word(0).max(1), 0x10, 0x3f80_0000);
         vec![stream, keys, case.word(0)]
@@ -3693,8 +3716,6 @@ fn anim_keys_016_stream_io_and_arrays() {
         .common()
         .family(&engine_typed::nimain::NIMAIN)
         .setup(|e, _| {
-            e.register(0x00a3_da50, |_, _| Ret::default());
-
             let stream = bd_output_stream(e);
             let key = e.mem.alloc(0x10);
             vec![stream, key]
@@ -3727,8 +3748,6 @@ fn anim_keys_016_stream_io_and_arrays() {
     .family(&engine_typed::nimain::NIMAIN)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
-        e.register(0x00a3_da50, |_, _| Ret::default());
-
         let stream = bd_output_stream(e);
         let keys = key_array(e, case.word(0).max(1), 0x40, 0x3f80_0000);
         vec![stream, keys, case.word(0)]
@@ -3740,7 +3759,6 @@ fn anim_keys_016_stream_io_and_arrays() {
         .common()
         .family(&NIMAIN)
         .setup(|e, _| {
-            e.register(0x00a3_da50, |_, _| Ret::default());
             let stream = bd_output_stream(e);
             let key = e.mem.alloc(0x14);
             vec![stream, key]
@@ -3756,7 +3774,6 @@ fn anim_keys_016_stream_io_and_arrays() {
     .family(&NIMAIN)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
-        e.register(0x00a3_da50, |_, _| Ret::default());
         let stream = bd_output_stream(e);
         let keys = key_array(e, case.word(0).max(1), 0x24, 0x3f80_0000);
         vec![stream, keys, case.word(0)]

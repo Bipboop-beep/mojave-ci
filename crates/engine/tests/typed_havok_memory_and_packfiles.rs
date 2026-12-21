@@ -1330,15 +1330,21 @@ mod hkmemorysystem_dispatch {
             hkmemorysystem_dispatch::print_detailed_statistics(Ptr, u32, u32, u32)
         ))
         .allow_nan_payloads()
+        .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.mem.set_f64(HUNDRED, 100.0);
             e.mem.set_u32(TWO_POW_32, 0x4f80_0000);
             e.register(PRINTF, |_, _| Ret::default());
 
-            let record = statistics(e, [1000, 600, 700, 100, 0, 0]);
+            let counts = if case.word(0) == 2 {
+                [0xc000_0011, 0x8000_0007, 0x9000_0003, 0x101, 0, 0]
+            } else {
+                [1000, 600, 700, 100, 0, 0]
+            };
+            let record = statistics(e, counts);
 
             args![record, 800u32 + case.word(0), 0x55u32, 0x6000u32].to_vec()
         })

@@ -546,6 +546,7 @@ fn blackjack_scalar_deleting_destructor_diff() {
         0x0096_9b20,
         0x00b5_d180,
         0x00ec_5fce,
+        0x00a1_c520,
     ])
     .goes_by_address(&[0x0050_4e00])
     .run()
@@ -823,6 +824,9 @@ fn blackjack_create_diff() {
         0x0057_5610,
         0x0096_9b40,
         0x0096_9b80,
+        0x00a0_1b00,
+        0x00a0_3c90,
+        0x00a0_9030,
     ])
     .goes_by_address(&[
         0x0040_4eb0,
@@ -833,6 +837,7 @@ fn blackjack_create_diff() {
         0x0093_73f0,
     ])
     .goes_by_address(&[0x00a6_d2d0, 0x00a7_01b0])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -889,6 +894,7 @@ fn blackjack_do_idle_diff() {
     ])
     .goes_by_address(&[0x0040_8da0, 0x0091_4ae0])
     .goes_by_address(&[0x0047_aab0, 0x004d_5c60, 0x0094_4460])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -910,6 +916,7 @@ fn blackjack_unnamed_00731800_diff() {
         0x0096_9b20,
         0x00b5_d180,
         0x00ec_5fce,
+        0x00a1_c520,
     ])
     .goes_by_address(&[0x0050_4e00])
     .run()
@@ -930,9 +937,11 @@ fn blackjack_unnamed_00733500_diff() {
             0x0066_29f0,
             0x0066_b0d0,
             0x00b6_c0d0,
+            0x00b6_bee0,
         ])
         .goes_by_address(&[0x004a_0e10, 0x008d_80e0])
         .goes_by_address(&[0x00bc_5c20])
+        .goes_by_address(&[0x00c4_f270, 0x00c4_f2d0])
         .run()
         .assert_same();
 }

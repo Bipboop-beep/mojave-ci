@@ -31,7 +31,6 @@ const WORD_DEFAULT_CONSTRUCT: u32 = 0x00b1_7db0;
 /// `00b33370`: the destructor of a 32-bit element vector (the array element destructor).
 const WORD_DESTRUCTOR: u32 = 0x00b3_3370;
 /// The shared empty destructor used by `CIdvRandom`.
-const RANDOM_DESTRUCT: u32 = 0x00aa_7830;
 /// The CRT array construction iterator.
 const EH_VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
 
@@ -230,7 +229,11 @@ pub fn destroy_tree_engine(e: &mut Engine, this: Ptr) {
         0x0044_a730,
         forms::debug_string::tidy(e, t + 0x24, true, 0u32)
     );
-    e.call(RANDOM_DESTRUCT, &args![t + 0x20]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_7830,
+        crate::bs_core::memory_heap::fn_00aa7830(e, crate::word_as(t + 0x20))
+    );
     typed_call!(
         FAMILY,
         0x00b3_f0a0,
@@ -1100,7 +1103,11 @@ pub fn reduce_branches(e: &mut Engine, this: Ptr) {
                 );
                 let moved_proxy = e.mem.u32(b);
                 e.call(OPERATOR_DELETE, &args![moved_proxy]);
-                e.call(RANDOM_DESTRUCT, &args![random]);
+                engine_core::typed_call!(
+                    crate::bs_core::FAMILY,
+                    0x00aa_7830,
+                    crate::bs_core::memory_heap::fn_00aa7830(e, crate::word_as(random))
+                );
                 typed_call!(
                     FAMILY,
                     0x00b1_7f50,

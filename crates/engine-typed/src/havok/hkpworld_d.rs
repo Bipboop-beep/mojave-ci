@@ -122,7 +122,10 @@ pub fn solver_info(e: &mut Engine, this: Ptr, a: f32, b: f32) {
 /// whole byte): the first two arguments are complemented when the comparison says "below", then
 /// shifted into the top two bits of the words at +0xA and +0xC.
 pub fn motion_filter_bits(e: &mut Engine, this: Ptr, a: u32, b: u32, c: i32) {
-    let base = this.addr();
+    set_motion_bits(e, this.addr(), a, b, c);
+}
+
+pub(super) fn set_motion_bits(e: &mut Engine, base: u32, a: u32, b: u32, c: i32) {
     let reference = u32::from(e.mem.u8(base + 9));
     let first = if ((c as u32 & 3) as u8) < (reference & 3) as u8 {
         !a

@@ -113,10 +113,7 @@ fn load_quiet(e: &Engine, address: u32) -> f32 {
     x87_quiet(e.mem.f32(address))
 }
 
-/// `z + (y + x)`: the `SHUFPS`/`ADDSS` sum of the first three lanes.
-fn sum3(lanes: Vec4) -> f32 {
-    lanes[2] + (lanes[1] + lanes[0])
-}
+use crate::havok::maths::sum3;
 
 /// The `RSQRTSS` estimate refined once, with the `CMPEQSS`/`ANDNPS` zero guard:
 /// `(half * r) * (three - (sum * r) * r)`, `+0.0` when `sum == zero`.

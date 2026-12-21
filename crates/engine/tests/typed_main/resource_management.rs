@@ -3895,6 +3895,7 @@ fn resources_play_stranger_cue() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_mysterious_stranger_two_plays_the_second_sound(e))
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -3974,6 +3975,7 @@ fn resources_bgs_movie_player_create() {
         0x0086_6ff0,
         resource_management::bgs_movie_player_create()
     ))
+    .goes_by_address(&[PLAYER_CONSTRUCTOR])
     .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
@@ -4050,6 +4052,7 @@ fn resources_fallout_audio_mysterious_stranger_appears() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_mysterious_stranger_plays_one_and_precaches_two(e))
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -4178,6 +4181,7 @@ fn resources_set_audio_space() {
         2 => prepare_setting_the_same_space_does_nothing_and_null_skips_the_environment(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ad_8da0])
     .run()
     .assert_same();
 }
@@ -4221,6 +4225,7 @@ fn resources_fallout_audio_clear_acoustic_space() {
         4 => prepare_clear_acoustic_space_obeys_the_lock_and_the_match(e, 4),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ad_8da0])
     .run()
     .assert_same();
 }
@@ -4494,6 +4499,15 @@ fn resources_fallout_audio_apply_settings_from_master_file() {
         3 => prepare_apply_settings_null_sound_returns_zero(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[
+        0x00ad_89b0,
+        0x00ad_8e20,
+        0x00ad_8be0,
+        0x00ad_8c20,
+        0x00ad_8c70,
+        0x00ad_9030,
+        0x00ad_8ad0,
+    ])
     .run()
     .assert_same();
 }
@@ -4631,6 +4645,14 @@ fn resources_fallout_audio_update_region_sounds() {
         54 => prepare_region_sounds_come_from_the_current_spaces_region_data(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[
+        0x00ad_8930,
+        0x00ad_8da0,
+        0x00ad_8830,
+        0x00ad_8d60,
+        0x00ad_8ce0,
+        0x00ad_9030,
+    ])
     .run()
     .assert_same();
 }

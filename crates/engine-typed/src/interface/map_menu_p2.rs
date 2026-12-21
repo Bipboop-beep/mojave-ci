@@ -291,22 +291,10 @@ const HIGHLIGHTED_SLOT: u32 = 4;
 const NODE_ITEM_SLOT: u32 = 0xe8;
 const ALLOCATE_SLOT: u32 = 4;
 
-/// The by-address callees.
-const TILE_READ_FILE: u32 = 0x00a0_1b00;
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
-const TILE_GET_CHILD_BY_ID: u32 = 0x00a0_3eb0;
-const TILE_DELETE_CHILDREN: u32 = 0x00a0_4150;
-const TILE_REMOVE_FADE_CONTROL: u32 = 0x00a0_7dc0;
-const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
 const VALUE_CALCULATE: u32 = 0x00a0_9410;
-const MENU_REMOVE_FROM_XML_ARCHIVE: u32 = 0x00a1_ca20;
-const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
-const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
-const MENU_DESTRUCT: u32 = 0x00a1_c520;
 const CALENDAR_GET_DATE_STRING: u32 = 0x0086_7970;
 const PRINT_WARNING: u32 = 0x005b_5e40;
 const INITIALIZE_TABLINE: u32 = 0x0070_7be0;
-const SET_TILE_TEXTURE: u32 = 0x00bb_7a10;
 const SOUND_LIST_CONSTRUCT: u32 = 0x0076_b930;
 const SOUND_LIST_DESTRUCT: u32 = 0x0076_b8a0;
 const AUDIO: u32 = 0x011f_6d98;
@@ -625,7 +613,11 @@ pub fn fn_00796a80(e: &mut Engine, this: Ptr) {
         map_menu::fn_007a1aa0(e, Ptr::new(at.wrapping_add(SUBTITLES)))
     );
     e.call(SOUND_LIST_DESTRUCT, &args![at.wrapping_add(SOUNDS)]);
-    e.call(MENU_DESTRUCT, &args![at]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(at))
+    );
 }
 
 // Typed from 00796b90
@@ -644,10 +636,32 @@ pub fn map_menu_create(e: &mut Engine) -> u32 {
         e.vcall(old, DELETE_SLOT, &args![1u32]);
     }
     let root = in_place::menus_root(e, manager);
-    let tile = e.call(TILE_READ_FILE, &args![root, MAP_MENU_XML]).u32();
-    let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
+    let tile = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1b00,
+        crate::dispatch::tile_graph::read_file(
+            e,
+            crate::word_as(root),
+            crate::word_as(MAP_MENU_XML)
+        )
+    )
+    .addr();
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3c90,
+        crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+    )
+    .addr();
     e.mem.set_u32(SINGLETON, menu);
-    e.call(MENU_REMOVE_FROM_XML_ARCHIVE, &args![MAP_MENU_XML, menu]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_ca20,
+        crate::dispatch::menu_archive::remove_xml(
+            e,
+            crate::word_as(MAP_MENU_XML),
+            crate::word_as(menu)
+        )
+    );
     let menu = singleton(e);
     if menu == 0 || e.vcall(menu, CLASS_SLOT, &args![]).u32() != CLASS {
         let menu = singleton(e);
@@ -662,7 +676,17 @@ pub fn map_menu_create(e: &mut Engine) -> u32 {
         crate::save::calendar::fn_00867a20(e, crate::word_as(menu))
     );
     let menu = singleton(e);
-    e.call(MENU_SET_MENU_TILE, &args![menu, tile, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc70,
+        crate::dispatch::menu_archive::set_tile(
+            e,
+            crate::word_as(menu),
+            crate::word_as(tile),
+            crate::word_as(0u32)
+        );
+        words menu, tile, 0u32
+    );
     let menu = singleton(e);
     if !typed_call!(super::FAMILY, 0x0079_6f90, fn_00796f90(e, Ptr::new(menu))) {
         e.call(PRINT_WARNING, &args![CREATION_FAILED_TEXT]);
@@ -674,7 +698,11 @@ pub fn map_menu_create(e: &mut Engine) -> u32 {
         f64::from(tile_float(e, tile, 0xfa7)) == second
     };
     if top {
-        let depth = narrow(e.call(TILE_GET_MAXIMUM_DEPTH, &args![]).f64());
+        let depth = narrow(f64::from(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1530,
+            crate::dispatch::tile_graph::get_maximum_depth(e)
+        )));
         tile_set_float(e, tile, 0xfad, depth);
     }
     let menu_id = typed_call!(super::FAMILY, 0x0072_0df0, menu_manager::fn_00720df0(e));
@@ -747,7 +775,16 @@ pub fn map_menu_create(e: &mut Engine) -> u32 {
     }
     typed_call!(super::FAMILY, 0x007a_1490, map_menu_clear_map_memory(e));
     let menu = singleton(e);
-    e.call(MENU_PREP_FOR_VISIBILITY, &args![menu, 1u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc20,
+        crate::dispatch::menu_archive::prepare_visibility(
+            e,
+            crate::word_as(menu),
+            crate::word_as(1u32)
+        );
+        words menu, 1u32
+    );
     tile
 }
 
@@ -880,7 +917,16 @@ pub fn map_menu_update_menu(e: &mut Engine) {
             }
             let name = in_place::setting_text(e, MAP_TAB_SETTING);
             let tabline = map_tile(e, singleton(e), 17);
-            let child = e.call(TILE_GET_CHILD_BY_ID, &args![tabline, 0x24u32]).u32();
+            let child = engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_3eb0,
+                crate::dispatch::tile_graph::get_child_by_id(
+                    e,
+                    crate::word_as(tabline),
+                    crate::word_as(0x24u32)
+                )
+            )
+            .addr();
             set_text(e, child, 0xfc4, name);
             let headline = in_place::setting_text(e, HEADLINE_SETTING);
             let menu_tile = e.mem.u32(singleton(e).wrapping_add(4));
@@ -1120,13 +1166,25 @@ pub fn map_menu_clear_map_memory(e: &mut Engine) {
         index = index.wrapping_add(1);
     }
     let tile = map_tile(e, singleton(e), 2);
-    e.call(TILE_DELETE_CHILDREN, &args![tile]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_4150,
+        crate::dispatch::tile_graph::delete_children(e, crate::word_as(tile))
+    );
     for index in [2u32, 3] {
         let tile = map_tile(e, singleton(e), index);
         tile_set_int(e, tile, 0xfa3, 0);
     }
     let tile = map_tile(e, singleton(e), 3);
-    e.call(TILE_REMOVE_FADE_CONTROL, &args![tile, 0xff5u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_7dc0,
+        crate::dispatch::tile_graph::remove_fade_control(
+            e,
+            crate::word_as(tile),
+            crate::word_as(0xff5u32)
+        )
+    );
     let list = singleton(e).wrapping_add(MARKERS_B);
     typed_call!(
         scene::FAMILY,
@@ -1134,9 +1192,21 @@ pub fn map_menu_clear_map_memory(e: &mut Engine) {
         scene::containers::list_clear(e, Ptr::new(list))
     );
     let tile = map_tile(e, singleton(e), 4);
-    e.call(TILE_DELETE_CHILDREN, &args![tile]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_4150,
+        crate::dispatch::tile_graph::delete_children(e, crate::word_as(tile))
+    );
     let tile = map_tile(e, singleton(e), 5);
-    e.call(TILE_REMOVE_FADE_CONTROL, &args![tile, 0xff5u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_7dc0,
+        crate::dispatch::tile_graph::remove_fade_control(
+            e,
+            crate::word_as(tile),
+            crate::word_as(0xff5u32)
+        )
+    );
     let list = singleton(e).wrapping_add(MARKERS_A);
     typed_call!(
         scene::FAMILY,
@@ -1154,7 +1224,11 @@ pub fn map_menu_clear_map_memory(e: &mut Engine) {
     e.mem.set_u32(menu.wrapping_add(MAP_TILE), 0);
     let property = tile_shader_property(e, map_tile(e, menu, 16));
     if property != 0 && e.mem.u32(property.wrapping_add(PROPERTY_WORD)) != 0 {
-        e.call(SET_TILE_TEXTURE, &args![property, 0u32]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00bb_7a10,
+            crate::shader::tile_property::set_texture(e, crate::word_as(property), 0)
+        );
         let tile = map_tile(e, singleton(e), 16);
         set_text(e, tile, 0xfcc, EMPTY_TEXT);
     }
@@ -1181,7 +1255,11 @@ pub fn map_menu_clear_world_map_texture(e: &mut Engine) {
     }
     let property = tile_shader_property(e, map_tile(e, menu, 4));
     if property != 0 && e.mem.u32(property.wrapping_add(PROPERTY_WORD)) != 0 {
-        e.call(SET_TILE_TEXTURE, &args![property, 0u32]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00bb_7a10,
+            crate::shader::tile_property::set_texture(e, crate::word_as(property), 0)
+        );
         let tile = map_tile(e, singleton(e), 4);
         set_text(e, tile, 0xfcc, EMPTY_TEXT);
         e.mem.set_u8(TEXTURE_CLEARED, 1);

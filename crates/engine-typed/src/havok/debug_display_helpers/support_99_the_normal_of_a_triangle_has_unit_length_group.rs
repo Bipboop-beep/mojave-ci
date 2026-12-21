@@ -40,10 +40,7 @@ fn sub4(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] - b[i])
 }
 
-fn sum3(v: Vec4) -> f32 {
-    let low = v[1] + v[0];
-    v[2] + low
-}
+use crate::havok::maths::sum3;
 
 use crate::havok::mesh_geometry::compare_flags;
 

@@ -49,16 +49,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_MANAGER_DEALLOCATE: u32 = 0x00aa_4060;
 const MEMSET: u32 = 0x00ec_61c0;
-/// `NiTimeController`'s constructor (`00a6d220`), destructor (`00a6d290`), `LinkObject`
-/// (`00a6d500`) and `LoadBinary` (`00a6d5e0`), thiscall.
-/// The stream (thiscall): `GetObjectFromLinkID` (`00a63430`), `GetNumberOfLinkIDs`
-/// (`00a63460`), `SetNumberOfLinkIDs` (`00a64700`), `LoadCString` (`00a64ce0`, the address
-/// to store it at) and `00a645b0` (reads a link ID).
-const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
-const SET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_4700;
-const LOAD_CSTRING: u32 = 0x00a6_4ce0;
-const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
 /// The sequence callees (thiscall): the constructor (`00a47bd0`,
 /// `(name, 12, 12)`), `00a47a20` (`(name, object)`), `00a48070` (cdecl, four words: finds a
 /// sequence) and `00a473d0` (one word); the map's `SetAt` (`00e927f0`, `(name, sequence)`,
@@ -283,9 +273,17 @@ pub fn ni_keyframe_manager_link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     let manager = this.addr();
     let stream = stream.addr();
     if e.mem.u32(stream.wrapping_add(STREAM_VERSION)) >= 0x0401_0003 {
-        let mut count = e.call(GET_NUMBER_OF_LINK_IDS, &args![stream]).u32();
+        let mut count = typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_3460,
+            crate::nimain::stream::get_number_of_link_ids(e, Ptr::new(stream))
+        );
         while count != 0 {
-            let sequence = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+            let sequence = typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_3430,
+                crate::nimain::stream::get_object_from_link_id(e, Ptr::new(stream))
+            );
             add_to_map(e, manager, sequence);
             count = count.wrapping_sub(1);
         }
@@ -317,7 +315,11 @@ pub fn ni_keyframe_manager_link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
         let words = e.mem.u32(e.mem.u32(OLD_LINKS).wrapping_add(4));
         let word = e.mem.u32(words.wrapping_add(index.wrapping_mul(4)));
         e.mem.set_u32(sequence.wrapping_add(0x30), word);
-        let object = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+        let object = typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_3430,
+            crate::nimain::stream::get_object_from_link_id(e, Ptr::new(stream))
+        );
         let old = e.mem.u32(sequence.wrapping_add(0x2c));
         if old != object {
             if old != 0 {
@@ -335,7 +337,11 @@ pub fn ni_keyframe_manager_link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
             let entry_name = e.mem.u32(entries.wrapping_add(next_entry.wrapping_mul(4)));
             pairs = pairs.wrapping_sub(1);
             next_entry = next_entry.wrapping_add(1);
-            let object = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+            let object = typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_3430,
+                crate::nimain::stream::get_object_from_link_id(e, Ptr::new(stream))
+            );
             e.call(SEQUENCE_ADD, &args![sequence, entry_name, object]);
             engine_core::typed_call!(
                 crate::dispatch::FAMILY,
@@ -610,10 +616,22 @@ pub fn ni_keyframe_manager_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
                 e.mem.set_u32(at(0x20), remaining);
                 stream_read(e, stream, argument, 1, 1, at(0x1c));
                 e.mem.set_u32(at(0x18), 0);
-                e.call(LOAD_CSTRING, &args![stream, at(0x18)]);
+                typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00a6_4ce0,
+                    crate::nimain::stream::load_c_string(e, Ptr::new(stream), Ptr::new(at(0x18)))
+                );
                 if e.mem.u8(argument) != 0 {
                     e.mem.set_u32(at(0x1c), 0);
-                    e.call(LOAD_CSTRING, &args![stream, at(0x1c)]);
+                    typed_call!(
+                        crate::nimain::FAMILY,
+                        0x00a6_4ce0,
+                        crate::nimain::stream::load_c_string(
+                            e,
+                            Ptr::new(stream),
+                            Ptr::new(at(0x1c))
+                        )
+                    );
                     stream_read(e, stream, at(0x2c), 4, 4, at(0x28));
                     let word = e.mem.u32(at(0x2c));
                     let first = e.mem.u32(at(0x18));
@@ -651,7 +669,11 @@ pub fn ni_keyframe_manager_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
                     stream_read(e, stream, at(0x30), 4, 4, at(0x28));
                     let table = e.mem.u32(OLD_LINKS);
                     append(e, table, at(0x30));
-                    e.call(STREAM_READ_LINK_ID, &args![stream]);
+                    typed_call!(
+                        crate::nimain::FAMILY,
+                        0x00a6_45b0,
+                        crate::nimain::stream::read_link_id(e, Ptr::new(stream))
+                    );
                     stream_read(e, stream, at(0x10), 4, 4, at(0x28));
                     let table = e.mem.u32(OLD_LINKS);
                     append(e, table.wrapping_add(0x20), at(0x10));
@@ -659,11 +681,23 @@ pub fn ni_keyframe_manager_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
                         let left = e.mem.u32(at(0x10)).wrapping_sub(1);
                         e.mem.set_u32(at(0x10), left);
                         e.mem.set_u32(at(0x1c), 0);
-                        e.call(LOAD_CSTRING, &args![stream, at(0x1c)]);
+                        typed_call!(
+                            crate::nimain::FAMILY,
+                            0x00a6_4ce0,
+                            crate::nimain::stream::load_c_string(
+                                e,
+                                Ptr::new(stream),
+                                Ptr::new(at(0x1c))
+                            )
+                        );
                         let table = e.mem.u32(OLD_LINKS);
                         let name = e.mem.u32(at(0x1c));
                         set_at_grow(e, table.wrapping_add(0x30), name);
-                        e.call(STREAM_READ_LINK_ID, &args![stream]);
+                        typed_call!(
+                            crate::nimain::FAMILY,
+                            0x00a6_45b0,
+                            crate::nimain::stream::read_link_id(e, Ptr::new(stream))
+                        );
                     }
                     let left = e.mem.u32(at(0x10)).wrapping_sub(1);
                     e.mem.set_u32(at(0x10), left);
@@ -680,9 +714,17 @@ pub fn ni_keyframe_manager_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             stream_read(e, stream, argument, 1, 1, at(0x30));
             if e.mem.u8(argument) != 0 {
                 e.mem.set_u32(at(0x20), 0);
-                e.call(LOAD_CSTRING, &args![stream, at(0x20)]);
+                typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00a6_4ce0,
+                    crate::nimain::stream::load_c_string(e, Ptr::new(stream), Ptr::new(at(0x20)))
+                );
                 e.mem.set_u32(at(0x1c), 0);
-                e.call(LOAD_CSTRING, &args![stream, at(0x1c)]);
+                typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00a6_4ce0,
+                    crate::nimain::stream::load_c_string(e, Ptr::new(stream), Ptr::new(at(0x1c)))
+                );
                 stream_read(e, stream, at(0x2c), 4, 4, at(0x30));
                 let word = e.mem.u32(at(0x2c));
                 let first = e.mem.u32(at(0x20));
@@ -705,12 +747,20 @@ pub fn ni_keyframe_manager_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
                     crate::dispatch::object_callbacks::release(e, crate::word_as(second))
                 );
             } else {
-                e.call(STREAM_READ_LINK_ID, &args![stream]);
+                typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00a6_45b0,
+                    crate::nimain::stream::read_link_id(e, Ptr::new(stream))
+                );
                 links = links.wrapping_add(1);
             }
         }
         let left = e.mem.u32(at(0x14)).wrapping_sub(1);
         e.mem.set_u32(at(0x14), left);
-        e.call(SET_NUMBER_OF_LINK_IDS, &args![stream, links]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_4700,
+            crate::nimain::stream::set_number_of_link_ids(e, Ptr::new(stream), links)
+        );
     });
 }

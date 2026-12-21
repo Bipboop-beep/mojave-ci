@@ -99,17 +99,12 @@ const TEXTURE_SWAP_APPLY: u32 = 0x0048_afe0;
 const CREATURE_NODE_FLAG: u32 = 0x008d_4ab0;
 const ADDON_STEP_FALSE: u32 = 0x0057_7e20;
 const ADDON_STEP_TRUE: u32 = 0x0057_8300;
-const NODE_SET_BYTE: u32 = 0x00ba_9120;
 const ORIENTATION_OF: u32 = 0x0056_fa00;
-const NODE_SHADER_STEP: u32 = 0x00b5_5b80;
 const CREATURE_STEP: u32 = 0x008d_4b60;
 const ANIMATION_GROUP_TEST: u32 = 0x0049_4710;
 const ROTATION_ABOUT_Z: u32 = 0x004a_0c90;
 const NAVMESH_OBSTACLE_TEST: u32 = 0x0062_c3c0;
 const AFTER_ANIMATION: u32 = 0x0056_a4a0;
-const SET_FLAG_RECURSE: u32 = 0x00ba_91a0;
-const SOUND_TEST: u32 = 0x00ad_8ce0;
-const SOUND_SET_NODE: u32 = 0x00ad_8f20;
 const LIGHT_SET_ADD: u32 = 0x004e_d8c0;
 const FORMAT: u32 = 0x0040_6d00;
 /// Overridable: called by address.
@@ -646,7 +641,11 @@ fn set_up_3d(e: &mut Engine, this: u32, addon: u8, loading: bool, frame: Ptr, en
     }
     let motion = e.vcall(this, SLOT_BYTE_FOR_NODE, &args![]).u8();
     let node = held(e, slot);
-    e.call(NODE_SET_BYTE, &args![node, u32::from(motion)]);
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_9120,
+        crate::shader::base_property::set_motion(e, node, u32::from(motion))
+    );
     let node = held(e, slot);
     set_translate(e, node, this + POSITION);
     let orientation = e
@@ -686,7 +685,11 @@ fn set_up_3d(e: &mut Engine, this: u32, addon: u8, loading: bool, frame: Ptr, en
         );
     }
     let node = held(e, slot);
-    e.call(NODE_SHADER_STEP, &args![node]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_5b80,
+        crate::shader::manager::set_object_type(e, crate::word_as(node))
+    );
     if e.mem.u32(this + BASE_FORM) == e.global::<u32>(BASE_FORM_CULLED[0])
         || e.mem.u32(this + BASE_FORM) == e.global::<u32>(BASE_FORM_CULLED[1])
     {
@@ -1118,7 +1121,11 @@ fn set_shader_flags(e: &mut Engine, this: u32, slot: u32) {
     }
     if e.vcall(this, SLOT_SHADER_FLAG_32, &args![]).bool() {
         let node = held(e, slot);
-        e.call(SET_FLAG_RECURSE, &args![node, SHADER_FLAG_32, 1u32]);
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00ba_91a0,
+            crate::shader::base_property::set_tree_flag(e, node, SHADER_FLAG_32, 1u32)
+        );
     }
     if typed_call!(
         crate::cell_refs::FAMILY,
@@ -1126,7 +1133,11 @@ fn set_shader_flags(e: &mut Engine, this: u32, slot: u32) {
         crate::cell_refs::refr_lifecycle::extra_92_flag_4(e, this)
     ) {
         let node = held(e, slot);
-        e.call(SET_FLAG_RECURSE, &args![node, SHADER_FLAG_37, 1u32]);
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00ba_91a0,
+            crate::shader::base_property::set_tree_flag(e, node, SHADER_FLAG_37, 1u32)
+        );
     }
     if typed_call!(
         crate::forms::FAMILY,
@@ -1134,7 +1145,11 @@ fn set_shader_flags(e: &mut Engine, this: u32, slot: u32) {
         crate::forms::fallout_shared::extra_flag_2(e, crate::word_as(this))
     ) {
         let node = held(e, slot);
-        e.call(SET_FLAG_RECURSE, &args![node, SHADER_FLAG_22, 1u32]);
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00ba_91a0,
+            crate::shader::base_property::set_tree_flag(e, node, SHADER_FLAG_22, 1u32)
+        );
         if typed_call!(
             crate::forms::FAMILY,
             0x004f_2640,
@@ -1170,9 +1185,23 @@ fn light_off_lit_water(e: &mut Engine, this: u32, frame: Ptr) {
         0x0041_8890,
         extra_data::access::sound(e, list, sound)
     );
-    if e.call(SOUND_TEST, &args![sound]).bool() {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8ce0,
+        crate::bs_audio::handle::is_valid(e, crate::word_as(sound))
+    ))
+    .bool()
+    {
         let node = held(e, local(frame, ROOT));
-        e.call(SOUND_SET_NODE, &args![sound, node]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8f20,
+            crate::bs_audio::handle::set_object_to_follow(
+                e,
+                crate::word_as(sound),
+                crate::word_as(node)
+            )
+        );
     }
     let list = extra_list(e, this);
     let mut lit = typed_call!(

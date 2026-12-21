@@ -5,6 +5,7 @@ use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::havok::hkp3axissweep as sweep;
 use engine_typed::havok::hkp3axissweep::{Hkp3AxisSweep, HkpBpNode};
+const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 const ARRAY_GROW: u32 = 0x00c9_0940;
 const ARRAY_RESERVE: u32 = 0x00c9_08c0;
 const BASE_CONSTRUCTOR: u32 = 0x00d9_7010;
@@ -494,7 +495,6 @@ mod sweep_ops {
             0x00d1_0b30,
             sweep::new_node_raises_the_indices_above_its_endpoints(u32, u32, u32, u32)
         ))
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
@@ -514,7 +514,6 @@ mod sweep_ops {
             0x00d1_0c40,
             sweep::indices_above_a_limit_move_by_delta(u32, u32, i32, u32)
         ))
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1, 10])])
         .setup(|e, case| {
@@ -537,7 +536,6 @@ mod sweep_ops {
             0x00d1_0d10,
             sweep::removed_node_lowers_the_indices_above_its_endpoints(u32, u32, u32, u32)
         ))
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -558,6 +556,7 @@ mod sweep_ops {
             sweep::get_extents(Ptr<Hkp3AxisSweep>, u32, u32)
         ))
         .allow_nan_payloads()
+        .control_words(ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[1, 2, 8])])
         .setup(|e, case| {
@@ -565,8 +564,8 @@ mod sweep_ops {
 
             let this = e.new_object::<Hkp3AxisSweep>();
             let me = this.addr();
-            store_vec4(e, me + OFFSET_LOW, [100.0, 50.0, -20.0, 0.0]);
-            store_vec4(e, me + SCALE, [case.word(0) as f32, 4.0, 8.0, 1.0]);
+            store_vec4(e, me + OFFSET_LOW, [100.37, 50.19, -20.13, 0.0]);
+            store_vec4(e, me + SCALE, [case.word(0) as f32 + 0.37, 4.19, 7.73, 1.0]);
             let low = e.mem.alloc(16);
             let high = e.mem.alloc(16);
             args![this, low, high].to_vec()
@@ -578,7 +577,6 @@ mod sweep_ops {
     #[test]
     fn hkp_bp_axis_find() {
         Diff::new(entry!(0x00d1_0ea0, sweep::hkp_bp_axis_find(u32, u32, u32, u16) -> u32))
-            .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[Input::Of(&[1, 100, 101, 197])])
             .setup(|e, case| {
@@ -601,6 +599,7 @@ mod sweep_ops {
             sweep::shift_broad_phase(Ptr<Hkp3AxisSweep>, u32, u32, u32)
         ))
         .allow_nan_payloads()
+        .control_words(ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1, 3])])
         .setup(|e, case| {
@@ -613,15 +612,15 @@ mod sweep_ops {
                 let seen = load_vec4(e, a[1]);
                 e.map(0x0030_5000, 0x20);
                 store_vec4(e, 0x0030_5000, seen);
-                store_vec4(e, a[2], [3.0, 4.0, 5.0, 0.0]);
+                store_vec4(e, a[2], [3.17, 4.29, 5.41, 0.0]);
                 e.mem.set_u32(0x0030_5010, a[3]);
                 Ret::default()
             });
-            store_vec4(e, me + OFFSET_LOW, [10.0, 20.0, 30.0, 0.0]);
-            store_vec4(e, me + SCALE, [2.0, 2.0, 2.0, 1.0]);
-            store_vec4(e, me + OFFSET_LOW_32, [1.0, 2.0, 3.0, 0.0]);
-            store_vec4(e, me + SCALE_32, [4.0, 4.0, 4.0, 1.0]);
-            let amount = vec_at(e, [case.word(0) as f32, -2.0, 0.5, 0.0]);
+            store_vec4(e, me + OFFSET_LOW, [10.13, 20.29, 30.41, 0.0]);
+            store_vec4(e, me + SCALE, [2.17, 3.31, 5.19, 1.0]);
+            store_vec4(e, me + OFFSET_LOW_32, [1.13, 2.29, 3.41, 0.0]);
+            store_vec4(e, me + SCALE_32, [4.13, 6.29, 7.41, 1.0]);
+            let amount = vec_at(e, [case.word(0) as f32 + 0.37, -2.19, 0.53, 0.0]);
             let result = e.mem.alloc(16);
             args![this, amount, result, 0x1234].to_vec()
         })
@@ -636,6 +635,7 @@ mod sweep_ops {
             sweep::set_32_bit_offset_and_scale(Ptr<Hkp3AxisSweep>, u32, u32, u32)
         ))
         .allow_nan_payloads()
+        .control_words(ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[1, 7, 32])])
         .setup(|e, case| {
@@ -643,11 +643,11 @@ mod sweep_ops {
 
             let this = e.new_object::<Hkp3AxisSweep>();
             let me = this.addr();
-            store_vec4(e, me + WORLD_MIN, [-100.0, -50.0, 0.0, 0.0]);
-            store_vec4(e, me + WORLD_MAX, [100.0, 50.0, 8.0, 0.0]);
-            let low = vec_at(e, [100.0, 50.0, 0.0, 5.0]);
-            let high = vec_at(e, [101.0, 51.0, 1.0, 6.0]);
-            let scale = vec_at(e, [case.word(0) as f32, 8.0, 9.0, 3.0]);
+            store_vec4(e, me + WORLD_MIN, [-100.37, -50.19, -0.13, 0.0]);
+            store_vec4(e, me + WORLD_MAX, [100.71, 50.83, 7.29, 0.0]);
+            let low = vec_at(e, [100.37, 50.19, 0.13, 5.29]);
+            let high = vec_at(e, [101.41, 51.23, 1.17, 6.31]);
+            let scale = vec_at(e, [case.word(0) as f32 + 0.17, 8.29, 9.41, 3.13]);
             args![this, low, high, scale].to_vec()
         })
         .run()
@@ -660,7 +660,6 @@ mod sweep_ops {
             0x00d1_1790,
             sweep::fix_deterministic_order_after_node_id_was_decreased(Ptr<Hkp3AxisSweep>, u32)
         ))
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[8, 10])])
         .setup(|e, case| {
@@ -710,7 +709,6 @@ mod sweep_ops {
             0x00d1_1960,
             sweep::two_elements_are_removed_from_an_array(u32, u32, u32)
         ))
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[3, 5, 9])])
         .setup(|e, case| {
@@ -731,7 +729,6 @@ mod sweep_ops {
             sweep::ended_overlap_is_a_pair_or_leaves_the_marker(u32, u32, u16, u32, u32)
         ))
         .goes_by_address(&[0x00c8_5750, 0x00c9_0940])
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -764,7 +761,6 @@ mod sweep_ops {
             sweep::hkp_bp_axis_insert(u32, u32, u32, u16, u16, u32, u32)
         ))
         .goes_by_address(&[0x00c8_5750])
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0x10, 0x30, 0x44])])
         .setup(|e, case| {
@@ -784,7 +780,6 @@ mod sweep_ops {
             entry!(0x00d1_1e80, sweep::hkp_bp_axis_insert_tail(u32, u32, u32, u32, i32) -> i32),
         )
         .goes_by_address(&[0x00c8_5750])
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0x05, 0x15, 0x23])])
         .setup(|e, case| {
@@ -807,7 +802,6 @@ mod sweep_ops {
             sweep::collide_1_axis_one_list(u32, u32, i32, u32)
         ))
         .goes_by_address(&[0x00c8_5750, 0x00c9_0940])
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[1, 2, 3])])
         .setup(|e, case| {
@@ -830,14 +824,15 @@ mod sweep_ops {
         ))
         .goes_by_address(&[0x00d9_7010, 0x00c8_5750, 0x00c9_08c0, 0x00c8_5690])
         .allow_nan_payloads()
+        .control_words(ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 4, 8])])
         .setup(|e, case| {
             install_sweep(e);
 
             let this = e.new_object::<Hkp3AxisSweep>();
-            let min = vec_at(e, [-100.0, -50.0, -25.0, 0.0]);
-            let max = vec_at(e, [100.0, 50.0, 25.0, 0.0]);
+            let min = vec_at(e, [-100.37, -50.19, -25.13, 0.0]);
+            let max = vec_at(e, [100.71, 50.83, 25.49, 0.0]);
 
             args![this, min, max, case.word(0)].to_vec()
         })
@@ -851,8 +846,9 @@ mod sweep_ops {
             entry!(0x00d1_9d10, sweep::index_of_the_smallest_of_three_floats(u32, u32) -> u32),
         )
         .allow_nan_payloads()
+        .control_words(ROUNDING_BY_THREAD)
         .max_calls(2000)
-        .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, case| {
             install_sweep(e);
 
@@ -864,6 +860,7 @@ mod sweep_ops {
                 [3.0, 2.0, 1.0],
                 [2.0, 2.0, 2.0],
                 [2.0, 3.0, 1.0],
+                [1.37, 1.19, 1.73],
             ][case.word(0) as usize];
             for (i, v) in triple.iter().enumerate() {
                 e.mem.set_f32(values + 4 * i as u32, *v);
@@ -881,7 +878,6 @@ mod sweep_ops {
             sweep::quick_sort_recursive(u32, i32, i32, u32)
         ))
         .goes_by_address(&[0x00d1_9fa0])
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[2, 3, 4])])
         .setup(|e, case| {
@@ -905,7 +901,6 @@ mod sweep_ops {
             sweep::value_only_sort_orders_endpoints_by_value(u32, i32, i32, u32)
         ))
         .goes_by_address(&[0x00d1_a220])
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[2, 4, 6])])
         .setup(|e, case| {
@@ -1011,7 +1006,6 @@ mod spatial_ops {
                 u32,
             )
         ))
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 0x1000, 0x2000])])
         .setup(|e, case| {
@@ -1056,14 +1050,15 @@ mod spatial_ops {
             sweep::add_object(Ptr<Hkp3AxisSweep>, u32, u32, u32)
         ))
         .allow_nan_payloads()
+        .control_words(ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1, 1000])])
         .setup(|e, case| {
             let this = prepared_sweep(e);
             let me = this.addr();
-            store_vec4(e, me + OFFSET_LOW_32, [100.0, 100.0, 100.0, 0.0]);
-            store_vec4(e, me + OFFSET_HIGH_32, [100.0, 100.0, 100.0, 0.0]);
-            store_vec4(e, me + SCALE_32, [1.5, 1.5, 1.5, 1.5]);
+            store_vec4(e, me + OFFSET_LOW_32, [100.13, 100.29, 100.41, 0.17]);
+            store_vec4(e, me + OFFSET_HIGH_32, [100.37, 100.19, 100.73, 0.31]);
+            store_vec4(e, me + SCALE_32, [1.37, 2.71, 0.63, 1.19]);
             e.register(0x00d1_42b0, |e, a| {
                 e.map(0x0030_5000, 0x40);
                 let bytes = e.mem.bytes(a[2], 32);
@@ -1071,8 +1066,8 @@ mod spatial_ops {
                 Ret::default()
             });
             let aabb = e.mem.alloc(32);
-            store_vec4(e, aabb, [case.word(0) as f32, 0.0, -200.0, 0.0]);
-            store_vec4(e, aabb + 0x10, [1.0e30, 1.0, 0.5, 0.0]);
+            store_vec4(e, aabb, [case.word(0) as f32 + 0.37, 0.19, -200.0, 0.0]);
+            store_vec4(e, aabb + 0x10, [1.0e30, 1.73, 0.89, 0.0]);
 
             args![this, 0xaaa0, aabb, 0xbbb0].to_vec()
         })
@@ -1087,12 +1082,16 @@ mod spatial_ops {
             sweep::get_aabb_from_node(Ptr<Hkp3AxisSweep>, Ptr<HkpBpNode>, u32)
         ))
         .allow_nan_payloads()
+        .control_words(ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[1, 2, 3, 4])])
         .setup(|e, case| {
             let this = prepared_sweep(e);
 
             populate_sweep(e, this);
+            let me = this.addr();
+            store_vec4(e, me + SCALE, [3.17, 7.31, 11.43, 0.0]);
+            store_vec4(e, me + OFFSET_LOW, [1.23, -4.56, 7.89, 0.0]);
 
             let out = e.mem.alloc(32);
             let node = Ptr::<()>::new(node_at(e, this, case.word(0)));
@@ -1109,7 +1108,6 @@ mod spatial_ops {
             sweep::calc_content_statistics(Ptr<Hkp3AxisSweep>, u32, u32)
         ))
         .goes_by_address(&[0x00d0_6f80, 0x00d0_6fb0])
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -1137,6 +1135,7 @@ mod spatial_ops {
         ))
         .goes_by_address(&[0x00d1_1bc0, 0x00d1_1c10, 0x00d1_1c60, 0x00d1_1d00])
         .allow_nan_payloads()
+        .control_words(ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
@@ -1166,7 +1165,6 @@ mod spatial_ops {
             sweep::update_aabbs_uint32(Ptr<Hkp3AxisSweep>, u32, u32, i32, u32, u32)
         ))
         .goes_by_address(&[0x00d1_1bc0, 0x00d1_1c10, 0x00d1_1c60, 0x00d1_1d00])
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
@@ -1193,7 +1191,6 @@ mod spatial_ops {
             sweep::collide_1_axis(Ptr<Hkp3AxisSweep>, u32, i32, u32, i32, i32, u32)
         ))
         .goes_by_address(&[0x00c8_5750, 0x00c9_0940])
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[20, 30, 35])])
         .setup(|e, case| {
@@ -1218,7 +1215,6 @@ mod spatial_ops {
             sweep::calc_aabb_cache_internal(Ptr<Hkp3AxisSweep>, u32, u32)
         ))
         .goes_by_address(&[0x00d1_9fa0])
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[1, 2])])
         .setup(|e, case| {
@@ -1247,7 +1243,6 @@ mod spatial_ops {
             sweep::re_query_single_object(Ptr<Hkp3AxisSweep>, u32, u32)
         ))
         .goes_by_address(&[0x00c8_5750, 0x00d1_12c0, 0x00c9_0940])
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
@@ -1276,7 +1271,6 @@ mod spatial_ops {
             0x00d1_0d10,
             0x00d1_1790,
         ])
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
@@ -1375,7 +1369,6 @@ mod spatial_ops {
             sweep::calc_aabb_cache_ov2(Ptr<Hkp3AxisSweep>, u32, u32)
         ))
         .goes_by_address(&[0x00c8_5750, 0x00d1_3950])
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[1, 2])])
         .setup(|e, case| {
@@ -1405,7 +1398,6 @@ mod spatial_ops {
     fn defragment() {
         Diff::new(entry!(0x00d1_5fc0, sweep::defragment(Ptr<Hkp3AxisSweep>)))
             .goes_by_address(&[0x00c8_5750, 0x00d1_a220, 0x00d1_1790])
-            .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[Input::Of(&[1, 2, 4])])
             .setup(|e, case| {
@@ -1431,8 +1423,9 @@ mod spatial_ops {
         ))
         .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
+        .control_words(ROUNDING_BY_THREAD)
         .max_calls(2000)
-        .inputs(&[Input::Of(&[0, 1, 4]), Input::Flag])
+        .inputs(&[Input::Of(&[0, 1, 2, 4]), Input::Flag])
         .setup(|e, case| {
             let this = prepared_sweep(e);
 
@@ -1444,11 +1437,19 @@ mod spatial_ops {
             };
             populate_sweep(e, this);
 
-            identity_quantisation(e, this);
-            let collector = collector_with(e, case.word(0) as f32 * 0.25);
-            let end = vec_at(e, [30000.0, 7000.0, 7000.0, 0.0]);
             let input = e.mem.alloc(0x20);
-            store_vec4(e, input, [4500.0, 7000.0, 7000.0, 0.0]);
+            let end = if case.word(0) == 2 {
+                let me = this.addr();
+                store_vec4(e, me + SCALE, [1.37, 2.71, 0.63, 0.0]);
+                store_vec4(e, me + OFFSET_LOW, [10.13, -20.29, 30.41, 0.0]);
+                store_vec4(e, input, [4500.37, 7000.19, 7000.73, 0.0]);
+                vec_at(e, [30000.81, 5123.43, 9876.17, 0.0])
+            } else {
+                identity_quantisation(e, this);
+                store_vec4(e, input, [4500.0, 7000.0, 7000.0, 0.0]);
+                vec_at(e, [30000.0, 7000.0, 7000.0, 0.0])
+            };
+            let collector = collector_with(e, case.word(0) as f32 * 0.25);
             e.mem.set_u32(input + 0x10, 1);
             e.mem.set_u32(input + 0x14, end);
             e.mem.set_u32(input + 0x18, 16);
@@ -1468,8 +1469,9 @@ mod spatial_ops {
         ))
         .goes_by_address(&[0x00c8_5750, 0x00d1_9d10])
         .allow_nan_payloads()
+        .control_words(ROUNDING_BY_THREAD)
         .max_calls(2000)
-        .inputs(&[Input::Of(&[0, 1, 4]), Input::Flag])
+        .inputs(&[Input::Of(&[0, 1, 2, 4]), Input::Flag])
         .setup(|e, case| {
             let this = prepared_sweep(e);
 
@@ -1481,12 +1483,21 @@ mod spatial_ops {
             };
             populate_sweep(e, this);
 
-            identity_quantisation(e, this);
-            let collector = collector_with(e, case.word(0) as f32 * 0.25);
             let input = e.mem.alloc(0x40);
-            store_vec4(e, input, [4500.0, 7000.0, 7000.0, 0.0]);
-            store_vec4(e, input + 0x10, [30000.0, 7000.0, 7000.0, 0.0]);
-            store_vec4(e, input + 0x20, [100.0, 100.0, 100.0, 0.0]);
+            if case.word(0) == 2 {
+                let me = this.addr();
+                store_vec4(e, me + SCALE, [1.37, 2.71, 0.63, 0.0]);
+                store_vec4(e, me + OFFSET_LOW, [10.13, -20.29, 30.41, 0.0]);
+                store_vec4(e, input, [4500.37, 7000.19, 7000.73, 0.0]);
+                store_vec4(e, input + 0x10, [30000.81, 5123.43, 9876.17, 0.0]);
+                store_vec4(e, input + 0x20, [100.17, 150.23, 200.31, 0.0]);
+            } else {
+                identity_quantisation(e, this);
+                store_vec4(e, input, [4500.0, 7000.0, 7000.0, 0.0]);
+                store_vec4(e, input + 0x10, [30000.0, 7000.0, 7000.0, 0.0]);
+                store_vec4(e, input + 0x20, [100.0, 100.0, 100.0, 0.0]);
+            }
+            let collector = collector_with(e, case.word(0) as f32 * 0.25);
 
             e.mem.set_u32(input + 0x30, arrays);
             args![this, input, collector].to_vec()
@@ -1503,6 +1514,7 @@ mod spatial_ops {
         ))
         .goes_by_address(&[0x00c8_5750, FLOAT_TO_INT64])
         .allow_nan_payloads()
+        .control_words(ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 8, 64])])
         .setup(|e, case| {
@@ -1510,8 +1522,9 @@ mod spatial_ops {
 
             populate_sweep(e, this);
 
-            identity_quantisation(e, this);
-            let shift = vec_at(e, [case.word(0) as f32, -6.0, 0.0, 0.0]);
+            let me = this.addr();
+            store_vec4(e, me + SCALE, [1.37, 2.71, 0.63, 0.0]);
+            let shift = vec_at(e, [case.word(0) as f32 + 0.37, -6.19, 3.73, 0.0]);
             let applied = e.mem.alloc(16);
             let pairs = empty_array(e);
             args![this, shift, applied, pairs].to_vec()
@@ -1527,7 +1540,6 @@ mod spatial_ops {
             sweep::hkp_3_axis_sweep_destructor(Ptr<Hkp3AxisSweep>)
         ))
         .goes_by_address(&[0x00c8_5750, 0x00c8_56c0, 0x00d9_70c0])
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -1564,6 +1576,7 @@ mod spatial_ops {
             0x00d1_3620,
         ])
         .allow_nan_payloads()
+        .control_words(ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[6144, 8192, 10240])])
         .setup(|e, case| {
@@ -1610,7 +1623,6 @@ mod spatial_ops {
             0x00d1_3620,
             0x00d1_1790,
         ])
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {

@@ -97,9 +97,11 @@ fn integrate_rounds(
     copy_bytes(e, f + 0x30, position.addr(), 16);
     let mut time_left = x87_quiet(e.mem.f32(step.addr() + 8));
     e.mem.set_u32(f + 0x48, 0);
-    let tolerance_sum =
-        crate::native::to_float(e.mem.f32(me + 0x5c) as f64 + e.mem.f32(me + 0x58) as f64);
-    e.mem.set_f32(f + 0x74, tolerance_sum);
+    let tolerance_sum = x87_store32(x87_add(
+        x87_load32(e.mem.u32(me + 0x5c)),
+        x87_m32(e.mem.u32(me + 0x58)),
+    ));
+    e.mem.set_u32(f + 0x74, tolerance_sum);
     copy_quiet(e, f + 0x70, ONE_HUNDREDTH);
     let mut iteration = 0i32;
     loop {
@@ -182,9 +184,12 @@ fn integrate_rounds(
             let mut hit_offset = 0u32;
             let mut index = 0i32;
             loop {
-                let step_time = x87_quiet(e.mem.f32(step.addr() + 8));
+                let step_time = x87_load32(e.mem.u32(step.addr() + 8));
                 let planes = e.mem.u32(f + 0x18);
-                let remaining = crate::native::to_float(step_time as f64 - time_left as f64);
+                let remaining = f32::from_bits(x87_quiet_bits(x87_store32(x87_sub(
+                    step_time,
+                    x87_m32(time_left.to_bits()),
+                ))));
                 let hit = e.mem.u32(me + 0x74).wrapping_add(hit_offset);
                 e.vcall(
                     me,
@@ -260,9 +265,12 @@ fn integrate_rounds(
         let mut factor = 0.0f32;
         if 0.0 != speed_squared {
             let scale = normalizing_scale(e, speed_squared);
-            let half: f64 = e.global(DOUBLE_HALF);
-            let keep_distance = e.mem.f32(me + 0x58);
-            factor = crate::native::to_float((scale as f64 * keep_distance as f64) * half);
+            let half = f64::from_bits(e.global::<u64>(DOUBLE_HALF));
+            let keep_distance = x87_m32(e.mem.u32(me + 0x58));
+            factor = f32::from_bits(x87_store32(x87_mul(
+                x87_mul(x87_load32(scale.to_bits()), keep_distance),
+                half,
+            )));
         }
         e.mem.set_f32(f + 0x114, factor);
         store4(e, f + 0xd0, [0.0; 4]);
@@ -360,11 +368,11 @@ fn integrate_rounds(
         if use_solved_step {
             let solved = load4(e, f + 0x90);
             let current = load4(e, f + 0x30);
-            let used = e.mem.f32(f + 0xb0);
-            time_left = crate::native::to_float(time_left as f64 - used as f64);
+            let used = x87_m32(e.mem.u32(f + 0xb0));
+            time_left = f32::from_bits(x87_store32(x87_sub(x87_load32(time_left.to_bits()), used)));
             store4(e, f + 0x30, add4(solved, current));
         } else {
-            e.mem.set_f64(f + 0xc0, time_left as f64);
+            e.mem.set_f64(f + 0xc0, x87_load32(time_left.to_bits()));
             let used = typed_call!(
                 FAMILY,
                 0x00ca_cc50,
@@ -377,7 +385,10 @@ fn integrate_rounds(
                     Ptr::<()>::new(f + 0x30)
                 )
             );
-            time_left = crate::native::to_float(e.mem.f64(f + 0xc0) - used as f64);
+            time_left = f32::from_bits(x87_store32(x87_sub(
+                e.mem.f64(f + 0xc0),
+                x87_load32(used.to_bits()),
+            )));
         }
         let solved = load4(e, f + 0x90);
         store4(e, me + 0x20, solved);

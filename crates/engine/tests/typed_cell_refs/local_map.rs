@@ -189,6 +189,8 @@ const GRASS_MULTIPLIERS: [u32; 4] = [0x3f40_0000, 0x4010_0000, 0xbe80_0000, 0x7f
 /// tests.
 const SCENE_AND_CULLING: &[u32] = &[
     CULLING_BASE_NEW,
+    CULLING_BEGIN,
+    CULLING_END,
     0x0066_b0d0,
     0x004b_c320,
     0x0045_0f90,
@@ -521,14 +523,6 @@ fn stand_ins(e: &mut Engine, parents: bool) {
             e.mem.set_u32(a[0] + 0x40 + 4 * i as u32, *w);
         }
         ret(a[0])
-    });
-    e.register(CULLING_BEGIN, |e, a| {
-        e.mem.set_u32(a[0] + 0x10, a[1]);
-        Ret::default()
-    });
-    e.register(CULLING_END, |e, a| {
-        e.mem.set_u32(a[0] + 0x10, 0xffff_ffff);
-        Ret::default()
     });
     e.register(ACCUMULATE_SCENE, count::<ACCUMULATED>);
     e.register(SCENE_DRAW, |e, a| {
@@ -865,7 +859,7 @@ impl PictureCase for Diff {
             .family(&game_update::GAME_UPDATE)
             .family(&multibound::MULTIBOUND)
             .family(&render::RENDER)
-            .family(&shader::SHADER)
+            .family_with_doubles(&shader::SHADER)
             .family(&extra_data::EXTRA_DATA)
             .family(&ai_queries::AI_QUERIES)
             .family(&scripts::SCRIPTS)
@@ -1270,7 +1264,7 @@ fn render_into() {
             };
             vec![t, case.word(1)]
         })
-        .goes_by_address(&[0x00bc_5c20])
+        .goes_by_address(&[0x00bc_5c20, 0x00b6_b7d0])
         .run()
         .assert_same();
 }

@@ -10,13 +10,8 @@ use engine_core::{args, typed_call, Engine};
 
 use super::FAMILY;
 
-/// `BSShader::BSShader` (`00be2200`), the shader's vtable (`010b8e80`) and the three words
-/// copied to +0xa0 (`011a9b7c`, `011a9b80`, `011a9b84`).
-const BS_SHADER_CONSTRUCT: u32 = 0x00be_2200;
 const SHADER_VTABLE: u32 = 0x010b_8e80;
 const SHADER_DEFAULT_WORDS: u32 = 0x011a_9b7c;
-/// `BSShader::~BSShader` (`00be0f10`), `00be0870` and the Ni free (`00aa1460`).
-const BS_SHADER_DESTRUCT: u32 = 0x00be_0f10;
 const SHADER_RELEASE: u32 = 0x00be_0870;
 /// The precipitation shader's global vertex shaders (`012005d0`, four pointers), pixel shaders
 /// (`012005c8`, two) and pass (`012005e0`).
@@ -55,19 +50,29 @@ pub(super) fn clear_pointer(e: &mut Engine, slot: u32) {
 }
 
 /// A pass pointer cleared: its count at +0x64 lowered, the pass deleted at 0, the slot cleared.
-fn clear_pass(e: &mut Engine, slot: u32) {
+pub(super) fn clear_pass(e: &mut Engine, slot: u32) {
     let pass = e.mem.u32(slot);
     if pass != 0 {
-        let left = e.mem.u32(pass + 0x64).wrapping_sub(1);
-        e.mem.set_u32(pass + 0x64, left);
-        if left == 0 {
-            typed_call!(
-                super::FAMILY,
-                0x00e8_0190,
-                super::d3d_pass::delete_or_recycle(e, Ptr::new(pass))
-            );
-        }
+        release_pass(e, pass);
         e.mem.set_u32(slot, 0);
+    }
+}
+
+pub(super) fn release_pass(e: &mut Engine, pass: u32) {
+    if pass != 0 {
+        release_held_pass(e, pass);
+    }
+}
+
+pub(super) fn release_held_pass(e: &mut Engine, pass: u32) {
+    let left = e.mem.u32(pass + 0x64).wrapping_sub(1);
+    e.mem.set_u32(pass + 0x64, left);
+    if left == 0 {
+        typed_call!(
+            super::FAMILY,
+            0x00e8_0190,
+            super::d3d_pass::delete_or_recycle(e, Ptr::new(pass))
+        );
     }
 }
 
@@ -88,7 +93,11 @@ fn clear_globals(e: &mut Engine) {
 /// `011a9b7c` copied to +0xa0.. and the byte +0x24 set to 1. Answers `this`.
 pub fn shader_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(BS_SHADER_CONSTRUCT, &args![base]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00be_2200,
+        crate::shader::shader_base::construct(e, crate::word_as(base))
+    );
     e.mem.set_u32(base, SHADER_VTABLE);
     e.mem.set_u32(base + 0x9c, 0);
     for offset in [0xa0u32, 0xa4, 0xa8] {
@@ -156,7 +165,11 @@ pub fn shader_destroy(e: &mut Engine, this: Ptr) {
     if held != 0 {
         release_reference(e, held);
     }
-    e.call(BS_SHADER_DESTRUCT, &args![base]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00be_0f10,
+        crate::shader::shader_base::destroy(e, crate::word_as(base))
+    );
 }
 
 // Typed from 00bb09b0
@@ -218,11 +231,6 @@ pub fn start_pass_384(e: &mut Engine, this: Ptr) {
     e.vcall(base, 0x128, &args![pass]);
 }
 
-/// The precipitation pass's callees: the new pass (`00e804d0`), the stage's creation
-/// (`00e7edf0`), default set-up (`00be0cf0`), filter mode (`00e7def0`) and set on the pass
-/// (`00e802b0`); the pass's render-state block maker (`00e7f5d0`) and setter (`00e7f430`).
-const NEW_PASS: u32 = 0x00e8_04d0;
-const SETUP_DEFAULT_STAGE: u32 = 0x00be_0cf0;
 /// The precipitation pass's render states, in order.
 const PRECIP_RENDER_STATES: [(u32, u32); 6] =
     [(7, 1), (0xe, 0), (0x17, 4), (0x1b, 1), (0x13, 5), (0x14, 6)];
@@ -263,7 +271,7 @@ pub(super) fn stage_release(e: &mut Engine, stage: u32) {
 
 /// A render state set on a pass: its block at +0x30 made first when null, then set with the
 /// state, the value and 1.
-fn pass_render_state(e: &mut Engine, pass: u32, state: u32, value: u32) {
+pub(super) fn pass_render_state(e: &mut Engine, pass: u32, state: u32, value: u32) {
     if e.mem.u32(pass + 0x30) == 0 {
         let block = typed_call!(
             super::FAMILY,
@@ -297,14 +305,14 @@ pub fn precipitation_pass(e: &mut Engine, _this: Ptr) -> bool {
     e.with_stack(4, |e, local| {
         let local = local.addr();
         e.mem.set_u32(local, 0);
-        e.call(NEW_PASS, &args![PASS]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00e8_04d0, crate::shader::decal_passes::new_pass(e, crate::word_as(PASS)));
         typed_call!(
             FAMILY,
             0x00e7_edf0,
             super::d3d_shader_declaration::create_new_stage(e, Ptr::new(local))
         );
         let stage = e.mem.u32(local);
-        e.call(SETUP_DEFAULT_STAGE, &args![stage, 0u32, 3u32, 2u32, 1u32]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00be_0cf0, crate::shader::shader_base::setup_stage(e, crate::word_as(stage), 0, 3, 2, crate::word_as(1u32)); words stage, 0u32, 3u32, 2u32, 1u32);
         let stage = e.mem.u32(local);
         typed_call!(
             crate::shader::FAMILY,

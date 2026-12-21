@@ -222,7 +222,11 @@ pub fn script_set_image_space_override(e: &mut Engine, a: ScriptArgs) -> bool {
         0x004e_3270,
         crate::game_update::image_space::image_space_manager(e)
     );
-    e.call(0x00b8_cb00, &args![manager, value]);
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00b8_cb00,
+        crate::shader::image_space::set_image_override(e, Ptr::new(manager), value)
+    );
     let manager = typed_call!(
         crate::game_update::FAMILY,
         0x004e_3270,
@@ -241,7 +245,11 @@ pub fn script_toggle_motion_blur(e: &mut Engine, a: ScriptArgs) -> bool {
     if !a.this_obj.is_null() {
         let property = e.vcall(a.this_obj.addr(), GET_PROPERTY, &args![]).u32();
         if property != 0 {
-            e.call(0x00ba_90a0, &args![property]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00ba_90a0,
+                crate::shader::base_property::toggle_motion(e, property)
+            );
         }
     }
     true
@@ -778,7 +786,16 @@ pub fn script_set_global_time_multiplier(e: &mut Engine, a: ScriptArgs) -> bool 
         return false;
     };
     let multiplier = f32::from_bits(multiplier);
-    e.call(0x00aa_4db0, &args![TIMER, multiplier, 1u32]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_4db0,
+        crate::bs_core::bstimer::bs_timer_set_global_time_multiplier(
+            e,
+            crate::word_as(TIMER),
+            crate::word_as(multiplier),
+            crate::word_as(1u32)
+        )
+    );
     let audio_manager = typed_call!(
         crate::audio::FAMILY,
         0x00ad_9060,
@@ -1042,9 +1059,20 @@ pub fn script_set_rumble(e: &mut Engine, a: ScriptArgs) -> bool {
             crate::crt::math::ftol2_sse(e, milliseconds)
         ))
         .u32();
-        e.call(
+        engine_core::typed_call!(
+            crate::bs_core::FAMILY,
             0x00a2_55b0,
-            &args![controls, left, right, duration, 0u32, 0u32, 0u32, 1u32],
+            crate::bs_core::xcontrols::controls_rumble(
+                e,
+                crate::word_as(controls),
+                crate::word_as(left),
+                crate::word_as(right),
+                crate::word_as(duration),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(1u32)
+            )
         );
     }
     true

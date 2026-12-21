@@ -31,11 +31,7 @@ const MAGIC_PROJECTILE_SAVE_SIZE: u32 = 0x0081_e830;
 /// `0081e570` (`thiscall`, `RET 4`) and `00570f70` (`thiscall`, `RET 4`): the constructor's
 /// two alternatives for its eleventh word (zero or not).
 const PROJECTILE_WITHOUT_LOCATION: u32 = 0x0081_e570;
-const SOUND_HANDLE_IS_VALID: u32 = 0x00ad_8ce0;
-const SOUND_HANDLE_STOP: u32 = 0x00ad_88f0;
-const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
 const SOUND_HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
-const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 /// `00933150` (`thiscall`, `RET 0x14`): makes a sound handle for the reference (the handle
 /// to fill, the form id, 1, flags, 1); answers the handle.
 const MAKE_SOUND_HANDLE: u32 = 0x0093_3150;
@@ -59,9 +55,6 @@ const PLAYER: u32 = 0x011d_ea3c;
 /// The save/load manager (`011de45c`), its version byte (`008df040`), its word save
 /// (`008579b0`, `RET 8`) and load (`008579e0`, `RET 8`), and a `bool` (`0047c850`).
 const SAVE_LOAD_MANAGER: u32 = 0x011d_e45c;
-/// The matrix from Euler angles (`00a59660`, `RET 0xC`).
-/// `BSUtilities::ProcessSelectiveUpdate` (`00c4b500`, `cdecl`, one word).
-const PROCESS_SELECTIVE_UPDATE: u32 = 0x00c4_b500;
 const CONTROLLER_MANAGERS: u32 = 0x011f_36ac;
 const FIND_SEQUENCE: u32 = 0x0047_a520;
 /// `"SpecialIdle_Projectile"`, `"SpecialIdle_AreaEffect"` and `"AreaEffect"`.
@@ -89,7 +82,6 @@ const MAGIC_LIGHT_SET_FLOAT: u32 = 0x0062_1b20;
 const CONTROLLER_WORLD: u32 = 0x0062_1ad0;
 const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
-const SET_WIREFRAME: u32 = 0x00b6_b910;
 /// `00626cb0` (`RET 4`): sets the collision filter word on the controller's object.
 const OBJECT_SET_FILTER: u32 = 0x0062_6cb0;
 /// The point helpers `00439ef0` (`RET 8`: a difference into an out point) and `00457990`
@@ -309,8 +301,18 @@ fn restart_flight_sound(e: &mut Engine, this: Ptr) {
     );
     let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, sound));
     let handle = this.addr().wrapping_add(0xb4);
-    if e.call(SOUND_HANDLE_IS_VALID, &args![handle]).bool() {
-        e.call(SOUND_HANDLE_RELEASE, &args![handle]);
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8ce0,
+        crate::bs_audio::handle::is_valid(e, crate::word_as(handle))
+    ))
+    .bool()
+    {
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8d10,
+            crate::bs_audio::handle::release(e, crate::word_as(handle))
+        );
     }
     e.with_stack(0x0c, |e, temporary| {
         let made = e
@@ -485,10 +487,30 @@ pub fn fn_0080fb30(e: &mut Engine, this: Ptr) {
         typed_call!(FAMILY, 0x0080_fc90, fn_0080fc90(e, f32::from_bits(value)));
     }
     let handle = base.wrapping_add(0xb4);
-    if e.call(SOUND_HANDLE_IS_VALID, &args![handle]).bool() {
-        e.call(SOUND_HANDLE_STOP, &args![handle]);
-        if e.call(SOUND_HANDLE_IS_VALID, &args![handle]).bool() {
-            e.call(SOUND_HANDLE_RELEASE, &args![handle]);
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8ce0,
+        crate::bs_audio::handle::is_valid(e, crate::word_as(handle))
+    ))
+    .bool()
+    {
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_88f0,
+            crate::bs_audio::handle::stop(e, crate::word_as(handle))
+        );
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8ce0,
+            crate::bs_audio::handle::is_valid(e, crate::word_as(handle))
+        ))
+        .bool()
+        {
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8d10,
+                crate::bs_audio::handle::release(e, crate::word_as(handle))
+            );
         }
     }
     // The exe tests the word, then its copy.
@@ -591,7 +613,11 @@ pub fn magic_ball_projectile_init_3d(e: &mut Engine, this: Ptr) {
             )
         );
     });
-    e.call(PROCESS_SELECTIVE_UPDATE, &args![node]);
+    engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c4_b500,
+        crate::geometry::utilities::selective_update(e, crate::word_as(node))
+    );
     let manager = controller_manager(e, node);
     if manager == 0 {
         return;
@@ -709,7 +735,11 @@ pub fn fn_0080feb0(e: &mut Engine, this: Ptr) {
         {
             e.vcall(controller, 0xd0, &args![0u32]);
             let object = typed_call!(FAMILY, 0x0081_0660, fn_00810660(e, Ptr::new(controller)));
-            e.call(SET_WIREFRAME, &args![object, 1u32]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_b910,
+                crate::shader::shader_util::wireframe(e, crate::word_as(object), 1)
+            );
         }
         typed_call!(
             crate::havok::FAMILY,
@@ -1358,8 +1388,18 @@ pub fn fn_00810aa0(
         }
     });
     let handle = base.wrapping_add(0xb4);
-    if e.call(SOUND_HANDLE_IS_VALID, &args![handle]).bool() {
-        e.call(SOUND_HANDLE_STOP, &args![handle]);
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8ce0,
+        crate::bs_audio::handle::is_valid(e, crate::word_as(handle))
+    ))
+    .bool()
+    {
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_88f0,
+            crate::bs_audio::handle::stop(e, crate::word_as(handle))
+        );
     }
     if typed_call!(
         crate::ai::FAMILY,
@@ -1508,7 +1548,11 @@ pub fn fn_00810aa0(
                     x87_quiet_bits(pz)
                 ],
             );
-            e.call(SOUND_HANDLE_PLAY, &args![handle, 0u32]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8830,
+                crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(0u32))
+            );
             typed_call!(
                 crate::dispatch::FAMILY,
                 0x0048_3710,

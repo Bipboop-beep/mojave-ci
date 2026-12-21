@@ -17,7 +17,7 @@ pub fn allocate_with_context(
     _unused_3: u32,
     _unused_4: u32,
 ) -> Ptr {
-    e.call(0x00aa_3e40, &args![this, size]).ptr()
+    e.call(0x00aa_3e40, &args![this, size]).ptr::<()>()
 }
 
 /// The CRT `free` (`_free`, `00ecd291`, cdecl, one word).
@@ -148,7 +148,7 @@ pub fn fn_00aa3a40(e: &mut Engine, this: Ptr<MemoryManager>) {
     while bucket < e.mem.u32(map + 4) {
         let entry = e.mem.u32(e.mem.u32(map + 8) + bucket * 4);
         if entry != 0 {
-            first = entry;
+            first = e.mem.u32(e.mem.u32(map + 8) + bucket * 4);
             break;
         }
         bucket += 1;
@@ -209,6 +209,7 @@ pub fn fn_00aa3cc0(
 ) {
     let tls = e.tls();
     let saved = e.mem.u32(tls + TLS_CONTEXT);
+    let tls = e.tls();
     e.mem.set_u32(tls + TLS_CONTEXT, 3);
     if block_size < 8 {
         let tls = e.tls();
@@ -244,7 +245,7 @@ const REALLOC: u32 = 0x00ec_cf5d;
 /// `this`), copies the smaller of the two sizes, and frees the old block with `Deallocate` (on
 /// `this`); otherwise it is `_realloc(block, size)`. Returns the new block.
 pub fn fn_00aa4150(e: &mut Engine, this: Ptr<MemoryManager>, block: u32, size: u32) -> u32 {
-    let mut old_size = fn_00aa44c0(e, this, block);
+    let mut old_size = e.call(0x00aa_44c0, &args![this, block]).u32();
     if old_size == 0 {
         return e.call(REALLOC, &args![block, size]).u32();
     }
@@ -379,7 +380,7 @@ pub fn fn_00aa4200(
     _unused_4: u32,
     _unused_5: u32,
 ) -> u32 {
-    let mut old_size = fn_00aa44c0(e, this, block);
+    let mut old_size = e.call(0x00aa_44c0, &args![this, block]).u32();
     if old_size == 0 {
         return e.call(REALLOC, &args![block, size]).u32();
     }

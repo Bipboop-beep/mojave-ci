@@ -152,6 +152,7 @@ fn active_effect_destructs() {
             .set_u32(this + 0x40, if c.word(0) != 0 { HIT } else { 0 });
         vec![this]
     })
+    .goes_by_address(&[0x00ad_8ce0, 0x00ad_88f0, 0x00ad_8d10])
     .run()
     .assert_same();
 }
@@ -180,6 +181,7 @@ fn active_effect_deletes() {
             .set_u32(this + 0x40, if c.word(0) != 0 { HIT } else { 0 });
         vec![this, c.word(2)]
     })
+    .goes_by_address(&[0x00ad_8ce0, 0x00ad_88f0, 0x00ad_8d10])
     .run()
     .assert_same();
 }

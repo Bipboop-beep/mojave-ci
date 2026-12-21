@@ -1,6 +1,8 @@
 //! Differential tests for all 27 `NiObjectNET` functions (`00a5b870`..`00a5ca80`).
 
-use super::math_world::{object_viewer_doubles, sync_doubles};
+use super::math_world::{
+    object_viewer_doubles, register_stream_doubles, stream_tables, sync_doubles,
+};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::MAIN_THREAD;
@@ -30,13 +32,6 @@ const NAME_ADDRESS: u32 = 0x00a6_2660;
 const LINK_STUB: u32 = 0x00a8_9af0;
 const CLEAR_WORD_AT_8: u32 = 0x00aa_0fe0;
 const USHORT_ARRAY_GROW: u32 = 0x00a5_b790;
-const STREAM_LOAD_FIXED: u32 = 0x00a6_4df0;
-const STREAM_LOAD_CSTR: u32 = 0x00a6_4ea0;
-const STREAM_READ_MULTI: u32 = 0x00a6_4670;
-const STREAM_READ_LINK: u32 = 0x00a6_45b0;
-const STREAM_GET_OBJ: u32 = 0x00a6_3430;
-const STREAM_GET_COUNT: u32 = 0x00a6_3460;
-const STREAM_SAVE_FIXED: u32 = 0x00a6_41f0;
 const CONTROLLER_HEAD_ASSIGN: u32 = 0x00a5_f860;
 const NI_POINTER_DESTRUCT: u32 = 0x0045_cec0;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
@@ -596,11 +591,6 @@ fn object_net_streaming_lifecycle_and_cloning() {
     .inputs(&[Input::Of(&[0x0500_000a, 0x0500_000b, 0x1401_0001])])
     .setup(|e, c| {
         let _ = init_world(e);
-        e.register(STREAM_LOAD_FIXED, |_, _| Ret::default());
-        e.register(STREAM_LOAD_CSTR, |_, _| Ret::default());
-        e.register(STREAM_READ_MULTI, |_, _| Ret::default());
-        e.register(STREAM_READ_LINK, |_, _| Ret::default());
-        e.register(0x00a6_34e0, |_, _| 0u32.into_ret());
         e.register(0x00ff_2a44, |e, a| {
             e.mem.set_u32(a[1], 0);
             a[2].into_ret()
@@ -610,7 +600,10 @@ fn object_net_streaming_lifecycle_and_cloning() {
         e.mem.set_u32(vt + 0x84, 0x00ff_2a48);
         let obj = e.mem.alloc(0x18);
         e.mem.set_u32(obj, vt);
-        let stream = e.mem.alloc(0x260);
+        // `NiStream`'s fixed-string and link-id loads (the family's) run on the stream's tables.
+        register_stream_doubles(e);
+        let stream = e.mem.alloc(0x5c4);
+        stream_tables(e, stream);
         let input = e.mem.alloc(0x10);
         e.mem.set_u32(input + 4, 0);
         e.mem.set_u32(input + 8, 0x00ff_2a44);
@@ -637,22 +630,26 @@ fn object_net_streaming_lifecycle_and_cloning() {
         let ctrl = e.mem.alloc(0x38);
         e.mem.set_u32(ctrl, vt);
         e.mem.set_u32(ctrl + 4, 1);
-        e.register(STREAM_GET_COUNT, |_, _| 2u32.into_ret());
-        let step = std::rc::Rc::new(std::cell::Cell::new(0u32));
-        let st = step.clone();
-        e.register_double(STREAM_GET_OBJ, move |_, _| {
-            let n = st.get();
-            st.set(n + 1);
-            match n {
+        let obj = e.mem.alloc(0x18);
+        // `GetNumberOfLinkIDs` and `GetObjectFromLinkID` (the family's) take the stream's tables in
+        // order: every block counts two; the link ids name objects 0, 1, 2..., which are the two
+        // extras, then the controller.
+        let stream = e.mem.alloc(0x5c4);
+        stream_tables(e, stream);
+        e.mem.set_u32(stream + 0xd8, c.word(0));
+        let blocks = e.mem.u32(stream + 0x264);
+        let ids = e.mem.u32(stream + 0x254);
+        let objects = e.mem.u32(stream + 0x1f0);
+        for k in 0..0x100u32 {
+            e.mem.set_u32(blocks + 4 * k, 2);
+            e.mem.set_u32(ids + 4 * k, k);
+            let object = match k {
                 0 => x1,
                 1 => x2,
                 _ => ctrl,
-            }
-            .into_ret()
-        });
-        let obj = e.mem.alloc(0x18);
-        let stream = e.mem.alloc(0x100);
-        e.mem.set_u32(stream + 0xd8, c.word(0));
+            };
+            e.mem.set_u32(objects + 4 * k, object);
+        }
         vec![obj, stream]
     })
     .run()
@@ -811,12 +808,13 @@ fn object_net_save_postlink_destructors_equality_and_viewer() {
     .setup(|e, c| {
         let _ = init_world(e);
         let vt = make_vtable(e);
-        e.register(STREAM_SAVE_FIXED, |_, _| Ret::default());
         e.register(FAKE_WRITE, |_, a| a[2].into_ret());
         e.register(FAKE_STREAM_SAVE_LINK, |_, _| Ret::default());
         let svt = e.mem.alloc(0x40);
         e.mem.set_u32(svt + 0x30, FAKE_STREAM_SAVE_LINK);
-        let stream = e.mem.alloc(0x260);
+        // `SaveFixedString` (the family's) looks the name up in the stream's table and writes it.
+        let stream = e.mem.alloc(0x5c4);
+        stream_tables(e, stream);
         let out = e.mem.alloc(0x10);
         e.mem.set_u32(out + 4, 8);
         e.mem.set_u32(out + 0xc, FAKE_WRITE);

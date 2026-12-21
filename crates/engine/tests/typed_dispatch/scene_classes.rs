@@ -1093,6 +1093,7 @@ fn scene_node_build_shared_compound_frustum() {
         e.mem.set_u32(portal + 0x100, second);
         vec![node, 0x00ca_3e7a, portal]
     })
+    .goes_by_address(&[0x00c4_9850])
     .run()
     .assert_same();
 }

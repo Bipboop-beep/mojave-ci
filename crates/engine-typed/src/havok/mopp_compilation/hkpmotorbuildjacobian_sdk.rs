@@ -22,19 +22,22 @@ pub fn hk_calc_motor_data(e: &mut Engine, motor: Ptr, input: Ptr, output: Ptr) {
         1 => {
             let speed = fld(e, input + 0x14);
             let block_factor = fld(e, block + 0xc);
-            let reached = crate::native::to_float((fld(e, motor + 0x1c) * speed) * block_factor);
-            let difference = crate::native::to_float(speed - f64::from(reached));
-            let step = crate::native::to_float(fld(e, motor + 0x20) * block_factor);
+            let reached = crate::native::to_float(x87_mul(
+                x87_mul(fld(e, motor + 0x1c), speed),
+                block_factor,
+            ));
+            let difference = crate::native::to_float(x87_sub(speed, f64::from(reached)));
+            let step = crate::native::to_float(x87_mul(fld(e, motor + 0x20), block_factor));
             let moved = if step < difference.abs() {
                 let step = if 0.0 < difference { step } else { -step };
-                crate::native::to_float(f64::from(reached) + f64::from(step))
+                crate::native::to_float(x87_add(f64::from(reached), f64::from(step)))
             } else {
                 crate::native::to_float(speed)
             };
             let magnitude = f64::from(crate::native::to_float(speed).abs());
             let margin = fld(e, input + 0xc);
-            let lower = crate::native::to_float((-magnitude) - margin);
-            let upper = crate::native::to_float(magnitude - margin);
+            let lower = crate::native::to_float(x87_sub(-magnitude, margin));
+            let upper = crate::native::to_float(x87_sub(magnitude, margin));
             let limited = if moved < lower {
                 lower
             } else if upper < moved {
@@ -42,9 +45,10 @@ pub fn hk_calc_motor_data(e: &mut Engine, motor: Ptr, input: Ptr, output: Ptr) {
             } else {
                 moved
             };
-            let shifted = crate::native::to_float(
-                (f64::from(limited) + fld(e, input + 0x10)) * fld(e, block + 0x10),
-            );
+            let shifted = crate::native::to_float(x87_mul(
+                x87_add(f64::from(limited), fld(e, input + 0x10)),
+                fld(e, block + 0x10),
+            ));
             let axis = copy_bits(e, motor + 0x10);
             [
                 copy_bits(e, input + 0xc),
@@ -59,9 +63,10 @@ pub fn hk_calc_motor_data(e: &mut Engine, motor: Ptr, input: Ptr, output: Ptr) {
             let shifted = if e.mem.u8(motor + 0x1c) == 0 {
                 copy_bits(e, motor + 0x18)
             } else {
-                crate::native::to_float(
-                    (fld(e, input + 0x14) + fld(e, input + 0x10)) * fld(e, block + 0x10),
-                )
+                crate::native::to_float(x87_mul(
+                    x87_add(fld(e, input + 0x14), fld(e, input + 0x10)),
+                    fld(e, block + 0x10),
+                ))
                 .to_bits()
             };
             [
@@ -74,11 +79,15 @@ pub fn hk_calc_motor_data(e: &mut Engine, motor: Ptr, input: Ptr, output: Ptr) {
             ]
         }
         3 => {
-            let total = crate::native::to_float(fld(e, input + 0x14) + fld(e, input + 0x10));
-            let inverse = crate::native::to_float(1.0 / fld(e, input));
+            let total =
+                crate::native::to_float(x87_add(fld(e, input + 0x14), fld(e, input + 0x10)));
+            let inverse = crate::native::to_float(x87_div(1.0, fld(e, input)));
             let scale = f64::from(x87_quiet(e.mem.f32(block)));
-            let first = ((fld(e, motor + 0x14) * scale) * scale) * f64::from(inverse);
-            let second = f64::from(inverse) * (scale * fld(e, motor + 0x18));
+            let first = x87_mul(
+                x87_mul(x87_mul(fld(e, motor + 0x14), scale), scale),
+                f64::from(inverse),
+            );
+            let second = x87_mul(f64::from(inverse), x87_mul(scale, fld(e, motor + 0x18)));
             [
                 total.to_bits(),
                 0,

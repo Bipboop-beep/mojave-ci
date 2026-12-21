@@ -215,7 +215,12 @@ pub fn fn_0056eab0(e: &mut Engine, this: Ptr) {
         // BSXFlags extra on the node
         let object = e.call(NI_OPERATOR_NEW, &args![0x10u32]).u32();
         let flags = if object != 0 {
-            e.call(0x00c4_2f70, &args![object]).u32()
+            engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                0x00c4_2f70,
+                crate::nimain::flags::construct(e, engine_core::Ptr::new(object))
+            )
+            .addr()
         } else {
             0
         };
@@ -503,7 +508,12 @@ pub fn fn_0056f140(e: &mut Engine, this: Ptr) {
         // BSXFlags on the node
         let object = e.call(NI_OPERATOR_NEW, &args![0x10u32]).u32();
         let flags = if object != 0 {
-            e.call(0x00c4_2f70, &args![object]).u32()
+            engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                0x00c4_2f70,
+                crate::nimain::flags::construct(e, engine_core::Ptr::new(object))
+            )
+            .addr()
         } else {
             0
         };
@@ -620,7 +630,16 @@ pub fn fn_0056f700(e: &mut Engine, this: Ptr) {
             }
             let cell = parent_cell(e, me);
             let tes = e.global::<u32>(GLOBAL_TES);
-            let priority = e.call(0x0045_8be0, &args![tes, cell, 0u32]).u32();
+            let priority = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_8be0,
+                crate::cell_refs::tes_p2::tes_get_cell_priority(
+                    e,
+                    crate::word_as(tes),
+                    crate::word_as(cell),
+                    crate::word_as(0u32)
+                )
+            );
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0044_4850,

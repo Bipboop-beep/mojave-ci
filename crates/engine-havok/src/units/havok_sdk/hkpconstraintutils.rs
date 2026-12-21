@@ -152,15 +152,21 @@ fn body_inertia_sum(e: &mut Engine, body: u32, source_basis: u32, matrices: u32)
     }
     e.call(MATRIX_TRANSPOSE, &args![basis]);
     e.call(MATRIX_CHANGE_BASIS, &args![inertia, basis]);
-    let element = |e: &Engine, offset: u32| x87_load32(e.mem.u32(inertia + offset));
-    let lower = x87_store32(x87_add(element(e, 0x28), element(e, 0x24)));
-    let upper = x87_store32(x87_add(element(e, 0x18), element(e, 0x14)));
-    let mut sum = x87_store32(x87_add(x87_load32(lower), x87_load32(upper)));
+    let element = |e: &Engine, offset: u32| e.mem.u32(inertia + offset);
+    let lower = x87_store32(x87_add(
+        x87_load32(element(e, 0x28)),
+        x87_m32(element(e, 0x24)),
+    ));
+    let upper = x87_store32(x87_add(
+        x87_load32(element(e, 0x18)),
+        x87_m32(element(e, 0x14)),
+    ));
+    let mut sum = x87_store32(x87_add(x87_load32(lower), x87_m32(upper)));
     let epsilon = x87_load32(e.mem.u32(FLOAT_EPSILON));
     let mass_factor = e.mem.u32(body + 0x1ac);
     if epsilon < f64::from(f32::from_bits(mass_factor)) {
         let divisor = e.mem.u32(body + 0x1ac);
-        sum = x87_store32(x87_div(x87_load32(sum), x87_load32(divisor)));
+        sum = x87_store32(x87_div(x87_load32(sum), x87_m32(divisor)));
     }
     sum
 }

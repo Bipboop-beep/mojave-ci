@@ -47,7 +47,7 @@ pub fn hk_matrix3_invert(e: &mut Engine, this: Ptr, epsilon: f32) -> u32 {
     let cofactor0 = subps(mulps(c2_d2, c1_c9), mulps(c2_c9, c1_d2));
     let determinant = sum_of_products(mulps(c0, cofactor0));
     let absolute = x87_load32(x87_quiet_bits(determinant.to_bits()) & 0x7fff_ffff);
-    let limit = rounded(eps * rounded(eps * eps));
+    let limit = x87_mul(eps, x87_mul(eps, eps));
     if absolute.partial_cmp(&limit) != Some(std::cmp::Ordering::Greater) {
         return 1;
     }
@@ -68,5 +68,3 @@ pub fn hk_matrix3_invert(e: &mut Engine, this: Ptr, epsilon: f32) -> u32 {
     );
     0
 }
-
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;

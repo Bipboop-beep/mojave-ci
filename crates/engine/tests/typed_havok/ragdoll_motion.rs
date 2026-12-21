@@ -257,6 +257,7 @@ const WORLD_TRANSFORM_FETCH: u32 = 0x0062_c250;
 const WRAPPED_DATA: u32 = 0x00cd_f6c0;
 const X87_SQRT: u32 = 0x00ec_6040;
 const MOTION_CALLS: &[u32] = &[
+    GET_OBJECT_BY_NAME,
     0x0040_6d00,
     0x00e9_2760,
     0x0043_f8d0,
@@ -6435,6 +6436,7 @@ fn motion_load_binary() {
         2 => prepare_load_binary_limits_the_velocity_and_fixes_massless_bodies(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00a6_4670])
     .run()
     .assert_same();
 }
@@ -6813,6 +6815,7 @@ fn motion_do_pose_matching() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00ce_18f0, 0x00ce_11f0])
+    .goes_by_address(&[0x00aa_4d80])
     .run()
     .assert_same();
 }
@@ -6975,6 +6978,7 @@ fn motion_do_ragdoll_feedback() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00ce_18f0, 0x00ce_3a00])
+    .goes_by_address(&[0x00aa_4d80])
     .run()
     .assert_same();
 }
@@ -6997,6 +7001,7 @@ fn motion_set_ragdoll_feedback_active() {
         4 => prepare_set_ragdoll_feedback_active_switches_back_when_it_is_turned_off(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00aa_4d80])
     .run()
     .assert_same();
 }
@@ -7085,6 +7090,7 @@ fn motion_initialize_controller() {
         0x00cd_b400,
         0x00ce_61c0,
     ])
+    .goes_by_address(&[0x00b5_82b0])
     .run()
     .assert_same();
 }

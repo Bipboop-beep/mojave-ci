@@ -1,10 +1,8 @@
 //! `BSMain/bsfurnituremarker.obj` (Xbox PDB source unit), subsystem `BSMain`: its functions in
 //! FalloutNV.exe 1.4.0.525, translated (docs/ENGINE_CRATE.md).
 //!
-//! x87 note: `FurnitureMark::SetHeading` computes in extended precision and
-//! stores `float` results. The translation computes in `f64` and rounds to
-//! `f32` at each store; the product it truncates (a `float` times 1000) is
-//! exact in `f64`.
+//! Heading normalization stores single-precision angles. The final multiplication follows
+//! the active x87 precision before the result is truncated to a signed integer.
 
 #[allow(unused_imports)]
 use crate::prelude::*;
@@ -74,17 +72,21 @@ fn truncate_to_i32(value: f64) -> i32 {
 /// as it is), and stores the heading times 1000, truncated, as the low 16
 /// bits at `+0xc`.
 pub fn furniture_mark_set_heading(e: &mut Engine, this: Ptr<FurnitureMark>, heading: f32) {
-    let circle: f32 = e.global(FULL_CIRCLE);
-    let zero: f64 = e.global(ZERO);
-    let mut heading = heading;
-    while (heading as f64) < zero {
-        heading = (heading as f64 + circle as f64) as f32;
+    let mut heading = heading.to_bits();
+    while x87_load32(heading) < e.global::<f64>(ZERO) {
+        heading = x87_store32(x87_add(
+            x87_load32(heading),
+            x87_m32(e.mem.u32(FULL_CIRCLE)),
+        ));
     }
-    while (circle as f64) <= heading as f64 {
-        heading = (heading as f64 - circle as f64) as f32;
+    while x87_load32(heading) >= x87_load32(e.mem.u32(FULL_CIRCLE)) {
+        heading = x87_store32(x87_sub(
+            x87_load32(heading),
+            x87_m32(e.mem.u32(FULL_CIRCLE)),
+        ));
     }
     let scale: f64 = e.global(HEADING_SCALE);
-    let scaled = truncate_to_i32(heading as f64 * scale);
+    let scaled = truncate_to_i32(engine_core::x87::x87_mul(x87_load32(heading), scale));
     e.set(this, FurnitureMark::sHeading, scaled as u16);
 }
 
@@ -221,11 +223,11 @@ pub fn ni_t_array_furniture_mark_constructor(
     e.mem.set_u16(base + 0xe, grow_by);
     e.mem.set_u16(base + 0xa, 0);
     e.mem.set_u16(base + 0xc, 0);
-    let count = u32::from(e.mem.u16(base + 8));
-    if count == 0 {
+    if e.mem.u16(base + 8) == 0 {
         e.mem.set_u32(base + 4, 0);
     } else {
-        let block = fn_00c54bc0(e, count);
+        let count = u32::from(e.mem.u16(base + 8));
+        let block = e.call(0x00c5_4bc0, &args![count]).u32();
         e.mem.set_u32(base + 4, block);
     }
     this
@@ -254,7 +256,13 @@ pub fn ni_t_array_furniture_mark_set_size(e: &mut Engine, this: Ptr, new_size: u
             while u32::from(index) < u32::from(e.mem.u16(base + 0xa)) {
                 default_mark(e, compared);
                 let slot = (u32::from(index) << 4).wrapping_add(e.mem.u32(base + 4));
-                if !furniture_mark_operator_eq(e, Ptr::new(slot), Ptr::new(compared)) {
+                if !e
+                    .call(
+                        0x00c5_4cc0,
+                        &args![Ptr::<()>::new(slot), Ptr::<()>::new(compared)],
+                    )
+                    .bool()
+                {
                     default_mark(e, shrunk);
                     let slot = e.mem.u32(base + 4).wrapping_add(u32::from(index) << 4);
                     copy_mark(e, slot, shrunk);
@@ -269,7 +277,7 @@ pub fn ni_t_array_furniture_mark_set_size(e: &mut Engine, this: Ptr, new_size: u
         e.mem.set_u16(base + 8, new_size as u16);
         if new_size != 0 {
             let capacity = u32::from(e.mem.u16(base + 8));
-            let block = fn_00c54bc0(e, capacity);
+            let block = e.call(0x00c5_4bc0, &args![capacity]).u32();
             e.mem.set_u32(base + 4, block);
             let mut index = 0u16;
             while u32::from(index) < u32::from(e.mem.u16(base + 0xa)) {
@@ -300,30 +308,35 @@ pub fn ni_t_array_furniture_mark_set_size(e: &mut Engine, this: Ptr, new_size: u
 /// item over a non-empty slot one less. Then the item's 16 bytes are copied into the slot.
 pub fn ni_t_array_furniture_mark_set_at(e: &mut Engine, this: Ptr, index: u32, item: Ptr) {
     let base = this.addr();
-    let guard = e.global::<u32>(EMPTY_MARK_GUARD);
-    if guard & 1 == 0 {
+    if e.global::<u32>(EMPTY_MARK_GUARD) & 1 == 0 {
+        let guard = e.global::<u32>(EMPTY_MARK_GUARD);
         e.set_global::<u32>(EMPTY_MARK_GUARD, guard | 1);
         e.set_global::<u16>(EMPTY_MARK + 0xc, 0);
         e.set_global::<u8>(EMPTY_MARK + 0xe, 0);
     }
-    let empty = Ptr::new(EMPTY_MARK);
+    let empty = Ptr::<()>::new(EMPTY_MARK);
     let count_by = |e: &mut Engine, delta: i16| {
         let count = e.mem.u16(base + 0xc);
         e.mem.set_u16(base + 0xc, count.wrapping_add(delta as u16));
     };
     if index >= u32::from(e.mem.u16(base + 0xa)) {
         e.mem.set_u16(base + 0xa, index.wrapping_add(1) as u16);
-        if !furniture_mark_operator_eq(e, Ptr::new(item.addr()), empty) {
+        if !e
+            .call(0x00c5_4cc0, &args![Ptr::<()>::new(item.addr()), empty])
+            .bool()
+        {
             count_by(e, 1);
         }
     } else {
+        let item_empty = e
+            .call(0x00c5_4cc0, &args![Ptr::<()>::new(item.addr()), empty])
+            .bool();
         let slot = (index << 4).wrapping_add(e.mem.u32(base + 4));
-        if !furniture_mark_operator_eq(e, Ptr::new(item.addr()), empty) {
-            if furniture_mark_operator_eq(e, Ptr::new(slot), empty) {
-                count_by(e, 1);
-            }
-        } else if !furniture_mark_operator_eq(e, Ptr::new(slot), empty) {
-            count_by(e, -1);
+        let slot_empty = e
+            .call(0x00c5_4cc0, &args![Ptr::<()>::new(slot), empty])
+            .bool();
+        if item_empty != slot_empty {
+            count_by(e, if item_empty { -1 } else { 1 });
         }
     }
     let slot = e.mem.u32(base + 4).wrapping_add(index << 4);
@@ -338,9 +351,9 @@ pub fn ni_t_array_furniture_mark_add(e: &mut Engine, this: Ptr, item: Ptr) -> u3
     let index = u32::from(e.mem.u16(base + 0xa));
     if index >= u32::from(e.mem.u16(base + 8)) {
         let grown = u32::from(e.mem.u16(base + 0xe)).wrapping_add(index);
-        ni_t_array_furniture_mark_set_size(e, this, grown);
+        e.call(0x00c5_4850, &args![this, grown]);
     }
-    ni_t_array_furniture_mark_set_at(e, this, index, item);
+    e.call(0x00c5_4a30, &args![this, index, item]);
     index
 }
 
@@ -362,7 +375,7 @@ pub fn furniture_mark_load_binary(e: &mut Engine, this: Ptr<FurnitureMark>, stre
     if heading < 0 {
         let radians = x87_div(f64::from(heading), e.global::<f64>(HEADING_SCALE));
         let stored = x87_quiet_bits(x87_store32(radians));
-        furniture_mark_set_heading(e, this, f32::from_bits(stored));
+        e.call(0x00c5_4550, &args![this, f32::from_bits(stored)]);
     }
 }
 
@@ -384,9 +397,10 @@ pub fn bs_furniture_marker_constructor(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
     e.call(EXTRA_DATA_DEFAULT_CONSTRUCTOR, &args![this]);
     e.mem.set_u32(base, VTABLE_FURNITURE_MARKER);
-    ni_t_array_furniture_mark_constructor(e, Ptr::new(base + 0xc), 0, 1);
+    e.call(0x00c5_4c50, &args![Ptr::<()>::new(base + 0xc), 0, 1])
+        .ptr::<()>();
     e.mem.set_u32(base + 0xc, VTABLE_OBJECT_ARRAY);
-    fn_00c543e0(e, this);
+    e.call(0x00c5_43e0, &args![this]);
     this
 }
 
@@ -412,7 +426,7 @@ pub fn bs_furniture_marker_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    bs_furniture_marker_destructor(e, this);
+    e.call(0x00c5_3fa0, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_DELETE, &args![this, 0x1cu32]);
     }
@@ -436,13 +450,17 @@ pub fn bs_furniture_marker_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             return;
         }
         let total = e.mem.u32(count);
-        ni_t_array_furniture_mark_set_size(e, Ptr::new(base + 0xc), total);
+        e.call(0x00c5_4850, &args![Ptr::<()>::new(base + 0xc), total]);
         e.mem.set_u16(mark + 0xc, 0);
         e.mem.set_u8(mark + 0xe, 0xff);
         let mut index = 0u32;
         while index < e.mem.u32(count) {
-            furniture_mark_load_binary(e, Ptr::new(mark), stream);
-            ni_t_array_furniture_mark_add(e, Ptr::new(base + 0xc), Ptr::new(mark));
+            e.call(0x00c5_45d0, &args![Ptr::<()>::new(mark), stream]);
+            e.call(
+                0x00c5_4b70,
+                &args![Ptr::<()>::new(base + 0xc), Ptr::<()>::new(mark)],
+            )
+            .u32();
             index += 1;
         }
     });
@@ -458,7 +476,9 @@ pub fn fn_00c54210(e: &mut Engine) -> u32 {
     let object = if block == 0 {
         0
     } else {
-        bs_furniture_marker_constructor(e, Ptr::new(block)).addr()
+        e.call(0x00c5_3f10, &args![Ptr::<()>::new(block)])
+            .ptr::<()>()
+            .addr()
     };
     e.call(SET_NAME, &args![object, CREATED_NAME]);
     object
@@ -521,8 +541,8 @@ pub fn fn_00c546c0(e: &mut Engine) {
 pub fn fn_00c54760(e: &mut Engine) {
     let string = e.global::<u32>(FURNITURE_MARKER_NAME);
     if string != 0 {
-        let handle = e.mem.u32(string);
-        if handle != e.global::<u32>(FIXED_STRING_EMPTY) {
+        if e.mem.u32(string) != e.global::<u32>(FIXED_STRING_EMPTY) {
+            let handle = e.mem.u32(string);
             e.call(INTERLOCKED_DECREMENT, &args![handle.wrapping_sub(8)]);
         }
         if std::hint::black_box(1u32) & 1 != 0 {
@@ -599,11 +619,14 @@ pub fn bs_furniture_marker_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), count);
         e.call(SAVE_COUNT, &args![stream, local]);
+        // SaveBinary passes the loop bound by address to the stream.
+        let mut index = 0u32;
+        while index < e.mem.u32(local.addr()) {
+            let mark = (index << 4).wrapping_add(e.mem.u32(this.addr() + MARK_DATA));
+            e.call(0x00c5_4660, &args![Ptr::<()>::new(mark), stream]);
+            index += 1;
+        }
     });
-    for index in 0..count {
-        let mark = (index << 4).wrapping_add(e.mem.u32(this.addr() + MARK_DATA));
-        furniture_mark_save_binary(e, Ptr::new(mark), stream);
-    }
 }
 
 // Translated from 00c541e0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -622,43 +645,44 @@ pub fn bs_furniture_marker_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> u8
 /// float). Each string is added through `0096a610` with its local's address.
 pub fn bs_furniture_marker_get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.call(EXTRA_DATA_GET_VIEWER_STRINGS, &args![this, strings]);
-    let add = |e: &mut Engine, text: u32| {
-        e.with_stack(4, |e, slot| {
+    e.with_stack(0x18, |e, slots| {
+        let add = |e: &mut Engine, offset: u32, text: u32| {
+            let slot = Ptr::<()>::new(slots.addr() + offset);
             e.mem.set_u32(slot.addr(), text);
             e.call(STRINGS_ADD, &args![strings, slot]);
-        });
-    };
-    let class_name = e.global::<u32>(FURNITURE_MARKER_RTTI);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
-    add(e, text);
-    let count = u32::from(e.mem.u16(this.addr() + MARK_COUNT));
-    let text = e
-        .call(NI_GET_VIEWER_STRING_INT, &args![NAME_MARKS, count])
-        .u32();
-    add(e, text);
-    for index in 0..count {
+        };
+        let class_name = e.global::<u32>(FURNITURE_MARKER_RTTI);
+        let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+        add(e, 0x14, text);
+        let count = u32::from(e.mem.u16(this.addr() + MARK_COUNT));
         let text = e
-            .call(NI_GET_VIEWER_STRING_INT, &args![NAME_MARK, index])
+            .call(NI_GET_VIEWER_STRING_INT, &args![NAME_MARKS, count])
             .u32();
-        add(e, text);
-        let mark = (index << 4).wrapping_add(e.mem.u32(this.addr() + MARK_DATA));
-        let number = u32::from(e.mem.u8(mark + 0xe));
-        let text = e
-            .call(NI_GET_VIEWER_STRING_INT, &args![NAME_NUMBER, number])
-            .u32();
-        add(e, text);
-        let text = e
-            .call(POINT_GET_VIEWER_STRING, &args![mark, NAME_POSITION])
-            .u32();
-        add(e, text);
-        let scale: f64 = e.global(HEADING_SCALE);
-        let heading = f64::from(i32::from(e.mem.u16(mark + 0xc)));
-        let heading = x87_store32(x87_div(heading, scale));
-        let text = e
-            .call(NI_GET_VIEWER_STRING_FLOAT, &args![NAME_HEADING, heading])
-            .u32();
-        add(e, text);
-    }
+        add(e, 0x10, text);
+        for index in 0..count {
+            let text = e
+                .call(NI_GET_VIEWER_STRING_INT, &args![NAME_MARK, index])
+                .u32();
+            add(e, 0xc, text);
+            let mark = (index << 4).wrapping_add(e.mem.u32(this.addr() + MARK_DATA));
+            let number = u32::from(e.mem.u8(mark + 0xe));
+            let text = e
+                .call(NI_GET_VIEWER_STRING_INT, &args![NAME_NUMBER, number])
+                .u32();
+            add(e, 8, text);
+            let text = e
+                .call(POINT_GET_VIEWER_STRING, &args![mark, NAME_POSITION])
+                .u32();
+            add(e, 4, text);
+            let heading = f64::from(i32::from(e.mem.u16(mark + 0xc)));
+            let scale: f64 = e.global(HEADING_SCALE);
+            let heading = x87_store32(x87_div(heading, scale));
+            let text = e
+                .call(NI_GET_VIEWER_STRING_FLOAT, &args![NAME_HEADING, heading])
+                .u32();
+            add(e, 0, text);
+        }
+    });
 }
 
 // Translated from 00c54490 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -671,24 +695,23 @@ pub fn bs_furniture_marker_get_viewer_strings(e: &mut Engine, this: Ptr, strings
 pub fn fn_00c54490(e: &mut Engine, this: Ptr, mark: Ptr) {
     let t = this.addr();
     let mut count = u32::from(e.mem.u16(t + MARK_COUNT));
-    let number = e.mem.u8(mark.addr() + 0xe);
     let mut position = 0u32;
     while position < count {
         let existing = (position << 4).wrapping_add(e.mem.u32(t + MARK_DATA));
-        if number < e.mem.u8(existing + 0xe) {
+        if e.mem.u8(existing + 0xe) > e.mem.u8(mark.addr() + 0xe) {
             break;
         }
         position += 1;
     }
-    let array = Ptr::new(t + MARKS);
-    ni_t_array_furniture_mark_add(e, array, mark);
+    let array = Ptr::<()>::new(t + MARKS);
+    e.call(0x00c5_4b70, &args![array, mark]).u32();
     if position < count {
         while count > position {
             let previous = ((count - 1) << 4).wrapping_add(e.mem.u32(t + MARK_DATA));
-            ni_t_array_furniture_mark_set_at(e, array, count, Ptr::new(previous));
+            e.call(0x00c5_4a30, &args![array, count, Ptr::<()>::new(previous)]);
             count -= 1;
         }
-        ni_t_array_furniture_mark_set_at(e, array, position, mark);
+        e.call(0x00c5_4a30, &args![array, position, mark]);
     }
 }
 
@@ -698,7 +721,10 @@ pub fn fn_00c54490(e: &mut Engine, this: Ptr, mark: Ptr) {
 /// (`00a29550` both times with +0xE, as the exe has it).
 pub fn furniture_mark_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     e.call(THREE_FLOATS_SAVE_BINARY, &args![this, stream]);
-    ni_stream_save_binary_unsigned_short(e, stream, Ptr::new(this.addr() + 0xc));
+    e.call(
+        0x00a3_03a0,
+        &args![stream, Ptr::<()>::new(this.addr() + 0xc)],
+    );
     e.call(SAVE_BYTE, &args![stream, this.addr() + 0xe]);
     e.call(SAVE_BYTE, &args![stream, this.addr() + 0xe]);
 }
@@ -1160,6 +1186,7 @@ mod b004_tests {
         assert_eq!(
             log_of(&mut e, 0x00c5_47e0),
             vec![
+                (0x00c5_3fa0, vec![this]),
                 (DEALLOCATE, vec![MEMORY_MANAGER, 0x7700]),
                 (EXTRA_DATA_DESTRUCTOR, vec![this]),
                 (NI_DELETE, vec![this, 0x1c]),

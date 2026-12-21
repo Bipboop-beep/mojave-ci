@@ -40,9 +40,7 @@ fn sub(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x - y)
 }
 
-fn sum3(lanes: Vec4) -> f32 {
-    lanes[2] + (lanes[1] + lanes[0])
-}
+use crate::havok::maths::sum3;
 
 const HUNDREDTH: u32 = 0x0101_6408;
 

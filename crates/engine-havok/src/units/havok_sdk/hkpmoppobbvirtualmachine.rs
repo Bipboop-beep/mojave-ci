@@ -244,10 +244,7 @@ pub fn hkp_mopp_obb_virtual_machine_query_aabb_on_tree(
                         let skip = u32::from(e.mem.u8(c - 1));
                         c += skip;
                         if high < b1 {
-                            e.call(0x00dd_1400, &args![this,
-                                s,
-                                c - skip,
-                                a3]);
+                            e.call(0x00dd_1400, &args![this, s, c - skip, a3]);
                         }
                     } else if high >= b1 {
                         return;
@@ -309,10 +306,7 @@ pub fn hkp_mopp_obb_virtual_machine_query_aabb_on_tree(
                     if a > b {
                         let skip = u32::from(e.mem.u8(c - 1));
                         if cc < d {
-                            e.call(0x00dd_1400, &args![this,
-                                s,
-                                c,
-                                a3]);
+                            e.call(0x00dd_1400, &args![this, s, c, a3]);
                         }
                         c += skip;
                     } else if cc >= d {
@@ -329,10 +323,7 @@ pub fn hkp_mopp_obb_virtual_machine_query_aabb_on_tree(
                         let skip = u32::from(e.mem.u8(c - 1));
                         c += skip;
                         if high <= b1 {
-                            e.call(0x00dd_1400, &args![this,
-                                s,
-                                c - skip,
-                                a3]);
+                            e.call(0x00dd_1400, &args![this, s, c - skip, a3]);
                         }
                     }
                 }
@@ -347,10 +338,15 @@ pub fn hkp_mopp_obb_virtual_machine_query_aabb_on_tree(
                         let short_skip = big_endian(e, c - 2, 2) as u32;
                         c += short_skip;
                         if high < b1 {
-                            e.call(0x00dd_1400, &args![this,
-                                s,
-                                c.wrapping_add(long_skip).wrapping_sub(short_skip),
-                                a3]);
+                            e.call(
+                                0x00dd_1400,
+                                &args![
+                                    this,
+                                    s,
+                                    c.wrapping_add(long_skip).wrapping_sub(short_skip),
+                                    a3
+                                ],
+                            );
                         }
                     } else if high >= b1 {
                         return;

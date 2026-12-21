@@ -5,8 +5,6 @@ use engine_core::typed_call;
 
 use crate::havok::mesh_support::transpose_vertex_pairs::negated;
 
-type Vec4 = [f32; 4];
-
 // Typed from 00df9c40
 pub fn appending_a_point_fills_the_three_arrays(e: &mut Engine, this: Ptr, vecs: Ptr) {
     let t = this.addr();
@@ -77,6 +75,4 @@ use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
 
 use crate::havok::bv_tree_agent3::zip_with;
 
-fn sum3(v: Vec4) -> f32 {
-    v[2] + (v[1] + v[0])
-}
+use crate::havok::maths::sum3;

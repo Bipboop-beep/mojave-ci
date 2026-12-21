@@ -149,8 +149,6 @@ use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
 
 use crate::havok::bv_tree_agent3::zip_with;
 
-fn sum3(v: Vec4) -> f32 {
-    v[2] + (v[1] + v[0])
-}
+use crate::havok::maths::sum3;
 
 use crate::havok::contacts::shufps;

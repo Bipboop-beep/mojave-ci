@@ -5,37 +5,25 @@
 //! [`Real`], so each rounds as the running thread's x87 does; the copies through the x87 stack are
 //! `x87_quiet_bits`, which quiets a signalling NaN as `FLD`/`FSTP` does.
 
+use crate::scene::{self, frame};
 use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
 
 use super::FAMILY;
 
-/// The image-space effect base constructor (`00ba4080`) and the effect's vtable (`010b895c`).
-const EFFECT_CONSTRUCT: u32 = 0x00ba_4080;
 const EFFECT_VTABLE: u32 = 0x010b_895c;
 /// The shader property's vtable (`010b8488`), `FreeRenderPasses` (`00baa000`) and the base
 /// destructor (`00a5c240`).
 const PROPERTY_VTABLE: u32 = 0x010b_8488;
-const FREE_RENDER_PASSES: u32 = 0x00ba_a000;
-const EFFECT_DESTRUCT: u32 = 0x00ba_3d30;
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 /// The memory manager's allocate (`00aa3e40`, `thiscall` on the manager, one word).
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
-/// `Setup`'s callees: the array sizer (`00ba3f90`), the `NiTArray` set-size (`00a90180`), the
-/// parameter's constructor and constant map set-up, and its pixel constant and render state.
-const SIZE_ARRAYS: u32 = 0x00ba_3f90;
-const PARAM_CONSTRUCT: u32 = 0x00b8_a9e0;
-const PARAM_INIT_CONSTANT_MAP: u32 = 0x00b8_ab10;
-const PARAM_SET_PIXEL_CONSTANT: u32 = 0x00b8_a790;
-const PARAM_SET_RENDER_STATE: u32 = 0x00b8_a8d0;
-/// `ImageSpaceTexture::GetTexture` (`00ba3780`) and 2^32 as a `float` (`01099378`).
-const GET_TEXTURE: u32 = 0x00ba_3780;
 const TWO_TO_32: u32 = 0x0109_9378;
 
 /// Element `index` of the `NiTPrimitiveArray` at `array` set to `value` through `00ba3aa0`
 /// (the word in a local).
-fn set_at(e: &mut Engine, array: u32, index: u32, value: u32) {
+pub(super) fn set_at(e: &mut Engine, array: u32, index: u32, value: u32) {
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), value);
         typed_call!(
@@ -54,7 +42,11 @@ fn set_at(e: &mut Engine, array: u32, index: u32, value: u32) {
 // Typed from 00baa160
 /// An image-space effect's constructor: the base constructor, then the vtable. Answers `this`.
 pub fn effect_new(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(EFFECT_CONSTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_4080,
+        crate::shader::effect_passes::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), EFFECT_VTABLE);
     this
 }
@@ -67,7 +59,11 @@ pub fn property_destroy(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(base, PROPERTY_VTABLE);
     e.mem.set_u32(base + 0x20, 0);
     e.mem.set_u32(base + 0x24, 0);
-    e.call(FREE_RENDER_PASSES, &args![base]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_a000,
+        crate::shader::pass_list::free_lists(e, crate::word_as(base))
+    );
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_c240, crate::nimain::object_net::destruct(e, crate::word_as(base)); registers base);
 }
 
@@ -78,15 +74,31 @@ pub fn property_destroy(e: &mut Engine, this: Ptr) {
 pub fn effect_destroy(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, EFFECT_VTABLE);
-    let element = e.mem.u32(base + 0x1c);
-    if e.mem.u32(element) != 0 {
-        let param = e.mem.u32(element);
-        if param != 0 {
-            e.vcall(param, 0, &args![1u32]);
+    delete_parameters(e, base, 1);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_3d30,
+        crate::shader::effect_base::destroy(e, crate::word_as(base))
+    );
+}
+
+pub(super) fn effect_and_param(e: &Engine, base: u32, index: u32) -> (u32, u32) {
+    let effect = e.mem.u32(e.mem.u32(base + 0xc).wrapping_add(4 * index));
+    let param = e.mem.u32(e.mem.u32(base + 0x1c).wrapping_add(4 * index));
+    (if effect == 0x6c { 0 } else { effect }, param)
+}
+
+pub(super) fn delete_parameters(e: &mut Engine, base: u32, count: u32) {
+    for index in 0..count {
+        let element = e.mem.u32(base + 0x1c).wrapping_add(4 * index);
+        if e.mem.u32(element) != 0 {
+            let param = e.mem.u32(element);
+            if param != 0 {
+                e.vcall(param, 0, &args![1u32]);
+            }
+            set_at(e, base + 0x18, index, 0);
         }
-        set_at(e, base + 0x18, 0, 0);
     }
-    e.call(EFFECT_DESTRUCT, &args![base]);
 }
 
 // Typed from 00baa220
@@ -115,6 +127,41 @@ pub fn property_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     this
 }
 
+fn size_arrays(e: &mut Engine, base: u32, textures: u32) {
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_3f90,
+        crate::shader::effect_passes::resize(e, crate::word_as(base), 1)
+    );
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a9_0180,
+        crate::nimain::old_screen_space::element_array_set_size(e, Ptr::new(base + 0x28), textures)
+    );
+}
+
+fn single_parameter(e: &mut Engine) -> u32 {
+    let block = e
+        .call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0x88u32])
+        .u32();
+    let param = if block != 0 {
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b8_a9e0,
+            crate::shader::effect_parameters::construct(e, crate::word_as(block))
+        )
+        .addr()
+    } else {
+        0
+    };
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b8_ab10,
+        crate::shader::effect_parameters::init_map(e, crate::word_as(param), 0, 1)
+    );
+    param
+}
+
 // Typed from 00baa240
 /// The effect's `Setup` slot: sizes the arrays to 1 and `pTextures` to 2; one 0x88-byte parameter
 /// (constructed on a block) with `InitConstantMap(0, 1)`, pixel constant 0 = (1, 1, 1, 1) and
@@ -122,27 +169,27 @@ pub fn property_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the manager's +0xc0.
 pub fn effect_setup(e: &mut Engine, this: Ptr, manager: u32, _unused_1: u32) {
     let base = this.addr();
-    e.call(SIZE_ARRAYS, &args![base, 1u32]);
-    {
-        let arg0 = base + 0x28;
-        let arg1 = 2u32;
-        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a9_0180, crate::nimain::old_screen_space::element_array_set_size(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
-    };
-    let block = e
-        .call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0x88u32])
-        .u32();
-    let param = if block != 0 {
-        e.call(PARAM_CONSTRUCT, &args![block]).u32()
-    } else {
-        0
-    };
-    e.call(PARAM_INIT_CONSTANT_MAP, &args![param, 0u32, 1u32]);
+    size_arrays(e, base, 2);
+    let param = single_parameter(e);
     let one = 0x3f80_0000u32;
-    e.call(
-        PARAM_SET_PIXEL_CONSTANT,
-        &args![param, 0u32, one, one, one, one],
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b8_a790,
+        crate::shader::effect_parameters::set_pixel(
+            e,
+            crate::word_as(param),
+            0,
+            crate::word_as(one),
+            crate::word_as(one),
+            crate::word_as(one),
+            crate::word_as(one)
+        )
     );
-    e.call(PARAM_SET_RENDER_STATE, &args![param, 0xa8u32, 0xfu32]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b8_a8d0,
+        crate::shader::effect_parameters::set_entry(e, crate::word_as(param), 0xa8, 0xf)
+    );
     set_at(e, base + 0x18, 0, param);
     typed_call!(
         crate::shader::FAMILY,
@@ -162,6 +209,294 @@ pub fn effect_setup(e: &mut Engine, this: Ptr, manager: u32, _unused_1: u32) {
             0u32
         )
     );
+}
+
+const REFRACTION_VTABLE: u32 = 0x010b_c560;
+const TEXTURE_MANAGER: u32 = 0x011f_91a8;
+const BORROW_FLAG: u32 = 0x011b_f400;
+
+// Typed from 00bd93d0
+pub fn refraction_new(e: &mut Engine, this: Ptr) -> Ptr {
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_4080,
+        crate::shader::effect_passes::construct(e, crate::word_as(this))
+    );
+    e.mem.set_u32(this.addr(), REFRACTION_VTABLE);
+    init_texture(e, this.addr() + 0x58);
+    this
+}
+
+pub(super) fn init_texture(e: &mut Engine, texture: u32) {
+    for offset in 0..3 {
+        e.mem.set_u8(texture + offset, 0);
+    }
+    for offset in [4, 8, 12] {
+        e.mem.set_u32(texture + offset, 0);
+    }
+}
+
+fn return_normals(e: &mut Engine, normals: Ptr) {
+    let manager = e.mem.u32(TEXTURE_MANAGER);
+    let rendered = typed_call!(
+        scene::FAMILY,
+        0x00ba_3770,
+        frame::rendered_texture_of(e, normals)
+    );
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_da10,
+        crate::shader::texture_pool::give_back(
+            e,
+            crate::word_as(manager),
+            crate::word_as(rendered)
+        )
+    );
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_38b0,
+        crate::shader::effect_texture::clear(e, crate::word_as(normals))
+    );
+}
+
+// Typed from 00bd9160
+pub fn refraction_destroy(e: &mut Engine, this: Ptr) {
+    e.mem.set_u32(this.addr(), REFRACTION_VTABLE);
+    delete_parameters(e, this.addr(), 1);
+    let normals = this.byte_add(0x58);
+    if engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_3780,
+        crate::shader::effect_texture::texture(e, crate::word_as(normals))
+    ) != 0
+    {
+        return_normals(e, normals);
+    }
+    typed_call!(
+        scene::FAMILY,
+        0x00ba_3a00,
+        frame::image_space_texture_destruct(e, normals)
+    );
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_3d30,
+        crate::shader::effect_base::destroy(e, crate::word_as(this))
+    );
+}
+
+// Typed from 00bd9400
+pub fn refraction_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+    typed_call!(FAMILY, 0x00bd_9160, refraction_destroy(e, this));
+    if flags & 1 != 0 {
+        e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
+    }
+    this
+}
+
+// Typed from 00bd9230
+pub fn has_normals(e: &mut Engine, this: Ptr) -> u32 {
+    u32::from(
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00ba_3780,
+            crate::shader::effect_texture::texture(e, crate::word_as(this.addr() + 0x58))
+        ) != 0,
+    )
+}
+
+// Typed from 00bd9380
+pub fn normals_texture(e: &mut Engine, this: Ptr, create: bool) -> u32 {
+    let normals = this.byte_add(0x58);
+    if engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_3780,
+        crate::shader::effect_texture::texture(e, crate::word_as(normals))
+    ) == 0
+        && create
+    {
+        let manager = e.mem.u32(TEXTURE_MANAGER);
+        e.mem.set_u32(BORROW_FLAG, 0);
+        let argument = e.mem.u32(0x011f_4748);
+        let borrowed = engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_e110,
+            crate::shader::texture_lists::by_kind(
+                e,
+                crate::word_as(manager),
+                crate::word_as(argument),
+                0x1f,
+                0,
+                0,
+                0
+            )
+        );
+        typed_call!(
+            scene::FAMILY,
+            0x00ba_37a0,
+            frame::set_texture(e, normals, borrowed)
+        );
+        e.mem.set_u32(BORROW_FLAG, 1);
+    }
+    typed_call!(
+        scene::FAMILY,
+        0x00ba_3770,
+        frame::rendered_texture_of(e, normals)
+    )
+}
+
+fn refraction_constants(e: &Engine, source: u32) -> [u32; 4] {
+    [0, 4, 8, 12]
+        .map(|offset| engine_core::x87::x87_quiet_bits(e.mem.u32(source.wrapping_add(offset))))
+}
+
+// Typed from 00bd9420
+pub fn refraction_setup(e: &mut Engine, this: Ptr, manager: u32, _unused: u32) {
+    size_arrays(e, this.addr(), 3);
+    let param = single_parameter(e);
+    let [x, y, z, w] = refraction_constants(e, 0x011f_a0c0);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b8_a790,
+        crate::shader::effect_parameters::set_pixel(
+            e,
+            crate::word_as(param),
+            0,
+            crate::word_as(x),
+            crate::word_as(y),
+            crate::word_as(z),
+            crate::word_as(w)
+        )
+    );
+    setup_pair(e, this, manager, param, 0, 0xa4);
+}
+
+// Typed from 00c04730
+pub fn menu_setup(e: &mut Engine, this: Ptr, manager: u32, _unused: u32) {
+    let base = this.addr();
+    size_arrays(e, base, 3);
+    let texture = e
+        .call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0x10u32])
+        .u32();
+    if texture != 0 {
+        init_texture(e, texture);
+    }
+    e.mem.set_u32(base + 0x58, texture);
+    if e.mem.u8(0x011f_941e) == 0 {
+        e.with_stack(4, |e, local| {
+            engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_5840, crate::shader::manager::get_texture(e, Ptr::new(0x010b_ca84), crate::word_as(1u32), crate::word_as(local), crate::word_as(0u32), crate::word_as(0u32)); words 0x010b_ca84u32, 1u32, local, 0u32, 0u32);
+            let loaded = e.mem.u32(local.addr());
+            let texture = e.mem.u32(base + 0x58);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00ba_37f0,
+                crate::shader::effect_texture::set_texture(
+                    e,
+                    crate::word_as(texture),
+                    crate::word_as(loaded)
+                )
+            );
+            let held = e.mem.u32(local.addr());
+            if held != 0 {
+                super::bs_shader::release_reference(e, held);
+            }
+        });
+    }
+    typed_call!(
+        scene::FAMILY,
+        0x00ba_3aa0,
+        frame::texture_array_set_at(e, this.byte_add(0x28), 2u32, this.byte_add(0x58))
+    );
+    let param = single_parameter(e);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b8_a790,
+        crate::shader::effect_parameters::set_pixel(
+            e,
+            crate::word_as(param),
+            0,
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    );
+    setup_pair(e, this, manager, param, 1, 0xc4);
+}
+
+fn setup_pair(e: &mut Engine, this: Ptr, manager: u32, param: u32, filter: u32, offset: u32) {
+    set_at(e, this.addr() + 0x18, 0, param);
+    typed_call!(
+        FAMILY,
+        0x00ba_3b50,
+        set_two_inputs(e, this, 0, 1, 2, filter, 0)
+    );
+    let effect = e.mem.u32(e.mem.u32(manager + 8) + offset);
+    typed_call!(
+        FAMILY,
+        0x00ba_3c70,
+        set_effect_words(e, this, 0, effect, param, 0)
+    );
+}
+
+// Typed from 00bd9240
+pub fn refraction_update(e: &mut Engine, this: Ptr, _unused: u32) -> bool {
+    let manager = e.mem.u32(0x011f_91ac);
+    let [x, y, z, w] = refraction_constants(e, manager.wrapping_add(0x2f8));
+    let param = e.mem.u32(e.mem.u32(this.addr() + 0x1c));
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b8_a790,
+        crate::shader::effect_parameters::set_pixel(
+            e,
+            crate::word_as(param),
+            0,
+            crate::word_as(x),
+            crate::word_as(y),
+            crate::word_as(z),
+            crate::word_as(w)
+        )
+    );
+    true
+}
+
+// Typed from 00bd92b0
+pub fn refraction_render(
+    e: &mut Engine,
+    this: Ptr,
+    first: u32,
+    second: u32,
+    third: u32,
+    _unused: u32,
+) {
+    let base = this.addr();
+    if e.mem.u8(base + 5) != 0 {
+        let changed = e.vcall(base, 0x1c, &args![third]).u8();
+        e.mem.set_u8(base + 5, changed);
+    }
+    let effect = e.mem.u32(e.mem.u32(base + 0xc));
+    // The cast to the shader base leaves a null effect at the subobject offset.
+    let shader = Ptr::new(if effect == 0 { 0x6c } else { effect });
+    let textures = e.mem.u32(base + 0x2c);
+    let params = e.mem.u32(base + 0x1c);
+    let input = e.mem.u32(textures);
+    let param = e.mem.u32(params);
+    let bind = |e: &mut Engine, index: u32, texture: u32| {
+        typed_call!(
+            scene::FAMILY,
+            0x00ba_3cb0,
+            frame::effect_set_texture(e, shader, index, texture, 0)
+        );
+    };
+    bind(e, 0, input);
+    let input = e.mem.u32(e.mem.u32(base + 0x2c) + 4);
+    bind(e, 1, input);
+    let normals = this.byte_add(0x58);
+    bind(e, 2, normals.addr());
+    e.vcall(shader.addr(), 4, &args![first, second, param, 1u32]);
+    for index in 0..3 {
+        bind(e, index, 0);
+    }
+    return_normals(e, normals);
 }
 
 // Typed from 00baa210
@@ -203,14 +538,27 @@ pub fn update_params(e: &mut Engine, this: Ptr, _unused_0: u32) -> bool {
     let base = this.addr();
     let param = e.mem.u32(e.mem.u32(base + 0x1c));
     let holder = e.mem.u32(e.mem.u32(base + 0x2c) + 4);
-    let texture = e.call(GET_TEXTURE, &args![holder]).u32();
+    let texture = engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_3780,
+        crate::shader::effect_texture::texture(e, crate::word_as(holder))
+    );
     let second = e.vcall(texture, 0x98, &args![]).u32();
     let second = reciprocal_size(e, second);
     let first = e.vcall(texture, 0x94, &args![]).u32();
     let first = reciprocal_size(e, first);
-    e.call(
-        PARAM_SET_PIXEL_CONSTANT,
-        &args![param, 0u32, first, second, 0u32, 0u32],
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b8_a790,
+        crate::shader::effect_parameters::set_pixel(
+            e,
+            crate::word_as(param),
+            0,
+            crate::word_as(first),
+            crate::word_as(second),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
     );
     true
 }

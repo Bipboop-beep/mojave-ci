@@ -322,9 +322,6 @@ const EXTRA_TYPE_WATER: u32 = 0x7e;
 const FACTION_LIST_OF: u32 = 0x005d_8a70;
 const FACTION_MAP_LOOKUP: u32 = 0x0057_c850;
 const FACTION_MAP_SET_AT: u32 = 0x0055_94e0;
-const FADE_NODE_CHECK_FADE_RADIUS: u32 = 0x00b4_eb10;
-const FADE_NODE_CONSTRUCT: u32 = 0x00b4_e150;
-const FADE_NODE_SET_RANGE: u32 = 0x00b4_dfd0;
 const FEATURE_SETTING: u32 = 0x011c_a118;
 const FIND_RECORD_BY_TYPE: u32 = 0x0052_7080;
 const FLOAT_MAX: u32 = 0x0101_6970;
@@ -358,15 +355,7 @@ const GLOBAL_PLAYER: u32 = 0x011d_ea3c;
 const GLOBAL_TES: u32 = 0x011d_ea10;
 const GROUND_MARGIN: u32 = 0x0102_e430;
 const HALF_PI: u32 = 0x0103_0f38;
-const HANDLE_FADE_OUT_AND_RELEASE: u32 = 0x00ad_8da0;
-const HANDLE_IS_VALID: u32 = 0x00ad_8ce0;
-const HANDLE_RELEASE: u32 = 0x00ad_8d10;
-const HANDLE_SET_COMPLETION_CALLBACK: u32 = 0x00ad_8e60;
-const HANDLE_SET_FOLLOW: u32 = 0x00ad_8f20;
-const HANDLE_SET_MIN_MAX: u32 = 0x00ad_8be0;
 const HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
-const HANDLE_SET_VECTOR: u32 = 0x00ad_8ba0;
-const HANDLE_STOP: u32 = 0x00ad_88f0;
 const HAVOK_VECTOR_HELPER: u32 = 0x011a_9484;
 const HIGH_PROCESS_CONSTRUCT: u32 = 0x008d_7510;
 const HIT_SETTING_REMOVE: u32 = 0x011c_d580;
@@ -395,7 +384,6 @@ const NODE_TYPE: u32 = 0x0120_2de8;
 const NOT_STARTED: u32 = 0x0102_d270;
 const NOT_WEATHER_TEXT: u32 = 0x0102_0770;
 const NO_CACHED_RADIUS: u32 = 0x0101_2054;
-const NO_LIGHTING_PROPERTY_CONSTRUCT: u32 = 0x00b6_fc90;
 const NO_WATER_HEIGHT: u32 = 0x0101_5f5c;
 const NULL_TEXT: u32 = 0x0102_d294;
 const OBJECT_FIELD_24: u32 = 0x0059_bb30;
@@ -409,14 +397,9 @@ const WORLD_ORIGIN: u32 = 0x011f_426c;
 const OWNERSHIP_VALUE_LIMIT: u32 = 0x0101_2060;
 const PLAYER: u32 = 0x011d_ea3c;
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
-const PLAY_SOUND_HANDLE: u32 = 0x00ad_8830;
-const PORTAL_GRAPH_ADD_PORTAL: u32 = 0x00c5_b140;
-const PORTAL_GRAPH_ADD_ROOM: u32 = 0x00c5_aef0;
 const PORTAL_MARKER_FORM_23C: u32 = 0x011c_a23c;
 const PORTAL_SHARED_GEOMETRY_NAME: u32 = 0x0102_edc4;
-const PORTAL_SHARED_NODE_CONSTRUCT: u32 = 0x00c4_f460;
 const PORTAL_TARGET_ADD: u32 = 0x004e_d8c0;
-const PREPARE_OBJECT: u32 = 0x00b5_7e30;
 const PRIMITIVE_SLOT_MAKE_SHAPE: u32 = 0x14;
 const PRIMITIVE_SLOT_SHAPE: u32 = 0x1c;
 const PROCESS_CONSTRUCT_0B4: u32 = 0x0090_6dc0;
@@ -456,7 +439,6 @@ const RTTI_WORLD_SPACE: u32 = 0x0118_3fd0;
 const SAVE_GAME_POINTER: u32 = 0x011d_e45c;
 const SAY_COMPLETION_CALLBACK: u32 = 0x0057_90f0;
 const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
-const SET_PROPERTY_FADE_ALPHA: u32 = 0x00b6_bb30;
 const SHADE_BASE: u32 = 0x0101_e568;
 const SHADE_FALLOFF: u32 = 0x0101_2638;
 const SHAPE_SLOT_SET_POSITION: u32 = 0xb8;
@@ -598,9 +580,17 @@ fn addon_node_sound(e: &mut Engine, node: u32, record: u32, flag: u8) {
             .addr();
             engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_be90, crate::nimain::object_net::remove_extra_data(e, crate::word_as(node), crate::word_as(global)); registers node, global);
             let holder = first_dword(e, slot);
-            e.call(HANDLE_STOP, &args![holder + 0xc]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_88f0,
+                crate::bs_audio::handle::stop(e, crate::word_as(holder + 0xc))
+            );
             let holder = first_dword(e, slot);
-            e.call(HANDLE_RELEASE, &args![holder + 0xc]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8d10,
+                crate::bs_audio::handle::release(e, crate::word_as(holder + 0xc))
+            );
         }
     } else if first_dword(e, slot) == 0 {
         let memory = engine_core::typed_call!(
@@ -715,7 +705,15 @@ fn addon_node_sound(e: &mut Engine, node: u32, record: u32, flag: u8) {
         );
         e.mem.free(temporary);
         let holder = first_dword(e, slot);
-        e.call(HANDLE_SET_FOLLOW, &args![holder + 0xc, node]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8f20,
+            crate::bs_audio::handle::set_object_to_follow(
+                e,
+                crate::word_as(holder + 0xc),
+                crate::word_as(node)
+            )
+        );
         let position = engine_core::typed_call!(
             crate::draw::FAMILY,
             0x0045_bb80,
@@ -725,7 +723,11 @@ fn addon_node_sound(e: &mut Engine, node: u32, record: u32, flag: u8) {
         let holder = first_dword(e, slot);
         e.call(HANDLE_SET_POSITION, &args![holder + 0xc, x, y, z]);
         let holder = first_dword(e, slot);
-        e.call(PLAY_SOUND_HANDLE, &args![holder + 0xc, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(holder + 0xc), crate::word_as(0u32))
+        );
         let holder = first_dword(e, slot);
         engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_bca0, crate::nimain::object_net::add_extra_data_unnamed(e, crate::word_as(node), crate::word_as(holder)); registers node, holder);
     }
@@ -913,7 +915,21 @@ fn attach_portal(e: &mut Engine, this: Ptr<TESObjectCELL>, reference: Ptr) {
         0x0042_0e00,
         crate::extra_data::rooms::set_portal(e, crate::word_as(list), crate::word_as(shape))
     );
-    let node = construct_scene_object(e, 0xc4, PORTAL_SHARED_NODE_CONSTRUCT, &[shape]);
+    let block = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0xc4)
+    );
+    let node = if block == 0 {
+        0
+    } else {
+        engine_core::typed_call!(
+            crate::multibound::FAMILY,
+            0x00c4_f460,
+            crate::multibound::portals::new_shared(e, crate::word_as(block), crate::word_as(shape))
+        )
+        .addr()
+    };
     e.with_stack(4, |e, name| {
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
@@ -969,7 +985,15 @@ fn attach_portal(e: &mut Engine, this: Ptr<TESObjectCELL>, reference: Ptr) {
                 0x009d_9f20,
                 crate::dispatch::methods::address_of_offset(e, crate::word_as(this))
             );
-            e.call(PORTAL_GRAPH_ADD_PORTAL, &args![graph, shape]);
+            engine_core::typed_call!(
+                crate::multibound::FAMILY,
+                0x00c5_b140,
+                crate::multibound::portals::add_portal(
+                    e,
+                    crate::word_as(graph),
+                    crate::word_as(shape)
+                )
+            );
             continue;
         }
         let mut room = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
@@ -1136,7 +1160,11 @@ fn attach_room(e: &mut Engine, this: Ptr<TESObjectCELL>, reference: Ptr) {
         0x009d_9f20,
         crate::dispatch::methods::address_of_offset(e, crate::word_as(this))
     );
-    e.call(PORTAL_GRAPH_ADD_ROOM, &args![graph, room]);
+    engine_core::typed_call!(
+        crate::multibound::FAMILY,
+        0x00c5_aef0,
+        crate::multibound::portals::add_room(e, crate::word_as(graph), crate::word_as(room))
+    );
 }
 
 fn base_form(e: &mut Engine, reference: Ptr) -> Ptr {
@@ -1367,6 +1395,14 @@ fn construct_scene_object(e: &mut Engine, size: u32, constructor: u32, extra: &[
     if block == 0 {
         return 0;
     }
+    if constructor == OCCLUSION_PLANE_CONSTRUCT {
+        return engine_core::typed_call!(
+            crate::geometry::FAMILY,
+            0x00c3_35d0,
+            crate::geometry::occlusion::construct(e, Ptr::new(block))
+        )
+        .addr();
+    }
     let mut words = vec![block];
     words.extend_from_slice(extra);
     e.call(constructor, &words).u32()
@@ -1581,8 +1617,22 @@ fn fade_out_sound_extra(e: &mut Engine, this: u32) {
         0x0041_8890,
         crate::extra_data::access::sound(e, crate::word_as(list), crate::word_as(handle))
     );
-    if e.call(HANDLE_IS_VALID, &args![handle]).bool() {
-        e.call(HANDLE_FADE_OUT_AND_RELEASE, &args![handle, 1000u32]);
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8ce0,
+        crate::bs_audio::handle::is_valid(e, crate::word_as(handle))
+    ))
+    .bool()
+    {
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8da0,
+            crate::bs_audio::handle::fade_out_and_release(
+                e,
+                crate::word_as(handle),
+                crate::word_as(1000u32)
+            )
+        );
         let list = extra_list_of(e, this);
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0041_0140, crate::cell_refs::extra_list::remove_extra_of_type(e, crate::word_as(list), crate::word_as(EXTRA_TYPE_SOUND)); words list, EXTRA_TYPE_SOUND);
     }
@@ -2262,7 +2312,11 @@ fn play_sound(e: &mut Engine, getter: u32, form: Ptr) {
                 0x0020_0000u32
             )
         );
-        e.call(PLAY_SOUND_HANDLE, &args![handle, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(0u32))
+        );
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0048_3710,
@@ -3279,15 +3333,42 @@ fn say_play_sound(
             0x0057_90b0,
             crate::cell_refs::methods::tesobjectrefr_query_object_sound_range_min(e)
         );
-        e.call(HANDLE_SET_MIN_MAX, &args![handle, minimum, maximum]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8be0,
+            crate::bs_audio::handle::set_min_max(
+                e,
+                crate::word_as(handle),
+                crate::word_as(minimum),
+                crate::word_as(maximum)
+            )
+        );
         let model = model_of(e, this);
-        e.call(HANDLE_SET_FOLLOW, &args![handle, model]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8f20,
+            crate::bs_audio::handle::set_object_to_follow(
+                e,
+                crate::word_as(handle),
+                crate::word_as(model)
+            )
+        );
     }
-    e.call(PLAY_SOUND_HANDLE, &args![handle, 0u32]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8830,
+        crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(0u32))
+    );
     let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
-    e.call(
-        HANDLE_SET_COMPLETION_CALLBACK,
-        &args![handle, 0x0057_90f0u32, id],
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8e60,
+        crate::bs_audio::handle::set_completion_callback(
+            e,
+            crate::word_as(handle),
+            crate::word_as(0x0057_90f0u32),
+            crate::word_as(id)
+        )
     );
     e.mem.free(buffer);
 }
@@ -3491,9 +3572,15 @@ fn say_topic_as_object(e: &mut Engine, me: u32, topic: u32) {
         &args![handle, topic, player, 0u32, 0u32, 0u32, 0u32, 0u32],
     );
     let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, me));
-    e.call(
-        HANDLE_SET_COMPLETION_CALLBACK,
-        &args![handle, SAY_COMPLETION_CALLBACK, id],
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8e60,
+        crate::bs_audio::handle::set_completion_callback(
+            e,
+            crate::word_as(handle),
+            crate::word_as(SAY_COMPLETION_CALLBACK),
+            crate::word_as(id)
+        )
     );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -3705,9 +3792,23 @@ fn start_sound(e: &mut Engine, this: u32, choice: &SoundChoice) {
         0x0041_8890,
         crate::extra_data::access::sound(e, crate::word_as(list), crate::word_as(handle))
     );
-    if e.call(HANDLE_IS_VALID, &args![handle]).bool() {
-        e.call(HANDLE_STOP, &args![handle]);
-        e.call(HANDLE_RELEASE, &args![handle]);
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8ce0,
+        crate::bs_audio::handle::is_valid(e, crate::word_as(handle))
+    ))
+    .bool()
+    {
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_88f0,
+            crate::bs_audio::handle::stop(e, crate::word_as(handle))
+        );
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8d10,
+            crate::bs_audio::handle::release(e, crate::word_as(handle))
+        );
         let list = extra_list_of(e, this);
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0041_0140, crate::cell_refs::extra_list::remove_extra_of_type(e, crate::word_as(list), crate::word_as(EXTRA_TYPE_SOUND)); words list, EXTRA_TYPE_SOUND);
     }
@@ -3765,7 +3866,17 @@ fn start_sound(e: &mut Engine, this: u32, choice: &SoundChoice) {
                 crate::dispatch::refs::nothing_1(e, crate::word_as(temporary))
             );
             let [x, y, z] = choice.direction;
-            e.call(HANDLE_SET_VECTOR, &args![handle, x, y, z]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8ba0,
+                crate::bs_audio::handle::fn_00ad8ba0(
+                    e,
+                    crate::word_as(handle),
+                    crate::word_as(x),
+                    crate::word_as(y),
+                    crate::word_as(z)
+                )
+            );
         } else if positional != 0 {
             let at = e.vcall(this, SLOT_POSITION_PTR, &args![]).u32();
             let [x, y, z] = position_words(e, at);
@@ -5026,8 +5137,12 @@ pub fn bgs_primitive_sphere_build(e: &mut Engine, this: Ptr) {
         let property = if property_block == 0 {
             0
         } else {
-            e.call(NO_LIGHTING_PROPERTY_CONSTRUCT, &args![property_block])
-                .u32()
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_fc90,
+                crate::shader::unlit::construct(e, engine_core::ptr::Ptr::new(property_block))
+            )
+            .addr()
         };
         engine_core::typed_call!(
             crate::ai::FAMILY,
@@ -5047,7 +5162,7 @@ pub fn bgs_primitive_sphere_build(e: &mut Engine, this: Ptr) {
                 crate::word_as(property)
             )
         );
-        e.call(PREPARE_OBJECT, &args![geometry, 0u32, 0u32]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(geometry), crate::word_as(0u32), crate::word_as(0u32)); words geometry, 0u32, 0u32);
         engine_core::typed_call!(
             crate::scene::FAMILY,
             0x0066_b0d0,
@@ -5096,7 +5211,7 @@ pub fn bgs_primitive_sphere_build(e: &mut Engine, this: Ptr) {
             let node = if node_block == 0 {
                 0
             } else {
-                e.call(FADE_NODE_CONSTRUCT, &args![node_block]).u32()
+                engine_core::typed_call!(crate::culling::FAMILY,0x00b4_e150,crate::culling::fade::construct(e,crate::word_as(node_block))).addr()
             };
             engine_core::typed_call!(crate::scene::FAMILY, 0x0066_b0d0, crate::scene::helpers::pointer_assign(e, crate::word_as(t + 0x2c), crate::word_as(node)));
             let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, t + 0x2c));
@@ -6501,7 +6616,11 @@ pub fn tes_object_cell_attach_reference_3d(
                 )
             );
             let range = e.global::<f32>(FLOAT_MAX);
-            e.call(FADE_NODE_SET_RANGE, &args![fade_node, range, range]);
+            engine_core::typed_call!(
+                crate::culling::FAMILY,
+                0x00b4_dfd0,
+                crate::culling::fade::set_range(e, crate::word_as(fade_node), range, range)
+            );
         }
         let loading_menu = (engine_core::typed_call!(
             crate::interface::FAMILY,
@@ -6524,7 +6643,15 @@ pub fn tes_object_cell_attach_reference_3d(
                     crate::word_as(fade_node)
                 )
             );
-            e.call(SET_PROPERTY_FADE_ALPHA, &args![fade_node, 1.0f32]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_bb30,
+                crate::shader::shader_util::fade_alpha(
+                    e,
+                    crate::word_as(fade_node),
+                    crate::word_as(1.0f32)
+                )
+            );
             let percent = e.global::<f32>(LOD_FADE_IN_START);
             e.set(this, TESObjectCELL::fLodFadeInPercent, percent);
             e.set(this, TESObjectCELL::bFadingToHighDetail, false);
@@ -6541,9 +6668,15 @@ pub fn tes_object_cell_attach_reference_3d(
                 0x0066_29f0,
                 crate::multibound::getters::multibound_of(e, crate::word_as(slot_holder))
             );
-            e.call(
-                FADE_NODE_CHECK_FADE_RADIUS,
-                &args![fade_node, data, time_controllers as u32],
+            engine_core::typed_call!(
+                crate::culling::FAMILY,
+                0x00b4_eb10,
+                crate::culling::fade::check_radius(
+                    e,
+                    crate::word_as(fade_node),
+                    crate::word_as(data),
+                    time_controllers as u32
+                )
             );
         }
         if e.get(this, TESObjectCELL::sNumLoadedRefsWithVisibleDistant) > 0
@@ -7562,7 +7695,16 @@ pub fn tes_object_refr_add_master_particle_addon_nodes(e: &mut Engine, node: u32
                 0x0045_a190,
                 crate::cell_refs::tes_p2::fn_0045a190(e)
             );
-            e.call(0x00c5_05c0, &args![target, value, node]);
+            engine_core::typed_call!(
+                crate::particles::FAMILY,
+                0x00c5_05c0,
+                crate::particles::manager::add_emitter(
+                    e,
+                    engine_core::Ptr::new(target),
+                    value,
+                    engine_core::Ptr::new(node)
+                )
+            );
             done = true;
         }
     }
@@ -7864,7 +8006,7 @@ pub fn tes_object_refr_is_an_owner(
             }
             if npc_owner == 0 || !check_base {
                 if owner_global != 0 {
-                    let value = e.call(0x0052_6ac0, &args![owner_global]).f64();
+                    let value = engine_core::typed_call!(crate::multibound::FAMILY, 0x0052_6ac0, crate::multibound::bsmultiboundcapsule::fn_00526ac0(e,crate::word_as(owner_global)); registers owner_global).f64();
                     if value == e.global::<f64>(OWNERSHIP_VALUE_LIMIT) {
                         result = false;
                     }

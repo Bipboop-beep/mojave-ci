@@ -16,19 +16,12 @@ use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
 
 const TEXTURE_MANAGER: u32 = 0x011f_91a8;
-/// The manager's target creation (`00b6e110`), the target's note (`008731d0`) and its global
-/// (`011f9438`).
-const CREATE_TARGET: u32 = 0x00b6_e110;
 const CURRENT_TARGET: u32 = 0x011f_9438;
 /// The ratio's scale (`double`, `01082d20`), its clamp (`008731a0`), the colour's constructor
 /// (`00414430`), the camera root (`011deb7c`) and the colour set (`00712e60`).
 const RATIO_SCALE: u32 = 0x0108_2d20;
 const COLOR_CTOR: u32 = 0x0041_4430;
 const CAMERA_ROOT: u32 = 0x011d_eb7c;
-/// The group calls: the target's group (`00b6b260`), make a group current (`00b6b8d0`), the default
-/// (`00b6b890`); the renderer's group slot (+0xc8).
-const SET_GROUP: u32 = 0x00b6_b8d0;
-const SET_DEFAULT_GROUP: u32 = 0x00b6_b890;
 const SLOT_RENDERER_GROUP: u32 = 0xc8;
 /// The source file's name the heap context scope gets ([`pass::scope_open`]).
 const SOURCE_FILE_NAME: u32 = 0x0108_29c4;
@@ -102,12 +95,19 @@ pub fn frame_target(
     {
         with_profile_scope(e, 0x27, 0x1e6d, |e| {
             let factory = e.global::<u32>(TEXTURE_MANAGER);
-            created = e
-                .call(
-                    CREATE_TARGET,
-                    &args![factory, renderer, 4u32, 0u32, 0u32, 0u32],
+            created = engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_e110,
+                crate::shader::texture_lists::by_kind(
+                    e,
+                    crate::word_as(factory),
+                    crate::word_as(renderer),
+                    4,
+                    0,
+                    0,
+                    0
                 )
-                .u32();
+            );
             typed_call!(
                 crate::main_unit::FAMILY,
                 0x0087_31d0,
@@ -163,7 +163,11 @@ pub fn frame_target(
                 0x00b6_b260,
                 scene::frame::render_target_group(e, Ptr::new(created))
             );
-            e.call(SET_GROUP, &args![7u32, group]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_b8d0,
+                crate::shader::render_targets::begin_default(e, 7, crate::word_as(group))
+            );
         });
     } else {
         with_profile_scope(e, 0x26, 0x1e84, |e| {
@@ -177,9 +181,17 @@ pub fn frame_target(
                         scene::frame::render_target_group(e, Ptr::new(screen))
                     )
                 };
-                e.call(SET_GROUP, &args![7u32, group]);
+                engine_core::typed_call!(
+                    crate::shader::FAMILY,
+                    0x00b6_b8d0,
+                    crate::shader::render_targets::begin_default(e, 7, crate::word_as(group))
+                );
             } else {
-                e.call(SET_DEFAULT_GROUP, &args![7u32, 0u32]);
+                engine_core::typed_call!(
+                    crate::shader::FAMILY,
+                    0x00b6_b890,
+                    crate::shader::render_targets::begin_group(e, 7, 0)
+                );
             }
         });
     }

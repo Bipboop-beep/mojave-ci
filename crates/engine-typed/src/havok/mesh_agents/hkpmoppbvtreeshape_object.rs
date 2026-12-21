@@ -6,8 +6,10 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 fn clamped_box(e: &Engine, this: Ptr<HkpMoppBvTreeShape>, aabb: Ptr) -> (Vec4, Vec4) {
     let info = load_vec(e, this.addr() + 0x20);
-    let scale = e.mem.f32(this.addr() + 0x2c);
-    let step = crate::native::to_float(e.mem.f64(QUERY_RANGE) / f64::from(scale));
+    let step = f32::from_bits(x87_store32(x87_div(
+        e.mem.f64(QUERY_RANGE),
+        x87_load32(e.mem.u32(this.addr() + 0x2c)),
+    )));
     let min = load_vec(e, aabb.addr());
     let max = load_vec(e, aabb.addr() + 0x10);
     let lo = std::array::from_fn(|i| if info[i] > min[i] { info[i] } else { min[i] });
@@ -59,7 +61,6 @@ fn child_container(child: Ptr) -> u32 {
 }
 
 const LABEL_BUNDLE_MOPP: u32 = 0x010d_0df0;
-
 
 const RAY_LANE_MASKS: u32 = 0x010c_92e0;
 
@@ -144,7 +145,20 @@ pub fn cast_ray_bundle_impl(
         let blob = frame + 0x10;
         build_code_blob(e, this, blob);
         let machine = frame + 0x50;
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_4870, crate::havok::mopp_compilation::hkpmoppraybundlevirtualmachine_sweep::query_ray_bundle(e,crate::word_as(machine),crate::word_as(result),crate::word_as(child_container(child)),crate::word_as(blob),crate::word_as(input),crate::word_as(output),crate::word_as(extra)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00dd_4870,
+            crate::havok::mopp_compilation::hkpmoppraybundlevirtualmachine_sweep::query_ray_bundle(
+                e,
+                crate::word_as(machine),
+                crate::word_as(result),
+                crate::word_as(child_container(child)),
+                crate::word_as(blob),
+                crate::word_as(input),
+                crate::word_as(output),
+                crate::word_as(extra)
+            )
+        );
     });
     for lane in 0..4 {
         let depth_field = output.addr() + 0x40 + 0x50 * lane;

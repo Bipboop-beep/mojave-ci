@@ -21,10 +21,7 @@ fn sub4(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] - b[i])
 }
 
-fn sum3(v: Vec4) -> f32 {
-    let low = v[1] + v[0];
-    v[2] + low
-}
+use crate::havok::maths::sum3;
 
 const ONES: u32 = 0x010e_c7f0;
 
@@ -63,15 +60,14 @@ pub fn the_sum_adds_the_two_scaled_lengths_and_the_dot_is_stored(
     let v_squared = mul4(v, v);
     let sqrt_u = sum3(u_squared).sqrt();
     // FMUL by the stored square root, FSTP: the first product as a `float`.
-    let first_product = store_float(rounded(
-        x87_load32(first_factor) * x87_m32(sqrt_u.to_bits()),
-    ));
+    let first_product = store_float(x87_mul(x87_load32(first_factor), x87_m32(sqrt_u.to_bits())));
     let sqrt_v = sum3(v_squared).sqrt();
     let second_factor = e.mem.u32(second + 0xa0);
-    let second_product = store_float(rounded(
-        x87_load32(second_factor) * x87_m32(sqrt_v.to_bits()),
+    let second_product = store_float(x87_mul(
+        x87_load32(second_factor),
+        x87_m32(sqrt_v.to_bits()),
     ));
-    let sum = store_float(rounded(x87_load32(first_product) + x87_m32(second_product)));
+    let sum = store_float(x87_add(x87_load32(first_product), x87_m32(second_product)));
     e.mem.set_u32(out_sum, sum);
     let va = load_vec4(e, a);
     let vc = load_vec4(e, c);
@@ -97,8 +93,9 @@ pub fn the_triple_product_of_the_two_offsets_is_weighted_and_summed(
     let a_low = load_vec4(e, a + 0x40);
     let vp = load_vec4(e, p);
     let a_scale = e.mem.u32(a + 0x5c);
-    let s_a = f32::from_bits(store_float(rounded(
-        rounded(time - x87_m32(a_time)) * x87_m32(a_scale),
+    let s_a = f32::from_bits(store_float(x87_mul(
+        x87_sub(time, x87_m32(a_time)),
+        x87_m32(a_scale),
     )));
     let splat_a = splat(s_a);
     let b_time = e.mem.u32(b + 0x4c);
@@ -109,8 +106,9 @@ pub fn the_triple_product_of_the_two_offsets_is_weighted_and_summed(
     let a_scaled_high = mul4(a_high, splat_a);
     let position_a = add4(a_scaled_low, a_scaled_high);
     let b_low = load_vec4(e, b + 0x40);
-    let s_b = f32::from_bits(store_float(rounded(
-        rounded(time - x87_m32(b_time)) * x87_m32(b_scale),
+    let s_b = f32::from_bits(store_float(x87_mul(
+        x87_sub(time, x87_m32(b_time)),
+        x87_m32(b_scale),
     )));
     let da = sub4(vp, position_a);
     let splat_b = splat(s_b);
@@ -138,11 +136,7 @@ pub fn the_triple_product_of_the_two_offsets_is_weighted_and_summed(
     x87_quiet(sum3(weighted))
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;
 
 fn splat(value: f32) -> Vec4 {
     [value; 4]

@@ -38,8 +38,8 @@ pub fn the_angle_routine_gets_the_points_and_two_adjacent_float_slots(
     let offset = e.mem.f64(OFFSET);
     let mut index = 0u32;
     let value = loop {
-        let product = rounded(f64::from(index) * step);
-        let value = x87_load32(store_float(rounded(product - offset)));
+        let product = x87_mul(f64::from(index), step);
+        let value = x87_load32(store_float(x87_sub(product, offset)));
         // `FCOM` then `TEST AH, 1`: the loop goes on while the value is below the angle or
         // unordered with it.
         if compare_flags(value, angle) & 1 == 0 {
@@ -61,8 +61,4 @@ pub fn the_angle_routine_gets_the_points_and_two_adjacent_float_slots(
     index - 1
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

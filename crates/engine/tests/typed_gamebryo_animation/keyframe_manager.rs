@@ -277,6 +277,7 @@ fn link_object_builds_sequences_or_maps_linked_ones() {
     .goes_by_address(&[0x00aa_10f0])
     .goes_by_address(&[0x00a6_d500])
     .goes_by_address(&[MAP_SET_AT])
+    .goes_by_address(&[0x00a6_3430, 0x00a6_3460])
     .run()
     .assert_same();
 }
@@ -419,6 +420,7 @@ fn fn_00a4dac0_adds_the_found_sequence() {
         vec![manager, 0x11, second, 0]
     })
     .goes_by_address(&[MAP_SET_AT])
+    .goes_by_address(&[0x00a6_3be0, 0x00a6_5300, 0x00a6_6150])
     .run()
     .assert_same();
 }
@@ -521,6 +523,14 @@ fn load_binary_reads_sequences_or_the_old_link_table() {
     .translation_calls_plainly(&[0x00a4_dac0, 0x00a4_d780])
     .goes_by_address(&[0x00aa_10f0])
     .goes_by_address(&[0x00a6_d5e0])
+    .goes_by_address(&[
+        0x00a6_3be0,
+        0x00a6_45b0,
+        0x00a6_4700,
+        0x00a6_4ce0,
+        0x00a6_5300,
+        0x00a6_6150,
+    ])
     .run()
     .assert_same();
 }

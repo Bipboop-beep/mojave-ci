@@ -59,8 +59,6 @@ pub(super) const TEXTURES_DESTRUCT: u32 = 0x00b0_2e80;
 const BRANCHES_FOLDER: u32 = 0x0106_679c;
 const LEAVES_FOLDER: u32 = 0x0106_6784;
 const NORMAL_MAP_SUFFIX: u32 = 0x0101_f6b8;
-/// `BSShaderManager::GetModifiedTextureFilename` (`cdecl(out, name, suffix, flag)`).
-const MODIFIED_TEXTURE_NAME: u32 = 0x00b4_f5e0;
 const SET_TEXTURE: u32 = 0x94;
 /// The `TES` object's pointer, `TES::CreateTextureImage` and
 /// `TESObjectTREE::GetBillboardTextureFilename`.
@@ -72,7 +70,7 @@ pub(super) const GET_MODEL: u32 = 0x14;
 /// The folder of the collision files and `".NIF"`.
 const COLLISION_FOLDER: u32 = 0x0106_6818;
 const COLLISION_EXTENSION: u32 = 0x0106_6810;
-const STREAM_LOAD: u32 = 0x00c3_a8a0;
+
 /// `NiAVObject`'s RTTI, an object's collision object and its rigid body.
 const AV_OBJECT_RTTI: u32 = 0x011f_4280;
 const COLLISION_BODY: u32 = 0x006f_a820;
@@ -450,10 +448,7 @@ fn apply_textures(e: &mut Engine, this: Ptr<BSTreeModel>, form: Ptr) {
             for (back, letter) in [(3, b'd'), (2, b'd'), (1, b's')] {
                 e.mem.set_u8(end.wrapping_sub(back), letter);
             }
-            e.call(
-                MODIFIED_TEXTURE_NAME,
-                &args![normal_map, branch, NORMAL_MAP_SUFFIX, 1u32],
-            );
+            engine_core::typed_call!(crate::shader::FAMILY, 0x00b4_f5e0, crate::shader::manager::modified_texture_filename(e, crate::word_as(normal_map), crate::word_as(branch), crate::word_as(NORMAL_MAP_SUFFIX), crate::word_as(1u32)); words normal_map, branch, NORMAL_MAP_SUFFIX, 1u32);
             new_texture_set(e, branch_set);
             set_texture(e, branch_set, 0, branch);
             set_texture(e, branch_set, 1, normal_map);
@@ -656,8 +651,16 @@ pub fn create_geometry(e: &mut Engine, this: Ptr<BSTreeModel>, form: Ptr) {
             crate::game_update::tes_helpers::file_finder_exist(e, collision_path, 0u32, 6u32, 1u32)
         );
         if exists != 0
-            && e.call(STREAM_LOAD, &args![stream, collision_path, 0u32])
-                .bool()
+            && engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                0x00c3_a8a0,
+                crate::nimain::bs_stream::load(
+                    e,
+                    crate::word_as(stream),
+                    crate::word_as(collision_path),
+                    0
+                )
+            ) != 0
             && typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0043_b1e0,

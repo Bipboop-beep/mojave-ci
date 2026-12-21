@@ -65,7 +65,6 @@ fn scope_restore(e: &mut Engine, guard: u32) {
 /// (`AddAccumTask` `00ba3390`).
 const PLAYER_NODE: u32 = 0x0095_0bb0;
 pub(super) const ACCUMULATE_SCENE: u32 = 0x00b6_bee0;
-const ACCUMULATE_SCENE_LIST: u32 = 0x00b6_bfc0;
 const LIST_PUSH: u32 = 0x004e_d8c0;
 const LIST_REMOVE_ALL: u32 = 0x004e_d900;
 const MT_SYSTEM: u32 = 0x0120_0088;
@@ -630,7 +629,14 @@ fn sort_and_accumulate(e: &mut Engine, this: u32, target: u32, root_child: u32) 
         if frustum.addr() != 0 {
             let node = scene_node(e, 0);
             let frustum = typed_call!(FAMILY, 0x0087_4670, compound_frustum(e, Ptr::new(node)));
-            e.call(0x00c4_9850, &args![frustum.addr()]);
+            engine_core::typed_call!(
+                crate::culling::FAMILY,
+                0x00c4_9850,
+                crate::culling::bscompoundfrustum::bs_compound_frustum_prethread_op_list(
+                    e,
+                    crate::word_as(frustum.addr())
+                )
+            );
         }
         let accumulator = held(e, this.wrapping_add(MAIN_WORLD_ACCUM));
         e.vcall(accumulator, 0x8c, &args![root_child]);
@@ -691,9 +697,27 @@ fn sort_and_accumulate(e: &mut Engine, this: u32, target: u32, root_child: u32) 
             0x0087_4460,
             set_operations(e, Ptr::new(culler), operations.addr())
         );
-        e.call(ACCUMULATE_SCENE_LIST, &args![root_child, list_b, culler]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_bfc0,
+            crate::shader::shader_util::accumulate_list(
+                e,
+                crate::word_as(root_child),
+                crate::word_as(list_b),
+                crate::word_as(culler)
+            )
+        );
         typed_call!(FAMILY, 0x0087_4460, set_operations(e, Ptr::new(culler), 0));
-        e.call(ACCUMULATE_SCENE_LIST, &args![root_child, list_c, culler]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_bfc0,
+            crate::shader::shader_util::accumulate_list(
+                e,
+                crate::word_as(root_child),
+                crate::word_as(list_c),
+                crate::word_as(culler)
+            )
+        );
         super::stage_wait(e, 1, 0x15);
         e.call(LIST_REMOVE_ALL, &args![list_a]);
         e.call(LIST_REMOVE_ALL, &args![list_b]);
@@ -725,7 +749,11 @@ fn extra_pass(e: &mut Engine, this: u32, world_target: u32, second: bool) {
     );
     let root_pointer = held(e, ROOT);
     let root_child = child(e, root_pointer);
-    e.call(0x00b8_03b0, &args![root_child]);
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00b8_03b0,
+        crate::shader::splatter::project_light(e, Ptr::new(root_child))
+    );
     let first = if second {
         typed_call!(FAMILY, 0x0087_46b0, held_781c(e))
     } else {
@@ -741,7 +769,16 @@ fn extra_pass(e: &mut Engine, this: u32, world_target: u32, second: bool) {
     if second {
         let middle = typed_call!(FAMILY, 0x0087_46a0, held_7810(e));
         let list = typed_call!(FAMILY, 0x0087_46b0, held_781c(e));
-        e.call(ACCUMULATE_SCENE, &args![list, middle, target]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_bee0,
+            crate::shader::shader_util::accumulate_scene(
+                e,
+                crate::word_as(list),
+                crate::word_as(middle),
+                crate::word_as(target)
+            )
+        );
     } else {
         let middle = typed_call!(
             crate::scripts::FAMILY,
@@ -749,7 +786,16 @@ fn extra_pass(e: &mut Engine, this: u32, world_target: u32, second: bool) {
             crate::scripts::operations::ni_pointer_read_global_slot_splatter_scene(e)
         );
         let list = typed_call!(FAMILY, 0x0087_4690, held_7840(e));
-        e.call(ACCUMULATE_SCENE, &args![list, middle, target]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_bee0,
+            crate::shader::shader_util::accumulate_scene(
+                e,
+                crate::word_as(list),
+                crate::word_as(middle),
+                crate::word_as(target)
+            )
+        );
     }
     let accumulator = held(e, this.wrapping_add(MAIN_SECOND_ACCUM));
     let list = if second {
@@ -842,7 +888,16 @@ pub fn world_pass(
             scene::frame::set_accumulator(e, Ptr::new(target), Ptr::new(accumulator))
         );
         if e.global::<u8>(SORTED) == 0 {
-            e.call(ACCUMULATE_SCENE, &args![root_child, root, target]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_bee0,
+                crate::shader::shader_util::accumulate_scene(
+                    e,
+                    crate::word_as(root_child),
+                    crate::word_as(root),
+                    crate::word_as(target)
+                )
+            );
         } else {
             sort_and_accumulate(e, this, target, root_child);
         }

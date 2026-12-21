@@ -168,7 +168,7 @@ pub fn fn_00ddce10(e: &mut Engine, value: f32) -> u32 {
     let value = x87_quiet(value);
     let mut index: i32 = 0;
     let candidate = loop {
-        let candidate = ((index as f64) * step - base) as f32;
+        let candidate = f32::from_bits(x87_store32(x87_sub(x87_mul(index as f64, step), base)));
         // FCOM sets C0 for "below" and for "unordered".
         if candidate >= value {
             break candidate;
@@ -261,8 +261,14 @@ pub fn fn_00ddd0b0(
         for index in 0..count {
             let plane = load(e, planes.addr().wrapping_add(16 * index as u32));
             let w = x87_quiet(plane[3]);
-            let start_distance = ((w as f64) + (x87_quiet(dot3(plane, start)) as f64)) as f32;
-            let end_distance = ((w as f64) + (x87_quiet(dot3(end, plane)) as f64)) as f32;
+            let start_distance = f32::from_bits(x87_store32(x87_add(
+                f64::from(w),
+                x87_m32(dot3(plane, start).to_bits()),
+            )));
+            let end_distance = f32::from_bits(x87_store32(x87_add(
+                f64::from(w),
+                x87_m32(dot3(end, plane).to_bits()),
+            )));
             // C0 of FCOM: below zero or unordered.
             let start_below = !(start_distance >= 0.0);
             if !start_below {
@@ -272,12 +278,14 @@ pub fn fn_00ddd0b0(
                     return result;
                 }
             }
-            let product = (end_distance as f64) * (start_distance as f64);
+            let product = x87_mul(end_distance as f64, start_distance as f64);
             if !(product < 0.0) {
                 continue;
             }
-            let t = ((start_distance as f64) / ((start_distance as f64) - (end_distance as f64)))
-                as f32;
+            let t = f32::from_bits(x87_store32(x87_div(
+                start_distance as f64,
+                x87_sub(start_distance as f64, end_distance as f64),
+            )));
             let t = splat(t);
             let point = add(mul(sub(ones, t), start), mul(t, end));
             if !(start_distance > 0.0) {
@@ -293,11 +301,15 @@ pub fn fn_00ddd0b0(
     let start_numerator = sum3(mul(sub(start, original), direction));
     let end_numerator = sum3(mul(sub(end, original), direction));
     e.mem.set_u8(result.addr(), 1);
-    let start_parameter =
-        ((x87_quiet(start_numerator) as f64) / (x87_quiet(length_squared) as f64)) as f32;
+    let start_parameter = f32::from_bits(x87_store32(x87_div(
+        x87_load32(start_numerator.to_bits()),
+        x87_load32(length_squared.to_bits()),
+    )));
     e.mem.set_f32(out_a.addr(), start_parameter);
-    let end_parameter =
-        ((x87_quiet(end_numerator) as f64) / (x87_quiet(length_squared) as f64)) as f32;
+    let end_parameter = f32::from_bits(x87_store32(x87_div(
+        x87_m32(end_numerator.to_bits()),
+        x87_load32(length_squared.to_bits()),
+    )));
     e.mem.set_f32(out_b.addr(), end_parameter);
     result
 }
@@ -339,18 +351,21 @@ pub fn fn_00ddd940(e: &mut Engine, out: Ptr, triangle: Ptr, margin: f32) -> Ptr 
         let edge2 = sub(v2, v1);
         store(e, o, n);
         let distance = dot3(v0, n);
-        e.mem.set_f32(
+        e.mem.set_u32(
             o + 0xc,
-            ((margin as f64) - (x87_quiet(distance) as f64)) as f32,
+            x87_store32(x87_sub(f64::from(margin), x87_m32(distance.to_bits()))),
         );
         let mask = load(e, NORMAL_SIGN_MASK);
         let flipped: Lanes =
             std::array::from_fn(|lane| f32::from_bits(n[lane].to_bits() ^ mask[lane].to_bits()));
         store(e, o + 0x10, flipped);
         let flipped_distance = dot3(flipped, v0);
-        e.mem.set_f32(
+        e.mem.set_u32(
             o + 0x1c,
-            ((margin as f64) - (x87_quiet(flipped_distance) as f64)) as f32,
+            x87_store32(x87_sub(
+                f64::from(margin),
+                x87_m32(flipped_distance.to_bits()),
+            )),
         );
         let sides = [(edge1, v0, 0x20u32), (edge2, v1, 0x30), (edge0, v2, 0x40)];
         for (edge, vertex, offset) in sides {
@@ -359,9 +374,9 @@ pub fn fn_00ddd940(e: &mut Engine, out: Ptr, triangle: Ptr, margin: f32) -> Ptr 
             let scaled = mul(splat(scale), side);
             store(e, o + offset, scaled);
             let side_distance = dot3(scaled, vertex);
-            e.mem.set_f32(
+            e.mem.set_u32(
                 o + offset + 0xc,
-                ((margin as f64) - (x87_quiet(side_distance) as f64)) as f32,
+                x87_store32(x87_sub(f64::from(margin), x87_m32(side_distance.to_bits()))),
             );
         }
     });
@@ -456,9 +471,12 @@ pub fn fn_00dded60(e: &mut Engine, this: Ptr) -> f32 {
                         let record = data
                             .wrapping_add(start_offset)
                             .wrapping_add(12 * member as u32);
-                        let low = x87_quiet(e.mem.f32(record)) as f64;
-                        let high = x87_quiet(e.mem.f32(record + 4)) as f64;
-                        sum = ((high - low) + (sum as f64)) as f32;
+                        let low = x87_m32(e.mem.u32(record));
+                        let high = x87_load32(e.mem.u32(record + 4));
+                        sum = f32::from_bits(x87_store32(x87_add(
+                            x87_sub(high, low),
+                            x87_m32(sum.to_bits()),
+                        )));
                     }
                     let key = x87_quiet(e.mem.f32(data.wrapping_add(start_offset) + 8));
                     #[allow(clippy::manual_clamp)] // the exe's compare order, NaN passes through
@@ -503,8 +521,7 @@ pub fn fn_00dded60(e: &mut Engine, this: Ptr) -> f32 {
             let data = e.mem.u32(array);
             for record in 0..size {
                 let at = data.wrapping_add(12 * record as u32);
-                let span =
-                    (x87_quiet(e.mem.f32(at + 4)) as f64) - (x87_quiet(e.mem.f32(at)) as f64);
+                let span = x87_sub(x87_load32(e.mem.u32(at + 4)), x87_m32(e.mem.u32(at)));
                 if !(span < limit) {
                     let key = x87_quiet(e.mem.f32(at + 8));
                     if !(key > smallest) {

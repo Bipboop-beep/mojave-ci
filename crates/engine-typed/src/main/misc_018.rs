@@ -33,8 +33,6 @@ const SETTING_VTABLE: u32 = 0x0108_39ac;
 const LIMIT_WORD: u32 = 0x011a_95fc;
 /// The I/O manager global and its begin/end callbacks.
 const IO_MANAGER: u32 = 0x0120_2d98;
-const IO_MANAGER_BEGIN: u32 = 0x00c3_e310;
-const IO_MANAGER_END: u32 = 0x00c3_e340;
 const PAIR_OBJECT_BEGIN: u32 = 0x004a_0370;
 const PAIR_OBJECT_END: u32 = 0x004a_03c0;
 const SCOPE_CLOSE_CALL_A: u32 = 0x00a5_b460;
@@ -208,7 +206,11 @@ pub fn fn_00878160(
     begin_pair: u8,
 ) {
     let io_manager = e.global::<u32>(IO_MANAGER);
-    e.call(IO_MANAGER_BEGIN, &args![io_manager]);
+    engine_core::typed_call!(
+        crate::io_tasks::FAMILY,
+        0x00c3_e310,
+        crate::io_tasks::fn_00c3e310(e, crate::word_as(io_manager))
+    );
     if begin_pair != 0 {
         let result = typed_call!(
             crate::facegen::FAMILY,
@@ -264,7 +266,11 @@ pub fn fn_00878200(e: &mut Engine, scope: Ptr<FreeScope>) {
         e.call(PAIR_OBJECT_END, &args![object]);
     }
     let io_manager = e.global::<u32>(IO_MANAGER);
-    e.call(IO_MANAGER_END, &args![io_manager]);
+    engine_core::typed_call!(
+        crate::io_tasks::FAMILY,
+        0x00c3_e340,
+        crate::io_tasks::fn_00c3e340(e, crate::word_as(io_manager))
+    );
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -273,12 +279,8 @@ pub fn fn_00878200(e: &mut Engine, scope: Ptr<FreeScope>) {
 
 /// The player pointer.
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
-/// `Tile::GetMenuByClass`-style lookup (cdecl, one word).
-const LOOKUP_040C: u32 = 0x00a0_9030;
 /// A call on the object with one word.
 const OBJECT_ACTION: u32 = 0x0065_0a30;
-/// Opens the file (thiscall on `this + 4`: the name and three constants).
-const FILE_OPEN: u32 = 0x00b0_0900;
 /// The vtable the file object installs.
 const FILE_VTABLE: u32 = 0x0108_3ae8;
 /// The range at most this long is small.
@@ -325,7 +327,11 @@ pub fn fn_008782b0(e: &mut Engine) {
                     crate::word_as(object)
                 )
             ) != 0
-                && e.call(LOOKUP_040C, &args![0x40cu32]).u32() == 0
+                && engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a0_9030,
+                    crate::dispatch::tile_graph::get_menu_by_class(e, crate::word_as(0x40cu32))
+                ) == 0
             {
                 let object = typed_call!(
                     crate::facegen::FAMILY,
@@ -385,9 +391,17 @@ pub fn fn_008783c0(e: &mut Engine, this: Ptr, name: u32) -> Ptr {
         crate::save::memory::fn_008784b0(e, crate::word_as(this))
     );
     e.mem.set_u32(this.addr(), FILE_VTABLE);
-    e.call(
-        FILE_OPEN,
-        &args![this.addr().wrapping_add(4), name, 1u32, 2u32, 0u32],
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00b0_0900,
+        crate::archives::file_cache::construct_system_file(
+            e,
+            crate::word_as(this.addr().wrapping_add(4)),
+            crate::word_as(name),
+            1u32,
+            2u32,
+            0u32
+        )
     );
     this
 }
@@ -426,9 +440,6 @@ const CREATED_MESSAGE: u32 = 0x0108_3ce8;
 /// The screenshot index setting and the base name setting.
 const SCREEN_SHOT_INDEX: u32 = 0x011d_f124;
 const SCREEN_SHOT_BASE_NAME: u32 = 0x011d_f0f8;
-/// The system file's constructor, destructor and write.
-const SYSTEM_FILE_CONSTRUCT: u32 = 0x00b0_0900;
-const SYSTEM_FILE_DESTRUCT: u32 = 0x00b0_0950;
 /// The interface message and its float (2.0).
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const MESSAGE_SECONDS: u32 = 0x0101_62c0;
@@ -642,9 +653,17 @@ pub fn fn_00878860(e: &mut Engine, name: u32) {
                 &args![file_name, 0x104u32, NAME_FORMAT, base_name, index],
             );
         }
-        e.call(
-            SYSTEM_FILE_CONSTRUCT,
-            &args![file, file_name, 2u32, 2u32, 0u32],
+        engine_core::typed_call!(
+            crate::archives::FAMILY,
+            0x00b0_0900,
+            crate::archives::file_cache::construct_system_file(
+                e,
+                crate::word_as(file),
+                crate::word_as(file_name),
+                2u32,
+                2u32,
+                0u32
+            )
         );
         if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, file)) != 0 {
             e.call(LOG, &args![CANNOT_CREATE_MESSAGE, file_name]);
@@ -682,7 +701,11 @@ pub fn fn_00878860(e: &mut Engine, name: u32) {
         if pixel_data != 0 {
             e.vcall(pixel_data, 0, &args![1u32]);
         }
-        e.call(SYSTEM_FILE_DESTRUCT, &args![file]);
+        engine_core::typed_call!(
+            crate::archives::FAMILY,
+            0x00b0_0950,
+            crate::archives::file_cache::close_system_file(e, crate::word_as(file))
+        );
     });
 }
 
@@ -926,8 +949,6 @@ const SCOPE_LINE: u32 = 0x139;
 const RENDERER_SLOT_DESCRIPTION: u32 = 0xd4;
 const DESCRIPTION_SIZE: u32 = 0x44;
 const RENDER_TARGET_NAME: u32 = 0x0108_3efc;
-/// Creates the render target (nine words).
-const CREATE_RENDER_TARGET: u32 = 0x00b6_b610;
 /// The debug log and its messages.
 const MESSAGE_NO_RENDER_TARGET: u32 = 0x0108_3ec4;
 const MESSAGE_SURFACE_FAILED: u32 = 0x0108_3e8c;
@@ -1188,22 +1209,23 @@ pub fn screenshot_take_save_game_screen_shot(
         );
         let requested_width = e.mem.u32(width.addr());
         let requested_height = e.mem.u32(height.addr());
-        let target = e
-            .call(
-                CREATE_RENDER_TARGET,
-                &args![
-                    name,
-                    requested_width,
-                    requested_height,
-                    record,
-                    0u32,
-                    1u32,
-                    0u32,
-                    0u32,
-                    0u32
-                ],
+        let target = engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_b610,
+            crate::shader::render_targets::create(
+                e,
+                crate::word_as(name),
+                crate::word_as(requested_width),
+                crate::word_as(requested_height),
+                crate::word_as(record),
+                0,
+                1,
+                0,
+                0,
+                0
             )
-            .u32();
+        )
+        .addr();
         let smart_pointer = base + FRAME_POINTER;
         typed_call!(
             crate::animation::FAMILY,

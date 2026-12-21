@@ -112,8 +112,6 @@ const FLAG_TARGETED: u32 = 0x4_0000;
 const FORM_TYPE_1E: u8 = 0x1e;
 const FORM_TYPE_22: u8 = 0x22;
 const FORM_TYPE_1C: u8 = 0x1c;
-/// The persistent setter's light: its clear before a flag goes, and the shadow scene node index.
-const LIGHT_CLEAR: u32 = 0x00b4_f9a0;
 const SHADOW_SCENE_NODE_INDEX: u32 = 0;
 /// The base form's slots 0xa8 and 0xb0, and the reference's 0x100 (whether it is an actor).
 const SLOT_BASE_A8: u32 = 0xa8;
@@ -755,7 +753,11 @@ pub fn set_persistent_1e(e: &mut Engine, this: u32, persist: u8) {
     );
     if light != 0 {
         if persist == 0 {
-            e.call(LIGHT_CLEAR, &args![]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b4_f9a0,
+                crate::shader::manager::notify_shaders(e)
+            );
         }
         let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, light));
         let node = typed_call!(

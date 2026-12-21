@@ -351,6 +351,7 @@ mod convex_sweep_shape {
             vec![this, stream]
         })
         .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
+        .goes_by_address(&[0x00a6_4620])
         .run()
         .assert_same();
     }
@@ -1660,6 +1661,7 @@ mod convex_list_shape {
             });
             vec![this, stream]
         })
+        .goes_by_address(&[0x00a6_4670])
         .run()
         .assert_same();
     }
@@ -1691,6 +1693,7 @@ mod convex_list_shape {
             let stream = e.mem.alloc(0x40);
             vec![this, stream]
         })
+        .goes_by_address(&[0x00a6_3430, 0x00a6_3460])
         .run()
         .assert_same();
     }
@@ -2062,6 +2065,7 @@ mod convex_transform_shape {
                 .set_u8(stream + 0x1e5, if c.word(0) == 0 { 1 } else { 0 });
             vec![this, stream]
         })
+        .goes_by_address(&[0x00a6_45b0])
         .run()
         .assert_same();
     }
@@ -2116,6 +2120,7 @@ mod convex_transform_shape {
             e.mem.set_u32(this + 0xc, cinfo);
             vec![this, 0x5000u32]
         })
+        .goes_by_address(&[0x00a6_3430])
         .run()
         .assert_same();
     }

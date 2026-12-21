@@ -367,6 +367,8 @@ mod hkpcharacterproxy_proxy_motion {
         }
     }
 
+    const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+
     const SHAPE_PHANTOM_SET_POSITION: u32 = 0x00c9_e990;
 
     const SORT_HITS: u32 = 0x00ca_bad0;
@@ -385,6 +387,7 @@ mod hkpcharacterproxy_proxy_motion {
                 i32,
             )
         ))
+        .control_words(ROUNDING_BY_THREAD)
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1, 2])])
@@ -440,8 +443,9 @@ mod hkpcharacterproxy_proxy_motion {
             let proxy = e.new_object::<HkpCharacterProxy>();
             let iterations = case.word(0) as i32;
             let me = proxy.addr();
-            e.mem.set_f32(me + 0x5c, 0.25);
-            e.mem.set_f32(me + 0x58, 0.5);
+            e.mem.set_f32(me + 0x5c, 0.1);
+            e.mem.set_f32(me + 0x58, 0.3);
+            store4(e, me + 0x10, [1.3, 2.7, -0.3, 0.0]);
             e.mem.set_i32(me + 0xac, iterations);
             vtable(e, PROXY_VTABLE, &[(0xc, UPDATE)]);
             e.mem.set_u32(me, PROXY_VTABLE);
@@ -471,7 +475,7 @@ mod hkpcharacterproxy_proxy_motion {
             let velocity = e.mem.alloc(16);
             e.register_double(SIMPLEX_SOLVE, |e, a| {
                 store4(e, a[1] + 0x10, [1.0, 2.0, 3.0, 0.0]);
-                e.mem.set_f32(a[1] + 0x20, 1.0 / 60.0);
+                e.mem.set_f32(a[1] + 0x20, 0.003);
                 0u32.into_ret()
             });
 

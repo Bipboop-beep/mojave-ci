@@ -601,9 +601,7 @@ use crate::havok::collision_builders::hkpbuildjacobianfromatoms_sweep::store_bit
 
 use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::store_vec;
 
-fn sum3(v: Vec4) -> f32 {
-    v[2] + (v[1] + v[0])
-}
+use crate::havok::maths::sum3;
 
 fn unpckhps(a: Vec4, b: Vec4) -> Vec4 {
     [a[2], b[2], a[3], b[3]]

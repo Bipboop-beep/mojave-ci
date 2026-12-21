@@ -36,8 +36,6 @@ const BS_FADE_NODE_TYPE: u32 = 0x0119_ba28;
 const HKP_ENTITY_ACTIVATION_LISTENER_TYPE: u32 = 0x0119_d900;
 /// `bhkTelekinesisListener`'s RTTI type descriptor (`.?AVbhkTelekinesisListener@@`).
 const BHK_TELEKINESIS_LISTENER_TYPE: u32 = 0x011a_0eac;
-/// `BSFadeNode::SetLODMultType` (`00b4dec0`, thiscall: one word).
-const BS_FADE_NODE_SET_LOD_MULT_TYPE: u32 = 0x00b4_dec0;
 /// `00626cb0` (thiscall on the body: the filter word; unnamed).
 const BODY_SET_FILTER: u32 = 0x0062_6cb0;
 
@@ -58,7 +56,11 @@ pub fn bhk_telekinesis_listener_finish(
             )
             .u32();
         if node != 0 {
-            e.call(BS_FADE_NODE_SET_LOD_MULT_TYPE, &args![node, 2u32]);
+            engine_core::typed_call!(
+                crate::culling::FAMILY,
+                0x00b4_dec0,
+                crate::culling::fade::set_lod_type(e, crate::word_as(node), 2u32)
+            );
         }
     }
     let filter = e.get(this, BhkTelekinesisListener::DefaultFilter);

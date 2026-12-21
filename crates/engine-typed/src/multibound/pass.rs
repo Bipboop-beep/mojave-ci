@@ -45,8 +45,6 @@ const SLOT_ACCEPTS_POINT: u32 = 0x108;
 const GRAPH_TRACKED: u32 = 0x0041_3f40;
 /// `NiPointer` constructor (`00633c90`), assignment (`0066b0d0`) and copy constructor (`00559a40`).
 const NI_POINTER_CONSTRUCT: u32 = 0x0063_3c90;
-/// The shadow scene node's candidate (`00b5f170`, `thiscall(scene, object, word, planes, flag)`).
-const ADD_CANDIDATE: u32 = 0x00b5_f170;
 
 /// The portal graph's held object (`0056c7f0`), the queue's emptiness (`0076b610`), `NiPointer`'s
 /// assignment and copy (`0066b0d0`, `00559a40`) and the object behind
@@ -519,7 +517,18 @@ fn offer_held_object(e: &mut Engine, camera: u32, scene: u32, process: Ptr) {
 fn offer(e: &mut Engine, scene: u32, process: Ptr, object: u32, flag: u32) {
     let planes = e.call(PROCESS_PLANES, &args![process]).u32();
     let word = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, process));
-    e.call(ADD_CANDIDATE, &args![scene, object, word, planes, flag]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_f170,
+        crate::shader::shadow_rooms::visit_rooms(
+            e,
+            crate::word_as(scene),
+            crate::word_as(object),
+            crate::word_as(word),
+            crate::word_as(planes),
+            crate::word_as(flag)
+        )
+    );
 }
 
 /// The reset of one object: its multibound's shape (`006629f0`, `0043b230`) back to "not tested"

@@ -417,7 +417,7 @@ fn attach_phantom_and_detector(e: &mut Engine, this: u32, frame: u32, system: u3
     let seconds = x87_load32(e.global::<u32>(BUDGET_SECONDS));
     let milliseconds = e.global::<f64>(MILLISECONDS);
     let budget = store_float(rounded(seconds * milliseconds));
-    let now = e.call(GET_TIMER, &args![]).u64();
+    let now = engine_core::typed_call!(crate::bs_core::FAMILY, 0x00aa_4d80, crate::bs_core::bsprecisiontimer::bs_precision_timer_get_timer(e); registers ).u64();
     e.mem.set_u32(
         this + 0x20,
         u32::from_le_bytes(now.to_le_bytes()[..4].try_into().unwrap()),
@@ -452,9 +452,6 @@ const BOUNDS: u32 = 0xe4;
 const BUDGET_SECONDS: u32 = 0x0126_82b4;
 
 const DETECTOR_INFO: u32 = 0x78;
-
-
-const GET_TIMER: u32 = 0x00aa_4d80;
 
 const LOWER_START: u32 = 0x0104_da48;
 
@@ -502,6 +499,4 @@ pub fn without_nodes_the_attempt_flag_is_raised_and_given_up_after_five(
     })
 }
 
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

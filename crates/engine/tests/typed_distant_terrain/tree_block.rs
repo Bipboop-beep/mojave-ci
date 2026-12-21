@@ -1380,6 +1380,11 @@ fn constructs_load_task_and_passes_the_relative_file_path_to_base() {
         ) -> Ptr<BGSDistantTreeBlockLoadTask>
     ))
     .family(&DISTANT_TERRAIN)
+    .goes_by_address(&[
+        QUEUED_FILE_ENTRY_CONSTRUCT,
+        QUEUED_FILE_ENTRY_FIND_FILE_ENTRY,
+        QUEUED_FILE_ENTRY_SET_FILE_NAME,
+    ])
     .inputs(&[Input::Of(&[0, 0x1111_8000, 0x2222_7fff])])
     .setup(move |e, case| {
         let block = storage(e, BGSDistantTreeBlock::SIZE);
@@ -1434,6 +1439,7 @@ fn constructs_load_task_and_passes_the_relative_file_path_to_base() {
 fn task_destructor_fixture(diff: Diff, deleting: bool, reached: Rc<Cell<[u32; 2]>>) -> Diff {
     diff.family(&DISTANT_TERRAIN)
         .family(&draw_f::DRAW_F)
+        .goes_by_address(&[QUEUED_FILE_ENTRY_DESTRUCT])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(move |e, case| {
             let this = storage(e, BGSDistantTreeBlockLoadTask::SIZE);
@@ -1511,6 +1517,7 @@ fn queues_task_then_checks_its_finished_state() {
         tree_block::queue_load_task(Ptr<BGSDistantTreeBlockLoadTask>)
     ))
     .family(&DISTANT_TERRAIN)
+    .goes_by_address(&[QUEUED_FILE_CHECK_FINISHED])
     .family(&pathing::PATHING)
     .setup(move |e, _| {
         let world = World::new(e);
@@ -1544,6 +1551,7 @@ fn checks_load_task_for_dispatch_to_queue_or_base() {
         tree_block::check_load_task_finished(Ptr<BGSDistantTreeBlockLoadTask>)
     ))
     .family(&DISTANT_TERRAIN)
+    .goes_by_address(&[QUEUED_FILE_CHECK_FINISHED])
     .family(&pathing::PATHING)
     .inputs(&[Input::Of(&[0, 1, 0x101, 0x100]), Input::Flag, Input::Flag])
     .setup(move |e, case| {
@@ -1598,6 +1606,7 @@ fn marks_task_canceled_before_forwarding_both_words() {
         tree_block::cancel_load_task(Ptr<BGSDistantTreeBlockLoadTask>, u32, u32)
     ))
     .family(&DISTANT_TERRAIN)
+    .goes_by_address(&[QUEUED_FILE_CANCEL])
     .inputs(&[Input::Of(&[0, 1, 0x1234_0080])])
     .setup(|e, case| {
         let this = Ptr::new(storage(e, BGSDistantTreeBlockLoadTask::SIZE));
@@ -1812,6 +1821,7 @@ fn geometry_services(e: &mut Engine, max: u32, allocation_fails: bool, builds: R
 
 fn tree_io_diff(diff: Diff) -> Diff {
     diff.family(&DISTANT_TERRAIN)
+        .goes_by_address(&[MAX_TREE_INSTANCES])
         .family(&cell_refs::CELL_REFS)
         .family(&draw_f::DRAW_F)
         .family(&leaf::LEAVES)
@@ -2638,6 +2648,7 @@ fn sets_visible_hidden_and_unused_shader_records_with_count_clamping() {
         tree_block::setup_shader_property(Ptr<BGSDistantTreeBlock>, u32, Ptr<TreeGroup>)
     ))
     .family(&DISTANT_TERRAIN)
+    .goes_by_address(&[MAX_TREE_INSTANCES])
     .family(&leaf::LEAVES)
     .family(&pathing::PATHING)
     .family(&extra_data::EXTRA_DATA)
@@ -2689,6 +2700,7 @@ fn updates_only_stale_shader_properties_that_are_present() {
         tree_block::update_shader_properties(Ptr<BGSDistantTreeBlock>)
     ))
     .family(&DISTANT_TERRAIN)
+    .goes_by_address(&[MAX_TREE_INSTANCES])
     .family(&leaf::LEAVES)
     .family(&pathing::PATHING)
     .goes_by_address(&[SHADER_PROPERTY_TYPE])
@@ -2860,6 +2872,7 @@ fn attaches_tree_geometry_and_shader_buffers_once_then_hides_queued_ids() {
         super::trig_fixture::install_trig(e);
         vec![this.addr()]
     })
+    .family_with_doubles(&engine_typed::shader::SHADER)
     .goes_by_address(&[0x0049_fa20])
     .run()
     .assert_same();

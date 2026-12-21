@@ -4,7 +4,7 @@
 //! The classes are `NiPalette`, `NiParticleMeshes`, `NiParticleMeshesData`, `NiParticles`,
 //! `NiParticlesData`, `NiPersistentSrcTextureRendererData`, `NiPixelData`, `NiPixelFormat`,
 //! `NiPlane`, `NiPoint3`, `NiPointLight`, `NiProperty` and `NiQuaternion`, from the Xbox PDB's
-//! `NiMain` units (`crates/engine-gamebryo`).
+//! `NiMain` units (`crates/engine-gamebryo`), and `NiStream`, the model-file loader and saver.
 //!
 //! The objects are loaded by the main thread (and by the streaming threads when a cell's
 //! textures and particle meshes load) and their maths also runs in the renderer and the scene
@@ -32,6 +32,7 @@ pub mod billboard_node;
 pub mod binary_extra_data;
 pub mod boolean_extra_data;
 pub mod bound;
+pub mod bs_stream;
 pub mod bsp_node;
 pub mod camera;
 pub mod collision_object;
@@ -46,6 +47,7 @@ pub mod directional_light;
 pub mod dither_property;
 pub mod dynamic_effect;
 pub mod extra_data;
+pub mod flags;
 pub mod float_extra_data;
 pub mod floats_extra_data;
 pub mod fog_property;
@@ -118,6 +120,7 @@ pub mod source_texture;
 pub mod specular_property;
 pub mod spot_light;
 pub mod stencil_property;
+pub mod stream;
 pub mod string;
 pub mod string_extra_data;
 pub mod strings_extra_data;
@@ -125,6 +128,7 @@ pub mod switch_node;
 pub mod switch_string_extra_data;
 pub mod texture;
 pub mod texture_codec;
+pub mod texture_data;
 pub mod texture_effect;
 pub mod texture_transform;
 pub mod texturing_property;
@@ -173,6 +177,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(boolean_extra_data::funcs());
     all.extend(bound::funcs());
     all.extend(bsp_node::funcs());
+    all.extend(bs_stream::funcs());
     all.extend(camera::funcs());
     all.extend(collision_object::funcs());
     all.extend(color::funcs());
@@ -186,6 +191,8 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(dither_property::funcs());
     all.extend(dynamic_effect::funcs());
     all.extend(extra_data::funcs());
+    all.extend(texture_data::funcs());
+    all.extend(flags::funcs());
     all.extend(float_extra_data::funcs());
     all.extend(floats_extra_data::funcs());
     all.extend(fog_property::funcs());
@@ -256,6 +263,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(specular_property::funcs());
     all.extend(spot_light::funcs());
     all.extend(stencil_property::funcs());
+    all.extend(stream::funcs());
     all.extend(string::funcs());
     all.extend(string_extra_data::funcs());
     all.extend(strings_extra_data::funcs());

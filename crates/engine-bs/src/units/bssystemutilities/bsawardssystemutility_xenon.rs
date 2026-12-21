@@ -27,7 +27,11 @@ const LIST_ADD_TAIL: u32 = 0x00af_25b0;
 pub fn bs_awards_system_utility_q_instance(e: &mut Engine) -> u32 {
     if e.global::<u32>(INSTANCE) == 0 {
         let block = e.call(ALLOCATE, &args![MEMORY_MANAGER, 8u32]).u32();
-        let object = if block != 0 { fn_00af23d0(e, block) } else { 0 };
+        let object = if block != 0 {
+            e.call(0x00af_23d0, &args![block]).u32()
+        } else {
+            0
+        };
         e.set_global::<u32>(INSTANCE, object);
     }
     e.global::<u32>(INSTANCE)
@@ -37,7 +41,7 @@ pub fn bs_awards_system_utility_q_instance(e: &mut Engine) -> u32 {
 /// `BSAwardsSystemUtility::Initialize` (engine map; no arguments): makes the singleton
 /// ([`bs_awards_system_utility_q_instance`]) and passes its answer on (EAX).
 pub fn bs_awards_system_utility_initialize(e: &mut Engine) -> u32 {
-    bs_awards_system_utility_q_instance(e)
+    e.call(0x00af_22d0, &args![]).u32()
 }
 
 // Translated from 00af2370 (disassembled, FalloutNV.exe 1.4.0.525)
@@ -50,7 +54,7 @@ pub fn fn_00af2370(e: &mut Engine) {
     if e.global::<u32>(INSTANCE) != 0 {
         let object = e.global::<u32>(INSTANCE);
         if object != 0 {
-            fn_00af2400(e, object);
+            e.call(0x00af_2400, &args![object]);
             e.call(DEALLOCATE, &args![MEMORY_MANAGER, object]);
         }
         e.set_global::<u32>(INSTANCE, 0);

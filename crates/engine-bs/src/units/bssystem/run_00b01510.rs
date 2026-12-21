@@ -194,7 +194,7 @@ pub fn fn_00b02720(e: &mut Engine, this: Ptr) -> Ptr {
 /// thread (`00b023b0`, running) goes to `+0x14`. Answers `this`.
 pub fn fn_00b01d50(e: &mut Engine, this: Ptr, threads: u32) -> Ptr {
     let base = this.addr();
-    fn_00b02720(e, this);
+    e.call(0x00b0_2720, &args![this]);
     e.mem.set_u32(base, MANAGER_VTABLE);
     e.mem.set_u32(base + STARTER, 0);
     let limit = if threads > 6 { 6 } else { threads };
@@ -252,7 +252,7 @@ pub fn fn_00b01d50(e: &mut Engine, this: Ptr, threads: u32) -> Ptr {
 /// resumes the workers (`00b02420`) and ends with `ExitThread(0)`.
 pub fn fn_00b023b0(e: &mut Engine, manager: u32) -> u32 {
     wait_counted(e, manager + 8);
-    fn_00b02420(e, Ptr::new(manager));
+    e.call(0x00b0_2420, &args![manager]);
     e.call(EXIT_THREAD, &args![0u32]);
     // `ExitThread` does not come back on a game thread.
     0
@@ -264,7 +264,7 @@ pub fn fn_00b023b0(e: &mut Engine, manager: u32) -> u32 {
 /// then `ExitThread(0)`.
 pub fn fn_00b023f0(e: &mut Engine, manager: u32) -> u32 {
     e.call(WORKER_ENTER_HOOKS, &args![manager]);
-    fn_00b02460(e, Ptr::new(manager));
+    e.call(0x00b0_2460, &args![manager]);
     e.call(WORKER_LEAVE_HOOKS, &args![manager]);
     e.call(EXIT_THREAD, &args![0u32]);
     // `ExitThread` does not come back on a game thread.
@@ -333,12 +333,12 @@ pub fn fn_00b02460(e: &mut Engine, this: Ptr) {
             }
             if task != 0 && group != 0 {
                 if e.mem.u8(task + 4) != 0 && e.mem.u8(group + 0x2e) == 0 {
-                    fn_00b02130(e, this, task);
+                    e.call(0x00b0_2130, &args![this, task]).u8();
                 } else {
                     e.vcall(task, 0xc, &args![]);
                     e.mem.set_u32(task + 8, 0);
                     e.mem.set_u32(task + 0x10, 0);
-                    fn_00b02670(e, Ptr::new(group));
+                    e.call(0x00b0_2670, &args![group]);
                 }
             }
         }
@@ -511,7 +511,7 @@ pub fn fn_00b01d10(_e: &mut Engine, _this: Ptr, _unused_1: u32) -> bool {
 /// destructor. Runs the destructor (`fn_00b01c20`), then with bit 0 of `flags` frees `this`
 /// through the memory manager (`00aa4060` on `011f6238`). Answers `this`.
 pub fn fn_00b01d20(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b01c20(e, this);
+    e.call(0x00b0_1c20, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_MANAGER_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }
@@ -678,7 +678,7 @@ pub fn fn_00b01590(e: &mut Engine, this: u32, root: u32, folder: u32, time: u32)
                 e.call(STRCPY_S, &args![path, 0x104u32, folder]);
                 e.call(STRCAT_S, &args![path, 0x104u32, find + FIND_NAME]);
                 e.call(STRCAT_S, &args![path, 0x104u32, BACKSLASH]);
-                let inner = fn_00b01590(e, this, root, path, time);
+                let inner = e.call(0x00b0_1590, &args![this, root, path, time]).u32();
                 count = inner.wrapping_add(count);
             } else if found
                 && e.call(COMPARE_FILE_TIME, &args![find + FIND_LAST_WRITE, time])
@@ -780,7 +780,7 @@ pub fn fn_00b02220(e: &mut Engine, this: u32, group: u32, task: u32, flag: u32) 
             if flag as u8 != 0 {
                 e.mem.set_u8(group.wrapping_add(0x2d), 0);
             }
-            let queued = fn_00b02130(e, Ptr::new(this), task);
+            let queued = e.call(0x00b0_2130, &args![this, task]).u8();
             let tasks = e.mem.u32(group.wrapping_add(0x34)).wrapping_add(1);
             e.mem.set_u32(group.wrapping_add(0x34), tasks);
             queued
@@ -843,7 +843,7 @@ pub fn fn_00b02600(e: &mut Engine, this: u32, value: u32) -> u8 {
 /// one word: the flags, `RET 4`): [`fn_00b01f00`], then with bit 0 of the flags the block is
 /// freed (`00aa4060`). Answers `this`.
 pub fn fn_00b02640(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    fn_00b01f00(e, this);
+    e.call(0x00b0_1f00, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_MANAGER_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }

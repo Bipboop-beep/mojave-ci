@@ -1,5 +1,4 @@
 use super::continuous_impact_havok::copy_vector;
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 use crate::havok::data_objects::lanes_op;
 use crate::havok::data_objects::load_lanes;
 use crate::havok::data_objects::sse;
@@ -44,34 +43,39 @@ pub fn collide_point_with_plane_final(
     let best = best.addr();
     let (mut a, mut b, mut c, mut d) = (a, b, c, d);
     let mut fraction = x87_quiet_bits(a);
-    let tolerance = store_float(rounded(
-        x87_load32(e.mem.u32(plane + 0x10)) * e.mem.f64(QUARTER),
+    let tolerance = x87_store32(x87_mul(
+        x87_load32(e.mem.u32(plane + 0x10)),
+        f64::from_bits(e.mem.u64(QUARTER)),
     ));
     for step in 0..10u32 {
-        let target = x87_load32(e.mem.u32(plane));
+        let target_bits = e.mem.u32(plane);
+        let target = x87_load32(target_bits);
         let near = x87_load32(c);
         if target >= near {
             break;
         }
-        let span = store_float(rounded(x87_load32(d) - near));
+        let span = x87_store32(x87_sub(x87_load32(d), near));
         if -x87_load32(tolerance) < x87_load32(span) {
             break;
         }
-        fraction = store_float(rounded(rounded(target - near) / x87_load32(span)));
+        fraction = x87_store32(x87_div(
+            x87_sub(x87_m32(target_bits), near),
+            x87_load32(span),
+        ));
         if step % 2 == 0 {
-            let above_lower = x87_load32(fraction) > e.mem.f64(LOWER_FRACTION);
+            let above_lower = x87_load32(fraction) > f64::from_bits(e.mem.u64(LOWER_FRACTION));
             if !above_lower {
                 fraction = x87_quiet_bits(e.mem.u32(LOWER_FRACTION_FLOAT));
             }
-            let below_upper = x87_load32(fraction) < e.mem.f64(UPPER_FRACTION);
+            let below_upper = x87_load32(fraction) < f64::from_bits(e.mem.u64(UPPER_FRACTION));
             if !below_upper {
                 fraction = x87_quiet_bits(e.mem.u32(UPPER_FRACTION_FLOAT));
             }
         }
         let weight = x87_load32(fraction);
-        let from_start = rounded(rounded(1.0 - weight) * x87_load32(a));
-        let from_end = rounded(weight * x87_load32(b));
-        fraction = store_float(rounded(from_start + from_end));
+        let from_start = x87_mul(x87_sub(1.0, weight), x87_m32(a));
+        let from_end = x87_mul(weight, x87_load32(b));
+        fraction = x87_store32(x87_add(from_start, from_end));
 
         let distance = e.with_stack(0x130, |e, work| {
             let work = work.addr();
@@ -93,7 +97,7 @@ pub fn collide_point_with_plane_final(
             let low = sse(product[1], product[0], add_lanes);
             sse(high, low, add_lanes)
         });
-        let error = store_float(rounded(x87_load32(distance) - x87_load32(e.mem.u32(plane))));
+        let error = x87_store32(x87_sub(x87_load32(distance), x87_m32(e.mem.u32(plane))));
         if x87_load32(tolerance) > x87_load32(error).abs() {
             break;
         }
@@ -114,10 +118,6 @@ pub fn collide_point_with_plane_final(
         copy_vector(e, point.addr(), best + 0x10);
         f32::from_bits(replaced)
     } else {
-        f32::from_bits(store_float(current))
+        f32::from_bits(x87_store32(current))
     }
-}
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
 }

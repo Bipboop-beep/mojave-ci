@@ -886,28 +886,34 @@ pub fn fn_00b6d370(
     fourth: u32,
 ) -> u32 {
     e.with_stack(0x18, |e, frame| {
-        let at = |offset: u32| Ptr::new(frame.addr() + offset);
+        let at = |offset: u32| -> Ptr { Ptr::new(frame.addr() + offset) };
         // Locals as the exe lays them out: +0 cleared, +4 format, +8 height, +0xc width;
         // then the two argument slots (+0x10 the renderer's, +0x14 the kind's).
         e.mem.set_u32(frame.addr() + 0x10, renderer);
         e.mem.set_u32(frame.addr() + 0x14, kind);
-        fn_00b6c2c0(
-            e,
-            Ptr::new(renderer),
-            kind,
-            at(0xc),
-            at(8),
-            at(4),
-            at(0),
-            at(0x10),
-            at(0x14),
+        e.call(
+            0x00b6_c2c0,
+            &args![
+                renderer,
+                kind,
+                at(0xc),
+                at(8),
+                at(4),
+                at(0),
+                at(0x10),
+                at(0x14)
+            ],
         );
         let word = |e: &Engine, offset: u32| e.mem.u32(frame.addr() + offset);
         let (width, height, format, cleared) = (word(e, 0xc), word(e, 8), word(e, 4), word(e, 0));
         let (flags, last) = (word(e, 0x10), word(e, 0x14));
-        fn_00b6d170(
-            e, this, renderer, width, height, format, cleared, flags, kind, last, third, fourth,
+        e.call(
+            0x00b6_d170,
+            &args![
+                this, renderer, width, height, format, cleared, flags, kind, last, third, fourth
+            ],
         )
+        .u32()
     })
 }
 

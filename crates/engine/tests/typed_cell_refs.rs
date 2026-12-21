@@ -159,7 +159,6 @@ const CONTROL: u32 = 0x0300_0000;
 /// check's (`0054df30`), which it stops at once.
 const LOADER_ASKED: u32 = CONTROL + 4;
 const TES_ACCEPTS: u32 = CONTROL + 8;
-const PRIORITY: u32 = CONTROL + 0xc;
 /// The cell's list head while it is out of sight ([`stand_ins`]).
 const LIST_ASIDE: u32 = CONTROL + 0x10;
 /// The cell's detach time (`00546af0`) where the reattach check and the restore see the list
@@ -183,7 +182,7 @@ const ANSWER_3D: u32 = 0x108;
 const ANSWER_CAST: u32 = 0x10c;
 
 /// The callees that stand in.
-const DOUBLES: [u32; 19] = [
+const DOUBLES: [u32; 18] = [
     0x0040_4eb0,
     0x0040_4ee0,
     0x0054_c740, // the cell's scripts
@@ -195,7 +194,6 @@ const DOUBLES: [u32; 19] = [
     0x0056_f700, // the accepted cell's pass on each reference (0054bc10)
     0x0054_1ac0, // the cell's lock
     0x0054_1ae0,
-    0x0045_8be0, // TES's priority for the cell
     0x005a_c750, // Script::SetActionFlag
     0x00ec_43fb, // __RTDynamicCast
     0x0096_f400, // ProcessLists::RemoveActorFromTempChangeList
@@ -380,7 +378,6 @@ fn stand_ins(e: &mut Engine) {
         }
         ret(e.mem.u32(TES_ACCEPTS))
     });
-    e.register(0x0045_8be0, |e, _| ret(e.mem.u32(PRIORITY)));
     // The cast: the word its object keeps (null for none, as the exe's).
     e.register(0x00ec_43fb, |e, a| {
         ret(if a[0] == 0 {
@@ -584,7 +581,7 @@ fn world(e: &mut Engine, seed: u32) -> u32 {
     // The draw that once chose the reattach check's answer, kept so the seeds' worlds stay as they were.
     d.next(2);
     e.mem.set_u32(TES_ACCEPTS, u32::from(seed % 8 == 5));
-    e.mem.set_u32(PRIORITY, 0x30 + d.next(4));
+    let priority = 0x30 + d.next(4);
     let loader = e.mem.alloc(0x250);
     e.mem
         .set_u32(loader + 0x244, [0, 0, 1, 2, 3, 4, 6][d.next(7) as usize]);
@@ -606,6 +603,10 @@ fn world(e: &mut Engine, seed: u32) -> u32 {
     e.set_global(MARKER_FORM, markers[1]);
     let vtables = [vtable(e, false), vtable(e, true)];
     let cell = e.mem.alloc(0x100);
+    // Give the real TES priority query the same cached answer for this cell on both sides.
+    e.map(0x011c_3f00, 8);
+    e.mem.set_u32(0x011c_3f00, priority);
+    e.mem.set_u32(0x011c_3f04, cell);
     loaded_scene::install(e, cell);
     let count = d.next(8);
     let mut node = cell + 0xac;
@@ -756,6 +757,7 @@ fn references_after_load() {
         0x0050_d1f0,
         0x0050_d210,
         0x0050_d230,
+        0x00c5_aef0,
     ])
     // `00550c60`'s cell lock (the game update family's), a stand-in here.
     .goes_by_address(&[0x0054_1ac0, 0x0054_1ae0])
@@ -796,6 +798,7 @@ fn references_after_load_with_the_list_in_sight() {
         0x0050_d1f0,
         0x0050_d210,
         0x0050_d230,
+        0x00c5_aef0,
     ])
     .goes_by_address(&[0x0054_1ac0, 0x0054_1ae0])
     .goes_by_address(&[0x0040_b460, 0x008d_6f30])
@@ -4706,6 +4709,7 @@ use engine_typed::extra_data::{self, EXTRA_DATA};
 /// Natives of other families this file's typed code reaches with `typed_call!`; their own
 /// differential tests run them.
 const BATCH_NATIVES: &[u32] = &[
+    0x00c3_c590,
     0x0040_4eb0,
     0x0040_4ee0,
     0x0054_5cb0,
@@ -7762,6 +7766,7 @@ fn xf_load_chunk() {
     .inputs(&[Input::Of(XF_LOAD_SEEDS), Input::Of(XF_CHUNKS)])
     .setup(|e, case| xf_load_world(e, case.word(0), case.word(1)))
     .goes_by_address(&[0x0047_2890])
+    .goes_by_address(&[0x00c3_35d0])
     .run()
     .assert_same();
 }

@@ -68,10 +68,7 @@ fn sub4(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] - b[i])
 }
 
-fn sum3(v: Vec4) -> f32 {
-    let low = v[1] + v[0];
-    v[2] + low
-}
+use crate::havok::maths::sum3;
 
 fn unpckhps(dst: Vec4, src: Vec4) -> Vec4 {
     [dst[2], src[2], dst[3], src[3]]

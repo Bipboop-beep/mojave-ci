@@ -352,7 +352,11 @@ pub fn setting_collection_map_add(e: &mut Engine, this: Ptr, setting: Ptr) {
                         0x0044_ddc0,
                         engine_core::typed::leaf::word_at_8(e, setting)
                     ));
-                    e.call(0x00c3_35a0, &args![RECORD_2, key]);
+                    engine_core::typed_call!(
+                        crate::dispatch::FAMILY, 0x00c3_35a0,
+                        crate::dispatch::settings::warning(e, &args![RECORD_2, key]);
+                        words RECORD_2, key
+                    );
                 } else {
                     let key = Ptr::<()>::new(engine_core::typed_call!(
                         engine_core::typed::leaf::FAMILY,
@@ -1117,10 +1121,30 @@ pub fn bs_temp_effect_particle_stop_sounds(e: &mut Engine, this: Ptr) {
     const FIELD_68: u32 = 0x68;
     for offset in [FIELD_5C, FIELD_68] {
         let sound = this.addr() + offset;
-        if e.call(0x00ad_8ce0, &args![sound]).bool() {
-            e.call(0x00ad_88f0, &args![sound]);
-            if e.call(0x00ad_8ce0, &args![sound]).bool() {
-                e.call(0x00ad_8d10, &args![sound]);
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8ce0,
+            crate::bs_audio::handle::is_valid(e, crate::word_as(sound))
+        ))
+        .bool()
+        {
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_88f0,
+                crate::bs_audio::handle::stop(e, crate::word_as(sound))
+            );
+            if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8ce0,
+                crate::bs_audio::handle::is_valid(e, crate::word_as(sound))
+            ))
+            .bool()
+            {
+                engine_core::typed_call!(
+                    crate::bs_audio::FAMILY,
+                    0x00ad_8d10,
+                    crate::bs_audio::handle::release(e, crate::word_as(sound))
+                );
             }
         }
     }
@@ -1144,7 +1168,7 @@ pub fn bstempeffectsimpledecal_construct(e: &mut Engine) {
         let file = if memory == 0 {
             0u32
         } else {
-            e.call(0x00c3_c590, &args![memory, ARGUMENT_4]).u32()
+            engine_core::typed_call!(crate::lockfree::FAMILY,0x00c3_c590,crate::lockfree::queued_files::construct(e,crate::word_as(memory),ARGUMENT_4))
         };
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x006f_74f0, crate::cell_refs::queue::task_pointer_assign(e, crate::word_as(PRELOADED_TEXTURE_SETS), crate::word_as(file)));
         engine_core::typed_call!(crate::scene::FAMILY, 0x0040_4ee0, crate::scene::helpers::scope_leave(e, crate::word_as(guard)));

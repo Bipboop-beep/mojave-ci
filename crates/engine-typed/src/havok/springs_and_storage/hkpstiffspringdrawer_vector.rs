@@ -6,7 +6,6 @@ use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 
-
 const HALF_F32: u32 = 0x0101_6248;
 
 // Typed from 00de7580
@@ -106,8 +105,4 @@ pub fn hkp_stiff_spring_drawer_draw_constraint(
     });
 }
 
-type Vec4 = [f32; 4];
-
-fn sum3(v: Vec4) -> f32 {
-    v[2] + (v[1] + v[0])
-}
+use crate::havok::maths::sum3;

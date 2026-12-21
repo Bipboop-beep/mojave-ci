@@ -23,17 +23,10 @@ const GET_PROPERTY: u32 = 0x00c6_d840;
 /// (`00c877b0`), which `~bhkWorldObject` runs.
 const SERIALIZABLE_VTABLE: u32 = 0x0103_0394;
 const SERIALIZABLE_COUNT: u32 = 0x0126_810c;
-/// `bhkWorld::Add` (`00c6b0a0`, `this` = the world, `(havok object)`).
-/// `NiStream::GetObjectFromLinkID` (`00a63430`, `this` = the stream, no further argument) as
-/// `LinkObject` calls it, and the dynamic-cast test `00653290` (`this` = an object, `(rtti)`,
-/// answers `this` or 0).
-const STREAM_GET_LINKED_OBJECT: u32 = 0x00a6_3430;
 /// The RTTI records `LinkObject` tests the object and the linked object against.
 const RTTI_THIS: u32 = 0x0126_81c0;
 const RTTI_LINKED_FIRST: u32 = 0x0126_82e8;
 const RTTI_LINKED_SECOND: u32 = 0x0126_82dc;
-/// The stream call `LoadBinary` makes first (`00a645b0`, `this` = the stream, no argument).
-const STREAM_PREPARE: u32 = 0x00a6_45b0;
 /// The display node `CreateDisplayGeometry` builds: its size, constructor (`00a5ecb0`,
 /// `(this, 0)`), the string it names it with (`00a5b690`, cdecl, answers a string handle,
 /// whose reference count sits 8 bytes before it), the name setter (`00a5b950`, `(this,
@@ -214,7 +207,11 @@ pub fn copy_members(e: &mut Engine, this: Ptr, clone: u32, context: u32) {
 
 // Typed from 00c859e0
 pub fn link_object(e: &mut Engine, this: Ptr, stream: u32) {
-    let linked = e.call(STREAM_GET_LINKED_OBJECT, &args![stream]).u32();
+    let linked = engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, Ptr::new(stream))
+    );
     let cinfo = e.with_stack(4, |e, flag| e.vcall(this.addr(), 0xb4, &args![flag]).u32());
     if linked != 0 {
         let shape = e.mem.u32(linked + 8);
@@ -487,7 +484,11 @@ pub fn destroy_display_geometry(e: &mut Engine, this: Ptr) {
 // Typed from 00c85f20
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     let saved = enter_scope(e);
-    e.call(STREAM_PREPARE, &args![stream]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_45b0,
+        crate::nimain::stream::read_link_id(e, stream.cast())
+    );
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00c8_7650,

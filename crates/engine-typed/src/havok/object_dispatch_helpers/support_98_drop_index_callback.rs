@@ -73,11 +73,11 @@ pub fn drop_index(e: &mut Engine, points: u32) -> u32 {
             }
         }
         let depth = x87_load32(e.mem.u32(points + 0xdc));
-        let depth_difference = rounded(depth - x87_m32(e.mem.u32(point(nearest) + 0x1c)));
+        let depth_difference = x87_sub(depth, x87_m32(e.mem.u32(point(nearest) + 0x1c)));
         e.mem.set_u32(flag_at(farthest), 1);
         e.mem.set_u32(scratch_at, store_float(depth_difference));
         let anchor = point(farthest);
-        let scaled = rounded(x87_load32(e.mem.u32(maximum_at)) * e.mem.f64(GROWTH));
+        let scaled = x87_mul(x87_load32(e.mem.u32(maximum_at)), e.mem.f64(GROWTH));
         e.mem.set_u32(maximum_at, store_float(scaled));
         let mut second = 4u32;
         for k in 0..5 {
@@ -134,7 +134,7 @@ pub fn drop_index(e: &mut Engine, points: u32) -> u32 {
             return first_unflagged(e);
         }
         let minimum = x87_load32(e.mem.u32(minimum_at));
-        let limit = rounded(depth_gap * rounded(depth_gap * e.mem.f64(SQUARE_LIMIT)));
+        let limit = x87_mul(depth_gap, x87_mul(depth_gap, e.mem.f64(SQUARE_LIMIT)));
         if !st0_below(minimum, limit) {
             return first_unflagged(e);
         }
@@ -145,23 +145,23 @@ pub fn drop_index(e: &mut Engine, points: u32) -> u32 {
         let epsilon = e.mem.f64(EPSILON);
         for k in 0..4u32 {
             let other = x87_load32(e.mem.u32(point(k) + 0x1c));
-            let gap = rounded(rounded(other - reference));
-            let square = rounded(rounded(gap * gap));
+            let gap = rounded(x87_sub(other, reference));
+            let square = rounded(x87_mul(gap, gap));
             let bound = if k == 3 {
-                rounded(rounded(epsilon + x87_m32(store_float(square))))
+                rounded(x87_add(epsilon, x87_m32(store_float(square))))
             } else {
-                rounded(rounded(square + epsilon))
+                rounded(x87_add(square, epsilon))
             };
             let distance = x87_load32(e.mem.u32(distance_at(k)));
             let product = if k == 0 {
-                rounded(e.mem.f64(RATIO) * distance)
+                x87_mul(e.mem.f64(RATIO), distance)
             } else {
-                rounded(distance * x87_m32(e.mem.u32(maximum_at)))
+                x87_mul(distance, x87_m32(e.mem.u32(maximum_at)))
             };
             if st0_below(product, bound) {
                 answer = k;
                 if k != 3 {
-                    let quotient = rounded(bound / rounded(distance + epsilon));
+                    let quotient = x87_div(bound, x87_add(distance, epsilon));
                     e.mem.set_u32(maximum_at, store_float(quotient));
                 }
             }
@@ -170,6 +170,4 @@ pub fn drop_index(e: &mut Engine, points: u32) -> u32 {
     })
 }
 
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

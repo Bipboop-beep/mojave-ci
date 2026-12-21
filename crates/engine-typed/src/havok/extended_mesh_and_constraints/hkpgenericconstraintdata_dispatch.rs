@@ -24,9 +24,7 @@ pub(in crate::havok) fn table_entry(e: &Engine, base: u32, index: u32) -> u32 {
 
 use crate::havok::gsk_contacts::hkpgskagentutil_contact_queries::load_vec;
 
-fn sum3(lanes: Vec4) -> f32 {
-    lanes[2] + (lanes[1] + lanes[0])
-}
+use crate::havok::maths::sum3;
 
 // Typed from 00d50450
 pub fn passes_the_two_axis_sums_to_the_arc_tangent(e: &mut Engine, base: Ptr, index: u32) -> f64 {

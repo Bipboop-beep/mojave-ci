@@ -1,6 +1,5 @@
 use super::continuous_impact_havok::copy_vector;
 use super::hkpconstraintutils_dispatch::store_lanes;
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 use crate::havok::data_objects::lanes_op;
 use crate::havok::data_objects::load_lanes;
 use crate::havok::FAMILY;
@@ -32,8 +31,7 @@ pub fn collide_init_matrices(e: &mut Engine, state: Ptr, fraction: u32, out: Ptr
     let out = out.addr();
     let times = e.mem.u32(state + 0x40);
     let first_body = e.mem.u32(state);
-    let span_value = rounded(x87_load32(e.mem.u32(times + 8)) * x87_load32(fraction));
-    let span = x87_quiet_bits(store_float(span_value));
+    let span = x87_quiet_bits(x87_mul_store32(e.mem.u32(times + 8), fraction));
     let start = x87_quiet_bits(e.mem.u32(times));
     engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_1710, crate::havok::strings_and_transforms::hkswepttransformutil_manifold::hk_swept_transform_util_lerp2_ha(e,crate::word_as(first_body + 0x40),crate::word_as(start),crate::word_as(span),crate::word_as(out)));
     let second_body = e.mem.u32(state + 4);
@@ -106,8 +104,4 @@ pub fn collide_init_matrices(e: &mut Engine, state: Ptr, fraction: u32, out: Ptr
             Ptr::new(state + 0x50)
         )
     );
-}
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
 }

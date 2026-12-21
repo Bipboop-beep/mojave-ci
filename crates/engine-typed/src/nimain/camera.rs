@@ -10,6 +10,7 @@ use super::helpers::{
 use super::{av_object, frustum, geometry, matrix3, point3};
 use crate::native::{directed_rounding, float_precision, Main24, Real};
 use engine_core::ptr::Ptr;
+use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 const NI_CAMERA_RTTI: u32 = 0x011f_4a18;
@@ -68,11 +69,6 @@ const VERSION_A000102: u32 = 0x0a00_0102;
 const VERSION_A000105: u32 = 0x0a00_0105;
 const VERSION_A000107: u32 = 0x0a00_0107;
 const VERSION_A00010F: u32 = 0x0a00_010f;
-
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const STREAM_GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
-const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
-const STREAM_READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
 
 #[inline]
 fn ld<R: Real>(e: &Engine, at: u32) -> R {
@@ -605,9 +601,17 @@ fn window_point_to_ray_in<R: Real>(
 }
 
 fn touch_linked_objects(e: &mut Engine, stream: Ptr) {
-    let count = e.call(STREAM_GET_NUMBER_OF_LINK_IDS, &args![stream]).u32();
+    let count = typed_call!(
+        super::FAMILY,
+        0x00a6_3460,
+        super::stream::get_number_of_link_ids(e, stream.cast())
+    );
     for _ in 0..count {
-        let obj = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+        let obj = typed_call!(
+            super::FAMILY,
+            0x00a6_3430,
+            super::stream::get_object_from_link_id(e, stream.cast())
+        );
         if obj != 0 {
             add_ref(e, obj);
             release_ref(e, obj);
@@ -814,7 +818,7 @@ pub fn copy_members(e: &mut Engine, this: Ptr, target: Ptr, copy_process: u32) {
     );
     copy_words(e, target.addr() + FIELD_PORT, this.addr() + FIELD_PORT, 4);
     for offset in [FIELD_LOD_ADJUST, FIELD_MIN_NEAR, FIELD_MAX_FAR_NEAR_RATIO] {
-        let word = e.mem.u32(this.addr() + offset);
+        let word = x87_quiet_bits(e.mem.u32(this.addr() + offset));
         e.mem.set_u32(target.addr() + offset, word);
     }
 }
@@ -864,7 +868,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00a5_a7f0,
         av_object::link_object(e, this.cast(), stream)
     );
-    let held = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let held = typed_call!(
+        super::FAMILY,
+        0x00a6_3430,
+        super::stream::get_object_from_link_id(e, stream.cast())
+    );
     if held != 0 {
         add_ref(e, held);
     }
@@ -874,9 +882,17 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
         touch_linked_objects(e, stream);
         let version = e.mem.u32(stream.addr() + STREAM_VERSION);
         if (VERSION_A000107..VERSION_A00010F).contains(&version) {
-            let count = e.call(STREAM_GET_NUMBER_OF_LINK_IDS, &args![stream]).u32();
+            let count = typed_call!(
+                super::FAMILY,
+                0x00a6_3460,
+                super::stream::get_number_of_link_ids(e, stream.cast())
+            );
             for _ in 0..count {
-                e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]);
+                typed_call!(
+                    super::FAMILY,
+                    0x00a6_3430,
+                    super::stream::get_object_from_link_id(e, stream.cast())
+                );
             }
         }
     }
@@ -962,14 +978,30 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     ] {
         stream_io_stack(e, stream, false, this.addr() + offset, 4);
     }
-    e.call(STREAM_READ_LINK_ID, &args![stream]);
-    e.call(STREAM_READ_MULTIPLE_LINK_IDS, &args![stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a6_45b0,
+        super::stream::read_link_id(e, stream.cast())
+    );
+    typed_call!(
+        super::FAMILY,
+        0x00a6_4670,
+        super::stream::read_multiple_link_ids(e, stream.cast())
+    );
     let version = e.mem.u32(stream.addr() + STREAM_VERSION);
     if version >= VERSION_4010004 {
-        e.call(STREAM_READ_MULTIPLE_LINK_IDS, &args![stream]);
+        typed_call!(
+            super::FAMILY,
+            0x00a6_4670,
+            super::stream::read_multiple_link_ids(e, stream.cast())
+        );
         let version = e.mem.u32(stream.addr() + STREAM_VERSION);
         if (VERSION_A000107..VERSION_A00010F).contains(&version) {
-            e.call(STREAM_READ_MULTIPLE_LINK_IDS, &args![stream]);
+            typed_call!(
+                super::FAMILY,
+                0x00a6_4670,
+                super::stream::read_multiple_link_ids(e, stream.cast())
+            );
         }
     }
 }

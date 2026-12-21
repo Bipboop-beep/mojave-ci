@@ -271,17 +271,15 @@ fn visit_the_loop_walk_finds_what_the_recursive_walk_finds(
             let direction = load_lanes(e, a6);
             let mask = e.mem.u32(AXIS_MASKS + 4 * axis);
             let zero_lanes = movmskps(cmpeqps(zero, direction)) & mask;
-            let low_plane = store_float(rounded(rounded(rounded(low /  range) *  operand(e, a3, axis)) +
-                operand(e, a4, axis)));
-            let high_plane = store_float(rounded(rounded(rounded(high /  range) *  load_float(e, a3 + 4 * axis)) +
-                load_float(e, a4 + 4 * axis)));
+            let low_plane = store_float(x87_add(x87_mul(x87_div(low, range), operand(e, a3, axis)), operand(e, a4, axis)));
+            let high_plane = store_float(x87_add(x87_mul(x87_div(high, range), load_float(e, a3 + 4 * axis)), load_float(e, a4 + 4 * axis)));
             if zero_lanes == mask {
                 // The ray does not move along the axis.
                 let origin = load_float(e, a5 + 4 * axis);
-                let high_with_margin = rounded(x87_load32(high_plane) +  margin);
+                let high_with_margin = x87_add(x87_load32(high_plane), margin);
                 let visit_first = fcom_status(high_with_margin, origin) & 1 == 0;
                 let origin_again = load_float(e, a5 + 4 * axis);
-                let low_without_margin = rounded(x87_load32(low_plane) -  margin);
+                let low_without_margin = x87_sub(x87_load32(low_plane), margin);
                 let visit_second = fcom_status(origin_again, low_without_margin) & 1 == 0;
                 if visit_first {
                     engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_86c0, the_loop_walk_finds_what_the_recursive_walk_finds(
@@ -306,10 +304,8 @@ fn visit_the_loop_walk_finds_what_the_recursive_walk_finds(
             } else {
                 // The ray moves along the axis: the plane distances along the ray.
                 let positive = cmpltps(zero, direction);
-                let t_low = store_float(rounded(rounded(x87_load32(low_plane) -  operand(e, a5, axis)) /
-                    operand(e, a6, axis)));
-                let t_high = store_float(rounded(rounded(x87_load32(high_plane) -  operand(e, a5, axis)) /
-                    operand(e, a6, axis)));
+                let t_low = store_float(x87_div(x87_sub(x87_load32(low_plane), operand(e, a5, axis)), operand(e, a6, axis)));
+                let t_high = store_float(x87_div(x87_sub(x87_load32(high_plane), operand(e, a5, axis)), operand(e, a6, axis)));
                 let along = movmskps(positive) & mask;
                 // The child to visit first, the one to visit second and their distances.
                 let (first, second, mut t_first, t_second) = if along == mask {
@@ -318,7 +314,7 @@ fn visit_the_loop_walk_finds_what_the_recursive_walk_finds(
                     (second_child, first_child, t_high, t_low)
                 };
                 let length = e.vcall(a10, 0xc, &args![]).f64();
-                let scaled = store_float(rounded(length *  x87_m32(a9.to_bits())));
+                let scaled = store_float(x87_mul(length, x87_m32(a9.to_bits())));
                 let scaled_loaded = x87_load32(scaled);
                 let end_loaded = x87_load32(a8.to_bits());
                 // `FCOM`: the interval end `a8` is kept unless it is above the scaled length.
@@ -360,7 +356,7 @@ fn visit_the_loop_walk_finds_what_the_recursive_walk_finds(
                         a10,
                     ));
                     let length = e.vcall(a10, 0xc, &args![]).f64();
-                    let scaled = store_float(rounded(length *  x87_m32(a9.to_bits())));
+                    let scaled = store_float(x87_mul(length, x87_m32(a9.to_bits())));
                     let limit = f64::from(typed_call!(FAMILY,0x00c9_e0f0, crate::havok::world_shapes::object_get(e, quiet_float(scaled), quiet_float(a8.to_bits()))));
                     let entry_loaded = x87_load32(t_first);
                     if !matches!(fcom_status(entry_loaded, limit) & 5, 0 | 5) {
@@ -392,8 +388,4 @@ fn visit_the_loop_walk_finds_what_the_recursive_walk_finds(
     });
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

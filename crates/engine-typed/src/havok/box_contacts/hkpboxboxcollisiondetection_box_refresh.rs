@@ -5,9 +5,12 @@ use super::hkpboxboxcollisiondetection_box_axes::cmpltps;
 use super::hkpboxboxcollisiondetection_box_axes::compare;
 use super::hkpboxboxcollisiondetection_box_axes::feature_byte;
 use super::hkpboxboxcollisiondetection_box_axes::has_entry;
+use super::hkpboxboxcollisiondetection_box_axes::load_f32;
+use super::hkpboxboxcollisiondetection_box_axes::mem_f32;
 use super::hkpboxboxcollisiondetection_box_axes::movmskps;
 use super::hkpboxboxcollisiondetection_box_axes::movss;
 use super::hkpboxboxcollisiondetection_box_axes::rows_times_columns;
+use super::hkpboxboxcollisiondetection_box_axes::store_f32;
 use super::hkpboxboxcollisiondetection_box_axes::transform_direction;
 use super::hkpboxboxcollisiondetection_box_axes::transform_point;
 use super::hkpboxboxcollisiondetection_box_axes::xorps;
@@ -74,10 +77,9 @@ fn add_closest_point(e: &mut Engine, c: Calc) -> bool {
     let kind = e.mem.u32(f + 0x98);
     let mut negated = 0.0;
     if (kind as i32) <= 6 {
-        let face_sign = f64::from(x87_quiet(e.mem.f32(f + 0x90)));
+        let face_sign = load_f32(e, f + 0x90);
         let reversed_sign = -face_sign;
-        e.mem
-            .set_f32(f + 0x10, crate::native::to_float(reversed_sign));
+        store_f32(e, f + 0x10, reversed_sign);
         negated = e.mem.f32(f + 0x10);
     }
     let row_kind = u32::from(e.mem.u8(f + 0x2c));
@@ -159,15 +161,13 @@ fn add_neighbours(e: &mut Engine, c: Calc) {
     if result.c0 != result.c2 {
         return;
     }
-    let first_extent = f64::from(x87_quiet(e.mem.f32(t + 0xc0 + best_first * 4)));
+    let first_extent = load_f32(e, t + 0xc0 + best_first * 4);
     let tolerance = load_vec(e, f + 0xc0);
-    e.mem
-        .set_f32(f + 0x10, crate::native::to_float(first_extent));
+    store_f32(e, f + 0x10, first_extent);
     let bits_first = e.mem.u32(f + 0x10);
-    let second_extent = f64::from(x87_quiet(e.mem.f32(t + 0xd0 + best_second * 4)));
+    let second_extent = load_f32(e, t + 0xd0 + best_second * 4);
     e.mem.set_u16(f + 0x4e, 0);
-    e.mem
-        .set_f32(f + 0x10, crate::native::to_float(second_extent));
+    store_f32(e, f + 0x10, second_extent);
     let first_code = feature_byte(movmskps(cmpltps(rotated_second, tolerance)), bits_first);
     let bits_second = e.mem.u32(f + 0x10);
     e.mem.set_u8(f + 0x3d, first_code);
@@ -179,15 +179,13 @@ fn add_neighbours(e: &mut Engine, c: Calc) {
     e.mem.set_u8(f + 0x4c, best_second.to_le_bytes()[0] + 4);
     let mut address = cell.wrapping_add(offset).wrapping_add(0x2c);
     for _ in 0..e.mem.u8(m + 0x21) {
-        let record_distance = f64::from(x87_quiet(e.mem.f32(address)));
-        e.mem
-            .set_f32(f + 0x10, crate::native::to_float(record_distance));
-        let rounded_distance = f64::from(x87_quiet(e.mem.f32(f + 0x10)));
-        let current_minimum = f64::from(x87_quiet(e.mem.f32(f + 0x40)));
+        let record_distance = load_f32(e, address);
+        store_f32(e, f + 0x10, record_distance);
+        let rounded_distance = load_f32(e, f + 0x10);
+        let current_minimum = load_f32(e, f + 0x40);
         let result = compare(current_minimum, rounded_distance);
         if !result.c0 && !result.c3 {
-            e.mem
-                .set_f32(f + 0x40, crate::native::to_float(rounded_distance));
+            store_f32(e, f + 0x40, rounded_distance);
         }
         address = address.wrapping_add(0x30);
     }
@@ -257,16 +255,16 @@ fn check_direction(e: &mut Engine, c: Calc) -> bool {
     ];
     let packed_x = f64::from(bytes[0]);
     let direction_scale = e.global::<f64>(DIRECTION_SCALE);
-    let decoded_x = packed_x * direction_scale;
-    e.mem.set_f32(f + 0x50, crate::native::to_float(decoded_x));
+    let decoded_x = x87_mul(packed_x, direction_scale);
+    store_f32(e, f + 0x50, decoded_x);
     let packed_y = f64::from(bytes[1]);
-    let decoded_y = packed_y * direction_scale;
-    e.mem.set_f32(f + 0x54, crate::native::to_float(decoded_y));
+    let decoded_y = x87_mul(packed_y, direction_scale);
+    store_f32(e, f + 0x54, decoded_y);
     let packed_z = f64::from(bytes[2]);
-    let decoded_z = packed_z * direction_scale;
-    e.mem.set_f32(f + 0x58, crate::native::to_float(decoded_z));
-    let decoded_w = direction_scale * f64::from(bytes[3]);
-    e.mem.set_f32(f + 0x5c, crate::native::to_float(decoded_w));
+    let decoded_z = x87_mul(packed_z, direction_scale);
+    store_f32(e, f + 0x58, decoded_z);
+    let decoded_w = x87_mul(direction_scale, f64::from(bytes[3]));
+    store_f32(e, f + 0x5c, decoded_w);
     let direction = transform_direction(e, t + 0x20, load_vec(e, f + 0x50));
     let along = sum3(mul(direction, load_vec(e, m + 0x30)));
     e.mem.set_f32(f + 0x24, along);
@@ -335,7 +333,7 @@ fn find_closest(e: &mut Engine, c: Calc) -> u32 {
             Ptr::<()>::new(f + 0x60)
         )
     );
-    let face_sign = f64::from(x87_quiet(e.mem.f32(f + 0x90)));
+    let face_sign = load_f32(e, f + 0x90);
     let kind = e.mem.u32(f + 0x98) as i32;
     e.mem.set_u32(f + 0x24, result);
     if e.mem.u8(f + 0x33) == 0 || result == 0 {
@@ -346,12 +344,10 @@ fn find_closest(e: &mut Engine, c: Calc) -> u32 {
     if kind <= 2 {
         let first_sign = -face_sign;
         store_vec(e, normal, load_vec(e, f + 0xc0));
-        e.mem
-            .set_f32(normal + axis * 4, crate::native::to_float(first_sign));
+        store_f32(e, normal + axis * 4, first_sign);
     } else if kind <= 6 {
         let second_sign = -face_sign;
-        e.mem
-            .set_f32(f + 0x10, crate::native::to_float(second_sign));
+        store_f32(e, f + 0x10, second_sign);
         let negated = movss(e, f + 0x10);
         let row = load_vec(e, t.wrapping_add(axis.wrapping_sub(2) << 4));
         store_vec(e, normal, mul(splat(negated, 0), row));
@@ -373,27 +369,23 @@ fn separate(e: &mut Engine, c: Calc) -> bool {
         t + 0x80
     } else {
         let records = e.mem.u32(f + 0x10);
-        let initial_distance = f64::from(x87_quiet(e.mem.f32(records + 0x1c)));
-        e.mem
-            .set_f32(f + 0x2c, crate::native::to_float(initial_distance));
+        let initial_distance = load_f32(e, records + 0x1c);
+        store_f32(e, f + 0x2c, initial_distance);
         for index in (1..count).rev() {
-            let next_distance = f64::from(x87_quiet(e.mem.f32(records + index * 0x30 + 0x1c)));
-            e.mem
-                .set_f32(f + 0x28, crate::native::to_float(next_distance));
-            let current_minimum = f64::from(x87_quiet(e.mem.f32(f + 0x2c)));
-            let candidate_distance = f64::from(x87_quiet(e.mem.f32(f + 0x28)));
+            let next_distance = load_f32(e, records + index * 0x30 + 0x1c);
+            store_f32(e, f + 0x28, next_distance);
+            let current_minimum = load_f32(e, f + 0x2c);
+            let candidate_distance = load_f32(e, f + 0x28);
             let result = compare(candidate_distance, current_minimum);
             if result.c0 || result.c3 {
-                e.mem
-                    .set_f32(f + 0x2c, crate::native::to_float(candidate_distance));
+                store_f32(e, f + 0x2c, candidate_distance);
             }
         }
-        let minimum_distance = f64::from(x87_quiet(e.mem.f32(f + 0x2c)));
-        let scale_extent = f64::from(x87_quiet(e.mem.f32(t + 0x80)));
-        let separation_margin = scale_extent * e.global::<f64>(MINIMUM_SCALE);
-        let distance_limit = minimum_distance - separation_margin;
-        e.mem
-            .set_f32(f + 0x2c, crate::native::to_float(distance_limit));
+        let minimum_distance = load_f32(e, f + 0x2c);
+        let scale_extent = load_f32(e, t + 0x80);
+        let separation_margin = x87_mul(scale_extent, e.global::<f64>(MINIMUM_SCALE));
+        let distance_limit = x87_sub(minimum_distance, separation_margin);
+        store_f32(e, f + 0x2c, distance_limit);
         let lowered = movss(e, f + 0x2c);
         store_vec(e, f + 0xc0, splat(lowered, 0));
         f + 0xc0
@@ -467,9 +459,9 @@ fn add_first_neighbour(e: &mut Engine, c: Calc, word: u32) {
     store_vec(e, f + 0x70, extents);
     let bits = e.mem.u32(f + 0x34) | sign_bits(u32::from(code));
     e.mem.set_u32(f + 0x34, bits);
-    let face_sign = f64::from(x87_quiet(e.mem.f32(f + 0x34)));
+    let face_sign = load_f32(e, f + 0x34);
     let good = inside(e, point, t + 0x90);
-    e.mem.set_f32(f + 0x90, crate::native::to_float(face_sign));
+    store_f32(e, f + 0x90, face_sign);
     e.mem.set_u32(f + 0x98, u32::from(kind));
     store_vec(e, f + 0xd0, splat(extents, 1));
     store_vec(e, f + 0xc0, splat(extents, 0));
@@ -478,15 +470,13 @@ fn add_first_neighbour(e: &mut Engine, c: Calc, word: u32) {
     if !good {
         return;
     }
-    let projected_axis =
-        face_sign * f64::from(x87_quiet(e.mem.f32(f + u32::from(kind) * 4 + 0x60)));
-    let separation =
-        projected_axis - f64::from(x87_quiet(e.mem.f32(t + u32::from(kind) * 4 + 0x60)));
-    e.mem.set_f32(f + 0x94, crate::native::to_float(separation));
-    let rounded_separation = f64::from(x87_quiet(e.mem.f32(f + 0x94)));
-    let contact_limit = f64::from(x87_quiet(e.mem.f32(f + 0x40)));
+    let projected_axis = x87_mul(face_sign, mem_f32(e, f + u32::from(kind) * 4 + 0x60));
+    let separation = x87_sub(projected_axis, mem_f32(e, t + u32::from(kind) * 4 + 0x60));
+    store_f32(e, f + 0x94, separation);
+    let rounded_separation = load_f32(e, f + 0x94);
+    let contact_limit = load_f32(e, f + 0x40);
     let epsilon = e.global::<f64>(EPSILON);
-    let threshold = contact_limit - epsilon;
+    let threshold = x87_sub(contact_limit, epsilon);
     if compare(rounded_separation, threshold).c0 {
         return;
     }
@@ -514,10 +504,9 @@ fn add_first_neighbour(e: &mut Engine, c: Calc, word: u32) {
     let kind = e.mem.u32(f + 0x98);
     let mut negated = 0.0;
     if (kind as i32) <= 6 {
-        let original_sign = f64::from(x87_quiet(e.mem.f32(f + 0x34)));
+        let original_sign = load_f32(e, f + 0x34);
         let reversed_sign = -original_sign;
-        e.mem
-            .set_f32(f + 0x34, crate::native::to_float(reversed_sign));
+        store_f32(e, f + 0x34, reversed_sign);
         negated = e.mem.f32(f + 0x34);
     }
     let row_kind = u32::from(e.mem.u8(f + 0x28));
@@ -587,9 +576,9 @@ fn add_second_neighbour(e: &mut Engine, c: Calc, word: u32) {
     let rotated = rows_times_columns(e, t + 0x20, offset);
     let bits = e.mem.u32(f + 0x10) | sign_bits(u32::from(code));
     e.mem.set_u32(f + 0x10, bits);
-    let face_sign = f64::from(x87_quiet(e.mem.f32(f + 0x10)));
+    let face_sign = load_f32(e, f + 0x10);
     let good = inside(e, rotated, t + 0xa0);
-    e.mem.set_f32(f + 0x90, crate::native::to_float(face_sign));
+    store_f32(e, f + 0x90, face_sign);
     e.mem.set_u32(f + 0x98, kind);
     store_vec(e, f + 0x60, extents);
     store_vec(e, f + 0x70, rotated);
@@ -597,16 +586,15 @@ fn add_second_neighbour(e: &mut Engine, c: Calc, word: u32) {
         return;
     }
     let reversed_sign = -face_sign;
-    e.mem
-        .set_f32(f + 0x10, crate::native::to_float(reversed_sign));
-    let axis_value = f64::from(x87_quiet(e.mem.f32(f + kind * 4 + 0x60)));
-    let projected_axis = axis_value * f64::from(x87_quiet(e.mem.f32(f + 0x10)));
-    let separation = projected_axis - f64::from(x87_quiet(e.mem.f32(t + kind * 4 + 0x60)));
-    e.mem.set_f32(f + 0x94, crate::native::to_float(separation));
-    let rounded_separation = f64::from(x87_quiet(e.mem.f32(f + 0x94)));
-    let contact_limit = f64::from(x87_quiet(e.mem.f32(f + 0x40)));
+    store_f32(e, f + 0x10, reversed_sign);
+    let axis_value = load_f32(e, f + kind * 4 + 0x60);
+    let projected_axis = x87_mul(axis_value, mem_f32(e, f + 0x10));
+    let separation = x87_sub(projected_axis, mem_f32(e, t + kind * 4 + 0x60));
+    store_f32(e, f + 0x94, separation);
+    let rounded_separation = load_f32(e, f + 0x94);
+    let contact_limit = load_f32(e, f + 0x40);
     let epsilon = e.global::<f64>(EPSILON);
-    let threshold = contact_limit - epsilon;
+    let threshold = x87_sub(contact_limit, epsilon);
     if compare(rounded_separation, threshold).c0 {
         return;
     }
@@ -634,9 +622,8 @@ fn add_second_neighbour(e: &mut Engine, c: Calc, word: u32) {
     let kind = e.mem.u32(f + 0x98);
     let mut negated = 0.0;
     if (kind as i32) <= 6 {
-        let stored_sign = f64::from(x87_quiet(e.mem.f32(f + 0x10)));
-        e.mem
-            .set_f32(f + 0x44, crate::native::to_float(stored_sign));
+        let stored_sign = load_f32(e, f + 0x10);
+        store_f32(e, f + 0x44, stored_sign);
         negated = e.mem.f32(f + 0x44);
     }
     let row_kind = u32::from(e.mem.u8(f + 0x28));
@@ -728,17 +715,16 @@ fn near_existing(e: &mut Engine, epsilon: f64, c: Calc, point: Vec4, slots: (u32
     while index < u32::from(e.mem.u8(c.m + 0x21)) {
         if e.mem.u8(c.m + index * 4) <= 6 {
             let records = e.mem.u32(c.t + 0x10);
-            let radius = f64::from(x87_quiet(e.mem.f32(c.t + 0xb0)));
+            let radius = load_f32(e, c.t + 0xb0);
             let other = load_vec(e, records + index * 0x30 + 0x10);
             let difference = sub(point, other);
             let squared = sum3(mul(difference, difference));
             e.mem.set_u32(sum_slot, squared.to_bits());
-            let distance_squared = f64::from(x87_quiet(e.mem.f32(sum_slot)));
-            let radius_squared = radius * radius;
-            let expanded_radius_squared = radius_squared + epsilon;
-            e.mem
-                .set_f32(total_slot, crate::native::to_float(expanded_radius_squared));
-            let rounded_threshold = f64::from(x87_quiet(e.mem.f32(total_slot)));
+            let distance_squared = load_f32(e, sum_slot);
+            let radius_squared = x87_mul(radius, radius);
+            let expanded_radius_squared = x87_add(radius_squared, epsilon);
+            store_f32(e, total_slot, expanded_radius_squared);
+            let rounded_threshold = load_f32(e, total_slot);
             if !compare(rounded_threshold, distance_squared).c0 {
                 return true;
             }
@@ -763,23 +749,20 @@ fn recheck_entry(e: &mut Engine, c: Calc, entry: u32, code: u32) -> bool {
         store_vec(e, f + 0x60, point);
         let bits = e.mem.u32(f + 0x24) | sign;
         e.mem.set_u32(f + 0x24, bits);
-        let first_sign = f64::from(x87_quiet(e.mem.f32(f + 0x24)));
+        let first_sign = load_f32(e, f + 0x24);
         let good = inside(e, point, t + 0x90);
-        e.mem.set_f32(f + 0x90, crate::native::to_float(first_sign));
+        store_f32(e, f + 0x90, first_sign);
         if !good {
             return false;
         }
-        let first_coordinate = f64::from(x87_quiet(e.mem.f32(f + 0x60 + kind * 4)));
-        let first_projection = first_coordinate * first_sign;
-        let first_distance =
-            first_projection - f64::from(x87_quiet(e.mem.f32(t + 0x60 + kind * 4)));
+        let first_coordinate = load_f32(e, f + 0x60 + kind * 4);
+        let first_projection = x87_mul(first_coordinate, first_sign);
+        let first_distance = x87_sub(first_projection, mem_f32(e, t + 0x60 + kind * 4));
         let record = take_record(e, t);
         let word = u32::from(e.mem.u16(entry + 2));
-        e.mem
-            .set_f32(f + 0x94, crate::native::to_float(first_distance));
+        store_f32(e, f + 0x94, first_distance);
         let reversed_first = -first_sign;
-        e.mem
-            .set_f32(f + 0x24, crate::native::to_float(reversed_first));
+        store_f32(e, f + 0x24, reversed_first);
         let negated = e.mem.f32(f + 0x24);
         let row_kind = u32::from(e.mem.u8(entry));
         write_record(e, c, record, kind, row_kind, word, negated);
@@ -795,28 +778,24 @@ fn recheck_entry(e: &mut Engine, c: Calc, entry: u32, code: u32) -> bool {
         store_vec(e, f + 0x70, rotated);
         let bits = e.mem.u32(f + 0x24) | sign;
         e.mem.set_u32(f + 0x24, bits);
-        let second_sign = f64::from(x87_quiet(e.mem.f32(f + 0x24)));
+        let second_sign = load_f32(e, f + 0x24);
         let good = inside(e, rotated, t + 0xa0);
-        e.mem
-            .set_f32(f + 0x90, crate::native::to_float(second_sign));
+        store_f32(e, f + 0x90, second_sign);
         store_vec(e, f + 0x60, extents);
         if !good {
             return false;
         }
         let reversed_second = -second_sign;
-        e.mem
-            .set_f32(f + 0x24, crate::native::to_float(reversed_second));
-        let second_coordinate = f64::from(x87_quiet(e.mem.f32(f + 0x60 + kind * 4)));
-        let stored_sign = f64::from(x87_quiet(e.mem.f32(f + 0x24)));
-        let second_projection = second_coordinate * stored_sign;
-        let second_extent = f64::from(x87_quiet(e.mem.f32(t + 0x60 + kind * 4)));
+        store_f32(e, f + 0x24, reversed_second);
+        let second_coordinate = load_f32(e, f + 0x60 + kind * 4);
+        let stored_sign = load_f32(e, f + 0x24);
+        let second_projection = x87_mul(second_coordinate, stored_sign);
+        let second_extent = load_f32(e, t + 0x60 + kind * 4);
         let record = take_record(e, t);
-        let second_distance = second_projection - second_extent;
+        let second_distance = x87_sub(second_projection, second_extent);
         let word = u32::from(e.mem.u16(entry + 2));
-        e.mem
-            .set_f32(f + 0x94, crate::native::to_float(second_distance));
-        e.mem
-            .set_f32(f + 0x24, crate::native::to_float(stored_sign));
+        store_f32(e, f + 0x94, second_distance);
+        store_f32(e, f + 0x24, stored_sign);
         let negated = e.mem.f32(f + 0x24);
         let row_kind = u32::from(e.mem.u8(entry));
         write_record(e, c, record, kind, row_kind, word, negated);
@@ -990,9 +969,7 @@ fn sub(a: Vec4, b: Vec4) -> Vec4 {
 
 type Vec4 = [f32; 4];
 
-fn sum3(v: Vec4) -> f32 {
-    v[2] + (v[1] + v[0])
-}
+use crate::havok::maths::sum3;
 
 const SIGN_MASK: u32 = 0x010c_44d0;
 

@@ -883,9 +883,8 @@ mod hkpsimpleconstraintcontactmgr_contact_event {
                 Ptr, Ptr
             )
         ))
-        .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let table = e.mem.alloc(4);
             e.mem.set_u32(table, 0x01ff_00ff);
@@ -895,14 +894,36 @@ mod hkpsimpleconstraintcontactmgr_contact_event {
             let data = e.mem.alloc(8);
             let out = e.mem.alloc(12);
             e.mem.set_u32(out, data);
-            e.mem.set_u32(out + 8, 4 + case.word(0));
-            e.register_double(0x00c8_5750, |_, _| Ret {
-                eax: 0x1000,
+            let cap = if case.word(0) == 2 {
+                1
+            } else {
+                4 + case.word(0)
+            };
+            e.mem.set_u32(out + 8, cap);
+            let router = e.mem.alloc(0x20);
+            e.mem.set_u32(router + 0x10, 0x2000);
+            e.register_double(0x00c8_5750, move |_, _| Ret {
+                eax: router,
                 ..Ret::default()
+            });
+            e.register_double(0x00c9_0940, |e, a| {
+                let array = a[1];
+                let elem = a[2];
+                let size = e.mem.u32(array + 4);
+                let new_cap = (size * 2).max(4);
+                let fresh = e.mem.alloc(new_cap * elem);
+                let old = e.mem.u32(array);
+                for offset in 0..size * elem {
+                    let byte = e.mem.u8(old + offset);
+                    e.mem.set_u8(fresh + offset, byte);
+                }
+                e.mem.set_u32(array, fresh);
+                e.mem.set_u32(array + 8, new_cap);
+                Ret::default()
             });
             args![this, out].to_vec()
         })
-        .goes_by_address(&[0x00c8_5750])
+        .goes_by_address(&[0x00c8_5750, 0x00c9_0940])
         .run()
         .assert_same();
     }
@@ -1057,22 +1078,41 @@ mod hkpsimplecontactconstraintdata_dispatch {
     #[test]
     fn hkp_dynamics_cp_id_mgr_new_id() {
         Diff::new(entry!(0x00d9_3140, hkpsimplecontactconstraintdata_dispatch::hkp_dynamics_cp_id_mgr_new_id(Ptr, u8) -> i32))
-
-            .allow_nan_payloads()
+            .goes_by_address(&[MEMORY_ROUTER, 0x00c9_0940])
             .max_calls(2000)
-
-            .inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
+            .setup(|e, case| {
                 let log = new_log();
                 install_allocator(e, &log);
+                e.register_double(0x00c9_0940, |e, a| {
+                    let array = a[1];
+                    let elem = a[2];
+                    let size = e.mem.u32(array + 4);
+                    let new_cap = (size * 2).max(4);
+                    let fresh = e.mem.alloc(new_cap * elem);
+                    let old = e.mem.u32(array);
+                    for offset in 0..size * elem {
+                        let byte = e.mem.u8(old + offset);
+                        e.mem.set_u8(fresh + offset, byte);
+                    }
+                    e.mem.set_u32(array, fresh);
+                    e.mem.set_u32(array + 8, new_cap);
+                    Ret::default()
+                });
                 let table = e.mem.alloc(0x10);
-                for (index, value) in [1u8, 0xff, 5, 0xff].into_iter().enumerate() {
+                let (bytes, cap): ([u8; 4], u32) = match case.word(0) {
+                    2 => ([1, 2, 3, 4], 0x4000_0004),
+                    3 => ([1, 2, 3, 4], 0x4000_0008),
+                    _ => ([1, 0xff, 5, 0xff], 0x4000_0004),
+                };
+                for (index, value) in bytes.into_iter().enumerate() {
                     e.mem.set_u8(table + index as u32, value);
                 }
                 let this = e.mem.alloc(0x10);
                 e.mem.set_u32(this, table);
                 e.mem.set_u32(this + 4, 4);
-                e.mem.set_u32(this + 8, 0x4000_0004);
-                args![this, 9u32+case.word(0)].to_vec()
+                e.mem.set_u32(this + 8, cap);
+                args![this, 9u32 + case.word(0)].to_vec()
             })
             .run()
             .assert_same();
@@ -1219,7 +1259,6 @@ mod hkpsimpleshapephantom_dispatch {
     fn hk_algorithm_quick_sort_recursive_collision_detail_order_by_uid() {
         Diff::new(entry!(0x00cf_2ed0, hkpsimpleshapephantom_dispatch::hk_algorithm_quick_sort_recursive_collision_detail_order_by_uid(Ptr, i32, i32, u32)))
             .family(&HAVOK)
-            .allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case| {
@@ -1635,7 +1674,7 @@ args![this,
 
     #[test]
     fn hkp_simple_constraint_contact_mgr_get_contact_point_properties() {
-        Diff::new(entry!(0x00cf_d410, hkpsimpleconstraintcontactmgr_group::hkp_simple_constraint_contact_mgr_get_contact_point_properties(Ptr, u16) -> u32)).family(&HAVOK).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00cf_d410, hkpsimpleconstraintcontactmgr_group::hkp_simple_constraint_contact_mgr_get_contact_point_properties(Ptr, u16) -> u32)).family(&HAVOK).max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         let (this, _) = manager_with_atom(e);
@@ -2123,7 +2162,6 @@ mod scalar_havok {
     fn hk_get_shape_type_name() {
         Diff::new(entry!(0x00d4_64f0, scalar_havok::hk_get_shape_type_name(u32) -> u32))
             .family(&HAVOK)
-            .allow_nan_payloads()
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 0xffff_ffff])])
             .setup(|_, c| vec![c.word(0)])
             .run()
@@ -2267,13 +2305,47 @@ mod hkpshapephantom_sdk {
         Diff::new(
             entry!(0x00c9_e830, hkpshapephantom_sdk::hkp_shape_phantom_set_shape(Ptr, u32) -> bool),
         )
-        .goes_by_address(&[0x00c9_1160])
-        .allow_nan_payloads()
+        .goes_by_address(&[
+            ADD_REFERENCE,
+            REMOVE_REFERENCE,
+            WORLD_QUEUE_OPERATION,
+            REMOVE_PHANTOM_BP,
+            ADD_PHANTOM_BP,
+            FIRE_WORLD_PHANTOM_SHAPE_SET,
+            FIRE_PHANTOM_SHAPE_SET,
+            WORLD_UNLOCK_FIRST,
+            WORLD_UNLOCK_SECOND,
+        ])
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, case| {
             let (this, world, _log) = shape_setting(e);
-            e.mem.set_u32(world + 0x94, 2);
+            match case.word(0) {
+                2 => {
+                    e.mem.set_u32(world + 0x94, 0);
+                    e.mem.set_u8(world + 0x9c, 0);
+                    e.mem.set_u32(world + 0x8c, 1);
+                    e.mem.set_u32(world + 0xa4, 1);
+                    e.mem.set_u32(world + 0x90, 1);
+                }
+                3 => {
+                    e.mem.set_u32(world + 0x94, 0);
+                    e.mem.set_u8(world + 0x9c, 1);
+                    e.mem.set_u32(world + 0x8c, 1);
+                    e.mem.set_u32(world + 0xa4, 1);
+                    e.mem.set_u32(world + 0x90, 1);
+                }
+                4 => {
+                    e.mem.set_u32(world + 0x94, 0);
+                    e.mem.set_u32(this + 0x10, 0);
+                }
+                5 => {
+                    e.mem.set_u32(this + 8, 0);
+                }
+                _ => {
+                    e.mem.set_u32(world + 0x94, 2);
+                }
+            }
             let seen = Rc::new(RefCell::new(Vec::new()));
             let seen_in_double = Rc::clone(&seen);
             e.register_double(WORLD_QUEUE_OPERATION, move |e, a| {
@@ -2419,7 +2491,7 @@ mod hkpsimplecontactconstraintdata_sdk {
 
     #[test]
     fn hkp_simple_contact_constraint_data_collision_response_begin_callback() {
-        Diff::new(entry!(0x00d9_2830, hkpsimplecontactconstraintdata_sdk::hkp_simple_contact_constraint_data_collision_response_begin_callback(Ptr, u32, u32, u32, u32, u32))).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00d9_2830, hkpsimplecontactconstraintdata_sdk::hkp_simple_contact_constraint_data_collision_response_begin_callback(Ptr, u32, u32, u32, u32, u32))).max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         let log = new_log();
@@ -2438,7 +2510,7 @@ args![this, 1u32, 2u32, 3u32, 4u32, 5u32].to_vec()
 
     #[test]
     fn the_constructor_allocates_the_atom_and_sizes_it_from_the_bodies() {
-        Diff::new(entry!(0x00d9_2f20, hkpsimplecontactconstraintdata_sdk::the_constructor_allocates_the_atom_and_sizes_it_from_the_bodies(Ptr, u32, u32, u32) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00d9_2f20, hkpsimplecontactconstraintdata_sdk::the_constructor_allocates_the_atom_and_sizes_it_from_the_bodies(Ptr, u32, u32, u32) -> Ptr)).max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         let log = new_log();
@@ -2645,7 +2717,7 @@ mod hkpsimpleshapephantom_sdk {
 
     #[test]
     fn hkp_simple_shape_phantom_is_overlapping_collidable_added() {
-        Diff::new(entry!(0x00d1_f230, hkpsimpleshapephantom_sdk::hkp_simple_shape_phantom_is_overlapping_collidable_added(Ptr, Ptr, u32) -> Ptr)).family(&HAVOK).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00d1_f230, hkpsimpleshapephantom_sdk::hkp_simple_shape_phantom_is_overlapping_collidable_added(Ptr, Ptr, u32) -> Ptr)).family(&HAVOK).max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -2669,9 +2741,8 @@ args![this, result, 0x300u32+case.word(0)].to_vec()
             )
         ))
         .goes_by_address(&[FIRE_COLLIDABLE_REMOVED])
-        .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x00fd_f000, 0x1000);
@@ -2688,10 +2759,17 @@ args![this, result, 0x300u32+case.word(0)].to_vec()
                 .collect();
             let array = pointer_array(e, &collidables[..3]);
             e.mem.set_u32(this + 0x160, array);
-            e.mem.set_u32(this + 0x164, 3 - case.word(0));
+            let size = if case.word(0) == 1 { 2 } else { 3 };
+            e.mem.set_u32(this + 0x164, size);
 
             let blank = e.mem.alloc(0x10);
-            args![this, blank].to_vec()
+            let target = match case.word(0) {
+                2 => collidables[3],
+                3 => collidables[1],
+                4 => collidables[2],
+                _ => blank,
+            };
+            args![this, target].to_vec()
         })
         .run()
         .assert_same();
@@ -2705,29 +2783,50 @@ args![this, result, 0x300u32+case.word(0)].to_vec()
                 Ptr, u32
             )
         ))
-        .allow_nan_payloads()
+        .goes_by_address(&[FIRE_COLLIDABLE_ADDED, MEMORY_ROUTER, 0x00c9_0940])
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x00fd_f000, 0x1000);
 
             let log = new_log();
             let _allocator = install_allocator(e, &log);
-            let veto = Rc::new(std::cell::Cell::new(1u32));
-            let event_veto = Rc::clone(&veto);
+            e.register_double(0x00c9_0940, |e, a| {
+                let array = a[1];
+                let elem = a[2];
+                let size = e.mem.u32(array + 4);
+                let new_cap = (size * 2).max(4);
+                let fresh = e.mem.alloc(new_cap * elem);
+                let old = e.mem.u32(array);
+                for offset in 0..size * elem {
+                    let byte = e.mem.u8(old + offset);
+                    e.mem.set_u8(fresh + offset, byte);
+                }
+                e.mem.set_u32(array, fresh);
+                e.mem.set_u32(array + 8, new_cap);
+                Ret::default()
+            });
+            let veto = u32::from(case.word(0) < 3);
             e.register_double(FIRE_COLLIDABLE_ADDED, move |_, _| Ret {
-                eax: event_veto.get(),
+                eax: veto,
                 ..Ret::default()
             });
             let this = e.mem.alloc(0x180);
             let data = e.mem.alloc(0x10);
             e.mem.set_u32(this + 0x160, data);
+            let size = match case.word(0) {
+                3 => 1,
+                4 => 2,
+                _ => 0,
+            };
+            e.mem.set_u32(this + 0x164, size);
             e.mem.set_u32(this + 0x168, 0x4000_0002);
             let collidable = e.mem.alloc(0x10);
             e.mem.set_u32(collidable, 0x7000 + case.word(0));
             let blank = e.mem.alloc(0x10);
-            args![this, blank].to_vec()
+            let target = if case.word(0) >= 2 { collidable } else { blank };
+            args![this, target].to_vec()
         })
         .run()
         .assert_same();

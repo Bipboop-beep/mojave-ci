@@ -13,7 +13,7 @@
 use crate::image;
 use crate::native::{float_precision, round_to_24_bits, to_float};
 use engine_core::ptr::Ptr;
-use engine_core::{args, Engine};
+use engine_core::{args, typed_call, Engine};
 
 /// The byte `012005a1`: when set, the HDR effect hands back the texture at `012005a4`.
 const RETURN_TEXTURE_FLAG: u32 = 0x0120_05a1;
@@ -22,14 +22,9 @@ const CONSTANT_FLAG: u32 = 0x0120_05a2;
 /// The HDR `ImageSpaceTexture` at `012005a4`, and its `GetTexture` (`00ba3780`),
 /// `ReturnRenderedTexture` (`00ba39a0`) and `ClearTexture` (`00ba38b0`).
 const HDR_TEXTURE: u32 = 0x0120_05a4;
-const TEXTURE_GET: u32 = 0x00ba_3780;
-const TEXTURE_CLEAR: u32 = 0x00ba_38b0;
 /// The object at `011f91ac`: its word at +8 is an object whose word at +0xc gives the constants
 /// block (its vtable slot +0x20).
 const OBJECT: u32 = 0x011f_91ac;
-/// `ImageSpaceShaderParam::SetPixelConstant` (`00b8a790`) and the pixel-constant copy `00b8a8b0`.
-const SET_PIXEL_CONSTANT: u32 = 0x00b8_a790;
-const COPY_PIXEL_CONSTANTS: u32 = 0x00b8_a8b0;
 /// The `float` the clamped constant is computed from (`011f9410`), the `double` factor
 /// (`01015a38`), the bounds it is clamped to (`01012060`, `01012070`) and the `float`
 /// `011add08`.
@@ -40,12 +35,8 @@ const UPPER: u32 = 0x0101_2070;
 const LAST_CONSTANT: u32 = 0x011a_dd08;
 /// The bits of `1.0f` (`FLD1`).
 const ONE_BITS: u32 = 0x3f80_0000;
-/// `NiObjectNET::PostLinkObject` (`00a5c6a0`) and `BSShaderManager::GetTexture`
-/// (`00b55840`).
-const GET_TEXTURE: u32 = 0x00b5_5840;
 /// The byte `011f941e`: when set, sky geometry skips the property update and the extra pass.
 const SETTING: u32 = 0x011f_941e;
-const RENDER_PASS_ARRAY_ADD: u32 = 0x00ba_9ee0;
 /// The byte `011ff8c4`: chooses pass 0x23e over 0x23d for sky object type 3.
 const PASS_FLAG: u32 = 0x011f_f8c4;
 
@@ -75,9 +66,10 @@ fn so_type(e: &Engine, this: u32) -> u32 {
 
 /// `RenderPassArray::Add(geometry, pass, 1, 0, 0, 0, 0, 0)` on `passes`.
 fn add_pass(e: &mut Engine, passes: u32, geometry: u32, pass: u32) {
-    e.call(
-        RENDER_PASS_ARRAY_ADD,
-        &args![passes, geometry, pass, 1u32, 0u32, 0u32, 0u32, 0u32, 0u32],
+    typed_call!(
+        super::FAMILY,
+        0x00ba_9ee0,
+        super::pass_list::add(e, passes, geometry, pass, 1u32, 0u32, 0u32, 0u32, 0u32, 0u32)
     );
 }
 
@@ -124,13 +116,23 @@ pub fn hdr_update_params(e: &mut Engine, this: Ptr, _unused_1: u32) -> bool {
     if e.mem.u32(base + 0x6c) == 0 {
         return false;
     }
-    if e.mem.u8(RETURN_TEXTURE_FLAG) != 0 && e.call(TEXTURE_GET, &args![HDR_TEXTURE]).u32() != 0 {
+    if e.mem.u8(RETURN_TEXTURE_FLAG) != 0
+        && engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00ba_3780,
+            crate::shader::effect_texture::texture(e, crate::word_as(HDR_TEXTURE))
+        ) != 0
+    {
         engine_core::typed_call!(
             crate::scene::FAMILY,
             0x00ba_39a0,
             crate::scene::frame::return_rendered_texture(e, crate::word_as(HDR_TEXTURE))
         );
-        e.call(TEXTURE_CLEAR, &args![HDR_TEXTURE]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00ba_38b0,
+            crate::shader::effect_texture::clear(e, crate::word_as(HDR_TEXTURE))
+        );
     }
     let object = e.mem.u32(OBJECT);
     let holder = e.mem.u32(object.wrapping_add(8));
@@ -139,14 +141,30 @@ pub fn hdr_update_params(e: &mut Engine, this: Ptr, _unused_1: u32) -> bool {
     let params_2 = e.mem.u32(params.wrapping_add(8));
     let constants = e.mem.u32(holder.wrapping_add(0xc));
     let value = engine_core::x87::x87_quiet_bits(e.mem.u32(data.wrapping_add(0x10)));
-    e.call(
-        SET_PIXEL_CONSTANT,
-        &args![params_2, 1u32, value, 0u32, 0u32, 0u32],
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b8_a790,
+        crate::shader::effect_parameters::set_pixel(
+            e,
+            crate::word_as(params_2),
+            1,
+            crate::word_as(value),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
     );
     let block = e.vcall(constants, 0x20, &args![]).u32();
-    e.call(
-        COPY_PIXEL_CONSTANTS,
-        &args![params_2, 0x13u32, block, 0x40u32],
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b8_a8b0,
+        crate::shader::effect_parameters::copy_range(
+            e,
+            crate::word_as(params_2),
+            0x13,
+            crate::word_as(block),
+            0x40
+        )
     );
 
     let scaled = scaled(e.mem.u32(SCALE), e.mem.f64(FACTOR));
@@ -165,32 +183,52 @@ pub fn hdr_update_params(e: &mut Engine, this: Ptr, _unused_1: u32) -> bool {
     } else {
         engine_core::x87::x87_quiet_bits(low)
     };
-    e.call(
-        SET_PIXEL_CONSTANT,
-        &args![
-            params_11,
-            0u32,
-            0u32,
-            0u32,
-            engine_core::x87::x87_quiet_bits(clamped),
-            0u32
-        ],
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b8_a790,
+        crate::shader::effect_parameters::set_pixel(
+            e,
+            crate::word_as(params_11),
+            0,
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(engine_core::x87::x87_quiet_bits(clamped)),
+            crate::word_as(0u32)
+        )
     );
     let data = e.mem.u32(base + 0x6c);
     let last = engine_core::x87::x87_quiet_bits(e.mem.u32(data.wrapping_add(0x14)));
     let first = engine_core::x87::x87_quiet_bits(e.mem.u32(data));
-    e.call(
-        SET_PIXEL_CONSTANT,
-        &args![params_11, 1u32, 0u32, 0u32, first, last],
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b8_a790,
+        crate::shader::effect_parameters::set_pixel(
+            e,
+            crate::word_as(params_11),
+            1,
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(first),
+            crate::word_as(last)
+        )
     );
 
     let data = e.mem.u32(base + 0x6c);
     let params = e.mem.u32(base + 0x1c);
     let params_12 = e.mem.u32(params.wrapping_add(0x30));
     let value = engine_core::x87::x87_quiet_bits(e.mem.u32(data.wrapping_add(0x14)));
-    e.call(
-        SET_PIXEL_CONSTANT,
-        &args![params_12, 1u32, value, 0u32, 0u32, 0u32],
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b8_a790,
+        crate::shader::effect_parameters::set_pixel(
+            e,
+            crate::word_as(params_12),
+            1,
+            crate::word_as(value),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
     );
 
     let choice = if e.mem.u8(CONSTANT_FLAG) != 0 {
@@ -200,16 +238,34 @@ pub fn hdr_update_params(e: &mut Engine, this: Ptr, _unused_1: u32) -> bool {
     };
     let params = e.mem.u32(base + 0x1c);
     let params_3 = e.mem.u32(params.wrapping_add(0xc));
-    e.call(
-        SET_PIXEL_CONSTANT,
-        &args![params_3, 0x17u32, choice, 0u32, 0u32, 0u32],
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b8_a790,
+        crate::shader::effect_parameters::set_pixel(
+            e,
+            crate::word_as(params_3),
+            0x17,
+            crate::word_as(choice),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
     );
     let last = engine_core::x87::x87_quiet_bits(e.mem.u32(LAST_CONSTANT));
     let params = e.mem.u32(base + 0x1c);
     let params_2 = e.mem.u32(params.wrapping_add(8));
-    e.call(
-        SET_PIXEL_CONSTANT,
-        &args![params_2, 0x17u32, choice, 0u32, 0u32, last],
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b8_a790,
+        crate::shader::effect_parameters::set_pixel(
+            e,
+            crate::word_as(params_2),
+            0x17,
+            crate::word_as(choice),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(last)
+        )
     );
     true
 }
@@ -223,16 +279,7 @@ pub fn post_link_object(e: &mut Engine, this: Ptr, stream: u32) {
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_c6a0, crate::nimain::object_net::post_link_object(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     let name = e.mem.u32(this.addr() + SkyShaderProperty::texture_name.off);
     if name != 0 && so_type(e, this.addr()) != 3 {
-        e.call(
-            GET_TEXTURE,
-            &args![
-                name,
-                1u32,
-                this.addr() + SkyShaderProperty::spBaseMap.off,
-                1u32,
-                0u32
-            ],
-        );
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_5840, crate::shader::manager::get_texture(e, crate::word_as(name), crate::word_as(1u32), crate::word_as(this.addr() + SkyShaderProperty::spBaseMap.off), crate::word_as(1u32), crate::word_as(0u32)); words name, 1u32, this.addr() + SkyShaderProperty::spBaseMap.off, 1u32, 0u32);
     }
 }
 

@@ -151,8 +151,8 @@ fn screen_texture_link_equality_clone_and_streaming() {
         .setup(|e, _| {
             setup_screen_world(e);
             let prop = e.mem.alloc(0x10);
-            e.register_double(0x00a6_3430, move |_, _| prop.into_ret());
             let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+            super::math_world::stream_links(e, stream, &[], 0, &[], prop);
             vec![e.mem.alloc(0x20), stream]
         })
         .run()

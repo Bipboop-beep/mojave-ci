@@ -6,6 +6,8 @@
 #[path = "gamebryo/configure.rs"]
 mod configure;
 
+#[path = "typed_nimain/bs_stream.rs"]
+mod bs_stream;
 use engine as _;
 
 #[path = "typed_nimain/additional_geometry_data.rs"]
@@ -206,6 +208,8 @@ mod specular_property;
 mod spot_light;
 #[path = "typed_nimain/stencil_property.rs"]
 mod stencil_property;
+#[path = "typed_nimain/stream.rs"]
+mod stream;
 #[path = "typed_nimain/string.rs"]
 mod string;
 #[path = "typed_nimain/string_extra_data.rs"]

@@ -598,8 +598,8 @@ fn install_logging(e: &mut Engine) {
 
 /// Runs `fork` (a split's fork and join) with the logging functions on main's own engine, and
 /// puts back what they stood in for after it, also when it stops. `fork` is told whether they are
-/// there: they cannot go on main's engine when one of the three addresses has become a typed
-/// family's member (`engine_core::real_threads::caller_swap`); main then walks no chunk, and the
+/// there: they cannot go on main's engine when swapping one would disable a typed family's
+/// direct calls (`engine_core::real_threads::caller_swap`); main then walks no chunk, and the
 /// helpers walk them all.
 fn with_logging_on_main<R>(e: &mut Engine, fork: impl FnOnce(&mut Engine, bool) -> R) -> R {
     use engine_core::real_threads::caller_swap;

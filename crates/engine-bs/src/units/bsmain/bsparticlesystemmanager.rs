@@ -233,7 +233,7 @@ pub fn fn_00c50f30(e: &mut Engine, this: Ptr, index: u32) -> u32 {
 /// to the master system at `index` (`00c50f30`, then `00c5dcd0`); without one, the debug
 /// print `005b5e40` reports the emitter's name (its word at `+8`) and the index.
 pub fn bs_particle_system_manager_add_emitter(e: &mut Engine, this: Ptr, index: u32, emitter: Ptr) {
-    let system = fn_00c50f30(e, this, index);
+    let system = e.call(0x00c5_0f30, &args![this, index]).u32();
     if system != 0 {
         e.call(MASTER_SYSTEM_ADD_EMITTER, &args![system, emitter]);
     } else {
@@ -290,7 +290,7 @@ pub fn bs_particle_system_manager_attach_child(e: &mut Engine, this: Ptr, child:
         e.mem.set_u32(base + INDEX_COUNT, new_length);
     }
     e.call(NI_NODE_ATTACH_CHILD, &args![this, child, flag & 0xff]);
-    let child_index = bs_particle_system_manager_find_child_index(e, this, child.addr());
+    let child_index = e.call(0x00c5_0ec0, &args![this, child]).u32();
     let entry = e.mem.u32(base + INDEX_TABLE).wrapping_add(4 * index);
     e.mem.set_u32(entry, child_index);
 }
@@ -329,7 +329,7 @@ pub fn bs_particle_system_manager_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    bs_particle_system_manager_destructor(e, this);
+    e.call(0x00c5_04e0, &args![this]);
     if flags & 1 != 0 {
         e.call(SIZED_DELETE, &args![this, 0xb8u32]);
     }
@@ -534,9 +534,9 @@ pub fn fn_00c50930(e: &mut Engine, this: Ptr) {
 /// ([`fn_00c50f30`] finds it, [`fn_00c51700`] detaches it); without one, the debug print
 /// `005b5e40` reports the index (format `010c2580`).
 pub fn fn_00c509a0(e: &mut Engine, this: Ptr, index: u32) {
-    let system = fn_00c50f30(e, this, index);
+    let system = e.call(0x00c5_0f30, &args![this, index]).u32();
     if system != 0 {
-        fn_00c51700(e, this, system);
+        e.call(0x00c5_1700, &args![this, system]);
     } else {
         e.call(DEBUG_PRINT, &args![NOT_LOADED_FORMAT, index]);
     }
@@ -683,7 +683,7 @@ pub fn bs_particle_system_manager_check_emitter_recurse(
     }
     if e.vcall(node, 0x30, &[]).u32() == 0 {
         return children_all(e, node, |e, child| {
-            bs_particle_system_manager_check_emitter_recurse(e, Ptr::new(child), root)
+            e.call(0x00c5_0f90, &args![child, root]).bool()
         });
     }
     if rtti_is(e, node, NI_PARTICLE_SYSTEM_RTTI) {
@@ -727,7 +727,7 @@ pub fn bs_particle_system_manager_check_emitter_recurse(
 /// ([`bs_particle_system_manager_check_emitter_recurse`]); false otherwise.
 pub fn fn_00c511f0(e: &mut Engine, node: Ptr) -> bool {
     if rtti_is(e, node.addr(), MASTER_PARTICLE_SYSTEM_RTTI) {
-        bs_particle_system_manager_check_emitter_recurse(e, node, node.addr())
+        e.call(0x00c5_0f90, &args![node, node.addr()]).bool()
     } else {
         false
     }
@@ -746,7 +746,9 @@ pub fn fn_00c51250(e: &mut Engine, node: Ptr, system: u32) -> bool {
         return false;
     }
     if e.vcall(node, 0x30, &[]).u32() == 0 {
-        return children_all(e, node, |e, child| fn_00c51250(e, Ptr::new(child), system));
+        return children_all(e, node, |e, child| {
+            e.call(0x00c5_1250, &args![child, system]).bool()
+        });
     }
     if rtti_is(e, node, NI_PARTICLE_SYSTEM_RTTI) {
         e.mem.set_u8(node + 0xc4, 1);
@@ -772,7 +774,7 @@ pub fn fn_00c51250(e: &mut Engine, node: Ptr, system: u32) -> bool {
 /// with the node and 1) and updates its list (`00c5de70`). Returns the new system, or null
 /// when the check fails.
 pub fn fn_00c513f0(e: &mut Engine, node: Ptr) -> u32 {
-    if !bs_particle_system_manager_check_emitter_recurse(e, node, 0) {
+    if !e.call(0x00c5_0f90, &args![node, 0u32]).bool() {
         return 0;
     }
     let block = e.call(OPERATOR_NEW, &args![0xe0u32]).u32();
@@ -781,7 +783,7 @@ pub fn fn_00c513f0(e: &mut Engine, node: Ptr) -> u32 {
     } else {
         e.call(MASTER_SYSTEM_CONSTRUCT, &args![block]).u32()
     };
-    fn_00c51250(e, node, system);
+    e.call(0x00c5_1250, &args![node, system]);
     e.vcall(system, SLOT_ATTACH_CHILD, &args![node, 1u32]);
     e.call(MASTER_SYSTEM_UPDATE_LIST, &args![system]);
     system
@@ -800,9 +802,9 @@ pub fn bs_particle_system_manager_create_clone(e: &mut Engine, this: Ptr, clonin
     let clone = if block == 0 {
         Ptr::NULL
     } else {
-        bs_particle_system_manager_bs_particle_system_manager(e, Ptr::new(block))
+        Ptr::new(e.call(0x00c5_03d0, &args![block]).u32())
     };
-    fn_00c51550(e, this, clone, cloning);
+    e.call(0x00c5_1550, &args![this, clone, cloning]);
     clone
 }
 

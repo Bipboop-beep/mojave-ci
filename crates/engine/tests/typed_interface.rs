@@ -23,6 +23,51 @@ use arena::{Arg, InArena};
 /// The forms, game update, scene and AI families' functions these tests reach through
 /// `typed_call!`: their own tests run them, so here they go by address.
 const NATIVES_BY_ADDRESS: &[u32] = &[
+    0x009f_f340,
+    0x009f_f690,
+    0x009f_f8a0,
+    0x00a0_0940,
+    0x00a0_1530,
+    0x00a0_1b00,
+    0x00a0_3c90,
+    0x00a0_3d40,
+    0x00a0_3eb0,
+    0x00a0_40a0,
+    0x00a0_4150,
+    0x00a0_4200,
+    0x00a0_4510,
+    0x00a0_4620,
+    0x00a0_4640,
+    0x00a0_7530,
+    0x00a0_79d0,
+    0x00a0_7c60,
+    0x00a0_7dc0,
+    0x00a0_7ed0,
+    0x00a0_7fc0,
+    0x00a0_80d0,
+    0x00a0_87d0,
+    0x00a0_9030,
+    0x00a0_9080,
+    0x00a0_9130,
+    0x00a0_b110,
+    0x00a0_b350,
+    0x00a0_1860,
+    0x00a1_2fb0,
+    0x00a1_60c0,
+    0x00a1_b020,
+    0x00a0_f8b0,
+    0x00a1_c4a0,
+    0x00a1_c520,
+    0x00a1_ca20,
+    0x00a1_d910,
+    0x00a1_d9e0,
+    0x00a1_db20,
+    0x00a1_dc20,
+    0x00a1_dc70,
+    0x00a1_ddb0,
+    0x00a1_eff0,
+    0x0070_edf0,
+    0x00c3_a8a0,
     0x0045_6540,
     0x0045_6610,
     0x0045_6a20,
@@ -857,7 +902,14 @@ fn fn_00702840_diff() {
         0x0070_2840,
         interface::interface_cpp::fn_00702840()
     ))
-    .in_arena(&[], CALLEES, &[])
+    .in_arena_and(&[], CALLEES, &[], &[0, 1], |e, one| {
+        // The real fade walk sees either no entry or one node without a tile.
+        let holder = arena::object(60);
+        let node = arena::object(61);
+        e.mem.set_u32(holder + 4, if one == 0 { 0 } else { node });
+        e.mem.set_u32(node, 0);
+        e.mem.set_u32(node + 8, 0);
+    })
     .run()
     .assert_same();
 }
@@ -869,7 +921,13 @@ fn fn_00702870_diff() {
         interface::interface_cpp::fn_00702870()
     ))
     .in_arena(&[], CALLEES, &[])
-    .goes_by_address(&[0x004e_a970, 0x007f_a950, 0x00ba_30f0, 0x00ba_3390])
+    .goes_by_address(&[
+        0x004e_a970,
+        0x007f_a950,
+        0x00ba_30f0,
+        0x00ba_3390,
+        0x00ec_17c0,
+    ])
     .run()
     .assert_same();
 }
@@ -880,6 +938,7 @@ fn interface_click_diff() {
         0x0070_28b0,
         interface::interface_cpp::interface_click(u32, u32)
     ))
+    .goes_by_address(&[0x00ec_17c0])
     .in_arena(&[Arg::Word, Arg::Word], CALLEES, &[0x0070_2940])
     .run()
     .assert_same();
@@ -902,6 +961,7 @@ fn fn_00702960_diff() {
         0x0070_2960,
         interface::interface_cpp::fn_00702960()
     ))
+    .goes_by_address(&[0x00ec_17c0])
     .in_arena(&[], CALLEES, &[])
     .run()
     .assert_same();
@@ -1157,6 +1217,7 @@ fn interface_hide_menus_diff() {
     ))
     .in_arena_and(&[], CALLEES, &[0x0070_7af0], &[0, 1, 2], put_open_menu)
     .goes_by_address(&[0x004a_4040, 0x0047_0470, 0x008d_8520])
+    .goes_by_address(&[0x00ad_8da0])
     .run()
     .assert_same();
 }
@@ -1353,6 +1414,7 @@ fn interface_close_console_diff() {
         interface::interface_cpp::interface_close_console()
     ))
     .in_arena(&[], CALLEES, &[])
+    .goes_by_address(&[0x00ba_8b70])
     .run()
     .assert_same();
 }
@@ -1364,6 +1426,7 @@ fn interface_open_console_diff() {
         interface::interface_cpp::interface_open_console()
     ))
     .in_arena(&[], CALLEES, &[])
+    .goes_by_address(&[0x00ba_8b70])
     .run()
     .assert_same();
 }
@@ -1554,7 +1617,8 @@ fn interface_close_message_menu_diff() {
 #[test]
 fn fn_00704010_diff() {
     Diff::new((0x0070_4010, interface::interface_cpp::fn_00704010 as AbiFn))
-        .in_arena(
+        .goes_by_address(&[0x00ec_17c0])
+        .in_arena_after(
             &[
                 Arg::Word,
                 Arg::Word,
@@ -1572,7 +1636,14 @@ fn fn_00704010_diff() {
                 0x0070_2960,
                 0x0070_28b0,
             ],
+            |e, _| {
+                // The modal message loop also runs the manager's fade walk.
+                let node = arena::object(61);
+                e.mem.set_u32(node, 0);
+                e.mem.set_u32(node + 8, 0);
+            },
         )
+        .goes_by_address(&[0x00a2_3010])
         .run()
         .assert_same();
 }
@@ -1796,6 +1867,7 @@ fn fn_00704f50_diff() {
     ))
     .in_arena(&[], CALLEES, &[])
     .goes_by_address(&[0x0047_0470, 0x008d_8520])
+    .goes_by_address(&[0x00ad_8da0])
     .run()
     .assert_same();
 }
@@ -1858,7 +1930,8 @@ fn fn_00705050_diff() {
 fn interface_create_dialog_menu_diff() {
     Diff::new(engine_core::entry!(0x0070_5070, interface::interface_cpp::interface_create_dialog_menu(u32, u32, u32) -> u32))
         .in_arena(&[Arg::Word, Arg::Word, Arg::Word], CALLEES, &[])
-        .run()
+        .goes_by_address(&[0x00aa_4db0])
+.run()
         .assert_same();
 }
 
@@ -1887,6 +1960,7 @@ fn interface_set_dialog_pause_diff() {
         interface::interface_cpp::interface_set_dialog_pause(u8)
     ))
     .in_arena(&[Arg::Byte], CALLEES, &[])
+    .goes_by_address(&[0x00ad_8830, 0x00ad_88b0])
     .run()
     .assert_same();
 }
@@ -2024,6 +2098,7 @@ fn fn_00705830_diff() {
     .in_arena(&[Arg::Word, Arg::Word, Arg::Byte], CALLEES, &[])
     .goes_by_address(&[0x0056_91b0])
     .goes_by_address(&[0x00a6_d2d0, 0x00a7_01b0])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -2130,7 +2205,13 @@ fn fn_00705a60_diff() {
         0x0070_5a60,
         interface::interface_cpp::fn_00705a60()
     ))
-    .in_arena(&[], CALLEES, &[])
+    .in_arena_after(&[], CALLEES, &[], |e, _| {
+        // Keep the member getter real and verify the resulting packer at the logging boundary.
+        e.register(0x0070_0350, |e, a| {
+            assert_eq!(a, &[e.mem.u32(0x011d_8a80) + 0x17c]);
+            Ret::default()
+        });
+    })
     .run()
     .assert_same();
 }
@@ -2388,6 +2469,9 @@ fn fn_00705b70_diff() {
         CALLEES,
         &[0x0070_5c40],
     )
+    // The stats page now reaches all three actor-value lookups. The arena
+    // logs their words and typed_forms_actorvalue exercises the direct calls.
+    .goes_by_address(&[0x0066_e9b0, 0x0066_e9f0, 0x0066_ea20])
     .run()
     .assert_same();
 }
@@ -2466,7 +2550,7 @@ fn fn_00705dd0_diff() {
 fn interface_create_loading_menu_diff() {
     Diff::new(engine_core::entry!(0x0070_5e00, interface::interface_cpp_p2::interface_create_loading_menu(u32, u8) -> u32))
         .in_arena_and(&[Arg::Word, Arg::Byte], CALLEES, MESSAGE_PLAIN_CALLS, &[0, 1], put_message_entries)
-        .goes_by_address(&[0x0064_8b50])
+        .goes_by_address(&[0x0064_8b50, 0x00a2_0ed0])
         .run()
         .assert_same();
 }
@@ -3415,6 +3499,7 @@ fn interface_handle_queued_menu_open_diff() {
         put_queued,
     )
     .goes_by_address(&[0x0048_f200, 0x00ec_43fb])
+    .goes_by_address(&[0x00aa_4db0])
     .run()
     .assert_same();
 }
@@ -3536,6 +3621,7 @@ fn tile_menu_get_type_name_diff() {
 #[test]
 fn tile_menu_scalar_deleting_destructor_diff() {
     Diff::new(engine_core::entry!(0x0070_9a60, interface::interface_cpp_p2::tile_menu_scalar_deleting_destructor(u32, u32) -> u32))
+        .goes_by_address(&[0x00a1_eff0])
         .in_arena(&[Arg::Word, Arg::Word], CALLEES, &[])
         .run()
         .assert_same();
@@ -3606,10 +3692,11 @@ fn fn_00709b10_diff() {
         interface::interface_cpp_p2::fn_00709b10()
     ))
     .in_arena_without(&[], CALLEES, &[], &[0x0070_9ac0])
-    .goes_by_address(&[0x0057_dd70, 0x00b6_c0d0])
+    .goes_by_address(&[0x0057_dd70, 0x00b6_c0d0, 0x00b6_bee0])
     .goes_by_address(&[0x0043_c4b0])
     .goes_by_address(&[0x004a_0e10, 0x008d_80e0])
     .goes_by_address(&[0x00bc_5c20])
+    .goes_by_address(&[0x00c4_f270, 0x00c4_f2d0])
     .run()
     .assert_same();
 }
@@ -3621,7 +3708,8 @@ fn fn_00709b20_diff() {
         interface::interface_cpp_p2::fn_00709b20()
     ))
     .in_arena_after_without(&[], CALLEES, &[], &[0x0070_9ac0], quiet_increment_setup)
-    .goes_by_address(&[0x004a_0e10, 0x008d_80e0])
+    .goes_by_address(&[0x004a_0e10, 0x008d_80e0, 0x00b6_bee0])
+    .goes_by_address(&[0x00c4_f270, 0x00c4_f2d0])
     .run()
     .assert_same();
 }
@@ -3633,10 +3721,11 @@ fn fn_00709b30_diff() {
         interface::interface_cpp_p2::fn_00709b30()
     ))
     .in_arena_without(&[], CALLEES, &[], &[0x0070_9ac0])
-    .goes_by_address(&[0x0057_dd70, 0x00b6_c0d0])
+    .goes_by_address(&[0x0057_dd70, 0x00b6_c0d0, 0x00b6_bee0])
     .goes_by_address(&[0x0043_c4b0])
     .goes_by_address(&[0x004a_0e10, 0x008d_80e0])
     .goes_by_address(&[0x00bc_5c20])
+    .goes_by_address(&[0x00c4_f270, 0x00c4_f2d0])
     .run()
     .assert_same();
 }
@@ -5846,6 +5935,48 @@ fn the_engine_starts_with_its_families_on() {
     }
 }
 
+/// A Diff installs its subject even when the family's table omits it. Check
+/// the actual tables used during startup and cell loading before any overrides.
+#[test]
+fn the_engine_starts_with_calendar_and_cell_priority_registered() {
+    use engine_typed::{cell_refs, save};
+
+    let families = every_family();
+    let mut e = Engine::new_untyped_for_test();
+    e.typed_apply_for_test(&families, "");
+    for (addr, _) in save::calendar::funcs() {
+        assert!(e.typed_direct(save::FAMILY, addr), "calendar {addr:08x}");
+    }
+    let priority = 0x0045_8be0;
+    let stale = 0x0086_7a20;
+    assert!(e.typed_direct(cell_refs::FAMILY, priority));
+
+    let calendar = e.mem.alloc(0x20);
+    e.mem.set_u8(calendar + 0x1c, 0);
+    e.call(stale, &[calendar]);
+    assert_eq!(e.mem.u8(calendar + 0x1c), 1);
+
+    // A cached priority needs no world or grid.
+    let cell = e.mem.alloc(4);
+    e.map(0x011c_3000, 0x1000);
+    e.mem.set_u32(0x011c_3f04, cell);
+    e.mem.set_u32(0x011c_3f00, 3);
+    assert_eq!(e.call(priority, &[0, cell, 0]).u32(), 3);
+
+    // Replacing a member disables direct calls only for its own family.
+    e.register(priority, |_, _| 7u32.into_ret());
+    assert!(!e.typed_direct(cell_refs::FAMILY, priority));
+    assert!(e.typed_direct(save::FAMILY, stale));
+    assert_eq!(e.call(priority, &[0, cell, 0]).u32(), 7);
+    e.register(stale, |e, a| {
+        e.mem.set_u8(a[0] + 0x1c, 0x55);
+        Ret::default()
+    });
+    assert!(!e.typed_direct(save::FAMILY, stale));
+    e.call(stale, &[calendar]);
+    assert_eq!(e.mem.u8(calendar + 0x1c), 0x55);
+}
+
 /// The families built around xNVSE's wraps (`script_lines`: the script runner's functions xNVSE
 /// wraps, also rows of `overridable.tsv`), whose doc says the family goes by address once they are
 /// wrapped: its value is the typed bodies the wraps call into.
@@ -7489,6 +7620,16 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x0054_e4e1, "cell_refs"),
         (0x00c6_5b5b, "collision"),
         (0x00c5_244a, "culling"),
+        (0x00a0_1b87, "dispatch"),
+        (0x00a0_3923, "dispatch"),
+        (0x00a1_c573, "dispatch"),
+        (0x00a1_f2f9, "dispatch"),
+        (0x00a2_21f8, "dispatch"),
+        (0x00a1_54dd, "dispatch"),
+        (0x00a1_b032, "dispatch"),
+        (0x00a1_f035, "dispatch"),
+        (0x00a0_8718, "dispatch"),
+        (0x00a0_871c, "dispatch"),
         (0x00a0_968c, "dispatch"),
         (0x006f_6df1, "distant_terrain"),
         (0x006f_67d7, "distant_terrain"),
@@ -8183,7 +8324,11 @@ fn small_units_fn_0071b020_diff() {
         0x0071_b020,
         interface::small_units::fn_0071b020(Ptr)
     ))
-    .in_arena(&[Arg::Ptr], CALLEES, &[])
+    .in_arena_after(&[Arg::Ptr], CALLEES, &[], |e, a| {
+        if a[0] != 0 {
+            seed_console_history(e, a[0]);
+        }
+    })
     .run()
     .assert_same();
 }
@@ -8194,7 +8339,12 @@ fn small_units_fn_0071b040_diff() {
         0x0071_b040,
         interface::small_units::fn_0071b040(Ptr)
     ))
-    .in_arena(&[Arg::Ptr], CALLEES, &[])
+    .in_arena_after(&[Arg::Ptr], CALLEES, &[], |e, a| {
+        if a[0] != 0 {
+            seed_console_history(e, a[0] + 4);
+            seed_console_history(e, a[0] + 0x10);
+        }
+    })
     .goes_by_address(&[0x0048_3710])
     .run()
     .assert_same();
@@ -10109,6 +10259,7 @@ fn stats_menu_do_gamepad_every_key_diff() {
     .max_cases(260)
     .max_calls(2000)
     .goes_by_address(&[0x0057_8870])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -10175,6 +10326,7 @@ fn stats_menu_do_enter_every_page_diff() {
     .goes_by_address(&[0x004e_4430])
     .max_cases(100)
     .max_calls(2000)
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -11661,7 +11813,7 @@ fn map_menu_create_diff() {
     ))
     .in_map_menu(&[], &[0, 1, 2, 5, 6, 11, 12], 3000)
     .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x0086_7a20, 0x0040_37f0])
+    .goes_by_address(&[0x0086_7a20, 0x0040_37f0, 0x00bb_7a10])
     .goes_by_address(&[0x0040_37d0, 0x0040_48e0])
     .run()
     .assert_same();
@@ -12119,6 +12271,7 @@ fn map_menu_clear_map_memory_diff() {
         0x007a_1490,
         interface::map_menu_p2::map_menu_clear_map_memory()
     ))
+    .goes_by_address(&[0x00bb_7a10])
     .in_map_menu(&[], &[0, 2, 5], 400)
     .goes_by_address(NATIVES_BY_ADDRESS)
     .run()
@@ -12131,6 +12284,7 @@ fn map_menu_clear_world_map_texture_diff() {
         0x007a_1670,
         interface::map_menu_p2::map_menu_clear_world_map_texture()
     ))
+    .goes_by_address(&[0x00bb_7a10])
     .in_map_menu(&[], &[0, 1, 2, 5], 200)
     .run()
     .assert_same();
@@ -12658,6 +12812,8 @@ fn map_menu_do_idle_diff() {
     .max_cases(96)
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00ad_8830, 0x00ad_8ce0, 0x00ad_8930, 0x00ad_88b0])
+    .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
     .run()
     .assert_same();
 }
@@ -12722,6 +12878,7 @@ fn map_menu_stop_note_sound_diff() {
     ))
     .in_map_world(&[Arg::MapMenu], &[0, 3], 400)
     .goes_by_address(&[0x00ad_8650])
+    .goes_by_address(&[0x00ad_8830, 0x00ad_8930, 0x00ad_88f0])
     .run()
     .assert_same();
 }
@@ -12733,6 +12890,7 @@ fn map_menu_clear_audio_log_subtites_diff() {
         interface::map_menu_p3::map_menu_clear_audio_log_subtites()
     ))
     .in_map_world(&[], &[0, 3, 5], 400)
+    .goes_by_address(&[0x00ad_8930, 0x00ad_88f0])
     .run()
     .assert_same();
 }
@@ -12808,6 +12966,7 @@ fn map_menu_fn_00799dc0_diff() {
         interface::map_menu_p3::fn_00799dc0(Ptr)
     ))
     .in_map_world(&[Arg::MapMenu], &[8, 9, 0, 1, 2], 2000)
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -12822,6 +12981,8 @@ fn map_menu_update_playing_sounds_diff() {
     .in_map_world(&[Arg::MapMenu], &[10, 3, 4, 0], 1000)
     .goes_by_address(&[0x00ad_7c00, 0x00ad_8650])
     .goes_by_address(&[0x0040_37d0])
+    .goes_by_address(&[0x00ad_8ce0, 0x00ad_8830, 0x00ad_8930, 0x00ad_8b30])
+    .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
     .run()
     .assert_same();
 }
@@ -13078,7 +13239,7 @@ fn map_menu_fn_0079ffb0_diff() {
     ))
     .in_map_world_by(&[Arg::Byte], &[0, 7, 5, 11], 6000, put_step_world)
     .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00aa_13e0, 0x00b5_7e30, 0x00bb_7a10, 0x00bb_7c30])
     .goes_by_address(&[0x0087_9d90])
     .goes_by_address(&[0x005e_b7e0])
     .goes_by_address(&[0x0054_95f0, 0x00a6_7050])
@@ -13092,6 +13253,7 @@ fn map_menu_fn_0079ffb0_diff() {
     .goes_by_address(&[0x0043_9410])
     .goes_by_address(&[0x0055_6870, 0x0058_75a0])
     .goes_by_address(&[0x0055_6ef0, 0x0057_5d10, 0x0057_5d70])
+    .goes_by_address(&[0x00c5_cf30])
     .run()
     .assert_same();
 }
@@ -14647,6 +14809,53 @@ fn barter_menu_do_wheel_move_diff() {
 }
 
 #[test]
+fn barter_wheel_truncates_fractional_deltas_for_both_lists() {
+    const DELTAS: &[u32] = &[
+        (-2.75f32).to_bits(),
+        (-0.75f32).to_bits(),
+        1.25f32.to_bits(),
+    ];
+    Diff::new(engine_core::entry!(
+        0x0072_f680,
+        interface::barter_menu::barter_menu_do_wheel_move(
+            Ptr<interface::barter_menu::BarterMenu>,
+            i32,
+            u32,
+        )
+    ))
+    .family(&interface::INTERFACE)
+    .family(&engine_typed::crt::CRT)
+    .ignore_calls(&[0x004b_7210])
+    .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
+    .inputs(&[Input::Of(&[3, 8]), Input::Of(DELTAS)])
+    .setup(|e, c| {
+        let manager = e.mem.alloc(0x48);
+        e.map(0x011d_8a80, 4);
+        e.mem.set_u32(0x011d_8a80, manager);
+        e.mem.set_u32(manager + 0x44, c.word(1));
+        e.map(engine_typed::crt::SSE2_AVAILABLE, 4);
+        e.mem.set_u32(engine_typed::crt::SSE2_AVAILABLE, 1);
+        let menu = e.mem.alloc(4);
+        let table = e.mem.alloc(0x10);
+        e.mem.set_u32(menu, table);
+        e.mem.set_u32(table + 0xc, arena::CODE);
+        let list = if c.word(0) == 3 { 0 } else { 5 };
+        let direction = if f32::from_bits(c.word(1)) <= -1.0 {
+            2
+        } else {
+            4
+        };
+        e.register_double(arena::CODE, move |_, a| {
+            assert_eq!(a, &[menu, list + direction, 0]);
+            Ret::default()
+        });
+        vec![menu, c.word(0), 0]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
 fn barter_menu_item_select_callback_diff() {
     Diff::new(engine_core::entry!(
         0x0072_f6f0,
@@ -14720,6 +14929,7 @@ fn barter_menu_complete_transaction_diff() {
     .max_calls(400)
     .goes_by_address(&[0x004d_5e10, 0x004b_c5f0])
     .goes_by_address(&[0x0046_f640])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -15610,6 +15820,7 @@ fn repair_do_click_diff() {
         &[],
     )
     .goes_by_address(&[0x0061_a2d0])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -15891,7 +16102,8 @@ fn roulette_render_diff() {
     // The camera is null, so the camera set-up's native (00709d50) returns before any of its
     // own callees: the render's own calls are all stand-ins.
     .in_arena_after(&[], ROULETTE_CALLEES, &[], clear_roulette_camera)
-    .goes_by_address(&[0x004a_0e10, 0x008d_80e0])
+    .goes_by_address(&[0x004a_0e10, 0x008d_80e0, 0x00b6_bee0])
+    .goes_by_address(&[0x00c4_f270, 0x00c4_f2d0])
     .run()
     .assert_same();
 }
@@ -16044,6 +16256,7 @@ fn roulette_set_bet_diff() {
         put_roulette_bets,
     )
     .goes_by_address(&[0x0043_c490])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -16126,6 +16339,7 @@ fn roulette_do_click_diff() {
     .goes_by_address(&[0x0043_c490])
     .goes_by_address(&[0x004d_5c60, 0x0094_4460])
     .max_calls(2000)
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -16206,6 +16420,7 @@ fn roulette_do_idle_payout_diff() {
     )
     .goes_by_address(&[0x0050_4e60])
     .max_calls(4000)
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -16374,6 +16589,7 @@ fn quantity_menu_create_diff() {
     ))
     .in_arena(&[Arg::Int, Arg::Word, Arg::Word], CALLEES, &[])
     .max_cases(32)
+    .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
     .run()
     .assert_same();
 }
@@ -17272,6 +17488,7 @@ fn repair_menu_do_click_diff() {
     .goes_by_address(&[0x004d_5c60])
     .max_cases(32)
     .goes_by_address(&[0x004b_ddd0])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -17415,6 +17632,7 @@ fn lock_pick_menu_do_click_diff() {
     .goes_by_address(&[0x0040_37d0, 0x0047_6c00])
     .goes_by_address(&[0x0056_9160, 0x0057_89b0])
     .goes_by_address(&[0x0064_8d30])
+    .goes_by_address(&[0x00aa_5230])
     .run()
     .assert_same();
 }
@@ -17465,6 +17683,7 @@ fn lock_pick_menu_create_diff() {
     .goes_by_address(&[0x0056_91b0])
     .max_cases(32)
     .goes_by_address(&[0x00a6_d2d0, 0x00a7_01b0])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -17600,6 +17819,7 @@ fn lock_pick_menu_do_idle_diff() {
     .goes_by_address(&[0x0043_c490, 0x0050_8100])
     .goes_by_address(&[0x0047_aab0, 0x0095_f530])
     .goes_by_address(&[0x00a2_5810])
+    .goes_by_address(&[0x00a2_55b0, 0x00ad_8da0])
     .run()
     .assert_same();
 }
@@ -17627,7 +17847,8 @@ fn lock_pick_menu_render_diff() {
             });
         },
     )
-    .goes_by_address(&[0x004a_0e10, 0x008d_80e0])
+    .goes_by_address(&[0x004a_0e10, 0x008d_80e0, 0x00b6_bee0])
+    .goes_by_address(&[0x00c4_f270, 0x00c4_f2d0])
     .run()
     .assert_same();
 }
@@ -17656,6 +17877,8 @@ fn lock_pick_menu_rotate_lockpick_diff() {
     })
     .goes_by_address(&[0x0047_6c00, 0x0064_94b0])
     .goes_by_address(&[0x0043_fa80, 0x0043_f850])
+    .goes_by_address(&[0x00aa_5230, 0x00ad_8830])
+    .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
     .run()
     .assert_same();
 }
@@ -17674,6 +17897,25 @@ fn lock_pick_menu_create_sweet_spot_diff() {
 
 // ---- The debug console's print, redraw and visibility ----
 
+/// Seed the short, separately owned strings used by the console history cases.
+fn console_string(e: &mut Engine, string: u32, text: &[u8; 8]) {
+    let chars = e.mem.alloc(9);
+    e.mem.write(chars, text);
+    e.mem.set_u8(chars + 8, 0);
+    e.mem.set_u32(string, chars);
+    e.mem.set_u32(string + 4, 8 | (8 << 16));
+}
+
+fn seed_console_history(e: &mut Engine, list: u32) {
+    let node = e.mem.alloc(0x10);
+    e.mem.set_u32(node, 0);
+    e.mem.set_u32(node + 4, 0);
+    console_string(e, node + 8, b"previous");
+    e.mem.set_u32(list, node);
+    e.mem.set_u32(list + 4, node);
+    e.mem.set_u32(list + 8, 1);
+}
+
 /// Shapes the console for the nested run of the now-native print (`0071d0a0`): the singleton at
 /// object 3, visible, with a one-line list, a font and history size that end its walks, and no
 /// loading menu. The font breaks the text into one line and the wrapped text is short.
@@ -17681,7 +17923,33 @@ fn console_world(e: &mut Engine, _: u32) {
     let this = arena::object(3);
     e.mem.set_u32(0x011d_8ce8, this);
     e.mem.set_u8(this + 0x38, 2);
-    e.mem.set_u32(this + 4 + 8, 1);
+    seed_console_history(e, this + 4);
+    e.mem.set_u8(this + 0x810, 0);
+    e.register(0x0040_6f90, |e, a| {
+        console_string(e, a[0], b"new line");
+        a[0].into_ret()
+    });
+    e.register(0x0043_8390, |e, a| {
+        if a[1] == 0 {
+            e.mem.set_u32(a[0], 0);
+            e.mem.set_u32(a[0] + 4, 0);
+        } else {
+            assert_eq!(e.mem.cstr(a[1]), b"new line");
+            console_string(e, a[0], b"new line");
+        }
+        a[0].into_ret()
+    });
+    for addr in [0x0050_1c10, 0x0040_47f0] {
+        e.register(addr, |e, a| {
+            let text = e.mem.cstr(e.mem.u32(a[1]));
+            console_string(
+                e,
+                a[0],
+                text.as_slice().try_into().expect("eight characters"),
+            );
+            a[0].into_ret()
+        });
+    }
     e.mem.set_i32(this + 0x24, 0);
     e.mem.set_i32(0x011d_8d3c, 1);
     e.mem.set_i32(0x011d_8cf4, 2);
@@ -17725,7 +17993,7 @@ fn menu_console_fn_0071d0a0_diff() {
         &[Arg::Object, Arg::Word, Arg::Word],
         CALLEES,
         &[],
-        &[0, 1, 2, 3],
+        &[0, 1, 2, 3, 4],
         |e, v| {
             console_world(e, 0);
             let this = arena::object(3);
@@ -17739,12 +18007,34 @@ fn menu_console_fn_0071d0a0_diff() {
                     e.set_jip_patches(engine_core::extend::jip_patches::FIXES);
                     e.on_site_for_test(0x0071_d0d2, |_, _| Some(1));
                 }
+                // Append to the log, evict the previous line and redraw the new tail.
+                4 => {
+                    e.mem.set_i32(this + 0x24, 1);
+                    e.mem.set_i32(0x011d_8cf4, 1);
+                    e.mem.write(this + 0x810, b"console.log\0");
+                    e.mem.set_u32(0x010a_2488, 2);
+                    e.mem.write(0x0101_f520, b"\r\n");
+                    e.register(0x00af_f300, |_, _| 1u32.into_ret());
+                    e.register(0x00b0_0590, |_, a| {
+                        assert_eq!(&a[1..], &[0, 2]);
+                        Ret::default()
+                    });
+                    e.register(0x00af_f950, |e, a| {
+                        match a[2] {
+                            8 => assert_eq!(e.mem.cstr(a[1]), b"new line"),
+                            2 => assert_eq!(e.mem.u16(a[1]), 0x0a0d),
+                            n => panic!("unexpected write length {n}"),
+                        }
+                        a[2].into_ret()
+                    });
+                    e.register(0x00af_f240, |_, _| Ret::default());
+                }
                 _ => {}
             }
         },
     )
     .goes_by_address(&[0x0040_37d0, 0x0040_48e0, 0x0040_6f90])
-    .max_cases(32)
+    .max_cases(40)
     .run()
     .assert_same();
 }
@@ -17816,6 +18106,7 @@ fn menu_console_toggle_visible_diff() {
         e.mem.set_u32(0x011d_8cfc + 4, 2);
         e.mem.set_u32(this + 4 + 8, 3);
     })
+    .goes_by_address(&[0x00ba_8b70])
     .run()
     .assert_same();
 }
@@ -17851,3 +18142,5 @@ mod menu_lists;
 mod menu_navigation;
 #[path = "typed_interface/menu_selection.rs"]
 mod menu_selection;
+#[path = "typed_interface/unplaced_a_012.rs"]
+mod unplaced_a_012;

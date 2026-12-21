@@ -21,7 +21,11 @@ pub fn format_into_array(e: &mut Engine, words: &[u32]) -> Ret {
         )
     };
     let block = argument_block(e, arguments);
-    let result = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00cb_0f50, crate::dispatch::forward::hk_string_vsnprintf(e,crate::word_as(Ptr::<()>::new(*destination)),crate::word_as(*count),crate::word_as(Ptr::<()>::new(*format)),crate::word_as(block)); registers Ptr::<()>::new(*destination), *count, Ptr::<()>::new(*format), block).i32();
+    let result = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_ddf1,
+        crate::crt::stdio::vsnprintf(e, Ptr::new(*destination), *count, Ptr::new(*format), block)
+    );
     e.mem.free(block);
     result.into_ret()
 }

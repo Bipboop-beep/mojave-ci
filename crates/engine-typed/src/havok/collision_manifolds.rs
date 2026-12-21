@@ -946,9 +946,7 @@ fn store_agent3_funcs(
     e.mem.set_u32(entry + 0x40, symmetric);
 }
 
-fn sum3(v: Vec4) -> f32 {
-    v[2] + (v[1] + v[0])
-}
+use crate::havok::maths::sum3;
 
 fn sweep_entry(
     e: &mut Engine,
@@ -2039,7 +2037,15 @@ pub fn hkp_simple_constraint_contact_mgr_set_contact_point_properties(
     e.with_stack(0x14, |e, frame| {
         let value_at = frame.addr() + 0x10;
         e.mem.set_u32(value_at, value);
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_9360, crate::havok::binary_serialization::hkbasetypes_geometry::hk_ufloat8_operator_assign(e,crate::word_as(properties + 0xc),crate::word_as(value_at)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00ca_9360,
+            crate::havok::binary_serialization::hkbasetypes_geometry::hk_ufloat8_operator_assign(
+                e,
+                crate::word_as(properties + 0xc),
+                crate::word_as(value_at)
+            )
+        );
     });
     let product = x87_store32(x87_mul(
         x87_load32(e.mem.u32(body_b + 0x94)),

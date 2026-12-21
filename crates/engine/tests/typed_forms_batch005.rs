@@ -3180,6 +3180,7 @@ fn camera_shot_free_camera() {
             }
             vec![this]
         })
+        .goes_by_address(&[0x00ad_8830])
         .run()
         .assert_same();
 }
@@ -3574,6 +3575,7 @@ fn camera_shot_init_camera() {
         vec![this, target, mode]
     })
     .goes_by_address(&[0x004b_70f0])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }

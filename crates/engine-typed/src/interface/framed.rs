@@ -68,7 +68,18 @@ pub(super) fn component_set_string(
 }
 
 pub(super) fn component_user_trait(e: &mut Engine, name: u32) -> u32 {
-    e.call(0x00a0_0940, &args![name, -1]).u32()
+    u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_0940,
+            crate::dispatch::tile_graph::add_user_trait(
+                e,
+                crate::word_as(name),
+                crate::word_as(-1)
+            )
+        )
+        .to_ne_bytes(),
+    )
 }
 
 pub(super) fn component_setting_float_bits(e: &mut Engine, setting: u32) -> u32 {
@@ -548,7 +559,15 @@ pub fn system_color_manager_find(e: &mut Engine, this: Ptr, id: u32) -> u32 {
                     0x007f_a950,
                     crate::ai_queries::queries::held_package(e, crate::word_as(color))
                 );
-                if e.call(0x00a0_1860, &args![text]).u32() == id {
+                if u32::from_ne_bytes(
+                    engine_core::typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00a0_1860,
+                        crate::dispatch::text_traits::lookup(e, crate::word_as(text))
+                    )
+                    .to_ne_bytes(),
+                ) == id
+                {
                     found = color;
                     break;
                 }
@@ -827,9 +846,17 @@ pub fn computers_menu_destruct(e: &mut Engine, this: Ptr) {
     );
     for i in 0..COUNT {
         let handle = this.wrapping_add(i * STRIDE).wrapping_add(STEP_2);
-        e.call(0x00ad_88f0, &args![handle]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_88f0,
+            crate::bs_audio::handle::stop(e, crate::word_as(handle))
+        );
         let handle = this.wrapping_add(i * STRIDE).wrapping_add(STEP_2);
-        e.call(0x00ad_8d10, &args![handle]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8d10,
+            crate::bs_audio::handle::release(e, crate::word_as(handle))
+        );
     }
     let colors = engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -876,7 +903,11 @@ pub fn computers_menu_destruct(e: &mut Engine, this: Ptr) {
             crate::word_as(Ptr::<()>::new(this.wrapping_add(STEP_4)))
         )
     );
-    e.call(0x00a1_c520, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00758470
@@ -1021,7 +1052,11 @@ pub fn computers_menu_animating_text_manager_add_item(
     };
     e.with_stack(FRAME_BYTES, |e, slot| {
         e.mem.set_u32(slot.addr(), item);
-        e.call(0x006f_fe80, &args![item, value, visible]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x006f_fe80,
+            super::unplaced_a_012::animating_text_set_pair(e, Ptr::new(item), value, visible)
+        );
         if index == (-1) {
             e.call(0x004e_d8c0, &args![this, slot]);
         } else {
@@ -1059,7 +1094,11 @@ pub fn container_menu_container_menu(e: &mut Engine, this: Ptr) -> Ptr {
     const E_FILTER_SOUND: u32 = 0x94;
     const VALUE: i32 = 3;
     const FRAME_BYTES: u32 = 0xc;
-    e.call(0x00a1_c4a0, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c4a0,
+        crate::dispatch::menu_lifetime::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), CONTAINER_MENU_VTABLE);
     engine_core::typed_call!(
         crate::ai::FAMILY,
@@ -1249,7 +1288,11 @@ pub fn dialog_menu_service_end(e: &mut Engine, topic: u32) {
         }
     }
     let menu = e.mem.u32(OPEN_MENU);
-    e.call(0x00a1_db20, &args![menu]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_db20,
+        crate::dispatch::menu_archive::start_fade_in(e, crate::word_as(menu))
+    );
 }
 
 // Typed from 00764200
@@ -1261,13 +1304,21 @@ pub fn dialog_menu_set_pause(e: &mut Engine, this: Ptr, pause: u8) {
     const VALUE: u32 = 2;
     let speech = this.addr() + FIELD_74;
     if (e.mem.u8(this.byte_add(B_PAUSED).addr()) != 0) && (pause == 0) {
-        e.call(0x00ad_8830, &args![speech, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(speech), crate::word_as(0u32))
+        );
         e.mem.set_u8(this.byte_add(B_PAUSED).addr(), 0);
         let state = e.mem.u32(this.byte_add(E_PAUSED_STATE).addr());
         e.mem.set_u32(this.byte_add(E_DIALOG_STATE).addr(), state);
     } else {
         if (e.mem.u8(this.byte_add(B_PAUSED).addr()) == 0) && (pause != 0) {
-            e.call(0x00ad_88b0, &args![speech]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_88b0,
+                crate::bs_audio::handle::pause(e, crate::word_as(speech))
+            );
             e.mem.set_u8(this.byte_add(B_PAUSED).addr(), 1);
             let state = e.mem.u32(this.byte_add(E_DIALOG_STATE).addr());
             e.mem.set_u32(this.byte_add(E_PAUSED_STATE).addr(), state);
@@ -1405,12 +1456,18 @@ pub fn hacking_menu_make_guess_block(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     let header = e.mem.u32(base.wrapping_add(TILES + TILE_SIZE));
     let menu = e.mem.u32(HACKING_MENU);
-    let tile = e
-        .call(
-            0x00a1_ddb0,
-            &args![menu, header, GUESS_BLOCK_TEMPLATE, 0u32],
+    let tile = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_ddb0,
+        crate::dispatch::menu_archive::render_template(
+            e,
+            crate::word_as(menu),
+            crate::word_as(header),
+            crate::word_as(GUESS_BLOCK_TEMPLATE),
+            Ptr::new(0)
         )
-        .u32();
+    )
+    .addr();
     let count = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0044_ddc0,
@@ -1673,14 +1730,27 @@ pub fn level_up_menu_do_idle(e: &mut Engine, this: Ptr) {
                 &args![audio, handle, SUCCESS_SOUND_TEXT, ARGUMENT],
             )
             .u32();
-        e.call(0x00ad_8830, &args![found, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(found), crate::word_as(0u32))
+        );
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0048_3710,
             crate::dispatch::refs::nothing_1(e, crate::word_as(handle))
         );
     });
-    e.call(0x00a1_dc20, &args![this, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc20,
+        crate::dispatch::menu_archive::prepare_visibility(
+            e,
+            crate::word_as(this),
+            crate::word_as(0u32)
+        );
+        words this, 0u32
+    );
 }
 
 // Typed from 00786110
@@ -2674,7 +2744,11 @@ pub fn startmenu_destruct(e: &mut Engine, this: Ptr) {
         0x0070_bc00,
         crate::dispatch::forward::forward_14(e, crate::word_as(audio))
     );
-    if e.call(0x0070_edf0, &args![]).bool() {
+    if engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0070_edf0,
+        crate::dispatch::xui::xui_up(e)
+    ) {
         engine_core::typed_call!(crate::interface::FAMILY, 0x0076_1460, crate::interface::fields::creditsmenu_write_global_u8(e, 0u8); words 0u32);
         engine_core::typed_call!(
             crate::audio::FAMILY,
@@ -2731,7 +2805,11 @@ pub fn startmenu_destruct(e: &mut Engine, this: Ptr) {
             )
         );
     }
-    e.call(0x00a1_c520, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 007cfd20
@@ -2773,7 +2851,13 @@ pub fn start_menu_prep_save_load(e: &mut Engine, this: Ptr) {
     const TRAIT_0FAF: u32 = 0xfaf;
     const FLAG_LOADING_SAVEGAMES: u32 = 0x0010_0000;
     let list = this.byte_add(LIST_SAVE_LOAD);
-    if e.call(0x007d_6e70, &args![list]).bool() {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x007d_6e70,
+        crate::bs_core::xgamerprofile::xgamer_profile_instance(e, crate::word_as(list))
+    ))
+    .bool()
+    {
         let item = e
             .call(
                 0x007d_7da0,
@@ -2829,7 +2913,11 @@ pub fn startmenu_invoke_close_message_menu(
             crate::interface::components::startmenu_invoke_list_count(e, crate::word_as(menu))
         );
     } else {
-        let wide_name = e.call(0x00b0_08d0, &args![name]).u32();
+        let wide_name = engine_core::typed_call!(
+            crate::archives::FAMILY,
+            0x00b0_08d0,
+            crate::archives::file_cache::package_name(e, crate::word_as(name))
+        );
         e.with_stack(FRAME_BYTES, |e, narrow| {
             engine_core::typed_call!(
                 crate::crt::FAMILY,
@@ -3428,8 +3516,16 @@ pub fn fo_pipboy_manager_on_menu_open(e: &mut Engine, this: Ptr) {
     e.mem.set_u8(PIPBOY_OPEN, 1u8);
     engine_core::typed_call!(crate::interface::FAMILY, 0x0070_2c80, crate::interface::interface_cpp::interface_isolate_menu_elements(e, 1u8, 1u8); words 1u32, 1u32);
     let hum = this.addr() + HUM_SOUND;
-    e.call(0x00ad_88f0, &args![hum]);
-    e.call(0x00ad_8d10, &args![hum]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_88f0,
+        crate::bs_audio::handle::stop(e, crate::word_as(hum))
+    );
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8d10,
+        crate::bs_audio::handle::release(e, crate::word_as(hum))
+    );
     e.with_stack(SOUND_HANDLE_SIZE, |e, temporary| {
         let audio = engine_core::typed_call!(
             crate::game_update::FAMILY,
@@ -3454,7 +3550,11 @@ pub fn fo_pipboy_manager_on_menu_open(e: &mut Engine, this: Ptr) {
             crate::dispatch::refs::nothing_1(e, crate::word_as(temporary))
         );
     });
-    e.call(0x00ad_8830, &args![hum, 0u32]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8830,
+        crate::bs_audio::handle::play(e, crate::word_as(hum), crate::word_as(0u32))
+    );
     let last = engine_core::x87::x87_quiet_bits(e.mem.u32(BURST_FLOAT));
     let second = component_setting_float_bits(e, SETTING);
     let first = component_setting_float_bits(e, SETTING_2);

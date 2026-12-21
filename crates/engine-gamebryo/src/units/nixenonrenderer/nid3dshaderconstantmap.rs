@@ -6608,19 +6608,21 @@ mod tests_n084_dynamic {
         // 14: the cosines of a kind-4 light.
         e.mem.set_u8(l + 0x9d, 4);
         e.map(PI_0101FF40, 8);
-        e.mem.set_u64(PI_0101FF40, std::f64::consts::PI.to_bits());
+        e.mem.set_u64(PI_0101FF40, 0x4009_21fb_6000_0000);
         e.map(HALF_TURN_DEGREES_0104ED58, 8);
         e.mem
             .set_u64(HALF_TURN_DEGREES_0104ED58, 180.0f64.to_bits());
         e.map(MINUS_ONE_01012054, 4);
-        put(&mut e, l + 0x10c, &[0.0]);
+        put(&mut e, l + 0x10c, &[2.5]);
         put(&mut e, l + 0x110, &[5.0]);
         e.register(CRT_HELPER_00EC9F70, |_, a| Ret {
-            st0: f64::from_bits(u64::from(a[0]) | u64::from(a[1]) << 32) + 1.0,
+            st0: f64::from_bits(u64::from(a[0]) | u64::from(a[1]) << 32),
             ..Ret::default()
         });
         assert!(effect(&mut e, out, 14, l));
-        assert_eq!(read(&e, out, 4), vec![1.0, 1.0, 5.0, 0.0]);
+        // The cosine double echoes radians. Full-precision pi gives 0x3d32_b8c2 instead.
+        assert_eq!(e.mem.u32(out), 0x3d32_b8c3);
+        assert_eq!(read(&e, out + 4, 3), vec![0.0, 5.0, 0.0]);
     }
 
     #[test]

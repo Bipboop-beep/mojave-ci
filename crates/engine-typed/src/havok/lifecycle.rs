@@ -794,7 +794,11 @@ pub fn bhk_extra_data_load_binary(e: &mut Engine, this: Ptr, stream: u32) {
         0x00a7_b4a0,
         crate::nimain::extra_data::load_binary(e, this, crate::word_as(stream))
     );
-    e.call(0x00a6_4670, &args![stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4670,
+        crate::nimain::stream::read_multiple_link_ids(e, Ptr::new(stream))
+    );
 }
 
 // Typed from 00cc2ac0
@@ -2335,7 +2339,15 @@ pub fn hk_process_handler_query_oarchive_write_32(e: &mut Engine, this: u32, val
         )
     );
     let archive = e.mem.u32(this + OFFSET_10);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_05d0, crate::havok::memory_and_packfiles::hkoarchive_callback::writes_the_low_byte(e,crate::word_as(archive),crate::word_as(ARGUMENT_2_2)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d6_05d0,
+        crate::havok::memory_and_packfiles::hkoarchive_callback::writes_the_low_byte(
+            e,
+            crate::word_as(archive),
+            crate::word_as(ARGUMENT_2_2)
+        )
+    );
     let archive = e.mem.u32(this + OFFSET_10);
     typed_call!(
         crate::havok::FAMILY,
@@ -3242,7 +3254,17 @@ pub fn destroy_binary_packfile_writer(e: &mut Engine, this: Ptr) {
 // Typed from 00dc1040
 pub fn hkversionutil_construct(e: &mut Engine, this: Ptr, first: u32, second: u32) -> Ptr {
     const PACKFILE_COPIER_VTABLE: u32 = 0x010d_6acc;
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_3120, crate::havok::memory_and_packfiles::hkobjectcopier_scene::constructor_and_destructor(e,crate::word_as(this),crate::word_as(first),crate::word_as(second),crate::word_as(0u32)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e0_3120,
+        crate::havok::memory_and_packfiles::hkobjectcopier_scene::constructor_and_destructor(
+            e,
+            crate::word_as(this),
+            crate::word_as(first),
+            crate::word_as(second),
+            crate::word_as(0u32)
+        )
+    );
     e.mem.set_u32(this.addr(), PACKFILE_COPIER_VTABLE);
     this
 }

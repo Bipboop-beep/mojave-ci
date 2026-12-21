@@ -106,6 +106,37 @@ fn distance_point_triangle() {
 
 #[test]
 fn distance_segment_segment() {
+    // Oblique edges let the closest point move off a corner onto either edge.
+    const OFFSETS: &[u32] = &[0, 1, 2, 3, 4, 5, 6];
+    const VALUES: [f32; 7] = [-3.0, -1.5, -0.5, 0.25, 0.5, 1.5, 3.0];
+    Diff::new(entry!(
+        0x00ea_f310,
+        distance::segment_segment(Ptr, Ptr, Ptr, Ptr) -> f64
+    ))
+    .bv()
+    .inputs(&[
+        Input::Of(OFFSETS),
+        Input::Of(OFFSETS),
+        Input::Flag,
+        Input::Flag,
+    ])
+    .setup(|e, case| {
+        setup_bv(e);
+        let x = VALUES[case.word(0) as usize];
+        let y = VALUES[case.word(1) as usize];
+        let dx = if case.word(2) == 0 { -1.0 } else { 1.0 };
+        let dy = if case.word(3) == 0 { 0.0 } else { 0.5 };
+        vec![
+            alloc_segment(e, [0.0; 3], [1.0, 0.0, 0.0]),
+            alloc_segment(e, [x, y, 1.0], [dx, dy, 0.0]),
+            e.mem.alloc(4),
+            e.mem.alloc(4),
+        ]
+    })
+    .both_threads()
+    .run()
+    .assert_same();
+
     // Hits all 9 regions of non-parallel segments + parallel + anti-parallel + degenerate segments.
     type SegPair = ([f32; 3], [f32; 3], [f32; 3], [f32; 3]);
     let pairs: &[SegPair] = &[

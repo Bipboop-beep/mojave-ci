@@ -6578,7 +6578,10 @@ pub fn hkgp_convex_hull_impl_build_indices(e: &mut Engine, this: Ptr<HkgpConvexH
             let size = e.mem.i32(triangles + 4);
             if size > 1 {
                 let data = e.mem.u32(triangles);
-                e.call(0x00d7_b270, &args![data, 0, size - 1, last_bits & 0xffff_ff00]);
+                e.call(
+                    0x00d7_b270,
+                    &args![data, 0, size - 1, last_bits & 0xffff_ff00],
+                );
             }
             let count = e.mem.i32(implementation + 0x40);
             let router = e.call(MEMORY_ROUTER, &args![]).u32();
@@ -8207,8 +8210,7 @@ pub fn hkgp_convex_hull_impl_decimate_vertices(
                 }
                 let remaining = e.mem.u32(implementation + 0x28).wrapping_sub(1);
                 e.mem.set_u32(implementation + 0x28, remaining);
-                e.call(0x00d7_adb0, &args![implementation + 0x18,
-                    vertex]);
+                e.call(0x00d7_adb0, &args![implementation + 0x18, vertex]);
             }
             let status = e.with_stack(0x10, |e, positions| {
                 let positions = positions.addr();

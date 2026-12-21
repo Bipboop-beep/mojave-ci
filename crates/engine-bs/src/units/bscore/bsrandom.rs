@@ -48,8 +48,9 @@ fn twist(e: &Engine, this: Ptr<BSRandom>, index: u32, next: u32, other: u32) -> 
     let high = e.mem.u32(state_word(this, index));
     let low = e.mem.u32(state_word(this, next));
     let mixed = (high & 0x8000_0000) | (low & 0x7fff_ffff);
+    let shifted = (mixed >> 1) ^ e.mem.u32(state_word(this, other));
     let magic: u32 = e.global(MAG01 + (low & 1) * 4);
-    (mixed >> 1) ^ e.mem.u32(state_word(this, other)) ^ magic
+    shifted ^ magic
 }
 
 // Translated from 00aa5140 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -73,11 +74,13 @@ pub fn fn_00aa51a0(e: &mut Engine, this: Ptr<BSRandom>, seed: u32) {
     while e.get(this, BSRandom::mti) < STATE_SIZE {
         let index = e.get(this, BSRandom::mti);
         let previous = e.mem.u32(state_word(this, index - 1));
+        let index = e.get(this, BSRandom::mti);
         e.mem.set_u32(
             state_word(this, index),
             previous.wrapping_mul(SEED_MULTIPLIER),
         );
-        e.set(this, BSRandom::mti, index + 1);
+        let next = e.get(this, BSRandom::mti).wrapping_add(1);
+        e.set(this, BSRandom::mti, next);
     }
 }
 
@@ -110,7 +113,8 @@ pub fn bs_random_unsigned_int(e: &mut Engine, this: Ptr<BSRandom>, maximum: u32)
     }
     let index = e.get(this, BSRandom::mti);
     let word = e.mem.u32(state_word(this, index));
-    e.set(this, BSRandom::mti, index.wrapping_add(1));
+    let next = e.get(this, BSRandom::mti).wrapping_add(1);
+    e.set(this, BSRandom::mti, next);
     if maximum == 0xffff_ffff || maximum == 0x7fff {
         word & maximum
     } else {
@@ -126,7 +130,7 @@ pub fn bs_random_unsigned_int(e: &mut Engine, this: Ptr<BSRandom>, maximum: u32)
 pub fn fn_00aa5170(e: &mut Engine, this: Ptr<BSRandom>, seed: u32) -> Ptr<BSRandom> {
     e.set(this, BSRandom::rseed_sp, 0);
     e.set(this, BSRandom::mti, NOT_SEEDED);
-    fn_00aa51a0(e, this, seed);
+    e.call(0x00aa_51a0, &args![this, seed]);
     this
 }
 

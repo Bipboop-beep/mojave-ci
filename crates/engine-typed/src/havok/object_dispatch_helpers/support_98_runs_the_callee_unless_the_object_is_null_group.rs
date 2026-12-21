@@ -177,7 +177,7 @@ pub fn a_vertex_is_scaled_transformed_and_merged_into_the_bounds(
         let b = e
             .mem
             .u32(scale + 4 * u32::try_from(lane).expect("index fits in a game word"));
-        *slot = store_float(rounded(x87_load32(a) * x87_m32(b)));
+        *slot = store_float(x87_mul(x87_load32(a), x87_m32(b)));
     }
     lanes[3] = zero;
     // The exe aligns ESP, then `SUB ESP,0x30`: a 0x30-byte frame, the scaled vertex at +0x10, the
@@ -261,8 +261,9 @@ pub fn the_bounding_box_covers_every_triangle_and_the_margin(
         }
     }
     let radius = e.mem.u32(this + 0x50);
-    let expanded = f32::from_bits(store_float(rounded(
-        x87_load32(radius) + x87_m32(margin.to_bits()),
+    let expanded = f32::from_bits(store_float(x87_add(
+        x87_load32(radius),
+        x87_m32(margin.to_bits()),
     )));
     let splat = [expanded; 4];
     let minimum = load_vec4(e, out);
@@ -317,9 +318,9 @@ pub fn the_child_shape_answers_the_buffer(e: &mut Engine, this: u32, key: u32, r
         let product = |vertex: u32, factor_first: bool| {
             let lane_bits = e.mem.u32(vertex + 4 * lane);
             let value = if factor_first {
-                rounded(x87_load32(factor) * x87_m32(lane_bits))
+                x87_mul(x87_load32(factor), x87_m32(lane_bits))
             } else {
-                rounded(x87_load32(lane_bits) * x87_m32(factor))
+                x87_mul(x87_load32(lane_bits), x87_m32(factor))
             };
             store_float(value)
         };
@@ -372,8 +373,4 @@ pub fn the_child_shape_answers_the_buffer(e: &mut Engine, this: u32, key: u32, r
     target
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

@@ -97,7 +97,16 @@ fn set_island_box(e: &mut Engine, world: u32, island: u32, display_box: u32, scr
     }
     store_vec(e, scratch, minimum);
     store_vec(e, scratch + 0x10, maximum);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00de_1170, crate::havok::command_and_memory_ops::hkdisplayaabb_sdk::hk_display_aabb_set_extents(e,crate::word_as(Ptr::<()>::new(display_box)),crate::word_as(Ptr::<()>::new(scratch)),crate::word_as(Ptr::<()>::new(scratch + 0x10))));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00de_1170,
+        crate::havok::command_and_memory_ops::hkdisplayaabb_sdk::hk_display_aabb_set_extents(
+            e,
+            crate::word_as(Ptr::<()>::new(display_box)),
+            crate::word_as(Ptr::<()>::new(scratch)),
+            crate::word_as(Ptr::<()>::new(scratch + 0x10))
+        )
+    );
 }
 
 const PROFILE_END: u32 = 0x010c_41f8;

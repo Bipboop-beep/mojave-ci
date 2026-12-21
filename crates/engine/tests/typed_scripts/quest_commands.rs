@@ -597,6 +597,7 @@ const WORLD_V_TARGET: u32 = 0x0900_0004;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const ZERO_FILL: u32 = 0x0040_3d30;
 const EXECUTE_CALLS: &[u32] = &[
+    N045_ROTATION_TO_VECTOR,
     0x0043_fa80,
     0x004a_3f70,
     0x004b_ddd0,
@@ -8083,6 +8084,7 @@ fn execute_script_add_note_function() {
 #[test]
 fn execute_script_add_achievement() {
     Diff::new(entry!(0x005d_3b20, quest_commands::script_add_achievement(ScriptArgs) -> bool))
+        .goes_by_address(&[AWARDS_QUERY_INSTANCE, AWARDS_UNLOCK])
         .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -9053,6 +9055,7 @@ fn execute_script_equip_item_function() {
 #[test]
 fn execute_play_movie() {
     Diff::new(entry!(0x005d_15d0, quest_commands::play_movie(ScriptArgs) -> bool))
+        .goes_by_address(&[MOVIE_PLAYER_PLAY])
         .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
@@ -9063,6 +9066,7 @@ fn execute_play_movie() {
             3 => prepare_play_movie_plays_the_movie_between_the_audio_and_io_calls(e, 3),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00c3_e310, 0x00c3_e340])
         .run()
         .assert_same();
 }

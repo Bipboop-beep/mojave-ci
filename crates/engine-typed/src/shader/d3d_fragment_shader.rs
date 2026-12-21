@@ -36,10 +36,6 @@ const MEMORY_MANAGER_OBJECT: u32 = 0x011f_6238;
 const MEMORY_MANAGER_FREE: u32 = 0x00aa_4060;
 const NI_POINTER_DESTRUCT: u32 = 0x0045_cec0;
 
-const NEW_PASS: u32 = 0x00e8_04d0;
-const PASS_SET_STATE: u32 = 0x00b7_1a10;
-const PASS_SET_PROGRAM_TYPE_2: u32 = 0x00b8_0600;
-
 const SLOT_RENDER_STATE_2C: u32 = 0x2c;
 const SLOT_SET_SHADER_DECL: u32 = 0xc0;
 
@@ -568,7 +564,17 @@ pub fn fragment_shader_set_alpha_override(
             let value = e
                 .mem
                 .u32(table.wrapping_add(index.wrapping_mul(4)).wrapping_add(0x20));
-            e.call(PASS_SET_STATE, &args![pass, state, value, 0u32]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b7_1a10,
+                crate::shader::pass_settings::set_render_state(
+                    e,
+                    crate::word_as(pass),
+                    crate::word_as(state),
+                    crate::word_as(value),
+                    0
+                )
+            );
         } else {
             let group = e.mem.u32(pass.wrapping_add(FIELD_PASS_RENDER_STATE_GROUP));
             if group != 0 {
@@ -624,7 +630,11 @@ pub fn fragment_shader_append_render_pass(
     }
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), 0);
-        e.call(NEW_PASS, &args![local]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_04d0,
+            crate::shader::decal_passes::new_pass(e, crate::word_as(local))
+        );
         let pass = e.mem.u32(local.addr());
         e.mem.set_u32(CURRENT_PASS_GLOBAL, pass);
         e.mem.set_u32(pass_number.addr(), 0);
@@ -675,7 +685,11 @@ pub fn fragment_shader_set_gpu_program(
             );
         }
         2 => {
-            e.call(PASS_SET_PROGRAM_TYPE_2, &args![pass, program]);
+            typed_call!(
+                super::FAMILY,
+                0x00b8_0600,
+                super::splatter::set_pixel_shader(e, Ptr::new(pass), program)
+            );
         }
         _ => {}
     }

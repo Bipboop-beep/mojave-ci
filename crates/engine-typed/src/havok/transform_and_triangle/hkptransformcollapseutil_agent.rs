@@ -1119,9 +1119,7 @@ fn splat(v: Vec4, lane: u8) -> Vec4 {
     [v[usize::from(lane)]; 4]
 }
 
-fn sum3(v: Vec4) -> f32 {
-    v[2] + (v[1] + v[0])
-}
+use crate::havok::maths::sum3;
 
 type Vec4 = [f32; 4];
 

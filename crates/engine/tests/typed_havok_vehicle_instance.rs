@@ -373,6 +373,32 @@ mod hkpvehicleinstance_group {
     }
 
     #[test]
+    fn speed_conversions_round_the_quotient() {
+        let mut e = Engine::new();
+        e.map(0x0100_0000, 0x0030_0000);
+        e.mem.set_f64(0x0101_7b70, 1000.0);
+        e.mem.set_f64(0x0101_2640, 3600.0);
+        e.mem.set_f64(0x010e_b828, f64::from(1609.3f32));
+        let (this, _) = vehicle(&mut e, 0);
+        let velocity = e.mem.u32(this + 0x18) + 0x1b0;
+        for (word, km, miles) in [
+            (0x007f, 0x4066_6667, 0x422a_0306),
+            (0x027f, 0x4066_6666, 0x422a_0305),
+        ] {
+            let saved = engine_core::x87::control_word();
+            engine_core::x87::set_control_word(word);
+            store_vec(&mut e, velocity, [1., 0., 0., 0.]);
+            let kmph =
+                hkpvehicleinstance_group::hkp_vehicle_instance_calc_kmph(&mut e, Ptr::new(this));
+            store_vec(&mut e, velocity, [19., 0., 0., 0.]);
+            let mph =
+                hkpvehicleinstance_group::hkp_vehicle_instance_calc_mph(&mut e, Ptr::new(this));
+            engine_core::x87::set_control_word(saved);
+            assert_eq!((kmph.to_bits(), mph.to_bits()), (km, miles));
+        }
+    }
+
+    #[test]
     fn hkp_vehicle_instance_calc_kmph() {
         Diff::new(entry!(0x00e3_7820, hkpvehicleinstance_group::hkp_vehicle_instance_calc_kmph(Ptr) -> f32)).family(&HAVOK).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
@@ -387,12 +413,11 @@ mod hkpvehicleinstance_group {
 
         let (this, _) = vehicle(e, 0);
         let body = e.mem.u32(this + 0x18);
-        store_vec(e, body + 0x1b0, [3.0, 4.0+case.word(0) as f32, 0.0, 0.0]);
+        store_vec(e, body + 0x1b0, if case.word(0) == 0 { [3., 4., 0., 0.] } else { [1., 0., 0., 0.] });
         e.mem.set_f64(0x0101_7b70, 1000.0);
         e.mem.set_f64(0x0101_2640, 3600.0);
-        e.mem.set_f64(0x010e_b828, 1609.344);
 args![this].to_vec()
-}).run().assert_same();
+}).control_words(&[0x007f, 0x027f]).run().assert_same();
     }
 
     #[test]
@@ -410,14 +435,11 @@ args![this].to_vec()
 
         let (this, _) = vehicle(e, 0);
         let body = e.mem.u32(this + 0x18);
-        store_vec(e, body + 0x1b0, [3.0+case.word(0) as f32, 4.0-case.word(0) as f32, 0.0, 0.0]);
-        e.mem.set_f64(0x0101_7b70, 1000.0);
+        store_vec(e, body + 0x1b0, if case.word(0) == 0 { [3., 4., 0., 0.] } else { [19., 0., 0., 0.] });
         e.mem.set_f64(0x0101_2640, 3600.0);
-        e.mem.set_f64(0x010e_b828, 1609.344);
-        let kmph = e.call(0x00e3_7820, &args![this]).f32();
-        assert_eq!(kmph, ((5.0f64 / 1000.0) * 3600.0) as f32);
+        e.mem.set_f64(0x010e_b828, f64::from(1609.3f32));
 args![this].to_vec()
-}).run().assert_same();
+}).control_words(&[0x007f, 0x027f]).run().assert_same();
     }
 
     #[test]

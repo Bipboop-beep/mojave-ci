@@ -322,7 +322,8 @@ fn constructor_initialises_the_fog() {
         ]
     })
     .goes_by_address(&[0x0054_8230, 0x0055_32a0])
-    .run()
+    .goes_by_address(&[0x00ad_8ce0])
+.run()
     .assert_same();
 }
 
@@ -359,6 +360,7 @@ fn destructor_releases_everything() {
             }
             vec![this]
         })
+        .goes_by_address(&[0x00ad_8ce0, 0x00ad_88f0, 0x00ad_8d10])
         .run()
         .assert_same();
 }
@@ -515,6 +517,7 @@ fn init_3d_scales_the_area_effect_and_starts_the_idle() {
         })
         .goes_by_address(&[0x0043_fa80])
         .goes_by_address(&[0x00a5_9660])
+        .goes_by_address(&[PROCESS_SELECTIVE_UPDATE])
         .run()
         .assert_same();
 }
@@ -556,6 +559,7 @@ fn controller_setup_asks_the_reference_first() {
         .goes_by_address(&[0x004a_3a20, 0x005d_be10])
         .goes_by_address(&[0x0055_3300, 0x0091_85e0])
         .inputs(&[Input::Flag, Input::Flag])
+        .goes_by_address(&[SET_WIREFRAME])
         .setup(|e, case| {
             let has_world = case.word(0) != 0;
             let save_flag = case.word(1) != 0;
@@ -695,6 +699,8 @@ fn update_ages_and_pulses() {
         }
         vec![this, time.to_bits()]
     })
+    .goes_by_address(&[0x00ad_8ce0])
+    .control_words(&super::ROUNDING_BY_THREAD)
     .run()
     .assert_same();
 }

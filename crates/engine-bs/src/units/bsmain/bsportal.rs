@@ -130,11 +130,11 @@ const MULTI_BOUND: u32 = 0xac;
 pub fn bs_portal_create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) -> Ptr {
     let block = e.call(ALLOCATE, &args![PORTAL_SIZE]).u32();
     let clone = if block != 0 {
-        bs_portal_bs_portal(e, Ptr::new(block))
+        Ptr::new(e.call(0x00c4_f8e0, &args![block]).u32())
     } else {
         Ptr::NULL
     };
-    bs_portal_copy_members(e, this, clone, cloning);
+    e.call(0x00c4_f420, &args![this, clone, cloning]);
     clone
 }
 
@@ -180,11 +180,11 @@ pub fn bs_portal_shared_node_create_clone(e: &mut Engine, this: Ptr, cloning: Pt
     let block = e.call(ALLOCATE, &args![SHARED_NODE_SIZE]).u32();
     let clone = if block != 0 {
         let portal = e.mem.u32(this.addr() + PORTAL);
-        bs_portal_shared_node_bs_portal_shared_node(e, Ptr::new(block), portal)
+        Ptr::new(e.call(0x00c4_f460, &args![block, portal]).u32())
     } else {
         Ptr::NULL
     };
-    fn_00c4f6c0(e, this, clone, cloning);
+    e.call(0x00c4_f6c0, &args![this, clone, cloning]);
     clone
 }
 
@@ -232,11 +232,11 @@ pub fn fn_00c4f7b0(e: &mut Engine, this: Ptr) -> u32 {
     let mut result = 0;
     let a = e.mem.u32(this.addr() + PORTAL_SIDE_A);
     if a != 0 {
-        result = u32::from(fn_00c4f860(e, Ptr::new(a)) == 1);
+        result = u32::from(e.call(0x00c4_f860, &args![a]).u32() == 1);
     }
     let b = e.mem.u32(this.addr() + PORTAL_SIDE_B);
     if b != 0 {
-        result |= u32::from(fn_00c4f860(e, Ptr::new(b)) == 1);
+        result |= u32::from(e.call(0x00c4_f860, &args![b]).u32() == 1);
     }
     result
 }

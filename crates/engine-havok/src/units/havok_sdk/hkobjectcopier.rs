@@ -293,10 +293,9 @@ pub fn apply_defaults_for(e: &mut Engine, class: Ptr, member: Ptr, index: u32, s
                     if e.call(CLASS_NUM_MEMBERS, &args![member_class]).i32() > 0 {
                         loop {
                             let inner = e.call(CLASS_MEMBER, &args![member_class, i]).u32();
-                            if e.call(0x00e0_3240, &args![member_class,
-                                inner,
-                                i as u32,
-                                stream]).u32() == 0
+                            if e.call(0x00e0_3240, &args![member_class, inner, i as u32, stream])
+                                .u32()
+                                == 0
                             {
                                 result = 0;
                             }
@@ -548,11 +547,10 @@ fn save_body_member(e: &mut Engine, pass: &BodyPass, member: u32, member_in: u32
                 .call(0x00e0_49c0, &engine_core::args![count_in, count_out])
                 .i32();
             let element_size = size / count_out;
-            e.call(0x00e0_3170, &args![u32::from(ty),
-                count,
-                element_size as u32,
-                archive,
-                in_data]);
+            e.call(
+                0x00e0_3170,
+                &args![u32::from(ty), count, element_size as u32, archive, in_data],
+            );
         }
         0x13 => {}
         0x14 | 0x15 | 0x1d | 0x21 => {
@@ -680,11 +678,17 @@ fn save_body_member(e: &mut Engine, pass: &BodyPass, member: u32, member_in: u32
             let mut i: i32 = 0;
             while i < count {
                 let size = e.call(CLASS_OBJECT_SIZE, &args![class_in_member]).u32();
-                e.call(0x00e0_36b0, &args![this,
-                    size.wrapping_mul(i as u32).wrapping_add(in_data),
-                    class_in_member,
-                    archive,
-                    class_out_member]).u32();
+                e.call(
+                    0x00e0_36b0,
+                    &args![
+                        this,
+                        size.wrapping_mul(i as u32).wrapping_add(in_data),
+                        class_in_member,
+                        archive,
+                        class_out_member
+                    ],
+                )
+                .u32();
                 i += 1;
             }
         }
@@ -1068,17 +1072,22 @@ fn save_extras_member(
             while i < count {
                 let size_in = e.call(CLASS_OBJECT_SIZE, &args![class_in_member]).u32();
                 let size_out = e.call(CLASS_OBJECT_SIZE, &args![class_out_member]).u32();
-                e.call(0x00e0_3ea0, &args![this,
-                    size_in.wrapping_mul(i as u32).wrapping_add(in_data),
-                    class_in_member,
-                    archive,
-                    class_out_member,
-                    size_out
-                        .wrapping_mul(i as u32)
-                        .wrapping_add(member_offset)
-                        .wrapping_add(base),
-                    reloc,
-                    depth]);
+                e.call(
+                    0x00e0_3ea0,
+                    &args![
+                        this,
+                        size_in.wrapping_mul(i as u32).wrapping_add(in_data),
+                        class_in_member,
+                        archive,
+                        class_out_member,
+                        size_out
+                            .wrapping_mul(i as u32)
+                            .wrapping_add(member_offset)
+                            .wrapping_add(base),
+                        reloc,
+                        depth
+                    ],
+                );
                 i += 1;
             }
         }
@@ -1087,11 +1096,16 @@ fn save_extras_member(
             if class == 0 {
                 return;
             }
-            e.call(0x00e0_4a00, &args![reloc,
-                member_offset.wrapping_add(base),
-                class,
-                SHARED_ARGUMENT_0126CAE8,
-                1]);
+            e.call(
+                0x00e0_4a00,
+                &args![
+                    reloc,
+                    member_offset.wrapping_add(base),
+                    class,
+                    SHARED_ARGUMENT_0126CAE8,
+                    1
+                ],
+            );
             let position = archive_position(e, archive);
             e.call(
                 RELOCATION_ADD_LOCAL,
@@ -1105,25 +1119,36 @@ fn save_extras_member(
             let mut i: i32 = 0;
             while i < e.mem.u32(in_data + 8) as i32 {
                 let size = e.call(CLASS_OBJECT_SIZE, &args![class]).u32();
-                e.call(0x00e0_36b0, &args![this,
-                    size.wrapping_mul(i as u32).wrapping_add(elements),
-                    class,
-                    archive,
-                    class]).u32();
+                e.call(
+                    0x00e0_36b0,
+                    &args![
+                        this,
+                        size.wrapping_mul(i as u32).wrapping_add(elements),
+                        class,
+                        archive,
+                        class
+                    ],
+                )
+                .u32();
                 i += 1;
             }
             i = 0;
             while i < e.mem.u32(in_data + 8) as i32 {
                 let size = e.call(CLASS_OBJECT_SIZE, &args![class]).u32();
                 let size_again = e.call(CLASS_OBJECT_SIZE, &args![class]).u32();
-                e.call(0x00e0_3ea0, &args![this,
-                    size_again.wrapping_mul(i as u32).wrapping_add(elements),
-                    class,
-                    archive,
-                    class,
-                    size.wrapping_mul(i as u32).wrapping_add(position),
-                    reloc,
-                    depth]);
+                e.call(
+                    0x00e0_3ea0,
+                    &args![
+                        this,
+                        size_again.wrapping_mul(i as u32).wrapping_add(elements),
+                        class,
+                        archive,
+                        class,
+                        size.wrapping_mul(i as u32).wrapping_add(position),
+                        reloc,
+                        depth
+                    ],
+                );
                 i += 1;
             }
         }
@@ -1148,22 +1173,32 @@ fn save_extras_member(
                     .mem
                     .u32(in_data.wrapping_add(odd.wrapping_mul(pointer_in)));
                 if first != 0 {
-                    e.call(0x00e0_4a00, &args![reloc,
-                        member_offset
-                            .wrapping_add(base)
-                            .wrapping_add(pointer_out.wrapping_mul(i).wrapping_mul(2)),
-                        first,
-                        second,
-                        0]);
+                    e.call(
+                        0x00e0_4a00,
+                        &args![
+                            reloc,
+                            member_offset
+                                .wrapping_add(base)
+                                .wrapping_add(pointer_out.wrapping_mul(i).wrapping_mul(2)),
+                            first,
+                            second,
+                            0
+                        ],
+                    );
                 }
                 if second != 0 {
-                    e.call(0x00e0_4a00, &args![reloc,
-                        member_offset
-                            .wrapping_add(base)
-                            .wrapping_add(pointer_out.wrapping_mul(odd)),
-                        second,
-                        SHARED_ARGUMENT_0126CAE8,
-                        0]);
+                    e.call(
+                        0x00e0_4a00,
+                        &args![
+                            reloc,
+                            member_offset
+                                .wrapping_add(base)
+                                .wrapping_add(pointer_out.wrapping_mul(odd)),
+                            second,
+                            SHARED_ARGUMENT_0126CAE8,
+                            0
+                        ],
+                    );
                 }
                 odd = odd.wrapping_add(2);
                 i += 1;
@@ -1238,7 +1273,10 @@ fn save_extras_pointer_array(
                 );
             } else {
                 let class = e.call(MEMBER_CLASS, &args![member]).u32();
-                e.call(0x00e0_4a00, &args![reloc, offset.wrapping_add(base), value, class, 0]);
+                e.call(
+                    0x00e0_4a00,
+                    &args![reloc, offset.wrapping_add(base), value, class, 0],
+                );
             }
         }
         pointer = pointer.wrapping_add(stride as u32);
@@ -1351,25 +1389,36 @@ fn save_extras_array(e: &mut Engine, pass: &ExtrasPass, member: u32, member_in: 
             let mut i: i32 = 0;
             while i < e.mem.u32(in_data + 4) as i32 {
                 let size = e.call(CLASS_OBJECT_SIZE, &args![class_in_member]).u32();
-                e.call(0x00e0_36b0, &args![this,
-                    size.wrapping_mul(i as u32).wrapping_add(array_data),
-                    class_in_member,
-                    archive,
-                    class_out_member]).u32();
+                e.call(
+                    0x00e0_36b0,
+                    &args![
+                        this,
+                        size.wrapping_mul(i as u32).wrapping_add(array_data),
+                        class_in_member,
+                        archive,
+                        class_out_member
+                    ],
+                )
+                .u32();
                 i += 1;
             }
             i = 0;
             while i < e.mem.u32(in_data + 4) as i32 {
                 let size_out = e.call(CLASS_OBJECT_SIZE, &args![class_out_member]).u32();
                 let size_in = e.call(CLASS_OBJECT_SIZE, &args![class_in_member]).u32();
-                e.call(0x00e0_3ea0, &args![this,
-                    size_in.wrapping_mul(i as u32).wrapping_add(array_data),
-                    class_in_member,
-                    archive,
-                    class_out_member,
-                    size_out.wrapping_mul(i as u32).wrapping_add(position),
-                    reloc,
-                    depth]);
+                e.call(
+                    0x00e0_3ea0,
+                    &args![
+                        this,
+                        size_in.wrapping_mul(i as u32).wrapping_add(array_data),
+                        class_in_member,
+                        archive,
+                        class_out_member,
+                        size_out.wrapping_mul(i as u32).wrapping_add(position),
+                        reloc,
+                        depth
+                    ],
+                );
                 i += 1;
             }
         }
@@ -1397,20 +1446,24 @@ fn save_extras_array(e: &mut Engine, pass: &ExtrasPass, member: u32, member_in: 
                 let offset = pointer_out.wrapping_mul(i as u32).wrapping_mul(2);
                 if first != 0 {
                     let second = e.mem.u32(list.wrapping_add(8 * i as u32) + 4);
-                    e.call(0x00e0_4a00, &args![reloc,
-                        position.wrapping_add(offset),
-                        first,
-                        second,
-                        0]);
+                    e.call(
+                        0x00e0_4a00,
+                        &args![reloc, position.wrapping_add(offset), first, second, 0],
+                    );
                 }
                 let list = e.mem.u32(in_data);
                 let second = e.mem.u32(list.wrapping_add(8 * i as u32) + 4);
                 if second != 0 {
-                    e.call(0x00e0_4a00, &args![reloc,
-                        pointer_out.wrapping_add(offset).wrapping_add(position),
-                        second,
-                        SHARED_ARGUMENT_0126CAE8,
-                        0]);
+                    e.call(
+                        0x00e0_4a00,
+                        &args![
+                            reloc,
+                            pointer_out.wrapping_add(offset).wrapping_add(position),
+                            second,
+                            SHARED_ARGUMENT_0126CAE8,
+                            0
+                        ],
+                    );
                 }
                 i += 1;
             }
@@ -1429,11 +1482,10 @@ fn save_extras_array(e: &mut Engine, pass: &ExtrasPass, member: u32, member_in: 
                 );
             } else {
                 let element_size = e.call(MEMBER_ARRAY_MEMBER_SIZE, &args![member]).u32();
-                e.call(0x00e0_3170, &args![u32::from(subtype),
-                    count,
-                    element_size,
-                    archive,
-                    pointer]);
+                e.call(
+                    0x00e0_3170,
+                    &args![u32::from(subtype), count, element_size, archive, pointer],
+                );
             }
         }
     }

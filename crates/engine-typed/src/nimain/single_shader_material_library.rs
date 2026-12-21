@@ -21,7 +21,6 @@ const FIELD_CURRENT_LIBRARY: u32 = 0x0c;
 const FIELD_CURRENT_INDEX: u32 = 0x10;
 
 const GET_FIXED_STRING: u32 = 0x00a5_b690;
-const LIST_REALLOC: u32 = 0x00a3_11e0;
 
 const FACTORY_FIRST_LIBRARY_SLOT: u32 = 0x38;
 const FACTORY_NEXT_LIBRARY_SLOT: u32 = 0x3c;
@@ -234,7 +233,11 @@ pub fn material_library_construct(e: &mut Engine, this: Ptr, name: Ptr) -> Ptr {
         } else {
             capacity.wrapping_add(capacity)
         };
-        e.call(LIST_REALLOC, &args![LIBRARY_LIST, grown]);
+        engine_core::typed_call!(
+            crate::misc_arrays::FAMILY,
+            0x00a3_11e0,
+            crate::misc_arrays::arrays::resize_word_set(e, LIBRARY_LIST, grown)
+        );
     }
     let data = e.mem.u32(LIBRARY_LIST);
     let count = e.mem.u32(LIBRARY_LIST + 8);

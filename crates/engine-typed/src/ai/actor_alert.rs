@@ -47,7 +47,7 @@ use crate::{ai_queries, dispatch, extra_data, pathing};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::{x87_load32, x87_m32, x87_quiet_bits, x87_store32, x87_sub};
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 /// The player.
 const PLAYER: u32 = 0x011d_ea3c;
@@ -553,7 +553,11 @@ fn relax_bone_lod(e: &mut Engine, process: u32) {
         actor_p3::fn_0089d620(e, Ptr::new(process))
     );
     if bone != 0 && typed_call!(FAMILY, 0x005f_36f0, movement::word_at_34(e, Ptr::new(bone))) != 0 {
-        e.call(0x00c5_2960, &args![bone, 0u32]);
+        engine_core::typed_call!(
+            crate::animation::FAMILY,
+            0x00c5_2960,
+            crate::animation::bs_bone_lod::set_bone_lod(e, Ptr::new(bone), 0)
+        );
     }
 }
 
@@ -724,7 +728,13 @@ pub fn speech_update(e: &mut Engine, this: Ptr, delta: f32, speaker: Ptr, notify
             0x008a_dcb0,
             actor_life_state::face_animation_data(e, Ptr::new(actor))
         );
-        if !e.call(0x00ad_8930, &args![sound_state]).bool() {
+        if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8930,
+            crate::bs_audio::handle::is_playing(e, crate::word_as(sound_state))
+        ))
+        .bool()
+        {
             if special_idle != 0 && e.mem.u32(special_idle.wrapping_add(IDLE_ACTOR)) != 0 {
                 e.mem.set_u32(special_idle.wrapping_add(IDLE_ACTOR), 0);
             }

@@ -14,8 +14,7 @@
 //!
 //! At the running thread's precision ([`Real`]), each float the exe stores rounded to a float. The
 //! partner's `Update` and `Deactivate` (slot +0x8c) are called by address and through the vtable
-//! (kNVSE replaces `Update`, `overridable.tsv`); `FindCorrespondingMorphFrame` (`00a32010`) and the
-//! set's `Realloc` (`00a311e0`) stay translated, by address.
+//! (kNVSE replaces `Update`, `overridable.tsv`); `FindCorrespondingMorphFrame` (`00a32010`) stays translated.
 
 use super::transform::unset_at;
 use super::{sequence, FAMILY};
@@ -59,7 +58,6 @@ const UNSET_FLOAT: u32 = 0x0101_5f5c;
 const SLOT_DEACTIVATE: u32 = 0x8c;
 const SEQUENCE_UPDATE: u32 = 0x00a3_4ba0;
 const MORPH_FRAME: u32 = 0x00a3_2010;
-const SET_REALLOC: u32 = 0x00a3_11e0;
 /// A listener's handlers (+4) and their count (+0xa, 16 bits); a handler's key (+0) and object
 /// (+4), whose slot +4 takes the note; a note's key (+8).
 const HANDLERS: u32 = 0x4;
@@ -136,7 +134,7 @@ pub fn notify(e: &mut Engine, this: Ptr, note: Ptr) {
 /// `NiTPrimitiveSet<NiControllerSequence *>::AddUnique` (`thiscall(set, &element)`; the engine map
 /// gives this address `NiControllerSequence::SetState`, its caller): the set (elements +0, capacity
 /// +4, used +8) is left as it is when it holds the element; otherwise, when full, it grows to twice
-/// its capacity (1 when it has none; `NiTSet::Realloc`, `00a311e0`, by address) and the element is
+/// its capacity (1 when it has none; `NiTSet::Realloc`, `00a311e0`) and the element is
 /// appended.
 pub fn add_unique(e: &mut Engine, this: Ptr, element: Ptr) {
     let set = this.addr();
@@ -153,7 +151,11 @@ pub fn add_unique(e: &mut Engine, this: Ptr, element: Ptr) {
         } else {
             1
         };
-        e.call(SET_REALLOC, &args![this, size]);
+        engine_core::typed_call!(
+            crate::misc_arrays::FAMILY,
+            0x00a3_11e0,
+            crate::misc_arrays::arrays::resize_word_set(e, this.addr(), size)
+        );
     }
     let used = e.mem.u32(set.wrapping_add(8));
     let key = e.mem.u32(element.addr());

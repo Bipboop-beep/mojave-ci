@@ -174,7 +174,12 @@ fn component_build_node(e: &mut Engine, this: Ptr, name: u32) {
         crate::crt::ni_file::allocate(e, crate::word_as(ARGUMENT))
     );
     let node = if block != 0 {
-        e.call(0x00b4_e150, &args![block]).u32()
+        engine_core::typed_call!(
+            crate::culling::FAMILY,
+            0x00b4_e150,
+            crate::culling::fade::construct(e, crate::word_as(block))
+        )
+        .addr()
     } else {
         0u32
     };
@@ -294,11 +299,19 @@ fn component_create_rendered_texture(e: &mut Engine, kind: u32) -> u32 {
         0x004a_0ea0,
         crate::cell_refs::fields::bgsdecalmanager_read_texture_manager(e)
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
         0x00b6_e110,
-        &args![manager, renderer, kind, 0u32, 0u32, 0u32],
+        crate::shader::texture_lists::by_kind(
+            e,
+            crate::word_as(manager),
+            crate::word_as(renderer),
+            crate::word_as(kind),
+            0,
+            0,
+            0
+        )
     )
-    .u32()
 }
 
 fn component_restore_clear_color(e: &mut Engine, original: u32) {
@@ -1314,7 +1327,11 @@ pub fn modelloader_invoke_task_manager_before_cancel(e: &mut Engine, this: Ptr) 
     const FIELD_18: u32 = 0x18;
     const SLOT: u32 = 0x54;
     let manager = e.mem.u32(TASK_MANAGER);
-    e.call(0x00c3_e310, &args![manager]);
+    engine_core::typed_call!(
+        crate::io_tasks::FAMILY,
+        0x00c3_e310,
+        crate::io_tasks::fn_00c3e310(e, crate::word_as(manager))
+    );
     e.with_stack(FRAME_BYTES, |e, first| {
 engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_cc10, crate::cell_refs::components::modelloader_construct_4(e, crate::word_as(first)));
 let map = e.mem.u32(this.addr() + FIELD_8);
@@ -1332,7 +1349,7 @@ component_cancel_tasks_in_map(e, map, third);
 let manager = e.mem.u32(TASK_MANAGER);
 e.vcall(manager, SLOT, &args![]);
 let manager = e.mem.u32(TASK_MANAGER);
-e.call(0x00c3_e340, &args![manager]);
+engine_core::typed_call!(crate::io_tasks::FAMILY, 0x00c3_e340, crate::io_tasks::fn_00c3e340(e,crate::word_as(manager)));
 engine_core::typed_call!(crate::lockfree::FAMILY, 0x0044_9a00, crate::lockfree::instances::map_18_iterator_drop(e, crate::word_as(third)));
 });
 engine_core::typed_call!(crate::lockfree::FAMILY, 0x0044_99e0, crate::lockfree::instances::anim_idle_iterator_drop(e, crate::word_as(second)));
@@ -2140,8 +2157,8 @@ let half = e.mem.f32(GREY_VALUE);
 let color = engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_4430, crate::extra_data::records::color_new(e, crate::word_as(grey), crate::word_as(half), crate::word_as(half), crate::word_as(half), crate::word_as(half)));
 e.vcall(renderer, SLOT_2, &args![color]);
 let stopped = engine_core::typed_call!(crate::scene::FAMILY, 0x00b6_b260, crate::scene::frame::render_target_group(e, crate::word_as(texture)));
-e.call(0x00b6_b8d0, &args![ARGUMENT_3, stopped]);
-e.call(0x00b6_b790, &args![]);
+engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_b8d0, crate::shader::render_targets::begin_default(e, crate::word_as(ARGUMENT_3), crate::word_as(stopped)));
+engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_b790, crate::shader::render_targets::leave_mode(e));
 component_restore_clear_color(e, original);
 });
 engine_core::typed_call!(crate::scene::FAMILY, 0x0040_4ee0, crate::scene::helpers::scope_leave(e, crate::word_as(guard_cell)));

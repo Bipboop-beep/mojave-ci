@@ -177,9 +177,7 @@ use crate::havok::ragdoll::inverse_length;
 
 use crate::havok::command_and_memory_ops::hkdisplaycone_dispatch::normalised;
 
-fn sum3(v: Vec4) -> f32 {
-    v[2] + (v[1] + v[0])
-}
+use crate::havok::maths::sum3;
 
 pub(in crate::havok) fn push_back_slot(e: &mut Engine, array: u32) -> u32 {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));

@@ -2,7 +2,6 @@ use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 
-
 // Typed from 00cbfc10
 pub fn first_group_clears_the_flag_around_the_registrations(e: &mut Engine, dispatcher: u32) {
     typed_call!(

@@ -22,18 +22,6 @@ const RTTI: u32 = 0x0120_05b8;
 const CLOUD_LAYER_COUNTER: u32 = 0x0120_05b4;
 /// The `NiColorA` the constructor copies into `VertexColor` (`011a9be0`).
 const DEFAULT_VERTEX_COLOR: u32 = 0x011a_9be0;
-/// `BSShaderProperty`'s constructor (`00ba8e50`), destructor body (`00baa0e0`), `LoadBinary`
-/// (`00ba92c0`), member copy (`00ba8b10`), `SaveBinary` (`00ba9380`) and `GetViewerStrings`
-/// (`00ba9890`).
-const BASE_CONSTRUCT: u32 = 0x00ba_8e50;
-const BASE_LOAD_BINARY: u32 = 0x00ba_92c0;
-const BASE_COPY_MEMBERS: u32 = 0x00ba_8b10;
-const BASE_SAVE_BINARY: u32 = 0x00ba_9380;
-const BASE_GET_VIEWER_STRINGS: u32 = 0x00ba_9890;
-/// The stream's string read (`00a64ce0`) and write (`00a64160`), and the `BSStringT` set
-/// (`004037f0`).
-const STREAM_READ_STRING: u32 = 0x00a6_4ce0;
-const STREAM_SAVE_STRING: u32 = 0x00a6_4160;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_FREE: u32 = 0x00aa_4060;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
@@ -44,7 +32,6 @@ const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 const VIEWER_STRING_TEXT: u32 = 0x00a7_d5e0;
 const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
-const GET_TEXTURE_NAME: u32 = 0x00c4_bb40;
 const FORMAT: u32 = 0x0040_6d00;
 /// The viewer-string labels and the `double` 255 the colour channels are scaled by.
 const SO_TYPE_LABEL: u32 = 0x010b_8de8;
@@ -91,23 +78,27 @@ fn word(e: &Engine, at: u32) -> u32 {
 
 /// One read through the stream's reader (`+0x24c`): its function at `+8` called with (reader,
 /// destination, 4, the address of the count word, 1), the answer added to the reader's `+4`.
-fn stream_read_word(e: &mut Engine, stream: u32, dest: u32, count: u32) {
+pub(super) fn stream_read_word(e: &mut Engine, stream: u32, dest: u32, count: u32) {
+    stream_read(e, stream, dest, 4, count);
+}
+
+pub(super) fn stream_read(e: &mut Engine, stream: u32, dest: u32, size: u32, count: u32) {
     let reader = word(e, stream + 0x24c);
     let read = word(e, reader + 8);
-    let done = e.call(read, &args![reader, dest, 4u32, count, 1u32]).u32();
+    let done = e.call(read, &args![reader, dest, size, count, 1u32]).u32();
     let total = word(e, reader + 4).wrapping_add(done);
     e.mem.set_u32(reader + 4, total);
 }
 
 /// One write through the stream's writer (`+0x250`): its function at `+0xc` called with (writer,
-/// source, 4, the address of a count word holding 4, 1), the answer added to the writer's `+4`.
-fn stream_write_word(e: &mut Engine, stream: u32, source: u32) {
+/// source, size, the address of a count word holding size, 1), the answer added to the writer's `+4`.
+pub(super) fn stream_write(e: &mut Engine, stream: u32, source: u32, size: u32) {
     e.with_stack(4, |e, count| {
         let writer = word(e, stream + 0x250);
         let write = word(e, writer + 0xc);
-        e.mem.set_u32(count.addr(), 4);
+        e.mem.set_u32(count.addr(), size);
         let done = e
-            .call(write, &args![writer, source, 4u32, count, 1u32])
+            .call(write, &args![writer, source, size, count, 1u32])
             .u32();
         let total = word(e, writer + 4).wrapping_add(done);
         e.mem.set_u32(writer + 4, total);
@@ -115,7 +106,7 @@ fn stream_write_word(e: &mut Engine, stream: u32, source: u32) {
 }
 
 /// An `NiPointer` assignment from this property's slot to the clone's, as the copy inlines it.
-fn copy_pointer(e: &mut Engine, source: u32, target: u32) {
+pub(super) fn copy_pointer(e: &mut Engine, source: u32, target: u32) {
     let old = word(e, target);
     if old == word(e, source) {
         return;
@@ -131,7 +122,7 @@ fn copy_pointer(e: &mut Engine, source: u32, target: u32) {
 }
 
 /// Adds `text` at the end of the viewer-string array: grown first when full.
-fn add_viewer_string(e: &mut Engine, strings: u32, element: u32, text: u32) {
+pub(super) fn add_viewer_string(e: &mut Engine, strings: u32, element: u32, text: u32) {
     e.mem.set_u32(element, text);
     let size = u32::from(e.mem.u16(strings + 0xa));
     let capacity = u32::from(e.mem.u16(strings + 8));
@@ -157,7 +148,11 @@ fn add_viewer_string(e: &mut Engine, strings: u32, element: u32, text: u32) {
 /// into `soType`; a cloud property (type 3) takes the cloud layer counter and counts it up.
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: u32) {
     let base = this.addr();
-    e.call(BASE_LOAD_BINARY, &args![base, stream]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_92c0,
+        crate::shader::base_property::load(e, crate::word_as(base), crate::word_as(stream))
+    );
     e.with_stack(8, |e, frame| {
         let count = frame.addr();
         let slot = count + 4;
@@ -165,7 +160,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: u32) {
         e.mem.set_u32(count, 4);
         stream_read_word(e, stream, base + SkyShaderProperty::clamp_mode.off, count);
         e.mem.set_u32(slot, 0);
-        e.call(STREAM_READ_STRING, &args![stream, slot]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_4ce0,
+            crate::nimain::stream::load_c_string(e, Ptr::new(stream), Ptr::new(slot))
+        );
         let text = word(e, slot);
         engine_core::typed_call!(
             crate::magic::FAMILY,
@@ -202,7 +201,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: u32) {
 /// translated as the code has it.) Answers `this`.
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(BASE_CONSTRUCT, &args![base]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_8e50,
+        crate::shader::base_property::construct(e, crate::word_as(base))
+    );
     e.mem.set_u32(base, VTABLE);
     for offset in [0x60u32, 0x64, 0x68, 0x6c] {
         e.mem.set_u32(base + offset, 0);
@@ -319,7 +322,16 @@ pub fn delete_object(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// `TextureClampMode` copied (the file name and the cloud layer are not).
 pub fn copy_members(e: &mut Engine, this: Ptr, clone: u32, process: u32) {
     let base = this.addr();
-    e.call(BASE_COPY_MEMBERS, &args![base, clone, process]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_8b10,
+        crate::shader::base_property::copy_members(
+            e,
+            crate::word_as(base),
+            crate::word_as(clone),
+            crate::word_as(process)
+        )
+    );
     copy_pointer(
         e,
         base + SkyShaderProperty::blend_texture.off,
@@ -349,11 +361,19 @@ pub fn copy_members(e: &mut Engine, this: Ptr, clone: u32, process: u32) {
 /// mode, the file name, four bytes from `soType`.
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: u32) {
     let base = this.addr();
-    e.call(BASE_SAVE_BINARY, &args![base, stream]);
-    stream_write_word(e, stream, base + SkyShaderProperty::clamp_mode.off);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_9380,
+        crate::shader::base_property::save(e, crate::word_as(base), crate::word_as(stream))
+    );
+    stream_write(e, stream, base + SkyShaderProperty::clamp_mode.off, 4);
     let name = word(e, base + SkyShaderProperty::texture_name.off);
-    e.call(STREAM_SAVE_STRING, &args![stream, name]);
-    stream_write_word(e, stream, base + SkyShaderProperty::so_type.off);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4160,
+        crate::nimain::stream::save_c_string(e, Ptr::new(stream), name)
+    );
+    stream_write(e, stream, base + SkyShaderProperty::so_type.off, 4);
 }
 
 // Typed from 00baec80
@@ -400,7 +420,11 @@ fn channel(e: &Engine, at: u32, scale: f64) -> f64 {
 /// `"%d %d %d %d"` into a 0x100-byte stack buffer.
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
     let base = this.addr();
-    e.call(BASE_GET_VIEWER_STRINGS, &args![base, strings]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_9890,
+        crate::shader::base_property::viewer_strings(e, crate::word_as(base), strings)
+    );
     e.with_stack(0x104, |e, frame| {
         let element = frame.addr();
         let buffer = frame.addr() + 4;
@@ -432,7 +456,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
         add_viewer_string(e, strings, element, text);
 
         let map = word(e, base + SkyShaderProperty::sp_base_map.off);
-        let map_name = e.call(GET_TEXTURE_NAME, &args![map]).u32();
+        let map_name = engine_core::typed_call!(crate::geometry::FAMILY, 0x00c4_bb40, crate::geometry::utilities::texture_name(e, crate::word_as(map)));
         let text = if map_name != 0 {
             engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d5e0, crate::nimain::viewer_strings::str_value(e, crate::word_as(BASE_TEXTURE_LABEL), crate::word_as(map_name)); registers BASE_TEXTURE_LABEL, map_name)
                 .u32()

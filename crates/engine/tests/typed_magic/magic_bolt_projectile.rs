@@ -354,6 +354,7 @@ fn destructor_releases_everything() {
     .goes_by_address(&[0x0090_5330, 0x0091_85e0])
     .goes_by_address(&super::PROJECTILE_DESTRUCTOR_CALLS)
     .inputs(&[Input::Flag, Input::Flag])
+    .goes_by_address(&[0x00bc_1470])
     .setup(|e, case| {
         let caster_is_player = case.word(0) != 0;
         let sound_valid = case.word(1) != 0;
@@ -369,6 +370,7 @@ fn destructor_releases_everything() {
         e.mem.set_u32(this + 0xb0, first);
         vec![this]
     })
+    .goes_by_address(&[0x00ad_8ce0, 0x00ad_88f0, 0x00ad_8d10])
     .run()
     .assert_same();
 }
@@ -480,7 +482,7 @@ fn constructor_builds_the_bolt() {
         0x0055_9450,
     ])
     .goes_by_address(&[0x0054_8230, 0x0055_32a0])
-    .goes_by_address(&[0x00a6_d2d0]).run()
+    .goes_by_address(&[0x00a6_d2d0]).control_words(&super::ROUNDING_BY_THREAD).run()
     .assert_same();
 }
 
@@ -543,6 +545,7 @@ fn init_3d_makes_the_nodes_and_configures_the_shader() {
     .goes_by_address(&[0x0081_26e0])
     .goes_by_address(&[0x0051_9230])
     .inputs(&[Input::Flag])
+    .goes_by_address(&[0x00bc_18d0, 0x00bc_2360])
     .setup(|e, case| {
         let shader = case.word(0) != 0;
         engine(e);
@@ -570,6 +573,7 @@ fn init_3d_makes_the_nodes_and_configures_the_shader() {
     .goes_by_address(&[0x0043_fa80])
     .goes_by_address(&[0x00a5_9660, 0x00a5_bc40])
     .goes_by_address(&[0x00a6_d2d0])
+    .goes_by_address(&[0x00c4_2f70])
     .run()
     .assert_same();
 }
@@ -589,6 +593,7 @@ fn segment_update_follows_its_nodes() {
         .goes_by_address(&[0x0081_2870])
         .inputs(&[Input::F32, Input::Flag, Input::Flag])
         .max_cases(64)
+        .goes_by_address(&[0x00bc_2740])
         .setup(|e, case| {
             let time = case.f32(0);
             let has_source = case.word(1) != 0;
@@ -804,6 +809,8 @@ fn update_flies_and_finishes() {
             vec![this, time.to_bits()]
         })
         .goes_by_address(&[0x00a6_d2d0])
+        .goes_by_address(&[0x00ad_8ce0])
+        .control_words(&super::ROUNDING_BY_THREAD)
         .run()
         .assert_same();
 }
@@ -835,6 +842,7 @@ fn hit_targets_and_makes_the_effect() {
     .goes_by_address(&[0x0040_4420, 0x0043_81b0, 0x0091_85e0])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .max_cases(32)
+    .goes_by_address(&[0x00bc_28b0])
     .setup(|e, case| {
         let is_actor = case.word(0) != 0;
         let stops = case.word(1) != 0;
@@ -926,6 +934,7 @@ fn chaining_makes_a_segment_in_front() {
         .goes_by_address(&[0x0081_26e0])
         .goes_by_address(&[0x0043_81b0, 0x0054_97a0])
         .inputs(&[Input::Flag, Input::Flag])
+        .goes_by_address(&[0x00bc_18d0, 0x00bc_2360])
         .setup(|e, case| {
             let has_item = case.word(0) != 0;
             let target_node_present = case.word(1) != 0;
@@ -1065,6 +1074,7 @@ fn controller_setup_runs_the_steps_in_the_bolt_order() {
         .goes_by_address(&[0x004a_3a20])
         .goes_by_address(&[0x0055_3300])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
+        .goes_by_address(&[SET_WIREFRAME])
         .setup(|e, case| {
             let has_world = case.word(0) != 0;
             let has_controller = case.word(1) != 0;
@@ -1345,6 +1355,7 @@ fn init_load_game_finds_the_target_and_restarts_the_sound() {
     })
     .goes_by_address(&[0x0054_8230])
     .goes_by_address(&[0x00a6_d2d0])
+    .goes_by_address(&[0x00ad_8ce0])
     .run()
     .assert_same();
 }

@@ -9,7 +9,7 @@ use engine_core::abi::Arg;
 use engine_core::abi::OneWord;
 use engine_core::ptr::{Inline, Ptr};
 use engine_core::x87::{x87_quiet, x87_quiet_bits, x87_store32};
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 image! {
     pub struct CVec3 / CVec3Image: 0x0c {
@@ -19,10 +19,9 @@ image! {
     }
 }
 
-/// `CIdvRandom::CIdvRandom` (`thiscall`, `00b3f100`).
-/// `CIdvRandom::GetUniform` (`thiscall`: `this`, from, to; `float` in ST0).
-/// The `CIdvRandom` destructor (`thiscall`, unnamed in the engine map).
-const RANDOM_DESTRUCTOR: u32 = 0x00aa_7830;
+// `CIdvRandom::CIdvRandom` (`thiscall`, `00b3f100`).
+// `CIdvRandom::GetUniform` (`thiscall`: `this`, from, to; `float` in ST0).
+// The `CIdvRandom` destructor (`thiscall`, unnamed in the engine map).
 
 /// `10000.0f`: the end of the range the time offsets are drawn from.
 const TIME_OFFSET_RANGE: u32 = 0x0102_2958;
@@ -222,7 +221,11 @@ pub fn init_tables(e: &mut Engine, this: Ptr<SIdvLeafInfo>, count: i32) {
             }
             level = level.wrapping_add(1);
         }
-        e.call(RANDOM_DESTRUCTOR, &args![random]);
+        engine_core::typed_call!(
+            crate::bs_core::FAMILY,
+            0x00aa_7830,
+            crate::bs_core::memory_heap::fn_00aa7830(e, crate::word_as(random))
+        );
     });
 }
 

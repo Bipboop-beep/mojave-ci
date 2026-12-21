@@ -110,7 +110,7 @@ const FLAG_OBJECT_011FEC44: u32 = 0x011f_ec44;
 // The exe tests an empty range (pass < 0x2d8 and pass > 0x2ef); the test stays.
 #[allow(clippy::impossible_comparisons)]
 pub fn fn_00c02ce0(e: &mut Engine, pass: u32) {
-    fn_00c02f70(e, pass);
+    e.call(0x00c0_2f70, &args![pass]);
     let object = e.global::<u32>(FLAG_OBJECT_011FEC6C);
     let set = pass == 0xc1 || pass == 0xc2;
     e.mem.set_u8(object + 8, u8::from(set));
@@ -389,7 +389,7 @@ pub fn fn_00c03340(e: &mut Engine, _this: Ptr) -> u8 {
 /// `00c033c0` builds, `thiscall`, one word: `00c03270`, then the memory freed when bit 0 of
 /// `flags` is set. Answers `this`.
 pub fn fn_00c033f0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00c03270(e, this);
+    e.call(0x00c0_3270, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE_00AA4060, &args![MEMORY_MANAGER, this]);
     }
@@ -578,7 +578,7 @@ pub fn fn_00c03740(e: &mut Engine, this: Ptr, _unused_0: u32) -> bool {
 /// `00c03810` builds, `thiscall`, one word: `00c03580`, then the memory freed when bit 0 of
 /// `flags` is set. Answers `this`.
 pub fn fn_00c03890(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00c03580(e, this);
+    e.call(0x00c0_3580, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE_00AA4060, &args![MEMORY_MANAGER, this]);
     }

@@ -34,11 +34,6 @@ fn low8(word: u32) -> u8 {
 pub(crate) const FREE_OBJECT: u32 = 0x0040_1030;
 /// Allocates a heap block (cdecl, size).
 pub(crate) const ALLOCATE_OBJECT: u32 = 0x0040_1000;
-/// `BSTimer::Disable` and `BSTimer::Enable` (Xbox PDB), called on [`TIMER`].
-pub(crate) const TIMER_DISABLE: u32 = 0x00aa_50a0;
-pub(crate) const TIMER_ENABLE: u32 = 0x00aa_5040;
-/// Called on the helper: non-zero when bit 3 of the word at +4 is set.
-pub(crate) const HELPER_HAS_FLAG: u32 = 0x0071_1e00;
 /// Called on the helper with one argument (`1`).
 pub(crate) const HELPER_SET_FLAG: u32 = 0x00a2_3c00;
 /// Opens the warning menu: text, two zero words, the result callback, a word, the context, two
@@ -218,7 +213,12 @@ fn show_windows_message_box(e: &mut Engine, text: u32, caption: u32, flags: u32)
                 0x0087_7720,
                 crate::game_update::readers::controls(e, crate::word_as(main_object))
             );
-            if e.call(HELPER_HAS_FLAG, &args![helper]).u32() == 0 {
+            if typed_call!(
+                crate::interface::FAMILY,
+                0x0071_1e00,
+                crate::interface::unplaced_a_012::has_flag_bit3_at_4(e, Ptr::new(helper))
+            ) == 0
+            {
                 let helper = typed_call!(
                     crate::game_update::FAMILY,
                     0x0087_7720,
@@ -258,7 +258,11 @@ pub fn fn_0086a580(e: &mut Engine, text: u32, caption: u32, flags: u32) -> i32 {
     if e.mem.u8(setting) != 0 {
         return if style == 2 { 5 } else { 6 };
     }
-    e.call(TIMER_DISABLE, &args![TIMER]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_50a0,
+        crate::bs_core::bstimer::bs_timer_disable(e, crate::word_as(TIMER))
+    );
     let mut result: i32 = 6;
 
     let main_object = e.global::<u32>(MAIN_OBJECT);
@@ -274,7 +278,11 @@ pub fn fn_0086a580(e: &mut Engine, text: u32, caption: u32, flags: u32) -> i32 {
         if !message_box_suppressed(e) {
             result = show_windows_message_box(e, text, caption, flags);
         }
-        e.call(TIMER_ENABLE, &args![TIMER]);
+        engine_core::typed_call!(
+            crate::bs_core::FAMILY,
+            0x00aa_5040,
+            crate::bs_core::bstimer::bs_timer_enable(e, crate::word_as(TIMER))
+        );
         return result;
     }
 
@@ -334,7 +342,11 @@ pub fn fn_0086a580(e: &mut Engine, text: u32, caption: u32, flags: u32) -> i32 {
         }
     }
     e.set_global(WARNING_MENU_AVAILABLE, 1u8);
-    e.call(TIMER_ENABLE, &args![TIMER]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_5040,
+        crate::bs_core::bstimer::bs_timer_enable(e, crate::word_as(TIMER))
+    );
     result
 }
 
@@ -401,14 +413,27 @@ fn open_log_files(e: &mut Engine, flag: u32) {
     let first = setting_byte(e, 0x011d_ed74);
     let second = setting_byte(e, 0x011d_ee20);
     let third = setting_byte(e, 0x011d_ec88);
-    e.call(
-        0x00c3_bd30,
-        &args![flag, third, second, first, 0x0086_a580u32],
+    typed_call!(FAMILY,0x00c3_bd30,super::messages::start_logging(e,crate::word_as(flag),crate::word_as(third),crate::word_as(second),crate::word_as(first),0x0086_a580u32); words flag,third,second,first,0x0086_a580u32);
+    typed_call!(
+        FAMILY,
+        0x00c3_bb90,
+        super::messages::set_log_2c50(e, Ptr::new(0x0108_2a38))
     );
-    e.call(0x00c3_bb90, &args![0x0108_2a38u32]);
-    e.call(0x00c3_bbe0, &args![0x0108_2a28u32]);
-    e.call(0x00c3_bc30, &args![0x0108_2a10u32]);
-    e.call(0x00c3_bc80, &args![0x0108_2a00u32]);
+    typed_call!(
+        FAMILY,
+        0x00c3_bbe0,
+        super::messages::set_log_2b48(e, Ptr::new(0x0108_2a28))
+    );
+    typed_call!(
+        FAMILY,
+        0x00c3_bc30,
+        super::messages::set_log_2a40(e, Ptr::new(0x0108_2a10))
+    );
+    typed_call!(
+        FAMILY,
+        0x00c3_bc80,
+        super::messages::set_log_2938(e, Ptr::new(0x0108_2a00))
+    );
 }
 
 /// When the processor-count setting (`011c3ea4`) is 1, makes it 2.
@@ -521,7 +546,15 @@ fn release_held_texture(e: &mut Engine, holder: u32) {
             crate::cell_refs::fields::bgsdecalmanager_read_texture_manager(e)
         );
         // BSTextureManager::ReturnRenderedTexture (Xbox PDB)
-        e.call(0x00b6_da10, &args![manager, texture]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_da10,
+            crate::shader::texture_pool::give_back(
+                e,
+                crate::word_as(manager),
+                crate::word_as(texture)
+            )
+        );
         typed_call!(
             crate::scene::FAMILY,
             0x0066_b0d0,
@@ -651,12 +684,24 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         0x00aa_20b0,
         crate::crt::ni_system::startup(e, 0u32)
     );
-    e.call(0x00c5_d4e0, &args![]);
+    engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c5_d4e0,
+        crate::geometry::noise::startup(e)
+    );
     {
         engine_core::typed_call!(crate::forms::FAMILY, 0x004b_7920, crate::forms::impact_records::fixed_strings_init_sdm(e); registers )
     };
-    e.call(0x00a1_c6f0, &args![]);
-    e.call(0x00bc_2940, &args![]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c6f0,
+        crate::dispatch::menu_archive::init_tile_name(e)
+    );
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00bc_2940,
+        crate::shader::initialize(e)
+    );
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0045_b020,
@@ -670,7 +715,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
     typed_call!(FAMILY, 0x0086_bde0, fn_0086bde0(e, 0x0086_a050));
     typed_call!(FAMILY, 0x0086_bcd0, fn_0086bcd0(e, 0x00b4_dfb0));
     typed_call!(FAMILY, 0x0086_bcc0, fn_0086bcc0(e, 1));
-    e.call(0x00c3_a6d0, &args![]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00c3_a6d0,
+        crate::nimain::bs_stream::init_loaders(e)
+    );
     typed_call!(FAMILY, 0x0086_bd70, fn_0086bd70(e));
 
     let scope = at(LOCAL_SCOPE);
@@ -707,7 +756,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         0x0040_4f70,
         crate::scene::helpers::scope_restore(e, crate::word_as(scope))
     );
-    e.call(0x006f_f610, &args![]);
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x006f_f610,
+        super::unplaced_a_012::steam_is_initialized(e)
+    );
 
     // The command line: `-nocloud` switches two settings off.
     e.mem.set_u32(at(LOCAL_ARG_COUNT), 0);
@@ -732,8 +785,17 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
                     .u32();
                 if matched == 0 {
                     // `PUSH 0; CALL 006ff580; MOV ECX,EAX; CALL 006ff880`
-                    let object = e.call(0x006f_f580, &args![]).u32();
-                    e.call(0x006f_f880, &args![object, 0u32]);
+                    let object = typed_call!(
+                        crate::main_unit::FAMILY,
+                        0x006f_f580,
+                        super::unplaced_a_012::steam_get_singleton(e)
+                    );
+                    typed_call!(
+                        crate::main_unit::FAMILY,
+                        0x006f_f880,
+                        super::unplaced_a_012::steam_set_flag_3e(e, object, 0u8);
+                        words object, 0u32
+                    );
                 }
             }
             index += 1;
@@ -908,7 +970,16 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         0x00af_f100,
         crate::archives::search_paths::file_cache_singleton(e)
     );
-    e.call(0x00b0_12f0, &args![system, other_text, text]);
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00b0_12f0,
+        crate::archives::file_cache::set_paths(
+            e,
+            crate::word_as(system),
+            crate::word_as(other_text),
+            crate::word_as(text)
+        )
+    );
     let block = typed_call!(
         crate::crt::FAMILY,
         0x0040_1000,
@@ -1135,9 +1206,19 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
     );
     let movie_player = e.global::<u32>(0x0126_fac4);
     // MoviePlayer::StartSequence (Xbox PDB): text, 0, -1, 1, 1, 0.0f
-    e.call(
+    engine_core::typed_call!(
+        crate::draw::FAMILY,
         0x00ec_16d0,
-        &args![movie_player, pooled, 0u32, u32::MAX, 1u32, 1u32, 0.0f32],
+        crate::draw::movie::start_sequence(
+            e,
+            crate::word_as(movie_player),
+            crate::word_as(pooled),
+            crate::word_as(0u32),
+            u32::MAX,
+            crate::word_as(1u32),
+            crate::word_as(1u32),
+            crate::word_as(0.0f32)
+        )
     );
     typed_call!(
         crate::scene::FAMILY,
@@ -1359,15 +1440,27 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         );
         // Controls::SetCurrentController (Xbox PDB)
         let controls = e.global::<u32>(0x0126_fac4);
-        e.call(0x00ec_1800, &args![controls]);
+        engine_core::typed_call!(
+            crate::bs_core::FAMILY,
+            0x00ec_1800,
+            crate::bs_core::xcontrols::wait_for_handle(e, crate::word_as(controls))
+        );
         typed_call!(leaf::FAMILY, 0x0040_fbe0, leaf::nothing(e));
     } else {
         let controls = e.global::<u32>(0x0126_fac4);
-        e.call(0x00ec_1800, &args![controls]);
+        engine_core::typed_call!(
+            crate::bs_core::FAMILY,
+            0x00ec_1800,
+            crate::bs_core::xcontrols::wait_for_handle(e, crate::word_as(controls))
+        );
     }
     let io_manager = e.global::<u32>(0x0120_2d98);
     // IOManager::LoadQueuedPriority (Xbox PDB)
-    e.call(0x0045_6520, &args![io_manager]);
+    engine_core::typed_call!(
+        crate::io_tasks::FAMILY,
+        0x0045_6520,
+        crate::io_tasks::io_manager_load_queued_priority(e, crate::word_as(io_manager))
+    );
     typed_call!(leaf::FAMILY, 0x0040_fbe0, leaf::nothing(e); words 0x0108_28fcu32);
 
     // The message loop.
@@ -1552,7 +1645,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
                     crate::forms::methods::get_offset_5(e, crate::word_as(main_object))
                 )
                 .addr();
-                e.call(0x00b6_3620, &args![object]);
+                engine_core::typed_call!(
+                    crate::shader::FAMILY,
+                    0x00b6_3620,
+                    crate::shader::accumulator_passes::render_groups(e, crate::word_as(object))
+                );
                 let object = typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0049_fef0,
@@ -1605,7 +1702,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
     // Shutdown.
     let main_object = e.global::<u32>(MAIN_OBJECT);
     e.call(0x004f_15a0, &args![main_object, 0u32]);
-    e.call(0x006f_f620, &args![]);
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x006f_f620,
+        super::unplaced_a_012::steam_destroy_singleton(e)
+    );
     typed_call!(
         crate::interface::FAMILY,
         0x0070_3610,
@@ -1856,7 +1957,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         0x00a6_2090,
         crate::dispatch::runtime_objects::release_global_objects(e)
     );
-    e.call(0x00bc_2960, &args![]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bc_2960,
+        crate::shader::culling_node::flush(e)
+    );
     // Renderer::Kill (Xbox PDB)
     typed_call!(crate::cell_refs::FAMILY, 0x004d_a4d0, crate::cell_refs::methods::renderer_kill(e, 1u8); words 1u32);
     typed_call!(FAMILY, 0x0086_bd00, fn_0086bd00(e));
@@ -1865,11 +1970,19 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         0x0045_b050,
         crate::cell_refs::tes_p2::fn_0045b050(e)
     );
-    e.call(0x00c5_d520, &args![]);
+    engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c5_d520,
+        crate::geometry::noise::shutdown(e)
+    );
     {
         engine_core::typed_call!(crate::forms::FAMILY, 0x004b_8cf0, crate::forms::impact_records::release_fixed_strings(e); registers )
     };
-    e.call(0x00a1_c790, &args![]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c790,
+        crate::dispatch::menu_archive::release_tile_name(e)
+    );
     typed_call!(
         crate::crt::FAMILY,
         0x00aa_2170,
@@ -1887,7 +2000,16 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         crate::draw_f::memory::memory_manager(e)
     )
     .addr();
-    e.call(0x00aa_47c0, &args![object, exit_data, 0u32]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_47c0,
+        crate::bs_core::heap_lookup::fn_00aa47c0(
+            e,
+            crate::word_as(object),
+            crate::word_as(exit_data),
+            crate::word_as(0u32)
+        )
+    );
     typed_call!(
         crate::save::FAMILY,
         0x0087_84d0,
@@ -2562,7 +2684,18 @@ pub fn main_main(e: &mut Engine, this: Ptr, window: u32, instance: u32) -> Ptr {
 
     let accumulator = |e: &mut Engine, kind: u32, third: u32| {
         allocate_and_construct(e, ALLOCATE_SCENE_OBJECT, 0x280, |e, block| {
-            e.call(0x00b6_60d0, &args![block, kind, 1u32, third]).u32()
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_60d0,
+                crate::shader::accumulator_passes::construct(
+                    e,
+                    crate::word_as(block),
+                    crate::word_as(kind),
+                    1,
+                    crate::word_as(third)
+                )
+            )
+            .addr()
         })
     };
     let object = accumulator(e, 0x63, 0x2f7);
@@ -3143,7 +3276,11 @@ fn audio_instance(e: &mut Engine) -> u32 {
 /// Audio set-up of `Main`: `00aea020`, then six callbacks are registered on the object
 /// `00453a70` returns, its slots 0xC and 4 are called, and `0082f830` runs.
 pub fn fn_0086ce40(e: &mut Engine, this: Ptr) {
-    e.call(0x00ae_a020, &args![]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ae_a020,
+        crate::bs_audio::win_audio::fn_00aea020(e)
+    );
     let audio = audio_instance(e);
     typed_call!(
         crate::forms::FAMILY,
@@ -3753,7 +3890,12 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
     });
     pointer_set(e, SCENE_GRAPH_HOLDER, graph);
     let root = allocate_and_construct(e, ALLOCATE_SCENE_OBJECT, 0x200, |e, block| {
-        e.call(0x00b5_e0f0, &args![block]).u32()
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b5_e0f0,
+            crate::shader::shadow_rooms::construct(e, crate::word_as(block))
+        )
+        .addr()
     });
     let shader_path = typed_call!(
         crate::forms::FAMILY,
@@ -3762,7 +3904,11 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
     );
     typed_call!(FAMILY, 0x0086_e520, fn_0086e520(e, shader_path));
     typed_call!(FAMILY, 0x0086_e4e0, fn_0086e4e0(e, 0x0108_2c8c));
-    e.call(0x00b5_7420, &args![]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_7420,
+        crate::shader::manager::initialize(e)
+    );
     let held = pointer_get(e, SCENE_GRAPH_HOLDER);
     let held = typed_call!(
         crate::multibound::FAMILY,
@@ -3778,8 +3924,12 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
             engine_core::Ptr::new(0x011a_d840)
         )
     );
-    e.call(0x0070_b760, &args![root, 0u32]);
-    e.call(0x00b4_f2f0, &args![0u32, root]);
+    engine_core::typed_call!(crate::shader::FAMILY, 0x0070_b760, crate::shader::manager::set_shadow_node(e, crate::word_as(root), crate::word_as(0u32)); words root, 0u32);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b4_f2f0,
+        crate::shader::manager::store_shadow_node(e, 0, crate::word_as(root))
+    );
     for offset in [0x88u32, 0x8c, 0x90, 0x94] {
         let held = pointer_get(e, this + offset);
         typed_call!(
@@ -3887,7 +4037,12 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
 
     // Fog.
     let fog = allocate_and_construct(e, ALLOCATE_SCENE_OBJECT, 0x64, |e, block| {
-        e.call(0x00bb_8180, &args![block]).u32()
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00bb_8180,
+            crate::shader::fog_property::construct(e, crate::word_as(block))
+        )
+        .addr()
     });
     pointer_set(e, FOG_HOLDER, fog);
     let held = pointer_get(e, FOG_HOLDER);
@@ -3897,9 +4052,17 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
         crate::dispatch::forward::bgsautowater_forward(e, crate::word_as(held), 1u8)
     );
     let held = pointer_get(e, FOG_HOLDER);
-    e.call(0x00bb_8140, &args![held, FLOAT_ONE]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bb_8140,
+        crate::shader::tile_clone::scale_depth(e, crate::word_as(held), crate::word_as(FLOAT_ONE))
+    );
     let held = pointer_get(e, FOG_HOLDER);
-    e.call(0x00b5_5540, &args![0u32, held]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_5540,
+        crate::shader::manager::set_fog_property(e, 0, crate::word_as(held))
+    );
 
     // The "Sky" node.
     let node = allocate_and_construct(e, ALLOCATE_SCENE_OBJECT, 0xb4, |e, block| {
@@ -3970,7 +4133,12 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
 
     // The LOD nodes.
     let lod_root = allocate_and_construct(e, ALLOCATE_SCENE_OBJECT, 0xb8, |e, block| {
-        e.call(0x00bc_2980, &args![block]).u32()
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00bc_2980,
+            crate::shader::culling_node::construct(e, crate::word_as(block))
+        )
+        .addr()
     });
     e.set_global(LOD_ROOT_NODE, lod_root);
     name_object(e, 0x0108_2c80, |e| e.global::<u32>(LOD_ROOT_NODE));
@@ -4032,7 +4200,12 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
 
     // Master particle systems.
     let particles = allocate_and_construct(e, ALLOCATE_SCENE_OBJECT, 0xb8, |e, block| {
-        e.call(0x00c5_03d0, &args![block]).u32()
+        engine_core::typed_call!(
+            crate::particles::FAMILY,
+            0x00c5_03d0,
+            crate::particles::manager::construct(e, engine_core::Ptr::new(block))
+        )
+        .addr()
     });
     pointer_set(e, PARTICLE_SYSTEMS_HOLDER, particles);
     name_object(e, 0x0108_2c28, |e| pointer_get(e, PARTICLE_SYSTEMS_HOLDER));
@@ -4471,8 +4644,16 @@ pub fn fn_0086e650(e: &mut Engine, this: Ptr) {
         0x0086_f940,
         crate::game_update::frame::update_player(e, crate::word_as(this))
     );
-    let helper = e.call(0x006f_f580, &args![]).u32();
-    e.call(0x006f_f860, &args![helper]);
+    let helper = typed_call!(
+        crate::main_unit::FAMILY,
+        0x006f_f580,
+        super::unplaced_a_012::steam_get_singleton(e)
+    );
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x006f_f860,
+        super::unplaced_a_012::steam_run_callbacks(e, helper)
+    );
     let running = !byte_flag(e, IN_MENU_FLAG) && !main_flag(e, this, MAIN_FREEZE_TIME);
     typed_call!(
         crate::game_update::FAMILY,
@@ -4536,7 +4717,7 @@ pub fn fn_0086e650(e: &mut Engine, this: Ptr) {
     let input = e.global::<u32>(0x0120_2d98);
     e.call(0x00c3_dbf0, &args![input]);
     if typed_call!(FAMILY, 0x0086_efa0, fn_0086efa0(e)) == 0 {
-        if e.call(0x0070_edf0, &args![]).u8() != 0 {
+        if engine_core::typed_call!(crate::dispatch::FAMILY, 0x0070_edf0, crate::dispatch::xui::xui_up(e); registers).u8() != 0 {
             typed_call!(
                 crate::interface::FAMILY,
                 0x0078_cfc0,
@@ -4574,7 +4755,7 @@ pub fn fn_0086e650(e: &mut Engine, this: Ptr) {
         0x004a_0ea0,
         crate::cell_refs::fields::bgsdecalmanager_read_texture_manager(e)
     );
-    e.call(0x00b6_dd00, &args![manager, scene_data, menu]);
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_dd00, crate::shader::texture_lists::trim(e, crate::word_as(manager), crate::word_as(scene_data), crate::word_as(menu)); words manager, scene_data, menu);
     typed_call!(
         FAMILY,
         0x0086_f450,
@@ -5044,8 +5225,18 @@ pub fn fn_0086e650(e: &mut Engine, this: Ptr) {
         crate::main_unit::main_p2::fn_00870610(e, crate::word_as(this))
     );
     tail_mark(TailMark::PostThreads);
-    if e.call(0x0070_ed10, &args![]).u8() != 0 {
-        e.call(0x0070_ed20, &args![0u32]);
+    if typed_call!(
+        crate::interface::FAMILY,
+        0x0070_ed10,
+        crate::interface::unplaced_a_012::get_interface_flag_byte(e)
+    ) != 0
+    {
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0070_ed20,
+            crate::interface::unplaced_a_012::set_interface_flag_byte(e, 0u8);
+            words 0u32
+        );
         typed_call!(
             crate::interface::FAMILY,
             0x0070_3e10,
@@ -5378,7 +5569,11 @@ pub fn main_on_idle_poll_controls(e: &mut Engine, this: Ptr) {
         0x007f_df30,
         crate::interface::fields::controls_get_instance(e)
     );
-    e.call(0x00a2_3010, &args![controls]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00a2_3010,
+        crate::bs_core::xcontrols::controls_poll(e, crate::word_as(controls))
+    );
     let seconds = timer_frame_seconds(e);
     let controls = typed_call!(
         crate::interface::FAMILY,
@@ -5425,14 +5620,18 @@ pub fn main_on_idle_poll_controls(e: &mut Engine, this: Ptr) {
         0x007f_df30,
         crate::interface::fields::controls_get_instance(e)
     );
-    e.call(0x00a2_53d0, &args![controls]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00a2_53d0,
+        crate::bs_core::xcontrols::controls_clear_user_actions(e, crate::word_as(controls))
+    );
 }
 
 // Typed from 0086f450
 pub fn main_on_idle_handle_menu_background(e: &mut Engine, this: Ptr) {
     if byte_flag(e, IN_MENU_FLAG)
         && !is_top_menu(e, 0x3f1)
-        && e.call(0x0070_edf0, &args![]).u8() == 0
+        && engine_core::typed_call!(crate::dispatch::FAMILY, 0x0070_edf0, crate::dispatch::xui::xui_up(e); registers).u8() == 0
         && !is_menu_visible(e, 0x420, 0xb)
         && !is_menu_visible(e, 0x3e9, 0xb)
         && typed_call!(
@@ -5459,7 +5658,7 @@ pub fn main_on_idle_handle_menu_background(e: &mut Engine, this: Ptr) {
         return;
     }
     let background_may_go = !byte_flag(e, IN_MENU_FLAG)
-        || e.call(0x0070_edf0, &args![]).u8() != 0
+        || engine_core::typed_call!(crate::dispatch::FAMILY, 0x0070_edf0, crate::dispatch::xui::xui_up(e); registers).u8() != 0
         || (u8::from(typed_call!(
             crate::interface::FAMILY,
             0x0070_3d50,
@@ -5928,7 +6127,7 @@ pub fn fn_0086ff70(e: &mut Engine, this: Ptr) {
     let fader = e.global::<u32>(FADER_MANAGER);
     let tes = e.global::<u32>(TES_OBJECT);
     if !byte_flag(e, SCENE_FLAG_29)
-        && e.call(0x0070_edf0, &args![]).u8() == 0
+        && engine_core::typed_call!(crate::dispatch::FAMILY, 0x0070_edf0, crate::dispatch::xui::xui_up(e); registers).u8() == 0
         && e.vcall(player, 0x1d0, &args![]).u32() != 0
         && e.call(0x0070_1400, &args![fader, 1u32]).u8() == 0
     {
@@ -6074,7 +6273,11 @@ pub fn fn_0086ff70(e: &mut Engine, this: Ptr) {
         crate::scripts::commands::fn_005d4a40(e)
     ) == 1
     {
-        e.call(0x00b5_5a10, &args![]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b5_5a10,
+            crate::shader::manager::create_debug_shader(e)
+        );
     }
     typed_call!(
         crate::interface::FAMILY,
@@ -6121,7 +6324,15 @@ pub fn fn_0086ff70(e: &mut Engine, this: Ptr) {
             0x004a_0ea0,
             crate::cell_refs::fields::bgsdecalmanager_read_texture_manager(e)
         );
-        e.call(0x00b6_da10, &args![manager, value]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_da10,
+            crate::shader::texture_pool::give_back(
+                e,
+                crate::word_as(manager),
+                crate::word_as(value)
+            )
+        );
         pointer_set(e, 0x011d_ec64, 0);
     }
     let controls = typed_call!(
@@ -6224,14 +6435,22 @@ pub fn fn_0086ff70(e: &mut Engine, this: Ptr) {
     }
     // The present notification xNVSE patches in (I-8): the seam is kept here.
     e.site(0x0087_055e, &[]);
-    e.call(0x00c4_58f0, &args![]);
+    engine_core::typed_call!(
+        crate::garbage::FAMILY,
+        0x00c4_58f0,
+        crate::garbage::deferred::trim(e)
+    );
     if typed_call!(
         crate::cell_refs::FAMILY,
         0x004e_9530,
         crate::cell_refs::fields::teswater_read_u32_at_200(e, crate::word_as(renderer))
     ) != 0
     {
-        e.call(0x00b6_b730, &args![]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_b730,
+            crate::shader::render_targets::switch_mode(e)
+        );
     }
     if pending_target != 0 {
         let manager = typed_call!(
@@ -6239,7 +6458,15 @@ pub fn fn_0086ff70(e: &mut Engine, this: Ptr) {
             0x004a_0ea0,
             crate::cell_refs::fields::bgsdecalmanager_read_texture_manager(e)
         );
-        e.call(0x00b6_da10, &args![manager, pending_target]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_da10,
+            crate::shader::texture_pool::give_back(
+                e,
+                crate::word_as(manager),
+                crate::word_as(pending_target)
+            )
+        );
     }
     let holder_value = typed_call!(
         leaf::FAMILY,

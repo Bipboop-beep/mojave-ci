@@ -50,13 +50,9 @@ pub fn the_second_bisection_compares_the_rounded_middle_with_the_step_limit(e: &
             hi = quiet;
         }
     }
-    let sum = rounded(x87_load32(hi) + x87_m32(lo));
-    let product = rounded(sum * e.mem.f64(HALF));
-    return_value(store_float(rounded(product - e.mem.f64(OFFSET))))
+    let sum = x87_add(x87_load32(hi), x87_m32(lo));
+    let product = x87_mul(sum, e.mem.f64(HALF));
+    return_value(store_float(x87_sub(product, e.mem.f64(OFFSET))))
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

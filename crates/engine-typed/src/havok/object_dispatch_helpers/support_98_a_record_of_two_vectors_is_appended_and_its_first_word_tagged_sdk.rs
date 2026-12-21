@@ -26,13 +26,9 @@ pub fn a_record_of_two_vectors_is_appended_and_its_first_word_tagged(
         );
     }
     e.mem
-        .set_u32(at, store_float(rounded(x87_load32(value) + tiny)));
+        .set_u32(at, store_float(x87_add(x87_load32(value), tiny)));
     e.mem.set_u8(at, 0x19);
     e.mem.set_u32(cursor, at.wrapping_add(0x20));
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

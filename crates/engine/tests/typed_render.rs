@@ -726,18 +726,9 @@ fn construct_array() {
 /// The untyped callees of `GetRenderPasses` and of the geometry packing: stand-ins answering from the
 /// table (`RETS + 0x600` on), each leaving a mark so a call moved shows in memory.
 fn pass_stand_ins(e: &mut Engine) {
-    for addr in [
-        0x00ba_9660u32,
-        0x00bd_f650,
-        0x00ba_9740,
-        0x00bd_a060,
-        0x00ba_96d0,
-        0x00bd_e170,
-        0x00ba_9820,
-        0x00bd_f6c0,
-        0x00b7_0390,
-        0x00e6_d780,
-    ] {
+    e.register(0x00aa_3e40, |e, a| ret(e.mem.alloc(a[1].max(4))));
+    e.register(0x00aa_4060, |_, _| ret(0));
+    for addr in [0x00b7_0390, 0x00e6_d780] {
         e.register(addr, |e, a| {
             let n = e.mem.u32(RETS + 0x500);
             e.mem.set_u32(
@@ -750,13 +741,8 @@ fn pass_stand_ins(e: &mut Engine) {
     e.register(0x00a5_9d30, |e, _| ret(e.mem.u32(RETS + 0x604)));
     e.register(0x005b_f7b0, |e, _| ret(e.mem.u32(RETS + 0x608)));
     e.register(0x0043_b300, |e, _| ret(e.mem.u32(RETS + 0x60c)));
-    e.register(0x00a7_b850, |e, _| ret(e.mem.u32(RETS + 0x610)));
     e.register(0x00a7_5f10, |e, _| ret(e.mem.u32(RETS + 0x614)));
     e.register(0x00e8_c1e0, |e, _| ret(e.mem.u32(RETS + 0x618)));
-    e.register(0x004b_3ab0, |_, _| Ret {
-        st0: 0.25,
-        ..Ret::default()
-    });
 }
 
 /// A lighting property with its pass arrays, a geometry, an accumulator with a camera: (property,
@@ -774,9 +760,14 @@ fn property_world(e: &mut Engine) -> (u32, u32, u32) {
             e.mem.set_u16(pass + 4, [0xfc, 0x10, 0x102][i as usize]);
             let target = e.mem.alloc(4);
             set(e, pass + 0xc, target);
+            e.mem.set_u8(pass + 10, 1);
             set(e, list + 4 * i, pass);
         }
         set(e, array + 4, list);
+        e.mem.set_u16(array + 8, 4);
+        e.mem.set_u16(array + 10, 3);
+        e.mem.set_u16(array + 12, 3);
+        e.mem.set_u16(array + 14, 2);
         set(e, array + 0x10, 3);
         set(e, property + at, array);
     }
@@ -792,7 +783,8 @@ fn property_world(e: &mut Engine) -> (u32, u32, u32) {
     let geometry_property = e.mem.alloc(0x20);
     e.mem.set_u16(geometry_property + 0x18, 0x201);
     set(e, geometry + 0x9c, geometry_property);
-    let accumulator = e.mem.alloc(0x1a0);
+    let accumulator = e.mem.alloc(0x1a4);
+    set(e, accumulator + 0x1a0, 0x1670_0014);
     let camera = e.mem.alloc(0x200);
     set(e, camera + 0x1f0, 0x3f80_0000);
     set(e, accumulator + 0x194, camera);
@@ -824,6 +816,7 @@ fn render_passes() {
         passes::render_passes(u32, u32, u32, u32, u32, u32, u32) -> u32
     ))
     .common(true)
+    .family(&engine_typed::scene::SCENE)
     .goes_by_address(&[0x005b_f7b0])
     .inputs(&[
         Input::Of(&[0x10, 7, 8, 9, 0xf]),
@@ -852,8 +845,8 @@ fn render_passes() {
         if c.word(5) != 0 {
             set(e, property + 0x38, (c.word(0) << 8) | 3);
         }
-        // The special arrays (depth map, constant alpha, silhouette): first pass's +9 set, or empty.
-        for at in [0x40, 0x44, 0x54] {
+        // Depth, constant alpha, local map and silhouette: first pass's +9 set, or empty.
+        for at in [0x40, 0x44, 0x48, 0x54] {
             let array = e.mem.u32(property + at);
             match c.word(6) {
                 1 => {
@@ -865,11 +858,7 @@ fn render_passes() {
             }
         }
         // The renderer's `+8` object's word `+0x1a0`, what a refreshed first pass gets.
-        let inner = e.mem.alloc(0x1a4);
-        set(e, inner + 0x1a0, 0x5151_0001);
-        let renderer = e.mem.alloc(0x10);
-        set(e, renderer + 8, inner);
-        set(e, 0x011f_4748, renderer);
+        install_pass_renderer(e);
         // The bound centre's x and the shader's scale.
         let bound = e.mem.u32(geometry + 0x20);
         set(e, bound, c.word(7));
@@ -1131,7 +1120,7 @@ fn pack_geometry_buffer() {
         set(e, RETS + 0x60c, u32::from(c.word(2) == 1));
         set(e, RETS + 0x90, 12);
         set(e, RETS + 0xa8, 4);
-        set(e, RETS + 0x610, ib_list);
+        set(e, data + 0x48, ib_list);
         set(e, RETS + 0x614, ib_list);
         set(e, RETS + 0x600, u32::from(c.word(5) == 1));
         let group = e.mem.u32(renderer + 0x8bc);
@@ -1646,4 +1635,204 @@ fn render_passes_take_out_a_dead_light_and_rebuild() {
         }
         engine_typed::lights::dead::set_guard(&e, false);
     }
+}
+
+const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+
+#[test]
+fn decal_render_passes() {
+    Diff::new(entry!(
+        0x00bb_4740,
+        render::decal::decal_passes(Ptr, u32, u32, u32, u32, u32, u32) -> u32
+    ))
+    .common(true)
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[
+        Input::Of(&[7, 8, 9, 15]),
+        Input::Of(&[0, 2, 0x8000, 0x0010_0000]),
+        Input::Of(&[0, 1, 2]),
+        Input::Flag,
+    ])
+    .setup(|e, c| {
+        let (property, geometry, accumulator) = property_world(e);
+        set(e, property + 0x20, c.word(1));
+        let data = e.mem.alloc(0x30);
+        set(e, geometry + 0xb8, data);
+        set(e, data + 0x28, c.word(3));
+        install_pass_renderer(e);
+        for at in [0x40, 0x44, 0x48, 0x54] {
+            let array = e.mem.u32(property + at);
+            set(e, array + 0x10, c.word(2));
+            let first = e.mem.u32(e.mem.u32(array + 4));
+            e.mem.set_u8(first + 9, c.word(3) as u8);
+        }
+
+        vec![property, geometry, 3, 0, c.word(0), accumulator, 0]
+    })
+    .run()
+    .assert_same();
+}
+
+fn install_pass_renderer(e: &mut Engine) {
+    let inner = e.mem.alloc(0x1a4);
+    set(e, inner + 0x1a0, 0x5151_0001);
+    let renderer = e.mem.alloc(0x10);
+    set(e, renderer + 8, inner);
+    set(e, TEXTURE_RENDERER, renderer);
+}
+
+/// Main mode must build both the base pass and a separate pass for a shadow light.
+#[test]
+fn decal_shadow_passes() {
+    Diff::new(entry!(
+        0x00bb_4740,
+        render::decal::decal_passes(Ptr, u32, u32, u32, u32, u32, u32) -> u32
+    ))
+    .common(true)
+    .control_words(ROUNDING_BY_THREAD)
+    .goes_by_address(&[0x005b_f7b0, 0x00b7_0590, 0x00b7_0680, 0x0044_1130])
+    .family(&engine_typed::scene::SCENE)
+    .translation_calls_plainly(&[0x0040_19d0])
+    .inputs(&[
+        Input::Flag,
+        Input::Flag,
+        Input::Flag,
+        // Texture, material and lighting flags that choose the main pass,
+        // then the depth-only, specular and additional overlay paths.
+        Input::Of(&[
+            0,
+            0x400,
+            0x800,
+            0x1000_0800,
+            0x40000,
+            0x8000,
+            0x18000,
+            0x80,
+            0x20_0080,
+            0x2_0080,
+            0x200,
+            0x0400_0000,
+            0x0800_0000,
+        ]),
+        Input::Flag,
+    ])
+    .max_cases(256)
+    .setup(|e, c| {
+        let (base, geometry, accumulator) = property_world(e);
+        let property = e.mem.alloc(0x100);
+        let mut bytes = [0u8; 0xc0];
+        e.mem.read(base, &mut bytes);
+        e.mem.write(property, &bytes);
+        let specular = c.word(4);
+        set(e, property + 0x20, (c.word(0) << 1) | c.word(3) | specular);
+        let bound = e.mem.u32(geometry + 0x20);
+        set(e, bound, 3.317_91_f32.to_bits());
+        set(e, bound + 12, 0.427_17_f32.to_bits());
+        set(e, property + 0x2c, 1.0f32.to_bits());
+        let texture = e.mem.alloc(4);
+        set(e, texture, u32::from(c.word(3) == 0x200));
+        set(e, property + 0xb4, texture);
+        let state = e.mem.alloc(0x20);
+        set(e, geometry + 0x9c, state);
+        let data = e.mem.alloc(0x30);
+        set(e, geometry + 0xb8, data);
+        set(e, data + 0x28, c.word(1));
+        let shader = e.mem.alloc(0x1a0);
+        let object = e.mem.alloc(0x130);
+        set(e, 0x011f_95ec, shader);
+        set(e, shader + 0x194, object);
+        set(e, shader + 8, object);
+        set(e, object + 0x110, 1.172_91_f32.to_bits());
+        set(e, object + 0xe0, 0x1234);
+        set(e, RETS + 0x608, c.word(2));
+        let light = e.mem.alloc(0x114);
+        let light_data = e.mem.alloc(0x34);
+        set(e, light + 0xf8, light_data);
+        e.mem.set_u8(light + 0xec, 1);
+        e.register_double(0x00b7_0590, move |_, _| ret(light));
+        e.register_double(0x00b7_0680, |_, _| ret(0));
+        e.mem.set_u8(0x011f_9427, u8::from(c.word(2) == 0));
+        set(e, 0x011f_95e4, 1);
+        e.mem.set_u8(0x011f_91d8, 0x20);
+        set(e, 0x011f_91c0, 2);
+        set(e, 0x011f_d890, 3.75_f32.to_bits());
+        e.register_double(0x0044_1130, |_, _| ret(0));
+        vec![
+            property,
+            geometry,
+            3 | (specular << 3),
+            0,
+            0x10,
+            accumulator,
+            0,
+        ]
+    })
+    .run()
+    .assert_same();
+}
+
+/// Keep the same pass key while recomputing the camera distance and material fade.
+/// The lit pass grows from one light to three. The other passes take the first
+/// non-shadow light and the first shadow light respectively.
+#[test]
+fn decal_refreshes_cached_lights_during_fade() {
+    Diff::new(entry!(
+        0x00bb_4740,
+        render::decal::decal_passes(Ptr, u32, u32, u32, u32, u32, u32) -> u32
+    ))
+    .common(true)
+    .family(&engine_typed::scene::SCENE)
+    .family_with_doubles(&engine_typed::draw::DRAW)
+    .goes_by_address(&[0x00b7_0390])
+    .translation_calls_plainly(&[0x0040_19d0])
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(&[1, 0x80, 0x0002_0000, 0x0400_0000]), Input::Flag])
+    .setup(|e, c| {
+        let (property, geometry, accumulator) = property_world(e);
+        set(e, property + 0x20, c.word(0));
+        set(e, property + 0x28, 0.75f32.to_bits());
+        set(e, property + 0x2c, 0.812_531f32.to_bits());
+        set(e, property + 0x34, 3.25f32.to_bits());
+        set(e, property + 0x38, 0x1003);
+        e.mem.set_u8(property + 0x74, 1);
+        let bound = e.mem.u32(geometry + 0x20);
+        for (i, v) in [4.127_31f32, -0.317, 0.812_53, 0.417_59]
+            .into_iter()
+            .enumerate()
+        {
+            set(e, bound + 4 * i as u32, v.to_bits());
+        }
+        let shader = e.mem.alloc(0x1a0);
+        let object = e.mem.alloc(0x130);
+        set(e, 0x011f_95ec, shader);
+        set(e, shader + 8, object);
+        set(e, object + 0x110, 1.218_731f32.to_bits());
+        set(e, shader + 0x194, object);
+        set(e, object + 0xe0, 0x1234);
+        set(e, 0x011f_946c, 2.125f32.to_bits());
+        if c.word(1) != 0 {
+            let material = e.mem.alloc(0x40);
+            set(e, material + 0x3c, 0.739_17f32.to_bits());
+            set(e, geometry + 0xa4, material);
+        }
+        let list = e.mem.u32(e.mem.u32(property + 0x3c) + 4);
+        let mut next = 0;
+        for i in (0..3u32).rev() {
+            let light = e.mem.alloc(0x114);
+            let data = e.mem.alloc(0x34);
+            set(e, light + 0xf8, data);
+            e.mem.set_u8(light + 0xec, u8::from(i == 0));
+            let node = e.mem.alloc(12);
+            set(e, node, next);
+            set(e, node + 8, light);
+            next = node;
+            let pass = e.mem.u32(list + 4 * i);
+            e.mem.set_u16(pass + 4, [0x180, 0x1bd, 0x1c4][i as usize]);
+            e.mem.set_u8(pass + 9, 1);
+        }
+        set(e, property + 0x60, next);
+        vec![property, geometry, 3, 0, 0x10, accumulator, 0]
+    })
+    .run()
+    .assert_same();
 }

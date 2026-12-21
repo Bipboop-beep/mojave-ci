@@ -66,16 +66,7 @@ const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
 const LIST_HEAD: u32 = 0x011f_3e7c;
 const LIST_COUNT: u32 = 0x011f_3e80;
 
-/// The loader registration the animation start-up makes: `00a64900` (`cdecl`, two words,
-/// `NiStream::RegisterLoader`: a class name and its creation function), `00a64920` (`cdecl`, one
-/// word: a post-processing function), the step `00a2d8a0` ends with by a jump (`00a421c0`), the
-/// byte `011f369d` set while the loaders are registered, and the unregister calls of the exit
-/// function (`00a63520`, `00a63540`, then `00a42230` and `00a56df0`).
-const REGISTER_LOADER: u32 = 0x00a6_4900;
-const REGISTER_POST_PROCESS: u32 = 0x00a6_4920;
 const LOADERS_REGISTERED: u32 = 0x011f_369d;
-const UNREGISTER_LOADER: u32 = 0x00a6_3520;
-const UNREGISTER_POST_PROCESS: u32 = 0x00a6_3540;
 const START_UP_COUNT: u32 = 0x011f_36a0;
 /// `00a5b690` (`cdecl`, C string): returns the pooled `NiFixedString` handle (overridable by JG/JIP).
 const GET_FIXED_STRING: u32 = 0x00a5_b690;
@@ -1720,9 +1711,17 @@ pub fn animation_loaders_register(e: &mut Engine) {
     }
     e.mem.set_u8(LOADERS_REGISTERED, 1);
     for (name, creator) in ANIMATION_LOADERS {
-        e.call(REGISTER_LOADER, &args![name, creator]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_4900,
+            crate::nimain::stream::register_loader(e, name, creator)
+        );
     }
-    e.call(REGISTER_POST_PROCESS, &args![0x00a4_2c80u32]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4920,
+        crate::nimain::stream::register_post_process_function(e, 0x00a4_2c80u32)
+    );
     typed_call!(FAMILY, 0x00a4_21c0, init_static_fixed_strings(e));
 }
 
@@ -1737,9 +1736,17 @@ pub fn animation_loaders_unregister(e: &mut Engine) {
     }
     e.mem.set_u8(LOADERS_REGISTERED, 0);
     for (name, _) in ANIMATION_LOADERS {
-        e.call(UNREGISTER_LOADER, &args![name]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_3520,
+            crate::nimain::stream::unregister_loader(e, name)
+        );
     }
-    e.call(UNREGISTER_POST_PROCESS, &args![0x00a4_2c80u32]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3540,
+        crate::nimain::stream::unregister_post_process_function(e, 0x00a4_2c80u32)
+    );
     typed_call!(FAMILY, 0x00a2_de40, animation_list_destroy(e));
     typed_call!(FAMILY, 0x00a4_2230, shutdown_static_fixed_strings(e));
     typed_call!(

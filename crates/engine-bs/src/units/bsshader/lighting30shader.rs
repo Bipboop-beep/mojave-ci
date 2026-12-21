@@ -329,7 +329,7 @@ const NI_FREE_SIZED_00AA1460: u32 = 0x00aa_1460;
 /// deleting destructor, `thiscall`, one stack word (the flags). Runs the destructor
 /// `00bbc9c0`; with bit 0 set, frees the 0xa4 bytes (`00aa1460`). Answers `this`.
 pub fn fn_00bbef60(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00bbc9c0(e, this);
+    e.call(0x00bb_c9c0, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_FREE_SIZED_00AA1460, &args![this, 0xa4u32]);
     }
@@ -1487,8 +1487,9 @@ pub fn fn_00bbc050(
         }
         return;
     }
-    fn_00bbc0a4(
-        e, property, scale, context, pass, material, matrix, flag, transform,
+    e.call(
+        0x00bb_c0a4,
+        &args![property, scale, context, pass, material, matrix, flag, transform],
     );
 }
 
@@ -3721,7 +3722,7 @@ pub fn fn_00bbdcd0(e: &mut Engine, this: Ptr, geometry: Ptr, pass: Ptr) {
     };
     e.mem.set_u32(stage + 8, texture);
     e.call(STAGE_SET_00E7DE90, &args![stage, 3u32]);
-    fn_00bbc610(e, Ptr::NULL, Ptr::new(pass), 2);
+    e.call(0x00bb_c610, &args![0u32, pass, 2u32]);
     let second = e.mem.u32(object + 0x60);
     let second = e.call(INDEX_MAP_00BA5060, &args![second]).u32();
     let first = e.mem.u32(object + 0x5c);
@@ -3750,7 +3751,7 @@ pub fn fn_00bbdda0(e: &mut Engine, this: Ptr, geometry: Ptr, pass: Ptr) {
     };
     e.mem.set_u32(stage + 8, texture);
     e.call(STAGE_SET_00E7DE90, &args![stage, 3u32]);
-    fn_00bbc610(e, Ptr::NULL, Ptr::new(pass), 1);
+    e.call(0x00bb_c610, &args![0u32, pass, 1u32]);
     e.vcall(this.addr(), 0x108, &args![]);
     let value = e.mem.u32(object + 0x70);
     e.call(RENDER_STATE_00B97F20, &args![4u32, value, 0u32]);

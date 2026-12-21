@@ -381,10 +381,8 @@ const NI_POINT3_DEFAULT_CONSTRUCT: u32 = 0x0068_15c0;
 const NI_POINT3_SAME_XY: u32 = 0x0043_90c0;
 const NODE_ATTACH_BORDER_SLOT: u32 = 0xdc;
 const NODE_SLOT_AS_GEOMETRY: u32 = 0x18;
-const NO_LIGHTING_PROPERTY_CONSTRUCT: u32 = 0x00b6_fc90;
 const OFFSET_DATA_SIZE: u32 = 0x18;
 const PERSISTENT_REF_LOCK: u32 = 0x011c_a60c;
-const PREPARE_OBJECT: u32 = 0x00b5_7e30;
 const PROPERTY_BLEND_BLOCK_OFFSET: u32 = 0x94;
 const PROPERTY_SLOT_BLEND_FIRST: u32 = 0xfc;
 const PROPERTY_SLOT_BLEND_SECOND: u32 = 0x100;
@@ -397,10 +395,6 @@ const REGION_LIST_GET_DERIVED_DATA: u32 = 0x004f_6800;
 const RTTI_TES_LAND_TEXTURE: u32 = 0x0118_6350;
 const RTTI_TES_TEXTURE: u32 = 0x0118_3218;
 const SETTING_GET_FLOAT_ADDRESS: u32 = 0x0040_3e20;
-const SHADER_PROPERTY_CONSTRUCT: u32 = 0x00b6_6f50;
-const SHADER_PROPERTY_FREE_RENDER_PASSES: u32 = 0x00ba_a000;
-const SHADER_PROPERTY_SET_FLAGS: u32 = 0x00b6_6640;
-const SHADER_PROPERTY_SET_TEXTURE_SET: u32 = 0x00b6_8660;
 const SHADER_PROPERTY_SIZE: u32 = 0x104;
 const SHADER_PROPERTY_SLOT_UPDATE: u32 = 0x9c;
 const SLOT_EDITOR_ID: u32 = 0x130;
@@ -506,7 +500,12 @@ fn build_quadrant_material(e: &mut Engine, data: Ptr<LoadedLandData>, meshes: Pt
     let property = if memory == 0 {
         0
     } else {
-        e.call(SHADER_PROPERTY_CONSTRUCT, &args![memory]).u32()
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_6f50,
+            crate::shader::lighting_textures::construct(e, crate::word_as(memory))
+        )
+        .addr()
     };
     engine_core::typed_call!(
         crate::ai::FAMILY,
@@ -562,9 +561,15 @@ fn build_quadrant_material(e: &mut Engine, data: Ptr<LoadedLandData>, meshes: Pt
             )
         )
     };
-    e.call(
-        SHADER_PROPERTY_SET_TEXTURE_SET,
-        &args![property, 0u32, texture_set],
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_8660,
+        crate::shader::lighting_textures::load_set_at(
+            e,
+            crate::word_as(property),
+            0,
+            crate::word_as(texture_set)
+        )
     );
     for slot in 1..7u32 {
         let texture = e.mem.u32(layers + 4 * slot - 4);
@@ -588,14 +593,26 @@ fn build_quadrant_material(e: &mut Engine, data: Ptr<LoadedLandData>, meshes: Pt
                     crate::word_as(set)
                 )
             );
-            e.call(
-                SHADER_PROPERTY_SET_TEXTURE_SET,
-                &args![property, slot, shader_set],
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_8660,
+                crate::shader::lighting_textures::load_set_at(
+                    e,
+                    crate::word_as(property),
+                    crate::word_as(slot),
+                    crate::word_as(shader_set)
+                )
             );
         } else {
-            e.call(
-                SHADER_PROPERTY_SET_TEXTURE_SET,
-                &args![property, slot, 0u32],
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_8660,
+                crate::shader::lighting_textures::load_set_at(
+                    e,
+                    crate::word_as(property),
+                    crate::word_as(slot),
+                    0
+                )
             );
         }
     }
@@ -622,22 +639,7 @@ fn build_quadrant_material(e: &mut Engine, data: Ptr<LoadedLandData>, meshes: Pt
         };
     }
     let [layer5, layer4, layer3, layer2, layer1, layer0, default_flag] = flag_bytes;
-    e.call(
-        SHADER_PROPERTY_SET_FLAGS,
-        &args![
-            property,
-            default_flag,
-            layer0,
-            layer1,
-            layer2,
-            layer3,
-            layer4,
-            layer5,
-            0u32,
-            0u32,
-            0u32
-        ],
-    );
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_6640, crate::shader::lighting_slots::set_channels(e, crate::word_as(property), crate::word_as(default_flag), crate::word_as(layer0), crate::word_as(layer1), crate::word_as(layer2), crate::word_as(layer3), crate::word_as(layer4), crate::word_as(layer5), crate::word_as(0u32), crate::word_as(0u32), 0); words property, default_flag, layer0, layer1, layer2, layer3, layer4, layer5, 0u32, 0u32, 0u32);
     let geometry = engine_core::typed_call!(
         crate::multibound::FAMILY,
         0x0045_bc00,
@@ -678,7 +680,7 @@ fn build_quadrant_material(e: &mut Engine, data: Ptr<LoadedLandData>, meshes: Pt
             crate::word_as(property)
         )
     );
-    e.call(PREPARE_OBJECT, &args![mesh, 0u32, 0u32]);
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(mesh), crate::word_as(0u32), crate::word_as(0u32)); words mesh, 0u32, 0u32);
 }
 
 fn build_world_list(
@@ -1787,9 +1789,15 @@ fn update_mesh_materials(e: &mut Engine, data: Ptr<LoadedLandData>, mesh: u32, q
             )
         )
     };
-    e.call(
-        SHADER_PROPERTY_SET_TEXTURE_SET,
-        &args![shader, 0u32, texture_set],
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_8660,
+        crate::shader::lighting_textures::load_set_at(
+            e,
+            crate::word_as(shader),
+            0,
+            crate::word_as(texture_set)
+        )
     );
     let layers = layer_array(e, data, quadrant);
     for slot in 1..7u32 {
@@ -1814,12 +1822,27 @@ fn update_mesh_materials(e: &mut Engine, data: Ptr<LoadedLandData>, mesh: u32, q
                     crate::word_as(set)
                 )
             );
-            e.call(
-                SHADER_PROPERTY_SET_TEXTURE_SET,
-                &args![shader, slot, shader_set],
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_8660,
+                crate::shader::lighting_textures::load_set_at(
+                    e,
+                    crate::word_as(shader),
+                    crate::word_as(slot),
+                    crate::word_as(shader_set)
+                )
             );
         } else {
-            e.call(SHADER_PROPERTY_SET_TEXTURE_SET, &args![shader, slot, 0u32]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_8660,
+                crate::shader::lighting_textures::load_set_at(
+                    e,
+                    crate::word_as(shader),
+                    crate::word_as(slot),
+                    0
+                )
+            );
         }
     }
 
@@ -1845,23 +1868,12 @@ fn update_mesh_materials(e: &mut Engine, data: Ptr<LoadedLandData>, mesh: u32, q
         };
     }
     let [layer5, layer4, layer3, layer2, layer1, layer0, default_flag] = flag_bytes;
-    e.call(
-        SHADER_PROPERTY_SET_FLAGS,
-        &args![
-            shader,
-            default_flag,
-            layer0,
-            layer1,
-            layer2,
-            layer3,
-            layer4,
-            layer5,
-            0u32,
-            0u32,
-            0u32
-        ],
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_6640, crate::shader::lighting_slots::set_channels(e, crate::word_as(shader), crate::word_as(default_flag), crate::word_as(layer0), crate::word_as(layer1), crate::word_as(layer2), crate::word_as(layer3), crate::word_as(layer4), crate::word_as(layer5), crate::word_as(0u32), crate::word_as(0u32), 0); words shader, default_flag, layer0, layer1, layer2, layer3, layer4, layer5, 0u32, 0u32, 0u32);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_a000,
+        crate::shader::pass_list::free_lists(e, crate::word_as(shader))
     );
-    e.call(SHADER_PROPERTY_FREE_RENDER_PASSES, &args![shader]);
 }
 
 fn with_cell_centre<R>(
@@ -3568,13 +3580,13 @@ pub fn build_border(e: &mut Engine, this: Ptr<TESObjectLAND>, build: bool) {
         let shader = if memory == 0 {
             0
         } else {
-            e.call(NO_LIGHTING_PROPERTY_CONSTRUCT, &args![memory]).u32()
+            engine_core::typed_call!(crate::shader::FAMILY,0x00b6_fc90,crate::shader::unlit::construct(e,engine_core::ptr::Ptr::new(memory))).addr()
         };
         engine_core::typed_call!(crate::ai::FAMILY, 0x005a_8060, crate::ai::lifecycle::low_process_set_number_of_items_activated(e, crate::word_as(shader), crate::word_as(BORDER_SHADER_WORD)));
         let border = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_9410, crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(e, crate::word_as(border), crate::word_as(shader)));
         let border = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
-        e.call(PREPARE_OBJECT, &args![border, 0u32, 0u32]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(border), crate::word_as(0u32), crate::word_as(0u32)); words border, 0u32, 0u32);
         let border = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
         e.vcall(node, NODE_ATTACH_BORDER_SLOT, &args![border, 1u32]);
         let border = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));

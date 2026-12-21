@@ -42,9 +42,6 @@ const VERSION_4_1_0_9: u32 = 0x0401_0009;
 const VERSION_4_1_0_13: u32 = 0x0401_000d;
 const VERSION_10_1_0_101: u32 = 0x0a01_0065;
 
-const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const STREAM_SET_LAST_ERROR: u32 = 0x00a6_32e0;
 const SPRINTF: u32 = 0x00ec_623a;
 
 const EXPECTED_CREATOR: u32 = 0x0109_e680;
@@ -62,7 +59,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     );
     let version = e.mem.u32(stream.addr() + STREAM_VERSION);
     if (VERSION_4_0_0_1..VERSION_10_1_0_101).contains(&version) {
-        let partition = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+        let partition = typed_call!(
+            super::FAMILY,
+            0x00a6_3430,
+            super::stream::get_object_from_link_id(e, stream.cast())
+        );
         typed_call!(
             crate::scene::FAMILY,
             0x0066_b0d0,
@@ -252,7 +253,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     e.mem.set_u32(base + FIELD_BONE_DATA, bones);
     let version = e.mem.u32(file + STREAM_VERSION);
     if (VERSION_4_0_0_1..VERSION_10_1_0_101).contains(&version) {
-        e.call(STREAM_READ_LINK_ID, &args![stream]);
+        typed_call!(
+            super::FAMILY,
+            0x00a6_45b0,
+            super::stream::read_link_id(e, stream.cast())
+        );
     }
     e.with_stack(0x208, |e, locals| {
         let weights = locals.addr();
@@ -272,7 +277,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
                 crate::crt::ni_system::ni_stricmp(e, file + STREAM_CREATOR, EXPECTED_CREATOR)
             ) != 0
         {
-            e.call(STREAM_SET_LAST_ERROR, &args![stream, 3u32]);
+            typed_call!(
+                super::FAMILY,
+                0x00a6_32e0,
+                super::stream::set_last_error(e, stream.cast(), 3u32)
+            );
             if e.mem.u8(file + STREAM_FILE_NAME) != 0 {
                 e.call(
                     SPRINTF,

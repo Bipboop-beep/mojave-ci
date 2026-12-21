@@ -28,9 +28,11 @@ pub fn hkp_gskf_agent_process_collision(
     {
         let motion_a = e.mem.u32(body_a + 8);
         let motion_b = e.mem.u32(body_b + 8);
-        let step = f64::from(e.mem.f32(input + 0x58));
-        let weight_a = crate::native::to_float(f64::from(e.mem.f32(motion_a + 0x5c)) * step);
-        let weight_b = crate::native::to_float(step * f64::from(e.mem.f32(motion_b + 0x5c)));
+        let step = x87_load32(e.mem.u32(input + 0x58));
+        let weight_a_bits = x87_store32(x87_mul(step, x87_load32(e.mem.u32(motion_a + 0x5c))));
+        let weight_b_bits = x87_store32(x87_mul(step, x87_m32(e.mem.u32(motion_b + 0x5c))));
+        let weight_a = f32::from_bits(weight_a_bits);
+        let weight_b = f32::from_bits(weight_b_bits);
         let mut moved = [0.0f32; 3];
         for (lane, value) in moved.iter_mut().enumerate() {
             let offset = 4 * u32::try_from(lane).expect("index fits in a game word");
@@ -40,21 +42,31 @@ pub fn hkp_gskf_agent_process_collision(
                 * weight_b;
             *value = a + b;
         }
-        let angular_a = f64::from(e.mem.f32(motion_a + 0x9c))
-            * f64::from(weight_a)
-            * f64::from(e.mem.f32(motion_a + 0xa0));
-        let angular_b = f64::from(e.mem.f32(motion_b + 0x9c))
-            * f64::from(weight_b)
-            * f64::from(e.mem.f32(motion_b + 0xa0));
-        let angular = crate::native::to_float(angular_a + angular_b);
+        let angular_a = x87_mul(
+            x87_mul(
+                x87_load32(e.mem.u32(motion_a + 0x9c)),
+                x87_m32(weight_a_bits),
+            ),
+            x87_m32(e.mem.u32(motion_a + 0xa0)),
+        );
+        let angular_b = x87_mul(
+            x87_mul(
+                x87_load32(e.mem.u32(motion_b + 0x9c)),
+                x87_m32(weight_b_bits),
+            ),
+            x87_m32(e.mem.u32(motion_b + 0xa0)),
+        );
+        let angular = f32::from_bits(x87_store32(x87_add(angular_a, angular_b)));
         let along: [f32; 3] = std::array::from_fn(|lane| {
             e.mem
                 .f32(me + 0x20 + 4 * u32::try_from(lane).expect("index fits in a game word"))
                 * moved[lane]
         });
         let closed = (along[2] + angular) + (along[1] + along[0]);
-        let remaining =
-            crate::native::to_float(f64::from(e.mem.f32(me + 0x2c)) - f64::from(closed));
+        let remaining = f32::from_bits(x87_store32(x87_sub(
+            x87_load32(e.mem.u32(me + 0x2c)),
+            x87_m32(closed.to_bits()),
+        )));
         e.mem.set_f32(me + 0x2c, remaining);
         if e.mem.f32(input + 8) < e.mem.f32(me + 0x2c) {
             run_query = false;

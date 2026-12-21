@@ -51,9 +51,6 @@ const BASE_LOAD_BINARY: u32 = 0x00aa_0ac0;
 const BASE_REGISTER_STREAMABLES: u32 = 0x00aa_0ad0;
 const BASE_SAVE_BINARY: u32 = 0x00a9_5ca0;
 const BASE_GET_VIEWER_STRINGS: u32 = 0x00a3_cbf0;
-/// `NiPoint3`'s binary methods (`00a59be0`, `00a69780`).
-/// `NiStream::ResolveLinkID` (`00a64620`).
-const STREAM_RESOLVE_LINK_ID: u32 = 0x00a6_4620;
 /// `NiPosData::GuaranteeKeysAtStartAndEnd` (`00a48f70`) and `GetSequenceData` (`00a49140`).
 const POS_DATA_GUARANTEE_KEYS: u32 = 0x00a4_8f70;
 const POS_DATA_GET_SEQUENCE_DATA: u32 = 0x00a4_9140;
@@ -216,7 +213,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         let arg1 = stream;
         engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9be0, crate::nimain::color::color_load_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
     };
-    let data = e.call(STREAM_RESOLVE_LINK_ID, &args![stream]).u32();
+    let data = engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4620,
+        crate::nimain::stream::resolve_link_id(e, stream.cast())
+    );
     set_data(e, t, data);
 }
 

@@ -5575,7 +5575,17 @@ pub fn hk_default_error_set_enabled(e: &mut Engine, this: Ptr, id: u32, enabled:
             crate::havok::agents::memory_router(e)
         );
         let allocator = e.mem.u32(router + FIELD_10);
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(id),crate::word_as(1u32)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_1870,
+            crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(
+                e,
+                crate::word_as(map),
+                crate::word_as(allocator),
+                crate::word_as(id),
+                crate::word_as(1u32)
+            )
+        );
     }
 }
 
@@ -5605,7 +5615,16 @@ pub fn hkdefaulterror_construct(e: &mut Engine, this: Ptr, callback: u32, user: 
         crate::havok::agents::memory_router(e)
     );
     let allocator = e.mem.u32(router + FIELD_10);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1fe0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(0u32)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_1fe0,
+        crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(
+            e,
+            crate::word_as(map),
+            crate::word_as(allocator),
+            crate::word_as(0u32)
+        )
+    );
     e.mem.set_u32(handler + FIELD_14, 0);
     e.mem.set_u32(handler + FIELD_18, 0);
     e.mem.set_u32(handler + FIELD_1C, RECORD_2);
@@ -9369,7 +9388,16 @@ pub fn hkp_toi_count_viewer_construct(e: &mut Engine, this: Ptr, world: u32) -> 
         crate::havok::agents::memory_router(e)
     );
     let allocator = e.mem.u32(router + FIELD_10);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1fe0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(0u32)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_1fe0,
+        crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(
+            e,
+            crate::word_as(map),
+            crate::word_as(allocator),
+            crate::word_as(0u32)
+        )
+    );
     this
 }
 
@@ -10978,7 +11006,16 @@ pub fn hk_array_construct(e: &mut Engine, this: Ptr) -> Ptr {
         crate::havok::agents::memory_router(e)
     );
     let allocator = e.mem.u32(router.wrapping_add(STEP_3));
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_2030, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u64_reserve(e,crate::word_as(array),crate::word_as(allocator),crate::word_as(0u32)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_2030,
+        crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u64_reserve(
+            e,
+            crate::word_as(array),
+            crate::word_as(allocator),
+            crate::word_as(0u32)
+        )
+    );
     let router = engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00c8_5750,
@@ -11270,7 +11307,16 @@ pub fn clear(e: &mut Engine, this: u32) -> u32 {
         crate::havok::agents::memory_router(e)
     );
     let allocator = e.mem.u32(router + FIELD_10);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1fe0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(0u32)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_1fe0,
+        crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(
+            e,
+            crate::word_as(map),
+            crate::word_as(allocator),
+            crate::word_as(0u32)
+        )
+    );
     e.mem.set_u32(this + FIELD_18, u32::MAX);
     this
 }

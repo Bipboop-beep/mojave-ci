@@ -255,6 +255,7 @@ mod phantom_area {
         })
         .goes_by_address(&[0x00a5_d610])
         .goes_by_address(&[0x00a7_d330])
+        .goes_by_address(&[0x00a6_45b0])
         .run()
         .assert_same();
     }
@@ -800,6 +801,7 @@ mod actions_area {
         })
         .goes_by_address(&[0x00a5_d610])
         .goes_by_address(&[0x00a7_d330])
+        .goes_by_address(&[0x00a6_45b0])
         .run()
         .assert_same();
     }
@@ -883,6 +885,7 @@ mod actions_area {
             vec![this, stream]
         })
         .goes_by_address(&[0x00a7_d330])
+        .goes_by_address(&[0x00a6_3430])
         .run()
         .assert_same();
     }
@@ -1329,6 +1332,7 @@ mod actions_area {
         })
         .goes_by_address(&[0x00a5_d610])
         .goes_by_address(&[0x00a7_d330])
+        .goes_by_address(&[0x00a6_45b0])
         .run()
         .assert_same();
     }
@@ -1864,6 +1868,7 @@ mod constraints_area {
             vec![this, stream]
         })
         .goes_by_address(&[0x00a7_d330])
+        .goes_by_address(&[0x00a6_4670])
         .run()
         .assert_same();
     }
@@ -2897,6 +2902,7 @@ mod blend_area {
                 vec![root, name]
             })
             .goes_by_address(&[0x00a7_d330])
+            .goes_by_address(&[GET_OBJECT_BY_NAME])
             .run()
             .assert_same();
     }
@@ -4897,6 +4903,7 @@ mod blend_controller_area {
             })
             .goes_by_address(&[0x00a5_b950])
             .goes_by_address(&[0x00a7_d330])
+            .goes_by_address(&[CREATE_BOX])
             .run()
             .assert_same();
         }
@@ -5187,6 +5194,7 @@ mod blend_controller_area {
                 vec![this, 0x2000]
             })
             .goes_by_address(&[0x00a7_d330])
+            .goes_by_address(&[0x00a6_3430, 0x00a6_3460])
             .run()
             .assert_same();
         }
@@ -5802,6 +5810,7 @@ mod blend_controller_area {
                 vec![tree.this, e.mem.alloc(0x100)]
             })
             .goes_by_address(&[0x00a7_d330])
+            .goes_by_address(&[0x00a6_45b0])
             .run()
             .assert_same();
         }
@@ -5828,6 +5837,7 @@ mod blend_controller_area {
                 vec![tree.this, e.mem.alloc(0x100)]
             })
             .goes_by_address(&[0x00a7_d330])
+            .goes_by_address(&[0x00a6_3430])
             .run()
             .assert_same();
         }
@@ -6692,6 +6702,7 @@ mod blend_controller_area {
                 vec![this, 0x5000]
             })
             .goes_by_address(&[0x00a7_d330])
+            .goes_by_address(&[0x00a6_3430, 0x00a6_3460])
             .run()
             .assert_same();
         }
@@ -7323,6 +7334,7 @@ mod blend_controller_area {
                 vec![cinfo, stream]
             })
             .goes_by_address(&[0x00a7_d330])
+            .goes_by_address(&[0x00a6_4670])
             .run()
             .assert_same();
         }

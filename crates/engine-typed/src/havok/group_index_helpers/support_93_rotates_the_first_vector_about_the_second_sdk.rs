@@ -31,7 +31,7 @@ pub fn rotates_the_first_vector_about_the_second(e: &mut Engine, this: Ptr, angl
     // FSTP / FLD / FSTP / FLD of the result: a float round trip, twice.
     let sine_bits = store_float(x87_load32(store_float(wide)));
     let sine = x87_load32(sine_bits);
-    let remainder = rounded(1.0 - rounded(sine * sine));
+    let remainder = x87_sub(1.0, x87_mul(sine, sine));
     let remainder_bits = store_float(remainder);
     let root = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,x87_load32(remainder_bits)); registers x87_load32(remainder_bits))
         .f64();
@@ -52,8 +52,4 @@ pub fn rotates_the_first_vector_about_the_second(e: &mut Engine, this: Ptr, angl
     store(e, me + 0x120, result);
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

@@ -35,11 +35,11 @@ pub fn is_true_for_an_empty_array_and_quiet_motions(
         };
         let sum_second = lane_square_sum(e, motion + 0xe0);
         let sum_first = lane_square_sum(e, motion + 0xd0);
-        let square = rounded(x87_load32(limited) * x87_load32(limited));
-        let product = rounded(square * x87_m32(sum_second.to_bits()));
-        let total = rounded(product + x87_m32(sum_first.to_bits()));
+        let square = x87_mul(x87_load32(limited), x87_load32(limited));
+        let product = x87_mul(square, x87_m32(sum_second.to_bits()));
+        let total = x87_add(product, x87_m32(sum_first.to_bits()));
         let energy = x87_load32(store_float(total));
-        let reduced = rounded(rounded(energy * scale) - reduction);
+        let reduced = x87_sub(x87_mul(energy, scale), reduction);
         let level = x87_load32(store_float(reduced));
         let first_flags = e.mem.u8(motion + 0xa) & 0x7f;
         let second_flags = e.mem.u8(motion + 0xc) & 0x7f;
@@ -59,8 +59,4 @@ pub fn is_true_for_an_empty_array_and_quiet_motions(
     true
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

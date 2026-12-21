@@ -83,7 +83,6 @@ const PICK_CREATURE_SOUND: u32 = 0x005f_92d0;
 const CREATURE_SOUND_SET: u32 = 0x005f_9b30;
 const AUDIO_GET_SOUND_HANDLE_BY_FILENAME: u32 = 0x00ad_7480;
 const SOUND_HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
-const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 /// Callees by address of the hit effects: the player's statistic, the combatant count, the
 /// visibility test, the random numbers, the default sound set source, the decal's scale bounds,
 /// construction, flag and caster, the collector's construction, collection and destruction, the
@@ -359,7 +358,11 @@ fn play_impact_sound(
     nothing(e, temporary);
     let [x, y, z] = position.map(x87_quiet_bits);
     e.call(SOUND_HANDLE_SET_POSITION, &args![handle, x, y, z]);
-    e.call(SOUND_HANDLE_PLAY, &args![handle, 0u32]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8830,
+        crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(0u32))
+    );
 }
 
 // Typed from 0088e1e0

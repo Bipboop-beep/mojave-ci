@@ -35,7 +35,7 @@ fn copied_float(e: &Engine, at: u32) -> u32 {
 }
 
 fn float_product(e: &Engine, first: u32, second: u32) -> f64 {
-    rounded(x87_load32(e.mem.u32(first)) * x87_m32(e.mem.u32(second)))
+    x87_mul(x87_load32(e.mem.u32(first)), x87_m32(e.mem.u32(second)))
 }
 
 fn load(e: &Engine, at: u32) -> Lanes {
@@ -149,8 +149,8 @@ pub fn draw_axis_marks(
         let scale = drawing_scale(e, me);
         let direction = load(e, f + 0x60);
         let point = load(e, me + 0x50);
-        let minus_half = store_float(rounded(e.mem.f64(MINUS_HALF_DOUBLE) * scale));
-        let half = store_float(rounded(scale * e.mem.f64(HALF_DOUBLE)));
+        let minus_half = store_float(x87_mul(e.mem.f64(MINUS_HALF_DOUBLE), scale));
+        let half = store_float(x87_mul(scale, e.mem.f64(HALF_DOUBLE)));
         store(
             e,
             f + 0x30,
@@ -184,8 +184,8 @@ pub fn draw_axis_marks(
             let direction = load(e, f + 0x60);
             let across = load(e, f + 0x40);
             let point = load(e, me + 0x50);
-            let long = store_float(rounded(e.mem.f64(TENTH) * scale));
-            let short = store_float(rounded(scale * e.mem.f64(MINUS_TENTH)));
+            let long = store_float(x87_mul(e.mem.f64(TENTH), scale));
+            let short = store_float(x87_mul(scale, e.mem.f64(MINUS_TENTH)));
             let centre = add_lanes(mul(broadcast(f32::from_bits(mark)), direction), point);
             store(
                 e,
@@ -220,8 +220,8 @@ pub fn draw_axis_marks(
             );
             let scale = drawing_scale(e, me);
             let anchor_point = load(e, anchor);
-            let minus_half = store_float(rounded(e.mem.f64(MINUS_HALF_DOUBLE) * scale));
-            let half = store_float(rounded(scale * e.mem.f64(HALF_DOUBLE)));
+            let minus_half = store_float(x87_mul(e.mem.f64(MINUS_HALF_DOUBLE), scale));
+            let half = store_float(x87_mul(scale, e.mem.f64(HALF_DOUBLE)));
             store(e, f + 0x50, along(e, f, minus_half, anchor_point));
             store(e, f + 0x30, along(e, f, half, anchor_point));
             e.vcall(
@@ -233,11 +233,7 @@ pub fn draw_axis_marks(
     });
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;
 
 struct Normaliser {
     zero: f32,
@@ -374,8 +370,9 @@ fn update_limit_shapes(
             Ptr::new(me + 0x50)
         )
     );
-    let plane_scale = pushed_float(rounded(
-        x87_load32(e.mem.u32(me + 0x14)) * x87_m32(e.mem.u32(me + 0x1c)),
+    let plane_scale = pushed_float(x87_mul(
+        x87_load32(e.mem.u32(me + 0x14)),
+        x87_m32(e.mem.u32(me + 0x1c)),
     ));
     store(e, f + 0xa0, broadcast(f32::from_bits(plane_scale)));
     typed_call!(
@@ -437,7 +434,7 @@ const SIGN_MASK: u32 = 0x010c_44d0;
 fn limit_angle(e: &Engine, bits: u32) -> u32 {
     let magnitude = x87_load32(bits).abs();
     let stored = store_float(magnitude);
-    let difference = rounded(e.mem.f64(HALF_PI) - x87_load32(stored));
+    let difference = x87_sub(e.mem.f64(HALF_PI), x87_load32(stored));
     pushed_float(difference)
 }
 
@@ -674,8 +671,8 @@ pub fn draw_limit_fan(
         // The line through the point along the first rotated direction.
         let product = float_product(e, me + 0x1c, me);
         let product_float = x87_load32(store_float(product));
-        let along = store_float(rounded(e.mem.f64(THREE_QUARTERS) *  product_float));
-        let against = rounded(product_float *  e.mem.f64(MINUS_THREE_QUARTERS));
+        let along = store_float(x87_mul(e.mem.f64(THREE_QUARTERS), product_float));
+        let against = x87_mul(product_float, e.mem.f64(MINUS_THREE_QUARTERS));
         let direction = load(e, f + 0x50);
         let point = load(e, me + 0x50);
         let forward = add_lanes(mul(broadcast(f32::from_bits(along)), direction), point);
@@ -721,7 +718,7 @@ pub fn draw_limit_fan(
         let point = load(e, me + 0x50);
         let product_float = x87_load32(store_float(product));
         store(e, f + 0x20, point);
-        let along = store_float(rounded(product_float *  e.mem.f64(THREE_QUARTERS)));
+        let along = store_float(x87_mul(product_float, e.mem.f64(THREE_QUARTERS)));
         store(e, f + 0x30, point);
         let direction = load(e, f + 0x60);
         let end = add_lanes(mul(broadcast(f32::from_bits(along)), direction), point);
@@ -744,7 +741,7 @@ pub fn draw_limit_fan(
         let rotated = load(e, f + 0x40);
         let product = float_product(e, me + 0x1c, me);
         let product_float = x87_load32(store_float(product));
-        let half_length = store_float(rounded(product_float *  e.mem.f64(HALF_DOUBLE)));
+        let half_length = store_float(x87_mul(product_float, e.mem.f64(HALF_DOUBLE)));
         let scale = normaliser.scale(squared_length(rotated));
         let point = load(e, me + 0x40);
         let unit = mul(broadcast(scale), rotated);
@@ -947,8 +944,8 @@ pub fn draw_hinge(
             );
             let product = float_product(e, me + 0x1c, me);
             let product_float = x87_load32(store_float(product));
-            let half = store_float(rounded(e.mem.f64(HALF_DOUBLE) * product_float));
-            let minus_half = store_float(rounded(product_float * e.mem.f64(MINUS_HALF_DOUBLE)));
+            let half = store_float(x87_mul(e.mem.f64(HALF_DOUBLE), product_float));
+            let minus_half = store_float(x87_mul(product_float, e.mem.f64(MINUS_HALF_DOUBLE)));
             store(
                 e,
                 f + 0x20,
@@ -1073,8 +1070,8 @@ pub fn draw_range(
         let product_float = x87_load32(store_float(product));
         let axis = load(e, f + 0x50);
         let point = load(e, me + 0x50);
-        let plus = store_float(rounded(e.mem.f64(THREE_QUARTERS) * product_float));
-        let minus = store_float(rounded(product_float * e.mem.f64(MINUS_THREE_QUARTERS)));
+        let plus = store_float(x87_mul(e.mem.f64(THREE_QUARTERS), product_float));
+        let minus = store_float(x87_mul(product_float, e.mem.f64(MINUS_THREE_QUARTERS)));
         store(
             e,
             f + 0x40,
@@ -1112,8 +1109,8 @@ pub fn draw_range(
         let axis = load(e, f + 0x40);
         let anchor = load(e, me + 0x40);
         let vtable = e.mem.u32(display_handler);
-        let plus = store_float(rounded(e.mem.f64(THREE_QUARTERS) * product_float));
-        let minus = store_float(rounded(product_float * e.mem.f64(MINUS_THREE_QUARTERS)));
+        let plus = store_float(x87_mul(e.mem.f64(THREE_QUARTERS), product_float));
+        let minus = store_float(x87_mul(product_float, e.mem.f64(MINUS_THREE_QUARTERS)));
         store(
             e,
             f + 0x30,
@@ -1138,7 +1135,7 @@ pub fn draw_range(
         if e.mem.u8(data.wrapping_add(0xc2)) != 0 {
             let end_angle = copied_float(e, data.wrapping_add(0xc8));
             let start_angle = copied_float(e, data.wrapping_add(0xc4));
-            let span = rounded(x87_load32(end_angle) - x87_load32(start_angle));
+            let span = x87_sub(x87_load32(end_angle), x87_load32(start_angle));
             if span < e.mem.f64(SPAN_LIMIT) {
                 let sides = e.mem.u32(me + 0x18);
                 let radius = pushed_float(float_product(e, me + 4, me + 0x1c));
@@ -1175,7 +1172,7 @@ pub fn draw_range(
         let product_float = x87_load32(store_float(product));
         let point = load(e, me + 0x50);
         let vtable = e.mem.u32(display_handler);
-        let half = store_float(rounded(product_float * e.mem.f64(HALF_DOUBLE)));
+        let half = store_float(x87_mul(product_float, e.mem.f64(HALF_DOUBLE)));
         store(e, f + 0x20, point);
         store(e, f + 0x30, point);
         let third = load(e, f + 0x60);
@@ -1205,7 +1202,7 @@ pub fn draw_range(
         let rotated = load(e, f + 0x40);
         let product = float_product(e, me, me + 0x1c);
         let product_float = x87_load32(store_float(product));
-        let length = store_float(rounded(product_float * e.mem.f64(THREE_QUARTERS)));
+        let length = store_float(x87_mul(product_float, e.mem.f64(THREE_QUARTERS)));
         let scale = normaliser.scale(squared_length(rotated));
         let anchor = load(e, me + 0x40);
         let unit = mul(broadcast(scale), rotated);
@@ -1320,8 +1317,8 @@ pub fn draw_hinge_axis(
         let product_float = x87_load32(store_float(product));
         let axis = load(e, f + 0x40);
         let point = load(e, me + 0x50);
-        let plus = store_float(rounded(e.mem.f64(THREE_QUARTERS) * product_float));
-        let minus = store_float(rounded(product_float * e.mem.f64(MINUS_THREE_QUARTERS)));
+        let plus = store_float(x87_mul(e.mem.f64(THREE_QUARTERS), product_float));
+        let minus = store_float(x87_mul(product_float, e.mem.f64(MINUS_THREE_QUARTERS)));
         store(
             e,
             f + 0x20,
@@ -1479,9 +1476,7 @@ pub fn draw_row(
                 Ptr::new(f + 0x30)
             )
         );
-        let steps = store_float(rounded(
-            f64::from(n.wrapping_sub(1)) * e.mem.f64(HALF_NEGATIVE),
-        ));
+        let steps = store_float(x87_mul(f64::from(n.wrapping_sub(1)), e.mem.f64(HALF_NEGATIVE)));
         let base = mul(broadcast(f32::from_bits(steps)), load(e, f + 0x30));
         store(e, f + 0x40, base);
         let mut i: i32 = 0;
@@ -1741,9 +1736,9 @@ pub fn draw_frame_limits(
         // The scale: s = [+0x1c] * [+0], twice that, and -2 times it, each stored as a float.
         let product = float_product(e, me + 0x1c, me);
         let product_float = x87_load32(store_float(product));
-        let twice = f32::from_bits(store_float(rounded(product_float + product_float)));
+        let twice = f32::from_bits(store_float(x87_add(product_float, product_float)));
         let minus_twice =
-            f32::from_bits(store_float(rounded(e.mem.f64(MINUS_TWO) * product_float)));
+            f32::from_bits(store_float(x87_mul(e.mem.f64(MINUS_TWO), product_float)));
         let spread = e.mem.f64(SPREAD);
         let point = load(e, me + 0x50);
         // The 12 vectors: for the outer index `o` the pairs at `+0xc0 + o * 0x60 + m * 0x20`.
@@ -1755,7 +1750,7 @@ pub fn draw_frame_limits(
             };
             for step in 0..3u32 {
                 let j = f64::from(step as i32 - 1);
-                let t = f32::from_bits(store_float(rounded(rounded(j * spread) * product_float)));
+                let t = f32::from_bits(store_float(x87_mul(x87_mul(j, spread), product_float)));
                 let first = add_lanes(
                     mul(broadcast(t), across),
                     add_lanes(mul(broadcast(twice), along), point),

@@ -729,9 +729,12 @@ pub fn hkp_convex_list_agent_process_collision(
         let transform_a = e.mem.u32(a + 8);
         let transform_b = e.mem.u32(b + 8);
         let collidable_b = e.mem.u32(b);
-        let scale = x87_quiet(e.mem.f32(info + 0x58));
-        let scaled_a = (f64::from(e.mem.f32(transform_a + 0x5c)) * f64::from(scale)) as f32;
-        let scaled_b = (f64::from(scale) * f64::from(e.mem.f32(transform_b + 0x5c))) as f32;
+        let scale_bits = x87_quiet_bits(e.mem.u32(info + 0x58));
+        let scale = x87_load32(scale_bits);
+        let scaled_a_bits = x87_store32(x87_mul(x87_load32(e.mem.u32(transform_a + 0x5c)), scale));
+        let scaled_b_bits = x87_store32(x87_mul(scale, x87_m32(e.mem.u32(transform_b + 0x5c))));
+        let scaled_a = f32::from_bits(scaled_a_bits);
+        let scaled_b = f32::from_bits(scaled_b_bits);
         let mut relative = [0.0f32; 4];
         for (lane, slot) in relative.iter_mut().take(3).enumerate() {
             let offset = 4 * lane as u32;
@@ -741,13 +744,21 @@ pub fn hkp_convex_list_agent_process_collision(
                 e.mem.f32(transform_a + 0x40 + offset) - e.mem.f32(transform_a + 0x50 + offset);
             *slot = toward_b * scaled_b + toward_a * scaled_a;
         }
-        let damping_a = f64::from(e.mem.f32(transform_a + 0x9c))
-            * f64::from(scaled_a)
-            * f64::from(e.mem.f32(transform_a + 0xa0));
-        let damping_b = f64::from(e.mem.f32(transform_b + 0x9c))
-            * f64::from(scaled_b)
-            * f64::from(e.mem.f32(transform_b + 0xa0));
-        relative[3] = (damping_a + damping_b) as f32;
+        let damping_a = x87_mul(
+            x87_mul(
+                x87_load32(e.mem.u32(transform_a + 0x9c)),
+                x87_m32(scaled_a_bits),
+            ),
+            x87_m32(e.mem.u32(transform_a + 0xa0)),
+        );
+        let damping_b = x87_mul(
+            x87_mul(
+                x87_load32(e.mem.u32(transform_b + 0x9c)),
+                x87_m32(scaled_b_bits),
+            ),
+            x87_m32(e.mem.u32(transform_b + 0xa0)),
+        );
+        relative[3] = f32::from_bits(x87_store32(x87_add(damping_a, damping_b)));
         e.call(LOCAL_OBJECT_INIT, &args![f + 0x114, result]);
 
         let mut step = if gsk_mode(e, this) {
@@ -800,12 +811,16 @@ pub fn hkp_convex_list_agent_process_collision(
                 }
                 ProcessStep::Distance => {
                     let reach = e.mem.f32(info + 8);
-                    let distance = e.mem.f32(this + 0x2c);
+                    let distance_bits = e.mem.u32(this + 0x2c);
+                    let distance = f32::from_bits(distance_bits);
                     if reach < distance {
                         let normal = [0u32, 1, 2, 3].map(|lane| e.mem.f32(this + 0x20 + 4 * lane));
                         let product = [0usize, 1, 2].map(|lane| normal[lane] * relative[lane]);
                         let projection = (product[2] + relative[3]) + (product[1] + product[0]);
-                        let remaining = (f64::from(distance) - f64::from(projection)) as f32;
+                        let remaining = f32::from_bits(x87_store32(x87_sub(
+                            x87_load32(distance_bits),
+                            x87_m32(projection.to_bits()),
+                        )));
                         e.mem.set_f32(this + 0x2c, remaining);
                         if e.mem.f32(info + 8) < e.mem.f32(this + 0x2c) {
                             if e.mem.u8(this + 0x32) != 0 {
@@ -848,7 +863,10 @@ pub fn hkp_convex_list_agent_process_collision(
                         }
                         let value_a = x87_quiet(e.mem.f32(root_a + 0x4c));
                         let smaller = if value_b > value_a { value_a } else { value_b };
-                        let twice = (f64::from(smaller) + f64::from(smaller)) as f32;
+                        let twice = f32::from_bits(x87_store32(x87_add(
+                            x87_load32(smaller.to_bits()),
+                            x87_load32(smaller.to_bits()),
+                        )));
                         let distance = e.mem.f32(this + 0x2c);
                         if (-twice).partial_cmp(&distance) != Some(Ordering::Greater) {
                             step = ProcessStep::End;
@@ -865,7 +883,10 @@ pub fn hkp_convex_list_agent_process_collision(
                     let length = (squares[2] + (squares[1] + squares[0])).sqrt();
                     let travelled = x87_quiet(e.mem.f32(this + 0x3c));
                     e.mem.set_u32(f + 0x4c, 0);
-                    let reduced = (f64::from(travelled) - f64::from(length)) as f32;
+                    let reduced = f32::from_bits(x87_store32(x87_sub(
+                        x87_load32(travelled.to_bits()),
+                        x87_m32(length.to_bits()),
+                    )));
                     e.mem.set_f32(this + 0x3c, reduced);
                     let owner = e.mem.u32(this + 8);
                     e.mem.set_u32(f + 0x54, owner);

@@ -225,11 +225,9 @@ fn update_with_zero_time(e: &mut Engine, object: u32) {
 /// Formats `"<prefix><suffix>"` into a 0x200-byte stack buffer and makes an
 /// `NiFixedString` of it; returns the handle (the buffer is on the stack,
 /// so the code's null-buffer branch never runs).
-fn root_name(e: &mut Engine, format: u32, prefix: u32) -> u32 {
-    e.with_stack(0x200, |e, buffer| {
-        e.call(FORMAT, &args![buffer, 0x200u32, format, prefix]);
-        e.call(FIXED_STRING_CREATE, &args![buffer]).u32()
-    })
+fn root_name(e: &mut Engine, buffer: Ptr, format: u32, prefix: u32) -> u32 {
+    e.call(FORMAT, &args![buffer, 0x200u32, format, prefix]);
+    e.call(FIXED_STRING_CREATE, &args![buffer]).u32()
 }
 
 /// The tangent routine on a `float` half angle, rounded to `float`.
@@ -276,78 +274,85 @@ pub fn bs_scene_graph_bs_scene_graph(
     e.set(this, BSSceneGraph::pCuller, Ptr::new(culler));
     e.set(this, BSSceneGraph::pVisArray, Ptr::NULL);
 
-    // "<name>Root Node": the temporary handle is released inline unless it
-    // is the value at `0109b220`.
-    let handle = root_name(e, ROOT_NODE_FORMAT, name);
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), handle);
-        e.call(SET_NAME, &args![this, slot]);
-        let handle = e.mem.u32(slot.addr());
-        if handle != e.mem.u32(EMPTY_FIXED_STRING) {
-            e.call(INTERLOCKED_DECREMENT, &args![handle.wrapping_sub(8)]);
+    // The three name handles have distinct addresses below one reused format buffer.
+    e.with_stack(0x258, |e, frame| {
+        let buffer: Ptr = Ptr::new(frame.addr() + 0x58);
+        // "<name>Root Node": the temporary handle is released inline unless it
+        // is the value at `0109b220`.
+        let handle = root_name(e, buffer, ROOT_NODE_FORMAT, name);
+        {
+            let slot: Ptr = Ptr::new(frame.addr() + 0x18);
+            e.mem.set_u32(slot.addr(), handle);
+            e.call(SET_NAME, &args![this, slot]);
+            let handle = e.mem.u32(slot.addr());
+            if handle != e.mem.u32(EMPTY_FIXED_STRING) {
+                e.call(INTERLOCKED_DECREMENT, &args![handle.wrapping_sub(8)]);
+            }
         }
-    });
 
-    // The camera node.
-    let block = e.call(ALLOCATE, &args![0xacu32]).u32();
-    let camera_node = if block == 0 {
-        0
-    } else {
-        e.call(NI_NODE_CONSTRUCT, &args![block, 0u32]).u32()
-    };
-    let handle = root_name(e, ROOT_CAMERA_NODE_FORMAT, name);
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), handle);
-        e.call(SET_NAME, &args![camera_node, slot]);
-        e.call(FIXED_STRING_RELEASE, &args![slot]);
-    });
-    e.call(NI_NODE_ATTACH_CHILD, &args![this, camera_node, 1u32]);
-
-    let holder = this.addr() + 0xac;
-    if !camera.is_null() {
-        e.call(NI_POINTER_ASSIGN, &args![holder, camera]);
-    } else {
-        let block = e.call(ALLOCATE, &args![0x114u32]).u32();
-        let new_camera = if block == 0 {
+        // The camera node.
+        let block = e.call(ALLOCATE, &args![0xacu32]).u32();
+        let camera_node = if block == 0 {
             0
         } else {
-            e.call(NI_CAMERA_CONSTRUCT, &args![block]).u32()
+            e.call(NI_NODE_CONSTRUCT, &args![block, 0u32]).u32()
         };
-        e.call(NI_POINTER_ASSIGN, &args![holder, new_camera]);
-        let handle = root_name(e, ROOT_CAMERA_FORMAT, name);
-        e.with_stack(4, |e, slot| {
+        let handle = root_name(e, buffer, ROOT_CAMERA_NODE_FORMAT, name);
+        {
+            let slot: Ptr = Ptr::new(frame.addr() + 0x0c);
             e.mem.set_u32(slot.addr(), handle);
-            let camera = e.get(this, BSSceneGraph::spCamera);
-            e.call(SET_NAME, &args![camera, slot]);
+            e.call(SET_NAME, &args![camera_node, slot]);
             e.call(FIXED_STRING_RELEASE, &args![slot]);
-        });
-
-        let camera = e.get(this, BSSceneGraph::spCamera).cast::<NiCamera>();
-        e.set(camera, NiCamera::m_kPort_m_left, 0.0);
-        e.set(camera, NiCamera::m_kPort_m_right, 1.0);
-        e.set(camera, NiCamera::m_kPort_m_top, 1.0);
-        e.set(camera, NiCamera::m_kPort_m_bottom, 0.0);
-        let rotation: [f32; 9] = [0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0];
-        let camera = e.get(this, BSSceneGraph::spCamera);
-        for (i, value) in rotation.iter().enumerate() {
-            e.mem
-                .set_f32(camera.addr() + LOCAL_ROTATE + 4 * i as u32, *value);
         }
-        let camera = e.get(this, BSSceneGraph::spCamera).cast::<NiCamera>();
-        e.set(camera, NiCamera::m_fMinNearPlaneDist, 1.0);
-        let near = load_float(e, NEAR_DISTANCE);
-        let far = e.call(0x00c5_2450, &args![this]).f32();
-        e.set(
-            camera,
-            NiCamera::m_fMaxFarNearRatio,
-            (far as f64 / near) as f32,
-        );
-        let fov = x87_quiet(e.mem.f32(DEFAULT_FOV));
-        e.call(0x00c5_2020, &args![this, fov, true, 0u32, false]);
-    }
+        e.call(NI_NODE_ATTACH_CHILD, &args![this, camera_node, 1u32]);
 
-    e.call(0x00c5_1f20, &args![this]);
-    e.call(SCENE_GRAPH_FINISH, &args![this, 1u32]);
+        let holder = this.addr() + 0xac;
+        if !camera.is_null() {
+            e.call(NI_POINTER_ASSIGN, &args![holder, camera]);
+        } else {
+            let block = e.call(ALLOCATE, &args![0x114u32]).u32();
+            let new_camera = if block == 0 {
+                0
+            } else {
+                e.call(NI_CAMERA_CONSTRUCT, &args![block]).u32()
+            };
+            e.call(NI_POINTER_ASSIGN, &args![holder, new_camera]);
+            let handle = root_name(e, buffer, ROOT_CAMERA_FORMAT, name);
+            {
+                let slot: Ptr = frame;
+                e.mem.set_u32(slot.addr(), handle);
+                let camera = e.get(this, BSSceneGraph::spCamera);
+                e.call(SET_NAME, &args![camera, slot]);
+                e.call(FIXED_STRING_RELEASE, &args![slot]);
+            }
+
+            let camera = e.get(this, BSSceneGraph::spCamera).cast::<NiCamera>();
+            e.set(camera, NiCamera::m_kPort_m_left, 0.0);
+            e.set(camera, NiCamera::m_kPort_m_right, 1.0);
+            e.set(camera, NiCamera::m_kPort_m_top, 1.0);
+            e.set(camera, NiCamera::m_kPort_m_bottom, 0.0);
+            let rotation: [f32; 9] = [0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0];
+            let camera = e.get(this, BSSceneGraph::spCamera);
+            for (i, value) in rotation.iter().enumerate() {
+                e.mem
+                    .set_f32(camera.addr() + LOCAL_ROTATE + 4 * i as u32, *value);
+            }
+            let camera = e.get(this, BSSceneGraph::spCamera).cast::<NiCamera>();
+            e.set(camera, NiCamera::m_fMinNearPlaneDist, 1.0);
+            let near = load_float(e, NEAR_DISTANCE);
+            let far = e.call(0x00c5_2450, &args![this]).f32();
+            e.set(
+                camera,
+                NiCamera::m_fMaxFarNearRatio,
+                f32::from_bits(x87_store32(x87_div(x87_load32(far.to_bits()), near))),
+            );
+            let fov = x87_quiet(e.mem.f32(DEFAULT_FOV));
+            e.call(0x00c5_2020, &args![this, fov, true, 0u32, false]);
+        }
+
+        e.call(0x00c5_1f20, &args![this]);
+        e.call(SCENE_GRAPH_FINISH, &args![this, 1u32]);
+    });
     let flags_field = this.cast::<NiAVObject>();
     let flags = e.get(flags_field, NiAVObject::m_uFlags);
     e.set(flags_field, NiAVObject::m_uFlags, flags | 0x2000);
@@ -654,7 +659,7 @@ pub fn bs_scene_graph_set_view_distance_based_on_frame_rate(
 /// destructor body and, when bit 0 of `flags` is set, frees the 0xC0 bytes.
 /// Returns `this`.
 pub fn bs_scene_graph_scalar_deleting_destructor(e: &mut Engine, this: Graph, flags: u32) -> Graph {
-    fn_00c51df0(e, this);
+    e.call(0x00c5_1df0, &args![this]);
     if flags & 1 != 0 {
         e.call(FREE_SIZED, &args![this, BS_SCENE_GRAPH_SIZE]);
     }

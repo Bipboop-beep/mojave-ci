@@ -3,6 +3,7 @@ use crate::havok::character_listener::length_squared as sum_of_squares;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::{x87_div, x87_load32, x87_mul, x87_mul_store32, x87_store32};
 const EPSILON: u32 = 0x0104_da4c;
 
 const HALF: u32 = 0x0101_6248;
@@ -50,7 +51,7 @@ pub fn hkp_character_movement_util_calculate_movement(e: &mut Engine, input: Ptr
     let second = lanes(e, s + 0x20);
     let cross_a = cross(first, second);
     let length_a = sum_of_squares(cross_a);
-    if epsilon > length_a {
+    if x87_load32(epsilon.to_bits()) > x87_load32(length_a.to_bits()) {
         return;
     }
     let third = lanes(e, s + 0x30);
@@ -88,12 +89,15 @@ pub fn hkp_character_movement_util_calculate_movement(e: &mut Engine, input: Ptr
         set_lanes(e, b + 0x20, difference);
         let speed = e.mem.f32(s);
         let limit = e.mem.f32(s + 0x60);
-        let over = (f64::from(speed) * f64::from(length)) * f64::from(speed);
-        let allowed = f64::from(limit) * f64::from(limit);
+        let speed_w = x87_load32(speed.to_bits());
+        let limit_w = x87_load32(limit.to_bits());
+        let over = x87_mul(x87_mul(x87_load32(length.to_bits()), speed_w), speed_w);
+        let allowed = x87_mul(limit_w, limit_w);
         let step = if over > allowed {
-            let root = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,f64::from(length)); registers f64::from(length)).f32();
-            let inverse = crate::native::to_float(1.0 / f64::from(root));
-            let factor = crate::native::to_float(f64::from(inverse) * f64::from(limit));
+            let root_ret = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,f64::from(length)); registers f64::from(length));
+            let root_bits = x87_store32(root_ret.st0);
+            let inverse_bits = x87_store32(x87_div(1.0, x87_load32(root_bits)));
+            let factor = f32::from_bits(x87_mul_store32(inverse_bits, limit.to_bits()));
             difference.map(|lane| factor * lane)
         } else {
             difference.map(|lane| speed * lane)

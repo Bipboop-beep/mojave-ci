@@ -33,10 +33,6 @@ const RTTI_CONTROLLER: u32 = 0x0126_81f0;
 /// the quaternion out, `(matrix)`) and the vector subtraction `004578c0` (`this -= argument`
 /// for three floats).
 const RIGID_BODY_GET_POSITION: u32 = 0x0056_0bc0;
-/// `BSUtilities::GetObjectByName` (Xbox PDB; cdecl `(root, &name, 0)`), the string interner
-/// (`00a5b690`, cdecl `(text)`), the word `0109b220` its empty string is compared with and
-/// `InterlockedDecrement` (import slot `00fdf1c4`).
-const GET_OBJECT_BY_NAME: u32 = 0x00c4_b470;
 const INTERN_STRING: u32 = 0x00a5_b690;
 const EMPTY_STRING: u32 = 0x0109_b220;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
@@ -462,7 +458,18 @@ pub fn fn_00c81b90(e: &mut Engine, root: Ptr, name: u32) -> f32 {
         let handle = e.call(INTERN_STRING, &args![name]).u32();
         let (object, released) = e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), handle);
-            let object = e.call(GET_OBJECT_BY_NAME, &args![root, slot, 0u32]).u32();
+            let object = engine_core::typed_call!(
+                crate::geometry::FAMILY,
+                0x00c4_b470,
+                crate::geometry::utilities::lookup_handle(
+                    e,
+                    crate::word_as(root),
+                    crate::word_as(slot),
+                    crate::word_as(0u32)
+                );
+                words root, slot, 0u32
+            )
+            .addr();
             (object, e.mem.u32(slot.addr()))
         });
         if released != e.global::<u32>(EMPTY_STRING) {

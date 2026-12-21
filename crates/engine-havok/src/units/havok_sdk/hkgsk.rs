@@ -1438,7 +1438,12 @@ pub fn hk_gsk_get_closest_point(
                     {
                         let mut w = vec![ecx];
                         w.extend(stk.iter().rev().take(6));
-                        let r = e.call(0x00e4_bbe0, &args![w[0], w[1], w[2], w[3], w[4], w[5] as u8, w[6]]).u32();
+                        let r = e
+                            .call(
+                                0x00e4_bbe0,
+                                &args![w[0], w[1], w[2], w[3], w[4], w[5] as u8, w[6]],
+                            )
+                            .u32();
                         eax = r;
                     }
                     stk.truncate(stk.len() - 6);
@@ -2576,7 +2581,9 @@ pub fn hk_gsk_get_closest_point(
                     // 00e4d212: CALL 0x00e4b810
                     {
                         let w: Vec<u32> = stk.iter().rev().take(3).copied().collect();
-                        let r = e.call(0x00e4_b810, &args![w[0], w[1], f32::from_bits(w[2])]).i32();
+                        let r = e
+                            .call(0x00e4_b810, &args![w[0], w[1], f32::from_bits(w[2])])
+                            .i32();
                         eax = r as u32;
                     }
                     // 00e4d217: ADD ESP,0xc
@@ -3139,7 +3146,9 @@ pub fn hk_gsk_get_closest_point(
                     // 00e4d589: CALL 0x00e4b810
                     {
                         let w: Vec<u32> = stk.iter().rev().take(3).copied().collect();
-                        let r = e.call(0x00e4_b810, &args![w[0], w[1], f32::from_bits(w[2])]).i32();
+                        let r = e
+                            .call(0x00e4_b810, &args![w[0], w[1], f32::from_bits(w[2])])
+                            .i32();
                         eax = r as u32;
                     }
                     // 00e4d58e: ADD ESP,0xc
@@ -3887,8 +3896,12 @@ pub fn hk_gsk_get_closest_point(
                     {
                         let mut w = vec![ecx];
                         w.extend(stk.iter().rev().take(6));
-                        let r =
-                            e.call(0x00e4_c230, &args![w[0], w[1], w[2], w[3], w[4], w[5], w[6]]).u32();
+                        let r = e
+                            .call(
+                                0x00e4_c230,
+                                &args![w[0], w[1], w[2], w[3], w[4], w[5], w[6]],
+                            )
+                            .u32();
                         eax = r;
                     }
                     stk.truncate(stk.len() - 6);

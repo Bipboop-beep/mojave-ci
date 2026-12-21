@@ -12,8 +12,6 @@ use engine_core::{args, typed_call, Engine};
 
 /// `GarbageCollector::ClearAll`.
 const GARBAGE_COLLECTOR_CLEAR_ALL: u32 = 0x0086_8d70;
-/// `00c459d0` (cdecl, one word).
-const MAIN_FREE: u32 = 0x00c4_59d0;
 /// The model loader pointer.
 const MODEL_LOADER: u32 = 0x011c_3b3c;
 /// The `TES` pointer and its texture clean-up.
@@ -36,7 +34,11 @@ pub fn memory_level_manager_free_released_objects(e: &mut Engine, face_gen: u8) 
         0x00b5_fd60,
         crate::lights::queue::drain(e, crate::word_as(object))
     );
-    e.call(MAIN_FREE, &args![0u32]);
+    engine_core::typed_call!(
+        crate::garbage::FAMILY,
+        0x00c4_59d0,
+        crate::garbage::deferred::flush(e, false)
+    );
     if face_gen != 0 {
         typed_call!(
             crate::facegen::FAMILY,
@@ -65,9 +67,6 @@ const I_MEMORY_MANAGER_FILE_VTABLE: u32 = 0x0108_3b00;
 const MEMORY_MANAGER_FILE_VTABLE: u32 = 0x0108_3ae8;
 /// `MemoryManagerFile::File`: the `BSSystemFile` at +4.
 const FILE: u32 = 4;
-
-/// `00b00950` (thiscall on `File`): the embedded file's destructor.
-const FILE_DESTRUCTOR: u32 = 0x00b0_0950;
 
 // Typed from 00878430
 /// The `IMemoryManagerFile` destructor's body: stores its vtable, answers `this`.
@@ -126,7 +125,14 @@ pub fn fn_008784b0(e: &mut Engine, this: Ptr) -> Ptr {
 /// interface part.
 pub fn fn_008784d0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), MEMORY_MANAGER_FILE_VTABLE);
-    e.call(FILE_DESTRUCTOR, &args![this.addr().wrapping_add(FILE)]);
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00b0_0950,
+        crate::archives::file_cache::close_system_file(
+            e,
+            crate::word_as(this.addr().wrapping_add(FILE))
+        )
+    );
     typed_call!(FAMILY, 0x0087_8430, fn_00878430(e, this));
 }
 

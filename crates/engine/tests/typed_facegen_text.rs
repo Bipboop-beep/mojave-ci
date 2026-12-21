@@ -7,8 +7,8 @@
 //! family's native code where it has some): the string library, the vectors' and the tree's
 //! library helpers, the stream library, `futSetLastError` (its globals mapped) and `operator new`
 //! and `operator delete`. The doubles are the C runtime's and the library's leaves:
-//! `_invalid_parameter_noinfo`, `_Xlen` and `_Xran` (`00ec30b0`, `00ec30e8`), the exception
-//! constructors and `_CxxThrowException` (counters: the throws do not return in the game, the code
+//! the invalid parameter handler, `_Xlen` and `_Xran` (`00ec30b0`, `00ec30e8`), the length error
+//! constructor and `_CxxThrowException` (counters: the throws do not return in the game, the code
 //! after them goes on here), the print `fr2Assert` reaches (`005b5e40`), and the stream world's
 //! mutexes, locale and `FILE` functions (`fopen`, `getc`, `ungetc`, `fputc`, `fflush`, `fclose`,
 //! `memcpy_s`) over the test's own models.
@@ -32,6 +32,10 @@ use engine_typed::facegen::{self, text};
 /// Natives of other families this file's typed code reaches with `typed_call!`; their own
 /// differential tests run them.
 const BATCH_NATIVES: &[u32] = &[
+    0x0044_ab90,
+    0x0044_a8d0,
+    0x00ec_4835,
+    0x00ec_7c66,
     0x0040_1030,
     0x0040_6ce0,
     0x0040_6d30,
@@ -62,12 +66,12 @@ const MAP_INSERT: u32 = 0x00ac_af50;
 const BUFFER_RESET: u32 = 0x00ad_0720;
 
 /// The C runtime's and the library's leaves the test counts.
-const INVALID_PARAMETER: u32 = 0x00ec_7c56;
+const INVALID_PARAMETER_HANDLER: u32 = 0x0126_fd9c;
+const COUNT_INVALID: u32 = 0x0e7f_0010;
 const STRING_TOO_LONG: u32 = 0x00ec_30b0;
 const STRING_OUT_OF_RANGE: u32 = 0x00ec_30e8;
 const CXX_THROW_EXCEPTION: u32 = 0x00ec_7894;
 const LENGTH_ERROR_CONSTRUCT: u32 = 0x0044_a310;
-const EXCEPTION_FROM_MESSAGE: u32 = 0x00ec_78f1;
 const PRINT: u32 = 0x005b_5e40;
 /// The counters: `_invalid_parameter_noinfo`, `_Xlen`, `_Xran`, the throws.
 const COUNTERS: u32 = 0x0500_0000;
@@ -123,12 +127,13 @@ fn quiet(_: &mut Engine, _: &[u32]) -> Ret {
 /// The doubles and the exe's data every test has.
 fn world(e: &mut Engine) {
     e.map(COUNTERS, 0x20);
-    e.register(INVALID_PARAMETER, |e, _| counted(e, COUNTERS));
+    e.map(INVALID_PARAMETER_HANDLER, 4);
+    e.set_global(INVALID_PARAMETER_HANDLER, COUNT_INVALID);
+    e.register(COUNT_INVALID, |e, _| counted(e, COUNTERS));
     e.register(STRING_TOO_LONG, |e, _| counted(e, COUNTERS + 4));
     e.register(STRING_OUT_OF_RANGE, |e, _| counted(e, COUNTERS + 8));
     e.register(CXX_THROW_EXCEPTION, |e, _| counted(e, COUNTERS + 0xc));
     e.register(LENGTH_ERROR_CONSTRUCT, |_, a| a[0].into_ret());
-    e.register(EXCEPTION_FROM_MESSAGE, |_, a| a[0].into_ret());
     e.register(PRINT, quiet);
     e.register(GET_LAST_ERROR, quiet);
     e.register(SET_LAST_ERROR, quiet);
@@ -465,6 +470,110 @@ fn node(e: &Engine, tree: u32, which: u32) -> u32 {
 const KEYS: [&[u8]; 6] = [b"", b"0", b"c", b"cc", b"m", b"zz"];
 
 // The strings.
+
+#[test]
+fn reverse_search() {
+    Diff::new(entry!(0x00a0_c300, text::find_last_text(u32, u32, u32, u32) -> u32))
+        .family(&facegen::FACEGEN)
+        .family(&engine_typed::crt::CRT)
+        .inputs(&[
+            Input::Flag,
+            Input::Of(&[0, 1, 2, 3, 4]),
+            Input::Of(&[0, 2, 5, u32::MAX]),
+        ])
+        .setup(|e, c| {
+            world(e);
+            let bytes: &[u8] = if c.word(0) == 0 {
+                b"abaabcaba"
+            } else {
+                b"abaabcaba1234567aba"
+            };
+            let haystack = string(e, bytes);
+            let needles: &[&[u8]] = &[b"", b"aba", b"abc", b"abb", b"longer than either input"];
+            let needle = needles[c.word(1) as usize];
+            vec![haystack, c_text(e, needle), c.word(2), needle.len() as u32]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn append_self_or_another_string() {
+    Diff::new(entry!(0x00a0_c430, text::append_text_range(u32, u32, u32) -> u32))
+        .family(&facegen::FACEGEN)
+        .goes_by_address(BATCH_NATIVES)
+        .inputs(&[
+            Input::Of(&[0, 1, 2, 3]),
+            Input::Flag,
+            Input::Of(&[0, 1, 4, 12]),
+        ])
+        .setup(|e, c| {
+            world(e);
+            let dst = string(e, STRING_STATES[c.word(0) as usize]);
+            let src = if c.word(1) == 0 || c.word(0) == 0 {
+                c_text(e, b"right source")
+            } else if c.word(0) == 3 {
+                e.mem.u32(dst + 4) + 2
+            } else {
+                dst + 5
+            };
+            vec![dst, src, c.word(2)]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a0_c570, text::append_substring(u32, u32, u32, u32) -> u32))
+        .family(&facegen::FACEGEN)
+        .goes_by_address(BATCH_NATIVES)
+        .inputs(&[
+            Input::Of(&[1, 2, 3]),
+            Input::Flag,
+            Input::Of(&[0, 2, 5]),
+            Input::Of(&[0, 1, u32::MAX]),
+        ])
+        .setup(|e, c| {
+            world(e);
+            let dst = string(e, STRING_STATES[c.word(0) as usize]);
+            let other = if c.word(1) != 0 {
+                dst
+            } else {
+                string(e, b"other")
+            };
+            vec![dst, other, c.word(2), c.word(3)]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn append_reports_invalid_ranges() {
+    Diff::new(entry!(0x00a0_c570, text::append_substring(u32, u32, u32, u32) -> u32))
+        .family(&facegen::FACEGEN)
+        .goes_by_address(BATCH_NATIVES)
+        .inputs(&[Input::Flag])
+        .setup(|e, c| {
+            world(e);
+            let dst = string(e, b"left");
+            let other = string(e, b"right");
+            if c.word(0) == 0 {
+                vec![dst, other, 6, 0]
+            } else {
+                e.mem.set_u32(NPOS, 7);
+                vec![dst, other, 0, 3]
+            }
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a0_c430, text::append_text_range(u32, u32, u32) -> u32))
+        .family(&facegen::FACEGEN)
+        .goes_by_address(BATCH_NATIVES)
+        .setup(|e, _| {
+            world(e);
+            let dst = string(e, b"left");
+            vec![dst, c_text(e, b"right"), 0u32.wrapping_sub(4)]
+        })
+        .run()
+        .assert_same();
+}
 
 #[test]
 fn facegen_text_append_fill() {

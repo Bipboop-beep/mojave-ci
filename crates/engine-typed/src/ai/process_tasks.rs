@@ -312,11 +312,37 @@ pub fn ai_linear_task_thread_manager_add_thread(
     };
     e.mem.set_u32(slot, thread.addr());
     let thread = e.mem.u32(slot);
-    e.call(0x00aa_6430, &args![thread, stack_size, name, 0u32]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6430,
+        crate::bs_core::bsthread_xenon::bs_thread_initialize(
+            e,
+            crate::word_as(thread),
+            crate::word_as(stack_size),
+            crate::word_as(name),
+            crate::word_as(0u32)
+        )
+    );
     let thread = e.mem.u32(slot);
-    e.call(0x00aa_6550, &args![thread, processor]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6550,
+        crate::bs_core::bsthread_xenon::bs_thread_set_thread_processor(
+            e,
+            crate::word_as(thread),
+            crate::word_as(processor)
+        )
+    );
     let thread = e.mem.u32(slot);
-    e.call(0x00aa_6560, &args![thread, 0u32]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6560,
+        crate::bs_core::bsthread_xenon::bs_thread_set_thread_priority(
+            e,
+            crate::word_as(thread),
+            crate::word_as(0u32)
+        )
+    );
     if name.is_null() {
         e.with_stack(FRAME_BYTES, |e, buffer| {
             e.call(
@@ -324,7 +350,15 @@ pub fn ai_linear_task_thread_manager_add_thread(
                 &args![buffer, ARGUMENT_2, DEFAULT_NAME_FORMAT, index],
             );
             let thread = e.mem.u32(slot);
-            e.call(0x00aa_6540, &args![thread, buffer]);
+            engine_core::typed_call!(
+                crate::bs_core::FAMILY,
+                0x00aa_6540,
+                crate::bs_core::bsthread_xenon::bs_thread_set_name(
+                    e,
+                    crate::word_as(thread),
+                    crate::word_as(buffer)
+                )
+            );
         });
     }
 }
@@ -335,7 +369,11 @@ pub fn bs_linear_task_thread_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const FIELD_30: u32 = 0x30;
     const FIELD_3C: u32 = 0x3c;
     const B_KILL_THREAD: u32 = 0x48;
-    e.call(0x00aa_6360, &args![this]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6360,
+        crate::bs_core::bsthread_xenon::bs_thread_bs_thread(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), BS_LINEAR_TASK_THREAD_VTABLE);
     engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -1491,13 +1529,33 @@ pub fn high_process_stop_sound_handle(e: &mut Engine, this: Ptr, index: u32) {
     const STRIDE: u32 = 0xc;
     const FRAME_BYTES: u32 = 0xc;
     let handle = (this.addr() + SOUND_HANDLES) + index.wrapping_mul(STRIDE);
-    if !e.call(0x00ad_8ce0, &args![handle]).bool() {
+    if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8ce0,
+        crate::bs_audio::handle::is_valid(e, crate::word_as(handle))
+    ))
+    .bool()
+    {
         return;
     }
-    if e.call(0x00ad_8930, &args![handle]).bool() {
-        e.call(0x00ad_88f0, &args![handle]);
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8930,
+        crate::bs_audio::handle::is_playing(e, crate::word_as(handle))
+    ))
+    .bool()
+    {
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_88f0,
+            crate::bs_audio::handle::stop(e, crate::word_as(handle))
+        );
     }
-    e.call(0x00ad_8d10, &args![handle]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8d10,
+        crate::bs_audio::handle::release(e, crate::word_as(handle))
+    );
     e.with_stack(FRAME_BYTES, |e, empty| {
         let made = engine_core::typed_call!(
             crate::extra_data::FAMILY,
@@ -1530,7 +1588,13 @@ pub fn high_process_start_torch_sound(e: &mut Engine, this: Ptr, owner: u32) {
     const FRAME_BYTES: u32 = 0xc;
     const ARGUMENT: u32 = 2;
     let handle = (this.addr() + SOUND_HANDLES) + FIELD_C;
-    if e.call(0x00ad_8ce0, &args![handle]).bool() {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8ce0,
+        crate::bs_audio::handle::is_valid(e, crate::word_as(handle))
+    ))
+    .bool()
+    {
         return;
     }
     let data_handler = e.mem.u32(DATA_HANDLER);
@@ -1915,9 +1979,7 @@ pub fn lip_task_run(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.with_stack(FRAME_BYTES, |e, scope| {
         engine_core::typed_call!(crate::scene::FAMILY, 0x0040_4eb0, crate::scene::helpers::scope_enter(e, crate::word_as(scope), crate::word_as(ARGUMENT), 1u8, crate::word_as(LIP_SYNC_SOURCE_FILE), crate::word_as(ARGUMENT_2)); words scope, ARGUMENT, 1u32, LIP_SYNC_SOURCE_FILE, ARGUMENT_2);
-        let file = e
-            .call(0x00c3_cff0, &args![this, ARGUMENT_3, ARGUMENT_4])
-            .u32();
+        let file = engine_core::typed_call!(crate::lockfree::FAMILY,0x00c3_cff0,crate::lockfree::queued_files::open(e,crate::word_as(this),ARGUMENT_3,ARGUMENT_4));
         if file == 0 {
             let mobile = e.mem.u32(base + FIELD_30);
             let object = engine_core::typed_call!(
@@ -2684,7 +2746,7 @@ pub fn middle_high_process_get_furniture_marker_id(e: &mut Engine, this: Ptr) ->
         return 0;
     }
     let node = e.vcall(reference, SLOT, &args![]).u32();
-    let markers = e.call(0x00c5_4400, &args![node]).u32();
+    let markers = engine_core::typed_call!(crate::scene::FAMILY, 0x00c5_4400, crate::scene::bsfurnituremarker::bs_furniture_marker_find(e,crate::word_as(node)); registers node).u32();
     if markers == 0 {
         return 0;
     }
@@ -3563,7 +3625,13 @@ pub fn player_character_reset_magic_cast_sound(e: &mut Engine, this: Ptr) {
     const SOUND_HANDLE_SIZE: u32 = 0xc;
     const I_SELECTED_SPELL_CAST_SOUND_ID: u32 = 0x7f4;
     let handle = this.addr() + FIELD_7F8;
-    if e.call(0x00ad_8ce0, &args![handle]).bool() {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8ce0,
+        crate::bs_audio::handle::is_valid(e, crate::word_as(handle))
+    ))
+    .bool()
+    {
         e.with_stack(SOUND_HANDLE_SIZE, |e, fresh| {
             engine_core::typed_call!(
                 crate::extra_data::FAMILY,
@@ -3603,16 +3671,38 @@ pub fn playercharacter_invoke_sound_handle_is_valid(e: &mut Engine, this: Ptr, i
         .addr()
         .wrapping_add(index.wrapping_mul(SOUND_HANDLE_SIZE))
         .wrapping_add(STEP);
-    if e.call(0x00ad_8ce0, &args![handle]).bool() {
-        e.call(0x00ad_88f0, &args![handle]);
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8ce0,
+        crate::bs_audio::handle::is_valid(e, crate::word_as(handle))
+    ))
+    .bool()
+    {
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_88f0,
+            crate::bs_audio::handle::stop(e, crate::word_as(handle))
+        );
         let position = e.vcall(this.addr(), SLOT, &args![]).u32();
         let x = e.mem.u32(position);
         let y = e.mem.u32(position + FIELD_4);
         let z = e.mem.u32(position + FIELD_8);
         e.call(0x00ad_8b60, &args![handle, x, y, z]);
         let follow = e.vcall(this.addr(), SLOT_2, &args![]).u32();
-        e.call(0x00ad_8f20, &args![handle, follow]);
-        e.call(0x00ad_8830, &args![handle, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8f20,
+            crate::bs_audio::handle::set_object_to_follow(
+                e,
+                crate::word_as(handle),
+                crate::word_as(follow)
+            )
+        );
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(0u32))
+        );
     } else {
         let sound_form = e.call(0x0040_dee0, &args![index]).u32();
         if sound_form != 0 {
@@ -4359,7 +4449,11 @@ pub fn combatcovermap_test_lock_for_read(
 ) -> bool {
     const FIELD_14: u32 = 0x14;
     const FRAME_BYTES: u32 = 4;
-    e.call(0x00aa_5ff0, &args![this.addr() + FIELD_14]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_5ff0,
+        crate::bs_core::pair::fn_00aa5ff0(e, crate::word_as(this.addr() + FIELD_14))
+    );
     let result = e.with_stack(FRAME_BYTES, |e, out| {
         let mut result = true;
         if (engine_core::typed_call!(
@@ -4399,7 +4493,11 @@ pub fn combatcovermap_test_lock_for_read(
         }
         result
     });
-    e.call(0x00aa_62c0, &args![this.addr() + FIELD_14]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_62c0,
+        crate::bs_core::lock_ops::fn_00aa62c0(e, crate::word_as(this.addr() + FIELD_14))
+    );
     result
 }
 

@@ -6,7 +6,6 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 const PROCESS_ID: u32 = 0x0126_8fe0;
 
-
 fn announce_island(e: &mut Engine, listener: u32, island: u32) {
     let mut index = 0;
     while index < e.mem.i32(island + 0x4c) {
@@ -101,7 +100,17 @@ pub fn entity_removed_drops_the_display_id_from_the_list(e: &mut Engine, this: P
             );
         } else {
             let allocator = router_allocator(e);
-            engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(shape),crate::word_as(remaining)));
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00cb_1870,
+                crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(
+                    e,
+                    crate::word_as(map),
+                    crate::word_as(allocator),
+                    crate::word_as(shape),
+                    crate::word_as(remaining)
+                )
+            );
         }
     }
     let size = e.mem.i32(list + 8);

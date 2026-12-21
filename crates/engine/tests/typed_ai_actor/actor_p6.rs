@@ -857,6 +857,7 @@ fn actor_p6_faction_and_contacts() {
             0x0093_44a0,
             0x00ec_62c0,
         ])
+        .goes_by_address(&[0x00aa_5230])
         .run()
         .assert_same();
     Diff::new(entry!(0x008b_9220, actor_p6::contact_list(Ptr) -> Ptr))

@@ -53,28 +53,6 @@ const VENDOR_REPAIR_SKILL: u32 = 0x9c;
 /// The player.
 const PLAYER: u32 = 0x011d_ea3c;
 
-/// `Menu::Menu` (`00a1c4a0`) and the `Menu` destructor body (`00a1c520`),
-/// `ListBox<ItemChange_P>`'s constructor (`00730810`) and destructor (`007308e0`), `operator
-/// delete` (`00401030`).
-const MENU_DESTRUCTOR: u32 = 0x00a1_c520;
-/// Interface functions: the interface manager (`004b7210`), its tile reader (`00586150`),
-/// `Tile::ReadFile` (`RET 4`), `Tile::GetMenu`, `Tile::GetMenuByClass` (`cdecl`),
-/// `Menu::SetMenuTile` (`RET 8`), `Tile::GetMaximumDepth` (`ST0`),
-/// `Menu::PrepForVisibility` (`RET 4`), `Menu::StartFadeOut`, the word at +4 (`00726070`),
-/// `Tile::GetChildByName` (`RET 4`), `Tile::GetChildByID` (`RET 4`), `Tile::TextToTrait`
-/// (`cdecl`), `Tile::Poke` (`RET 8`), `Tile::IsTrue` (`RET 4`), the float getter
-/// (`00a011b0`, `ST0`) and setter (`00a012d0`, `RET 0xc`), the string setter (`00a01350`,
-/// `RET 0xc`), `ListBox<unsigned int>::Initialize` (`RET 8`), `DialogMenu::ServiceStart` and
-/// `ServiceEnd` (`cdecl`), `TESTopic::GetTopic` (`cdecl`, two words), the error report
-/// `0040fbe0` and the print function `005b5e40` (`cdecl`).
-const TILE_READ_FILE: u32 = 0x00a0_1b00;
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
-const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
-const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
-const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
-const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
-const TILE_GET_CHILD_BY_ID: u32 = 0x00a0_3eb0;
-const TILE_TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// The list box (`ListBox<ItemChange *>`) helpers: the current item (`007a1910`), the walk
 /// (`007314c0`, `RET 0xc`), the fill from an inventory (`00719ef0`, `RET 0x18`).
@@ -95,7 +73,6 @@ const GET_OBJECT_IN_LIST: u32 = 0x004b_fba0;
 /// `BSAudio::QInstance`, `BSAudio::GetSoundHandleByName` (`RET 0xc`),
 /// `BSSoundHandle::Play` (`RET 4`), the sound handle's destructor.
 const AUDIO_GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
-const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 /// The game settings' string (`00403df0`) and value address (`00403e20`); the string
 /// functions (`cdecl`): format (`00406d00`), copy (`00406d30`), append (`00406d50`),
 /// `00408b20` (two strings compared).
@@ -192,7 +169,11 @@ fn services_play_sound(e: &mut Engine, name: u32) {
                 &args![audio, handle, name, 0x121u32],
             )
             .u32();
-        e.call(SOUND_HANDLE_PLAY, &args![found, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(found), crate::word_as(0u32))
+        );
         // `00483710`, the handle's destructor, does nothing.
     });
 }
@@ -248,7 +229,14 @@ pub fn repair_services_menu_repair_services_menu(e: &mut Engine, this: Ptr) -> P
         (REPAIR_COST_TEXT, REPAIR_COST_TRAIT),
         (CAN_REPAIR_TEXT, CAN_REPAIR_TRAIT),
     ] {
-        let id = e.call(TILE_TEXT_TO_TRAIT, &args![name]).u32();
+        let id = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_1860,
+                crate::dispatch::text_traits::lookup(e, crate::word_as(name))
+            )
+            .to_ne_bytes(),
+        );
         e.set_global(slot, id);
     }
     e.mem.set_u32(this.addr().wrapping_add(REPAIR_ALL_COST), 0);
@@ -292,7 +280,11 @@ pub fn fn_007b7500(e: &mut Engine, this: Ptr) {
             crate::word_as(this.addr().wrapping_add(REPAIR_LIST))
         )
     );
-    e.call(MENU_DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 007b7570
@@ -308,8 +300,22 @@ pub fn repair_services_menu_create(e: &mut Engine, vendor: u32) -> u32 {
         e.vcall(old, 0, &args![1u32]);
     }
     let reader = in_place::menus_root(e, interface);
-    let root = e.call(TILE_READ_FILE, &args![reader, MENU_FILE_TEXT]).u32();
-    let menu = e.call(TILE_GET_MENU, &args![root]).u32();
+    let root = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1b00,
+        crate::dispatch::tile_graph::read_file(
+            e,
+            crate::word_as(reader),
+            crate::word_as(MENU_FILE_TEXT)
+        )
+    )
+    .addr();
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3c90,
+        crate::dispatch::tile_graph::get_menu(e, crate::word_as(root))
+    )
+    .addr();
     e.set_global(SERVICES_MENU, menu);
     if services_me(e) != 0 {
         let class = e.vcall(services_me(e), 0x34, &args![]).u32();
@@ -328,7 +334,17 @@ pub fn repair_services_menu_create(e: &mut Engine, vendor: u32) -> u32 {
 /// The part of [`repair_services_menu_create`] after the menu of the class was read.
 fn finish_services_create(e: &mut Engine, root: u32, vendor: u32) -> u32 {
     let menu = services_me(e);
-    e.call(MENU_SET_MENU_TILE, &args![menu, root, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc70,
+        crate::dispatch::menu_archive::set_tile(
+            e,
+            crate::word_as(menu),
+            crate::word_as(root),
+            crate::word_as(0u32)
+        );
+        words menu, root, 0u32
+    );
     if !typed_call!(
         super::FAMILY,
         0x007b_78a0,
@@ -352,7 +368,11 @@ fn finish_services_create(e: &mut Engine, root: u32, vendor: u32) -> u32 {
         again == e.global::<f64>(STACKING_TYPE_TWO)
     };
     if matches {
-        let depth = e.call(TILE_GET_MAXIMUM_DEPTH, &args![]).f64();
+        let depth = f64::from(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1530,
+            crate::dispatch::tile_graph::get_maximum_depth(e)
+        ));
         typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_12d0,
@@ -485,7 +505,16 @@ fn finish_services_create(e: &mut Engine, root: u32, vendor: u32) -> u32 {
         }
     }
     let menu = services_me(e);
-    e.call(MENU_PREP_FOR_VISIBILITY, &args![menu, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc20,
+        crate::dispatch::menu_archive::prepare_visibility(
+            e,
+            crate::word_as(menu),
+            crate::word_as(0u32)
+        );
+        words menu, 0u32
+    );
     root
 }
 
@@ -521,7 +550,11 @@ pub fn repair_services_menu_close(e: &mut Engine) {
     let tile = services_tile(e, 4);
     tile_set_int(e, tile, 0x1772, 1);
     let menu = services_me(e);
-    e.call(MENU_START_FADE_OUT, &args![menu]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_d910,
+        crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(menu))
+    );
 }
 
 /// The tile of a tile list's element: `*006317a0(list, index)`.
@@ -590,7 +623,16 @@ pub fn repair_services_menu_init_func(e: &mut Engine, tile: u32, item: u32) {
             1u8
         )
     );
-    let child = e.call(TILE_GET_CHILD_BY_ID, &args![tile, 0x12u32]).u32();
+    let child = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3eb0,
+        crate::dispatch::tile_graph::get_child_by_id(
+            e,
+            crate::word_as(tile),
+            crate::word_as(0x12u32)
+        )
+    )
+    .addr();
     typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_12d0,
@@ -638,7 +680,16 @@ pub fn repair_services_menu_init_func(e: &mut Engine, tile: u32, item: u32) {
     ));
     let factor: f64 = e.global(SIX_TENTHS_DOUBLE);
     let bar = x87_store32(x87_mul(health, factor));
-    let child = e.call(TILE_GET_CHILD_BY_ID, &args![tile, 0x12u32]).u32();
+    let child = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3eb0,
+        crate::dispatch::tile_graph::get_child_by_id(
+            e,
+            crate::word_as(tile),
+            crate::word_as(0x12u32)
+        )
+    )
+    .addr();
     typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_12d0,

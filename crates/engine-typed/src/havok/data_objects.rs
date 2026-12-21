@@ -480,7 +480,7 @@ fn count_summary(e: &Engine, node: u32) -> (u32, u32) {
     (largest, used)
 }
 
-fn fild_unsigned(e: &Engine, value: u32) -> f64 {
+pub(super) fn fild_unsigned(e: &Engine, value: u32) -> f64 {
     let loaded = f64::from(value as i32);
     if (value as i32) < 0 {
         x87_add(loaded, x87_m32(e.mem.u32(TWO_POW_32)))

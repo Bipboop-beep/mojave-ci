@@ -90,12 +90,16 @@ fn chain_row(e: &Engine, ctx: u32, first: u32, second: u32) -> u32 {
     let c = movss_mem(e, entry_at.wrapping_add(0x14));
     let seconds = (record << 5).wrapping_add(e.mem.u32(ctx.wrapping_add(0x14)));
     let info = e.mem.u32(ctx);
-    let u = store_float(rounded(
-        x87_load32(e.mem.u32(info.wrapping_add(0x40))) * x87_load32(m),
+    let u = store_float(x87_mul(
+        x87_load32(e.mem.u32(info.wrapping_add(0x40))),
+        x87_load32(m),
     ));
     let s1 = movaps(e, seconds.wrapping_add(0x10));
     let s0 = movaps(e, seconds);
-    let tail = rounded(x87_load32(m) * x87_m32(e.mem.u32(seconds.wrapping_add(0x1c))));
+    let tail = x87_mul(
+        x87_load32(m),
+        x87_m32(e.mem.u32(seconds.wrapping_add(0x1c))),
+    );
     let ga = subps(movaps(e, body_a.wrapping_add(0x20)), a50);
     let fb = subps(movaps(e, body_b.wrapping_add(0x20)), b50);
     let part = mulps(ga, s0);
@@ -105,7 +109,7 @@ fn chain_row(e: &Engine, ctx: u32, first: u32, second: u32) -> u32 {
     let rest = addps(rest, mulps(s1, b50));
     let rest = mulps(rest, splat0(movss_bits(u)));
     let sum = sum3(addps(part, rest));
-    store_float(rounded(tail - x87_m32(sum.to_bits())))
+    store_float(x87_sub(tail, x87_m32(sum.to_bits())))
 }
 
 // Typed from 00df0870
@@ -202,10 +206,11 @@ pub fn the_two_rows_of_every_axis_follow_the_formulas(e: &mut Engine, context: P
             let l1 = movaps(e, link.wrapping_add(0x10));
             let f3_splat = splat0(movss_bits(f3));
             let f2_value = x87_load32(f2);
-            let scale = store_float(rounded(
-                x87_load32(e.mem.u32(info.wrapping_add(0x40))) * f2_value,
+            let scale = store_float(x87_mul(
+                x87_load32(e.mem.u32(info.wrapping_add(0x40))),
+                f2_value,
             ));
-            let head = rounded(f2_value * x87_m32(e.mem.u32(link.wrapping_sub(4))));
+            let head = x87_mul(f2_value, x87_m32(e.mem.u32(link.wrapping_sub(4))));
             let part = mulps(ga, l0);
             let part = addps(part, mulps(fb, l1));
             let part = addps(part, mulps(d, lm1));
@@ -215,7 +220,7 @@ pub fn the_two_rows_of_every_axis_follow_the_formulas(e: &mut Engine, context: P
             let rest = addps(rest, mulps(diff, lm1));
             let rest = mulps(rest, splat0(movss_bits(scale)));
             let sum = sum3(addps(part, rest));
-            let value = store_float(rounded(head - x87_m32(sum.to_bits())));
+            let value = store_float(x87_sub(head, x87_m32(sum.to_bits())));
             e.mem
                 .set_u32(row.wrapping_add(4 * axis), x87_quiet_bits(value));
 
@@ -225,8 +230,9 @@ pub fn the_two_rows_of_every_axis_follow_the_formulas(e: &mut Engine, context: P
             let s_prev = movaps(e, second.wrapping_sub(0x10));
             let s_here = movaps(e, second);
             let m_value = x87_load32(m);
-            let scale = store_float(rounded(
-                x87_load32(e.mem.u32(info.wrapping_add(0x40))) * m_value,
+            let scale = store_float(x87_mul(
+                x87_load32(e.mem.u32(info.wrapping_add(0x40))),
+                m_value,
             ));
             let part = mulps(a50, s_prev);
             let part = addps(part, mulps(b50, s_here));
@@ -234,9 +240,9 @@ pub fn the_two_rows_of_every_axis_follow_the_formulas(e: &mut Engine, context: P
             let other = mulps(ga, s_prev);
             let other = addps(other, mulps(fb, s_here));
             let other = mulps(other, splat0(c));
-            let tail = rounded(m_value * x87_m32(e.mem.u32(second.wrapping_add(0xc))));
+            let tail = x87_mul(m_value, x87_m32(e.mem.u32(second.wrapping_add(0xc))));
             let sum = sum3(addps(part, other));
-            let value = store_float(rounded(tail - x87_m32(sum.to_bits())));
+            let value = store_float(x87_sub(tail, x87_m32(sum.to_bits())));
             e.mem
                 .set_u32(row.wrapping_add(0x10 + 4 * axis), x87_quiet_bits(value));
             link = link.wrapping_add(0x30);
@@ -271,8 +277,4 @@ pub fn a_single_row_value_matches_the_second_row_of_the_full_pass(
     e.mem.set_u32(at, x87_quiet_bits(value));
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

@@ -110,6 +110,4 @@ pub fn grows_and_frees_a_deep_stack(e: &mut Engine, tree: Ptr, point: u32, callb
     });
 }
 
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

@@ -41,9 +41,8 @@ fn push_realloc(e: &mut Engine, list: u32, value: u32) {
     e.mem.set_u32(data + 4 * (size - 1), value);
 }
 
-
 fn budget_exceeded(e: &mut Engine, this: Ptr<BhkRagdollPenetrationUtil>) -> bool {
-    let now = e.call(GET_TIMER, &args![]).u64();
+    let now = engine_core::typed_call!(crate::bs_core::FAMILY, 0x00aa_4d80, crate::bs_core::bsprecisiontimer::bs_precision_timer_get_timer(e); registers ).u64();
     let start = e.get(this, BhkRagdollPenetrationUtil::timerStart);
     let limit = e.get(this, BhkRagdollPenetrationUtil::timerLimit);
     (now.wrapping_sub(start) as i64) > (limit as i64)
@@ -154,8 +153,6 @@ fn update_system(e: &mut Engine, this: Ptr<BhkRagdollPenetrationUtil>, index: u3
         typed_call!(FAMILY,0x00c7_c030, crate::havok::components::bhkragdollcontroller_update_offset(e, input.cast()));
     });
 }
-
-const GET_TIMER: u32 = 0x00aa_4d80;
 
 fn align_phantom_world(e: &mut Engine, this: Ptr<BhkRagdollPenetrationUtil>, index: u32) {
     let system = system_at(e, this, index);

@@ -593,7 +593,11 @@ pub fn bgs_movie_player_check_continue_playing(e: &mut Engine, this: Ptr, skip: 
     const MANAGER: u32 = 0x011d_ea0c;
     const ARGUMENT: u32 = 5;
     const ARGUMENT_2: u32 = 0x1c;
-    if e.call(0x00ec_1840, &args![this, u32::from(skip)]).u8() == 0 {
+    if !engine_core::typed_call!(
+        crate::draw::FAMILY,
+        0x00ec_1840,
+        crate::draw::movie::continue_playing(e, this, u32::from(skip))
+    ) {
         return false;
     }
     let renderer = engine_core::typed_call!(
@@ -619,7 +623,11 @@ pub fn bgs_movie_player_check_continue_playing(e: &mut Engine, this: Ptr, skip: 
         0x0087_7720,
         crate::game_update::readers::controls(e, crate::word_as(manager))
     );
-    e.call(0x00a2_3010, &args![controls]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00a2_3010,
+        crate::bs_core::xcontrols::controls_poll(e, crate::word_as(controls))
+    );
     if (engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x00a2_4660,
@@ -645,10 +653,22 @@ pub fn bgs_movie_player_check_continue_playing(e: &mut Engine, this: Ptr, skip: 
         .u32()
             != 0)
     {
-        if e.call(0x00ec_17c0, &args![this]).u8() != 0 {
-            e.call(0x00ec_29b0, &args![this]);
+        if engine_core::typed_call!(
+            crate::draw::FAMILY,
+            0x00ec_17c0,
+            crate::draw::movie::sequence_active(e, this)
+        ) {
+            engine_core::typed_call!(
+                crate::draw::FAMILY,
+                0x00ec_29b0,
+                crate::draw::movie::stop_sequence(e, crate::word_as(this))
+            );
         }
-        e.call(0x00a2_3010, &args![controls]);
+        engine_core::typed_call!(
+            crate::bs_core::FAMILY,
+            0x00a2_3010,
+            crate::bs_core::xcontrols::controls_poll(e, crate::word_as(controls))
+        );
         return false;
     }
     true
@@ -662,7 +682,7 @@ pub fn query_running_package(e: &mut Engine, this: Ptr) -> u8 {
     if package == 0 {
         return 0;
     }
-    if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x005e_0830, crate::forms::run_005e::set_name_then_slot(e, crate::word_as(this), crate::word_as(package), 1u8); words this, package, 1u32)).bool() {
+    if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x005e_0830, crate::forms::run_005e::set_name_then_slot(e, crate::word_as(this), crate::word_as(package), 1u8); registers this, package, 1u32)).bool() {
         return 0;
     }
     let result = e.vcall(this.addr(), SLOT, &args![]).u8();

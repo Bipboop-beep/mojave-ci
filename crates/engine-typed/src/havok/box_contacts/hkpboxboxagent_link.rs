@@ -77,7 +77,6 @@ pub(in crate::havok) fn time_stamp_low() -> u32 {
         .unwrap_or(0)
 }
 
-
 // Typed from 00d40280
 pub fn hkp_box_box_agent_process_collision(
     e: &mut Engine,

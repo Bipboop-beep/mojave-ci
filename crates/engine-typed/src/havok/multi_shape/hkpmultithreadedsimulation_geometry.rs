@@ -76,7 +76,6 @@ pub(in crate::havok) fn release_block(e: &mut Engine, data: u32, capacity: u32, 
 
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
-
 const RELEASE_REFERENCE: u32 = 0x00c9_05b0;
 
 pub(in crate::havok) fn add_to_word(e: &mut Engine, addr: u32, amount: i32) {

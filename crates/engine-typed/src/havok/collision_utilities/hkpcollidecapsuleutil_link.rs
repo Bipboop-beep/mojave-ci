@@ -37,7 +37,7 @@ pub fn hk_collide_capsule_util_manifold_caps_vs_caps(
     radius_b: f32,
     out: Ptr,
 ) -> u32 {
-    if crate::native::float_precision() {
+    if crate::native::float_precision() || crate::native::directed_rounding() {
         manifold::<crate::native::Main24>(e, capsule_a, radius_a, capsule_b, radius_b, out)
     } else {
         manifold::<f64>(e, capsule_a, radius_a, capsule_b, radius_b, out)
@@ -240,7 +240,8 @@ fn manifold<R: crate::native::Real>(
                 {
                     break 'contact;
                 }
-                let root = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,f64::from(squared)); registers f64::from(squared)).f32();
+                let root_ret = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,f64::from(squared)); registers f64::from(squared));
+                let root = f32::from_bits(engine_core::x87::x87_store32(root_ret.st0));
                 let normal = if EPSILON < squared {
                     normalize_estimate(offset)
                 } else {

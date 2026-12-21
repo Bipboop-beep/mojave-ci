@@ -161,7 +161,6 @@ const CELL_VTABLE: u32 = 0x0102_e9b4;
 const CINFO_SET_GRAVITY: u32 = 0x004a_3f10;
 const CINFO_SIZE: u32 = 0xf0;
 const COLLISION_WORLD_CONSTRUCT: u32 = 0x0062_1d10;
-const CREATE_DIRECTORY: u32 = 0x00b0_0800;
 const DATA: u32 = u32::from_le_bytes(*b"DATA");
 const DEBUG_PRINT: u32 = 0x005b_5e40;
 const DEBUG_PRINT_LINE: u32 = 0x005b_5e40;
@@ -325,8 +324,6 @@ const MODEL_LOADER_SINGLETON: u32 = 0x011c_3b3c;
 const MODEL_TEST_SLOT: u32 = 0x10;
 const MODEL_TYPE_ACCEPTED: u32 = 6;
 const MORPH_CONTROLLER_TYPE: u32 = 0x011f_3728;
-const MULTI_BOUND_AABB_CONSTRUCT: u32 = 0x00c3_7ec0;
-const MULTI_BOUND_CONSTRUCT: u32 = 0x00c3_5e00;
 const NAME_SLOT: u32 = 0x130;
 const NAV_POINTER_FROM_RAW: u32 = 0x0046_4fc0;
 const NI_ARRAY_COMPACT: u32 = 0x0060_0bc0;
@@ -340,9 +337,6 @@ const OWNER_QUERY_SLOT: u32 = 0x100;
 const PATH_BUFFER_SIZE: u32 = 0x104;
 const PLAYER_HELPER_FORM: u32 = 0x011c_a254;
 const PLAYER_OBJECT: u32 = 0x011d_ea3c;
-const PORTAL_ALWAYS_RENDER_ADD: u32 = 0x00c5_b1c0;
-const PORTAL_ALWAYS_RENDER_REMOVE: u32 = 0x00c5_ba50;
-const PORTAL_ALWAYS_RENDER_SET: u32 = 0x00c5_b9a0;
 const PORTAL_GEOMETRY_NAME: u32 = 0x0102_ed50;
 const RADIANS_TO_DEGREES: u32 = 0x0102_f248;
 const REFERENCE_DEFER_SLOT: u32 = 0x1cc;
@@ -381,7 +375,6 @@ const SEEN_DATA_SAVE_GAME_SLOT: u32 = 0x10;
 const SEEN_DATA_SIZE_SLOT: u32 = 0x08;
 const SETTING_LIMIT_DOUBLE: u32 = 0x0101_6968;
 const SETTING_LIMIT_FLOAT: u32 = 0x0101_8bfc;
-const SET_PROPERTY_FADE_ALPHA: u32 = 0x00b6_bb30;
 const SOURCE_FILE: u32 = 0x0102_ed68;
 const SOURCE_FILE_NAME: u32 = 0x0102_ed68;
 const STATE_OBJECT_SINGLETON: u32 = 0x011d_e134;
@@ -4013,7 +4006,7 @@ pub fn tes_object_cell_load_3d(e: &mut Engine, this: Ptr<TESObjectCELL>) -> Ptr 
             let bound = if block.is_null() {
                 Ptr::NULL
             } else {
-                e.call(MULTI_BOUND_CONSTRUCT, &args![block]).ptr::<()>()
+                engine_core::typed_call!(crate::multibound::FAMILY, 0x00c3_5e00, crate::multibound::bsmultibound::bs_multi_bound_bs_multi_bound(e,crate::word_as(block)); registers block).ptr::<()>()
             };
             let block = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::crt::FAMILY,
@@ -4024,7 +4017,7 @@ pub fn tes_object_cell_load_3d(e: &mut Engine, this: Ptr<TESObjectCELL>) -> Ptr 
             let shape = if block.is_null() {
                 Ptr::NULL
             } else {
-                e.call(MULTI_BOUND_AABB_CONSTRUCT, &args![block])
+                engine_core::typed_call!(crate::multibound::FAMILY, 0x00c3_7ec0, crate::multibound::bsmultiboundaabb::bs_multi_bound_aabb_bs_multi_bound_aabb(e,crate::word_as(block)); registers block)
                     .ptr::<()>()
             };
             engine_core::typed_call!(
@@ -4468,12 +4461,12 @@ pub fn tes_object_cell_attach_to_world(e: &mut Engine, this: Ptr<TESObjectCELL>,
         );
         if engine_core::typed_call!(crate::culling::FAMILY, 0x00c5_b5d0, crate::culling::shared::always_render_count(e, crate::word_as(options)); registers options).u32() == 0 {
             let node_a = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_97a0, crate::cell_refs::components::tesobjectcell_query_argument(e, crate::word_as(this))).addr();
-            e.call(PORTAL_ALWAYS_RENDER_ADD, &args![options, node_a]);
+            engine_core::typed_call!(crate::multibound::FAMILY,0x00c5_b1c0,crate::multibound::portals::queue_attach(e,crate::word_as(options),crate::word_as(node_a)));
             let node_b = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_a050, crate::cell_refs::components::tesobjectcell_query(e, crate::word_as(this))).addr();
-            e.call(PORTAL_ALWAYS_RENDER_ADD, &args![options, node_b]);
+            engine_core::typed_call!(crate::multibound::FAMILY,0x00c5_b1c0,crate::multibound::portals::queue_attach(e,crate::word_as(options),crate::word_as(node_b)));
             let table = engine_core::typed_call!(crate::multibound::FAMILY, 0x0045_0b80, crate::multibound::getters::shadow_scene_node(e, 0u32));
             let child = engine_core::typed_call!(crate::multibound::FAMILY, 0x0045_bc00, crate::multibound::getters::node_child(e, crate::word_as(table), 5u32));
-            e.call(PORTAL_ALWAYS_RENDER_ADD, &args![options, child]);
+            engine_core::typed_call!(crate::multibound::FAMILY,0x00c5_b1c0,crate::multibound::portals::queue_attach(e,crate::word_as(options),crate::word_as(child)));
         }
         let child = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::multibound::FAMILY,
@@ -4496,25 +4489,57 @@ pub fn tes_object_cell_attach_to_world(e: &mut Engine, this: Ptr<TESObjectCELL>,
             0x0054_aa60,
             crate::cell_refs::components::tesobjectcell_query_argument_2(e, crate::word_as(this))
         );
-        e.call(PORTAL_ALWAYS_RENDER_SET, &args![options, node]);
+        engine_core::typed_call!(
+            crate::multibound::FAMILY,
+            0x00c5_b9a0,
+            crate::multibound::portals::add_unbound(
+                e,
+                crate::word_as(options),
+                crate::word_as(node)
+            )
+        );
         let node = engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0054_a050,
             crate::cell_refs::components::tesobjectcell_query(e, crate::word_as(this))
         );
-        e.call(PORTAL_ALWAYS_RENDER_SET, &args![options, node]);
+        engine_core::typed_call!(
+            crate::multibound::FAMILY,
+            0x00c5_b9a0,
+            crate::multibound::portals::add_unbound(
+                e,
+                crate::word_as(options),
+                crate::word_as(node)
+            )
+        );
         let child = engine_core::typed_call!(
             crate::multibound::FAMILY,
             0x0045_6fc0,
             crate::multibound::getters::cell_child(e, crate::word_as(this), 2u32)
         );
-        e.call(PORTAL_ALWAYS_RENDER_SET, &args![options, child]);
+        engine_core::typed_call!(
+            crate::multibound::FAMILY,
+            0x00c5_b9a0,
+            crate::multibound::portals::add_unbound(
+                e,
+                crate::word_as(options),
+                crate::word_as(child)
+            )
+        );
         let node = engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0052_4cf0,
             crate::dispatch::forward::tesobjectweap_forward(e, crate::word_as(this))
         );
-        e.call(PORTAL_ALWAYS_RENDER_SET, &args![options, node]);
+        engine_core::typed_call!(
+            crate::multibound::FAMILY,
+            0x00c5_b9a0,
+            crate::multibound::portals::add_unbound(
+                e,
+                crate::word_as(options),
+                crate::word_as(node)
+            )
+        );
         e.set(this, TESObjectCELL::bCellDetached, false);
     });
 }
@@ -4699,26 +4724,58 @@ pub fn tes_object_cell_detach(e: &mut Engine, this: Ptr<TESObjectCELL>, detach_h
             crate::cell_refs::components::tesobjectcell_query_argument_2(e, crate::word_as(this))
         )
         .addr();
-        e.call(PORTAL_ALWAYS_RENDER_REMOVE, &args![options, node_c]);
+        engine_core::typed_call!(
+            crate::multibound::FAMILY,
+            0x00c5_ba50,
+            crate::multibound::portals::remove_unbound(
+                e,
+                crate::word_as(options),
+                crate::word_as(node_c)
+            )
+        );
         let node_b = engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0054_a050,
             crate::cell_refs::components::tesobjectcell_query(e, crate::word_as(this))
         )
         .addr();
-        e.call(PORTAL_ALWAYS_RENDER_REMOVE, &args![options, node_b]);
+        engine_core::typed_call!(
+            crate::multibound::FAMILY,
+            0x00c5_ba50,
+            crate::multibound::portals::remove_unbound(
+                e,
+                crate::word_as(options),
+                crate::word_as(node_b)
+            )
+        );
         let child = engine_core::typed_call!(
             crate::multibound::FAMILY,
             0x0045_6fc0,
             crate::multibound::getters::cell_child(e, crate::word_as(this), 2u32)
         );
-        e.call(PORTAL_ALWAYS_RENDER_REMOVE, &args![options, child]);
+        engine_core::typed_call!(
+            crate::multibound::FAMILY,
+            0x00c5_ba50,
+            crate::multibound::portals::remove_unbound(
+                e,
+                crate::word_as(options),
+                crate::word_as(child)
+            )
+        );
         let node_d = engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0052_4cf0,
             crate::dispatch::forward::tesobjectweap_forward(e, crate::word_as(this))
         );
-        e.call(PORTAL_ALWAYS_RENDER_REMOVE, &args![options, node_d]);
+        engine_core::typed_call!(
+            crate::multibound::FAMILY,
+            0x00c5_ba50,
+            crate::multibound::portals::remove_unbound(
+                e,
+                crate::word_as(options),
+                crate::word_as(node_d)
+            )
+        );
     }
     engine_core::typed_call!(
         crate::game_update::FAMILY,
@@ -5922,7 +5979,15 @@ pub fn prepare_reference_models(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                     crate::word_as(model)
                 )
             );
-            e.call(SET_PROPERTY_FADE_ALPHA, &args![model, 1.0f32]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_bb30,
+                crate::shader::shader_util::fade_alpha(
+                    e,
+                    crate::word_as(model),
+                    crate::word_as(1.0f32)
+                )
+            );
         }
     });
 }
@@ -6223,7 +6288,15 @@ pub fn finish_detail_fade(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                     crate::word_as(node)
                 )
             );
-            e.call(SET_PROPERTY_FADE_ALPHA, &args![node, 1.0f32]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_bb30,
+                crate::shader::shader_util::fade_alpha(
+                    e,
+                    crate::word_as(node),
+                    crate::word_as(1.0f32)
+                )
+            );
         }
     });
     let fade: f32 = e.global(LOD_FADE_VALUE);
@@ -6583,7 +6656,11 @@ pub fn tes_object_cell_save_render_failure_data(e: &mut Engine, record: Ptr) {
         e.set_global(LAST_RENDER_FAILURE_CELL, 0u32);
         return;
     }
-    e.call(CREATE_DIRECTORY, &args![RTF_DIRECTORY_NAME]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00b0_0800,
+        crate::dispatch::callbacks::create_game_directory(e, RTF_DIRECTORY_NAME)
+    );
 
     e.with_stack(2 * PATH_BUFFER_SIZE + 12, |e, frame| {
         let path = frame.addr();

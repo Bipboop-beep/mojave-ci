@@ -37,11 +37,6 @@ const LOOK_AT: u32 = 0x38;
 /// `IsEqual` (`00a6cc80`), `ProcessClone` (`00a6d0c0`), `LoadBinary` (`00a6d5e0`),
 /// `SaveBinary` (`00a6d730`) and `GetViewerStrings` (`00a6d830`), all thiscall.
 const TIME_CONTROLLER_REGISTER_STREAMABLES: u32 = 0x00a6_d0f0;
-/// `NiStream::GetObjectFromLinkID` (`00a63430`) and `00a645b0` (thiscall on the stream); the
-/// stream's `SaveLinkID` (virtual slot `0x30`); the clone map's lookup (`00a53c30`, `(key,
-/// &value)`); `00aa13e0` (cdecl, one word): allocates from the Ni allocator.
-const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
 const SLOT_SAVE_LINK_ID: u32 = 0x30;
 /// Virtual slots on other objects: `RegisterStreamables` (`0x54`) and `IsEqual` (`0x5c`).
 const SLOT_REGISTER_STREAMABLES: u32 = 0x54;
@@ -107,7 +102,11 @@ fn stream_transfer(
 /// look-at object from the stream's next link (not counted).
 pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d500, crate::nimain::time_controller::link_object(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
-    let look_at = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let look_at = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    );
     e.mem.set_u32(this.addr().wrapping_add(LOOK_AT), look_at);
 }
 
@@ -505,7 +504,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             stream_transfer(e, stream, input.0, input.1, flags, 2, slot.addr());
         });
     }
-    e.call(STREAM_READ_LINK_ID, &args![stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_45b0,
+        crate::nimain::stream::read_link_id(e, Ptr::new(stream))
+    );
 }
 
 // Typed from 00a4cea0

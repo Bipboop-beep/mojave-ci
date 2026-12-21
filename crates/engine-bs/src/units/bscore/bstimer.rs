@@ -8,7 +8,7 @@ use crate::prelude::*;
 const SLEEP_IMPORT: u32 = 0x00fd_f104;
 /// `0.0` (`double`), the value `fClamp` is compared with.
 const ZERO: u32 = 0x0101_2060;
-/// `0.001` (`double`): milliseconds to seconds.
+/// Milliseconds to seconds, stored as the exact widening of 0.001f32.
 const MILLISECONDS_TO_SECONDS: u32 = 0x0101_6978;
 /// `BSTimer::fGlobalTimeMultiplier` (Xbox PDB static `float`).
 const GLOBAL_TIME_MULTIPLIER: u32 = 0x011a_c3a0;
@@ -61,15 +61,14 @@ fn truncate_to_i64(value: f64) -> i64 {
 /// seconds goes to `fDeltaUnmodified`, and `fDelta` is that times
 /// `fGlobalTimeMultiplier`.
 pub fn fn_00aa4ee0(e: &mut Engine, this: Ptr<BSTimer>, now: u32) {
+    let mut time = now.wrapping_sub(e.get(this, BSTimer::iFirstTime));
     if e.get(this, BSTimer::cDisableCounter) != 0 {
         e.set(this, BSTimer::fDelta, 0.0);
         return;
     }
-    let milliseconds_to_seconds: f64 = e.global(MILLISECONDS_TO_SECONDS);
-    let mut time = now.wrapping_sub(e.get(this, BSTimer::iFirstTime));
     let clamp = e.get(this, BSTimer::fClamp);
     let zero: f64 = e.global(ZERO);
-    if f64::from(clamp) == zero {
+    if x87_load32(clamp.to_bits()) == zero {
         let mut elapsed = time.wrapping_sub(e.get(this, BSTimer::iLastTime));
         if elapsed == 0 {
             e.set(this, BSTimer::bZeroDelta, true);
@@ -84,10 +83,11 @@ pub fn fn_00aa4ee0(e: &mut Engine, this: Ptr<BSTimer>, now: u32) {
             e.call(SLEEP_IMPORT, &args![10 - elapsed]);
             elapsed = 10;
         }
-        let seconds = x87_mul(f64::from(elapsed), milliseconds_to_seconds);
+        let seconds = x87_mul(f64::from(elapsed), e.global(MILLISECONDS_TO_SECONDS));
         e.set(this, BSTimer::fDelta, f32::from_bits(x87_store32(seconds)));
     } else {
         let remainder = e.get(this, BSTimer::fClampRemainder);
+        let clamp = e.get(this, BSTimer::fClamp);
         let sum = x87_add(x87_load32(remainder.to_bits()), x87_m32(clamp.to_bits()));
         e.set(
             this,
@@ -108,7 +108,11 @@ pub fn fn_00aa4ee0(e: &mut Engine, this: Ptr<BSTimer>, now: u32) {
             f32::from_bits(x87_store32(rest)),
         );
         time = e.get(this, BSTimer::iLastTime).wrapping_add(whole);
-        let seconds = x87_mul(x87_load32(clamp.to_bits()), milliseconds_to_seconds);
+        let clamp = e.get(this, BSTimer::fClamp);
+        let seconds = x87_mul(
+            x87_load32(clamp.to_bits()),
+            e.global(MILLISECONDS_TO_SECONDS),
+        );
         e.set(this, BSTimer::fDelta, f32::from_bits(x87_store32(seconds)));
     }
     e.set(this, BSTimer::iLastTime, time);
@@ -118,6 +122,7 @@ pub fn fn_00aa4ee0(e: &mut Engine, this: Ptr<BSTimer>, now: u32) {
         BSTimer::fDeltaUnmodified,
         f32::from_bits(x87_quiet_bits(delta.to_bits())),
     );
+    let delta = e.get(this, BSTimer::fDelta);
     let multiplier: u32 = e.global(GLOBAL_TIME_MULTIPLIER);
     let scaled = x87_mul(x87_load32(delta.to_bits()), x87_m32(multiplier));
     e.set(this, BSTimer::fDelta, f32::from_bits(x87_store32(scaled)));
@@ -129,7 +134,8 @@ pub fn fn_00aa4ee0(e: &mut Engine, this: Ptr<BSTimer>, now: u32) {
 /// themselves (saving the times relative to now, which `Enable` turns back).
 pub fn bs_timer_disable(e: &mut Engine, this: Ptr<BSTimer>) {
     let counter = e.get(this, BSTimer::cDisableCounter);
-    e.set(this, BSTimer::cDisableCounter, counter.wrapping_add(1));
+    let next = e.get(this, BSTimer::cDisableCounter).wrapping_add(1);
+    e.set(this, BSTimer::cDisableCounter, next);
     if counter != 0 {
         return;
     }
@@ -179,9 +185,10 @@ pub fn bs_timer_set_global_time_multiplier(
     value: u32,
     immediate: u32,
 ) {
+    let use_target = e.mem.u8(this.addr() + USE_TARGET);
     e.mem
         .set_u32(GLOBAL_TIME_MULTIPLIER_TARGET, x87_quiet_bits(value));
-    if e.mem.u8(this.addr() + USE_TARGET) != 0 {
+    if use_target != 0 {
         if immediate & 0xff != 0 {
             let target = x87_quiet_bits(e.mem.u32(GLOBAL_TIME_MULTIPLIER_TARGET));
             e.mem.set_u32(GLOBAL_TIME_MULTIPLIER, target);
@@ -210,29 +217,29 @@ pub fn bs_timer_set_global_time_multiplier(
 pub fn fn_00aa4e40(e: &mut Engine) {
     let target = |e: &Engine| x87_load32(e.mem.u32(GLOBAL_TIME_MULTIPLIER_TARGET));
     let multiplier = |e: &Engine| x87_load32(e.mem.u32(GLOBAL_TIME_MULTIPLIER));
-    let rate = x87_load32(e.mem.u32(GLOBAL_TIME_MULTIPLIER_RATE));
+    let rate = |e: &Engine| x87_load32(e.mem.u32(GLOBAL_TIME_MULTIPLIER_RATE));
     // FLD mult; FLD target; FCOMPP; TEST AH,0x41; JNZ: falls through when target > mult.
-    if target(e) > multiplier(e) {
-        let factor = x87_add(rate, 1.0);
+    if multiplier(e) < target(e) {
+        let factor = x87_add(rate(e), 1.0);
         let grown = x87_mul(factor, x87_m32(e.mem.u32(GLOBAL_TIME_MULTIPLIER)));
         e.mem.set_u32(GLOBAL_TIME_MULTIPLIER, x87_store32(grown));
         // TEST AH,5; JP: capped when target < mult.
-        if target(e) < multiplier(e) {
+        if multiplier(e) > target(e) {
             let capped = x87_quiet_bits(e.mem.u32(GLOBAL_TIME_MULTIPLIER_TARGET));
             e.mem.set_u32(GLOBAL_TIME_MULTIPLIER, capped);
         }
         return;
     }
     // TEST AH,5; JP: only target < mult goes on.
-    if !(target(e) < multiplier(e)) {
+    if !(multiplier(e) > target(e)) {
         return;
     }
     // FLD rate; FLD1; FSUBRP (DE E1): 1 - rate.
-    let factor = x87_sub(1.0, rate);
+    let factor = x87_sub(1.0, rate(e));
     let shrunk = x87_mul(factor, x87_m32(e.mem.u32(GLOBAL_TIME_MULTIPLIER)));
     e.mem.set_u32(GLOBAL_TIME_MULTIPLIER, x87_store32(shrunk));
     // TEST AH,0x41; JNZ: raised to the target when target > mult.
-    if target(e) > multiplier(e) {
+    if multiplier(e) < target(e) {
         let raised = x87_quiet_bits(e.mem.u32(GLOBAL_TIME_MULTIPLIER_TARGET));
         e.mem.set_u32(GLOBAL_TIME_MULTIPLIER, raised);
     }
@@ -247,6 +254,7 @@ pub fn bs_timer_enable(e: &mut Engine, this: Ptr<BSTimer>) {
     if counter == 0 {
         return;
     }
+    let counter = e.get(this, BSTimer::cDisableCounter);
     e.set(this, BSTimer::cDisableCounter, counter.wrapping_sub(1));
     if e.get(this, BSTimer::cDisableCounter) != 0 {
         return;

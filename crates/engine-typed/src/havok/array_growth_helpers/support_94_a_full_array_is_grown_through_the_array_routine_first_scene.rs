@@ -495,6 +495,4 @@ pub fn normalises_four_vectors_and_crosses_two_pairs(
     );
 }
 
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

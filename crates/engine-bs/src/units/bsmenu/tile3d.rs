@@ -276,7 +276,7 @@ pub fn tile_3d_make_node(e: &mut Engine, this: Ptr<Tile3D>) -> Ptr {
         e.call(NI_NODE_CONSTRUCTOR, &args![block, 0u32]).u32()
     };
     e.call(NI_POINTER_ASSIGN, &args![this.byte_add(0x2c), node]);
-    tile_3d_update_nif(e, this);
+    e.call(0x00a2_0980, &args![this]);
     if !e.get(tile, Tile::spModel).is_null() {
         let parent_tile = e.get(tile, Tile::pParent);
         let mut parent = e.call(TILE_GET_PARENT_MODEL, &args![parent_tile]).u32();
@@ -353,11 +353,11 @@ pub fn tile_3d_update_nif(e: &mut Engine, this: Ptr<Tile3D>) {
             .call(INTERFACE_COPY_OR_DEEP_COPY_NODE, &args![model])
             .u32();
     }
-    tile_3d_find_manager_node(e, this, Ptr::new(model));
+    e.call(0x00a2_0c80, &args![this, model]).bool();
     let node = e.get(tile, Tile::spModel);
     e.call(CHILDREN_REMOVE_ALL, &args![node.addr() + 0x9c]);
-    tile_3d_remove_properties(e, this, Ptr::new(model));
-    tile_3d_setup_shader_properties_recurse(e, this, Ptr::new(model));
+    e.call(0x00a2_0ba0, &args![this, model]);
+    e.call(0x00a2_1340, &args![this, model]);
     let node = e.get(tile, Tile::spModel);
     e.vcall(node.addr(), NODE_ATTACH_CHILD_SLOT, &args![model, 1u32]);
     e.call(TILE_SET_FLOAT, &args![this, TRAIT_LOCUS, 1.0f32, 1u32]);
@@ -389,7 +389,7 @@ pub fn tile_3d_remove_properties(e: &mut Engine, this: Ptr<Tile3D>, node: Ptr) {
             e.call(NI_AV_OBJECT_REMOVE_PROPERTY, &args![child, 2u32]);
             let sub = e.vcall(child, IS_NODE_SLOT, &args![]).u32();
             if sub != 0 {
-                tile_3d_remove_properties(e, this, Ptr::new(sub));
+                e.call(0x00a2_0ba0, &args![this, sub]);
             }
         }
         i += 1;
@@ -479,7 +479,7 @@ pub fn fn_00a20cc0(e: &mut Engine, this: Ptr<Tile3D>, name: Ptr) -> bool {
     if !current.is_null() {
         // `NiControllerSequence::m_eState` (+0x44).
         if e.mem.u32(current.addr() + 0x44) == 1 {
-            fn_00a20ed0(e, this, 1.0, true);
+            e.call(0x00a2_0ed0, &args![this, 1.0f32, true]).bool();
         }
         let current = e.get(this, Tile3D::pCurrentSequence);
         e.vcall(
@@ -538,8 +538,8 @@ pub fn fn_00a20ed0(e: &mut Engine, this: Ptr<Tile3D>, time: f32, force: bool) ->
                 u32::from(e.get(this, Tile3D::strCurrentNameLength))
             };
             if length != 0 {
-                let text = Ptr::new(e.get(this, Tile3D::strCurrentName));
-                if !fn_00a20cc0(e, this, text) {
+                let text = e.get(this, Tile3D::strCurrentName);
+                if !e.call(0x00a2_0cc0, &args![this, text]).bool() {
                     e.call(BS_STRING_SET, &args![current_name, 0u32, 0u32]);
                 }
             }
@@ -686,7 +686,7 @@ pub fn tile_3d_setup_shader_properties_recurse(e: &mut Engine, this: Ptr<Tile3D>
             let child = child_at(e, node.addr(), i);
             let sub = e.vcall(child, IS_NODE_SLOT, &args![]).u32();
             if sub != 0 {
-                tile_3d_setup_shader_properties_recurse(e, this, Ptr::new(sub));
+                e.call(0x00a2_1340, &args![this, sub]);
             }
         }
         i += 1;

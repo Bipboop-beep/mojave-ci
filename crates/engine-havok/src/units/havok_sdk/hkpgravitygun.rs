@@ -299,7 +299,9 @@ pub fn gravity_gun_push(e: &mut Engine, this: Ptr, transform: Ptr, body: Ptr, wo
         e.mem.set_u8(held + 0x2a, 6);
         return;
     }
-    let picked = e.call(0x00e4_5a60, &args![this, transform, body.addr(), world]).u32();
+    let picked = e
+        .call(0x00e4_5a60, &args![this, transform, body.addr(), world])
+        .u32();
     if picked != 0 {
         let factor = e.mem.f32(gun + 0x38);
         apply_impulse(e, picked, mul([factor; 4], load_vec(e, transform.addr())));
@@ -369,7 +371,9 @@ pub fn take_object(e: &mut Engine, this: Ptr, body: u32) {
 /// the pull impulse (`+0x38`) times the transform's first vector.
 pub fn gravity_gun_pull(e: &mut Engine, this: Ptr, transform: Ptr, body: Ptr, world: Ptr) {
     let gun = this.addr();
-    let picked = e.call(0x00e4_5a60, &args![this, transform, body.addr(), world]).u32();
+    let picked = e
+        .call(0x00e4_5a60, &args![this, transform, body.addr(), world])
+        .u32();
     if picked == 0 {
         return;
     }

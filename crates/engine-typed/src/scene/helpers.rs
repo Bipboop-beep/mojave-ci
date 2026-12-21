@@ -192,6 +192,19 @@ pub fn heap_context(e: &mut Engine) -> u32 {
     at(e, block, HEAP_CONTEXT)
 }
 
+pub(crate) fn in_context<R>(
+    e: &mut Engine,
+    context: u32,
+    body: impl FnOnce(&mut Engine) -> R,
+) -> R {
+    let tls = e.tls();
+    let saved = e.mem.u32(tls + HEAP_CONTEXT);
+    e.mem.set_u32(tls + HEAP_CONTEXT, context);
+    let result = body(e);
+    e.mem.set_u32(tls + HEAP_CONTEXT, saved);
+    result
+}
+
 // Typed from 00404f30
 /// The running thread's heap context set (`cdecl(value)`).
 pub fn set_heap_context(e: &mut Engine, value: u32) {

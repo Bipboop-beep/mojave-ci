@@ -23,8 +23,6 @@ const MATRIX_EQ: u32 = 0x004d_9ae0;
 const POINTER_ASSIGN: u32 = 0x0066_b0d0;
 const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const AV_DESTRUCT: u32 = 0x00a5_a390;
-const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
-const STREAM_GET_COUNT: u32 = 0x00a6_3460;
 const POINT_LIGHT_CONSTRUCT: u32 = 0x00a7_d670;
 const POINT_LIGHT_COPY_MEMBERS: u32 = 0x00a7_d6a0;
 const NOTHING_STUB: u32 = 0x00a8_9af0;
@@ -60,8 +58,6 @@ fn setup_world(e: &mut Engine) {
     e.register(NOTHING_STUB, |_, _| Ret::default());
     e.register(MATRIX_EQ, |_, _| 1u32.into_ret());
     e.register(COLORS_DIFFER, |_, _| 0u32.into_ret());
-    e.register(STREAM_GET_COUNT, |_, _| 0u32.into_ret());
-    e.register(STREAM_GET_OBJECT, |_, _| 0u32.into_ret());
     e.register(FAKE_READ, |_, a| a[2].into_ret());
     e.register(FAKE_WRITE, |_, a| a[2].into_ret());
     e.register(FAKE_SAVE_LINK, |_, _| Ret::default());

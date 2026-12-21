@@ -47,10 +47,14 @@ const AFTER_MOUSE: u32 = 0x00a2_32c0;
 
 /// One device: acquire it; on `DI_OK` or `S_FALSE` (already acquired) poll it and read its
 /// state into `state` (`size` bytes); otherwise clear `state`.
-fn read_device(e: &mut Engine, device: u32, state: u32, size: u32) {
+fn read_device(e: &mut Engine, slot: u32, state: u32, size: u32) {
+    // Each callback can replace the device for the next operation.
+    let device = e.mem.u32(slot);
     let result = e.vcall(device, ACQUIRE, &args![]).u32();
     if result == 0 || result == 1 {
+        let device = e.mem.u32(slot);
         e.vcall(device, POLL, &args![]);
+        let device = e.mem.u32(slot);
         e.vcall(device, GET_DEVICE_STATE, &args![size, state]);
     } else {
         e.call(MEMSET, &args![state, 0u32, size]);
@@ -86,8 +90,8 @@ pub fn controls_poll(e: &mut Engine, this: Ptr) {
                 JOYSTICK_STATE_SIZE
             ],
         );
-        let device = e.mem.u32(base + JOYSTICK_DEVICES + 4 * i as u32);
-        read_device(e, device, at + JOYSTICK_STATES, JOYSTICK_STATE_SIZE);
+        let slot = base + JOYSTICK_DEVICES + 4 * i as u32;
+        read_device(e, slot, at + JOYSTICK_STATES, JOYSTICK_STATE_SIZE);
         i += 1;
     }
     if e.mem.u32(base + KEYBOARD) != 0 {
@@ -99,8 +103,12 @@ pub fn controls_poll(e: &mut Engine, this: Ptr) {
                 KEYBOARD_STATE_SIZE
             ],
         );
-        let keyboard = e.mem.u32(base + KEYBOARD);
-        read_device(e, keyboard, base + KEYBOARD_STATE, KEYBOARD_STATE_SIZE);
+        read_device(
+            e,
+            base + KEYBOARD,
+            base + KEYBOARD_STATE,
+            KEYBOARD_STATE_SIZE,
+        );
     }
     if e.mem.u32(base + MOUSE) != 0 {
         e.call(
@@ -108,8 +116,7 @@ pub fn controls_poll(e: &mut Engine, this: Ptr) {
             &args![base + MOUSE_LAST, base + MOUSE_STATE, MOUSE_STATE_SIZE],
         );
         e.call(MEMSET, &args![base + MOUSE_CLEARED, 0u32, 8u32]);
-        let mouse = e.mem.u32(base + MOUSE);
-        read_device(e, mouse, base + MOUSE_STATE, MOUSE_STATE_SIZE);
+        read_device(e, base + MOUSE, base + MOUSE_STATE, MOUSE_STATE_SIZE);
         e.call(AFTER_MOUSE, &args![this]);
     }
 }
@@ -228,11 +235,14 @@ fn fistp32_chop(x: X87Ext) -> u32 {
 /// One motor's strength for `XInputSetState`: 0xffff when the strength truncated to an
 /// integer has a low half word above 1 (`MOVZX`, `CMP 1`, `JLE`), otherwise the low half word of
 /// `strength * [010217d0]` truncated.
-fn motor_speed(strength: X87Ext, scale: X87Ext) -> u16 {
+fn motor_speed(e: &Engine, strength: X87Ext) -> u16 {
     if (fistp32_chop(strength) & 0xffff) as i32 > 1 {
         0xffff
     } else {
-        (fistp32_chop(x87_fmul(strength, scale)) & 0xffff) as u16
+        (fistp32_chop(x87_fmul(
+            strength,
+            X87Ext::load64(e.mem.f64(STRENGTH_SCALE)),
+        )) & 0xffff) as u16
     }
 }
 
@@ -286,19 +296,19 @@ pub fn controls_rumble(
     e.mem.set_u8(effect.wrapping_add(0x10), byte_10 as u8);
     e.mem.set_u32(effect.wrapping_add(0x14), 0);
     e.mem.set_u32(effect.wrapping_add(0x1c), 0);
-    let scale = X87Ext::load64(f64::from_bits(e.mem.u64(STRENGTH_SCALE)));
+    let scale = |e: &Engine| X87Ext::load64(e.mem.f64(STRENGTH_SCALE));
     let right = X87Ext::load32(right);
     let left = X87Ext::load32(left);
-    let level = x87_fistp64_chop(x87_fmul(right, scale)) as u32;
+    let level = x87_fistp64_chop(x87_fmul(right, scale(e))) as u32;
     e.mem.set_u32(effect, level);
     let queue = e.mem.u32(base + RUMBLE_QUEUE);
     e.call(QUEUE_ADD, &args![queue, 1u32, effect]);
-    let level = x87_fistp64_chop(x87_fmul(left, scale)) as u32;
+    let level = x87_fistp64_chop(x87_fmul(left, scale(e))) as u32;
     e.mem.set_u32(effect, level);
     let queue = e.mem.u32(base + RUMBLE_QUEUE);
     e.call(QUEUE_ADD, &args![queue, 0u32, effect]);
-    let left_speed = motor_speed(left, scale);
-    let right_speed = motor_speed(right, scale);
+    let left_speed = motor_speed(e, left);
+    let right_speed = motor_speed(e, right);
     e.with_stack(4, |e, vibration| {
         e.mem.set_u16(vibration.addr(), left_speed);
         e.mem.set_u16(vibration.addr() + 2, right_speed);

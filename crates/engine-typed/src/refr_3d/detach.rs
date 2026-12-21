@@ -354,7 +354,15 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
             crate::extra_data::rooms::room(e, crate::word_as(extra))
         );
         if room != 0 {
-            e.call(0x00c5_b060, &args![registry, room]);
+            engine_core::typed_call!(
+                crate::multibound::FAMILY,
+                0x00c5_b060,
+                crate::multibound::portals::remove_room(
+                    e,
+                    crate::word_as(registry),
+                    crate::word_as(room)
+                )
+            );
         }
     } else if base_form(e, me) == e.global::<u32>(super::GLOBAL_MULTIBOUND_BASE) {
         let extra = extra_list(e, me);
@@ -394,10 +402,26 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
                         )
                     );
                 } else {
-                    e.call(0x00c5_aec0, &args![registry, multibound]);
+                    engine_core::typed_call!(
+                        crate::multibound::FAMILY,
+                        0x00c5_aec0,
+                        crate::multibound::portals::remove_occluder(
+                            e,
+                            crate::word_as(registry),
+                            crate::word_as(multibound)
+                        )
+                    );
                 }
             } else {
-                e.call(0x00c5_aec0, &args![registry, multibound]);
+                engine_core::typed_call!(
+                    crate::multibound::FAMILY,
+                    0x00c5_aec0,
+                    crate::multibound::portals::remove_occluder(
+                        e,
+                        crate::word_as(registry),
+                        crate::word_as(multibound)
+                    )
+                );
             }
         }
     } else if base_form(e, me) == e.global::<u32>(super::GLOBAL_PORTAL_MARKER_BASE) {
@@ -465,7 +489,15 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
                         }
                     }
                 } else {
-                    e.call(0x00c5_b190, &args![registry, portal]);
+                    engine_core::typed_call!(
+                        crate::multibound::FAMILY,
+                        0x00c5_b190,
+                        crate::multibound::portals::remove_portal(
+                            e,
+                            crate::word_as(registry),
+                            crate::word_as(portal)
+                        )
+                    );
                 }
             }
         }

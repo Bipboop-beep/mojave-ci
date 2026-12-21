@@ -938,7 +938,7 @@ mod tests {
     fn normal_follows_the_extents() {
         let mut e = Engine::new();
         e.map(0x0103_2000, 0x1000);
-        e.mem.set_f64(FLAT_EXTENT_01032980, 0.0001);
+        e.mem.set_u64(FLAT_EXTENT_01032980, 0x3f1a_36e2_e000_0000);
         e.register(UNITIZE, |e, a| {
             let v: Vec<f64> = (0..3).map(|i| f64::from(e.mem.f32(a[0] + 4 * i))).collect();
             let length = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
@@ -969,7 +969,7 @@ mod tests {
         e.map(0x0109_a000, 0x1000);
         e.mem.set_u32(RAY_START_01015F5C, 0xff7f_ffff);
         e.mem.set_f32(RAY_END_01016970, f32::MAX);
-        e.mem.set_f64(PARALLEL_0109A3A0, 1e-7);
+        e.mem.set_u64(PARALLEL_0109A3A0, 0x3e7a_d7f2_a000_0000);
         let cube = world_box(&mut e, [5.0, 0.0, 0.0], [1.0, 1.0, 1.0]);
         let origin = floats(&mut e, &[0.0, 0.0, 0.0]);
         let beside = floats(&mut e, &[0.0, 3.0, 0.0]);
@@ -980,6 +980,8 @@ mod tests {
         };
         assert!(hits([1.0, 0.0, 0.0], origin));
         assert!(hits([1.0, 0.15, 0.1], origin));
+        assert!(!hits([1e-7, 0.0, 0.0], origin));
+        assert!(hits([f32::from_bits(0x33d6_bf96), 0.0, 0.0], origin));
         // Behind, past the slab, and parallel outside a slab.
         assert!(!hits([-1.0, 0.0, 0.0], origin));
         assert!(!hits([1.0, 0.5, 0.0], origin));

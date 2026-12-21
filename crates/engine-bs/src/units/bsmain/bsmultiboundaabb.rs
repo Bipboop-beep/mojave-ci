@@ -18,9 +18,10 @@
 //! Functions with the compiler's C++ exception-unwinding frame (`FS:[0]`) or
 //! its stack-cookie check (`00ec408c`) are marked `Translation incomplete`.
 
-#[allow(unused_imports)]
 use crate::prelude::*;
 use crate::types::NiPoint3;
+#[allow(unused_imports)]
+use engine_core::x87::{x87_add, x87_load32, x87_m32, x87_sub, X87Ext};
 
 /// Address of the `BSMultiBoundAABB` vtable.
 pub(crate) const BS_MULTI_BOUND_AABB_VTABLE: u32 = 0x0101_e8e4;
@@ -118,7 +119,7 @@ layout! {
 /// A float the exe copies through `FLD` and `FSTP`: a signaling NaN comes
 /// out quiet.
 fn quiet(value: f32) -> f32 {
-    (value as f64) as f32
+    engine_core::x87::x87_quiet(value)
 }
 
 /// `|value|` as the exe computes it for a float: copy through the x87 stack,
@@ -145,12 +146,12 @@ fn point_within(e: &mut Engine, this: Ptr<BSMultiBoundAABB>, point: Ptr) -> bool
     let half = this.at(BSMultiBoundAABB::HalfExtents);
     e.with_stack(12, |e, offset| {
         e.call(POINT_SUBTRACT, &args![point, offset, center]);
-        let tolerance: f64 = e.global(TOLERANCE);
         for axis in 0..3u32 {
             let value = e.mem.f32(offset.addr() + 4 * axis);
             let magnitude = absolute(e, value);
             let extent = e.mem.f32(half.addr() + 4 * axis);
-            if magnitude as f64 - extent as f64 > tolerance {
+            if x87_sub(f64::from(magnitude), x87_m32(extent.to_bits())) > e.global::<f64>(TOLERANCE)
+            {
                 return false;
             }
         }
@@ -179,7 +180,7 @@ fn new_aabb(e: &mut Engine) -> Ptr<BSMultiBoundAABB> {
     if block.is_null() {
         Ptr::NULL
     } else {
-        bs_multi_bound_aabb_bs_multi_bound_aabb(e, block)
+        e.call(0x00c3_7ec0, &args![block]).ptr()
     }
 }
 
@@ -194,7 +195,7 @@ pub fn bs_multi_bound_aabb_create_clone(
     clone_process: u32,
 ) -> Ptr<BSMultiBoundAABB> {
     let clone = new_aabb(e);
-    bs_multi_bound_aabb_copy_members(e, this, clone, clone_process);
+    e.call(0x00c3_7f70, &args![this, clone, clone_process]);
     clone
 }
 
@@ -333,21 +334,29 @@ pub fn bs_multi_bound_aabb_check_bound(
     this: Ptr<BSMultiBoundAABB>,
     sphere: Ptr,
 ) -> u32 {
-    let zero: f64 = e.global(ZERO);
-    let radius = quiet(e.mem.f32(sphere.addr() + 0xc));
+    // The sphere is copied before the first call. Each axis reads the
+    // box center before fabs and its half extent after fabs.
+    let points = [0, 4, 8].map(|offset| e.mem.u32(sphere.addr() + offset));
+    let radius = x87_load32(e.mem.u32(sphere.addr() + 0xc));
     let mut inside = true;
     let mut overlapping = true;
-    for axis in 0..3u32 {
-        if axis > 0 && !inside && !overlapping {
+    for (offset, point) in [0, 4, 8].into_iter().zip(points) {
+        if !inside && !overlapping {
             break;
         }
-        let point = e.mem.f32(sphere.addr() + 4 * axis);
-        let center = e.mem.f32(this.addr() + 0xc + 4 * axis);
-        let half = e.mem.f32(this.addr() + 0x18 + 4 * axis);
-        let difference = (point as f64 - center as f64) as f32;
-        let distance = absolute(e, difference) as f64;
-        inside &= distance - (half as f64 - radius as f64) <= zero;
-        overlapping &= distance - (half as f64 + radius as f64) <= zero;
+        let center = x87_load32(e.mem.u32(this.addr() + 0xc + offset));
+        let difference = x87_sub(x87_m32(point), center);
+        let distance = f64::from(absolute(
+            e,
+            f32::from_bits(X87Ext::load64(difference).store32()),
+        ));
+        let extent = this.addr() + 0x18 + offset;
+        if inside {
+            let half = x87_load32(e.mem.u32(extent));
+            inside = x87_sub(distance, x87_sub(half, radius)) <= e.global::<f64>(ZERO);
+        }
+        let half = x87_load32(e.mem.u32(extent));
+        overlapping &= x87_sub(distance, x87_add(half, radius)) <= e.global::<f64>(ZERO);
     }
     if inside {
         2
@@ -376,7 +385,6 @@ pub fn bs_multi_bound_aabb_check_bound_ov2(
     let shape = e.mem.u32(other.addr() + 0xc);
     match e.vcall(shape, SLOT_TYPE, &args![]).u32() {
         1 => {
-            let zero: f64 = e.global(ZERO);
             let center = this.at(BSMultiBoundAABB::Center);
             let half = this.at(BSMultiBoundAABB::HalfExtents);
             e.with_stack(12, |e, offset| {
@@ -387,10 +395,14 @@ pub fn bs_multi_bound_aabb_check_bound_ov2(
                     let magnitude = absolute(e, value);
                     let other_half = e.mem.f32(shape + 0x18 + 4 * axis);
                     let own_half = e.mem.f32(half.addr() + 4 * axis);
-                    excess[axis as usize] =
-                        ((magnitude as f64 + other_half as f64) - own_half as f64) as f32;
+                    let total = x87_add(f64::from(magnitude), x87_m32(other_half.to_bits()));
+                    let delta = x87_sub(total, x87_m32(own_half.to_bits()));
+                    excess[axis as usize] = f32::from_bits(X87Ext::load64(delta).store32());
                 }
-                if excess.iter().any(|value| *value as f64 > zero) {
+                if excess
+                    .iter()
+                    .any(|value| f64::from(*value) > e.global::<f64>(ZERO))
+                {
                     0
                 } else {
                     2
@@ -401,7 +413,10 @@ pub fn bs_multi_bound_aabb_check_bound_ov2(
             let center = e.mem.f32(shape + 0xc);
             let center_y = e.mem.f32(shape + 0x10);
             let center_z = e.mem.f32(shape + 0x14);
-            if !bs_multi_bound_aabb_fast_point_within(e, this, center, center_y, center_z) {
+            if !e
+                .call(0x00c3_9560, &args![this, center, center_y, center_z])
+                .bool()
+            {
                 return 0;
             }
             e.with_stack(96, |e, vertices| {
@@ -409,7 +424,7 @@ pub fn bs_multi_bound_aabb_check_bound_ov2(
                 for vertex in 0..8u32 {
                     let at = vertices.addr() + 12 * vertex;
                     let (x, y, z) = (e.mem.f32(at), e.mem.f32(at + 4), e.mem.f32(at + 8));
-                    if !bs_multi_bound_aabb_fast_point_within(e, this, x, y, z) {
+                    if !e.call(0x00c3_9560, &args![this, x, y, z]).bool() {
                         return 0;
                     }
                 }
@@ -512,7 +527,7 @@ pub fn bs_multi_bound_aabb_completely_within_frustum(
 /// and stored as a float).
 pub fn bs_multi_bound_aabb_get_ni_bound(e: &mut Engine, this: Ptr<BSMultiBoundAABB>, out: Ptr) {
     let half = this.at(BSMultiBoundAABB::HalfExtents);
-    let radius = e.call(POINT_LENGTH, &args![half]).f64() as f32;
+    let radius = f32::from_bits(X87Ext::load64(e.call(POINT_LENGTH, &args![half]).f64()).store32());
     let center = this.at(BSMultiBoundAABB::Center);
     copy_words(e, center.addr(), out.addr(), 3);
     e.mem.set_f32(out.addr() + 0xc, quiet(radius));
@@ -553,7 +568,10 @@ pub fn bs_multi_bound_aabb_make_debug_geom(
     color_3: u32,
 ) {
     let center = this.at(BSMultiBoundAABB::Center);
-    e.with_stack(96, |e, vertices| {
+    // Five point temporaries sit below the eight vertices. Two belong to
+    // the edge loop and three to the triangle loop.
+    e.with_stack(0x44 + 96, |e, frame| {
+        let vertices = frame.byte_add(0x44);
         e.call(0x00c3_9270, &args![this, vertices]);
         let line_color = [
             e.mem.u32(LINE_COLOR),
@@ -567,51 +585,50 @@ pub fn bs_multi_bound_aabb_make_debug_geom(
         let colors = e.mem.u32(line_data + 0x28);
         let flags = e.mem.u32(line_data + 0x40);
         copy_words(e, center.addr(), lines.addr() + 0x58, 3);
-        e.with_stack(12, |e, offset| {
-            for edge in 0..12u32 {
-                for end in 0..2u32 {
-                    let vertex = EDGE_VERTICES[(edge * 2 + end) as usize] as u32;
-                    let relative = e
-                        .call(
-                            POINT_SUBTRACT,
-                            &args![vertices.byte_add(12 * vertex), offset, center],
-                        )
-                        .u32();
-                    let slot = edge * 2 + end;
-                    copy_words(e, relative, positions + 12 * slot, 3);
-                    for (word, value) in line_color.iter().enumerate() {
-                        e.mem.set_u32(colors + 16 * slot + 4 * word as u32, *value);
-                    }
-                    if end == 0 {
-                        e.mem.set_u8(flags + slot, 1);
-                    } else {
-                        e.mem.set_u8(flags + slot, 0);
-                    }
+        for edge in 0..12u32 {
+            for end in 0..2u32 {
+                let offset = frame.byte_add(0x30 - end * 12);
+                let vertex = EDGE_VERTICES[(edge * 2 + end) as usize] as u32;
+                let relative = e
+                    .call(
+                        POINT_SUBTRACT,
+                        &args![vertices.byte_add(12 * vertex), offset, center],
+                    )
+                    .u32();
+                let slot = edge * 2 + end;
+                copy_words(e, relative, positions + 12 * slot, 3);
+                for (word, value) in line_color.iter().enumerate() {
+                    e.mem.set_u32(colors + 16 * slot + 4 * word as u32, *value);
                 }
             }
-            let triangle_data = e.mem.u32(triangles.addr() + 0xb8);
-            let positions = e.mem.u32(triangle_data + 0x20);
-            let colors = e.mem.u32(triangle_data + 0x28);
-            let list = e.call(GET_TRI_LIST, &args![triangle_data]).u32();
-            copy_words(e, center.addr(), triangles.addr() + 0x58, 3);
-            for triangle in 0..12u32 {
-                for corner in 0..3u32 {
-                    let slot = triangle * 3 + corner;
-                    let vertex = TRIANGLE_VERTICES[slot as usize] as u32;
-                    let relative = e
-                        .call(
-                            POINT_SUBTRACT,
-                            &args![vertices.byte_add(12 * vertex), offset, center],
-                        )
-                        .u32();
-                    copy_words(e, relative, positions + 12 * slot, 3);
-                    for (word, value) in triangle_color.iter().enumerate() {
-                        e.mem.set_u32(colors + 16 * slot + 4 * word as u32, *value);
-                    }
-                    e.mem.set_u16(list + 2 * slot, slot as u16);
+            e.mem.set_u8(flags + edge * 2, 1);
+            e.mem.set_u8(flags + edge * 2 + 1, 0);
+        }
+        let triangle_data = e.mem.u32(triangles.addr() + 0xb8);
+        let positions = e.mem.u32(triangle_data + 0x20);
+        let colors = e.mem.u32(triangle_data + 0x28);
+        let list = e.call(GET_TRI_LIST, &args![triangle_data]).u32();
+        copy_words(e, center.addr(), triangles.addr() + 0x58, 3);
+        for triangle in 0..12u32 {
+            for corner in 0..3u32 {
+                let slot = triangle * 3 + corner;
+                let offset = frame.byte_add(0x18 - corner * 12);
+                let vertex = TRIANGLE_VERTICES[slot as usize] as u32;
+                let relative = e
+                    .call(
+                        POINT_SUBTRACT,
+                        &args![vertices.byte_add(12 * vertex), offset, center],
+                    )
+                    .u32();
+                copy_words(e, relative, positions + 12 * slot, 3);
+                for (word, value) in triangle_color.iter().enumerate() {
+                    e.mem.set_u32(colors + 16 * slot + 4 * word as u32, *value);
                 }
             }
-        });
+            for slot in triangle * 3..triangle * 3 + 3 {
+                e.mem.set_u16(list + 2 * slot, slot as u16);
+            }
+        }
     });
 }
 
@@ -887,7 +904,7 @@ mod tests {
         assert_eq!(e.mem.u32(made.addr()), BS_MULTI_BOUND_AABB_VTABLE);
         assert_eq!(
             calls(&mut e),
-            vec![0x00c381a0, OPERATOR_NEW, SHAPE_CONSTRUCT]
+            vec![0x00c381a0, OPERATOR_NEW, 0x00c3_7ec0, SHAPE_CONSTRUCT]
         );
     }
 
@@ -916,7 +933,9 @@ mod tests {
             vec![
                 0x00c37ee0,
                 OPERATOR_NEW,
+                0x00c3_7ec0,
                 SHAPE_CONSTRUCT,
+                0x00c3_7f70,
                 SHAPE_COPY_MEMBERS,
                 SET_CENTER_DOUBLE
             ]

@@ -19,6 +19,11 @@ const TICK_COUNT: u32 = 0x0045_7fe0;
 /// `typed_call!` addresses the manager functions reach: a test that runs one with its family
 /// off lists them so the direct branch is accounted for.
 const MANAGER_BY_ADDRESS: &[u32] = &[
+    DIRECTORY_CONSTRUCT,
+    DIRECTORY_NEXT,
+    DIRECTORY_DESTRUCT,
+    FILE_CONSTRUCT,
+    FILE_DESTRUCT,
     0x0085_0100,
     0x0085_0330,
     0x0085_0360,
@@ -346,6 +351,7 @@ fn save_00850bf0() {
             e.register(0x006e_bcd0, |_, _| Ret::default());
             vec![e.mem.alloc(4)]
         })
+        .goes_by_address(&[0x00c3_e340])
         .run()
         .assert_same();
 }
@@ -1020,6 +1026,7 @@ fn save_00850ba0() {
             vec![e.mem.alloc(4)]
         })
         .goes_by_address(MANAGER_BY_ADDRESS)
+        .goes_by_address(&[0x00c3_e310])
         .run()
         .assert_same();
 }
@@ -1063,6 +1070,7 @@ fn save_00850c20() {
         .goes_by_address(&[0x0052_7fc0])
         .goes_by_address(&[0x0044_8420])
         .goes_by_address(&[0x00a7_4410])
+        .goes_by_address(&[0x00aa_4db0])
         .run()
         .assert_same();
 }

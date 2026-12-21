@@ -1493,7 +1493,6 @@ const IO_MANAGER: u32 = 0x0120_2d98;
 const CALENDAR_OBJECT: u32 = 0x011d_e7b8;
 const PROCESS_LISTS_OBJECT: u32 = 0x011e_0e80;
 const CENTER_ON_CELL: u32 = 0x0093_db60;
-const IO_LOAD_QUEUED_PRIORITY: u32 = 0x0045_6520;
 const LOADING_TEXT_0: u32 = 0x0101_7e5c;
 const LOADING_TEXT_1: u32 = 0x0101_7e24;
 const LOADING_TEXT_2: u32 = 0x0101_7f54;
@@ -1504,7 +1503,6 @@ const MILLISECONDS_PER_SECOND: u32 = 0x0101_7b70;
 const CELL_TEST_DELAY: u32 = 0x0101_7e70;
 const DATA_HANDLER_GET_ADDON_NODE: u32 = 0x0046_17e0;
 const ADDON_PARENT_CELL: u32 = 0x011d_ed58;
-const QUEUED_FILE_CTOR: u32 = 0x00c3_c590;
 const MODEL_LOADER: u32 = 0x011c_3b3c;
 
 /// A `TESDataHandler` list walk: `action` runs on the interior cell (when there is one and
@@ -1582,7 +1580,11 @@ fn store_new_queued_file(e: &mut Engine, slot: u32) {
     let queued = if memory == 0 {
         0
     } else {
-        e.call(QUEUED_FILE_CTOR, &args![memory, 5u32]).u32()
+        engine_core::typed_call!(
+            crate::lockfree::FAMILY,
+            0x00c3_c590,
+            crate::lockfree::queued_files::construct(e, crate::word_as(memory), 5u32)
+        )
     };
     typed_call!(
         crate::cell_refs::FAMILY,
@@ -2277,7 +2279,11 @@ pub fn tes_test_cell(e: &mut Engine, _this: Ptr<TES>, cell: Ptr, mode: u32, star
     let player: u32 = e.global(PLAYER_CHARACTER);
     e.call(CENTER_ON_CELL, &args![player, 0u32, cell]);
     let io_manager: u32 = e.global(IO_MANAGER);
-    e.call(IO_LOAD_QUEUED_PRIORITY, &args![io_manager]);
+    engine_core::typed_call!(
+        crate::io_tasks::FAMILY,
+        0x0045_6520,
+        crate::io_tasks::io_manager_load_queued_priority(e, crate::word_as(io_manager))
+    );
     let after = typed_call!(
         crate::game_update::FAMILY,
         0x0045_7fe0,

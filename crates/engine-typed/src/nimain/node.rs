@@ -47,10 +47,6 @@ const SLOT_PURGE_RENDERER_DATA: u32 = 0xd8;
 const SLOT_SET_AT: u32 = 0xf8;
 const SLOT_SAVE_LINK_ID: u32 = 0x30;
 
-/// Callees not yet native.
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const STREAM_GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
-const STREAM_READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
 const TEXT_VISUAL: u32 = 0x0109_b6ac;
 
 fn child_count(e: &Engine, node: u32) -> u32 {
@@ -218,8 +214,16 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: u32) {
         0x00a5_a510,
         av_object::load_binary(e, this.cast(), Ptr::new(stream))
     );
-    e.call(STREAM_READ_MULTIPLE_LINK_IDS, &args![stream]);
-    e.call(STREAM_READ_MULTIPLE_LINK_IDS, &args![stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a6_4670,
+        super::stream::read_multiple_link_ids(e, Ptr::new(stream))
+    );
+    typed_call!(
+        super::FAMILY,
+        0x00a6_4670,
+        super::stream::read_multiple_link_ids(e, Ptr::new(stream))
+    );
     let flags = e.mem.u32(this.addr() + AV_FLAGS) & CLEAR_BIT_21_MASK;
     e.mem.set_u32(this.addr() + AV_FLAGS, flags);
 }
@@ -298,7 +302,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: u32) {
         0x00a5_a7f0,
         av_object::link_object(e, this.cast(), Ptr::new(stream))
     );
-    let count = e.call(STREAM_GET_NUMBER_OF_LINK_IDS, &args![stream]).u32();
+    let count = typed_call!(
+        super::FAMILY,
+        0x00a6_3460,
+        super::stream::get_number_of_link_ids(e, Ptr::new(stream))
+    );
     if count != 0 {
         typed_call!(
             crate::scripts::FAMILY,
@@ -306,20 +314,36 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: u32) {
             crate::scripts::quest::fn_0060bef0(e, Ptr::new(t + CHILDREN), count)
         );
         for index in 0..count {
-            let object = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+            let object = typed_call!(
+                super::FAMILY,
+                0x00a6_3430,
+                super::stream::get_object_from_link_id(e, Ptr::new(stream))
+            );
             e.vcall(t, SLOT_SET_AT, &args![index, object]);
         }
     }
-    let mut remaining = e.call(STREAM_GET_NUMBER_OF_LINK_IDS, &args![stream]).u32();
+    let mut remaining = typed_call!(
+        super::FAMILY,
+        0x00a6_3460,
+        super::stream::get_number_of_link_ids(e, Ptr::new(stream))
+    );
     if e.mem.u32(stream + STREAM_FILE_VERSION) < LEGACY_EFFECTS_VERSION {
         while remaining != 0 {
             remaining -= 1;
-            e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]);
+            typed_call!(
+                super::FAMILY,
+                0x00a6_3430,
+                super::stream::get_object_from_link_id(e, Ptr::new(stream))
+            );
         }
     } else {
         while remaining != 0 {
             remaining -= 1;
-            e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]);
+            typed_call!(
+                super::FAMILY,
+                0x00a6_3430,
+                super::stream::get_object_from_link_id(e, Ptr::new(stream))
+            );
         }
     }
 }

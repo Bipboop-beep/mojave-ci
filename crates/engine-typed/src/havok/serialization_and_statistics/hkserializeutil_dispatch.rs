@@ -84,7 +84,6 @@ fn check_tagfile_world_in_frame(
 
 const FORMAT_UNABLE_TO_VERSION: u32 = 0x010c_f9f4;
 
-
 pub(in crate::havok) fn release_storage(e: &mut Engine, allocator: u32, data: u32, bytes: u32) {
     e.vcall(allocator, 0x10, &args![data, bytes]);
 }

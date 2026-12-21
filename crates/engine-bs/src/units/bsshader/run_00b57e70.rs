@@ -372,6 +372,10 @@ pub fn fn_00b57e80(e: &mut Engine, this: Ptr<Distant>, mode: u32) {
 /// (`010adad0`), no base texture and no LOD group, `iShader` 3 and `iShaderPropertyType` 2.
 /// Answers `this`.
 pub fn fn_00b57f90(e: &mut Engine, this: Ptr<Distant>) -> Ptr<Distant> {
+    construct_distant(e, this)
+}
+
+fn construct_distant(e: &mut Engine, this: Ptr<Distant>) -> Ptr<Distant> {
     e.call(LIGHTING_PROPERTY_CONSTRUCT_00B71720, &args![this]);
     e.mem.set_u32(this.addr(), DISTANT_LOD_PROPERTY_VTABLE);
     e.set(this, Distant::spBaseTexture, 0);
@@ -425,7 +429,7 @@ pub fn fn_00b58090(e: &mut Engine, this: Ptr<Distant>) -> u32 {
 /// (`thiscall`, one word: the flags). The destructor body (`fn_00b57ff0`) runs; with bit 0 of
 /// the flags the 0x8c bytes are freed (`00aa1460`). Answers `this`.
 pub fn fn_00b58110(e: &mut Engine, this: Ptr<Distant>, flags: u8) -> Ptr<Distant> {
-    fn_00b57ff0(e, this);
+    e.call(0x00b5_7ff0, &args![this]);
     if flags & 1 != 0 {
         e.call(FREE_SIZED_00AA1460, &args![this, 0x8cu32]);
     }
@@ -477,7 +481,7 @@ pub fn fn_00b581c0(e: &mut Engine, this: Ptr) {
 /// (`thiscall`, one word: the flags). With bit 0 of the flags the map goes back to the memory
 /// manager (`00aa4060` on `011f6238`). Answers `this`.
 pub fn fn_00b58400(e: &mut Engine, this: Ptr<NiTPointerMap>, flags: u8) -> Ptr<NiTPointerMap> {
-    fn_00b580a0(e, this);
+    e.call(0x00b5_80a0, &args![this]);
     if flags & 1 != 0 {
         e.call(
             MEMORY_DEALLOCATE_00AA4060,
@@ -501,9 +505,9 @@ pub fn fn_00b58420(e: &mut Engine, this: Ptr<Distant>, process: u32) -> Ptr<Dist
     let clone = if block.is_null() {
         Ptr::NULL
     } else {
-        fn_00b57f90(e, block)
+        construct_distant(e, block)
     };
-    fn_00b58140(e, this, clone, process);
+    e.call(0x00b5_8140, &args![this, clone, process]);
     clone
 }
 
@@ -512,7 +516,7 @@ pub fn fn_00b58420(e: &mut Engine, this: Ptr<Distant>, process: u32) -> Ptr<Dist
 /// destroys (`thiscall`, one word: the flags). With bit 0 of the flags the 0x34 bytes are
 /// freed (`00aa1460`). Answers `this`.
 pub fn fn_00b584c0(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    fn_00b581c0(e, this);
+    e.call(0x00b5_81c0, &args![this]);
     if flags & 1 != 0 {
         e.call(FREE_SIZED_00AA1460, &args![this, 0x34u32]);
     }
@@ -583,7 +587,7 @@ pub fn fn_00b58720(e: &mut Engine, key: u32) -> bool {
         return false;
     }
     e.with_stack(4, |e, value| {
-        let map = fn_00b58670(e);
+        let map = e.call(0x00b5_8670, &args![]).u32();
         let found = e.call(MAP_GET_AT_00E92760, &args![map, key, value]).bool();
         let object = e.mem.u32(value.addr());
         let answer = found && object != 0;
@@ -1073,6 +1077,11 @@ mod distant_lod_tests {
         let p = e.new_object::<Distant>();
         e.set(p, Distant::TextureClampMode, 1);
         let clone = e.call(0x00b5_8420, &args![p, 0x99u32]).u32();
+        assert!(calls(&e, 0x00b5_7f90).is_empty());
+        assert_eq!(
+            calls(&e, LIGHTING_PROPERTY_CONSTRUCT_00B71720),
+            vec![vec![clone]]
+        );
         assert_ne!(clone, 0);
         assert_eq!(e.mem.u32(clone), DISTANT_LOD_PROPERTY_VTABLE);
         assert_eq!(e.mem.u32(clone + 0x58), 3);

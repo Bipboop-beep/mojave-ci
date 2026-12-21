@@ -145,14 +145,14 @@ mod hkpackednitristripsshape_conversion {
 
     #[test]
     fn hk_packed_ni_tri_strips_shape_get_next_key() {
-        Diff::new(
-            entry!(0x00ca_35d0, hkpackednitristripsshape_conversion::hk_packed_ni_tri_strips_shape_get_next_key(Ptr, u32) -> u32),
-        )
+        Diff::new(entry!(
+            0x00ca_35d0,
+            hkpackednitristripsshape_conversion::hk_packed_ni_tri_strips_shape_get_next_key(Ptr, u32) -> u32
+        ))
             .family(&HAVOK)
-            .allow_nan_payloads()
             .max_calls(2000)
-
-            .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
+            .setup(|e, case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 e.map(0x00fd_f000, 0x1000);
                 let (shape, data) = shape_with_data(e);
@@ -165,8 +165,11 @@ mod hkpackednitristripsshape_conversion {
                 for (part, count) in [3u32, 4, 5].into_iter().enumerate() {
                     e.mem.set_u32(sub_parts + 12 * part as u32 + 4, count);
                 }
+                e.mem.set_u16(triangles + 6 * 8, 7);
+                e.mem.set_u16(triangles + 9 * 8, 3);
+                let key = [9u32, 8, 0x0100_0005, 0x0200_0005][case.word(0) as usize];
                 let container = shape + 0x10;
-                args![container, 9u32-case.word(0)].to_vec()
+                args![container, key].to_vec()
             })
             .run()
             .assert_same();
@@ -245,7 +248,6 @@ mod hknitristripsshape_dispatch {
     fn a_triangle_is_degenerate_when_two_indices_match() {
         Diff::new(entry!(0x00ca_4520, hknitristripsshape_dispatch::a_triangle_is_degenerate_when_two_indices_match(Ptr, u32) -> bool))
             .family(&HAVOK)
-            .allow_nan_payloads()
             .max_calls(2000)
             .float_sweep(24)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0,2,3,4])]).setup(|e, c| {
@@ -530,17 +532,17 @@ mod weaponobject_dispatch {
             weaponobject_dispatch::get_transform_recursive(u32, u32, u32)
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
+        .goes_by_address(&[0x00a8_6bf0, 0x0062_c250])
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
-            e.register(MAKE_IDENTITY, |e, a| {
+            e.register_double(MAKE_IDENTITY, |e, a| {
                 for word in 0..13 {
                     e.mem.set_u32(a[0] + 4 * word, 1);
                 }
                 Ret::default()
             });
-            e.register(TRANSFORM_MULTIPLY, |e, a| {
+            e.register_double(TRANSFORM_MULTIPLY, |e, a| {
                 for word in 0..13 {
                     let left = e.mem.u32(a[0] + 4 * word);
                     let right = e.mem.u32(a[2] + 4 * word);
@@ -556,7 +558,8 @@ mod weaponobject_dispatch {
             e.mem.set_u32(first + 0x34, 3);
             e.mem.set_u32(second + 0x34, 5 + case.word(0));
             let out = e.mem.alloc(0x40);
-            args![0u32, root, out].to_vec()
+            let node = [0u32, root, second][case.word(0) as usize];
+            args![node, root, out].to_vec()
         })
         .run()
         .assert_same();
@@ -1036,6 +1039,7 @@ mod weaponobject_link {
             args![0u32, 0x11u32 + case.word(0), root, 1u32].to_vec()
         })
         .goes_by_address(&[0x00ec_658f])
+        .goes_by_address(&[FIND_BY_TEXT, GET_OBJECT_BY_NAME])
         .run()
         .assert_same();
     }
@@ -1090,23 +1094,49 @@ mod support_21_copies_the_two_words_of_the_inner_object_object {
 
     #[test]
     fn copies_the_two_words_of_the_inner_object() {
-        Diff::new(entry!(0x00c8_a800, support_21_copies_the_two_words_of_the_inner_object_object::copies_the_two_words_of_the_inner_object(u32, u32)))
-            .family_with_doubles(&HAVOK)
-            .allow_nan_payloads()
-            .max_calls(2000)
-
-            .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
-                e.register(FILL_BASE, nothing);
-                let this = e.mem.alloc(0x20);
-                let inner = e.mem.alloc(0x20);
-                let out = e.mem.alloc(0x10);
-                e.mem.set_u32(this + 8, inner);
-                e.mem.set_u32(inner + 0x18, 0x1111);
-                e.mem.set_u32(inner + 0x1c, 0x2222+case.word(0));
-                args![this, out].to_vec()
-            })
-            .run()
-            .assert_same();
+        Diff::new(entry!(
+            0x00c8_a800,
+            support_21_copies_the_two_words_of_the_inner_object_object::copies_the_two_words_of_the_inner_object(u32, u32)
+        ))
+        .family_with_doubles(&HAVOK)
+        .goes_by_address(&[0x00c8_79e0])
+        .max_calls(2000)
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
+        .setup(|e, case| {
+            e.register_double(FILL_BASE, nothing);
+            let this = e.mem.alloc(0x20);
+            let inner = e.mem.alloc(0x20);
+            let redirected = e.mem.alloc(0x20);
+            let out = e.mem.alloc(0x10);
+            e.mem.set_u32(inner + 0x18, 0x1111_2222);
+            e.mem.set_u32(inner + 0x1c, 0x3333_4444);
+            e.mem.set_u32(redirected + 0x1c, 0x5555_6666);
+            match case.word(0) {
+                0 => {
+                    e.mem.set_u32(this + 8, inner);
+                    args![this, out].to_vec()
+                }
+                1 => {
+                    e.mem.set_u32(this + 8, inner);
+                    e.mem.set_u32(inner + 0x18, redirected);
+                    e.mem.set_u32(inner + 0x1c, 0x9999_aaaa);
+                    args![this, this + 4].to_vec()
+                }
+                2 => {
+                    e.mem.set_u32(this + 8, 0);
+                    e.mem.set_u32(out + 4, 0xaaaa);
+                    e.mem.set_u32(out + 8, 0xbbbb);
+                    args![this, out].to_vec()
+                }
+                _ => {
+                    e.mem.set_u32(out + 4, 0xcccc);
+                    e.mem.set_u32(out + 8, 0xdddd);
+                    args![0u32, out].to_vec()
+                }
+            }
+        })
+        .run()
+        .assert_same();
     }
 }
 mod weaponobject_object {
@@ -1235,7 +1265,6 @@ mod hkpackednitristripsshape_record {
     fn hk_packed_ni_tri_strips_shape_get_collision_filter_info() {
         Diff::new(entry!(0x00ca_3670, hkpackednitristripsshape_record::hk_packed_ni_tri_strips_shape_get_collision_filter_info(Ptr, u32) -> u32))
             .family(&HAVOK)
-            .allow_nan_payloads()
             .max_calls(2000)
             .float_sweep(24)
             .inputs(&[engine_core::typed::diff::Input::Of(&[7,0x0100_0005,0x0200_0000,0xff00_0000])]).setup(|e,c|{let key=c.word(0);
@@ -1367,7 +1396,6 @@ mod scalar_havok {
             scalar_havok::update_ragdoll_state(u32, u32)
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 0xffff_ffff])])
         .setup(|e, c| vec![record(e, c.word(0)), c.word(0)])
         .run()
@@ -1524,7 +1552,7 @@ mod hknitristripsshape_service {
 
     #[test]
     fn the_next_valid_triangle_skips_degenerate_ones() {
-        Diff::new(entry!(0x00ca_4ac0, hknitristripsshape_service::the_next_valid_triangle_skips_degenerate_ones(Ptr, u32) -> u32)).family(&HAVOK).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00ca_4ac0, hknitristripsshape_service::the_next_valid_triangle_skips_degenerate_ones(Ptr, u32) -> u32)).family(&HAVOK).max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -1996,13 +2024,12 @@ mod support_21_a_known_body_is_not_added_state {
             0x00cb_9810,
             support_21_a_known_body_is_not_added_state::a_known_body_is_not_added(u32, u32, u32)
         ))
-        .allow_nan_payloads()
+        .goes_by_address(&[ADD_BODY_PAIR])
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
-            let count: i32 = 3;
-            let slot: u32 = 2;
-            let matching: bool = true;
+            let (count, slot, matching) =
+                [(3i32, 2u32, true), (3, 0, false), (0, 0, false)][case.word(0) as usize];
 
             e.register_double(ADD_BODY_PAIR, |e, _| {
                 let word = e.tls() + SCOPE_WORD;
@@ -2082,11 +2109,9 @@ mod support_21_creates_the_block_and_tells_the_parent_state {
     #[test]
     fn creates_the_block_and_tells_the_parent() {
         Diff::new(entry!(0x00cc_2a00, support_21_creates_the_block_and_tells_the_parent_state::creates_the_block_and_tells_the_parent(u32, u32) -> u32))
-
-            .allow_nan_payloads()
             .max_calls(2000)
-
-            .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+            .setup(|e, case| {
                 allocator_doubles(e);
                 e.register_double(BLOCK_CONSTRUCT, |e, _| {
                     let word = e.tls() + SCOPE_WORD;
@@ -2096,8 +2121,14 @@ mod support_21_creates_the_block_and_tells_the_parent_state {
                 e.register_double(ATTACH_BLOCK, |_, _| Ret::default());
                 let this = e.mem.alloc(0x20);
                 let flag = e.mem.alloc(4);
-
-                e.mem.set_u32(this + 8, 0x4444+case.word(0));
+                match case.word(0) {
+                    0 => e.mem.set_u32(this + 8, 0x4444),
+                    1 => e.mem.set_u32(this + 8, 0),
+                    _ => {
+                        e.mem.set_u32(this + 8, 0x4444);
+                        e.mem.set_u32(this + 0xc, 0x5555);
+                    }
+                }
                 args![this, flag].to_vec()
             })
             .goes_by_address(&[0x0056_e0b0, 0x00c9_ecb0])
@@ -2557,7 +2588,6 @@ mod hkpackednitristripsshape_strip_transforms {
             ) -> u32
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
         .setup(|e, case| {

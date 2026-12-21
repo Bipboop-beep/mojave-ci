@@ -128,23 +128,15 @@ pub fn fn_00c55170(e: &mut Engine, object: Ptr) -> u32 {
 
 // Translated from 00c55200 (decompiled, FalloutNV.exe 1.4.0.525)
 // Translation incomplete: 00c55200 - the C++ exception-unwinding frame (FS:[0] chain, handler at 00f2f625, state variable) is not translated
-/// The start-up initializer of the `BSBound` name: a 4-byte `NiFixedString` from the memory
-/// manager set to `"BBX"` (`00a5b690`); the compiler kept a test of the constant text's
-/// address (`MOV EAX,imm; TEST; JNZ`), so the branch that stores the empty string
-/// (`0109b220`) never runs (translated anyway). The string (or null when the allocation
-/// failed) goes to `012031e4`.
+/// Intern the fixed bound name on startup and publish the resulting string or null.
 pub fn fn_00c55200(e: &mut Engine) {
     let block = e.call(ALLOCATE, &args![MEMORY_MANAGER, 4u32]).u32();
     let stored = if block == 0 {
         0
     } else {
-        let text = std::hint::black_box(BS_BOUND_NAME_TEXT);
-        let handle = if text != 0 {
-            e.call(FIXED_STRING_CREATE, &args![BS_BOUND_NAME_TEXT])
-                .u32()
-        } else {
-            e.global::<u32>(FIXED_STRING_EMPTY)
-        };
+        let handle = e
+            .call(FIXED_STRING_CREATE, &args![BS_BOUND_NAME_TEXT])
+            .u32();
         e.mem.set_u32(block, handle);
         block
     };
@@ -161,11 +153,10 @@ pub fn fn_00c552a0(e: &mut Engine) {
     if string != 0 {
         let handle = e.mem.u32(string);
         if handle != e.global::<u32>(FIXED_STRING_EMPTY) {
+            let handle = e.mem.u32(string);
             e.call(INTERLOCKED_DECREMENT, &args![handle.wrapping_sub(8)]);
         }
-        if std::hint::black_box(1u32) & 1 != 0 {
-            e.call(DEALLOCATE, &args![MEMORY_MANAGER, string]);
-        }
+        e.call(DEALLOCATE, &args![MEMORY_MANAGER, string]);
     }
     e.set_global::<u32>(BS_BOUND_NAME, 0);
 }
@@ -244,14 +235,20 @@ pub fn bs_bound_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> u8 {
     }
     let same = |e: &Engine, off: u32| {
         (0..3).all(|i| {
-            let mine = e.mem.f32(this.addr() + off + 4 * i);
-            let theirs = e.mem.f32(other.addr() + off + 4 * i);
+            let mine = x87_load32(e.mem.u32(this.addr() + off + 4 * i));
+            let theirs = x87_load32(e.mem.u32(other.addr() + off + 4 * i));
             mine == theirs
         })
     };
     let centers = u8::from(same(e, CENTER));
     let extents = u8::from(same(e, EXTENTS));
     centers & extents
+}
+
+/// Each bound description passes a distinct stack slot to the string array.
+pub(crate) fn add_bound_string(e: &mut Engine, strings: Ptr, slot: u32, text: u32) {
+    e.mem.set_u32(slot, text);
+    e.call(STRINGS_ADD, &args![strings, slot]);
 }
 
 // Translated from 00c550f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -261,29 +258,25 @@ pub fn bs_bound_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> u8 {
 /// with the address of its own local.
 pub fn bs_bound_get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.call(EXTRA_DATA_GET_VIEWER_STRINGS, &args![this, strings]);
-    let add = |e: &mut Engine, text: u32| {
-        e.with_stack(4, |e, slot| {
-            e.mem.set_u32(slot.addr(), text);
-            e.call(STRINGS_ADD, &args![strings, slot]);
-        });
-    };
-    let class_name = e.global::<u32>(BS_BOUND_RTTI);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
-    add(e, text);
-    let text = e
-        .call(
-            POINT_GET_VIEWER_STRING,
-            &args![this.addr() + CENTER, CENTER_NAME],
-        )
-        .u32();
-    add(e, text);
-    let text = e
-        .call(
-            POINT_GET_VIEWER_STRING,
-            &args![this.addr() + EXTENTS, EXTENTS_NAME],
-        )
-        .u32();
-    add(e, text);
+    e.with_stack(12, |e, frame| {
+        let class_name = e.global::<u32>(BS_BOUND_RTTI);
+        let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+        add_bound_string(e, strings, frame.addr() + 8, text);
+        let text = e
+            .call(
+                POINT_GET_VIEWER_STRING,
+                &args![this.addr() + CENTER, CENTER_NAME],
+            )
+            .u32();
+        add_bound_string(e, strings, frame.addr() + 4, text);
+        let text = e
+            .call(
+                POINT_GET_VIEWER_STRING,
+                &args![this.addr() + EXTENTS, EXTENTS_NAME],
+            )
+            .u32();
+        add_bound_string(e, strings, frame.addr(), text);
+    });
 }
 
 /// This unit's translated functions, by exe address.

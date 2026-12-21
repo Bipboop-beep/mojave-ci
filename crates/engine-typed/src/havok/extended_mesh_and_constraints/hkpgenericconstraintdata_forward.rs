@@ -54,9 +54,7 @@ fn mul(a: Vec4, b: Vec4) -> Vec4 {
 
 use crate::havok::capsule_shape::inverse_length;
 
-fn sum3(lanes: Vec4) -> f32 {
-    lanes[2] + (lanes[1] + lanes[0])
-}
+use crate::havok::maths::sum3;
 
 pub(in crate::havok) fn float_to_int(e: &mut Engine, value: f32) -> u32 {
     engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e,f64::from(value)); registers f64::from(value)).u32()
@@ -163,8 +161,13 @@ pub fn scales_the_cross_product_and_adds_the_dot_1(
     if e.mem.f32(EPSILON) > squared {
         return;
     }
-    let dot = (f64::from(a[1]) * f64::from(b[1]) + f64::from(a[0]) * f64::from(b[0]))
-        + f64::from(a[2]) * f64::from(b[2]);
+    let dot = x87_add(
+        x87_add(
+            x87_mul(f64::from(a[1]), f64::from(b[1])),
+            x87_mul(f64::from(a[0]), f64::from(b[0])),
+        ),
+        x87_mul(f64::from(a[2]), f64::from(b[2])),
+    );
     let scale = inverse_length(e, squared);
     e.with_stack(0x20, |e, frame| {
         let block = frame.addr();

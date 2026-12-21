@@ -74,7 +74,6 @@ const SLOT_OWN: u32 = 0xd8;
 /// (`00c1beb0`, `thiscall`: the new capacity) and the most particles one step emits (the `u16` at
 /// `011ae75c`).
 const SLOT_EMIT: u32 = 0xa4;
-const SET_REALLOCATE: u32 = 0x00c1_beb0;
 const MAX_EMIT: u32 = 0x011a_e75c;
 /// `NiBlendInterpolator::ComputeNormalizedWeights` (`00a37260`), which a built-in extender feature
 /// may replace (overridable.tsv): always by address.
@@ -485,7 +484,15 @@ fn add_age(e: &mut Engine, set: u32, age: u32) {
         } else {
             1
         };
-        e.call(SET_REALLOCATE, &args![set, wanted]);
+        engine_core::typed_call!(
+            crate::particles::FAMILY,
+            0x00c1_beb0,
+            crate::particles::bspsysmultitargetemitterctlr::fn_00c1beb0(
+                e,
+                crate::word_as(set),
+                crate::word_as(wanted)
+            )
+        );
     }
     let size = word(e, set.wrapping_add(8));
     let base = word(e, set);

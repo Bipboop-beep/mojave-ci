@@ -1324,6 +1324,22 @@ const WOUND_FORMULA: u32 = 0x0064_8d70;
 const XBOX_IMAGES: u32 = 0x0070_9d40;
 const ZOOM_RATE_DOUBLE: u32 = 0x0107_5af8;
 const CHARACTER_CALLS: &[u32] = &[
+    WHEEL_DELTA,
+    CURSOR_SCALE,
+    0x00a0_0940,
+    0x00a0_1530,
+    0x00a0_1b00,
+    0x00a0_3c90,
+    0x00a0_3eb0,
+    0x00a0_40a0,
+    0x00a0_4200,
+    0x00a0_9030,
+    0x00a0_1860,
+    0x00a1_d910,
+    0x00a1_d9e0,
+    0x00a1_dc20,
+    0x00a1_dc70,
+    WOBBLE,
     0x0094_4300,
     0x0044_0460,
     0x004b_c2e0,
@@ -4749,7 +4765,8 @@ fn character_render_slot_machine() {
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_the_camera_and_the_render_function(e, 1))
-        .goes_by_address(&[0x00a6_d2d0, 0x00bc_5c20])
+        .goes_by_address(&[0x00a6_d2d0, 0x00bc_5c20, 0x00b6_bee0])
+        .goes_by_address(&[0x00c4_f270, 0x00c4_f2d0])
         .run()
         .assert_same();
 }
@@ -4766,7 +4783,8 @@ fn character_render_book_scene() {
             2 => prepare_render_needs_the_menu_and_the_camera(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x00bc_5c20])
+        .goes_by_address(&[0x00bc_5c20, 0x00b6_bee0])
+        .goes_by_address(&[0x00c4_f270, 0x00c4_f2d0])
         .run()
         .assert_same();
 }
@@ -4782,7 +4800,8 @@ fn character_render_surgery_skin() {
             1 => prepare_skin_shading_render_placement_and_switch(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x00bc_5c20])
+        .goes_by_address(&[0x00bc_5c20, 0x00b6_bee0])
+        .goes_by_address(&[0x00c4_f270, 0x00c4_f2d0])
         .run()
         .assert_same();
 }
@@ -5011,6 +5030,7 @@ fn character_special_book_menu_turn_page() {
             2 => prepare_turn_page_stops_at_the_ends(e, 2),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00ad_8830])
         .run()
         .assert_same();
 }
@@ -5242,6 +5262,7 @@ fn character_slot_machine_menu_setup_active_reels() {
         1 => prepare_setup_active_reels_places_the_symbol_pairs(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -5273,6 +5294,7 @@ fn character_slot_machine_menu_do_idle() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x0048_18e0, 0x0048_21a0])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -5378,6 +5400,7 @@ fn character_special_book_menu_do_click() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00e9_8f20, 0x00e9_8e20, 0x00e9_8fa0])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -5630,6 +5653,7 @@ fn character_slot_machine_menu_do_click() {
         10 => prepare_do_click_spins_and_changes_the_bet(e, 10),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -5650,6 +5674,7 @@ fn character_surgery_menu_burn_flesh() {
         1 => prepare_flesh_burns_hurts_and_shows_luck(e, 3),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -5751,6 +5776,7 @@ fn character_race_sex_menu_do_gamepad() {
         18 => prepare_gamepad_two_keeps_the_focus_on_an_arrow(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -5773,6 +5799,7 @@ fn character_surgery_menu_do_idle() {
         3 => prepare_idle_eases_the_pain_and_shows_health(e, 3),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ad_8930])
     .run()
     .assert_same();
 }
@@ -5815,7 +5842,7 @@ fn character_recolor_hair() {
         2 => prepare_hair_recolour_rebuild_detaches_and_rebuilds_the_head(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0060_62e0, 0x0061_41f0])
+    .goes_by_address(&[0x0060_62e0, 0x0061_41f0, 0x00b5_7e30])
     .run()
     .assert_same();
 }
@@ -5887,6 +5914,7 @@ fn character_race_sex_menu_do_idle() {
         11 => prepare_idle_releases_a_slider_when_the_stick_button_is_up(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ad_88b0, 0x00ad_8830, 0x00ad_8930])
     .run()
     .assert_same();
 }
@@ -5946,6 +5974,7 @@ fn character_slot_machine_menu_create() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00a6_d2d0, 0x00bc_5c20, 0x00a7_01b0])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }

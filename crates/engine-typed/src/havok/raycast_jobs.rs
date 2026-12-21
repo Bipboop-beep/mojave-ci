@@ -136,7 +136,18 @@ pub fn cast_one_ray(e: &mut Engine, tree: u32, ray: Ptr, limit: u32, collector: 
             e.mem.set_u32(l.wrapping_add(0x70), 0);
             e.set_global(COLLECTOR_CALLBACK_SLOT, COLLECTOR_CALLBACK);
         }
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_8ca0, crate::havok::counted_block_helpers::quantized_rays_havok::cast(e,crate::word_as(l.wrapping_add(0xf)),crate::word_as(tree),crate::word_as(ray_at),crate::word_as(ray_at.wrapping_add(0x10)),crate::word_as(l.wrapping_add(0x14))));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d9_8ca0,
+            crate::havok::counted_block_helpers::quantized_rays_havok::cast(
+                e,
+                crate::word_as(l.wrapping_add(0xf)),
+                crate::word_as(tree),
+                crate::word_as(ray_at),
+                crate::word_as(ray_at.wrapping_add(0x10)),
+                crate::word_as(l.wrapping_add(0x14))
+            )
+        );
     });
 }
 

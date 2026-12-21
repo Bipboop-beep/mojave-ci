@@ -278,7 +278,10 @@ pub fn hk_map_base_resize_table(e: &mut Engine, this: Ptr<HkMapBase>, allocator:
         if !is_empty(low, high) {
             let value_low = e.mem.u32(address + 8);
             let value_high = e.mem.u32(address + 0xc);
-            e.call(0x00cb_1bc0, &args![this, allocator, low, high, value_low, value_high]);
+            e.call(
+                0x00cb_1bc0,
+                &args![this, allocator, low, high, value_low, value_high],
+            );
         }
     }
     if was_not_owned == 0 {

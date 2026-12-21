@@ -3,7 +3,6 @@ use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 
-
 use crate::havok::hkdataobjectdict_b::int_array_set_all_with;
 
 // Typed from 00dca3c0

@@ -2739,6 +2739,7 @@ fn tes_preload_forms_queues_the_form_files() {
         .goes_by_address(&[0x0055_9450, 0x0040_b460, 0x0082_56d0])
         .goes_by_address(&[0x0040_1000, 0x0040_4eb0, 0x0040_4ee0])
         .inputs(&[Input::Flag])
+        .goes_by_address(&[0x00c3_c590])
         .setup(|e, case| {
             batch_pages(e);
             let this = e.mem.alloc(0xc4);
@@ -3271,6 +3272,8 @@ fn tes_test_cell_logs_and_loads() {
         let cell = if case.word(0) == 0 { 0 } else { cell };
         vec![this, cell, 4, 0x1000]
     })
+    .goes_by_address(&[0x0045_6520])
+    .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
     .run()
     .assert_same();
 }
@@ -3383,6 +3386,7 @@ fn tes_preload_addon_nodes_loads_the_models() {
     // The task pointer's store that `QueueModel` (`00443d30`) makes.
     .goes_by_address(&[0x0052_8cb0])
     .inputs(&[Input::Of(&[0, 1, 2])])
+    .goes_by_address(&[0x00c3_c590])
     .setup(|e, case| {
         batch_pages(e);
         e.map(CONTROL + 0x1000, 0x1000);

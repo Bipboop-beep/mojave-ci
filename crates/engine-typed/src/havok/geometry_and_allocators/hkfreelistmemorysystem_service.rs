@@ -5,7 +5,6 @@ const ARRAY_CAPACITY_MASK: u32 = 0x3fff_ffff;
 
 const ARRAY_NOT_OWNED: u32 = 0x8000_0000;
 
-
 const STATISTICS_TEXT_FIRST: u32 = 0x010c_ade0;
 
 const STATISTICS_TEXT_SECOND: u32 = 0x010c_adb4;

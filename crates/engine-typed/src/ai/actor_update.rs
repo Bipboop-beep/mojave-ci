@@ -1321,9 +1321,24 @@ fn timed_update_body(e: &mut Engine, frame: u32, this: Ptr, time: f32) {
             extra_data::access::set_creature_movement_sound(e, list, handle)
         );
     };
-    let playing = |e: &mut Engine| e.call(0x00ad_8930, &args![handle]).u8() != 0;
+    let playing = |e: &mut Engine| {
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8930,
+            crate::bs_audio::handle::is_playing(e, crate::word_as(handle))
+        ))
+        .u8()
+            != 0
+    };
     if play && !playing(e) {
-        if e.call(0x00ad_8ce0, &args![handle]).u8() == 0 {
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8ce0,
+            crate::bs_audio::handle::is_valid(e, crate::word_as(handle))
+        ))
+        .u8()
+            == 0
+        {
             let data = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004e_75d0,
@@ -1367,7 +1382,15 @@ fn timed_update_body(e: &mut Engine, frame: u32, this: Ptr, time: f32) {
             e.call(0x004f_15a0, &args![handle, 1u32]);
             store(e);
             let follow = e.vcall(actor, 0x1d0, &[]).u32();
-            e.call(0x00ad_8f20, &args![handle, follow]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8f20,
+                crate::bs_audio::handle::set_object_to_follow(
+                    e,
+                    crate::word_as(handle),
+                    crate::word_as(follow)
+                )
+            );
         }
         if !playing(e) {
             let position = e.vcall(actor, 0x1f4, &[]).u32();
@@ -1380,16 +1403,32 @@ fn timed_update_body(e: &mut Engine, frame: u32, this: Ptr, time: f32) {
                     crate::word_as(position)
                 )
             );
-            e.call(0x00ad_8830, &args![handle, 0u32]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8830,
+                crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(0u32))
+            );
             store(e);
         }
     } else if !play && playing(e) {
-        e.call(0x00ad_88f0, &args![handle]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_88f0,
+            crate::bs_audio::handle::stop(e, crate::word_as(handle))
+        );
         store(e);
     }
     if e.vcall(actor, 0x22c, &args![0u32]).u8() != 0 && playing(e) {
-        e.call(0x00ad_88f0, &args![handle]);
-        e.call(0x00ad_8d10, &args![handle]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_88f0,
+            crate::bs_audio::handle::stop(e, crate::word_as(handle))
+        );
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8d10,
+            crate::bs_audio::handle::release(e, crate::word_as(handle))
+        );
         store(e);
     }
     // The handle's destructor (`00483710`) does nothing.

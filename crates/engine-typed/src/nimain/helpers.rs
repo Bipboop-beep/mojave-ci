@@ -264,7 +264,7 @@ pub(super) fn viewer_i32(e: &mut Engine, label: u32, value: i32) -> u32 {
 }
 
 /// Formats a raw 32-bit word as signed `int` via `NiGetViewerString(const char*, int)` (`00a7d4d0`).
-pub(super) fn viewer_i32_word(e: &mut Engine, label: u32, word: u32) -> u32 {
+pub(crate) fn viewer_i32_word(e: &mut Engine, label: u32, word: u32) -> u32 {
     viewer_i32(e, label, i32::from_ne_bytes(word.to_ne_bytes()))
 }
 
@@ -321,14 +321,14 @@ pub(super) fn append_viewer_class_name(e: &mut Engine, rtti_name_addr: u32, stri
 }
 
 /// Writes `text` into the reused stack word `slot` and appends it to `strings`.
-pub(super) fn append_slot_viewer_text(e: &mut Engine, strings: Ptr, slot: u32, text: u32) {
+pub(crate) fn append_slot_viewer_text(e: &mut Engine, strings: Ptr, slot: u32, text: u32) {
     e.mem.set_u32(slot, text);
     append_viewer_string(e, strings, slot);
 }
 
 /// Writes a byte flag into the low byte of the reused stack word `slot` (preserving upper bytes),
 /// formats with `NiGetViewerString(label, bool)` and appends to `strings`.
-pub(super) fn append_slot_bool_viewer(
+pub(crate) fn append_slot_bool_viewer(
     e: &mut Engine,
     strings: Ptr,
     slot: u32,
@@ -708,4 +708,32 @@ pub(super) fn destruct_texture_base(e: &mut Engine, this: Ptr) {
         0x00a5_c240,
         super::object_net::destruct(e, this.cast())
     );
+}
+
+pub(crate) const CREATED_NAME: u32 = 0x011f_49e0;
+const POOL: u32 = 0x011f_6238;
+
+pub(crate) fn set_tag_name(e: &mut Engine, object: Ptr, cell: u32) {
+    typed_call!(
+        super::FAMILY,
+        0x00a5_b950,
+        super::object_net::set_name(e, object.cast(), Ptr::new(cell))
+    );
+}
+pub(crate) fn create_tag(e: &mut Engine, global: u32, text: u32) {
+    let cell = e.call(0x00aa_3e40, &args![POOL, 4u32]).u32();
+    if cell != 0 {
+        let handle = e.call(0x00a5_b690, &args![text]).u32();
+        e.mem.set_u32(cell, handle);
+    }
+    e.set_global(global, cell);
+}
+pub(crate) fn destroy_tag(e: &mut Engine, global: u32) {
+    let cell = e.global::<u32>(global);
+    if cell != 0 {
+        let handle = e.mem.u32(cell);
+        name_release(e, handle);
+        e.call(0x00aa_4060, &args![POOL, cell]);
+    }
+    e.set_global(global, 0u32);
 }

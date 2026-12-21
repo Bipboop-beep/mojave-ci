@@ -1706,7 +1706,16 @@ pub fn queued_texture_queue_me(e: &mut Engine, this: Ptr) {
 
 // Typed from 0043c650
 pub fn queued_texture_cancel(e: &mut Engine, this: Ptr, first: u32, second: u32) {
-    e.call(0x00c3_cb70, &args![this, first, second]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cb70,
+        crate::lockfree::queued_files::cancel(
+            e,
+            crate::word_as(this),
+            crate::word_as(first),
+            crate::word_as(second)
+        )
+    );
     component_leave_texture_map(e, this);
 }
 
@@ -2853,7 +2862,11 @@ pub fn tesobjectcell_query_node_allocate(e: &mut Engine, this: Ptr) -> Ptr {
             let graph = if block.is_null() {
                 Ptr::<()>::NULL
             } else {
-                e.call(0x00c5_a9d0, &args![block]).ptr::<()>()
+                engine_core::typed_call!(
+                    crate::geometry::FAMILY,
+                    0x00c5_a9d0,
+                    crate::geometry::scene_init::portal_graph(e, crate::word_as(block))
+                )
             };
             component_slot_assign(e, slot, graph);
         } else {

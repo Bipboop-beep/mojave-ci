@@ -78,66 +78,66 @@ fn check_intersection_frame(e: &mut Engine, f: u32, t: u32, tolerance: u32) -> u
         crate::havok::maths::set_transpose(e, Ptr::new(f + 0xd0), Ptr::new(t + 0x20))
     );
 
-    let scalar_1 = f64::from(x87_quiet(e.mem.f32(f + 0x38)));
-    let scalar_2 = scalar_1 * f64::from(x87_quiet(e.mem.f32(t + 0x64)));
+    let scalar_1 = load_f32(e, f + 0x38);
+    let scalar_2 = x87_mul(scalar_1, mem_f32(e, t + 0x64));
     x0 = load_vec(e, f + 0xd0);
-    let scalar_3 = f64::from(x87_quiet(e.mem.f32(f + 0x34)));
+    let scalar_3 = load_f32(e, f + 0x34);
     x3 = load_vec(e, f + 0xe0);
-    let scalar_4 = scalar_3 * f64::from(x87_quiet(e.mem.f32(t + 0x68)));
+    let scalar_4 = x87_mul(scalar_3, mem_f32(e, t + 0x68));
     x2 = load_vec(e, f + 0xf0);
     x0 = mul(x0, x0);
     store_vec(e, f + 0xc0, x0);
-    let scalar_5 = scalar_2 + scalar_4;
+    let scalar_5 = x87_add(scalar_2, scalar_4);
     x0 = load_vec(e, t + 0xc0);
-    let scalar_6 = f64::from(x87_quiet(e.mem.f32(f + 0x50)));
+    let scalar_6 = load_f32(e, f + 0x50);
     x0 = splat(x0, 2);
     x0 = splat(x0, 0);
-    let scalar_7 = scalar_6 * f64::from(x87_quiet(e.mem.f32(t + 0x74)));
+    let scalar_7 = x87_mul(scalar_6, mem_f32(e, t + 0x74));
     x0 = mul(x0, x3);
     store_vec(e, f + 0x70, x0);
     x0 = load_vec(e, t + 0xc0);
-    let scalar_8 = scalar_5 + scalar_7;
+    let scalar_8 = x87_add(scalar_5, scalar_7);
     x0 = splat(x0, 1);
-    let scalar_9 = f64::from(x87_quiet(e.mem.f32(f + 0x40)));
+    let scalar_9 = load_f32(e, f + 0x40);
     x2 = mul(x2, x2);
     store_vec(e, f + 0x80, x0);
-    let scalar_10 = scalar_9 * f64::from(x87_quiet(e.mem.f32(t + 0x78)));
+    let scalar_10 = x87_mul(scalar_9, mem_f32(e, t + 0x78));
     x1 = x3;
     x1 = mul(x1, x3);
     x0 = x2;
-    let scalar_11 = scalar_8 + scalar_10;
+    let scalar_11 = x87_add(scalar_8, scalar_10);
     x0 = add_lanes(x0, x1);
     store_vec(e, f + 0x10, x0);
     store_vec(e, f + 0x100, x1);
-    e.mem.set_f32(f + 0x2c, crate::native::to_float(scalar_11));
+    store_f32(e, f + 0x2c, scalar_11);
     store_vec(e, f + 0x90, x2);
-    let scalar_12 = f64::from(x87_quiet(e.mem.f32(f + 0x48)));
-    let scalar_13 = scalar_12 * f64::from(x87_quiet(e.mem.f32(t + 0x64)));
-    let scalar_14 = f64::from(x87_quiet(e.mem.f32(f + 0x44)));
-    let scalar_15 = scalar_14 * f64::from(x87_quiet(e.mem.f32(t + 0x68)));
-    let scalar_16 = scalar_13 + scalar_15;
-    let scalar_17 = f64::from(x87_quiet(e.mem.f32(t + 0x70)));
-    let scalar_18 = scalar_6 * scalar_17;
-    let scalar_19 = scalar_18 + scalar_16;
-    let scalar_20 = f64::from(x87_quiet(e.mem.f32(f + 0x30)));
-    let scalar_21 = scalar_20 * f64::from(x87_quiet(e.mem.f32(t + 0x78)));
-    let scalar_22 = scalar_19 + scalar_21;
-    e.mem.set_f32(f + 0x28, crate::native::to_float(scalar_22));
-    let scalar_23 = f64::from(x87_quiet(e.mem.f32(f + 0x58)));
-    let scalar_24 = scalar_23 * f64::from(x87_quiet(e.mem.f32(t + 0x64)));
-    let scalar_25 = f64::from(x87_quiet(e.mem.f32(f + 0x54)));
-    let scalar_26 = scalar_25 * f64::from(x87_quiet(e.mem.f32(t + 0x68)));
-    let scalar_27 = scalar_24 + scalar_26;
-    let scalar_28 = f64::from(x87_quiet(e.mem.f32(t + 0x70)));
-    let scalar_29 = scalar_9 * scalar_28;
-    let scalar_30 = scalar_29 + scalar_27;
-    let scalar_31 = scalar_20 * f64::from(x87_quiet(e.mem.f32(t + 0x74)));
-    let scalar_32 = scalar_30 + scalar_31;
-    e.mem.set_f32(f + 0x8, crate::native::to_float(scalar_32));
+    let scalar_12 = load_f32(e, f + 0x48);
+    let scalar_13 = x87_mul(scalar_12, mem_f32(e, t + 0x64));
+    let scalar_14 = load_f32(e, f + 0x44);
+    let scalar_15 = x87_mul(scalar_14, mem_f32(e, t + 0x68));
+    let scalar_16 = x87_add(scalar_13, scalar_15);
+    let scalar_17 = load_f32(e, t + 0x70);
+    let scalar_18 = x87_mul(scalar_6, scalar_17);
+    let scalar_19 = x87_add(scalar_18, scalar_16);
+    let scalar_20 = load_f32(e, f + 0x30);
+    let scalar_21 = x87_mul(scalar_20, mem_f32(e, t + 0x78));
+    let scalar_22 = x87_add(scalar_19, scalar_21);
+    store_f32(e, f + 0x28, scalar_22);
+    let scalar_23 = load_f32(e, f + 0x58);
+    let scalar_24 = x87_mul(scalar_23, mem_f32(e, t + 0x64));
+    let scalar_25 = load_f32(e, f + 0x54);
+    let scalar_26 = x87_mul(scalar_25, mem_f32(e, t + 0x68));
+    let scalar_27 = x87_add(scalar_24, scalar_26);
+    let scalar_28 = load_f32(e, t + 0x70);
+    let scalar_29 = x87_mul(scalar_9, scalar_28);
+    let scalar_30 = x87_add(scalar_29, scalar_27);
+    let scalar_31 = x87_mul(scalar_20, mem_f32(e, t + 0x74));
+    let scalar_32 = x87_add(scalar_30, scalar_31);
+    store_f32(e, f + 0x8, scalar_32);
     let scalar_33 = normalise_three(e, f, 0x10, 0xc);
     x0 = load_vec(e, f + 0x80);
     x3 = load_vec(e, f + 0xf0);
-    let scalar_34 = 1.0f64 / scalar_33;
+    let scalar_34 = x87_div(1.0f64, scalar_33);
     x2 = movss(e, f + 0x28);
     x4 = movss(e, f + 0x8);
     x5 = movss(e, ZERO_F32);
@@ -152,8 +152,8 @@ fn check_intersection_frame(e: &mut Engine, f: u32, t: u32, tolerance: u32) -> u
     x1 = unpcklps(x1, x4);
     x1 = unpcklps(x1, x2);
     x0 = sub(x0, x1);
-    e.mem.set_f32(f + 0x18, crate::native::to_float(scalar_34));
-    e.mem.set_f32(f + 0x1c, crate::native::to_float(0.0f64));
+    store_f32(e, f + 0x18, scalar_34);
+    store_f32(e, f + 0x1c, 0.0f64);
     x1 = load_vec(e, f + 0x10);
     x0 = mul(x0, x1);
     x2 = x0;
@@ -165,67 +165,67 @@ fn check_intersection_frame(e: &mut Engine, f: u32, t: u32, tolerance: u32) -> u
         return 1;
     }
 
-    let scalar_35 = f64::from(x87_quiet(e.mem.f32(f + 0x30)));
+    let scalar_35 = load_f32(e, f + 0x30);
     x0 = load_vec(e, f + 0xa0);
-    let scalar_36 = scalar_35 * f64::from(x87_quiet(e.mem.f32(t + 0x68)));
+    let scalar_36 = x87_mul(scalar_35, mem_f32(e, t + 0x68));
     x0 = splat(x0, 0);
-    let scalar_37 = f64::from(x87_quiet(e.mem.f32(f + 0x38)));
+    let scalar_37 = load_f32(e, f + 0x38);
     store_vec(e, f + 0x70, x0);
-    let scalar_38 = scalar_37 * f64::from(x87_quiet(e.mem.f32(t + 0x60)));
+    let scalar_38 = x87_mul(scalar_37, mem_f32(e, t + 0x60));
     x0 = cmpltps(x0, x1);
     x1 = load_vec(e, f + 0x60);
     x4 = x0;
-    let scalar_39 = scalar_36 + scalar_38;
+    let scalar_39 = x87_add(scalar_36, scalar_38);
     x0 = andnps(x0, x2);
-    let scalar_40 = f64::from(x87_quiet(e.mem.f32(f + 0x54)));
+    let scalar_40 = load_f32(e, f + 0x54);
     x1 = splat(x1, 0);
     x4 = andps(x4, x1);
-    let scalar_41 = scalar_40 * f64::from(x87_quiet(e.mem.f32(t + 0x74)));
+    let scalar_41 = x87_mul(scalar_40, mem_f32(e, t + 0x74));
     x4 = orps(x4, x0);
     store_vec(e, t + 0x100, x4);
     x0 = load_vec(e, t + 0xc0);
-    let scalar_42 = scalar_39 + scalar_41;
+    let scalar_42 = x87_add(scalar_39, scalar_41);
     x0 = splat(x0, 0);
-    let scalar_43 = f64::from(x87_quiet(e.mem.f32(f + 0x44)));
+    let scalar_43 = load_f32(e, f + 0x44);
     x0 = mul(x0, x3);
     store_vec(e, f + 0xa0, x0);
-    let scalar_44 = scalar_43 * f64::from(x87_quiet(e.mem.f32(t + 0x78)));
+    let scalar_44 = x87_mul(scalar_43, mem_f32(e, t + 0x78));
     x0 = load_vec(e, t + 0xc0);
     x0 = splat(x0, 2);
     store_vec(e, f + 0x60, x0);
-    let scalar_45 = scalar_42 + scalar_44;
+    let scalar_45 = x87_add(scalar_42, scalar_44);
     x0 = load_vec(e, f + 0x90);
     x0 = add_lanes(x0, load_vec(e, f + 0xc0));
     store_vec(e, f + 0x10, x0);
-    e.mem.set_f32(f + 0x28, crate::native::to_float(scalar_45));
+    store_f32(e, f + 0x28, scalar_45);
     store_vec(e, f + 0x80, x1);
-    let scalar_46 = f64::from(x87_quiet(e.mem.f32(f + 0x48)));
-    let scalar_47 = scalar_46 * f64::from(x87_quiet(e.mem.f32(t + 0x60)));
-    let scalar_48 = f64::from(x87_quiet(e.mem.f32(f + 0x40)));
-    let scalar_49 = scalar_48 * f64::from(x87_quiet(e.mem.f32(t + 0x68)));
-    let scalar_50 = scalar_47 + scalar_49;
-    let scalar_51 = f64::from(x87_quiet(e.mem.f32(t + 0x70)));
-    let scalar_52 = scalar_40 * scalar_51;
-    let scalar_53 = scalar_52 + scalar_50;
-    let scalar_54 = f64::from(x87_quiet(e.mem.f32(f + 0x34)));
-    let scalar_55 = scalar_54 * f64::from(x87_quiet(e.mem.f32(t + 0x78)));
-    let scalar_56 = scalar_53 + scalar_55;
-    e.mem.set_f32(f + 0x2c, crate::native::to_float(scalar_56));
-    let scalar_57 = f64::from(x87_quiet(e.mem.f32(f + 0x58)));
-    let scalar_58 = scalar_57 * f64::from(x87_quiet(e.mem.f32(t + 0x60)));
-    let scalar_59 = f64::from(x87_quiet(e.mem.f32(f + 0x50)));
-    let scalar_60 = scalar_59 * f64::from(x87_quiet(e.mem.f32(t + 0x68)));
-    let scalar_61 = scalar_58 + scalar_60;
-    let scalar_62 = f64::from(x87_quiet(e.mem.f32(t + 0x70)));
-    let scalar_63 = scalar_43 * scalar_62;
-    let scalar_64 = scalar_63 + scalar_61;
-    let scalar_65 = scalar_54 * f64::from(x87_quiet(e.mem.f32(t + 0x74)));
-    let scalar_66 = scalar_64 + scalar_65;
-    e.mem.set_f32(f + 0xc, crate::native::to_float(scalar_66));
+    let scalar_46 = load_f32(e, f + 0x48);
+    let scalar_47 = x87_mul(scalar_46, mem_f32(e, t + 0x60));
+    let scalar_48 = load_f32(e, f + 0x40);
+    let scalar_49 = x87_mul(scalar_48, mem_f32(e, t + 0x68));
+    let scalar_50 = x87_add(scalar_47, scalar_49);
+    let scalar_51 = load_f32(e, t + 0x70);
+    let scalar_52 = x87_mul(scalar_40, scalar_51);
+    let scalar_53 = x87_add(scalar_52, scalar_50);
+    let scalar_54 = load_f32(e, f + 0x34);
+    let scalar_55 = x87_mul(scalar_54, mem_f32(e, t + 0x78));
+    let scalar_56 = x87_add(scalar_53, scalar_55);
+    store_f32(e, f + 0x2c, scalar_56);
+    let scalar_57 = load_f32(e, f + 0x58);
+    let scalar_58 = x87_mul(scalar_57, mem_f32(e, t + 0x60));
+    let scalar_59 = load_f32(e, f + 0x50);
+    let scalar_60 = x87_mul(scalar_59, mem_f32(e, t + 0x68));
+    let scalar_61 = x87_add(scalar_58, scalar_60);
+    let scalar_62 = load_f32(e, t + 0x70);
+    let scalar_63 = x87_mul(scalar_43, scalar_62);
+    let scalar_64 = x87_add(scalar_63, scalar_61);
+    let scalar_65 = x87_mul(scalar_54, mem_f32(e, t + 0x74));
+    let scalar_66 = x87_add(scalar_64, scalar_65);
+    store_f32(e, f + 0xc, scalar_66);
     let scalar_67 = normalise_three(e, f, 0x10, 0x8);
     x0 = load_vec(e, f + 0x60);
     x3 = load_vec(e, f + 0xd0);
-    let scalar_68 = 1.0f64 / scalar_67;
+    let scalar_68 = x87_div(1.0f64, scalar_67);
     x2 = movss(e, f + 0x2c);
     x4 = movss(e, f + 0xc);
     x5 = movss(e, ZERO_F32);
@@ -240,8 +240,8 @@ fn check_intersection_frame(e: &mut Engine, f: u32, t: u32, tolerance: u32) -> u
     x1 = unpcklps(x1, x4);
     x1 = unpcklps(x1, x2);
     x0 = sub(x0, x1);
-    e.mem.set_f32(f + 0x18, crate::native::to_float(scalar_68));
-    e.mem.set_f32(f + 0x1c, crate::native::to_float(0.0f64));
+    store_f32(e, f + 0x18, scalar_68);
+    store_f32(e, f + 0x1c, 0.0f64);
     x2 = load_vec(e, f + 0x10);
     x0 = mul(x0, x2);
     x1 = x0;
@@ -251,62 +251,62 @@ fn check_intersection_frame(e: &mut Engine, f: u32, t: u32, tolerance: u32) -> u
     if mask & 7 != 0 {
         return 1;
     }
-    let scalar_69 = f64::from(x87_quiet(e.mem.f32(f + 0x30)));
+    let scalar_69 = load_f32(e, f + 0x30);
     x0 = load_vec(e, f + 0x70);
-    let scalar_70 = scalar_69 * f64::from(x87_quiet(e.mem.f32(t + 0x64)));
+    let scalar_70 = x87_mul(scalar_69, mem_f32(e, t + 0x64));
     x0 = cmpltps(x0, x2);
-    let scalar_71 = f64::from(x87_quiet(e.mem.f32(f + 0x34)));
+    let scalar_71 = load_f32(e, f + 0x34);
     x2 = x0;
-    let scalar_72 = scalar_71 * f64::from(x87_quiet(e.mem.f32(t + 0x60)));
+    let scalar_72 = x87_mul(scalar_71, mem_f32(e, t + 0x60));
     x2 = andps(x2, load_vec(e, f + 0x80));
     x0 = andnps(x0, x1);
     x2 = orps(x2, x0);
-    let scalar_73 = scalar_70 + scalar_72;
+    let scalar_73 = x87_add(scalar_70, scalar_72);
     store_vec(e, t + 0x110, x2);
-    let scalar_74 = f64::from(x87_quiet(e.mem.f32(f + 0x58)));
+    let scalar_74 = load_f32(e, f + 0x58);
     x0 = load_vec(e, t + 0xc0);
     x0 = splat(x0, 1);
-    let scalar_75 = scalar_74 * f64::from(x87_quiet(e.mem.f32(t + 0x74)));
+    let scalar_75 = x87_mul(scalar_74, mem_f32(e, t + 0x74));
     x0 = splat(x0, 0);
     x0 = mul(x0, x3);
     store_vec(e, f + 0x60, x0);
-    let scalar_76 = scalar_73 + scalar_75;
+    let scalar_76 = x87_add(scalar_73, scalar_75);
     x0 = load_vec(e, t + 0xc0);
-    let scalar_77 = f64::from(x87_quiet(e.mem.f32(f + 0x48)));
+    let scalar_77 = load_f32(e, f + 0x48);
     store_vec(e, f + 0x90, x0);
     x0 = load_vec(e, f + 0xc0);
-    let scalar_78 = scalar_77 * f64::from(x87_quiet(e.mem.f32(t + 0x78)));
+    let scalar_78 = x87_mul(scalar_77, mem_f32(e, t + 0x78));
     x0 = add_lanes(x0, load_vec(e, f + 0x100));
     store_vec(e, f + 0x10, x0);
-    let scalar_79 = scalar_76 + scalar_78;
-    e.mem.set_f32(f + 0x28, crate::native::to_float(scalar_79));
-    let scalar_80 = f64::from(x87_quiet(e.mem.f32(f + 0x44)));
-    let scalar_81 = scalar_80 * f64::from(x87_quiet(e.mem.f32(t + 0x60)));
-    let scalar_82 = f64::from(x87_quiet(e.mem.f32(f + 0x40)));
-    let scalar_83 = scalar_82 * f64::from(x87_quiet(e.mem.f32(t + 0x64)));
-    let scalar_84 = scalar_81 + scalar_83;
-    let scalar_85 = f64::from(x87_quiet(e.mem.f32(f + 0x38)));
-    let scalar_86 = scalar_85 * f64::from(x87_quiet(e.mem.f32(t + 0x78)));
-    let scalar_87 = scalar_84 + scalar_86;
-    let scalar_88 = f64::from(x87_quiet(e.mem.f32(t + 0x70)));
-    let scalar_89 = scalar_74 * scalar_88;
-    let scalar_90 = scalar_89 + scalar_87;
-    e.mem.set_f32(f + 0x2c, crate::native::to_float(scalar_90));
-    let scalar_91 = f64::from(x87_quiet(e.mem.f32(f + 0x54)));
-    let scalar_92 = scalar_91 * f64::from(x87_quiet(e.mem.f32(t + 0x60)));
-    let scalar_93 = f64::from(x87_quiet(e.mem.f32(f + 0x50)));
-    let scalar_94 = scalar_93 * f64::from(x87_quiet(e.mem.f32(t + 0x64)));
-    let scalar_95 = scalar_92 + scalar_94;
-    let scalar_96 = f64::from(x87_quiet(e.mem.f32(t + 0x70)));
-    let scalar_97 = scalar_77 * scalar_96;
-    let scalar_98 = scalar_97 + scalar_95;
-    let scalar_99 = scalar_85 * f64::from(x87_quiet(e.mem.f32(t + 0x74)));
-    let scalar_100 = scalar_98 + scalar_99;
-    e.mem.set_f32(f + 0xc, crate::native::to_float(scalar_100));
+    let scalar_79 = x87_add(scalar_76, scalar_78);
+    store_f32(e, f + 0x28, scalar_79);
+    let scalar_80 = load_f32(e, f + 0x44);
+    let scalar_81 = x87_mul(scalar_80, mem_f32(e, t + 0x60));
+    let scalar_82 = load_f32(e, f + 0x40);
+    let scalar_83 = x87_mul(scalar_82, mem_f32(e, t + 0x64));
+    let scalar_84 = x87_add(scalar_81, scalar_83);
+    let scalar_85 = load_f32(e, f + 0x38);
+    let scalar_86 = x87_mul(scalar_85, mem_f32(e, t + 0x78));
+    let scalar_87 = x87_add(scalar_84, scalar_86);
+    let scalar_88 = load_f32(e, t + 0x70);
+    let scalar_89 = x87_mul(scalar_74, scalar_88);
+    let scalar_90 = x87_add(scalar_89, scalar_87);
+    store_f32(e, f + 0x2c, scalar_90);
+    let scalar_91 = load_f32(e, f + 0x54);
+    let scalar_92 = x87_mul(scalar_91, mem_f32(e, t + 0x60));
+    let scalar_93 = load_f32(e, f + 0x50);
+    let scalar_94 = x87_mul(scalar_93, mem_f32(e, t + 0x64));
+    let scalar_95 = x87_add(scalar_92, scalar_94);
+    let scalar_96 = load_f32(e, t + 0x70);
+    let scalar_97 = x87_mul(scalar_77, scalar_96);
+    let scalar_98 = x87_add(scalar_97, scalar_95);
+    let scalar_99 = x87_mul(scalar_85, mem_f32(e, t + 0x74));
+    let scalar_100 = x87_add(scalar_98, scalar_99);
+    store_f32(e, f + 0xc, scalar_100);
     let scalar_101 = normalise_three(e, f, 0x10, 0x8);
     x0 = load_vec(e, f + 0x90);
     x2 = movss(e, f + 0x2c);
-    let scalar_102 = 1.0f64 / scalar_101;
+    let scalar_102 = x87_div(1.0f64, scalar_101);
     x3 = movss(e, f + 0xc);
     x4 = movss(e, ZERO_F32);
     x1 = splat(x0, 0);
@@ -321,8 +321,8 @@ fn check_intersection_frame(e: &mut Engine, f: u32, t: u32, tolerance: u32) -> u
     x1 = unpcklps(x1, x2);
     x0 = sub(x0, x1);
     x1 = load_vec(e, f + 0xb0);
-    e.mem.set_f32(f + 0x18, crate::native::to_float(scalar_102));
-    e.mem.set_f32(f + 0x1c, crate::native::to_float(0.0f64));
+    store_f32(e, f + 0x18, scalar_102);
+    store_f32(e, f + 0x1c, 0.0f64);
     x2 = load_vec(e, f + 0x10);
     x0 = mul(x0, x2);
     x1 = cmpltps(x1, x0);
@@ -371,20 +371,34 @@ pub(super) fn movss(e: &Engine, addr: u32) -> Vec4 {
     [f32::from_bits(e.mem.u32(addr)), 0.0, 0.0, 0.0]
 }
 
+#[inline]
+pub(super) fn load_f32(e: &Engine, addr: u32) -> f64 {
+    x87_load32(e.mem.u32(addr))
+}
+
+#[inline]
+pub(super) fn mem_f32(e: &Engine, addr: u32) -> f64 {
+    x87_m32(e.mem.u32(addr))
+}
+
+#[inline]
+pub(super) fn store_f32(e: &mut Engine, addr: u32, value: f64) {
+    e.mem.set_u32(addr, x87_store32(value));
+}
+
 fn normalise_three(e: &mut Engine, f: u32, first: u32, spill: u32) -> f64 {
     for lane in 0..3 {
         let address = f + first + 4 * lane;
-        let squared = f64::from(x87_quiet(e.mem.f32(address))) + e.global::<f64>(EPSILON);
-        e.mem.set_f32(f + spill, crate::native::to_float(squared));
-        let rounded = f64::from(x87_quiet(e.mem.f32(f + spill)));
+        let squared = x87_add(load_f32(e, address), e.global::<f64>(EPSILON));
+        store_f32(e, f + spill, squared);
+        let rounded = load_f32(e, f + spill);
         let length = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,rounded); registers rounded).f64();
-        e.mem.set_f32(f + spill, crate::native::to_float(length));
-        let divisor = f64::from(x87_quiet(e.mem.f32(f + spill)));
+        store_f32(e, f + spill, length);
+        let divisor = load_f32(e, f + spill);
         if lane == 2 {
             return divisor;
         }
-        e.mem
-            .set_f32(address, crate::native::to_float(1.0 / divisor));
+        store_f32(e, address, x87_div(1.0, divisor));
     }
     unreachable!()
 }
@@ -444,116 +458,114 @@ fn is_valid_edge_edge_frame(e: &mut Engine, f: u32, t: u32, info: u32) -> bool {
     let mut x2 = mul(load_vec(e, t + 0x60), row_a);
     let row_b = load_vec(e, SIGN_ROWS + (word_b & 0x70));
     let index_a = word_a & 0xf;
-    let scalar_1 = f64::from(x87_quiet(e.mem.f32(t + index_b * 4 + 0x70)));
-    let scalar_2 = scalar_1 + scalar_1;
+    let scalar_1 = load_f32(e, t + index_b * 4 + 0x70);
+    let scalar_2 = x87_add(scalar_1, scalar_1);
     let x5 = load_vec(e, t + 0x20);
-    e.mem.set_f32(f + 0x14, crate::native::to_float(scalar_2));
+    store_f32(e, f + 0x14, scalar_2);
     store_vec(e, f + 0x50, row_a);
     let ext_b = load_vec(e, t + 0x70);
-    let scalar_3 = f64::from(x87_quiet(e.mem.f32(t + index_a * 4 + 0x60)));
-    let scalar_4 = scalar_3 * e.global::<f64>(MINUS_TWO);
+    let scalar_3 = load_f32(e, t + index_a * 4 + 0x60);
+    let scalar_4 = x87_mul(scalar_3, e.global::<f64>(MINUS_TWO));
     let x1 = mul(row_b, ext_b);
     let two_b = movss(e, f + 0x14);
-    e.mem.set_f32(f + 0x14, crate::native::to_float(scalar_4));
+    store_f32(e, f + 0x14, scalar_4);
     let edge_row = load_vec(e, t + (index_b + 2) * 16);
     let x0 = mul(splat(two_b, 0), edge_row);
     let x3 = load_vec(e, t + 0x30);
     store_vec(e, f + 0x30, x0);
-    let scalar_5 = f64::from(x87_quiet(e.mem.f32(f + 0x30 + index_a * 4)));
-    let scalar_6 = f64::from(x87_quiet(e.mem.f32(f + 0x14)));
+    let scalar_5 = load_f32(e, f + 0x30 + index_a * 4);
+    let scalar_6 = load_f32(e, f + 0x14);
     let x4 = splat(x1, 1);
-    let scalar_7 = scalar_5 * scalar_6;
+    let scalar_7 = x87_mul(scalar_5, scalar_6);
     let x4 = mul(x4, x3);
     let x3 = splat(x1, 0);
-    e.mem.set_f32(f + 0x10, crate::native::to_float(scalar_7));
+    store_f32(e, f + 0x10, scalar_7);
     let x3 = mul(x3, x5);
-    let scalar_8 = f64::from(x87_quiet(e.mem.f32(t + index_b * 4 + 0x70)));
+    let scalar_8 = load_f32(e, t + index_b * 4 + 0x70);
     let x4 = add_lanes(x4, x3);
-    let scalar_9 = scalar_8 * scalar_8;
+    let scalar_9 = x87_mul(scalar_8, scalar_8);
     let x3 = splat(x1, 2);
     let x1_z = load_vec(e, t + 0x40);
-    let scalar_10 = scalar_9 * e.global::<f64>(FOUR);
+    let scalar_10 = x87_mul(scalar_9, e.global::<f64>(FOUR));
     let x3 = mul(x3, x1_z);
     let x1_w = load_vec(e, t + 0x50);
     let x3 = add_lanes(x3, x1_w);
-    e.mem.set_f32(f + 0x18, crate::native::to_float(scalar_10));
+    store_f32(e, f + 0x18, scalar_10);
     let x4 = add_lanes(x4, x3);
     let x4 = sub(x4, x2);
     store_vec(e, f + 0x20, x2);
-    let scalar_11 = f64::from(x87_quiet(e.mem.f32(f + 0x10)));
+    let scalar_11 = load_f32(e, f + 0x10);
     let x1 = mul(x4, x0);
-    let scalar_12 = scalar_6 * scalar_6;
-    e.mem.set_f32(f + 0x10, crate::native::to_float(scalar_12));
+    let scalar_12 = x87_mul(scalar_6, scalar_6);
+    store_f32(e, f + 0x10, scalar_12);
     let sum = sum3(x1);
-    let scalar_13 = f64::from(x87_quiet(e.mem.f32(f + 0x10)));
-    let scalar_14 = f64::from(x87_quiet(e.mem.f32(f + 0x18)));
+    let scalar_13 = load_f32(e, f + 0x10);
+    let scalar_14 = load_f32(e, f + 0x18);
     store_vec(e, f + 0x40, x4);
     e.mem.set_u32(f + 0x14, sum.to_bits());
-    let scalar_15 = scalar_13 * scalar_14;
-    let scalar_16 = scalar_11 * scalar_11;
-    let scalar_17 = scalar_15 - scalar_16;
-    e.mem.set_f32(f + 0x18, crate::native::to_float(scalar_17));
-    let scalar_18 = f64::from(x87_quiet(e.mem.f32(f + 0x18)));
+    let scalar_15 = x87_mul(scalar_13, scalar_14);
+    let scalar_16 = x87_mul(scalar_11, scalar_11);
+    let scalar_17 = x87_sub(scalar_15, scalar_16);
+    store_f32(e, f + 0x18, scalar_17);
+    let scalar_18 = load_f32(e, f + 0x18);
     let scalar_19 = scalar_18.abs();
-    e.mem.set_f32(f + 0x18, crate::native::to_float(scalar_19));
-    let scalar_20 = f64::from(x87_quiet(e.mem.f32(f + 0x18)));
-    e.mem.set_f32(f + 0x1c, crate::native::to_float(scalar_20));
-    let scalar_21 = f64::from(x87_quiet(e.mem.f32(f + index_a * 4 + 0x40)));
-    let scalar_22 = scalar_21 * scalar_6;
-    e.mem.set_f32(f + 0x18, crate::native::to_float(scalar_22));
-    let scalar_23 = f64::from(x87_quiet(e.mem.f32(f + 0x18)));
-    let scalar_24 = scalar_23 * scalar_14;
-    let scalar_25 = f64::from(x87_quiet(e.mem.f32(f + 0x14)));
-    let scalar_26 = scalar_25 * scalar_11;
-    let scalar_27 = scalar_24 - scalar_26;
-    e.mem.set_f32(f + 0x10, crate::native::to_float(scalar_27));
-    let scalar_28 = f64::from(x87_quiet(e.mem.f32(f + 0x10)));
-    let scalar_29 = f64::from(x87_quiet(e.mem.f32(f + 0x1c)));
+    store_f32(e, f + 0x18, scalar_19);
+    let scalar_20 = load_f32(e, f + 0x18);
+    store_f32(e, f + 0x1c, scalar_20);
+    let scalar_21 = load_f32(e, f + index_a * 4 + 0x40);
+    let scalar_22 = x87_mul(scalar_21, scalar_6);
+    store_f32(e, f + 0x18, scalar_22);
+    let scalar_23 = load_f32(e, f + 0x18);
+    let scalar_24 = x87_mul(scalar_23, scalar_14);
+    let scalar_25 = load_f32(e, f + 0x14);
+    let scalar_26 = x87_mul(scalar_25, scalar_11);
+    let scalar_27 = x87_sub(scalar_24, scalar_26);
+    store_f32(e, f + 0x10, scalar_27);
+    let scalar_28 = load_f32(e, f + 0x10);
+    let scalar_29 = load_f32(e, f + 0x1c);
     let scalar_30 = e.global::<f64>(EPSILON);
-    let scalar_31 = scalar_30 * scalar_29;
-    e.mem.set_f32(f + 0x1c, crate::native::to_float(scalar_31));
-    let scalar_32 = f64::from(x87_quiet(e.mem.f32(f + 0x1c)));
+    let scalar_31 = x87_mul(scalar_30, scalar_29);
+    store_f32(e, f + 0x1c, scalar_31);
+    let scalar_32 = load_f32(e, f + 0x1c);
     let result = compare(scalar_32, scalar_28);
     if !result.c0 {
         return false;
     }
     let scalar_33 = e.global::<f64>(NEARLY_ONE);
 
-    let scalar_34 = scalar_29 * scalar_33;
+    let scalar_34 = x87_mul(scalar_29, scalar_33);
     let result = compare(scalar_34, scalar_28);
     if result.c0 != result.c3 {
         return false;
     }
-    let scalar_35 = scalar_28 / scalar_29;
-    e.mem.set_f32(f + 0x10, crate::native::to_float(scalar_35));
-    let scalar_36 = f64::from(x87_quiet(e.mem.f32(f + 0x10)));
-    let scalar_37 = scalar_11 * scalar_36;
-    let scalar_38 = f64::from(x87_quiet(e.mem.f32(f + 0x14)));
-    let scalar_39 = scalar_37 - scalar_38;
-    e.mem.set_f32(f + 0x1c, crate::native::to_float(scalar_39));
-    let scalar_40 = f64::from(x87_quiet(e.mem.f32(f + 0x1c)));
-    let scalar_41 = scalar_14 * e.global::<f64>(EPSILON);
+    let scalar_35 = x87_div(scalar_28, scalar_29);
+    store_f32(e, f + 0x10, scalar_35);
+    let scalar_36 = load_f32(e, f + 0x10);
+    let scalar_37 = x87_mul(scalar_11, scalar_36);
+    let scalar_38 = load_f32(e, f + 0x14);
+    let scalar_39 = x87_sub(scalar_37, scalar_38);
+    store_f32(e, f + 0x1c, scalar_39);
+    let scalar_40 = load_f32(e, f + 0x1c);
+    let scalar_41 = x87_mul(scalar_14, e.global::<f64>(EPSILON));
     let result = compare(scalar_41, scalar_40);
     if !result.c0 {
         return false;
     }
-    let scalar_42 = scalar_33 * scalar_14;
-    e.mem.set_f32(f + 0x1c, crate::native::to_float(scalar_42));
-    let scalar_43 = f64::from(x87_quiet(e.mem.f32(f + 0x1c)));
+    let scalar_42 = x87_mul(scalar_33, scalar_14);
+    store_f32(e, f + 0x1c, scalar_42);
+    let scalar_43 = load_f32(e, f + 0x1c);
     let result = compare(scalar_43, scalar_40);
     if result.c0 != result.c3 {
         return false;
     }
-    let scalar_44 = scalar_36 * scalar_6;
+    let scalar_44 = x87_mul(scalar_36, scalar_6);
     store_vec(e, f + 0x30, [0.0; 4]);
-    let scalar_45 = scalar_44 + f64::from(x87_quiet(e.mem.f32(f + 0x20 + index_a * 4)));
+    let scalar_45 = x87_add(scalar_44, mem_f32(e, f + 0x20 + index_a * 4));
     let x3 = shufps(x0, x0, 0xd2);
-    e.mem
-        .set_f32(f + 0x20 + index_a * 4, crate::native::to_float(scalar_45));
+    store_f32(e, f + 0x20 + index_a * 4, scalar_45);
     let x0 = shufps(x0, x0, 0xc9);
-    let scalar_46 = scalar_6 * e.global::<f64>(HALF);
-    e.mem
-        .set_f32(f + 0x30 + index_a * 4, crate::native::to_float(scalar_46));
+    let scalar_46 = x87_mul(scalar_6, e.global::<f64>(HALF));
+    store_f32(e, f + 0x30 + index_a * 4, scalar_46);
     let x1 = load_vec(e, f + 0x30);
     x2 = mul(shufps(x1, x1, 0xc9), x3);
     let x3 = mul(shufps(x1, x1, 0xd2), x0);
@@ -564,8 +576,8 @@ fn is_valid_edge_edge_frame(e: &mut Engine, f: u32, t: u32, info: u32) -> bool {
     let mut normal = mul(splat([inverse, 0.0, 0.0, 0.0], 0), x2);
     let length = sum3(squares) * inverse;
     e.mem.set_u32(f + 0x1c, length.to_bits());
-    let scalar_47 = f64::from(x87_quiet(e.mem.f32(f + 0x1c)));
-    let scalar_48 = f64::from(x87_quiet(e.mem.f32(t + 0xb4)));
+    let scalar_47 = load_f32(e, f + 0x1c);
+    let scalar_48 = load_f32(e, t + 0xb4);
     let result = compare(scalar_48, scalar_47);
     if !result.c0 && !result.c3 {
         return false;
@@ -573,22 +585,21 @@ fn is_valid_edge_edge_frame(e: &mut Engine, f: u32, t: u32, info: u32) -> bool {
     let row_a_vector = load_vec(e, f + 0x50);
     let along = sum3(mul(row_a_vector, normal));
     e.mem.set_u32(f + 0x1c, along.to_bits());
-    let result = compare(0.0f64, f64::from(e.mem.f32(f + 0x1c)));
+    let result = compare(0.0f64, mem_f32(e, f + 0x1c));
     if !result.c0 && !result.c3 {
         normal = xorps(normal, load_vec(e, SIGN_MASK));
     }
     let distance = sum3(mul(normal, x4));
     e.mem.set_u32(f + 0x1c, distance.to_bits());
-    let scalar_49 = f64::from(x87_quiet(e.mem.f32(f + 0x1c)));
-    let scalar_50 = f64::from(x87_quiet(e.mem.f32(t + 0xb0)));
+    let scalar_49 = load_f32(e, f + 0x1c);
+    let scalar_50 = load_f32(e, t + 0xb0);
     let result = compare(scalar_50, scalar_49);
     if result.c0 != result.c2 {
         return false;
     }
     let point = load_vec(e, f + 0x20);
     store_vec(e, info, point);
-    e.mem
-        .set_f32(info + 0x34, crate::native::to_float(scalar_49));
+    store_f32(e, info + 0x34, scalar_49);
     store_vec(e, info + 0x20, xorps(normal, load_vec(e, SIGN_MASK)));
     true
 }
@@ -608,9 +619,7 @@ pub(super) fn xorps(a: Vec4, b: Vec4) -> Vec4 {
     std::array::from_fn(|lane| f32::from_bits(a[lane] ^ b[lane]))
 }
 
-fn sum3(v: Vec4) -> f32 {
-    v[2] + (v[1] + v[0])
-}
+use crate::havok::maths::sum3;
 
 const SIGN_MASK: u32 = 0x010c_44d0;
 
@@ -660,7 +669,7 @@ fn add_additional_edge_helper_frame(
     }
     let kind = u32::from(e.mem.u8(entry));
     let code = u32::from(e.mem.u8(entry + 1));
-    e.mem.set_f32(f + 0x50, crate::native::to_float(0.0f64));
+    e.mem.set_f32(f + 0x50, 0.0);
     e.mem.set_u32(f + 0x58, kind);
     store_vec(e, f + 0x20, [0.0; 4]);
     store_vec(e, f + 0x30, [0.0; 4]);
@@ -679,9 +688,9 @@ fn add_additional_edge_helper_frame(
     if e.mem.u8(f + 0x17) == 0 {
         return;
     }
-    let scalar_1 = f64::from(x87_quiet(e.mem.f32(f + 0x54)));
-    let scalar_2 = f64::from(x87_quiet(threshold));
-    let scalar_3 = scalar_2 * e.global::<f64>(THRESHOLD_SCALE);
+    let scalar_1 = load_f32(e, f + 0x54);
+    let scalar_2 = x87_load32(threshold.to_bits());
+    let scalar_3 = x87_mul(scalar_2, e.global::<f64>(THRESHOLD_SCALE));
     let result = compare(scalar_3, scalar_1);
     if result.c0 == result.c3 {
         return;
@@ -701,16 +710,16 @@ fn add_additional_edge_helper_frame(
             while index < u32::from(e.mem.u8(manifold + 0x21)) {
                 if e.mem.u8(manifold + index * 4) <= 6 {
                     let records = e.mem.u32(t + 0x10);
-                    let scalar_5 = f64::from(x87_quiet(e.mem.f32(t + 0xb0)));
+                    let scalar_5 = load_f32(e, t + 0xb0);
                     let other = load_vec(e, records + index * 0x30 + 0x10);
                     let difference = sub(point, other);
                     let squared = sum3(mul(difference, difference));
                     e.mem.set_u32(f + 0x18, squared.to_bits());
-                    let scalar_6 = f64::from(x87_quiet(e.mem.f32(f + 0x18)));
-                    let scalar_7 = scalar_5 * scalar_5;
-                    let scalar_8 = scalar_7 + scalar_4;
-                    e.mem.set_f32(f + 0x1c, crate::native::to_float(scalar_8));
-                    let scalar_9 = f64::from(x87_quiet(e.mem.f32(f + 0x1c)));
+                    let scalar_6 = load_f32(e, f + 0x18);
+                    let scalar_7 = x87_mul(scalar_5, scalar_5);
+                    let scalar_8 = x87_add(scalar_7, scalar_4);
+                    store_f32(e, f + 0x1c, scalar_8);
+                    let scalar_9 = load_f32(e, f + 0x1c);
                     let result = compare(scalar_9, scalar_6);
                     if !result.c0 {
                         return;
@@ -744,10 +753,10 @@ fn add_additional_edge_helper_frame(
     let kind_word = e.mem.u32(f + 0x58);
     let (point, normal) = if (kind_word as i32) <= 2 {
         let entry_kind = u32::from(e.mem.u8(entry));
-        let scalar_10 = f64::from(x87_quiet(e.mem.f32(f + 0x50)));
+        let scalar_10 = load_f32(e, f + 0x50);
         let scalar_11 = -scalar_10;
         let entry_word = u32::from(e.mem.u16(entry + 2));
-        e.mem.set_f32(f + 0x1c, crate::native::to_float(scalar_11));
+        store_f32(e, f + 0x1c, scalar_11);
         let vector = load_vec(e, f + 0x30);
         e.mem.set_u32(record + 0x20, entry_word);
         let point = transform_point(e, e.mem.u32(t + 0x18), vector);
@@ -757,10 +766,10 @@ fn add_additional_edge_helper_frame(
     } else if (kind_word as i32) <= 6 {
         let entry_kind = u32::from(e.mem.u8(entry));
         let vector = load_vec(e, f + 0x20);
-        let scalar_12 = f64::from(x87_quiet(e.mem.f32(f + 0x50)));
+        let scalar_12 = load_f32(e, f + 0x50);
         let scalar_13 = -scalar_12;
         let entry_word = u32::from(e.mem.u16(entry + 2));
-        e.mem.set_f32(f + 0x1c, crate::native::to_float(scalar_13));
+        store_f32(e, f + 0x1c, scalar_13);
         e.mem.set_u32(record + 0x20, entry_word);
         let point = transform_point(e, e.mem.u32(t + 0x14), vector);
         let negated = movss(e, f + 0x1c);
@@ -778,10 +787,9 @@ fn add_additional_edge_helper_frame(
         (point, transform_direction(e, e.mem.u32(t + 0x14), edge))
     };
     store_vec(e, record, point);
-    let scalar_14 = f64::from(x87_quiet(e.mem.f32(f + 0x54)));
+    let scalar_14 = load_f32(e, f + 0x54);
     store_vec(e, record + 0x10, normal);
-    e.mem
-        .set_f32(record + 0x1c, crate::native::to_float(scalar_14));
+    store_f32(e, record + 0x1c, scalar_14);
     if e.mem.u8(manifold + 0x21) > 1 {
         let cursor = e.mem.u32(t + 0x10);
         let current = e.mem.u32(cursor);
@@ -969,10 +977,10 @@ fn closest_on_first_box(
     if inside & 7 != 7 {
         return None;
     }
-    let scalar_1 = f64::from(x87_quiet(e.mem.f32(out + feature * 4)));
-    let scalar_2 = scalar_1 * f64::from(x87_quiet(e.mem.f32(out + 0x30)));
-    let scalar_3 = scalar_2 - f64::from(x87_quiet(e.mem.f32(t + 0x60 + feature * 4)));
-    e.mem.set_f32(out + 0x34, crate::native::to_float(scalar_3));
+    let scalar_1 = load_f32(e, out + feature * 4);
+    let scalar_2 = x87_mul(scalar_1, mem_f32(e, out + 0x30));
+    let scalar_3 = x87_sub(scalar_2, mem_f32(e, t + 0x60 + feature * 4));
+    store_f32(e, out + 0x34, scalar_3);
     Some(2)
 }
 
@@ -1023,12 +1031,12 @@ fn closest_on_second_box(
         return None;
     }
     let lane = feature.wrapping_sub(4);
-    let scalar_1 = f64::from(x87_quiet(e.mem.f32(out + 0x10 + lane * 4)));
-    let scalar_2 = f64::from(x87_quiet(e.mem.f32(out + 0x30)));
+    let scalar_1 = load_f32(e, out + 0x10 + lane * 4);
+    let scalar_2 = load_f32(e, out + 0x30);
     let scalar_3 = -scalar_2;
-    let scalar_4 = scalar_1 * scalar_3;
-    let scalar_5 = scalar_4 - f64::from(x87_quiet(e.mem.f32(t + 0x70 + lane * 4)));
-    e.mem.set_f32(out + 0x34, crate::native::to_float(scalar_5));
+    let scalar_4 = x87_mul(scalar_1, scalar_3);
+    let scalar_5 = x87_sub(scalar_4, mem_f32(e, t + 0x70 + lane * 4));
+    store_f32(e, out + 0x34, scalar_5);
     Some(2)
 }
 
@@ -1199,18 +1207,18 @@ pub fn calculate_closest_point(e: &mut Engine, this: Ptr, result: Ptr, out: Ptr)
         e.mem.set_u8(result, 1);
         let (point, normal) = if kind <= 2 {
             let vector = load_vec(e, f + 0x20);
-            let scalar_1 = f64::from(x87_quiet(e.mem.f32(f + 0x40)));
+            let scalar_1 = load_f32(e, f + 0x40);
             let scalar_2 = -scalar_1;
-            e.mem.set_f32(f + 0xc, crate::native::to_float(scalar_2));
+            store_f32(e, f + 0xc, scalar_2);
             let point = transform_point(e, e.mem.u32(t + 0x18), vector);
             let negated = movss(e, f + 0xc);
             let axis = load_vec(e, (u32::from(code) << 4).wrapping_add(e.mem.u32(t + 0x14)));
             (point, mul(splat(negated, 0), axis))
         } else if kind <= 6 {
             let vector = load_vec(e, f + 0x10);
-            let scalar_3 = f64::from(x87_quiet(e.mem.f32(f + 0x40)));
+            let scalar_3 = load_f32(e, f + 0x40);
             let scalar_4 = -scalar_3;
-            e.mem.set_f32(f + 0xc, crate::native::to_float(scalar_4));
+            store_f32(e, f + 0xc, scalar_4);
             let point = transform_point(e, e.mem.u32(t + 0x14), vector);
             let negated = movss(e, f + 0xc);
             let axis = load_vec(
@@ -1225,19 +1233,18 @@ pub fn calculate_closest_point(e: &mut Engine, this: Ptr, result: Ptr, out: Ptr)
             let edge = load_vec(e, f + 0x30);
             (point, transform_direction(e, matrix, edge))
         };
-        let scalar_5 = f64::from(x87_quiet(e.mem.f32(f + 0x44)));
+        let scalar_5 = load_f32(e, f + 0x44);
         let mut normal = normal;
-        normal[3] = x87_quiet(e.mem.f32(f + 0x44));
+        normal[3] = f32::from_bits(x87_store32(scalar_5));
         let mut point = point;
         if code > 2 {
             let scalar_6 = -scalar_5;
-            e.mem.set_f32(f + 0xc, crate::native::to_float(scalar_6));
+            store_f32(e, f + 0xc, scalar_6);
             point = add_lanes(mul(splat(movss(e, f + 0xc), 0), normal), point);
         }
         store_vec(e, out_record + 0x10, normal);
         store_vec(e, out_record, point);
-        e.mem
-            .set_f32(out_record + 0x1c, crate::native::to_float(scalar_5));
+        store_f32(e, out_record + 0x1c, scalar_5);
     });
     Ptr::new(result)
 }

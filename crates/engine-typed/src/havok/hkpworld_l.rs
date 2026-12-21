@@ -155,17 +155,7 @@ pub fn add_entity_batch(e: &mut Engine, this: Ptr, entities: u32, count: i32, mo
             let first = e.mem.u8(world + DYNAMICS_BYTES_305) as u32;
             let second = e.mem.u8(world + DYNAMICS_BYTES_305 + 1) as u32;
             let third = e.mem.u8(world + DYNAMICS_BYTES_305 + 2) as i32;
-            engine_core::typed_call!(
-                crate::havok::FAMILY,
-                0x00c9_0ed0,
-                crate::havok::hkpworld_d::motion_filter_bits(
-                    e,
-                    crate::word_as(Ptr::<()>::new(entity + ENTITY_MOTION)),
-                    crate::word_as(first),
-                    crate::word_as(second),
-                    crate::word_as(third)
-                )
-            );
+            crate::havok::hkpworld_d::set_motion_bits(e, entity + ENTITY_MOTION, first, second, third);
             if e.mem.u8(entity + 0xe8) == 5 {
                 let fixed = e.mem.u32(world + 0x20);
                 engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_7420, crate::havok::island_solver::hkpsimulationisland_record::hkp_simulation_island_internal_add_entity(e,crate::word_as(fixed),crate::word_as(entity)));
@@ -1222,6 +1212,4 @@ fn ctor_vector_length(e: &Engine, at: u32) -> f32 {
     (zz + (yy + xx)).sqrt()
 }
 
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

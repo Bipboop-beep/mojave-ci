@@ -172,7 +172,15 @@ fn component_subtract_record(e: &mut Engine, outer: u32, hollow: u32, out: u32) 
             crate::word_as(outer + INERTIA)
         )
     );
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_5180, crate::havok::matrix_and_memory_ops::hkmatrix3_state::hk_matrix3_sub(e,crate::word_as(out + INERTIA),crate::word_as(hollow + INERTIA)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cd_5180,
+        crate::havok::matrix_and_memory_ops::hkmatrix3_state::hk_matrix3_sub(
+            e,
+            crate::word_as(out + INERTIA),
+            crate::word_as(hollow + INERTIA)
+        )
+    );
     {
         let addr = out + MASS;
         let value = ({
@@ -1005,12 +1013,18 @@ pub fn bhk_sphere_shape_build_display_geometry(
     let scaled = engine_core::x87::x87_quiet(crate::native::to_float(
         f64::from(radius) * f64::from(scale),
     ));
-    let sphere = e
-        .call(
-            0x00c5_6680,
-            &args![scaled.to_bits(), ARGUMENT, ARGUMENT, 0u32],
-        )
-        .u32();
+    let sphere = engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c5_6680,
+        crate::geometry::test_objects::sphere(
+            e,
+            crate::word_as(scaled.to_bits()),
+            crate::word_as(ARGUMENT),
+            crate::word_as(ARGUMENT),
+            0
+        );
+        words scaled.to_bits(), ARGUMENT, ARGUMENT, 0u32
+    );
     if sphere == 0 {
         return;
     }
@@ -1379,7 +1393,15 @@ pub fn hkp_limited_hinge_constraint_data_atoms_construct(e: &mut Engine, this: P
     e.mem.set_u8(me + FIELD_C6, 0);
     e.with_stack(FRAME_BYTES, |e, one| {
         e.mem.set_f32(one.addr(), 1.0f32);
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_9360, crate::havok::binary_serialization::hkbasetypes_geometry::hk_ufloat8_operator_assign(e,crate::word_as(me + FIELD_C7),crate::word_as(one)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00ca_9360,
+            crate::havok::binary_serialization::hkbasetypes_geometry::hk_ufloat8_operator_assign(
+                e,
+                crate::word_as(me + FIELD_C7),
+                crate::word_as(one)
+            )
+        );
     });
     let large = engine_core::x87::x87_quiet_bits(e.mem.u32(LARGE_FLOAT));
     e.mem.set_u32(me + FIELD_C8, large);
@@ -1497,13 +1519,21 @@ pub fn bhkliquidaction_update_list_clear(e: &mut Engine, this: Ptr, source: Ptr)
         let second_value = e.mem.u32(second);
         e.mem.set_u32(head, second_value);
         e.mem.set_u32(second + FIELD_4, 0);
-        e.call(0x00b4_df30, &args![second]);
+        engine_core::typed_call!(
+            crate::culling::FAMILY,
+            0x00b4_df30,
+            crate::culling::fade::clear_parents(e, crate::word_as(second))
+        );
         e.call(0x00aa_4060, &args![POOL, second]);
     } else {
         let next = e.mem.u32(node + FIELD_4);
         e.mem.set_u32(previous + FIELD_4, next);
         e.mem.set_u32(node + FIELD_4, 0);
-        e.call(0x00b4_df30, &args![node]);
+        engine_core::typed_call!(
+            crate::culling::FAMILY,
+            0x00b4_df30,
+            crate::culling::fade::clear_parents(e, crate::word_as(node))
+        );
         e.call(0x00aa_4060, &args![POOL, node]);
     }
 }
@@ -1606,7 +1636,15 @@ pub fn hkp_hinge_constraint_data_atoms_construct(e: &mut Engine, this: Ptr) -> P
     e.mem.set_u8(me + FIELD_96, 0);
     e.with_stack(FRAME_BYTES, |e, one| {
         e.mem.set_f32(one.addr(), 1.0f32);
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_9360, crate::havok::binary_serialization::hkbasetypes_geometry::hk_ufloat8_operator_assign(e,crate::word_as(me + FIELD_97),crate::word_as(one)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00ca_9360,
+            crate::havok::binary_serialization::hkbasetypes_geometry::hk_ufloat8_operator_assign(
+                e,
+                crate::word_as(me + FIELD_97),
+                crate::word_as(one)
+            )
+        );
     });
     let large = engine_core::x87::x87_quiet_bits(e.mem.u32(LARGE_FLOAT));
     e.mem.set_u32(me + FIELD_98, large);

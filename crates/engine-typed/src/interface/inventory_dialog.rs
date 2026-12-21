@@ -2,6 +2,7 @@
 use super::bits;
 use super::character_menus::node_item;
 use super::character_menus::word_at_four;
+use super::components::component_is_visible as is_visible;
 use super::components::component_set_int as dialog_set_int;
 use super::components::component_set_int as set_int;
 use super::components::component_set_trait_from_int as inventory_set_trait_from_int;
@@ -176,7 +177,6 @@ pub(super) struct StaticTrait {
 }
 const ACTIVE_MINE_LIST: u32 = 0x78;
 const ACTOR_VOICE_SOUND: u32 = 0x0093_3150;
-const ADD_USER_TRAIT: u32 = 0x00a0_0940;
 const AMMO_IMAGE_SIZE: u32 = 0x0107_3ae0;
 const AMMO_IMAGE_SIZE_OFFSET: u32 = 0x0104_f754;
 const AMMO_IMAGE_X: u32 = 0x0107_3ae8;
@@ -192,7 +192,6 @@ const BLINK_INTERVAL_TEXT: u32 = 0x0107_2108;
 const BLINK_TIME: u32 = 0x011d_93c8;
 const BOTTOM_TEXT: u32 = 0x0106_f88c;
 const BROKEN_ITEM_SETTING: u32 = 0x011d_3810;
-const CALCULATE_STRING_DIMENSIONS: u32 = 0x00a1_b020;
 const CAPS_LIMIT_FORMAT: u32 = 0x0107_3b1c;
 const CAPS_LIMIT_SETTING: u32 = 0x011d_3a08;
 const CHALLENGE_FORMAT: u32 = 0x0107_285c;
@@ -217,17 +216,7 @@ const DIALOGUE_ITEM_CURRENT_RESPONSE: u32 = 0x0083_c820;
 const DIALOG_ENABLED_TEXT: u32 = 0x0107_0244;
 const DIALOG_GET_CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
 const DIALOG_MENU_CLASS: u32 = 0x3f1;
-const DIALOG_MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
-const DIALOG_MENU_RENDER_TEMPLATE: u32 = 0x00a1_ddb0;
-const DIALOG_MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
-const DIALOG_MENU_START_FADE_OUT: u32 = 0x00a1_d910;
-const DIALOG_TILE_ADD_NEEDS_UPDATE: u32 = 0x00a0_7530;
-const DIALOG_TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
-const DIALOG_TILE_GET_MENU: u32 = 0x00a0_3c90;
-const DIALOG_TILE_GET_MENU_BY_CLASS: u32 = 0x00a0_9030;
-const DIALOG_TILE_READ_FILE: u32 = 0x00a0_1b00;
 const DIALOG_TWO_STRINGS_FORMAT: u32 = 0x0101_2058;
-const DIALOG_VALUE_ADD_ACTION_TILE: u32 = 0x00a0_9130;
 const DIALOG_VALUE_CALCULATE: u32 = 0x00a0_9410;
 const DIALOG_VISIBLE_TEXT: u32 = 0x0107_25e4;
 const DIALOG_VISIBLE_TRAIT: u32 = 0x011d_9508;
@@ -257,7 +246,6 @@ const IN_DIALOG_FLAG: u32 = 0x011d_9514;
 const VATS_ENDED_FLAG: u32 = 0x011f_21d0;
 const VATS_ENDED_THIRD_PERSON: u32 = 0x011f_21d1;
 const FLOAT_PAIR: u32 = 0x0040_ebd0;
-const FONT_PREP_TEXT: u32 = 0x00a1_2fb0;
 const FORMAT: u32 = 0x0040_6d00;
 const FORMULA: u32 = 0x0064_8ea0;
 const FORM_BY_EDITOR_ID: u32 = 0x0048_3a00;
@@ -304,8 +292,6 @@ const INVENTORY_LIST: u32 = 0xb8;
 const INVENTORY_MENU: u32 = 0x011d_9ea4;
 const INVENTORY_MENU_CLASS: u32 = 0x3ea;
 const INVENTORY_MENU_FILE: u32 = 0x0107_3a70;
-const INVENTORY_MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
-const INVENTORY_MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
 const INVENTORY_MESSAGE_TIME: u32 = 0x0101_62c0;
 const INVENTORY_MISSING_TILE_MESSAGE: u32 = 0x0107_3a18;
 const INVENTORY_PLAYER: u32 = 0x011d_ea3c;
@@ -316,11 +302,6 @@ const INVENTORY_SHOW_MESSAGE: u32 = 0x0070_52f0;
 const INVENTORY_STACKING_TYPE_ONE: u32 = 0x0107_04f0;
 const INVENTORY_STACKING_TYPE_TWO: u32 = 0x0107_04e8;
 const INVENTORY_TAB_LABEL_TRAIT_NAME: u32 = 0x0106_ed20;
-const INVENTORY_TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
-const INVENTORY_TILE_GET_MENU: u32 = 0x00a0_3c90;
-const INVENTORY_TILE_GET_MENU_BY_CLASS: u32 = 0x00a0_9030;
-const INVENTORY_TILE_READ_FILE: u32 = 0x00a0_1b00;
-const INVENTORY_TILE_TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 const INVENTORY_TRAIT_0XFA9: i32 = 0xfa9;
 const INVENTORY_TRAIT_DEPTH: i32 = 0xfad;
 const INVENTORY_TRAIT_STACKING_TYPE: i32 = 0xfa7;
@@ -360,11 +341,7 @@ const LIST_HIGHLIGHTED: u32 = 0x007d_6e90;
 const LIST_ITEM_TILE: u32 = 0x007b_5370;
 const MENU_FILE: u32 = 0x0107_2258;
 const MENU_FILE_TEXT: u32 = 0x0107_266c;
-const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
-const MENU_REMOVE_FROM_XML_ARCHIVE: u32 = 0x00a1_ca20;
-const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
 const MENU_SINGLETON: u32 = 0x011d_9334;
-const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 const MESSAGE_TEXT_ONE: u32 = 0x0102_08a0;
 const MESSAGE_TEXT_TWO: u32 = 0x0107_3a94;
 const MESSAGE_TIME: u32 = 0x0101_62c0;
@@ -463,10 +440,6 @@ const SHOW_SUBTITLES_TEXT: u32 = 0x0107_25c4;
 const SKILL_FORMAT: u32 = 0x0104_700c;
 const SKILL_SHORT_FORMAT: u32 = 0x0107_2850;
 const SOUND_CHAR_SINGLE: u32 = 0x0107_2130;
-const SOUND_HANDLE_FADE_OUT: u32 = 0x00ad_8da0;
-const SOUND_HANDLE_GET_DURATION: u32 = 0x00ad_8b30;
-const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
-const SOUND_HANDLE_PLAY_AFTER: u32 = 0x00ad_8870;
 const SPACE_TEXT: u32 = 0x0102_0770;
 const SPRINTF_S: u32 = 0x0040_6d00;
 const STACKING_TYPE_ONE: u32 = 0x0107_04f0;
@@ -481,51 +454,30 @@ const TAB_LABEL_TRAIT_NAME: u32 = 0x0106_ed20;
 const TAKE_ALL_FUNC: u32 = 0x0075_da60;
 const TAKE_ALL_SOUND: u32 = 0x0107_22c0;
 const TENTH_DOUBLE: u32 = 0x0107_2758;
-const TERMINAL_AUDIO_SOUND_BY_NAME: u32 = 0x00ae_5680;
 const TERMINAL_HACK_VALUE: u32 = 0x0050_1270;
 const TERMINAL_IS_UNLOCKED: u32 = 0x0050_1ae0;
 const TERMINAL_MENU_FILE: u32 = 0x0107_20e8;
-const TERMINAL_MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
-const TERMINAL_MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
 const TERMINAL_MESSAGE_TIME: u32 = 0x0101_62c0;
 const TERMINAL_PLAYER: u32 = 0x011d_ea3c;
 const TERMINAL_PRINT_MESSAGE: u32 = 0x005b_5e40;
 const TERMINAL_SETTING_STRING: u32 = 0x004c_69f0;
 const TERMINAL_SHOW_MESSAGE: u32 = 0x0070_52f0;
-const TERMINAL_SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 const TERMINAL_STRING_FORMAT: u32 = 0x0040_6f60;
-const TERMINAL_TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
-const TERMINAL_TILE_GET_MENU: u32 = 0x00a0_3c90;
-const TERMINAL_TILE_GET_MENU_BY_CLASS: u32 = 0x00a0_9030;
-const TERMINAL_TILE_READ_FILE: u32 = 0x00a0_1b00;
-const TERMINAL_TILE_TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 const TERMINAL_TRAIT_0XFA9: u32 = 0xfa9;
 const TERMINAL_TRAIT_DEPTH: u32 = 0xfad;
 const TERMINAL_TRAIT_STACKING_TYPE: u32 = 0xfa7;
 const TERMINAL_TRAIT_STRING: u32 = 0xfc4;
 const TERMINAL_TRAIT_VISIBLE: u32 = 0xfa3;
-const TEXT_DATA_CONSTRUCT: u32 = 0x0075_9330;
 const TEXT_LIST_REMOVE_HEAD: u32 = 0x007b_5390;
 const TEXT_NUM_FILTERED: u32 = 0x0106_f8d0;
 const TEXT_SCROLL_DELTA: u32 = 0x0106_f90c;
 const TEXT_SPEED: u32 = 0x0119_f278;
-const TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 const TEXT_WIDTH_TEXT: u32 = 0x0107_2124;
 const TEXT_Y_TEXT: u32 = 0x0107_211c;
 const THOUSAND: u32 = 0x0101_7b70;
-const TILE_ADD_NEEDS_UPDATE: u32 = 0x00a0_7530;
-const TILE_ADD_USER_TRAIT: u32 = 0x00a0_0940;
 const TILE_FIND_BY_NAME: u32 = 0x00a0_8b20;
 const TILE_FIND_CHILD: u32 = 0x00a0_8b20;
-const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
-const TILE_GET_MENU_BY_CLASS: u32 = 0x00a0_9030;
-const TILE_IS_VISIBLE: u32 = 0x00a0_40a0;
 const TILE_LIST_LOOKUP: u32 = 0x0063_17a0;
-const TILE_READ_FILE: u32 = 0x00a0_1b00;
-const TILE_TEXT_TO_TRAIT: u32 = 0x00a0_1860;
-const TILE_UPDATE: u32 = 0x00a0_4640;
-const TILE_UPDATE_CHILDREN: u32 = 0x00a0_4620;
 const TIMER: u32 = 0x011f_6394;
 const TITLE_FONT_SCALE: u32 = 0x0102_1928;
 const TITLE_ICON_MARGIN: u32 = 0x0103_56b0;
@@ -570,7 +522,6 @@ const UNEQUIP_LABEL_SETTING: u32 = 0x011d_460c;
 const UNKNOWN_TEXT: u32 = 0x0107_2840;
 const VALUE_102_DOUBLE: u32 = 0x0107_04e8;
 const VALUE_6006_DOUBLE: u32 = 0x0107_04f0;
-const VALUE_ADD_ACTION_FLOAT: u32 = 0x00a0_9080;
 const VALUE_SET_FLOAT: u32 = 0x00a0_a270;
 const WEAPON_AMMO_FOR: u32 = 0x0052_5a90;
 const WEAPON_CURRENT_AMMO: u32 = 0x0052_5980;
@@ -793,8 +744,18 @@ fn add_text(e: &mut Engine, this: u32, text: u32, value: u32, visible: u32, inde
 }
 
 fn add_user_trait(e: &mut Engine, name: u32) -> u32 {
-    e.call(TILE_ADD_USER_TRAIT, &args![name, 0xffff_ffffu32])
-        .u32()
+    u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_0940,
+            crate::dispatch::tile_graph::add_user_trait(
+                e,
+                crate::word_as(name),
+                crate::word_as(0xffff_ffffu32)
+            )
+        )
+        .to_ne_bytes(),
+    )
 }
 
 fn advance_zoom(e: &mut Engine, this: Ptr<DialogMenu>, setting: u32, out: bool) {
@@ -1133,7 +1094,14 @@ fn dialog_page_step(e: &mut Engine, this: Ptr<ListBox>, negate: bool) -> i32 {
     }
     let height = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_11b0, crate::dispatch::tile::get_float(e, crate::word_as(container), crate::word_as(0xfb0u32)); registers container, 0xfb0u32).f64();
     let height = if negate { -height } else { height };
-    let delta_trait = e.call(TEXT_TO_TRAIT, &args![SCROLL_DELTA_TEXT]).u32();
+    let delta_trait = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(SCROLL_DELTA_TEXT))
+        )
+        .to_ne_bytes(),
+    );
     let container = e.get(this, ListBox::pContainerRect);
     let delta = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_11b0, crate::dispatch::tile::get_float(e, crate::word_as(container), crate::word_as(delta_trait)); registers container, delta_trait).f64();
     let quotient = x87_store32(x87_div(height, delta));
@@ -1152,9 +1120,18 @@ fn dialog_page_step(e: &mut Engine, this: Ptr<ListBox>, negate: bool) -> i32 {
 }
 
 fn enabled_tile(e: &mut Engine, tile: u32) -> bool {
-    let enabled = e
-        .call(ADD_USER_TRAIT, &args![DIALOG_ENABLED_TEXT, 0xffff_ffffu32])
-        .u32();
+    let enabled = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_0940,
+            crate::dispatch::tile_graph::add_user_trait(
+                e,
+                crate::word_as(DIALOG_ENABLED_TEXT),
+                crate::word_as(0xffff_ffffu32)
+            )
+        )
+        .to_ne_bytes(),
+    );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_1230,
@@ -1331,7 +1308,11 @@ fn enter_item(e: &mut Engine, this: Ptr<InventoryMenu>) {
         place_image(e, base, image_x, image_size, image_size);
     }
     let image = inventory_tile_at(e, base, 0x54);
-    e.call(TILE_ADD_NEEDS_UPDATE, &args![image, 0x11u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_7530,
+        crate::dispatch::tile_graph::add_needs_update(e, crate::word_as(image), 0x11)
+    );
     e.with_stack(0x104, |e, path| {
         engine_core::typed_call!(crate::crt::FAMILY, 0x0040_6d30, crate::crt::game_wrappers::strcpy_s(e, crate::word_as(path), 0x104u32, crate::word_as(ICON_FOLDER)));
         let folder_length = engine_core::typed_call!(crate::forms::FAMILY, 0x0044_a670, crate::forms::debug_string::text_length(e, crate::word_as(path)));
@@ -1394,7 +1375,17 @@ fn fill_list(e: &mut Engine, list: u32, reference: u32) {
 
 fn finish_create(e: &mut Engine, root: u32, interface: u32, reference: u32, mode: i32) -> u32 {
     let this = me(e);
-    e.call(MENU_SET_MENU_TILE, &args![this, root, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc70,
+        crate::dispatch::menu_archive::set_tile(
+            e,
+            crate::word_as(this),
+            crate::word_as(root),
+            crate::word_as(0u32)
+        );
+        words this, root, 0u32
+    );
     if !typed_call!(
         crate::interface::FAMILY,
         0x0075_b710,
@@ -1412,7 +1403,11 @@ fn finish_create(e: &mut Engine, root: u32, interface: u32, reference: u32, mode
             again == e.global::<f64>(STACKING_TYPE_TWO)
         };
     if matches {
-        let depth = e.call(TILE_GET_MAXIMUM_DEPTH, &args![]).f64();
+        let depth = f64::from(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1530,
+            crate::dispatch::tile_graph::get_maximum_depth(e)
+        ));
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(root), crate::word_as(TRAIT_DEPTH), crate::word_as(x87_store32(depth)), crate::word_as(true)); words root, TRAIT_DEPTH, x87_store32(depth), true);
     }
     let class = engine_core::typed_call!(
@@ -1461,9 +1456,11 @@ fn finish_create(e: &mut Engine, root: u32, interface: u32, reference: u32, mode
         let parameters = args![menu(e)];
         engine_core::typed_call!(crate::interface::FAMILY, 0x0075_bc80, crate::interface::menu_navigation::container_menu_init_container_mode(e, crate::word_as(parameters[0])); registers parameters[0]);
     };
-    let label_trait = e
-        .call(TILE_TEXT_TO_TRAIT, &args![TAB_LABEL_TRAIT_NAME])
-        .i32();
+    let label_trait = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1860,
+        crate::dispatch::text_traits::lookup(e, crate::word_as(TAB_LABEL_TRAIT_NAME))
+    );
     for (offset, setting) in [
         (0x60u32, 0x011d_2c7cu32),
         (0x64, 0x011d_412c),
@@ -1482,7 +1479,16 @@ fn finish_create(e: &mut Engine, root: u32, interface: u32, reference: u32, mode
         }
     }
     let this = me(e);
-    e.call(MENU_PREP_FOR_VISIBILITY, &args![this, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc20,
+        crate::dispatch::menu_archive::prepare_visibility(
+            e,
+            crate::word_as(this),
+            crate::word_as(0u32)
+        );
+        words this, 0u32
+    );
     typed_call!(
         crate::interface::FAMILY,
         0x0075_c280,
@@ -1794,7 +1800,17 @@ fn inventory_current_item(e: &Engine) -> u32 {
 
 fn inventory_finish_create(e: &mut Engine, root: u32) -> u32 {
     let menu = inventory_me(e);
-    e.call(INVENTORY_MENU_SET_MENU_TILE, &args![menu, root, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc70,
+        crate::dispatch::menu_archive::set_tile(
+            e,
+            crate::word_as(menu),
+            crate::word_as(root),
+            crate::word_as(0u32)
+        );
+        words menu, root, 0u32
+    );
     let menu = inventory_me(e);
     engine_core::typed_call!(
         crate::save::FAMILY,
@@ -1821,7 +1837,11 @@ fn inventory_finish_create(e: &mut Engine, root: u32) -> u32 {
             again == e.global::<f64>(INVENTORY_STACKING_TYPE_TWO)
         };
     if matches {
-        let depth = e.call(INVENTORY_TILE_GET_MAXIMUM_DEPTH, &args![]).f64();
+        let depth = f64::from(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1530,
+            crate::dispatch::tile_graph::get_maximum_depth(e)
+        ));
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(root), crate::word_as(INVENTORY_TRAIT_DEPTH), crate::word_as(x87_store32(depth)), crate::word_as(true)); words root, INVENTORY_TRAIT_DEPTH, x87_store32(depth), true);
     }
     let class = engine_core::typed_call!(
@@ -1884,12 +1904,14 @@ fn inventory_finish_create(e: &mut Engine, root: u32) -> u32 {
     );
     let tile = inventory_tile_at(e, inventory_me(e), 0x50);
     engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1350, crate::dispatch::tile::set_string(e, crate::word_as(tile), crate::word_as(INVENTORY_TRAIT_STRING), crate::word_as(text), crate::word_as(true)); words tile, INVENTORY_TRAIT_STRING, text, true);
-    let label_trait = e
-        .call(
-            INVENTORY_TILE_TEXT_TO_TRAIT,
-            &args![INVENTORY_TAB_LABEL_TRAIT_NAME],
+    let label_trait = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(INVENTORY_TAB_LABEL_TRAIT_NAME))
         )
-        .u32();
+        .to_ne_bytes(),
+    );
     for (offset, setting) in [
         (0x60u32, 0x011d_2c7cu32),
         (0x64, 0x011d_412c),
@@ -1908,7 +1930,16 @@ fn inventory_finish_create(e: &mut Engine, root: u32) -> u32 {
         }
     }
     let menu = inventory_me(e);
-    e.call(INVENTORY_MENU_PREP_FOR_VISIBILITY, &args![menu, 1u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc20,
+        crate::dispatch::menu_archive::prepare_visibility(
+            e,
+            crate::word_as(menu),
+            crate::word_as(1u32)
+        );
+        words menu, 1u32
+    );
     root
 }
 
@@ -1929,18 +1960,18 @@ fn is_actor(e: &mut Engine, reference: u32) -> bool {
     e.vcall(reference, 0x100, &args![]).bool()
 }
 
-fn is_visible(e: &mut Engine, tile: u32) -> bool {
-    e.call(TILE_IS_VISIBLE, &args![tile]).bool()
-}
-
 fn item_tile(e: &mut Engine, tile: u32) -> u32 {
     let slot = e.call(LIST_ITEM_TILE, &args![tile.wrapping_add(4)]).u32();
     e.mem.u32(slot)
 }
 
-fn mark_tile(e: &mut Engine, tile: u32, flag: u32) {
+pub(super) fn mark_tile(e: &mut Engine, tile: u32, flag: u32) {
     engine_core::typed_call!(crate::interface::FAMILY, 0x0071_aa60, crate::interface::item_list_box::fn_0071aa60(e, crate::word_as(tile), crate::word_as(flag)); words tile, flag);
-    e.call(DIALOG_TILE_ADD_NEEDS_UPDATE, &args![tile, 8u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_7530,
+        crate::dispatch::tile_graph::add_needs_update(e, crate::word_as(tile), 8)
+    );
 }
 
 fn me(e: &Engine) -> u32 {
@@ -2169,9 +2200,14 @@ fn page_step(e: &mut Engine, this: Ptr<ListBox>, negate: bool) -> i32 {
     let container = e.get(this, ListBox::pContainerRect).addr();
     let extent = get_float(e, container, TRAIT_HEIGHT);
     let numerator = if negate { -extent } else { extent };
-    let id = e
-        .call(TERMINAL_TILE_TEXT_TO_TRAIT, &args![TEXT_SCROLL_DELTA])
-        .u32();
+    let id = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(TEXT_SCROLL_DELTA))
+        )
+        .to_ne_bytes(),
+    );
     let container = e.get(this, ListBox::pContainerRect).addr();
     let delta = get_float(e, container, id);
     let step = x87_store32(x87_div(numerator, delta));
@@ -2236,7 +2272,11 @@ fn play_named_sound(e: &mut Engine, name: u32) {
         let sound = e
             .call(AUDIO_SOUND_BY_NAME, &args![audio, handle, name, 0x121u32])
             .u32();
-        e.call(SOUND_HANDLE_PLAY, &args![sound, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(sound), crate::word_as(0u32))
+        );
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0048_3710,
@@ -2384,9 +2424,14 @@ fn rebuild_group(e: &mut Engine, changes: u32, node: u32) {
 }
 
 fn relabel(e: &mut Engine) {
-    let label = e
-        .call(INVENTORY_TILE_TEXT_TO_TRAIT, &args![LABEL_TRAIT_NAME])
-        .u32();
+    let label = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(LABEL_TRAIT_NAME))
+        )
+        .to_ne_bytes(),
+    );
     for (offset, setting) in [
         (0x44u32, 0x011d_2a18u32),
         (0x48, 0x011d_4f60),
@@ -2732,9 +2777,18 @@ pub(super) fn static_trait(e: &mut Engine, which: StaticTrait) -> u32 {
     if e.mem.u32(which.guard) & which.bit == 0 {
         let guard = e.mem.u32(which.guard);
         e.mem.set_u32(which.guard, guard | which.bit);
-        let id = e
-            .call(ADD_USER_TRAIT, &args![which.name, 0xffff_ffffu32])
-            .u32();
+        let id = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_0940,
+                crate::dispatch::tile_graph::add_user_trait(
+                    e,
+                    crate::word_as(which.name),
+                    crate::word_as(0xffff_ffffu32)
+                )
+            )
+            .to_ne_bytes(),
+        );
         e.mem.set_u32(which.cache, id);
     }
     e.mem.u32(which.cache)
@@ -2905,7 +2959,11 @@ pub fn computers_menu_create(e: &mut Engine, reference: u32) -> u32 {
         0x0075_7e20,
         crate::interface::fields::computersmenu_return_constant(e)
     );
-    let old = e.call(TERMINAL_TILE_GET_MENU_BY_CLASS, &args![class]).u32();
+    let old = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_9030,
+        crate::dispatch::tile_graph::get_menu_by_class(e, crate::word_as(class))
+    );
     if old != 0 {
         e.vcall(old, 0, &args![1u32]);
     }
@@ -2960,7 +3018,11 @@ pub fn computers_menu_create(e: &mut Engine, reference: u32) -> u32 {
             );
         });
     }
-    let depth = e.call(TERMINAL_TILE_GET_MAXIMUM_DEPTH, &args![]).f64();
+    let depth = f64::from(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1530,
+        crate::dispatch::tile_graph::get_maximum_depth(e)
+    ));
     let depth = x87_store32(depth);
     let interface = engine_core::typed_call!(
         crate::game_update::FAMILY,
@@ -2973,10 +3035,22 @@ pub fn computers_menu_create(e: &mut Engine, reference: u32) -> u32 {
         crate::cell_refs::records::get_tes_world_space_p_music_type(e, crate::word_as(interface))
     )
     .addr();
-    let tile = e
-        .call(TERMINAL_TILE_READ_FILE, &args![reader, TERMINAL_MENU_FILE])
-        .u32();
-    let menu = e.call(TERMINAL_TILE_GET_MENU, &args![tile]).u32();
+    let tile = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1b00,
+        crate::dispatch::tile_graph::read_file(
+            e,
+            crate::word_as(reader),
+            crate::word_as(TERMINAL_MENU_FILE)
+        )
+    )
+    .addr();
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3c90,
+        crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+    )
+    .addr();
     if menu != 0
         && e.vcall(menu, 0x34, &args![]).u32()
             == engine_core::typed_call!(
@@ -2985,7 +3059,17 @@ pub fn computers_menu_create(e: &mut Engine, reference: u32) -> u32 {
                 crate::interface::fields::computersmenu_return_constant(e)
             )
     {
-        e.call(TERMINAL_MENU_SET_MENU_TILE, &args![menu, tile, 0u32]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_dc70,
+            crate::dispatch::menu_archive::set_tile(
+                e,
+                crate::word_as(menu),
+                crate::word_as(tile),
+                crate::word_as(0u32)
+            );
+            words menu, tile, 0u32
+        );
         e.set_global(MENU_SINGLETON, menu);
         let missing = e.with_stack(4, |e, index| {
             let me = e.global::<u32>(MENU_SINGLETON);
@@ -3047,9 +3131,14 @@ pub fn computers_menu_create(e: &mut Engine, reference: u32) -> u32 {
             )
         );
         let me = e.global::<u32>(MENU_SINGLETON);
-        e.call(
-            TERMINAL_SOUND_HANDLE_PLAY,
-            &args![me.wrapping_add(0xc4), 0u32],
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(
+                e,
+                crate::word_as(me.wrapping_add(0xc4)),
+                crate::word_as(0u32)
+            )
         );
         let me = e.global::<u32>(MENU_SINGLETON);
         let reference = word(e, me, 0xac);
@@ -3071,7 +3160,16 @@ pub fn computers_menu_create(e: &mut Engine, reference: u32) -> u32 {
                 crate::interface::inventory_dialog::computers_menu_display_intro(e, me)
             );
         }
-        e.call(TERMINAL_MENU_PREP_FOR_VISIBILITY, &args![menu, 0u32]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_dc20,
+            crate::dispatch::menu_archive::prepare_visibility(
+                e,
+                crate::word_as(menu),
+                crate::word_as(0u32)
+            );
+            words menu, 0u32
+        );
         return tile;
     }
     if menu != 0 && word_at_four(e, menu) != 0 && menu != 0 {
@@ -3161,9 +3259,14 @@ pub fn computers_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
                 e.mem.set_u8(this.wrapping_add(0xc1), 1);
             }
         }
-        e.call(
-            TERMINAL_SOUND_HANDLE_PLAY,
-            &args![this.wrapping_add(0xdc), 0u32],
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(
+                e,
+                crate::word_as(this.wrapping_add(0xdc)),
+                crate::word_as(0u32)
+            )
         );
     } else if id == 0xd && (word(e, this, 0xb0) as i32) < 2 {
         typed_call!(
@@ -3180,9 +3283,14 @@ pub fn computers_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
             crate::word_as(tile)
         )
     ) {
-        e.call(
-            TERMINAL_SOUND_HANDLE_PLAY,
-            &args![this.wrapping_add(0xdc), 0u32],
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(
+                e,
+                crate::word_as(this.wrapping_add(0xdc)),
+                crate::word_as(0u32)
+            )
         );
         let item = e
             .call(LIST_BOX_ITEM_OF, &args![this.wrapping_add(0x68), tile])
@@ -3750,9 +3858,12 @@ pub fn show_note_page(e: &mut Engine, this: Ptr, note: u32) {
     ))
     .u32();
     e.with_stack(0x28, |e, text_data| {
-        e.call(
-            TEXT_DATA_CONSTRUCT,
-            &args![text_data, page_width, 0u32, 0u32, lines, 10u32],
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x0075_9330,
+            super::unplaced_a_012::font_text_data_ctor(
+                e, text_data, page_width, 0u32, 0u32, lines, 10u32,
+            )
         );
         let text = word(e, this, 0xbc);
         let page = word(e, this, 0x60);
@@ -3778,7 +3889,16 @@ pub fn show_note_page(e: &mut Engine, this: Ptr, note: u32) {
                 crate::word_as(font_index)
             )
         );
-        e.call(FONT_PREP_TEXT, &args![font, text, text_data]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_2fb0,
+            crate::dispatch::text_layout::prep_text(
+                e,
+                crate::word_as(font),
+                crate::word_as(text),
+                crate::word_as(text_data)
+            )
+        );
         let page = word(e, this, 0x60);
         let visible = get_value_q(e, page, TERMINAL_TRAIT_VISIBLE);
         let page = word(e, this, 0x60);
@@ -3846,9 +3966,14 @@ pub fn computers_menu_animating_text_manager_update(e: &mut Engine, this: Ptr) {
                 );
                 if e.mem.u8(text) == e.mem.u8(PROMPT_TEXT) {
                     let me = e.global::<u32>(MENU_SINGLETON);
-                    e.call(
-                        TERMINAL_SOUND_HANDLE_PLAY,
-                        &args![me.wrapping_add(0xdc), 0u32],
+                    engine_core::typed_call!(
+                        crate::bs_audio::FAMILY,
+                        0x00ad_8830,
+                        crate::bs_audio::handle::play(
+                            e,
+                            crate::word_as(me.wrapping_add(0xdc)),
+                            crate::word_as(0u32)
+                        )
                     );
                 }
             }
@@ -3922,13 +4047,9 @@ pub fn computers_menu_animating_text_manager_update(e: &mut Engine, this: Ptr) {
                         crate::audio::bsaudiomanager::bs_audio_manager_q_instance(e)
                     )
                     .addr();
-                    let sound = e
-                        .call(
-                            TERMINAL_AUDIO_SOUND_BY_NAME,
-                            &args![audio, handle, SOUND_CHAR_SINGLE, 0x121u32],
-                        )
+                    let sound = engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ae_5680, crate::bs_audio::bsaudiomanager::bs_audio_manager_get_sound_handle_by_name(e,crate::word_as(audio),crate::word_as(handle),crate::word_as(SOUND_CHAR_SINGLE),crate::word_as(0x121u32)); registers audio, handle, SOUND_CHAR_SINGLE, 0x121u32)
                         .u32();
-                    e.call(SOUND_HANDLE_PLAY_AFTER, &args![sound, delay, 0u32]);
+                    engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8870, crate::bs_audio::handle::play_after(e,crate::word_as(sound),crate::word_as(delay),crate::word_as(0u32)));
                     engine_core::typed_call!(
                         crate::dispatch::FAMILY,
                         0x0048_3710,
@@ -3941,9 +4062,14 @@ pub fn computers_menu_animating_text_manager_update(e: &mut Engine, this: Ptr) {
             let item = head_item(e, this);
             e.call(ANIMATING_TEXT_UPDATE, &args![item]);
             let me = e.global::<u32>(MENU_SINGLETON);
-            e.call(
-                TERMINAL_SOUND_HANDLE_PLAY,
-                &args![me.wrapping_add(0xd0), 0u32],
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8830,
+                crate::bs_audio::handle::play(
+                    e,
+                    crate::word_as(me.wrapping_add(0xd0)),
+                    crate::word_as(0u32)
+                )
             );
         }
         let mut x = 0i32;
@@ -3980,7 +4106,7 @@ pub fn computers_menu_animating_text_manager_update(e: &mut Engine, this: Ptr) {
             .wrapping_add(y);
             ancestor = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, ancestor));
         }
-        e.call(TILE_UPDATE, &args![tile, 0u32]);
+        engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_4640, crate::dispatch::tile_graph::update_tile(e, crate::word_as(tile), crate::word_as(0u32)); words tile, 0u32);
         let me = e.global::<u32>(MENU_SINGLETON);
         if engine_core::typed_call!(
             crate::interface::FAMILY,
@@ -3991,7 +4117,11 @@ pub fn computers_menu_animating_text_manager_update(e: &mut Engine, this: Ptr) {
                 crate::word_as(tile)
             )
         ) {
-            e.call(TILE_UPDATE_CHILDREN, &args![tile, 0u32]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_4620,
+                crate::dispatch::tile_graph::update_children(e, crate::word_as(tile), 0)
+            );
             let id = add_user_trait(e, TEXT_WIDTH_TEXT);
             let width = get_float(e, tile, id);
             let value = x87_store32(x87_add(width, f64::from(x)));
@@ -4103,9 +4233,14 @@ pub fn list_box_terminal_menu_item_remove_all(e: &mut Engine, this: Ptr<ListBox>
     e.set(this, ListBox::usNextIndex, 0);
     e.set(this, ListBox::fTotalListHeight, 0.0);
     if !e.get(this, ListBox::pContainerRect).is_null() {
-        let id = e
-            .call(TERMINAL_TILE_TEXT_TO_TRAIT, &args![TEXT_NUM_FILTERED])
-            .u32();
+        let id = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_1860,
+                crate::dispatch::text_traits::lookup(e, crate::word_as(TEXT_NUM_FILTERED))
+            )
+            .to_ne_bytes(),
+        );
         let container = e.get(this, ListBox::pContainerRect).addr();
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(container), crate::word_as(id), crate::word_as(0.0f32.to_bits()), 1u8); words container, id, 0.0f32.to_bits(), 1u32);
     }
@@ -4308,7 +4443,11 @@ pub fn container_menu_create(e: &mut Engine, reference: u32, mode: i32) -> u32 {
         0x0075_b700,
         crate::interface::fields::containermenu_return_constant(e)
     );
-    let old = e.call(TILE_GET_MENU_BY_CLASS, &args![class]).u32();
+    let old = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_9030,
+        crate::dispatch::tile_graph::get_menu_by_class(e, crate::word_as(class))
+    );
     if old != 0 {
         e.vcall(old, 0, &args![1u32]);
     }
@@ -4318,9 +4457,23 @@ pub fn container_menu_create(e: &mut Engine, reference: u32, mode: i32) -> u32 {
         crate::cell_refs::records::get_tes_world_space_p_music_type(e, crate::word_as(interface))
     )
     .addr();
-    let root = e.call(TILE_READ_FILE, &args![reader, MENU_FILE]).u32();
+    let root = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1b00,
+        crate::dispatch::tile_graph::read_file(
+            e,
+            crate::word_as(reader),
+            crate::word_as(MENU_FILE)
+        )
+    )
+    .addr();
     let found = if root != 0 {
-        e.call(TILE_GET_MENU, &args![root]).u32()
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_3c90,
+            crate::dispatch::tile_graph::get_menu(e, crate::word_as(root))
+        )
+        .addr()
     } else {
         0
     };
@@ -4355,7 +4508,15 @@ pub fn container_menu_close(e: &mut Engine) {
         return;
     }
     let bark = me(e).wrapping_add(REACTIVITY_BARK);
-    e.call(SOUND_HANDLE_FADE_OUT, &args![bark, 0x64u32]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8da0,
+        crate::bs_audio::handle::fade_out_and_release(
+            e,
+            crate::word_as(bark),
+            crate::word_as(0x64u32)
+        )
+    );
     match e.get(menu(e), ContainerMenu::eContainerMode) {
         1 => {
             let reference = e.get(menu(e), ContainerMenu::pContainerRef);
@@ -4423,7 +4584,11 @@ pub fn container_menu_close(e: &mut Engine) {
     let tile = tile_at(e, me(e), 4);
     set_trait_from_int(e, tile, 0x1772, 1);
     let this = me(e);
-    e.call(MENU_START_FADE_OUT, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_d910,
+        crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(this))
+    );
     let player = player_actor(e);
     let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, player));
     if e.vcall(process, 0x474, &args![1u32]).bool() {
@@ -5479,9 +5644,18 @@ pub fn container_menu_set_container_title(e: &mut Engine, this: Ptr<ContainerMen
             0x005b_d5b0,
             crate::scripts::fields::tesscriptfunctions_read_debug_line_array(e)
         );
-        e.call(
-            CALCULATE_STRING_DIMENSIONS,
-            &args![fonts, size, text, font, largest, 0u32],
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_b020,
+            crate::dispatch::text_layout::manager_calculate_string_dimensions(
+                e,
+                crate::word_as(fonts),
+                crate::word_as(size),
+                crate::word_as(text),
+                crate::word_as(font),
+                crate::word_as(largest),
+                crate::word_as(0u32)
+            )
         );
         e.mem.u32(size.addr())
     });
@@ -5785,7 +5959,7 @@ pub fn container_menu_display_container_menu_subtitle(
                     let string = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, text));
                     set_string(e, tile, TRAIT_STRING, string);
                 }
-                let duration = e.call(SOUND_HANDLE_GET_DURATION, &args![sound]).i32();
+                let duration = engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8b30, crate::bs_audio::handle::get_duration(e,crate::word_as(sound)); registers sound).i32();
                 let mut time = x87_store32(f64::from(duration));
 
                 if x87_m32(time) == e.global::<f64>(ZERO_DOUBLE) {
@@ -5846,9 +6020,11 @@ pub fn dialog_menu_create(e: &mut Engine, speaker: u32, passed: u32, target: u32
         0x004b_7210,
         crate::game_update::readers::platform_swap_word(e)
     );
-    let existing = e
-        .call(DIALOG_TILE_GET_MENU_BY_CLASS, &args![DIALOG_MENU_CLASS])
-        .u32();
+    let existing = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_9030,
+        crate::dispatch::tile_graph::get_menu_by_class(e, crate::word_as(DIALOG_MENU_CLASS))
+    );
     if existing != 0 {
         return existing;
     }
@@ -5862,10 +6038,22 @@ pub fn dialog_menu_create(e: &mut Engine, speaker: u32, passed: u32, target: u32
         crate::cell_refs::records::get_tes_world_space_p_music_type(e, crate::word_as(interface))
     )
     .addr();
-    let tile = e
-        .call(DIALOG_TILE_READ_FILE, &args![root, MENU_FILE_TEXT])
-        .u32();
-    let menu = e.call(DIALOG_TILE_GET_MENU, &args![tile]).u32();
+    let tile = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1b00,
+        crate::dispatch::tile_graph::read_file(
+            e,
+            crate::word_as(root),
+            crate::word_as(MENU_FILE_TEXT)
+        )
+    )
+    .addr();
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3c90,
+        crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+    )
+    .addr();
     e.set_global(OPEN_MENU, menu);
     let fail = |e: &mut Engine| {
         let menu = open_menu(e);
@@ -5891,7 +6079,17 @@ pub fn dialog_menu_create(e: &mut Engine, speaker: u32, passed: u32, target: u32
         return fail(e);
     }
     let menu = open_menu(e);
-    e.call(DIALOG_MENU_SET_MENU_TILE, &args![menu, tile, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc70,
+        crate::dispatch::menu_archive::set_tile(
+            e,
+            crate::word_as(menu),
+            crate::word_as(tile),
+            crate::word_as(0u32)
+        );
+        words menu, tile, 0u32
+    );
     let menu = open_menu(e);
     if !typed_call!(
         crate::interface::FAMILY,
@@ -5906,7 +6104,11 @@ pub fn dialog_menu_create(e: &mut Engine, speaker: u32, passed: u32, target: u32
     let matches = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_11b0, crate::dispatch::tile::get_float(e, crate::word_as(tile), crate::word_as(0xfa7u32)); registers tile, 0xfa7u32).f64() == first
         || engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_11b0, crate::dispatch::tile::get_float(e, crate::word_as(tile), crate::word_as(0xfa7u32)); registers tile, 0xfa7u32).f64() == second;
     if matches {
-        let depth = e.call(DIALOG_TILE_GET_MAXIMUM_DEPTH, &args![]).f64();
+        let depth = f64::from(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1530,
+            crate::dispatch::tile_graph::get_maximum_depth(e)
+        ));
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(tile), crate::word_as(0xfadu32), crate::word_as(x87_store32(depth)), 1u8); words tile, 0xfadu32, x87_store32(depth), 1u32);
     }
     let menu = open_menu(e);
@@ -6128,11 +6330,32 @@ pub fn dialog_menu_create(e: &mut Engine, speaker: u32, passed: u32, target: u32
         .addr();
         dialog_set_int(e, child, trait_id, value);
     }
-    let id = e.call(TEXT_TO_TRAIT, &args![DIALOG_VISIBLE_TEXT]).u32();
+    let id = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(DIALOG_VISIBLE_TEXT))
+        )
+        .to_ne_bytes(),
+    );
     e.set_global(DIALOG_VISIBLE_TRAIT, id);
-    let id = e.call(TEXT_TO_TRAIT, &args![SHOWING_TEXT_TEXT]).u32();
+    let id = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(SHOWING_TEXT_TEXT))
+        )
+        .to_ne_bytes(),
+    );
     e.set_global(SHOWING_TEXT_TRAIT, id);
-    let id = e.call(TEXT_TO_TRAIT, &args![CURRENT_VALUE_TEXT]).u32();
+    let id = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(CURRENT_VALUE_TEXT))
+        )
+        .to_ne_bytes(),
+    );
     e.set_global(CURRENT_VALUE_TRAIT, id);
     let text = engine_core::typed_call!(
         crate::game_update::FAMILY,
@@ -6146,7 +6369,14 @@ pub fn dialog_menu_create(e: &mut Engine, speaker: u32, passed: u32, target: u32
                 0x008c_1bc0,
                 crate::ai::actor_p7::always_show_subtitles(e, crate::word_as(speaker))
             ));
-    let subtitles = e.call(TEXT_TO_TRAIT, &args![SHOW_SUBTITLES_TEXT]).u32();
+    let subtitles = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(SHOW_SUBTITLES_TEXT))
+        )
+        .to_ne_bytes(),
+    );
     let menu = open_menu(e);
     let root = menu_tile(e, menu);
     dialog_set_int(e, root, subtitles, u32::from(show));
@@ -6184,7 +6414,16 @@ pub fn dialog_menu_create(e: &mut Engine, speaker: u32, passed: u32, target: u32
         );
     }
     let menu = open_menu(e);
-    e.call(DIALOG_MENU_PREP_FOR_VISIBILITY, &args![menu, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc20,
+        crate::dispatch::menu_archive::prepare_visibility(
+            e,
+            crate::word_as(menu),
+            crate::word_as(0u32)
+        );
+        words menu, 0u32
+    );
     engine_core::typed_call!(
         crate::interface::FAMILY,
         0x0076_2150,
@@ -6316,7 +6555,11 @@ pub fn dialog_menu_close(e: &mut Engine) {
         let root = menu_tile(e, menu);
         dialog_set_int(e, root, 0xfa3, 1);
         let menu = open_menu(e);
-        e.call(DIALOG_MENU_START_FADE_OUT, &args![menu]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_d910,
+            crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(menu))
+        );
     }
     let audio = engine_core::typed_call!(
         crate::game_update::FAMILY,
@@ -7215,7 +7458,7 @@ pub fn dialog_menu_load_topics_list(e: &mut Engine, this: Ptr<DialogMenu>) {
                 !engine_core::typed_call!(crate::interface::FAMILY, 0x0076_3fd0, crate::interface::methods::dialogmenu_get_step_2(e, crate::word_as(Ptr::<()>::new(info))))
             };
             let alpha = if bright { 0xffu32 } else { 0x80 };
-            let line_alpha = e.call(TEXT_TO_TRAIT, &args![LINE_ALPHA_TEXT]).u32();
+            let line_alpha = u32::from_ne_bytes(engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1860, crate::dispatch::text_traits::lookup(e, crate::word_as(LINE_ALPHA_TEXT))).to_ne_bytes());
             dialog_set_int(e, tile, line_alpha, alpha);
             if marked {
                 engine_core::typed_call!(crate::interface::FAMILY, 0x0071_aa60, crate::interface::item_list_box::fn_0071aa60(e, crate::word_as(tile), 1u8); words tile, 1u32);
@@ -7231,10 +7474,24 @@ pub fn dialog_menu_load_topics_list(e: &mut Engine, this: Ptr<DialogMenu>) {
     });
     let container = e.mem.u32(this.addr() + 0x3c);
     engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(container), crate::word_as(0xfb0u32), crate::word_as(x87_store32(f64::from(height))), 0u8); words container, 0xfb0u32, x87_store32(f64::from(height)), 0u32);
-    let scrollbar_height = e.call(TEXT_TO_TRAIT, &args![SCROLLBAR_HEIGHT_TEXT]).u32();
+    let scrollbar_height = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(SCROLLBAR_HEIGHT_TEXT))
+        )
+        .to_ne_bytes(),
+    );
     let root = menu_tile(e, this.addr());
     let value = x87_store32(engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_11b0, crate::dispatch::tile::get_float(e, crate::word_as(root), crate::word_as(scrollbar_height)); registers root, scrollbar_height).f64());
-    let height_trait = e.call(TEXT_TO_TRAIT, &args![HEIGHT_TEXT]).u32();
+    let height_trait = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(HEIGHT_TEXT))
+        )
+        .to_ne_bytes(),
+    );
     let scroll_bar = engine_core::typed_call!(
         crate::scene::FAMILY,
         0x0082_5c00,
@@ -7278,14 +7535,25 @@ pub fn list_box_int_add_item(
         e.get(this, ListBox::pTemplateName).addr()
     };
     let container = e.get(this, ListBox::pContainerRect);
-    let menu = e.call(DIALOG_TILE_GET_MENU, &args![container]).u32();
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3c90,
+        crate::dispatch::tile_graph::get_menu(e, crate::word_as(container))
+    )
+    .addr();
     let container = e.get(this, ListBox::pContainerRect);
-    let tile = e
-        .call(
-            DIALOG_MENU_RENDER_TEMPLATE,
-            &args![menu, container, name, 0u32],
+    let tile = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_ddb0,
+        crate::dispatch::menu_archive::render_template(
+            e,
+            crate::word_as(menu),
+            crate::word_as(container),
+            crate::word_as(name),
+            Ptr::new(0)
         )
-        .u32();
+    )
+    .addr();
     if engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_0f30,
@@ -7399,12 +7667,18 @@ pub fn list_box_int_add_item(
         crate::interface::small_units::fn_00726c40(e, crate::word_as(this))
     ) == 1
     {
-        let visible = e
-            .call(
-                ADD_USER_TRAIT,
-                &args![NUMBER_OF_VISIBLE_ITEMS_TEXT, 0xffff_ffffu32],
+        let visible = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_0940,
+                crate::dispatch::tile_graph::add_user_trait(
+                    e,
+                    crate::word_as(NUMBER_OF_VISIBLE_ITEMS_TEXT),
+                    crate::word_as(0xffff_ffffu32)
+                )
             )
-            .u32();
+            .to_ne_bytes(),
+        );
         let container = e.get(this, ListBox::pContainerRect);
         let count = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_11b0, crate::dispatch::tile::get_float(e, crate::word_as(container), crate::word_as(visible)); registers container, visible).f64();
         let zero: f64 = e.global(DIALOG_ZERO_DOUBLE);
@@ -7425,21 +7699,40 @@ pub fn list_box_int_add_item(
                 0x00a0_9200,
                 crate::dispatch::tile::clear_actions(e, crate::word_as(value))
             );
-            e.call(
-                DIALOG_VALUE_ADD_ACTION_TILE,
-                &args![value, 0x7d0u32, tile, 0xfb0u32],
-            );
-            let visible = e
-                .call(
-                    ADD_USER_TRAIT,
-                    &args![NUMBER_OF_VISIBLE_ITEMS_TEXT, 0xffff_ffffu32],
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_9130,
+                crate::dispatch::tile_graph::add_reference_action(
+                    e,
+                    crate::word_as(value),
+                    crate::word_as(0x7d0u32),
+                    crate::word_as(tile),
+                    crate::word_as(0xfb0u32)
                 )
-                .u32();
+            );
+            let visible = u32::from_ne_bytes(
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a0_0940,
+                    crate::dispatch::tile_graph::add_user_trait(
+                        e,
+                        crate::word_as(NUMBER_OF_VISIBLE_ITEMS_TEXT),
+                        crate::word_as(0xffff_ffffu32)
+                    )
+                )
+                .to_ne_bytes(),
+            );
             let container = e.get(this, ListBox::pContainerRect);
             let count = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_11b0, crate::dispatch::tile::get_float(e, crate::word_as(container), crate::word_as(visible)); registers container, visible).f64();
-            e.call(
-                VALUE_ADD_ACTION_FLOAT,
-                &args![value, 0x7d3u32, x87_store32(count)],
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_9080,
+                crate::dispatch::tile_graph::value_add_action(
+                    e,
+                    crate::word_as(value),
+                    crate::word_as(0x7d3u32),
+                    crate::word_as(x87_store32(count))
+                )
             );
             e.call(DIALOG_VALUE_CALCULATE, &args![value, 0u32]);
         }
@@ -7488,7 +7781,14 @@ pub fn list_box_int_remove_all(e: &mut Engine, this: Ptr<ListBox>) {
     e.set(this, ListBox::usNextIndex, 0);
     e.set(this, ListBox::fTotalListHeight, 0.0);
     if !e.get(this, ListBox::pContainerRect).is_null() {
-        let num_filtered = e.call(TEXT_TO_TRAIT, &args![NUM_FILTERED_TEXT]).u32();
+        let num_filtered = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_1860,
+                crate::dispatch::text_traits::lookup(e, crate::word_as(NUM_FILTERED_TEXT))
+            )
+            .to_ne_bytes(),
+        );
         let container = e.get(this, ListBox::pContainerRect);
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(container), crate::word_as(num_filtered), crate::word_as(0.0f32.to_bits()), 1u8); words container, num_filtered, 0.0f32.to_bits(), 1u32);
     }
@@ -7646,15 +7946,29 @@ pub fn list_box_int_update_highlight_box_pos(e: &mut Engine, this: Ptr<ListBox>)
     )
     .addr();
     let highlighted = e.get(this, ListBox::pHighlightedItem);
-    e.call(
-        DIALOG_VALUE_ADD_ACTION_TILE,
-        &args![y_value, 0x7d0u32, highlighted, 0xfa2u32],
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_9130,
+        crate::dispatch::tile_graph::add_reference_action(
+            e,
+            crate::word_as(y_value),
+            crate::word_as(0x7d0u32),
+            crate::word_as(highlighted),
+            crate::word_as(0xfa2u32)
+        )
     );
     e.call(DIALOG_VALUE_CALCULATE, &args![y_value, 0u32]);
     let highlighted = e.get(this, ListBox::pHighlightedItem);
-    e.call(
-        DIALOG_VALUE_ADD_ACTION_TILE,
-        &args![height_value, 0x7d0u32, highlighted, 0xfb0u32],
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_9130,
+        crate::dispatch::tile_graph::add_reference_action(
+            e,
+            crate::word_as(height_value),
+            crate::word_as(0x7d0u32),
+            crate::word_as(highlighted),
+            crate::word_as(0xfb0u32)
+        )
     );
     e.call(DIALOG_VALUE_CALCULATE, &args![height_value, 0u32]);
     let highlighted = e.get(this, ListBox::pHighlightedItem);
@@ -7738,13 +8052,27 @@ pub fn list_box_int_set_total_list_height(e: &mut Engine, this: Ptr<ListBox>) {
             let total_bits = e.mem.u32(this.addr() + 0x20);
             let difference = x87_sub(x87_load32(total_bits), x87_m32(visible));
             let delta = x87_store32(x87_div(difference, f64::from(steps - 1)));
-            let scroll_delta = e.call(TEXT_TO_TRAIT, &args![SCROLL_DELTA_TEXT]).u32();
+            let scroll_delta = u32::from_ne_bytes(
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a0_1860,
+                    crate::dispatch::text_traits::lookup(e, crate::word_as(SCROLL_DELTA_TEXT))
+                )
+                .to_ne_bytes(),
+            );
             let container = e.get(this, ListBox::pContainerRect);
             engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(container), crate::word_as(scroll_delta), crate::word_as(x87_quiet_bits(delta)), 1u8); words container, scroll_delta, x87_quiet_bits(delta), 1u32);
         }
     }
     if !e.get(this, ListBox::pScrollBar).is_null() {
-        let number_of_items = e.call(TEXT_TO_TRAIT, &args![NUMBER_OF_ITEMS_TEXT]).u32();
+        let number_of_items = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_1860,
+                crate::dispatch::text_traits::lookup(e, crate::word_as(NUMBER_OF_ITEMS_TEXT))
+            )
+            .to_ne_bytes(),
+        );
         let scroll_bar = e.get(this, ListBox::pScrollBar);
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
@@ -7784,15 +8112,21 @@ pub fn inventory_menu_create(e: &mut Engine) -> u32 {
         0x004b_7210,
         crate::game_update::readers::platform_swap_word(e)
     );
-    e.call(INVENTORY_TILE_GET_MAXIMUM_DEPTH, &args![]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1530,
+        crate::dispatch::tile_graph::get_maximum_depth(e)
+    );
     let class = engine_core::typed_call!(
         crate::interface::FAMILY,
         0x0077_ff80,
         crate::interface::fields::inventorymenu_return_constant(e)
     );
-    let old = e
-        .call(INVENTORY_TILE_GET_MENU_BY_CLASS, &args![class])
-        .u32();
+    let old = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_9030,
+        crate::dispatch::tile_graph::get_menu_by_class(e, crate::word_as(class))
+    );
     if old != 0 {
         e.vcall(old, 0, &args![1u32]);
     }
@@ -7802,18 +8136,32 @@ pub fn inventory_menu_create(e: &mut Engine) -> u32 {
         crate::cell_refs::records::get_tes_world_space_p_music_type(e, crate::word_as(interface))
     )
     .addr();
-    let root = e
-        .call(
-            INVENTORY_TILE_READ_FILE,
-            &args![reader, INVENTORY_MENU_FILE],
+    let root = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1b00,
+        crate::dispatch::tile_graph::read_file(
+            e,
+            crate::word_as(reader),
+            crate::word_as(INVENTORY_MENU_FILE)
         )
-        .u32();
-    let menu = e.call(INVENTORY_TILE_GET_MENU, &args![root]).u32();
+    )
+    .addr();
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3c90,
+        crate::dispatch::tile_graph::get_menu(e, crate::word_as(root))
+    )
+    .addr();
     e.set_global(INVENTORY_MENU, menu);
     let menu = inventory_me(e);
-    e.call(
-        MENU_REMOVE_FROM_XML_ARCHIVE,
-        &args![INVENTORY_MENU_FILE, menu],
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_ca20,
+        crate::dispatch::menu_archive::remove_xml(
+            e,
+            crate::word_as(INVENTORY_MENU_FILE),
+            crate::word_as(menu)
+        )
     );
     if inventory_me(e) != 0 {
         let class = e.vcall(inventory_me(e), 0x34, &args![]).u32();

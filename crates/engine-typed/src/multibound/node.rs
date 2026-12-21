@@ -26,9 +26,6 @@ const IMPORT_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// (`00a5e5b0`), `SaveBinary` (`00a5e880`), `IsEqual` (`00a5e600`) and `GetViewerStrings`
 /// (`00a5ea70`).
 const NI_NODE_REGISTER_STREAMABLES: u32 = 0x00a5_e5b0;
-/// `NiStream::GetObjectFromLinkID` (`00a63430`); the link-id read beside it (`00a645b0`) has no
-/// name and is called by address.
-const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 /// `NiGetViewerString` (`00a7d330`), its two-word overload (`00a7d5e0`) and the strings' add
 /// (`0096a610`).
 const NI_GET_VIEWER_STRING_OV11: u32 = 0x00a7_d5e0;
@@ -37,7 +34,6 @@ const CULL_MODE_LABEL: u32 = 0x010c_1e28;
 const CULL_MODE_NORMAL: u32 = 0x0109_0d1c;
 const CULL_MODE_ALLPASS: u32 = 0x010c_1e3c;
 const CULL_MODE_ALLFAIL: u32 = 0x010c_1e34;
-const OCCLUSION_PLANE_GET_FRUSTUM_PLANES: u32 = 0x00c3_3870;
 /// The frustum-planes local's size.
 const FRUSTUM_PLANES_SIZE: u32 = 0x6c;
 /// `BSMultiBoundNode` fields (PC offsets): `spMultiBound` +0xac, `CullingMode` +0xb0,
@@ -193,7 +189,11 @@ pub fn copy_members(e: &mut Engine, this: Ptr, clone: Ptr, cloning: Ptr) {
 /// `BSMultiBoundNode::LoadBinary`: `NiNode::LoadBinary`, then the stream's link-id read.
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_dd40, crate::nimain::node::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
-    e.call(0x00a6_45b0, &args![stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_45b0,
+        crate::nimain::stream::read_link_id(e, stream.cast())
+    );
 }
 
 // Typed from 00c46cd0
@@ -201,7 +201,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// assigned to `spMultiBound`.
 pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_e9d0, crate::nimain::node::link_object(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
-    let object = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let object = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    );
     typed_call!(
         scene::FAMILY,
         0x0066_b0d0,
@@ -392,9 +396,17 @@ pub fn visible_against_active_occluders(
                 crate::word_as(planes)
             )
         );
-        e.call(
-            OCCLUSION_PLANE_GET_FRUSTUM_PLANES,
-            &args![occluder, x, y, z, planes],
+        engine_core::typed_call!(
+            crate::geometry::FAMILY,
+            0x00c3_3870,
+            crate::geometry::occlusion::frustum_planes(
+                e,
+                crate::word_as(occluder),
+                crate::word_as(x),
+                crate::word_as(y),
+                crate::word_as(z),
+                crate::word_as(planes)
+            )
         );
         let shape = e.mem.u32(
             e.mem

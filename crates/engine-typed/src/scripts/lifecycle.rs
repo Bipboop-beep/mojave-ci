@@ -143,7 +143,11 @@ pub fn tesscriptfunctions_test_shader_manager_dump(e: &mut Engine) -> bool {
             crate::word_as(PRINT_CALLBACK)
         )
     );
-    e.call(0x00b5_57d0, &args![]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_57d0,
+        crate::shader::manager::refresh_shaders(e)
+    );
     engine_core::typed_call!(
         crate::scripts::FAMILY,
         0x005c_5a60,

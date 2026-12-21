@@ -63,8 +63,8 @@ pub fn draws_an_arrow_from_the_centre_of_the_face(
         let high = (product >> 32) as i32;
         let quotient = high.wrapping_add(((high as u32) >> 31) as i32);
         let remainder = face.wrapping_sub(quotient.wrapping_mul(3));
-        let doubled = rounded(f64::from(quotient) + f64::from(quotient));
-        let lane = store_float(rounded(1.0 - doubled));
+        let doubled = x87_add(f64::from(quotient), f64::from(quotient));
+        let lane = store_float(x87_sub(1.0, doubled));
         let centre_sum: Lanes = std::array::from_fn(|i| sse_add(max[i], min[i]));
         let centre: Lanes = std::array::from_fn(|i| sse_mul(half, centre_sum[i]));
         let extents = subps(max, centre);
@@ -106,8 +106,4 @@ pub fn draws_an_arrow_from_the_centre_of_the_face(
     });
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

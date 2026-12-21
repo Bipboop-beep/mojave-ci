@@ -8,6 +8,8 @@
 //!
 //! - [`pass`]: the visibility pass (`0045b070`) and the reset pass (`0045bc80`), with the portal
 //!   graph's held and queued objects;
+//! - [`portals`]: queued attachments and detachments, room and visible object lists, and
+//!   occlusion queries;
 //! - [`occlusion`]: the shadow scene node's test of one multibound node (`00b5bbe0`);
 //! - [`getters`]: the small functions they call for each object, cell and water entry;
 //! - [`shape`]: `BSMultiBoundShape`'s constructor, deleting destructor, `GetRTTI` and the vtable
@@ -24,9 +26,8 @@
 //! (`00b5f170`), the portal graph's lists and the queued objects' calls, and the objects' own slots.
 //!
 //! Stage 1: the objects stay in guest memory where the game made them; each function stays
-//! registered at its exe address. **Integers only** (the near distance moves once through the x87
-//! stack, which quiets a signalling NaN under any control word), so the row is [`Threads::Both`]:
-//! nothing here depends on the control word.
+//! registered at its exe address. The AABB comparisons use the calling thread’s x87 precision
+//! for each intermediate sum and difference.
 
 use crate::culling::layout::BSMultiBoundShape;
 use crate::image;
@@ -40,6 +41,7 @@ pub mod node;
 pub mod obb;
 pub mod occlusion;
 pub mod pass;
+pub mod portals;
 pub mod room;
 pub mod shape;
 pub mod sphere;
@@ -96,11 +98,53 @@ image! {
 
 /// The family's functions, by exe address.
 #[rustfmt::skip]
+pub mod bsmultibound;
+pub mod bsmultiboundaabb;
+pub mod bsmultiboundcapsule;
+
 fn funcs() -> Vec<(u32, AbiFn)> {
-    vec![
+    let mut functions = vec![
+        entry!(0x00c5_c160, portals::take_head(Ptr, u32) -> u32),
+        entry!(0x00c5_c290, portals::take_tail(Ptr, u32) -> u32),
+        entry!(0x00c5_bfb0, portals::take_at(Ptr, u32, u32) -> u32),
+        entry!(0x00c5_bda0, portals::take_room(Ptr, u32, u32) -> u32),
+        entry!(0x00c5_ae70, portals::add_occluder(Ptr, u32)),
+        entry!(0x00c5_b140, portals::add_portal(Ptr, u32)),
+        entry!(0x00c5_aec0, portals::remove_occluder(Ptr, u32)),
+        entry!(0x00c5_b190, portals::remove_portal(Ptr, u32)),
+        entry!(0x00c5_aef0, portals::add_room(Ptr, u32)),
+        entry!(0x00c5_b060, portals::remove_room(Ptr, u32)),
+        entry!(0x00c5_b1c0, portals::queue_attach(Ptr, u32)),
+        entry!(0x00c5_b370, portals::queue_detach(Ptr, u32)),
+        entry!(0x00c5_b4d0, portals::reset_visible(Ptr)),
+        entry!(0x00c5_b5f0, portals::attach(Ptr, u32)),
+        entry!(0x00c5_b740, portals::detach(Ptr, u32)),
+        entry!(0x00c5_b8d0, portals::drain_queues(Ptr)),
+        entry!(0x00c5_b9a0, portals::add_unbound(Ptr, u32)),
+        entry!(0x00c5_ba50, portals::remove_unbound(Ptr, u32)),
+        entry!(0x00c5_bb60, portals::take_visible(Ptr, Ptr, u32) -> Ptr),
+        entry!(0x00c5_bef0, portals::remove_range(Ptr, u32, u32)),
+        entry!(0x00c5_ac00, portals::destroy_graph(Ptr)),
+        entry!(0x00c4_f390, portals::clone_portal(Ptr, Ptr) -> Ptr),
+        entry!(0x00c4_f460, portals::new_shared(Ptr, u32) -> Ptr),
+        entry!(0x00c4_f550, portals::destroy_shared(Ptr)),
+        entry!(0x00c4_f620, portals::clone_shared(Ptr, Ptr) -> Ptr),
+        entry!(0x00c4_f6d0, portals::cull_children(Ptr, Ptr)),
+        entry!(0x00c4_f7b0, portals::either_side(Ptr) -> u32),
+        entry!(0x00c4_f860, portals::bound_kind(Ptr) -> u32),
+        entry!(0x00c4_f8e0, portals::construct(Ptr) -> Ptr),
+        entry!(0x00c4_ecf0, portals::new_query(Ptr) -> Ptr),
+        entry!(0x00c4_ed40, portals::release_query(Ptr)),
+        entry!(0x00c4_ed70, portals::begin_query(Ptr) -> bool),
+        entry!(0x00c4_edb0, portals::end_query(Ptr)),
+        entry!(0x00c4_edf0, portals::query_status(Ptr, Ptr, u8) -> u8),
+        entry!(0x00c4_ee40, portals::query_ready(Ptr, Ptr, u8) -> bool),
         entry!(0x0045_b070, pass::add(Ptr<TES>, u32)),
         entry!(0x0045_bc80, pass::remove(Ptr<TES>, u8, u8)),
-        entry!(0x00b5_bbe0, occlusion::add_object(Ptr<ShadowSceneNode>, u32, u32, u32, u32, u32)),
+        entry!(
+            0x00b5_bbe0,
+            occlusion::add_object(Ptr<ShadowSceneNode>, u32, u32, u32, u32, u32)
+        ),
         entry!(0x0066_29f0, getters::multibound_of(Ptr) -> u32),
         entry!(0x0043_9680, getters::set_center(u32, u32)),
         entry!(0x0043_96b0, getters::set_axes(u32, u32)),
@@ -108,7 +152,10 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0052_8820, getters::clear_cull_result(Ptr)),
         entry!(0x0054_5cb0, getters::cell_3d(Ptr) -> u32),
         entry!(0x0045_6fc0, getters::cell_child(Ptr, u32) -> u32),
-        entry!(0x004b_a490, getters::grid_cell(Ptr<GridCellArray>, u32, u32) -> u32),
+        entry!(
+            0x004b_a490,
+            getters::grid_cell(Ptr<GridCellArray>, u32, u32) -> u32
+        ),
         entry!(0x0043_d4d0, getters::setting_value(Ptr) -> u32),
         entry!(0x0045_0b80, getters::shadow_scene_node(u32) -> u32),
         entry!(0x0045_4b30, getters::portal_graph(Ptr) -> u32),
@@ -121,16 +168,43 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0063_17a0, getters::item_address(Ptr, Ptr) -> u32),
         entry!(0x0045_bad0, getters::is_exactly(u32, Ptr) -> bool),
         entry!(0x0045_baf0, getters::rtti_is(Ptr, u32) -> bool),
-        entry!(0x00c4_f980, shape::constructor(Ptr<BSMultiBoundShape>) -> Ptr),
-        entry!(0x00c4_f9a0, shape::create_clone_forward(Ptr<BSMultiBoundShape>, u32) -> Ptr),
-        entry!(0x00c4_f9b0, shape::copy_members(Ptr<BSMultiBoundShape>, Ptr<BSMultiBoundShape>, u32)),
+        entry!(
+            0x00c4_f980,
+            shape::constructor(Ptr<BSMultiBoundShape>) -> Ptr
+        ),
+        entry!(
+            0x00c4_f9a0,
+            shape::create_clone_forward(Ptr<BSMultiBoundShape>, u32) -> Ptr
+        ),
+        entry!(
+            0x00c4_f9b0,
+            shape::copy_members(Ptr<BSMultiBoundShape>, Ptr<BSMultiBoundShape>, u32)
+        ),
         entry!(0x00c4_f9f0, shape::load_binary(Ptr<BSMultiBoundShape>, Ptr)),
-        entry!(0x00c4_fa10, shape::link_object_forward(Ptr<BSMultiBoundShape>, Ptr)),
-        entry!(0x00c4_fa30, shape::register_streamables(Ptr<BSMultiBoundShape>, Ptr) -> bool),
-        entry!(0x00c4_fa60, shape::save_binary_forward(Ptr<BSMultiBoundShape>, Ptr)),
-        entry!(0x00c4_fa80, shape::is_equal(Ptr<BSMultiBoundShape>, Ptr<BSMultiBoundShape>) -> u8),
-        entry!(0x00c4_fab0, shape::get_viewer_strings(Ptr<BSMultiBoundShape>, Ptr)),
-        entry!(0x00c4_fad0, shape::scalar_deleting_destructor(Ptr<BSMultiBoundShape>, u32) -> Ptr),
+        entry!(
+            0x00c4_fa10,
+            shape::link_object_forward(Ptr<BSMultiBoundShape>, Ptr)
+        ),
+        entry!(
+            0x00c4_fa30,
+            shape::register_streamables(Ptr<BSMultiBoundShape>, Ptr) -> bool
+        ),
+        entry!(
+            0x00c4_fa60,
+            shape::save_binary_forward(Ptr<BSMultiBoundShape>, Ptr)
+        ),
+        entry!(
+            0x00c4_fa80,
+            shape::is_equal(Ptr<BSMultiBoundShape>, Ptr<BSMultiBoundShape>) -> u8
+        ),
+        entry!(
+            0x00c4_fab0,
+            shape::get_viewer_strings(Ptr<BSMultiBoundShape>, Ptr)
+        ),
+        entry!(
+            0x00c4_fad0,
+            shape::scalar_deleting_destructor(Ptr<BSMultiBoundShape>, u32) -> Ptr
+        ),
         entry!(0x00c4_fb00, shape::get_rtti() -> u32),
         entry!(0x00c3_8000, sphere::link_object_a(Ptr, Ptr)),
         entry!(0x00c4_fc50, sphere::link_object_b(Ptr, Ptr)),
@@ -150,7 +224,10 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c5_0210, sphere::within_frustum(Ptr, Ptr) -> bool),
         entry!(0x00c5_02a0, sphere::completely_within_frustum(Ptr, Ptr) -> bool),
         entry!(0x00c5_0330, sphere::get_ni_bound(Ptr, Ptr)),
-        entry!(0x00c5_0370, sphere::make_debug_geom(Ptr, Ptr, Ptr, u32, u32, u32, u32)),
+        entry!(
+            0x00c5_0370,
+            sphere::make_debug_geom(Ptr, Ptr, Ptr, u32, u32, u32, u32)
+        ),
         entry!(0x00c5_0380, sphere::q_point_within(Ptr, Ptr) -> bool),
         entry!(0x00c3_6430, obb::link_object(Ptr, Ptr)),
         entry!(0x00c3_6310, obb::construct(Ptr) -> Ptr),
@@ -168,7 +245,10 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c3_6f20, obb::within_frustum(Ptr, Ptr) -> bool),
         entry!(0x00c3_7050, obb::completely_within_frustum(Ptr, Ptr) -> bool),
         entry!(0x00c3_7110, obb::get_ni_bound(Ptr, Ptr)),
-        entry!(0x00c3_7150, obb::make_debug_geom(Ptr, Ptr, Ptr, u32, u32, u32, u32)),
+        entry!(
+            0x00c3_7150,
+            obb::make_debug_geom(Ptr, Ptr, Ptr, u32, u32, u32, u32)
+        ),
         entry!(0x00c3_78c0, obb::q_point_within(Ptr, Ptr) -> bool),
         entry!(0x00c3_7a00, obb::get_vertices(Ptr, Ptr)),
         entry!(0x00c3_7e00, obb::get_planes(Ptr, Ptr)),
@@ -206,11 +286,17 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c3_a110, room::slot_4c(Ptr, u32)),
         entry!(0x00c3_a120, room::slot_58(Ptr, u32)),
         entry!(0x00c3_a130, room::slot_54(Ptr, u32) -> bool),
+        entry!(0x00c3_a220,room::light_array_new(Ptr) -> Ptr),
+        entry!(0x00c3_a350, room::init_light_array(Ptr, u32, u32)),
         entry!(0x00c3_a620, room::light_array_destruct(Ptr)),
         entry!(0x00c3_a6a0, room::light_array_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x00c3_a140, room::scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x00c3_a610, room::get_rtti(Ptr) -> u32),
         entry!(0x00c3_a640, room::allocate(Ptr, u32) -> u32),
         entry!(0x00c3_a670, room::reallocate(Ptr, u32, u32) -> u32),
-    ]
+    ];
+    functions.extend(bsmultibound::registrations());
+    functions.extend(bsmultiboundaabb::registrations());
+    functions.extend(bsmultiboundcapsule::registrations());
+    functions
 }

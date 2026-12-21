@@ -311,7 +311,6 @@ const DEFAULT_NAME: u32 = 0x010c_fd04;
 
 const ZERO_F32: u32 = 0x0101_1d78;
 
-
 const SHAPE_SECONDARY_VTABLE: u32 = 0x010c_fd20;
 
 const SHAPE_VTABLE: u32 = 0x010c_fd44;

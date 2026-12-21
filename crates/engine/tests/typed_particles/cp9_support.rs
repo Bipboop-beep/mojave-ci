@@ -83,6 +83,11 @@ pub const CP9_BY_ADDRESS: &[u32] = &[
     0x00a5_d6e0,
     0x00a5_f860,
     0x00a6_2be0,
+    0x00a6_3430,
+    0x00a6_3460,
+    0x00a6_41f0,
+    0x00a6_45b0,
+    0x00a6_4670,
     0x00a6_70c0,
     0x00a6_9720,
     0x00a6_9780,
@@ -634,22 +639,7 @@ pub fn setup_cp9_world(e: &mut Engine) {
         e.mem.set_u32(block, 2);
         ret_u32(block + 8)
     });
-    e.register(0x00c1_beb0, |e, a| {
-        let set = a[0];
-        let wanted = a[1].max(1);
-        let old_base = e.mem.u32(set);
-        let old_size = e.mem.u32(set + 8);
-        let new_base = e.mem.alloc(wanted.wrapping_mul(4));
-        if old_base != 0 {
-            for i in 0..old_size.min(wanted) {
-                let w = e.mem.u32(old_base + 4 * i);
-                e.mem.set_u32(new_base + 4 * i, w);
-            }
-        }
-        e.mem.set_u32(set, new_base);
-        e.mem.set_u32(set + 4, wanted);
-        Ret::default()
-    });
+
     e.register(0x00ec_adb8, |e, _| ret_u32(e.mem.u32(CP9_SCRATCH + 0x54)));
     e.register(0x0065_3290, |e, a| {
         if e.mem.u32(CP9_SCRATCH + 0x48) != 0 {

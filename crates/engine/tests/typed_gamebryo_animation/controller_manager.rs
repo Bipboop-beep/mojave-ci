@@ -763,6 +763,7 @@ fn controller_manager_load_binary_reads_the_flag_and_the_palette() {
     .local_at(READ, 1, 8)
     .local_at(READ, 3, 4)
     .goes_by_address(&[0x00a6_d5e0])
+    .goes_by_address(&[0x00a6_4620, 0x00a6_4670])
     .run()
     .assert_same();
 }
@@ -1405,6 +1406,7 @@ fn controller_manager_link_object_adopts_each_sequence() {
     .goes_by_address(&[0x00a6_42a0])
     .goes_by_address(&[0x00a6_d500])
     .goes_by_address(&[0x00c1_d790])
+    .goes_by_address(&[0x00a6_3430, 0x00a6_3460])
     .run()
     .assert_same();
 }
@@ -1535,6 +1537,7 @@ fn controller_manager_is_equal_compares_the_map_and_the_sequences() {
     .local_at(0x00b5_7f20, 3, 4)
     .local_at(0x0085_3130, 2, 4)
     .goes_by_address(&[0x00a6_cc80])
+    .goes_by_address(&[0x00b5_7f20])
     .run()
     .assert_same();
 }

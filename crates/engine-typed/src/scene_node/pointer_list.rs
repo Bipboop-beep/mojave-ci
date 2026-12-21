@@ -125,15 +125,7 @@ pub fn remove_at(e: &mut Engine, this: Ptr, position: Ptr) -> u32 {
         e.mem.set_u32(position.addr(), 0);
         return typed_call!(FAMILY, 0x00e7_d5b0, remove_tail(e, this));
     }
-    let previous = e.mem.u32(item + ITEM_PREVIOUS);
-    let next = e.mem.u32(item + ITEM_NEXT);
-    e.mem.set_u32(position.addr(), next);
-    if previous != 0 {
-        e.mem.set_u32(previous + ITEM_NEXT, next);
-    }
-    if next != 0 {
-        e.mem.set_u32(next + ITEM_PREVIOUS, previous);
-    }
+    unlink_middle(e, item, position);
     let element = e.mem.u32(item + ITEM_ELEMENT);
     typed_call!(FAMILY, 0x00e6_e8a0, free_item(e, this, Ptr::new(item)));
     count_down(e, list);
@@ -339,11 +331,20 @@ pub fn move_before(e: &mut Engine, this: Ptr, item: u32, before: u32) {
 pub fn add_tail(e: &mut Engine, this: Ptr, element: Ptr) {
     let list = this.addr();
     let item = new_item(e, list);
+    link_word(e, list, item, element, false);
+}
+
+pub(crate) fn link_word(e: &mut Engine, list: u32, item: u32, element: Ptr, reload_tail: bool) {
     let value = e.mem.u32(element.addr());
     e.mem.set_u32(item + ITEM_ELEMENT, value);
     e.mem.set_u32(item + ITEM_NEXT, 0);
     let tail = e.mem.u32(list + LIST_TAIL);
     e.mem.set_u32(item + ITEM_PREVIOUS, tail);
+    let tail = if reload_tail {
+        e.mem.u32(list + LIST_TAIL)
+    } else {
+        tail
+    };
     let count = e.mem.u32(list + LIST_COUNT).wrapping_add(1);
     if tail != 0 {
         e.mem.set_u32(tail + ITEM_NEXT, item);
@@ -409,4 +410,114 @@ pub fn append_item(e: &mut Engine, this: Ptr, item: Ptr) {
     }
     e.mem.set_u32(list + LIST_COUNT, count);
     e.mem.set_u32(list + LIST_TAIL, item);
+}
+
+fn unlink_middle(e: &mut Engine, item: u32, position: Ptr) {
+    let previous = e.mem.u32(item + ITEM_PREVIOUS);
+    let next = e.mem.u32(item + ITEM_NEXT);
+    e.mem.set_u32(position.addr(), next);
+    if previous != 0 {
+        e.mem.set_u32(previous + ITEM_NEXT, next);
+    }
+    if next != 0 {
+        e.mem.set_u32(next + ITEM_PREVIOUS, previous);
+    }
+}
+
+fn return_room_item(e: &mut Engine, list: u32, item: u32) {
+    typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_cee0,
+        crate::game_update::tes_settings::free_node(
+            e,
+            Ptr::new(list.wrapping_add(LIST_COUNT)),
+            Ptr::new(item)
+        )
+    );
+}
+
+fn take_room_item(e: &mut Engine, list: u32, item: u32) -> u32 {
+    let element = e.mem.u32(item + ITEM_ELEMENT);
+    e.mem.set_u32(item + ITEM_ELEMENT, 0);
+    return_room_item(e, list, item);
+    count_down(e, list);
+    element
+}
+
+fn remove_room_end(e: &mut Engine, list: u32, end: u32, other: u32) -> u32 {
+    let item = e.mem.u32(list + end);
+    let neighbor = e.mem.u32(item + end);
+    e.mem.set_u32(list + end, neighbor);
+    let new_end = e.mem.u32(list + end);
+    if new_end != 0 {
+        e.mem.set_u32(new_end + other, 0);
+    } else {
+        e.mem.set_u32(list + other, 0);
+    }
+    take_room_item(e, list, item)
+}
+
+// Typed from 00c3a4b0
+pub fn remove_room_head(e: &mut Engine, this: Ptr) -> u32 {
+    remove_room_end(e, this.addr(), LIST_HEAD, LIST_TAIL)
+}
+
+// Typed from 00c3a530
+pub fn remove_room_tail(e: &mut Engine, this: Ptr) -> u32 {
+    remove_room_end(e, this.addr(), LIST_TAIL, LIST_HEAD)
+}
+
+// Typed from 00c3a3f0
+pub fn remove_room_at(e: &mut Engine, this: Ptr, position: Ptr) -> u32 {
+    let list = this.addr();
+    let item = e.mem.u32(position.addr());
+    if item == e.mem.u32(list + LIST_HEAD) {
+        e.mem.set_u32(position.addr(), e.mem.u32(item + ITEM_NEXT));
+        return typed_call!(FAMILY, 0x00c3_a4b0, remove_room_head(e, this));
+    }
+    if item == e.mem.u32(list + LIST_TAIL) {
+        e.mem.set_u32(position.addr(), 0);
+        return typed_call!(FAMILY, 0x00c3_a530, remove_room_tail(e, this));
+    }
+    unlink_middle(e, item, position);
+    take_room_item(e, list, item)
+}
+
+// Typed from 00c3a250
+pub fn remove_room_element(e: &mut Engine, this: Ptr, element: Ptr) -> u32 {
+    let mut next = e.mem.u32(this.addr() + LIST_HEAD);
+    while next != 0 {
+        let item = next;
+        next = e.mem.u32(item + ITEM_NEXT);
+        if e.mem.u32(element.addr()) == e.mem.u32(item + ITEM_ELEMENT) {
+            return e.with_stack(4, |e, position| {
+                e.mem.set_u32(position.addr(), item);
+                typed_call!(FAMILY, 0x00c3_a3f0, remove_room_at(e, this, position))
+            });
+        }
+    }
+    e.mem.u32(element.addr())
+}
+
+// Typed from 00c3a2e0
+pub fn clear_room_list(e: &mut Engine, this: Ptr) {
+    let list = this.addr();
+    let mut next = e.mem.u32(list + LIST_HEAD);
+    while next != 0 {
+        let item = next;
+        next = e.mem.u32(item + ITEM_NEXT);
+        let _: Ptr = typed_call!(
+            crate::scene::FAMILY,
+            0x0066_b0d0,
+            crate::scene::helpers::pointer_assign(
+                e,
+                Ptr::new(item.wrapping_add(ITEM_ELEMENT)),
+                Ptr::NULL
+            )
+        );
+        return_room_item(e, list, item);
+    }
+    for offset in [LIST_COUNT, LIST_HEAD, LIST_TAIL] {
+        e.mem.set_u32(list + offset, 0);
+    }
 }

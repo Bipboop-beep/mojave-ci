@@ -17,9 +17,7 @@ fn sub(a: Vec4, b: Vec4) -> Vec4 {
 
 type Vec4 = [f32; 4];
 
-fn sum3(v: Vec4) -> f32 {
-    v[2] + (v[1] + v[0])
-}
+use crate::havok::maths::sum3;
 
 // Typed from 00e3b0f0
 pub fn hkp_stiff_spring_chain_data_build_jacobian(

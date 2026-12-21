@@ -337,6 +337,7 @@ fn save_binary_writes_the_links_and_the_data_link() {
             e.register(0x0270_0030, |_, _| Ret::default());
             vec![this, stream]
         })
+        .goes_by_address(&[0x00a6_41f0])
         .run()
         .assert_same();
 }
@@ -470,6 +471,7 @@ fn load_binary_reads_the_count_then_each_link_and_the_data() {
             let this = e.mem.alloc(0x24);
             vec![this, stream]
         })
+        .goes_by_address(&[0x00a6_4620, 0x00a6_4df0])
         .run()
         .assert_same();
 }

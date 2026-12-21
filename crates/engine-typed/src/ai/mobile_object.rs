@@ -784,7 +784,16 @@ fn controller_step(
                 0x0052_4c90,
                 crate::forms::methods::tesobjectweap_read_global(e)
             );
-            e.call(0x00b4_e030, &args![fade, globals, reach]).bool()
+            engine_core::typed_call!(
+                crate::culling::FAMILY,
+                0x00b4_e030,
+                crate::culling::fade::within_limit(
+                    e,
+                    crate::word_as(fade),
+                    crate::word_as(globals),
+                    reach
+                )
+            )
         };
         e.mem.set_u8(at(0x1e4), u8::from(in_reach));
     }
@@ -2050,7 +2059,11 @@ pub fn show_controller(e: &mut Engine, this: Ptr, show: u8) {
             0x0081_0660,
             crate::magic::magic_ball_projectile::fn_00810660(e, crate::word_as(controller))
         );
-        e.call(0x00b6_b910, &args![node, 1u32]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_b910,
+            crate::shader::shader_util::wireframe(e, crate::word_as(node), 1)
+        );
     }
 }
 
@@ -2905,9 +2918,25 @@ pub fn play_sound_file(
         if e.vcall(object, 0x1d0, &[]).u32() != 0 && flags & 2 != 0 {
             place_sound(e, object, handle);
             let node = e.vcall(object, 0x1d0, &[]).u32();
-            e.call(0x00ad_8f20, &args![handle, node]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8f20,
+                crate::bs_audio::handle::set_object_to_follow(
+                    e,
+                    crate::word_as(handle),
+                    crate::word_as(node)
+                )
+            );
         }
-        e.call(0x00ad_8830, &args![handle, u32::from(play)]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(
+                e,
+                crate::word_as(handle),
+                crate::word_as(u32::from(play))
+            )
+        );
         hand_over_sound(e, handle, output);
     });
     output
@@ -2950,9 +2979,25 @@ pub fn play_sound_id(
         if loaded_3d(e, object) != 0 && flags & 2 != 0 {
             place_sound(e, object, handle);
             let node = loaded_3d(e, object);
-            e.call(0x00ad_8f20, &args![handle, node]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8f20,
+                crate::bs_audio::handle::set_object_to_follow(
+                    e,
+                    crate::word_as(handle),
+                    crate::word_as(node)
+                )
+            );
         }
-        e.call(0x00ad_8830, &args![handle, u32::from(play)]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(
+                e,
+                crate::word_as(handle),
+                crate::word_as(u32::from(play))
+            )
+        );
         hand_over_sound(e, handle, output);
     });
     output
@@ -3011,10 +3056,26 @@ pub fn play_sound_by_editor_name(
                 if flags & 2 != 0 {
                     place_sound(e, object, handle);
                     let node = e.vcall(object, 0x1d0, &[]).u32();
-                    e.call(0x00ad_8f20, &args![handle, node]);
+                    engine_core::typed_call!(
+                        crate::bs_audio::FAMILY,
+                        0x00ad_8f20,
+                        crate::bs_audio::handle::set_object_to_follow(
+                            e,
+                            crate::word_as(handle),
+                            crate::word_as(node)
+                        )
+                    );
                 }
                 e.call(0x00ad_89e0, &args![handle, 1.0f32]);
-                e.call(0x00ad_8830, &args![handle, u32::from(play)]);
+                engine_core::typed_call!(
+                    crate::bs_audio::FAMILY,
+                    0x00ad_8830,
+                    crate::bs_audio::handle::play(
+                        e,
+                        crate::word_as(handle),
+                        crate::word_as(u32::from(play))
+                    )
+                );
             }
         }
         hand_over_sound(e, handle, output);

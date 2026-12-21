@@ -125,7 +125,6 @@ const LARGE_VELOCITY: u32 = 0x010d_3da0;
 
 const ZERO_VECTOR: u32 = 0x0126_8370;
 
-
 const FIND_SECOND_PAIR: u32 = 0x00df_1260;
 
 const FIND_FIRST_PAIR: u32 = 0x00df_1430;
@@ -481,9 +480,7 @@ pub fn hk_solver_solve_powered_chain(
     }
 }
 
-fn sum3(v: Vec4) -> f32 {
-    v[2] + (v[1] + v[0])
-}
+use crate::havok::maths::sum3;
 
 fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
     std::array::from_fn(|lane| {

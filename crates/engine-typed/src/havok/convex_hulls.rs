@@ -61,9 +61,7 @@ pub(in crate::havok) struct GridLimits {
 fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
     std::array::from_fn(|lane| e.mem.u32(addr + 4 * crate::crt::small(lane)))
 }
-fn sum3(v: Vec4) -> f32 {
-    v[2] + (v[1] + v[0])
-}
+use crate::havok::maths::sum3;
 fn unpckhps(a: Vec4, b: Vec4) -> Vec4 {
     [a[2], b[2], a[3], b[3]]
 }

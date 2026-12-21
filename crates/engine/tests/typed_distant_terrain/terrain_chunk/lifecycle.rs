@@ -196,7 +196,9 @@ fn io_load_handles_failed_streams_flat_objects_and_water_children() {
         0x006f_bd00,
         terrain_chunk::run_chunk_load(Ptr<BGSTerrainChunkLoadTask>)
     ))
+    .goes_by_address(&[0x00c3_a8a0])
     .family(&DISTANT_TERRAIN)
+    .goes_by_address(&[QUEUED_FILE_ENTRY_GET_FILE])
     .family(&leaf::LEAVES)
     .family(&scene::SCENE)
     .family(&dispatch::DISPATCH)
@@ -431,6 +433,7 @@ fn prepares_a_mesh_once_with_its_lighting_property() {
     ))
     .family(&DISTANT_TERRAIN)
     .family(&magic::MAGIC)
+    .family_with_doubles(&engine_typed::shader::SHADER)
     .family(&leaf::LEAVES)
     .family(&scene::SCENE)
     .family(&dispatch::DISPATCH)
@@ -665,6 +668,12 @@ fn chunk_constructor_queues_a_load_with_sign_extended_cell_coordinates() {
         ) -> Ptr<BGSTerrainChunk>
     ))
     .family(&DISTANT_TERRAIN)
+    .goes_by_address(&[
+        QUEUED_FILE_CHECK_FINISHED,
+        QUEUED_FILE_ENTRY_CONSTRUCT,
+        QUEUED_FILE_ENTRY_FIND_FILE_ENTRY,
+        QUEUED_FILE_ENTRY_SET_FILE_NAME,
+    ])
     .family(&leaf::LEAVES)
     .family(&ai::AI)
     .family(&animation::ANIMATION)
@@ -723,6 +732,7 @@ fn drops_loaded_and_loading_chunks_including_the_texture_purge() {
         0x006f_a420,
         terrain_chunk::chunk_drop(Ptr<BGSTerrainChunk>)
     ))
+    .goes_by_address(&[0x00c4_5830])
     .family(&DISTANT_TERRAIN)
     .family(&leaf::LEAVES)
     .family(&scene::SCENE)
@@ -864,12 +874,14 @@ fn attaches_the_loaded_chunk_and_builds_two_distinct_water_bounds() {
     ))
     .family(&DISTANT_TERRAIN)
     .family(&magic::MAGIC)
+    .family_with_doubles(&engine_typed::shader::SHADER)
     .family(&leaf::LEAVES)
     .family(&animation::ANIMATION)
     .family(&scene::SCENE)
     .family(&dispatch::DISPATCH)
     .family(&game_update::GAME_UPDATE)
-    .family(&multibound::MULTIBOUND)
+    // Preserve the water bounds fixture’s custom virtual table and center recorder.
+    .family_with_doubles(&multibound::MULTIBOUND)
     .family(&scripts::SCRIPTS)
     .goes_by_address(&[0x004a_ff00, 0x0044_1130])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2]), Input::Flag])

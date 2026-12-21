@@ -89,7 +89,16 @@ fn component_map_construct(e: &mut Engine, map: u32) {
     e.mem.set_u32(map + FIELD_4, 0);
     e.mem.set_u32(map + FIELD_8, u32::MAX);
     let allocator = component_allocator(e);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1fe0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(0u32)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_1fe0,
+        crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(
+            e,
+            crate::word_as(map),
+            crate::word_as(allocator),
+            crate::word_as(0u32)
+        )
+    );
 }
 
 fn component_array_ensure_capacity(e: &mut Engine, array: Ptr, wanted: i32, element_size: i32) {
@@ -2770,7 +2779,16 @@ pub fn hkppaircollisionfilter_destruct_2(e: &mut Engine, this: Ptr, object: u32)
         crate::havok::agents::memory_router(e)
     );
     let allocator = e.mem.u32(router + FIELD_10);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_2030, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u64_reserve(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(0u32)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_2030,
+        crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u64_reserve(
+            e,
+            crate::word_as(map),
+            crate::word_as(allocator),
+            crate::word_as(0u32)
+        )
+    );
     e.mem.set_u32(me + REFERENCED, object);
     e.mem.set_u32(me + FIELD_20, VALUE);
     if object != 0 {

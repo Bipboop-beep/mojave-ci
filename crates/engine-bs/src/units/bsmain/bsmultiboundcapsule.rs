@@ -10,7 +10,7 @@ use crate::prelude::*;
 /// interpreter calls the same body for a `TESGlobal`'s value (operand `G`,
 /// `005ac7a0`). The `FLD` quiets a signaling NaN.
 pub fn fn_00526ac0(e: &mut Engine, this: Ptr) -> f64 {
-    e.mem.f32(this.addr() + 0x24) as f64
+    x87_load32(e.mem.u32(this.addr() + RADIUS))
 }
 
 /// `00c4fa10` (unnamed in the engine map): the base body the wrapper forwards to;
@@ -76,6 +76,7 @@ const POINT_GET_VIEWER_STRING: u32 = 0x00a5_9af0;
 const FLOAT_VIEWER_STRING: u32 = 0x00a7_d550;
 /// Adds a string to the viewer strings (`this` the strings, the address of a word holding
 /// the string).
+#[cfg(test)]
 const ADD_VIEWER_STRING: u32 = 0x0096_a610;
 /// The labels `"PointA"` (`010c3570`), `"PointB"` (`010c3568`) and `"Radius"` (`01015a9c`).
 const POINT_A_LABEL: u32 = 0x010c_3570;
@@ -90,13 +91,7 @@ fn copy_words(e: &mut Engine, from: u32, to: u32, count: u32) {
     }
 }
 
-/// Adds `string` to `strings` through a local word holding it, as the exe does.
-fn add_viewer_string(e: &mut Engine, strings: Ptr, string: u32) {
-    e.with_stack(4, |e, local| {
-        e.mem.set_u32(local.addr(), string);
-        e.call(ADD_VIEWER_STRING, &args![strings, local]);
-    });
-}
+use super::bsbound::add_bound_string;
 
 /// Whether the points at `a` and `b` are equal component by component (`FUCOMPP` with
 /// `a`'s float loaded first; stops at the first difference).
@@ -119,7 +114,8 @@ fn new_capsule(e: &mut Engine) -> Ptr {
     if block == 0 {
         Ptr::NULL
     } else {
-        bs_multi_bound_capsule_bs_multi_bound_capsule(e, Ptr::new(block))
+        e.call(0x00c6_0d50, &args![Ptr::<()>::new(block)])
+            .ptr::<()>()
     }
 }
 
@@ -130,7 +126,7 @@ fn new_capsule(e: &mut Engine) -> Ptr {
 /// (`CopyMembers` runs on a null clone too). Returns the clone.
 pub fn bs_multi_bound_capsule_create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) -> Ptr {
     let clone = new_capsule(e);
-    bs_multi_bound_capsule_copy_members(e, this, clone, cloning);
+    e.call(0x00c6_0e00, &args![this, clone, cloning]);
     clone
 }
 
@@ -204,28 +200,30 @@ pub fn fn_00c610a0(e: &mut Engine) -> Ptr {
 /// `FLD`/`FSTP`), each added through `0096a610`.
 pub fn bs_multi_bound_capsule_get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.call(SHAPE_GET_VIEWER_STRINGS, &args![this, strings]);
-    let type_name = e.mem.u32(TYPE_NAME_WORD);
-    let string = e.call(GET_VIEWER_STRING, &args![type_name]).u32();
-    add_viewer_string(e, strings, string);
-    let string = e
-        .call(
-            POINT_GET_VIEWER_STRING,
-            &args![this.addr() + POINT_A, POINT_A_LABEL],
-        )
-        .u32();
-    add_viewer_string(e, strings, string);
-    let string = e
-        .call(
-            POINT_GET_VIEWER_STRING,
-            &args![this.addr() + POINT_B, POINT_B_LABEL],
-        )
-        .u32();
-    add_viewer_string(e, strings, string);
-    let radius = x87_quiet_bits(e.mem.u32(this.addr() + RADIUS));
-    let string = e
-        .call(FLOAT_VIEWER_STRING, &args![RADIUS_LABEL, radius])
-        .u32();
-    add_viewer_string(e, strings, string);
+    e.with_stack(16, |e, frame| {
+        let type_name = e.mem.u32(TYPE_NAME_WORD);
+        let string = e.call(GET_VIEWER_STRING, &args![type_name]).u32();
+        add_bound_string(e, strings, frame.addr() + 12, string);
+        let string = e
+            .call(
+                POINT_GET_VIEWER_STRING,
+                &args![this.addr() + POINT_A, POINT_A_LABEL],
+            )
+            .u32();
+        add_bound_string(e, strings, frame.addr() + 8, string);
+        let string = e
+            .call(
+                POINT_GET_VIEWER_STRING,
+                &args![this.addr() + POINT_B, POINT_B_LABEL],
+            )
+            .u32();
+        add_bound_string(e, strings, frame.addr() + 4, string);
+        let radius = x87_quiet_bits(e.mem.u32(this.addr() + RADIUS));
+        let string = e
+            .call(FLOAT_VIEWER_STRING, &args![RADIUS_LABEL, radius])
+            .u32();
+        add_bound_string(e, strings, frame.addr(), string);
+    });
 }
 
 // Translated from 00c611d0 (decompiled, FalloutNV.exe 1.4.0.525)

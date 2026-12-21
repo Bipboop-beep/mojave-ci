@@ -1,6 +1,8 @@
 //! Differential fixtures for Havok extended mesh and constraints.
 use engine as _;
 type Observations<T> = std::rc::Rc<std::cell::RefCell<Vec<T>>>;
+const HAVOK_WORDS: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+
 mod hkpgravitygun_agent {
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
@@ -1015,8 +1017,9 @@ mod hkpgenericconstraintdata_forward {
             )
         ))
         .allow_nan_payloads()
+        .control_words(crate::HAVOK_WORDS)
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x00fd_f000, 0x1000);
@@ -1032,15 +1035,24 @@ mod hkpgenericconstraintdata_forward {
             e.mem.set_u32(TABLE_A + 4, 1);
             e.mem.set_u32(TABLE_A + 8, 2);
 
-            let log = new_log();
-            watch(e, &log, BLOCK_BUILD, 8);
+            // The outgoing block lives on the stack, which Diff excludes from its memory comparison.
+            let captured = e.mem.alloc(32);
+            e.register_double(BLOCK_BUILD, move |e, a| {
+                for offset in (0..32).step_by(4) {
+                    let bits = e.mem.u32(a[0] + offset);
+                    e.mem.set_u32(captured + offset, bits);
+                }
+                Ret::default()
+            });
             let r = rig(e, &[0x12, 0], &[0.25, 0.75]);
-            put_floats(e, r.data + 0x50, &[1.0, 2.0, 3.0, 0.0]);
-            put_floats(
-                e,
-                r.data + 0x80,
-                &[4.0, 5.0, 6.0 + case.word(0) as f32 * 0.25, 0.0],
-            );
+            let (a, b) = match case.word(0) {
+                2 => ([1.0, 4096.0, 4096.0, 0.0], [1.0, 4096.0, -4096.0, 0.0]),
+                3 => ([0.37, -1.13, 0.91, 0.0], [-0.41, 2.13, 1.17, 0.0]),
+                4 => ([1.0, 2.0, 3.0, 0.0], [2.0, 4.0, 6.0, 0.0]),
+                n => ([1.0, 2.0, 3.0, 0.0], [4.0, 5.0, 6.0 + n as f32 * 0.25, 0.0]),
+            };
+            put_floats(e, r.data + 0x50, &a);
+            put_floats(e, r.data + 0x80, &b);
 
             args![r.cursor, r.floats, r.schema, r.data, r.info, r.extra].to_vec()
         })

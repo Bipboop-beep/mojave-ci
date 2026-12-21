@@ -120,8 +120,6 @@ const GUN_WOBBLE_GET_MATRIX: u32 = 0x008d_6970;
 
 const SOUND_HANDLE_SIZE: u32 = 0xc;
 
-const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
-
 const PICKER_POINTER: u32 = 0x011e_0d64;
 
 const PICKER_OBJECT: u32 = 0x011e_0aa8;
@@ -2494,7 +2492,11 @@ fn play_ui_sound(e: &mut Engine, name: u32) {
                 &args![audio, handle, name, 0x121u32],
             )
             .u32();
-        e.call(SOUND_HANDLE_PLAY, &args![found, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(found), crate::word_as(0u32))
+        );
         typed_call!(
             crate::dispatch::FAMILY,
             0x0048_3710,

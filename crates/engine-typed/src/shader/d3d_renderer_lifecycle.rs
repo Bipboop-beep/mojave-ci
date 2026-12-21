@@ -54,8 +54,6 @@ const USAGE_TABLE_GLOBAL: u32 = 0x011b_eecc;
 const SIZE_TABLE_GLOBAL: u32 = 0x0126_f508;
 
 const LIST_REMOVE_ALL: u32 = 0x004e_d900;
-const STREAM_UNREGISTER_LOADER: u32 = 0x00a6_3520;
-const STREAM_REGISTER_LOADER: u32 = 0x00a6_4900;
 
 const RENDERER_SIZE: u32 = 0xb80;
 const SYSTEM_DESC_SIZE: u32 = 0x14;
@@ -746,9 +744,10 @@ pub fn renderer_destruct(e: &mut Engine, this: Ptr) {
         0x00e6_e7b0,
         super::d3d_renderer_misc::renderer_clear_arrays_second_pair(e, this)
     );
-    e.call(
-        STREAM_UNREGISTER_LOADER,
-        &args![PERSISTENT_SRC_TEXTURE_NAME],
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3520,
+        crate::nimain::stream::unregister_loader(e, PERSISTENT_SRC_TEXTURE_NAME)
     );
     typed_call!(
         crate::nimain::FAMILY,
@@ -895,13 +894,19 @@ pub fn renderer_create(
         delete_object(e, renderer);
         return 0;
     }
-    e.call(
-        STREAM_UNREGISTER_LOADER,
-        &args![PERSISTENT_SRC_TEXTURE_NAME],
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3520,
+        crate::nimain::stream::unregister_loader(e, PERSISTENT_SRC_TEXTURE_NAME)
     );
-    e.call(
-        STREAM_REGISTER_LOADER,
-        &args![PERSISTENT_SRC_TEXTURE_NAME, PERSISTENT_SRC_TEXTURE_LOADER],
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4900,
+        crate::nimain::stream::register_loader(
+            e,
+            PERSISTENT_SRC_TEXTURE_NAME,
+            PERSISTENT_SRC_TEXTURE_LOADER
+        )
     );
     renderer
 }

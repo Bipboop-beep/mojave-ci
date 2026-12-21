@@ -258,11 +258,8 @@ const BYTE_SCALE: u32 = 0x0101_e568;
 /// `ST0`) and the clamps `0068b050` (a `double`, a float) and `00b719c0` (two `double`s), each in `ST0`.
 const ALPHA_TEST: u32 = 0x004a_2020;
 const FIRST_ACTIVE_LIGHT: u32 = 0x00b7_0600;
-const VECTOR_LENGTH: u32 = 0x00b7_19e0;
 const TRANSFORM_POINT: u32 = 0x0043_9ef0;
 const LENGTH: u32 = 0x0045_7990;
-
-const CLAMP_HIGH: u32 = 0x00b7_19c0;
 
 /// The alpha scaled by the light (the material constants' alpha in the pass types 0x1bd to 0x1c3 outside
 /// mode 10): the property's alpha times its slot 0x110's factor (a float), or 1.0 when not below 1.0;
@@ -296,7 +293,7 @@ fn light_alpha(e: &mut Engine, fallback: u32, property: u32) {
             let word = packet::sun_light_colour_word(e, k);
             e.set_global(vector + 4 * k, word);
         }
-        let length = narrow(e.call(VECTOR_LENGTH, &args![vector]).f64());
+        let length = narrow(f64::from(engine_core::typed_call!(crate::shader::FAMILY, 0x00b7_19e0, crate::shader::pass_settings::intensity(e, crate::word_as(vector)))));
         if light != 0 {
             // The property list's light (the cut copies it, its light and their values): its light (+0xf8), that
             // light's position (+0x8c) and colour (+0xd4) handed by pointer, strength +0xc4 and radius +0xe0, all
@@ -323,9 +320,9 @@ fn light_alpha(e: &mut Engine, fallback: u32, property: u32) {
                 distance / f64::from(f32::from_bits(packet::light_value_word(e, data, 0xe0))),
             );
             let low = engine_core::typed_call!(crate::magic::FAMILY, 0x0068b050, crate::magic::effect_updates::larger_value(e, 0.0f64, crate::word_as(ratio.to_bits())); registers 0.0f64, ratio.to_bits()).f64();
-            let clamped = narrow(e.call(CLAMP_HIGH, &args![1.0f64, low]).f64());
+            let clamped = narrow(engine_core::typed_call!(crate::shader::FAMILY, 0x00b7_19c0, crate::shader::pass_settings::minimum(e, 1.0f64, low)));
             let rest = 1.0 - clamped;
-            let other_length = e.call(VECTOR_LENGTH, &args![other]).f64();
+            let other_length = f64::from(engine_core::typed_call!(crate::shader::FAMILY, 0x00b7_19e0, crate::shader::pass_settings::intensity(e, crate::word_as(other))));
             best = narrow(other_length * f64::from(rest));
         }
         let chosen = if length < best { best } else { length };
@@ -575,7 +572,7 @@ pub fn lights(
     flag: u32,
     transform: Ptr,
 ) {
-    let value = packet::lighting_word(e, property.addr(), 0x6c);
+    let value = engine_core::x87::x87_quiet_bits(packet::lighting_word(e, property.addr(), 0x6c));
     if packet::shader_mode(e) == 0xf {
         let held = packet::held_accumulator(e);
         for k in 0..4u32 {
@@ -583,6 +580,16 @@ pub fn lights(
             own::set_constant_word(e, AMBIENT + 4 * k, word);
         }
         return;
+    }
+    // The shader reads live memory. Packet replay needs the captured lights and owned constants.
+    if !capture::is_open(e) && !capture::viewing(e) {
+        return typed_call!(
+            shader::FAMILY,
+            0x00bb_c0a4,
+            shader::lighting_programs::setup_lights(
+                e, property, value, pass, pass_type, material, matrix, flag, transform
+            )
+        );
     }
     light_set_up(
         e,
@@ -813,12 +820,6 @@ fn ftol(e: &mut Engine, word: u32) -> u32 {
     value as u32
 }
 
-/// What the geometry set-up calls by address: the model matrix (`00c4c2d0`, the dispatch family's), the
-/// special set-ups of the pass types 0xe and 0xf (`00bbdda0`) and 0x1e0 and 0x1e1 (`00bbdcd0`,
-/// `00bbde20`); the camera's position (`00b71b40`) and the light's plane store (`00b71ad0`) are this family's.
-const SET_UP_DDA0: u32 = 0x00bb_dda0;
-const SET_UP_DCD0: u32 = 0x00bb_dcd0;
-const SET_UP_DE20: u32 = 0x00bb_de20;
 /// The refraction constant (`01201350`) and its entry (`012010ac`); the parallax constants (`01201ba0`,
 /// two floats) and their entry (`012010dc`); the exe's 3600.0 and the cycle (`double`s, `01012640`,
 /// `0104eea0`).
@@ -1010,9 +1011,28 @@ fn constants_with(
         };
         if pass_type == 0x1e0 || pass_type == 0x1e1 {
             let current = packet::current_pass(e);
-            e.call(SET_UP_DCD0, &args![base, property, current]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00bb_dcd0,
+                crate::shader::lighting_programs::bind_diffuse(
+                    e,
+                    crate::word_as(base),
+                    crate::word_as(property),
+                    crate::word_as(current)
+                )
+            );
             let current = packet::current_pass(e);
-            e.call(SET_UP_DE20, &args![base, geometry, property, current]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00bb_de20,
+                crate::shader::lighting_programs::bind(
+                    e,
+                    crate::word_as(base),
+                    crate::word_as(geometry),
+                    crate::word_as(property),
+                    crate::word_as(current)
+                )
+            );
             let words = matrix_words(e);
             typed_call!(
                 super::FAMILY,
@@ -1023,7 +1043,16 @@ fn constants_with(
         }
         if pass_type == 0xe || pass_type == 0xf {
             let current = packet::current_pass(e);
-            e.call(SET_UP_DDA0, &args![base, property, current]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00bb_dda0,
+                crate::shader::lighting_programs::bind_normal(
+                    e,
+                    crate::word_as(base),
+                    crate::word_as(property),
+                    crate::word_as(current)
+                )
+            );
         }
         typed_call!(
             super::FAMILY,
@@ -1500,16 +1529,8 @@ pub fn bone_setup(
     0
 }
 
-/// What lighting 3.0's stage set-ups call by address (none reads or writes the draw's own state; each works on the
-/// pass handed to it): a stage's set-up after its texture (`00bb9640`, `thiscall(shader, stage, property)`), the
-/// rendered texture's `GetTexture` (`004bc320`), the pass constants' setters (`00c0bae0`, `00c0bb20`, `00c0bb50`,
-/// `00c0bba0`, `00c0bc00`, `00c0bcf0`, `thiscall(shader, pass, ...)`; the pair stages `00c0bbd0` are typed: [`pair_stages`]) and the two set-ups of their own
-/// (`00bbdda0`, `00bbdcd0`, `thiscall(shader, property, pass)`).
-const STAGE_SETUP: u32 = 0x00bb_9640;
 const RENDERED_TEXTURE: u32 = 0x004b_c320;
 const CONSTANTS_BC00: u32 = 0x00c0_bc00;
-const SETUP_DDA0: u32 = 0x00bb_dda0;
-const SETUP_DCD0: u32 = 0x00bb_dcd0;
 /// The fallback texture (`011f9510`), the texture filter setting (`011f91b0`: 3 asks for filter mode 1), the
 /// word the pass type 0x181 puts in entry +0x10 (`011f9530`), the shadow flag constant (`01201c7c`).
 const DEFAULT_TEXTURE: u32 = 0x011f_9510;
@@ -1531,7 +1552,16 @@ fn first_stage(e: &mut Engine, this: u32, pass: u32, property: u32) {
     let source = e.global::<u32>(property.wrapping_add(0xac));
     let texture = e.global::<u32>(source);
     own::set_stage_texture(e, stage, texture);
-    e.call(STAGE_SETUP, &args![this, stage, property]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bb_9640,
+        crate::shader::fog_effect::set_stage(
+            e,
+            crate::word_as(this),
+            crate::word_as(stage),
+            crate::word_as(property)
+        )
+    );
 }
 
 // Typed from 00c0cd80
@@ -1558,7 +1588,16 @@ pub fn stage_textures(e: &mut Engine, this: Ptr, pass_type: u32, property: u32) 
                 texture = e.global::<u32>(DEFAULT_TEXTURE);
             }
             own::set_stage_texture(e, second, texture);
-            e.call(STAGE_SETUP, &args![base, second, property]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00bb_9640,
+                crate::shader::fog_effect::set_stage(
+                    e,
+                    crate::word_as(base),
+                    crate::word_as(second),
+                    crate::word_as(property)
+                )
+            );
         }
         shadow_stage(e, pass, property);
     }
@@ -1673,7 +1712,16 @@ pub fn stage_constants(e: &mut Engine, this: Ptr, pass_type: u32, property: u32)
             let value = source_word(e, property, 0xb4, 0);
             set_entry(e, pass, 0x14, value);
         } else if pass_type == 0xe || pass_type == 0xf {
-            e.call(SETUP_DDA0, &args![base, property, pass]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00bb_dda0,
+                crate::shader::lighting_programs::bind_normal(
+                    e,
+                    crate::word_as(base),
+                    crate::word_as(property),
+                    crate::word_as(pass)
+                )
+            );
         }
         return;
     }
@@ -1699,7 +1747,16 @@ pub fn stage_constants(e: &mut Engine, this: Ptr, pass_type: u32, property: u32)
             return;
         }
         0x1e0 | 0x1e1 => {
-            e.call(SETUP_DCD0, &args![base, property, pass]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00bb_dcd0,
+                crate::shader::lighting_programs::bind_diffuse(
+                    e,
+                    crate::word_as(base),
+                    crate::word_as(property),
+                    crate::word_as(pass)
+                )
+            );
             return;
         }
         0x1cc | 0x1ce | 0x1d0 => {
@@ -1795,7 +1852,16 @@ pub fn emittance_stage(e: &mut Engine, this: Ptr, pass: u32, property: u32) {
         texture
     };
     own::set_stage_texture(e, stage, texture);
-    e.call(STAGE_SETUP, &args![this.addr(), stage, property]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bb_9640,
+        crate::shader::fog_effect::set_stage(
+            e,
+            crate::word_as(this.addr()),
+            crate::word_as(stage),
+            crate::word_as(property)
+        )
+    );
     let value = engine_core::x87::x87_quiet_bits(capture::word(e, property, 0x30));
     own::set_constant_word(e, EMITTANCE_VALUE, value);
 }

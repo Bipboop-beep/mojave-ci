@@ -29,7 +29,7 @@ const NAME_SOLVER: u32 = 0x010c_90a4;
 
 const PRINTF: u32 = 0x00cc_0410;
 
-use crate::havok::memory_and_packfiles::hkmemorysystem_dispatch::fild_unsigned;
+use crate::havok::data_objects::fild_unsigned;
 
 // Typed from 00cbc220
 pub fn hk_memory_system_print_statistics(e: &mut Engine, stream: u32, system: Ptr) {
@@ -82,7 +82,7 @@ pub fn hk_memory_system_print_statistics(e: &mut Engine, stream: u32, system: Pt
                 let used = e.mem.u32(stack_memory).wrapping_sub(end).wrapping_add(size);
                 stack_total = stack_total.wrapping_add(size);
                 let percent =
-                    rounded(rounded(f64::from(used as i32) * hundred) / f64::from(size as i32));
+                    x87_div(x87_mul(f64::from(used as i32), hundred), f64::from(size as i32));
                 e.call(
                     PRINTF,
                     &args![stream, FORMAT_STACK_THREAD, index, size, used, percent],
@@ -104,10 +104,7 @@ pub fn hk_memory_system_print_statistics(e: &mut Engine, stream: u32, system: Pt
         let solver_total = e.mem.u32(base);
         e.call(PRINTF, &args![stream, FORMAT_TOTAL_SIZE, solver_total]);
         let solver_peak = e.mem.u32(base + 8);
-        let percent = rounded(
-            rounded(fild_unsigned(e, solver_peak) * e.mem.f64(HUNDRED))
-                / fild_unsigned(e, solver_total),
-        );
+        let percent = x87_div(x87_mul(fild_unsigned(e, solver_peak), e.mem.f64(HUNDRED)), fild_unsigned(e, solver_total));
         e.call(PRINTF, &args![stream, FORMAT_PEAK, solver_peak, percent]);
         let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
         let debug = e.mem.u32(router + 0x14);
@@ -129,5 +126,3 @@ pub fn hk_memory_system_print_statistics(e: &mut Engine, stream: u32, system: Pt
         );
     });
 }
-
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;

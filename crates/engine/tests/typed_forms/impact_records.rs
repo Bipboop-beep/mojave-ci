@@ -643,6 +643,7 @@ const WORLD_TRANSFORM: u32 = 0x0046_1130;
 const ZERO: u32 = 0x0101_2060;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 pub(super) const RECORDS_CALLS: &[u32] = &[
+    NO_LIGHTING_PROPERTY_CONSTRUCT,
     0x00a7_46e0,
     0x0043_9410,
     0x0048_a520,
@@ -8107,7 +8108,7 @@ fn records_make_triangle() {
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
        .setup(|e,_| prepare_make_triangle_takes_its_vertices_by_value(e))
-       .goes_by_address(&[0x00a7_4410]).run().assert_same();
+       .goes_by_address(&[0x00a7_4410, 0x00b5_7e30]).run().assert_same();
 }
 
 #[test]
@@ -8143,6 +8144,7 @@ fn records_bgs_destructible_object_form_update_damage_stage_nodes() {
         1 => prepare_damage_stage_nodes_get_the_stage(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c4_55a0])
     .run()
     .assert_same();
 }
@@ -8234,6 +8236,7 @@ fn records_make_quad_box() {
 #[test]
 fn records_un_tint_scenegraph() {
     Diff::new(entry!(0x004b_6630, impact_records::un_tint_scenegraph(Ptr)))
+        .goes_by_address(&[0x00b6_75c0])
         .goes_by_address(RECORDS_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
@@ -8396,6 +8399,7 @@ fn records_tes_race_get_body_mod_texture_name() {
 #[test]
 fn records_make_rectangle() {
     Diff::new(entry!(0x004b_3b90, impact_records::make_rectangle(f32, Ptr, bool) -> u32))
+        .goes_by_address(&[0x00b5_7e30])
         .goes_by_address(RECORDS_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0])])
@@ -8509,7 +8513,7 @@ fn records_prepare_object_with_no_lighting_recurse() {
         0x004b_6f90,
         impact_records::prepare_object_with_no_lighting_recurse(Ptr)
     ))
-    .goes_by_address(&[0x0044_1130])
+    .goes_by_address(&[0x0044_1130, 0x00b5_7e30])
     .goes_by_address(RECORDS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -8664,6 +8668,7 @@ fn records_bgs_destructible_object_form_spawn_debris_at_debris_nodes() {
         1 => prepare_debris_is_spawned_at_the_debris_nodes(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c4_55a0])
     .run()
     .assert_same();
 }
@@ -8711,7 +8716,7 @@ fn records_make_tri_point() {
             2 => prepare_a_failed_shape_allocation_gives_a_null_shape(e),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x00a7_4410])
+        .goes_by_address(&[0x00a7_4410, 0x00b5_7e30])
         .run()
         .assert_same();
 }
@@ -8801,6 +8806,7 @@ fn records_create_stage_explosions() {
         1 => prepare_explosions_are_created_at_the_accepting_nodes(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c4_55a0])
     .run()
     .assert_same();
 }
@@ -9153,6 +9159,7 @@ fn records_tint_scenegraph() {
         0x004b_6360,
         impact_records::tint_scenegraph(Ptr, Ptr, Ptr)
     ))
+    .goes_by_address(&[0x00b6_68b0, 0x00b6_75c0])
     .goes_by_address(RECORDS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -9217,6 +9224,7 @@ fn records_tes_weather_save() {
         0x0058_13d0,
         impact_records::tes_weather_save(Ptr<TESWeather>)
     ))
+    .goes_by_address(&[0x00b8_ad00])
     .goes_by_address(RECORDS_CALLS)
     .translation_calls_plainly(&[0x0058_2040])
     .inputs(&[Input::Of(&[0, 1])])
@@ -9380,7 +9388,7 @@ fn records_tes_weather_load() {
         0x0058_0990,
         impact_records::tes_weather_load(Ptr<TESWeather>, Ptr) -> bool
     ))
-    .goes_by_address(&[0x0047_2890, 0x0090_5820])
+    .goes_by_address(&[0x0047_2890, 0x0090_5820, 0x00b8_ad00])
     .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)

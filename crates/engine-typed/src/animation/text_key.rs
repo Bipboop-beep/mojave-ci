@@ -42,10 +42,6 @@ const STREAM_NIF_VERSION: u32 = 0xd8;
 const STREAM_INPUT: u32 = 0x24c;
 /// The version from which the text is a fixed string.
 const FIXED_STRING_VERSION: u32 = 0x1401_0001;
-/// `NiStream::LoadFixedString` and `NiStream::LoadCStringAsFixedString` (`thiscall` on the
-/// stream, the fixed string to fill).
-const STREAM_LOAD_FIXED_STRING: u32 = 0x00a6_4df0;
-const STREAM_LOAD_C_STRING_AS_FIXED_STRING: u32 = 0x00a6_4ea0;
 
 // Typed from 00a578d0
 /// `NiTextKey::LoadBinary` (Xbox PDB): the 4-byte time from the stream's input into the key
@@ -69,9 +65,17 @@ pub fn ni_text_key_load_binary(e: &mut Engine, this: Ptr<NiTextKey>, stream: Ptr
     );
     let text = this.addr().wrapping_add(4);
     if e.mem.u32(stream.addr().wrapping_add(STREAM_NIF_VERSION)) < FIXED_STRING_VERSION {
-        e.call(STREAM_LOAD_C_STRING_AS_FIXED_STRING, &args![stream, text]);
+        engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_4ea0,
+            crate::nimain::stream::load_c_string_as_fixed_string(e, stream.cast(), Ptr::new(text))
+        );
     } else {
-        e.call(STREAM_LOAD_FIXED_STRING, &args![stream, text]);
+        engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_4df0,
+            crate::nimain::stream::load_fixed_string(e, stream.cast(), Ptr::new(text))
+        );
     }
 }
 
@@ -108,7 +112,6 @@ const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
 const STREAM_OUTPUT: u32 = 0x250;
-const STREAM_SAVE_FIXED_STRING: u32 = 0x00a6_41f0;
 
 // Typed from 00a57870
 /// Releases the `NiFixedString` handle at `this + 4` unless it is the empty-string handle.
@@ -155,8 +158,13 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         NiBinaryStream::m_uiAbsoluteCurrentPos,
         position.wrapping_add(done),
     );
-    e.call(
-        STREAM_SAVE_FIXED_STRING,
-        &args![stream, this.addr().wrapping_add(4)],
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_41f0,
+        crate::nimain::stream::save_fixed_string(
+            e,
+            stream.cast(),
+            Ptr::new(this.addr().wrapping_add(4))
+        )
     );
 }

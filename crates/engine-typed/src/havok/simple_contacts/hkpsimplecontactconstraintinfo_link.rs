@@ -597,6 +597,4 @@ pub fn hk_simple_contact_constraint_data_build_jacobian(
     e.mem.set_u32(cursor, row.wrapping_add(0x90));
 }
 
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

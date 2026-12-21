@@ -29,12 +29,12 @@ pub fn fills_the_table_for_both_signs_of_the_angle(e: &mut Engine, low: f32, hig
     let step = e.global::<f64>(ANGLE_STEP);
     for index in 0..31u32 {
         let entry = ANGLE_TABLE + index * 0x18;
-        let angle = x87_load32(store_float(rounded(rounded(f64::from(index) * step) - pi)));
+        let angle = x87_load32(store_float(x87_sub(x87_mul(f64::from(index), step), pi)));
         if angle < 0.0 {
             let magnitude = x87_load32(store_float(angle.abs()));
-            let reflected_bits = store_float(rounded(pi - magnitude));
+            let reflected_bits = store_float(x87_sub(pi, magnitude));
             let reflected = x87_load32(reflected_bits);
-            let remaining = x87_load32(store_float(rounded(reflected - x87_m32(low_bits))));
+            let remaining = x87_load32(store_float(x87_sub(reflected, x87_m32(low_bits))));
             e.mem.set_u32(entry, 1.0f32.to_bits());
             e.mem.set_u32(entry + 4, 0);
             let first_argument = if remaining > high {
@@ -58,14 +58,14 @@ pub fn fills_the_table_for_both_signs_of_the_angle(e: &mut Engine, low: f32, hig
             e.mem.set_u32(entry, bits);
             let bits = crt_float_bits(e, CRT_SECOND_TRIG, angle);
             e.mem.set_u32(entry + 4, bits);
-            let sum = rounded(angle + x87_m32(low_bits));
+            let sum = x87_add(angle, x87_m32(low_bits));
             let sum_bits = store_float(sum);
             let shifted = x87_load32(sum_bits);
             let pi_float = x87_load32(e.mem.u32(PI_FLOAT));
             let limited = if shifted < pi { shifted } else { pi_float };
             let bits = crt_float_bits(e, CRT_FIRST_TRIG, x87_load32(store_float(limited)));
             e.mem.set_u32(entry + 8, bits);
-            let other = x87_load32(store_float(rounded(pi - high)));
+            let other = x87_load32(store_float(x87_sub(pi, high)));
             let second_argument = if other > shifted {
                 other
             } else if shifted < pi {
@@ -82,8 +82,4 @@ pub fn fills_the_table_for_both_signs_of_the_angle(e: &mut Engine, low: f32, hig
     }
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

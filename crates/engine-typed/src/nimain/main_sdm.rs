@@ -18,10 +18,7 @@ const HOOK_SHUTDOWN_ADDRESS: u32 = 0x00a8_a280;
 const SHARED_POINT: u32 = 0x011f_426c;
 const COPIED_POINT: u32 = 0x011f_4288;
 
-/// Unconverted start-up step callees and `NiStream::RegisterLoader`.
-const REGISTER_LOADER: u32 = 0x00a6_4900;
 const EARLY_STEPS: [u32; 2] = [0x00a5_b630, 0x00a8_13c0];
-const STEP_IMAGE_AFTER_CONVERTER: u32 = 0x00a6_60a0;
 
 /// Startup index tables and ready flags.
 const TABLE_DWORD_14: u32 = 0x011f_5fc4;
@@ -167,9 +164,17 @@ pub fn init(e: &mut Engine) {
     e.mem.set_u32(COPIED_POINT + 4, second);
     e.mem.set_u32(COPIED_POINT + 8, third);
     typed_call!(super::FAMILY, 0x00a7_6ab0, image_converter::init_default(e));
-    e.call(STEP_IMAGE_AFTER_CONVERTER, &args![]);
+    typed_call!(
+        super::FAMILY,
+        0x00a6_60a0,
+        super::stream::create_registries(e)
+    );
     for (name, creator) in LOADERS {
-        e.call(REGISTER_LOADER, &args![name, creator]);
+        typed_call!(
+            super::FAMILY,
+            0x00a6_4900,
+            super::stream::register_loader(e, name, creator)
+        );
     }
     typed_call!(super::FAMILY, 0x00a9_1290, old_screen_space::sdm_init(e));
     typed_call!(

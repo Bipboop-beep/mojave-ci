@@ -146,6 +146,4 @@ pub fn destructor_body_frees_owned_arrays_and_restores_the_base_vtables(e: &mut 
     e.mem.set_u32(base, BASE_OBJECT_VTABLE);
 }
 
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

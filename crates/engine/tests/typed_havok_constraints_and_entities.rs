@@ -372,18 +372,19 @@ mod bhkentity_group {
             0x00a7_d5e0,
             0x00c8_6190,
         ])
-        .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
-        .setup(|e, _| {
+        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .setup(|e, case| {
             viewer_doubles(e);
             e.register(WORLD_OBJECT_GET_VIEWER_STRINGS, |_, _| Ret::default());
             e.register(NI_GET_VIEWER_STRING_BOOL, |_, a| Ret {
                 eax: 0x8000 + a[1],
                 ..Ret::default()
             });
-            e.register(ENTITY_IS_ACTIVE, |e, a| {
-                e.mem.set_u8(a[1], 2);
+            let active = if case.word(0) == 0 { 2 } else { 0 };
+            e.register_double(ENTITY_IS_ACTIVE, move |e, a| {
+                e.mem.set_u8(a[1], active);
                 Ret::default()
             });
             e.register(FORMAT_TEXT, |e, a| {
@@ -397,10 +398,12 @@ mod bhkentity_group {
             e.map(ENTITY_RTTI, 4);
             e.mem.set_u32(ENTITY_RTTI, 0x300);
             let this = e.mem.alloc(0x14);
-            let entity = e.mem.alloc(0x220);
-            e.mem.set_u32(this + 8, entity);
-            e.mem.set_u8(entity + 0xe8, 5);
-            e.mem.set_u32(entity + 0xcc, 0xfeed_beef);
+            if case.word(0) == 0 {
+                let entity = e.mem.alloc(0x220);
+                e.mem.set_u32(this + 8, entity);
+                e.mem.set_u8(entity + 0xe8, 5);
+                e.mem.set_u32(entity + 0xcc, 0xfeed_beef);
+            }
             let strings = strings_header(e, 1, 4, 2);
             let tls = e.tls();
             e.mem.set_u32(tls + SCOPE_WORD, 7);
@@ -507,7 +510,7 @@ mod bhkfixedconstraint_link {
 
     #[test]
     fn constructor_builds_the_generic_part_then_attaches_the_holder() {
-        Diff::new(entry!(0x00cc_7dc0, bhkfixedconstraint_link::constructor_builds_the_generic_part_then_attaches_the_holder(Ptr, u32) -> Ptr)).goes_by_address(&[0x00c8_7c30, 0x00c8_9dd0]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00cc_7dc0, bhkfixedconstraint_link::constructor_builds_the_generic_part_then_attaches_the_holder(Ptr, u32) -> Ptr)).goes_by_address(&[0x00c8_7c30, 0x00c8_9dd0]).max_calls(2000).float_sweep(24).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e, case|{
 
 
 
@@ -515,13 +518,14 @@ mod bhkfixedconstraint_link {
         constraint_doubles(e, &[GENERIC_COUNT, FIXED_COUNT]);
         e.register(CONSTRAINT_ATTACH_CINFO, |_, _| Ret::default());
         let this = e.mem.alloc(0x10);
-args![this, 0x4000u32].to_vec()
+        let holder = if case.word(0) == 0 { 0x4000u32 } else { 0u32 };
+args![this, holder].to_vec()
 }).run().assert_same();
     }
 
     #[test]
     fn factory_builds_a_fixed_constraint_or_nothing() {
-        Diff::new(entry!(0x00cc_7e70, bhkfixedconstraint_link::factory_builds_a_fixed_constraint_or_nothing() -> u32)).goes_by_address(&[0x00c8_7c30, 0x00aa_13e0]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00cc_7e70, bhkfixedconstraint_link::factory_builds_a_fixed_constraint_or_nothing() -> u32)).goes_by_address(&[0x00c8_7c30, 0x00aa_13e0]).max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
 
@@ -534,7 +538,7 @@ args![].to_vec()
 
     #[test]
     fn bhk_fixed_constraint_create_clone() {
-        Diff::new(entry!(0x00cc_80d0, bhkfixedconstraint_link::bhk_fixed_constraint_create_clone(Ptr, u32) -> u32)).goes_by_address(&[0x00c8_76f0,0x00c8_7c30,0x00c8_7700, 0x00aa_13e0, 0x00c8_9730]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00cc_80d0, bhkfixedconstraint_link::bhk_fixed_constraint_create_clone(Ptr, u32) -> u32)).goes_by_address(&[0x00c8_76f0,0x00c8_7c30,0x00c8_7700, 0x00aa_13e0, 0x00c8_9730]).max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
 
@@ -733,7 +737,7 @@ args![holder].to_vec()
 
     #[test]
     fn bhk_generic_constraint_create_clone() {
-        Diff::new(entry!(0x00d5_01f0, bhkgenericconstraint_link::bhk_generic_constraint_create_clone(Ptr, u32) -> u32)).goes_by_address(&[0x00c8_76f0,0x00c8_7c30,0x00c8_7700, 0x00aa_13e0, 0x00c8_9730]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00d5_01f0, bhkgenericconstraint_link::bhk_generic_constraint_create_clone(Ptr, u32) -> u32)).goes_by_address(&[0x00c8_76f0,0x00c8_7c30,0x00c8_7700, 0x00aa_13e0, 0x00c8_9730]).max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
 
@@ -1430,7 +1434,6 @@ mod bhkgeometryutil_sdk {
             bhkgeometryutil_sdk::bhk_geometry_util_compute_planes_from_vertices(Ptr, u32, Ptr)
         ))
         .goes_by_address(&[0x00cc_e530, 0x00d5_a630])
-        .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
         .setup(|e, _| {
@@ -1754,7 +1757,7 @@ mod bhkextendedmeshshape_state {
     fn factory_builds_a_shape_or_nothing() {
         Diff::new(entry!(0x00cc_bd70, bhkextendedmeshshape_state::factory_builds_a_shape_or_nothing() -> u32))
 
-            .goes_by_address(&[0x00c8_7c30, 0x00aa_13e0]).allow_nan_payloads()
+            .goes_by_address(&[0x00c8_7c30, 0x00aa_13e0])
             .max_calls(2000)
             .float_sweep(24)
             .setup(|e, _| {

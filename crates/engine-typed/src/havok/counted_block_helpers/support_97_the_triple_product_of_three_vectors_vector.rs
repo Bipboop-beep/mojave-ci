@@ -65,13 +65,13 @@ pub fn the_signed_volume_of_a_tetrahedron_is_a_sixth_and_an_empty_mesh_is_zero(
             let cross = mulps(subps(first, second), v0);
             let part = addss(shufps(cross, cross, 0x55), cross);
             let total = addss(shufps(cross, cross, 0xaa), part);
-            sum = store_float(rounded(x87_load32(total[0].to_bits()) + x87_m32(sum)));
+            sum = store_float(x87_add(x87_load32(total[0].to_bits()), x87_m32(sum)));
             triangle = triangle.wrapping_add(0x10);
             triangles = triangles.wrapping_sub(1);
         }
     }
     let six = e.mem.f64(SIX);
-    let result = store_float(rounded(x87_load32(sum) / six));
+    let result = store_float(x87_div(x87_load32(sum), six));
     f32::from_bits(x87_quiet_bits(result))
 }
 
@@ -119,7 +119,7 @@ pub fn points_snap_to_a_grid_inside_their_bounding_box(e: &mut Engine, points: u
     }
     let margin = [f32::from_bits(e.mem.u32(BOX_MARGIN)); 4];
     maximum = addps(maximum, margin);
-    let steps = store_float(rounded(f64::from(levels) - e.mem.f64(ONE)));
+    let steps = store_float(x87_sub(f64::from(levels), e.mem.f64(ONE)));
     minimum = subps(minimum, margin);
     let extent = subps(maximum, minimum);
     let step_count = [f32::from_bits(steps); 4];
@@ -158,11 +158,7 @@ pub fn points_snap_to_a_grid_inside_their_bounding_box(e: &mut Engine, points: u
     }
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;
 
 use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
 

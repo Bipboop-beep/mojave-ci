@@ -555,6 +555,11 @@ const WORLD_SPACE_GET_CELL: u32 = 0x0058_75a0;
 const WORLD_SPACE_RELEASE_CELL: u32 = 0x0058_7760;
 const WORLD_SPACE_WATER_HEIGHT: u32 = 0x0045_36e0;
 const STATE_CALLS: &[u32] = &[
+    PORTAL_GRAPH_CONSTRUCT,
+    PORTAL_ALWAYS_RENDER_ADD,
+    PORTAL_ALWAYS_RENDER_REMOVE,
+    PORTAL_ALWAYS_RENDER_SET,
+    CREATE_DIRECTORY,
     0x0040_1000,
     0x0040_1020,
     0x0040_1030,
@@ -6700,6 +6705,7 @@ fn state_prepare_reference_models() {
         0x0055_73e0,
         cell_state::prepare_reference_models(Ptr<TESObjectCELL>)
     ))
+    .goes_by_address(&[0x00b6_bb30])
     .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7104,6 +7110,7 @@ fn state_finish_detail_fade() {
         0x0055_7ae0,
         cell_state::finish_detail_fade(Ptr<TESObjectCELL>)
     ))
+    .goes_by_address(&[0x00b6_bb30])
     .goes_by_address(STATE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
@@ -7813,6 +7820,7 @@ fn state_tes_object_cell_load_3d() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00a5_b950])
+    .goes_by_address(&[0x00c3_5e00, 0x00c3_7ec0])
     .run()
     .assert_same();
 }

@@ -1,6 +1,8 @@
 //! Differential fixtures for Havok mopp compilation.
 use engine as _;
 type Observations<T> = std::rc::Rc<std::cell::RefCell<Vec<T>>>;
+const HAVOK_WORDS: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+
 mod hkpmoppraybundlevirtualmachine_bundle_walk {
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
@@ -1947,35 +1949,57 @@ args![t.this,
 
     #[test]
     fn the_side_costs_are_zero_on_their_own_side_of_the_middle() {
-        Diff::new(entry!(0x00e0_a750, hkpmoppdefaultsplitter_link::the_side_costs_are_zero_on_their_own_side_of_the_middle(Ptr, Ptr) -> f32)).family(&HAVOK).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
-
-
-        let settings = settings(e);
-        e.mem.set_f32(settings + 0x14, 2.0);
-
-        let record = state(e, 3, 2);
-        e.mem.set_f32(record + 0x20, 3.0);
-        e.mem.set_f32(record + 0x38, 3.0 + case.word(0) as f32 * 0.25);
-args![settings, record].to_vec()
-}).run().assert_same();
+        Diff::new(entry!(
+            0x00e0_a750,
+            hkpmoppdefaultsplitter_link::the_side_costs_are_zero_on_their_own_side_of_the_middle(Ptr, Ptr) -> f32
+        ))
+        .family(&HAVOK)
+        .allow_nan_payloads()
+        .control_words(crate::HAVOK_WORDS)
+        .max_calls(2000)
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
+        .setup(|e, case| {
+            let settings = settings(e);
+            e.mem.set_f32(settings + 0x14, 2.0);
+            let record = state(e, 3, 2);
+            let key = [3.0, 3.0, 2.37, 1.71, 2.0][case.word(0) as usize];
+            e.mem.set_f32(record + 0x20, key);
+            if case.word(0) == 2 {
+                e.mem.set_u32(record, 1);
+                e.mem.set_f32(settings + 0x1c, 0.73);
+            }
+            e.mem.set_f32(record + 0x38, 3.0 + case.word(0) as f32 * 0.25);
+            args![settings, record].to_vec()
+        })
+        .run()
+        .assert_same();
     }
 
     #[test]
     fn the_side_costs_are_zero_on_their_own_side_of_the_middle_ov2() {
-        Diff::new(entry!(0x00e0_a850, hkpmoppdefaultsplitter_link::the_side_costs_are_zero_on_their_own_side_of_the_middle_ov2(Ptr, Ptr) -> f32)).family(&HAVOK).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
-
-
-        let settings = settings(e);
-        e.mem.set_f32(settings + 0x14, 2.0);
-
-        let record = state(e, 3, 2);
-        e.mem.set_f32(record + 0x20, 3.0);
-        e.mem.set_f32(record + 0x38, 3.0);
-        e.mem.set_f32(settings + 0x14, 2.0 + case.word(0) as f32 * 0.25);
-        let above = e.call(0x00e0a750, &args![settings, record]).f32();
-        assert!(close(above, polynomial(0.5, 2.0 + case.word(0) as f32 * 0.25)));
-args![settings, record].to_vec()
-}).run().assert_same();
+        Diff::new(entry!(
+            0x00e0_a850,
+            hkpmoppdefaultsplitter_link::the_side_costs_are_zero_on_their_own_side_of_the_middle_ov2(Ptr, Ptr) -> f32
+        ))
+        .family(&HAVOK)
+        .allow_nan_payloads()
+        .control_words(crate::HAVOK_WORDS)
+        .max_calls(2000)
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
+        .setup(|e, case| {
+            let settings = settings(e);
+            e.mem.set_f32(settings + 0x14, 2.0);
+            let record = state(e, 3, 2);
+            e.mem.set_f32(record + 0x20, 3.0);
+            let key = [3.0, 3.0, 1.63, 1.17, 2.0][case.word(0) as usize];
+            e.mem.set_f32(record + 0x38, key);
+            e.mem.set_f32(settings + 0x14, 2.0 + case.word(0) as f32 * 0.25);
+            let above = e.call(0x00e0_a750, &args![settings, record]).f32();
+            assert!(close(above, polynomial(0.5, 2.0 + case.word(0) as f32 * 0.25)));
+            args![settings, record].to_vec()
+        })
+        .run()
+        .assert_same();
     }
 
     #[test]
@@ -2181,6 +2205,7 @@ mod hkpmousespringaction_numeric {
             hkpmousespringaction_numeric::hkp_mouse_spring_action_apply_action(Ptr, Ptr)
         ))
         .allow_nan_payloads()
+        .control_words(crate::HAVOK_WORDS)
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
         .setup(|e, case| {
@@ -2194,7 +2219,8 @@ mod hkpmousespringaction_numeric {
             e.mem.set_u32(action + 0x18, entity);
             e.mem.set_f32(action + 0x40, 2.0);
             e.mem.set_f32(action + 0x44, 0.5);
-            e.mem.set_f32(action + 0x48, 1.0);
+            e.mem
+                .set_f32(action + 0x48, if case.word(0) == 0 { 1.0 } else { 0.73 });
             e.mem.set_f32(action + 0x4c, 0.5);
             for (lane, value) in [0.5f32, 0.5, 0.5, 0.0].into_iter().enumerate() {
                 e.mem.set_f32(action + 0x30 + 4 * lane as u32, value);
@@ -2309,8 +2335,14 @@ mod hkpmousespringaction_numeric {
             e.mem.set_u32(callbacks, CALLBACK);
             e.mem.set_u32(s.action + 0x54, callbacks);
             e.mem.set_u32(s.action + 0x58, 1);
+            // Compare the callback's impulse even though its argument points into a temporary frame.
+            let impulse = e.mem.alloc(16);
             let callback_seen = Rc::clone(&s.seen);
             e.register_double(CALLBACK, move |e, a| {
+                for offset in (0..16).step_by(4) {
+                    let bits = e.mem.u32(a[2] + offset);
+                    e.mem.set_u32(impulse + offset, bits);
+                }
                 let floats = (0..4).map(|lane| e.mem.f32(a[2] + 4 * lane)).collect();
                 callback_seen
                     .borrow_mut()
@@ -3209,8 +3241,9 @@ mod hkpmotorbuildjacobian_sdk {
         ))
         .family(&HAVOK)
         .allow_nan_payloads()
+        .control_words(crate::HAVOK_WORDS)
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, case| {
             e.map(0x010c_9000, 0x1000);
             e.set_global(EPSILON, f64::from(f32::EPSILON));
@@ -3223,6 +3256,26 @@ mod hkpmotorbuildjacobian_sdk {
                 [0.0, 0.0, 0.0, 1.0, 3.0, 8.0],
                 [0.0, 2.0, 10.0 + case.word(0) as f32 * 0.25],
             );
+            let (motor, input) = match case.word(0) {
+                2 => (
+                    motor_of(e, 2, [0.37, 0.91, 0.15, 0.31, 0.0], 1),
+                    input_of(e, [0.0, 0.0, 0.0, 0.0, 1.0, 16_777_216.0], [0.0, 0.0, 3.0]),
+                ),
+                3 => (
+                    motor_of(e, 3, [0.37, 0.91, 0.15, 0.31, 0.0], 0),
+                    input_of(e, [1.31, 0.0, 0.0, 0.0, 0.37, 0.91], [0.79, 0.0, 0.0]),
+                ),
+                4 => (motor_of(e, 2, [0.37, 0.91, 0.15, 0.31, 0.0], 0), input),
+                5 => {
+                    e.mem.set_f32(motor + 0x1c, 0.19);
+                    e.mem.set_f32(motor + 0x20, 0.13);
+                    (
+                        motor,
+                        input_of(e, [0.0, 0.0, 0.0, 0.41, 0.67, 1.23], [0.0, 0.71, 1.17]),
+                    )
+                }
+                _ => (motor, input),
+            };
             let output = e.mem.alloc(0x20);
             args![motor, input, output].to_vec()
         })

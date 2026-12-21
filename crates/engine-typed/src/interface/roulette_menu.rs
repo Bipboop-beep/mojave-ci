@@ -96,7 +96,6 @@ const VALID_RADIUS: u32 = 0x3f94;
 const SPECIAL_RADIUS: u32 = 0x3f98;
 const NUMBER_STRIP: u32 = 0x3e7c;
 
-const MENU_DESTRUCT: u32 = 0x00a1_c520;
 /// `Tile::SetFloat` reached from the tile alpha helper.
 const TILE_ALPHA_SLOT: u32 = 0xfa9;
 /// The cursor fade the close and the idle restore (`01023cd8`) and the hidden tile alpha
@@ -114,14 +113,10 @@ const WHEEL_NODE_NAME: u32 = 0x0107_6348;
 /// `004a0c90` (`RET 4`: a rotation by an angle), `0043fa80` (`RET 4`: the rotation set) and
 /// `004aae30` (`cdecl`: a child by name).
 const ROTATION: u32 = 0x004a_0c90;
-const CULLING_PUSH: u32 = 0x00c4_f270;
-const ACCUMULATE_SCENE: u32 = 0x00b6_bee0;
-const CULLING_POP: u32 = 0x00c4_f2d0;
 const CAMERA_VALUE: u32 = 0x0103_0ff4;
 /// `BSAudio` (`00453a70`), `GetSoundHandleByName` (`00ad7550`, `RET 0xc`) and
 /// `BSSoundHandle::Play` (`00ad8830`, `RET 4`).
 const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
-const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 /// The chip text's setting (`011d3e08`), format (`01070e80`), the name format (`01012058`) and
 /// the padded count format (`01029ca8`).
 const CHIP_SETTING: u32 = 0x011d_3e08;
@@ -172,9 +167,6 @@ const CURSOR_MAX_X_SET: u32 = 0x0101_f414;
 const CURSOR_MAX_Y: u32 = 0x0107_62d8;
 const CURSOR_MAX_Y_SET: u32 = 0x0107_62d0;
 const PAYOUT_STEP: u32 = 0x0102_90b0;
-/// `Menu::StartFadeOut` (`00a1d910`), `Tile::SetInt`-like `00700320` (`RET 8`) and
-/// `Tile::Poke` (`00a01290`, `RET 8`).
-const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 const GET_PICK_UP_SOUND_NAME: u32 = 0x008a_dcf0;
 const SHOW_MESSAGE_FN: u32 = 0x0070_52f0;
 /// The `BSString` helpers: destroy (`004037d0`) and format (`00406f60`, `cdecl`).
@@ -261,14 +253,8 @@ const EVEN_SETTING: u32 = 0x011d_40c0;
 const ODD_SETTING: u32 = 0x011d_2d30;
 const SNAKE_SETTING: u32 = 0x011d_32f4;
 
-const TILE_READ_FILE: u32 = 0x00a0_1b00;
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
-const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
 const DEBUG_MESSAGE: u32 = 0x005b_5e40;
-const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
 const TILE_CHILD_BY_NAME: u32 = 0x00a0_8b20;
-const TILE_ADD_NEEDS_UPDATE: u32 = 0x00a0_7530;
-const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
 const GET_CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
 /// `6006.0` and `102.0` (`double`s).
 const VALUE_6006_DOUBLE: u32 = 0x0107_04f0;
@@ -568,7 +554,11 @@ pub fn fn_007b9020(e: &mut Engine, this: Ptr) {
             0x007b_9000u32
         )
     );
-    e.call(MENU_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(this))
+    );
 }
 
 /// `008256d0`: the words at +4 and +0 are both zero, read in that order, the second only when
@@ -609,7 +599,11 @@ fn play_sound(e: &mut Engine, name: u32) {
                 &args![audio, handle, name, 0x121u32],
             )
             .u32();
-        e.call(SOUND_HANDLE_PLAY, &args![found, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(found), crate::word_as(0u32))
+        );
     });
 }
 
@@ -1335,7 +1329,15 @@ fn roulette_render_draw(e: &mut Engine) {
         )
     )
     .addr();
-    e.call(CULLING_PUSH, &args![accumulator, 1u32]);
+    engine_core::typed_call!(
+        crate::culling::FAMILY,
+        0x00c4_f270,
+        crate::culling::bscullingprocess::fn_00c4f270(
+            e,
+            crate::word_as(accumulator),
+            crate::word_as(1u32)
+        )
+    );
     let camera = e.mem.u32(CAMERA_NODE);
     let value = x87_quiet_bits(e.global::<u32>(CAMERA_VALUE));
     typed_call!(
@@ -1359,12 +1361,12 @@ fn roulette_render_draw(e: &mut Engine) {
             typed_call!(crate::multibound::FAMILY, 0x0066_29f0, crate::multibound::getters::multibound_of(e, crate::word_as(source)))
         };
         let node = typed_call!(crate::multibound::FAMILY, 0x0045_0b80, crate::multibound::getters::shadow_scene_node(e, 1u32));
-        e.call(ACCUMULATE_SCENE, &args![scene, node, accumulator]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_bee0, crate::shader::shader_util::accumulate_scene(e, crate::word_as(scene), crate::word_as(node), crate::word_as(accumulator)));
         let pointer = e.mem.u32(local.addr());
         typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(scene), crate::word_as(pointer)); words scene, pointer; unused 0u32);
         typed_call!(crate::scene::FAMILY, 0x004a_0fd0, crate::scene::frame::set_accumulator(e, crate::word_as(accumulator), engine_core::Ptr::new(0)));
         typed_call!(crate::scene::FAMILY, 0x0066_b0d0, crate::scene::helpers::pointer_assign(e, crate::word_as(local), engine_core::Ptr::new(0)));
-        e.call(CULLING_POP, &args![accumulator]);
+        engine_core::typed_call!(crate::culling::FAMILY, 0x00c4_f2d0, crate::culling::bscullingprocess::fn_00c4f2d0(e,crate::word_as(accumulator)));
         typed_call!(crate::dispatch::FAMILY, 0x0045_cec0, crate::dispatch::refs::release_held(e, crate::word_as(local)));
     });
 }
@@ -1853,7 +1855,11 @@ fn idle_closing(e: &mut Engine, this: Ptr) {
             crate::word_as(1u32)
         )
     );
-    e.call(MENU_START_FADE_OUT, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_d910,
+        crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(this))
+    );
     let casino = e.global::<u32>(CASINO);
     let item = typed_call!(
         crate::interface::FAMILY,
@@ -3620,8 +3626,18 @@ pub fn roulette_menu_create(
         e.vcall(existing, 0, &args![1u32]);
     }
     let root = e.mem.u32(interface.wrapping_add(0x9c));
-    let tile = e.call(TILE_READ_FILE, &args![root, MENU_FILE]).u32();
-    let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
+    let tile = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1b00,
+        crate::dispatch::tile_graph::read_file(e, crate::word_as(root), crate::word_as(MENU_FILE))
+    )
+    .addr();
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3c90,
+        crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+    )
+    .addr();
     e.set_global(ROULETTE_MENU, menu);
     let created = roulette_menu(e) != 0 && {
         let menu = roulette_menu(e);
@@ -3667,7 +3683,17 @@ pub fn roulette_menu_create(
         .i32();
     e.mem.set_u32(me.wrapping_add(LUCK_VALUE), luck as u32);
     e.mem.set_u32(me.wrapping_add(TOTAL_BET), 0);
-    e.call(MENU_SET_MENU_TILE, &args![me, tile, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc70,
+        crate::dispatch::menu_archive::set_tile(
+            e,
+            crate::word_as(me),
+            crate::word_as(tile),
+            crate::word_as(0u32)
+        );
+        words me, tile, 0u32
+    );
     if !typed_call!(super::FAMILY, 0x007b_c830, fn_007bc830(e, Ptr::new(me))) {
         e.call(DEBUG_MESSAGE, &args![CREATION_FAILED_TEXT]);
         e.mem.set_u32(me.wrapping_add(STATE), 5);
@@ -3689,7 +3715,11 @@ pub fn roulette_menu_create(
         depth == low
     };
     if depth_matches {
-        let maximum_depth = e.call(TILE_GET_MAXIMUM_DEPTH, &args![]).f64();
+        let maximum_depth = f64::from(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1530,
+            crate::dispatch::tile_graph::get_maximum_depth(e)
+        ));
         typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_12d0,
@@ -3802,7 +3832,11 @@ pub fn roulette_menu_create(
     let child = e
         .call(TILE_CHILD_BY_NAME, &args![target, CHIP_CHILD_NAME])
         .u32();
-    e.call(TILE_ADD_NEEDS_UPDATE, &args![child, 8u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_7530,
+        crate::dispatch::tile_graph::add_needs_update(e, crate::word_as(child), 8)
+    );
     let me = roulette_menu(e);
     typed_call!(super::FAMILY, 0x007b_f9e0, fn_007bf9e0(e, Ptr::new(me)));
     for (offset, setting) in CREATE_LABELS {
@@ -3853,7 +3887,16 @@ pub fn roulette_menu_create(
         roulette_menu_prepare_3d_elements(e, me)
     );
     let me = roulette_menu(e);
-    e.call(MENU_PREP_FOR_VISIBILITY, &args![me, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc20,
+        crate::dispatch::menu_archive::prepare_visibility(
+            e,
+            crate::word_as(me),
+            crate::word_as(0u32)
+        );
+        words me, 0u32
+    );
     tile
 }
 

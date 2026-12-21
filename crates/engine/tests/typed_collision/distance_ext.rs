@@ -21,6 +21,37 @@ const ROT_AXES: [[f32; 3]; 3] = [[0.6, 0.8, 0.0], [-0.48, 0.36, 0.8], [0.64, -0.
 
 #[test]
 fn distance_ext_point_parallelogram() {
+    // Vary the slope and relative edge lengths for the nested corner clamps.
+    const OFFSETS: &[u32] = &[0, 1, 2, 3, 4, 5, 6];
+    const VALUES: [f32; 7] = [-3.0, -1.5, -0.5, 0.25, 0.5, 1.5, 3.0];
+    Diff::new(entry!(
+        0x00eb_6150,
+        distance_ext::point_parallelogram(Ptr, Ptr, Ptr, Ptr) -> f64
+    ))
+    .bv()
+    .inputs(&[
+        Input::Of(OFFSETS),
+        Input::Of(OFFSETS),
+        Input::Flag,
+        Input::Flag,
+    ])
+    .setup(|e, case| {
+        setup_bv(e);
+        let x = VALUES[case.word(0) as usize];
+        let y = VALUES[case.word(1) as usize];
+        let dx = if case.word(2) == 0 { -1.0 } else { 1.0 };
+        let dy = if case.word(3) == 0 { 0.5 } else { 2.0 };
+        vec![
+            alloc_pt(e, [x, y, 0.3]),
+            alloc_trigon(e, [0.0; 3], [1.0, 0.0, 0.0], [dx, dy, 0.0]),
+            e.mem.alloc(4),
+            e.mem.alloc(4),
+        ]
+    })
+    .both_threads()
+    .run()
+    .assert_same();
+
     // 00eb6150: all 9 regions + parallel/degenerate edges (e0 longer & e1 longer)
     let points: &[[f32; 3]] = &[
         [0.4, 0.6, 1.2],   // 0: interior

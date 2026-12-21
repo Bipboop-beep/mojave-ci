@@ -130,6 +130,14 @@ fn unlock(e: &mut Engine, this: Ptr<MemoryPool>) {
     let count = e.get(this, MemoryPool::uiLockCount).wrapping_sub(1);
     e.set(this, MemoryPool::uiLockCount, count);
     if count == 0 {
+        // Publish the page counts and free list before another thread acquires the pool.
+        if e.mem.is_shared() {
+            if let Some(owner) = e.mem.atomic_u32(this.addr().wrapping_add(0x20)) {
+                owner.store(0, std::sync::atomic::Ordering::Release);
+                return;
+            }
+            std::sync::atomic::fence(std::sync::atomic::Ordering::Release);
+        }
         e.set(this, MemoryPool::uiOwningThread, 0);
     }
 }
@@ -268,14 +276,15 @@ pub fn fn_00aa6a10(e: &mut Engine, this: Ptr<MemoryPool>) {
 pub fn memory_pool_allocate(e: &mut Engine, this: Ptr<MemoryPool>, _unused_1: u32) -> u32 {
     lock(e, this, NAME_ALLOCATE);
     if e.get(this, MemoryPool::pFreeHead) == 0 {
-        let index = fn_00aa6db0(e, this);
+        let index = e.call(0x00aa_6db0, &args![this]).u32();
         if index == u32::MAX {
             unlock(e, this);
             return 0;
         }
         let blocks_per_page = PAGE_BYTES / e.get(this, MemoryPool::iAlignedBlockSize);
         let committed = e.with_stack(4, |e, page_out| {
-            let ok = fn_00aa6610(e, this, index, page_out);
+            e.mem.set_u32(page_out.addr(), 0);
+            let ok = e.call(0x00aa_6610, &args![this, index, page_out]).bool();
             (ok, e.mem.u32(page_out.addr()))
         });
         let (ok, page) = committed;
@@ -288,7 +297,7 @@ pub fn memory_pool_allocate(e: &mut Engine, this: Ptr<MemoryPool>, _unused_1: u3
         for i in 0..blocks_per_page {
             let block_size = e.get(this, MemoryPool::iAlignedBlockSize);
             let block = i.wrapping_mul(block_size).wrapping_add(page);
-            memory_pool_add_free_block(e, this, block);
+            e.call(0x00aa_6e00, &args![this, block]);
         }
         let pages = e.get(this, MemoryPool::iNumCommittedPages).wrapping_add(1);
         e.set(this, MemoryPool::iNumCommittedPages, pages);
@@ -302,7 +311,7 @@ pub fn memory_pool_allocate(e: &mut Engine, this: Ptr<MemoryPool>, _unused_1: u3
         block = head;
         let next = e.get(Ptr::<FreePoolBlock>::new(head), FreePoolBlock::pNext);
         e.set(this, MemoryPool::pFreeHead, next);
-        fn_00aa6e60(e, this, head);
+        e.call(0x00aa_6e60, &args![this, head]);
         let count = page_count_addr(e, this, page_of(e, this, block));
         let used = e.mem.u16(count).wrapping_add(1);
         e.mem.set_u16(count, used);
@@ -320,7 +329,7 @@ pub fn memory_pool_free(e: &mut Engine, this: Ptr<MemoryPool>, block: u32) {
         return;
     }
     lock(e, this, NAME_FREE);
-    memory_pool_add_free_block(e, this, block);
+    e.call(0x00aa_6e00, &args![this, block]);
     let count = page_count_addr(e, this, page_of(e, this, block));
     let used = e.mem.u16(count).wrapping_sub(1);
     e.mem.set_u16(count, used);
@@ -337,25 +346,27 @@ pub fn fn_00aa6d00(e: &mut Engine, this: Ptr<MemoryPool>, result: Ptr) -> Ptr {
     e.with_stack(0x28, |e, local| {
         e.call(MEMSET, &args![local, 0u32, 0x28u32]);
         let stats: Ptr<MemoryPoolStats> = local.cast();
-        let pages = e.get(this, MemoryPool::iNumPages);
-        let committed = e.get(this, MemoryPool::iNumCommittedPages);
-        let block_size = e.get(this, MemoryPool::iAlignedBlockSize);
-        let free_blocks = e.get(this, MemoryPool::iNumFreeBlocks);
         let description = e.get(this, MemoryPool::pDescription);
         e.set(stats, MemoryPoolStats::pDesc, description);
+        let pages = e.get(this, MemoryPool::iNumPages);
         e.set(
             stats,
             MemoryPoolStats::iOverhead,
             pages.wrapping_mul(2).wrapping_add(0x80),
         );
+        let block_size = e.get(this, MemoryPool::iAlignedBlockSize);
         e.set(stats, MemoryPoolStats::iBlockSize, block_size);
         let pool_size = e.get(this, MemoryPool::iPoolSize);
         e.set(stats, MemoryPoolStats::iReservedMem, pool_size);
+        let pages = e.get(this, MemoryPool::iNumPages);
         e.set(stats, MemoryPoolStats::iReservedPages, pages);
+        let committed = e.get(this, MemoryPool::iNumCommittedPages);
         e.set(stats, MemoryPoolStats::iCommittedMem, committed << 12);
+        let committed = e.get(this, MemoryPool::iNumCommittedPages);
         e.set(stats, MemoryPoolStats::iCommittedPages, committed);
         let high = e.get(this, MemoryPool::iHighCommitedPages);
         e.set(stats, MemoryPoolStats::iHighCommittedPages, high);
+        let free_blocks = e.get(this, MemoryPool::iNumFreeBlocks);
         e.set(stats, MemoryPoolStats::iFreeBlocks, free_blocks);
         let committed_bytes = e.get(stats, MemoryPoolStats::iCommittedMem);
         let block_size = e.get(this, MemoryPool::iAlignedBlockSize);
@@ -476,7 +487,7 @@ pub fn fn_00aa6eb0(e: &mut Engine, this: Ptr<MemoryPool>, index: u32, sort: bool
         .get(this, MemoryPool::iNumFreeBlocks)
         .wrapping_sub(blocks_per_page);
     e.set(this, MemoryPool::iNumFreeBlocks, free);
-    fn_00aa6650(e, this, index, page);
+    e.call(0x00aa_6650, &args![this, index, page]).bool();
     let count = page_count_addr(e, this, index);
     e.mem.set_u16(count, PAGE_UNCOMMITTED);
     let pages = e.get(this, MemoryPool::iNumCommittedPages).wrapping_sub(1);
@@ -498,7 +509,7 @@ pub fn memory_pool_free_unused_pages(e: &mut Engine, this: Ptr<MemoryPool>) {
                 e.call(SORT_FREE_LIST, &args![this]);
                 sorted = true;
             }
-            fn_00aa6eb0(e, this, index, false);
+            e.call(0x00aa_6eb0, &args![this, index, false]);
         }
         index += 1;
     }

@@ -46,15 +46,6 @@ const POINT2_CONSTRUCTOR: u32 = 0x0045_2dc0;
 const COLOR_A_CONSTRUCTOR: u32 = 0x0041_4430;
 /// `-1.0` (`double`, `0101a6b0`).
 const MINUS_ONE: u32 = 0x0101_a6b0;
-/// `NiTriShape::NiTriShape` (`00a74410`, nine words) and the `NiNode` constructor
-/// (`00a5ecb0`).
-/// `BSShaderData::BSShaderData` (`00baf3c0`) and `BSShaderData::Convert`
-/// (`00bb0180`, two words); the block is 0xB8 bytes.
-const SHADER_DATA_CONSTRUCTOR: u32 = 0x00ba_f3c0;
-const SHADER_DATA_CONVERT: u32 = 0x00bb_0180;
-/// `BSShaderManager::GetTexture` (`00b55840`) and the texture's hand-over to the property
-/// (`006348e0`).
-const GET_TEXTURE: u32 = 0x00b5_5840;
 /// The shadow moon texture's name (`0104ed3c`).
 const MOON_SHADOW_TEXTURE: u32 = 0x0104_ed3c;
 /// `NiMatrix3::MakeXRotation` (`00524ac0`), the second rotation (`004a0c90`), the
@@ -62,8 +53,6 @@ const MOON_SHADOW_TEXTURE: u32 = 0x0104_ed3c;
 /// product (`0043f8d0`).
 const MAKE_SECOND_ROTATION: u32 = 0x004a_0c90;
 const SET_TRANSLATE: u32 = 0x004b_c1f0;
-/// `BSShaderManager::PrepareObject` (`00b57e30`, cdecl).
-const PREPARE_OBJECT: u32 = 0x00b5_7e30;
 /// The initial rotation (`01016b78`, `-pi/2`) and height (`010231a0`, 512) of the meshes.
 const INITIAL_ROTATION: u32 = 0x0101_6b78;
 const MESH_HEIGHT: u32 = 0x0102_31a0;
@@ -412,7 +401,7 @@ fn load_texture(e: &mut Engine, this: Ptr, mesh_slot: u32, name: TextureName, st
             TextureName::Fixed(name) => name,
             TextureName::Slot(slot) => pointer_get(e, slot),
         };
-        e.call(GET_TEXTURE, &args![name, 1u32, texture.addr(), 1u32, 0u32]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_5840, crate::shader::manager::get_texture(e, crate::word_as(name), crate::word_as(1u32), crate::word_as(texture.addr()), crate::word_as(1u32), crate::word_as(0u32)); words name, 1u32, texture.addr(), 1u32, 0u32);
         let loaded = pointer_get(e, texture.addr());
         if loaded != 0 {
             typed_call!(
@@ -580,14 +569,14 @@ pub fn moon_initialize(e: &mut Engine, this: Ptr, root: Ptr, _unused_2: u32) {
         });
 
         e.with_stack(0xb8, |e, data| {
-            e.call(SHADER_DATA_CONSTRUCTOR, &args![data.addr()]);
+            typed_call!(crate::shader::FAMILY, 0x00ba_f3c0, crate::shader::shader_data::construct(e, data));
             e.mem.set_u32(data.addr(), 6);
             e.mem.set_u32(data.addr() + 0x90, 6);
             let mesh = pointer_get(e, t + 0x10);
-            e.call(SHADER_DATA_CONVERT, &args![data.addr(), mesh, 1u32]);
+            typed_call!(crate::shader::FAMILY, 0x00bb_0180, crate::shader::shader_data::convert_geometry(e, data, mesh, 1u8));
             e.mem.set_u32(data.addr() + 0x90, 7);
             let mesh = pointer_get(e, t + 0x14);
-            e.call(SHADER_DATA_CONVERT, &args![data.addr(), mesh, 1u32]);
+            typed_call!(crate::shader::FAMILY, 0x00bb_0180, crate::shader::shader_data::convert_geometry(e, data, mesh, 1u8));
         });
 
         let sky = typed_call!(
@@ -650,7 +639,7 @@ pub fn moon_initialize(e: &mut Engine, this: Ptr, root: Ptr, _unused_2: u32) {
             }
         });
         let root = pointer_get(e, t + 4);
-        e.call(PREPARE_OBJECT, &args![root, 0u32, 0u32]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(root), crate::word_as(0u32), crate::word_as(0u32)); words root, 0u32, 0u32);
         typed_call!(
             crate::scene::FAMILY,
             0x0040_4ee0,

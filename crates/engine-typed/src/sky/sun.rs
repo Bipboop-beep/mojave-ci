@@ -10,8 +10,6 @@ use crate::{crt, dispatch, draw_f, game_update, scene};
 
 /// `Sun`'s vtable (`0104f298`).
 const SUN_VTABLE: u32 = 0x0104_f298;
-/// `BSShaderAccumulator::BSShaderAccumulator` (`00b660d0`, three words; 0x280 bytes).
-const ACCUMULATOR_CONSTRUCT: u32 = 0x00b6_60d0;
 /// The scope timer's file name.
 const SUN_SOURCE_FILE_NAME: u32 = 0x0104_f2ac;
 
@@ -43,8 +41,12 @@ pub fn sun_construct(e: &mut Engine, this: Ptr) -> Ptr {
         crt::ni_file::allocate(e, 0x280u32)
     );
     let accumulator = if block != 0 {
-        e.call(ACCUMULATOR_CONSTRUCT, &args![block, 0x64u32, 1u32, 1u32])
-            .u32()
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_60d0,
+            crate::shader::accumulator_passes::construct(e, crate::word_as(block), 0x64, 1, 1)
+        )
+        .addr()
     } else {
         0
     };
@@ -171,10 +173,6 @@ const QUAD_NORMAL: u32 = 0x011f_426c;
 /// (`0051cf00`, `0051d000`) and `NiDirectionalLight`'s constructor (`00a75c20`).
 /// The `NiColor` the light's colours start as (`011a9b7c`).
 const LIGHT_COLOR: u32 = 0x011a_9b7c;
-/// `BSShaderData`'s constructor and convert (`00baf3c0`, `00bb0180`); the local is 0xb8
-/// bytes.
-const SHADER_DATA_CONSTRUCT: u32 = 0x00ba_f3c0;
-const SHADER_DATA_CONVERT: u32 = 0x00bb_0180;
 /// The setter `Initialize` calls with 1 (`00632d20`).
 const PICK_SET_C: u32 = 0x0063_2d20;
 /// The element constructors the arrays are given (`006815c0` points and texture
@@ -556,15 +554,26 @@ pub fn sun_initialize(e: &mut Engine, this: Ptr, parent: u32) {
     );
 
     e.with_stack(0xb8, |e, data| {
-        let data = data.addr();
-        e.call(SHADER_DATA_CONSTRUCT, &args![data]);
-        e.mem.set_u32(data, 6);
-        e.mem.set_u32(data + 0x90, 0);
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00ba_f3c0,
+            crate::shader::shader_data::construct(e, data)
+        );
+        e.mem.set_u32(data.addr(), 6);
+        e.mem.set_u32(data.addr() + 0x90, 0);
         let shape = pointer_get(e, base + 0x10);
-        e.call(SHADER_DATA_CONVERT, &args![data, shape, 1u32]);
-        e.mem.set_u32(data + 0x90, 1);
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00bb_0180,
+            crate::shader::shader_data::convert_geometry(e, data, shape, 1u8)
+        );
+        e.mem.set_u32(data.addr() + 0x90, 1);
         let shape = pointer_get(e, base + 0x14);
-        e.call(SHADER_DATA_CONVERT, &args![data, shape, 1u32]);
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00bb_0180,
+            crate::shader::shader_data::convert_geometry(e, data, shape, 1u8)
+        );
     });
 }
 

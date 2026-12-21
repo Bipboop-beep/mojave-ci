@@ -51,10 +51,8 @@ const ANSWERING: &[u32] = &[
     0x00aa_1690,
     0x00fd_f0d4, // DeleteFileA
     0x00fd_f1b8, // CopyFileA
-    0x00b0_1c00,
     0x00ec_658f,
     0x00aa_14b0,
-    0x00b0_1020,
     0x00aa_24d0,
     0x00aa_24f0,
     0x00af_f000,
@@ -65,7 +63,7 @@ const ANSWERING: &[u32] = &[
 ];
 /// [`ANSWERING`]'s index of the finder's slot +4, and the answer slot of `00afe0d0`, the global
 /// list's finder (a member of this family, so it stands in only where the family is not named).
-const FINDER_ASK_ANSWER: u32 = 21;
+const FINDER_ASK_ANSWER: u32 = 19;
 const FIND_ANSWER: u32 = 32;
 const LIST_FIND: u32 = 0x00af_e0d0;
 

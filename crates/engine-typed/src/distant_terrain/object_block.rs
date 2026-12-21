@@ -4,15 +4,13 @@ use engine_core::typed::leaf;
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Layout, Ptr};
 
 use super::calls::{
-    ALPHA_PROPERTY_TYPE, ALPHA_SET_TEST_FUNCTION, BS_SHADER_MANAGER_GET_SHADER, BS_STREAM_DESTRUCT,
-    BS_STREAM_LOAD, BYTE_AT_24, CELL_ALL_3D_FADING_IN, GEOMETRY_DATA_SET_BYTE_38,
-    GEOMETRY_DATA_SET_BYTE_39, GEOMETRY_GET_DATA, GEOMETRY_SET_CONSISTENCY, LIST_APPEND,
-    LIST_REMOVE_ITEM, LOD_OBJECTS_OBJECT, LOD_PATH_HOOK_SITE, LOD_SHAPES_PREPARED_SITE,
-    NI_ALPHA_PROPERTY_CONSTRUCT, NI_AV_OBJECT_ATTACH_PROPERTY, NI_AV_OBJECT_REMOVE_PROPERTY,
-    NI_POINTER_DIFFERS, PRINT_WARNING, QUEUED_FILE_CANCEL, QUEUED_FILE_ENTRY_CONSTRUCT,
-    QUEUED_FILE_ENTRY_DESTRUCT, QUEUED_FILE_ENTRY_FIND_FILE_ENTRY, QUEUED_FILE_ENTRY_GET_FILE,
-    QUEUED_FILE_ENTRY_SET_FILE_NAME, RENDERER, SHADER_ID, SHADER_PROPERTY_TYPE, SPRINTF_S,
-    STREAM_CONSTRUCT, TASK_MANAGER_CANCEL_TASK, WORLD_GET_CELL_FROM_WORLD_COORD,
+    ALPHA_PROPERTY_TYPE, ALPHA_SET_TEST_FUNCTION, BS_STREAM_DESTRUCT, BYTE_AT_24,
+    CELL_ALL_3D_FADING_IN, GEOMETRY_DATA_SET_BYTE_38, GEOMETRY_DATA_SET_BYTE_39, GEOMETRY_GET_DATA,
+    GEOMETRY_SET_CONSISTENCY, LIST_APPEND, LIST_REMOVE_ITEM, LOD_OBJECTS_OBJECT,
+    LOD_PATH_HOOK_SITE, LOD_SHAPES_PREPARED_SITE, NI_ALPHA_PROPERTY_CONSTRUCT,
+    NI_AV_OBJECT_ATTACH_PROPERTY, NI_AV_OBJECT_REMOVE_PROPERTY, NI_POINTER_DIFFERS, PRINT_WARNING,
+    RENDERER, SHADER_ID, SHADER_PROPERTY_TYPE, SPRINTF_S, STREAM_CONSTRUCT,
+    TASK_MANAGER_CANCEL_TASK, WORLD_GET_CELL_FROM_WORLD_COORD,
 };
 use super::layout::*;
 use super::{call_loaded_list, init_update_data, world_names};
@@ -646,7 +644,11 @@ pub fn construct_load_task(
     stinger: u8,
 ) -> Ptr<BGSDistantObjectBlockLoadTask> {
     type Task = BGSDistantObjectBlockLoadTask;
-    e.call(QUEUED_FILE_ENTRY_CONSTRUCT, &args![this, BLOCK_FILE_TYPE]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_ce60,
+        crate::lockfree::queued_files::construct_entry(e, crate::word_as(this), BLOCK_FILE_TYPE)
+    );
     e.set(this, Task::vtable, OBJECT_TASK_VTABLE);
     e.set(this, Task::finished_queuing, 0);
     e.set(this, Task::x, x);
@@ -753,14 +755,20 @@ pub fn construct_load_task(
                 stinger_path(e, name, world_space, level, x16, y16)
             );
         }
-        e.call(
-            QUEUED_FILE_ENTRY_SET_FILE_NAME,
-            &args![this, name + DATA_PATH_PREFIX_LEN],
+        engine_core::typed_call!(
+            crate::lockfree::FAMILY,
+            0x00c3_cee0,
+            crate::lockfree::queued_files::set_name(
+                e,
+                crate::word_as(this),
+                crate::word_as(name + DATA_PATH_PREFIX_LEN)
+            )
         );
     });
-    e.call(
-        QUEUED_FILE_ENTRY_FIND_FILE_ENTRY,
-        &args![this, DEFAULT_ARCHIVE],
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cf60,
+        crate::lockfree::queued_files::find_entry(e, crate::word_as(this), DEFAULT_ARCHIVE)
     );
     this
 }
@@ -796,7 +804,11 @@ pub fn destroy_load_task(e: &mut Engine, this: Ptr<BGSDistantObjectBlockLoadTask
         0x0045_cec0,
         dispatch::refs::release_held(e, mesh)
     );
-    e.call(QUEUED_FILE_ENTRY_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cea0,
+        crate::lockfree::queued_files::destroy_entry(e, crate::word_as(this))
+    );
 }
 
 // Typed from 006f7070
@@ -830,7 +842,16 @@ pub fn queue_load_task(e: &mut Engine, this: Ptr<BGSDistantObjectBlockLoadTask>)
 pub fn cancel_load_task(e: &mut Engine, this: Ptr<BGSDistantObjectBlockLoadTask>, a: u32, b: u32) {
     if e.get(this, BGSDistantObjectBlockLoadTask::canceled) == 0 {
         e.set(this, BGSDistantObjectBlockLoadTask::canceled, 1);
-        e.call(QUEUED_FILE_CANCEL, &args![this, a, b]);
+        engine_core::typed_call!(
+            crate::lockfree::FAMILY,
+            0x00c3_cb70,
+            crate::lockfree::queued_files::cancel(
+                e,
+                crate::word_as(this),
+                crate::word_as(a),
+                crate::word_as(b)
+            )
+        );
     }
 }
 
@@ -842,12 +863,16 @@ fn task_name(e: &mut Engine, task: Ptr<BGSDistantObjectBlockLoadTask>) -> u32 {
 pub fn run_load_task(e: &mut Engine, this: Ptr<BGSDistantObjectBlockLoadTask>) {
     type Task = BGSDistantObjectBlockLoadTask;
     with_heap_context(e, HEAP_OBJECTS, SOURCE_FILE, TASK_RUN_LINE, |e| {
-        let file = e
-            .call(
-                QUEUED_FILE_ENTRY_GET_FILE,
-                &args![this, DEFAULT_ARCHIVE, QUEUED_FILE_OPEN_MODE],
+        let file = engine_core::typed_call!(
+            crate::lockfree::FAMILY,
+            0x00c3_cff0,
+            crate::lockfree::queued_files::open(
+                e,
+                crate::word_as(this),
+                DEFAULT_ARCHIVE,
+                QUEUED_FILE_OPEN_MODE
             )
-            .u32();
+        );
         let found = file != 0 || {
             let name = task_name(e, this);
             typed_call!(
@@ -866,7 +891,16 @@ pub fn run_load_task(e: &mut Engine, this: Ptr<BGSDistantObjectBlockLoadTask>) {
             e.call(STREAM_CONSTRUCT, &args![stream]);
             let loaded = found && {
                 let name = task_name(e, this);
-                e.call(BS_STREAM_LOAD, &args![stream, name, file]).bool()
+                engine_core::typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00c3_a8a0,
+                    crate::nimain::bs_stream::load(
+                        e,
+                        crate::word_as(stream),
+                        crate::word_as(name),
+                        crate::word_as(file)
+                    )
+                ) != 0
             };
             if loaded {
                 let object = stream_object(e, stream, 0);
@@ -1357,9 +1391,12 @@ fn prepare_geometry_for_renderer(
 /// The geometry's shader and its updates, before the visibility update.
 fn set_shader_and_update(e: &mut Engine, geometry: impl Fn(&mut Engine) -> u32, property: u32) {
     let shader_id = e.call(SHADER_ID, &args![property]).u32();
-    let shader = e
-        .call(BS_SHADER_MANAGER_GET_SHADER, &args![shader_id])
-        .u32();
+    let shader = typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_5560,
+        crate::shader::manager::get_shader(e, shader_id)
+    )
+    .addr();
     let target = Ptr::new(geometry(e));
     typed_call!(
         setup::FAMILY,

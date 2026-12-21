@@ -73,14 +73,10 @@ pub fn hkp_pred_gsk_agent3_sep_normal(
         store_vec(e, out, turned);
         let radius_b = x87_quiet(e.mem.f32(shape_b + 0x10));
         let radius_a = x87_quiet(e.mem.f32(shape_a + 0x10));
-        let radii = rounded(f64::from(radius_b) + f64::from(radius_a));
-        let gap = f32::from_bits(store_float(rounded(f64::from(fourth) - radii)));
+        let radii = x87_add(f64::from(radius_b), f64::from(radius_a));
+        let gap = f32::from_bits(store_float(x87_sub(f64::from(fourth), radii)));
         e.mem.set_u32(out + 0xc, gap.to_bits());
     });
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

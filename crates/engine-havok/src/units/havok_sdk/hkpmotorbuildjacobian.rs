@@ -109,19 +109,19 @@ pub fn hk_calc_motor_data(e: &mut Engine, motor: Ptr, input: Ptr, output: Ptr) {
         1 => {
             let speed = fld(e, input + 0x14);
             let block_factor = fld(e, block + 0xc);
-            let reached = ((fld(e, motor + 0x1c) * speed) * block_factor) as f32;
-            let difference = (speed - f64::from(reached)) as f32;
-            let step = (fld(e, motor + 0x20) * block_factor) as f32;
+            let reached = (x87_mul(x87_mul(fld(e, motor + 0x1c), speed), block_factor)) as f32;
+            let difference = (x87_sub(speed, f64::from(reached))) as f32;
+            let step = (x87_mul(fld(e, motor + 0x20), block_factor)) as f32;
             let moved = if step < difference.abs() {
                 let step = if 0.0 < difference { step } else { -step };
-                (f64::from(reached) + f64::from(step)) as f32
+                (x87_add(f64::from(reached), f64::from(step))) as f32
             } else {
                 speed as f32
             };
             let magnitude = f64::from((speed as f32).abs());
             let margin = fld(e, input + 0xc);
-            let lower = ((-magnitude) - margin) as f32;
-            let upper = (magnitude - margin) as f32;
+            let lower = (x87_sub(-magnitude, margin)) as f32;
+            let upper = (x87_sub(magnitude, margin)) as f32;
             let limited = if moved < lower {
                 lower
             } else if upper < moved {
@@ -129,8 +129,10 @@ pub fn hk_calc_motor_data(e: &mut Engine, motor: Ptr, input: Ptr, output: Ptr) {
             } else {
                 moved
             };
-            let shifted =
-                ((f64::from(limited) + fld(e, input + 0x10)) * fld(e, block + 0x10)) as f32;
+            let shifted = (x87_mul(
+                x87_add(f64::from(limited), fld(e, input + 0x10)),
+                fld(e, block + 0x10),
+            )) as f32;
             let axis = copy_bits(e, motor + 0x10);
             [
                 copy_bits(e, input + 0xc),
@@ -145,7 +147,10 @@ pub fn hk_calc_motor_data(e: &mut Engine, motor: Ptr, input: Ptr, output: Ptr) {
             let shifted = if e.mem.u8(motor + 0x1c) == 0 {
                 copy_bits(e, motor + 0x18)
             } else {
-                (((fld(e, input + 0x14) + fld(e, input + 0x10)) * fld(e, block + 0x10)) as f32)
+                ((x87_mul(
+                    x87_add(fld(e, input + 0x14), fld(e, input + 0x10)),
+                    fld(e, block + 0x10),
+                )) as f32)
                     .to_bits()
             };
             [
@@ -158,11 +163,14 @@ pub fn hk_calc_motor_data(e: &mut Engine, motor: Ptr, input: Ptr, output: Ptr) {
             ]
         }
         3 => {
-            let total = (fld(e, input + 0x14) + fld(e, input + 0x10)) as f32;
-            let inverse = (1.0 / fld(e, input)) as f32;
+            let total = (x87_add(fld(e, input + 0x14), fld(e, input + 0x10))) as f32;
+            let inverse = (x87_div(1.0, fld(e, input))) as f32;
             let scale = f64::from(x87_quiet(e.mem.f32(block)));
-            let first = ((fld(e, motor + 0x14) * scale) * scale) * f64::from(inverse);
-            let second = f64::from(inverse) * (scale * fld(e, motor + 0x18));
+            let first = x87_mul(
+                x87_mul(x87_mul(fld(e, motor + 0x14), scale), scale),
+                f64::from(inverse),
+            );
+            let second = x87_mul(f64::from(inverse), x87_mul(scale, fld(e, motor + 0x18)));
             [
                 total.to_bits(),
                 0,
@@ -401,6 +409,26 @@ mod tests {
         e.mem.set_u8(motor + 0x1c, 1);
         e.call(0x00dc_fff0, &args![motor, input, output]);
         assert_eq!(e.mem.f32(output + 4), 20.0);
+    }
+
+    #[test]
+    fn motor_rounds_the_sum_before_scaling() {
+        let mut e = engine();
+        let motor = motor_of(&mut e, 2, [0.0; 5], 1);
+        let input = input_of(
+            &mut e,
+            [0.0, 0.0, 0.0, 0.0, 1.0, 16_777_216.0],
+            [0.0, 0.0, 3.0],
+        );
+        let output = e.mem.alloc(0x20);
+        // At 2^24 the tie rounds down before the multiply only at 24-bit precision.
+        for (word, expected) in [(0x007f, 50_331_648.0_f32), (0x027f, 50_331_652.0)] {
+            let saved = engine_core::x87::control_word();
+            engine_core::x87::set_control_word(word);
+            hk_calc_motor_data(&mut e, Ptr::new(motor), Ptr::new(input), Ptr::new(output));
+            engine_core::x87::set_control_word(saved);
+            assert_eq!(e.mem.f32(output + 4), expected);
+        }
     }
 
     #[test]

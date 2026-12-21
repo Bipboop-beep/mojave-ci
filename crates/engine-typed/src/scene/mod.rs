@@ -131,6 +131,7 @@ pub mod tree_model;
 pub mod tree_node;
 pub mod tree_wind;
 pub mod trees;
+pub mod value_node;
 pub mod walk;
 
 /// This family's bit: what each `typed_call!` of it names.
@@ -204,28 +205,84 @@ pub static SCENE: Family = Family {
 
 /// The family's functions, by exe address.
 #[rustfmt::skip]
+pub mod bsblastnode;
+pub mod bsbound;
+pub mod bsdamagestage1;
+pub mod bsdebrisnode;
+pub mod bsdecalpvextradata;
+pub mod bsfurnituremarker;
+pub mod bsrangenode;
+pub mod bsreference;
+pub mod bsscenegraph;
+pub mod bsscissortrishape;
+
 fn funcs() -> Vec<(u32, AbiFn)> {
-    vec![
-        entry!(0x00a5_9f90, walk::object_update_downward(Ptr<NiAVObject>, Ptr, u32)),
-        entry!(0x00b4_ded0, walk::fade_update_downward(Ptr<NiNode>, u32, u32)),
-        entry!(0x00c1_ad90, walk::particles_update_downward(Ptr<NiAVObject>, Ptr, u32)),
+    let mut functions = vec![
+        entry!(
+            0x00a5_9f90,
+            walk::object_update_downward(Ptr<NiAVObject>, Ptr, u32)
+        ),
+        entry!(
+            0x00b4_ded0,
+            walk::fade_update_downward(Ptr<NiNode>, u32, u32)
+        ),
+        entry!(
+            0x00c1_ad90,
+            walk::particles_update_downward(Ptr<NiAVObject>, Ptr, u32)
+        ),
         entry!(0x00a5_9c60, walk::update(Ptr, u32)),
         // The other update passes and the controller helpers they ask.
-        entry!(0x00a5_9d80, passes::object_transform_and_bounds(Ptr<NiAVObject>, Ptr)),
-        entry!(0x00a5_9fd0, passes::object_update_selected(Ptr<NiAVObject>, Ptr, u32)),
+        entry!(
+            0x00a5_9d80,
+            passes::object_transform_and_bounds(Ptr<NiAVObject>, Ptr)
+        ),
+        entry!(
+            0x00a5_9fd0,
+            passes::object_update_selected(Ptr<NiAVObject>, Ptr, u32)
+        ),
         entry!(0x00a5_db30, passes::node_update_upward(Ptr)),
-        entry!(0x00a5_e1f0, passes::node_update_rigid(Ptr<NiNode>, u32, u32)),
-        entry!(0x00a5_e280, passes::node_update_controllers(Ptr<NiNode>, u32)),
-        entry!(0x00a5_a030, passes::object_update_controllers(Ptr<NiAVObject>, Ptr)),
-        entry!(0x00a5_a0e0, passes::has_transform_controller(Ptr<NiAVObject>) -> bool),
-        entry!(0x00a5_a110, passes::has_property_controller(Ptr<NiAVObject>) -> bool),
+        entry!(
+            0x00a5_e1f0,
+            passes::node_update_rigid(Ptr<NiNode>, u32, u32)
+        ),
+        entry!(
+            0x00a5_e280,
+            passes::node_update_controllers(Ptr<NiNode>, u32)
+        ),
+        entry!(
+            0x00a5_a030,
+            passes::object_update_controllers(Ptr<NiAVObject>, Ptr)
+        ),
+        entry!(
+            0x00a5_a0e0,
+            passes::has_transform_controller(Ptr<NiAVObject>) -> bool
+        ),
+        entry!(
+            0x00a5_a110,
+            passes::has_property_controller(Ptr<NiAVObject>) -> bool
+        ),
         entry!(0x00a5_c570, passes::get_controller(Ptr, Ptr) -> Ptr),
         entry!(0x00a5_d7c0, passes::property_update(Ptr, u32)),
-        entry!(0x00a7_da80, passes::billboard_update_selected(Ptr<NiNode>, Ptr, u32)),
-        entry!(0x00a7_dae0, passes::billboard_update_downward(Ptr<NiNode>, Ptr, u32)),
-        entry!(0x00a7_dab0, passes::billboard_update_rigid(Ptr<NiNode>, Ptr, u32)),
-        entry!(0x00b4_ea20, passes::fade_update_selected(Ptr<NiNode>, Ptr, u32)),
-        entry!(0x00a5_9cc0, passes::pre_attach_update(Ptr<NiAVObject>, Ptr, Ptr)),
+        entry!(
+            0x00a7_da80,
+            passes::billboard_update_selected(Ptr<NiNode>, Ptr, u32)
+        ),
+        entry!(
+            0x00a7_dae0,
+            passes::billboard_update_downward(Ptr<NiNode>, Ptr, u32)
+        ),
+        entry!(
+            0x00a7_dab0,
+            passes::billboard_update_rigid(Ptr<NiNode>, Ptr, u32)
+        ),
+        entry!(
+            0x00b4_ea20,
+            passes::fade_update_selected(Ptr<NiNode>, Ptr, u32)
+        ),
+        entry!(
+            0x00a5_9cc0,
+            passes::pre_attach_update(Ptr<NiAVObject>, Ptr, Ptr)
+        ),
         entry!(0x00a5_9cf0, passes::post_attach_update(Ptr<NiAVObject>)),
         entry!(0x00a5_9d00, passes::attach_parent(Ptr<NiAVObject>, Ptr)),
         entry!(0x00a8_6530, skin::skin_bound(Ptr, Ptr)),
@@ -246,6 +303,9 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c5_dea0, master::mark_children(Ptr)),
         entry!(0x00c5_df00, master::counts(Ptr, Ptr)),
         entry!(0x00c5_e010, master::has_multi_target_emitter(Ptr) -> bool),
+        entry!(0x00c5_da70, master::construct(Ptr) -> Ptr),
+        entry!(0x00c5_dcd0, master::add_emitter(Ptr, u32)),
+        entry!(0x00c5_de30, master::clear_emitters(Ptr)),
         entry!(0x00c5_ec10, master::array_new(Ptr, u16, u16) -> Ptr),
         entry!(0x00c5_eb60, master::array_drop(Ptr)),
         entry!(0x00c5_eca0, master::array_delete(Ptr, u32) -> Ptr),
@@ -253,8 +313,14 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c5_eb20, master::delete(Ptr, u32) -> Ptr),
         // The property passes and the property state.
         entry!(0x00a5_a040, properties::update_properties(Ptr)),
-        entry!(0x00a5_a430, properties::pre_attach_update_properties(Ptr, Ptr)),
-        entry!(0x00a5_a140, properties::object_properties_downward(Ptr, u32)),
+        entry!(
+            0x00a5_a430,
+            properties::pre_attach_update_properties(Ptr, Ptr)
+        ),
+        entry!(
+            0x00a5_a140,
+            properties::object_properties_downward(Ptr, u32)
+        ),
         entry!(0x00a5_a170, properties::push_local_properties(Ptr, Ptr, bool, Ptr) -> Ptr),
         entry!(0x00a5_db60, properties::node_properties_downward(Ptr, u32)),
         entry!(0x00a5_e3a0, properties::node_properties_upward(Ptr, u32)),
@@ -275,7 +341,10 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         // Flags, bounds, names, classes, making and taking down.
         entry!(0x00a5_9db0, node::pre_attach_update_effects(Ptr, u32)),
         entry!(0x00a5_9dc0, node::set_bound(Ptr, Ptr)),
-        entry!(0x00a5_a450, node::object_selective_flags(Ptr, Ptr, bool, Ptr)),
+        entry!(
+            0x00a5_a450,
+            node::object_selective_flags(Ptr, Ptr, bool, Ptr)
+        ),
         entry!(0x00a5_e440, node::node_selective_flags(Ptr, u32, u32, u32)),
         entry!(0x00a5_9e20, node::object_by_name(Ptr, Ptr) -> Ptr),
         entry!(0x00a5_e560, node::node_by_name(Ptr, u32) -> u32),
@@ -287,34 +356,92 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00a5_e930, node::node_drop(Ptr)),
         entry!(0x00a5_ece0, node::node_delete(Ptr, u32) -> Ptr),
         // The other classes' update slots: particle system, lights, multi-bound node, temporary nodes.
-        entry!(0x00c1_add0, classes::particles_world_data(Ptr<NiAVObject>, u32)),
+        entry!(
+            0x00c1_add0,
+            classes::particles_world_data(Ptr<NiAVObject>, u32)
+        ),
         entry!(0x00c1_af60, classes::particles_world_bound(Ptr<NiAVObject>)),
-        entry!(0x00c1_af20, classes::particles_update_selected(Ptr<NiAVObject>, Ptr, u32)),
-        entry!(0x00c1_b020, classes::particles_selective_flags(Ptr<NiAVObject>, Ptr, Ptr, Ptr)),
+        entry!(
+            0x00c1_af20,
+            classes::particles_update_selected(Ptr<NiAVObject>, Ptr, u32)
+        ),
+        entry!(
+            0x00c1_b020,
+            classes::particles_selective_flags(Ptr<NiAVObject>, Ptr, Ptr, Ptr)
+        ),
         entry!(0x00c1_b5b0, classes::particles_rtti() -> Ptr),
-        entry!(0x00a7_d7a0, classes::point_light_world_data(Ptr<NiAVObject>, u32)),
-        entry!(0x00a7_5cb0, classes::directional_light_world_data(Ptr<NiAVObject>, u32)),
-        entry!(0x00a9_4d90, classes::spot_light_world_data(Ptr<NiAVObject>, u32)),
-        entry!(0x00c3_a5b0, classes::multi_bound_update_downward(Ptr<NiNode>, u32, u32)),
+        entry!(
+            0x00a7_d7a0,
+            classes::point_light_world_data(Ptr<NiAVObject>, u32)
+        ),
+        entry!(
+            0x00a7_5cb0,
+            classes::directional_light_world_data(Ptr<NiAVObject>, u32)
+        ),
+        entry!(
+            0x00a9_4d90,
+            classes::spot_light_world_data(Ptr<NiAVObject>, u32)
+        ),
+        entry!(
+            0x00c3_a5b0,
+            classes::multi_bound_update_downward(Ptr<NiNode>, u32, u32)
+        ),
         entry!(0x00c3_a5e0, classes::multi_bound_update_upward(Ptr<NiNode>)),
         entry!(0x00c4_7250, classes::multi_bound_world_bound(Ptr<NiNode>)),
         entry!(0x00c4_7650, classes::multi_bound_rtti(Ptr) -> u32),
         entry!(0x00c4_4ed0, classes::remove_expired(Ptr<NiNode>, f32)),
-        entry!(0x00c4_4e40, classes::temp_update_downward(Ptr<NiNode>, u32, u32)),
-        entry!(0x00c4_4e70, classes::temp_update_selected(Ptr<NiNode>, u32, u32)),
-        entry!(0x00c4_4ea0, classes::temp_update_rigid(Ptr<NiNode>, u32, u32)),
+        entry!(
+            0x00c4_4e40,
+            classes::temp_update_downward(Ptr<NiNode>, u32, u32)
+        ),
+        entry!(
+            0x00c4_4e70,
+            classes::temp_update_selected(Ptr<NiNode>, u32, u32)
+        ),
+        entry!(
+            0x00c4_4ea0,
+            classes::temp_update_rigid(Ptr<NiNode>, u32, u32)
+        ),
         entry!(0x00b4_e1d0, classes::fade_node_rtti(Ptr) -> u32),
         entry!(0x00a5_c000, node::set_controllers(Ptr, u32)),
         // BSNiNode: its constructor, clone and destructor, and the constructor that rebuilds it from
         // another node.
+        entry!(0x00a2_9550, value_node::write_byte(Ptr, Ptr)),
+        entry!(0x00a6_43b0, value_node::read_byte(Ptr, Ptr)),
+        entry!(0x00c4_3660, value_node::construct(Ptr) -> Ptr),
+        entry!(0x00c4_36a0, value_node::from_source(Ptr, Ptr) -> Ptr),
+        entry!(0x00c4_37c0, value_node::create_clone(Ptr, u32) -> Ptr),
+        entry!(0x00c4_3850, value_node::copy_members(Ptr, Ptr, u32)),
+        entry!(0x00c4_38a0, value_node::load(Ptr, Ptr)),
+        entry!(0x00c4_3900, value_node::link(Ptr, Ptr)),
+        entry!(0x00c4_3920, value_node::register(Ptr, Ptr) -> bool),
+        entry!(0x00c4_3950, value_node::save(Ptr, Ptr)),
+        entry!(0x00c4_39b0, value_node::equal(Ptr, Ptr) -> bool),
+        entry!(0x00c4_3a30, value_node::create() -> Ptr),
+        entry!(0x00c4_3ab0, value_node::viewer(Ptr, Ptr)),
+        entry!(0x00c4_3b90, value_node::update_world_data(Ptr, u32)),
+        entry!(0x00c4_3be0, value_node::parse_name(Ptr) -> bool),
+        entry!(0x00c4_3cb0, value_node::delete(Ptr, u32) -> Ptr),
         entry!(0x00c5_f570, bsninode::construct(Ptr<NiNode>) -> Ptr),
-        entry!(0x00c5_f5a0, bsninode::reparent_skin_instances(Ptr<NiNode>, Ptr, Ptr)),
-        entry!(0x00c5_f680, bsninode::build_from_source(Ptr<NiNode>, Ptr, bool) -> Ptr),
+        entry!(
+            0x00c5_f5a0,
+            bsninode::reparent_skin_instances(Ptr<NiNode>, Ptr, Ptr)
+        ),
+        entry!(
+            0x00c5_f680,
+            bsninode::build_from_source(Ptr<NiNode>, Ptr, bool) -> Ptr
+        ),
         entry!(0x00c5_faa0, bsninode::destruct(Ptr<NiNode>)),
         entry!(0x00c5_fac0, bsninode::create_clone(Ptr<NiNode>, u32) -> Ptr),
-        entry!(0x00c5_fb60, bsninode::copy_members(Ptr<NiNode>, Ptr<NiNode>, u32)),
+        entry!(
+            0x00c5_fb60,
+            bsninode::copy_members(Ptr<NiNode>, Ptr<NiNode>, u32)
+        ),
         entry!(0x00c5_fb80, bsninode::name_with_suffix(Ptr, u32)),
-        entry!(0x00c5_fc20, bsninode::scalar_deleting_destructor(Ptr<NiNode>, u32) -> Ptr),
+        entry!(
+            0x00c5_fc20,
+            bsninode::scalar_deleting_destructor(Ptr<NiNode>, u32) -> Ptr
+        ),
         entry!(0x00c5_fc60, bsninode::get_rtti(Ptr<NiNode>) -> u32),
         // The SpeedTree trees' update: the node's passes, timer, setters and getters, the model's level of
         // detail, the manager's switches, the cull flag.
@@ -345,55 +472,112 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0066_6020, trees::model_map_base_drop(Ptr)),
         // The tree model.
         entry!(0x0066_6910, tree_model::delete_speed_tree(Ptr, u32) -> Ptr),
-        entry!(0x0066_6f00, tree_model::is_instance(Ptr<BSTreeModel>) -> bool),
+        entry!(
+            0x0066_6f00,
+            tree_model::is_instance(Ptr<BSTreeModel>) -> bool
+        ),
         entry!(0x0066_7120, tree_model::delete_pointer_array(Ptr, u32) -> Ptr),
         entry!(0x0066_94e0, tree_model::construct_pointer(Ptr) -> Ptr),
         entry!(0x0066_98f0, tree_model::create_alpha_property() -> Ptr),
         entry!(0x0066_a630, tree_model::rigid_body(Ptr<BSTreeModel>) -> u32),
-        entry!(0x0066_67d0, tree_model::delete(Ptr<BSTreeModel>, u32) -> Ptr<BSTreeModel>),
+        entry!(
+            0x0066_67d0,
+            tree_model::delete(Ptr<BSTreeModel>, u32) -> Ptr<BSTreeModel>
+        ),
         entry!(0x0066_6800, tree_model::destruct(Ptr<BSTreeModel>)),
-        entry!(0x0066_6940, tree_model::apply_base_object(Ptr<BSTreeModel>, Ptr)),
+        entry!(
+            0x0066_6940,
+            tree_model::apply_base_object(Ptr<BSTreeModel>, Ptr)
+        ),
         entry!(0x0066_6f20, tree_model::forced_curve_scalar() -> f32),
         entry!(0x0066_6f40, tree_model::forced_branch_dimming() -> f32),
         entry!(0x0066_6f60, tree_model::forced_leaf_dimming() -> f32),
         entry!(0x0066_6f80, tree_model::forced_min_bud_angle() -> f32),
         entry!(0x0066_6fa0, tree_model::forced_max_bud_angle() -> f32),
         entry!(0x0066_6fc0, tree_model::clear(Ptr<BSTreeModel>)),
-        entry!(0x0066_7190, tree_model::create_geometry(Ptr<BSTreeModel>, Ptr)),
-        entry!(0x0066_7470, tree_geometry::create_branches(Ptr<BSTreeModel>)),
-        entry!(0x0066_84d0, tree_geometry::set_wind_vertices(Ptr<WindVertices>, u32, u16)),
-        entry!(0x0066_8500, tree_geometry::create_leaves(Ptr<BSTreeModel>, Ptr)),
+        entry!(
+            0x0066_7190,
+            tree_model::create_geometry(Ptr<BSTreeModel>, Ptr)
+        ),
+        entry!(
+            0x0066_7470,
+            tree_geometry::create_branches(Ptr<BSTreeModel>)
+        ),
+        entry!(
+            0x0066_84d0,
+            tree_geometry::set_wind_vertices(Ptr<WindVertices>, u32, u16)
+        ),
+        entry!(
+            0x0066_8500,
+            tree_geometry::create_leaves(Ptr<BSTreeModel>, Ptr)
+        ),
         entry!(0x0066_94c0, tree_geometry::set_rustle_scale(Ptr, f32)),
-        entry!(0x0066_9500, tree_geometry::create_billboard(Ptr<BSTreeModel>, Ptr)),
+        entry!(
+            0x0066_9500,
+            tree_geometry::create_billboard(Ptr<BSTreeModel>, Ptr)
+        ),
         entry!(0x0066_98d0, tree_geometry::shader_declaration(Ptr) -> u32),
         // The tree node, how it is made, and the collision of its leaves.
-        entry!(0x0066_9fd0, tree_art::create_art(Ptr<BSTreeModel>, f32) -> Ptr),
-        entry!(0x0066_b120, tree_node::construct(Ptr<BSTreeNode>, u32, u32) -> Ptr<BSTreeNode>),
+        entry!(
+            0x0066_9fd0,
+            tree_art::create_art(Ptr<BSTreeModel>, f32) -> Ptr
+        ),
+        entry!(
+            0x0066_b120,
+            tree_node::construct(Ptr<BSTreeNode>, u32, u32) -> Ptr<BSTreeNode>
+        ),
         entry!(0x0066_b5b0, tree_node::rtti(Ptr) -> u32),
         entry!(0x0066_b620, tree_node::billboard(Ptr<BSTreeNode>) -> u32),
         entry!(0x0066_b660, tree_node::havok_flags() -> u32),
-        entry!(0x0066_b680, tree_node::delete(Ptr<BSTreeNode>, u32) -> Ptr<BSTreeNode>),
+        entry!(
+            0x0066_b680,
+            tree_node::delete(Ptr<BSTreeNode>, u32) -> Ptr<BSTreeNode>
+        ),
         entry!(0x0066_b6c0, tree_node::destruct(Ptr<BSTreeNode>)),
-        entry!(0x0066_b8b0, tree_node::add_branch_level(Ptr<BSTreeNode>, u16, u32) -> bool),
-        entry!(0x0066_ba30, tree_node::add_leaf_level(Ptr<BSTreeNode>, u16, u32) -> bool),
+        entry!(
+            0x0066_b8b0,
+            tree_node::add_branch_level(Ptr<BSTreeNode>, u16, u32) -> bool
+        ),
+        entry!(
+            0x0066_ba30,
+            tree_node::add_leaf_level(Ptr<BSTreeNode>, u16, u32) -> bool
+        ),
         entry!(0x0066_bbb0, tree_node::set_billboard(Ptr<BSTreeNode>, u32)),
-        entry!(0x0066_bec0, tree_node::set_billboard_property(Ptr<BSTreeNode>, u32) -> bool),
+        entry!(
+            0x0066_bec0,
+            tree_node::set_billboard_property(Ptr<BSTreeNode>, u32) -> bool
+        ),
         entry!(0x0066_d880, tree_node::viewer_strings(Ptr<BSTreeNode>, u32)),
         entry!(0x0066_c160, tree_contacts::update(Ptr<BSTreeNode>, f32)),
         entry!(0x0066_c930, tree_contacts::normalize(Ptr)),
-        entry!(0x0066_c9c0, tree_contacts::set_contact_point(Ptr, u32, u32, f32)),
+        entry!(
+            0x0066_c9c0,
+            tree_contacts::set_contact_point(Ptr, u32, u32, f32)
+        ),
         entry!(0x0066_ca00, tree_contacts::character_velocity(Ptr, u32)),
-        entry!(0x0066_d7c0, tree_contacts::leaf_phantom(Ptr<BSTreeNode>) -> u32),
+        entry!(
+            0x0066_d7c0,
+            tree_contacts::leaf_phantom(Ptr<BSTreeNode>) -> u32
+        ),
         entry!(0x0062_2430, tree_collision::transform_info_size(Ptr) -> u32),
         entry!(0x0066_b640, tree_collision::construct_collision_object(Ptr) -> Ptr),
-        entry!(0x0066_cb40, tree_collision::make_havok_leaves(Ptr<BSTreeNode>, Ptr<CSpeedTreeRT>, f32)),
+        entry!(
+            0x0066_cb40,
+            tree_collision::make_havok_leaves(Ptr<BSTreeNode>, Ptr<CSpeedTreeRT>, f32)
+        ),
         entry!(0x0066_d3a0, tree_collision::construct_sp_collision_object(Ptr, u32) -> Ptr),
         entry!(0x0066_d3d0, tree_collision::construct_p_collision_object(Ptr, u32) -> Ptr),
         entry!(0x0066_d400, tree_collision::p_collision_object_rtti(Ptr) -> u32),
-        entry!(0x0066_d410, tree_collision::destruct_p_collision_object(Ptr)),
+        entry!(
+            0x0066_d410,
+            tree_collision::destruct_p_collision_object(Ptr)
+        ),
         entry!(0x0066_d430, tree_collision::sp_collision_object_rtti(Ptr) -> u32),
         entry!(0x0066_d440, tree_collision::delete_sp_collision_object(Ptr, u32) -> Ptr),
-        entry!(0x0066_d470, tree_collision::destruct_sp_collision_object(Ptr)),
+        entry!(
+            0x0066_d470,
+            tree_collision::destruct_sp_collision_object(Ptr)
+        ),
         entry!(0x0066_d490, tree_collision::construct_multi_sphere(Ptr, u32) -> Ptr),
         entry!(0x0066_d510, tree_collision::multi_sphere_rtti(Ptr) -> u32),
         entry!(0x0066_d520, tree_collision::delete_multi_sphere(Ptr, u32) -> Ptr),
@@ -417,33 +601,78 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0066_55f0, tree_manager::far_distance_base() -> f32),
         entry!(0x0066_b0b0, tree_manager::tree_size_conversion() -> f32),
         // The tree manager itself, its model map, and how a model is made.
-        entry!(0x0066_4440, tree_manager::construct(Ptr<BSTreeManager>) -> Ptr<BSTreeManager>),
+        entry!(
+            0x0066_4440,
+            tree_manager::construct(Ptr<BSTreeManager>) -> Ptr<BSTreeManager>
+        ),
         entry!(0x0066_4740, tree_manager::destruct(Ptr<BSTreeManager>)),
         entry!(0x0066_4820, tree_manager::set_shader_canopy_shadow(u32)),
         entry!(0x0066_4870, tree_manager::create(u8)),
         entry!(0x0066_4940, tree_manager::destroy()),
-        entry!(0x0066_4990, tree_manager::delete(Ptr<BSTreeManager>, u32) -> Ptr<BSTreeManager>),
-        entry!(0x0066_49c0, tree_manager::model_array(Ptr<BSTreeManager>, u32) -> u32),
-        entry!(0x0066_4b50, tree_manager::model(Ptr<BSTreeManager>, u32, u32, u32)),
+        entry!(
+            0x0066_4990,
+            tree_manager::delete(Ptr<BSTreeManager>, u32) -> Ptr<BSTreeManager>
+        ),
+        entry!(
+            0x0066_49c0,
+            tree_manager::model_array(Ptr<BSTreeManager>, u32) -> u32
+        ),
+        entry!(
+            0x0066_4b50,
+            tree_manager::model(Ptr<BSTreeManager>, u32, u32, u32)
+        ),
         entry!(0x0066_4cd0, tree_manager::clear_models(u8)),
-        entry!(0x0066_4f50, tree_manager::create_tree(Ptr<BSTreeManager>, u32, u32) -> u32),
+        entry!(
+            0x0066_4f50,
+            tree_manager::create_tree(Ptr<BSTreeManager>, u32, u32) -> u32
+        ),
         entry!(0x0066_5610, tree_manager::canopy_shadow() -> u32),
         entry!(0x0066_5860, tree_manager::clear_canopy_shadow()),
-        entry!(0x0066_5b80, tree_manager::add_background_loaded_tree(Ptr<BSTreeManager>, u32, u32)),
-        entry!(0x0066_5be0, tree_manager::remove_background_loaded_tree(Ptr<BSTreeManager>, u32)),
-        entry!(0x0066_5c50, tree_manager::construct_model_map(Ptr<ModelMap>, u32) -> Ptr<ModelMap>),
-        entry!(0x0066_5c80, tree_manager::delete_model_map(Ptr<ModelMap>, u32) -> Ptr<ModelMap>),
-        entry!(0x0066_5f50, tree_manager::construct_model_map_base(Ptr<ModelMap>, u32) -> Ptr<ModelMap>),
+        entry!(
+            0x0066_5b80,
+            tree_manager::add_background_loaded_tree(Ptr<BSTreeManager>, u32, u32)
+        ),
+        entry!(
+            0x0066_5be0,
+            tree_manager::remove_background_loaded_tree(Ptr<BSTreeManager>, u32)
+        ),
+        entry!(
+            0x0066_5c50,
+            tree_manager::construct_model_map(Ptr<ModelMap>, u32) -> Ptr<ModelMap>
+        ),
+        entry!(
+            0x0066_5c80,
+            tree_manager::delete_model_map(Ptr<ModelMap>, u32) -> Ptr<ModelMap>
+        ),
+        entry!(
+            0x0066_5f50,
+            tree_manager::construct_model_map_base(Ptr<ModelMap>, u32) -> Ptr<ModelMap>
+        ),
         entry!(0x0066_5fc0, tree_manager::destruct_model_map(Ptr<ModelMap>)),
-        entry!(0x0066_6270, tree_manager::delete_model_map_base(Ptr<ModelMap>, u32) -> Ptr<ModelMap>),
+        entry!(
+            0x0066_6270,
+            tree_manager::delete_model_map_base(Ptr<ModelMap>, u32) -> Ptr<ModelMap>
+        ),
         entry!(0x0066_4720, tree_wind::set_canopy_shadow_scale(u32)),
         entry!(0x0066_52e0, tree_wind::update(u32, u8)),
         entry!(0x0066_5520, tree_wind::set_canopy_shadow_grass(f32)),
         entry!(0x0066_58b0, tree_wind::update_wind(Ptr<BSTreeManager>)),
-        entry!(0x0066_52c0, tree_init::set_initialized(Ptr<BSTreeModel>, u8)),
-        entry!(0x0066_6650, tree_init::construct(Ptr<BSTreeModel>) -> Ptr<BSTreeModel>),
-        entry!(0x0066_a650, tree_init::init_as_instance(Ptr<BSTreeModel>, Ptr<BSTreeModel>) -> bool),
-        entry!(0x0066_ac40, tree_init::init_from_base(Ptr<BSTreeModel>, Ptr, u32) -> bool),
+        entry!(
+            0x0066_52c0,
+            tree_init::set_initialized(Ptr<BSTreeModel>, u8)
+        ),
+        entry!(
+            0x0066_6650,
+            tree_init::construct(Ptr<BSTreeModel>) -> Ptr<BSTreeModel>
+        ),
+        entry!(
+            0x0066_a650,
+            tree_init::init_as_instance(Ptr<BSTreeModel>, Ptr<BSTreeModel>) -> bool
+        ),
+        entry!(
+            0x0066_ac40,
+            tree_init::init_from_base(Ptr<BSTreeModel>, Ptr, u32) -> bool
+        ),
         // SpeedTree: the position, the level of detail, the level counts, the geometry record.
         entry!(0x00b0_65e0, speedtree::set_position(Ptr, f32, f32, f32)),
         entry!(0x00b0_8480, speedtree::set_lod_level(Ptr, f32)),
@@ -466,7 +695,10 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00bb_39e0, speedtree::set_leaf_angles(Ptr, u32, u32)),
         // SpeedTree's leaves: the discrete level, a level's record, the vertex program table.
         entry!(0x00b0_8610, speedtree::discrete_leaf_lod_level(Ptr, f32) -> u16),
-        entry!(0x00b2_8e40, speedtree::leaf_lod_record(Ptr, Ptr, u16, u32, u32, u32)),
+        entry!(
+            0x00b2_8e40,
+            speedtree::leaf_lod_record(Ptr, Ptr, u16, u32, u32, u32)
+        ),
         entry!(0x00b2_7870, speedtree::vertex_program_table(Ptr, Ptr) -> u32),
         entry!(0x00b0_8af0, speedtree::leaf_billboard_table(Ptr, Ptr) -> u32),
         // The matrix and vector maths.
@@ -575,5 +807,16 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x004a_99d0, string_maps::cell_map_base_destruct(Ptr)),
         entry!(0x004b_0910, clone_pool::make_clones(Ptr, Ptr, u32)),
         entry!(0x004b_0c80, clone_pool::construct(Ptr) -> Ptr),
-    ]
+    ];
+    functions.extend(bsblastnode::registrations());
+    functions.extend(bsbound::registrations());
+    functions.extend(bsdamagestage1::registrations());
+    functions.extend(bsdebrisnode::registrations());
+    functions.extend(bsdecalpvextradata::registrations());
+    functions.extend(bsfurnituremarker::registrations());
+    functions.extend(bsrangenode::registrations());
+    functions.extend(bsreference::registrations());
+    functions.extend(bsscenegraph::registrations());
+    functions.extend(bsscissortrishape::registrations());
+    functions
 }

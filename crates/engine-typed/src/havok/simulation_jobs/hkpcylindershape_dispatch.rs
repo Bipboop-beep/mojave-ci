@@ -13,7 +13,7 @@ pub fn the_search_stops_at_the_first_step_that_rounds_to_one(e: &mut Engine) -> 
     let limit: f32 = e.global(SEARCH_LIMIT);
     let mut value = 0.0f32;
     while fistp(value) == 0 {
-        value = crate::native::to_float(f64::from(value) + step);
+        value = f32::from_bits(x87_store32(x87_add(x87_load32(value.to_bits()), step)));
         if limit.partial_cmp(&value) != Some(std::cmp::Ordering::Greater) {
             return 1.0;
         }

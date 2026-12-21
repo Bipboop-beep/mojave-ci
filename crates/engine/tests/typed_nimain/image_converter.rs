@@ -1,6 +1,6 @@
 //! Differential tests for `NiImageConverter` (`00a76640`..`00a76c10`).
 
-use super::math_world::object_world;
+use super::math_world::{object_world, stream_lifecycle_doubles, STREAM_LIFECYCLE};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::MAIN_THREAD;
@@ -22,8 +22,6 @@ const STRNCPY_S: u32 = 0x00ec_8d5f;
 const GET_FIXED_STRING: u32 = 0x00a5_b690;
 const FORMAT_EQUAL: u32 = 0x00a7_6540;
 const FORMAT_DIFFERENT: u32 = 0x00a7_65c0;
-const STREAM_CONSTRUCT: u32 = 0x00a6_6150;
-const STREAM_DESTRUCT: u32 = 0x00a6_5300;
 const MEMORY_ALLOC: u32 = 0x00aa_3e40;
 const MEMORY_FREE: u32 = 0x00aa_4060;
 const FAKE_DELETE: u32 = 0x00ff_28c0;
@@ -80,10 +78,11 @@ fn image_converter_lifecycle_singleton_and_palette() {
 
     Diff::new(entry!(0x00a7_6650, image_converter::construct(Ptr) -> Ptr))
         .family(&NIMAIN)
+        .goes_by_address(STREAM_LIFECYCLE)
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             object_world(e);
-            e.register(STREAM_CONSTRUCT, |_, a| a[0].into_ret());
+            stream_lifecycle_doubles(e);
             vec![e.mem.alloc(0x780)]
         })
         .run()
@@ -96,7 +95,7 @@ fn setup_destruct(
     with_delete: bool,
 ) -> Vec<u32> {
     object_world(e);
-    e.register(STREAM_DESTRUCT, |_, _| Ret::default());
+    stream_lifecycle_doubles(e);
     e.register(NI_FREE, |_, _| Ret::default());
     e.register(NI_SIZED_DELETE, |_, _| Ret::default());
     e.register(MEMORY_FREE, |_, _| Ret::default());
@@ -118,7 +117,7 @@ fn setup_destruct(
 fn image_converter_destruction_singleton_and_palette() {
     Diff::new(entry!(0x00a7_6680, image_converter::destruct(Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_FREE])
+        .goes_by_address(STREAM_LIFECYCLE)
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, c| setup_destruct(e, c, false))
@@ -130,7 +129,8 @@ fn image_converter_destruction_singleton_and_palette() {
         image_converter::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_FREE, NI_SIZED_DELETE])
+    .goes_by_address(STREAM_LIFECYCLE)
+    .goes_by_address(&[NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| setup_destruct(e, c, true))
@@ -139,12 +139,13 @@ fn image_converter_destruction_singleton_and_palette() {
 
     Diff::new(entry!(0x00a7_6ab0, image_converter::init_default()))
         .family(&NIMAIN)
+        .goes_by_address(STREAM_LIFECYCLE)
         .goes_by_address(&[NI_NEW])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             object_world(e);
-            e.register(STREAM_CONSTRUCT, |_, a| a[0].into_ret());
+            stream_lifecycle_doubles(e);
             e.register(FAKE_DELETE, |_, _| Ret::default());
             let prev = make_counted(e, 1);
             e.mem.set_u32(IMAGE_CONVERTER_SLOT, prev);
@@ -159,11 +160,12 @@ fn image_converter_destruction_singleton_and_palette() {
 
     Diff::new(entry!(0x00a7_6b30, image_converter::shutdown_default()))
         .family(&NIMAIN)
+        .goes_by_address(STREAM_LIFECYCLE)
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             object_world(e);
-            e.register(STREAM_CONSTRUCT, |_, a| a[0].into_ret());
+            stream_lifecycle_doubles(e);
             e.register(FAKE_DELETE, |_, _| Ret::default());
             let cur = match c.word(0) {
                 0 => 0,

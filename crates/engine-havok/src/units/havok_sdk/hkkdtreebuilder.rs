@@ -459,7 +459,12 @@ pub fn fn_00df4ec0(
         return 0;
     }
     if count < 8 {
-        return e.call(0x00df_33b0, &args![tree, start, end, split, buffers, bounds]).u32();
+        return e
+            .call(
+                0x00df_33b0,
+                &args![tree, start, end, split, buffers, bounds],
+            )
+            .u32();
     }
     e.with_stack(0x200, |e, frame| {
         let s = frame.addr();
@@ -780,7 +785,12 @@ pub fn hk_kd_tree_builder_build_tree_recursive(
     }
     if count <= 4 {
         let source = e.mem.u32(tree);
-        let added = e.call(0x00df_3330, &args![table, source, destination, slot, start as u32, count]).u32();
+        let added = e
+            .call(
+                0x00df_3330,
+                &args![table, source, destination, slot, start as u32, count],
+            )
+            .u32();
         let value = e.mem.u32(total).wrapping_add(added);
         e.mem.set_u32(total, value);
         return 1;
@@ -793,17 +803,29 @@ pub fn hk_kd_tree_builder_build_tree_recursive(
         let data_second = base + 0x28;
         let child_first = base + 0x30;
         let child_second = base + 0x80;
-        let result = e.call(0x00df_4ec0, &args![tree,
-            start,
-            end,
-            split,
-            total,
-            buffers,
-            range + 0x20,
-            range + 0x40]).u32();
+        let result = e
+            .call(
+                0x00df_4ec0,
+                &args![
+                    tree,
+                    start,
+                    end,
+                    split,
+                    total,
+                    buffers,
+                    range + 0x20,
+                    range + 0x40
+                ],
+            )
+            .u32();
         if result == 1 {
             let source = e.mem.u32(tree);
-            let added = e.call(0x00df_3330, &args![table, source, destination, slot, start as u32, count]).u32();
+            let added = e
+                .call(
+                    0x00df_3330,
+                    &args![table, source, destination, slot, start as u32, count],
+                )
+                .u32();
             let value = e.mem.u32(total).wrapping_add(added);
             e.mem.set_u32(total, value);
             return 1;
@@ -861,16 +883,18 @@ pub fn hk_kd_tree_builder_build_tree_recursive(
         }
         e.mem.set_u16(child_first + 0x28 + 2 * axis, left_maximum);
         e.mem.set_u16(child_second + 0x20 + 2 * axis, right_minimum);
-        let first_depth = e.call(0x00df_56a0, &args![child_first,
-            entries,
-            destination,
-            counter,
-            total]).i32();
-        let second_depth = e.call(0x00df_56a0, &args![child_second,
-            entries,
-            destination,
-            counter,
-            total]).i32();
+        let first_depth = e
+            .call(
+                0x00df_56a0,
+                &args![child_first, entries, destination, counter, total],
+            )
+            .i32();
+        let second_depth = e
+            .call(
+                0x00df_56a0,
+                &args![child_second, entries, destination, counter, total],
+            )
+            .i32();
         let deeper = if first_depth > second_depth {
             first_depth
         } else {

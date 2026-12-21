@@ -18,10 +18,6 @@ const CONSOLE_VISIBLE_LINES: u32 = 0x011d_8cfc;
 const PRINT_FLOAT_ARGUMENT: u32 = 0x0101_2054;
 const CURSOR_TEXT: u32 = 0x0106_fd64;
 const EMPTY_STRING: u32 = 0x0101_1584;
-/// `DebugText::Instance(1)`, `DebugText::Print` and `DebugText::DeleteAllDebugText`.
-const DEBUG_TEXT_INSTANCE: u32 = 0x00a0_d9e0;
-const DEBUG_TEXT_PRINT: u32 = 0x00a0_f8b0;
-const DEBUG_TEXT_DELETE_ALL: u32 = 0x00a0_de80;
 /// `MenuConsole::pInstance`.
 const CONSOLE_INSTANCE: u32 = 0x011d_8ce8;
 /// `iConsoleFont:Menu`, `iConsoleTextXPos:Menu` and `iConsoleTextYPos:Menu`.
@@ -73,11 +69,27 @@ fn console_position(e: &Engine, this: Ptr<MenuConsole>) -> (f32, f32) {
 /// `DebugText::Instance(1)->Print(text, x, y, 1, -1, <float>, font, 0)`: writes a line of text
 /// at the console's position.
 fn debug_text_print(e: &mut Engine, text: u32, x: f32, y: f32, font: u32) {
-    let instance = e.call(DEBUG_TEXT_INSTANCE, &args![1u32]).u32();
+    let instance = typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_d9e0,
+        crate::dispatch::debug_text::instance(e, 1u8)
+    );
     let argument: f32 = e.global(PRINT_FLOAT_ARGUMENT);
-    e.call(
-        DEBUG_TEXT_PRINT,
-        &args![instance, text, x, y, 1u32, -1i32, argument, font, 0u32],
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_f8b0,
+        crate::dispatch::debug_queue::print(
+            e,
+            crate::word_as(instance),
+            crate::word_as(text),
+            crate::word_as(x),
+            crate::word_as(y),
+            crate::word_as(1u32),
+            crate::word_as(-1i32),
+            crate::word_as(argument),
+            crate::word_as(font),
+            Ptr::new(0)
+        )
     );
 }
 
@@ -251,8 +263,16 @@ pub fn fn_0071d620(e: &mut Engine, this: Ptr<MenuConsole>, state: i8) {
             0x0040_fbe0,
             engine_core::typed::leaf::nothing(e)
         );
-        let instance = e.call(DEBUG_TEXT_INSTANCE, &args![1u32]).u32();
-        e.call(DEBUG_TEXT_DELETE_ALL, &args![instance]);
+        let instance = typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_d9e0,
+            crate::dispatch::debug_text::instance(e, 1u8)
+        );
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_de80,
+            crate::dispatch::debug_text::clear_entries(e, instance)
+        );
         let interface = in_place::manager(e);
         typed_call!(
             super::FAMILY,
@@ -595,14 +615,6 @@ pub fn print_line_entry(e: &mut Engine, words: &[u32]) -> Ret {
     Ret::default()
 }
 
-/// `BSStringT::Format(format, va_list)` (`this`, format, list).
-/// `0071dd90` (the console's text set), `NiTList::AddTail` and its remove-into-a-temp.
-const CONSOLE_TEXT_SET: u32 = 0x0071_dd90;
-const STRING_LIST_ADD_TAIL: u32 = 0x0071_df60;
-const STRING_LIST_REMOVE: u32 = 0x0071_dfa0;
-/// `Font::LineBreakText` (Xbox PDB) and the two console tests before the print.
-const FONT_LINE_BREAK_TEXT: u32 = 0x00a1_60c0;
-const CONSOLE_MODE_TEST: u32 = 0x0070_edf0;
 /// `iConsoleHistorySize:Menu`.
 const CONSOLE_HISTORY_SIZE: u32 = 0x011d_8cf0;
 
@@ -626,7 +638,11 @@ pub fn fn_0071d0a0(e: &mut Engine, this: Ptr<MenuConsole>, format: u32, argument
             0x0070_5ea0,
             crate::interface::interface_cpp_p2::interface_is_in_game_loading_menu_open(e)
         )
-        && !e.call(CONSOLE_MODE_TEST, &args![]).bool()
+        && !engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0070_edf0,
+            crate::dispatch::xui::xui_up(e)
+        )
     {
         return;
     }
@@ -651,7 +667,11 @@ pub fn fn_0071d0a0(e: &mut Engine, this: Ptr<MenuConsole>, format: u32, argument
             )
         );
         let c_text = e.mem.u32(text);
-        e.call(CONSOLE_TEXT_SET, &args![this, c_text]);
+        typed_call!(
+            super::FAMILY,
+            0x0071_dd90,
+            super::unplaced_a_012::log_append_line(e, this.cast(), Ptr::new(c_text))
+        );
         let size = frame.addr() + 0x2c;
         e.mem.set_u32(size, 0x4b0);
         let in_out_word = frame.addr() + 0x844;
@@ -661,12 +681,7 @@ pub fn fn_0071d0a0(e: &mut Engine, this: Ptr<MenuConsole>, format: u32, argument
         let font_object = e
             .mem
             .u32(fonts.wrapping_add((font - 1).wrapping_mul(4) as u32));
-        let lines = e
-            .call(
-                FONT_LINE_BREAK_TEXT,
-                &args![font_object, text, size, in_out_word, 0u32, 0u32],
-            )
-            .i32();
+        let lines = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a1_60c0, crate::dispatch::text_layout::line_break_text(e, crate::word_as(font_object), crate::word_as(text), crate::word_as(size), crate::word_as(in_out_word), 0, crate::word_as(0u32)); words font_object, text, size, in_out_word, 0u32, 0u32);
         if lines == 0 {
             engine_core::typed_call!(
                 crate::magic::FAMILY,
@@ -709,7 +724,11 @@ pub fn fn_0071d0a0(e: &mut Engine, this: Ptr<MenuConsole>, format: u32, argument
                 )
             );
             // Appends the line to the list.
-            e.call(STRING_LIST_ADD_TAIL, &args![strings, line]);
+            typed_call!(
+                super::FAMILY,
+                0x0071_df60,
+                super::unplaced_a_012::string_list_push_back(e, Ptr::new(strings), Ptr::new(line))
+            );
             if was_last {
                 let count = e.mem.u32(strings.wrapping_add(8)) as i32;
                 e.set(this, MenuConsole::iLastString, count);
@@ -722,7 +741,15 @@ pub fn fn_0071d0a0(e: &mut Engine, this: Ptr<MenuConsole>, format: u32, argument
                 }
                 // Removes the first line into a temporary string.
                 let removed = frame.addr() + 0xc;
-                e.call(STRING_LIST_REMOVE, &args![strings, removed]);
+                typed_call!(
+                    super::FAMILY,
+                    0x0071_dfa0,
+                    super::unplaced_a_012::string_list_pop_head(
+                        e,
+                        Ptr::new(strings),
+                        Ptr::new(removed)
+                    )
+                );
                 engine_core::typed_call!(
                     crate::magic::FAMILY,
                     0x0040_37d0,
@@ -798,7 +825,11 @@ pub fn menu_console_refresh_lines(e: &mut Engine, this: Ptr<MenuConsole>) {
 
 // Typed from 0071d580
 pub fn menu_console_toggle_visible(e: &mut Engine, this: Ptr<MenuConsole>) -> u8 {
-    e.call(0x00ba_8b70, &args![]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_8b70,
+        crate::shader::base_property::toggle_console(e)
+    );
     let state = e.get(this, MenuConsole::cVisible);
     if state == 0 {
         typed_call!(super::FAMILY, 0x0071_d620, fn_0071d620(e, this, 1));
@@ -806,7 +837,11 @@ pub fn menu_console_toggle_visible(e: &mut Engine, this: Ptr<MenuConsole>) -> u8
     }
     if state == 1 {
         let interface = in_place::manager(e);
-        if e.call(0x0070_ecf0, &args![interface]).bool() {
+        if typed_call!(
+            super::FAMILY,
+            0x0070_ecf0,
+            super::unplaced_a_012::has_flag_bit2_at_14c(e, Ptr::new(interface))
+        ) {
             let interface = in_place::manager(e);
             // `00714f70` (in place): the enter stack's entry.
             if in_place::enter_stack(e, interface, 0) == 3 {

@@ -632,7 +632,7 @@ pub fn bs_master_particle_system_create_clone(
     } else {
         e.call(CONSTRUCTOR_00C5DA70, &args![block]).u32()
     };
-    fn_00c5e560(e, this, Ptr::new(clone), cloning);
+    e.call(0x00c5_e560, &args![this, Ptr::<()>::new(clone), cloning]);
     Ptr::new(clone)
 }
 
@@ -691,11 +691,14 @@ pub fn bs_master_particle_system_save_binary(
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), size);
         e.call(STREAM_SAVE_INT, &args![stream, local]);
+        // SaveBinary receives the count by address. Keep that local live for the link loop.
+        let mut index = 0u32;
+        while index < e.mem.u32(local.addr()) {
+            let child = child_at(e, this, index);
+            e.vcall(stream.addr(), 0x30, &args![child]);
+            index += 1;
+        }
     });
-    for index in 0..size {
-        let child = child_at(e, this, index);
-        e.vcall(stream.addr(), 0x30, &args![child]);
-    }
 }
 
 // Translated from 00c5e830 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -726,10 +729,12 @@ pub fn bs_master_particle_system_is_equal(
         return false;
     }
     while own != 0 && theirs != 0 {
-        let own_item = e.mem.u32(own + 8);
+        let own_slot = own + 8;
         own = e.mem.u32(own);
-        let their_item = e.mem.u32(theirs + 8);
+        let own_item = e.mem.u32(own_slot);
+        let their_slot = theirs + 8;
         theirs = e.mem.u32(theirs);
+        let their_item = e.mem.u32(their_slot);
         if own_item != their_item {
             return false;
         }

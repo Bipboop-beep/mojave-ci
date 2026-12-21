@@ -18,10 +18,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 /// The `AbsorbEffect` vtable (`010792ac`, its first slot the scalar deleting destructor).
 const ABSORB_EFFECT_VTABLE: u32 = 0x0107_92ac;
-/// `BoltShader::Stop` (`00bc1470`) and `BoltShader::Start` (`00bc18d0`), `cdecl` (node,
-/// shader / node, 1), engine map names.
-const BOLT_STOP: u32 = 0x00bc_1470;
-const BOLT_START: u32 = 0x00bc_18d0;
 
 /// The `double` 0.0 (`01012060`) the magnitude (+0x20) is compared with.
 const DOUBLE_ZERO: u32 = 0x0101_2060;
@@ -33,9 +29,6 @@ const DISTANCE_FROM_REFERENCE: u32 = 0x0057_23b0;
 /// length) and `Start3D` gives the bolt.
 const SETTING_REACH: u32 = 0x011d_1aa8;
 const SETTING_BOLT_LENGTH: u32 = 0x011d_1c10;
-/// `00bc2740` (`thiscall` on the bolt, `RET 0x10`), `00bc2360` (`thiscall` on the bolt).
-const BOLT_UPDATE: u32 = 0x00bc_2740;
-const BOLT_READY: u32 = 0x00bc_2360;
 /// `Update3D`'s callees: the menu-mode byte `011db9f4`, the default point `011f426c`,
 /// `0045bb80` (a node's world position), `00440460` (`RET 4`), `00439ef0` (`RET 8`),
 /// `006815c0` (answers `this`) and `00457990` (a point's length, `ST0`), `atan2` (`004b5550`,
@@ -43,7 +36,6 @@ const BOLT_READY: u32 = 0x00bc_2360;
 /// `0043fa80` (`RET 4`).
 const MENU_MODE_BYTE: u32 = 0x011d_b9f4;
 const DEFAULT_POINT: u32 = 0x011f_426c;
-const BSX_FLAGS_CONSTRUCT: u32 = 0x00c4_2f70;
 const BOLT_SET_821620: u32 = 0x0082_1620;
 const BOLT_SET_507780: u32 = 0x0050_7780;
 const BOLT_SET_5077A0: u32 = 0x0050_77a0;
@@ -142,7 +134,11 @@ fn caster_actor(e: &mut Engine, this: Ptr) -> u32 {
 fn stop_bolt(e: &mut Engine, this: Ptr) {
     let shader = member(e, this, 0x58);
     let node = member(e, this, 0x4c);
-    e.call(BOLT_STOP, &args![node, shader]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bc_1470,
+        crate::shader::bolt::stop(e, crate::word_as(node), crate::word_as(shader))
+    );
 }
 
 /// Gives the node back to its owner (`009611e0`, slot 0xE8) and clears it.
@@ -608,7 +604,12 @@ pub fn absorb_effect_start3_d(e: &mut Engine, this: Ptr) {
             crate::crt::ni_file::allocate(e, 0x10u32)
         );
         flags = if block != 0 {
-            e.call(BSX_FLAGS_CONSTRUCT, &args![block]).u32()
+            engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                0x00c4_2f70,
+                crate::nimain::flags::construct(e, engine_core::Ptr::new(block))
+            )
+            .addr()
         } else {
             0
         };
@@ -659,7 +660,7 @@ pub fn absorb_effect_start3_d(e: &mut Engine, this: Ptr) {
         )
     );
     let node = member(e, this, 0x4c);
-    let shader = e.call(BOLT_START, &args![node, 1u32]).u32();
+    let shader = engine_core::typed_call!(crate::shader::FAMILY, 0x00bc_18d0, crate::shader::bolt::start(e,crate::word_as(node)); words node; unused 1u32);
     typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,
@@ -725,7 +726,11 @@ pub fn absorb_effect_start3_d(e: &mut Engine, this: Ptr) {
     let bolt = member(e, this, 0x58);
     typed_call!(FAMILY, 0x0080_3a50, fn_00803a50(e, Ptr::new(bolt), 1));
     let bolt = member(e, this, 0x58);
-    e.call(BOLT_READY, &args![bolt]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bc_2360,
+        crate::shader::bolt_property::reset(e, crate::word_as(bolt))
+    );
 }
 
 // Typed from 00803a50
@@ -879,7 +884,7 @@ pub fn absorb_effect_update3_d(e: &mut Engine, this: Ptr, elapsed: f32) {
         let length = x87_quiet_bits(x87_store32(length));
         let time = x87_quiet_bits(elapsed.to_bits());
         let bolt = member(e, this, 0x58);
-        e.call(BOLT_UPDATE, &args![bolt, time, length, setting, 0u32]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00bc_2740, crate::shader::bolt_property::update(e, crate::word_as(bolt), crate::word_as(time), crate::word_as(length), crate::word_as(setting), 0));
     });
 }
 

@@ -373,7 +373,7 @@ pub fn fn_00c4c8d0(e: &mut Engine, this: Ptr<NiTArray>, element: u32) -> u32 {
     let index = u32::from(e.get(this, NiTArray::m_usSize));
     if index >= u32::from(e.get(this, NiTArray::m_usMaxSize)) {
         let size = u32::from(e.get(this, NiTArray::m_usGrowBy)).wrapping_add(index);
-        fn_00c4c920(e, this, size);
+        e.call(0x00c4_c920, &args![this, size]);
     }
     e.call(ARRAY_SET_AT, &args![this, index, element]);
     index
@@ -422,7 +422,7 @@ pub fn fn_00c4cba0(e: &mut Engine, this: Ptr, points: Ptr) -> Ptr {
     e.mem.set_u32(address + POINT_COUNT, count);
     e.mem.set_u32(address + POINTS, points.addr());
     finish_construction(e, address);
-    fn_00c4cdc0(e, this);
+    e.call(0x00c4_cdc0, &args![this]);
     this
 }
 
@@ -449,13 +449,13 @@ pub fn fn_00c4ccd0(e: &mut Engine, this: Ptr) {
 /// ([`fn_00c4d9d0`]) is not below 0.0 (`FCOMP` with the `double` at `01012060`; a NaN area
 /// skips it), the points are reversed ([`fn_00c4e900`]); then [`fn_00c4db20`].
 pub fn fn_00c4cdc0(e: &mut Engine, this: Ptr) {
-    let area = f64::from(fn_00c4d9d0(e, this));
+    let area = f64::from(e.call(0x00c4_d9d0, &args![this]).f32());
     let zero = f64::from_bits(e.mem.u64(ZERO));
     if area >= zero {
         let points = e.mem.u32(this.addr() + POINTS);
-        fn_00c4e900(e, Ptr::new(points));
+        e.call(0x00c4_e900, &args![points]);
     }
-    fn_00c4db20(e, this);
+    e.call(0x00c4_db20, &args![this]);
 }
 
 // Translated from 00c4ce00 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -551,19 +551,22 @@ fn orientation_of(e: &mut Engine, this: Ptr, first: u32, second: u32, third: u32
     let [a0, a1, a2] = point_words(e, point_at(e, this.addr(), first));
     let [b0, b1, b2] = point_words(e, point_at(e, this.addr(), second));
     let [c0, c1, c2] = point_words(e, point_at(e, this.addr(), third));
-    fn_00c4dcf0(
-        e,
-        this,
-        f32::from_bits(a0),
-        f32::from_bits(a1),
-        f32::from_bits(a2),
-        f32::from_bits(b0),
-        f32::from_bits(b1),
-        f32::from_bits(b2),
-        f32::from_bits(c0),
-        f32::from_bits(c1),
-        f32::from_bits(c2),
+    e.call(
+        0x00c4_dcf0,
+        &args![
+            this,
+            f32::from_bits(a0),
+            f32::from_bits(a1),
+            f32::from_bits(a2),
+            f32::from_bits(b0),
+            f32::from_bits(b1),
+            f32::from_bits(b2),
+            f32::from_bits(c0),
+            f32::from_bits(c1),
+            f32::from_bits(c2)
+        ],
     )
+    .i32()
 }
 
 // Translated from 00c4cf80 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -635,7 +638,9 @@ pub fn fn_00c4cf80(e: &mut Engine, this: Ptr) {
                 number(e, before_previous),
                 number(e, current_position),
             );
-            let ear = fn_00c4dd60(e, this, corner, before, current_number);
+            let ear = e
+                .call(0x00c4_dd60, &args![this, corner, before, current_number])
+                .bool();
             if !ear {
                 current_position = current_position.wrapping_add(1);
                 let size = e.get(order_ptr, BSSimpleArray::iSize);
@@ -661,7 +666,7 @@ pub fn fn_00c4cf80(e: &mut Engine, this: Ptr) {
             let triangles = e.mem.u32(address + TRIANGLE_COUNT).wrapping_add(1);
             e.mem.set_u32(address + TRIANGLE_COUNT, triangles);
             current_position = current_position.wrapping_sub(1);
-            fn_00c4e9b0(e, order_ptr, current_position, 1);
+            e.call(0x00c4_e9b0, &args![order_ptr, current_position, 1u32]);
             let outline = e.mem.u32(address + OUTLINE);
             if outline != 0 {
                 let k = current_position as i32;
@@ -677,7 +682,7 @@ pub fn fn_00c4cf80(e: &mut Engine, this: Ptr) {
                     );
                     if orientation_of(e, this, a, b, c) == 1 {
                         let outline = e.mem.u32(address + OUTLINE);
-                        fn_00c4eb50(e, Ptr::new(outline), found, 1);
+                        e.call(0x00c4_eb50, &args![outline, found, 1u32]);
                     }
                 }
                 let size = e.get(order_ptr, BSSimpleArray::iSize);
@@ -693,7 +698,7 @@ pub fn fn_00c4cf80(e: &mut Engine, this: Ptr) {
                     );
                     if orientation_of(e, this, a, b, c) == 1 {
                         let outline = e.mem.u32(address + OUTLINE);
-                        fn_00c4eb50(e, Ptr::new(outline), found, 1);
+                        e.call(0x00c4_eb50, &args![outline, found, 1u32]);
                     }
                 }
             }
@@ -716,8 +721,8 @@ pub fn fn_00c4cf80(e: &mut Engine, this: Ptr) {
             e.mem.set_u32(address + TRIANGLE_COUNT, triangles);
         }
         if e.mem.i32(address + TRIANGLE_COUNT) > 0 {
-            let data = fn_00c4e1e0(e, this);
-            let shape = fn_00c4e160(e, this, data);
+            let data = e.call(0x00c4_e1e0, &args![this]).u32();
+            let shape = e.call(0x00c4_e160, &args![this, data]).u32();
             e.call(ASSIGN_POINTER, &args![address + SHAPE, shape]);
             let block = e.call(NI_NEW, &args![0xacu32]).u32();
             let node = if block == 0 {
@@ -838,7 +843,7 @@ pub fn fn_00c4db20(e: &mut Engine, this: Ptr) {
             add_index(e, outline, index as u32);
         } else if class == 0 {
             let points = e.mem.u32(address + POINTS);
-            fn_00c4e760(e, Ptr::new(points), index as u32, 1);
+            e.call(0x00c4_e760, &args![points, index as u32, 1u32]);
             let count = e.mem.i32(address + POINT_COUNT).wrapping_sub(1);
             e.mem.set_i32(address + POINT_COUNT, count);
             removed = true;
@@ -910,15 +915,19 @@ pub fn fn_00c4dd60(e: &mut Engine, this: Ptr, index: u32, previous: u32, next: u
             let point = point_at(e, address, point_number);
             let x = x87_quiet_bits(e.mem.u32(point));
             let y = x87_quiet_bits(e.mem.u32(point + 4));
-            if fn_00c4de80(
-                e,
-                this,
-                f32::from_bits(x),
-                f32::from_bits(y),
-                previous,
-                index,
-                next,
-            ) {
+            if e.call(
+                0x00c4_de80,
+                &args![
+                    this,
+                    f32::from_bits(x),
+                    f32::from_bits(y),
+                    previous,
+                    index,
+                    next
+                ],
+            )
+            .bool()
+            {
                 return false;
             }
         }
@@ -986,7 +995,9 @@ pub fn fn_00c4e0a0(e: &mut Engine, this: Ptr, x: f32, y: f32) -> bool {
             )
         };
         let (first, second, third) = (number(e, 0), number(e, 1), number(e, 2));
-        if fn_00c4de80(e, this, x, y, first, second, third) {
+        if e.call(0x00c4_de80, &args![this, x, y, first, second, third])
+            .bool()
+        {
             return true;
         }
         triangle = triangle.wrapping_add(1);

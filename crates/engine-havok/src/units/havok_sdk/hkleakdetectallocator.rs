@@ -104,11 +104,10 @@ pub fn hk_leak_detect_allocator_danger(
         let tracer = e.mem.u32(base + 4);
         let function = e.mem.u32(base + 0x38);
         let context = e.mem.u32(base + 0x3c);
-        e.call(0x00da_2990, &args![tracer,
-            stack,
-            count as i32,
-            function,
-            context]);
+        e.call(
+            0x00da_2990,
+            &args![tracer, stack, count as i32, function, context],
+        );
         print(e, base, DANGER_RULE);
     });
 }
@@ -317,7 +316,10 @@ pub fn hk_leak_detect_allocator_checked_free(
             e.mem.set_u32(record.addr(), first);
             e.mem.set_u32(record.addr() + 4, recorded);
             e.mem.set_u32(record.addr() + 8, third);
-            e.call(0x00d5_edc0, &args![this, MESSAGE_INCORRECT_SIZE, block, record]);
+            e.call(
+                0x00d5_edc0,
+                &args![this, MESSAGE_INCORRECT_SIZE, block, record],
+            );
         });
         panic!("INT3 at 00d5f220 (hkLeakDetectAllocator::checkedFree)");
     }

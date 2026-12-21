@@ -61,8 +61,8 @@ pub fn cross_product_builder_combines_the_two_crosses_with_the_scale(
     scale: f32,
 ) {
     let edx_vector = load_vec(e, edx);
-    let reciprocal = rounded(1.0 / x87_load32(numerator_scale.to_bits()));
-    let scaled = rounded(reciprocal * x87_m32(scale.to_bits()));
+    let reciprocal = x87_div(1.0, x87_load32(numerator_scale.to_bits()));
+    let scaled = x87_mul(reciprocal, x87_m32(scale.to_bits()));
     // The frame the exe addresses from its stack pointer after `PUSH ESI`: 0x70 bytes.
     e.with_stack(0x70, |e, frame| {
         let frame = frame.addr();
@@ -300,11 +300,7 @@ pub fn angular_loop_runs_once_per_axis_and_not_at_all_for_a_zero_count(
     });
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;
 
 use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
 

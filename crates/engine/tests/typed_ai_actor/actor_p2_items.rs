@@ -410,7 +410,7 @@ fn actor_p2_items_weapon_condition_effects() {
         }
         vec![w.actor, force]
     })
-    .goes_by_address(&[0x0047_6ec0])
+    .goes_by_address(&[0x0047_6ec0, 0x00c4_b310, 0x00c4_b470])
     .run()
     .assert_same();
 }
@@ -427,7 +427,7 @@ fn actor_p2_items_damage_equipment() {
         0x0089_1360,
         actor_p2_items::damage_equipment(Ptr, Ptr, f32, u32) -> u8
     ))
-    .goes_by_address(&[0x004b_cdb0])
+    .goes_by_address(&[0x004b_cdb0, 0x00c4_b310, 0x00c4_b470])
     .families()
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,

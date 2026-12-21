@@ -623,6 +623,10 @@ fn invalidate_when_on_disk(e: &mut Engine, entry: Ptr, name: Ptr, full: bool) ->
 /// values (low word first, compared as unsigned high then low words):
 /// -1 when `this` is smaller than `other`, 1 when larger, 0 when equal.
 pub fn fn_00afce90(e: &mut Engine, this: Ptr, other: Ptr) -> i32 {
+    compare_inline(e, this, other)
+}
+
+fn compare_inline(e: &mut Engine, this: Ptr, other: Ptr) -> i32 {
     let (low, high) = (e.mem.u32(this.addr()), e.mem.u32(this.addr() + 4));
     let (other_low, other_high) = (e.mem.u32(other.addr()), e.mem.u32(other.addr() + 4));
     if high < other_high || (high == other_high && low < other_low) {
@@ -908,7 +912,11 @@ const GAMEBRYO_FREE_SIZED: u32 = 0x00aa_1460;
 /// `Archive` +0x158): moves `this` back to the `Archive` and runs
 /// [`fn_00afc680`] (a tail jump). Returns what it returns.
 pub fn fn_00afce80(e: &mut Engine, this: u32, flags: u32) -> Ptr<Archive> {
-    fn_00afc680(e, Ptr::new(this.wrapping_sub(ARCHIVE_REF_OBJECT)), flags)
+    e.call(
+        0x00af_c680,
+        &args![this.wrapping_sub(ARCHIVE_REF_OBJECT), flags],
+    )
+    .ptr()
 }
 
 // Translated from 00afc720 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -989,7 +997,7 @@ pub fn fn_00afc880(e: &mut Engine, this: Ptr, item: Ptr) {
         e.mem.set_u32(node.wrapping_add(4), next);
         e.mem.set_u32(this.addr() + 4, node);
     }
-    fn_00afc770(e, this, item);
+    e.call(0x00af_c770, &args![this, item]);
 }
 
 // Translated from 00afcc10 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1007,7 +1015,7 @@ pub fn fn_00afcc10(e: &mut Engine, this: Ptr, item: Ptr) {
         last = e.mem.u32(last + 4);
     }
     if e.mem.u32(last) == 0 {
-        fn_00afc770(e, Ptr::new(last), item);
+        e.call(0x00af_c770, &args![last, item]);
         return;
     }
     let node = allocate(e, 8);
@@ -1040,7 +1048,7 @@ pub fn fn_00afcaf0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(node + 4, 0);
         let node = e.mem.u32(this.addr() + 4);
         if node != 0 {
-            fn_00afc7f0(e, Ptr::new(node));
+            e.call(0x00af_c7f0, &args![node]);
             free(e, node);
         }
         e.mem.set_u32(this.addr() + 4, after);
@@ -1051,7 +1059,7 @@ pub fn fn_00afcaf0(e: &mut Engine, this: Ptr) {
         if held != 0 {
             add_ref(e, held);
         }
-        fn_00afc770(e, this, temporary);
+        e.call(0x00af_c770, &args![this, temporary]);
         let held = e.mem.u32(temporary.addr());
         if held != 0 {
             release(e, held);
@@ -1065,7 +1073,7 @@ pub fn fn_00afcaf0(e: &mut Engine, this: Ptr) {
 /// destructor: empties the list from this node ([`fn_00afcaf0`]), then
 /// releases the node's archive, if any.
 pub fn fn_00afc7f0(e: &mut Engine, this: Ptr) {
-    fn_00afcaf0(e, this);
+    e.call(0x00af_caf0, &args![this]);
     let archive = e.mem.u32(this.addr());
     if archive != 0 {
         release(e, archive);
@@ -1127,7 +1135,13 @@ const DIRECTORY_NAME: u32 = 0x00af_94c0;
 /// halves between 0 and `count` over the 16-byte entries at `entries`,
 /// comparing `hash` with each ([`fn_00afce90`]), until the step is 0 or the
 /// hashes match. Answers the last index tried and the last comparison.
-fn search(e: &mut Engine, hash: Ptr, entries: u32, count: u32) -> (u32, i32) {
+fn search(
+    e: &mut Engine,
+    hash: Ptr,
+    entries: u32,
+    count: u32,
+    compare: fn(&mut Engine, Ptr, Ptr) -> i32,
+) -> (u32, i32) {
     let mut low = 0u32;
     let mut high = count;
     let mut middle = 0u32;
@@ -1137,7 +1151,7 @@ fn search(e: &mut Engine, hash: Ptr, entries: u32, count: u32) -> (u32, i32) {
         step = high.wrapping_sub(low) >> 1;
         middle = low.wrapping_add(step);
         let entry = entries.wrapping_add(middle << 4);
-        compared = fn_00afce90(e, hash, Ptr::new(entry));
+        compared = compare(e, hash, Ptr::new(entry));
         if compared > 0 {
             low = middle;
         } else if compared < 0 {
@@ -1189,7 +1203,7 @@ pub fn fn_00af9c50(
     let last = e.get(this, Archive::iLastDirectoryIndex);
     if last < e.get(this, Archive::iDirectories) {
         let entry = (last << 4).wrapping_add(e.get(this, Archive::pDirectories));
-        if fn_00afce90(e, hash, Ptr::new(entry)) == 0 {
+        if compare_inline(e, hash, Ptr::new(entry)) == 0 {
             e.mem.set_u32(index_out.addr(), last);
             found = true;
         }
@@ -1203,7 +1217,7 @@ pub fn fn_00af9c50(
         return false;
     }
     let entries = e.get(this, Archive::pDirectories);
-    let (index, compared) = search(e, hash, entries, count);
+    let (index, compared) = search(e, hash, entries, count, compare_inline);
     if compared != 0 {
         return false;
     }
@@ -1277,7 +1291,7 @@ pub fn fn_00afa120(
     if last < e.mem.u32(entry + 8) {
         let file = (last << 4).wrapping_add(e.mem.u32(entry + 0xc));
         if e.call(VALID_FILE, &args![this, file, any]).bool()
-            && fn_00afce90(e, hash, Ptr::new(file)) == 0
+            && e.call(0x00af_ce90, &args![hash, file]).i32() == 0
         {
             if e.call(INVALIDATE_WHEN_ON_DISK, &args![this, file, name])
                 .bool()
@@ -1296,7 +1310,9 @@ pub fn fn_00afa120(
         return false;
     }
     let files = e.mem.u32(entry + 0xc);
-    let (index, compared) = search(e, hash, files, count);
+    let (index, compared) = search(e, hash, files, count, |e, a, b| {
+        e.call(0x00af_ce90, &args![a, b]).i32()
+    });
     if compared != 0 {
         return false;
     }
@@ -1371,7 +1387,7 @@ pub fn fn_00afb5f0(e: &mut Engine, this: Ptr<ArchiveFile>, _unused_1: u8, _unuse
 /// Unnamed in the engine map; `CompressedArchiveFile` vtable +0x20: the
 /// `ArchiveFile` open ([`fn_00afb5f0`]) with the same two bytes.
 pub fn fn_00afc060(e: &mut Engine, this: Ptr<ArchiveFile>, first: u8, second: u8) -> bool {
-    fn_00afb5f0(e, this, first, second)
+    e.call(0x00af_b5f0, &args![this, first, second]).bool()
 }
 
 // Translated from 00afb670 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1476,7 +1492,7 @@ pub fn fn_00afbbf0(e: &mut Engine, this: Ptr<ArchiveFile>, buffer: Ptr, size: u3
 /// Unnamed in the engine map (cdecl, three words): the `ArchiveFile`
 /// `m_pfnRead`: [`fn_00afbbf0`] on `stream`.
 pub fn fn_00afbf80(e: &mut Engine, stream: Ptr<ArchiveFile>, buffer: Ptr, size: u32) -> u32 {
-    fn_00afbbf0(e, stream, buffer, size)
+    e.call(0x00af_bbf0, &args![stream, buffer, size]).u32()
 }
 
 // Translated from 00afbfa0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1513,7 +1529,7 @@ pub fn fn_00afc660(
     buffer: Ptr,
     size: u32,
 ) -> u32 {
-    fn_00afc0e0(e, stream, buffer, size)
+    e.call(0x00af_c0e0, &args![stream, buffer, size]).u32()
 }
 
 // Translated from 00afb520 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1543,7 +1559,7 @@ pub fn fn_00afb520(e: &mut Engine, this: Ptr<ArchiveFile>) {
 /// destructor ([`fn_00afb520`], then with bit 0 of `flags` the memory
 /// manager frees `this`). Returns `this`.
 pub fn fn_00afc6c0(e: &mut Engine, this: Ptr<ArchiveFile>, flags: u32) -> Ptr<ArchiveFile> {
-    fn_00afb520(e, this);
+    e.call(0x00af_b520, &args![this]);
     if flags & 1 != 0 {
         free(e, this.addr());
     }
@@ -1566,7 +1582,7 @@ pub fn fn_00afbfe0(e: &mut Engine, this: Ptr<CompressedArchiveFile>) {
     if buffer != 0 {
         free(e, buffer);
     }
-    fn_00afb520(e, this.cast());
+    e.call(0x00af_b520, &args![this]);
 }
 
 // Translated from 00afc6f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1578,7 +1594,7 @@ pub fn fn_00afc6f0(
     this: Ptr<CompressedArchiveFile>,
     flags: u32,
 ) -> Ptr<CompressedArchiveFile> {
-    fn_00afbfe0(e, this);
+    e.call(0x00af_bfe0, &args![this]);
     if flags & 1 != 0 {
         free(e, this.addr());
     }
@@ -1627,10 +1643,10 @@ pub fn fn_00afb300(
     }
     e.set(file, NiFile::m_pBuffer, 0);
     let pointer = this.addr() + ArchiveFile::spArchive.off;
-    fn_00afd1b0(e, Ptr::new(pointer), archive);
+    e.call(0x00af_d1b0, &args![pointer, archive]);
     e.set(this, ArchiveFile::iArchiveOffset, offset);
     e.set(bs_file, BSFile::iFileSize, size);
-    fn_00afbfa0(e, this, false);
+    e.call(0x00af_bfa0, &args![this, false]);
     let cap = e.global::<u32>(ARCHIVE_FILE_BUFFER_SIZE);
     let buffer_size = if size > cap && whole != u32::MAX {
         e.global::<u32>(ARCHIVE_FILE_BUFFER_SIZE)
@@ -1638,7 +1654,7 @@ pub fn fn_00afb300(
         size
     };
     e.set(file, NiFile::m_uiBufferAllocSize, buffer_size);
-    fn_00afb5f0(e, this, 0, 0);
+    e.call(0x00af_b5f0, &args![this, 0u32, 0u32]).bool();
     let names_in_data = |e: &mut Engine| {
         let archive = e.get(this, ArchiveFile::spArchive);
         e.mem.u32(archive + Archive::oFlags.off) & NAMES_IN_DATA != 0
@@ -1646,7 +1662,9 @@ pub fn fn_00afb300(
     if whole == u32::MAX || names_in_data(e) {
         let buffer = e.get(file, NiFile::m_pBuffer);
         let alloc_size = e.get(file, NiFile::m_uiBufferAllocSize);
-        let read = fn_00afb7a0(e, this, Ptr::new(buffer), alloc_size, 0);
+        let read = e
+            .call(0x00af_b7a0, &args![this, buffer, alloc_size, 0u32])
+            .u32();
         e.set(file, NiFile::m_uiBufferReadSize, read);
         if names_in_data(e) {
             let buffer = e.get(file, NiFile::m_pBuffer);
@@ -1694,11 +1712,14 @@ pub fn fn_00afc430(
     size: u32,
     whole: u32,
 ) -> Ptr<CompressedArchiveFile> {
-    fn_00afb300(e, this.cast(), name, archive, offset, size, whole);
+    e.call(
+        0x00af_b300,
+        &args![this, name, archive, offset, size, whole],
+    );
     e.mem.set_u32(this.addr(), COMPRESSED_ARCHIVE_FILE_VTABLE);
-    fn_00afc620(e, this, false);
+    e.call(0x00af_c620, &args![this, false]);
     let size_field = this.addr() + CompressedArchiveFile::iUncompressedFileSize.off;
-    fn_00afbbf0(e, this.cast(), Ptr::new(size_field), 4);
+    e.call(0x00af_bbf0, &args![this, size_field, 4u32]).u32();
     let block = allocate(e, Z_STREAM_BLOCK_SIZE);
     e.set(this, CompressedArchiveFile::pZStream, block);
     for offset in [0x20, 0x24, 0x28, 4, 0] {
@@ -1964,7 +1985,9 @@ pub fn fn_00afc0e0(
                 e.call(NI_FILE_FLUSH, &args![this]);
                 let own_buffer = e.get(file, NiFile::m_pBuffer);
                 let alloc_size = e.get(file, NiFile::m_uiBufferAllocSize);
-                let read = fn_00afb7a0(e, this.cast(), Ptr::new(own_buffer), alloc_size, 0);
+                let read = e
+                    .call(0x00af_b7a0, &args![this, own_buffer, alloc_size, 0u32])
+                    .u32();
                 e.set(file, NiFile::m_uiBufferReadSize, read);
             }
         }
@@ -2072,7 +2095,7 @@ pub fn fn_00af96d0(e: &mut Engine, this: Ptr<Archive>, directory: u32, file: u32
     e.set(this, Archive::pFileNameStringArray, block);
     let mode = e.global::<u32>(NAME_TABLE_MODE);
     let names_flag = (e.get(this, Archive::oFlags) & 0x20 != 0) as u8;
-    if fn_00afb170(e, this.cast(), names_flag, mode) != 0 {
+    if e.call(0x00af_b170, &args![this, names_flag, mode]).u8() != 0 {
         let position = e
             .get(this, Archive::iFileNameArrayOffset)
             .wrapping_add(offset_of(e));
@@ -2875,7 +2898,7 @@ fn hash_listed(e: &mut Engine, array: u32, value: u32) -> bool {
         let hash = e
             .mem
             .u32(e.mem.u32(array + 4).wrapping_add(index.wrapping_mul(4)));
-        if fn_00afce90(e, Ptr::new(hash), Ptr::new(value)) == 0 {
+        if e.call(0x00af_ce90, &args![hash, value]).i32() == 0 {
             return true;
         }
         index += 1;
@@ -2968,7 +2991,7 @@ pub fn fn_00afd020(e: &mut Engine, this: Ptr<Archive>) -> bool {
     let ask = |e: &mut Engine, bit: u32, word: u32| {
         let flag = (e.get(this, Archive::oFlags) & bit != 0) as u8;
         let mode = e.global::<u32>(word);
-        fn_00afb170(e, this.cast(), flag, mode) != 0
+        e.call(0x00af_b170, &args![this, flag, mode]).u8() != 0
     };
     let wanted = e.global::<u8>(FLAG_011ACDF9) != 0
         || e.global::<u8>(FLAG_SET_BY_00AF4460) != 0
@@ -3002,7 +3025,7 @@ pub fn fn_00af6e50(e: &mut Engine, array: Ptr, low: i32, high: i32) {
     while low < high {
         loop {
             let value = e.mem.u32(slot(high));
-            if fn_00afce90(e, Ptr::new(value), Ptr::new(pivot)) < 0 || low >= high {
+            if compare_inline(e, Ptr::new(value), Ptr::new(pivot)) < 0 || low >= high {
                 break;
             }
             high -= 1;
@@ -3014,7 +3037,7 @@ pub fn fn_00af6e50(e: &mut Engine, array: Ptr, low: i32, high: i32) {
         }
         loop {
             let value = e.mem.u32(slot(low));
-            if fn_00afce90(e, Ptr::new(value), Ptr::new(pivot)) > 0 || low >= high {
+            if compare_inline(e, Ptr::new(value), Ptr::new(pivot)) > 0 || low >= high {
                 break;
             }
             low += 1;
@@ -3098,7 +3121,7 @@ pub fn fn_00af7060(
         while file < e.mem.u32(directory + 8) {
             let entry = (file << 4).wrapping_add(e.mem.u32(directory + 0xc));
             if e.call(VALID_FILE, &args![archive, entry, false]).bool() {
-                let compared = fn_00afcf00(e, pattern_hash, Ptr::new(entry));
+                let compared = e.call(0x00af_cf00, &args![pattern_hash, entry]).i32();
                 if compared == 0 {
                     let mut listed = false;
                     if count != 0 {
@@ -3109,7 +3132,7 @@ pub fn fn_00af7060(
                             step = high.wrapping_sub(low) >> 1;
                             let middle = low.wrapping_add(step);
                             let name = e.mem.u32(names.wrapping_add(middle.wrapping_mul(4)));
-                            let order = fn_00afce90(e, Ptr::new(entry), Ptr::new(name));
+                            let order = compare_inline(e, Ptr::new(entry), Ptr::new(name));
                             if order > 0 {
                                 low = middle;
                             } else if order < 0 {
@@ -3649,7 +3672,7 @@ pub fn fn_00af7eb0(
     per_file: u8,
 ) -> Ptr<Archive> {
     let header = this.addr() + Archive::iTag.off;
-    fn_00afd8b0(e, Ptr::new(header));
+    e.call(0x00af_d8b0, &args![header]);
     e.set(this, Archive::pDirectories, 0);
     e.call(
         BSFILE_CONSTRUCTOR,
@@ -3753,7 +3776,7 @@ fn read_tables(e: &mut Engine, this: Ptr<Archive>) {
     let count = e.get(this, Archive::iDirectories);
     let directories = e.get(this, Archive::pDirectories);
     read_through_pointer(e, this, directories, count << 4);
-    if e.get(this, Archive::oFlags) & 1 != 0 && fn_00afd020(e, this) {
+    if e.get(this, Archive::oFlags) & 1 != 0 && e.call(0x00af_d020, &args![this]).bool() {
         update_archive_flag(e, this, 0x10, true);
         let old = e.get(this, Archive::pDirectoryStringArray);
         free(e, old);
@@ -3766,7 +3789,7 @@ fn read_tables(e: &mut Engine, this: Ptr<Archive>) {
         let block = allocate(e, words(count));
         e.set(this, Archive::pDirectoryStringOffsets, block);
     }
-    if e.get(this, Archive::oFlags) & 2 != 0 && fn_00afd020(e, this) {
+    if e.get(this, Archive::oFlags) & 2 != 0 && e.call(0x00af_d020, &args![this]).bool() {
         update_archive_flag(e, this, 0x20, true);
         let old = e.get(this, Archive::pFileNameStringArray);
         free(e, old);
@@ -3797,7 +3820,7 @@ fn read_tables(e: &mut Engine, this: Ptr<Archive>) {
             if e.get(this, Archive::oFlags) & 1 != 0 {
                 read_through_pointer(e, this, length_byte, 1);
                 let length = u32::from(e.mem.u8(length_byte));
-                if fn_00afd020(e, this) {
+                if e.call(0x00af_d020, &args![this]).bool() {
                     let target = e
                         .get(this, Archive::pDirectoryStringArray)
                         .wrapping_add(name_offset);
@@ -3834,7 +3857,7 @@ fn read_tables(e: &mut Engine, this: Ptr<Archive>) {
             e.get(this.cast::<BSFile>(), BSFile::iTrueFilePos)
         };
         e.set(this, Archive::iFileNameArrayOffset, start);
-        if fn_00afd020(e, this) {
+        if e.call(0x00af_d020, &args![this]).bool() {
             let strings = e.get(this, Archive::pFileNameStringArray);
             let length = e.get(this, Archive::iFileNamesLength);
             read_through_pointer(e, this, strings, length);
@@ -4264,7 +4287,7 @@ fn pick_file_in_directory(
                             .bool()
                 };
                 if matches {
-                    fn_00afc770(e, Ptr::new(found), Ptr::new(current));
+                    e.call(0x00af_c770, &args![found, current]);
                     let archive = Ptr::<Archive>::new(e.mem.u32(found));
                     entry =
                         (e.mem.u32(index) << 4).wrapping_add(e.get(archive, Archive::pDirectories));
@@ -4374,7 +4397,7 @@ pub fn fn_00af7800(e: &mut Engine, path: u32, out: u32, types: u32) -> bool {
 pub fn fn_00af7e80(e: &mut Engine, name: u32, hash: u32) -> bool {
     e.with_stack(8, |e, local| {
         e.call(HASH_CONSTRUCTOR, &args![local, name, 0u32]);
-        fn_00afcf00(e, Ptr::new(hash), local) == 0
+        e.call(0x00af_cf00, &args![hash, local]).i32() == 0
     })
 }
 
@@ -4793,21 +4816,21 @@ pub fn fn_00afc960(e: &mut Engine, this: Ptr, item: Ptr) {
             let next = e.mem.u32(head + 4);
             let after = e.mem.u32(next + 4);
             e.mem.set_u32(head + 4, after);
-            fn_00afc770(e, this, Ptr::new(next));
+            e.call(0x00af_c770, &args![this, next]);
             e.mem.set_u32(next + 4, 0);
             if next != 0 {
-                fn_00afc7f0(e, Ptr::new(next));
+                e.call(0x00af_c7f0, &args![next]);
                 free(e, next);
             }
         } else {
-            fn_00afd1b0(e, this, 0);
+            e.call(0x00af_d1b0, &args![this, 0u32]);
         }
     } else {
         let after = e.mem.u32(node + 4);
         e.mem.set_u32(previous + 4, after);
         e.mem.set_u32(node + 4, 0);
         if node != 0 {
-            fn_00afc7f0(e, Ptr::new(node));
+            e.call(0x00af_c7f0, &args![node]);
             free(e, node);
         }
     }
@@ -4868,7 +4891,7 @@ pub fn bs_simple_array_bs_hash_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00afcdc0(e, this);
+    e.call(0x00af_cdc0, &args![this]);
     if flags & 1 != 0 {
         free(e, this.addr());
     }

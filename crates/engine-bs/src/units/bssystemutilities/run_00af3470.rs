@@ -88,7 +88,7 @@ pub fn fn_00af35e0(e: &mut Engine) -> u32 {
     let guard = e.global::<u32>(STRINGS_GUARD);
     if guard & 1 == 0 {
         e.set_global::<u32>(STRINGS_GUARD, guard | 1);
-        fn_00af3570(e, STRINGS);
+        e.call(0x00af_3570, &args![STRINGS]).u32();
         e.call(ATEXIT, &args![STRINGS_ATEXIT]);
     }
     STRINGS

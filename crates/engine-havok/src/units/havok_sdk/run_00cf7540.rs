@@ -488,7 +488,10 @@ fn run_merges(e: &mut Engine, queue: u32) {
     }
     if (pending as i32) > 1 {
         let data = e.mem.u32(queue + 0x10);
-        e.call(0x00cf_8510, &args![data, 0, pending as i32 - 1, COMPARE_MERGES]);
+        e.call(
+            0x00cf_8510,
+            &args![data, 0, pending as i32 - 1, COMPARE_MERGES],
+        );
     }
     if e.mem.u32(queue + 0x14) == 0 {
         return;

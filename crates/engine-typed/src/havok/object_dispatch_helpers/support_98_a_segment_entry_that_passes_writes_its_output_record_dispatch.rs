@@ -202,7 +202,7 @@ fn case_one_two(e: &Engine, edi: u32, esi: u32) -> Closest {
     let x5 = shufps(x5, x1, 0xaa); // 00dae569: SHUFPS XMM5,XMM1,0xaa
     let x5 = addss(x5, x3); // 00dae56d: ADDSS XMM5,XMM3
     let d_7c = x5[0].to_bits(); // 00dae571: MOVSS dword ptr [ESP + 0x7c],XMM5
-    let product = rounded(limit * x87_m32(d_7c));
+    let product = x87_mul(limit, x87_m32(d_7c));
     if st0_below(product, l4) {
         return Closest::rejected();
     }
@@ -401,7 +401,7 @@ fn case_two_one(e: &Engine, edi: u32, esi: u32) -> Closest {
     let x5 = shufps(x5, x1, 0xaa); // 00dae83b: SHUFPS XMM5,XMM1,0xaa
     let x5 = addss(x5, x3); // 00dae83f: ADDSS XMM5,XMM3
     let d_80 = x5[0].to_bits(); // 00dae843: MOVSS dword ptr [ESP + 0x80],XMM5
-    let product = rounded(limit * x87_m32(d_80));
+    let product = x87_mul(limit, x87_m32(d_80));
     if st0_below(product, l4) {
         return Closest::rejected();
     }
@@ -652,11 +652,11 @@ pub fn a_segment_entry_that_passes_writes_its_output_record(
             let sum = addss(shufps(product, product, 0x55), product);
             let total = addss(shufps(product, product, 0xaa), sum);
             let s = x87_load32(total[0].to_bits());
-            let gap = store_float(rounded(depth - s));
+            let gap = store_float(x87_sub(depth, s));
             let base = x87_load32(e.mem.u32(points + 0x110));
             let gap_vec = [f32::from_bits(gap), 0.0, 0.0, 0.0];
-            let both = store_float(rounded(base + x87_m32(e.mem.u32(points + 0x114))));
-            let rest = x87_load32(store_float(rounded(s - x87_m32(both))));
+            let both = store_float(x87_add(base, x87_m32(e.mem.u32(points + 0x114))));
+            let rest = x87_load32(store_float(x87_sub(s, x87_m32(both))));
             let limit = x87_load32(e.mem.u32(points + 0x118));
             if st0_above(limit, rest) {
                 let x2 = mulps(shufps(gap_vec, gap_vec, 0), closest.x7);
@@ -715,11 +715,7 @@ pub fn a_segment_entry_that_passes_writes_its_output_record(
     }
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;
 
 use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 

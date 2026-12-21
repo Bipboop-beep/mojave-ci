@@ -4,10 +4,7 @@ use crate::havok::rigid_body_serialization::bhkragdollpenetrationutil_link::syst
 use engine_core::prelude::*;
 const BUDGET_SECONDS: u32 = 0x0126_82b4;
 
-const GET_TIMER: u32 = 0x00aa_4d80;
-
 const MILLISECONDS: u32 = 0x0101_7b70;
-
 
 const TICK_SCALE: u32 = 0x011a_c39c;
 
@@ -25,16 +22,16 @@ pub fn restarting_detection_marks_every_system_and_resets_the_timer(
         engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_fa20, crate::havok::pair_sorting_helpers::support_92_fills_the_array_with_ones_and_clears_the_flag_group::fills_the_array_with_ones_and_clears_the_flag(e,crate::word_as(detector)));
         index += 1;
     }
-    let budget = e.global::<f32>(BUDGET_SECONDS);
+    let seconds = x87_load32(e.global::<u32>(BUDGET_SECONDS));
     let milliseconds = e.global::<f64>(MILLISECONDS);
-    let budget = crate::native::to_float(f64::from(x87_quiet(budget)) * milliseconds);
-    let now = e.call(GET_TIMER, &args![]).u64();
+    let budget = X87Ext::load64(x87_mul(seconds, milliseconds)).store32();
+    let now = engine_core::typed_call!(crate::bs_core::FAMILY, 0x00aa_4d80, crate::bs_core::bsprecisiontimer::bs_precision_timer_get_timer(e); registers ).u64();
     e.set(this, BhkRagdollPenetrationUtil::timerStart, now);
-    let scale = e.global::<f32>(TICK_SCALE);
+    let scale = x87_load32(e.global::<u32>(TICK_SCALE));
     let ticks = engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_62f6,
-        crate::crt::math::ftol2_x87(e, f64::from(scale) * f64::from(budget))
+        crate::crt::math::ftol2_x87(e, x87_mul(scale, x87_m32(budget)))
     );
     e.set(this, BhkRagdollPenetrationUtil::timerLimit, ticks);
 }

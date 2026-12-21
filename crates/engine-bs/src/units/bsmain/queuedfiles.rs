@@ -178,7 +178,7 @@ pub fn fn_00c3c620(e: &mut Engine, this: u32) {
 /// `QueuedChildren` vtable and no finished children. Answers `this`.
 pub fn fn_00c3c4e0(e: &mut Engine, this: u32) -> u32 {
     e.mem.set_u32(this, SIMPLE_ARRAY_VTABLE);
-    fn_00c3d780(e, this, 5, 0);
+    e.call(0x00c3_d780, &args![this, 5u32, 0u32]);
     e.mem.set_u32(this, QUEUED_CHILDREN_VTABLE);
     e.mem.set_u32(this + CHILDREN_FINISHED, 0);
     this
@@ -190,7 +190,7 @@ pub fn fn_00c3c4e0(e: &mut Engine, this: u32) -> u32 {
 /// `QueuedParents` vtable. Answers `this`.
 pub fn fn_00c3c540(e: &mut Engine, this: u32) -> u32 {
     e.mem.set_u32(this, SIMPLE_ARRAY_VTABLE);
-    fn_00c3d780(e, this, 5, 0);
+    e.call(0x00c3_d780, &args![this, 5u32, 0u32]);
     e.mem.set_u32(this, QUEUED_PARENTS_VTABLE);
     this
 }
@@ -204,7 +204,7 @@ fn add_counted(e: &mut Engine, array: u32, file: u32) {
         if file != 0 {
             e.call(INTERLOCKED_INCREMENT, &args![file + REF_COUNT]);
         }
-        fn_00c3d4f0(e, array, local);
+        e.call(0x00c3_d4f0, &args![array, local]);
         let held = e.mem.u32(local);
         if held != 0 {
             e.call(POINTER_RELEASE, &args![held]);
@@ -222,7 +222,11 @@ pub fn fn_00c3c700(e: &mut Engine, this: u32, child: u32) {
         let block = e
             .call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0x14u32])
             .u32();
-        let array = if block != 0 { fn_00c3c4e0(e, block) } else { 0 };
+        let array = if block != 0 {
+            e.call(0x00c3_c4e0, &args![block]).u32()
+        } else {
+            0
+        };
         e.mem.set_u32(this + CHILDREN, array);
     }
     let array = e.mem.u32(this + CHILDREN);
@@ -240,7 +244,11 @@ pub fn fn_00c3c7e0(e: &mut Engine, this: u32, parent: u32) {
         let block = e
             .call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0x10u32])
             .u32();
-        let array = if block != 0 { fn_00c3c540(e, block) } else { 0 };
+        let array = if block != 0 {
+            e.call(0x00c3_c540, &args![block]).u32()
+        } else {
+            0
+        };
         e.mem.set_u32(this + ADDITIONAL_PARENTS, array);
     } else {
         let array = e.mem.u32(this + ADDITIONAL_PARENTS);
@@ -260,7 +268,7 @@ pub fn fn_00c3c7e0(e: &mut Engine, this: u32, parent: u32) {
     }
     let array = e.mem.u32(this + ADDITIONAL_PARENTS);
     add_counted(e, array, parent);
-    fn_00c3c700(e, parent, this);
+    e.call(0x00c3_c700, &args![parent, this]);
 }
 
 // Translated from 00c3c930 (PC disassembly, FalloutNV.exe 1.4.0.525)
@@ -411,7 +419,7 @@ pub fn queued_file_cancel(e: &mut Engine, this: u32, state: u32, parent: u32) {
 /// `QueuedFileEntry` constructor): `QueuedFile::QueuedFile(task_argument)`, the
 /// `QueuedFileEntry` vtable, no file name and no file entry. Answers `this`.
 pub fn fn_00c3ce60(e: &mut Engine, this: u32, task_argument: u32) -> u32 {
-    queued_file_queued_file(e, this, task_argument);
+    e.call(0x00c3_c590, &args![this, task_argument]);
     e.mem.set_u32(this, QUEUED_FILE_ENTRY_VTABLE);
     e.mem.set_u32(this + FILE_NAME, 0);
     e.mem.set_u32(this + FILE_ENTRY, 0);
@@ -426,7 +434,7 @@ pub fn fn_00c3cea0(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, QUEUED_FILE_ENTRY_VTABLE);
     let name = e.mem.u32(this + FILE_NAME);
     e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, name]);
-    fn_00c3c620(e, this);
+    e.call(0x00c3_c620, &args![this]);
 }
 
 // Translated from 00c3cee0 (PC disassembly, FalloutNV.exe 1.4.0.525)
@@ -464,12 +472,12 @@ pub fn fn_00c3cf60(e: &mut Engine, this: u32, archive: u32) {
         let path = frame.addr();
         let first = path + 0x10c;
         let second = path + 0x118;
-        fn_00c3d090(e, this, archive, path);
+        e.call(0x00c3_d090, &args![this, archive, path]);
         e.call(SPLIT_PATH, &args![path, first, second]);
         let entry = e
             .call(ARCHIVE_FIND_ENTRY, &args![archive, first, second, path])
             .u32();
-        fn_00c3cf40(e, this, entry);
+        e.call(0x00c3_cf40, &args![this, entry]);
     });
 }
 
@@ -490,7 +498,7 @@ pub fn queued_file_entry_get_file(e: &mut Engine, this: u32, archive: u32, mode:
     if e.mem.u32(this + FILE_NAME) != 0 && file == 0 {
         file = e.with_stack(0x104, |e, buffer| {
             let path = buffer.addr();
-            fn_00c3d090(e, this, archive, path);
+            e.call(0x00c3_d090, &args![this, archive, path]);
             e.call(FILE_FINDER_GET_FILE, &args![path, 0u32, u32::MAX, mode])
                 .u32()
         });
@@ -516,7 +524,7 @@ pub fn fn_00c3d090(e: &mut Engine, this: u32, archive: u32, buffer: u32) {
 /// `fn_00c3c520`, then frees `this` to the memory manager when bit 0 of `flags` is set.
 /// Answers `this`.
 pub fn queued_children_scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    fn_00c3c520(e, Ptr::new(this));
+    e.call(0x00c3_c520, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }
@@ -527,7 +535,7 @@ pub fn queued_children_scalar_deleting_destructor(e: &mut Engine, this: u32, fla
 /// `QueuedParents` scalar deleting destructor (Xbox PDB; `thiscall`, one word, `RET 4`):
 /// `fn_00c3c570`, then frees `this` when bit 0 of `flags` is set. Answers `this`.
 pub fn queued_parents_scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    fn_00c3c570(e, Ptr::new(this));
+    e.call(0x00c3_c570, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }
@@ -538,7 +546,7 @@ pub fn queued_parents_scalar_deleting_destructor(e: &mut Engine, this: u32, flag
 /// `QueuedFile` scalar deleting destructor (Xbox PDB; `thiscall`, one word, `RET 4`):
 /// `fn_00c3c620`, then frees `this` when bit 0 of `flags` is set. Answers `this`.
 pub fn queued_file_scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    fn_00c3c620(e, this);
+    e.call(0x00c3_c620, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }
@@ -593,7 +601,7 @@ fn generate_key(e: &mut Engine, this: u32, offset_bits: u32) {
 /// assigned the pointer `*file` holds (the old one released, the new one counted up when
 /// they differ). Answers the index.
 pub fn fn_00c3d4f0(e: &mut Engine, this: u32, file: u32) -> u32 {
-    let index = fn_00c3d6c0(e, this);
+    let index = e.call(0x00c3_d6c0, &args![this]).u32();
     let slot = e.mem.u32(this + BUFFER).wrapping_add(index.wrapping_mul(4));
     construct_null_pointer(e, slot);
     let slot = e.mem.u32(this + BUFFER).wrapping_add(index.wrapping_mul(4));
@@ -632,7 +640,7 @@ pub fn fn_00c3d6c0(e: &mut Engine, this: u32) -> u32 {
                 reserved << 1
             };
             let size = e.mem.u32(this + SIZE);
-            fn_00c3d870(e, this, grown, size);
+            e.call(0x00c3_d870, &args![this, grown, size]);
             e.mem.set_u32(this + RESERVED, grown);
         }
     }
@@ -700,7 +708,7 @@ pub fn fn_00c3d870(e: &mut Engine, this: u32, capacity: u32, count: u32) {
 /// the `BSSimpleArray` vtable, then `fn_00c3d980(1)`.
 pub fn fn_00c3d930(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, SIMPLE_ARRAY_VTABLE);
-    fn_00c3d980(e, this, 1);
+    e.call(0x00c3_d980, &args![this, 1u32]);
 }
 
 // Translated from 00c3d980 (PC disassembly, FalloutNV.exe 1.4.0.525)
@@ -859,7 +867,7 @@ fn write_description(
 /// destructor ([`fn_00c3cea0`]) and, when bit 0 of `flags` is set, `this` given back to the
 /// memory manager. Answers `this`.
 pub fn queued_file_entry_scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    fn_00c3cea0(e, this);
+    e.call(0x00c3_cea0, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }
@@ -904,7 +912,7 @@ pub fn fn_00c3d5e0(e: &mut Engine, this: u32, index: u32, count: u32) {
 /// `thiscall`, `RET 4`): the destructor ([`fn_00c3d930`]) and, when bit 0 of `flags` is set,
 /// `this` given back to the memory manager. Answers `this`.
 pub fn bs_simple_array_scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    fn_00c3d930(e, this);
+    e.call(0x00c3_d930, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }

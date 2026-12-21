@@ -3,7 +3,6 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 const COLOR_SCALE: u32 = 0x0101_e568;
 
-
 // Typed from 00cabb30
 pub fn hk_color_rgb_from_floats(
     e: &mut Engine,

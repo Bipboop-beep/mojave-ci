@@ -723,7 +723,6 @@ const FLAG_MOVEMENT_UPDATED: u8 = 1;
 const FLAG_SCENE_GRAPH_PENDING: u8 = 2;
 
 const PLAYER_SINGLETON: u32 = 0x011d_ea3c;
-const NODE_FIND_OBJECT: u32 = 0x00c4_b310;
 const SETTING_BYTE_ADDRESS: u32 = 0x0040_8d60;
 const SETTING_BYTE_OBJECT: u32 = 0x0126_7c30;
 const FLOAT_MAX: u32 = 0x0101_d890;
@@ -845,7 +844,17 @@ pub fn node_set_flag(e: &mut Engine, this: Ptr, flag: u8) {
 /// Finds the object called `name` under `root` (`00c4b310(root, name, 1)`); the reference is not
 /// used.
 pub fn find_object(e: &mut Engine, _this: Ptr, root: Ptr, name: u32) -> u32 {
-    e.call(NODE_FIND_OBJECT, &args![root, name, 1u32]).u32()
+    engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c4_b310,
+        crate::geometry::utilities::lookup_text(
+            e,
+            crate::word_as(root),
+            crate::word_as(name),
+            crate::word_as(1u32)
+        );
+        words root, name, 1u32
+    )
 }
 
 // Typed from 00491040

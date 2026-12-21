@@ -10,13 +10,11 @@ const KEY_DISPLAY_ID: u32 = 0x1134;
 
 const PROCESS_ID: u32 = 0x0126_8fe0;
 
-
 const OPTIONS_NAME: u32 = 0x010d_1a88;
 
 const BUILD_FAILED_TEXT: u32 = 0x010d_196c;
 
 const DIAGNOSTIC_SINK: u32 = 0x0126_8360;
-
 
 const KEY_1135: u32 = 0x1135;
 

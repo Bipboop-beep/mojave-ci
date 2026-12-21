@@ -17,7 +17,7 @@ fn corner_words(offset: Vec4, corner: Vec4, scale: Vec4, upper: Vec4, lower: Vec
 }
 
 fn float_to_word(value: f32) -> u32 {
-    u32::from_ne_bytes(engine_core::x87::fistp(f64::from(value)).to_ne_bytes())
+    u32::from_ne_bytes(engine_core::x87::x87_fistp32(f64::from(value)).to_ne_bytes())
 }
 
 type Vec4 = [f32; 4];
@@ -91,9 +91,9 @@ pub fn hkp_collidable_mediator_project_primitive(
         let world = e.mem.u32(owner + 8);
         let shape = e.mem.u32(base);
         let transform = e.mem.u32(base + 8);
-        let broad_phase = e.mem.u32(world + 0x78);
         e.with_stack(0x20, |e, aabb| {
             e.vcall(shape, 0x1c, &args![transform, 0.0f32, aabb]);
+            let broad_phase = e.mem.u32(world + 0x78);
             let low = load_vec(e, aabb.addr());
             let high = load_vec(e, aabb.addr() + 0x10);
             let offset_low = load_vec(e, broad_phase + 0x20);

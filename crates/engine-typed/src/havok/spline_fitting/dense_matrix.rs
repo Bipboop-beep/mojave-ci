@@ -147,12 +147,13 @@ fn allocator(e: &mut Engine) -> Ptr {
     Ptr::new(e.mem.u32(router.wrapping_add(16)))
 }
 // Typed from 00e58b50
-pub fn new_sparse(e: &mut Engine, m: Ptr, rows: u32, cols: u32) {
+pub fn new_sparse(e: &mut Engine, m: Ptr, rows: u32, cols: u32) -> Ptr {
     for off in [0, 12, 24] {
         empty(e, m.addr().wrapping_add(off));
     }
     e.mem.set_u32(m.addr().wrapping_add(36), rows);
     e.mem.set_u32(m.addr().wrapping_add(40), cols);
+    m
 }
 // Typed from 00e58b90
 pub fn clear_sparse(e: &mut Engine, m: Ptr) {

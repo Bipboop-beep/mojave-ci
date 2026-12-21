@@ -79,13 +79,6 @@ const QUAT_TRANSFORM_EQUALS: u32 = 0x00a3_91c0;
 const QUAT_TRANSFORM_LOAD_BINARY: u32 = 0x00a3_8bb0;
 const QUAT_TRANSFORM_SAVE_BINARY: u32 = 0x00a3_8b60;
 const QUAT_TRANSFORM_GET_VIEWER_STRINGS: u32 = 0x00a3_8cb0;
-/// The stream: `ResolveLinkID` (`00a64620`), `LoadCStringAsFixedString` (`00a64ea0`),
-/// `LoadFixedString` (`00a64df0`) and `SaveFixedString` (`00a641f0`); `SaveLinkID` (virtual
-/// slot `0x30`) and `RegisterFixedString` (slot `0x20`).
-const RESOLVE_LINK_ID: u32 = 0x00a6_4620;
-const LOAD_CSTRING_AS_FIXED_STRING: u32 = 0x00a6_4ea0;
-const LOAD_FIXED_STRING: u32 = 0x00a6_4df0;
-const SAVE_FIXED_STRING: u32 = 0x00a6_41f0;
 const SLOT_SAVE_LINK_ID: u32 = 0x30;
 const SLOT_REGISTER_FIXED_STRING: u32 = 0x20;
 /// `NiStream::m_uiNifFileVersion` +0xd8, `m_pkIstr` +0x24c and `m_pkOstr` +0x250 (Xbox PDB
@@ -994,20 +987,40 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         let input = (STREAM_INPUT, BINARY_STREAM_READ);
         stream_transfer(e, stream, input.0, input.1, flags, 2, slot.addr());
     });
-    let look_at = e.call(RESOLVE_LINK_ID, &args![stream]).u32();
+    let look_at = engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4620,
+        crate::nimain::stream::resolve_link_id(e, Ptr::new(stream))
+    );
     e.mem.set_u32(object.wrapping_add(LOOK_AT), look_at);
     let name = object.wrapping_add(LOOK_AT_NAME);
     if e.mem.u32(stream.wrapping_add(STREAM_VERSION)) < 0x1401_0001 {
-        e.call(LOAD_CSTRING_AS_FIXED_STRING, &args![stream, name]);
+        engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_4ea0,
+            crate::nimain::stream::load_c_string_as_fixed_string(
+                e,
+                Ptr::new(stream),
+                Ptr::new(name)
+            )
+        );
     } else {
-        e.call(LOAD_FIXED_STRING, &args![stream, name]);
+        engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_4df0,
+            crate::nimain::stream::load_fixed_string(e, Ptr::new(stream), Ptr::new(name))
+        );
     }
     e.call(
         QUAT_TRANSFORM_LOAD_BINARY,
         &args![object.wrapping_add(TRANSFORM), stream],
     );
     for slot in interpolator_slots(object) {
-        let interpolator = e.call(RESOLVE_LINK_ID, &args![stream]).u32();
+        let interpolator = engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_4620,
+            crate::nimain::stream::resolve_link_id(e, Ptr::new(stream))
+        );
         assign_pointer(e, slot, interpolator);
     }
 }
@@ -1033,9 +1046,14 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     });
     let look_at = e.mem.u32(object.wrapping_add(LOOK_AT));
     e.vcall(stream, SLOT_SAVE_LINK_ID, &args![look_at]);
-    e.call(
-        SAVE_FIXED_STRING,
-        &args![stream, object.wrapping_add(LOOK_AT_NAME)],
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_41f0,
+        crate::nimain::stream::save_fixed_string(
+            e,
+            Ptr::new(stream),
+            Ptr::new(object.wrapping_add(LOOK_AT_NAME))
+        )
     );
     e.call(
         QUAT_TRANSFORM_SAVE_BINARY,

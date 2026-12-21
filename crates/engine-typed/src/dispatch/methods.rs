@@ -487,6 +487,20 @@ pub fn get_step(e: &mut Engine, position: Ptr) -> u32 {
 
 // Typed from 00a11ee0
 pub fn bs_simple_array_update_array_resize(e: &mut Engine, this: Ptr) -> u32 {
+    grow_array(e, this, |e, this, grown, size| {
+        typed_call!(
+            super::FAMILY,
+            0x00a0_d0c0,
+            super::menu_arrays::resize_traits(e, this, grown, size)
+        );
+    })
+}
+
+pub(super) fn grow_array(
+    e: &mut Engine,
+    this: Ptr,
+    resize_storage: fn(&mut Engine, Ptr, u32, u32),
+) -> u32 {
     const I_SIZE: u32 = 8;
     const I_RESERVED_SIZE: u32 = 0xc;
     const SLOT: u32 = 4;
@@ -508,7 +522,7 @@ pub fn bs_simple_array_update_array_resize(e: &mut Engine, this: Ptr) -> u32 {
                 reserved << 1
             };
             let size = e.mem.u32(this.byte_add(I_SIZE).addr());
-            e.call(0x00a0_d0c0, &args![this, grown, size]);
+            resize_storage(e, this, grown, size);
             e.mem.set_u32(this.byte_add(I_RESERVED_SIZE).addr(), grown);
         }
     }
@@ -712,12 +726,15 @@ pub fn destruct(e: &mut Engine, this: u32, flags: u32) -> u32 {
     this
 }
 
-// Typed from 00a54370
-pub fn remove_all_destruct(e: &mut Engine, this: u32, flags: u32) -> u32 {
+// Typed from 00a540a0
+pub fn destroy_node_map(e: &mut Engine, this: u32) {
+    release_node_buckets(e, this);
+}
+
+fn release_node_buckets(e: &mut Engine, this: u32) {
     const POINTER_MAP_VTABLE: u32 = 0x0109_a284;
     const MAP_BASE_VTABLE: u32 = 0x0109_a264;
     const FIELD_8: u32 = 8;
-    const MEMORY_MANAGER: u32 = 0x011f_6238;
     e.mem.set_u32(this, POINTER_MAP_VTABLE);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -742,6 +759,12 @@ pub fn remove_all_destruct(e: &mut Engine, this: u32, flags: u32) -> u32 {
         0x00aa_10f0,
         crate::dispatch::object_callbacks::release(e, crate::word_as(buckets))
     );
+}
+
+// Typed from 00a54370
+pub fn remove_all_destruct(e: &mut Engine, this: u32, flags: u32) -> u32 {
+    const MEMORY_MANAGER: u32 = 0x011f_6238;
+    release_node_buckets(e, this);
     if (flags & 1) != 0 {
         e.call(0x00aa_4060, &args![MEMORY_MANAGER, this]);
     }
@@ -1241,7 +1264,11 @@ pub fn get_offset_4(e: &mut Engine, first: u32, second: u32) -> u32 {
 // Typed from 00aaa5b0
 pub fn abstract_heap_destruct(e: &mut Engine, this: u32, flags: u32) -> u32 {
     const MEMORY_MANAGER: u32 = 0x011f_6238;
-    e.call(0x00aa_8da0, &args![this]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_8da0,
+        crate::bs_core::abstract_heap_setup::abstract_heap_destruct(e, crate::word_as(this))
+    );
     if (flags & 1) != 0 {
         e.call(0x00aa_4060, &args![MEMORY_MANAGER, this]);
     }
@@ -1450,7 +1477,15 @@ pub fn initialize_globals_4(e: &mut Engine) {
     let texture = e.mem.u32(HELD_TEXTURE);
     if texture != 0 {
         let manager = e.mem.u32(TEXTURE_MANAGER);
-        e.call(0x00b6_da10, &args![manager, texture]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_da10,
+            crate::shader::texture_pool::give_back(
+                e,
+                crate::word_as(manager),
+                crate::word_as(texture)
+            )
+        );
         e.mem.set_u32(HELD_TEXTURE, 0u32);
     }
 }
@@ -1459,7 +1494,11 @@ pub fn initialize_globals_4(e: &mut Engine) {
 pub fn read_global(e: &mut Engine) -> u32 {
     const IMAGE_SPACE_MANAGER: u32 = 0x011f_91ac;
     let manager = e.mem.u32(IMAGE_SPACE_MANAGER);
-    e.call(0x00b8_b190, &args![manager]).u32()
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00b8_b190,
+        crate::shader::image_space::depth_texture(e, Ptr::new(manager))
+    )
 }
 
 // Typed from 00b4f570
@@ -1514,7 +1553,11 @@ pub fn destruct_3(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const SPEEDTREE_BILLBOARD_VTABLE: u32 = 0x010b_8330;
     const OBJECT_SIZE: u32 = 0x104;
     e.mem.set_u32(this.addr(), SPEEDTREE_BILLBOARD_VTABLE);
-    e.call(0x00b6_7380, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_7380,
+        crate::shader::lighting_textures::destroy(e, crate::word_as(this))
+    );
     if (flags & 1) != 0 {
         engine_core::typed_call!(
             crate::crt::FAMILY,
@@ -2663,6 +2706,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00a4_11f0, ni_float_extra_data_controller_construct() -> Ptr),
         entry!(0x00a5_37f0, ni_bool_data_create_object() -> Ptr),
         entry!(0x00a5_40d0, destruct(u32, u32) -> u32),
+        entry!(0x00a5_40a0, destroy_node_map(u32)),
         entry!(0x00a5_4370, remove_all_destruct(u32, u32) -> u32),
         entry!(0x00a5_4410, ni_t_array_destruct(u32, u32) -> u32),
         entry!(0x00a5_7750, ni_blend_bool_interpolator_construct(Ptr, u32, u32, u32, f32, u32) -> u32),

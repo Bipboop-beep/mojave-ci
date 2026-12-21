@@ -387,15 +387,22 @@ pub fn write_object(
         let swap = e.mem.u8(rules + 1) != e.mem.u8(HOST_ENDIAN_FLAG);
         let data = e.mem.u32(bytes);
         let size = e.mem.u32(bytes + 4);
-        let result = e.call(0x00e0_b850, &args![stream,
-            record,
-            first_low,
-            first_high,
-            class,
-            0,
-            data,
-            size,
-            u32::from(swap)]).i32();
+        let result = e
+            .call(
+                0x00e0_b850,
+                &args![
+                    stream,
+                    record,
+                    first_low,
+                    first_high,
+                    class,
+                    0,
+                    data,
+                    size,
+                    u32::from(swap)
+                ],
+            )
+            .i32();
         e.call(RELOCATION_INFO_DESTRUCT, &args![record]);
         e.call(STREAM_WRITER_DESTRUCT, &args![stream_writer]);
         let allocator = router_allocator(e);

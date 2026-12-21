@@ -24,9 +24,6 @@ const RADIUS: u32 = 0x18;
 const SPHERE_SIZE: u32 = 0x1c;
 /// `BSMultiBoundSphere`'s vtable.
 const SPHERE_VTABLE: u32 = 0x0101_ea8c;
-/// A point's `LoadBinary` (`00a59be0`) and `SaveBinary` (`00a69780`); the stream's float load and
-/// save (`00a26df0`, `00a3da50`), cdecl with the float's address.
-const STREAM_SAVE_FLOAT: u32 = 0x00a3_da50;
 /// `NiGetViewerString` (`00a7d330`), the word at `01203108` it is given, the float overload
 /// (`00a7d550`), a point's (`00a59af0`) and the strings' add (`0096a610`).
 const TYPE_NAME_WORD: u32 = 0x0120_3108;
@@ -171,9 +168,14 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         let arg1 = stream;
         engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_9780, crate::nimain::color::color_save_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
     };
-    e.call(
-        STREAM_SAVE_FLOAT,
-        &args![stream, this.addr().wrapping_add(RADIUS)],
+    typed_call!(
+        crate::anim_keys::FAMILY,
+        0x00a3_da50,
+        crate::anim_keys::key_ops::stream_write_u32(
+            e,
+            stream,
+            Ptr::new(this.addr().wrapping_add(RADIUS))
+        )
     );
 }
 

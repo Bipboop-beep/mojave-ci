@@ -1112,7 +1112,7 @@ pub fn fn_00b8a1a0(e: &mut Engine, _this: Ptr, state: Ptr) {
 /// `010afe18` slot +0), `thiscall`, `RET 4`. Runs the destructor (`00b88670`) and, when bit 0
 /// of the flags is set, frees the 0xf0 bytes (`00aa1460`). Answers `this`.
 pub fn fn_00b8a360(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b88670(e, this);
+    e.call(0x00b8_8670, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_FREE_00AA1460, &args![this, 0xf0u32]);
     }
@@ -1133,9 +1133,9 @@ pub fn fn_00b884b0(e: &mut Engine, this: Ptr) {
 // Translated from 00b89960 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `SkyShader::ReloadShaders` (Xbox PDB), `thiscall`, no stack words: `LoadShaders`, then
 /// `LoadStagesAndPasses` (a tail jump; the Xbox PDB declares the method `void`).
-pub fn sky_shader_reload_shaders(e: &mut Engine, this: Ptr) {
-    sky_shader_load_shaders(e, this);
-    sky_shader_load_stages_and_passes(e, this);
+pub fn sky_shader_reload_shaders(e: &mut Engine, this: Ptr) -> bool {
+    e.call(0x00b8_74f0, &args![this]);
+    e.call(0x00b8_87c0, &args![this]).bool()
 }
 
 /// The quad `00b899a0` builds: the corner coordinates (-1.0 at `01012054`, 0.99999899 at
@@ -1304,7 +1304,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
         entry!(0x00b8_84b0, fn_00b884b0(Ptr)),
         entry!(0x00b8_84e0, fn_00b884e0(Ptr, u32)),
-        entry!(0x00b8_9960, sky_shader_reload_shaders(Ptr)),
+        entry!(0x00b8_9960, sky_shader_reload_shaders(Ptr) -> bool),
         entry!(0x00b8_99a0, fn_00b899a0(u32)),
         entry!(0x00b8_8670, fn_00b88670(Ptr)),
         entry!(0x00b8_87b0, fn_00b887b0() -> Ptr),
@@ -1837,7 +1837,7 @@ mod n071_tests {
         e.register(GCVT, |_, _| Ret::default());
         e.map(0x011f_f000, 0x1000);
         let this = e.mem.alloc(0xe4);
-        e.call(0x00b8_9960, &args![this]);
+        assert!(e.call(0x00b8_9960, &args![this]).bool());
         let log = order(&e);
         let compiles = log
             .iter()

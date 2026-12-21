@@ -428,6 +428,7 @@ fn door_lock_owner_check_for_an_actor() {
         e.mem.set_u32(this + 0x14, global);
         vec![this, actor, case.word(5)]
     })
+    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
 }
@@ -591,6 +592,7 @@ fn door_lock_owner_check_for_lock_data() {
         let d = if case.word(0) != 0 { d } else { 0 };
         vec![this, d, case.word(5)]
     })
+    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
 }

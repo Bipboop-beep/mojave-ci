@@ -36,7 +36,6 @@ const BOTTOM_FACTOR: u32 = 0x0109_7800;
 const VTABLE: u32 = 0x0109_780c;
 const SET_VIEW_FRUSTUM: u32 = 0x00a6_faf0;
 const CRT_ATAN: u32 = 0x00ec_9050;
-const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 /// `InterlockedIncrement` / `InterlockedDecrement` (import slots) and `NiRefObject::DeleteThis`
 /// (virtual slot 1).
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
@@ -115,7 +114,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     if e.mem.u32(stream.addr().wrapping_add(STREAM_VERSION)) >= VERSION_WITH_INTERPOLATOR {
         return;
     }
-    let data = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let data = engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    );
     let block = engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00aa_13e0,

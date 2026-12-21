@@ -45,12 +45,12 @@ pub fn nothing_beyond_the_record_is_written(
     let forty = f64::from(n.wrapping_mul(40) as f32);
     let scale: f64 = e.mem.f64(MINUS_SIXTH_TENTHS);
     let sixty_fourth: f64 = e.mem.f64(ONE_SIXTY_FOURTH);
-    let first_shift = fistp_truncate_low(rounded(rounded(scale * forty) * sixty_fourth));
+    let first_shift = fistp_truncate_low(x87_mul(x87_mul(scale, forty), sixty_fourth));
     let d = c.wrapping_sub(first_shift) & 0xffff_fff0;
     e.mem.set_u32(out + 0x30, d);
     e.mem.set_u32(out + 0x24, d);
     let second_scale: f64 = e.mem.f64(MINUS_FOUR_TENTHS);
-    let second_shift = fistp_truncate_low(rounded(sixty_fourth * rounded(forty * second_scale)));
+    let second_shift = fistp_truncate_low(x87_mul(sixty_fourth, x87_mul(forty, second_scale)));
     let f = d.wrapping_sub(second_shift) & 0xffff_fff0;
     e.mem.set_u32(out + 0x14, aligned_start);
     let stored_c = e.mem.u32(out + 0x20);
@@ -65,5 +65,3 @@ pub fn nothing_beyond_the_record_is_written(
     e.mem.set_u32(out + 0x38, stored_d);
     e.mem.set_u32(out + 0x3c, stored_d);
 }
-
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;

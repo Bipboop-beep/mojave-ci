@@ -40,7 +40,6 @@ fn profile_record(e: &mut Engine, label: u32) {
     }
 }
 
-
 /// Calls slot `slot` of the listener at `listener` with each entity of the array at
 /// `island + 0x48` (the count is `+0x4C`); the array and the count are read again at every step.
 fn for_each_entity(e: &mut Engine, listener: u32, island: u32, slot: u32) {

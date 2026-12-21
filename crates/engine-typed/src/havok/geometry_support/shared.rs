@@ -62,9 +62,7 @@ pub(super) fn sub4_sse(a: Vec4, b: Vec4) -> Vec4 {
     engine_core::sse::subps(a, b)
 }
 
-pub(super) fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+pub(super) use engine_core::x87::x87_store32 as store_float;
 pub(super) fn store_array_vtables(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, 0x010e_90e8);
     e.mem.set_u32(this.wrapping_add(8), 0x010e_90dc);
@@ -185,7 +183,4 @@ pub(super) fn unpckhps(dst: Vec4, src: Vec4) -> Vec4 {
 pub(super) fn unpcklps(dst: Vec4, src: Vec4) -> Vec4 {
     [dst[0], src[0], dst[1], src[1]]
 }
-pub(super) fn sum3(v: Vec4) -> f32 {
-    let low = v[1] + v[0];
-    v[2] + low
-}
+pub(super) use crate::havok::maths::sum3;

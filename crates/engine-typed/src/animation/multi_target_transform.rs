@@ -67,8 +67,6 @@ const BLEND_INTERPOLATOR_COPY_MEMBERS: u32 = 0x00a4_0aa0;
 /// `NiTransformInterpolator`'s constructor and `NiQuaternion::FromRotation`.
 const TRANSFORM_INTERPOLATOR_CONSTRUCT: u32 = 0x00a3_fae0;
 const QUATERNION_FROM_ROTATION: u32 = 0x00a6_df40;
-/// `NiStream::ResolveLinkID` (`this` = the stream).
-const STREAM_RESOLVE_LINK_ID: u32 = 0x00a6_4620;
 /// `NiGetViewerString` and `NiGetViewerString_ov6`, the viewer-string array's growth and store,
 /// and the `"m_usNumInterps"` text.
 const GET_VIEWER_STRING_OV6: u32 = 0x00a7_d490;
@@ -794,7 +792,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     let mut index = 0u16;
     if 0 < e.mem.u16(this.addr().wrapping_add(COUNT)) {
         loop {
-            let link = e.call(STREAM_RESOLVE_LINK_ID, &args![stream]).u32();
+            let link = typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_4620,
+                crate::nimain::stream::resolve_link_id(e, stream.cast())
+            );
             let targets = e.mem.u32(this.addr().wrapping_add(TARGETS));
             e.mem
                 .set_u32(targets.wrapping_add(u32::from(index).wrapping_mul(4)), link);

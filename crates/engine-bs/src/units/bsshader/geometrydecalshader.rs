@@ -1233,7 +1233,7 @@ pub fn fn_00bcb7f0(e: &mut Engine, this: Ptr) {
 /// (vtable `010bb588` slot +0), `thiscall`, `RET 4`. Runs the destructor (`00bcb210`) and, when
 /// bit 0 of the flags is set, frees the 0x90 bytes (`00aa1460`). Answers `this`.
 pub fn fn_00bcc070(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00bcb210(e, this);
+    e.call(0x00bc_b210, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_FREE_00AA1460, &args![this, 0x90u32]);
     }
@@ -1370,7 +1370,7 @@ pub fn geometry_decal_shader_create_constant_maps(e: &mut Engine, this: Ptr) {
 /// `GeometryDecalShader::LoadShaders`, then a tail jump to `this`'s slot +0x13c (what it
 /// answers in EAX, EDX and ST0 is this function's result).
 pub fn fn_00bcbc70(e: &mut Engine, this: Ptr) -> Ret {
-    geometry_decal_shader_load_shaders(e, this);
+    e.call(0x00bc_b4d0, &args![this]);
     e.vcall(this.addr(), 0x13c, &args![])
 }
 

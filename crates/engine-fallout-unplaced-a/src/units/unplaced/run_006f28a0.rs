@@ -97,13 +97,14 @@ pub fn fn_006f28a0(e: &mut Engine, this: Ptr<BSSimpleArray>, index: u32, item: P
         e.set(this, BSSimpleArray::iReservedSize, capacity);
     } else {
         let size = e.get(this, BSSimpleArray::iSize);
-        let old = e.get(this, BSSimpleArray::pBuffer);
+        let source = e.get(this, BSSimpleArray::pBuffer);
+        let destination = e.get(this, BSSimpleArray::pBuffer);
         e.call(
             MOVE_ELEMENTS,
             &args![
                 this,
-                element(old, index).wrapping_add(ELEMENT_SIZE),
-                element(old, index),
+                element(destination, index).wrapping_add(ELEMENT_SIZE),
+                element(source, index),
                 size.wrapping_sub(index)
             ],
         );
@@ -157,13 +158,14 @@ pub fn fn_006f29e0(e: &mut Engine, this: Ptr<BSSimpleArray>, index: u32, count: 
         let old = e.get(this, BSSimpleArray::pBuffer);
         e.call(DESTROY_ELEMENTS, &args![this, element(old, index), count]);
         let size = e.get(this, BSSimpleArray::iSize);
-        let old = e.get(this, BSSimpleArray::pBuffer);
+        let source = e.get(this, BSSimpleArray::pBuffer);
+        let destination = e.get(this, BSSimpleArray::pBuffer);
         e.call(
             MOVE_ELEMENTS,
             &args![
                 this,
-                element(old, index),
-                element(element(old, index), count),
+                element(destination, index),
+                element(element(source, index), count),
                 size.wrapping_sub(index).wrapping_sub(count)
             ],
         );
@@ -286,7 +288,10 @@ mod tests {
         let mut e = engine(false);
         let a = array(&mut e, 0x1000, 5, 8);
         e.call_log = Some(vec![]);
+        e.mem.read_audit_begin();
         e.call(0x006f_28a0, &args![a, 2u32, 0x7777u32]);
+        let reads = e.mem.read_audit_end();
+        assert!(reads.windows(2).any(|pair| pair == [(a.addr() + 4, 4); 2]));
         let log = e.call_log.take().unwrap();
         assert_eq!(
             calls(&log, MOVE_ELEMENTS),
@@ -349,7 +354,10 @@ mod tests {
         let a = array(&mut e, 0x1000, 6, 8);
         e.call_log = Some(vec![]);
         // `shrink` 0: `006f3170` is not asked.
+        e.mem.read_audit_begin();
         e.call(0x006f_29e0, &args![a, 1u32, 2u32, 0u8]);
+        let reads = e.mem.read_audit_end();
+        assert!(reads.windows(2).any(|pair| pair == [(a.addr() + 4, 4); 2]));
         let log = e.call_log.take().unwrap();
         assert!(calls(&log, SHOULD_SHRINK).is_empty());
         assert_eq!(

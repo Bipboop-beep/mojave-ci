@@ -22,8 +22,6 @@ const PACK_LOCK_FAILED: u32 = 0x010e_ddd0;
 const POINT_CONNECTIVITY_FAILED: u32 = 0x010f_0200;
 const LINE_CONNECTIVITY_FAILED: u32 = 0x010f_0258;
 
-const MAP_ITERATE: u32 = 0x00b5_7f20;
-
 const FORMAT_INDEX16: u32 = 0x65;
 const RESOURCE_INDEX_BUFFER: u32 = 7;
 const SLOT_COM_ADD_REF: u32 = 4;
@@ -387,7 +385,11 @@ pub fn destroy_default_buffers(e: &mut Engine, this: Ptr) {
         let value = iterator + 8;
         e.mem.set_u32(iterator, first);
         while e.mem.u32(iterator) != 0 {
-            e.call(MAP_ITERATE, &args![map, iterator, key, value]);
+            engine_core::typed_call!(
+                crate::misc_arrays::FAMILY,
+                0x00b5_7f20,
+                crate::misc_arrays::arrays::next_word(e, map, iterator, key, value)
+            );
             let record = e.mem.u32(value);
             if record != 0 {
                 free_ib_info(e, record);

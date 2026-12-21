@@ -27,12 +27,14 @@ pub mod destroy;
 pub mod fields;
 pub mod lifecycle;
 pub mod main_p2;
+pub mod messages;
 pub mod methods;
 pub mod misc_018;
 pub mod operations;
 pub mod records;
 pub mod resource_management;
 pub mod unit;
+pub mod unplaced_a_012;
 
 /// This family's bit: what each `typed_call!` of it names.
 pub const FAMILY: FamilyId = FamilyId::new(56);
@@ -51,6 +53,7 @@ pub static MAIN: Family = Family {
 fn funcs() -> Vec<(u32, AbiFn)> {
     let mut funcs = unit::funcs();
     funcs.extend(main_p2::funcs());
+    funcs.extend(messages::funcs());
     funcs.extend(misc_018::funcs());
     funcs.extend(destroy::funcs());
     funcs.extend(fields::funcs());
@@ -60,5 +63,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     funcs.extend(components::funcs());
     funcs.extend(records::funcs());
     funcs.extend(resource_management::funcs());
+    funcs.extend(unplaced_a_012::funcs());
     funcs
 }

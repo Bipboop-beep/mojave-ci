@@ -25,10 +25,6 @@ use super::FAMILY;
 /// is the single stack argument.
 /// `hkReferencedObject::removeReference` (`00c905b0`).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-/// `NiStream` helpers: `00a645b0` (called on the stream first by `LoadBinary`) and
-/// `NiStream::GetObjectFromLinkID` (`00a63430`).
-const STREAM_BEFORE_LOAD: u32 = 0x00a6_45b0;
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 /// `NiObject::RegisterStreamables` (`00a81fe0`).
 /// `NiGetViewerString` (`00a7d330`, cdecl) and `NiPoint3::GetViewerString` (`00a59af0`).
 const NI_POINT3_GET_VIEWER_STRING: u32 = 0x00a5_9af0;
@@ -156,7 +152,11 @@ pub fn ahkp_character_proxy_construct(
 /// then gets the cinfo through virtual slot `0xB4` (`CreateCinfo`; its out flag is the stack
 /// word that held the stream) and clears its `m_shapePhantom` (`+0x48`).
 pub fn bhk_character_proxy_load_binary(e: &mut Engine, this: Ptr<BhkCharacterProxy>, stream: u32) {
-    e.call(STREAM_BEFORE_LOAD, &args![stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_45b0,
+        crate::nimain::stream::read_link_id(e, Ptr::new(stream))
+    );
     typed_call!(
         crate::havok::FAMILY,
         0x00c8_7650,
@@ -180,7 +180,11 @@ pub fn bhk_character_proxy_load_binary(e: &mut Engine, this: Ptr<BhkCharacterPro
 /// through virtual slot `0xB4` and, when the object exists, stores its Havok object (`+8`) as
 /// the cinfo's `m_shapePhantom` (`+0x48`); then the `bhkSerializable` link.
 pub fn bhk_character_proxy_link_object(e: &mut Engine, this: Ptr<BhkCharacterProxy>, stream: u32) {
-    let linked = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let linked = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, Ptr::new(stream))
+    );
     let info = e
         .with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), stream);

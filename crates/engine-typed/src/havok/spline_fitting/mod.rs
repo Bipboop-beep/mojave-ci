@@ -37,7 +37,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00e5_8960, dense_matrix::scaled_add(Ptr, Ptr, Ptr)),
         entry!(0x00e5_89a0, dense_matrix::negate_into(Ptr, Ptr)),
         entry!(0x00e5_89e0, dense_matrix::negate(Ptr)),
-        entry!(0x00e5_8b50, dense_matrix::new_sparse(Ptr, u32, u32)),
+        entry!(0x00e5_8b50, dense_matrix::new_sparse(Ptr, u32, u32) -> Ptr),
         entry!(0x00e5_8b90, dense_matrix::clear_sparse(Ptr)),
         entry!(0x00e5_8cf0, dense_matrix::filled(Ptr, i32, i32, u32) -> Ptr),
         entry!(0x00e5_8d90, dense_matrix::unfilled(Ptr, i32, i32) -> Ptr),

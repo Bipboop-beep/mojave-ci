@@ -6,9 +6,7 @@ const HOST_RULES: u32 = 0x011b_7b88;
 
 const WRITER_VTABLE: u32 = 0x010e_a370;
 
-
 const DEEP_COPY_TABLE: u32 = 0x0126_cae8;
-
 
 // Typed from 00e02bb0
 pub fn hk_platform_object_writer_construct(e: &mut Engine, this: Ptr, rules: Ptr) -> Ptr {
@@ -167,7 +165,16 @@ pub fn hk_platform_object_writer_cache_construct(e: &mut Engine, this: Ptr) -> P
         e.mem.set_u32(map + 4, 0);
         e.mem.set_u32(map + 8, 0xffff_ffff);
         let pool = allocator(e);
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1fe0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(e,crate::word_as(map),crate::word_as(pool),crate::word_as(0u32)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_1fe0,
+            crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(
+                e,
+                crate::word_as(map),
+                crate::word_as(pool),
+                crate::word_as(0u32)
+            )
+        );
     }
     e.mem.set_u32(me + 0x18, 0);
     e.mem.set_u32(me + 0x1c, 0);

@@ -263,12 +263,6 @@ const DELETE_SLOT: u32 = 0;
 const TEXT_SLOT: u32 = 0x10;
 
 /// The by-address callees.
-const SOUND_PLAY: u32 = 0x00ad_8830;
-const SOUND_PAUSE: u32 = 0x00ad_88b0;
-const SOUND_STOP: u32 = 0x00ad_88f0;
-const SOUND_IS_PLAYING: u32 = 0x00ad_8930;
-const SOUND_IS_VALID: u32 = 0x00ad_8ce0;
-const SOUND_GET_DURATION: u32 = 0x00ad_8b30;
 const AUDIO_SOUND_BY_NAME: u32 = 0x00ad_7550;
 const AUDIO: u32 = 0x011f_6d98;
 const SOUND_LIST_CLEAR: u32 = 0x0076_b7a0;
@@ -286,12 +280,10 @@ const ALLOCATE: u32 = 0x0040_1000;
 const ADJUST_MAP_MARKER_COORD: u32 = 0x0058_8e40;
 const QUEST_TARGET_GET_REFERENCE: u32 = 0x0061_01b0;
 const OBJECTIVE_TARGETS: u32 = 0x007d_6bb0;
-const FONT_CALCULATE_STRING_DIMENSIONS: u32 = 0x00a1_b020;
 const BUFFER_FORMAT: u32 = 0x0040_6d00;
 const TEXT_COMPARE: u32 = 0x00ec_7750;
 const POINT2_SCALE: u32 = 0x006a_d180;
 const POINT2_SUBTRACT: u32 = 0x004e_8880;
-const WHEEL_DELTA: u32 = 0x0070_ec70;
 const CELL_INTERIOR_TEST: u32 = 0x005f_36f0;
 const NODE_SET_SCALE: u32 = 0x0044_0490;
 const NODE_SET_TRANSLATE: u32 = 0x004b_c1f0;
@@ -302,22 +294,16 @@ const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const SOURCE_TYPE: u32 = 0x0118_3028;
 const TARGET_TYPE: u32 = 0x0118_3fd0;
 const TILE_SET_COUNT: u32 = 0x0071_5c60;
-const TILE_GET_CHILD_BY_ID: u32 = 0x00a0_3eb0;
 const REFR_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 const WORLD_GET_PARENT_OFFSET: u32 = 0x70;
 const REPUTATION_GET_TITLE: u32 = 0x0061_6710;
-const MENU_RENDER_TEMPLATE: u32 = 0x00a1_ddb0;
 const LOCAL_MAP_READY: u32 = 0x0076_b610;
-const TILE_RELEASE: u32 = 0x009f_f690;
-const VALUE_ADD_ACTION_TILE: u32 = 0x00a0_9130;
-const VALUE_ADD_ACTION_FLOAT: u32 = 0x00a0_9080;
 const VALUE_CALCULATE: u32 = 0x00a0_9410;
 const TELEPORT_PATH_CONSTRUCT: u32 = 0x006f_48b0;
 const TELEPORT_PATH_DESTRUCT: u32 = 0x006f_4930;
 const STATION_NAME: u32 = 0x0055_d520;
 const TEXT_COMPARE_NAMES: u32 = 0x0040_4dc0;
 const SPRINTF: u32 = 0x00ec_623a;
-const TILE_ADD_NEEDS_UPDATE: u32 = 0x00a0_7530;
 const ATAN2: u32 = 0x004b_5550;
 
 // ---- Helpers --------------------------------------------------------------------------------
@@ -618,7 +604,11 @@ fn play_named_sound(e: &mut Engine, name: u32) {
         let sound = e
             .call(AUDIO_SOUND_BY_NAME, &args![audio, handle, name, 0x121u32])
             .u32();
-        e.call(SOUND_PLAY, &args![sound, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(sound), crate::word_as(0u32))
+        );
     });
 }
 
@@ -660,11 +650,20 @@ pub fn map_menu_do_idle(e: &mut Engine, this: Ptr) {
     let at = this.addr();
     let paused = is_top(e, 0x3f5) && field(e, at, CURRENT_SOUND) != 0 && {
         let handle = field(e, at, CURRENT_SOUND);
-        e.call(SOUND_IS_PLAYING, &args![handle]).bool()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8930,
+            crate::bs_audio::handle::is_playing(e, crate::word_as(handle))
+        ))
+        .bool()
     };
     if paused {
         let handle = field(e, at, CURRENT_SOUND);
-        e.call(SOUND_PAUSE, &args![handle]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_88b0,
+            crate::bs_audio::handle::pause(e, crate::word_as(handle))
+        );
         e.mem.set_u8(SOUND_PAUSED, 1);
         let time = now(e);
         e.mem.set_u32(PAUSE_TIME, time);
@@ -674,7 +673,11 @@ pub fn map_menu_do_idle(e: &mut Engine, this: Ptr) {
         && e.mem.u8(SOUND_PAUSED) != 0
     {
         let handle = field(e, at, CURRENT_SOUND);
-        e.call(SOUND_PLAY, &args![handle, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(0u32))
+        );
         e.mem.set_u8(SOUND_PAUSED, 0);
         let start = now(e)
             .wrapping_sub(e.mem.u32(PAUSE_TIME))
@@ -1168,9 +1171,20 @@ pub fn fn_00798a00(e: &mut Engine) {
 /// loading byte cleared.
 fn stop_note_sounds(e: &mut Engine, menu: impl Fn(&Engine) -> u32) {
     let node = field(e, menu(e), CURRENT_SOUND);
-    if node != 0 && e.call(SOUND_IS_PLAYING, &args![node]).bool() {
+    if node != 0
+        && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8930,
+            crate::bs_audio::handle::is_playing(e, crate::word_as(node))
+        ))
+        .bool()
+    {
         let node = field(e, menu(e), CURRENT_SOUND);
-        e.call(SOUND_STOP, &args![node]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_88f0,
+            crate::bs_audio::handle::stop(e, crate::word_as(node))
+        );
     }
     let sounds = menu(e).wrapping_add(SOUNDS);
     e.call(SOUND_LIST_CLEAR, &args![sounds]);
@@ -1524,12 +1538,7 @@ fn set_text_scrollbar(e: &mut Engine, data_text: u32, scrollbar: u32, delta: u32
         let width = float_constant(e, TEXT_WIDTH_FLOAT);
         // The font manager (`005bd5b0`, in place: the word at `011f33f8`).
         let font = e.mem.u32(0x011f_33f8);
-        let result = e
-            .call(
-                FONT_CALCULATE_STRING_DIMENSIONS,
-                &args![font, dimensions, text, 1u32, width, 0u32],
-            )
-            .u32();
+        let result = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a1_b020, crate::dispatch::text_layout::manager_calculate_string_dimensions(e, crate::word_as(font), crate::word_as(dimensions), crate::word_as(text), crate::word_as(1u32), crate::word_as(width), crate::word_as(0u32))).addr();
         let height = x87_quiet_bits(e.mem.u32(result.wrapping_add(4)));
         let visible = get_float64(e, owner(e, data_text), 0xfb0);
         let overflow = x87_quiet_bits(x87_store32(x87_sub(x87_m32(height), visible)));
@@ -1830,7 +1839,14 @@ pub fn map_menu_update_playing_sounds(e: &mut Engine, this: Ptr) {
         }
     }
     let node = field(e, at, CURRENT_SOUND);
-    if node == 0 || e.call(SOUND_IS_VALID, &args![node]).bool() {
+    if node == 0
+        || engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8ce0,
+            crate::bs_audio::handle::is_valid(e, crate::word_as(node))
+        ))
+        .bool()
+    {
         return;
     }
     if e.mem.u32(SOUND_WAIT) == 0 {
@@ -1842,7 +1858,11 @@ pub fn map_menu_update_playing_sounds(e: &mut Engine, this: Ptr) {
     if next_sound(e) != 0 && now(e).wrapping_sub(e.mem.u32(SOUND_WAIT)) > 0x1f4 {
         let next = next_sound(e);
         e.mem.set_u32(at.wrapping_add(CURRENT_SOUND), next);
-        e.call(SOUND_PLAY, &args![next, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(next), crate::word_as(0u32))
+        );
         e.mem.set_u32(SOUND_WAIT, 0);
         show_note_subtitle(e, at, 1);
         return;
@@ -1871,15 +1891,21 @@ fn load_playing_sounds(e: &mut Engine, this: Ptr) {
     let mut count = 0u32;
     let mut node = at.wrapping_add(SOUNDS);
     while node != 0 {
-        if e.call(SOUND_IS_VALID, &args![node]).bool() {
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8ce0,
+            crate::bs_audio::handle::is_valid(e, crate::word_as(node))
+        ))
+        .bool()
+        {
             none_valid = false;
             if field(e, at, CURRENT_SOUND) == 0 {
                 e.mem.set_u32(at.wrapping_add(CURRENT_SOUND), node);
             }
-            if e.call(SOUND_GET_DURATION, &args![node]).u32() == 0 {
+            if engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8b30, crate::bs_audio::handle::get_duration(e,crate::word_as(node)); registers node).u32() == 0 {
                 all_ready = false;
             } else {
-                let duration = e.call(SOUND_GET_DURATION, &args![node]).u32();
+                let duration = engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8b30, crate::bs_audio::handle::get_duration(e,crate::word_as(node)); registers node).u32();
                 total = duration.wrapping_add(total);
                 count = count.wrapping_add(1);
             }
@@ -1914,7 +1940,11 @@ fn load_playing_sounds(e: &mut Engine, this: Ptr) {
             x87_store32(f64::from(length as i32)),
         );
         let node = field(e, at, CURRENT_SOUND);
-        e.call(SOUND_PLAY, &args![node, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(node), crate::word_as(0u32))
+        );
         let time = now(e);
         e.mem.set_u32(at.wrapping_add(PLAY_START), time);
         show_note_subtitle(e, at, 0);
@@ -2049,7 +2079,11 @@ pub fn map_menu_do_wheel_move(e: &mut Engine, this: Ptr, _x: u32, _y: u32) {
         return;
     }
     let manager = in_place::manager(e);
-    let delta = e.call(WHEEL_DELTA, &args![manager]).i32();
+    let delta = typed_call!(
+        super::FAMILY,
+        0x0070_ec70,
+        super::unplaced_a_012::truncated_float_at_44(e, Ptr::new(manager))
+    );
     let zero: f64 = e.global(ZERO_DOUBLE);
     let zoom_in = above(f64::from(delta.wrapping_div(0x78)), zero);
     let factor = float_constant(e, WHEEL_ZOOM_FLOAT);
@@ -2367,7 +2401,18 @@ pub fn map_menu_update_world_map(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(at.wrapping_add(MAP_TO_X), x);
     e.mem.set_u32(at.wrapping_add(MAP_TO_Y), y);
     let tile = map_tile(e, at, 4);
-    if e.call(TILE_GET_CHILD_BY_ID, &args![tile, 0x1au32]).u32() == 0 {
+    if engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3eb0,
+        crate::dispatch::tile_graph::get_child_by_id(
+            e,
+            crate::word_as(tile),
+            crate::word_as(0x1au32)
+        )
+    )
+    .addr()
+        == 0
+    {
         let root = field(e, at, ROOT_SPACE);
         let list = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::cell_refs::FAMILY,
@@ -2460,12 +2505,18 @@ fn add_world_map_marker(e: &mut Engine, at: u32, marker: u32) {
         return;
     }
     let menu = singleton(e);
-    let tile = e
-        .call(
-            MENU_RENDER_TEMPLATE,
-            &args![menu, map_tile(e, at, 4), MAP_MARKER_TEMPLATE, 0u32],
+    let tile = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_ddb0,
+        crate::dispatch::menu_archive::render_template(
+            e,
+            crate::word_as(menu),
+            crate::word_as(map_tile(e, at, 4)),
+            crate::word_as(MAP_MARKER_TEMPLATE),
+            Ptr::new(0)
         )
-        .u32();
+    )
+    .addr();
     if tile == 0 {
         return;
     }
@@ -2764,12 +2815,7 @@ fn add_door_marker(e: &mut Engine, at: u32, reference: u32) {
             return;
         }
         let menu = singleton(e);
-        let tile = e
-            .call(
-                MENU_RENDER_TEMPLATE,
-                &args![menu, map_tile(e, at, 2), MAP_MARKER_TEMPLATE, 0u32],
-            )
-            .u32();
+        let tile = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a1_ddb0, crate::dispatch::menu_archive::render_template(e, crate::word_as(menu), crate::word_as(map_tile(e, at, 2)), crate::word_as(MAP_MARKER_TEMPLATE), Ptr::new(0))).addr();
         let teleport = engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0056_8e50,
@@ -2823,7 +2869,16 @@ fn add_door_marker(e: &mut Engine, at: u32, reference: u32) {
 fn remove_map_children(e: &mut Engine, at: u32, id: u32) {
     e.with_stack(4, |e, slot| loop {
         let map = field(e, at, MAP_TILE);
-        let child = e.call(TILE_GET_CHILD_BY_ID, &args![map, id]).u32();
+        let child = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_3eb0,
+            crate::dispatch::tile_graph::get_child_by_id(
+                e,
+                crate::word_as(map),
+                crate::word_as(id)
+            )
+        )
+        .addr();
         e.mem.set_u32(slot.addr(), child);
         if child == 0 {
             break;
@@ -2845,7 +2900,11 @@ fn remove_child(e: &mut Engine, at: u32, slot: u32) {
         )
     );
     let child = e.mem.u32(slot);
-    e.call(TILE_RELEASE, &args![child]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_f690,
+        crate::dispatch::tile_graph::release(e, crate::word_as(child))
+    );
     let child = e.mem.u32(slot);
     if child != 0 {
         e.vcall(child, DELETE_SLOT, &args![1u32]);
@@ -2891,12 +2950,18 @@ fn quest_marker_tile(e: &mut Engine, at: u32, point: (u32, u32)) -> u32 {
         LOCAL_QUEST_MARKER_TEMPLATE
     };
     let menu = singleton(e);
-    let tile = e
-        .call(
-            MENU_RENDER_TEMPLATE,
-            &args![menu, field(e, at, MAP_TILE), template, 0u32],
+    let tile = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_ddb0,
+        crate::dispatch::menu_archive::render_template(
+            e,
+            crate::word_as(menu),
+            crate::word_as(field(e, at, MAP_TILE)),
+            crate::word_as(template),
+            Ptr::new(0)
         )
-        .u32();
+    )
+    .addr();
     let id = static_id(e, TRAIT_X);
     set_float(e, tile, id, x87_quiet_bits(point.0));
     let id = static_id(e, TRAIT_Y);
@@ -2918,9 +2983,16 @@ fn player_icon(e: &Engine, at: u32) -> u32 {
 fn follow_trait(e: &mut Engine, tile: u32, id: i32, source: u32) {
     let value = get_value(e, tile, id);
     clear_actions(e, value);
-    e.call(
-        VALUE_ADD_ACTION_TILE,
-        &args![value, 0x7d0u32, source, id as u32],
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_9130,
+        crate::dispatch::tile_graph::add_reference_action(
+            e,
+            crate::word_as(value),
+            crate::word_as(0x7d0u32),
+            crate::word_as(source),
+            crate::word_as(id)
+        )
     );
     calculate(e, value);
 }
@@ -3013,9 +3085,16 @@ pub fn map_menu_add_quest_markers(e: &mut Engine, this: Ptr) {
             let value = get_value(e, tile, 0xff5);
             clear_actions(e, value);
             let icon = player_icon(e, at);
-            e.call(
-                VALUE_ADD_ACTION_TILE,
-                &args![value, 0x7d0u32, icon, 0xff5u32],
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_9130,
+                crate::dispatch::tile_graph::add_reference_action(
+                    e,
+                    crate::word_as(value),
+                    crate::word_as(0x7d0u32),
+                    crate::word_as(icon),
+                    crate::word_as(0xff5u32)
+                )
             );
             calculate(e, value);
         }
@@ -3145,18 +3224,41 @@ fn follow_marker(e: &mut Engine, label: u32, marker: u32) {
     let along_x = get_value(e, label, 0xfa1);
     let along_y = get_value(e, label, 0xfa2);
     clear_actions(e, along_x);
-    e.call(
-        VALUE_ADD_ACTION_TILE,
-        &args![along_x, 0x7d0u32, marker, 0xfa1u32],
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_9130,
+        crate::dispatch::tile_graph::add_reference_action(
+            e,
+            crate::word_as(along_x),
+            crate::word_as(0x7d0u32),
+            crate::word_as(marker),
+            crate::word_as(0xfa1u32)
+        )
     );
     calculate(e, along_x);
     clear_actions(e, along_y);
-    e.call(
-        VALUE_ADD_ACTION_TILE,
-        &args![along_y, 0x7d0u32, marker, 0xfa2u32],
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_9130,
+        crate::dispatch::tile_graph::add_reference_action(
+            e,
+            crate::word_as(along_y),
+            crate::word_as(0x7d0u32),
+            crate::word_as(marker),
+            crate::word_as(0xfa2u32)
+        )
     );
     let height = float_constant(e, LABEL_HEIGHT_FLOAT);
-    e.call(VALUE_ADD_ACTION_FLOAT, &args![along_y, 0x7d1u32, height]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_9080,
+        crate::dispatch::tile_graph::value_add_action(
+            e,
+            crate::word_as(along_y),
+            crate::word_as(0x7d1u32),
+            crate::word_as(height)
+        )
+    );
     calculate(e, along_y);
 }
 
@@ -3226,7 +3328,11 @@ fn update_companion_label(e: &mut Engine, at: u32, companion: u32, tracked: u32,
     if marker != 0 {
         follow_marker(e, label, marker);
     }
-    e.call(TILE_ADD_NEEDS_UPDATE, &args![label, 0x3ffu32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_7530,
+        crate::dispatch::tile_graph::add_needs_update(e, crate::word_as(label), 0x3ff)
+    );
 }
 
 // ---- The player marker, the tracking reference, the sound list --------------------------------
@@ -3356,7 +3462,16 @@ pub fn map_menu_delete_player_marker(e: &mut Engine, this: Ptr) {
     let at = this.addr();
     e.with_stack(4, |e, slot| {
         let map = field(e, at, MAP_TILE);
-        let child = e.call(TILE_GET_CHILD_BY_ID, &args![map, 0x1cu32]).u32();
+        let child = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_3eb0,
+            crate::dispatch::tile_graph::get_child_by_id(
+                e,
+                crate::word_as(map),
+                crate::word_as(0x1cu32)
+            )
+        )
+        .addr();
         e.mem.set_u32(slot.addr(), child);
         if child != 0 {
             remove_child(e, at, slot.addr());
@@ -3476,12 +3591,18 @@ fn reference_map_point(e: &mut Engine, at: u32, reference: u32) -> (u32, u32) {
 /// A `"WaypointTemplate"` tile under the map tile at a map point, kind `id`.
 fn new_waypoint(e: &mut Engine, at: u32, point: (u32, u32), id: u32) -> u32 {
     let menu = singleton(e);
-    let tile = e
-        .call(
-            MENU_RENDER_TEMPLATE,
-            &args![menu, field(e, at, MAP_TILE), WAYPOINT_TEMPLATE, 0u32],
+    let tile = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_ddb0,
+        crate::dispatch::menu_archive::render_template(
+            e,
+            crate::word_as(menu),
+            crate::word_as(field(e, at, MAP_TILE)),
+            crate::word_as(WAYPOINT_TEMPLATE),
+            Ptr::new(0)
         )
-        .u32();
+    )
+    .addr();
     let x_id = static_id(e, TRAIT_X);
     set_float(e, tile, x_id, x87_quiet_bits(point.0));
     let y_id = static_id(e, TRAIT_Y);
@@ -3613,12 +3734,18 @@ pub fn map_menu_create_waypoint_path(
             }
             if reference != 0 && !interior(e, reference) {
                 let menu = singleton(e);
-                let tile = e
-                    .call(
-                        MENU_RENDER_TEMPLATE,
-                        &args![menu, field(e, at, MAP_TILE), WAYPOINT_TEMPLATE, 0u32],
+                let tile = engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a1_ddb0,
+                    crate::dispatch::menu_archive::render_template(
+                        e,
+                        crate::word_as(menu),
+                        crate::word_as(field(e, at, MAP_TILE)),
+                        crate::word_as(WAYPOINT_TEMPLATE),
+                        Ptr::new(0)
                     )
-                    .u32();
+                )
+                .addr();
                 let point = reference_map_point(e, at, reference);
                 let x_id = static_id(e, TRAIT_X);
                 set_float(e, tile, x_id, x87_quiet_bits(point.0));
@@ -3659,12 +3786,18 @@ fn join_waypoints(e: &mut Engine, list: u32, id: u32, scale: (u32, u32)) {
     let mut node = list;
     while node != 0 && item(e, node) != 0 && next(e, node) != 0 {
         let menu = singleton(e);
-        let line = e
-            .call(
-                MENU_RENDER_TEMPLATE,
-                &args![menu, item(e, node), PATH_LINE_TEMPLATE, 0u32],
+        let line = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_ddb0,
+            crate::dispatch::menu_archive::render_template(
+                e,
+                crate::word_as(menu),
+                crate::word_as(item(e, node)),
+                crate::word_as(PATH_LINE_TEMPLATE),
+                Ptr::new(0)
             )
-            .u32();
+        )
+        .addr();
         let (ax, ay) = node_point(e, node, false);
         let (bx, by) = node_point(e, node, true);
         set_int(e, line, 0xfaa, id);
@@ -3728,13 +3861,9 @@ const FOG_ALPHA_FLOAT: u32 = 0x0101_e570;
 const FULL_ALPHA_DOUBLE: u32 = 0x0101_e568;
 const SCREEN_WIDTH: u32 = 0x0071_5d40;
 const SCREEN_HEIGHT: u32 = 0x0071_5da0;
-const SCISSOR_TRI_SHAPE_CONSTRUCT: u32 = 0x00c5_cf30;
-const TILE_SHADER_PROPERTY_CONSTRUCT: u32 = 0x00bb_7c30;
-const SET_TILE_TEXTURE: u32 = 0x00bb_7a10;
 const TEXTURE_POINTER_SET: u32 = 0x0066_b0d0;
 const AV_OBJECT_UPDATE_PROPERTIES: u32 = 0x00a5_a040;
 const ALPHA_BLEND_MODE: u16 = 6;
-const SHADER_MANAGER_PREPARE_OBJECT: u32 = 0x00b5_7e30;
 /// A node's virtual slot that attaches a child (+0xdc), an object's name slot (+0x130), a texture
 /// object's surface slot (+0x9c).
 const ATTACH_CHILD_SLOT: u32 = 0xdc;
@@ -3974,7 +4103,11 @@ fn local_map_step(e: &mut Engine, save: u8, position: u32) {
         e.call(OBJECT_SET_FLAG, &args![other, 0u32]);
     }
     let tile = map_tile(e, singleton(e), 2);
-    e.call(TILE_ADD_NEEDS_UPDATE, &args![tile, 0x108u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_7530,
+        crate::dispatch::tile_graph::add_needs_update(e, crate::word_as(tile), 0x108)
+    );
     for id in [0xfcd, 0xfce] {
         set_int(e, map_tile(e, singleton(e), 2), id, span as u32);
     }
@@ -4265,10 +4398,7 @@ fn make_shape(e: &mut Engine, position: u32, cell_size: i32, uv_scale: u32) -> u
     let height = super::bits(ftol2(e, height));
     let width = e.call(SCREEN_WIDTH, &args![]).f64();
     let width = super::bits(ftol2(e, width));
-    e.call(
-        SCISSOR_TRI_SHAPE_CONSTRUCT,
-        &args![
-            memory,
+    engine_core::typed_call!(crate::scene::FAMILY, 0x00c5_cf30, crate::scene::bsscissortrishape::bs_scissor_tri_shape_bs_scissor_tri_shape(e,crate::word_as(memory),crate::word_as(vertices & 0xffff),crate::word_as(positions),crate::word_as(normals),crate::word_as(colors),crate::word_as(uvs),crate::word_as(1u32),crate::word_as(0u32),crate::word_as(((QUADS * QUADS) << 1) as u32),crate::word_as(indices),crate::word_as(0u32),crate::word_as(0u32),crate::word_as(width),crate::word_as(height)); registers memory,
             vertices & 0xffff,
             positions,
             normals,
@@ -4281,9 +4411,7 @@ fn make_shape(e: &mut Engine, position: u32, cell_size: i32, uv_scale: u32) -> u
             0u32,
             0u32,
             width,
-            height
-        ],
-    )
+            height)
     .u32()
 }
 
@@ -4297,13 +4425,20 @@ fn make_properties(e: &mut Engine, shape: u32, texture: u32, color: u32) {
         crate::crt::ni_file::allocate(e, 0xb0u32)
     );
     let property = if memory != 0 {
-        e.call(TILE_SHADER_PROPERTY_CONSTRUCT, &args![memory, 0u32])
-            .u32()
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00bb_7c30, crate::shader::tile_property::construct(e, crate::word_as(memory), crate::word_as(0u32)); words memory, 0u32).addr()
     } else {
         0
     };
     let picture = item(e, texture);
-    e.call(SET_TILE_TEXTURE, &args![property, picture]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bb_7a10,
+        crate::shader::tile_property::set_texture(
+            e,
+            crate::word_as(property),
+            crate::word_as(picture)
+        )
+    );
     typed_call!(
         crate::ai::FAMILY,
         0x008c_c6d0,
@@ -4372,7 +4507,7 @@ fn make_properties(e: &mut Engine, shape: u32, texture: u32, color: u32) {
             crate::word_as(alpha)
         )
     );
-    e.call(SHADER_MANAGER_PREPARE_OBJECT, &args![shape, 0u32, 0u32]);
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(shape), crate::word_as(0u32), crate::word_as(0u32)); words shape, 0u32, 0u32);
 }
 
 /// The TES object's world space (`004fd3e0`, the multibound family's).

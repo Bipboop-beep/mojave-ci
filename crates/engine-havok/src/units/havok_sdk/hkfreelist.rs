@@ -615,7 +615,10 @@ pub fn hk_free_list_walk_memory(
 ) {
     let base = this.addr();
     let spare = e.mem.u32(base + 0x10);
-    e.call(0x00dd_72f0, &args![this, spare, callback, context_a, context_b]);
+    e.call(
+        0x00dd_72f0,
+        &args![this, spare, callback, context_a, context_b],
+    );
     let head = e.mem.u32(base + 0xc);
     if head == 0 && e.mem.u32(base) == head {
         return;
@@ -1382,10 +1385,13 @@ mod tests {
         let list = list_of(&mut e, allocator);
         e.call_log = Some(vec![]);
         e.call(0x00dd_78f0, &args![list, CALLBACK, 1u32, 2u32]);
-        assert_eq!(e.call_log.take().unwrap(), vec![
-            (0x00dd_78f0, vec![list, CALLBACK, 1, 2]),
-            (0x00dd_72f0, vec![list, 0, CALLBACK, 1, 2]),
-        ]);
+        assert_eq!(
+            e.call_log.take().unwrap(),
+            vec![
+                (0x00dd_78f0, vec![list, CALLBACK, 1, 2]),
+                (0x00dd_72f0, vec![list, 0, CALLBACK, 1, 2]),
+            ]
+        );
         // With a block but no array memory the walk ends after the spare blocks.
         let region = e.mem.alloc(0x40);
         let block_a = block_of(&mut e, 0, region, 2);

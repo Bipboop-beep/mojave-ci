@@ -85,8 +85,6 @@ const MAP_SET_AT: u32 = 0x0084_4700;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_FREE: u32 = 0x00aa_4060;
-const RENDERER_CONSTRUCT: u32 = 0x00b9_a5b0;
-const ACTIVE_INSERT_FIRST: u32 = 0x00b9_8e20;
 const SETUP_TYPES_FC_FD: u32 = 0x00b7_dde0;
 const SETUP_TYPE_CA: u32 = 0x00b7_ded0;
 const SETUP_TYPE_D1: u32 = 0x00b7_dfe0;
@@ -1259,6 +1257,24 @@ fn geometry_word(e: &mut Engine, geometry: u32, slot: u32) -> u32 {
     }
 }
 
+// Typed from 00b988a0
+/// Equal pass types sort after existing entries, including when their high words differ.
+pub fn compare_pass_types(_e: &mut Engine, first: u32, second: u32) -> i32 {
+    if low16(first) < low16(second) {
+        -1
+    } else {
+        1
+    }
+}
+
+fn compare_pass(e: &mut Engine, compare: u32, a: u32, b: u32) -> i32 {
+    if compare == PASS_TYPE_COMPARE {
+        typed_call!(FAMILY, 0x00b9_88a0, compare_pass_types(e, a, b))
+    } else {
+        e.call(compare, &args![a, b]).i32()
+    }
+}
+
 /// The comparison of two nodes' items: the alpha sort's by a Rust call when it is the one asked for.
 #[inline(always)]
 fn compare_items(e: &mut Engine, compare: u32, p: u32, q: u32) -> i32 {
@@ -1266,7 +1282,7 @@ fn compare_items(e: &mut Engine, compare: u32, p: u32, q: u32) -> i32 {
     if compare == COMPARE_BY_DEPTH {
         typed_call!(FAMILY, 0x00b9_8b20, compare_by_depth(e, a, b))
     } else {
-        e.call(compare, &args![a, b]).i32()
+        compare_pass(e, compare, a, b)
     }
 }
 
@@ -1432,8 +1448,17 @@ pub fn add_pass(e: &mut Engine, this: Ptr<PassHolder>, pass: Ptr<RenderPass>, pr
             );
             let renderer = if block != 0 {
                 let size = e.get(this, PassHolder::uiRendererSize);
-                e.call(RENDERER_CONSTRUCT, &args![block, size, 100u32])
-                    .u32()
+                engine_core::typed_call!(
+                    crate::shader::FAMILY,
+                    0x00b9_a5b0,
+                    crate::shader::batch_lists::construct_group(
+                        e,
+                        crate::word_as(block),
+                        crate::word_as(size),
+                        crate::word_as(100u32)
+                    )
+                )
+                .addr()
             } else {
                 0
             };
@@ -1766,7 +1791,7 @@ pub fn insert_active(e: &mut Engine, this: Ptr<ActivePass>, item: u32, compare: 
             vset16(e, entry, ActivePass::usItem, low16(value));
             break;
         }
-        if e.call(compare, &args![item, u32::from(current)]).i32() > 0 {
+        if compare_pass(e, compare, item, u32::from(current)) > 0 {
             if vget(e, entry, ActivePass::pNext) == 0 {
                 let added = new_entry(e, value);
                 vset(e, entry, ActivePass::pNext, added);
@@ -1776,7 +1801,15 @@ pub fn insert_active(e: &mut Engine, this: Ptr<ActivePass>, item: u32, compare: 
             if previous == 0 {
                 e.with_stack(4, |e, slot| {
                     e.set_global(slot.addr(), item);
-                    e.call(ACTIVE_INSERT_FIRST, &args![this, slot]);
+                    engine_core::typed_call!(
+                        crate::shader::FAMILY,
+                        0x00b9_8e20,
+                        crate::shader::batch_lists::push_front(
+                            e,
+                            crate::word_as(this),
+                            crate::word_as(slot)
+                        )
+                    );
                 });
             } else {
                 let added = e.call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 8u32]).u32();

@@ -45,12 +45,16 @@ fn chain_row(e: &Engine, ctx: u32, first: u32, second: u32) -> u32 {
     let c = movss_mem(e, entry_at.wrapping_add(0x14));
     let seconds = (record << 5).wrapping_add(e.mem.u32(ctx.wrapping_add(0x14)));
     let info = e.mem.u32(ctx);
-    let u = store_float(rounded(
-        x87_load32(e.mem.u32(info.wrapping_add(0x40))) * x87_load32(m),
+    let u = store_float(x87_mul(
+        x87_load32(e.mem.u32(info.wrapping_add(0x40))),
+        x87_load32(m),
     ));
     let s1 = movaps(e, seconds.wrapping_add(0x10));
     let s0 = movaps(e, seconds);
-    let tail = rounded(x87_load32(m) * x87_m32(e.mem.u32(seconds.wrapping_add(0x1c))));
+    let tail = x87_mul(
+        x87_load32(m),
+        x87_m32(e.mem.u32(seconds.wrapping_add(0x1c))),
+    );
     let ga = subps(movaps(e, body_a.wrapping_add(0x20)), a50);
     let fb = subps(movaps(e, body_b.wrapping_add(0x20)), b50);
     let part = mulps(ga, s0);
@@ -60,7 +64,7 @@ fn chain_row(e: &Engine, ctx: u32, first: u32, second: u32) -> u32 {
     let rest = addps(rest, mulps(s1, b50));
     let rest = mulps(rest, splat0(movss_bits(u)));
     let sum = sum3(addps(part, rest));
-    store_float(rounded(tail - x87_m32(sum.to_bits())))
+    store_float(x87_sub(tail, x87_m32(sum.to_bits())))
 }
 
 fn movss_bits(bits: u32) -> Xmm {
@@ -139,9 +143,9 @@ pub fn select_limit_axis(
                         .wrapping_add(flag_offset);
                     let scale = e.mem.f64(LIMIT_SCALE);
                     let f1 = x87_load32(e.mem.u32(entry.wrapping_add(4)));
-                    let lo = store_float(rounded(y - rounded(f1 * scale)));
+                    let lo = store_float(x87_sub(y, x87_mul(f1, scale)));
                     let f2 = x87_load32(e.mem.u32(entry.wrapping_add(8)));
-                    let hi = store_float(rounded(rounded(f2 * scale) - y));
+                    let hi = store_float(x87_sub(x87_mul(f2, scale), y));
                     let status = compare_ah(x87_load32(hi), x87_load32(lo));
                     let kept = if parity_even(status, 5) { hi } else { lo };
                     let candidate = x87_load32(super::quiet_bits(kept));
@@ -349,7 +353,7 @@ pub fn select_error_axis(e: &mut Engine, context: Ptr, link_out: Ptr, axis_out: 
                 if !go_on {
                     continue;
                 }
-                let difference = store_float(rounded(q - r));
+                let difference = store_float(x87_sub(q, r));
                 let magnitude = store_float(x87_load32(difference).abs());
                 let magnitude = x87_load32(magnitude);
                 let status = compare_ah(x87_load32(best), magnitude);
@@ -469,16 +473,13 @@ pub fn prepare_link_matrices(
                     edi_m = edi_m.wrapping_add(0x20);
                 }
                 // The diagonal: E[0] = f1 * E[0] + f0 and E[0x90] = E[0x90] * f3 + f2.
-                let product = rounded(x87_load32(e.mem.u32(f.wrapping_add(4))) *
-                    x87_m32(e.mem.u32(edx)));
+                let product = x87_mul(x87_load32(e.mem.u32(f.wrapping_add(4))), x87_m32(e.mem.u32(edx)));
                 e.mem.set_u32(edx, store_float(product));
-                let high = rounded(x87_load32(e.mem.u32(edx.wrapping_add(0x90))) *
-                    x87_m32(e.mem.u32(f.wrapping_add(0xc))));
+                let high = x87_mul(x87_load32(e.mem.u32(edx.wrapping_add(0x90))), x87_m32(e.mem.u32(f.wrapping_add(0xc))));
                 e.mem.set_u32(edx.wrapping_add(0x90), store_float(high));
-                let sum = rounded(x87_load32(e.mem.u32(edx)) +  x87_m32(e.mem.u32(f)));
+                let sum = x87_add(x87_load32(e.mem.u32(edx)), x87_m32(e.mem.u32(f)));
                 e.mem.set_u32(edx, store_float(sum));
-                let sum = rounded(x87_load32(e.mem.u32(edx.wrapping_add(0x90))) +
-                    x87_m32(e.mem.u32(f.wrapping_add(8))));
+                let sum = x87_add(x87_load32(e.mem.u32(edx.wrapping_add(0x90))), x87_m32(e.mem.u32(f.wrapping_add(8))));
                 e.mem.set_u32(edx.wrapping_add(0x90), store_float(sum));
                 edi = edi.wrapping_add(0x20);
                 esi = esi.wrapping_add(0x30);
@@ -626,8 +627,4 @@ pub fn prepare_link_matrices(
     });
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

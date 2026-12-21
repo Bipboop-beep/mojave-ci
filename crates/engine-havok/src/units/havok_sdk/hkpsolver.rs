@@ -365,6 +365,29 @@ pub fn fn_00d89f80(
     }
     1
 }
+
+/// The x87 arithmetic forms the solver functions use: `FADD`, `FMUL`, `FSUB` and `FDIVR`, each
+/// rounded at the precision of the running thread's control word.
+#[derive(Clone, Copy)]
+enum X87Op {
+    Add,
+    Mul,
+    Sub,
+    DivR,
+}
+
+impl X87Op {
+    /// `destination op source` (`DivR`: `source op destination`).
+    fn apply(self, destination: f64, source: f64) -> f64 {
+        match self {
+            X87Op::Add => x87_add(destination, source),
+            X87Op::Mul => x87_mul(destination, source),
+            X87Op::Sub => x87_sub(destination, source),
+            X87Op::DivR => x87_div(source, destination),
+        }
+    }
+}
+
 // Translated from 00d921c0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Unnamed (`hkpsolver.cpp`), cdecl `(destination, source)`: copies one byte.
 /// Answers `destination` (`MOV EAX,[ESP+4]`; callers read the byte through it, 00d8c29e).
@@ -861,35 +884,35 @@ impl X87Stack {
 
     /// `FMUL ST0, ST(index)` (`D8 C8+i`).
     fn fmul_st0(&mut self, index: usize) {
-        self.set(0, self.st(0) * self.st(index));
+        self.set(0, X87Op::Mul.apply(self.st(0), self.st(index)));
     }
 
     /// `FMUL ST(index), ST0` (`DC C8+i`).
     fn fmul_sti(&mut self, index: usize) {
-        self.set(index, self.st(index) * self.st(0));
+        self.set(index, X87Op::Mul.apply(self.st(index), self.st(0)));
     }
 
     /// `FADDP ST(index), ST0` (`DE C0+i`).
     fn faddp(&mut self, index: usize) {
-        self.set(index, self.st(index) + self.st(0));
+        self.set(index, X87Op::Add.apply(self.st(index), self.st(0)));
         self.pop();
     }
 
     /// `FMULP ST(index), ST0` (`DE C8+i`).
     fn fmulp(&mut self, index: usize) {
-        self.set(index, self.st(index) * self.st(0));
+        self.set(index, X87Op::Mul.apply(self.st(index), self.st(0)));
         self.pop();
     }
 
     /// `FSUBP ST(index), ST0` (`DE E8+i`): `ST(index) = ST(index) - ST0`.
     fn fsubp(&mut self, index: usize) {
-        self.set(index, self.st(index) - self.st(0));
+        self.set(index, X87Op::Sub.apply(self.st(index), self.st(0)));
         self.pop();
     }
 
     /// `FDIVRP ST(index), ST0` (`DE F0+i`): `ST(index) = ST0 / ST(index)`.
     fn fdivrp(&mut self, index: usize) {
-        self.set(index, self.st(0) / self.st(index));
+        self.set(index, X87Op::DivR.apply(self.st(index), self.st(0)));
         self.pop();
     }
 }
@@ -1052,31 +1075,31 @@ impl<'a> SolverMachine<'a> {
     /// `FADD dword ptr`.
     fn fadd32(&mut self, address: u32) {
         let value = self.float_operand(address);
-        self.x87.set(0, self.x87.st(0) + value);
+        self.x87.set(0, X87Op::Add.apply(self.x87.st(0), value));
     }
 
     /// `FSUB dword ptr`: `ST0 = ST0 - operand`.
     fn fsub32(&mut self, address: u32) {
         let value = self.float_operand(address);
-        self.x87.set(0, self.x87.st(0) - value);
+        self.x87.set(0, X87Op::Sub.apply(self.x87.st(0), value));
     }
 
     /// `FMUL dword ptr`.
     fn fmul32(&mut self, address: u32) {
         let value = self.float_operand(address);
-        self.x87.set(0, self.x87.st(0) * value);
+        self.x87.set(0, X87Op::Mul.apply(self.x87.st(0), value));
     }
 
     /// `FDIVR dword ptr`: `ST0 = operand / ST0`.
     fn fdivr32(&mut self, address: u32) {
         let value = self.float_operand(address);
-        self.x87.set(0, value / self.x87.st(0));
+        self.x87.set(0, X87Op::DivR.apply(self.x87.st(0), value));
     }
 
     /// `FIMUL dword ptr`: `ST0 = ST0 * operand` (a 32-bit integer).
     fn fimul32(&mut self, address: u32) {
         let value = f64::from(self.e.mem.i32(address));
-        self.x87.set(0, self.x87.st(0) * value);
+        self.x87.set(0, X87Op::Mul.apply(self.x87.st(0), value));
     }
 
     /// The condition bits an `FCOM` leaves: `C0` when `a` is below `b`, `C3` when they are
@@ -7626,27 +7649,6 @@ mod solve_constraints {
         addps, addss, andps, cmpeqps, cmpleps, cmpltps, load_vec, maxps, minps, movmskps, mulps,
         mulss, shufps, store_vec, subps, subss,
     };
-
-    /// The x87 arithmetic forms the function uses: `FADD`, `FMUL`, `FSUB` and `FDIVR`.
-    #[derive(Clone, Copy)]
-    enum X87Op {
-        Add,
-        Mul,
-        Sub,
-        DivR,
-    }
-
-    impl X87Op {
-        /// `destination op source` (`DivR`: `source op destination`).
-        fn apply(self, destination: f64, source: f64) -> f64 {
-            match self {
-                X87Op::Add => x87_add(destination, source),
-                X87Op::Mul => x87_mul(destination, source),
-                X87Op::Sub => x87_sub(destination, source),
-                X87Op::DivR => x87_div(source, destination),
-            }
-        }
-    }
 
     impl SolverMachine<'_> {
         /// A register form: `ST(destination) = ST(destination) op ST(source)`, then a pop for

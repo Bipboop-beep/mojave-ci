@@ -103,6 +103,7 @@ pub mod bool_interp;
 pub mod bool_interp_controller;
 pub mod bool_timeline;
 pub mod bools;
+pub mod bs_bone_lod;
 pub mod bs_group;
 pub mod bspline;
 pub mod bspline_basis;
@@ -402,7 +403,34 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00a5_5e60, point3_blend::load_binary(Ptr, Ptr)),
         entry!(0x00a5_5ec0, point3_blend::is_equal(Ptr, Ptr) -> bool),
         entry!(0x00a5_5ef0, point3_blend::get_viewer_strings(Ptr, Ptr)),
-        entry!(0x00a5_3d00, bone_lod::register_streamables(Ptr, Ptr) -> bool),
+        entry!(0x00c5_2880,bs_bone_lod::clear(Ptr)),
+entry!(0x00c5_2960,bs_bone_lod::set_bone_lod(Ptr,i32)->bool),
+entry!(0x00c5_2a80,bs_bone_lod::attach(Ptr)->bool),
+entry!(0x00c5_2c30,bs_bone_lod::collect_roots(Ptr,Ptr)),
+entry!(0x00c5_2d80,bs_bone_lod::initialize(Ptr,Ptr)->bool),
+entry!(0x00c5_3030,bs_bone_lod::map_bones(Ptr,Ptr,Ptr,Ptr)),
+entry!(0x00c5_3280,bs_bone_lod::propagate(Ptr,Ptr,Ptr,Ptr)),
+entry!(0x00c5_3360,bs_bone_lod::create_clone(Ptr,Ptr)->Ptr),
+entry!(0x00c5_33f0,bs_bone_lod::copy_members(Ptr,Ptr,Ptr)),
+entry!(0x00c5_3430,bs_bone_lod::process_clone(Ptr,Ptr)),
+entry!(0x00c5_36a0,bs_bone_lod::register_streamables(Ptr,Ptr)->bool),
+entry!(0x00c5_36d0,bs_bone_lod::save_binary(Ptr,Ptr)),
+entry!(0x00c5_37f0,bs_bone_lod::create()->Ptr),
+entry!(0x00c5_3870,bs_bone_lod::load_binary(Ptr,Ptr)),
+entry!(0x00c5_3a10,bs_bone_lod::link_object(Ptr,Ptr)),
+entry!(0x00c5_3ab0,bs_bone_lod::post_link(Ptr,Ptr)),
+entry!(0x00c5_3af0,bs_bone_lod::is_equal(Ptr,Ptr)->bool),
+entry!(0x00c5_3c50,bs_bone_lod::viewer_strings(Ptr,Ptr)),
+entry!(0x00c5_3cf0,bs_bone_lod::has_bone(Ptr)->bool),
+entry!(0x00c5_3d70,bs_bone_lod::construct(Ptr)->Ptr),
+entry!(0x00c5_3e40,bs_bone_lod::destruct(Ptr)),
+entry!(0x00c5_3ed0,bs_bone_lod::accepts_target(Ptr)->bool),
+entry!(0x00a5_4060,bs_bone_lod::construct_map(Ptr,u32)->Ptr),
+entry!(0x00a5_4110,bs_bone_lod::construct_set(Ptr,u32)->Ptr),
+entry!(0x00a5_4160,bs_bone_lod::delete_array(Ptr,u32)->Ptr),
+entry!(0x00a5_4190,bs_bone_lod::construct_array(Ptr,u16,u16)->Ptr),
+entry!(0x00a5_43b0,bs_bone_lod::append_node(Ptr,Ptr)),
+entry!(0x00a5_3d00, bone_lod::register_streamables(Ptr, Ptr) -> bool),
         entry!(0x00a5_3d70, bone_lod::link_object(Ptr, Ptr)),
         entry!(0x00a5_3ea0, bone_lod::is_equal(Ptr, Ptr) -> bool),
         entry!(0x00a5_41f0, bone_lod::set_bone_lod(Ptr, i32) -> bool),

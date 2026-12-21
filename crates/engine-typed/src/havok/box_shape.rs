@@ -25,8 +25,6 @@ const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// Unnamed (`004b4db0`, `this` = the four floats written, `(vector)`): converts the four lanes
 /// of the vector at its argument.
 const COPY_VECTOR: u32 = 0x004b_4db0;
-/// `BSTestObjects::CreateBox` (Xbox PDB, cdecl `(three floats, 0)`): answers a geometry.
-const CREATE_BOX: u32 = 0x00c5_5920;
 /// Interns a string (`00a5b690`, cdecl `(text)`, answers the handle) and `_atexit`.
 const INTERN_STRING: u32 = 0x00a5_b690;
 /// Unnamed (`00a5b950`, `this` = the geometry, `(pointer to a string handle)`): stores the
@@ -315,7 +313,11 @@ pub fn bhk_box_shape_build_display_geometry(e: &mut Engine, this: Ptr, node: Ptr
                 crate::native::to_float(f64::from(value) * TWO),
             );
         }
-        e.call(CREATE_BOX, &args![buffer, 0u32]).u32()
+        engine_core::typed_call!(
+            crate::geometry::FAMILY,
+            0x00c5_5920,
+            crate::geometry::test_objects::box_shape(e, crate::word_as(buffer), 0)
+        )
     });
     if geometry != 0 {
         let guard: u32 = e.global(NAME_GUARD);

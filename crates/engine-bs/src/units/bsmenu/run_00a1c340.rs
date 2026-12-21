@@ -183,7 +183,7 @@ pub fn fn_00a1c340(e: &mut Engine, this: Ptr<BSSimpleArray>, reserve: u32, count
     } else {
         let buffer = e.vcall(this.addr(), 0x04, &args![reserve]).u32();
         let old = e.get(this, BSSimpleArray::pBuffer);
-        fn_00a1c400(e, this.cast(), buffer, old, count);
+        e.call(0x00a1_c400, &args![this, buffer, old, count]);
         let old = e.get(this, BSSimpleArray::pBuffer);
         e.vcall(this.addr(), 0x08, &args![old]);
         e.set(this, BSSimpleArray::pBuffer, 0);

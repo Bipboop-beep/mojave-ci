@@ -1260,6 +1260,28 @@ fn fn_00452ff0_loads_the_grid_array() {
         .assert_same();
 }
 
+// A zero-sized grid skips the buffer lookup. Exercise the caller with both
+// families registered so the debug dispatch check sees the actual owner.
+#[test]
+fn the_grid_loader_checks_the_game_update_cell_buffer() {
+    let mut e = Engine::new_untyped_for_test();
+    e.typed_apply_for_test(&engine_core::typed::all_families(), "cell_refs,game_update");
+    let this = grid_world(&mut e);
+    put_setting(&mut e, 0x011c_63cc, 1);
+    silence(&mut e, GRID_DOUBLES);
+    e.register(0x0045_1a50, nothing);
+    let handler = e.mem.alloc(0x20);
+    e.set_global(0x011c_3f2c, handler);
+    e.mem.set_u32(handler, 0);
+    e.register(0x0046_1c20, |e, a| {
+        e.mem.set_u32(a[0], e.mem.u32(a[0]) + 1);
+        ret(0)
+    });
+    e.register(0x004b_a490, |_, _| ret(0x7500_0000));
+    tes::tes_grid_array_load(&mut e, Ptr::new(this));
+    assert_eq!(e.mem.u32(handler), 1);
+}
+
 #[test]
 fn fn_00453550_updates_the_world() {
     Diff::new(entry!(0x0045_3550, tes::fn_00453550(Ptr<tes::TES>, f32)))
@@ -1278,17 +1300,16 @@ fn fn_00453550_updates_the_world() {
             0x0084_d030,
             0x0096_11e0,
             0x0097_5080,
-            0x00a5_9c60,
         ])
         .goes_by_address(&[0x0062_3640])
-        .inputs(&[Input::F32])
+        .inputs(&[Input::F32, Input::Flag])
         .setup(|e, case| {
             let this = grid_world(e);
-            silence(e, GRID_DOUBLES);
             silence(
                 e,
                 &[
-                    0x00c4_68c0,
+                    0x0045_3720,
+                    0x0045_3850,
                     0x00c7_4550,
                     0x0045_3860,
                     0x0055_1890,
@@ -1296,24 +1317,39 @@ fn fn_00453550_updates_the_world() {
                     0x0045_37b0,
                     0x0087_aa90,
                     0x0062_3640,
-                    0x0070_50d0,
                     0x0084_d030,
                     0x0063_ac70,
                     0x0097_5080,
-                    0x0096_11e0,
-                    0x00a5_9c60,
                     0x0043_d410,
                 ],
             );
+            let interior = case.word(1) * e.mem.alloc(0x100);
+            e.register_double(0x005f_36f0, move |_, _| ret(interior));
+            let manager = e.mem.alloc(0x1c);
+            let vt = e.mem.alloc(0xa8);
+            e.mem.set_u32(manager, vt);
+            e.mem.set_u32(vt + 0xa4, 0x00ff_4120);
+            e.register(0x00ff_4120, nothing);
+            e.register_double(0x0096_11e0, move |_, _| ret(manager));
+            e.mem.set_f64(0x0101_7a40, 100.0);
+            e.register(0x004a_0c90, |e, a| {
+                e.mem.set_f32(a[0] + 0x10, 1.0);
+                Ret::default()
+            });
             let sky = e.mem.alloc(0x100);
+            e.mem.set_f32(sky + 0xcc, 0.25);
+            e.mem.set_f32(sky + 0xd0, 0.0);
             e.mem.set_u32(this + 0x68, sky);
             e.map(CONTROL, 0x1000);
             e.set_global(CONTROL, u32::from(case.f32(0) != 0.0));
             e.register(0x0070_50d0, answer_control);
             vec![this, case.f32(0).to_bits()]
         })
-        .goes_by_address(&[0x00c7_4550])
+        .family(&engine_typed::particles::PARTICLES)
+        .family(&engine_typed::scene::SCENE)
+        .goes_by_address(&[0x00c7_4550, 0x0055_1890])
         .goes_by_address(&[0x00a7_4410, 0x00a7_4480])
+        .goes_by_address(&[0x0041_6870])
         .run()
         .assert_same();
 }
@@ -1874,7 +1910,7 @@ fn fn_00453dc0_switches_the_loaded_cell() {
     ))
     .family(&CELL_REFS)
     .goes_by_address(loaded_scene::CALLS)
-    .goes_by_address(&[0x0055_9450, 0x00a5_fd70])
+    .goes_by_address(&[0x0055_9450, 0x00a5_fd70, 0x00ec_17c0])
     .translation_calls_plainly(&[0x0045_15a0, 0x0045_23c0, 0x0045_0b80, 0x0045_0dd0])
     .goes_by_address(&[0x008d_8520])
     .expect_stops(|case| case.word(0) == 1)
@@ -1900,6 +1936,7 @@ fn fn_00453dc0_switches_the_loaded_cell() {
         0x00b5_d180,
         0x00b5_ddf0,
         0x00b5_fd60,
+        0x00b6_2a20,
     ])
     .goes_by_address(&[0x008d_7dc0])
     .goes_by_address(&[0x00ec_7d40])
@@ -2055,6 +2092,7 @@ fn fn_00454450_leaves_the_interior() {
         .goes_by_address(&[0x00c6_a640])
         .goes_by_address(&[0x0045_0ff0, 0x0058_eeb0])
         .goes_by_address(&[0x00a7_4410, 0x00a7_4480])
+        .goes_by_address(&[0x00b5_8070])
         .run()
         .assert_same();
 }
@@ -2086,6 +2124,7 @@ fn tes_test_all_cells_starts_and_stops_the_run() {
         vec![this, case.word(0)]
     })
     .goes_by_address(&[0x00a7_4410, 0x00a7_4480])
+    .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
     .run()
     .assert_same();
 }
@@ -2098,7 +2137,7 @@ fn interior_from_control(e: &mut Engine, a: &[u32]) -> Ret {
 fn fn_00453490_tests_the_cell_in_the_buffer() {
     Diff::new(entry!(
         0x0045_3490,
-        tes::fn_00453490(Ptr<tes::TES>, Ptr) -> u8
+        engine_typed::game_update::tes_buffers::contains(u32, u32) -> u8
     ))
     .family(&CELL_REFS)
     .goes_by_address(&[0x0042_5fd0, 0x0045_4bd0, 0x0045_4e20])

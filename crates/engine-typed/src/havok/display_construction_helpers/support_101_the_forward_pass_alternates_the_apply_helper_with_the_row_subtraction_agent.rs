@@ -91,7 +91,7 @@ pub fn a_chain_block_is_written_into_the_output_buffer(
     let out = e.mem.u32(cursor.addr());
     let bias = x87_load32(e.mem.u32(out));
     e.mem.set_u32(out.wrapping_add(8), tail);
-    let biased = rounded(bias + e.mem.f64(OUTPUT_BIAS));
+    let biased = x87_add(bias, e.mem.f64(OUTPUT_BIAS));
     let count16 = count & 0xffff;
     e.mem.set_u32(out, store_float(biased));
     e.mem.set_u32(out.wrapping_add(0x18), first_float);
@@ -165,8 +165,4 @@ pub fn a_chain_block_is_written_into_the_output_buffer(
     e.mem.set_u32(cursor.addr(), advanced);
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

@@ -4023,6 +4023,7 @@ fn shape_bhk_ni_collision_object_load_binary() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_load_binary_reads_the_flags_through_the_stream_function(e))
+    .goes_by_address(&[0x00a6_45b0])
     .run()
     .assert_same();
 }
@@ -4847,6 +4848,7 @@ fn shape_bhk_liquid_action_destruct() {
         ),
         _ => unreachable!(),
     })
+    .goes_by_address(&[LIST_CLEAR])
     .run()
     .assert_same();
 }
@@ -5101,6 +5103,7 @@ fn shape_bhk_list_shape_link_object() {
         4 => prepare_link_object_warns_about_old_streams_with_only_convex_lists(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00a6_3430, 0x00a6_3460])
     .run()
     .assert_same();
 }
@@ -5172,6 +5175,7 @@ fn shape_bhk_ni_tri_strips_shape_load_binary() {
     .goes_by_address(&[0x00a5_d610])
     .goes_by_address(&[0x00c8_4d00])
     .goes_by_address(&[0x00ca_47f0])
+    .goes_by_address(&[0x00a6_4670])
     .run()
     .assert_same();
 }

@@ -38,10 +38,9 @@ fn stand_ins(e: &mut Engine) {
         e.mem.set_u32(a[0], n);
         ret(n)
     });
-    e.register(0x00ba_8e50, |_, _| Ret::default());
-    e.register(0x00ba_8b10, |_, _| Ret::default());
+    e.register(0x00a5_c200, |_, _| Ret::default());
+    e.register(0x00a5_d7a0, |_, _| Ret::default());
     e.register(0x00aa_1460, |_, _| Ret::default());
-    e.register(0x00ba_a000, |_, _| Ret::default());
     e.register(0x00a5_c240, |_, _| Ret::default());
 }
 
@@ -52,6 +51,10 @@ fn property(e: &mut Engine) -> u32 {
     let vt = vtable(e, &[]);
     set(e, o, vt);
     set(e, o + 0x90, 0);
+    // The pass lists the base destructor frees (`00baa000`) start empty.
+    for at in (0x3cu32..=0x54).step_by(4) {
+        set(e, o + at, 0);
+    }
     o
 }
 
@@ -69,6 +72,7 @@ fn property_small_slots() {
     // The pass global.
     Diff::new(entry!(0x00bb_0490, shader::property::start_pass(Ptr<_>)))
         .common()
+        .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .inputs(&[Input::Of(&[0, 0x1234])])
         .setup(|e, case| {
             stand_ins(e);
@@ -83,6 +87,7 @@ fn property_small_slots() {
         shader::property::record_c0(Ptr<_>) -> Ptr<_>
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .setup(|e, _| {
         let this = e.mem.alloc(0x10);
         vec![this]
@@ -94,6 +99,7 @@ fn property_small_slots() {
         shader::property::rtti(Ptr<_>) -> Ptr<_>
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .setup(|e, _| {
         let this = e.mem.alloc(0x10);
         vec![this]
@@ -106,6 +112,7 @@ fn property_small_slots() {
         shader::property::set_clamp_d3d(Ptr<_>, u32)
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 0xffff_ffff])])
     .setup(|e, case| {
         let this = e.mem.alloc(0xa0);
@@ -119,6 +126,7 @@ fn property_small_slots() {
         shader::property::get_word_94(Ptr<_>) -> u32
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .inputs(&[Input::Of(&[0, 0x1234, 0xffff_ffff])])
     .setup(|e, case| {
         let this = e.mem.alloc(0xa0);
@@ -132,6 +140,7 @@ fn property_small_slots() {
         shader::property::set_word_94(Ptr<_>, u32)
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .inputs(&[Input::Of(&[0, 0x1234, 0xffff_ffff])])
     .setup(|e, case| {
         let this = e.mem.alloc(0xa0);
@@ -145,6 +154,7 @@ fn property_small_slots() {
         shader::property::get_reference(Ptr<_>) -> u32
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .inputs(&[Input::Of(&[0, 0x1234, 0xffff_ffff])])
     .setup(|e, case| {
         let this = e.mem.alloc(0xa0);
@@ -163,6 +173,7 @@ fn property_construct() {
         shader::property::construct(Ptr<_>, u32, u32, u32, u32, u32, u32, u32) -> Ptr<_>
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .inputs(&[Input::Of(&[0x7f80_0001, 0x3f80_0000]), Input::Flag])
     .setup(|e, case| {
         stand_ins(e);
@@ -196,6 +207,7 @@ fn property_destroy_and_copy() {
     // The reference at +0x90: none, counted twice, the last one.
     Diff::new(entry!(0x00bb_0de0, shader::property::destroy(Ptr<_>)))
         .common()
+        .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .inputs(&[Input::Of(&[0, 2, 1])])
         .setup(|e, case| {
             stand_ins(e);
@@ -215,6 +227,7 @@ fn property_destroy_and_copy() {
         shader::property::delete_object(Ptr<_>, u32) -> Ptr<_>
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .goes_by_address(&[0x00aa_1460])
     .inputs(&[Input::Of(&[0, 1, 0xffff_fffe])])
     .setup(|e, case| {
@@ -230,6 +243,7 @@ fn property_destroy_and_copy() {
         shader::property::copy_into(Ptr<_>, u32, u32)
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         stand_ins(e);
@@ -264,19 +278,19 @@ fn property_rebuild_passes() {
         shader::property::rebuild_passes(Ptr<_>, u32, u32, u32, u32, u32, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
+    .family(&engine_typed::scene::SCENE)
     .inputs(&[Input::Of(&[0, 4, 5]), Input::Of(&[0, 2]), Input::Flag])
     .setup(|e, case| {
         stand_ins(e);
         e.map(0x011f_6000, 0x1000);
         let tls = e.tls();
         set(e, tls + 0x2b4, 7);
-        e.register(0x00aa_3e40, |e, a| ret(e.mem.alloc(a[1].max(4))));
-        e.register(0x00ba_94b0, |_, a| ret(a[0]));
-        e.register(0x00ba_9ee0, |_, _| Ret::default());
+        super::pass_list::heap(e, false);
         let this = property(e);
         set(e, this + 0x38, case.word(0));
         if case.word(2) != 0 {
-            let array = e.mem.alloc(0x20);
+            let array = super::pass_list::empty(e, 4);
             set(e, array + 0x10, 1);
             set(e, this + 0x3c, array);
         }
@@ -294,6 +308,7 @@ fn property_create_clone_1080() {
         shader::property::create_clone(Ptr<_>, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .goes_by_address(&[0x00aa_13e0])
     .inputs(&[Input::Flag, Input::Of(&[0, 0x55])])
     .setup(|e, case| {
@@ -318,13 +333,15 @@ fn property_viewer_strings_1160() {
         0x00bb_1160,
         shader::property::get_viewer_strings(Ptr<_>, u32)
     ))
-    .common()
+    .with_shader_doubles()
+    .goes_by_address(super::base_property::VIEWER)
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .goes_by_address(&[0x0096_ae90])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         stand_ins(e);
         set(e, 0x0120_05fc, 0x5fc);
-        e.register(0x00ba_9890, |_, _| Ret::default());
+        super::base_property::labels(e);
         e.register(0x00a7_d330, |_, _| ret(0x1001));
         e.register(0x00a7_d4d0, |_, _| ret(0x1002));
         e.register(0x00a7_d5e0, |_, _| ret(0x1003));
@@ -357,6 +374,7 @@ fn property_viewer_strings_1160() {
         0x00a7_d5a0,
         0x00a7_d5e0,
     ])
+    .goes_by_address(&[0x00c4_bb40])
     .run()
     .assert_same();
 }
@@ -370,6 +388,7 @@ fn property_take_texture_12e0() {
         shader::property::take_texture(Ptr<_>, u32) -> bool
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .goes_by_address(&[0x00a5_a040])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
@@ -413,39 +432,75 @@ fn property_create_constant_maps() {
         0x00bb_0a80,
         shader::property::create_constant_maps(Ptr<_>)
     ))
-    .common()
-    .goes_by_address(&[0x00a9_be80, 0x00aa_13e0])
-    .inputs(&[Input::Flag, Input::Flag, Input::Flag])
-    .setup(|e, case| {
-        stand_ins(e);
-        e.map(0x010b_8000, 0x1000);
-        e.map(0x010a_1000, 0x1000);
-        e.map(0x010e_f000, 0x1000);
-        e.map(0x011f_9000, 0x1000);
-        set(e, 0x010e_f544 + 8, super::VT_FN + 8);
-        e.register(super::VT_FN + 8, |_, _| Ret::default());
-        e.register(0x00a9_be80, |_, a| ret(a[0]));
-        let fail = case.word(2) != 0;
-        e.register_double(0x00aa_13e0, move |e, a| {
-            ret(if fail { 0 } else { e.mem.alloc(a[0].max(4)) })
-        });
-        let vt = vtable(e, &[]);
-        let device = e.mem.alloc(8);
-        set(e, device, vt);
-        let renderer = e.mem.alloc(0x8c0);
-        set(e, renderer + 0x288, device);
-        let this = property(e);
-        set(e, this + 0x18, renderer);
-        if case.word(0) != 0 {
-            let old = counted(e, 2);
-            set(e, this + 0x30, old);
-        }
-        if case.word(1) != 0 {
-            let old = counted(e, 2);
-            set(e, this + 0x34, old);
-        }
-        vec![this]
-    })
+    .with_property_create_constant_maps()
     .run()
     .assert_same();
+    Diff::new(entry!(
+        0x00b8_0f50,
+        shader::splatter::create_constant_maps(Ptr)
+    ))
+    .with_property_create_constant_maps()
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00bc_c2b0,
+        shader::decal::create_constant_maps(Ptr)
+    ))
+    .with_property_create_constant_maps()
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00bc_9cc0,
+        shader::unlit_shader::create_constant_maps(Ptr)
+    ))
+    .with_property_create_constant_maps()
+    .run()
+    .assert_same();
+}
+
+trait Fixtures {
+    fn with_property_create_constant_maps(self) -> Diff;
+}
+impl Fixtures for Diff {
+    fn with_property_create_constant_maps(self) -> Diff {
+        self.common()
+            .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
+            .goes_by_address(&[0x00a9_be80, 0x00aa_13e0])
+            .inputs(&[Input::Flag, Input::Flag, Input::Flag])
+            .setup(|e, case| {
+                stand_ins(e);
+                e.map(0x010b_8000, 0x1000);
+                e.map(0x010a_1000, 0x1000);
+                e.map(0x010e_f000, 0x1000);
+                e.map(0x011f_9000, 0x1000);
+                set(e, 0, 0x010e_f544);
+                set(e, 0x010e_f544 + 8, super::VT_FN + 8);
+                set(e, 0x010e_f544 + 0x68, super::VT_FN + 0x68);
+                set(e, 0x010e_f544 + 0x70, super::VT_FN + 0x70);
+                e.register(super::VT_FN + 8, |_, _| Ret::default());
+                e.register(super::VT_FN + 0x68, |_, _| Ret::default());
+                e.register(super::VT_FN + 0x70, |e, _| ret(counted(e, 1)));
+                e.register(0x00a9_be80, |_, a| ret(a[0]));
+                let fail = case.word(2) != 0;
+                e.register_double(0x00aa_13e0, move |e, a| {
+                    ret(if fail { 0 } else { e.mem.alloc(a[0].max(4)) })
+                });
+                let vt = vtable(e, &[]);
+                let device = e.mem.alloc(8);
+                set(e, device, vt);
+                let renderer = e.mem.alloc(0x8c0);
+                set(e, renderer + 0x288, device);
+                let this = e.mem.alloc(0x1b4);
+                set(e, this + 0x18, renderer);
+                if case.word(0) != 0 {
+                    let old = counted(e, 2);
+                    set(e, this + 0x30, old);
+                }
+                if case.word(1) != 0 {
+                    let old = counted(e, 2);
+                    set(e, this + 0x34, old);
+                }
+                vec![this]
+            })
+    }
 }

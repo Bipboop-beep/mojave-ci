@@ -31,6 +31,7 @@ use engine_core::typed::{Family, FamilyId, Threads};
 use engine_core::{entry, AbiFn};
 
 pub mod buffer_2d;
+pub mod decal;
 pub mod draw;
 pub mod dx9_buffer_data;
 pub mod layout;

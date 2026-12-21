@@ -7,7 +7,6 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 const BOX: u32 = 0x40;
 
-
 const COLLECTOR: u32 = 0x20;
 
 const COLLECTOR_VTABLE: u32 = 0x0108_f288;

@@ -34,9 +34,8 @@ const MISC_STATS_SAVE: u32 = 0x004d_5fa0;
 const SKY_SAVE_GAME: u32 = 0x0063_eb70;
 /// `0059bb30` (`thiscall`): the word at +0x24.
 const TES_WORD_24: u32 = 0x0059_bb30;
-/// `0078d6b0` (`cdecl`, the buffer; loading-menu unit).
-/// `TESGlobal`'s value getter (`00526ac0`; result in ST0).
-const GLOBAL_GET_VALUE: u32 = 0x0052_6ac0;
+// `0078d6b0` (`cdecl`, the buffer; loading-menu unit).
+// `TESGlobal`'s value getter (`00526ac0`; result in ST0).
 
 // ---- The load side's handlers ----------------------------------------------
 const MISC_STATS_LOAD_GAME: u32 = 0x004d_6020;
@@ -60,7 +59,6 @@ const GLOBAL_MAP_BASE_VTABLE: u32 = 0x0107_f734;
 const GLOBAL_MAP_VTABLE: u32 = 0x0107_f714;
 const EFFECT_TIME: u32 = 0x011c_3c08;
 const REVERT_SECOND: u32 = 0x004d_efb0;
-const REVERT_OBJECT: u32 = 0x00c5_0930;
 
 // Typed from 0084bcd0
 /// `BGSSaveLoadGlobalData::SaveGlobalData` (Xbox PDB; `cdecl (type, buffer)`): saves one global
@@ -339,7 +337,7 @@ pub fn bgs_save_load_global_data_save_globals(e: &mut Engine, buffer: u32) {
                         0u32
                     )
                 );
-                let v = e.call(GLOBAL_GET_VALUE, &args![global]).f64();
+                let v = engine_core::typed_call!(crate::multibound::FAMILY, 0x0052_6ac0, crate::multibound::bsmultiboundcapsule::fn_00526ac0(e,crate::word_as(global)); registers global).f64();
                 e.mem.set_u32(value.addr(), x87_store32(v));
                 typed_call!(
                     crate::save::FAMILY,
@@ -912,7 +910,6 @@ const START_REFERENCE_SETTING: u32 = 0x011d_e25c;
 const DEFAULT_WORLD_SPACE_ID: u32 = 0x000d_a726;
 const HANDLER_NEW_CELL: u32 = 0x0046_1330;
 const GARBAGE_CLEAR_ALL: u32 = 0x0086_8d70;
-const FINISH_LOAD: u32 = 0x00c4_59d0;
 
 /// `PlayerCharacter::PositionPlayer` (or `PositionPlayerExterior`) on the player with the three
 /// position words at `position`, the three words at `00430830`'s address of `source`, the cell
@@ -1401,7 +1398,11 @@ pub fn fn_0084c5a0(e: &mut Engine, buffer: u32) {
             crate::game_update::tes_helpers::reset(e, crate::word_as(tes), 1u8, 0u8)
         );
         e.call(GARBAGE_CLEAR_ALL, &args![0u32]);
-        e.call(FINISH_LOAD, &args![0u32]);
+        engine_core::typed_call!(
+            crate::garbage::FAMILY,
+            0x00c4_59d0,
+            crate::garbage::deferred::flush(e, false)
+        );
     });
 }
 
@@ -1743,7 +1744,11 @@ pub fn bgs_save_load_global_data_revert_effects(e: &mut Engine) {
         0x0045_a190,
         crate::cell_refs::tes_p2::fn_0045a190(e)
     );
-    e.call(REVERT_OBJECT, &args![object]);
+    engine_core::typed_call!(
+        crate::particles::FAMILY,
+        0x00c5_0930,
+        crate::particles::manager::reset(e, engine_core::Ptr::new(object))
+    );
     let tes: u32 = e.global(TES);
     let mut node = typed_call!(
         crate::dispatch::FAMILY,

@@ -402,13 +402,11 @@ mod support_101_run_callback {
     use std::rc::Rc;
     const BUILDER_CONSTRUCTOR: u32 = 0x00dd_fb80;
 
-
     const DISPLAY_OBJECT: u32 = 0x0126_81e0;
 
     const ENVIRONMENT_CONSTRUCTOR: u32 = 0x00dd_fb70;
 
     const MEMORY_ROUTER: u32 = 0x00c8_5750;
-
 
     const DESTRUCTOR: u32 = 0x7000_0001;
 
@@ -429,7 +427,6 @@ mod support_101_run_callback {
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
         .setup(|e, case| {
-
             let log: Log = Rc::default();
             let frame = Rc::new(Cell::new(0u32));
 
@@ -456,19 +453,19 @@ mod support_101_run_callback {
             e.map(0x0100_0000, 0x0030_0000);
             let display = e.mem.alloc(0x20);
             let section = e.mem.alloc(0x30);
-            e.mem.set_u32(display+0x14, section);
+            e.mem.set_u32(display + 0x14, section);
             e.mem.set_u32(DISPLAY_OBJECT, display);
             e.register_double(0x00fd_f05c, |_, _| Ret::default());
             e.register_double(0x00fd_f100, |_, _| Ret::default());
             e.map(0x010e_a000, 0x1000);
             e.mem.set_u32(0x010e_a630, DESTRUCTOR);
-            e.mem.set_u32(vtable+4, 0x0900_7610);
-            e.mem.set_u32(vtable+0xc, 0x0900_7614);
+            e.mem.set_u32(vtable + 4, 0x0900_7610);
+            e.mem.set_u32(vtable + 0xc, 0x0900_7614);
             e.register_double(0x0900_7610, |e, a| e.mem.alloc(a[1]).into_ret());
             e.register_double(0x0900_7614, |e, a| e.mem.alloc(e.mem.u32(a[1])).into_ret());
             let shape = e.mem.alloc(0x60);
-            e.mem.set_u32(shape+0xc, 1);
-            e.mem.set_f32(shape+0x10, 0.5+case.word(0) as f32);
+            e.mem.set_u32(shape + 0xc, 1);
+            e.mem.set_f32(shape + 0x10, 0.5 + case.word(0) as f32);
 
             let seen = Rc::clone(&log);
             let frame_seen = Rc::clone(&frame);

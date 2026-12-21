@@ -9,7 +9,6 @@ use engine_core::{args, Engine};
 use super::branch::{copy_float, OPERATOR_DELETE};
 
 const SCALAR_DELETING_VTABLE: u32 = 0x010a_31fc;
-const TRIVIAL_DESTRUCTOR: u32 = 0x00aa_7830;
 const EXTENTS_INITIAL_MINIMUM: u32 = 0x0101_6970;
 const EXTENTS_INITIAL_MAXIMUM: u32 = 0x0101_5f5c;
 const DEFAULT_FIELD_28: u32 = 0x0101_6248;
@@ -75,8 +74,16 @@ pub fn union_boxes(e: &mut Engine, this: Ptr, out: Ptr, other: Ptr) -> Ptr {
             }
         }
         copy_extents(e, out.addr(), local.addr());
-        e.call(TRIVIAL_DESTRUCTOR, &args![local.addr() + 0x18]);
-        e.call(TRIVIAL_DESTRUCTOR, &args![local]);
+        engine_core::typed_call!(
+            crate::bs_core::FAMILY,
+            0x00aa_7830,
+            crate::bs_core::memory_heap::fn_00aa7830(e, crate::word_as(local.addr() + 0x18))
+        );
+        engine_core::typed_call!(
+            crate::bs_core::FAMILY,
+            0x00aa_7830,
+            crate::bs_core::memory_heap::fn_00aa7830(e, crate::word_as(local))
+        );
     });
     out
 }
@@ -106,8 +113,16 @@ pub fn include_point(e: &mut Engine, this: Ptr, out: Ptr, point: Ptr) -> Ptr {
             }
         }
         copy_extents(e, out.addr(), local.addr());
-        e.call(TRIVIAL_DESTRUCTOR, &args![local.addr() + 0x18]);
-        e.call(TRIVIAL_DESTRUCTOR, &args![local]);
+        engine_core::typed_call!(
+            crate::bs_core::FAMILY,
+            0x00aa_7830,
+            crate::bs_core::memory_heap::fn_00aa7830(e, crate::word_as(local.addr() + 0x18))
+        );
+        engine_core::typed_call!(
+            crate::bs_core::FAMILY,
+            0x00aa_7830,
+            crate::bs_core::memory_heap::fn_00aa7830(e, crate::word_as(local))
+        );
     });
     out
 }

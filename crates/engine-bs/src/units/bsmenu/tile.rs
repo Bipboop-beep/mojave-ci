@@ -1352,7 +1352,7 @@ pub fn tile_destructor(e: &mut Engine, this: Ptr<Tile>) {
     e.call(INTERFACE_TILE_IS_BEING_DELETED, &args![this]);
     if e.get(this, Tile::uiFlags) & FLAG_RELEASED == 0 {
         e.call(PRINT_ERROR, &args![MSG_BASE_TILE_NOT_RELEASED]);
-        tile_release(e, this);
+        e.call(0x009f_f690, &args![this]);
     }
     if e.get(this, Tile::uiFlags) & FLAG_DIRTY != 0 {
         remove_from_list(e, DIRTY_TILES_LIST, this);
@@ -1417,11 +1417,11 @@ pub fn tile_release(e: &mut Engine, this: Ptr<Tile>) {
     let saved_line = e.mem.u32(tls);
     e.mem.set_u32(tls, 0xd);
     lock(e);
-    tile_set_menu_deleting(e, this);
+    e.call(0x00a0_0b50, &args![this]);
     e.call(INTERFACE_TILE_IS_BEING_DELETED, &args![this]);
     let flags = e.get(this, Tile::uiFlags);
     e.set(this, Tile::uiFlags, flags | FLAG_RELEASED);
-    tile_sever_extra_data(e, this);
+    e.call(0x00a0_1750, &args![this]);
     e.call(TILE_SET_PARENT, &args![this, 0u32, 0u32]);
 
     let traits = this.at(Tile::xTraits);
@@ -1475,7 +1475,7 @@ pub fn fn_009ff8a0(e: &mut Engine, name: Ptr, id: i32) {
         if e.global::<i32>(TEXT_TABLE_USER_NEXT_ID) <= id {
             e.set_global(TEXT_TABLE_USER_NEXT_ID, id.wrapping_add(1));
         }
-        let suffix = fn_00a01a20(e, name);
+        let suffix = e.call(0x00a0_1a20, &args![name]).i32();
         if suffix != 0 {
             e.call(
                 TRAIT_EXTRA_DATA_ADD,
@@ -1503,7 +1503,7 @@ pub fn tile_load_text_table(e: &mut Engine) {
             WIDESCREEN_NAME => e.call(INTERFACE_IS_WIDESCREEN, &args![]).u8() as i32,
             _ => value,
         };
-        fn_009ff8a0(e, Ptr::new(name), value);
+        e.call(0x009f_f8a0, &args![name, value]);
     }
 }
 
@@ -1530,7 +1530,7 @@ pub fn tile_add_user_trait(e: &mut Engine, name: Ptr, id: i32) -> i32 {
         e.set_global(TEXT_TABLE_USER_NEXT_ID, id.wrapping_add(1));
     }
     let result = if id >= FIRST_USER_TEXT_ID && e.call(TEXT_IS_USER_NAME, &args![name]).bool() {
-        fn_009ff8a0(e, name, id);
+        e.call(0x009f_f8a0, &args![name, id]);
         id
     } else {
         TRAIT_NONE
@@ -1579,7 +1579,7 @@ pub fn tile_set_menu_deleting(e: &mut Engine, this: Ptr<Tile>) {
         while node != 0 {
             let child = e.mem.u32(node + 8);
             node = e.mem.u32(node);
-            tile_set_menu_deleting(e, Ptr::new(child));
+            e.call(0x00a0_0b50, &args![child]);
         }
     }
     unlock(e);
@@ -1766,7 +1766,7 @@ pub fn fn_00a01160(e: &mut Engine, first: Ptr, second: Ptr) -> i32 {
 /// The float of trait `trait_id` (`Tile::Value::fValue`), 0.0 when the tile
 /// has no such trait.
 pub fn fn_00a011b0(e: &mut Engine, this: Ptr<Tile>, trait_id: i32) -> f32 {
-    let value: Ptr<TileValue> = tile_get_value(e, this, trait_id).cast();
+    let value: Ptr<TileValue> = e.call(0x00a0_0f30, &args![this, trait_id]).ptr();
     if value.is_null() {
         0.0
     } else {
@@ -1778,7 +1778,7 @@ pub fn fn_00a011b0(e: &mut Engine, this: Ptr<Tile>, trait_id: i32) -> f32 {
 /// `Tile::GetString` (Xbox PDB): the string of trait `trait_id`
 /// (`Tile::Value::strValue`), null when the tile has no such trait.
 pub fn tile_get_string(e: &mut Engine, this: Ptr<Tile>, trait_id: i32) -> Ptr {
-    let value: Ptr<TileValue> = tile_get_value(e, this, trait_id).cast();
+    let value: Ptr<TileValue> = e.call(0x00a0_0f30, &args![this, trait_id]).ptr();
     if value.is_null() {
         Ptr::NULL
     } else {
@@ -1789,7 +1789,7 @@ pub fn tile_get_string(e: &mut Engine, this: Ptr<Tile>, trait_id: i32) -> Ptr {
 // Translated from 00a01230 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `Tile::IsTrue` (Xbox PDB): the trait exists and its float is not 0.0.
 pub fn tile_is_true(e: &mut Engine, this: Ptr<Tile>, trait_id: i32) -> bool {
-    let value: Ptr<TileValue> = tile_get_value(e, this, trait_id).cast();
+    let value: Ptr<TileValue> = e.call(0x00a0_0f30, &args![this, trait_id]).ptr();
     if value.is_null() {
         return false;
     }
@@ -1810,7 +1810,7 @@ pub fn tile_poke(e: &mut Engine, this: Ptr<Tile>, trait_id: i32, value: f32) {
 /// Sets the float of trait `trait_id` (creating the trait when needed)
 /// through `Tile::Value::SetFloat(value, flag)`, under `Tile::Lock`.
 pub fn fn_00a012d0(e: &mut Engine, this: Ptr<Tile>, trait_id: i32, value: f32, flag: u8) {
-    let trait_value = tile_get_or_create_value(e, this, trait_id);
+    let trait_value = e.call(0x00a0_1000, &args![this, trait_id]).ptr::<()>();
     if !trait_value.is_null() {
         lock(e);
         e.call(VALUE_SET_FLOAT, &args![trait_value, value, u32::from(flag)]);
@@ -1822,7 +1822,7 @@ pub fn fn_00a012d0(e: &mut Engine, this: Ptr<Tile>, trait_id: i32, value: f32, f
 /// Sets the string of trait `trait_id` (creating the trait when needed)
 /// through `Tile::Value::SetString(string, flag)`, under `Tile::Lock`.
 pub fn fn_00a01350(e: &mut Engine, this: Ptr<Tile>, trait_id: i32, string: Ptr, flag: u8) {
-    let trait_value = tile_get_or_create_value(e, this, trait_id);
+    let trait_value = e.call(0x00a0_1000, &args![this, trait_id]).ptr::<()>();
     if !trait_value.is_null() {
         lock(e);
         e.call(
@@ -1837,12 +1837,12 @@ pub fn fn_00a01350(e: &mut Engine, this: Ptr<Tile>, trait_id: i32, string: Ptr, 
 /// whose locus trait is not 0.0 (`fn_00a013d0` for `x`, `fn_00a01440` for
 /// `y`): each term is added in turn to a `float` running total.
 fn sum_over_ancestors(e: &mut Engine, this: Ptr<Tile>, trait_id: i32) -> f32 {
-    let mut sum = fn_00a011b0(e, this, trait_id);
+    let mut sum = e.call(0x00a0_11b0, &args![this, trait_id]).f32();
     let mut ancestor = e.get(this, Tile::pParent);
     while !ancestor.is_null() {
-        let locus = fn_00a011b0(e, ancestor, TRAIT_LOCUS);
+        let locus = e.call(0x00a0_11b0, &args![ancestor, TRAIT_LOCUS]).f32();
         if differs_from_zero(e, locus) {
-            let term = fn_00a011b0(e, ancestor, trait_id);
+            let term = e.call(0x00a0_11b0, &args![ancestor, trait_id]).f32();
             sum = (term as f64 + sum as f64) as f32;
         }
         ancestor = e.get(ancestor, Tile::pParent);
@@ -1868,10 +1868,10 @@ pub fn fn_00a01440(e: &mut Engine, this: Ptr<Tile>) -> f32 {
 /// The tile's depth: its own depth trait plus the depth of every ancestor
 /// whose locus trait is not 0.0 or whose parent is the menus root.
 pub fn fn_00a014b0(e: &mut Engine, this: Ptr<Tile>) -> f32 {
-    let mut sum = fn_00a011b0(e, this, TRAIT_DEPTH);
+    let mut sum = e.call(0x00a0_11b0, &args![this, TRAIT_DEPTH]).f32();
     let mut ancestor = e.get(this, Tile::pParent);
     while !ancestor.is_null() {
-        let locus = fn_00a011b0(e, ancestor, TRAIT_LOCUS);
+        let locus = e.call(0x00a0_11b0, &args![ancestor, TRAIT_LOCUS]).f32();
         let counts = if differs_from_zero(e, locus) {
             true
         } else {
@@ -1880,8 +1880,8 @@ pub fn fn_00a014b0(e: &mut Engine, this: Ptr<Tile>) -> f32 {
             parent == root
         };
         if counts {
-            let term = fn_00a011b0(e, ancestor, TRAIT_DEPTH);
-            sum = (term as f64 + sum as f64) as f32;
+            let term = e.call(0x00a0_11b0, &args![ancestor, TRAIT_DEPTH]).f32();
+            sum = (x87_add(term as f64, sum as f64)) as f32;
         }
         ancestor = e.get(ancestor, Tile::pParent);
     }
@@ -1899,18 +1899,18 @@ pub fn tile_get_maximum_depth(e: &mut Engine) -> f32 {
 /// trait, and for each child the child's subtree depth (plus this tile's
 /// depth when its locus trait is not 0.0), whichever is larger.
 pub fn fn_00a01540(e: &mut Engine, tile: Ptr<Tile>) -> f32 {
-    let mut deepest = fn_00a011b0(e, tile, TRAIT_DEPTH);
+    let mut deepest = e.call(0x00a0_11b0, &args![tile, TRAIT_DEPTH]).f32();
     let mut node = e.get(tile.at(Tile::xChildren), NiTPointerList::m_pkHead);
     while node != 0 {
         let child: Ptr<Tile> = Ptr::new(e.mem.u32(node + 8));
         node = e.mem.u32(node);
-        let locus = fn_00a011b0(e, tile, TRAIT_LOCUS);
+        let locus = e.call(0x00a0_11b0, &args![tile, TRAIT_LOCUS]).f32();
         let candidate = if differs_from_zero(e, locus) {
-            let own_depth = fn_00a011b0(e, tile, TRAIT_DEPTH);
-            let below = fn_00a01540(e, child);
-            (below as f64 + own_depth as f64) as f32
+            let own_depth = e.call(0x00a0_11b0, &args![tile, TRAIT_DEPTH]).f32();
+            let below = e.call(0x00a0_1540, &args![child]).f32();
+            (x87_add(below as f64, own_depth as f64)) as f32
         } else {
-            fn_00a01540(e, child)
+            e.call(0x00a0_1540, &args![child]).f32()
         };
         // `max`, but a candidate that is not a number replaces the maximum.
         deepest = if candidate < deepest {
@@ -2024,7 +2024,7 @@ pub fn fn_00a018d0(e: &mut Engine, name: Ptr, argument: Ptr) -> i32 {
             }
             index += 1;
         }
-        tile_text_to_trait(e, outside)
+        e.call(0x00a0_1860, &args![outside]).i32()
     })
 }
 
@@ -2211,14 +2211,14 @@ fn parse_xml(
                         xml_error(e, path, line, MSG_MISSING_ATTRIBUTE_NAME);
                         return false;
                     }
-                    trait_id = tile_text_to_trait(e, Ptr::new(text));
+                    trait_id = e.call(0x00a0_1860, &args![text]).i32();
                     e.mem.set_u8(text, 0);
                     used = 0;
                     state = 6;
                     after_word = false;
                 } else if c <= 0x20 {
                     if e.mem.i8(text) != 0 {
-                        trait_id = tile_text_to_trait(e, Ptr::new(text));
+                        trait_id = e.call(0x00a0_1860, &args![text]).i32();
                         e.mem.set_u8(text, 0);
                         used = 0;
                         after_word = true;
@@ -2360,7 +2360,9 @@ pub fn tile_read_file(e: &mut Engine, this: Ptr<Tile>, path: Ptr) -> Ptr<Tile> {
     };
     let storage = match uio {
         Some(storage) => Ptr::new(storage),
-        None => tile_parse_file(e, path, Ptr::NULL, 0),
+        None => e
+            .call(0x00a0_1e20, &args![path, 0u32, 0u32])
+            .ptr::<BuildStorage>(),
     };
     let failed = |e: &mut Engine| {
         let failed = e.global::<u8>(XML_ERROR_FLAG) != 0;
@@ -2373,16 +2375,16 @@ pub fn tile_read_file(e: &mut Engine, this: Ptr<Tile>, path: Ptr) -> Ptr<Tile> {
         return Ptr::NULL;
     }
     let template = storage_template(e, storage);
-    let tile = tile_build_and_name_tree(e, this, template);
+    let tile = e.call(0x00a0_31b0, &args![this, template]).ptr::<Tile>();
     if failed(e) {
         return Ptr::NULL;
     }
     let template = storage_template(e, storage);
-    tile_connect_traits_to_tree(e, tile, template);
+    e.call(0x00a0_33b0, &args![tile, template]);
     if failed(e) {
         return Ptr::NULL;
     }
-    let menu = tile_get_menu(e, tile);
+    let menu = e.call(0x00a0_3c90, &args![tile]).ptr::<()>();
     if !menu.is_null() {
         let mut node = storage.addr() + 4;
         while node != 0 && e.mem.u32(node) != 0 {
@@ -2437,7 +2439,7 @@ pub fn tile_parse_file(e: &mut Engine, path: Ptr, buffer: Ptr, length: u32) -> P
         if xml.is_null() {
             (0, 0)
         } else {
-            tile_insert_included_files(e, xml);
+            e.call(0x00a0_2d40, &args![xml]).bool();
             (
                 e.get(xml, XmlStorage::pXMLData).addr(),
                 e.get(xml, XmlStorage::iFileSize),
@@ -2540,7 +2542,7 @@ pub fn tile_insert_included_files(e: &mut Engine, xml: Ptr<XmlStorage>) -> bool 
         let length = result_length(e);
         e.set(xml, XmlStorage::iFileSize, length);
         deallocate(e, buffer);
-        tile_insert_included_files(e, xml);
+        e.call(0x00a0_2d40, &args![xml]).bool();
         e.call(STRING_SET, &args![result, 0u32, 0u32]);
     });
     true
@@ -2571,7 +2573,7 @@ pub fn tile_build_and_name_tree(
             TI_TILE_START => {
                 let type_number = e.get(item, TileTemplateItem::fVal);
                 let kind = float_to_int(e, type_number);
-                let tile: Ptr<Tile> = tile_build_tile(e, kind as u32).cast();
+                let tile: Ptr<Tile> = e.call(0x00a0_0c20, &args![kind as u32]).ptr::<()>().cast();
                 if tile.is_null() {
                     e.call(PRINT_ERROR, &args![MSG_UNABLE_TO_CREATE_TILE]);
                     return Ptr::NULL;
@@ -2582,16 +2584,19 @@ pub fn tile_build_and_name_tree(
                 if is_hot_rect {
                     let minus_one: f32 = e.global(MINUS_ONE);
                     let full: f32 = e.global(TWO_FIFTY_FIVE);
-                    fn_00a012d0(e, tile, TRAIT_ID, minus_one, 1);
-                    fn_00a012d0(e, tile, TRAIT_TARGET, 1.0, 1);
-                    fn_00a012d0(e, tile, TRAIT_BRIGHTNESS, minus_one, 1);
-                    fn_00a012d0(e, tile, TRAIT_RED, full, 1);
-                    fn_00a012d0(e, tile, TRAIT_GREEN, full, 1);
-                    fn_00a012d0(e, tile, TRAIT_BLUE, full, 1);
-                    fn_00a012d0(e, tile, TRAIT_ALPHA, 0.0, 1);
-                    fn_00a01350(e, tile, TRAIT_FILENAME, Ptr::new(SOLID_TEXTURE_NAME), 1);
+                    e.call(0x00a0_12d0, &args![tile, TRAIT_ID, minus_one, 1u32]);
+                    e.call(0x00a0_12d0, &args![tile, TRAIT_TARGET, 1.0f32, 1u32]);
+                    e.call(0x00a0_12d0, &args![tile, TRAIT_BRIGHTNESS, minus_one, 1u32]);
+                    e.call(0x00a0_12d0, &args![tile, TRAIT_RED, full, 1u32]);
+                    e.call(0x00a0_12d0, &args![tile, TRAIT_GREEN, full, 1u32]);
+                    e.call(0x00a0_12d0, &args![tile, TRAIT_BLUE, full, 1u32]);
+                    e.call(0x00a0_12d0, &args![tile, TRAIT_ALPHA, 0.0f32, 1u32]);
+                    e.call(
+                        0x00a0_1350,
+                        &args![tile, TRAIT_FILENAME, SOLID_TEXTURE_NAME, 1u32],
+                    );
                     let atlas: u32 = e.global(DEFAULT_ATLAS_NAME);
-                    fn_00a01350(e, tile, TRAIT_TEX_ATLAS, Ptr::new(atlas), 1);
+                    e.call(0x00a0_1350, &args![tile, TRAIT_TEX_ATLAS, atlas, 1u32]);
                     e.call(TILE_ADD_NEEDS_UPDATE, &args![tile, UPDATE_TEXTURE]);
                 }
                 if first.is_null() {
@@ -2689,17 +2694,17 @@ pub fn tile_connect_traits_to_tree(
                     is_string = true;
                 }
                 if !is_string {
-                    fn_00a012d0(e, current, item_trait, value, 1);
+                    e.call(0x00a0_12d0, &args![current, item_trait, value, 1u32]);
                 } else if item_trait == TAG_NAME {
                     e.call(
                         STRING_ASSIGN,
                         &args![current.at(Tile::xName), item.at(TileTemplateItem::xStr)],
                     );
                 } else if item_trait == TRAIT_FILENAME && tile_type(e, current) == TYPE_IMAGE {
-                    fn_00a01350(e, current, item_trait, Ptr::new(text), 1);
+                    e.call(0x00a0_1350, &args![current, item_trait, text, 1u32]);
                     e.call(TILE_ADD_NEEDS_UPDATE, &args![current, UPDATE_TEXTURE]);
                 } else {
-                    fn_00a01350(e, current, item_trait, Ptr::new(text), 1);
+                    e.call(0x00a0_1350, &args![current, item_trait, text, 1u32]);
                 }
             }
             TI_TRAIT_START => {
@@ -2712,7 +2717,7 @@ pub fn tile_connect_traits_to_tree(
                 if trait_id == 0 {
                     e.call(PRINT_ERROR, &args![MSG_ACTION_OUTSIDE_TRAIT]);
                 } else {
-                    let trait_value = tile_get_or_create_value(e, current, trait_id);
+                    let trait_value = e.call(0x00a0_1000, &args![current, trait_id]).ptr::<()>();
                     e.call(VALUE_ADD_ACTION, &args![trait_value, argument, value]);
                 }
             }
@@ -2723,7 +2728,8 @@ pub fn tile_connect_traits_to_tree(
                     let link = e.call(TILE_FIND_BY_PATH, &args![current, text]).u32();
                     if link != 0 {
                         let number = float_to_int_rounded(value);
-                        let trait_value = tile_get_or_create_value(e, current, trait_id);
+                        let trait_value =
+                            e.call(0x00a0_1000, &args![current, trait_id]).ptr::<()>();
                         e.call(
                             VALUE_ADD_ACTION_OV2,
                             &args![trait_value, argument, link, number],
@@ -2741,7 +2747,7 @@ pub fn tile_connect_traits_to_tree(
                     e.call(PRINT_ERROR, &args![message]);
                 } else {
                     let number = float_to_int_rounded(value) as f32;
-                    let trait_value = tile_get_or_create_value(e, current, trait_id);
+                    let trait_value = e.call(0x00a0_1000, &args![current, trait_id]).ptr::<()>();
                     e.call(VALUE_ADD_ACTION, &args![trait_value, action, number]);
                 }
             }
@@ -2789,15 +2795,15 @@ pub fn tile_final_post_parse(
                 if parent.is_null() || e.get(parent, Tile::pParent).is_null() {
                     break;
                 }
-                let locus = fn_00a011b0(e, ancestor, TRAIT_LOCUS);
+                let locus = e.call(0x00a0_11b0, &args![ancestor, TRAIT_LOCUS]).f32();
                 if differs_from_zero(e, locus) {
-                    let own = fn_00a011b0(e, ancestor, TRAIT_DEPTH);
-                    total = (own as f64 + total as f64) as f32;
+                    let own = e.call(0x00a0_11b0, &args![ancestor, TRAIT_DEPTH]).f32();
+                    total = (x87_add(own as f64, total as f64)) as f32;
                 }
                 ancestor = parent;
             }
-            let menu = tile_get_menu(e, this);
-            let menu_tile = tile_get_menu_tile(e, this);
+            let menu = e.call(0x00a0_3c90, &args![this]).ptr::<()>();
+            let menu_tile = e.call(0x00a0_3d40, &args![this]).ptr::<Tile>();
             if !menu.is_null() && !menu_tile.is_null() && menu_tile != this {
                 let menu_depth = e.mem.i32(menu.addr() + 0x18);
                 if total as f64 > menu_depth as f64 {
@@ -2806,7 +2812,7 @@ pub fn tile_final_post_parse(
                 }
             }
         }
-        let clip_window = fn_00a011b0(e, this, TRAIT_CLIP_WINDOW);
+        let clip_window = e.call(0x00a0_11b0, &args![this, TRAIT_CLIP_WINDOW]).f32();
         if differs_from_zero(e, clip_window) {
             queue(e, UPDATE_SCISSOR_WINDOW);
         }
@@ -2838,7 +2844,7 @@ pub fn tile_final_post_parse(
         TRAIT_WIDTH | TRAIT_HEIGHT | TRAIT_CROP_X | TRAIT_CROP_Y
     ) && tile_type(e, this) == TYPE_IMAGE
     {
-        let clip_window = fn_00a011b0(e, this, TRAIT_CLIP_WINDOW);
+        let clip_window = e.call(0x00a0_11b0, &args![this, TRAIT_CLIP_WINDOW]).f32();
         if differs_from_zero(e, clip_window) {
             queue(e, UPDATE_SCISSOR_WINDOW);
         }
@@ -2859,8 +2865,8 @@ pub fn tile_final_post_parse(
         while node != 0 {
             let child: Ptr<Tile> = Ptr::new(e.mem.u32(node + 8));
             node = e.mem.u32(node);
-            let clips = fn_00a011b0(e, this, TRAIT_CLIPS);
-            fn_00a012d0(e, child, TRAIT_CLIPS, clips, 1);
+            let clips = e.call(0x00a0_11b0, &args![this, TRAIT_CLIPS]).f32();
+            e.call(0x00a0_12d0, &args![child, TRAIT_CLIPS, clips, 1u32]);
         }
         return this;
     }
@@ -2879,14 +2885,20 @@ pub fn tile_final_post_parse(
     }
     if trait_id == TRAIT_FILENAME
         && tile_type(e, this) == TYPE_IMAGE
-        && !tile_get_string(e, this, TRAIT_FILENAME).is_null()
+        && !e
+            .call(0x00a0_11f0, &args![this, TRAIT_FILENAME])
+            .ptr::<()>()
+            .is_null()
     {
         queue(e, UPDATE_TEXTURE);
         return this;
     }
     if trait_id == TRAIT_FILENAME
         && tile_type(e, this) == TYPE_3D
-        && !tile_get_string(e, this, TRAIT_FILENAME).is_null()
+        && !e
+            .call(0x00a0_11f0, &args![this, TRAIT_FILENAME])
+            .ptr::<()>()
+            .is_null()
     {
         queue(e, UPDATE_NIF_FILE);
         return this;
@@ -2896,7 +2908,7 @@ pub fn tile_final_post_parse(
         return this;
     }
     if trait_id == TRAIT_ID {
-        let menu = tile_get_menu(e, this);
+        let menu = e.call(0x00a0_3c90, &args![this]).ptr::<()>();
         if !menu.is_null() {
             let id = float_to_int(e, value);
             e.vcall(menu.addr(), 4, &args![id, this]);
@@ -2915,7 +2927,7 @@ pub fn tile_final_post_parse(
 // Translated from 00a03c60 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `Tile::GetRenderedMenu` (Xbox PDB): `bRenderedMenu` of the tile's menu.
 pub fn tile_get_rendered_menu(e: &mut Engine, this: Ptr<Tile>) -> u8 {
-    let menu = tile_get_menu(e, this);
+    let menu = e.call(0x00a0_3c90, &args![this]).ptr::<()>();
     e.mem.u8(menu.addr() + 0x1c)
 }
 
@@ -2925,7 +2937,7 @@ pub fn tile_get_rendered_menu(e: &mut Engine, this: Ptr<Tile>) -> u8 {
 /// a menu-type tile. Under `Tile::Lock`.
 pub fn tile_get_menu(e: &mut Engine, this: Ptr<Tile>) -> Ptr {
     lock(e);
-    let menu_tile = tile_get_menu_tile(e, this);
+    let menu_tile = e.call(0x00a0_3d40, &args![this]).ptr::<Tile>();
     let menu = if !menu_tile.is_null() && tile_type(e, menu_tile) == TYPE_MENU {
         Ptr::new(e.mem.u32(menu_tile.addr() + 0x3c))
     } else {
@@ -2990,7 +3002,7 @@ pub fn tile_get_child_by_id(e: &mut Engine, this: Ptr<Tile>, id: i32) -> Ptr<Til
     while node != 0 {
         let child: Ptr<Tile> = Ptr::new(e.mem.u32(node + 8));
         node = e.mem.u32(node);
-        let child_id = fn_00a011b0(e, child, TRAIT_ID);
+        let child_id = e.call(0x00a0_11b0, &args![child, TRAIT_ID]).f32();
         if id as f64 == child_id as f64 {
             result = child;
             break;
@@ -3008,12 +3020,15 @@ pub fn tile_get_child_by_id(e: &mut Engine, this: Ptr<Tile>, id: i32) -> Ptr<Til
 /// reference action is found. Under `Tile::Lock`.
 pub fn tile_get_first_ref_copy(e: &mut Engine, this: Ptr<Tile>, trait_id: i32, out: Ptr) -> u32 {
     lock(e);
-    let value: Ptr<TileValue> = tile_get_value(e, this, trait_id).cast();
+    let value: Ptr<TileValue> = e
+        .call(0x00a0_0f30, &args![this, trait_id])
+        .ptr::<()>()
+        .cast();
     let mut answer = 0;
     if value.is_null() {
         let parent = e.get(this, Tile::pParent);
         if !parent.is_null() {
-            answer = tile_get_first_ref_copy(e, parent, trait_id, out);
+            answer = e.call(0x00a0_3f70, &args![parent, trait_id, out]).u32();
             unlock(e);
             return answer;
         }
@@ -3059,7 +3074,7 @@ pub fn tile_is_visible(e: &mut Engine, this: Ptr<Tile>) -> bool {
 pub fn fn_00a04100(e: &mut Engine, this: Ptr<Tile>) -> bool {
     let mut tile = e.get(this, Tile::pParent);
     while !tile.is_null() {
-        let id = fn_00a011b0(e, tile, TRAIT_ID);
+        let id = e.call(0x00a0_11b0, &args![tile, TRAIT_ID]).f32();
         if id as f64 != e.global::<f64>(ID_VALUE_110) {
             panic!("fn_00a04100: the game loops forever on a tile whose id is not 110");
         }
@@ -3105,7 +3120,7 @@ pub fn tile_update_all(e: &mut Engine, flag: bool) {
     enter_critical_section(e, TILE_CRITICAL_SECTION);
     e.set_global(NEEDS_CHECK_HIBERNATE, 0u8);
     while e.mem.u32(DIRTY_TILES_LIST + 8) != 0 {
-        let tile = tile_get_next_dirty_tile(e, true);
+        let tile = e.call(0x00a0_7580, &args![true]).ptr::<Tile>();
         if tile.is_null() {
             continue;
         }
@@ -3115,7 +3130,7 @@ pub fn tile_update_all(e: &mut Engine, flag: bool) {
         {
             continue;
         }
-        let changed = tile_update_tile(e, tile, true);
+        let changed = e.call(0x00a0_4640, &args![tile, true]).bool();
         let needs = e.mem.u8(tile.addr() + 0x34) | changed as u8;
         e.mem.set_u8(tile.addr() + 0x34, needs);
         if changed {
@@ -3125,22 +3140,22 @@ pub fn tile_update_all(e: &mut Engine, flag: bool) {
         let parent = e.get(tile, Tile::pParent);
         let root: Ptr<Tile> = e.call(INTERFACE_GET_MENUS_ROOT, &args![]).ptr();
         if parent == root {
-            let stacking = fn_00a011b0(e, tile, TRAIT_STACKING_TYPE);
+            let stacking = e.call(0x00a0_11b0, &args![tile, TRAIT_STACKING_TYPE]).f32();
             if stacking as f64 == e.global::<f64>(STACKING_TYPE_102) {
                 let value = e.global::<f32>(STACKING_VALUE_6000);
-                fn_00a012d0(e, tile, TRAIT_STACKING_TYPE, value, 1);
+                e.call(0x00a0_12d0, &args![tile, TRAIT_STACKING_TYPE, value, 1u32]);
             } else {
-                let stacking = fn_00a011b0(e, tile, TRAIT_STACKING_TYPE);
+                let stacking = e.call(0x00a0_11b0, &args![tile, TRAIT_STACKING_TYPE]).f32();
                 if stacking as f64 == e.global::<f64>(STACKING_TYPE_103) {
                     let value = e.global::<f32>(STACKING_VALUE_6001);
-                    fn_00a012d0(e, tile, TRAIT_STACKING_TYPE, value, 1);
+                    e.call(0x00a0_12d0, &args![tile, TRAIT_STACKING_TYPE, value, 1u32]);
                 }
             }
         }
     }
     if e.global::<u8>(NEEDS_CHECK_HIBERNATE) != 0 {
-        tile_check_hibernating_tiles(e);
-        tile_update_all(e, flag);
+        e.call(0x00a0_78e0, &args![]);
+        e.call(0x00a0_4200, &args![flag]);
         leave_critical_section(e, TILE_CRITICAL_SECTION);
         e.mem.set_u32(line_word, saved_line);
         return;
@@ -3201,7 +3216,7 @@ pub fn fn_00a04510(e: &mut Engine) {
         if !tile.is_null() {
             let flags = e.get(tile, Tile::uiFlags) & !FLAG_HIBERNATED;
             e.set(tile, Tile::uiFlags, flags | FLAG_PROMOTED);
-            tile_add_dirty_tile(e, tile);
+            e.call(0x00a0_7690, &args![tile]);
         }
         node = e.with_stack(4, |e, iterator| {
             e.mem.set_u32(iterator.addr(), node);
@@ -3216,7 +3231,7 @@ pub fn fn_00a04510(e: &mut Engine) {
 /// `Tile::UpdateChildren` (Xbox PDB): `UpdateAll(false)`; the tile and the
 /// stack word it is given are not used.
 pub fn tile_update_children(e: &mut Engine, _this: Ptr<Tile>, _unused_1: u32) {
-    tile_update_all(e, false);
+    e.call(0x00a0_4200, &args![false]);
 }
 
 /// The first child object of a model (`NiNode`): null when the children
@@ -3311,7 +3326,7 @@ pub fn tile_update_tile(e: &mut Engine, this: Ptr<Tile>, flag: bool) -> bool {
         e.mem.set_u32(line_word, saved_line);
     }
     if flag && e.get(this, Tile::uiFlags) & UPDATE_MASK != 0 {
-        fn_00a077c0(e, this);
+        e.call(0x00a0_77c0, &args![this]);
     } else {
         let count = e.global::<u32>(TILES_UPDATED_THIS_FRAME);
         e.set_global(TILES_UPDATED_THIS_FRAME, count.wrapping_add(1));
@@ -3325,7 +3340,7 @@ fn update_tile_create(e: &mut Engine, this: Ptr<Tile>, flag: bool, result: &mut 
     if e.get(this, Tile::uiFlags) & UPDATE_CREATE == 0 {
         return;
     }
-    tile_delete_model(e, this);
+    e.call(0x00a0_8a20, &args![this]);
     if e.vcall(this.addr(), 8, &[]).u32() != 0 {
         if tile_type(e, this) == TYPE_TEXT {
             e.call(TEXT_TILE_CREATED, &args![1u32]);
@@ -3345,7 +3360,7 @@ fn update_tile_visibility(e: &mut Engine, this: Ptr<Tile>, flag: bool, result: &
         return;
     }
     let was_culled = e.mem.u32(model + 0x30) & 1 != 0;
-    let visible = fn_00a011b0(e, this, TRAIT_VISIBLE);
+    let visible = e.call(0x00a0_11b0, &args![this, TRAIT_VISIBLE]).f32();
     let hidden = visible as f64 == e.global::<f64>(ZERO);
     let model = e.get(this, Tile::spModel).addr();
     let object_flags = e.mem.u32(model + 0x30);
@@ -3385,7 +3400,7 @@ fn update_tile_release_texture(e: &mut Engine, this: Ptr<Tile>) {
         let property = e.call(NI_OBJECT_GET_PROPERTY, &args![child, 3u32]).u32();
         if property != 0 {
             e.call(SET_TILE_TEXTURE, &args![property, 0u32]);
-            tile_add_needs_update(e, this, UPDATE_TEXTURE);
+            e.call(0x00a0_7530, &args![this, UPDATE_TEXTURE]);
         }
     }
 }
@@ -3421,7 +3436,8 @@ fn update_tile_texture(
     if child == 0 {
         return;
     }
-    if e.get(this, Tile::uiFlags) & FLAG_PROMOTED == 0 && !tile_is_visible(e, this) {
+    if e.get(this, Tile::uiFlags) & FLAG_PROMOTED == 0 && !e.call(0x00a0_40a0, &args![this]).bool()
+    {
         return;
     }
     let property = e.call(NI_OBJECT_GET_PROPERTY, &args![child, 3u32]).u32();
@@ -3430,7 +3446,10 @@ fn update_tile_texture(
     }
     // The tile's texture, a counted reference that is released at the end.
     let mut texture = 0u32;
-    let value: Ptr<TileValue> = tile_get_value(e, this, TRAIT_FILENAME).cast();
+    let value: Ptr<TileValue> = e
+        .call(0x00a0_0f30, &args![this, TRAIT_FILENAME])
+        .ptr::<()>()
+        .cast();
     let mut actions = 0u32;
     let mut text = 0u32;
     let mut used_placeholder = false;
@@ -3439,30 +3458,42 @@ fn update_tile_texture(
         text = e.get(value, TileValue::strValue).addr();
     }
     if (text == 0 || e.mem.i8(text) == 0) && actions == 0 {
-        fn_00a01350(e, this, TRAIT_FILENAME, Ptr::new(EMPTY_TEXTURE_NAME), 1);
-        text = tile_get_string(e, this, TRAIT_FILENAME).addr();
+        e.call(
+            0x00a0_1350,
+            &args![this, TRAIT_FILENAME, EMPTY_TEXTURE_NAME, 1u32],
+        );
+        text = e
+            .call(0x00a0_11f0, &args![this, TRAIT_FILENAME])
+            .ptr::<()>()
+            .addr();
         used_placeholder = true;
     }
     if text != 0 && e.mem.i8(text) != 0 {
-        if used_placeholder || !tile_get_value(e, this, TRAIT_TEX_ATLAS).is_null() {
+        if used_placeholder
+            || !e
+                .call(0x00a0_0f30, &args![this, TRAIT_TEX_ATLAS])
+                .ptr::<()>()
+                .is_null()
+        {
             e.with_stack(8, |e, atlas_texture_name| {
                 e.call(BSSTRING_CONSTRUCT, &args![atlas_texture_name, EMPTY_NAME]);
                 let atlas = if used_placeholder {
                     e.global::<u32>(DEFAULT_ATLAS_NAME)
                 } else {
-                    tile_get_string(e, this, TRAIT_TEX_ATLAS).addr()
+                    e.call(0x00a0_11f0, &args![this, TRAIT_TEX_ATLAS])
+                        .ptr::<()>()
+                        .addr()
                 };
-                let subtexture = tile_get_string(e, this, TRAIT_FILENAME);
-                tile_get_texture_atlas_info(
-                    e,
-                    Ptr::new(atlas),
-                    subtexture,
-                    atlas_texture_name,
-                    rect,
+                let subtexture = e
+                    .call(0x00a0_11f0, &args![this, TRAIT_FILENAME])
+                    .ptr::<()>();
+                e.call(
+                    0x00a0_6dd0,
+                    &args![atlas, subtexture, atlas_texture_name, rect],
                 );
                 let copy = counted_copy_of_texture(e, this);
                 let name = e.mem.u32(atlas_texture_name.addr());
-                let zoom = fn_00a011b0(e, this, TRAIT_ZOOM);
+                let zoom = e.call(0x00a0_11b0, &args![this, TRAIT_ZOOM]).f32();
                 e.with_stack(4, |e, slot| {
                     e.call(
                         ADD_TO_TES_TEXTURES,
@@ -3475,7 +3506,7 @@ fn update_tile_texture(
         }
         if texture == 0 {
             let copy = counted_copy_of_texture(e, this);
-            let zoom = fn_00a011b0(e, this, TRAIT_ZOOM);
+            let zoom = e.call(0x00a0_11b0, &args![this, TRAIT_ZOOM]).f32();
             e.with_stack(4, |e, slot| {
                 e.call(
                     ADD_TO_TES_TEXTURES,
@@ -3487,53 +3518,80 @@ fn update_tile_texture(
     }
     if texture != 0 {
         e.call(SET_TILE_TEXTURE, &args![property, texture]);
-        let tiled = tile_is_true(e, this, TRAIT_TILE);
+        let tiled = e.call(0x00a0_1230, &args![this, TRAIT_TILE]).bool();
         e.mem.set_u32(property + 0x8c, if tiled { 2 } else { 0 });
-        let mut zoom = fn_00a011b0(e, this, TRAIT_ZOOM);
-        let name = tile_get_string(e, this, TRAIT_FILENAME).addr();
+        let mut zoom = e.call(0x00a0_11b0, &args![this, TRAIT_ZOOM]).f32();
+        let name = e
+            .call(0x00a0_11f0, &args![this, TRAIT_FILENAME])
+            .ptr::<()>()
+            .addr();
         // `NiTexture` virtuals +0x94 and +0x98: the width and height.
         let width = e.vcall(texture, 0x94, &[]).u32() as f64 as f32;
         let height = e.vcall(texture, 0x98, &[]).u32() as f64 as f32;
         let divisor = e.mem.f32(this.addr() + 0x38) as f64;
-        if fn_00a011b0(e, this, TRAIT_TILE) as f64 == e.global::<f64>(MINUS_ONE_DOUBLE) {
+        if e.call(0x00a0_11b0, &args![this, TRAIT_TILE]).f32() as f64
+            == e.global::<f64>(MINUS_ONE_DOUBLE)
+        {
             if is_blank_name(e, name) {
-                fn_00a012d0(e, this, TRAIT_FILE_WIDTH, width, 1);
-                fn_00a012d0(e, this, TRAIT_FILE_HEIGHT, height, 1);
+                e.call(0x00a0_12d0, &args![this, TRAIT_FILE_WIDTH, width, 1u32]);
+                e.call(0x00a0_12d0, &args![this, TRAIT_FILE_HEIGHT, height, 1u32]);
             } else {
-                let file_width = (width as f64 / divisor) as f32;
-                fn_00a012d0(e, this, TRAIT_FILE_WIDTH, file_width, 1);
-                let file_height = (height as f64 / divisor) as f32;
-                fn_00a012d0(e, this, TRAIT_FILE_HEIGHT, file_height, 1);
+                let file_width = (x87_div(width as f64, divisor)) as f32;
+                e.call(
+                    0x00a0_12d0,
+                    &args![this, TRAIT_FILE_WIDTH, file_width, 1u32],
+                );
+                let file_height = (x87_div(height as f64, divisor)) as f32;
+                e.call(
+                    0x00a0_12d0,
+                    &args![this, TRAIT_FILE_HEIGHT, file_height, 1u32],
+                );
             }
-            tile_add_needs_update(e, this, UPDATE_GEOMETRY);
+            e.call(0x00a0_7530, &args![this, UPDATE_GEOMETRY]);
             zoom = e.global::<f32>(MINUS_ONE);
         }
         if zoom >= 0.0 {
             if zoom as f64 == e.global::<f64>(ZERO) {
                 zoom = e.global::<f32>(HUNDRED_FLOAT);
             }
-            let scale = zoom as f64 / e.global::<f64>(HUNDRED_DOUBLE);
+            let scale = x87_div(zoom as f64, e.global::<f64>(HUNDRED_DOUBLE));
             if is_blank_name(e, name) {
-                fn_00a012d0(e, this, TRAIT_FILE_WIDTH, (width as f64 * scale) as f32, 1);
-                fn_00a012d0(
-                    e,
-                    this,
-                    TRAIT_FILE_HEIGHT,
-                    (height as f64 * scale) as f32,
-                    1,
+                e.call(
+                    0x00a0_12d0,
+                    &args![
+                        this,
+                        TRAIT_FILE_WIDTH,
+                        (x87_mul(width as f64, scale)) as f32,
+                        1u32
+                    ],
+                );
+                e.call(
+                    0x00a0_12d0,
+                    &args![
+                        this,
+                        TRAIT_FILE_HEIGHT,
+                        (x87_mul(height as f64, scale)) as f32,
+                        1u32
+                    ],
                 );
             } else {
-                let file_width = (width as f64 * scale / divisor) as f32;
-                fn_00a012d0(e, this, TRAIT_FILE_WIDTH, file_width, 1);
-                let file_height = (height as f64 * scale / divisor) as f32;
-                fn_00a012d0(e, this, TRAIT_FILE_HEIGHT, file_height, 1);
+                let file_width = (x87_div(x87_mul(width as f64, scale), divisor)) as f32;
+                e.call(
+                    0x00a0_12d0,
+                    &args![this, TRAIT_FILE_WIDTH, file_width, 1u32],
+                );
+                let file_height = (x87_div(x87_mul(height as f64, scale), divisor)) as f32;
+                e.call(
+                    0x00a0_12d0,
+                    &args![this, TRAIT_FILE_HEIGHT, file_height, 1u32],
+                );
             }
-            tile_add_needs_update(e, this, UPDATE_GEOMETRY);
+            e.call(0x00a0_7530, &args![this, UPDATE_GEOMETRY]);
         }
         *result = true;
         clear_update_bit(e, this, flag, UPDATE_TEXTURE);
     } else if flag
-        && !tile_is_true(e, this, TRAIT_VISIBLE)
+        && !e.call(0x00a0_1230, &args![this, TRAIT_VISIBLE]).bool()
         && e.get(this, Tile::uiFlags) & UPDATE_TEXTURE != 0
     {
         clear_update_bit(e, this, flag, UPDATE_TEXTURE);
@@ -3579,10 +3637,10 @@ fn update_tile_geometry(
         let model = e.get(this, Tile::spModel).addr();
         if model != 0 {
             let child = first_child_object(e, model);
-            let width = fn_00a011b0(e, this, TRAIT_WIDTH);
-            let height = fn_00a011b0(e, this, TRAIT_HEIGHT);
-            let crop_x = fn_00a011b0(e, this, TRAIT_CROP_X);
-            let crop_y = fn_00a011b0(e, this, TRAIT_CROP_Y);
+            let width = e.call(0x00a0_11b0, &args![this, TRAIT_WIDTH]).f32();
+            let height = e.call(0x00a0_11b0, &args![this, TRAIT_HEIGHT]).f32();
+            let crop_x = e.call(0x00a0_11b0, &args![this, TRAIT_CROP_X]).f32();
+            let crop_y = e.call(0x00a0_11b0, &args![this, TRAIT_CROP_Y]).f32();
             if child != 0 && tile_type(e, this) == TYPE_IMAGE {
                 update_image_geometry(
                     e,
@@ -3641,7 +3699,7 @@ fn update_image_geometry(
     let mut texture_height = height;
     let property = e.call(NI_OBJECT_GET_PROPERTY, &args![child, 3u32]).u32();
     if property != 0 && is_image && e.mem.u32(property + 0x60) != 0 {
-        let tiled = fn_00a011b0(e, this, TRAIT_TILE);
+        let tiled = e.call(0x00a0_11b0, &args![this, TRAIT_TILE]).f32();
         e.mem.set_u32(
             property + 0x8c,
             if tiled as f64 == e.global::<f64>(ZERO) {
@@ -3650,43 +3708,52 @@ fn update_image_geometry(
                 2
             },
         );
-        let mut zoom = fn_00a011b0(e, this, TRAIT_ZOOM);
-        if fn_00a011b0(e, this, TRAIT_TILE) as f64 == e.global::<f64>(MINUS_ONE_DOUBLE) {
+        let mut zoom = e.call(0x00a0_11b0, &args![this, TRAIT_ZOOM]).f32();
+        if e.call(0x00a0_11b0, &args![this, TRAIT_TILE]).f32() as f64
+            == e.global::<f64>(MINUS_ONE_DOUBLE)
+        {
             let texture = e.mem.u32(property + 0x60);
             let file_height = e.vcall(texture, 0x98, &[]).u32() as f64;
-            let ratio = height as f64 / file_height;
+            let ratio = x87_div(height as f64, file_height);
             let file_width = e.vcall(texture, 0x94, &[]).u32() as f64;
-            texture_width = (file_width * ratio) as f32;
+            texture_width = (x87_mul(file_width, ratio)) as f32;
         } else if zoom >= 0.0 {
             if zoom as f64 == e.global::<f64>(ZERO) {
                 zoom = e.global::<f32>(HUNDRED_FLOAT);
             }
-            let scale = zoom as f64 / e.global::<f64>(HUNDRED_DOUBLE);
-            let name = tile_get_string(e, this, TRAIT_FILENAME).addr();
+            let scale = x87_div(zoom as f64, e.global::<f64>(HUNDRED_DOUBLE));
+            let name = e
+                .call(0x00a0_11f0, &args![this, TRAIT_FILENAME])
+                .ptr::<()>()
+                .addr();
             let texture = e.mem.u32(property + 0x60);
             if is_blank_name(e, name) {
                 let file_width = e.vcall(texture, 0x94, &[]).u32() as f64;
-                texture_width = (file_width * scale) as f32;
+                texture_width = (x87_mul(file_width, scale)) as f32;
                 let file_height = e.vcall(texture, 0x98, &[]).u32() as f64;
-                texture_height = (file_height * scale) as f32;
+                texture_height = (x87_mul(file_height, scale)) as f32;
             } else {
                 let divisor = e.mem.f32(this.addr() + 0x38) as f64;
                 let file_width = e.vcall(texture, 0x94, &[]).u32() as f64;
-                texture_width = (file_width * scale / divisor) as f32;
+                texture_width = (x87_div(x87_mul(file_width, scale), divisor)) as f32;
                 let divisor = e.mem.f32(this.addr() + 0x38) as f64;
                 let file_height = e.vcall(texture, 0x98, &[]).u32() as f64;
-                texture_height = (file_height * scale / divisor) as f32;
+                texture_height = (x87_div(x87_mul(file_height, scale), divisor)) as f32;
             }
         }
     }
     let data = e.mem.u32(child + 0xb8);
     let coordinates = e.mem.u32(data + 0x2c);
     if coordinates != 0 {
-        let mut left = (crop_x as f64 / texture_width as f64) as f32;
-        let mut top = (crop_y as f64 / texture_height as f64) as f32;
-        let mut span_x = (width as f64 / texture_width as f64) as f32;
-        let mut span_y = (height as f64 / texture_height as f64) as f32;
-        if !tile_get_value(e, this, TRAIT_TEX_ATLAS).is_null() {
+        let mut left = (x87_div(crop_x as f64, texture_width as f64)) as f32;
+        let mut top = (x87_div(crop_y as f64, texture_height as f64)) as f32;
+        let mut span_x = (x87_div(width as f64, texture_width as f64)) as f32;
+        let mut span_y = (x87_div(height as f64, texture_height as f64)) as f32;
+        if !e
+            .call(0x00a0_0f30, &args![this, TRAIT_TEX_ATLAS])
+            .ptr::<()>()
+            .is_null()
+        {
             let minus_one = e.global::<f64>(MINUS_ONE_DOUBLE);
             e.with_stack(0x10, |e, atlas_rect| {
                 let known = e.mem.f32(rect.addr() + 4) as f64 != minus_one
@@ -3697,36 +3764,44 @@ fn update_image_geometry(
                         e.mem.set_f32(atlas_rect.addr() + index * 4, value);
                     }
                 } else {
-                    let subtexture = tile_get_string(e, this, TRAIT_FILENAME);
-                    let atlas = tile_get_string(e, this, TRAIT_TEX_ATLAS);
-                    tile_get_texture_atlas_info(e, atlas, subtexture, Ptr::NULL, atlas_rect);
+                    let subtexture = e
+                        .call(0x00a0_11f0, &args![this, TRAIT_FILENAME])
+                        .ptr::<()>();
+                    let atlas = e
+                        .call(0x00a0_11f0, &args![this, TRAIT_TEX_ATLAS])
+                        .ptr::<()>();
+                    e.call(0x00a0_6dd0, &args![atlas, subtexture, 0u32, atlas_rect]);
                 }
                 let rect_left = e.mem.f32(atlas_rect.addr());
                 let rect_right = e.mem.f32(atlas_rect.addr() + 4);
                 let rect_top = e.mem.f32(atlas_rect.addr() + 8);
                 let rect_bottom = e.mem.f32(atlas_rect.addr() + 12);
-                let atlas_width = (rect_right as f64 - rect_left as f64) as f32;
-                let atlas_height = (rect_bottom as f64 - rect_top as f64) as f32;
+                let atlas_width = (x87_sub(rect_right as f64, rect_left as f64)) as f32;
+                let atlas_height = (x87_sub(rect_bottom as f64, rect_top as f64)) as f32;
                 if atlas_width > 0.0 && atlas_height > 0.0 {
-                    left = (left as f64 * atlas_width as f64 + rect_left as f64) as f32;
-                    top = (top as f64 * atlas_height as f64 + rect_top as f64) as f32;
+                    left = (x87_add(x87_mul(left as f64, atlas_width as f64), rect_left as f64))
+                        as f32;
+                    top =
+                        (x87_add(x87_mul(top as f64, atlas_height as f64), rect_top as f64)) as f32;
                     span_x = atlas_width;
                     span_y = atlas_height;
                 }
-                let mut zoom = fn_00a011b0(e, this, TRAIT_ZOOM);
+                let mut zoom = e.call(0x00a0_11b0, &args![this, TRAIT_ZOOM]).f32();
                 if zoom > 0.0 {
-                    zoom = (zoom as f64 / e.global::<f64>(HUNDRED_DOUBLE)) as f32;
-                    let tile_width = fn_00a011b0(e, this, TRAIT_WIDTH) as f64;
-                    let file_width = fn_00a011b0(e, this, TRAIT_FILE_WIDTH) as f64;
-                    span_x = (tile_width / file_width * zoom as f64) as f32;
-                    let tile_height = fn_00a011b0(e, this, TRAIT_HEIGHT) as f64;
-                    let file_height = fn_00a011b0(e, this, TRAIT_FILE_HEIGHT) as f64;
-                    span_y = (tile_height / file_height * zoom as f64) as f32;
+                    zoom = (x87_div(zoom as f64, e.global::<f64>(HUNDRED_DOUBLE))) as f32;
+                    let tile_width = e.call(0x00a0_11b0, &args![this, TRAIT_WIDTH]).f32() as f64;
+                    let file_width =
+                        e.call(0x00a0_11b0, &args![this, TRAIT_FILE_WIDTH]).f32() as f64;
+                    span_x = (x87_mul(x87_div(tile_width, file_width), zoom as f64)) as f32;
+                    let tile_height = e.call(0x00a0_11b0, &args![this, TRAIT_HEIGHT]).f32() as f64;
+                    let file_height =
+                        e.call(0x00a0_11b0, &args![this, TRAIT_FILE_HEIGHT]).f32() as f64;
+                    span_y = (x87_mul(x87_div(tile_height, file_height), zoom as f64)) as f32;
                 }
             });
         }
-        let right = (span_x as f64 + left as f64) as f32;
-        let bottom = (span_y as f64 + top as f64) as f32;
+        let right = (x87_add(span_x as f64, left as f64)) as f32;
+        let bottom = (x87_add(span_y as f64, top as f64)) as f32;
         let coordinate_values = [left, top, left, bottom, right, top, right, bottom];
         for (index, value) in coordinate_values.iter().enumerate() {
             e.mem.set_f32(coordinates + index as u32 * 4, *value);
@@ -3780,25 +3855,28 @@ fn update_tile_position(e: &mut Engine, this: Ptr<Tile>, flag: bool, result: &mu
     if e.get(this, Tile::uiFlags) & UPDATE_POSITION == 0 || e.get(this, Tile::spModel).is_null() {
         return;
     }
-    let child_of_root = tile_is_true(e, this, TRAIT_LOCUS) || {
+    let child_of_root = e.call(0x00a0_1230, &args![this, TRAIT_LOCUS]).bool() || {
         let root: Ptr<Tile> = e.call(INTERFACE_GET_MENUS_ROOT, &args![]).ptr();
         e.get(this, Tile::pParent) == root
     };
     if child_of_root {
-        let depth = fn_00a011b0(e, this, TRAIT_DEPTH);
+        let depth = e.call(0x00a0_11b0, &args![this, TRAIT_DEPTH]).f32();
         let mut translation = default_translation(e);
-        translation[0] = fn_00a011b0(e, this, TRAIT_X);
-        translation[2] = -fn_00a011b0(e, this, TRAIT_Y);
-        translation[1] = (depth as f64 * e.global::<f64>(DEPTH_SCALE)) as f32;
+        translation[0] = e.call(0x00a0_11b0, &args![this, TRAIT_X]).f32();
+        translation[2] = -e.call(0x00a0_11b0, &args![this, TRAIT_Y]).f32();
+        translation[1] = (x87_mul(depth as f64, e.global::<f64>(DEPTH_SCALE))) as f32;
         let root: Ptr<Tile> = e.call(INTERFACE_GET_MENUS_ROOT, &args![]).ptr();
         if e.get(this, Tile::pParent) == root {
             let screen_width = e.call(SCREEN_WIDTH, &args![]).f32();
-            translation[0] =
-                (translation[0] as f64 - screen_width as f64 / e.global::<f64>(TWO)) as f32;
+            translation[0] = (x87_sub(
+                translation[0] as f64,
+                x87_div(screen_width as f64, e.global::<f64>(TWO)),
+            )) as f32;
             let screen_height = e.call(SCREEN_HEIGHT, &args![]).f32();
-            let sum = screen_height as f64 + translation[2] as f64;
+            let sum = x87_add(screen_height as f64, translation[2] as f64);
             let screen_height = e.call(SCREEN_HEIGHT, &args![]).f32();
-            translation[2] = (sum - screen_height as f64 / e.global::<f64>(TWO)) as f32;
+            translation[2] =
+                (x87_sub(sum, x87_div(screen_height as f64, e.global::<f64>(TWO)))) as f32;
         }
         let model = e.get(this, Tile::spModel).addr();
         set_translation(e, model, translation);
@@ -3824,16 +3902,24 @@ fn update_tile_position(e: &mut Engine, this: Ptr<Tile>, flag: bool, result: &mu
                 index += 1;
             }
         }
-        tile_update_clipwindows(e, this);
+        e.call(0x00a0_79d0, &args![this]);
     } else {
-        let depth = fn_00a011b0(e, this, TRAIT_DEPTH);
+        let depth = e.call(0x00a0_11b0, &args![this, TRAIT_DEPTH]).f32();
         let mut translation = default_translation(e);
         let model = e.get(this, Tile::spModel).addr();
         set_translation(e, model, translation);
-        translation[0] = (fn_00a011b0(e, this, TRAIT_X) as f64 + translation[0] as f64) as f32;
-        translation[2] = (-fn_00a011b0(e, this, TRAIT_Y) as f64 + translation[2] as f64) as f32;
-        translation[1] =
-            (depth as f64 * e.global::<f64>(DEPTH_SCALE) + translation[1] as f64) as f32;
+        translation[0] = (x87_add(
+            e.call(0x00a0_11b0, &args![this, TRAIT_X]).f32() as f64,
+            translation[0] as f64,
+        )) as f32;
+        translation[2] = (x87_add(
+            -e.call(0x00a0_11b0, &args![this, TRAIT_Y]).f32() as f64,
+            translation[2] as f64,
+        )) as f32;
+        translation[1] = (x87_add(
+            x87_mul(depth as f64, e.global::<f64>(DEPTH_SCALE)),
+            translation[1] as f64,
+        )) as f32;
         let model = e.get(this, Tile::spModel).addr();
         let mut index = 0u32;
         while model != 0 && index < e.mem.u16(model + 0xa8) as u32 {
@@ -3852,9 +3938,9 @@ fn update_tile_position(e: &mut Engine, this: Ptr<Tile>, flag: bool, result: &mu
                     0
                 }
             };
-            let axis_x = fn_00a011b0(e, this, TRAIT_ROTATE_AXIS_X);
-            let axis_z = -fn_00a011b0(e, this, TRAIT_ROTATE_AXIS_Y);
-            let angle = fn_00a011b0(e, this, TRAIT_ROTATE_ANGLE);
+            let axis_x = e.call(0x00a0_11b0, &args![this, TRAIT_ROTATE_AXIS_X]).f32();
+            let axis_z = -e.call(0x00a0_11b0, &args![this, TRAIT_ROTATE_AXIS_Y]).f32();
+            let angle = e.call(0x00a0_11b0, &args![this, TRAIT_ROTATE_ANGLE]).f32();
             let (sine, cosine) = ((angle as f64).sin() as f32, (angle as f64).cos() as f32);
             let rotation = [cosine, 0.0, -sine, 0.0, 1.0, 0.0, sine, 0.0, cosine];
             if shape != 0 {
@@ -3915,18 +4001,18 @@ fn rotate_about_axis(
 fn scissor_scale(e: &mut Engine, this: Ptr<Tile>) -> (f32, f32, f32, f32) {
     let mut width = e.call(SCREEN_REAL_WIDTH, &args![]).f32();
     let mut height = e.call(SCREEN_REAL_HEIGHT, &args![]).f32();
-    if tile_get_rendered_menu(e, this) != 0 {
+    if e.call(0x00a0_3c60, &args![this]).u8() != 0 {
         width = e.call(RENDERED_MENU_WIDTH, &args![]).f32();
         height = e.call(RENDERED_MENU_HEIGHT, &args![]).f32();
     }
     let screen_width = e.call(SCREEN_WIDTH, &args![]).f32();
-    let mut scale_x = (width as f64 / screen_width as f64) as f32;
+    let mut scale_x = (x87_div(width as f64, screen_width as f64)) as f32;
     let screen_height = e.call(SCREEN_HEIGHT, &args![]).f32();
-    let scale_y = (height as f64 / screen_height as f64) as f32;
-    let menu = tile_get_menu(e, this);
+    let scale_y = (x87_div(height as f64, screen_height as f64)) as f32;
+    let menu = e.call(0x00a0_3c90, &args![this]).ptr::<()>();
     if e.call(INTERFACE_IS_RENDERED_MENU, &args![menu]).u8() != 0 {
         let aspect = e.call(SCREEN_ASPECT_RATIO, &args![]).f32();
-        scale_x = (aspect as f64 * scale_x as f64) as f32;
+        scale_x = (x87_mul(aspect as f64, scale_x as f64)) as f32;
     }
     (scale_x, scale_y, width, height)
 }
@@ -3939,14 +4025,14 @@ fn scissor_rectangle(
     scale_x: f32,
     scale_y: f32,
 ) -> (f32, f32, f32, f32) {
-    let left = fn_00a013d0(e, tile);
-    let top = fn_00a01440(e, tile);
-    let width = fn_00a011b0(e, tile, TRAIT_WIDTH);
-    let right = ((width as f64 + left as f64) * scale_x as f64) as f32;
-    let height = fn_00a011b0(e, tile, TRAIT_HEIGHT);
-    let bottom = ((height as f64 + top as f64) * scale_y as f64) as f32;
-    let left = (left as f64 * scale_x as f64) as f32;
-    let top = (top as f64 * scale_y as f64) as f32;
+    let left = e.call(0x00a0_13d0, &args![tile]).f32();
+    let top = e.call(0x00a0_1440, &args![tile]).f32();
+    let width = e.call(0x00a0_11b0, &args![tile, TRAIT_WIDTH]).f32();
+    let right = (x87_mul(x87_add(width as f64, left as f64), scale_x as f64)) as f32;
+    let height = e.call(0x00a0_11b0, &args![tile, TRAIT_HEIGHT]).f32();
+    let bottom = (x87_mul(x87_add(height as f64, top as f64), scale_y as f64)) as f32;
+    let left = (x87_mul(left as f64, scale_x as f64)) as f32;
+    let top = (x87_mul(top as f64, scale_y as f64)) as f32;
     (left, top, right, bottom)
 }
 
@@ -3959,7 +4045,7 @@ fn update_tile_scissor_window(e: &mut Engine, this: Ptr<Tile>, flag: bool, resul
     }
     let (scale_x, scale_y, _, _) = scissor_scale(e, this);
     let (left, top, right, bottom) = scissor_rectangle(e, this, scale_x, scale_y);
-    tile_re_clip_children(e, this, left, top, right, bottom);
+    e.call(0x00a0_7a40, &args![this, left, top, right, bottom]);
     *result = true;
     clear_update_bit(e, this, flag, UPDATE_SCISSOR_WINDOW);
 }
@@ -3971,7 +4057,11 @@ fn update_tile_scissor(e: &mut Engine, this: Ptr<Tile>, flag: bool, result: &mut
     }
     // The nearest ancestor with the clip-window trait.
     let mut window = e.get(this, Tile::pParent);
-    while !window.is_null() && !tile_is_true(e, window, TRAIT_CLIP_WINDOW) {
+    while !window.is_null()
+        && !e
+            .call(0x00a0_1230, &args![window, TRAIT_CLIP_WINDOW])
+            .bool()
+    {
         window = e.get(window, Tile::pParent);
     }
     if !window.is_null() {
@@ -4019,18 +4109,22 @@ fn update_tile_color(e: &mut Engine, this: Ptr<Tile>, flag: bool) {
     }
     let two_fifty_five = e.global::<f64>(TWO_FIFTY_FIVE_DOUBLE);
     let mut color = [1.0f32; 4];
-    let alpha = fn_00a011b0(e, this, TRAIT_ALPHA);
-    let mut alpha = (alpha as f64 / two_fifty_five) as f32;
-    let mut brightness = fn_00a011b0(e, this, TRAIT_BRIGHTNESS);
+    let alpha = e.call(0x00a0_11b0, &args![this, TRAIT_ALPHA]).f32();
+    let mut alpha = (x87_div(alpha as f64, two_fifty_five)) as f32;
+    let mut brightness = e.call(0x00a0_11b0, &args![this, TRAIT_BRIGHTNESS]).f32();
     if brightness >= 0.0 {
-        brightness = (brightness as f64 / two_fifty_five) as f32;
+        brightness = (x87_div(brightness as f64, two_fifty_five)) as f32;
     }
     if brightness >= 0.0 {
         let mut entry = 0i32;
         let mut tile = this;
         while !tile.is_null() {
-            if !tile_get_value(e, tile, TRAIT_SYSTEM_COLOR).is_null()
-                || fn_00a011b0(e, tile, TRAIT_ID) as f64 == e.global::<f64>(ID_VALUE_111)
+            if !e
+                .call(0x00a0_0f30, &args![tile, TRAIT_SYSTEM_COLOR])
+                .ptr::<()>()
+                .is_null()
+                || e.call(0x00a0_11b0, &args![tile, TRAIT_ID]).f32() as f64
+                    == e.global::<f64>(ID_VALUE_111)
             {
                 break;
             }
@@ -4038,12 +4132,15 @@ fn update_tile_color(e: &mut Engine, this: Ptr<Tile>, flag: bool) {
             if !parent.is_null()
                 && !e.get(parent, Tile::pParent).is_null()
                 && e.get(e.get(parent, Tile::pParent), Tile::pParent).is_null()
-                && fn_00a011b0(e, tile, TRAIT_ID) as f64 == e.global::<f64>(ID_VALUE_110)
+                && e.call(0x00a0_11b0, &args![tile, TRAIT_ID]).f32() as f64
+                    == e.global::<f64>(ID_VALUE_110)
             {
-                let system_color = fn_00a011b0(e, tile, TRAIT_SYSTEM_COLOR);
+                let system_color = e.call(0x00a0_11b0, &args![tile, TRAIT_SYSTEM_COLOR]).f32();
                 entry = float_to_int(e, system_color);
                 if entry == 0 {
-                    let system_color = fn_00a011b0(e, parent, TRAIT_SYSTEM_COLOR);
+                    let system_color = e
+                        .call(0x00a0_11b0, &args![parent, TRAIT_SYSTEM_COLOR])
+                        .f32();
                     entry = float_to_int(e, system_color);
                 }
                 if entry == 0 {
@@ -4055,7 +4152,7 @@ fn update_tile_color(e: &mut Engine, this: Ptr<Tile>, flag: bool) {
             tile = parent;
         }
         if !tile.is_null() {
-            let system_color = fn_00a011b0(e, tile, TRAIT_SYSTEM_COLOR);
+            let system_color = e.call(0x00a0_11b0, &args![tile, TRAIT_SYSTEM_COLOR]).f32();
             entry = float_to_int(e, system_color);
         }
         let found = e.with_stack(0x10, |e, rgba| {
@@ -4081,8 +4178,8 @@ fn update_tile_color(e: &mut Engine, this: Ptr<Tile>, flag: bool) {
     }
     if brightness as f64 == e.global::<f64>(MINUS_ONE_DOUBLE) {
         for (slot, trait_id) in [TRAIT_RED, TRAIT_GREEN, TRAIT_BLUE].into_iter().enumerate() {
-            let channel = fn_00a011b0(e, this, trait_id);
-            color[slot] = (channel as f64 / two_fifty_five) as f32;
+            let channel = e.call(0x00a0_11b0, &args![this, trait_id]).f32();
+            color[slot] = (x87_div(channel as f64, two_fifty_five)) as f32;
         }
     }
     if e.mem.u8(this.addr() + 0x35) != 0 {
@@ -4288,9 +4385,15 @@ fn read_atlas_line(
         let token = e.call(STRTOK, &args![0u32, ATLAS_DELIMITERS]).u32();
         let height = e.call(ATOF, &args![token]).f64() as f32;
         e.mem.set_f32(entry + 0x24, height);
-        let right = (e.mem.f32(entry + 0x1c) as f64 + e.mem.f32(entry + 0x18) as f64) as f32;
+        let right = (x87_add(
+            e.mem.f32(entry + 0x1c) as f64,
+            e.mem.f32(entry + 0x18) as f64,
+        )) as f32;
         e.mem.set_f32(entry + 0x1c, right);
-        let bottom = (e.mem.f32(entry + 0x24) as f64 + e.mem.f32(entry + 0x20) as f64) as f32;
+        let bottom = (x87_add(
+            e.mem.f32(entry + 0x24) as f64,
+            e.mem.f32(entry + 0x20) as f64,
+        )) as f32;
         e.mem.set_f32(entry + 0x24, bottom);
         let entry_subtexture = e.mem.u32(entry + 8);
         if e.call(STRCMP, &args![entry_subtexture, subtexture]).i32() == 0 {
@@ -4316,7 +4419,7 @@ pub fn tile_set_needs_update(e: &mut Engine, this: Ptr<Tile>, bits: u32) {
     let new = (old & !UPDATE_MASK) | bits;
     e.set(this, Tile::uiFlags, new);
     if new != old {
-        tile_add_dirty_tile(e, this);
+        e.call(0x00a0_7690, &args![this]);
     }
 }
 
@@ -4332,7 +4435,7 @@ pub fn tile_add_needs_update(e: &mut Engine, this: Ptr<Tile>, bits: u32) {
     let new = old | bits;
     e.set(this, Tile::uiFlags, new);
     if new != old {
-        tile_add_dirty_tile(e, this);
+        e.call(0x00a0_7690, &args![this]);
     }
 }
 
@@ -4423,10 +4526,10 @@ pub fn tile_check_hibernating_tiles(e: &mut Engine) {
     let mut node = e.mem.u32(HIBERNATING_TILES_LIST);
     while node != 0 {
         let tile: Ptr<Tile> = Ptr::new(e.mem.u32(node + 8));
-        if tile_is_visible(e, tile) {
+        if e.call(0x00a0_40a0, &args![tile]).bool() {
             let flags = e.get(tile, Tile::uiFlags) & !FLAG_HIBERNATED;
             e.set(tile, Tile::uiFlags, flags & !FLAG_PROMOTED);
-            tile_add_dirty_tile(e, tile);
+            e.call(0x00a0_7690, &args![tile]);
             node = e.with_stack(4, |e, iterator| {
                 e.mem.set_u32(iterator.addr(), node);
                 e.call(LIST_REMOVE_NODE, &args![HIBERNATING_TILES_LIST, iterator]);
@@ -4447,10 +4550,10 @@ pub fn tile_update_clipwindows(e: &mut Engine, this: Ptr<Tile>) {
     while node != 0 {
         let child: Ptr<Tile> = Ptr::new(e.mem.u32(node + 8));
         node = e.mem.u32(node);
-        if tile_is_true(e, child, TRAIT_CLIP_WINDOW) {
-            tile_add_needs_update(e, child, UPDATE_SCISSOR_WINDOW);
+        if e.call(0x00a0_1230, &args![child, TRAIT_CLIP_WINDOW]).bool() {
+            e.call(0x00a0_7530, &args![child, UPDATE_SCISSOR_WINDOW]);
         } else {
-            tile_update_clipwindows(e, child);
+            e.call(0x00a0_79d0, &args![child]);
         }
     }
 }
@@ -4476,7 +4579,9 @@ pub fn tile_re_clip_children(
     while node != 0 {
         let child: Ptr<Tile> = Ptr::new(e.mem.u32(node + 8));
         node = e.mem.u32(node);
-        if tile_is_true(e, child, TRAIT_CLIPS) && !e.get(child, Tile::spModel).is_null() {
+        if e.call(0x00a0_1230, &args![child, TRAIT_CLIPS]).bool()
+            && !e.get(child, Tile::spModel).is_null()
+        {
             let model = e.get(child, Tile::spModel).addr();
             e.call(NI_ARRAY_COMPACT, &args![model + 0x9c]);
             e.call(NI_ARRAY_UPDATE_SIZE, &args![model + 0x9c]);
@@ -4492,7 +4597,7 @@ pub fn tile_re_clip_children(
                 if property != 0 {
                     let mut width = e.call(SCREEN_REAL_WIDTH, &args![]).f32();
                     let mut height = e.call(SCREEN_REAL_HEIGHT, &args![]).f32();
-                    if tile_get_rendered_menu(e, this) != 0 {
+                    if e.call(0x00a0_3c60, &args![this]).u8() != 0 {
                         width = e.call(RENDERED_MENU_WIDTH, &args![]).f32();
                         height = e.call(RENDERED_MENU_HEIGHT, &args![]).f32();
                     }
@@ -4513,7 +4618,7 @@ pub fn tile_re_clip_children(
                 index += 1;
             }
         }
-        tile_re_clip_children(e, child, left, top, right, bottom);
+        e.call(0x00a0_7a40, &args![child, left, top, right, bottom]);
     }
 }
 
@@ -4539,30 +4644,35 @@ pub fn tile_add_fade_control(
     if from == to || not_greater(seconds as f64, e.global::<f64>(ZERO)) {
         return;
     }
-    tile_remove_fade_control(e, this, trait_id);
+    e.call(0x00a0_7dc0, &args![this, trait_id]);
     let control: Ptr<FadeControl> = allocate(e, 0x1c).cast();
     e.set(control, FadeControl::pParent, this);
     e.set(control, FadeControl::iTrait, trait_id);
     e.set(control, FadeControl::fStartValue, from);
     e.set(control, FadeControl::fEndValue, to);
-    let millis = (seconds as f64 * e.global::<f64>(THOUSAND)) as f32;
+    let millis = (x87_mul(seconds as f64, e.global::<f64>(THOUSAND))) as f32;
     e.set(control, FadeControl::fDurationMillis, millis);
     let now = tick_count(e);
     e.set(control, FadeControl::uiStartTime, now);
     e.set(control, FadeControl::eFadeType, fade_type);
     if fade_type == FADE_BLINK_FAST_FADE {
-        let flashes = (seconds as f64 / e.global::<f64>(HALF)) as f32;
-        let flash_count = tile_add_user_trait(e, Ptr::new(FLASH_COUNT_NAME), -1);
-        fn_00a012d0(e, this, flash_count, 0.0, 1);
-        let total = (flashes as f64 - e.global::<f64>(TWO)) as f32;
-        let total_count = tile_add_user_trait(e, Ptr::new(TOTAL_FLASH_COUNT_NAME), -1);
-        fn_00a012d0(e, this, total_count, total, 1);
-        let millis = (seconds as f64 / flashes as f64 * e.global::<f64>(THOUSAND)) as f32;
+        let flashes = (x87_div(seconds as f64, e.global::<f64>(HALF))) as f32;
+        let flash_count = e.call(0x00a0_0940, &args![FLASH_COUNT_NAME, -1]).i32();
+        e.call(0x00a0_12d0, &args![this, flash_count, 0.0f32, 1u32]);
+        let total = (x87_sub(flashes as f64, e.global::<f64>(TWO))) as f32;
+        let total_count = e
+            .call(0x00a0_0940, &args![TOTAL_FLASH_COUNT_NAME, -1])
+            .i32();
+        e.call(0x00a0_12d0, &args![this, total_count, total, 1u32]);
+        let millis = (x87_mul(
+            x87_div(seconds as f64, flashes as f64),
+            e.global::<f64>(THOUSAND),
+        )) as f32;
         e.set(control, FadeControl::fDurationMillis, millis);
     }
     if fade_type == FADE_BLINK_THRICE {
-        let flash_count = tile_add_user_trait(e, Ptr::new(FLASH_COUNT_NAME), -1);
-        fn_00a012d0(e, this, flash_count, 0.0, 1);
+        let flash_count = e.call(0x00a0_0940, &args![FLASH_COUNT_NAME, -1]).i32();
+        e.call(0x00a0_12d0, &args![this, flash_count, 0.0f32, 1u32]);
     }
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), control.addr());
@@ -4661,7 +4771,7 @@ pub fn tile_get_fade_end_for(e: &mut Engine, this: Ptr<Tile>, trait_id: i32) -> 
         }
     }
     if end as f64 == e.global::<f64>(MINUS_ONE_DOUBLE) {
-        fn_00a011b0(e, this, trait_id)
+        e.call(0x00a0_11b0, &args![this, trait_id]).f32()
     } else {
         end as f32
     }
@@ -4682,7 +4792,7 @@ pub fn tile_get_fade_finished(e: &mut Engine, this: Ptr<Tile>, trait_id: i32) ->
     let now = tick_count(e);
     let elapsed = now.wrapping_sub(e.get(control, FadeControl::uiStartTime));
     let duration = e.get(control, FadeControl::fDurationMillis);
-    let ratio = elapsed as f64 / duration as f64;
+    let ratio = x87_div(elapsed as f64, duration as f64);
     ratio >= e.global::<f64>(ONE_DOUBLE)
 }
 
@@ -4736,12 +4846,17 @@ fn update_fade_control(e: &mut Engine, node: u32, control: Ptr<FadeControl>, fin
     let tile = e.get(control, FadeControl::pParent);
     let fade_type = e.get(control, FadeControl::eFadeType);
     // `(end - start) * progress + start`, all in the FPU's precision.
-    let mix = |progress: f32| (end as f64 - start as f64) * progress as f64 + start as f64;
+    let mix = |progress: f32| {
+        x87_add(
+            x87_mul(x87_sub(end as f64, start as f64), progress as f64),
+            start as f64,
+        )
+    };
     let progress_now = |e: &mut Engine| {
         let now = tick_count(e);
         let elapsed = now.wrapping_sub(e.get(control, FadeControl::uiStartTime));
         let duration = e.get(control, FadeControl::fDurationMillis);
-        (elapsed as f64 / duration as f64) as f32
+        (x87_div(elapsed as f64, duration as f64)) as f32
     };
     match fade_type {
         FADE_STANDARD => {
@@ -4751,19 +4866,22 @@ fn update_fade_control(e: &mut Engine, node: u32, control: Ptr<FadeControl>, fin
             }
             if tile_type(e, tile) == TYPE_3D && trait_id == TRAIT_ALPHA {
                 let model = e.get(tile, Tile::spModel);
-                let alpha = (mix(progress) / e.global::<f64>(TWO_FIFTY_FIVE_DOUBLE)) as f32;
-                tile_fade_in_3d(e, tile, model, alpha);
+                let alpha = (x87_div(mix(progress), e.global::<f64>(TWO_FIFTY_FIVE_DOUBLE))) as f32;
+                e.call(0x00a0_8720, &args![tile, model, alpha]);
             }
-            fn_00a012d0(e, tile, trait_id, mix(progress) as f32, 1);
+            e.call(
+                0x00a0_12d0,
+                &args![tile, trait_id, mix(progress) as f32, 1u32],
+            );
             if progress >= 1.0 {
                 e.call(FADE_LIST_ADD_HEAD, &args![finished, node]);
             }
         }
         FADE_NONLINEAR_LONG_DARK_REPEATING | FADE_BLINK_THRICE | FADE_BLINK_FAST_FADE => {
-            let flash_id = tile_text_to_trait(e, Ptr::new(FLASH_COUNT_NAME));
-            let flash = fn_00a011b0(e, tile, flash_id);
-            let total_id = tile_text_to_trait(e, Ptr::new(TOTAL_FLASH_COUNT_NAME));
-            let total = fn_00a011b0(e, tile, total_id);
+            let flash_id = e.call(0x00a0_1860, &args![FLASH_COUNT_NAME]).i32();
+            let flash = e.call(0x00a0_11b0, &args![tile, flash_id]).f32();
+            let total_id = e.call(0x00a0_1860, &args![TOTAL_FLASH_COUNT_NAME]).i32();
+            let total = e.call(0x00a0_11b0, &args![tile, total_id]).f32();
             let mut progress = progress_now(e);
             let three = e.global::<f64>(THREE_DOUBLE);
             if progress >= 1.0 {
@@ -4776,13 +4894,13 @@ fn update_fade_control(e: &mut Engine, node: u32, control: Ptr<FadeControl>, fin
                     progress = 0.0;
                 }
                 if fade_type == FADE_BLINK_THRICE || fade_type == FADE_BLINK_FAST_FADE {
-                    let next = (flash as f64 + e.global::<f64>(ONE_DOUBLE)) as f32;
-                    let flash_id = tile_text_to_trait(e, Ptr::new(FLASH_COUNT_NAME));
-                    fn_00a012d0(e, tile, flash_id, next, 1);
+                    let next = (x87_add(flash as f64, e.global::<f64>(ONE_DOUBLE))) as f32;
+                    let flash_id = e.call(0x00a0_1860, &args![FLASH_COUNT_NAME]).i32();
+                    e.call(0x00a0_12d0, &args![tile, flash_id, next, 1u32]);
                     if fade_type == FADE_BLINK_THRICE && flash as f64 > three {
-                        fn_00a012d0(e, tile, trait_id, end, 1);
+                        e.call(0x00a0_12d0, &args![tile, trait_id, end, 1u32]);
                     } else if fade_type == FADE_BLINK_FAST_FADE && total < flash {
-                        fn_00a012d0(e, tile, trait_id, start, 1);
+                        e.call(0x00a0_12d0, &args![tile, trait_id, start, 1u32]);
                         e.call(FADE_LIST_ADD_HEAD, &args![finished, node]);
                     }
                 }
@@ -4790,35 +4908,49 @@ fn update_fade_control(e: &mut Engine, node: u32, control: Ptr<FadeControl>, fin
             if fade_type == FADE_BLINK_THRICE && flash as f64 >= three {
                 let value = mix(progress) as f32;
                 let limited = if end < value { end } else { value };
-                fn_00a012d0(e, tile, trait_id, limited, 1);
+                e.call(0x00a0_12d0, &args![tile, trait_id, limited, 1u32]);
                 if end <= value {
                     e.call(FADE_LIST_ADD_HEAD, &args![finished, node]);
                 }
             } else {
-                let swing =
-                    (progress as f64 * e.global::<f64>(TWO) - e.global::<f64>(ONE_DOUBLE)) as f32;
+                let swing = (x87_sub(
+                    x87_mul(progress as f64, e.global::<f64>(TWO)),
+                    e.global::<f64>(ONE_DOUBLE),
+                )) as f32;
                 let magnitude = e.call(FABS, &args![swing as f64]).f64() as f32;
-                let weight = (e.global::<f64>(ONE_DOUBLE) - magnitude as f64) as f32;
-                fn_00a012d0(e, tile, trait_id, mix(weight) as f32, 1);
+                let weight = (x87_sub(e.global::<f64>(ONE_DOUBLE), magnitude as f64)) as f32;
+                e.call(
+                    0x00a0_12d0,
+                    &args![tile, trait_id, mix(weight) as f32, 1u32],
+                );
             }
         }
         FADE_IN_HOLD_FADE_OUT => {
             let progress = progress_now(e);
             if (progress as f64) < e.global::<f64>(FADE_RISE_END_DOUBLE) {
                 let rise = e.global::<f32>(FADE_RISE_END_FLOAT);
-                let ratio = (progress as f64 - 0.0) / (rise as f64 - 0.0);
-                let value = (start as f64 + (end as f64 - start as f64) * ratio) as f32;
-                fn_00a012d0(e, tile, trait_id, value, 1);
+                let ratio = x87_div(x87_sub(progress as f64, 0.0), x87_sub(rise as f64, 0.0));
+                let value = (x87_add(
+                    start as f64,
+                    x87_mul(x87_sub(end as f64, start as f64), ratio),
+                )) as f32;
+                e.call(0x00a0_12d0, &args![tile, trait_id, value, 1u32]);
             } else if (progress as f64) < e.global::<f64>(FADE_FALL_START_DOUBLE) {
-                fn_00a012d0(e, tile, trait_id, end, 1);
+                e.call(0x00a0_12d0, &args![tile, trait_id, end, 1u32]);
             } else if progress >= 1.0 {
-                fn_00a012d0(e, tile, trait_id, start, 1);
+                e.call(0x00a0_12d0, &args![tile, trait_id, start, 1u32]);
                 e.call(FADE_LIST_ADD_HEAD, &args![finished, node]);
             } else {
                 let fall = e.global::<f32>(FADE_FALL_START_FLOAT) as f64;
-                let ratio = (progress as f64 - fall) / (e.global::<f64>(ONE_DOUBLE) - fall);
-                let value = (end as f64 + (start as f64 - end as f64) * ratio) as f32;
-                fn_00a012d0(e, tile, trait_id, value, 1);
+                let ratio = x87_div(
+                    x87_sub(progress as f64, fall),
+                    x87_sub(e.global::<f64>(ONE_DOUBLE), fall),
+                );
+                let value = (x87_add(
+                    end as f64,
+                    x87_mul(x87_sub(start as f64, end as f64), ratio),
+                )) as f32;
+                e.call(0x00a0_12d0, &args![tile, trait_id, value, 1u32]);
             }
         }
         // The exe's `cmp type,4; ja` passes every other type over. JIP's G88 widens the test to
@@ -4860,7 +4992,7 @@ pub fn tile_fade_in_3d(e: &mut Engine, _this: Ptr<Tile>, node: Ptr, alpha: f32) 
     let mut index = 0;
     while as_node != 0 && index < e.mem.u16(as_node + 0xa6) as u32 {
         let child = e.mem.u32(e.mem.u32(as_node + 0xa0) + index * 4);
-        tile_fade_in_3d(e, _this, Ptr::new(child), alpha);
+        e.call(0x00a0_8720, &args![_this, child, alpha]);
         index += 1;
     }
     if e.vcall(node.addr(), 0x18, &[]).u32() != 0 {
@@ -4883,18 +5015,23 @@ pub fn tile_fade_in_3d(e: &mut Engine, _this: Ptr<Tile>, node: Ptr, alpha: f32) 
 pub fn tile_set_parent(e: &mut Engine, this: Ptr<Tile>, parent: Ptr<Tile>, after: Ptr<Tile>) {
     let old_parent = e.get(this, Tile::pParent);
     if !old_parent.is_null() && e.get(old_parent, Tile::uiFlags) & FLAG_RELEASED == 0 {
-        let count = fn_00a011b0(e, old_parent, TRAIT_CHILD_COUNT);
-        let count = (count as f64 - e.global::<f64>(ONE_DOUBLE)) as f32;
-        fn_00a012d0(e, old_parent, TRAIT_CHILD_COUNT, count, 1);
+        let count = e
+            .call(0x00a0_11b0, &args![old_parent, TRAIT_CHILD_COUNT])
+            .f32();
+        let count = (x87_sub(count as f64, e.global::<f64>(ONE_DOUBLE))) as f32;
+        e.call(
+            0x00a0_12d0,
+            &args![old_parent, TRAIT_CHILD_COUNT, count, 1u32],
+        );
         remove_from_list(e, old_parent.addr() + 4, this);
     }
     e.set(this, Tile::pParent, parent);
     if parent.is_null() {
         return;
     }
-    let count = fn_00a011b0(e, parent, TRAIT_CHILD_COUNT);
-    let count = (count as f64 + e.global::<f64>(ONE_DOUBLE)) as f32;
-    fn_00a012d0(e, parent, TRAIT_CHILD_COUNT, count, 1);
+    let count = e.call(0x00a0_11b0, &args![parent, TRAIT_CHILD_COUNT]).f32();
+    let count = (x87_add(count as f64, e.global::<f64>(ONE_DOUBLE))) as f32;
+    e.call(0x00a0_12d0, &args![parent, TRAIT_CHILD_COUNT, count, 1u32]);
     let children = parent.addr() + 4;
     let mut placed = false;
     if !after.is_null() {
@@ -4949,7 +5086,7 @@ pub fn tile_delete_model(e: &mut Engine, this: Ptr<Tile>) {
     if model.is_null() {
         return;
     }
-    tile_sever_extra_data(e, this);
+    e.call(0x00a0_1750, &args![this]);
     let parent_node = e.mem.u32(model.addr() + 0x18);
     if parent_node != 0 {
         e.vcall(parent_node, 0xe8, &args![model]);
@@ -4990,7 +5127,7 @@ pub fn tile_delete_model(e: &mut Engine, this: Ptr<Tile>) {
 pub fn fn_00a08b20(e: &mut Engine, tile: Ptr<Tile>, path: Ptr) -> Ptr {
     e.with_stack(NAME_BUFFER_SIZE, |e, buffer| {
         e.mem.set_u8(buffer.addr(), 0);
-        let code = fn_00a018d0(e, path, buffer);
+        let code = e.call(0x00a0_18d0, &args![path, buffer]).i32();
         let named = e.mem.i8(buffer.addr()) != 0;
         match code {
             LINK_PARENT => e.get(tile, Tile::pParent).cast(),
@@ -5044,7 +5181,7 @@ pub fn fn_00a08b20(e: &mut Engine, tile: Ptr<Tile>, path: Ptr) -> Ptr {
             LINK_MENUS_ROOT => e.call(INTERFACE_GET_MENUS_ROOT, &args![]).ptr(),
             LINK_00706CF0 => e.call(INTERFACE_00706CF0, &args![]).ptr(),
             LINK_MENU => {
-                let menu = tile_get_menu(e, tile);
+                let menu = e.call(0x00a0_3c90, &args![tile]).ptr::<()>();
                 Ptr::new(e.mem.u32(menu.addr() + 4))
             }
             LINK_GRANDPARENT => {
@@ -5059,7 +5196,7 @@ pub fn fn_00a08b20(e: &mut Engine, tile: Ptr<Tile>, path: Ptr) -> Ptr {
                 let start = if tile.is_null() {
                     e.call(INTERFACE_GET_MENUS_ROOT, &args![]).ptr()
                 } else {
-                    tile_get_menu_tile(e, tile)
+                    e.call(0x00a0_3d40, &args![tile]).ptr::<Tile>()
                 };
                 fn_00a08f20(e, start, path).cast()
             }
@@ -5099,7 +5236,7 @@ pub fn fn_00a08f20(e: &mut Engine, tile: Ptr<Tile>, name: Ptr) -> Ptr<Tile> {
 /// the same address).
 pub fn fn_00a08fb0(e: &mut Engine, tile: Ptr<Tile>, id: i32) -> Ptr<Tile> {
     if !tile.is_null() {
-        let tile_id = fn_00a011b0(e, tile, TRAIT_ID);
+        let tile_id = e.call(0x00a0_11b0, &args![tile, TRAIT_ID]).f32();
         if id as f64 == tile_id as f64 {
             return tile;
         }
@@ -5108,7 +5245,7 @@ pub fn fn_00a08fb0(e: &mut Engine, tile: Ptr<Tile>, id: i32) -> Ptr<Tile> {
     while node != 0 {
         let child: Ptr<Tile> = Ptr::new(e.mem.u32(node + 8));
         node = e.mem.u32(node);
-        let found = fn_00a08fb0(e, child, id);
+        let found = e.call(0x00a0_8fb0, &args![child, id]).ptr::<Tile>();
         if !found.is_null() {
             return found;
         }
@@ -5177,7 +5314,7 @@ pub fn value_add_action_ov2(
     e.mem.set_u32(node.addr(), VTABLE_REF_VALUE_ACTION);
     e.set(node, ValueAction::eActionType, action);
     e.set(node, ValueAction::pnext, Ptr::NULL);
-    let referenced = tile_get_or_create_value(e, tile, trait_id);
+    let referenced = e.call(0x00a0_1000, &args![tile, trait_id]).ptr::<()>();
     e.mem.set_u32(node.addr() + 0xc, referenced.addr());
     append_action(e, this, node.addr());
     e.call(ADD_REACTION, &args![referenced, this]);
@@ -5376,7 +5513,8 @@ pub fn value_calculate_value(e: &mut Engine, this: Ptr<TileValue>, flag: bool) {
                 let text = e.get(this, TileValue::strValue);
                 let handled = e.vcall(tile.addr(), 0x18, &args![trait_id, value, text]);
                 if handled.u32() == 0 {
-                    tile_final_post_parse(e, tile, trait_id, value, text.addr());
+                    e.call(0x00a0_37e0, &args![tile, trait_id, value, text.addr()])
+                        .ptr::<Tile>();
                 }
             }
         }
@@ -5577,7 +5715,7 @@ pub fn tile_get_underscore_value(
     name_id: i32,
     number: i32,
 ) -> Ptr {
-    let name = fn_00a01a70(e, name_id);
+    let name = e.call(0x00a0_1a70, &args![name_id]).ptr::<()>();
     e.with_stack(NAME_BUFFER_SIZE, |e, buffer| {
         e.call(
             SPRINTF_S,
@@ -5589,8 +5727,8 @@ pub fn tile_get_underscore_value(
                 number
             ],
         );
-        let trait_id = tile_text_to_trait(e, buffer);
-        tile_get_value(e, this, trait_id)
+        let trait_id = e.call(0x00a0_1860, &args![buffer]).i32();
+        e.call(0x00a0_0f30, &args![this, trait_id]).ptr::<()>()
     })
 }
 
@@ -5718,8 +5856,8 @@ fn template_push_item(e: &mut Engine, this: Ptr<TileTemplate>, item: Ptr<TileTem
 /// pool ([`fn_00a0b8d0`]).
 fn template_drop_last_item(e: &mut Engine, this: Ptr<TileTemplate>) {
     let list = this.at(TileTemplate::xList).addr();
-    let last = e.call(TEMPLATE_LIST_POP_TAIL, &args![list]).ptr();
-    fn_00a0b8d0(e, last);
+    let last = e.call(TEMPLATE_LIST_POP_TAIL, &args![list]).u32();
+    e.call(0x00a0_b8d0, &args![last]);
 }
 
 /// Reads a number from `text` with `sscanf("%f")` into `value` (left
@@ -5760,17 +5898,19 @@ pub fn template_add_pair(
 ) {
     let mut value: f32 = e.global(NO_VALUE_FLOAT);
     if !flag {
-        value = tile_text_to_trait(e, text) as f32;
+        value = e.call(0x00a0_1860, &args![text]).i32() as f32;
     }
     let no_value = e.global::<f64>(NO_TRAIT_VALUE);
     let first = e.mem.i8(text.addr());
     if value as f64 == no_value
         && (first == b'_' as i8 || (first == b'&' as i8 && e.mem.i8(text.addr() + 1) == b'_' as i8))
     {
-        value = tile_add_user_trait(e, text, -1) as f32;
+        value = e.call(0x00a0_0940, &args![text, -1]).i32() as f32;
     }
     let trait_id = float_to_int(e, value);
-    let item = fn_00a0b950(e, command, value, text, trait_id, line);
+    let item = e
+        .call(0x00a0_b950, &args![command, value, text, trait_id, line])
+        .ptr::<TileTemplateItem>();
     let length = e.call(STRLEN, &args![text]).u32();
     let mut numeric = true;
     for index in 0..length {
@@ -5818,24 +5958,24 @@ pub fn template_add_pair(
         // The start of a template definition: `<name="...">` after the
         // marker.
         if e.get(storage, BuildStorage::pCurrentTemplate).is_null() {
-            let found = fn_00a0af10(e, storage, text);
+            let found: Ptr<TileTemplate> = e.call(0x00a0_af10, &args![storage, text]).ptr();
             e.set(storage, BuildStorage::pCurrentTemplate, found);
             if found.is_null() {
-                let made = fn_00a0ae70(e, storage, text);
+                let made: Ptr<TileTemplate> = e.call(0x00a0_ae70, &args![storage, text]).ptr();
                 e.set(storage, BuildStorage::pCurrentTemplate, made);
             }
         } else {
             e.call(PRINT_ERROR, &args![MSG_NESTED_TEMPLATES]);
         }
         template_drop_last_item(e, this);
-        fn_00a0b8d0(e, item.cast());
+        e.call(0x00a0_b8d0, &args![item]);
     } else if command == 1
         && value as f64 == marker
         && !e.get(storage, BuildStorage::pCurrentTemplate).is_null()
     {
         // The end of the template definition.
         e.set(storage, BuildStorage::pCurrentTemplate, Ptr::NULL);
-        fn_00a0b8d0(e, item.cast());
+        e.call(0x00a0_b8d0, &args![item]);
     } else if command == TAG_NAME
         && last != 0
         && command_of(e, last) == 0
@@ -5845,7 +5985,7 @@ pub fn template_add_pair(
         // A tile type followed by its name: the tile start.
         e.mem.set_i32(last, TI_TILE_START);
         e.call(STRING_SET, &args![last + 8, text, 0u32]);
-        fn_00a0b8d0(e, item.cast());
+        e.call(0x00a0_b8d0, &args![item]);
     } else if command == TAG_NAME {
         e.set(item, TileTemplateItem::iCmd, TI_SIMPLE_TRAIT);
         e.set(item, TileTemplateItem::u, TAG_NAME as u32);
@@ -5882,7 +6022,7 @@ pub fn template_add_pair(
         e.mem.set_f32(second + 4, value_number);
         e.call(STRING_ASSIGN, &args![second + 8, last + 8]);
         template_drop_last_item(e, this);
-        fn_00a0b8d0(e, item.cast());
+        e.call(0x00a0_b8d0, &args![item]);
     } else if command == 1
         && last != 0
         && command_of(e, last) == TAG_TRAIT
@@ -5901,7 +6041,7 @@ pub fn template_add_pair(
         e.call(STRING_ASSIGN, &args![third + 8, second + 8]);
         template_drop_last_item(e, this);
         template_drop_last_item(e, this);
-        fn_00a0b8d0(e, item.cast());
+        e.call(0x00a0_b8d0, &args![item]);
     } else {
         let kind = e.mem.i32(item.addr());
         if (TRAIT_ID_FIRST..=TRAIT_ID_LAST).contains(&item_trait)
@@ -5953,8 +6093,8 @@ pub fn extra_destructor(e: &mut Engine, this: Ptr<Extra>) {
     let tile = e.get(this, Extra::pTile);
     if !tile.is_null() {
         let node = e.get(this, Extra::pNode);
-        let parent_node = Ptr::new(e.mem.u32(node.addr() + 0x18));
-        let parent_tile = tile_get_tile_from_node(e, parent_node);
+        let parent_node = e.mem.u32(node.addr() + 0x18);
+        let parent_tile = e.call(0x00a0_1630, &args![parent_node]).ptr::<Tile>();
         e.set(tile, Tile::pParent, parent_tile);
         e.call(NI_POINTER_ASSIGN, &args![tile.addr() + 0x2c, 0u32]);
     }
@@ -6096,7 +6236,7 @@ pub fn tile_force_texture_release(e: &mut Engine, this: Ptr<Tile>) {
             let property = e.call(NI_OBJECT_GET_PROPERTY, &args![shape, 3u32]).u32();
             if property != 0 {
                 e.call(SET_TILE_TEXTURE, &args![property, 0u32]);
-                tile_add_needs_update(e, this, UPDATE_TEXTURE);
+                e.call(0x00a0_7530, &args![this, UPDATE_TEXTURE]);
             }
         }
     }
@@ -6104,7 +6244,7 @@ pub fn tile_force_texture_release(e: &mut Engine, this: Ptr<Tile>) {
     while node != 0 {
         let child = Ptr::<Tile>::new(e.mem.u32(node + 8));
         node = e.mem.u32(node);
-        if tile_get_menu(e, child).is_null() {
+        if e.call(0x00a0_3c90, &args![child]).ptr::<()>().is_null() {
             e.vcall(child.addr(), 0x1c, &[]);
         }
     }
@@ -6117,8 +6257,8 @@ pub fn tile_force_texture_release(e: &mut Engine, this: Ptr<Tile>) {
 /// plays the handle it answers (a 12-byte `BSSoundHandle`; the C++
 /// exception frame is not translated).
 pub fn tile_play_tile_sound(e: &mut Engine, this: Ptr<Tile>, trait_id: i32) {
-    let name = tile_get_string(e, this, trait_id);
-    let menu = tile_get_menu(e, this);
+    let name = e.call(0x00a0_11f0, &args![this, trait_id]).ptr::<()>();
+    let menu = e.call(0x00a0_3c90, &args![this]).ptr::<()>();
     if !menu.is_null()
         && e.mem.u32(menu.addr() + 0x24) == 1
         && !name.is_null()
@@ -6201,7 +6341,7 @@ pub fn tile_set_alpha_and_color(
 /// The system colour scale the two colour walks use: trait `eSystemColor`
 /// of the tile, or `fallback` when the tile has none (0.0).
 fn system_color_or(e: &mut Engine, tile: Ptr<Tile>, fallback: f32) -> f32 {
-    let value = fn_00a011b0(e, tile, TRAIT_SYSTEM_COLOR);
+    let value = e.call(0x00a0_11b0, &args![tile, TRAIT_SYSTEM_COLOR]).f32();
     if differs_from_zero(e, value) {
         value
     } else {
@@ -6218,13 +6358,13 @@ pub fn fn_00a0b350(e: &mut Engine, this: Ptr<Tile>, color: i32, inherited: f32) 
     lock(e);
     let own = system_color_or(e, this, inherited);
     if color as f64 == own as f64 {
-        tile_add_needs_update(e, this, UPDATE_COLOR);
+        e.call(0x00a0_7530, &args![this, UPDATE_COLOR]);
     }
     let mut node = e.get(this.at(Tile::xChildren), NiTPointerList::m_pkHead);
     while node != 0 {
         let child = Ptr::<Tile>::new(e.mem.u32(node + 8));
         node = e.mem.u32(node);
-        fn_00a0b350(e, child, color, own);
+        e.call(0x00a0_b350, &args![child, color, own]);
     }
     unlock(e);
 }
@@ -6243,13 +6383,13 @@ pub fn fn_00a0b420(e: &mut Engine, this: Ptr<Tile>, list: Ptr, inherited: f32) {
         entry = e.mem.u32(entry + 4);
     }
     if entry != 0 {
-        tile_add_needs_update(e, this, UPDATE_COLOR);
+        e.call(0x00a0_7530, &args![this, UPDATE_COLOR]);
     }
     let mut node = e.get(this.at(Tile::xChildren), NiTPointerList::m_pkHead);
     while node != 0 {
         let child = Ptr::<Tile>::new(e.mem.u32(node + 8));
         node = e.mem.u32(node);
-        fn_00a0b420(e, child, list, own);
+        e.call(0x00a0_b420, &args![child, list, own]);
     }
     unlock(e);
 }
@@ -6273,38 +6413,55 @@ pub fn tile_recursive_rotation_update(e: &mut Engine, this: Ptr<Tile>) {
         if child.is_null() {
             continue;
         }
-        let x = fn_00a011b0(e, this, TRAIT_X);
-        let y = fn_00a011b0(e, this, TRAIT_Y);
-        let axis_x = fn_00a011b0(e, this, TRAIT_ROTATE_AXIS_X);
-        let axis_y = fn_00a011b0(e, this, TRAIT_ROTATE_AXIS_Y);
-        let mut child_x = fn_00a011b0(e, child, TRAIT_X);
-        let mut child_y = fn_00a011b0(e, child, TRAIT_Y);
-        if tile_is_true(e, this, TRAIT_LOCUS) {
-            child_x = (child_x as f64 + x as f64) as f32;
-            child_y = (child_y as f64 + y as f64) as f32;
+        let x = e.call(0x00a0_11b0, &args![this, TRAIT_X]).f32();
+        let y = e.call(0x00a0_11b0, &args![this, TRAIT_Y]).f32();
+        let axis_x = e.call(0x00a0_11b0, &args![this, TRAIT_ROTATE_AXIS_X]).f32();
+        let axis_y = e.call(0x00a0_11b0, &args![this, TRAIT_ROTATE_AXIS_Y]).f32();
+        let mut child_x = e.call(0x00a0_11b0, &args![child, TRAIT_X]).f32();
+        let mut child_y = e.call(0x00a0_11b0, &args![child, TRAIT_Y]).f32();
+        if e.call(0x00a0_1230, &args![this, TRAIT_LOCUS]).bool() {
+            child_x = (x87_add(child_x as f64, x as f64)) as f32;
+            child_y = (x87_add(child_y as f64, y as f64)) as f32;
         }
-        let new_axis_x = ((x as f64 + axis_x as f64) - child_x as f64) as f32;
-        fn_00a012d0(e, child, TRAIT_ROTATE_AXIS_X, new_axis_x, 1);
-        let new_axis_y = ((y as f64 + axis_y as f64) - child_y as f64) as f32;
-        fn_00a012d0(e, child, TRAIT_ROTATE_AXIS_Y, new_axis_y, 1);
-        let angle = fn_00a011b0(e, this, TRAIT_ROTATE_ANGLE);
-        fn_00a012d0(e, child, TRAIT_ROTATE_ANGLE, angle, 1);
-        if tile_is_true(e, child, TRAIT_LOCUS) && tile_type(e, child) == TYPE_IMAGE {
+        let new_axis_x = (x87_sub(x87_add(x as f64, axis_x as f64), child_x as f64)) as f32;
+        e.call(
+            0x00a0_12d0,
+            &args![child, TRAIT_ROTATE_AXIS_X, new_axis_x, 1u32],
+        );
+        let new_axis_y = (x87_sub(x87_add(y as f64, axis_y as f64), child_y as f64)) as f32;
+        e.call(
+            0x00a0_12d0,
+            &args![child, TRAIT_ROTATE_AXIS_Y, new_axis_y, 1u32],
+        );
+        let angle = e.call(0x00a0_11b0, &args![this, TRAIT_ROTATE_ANGLE]).f32();
+        e.call(0x00a0_12d0, &args![child, TRAIT_ROTATE_ANGLE, angle, 1u32]);
+        if e.call(0x00a0_1230, &args![child, TRAIT_LOCUS]).bool()
+            && tile_type(e, child) == TYPE_IMAGE
+        {
             turn_model_shapes(e, child);
         }
-        tile_recursive_rotation_update(e, child);
+        e.call(0x00a0_b520, &args![child]);
     }
 }
 
 /// The shape part of [`tile_recursive_rotation_update`]: see there.
 fn turn_model_shapes(e: &mut Engine, child: Ptr<Tile>) {
-    let depth = fn_00a011b0(e, child, TRAIT_DEPTH);
+    let depth = e.call(0x00a0_11b0, &args![child, TRAIT_DEPTH]).f32();
     let mut translation = default_translation(e);
     let model = e.get(child, Tile::spModel);
     set_translation(e, model.addr(), translation);
-    translation[0] = (fn_00a011b0(e, child, TRAIT_X) as f64 + translation[0] as f64) as f32;
-    translation[2] = (-fn_00a011b0(e, child, TRAIT_Y) as f64 + translation[2] as f64) as f32;
-    translation[1] = (depth as f64 * e.global::<f64>(DEPTH_SCALE) + translation[1] as f64) as f32;
+    translation[0] = (x87_add(
+        e.call(0x00a0_11b0, &args![child, TRAIT_X]).f32() as f64,
+        translation[0] as f64,
+    )) as f32;
+    translation[2] = (x87_add(
+        -e.call(0x00a0_11b0, &args![child, TRAIT_Y]).f32() as f64,
+        translation[2] as f64,
+    )) as f32;
+    translation[1] = (x87_add(
+        x87_mul(depth as f64, e.global::<f64>(DEPTH_SCALE)),
+        translation[1] as f64,
+    )) as f32;
     let model = e.get(child, Tile::spModel).addr();
     let mut index = 0u32;
     while model != 0 && index < e.mem.u16(model + 0xa8) as u32 {
@@ -6323,9 +6480,13 @@ fn turn_model_shapes(e: &mut Engine, child: Ptr<Tile>) {
                 0
             }
         };
-        let axis_x = fn_00a011b0(e, child, TRAIT_ROTATE_AXIS_X);
-        let axis_z = -fn_00a011b0(e, child, TRAIT_ROTATE_AXIS_Y);
-        let angle = fn_00a011b0(e, child, TRAIT_ROTATE_ANGLE);
+        let axis_x = e
+            .call(0x00a0_11b0, &args![child, TRAIT_ROTATE_AXIS_X])
+            .f32();
+        let axis_z = -e
+            .call(0x00a0_11b0, &args![child, TRAIT_ROTATE_AXIS_Y])
+            .f32();
+        let angle = e.call(0x00a0_11b0, &args![child, TRAIT_ROTATE_ANGLE]).f32();
         // Scratch: the matrix, then the axis, translation, rotated axis,
         // their sum and the result (three floats each).
         e.with_stack(0x24 + 5 * 12, |e, scratch| {
@@ -6499,9 +6660,9 @@ pub fn tile_text_scalar_deleting_destructor(
 ) -> Ptr<Tile> {
     e.mem.set_u32(this.addr(), VTABLE_TILE_TEXT);
     if e.get(this, Tile::uiFlags) & FLAG_RELEASED == 0 {
-        tile_release(e, this);
+        e.call(0x009f_f690, &args![this]);
     }
-    tile_destructor(e, this);
+    e.call(0x009f_f340, &args![this]);
     if flags & 1 != 0 {
         deallocate(e, this.addr());
     }
@@ -6564,7 +6725,7 @@ pub fn xml_storage_scalar_deleting_destructor(
     this: Ptr<XmlStorage>,
     flags: u32,
 ) -> Ptr<XmlStorage> {
-    xml_storage_destructor(e, this);
+    e.inline_helper().call(0x00a0_be70, &args![this]);
     if flags & 1 != 0 {
         deallocate(e, this.addr());
     }
@@ -6641,7 +6802,7 @@ pub fn extra_scalar_deleting_destructor(
     this: Ptr<Extra>,
     flags: u32,
 ) -> Ptr<Extra> {
-    extra_destructor(e, this);
+    e.call(0x00a0_abe0, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_OPERATOR_DELETE, &args![this, 0x14u32]);
     }
@@ -6682,7 +6843,7 @@ pub fn template_construct(
 /// reference of the name (not for the empty string's handle). The C++
 /// exception frame is not translated.
 pub fn template_destructor(e: &mut Engine, this: Ptr<TileTemplate>) {
-    template_clear(e, this);
+    e.call(0x00a0_ab70, &args![this]);
     e.call(LIST_DESTROY, &args![this.addr() + 8]);
     let name = e.get(this, TileTemplate::xName);
     fixed_string_release(e, name);
@@ -6755,7 +6916,9 @@ pub fn fn_00a0c430(e: &mut Engine, this: Ptr, text: Ptr, length: u32) -> Ptr {
     let string = this.addr();
     if e.call(STD_STRING_INSIDE, &args![this, text]).bool() {
         let offset = text.addr().wrapping_sub(std_string_data(e, string));
-        return fn_00a0c570(e, this, this, offset, length);
+        return e
+            .call(0x00a0_c570, &args![this, this, offset, length])
+            .ptr();
     }
     let size = e.mem.u32(string + 0x14);
     let npos = e.global::<u32>(STD_STRING_NPOS);
@@ -7040,7 +7203,7 @@ pub fn fn_00a0caf0(e: &mut Engine, this: Ptr<BSSimpleArray>, value: u32, compare
             other => panic!("comparison answered {other}: the game loops forever"),
         }
     }
-    fn_00a0cd50(e, this, low as u32, value);
+    e.call(0x00a0_cd50, &args![this, low as u32, value]);
 }
 
 // Translated from 00a0cb90 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -7128,7 +7291,7 @@ pub fn fn_00a0cd50(e: &mut Engine, this: Ptr<BSSimpleArray>, index: u32, item: u
     let array = this.addr();
     let size = e.get(this, BSSimpleArray::iSize);
     if index == size {
-        fn_00a0cf00(e, this, item);
+        e.call(0x00a0_cf00, &args![this, item]);
         return;
     }
     let capacity = e.get(this, BSSimpleArray::iReservedSize);
@@ -7142,13 +7305,15 @@ pub fn fn_00a0cd50(e: &mut Engine, this: Ptr<BSSimpleArray>, index: u32, item: u
             .vcall(array, ARRAY_SLOT_ALLOCATE, &args![new_capacity])
             .u32();
         let buffer = e.get(this, BSSimpleArray::pBuffer);
-        fn_00a0cf60(e, array, new_buffer, buffer, index);
-        fn_00a0cf60(
-            e,
-            array,
-            new_buffer + index * 4 + 4,
-            buffer + index * 4,
-            size - index,
+        e.call(0x00a0_cf60, &args![array, new_buffer, buffer, index]);
+        e.call(
+            0x00a0_cf60,
+            &args![
+                array,
+                new_buffer + index * 4 + 4,
+                buffer + index * 4,
+                size - index
+            ],
         );
         let buffer = e.get(this, BSSimpleArray::pBuffer);
         e.vcall(array, ARRAY_SLOT_FREE, &args![buffer]);
@@ -7157,12 +7322,14 @@ pub fn fn_00a0cd50(e: &mut Engine, this: Ptr<BSSimpleArray>, index: u32, item: u
         e.set(this, BSSimpleArray::iReservedSize, new_capacity);
     } else {
         let buffer = e.get(this, BSSimpleArray::pBuffer);
-        fn_00a0cf60(
-            e,
-            array,
-            buffer + index * 4 + 4,
-            buffer + index * 4,
-            size - index,
+        e.call(
+            0x00a0_cf60,
+            &args![
+                array,
+                buffer + index * 4 + 4,
+                buffer + index * 4,
+                size - index
+            ],
         );
     }
     let size = e.get(this, BSSimpleArray::iSize);
@@ -7177,7 +7344,7 @@ pub fn fn_00a0cd50(e: &mut Engine, this: Ptr<BSSimpleArray>, index: u32, item: u
 /// one more element ([`fn_00a0d000`]) and stores `*item` there. Answers the
 /// index. The compiler's empty loop is left out.
 pub fn fn_00a0cf00(e: &mut Engine, this: Ptr<BSSimpleArray>, item: u32) -> u32 {
-    let index = fn_00a0d000(e, this);
+    let index = e.call(0x00a0_d000, &args![this]).u32();
     let buffer = e.get(this, BSSimpleArray::pBuffer);
     let element = e.mem.u32(item);
     e.mem.set_u32(buffer + index * 4, element);
@@ -7231,7 +7398,7 @@ pub fn fn_00a0d000(e: &mut Engine, this: Ptr<BSSimpleArray>) -> u32 {
             } else {
                 capacity << 1
             };
-            fn_00a0d0c0(e, this, new_capacity, size);
+            e.call(0x00a0_d0c0, &args![this, new_capacity, size]);
             e.set(this, BSSimpleArray::iReservedSize, new_capacity);
         }
     }
@@ -7265,7 +7432,7 @@ pub fn fn_00a0d0c0(e: &mut Engine, this: Ptr<BSSimpleArray>, new_capacity: u32, 
         let fresh = e
             .vcall(array, ARRAY_SLOT_ALLOCATE, &args![new_capacity])
             .u32();
-        fn_00a0cf60(e, array, fresh, buffer, count);
+        e.call(0x00a0_cf60, &args![array, fresh, buffer, count]);
         let old = e.get(this, BSSimpleArray::pBuffer);
         e.vcall(array, ARRAY_SLOT_FREE, &args![old]);
         e.set(this, BSSimpleArray::pBuffer, 0);
@@ -7303,7 +7470,7 @@ pub fn menu_string_map_key_to_hash_index(e: &mut Engine, this: Ptr, key: Ptr) ->
 /// frees the object.
 pub fn menu_string_map_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.mem.set_u32(this.addr(), VTABLE_MENU_STRING_MAP);
-    ni_t_string_template_map_destructor(e, this);
+    e.call(0x00a0_d2a0, &args![this]);
     if flags & 1 != 0 {
         deallocate(e, this.addr());
     }
@@ -7347,7 +7514,7 @@ pub fn ni_t_string_template_map_destructor(e: &mut Engine, this: Ptr) {
             bucket += 1;
         }
     }
-    fn_00a0d3c0(e, this);
+    e.inline_helper().call(0x00a0_d3c0, &args![this]);
 }
 
 // Translated from 00a0d390 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -7368,7 +7535,7 @@ pub fn fn_00a0d390(e: &mut Engine, this: Ptr) {
 pub fn fn_00a0d3c0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_POINTER_MAP);
     e.call(MAP_REMOVE_ALL, &args![this]);
-    fn_00a0d390(e, this);
+    e.inline_helper().call(0x00a0_d390, &args![this]);
 }
 
 // Translated from 00a0d440 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -7406,7 +7573,7 @@ pub fn ni_t_map_base_char_p_int_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00a0d390(e, this);
+    e.inline_helper().call(0x00a0_d390, &args![this]);
     if flags & 1 != 0 {
         deallocate(e, this.addr());
     }
@@ -7422,7 +7589,7 @@ pub fn ni_t_pointer_map_char_p_int_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00a0d3c0(e, this);
+    e.inline_helper().call(0x00a0_d3c0, &args![this]);
     if flags & 1 != 0 {
         deallocate(e, this.addr());
     }
@@ -7439,7 +7606,7 @@ pub fn ni_t_string_template_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    ni_t_string_template_map_destructor(e, this);
+    e.call(0x00a0_d2a0, &args![this]);
     if flags & 1 != 0 {
         deallocate(e, this.addr());
     }
@@ -7532,7 +7699,7 @@ pub fn ni_t_map_base_int_int_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00a0d790(e, this);
+    e.inline_helper().call(0x00a0_d790, &args![this]);
     if flags & 1 != 0 {
         deallocate(e, this.addr());
     }
@@ -7601,7 +7768,7 @@ pub fn ni_t_map_base_value_reaction_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00a0d960(e, this);
+    e.inline_helper().call(0x00a0_d960, &args![this]);
     if flags & 1 != 0 {
         deallocate(e, this.addr());
     }
@@ -7911,8 +8078,6 @@ mod tests {
         TILE_LOCK,
         TILE_UNLOCK,
         TILE_SET_PARENT,
-        TILE_REMOVE_FADE_CONTROL,
-        TILE_ADD_NEEDS_UPDATE,
         TILE_UPDATE_CHILDREN,
         VALUE_DESTROY,
         VALUE_SET_FLOAT,
@@ -12894,6 +13059,27 @@ mod tests {
     }
 
     #[test]
+    fn fade_rounds_each_step_at_the_threads_precision() {
+        let mut e = tile_engine();
+        provide_constants(&mut e);
+        install_value_array_doubles(&mut e);
+        install_simple_list_doubles(&mut e);
+        let tile = typed_tile(&mut e, TYPE_RECT);
+        let saved = crate::x87::control_word();
+        for (word, expected) in [(0x007f, 0x4238_8c9d), (0x027f, 0x4238_8c9c)] {
+            crate::x87::set_control_word(word);
+            let (sets, _) = run_fades(
+                &mut e,
+                tile,
+                &[(TRAIT_RED, 13.2, 212.87, 1000.25, FADE_STANDARD)],
+                165,
+            );
+            crate::x87::set_control_word(saved);
+            assert_eq!(sets, vec![(TRAIT_RED, f32::from_bits(expected))]);
+        }
+    }
+
+    #[test]
     fn a_standard_fade_runs_linearly_and_ends_at_the_end_value() {
         let mut e = tile_engine();
         provide_constants(&mut e);
@@ -15706,6 +15892,11 @@ mod tests {
     #[test]
     fn deleting_an_xml_storage_frees_its_data() {
         let mut e = tile_engine();
+        // The deleting destructor calls `~XMLStorage` by address: the real one.
+        e.register(XML_STORAGE_DESTROY, |e, a| {
+            xml_storage_destructor(e, Ptr::new(a[0]));
+            Ret::default()
+        });
         let storage: Ptr<XmlStorage> = e.new_object();
         let data = e.mem.alloc(16);
         e.set(storage, XmlStorage::pXMLData, Ptr::new(data));

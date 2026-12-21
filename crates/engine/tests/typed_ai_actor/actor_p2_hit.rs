@@ -319,6 +319,7 @@ fn actor_p2_hit_impact_sounds_match_the_translation() {
         .max_cases(5)
         .setup(impact_world)
         .goes_by_address(&[0x004e_75d0])
+        .goes_by_address(&[0x00ad_8830])
         .run()
         .assert_same();
 }

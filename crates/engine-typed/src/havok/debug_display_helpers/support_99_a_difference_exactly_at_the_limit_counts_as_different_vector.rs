@@ -15,7 +15,7 @@ pub fn a_difference_exactly_at_the_limit_counts_as_different(
     b: u32,
 ) -> u32 {
     let first = x87_load32(e.mem.u32(a + 8));
-    let difference = store_float(rounded(first - x87_m32(e.mem.u32(b + 8))));
+    let difference = store_float(x87_sub(first, x87_m32(e.mem.u32(b + 8))));
     let magnitude = store_float(x87_load32(difference).abs());
     let limit = x87_m32(e.mem.u32(SAME_DISTANCE));
     let flags = compare_flags(x87_load32(magnitude), limit);
@@ -24,8 +24,4 @@ pub fn a_difference_exactly_at_the_limit_counts_as_different(
     out
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

@@ -425,7 +425,6 @@ pub fn setup_fog(e: &mut Engine, _this: Ptr, _unused: u32) {
 /// the land toggles its fog slot fills (`011fa2d0`: four words).
 const SLOT_BRANCH_FOG: u32 = 0x154;
 const BRANCH_FOG: u32 = 0x00c1_a310;
-const GET_SHADER: u32 = 0x00b5_5560;
 const LAND_TOGGLES: u32 = 0x011f_a2d0;
 /// The exe's constants the fog slot reads: 0.0 (`011a9bd4`), 1.0 (`011a9bdc`) and 30.0 (`01018f5c`).
 const ZERO_WORD: u32 = 0x011a_9bd4;
@@ -483,7 +482,12 @@ fn branch_constants_with(
     } else {
         e.vcall(base, SLOT_BRANCH_FOG, &args![geometry, fog, material]);
     }
-    let table = e.call(GET_SHADER, &args![1u32]).u32();
+    let table = engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_5560,
+        crate::shader::manager::get_shader(e, 1)
+    )
+    .addr();
     let words = [geometry, skin, 0, buffers, block, 0, transform, bound, 0, 1];
     for (map_offset, program_offset) in [(0x30u32, 0x44u32), (0x34, 0x5c)] {
         let map = own::constant_map(e, table, map_offset);

@@ -50,10 +50,11 @@ fn push_key(e: &mut Engine, array: u32, key: u32) {
 
 fn split_bound(e: &Engine, value: u32, scale: u32, offset: u32, axis: u32) -> f64 {
     let divisor = e.mem.f64(BOUND_DIVISOR);
-    let scaled = rounded(
-        rounded(f64::from(value) / divisor) * x87_m32(e.mem.u32(scale.wrapping_add(axis * 4))),
+    let scaled = x87_mul(
+        x87_div(f64::from(value), divisor),
+        x87_m32(e.mem.u32(scale.wrapping_add(axis * 4))),
     );
-    let shifted = rounded(scaled + x87_m32(e.mem.u32(offset.wrapping_add(axis * 4))));
+    let shifted = x87_add(scaled, x87_m32(e.mem.u32(offset.wrapping_add(axis * 4))));
     x87_load32(store_float(shifted))
 }
 
@@ -389,8 +390,4 @@ pub fn queries_through_the_callback_between_two_records(
     profile_record(e, 0x010c_41f8);
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

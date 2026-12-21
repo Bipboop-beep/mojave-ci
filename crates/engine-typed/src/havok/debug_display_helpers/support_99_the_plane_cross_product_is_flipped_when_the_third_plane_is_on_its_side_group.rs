@@ -38,10 +38,7 @@ fn sub4(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] - b[i])
 }
 
-fn sum3(v: Vec4) -> f32 {
-    let low = v[1] + v[0];
-    v[2] + low
-}
+use crate::havok::maths::sum3;
 
 use crate::havok::debug_display_helpers::support_99_a_difference_exactly_at_the_limit_counts_as_different_vector::test_parity_even;
 
@@ -193,7 +190,7 @@ pub fn three_planes_meet_in_a_point_and_parallel_ones_do_not(
     if !test_parity_even(flags, 5) {
         return 1;
     }
-    let inverse = f32::from_bits(store_float(rounded(1.0 / det_loaded)));
+    let inverse = f32::from_bits(store_float(x87_div(1.0, det_loaded)));
     let negative_zero = f32::from_bits(e.mem.u32(NEGATIVE_ZERO));
     let zero = f32::from_bits(e.mem.u32(ZERO_FLOAT));
     let lane = |p: Vec4| negative_zero - p[3];
@@ -339,16 +336,15 @@ pub fn the_nearest_plane_along_the_direction_gives_the_vertex_record(
                         let zero = f32::from_bits(e.mem.u32(ZERO_VECTOR));
                         let negated = zero - total;
                         let magnitude = store_float(dot_loaded.abs());
-                        let distance = store_float(rounded(
-                            x87_load32(negated.to_bits()) / x87_m32(magnitude),
-                        ));
+                        let distance =
+                            store_float(x87_div(x87_load32(negated.to_bits()), x87_m32(magnitude)));
                         let tolerance = e.mem.f64(TIE_TOLERANCE);
-                        let reach = rounded(x87_load32(best) + tolerance);
+                        let reach = x87_add(x87_load32(best), tolerance);
                         let flags = compare_flags(reach, x87_load32(distance));
                         if flags & 0x41 == 0 && typed_call!(FAMILY,0x00dd_6380, crate::havok::debug_display_helpers::support_99_the_plane_cross_product_is_flipped_when_the_third_plane_is_on_its_side_group::three_planes_meet_in_a_point_and_parallel_ones_do_not(e, planes, i1, i2, i, hit)) == 0 {
                             found = 1;
                             let difference =
-                                store_float(rounded(x87_load32(distance) -  x87_m32(best)));
+                                store_float(x87_sub(x87_load32(distance), x87_m32(best)));
                             let size = store_float(x87_load32(difference).abs());
                             let flags = compare_flags(x87_load32(size), tolerance);
                             if test_parity_even(flags, 5) {
@@ -392,7 +388,7 @@ pub fn vertices_within_the_tolerance_of_a_kept_one_are_dropped(
             let mut keep = true;
             if scan >= e.mem.u32(array) {
                 let first_lane = x87_load32(e.mem.u32(source));
-                let lowest = rounded(first_lane - window);
+                let lowest = x87_sub(first_lane, window);
                 let mut at = scan;
                 loop {
                     let flags = compare_flags(x87_load32(e.mem.u32(at)), lowest);
@@ -880,8 +876,4 @@ pub fn a_chain_of_aligned_elements_in_a_block_is_accepted(
     out
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

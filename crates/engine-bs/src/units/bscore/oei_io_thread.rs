@@ -220,7 +220,7 @@ fn queue_request(e: &mut Engine, request: u32) {
     let list = e.global::<u32>(REQUEST_LIST);
     let item = e.vcall(list, SLOT_NEW_ITEM, &args![]).u32();
     e.set(Ptr::<BSListItem>::new(item), BSListItem::m_element, request);
-    fn_00aa8b80(e, Ptr::new(list), item);
+    e.call(0x00aa_8b80, &args![Ptr::<()>::new(list), item]);
 }
 
 // Translated from 00aa7eb0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -301,13 +301,15 @@ pub fn oei_io_initialize(e: &mut Engine) {
             let semaphore = (i * 0xc).wrapping_add(e.global::<u32>(SEMAPHORE_ARRAY));
             e.mem.set_u32(element.addr(), semaphore);
             let list = e.global::<u32>(SEMAPHORE_LIST);
-            fn_00aa8a40(e, Ptr::new(list), element);
+            e.call(0x00aa_8a40, &args![Ptr::<()>::new(list), element]);
         });
     }
 
     let block = allocate(e, 0x30);
     let thread = if block != 0 {
-        fn_00aa8410(e, Ptr::new(block)).addr()
+        e.call(0x00aa_8410, &args![Ptr::<()>::new(block)])
+            .ptr::<()>()
+            .addr()
     } else {
         0
     };
@@ -333,10 +335,11 @@ pub fn fn_00aa81d0(e: &mut Engine) {
         e.set(request, IoRequest::m_pMemory, 0);
         e.set(request, IoRequest::m_wait_handle, 0);
         e.set(request, IoRequest::m_eType, REQUEST_QUIT);
-        fn_00aa86b0(e, local);
+        e.call(0x00aa_86b0, &args![local]);
+        // The worker still owns a pointer into this frame until it signals shutdown.
+        let shutdown = e.global::<u32>(SHUTDOWN_SEMAPHORE);
+        semaphore_wait(e, shutdown);
     });
-    let shutdown = e.global::<u32>(SHUTDOWN_SEMAPHORE);
-    semaphore_wait(e, shutdown);
     let thread = e.global::<u32>(IO_THREAD);
     e.call(BS_THREAD_SHUTDOWN, &args![thread]);
 
@@ -348,7 +351,8 @@ pub fn fn_00aa81d0(e: &mut Engine) {
 
     let array = e.global::<u32>(SEMAPHORE_ARRAY);
     if array != 0 {
-        fn_00aa8850(e, Ptr::new(array), 3);
+        e.call(0x00aa_8850, &args![Ptr::<()>::new(array), 3])
+            .ptr::<()>();
     }
     e.set_global(SEMAPHORE_ARRAY, 0u32);
 
@@ -406,7 +410,8 @@ pub fn oei_io_io_thread_thread_proc(e: &mut Engine, this: Ptr) -> u32 {
         semaphore_wait(e, semaphore);
         enter_list_lock(e);
         let list = e.global::<u32>(REQUEST_LIST);
-        let request: Ptr<IoRequest> = Ptr::new(fn_00aa8a80(e, Ptr::new(list)));
+        let request: Ptr<IoRequest> =
+            Ptr::new(e.call(0x00aa_8a80, &args![Ptr::<()>::new(list)]).u32());
         leave_list_lock(e);
         let mut quit = false;
         match e.get(request, IoRequest::m_eType) {
@@ -472,7 +477,7 @@ fn run_request(
             e.set(request, IoRequest::m_pMemory, memory);
         }
         e.set(request, IoRequest::m_uiSize, size);
-        fn_00aa8740(e, local);
+        e.call(0x00aa_8740, &args![local]);
         e.get(request, IoRequest::result)
     })
 }
@@ -519,7 +524,7 @@ pub fn fn_00aa8740(e: &mut Engine, request: Ptr) {
     let request: Ptr<IoRequest> = request.cast();
     enter_list_lock(e);
     let list = e.global::<u32>(SEMAPHORE_LIST);
-    let semaphore = fn_00aa8a80(e, Ptr::new(list));
+    let semaphore = e.call(0x00aa_8a80, &args![Ptr::<()>::new(list)]).u32();
     e.set(request, IoRequest::m_wait_handle, semaphore);
     queue_request(e, request.addr());
     leave_list_lock(e);
@@ -532,7 +537,7 @@ pub fn fn_00aa8740(e: &mut Engine, request: Ptr) {
     let item = e.vcall(list, SLOT_NEW_ITEM, &args![]).u32();
     let wait = e.get(request, IoRequest::m_wait_handle);
     e.set(Ptr::<BSListItem>::new(item), BSListItem::m_element, wait);
-    fn_00aa8c40(e, Ptr::new(list), item);
+    e.call(0x00aa_8c40, &args![Ptr::<()>::new(list), item]);
     leave_list_lock(e);
 }
 
@@ -566,7 +571,7 @@ pub fn fn_00aa8850(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// two base vtables, then frees with flag 1.
 fn pointer_list_destroy(e: &mut Engine, this: Ptr, flags: u32, vtables: [u32; 2]) -> Ptr {
     e.mem.set_u32(this.addr(), vtables[0]);
-    bs_list_base_io_request_remove_all(e, this.cast());
+    e.call(0x00aa_8be0, &args![this]);
     e.mem.set_u32(this.addr(), vtables[1]);
     if flags & 1 != 0 {
         deallocate(e, this.addr());
@@ -643,7 +648,7 @@ pub fn fn_00aa8a40(e: &mut Engine, this: Ptr<BSListBase>, element: Ptr) {
     let item = e.vcall(this.addr(), SLOT_NEW_ITEM, &args![]).u32();
     let value = e.mem.u32(element.addr());
     e.set(Ptr::<BSListItem>::new(item), BSListItem::m_element, value);
-    fn_00aa8c40(e, this, item);
+    e.call(0x00aa_8c40, &args![this, item]);
 }
 
 // Translated from 00aa8a80 (decompiled, FalloutNV.exe 1.4.0.525)

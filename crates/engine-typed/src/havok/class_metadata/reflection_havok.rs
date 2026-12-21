@@ -39,7 +39,6 @@ pub fn initialize_class(
     this
 }
 
-
 // Typed from 00d46cf0
 pub fn hk_custom_attributes_get_attribute(e: &mut Engine, this: Ptr, name: u32) -> u32 {
     let t = this.addr();

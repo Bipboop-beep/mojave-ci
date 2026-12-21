@@ -21,18 +21,9 @@ const HUNDRED: u32 = 0x0101_7a40;
 
 const PRINTF: u32 = 0x00cc_0410;
 
-pub(in crate::havok) fn fild_unsigned(e: &Engine, value: u32) -> f64 {
-    let loaded = f64::from(value as i32);
-    if (value as i32) < 0 {
-        rounded(loaded + x87_m32(e.mem.u32(TWO_POW_32)))
-    } else {
-        loaded
-    }
-}
+use crate::havok::data_objects::fild_unsigned;
 
 use crate::havok::axis_selection_helpers::support_96_nothing_beyond_the_record_is_written_sdk::fistp_truncate_low as fistp_truncated_low_word;
-
-const TWO_POW_32: u32 = 0x0109_9378;
 
 // Typed from 00cbc000
 pub fn print_detailed_statistics(
@@ -53,24 +44,25 @@ pub fn print_detailed_statistics(
     let free = total.wrapping_sub(words[1]).wrapping_sub(words[3]);
     let used = words[1].wrapping_add(words[3]);
     let free_bits = store_float(f64::from(free as i32));
-    let ratio_bits = store_float(rounded(x87_load32(free_bits) / fild_unsigned(e, used)));
+    let ratio_bits = store_float(x87_div(x87_load32(free_bits), fild_unsigned(e, used)));
     let mut limit = soft_limit;
     if limit == 0 || limit == 0x7fff_ffff {
         limit = total;
     }
     let limit_bits = store_float(fild_unsigned(e, limit));
-    let remainder = rounded(1.0 - x87_load32(ratio_bits));
-    let scaled = rounded(remainder * x87_m32(limit_bits));
+    let remainder = x87_sub(1.0, x87_load32(ratio_bits));
+    let scaled = x87_mul(remainder, x87_m32(limit_bits));
     let truncated = fistp_truncated_low_word(scaled);
     let beyond_limit = total.wrapping_sub(limit);
     let smaller = limit.min(truncated);
     let hundred = e.mem.f64(HUNDRED);
-    let percent_bits = store_float(rounded(hundred / fild_unsigned(e, smaller)));
+    let percent_bits = store_float(x87_div(hundred, fild_unsigned(e, smaller)));
     e.call(PRINTF, &args![stream, FORMAT_NAME, label]);
     e.call(PRINTF, &args![stream, FORMAT_TOTAL_SIZE, total]);
     if limit < total {
-        let reserved = rounded(
-            rounded(fild_unsigned(e, beyond_limit) * hundred) / fild_unsigned(e, truncated),
+        let reserved = x87_div(
+            x87_mul(fild_unsigned(e, beyond_limit), hundred),
+            fild_unsigned(e, truncated),
         );
         e.call(
             PRINTF,
@@ -78,7 +70,7 @@ pub fn print_detailed_statistics(
         );
         e.call(PRINTF, &args![stream, FORMAT_SOFT_LIMIT, limit]);
     }
-    let overhead = rounded(rounded(x87_load32(free_bits) * hundred) / x87_m32(limit_bits));
+    let overhead = x87_div(x87_mul(x87_load32(free_bits), hundred), x87_m32(limit_bits));
     e.call(PRINTF, &args![stream, FORMAT_OVERHEAD, free, overhead]);
     e.call(PRINTF, &args![stream, FORMAT_AVAILABLE, truncated]);
     for (word, format) in [
@@ -86,13 +78,9 @@ pub fn print_detailed_statistics(
         (words[3], FORMAT_FREE),
         (words[2], FORMAT_PEAK),
     ] {
-        let shown = rounded(fild_unsigned(e, word) * x87_m32(percent_bits));
+        let shown = x87_mul(fild_unsigned(e, word), x87_m32(percent_bits));
         e.call(PRINTF, &args![stream, format, word, shown]);
     }
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

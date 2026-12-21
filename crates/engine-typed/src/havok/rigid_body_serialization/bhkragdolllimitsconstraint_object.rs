@@ -38,28 +38,7 @@ const NAME_TWIST_MAX_ANGLE: u32 = 0x010c_9c00;
 
 const NAME_TWIST_MIN_ANGLE: u32 = 0x010c_9c10;
 
-pub(in crate::havok) fn push_viewer_string(e: &mut Engine, array: u32, text: u32) {
-    let size = u32::from(e.mem.u16(array + 0xa));
-    if size >= u32::from(e.mem.u16(array + 8)) {
-        let grow_by = u32::from(e.mem.u16(array + 0xe));
-        e.call(STRINGS_GROW, &args![array, grow_by + size]);
-    }
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), text);
-        engine_core::typed_call!(
-            crate::process::FAMILY,
-            0x0096_ae90,
-            crate::process::array::set_element(
-                e,
-                crate::word_as(array),
-                crate::word_as(size),
-                crate::word_as(slot)
-            )
-        );
-    });
-}
-
-const STRINGS_GROW: u32 = 0x0096_ad30;
+pub(in crate::havok) use crate::havok::ragdoll_motion::push_viewer_string;
 
 // Typed from 00cc60b0
 pub fn new_builds_the_object_and_counts_it_or_answers_zero(e: &mut Engine) -> u32 {

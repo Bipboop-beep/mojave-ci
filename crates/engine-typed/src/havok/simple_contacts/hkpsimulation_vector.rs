@@ -44,9 +44,6 @@ impl AgentPass {
     }
 }
 
-
-
-
 const OUTPUT_INITIAL_FLOAT: u32 = 0x0104_da48;
 
 fn sweep_time_of_impact(e: &mut Engine, pass: AgentPass, body: u32, frame: u32) {
@@ -437,9 +434,7 @@ fn add_lanes(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x + y)
 }
 
-fn sum3(v: Vec4) -> f32 {
-    v[2] + (v[1] + v[0])
-}
+use crate::havok::maths::sum3;
 
 fn splat(value: f32) -> Vec4 {
     [value; 4]

@@ -94,13 +94,7 @@ pub fn bhk_world_update_debugger(e: &mut Engine, this: Ptr) {
 
 // Typed from 00c68ec0
 pub fn bhkworld_test_offset(e: &mut Engine, object: Ptr, request: Ptr, callback: u32) -> bool {
-    const FIELD_C: u32 = 0xc;
-    const MASK: u32 = 2;
-    if object.is_null() {
-        return false;
-    }
-    let record = e.call(0x00c4_3490, &args![object]).u32();
-    if (record == 0) || ((e.mem.u32(record + FIELD_C) & MASK) == 0) {
+    if object.is_null() || !super::display_streams::object_is_registered(e, object) {
         return false;
     }
     engine_core::typed_call!(
@@ -133,7 +127,11 @@ pub fn bhk_ni_collision_object_link_object(e: &mut Engine, this: Ptr, stream: Pt
         e.mem
             .set_u32(scene.addr() + FIELD_30, (flags & MASK) | MASK_2);
     }
-    let body = e.call(0x00a6_3430, &args![stream]).ptr::<()>();
+    let body = Ptr::<()>::new(typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    ));
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00c6_b980,
@@ -770,7 +768,15 @@ pub fn hkmap_query_m_hash_mod(e: &mut Engine, this: Ptr, key: u32) -> u32 {
     const M_HASH_MOD: u32 = 8;
     let slot = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_18f0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_find_key(e,crate::word_as(this),crate::word_as(key)); registers this, key).u32();
     if (i32::from_ne_bytes(slot.to_ne_bytes())) <= e.mem.i32(this.byte_add(M_HASH_MOD).addr()) {
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_19b0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_remove(e,crate::word_as(this),crate::word_as(slot)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_19b0,
+            crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_remove(
+                e,
+                crate::word_as(this),
+                crate::word_as(slot)
+            )
+        );
         return 0;
     }
     1
@@ -951,12 +957,28 @@ pub fn hkvisualdebugger_invoke(
 
 // Typed from 00cd5530
 pub fn hk_matrix3_set_mul_mat3_mat3(e: &mut Engine, destination: Ptr, a: Ptr, b: Ptr) {
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_55b0, crate::havok::matrix_and_memory_ops::hkmatrix3_dispatch::hk_matrix3_set_mul_ov2(e,crate::word_as(destination),crate::word_as(a),crate::word_as(b)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cd_55b0,
+        crate::havok::matrix_and_memory_ops::hkmatrix3_dispatch::hk_matrix3_set_mul_ov2(
+            e,
+            crate::word_as(destination),
+            crate::word_as(a),
+            crate::word_as(b)
+        )
+    );
 }
 
 // Typed from 00cd55a0
 pub fn hkmatrix3_invoke(e: &mut Engine, matrix: Ptr) {
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_5050, crate::havok::matrix_and_memory_ops::hkmatrix3_dispatch::hk_matrix3_invert_symmetric(e,crate::word_as(matrix)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cd_5050,
+        crate::havok::matrix_and_memory_ops::hkmatrix3_dispatch::hk_matrix3_invert_symmetric(
+            e,
+            crate::word_as(matrix)
+        )
+    );
 }
 
 // Typed from 00cde920
@@ -2772,7 +2794,17 @@ pub fn hkgpconvexhull_test_implementation(
 ) -> bool {
     const IMPLEMENTATION: u32 = 8;
     let implementation = Ptr::<()>::new(e.mem.u32(this.byte_add(IMPLEMENTATION).addr()));
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_b330, crate::havok::convex_hull_geometry::hkgpconvexhull_hull_order::contains_hull_point(e,crate::word_as(implementation),crate::word_as(point),crate::word_as(flag.to_le_bytes()[0]),crate::word_as(engine_core::x87::x87_quiet(tolerance))))
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d7_b330,
+        crate::havok::convex_hull_geometry::hkgpconvexhull_hull_order::contains_hull_point(
+            e,
+            crate::word_as(implementation),
+            crate::word_as(point),
+            crate::word_as(flag.to_le_bytes()[0]),
+            crate::word_as(engine_core::x87::x87_quiet(tolerance))
+        )
+    )
 }
 
 // Typed from 00d762f0
@@ -3227,7 +3259,15 @@ pub fn hk_kd_tree_hk_kd_tree(e: &mut Engine, this: Ptr, cinfo: Ptr) -> Ptr {
     e.mem.set_u32(at + FIELD_1C, 0);
     e.mem.set_u32(at + FIELD_20, 0);
     e.mem.set_u32(at + FIELD_24, NOT_OWNED);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_78d0, crate::havok::kdtree_and_streams::hkkdtree_service::hk_kd_tree_reset(e,crate::word_as(this),crate::word_as(cinfo)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d9_78d0,
+        crate::havok::kdtree_and_streams::hkkdtree_service::hk_kd_tree_reset(
+            e,
+            crate::word_as(this),
+            crate::word_as(cinfo)
+        )
+    );
     this
 }
 
@@ -3715,7 +3755,16 @@ pub fn writer_write_string(e: &mut Engine, this: Ptr, string: u32) {
     const SHIFT: i32 = 0x1f;
     const FIELD_4: u32 = 4;
     if string == 0 {
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00db_e790, crate::havok::binary_serialization::hkbinarytagfilewriter_callback::varint_bytes(e,crate::word_as(this),crate::word_as(u32::MAX),crate::word_as(-1i32)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00db_e790,
+            crate::havok::binary_serialization::hkbinarytagfilewriter_callback::varint_bytes(
+                e,
+                crate::word_as(this),
+                crate::word_as(u32::MAX),
+                crate::word_as(-1i32)
+            )
+        );
         return;
     }
     let strings = this.byte_add(STRINGS).addr();
@@ -3734,7 +3783,16 @@ pub fn writer_write_string(e: &mut Engine, this: Ptr, string: u32) {
     );
     if number == (-1) {
         let length = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_10d0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_len(e,crate::word_as(string)); registers string).i32();
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00db_e790, crate::havok::binary_serialization::hkbinarytagfilewriter_callback::varint_bytes(e,crate::word_as(this),crate::word_as(u32::from_ne_bytes(length.to_ne_bytes())),crate::word_as(length >> SHIFT)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00db_e790,
+            crate::havok::binary_serialization::hkbinarytagfilewriter_callback::varint_bytes(
+                e,
+                crate::word_as(this),
+                crate::word_as(u32::from_ne_bytes(length.to_ne_bytes())),
+                crate::word_as(length >> SHIFT)
+            )
+        );
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00d6_07b0,
@@ -3749,7 +3807,16 @@ pub fn writer_write_string(e: &mut Engine, this: Ptr, string: u32) {
         engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_74d0, crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(e,crate::word_as(strings),crate::word_as(string),crate::word_as(count.wrapping_add(1))));
     } else {
         let negated = number.wrapping_neg();
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00db_e790, crate::havok::binary_serialization::hkbinarytagfilewriter_callback::varint_bytes(e,crate::word_as(this),crate::word_as(u32::from_ne_bytes(negated.to_ne_bytes())),crate::word_as(negated >> SHIFT)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00db_e790,
+            crate::havok::binary_serialization::hkbinarytagfilewriter_callback::varint_bytes(
+                e,
+                crate::word_as(this),
+                crate::word_as(u32::from_ne_bytes(negated.to_ne_bytes())),
+                crate::word_as(negated >> SHIFT)
+            )
+        );
     }
 }
 
@@ -4406,10 +4473,30 @@ pub fn hk_class_update_metadata_inplace(e: &mut Engine, class: u32, map: u32, ve
         );
     }
     if version < LIMIT {
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_4af0, crate::havok::class_and_stream_ops::hkclassupdate_dispatch::walk_members(e,crate::word_as(class),crate::word_as(map),crate::word_as(ARGUMENT_3),crate::word_as(FIRST_STEP_CALLBACK)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00e0_4af0,
+            crate::havok::class_and_stream_ops::hkclassupdate_dispatch::walk_members(
+                e,
+                crate::word_as(class),
+                crate::word_as(map),
+                crate::word_as(ARGUMENT_3),
+                crate::word_as(FIRST_STEP_CALLBACK)
+            )
+        );
     }
     if version < LIMIT_2 {
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_4af0, crate::havok::class_and_stream_ops::hkclassupdate_dispatch::walk_members(e,crate::word_as(class),crate::word_as(map),crate::word_as(ARGUMENT_3_2),crate::word_as(SECOND_STEP_CALLBACK)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00e0_4af0,
+            crate::havok::class_and_stream_ops::hkclassupdate_dispatch::walk_members(
+                e,
+                crate::word_as(class),
+                crate::word_as(map),
+                crate::word_as(ARGUMENT_3_2),
+                crate::word_as(SECOND_STEP_CALLBACK)
+            )
+        );
     }
 }
 
@@ -4590,16 +4677,44 @@ pub fn hkgpmesh_query_triangle_vertex_0(
 pub fn reset_mesh_pools(e: &mut Engine, this: Ptr) {
     const MESH_VERTEX_POOL: u32 = 8;
     const MESH_TRIANGLE_POOL: u32 = 0x20;
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00e2_34e0, crate::havok::geometry_mesh_ops::hkgpmesh_callback::releases_the_blocks_of_a_0xa08_pool(e,crate::word_as(Ptr::<()>::new(this.addr() + MESH_VERTEX_POOL))));
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00e2_34e0, crate::havok::geometry_mesh_ops::hkgpmesh_callback::releases_the_blocks_of_a_0xa08_pool(e,crate::word_as(Ptr::<()>::new(this.addr() + MESH_TRIANGLE_POOL))));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e2_34e0,
+        crate::havok::geometry_mesh_ops::hkgpmesh_callback::releases_the_blocks_of_a_0xa08_pool(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr() + MESH_VERTEX_POOL))
+        )
+    );
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e2_34e0,
+        crate::havok::geometry_mesh_ops::hkgpmesh_callback::releases_the_blocks_of_a_0xa08_pool(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr() + MESH_TRIANGLE_POOL))
+        )
+    );
 }
 
 // Typed from 00e24a80
 pub fn reset_triangulator_pools(e: &mut Engine, this: Ptr) {
     const MESH_VERTEX_POOL: u32 = 8;
     const MESH_TRIANGLE_POOL: u32 = 0x20;
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00e2_39c0, crate::havok::geometry_mesh_ops::hkgpmesh_callback::releases_the_blocks_of_a_0x288_pool(e,crate::word_as(Ptr::<()>::new(this.addr() + MESH_VERTEX_POOL))));
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00e2_3a10, crate::havok::geometry_mesh_ops::hkgpmesh_callback::releases_the_blocks_of_a_0x488_pool(e,crate::word_as(Ptr::<()>::new(this.addr() + MESH_TRIANGLE_POOL))));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e2_39c0,
+        crate::havok::geometry_mesh_ops::hkgpmesh_callback::releases_the_blocks_of_a_0x288_pool(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr() + MESH_VERTEX_POOL))
+        )
+    );
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e2_3a10,
+        crate::havok::geometry_mesh_ops::hkgpmesh_callback::releases_the_blocks_of_a_0x488_pool(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr() + MESH_TRIANGLE_POOL))
+        )
+    );
 }
 
 // Typed from 00e298f0

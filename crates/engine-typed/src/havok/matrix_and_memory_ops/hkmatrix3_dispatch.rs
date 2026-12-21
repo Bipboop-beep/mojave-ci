@@ -52,7 +52,7 @@ pub fn hk_matrix3_invert_symmetric(e: &mut Engine, this: Ptr) {
     if x87_load32(stored) < e.mem.f64(DETERMINANT_FLOOR_F64) {
         stored = x87_quiet_bits(e.mem.u32(DETERMINANT_FLOOR_F32));
     }
-    let reciprocal = store_float(rounded(1.0 / x87_load32(stored)));
+    let reciprocal = store_float(x87_div(1.0, x87_load32(stored)));
     let factor = [f32::from_bits(reciprocal); 4];
     store_lanes(e, base, mulps(factor, cofactor0));
     store_lanes(e, base + 0x10, mulps(factor, cofactor1));
@@ -87,29 +87,29 @@ pub fn jacobi_rotation_of_a_nonzero_element(
         e.mem
             .u32(matrix.addr().wrapping_add(row.wrapping_mul(0x14))),
     );
-    let difference = rounded(diagonal - other_diagonal);
-    let twice = rounded(x87_load32(a_bits) + x87_load32(a_bits));
-    let theta_bits = store_float(rounded(difference / twice));
+    let difference = x87_sub(diagonal, other_diagonal);
+    let twice = x87_add(x87_load32(a_bits), x87_load32(a_bits));
+    let theta_bits = store_float(x87_div(difference, twice));
     let theta = x87_load32(theta_bits);
-    let square = rounded(rounded(theta * theta) + e.mem.f64(ONE_F64));
+    let square = x87_add(x87_mul(theta, theta), e.mem.f64(ONE_F64));
     let root_input = x87_load32(store_float(square));
     let root_bits = x87_quiet_bits(store_float(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,root_input); registers root_input).f64()));
     let root = x87_m32(root_bits);
     // FCOM sets bit 0 of the status word for "below" and for unordered.
     let x = if theta.is_nan() || theta < 0.0 {
-        rounded(theta - root)
+        x87_sub(theta, root)
     } else {
-        rounded(theta + root)
+        x87_add(theta, root)
     };
-    let t_bits = store_float(rounded(1.0 / x));
+    let t_bits = store_float(x87_div(1.0, x));
     let t = x87_load32(t_bits);
-    let sum = rounded(1.0 + rounded(t * t));
+    let sum = x87_add(1.0, x87_mul(t, t));
     let sum_root_input = x87_load32(store_float(sum));
     let sum_root_bits = store_float(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,sum_root_input); registers sum_root_input).f64());
-    let c_bits = store_float(rounded(1.0 / x87_load32(sum_root_bits)));
+    let c_bits = store_float(x87_div(1.0, x87_load32(sum_root_bits)));
     let c = x87_load32(c_bits);
     e.mem.set_u32(out.addr(), x87_quiet_bits(c_bits));
-    let s_bits = store_float(rounded(c * x87_m32(t_bits)));
+    let s_bits = store_float(x87_mul(c, x87_m32(t_bits)));
     e.mem.set_u32(out.addr() + 4, s_bits);
 }
 
@@ -158,8 +158,4 @@ pub fn hk_matrix3_set_mul_ov2(e: &mut Engine, this: Ptr, a: Ptr, b: Ptr) {
     }
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

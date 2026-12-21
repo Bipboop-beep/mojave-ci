@@ -751,7 +751,6 @@ const PLAYER_KNOWS_ACTOR: u32 = 0x0096_2720;
 const PLAYER_LEVEL_SETTING: u32 = 0x011c_dad0;
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
 const POINT_TO_SCALED_VECTOR: u32 = 0x004b_4e50;
-const PORTAL_FACE_QUERY: u32 = 0x00c4_f7b0;
 const PROCEDURE_TABLE: u32 = 0x011a_3ff0;
 const PROCEDURE_TYPE_FIELD: u32 = 0x18;
 const PROCESS_AGGRO_LIST: u32 = 0x274;
@@ -964,7 +963,6 @@ const SEARCH_RADIUS_MESSAGE: u32 = 0x0108_8178;
 const SETTING_GREET_DISTANCE: u32 = 0x011c_d414;
 const SETTING_PACKAGE_HOUR_STEP: u32 = 0x011c_d968;
 const SETTING_PLAYER_FOLLOWER_LIMIT: u32 = 0x011c_dad0;
-const SET_BONE_LOD: u32 = 0x00c5_2960;
 const SHAPE_PHANTOM: u32 = 0x434;
 const SLEEP_ACQUIRE_TIMER_VALUE: u32 = 0x0101_7868;
 const SLOT_ACQUIRE_FOR_TARGET: u32 = 0x7d0;
@@ -1112,8 +1110,6 @@ const SLOT_SET_TARGET_ACTIVATED: u32 = 0x4ec;
 const SLOT_SET_TARGET_FOR_PACKAGE: u32 = 0x8c;
 const SLOT_SET_WANT_WEAPON_DRAWN: u32 = 0x450;
 const SOUND_HANDLE_DESTRUCTOR: u32 = 0x0048_3710;
-const SOUND_HANDLE_IS_VALID: u32 = 0x00ad_8ce0;
-const SOUND_HANDLE_IS_VALID_OBJECT: u32 = 0x00ad_8ce0;
 const SOURCE_FILE_NAME: u32 = 0x0108_8358;
 const SPECTATOR_LIST: u32 = 0x28c;
 const SPRINTF_FUNCTION: u32 = 0x00ec_623a;
@@ -11493,9 +11489,12 @@ fn update_detection_and_greeting(
             let valid_object = e
                 .vcall(process, SLOT_GET_SOUND_HANDLE, &args![handle, 0u32])
                 .u32();
-            let free = !e
-                .call(SOUND_HANDLE_IS_VALID_OBJECT, &args![valid_object])
-                .bool()
+            let free = !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8ce0,
+                crate::bs_audio::handle::is_valid(e, crate::word_as(valid_object))
+            ))
+            .bool()
                 && !e.vcall(process, SLOT_ASK_GREETING, &args![]).bool()
                 && !(engine_core::typed_call!(
                     super::FAMILY,
@@ -15446,7 +15445,11 @@ pub fn update_bone_detail(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
                     0x0040_30b0,
                     crate::magic::alchemy_item::addiction_item(e, crate::word_as(object))
                 );
-                in_view = e.call(PORTAL_FACE_QUERY, &args![inner]).i32() == 1;
+                in_view = engine_core::typed_call!(
+                    crate::multibound::FAMILY,
+                    0x00c4_f7b0,
+                    crate::multibound::portals::either_side(e, crate::word_as(inner))
+                ) == 1;
             }
         }
         if !in_view && !dialogue {
@@ -15455,7 +15458,11 @@ pub fn update_bone_detail(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
     }
     if level != e.mem.i32(process + LAST_BONE_LOD) {
         let controller = e.mem.u32(process + BONE_LOD_CONTROLLER);
-        e.call(SET_BONE_LOD, &args![controller, level as u32]);
+        engine_core::typed_call!(
+            crate::animation::FAMILY,
+            0x00c5_2960,
+            crate::animation::bs_bone_lod::set_bone_lod(e, Ptr::new(controller), level)
+        );
         let first = e.vcall(process, PROCESS_SLOT_LOD_NODE_A, &args![]).u32();
         let second = e.vcall(process, PROCESS_SLOT_LOD_NODE_B, &args![]).u32();
         let third = e.vcall(process, PROCESS_SLOT_LOD_NODE_C, &args![]).u32();
@@ -17986,7 +17993,12 @@ pub fn process_dialogue(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
             let returned = e
                 .vcall(process, SLOT_GET_SOUND_HANDLE, &args![handle, 0u32])
                 .u32();
-            let valid = e.call(SOUND_HANDLE_IS_VALID, &args![returned]).bool();
+            let valid = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8ce0,
+                crate::bs_audio::handle::is_valid(e, crate::word_as(returned))
+            ))
+            .bool();
             engine_core::typed_call!(
                 crate::dispatch::FAMILY,
                 0x0048_3710,

@@ -13,16 +13,17 @@ use engine_core::prelude::*;
 const VTABLE: u32 = 0x0107_57fc;
 /// The entered name (`011daed8`, a string) and its clear (`thiscall`, one word).
 const ENTERED_NAME: u32 = 0x011d_aed8;
-/// The menu base's set-up (thiscall), the entered name's characters getter (no words) and the
-/// taker of a name (thiscall).
-const MENU_BASE: u32 = 0x00a1_c520;
 
 // Typed from 007ab7a0
 /// Stores the vtable at `+0` of `this` (`ECX`), then hands `this` to `00a1c520`. One word, plain
 /// `RET`, returns nothing.
 pub fn fn_007ab7a0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(MENU_BASE, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 007ab770

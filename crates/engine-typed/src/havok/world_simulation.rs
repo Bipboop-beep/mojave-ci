@@ -3328,7 +3328,16 @@ pub fn new(
     e.mem.set_u32(map + 4, 0);
     e.mem.set_u32(map + 8, 0xffff_ffff);
     let allocator = heap_allocator(e);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1fe0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(0u32)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_1fe0,
+        crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(
+            e,
+            crate::word_as(map),
+            crate::word_as(allocator),
+            crate::word_as(0u32)
+        )
+    );
     e.set(this, HkpContinuousSimulation::byte_10, 1);
     let allocator = heap_allocator(e);
     let manager = e.vcall(allocator, 4, &args![0x10u32]).u32();
@@ -3882,7 +3891,16 @@ pub fn collide_entities_needing_psi_collision_detection_narrow_phase_toi_only(
     e.mem.set_u32(visited + 4, 0);
     e.mem.set_u32(visited + 8, 0xffff_ffff);
     let allocator = heap_allocator(e);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1fe0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(e,crate::word_as(visited),crate::word_as(allocator),crate::word_as(0u32)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_1fe0,
+        crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(
+            e,
+            crate::word_as(visited),
+            crate::word_as(allocator),
+            crate::word_as(0u32)
+        )
+    );
     let pairs = e.mem.alloc(12);
     e.mem.set_u32(pairs, 0);
     e.mem.set_u32(pairs + 4, 0);

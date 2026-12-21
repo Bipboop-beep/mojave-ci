@@ -283,15 +283,16 @@ pub fn material_lookup(e: &mut Engine, name: Ptr) -> u32 {
     0
 }
 
-/// `00a311e0` (`thiscall`, `RET 4`): the library list's reallocation.
-const LIST_REALLOC: u32 = 0x00a3_11e0;
-
 // Typed from 00a8ff30
 /// Empties the global array of material libraries at `011f5e44` (count at `011f5e4c` set to
 /// 0) and gives it capacity 0 (`00a311e0`).
 pub fn material_library_clear(e: &mut Engine) {
     e.mem.set_u32(LIBRARY_LIST + 8, 0);
-    e.call(LIST_REALLOC, &args![LIBRARY_LIST, 0u32]);
+    engine_core::typed_call!(
+        crate::misc_arrays::FAMILY,
+        0x00a3_11e0,
+        crate::misc_arrays::arrays::resize_word_set(e, LIBRARY_LIST, 0u32)
+    );
 }
 
 // Typed from 00a93c00
@@ -426,8 +427,6 @@ const SECOND_CHAIN_HEAD: u32 = 0x011f_6034;
 const SECOND_CHAIN_COUNT: u32 = 0x011f_6038;
 /// Byte `011f5b80`: set by the module initializer; the shutdown runs only while it is set.
 const MODULE_INITIALIZED: u32 = 0x011f_5b80;
-/// `00a63520` (`cdecl`, one word): unregisters a class-name string.
-const UNREGISTER_NAME: u32 = 0x00a6_3520;
 /// `NiLinesData`'s vtable, size and flags offset, and its base constructors.
 const NI_LINES_DATA_VTABLE: u32 = 0x0109_f23c;
 const NI_LINES_DATA_SIZE: u32 = 0x44;
@@ -569,7 +568,11 @@ pub fn shutdown_module(e: &mut Engine) {
     }
     e.mem.set_u8(MODULE_INITIALIZED, 0);
     for name in SHUTDOWN_NAMES {
-        e.call(UNREGISTER_NAME, &args![name]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_3520,
+            crate::nimain::stream::unregister_loader(e, name)
+        );
     }
     typed_call!(
         crate::nimain::FAMILY,

@@ -622,7 +622,7 @@ pub fn bgs_texture_set_get_texture(e: &mut Engine, this: Ptr, index: u32, out: P
                     crate::word_as(text)
                 )
             );
-            e.call(0x00b5_5840, &args![path, 1u32, pointer, 1u32, 0u32]);
+            engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_5840, crate::shader::manager::get_texture(e, crate::word_as(path), crate::word_as(1u32), crate::word_as(pointer), crate::word_as(1u32), crate::word_as(0u32)); words path, 1u32, pointer, 1u32, 0u32);
         }
         engine_core::typed_call!(
             crate::ai::FAMILY,
@@ -3310,7 +3310,11 @@ pub fn tes_object_door_door_teleport_player_arrival_callback(
             )
         )
         .addr();
-        e.call(0x00ad_8830, &args![filled, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(filled), crate::word_as(0u32))
+        );
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0048_3710,

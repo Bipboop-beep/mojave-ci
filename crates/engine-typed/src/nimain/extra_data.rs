@@ -25,12 +25,6 @@ const SLOT_GET_RTTI: u32 = 0x08;
 const SLOT_REGISTER_STRING: u32 = 0x20;
 const SLOT_REGISTER_OBJECT: u32 = 0x28;
 
-/// Stream callees not yet native and viewer-string label.
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const STREAM_SAVE_FIXED_STRING: u32 = 0x00a6_41f0;
-const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
-const STREAM_LOAD_FIXED_STRING: u32 = 0x00a6_4df0;
-const STREAM_LOAD_C_STRING_AS_FIXED_STRING: u32 = 0x00a6_4ea0;
 const TEXT_M_PC_NAME: u32 = 0x0109_7790;
 
 /// Replaces the fixed-string handle at `slot` with `handle` when they differ.
@@ -79,9 +73,10 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00a8_9af0,
         crate::scene::helpers::nothing(e, this, stream.addr())
     );
-    e.call(
-        STREAM_SAVE_FIXED_STRING,
-        &args![stream, this.addr() + EXTRA_DATA_NAME],
+    typed_call!(
+        super::FAMILY,
+        0x00a6_41f0,
+        super::stream::save_fixed_string(e, stream.cast(), Ptr::new(this.addr() + EXTRA_DATA_NAME))
     );
 }
 
@@ -127,18 +122,26 @@ pub fn create_object(e: &mut Engine) -> Ptr {
 // Typed from 00a7b3b0
 pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     if e.mem.u32(stream.addr() + STREAM_FILE_VERSION) < NAMED_EXTRA_DATA_VERSION {
-        let linked = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+        let linked = typed_call!(
+            super::FAMILY,
+            0x00a6_3430,
+            super::stream::get_object_from_link_id(e, stream.cast())
+        );
         e.mem.set_u32(this.addr() + EXTRA_DATA_NAME, linked);
     }
 }
 
 // Typed from 00a7b3d0
-pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !typed_call!(super::FAMILY, 0x00a5_d470, object::is_equal(e, this, other)) {
-        return false;
+pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> u32 {
+    let base = typed_call!(
+        super::FAMILY, 0x00a5_d470, object::is_equal(e, this, other); registers this, other
+    );
+    if !base.bool() {
+        return base.u32();
     }
-    e.mem.u32(this.addr() + EXTRA_DATA_NAME)
-        == e.mem.u32(other.addr().wrapping_add(EXTRA_DATA_NAME))
+    let name = e.mem.u32(this.addr() + EXTRA_DATA_NAME);
+    let equal = name == e.mem.u32(other.addr().wrapping_add(EXTRA_DATA_NAME));
+    (name & 0xffff_ff00) | u32::from(equal)
 }
 
 // Typed from 00a7b400
@@ -169,13 +172,25 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     if version >= NAMED_EXTRA_DATA_VERSION {
         let name = this.addr().wrapping_add(EXTRA_DATA_NAME);
         if version < FIXED_STRING_VERSION {
-            e.call(STREAM_LOAD_C_STRING_AS_FIXED_STRING, &args![stream, name]);
+            typed_call!(
+                super::FAMILY,
+                0x00a6_4ea0,
+                super::stream::load_c_string_as_fixed_string(e, stream.cast(), Ptr::new(name))
+            );
         } else {
-            e.call(STREAM_LOAD_FIXED_STRING, &args![stream, name]);
+            typed_call!(
+                super::FAMILY,
+                0x00a6_4df0,
+                super::stream::load_fixed_string(e, stream.cast(), Ptr::new(name))
+            );
         }
         return;
     }
-    e.call(STREAM_READ_LINK_ID, &args![stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a6_45b0,
+        super::stream::read_link_id(e, stream.cast())
+    );
     let size = e.with_stack(8, |e, slots| {
         let buffer = slots.addr();
         let count = buffer + 4;
@@ -228,7 +243,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00a7_b330, copy_members(Ptr, Ptr, u32)),
         entry!(0x00a7_b380, create_object() -> Ptr),
         entry!(0x00a7_b3b0, link_object(Ptr, Ptr)),
-        entry!(0x00a7_b3d0, is_equal(Ptr, Ptr) -> bool),
+        entry!(0x00a7_b3d0, is_equal(Ptr, Ptr) -> u32),
         entry!(0x00a7_b400, scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x00a7_b440, construct_with_name(Ptr, Ptr) -> Ptr),
         entry!(0x00a7_b4a0, load_binary(Ptr, Ptr)),

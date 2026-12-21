@@ -3,8 +3,7 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine, Layout, Ptr};
 use super::calls::{
     ARRAY_APPEND_WORD, ARRAY_REMOVE_AT, ARRAY_SET_AT, BS_FILE_READ, CLEAR_NODE_EFFECTS,
     FILE_FINDER_GET_FILE, INIT_DISTANT_TEXTURE_BLENDING, LOADED_GRID_WORLD_RECT,
-    POINTER_ARRAY_CONSTRUCT, POINTER_ARRAY_DESTRUCT, SCENE_GRAPH_FINISH,
-    SET_VIEWPORT_CENTER_AND_EXTENTS, SPRINTF,
+    POINTER_ARRAY_CONSTRUCT, POINTER_ARRAY_DESTRUCT, SCENE_GRAPH_FINISH, SPRINTF,
 };
 use super::layout::*;
 use super::read_world_name;
@@ -259,7 +258,11 @@ fn publish_view(e: &mut Engine) {
     e.with_stack(LOADED_GRID_RECT_SIZE, |e, rect| {
         let tes = e.global::<u32>(TES);
         e.call(LOADED_GRID_WORLD_RECT, &args![tes, rect, 0.0f32]);
-        e.call(SET_VIEWPORT_CENTER_AND_EXTENTS, &args![rect]);
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00b4_f300,
+            crate::shader::manager::set_viewport(e, rect.addr())
+        );
     });
 }
 

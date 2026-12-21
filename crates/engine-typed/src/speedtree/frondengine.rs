@@ -10,9 +10,10 @@ use super::{
     branch, frond_leaf_geometry, geometry, idv_random, indexedgeometry, run_00b0eca0, speedtreert,
     spline, tree_file, FAMILY,
 };
+use crate::varargs::ArgumentWords;
+pub use crate::varargs::Arguments as FormatArguments;
 use crate::{crt, forms, image, lockfree, scene};
 use engine_core::abi::OneWord;
-use engine_core::abi::{Arg, Words};
 use engine_core::ptr::{Inline, Ptr};
 use engine_core::x87::{
     fistp_chop64, x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_mul_store32, x87_quiet,
@@ -62,7 +63,6 @@ const VERTICES_EXCEED_MESSAGE: u32 = 0x010a_55dc;
 const DEFAULT_REACHED_MESSAGE: u32 = 0x010a_55f8;
 /// The destructor the linker shares between the empty classes (`CVec`, `CIdvRandom`): it does
 /// nothing (`00aa7830`).
-const TRIVIAL_DESTRUCTOR: u32 = 0x00aa_7830;
 /// The float-vector uninitialised copy helper used by `00b1d5d0`.
 const FLOAT_CONSTRUCT_RANGE: u32 = 0x0060_c320;
 /// The most elements the guide vector (`0xFFFFFFFF / 0x38`) and the texture vector
@@ -816,70 +816,10 @@ fn parse_textures(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     })
 }
 
-/// The argument words after `IdvFormatString`'s two fixed parameters.
-pub struct FormatArguments(Words);
-
-impl Arg for FormatArguments {
-    const WORDS: usize = 0;
-
-    fn take(words: &[u32], index: &mut usize) -> Self {
-        let arguments = Words::from(&words[*index..]);
-        *index = words.len();
-        Self(arguments)
-    }
-
-    fn put(self, out: &mut Vec<u32>) {
-        out.extend_from_slice(&self.0);
-    }
-}
-
-/// A variadic argument list, provided in calls from a slice or as one word.
-pub trait FormatWords {
-    fn words(&self) -> &[u32];
-}
-
-impl FormatWords for FormatArguments {
-    fn words(&self) -> &[u32] {
-        &self.0
-    }
-}
-
-/// The variadic words a native call supplies after the format string.
-#[derive(Clone, Copy)]
-pub(super) struct FormatCall<const N: usize>(pub(super) [u32; N]);
-
-impl<const N: usize> Arg for FormatCall<N> {
-    const WORDS: usize = N;
-
-    fn take(words: &[u32], index: &mut usize) -> Self {
-        Self(core::array::from_fn(|_| u32::take(words, index)))
-    }
-
-    fn put(self, out: &mut Vec<u32>) {
-        out.extend_from_slice(&self.0);
-    }
-
-    fn put_words(self, out: &mut Words) {
-        out.extend_from_slice(&self.0);
-    }
-}
-
-impl<const N: usize> FormatWords for FormatCall<N> {
-    fn words(&self) -> &[u32] {
-        &self.0
-    }
-}
-
-impl FormatWords for u32 {
-    fn words(&self) -> &[u32] {
-        core::slice::from_ref(self)
-    }
-}
-
 // Typed from 00b18860
 /// `IdvFormatString` (engine map): formats the argument list into a 0x400-byte guest stack buffer
 /// with `vsprintf`, then constructs the result string from the buffer.
-pub fn format_string(e: &mut Engine, out: Ptr, format: Ptr, arguments: impl FormatWords) -> Ptr {
+pub fn format_string(e: &mut Engine, out: Ptr, format: Ptr, arguments: impl ArgumentWords) -> Ptr {
     let words = arguments.words();
     let argument_bytes =
         u32::try_from(words.len().max(1) * 4).expect("argument list fits in guest memory");
@@ -1085,7 +1025,11 @@ pub fn end_guide(e: &mut Engine, this: Ptr, area_scale: f32) {
         }
         let area = x87_mul_store32(e.mem.u32(guide + 0x18), area_scale.to_bits());
         e.mem.set_u32(guide + 0x28, area);
-        e.call(TRIVIAL_DESTRUCTOR, &args![random]);
+        engine_core::typed_call!(
+            crate::bs_core::FAMILY,
+            0x00aa_7830,
+            crate::bs_core::memory_heap::fn_00aa7830(e, crate::word_as(random))
+        );
     });
 }
 
@@ -3160,7 +3104,11 @@ pub fn build_guide_lods(e: &mut Engine, this: Ptr) {
             0x00b3_9460,
             spline::fn_00b39460(e, Ptr::new(removed))
         );
-        e.call(TRIVIAL_DESTRUCTOR, &args![random]);
+        engine_core::typed_call!(
+            crate::bs_core::FAMILY,
+            0x00aa_7830,
+            crate::bs_core::memory_heap::fn_00aa7830(e, crate::word_as(random))
+        );
     });
 }
 
@@ -3247,7 +3195,11 @@ pub fn assign_point_vector(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
         let old_last = e.mem.u32(t + 0x10);
         let mut element = copied_end;
         while element != old_last {
-            e.call(TRIVIAL_DESTRUCTOR, &args![element]);
+            engine_core::typed_call!(
+                crate::bs_core::FAMILY,
+                0x00aa_7830,
+                crate::bs_core::memory_heap::fn_00aa7830(e, crate::word_as(element))
+            );
             // `XOR EAX,EAX; AND EAX,1`: the delete flag is the constant 0.
             element = element.wrapping_add(0x18);
         }
@@ -3282,7 +3234,11 @@ pub fn assign_point_vector(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
         let last = e.mem.u32(t + 0x10);
         let mut element = first;
         while element != last {
-            e.call(TRIVIAL_DESTRUCTOR, &args![element]);
+            engine_core::typed_call!(
+                crate::bs_core::FAMILY,
+                0x00aa_7830,
+                crate::bs_core::memory_heap::fn_00aa7830(e, crate::word_as(element))
+            );
             element = element.wrapping_add(0x18);
         }
         e.call(OPERATOR_DELETE, &args![first]);

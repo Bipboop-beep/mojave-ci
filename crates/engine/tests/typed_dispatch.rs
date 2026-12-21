@@ -12,8 +12,54 @@
 
 #[path = "typed_lifecycle/allocator.rs"]
 mod allocator;
+#[path = "typed_dispatch/answers.rs"]
+mod answers;
+#[path = "typed_dispatch/callbacks.rs"]
+mod callbacks;
+#[path = "typed_dispatch/debug_queue.rs"]
+mod debug_queue;
+#[path = "typed_dispatch/debug_text.rs"]
+mod debug_text;
+#[path = "typed_dispatch/deleting.rs"]
+mod deleting;
+#[path = "typed_dispatch/fields.rs"]
+mod fields;
+#[path = "typed_dispatch/font.rs"]
+mod font;
 #[path = "typed_dispatch/forward.rs"]
 mod forward;
+#[path = "typed_dispatch/menu_archive.rs"]
+mod menu_archive;
+#[path = "typed_dispatch/menu_arrays.rs"]
+mod menu_arrays;
+#[path = "typed_dispatch/menu_lifetime.rs"]
+mod menu_lifetime;
+#[path = "typed_dispatch/menu_maps.rs"]
+mod menu_maps;
+#[path = "typed_dispatch/platform.rs"]
+mod platform;
+#[path = "typed_dispatch/radial_tile.rs"]
+mod radial_tile;
+#[path = "typed_dispatch/templates.rs"]
+mod templates;
+#[path = "typed_dispatch/text_layout.rs"]
+mod text_layout;
+#[path = "typed_dispatch/text_traits.rs"]
+mod text_traits;
+#[path = "typed_dispatch/tile_3d.rs"]
+mod tile_3d;
+#[path = "typed_dispatch/tile_graph.rs"]
+mod tile_graph;
+#[path = "typed_dispatch/tile_image.rs"]
+mod tile_image;
+#[path = "typed_dispatch/tile_menu.rs"]
+mod tile_menu;
+#[path = "typed_dispatch/tile_rect.rs"]
+mod tile_rect;
+#[path = "typed_dispatch/tile_text.rs"]
+mod tile_text;
+#[path = "typed_dispatch/xui.rs"]
+mod xui;
 /// The word the snapshot steps by.
 const WORD: u32 = 4;
 #[path = "typed_lifecycle/snapshot.rs"]
@@ -22,6 +68,8 @@ mod snapshot;
 #[allow(dead_code)]
 #[path = "speedtree/crt_fixture.rs"]
 mod crt_fixture;
+#[path = "typed_dispatch/settings.rs"]
+mod settings;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input, Value};
@@ -4343,8 +4391,13 @@ trait MasterSystem {
 
 impl MasterSystem for Diff {
     fn master(self, function: u32) -> Diff {
-        self.common(function)
-            .goes_by_address(&[0x00a9_23a0, 0x00a6_69e0, 0x00e7_4d40])
+        self.common(function).goes_by_address(&[
+            ARRAY_ADD,
+            LIST_REMOVE_AT,
+            0x00a9_23a0,
+            0x00a6_69e0,
+            0x00e7_4d40,
+        ])
     }
 }
 
@@ -4630,8 +4683,7 @@ fn master_in_the_walk() {
         0x00a5_dd70,
         scene::update_downward(Ptr<_>, u32, u32)
     ))
-    .common(0x00a5_dd70)
-    .goes_by_address(&[0x00a9_23a0, 0x00a6_69e0])
+    .master(0x00a5_dd70)
     .inputs(&master_walk_inputs())
     .max_cases(120)
     .setup(master_walk_world)
@@ -4641,8 +4693,7 @@ fn master_in_the_walk() {
         0x00a5_ded0,
         scene::update_selected_downward(Ptr<_>, u32, u32)
     ))
-    .common(0x00a5_ded0)
-    .goes_by_address(&[0x00a9_23a0, 0x00a6_69e0])
+    .master(0x00a5_ded0)
     .inputs(&master_walk_inputs())
     .max_cases(120)
     .setup(master_walk_world)
@@ -4652,8 +4703,7 @@ fn master_in_the_walk() {
         0x00a5_e1f0,
         passes::node_update_rigid(Ptr<_>, u32, u32)
     ))
-    .common(0x00a5_e1f0)
-    .goes_by_address(&[0x00a9_23a0, 0x00a6_69e0])
+    .master(0x00a5_e1f0)
     .inputs(&master_walk_inputs())
     .max_cases(120)
     .setup(master_walk_world)
@@ -4724,6 +4774,29 @@ fn logged_free<const TAG: u32>(e: &mut Engine, a: &[u32]) -> Ret {
     log(e, TAG, a[0]);
     log(e, TAG | 0x8000, a.get(1).copied().unwrap_or(0));
     ret(0)
+}
+
+#[test]
+fn master_emitter_list() {
+    use engine_typed::scene::master;
+    Diff::new(entry!(0x00c5_de30, master::clear_emitters(Ptr)))
+        .common(0x00c5_de30)
+        .family(&engine_typed::scene_node::SCENE_NODE)
+        .inputs(&EMITTERS[..1])
+        .setup(|e, c| {
+            let system = master_system(
+                e,
+                Master {
+                    emitters: c.word(0),
+                    cursor: 1,
+                    ..Master::default()
+                },
+            );
+            e.mem.set_u32(0x011c_5f84, c.word(0));
+            vec![system]
+        })
+        .run()
+        .assert_same();
 }
 
 #[test]
@@ -4875,6 +4948,7 @@ fn misc_018_calendar() {
         .inputs(inputs)
         .max_cases(16)
         .setup(world)
+        .goes_by_address(&[0x0052_6ac0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0086_7e30, misc_018::fn_00867e30(Ptr<_>) -> u32))
@@ -4884,6 +4958,7 @@ fn misc_018_calendar() {
         .inputs(inputs)
         .max_cases(16)
         .setup(world)
+        .goes_by_address(&[0x0052_6ac0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0086_7ea0, misc_018::fn_00867ea0(Ptr<_>) -> f32))
@@ -4892,6 +4967,7 @@ fn misc_018_calendar() {
         .inputs(inputs)
         .max_cases(16)
         .setup(world)
+        .goes_by_address(&[0x0052_6ac0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0086_7ef0, misc_018::fn_00867ef0(Ptr<_>) -> u32))
@@ -4899,6 +4975,7 @@ fn misc_018_calendar() {
         .inputs(inputs)
         .max_cases(16)
         .setup(world)
+        .goes_by_address(&[0x0052_6ac0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0086_7f10, misc_018::fn_00867f10(Ptr<_>) -> u32))
@@ -4907,6 +4984,7 @@ fn misc_018_calendar() {
         .inputs(inputs)
         .max_cases(16)
         .setup(world)
+        .goes_by_address(&[0x0052_6ac0])
         .run()
         .assert_same();
 }
@@ -5133,6 +5211,8 @@ fn misc_018_folded_identity() {
 // ---- misc-018: the scene graph's constructor, RTTI, destructors and far distance ----
 
 /// The scene graph: the base constructor, the RTTI, the deleting destructor and the destructor.
+#[path = "bs_test_support/graph.rs"]
+mod graph;
 #[test]
 fn misc_018_scene_graph() {
     Diff::new(entry!(
@@ -5140,12 +5220,18 @@ fn misc_018_scene_graph() {
         misc_018::scene_graph_construct(Ptr<_>, u32, u8, u32) -> Ptr<_>
     ))
     .family(&dispatch::DISPATCH)
-    .inputs(&[Input::Word, Input::Word, Input::Word])
+    .inputs(&[Input::Word, Input::Word, Input::Flag])
     .max_cases(16)
     .setup(|e, c| {
-        e.register_double(0x00c5_17b0, |_, _| Ret::default());
-        vec![e.mem.alloc(0xc0), c.word(0), c.word(1), c.word(2)]
+        graph::setup_engine(e);
+        let camera = if c.word(2) == 0 {
+            0
+        } else {
+            block(e, 0x300, &[graph::OBJECT_VTABLE])
+        };
+        vec![e.mem.alloc(0xc0), c.word(0), c.word(1), camera]
     })
+    .goes_by_address(&[0x00c5_17b0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -5162,11 +5248,12 @@ fn misc_018_scene_graph() {
         misc_018::scene_graph_scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
     .family(&dispatch::DISPATCH)
+    .goes_by_address(&[0x00c5_1df0])
     .goes_by_address(&[0x00aa_1460])
     .inputs(&[Input::Word, Input::Word])
     .max_cases(16)
     .setup(|e, c| {
-        e.register_double(0x00c5_1df0, |_, _| Ret::default());
+        graph::setup_engine(e);
         e.register_double(0x00aa_1460, |_, _| Ret::default());
         vec![e.mem.alloc(0xc0), c.word(0)]
     })
@@ -5174,9 +5261,10 @@ fn misc_018_scene_graph() {
     .assert_same();
     Diff::new(entry!(0x0087_8690, misc_018::fn_00878690(Ptr<_>)))
         .family(&dispatch::DISPATCH)
+        .goes_by_address(&[0x00c5_1df0])
         .inputs(&[Input::Word])
         .setup(|e, _| {
-            e.register_double(0x00c5_1df0, |_, _| Ret::default());
+            graph::setup_engine(e);
             vec![e.mem.alloc(0xc0)]
         })
         .run()
@@ -5531,5 +5619,6 @@ mod object_callbacks;
 #[path = "typed_dispatch/runtime_objects.rs"]
 mod runtime_objects;
 
-#[path = "typed_dispatch/ni_allocator.rs"]
-mod ni_allocator;
+use graph::ni_allocator;
+#[path = "gamebryo/configure.rs"]
+mod configure;

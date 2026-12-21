@@ -25,9 +25,8 @@
 //! pass staging skip a light whose `spLight` is 0 ([`skips_null`]). With the row off nothing is
 //! unlinked or skipped: the exe's path (the sweep only reads).
 //!
-//! The sweep runs at every lighting property's `GetRenderPasses`: the typed one of
-//! `BSShaderPPLightingProperty` here (`00b67be0`), and the translated `00bb4740` and `00c058f0`
-//! through the row's hooks (`engine::dead_lights`).
+//! The render family sweeps the standard and decal properties (`00b67be0` and
+//! `00bb4740`). The hook in `engine::dead_lights` sweeps the translated `00c058f0`.
 //!
 //! **What it cannot see.** A dead light's block taken again by a new `ShadowSceneLight` before the
 //! property's next sweep: the entry then names a live light (its vtable and `spLight` are the new

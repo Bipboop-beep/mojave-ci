@@ -6,6 +6,8 @@
 //! thread-local flag, stand-ins for the object and array helpers, and array objects
 //! built in guest memory.
 
+#[path = "typed_garbage/deferred.rs"]
+mod deferred;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -439,3 +441,6 @@ fn garbage_collector_core() {
         .run()
         .assert_same();
 }
+
+#[path = "gamebryo/configure.rs"]
+mod configure;

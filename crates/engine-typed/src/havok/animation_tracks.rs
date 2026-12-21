@@ -1760,9 +1760,7 @@ fn sub(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x - y)
 }
 
-fn sum3(v: Vec4) -> f32 {
-    v[2] + (v[1] + v[0])
-}
+use crate::havok::maths::sum3;
 
 fn sum4(v: Vec4) -> f32 {
     (v[3] + v[1]) + (v[2] + v[0])

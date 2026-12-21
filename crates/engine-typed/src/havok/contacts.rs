@@ -50,10 +50,7 @@ pub(in crate::havok) fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
     [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
 }
 
-/// `z + (y + x)`: the `SHUFPS`/`ADDSS` sum of the first three lanes.
-fn sum3(v: Vec4) -> f32 {
-    v[2] + (v[1] + v[0])
-}
+use crate::havok::maths::sum3;
 
 /// A 12-byte profiling record (`label`, time stamp) while the thread's stream has room.
 fn profile_record(e: &mut Engine, label: u32) {

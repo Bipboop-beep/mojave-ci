@@ -22,6 +22,8 @@ use engine_typed::draw_f;
 use engine_typed::render::{self, stream};
 use engine_typed::{crt, culling, dispatch, pathing, shader};
 
+#[path = "typed_draw/movie.rs"]
+mod movie;
 #[path = "typed_draw/tri_shapes.rs"]
 mod tri_shapes;
 

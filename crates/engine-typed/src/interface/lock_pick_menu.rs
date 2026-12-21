@@ -41,8 +41,6 @@ const PLAYER: u32 = 0x011d_ea3c;
 const LOCKPICK_ACTOR_VALUE: u32 = 0x24;
 /// The lockpick skill scale setting (`011d0de0`; its float is at +4).
 const SKILL_SCALE_SETTING: u32 = 0x011d_0de0;
-/// `Tile::AddUserTrait` and `ActorValueOwner::GetClampedActorValue`.
-const ADD_USER_TRAIT: u32 = 0x00a0_0940;
 const GET_CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
 /// The angle divisor `RotateLock` sets the phase by (`01066808`, a double).
 const ANGLE_OFFSET_66808: u32 = 0x0106_6808;
@@ -58,10 +56,8 @@ const SPOT_TABLE_B_HIGH: u32 = 0x011a_0364;
 /// The width step `DoClick` takes.
 const SWEET_SPOT_STEP: i32 = 5;
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
-const RANDOM_UNSIGNED: u32 = 0x00aa_5230;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const STRING_FORMAT: u32 = 0x0040_6f60;
-const TILE_GET_CHILD_BY_ID: u32 = 0x00a0_3eb0;
 const FORCE_LOCK_ANGLE: u32 = 0x0102_49d8;
 const LOCK_BROKEN_TEXT: u32 = 0x0107_4618;
 const FORCE_FAIL_SOUND: u32 = 0x0107_4600;
@@ -107,18 +103,11 @@ const PICK_ROTATE: u32 = 0xb4;
 const PICK_TRANSLATE: u32 = 0xd8;
 
 // The creation's callees.
-const TILE_READ_FILE: u32 = 0x00a0_1b00;
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
-const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
-const TILE_TEXT_TO_TRAIT: u32 = 0x00a0_1860;
-const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
-const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
 const PRINT_FORMATTED: u32 = 0x0040_6d00;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// The audio object (`BSAudio::GetInstance`: the word at `011f6d98`), the sound lookup and play.
 const AUDIO_OBJECT: u32 = 0x011f_6d98;
 const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
-const SOUND_PLAY: u32 = 0x00ad_8830;
 // The creation's data.
 const MENU_FILE: u32 = 0x0107_44a0;
 const CREATION_FAILED_MESSAGE: u32 = 0x0107_4448;
@@ -174,8 +163,6 @@ const FOV_SETTING: u32 = 0x0120_3150;
 const FRUSTUM_SCALE: u32 = 0x0101_6264;
 const HALF_70C80: u32 = 0x0107_0c80;
 // The sweet spot's callees and data.
-const TILE_DELETE_CHILDREN: u32 = 0x00a0_4150;
-const MENU_RENDER_TEMPLATE: u32 = 0x00a1_ddb0;
 const RANDOM_FLOAT: u32 = 0x004d_ff60;
 const SWEET_SPOT_TEMPLATE: u32 = 0x0107_4648;
 const SPOT_COLOR_SCALE: u32 = 0x0101_e568;
@@ -184,10 +171,7 @@ const SWEET_SPOT: u32 = 0x84;
 const PICK_ANIM_MANAGER: u32 = 0xa4;
 // The render's callees and data.
 const RENDERER_SETTING: u32 = 0x011f_4748;
-const CULLING_SET_C4F270: u32 = 0x00c4_f270;
 const RENDER_FOV: u32 = 0x0103_0ff4;
-const ACCUMULATE_SCENE: u32 = 0x00b6_bee0;
-const CULLING_RESET_C4F2D0: u32 = 0x00c4_f2d0;
 // The pick's turn and the sweet spot's read.
 const CONTROLLER_SCALE: u32 = 0x0102_978c;
 const DEAD_ZONE_718F0: u32 = 0x0107_18f0;
@@ -213,9 +197,6 @@ const TICKS_PER_SECOND: u32 = 0x0101_7b70;
 const LOOP_SOUND_EXIT: u32 = 0x00fd_8000;
 const INTERFACE_MANAGER_TUTORIALS: u32 = 0x4d4;
 const UNLOCK_SOUND: u32 = 0x0102_b13c;
-const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
-const SOUND_FADE_OUT: u32 = 0x00ad_8da0;
-const CONTROL_RUMBLE: u32 = 0x00a2_55b0;
 const GET_EXPERIENCE: u32 = 0x0067_05b0;
 const PLAYER_SLOT_REWARD_XP: u32 = 0x488;
 const ALIGNMENT_FOR_KARMA: u32 = 0x0047_e040;
@@ -248,8 +229,6 @@ const NO_PICKS_SOUND: u32 = 0x0104_9638;
 const KARMA_SETTING: u32 = 0x011c_de20;
 const STICK_SCALE: u32 = 0x0102_9790;
 const NODE_SLOT_DETACH_CHILD: u32 = 0xe8;
-/// thiscall on a node: removes its lights (`00572160`).
-const MENU_DESTROY: u32 = 0x00a1_c520;
 
 fn tile_at(e: &Engine, base: u32, index: u32) -> u32 {
     e.mem.u32(base + TILES + 4 * index)
@@ -298,13 +277,31 @@ pub fn lock_pick_menu_lock_pick_menu(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
     menu_base(e, base);
     e.mem.set_u32(base, LOCK_PICK_MENU_VTABLE);
-    let value = e
-        .call(ADD_USER_TRAIT, &args![VALUE_TRAIT_NAME, 0xffff_ffffu32])
-        .u32();
+    let value = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_0940,
+            crate::dispatch::tile_graph::add_user_trait(
+                e,
+                crate::word_as(VALUE_TRAIT_NAME),
+                crate::word_as(0xffff_ffffu32)
+            )
+        )
+        .to_ne_bytes(),
+    );
     e.set_global(USER_TRAIT_VALUE, value);
-    let x = e
-        .call(ADD_USER_TRAIT, &args![X_TRAIT_NAME, 0xffff_ffffu32])
-        .u32();
+    let x = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_0940,
+            crate::dispatch::tile_graph::add_user_trait(
+                e,
+                crate::word_as(X_TRAIT_NAME),
+                crate::word_as(0xffff_ffffu32)
+            )
+        )
+        .to_ne_bytes(),
+    );
     e.set_global(USER_TRAIT_X, x);
     let owner = e.global::<u32>(PLAYER).wrapping_add(0xa4);
     let skill = e
@@ -429,7 +426,11 @@ pub fn fn_0078e0f0(e: &mut Engine, this: Ptr) {
         0x00b5_d180,
         crate::scene_node::lists::queue_all_removals(e, crate::word_as(root))
     );
-    e.call(MENU_DESTROY, &args![base]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(base))
+    );
 }
 
 // Typed from 00790290
@@ -823,9 +824,16 @@ pub fn lock_pick_menu_do_click(e: &mut Engine, this: Ptr, id: u32, _tile: u32) {
                 widen_settings(e, base, SPOT_TABLE_A_LOW, SPOT_TABLE_A_HIGH, step, fraction);
                 for index in 0..6u32 {
                     let parent = e.mem.u32(base + TILES + 4 * 14);
-                    let child = e
-                        .call(TILE_GET_CHILD_BY_ID, &args![parent, index + 0x11])
-                        .u32();
+                    let child = engine_core::typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00a0_3eb0,
+                        crate::dispatch::tile_graph::get_child_by_id(
+                            e,
+                            crate::word_as(parent),
+                            crate::word_as(index + 0x11)
+                        )
+                    )
+                    .addr();
                     let value = f64::from(get_float(e, child, 0xfb1));
                     let wider = x87_store32(x87_add(value, f64::from(step)));
                     set_float(e, child, 0xfb1, wider);
@@ -858,9 +866,16 @@ pub fn lock_pick_menu_do_click(e: &mut Engine, this: Ptr, id: u32, _tile: u32) {
                 let five: f64 = e.global(SPOT_STEPS);
                 for index in 1..6i32 {
                     let parent = e.mem.u32(base + TILES + 4 * 14);
-                    let child = e
-                        .call(TILE_GET_CHILD_BY_ID, &args![parent, (index + 0x11) as u32])
-                        .u32();
+                    let child = engine_core::typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00a0_3eb0,
+                        crate::dispatch::tile_graph::get_child_by_id(
+                            e,
+                            crate::word_as(parent),
+                            crate::word_as(index + 0x11)
+                        )
+                    )
+                    .addr();
                     let value = f64::from(get_float(e, child, 0xfb1));
                     let scaled = x87_mul(x87_mul(f64::from(index), two), f64::from(step));
                     let wider = x87_store32(x87_add(value, x87_div(scaled, five)));
@@ -896,7 +911,7 @@ fn lock_pick_menu_force(e: &mut Engine, base: u32) {
             crate::forms::methods::bgsdestructibleobjectform_initialize_globals(e)
         )
         .addr();
-        let roll = e.call(RANDOM_UNSIGNED, &args![generator, 100u32]).u32();
+        let roll = engine_core::typed_call!(crate::bs_core::FAMILY, 0x00aa_5230, crate::bs_core::bsrandom::bs_random_unsigned_int(e,crate::word_as(generator),crate::word_as(100u32)); registers generator, 100u32).u32();
         let level = e.mem.u32(base + LOCK_LEVEL);
         let needed = e
             .mem
@@ -1034,8 +1049,22 @@ pub fn lock_pick_menu_create(e: &mut Engine, target: u32, level: u32, flag: u32)
         e.vcall(existing, 0, &args![1u32]);
     }
     let reader = in_place::menus_root(e, interface);
-    let root = e.call(TILE_READ_FILE, &args![reader, MENU_FILE]).u32();
-    let menu = e.call(TILE_GET_MENU, &args![root]).u32();
+    let root = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1b00,
+        crate::dispatch::tile_graph::read_file(
+            e,
+            crate::word_as(reader),
+            crate::word_as(MENU_FILE)
+        )
+    )
+    .addr();
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3c90,
+        crate::dispatch::tile_graph::get_menu(e, crate::word_as(root))
+    )
+    .addr();
     e.set_global(LOCK_PICK_MENU_ME, menu);
     if menu != 0 {
         let class = e.vcall(menu, 0x34, &args![]).u32();
@@ -1062,7 +1091,11 @@ fn resize_root(e: &mut Engine, root: u32) {
         second == e.global::<f64>(ROOT_VALUE_B)
     };
     if resize {
-        let depth = e.call(TILE_GET_MAXIMUM_DEPTH, &args![]).f64();
+        let depth = f64::from(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1530,
+            crate::dispatch::tile_graph::get_maximum_depth(e)
+        ));
         set_float(e, root, 0xfad, x87_store32(depth));
     }
 }
@@ -1070,7 +1103,17 @@ fn resize_root(e: &mut Engine, root: u32) {
 /// The part of [`lock_pick_menu_create`] once the menu is the lock pick menu.
 fn create_contents(e: &mut Engine, root: u32, target: u32, level: u32, flag: u32) -> u32 {
     let menu = e.global::<u32>(LOCK_PICK_MENU_ME);
-    e.call(MENU_SET_MENU_TILE, &args![menu, root, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc70,
+        crate::dispatch::menu_archive::set_tile(
+            e,
+            crate::word_as(menu),
+            crate::word_as(root),
+            crate::word_as(0u32)
+        );
+        words menu, root, 0u32
+    );
     let menu = e.global::<u32>(LOCK_PICK_MENU_ME);
     if !typed_call!(super::FAMILY, 0x0078_e090, fn_0078e090(e, Ptr::new(menu))) {
         e.call(PRINT_MESSAGE, &args![CREATION_FAILED_MESSAGE]);
@@ -1080,7 +1123,14 @@ fn create_contents(e: &mut Engine, root: u32, target: u32, level: u32, flag: u32
     let menu = e.global::<u32>(LOCK_PICK_MENU_ME);
     e.mem.set_u32(menu + LOCK_TARGET, target);
     e.mem.set_u32(menu + LOCK_LEVEL, level);
-    let trait_id = e.call(TILE_TEXT_TO_TRAIT, &args![TRAIT_NAME_74438]).u32();
+    let trait_id = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(TRAIT_NAME_74438))
+        )
+        .to_ne_bytes(),
+    );
     let menu = e.global::<u32>(LOCK_PICK_MENU_ME);
     let tile = e.mem.u32(menu.wrapping_add(4));
     typed_call!(
@@ -1292,7 +1342,16 @@ fn create_contents(e: &mut Engine, root: u32, target: u32, level: u32, flag: u32
         lock_pick_menu_create_sweet_spot(e, Ptr::new(menu))
     );
     let menu = e.global::<u32>(LOCK_PICK_MENU_ME);
-    e.call(MENU_PREP_FOR_VISIBILITY, &args![menu, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc20,
+        crate::dispatch::menu_archive::prepare_visibility(
+            e,
+            crate::word_as(menu),
+            crate::word_as(0u32)
+        );
+        words menu, 0u32
+    );
     root
 }
 
@@ -1846,7 +1905,11 @@ pub fn lock_pick_menu_create_sweet_spot(e: &mut Engine, this: Ptr) {
             e.mem.set_u32(colour + 4 * word, value);
         }
         let spot = tile_at(e, base, 14);
-        e.call(TILE_DELETE_CHILDREN, &args![spot]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_4150,
+            crate::dispatch::tile_graph::delete_children(e, crate::word_as(spot))
+        );
         e.with_stack(8, |e, text| {
             in_place::empty_string(e, text.addr());
             for (low_table, high_table, target) in [
@@ -1933,12 +1996,18 @@ pub fn lock_pick_menu_create_sweet_spot(e: &mut Engine, this: Ptr) {
                         crate::sky::precipitation::word_at_3c(e, crate::word_as(menu_tile))
                     );
                     let spot = tile_at(e, base, 14);
-                    let made = e
-                        .call(
-                            MENU_RENDER_TEMPLATE,
-                            &args![menu, spot, SWEET_SPOT_TEMPLATE, 0u32],
+                    let made = engine_core::typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00a1_ddb0,
+                        crate::dispatch::menu_archive::render_template(
+                            e,
+                            crate::word_as(menu),
+                            crate::word_as(spot),
+                            crate::word_as(SWEET_SPOT_TEMPLATE),
+                            Ptr::new(0)
                         )
-                        .u32();
+                    )
+                    .addr();
                     typed_call!(
                         crate::dispatch::FAMILY,
                         0x0070_0320,
@@ -2066,7 +2135,15 @@ fn render_menu_3d(e: &mut Engine) {
         )
     )
     .addr();
-    e.call(CULLING_SET_C4F270, &args![culling, 1u32]);
+    engine_core::typed_call!(
+        crate::culling::FAMILY,
+        0x00c4_f270,
+        crate::culling::bscullingprocess::fn_00c4f270(
+            e,
+            crate::word_as(culling),
+            crate::word_as(1u32)
+        )
+    );
     let camera = e.mem.u32(CAMERA);
     let fov = x87_quiet_bits(e.global::<u32>(RENDER_FOV));
     typed_call!(
@@ -2100,11 +2177,11 @@ fn render_menu_3d(e: &mut Engine) {
             typed_call!(crate::multibound::FAMILY, 0x0066_29f0, crate::multibound::getters::multibound_of(e, crate::word_as(scene)))
         };
         let root = typed_call!(crate::multibound::FAMILY, 0x0045_0b80, crate::multibound::getters::shadow_scene_node(e, 1u32));
-        e.call(ACCUMULATE_SCENE, &args![source, root, culling]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_bee0, crate::shader::shader_util::accumulate_scene(e, crate::word_as(source), crate::word_as(root), crate::word_as(culling)));
         typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(source), crate::word_as(texture)); words source, texture; unused 0u32);
         typed_call!(crate::scene::FAMILY, 0x004a_0fd0, crate::scene::frame::set_accumulator(e, crate::word_as(culling), engine_core::Ptr::new(0)));
         typed_call!(crate::scene::FAMILY, 0x0066_b0d0, crate::scene::helpers::pointer_assign(e, crate::word_as(held), engine_core::Ptr::new(0)));
-        e.call(CULLING_RESET_C4F2D0, &args![culling]);
+        engine_core::typed_call!(crate::culling::FAMILY, 0x00c4_f2d0, crate::culling::bscullingprocess::fn_00c4f2d0(e,crate::word_as(culling)));
         typed_call!(crate::dispatch::FAMILY, 0x0045_cec0, crate::dispatch::refs::release_held(e, crate::word_as(held)));
     });
 }
@@ -2207,7 +2284,7 @@ pub fn lock_pick_menu_rotate_lockpick(e: &mut Engine, this: Ptr) {
             crate::forms::methods::bgsdestructibleobjectform_initialize_globals(e)
         )
         .addr();
-        if e.call(RANDOM_UNSIGNED, &args![generator, 0xau32]).u32() == 0 {
+        if engine_core::typed_call!(crate::bs_core::FAMILY, 0x00aa_5230, crate::bs_core::bsrandom::bs_random_unsigned_int(e,crate::word_as(generator),crate::word_as(0xau32)); registers generator, 0xau32).u32() == 0 {
             play_sound(e, TURN_SOUND, 0x101);
             played = true;
         }
@@ -2826,18 +2903,20 @@ fn idle_turning(e: &mut Engine, idle: &mut Idle) {
     ) {
         let strength = quiet_global(e, RUMBLE_STRENGTH);
         let device = controls_device(e);
-        e.call(
-            CONTROL_RUMBLE,
-            &args![
-                device,
-                strength,
-                0.0f32.to_bits(),
-                0xfau32,
-                0x7du32,
-                3u32,
-                1u32,
-                0u32
-            ],
+        engine_core::typed_call!(
+            crate::bs_core::FAMILY,
+            0x00a2_55b0,
+            crate::bs_core::xcontrols::controls_rumble(
+                e,
+                crate::word_as(device),
+                crate::word_as(strength),
+                crate::word_as(0.0f32.to_bits()),
+                crate::word_as(0xfau32),
+                crate::word_as(0x7du32),
+                crate::word_as(3u32),
+                crate::word_as(1u32),
+                crate::word_as(0u32)
+            )
         );
     }
     let after = e.mem.u32(base + LOCK_ANGLE);
@@ -2913,7 +2992,11 @@ fn idle_turning(e: &mut Engine, idle: &mut Idle) {
             let state = e.mem.u32(found + 8);
             e.mem.set_u32(LOOP_SOUND + 8, state);
         });
-        e.call(SOUND_PLAY, &args![LOOP_SOUND, 1u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(LOOP_SOUND), crate::word_as(1u32))
+        );
         e.mem.set_u32(base + LOCK_STATE, 4);
     }
     let device = controls_device(e);
@@ -3087,7 +3170,15 @@ fn open_lock(e: &mut Engine, base: u32) {
 fn idle_bending(e: &mut Engine, idle: &Idle) {
     let base = idle.base;
     if !bending_input(e, idle) {
-        e.call(SOUND_FADE_OUT, &args![LOOP_SOUND, 0x1f4u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8da0,
+            crate::bs_audio::handle::fade_out_and_release(
+                e,
+                crate::word_as(LOOP_SOUND),
+                crate::word_as(0x1f4u32)
+            )
+        );
         let device = controls_device(e);
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
@@ -3135,18 +3226,20 @@ fn idle_bending(e: &mut Engine, idle: &Idle) {
         ) {
             let strength = quiet_global(e, BEND_RUMBLE);
             let device = controls_device(e);
-            e.call(
-                CONTROL_RUMBLE,
-                &args![
-                    device,
-                    strength,
-                    0.0f32.to_bits(),
-                    0xfau32,
-                    0u32,
-                    0u32,
-                    0u32,
-                    0u32
-                ],
+            engine_core::typed_call!(
+                crate::bs_core::FAMILY,
+                0x00a2_55b0,
+                crate::bs_core::xcontrols::controls_rumble(
+                    e,
+                    crate::word_as(device),
+                    crate::word_as(strength),
+                    crate::word_as(0.0f32.to_bits()),
+                    crate::word_as(0xfau32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32)
+                )
             );
         }
         if e.mem.u32(base + PICK_BEND_ANIM) != 0 {
@@ -3233,7 +3326,15 @@ fn idle_bending(e: &mut Engine, idle: &Idle) {
     ) {
         return;
     }
-    e.call(SOUND_FADE_OUT, &args![LOOP_SOUND, 0x64u32]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8da0,
+        crate::bs_audio::handle::fade_out_and_release(
+            e,
+            crate::word_as(LOOP_SOUND),
+            crate::word_as(0x64u32)
+        )
+    );
     play_sound(e, BREAK_SOUND, 0x101);
     // The seam at the sound handle's (empty) release (`0x0078FE24`, ADR-0016): the script
     // extender's OnLockPickBroken, for the menu's target.
@@ -3472,7 +3573,11 @@ fn idle_closing(e: &mut Engine, idle: &Idle) {
             crate::word_as(1u32)
         )
     );
-    e.call(MENU_START_FADE_OUT, &args![base]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_d910,
+        crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(base))
+    );
 }
 
 /// Plays a sound by name the way the exe does; the handle's empty destructor is done in place.
@@ -3482,7 +3587,11 @@ fn play_sound(e: &mut Engine, name: u32, flags: u32) {
         let found = e
             .call(GET_SOUND_HANDLE_BY_NAME, &args![audio, handle, name, flags])
             .u32();
-        e.call(SOUND_PLAY, &args![found, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(found), crate::word_as(0u32))
+        );
     });
 }
 

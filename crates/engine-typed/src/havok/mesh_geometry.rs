@@ -2449,9 +2449,7 @@ fn subtract_record(e: &mut Engine, outer: u32, hollow: u32, out: u32) {
     );
 }
 
-fn sum3(v: Vec4) -> f32 {
-    v[2] + (v[1] + v[0])
-}
+use crate::havok::maths::sum3;
 
 fn sum_of_three(p: Vec4) -> f32 {
     p[2] + (p[1] + p[0])

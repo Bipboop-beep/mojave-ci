@@ -247,7 +247,7 @@ pub fn fn_00c5b740(e: &mut Engine, this: Ptr<BSPortalGraph>, node: u32) {
         add_ref(e, element);
         if element != 0 && element == node {
             let removed = e.with_stack(4, |e, out| {
-                fn_00c5bb60(e, array, out, index);
+                e.call(0x00c5_bb60, &args![array, out, index]);
                 e.mem.u32(out.addr())
             });
             release(e, removed);
@@ -280,7 +280,7 @@ pub fn fn_00c5b8d0(e: &mut Engine, this: Ptr<BSPortalGraph>) {
         let object = e.mem.u32(item + 8);
         item = next;
         if object != 0 {
-            fn_00c5b5f0(e, this, object);
+            e.call(0x00c5_b5f0, &args![this, object]);
         }
     }
     e.call(NI_POINTER_LIST_REMOVE_ALL, &args![attach]);
@@ -291,7 +291,7 @@ pub fn fn_00c5b8d0(e: &mut Engine, this: Ptr<BSPortalGraph>) {
         let object = e.mem.u32(item + 8);
         item = next;
         if object != 0 {
-            fn_00c5b740(e, this, object);
+            e.call(0x00c5_b740, &args![this, object]);
         }
     }
     e.call(NI_POINTER_LIST_REMOVE_ALL, &args![detach]);
@@ -338,7 +338,7 @@ pub fn fn_00c5ba50(e: &mut Engine, this: Ptr<BSPortalGraph>, node: u32) {
         index += 1;
     }
     if let Some(index) = found {
-        fn_00c5bef0(e, array, index, 1);
+        e.call(0x00c5_bef0, &args![array, index, 1u32]);
     }
 }
 
@@ -351,7 +351,7 @@ pub fn bs_portal_graph_scalar_deleting_destructor(
     this: Ptr<BSPortalGraph>,
     flags: u32,
 ) -> Ptr<BSPortalGraph> {
-    fn_00c5ac00(e, this);
+    e.call(0x00c5_ac00, &args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE_SIZED, &args![this, SIZE]);
     }

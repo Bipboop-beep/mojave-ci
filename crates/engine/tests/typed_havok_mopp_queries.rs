@@ -473,6 +473,34 @@ fn mopp_regions_split_sphere() {
     .run()
     .assert_same();
 }
+fn plane_walk(e: &mut Engine, case: &engine_core::typed::diff::Case) -> Vec<u32> {
+    let [machine, state, code, bounds, hits, _, _, _] = buffers(e);
+    e.mem.set_u32(machine, hits);
+    array(e, hits, 0);
+    e.mem.set_u32(state, 7);
+    e.mem.set_u32(state + 20, 2);
+    e.mem.set_f32(machine + 16, 0.25);
+    e.mem.set_u32(machine + 48, 1);
+    values(e, machine + 64, &[1.; 4]);
+    values(e, machine + 576, &[1.; 4]);
+    values(e, machine + 112, &[-8.; 4]);
+    let stream: &[u8] = match case.word(0) {
+        0 => &[52],
+        1 => &[53],
+        2 => &[9, 1, 10, 2, 3, 80, 29],
+        3 => &[11, 0, 2, 3, 4, 96, 11, 81, 1, 7],
+        4 => &[5, 1, 0, 6, 0, 1, 0, 7, 0, 0, 1, 0, 83, 1, 2, 3, 4],
+        5 => &[19, 0, 0, 1, 52, 53],
+        6 => &[38, 2, 7, 39, 1, 6, 40, 3, 9, 54],
+        7 => &[1, 2, 3, 4, 38, 6, 9, 55],
+        _ => &[41, 0, 0, 8, 0, 0, 20, 82, 1, 2, 3],
+    };
+    for (i, &byte) in (0..).zip(stream) {
+        e.mem.set_u8(code + i, byte);
+    }
+    args![machine, state, code, bounds].to_vec()
+}
+
 #[test]
 fn mopp_regions_walk_planes() {
     Diff::new(entry!(
@@ -480,19 +508,10 @@ fn mopp_regions_walk_planes() {
         havok::mopp_regions::walk_planes(Ptr, Ptr, Ptr, Ptr)
     ))
     .family(&HAVOK)
-    .allow_nan_payloads()
-    .max_calls(2000)
-    .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-    .setup(|e, case| {
-        let [a, b, c, d, u, v, _, _] = buffers(e);
-        e.mem.set_u32(a, u);
-        e.mem.set_u32(a + 16, v);
-        array(e, u, 0);
-        array(e, v, 0);
-        e.mem.set_u8(c, 52 + case.word(0) as u8);
-        e.mem.set_u32(b, 7);
-        args![a, b, c, d].to_vec()
-    })
+    .inputs(&[engine_core::typed::diff::Input::Of(&[
+        0, 1, 2, 3, 4, 5, 6, 7, 8,
+    ])])
+    .setup(plane_walk)
     .run()
     .assert_same();
 }
@@ -503,19 +522,10 @@ fn mopp_regions_partition_planes() {
         havok::mopp_regions::partition_planes(Ptr, Ptr, Ptr, Ptr)
     ))
     .family(&HAVOK)
-    .allow_nan_payloads()
-    .max_calls(2000)
-    .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-    .setup(|e, case| {
-        let [a, b, c, d, u, v, _, _] = buffers(e);
-        e.mem.set_u32(a, u);
-        e.mem.set_u32(a + 16, v);
-        array(e, u, 0);
-        array(e, v, 0);
-        e.mem.set_u8(c, 52 + case.word(0) as u8);
-        e.mem.set_u32(b, 7);
-        args![a, b, c, d].to_vec()
-    })
+    .inputs(&[engine_core::typed::diff::Input::Of(&[
+        0, 1, 2, 3, 4, 5, 6, 7, 8,
+    ])])
+    .setup(plane_walk)
     .run()
     .assert_same();
 }

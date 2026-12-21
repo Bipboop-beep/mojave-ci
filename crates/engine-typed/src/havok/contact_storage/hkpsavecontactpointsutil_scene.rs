@@ -116,9 +116,6 @@ fn convert_contact_group_in_frame(
 
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-
-
-
 fn serialize_1n_track_in_frame(
     e: &mut Engine,
     frame: u32,

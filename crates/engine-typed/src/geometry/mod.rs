@@ -33,14 +33,18 @@
 //! channels' products are exact in an `f64` under either control word (see `pack`'s channel), and the
 //! float to integer stores go through `fistp` and `fistp_chop` or the exe's own `_ftol2`.
 
+use crate::pathing::layout::SimpleArray;
 use crate::shader::layout::NiTArray;
+
 use engine_core::ptr::Ptr;
 use engine_core::typed::{Family, FamilyId, Threads};
 use engine_core::{entry, AbiFn};
 use layout::{DismemberSkinInstance, PackedAdditionalGeometryData, PackedDataBlock};
+use occlusion::Plane;
 
 pub mod bound;
 pub mod data;
+pub mod decal_groups;
 pub mod dismember;
 pub mod layout;
 pub mod lifecycle;
@@ -50,11 +54,18 @@ pub mod nimain_lifecycle;
 pub mod nimain_objects;
 pub mod nimain_texture;
 pub mod nimain_transform;
+pub mod noise;
+pub mod occlusion;
+pub mod ordered;
 pub mod pack;
 pub mod packed_agd;
 pub mod pick;
 pub mod pixel_format;
+pub mod polygon;
+pub mod scene_init;
 pub mod tangent;
+pub mod test_objects;
+pub mod utilities;
 pub mod vectors;
 
 /// This family's bit: what each `typed_call!` of it names.
@@ -96,6 +107,97 @@ pub(crate) fn low_byte(word: u32) -> u8 {
 fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
         // The element pack.
+        entry!(0x00bc_2c50, ordered::copy_members(Ptr, u32, u32)),
+        entry!(0x00bc_2d70, ordered::on_visible(Ptr, u32)),
+        entry!(0x00bc_2e00, ordered::clone_node(Ptr, u32) -> u32),
+        entry!(0x00bc_2e80, ordered::load_binary(Ptr, Ptr)),
+        entry!(0x00bc_2ee0, ordered::save_binary(Ptr, u32)),
+        entry!(0x00bc_2f30, ordered::viewer_strings(Ptr, u32)),
+        entry!(0x00c6_3c10, decal_groups::collect(Ptr) -> bool),
+        entry!(0x00c6_3c30, decal_groups::collect_from(Ptr, Ptr) -> bool),
+        entry!(0x00c5_d2b0, noise::fade(f32) -> f32),
+        entry!(0x00c5_d300, noise::interpolate(f32, f32, f32) -> f32),
+        entry!(0x00c5_d320, noise::sample(f32) -> f32),
+        entry!(0x00c5_d4e0, noise::startup()),
+        entry!(0x00c5_d520, noise::shutdown()),
+        entry!(0x00c5_d560, noise::lookup(Ptr) -> u32),
+        entry!(0x00c5_a9d0, scene_init::portal_graph(Ptr) -> Ptr),
+        entry!(0x00c5_bb10, scene_init::destroy(Ptr)),
+        entry!(0x00c5_edc0, scene_init::append(Ptr, u32)),
+        entry!(0x00c5_fc70, scene_init::strip_update(Ptr, u32, f32) -> Ptr),
+        entry!(0x00c6_0100, scene_init::simple_color(Ptr, u32, Ptr, Ptr, Ptr, f32, f32, f32, f32, f32, f32) -> Ptr),
+        entry!(0x00c6_33b0, scene_init::parent_velocity(Ptr, u32) -> Ptr),
+        entry!(0x00c4_b220, utilities::mark_tree(Ptr)),
+        entry!(0x00c4_b310, utilities::lookup_text(Ptr, Ptr, bool) -> u32),
+        entry!(0x00c4_b470, utilities::lookup_handle(Ptr, Ptr, bool) -> Ptr),
+        entry!(0x00c4_b500, utilities::selective_update(Ptr<crate::culling::layout::NiAVObject>)),
+        entry!(0x00c4_b600, utilities::rotation(Ptr, f32, f32, f32) -> Ptr),
+        entry!(0x00c4_b8a0, utilities::rotation_transposed(Ptr, f32, f32, f32) -> Ptr),
+        entry!(0x00c4_bb40, utilities::texture_name(Ptr) -> u32),
+        entry!(0x00c4_bbc0, utilities::rename(Ptr, u32)),
+        entry!(0x00c4_bd20, utilities::find_separator(Ptr) -> u32),
+        entry!(0x00c4_bd80, utilities::visit_textures(Ptr, u32)),
+        entry!(0x00c4_bf40, utilities::reflect_camera(Ptr, Ptr, Ptr)),
+        entry!(0x00c5_5920, test_objects::box_shape(u32, u32) -> u32),
+        entry!(0x00c5_5cd0, test_objects::point_box(u32, f32, u32) -> u32),
+        entry!(0x00c5_5d50, test_objects::oriented_box(Ptr, Ptr, f32, f32, f32, f32, Ptr, Ptr) -> u32),
+        entry!(0x00c5_6680, test_objects::sphere(f32, u16, u16, u32) -> u32),
+        entry!(0x00c5_7d70, test_objects::torus(f32, f32, u16, u16, u32) -> u32),
+        entry!(0x00c5_84a0, test_objects::cylinder(f32, f32, f32, u16, u16, u32) -> u32),
+        entry!(0x00c5_8d30, test_objects::capped_cylinder(f32, f32, f32, u16, u16, u32) -> u32),
+        entry!(0x00c5_8f00, test_objects::circle(f32, u16, u32) -> u32),
+        entry!(0x00c5_9200, test_objects::coordinate_axes(f32) -> u32),
+        entry!(0x00c5_9660, test_objects::arrow(f32, u32) -> u32),
+        entry!(0x00c5_9a50, test_objects::direction_arrow(u32, u32) -> u32),
+        entry!(0x00c5_a0f0, test_objects::solid_arrow(u32, u32, f32, f32, u32, u32) -> u32),
+        entry!(0x00c5_a800, test_objects::perpendicular(u32, u32) -> u32),
+        entry!(0x00c5_5360, test_objects::square(f32, Ptr, Ptr) -> u32),
+        entry!(0x00c5_c3c0, test_objects::emitter(Ptr, u32, u32, u16) -> Ptr),
+        entry!(0x00c3_35d0, occlusion::construct(Plane) -> Plane),
+        entry!(0x00c3_3730, occlusion::clone_plane(Plane, u32) -> Plane),
+        entry!(0x00c3_37c0, occlusion::copy_members(Plane, Plane, u32)),
+        entry!(0x00c3_3870, occlusion::frustum_planes(Plane, f32, f32, f32, Ptr)),
+        entry!(0x00c3_3cf0, occlusion::within_frustum(Ptr<occlusion::BSOcclusionPlane>, Ptr, u8, f32, f32, f32) -> bool),
+        entry!(0x00c3_4350, occlusion::full_test(Plane, Ptr) -> bool),
+        entry!(0x00c3_44c0, occlusion::covers_point(Ptr<occlusion::BSOcclusionPlane>, Ptr, Ptr) -> bool),
+        entry!(0x00c3_47d0, occlusion::all_in_front(Plane, Ptr) -> bool),
+        entry!(0x00c3_4890, occlusion::intersects_bound(Plane, Ptr) -> bool),
+        entry!(0x00c3_4ad0, occlusion::debug_geometry(Plane, f32, f32, f32, Ptr, Ptr, f32, f32, f32, f32, u8)),
+        entry!(0x00c3_58a0, occlusion::viewer_side(Ptr<occlusion::BSOcclusionPlane>, f32, f32, f32) -> bool),
+        entry!(0x00c3_5980, occlusion::joined_type(Plane) -> i32),
+        entry!(0x00c3_59d0, occlusion::crosses_pair(Plane, Ptr, Ptr, Ptr, Ptr, Ptr) -> bool),
+        entry!(0x00c3_5ae0, occlusion::crosses_frustum(Plane, Ptr, Ptr, Ptr, Ptr) -> bool),
+        entry!(0x00c3_5c10, occlusion::get_vertices(Plane, Ptr)),
+        entry!(0x00c4_c530, polygon::transform_points(Ptr, u32, Ptr, Ptr, Ptr, Ptr)),
+        entry!(0x00c4_c8d0, polygon::append(Ptr<NiTArray>, u32) -> u32),
+        entry!(0x00c4_c920, polygon::resize(Ptr<NiTArray>, u32)),
+        entry!(0x00c4_ca80, polygon::construct(Ptr) -> Ptr),
+        entry!(0x00c4_cba0, polygon::with_points(Ptr, Ptr) -> Ptr),
+        entry!(0x00c4_ccd0, polygon::destroy(Ptr)),
+        entry!(0x00c4_cdc0, polygon::prepare(Ptr)),
+        entry!(0x00c4_ce00, polygon::center(Ptr)),
+        entry!(0x00c4_cf00, polygon::flatten(Ptr)),
+        entry!(0x00c4_cf80, polygon::triangulate(Ptr)),
+        entry!(0x00c4_d9d0, polygon::signed_area(Ptr) -> f32),
+        entry!(0x00c4_da80, polygon::triangle_area(Ptr, u32, u32, u32) -> f32),
+        entry!(0x00c4_db20, polygon::build_outline(Ptr)),
+        entry!(0x00c4_dcf0, polygon::orientation(Ptr, f32, f32, f32, f32, f32, f32, f32, f32, f32) -> i32),
+        entry!(0x00c4_dd60, polygon::is_ear(Ptr, u32, u32, u32) -> bool),
+        entry!(0x00c4_de80, polygon::contains_triangle(Ptr, f32, f32, u32, u32, u32) -> bool),
+        entry!(0x00c4_e0a0, polygon::contains(Ptr, f32, f32) -> bool),
+        entry!(0x00c4_e160, polygon::make_shape(Ptr, u32) -> u32),
+        entry!(0x00c4_e1e0, polygon::make_data(Ptr) -> u32),
+        entry!(0x00c4_e760, polygon::remove_point(Ptr<SimpleArray>, u32, u8)),
+        entry!(0x00c4_e900, polygon::reverse(Ptr<SimpleArray>)),
+        entry!(0x00c4_e9b0, polygon::remove_order(Ptr<SimpleArray>, u32, u8)),
+        entry!(0x00c4_eb50, polygon::remove_index(Ptr<SimpleArray>, u32, u8)),
+        entry!(0x0049_e3e0, polygon::delete(Ptr, u32) -> Ptr),
+        entry!(0x00c5_4040, polygon::copy_marks(Ptr, Ptr, Ptr)),
+        entry!(0x00c5_4dd0, polygon::copy_bounds(Ptr, Ptr, Ptr)),
+        entry!(0x00c5_ced0, polygon::scissor_shape(Ptr, u32, u32, u32, u32) -> Ptr),
+        entry!(0x00c6_3ab0, polygon::decal_data(Ptr, u32) -> Ptr),
+        entry!(0x00c6_4640, polygon::decal_group(Ptr) -> Ptr),
+        entry!(0x00c6_4710, polygon::clear_list(Ptr)),
         entry!(0x00e7_a200, pack::pack_entry(Ptr, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32),
         // The converters that can receive an array.
         entry!(0x00e7_8f80, pack::copy_same(u32) -> u32),

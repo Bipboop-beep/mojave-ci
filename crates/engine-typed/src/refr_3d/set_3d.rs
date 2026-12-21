@@ -284,7 +284,11 @@ pub fn tes_object_refr_set_3d(e: &mut Engine, this: Ptr, new_node: u32, log_unlo
             }
             if actor == 0 || actor == e.global::<u32>(GLOBAL_PLAYER) {
                 let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, old));
-                e.call(0x00c4_5830, &args![node]);
+                engine_core::typed_call!(
+                    crate::garbage::FAMILY,
+                    0x00c4_5830,
+                    crate::garbage::deferred::enqueue(e, crate::word_as(node))
+                );
             } else {
                 let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
                 if process != 0
@@ -1155,7 +1159,18 @@ fn attach_creature_models(e: &mut Engine, me: u32, base: u32, node: u32) {
 
 // Typed from 00571530
 pub fn fn_00571530(e: &mut Engine, _this: Ptr, root: u32, name: u32) -> u32 {
-    e.call(0x00c4_b470, &args![root, name, 1u32]).u32()
+    engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c4_b470,
+        crate::geometry::utilities::lookup_handle(
+            e,
+            crate::word_as(root),
+            crate::word_as(name),
+            crate::word_as(1u32)
+        );
+        words root, name, 1u32
+    )
+    .addr()
 }
 
 // Typed from 00571550

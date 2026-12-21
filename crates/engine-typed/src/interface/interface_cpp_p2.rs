@@ -50,13 +50,9 @@ pub const IN_PLACE: &[u32] = &[
     0x0098_4f60, // a rendered menu's menu stored (+0x18)
 ];
 
-/// `Tile::GetMenu` (Xbox PDB): the menu a tile belongs to.
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
 /// Trait id (`0x1771`) of the menus root tile that is saved and restored
 /// with the game.
 const TRAIT_SAVED_VALUE: u32 = 0x1771;
-/// `Tile::UpdateAll` (Xbox PDB), `cdecl`: one word.
-const TILE_UPDATE_ALL: u32 = 0x00a0_4200;
 /// `00401000`: `operator new`.
 const OPERATOR_NEW: u32 = 0x0040_1000;
 /// Size of a `FORenderedMenu`.
@@ -226,11 +222,7 @@ pub fn fn_00705b70(e: &mut Engine, first: u8, second: u8, third: u8, _menu_id: i
     if ready_manager(e).is_none() {
         return;
     }
-    for (setter, byte) in [
-        (0x0070_b790, first),
-        (0x0070_b810, second),
-        (0x0070_b870, third),
-    ] {
+    for (slot, byte) in [(0u8, first), (1, second), (2, third)] {
         let clamped = typed_call!(
             super::FAMILY,
             0x0070_5c40,
@@ -238,7 +230,26 @@ pub fn fn_00705b70(e: &mut Engine, first: u8, second: u8, third: u8, _menu_id: i
         );
         let value = smaller(4, clamped);
         let current = manager(e);
-        e.call(setter, &args![current, value]);
+        match slot {
+            0 => typed_call!(
+                super::FAMILY,
+                0x0070_b790,
+                super::unplaced_a_012::set_stats_page_byte(e, Ptr::new(current), crate::word_as(value));
+                words current, value
+            ),
+            1 => typed_call!(
+                super::FAMILY,
+                0x0070_b810,
+                super::unplaced_a_012::set_inventory_page_byte(e, Ptr::new(current), crate::word_as(value));
+                words current, value
+            ),
+            _ => typed_call!(
+                super::FAMILY,
+                0x0070_b870,
+                super::unplaced_a_012::set_map_page_byte(e, Ptr::new(current), crate::word_as(value));
+                words current, value
+            ),
+        }
     }
 }
 
@@ -409,7 +420,7 @@ pub fn interface_create_hacking_menu(e: &mut Engine, arg: u32) -> bool {
     }
     let menu = engine_core::typed_call!(crate::interface::FAMILY, 0x00765b80, crate::interface::menu_selection::terminal_create(e, crate::word_as(arg)); registers arg).u32();
     if rendered_menus_in_use(e) {
-        e.call(TILE_UPDATE_ALL, &args![0u32]);
+        engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_4200, crate::dispatch::tile_graph::update_all(e, crate::word_as(0u32)); words 0u32);
         enter_rendered_menu(e, menu);
     }
     true
@@ -425,7 +436,7 @@ pub fn interface_create_computers_menu(e: &mut Engine, arg: u32) -> bool {
         return false;
     }
     let menu = engine_core::typed_call!(crate::interface::FAMILY, 0x0075_7b70, crate::interface::inventory_dialog::computers_menu_create(e, crate::word_as(arg)); registers arg).u32();
-    e.call(TILE_UPDATE_ALL, &args![0u32]);
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_4200, crate::dispatch::tile_graph::update_all(e, crate::word_as(0u32)); words 0u32);
     if rendered_menus_in_use(e) {
         enter_rendered_menu(e, menu);
     }
@@ -500,7 +511,12 @@ fn cast_tile_menu(e: &mut Engine, tile: u32, target_type: u32) -> u32 {
     if tile == 0 {
         return 0;
     }
-    let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3c90,
+        crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+    )
+    .addr();
     e.call(
         DYNAMIC_CAST,
         &args![menu, 0u32, CAST_SOURCE_TYPE, target_type, 0u32],
@@ -536,10 +552,23 @@ pub fn interface_close_all_support_menus(e: &mut Engine, _unused_0: u32) {
             node = e.mem.u32(node);
             let tile = e.mem.u32(item);
             e.mem.set_u32(tile_slot, tile);
-            if tile == 0 || e.call(TILE_GET_MENU, &args![tile]).u32() == 0 {
+            if tile == 0
+                || engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a0_3c90,
+                    crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+                )
+                .addr()
+                    == 0
+            {
                 continue;
             }
-            let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
+            let menu = engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_3c90,
+                crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+            )
+            .addr();
             let menu_id = e.vcall(menu, 0x34, &[]).u32();
             match menu_id {
                 0x3ea | 0x3eb | 0x3ec | 0x3ef | 0x3ff | 0x40b | 0x425 => {}
@@ -1799,7 +1828,11 @@ pub fn interface_load_model_file(e: &mut Engine, path: u32, loaded_by_loader: u3
             0x0043_cfd0,
             crate::cell_refs::methods::ni_stream_construct(e, crate::word_as(stream))
         );
-        let loaded = e.call(0x00c3_a8a0, &args![stream, path, 0u32]).bool();
+        let loaded = engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00c3_a8a0,
+            crate::nimain::bs_stream::load(e, crate::word_as(stream), crate::word_as(path), 0)
+        ) != 0;
         if !loaded {
             typed_call!(crate::cell_refs::FAMILY, 0x0043_d090, crate::cell_refs::operations::bs_stream_destructor(e, crate::word_as(stream)));
             return 0;
@@ -1918,13 +1951,6 @@ const SCREEN_RATIO_CACHE: u32 = 0x011d_8a48;
 /// The byte at `011c70eb`, returned by `00707b50`.
 const RETURNED_FLAG: u32 = 0x011c_70eb;
 
-/// `BSStringT<char>` (8 bytes: characters pointer, length word, capacity
-/// word): constructor, `Set(characters, 0)`, length, destructor.
-/// `Tile::TextToTrait` (Xbox PDB), `cdecl`: the trait id of a name.
-const TILE_TEXT_TO_TRAIT: u32 = 0x00a0_1860;
-/// `Menu::RenderTemplate` (Xbox PDB), on the menu: parent tile, template
-/// name, a word stored in the menu.
-const MENU_RENDER_TEMPLATE: u32 = 0x00a1_ddb0;
 /// Names (strings in the exe) `00707be0` looks up or turns into traits.
 const TAB_BUTTON_TEMPLATE: u32 = 0x0106_ecb4;
 const LEFT_LINE_LENGTH_NAME: u32 = 0x0106_eca4;
@@ -1933,10 +1959,6 @@ const X_NAME: u32 = 0x0106_ec90;
 /// Trait `0xfb1` of a tile (the size `00707be0` adds up).
 const TRAIT_0FB1: u32 = 0xfb1;
 
-/// `Tile::SetParent` (Xbox PDB): tile, parent, a word.
-const TILE_SET_PARENT: u32 = 0x00a0_87d0;
-/// `Menu::SetMenuTile` (Xbox PDB), on the menu: tile, a word.
-const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
 /// `00409480` on the tile: takes that menu.
 const NAME_ENTRY_MENU_FINISH: u32 = 0x0040_9480;
 /// The tile name `HandleQueuedMenuOpen` gives queued menu kind 9.
@@ -1978,11 +2000,6 @@ const MESSAGE_QUEUE_FOURTH: u32 = 0x011d_89ac;
 const TILE_VTABLE: u32 = 0x0106_ed9c;
 const TILE_RECT_VTABLE: u32 = 0x0106_ed70;
 const TILE_MENU_VTABLE: u32 = 0x0106_ed44;
-/// `Tile::~Tile` (Xbox PDB), `Tile::Release` (Xbox PDB), and
-/// `00a1eff0` (the `TileMenu` destructor).
-const TILE_DESTRUCTOR: u32 = 0x009f_f340;
-const TILE_RELEASE: u32 = 0x009f_f690;
-const TILE_MENU_DESTRUCTOR: u32 = 0x00a1_eff0;
 /// `operator delete` (`00401030`), `cdecl`.
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 const TILE_MEMBER_AT_2C_SECOND: u32 = 0x0066_b0d0;
@@ -2368,13 +2385,19 @@ pub fn initialize_tabline(
             crate::magic::methods::effectitem_query_offset(e, crate::word_as(string))
         ) != 0
         {
-            let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
-            let button = e
-                .call(
-                    MENU_RENDER_TEMPLATE,
-                    &args![menu, tile, TAB_BUTTON_TEMPLATE, 0u32],
+            let menu = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_3c90, crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))).addr();
+            let button = engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a1_ddb0,
+                crate::dispatch::menu_archive::render_template(
+                    e,
+                    crate::word_as(menu),
+                    crate::word_as(tile),
+                    crate::word_as(TAB_BUTTON_TEMPLATE),
+                    Ptr::new(0)
                 )
-                .u32();
+            )
+            .addr();
             let characters = e.mem.u32(string);
             tile_set_text(e, button, 0xfc4, characters);
             let characters = e.mem.u32(string);
@@ -2385,7 +2408,7 @@ pub fn initialize_tabline(
             );
             tile_set_int(e, button, 0xfac, count);
             tile_set_int(e, button, 0xfaa, base_index.wrapping_add(count));
-            e.call(TILE_UPDATE_ALL, &args![0u32]);
+            engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_4200, crate::dispatch::tile_graph::update_all(e, crate::word_as(0u32)); words 0u32);
             let size = tile_float(e, button, TRAIT_0FB1);
             total = total.wrapping_add(float_to_int(e, size));
             count += 1;
@@ -2406,11 +2429,23 @@ pub fn initialize_tabline(
         let divisor = count.wrapping_add(1) as i32;
         let share = super::narrow(f64::from(difference) / f64::from(divisor));
         let left_line_length = double_to_int(e, f64::from(share));
-        let trait_id = e
-            .call(TILE_TEXT_TO_TRAIT, &args![LEFT_LINE_LENGTH_NAME])
-            .u32();
+        let trait_id = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_1860,
+                crate::dispatch::text_traits::lookup(e, crate::word_as(LEFT_LINE_LENGTH_NAME))
+            )
+            .to_ne_bytes(),
+        );
         tile_set_int(e, tile, trait_id, super::bits(left_line_length));
-        let trait_id = e.call(TILE_TEXT_TO_TRAIT, &args![BUTTON_COUNT_NAME]).u32();
+        let trait_id = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_1860,
+                crate::dispatch::text_traits::lookup(e, crate::word_as(BUTTON_COUNT_NAME))
+            )
+            .to_ne_bytes(),
+        );
         tile_set_int(e, tile, trait_id, count);
 
         engine_core::typed_call!(
@@ -2439,7 +2474,14 @@ pub fn initialize_tabline(
                 dispatch::tile::child_by_name(e, Ptr::new(tile), Ptr::new(characters))
             )
             .addr();
-            let trait_id = e.call(TILE_TEXT_TO_TRAIT, &args![X_NAME]).u32();
+            let trait_id = u32::from_ne_bytes(
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a0_1860,
+                    crate::dispatch::text_traits::lookup(e, crate::word_as(X_NAME))
+                )
+                .to_ne_bytes(),
+            );
             tile_set_int(e, child, trait_id, super::bits(position));
             let size = tile_float(e, child, TRAIT_0FB1);
             position = float_to_int(e, size)
@@ -2603,8 +2645,22 @@ fn populate_item_stats(e: &mut Engine, frame: u32, item: u32, display: u32) {
     let weight_text = frame + FRAME_WEIGHT_TEXT;
 
     let mut flags: u32;
-    let title_trait = e.call(TILE_TEXT_TO_TRAIT, &args![TITLE_NAME]).u32();
-    let value_trait = e.call(TILE_TEXT_TO_TRAIT, &args![VALUE_NAME]).u32();
+    let title_trait = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(TITLE_NAME))
+        )
+        .to_ne_bytes(),
+    );
+    let value_trait = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(VALUE_NAME))
+        )
+        .to_ne_bytes(),
+    );
     let meter_trait: u32 = 0x1009;
     let mut height_a: f32 = 0.0;
     let mut height_b: f32 = 0.0;
@@ -3365,13 +3421,32 @@ pub fn interface_handle_queued_menu_open(e: &mut Engine) {
                     };
                     let current = manager(e);
                     let root = in_place::menus_root(e, current);
-                    e.call(TILE_SET_PARENT, &args![menu_tile, root, 0u32]);
+                    engine_core::typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00a0_87d0,
+                        crate::dispatch::tile_graph::set_parent(
+                            e,
+                            crate::word_as(menu_tile),
+                            crate::word_as(root),
+                            Ptr::new(0)
+                        )
+                    );
                     typed_call!(
                         super::FAMILY,
                         0x0070_7e10,
                         fn_00707e10(e, menu_tile, NAME_ENTRY_MENU_NAME)
                     );
-                    e.call(MENU_SET_MENU_TILE, &args![menu, menu_tile, 1u32]);
+                    engine_core::typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00a1_dc70,
+                        crate::dispatch::menu_archive::set_tile(
+                            e,
+                            crate::word_as(menu),
+                            crate::word_as(menu_tile),
+                            crate::word_as(1u32)
+                        );
+                        words menu, menu_tile, 1u32
+                    );
                     e.call(NAME_ENTRY_MENU_FINISH, &args![menu_tile, menu]);
                     created = true;
                 }
@@ -3465,7 +3540,11 @@ pub fn tile_get_type_name(_e: &mut Engine) -> u32 {
 /// (`009ff340`), then `operator delete` (`00401030`) when bit 0 of `flags` is
 /// set. Returns `this`.
 pub fn tile_scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    e.call(TILE_DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_f340,
+        crate::dispatch::tile_graph::destructor(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -3505,9 +3584,17 @@ pub fn tile_rect_scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u3
 pub fn fn_007099b0(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, TILE_RECT_VTABLE);
     if !typed_call!(super::FAMILY, 0x0070_9a20, fn_00709a20(e, this)) {
-        e.call(TILE_RELEASE, &args![this]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x009f_f690,
+            crate::dispatch::tile_graph::release(e, crate::word_as(this))
+        );
     }
-    e.call(TILE_DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_f340,
+        crate::dispatch::tile_graph::destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00709a20
@@ -3534,7 +3621,11 @@ pub fn tile_menu_get_type_name(_e: &mut Engine) -> u32 {
 /// destructor (`00a1eff0`), then `operator delete` (`00401030`) when bit 0
 /// of `flags` is set. Returns `this`.
 pub fn tile_menu_scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    e.call(TILE_MENU_DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_eff0,
+        crate::dispatch::tile_menu::destroy(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

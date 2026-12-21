@@ -81,11 +81,7 @@ fn query_at(
     code: u32,
     jump_offset: i32,
 ) -> u8 {
-    e.call(0x00e6_6950, &args![this,
-        scratch,
-        state,
-        code,
-        jump_offset]);
+    e.call(0x00e6_6950, &args![this, scratch, state, code, jump_offset]);
     e.mem.u8(scratch)
 }
 

@@ -66,7 +66,6 @@ const STRING_NPOS: u32 = 0x0101_73f0;
 const FLOAT_VECTOR_TIDY: u32 = 0x0065_f240;
 const FLOAT_VECTOR_PUSH: u32 = 0x0065_78e0;
 /// The destructor the linker shares between the empty classes: it does nothing (`00aa7830`).
-const TRIVIAL_DESTRUCTOR: u32 = 0x00aa_7830;
 /// `[01012054]`: the float the texture coordinate is multiplied by when flipped; `[01016248]`
 /// (0.5) and `[0102295c]` (a float read like it) the exe loads when it builds the billboard
 /// vectors; the base pointer of the wind matrices (`[011f8d88]`); the two floats of the lighting
@@ -2937,8 +2936,19 @@ pub fn expand_extents(e: &mut Engine, this: Ptr<CLeafGeometry>, extents: Ptr) {
                         )
                         .addr();
                         copy_words(e, working, result, 12);
-                        e.call(TRIVIAL_DESTRUCTOR, &args![slot + 0x18]);
-                        e.call(TRIVIAL_DESTRUCTOR, &args![slot]);
+                        engine_core::typed_call!(
+                            crate::bs_core::FAMILY,
+                            0x00aa_7830,
+                            crate::bs_core::memory_heap::fn_00aa7830(
+                                e,
+                                crate::word_as(slot + 0x18)
+                            )
+                        );
+                        engine_core::typed_call!(
+                            crate::bs_core::FAMILY,
+                            0x00aa_7830,
+                            crate::bs_core::memory_heap::fn_00aa7830(e, crate::word_as(slot))
+                        );
                     }
                     let merged = typed_call!(
                         FAMILY,
@@ -2952,10 +2962,26 @@ pub fn expand_extents(e: &mut Engine, this: Ptr<CLeafGeometry>, extents: Ptr) {
                     )
                     .addr();
                     copy_words(e, extents.addr(), merged, 12);
-                    e.call(TRIVIAL_DESTRUCTOR, &args![slot + 0x18]);
-                    e.call(TRIVIAL_DESTRUCTOR, &args![slot]);
-                    e.call(TRIVIAL_DESTRUCTOR, &args![working + 0x18]);
-                    e.call(TRIVIAL_DESTRUCTOR, &args![working]);
+                    engine_core::typed_call!(
+                        crate::bs_core::FAMILY,
+                        0x00aa_7830,
+                        crate::bs_core::memory_heap::fn_00aa7830(e, crate::word_as(slot + 0x18))
+                    );
+                    engine_core::typed_call!(
+                        crate::bs_core::FAMILY,
+                        0x00aa_7830,
+                        crate::bs_core::memory_heap::fn_00aa7830(e, crate::word_as(slot))
+                    );
+                    engine_core::typed_call!(
+                        crate::bs_core::FAMILY,
+                        0x00aa_7830,
+                        crate::bs_core::memory_heap::fn_00aa7830(e, crate::word_as(working + 0x18))
+                    );
+                    engine_core::typed_call!(
+                        crate::bs_core::FAMILY,
+                        0x00aa_7830,
+                        crate::bs_core::memory_heap::fn_00aa7830(e, crate::word_as(working))
+                    );
                 });
                 leaf = leaf.wrapping_add(1);
             }

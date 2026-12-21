@@ -214,6 +214,4 @@ pub fn the_first_types_write_their_transform_and_vectors(e: &mut Engine, this: u
     })
 }
 
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;

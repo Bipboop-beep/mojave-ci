@@ -76,7 +76,7 @@ pub fn close_vertices_are_welded_into_the_first_of_their_group(
                 },
             )
         };
-        let half = store_float(rounded(x87_load32(tolerance.to_bits()) * e.mem.f64(HALF)));
+        let half = store_float(x87_mul(x87_load32(tolerance.to_bits()), e.mem.f64(HALF)));
         let half_vector = [f32::from_bits(half); 4];
         let mut record = block;
         let mut offset = 0u32;
@@ -105,9 +105,7 @@ pub fn close_vertices_are_welded_into_the_first_of_their_group(
             }
         }
         engine_core::typed_call!(crate::havok::FAMILY, 0x00db_06c0, crate::havok::object_dispatch_helpers::support_98_box_corners_become_sortable_integers_sdk::records_are_sorted_by_their_first_word_through_temporary_blocks(e,crate::word_as(block),crate::word_as(count as u32)));
-        let tolerance_squared = store_float(rounded(
-            x87_load32(tolerance.to_bits()) * x87_load32(tolerance.to_bits()),
-        ));
+        let tolerance_squared = store_float(x87_mul(x87_load32(tolerance.to_bits()), x87_load32(tolerance.to_bits())));
         e.mem.set_u32(frame + 0x60, tolerance_squared);
         for lane in 1..4u32 {
             e.mem.set_u32(frame + 0x60 + 4 * lane, 0);
@@ -210,11 +208,7 @@ pub fn close_vertices_are_welded_into_the_first_of_their_group(
     });
 }
 
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
+use engine_core::x87::x87_store32 as store_float;
 
 use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 

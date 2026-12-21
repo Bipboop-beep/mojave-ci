@@ -68,7 +68,6 @@ const UNLOADED_FORM_BUFFER_CREATE_LOAD_BUFFER: u32 = 0x0086_6480;
 const UNLOADED_FORM_BUFFER_ADVANCED: u32 = 0x0086_6390;
 const INITIAL_DATA_KIND: u32 = 0x0084_e730;
 const HISTORY_ADD_NOTE: u32 = 0x0084_dff0;
-const IO_MANAGER_PAUSE: u32 = 0x00c3_e310;
 const CHANGED_FORM_ID_MAP_FLUSH: u32 = 0x0043_8af0;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const THREAD_FLAGS_OFFSET: u32 = 0x294;
@@ -1258,7 +1257,11 @@ fn load_game_body(
         crate::save::manager_ops::fn_00850c20(e, crate::word_as(manager))
     );
     let io_manager = e.global::<u32>(IO_MANAGER);
-    e.call(IO_MANAGER_PAUSE, &args![io_manager]);
+    engine_core::typed_call!(
+        crate::io_tasks::FAMILY,
+        0x00c3_e310,
+        crate::io_tasks::fn_00c3e310(e, crate::word_as(io_manager))
+    );
     engine_core::typed_call!(crate::save::FAMILY, 0x0084_8ca0, fn_00848ca0(e, this, true));
     engine_core::typed_call!(
         crate::save::FAMILY,
