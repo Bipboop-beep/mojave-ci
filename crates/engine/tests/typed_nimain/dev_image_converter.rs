@@ -368,6 +368,7 @@ fn lifecycle_and_reader_list() {
         super::math_world::stream_lifecycle_doubles(e);
         vec![e.mem.alloc(0xa00), c.word(0)]
     })
+    .goes_by_address(&[0x00a6_44a0])
     .run()
     .assert_same();
 

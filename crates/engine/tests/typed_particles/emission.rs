@@ -1568,6 +1568,7 @@ fn particles_mesh_position_velocity() {
         .goes_by_address(&[0x0052_4c40])
         .goes_by_address(&[0x0052_5340])
         .goes_by_address(&[0x00a8_1f90])
+        .goes_by_address(&[0x00a8_4980])
         .run()
         .assert_same();
     }

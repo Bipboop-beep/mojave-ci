@@ -6860,6 +6860,7 @@ fn game_update_script_block_tests() {
         .assert_same();
     Diff::new(entry!(0x005c_a2d0, script_blocks::on_equip(script_blocks::Command) -> bool))
         .pass(any_reference)
+        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x005c_a330, script_blocks::on_unequip(script_blocks::Command) -> bool))
@@ -7027,6 +7028,7 @@ fn game_update_script_block_bodies() {
         sb_world(e, case.word(0), false);
         vec![SB_EVENTS, case.word(1), case.word(2)]
     })
+    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
     Diff::new(entry!(
