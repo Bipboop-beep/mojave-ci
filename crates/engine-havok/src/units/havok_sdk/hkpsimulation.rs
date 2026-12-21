@@ -9,7 +9,6 @@
 //! sums and differences are taken in `double` and rounded at each `float` store, and the compares
 //! read the same flags the exe tests (NaN included).
 
-#[allow(unused_imports)]
 use crate::prelude::*;
 use crate::units::havok_sdk::hkpsimpleconstraintutil::{add, cross, mul, splat, sub};
 use crate::units::havok_sdk::hkpsphereshape::{
@@ -735,7 +734,7 @@ fn sweep_time_of_impact(e: &mut Engine, pass: AgentPass, body: u32, frame: u32) 
         let target = if target > 0.0 { target } else { 0.0 };
         let first_angle = e.call(ARC_COSINE, &args![cosine]).st0 as f32;
         let second_angle = e.call(ARC_COSINE, &args![target]).st0;
-        let angle = (f64::from(first_angle) - second_angle) as f32;
+        let angle = (x87_step(f64::from(first_angle)) - second_angle).single();
         let axis = splat((1.0 / f64::from(axis_length)) as f32);
         let axis = mul(axis, swept_axis);
         store_vec(e, frame + 0xb0, axis);

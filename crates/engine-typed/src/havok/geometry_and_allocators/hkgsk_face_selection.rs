@@ -131,7 +131,7 @@ pub fn find_closest_triangle_ov2(e: &mut Engine, point: u32, tetrahedron: u32, s
     if float_to_x87(e.mem.f32(NEAR_ZERO)) > largest {
         return -1;
     }
-    if middle * e.mem.f64(TIE_FACTOR) < largest {
+    if (engine_core::x87::x87_step(middle) * e.mem.f64(TIE_FACTOR)).value() < largest {
         return index;
     }
     // The pairs (`d_i`, `d_(i+1)`) whose entries are both at least 0 (the entries of `dots` are

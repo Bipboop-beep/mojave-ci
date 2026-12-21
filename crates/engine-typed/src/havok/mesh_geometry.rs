@@ -3320,7 +3320,8 @@ pub fn internal_inertia_tensor_computer_comp_volume_integrals(
                     } else {
                         load(e, t + 0x3c)
                     };
-                    accumulate(e, t + 0x64, f64::from(unit[0]) * selected);
+                    accumulate(
+ e, t + 0x64, (x87_step(f64::from(unit[0])) * selected).value());
                     let lanes = [axis_a, axis_b, axis_c];
                     for (group, base) in [0x68u32, 0x74, 0x80].into_iter().enumerate() {
                         for (position, lane) in lanes.into_iter().enumerate() {
