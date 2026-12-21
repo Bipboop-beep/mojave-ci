@@ -18,12 +18,8 @@ const MULTI_MAP_COUNT: u32 = 0x04;
 const MULTI_MAP_MAP: u32 = 0x0c;
 const MULTI_MAP_FREE_HEAD: u32 = 0x18;
 
-/// `hkDataObjectDict::_writeAccess` (`00dc9710`).
-/// `hkDataObjectDict::_readAccess` (`00dc_ba40`).
 /// The member type from a count (`00dc73e0`).
 const MEMBER_TYPE: u32 = 0x00dc_73e0;
-/// `StructArrayImplementation::_findOrAdd` (`00dcb5d0`).
-/// The pointer map reset (`00cb1a60`).
 
 // Typed from 00dc89d0
 /// `ArrayOfTuplesImplementation::getType`: the type of the element array (slot `4`) with the array

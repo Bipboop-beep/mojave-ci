@@ -1635,7 +1635,7 @@ args![].to_vec()
             install_router(e, &log, vec![]);
             args![].to_vec()
         })
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .run()
         .assert_same();
     }
@@ -3924,7 +3924,7 @@ mod hkbsdsocket_sdk {
                 args![].to_vec()
             })
             .goes_by_address(&[0x00ee_6d86])
-            .family(&engine_typed::havok::HAVOK)
+            .family_with_doubles(&engine_typed::havok::HAVOK)
             .run()
             .assert_same();
     }

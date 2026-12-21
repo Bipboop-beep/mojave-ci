@@ -181,8 +181,6 @@ fn point_velocity(r: Vec4, w: Vec4, linear: Vec4) -> Vec4 {
     zip(zip(first, second, |a, b| a - b), linear, |a, b| a + b)
 }
 
-/// The event constructor (`00cfcba0`, `this` = the event, ten stack words, the last a float).
-
 /// The manager's vtable, and its factory's.
 const REPORT_CONTACT_MGR_VTABLE: u32 = 0x010c_c86c;
 const REPORT_CONTACT_MGR_FACTORY_VTABLE: u32 = 0x010c_c8bc;

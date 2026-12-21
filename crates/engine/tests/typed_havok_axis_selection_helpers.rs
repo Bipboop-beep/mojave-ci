@@ -1689,7 +1689,7 @@ mod support_96_axis_info_takes_the_pivots_and_the_axis_the_index_byte_picks_vect
                 e.mem.set_u8(holder + 3, 0);
                 args![holder, 0x51u32, base_first, base_second, 0x53u32].to_vec()
             })
-            .family(&engine_typed::havok::HAVOK)
+            .family_with_doubles(&engine_typed::havok::HAVOK)
             .run()
             .assert_same();
     }

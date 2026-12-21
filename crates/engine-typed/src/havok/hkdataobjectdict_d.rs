@@ -20,9 +20,6 @@ const ARRAY_RESERVE: u32 = 0x00c9_08c0;
 /// `hkCachedHashMap<...>` lookup and insert (`0x00d8_7800`, `0x00d8_74d0`).
 const STRING_MAP_GET_WITH_DEFAULT: u32 = 0x00d8_7800;
 
-/// `ObjectTracker::findTrackedObjectsByBase` (`0x00dc_92d0`).
-/// `ObjectTracker::retractCastedObject` (`0x00dc_ab50`).
-
 /// The interned copy of `name` through the tracker's interned-name map (`+0x4c`): the copy already
 /// there, or a `strDup` of it inserted into the map. A null name stays null.
 fn intern_name(e: &mut Engine, tracker: u32, name: u32) -> u32 {

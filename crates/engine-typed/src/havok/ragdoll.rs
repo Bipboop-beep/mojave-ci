@@ -127,12 +127,6 @@ const MINUS_HALF_VECTOR: u32 = 0x010c_71e0;
 /// `hkReferencedObject::addReference` and `removeReference` (`00c90510`, `00c905b0`, `this`).
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-/// `hkpConstraintData::getConstraintInfoUtil` (`00d21a60`, cdecl `(atoms, size, info)`).
-/// `hkRotation::isOrthonormal` (`00cb2e70`, `this` = the rotation, `(result byte, epsilon)`,
-/// `RET 8`).
-/// `hkMatrix3::setMul` (`00cd55b0`, `this` = the result, `(first, second)`, `RET 8`).
-/// `hkUFloat8::operator=` (`00ca9360`, `this` = the value, a pointer to the float, `RET 4`).
-
 /// The `float` tolerance `isValid` passes to `isOrthonormal` (`01017d00`).
 const ORTHONORMAL_EPSILON: u32 = 0x0101_7d00;
 /// The `double` the float at `+0x118` must equal for `isValid` (`01024108`, `-100.0`).
