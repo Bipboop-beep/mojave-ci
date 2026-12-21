@@ -67,19 +67,12 @@ const C_CTYPE_WORD: u32 = 0x011c_1cb0;
 const C_LC_TIME: u32 = 0x011c_2a98;
 const C_LCONV: u32 = 0x011c_19d4;
 
-/// `__invoke_watson(0, 0, 0, 0, 0)`: a failed bounded copy.
-fn watson(e: &mut Engine) {
-    engine_core::typed_call!(
-        crate::crt::FAMILY,
+/// Report a failed CRT operation with no parameter metadata.
+pub(super) fn watson(e: &mut Engine) {
+    typed_call!(
+        FAMILY,
         0x00ec_7b08,
-        crate::crt::unplaced_b_g5::invoke_watson(
-            e,
-            crate::word_as(0u32),
-            crate::word_as(0u32),
-            crate::word_as(0u32),
-            crate::word_as(0u32),
-            crate::word_as(0u32)
-        )
+        super::unplaced_b_g5::invoke_watson(e, 0, 0, 0, 0, 0)
     );
 }
 

@@ -145,23 +145,7 @@ fn copy_message(e: &mut Engine, buffer: u32, size: u32, text: u32) -> u32 {
     super::unsigned(r)
 }
 
-/// `__invoke_watson(0, 0, 0, 0, 0)` after a string call that failed.
-fn watson_unless_zero(e: &mut Engine, result: u32) {
-    if result != 0 {
-        engine_core::typed_call!(
-            crate::crt::FAMILY,
-            0x00ec_7b08,
-            crate::crt::unplaced_b_g5::invoke_watson(
-                e,
-                crate::word_as(0u32),
-                crate::word_as(0u32),
-                crate::word_as(0u32),
-                crate::word_as(0u32),
-                crate::word_as(0u32)
-            )
-        );
-    }
-}
+use super::cvt::watson_unless_zero;
 
 // Typed from 00ed1165
 /// `__getptd_noexit`, cdecl: the calling thread's data block, with the last error kept across.

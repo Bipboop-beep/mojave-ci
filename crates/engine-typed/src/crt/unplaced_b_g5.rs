@@ -321,24 +321,28 @@ fn check_collate_args(
     None
 }
 
-fn with_wide_buffer(e: &mut Engine, count: u32, run: impl FnOnce(&mut Engine, u32) -> i32) -> i32 {
+fn with_wide_buffer(
+    e: &mut Engine,
+    count: u32,
+    with_buffer: impl FnOnce(&mut Engine, u32) -> i32,
+) -> i32 {
     if (count as i32) <= 0 || 0xffff_ffe0u32 / count < 2 {
-        return run(e, 0);
+        return with_buffer(e, 0);
     }
     let size = count.wrapping_mul(2).wrapping_add(8);
     if size <= 0x400 {
         e.with_stack(size, |e, block| {
             let block = block.addr();
             e.mem.set_u32(block, 0xcccc);
-            run(e, block.wrapping_add(8))
+            with_buffer(e, block.wrapping_add(8))
         })
     } else {
         let block = e.call(MALLOC, &args![size]).u32();
         if block == 0 {
-            return run(e, 0);
+            return with_buffer(e, 0);
         }
         e.mem.set_u32(block, 0xdddd);
-        run(e, block.wrapping_add(8))
+        with_buffer(e, block.wrapping_add(8))
     }
 }
 

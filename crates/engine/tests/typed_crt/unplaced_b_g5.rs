@@ -506,6 +506,23 @@ fn unplaced_b_g5_multibyte_compare_and_search() {
         .assert_same();
 }
 
+// Let ansicp parse the decimal locale code through atol and strtol.
+fn ansi_page(e: &mut Engine, info: u32, text: &'static [u8]) {
+    let ctype = e.mem.alloc(512);
+    for digit in b'0'..=b'9' {
+        e.mem.set_u16(ctype + 2 * u32::from(digit), 0x84);
+    }
+    e.mem.set_u32(info + 0xc8, ctype);
+    e.mem.set_u32(0x0126_fdf4, 1);
+    e.register_double(0x00fd_f268, move |e, a| {
+        if text.is_empty() {
+            return ret(0);
+        }
+        e.mem.set_cstr(a[2], text);
+        ret(text.len() as u32 + 1)
+    });
+}
+
 #[test]
 fn unplaced_b_g5_collate_and_compare_string() {
     // 00ee6478: crt_compare_string_a_stat (probe -> mode 1 wide stack/heap/zero-count/CPInfo + mode 2 ANSI convertcp + invalid count)
@@ -513,7 +530,8 @@ fn unplaced_b_g5_collate_and_compare_string() {
         0x00ee_6478,
         u::crt_compare_string_a_stat(Ptr, Ptr, u32, u32, i32, Ptr, i32, u32) -> i32
     ))
-    .family_with_doubles(&crt::CRT)
+    .family(&crt::CRT)
+    .family(&engine_core::typed::leaf::LEAVES)
     .family(&dispatch::DISPATCH)
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
@@ -527,7 +545,7 @@ fn unplaced_b_g5_collate_and_compare_string() {
             e.map(0x0101_1000, 0x1000);
         }
         e.mem.set_u32(0x0127_08e0, 0);
-        let locinfo = e.mem.alloc(0x20);
+        let locinfo = e.mem.alloc(0xe0);
         e.mem.set_u32(locinfo + 4, 1252);
         e.mem.set_u32(locinfo + 0x14, 0x409);
         let upd = e.mem.alloc(0x10);
@@ -573,22 +591,36 @@ fn unplaced_b_g5_collate_and_compare_string() {
             ret(want)
         });
         e.register(0x00fd_f208, |_, _| ret(1)); // CompareStringA
-        e.register_double(0x00ee_13e5, move |_, _| {
-            ret(match mode {
-                6 | 20 | 21 => 932,
-                22 => u32::MAX,
-                _ => 1252,
-            })
+        install_crt_base(e, locinfo, 0, 0);
+        e.register(0x00fd_f094, |_, _| ret(0x78));
+        ansi_page(
+            e,
+            locinfo,
+            match mode {
+                6 | 20 | 21 => b"932",
+                22 => b"",
+                _ => b"1252",
+            },
+        );
+        if !e.mem.is_mapped(0x00fd_f000) {
+            e.map(0x00fd_f000, 0x1000);
+        }
+        for import in [0x00fd_f128, 0x00fd_f170, 0x00fd_f1d8] {
+            e.mem.set_u32(import, import);
+        }
+        e.register(0x00fd_f170, |e, a| {
+            if a[5] != 0 {
+                e.mem.write(a[4], b"abc");
+            }
+            ret(3)
         });
-        e.register_double(0x00ee_142e, move |e, a| {
+        e.register_double(0x00ed_0d24, move |e, a| {
             let count = e.mem.u32(upd + 12);
             e.mem.set_u32(upd + 12, count + 1);
             if mode == count + 20 {
                 return ret(0);
             }
-            let p = e.mem.alloc(0x20);
-            e.mem.set_u32(a[3], 3);
-            ret(p)
+            ret(e.mem.alloc(a[0] * a[1]))
         });
         e.register_double(0x00ec_d1c7, move |e, a| {
             let count = e.mem.u32(upd + 12);
@@ -599,7 +631,6 @@ fn unplaced_b_g5_collate_and_compare_string() {
             ret(e.mem.alloc(a[0]))
         });
         e.register(0x00ec_d291, |_, _| ret(0));
-        e.register(0x00ec_8e14, |_, _| ret(0));
 
         let s1 = put_cstr(e, b"abc");
         let s2 = put_cstr(e, b"def");
@@ -635,16 +666,17 @@ fn unplaced_b_g5_collate_and_compare_string() {
         0x00ee_67e8,
         u::crt_compare_string_a(u32, u32, u32, Ptr, i32, Ptr, i32, u32) -> i32
     ))
-    .family_with_doubles(&crt::CRT)
+    .family(&crt::CRT)
+    .family(&engine_core::typed::leaf::LEAVES)
     .family(&dispatch::DISPATCH)
     .setup(|e, _| {
-        let locinfo = e.mem.alloc(0x20);
+        let locinfo = e.mem.alloc(0xe0);
         install_crt_base(e, locinfo, 0, 1);
         if !e.mem.is_mapped(0x0127_0000) {
             e.map(0x0127_0000, 0x1000);
         }
         e.mem.set_u32(0x0127_08e0, 2);
-        e.register(0x00ee_13e5, |_, _| ret(1252));
+        ansi_page(e, locinfo, b"1252");
         e.register(0x00fd_f208, |_, a| {
             assert_eq!(a[1], 0x1001);
             assert_eq!((a[3], a[5]), (2, 2));
@@ -663,6 +695,7 @@ fn unplaced_b_g5_collate_and_compare_string() {
         u::strnicoll_l(Ptr, Ptr, u32, u32) -> i32
     ))
     .family(&crt::CRT)
+    .family(&engine_core::typed::leaf::LEAVES)
     .family(&dispatch::DISPATCH)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
@@ -689,7 +722,8 @@ fn unplaced_b_g5_collate_and_compare_string() {
         e.mem.set_u32(locinfo + 0xcc, lower);
         install_crt_base(e, locinfo, 0, 1);
         let cmp_ret = if case.word(0) == 5 { 0 } else { 3 };
-        e.register_double(0x00fd_f138, move |_, _| ret(cmp_ret)); // CompareStringA
+        ansi_page(e, locinfo, b"1252");
+        e.register_double(0x00fd_f208, move |_, _| ret(cmp_ret)); // CompareStringA
         let a = put_cstr(e, b"alpha");
         let b = put_cstr(e, b"ALPHA");
         match case.word(0) {
@@ -710,6 +744,7 @@ fn unplaced_b_g5_collate_and_compare_string() {
         u::mbsnbicoll_l(Ptr, Ptr, u32, u32) -> i32
     ))
     .family(&crt::CRT)
+    .family(&engine_core::typed::leaf::LEAVES)
     .family(&dispatch::DISPATCH)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
@@ -739,7 +774,8 @@ fn unplaced_b_g5_collate_and_compare_string() {
         e.mem.set_u32(mb + 0xc, 0x411);
         install_crt_base(e, locinfo, mb, 1);
         let cmp_ret = if case.word(0) == 5 { 0 } else { 1 };
-        e.register_double(0x00fd_f138, move |_, _| ret(cmp_ret)); // CompareStringA
+        ansi_page(e, locinfo, b"932");
+        e.register_double(0x00fd_f208, move |_, _| ret(cmp_ret)); // CompareStringA
         let a = put_cstr(e, b"alpha");
         let b = put_cstr(e, b"beta");
         match case.word(0) {
@@ -758,11 +794,12 @@ fn unplaced_b_g5_collate_and_compare_string() {
 #[test]
 fn unplaced_b_g5_environment_functions() {
     // 00ee6924: findenv (found at index 1, not found returns -2)
-    let cmp_calls = Rc::new(Cell::new(0usize));
-    let cc = cmp_calls.clone();
+    let locale_calls = Rc::new(Cell::new(0usize));
+    let cc = locale_calls.clone();
     Diff::new(entry!(0x00ee_6924, u::findenv(u32, Ptr) -> i32))
         .family(&crt::CRT)
-        .family_with_doubles(&dispatch::DISPATCH)
+        .family(&engine_core::typed::leaf::LEAVES)
+        .family(&dispatch::DISPATCH)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(move |e, case| {
             if !e.mem.is_mapped(0x0126_f000) {
@@ -775,13 +812,13 @@ fn unplaced_b_g5_environment_functions() {
             e.mem.set_u32(env + 4, e1);
             e.mem.set_u32(env + 8, 0);
             e.mem.set_u32(0x0126_fdc8, env);
+            let loc = e.mem.alloc(0xe0);
+            let mb = e.mem.alloc(0x220);
+            let (_, ptd) = install_crt_base(e, loc, mb, 0);
             let cc1 = cc.clone();
-            e.register_double(0x00ee_63a9, move |e, a| {
+            e.register_double(0x0e7e_1000, move |_, _| {
                 cc1.set(cc1.get() + 1);
-                let n = a[2] as usize;
-                let s1 = e.mem.bytes(a[0], n);
-                let s2 = e.mem.bytes(a[1], n);
-                ret(u32::from(s1 != s2))
+                ret(ptd)
             });
             let name = if case.word(0) == 0 {
                 put_cstr(e, b"BAR")
@@ -792,14 +829,15 @@ fn unplaced_b_g5_environment_functions() {
         })
         .run()
         .assert_same();
-    assert!(cmp_calls.get() > 0);
+    assert!(locale_calls.get() >= 4);
 
     // 00ee6976: copy_environ (null + 2-entry copy)
     let dup_calls = Rc::new(Cell::new(0usize));
     let dc = dup_calls.clone();
     Diff::new(entry!(0x00ee_6976, u::copy_environ(Ptr) -> Ptr))
-        .family_with_doubles(&crt::CRT)
-        .family_with_doubles(&dispatch::DISPATCH)
+        .family(&crt::CRT)
+        .family(&engine_core::typed::leaf::LEAVES)
+        .family(&dispatch::DISPATCH)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(move |e, case| {
             e.register(0x00ed_0d24, |e, a| {
@@ -807,10 +845,9 @@ fn unplaced_b_g5_environment_functions() {
                 ret(p)
             });
             let dc1 = dc.clone();
-            e.register_double(0x00ee_6c1b, move |e, a| {
+            e.register_double(0x00ec_d1c7, move |e, a| {
                 dc1.set(dc1.get() + 1);
-                let bytes = e.mem.cstr(a[0]);
-                ret(put_cstr(e, &bytes))
+                ret(e.mem.alloc(a[0]))
             });
             if case.word(0) == 0 {
                 return vec![0];
@@ -828,6 +865,7 @@ fn unplaced_b_g5_environment_functions() {
     // 00ee63c3: wtomb_environ (2 entries -> ok, size=0 -> -1, calloc=0 -> -1, convert=0 -> -1, crtsetenv<0 -> frees)
     Diff::new(entry!(0x00ee_63c3, u::wtomb_environ() -> i32))
         .family(&crt::CRT)
+        .family(&engine_core::typed::leaf::LEAVES)
         .family(&dispatch::DISPATCH)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
@@ -872,7 +910,7 @@ fn unplaced_b_g5_environment_functions() {
                 let bytes = a[1].wrapping_mul(a[2]).max(4);
                 let fresh = e.mem.alloc(bytes);
                 if a[0] != 0 {
-                    let prev = e.mem.bytes(a[0], bytes.min(16) as usize);
+                    let prev = e.mem.bytes(a[0], bytes.min(16));
                     e.mem.write(fresh, &prev);
                 }
                 ret(fresh)
@@ -886,8 +924,9 @@ fn unplaced_b_g5_environment_functions() {
 
     // 00ee69d0: crtsetenv (null option, invalid string, replace existing, remove existing, add new + primary SetEnv ok/fail, initenv copy)
     Diff::new(entry!(0x00ee_69d0, u::crtsetenv(Ptr, u32) -> i32))
-        .family_with_doubles(&crt::CRT)
-        .family_with_doubles(&dispatch::DISPATCH)
+        .family(&crt::CRT)
+        .family(&engine_core::typed::leaf::LEAVES)
+        .family(&dispatch::DISPATCH)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .setup(|e, case| {
             if !e.mem.is_mapped(0x0126_f000) {
@@ -904,7 +943,7 @@ fn unplaced_b_g5_environment_functions() {
             e.mem.set_u32(0x0126_fdc8, if mode == 6 { 0 } else { env });
             e.mem.set_u32(0x0126_fdcc, 0);
             e.mem.set_u32(0x0126_fdd0, 0);
-            // Stubs for overridable allocators + dispatch mbschr/mbsnbicoll + Win32 SetEnvironmentVariableA
+            // Stubs for overridable allocators + Win32 SetEnvironmentVariableA
             e.register(0x00ec_d291, |_, _| ret(0));
             e.register(0x00ed_0cdf, |e, a| ret(e.mem.alloc(a[0].max(4))));
             e.register(0x00ed_0d24, |e, a| ret(e.mem.alloc((a[0] * a[1]).max(4))));
@@ -917,25 +956,9 @@ fn unplaced_b_g5_environment_functions() {
                 }
                 ret(fresh)
             });
-            e.register(0x00ee_6d2c, |e, a| {
-                let mut p = a[0];
-                loop {
-                    let b = e.mem.u8(p);
-                    if b == a[1] as u8 {
-                        return ret(p);
-                    }
-                    if b == 0 {
-                        return ret(0);
-                    }
-                    p += 1;
-                }
-            });
-            e.register(0x00ee_63a9, |e, a| {
-                let n = a[2] as usize;
-                let s1 = e.mem.bytes(a[0], n);
-                let s2 = e.mem.bytes(a[1], n);
-                ret(u32::from(s1 != s2))
-            });
+            let loc = e.mem.alloc(0xe0);
+            let mb = e.mem.alloc(0x220);
+            install_crt_base(e, loc, mb, 0);
             e.register_double(0x00fd_f1f4, move |_, _| ret(u32::from(mode != 5)));
 
             let opt = e.mem.alloc(4);

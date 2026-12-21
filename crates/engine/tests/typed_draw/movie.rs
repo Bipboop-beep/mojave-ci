@@ -1,3 +1,8 @@
+#[path = "../gamebryo/crt_thread.rs"]
+mod crt_thread;
+#[path = "../speedtree/printf_fixture.rs"]
+mod printf_fixture;
+
 use super::{obj, ret, set, vtable};
 use engine_core::{
     prelude::*,
@@ -14,7 +19,7 @@ const STUB: u32 = 0x0310_0100;
 fn reply(e: &mut Engine, addr: u32, value: u32) {
     e.register_double(addr, move |_, _| ret(value));
 }
-fn allocate(e: &mut Engine, fail: bool) {
+fn movie_heap(e: &mut Engine, fail: bool) {
     e.register_double(0x00aa_3e40, move |e, a| {
         if fail {
             return ret(0);
@@ -27,15 +32,19 @@ fn allocate(e: &mut Engine, fail: bool) {
         e.mem.set_u32(a[1], 0xfdfe_1122);
         ret(0)
     });
+    let tls = e.tls();
+    set(e, tls + 0x2b4, 0x1234);
+    reply(e, 0x005b_5e40, 0);
+}
+fn allocate(e: &mut Engine, fail: bool) {
+    movie_heap(e, fail);
     e.register(0x00ec_1f20, |e, a| {
         e.mem.write(a[0], &[0; 40]);
         ret(a[0])
     });
-    for addr in [0x00ec_1f40, 0x00ec_1fb0, 0x00ec_1fd0, 0x005b_5e40] {
+    for addr in [0x00ec_1f40, 0x00ec_1fb0, 0x00ec_1fd0] {
         reply(e, addr, 0);
     }
-    let tls = e.tls();
-    set(e, tls + 0x2b4, 0x1234);
 }
 fn open_movie_env(e: &mut Engine, opened_handle: u32) -> u32 {
     for page in [0x010f_1000u32, 0x0126_f000] {
@@ -59,6 +68,14 @@ fn open_movie_env(e: &mut Engine, opened_handle: u32) -> u32 {
     reply(e, STUB + 0x34, 0);
     reply(e, STUB + 0x38, 42);
     let mgr = obj(e, 0x54, mgr_vt);
+    let map_vt = vtable(e, &[(4, STUB + 0x40)]);
+    reply(e, STUB + 0x40, 0);
+    set(e, mgr + 0x40, map_vt);
+    set(e, mgr + 0x44, 1);
+    let buckets = e.mem.alloc(4);
+    set(e, mgr + 0x48, buckets);
+    reply(e, STUB + 0x44, 0);
+    set(e, mgr + 0x1c, STUB + 0x44);
     set(e, SETTINGS, mgr);
     let name = e.mem.alloc(0x10);
     e.mem.write(name, b"intro.bik\0");
@@ -456,21 +473,6 @@ fn sequence_threads() {
         .setup(|e, _| vec![thread(e), 0x7834])
         .run()
         .assert_same();
-
-    Diff::new(entry!(0x00ec_2ca0, movie::load_movie(u32) -> u32))
-        .family(&DRAW)
-        .family(&crt::CRT)
-        .family(&dispatch::DISPATCH)
-        .goes_by_address(&[0x00ec_1f20])
-        .inputs(&[Input::Flag])
-        .setup(|e, c| {
-            allocate(e, c.word(0) != 0);
-            thread(e);
-            let name = open_movie_env(e, 0x1234);
-            vec![name]
-        })
-        .run()
-        .assert_same();
 }
 fn player(e: &mut Engine, sound: u32) -> u32 {
     e.map(0x00fd_f000, 0x1000);
@@ -564,20 +566,6 @@ fn player_lifetime() {
             set(e, p + 12, m * c.word(0));
             set(e, p + 16, c.word(1) * 0x1234);
             vec![p]
-        })
-        .run()
-        .assert_same();
-
-    Diff::new(entry!(0x00ec_2200, movie::open_file(Ptr, u32, u32, u32, u32) -> u8))
-        .family(&DRAW)
-        .family(&crt::CRT)
-        .family(&dispatch::DISPATCH)
-        .goes_by_address(&[0x00ec_1f20, 0x00ec_1f40])
-        .inputs(&[Input::Flag, Input::Flag])
-        .setup(|e, c| {
-            allocate(e, c.word(0) != 0);
-            let name = open_movie_env(e, if c.word(1) != 0 { 0x1234 } else { 0 });
-            vec![e.mem.alloc(0x54), name, 0, 0, 0]
         })
         .run()
         .assert_same();
@@ -1087,6 +1075,39 @@ fn movie_frames() {
                 ret(0)
             });
             vec![p, names]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn open_and_publish_movie() {
+    Diff::new(entry!(0x00ec_2ca0, movie::load_movie(u32) -> u32))
+        .family(&DRAW)
+        .family(&crt::CRT)
+        .family(&dispatch::DISPATCH)
+        .inputs(&[Input::Flag])
+        .setup(|e, c| {
+            movie_heap(e, c.word(0) != 0);
+            thread(e);
+            crt_thread::install(e);
+            let name = open_movie_env(e, 0x1234);
+            // A wildcard makes the native stat path reject the name before opening a file.
+            e.mem.set_cstr(0x010f_1fe8, b"*?");
+            e.mem.set_cstr(name, b"intro*.bik");
+            vec![name]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00ec_2200, movie::open_file(Ptr, u32, u32, u32, u32) -> u8))
+        .family(&DRAW)
+        .family(&crt::CRT)
+        .family(&dispatch::DISPATCH)
+        .inputs(&[Input::Flag, Input::Flag])
+        .setup(|e, c| {
+            movie_heap(e, c.word(0) != 0);
+            let name = open_movie_env(e, if c.word(1) != 0 { 0x1234 } else { 0 });
+            vec![e.mem.alloc(0x54), name, 0, 0, 0]
         })
         .run()
         .assert_same();

@@ -57,21 +57,7 @@ const EINVAL: u32 = 0x16;
 /// Milliseconds in a day.
 const DAY_MS: i32 = 0x0526_5c00;
 
-/// `_invoke_watson(0, 0, 0, 0, 0)`, which a failing `_get_` accessor leads to.
-fn watson(e: &mut Engine) {
-    engine_core::typed_call!(
-        crate::crt::FAMILY,
-        0x00ec_7b08,
-        crate::crt::unplaced_b_g5::invoke_watson(
-            e,
-            crate::word_as(0u32),
-            crate::word_as(0u32),
-            crate::word_as(0u32),
-            crate::word_as(0u32),
-            crate::word_as(0u32)
-        )
-    );
-}
+use super::locale2::watson;
 
 /// `*_errno() = code`.
 fn set_errno(e: &mut Engine, code: u32) {

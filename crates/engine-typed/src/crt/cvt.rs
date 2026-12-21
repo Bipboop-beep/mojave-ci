@@ -57,21 +57,10 @@ const CTYPE_SPACE: u32 = 8;
 const EINVAL: u32 = 0x16;
 const ERANGE: u32 = 0x22;
 
-/// `__invoke_watson(0, 0, 0, 0, 0)` when a `strcpy_s` answered nonzero.
-fn watson_unless_zero(e: &mut Engine, result: u32) {
+/// Report a nonzero result from a bounded CRT string operation.
+pub(super) fn watson_unless_zero(e: &mut Engine, result: u32) {
     if result != 0 {
-        engine_core::typed_call!(
-            crate::crt::FAMILY,
-            0x00ec_7b08,
-            crate::crt::unplaced_b_g5::invoke_watson(
-                e,
-                crate::word_as(0u32),
-                crate::word_as(0u32),
-                crate::word_as(0u32),
-                crate::word_as(0u32),
-                crate::word_as(0u32)
-            )
-        );
+        super::locale2::watson(e);
     }
 }
 

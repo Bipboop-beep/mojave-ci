@@ -476,16 +476,26 @@ fn unplaced_b_g5_convex_vertices_threads_and_forwarder() {
     // 00dcb0b0: forward_vslot_18 (raw variadic tail forwarder)
     Diff::new((0x00dc_b0b0, u::forward_vslot_18 as AbiFn))
         .family(&havok::HAVOK)
-        .setup(|e, _| {
-            e.register(0x00ff_6050, |_, a| Ret {
-                eax: a[0] ^ a[1] ^ a[2],
-                edx: a[3],
-                ..Ret::default()
-            });
+        .inputs(&[Input::Flag])
+        .setup(|e, case| {
             let inner = make_obj_vt(e, &[(0x18, 0x00ff_6050)]);
             let outer = e.mem.alloc(0x10);
             e.mem.set_u32(outer + 0xc, inner);
-            vec![outer, 0x1111_2222, 0x3333_4444, 0x5555_6666]
+            let mut words = vec![outer];
+            if case.word(0) != 0 {
+                words.extend([0x1111_2222, 0x3333_4444, 0x5555_6666]);
+            }
+            let expected = words[1..].to_vec();
+            e.register_double(0x00ff_6050, move |_, a| {
+                assert_eq!(a[0], inner);
+                assert_eq!(&a[1..], expected.as_slice());
+                Ret {
+                    eax: 0x4321_9876,
+                    edx: 0xfedc_ba98,
+                    ..Ret::default()
+                }
+            });
+            words
         })
         .run()
         .assert_same();
