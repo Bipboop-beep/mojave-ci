@@ -5,23 +5,33 @@ use engine_core::extend::{jip_patches, Owner, SiteSlot};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::leaf;
+use engine_typed::ai::AI;
+use engine_typed::ai_queries::AI_QUERIES;
+use engine_typed::cell_refs::CELL_REFS;
+use engine_typed::crt::CRT;
+use engine_typed::dispatch::DISPATCH;
+use engine_typed::draw::DRAW;
+use engine_typed::draw_f::DRAW_F;
+use engine_typed::env::ENV;
+use engine_typed::extra_data::EXTRA_DATA;
+use engine_typed::forms::FORMS;
+use engine_typed::game_update::GAME_UPDATE;
 use engine_typed::havok::{unplaced_a_006, HAVOK};
+use engine_typed::magic::MAGIC;
+use engine_typed::multibound::MULTIBOUND;
+use engine_typed::nimain::NIMAIN;
+use engine_typed::pathing::PATHING;
+use engine_typed::save::SAVE;
+use engine_typed::scene::SCENE;
+use engine_typed::scripts::SCRIPTS;
 
-const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
-const SENTINEL: u8 = 0x6b;
+#[path = "../unplaced_a_006/fixtures.rs"]
+mod fixtures;
+use fixtures::{alloc_sentinel, make_log, push_log};
 
-/// Fractional, asymmetric, signed-zero, subnormal, quiet-NaN and signaling-NaN float bits.
-const FLOAT_BITS: &[u32] = &[
-    0x3fb0_0000, // 1.375
-    0xc028_0000, // -2.625
-    0x3ea0_0000, // 0.3125
-    0x3e2a_aaab, // ~1/6
-    0x8000_0000, // -0.0
-    0x0000_0001, // smallest positive subnormal
-    0x7fc0_1234, // qNaN
-    0x7f80_0001, // +sNaN
-    0xff80_0007, // -sNaN
-];
+#[path = "../unplaced_a_006/floats.rs"]
+mod floats;
+use floats::{FLOAT_BITS, ROUNDING_BY_THREAD};
 
 const SET_FROM_HK: u32 = 0x004a_3f10;
 const PROXY_HOLDER: u32 = 0x0062_1a90;
@@ -53,48 +63,6 @@ const TES_SINGLETON_GLOBAL: u32 = 0x011d_ea10;
 
 const VT_BASE: u32 = 0x00fe_9000;
 
-fn alloc_sentinel(e: &mut Engine, size: u32) -> u32 {
-    let addr = e.mem.alloc(size);
-    for i in 0..size {
-        e.mem.set_u8(addr + i, SENTINEL);
-    }
-    addr
-}
-
-fn make_log(e: &mut Engine) -> u32 {
-    let log = alloc_sentinel(e, 0x600);
-    e.mem.set_u32(log, 0);
-    log
-}
-
-fn push_log(e: &mut Engine, log: u32, tag: u32, a: u32, b: u32) {
-    let n = e.mem.u32(log);
-    if n < 0x60 {
-        e.mem.set_u32(log + 4 + n * 12, tag);
-        e.mem.set_u32(log + 8 + n * 12, a);
-        e.mem.set_u32(log + 12 + n * 12, b);
-        e.mem.set_u32(log, n + 1);
-    }
-}
-
-fn havok_diff(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry).family(&HAVOK)
-}
-
-fn havok_doubles_diff(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry).family_with_doubles(&HAVOK)
-}
-
-fn havok_float_diff(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .family(&HAVOK)
-        .control_words(ROUNDING_BY_THREAD)
-}
-
-fn havok_leaf_diff(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry).family(&HAVOK).family(&leaf::LEAVES)
-}
-
 fn map_bound_constants(e: &mut Engine, lowest_bits: u32, highest_bits: u32, z_bump_bits: u32) {
     e.map(LOWEST_FLOAT_GLOBAL, 4);
     e.map(HIGHEST_FLOAT_GLOBAL, 4);
@@ -106,16 +74,16 @@ fn map_bound_constants(e: &mut Engine, lowest_bits: u32, highest_bits: u32, z_bu
 
 #[test]
 fn acoustic_space_listener_construct_initializes_listener_and_map() {
-    havok_doubles_diff(entry!(
+    Diff::new(entry!(
         0x0061_f460,
         unplaced_a_006::acoustic_space_listener_construct(Ptr) -> Ptr
     ))
-    .goes_by_address(&[0x004e_e810])
-    .inputs(&[Input::Of(&[0, 1])])
+    .family_with_doubles(&HAVOK)
+    .family_with_doubles(&DISPATCH)
     .setup(|e, _| {
         let log = make_log(e);
         let this = alloc_sentinel(e, 0x40);
-        e.register(0x004e_e810, move |e, a| {
+        e.register_double(0x004e_e810, move |e, a| {
             push_log(e, log, 0xe810, a[0], 0);
             e.mem.set_u32(a[0], 0);
             e.mem.set_u32(a[0] + 4, 0);
@@ -134,16 +102,17 @@ fn acoustic_space_listener_construct_initializes_listener_and_map() {
 
 #[test]
 fn bhk_entity_listener_construct_sets_vtable_owner_and_flag() {
-    havok_diff(entry!(
+    Diff::new(entry!(
         0x0061_f4d0,
         unplaced_a_006::bhk_entity_listener_construct(Ptr, u32) -> Ptr
     ))
-    .goes_by_address(&[0x004e_e810])
+    .family(&HAVOK)
+    .family_with_doubles(&DISPATCH)
     .inputs(&[Input::Of(&[0, 0x1234_5678, 0xffff_ffff])])
     .setup(|e, case| {
         let log = make_log(e);
         let this = alloc_sentinel(e, 0x20);
-        e.register(0x004e_e810, move |e, a| {
+        e.register_double(0x004e_e810, move |e, a| {
             push_log(e, log, 0xe810, a[0], 0);
             e.mem.set_u32(a[0], 0);
             e.mem.set_u32(a[0] + 4, 0);
@@ -157,20 +126,22 @@ fn bhk_entity_listener_construct_sets_vtable_owner_and_flag() {
 
 #[test]
 fn bhk_entity_listener_deleting_destruct_respects_delete_bit() {
-    havok_diff(entry!(
+    Diff::new(entry!(
         0x0061_f550,
         unplaced_a_006::bhk_entity_listener_deleting_destruct(Ptr, u32) -> Ptr
     ))
-    .goes_by_address(&[0x0055_45f0, 0x0040_1030])
+    .family(&HAVOK)
+    .family_with_doubles(&CELL_REFS)
+    .family_with_doubles(&DRAW_F)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let log = make_log(e);
         let this = alloc_sentinel(e, 0x20);
-        e.register(0x0055_45f0, move |e, a| {
+        e.register_double(0x0055_45f0, move |e, a| {
             push_log(e, log, 0x45f0, a[0], 0);
             Ret::default()
         });
-        e.register(0x0040_1030, move |e, a| {
+        e.register_double(0x0040_1030, move |e, a| {
             push_log(e, log, 0x1030, a[0], 0);
             Ret::default()
         });
@@ -182,11 +153,11 @@ fn bhk_entity_listener_deleting_destruct_respects_delete_bit() {
 
 #[test]
 fn hkp_entity_listener_construct_writes_vtable() {
-    havok_diff(entry!(
+    Diff::new(entry!(
         0x0061_f580,
         unplaced_a_006::hkp_entity_listener_construct(Ptr) -> Ptr
     ))
-    .inputs(&[Input::Of(&[0, 1])])
+    .family(&HAVOK)
     .setup(|e, _| vec![alloc_sentinel(e, 0x10)])
     .run()
     .assert_same();
@@ -194,11 +165,12 @@ fn hkp_entity_listener_construct_writes_vtable() {
 
 #[test]
 fn bhk_world_from_hk_world_handles_null_and_nonnull() {
-    havok_diff(entry!(
+    Diff::new(entry!(
         0x0062_1480,
         unplaced_a_006::bhk_world_from_hk_world(Ptr) -> u32
     ))
-    .goes_by_address(&[0x0062_14b0])
+    .family(&HAVOK)
+    .family_with_doubles(&AI)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.register(0x0062_14b0, |e, a| e.mem.u32(a[0] + 0x10).into_ret());
@@ -217,39 +189,26 @@ fn bhk_world_from_hk_world_handles_null_and_nonnull() {
 
 #[test]
 fn character_proxy_point_query_covers_camera_x87_and_dispatch_paths() {
-    havok_doubles_diff(entry!(
+    Diff::new(entry!(
         0x0062_14d0,
         unplaced_a_006::character_proxy_point_query(u32, u32, u32, u32, u32) -> bool
     ))
+    .family_with_doubles(&HAVOK)
     .family(&leaf::LEAVES)
     .control_words(ROUNDING_BY_THREAD)
-    .goes_by_address(&[
-        0x0045_bb80,
-        0x0043_9ef0,
-        0x0045_7990,
-        0x0040_3e20,
-        0x004a_3e00,
-        0x0093_06d0,
-        0x0045_8700,
-        0x0045_86d0,
-        0x0056_0d30,
-        0x004a_3e90,
-        0x0052_ce20,
-        0x0043_b560,
-        0x0046_0140,
-        0x0054_1c80,
-        0x004f_b070,
-        0x0053_7e90,
-        0x0040_7840,
-        0x004a_e6c0,
-        0x0043_b230,
-        0x0056_09f0,
-        0x0048_3710,
-        0x004a_e750,
-        0x00a2_9680,
-    ])
+    .family_with_doubles(&AI)
+    .family_with_doubles(&CELL_REFS)
+    .family_with_doubles(&CRT)
+    .family_with_doubles(&DISPATCH)
+    .family_with_doubles(&DRAW)
+    .family_with_doubles(&FORMS)
+    .family_with_doubles(&GAME_UPDATE)
+    .family_with_doubles(&MAGIC)
+    .family_with_doubles(&PATHING)
+    .family_with_doubles(&SAVE)
+    .family_with_doubles(&SCENE)
     .inputs(&[
-        Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),
+        Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]),
         Input::Of(&[0x3fb0_0000, 0x3ea0_0000, 0x3e2a_aaab, 0x7f80_0001]),
     ])
     .setup(|e, case| {
@@ -266,11 +225,11 @@ fn character_proxy_point_query_covers_camera_x87_and_dispatch_paths() {
         let f6d4 = VT_BASE + 0x10;
         e.mem.set_u32(player_vt + 0x6d4, f6d4);
         e.mem.set_u32(player_obj, player_vt);
-        e.mem.set_u32(process + 0x68, player_obj);
+        e.mem.set_u32(process + 0x68, if s == 8 { 0 } else { player_obj });
         e.set_global(PLAYER_PROCESS_GLOBAL, if s == 0 { 0 } else { process });
 
         let target_node = alloc_sentinel(e, 0x20);
-        e.register(f6d4, move |_, _| target_node.into_ret());
+        e.register_double(f6d4, move |_, _| if s == 9 { 0 } else { target_node }.into_ret());
 
         let this = alloc_sentinel(e, 0x20);
         let member0 = alloc_sentinel(e, 0x20);
@@ -289,10 +248,10 @@ fn character_proxy_point_query_covers_camera_x87_and_dispatch_paths() {
         e.mem.set_u32(proxy_vt + 0x94, f94);
         let proxy_obj = alloc_sentinel(e, 0x20);
         e.mem.set_u32(proxy_obj, proxy_vt);
-        e.register(f94, move |_, _| 0x5555u32.into_ret());
+        e.register_double(f94, move |_, _| 0x5555u32.into_ret());
 
         let dispatch_fn = VT_BASE + 0x18;
-        e.register(dispatch_fn, move |e, a| {
+        e.register_double(dispatch_fn, move |e, a| {
             push_log(e, log, 0xd150, a[0], a[1]);
             Ret::default()
         });
@@ -314,7 +273,7 @@ fn character_proxy_point_query_covers_camera_x87_and_dispatch_paths() {
 
         // HAVOK doubles (non-target functions in HAVOK)
         e.register_double(0x0062_1240, move |_, _| {
-            u32::from(matches!(s, 0 | 1 | 2)).into_ret()
+            u32::from(matches!(s, 0..=2 | 8 | 9)).into_ret()
         });
         e.register_double(0x0062_1a40, move |_, _| (position + 4).into_ret());
         e.register_double(0x0062_0ff0, move |e, a| {
@@ -335,12 +294,12 @@ fn character_proxy_point_query_covers_camera_x87_and_dispatch_paths() {
         });
 
         // External / unconverted callees
-        e.register(0x0045_bb80, move |_, _| position.into_ret());
+        e.register_double(0x0045_bb80, move |_, _| position.into_ret());
         e.register(0x0043_9ef0, |e, a| {
             e.mem.set_f32(a[1], 1.5);
             a[1].into_ret()
         });
-        e.register(0x0045_7990, move |_, _| Ret {
+        e.register_double(0x0045_7990, move |_, _| Ret {
             st0: if s == 1 { 7.625 } else { 19.125 },
             ..Ret::default()
         });
@@ -349,11 +308,11 @@ fn character_proxy_point_query_covers_camera_x87_and_dispatch_paths() {
             e.mem.set_f32(a[0] + 8, 5.1875);
             a[0].into_ret()
         });
-        e.register(SET_FROM_HK, move |e, a| {
+        e.register_double(SET_FROM_HK, move |e, a| {
             e.mem.set_f32(a[0] + 8, if s == 4 { 8.25 } else { 2.125 });
             Ret::default()
         });
-        e.register(0x0093_06d0, move |_, _| {
+        e.register_double(0x0093_06d0, move |_, _| {
             if matches!(s, 3 | 4) {
                 subject.into_ret()
             } else {
@@ -373,26 +332,26 @@ fn character_proxy_point_query_covers_camera_x87_and_dispatch_paths() {
         e.register(0x004a_3e90, |_, a| {
             let v = f32::from_bits(a[0]);
             Ret {
-                st0: f64::from(v * 0.142875f32),
+                st0: x87_load32(x87_mul_store32(v.to_bits(), 0.142875f32.to_bits())),
                 ..Ret::default()
             }
         });
-        e.register(0x0052_ce20, move |e, a| {
+        e.register_double(0x0052_ce20, move |e, a| {
             push_log(e, log, 0xce20, a[0], a[1]);
             e.mem.set_u32(a[0], a[1]);
             Ret::default()
         });
-        e.register(0x0043_b560, move |_, _| model_first.into_ret());
-        e.register(PROXY_HOLDER, move |_, _| model_second_holder.into_ret());
+        e.register_double(0x0043_b560, move |_, _| model_first.into_ret());
+        e.register_double(PROXY_HOLDER, move |_, _| model_second_holder.into_ret());
         e.register(0x0046_0140, |_, a| (a[0] + 0x10).into_ret());
-        e.register(PROXY_CELL_HANDLE, move |_, _| {
+        e.register_double(PROXY_CELL_HANDLE, move |_, _| {
             if s == 5 { 0 } else { proxy_obj }.into_ret()
         });
         e.register(0x0054_1c80, |_, a| a[0].into_ret());
-        e.register(0x004f_b070, move |_, _| {
+        e.register_double(0x004f_b070, move |_, _| {
             if s == 6 { 0 } else { source_tbl }.into_ret()
         });
-        e.register(0x0053_7e90, move |e, a| {
+        e.register_double(0x0053_7e90, move |e, a| {
             push_log(e, log, 0x7e90, a[0], a[1]);
             Ret::default()
         });
@@ -400,12 +359,12 @@ fn character_proxy_point_query_covers_camera_x87_and_dispatch_paths() {
         e.register(0x004a_e6c0, |_, _| 0x8888u32.into_ret());
         e.register(0x0043_b230, |e, a| e.mem.u32(a[0]).into_ret());
         e.register(0x0056_09f0, |e, a| u32::from(e.mem.u8(a[0])).into_ret());
-        e.register(0x0048_3710, move |e, a| {
+        e.register_double(0x0048_3710, move |e, a| {
             push_log(e, log, 0x3710, a[0], 0);
             Ret::default()
         });
         e.register(0x004a_e750, |_, _| 0x6666u32.into_ret());
-        e.register(0x00a2_9680, move |e, a| {
+        e.register_double(0x00a2_9680, move |e, a| {
             push_log(e, log, 0x9680, a[0], 0);
             Ret::default()
         });
@@ -413,7 +372,7 @@ fn character_proxy_point_query_covers_camera_x87_and_dispatch_paths() {
             st0: f64::from(1.625f32),
             ..Ret::default()
         });
-        e.register(CONTROLLER_WRITE_FLOAT, move |e, a| {
+        e.register_double(CONTROLLER_WRITE_FLOAT, move |e, a| {
             push_log(e, log, 0x1b20, a[0], a[1]);
             Ret::default()
         });
@@ -426,11 +385,13 @@ fn character_proxy_point_query_covers_camera_x87_and_dispatch_paths() {
 
 #[test]
 fn proxy_query_block_set_float_quiets_snan_and_forwards() {
-    havok_float_diff(entry!(
+    Diff::new(entry!(
         0x0062_18d0,
         unplaced_a_006::proxy_query_block_set_float(u32, u32)
     ))
-    .goes_by_address(&[0x0052_ce20])
+    .family(&HAVOK)
+    .control_words(ROUNDING_BY_THREAD)
+    .family_with_doubles(&FORMS)
     .inputs(&[Input::Of(FLOAT_BITS)])
     .setup(|e, case| {
         let this = alloc_sentinel(e, 0x20);
@@ -446,10 +407,11 @@ fn proxy_query_block_set_float_quiets_snan_and_forwards() {
 
 #[test]
 fn collision_dispatch_table_lookup_indexes_table() {
-    havok_diff(entry!(
+    Diff::new(entry!(
         0x0062_18f0,
         unplaced_a_006::collision_dispatch_table_lookup(u32, u32, u32) -> u32
     ))
+    .family(&HAVOK)
     .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 5, 19])])
     .setup(|e, case| {
         let tbl = alloc_sentinel(e, 0xb00);
@@ -468,11 +430,12 @@ fn collision_dispatch_table_lookup_indexes_table() {
 
 #[test]
 fn proxy_query_block_construct_calls_subconstructors() {
-    havok_leaf_diff(entry!(
+    Diff::new(entry!(
         0x0062_1930,
         unplaced_a_006::proxy_query_block_construct(u32) -> u32
     ))
-    .inputs(&[Input::Of(&[0, 1])])
+    .family(&HAVOK)
+    .family(&leaf::LEAVES)
     .setup(|e, _| vec![alloc_sentinel(e, 0x50)])
     .run()
     .assert_same();
@@ -480,11 +443,12 @@ fn proxy_query_block_construct_calls_subconstructors() {
 
 #[test]
 fn vector_triple_construct_returns_this() {
-    havok_leaf_diff(entry!(
+    Diff::new(entry!(
         0x0062_1990,
         unplaced_a_006::vector_triple_construct(u32) -> u32
     ))
-    .inputs(&[Input::Of(&[0, 1])])
+    .family(&HAVOK)
+    .family(&leaf::LEAVES)
     .setup(|e, _| vec![alloc_sentinel(e, 0x30)])
     .run()
     .assert_same();
@@ -492,11 +456,12 @@ fn vector_triple_construct_returns_this() {
 
 #[test]
 fn proxy_touch_world_slot_handles_null_and_nonnull_slot_result() {
-    havok_diff(entry!(
+    Diff::new(entry!(
         0x0062_19c0,
         unplaced_a_006::proxy_touch_world_slot(u32)
     ))
-    .goes_by_address(&[0x0048_3710])
+    .family(&HAVOK)
+    .family_with_doubles(&DISPATCH)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let log = make_log(e);
@@ -504,8 +469,8 @@ fn proxy_touch_world_slot_handles_null_and_nonnull_slot_result() {
         let f94 = VT_BASE + 0x20;
         e.mem.set_u32(vt + 0x94, f94);
         let answer = if case.word(0) == 0 { 0 } else { 0x3344_5566 };
-        e.register(f94, move |_, _| answer.into_ret());
-        e.register(0x0048_3710, move |e, a| {
+        e.register_double(f94, move |_, _| answer.into_ret());
+        e.register_double(0x0048_3710, move |e, a| {
             push_log(e, log, 0x3710, a[0], 0);
             Ret::default()
         });
@@ -519,12 +484,14 @@ fn proxy_touch_world_slot_handles_null_and_nonnull_slot_result() {
 
 #[test]
 fn proxy_move_phantom_handles_null_and_moves_phantom() {
-    havok_doubles_diff(entry!(
+    Diff::new(entry!(
         0x0062_19f0,
         unplaced_a_006::proxy_move_phantom(u32, u32)
     ))
+    .family_with_doubles(&HAVOK)
     .control_words(ROUNDING_BY_THREAD)
-    .goes_by_address(&[0x004a_e750, 0x00a2_9680])
+    .family_with_doubles(&CRT)
+    .family_with_doubles(&DISPATCH)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let log = make_log(e);
@@ -534,8 +501,8 @@ fn proxy_move_phantom_handles_null_and_moves_phantom() {
         e.mem.set_f32(pos + 4, -2.625);
         e.mem.set_f32(pos + 8, 0.3125);
         let phantom = if case.word(0) == 0 { 0 } else { 0x7777_0001 };
-        e.register(0x004a_e750, move |_, _| phantom.into_ret());
-        e.register(0x00a2_9680, move |e, a| {
+        e.register_double(0x004a_e750, move |_, _| phantom.into_ret());
+        e.register_double(0x00a2_9680, move |e, a| {
             push_log(e, log, 0x9680, a[0], 0);
             Ret::default()
         });
@@ -551,11 +518,11 @@ fn proxy_move_phantom_handles_null_and_moves_phantom() {
 
 #[test]
 fn island_activation_listener_destruct_restores_vtable() {
-    havok_diff(entry!(
+    Diff::new(entry!(
         0x0062_4210,
         unplaced_a_006::island_activation_listener_destruct(Ptr)
     ))
-    .inputs(&[Input::Of(&[0, 1])])
+    .family(&HAVOK)
     .setup(|e, _| vec![alloc_sentinel(e, 0x10)])
     .run()
     .assert_same();
@@ -563,16 +530,16 @@ fn island_activation_listener_destruct_restores_vtable() {
 
 #[test]
 fn fo_island_listener_destruct_restores_both_bases() {
-    havok_diff(entry!(
+    Diff::new(entry!(
         0x0062_4230,
         unplaced_a_006::fo_island_listener_destruct(Ptr)
     ))
-    .goes_by_address(&[0x0055_4650])
-    .inputs(&[Input::Of(&[0, 1])])
+    .family(&HAVOK)
+    .family_with_doubles(&CELL_REFS)
     .setup(|e, _| {
         let log = make_log(e);
         let this = alloc_sentinel(e, 0x10);
-        e.register(0x0055_4650, move |e, a| {
+        e.register_double(0x0055_4650, move |e, a| {
             push_log(e, log, 0x4650, a[0], 0);
             e.mem.set_u32(a[0], 0x0102_f13c);
             Ret::default()
@@ -585,10 +552,11 @@ fn fo_island_listener_destruct_restores_both_bases() {
 
 #[test]
 fn fo_island_listener_attach_handles_null_world_and_null_this() {
-    havok_doubles_diff(entry!(
+    Diff::new(entry!(
         0x0062_42a0,
         unplaced_a_006::fo_island_listener_attach(Ptr, Ptr)
     ))
+    .family_with_doubles(&HAVOK)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let log = make_log(e);
@@ -614,10 +582,11 @@ fn fo_island_listener_attach_handles_null_world_and_null_this() {
 
 #[test]
 fn fo_island_listener_detach_handles_null_world_and_null_this() {
-    havok_doubles_diff(entry!(
+    Diff::new(entry!(
         0x0062_42f0,
         unplaced_a_006::fo_island_listener_detach(Ptr, Ptr)
     ))
+    .family_with_doubles(&HAVOK)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let log = make_log(e);
@@ -643,26 +612,20 @@ fn fo_island_listener_detach_handles_null_world_and_null_this() {
 
 #[test]
 fn fo_island_listener_on_entity_covers_active_inactive_and_layer_paths() {
-    havok_doubles_diff(entry!(
+    Diff::new(entry!(
         0x0062_4340,
         unplaced_a_006::fo_island_listener_on_entity(Ptr, Ptr)
     ))
+    .family_with_doubles(&HAVOK)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0056_09f0,
-        0x004b_5a50,
-        0x0056_f930,
-        0x008d_6f30,
-        0x0054_97a0,
-        0x008c_7aa0,
-        0x0054_abd0,
-        0x0046_0140,
-        0x0043_b540,
-        0x008c_71b0,
-        0x004b_5a80,
-        0x0043_b300,
-    ])
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
+    .family_with_doubles(&AI)
+    .family_with_doubles(&AI_QUERIES)
+    .family_with_doubles(&CELL_REFS)
+    .family_with_doubles(&DISPATCH)
+    .family_with_doubles(&DRAW_F)
+    .family_with_doubles(&FORMS)
+    .family_with_doubles(&SCENE)
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
     .setup(|e, case| {
         let s = case.word(0);
         let log = make_log(e);
@@ -695,32 +658,32 @@ fn fo_island_listener_on_entity_covers_active_inactive_and_layer_paths() {
         e.mem.set_u32(cell_obj, obj_vt);
         e.mem.set_u32(body, obj_vt);
 
-        e.register(f100, move |_, _| u32::from(s == 3).into_ret());
-        e.register(f150, move |_, _| u32::from(s == 1).into_ret());
-        e.register(f1d0, move |_, _| node3d.into_ret());
-        e.register(fdc, move |e, a| {
+        e.register_double(f100, move |_, _| u32::from(s == 3).into_ret());
+        e.register_double(f150, move |_, _| u32::from(s == 1).into_ret());
+        e.register_double(f1d0, move |_, _| node3d.into_ret());
+        e.register_double(fdc, move |e, a| {
             push_log(e, log, 0xdc, a[0], a[1]);
             Ret::default()
         });
-        e.register(fe4, move |e, a| {
+        e.register_double(fe4, move |e, a| {
             push_log(e, log, 0xe4, a[0], a[1]);
             Ret::default()
         });
 
         e.register_double(0x00c9_bff0, move |e, a| {
-            e.mem.set_u8(a[1], u8::from(matches!(s, 1 | 2 | 3)));
+            e.mem.set_u8(a[1], u8::from(matches!(s, 1..=3 | 7..=10)));
             a[1].into_ret()
         });
         e.register_double(0x0043_b4d0, move |_, _| {
-            if matches!(s, 5 | 6) { 0x14u32 } else { 0x05 }.into_ret()
+            if matches!(s, 5 | 6 | 11 | 12) { 0x14u32 } else { 0x05 }.into_ret()
         });
         e.register(0x0056_09f0, |e, a| u32::from(e.mem.u8(a[0])).into_ret());
-        e.register(0x004b_5a50, move |_, _| owner.into_ret());
-        e.register(0x0056_f930, move |_, _| refr.into_ret());
-        e.register(0x008d_6f30, |_, _| 0x4444u32.into_ret());
-        e.register(0x0054_97a0, move |_, _| cell_obj.into_ret());
-        e.register(0x008c_7aa0, move |_, _| u32::from(s == 1).into_ret());
-        e.register(0x0054_abd0, move |e, a| {
+        e.register_double(0x004b_5a50, move |_, _| if s == 7 { 0 } else { owner }.into_ret());
+        e.register_double(0x0056_f930, move |_, _| if s == 8 || s == 11 { 0 } else { refr }.into_ret());
+        e.register_double(0x008d_6f30, move |_, _| if s == 9 { 0u32 } else { 0x4444 }.into_ret());
+        e.register_double(0x0054_97a0, move |_, _| if s == 10 { 0 } else { cell_obj }.into_ret());
+        e.register_double(0x008c_7aa0, move |_, _| u32::from(s == 1).into_ret());
+        e.register_double(0x0054_abd0, move |e, a| {
             push_log(e, log, 0xabd0, a[0], a[1]);
             Ret::default()
         });
@@ -730,8 +693,8 @@ fn fo_island_listener_on_entity_covers_active_inactive_and_layer_paths() {
             e.mem.set_u32(a[0], a[1]);
             a[0].into_ret()
         });
-        e.register(0x004b_5a80, move |_, _| body.into_ret());
-        e.register(0x0043_b300, move |_, _| u32::from(s == 5).into_ret());
+        e.register_double(0x004b_5a80, move |_, _| if s == 12 { 0 } else { body }.into_ret());
+        e.register_double(0x0043_b300, move |_, _| u32::from(s == 5).into_ret());
 
         vec![this, if s == 0 { 0 } else { entity }]
     })
@@ -741,10 +704,11 @@ fn fo_island_listener_on_entity_covers_active_inactive_and_layer_paths() {
 
 #[test]
 fn increment_active_island_counter_wraps_and_stores() {
-    havok_diff(entry!(
+    Diff::new(entry!(
         0x0062_4560,
         unplaced_a_006::increment_active_island_counter() -> u32
     ))
+    .family(&HAVOK)
     .inputs(&[Input::Of(&[0, 41, u32::MAX])])
     .setup(|e, case| {
         e.map(ACTIVE_ISLAND_COUNTER, 4);
@@ -757,20 +721,18 @@ fn increment_active_island_counter_wraps_and_stores() {
 
 #[test]
 fn fo_island_listener_on_activate_marks_and_wakes_entities() {
-    havok_diff(entry!(
+    Diff::new(entry!(
         0x0062_4580,
         unplaced_a_006::fo_island_listener_on_activate(Ptr, Ptr)
     ))
+    .family(&HAVOK)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0062_9ab0,
-        0x004b_5a50,
-        0x0056_f930,
-        0x008d_6f30,
-        0x0054_97a0,
-        0x008c_7aa0,
-        0x0054_abd0,
-    ])
+    .family_with_doubles(&AI)
+    .family_with_doubles(&AI_QUERIES)
+    .family_with_doubles(&CELL_REFS)
+    .family_with_doubles(&ENV)
+    .family_with_doubles(&FORMS)
+    .family_with_doubles(&SCENE)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let s = case.word(0);
@@ -821,14 +783,14 @@ fn fo_island_listener_on_activate_marks_and_wakes_entities() {
         e.mem.set_u32(island + 0x48, arr_buf);
         e.mem.set_u32(island + 0x4c, if s == 1 { 0 } else { 3 });
 
-        e.register(f48, move |e, a| {
+        e.register_double(f48, move |e, a| {
             push_log(e, log, 0x48, a[0], a[1]);
             Ret::default()
         });
         e.register(f100, |e, a| e.mem.u32(a[0] + 4).into_ret());
         e.register(f150, |_, _| 1u32.into_ret());
         e.register(f1d0, |_, _| 0x5555u32.into_ret());
-        e.register(fdc, move |e, a| {
+        e.register_double(fdc, move |e, a| {
             push_log(e, log, 0xdc, a[0], a[1]);
             Ret::default()
         });
@@ -838,9 +800,9 @@ fn fo_island_listener_on_activate_marks_and_wakes_entities() {
         e.register(0x004b_5a50, |e, a| e.mem.u32(a[0]).into_ret());
         e.register(0x0056_f930, |_, a| a[0].into_ret());
         e.register(0x008d_6f30, |_, _| 0x4444u32.into_ret());
-        e.register(0x0054_97a0, move |_, _| cell_obj.into_ret());
+        e.register_double(0x0054_97a0, move |_, _| cell_obj.into_ret());
         e.register(0x008c_7aa0, |_, _| 0u32.into_ret());
-        e.register(0x0054_abd0, move |e, a| {
+        e.register_double(0x0054_abd0, move |e, a| {
             push_log(e, log, 0xabd0, a[0], a[1]);
             Ret::default()
         });
@@ -853,48 +815,67 @@ fn fo_island_listener_on_activate_marks_and_wakes_entities() {
 
 #[test]
 fn island_entities_array_adds_0x48() {
-    havok_diff(entry!(
+    Diff::new(entry!(
         0x0062_4700,
         unplaced_a_006::island_entities_array(Ptr) -> u32
     ))
+    .family(&HAVOK)
     .inputs(&[Input::Of(&[0x1000, 0x1234_5600, 0xffff_ffd0])])
     .run()
     .assert_same();
 }
 
+fn register_rotation_copy(e: &mut Engine) {
+    e.register(0x004b_4cf0, |_, a| (a[0] + a[1] * 0x10).into_ret());
+    e.register(0x004a_3970, |e, a| {
+        for i in 0..3u32 {
+            let w = e.mem.u32(a[1] + i * 4);
+            e.mem.set_u32(a[0] + i * 4, w);
+        }
+        a[0].into_ret()
+    });
+    e.register(0x0047_69c0, |e, a| {
+        for i in 0..3u32 {
+            let w = e.mem.u32(a[2] + i * 4);
+            e.mem.set_u32(a[0] + (i * 3 + a[1]) * 4, w);
+        }
+        Ret::default()
+    });
+}
+
+fn register_transform_copy(e: &mut Engine) {
+    register_rotation_copy(e);
+    e.register(0x0043_6aa0, |_, a| (a[0] + 0x30).into_ret());
+    e.register(0x0045_8620, |e, a| {
+        for i in 0..3u32 {
+            let w = e.mem.u32(a[1] + i * 4);
+            e.mem.set_u32(a[0] + i * 4, w);
+        }
+        a[0].into_ret()
+    });
+}
+
 #[test]
 fn fo_island_listener_on_deactivate_covers_lighting_jip_seam_and_transform_sync() {
-    havok_doubles_diff(entry!(
+    Diff::new(entry!(
         0x0062_4720,
         unplaced_a_006::fo_island_listener_on_deactivate(Ptr, Ptr)
     ))
+    .family_with_doubles(&HAVOK)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0062_9ab0,
-        0x004b_5a50,
-        0x0056_f930,
-        0x005d_43c0,
-        0x0042_e250,
-        0x0062_4b70,
-        0x008d_6f30,
-        0x0054_8880,
-        0x0045_0b80,
-        0x00b5_d9f0,
-        0x0046_0140,
-        0x0043_b540,
-        0x008c_71b0,
-        0x004b_5a80,
-        0x0043_b300,
-        0x0047_b4d0,
-        0x0057_3f00,
-        0x0047_6a80,
-        0x004b_4cf0,
-        0x004a_3970,
-        0x0047_69c0,
-        0x0043_6aa0,
-        0x0045_8620,
-    ])
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
+    .family_with_doubles(&AI_QUERIES)
+    .family_with_doubles(&CELL_REFS)
+    .family_with_doubles(&DISPATCH)
+    .family_with_doubles(&DRAW_F)
+    .family_with_doubles(&ENV)
+    .family_with_doubles(&EXTRA_DATA)
+    .family_with_doubles(&FORMS)
+    .family_with_doubles(&MULTIBOUND)
+    .family_with_doubles(&NIMAIN)
+    .family_with_doubles(&SCENE)
+    .family_with_doubles(&SCRIPTS)
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14])])
     .setup(|e, case| {
         let s = case.word(0);
         let log = make_log(e);
@@ -948,26 +929,27 @@ fn fo_island_listener_on_deactivate_covers_lighting_jip_seam_and_transform_sync(
         let arr_buf = alloc_sentinel(e, 8);
         e.mem.set_u32(arr_buf, entity);
         e.mem.set_u32(island + 0x48, arr_buf);
-        e.mem.set_u32(island + 0x4c, 1);
+        e.mem.set_u32(island + 0x4c, u32::from(s != 7));
 
-        e.register(f100, |_, _| 0u32.into_ret());
-        e.register(f150, |_, _| 1u32.into_ret());
-        e.register(f1d0, move |_, _| node3d.into_ret());
-        e.register(f224, move |_, _| u32::from(s == 1).into_ret());
-        e.register(f31c, move |e, a| {
+        e.register_double(f100, move |_, _| u32::from(s == 8).into_ret());
+        e.register_double(f150, move |_, _| u32::from(s != 9).into_ret());
+        e.register_double(f1d0, move |_, _| node3d.into_ret());
+        e.register_double(f224, move |_, _| u32::from(s == 1).into_ret());
+        e.register_double(f31c, move |e, a| {
             push_log(e, log, 0x31c, a[0], 0);
             Ret::default()
         });
-        e.register(fb8, move |e, a| {
+        e.register_double(fb8, move |e, a| {
             push_log(e, log, 0xb8, a[0], e.mem.u32(a[1]));
             Ret::default()
         });
-        e.register(fe4, move |e, a| {
+        e.register_double(fe4, move |e, a| {
             push_log(e, log, 0xe4, a[0], a[1]);
             Ret::default()
         });
-        e.register(ff4, move |e, a| {
-            e.mem.set_u32(a[1], 0x3f80_0000);
+        e.register_double(ff4, move |e, a| {
+            e.mem.set_f32(a[1], -1.375);
+            e.mem.set_f32(a[1] + 0x34, 3.625);
             push_log(e, log, 0xf4, a[0], a[1]);
             Ret::default()
         });
@@ -977,25 +959,25 @@ fn fo_island_listener_on_deactivate_covers_lighting_jip_seam_and_transform_sync(
             Ret::default()
         });
         e.register_double(0x0043_b4d0, move |_, _| {
-            if s == 1 { 0x14u32 } else { 0x05 }.into_ret()
+            if matches!(s, 1 | 13 | 14) { 0x14u32 } else { 0x05 }.into_ret()
         });
 
         e.register(0x0062_9ab0, |e, a| (e.mem.u32(a[0]) + a[1] * 4).into_ret());
-        e.register(0x004b_5a50, move |_, _| owner.into_ret());
-        e.register(0x0056_f930, move |_, _| refr.into_ret());
+        e.register_double(0x004b_5a50, move |_, _| owner.into_ret());
+        e.register_double(0x0056_f930, move |_, _| if s == 13 { 0 } else { refr }.into_ret());
         e.register(0x005d_43c0, |_, a| (a[0] + 0x44).into_ret());
-        e.register(0x0042_e250, |_, _| 0u32.into_ret());
-        e.register(0x0062_4b70, move |_, a| {
+        e.register_double(0x0042_e250, move |_, _| u32::from(s == 10).into_ret());
+        e.register_double(0x0062_4b70, move |_, a| {
             // Scenario 2: flag 8 set, flag 0x80 clear -> takes lighting branch!
-            if s == 2 && a[1] == 8 { 1u32 } else { 0 }.into_ret()
+            u32::from((s == 2 && a[1] == 8) || s == 11).into_ret()
         });
-        e.register(0x008d_6f30, |_, _| 0x4444u32.into_ret());
-        e.register(0x0054_8880, move |e, a| {
+        e.register_double(0x008d_6f30, move |_, _| if s == 12 { 0u32 } else { 0x4444 }.into_ret());
+        e.register_double(0x0054_8880, move |e, a| {
             push_log(e, log, 0x8880, a[0], a[1]);
             Ret::default()
         });
         e.register(0x0045_0b80, |_, _| 0x7777u32.into_ret());
-        e.register(0x00b5_d9f0, move |e, a| {
+        e.register_double(0x00b5_d9f0, move |e, a| {
             push_log(e, log, 0xd9f0, a[0], a[1]);
             Ret::default()
         });
@@ -1005,10 +987,10 @@ fn fo_island_listener_on_deactivate_covers_lighting_jip_seam_and_transform_sync(
             e.mem.set_u32(a[0], a[1]);
             a[0].into_ret()
         });
-        e.register(0x004b_5a80, move |_, _| body.into_ret());
+        e.register_double(0x004b_5a80, move |_, _| body.into_ret());
         e.register(0x0043_b300, |_, _| 1u32.into_ret());
-        e.register(0x0047_b4d0, |_, _| 0u32.into_ret());
-        e.register(0x0057_3f00, move |e, a| {
+        e.register_double(0x0047_b4d0, move |_, _| u32::from(s == 14).into_ret());
+        e.register_double(0x0057_3f00, move |e, a| {
             push_log(e, log, 0x3f00, a[0], a[1]);
             Ret::default()
         });
@@ -1022,39 +1004,17 @@ fn fo_island_listener_on_deactivate_covers_lighting_jip_seam_and_transform_sync(
             e.mem.set_u32(a[0], 0);
             a[0].into_ret()
         });
-        e.register(0x004b_4cf0, |_, a| (a[0] + a[1] * 0x10).into_ret());
-        e.register(0x004a_3970, |e, a| {
-            for i in 0..3u32 {
-                let w = e.mem.u32(a[1] + i * 4);
-                e.mem.set_u32(a[0] + i * 4, w);
-            }
-            a[0].into_ret()
-        });
-        e.register(0x0047_69c0, |e, a| {
-            for i in 0..3u32 {
-                let w = e.mem.u32(a[2] + i * 4);
-                e.mem.set_u32(a[0] + (i * 3 + a[1]) * 4, w);
-            }
-            Ret::default()
-        });
-        e.register(0x0043_6aa0, |_, a| (a[0] + 0x30).into_ret());
-        e.register(0x0045_8620, |e, a| {
-            for i in 0..3u32 {
-                let w = e.mem.u32(a[1] + i * 4);
-                e.mem.set_u32(a[0] + i * 4, w);
-            }
-            a[0].into_ret()
-        });
+        register_transform_copy(e);
 
         // JIP seam 00624958 coverage: scenarios 4 (Some(0)), 5 (Some(1)), 6 (None)
-        if matches!(s, 4 | 5 | 6) {
+        if matches!(s, 4..=6) {
             e.set_jip_patches(jip_patches::INSTALLED);
-            let answer = match s {
-                4 => Some(0),
-                5 => Some(1),
-                _ => None,
+            let answer: engine_core::extend::SiteFn = match s {
+                4 => |_, _| Some(0),
+                5 => |_, _| Some(1),
+                _ => |_, _| None,
             };
-            e.on_site(SiteSlot::new(Owner::Jip, 0x0062_4958), move |_, _| answer);
+            e.on_site(SiteSlot::new(Owner::Jip, 0x0062_4958), answer);
         }
 
         vec![this, if s == 0 { 0 } else { island }]
@@ -1065,47 +1025,22 @@ fn fo_island_listener_on_deactivate_covers_lighting_jip_seam_and_transform_sync(
 
 #[test]
 fn hk_to_ni_transform_copy_copies_rotation_and_translation() {
-    havok_leaf_diff(entry!(
+    Diff::new(entry!(
         0x0062_4ad0,
         unplaced_a_006::hk_to_ni_transform_copy(Ptr, Ptr) -> Ptr
     ))
-    .goes_by_address(&[
-        0x004b_4cf0,
-        0x004a_3970,
-        0x0047_69c0,
-        0x0043_6aa0,
-        0x0045_8620,
-    ])
-    .inputs(&[Input::Of(&[0, 1])])
+    .family(&HAVOK)
+    .family(&leaf::LEAVES)
+    .family_with_doubles(&CELL_REFS)
+    .family_with_doubles(&DISPATCH)
+    .control_words(ROUNDING_BY_THREAD)
     .setup(|e, _| {
         let src = alloc_sentinel(e, 0x40);
         let dst = alloc_sentinel(e, 0x34);
         for i in 0..16u32 {
-            e.mem.set_u32(src + i * 4, 0x3f80_0000 + i * 0x10_0000);
+            e.mem.set_u32(src + i * 4, 0x3fa0_0000 + i * 0x09_0000);
         }
-        e.register(0x004b_4cf0, |_, a| (a[0] + a[1] * 0x10).into_ret());
-        e.register(0x004a_3970, |e, a| {
-            for i in 0..3u32 {
-                let w = e.mem.u32(a[1] + i * 4);
-                e.mem.set_u32(a[0] + i * 4, w);
-            }
-            a[0].into_ret()
-        });
-        e.register(0x0047_69c0, |e, a| {
-            for i in 0..3u32 {
-                let w = e.mem.u32(a[2] + i * 4);
-                e.mem.set_u32(a[0] + (i * 3 + a[1]) * 4, w);
-            }
-            Ret::default()
-        });
-        e.register(0x0043_6aa0, |_, a| (a[0] + 0x30).into_ret());
-        e.register(0x0045_8620, |e, a| {
-            for i in 0..3u32 {
-                let w = e.mem.u32(a[1] + i * 4);
-                e.mem.set_u32(a[0] + i * 4, w);
-            }
-            a[0].into_ret()
-        });
+        register_transform_copy(e);
         vec![dst, src]
     })
     .run()
@@ -1114,33 +1049,22 @@ fn hk_to_ni_transform_copy_copies_rotation_and_translation() {
 
 #[test]
 fn hk_to_ni_rotation_copy_copies_three_columns() {
-    havok_leaf_diff(entry!(
+    Diff::new(entry!(
         0x0062_4b10,
         unplaced_a_006::hk_to_ni_rotation_copy(Ptr, Ptr) -> Ptr
     ))
-    .goes_by_address(&[0x004b_4cf0, 0x004a_3970, 0x0047_69c0])
-    .inputs(&[Input::Of(&[0, 1])])
+    .family(&HAVOK)
+    .family(&leaf::LEAVES)
+    .family_with_doubles(&CELL_REFS)
+    .family_with_doubles(&DISPATCH)
+    .control_words(ROUNDING_BY_THREAD)
     .setup(|e, _| {
         let src = alloc_sentinel(e, 0x30);
         let dst = alloc_sentinel(e, 0x24);
         for i in 0..12u32 {
-            e.mem.set_u32(src + i * 4, 0x1000_0000 + i);
+            e.mem.set_u32(src + i * 4, (-1.375f32 + i as f32 * 0.1875).to_bits());
         }
-        e.register(0x004b_4cf0, |_, a| (a[0] + a[1] * 0x10).into_ret());
-        e.register(0x004a_3970, |e, a| {
-            for i in 0..3u32 {
-                let w = e.mem.u32(a[1] + i * 4);
-                e.mem.set_u32(a[0] + i * 4, w);
-            }
-            a[0].into_ret()
-        });
-        e.register(0x0047_69c0, |e, a| {
-            for i in 0..3u32 {
-                let w = e.mem.u32(a[2] + i * 4);
-                e.mem.set_u32(a[0] + (i * 3 + a[1]) * 4, w);
-            }
-            Ret::default()
-        });
+        register_rotation_copy(e);
         vec![dst, src]
     })
     .run()
@@ -1149,16 +1073,17 @@ fn hk_to_ni_rotation_copy_copies_three_columns() {
 
 #[test]
 fn collision_object_flag_8_forwards_get_step() {
-    havok_diff(entry!(
+    Diff::new(entry!(
         0x0062_4bb0,
         unplaced_a_006::collision_object_flag_8(Ptr) -> u32
     ))
-    .goes_by_address(&[0x0047_b4d0])
+    .family(&HAVOK)
+    .family_with_doubles(&FORMS)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = alloc_sentinel(e, 0x10);
         let ans = case.word(0);
-        e.register(0x0047_b4d0, move |_, a| {
+        e.register_double(0x0047_b4d0, move |_, a| {
             u32::from(a[1] == 8 && ans != 0).into_ret()
         });
         vec![this]
@@ -1169,10 +1094,11 @@ fn collision_object_flag_8_forwards_get_step() {
 
 #[test]
 fn clear_active_island_counter_zeroes_global() {
-    havok_diff(entry!(
+    Diff::new(entry!(
         0x0062_4bd0,
         unplaced_a_006::clear_active_island_counter()
     ))
+    .family(&HAVOK)
     .inputs(&[Input::Of(&[0, 1, 0x1234_5678])])
     .setup(|e, case| {
         e.map(ACTIVE_ISLAND_COUNTER, 4);
@@ -1185,15 +1111,16 @@ fn clear_active_island_counter_zeroes_global() {
 
 #[test]
 fn fo_island_listener_entity_deleting_thunk_adjusts_this_by_minus_4() {
-    havok_diff(entry!(
+    Diff::new(entry!(
         0x0062_4be0,
         unplaced_a_006::fo_island_listener_entity_deleting_thunk(Ptr, u32) -> u32
     ))
+    .family(&HAVOK)
     .inputs(&[Input::Of(&[0, 1, 3])])
     .setup(|e, case| {
         let log = make_log(e);
         let this = alloc_sentinel(e, 0x10) + 4;
-        e.register(ISLAND_DELETING_DTOR, move |e, a| {
+        e.register_double(ISLAND_DELETING_DTOR, move |e, a| {
             push_log(e, log, 0x4190, a[0], a[1]);
             a[0].wrapping_add(a[1]).into_ret()
         });
@@ -1205,25 +1132,22 @@ fn fo_island_listener_entity_deleting_thunk_adjusts_this_by_minus_4() {
 
 #[test]
 fn loaded_area_bound_update_builds_six_wall_box_and_scans_lists() {
-    havok_doubles_diff(entry!(
+    Diff::new(entry!(
         0x0062_86f0,
         unplaced_a_006::loaded_area_bound_update(Ptr)
     ))
+    .family_with_doubles(&HAVOK)
     .family(&leaf::LEAVES)
     .control_words(ROUNDING_BY_THREAD)
-    .goes_by_address(&[
-        0x0043_7c10,
-        0x0045_89c0,
-        0x004a_e750,
-        0x00a2_9680,
-        0x0098_4230,
-        0x0045_8b20,
-        0x004a_3c90,
-        0x0045_43c0,
-        0x0054_1c80,
-        0x0062_99a0,
-        0x0062_9b40,
-    ])
+    .family_with_doubles(&AI)
+    .family_with_doubles(&CELL_REFS)
+    .family_with_doubles(&CRT)
+    .family_with_doubles(&DISPATCH)
+    .family_with_doubles(&ENV)
+    .family(&FORMS)
+    .family_with_doubles(&GAME_UPDATE)
+    .family(&PATHING)
+    .family_with_doubles(&SCENE)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let s = case.word(0);
@@ -1237,8 +1161,8 @@ fn loaded_area_bound_update_builds_six_wall_box_and_scans_lists() {
             let lo = -1.375f32 - (i as f32) * 0.625;
             let hi = 2.125f32 + (i as f32) * 0.375;
             for lane in 0..4u32 {
-                e.mem.set_f32(proxy + 0xb0 + lane * 4, lo);
-                e.mem.set_f32(proxy + 0xc0 + lane * 4, hi);
+                e.mem.set_f32(proxy + 0xb0 + lane * 4, lo - lane as f32 * 0.125);
+                e.mem.set_f32(proxy + 0xc0 + lane * 4, hi + lane as f32 * 0.25);
             }
             e.mem.set_u32(wall, proxy);
             e.mem.set_u32(this + 8 + i * 4, wall);
@@ -1251,22 +1175,6 @@ fn loaded_area_bound_update_builds_six_wall_box_and_scans_lists() {
         e.mem.set_u32(data + 0x114, 0);
         e.mem.set_u32(this + 0x20, cell);
 
-        e.register_double(0x0062_8640, |e, a| {
-            for i in 0..4u32 {
-                let x = e.mem.f32(a[1] + i * 4);
-                let y = e.mem.f32(a[2] + i * 4);
-                e.mem.set_f32(a[0] + i * 4, x.max(y));
-            }
-            Ret::default()
-        });
-        e.register_double(0x0062_85e0, |e, a| {
-            for i in 0..4u32 {
-                let x = e.mem.f32(a[1] + i * 4);
-                let y = e.mem.f32(a[2] + i * 4);
-                e.mem.set_f32(a[0] + i * 4, x.min(y));
-            }
-            Ret::default()
-        });
         e.register_double(0x0062_81a0, |e, a| {
             for i in 0..8u32 {
                 let w = e.mem.u32(a[1] + i * 4);
@@ -1286,20 +1194,13 @@ fn loaded_area_bound_update_builds_six_wall_box_and_scans_lists() {
             }
             Ret::default()
         });
-        e.register(0x004a_e750, |_, a| a[0].into_ret());
-        e.register(0x00a2_9680, move |e, a| {
+        e.register(0x004a_e750, |e, a| e.mem.u32(a[0]).into_ret());
+        e.register_double(0x00a2_9680, move |e, a| {
             push_log(e, log, 0x9680, a[0], 0);
             Ret::default()
         });
         e.register(0x0098_4230, |_, a| (a[0] + 0xb0).into_ret());
         e.register(0x0045_8b20, |e, _| alloc_sentinel(e, 0x10).into_ret());
-        e.register(0x004a_3c90, |e, a| {
-            for i in 0..4u32 {
-                let w = e.mem.u32(a[1] + i * 4);
-                e.mem.set_u32(a[0] + i * 4, w);
-            }
-            a[0].into_ret()
-        });
         e.register(SET_FROM_HK, |e, a| {
             for i in 0..4u32 {
                 let w = e.mem.u32(a[1] + i * 4);
@@ -1307,10 +1208,10 @@ fn loaded_area_bound_update_builds_six_wall_box_and_scans_lists() {
             }
             Ret::default()
         });
-        e.register(0x0045_43c0, move |_, _| {
+        e.register_double(0x0045_43c0, move |_, _| {
             if s == 0 { 0 } else { cell }.into_ret()
         });
-        e.register(0x0054_1c80, move |_, _| {
+        e.register_double(0x0054_1c80, move |_, _| {
             if s == 1 { 0 } else { data }.into_ret()
         });
         e.register(0x0062_99a0, |e, a| {
@@ -1318,7 +1219,7 @@ fn loaded_area_bound_update_builds_six_wall_box_and_scans_lists() {
             e.mem.set_u32(a[0] + 4, 0);
             a[0].into_ret()
         });
-        e.register(0x0062_9b40, move |e, a| {
+        e.register_double(0x0062_9b40, move |e, a| {
             push_log(e, log, 0x9b40, a[0], 0);
             Ret::default()
         });
@@ -1330,10 +1231,11 @@ fn loaded_area_bound_update_builds_six_wall_box_and_scans_lists() {
 
 #[test]
 fn world_phantoms_array_adds_0x110() {
-    havok_diff(entry!(
+    Diff::new(entry!(
         0x0062_88a0,
         unplaced_a_006::world_phantoms_array(Ptr) -> Ptr
     ))
+    .family(&HAVOK)
     .inputs(&[Input::Of(&[0x1000, 0x1234_5000, 0xffff_ff00])])
     .run()
     .assert_same();
@@ -1341,11 +1243,16 @@ fn world_phantoms_array_adds_0x110() {
 
 #[test]
 fn proxy_get_aabb_handles_present_and_null_proxy() {
-    havok_doubles_diff(entry!(
+    Diff::new(entry!(
         0x0062_88c0,
         unplaced_a_006::proxy_get_aabb(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x004a_e750, 0x00a2_9680, 0x0098_4230, 0x0045_8b20, 0x004a_3c90])
+    .family_with_doubles(&HAVOK)
+    .family_with_doubles(&AI)
+    .family_with_doubles(&CRT)
+    .family_with_doubles(&DISPATCH)
+    .family_with_doubles(&SCENE)
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let log = make_log(e);
@@ -1353,29 +1260,22 @@ fn proxy_get_aabb_handles_present_and_null_proxy() {
         let out = alloc_sentinel(e, 0x20);
         let proxy = alloc_sentinel(e, 0xd0);
         for i in 0..8u32 {
-            e.mem.set_u32(proxy + 0xb0 + i * 4, 0x4000_0000 + i);
+            e.mem.set_u32(proxy + 0xb0 + i * 4, (2.375f32 + i as f32 * 0.3125).to_bits());
         }
         let zero = alloc_sentinel(e, 0x10);
         for i in 0..4u32 {
             e.mem.set_u32(zero + i * 4, 0);
         }
         let has_proxy = case.word(0) != 0;
-        e.register(0x004a_e750, move |_, _| {
+        e.register_double(0x004a_e750, move |_, _| {
             if has_proxy { proxy } else { 0 }.into_ret()
         });
-        e.register(0x00a2_9680, move |e, a| {
+        e.register_double(0x00a2_9680, move |e, a| {
             push_log(e, log, 0x9680, a[0], 0);
             Ret::default()
         });
         e.register(0x0098_4230, |_, a| (a[0] + 0xb0).into_ret());
-        e.register(0x0045_8b20, move |_, _| zero.into_ret());
-        e.register(0x004a_3c90, |e, a| {
-            for i in 0..4u32 {
-                let w = e.mem.u32(a[1] + i * 4);
-                e.mem.set_u32(a[0] + i * 4, w);
-            }
-            a[0].into_ret()
-        });
+        e.register_double(0x0045_8b20, move |_, _| zero.into_ret());
         e.register_double(0x0062_81a0, |e, a| {
             for i in 0..8u32 {
                 let w = e.mem.u32(a[1] + i * 4);
@@ -1391,27 +1291,22 @@ fn proxy_get_aabb_handles_present_and_null_proxy() {
 
 #[test]
 fn aabb_from_min_max_copies_both_vectors() {
-    havok_diff(entry!(
+    Diff::new(entry!(
         0x0062_8950,
         unplaced_a_006::aabb_from_min_max(Ptr, Ptr, Ptr) -> Ptr
     ))
-    .goes_by_address(&[0x004a_3c90])
+    .family(&HAVOK)
+    .family(&DISPATCH)
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
-    .setup(|e, _| {
+    .setup(|e, case| {
         let this = alloc_sentinel(e, 0x20);
-        let min = alloc_sentinel(e, 0x10);
+        let min = if case.word(0) == 0 { alloc_sentinel(e, 0x10) } else { this + 0x10 };
         let max = alloc_sentinel(e, 0x10);
         for i in 0..4u32 {
-            e.mem.set_u32(min + i * 4, 0x1111_0000 + i);
-            e.mem.set_u32(max + i * 4, 0x2222_0000 + i);
+            e.mem.set_f32(min + i * 4, -3.125 - i as f32 * 0.25);
+            e.mem.set_f32(max + i * 4, 5.625 + i as f32 * 0.375);
         }
-        e.register(0x004a_3c90, |e, a| {
-            for i in 0..4u32 {
-                let w = e.mem.u32(a[1] + i * 4);
-                e.mem.set_u32(a[0] + i * 4, w);
-            }
-            a[0].into_ret()
-        });
         vec![this, min, max]
     })
     .run()
@@ -1419,83 +1314,70 @@ fn aabb_from_min_max_copies_both_vectors() {
 }
 
 fn register_aabb_helpers(e: &mut Engine) {
-    e.register(0x0045_8a60, |e, a| {
-        for i in 0..4u32 {
-            let x = e.mem.f32(a[0] + i * 4);
-            let y = e.mem.f32(a[2] + i * 4);
-            e.mem.set_u32(a[1] + i * 4, if x <= y { 0xffff_ffff } else { 0 });
-        }
-        a[1].into_ret()
-    });
-    e.register(0x0045_8990, |e, a| {
-        let mut mask = 0u32;
-        for i in 0..4u32 {
-            if e.mem.u32(a[0] + i * 4) != 0 {
-                mask |= 1 << i;
-            }
-        }
-        u32::from((mask & a[1]) == a[1]).into_ret()
-    });
     e.register(STORE_BYTE_00622570, |e, a| {
         e.mem.set_u8(a[0], a[1] as u8);
         a[0].into_ret()
     });
 }
 
+fn setup_bound_queries(e: &mut Engine) -> u32 {
+    let bounds = alloc_sentinel(e, 0x20);
+    for i in 0..4u32 {
+        e.mem.set_f32(bounds + i * 4, -5.375 - i as f32 * 0.25);
+        e.mem.set_f32(bounds + 0x10 + i * 4, 4.875 + i as f32 * 0.125);
+    }
+
+    let filler_vt = alloc_sentinel(e, 0x50);
+    let f3c = VT_BASE + 0x80;
+    e.mem.set_u32(filler_vt + 0x3c, f3c);
+    let filler = alloc_sentinel(e, 0x10);
+    e.mem.set_u32(filler, filler_vt);
+    e.register(f3c, |e, a| {
+        let outside = e.mem.u32(a[1]) != 0;
+        let (lo, hi) = if outside { (10.375f32, 12.125f32) } else { (-1.625, 1.875) };
+        for i in 0..4u32 {
+            e.mem.set_f32(a[2] + i * 4, lo - i as f32 * 0.125);
+            e.mem.set_f32(a[2] + 0x10 + i * 4, hi + i as f32 * 0.25);
+        }
+        Ret::default()
+    });
+
+    e.register(0x0043_7c10, |e, a| {
+        for i in 0..8u32 {
+            e.mem.set_u32(a[0] + i * 4, 0);
+        }
+        a[0].into_ret()
+    });
+    e.register(0x0062_9ab0, |e, a| (e.mem.u32(a[0]) + a[1] * 4).into_ret());
+    e.register(0x0046_0140, |_, a| (a[0] + 0x10).into_ret());
+    e.register_double(0x0062_86d0, move |_, _| filler.into_ret());
+    e.register(0x007d_6bb0, |_, a| (a[0] + 0x14).into_ret());
+    e.register(0x0056_09f0, |e, a| u32::from(e.mem.u8(a[0])).into_ret());
+    bounds
+}
+
 #[test]
 fn loaded_area_bound_check_islands_filters_deduplicates_and_warps() {
-    havok_doubles_diff(entry!(
+    Diff::new(entry!(
         0x0062_8980,
         unplaced_a_006::loaded_area_bound_check_islands(Ptr, Ptr, Ptr)
     ))
+    .family_with_doubles(&HAVOK)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0043_7c10,
-        0x0062_99a0,
-        0x0062_9ab0,
-        0x0096_11e0,
-        0x0046_0140,
-        0x0062_86d0,
-        0x007d_6bb0,
-        0x0056_09f0,
-        0x0045_8a60,
-        0x0045_8990,
-        0x004b_59f0,
-        0x0051_7670,
-        0x0062_99c0,
-        0x0062_9f10,
-        0x004b_5a80,
-        0x0062_9b40,
-        0x0056_31e0,
-    ])
+    .family_with_doubles(&AI)
+    .family_with_doubles(&CELL_REFS)
+    .family_with_doubles(&DISPATCH)
+    .family_with_doubles(&ENV)
+    .family_with_doubles(&FORMS)
+    .family_with_doubles(&SCENE)
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         let log = make_log(e);
         register_aabb_helpers(e);
         let this = alloc_sentinel(e, 0x20);
-        let bounds = alloc_sentinel(e, 0x20);
-        for i in 0..4u32 {
-            e.mem.set_f32(bounds + i * 4, -5.0);
-            e.mem.set_f32(bounds + 0x10 + i * 4, 5.0);
-        }
+        let bounds = setup_bound_queries(e);
 
-        // Filler vtable slot +0x3c writes either inside box (for item 0) or outside box (for items 1..5)
-        let filler_vt = alloc_sentinel(e, 0x50);
-        let f3c = VT_BASE + 0x80;
-        e.mem.set_u32(filler_vt + 0x3c, f3c);
-        let filler = alloc_sentinel(e, 0x10);
-        e.mem.set_u32(filler, filler_vt);
-        e.register(f3c, |e, a| {
-            let outside = e.mem.u32(a[1]) != 0;
-            let (lo, hi) = if outside { (10.0f32, 12.0f32) } else { (-1.0, 1.0) };
-            for i in 0..4u32 {
-                e.mem.set_f32(a[2] + i * 4, lo);
-                e.mem.set_f32(a[2] + 0x10 + i * 4, hi);
-            }
-            Ret::default()
-        });
-
-        // Build 1 island group with 6 entities: inside, kind=4, kind=5, kind=7, kind=1, duplicate kind=1
         let groups = alloc_sentinel(e, 0x10);
         if case.word(0) == 0 {
             e.mem.set_u32(groups, 0);
@@ -1507,8 +1389,9 @@ fn loaded_area_bound_check_islands_filters_deduplicates_and_warps() {
             e.mem.set_u32(groups, group_buf);
             e.mem.set_u32(groups + 4, 1);
 
-            let ent_buf = alloc_sentinel(e, 6 * 4);
-            let configs: [(u32, u32); 6] = [
+            let configs = [
+                (2, 1), // no shape
+                (1, 0), // no reference
                 (0, 1), // inside -> skipped
                 (1, 4), // kind 4 -> excluded
                 (1, 5), // kind 5 -> excluded
@@ -1516,13 +1399,17 @@ fn loaded_area_bound_check_islands_filters_deduplicates_and_warps() {
                 (1, 2), // qualifying ref A
                 (1, 2), // qualifying ref A again (deduplicated)
             ];
+            let count = configs.len() as u32;
+            let ent_buf = alloc_sentinel(e, count * 4);
             let shared_ref = alloc_sentinel(e, 0x10);
             e.mem.set_u32(shared_ref, 2);
             for (i, &(outside, kind)) in configs.iter().enumerate() {
                 let ent = alloc_sentinel(e, 0x40);
-                e.mem.set_u32(ent + 0x10, 1); // non-null shape
+                e.mem.set_u32(ent + 0x10, u32::from(outside != 2));
                 e.mem.set_u32(ent + 0x24, outside);
-                let rf = if kind == 2 {
+                let rf = if kind == 0 {
+                    0
+                } else if kind == 2 {
                     shared_ref
                 } else {
                     let r = alloc_sentinel(e, 0x10);
@@ -1533,27 +1420,16 @@ fn loaded_area_bound_check_islands_filters_deduplicates_and_warps() {
                 e.mem.set_u32(ent_buf + (i as u32) * 4, ent);
             }
             e.mem.set_u32(island + 0x48, ent_buf);
-            e.mem.set_u32(island + 0x4c, 6);
+            e.mem.set_u32(island + 0x4c, count);
         }
 
-        e.register(0x0043_7c10, |e, a| {
-            for i in 0..8u32 {
-                e.mem.set_u32(a[0] + i * 4, 0);
-            }
-            a[0].into_ret()
-        });
         e.register(0x0062_99a0, |e, a| {
             let buf = alloc_sentinel(e, 0x40);
             e.mem.set_u32(a[0], buf);
             e.mem.set_u32(a[0] + 4, 0);
             a[0].into_ret()
         });
-        e.register(0x0062_9ab0, |e, a| (e.mem.u32(a[0]) + a[1] * 4).into_ret());
         e.register(0x0096_11e0, |_, a| a[0].into_ret());
-        e.register(0x0046_0140, |_, a| (a[0] + 0x10).into_ret());
-        e.register(0x0062_86d0, move |_, _| filler.into_ret());
-        e.register(0x007d_6bb0, |_, a| (a[0] + 0x14).into_ret());
-        e.register(0x0056_09f0, |e, a| u32::from(e.mem.u8(a[0])).into_ret());
         e.register(0x004b_59f0, |e, a| e.mem.u32(a[0] + 8).into_ret());
         e.register(0x0051_7670, |e, a| e.mem.u32(a[0]).into_ret());
         e.register(0x0062_99c0, |e, a| {
@@ -1576,13 +1452,15 @@ fn loaded_area_bound_check_islands_filters_deduplicates_and_warps() {
             u32::MAX.into_ret()
         });
         e.register(0x004b_5a80, |_, a| a[0].into_ret());
-        // Let loaded_area_bound_warp_body run natively and exit early via tesobjectrefr_test(0x20) = true,
-        // while also recording the call in log!
-        e.register(0x0056_31e0, move |e, a| {
-            push_log(e, log, 0x31e0, a[0], a[1]);
-            1u32.into_ret()
+        // Return a collected key to the caller so the second occurrence is skipped.
+        e.register_double(0x0062_8f90, move |e, a| {
+            let buffer = e.mem.u32(a[2]);
+            e.mem.set_u32(buffer, a[1]);
+            e.mem.set_u32(a[2] + 4, 1);
+            push_log(e, log, 0x8f90, a[0], a[1]);
+            Ret::default()
         });
-        e.register(0x0062_9b40, move |e, a| {
+        e.register_double(0x0062_9b40, move |e, a| {
             push_log(e, log, 0x9b40, a[0], 0);
             Ret::default()
         });
@@ -1594,11 +1472,13 @@ fn loaded_area_bound_check_islands_filters_deduplicates_and_warps() {
 
 #[test]
 fn aabb_overlaps_box_tests_intersecting_and_disjoint_boxes() {
-    havok_diff(entry!(
+    Diff::new(entry!(
         0x0062_8c50,
         unplaced_a_006::aabb_overlaps_box(Ptr, Ptr) -> u32
     ))
-    .goes_by_address(&[0x0045_8a60, 0x0045_8990])
+    .family(&HAVOK)
+    .family_with_doubles(&CELL_REFS)
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         register_aabb_helpers(e);
@@ -1624,10 +1504,12 @@ fn aabb_overlaps_box_tests_intersecting_and_disjoint_boxes() {
 
 #[test]
 fn vector_and_lanes_masks_four_lanes_with_aliasing() {
-    havok_diff(entry!(
+    Diff::new(entry!(
         0x0062_8cc0,
         unplaced_a_006::vector_and_lanes(Ptr, Ptr, Ptr)
     ))
+    .family(&HAVOK)
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let a = alloc_sentinel(e, 0x10);
@@ -1637,7 +1519,7 @@ fn vector_and_lanes_masks_four_lanes_with_aliasing() {
         } else {
             a
         };
-        let av = [0xffff_00ffu32, 0x1234_5678, 0xaaaa_5555, 0x8000_0001];
+        let av = [0xffff_00ffu32, 1.375f32.to_bits(), (-2.625f32).to_bits(), 0x8000_0001];
         let bv = [0x0f0f_f0f0u32, 0xf0f0_0f0f, 0x5555_aaaa, 0xffff_ffff];
         for i in 0..4usize {
             e.mem.set_u32(a + (i as u32) * 4, av[i]);
@@ -1651,11 +1533,13 @@ fn vector_and_lanes_masks_four_lanes_with_aliasing() {
 
 #[test]
 fn aabb_contains_box_tests_contained_and_outside_boxes() {
-    havok_diff(entry!(
+    Diff::new(entry!(
         0x0062_8d10,
         unplaced_a_006::aabb_contains_box(Ptr, Ptr, Ptr) -> Ptr
     ))
-    .goes_by_address(&[0x0045_8a60, 0x0045_8990])
+    .family(&HAVOK)
+    .family_with_doubles(&CELL_REFS)
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         register_aabb_helpers(e);
@@ -1683,21 +1567,21 @@ fn aabb_contains_box_tests_contained_and_outside_boxes() {
 
 #[test]
 fn loaded_area_bound_clear_releases_six_walls_and_list() {
-    havok_diff(entry!(
+    Diff::new(entry!(
         0x0062_8da0,
         unplaced_a_006::loaded_area_bound_clear(Ptr)
     ))
-    .goes_by_address(&[0x0066_b0d0])
-    .inputs(&[Input::Of(&[0, 1])])
+    .family(&HAVOK)
+    .family_with_doubles(&SCENE)
     .setup(|e, _| {
         let log = make_log(e);
         let this = alloc_sentinel(e, 0x30);
-        e.register(0x0066_b0d0, move |e, a| {
+        e.register_double(0x0066_b0d0, move |e, a| {
             push_log(e, log, 0xb0d0, a[0], a[1]);
             e.mem.set_u32(a[0], a[1]);
             Ret::default()
         });
-        e.register(AREA_LIST_TEARDOWN, move |e, a| {
+        e.register_double(AREA_LIST_TEARDOWN, move |e, a| {
             push_log(e, log, 0x8af0, a[0], 0);
             Ret::default()
         });
@@ -1709,49 +1593,24 @@ fn loaded_area_bound_clear_releases_six_walls_and_list() {
 
 #[test]
 fn loaded_area_bound_check_phantoms_warps_outside_layer_1e_actors() {
-    havok_doubles_diff(entry!(
+    Diff::new(entry!(
         0x0062_8df0,
         unplaced_a_006::loaded_area_bound_check_phantoms(Ptr, Ptr, Ptr, u32)
     ))
+    .family_with_doubles(&HAVOK)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[
-        0x0043_7c10,
-        0x0062_9ab0,
-        0x0046_0140,
-        0x0062_86d0,
-        0x007d_6bb0,
-        0x0056_09f0,
-        0x0045_8a60,
-        0x0045_8990,
-        0x0043_b540,
-        0x008c_71b0,
-        0x0062_95e0,
-    ])
+    .family_with_doubles(&AI)
+    .family_with_doubles(&CELL_REFS)
+    .family_with_doubles(&DISPATCH)
+    .family_with_doubles(&ENV)
+    .family_with_doubles(&SCENE)
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         let log = make_log(e);
         register_aabb_helpers(e);
         let this = alloc_sentinel(e, 0x20);
-        let bounds = alloc_sentinel(e, 0x20);
-        for i in 0..4u32 {
-            e.mem.set_f32(bounds + i * 4, -5.0);
-            e.mem.set_f32(bounds + 0x10 + i * 4, 5.0);
-        }
-
-        let filler_vt = alloc_sentinel(e, 0x50);
-        let f3c = VT_BASE + 0x88;
-        e.mem.set_u32(filler_vt + 0x3c, f3c);
-        let filler = alloc_sentinel(e, 0x10);
-        e.mem.set_u32(filler, filler_vt);
-        e.register(f3c, |e, a| {
-            let outside = e.mem.u32(a[1]) != 0;
-            let (lo, hi) = if outside { (10.0f32, 12.0f32) } else { (-1.0, 1.0) };
-            for i in 0..4u32 {
-                e.mem.set_f32(a[2] + i * 4, lo);
-                e.mem.set_f32(a[2] + 0x10 + i * 4, hi);
-            }
-            Ret::default()
-        });
+        let bounds = setup_bound_queries(e);
 
         let ref_vt = alloc_sentinel(e, 0x120);
         let f100 = VT_BASE + 0x8c;
@@ -1762,39 +1621,31 @@ fn loaded_area_bound_check_phantoms_warps_outside_layer_1e_actors() {
         if case.word(0) == 0 {
             e.mem.set_u32(objects + 4, 0);
         } else {
-            let buf = alloc_sentinel(e, 4 * 4);
-            let configs: [(u32, u32, u32); 4] = [
+            let configs = [
+                (2, 0x1e, 1), // no shape
+                (1, 0x1e, 2), // no reference
                 (0, 0x1e, 1), // inside -> skipped
                 (1, 0x05, 1), // wrong layer -> skipped
                 (1, 0x1e, 0), // layer 0x1e, slot 0x100 false -> skipped
                 (1, 0x1e, 1), // layer 0x1e, slot 0x100 true -> warped!
             ];
+            let count = configs.len() as u32;
+            let buf = alloc_sentinel(e, count * 4);
             for (i, &(outside, layer, is_actor)) in configs.iter().enumerate() {
                 let item = alloc_sentinel(e, 0x40);
                 let rf = alloc_sentinel(e, 0x10);
                 e.mem.set_u32(rf, ref_vt);
                 e.mem.set_u32(rf + 4, is_actor);
-                e.mem.set_u32(item + 0x10, 1);
+                e.mem.set_u32(item + 0x10, u32::from(outside != 2));
                 e.mem.set_u32(item + 0x14, layer);
-                e.mem.set_u32(item + 0x18, rf);
+                e.mem.set_u32(item + 0x18, if is_actor == 2 { 0 } else { rf });
                 e.mem.set_u32(item + 0x24, outside);
                 e.mem.set_u32(buf + (i as u32) * 4, item);
             }
             e.mem.set_u32(objects, buf);
-            e.mem.set_u32(objects + 4, 4);
+            e.mem.set_u32(objects + 4, count);
         }
 
-        e.register(0x0043_7c10, |e, a| {
-            for i in 0..8u32 {
-                e.mem.set_u32(a[0] + i * 4, 0);
-            }
-            a[0].into_ret()
-        });
-        e.register(0x0062_9ab0, |e, a| (e.mem.u32(a[0]) + a[1] * 4).into_ret());
-        e.register(0x0046_0140, |_, a| (a[0] + 0x10).into_ret());
-        e.register(0x0062_86d0, move |_, _| filler.into_ret());
-        e.register(0x007d_6bb0, |_, a| (a[0] + 0x14).into_ret());
-        e.register(0x0056_09f0, |e, a| u32::from(e.mem.u8(a[0])).into_ret());
         e.register(0x0043_b540, |e, a| e.mem.u32(a[0] + 4).into_ret());
         e.register(0x008c_71b0, |e, a| {
             e.mem.set_u32(a[0], a[1]);
@@ -1802,7 +1653,7 @@ fn loaded_area_bound_check_phantoms_warps_outside_layer_1e_actors() {
         });
         e.register_double(0x0043_b4d0, |e, a| e.mem.u32(a[0]).into_ret());
         e.register(FIND_COLLIDABLE_REF, |e, a| e.mem.u32(a[0] + 8).into_ret());
-        e.register(0x0062_95e0, move |e, a| {
+        e.register_double(0x0062_95e0, move |e, a| {
             push_log(e, log, 0x95e0, a[0], a[1]);
             Ret::default()
         });
@@ -1814,10 +1665,11 @@ fn loaded_area_bound_check_phantoms_warps_outside_layer_1e_actors() {
 
 #[test]
 fn set_or_clear_flags_10_sets_and_clears_mask_bits() {
-    havok_diff(entry!(
+    Diff::new(entry!(
         0x0062_8f30,
         unplaced_a_006::set_or_clear_flags_10(Ptr, u32, u8)
     ))
+    .family(&HAVOK)
     .inputs(&[
         Input::Of(&[0x0000_0100, 0x00ff_000f, 0xffff_ffff]),
         Input::Of(&[0, 1, 2]),
@@ -1833,10 +1685,11 @@ fn set_or_clear_flags_10_sets_and_clears_mask_bits() {
 
 #[test]
 fn clear_flags_10_clears_only_mask_bits() {
-    havok_diff(entry!(
+    Diff::new(entry!(
         0x0062_8f70,
         unplaced_a_006::clear_flags_10(Ptr, u32)
     ))
+    .family(&HAVOK)
     .inputs(&[Input::Of(&[0, 0x0100, 0x0f0f_0f0f, 0xffff_ffff])])
     .setup(|e, case| {
         let this = alloc_sentinel(e, 0x20);
@@ -1849,43 +1702,21 @@ fn clear_flags_10_clears_only_mask_bits() {
 
 #[test]
 fn loaded_area_bound_warp_body_covers_jip_seam_group_and_single_x87_paths() {
-    havok_doubles_diff(entry!(
+    Diff::new(entry!(
         0x0062_8f90,
         unplaced_a_006::loaded_area_bound_warp_body(Ptr, u32, u32)
     ))
+    .family_with_doubles(&HAVOK)
     .family(&leaf::LEAVES)
     .control_words(ROUNDING_BY_THREAD)
-    .goes_by_address(&[
-        0x0056_31e0,
-        0x0043_b560,
-        0x0047_6a80,
-        0x004b_4cf0,
-        0x004a_3970,
-        0x0047_69c0,
-        0x0043_6aa0,
-        0x0045_8620,
-        0x0062_96d0,
-        0x0043_9ef0,
-        0x0062_0b80,
-        0x0062_99a0,
-        0x0043_7c10,
-        0x0045_89c0,
-        0x0062_86d0,
-        0x0062_9ab0,
-        0x0046_0140,
-        0x007d_6bb0,
-        0x004a_51b0,
-        0x0056_0d30,
-        0x0043_9e90,
-        0x004b_5a80,
-        0x0062_99c0,
-        0x0055_32a0,
-        0x0093_1ed0,
-        0x0062_9b40,
-        0x0045_87d0,
-        0x0040_8840,
-    ])
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
+    .family_with_doubles(&AI)
+    .family_with_doubles(&CELL_REFS)
+    .family_with_doubles(&DISPATCH)
+    .family_with_doubles(&ENV)
+    .family_with_doubles(&FORMS)
+    .family_with_doubles(&PATHING)
+    .family_with_doubles(&SCENE)
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
     .setup(|e, case| {
         let s = case.word(0);
         let log = make_log(e);
@@ -1925,34 +1756,37 @@ fn loaded_area_bound_warp_body_covers_jip_seam_group_and_single_x87_paths() {
         let filler = alloc_sentinel(e, 0x10);
         e.mem.set_u32(reference, ref_vt);
         e.mem.set_u32(collidable, col_vt);
-        e.mem.set_u32(collidable + 0xb0, 0x7777_1111);
+        e.mem.set_u32(collidable + 0xb0, if s == 9 { 0 } else { 0x7777_1111 });
         e.mem.set_u32(kind_obj, kind_vt);
         e.mem.set_u32(constraint_item + 0xc, kind_obj);
         e.mem.set_u32(filler, filler_vt);
 
-        e.register(f94, move |_, _| filler.into_ret());
-        e.register(ff4, move |e, a| {
+        e.register_double(f94, move |_, _| filler.into_ret());
+        e.register_double(ff4, move |e, a| {
             e.mem.set_f32(a[1] + 0x30, 1.375);
             e.mem.set_f32(a[1] + 0x34, -2.625);
             e.mem.set_f32(a[1] + 0x38, 0.3125);
             Ret::default()
         });
-        e.register(f100, |_, _| 1u32.into_ret());
-        e.register(f1d0, |_, _| 0x5555_2222u32.into_ret());
-        // Scenario 2: found == true (kind != 0xb); Scenario 3+: found == false (kind == 0xb)
-        e.register(f20, move |_, _| {
-            if s == 2 { 3u32 } else { 0xb }.into_ret()
+        e.register_double(f100, move |_, _| u32::from(s != 8).into_ret());
+        e.register(f1d0, |e, a| {
+            e.mem.set_u32(a[0] + 0xb0, 0x7777_3333);
+            0x5555_2222u32.into_ret()
+        });
+        // Grouped bodies exercise each guard on the optional collidable update.
+        e.register_double(f20, move |_, _| {
+            if matches!(s, 2 | 7..=10) { 3u32 } else { 0xb }.into_ret()
         });
         e.register(f3c, |e, a| {
             // Fractional asymmetric bounds so x87_sub + x87_add depend on rounding mode!
             e.mem.set_f32(a[2] + 8, -0.33333334);
-            e.mem.set_f32(a[2] + 0x18, 2.7182817);
+            e.mem.set_f32(a[2] + 0x18, 2.718375);
             Ret::default()
         });
 
-        e.register(0x0056_31e0, move |_, _| u32::from(s == 1).into_ret());
+        e.register_double(0x0056_31e0, move |_, _| u32::from(s == 1).into_ret());
         e.register(0x0043_b560, |_, a| a[0].into_ret());
-        e.register(FIND_COLLIDABLE_REF, move |_, _| collidable.into_ret());
+        e.register_double(FIND_COLLIDABLE_REF, move |_, _| if s == 7 { 0 } else { collidable }.into_ret());
         e.register(STACK_TRANSFORM_CONSTRUCT, |e, a| {
             for i in 0..16u32 {
                 e.mem.set_u32(a[0] + i * 4, 0);
@@ -1984,7 +1818,7 @@ fn loaded_area_bound_warp_body_covers_jip_seam_group_and_single_x87_paths() {
             a[1].into_ret()
         });
         e.register(0x0062_0b80, |_, a| a[0].into_ret());
-        e.register_double(0x00c9_c380, |_, _| 1u32.into_ret());
+        e.register_double(0x00c9_c380, move |_, _| u32::from(s != 11).into_ret());
         e.register_double(0x00c9_c390, move |_, _| constraint_item.into_ret());
         e.register(0x0062_99a0, |e, a| {
             let buf = alloc_sentinel(e, 0x20);
@@ -1996,7 +1830,7 @@ fn loaded_area_bound_warp_body_covers_jip_seam_group_and_single_x87_paths() {
             let buf = e.mem.u32(a[1]);
             e.mem.set_u32(buf, reference);
             e.mem.set_u32(buf + 4, other_actor);
-            e.mem.set_u32(a[1] + 4, 2);
+            e.mem.set_u32(a[1] + 4, if s == 10 { 0 } else { 2 });
             Ret::default()
         });
         e.register(0x0043_7c10, |e, a| {
@@ -2011,31 +1845,15 @@ fn loaded_area_bound_warp_body_covers_jip_seam_group_and_single_x87_paths() {
             }
             Ret::default()
         });
-        e.register(0x0062_86d0, move |_, _| filler.into_ret());
+        e.register_double(0x0062_86d0, move |_, _| filler.into_ret());
         e.register(0x0062_9ab0, |e, a| (e.mem.u32(a[0]) + a[1] * 4).into_ret());
         e.register(0x0046_0140, |_, a| a[0].into_ret());
         e.register(0x007d_6bb0, |_, a| a[0].into_ret());
-        e.register_double(0x0062_85e0, |e, a| {
-            for i in 0..4u32 {
-                let x = e.mem.f32(a[1] + i * 4);
-                let y = e.mem.f32(a[2] + i * 4);
-                e.mem.set_f32(a[0] + i * 4, x.min(y));
-            }
-            Ret::default()
-        });
-        e.register_double(0x0062_8640, |e, a| {
-            for i in 0..4u32 {
-                let x = e.mem.f32(a[1] + i * 4);
-                let y = e.mem.f32(a[2] + i * 4);
-                e.mem.set_f32(a[0] + i * 4, x.max(y));
-            }
-            Ret::default()
-        });
         e.register(0x004a_51b0, |_, a| (a[0] + a[1] * 4).into_ret());
         e.register(0x0056_0d30, |_, a| (a[0] + a[1] * 4).into_ret());
         e.register(0x0043_9e90, |e, a| {
             for i in 0..3u32 {
-                let v = e.mem.f32(a[2] + i * 4) + 0.5;
+                let v = f32::from_bits(x87_store32(x87_add(x87_load32(e.mem.u32(a[2] + i * 4)), 0.5)));
                 e.mem.set_f32(a[1] + i * 4, v);
             }
             a[1].into_ret()
@@ -2049,7 +1867,7 @@ fn loaded_area_bound_warp_body_covers_jip_seam_group_and_single_x87_paths() {
             e.mem.set_u32(a[0] + 4, n + 1);
             Ret::default()
         });
-        e.register(REFERENCE_SET_POSITION, move |e, a| {
+        e.register_double(REFERENCE_SET_POSITION, move |e, a| {
             push_log(e, log, 0x10f0, a[0], e.mem.u32(a[1] + 8));
             Ret::default()
         });
@@ -2075,17 +1893,17 @@ fn loaded_area_bound_warp_body_covers_jip_seam_group_and_single_x87_paths() {
             push_log(e, log, 0x2ad0, a[0], a[2]);
             Ret::default()
         });
-        e.register(0x0062_9b40, move |e, a| {
+        e.register_double(0x0062_9b40, move |e, a| {
             push_log(e, log, 0x9b40, a[0], 0);
             Ret::default()
         });
         e.register_double(0x00c8_d390, |e, a| {
             e.mem.set_f32(a[1] + 8, -1.7182817);
-            e.mem.set_f32(a[1] + 0x18, 3.1415927);
+            e.mem.set_f32(a[1] + 0x18, 3.141875);
             Ret::default()
         });
         e.register(0x0045_87d0, |_, a| Ret {
-            st0: f64::from(f32::from_bits(a[0]) * 6.999125f32),
+            st0: x87_load32(x87_mul_store32(a[0], 6.999125f32.to_bits())),
             ..Ret::default()
         });
         e.register(0x0040_8840, |_, a| Ret {
@@ -2094,14 +1912,14 @@ fn loaded_area_bound_warp_body_covers_jip_seam_group_and_single_x87_paths() {
         });
 
         // JIP ToggleNoZPosReset seam 00629006: scenarios 4 (None), 5 (Some(0)), 6 (Some(1))
-        if matches!(s, 4 | 5 | 6) {
+        if matches!(s, 4..=6) {
             e.set_jip_patches(jip_patches::INSTALLED);
-            let ans = match s {
-                4 => None,
-                5 => Some(0),
-                _ => Some(1),
+            let ans: engine_core::extend::SiteFn = match s {
+                4 => |_, _| None,
+                5 => |_, _| Some(0),
+                _ => |_, _| Some(1),
             };
-            e.on_site(SiteSlot::new(Owner::Jip, 0x0062_9006), move |_, _| ans);
+            e.on_site(SiteSlot::new(Owner::Jip, 0x0062_9006), ans);
         }
 
         vec![this, if s == 0 { 0 } else { reference }, out]
@@ -2112,24 +1930,24 @@ fn loaded_area_bound_warp_body_covers_jip_seam_group_and_single_x87_paths() {
 
 #[test]
 fn aabb_include_point_updates_min_and_max() {
-    havok_doubles_diff(entry!(
+    Diff::new(entry!(
         0x0062_9560,
         unplaced_a_006::aabb_include_point(Ptr, u32)
     ))
-    .inputs(&[Input::Of(&[0, 1])])
-    .setup(|e, _| {
-        let log = make_log(e);
+    .family(&HAVOK)
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(FLOAT_BITS)])
+    .setup(|e, case| {
         let this = alloc_sentinel(e, 0x20);
-        let pt = alloc_sentinel(e, 0x10);
-        e.register_double(0x0062_85e0, move |e, a| {
-            push_log(e, log, 0x85e0, a[0], a[2]);
-            Ret::default()
-        });
-        e.register_double(0x0062_8640, move |e, a| {
-            push_log(e, log, 0x8640, a[0], a[2]);
-            Ret::default()
-        });
-        vec![this, pt]
+        let point = alloc_sentinel(e, 0x10);
+        for (lane, value) in [1.375f32, -4.25, 0.3125, -0.0].into_iter().enumerate() {
+            let offset = 4 * lane as u32;
+            e.mem.set_f32(this + offset, value - 0.25);
+            e.mem.set_f32(this + 0x10 + offset, value + 0.75);
+            e.mem.set_f32(point + offset, [2.625, -5.875, 0.5, 0.0][lane]);
+        }
+        e.mem.set_u32(point + 12, case.word(0));
+        vec![this, point]
     })
     .run()
     .assert_same();
@@ -2137,8 +1955,10 @@ fn aabb_include_point_updates_min_and_max() {
 
 #[test]
 fn aabb_set_empty_splats_quieted_highest_and_lowest_globals() {
-    havok_float_diff(entry!(0x0062_95a0, unplaced_a_006::aabb_set_empty(Ptr)))
-        .goes_by_address(&[0x0045_89c0])
+    Diff::new(entry!(0x0062_95a0, unplaced_a_006::aabb_set_empty(Ptr)))
+        .family(&HAVOK)
+        .control_words(ROUNDING_BY_THREAD)
+        .family_with_doubles(&CELL_REFS)
         .inputs(&[Input::Of(&[0x7f7f_ffee, 0x3fb0_0000, 0x7f80_0001])])
         .setup(|e, case| {
             map_bound_constants(e, 0xff7f_ffee, case.word(0), 0x3c23_d70a);
@@ -2157,13 +1977,16 @@ fn aabb_set_empty_splats_quieted_highest_and_lowest_globals() {
 
 #[test]
 fn water_zone_create_allocates_constructs_and_populates_1c() {
-    havok_doubles_diff(entry!(
+    Diff::new(entry!(
         0x0063_1180,
         unplaced_a_006::water_zone_create(Ptr, u32, u32) -> u32
     ))
+    .family_with_doubles(&HAVOK)
     .control_words(ROUNDING_BY_THREAD)
-    .goes_by_address(&[0x0040_1000, 0x0070_ec90])
-    .inputs(&[Input::Flag])
+    .family_with_doubles(&CRT)
+    .family_with_doubles(&MULTIBOUND)
+    .inputs(&[Input::Of(&[0, 1, 2])])
+    .expect_stops(|case| case.word(0) == 2)
     .setup(|e, case| {
         let log = make_log(e);
         e.map(TES_SINGLETON_GLOBAL, 4);
@@ -2176,7 +1999,7 @@ fn water_zone_create_allocates_constructs_and_populates_1c() {
         e.mem.set_u32(vt + 0x1f4, f1f4);
         let data = alloc_sentinel(e, 0x10);
         e.mem.set_f32(data + 8, 12.375);
-        e.register(f1f4, move |_, _| data.into_ret());
+        e.register_double(f1f4, move |_, _| data.into_ret());
 
         let refr = if case.word(0) == 0 {
             0
@@ -2186,13 +2009,17 @@ fn water_zone_create_allocates_constructs_and_populates_1c() {
             r
         };
 
-        e.register(0x0040_1000, |e, a| alloc_sentinel(e, a[0].max(0x20)).into_ret());
+        // Even after a failed allocation the factory stores the lookup at zone + 0x1c.
+        let fail = case.word(0) == 2;
+        e.register_double(0x0040_1000, move |e, a| {
+            if fail { 0 } else { alloc_sentinel(e, a[0]) }.into_ret()
+        });
         e.register_double(0x0061_fc10, move |e, a| {
             push_log(e, log, 0xfc10, a[1], a[2]);
             a[0].into_ret()
         });
         e.register(0x0070_ec90, |e, a| e.mem.u32(a[0] + 0x64).into_ret());
-        e.register(WATER_LOOKUP_004E59F0, move |e, a| {
+        e.register_double(WATER_LOOKUP_004E59F0, move |e, a| {
             push_log(e, log, 0x59f0, a[0], a[3]);
             0x9988_7766u32.into_ret()
         });
@@ -2204,10 +2031,11 @@ fn water_zone_create_allocates_constructs_and_populates_1c() {
 
 #[test]
 fn water_zone_construct_stores_quieted_height_or_zero() {
-    havok_doubles_diff(entry!(
+    Diff::new(entry!(
         0x0063_1230,
         unplaced_a_006::water_zone_construct(Ptr, u32, u32) -> Ptr
     ))
+    .family_with_doubles(&HAVOK)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Flag, Input::Of(FLOAT_BITS)])
     .setup(|e, case| {
@@ -2217,7 +2045,7 @@ fn water_zone_construct_stores_quieted_height_or_zero() {
         e.mem.set_u32(vt + 0x1f4, f1f4);
         let data = alloc_sentinel(e, 0x10);
         e.mem.set_u32(data + 8, case.word(1));
-        e.register(f1f4, move |_, _| data.into_ret());
+        e.register_double(f1f4, move |_, _| data.into_ret());
         e.register_double(0x0061_fc10, |_, a| a[0].into_ret());
 
         let refr = if case.word(0) == 0 {
@@ -2235,12 +2063,15 @@ fn water_zone_construct_stores_quieted_height_or_zero() {
 
 #[test]
 fn water_listener_remove_zone_clears_all_extra_data_entries_and_removes() {
-    havok_doubles_diff(entry!(
+    Diff::new(entry!(
         0x0063_12d0,
         unplaced_a_006::water_listener_remove_zone(Ptr, u32)
     ))
+    .family_with_doubles(&HAVOK)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0082_5c00, 0x005d_43c0, 0x0042_f130, 0x0042_f030])
+    .family_with_doubles(&EXTRA_DATA)
+    .family_with_doubles(&SCENE)
+    .family_with_doubles(&SCRIPTS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let s = case.word(0);
@@ -2257,20 +2088,20 @@ fn water_listener_remove_zone_clears_all_extra_data_entries_and_removes() {
         e.mem.set_u32(n2 + 4, 0);
         e.mem.set_u32(obj + 0x14, if s == 1 { 0 } else { n1 });
 
-        e.register(WATER_ZONE_FIND, move |_, _| {
+        e.register_double(WATER_ZONE_FIND, move |_, _| {
             if s == 0 { 0 } else { obj }.into_ret()
         });
         e.register(0x0082_5c00, |e, a| e.mem.u32(a[0] + 0x14).into_ret());
         e.register(0x005d_43c0, |_, a| (a[0] + 0x44).into_ret());
         e.register(0x0042_f130, |e, a| u32::from(e.mem.u32(a[0]) > 0).into_ret());
-        e.register(0x0042_f030, move |e, a| {
+        e.register_double(0x0042_f030, move |e, a| {
             let left = e.mem.u32(a[0]).saturating_sub(1);
             e.mem.set_u32(a[0], left);
             push_log(e, log, 0xf030, a[0], a[1]);
             Ret::default()
         });
         e.register_double(0x0061_fef0, |e, a| e.mem.u32(a[0] + 4).into_ret());
-        e.register(WATER_ZONE_REMOVE, move |e, a| {
+        e.register_double(WATER_ZONE_REMOVE, move |e, a| {
             push_log(e, log, 0x05e0, a[0], a[1]);
             Ret::default()
         });
@@ -2282,20 +2113,18 @@ fn water_listener_remove_zone_clears_all_extra_data_entries_and_removes() {
 
 #[test]
 fn water_listener_prune_contacts_covers_dead_matching_keep_and_x87_distance() {
-    havok_leaf_diff(entry!(
+    Diff::new(entry!(
         0x0063_1370,
         unplaced_a_006::water_listener_prune_contacts(Ptr, u32, u8, u8)
     ))
+    .family(&HAVOK)
+    .family(&leaf::LEAVES)
     .control_words(ROUNDING_BY_THREAD)
-    .goes_by_address(&[
-        0x007b_52d0,
-        0x0063_17a0,
-        0x0049_c5d0,
-        0x0040_1030,
-        0x0043_7c10,
-        0x0056_0d30,
-        0x004a_3e90,
-    ])
+    .family_with_doubles(&CELL_REFS)
+    .family_with_doubles(&DISPATCH)
+    .family_with_doubles(&DRAW_F)
+    .family_with_doubles(&FORMS)
+    .family_with_doubles(&MULTIBOUND)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4]),
         Input::Flag,
@@ -2337,7 +2166,7 @@ fn water_listener_prune_contacts_covers_dead_matching_keep_and_x87_distance() {
             e.mem.set_u32(a[1] + 8, z);
             Ret::default()
         });
-        e.register(f1f4, move |_, _| water_rec.into_ret());
+        e.register_double(f1f4, move |_, _| water_rec.into_ret());
 
         // Build 3-node list at this + 0x34: dead, hi-z, lo-z
         let this = alloc_sentinel(e, 0x48);
@@ -2368,15 +2197,22 @@ fn water_listener_prune_contacts_covers_dead_matching_keep_and_x87_distance() {
 
         e.register(0x007b_52d0, |e, a| e.mem.u32(a[1]).into_ret());
         e.register(0x0063_17a0, |_, a| (a[1] + 8).into_ret());
-        e.register(WATER_PAIR_TAKE_BACK, move |e, a| {
+        e.register_double(WATER_PAIR_TAKE_BACK, move |e, a| {
             push_log(e, log, 0xfc70, a[0], a[1]);
             Ret::default()
         });
-        e.register(0x0049_c5d0, move |e, a| {
-            push_log(e, log, 0xc5d0, a[0], e.mem.u32(a[1]));
+        e.register_double(0x0049_c5d0, move |e, a| {
+            let node = e.mem.u32(a[1]);
+            let mut link = a[0];
+            while e.mem.u32(link) != node {
+                link = e.mem.u32(link);
+                assert_ne!(link, 0);
+            }
+            e.mem.set_u32(link, e.mem.u32(node));
+            push_log(e, log, 0xc5d0, a[0], node);
             Ret::default()
         });
-        e.register(0x0040_1030, move |e, a| {
+        e.register_double(0x0040_1030, move |e, a| {
             push_log(e, log, 0x1030, a[0], 0);
             Ret::default()
         });
@@ -2390,7 +2226,7 @@ fn water_listener_prune_contacts_covers_dead_matching_keep_and_x87_distance() {
         e.register(0x004a_3e90, |_, a| {
             let v = f32::from_bits(a[0]);
             Ret {
-                st0: f64::from(v * 0.142875f32),
+                st0: x87_load32(x87_mul_store32(v.to_bits(), 0.142875f32.to_bits())),
                 ..Ret::default()
             }
         });
@@ -2409,12 +2245,17 @@ fn water_listener_prune_contacts_covers_dead_matching_keep_and_x87_distance() {
 
 #[test]
 fn ni_pointer_list_push_front_covers_null_source_empty_and_existing_head() {
-    havok_diff(entry!(
+    Diff::new(entry!(
         0x0063_1540,
         unplaced_a_006::ni_pointer_list_push_front(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x0082_2510, 0x0052_aa80, 0x0040_1000, 0x006e_5cc0])
-    .inputs(&[Input::Of(&[0, 1, 2])])
+    .family(&HAVOK)
+    .family_with_doubles(&AI)
+    .family_with_doubles(&CRT)
+    .family_with_doubles(&FORMS)
+    .family_with_doubles(&SCENE)
+    .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .expect_stops(|case| case.word(0) == 3)
     .setup(|e, case| {
         let log = make_log(e);
         let this = alloc_sentinel(e, 8);
@@ -2441,13 +2282,16 @@ fn ni_pointer_list_push_front_covers_null_source_empty_and_existing_head() {
         e.register(0x0052_aa80, |e, a| {
             u32::from(e.mem.u32(a[0]) != a[1]).into_ret()
         });
-        e.register(0x0040_1000, |e, a| alloc_sentinel(e, a[0].max(8)).into_ret());
+        let fail = case.word(0) == 3;
+        e.register_double(0x0040_1000, move |e, a| {
+            if fail { 0u32 } else { alloc_sentinel(e, a[0]) }.into_ret()
+        });
         e.register(HISTORY_NODE_CONSTRUCT, |e, a| {
             let cur = e.mem.u32(a[1]);
             e.mem.set_u32(a[0], cur);
             a[0].into_ret()
         });
-        e.register(0x006e_5cc0, move |e, a| {
+        e.register_double(0x006e_5cc0, move |e, a| {
             let v = e.mem.u32(a[1]);
             e.mem.set_u32(a[0], v);
             push_log(e, log, 0x5cc0, a[0], v);
@@ -2461,12 +2305,12 @@ fn ni_pointer_list_push_front_covers_null_source_empty_and_existing_head() {
 
 #[test]
 fn blend_setting_destruct_unregisters_and_destroys_base() {
-    havok_diff(entry!(
+    Diff::new(entry!(
         0x0063_2f90,
         unplaced_a_006::blend_setting_destruct(Ptr)
     ))
-    .goes_by_address(&[0x0040_4950])
-    .inputs(&[Input::Of(&[0, 1])])
+    .family(&HAVOK)
+    .family_with_doubles(&MAGIC)
     .setup(|e, _| {
         let log = make_log(e);
         let this = alloc_sentinel(e, 0x10);
@@ -2476,12 +2320,12 @@ fn blend_setting_destruct_unregisters_and_destroys_base() {
         let col = alloc_sentinel(e, 0x10);
         e.mem.set_u32(col, col_vt);
 
-        e.register(BLEND_SETTING_COLLECTION, move |_, _| col.into_ret());
-        e.register(f8, move |e, a| {
+        e.register_double(BLEND_SETTING_COLLECTION, move |_, _| col.into_ret());
+        e.register_double(f8, move |e, a| {
             push_log(e, log, 0x8, a[0], a[1]);
             Ret::default()
         });
-        e.register(0x0040_4950, move |e, a| {
+        e.register_double(0x0040_4950, move |e, a| {
             push_log(e, log, 0x4950, a[0], 0);
             Ret::default()
         });
@@ -2493,11 +2337,12 @@ fn blend_setting_destruct_unregisters_and_destroys_base() {
 
 #[test]
 fn blend_setting_construct_initializes_base_vtable_and_registers() {
-    havok_diff(entry!(
+    Diff::new(entry!(
         0x0063_3000,
         unplaced_a_006::blend_setting_construct(Ptr, u32, u32) -> Ptr
     ))
-    .goes_by_address(&[0x0040_4920])
+    .family(&HAVOK)
+    .family_with_doubles(&MAGIC)
     .inputs(&[
         Input::Of(&[0x1111_2222, 0x3333_4444]),
         Input::Of(&[0, 0x5555_6666]),
@@ -2511,14 +2356,14 @@ fn blend_setting_construct_initializes_base_vtable_and_registers() {
         let col = alloc_sentinel(e, 0x10);
         e.mem.set_u32(col, col_vt);
 
-        e.register(0x0040_4920, move |e, a| {
+        e.register_double(0x0040_4920, move |e, a| {
             e.mem.set_u32(a[0] + 4, a[2]);
             e.mem.set_u32(a[0] + 8, a[1]);
             push_log(e, log, 0x4920, a[1], a[2]);
             a[0].into_ret()
         });
-        e.register(BLEND_SETTING_COLLECTION, move |_, _| col.into_ret());
-        e.register(f4, move |e, a| {
+        e.register_double(BLEND_SETTING_COLLECTION, move |_, _| col.into_ret());
+        e.register_double(f4, move |e, a| {
             push_log(e, log, 0x4, a[0], a[1]);
             Ret::default()
         });

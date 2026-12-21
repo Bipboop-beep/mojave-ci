@@ -518,12 +518,12 @@ mod physics_work_ahead_tests {
             ..Ret::default()
         });
         let t = target(&mut e, &[(1, 2.0f32.to_bits(), 1.0f32.to_bits())]);
-        let heap_before = e.mem.alloc(4);
+        let (bottom, top) = e.thread_stack();
         e.call(0x0063_1370, &args![t.this, 0u32, 1u8, 0u8]);
         // Must select the triple because f64 2.0 > (2.0 - 1e-10), and vectors must live on stack.
         assert_eq!(calls(&e, FREE_BLOCK), vec![vec![t.triples[0]]]);
         let vectors_addr = calls(&e, VECTOR_PAIR_CONSTRUCTOR)[0][0];
-        assert!(vectors_addr != heap_before + 4);
+        assert!((bottom..=top - 0x20).contains(&vectors_addr));
     }
 }
 
