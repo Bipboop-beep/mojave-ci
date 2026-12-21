@@ -894,6 +894,7 @@ fn actor_p4_life_state_cached_floats() {
         0x008a_c9d0,
         actor_life_state::worn_weapon_value(Ptr<_>) -> f32
     ))
+    .goes_by_address(&[0x0064_5380])
     .goes_by_address(&[0x004b_cdb0, 0x004b_f220])
     .on_world(&[1, 3, 4, 5, 8], &[], |w, _| vec![w.actor + 0xa8])
     .allow_nan_payloads()

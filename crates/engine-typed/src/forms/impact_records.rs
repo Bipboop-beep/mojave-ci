@@ -664,7 +664,6 @@ const TYPE_TES_SOUND: u32 = 0x0118_32fc;
 const TYPE_TES_WEATHER: u32 = 0x0118_629c;
 const VATS_ATTACK_NAME: u32 = 0x368;
 const VATS_SPECIAL_DATA: u32 = 0x370;
-const WEAPON_DAMAGE_FIGURE: u32 = 0x0064_5380;
 const WEAPON_FIELD_11C: u32 = 0x11c;
 const WEAPON_GET_ATTACK_ANIM_GROUP: u32 = 0x0051_e2a0;
 const WEAPON_GET_CLIP_ROUNDS: u32 = 0x004f_e160;
@@ -9315,26 +9314,26 @@ pub fn combat_rating(
     } else {
         actor_value_owner(holder)
     };
-    let mut figure = e
-        .call(
-            WEAPON_DAMAGE_FIGURE,
-            &args![
-                figure_holder,
-                weapon,
-                health_copy,
-                0u32,
-                inventory_entry,
-                0u32,
-                0u32,
-                -1i32,
-                0.0f32,
-                0.0f32,
-                0u32,
-                0u32,
-                ammo_override
-            ],
+    let mut figure = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_5380,
+        crate::forms::unplaced_a_009::calculate_weapon_dps(
+            e,
+            figure_holder.addr(),
+            weapon.addr(),
+            health_copy,
+            0u8,
+            inventory_entry.addr(),
+            0u8,
+            0u8,
+            -1,
+            0.0f32,
+            0.0f32,
+            0u8,
+            0u8,
+            ammo_override.addr()
         )
-        .f32();
+    );
     let mut ammo = ammo;
     if ammo.is_null() {
         ammo = if is_actor_form {

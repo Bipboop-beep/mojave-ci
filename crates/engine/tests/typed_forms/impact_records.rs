@@ -9030,6 +9030,7 @@ fn records_combat_rating() {
     Diff::new(
         entry!(0x0064_6060, impact_records::combat_rating(Ptr, Ptr, f32, Ptr, Ptr, Ptr) -> f32),
     )
+    .goes_by_address(&[WEAPON_DAMAGE_FIGURE])
     .goes_by_address(&[0x004c_0c30, 0x0052_2c80])
     .goes_by_address(RECORDS_CALLS)
     .control_words(ROUNDING_BY_THREAD)

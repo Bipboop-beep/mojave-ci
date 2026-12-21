@@ -12865,6 +12865,7 @@ fn actor_run_detection() {
         0x008e_40d0,
         active_process::run_detection(Ptr<HighProcess>, Ptr, f32)
     ))
+    .goes_by_address(&[0x0064_2bc0])
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])

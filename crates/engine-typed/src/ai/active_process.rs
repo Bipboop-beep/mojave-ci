@@ -1102,7 +1102,6 @@ const SPECTATOR_LIST: u32 = 0x28c;
 const SPRINTF_FUNCTION: u32 = 0x00ec_623a;
 const STATE_PLAYER_POINTER: u32 = 0x011d_ea3c;
 const STATE_PROCESS_TARGET: u32 = 0x40;
-const STEALTH_FORMULA: u32 = 0x0064_2bc0;
 const SURFACE_HEIGHT_OFFSET: u32 = 0x0101_81e8;
 const TAKE_BACK_DISTANCE: u32 = 0x0101_7b70;
 const TAKE_BACK_TIMER_SETTING: u32 = 0x011c_dc8c;
@@ -3549,24 +3548,24 @@ fn detection_event_level(e: &mut Engine, me: u32, other: u32, level: &mut i32) -
         .call(ACTOR_VALUE_OWNER_CLAMPED, &args![me + 0xa4, 0x2au32])
         .u32();
     let first = e.mem.u32(event);
-    let raw = e
-        .call(
-            STEALTH_FORMULA,
-            &args![
-                clamped,
-                u32::from(visible),
-                distance,
-                0u32,
-                light_level,
-                u32::from(is_mine),
-                u32::from(alert),
-                u32::from(creature_like),
-                first,
-                u32::from(in_cone),
-                u32::from(event_space)
-            ],
+    let raw = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_2bc0,
+        crate::forms::unplaced_a_009::calculate_detection_base(
+            e,
+            clamped as i32,
+            i32::from(visible),
+            distance,
+            0,
+            light_level,
+            is_mine,
+            alert,
+            creature_like,
+            first as i32,
+            i32::from(in_cone),
+            u8::from(event_space)
         )
-        .i32();
+    );
     if raw > *level {
         let setting = engine_core::typed_call!(
             crate::game_update::FAMILY,

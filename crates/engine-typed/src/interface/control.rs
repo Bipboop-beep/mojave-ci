@@ -1491,9 +1491,16 @@ pub fn container_menu_pickpocket_check(e: &mut Engine, this: Ptr, target: u32, v
     let player_value = e
         .call(0x0066_ef20, &args![player.wrapping_add(STEP), ARGUMENT])
         .u32();
-    let chance = e
-        .call(0x0064_3400, &args![player_value, target_value, amount])
-        .u32();
+    let chance = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_3400,
+        crate::forms::unplaced_a_009::calculate_pickpocket_chance(
+            e,
+            player_value as i32,
+            target_value as i32,
+            f32::from_bits(amount)
+        )
+    ) as u32;
     let player = e.mem.u32(PLAYER);
     e.vcall(player, SLOT_3, &args![ARGUMENT, 1u32]);
     let random = engine_core::typed_call!(
