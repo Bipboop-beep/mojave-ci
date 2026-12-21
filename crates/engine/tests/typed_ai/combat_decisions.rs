@@ -511,6 +511,7 @@ const WORD_AT_1C_GETTER: u32 = 0x0044_1110;
 const ZERO: u32 = 0x0101_2060;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const DECISION_CALLS: &[u32] = &[
+    0x0099_a420,
     GROUP_ADD_MEMBER,
     0x0098_7530,
     0x0041_6870,
@@ -5592,4 +5593,115 @@ fn decision_update_combat_controller() {
 
 const fn virtual_slot(offset: u32) -> u32 {
     0x0f00_0000 + offset
+}
+
+#[test]
+fn release_invalid_items() {
+    Diff::new(entry!(
+        0x0099_a530,
+        combat_decisions::release_invalid_items(Ptr<CombatState>)
+    ))
+    .goes_by_address(&[0x0097_cfc0, 0x0098_1340, 0x0043_7b90, 0x0040_1030])
+    .inputs(&[
+        Input::Of(&[0, 1, 8, 16, 24, 31]),
+        Input::Of(&[0x20, 0x800, 0x100]),
+    ])
+    .setup(|e, c| {
+        let state = e.mem.alloc(0x22c);
+        for index in 0..5 {
+            let item = e.mem.alloc(4);
+            let reference = e.mem.alloc(12);
+            let flags = if c.word(0) & (1 << index) != 0 {
+                c.word(1)
+            } else {
+                0
+            };
+            e.mem.set_u32(reference + 8, flags);
+            e.mem.set_u32(item, if index == 1 { 0 } else { reference });
+            e.mem
+                .set_u32(state + 0x190 + 4 * index, if index == 2 { 0 } else { item });
+        }
+        e.register_double(0x00aa_4060, |_, _| Ret::default());
+        vec![state]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn forget_reference() {
+    Diff::new(entry!(
+        0x0099_a420,
+        combat_decisions::forget_reference(Ptr<CombatState>, u32, u8)
+    ))
+    .goes_by_address(&[
+        0x0097_cfc0,
+        0x0098_1340,
+        0x0044_edb0,
+        0x009a_0a40,
+        0x009a_0680,
+        0x0040_1030,
+    ])
+    .inputs(&[
+        Input::Of(&[0, 1, 0x100, 0xff]),
+        Input::Of(&[0, 1, 2, 3]),
+        Input::Flag,
+    ])
+    .setup(|e, c| {
+        let state = e.mem.alloc(0x22c);
+        let reference = e.mem.alloc(4);
+        let target = e.mem.alloc(8);
+        let location = e.mem.alloc(20);
+        let paired = e.mem.alloc(4);
+        e.mem.set_u32(paired, reference);
+        e.mem.set_u32(state + 0x19c, paired);
+        let other = e.mem.alloc(4);
+        e.mem.set_u32(other, target);
+        e.mem.set_u32(state + 0x1a0, other);
+        if c.word(1) & 1 != 0 {
+            e.mem.set_u32(state + 0xc4, target);
+        }
+        if c.word(1) & 2 != 0 {
+            e.mem.set_u32(state + 0x18c, location);
+        }
+        e.mem.set_u32(target + 4, reference);
+        e.mem.set_u32(location + 16, reference);
+        e.mem.set_u32(state + 0x1c0, reference);
+        e.register_double(0x00aa_4060, |_, _| Ret::default());
+        vec![
+            state,
+            if c.word(2) == 0 { reference } else { location },
+            c.word(0),
+        ]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn restart_item_timer() {
+    Diff::new(entry!(
+        0x0099_a840,
+        combat_decisions::restart_item_timer(Ptr<CombatState>, u32)
+    ))
+    .goes_by_address(&[0x0040_3e20, 0x008d_7f40, 0x0043_5dd0])
+    .inputs(&[
+        Input::Of(&[0, 1, 2, 3]),
+        Input::Of(&[0x4234_0000, 0x8000_0000, 0x7f80_1234]),
+    ])
+    .setup(|e, c| {
+        e.map(0x011c_f000, 4096);
+        e.map(0x011f_1000, 4096);
+        e.mem.set_f32(0x011f_1bf0, 8.5);
+        e.mem.set_f32(0x011c_fddc, 30.0);
+        e.mem.set_u32(0x011c_f484, c.word(1));
+        let state = e.mem.alloc(0x22c);
+        for slot in 0..2 {
+            let item = if c.word(0) & (1 << slot) != 0 { 42 } else { 77 };
+            e.mem.set_u32(state + 0x1a4 + slot * 4, item);
+        }
+        vec![state, 42]
+    })
+    .run()
+    .assert_same();
 }

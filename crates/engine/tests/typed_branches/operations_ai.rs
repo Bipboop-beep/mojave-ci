@@ -2593,6 +2593,7 @@ fn conditions_from_00990540() {
         ],
         false,
     )
+    .goes_by_address(&[0x0099_a420])
     .run()
     .assert_same();
     Diff::new(entry!(

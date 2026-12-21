@@ -2880,7 +2880,11 @@ pub fn set_combat_target(e: &mut Engine, this: Ptr<CombatController>, target: Pt
 pub fn notify_actor_detected(e: &mut Engine, this: Ptr<CombatController>, actor: Ptr) {
     if !e.get(this, CombatController::pCombatState).is_null() {
         let state = e.get(this, CombatController::pCombatState);
-        e.call(0x0099_a420, &args![state, actor, 0u32]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x0099_a420,
+            forget_reference(e, Ptr::new(state.addr()), actor.addr(), 0)
+        );
     }
     action_vcall(e, this, 0x10, &args![actor]);
     movement_vcall(e, this, 0x10, &args![actor]);
@@ -7190,8 +7194,123 @@ pub fn spectator_package_load_game(e: &mut Engine, this: Ptr, buffer: Ptr) {
     }
 }
 
+fn combat_item(e: &mut Engine, state: Ptr<CombatState>, index: u32) -> u32 {
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0097_cfc0,
+        super::components::combatactions_get_stride_3(e, Ptr::new(state.addr()), index)
+    )
+}
+
+fn release_item(e: &mut Engine, state: Ptr<CombatState>, index: u32) {
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0098_1340,
+        super::components::combatcontroller_update_operator_delete(
+            e,
+            Ptr::new(state.addr()),
+            index
+        )
+    );
+}
+
+fn release_matching_items(
+    e: &mut Engine,
+    state: Ptr<CombatState>,
+    keep_pair: bool,
+    should_release: impl Fn(&mut Engine, u32) -> bool,
+) {
+    let third = e.mem.u32(state.addr() + 0x19c);
+    let fourth = e.mem.u32(state.addr() + 0x1a0);
+    for index in 0..5 {
+        let item = combat_item(e, state, index);
+        if item == 0 {
+            continue;
+        }
+        let reference = e.mem.u32(item);
+        if should_release(e, reference) {
+            release_item(e, state, index);
+        }
+    }
+    if !keep_pair && (third != combat_item(e, state, 3) || fourth != combat_item(e, state, 4)) {
+        release_item(e, state, 3);
+        release_item(e, state, 4);
+    }
+}
+
+// Typed from 0099a530
+/// Discard invalid references. Slots 3 and 4 must be released together if either changed.
+pub fn release_invalid_items(e: &mut Engine, state: Ptr<CombatState>) {
+    release_matching_items(e, state, false, |e, reference| {
+        reference != 0
+            && engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_7b90,
+                crate::cell_refs::fields::extradataobjects_test_u32_at_8(e, Ptr::new(reference))
+            )
+    });
+}
+
+// Typed from 0099a420
+pub fn forget_reference(e: &mut Engine, state: Ptr<CombatState>, reference: u32, keep_pair: u8) {
+    release_matching_items(e, state, keep_pair != 0, |_, held| held == reference);
+    if e.get(state, CombatState::pLocationTarget) != 0 {
+        let target = e.get(state, CombatState::pLocationTarget);
+        if e.mem.u32(target + 4) == reference {
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x009a_0a40,
+                super::lifecycle::combatstate_update_operator_delete_2(e, Ptr::new(state.addr()))
+            );
+        }
+    }
+    if e.get(state, CombatState::pCombatLocation) != 0 {
+        let location = e.get(state, CombatState::pCombatLocation);
+        if engine_core::typed_call!(
+            crate::facegen::FAMILY,
+            0x0044_edb0,
+            crate::facegen::keyframe::word_at_10(e, Ptr::new(location))
+        ) == reference
+        {
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x009a_0680,
+                super::lifecycle::combatstate_update_operator_delete(e, Ptr::new(state.addr()))
+            );
+        }
+    }
+    if e.get(state, CombatState::pLastTarget) == reference {
+        e.set(state, CombatState::pLastTarget, 0);
+    }
+}
+
+// Typed from 0099a840
+/// Restart only the first matching usable item timer.
+pub fn restart_item_timer(e: &mut Engine, state: Ptr<CombatState>, item: u32) {
+    for index in 0..2 {
+        if e.mem.u32(state.addr() + 0x1a4 + 4 * index) != item {
+            continue;
+        }
+        // The restore slot reads its own setting before overwriting it with the buff delay.
+        if index == 0 {
+            let _ = state_setting_bits(e, 0x011c_fdd8);
+        }
+        let delay = f32::from_bits(state_setting_bits(e, 0x011c_f480));
+        let timer = Ptr::new(state.addr() + 0x1ac + 8 * index);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x008d_7f40,
+            super::methods::highprocess_update_clock(e, timer, delay)
+        );
+        break;
+    }
+}
+
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0099_a840, restart_item_timer(Ptr<CombatState>, u32)),
+        entry!(0x0099_a420, forget_reference(Ptr<CombatState>, u32, u8)),
+        entry!(0x0099_a530, release_invalid_items(Ptr<CombatState>)),
         entry!(
             0x0093_70b0,
             modifier_list_delete_all_modifiers(Ptr<ModifierList>)

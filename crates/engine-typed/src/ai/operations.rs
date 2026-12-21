@@ -3706,7 +3706,11 @@ pub fn combat_state_pre_activate_reference(e: &mut Engine, this: Ptr, reference:
             crate::ai::combat_decisions::current_process_package(e, crate::word_as(controller))
         );
     }
-    e.call(0x0099_a420, &args![this, reference, 1u8]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0099_a420,
+        super::combat_decisions::forget_reference(e, crate::word_as(this), reference, 1)
+    );
 }
 
 // Typed from 0099aa10

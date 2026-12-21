@@ -888,7 +888,7 @@ pub fn fn_00997cf0(e: &mut Engine, this: Ptr<CombatState>) {
         }
     }
 
-    fn_0099a530(e, this);
+    e.inline_helper().call(0x0099_a530, &args![this]);
 
     let dynamic_cover_timer = member(this, 0x1fc);
     if timer_running(e, dynamic_cover_timer) {

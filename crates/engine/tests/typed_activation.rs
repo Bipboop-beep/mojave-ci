@@ -91,7 +91,6 @@ fn update_activation() {
                 anim
             };
             e.register_double(0x11e4, move |_, _| animation.into_ret());
-            e.register_double(0x0099_a420, |_, _| ().into_ret());
             e.register_double(0x0057_3170, |_, _| ().into_ret());
             e.register_double(0x0099_93c0, |_, _| ().into_ret());
             vec![p]
