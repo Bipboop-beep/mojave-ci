@@ -72,6 +72,8 @@ mod snapshot;
 mod crt_fixture;
 #[path = "typed_dispatch/settings.rs"]
 mod settings;
+#[path = "speedtree/trig_fixture.rs"]
+mod trig_fixture;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input, Value};

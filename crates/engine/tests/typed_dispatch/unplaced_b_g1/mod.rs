@@ -47,7 +47,7 @@ pub(super) fn write_wide(e: &mut Engine, s: &str) -> u32 {
 }
 
 pub(super) fn map_rdata(e: &mut Engine) {
-    e.map(0x0126_f000, 0x1000); // CRT uses the unchanged C locale.
+    super::super::trig_fixture::install_trig(e);
     for page in [
         0x0101_1000u32,
         0x0101_2000,

@@ -2269,9 +2269,14 @@ pub fn update_wave_2(e: &mut Engine, this: Ptr, now: u32) {
         .wide(),
     )
     .to_bits();
-    let wave = e
-        .call(0x004e_44d0, &args![engine_core::x87::x87_quiet_bits(phase)])
-        .f64();
+    let wave = f64::from(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004e_44d0,
+        crate::cell_refs::reference_updates::teswater_query_crt_sin(
+            e,
+            f32::from_bits(engine_core::x87::x87_quiet_bits(phase))
+        )
+    ));
     let value = (crate::native::Main24::narrow(wave)
         + crate::native::Main24::narrow(e.mem.f64(ONE_DOUBLE)))
     .wide();

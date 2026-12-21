@@ -158,7 +158,7 @@ fn vats_manager_on_idle_diff() {
         .dispatch()
         .family(&engine_typed::cell_refs::CELL_REFS)
         .family(&engine_typed::game_update::GAME_UPDATE)
-        .family_with_doubles(&engine_typed::geometry::GEOMETRY)
+        .family(&engine_typed::geometry::GEOMETRY)
         .family(&engine_typed::multibound::MULTIBOUND)
         .family(&engine_typed::scene::SCENE)
         .control_words(ROUNDING_BY_THREAD)
@@ -219,8 +219,30 @@ fn vats_manager_on_idle_diff() {
             e.mem.set_u32(0x011f_4748, 0x9000);
             e.register_double(0x004a_0370, |_, _| Ret::default());
             e.register_double(0x004a_03c0, |_, _| Ret::default());
-            e.register_double(0x00c5_d320, |_, _| 0.4375f64.into_ret());
-            e.register_double(0x004e_44d0, |_, _| 0.6875f64.into_ret());
+            // The noise sampler reads the permutation and gradients for two adjacent cells.
+            for page in [
+                0x0101_5000,
+                0x0101_7000,
+                0x0102_0000,
+                0x0103_4000,
+                0x0120_3000,
+                0x0120_4000,
+            ] {
+                e.map(page, 0x1000);
+            }
+            e.mem.set_f64(0x0103_4208, 6.0);
+            e.mem.set_f64(0x0101_5a38, 15.0);
+            e.mem.set_f64(0x0102_0758, 10.0);
+            e.mem.set_f64(0x0101_2060, 0.0);
+            e.mem.set_f64(0x0101_7a10, 4096.0);
+            e.mem.set_f32(0x0120_4360, 1.0);
+            for k in 0..256 {
+                e.mem.set_u32(0x0120_3b58 + k * 4, 255 - k);
+                e.mem.set_f32(
+                    0x0120_3350 + k * 4,
+                    if k % 2 == 0 { -0.375 } else { 0.8125 },
+                );
+            }
             vec![this]
         })
         .run()
