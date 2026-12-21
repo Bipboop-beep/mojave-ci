@@ -304,7 +304,7 @@ pub fn fn_00aaa730(e: &mut Engine, path: u32) -> bool {
             );
             let mut words = [0u32; 7];
             for (i, slot) in words.iter_mut().enumerate() {
-                *slot = e.mem.u32(text_addr + 4 * (i as u32));
+                *slot = e.mem.u32(text_addr + 4 * (u32::try_from(i).unwrap()));
             }
             StringArg(words)
         });
@@ -1222,7 +1222,8 @@ pub fn fn_00b02ef0(e: &mut Engine, this: Ptr) -> Ptr {
             .enumerate()
         {
             let sizes = e.mem.u32(base + 0x40);
-            e.mem.set_f32(sizes + 4 * (k as u32), value);
+            e.mem
+                .set_f32(sizes + 4 * (u32::try_from(k).unwrap()), value);
         }
         for k in 0..12u32 {
             e.mem.set_f32(base + 0x70 + 4 * k, 0.0);

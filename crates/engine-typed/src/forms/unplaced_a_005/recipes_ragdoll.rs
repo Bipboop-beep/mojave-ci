@@ -487,8 +487,7 @@ pub fn recipe_save(e: &mut Engine, this: Ptr) {
             ai::FAMILY,
             0x0062_86d0,
             ai::methods::low_process_get_number_of_items_activated(e, this)
-        )
-        .cast_unsigned();
+        ) as u32;
         typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form))
     } else {
         0

@@ -340,7 +340,6 @@ pub fn scalar_deleting_destructor(
     this: Ptr<NiPersistentSrcTextureRendererData>,
     flags: u32,
 ) -> Ptr<NiPersistentSrcTextureRendererData> {
-    const DESTRUCTOR_BODY: u32 = 0x00a9_8240;
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x00a9_8240,

@@ -92,7 +92,7 @@ fn read_guid(e: &Engine, at: u32) -> [u32; 4] {
 
 fn ds_duplicate_wide(e: &mut Engine, name: Ptr, slot: u32) {
     let count = typed_call!(FAMILY, 0x009f_d080, wide_string_len(e, name)).wrapping_add(1);
-    let alloc_bytes = count.checked_mul(2).unwrap_or(u32::MAX);
+    let alloc_bytes = count.saturating_mul(2);
     let block = typed_call!(
         crate::crt::FAMILY,
         0x0040_1000,
@@ -1108,6 +1108,7 @@ pub fn base_allocator_release_buffer(e: &mut Engine, this: Ptr, sample: Ptr) -> 
 
 // Typed from 009fc890
 /// `CBasePin::CBasePin`: initializes base object, direction, lock, filter, media type, defaults, and wide name copy.
+#[allow(clippy::too_many_arguments)] // The constructor receives all seven ABI words.
 pub fn base_pin_construct(
     e: &mut Engine,
     this: Ptr,

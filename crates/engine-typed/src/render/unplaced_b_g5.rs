@@ -335,11 +335,7 @@ fn pop_recreate_head(e: &mut Engine, this: u32) -> u32 {
 }
 
 fn array_bytes(count: u32) -> u32 {
-    count
-        .checked_mul(STAGE_ELEMENT_SIZE)
-        .unwrap_or(u32::MAX)
-        .checked_add(4)
-        .unwrap_or(u32::MAX)
+    count.saturating_mul(STAGE_ELEMENT_SIZE).saturating_add(4)
 }
 
 #[inline]

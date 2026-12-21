@@ -1803,7 +1803,7 @@ fn declaration_world(
         }
     }
     e.mem.set_u8(vertex_decl + 0x28, modified as u8);
-    // A built vertex_decl: a Direct3D object (its `Release` a stand-in).
+    // A built declaration: a Direct3D object (its `Release` a stand-in).
     let built = if built != 0 {
         obj(e, 0x10, device_vt)
     } else {

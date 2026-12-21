@@ -251,7 +251,7 @@ pub fn ref_equip_item(
             e,
             crate::word_as(changes),
             item,
-            count.cast_signed(),
+            count as i32,
             this.addr(),
             extra,
             0u8,
@@ -492,7 +492,7 @@ pub fn ref_pick_up_item(
                 e,
                 crate::word_as(changes),
                 item.addr(),
-                count.cast_signed(),
+                count as i32,
                 u32::from(first_flag),
                 second_flag
             )
@@ -551,7 +551,7 @@ pub fn ref_add_item(e: &mut Engine, this: Ptr, item: Ptr, extra_list: u32, count
             crate::word_as(changes),
             item.addr(),
             extra_list,
-            count.cast_signed()
+            count as i32
         )
     );
 }
@@ -609,7 +609,7 @@ pub fn ref_remove_item(
             reference,
             item.addr(),
             keep_ownership,
-            count.cast_signed(),
+            count as i32,
             extra_list,
             drop_flag,
             target_container,
@@ -762,7 +762,7 @@ pub fn ref_remove_item_by_type(e: &mut Engine, this: Ptr, form_type: u32, flag: 
             crate::word_as(changes),
             form_type,
             flag,
-            count.cast_signed()
+            count as i32
         )
     );
 }
@@ -793,7 +793,7 @@ pub fn ref_unequip_item(e: &mut Engine, this: Ptr, item: u32, count: u32, extra:
                     crate::word_as(changes),
                     result.addr(),
                     item,
-                    count.cast_signed(),
+                    count as i32,
                     this.addr(),
                     extra,
                     0u8,
@@ -864,7 +864,7 @@ pub fn ref_get_inventory_stack(e: &mut Engine, this: Ptr, index: u32, use_handle
     typed_call!(
         FAMILY,
         0x004c_94f0,
-        actor_inventory::stack_by_index(e, crate::word_as(changes), index.cast_signed())
+        actor_inventory::stack_by_index(e, crate::word_as(changes), index as i32)
     )
 }
 
@@ -924,10 +924,9 @@ pub fn ref_visible_stack_count_minus_one(
             FAMILY,
             0x004c_8fd0,
             actor_inventory::visible_stack_count(e, crate::word_as(changes), filter)
-        )
-        .cast_unsigned();
+        ) as u32;
     }
-    count.wrapping_sub(1).cast_signed()
+    count.wrapping_sub(1) as i32
 }
 
 pub fn funcs() -> Vec<(u32, AbiFn)> {

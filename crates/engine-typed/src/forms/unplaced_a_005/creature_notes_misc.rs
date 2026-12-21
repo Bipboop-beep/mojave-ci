@@ -503,15 +503,13 @@ fn apply_group_speed_factor(
             animation::FAMILY,
             0x005f_2420,
             animation::anim_group::kind(e, this)
-        )
-        .cast_signed()
+        ) as i32
             >= 0xb1
         && typed_call!(
             animation::FAMILY,
             0x005f_2420,
             animation::anim_group::kind(e, this)
-        )
-        .cast_signed()
+        ) as i32
             <= 0xc7
     {
         let speed_obj = e.vcall(reference, 0x1e4, &[]).u32();

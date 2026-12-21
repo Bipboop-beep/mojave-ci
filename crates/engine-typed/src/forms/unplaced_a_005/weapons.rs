@@ -230,7 +230,7 @@ pub fn weapon_reload_anim_index(e: &mut Engine, this: Ptr) -> u32 {
         fields::tesdatahandler_test_bit_5_at_100(e, this)
     ) {
         let sum = u32::from(e.mem.u8(this.addr().wrapping_add(0x11f))) + 0x19;
-        result = if sum.cast_signed() >= 0x20 { 0x1f } else { sum };
+        result = if sum as i32 >= 0x20 { 0x1f } else { sum };
     }
     result
 }

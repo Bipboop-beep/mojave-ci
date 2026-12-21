@@ -367,16 +367,12 @@ pub fn locale_init(e: &mut Engine) -> Ptr {
     })
 }
 
-fn map_locale_case(
-    e: &mut Engine,
-    c: i32,
-    ctype: Ptr,
-    kind_bit: u8,
-    flags: u32,
-    to_upper: bool,
-    ascii_first: i32,
-    ascii_shift: i32,
-) -> i32 {
+fn map_locale_case(e: &mut Engine, c: i32, ctype: Ptr, to_upper: bool) -> i32 {
+    let (kind_bit, flags, ascii_first, ascii_shift): (u8, u32, i32, i32) = if to_upper {
+        (2, 0x200, 0x61, -0x20)
+    } else {
+        (1, 0x100, 0x41, 0x20)
+    };
     let ctype_addr = ctype.addr();
     let (handle, codepage) = if ctype_addr == 0 {
         let locale = typed_call!(
@@ -473,13 +469,13 @@ fn map_locale_case(
 // Typed from 00ec379c
 /// Maps character `c` to lowercase using `ctype` (or the current CRT locale) via `__crtLCMapStringA`.
 pub fn tolower_ctype(e: &mut Engine, c: i32, ctype: Ptr) -> i32 {
-    map_locale_case(e, c, ctype, 1, 0x100, false, 0x41, 0x20)
+    map_locale_case(e, c, ctype, false)
 }
 
 // Typed from 00ec3909
 /// Maps character `c` to uppercase using `ctype` (or the current CRT locale) via `__crtLCMapStringA`.
 pub fn toupper_ctype(e: &mut Engine, c: i32, ctype: Ptr) -> i32 {
-    map_locale_case(e, c, ctype, 2, 0x200, true, 0x61, -0x20)
+    map_locale_case(e, c, ctype, true)
 }
 
 const STATIC_STREAM: u32 = 0x0126_fc10;

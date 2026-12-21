@@ -1079,19 +1079,20 @@ pub fn hull_walk_to_face(e: &mut Engine, this: Ptr, face: Ptr) -> Ptr {
                 x87_load32(length2.to_bits()),
                 edge_scale,
             )));
-            if !(limit > weighted) {
+            if limit.partial_cmp(&weighted) != Some(std::cmp::Ordering::Greater) {
                 continue;
             }
             let twin = e.mem.u32(edge.wrapping_add(8));
             let neighbour = e.mem.u32(twin.wrapping_add(0xc));
             let start_distance = e.mem.u32(start.wrapping_add(FACE_DISTANCE));
-            let crosses = if !(0.0 < x87_m32(start_distance)) {
-                true
-            } else {
-                let theirs = x87_load32(e.mem.u32(neighbour.wrapping_add(FACE_DISTANCE)));
-                let ours = x87_mul(x87_load32(start_distance), plane_scale);
-                !(ours > theirs)
-            };
+            let crosses =
+                if 0.0.partial_cmp(&x87_m32(start_distance)) != Some(std::cmp::Ordering::Less) {
+                    true
+                } else {
+                    let theirs = x87_load32(e.mem.u32(neighbour.wrapping_add(FACE_DISTANCE)));
+                    let ours = x87_mul(x87_load32(start_distance), plane_scale);
+                    ours.partial_cmp(&theirs) != Some(std::cmp::Ordering::Greater)
+                };
             if crosses {
                 crossing = Some((k, neighbour));
                 break;
@@ -1137,7 +1138,7 @@ pub fn hull_closest_plane_pair(
             .wrapping_add(0x50 * (index_a as u32));
         let distance_a = x87_load32(e.mem.u32(face_a.wrapping_add(FACE_DISTANCE)));
         let square_a = x87_mul(distance_a, distance_a);
-        if !(best < square_a) {
+        if best.partial_cmp(&square_a) != Some(std::cmp::Ordering::Less) {
             let count_b = e
                 .mem
                 .i32(second.wrapping_add(HULL_FACE_COUNT))
@@ -1150,12 +1151,12 @@ pub fn hull_closest_plane_pair(
                         .wrapping_add(0x50 * (index_b as u32));
                     let distance_b = x87_load32(e.mem.u32(face_b.wrapping_add(FACE_DISTANCE)));
                     let square_b = x87_mul(distance_b, distance_b);
-                    if !(best < square_b) {
+                    if best.partial_cmp(&square_b) != Some(std::cmp::Ordering::Less) {
                         let limit = x87_load32(e.mem.u32(HULL_COSINE_LIMIT));
                         let normal_a = load_vec4(e, face_a);
                         let normal_b = load_vec4(e, face_b);
                         let c = x87_load32(sum3_vec4(sse::mulps(normal_b, normal_a)).to_bits());
-                        if !(c < limit) {
+                        if c.partial_cmp(&limit) != Some(std::cmp::Ordering::Less) {
                             let a =
                                 store(x87_load32(e.mem.u32(face_a.wrapping_add(FACE_DISTANCE))));
                             let b =

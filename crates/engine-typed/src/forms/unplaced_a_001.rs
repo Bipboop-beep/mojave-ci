@@ -593,7 +593,7 @@ pub fn alloc_zeroed_word_array(e: &mut Engine, count: u32) -> u32 {
     if count == 0 {
         return 0;
     }
-    let bytes = count.checked_mul(4).unwrap_or(u32::MAX);
+    let bytes = count.saturating_mul(4);
     let array = typed_call!(crt::FAMILY, 0x0040_1000, crt::crt_a::operator_new(e, bytes)).addr();
     for i in 0..count {
         e.mem.set_u32(array.wrapping_add(i.wrapping_mul(4)), 0);

@@ -683,13 +683,14 @@ fn sort_elem_addr(base: u32, index: i32) -> u32 {
 fn swap_sort_elements(e: &mut Engine, a: u32, b: u32) {
     let first = e.mem.u32(a + 0x18);
     let a_key = x87_quiet_bits(e.mem.u32(a + SORT_KEY_OFFSET));
-    let a_head: [u32; 4] = std::array::from_fn(|i| e.mem.u32(a + 4 * i as u32));
-    let payload: [u32; 10] = std::array::from_fn(|i| e.mem.u32(a + 0x1c + 4 * i as u32));
+    let a_head: [u32; 4] = std::array::from_fn(|i| e.mem.u32(a + 4 * u32::try_from(i).unwrap()));
+    let payload: [u32; 10] =
+        std::array::from_fn(|i| e.mem.u32(a + 0x1c + 4 * u32::try_from(i).unwrap()));
     let tail = e.mem.u32(a + 0x50);
 
-    let b_head: [u32; 4] = std::array::from_fn(|i| e.mem.u32(b + 4 * i as u32));
+    let b_head: [u32; 4] = std::array::from_fn(|i| e.mem.u32(b + 4 * u32::try_from(i).unwrap()));
     for (i, word) in b_head.into_iter().enumerate() {
-        e.mem.set_u32(a + 4 * i as u32, word);
+        e.mem.set_u32(a + 4 * u32::try_from(i).unwrap(), word);
     }
     let b_key = x87_quiet_bits(e.mem.u32(b + SORT_KEY_OFFSET));
     e.mem.set_u32(a + SORT_KEY_OFFSET, b_key);
@@ -703,12 +704,13 @@ fn swap_sort_elements(e: &mut Engine, a: u32, b: u32) {
 
     e.mem.set_u32(b + SORT_KEY_OFFSET, a_key);
     for (i, word) in a_head.into_iter().enumerate() {
-        e.mem.set_u32(b + 4 * i as u32, word);
+        e.mem.set_u32(b + 4 * u32::try_from(i).unwrap(), word);
     }
     e.mem.set_u32(b + 0x14, a_field);
     e.mem.set_u32(b + 0x18, first);
     for (i, word) in payload.into_iter().enumerate() {
-        e.mem.set_u32(b + 0x1c + 4 * i as u32, word);
+        e.mem
+            .set_u32(b + 0x1c + 4 * u32::try_from(i).unwrap(), word);
     }
     e.mem.set_u32(b + 0x50, tail);
 }
@@ -817,12 +819,13 @@ const INPUT_INV_DELTA_TIME: u32 = 0x8c;
 const INPUT_VELOCITY: u32 = 0xa0;
 
 fn load_xmm(e: &Engine, addr: u32) -> Xmm {
-    std::array::from_fn(|lane| e.mem.f32(addr + 4 * (lane as u32)))
+    std::array::from_fn(|lane| e.mem.f32(addr + 4 * (u32::try_from(lane).unwrap())))
 }
 
 fn store_xmm(e: &mut Engine, addr: u32, v: Xmm) {
     for (lane, x) in v.iter().enumerate() {
-        e.mem.set_u32(addr + 4 * (lane as u32), x.to_bits());
+        e.mem
+            .set_u32(addr + 4 * (u32::try_from(lane).unwrap()), x.to_bits());
     }
 }
 
@@ -909,7 +912,9 @@ pub fn fn_00cbb150(e: &mut Engine, this: Ptr, vector: Ptr) {
     let stored = load_xmm(e, base + 0x30);
     let difference = sse::subps(new, stored);
     let absolute: Xmm = std::array::from_fn(|i| {
-        f32::from_bits(difference[i].to_bits() & e.mem.u32(ABS_MASK + (i as u32) * 4))
+        f32::from_bits(
+            difference[i].to_bits() & e.mem.u32(ABS_MASK + (u32::try_from(i).unwrap()) * 4),
+        )
     });
     let tolerance = e.global::<f32>(VECTOR_TOLERANCE);
     let within = sse::cmpps(absolute, [tolerance; 4], 2);
@@ -1169,7 +1174,8 @@ pub fn fn_00cf08c0(e: &mut Engine, first: Ptr, second: Ptr) -> bool {
     if !equal || count <= 0 {
         return equal;
     }
-    let mask: [u32; 4] = std::array::from_fn(|lane| e.mem.u32(ABS_MASK + 4 * (lane as u32)));
+    let mask: [u32; 4] =
+        std::array::from_fn(|lane| e.mem.u32(ABS_MASK + 4 * (u32::try_from(lane).unwrap())));
     let tolerance = e.mem.f32(VECTOR_TOLERANCE);
     let mut index: i32 = 0;
     let mut offset = 0u32;

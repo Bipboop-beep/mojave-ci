@@ -62,7 +62,7 @@ fn saturate_counted_size(count: u32, item_size: u32) -> u32 {
     } else {
         product as u32
     };
-    total.checked_add(4).unwrap_or(u32::MAX)
+    total.saturating_add(4)
 }
 
 // ---------------------------------------------------------------------------
@@ -2664,7 +2664,12 @@ fn skin_bone_matrix(
     }
     let mut m = [0.0f64; 9];
     for (i, slot) in m.iter_mut().enumerate() {
-        *slot = skin_fld(e, frame.wrapping_add(0x5c).wrapping_add(i as u32 * 4));
+        *slot = skin_fld(
+            e,
+            frame
+                .wrapping_add(0x5c)
+                .wrapping_add(u32::try_from(i).unwrap() * 4),
+        );
     }
     let scale = skin_fld(e, frame.wrapping_add(0x8c));
     let mut scaled = [0u32; 9];

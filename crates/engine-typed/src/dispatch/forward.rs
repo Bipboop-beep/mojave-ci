@@ -1071,7 +1071,6 @@ pub fn globalfunc_forward(e: &mut Engine) -> bool {
 
 // Typed from 004b7220
 pub fn get_current_tex_language(e: &mut Engine) -> u32 {
-    const GET_CURRENT_TEX_LANGUAGE_TARGET: u32 = 0x00a2_2cb0;
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x00a2_2cb0,
